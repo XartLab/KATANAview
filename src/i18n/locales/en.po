@@ -74,6 +74,10 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
+#: src/connections/custom-source-state.ts
+msgid "；"
+msgstr "; "
+
 #: src/analysis/tools.ts
 msgctxt "separator"
 msgid "；"
@@ -198,6 +202,12 @@ msgstr "{0} min ago"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: testedAt()
+#. placeholder {1}: probe.rows
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：取到 {1} 行。"
+msgstr "{0} Test passed: got {1} rows."
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -2507,10 +2517,6 @@ msgstr "time_utc \"{timeText}\" is not ISO 8601 (UTC ending in Z)"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title must be a name of 1 to {MAX_TITLE} characters"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "token 已保存"
-msgstr "Token saved"
-
 #: src/shell/CustomSourceEditor.tsx
 msgid "Token（可选）"
 msgstr "Token (optional)"
@@ -2876,10 +2882,6 @@ msgstr "data.sphere cannot be used to generate data"
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "不要 token"
-msgstr "No token needed"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.unknown.instrumentShort"
@@ -2921,6 +2923,10 @@ msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
 #: src/shell/alert-form.ts
 msgid "不过期"
 msgstr "Never expires"
+
+#: src/connections/connection-state.ts
+msgid "不适用"
+msgstr "N/A"
 
 #: src/time/zone.ts
 msgid "东京"
@@ -4101,15 +4107,6 @@ msgstr "Remove its record: if it connects again it starts fresh, read-only"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.deleteUiOnly"
 msgstr "Accounts can only be deleted in the interface"
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "删除"
-msgstr "Delete"
-
-#. placeholder {0}: item.name
-#: src/shell/CustomSourcesPane.tsx
-msgid "删除 {0}"
-msgstr "Delete {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5466,10 +5463,6 @@ msgstr "Import trades"
 msgid "导入预览"
 msgstr "Import preview"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "导出"
-msgstr "Export"
-
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出 .po"
 msgstr "Export .po"
@@ -5486,6 +5479,10 @@ msgstr "Export…"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出范围"
 msgstr "Export scope"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "导出配置"
+msgstr "Export config"
 
 #: src/shell/SymbolSearch.tsx
 msgid "导航"
@@ -6899,10 +6896,6 @@ msgstr "No favorite instruments match"
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "改"
-msgstr "Edit"
-
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
@@ -7012,6 +7005,10 @@ msgstr "Relaxation applied"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
+
+#: src/connections/connection.ts
+msgid "数据"
+msgstr "Data"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -7628,6 +7625,14 @@ msgstr "The network proxy the local service uses to reach exchanges (OKX, Binanc
 msgctxt "tooltip"
 msgid "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
 msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance): follow system, no proxy or custom (HTTP / SOCKS5, host, port, username, password); test it before saving"
+
+#: src/shell/ConnectionList.tsx
+msgid "本机服务里没有这个数据源的配置，测不了。"
+msgstr "The local service has no config for this data source, so it can't be tested."
+
+#: src/connections/connection-state.ts
+msgid "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
+msgstr "The local service has no config for this data source: delete this row and add it again."
 
 #: src/connections/local-service.ts
 #: src/connections/service-link.ts
@@ -8539,7 +8544,7 @@ msgctxt "button"
 msgid "添加连接"
 msgstr "Add connection"
 
-#: src/shell/CustomSourcesPane.tsx
+#: src/shell/CustomSourceEditor.tsx
 msgid "清 token"
 msgstr "Clear token"
 
@@ -8850,15 +8855,9 @@ msgid "service.sim.note"
 msgstr "A deterministic simulated market, not real quotes"
 
 #: src/shell/ConnectionRow.tsx
-#: src/shell/CustomSourcesPane.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
-
-#. placeholder {0}: item.name
-#: src/shell/CustomSourcesPane.tsx
-msgid "确认删除 {0}"
-msgstr "Confirm deleting {0}"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
@@ -9253,9 +9252,9 @@ msgstr "Zoom out"
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "缺 token"
-msgstr "Token missing"
+#: src/connections/connection-state.ts
+msgid "缺 token：打开设置，填好 token 再保存。"
+msgstr "Token missing: open Settings, enter the token and save."
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -9425,9 +9424,13 @@ msgstr "Custom"
 msgid "自定义"
 msgstr "Custom"
 
-#: src/shell/CustomSourcesPane.tsx
+#: src/connections/connection.ts
 msgid "自定义 API"
 msgstr "Custom API"
+
+#: src/connections/connection-state.ts
+msgid "自定义 API 只供表格数据，没有账户和下单。"
+msgstr "A custom API only supplies table data; it has no account or trading."
 
 #: src/shell/ConnectionForm.tsx
 msgid "自定义 API…"
@@ -10797,6 +10800,10 @@ msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着�
 msgstr "Cannot reach the local service, so the saved key cannot be deleted. The connection is kept for now."
 
 #: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
+msgstr "Can't reach the local service, so the data source's config and token can't be deleted; this row stays for now."
+
+#: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in the desktop app."
 
@@ -10983,6 +10990,10 @@ msgstr "Config (YAML)"
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
+
+#: src/connections/custom-source-state.ts
+msgid "配置里没有写任何数据集"
+msgstr "The config does not list any dataset"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
