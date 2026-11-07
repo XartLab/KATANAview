@@ -175,7 +175,7 @@ describe('台账：账户与成交', () => {
       source: 'sim',
       external: { provider: 'venue', ref: 'x' },
     } as never) as { id: string }
-    const item = { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' }
+    const item = { ccy: 'USDT', equity: '10000', cash: '9990', available: '9000', frozen: '1000', equityUsd: '10000' }
     const venue = (balances: unknown) => ({
       link: 'connected',
       linkAt: 1,
@@ -189,6 +189,7 @@ describe('台账：账户与成交', () => {
     expect(ledger.action(update({ at: 5, equityUsd: '10000', items: [item] }), 'ui').ok).toBe(false)
     expect(writer(update({ at: 5, equityUsd: 'abc', items: [item] })).ok).toBe(false)
     expect(writer(update({ at: 5, equityUsd: '1', items: [{ ...item, available: 'x' }] })).ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: '1', items: [{ ...item, cash: 'x' }] })).ok).toBe(false)
     expect(writer(update({ at: -1, equityUsd: '1', items: [] })).ok).toBe(false)
     expect(writer(update({ at: 5, equityUsd: '10000.0', items: [item] })).ok).toBe(true)
     expect(ledger.query({ kind: 'accounts' })).toMatchObject([

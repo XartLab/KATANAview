@@ -345,6 +345,14 @@ msgstr "Best bid or ask size"
 msgid "买一挂单量"
 msgstr "Best bid size"
 
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所拒绝了这次请求"
+msgstr "The exchange rejected this request"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所的原话"
+msgstr "Exchange's original message"
+
 #: src/panels/kit/common-tools.tsx
 msgid "交易日"
 msgstr "Trade date"

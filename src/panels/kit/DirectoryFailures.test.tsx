@@ -42,7 +42,10 @@ describe('DirectoryFailures', () => {
       { source: 'service:okx', name: 'OKX', message: '原文', upstream: { code: '59999' } },
     ])
     expect(html).toContain('币安：品种目录没取到（币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络')
-    expect(html).toContain('OKX：品种目录没取到（原文）')
+    // 认不出的上游码：一句通用的话，原文折叠在 details 里，不摊在横幅那一行
+    expect(html).toContain('OKX：品种目录没取到（交易所拒绝了这次请求）')
+    expect(html).toMatch(/<details class="kc-dir-failure-raw"><summary>交易所的原话<\/summary>原文<\/details>/)
+    expect(html).not.toContain('（原文）')
   })
 
   it('切到英文说英文', async () => {

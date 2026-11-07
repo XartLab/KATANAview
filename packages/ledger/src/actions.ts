@@ -403,8 +403,9 @@ function venueBalancesFrom(value: unknown): VenueBalances | Message {
     const available = normalize(entry.available)
     const frozen = normalize(entry.frozen)
     const usd = normalize(entry.equityUsd)
-    if (!ccy || equity === null || available === null || frozen === null || usd === null) return bad
-    items.push({ ccy, equity, available, frozen, equityUsd: usd })
+    const cash = entry.cash === undefined ? undefined : normalize(entry.cash)
+    if (!ccy || equity === null || available === null || frozen === null || usd === null || cash === null) return bad
+    items.push({ ccy, equity, ...(cash === undefined ? {} : { cash }), available, frozen, equityUsd: usd })
   }
   return { at: value.at, equityUsd, items }
 }

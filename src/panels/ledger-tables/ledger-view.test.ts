@@ -118,7 +118,7 @@ describe('账户表的行', () => {
     expect(accountCell(row, 'openPnl')).toBe(DASH)
   })
 
-  it('交易所账户的「余额」不是台账算的现金（假的 0.00）：取交易所报的账户币种那一项，没报过写「—」（#1689）', async () => {
+  it('交易所账户的「余额」不是台账算的现金（假的 0.00）：取交易所报的账户币种的现金（不是含浮盈的权益），没报过写「—」（#1689）', async () => {
     const { ledger, id } = await populated()
     const venue = { link: 'connected' as const, linkAt: 1, baselined: false, hedge: false, mismatch: [] }
     const balances = {
@@ -126,7 +126,7 @@ describe('账户表的行', () => {
       equityUsd: '40000',
       items: [
         { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
-        { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+        { ccy: 'USDT', equity: '10100', cash: '10000', available: '9000', frozen: '1000', equityUsd: '10100' },
       ],
     }
     const cell = (withVenue: Account['venue']) => {
@@ -137,6 +137,9 @@ describe('账户表的行', () => {
     expect(cell({ ...venue, balances })).toBe('10,000.00')
     expect(cell({ ...venue, balances: null })).toBe(DASH)
     expect(cell({ ...venue, balances: { ...balances, items: [balances.items[0]!] } })).toBe(DASH)
+    // 旧库里的余额没有 cash：写「—」，不拿权益顶替
+    const { cash: _cash, ...old } = balances.items[1]!
+    expect(cell({ ...venue, balances: { ...balances, items: [old] } })).toBe(DASH)
     // 手工账户照旧是台账按成交算的现金
     expect(cell(undefined)).not.toBe(DASH)
   })

@@ -345,6 +345,14 @@ msgstr "买一或卖一挂单量"
 msgid "买一挂单量"
 msgstr "买一挂单量"
 
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所拒绝了这次请求"
+msgstr "交易所拒绝了这次请求"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所的原话"
+msgstr "交易所的原话"
+
 #: src/panels/kit/common-tools.tsx
 msgid "交易日"
 msgstr "交易日"
