@@ -58,6 +58,7 @@ export function ShellDialogs({
         open={dialog?.type === 'connections'}
         onOpenChange={close}
         page={dialog?.type === 'connections' ? dialog.page : undefined}
+        connection={dialog?.type === 'connections' ? dialog.connection : undefined}
         add={dialog?.type === 'connections' ? dialog.add : undefined}
         connections={connections}
         agent={agent}

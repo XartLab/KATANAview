@@ -27,9 +27,12 @@ import { useConnectionRows } from './use-connection-rows'
 
 export function ConnectionList({
   controller,
+  initialEditing,
   add,
 }: {
   controller: ConsoleController
+  /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
+  initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
   add?: { provider?: string }
 }) {
@@ -42,7 +45,7 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   const [adding, setAdding] = useState(add !== undefined)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(initialEditing ?? null)
   const [testing, setTesting] = useState<string | null>(null)
   const [tests, setTests] = useState<Record<string, TestResult>>({})
   const [saved, setSaved] = useState<Record<string, string[]>>({})
