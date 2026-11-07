@@ -112,6 +112,8 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
     '账户',
     '币种',
     '余额',
+    '权益（USD）',
+    '各币种余额',
     '可用',
     '购买力',
     '占用保证金',
@@ -122,14 +124,14 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
   ])
   // 余额 = 已平 10 − 手续费 0.6；可用 / 购买力 / 保证金 / 杠杆台账给不出；两个仓位没有行情，浮动盈亏也是「—」
   const cells = await cellsOf(page, 0)
-  expect(cells.slice(1)).toEqual(['主账户 手工', 'USDT', '9.40', '—', '—', '—', '—', '10.00', '—', '0.6'])
-  await expect(dataRows(page).first().getByRole('gridcell').nth(4)).toHaveAttribute('title', /不猜/)
+  expect(cells.slice(1)).toEqual(['主账户 手工', 'USDT', '9.40', '—', '—', '—', '—', '—', '—', '10.00', '—', '0.6'])
+  await expect(dataRows(page).first().getByRole('gridcell').nth(6)).toHaveAttribute('title', /不猜/)
 
   // 隐私模式：金额遮住，算不出的还是「—」；复制出去的也是遮住的
   await page.getByRole('button', { name: '隐私模式' }).click()
   expect((await cellsOf(page, 0)).slice(3, 4)).toEqual(['••••'])
-  expect((await cellsOf(page, 0))[8]).toBe('••••')
-  expect((await cellsOf(page, 0))[9]).toBe('—')
+  expect((await cellsOf(page, 0))[10]).toBe('••••')
+  expect((await cellsOf(page, 0))[11]).toBe('—')
   expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
     type: 'set',
     key: 'privacy',
@@ -140,15 +142,15 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
 
   // 点表头排序：升序、降序、第三次回到不排；排序写进面板设置
   await page
-    .getByRole('columnheader', { name: /余额/ })
+    .getByRole('columnheader', { name: /^余额/ })
     .getByRole('button')
     .click()
-  await expect(page.getByRole('columnheader', { name: /余额/ })).toHaveAttribute('aria-sort', 'ascending')
+  await expect(page.getByRole('columnheader', { name: /^余额/ })).toHaveAttribute('aria-sort', 'ascending')
   await page
-    .getByRole('columnheader', { name: /余额/ })
+    .getByRole('columnheader', { name: /^余额/ })
     .getByRole('button')
     .click()
-  await expect(page.getByRole('columnheader', { name: /余额/ })).toHaveAttribute('aria-sort', 'descending')
+  await expect(page.getByRole('columnheader', { name: /^余额/ })).toHaveAttribute('aria-sort', 'descending')
   expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
     type: 'set',
     key: 'sort',
