@@ -210,9 +210,7 @@ export function ConnectionForm({
             <span className="kc-conn-env" data-env={provider === 'sim' ? 'sim' : env}>
               {connectionEnvName(provider, env)}
             </span>
-            {needsKeys && info.envs.length === 1 && env === 'demo' && (
-              <small className="k-help">{t`实盘账户还没开放。`}</small>
-            )}
+            {provider === 'okx' && <small className="k-help">{t`实盘账户还没开放。`}</small>}
           </span>
         </>
       ) : (
@@ -274,7 +272,8 @@ export function ConnectionForm({
         <Fragment key={field}>
           <KeyField
             id={`${formId}-${field}`}
-            label={secretLabel(field)}
+            label={secretLabel(field, provider)}
+            plain={provider === 'qmt' && field === 'apiKey'}
             value={secrets[field]}
             disabled={busy || cannotStore || vaultDown !== null}
             placeholder={
@@ -282,7 +281,11 @@ export function ConnectionForm({
                 ? t`不填就不更换`
                 : field === 'passphrase'
                   ? t`建 API 时自己设的口令（OKX 不显示）`
-                  : undefined
+                  : provider === 'qmt'
+                    ? field === 'apiKey'
+                      ? t`ws://Windows 机器的地址:8765`
+                      : t`桥启动时打印的授权 Token`
+                    : undefined
             }
             invalid={invalid(field)}
             describedBy={invalid(field) ? `${formId}-error` : undefined}
@@ -299,10 +302,13 @@ export function ConnectionForm({
           </Checkbox>
         </>
       )}
-      {needsKeys && (
+      {provider === 'okx' && (
         <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`}</p>
       )}
-      {needsKeys && !editing && (
+      {provider === 'qmt' && (
+        <p className="k-help kc-conn-help kc-conn-form-wide">{t`桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。`}</p>
+      )}
+      {provider === 'okx' && !editing && (
         <details className="kc-conn-guide kc-conn-form-wide">
           <summary>{t`怎么在 OKX 建 API`}</summary>
           <ol>
@@ -382,6 +388,7 @@ function KeyField({
   value,
   disabled,
   placeholder,
+  plain,
   invalid,
   describedBy,
   onChange,
@@ -391,6 +398,8 @@ function KeyField({
   value: string
   disabled: boolean
   placeholder: string | undefined
+  /** 不是保密的输入（桥地址）：明文显示。 */
+  plain: boolean
   invalid: boolean
   describedBy: string | undefined
   onChange: (event: { target: { value: string } }) => void
@@ -400,7 +409,7 @@ function KeyField({
       <label htmlFor={id}>{label}</label>
       <TextInput
         id={id}
-        type="password"
+        type={plain ? 'text' : 'password'}
         size="sm"
         autoComplete="off"
         spellCheck={false}

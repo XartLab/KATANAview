@@ -23,6 +23,19 @@ describe('连接的保险箱调用', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
   })
 
+  it('QMT：桥地址与授权 token 按 url、token 字段交给服务，不带 OKX 的三段密钥', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { warnings: [] }))
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    const qmt = newConnection({ id: 'q1', provider: 'qmt' })
+    await vault.save(qmt, { apiKey: 'ws://10.0.0.2:8765', apiSecret: 'T'.repeat(20), passphrase: '' })
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1]?.body as string)).toEqual({
+      provider: 'qmt',
+      env: 'demo',
+      url: 'ws://10.0.0.2:8765',
+      token: 'T'.repeat(20),
+    })
+  })
+
   it('验不过不存：服务回 422 的分类和原因原样给表单，连接不返回', async () => {
     const vault = createConnectionVault(endpoint, (() =>
       reply(422, { error: 'permission', message: '这把 key 没有读取权限' })) as unknown as typeof fetch)

@@ -49,6 +49,9 @@ export type SecretField = (typeof SECRET_FIELDS)[number]
 const PROVIDERS: readonly ProviderInfo[] = [
   { id: 'okx', secrets: ['apiKey', 'apiSecret', 'passphrase'], envs: ['demo'] },
   { id: 'binance', secrets: [], envs: ['live'] },
+  // QMT 通道（#1697）：两项都存保险箱——apiKey 位放桥地址、apiSecret 位放授权 token（线上字段名见 connection-vault.ts 的 payload）；
+  // 界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）；服务端的管理接口两种都认。
+  { id: 'qmt', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
 ]
 
 export function providerInfo(provider: string): ProviderInfo {
@@ -83,6 +86,8 @@ export function providerName(provider: string): string {
       return 'OKX'
     case 'binance':
       return t`币安`
+    case 'qmt':
+      return 'QMT'
     case CUSTOM_API:
       return t`自定义 API`
     default:

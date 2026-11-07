@@ -228,7 +228,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
     const next = [...list, ...added].slice(0, MAX_CONNECTIONS)
     lists.set(principal, next)
     save(next)
-    log(`补回 ${added.length} 个只在保险箱里的 OKX 连接`)
+    log(`补回 ${added.length} 个只在保险箱里的连接`)
     return next
   }
 

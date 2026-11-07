@@ -191,11 +191,10 @@ export function createConnectionVault(
     }
   }
 
-  const payload = (connection: Connection, secrets: SecretInput) => ({
-    provider: connection.provider,
-    env: connection.env,
-    ...secrets,
-  })
+  const payload = (connection: Connection, secrets: SecretInput) =>
+    connection.provider === 'qmt'
+      ? { provider: connection.provider, env: connection.env, url: secrets.apiKey, token: secrets.apiSecret }
+      : { provider: connection.provider, env: connection.env, ...secrets }
 
   return {
     async list() {

@@ -240,6 +240,11 @@ msgstr "The last change was not saved; it only exists while this page stays open
 msgid "不会平的仓位"
 msgstr "Positions that will not close"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）"
+msgstr "Not placed from KATANA: an order placed elsewhere in the broker account (the comment is the other side's strategy name)"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "不知道留空，就不校验"
@@ -615,6 +620,10 @@ msgstr "Note: {0}"
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "复盘"
 msgstr "Review"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "外部下单"
+msgstr "External orders"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -1137,6 +1146,10 @@ msgstr "Futures"
 #: src/panels/ledger-tables/position-book.ts
 msgid "未归属"
 msgstr "Unassigned"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "来源"
+msgstr "Source"
 
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"

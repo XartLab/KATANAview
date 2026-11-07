@@ -14,7 +14,7 @@ export type ProviderChoice = { id: string; name: string }
 
 /** 添加表单里能选的提供方：已知的（OKX、币安）加本机服务报的其他数据源（免 key 的公开行情），去重，已知的在前。 */
 export function providerChoices(extra: readonly ProviderChoice[]): ProviderChoice[] {
-  const known = ['okx', 'binance'].map((id) => ({ id, name: providerName(id) }))
+  const known = ['okx', 'binance', 'qmt'].map((id) => ({ id, name: providerName(id) }))
   const seen = new Set(known.map((item) => item.id))
   return [...known, ...extra.filter((item) => !seen.has(item.id) && seen.add(item.id))]
 }
@@ -31,8 +31,9 @@ export function channelName(id: ChannelId): string {
   }
 }
 
-/** 密钥字段的标签（Passphrase 是 OKX 的叫法）。 */
-export function secretLabel(field: SecretField): string {
+/** 密钥字段的标签（Passphrase 是 OKX 的叫法；QMT 的两项是桥地址与授权 token）。 */
+export function secretLabel(field: SecretField, provider?: string): string {
+  if (provider === 'qmt') return field === 'apiKey' ? t`桥地址` : t`授权 Token`
   switch (field) {
     case 'apiKey':
       return 'API Key'

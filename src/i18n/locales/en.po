@@ -2676,6 +2676,10 @@ msgstr "An intent with verdict approved must be assistant_approved and give the 
 msgid "Worker"
 msgstr "Worker"
 
+#: src/shell/ConnectionForm.tsx
+msgid "ws://Windows 机器的地址:8765"
+msgstr "ws://address-of-the-Windows-machine:8765"
+
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
 msgstr "The YAML is invalid: {detail}"
@@ -6850,6 +6854,10 @@ msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favor
 msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
 
+#: src/connections/connection-list.ts
+msgid "授权 Token"
+msgstr "Authorization token"
+
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
 msgid "接受"
@@ -7941,6 +7949,18 @@ msgstr "Bar count"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "Panels in this pane"
+
+#: src/shell/ConnectionForm.tsx
+msgid "桥启动时打印的授权 Token"
+msgstr "The authorization token printed when the bridge starts"
+
+#: src/shell/ConnectionForm.tsx
+msgid "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
+msgstr "Start the bridge on the Windows PC that runs miniQMT. It is locked by default (view only); to place orders you must turn on two switches on the bridge side. The token is stored on this machine only."
+
+#: src/connections/connection-list.ts
+msgid "桥地址"
+msgstr "Bridge address"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts

@@ -2676,6 +2676,10 @@ msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准�
 msgid "Worker"
 msgstr "Worker"
 
+#: src/shell/ConnectionForm.tsx
+msgid "ws://Windows 机器的地址:8765"
+msgstr "ws://Windows 机器的地址:8765"
+
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
 msgstr "YAML 写得不对：{detail}"
@@ -6850,6 +6854,10 @@ msgstr "换个关键词，放宽左边的筛选，或者关掉「只看收藏」
 msgid "换品种为 {symbol}"
 msgstr "换品种为 {symbol}"
 
+#: src/connections/connection-list.ts
+msgid "授权 Token"
+msgstr "授权 Token"
+
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
 msgid "接受"
@@ -7941,6 +7949,18 @@ msgstr "根数"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "格子内的面板"
+
+#: src/shell/ConnectionForm.tsx
+msgid "桥启动时打印的授权 Token"
+msgstr "桥启动时打印的授权 Token"
+
+#: src/shell/ConnectionForm.tsx
+msgid "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
+msgstr "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
+
+#: src/connections/connection-list.ts
+msgid "桥地址"
+msgstr "桥地址"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
