@@ -156,9 +156,7 @@ export async function startFakeQmtBridge(
     const exp = Number(expText)
     const fields =
       op === 'order'
-        ? ['order', frame.code, frame.side, frame.qty, frame.price, frame.remark]
-            .map((item) => String(item ?? ''))
-            .join('|')
+        ? ['order', frame.code, frame.side, frame.qty, frame.price, frame.remark].map(text).join('|')
         : ['cancel', text(frame.order_id)].join('|')
     const expected = createHmac('sha256', key(fake.token)).update(`${fields}|${nonce}|${iat}|${exp}`).digest('hex')
     if (mac.length !== expected.length || !timingSafeEqual(Buffer.from(mac), Buffer.from(expected))) return 'bad_auth'
@@ -257,7 +255,7 @@ export async function startFakeQmtBridge(
 
   server.on('connection', (client) => {
     let authed = false
-    client.on('message', (raw) => {
+    client.on('message', (raw: Buffer) => {
       let frame: Frame
       try {
         frame = JSON.parse(raw.toString()) as Frame
