@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/grouping'
+import type { MineCell } from './dom-orders'
 
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。
 // 照 OpenMarket 的 Order Book DOM（2026-10-06 读自其用户指南与文档截图）：
@@ -490,6 +491,8 @@ export type DomRow = {
   change: number | null
   /** 增减与成交：挂单净增减（只算撤单，不算被吃掉的）与这一价的成交量；两样都没有是 null。 */
   combined: { change: number | null; traded: number | null } | null
+  /** 我们自己挂在这一档的委托（点价下单，#1700）；没有是 null。 */
+  mine?: MineCell | null
   /** 买一所在的那一行。 */
   best: boolean
 }
@@ -508,6 +511,8 @@ export type DomInput = {
   /** 最上面一行的档位序号；往下一行减一。 */
   top: number
   count: number
+  /** 我们自己的挂单按档位归好的（dom-orders.ts 的 mineByIndex）；没给就没有。 */
+  mine?: ReadonlyMap<number, MineCell>
 }
 
 /** 从最上面一行往下 count 行。盘口里没有的价位也出一行（各列为空），跟 OpenMarket 一样是连续的价梯。 */
@@ -523,6 +528,7 @@ export function domRows({
   changeMode = 'both',
   top,
   count,
+  mine,
 }: DomInput): DomRow[] {
   const bidLevels = groupSide(bids, tick, step, 'bid')
   const askLevels = groupSide(asks, tick, step, 'ask')
@@ -574,6 +580,7 @@ export function domRows({
       last: last && lastIndex === index ? { amount: usd ? last.quote : last.amount, side: last.side } : null,
       change: change === undefined || change === 0 ? null : change,
       combined: cellChange === null && cellTraded === null ? null : { change: cellChange, traded: cellTraded },
+      mine: mine?.get(index) ?? null,
       best: index === best,
     })
   }

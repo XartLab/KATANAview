@@ -49,7 +49,6 @@ msgstr "The order ticket follows its link group: pick an instrument that {0} can
 msgid "不能下单"
 msgstr "Can't trade"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "买入"
@@ -87,15 +86,10 @@ msgstr "Cross"
 msgid "出场"
 msgstr "Exit"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "卖出"
 msgstr "Sell"
-
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "取消"
-msgstr "Cancel"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -212,10 +206,6 @@ msgstr "Not replaying"
 msgid "确认{0} {code}"
 msgstr "Confirm {0} {code}"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
-
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "空"
 msgstr "Short"
@@ -291,10 +281,6 @@ msgstr "No instrument selected"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
-
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "这张单"
-msgstr "This order"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"

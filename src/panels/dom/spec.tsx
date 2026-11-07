@@ -9,6 +9,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
+import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { DomBody, domViews } from './DomBody'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
@@ -25,6 +26,8 @@ const THEMES = [
 ] as const
 
 const fields: FieldSpec[] = [
+  // 点价下单用的账户（盘口的交易条里选，跟下单面板的选法一样：能下单的账户里选，没选或不在了用第一个）
+  { key: 'account', label: msg`下单账户`, tab: 'display', type: 'text', default: '', maxLength: 64 },
   {
     key: 'units',
     label: msg`单位`,
@@ -201,6 +204,8 @@ const columns: ColumnSpec[] = [
   { id: 'sells', label: msg({ message: '主动卖', context: 'DOM 列' }), width: 100 },
   { id: 'asks', label: msg`卖单`, width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
+  // 我们自己的挂单（点价下单，#1700）：只在有交易账户时出现
+  { id: 'mine', label: msg`我的挂单`, width: 100 },
   { id: 'volume', label: msg`成交量`, width: 100, visible: false },
   { id: 'last', label: msg`最新成交`, width: 100, visible: false },
   { id: 'changes', label: msg`挂单增减`, width: 100, visible: false },
@@ -316,5 +321,6 @@ export const domSpec: PanelSpec = {
   columns,
   tools,
   Body: DomBody,
+  dialogs: { close: CloseDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

@@ -49,7 +49,6 @@ msgstr "下单面板的品种跟着联动组走：在同组的图表或自选里
 msgid "不能下单"
 msgstr "不能下单"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "买入"
@@ -87,15 +86,10 @@ msgstr "全仓"
 msgid "出场"
 msgstr "出场"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "卖出"
 msgstr "卖出"
-
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "取消"
-msgstr "取消"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -212,10 +206,6 @@ msgstr "没有在回放"
 msgid "确认{0} {code}"
 msgstr "确认{0} {code}"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "空"
 msgstr "空"
@@ -291,10 +281,6 @@ msgstr "还没选品种"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
-
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "这张单"
-msgstr "这张单"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"

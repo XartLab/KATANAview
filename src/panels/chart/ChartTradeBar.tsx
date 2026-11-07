@@ -7,7 +7,7 @@ import { ChartTradeQty } from './ChartTradeQty'
 import { tradeButtonText } from './trade-qty'
 import { placeMarket, tradeQty } from './trade-actions'
 import { useLastClose } from './last-close'
-import { noteResult, useTradeNote } from './trade-note'
+import { noteResult, useTradeNote } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
 
 // 图例下面的买卖条（#253，照 TradingView 图左上角的 Sell / Buy）：这张图正在回放交易时出现，市价买、市价卖。

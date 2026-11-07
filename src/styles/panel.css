@@ -2481,6 +2481,61 @@ button.kc-object-name:hover {
   min-height: 0;
   overflow: hidden;
 }
+.kc-dom-rows.is-trading {
+  cursor: pointer;
+}
+/* 盘口顶部的交易条（点价下单，#1700）：数量预设与数量框、持仓读数与平仓等按钮、不能下单的原因。 */
+.kc-dom-trade {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-dom-trade-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.kc-dom-trade-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-dom-trade-qty .k-btn[aria-pressed='true'] {
+  border-color: var(--ink-300);
+}
+.kc-dom-trade-input {
+  width: 84px;
+}
+.kc-dom-trade-position {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-dom-trade-position .is-up {
+  color: var(--pnl-up);
+}
+.kc-dom-trade-position .is-down {
+  color: var(--pnl-down);
+}
+.kc-dom-trade-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-dom-trade-hint.is-bad {
+  color: var(--pnl-down);
+}
 .kc-dom-canvas {
   position: absolute;
   inset: 0;

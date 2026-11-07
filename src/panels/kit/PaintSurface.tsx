@@ -38,6 +38,8 @@ type Props = {
    * 要跟 pointer 一起开；随时可以改，不重建画布。
    */
   secondary?: boolean
+  /** 中键按下也转给 Worker（带 button: 'middle'），并挡掉浏览器的中键滚动（例：DOM 中键撤这一档的挂单）。要跟 pointer 一起开。 */
+  middle?: boolean
   /** 拿到句柄，给工具条的命令用（例：DOM 的「回到中间」）。 */
   onHandle?: (handle: PaintHandle | null) => void
   children?: ReactNode
@@ -111,14 +113,18 @@ export function PaintSurface(props: Props) {
     }
     const onDown = (event: PointerEvent) => {
       const secondary = event.button === 2 && latest.current.secondary === true
-      if ((event.button !== 0 && !secondary) || event.target !== canvas) return
+      const middle = event.button === 1 && latest.current.middle === true
+      if ((event.button !== 0 && !secondary && !middle) || event.target !== canvas) return
+      // 中键按下的默认动作是自动滚动：挡掉。
+      if (middle) event.preventDefault()
       box.setPointerCapture(event.pointerId)
       menuAfterDrag = secondary
       current.input({
         type: 'pointer',
         phase: 'down',
         ...at(event),
-        ...(secondary ? { button: 'secondary' as const } : {}),
+        ...(secondary ? { button: 'secondary' as const } : middle ? { button: 'middle' as const } : {}),
+        ...(event.ctrlKey || event.metaKey ? { ctrl: true } : {}),
       })
     }
     // 右键菜单：面板里一律不弹；右键拖动在面板外松开时（Windows 上松开右键才弹菜单）也挡掉紧接着的那一次。
