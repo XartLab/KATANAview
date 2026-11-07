@@ -34,7 +34,15 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
-import { identityOf, incrementOf, isHedge, snapshotOf, type ExchangeLedgerSink, type MetaByRef } from './ledger-sink.ts'
+import {
+  identityOf,
+  incrementOf,
+  isHedge,
+  reportedBalances,
+  snapshotOf,
+  type ExchangeLedgerSink,
+  type MetaByRef,
+} from './ledger-sink.ts'
 import {
   OkxApiError,
   failureField,
@@ -696,9 +704,13 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!ledgerSink || !config) return
     const orders = events.flatMap((event) => (event.type === 'orders' ? event.orders : []))
     const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
-    if (orders.length === 0 && fills.length === 0) return
+    // 余额推送只带变了的币种，台账存的是整份：把合并后的全部余额报过去
+    const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
+    if (orders.length === 0 && fills.length === 0 && !balances) return
     const hedge = isHedge(config)
-    reportLater((sink, metas) => sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas)))
+    reportLater((sink, metas) =>
+      sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas, balances)),
+    )
   }
 
   function endSession() {
@@ -919,8 +931,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               : /*i18n*/ { id: 'service.okx.vaultWriteFailed', message: '保险箱写入失败' },
           )
         }
-        // 每个存下的连接的账户都进台账（决策 7）：验过密钥就知道 uid，账户先以「断开」进去，已有的不动。
-        ledgerSink?.link(identityOf(verdict.uid, record.env), 'ensure', false)
+        // 只存密钥不建台账账户：账户在第一次真正同步（连上后的第一份快照）时才进台账（#1660），保存之后、还没连的不出现在账户面板。
         uids.set(id, verdict.uid)
         // 换密钥：它正连着的话，用新密钥重连；没连的只是存下，不打开通道。
         reselect(wanted.includes(id) ? id : undefined)

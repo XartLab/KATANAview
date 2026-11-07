@@ -71,17 +71,17 @@ describe('连上的 OKX 模拟盘账户进台账', () => {
   it('连上后：账户（模拟牌来源 sim）、持仓（对账补齐成交）、挂单进台账；断开标断开、记录还在；再连回来不重复', async () => {
     const { manager, records, fake: okx } = await start()
     await manager.configure('c1', demo)
-    // 验过密钥账户就进台账，标断开（还没连）
-    await until(() => account(records).length === 1, '账户进台账')
-    expect(account(records)[0]).toMatchObject({
-      source: 'sim',
-      external: { provider: 'okx', ref: 'okx:7700123456:demo' },
-      venue: { link: 'disconnected' },
-    })
+    // 只保存、还没连：账户不进台账（#1660：第一次真正同步后才出现；等一会儿再看，确认不是慢）
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(account(records)).toHaveLength(0)
     expect(records.trades.size).toBe(0)
 
     manager.connect('c1')
     await until(() => account(records)[0]?.venue?.link === 'connected' && records.orders.size === 1, '连上后写进台账')
+    expect(account(records)[0]).toMatchObject({
+      source: 'sim',
+      external: { provider: 'okx', ref: 'okx:7700123456:demo' },
+    })
     expect([...records.trades.values()]).toMatchObject([
       { kind: 'opening', side: 'buy', qty: '0.03', price: '60000', origin: 'adapter:okx' },
     ])

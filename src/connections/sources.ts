@@ -2,6 +2,7 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { servesBars, type DatasetSpec, type RemoteSource } from '@katanaview/market/wire'
 import { translateText } from '../i18n/translate-message'
+import { connectionGatedSources } from './connection-gate'
 import { now } from './clock'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
@@ -128,14 +129,15 @@ export function datasetCandidates(
     const spec = info.datasets?.find((item) => item.id === dataset)
     if (!spec) return []
     const source = `${SERVICE_PREFIX}${info.id}`
-    const usable = (!servesBars(info) || connections.includes(source)) && serviceSources.query(source) !== null
+    const needsConnection = servesBars(info) || connectionGatedSources().has(source)
+    const usable = (!needsConnection || connections.includes(source)) && serviceSources.query(source) !== null
     return [{ source, name: translateText(info.name), spec, usable }]
   })
 }
 
 /**
  * 现在由哪个连接提供这个数据集。选定了来源的只用那一个：它不在、没连上就是 null，不悄悄换成别的来源；
- * 没选（自动）用服务顺序里第一个能取的。有行情的数据源要在连接窗里开着才算；只提供表格的数据源（servesBars 为假）服务报了就算。
+ * 没选（自动）用服务顺序里第一个能取的。有行情的数据源、有连接行的自定义数据源要在连接窗里开着才算；别的只提供表格的数据源（servesBars 为假）服务报了就算。
  */
 export function datasetProvider(
   dataset: string,

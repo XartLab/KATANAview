@@ -74,9 +74,14 @@ test('没连交易账户：账户空态主按钮「连接交易账户」打开�
   const nav = dialog.getByRole('navigation', { name: '连接分类' })
   await expect(nav.getByRole('button', { name: '连接', exact: true })).toHaveAttribute('aria-current', 'true')
   await expect(dialog.getByRole('region', { name: '连接', exact: true })).toBeVisible()
+  // 打开就是提供方卡片页（#1671），不是列表里的一张表单
+  await expect(dialog.getByRole('group', { name: '选一个提供方' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true })).toBeVisible()
 })
 
-test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开连接列表', async ({ page }) => {
+test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开添加的提供方卡片页', async ({
+  page,
+}) => {
   await openApp(page)
   const main = page.getByRole('main')
   // 下单面板从目录里加（首屏不带）：新建 › 新面板 › 终端 › 下单面板，开在聚焦的格子里。
@@ -94,4 +99,5 @@ test('下单面板没在回放：空态给「连接交易账户」和「开始�
   const dialog = page.getByRole('dialog', { name: '连接' })
   const nav = dialog.getByRole('navigation', { name: '连接分类' })
   await expect(nav.getByRole('button', { name: '连接', exact: true })).toHaveAttribute('aria-current', 'true')
+  await expect(dialog.getByRole('group', { name: '选一个提供方' })).toBeVisible()
 })

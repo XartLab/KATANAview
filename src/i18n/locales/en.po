@@ -74,6 +74,10 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
+#: src/connections/custom-source-state.ts
+msgid "；"
+msgstr "; "
+
 #: src/analysis/tools.ts
 msgctxt "separator"
 msgid "；"
@@ -198,6 +202,12 @@ msgstr "{0} min ago"
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: testedAt()
+#. placeholder {1}: probe.rows
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：取到 {1} 行。"
+msgstr "{0} Test passed: got {1} rows."
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -2507,10 +2517,6 @@ msgstr "time_utc \"{timeText}\" is not ISO 8601 (UTC ending in Z)"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title must be a name of 1 to {MAX_TITLE} characters"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "token 已保存"
-msgstr "Token saved"
-
 #: src/shell/CustomSourceEditor.tsx
 msgid "Token（可选）"
 msgstr "Token (optional)"
@@ -2560,6 +2566,11 @@ msgstr "Invalid type"
 #: packages/ledger/src/actions.ts
 msgid "ledger.venue.bad"
 msgstr "venue needs link, linkAt, baselined and mismatch"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.venue.badBalances"
+msgstr "venue.balances needs at, equityUsd and items (currency, equity, available, frozen, USD equity)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2871,10 +2882,6 @@ msgstr "data.sphere cannot be used to generate data"
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "不要 token"
-msgstr "No token needed"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.unknown.instrumentShort"
@@ -2916,6 +2923,10 @@ msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
 #: src/shell/alert-form.ts
 msgid "不过期"
 msgstr "Never expires"
+
+#: src/connections/connection-state.ts
+msgid "不适用"
+msgstr "N/A"
 
 #: src/time/zone.ts
 msgid "东京"
@@ -4097,15 +4108,6 @@ msgstr "Remove its record: if it connects again it starts fresh, read-only"
 msgid "ledger.account.deleteUiOnly"
 msgstr "Accounts can only be deleted in the interface"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "删除"
-msgstr "Delete"
-
-#. placeholder {0}: item.name
-#: src/shell/CustomSourcesPane.tsx
-msgid "删除 {0}"
-msgstr "Delete {0}"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.delete.done"
@@ -4422,6 +4424,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
@@ -4489,10 +4492,6 @@ msgstr "entries stopped"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "Only my edits"
-
-#: src/shell/ConnectionForm.tsx
-msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
-msgstr "Use OKX Demo Trading API keys only, with read-only permission. The local service stores the key encrypted on this computer; the app does not keep it and never shows it again. OKX rejects live keys."
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -5148,6 +5147,10 @@ msgstr "Mean"
 msgid "panel.fundamentals.title"
 msgstr "Fundamentals"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 API 密钥"
+msgstr "API key needed"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
@@ -5327,6 +5330,10 @@ msgstr "Learn"
 msgid "完成"
 msgstr "Done"
 
+#: src/shell/ConnectionForm.tsx
+msgid "完整说明"
+msgstr "Full instructions"
+
 #: src/ui/Cite.tsx
 msgid "官方"
 msgstr "Official"
@@ -5461,10 +5468,6 @@ msgstr "Import trades"
 msgid "导入预览"
 msgstr "Import preview"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "导出"
-msgstr "Export"
-
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出 .po"
 msgstr "Export .po"
@@ -5481,6 +5484,10 @@ msgstr "Export…"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出范围"
 msgstr "Export scope"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "导出配置"
+msgstr "Export config"
 
 #: src/shell/SymbolSearch.tsx
 msgid "导航"
@@ -5689,10 +5696,6 @@ msgstr "Already in the list"
 msgctxt "tooltip"
 msgid "已在另一个窗口打开"
 msgstr "Already open in another window"
-
-#: src/shell/ConnectionForm.tsx
-msgid "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
-msgstr "Key and Secret filled in. The Passphrase is the one you set when creating the API; OKX does not show it, so type it in."
 
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
@@ -5945,6 +5948,10 @@ msgstr "The expiration time has passed; set a new expiration time or remove it"
 msgid "已连上"
 msgstr "Connected"
 
+#: src/shell/ConnectionList.tsx
+msgid "已连上 {name}"
+msgstr "Connected {name}"
+
 #: src/shell/AgentsPane.tsx
 msgid "已连上的 Agent"
 msgstr "Connected Agents"
@@ -6178,6 +6185,14 @@ msgstr "App"
 msgid "延迟"
 msgstr "Latency"
 
+#: src/shell/ConnectionForm.tsx
+msgid "建 API 时自己设的口令（OKX 不显示）"
+msgstr "The passphrase you set when creating the API (OKX does not show it)"
+
+#: src/shell/ConnectionForm.tsx
+msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+msgstr "Paste the whole apikey = … secretkey = … block shown after creation into the Paste API info box above, then enter the Passphrase."
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
@@ -6341,6 +6356,10 @@ msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 #: src/shell/MainMenu.tsx
 msgid "快速上手"
 msgstr "Quick start"
+
+#: src/shell/ConnectionForm.tsx
+msgid "怎么在 OKX 建 API"
+msgstr "How to create an API key on OKX"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -6667,6 +6686,10 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
+#: src/shell/ProviderCards.tsx
+msgid "按配置接"
+msgstr "From a config"
+
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
 msgstr "Try another keyword or loosen the filters on the left."
@@ -6894,10 +6917,6 @@ msgstr "No favorite instruments match"
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "改"
-msgstr "Edit"
-
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
@@ -7008,6 +7027,10 @@ msgstr "Relaxation applied"
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
 
+#: src/connections/connection.ts
+msgid "数据"
+msgstr "Data"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
@@ -7052,8 +7075,8 @@ msgid "数量"
 msgstr "Qty"
 
 #: src/shell/ConnectionForm.tsx
-msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
-msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key, Secret and name"
+msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
+msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and Secret"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -7624,6 +7647,14 @@ msgctxt "tooltip"
 msgid "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
 msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance): follow system, no proxy or custom (HTTP / SOCKS5, host, port, username, password); test it before saving"
 
+#: src/shell/ConnectionList.tsx
+msgid "本机服务里没有这个数据源的配置，测不了。"
+msgstr "The local service has no config for this data source, so it can't be tested."
+
+#: src/connections/connection-state.ts
+msgid "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
+msgstr "The local service has no config for this data source: delete this row and add it again."
+
 #: src/connections/local-service.ts
 #: src/connections/service-link.ts
 msgid "本机服务重启过，界面手里的凭据已失效"
@@ -7643,6 +7674,10 @@ msgstr "Calls this Agent was denied since the page was opened"
 msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "This software is not investment advice."
+
+#: src/shell/ConnectionForm.tsx
+msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+msgstr "Tick Read only. Set a Passphrase and write it down; OKX will not show it again."
 
 #: src/workspace/store.ts
 msgid "权限被收回"
@@ -7788,6 +7823,10 @@ msgstr "Simulated EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
+#: src/shell/ConnectionForm.tsx
+msgid "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
+msgstr "A read-only Demo Trading API key. The key is stored on this computer only."
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -7929,6 +7968,7 @@ msgstr "Connecting to the OKX account"
 
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
+#: src/shell/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "Connecting…"
 
@@ -7967,8 +8007,8 @@ msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
 
 #: src/shell/ConnectionList.tsx
-msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
-msgstr "A connection can serve both market data and a trading account. Saved connections start disconnected; click Connect to use one."
+msgid "每个连接可以同时给行情和交易账户用。"
+msgstr "A connection can serve both market data and a trading account."
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -8075,10 +8115,6 @@ msgstr "Not created: the browser storage could not be written (full or disabled)
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
 msgstr "No price, so the single-order notional cannot be computed and the instance single-order notional limit {limit} cannot be checked"
-
-#: src/shell/ConnectionForm.tsx
-msgid "没有保存成功"
-msgstr "Could not save"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -8394,6 +8430,10 @@ msgstr "No such trade"
 msgid "没有这篇帮助文档：{doc}"
 msgstr "No such help document: {doc}"
 
+#: src/shell/ConnectionForm.tsx
+msgid "没有连上"
+msgstr "Could not connect"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
 msgstr "No connected source"
@@ -8526,6 +8566,7 @@ msgid "添加自定义数据源"
 msgstr "Add custom data source"
 
 #: src/shell/ConnectionForm.tsx
+#: src/shell/ConnectionList.tsx
 msgid "添加连接"
 msgstr "Add connection"
 
@@ -8534,7 +8575,7 @@ msgctxt "button"
 msgid "添加连接"
 msgstr "Add connection"
 
-#: src/shell/CustomSourcesPane.tsx
+#: src/shell/CustomSourceEditor.tsx
 msgid "清 token"
 msgstr "Clear token"
 
@@ -8605,8 +8646,12 @@ msgid "炸板池"
 msgstr "Broken limit-up pool"
 
 #: src/shell/ConnectionList.tsx
-msgid "点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。"
-msgstr "Click Add, pick a provider, enter the API key and save, then click Connect in the list."
+msgid "点「添加」，选一个提供方就能连。"
+msgstr "Click Add and pick a provider to connect."
+
+#: src/shell/ProviderCards.tsx
+msgid "点一下就连"
+msgstr "One click to connect"
 
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
@@ -8787,6 +8832,10 @@ msgstr "This string no longer exists in the interface"
 msgid "界面里没有这条文案"
 msgstr "This string doesn't exist in the interface"
 
+#: src/shell/ConnectionForm.tsx
+msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+msgstr "Log in to OKX, switch to Demo Trading and create an API key under API management (menu names follow the OKX page; to be verified)."
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -8845,15 +8894,9 @@ msgid "service.sim.note"
 msgstr "A deterministic simulated market, not real quotes"
 
 #: src/shell/ConnectionRow.tsx
-#: src/shell/CustomSourcesPane.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
-
-#. placeholder {0}: item.name
-#: src/shell/CustomSourcesPane.tsx
-msgid "确认删除 {0}"
-msgstr "Confirm deleting {0}"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
@@ -9248,9 +9291,9 @@ msgstr "Zoom out"
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "缺 token"
-msgstr "Token missing"
+#: src/connections/connection-state.ts
+msgid "缺 token：打开设置，填好 token 再保存。"
+msgstr "Token missing: open Settings, enter the token and save."
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -9420,11 +9463,15 @@ msgstr "Custom"
 msgid "自定义"
 msgstr "Custom"
 
-#: src/shell/CustomSourcesPane.tsx
+#: src/connections/connection.ts
 msgid "自定义 API"
 msgstr "Custom API"
 
-#: src/shell/ConnectionForm.tsx
+#: src/connections/connection-state.ts
+msgid "自定义 API 只供表格数据，没有账户和下单。"
+msgstr "A custom API only supplies table data; it has no account or trading."
+
+#: src/shell/ProviderCards.tsx
 msgid "自定义 API…"
 msgstr "Custom API…"
 
@@ -10792,6 +10839,10 @@ msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着�
 msgstr "Cannot reach the local service, so the saved key cannot be deleted. The connection is kept for now."
 
 #: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
+msgstr "Can't reach the local service, so the data source's config and token can't be deleted; this row stays for now."
+
+#: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in the desktop app."
 
@@ -10810,6 +10861,7 @@ msgid "连接"
 msgstr "Connections"
 
 #: src/connections/connection-view.ts
+#: src/shell/ConnectionForm.tsx
 #: src/shell/ConnectionRow.tsx
 msgctxt "连接按钮"
 msgid "连接"
@@ -10880,6 +10932,10 @@ msgstr "Adapter records can only be written through the entry returned by claimA
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
+
+#: src/shell/ProviderCards.tsx
+msgid "选一个提供方"
+msgstr "Pick a provider"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -10978,6 +11034,10 @@ msgstr "Config (YAML)"
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
+
+#: src/connections/custom-source-state.ts
+msgid "配置里没有写任何数据集"
+msgstr "The config does not list any dataset"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

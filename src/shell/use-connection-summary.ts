@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { connectionName, needsSecrets, openSourceIds, sourceIdOf } from '../connections/connection'
+import type { CustomSourceSummary } from '../connections/custom-sources'
+import {
+  connectionName,
+  customSourceOf,
+  needsSecrets,
+  type Connection,
+  openSourceIds,
+  sourceIdOf,
+} from '../connections/connection'
+import { customSourceStore } from '../connections/custom-source-state'
 import { describeConnection } from '../connections/connection-state'
 import { summarizeConnections, type ConnectionSummary } from '../connections/connection-summary'
 import { describeServiceStatus } from '../connections/connection-view'
@@ -8,6 +17,7 @@ import { useDirectory, useServiceSources } from '../connections/data-sources'
 import type { ConsoleController } from '../workspace/store'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useAccountNamePublisher } from './use-account-names'
+import { useCustomSources } from './use-custom-sources'
 import { useConnectionRows } from './use-connection-rows'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 
@@ -22,6 +32,7 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
   const account = useOkxAccount()
   // 顶栏一直挂着，连接的名字与服务报的 uid 在这里凑齐：表格里的交易所账户显示连接名（#1670）。
   useAccountNamePublisher(connections, server.rows)
+  const { summaries } = useCustomSources(controller)
   // 状态药丸要说真话：数据源出没出错只有真去取一次数据才知道（币安 451 这类能力声明可用、请求却被拒的情况）。
   // 连着数据源就拉一次品种目录（跟品种搜索共用同一份、一分钟内不重拉），拉失败会记进 source-health，连接状态就读得到。
   useDirectory(openSourceIds(connections))
@@ -42,9 +53,20 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
           server: row,
           holderName: heldBy ? connectionName(heldBy) : undefined,
           accountLive: account.live,
+          custom: customContext(connection, summaries),
         }),
       ]
     }),
   )
   return summarizeConnections(connections, channels, describeServiceStatus(service, link))
+}
+
+/** 自定义 API 连接要的那一份：服务里它的配置和最近一次试取（连接窗里同一个状态机也用它）。 */
+export function customContext(connection: Connection, summaries: readonly CustomSourceSummary[] | null) {
+  const source = customSourceOf(connection)
+  if (source === null) return undefined
+  return {
+    summary: summaries === null ? undefined : (summaries.find((item) => item.id === source) ?? null),
+    probe: customSourceStore.probe(source),
+  }
 }

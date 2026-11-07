@@ -19,6 +19,7 @@ import {
   accountRows,
   feeText,
   formatMoneyList,
+  holdingsTitle,
   orderPriceText,
   orderQtyText,
   orderRows,
@@ -127,6 +128,50 @@ describe('账户表的行', () => {
     }
     expect(rowsOf(true)[0]!.hedge).toBe(true)
     expect(rowsOf(false)[0]!.hedge).toBe(false)
+  })
+
+  it('交易所账户的权益、各币种余额、账户币种的可用（#1660）：来自 venue.balances；手工账户写「—」；隐私模式遮住；断开仍显示断开前的并标过期', async () => {
+    const { ledger, id } = await populated()
+    const balances = {
+      at: 5,
+      equityUsd: '40000',
+      items: [
+        { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+        { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+      ],
+    }
+    const rowsOf = (link: 'connected' | 'disconnected', privacy = false, withBalances = true) => {
+      const venue = {
+        link,
+        linkAt: 1,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        ...(withBalances ? { balances } : {}),
+      }
+      const accounts = readAccounts(ledger).map((item) => (item.id === id ? { ...item, venue } : item))
+      return accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy })
+    }
+    const [row] = rowsOf('connected')
+    expect(accountCell(row!, 'equity')).toBe('40,000.00')
+    expect(accountCell(row!, 'holdings')).toBe('USDT 10,000.00 · BTC 0.5')
+    expect(accountCell(row!, 'available')).toBe('9,000.00')
+    expect(row!.stale).toBe(false)
+    expect(holdingsTitle(row!)).toBe(
+      'USDT：权益 10,000.00，可用 9,000.00，冻结 1,000.00\nBTC：权益 0.5，可用 0.5，冻结 0',
+    )
+    // 断开：数字还是断开前的，行标过期
+    const [stale] = rowsOf('disconnected')
+    expect(accountCell(stale!, 'equity')).toBe('40,000.00')
+    expect(stale!.stale).toBe(true)
+    // 隐私模式遮住
+    const [hidden] = rowsOf('connected', true)
+    for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(hidden!, column)).toBe('••••')
+    // 没报过余额的交易所账户、手工账户：「—」
+    const [none] = rowsOf('connected', false, false)
+    for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(none!, column)).toBe(DASH)
+    const [manual] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: false })
+    for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(manual!, column)).toBe(DASH)
   })
 
   it('两个仓位都有行情：浮动盈亏按每个仓位各算再加总', async () => {

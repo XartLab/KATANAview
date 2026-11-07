@@ -63,6 +63,7 @@ export type MarginSetting = { instrument: string; mode: MarginMode; leverage: nu
  * baselined：首次同步已做（交易所持仓与台账的差只在首次用「对账补齐」成交补上，之后不自动改）；
  * hedge：交易所账户现在是双向持仓模式（成交没有方向腿，这一版不对账，持仓以交易所为准，界面写一行说明）；
  * mismatch：最近一次快照比对里与交易所不符的品种（数量是带符号的净持仓：多为正、空为负），没有不符是空数组。
+ * balances：交易所最近一次报来的余额与权益（#1660，照 NautilusTrader 的 AccountState），只存最新一份，不存历史（净值曲线另开票）；没报过是没有。
  * 加这个字段不升格式版本（同 replay、margin）：没有它的账户读成「不是交易所账户」。
  */
 export type VenueMeta = {
@@ -71,7 +72,14 @@ export type VenueMeta = {
   baselined: boolean
   hedge: boolean
   mismatch: { instrument: string; ours: string; theirs: string }[]
+  balances?: VenueBalances | null
 }
+
+/** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
+export type VenueBalance = { ccy: string; equity: string; available: string; frozen: string; equityUsd: string }
+
+/** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
+export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }
 
 export type Account = Meta & {
   id: string

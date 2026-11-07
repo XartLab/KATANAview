@@ -5,6 +5,7 @@
 // 目录里没有的品种换算不了，那一条不报（不猜单位），成交下一次同步会按成交号补上。
 import type {
   ExchangeIdentity,
+  ReportedBalances,
   ReportedFill,
   ReportedOrder,
   ReportedPosition,
@@ -20,8 +21,7 @@ export type MetaByRef = ReadonlyMap<string, OkxMeta>
 
 /** 交易模块给账户管理器的接口：写入是同步的，调用方不等结果（台账没准备好时由交易模块排队）。 */
 export type ExchangeLedgerSink = {
-  /** state 为 ensure：验过密钥但还没连，账户进台账、标断开（已有的不动）。 */
-  link(identity: ExchangeIdentity, state: 'connected' | 'disconnected' | 'ensure', hedge: boolean): void
+  link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
 }
@@ -118,11 +118,27 @@ export function reportedPositions(state: AccountState, metas: MetaByRef): Report
   })
 }
 
+/** 余额与权益（数字写成十进制字符串）；还没读到余额（总权益没有、也没有币种）是 null。 */
+export function reportedBalances(state: Pick<AccountState, 'equityUsd' | 'balances'>): ReportedBalances | null {
+  if (state.equityUsd === null && state.balances.length === 0) return null
+  return {
+    equityUsd: state.equityUsd === null ? null : decimalOf(state.equityUsd),
+    items: state.balances.map((item) => ({
+      ccy: item.ccy,
+      equity: decimalOf(item.equity),
+      available: decimalOf(item.available),
+      frozen: decimalOf(item.frozen),
+      equityUsd: decimalOf(item.equityUsd),
+    })),
+  }
+}
+
 export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): VenueSnapshot {
   return {
     orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
     fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
     positions: reportedPositions(state, metas),
+    balances: reportedBalances(state),
     hedge: isHedge(state.config),
     at,
   }
@@ -133,8 +149,10 @@ export function incrementOf(
   fills: readonly AccountFill[],
   hedge: boolean,
   metas: MetaByRef,
+  balances: ReportedBalances | null = null,
 ): VenueIncrement {
   return {
+    balances,
     orders: orders.map((order) => reportedOrder(order, metas)).filter(present),
     fills: fills.map((fill) => reportedFill(fill, metas)).filter(present),
     hedge,

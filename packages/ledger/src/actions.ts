@@ -44,6 +44,8 @@ import {
   type PositionSide,
   type MarginMode,
   type MarginSetting,
+  type VenueBalance,
+  type VenueBalances,
   type VenueMeta,
   type ReconcileDiff,
   type ReconcileLayer,
@@ -371,7 +373,40 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     if (!instrument || ours === null || theirs === null) return bad
     mismatch.push({ instrument, ours, theirs })
   }
-  return { link: value.link, linkAt: value.linkAt, baselined: value.baselined, hedge: value.hedge, mismatch }
+  const balances = value.balances === undefined || value.balances === null ? null : venueBalancesFrom(value.balances)
+  if (balances !== null && isMessage(balances)) return balances
+  return {
+    link: value.link,
+    linkAt: value.linkAt,
+    baselined: value.baselined,
+    hedge: value.hedge,
+    mismatch,
+    ...(balances ? { balances } : {}),
+  }
+}
+
+/** 交易所余额快照：形状不对返回原因。币种数有上限（一个账户不会有几百个币种）。 */
+function venueBalancesFrom(value: unknown): VenueBalances | Message {
+  const bad: Message = /*i18n*/ {
+    id: 'ledger.venue.badBalances',
+    message: 'venue.balances 要有 at、equityUsd、items（币种、权益、可用、冻结、折美元权益）',
+  }
+  if (!isRecord(value) || !Array.isArray(value.items) || value.items.length > MAX_MARGIN_SETTINGS) return bad
+  if (typeof value.at !== 'number' || !Number.isSafeInteger(value.at) || value.at < 0) return bad
+  const equityUsd = value.equityUsd === null ? null : normalize(value.equityUsd)
+  if (value.equityUsd !== null && equityUsd === null) return bad
+  const items: VenueBalance[] = []
+  for (const entry of value.items) {
+    if (!isRecord(entry)) return bad
+    const ccy = text(entry.ccy, MAX_ID)
+    const equity = normalize(entry.equity)
+    const available = normalize(entry.available)
+    const frozen = normalize(entry.frozen)
+    const usd = normalize(entry.equityUsd)
+    if (!ccy || equity === null || available === null || frozen === null || usd === null) return bad
+    items.push({ ccy, equity, available, frozen, equityUsd: usd })
+  }
+  return { at: value.at, equityUsd, items }
 }
 
 function marginSettingFrom(value: unknown): MarginSetting | Message {
