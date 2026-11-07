@@ -15,7 +15,7 @@ type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 |---|---|---|---|---|---|
 | 手工记账账户（接不上 API 的账户：任何券商、线下交易） | `manual` / `import` | `null` | 不下单，只记已发生的事 | 用户（界面、Agent 经待确认批次、CSV 导入） | 已落地 |
 | 回放账户 | `replay` | `{ provider: 'replay', ref: '<页面标识>:<回放场次>' }` | Gateway，场所是回放场所 | Gateway（适配器写入口） | 已落地 |
-| 交易所 API 账户：模拟盘 | `sim` | `{ provider: 'okx', ref: 'okx:<uid>:demo' }` | Gateway，场所是 OKX 场所（#407，现在没有场所，下单一律拒） | Gateway（`gateway.reports`，只读）：账户、委托、成交、对账补齐，断开只标状态不删记录 | 只读已落地（#1459）；下单计划（#407） |
+| 交易所 API 账户：模拟盘 | `sim` | `{ provider: 'okx', ref: 'okx:<uid>:demo' }` | Gateway，场所是 OKX 场所（#407 已落地：`exchanges/okx/trade/`；账户的 API 密钥没有交易权限时 `trading` 能力是 error 并写原因） | Gateway（`gateway.reports`，只读）：账户、委托、成交、对账补齐，断开只标状态不删记录 | 只读已落地（#1459）；下单已落地（#407：下单面板、订单表撤单、仓位表平仓都按网关能力开放，不写死来源） |
 | 交易所 API 账户：实盘 | `live` | `{ provider: 'okx', ref: 'okx:<uid>:live' }`（账户通道不接实盘，所以现在不会有记录；账户在第一次真正同步时才进台账，只存密钥的连接不进） | Gateway；**现在 `live` 账户没有场所，下单一律拒**；#407 的验收写明「实盘账户仍然被拒」 | Gateway | 计划，且 #407 不开放实盘 |
 | 券商柜台账户（A 股） | `live`（提议） | `provider` 取值待定 | Gateway 经 Python 子进程适配器 | Gateway | 已定方向（#412），没有票；待定清单 4 |
 | 引擎（Nautilus）专用账户 | **待定**（现在没有「引擎」来源值） | 待定 | **Nautilus 自己的网关，不是 KATANA 的 Gateway** | Nautilus；KATANA 经桥只读镜像 | 已定方向（#411 结论）；待定清单 2 |

@@ -2,7 +2,7 @@
 
 [决策记录 0020](adr/0020-desktop-shell-and-local-service.md)定了形态：用户下载开源版、在自己电脑上跑，浏览器连不到 A 股的数据源和券商、
 Key 也不能放进前端，所以前端与数据源之间有一层**自己的本机服务**，桌面外壳用 Electron。这一页写这两样东西现在是什么样（#323 搭的骨架）、各进程怎么分工、
-怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；OKX 公开行情在 #404、OKX 模拟盘账户（只读，密钥加密存盘）在 #405 接上；下单还没接，另开票做。
+怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；OKX 公开行情在 #404、OKX 模拟盘账户（只读，密钥加密存盘）在 #405 接上；模拟盘下单（经执行网关）在 #407 接上。
 
 **不变量：前端只连本机服务，不直连任何数据源或券商；Key 与下单只在本机服务里。**
 
@@ -192,7 +192,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 `packages/service/src/trading/`：台账 + 网关住在服务里，线路 op 的定义在 `packages/market/src/wire/trading.ts`（`TRADING_OPS`：每个 op 的种类、能调的角色、zod 参数）。
 服务里只有 `trading/ops.ts` 引入网关（`service-trading-only-via-ops`），只有 `trading/store.ts` 引入 `node:sqlite`（`service-sqlite-only-in-store`）。
-这一步的场所只有回放场所（服务里的回放登记 + 这一段回放自己的时钟）和测试用的间谍场所；OKX 场所是 #407。服务只拥有网关账户（回放、模拟、实盘），前端旧的本机账户不迁。
+这一步的场所有回放场所（服务里的回放登记 + 这一段回放自己的时钟）和测试用的间谍场所；OKX 模拟盘场所在 #407 接上（见「OKX 模拟盘下单」）。服务只拥有网关账户（回放、模拟、实盘），前端旧的本机账户不迁。
 
 **op（20 个命令、4 条订阅）。** 写命令都带 `cid`。
 
@@ -356,8 +356,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成交的快照加推送。只接模拟盘（请求带 `x-simulated-trading: 1`，实盘密钥会被 OKX 拒绝）。
 代码在 `packages/service/src/exchanges/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
-**这一版没有任何下单代码**：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
-假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
+**账户目录（`account/`）里没有任何下单代码**（下单在 `exchanges/okx/trade/`，#407）：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
+假 OKX 在这一版只认 GET；#407 之后另有签名的下单端点（见「OKX 模拟盘下单」），`no-orders.test.ts` 的下单名字白名单只放行 `exchanges/okx/trade/rest.ts`。
 
 **三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接：先点「连接」的模拟盘连接拿到（服务按收到的先后排队，不看 id），其余连上的写「不可用」和被谁占着（`heldBy`），占着的断开或删掉后才轮到下一个。
 
@@ -413,6 +413,22 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 
 **和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；账户状态在内存里折叠给连接窗；只读的那一半（账户、委托、成交、持仓对齐进台账、落盘、经 `ledger.watch` 给面板）在 #1459 做了：账户管理器经交易模块的回报入口（`Trading.reports`）把数据交给网关写台账，做法见 `docs/decisions.md` 2026-11-07「连上的交易所账户进台账」；
 下单仍在 OKX 场所那一票（#407）。`account.watch` 和 `/connections` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/connections` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
+
+## OKX 模拟盘下单（#407）
+
+模拟盘账户可以经**执行网关**下单；入口只有一个：线路的 `order.place` 等 op → `trading/ops.ts` → 网关 → OKX 场所 → `exchanges/okx/trade/rest.ts`（依赖规则 `okx-api-behind-interface`，`single-entrance.test.ts` 读源码守着：okx-api 的写方法与下单端点只出现在这一个文件，`createOkxVenue` 只被网关调）。
+交易锁拦在网关里：锁上时假 OKX 一个请求也收不到；`live` 账户没有场所，下单一律拒（#407 不开放实盘）。
+
+| 文件 | 做什么 |
+|---|---|
+| `trade/rest.ts` | 下单 / 撤单 / 改单 / 查单 / 附带止盈止损（`attachAlgoOrds`）与撤算法单的 REST 封装。`okx-api` 的 `postPrivate` 会把请求的 `tag` 盖成它自己的经纪商标识，所以子类 `KatanaRestClient` 直接调私有的 `_call`，保证每张单带 `tag: katanaConsole`（对账认「外部下单」靠它）。错误分三种：交易所回的拒绝（确定没成）、没有回话（不知道成没成，待核实）、其余。 |
+| `trade/venue.ts` | OKX 场所：数量换算（台账存基础币，永续按面值换成张，张数必须是 `lotSz` 的整数倍，不是就在网关前拒并说明）、`clOrdId`（`client-order-id.ts`，由台账委托号算出，≤32 位字母数字）、净持仓只减仓 `reduceOnly`、双向持仓 `posSide`、括号单的 `attachAlgoOrds` 与算法单撤销、发出后没回话标待核实、重连后按 `clOrdId` 核实。 |
+| `account/manager.ts` | 把交易会话（`OkxTradeSession`）交给场所；密钥没有交易权限时 `trading` 能力是 error，原因写「没有交易权限」。 |
+
+结果经场所的 `onUpdate` 回到网关，网关再经 `gateway.reports`（#1459）写进台账：回执（交易所委托号）、拒绝、核实结果、成交都是同一条写入路径，不另开旁路。
+**假 OKX 的下单端点**（`dev/fake-okx-account.ts`，只在开发 / 测试入口）：签名的 `POST /trade/order`、`cancel-order`、`amend-order`、`cancel-algos`、`GET /trade/order`，净 / 双向两种持仓模式，模拟成交与持仓变化，能「吞掉下一个回应」来造待核实，`triggerAlgo` 触发止损。
+字段名与错误码读自 `okx-api@3.2.6` 的类型（2026-11-07 读）；OKX 官方文档读不到的部分（算法单 OCO 与撤销语义、各错误码的文案）**待核对**，假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测（本票没有测）。
+测试：`trading/okx-trading.test.ts`（服务内整条线）、`e2e/okx-trading-ui.spec.ts`（真服务进程 + 假 OKX + 订单表 / 持仓表，已进冒烟集）。
 
 ## 交易所连接器
 
