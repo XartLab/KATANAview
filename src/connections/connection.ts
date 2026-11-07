@@ -7,9 +7,9 @@ import { setConnectionGatedSources } from './connection-gate'
 // 免 key 的公开行情（币安公开行情等）也是列表里的一行，字段为空。参照 ATAS X 连接管理器（help.atas.net，2026-10-30 读）：
 // 一行一个连接，列是类型、名称、状态、Auto-Connect、设置、删除、连接 / 断开。
 //
+// 连接列表在本机服务里，不在浏览器偏好里（#1688，决策记录 0037）：界面读服务给的列表、经服务改（connection-registry.ts）。
 // 密钥不在这里：Key / Secret / Passphrase 只经一次 PUT 交给本机服务的保险箱（每个连接一个保险箱，见 connection-vault.ts），
-// 偏好里的 fields 只放不保密的设置，decodeConnections 会丢掉叫密钥名字的项，免得哪天有人把密钥写进存档。
-// 存档结构直接换，不写迁移（AGENTS.md）：读不懂的项丢掉。
+// fields 只放不保密的设置，parseConnections 会丢掉叫密钥名字的项，免得哪天有人把密钥写进来。读不懂的项丢掉，不迁移（AGENTS.md）。
 
 export type ConnectionEnv = 'demo' | 'live'
 
@@ -27,7 +27,7 @@ export type Connection = {
   autoConnect: boolean
   /** 不保密的设置（保险箱以外的东西）；没有就是空对象。 */
   fields: Readonly<Record<string, string>>
-  /** 现在连着没有（用户要它连着）。存档里的值启动时不信，按 autoConnect 与 manual 重新算（startsConnected）。 */
+  /** 现在连着没有（用户要它连着）。服务启动时不信存档里的值，按 autoConnect 与 manual 重新算（startsConnected）。 */
   on: boolean
   /** 上一次断开是用户手动点的：下次启动不自动连，直到用户再点「连接」。 */
   manual: boolean
@@ -160,12 +160,6 @@ export function newConnection(input: {
   }
 }
 
-/** 全新安装时有的连接：币安公开行情（免 key，默认连），数据源要在图表里有数据的话得有一个连着。 */
-export function defaultConnections(): Connection[] {
-  const connection = newConnection({ id: 'binance-public', provider: 'binance' })
-  return [{ ...connection, on: startsConnected(connection) }]
-}
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -184,13 +178,13 @@ function decodeFields(value: unknown): Record<string, string> {
 
 function decodeOne(value: unknown): Connection | null {
   if (!isRecord(value)) return null
-  const { id, name, provider, env, autoConnect, fields, manual } = value
+  const { id, name, provider, env, autoConnect, fields, manual, on } = value
   if (typeof id !== 'string' || !CONNECTION_ID.test(id)) return null
   if (typeof provider !== 'string' || !PROVIDER_ID.test(provider)) return null
   if (env !== 'demo' && env !== 'live') return null
   if (typeof name !== 'string' || typeof autoConnect !== 'boolean') return null
   const written = name.trim().slice(0, 60)
-  const connection: Connection = {
+  return {
     id,
     name: written || defaultName(provider, env),
     ...(written === '' || value.autoName === true ? { autoName: true as const } : {}),
@@ -198,19 +192,14 @@ function decodeOne(value: unknown): Connection | null {
     env,
     autoConnect,
     fields: decodeFields(fields),
-    on: false,
+    on: on === true,
     manual: manual === true,
   }
-  return { ...connection, on: startsConnected(connection) }
 }
 
-/**
- * 偏好里存的连接列表。没存过（undefined）是全新安装，给默认的；存的不是列表或读不懂的项（旧版存的是数据源 id 的数组）丢掉，不迁移。
- * 连着与否按 autoConnect 与手动断开的记号重新算，不信存下来的 on。
- */
-export function decodeConnections(value: unknown): Connection[] {
-  if (value === undefined) return defaultConnections()
-  if (!Array.isArray(value)) return []
+/** 本机服务给的连接列表（#1688）；形状不对返回 null，读不懂的项丢掉。on 与 manual 以服务为准。 */
+export function parseConnections(value: unknown): Connection[] | null {
+  if (!Array.isArray(value)) return null
   const seen = new Set<string>()
   const out: Connection[] = []
   for (const item of value) {

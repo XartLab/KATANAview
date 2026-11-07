@@ -3,13 +3,7 @@ import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
-import {
-  decodeConnections,
-  defaultConnections,
-  newConnection,
-  openSourceIds,
-  withSourceOn,
-} from '../connections/connection'
+import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connection'
 import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
 import { mainInstruments } from '../connections/main-instruments'
 import { sourceHealth } from '../connections/source-health'
@@ -221,7 +215,8 @@ export type Trial = {
 /** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
 
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
-function loadPrefs(storage: StoragePort): Prefs {
+/** connections 不在存档里（#1688）：由本机服务给，调用方传内存里现有的那份。 */
+function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
   const empty: Prefs = {
     indicatorFavorites: [],
     symbolFavorites: [],
@@ -229,7 +224,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     quickSearchRecents: [],
     timeframeFolds: [],
     customIntervals: [],
-    connections: defaultConnections(),
+    connections,
     datasetSources: {},
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
@@ -268,7 +263,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       quickSearchRecents: list(value.quickSearchRecents).slice(0, MAX_QUICK_SEARCH_RECENTS),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
-      connections: decodeConnections(value.connections),
+      connections,
       datasetSources: decodeDatasetChoices(value.datasetSources),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
@@ -332,6 +327,9 @@ export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
  * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
  * 不给就是只在本次会话里的内存台账（测试用；正式入口 main.tsx 给的是 IndexedDB 的）。
  */
+/** 连接动作发给本机服务的口子：动作，加上动作之后的整份列表（PUT 要的是那一行的现状）。 */
+export type ConnectionSender = (action: ConnectionAction, after: readonly Connection[]) => void
+
 export function createConsoleController(
   storage: StoragePort,
   ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log }),
@@ -346,7 +344,7 @@ export function createConsoleController(
   const store = createStore<ConsoleState>({
     workspace: loaded.state,
     templates: loadTemplates(storage),
-    prefs: loadPrefs(storage),
+    prefs: loadPrefs(storage, []),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     settingsDock: null,
     trial: null,
@@ -585,16 +583,7 @@ export function createConsoleController(
   const freshPrefs = (): Prefs => {
     try {
       if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
-        const loaded = loadPrefs(storage)
-        // 读档会按 autoConnect 重算 on；本次会话里用户点出来的连上/断开以内存为准，不能被重算盖掉
-        const live = store.state.prefs.connections
-        return {
-          ...loaded,
-          connections: loaded.connections.map((c) => {
-            const mine = live.find((x) => x.id === c.id)
-            return mine ? { ...c, on: mine.on, manual: mine.manual } : c
-          }),
-        }
+        return loadPrefs(storage, store.state.prefs.connections)
       }
     } catch {
       /* 存储不可用 */
@@ -604,12 +593,42 @@ export function createConsoleController(
 
   const commitPrefs = (prefs: Prefs) => {
     try {
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+      // 连接列表在本机服务里，不进浏览器存档（#1688）
+      const { connections: _service, ...persisted } = prefs
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(persisted))
     } catch {
       /* 存储不可用时仍在本次会话内生效 */
     }
     store.setState((current) => ({ ...current, prefs }))
   }
+
+  let connectionSender: ConnectionSender | null = null
+
+  /**
+   * 连接列表的唯一修改入口（连接窗的添加、设置、连接 / 断开、删除，#1458）；密钥不经这里。
+   * 列表在本机服务里（#1688）：先在内存里照动作改一份（界面立刻看到），再交给 sender 发给服务；服务的回答会整份换掉内存里的。
+   * 没连上服务（没有 sender）就不改：浏览器里不另存一份。
+   */
+  const changeConnections = (action: ConnectionAction, announce: boolean): ActionResult => {
+    if (!connectionSender) return fail(t`没有连上本机服务：连接存在本机服务里，先启动或连上它`)
+    const result = applyConnectionAction(store.state.prefs.connections, action)
+    if (!result.ok) return fail(result.message)
+    store.setState((current) => ({ ...current, prefs: { ...current.prefs, connections: result.connections } }))
+    connectionSender(action, result.connections)
+    if (!announce) return ok()
+    if (action.type === 'setOn') {
+      const found = result.connections.find((item) => item.id === action.id)
+      // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
+      if (found && action.on) sourceHealth.ok(found.provider)
+      log.info('connections.data', `${action.on ? '连接' : '断开'}连接：${found?.name ?? action.id}`)
+    } else
+      log.info(
+        'connections.data',
+        `连接列表：${action.type} ${action.type === 'add' ? action.connection.id : action.id}`,
+      )
+    return ok()
+  }
+  const connectionAction = (action: ConnectionAction) => changeConnections(action, true)
 
   const watchlistAction = (action: WatchlistAction): ActionResult => {
     const prefs = freshPrefs()
@@ -1259,7 +1278,8 @@ export function createConsoleController(
     },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
-    receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
+    receivePrefs: () =>
+      store.setState((current) => ({ ...current, prefs: loadPrefs(storage, current.prefs.connections) })),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
@@ -1626,35 +1646,30 @@ export function createConsoleController(
     },
     setConnection: (id: string, on: boolean) => {
       if (!isDataSourceId(id)) return
-      const prefs = freshPrefs()
-      const before = openSourceIds(prefs.connections)
-      const provider = id.slice('service:'.length)
-      const next = withSourceOn(prefs.connections, id, on, () => newConnection({ id: provider, provider }))
+      const before = openSourceIds(store.state.prefs.connections)
       if (before.includes(id) === on) return
-      commitPrefs({ ...prefs, connections: next })
+      const provider = id.slice('service:'.length)
+      const matching = store.state.prefs.connections.filter((item) => sourceIdOf(item) === id)
+      if (matching.length === 0) {
+        // 打开一个还没有连接的数据源：新建一行（默认设置，免 key 的才会走到这里）再连上
+        if (!on) return
+        const added = newConnection({ id: provider, provider })
+        if (!changeConnections({ type: 'add', connection: added }, false).ok) return
+        changeConnections({ type: 'setOn', id: added.id, on: true }, false)
+      } else for (const item of matching) changeConnections({ type: 'setOn', id: item.id, on }, false)
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
       if (on) sourceHealth.ok(provider)
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${textOf(sourceById(id)?.name ?? id)}`)
-      // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，before.length 不为 0，却一个源都没连着。
+      // 看真正连着的数据源：留着服务已不再发布的 id 时，before.length 不为 0，却一个源都没连着。
       if (on && connectedSources(before).length === 0) void seedEmptyWatchlist(id)
     },
-    /** 连接列表的唯一修改入口（连接窗的添加、设置、连接 / 断开、删除，#1458）；密钥不经这里。 */
-    connectionAction: (action: ConnectionAction): ActionResult => {
-      const prefs = freshPrefs()
-      const result = applyConnectionAction(prefs.connections, action)
-      if (!result.ok) return fail(result.message)
-      commitPrefs({ ...prefs, connections: result.connections })
-      if (action.type === 'setOn') {
-        const found = result.connections.find((item) => item.id === action.id)
-        // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
-        if (found && action.on) sourceHealth.ok(found.provider)
-        log.info('connections.data', `${action.on ? '连接' : '断开'}连接：${found?.name ?? action.id}`)
-      } else
-        log.info(
-          'connections.data',
-          `连接列表：${action.type} ${action.type === 'add' ? action.connection.id : action.id}`,
-        )
-      return ok()
+    connectionAction,
+    /** 本机服务给的连接列表（connection-sync.ts 调）：整份换掉内存里的，不进存档。 */
+    receiveConnections: (connections: Connection[]) =>
+      store.setState((current) => ({ ...current, prefs: { ...current.prefs, connections } })),
+    /** 连接动作怎么送到服务：连上服务后由 connection-sync.ts 装上，断了就拿掉。 */
+    setConnectionSender: (sender: ConnectionSender | null) => {
+      connectionSender = sender
     },
     /** 选一个数据集的来源（#450）；null 是回到自动。 */
     setDatasetSource: (dataset: string, source: string | null) => {

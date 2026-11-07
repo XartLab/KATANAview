@@ -54,6 +54,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         hub: sources.hub,
         credentials: production.credentials,
         ...(production.connections ? { connections: production.connections } : {}),
+        connectionList: production.connectionList,
         dataSources: production.dataSources,
         network: production.network,
         historyCache: production.historyControl,

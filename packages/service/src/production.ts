@@ -7,6 +7,7 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
+import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
@@ -36,6 +37,7 @@ export type ProductionSources = {
   historyControl: HistoryCacheControl
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
+  connectionList: ConnectionListAdmin
   dataSources: DataSourceAdmin
   /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
   network: Network
@@ -89,6 +91,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     historyControl,
     credentials: () => tokens.admins(custom),
     connections: sources.connections,
+    connectionList: createConnectionList({ dataDir, channel: sources.account, log }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
   }

@@ -108,20 +108,4 @@ describe('连接的保险箱调用', () => {
     const odd = createConnectionVault(endpoint, (() => reply(200, { vault: 1 })) as unknown as typeof fetch)
     expect(await odd.list()).toMatchObject({ ok: false })
   })
-
-  it('连上 / 断开：POST /connections/<id>/connect、/disconnect，不带请求体；失败带原因', async () => {
-    const calls: { url: string; method: string; body?: unknown }[] = []
-    const fetchImpl = ((url: string, init: RequestInit) => {
-      calls.push({ url, method: init.method ?? 'GET', body: init.body })
-      return reply(url.endsWith('/connect') ? 409 : 200, { error: 'not_connectable', message: '不能连' })
-    }) as unknown as typeof fetch
-    const vault = createConnectionVault(endpoint, fetchImpl)
-    expect(await vault.disconnect({ id: 'c1' })).toEqual({ ok: true })
-    expect(await vault.connect({ id: 'c1' })).toMatchObject({ ok: false })
-    expect(calls.map((item) => [item.method, item.url.replace(endpoint.url, '')])).toEqual([
-      ['POST', '/connections/c1/disconnect'],
-      ['POST', '/connections/c1/connect'],
-    ])
-    expect(calls.every((item) => item.body === undefined)).toBe(true)
-  })
 })

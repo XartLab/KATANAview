@@ -52,14 +52,25 @@ test('两块导航：连接、Agent，点一下换一块，标题跟着换', asy
   expect(text).not.toMatch(/Execution Gateway|协议版本|正式构建|pnpm/)
 })
 
-test('全新安装自带一行币安公开行情；没有本机服务时灯照实说，点连接 / 断开真的改了偏好', async ({ page }) => {
+test('没有本机服务：连接列表是空态（列表在服务里，浏览器不另存），添加免 Key 的连接被拒并说明原因', async ({
+  page,
+}) => {
   await withoutService(page)
   await page.goto('/agents.html?connections&page=connections')
+  await expect(dialog(page).getByText('还没有连接')).toBeVisible()
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(0)
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  await dialog(page).getByRole('button', { name: '币安 公开行情', exact: true }).click()
+  await expect(dialog(page).getByRole('alert')).toContainText('没有连上本机服务')
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(0)
+  expect(await page.evaluate(() => window.agentsHarness.controller.store.state.prefs.connections)).toEqual([])
+})
+
+test('全新的本机服务自带一行币安公开行情；断开、连上改的是服务里的列表', async ({ page }) => {
+  await withService(page)
+  await page.goto('/agents.html?connections&page=connections&service')
   const row = dialog(page).getByRole('listitem', { name: '币安 公开行情', exact: true })
   await expect(row).toBeVisible()
-  // 默认是连着的（公开行情默认自动连接），但没有本机服务：行情不是「已连接」。
-  await expect(row.getByRole('img', { name: /^行情：/ })).not.toHaveAttribute('aria-label', '行情：已连接')
-  await expect(row).toContainText('没有找到本机服务')
   await row.getByRole('button', { name: '断开 币安 公开行情' }).click()
   await expect(row.getByRole('img', { name: '行情：已断开（手动）' })).toBeVisible()
   expect(
@@ -77,6 +88,9 @@ test('服务给的数据源能加成免 Key 的连接：添加 → 点「模拟�
   await withService(page)
   await page.goto('/agents.html?connections&page=connections&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await page.waitForFunction(() =>
+    window.agentsHarness.controller.store.state.prefs.connections.some((item) => item.id === 'binance-public'),
+  )
   await page.evaluate(() => window.agentsHarness.controller.connectionAction({ type: 'remove', id: 'binance-public' }))
   await expect(dialog(page).getByText('还没有连接')).toBeVisible()
   // 用户只点两下：添加、卡片。

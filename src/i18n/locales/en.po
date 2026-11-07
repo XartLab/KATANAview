@@ -7533,6 +7533,7 @@ msgstr "The local service and the interface versions don't match (service {0}, i
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
 
+#: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/network-proxy.ts
 msgid "本机服务回了 {status}"
@@ -7637,6 +7638,10 @@ msgstr "The local service's reply is not JSON"
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
+
+#: src/connections/connection-registry.ts
+msgid "本机服务的回答看不懂"
+msgstr "The local service's reply could not be understood"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
@@ -8361,6 +8366,7 @@ msgid "execution.risk.noAccount"
 msgstr "No such account, or the account is archived"
 
 #: src/connections/connection-actions.ts
+#: src/connections/connection-registry.ts
 msgid "没有这个连接"
 msgstr "No such connection"
 
@@ -8433,6 +8439,10 @@ msgstr "No such help document: {doc}"
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "Could not connect"
+
+#: src/workspace/store.ts
+msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
+msgstr "Not connected to the local service: connections are stored there, so start it or connect to it first"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -10565,6 +10575,10 @@ msgstr "This account has no venue"
 msgid "execution.venue.engineNoVenue"
 msgstr "The venue of this account is not connected yet (#407): engine orders on {source} accounts cannot be placed for now"
 
+#: src/connections/connection-registry.ts
+msgid "这个连接现在不能连：实盘账户暂未开放"
+msgstr "This connection cannot be connected yet: live accounts are not open"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
@@ -10822,6 +10836,7 @@ msgstr "Can't connect ({0}): check that OpenAlice is running on this machine and
 msgid "service.binance.cannotConnect"
 msgstr "Cannot connect to Binance market data ({error})"
 
+#: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
 #: src/connections/custom-sources.ts
@@ -10831,6 +10846,7 @@ msgstr "Cannot connect to Binance market data ({error})"
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
+#: src/workspace/connection-sync.ts
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
@@ -10892,6 +10908,18 @@ msgstr "Connection list"
 #: src/connections/connection-actions.ts
 msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
+
+#: src/connections/connection-registry.ts
+msgid "连接太多了：先删掉不用的"
+msgstr "Too many connections: delete the ones you do not use first"
+
+#: src/workspace/connection-sync.ts
+msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
+msgstr "Connection change failed: {reason}. Restored to what the local service has."
+
+#: src/connections/connection-registry.ts
+msgid "连接的内容不对"
+msgstr "The connection's content is invalid"
 
 #: src/shell/ConnectionsDialog.tsx
 msgid "连接管理"

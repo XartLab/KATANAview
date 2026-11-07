@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import {
   connectionName,
-  decodeConnections,
   defaultAutoConnect,
-  defaultConnections,
   newConnection,
   openSourceIds,
+  parseConnections,
   sourceIdOf,
   startsConnected,
   vaultNameOf,
@@ -20,22 +19,24 @@ const okx = (patch: Partial<Connection> = {}): Connection => ({
   ...patch,
 })
 
-describe('连接对象的存档编解码', () => {
-  it('编了再解回来，字段原样；on 不信存的，按 autoConnect 与手动断开重算', () => {
-    const saved = JSON.parse(JSON.stringify([okx({ autoConnect: true, on: false })]))
-    const [back] = decodeConnections(saved)
+const parse = (value: unknown) => parseConnections(value) ?? []
+
+describe('服务给的连接列表', () => {
+  it('编了再解回来，字段原样；on 与手动断开的记号以服务为准', () => {
+    const [back] = parse(JSON.parse(JSON.stringify([okx({ autoConnect: true, on: true, manual: false })])))
     expect(back).toMatchObject({ id: 'c1', provider: 'okx', env: 'demo', autoConnect: true, manual: false, on: true })
+    const [off] = parse([{ ...okx({ on: false, manual: true }) }])
+    expect(off).toMatchObject({ on: false, manual: true })
   })
 
-  it('旧结构（数据源 id 的数组）读进来就丢掉，不迁移；没存过才给默认的', () => {
-    expect(decodeConnections(['service:binance', 'service:sim'])).toEqual([])
-    expect(decodeConnections('x')).toEqual([])
-    expect(decodeConnections(undefined)).toEqual(defaultConnections())
+  it('不是列表就是 null（形状不对），旧结构里读不懂的项丢掉', () => {
+    expect(parseConnections('x')).toBeNull()
+    expect(parse(['service:binance', 'service:sim'])).toEqual([])
   })
 
   it('读不懂的项丢掉：环境不对、缺字段、id 不合规矩、重复的 id', () => {
     const good = { id: 'ok', name: 'n', provider: 'okx', env: 'demo', autoConnect: false, fields: {} }
-    const out = decodeConnections([
+    const out = parse([
       good,
       { ...good, id: 'a', env: 'prod' },
       { ...good, id: 'b', autoConnect: 'yes' },
@@ -46,8 +47,8 @@ describe('连接对象的存档编解码', () => {
     expect(out.map((item) => item.id)).toEqual(['ok'])
   })
 
-  it('密钥不进存档：叫 apiKey / apiSecret / passphrase 的 fields 项读进来就丢', () => {
-    const [back] = decodeConnections([
+  it('密钥不进列表：叫 apiKey / apiSecret / passphrase 的 fields 项读进来就丢', () => {
+    const [back] = parse([
       { id: 'c1', name: 'n', provider: 'okx', env: 'demo', autoConnect: false, fields: { apiKey: 'K', region: 'eea' } },
     ])
     expect(back?.fields).toEqual({ region: 'eea' })
@@ -70,12 +71,12 @@ describe('默认连接名：存标记，显示时再翻（#1506）', () => {
     } finally {
       await activateLocale('zh-CN')
     }
-    const back = decodeConnections(JSON.parse(JSON.stringify([auto, named])))
+    const back = parse(JSON.parse(JSON.stringify([auto, named])))
     expect(back.map((item) => item.autoName)).toEqual([true, undefined])
   })
 
-  it('旧存档里写死的名字照原样显示（没有标记）', async () => {
-    const [old] = decodeConnections([
+  it('写死的名字照原样显示（没有标记）', async () => {
+    const [old] = parse([
       { id: 'c1', name: 'OKX 模拟盘', provider: 'okx', env: 'demo', autoConnect: false, fields: {} },
     ])
     await activateLocale('en')
@@ -105,16 +106,12 @@ describe('启动时自动连接', () => {
     expect(startsConnected({ autoConnect: true, manual: true })).toBe(false)
   })
 
-  it('手动断开跨重启保持：断开记 manual，存档读回来仍是断开，再连一次才清掉', () => {
-    const start = decodeConnections([{ ...okx({ autoConnect: true }) }])
-    expect(start[0]?.on).toBe(true)
+  it('断开记 manual，再连一次才清掉', () => {
+    const start = [okx({ autoConnect: true, on: true })]
     const off = withSourceOn(start, 'service:okx', false, () => okx())
     expect(off[0]).toMatchObject({ on: false, manual: true })
-    const reloaded = decodeConnections(JSON.parse(JSON.stringify(off)))
-    expect(reloaded[0]).toMatchObject({ on: false, manual: true })
-    const on = withSourceOn(reloaded, 'service:okx', true, () => okx())
+    const on = withSourceOn(off, 'service:okx', true, () => okx())
     expect(on[0]).toMatchObject({ on: true, manual: false })
-    expect(decodeConnections(JSON.parse(JSON.stringify(on)))[0]?.on).toBe(true)
   })
 })
 

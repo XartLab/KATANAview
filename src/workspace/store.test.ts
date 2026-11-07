@@ -21,6 +21,7 @@ import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { withServiceConnections } from './test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import { CATALOG_ITEMS } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
@@ -52,7 +53,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const setup = () => {
   const storage = memory()
   storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
-  const controller = createConsoleController(storage)
+  const controller = withServiceConnections(createConsoleController(storage))
   const workspaceId = controller.store.state.workspace.activeWorkspaceId
   return { storage, controller, workspaceId }
 }
@@ -822,8 +823,8 @@ describe('控制台状态', () => {
   })
 
   // 数据源都经本机服务（service: 开头）；服务没连上时存下来的也认。删掉的 binance-public（前端直连币安）、进程内的 sim 都不再认。
-  it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
-    const { storage, controller } = setup()
+  it('数据源连接：不认识的来源不收', () => {
+    const { controller } = setup()
     controller.setConnection('service:binance', false)
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
     controller.setConnection('service:sim', true)
@@ -831,9 +832,22 @@ describe('控制台状态', () => {
     controller.setConnection('binance-public', true)
     controller.setConnection('nowhere', true)
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:sim'])
-    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:sim'])
     controller.setConnection('service:sim', false)
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
+  })
+
+  // #1688：连接列表在本机服务里；没连上服务时不改（不在浏览器里另存一份），改的动作交给发送口，浏览器存档里没有连接。
+  it('连接列表不在浏览器存档里：改动交给发送口，没有发送口（没连服务）就不改', () => {
+    const { storage, controller } = setup()
+    const sent: string[] = []
+    controller.setConnectionSender((action) => sent.push(action.type))
+    controller.setConnection('service:sim', true)
+    expect(sent).toEqual(['add', 'setOn'])
+    expect(storage.getItem(PREFS_STORAGE_KEY) ?? '').not.toContain('connections')
+    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual([])
+    controller.setConnectionSender(null)
+    expect(controller.connectionAction({ type: 'remove', id: 'sim' })).toMatchObject({ ok: false })
+    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:binance', 'service:sim'])
   })
 
   it('已保存的自动连接行：之后改别的偏好，不会把它重新算成已连接', () => {
@@ -855,17 +869,6 @@ describe('控制台状态', () => {
     expect(before?.on).toBe(false)
     controller.setOneTap(true)
     expect(controller.store.state.prefs.connections.find((c) => c.id === 'cabc')?.on).toBe(false)
-  })
-
-  // #325：内置的币安公开行情默认开着；用户关掉以后存下来，刷新不会再自己打开。
-  it('币安公开行情：第一次打开默认连着；关掉以后刷新还是关的，重新打开也记得', () => {
-    const { storage, controller } = setup()
-    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:binance'])
-    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:binance'])
-    controller.setConnection('service:binance', false)
-    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual([])
-    controller.setConnection('service:binance', true)
-    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:binance'])
   })
 
   it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {

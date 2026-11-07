@@ -24,6 +24,7 @@ import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { createNetwork, type Network } from '../network/network.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
+import { createConnectionList } from '../connection-list.ts'
 import type { ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
@@ -232,6 +233,11 @@ async function main() {
     hub: lanes ?? createMainHub(mainAdapters, mainTrading, engine),
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),
+    connectionList: createConnectionList({
+      dataDir,
+      channel: okxAccount,
+      log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
+    }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
     historyCache: historyControl,
