@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, exitLegOf, isMultiple, type Account, type Order } from '@katanaview/ledger'
+import { canon, D, dec, exitLegOf, isMultiple, type Account, type Order } from '@katanaview/ledger'
 import type {
   Venue,
   VenueLookup,
@@ -241,14 +241,37 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   }
 
   /**
+   * 现货市价触发的买单：OKX 只认按计价币（USDT）的数量，界面的基础币数量换成金额 sz = 数量 × 触发价（向下取到分，保守；
+   * 计价币精度读不到，待实测），带 tgtCcy: 'quote_ccy'；金额要不小于 minSz × 触发价。成交回来按实际成交的基础币数量记台账（orders 频道）。
+   */
+  const quoteBuyOf = (order: VenueOrderIn, meta: OkxMeta): { sz: string } | { tooSmall: Message } | null => {
+    if (meta.product !== 'spot' || order.type !== 'stop' || order.side !== 'buy' || order.stopPrice === null)
+      return null
+    const amount = dec(order.qty).times(dec(order.stopPrice)).decimalPlaces(2, D.ROUND_DOWN)
+    const least = dec(String(meta.minSz ?? 0)).times(dec(order.stopPrice))
+    if (!amount.gt(0) || amount.lt(least))
+      return {
+        tooSmall: /*i18n*/ {
+          id: 'service.okx.trade.stopBuyTooSmall',
+          message: '现货止损买单要按金额下（数量 × 触发价）：{amount} {quote} 低于 OKX 的最小下单额 {least} {quote}',
+          values: { amount: canon(amount), least: canon(least), quote: meta.quote },
+        },
+      }
+    return { sz: canon(amount) }
+  }
+
+  /**
    * 条件单的参数：止损是触发后市价（orderPx -1），止损限价触发后按限价（#1702）。双向持仓带 posSide，净持仓下的只减仓照普通单。
-   * 现货市价的 sz 默认按计价币（USDT）解读，必须带 tgtCcy: 'base_ccy' 才是基础币数量（用户模拟盘实测，2026-11-08：
-   * 不带时现货买入止损 0.0001 被拒 51020 低于最小下单额；普通市价单路径本来就带）。
+   * 数量单位（用户模拟盘实测 order-algo，2026-11-08，BTC-USDT：minSz 0.00002、lotSz 0.00000001）：
+   *   - 现货 trigger 市价买：只认计价币数量，sz 0.0001 / 0.001 / 0.01 带 tgtCcy base_ccy 全被拒 51020，sz 100 带 quote_ccy 通过（见 quoteBuyOf）；
+   *   - 现货 trigger 市价卖：基础币数量，带不带 tgtCcy base_ccy 都通过；
+   *   - 触发带限价（orderPx 是价格）：买卖都按基础币数量。
    */
   function algoParamsOf(order: VenueOrderIn, account: Account, sz: string, meta: OkxMeta): OkxAlgoParams {
     const perp = meta.product === 'perp'
     const saved = (account.margin ?? []).find((item) => item.instrument === order.instrument)
     const market = order.type === 'stop'
+    const quoteBuy = quoteBuyOf(order, meta)
     return {
       instId: meta.instId,
       tdMode: perp ? (saved?.mode === 'isolated' ? 'isolated' : 'cross') : 'cash',
@@ -257,12 +280,13 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       side: order.side,
       ...(order.posSide ? { posSide: order.posSide } : {}),
       ordType: 'trigger',
-      sz,
+      sz: quoteBuy && 'sz' in quoteBuy ? quoteBuy.sz : sz,
       triggerPx: order.stopPrice ?? '',
       triggerPxType: 'last',
       orderPx: market ? '-1' : (order.price ?? ''),
       ...(order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
-      ...(!perp && market ? { tgtCcy: 'base_ccy' as const } : {}),
+      ...(quoteBuy && 'sz' in quoteBuy ? { tgtCcy: 'quote_ccy' as const } : {}),
+      ...(!perp && market && order.side === 'sell' ? { tgtCcy: 'base_ccy' as const } : {}),
     }
   }
 
@@ -415,6 +439,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (isStandaloneStop(order)) {
         // 条件单走 order-algo；OKX 的条件单不能再带 attachAlgoOrds
         if (order.bracket) return no('invalid', NO_STOP_BRACKET)
+        const quoteBuy = quoteBuyOf(order, sized.meta)
+        if (quoteBuy && 'tooSmall' in quoteBuy) return no('invalid', quoteBuy.tooSmall)
         void send(order, checked.session, algoParamsOf(order, account, sized.sz, sized.meta))
         return { ok: true, pending: true }
       }

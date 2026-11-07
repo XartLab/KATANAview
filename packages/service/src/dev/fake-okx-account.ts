@@ -446,7 +446,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       return fail('51000', 'Parameter posSide error')
     // 现货市价（orderPx -1）的 sz 不带 tgtCcy: base_ccy 时按计价币（USDT）解读：0.0001 当成 0.0001 USDT，低于最小下单额，
     // 回 51020（用户模拟盘实测，2026-11-08：现货 BTCUSDT 买入止损 0.0001）
-    if (!instId.endsWith('-SWAP') && orderPx === '-1' && raw.tgtCcy !== 'base_ccy' && Number(sz) < 1)
+    // 现货 trigger 市价买只认计价币数量（tgtCcy quote_ccy）：基础币数量一律 51020；卖按基础币（用户模拟盘实测，2026-11-08）
+    if (!instId.endsWith('-SWAP') && orderPx === '-1' && side === 'buy' && raw.tgtCcy !== 'quote_ccy')
       return fail('51020', 'Your order should meet or exceed the minimum order amount')
     const algoId = `FA${(algoSeq += 1)}`
     algos.set(algoClOrdId, {
@@ -455,7 +456,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       instId,
       side,
       posSide: hedgeMode() ? (posSide as string) : 'net',
-      sz,
+      // 计价币数量（quote_ccy）：触发时按触发价折成基础币成交
+      sz: raw.tgtCcy === 'quote_ccy' ? (Number(sz) / Number(raw.triggerPx)).toFixed(8) : sz,
       parent: '',
       state: 'live',
       triggerPx: String(raw.triggerPx),

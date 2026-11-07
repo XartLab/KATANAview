@@ -77,7 +77,7 @@ export type OkxAlgoParams = {
   triggerPxType: 'last'
   orderPx: string
   reduceOnly?: boolean
-  tgtCcy?: 'base_ccy'
+  tgtCcy?: 'base_ccy' | 'quote_ccy'
 }
 
 export type OkxAlgoAck = { algoId: string; algoClOrdId: string }

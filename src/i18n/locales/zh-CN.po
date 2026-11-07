@@ -1145,6 +1145,11 @@ msgstr "{where}：currency 非空，amount 是不为 0 的十进制字符串（�
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badDustBelow"
+msgstr "{where}：dustBelow 是不小于 0 的十进制字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.trade.badEffectHint"
 msgstr "{where}：effectHint 不合法"
 
@@ -9028,6 +9033,11 @@ msgstr "现货 + 永续"
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.scope"
 msgstr "现货与 U 本位永续"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.stopBuyTooSmall"
+msgstr "现货止损买单要按金额下（数量 × 触发价）：{amount} {quote} 低于 OKX 的最小下单额 {least} {quote}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

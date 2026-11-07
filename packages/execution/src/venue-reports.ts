@@ -318,7 +318,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (item.state === 'rejected' && item.note && known.comment !== item.note) patch.comment = item.note
       if (known.filledQty !== item.filledQty) patch.filledQty = item.filledQty
       if (known.avgPrice !== item.avgPrice) patch.avgPrice = item.avgPrice
-      if (known.qty !== item.qty) patch.qty = item.qty
+      // 条件单触发出来的单数量单位可能是计价币（现货市价买），不拿它改台账里的基础币数量；成交数量以 filledQty 为准
+      if (known.qty !== item.qty && known.type !== 'stop' && known.type !== 'stop_limit') patch.qty = item.qty
       if (known.price !== item.price) patch.price = item.price
       if (terminal(item.state)) patch.endedAt = item.updatedAt
       if (Object.keys(patch).length > 0) updates.push({ id: known.id, patch })

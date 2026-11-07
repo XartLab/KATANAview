@@ -498,20 +498,64 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
     expect(t.trades()[0]).toMatchObject({ side: 'buy', qty: '0.02', orderId: placed.id })
   })
 
-  it('现货市价止损：order-algo 带 tgtCcy base_ccy（sz 是基础币数量，不是 USDT），不会被当成 0.0001 USDT 拒（51020）', async () => {
+  it('现货市价触发的买单按计价币下：sz = 数量 × 触发价、tgtCcy quote_ccy；成交按实际基础币数量记台账，台账里的数量不被改（实测，#1702）', async () => {
     const t = await start()
-    const placed = await t.placeReady({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.0001', stopPrice: '90000' })
+    const placed = await t.placeReady({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.001', stopPrice: '90000' })
     expect(placed.ok).toBe(true)
     await received(t.okx, '/api/v5/trade/order-algo')
     expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
       instId: 'BTC-USDT',
       tdMode: 'cash',
-      sz: '0.0001',
+      side: 'buy',
+      sz: '90',
       orderPx: '-1',
-      tgtCcy: 'base_ccy',
+      tgtCcy: 'quote_ccy',
     })
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+    t.okx.account.triggerAlgo(clientOrderIdOf(placed.id!))
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'filled', '触发成交')
+    const order = t.orders().find((item) => item.id === placed.id)!
+    expect(order.qty).toBe('0.001')
+    expect(order.filledQty).toBe('0.001')
+  })
+
+  it('现货市价买止损金额低于最小下单额（minSz × 触发价）：拒并说明，假 OKX 没收到请求', async () => {
+    const t = await start()
+    await t.placeReady({ instrument: 'BTCUSDT.OKX', price: '1000', qty: '0.001' })
+    await received(t.okx, '/api/v5/trade/order')
+    const before = posts(t.okx, '/api/v5/trade/order-algo').length
+    // 0.00001 × 90001 = 0.9000100，向下取到分是 0.9，低于 minSz × 触发价 = 0.9000100
+    const rejected = await t.place({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.00001', stopPrice: '90001' })
+    expect(rejected).toMatchObject({ ok: false })
+    expect(JSON.stringify(rejected.message)).toContain('最小下单额')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')).toHaveLength(before)
+  })
+
+  it('现货市价卖止损与限价触发：都按基础币数量（卖带 base_ccy；限价触发买卖都不带 tgtCcy）', async () => {
+    const t = await start()
+    t.okx.account.setBalance('BTC', '1')
+    await until(
+      () =>
+        [...t.records.accounts.values()].some((item) =>
+          item.venue?.balances?.items.some((balance) => balance.ccy === 'BTC'),
+        ),
+      '台账里有 BTC 余额',
+    )
+    await t.placeReady({ instrument: 'BTCUSDT.OKX', side: 'sell', type: 'stop', qty: '0.001', stopPrice: '50000' })
+    await t.place({
+      instrument: 'BTCUSDT.OKX',
+      side: 'buy',
+      type: 'stop_limit',
+      qty: '0.001',
+      stopPrice: '90000',
+      price: '90100',
+    })
+    await received(t.okx, '/api/v5/trade/order-algo', 2)
+    const [sell, limit] = posts(t.okx, '/api/v5/trade/order-algo').map((item) => item.body as Record<string, unknown>)
+    expect(sell).toMatchObject({ side: 'sell', sz: '0.001', orderPx: '-1', tgtCcy: 'base_ccy' })
+    expect(limit).toMatchObject({ side: 'buy', sz: '0.001', orderPx: '90100' })
+    expect(limit).not.toHaveProperty('tgtCcy')
   })
 
   it('现货卖出止损：能卖多少看交易所报的 BTC 可用余额（台账没有这笔期初），不当成做空；超过余额才拒（#1702）', async () => {

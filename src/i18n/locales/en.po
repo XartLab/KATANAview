@@ -1145,6 +1145,11 @@ msgstr "{where}: currency is not empty and amount is a non-zero decimal string (
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badDustBelow"
+msgstr "{where}: dustBelow must be a decimal string not less than 0"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.trade.badEffectHint"
 msgstr "{where}: invalid effectHint"
 
@@ -9028,6 +9033,11 @@ msgstr "Spot + perpetuals"
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.scope"
 msgstr "Spot and USD-M perpetuals"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.stopBuyTooSmall"
+msgstr "Spot stop-buy orders are placed by amount (quantity x trigger price): {amount} {quote} is below the OKX minimum order amount of {least} {quote}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
