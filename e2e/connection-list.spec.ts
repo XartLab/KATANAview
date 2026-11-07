@@ -199,7 +199,9 @@ test('添加 → 保存失败看到错误 → 改对 → 列表多一行、默�
   await expect(saveButton(page)).toBeDisabled()
   await typeKeys(page, WRONG)
   await saveButton(page).click()
-  await expect(form(page).getByRole('alert')).toContainText('OKX 拒绝了这把密钥')
+  // 假 OKX 回 50111（Key 无效）：写在 API Key 框旁边，不甩 OKX 的原文。
+  await expect(form(page).getByRole('alert')).toContainText('API Key 不对')
+  await expect(form(page).getByLabel('API Key', { exact: true })).toHaveAttribute('aria-invalid', 'true')
   await expect(dialog(page).getByRole('listitem')).toHaveCount(0)
   expect(fake!.account.counts.restRejected).toBeGreaterThan(0)
   await expect(form(page).getByLabel('API Key', { exact: true })).toHaveValue('WRONG-KEY-0000')
@@ -355,13 +357,15 @@ test('粘贴：带交易权限当场提示改只读、已填的名称不被备�
   // 乱贴的文字：提示认不出，三个框没动。
   await pasteInto(page, '今天天气不错，随便贴点别的')
   await expect(f.getByRole('alert')).toContainText('认不出这段文字')
-  await expect(f.getByLabel('粘贴 API 信息')).toHaveValue('')
+  // 认不出的原文留在框里，让人对着改（成功了才清掉）。
+  await expect(f.getByLabel('粘贴 API 信息')).toHaveValue('今天天气不错，随便贴点别的')
   for (const label of ['API Key', 'Secret', 'Passphrase'])
     await expect(f.getByLabel(label, { exact: true })).toHaveValue('')
 
   // 先自己起了名字，再贴带交易权限的：名称不变，当场提示改成只读，提示是警示色。
   await f.getByLabel('名称').fill('自己起的名字')
   await pasteInto(page, okxPaste('备注里的名字', '读取/交易'))
+  await expect(f.getByLabel('粘贴 API 信息')).toHaveValue('')
   await expect(f.getByLabel('名称')).toHaveValue('自己起的名字')
   await expect(f.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
   const warn = f.getByRole('alert')
@@ -372,6 +376,45 @@ test('粘贴：带交易权限当场提示改只读、已填的名称不被备�
   )
 })
 
+test('口令错：英文界面里，错误写在 Passphrase 框旁边并指到它；旧的「已填好」提示消失；界面上没有中文原文；交易所原文不抢戏', async ({
+  page,
+}) => {
+  const { handoff } = await startAll()
+  await open(page, handoff)
+  await page.evaluate(() => window.agentsHarness.controller.setLanguage('en'))
+  await dialog(page).getByRole('button', { name: 'Add', exact: true }).click()
+  const f = dialog(page).getByRole('form', { name: 'Add connection' })
+  // 先贴一段，出现绿色的「已填好」提示。
+  await f.getByLabel('Paste API info').focus()
+  await page.keyboard.insertText(
+    `apikey = "${FAKE_CREDENTIALS.apiKey}" secretkey = "${FAKE_CREDENTIALS.apiSecret}" remarks = "demo"`,
+  )
+  await expect(f.getByRole('status')).toContainText('Passphrase')
+  // 口令填错，保存。
+  const passphrase = f.getByLabel('Passphrase', { exact: true })
+  await passphrase.fill('WRONG-PASS-0000')
+  await f.getByRole('button', { name: 'Save' }).click()
+  const note = f.getByRole('alert').filter({ hasText: 'Passphrase is wrong' })
+  await expect(note).toBeVisible()
+  expect(fake!.account.counts.restRejected).toBeGreaterThan(0)
+  // 紧跟在口令框下面（同一格栅里，口令框的下一行），输入框标红并连着说明，焦点在它上面，说明在可见范围里。
+  await expect(passphrase).toHaveAttribute('aria-invalid', 'true')
+  await expect(passphrase).toHaveAttribute('aria-describedby', (await note.getAttribute('id'))!)
+  await expect(passphrase).toBeFocused()
+  const [input, hint] = await Promise.all([passphrase.boundingBox(), note.boundingBox()])
+  expect(hint!.y).toBeGreaterThan(input!.y + input!.height - 1)
+  expect(hint!.y - (input!.y + input!.height)).toBeLessThan(40)
+  await expect(note).toBeInViewport()
+  // 旧的成功提示没了；整个窗口里没有中文（OKX 的原文是英文，认得的码也不显示它）。
+  await expect(f.getByRole('status')).toHaveCount(0)
+  expect(await dialog(page).innerText()).not.toMatch(/[\u4e00-\u9fff]/)
+  await expect(f.getByText('OK-ACCESS-PASSPHRASE')).toHaveCount(0)
+  // 改对就存得下来。
+  await passphrase.fill(FAKE_CREDENTIALS.passphrase)
+  await f.getByRole('button', { name: 'Save' }).click()
+  await expect(f).toHaveCount(0)
+})
+
 test('保存失败的几类原因都写在表单里：时间对不上、IP 不在白名单、权限不够、环境不符、保险箱之外的网络错误', async ({
   page,
 }) => {
@@ -380,10 +423,10 @@ test('保存失败的几类原因都写在表单里：时间对不上、IP 不�
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
   await typeKeys(page, FAKE_CREDENTIALS)
   const cases: [() => void, string][] = [
-    [() => (fake!.account.clockSkewMs = 120_000), '本机时间和 OKX 对不上'],
+    [() => (fake!.account.clockSkewMs = 120_000), '本机时间和 OKX 差得太多'],
     [() => ((fake!.account.clockSkewMs = 0), (fake!.account.ipAllowed = false)), '不在这把密钥的白名单里'],
     [() => ((fake!.account.ipAllowed = true), (fake!.account.denyPermission = true)), '这把密钥的权限不够'],
-    [() => ((fake!.account.denyPermission = false), (fake!.account.environment = 'live')), '和「模拟」环境不符'],
+    [() => ((fake!.account.denyPermission = false), (fake!.account.environment = 'live')), '和所选环境不符'],
   ]
   for (const [arrange, text] of cases) {
     arrange()
@@ -564,9 +607,24 @@ test('无障碍：列表、添加表单（带错误）、实盘行没有新的 a
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
   await typeKeys(page, WRONG)
   await saveButton(page).click()
-  await expect(form(page).getByRole('alert')).toContainText('OKX 拒绝了这把密钥')
+  await expect(form(page).getByRole('alert')).toContainText('API Key 不对')
   expect(await a11yProblems(page, 'connection-form')).toEqual([])
   expect(await lowContrast(page, '.kc-conn-list'), '表单带错误').toEqual([])
   for (const input of await form(page).locator('input:not([aria-hidden])').all())
     await expect(input).toHaveAccessibleName(/\S/)
+})
+
+test('从品种搜索来（#1652）：打开连接窗就在添加表单里，预选搜索窗点的提供方；不带 add 时表单不开', async ({ page }) => {
+  const { handoff } = await startAll()
+  await open(page, handoff)
+  await expect(form(page)).toHaveCount(0)
+  // 币安公开行情没有密钥框：表单落在币安上，而不是默认的第一个提供方 OKX。
+  await page.goto('/agents.html?connections&page=connections&service&add=binance')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await expect(form(page)).toBeVisible()
+  await expect(form(page).getByLabel('API Key', { exact: true })).toHaveCount(0)
+  // 不预选：第一个提供方 OKX，要 Key。
+  await page.goto('/agents.html?connections&page=connections&service&add')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await expect(form(page).getByLabel('API Key', { exact: true })).toBeVisible()
 })

@@ -86,19 +86,59 @@ test('服务给的数据源能加成免 Key 的连接：添加 → 默认断开 
   // 免 Key 的提供方没有密钥框。
   await expect(form.getByLabel('API Key', { exact: true })).toHaveCount(0)
   await form.getByRole('button', { name: '保存' }).click()
-  const row = dialog(page).getByRole('listitem', { name: '模拟行情 公开行情', exact: true })
+  // 默认名不再把「公开行情」拼在服务给的名字后面（原来是「模拟行情 公开行情」）。
+  const row = dialog(page).getByRole('listitem', { name: '模拟行情', exact: true })
   await expect(row.getByRole('img', { name: '行情：未连接' })).toBeVisible()
-  await row.getByRole('button', { name: '连接 模拟行情 公开行情' }).click()
+  // 环境牌：模拟行情不是实盘，写「模拟」、不用琥珀色的实盘牌。
+  const env = row.locator('.kc-conn-env')
+  await expect(env).toHaveText('模拟')
+  // #ffc03a（--signal-amber）算出来是 rgb(255, 192, 58)。
+  expect(await env.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgb(255, 192, 58)')
+  await row.getByRole('button', { name: '连接 模拟行情' }).click()
   await expect(row.getByRole('img', { name: '行情：已连接' })).toBeVisible()
   await expect(row.getByRole('img', { name: '账户：不可用' })).toBeVisible()
   await expect(row).toContainText('公开行情，没有账户')
-  await row.getByRole('button', { name: '测试 模拟行情 公开行情' }).click()
-  await expect(row.getByRole('status').filter({ hasText: '测试通过' })).toBeVisible()
+  await row.getByRole('button', { name: '测试 模拟行情' }).click()
+  const passed = row.getByRole('status').filter({ hasText: '测试通过' })
+  // 带时刻、说清测了什么；连上 / 断开以后收起，不一直留着。
+  await expect(passed).toContainText(/\d{1,2}:\d{2}:\d{2}/)
+  await expect(passed).toContainText('行情请求成功')
   expect(
     await page.evaluate(() =>
       window.agentsHarness.controller.store.state.prefs.connections.filter((c) => c.on).map((c) => c.provider),
     ),
   ).toEqual(['sim'])
+  await row.getByRole('button', { name: '断开 模拟行情' }).click()
+  await expect(passed).toHaveCount(0)
+})
+
+test('连接窗只有一张列表：提供方里有「自定义 API…」，列表下方没有内部编号，三盏灯的字不小于 12px，窗口标题不和小标题同名', async ({
+  page,
+}) => {
+  await withService(page)
+  await page.goto('/agents.html?connections&page=connections&service')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  const row = dialog(page).getByRole('listitem', { name: '币安 公开行情', exact: true })
+  await expect(row).toBeVisible()
+  // 自定义数据源并进添加表单；窗里不再有单独的「按配置接的数据源」「数据集来源」两节。
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  const form = dialog(page).getByRole('form', { name: '添加连接' })
+  await form.getByRole('combobox', { name: '提供方' }).click()
+  await expect(page.getByRole('option', { name: '自定义 API…' })).toBeVisible()
+  await page.getByRole('option', { name: '自定义 API…' }).click()
+  await expect(form.getByLabel('配置（YAML）')).toBeVisible()
+  await form.getByRole('button', { name: '取消' }).click()
+  const text = await dialog(page).innerText()
+  expect(text).not.toMatch(/按配置接的数据源|数据集来源|\bcn\.[a-zA-Z]+/)
+  // 窗口标题（h2）、小标题（h3）、左栏的按钮不再是同一个词三遍。
+  await expect(dialog(page).getByRole('heading', { level: 2 })).toHaveText('连接管理')
+  await expect(dialog(page).locator('h3.kc-conn-title')).toHaveText('连接')
+  // 三盏灯的标签和状态字都 ≥ 12px（原来是 11px 灰字）。
+  const sizes = await row
+    .locator('.kc-conn-lamp b, .kc-conn-lamp small')
+    .evaluateAll((nodes) => nodes.map((node) => parseFloat(getComputedStyle(node).fontSize)))
+  expect(sizes.length).toBeGreaterThanOrEqual(6)
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12)
 })
 
 test('顶栏的本机服务弹出层：状态、版本、行情通道；「行情通道」是单行、宽度够（回归：原来竖排成一字一行）', async ({

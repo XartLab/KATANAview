@@ -292,6 +292,9 @@ describe('错误分类：五类沿用，四类新增，假 OKX 下都能复现�
     body?: Record<string, unknown>
     error: string
     mentions: string
+    /** 服务回的 OKX 错误码与指向的字段（#1650）。 */
+    code: string
+    field: string | null
   }[] = [
     {
       name: '密钥无效',
@@ -299,24 +302,32 @@ describe('错误分类：五类沿用，四类新增，假 OKX 下都能复现�
       body: { ...DEMO, apiKey: 'WRONGKEY-aaaa-bbbb-cccc-0123456789' },
       error: 'rejected',
       mentions: '拒绝',
+      code: '50111',
+      field: 'apiKey',
     },
     {
       name: '权限不够',
       arrange: (r) => (r.fake.account.denyPermission = true),
       error: 'permission',
       mentions: '权限不够',
+      code: '50030',
+      field: null,
     },
     {
       name: '时间不同步',
       arrange: (r) => (r.fake.account.clockSkewMs = 10 * 60_000),
       error: 'clock_skew',
       mentions: '时间',
+      code: '50102',
+      field: null,
     },
     {
       name: 'IP 不在白名单',
       arrange: (r) => (r.fake.account.ipAllowed = false),
       error: 'ip_not_allowed',
       mentions: '白名单',
+      code: '50110',
+      field: 'network',
     },
     {
       name: '环境不符（模拟盘密钥选了实盘）',
@@ -324,12 +335,16 @@ describe('错误分类：五类沿用，四类新增，假 OKX 下都能复现�
       body: { ...DEMO, env: 'live' },
       error: 'env_mismatch',
       mentions: '「实盘」环境不符',
+      code: '50101',
+      field: 'env',
     },
     {
       name: '环境不符（实盘的服务收到模拟盘请求）',
       arrange: (r) => (r.fake.account.environment = 'live'),
       error: 'env_mismatch',
       mentions: '「模拟」环境不符',
+      code: '50101',
+      field: 'env',
     },
   ]
   for (const item of cases) {
@@ -339,25 +354,35 @@ describe('错误分类：五类沿用，四类新增，假 OKX 下都能复现�
       const body = item.body ?? DEMO
       const reply = await put('demo-main', body)
       expect(reply.status).toBe(422)
-      expect(json(reply)).toMatchObject({ error: item.error })
+      expect(json(reply)).toMatchObject({ error: item.error, code: item.code, field: item.field })
       expect(textOf(json(reply).message)).toContain(item.mentions)
       noSecret(reply.body)
       expect(rig.vault.names()).toEqual([])
 
       const verdict = await call('POST', '/connections/validate', body)
       expect(verdict.status).toBe(200)
-      expect(json(verdict)).toMatchObject({ ok: false, error: item.error })
+      expect(json(verdict)).toMatchObject({ ok: false, error: item.error, code: item.code, field: item.field })
       noSecret(verdict.body)
       expect(rig.vault.names()).toEqual([])
     })
   }
+
+  it('口令错、签名错：带错误码、指向字段，原话不带中文前缀', async () => {
+    const { put, json } = await start()
+    const passphrase = json(await put('demo-main', { ...DEMO, passphrase: 'WRONG-PASS-0000' }))
+    expect(passphrase).toMatchObject({ error: 'rejected', code: '50105', field: 'passphrase' })
+    expect(passphrase.detail).toBe('Request header "OK-ACCESS-PASSPHRASE" incorrect.')
+    expect(textOf(passphrase.message)).not.toContain('OKX 返回错误')
+    const secret = json(await put('demo-main', { ...DEMO, apiSecret: 'WRONG-SECRET-0000' }))
+    expect(secret).toMatchObject({ error: 'rejected', code: '50113', field: 'apiSecret', detail: 'Invalid Sign' })
+  })
 
   it('连不上 OKX：network，没有保存', async () => {
     const { put, json, rig } = await start()
     await rig.fake.close()
     const reply = await put('demo-main')
     expect(reply.status).toBe(422)
-    expect(json(reply)).toMatchObject({ error: 'network' })
+    expect(json(reply)).toMatchObject({ error: 'network', field: 'network' })
     expect(textOf(json(reply).message)).toContain('没有保存')
     expect(rig.vault.names()).toEqual([])
   })

@@ -76,10 +76,20 @@ export function providerName(provider: string): string {
 
 export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
 
-/** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
+/** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
+export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
+  provider === 'sim' ? t`模拟` : envName(env)
+
+/**
+ * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
+ * 服务报的其他数据源的名字（模拟行情、A 股公开数据……）本身已经说明了它是什么，再拼「公开行情」会变成「Simulated market public market data」（#1649），直接用。
+ */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
-  if (!needsSecrets(provider)) return t({ message: `${name} 公开行情`, context: 'newdata' })
+  if (!needsSecrets(provider)) {
+    if (label !== undefined && !PROVIDERS.some((item) => item.id === provider)) return name
+    return t({ message: `${name} 公开行情`, context: 'newdata' })
+  }
   // 环境的名字写进整句里（不套 envName）：关掉「新建数据的名字」时整句回中文，不夹着界面的英文。
   return env === 'demo'
     ? t({ message: `${name} 模拟盘`, context: 'newdata' })

@@ -33,7 +33,20 @@ export type VaultErrorClass = (typeof VAULT_ERRORS)[number]
 
 export type SecretInput = Readonly<Record<SecretField, string>>
 
-export type VaultFailure = { ok: false; error: VaultErrorClass; message: string }
+/** 出错指向的输入（服务按交易所的错误码映射，#1650）：三个密钥框、环境、网络（IP 白名单、地区）。 */
+export const FAILURE_FIELDS = ['apiKey', 'apiSecret', 'passphrase', 'env', 'network'] as const
+export type FailureField = (typeof FAILURE_FIELDS)[number]
+
+export type VaultFailure = {
+  ok: false
+  error: VaultErrorClass
+  message: string
+  /** 交易所的错误码（OKX 的 50105 这类）；服务没认出来或不是交易所拒的就没有。 */
+  code?: string
+  field?: FailureField
+  /** 交易所的原话（脱敏过），界面认不出这个码时折叠着给人看。 */
+  detail?: string
+}
 export type VaultResult<T> = ({ ok: true } & T) | VaultFailure
 
 export type VaultWarnings = { warnings: string[] }
@@ -165,11 +178,18 @@ export function createConnectionVault(
   }
 
   // 服务的错误回答是 { error, message }，message 只讲哪一项不对，不含填的内容。
-  const failure = (status: number, json: unknown): VaultFailure => ({
-    ok: false,
-    error: asClass(isRecord(json) ? json.error : undefined, STATUS_CLASS[status] ?? 'other'),
-    message: (isRecord(json) ? text(json.message) : undefined) ?? t`本机服务回了 ${status}`,
-  })
+  const failure = (status: number, json: unknown): VaultFailure => {
+    const body = isRecord(json) ? json : {}
+    const field = FAILURE_FIELDS.find((item) => item === body.field)
+    return {
+      ok: false,
+      error: asClass(body.error, STATUS_CLASS[status] ?? 'other'),
+      message: text(body.message) ?? t`本机服务回了 ${status}`,
+      ...(typeof body.code === 'string' ? { code: body.code } : {}),
+      ...(field ? { field } : {}),
+      ...(typeof body.detail === 'string' ? { detail: body.detail } : {}),
+    }
+  }
 
   const payload = (connection: Connection, secrets: SecretInput) => ({
     provider: connection.provider,

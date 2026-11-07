@@ -3,7 +3,7 @@ import { venueById } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { connectionName, envName, providerName, type Connection } from '../connections/connection'
+import { connectionEnvName, connectionName, providerName, type Connection } from '../connections/connection'
 import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
@@ -99,8 +99,8 @@ export function ConnectionRow({
             <small>
               {providerLabel}
               {' · '}
-              <span className="kc-conn-env" data-env={connection.env}>
-                {envName(connection.env)}
+              <span className="kc-conn-env" data-env={connection.provider === 'sim' ? 'sim' : connection.env}>
+                {connectionEnvName(connection.provider, connection.env)}
               </span>
             </small>
           </span>

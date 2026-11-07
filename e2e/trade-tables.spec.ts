@@ -83,11 +83,16 @@ const headers = async (page: Page) =>
 
 test('trade-tables-empty: 没有账户时账户表给两个入口，其余表只写一行提示、不放按钮', async ({ page }) => {
   const hint = '还没有账户，先在账户面板连接交易账户或补录成交'
+  // 一个标签页只开一次测试台：开发服务器给测试台发约 1400 个模块，每次加载渲染进程留下约 1900 个共享内存段（/dev/shm 约 1.2GB），
+  // 同一页连开四次就被 OOM 杀掉，报 Page crashed（#1662，2026-11-07 在 8GB 机器上实测；回 about:blank 也不释放）。
+  // 前三张表各用一个临时页，关掉才把内存还回去。
   for (const kind of ['positions', 'orders', 'trades']) {
-    await openPanel(page, { kind, symbol: null, connect: false, width: 760, height: 320 })
-    await expect(page.getByRole('heading', { name: hint })).toBeVisible()
-    await expect(page.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
-    await expect(grid(page)).toHaveCount(0)
+    const tab = await page.context().newPage()
+    await openPanel(tab, { kind, symbol: null, connect: false, width: 760, height: 320 })
+    await expect(tab.getByRole('heading', { name: hint })).toBeVisible()
+    await expect(tab.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
+    await expect(grid(tab)).toHaveCount(0)
+    await tab.close()
   }
   await openPanel(page, { kind: 'accounts', symbol: null, connect: false, width: 760, height: 320 })
   await expect(page.getByRole('heading', { name: '还没有连接交易账户', exact: true })).toBeVisible()

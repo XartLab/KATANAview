@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { FileCode2, Plus } from 'lucide-react'
+import { FileCode2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   customSourcesClient,
@@ -8,17 +8,18 @@ import {
   type CustomSourcesClient,
   type CustomSourceSummary,
 } from '../connections/custom-sources'
+import { datasetName } from '../connections/dataset-names'
 import { localService, type LocalServiceMonitor } from '../connections/local-service'
 import { Button } from '../ui/Button'
 import { CustomSourceEditor } from './CustomSourceEditor'
 import { useLocalService } from './LocalServiceStatus'
 
-// 「连接 › 行情数据源」下面的「按配置接的数据源」（#450）：用户自己写配置接进来的 A 股数据源，一行一个（名字、供哪些标准数据集、token 存没存），
-// 能改、导出配置、删、清 token；「添加自定义数据源」打开编辑器（CustomSourceEditor）。这类连接只供表格（数据集），不是行情源，
-// 所以不进上面的卡片网格、也不用「连接」开关（#441）：存好就能用。
+// 连接列表下面的「自定义 API」（#450，#1649 并进连接窗的一张列表）：用户自己写配置接进来的 A 股数据源，一行一个（名字、供哪些标准数据集、token 存没存），
+// 能改、导出配置、删、清 token。新加不在这里：添加表单的提供方里选「自定义 API…」（ConnectionForm 里放 CustomSourceEditor），存好后这里重新取。
+// 这类连接只供表格（数据集），不是行情源，所以没有「连接」开关（#441）：存好就能用。没有存过的就不显示这一块。
 // 配置与 token 都在本机服务那边，没连上服务这一节不显示（上面的卡片网格已经说了为什么）。
 
-type Editing = { mode: 'new' } | { mode: 'edit'; summary: CustomSourceSummary } | null
+type Editing = { mode: 'edit'; summary: CustomSourceSummary } | null
 
 const clientFor = (given: CustomSourcesClient | undefined, source: LocalServiceMonitor) => {
   if (given) return given
@@ -40,12 +41,15 @@ function download(name: string, text: string) {
 export function CustomSourcesPane({
   monitor,
   client: given,
+  reload = 0,
 }: {
   monitor?: LocalServiceMonitor
   /** 测试里换成自己的；不给就按本机服务的地址建。 */
   client?: CustomSourcesClient
+  /** 变了就重新取（别处存好了一个新的）。 */
+  reload?: number
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const source = monitor ?? localService
   const service = useLocalService(monitor)
   const up = service.status === 'connected'
@@ -68,11 +72,12 @@ export function CustomSourcesPane({
     return () => {
       live = false
     }
-  }, [up, given, source])
+  }, [up, given, source, reload])
 
   if (!up) return null
   const client = clientFor(given, source)
   if (!client) return null
+  if (editing === null && error === null && (items === null || items.length === 0)) return null
 
   const replace = (saved: CustomSourceSummary) =>
     setItems((current) => [...(current ?? []).filter((item) => item.id !== saved.id), saved])
@@ -85,23 +90,11 @@ export function CustomSourcesPane({
   }
 
   return (
-    <section className="kc-custom" aria-label={t`按配置接的数据源`}>
-      <header className="kc-custom-head">
-        <h4>{t`按配置接的数据源`}</h4>
-        {editing === null && (
-          <Button size="sm" onClick={() => setEditing({ mode: 'new' })}>
-            <Plus aria-hidden="true" />
-            {t`添加自定义数据源`}
-          </Button>
-        )}
-      </header>
-      <p className="k-help">
-        {t`没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。`}
-      </p>
+    <section className="kc-custom is-inline" aria-label={t`自定义 API`}>
       {editing !== null ? (
         <CustomSourceEditor
           client={client}
-          editing={editing.mode === 'edit' ? editing.summary : null}
+          editing={editing.summary}
           onSaved={(saved) => {
             replace(saved)
             setEditing(null)
@@ -110,20 +103,14 @@ export function CustomSourcesPane({
         />
       ) : (
         items !== null &&
-        (items.length === 0 ? (
-          <p className="kc-conn-none" role="status">
-            {t`还没有按配置接的数据源`}
-          </p>
-        ) : (
-          <ul className="kc-custom-list" aria-label={t`按配置接的数据源`}>
+        items.length > 0 && (
+          <ul className="kc-custom-list" aria-label={t`自定义 API`}>
             {items.map((item) => (
               <li key={item.id}>
                 <FileCode2 aria-hidden="true" />
                 <span className="kc-custom-name">
                   <b>{item.name}</b>
-                  <small>
-                    {item.id} · {item.datasets.join(', ')}
-                  </small>
+                  <small>{item.datasets.map((id) => datasetName(i18n, id)).join(', ')}</small>
                 </span>
                 <span className="kc-custom-token">
                   {item.auth === 'none' ? t`不要 token` : item.tokenStored ? t`token 已保存` : t`缺 token`}
@@ -170,7 +157,7 @@ export function CustomSourcesPane({
               </li>
             ))}
           </ul>
-        ))
+        )
       )}
       {error !== null && (
         <p className="kc-okx-note is-error" role="alert">

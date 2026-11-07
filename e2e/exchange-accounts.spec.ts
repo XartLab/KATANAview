@@ -140,7 +140,7 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   expect(await accounts.evaluate(() => window.panelHarness.dialogs)).toContainEqual({
     type: 'connections',
     page: 'connections',
-    add: true,
+    add: {},
   })
 
   // 存好密钥、点连接：账户面板出现这个账户，带「模拟」牌
