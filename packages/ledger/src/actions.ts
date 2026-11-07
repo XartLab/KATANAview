@@ -156,6 +156,7 @@ export type InstrumentInput = {
   tickSize?: string
   contractSize?: string
   qtyStep?: string
+  dustBelow?: string
   allowShort?: boolean
 }
 
@@ -659,6 +660,7 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: M
   const tickSize = normalize(input.tickSize ?? '0')
   const contractSize = normalize(input.contractSize ?? '1')
   const qtyStep = normalize(input.qtyStep ?? '0')
+  const dustBelow = input.dustBelow === undefined ? undefined : normalize(input.dustBelow)
   if (tickSize === null || parseDec(tickSize)!.lt(0))
     return /*i18n*/ {
       id: 'ledger.instrument.badTickSize',
@@ -677,6 +679,12 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: M
       message: '{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）',
       values: { where },
     }
+  if (dustBelow === null || (dustBelow !== undefined && parseDec(dustBelow)!.lt(0)))
+    return /*i18n*/ {
+      id: 'ledger.instrument.badDustBelow',
+      message: '{where}：dustBelow 是不小于 0 的十进制字符串',
+      values: { where },
+    }
   const allowShort = typeof input.allowShort === 'boolean' ? input.allowShort : kind !== 'spot' && kind !== 'stock'
   return {
     ref,
@@ -686,6 +694,7 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: M
     tickSize,
     contractSize,
     qtyStep,
+    ...(dustBelow === undefined ? {} : { dustBelow }),
     allowShort,
     rev: existing?.rev ?? 0,
     deletedAt: null,

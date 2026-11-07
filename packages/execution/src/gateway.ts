@@ -413,6 +413,14 @@ export function createGateway(deps: GatewayDeps) {
       if (!input) return null
       if (!write({ type: 'instrument.upsert', spec: input }).ok) return null
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+    } else if (spec.dustBelow === undefined) {
+      // 老库里存的规格没有 dustBelow（#1702 之前写的）：目录里有就补上，零头才认得出来
+      const input = deps.specFor(instrument)
+      if (
+        input?.dustBelow !== undefined &&
+        write({ type: 'instrument.upsert', spec: { ...spec, dustBelow: input.dustBelow } }).ok
+      )
+        spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     }
     if (spec) specCache.set(instrument, spec)
     return spec ?? null

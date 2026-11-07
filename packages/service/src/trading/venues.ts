@@ -129,6 +129,10 @@ export async function loadSpecs(
         tickSize: decimal(found.tickSize),
         contractSize: '1',
         qtyStep: '0',
+        // 交易所的数量步长（没有取最小下单量）：不足它的持仓零头当平了，交易所下不了这么小的单（#1702）
+        ...((found.qtyStep ?? found.minQty) === undefined
+          ? {}
+          : { dustBelow: decimal((found.qtyStep ?? found.minQty)!) }),
       })
     }
   })
