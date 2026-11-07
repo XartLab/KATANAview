@@ -1018,7 +1018,9 @@ function Search({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      onConnect={() => {}}
+      // 记下搜索窗要打开「连接」窗的哪种方式，测试读它（harness 里没有连接窗）。
+      onConnect={() => void ((window as any).searchConnect = { add: false })}
+      onAddConnection={(provider) => void ((window as any).searchConnect = { add: true, provider })}
       onFormula={() => {}}
       onRetry={(source) => loadDirectory(connections, true, source)}
       onFavorite={(base) => {

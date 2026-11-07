@@ -79,12 +79,6 @@ msgstr "{0} 副本"
 
 #. placeholder {0}: failure.name
 #. placeholder {1}: failure.message
-#: src/panels/kit/SymbolBlock.tsx
-msgid "{0}：{1}"
-msgstr "{0}：{1}"
-
-#. placeholder {0}: failure.name
-#. placeholder {1}: failure.message
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "{0}：品种目录没取到（{1}）"
 msgstr "{0}：品种目录没取到（{1}）"
@@ -508,7 +502,6 @@ msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "冻结：画面停住，成交照收"
 
-#: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "出错"
@@ -586,6 +579,19 @@ msgstr "卖"
 #: src/panels/kit/tape-alerts.ts
 msgid "卖一挂单量"
 msgstr "卖一挂单量"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "原因在上面，修好连接后点「重试」。"
+msgstr "原因在上面，修好连接后点「重试」。"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "去连接修"
+msgstr "去连接修"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "去连接修{0}"
+msgstr "去连接修{0}"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "参数"
@@ -1490,6 +1496,11 @@ msgstr "没有这个筛选方案"
 msgid "paint.noPainter"
 msgstr "没有这种面板的画家：{kind}"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "添加连接"
+msgstr "添加连接"
+
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/SymbolBlock.tsx
@@ -1893,7 +1904,6 @@ msgstr "连上后直接打开第一个品种。"
 msgid "连上行情后显示"
 msgstr "连上行情后显示"
 
-#: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgctxt "button"
 msgid "连接…"

@@ -570,3 +570,18 @@ test('无障碍：列表、添加表单（带错误）、实盘行没有新的 a
   for (const input of await form(page).locator('input:not([aria-hidden])').all())
     await expect(input).toHaveAccessibleName(/\S/)
 })
+
+test('从品种搜索来（#1652）：打开连接窗就在添加表单里，预选搜索窗点的提供方；不带 add 时表单不开', async ({ page }) => {
+  const { handoff } = await startAll()
+  await open(page, handoff)
+  await expect(form(page)).toHaveCount(0)
+  // 币安公开行情没有密钥框：表单落在币安上，而不是默认的第一个提供方 OKX。
+  await page.goto('/agents.html?connections&page=connections&service&add=binance')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await expect(form(page)).toBeVisible()
+  await expect(form(page).getByLabel('API Key', { exact: true })).toHaveCount(0)
+  // 不预选：第一个提供方 OKX，要 Key。
+  await page.goto('/agents.html?connections&page=connections&service&add')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await expect(form(page).getByLabel('API Key', { exact: true })).toBeVisible()
+})

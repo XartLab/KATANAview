@@ -6,10 +6,10 @@ import { activateLocale, i18n } from '../../i18n/i18n'
 import { DirectoryFailures } from './DirectoryFailures'
 
 // 品种目录没取到的数据源那几行（#717）：每个源一行「名字：品种目录没取到（原因）· 重试」，没有失败时什么都不画。
-const render = (failures: Parameters<typeof DirectoryFailures>[0]['failures']) =>
+const render = (failures: Parameters<typeof DirectoryFailures>[0]['failures'], onFix?: () => void) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
-      <DirectoryFailures failures={failures} onRetry={() => {}} />
+      <DirectoryFailures failures={failures} onRetry={() => {}} onFix={onFix} />
     </I18nProvider>,
   )
 const BINANCE = { source: 'service:binance', name: '币安', message: 'HTTP 451' }
@@ -25,6 +25,11 @@ describe('DirectoryFailures', () => {
     expect(html).toContain('币安：品种目录没取到（HTTP 451）')
     expect(html).toContain('aria-label="重试币安"')
     expect(html).toContain('OKX：品种目录没取到（超时）')
+  })
+
+  it('给了 onFix：每行带「去连接修」；没给就没有（#1652）', () => {
+    expect(render([BINANCE], () => {})).toContain('aria-label="去连接修币安"')
+    expect(render([BINANCE])).not.toContain('去连接修')
   })
 
   it('切到英文说英文', async () => {

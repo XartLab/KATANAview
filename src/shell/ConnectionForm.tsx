@@ -38,7 +38,7 @@ import type { ConsoleController } from '../workspace/store'
 // 不进偏好、不进日志、不进地址，也没有读回来的接口。添加 OKX 时有一个粘贴框（#1610）：把 OKX 建好 API 后显示的那段文字整段贴进来，
 // 解析出 Key、Secret 填进输入框、备注名填进名称，贴进来的原文立刻清掉、不留存；口令 OKX 不显示，仍要手打；保存与连接的流程不变。参照 ATAS X 的连接管理器（help.atas.net，2026-10-30 读）：Add → 选提供方 → 填 Key / Secret → 完成 → 在列表里点 Connect。
 
-export type FormMode = { kind: 'add' } | { kind: 'edit'; connection: Connection }
+export type FormMode = { kind: 'add'; provider?: string } | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
   mode,
@@ -73,7 +73,9 @@ export function ConnectionForm({
   }
   const formId = useId()
   const editing = mode.kind === 'edit' ? mode.connection : null
-  const [provider, setProvider] = useState(editing?.provider ?? providers[0]?.id ?? 'okx')
+  const [provider, setProvider] = useState(
+    editing?.provider ?? (mode.kind === 'add' ? mode.provider : undefined) ?? providers[0]?.id ?? 'okx',
+  )
   const info = providerInfo(provider)
   const [envPick, setEnvPick] = useState<ConnectionEnv | null>(editing?.env ?? null)
   const env = envPick && info.envs.includes(envPick) ? envPick : info.envs[0]

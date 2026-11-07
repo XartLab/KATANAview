@@ -4,14 +4,17 @@ import type { DirectoryFailure } from '../../connections/data-sources'
 import { Button } from '../../ui/Button'
 
 // 品种目录里没取到的数据源（#717，决策记录 0037「一格坏了只坏一格」）：别的源照常能搜，没取到的每个一行
-// 「币安：品种目录没取到（原因）· 重试」，重试只重拉这一个源。品种搜索窗与工具条的快速下拉都放在结果上面。
+// 「币安：品种目录没取到（原因）· 重试 · 去连接修」，重试只重拉这一个源。品种搜索窗与工具条的快速下拉都放在结果上面。
 
 export function DirectoryFailures({
   failures,
   onRetry,
+  onFix,
 }: {
   failures: readonly DirectoryFailure[]
   onRetry: (source: string) => void
+  /** 给了就在每行末尾放「去连接修」，打开「连接」窗（#1652：出错的源有出路）。 */
+  onFix?: () => void
 }) {
   const { t } = useLingui()
   if (failures.length === 0) return null
@@ -24,6 +27,14 @@ export function DirectoryFailures({
           <Button variant="link" size="sm" aria-label={t`重试${failure.name}`} onClick={() => onRetry(failure.source)}>
             {t`重试`}
           </Button>
+          {onFix && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Button variant="link" size="sm" aria-label={t`去连接修${failure.name}`} onClick={onFix}>
+                {t`去连接修`}
+              </Button>
+            </>
+          )}
         </p>
       ))}
     </div>

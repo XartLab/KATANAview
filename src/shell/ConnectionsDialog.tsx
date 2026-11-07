@@ -33,6 +33,7 @@ export function ConnectionsDialog({
   onOpenChange,
   page,
   connection,
+  add,
   connections,
   agent,
   onAgent,
@@ -44,6 +45,8 @@ export function ConnectionsDialog({
   page?: ConnectionsPage
   /** 打开时直接展开这个连接的设置。 */
   connection?: string
+  /** 给了就直接打开「添加」表单（provider 预选提供方）。 */
+  add?: { provider?: string }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -63,6 +66,7 @@ export function ConnectionsDialog({
           <ConnectionsBody
             initial={page ?? 'connections'}
             connection={connection}
+            add={add}
             connections={connections}
             agent={agent}
             onAgent={onAgent}
@@ -79,6 +83,7 @@ export function ConnectionsDialog({
 function ConnectionsBody({
   initial,
   connection,
+  add,
   connections,
   agent,
   onAgent,
@@ -87,6 +92,7 @@ function ConnectionsBody({
 }: {
   initial: ConnectionsPage
   connection: string | undefined
+  add?: { provider?: string }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -126,7 +132,7 @@ function ConnectionsBody({
         <div className="kc-conn-content">
           {current === 'connections' && (
             <>
-              <ConnectionList controller={controller} initialEditing={connection} />
+              <ConnectionList controller={controller} initialEditing={connection} add={add} />
               <CustomSourcesPane />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>

@@ -28,10 +28,13 @@ import { useConnectionRows } from './use-connection-rows'
 export function ConnectionList({
   controller,
   initialEditing,
+  add,
 }: {
   controller: ConsoleController
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
+  /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
+  add?: { provider?: string }
 }) {
   const { t } = useLingui()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
@@ -41,7 +44,7 @@ export function ConnectionList({
   const sources = useServiceSources()
   const server = useConnectionRows()
   const account = useOkxAccount()
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(add !== undefined)
   const [editing, setEditing] = useState<string | null>(initialEditing ?? null)
   const [testing, setTesting] = useState<string | null>(null)
   const [tests, setTests] = useState<Record<string, TestResult>>({})
@@ -106,7 +109,7 @@ export function ConnectionList({
       )}
       {adding && (
         <ConnectionForm
-          mode={{ kind: 'add' }}
+          mode={{ kind: 'add', provider: add?.provider }}
           providers={providers}
           vault={vaultState}
           controller={controller}
