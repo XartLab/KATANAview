@@ -5,6 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import {
   connectionName,
+  customSourceOf,
   defaultName,
   needsSecrets,
   newConnection,
@@ -16,6 +17,8 @@ import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../connections/conne
 import { describeConnection } from '../connections/connection-state'
 import { createConnectionVault } from '../connections/connection-vault'
 import { newConnectionId } from '../connections/connection-actions'
+import type { CustomSourcesClient, CustomSourceSummary } from '../connections/custom-sources'
+import { customSourceStore, probeCustomSource } from '../connections/custom-source-state'
 import { customSourcesClient } from '../connections/custom-sources'
 import { sourceShortName } from '../connections/connection-view'
 import { useServiceSources } from '../connections/data-sources'
@@ -30,10 +33,11 @@ import { ConnectionForm } from './ConnectionForm'
 import { CustomSourceEditor } from './CustomSourceEditor'
 import { ProviderCards } from './ProviderCards'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
-import { CustomSourcesPane } from './CustomSourcesPane'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 import { useConnectionRows } from './use-connection-rows'
+import { addCustomConnection, useCustomSources } from './use-custom-sources'
+import { customContext } from './use-connection-summary'
 
 // 连接窗里的连接列表（#1458，规格 #1455）：一行一个连接，上面有「添加」。没有连接就是空态，不放样本。
 // 添加和设置是一屏的表单；错误写在行内或表单里，不弹单独的对话框。网页版（没有本机服务）存不了 API Key，会写明。
@@ -79,8 +83,7 @@ export function ConnectionList({
   const [tests, setTests] = useState<Record<string, TestResult>>({})
   const [saved, setSaved] = useState<Record<string, string[]>>({})
   const [notice, setNotice] = useState<string | null>(null)
-  /** 「自定义 API…」存好一个就加一，让下面的自定义数据源列表重新取。 */
-  const [customVersion, setCustomVersion] = useState(0)
+  const { summaries } = useCustomSources(controller)
 
   const providers = providerChoices(
     sources.map((source) => ({ id: source.id.slice(SERVICE_PREFIX.length), name: sourceShortName(source) })),
@@ -117,6 +120,18 @@ export function ConnectionList({
   const runTest = async (connection: Connection) => {
     setTesting(connection.id)
     setTests(({ [connection.id]: _gone, ...rest }) => rest)
+    const customId = customSourceOf(connection)
+    if (customId !== null) {
+      const summary = summaries?.find((item) => item.id === customId)
+      const result: TestResult = !customClient
+        ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+        : !summary
+          ? { ok: false, text: t`本机服务里没有这个数据源的配置，测不了。` }
+          : await testCustom(customClient, summary)
+      setTests((current) => ({ ...current, [connection.id]: result }))
+      setTesting(null)
+      return
+    }
     const source = sources.find((item) => item.id === sourceIdOf(connection))
     let result: TestResult
     if (localService.endpoint() === null)
@@ -137,8 +152,27 @@ export function ConnectionList({
     setTesting(null)
   }
 
+  // 自定义 API 的测试：对配置里第一个数据集试取一次（用服务里存着的 token）；结果同时是行情灯的依据。
+  const testCustom = async (client: CustomSourcesClient, summary: CustomSourceSummary): Promise<TestResult> => {
+    customSourceStore.setProbe(summary.id, undefined)
+    const probe = await probeCustomSource(client, summary)
+    if (probe.kind === 'ok') return { ok: true, text: t`${testedAt()} 测试通过：取到 ${probe.rows} 行。` }
+    const reason = probe.kind === 'fail' ? probe.message : ''
+    return { ok: false, text: t`测试没通过：${reason}` }
+  }
+
   // 删除：要密钥的先删服务里的密钥，删掉了才删连接；密钥删不掉就留着连接，免得密钥留在服务里却没人管。
   const remove = async (connection: Connection): Promise<string | null> => {
+    const customId = customSourceOf(connection)
+    if (customId !== null) {
+      if (!customClient) return t`连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。`
+      const removed = await customClient.remove(customId)
+      if (!removed.ok) return 'message' in removed ? removed.message : t`没有删掉`
+      // 先从清单里去掉再删这一行：对账的 effect 看到清单里没有就不会把这一行补回来。
+      customSourceStore.remove(customId)
+      const result = controller.connectionAction({ type: 'remove', id: connection.id })
+      return result.ok ? null : (result.message ?? t`没有删掉`)
+    }
     if (needsSecrets(connection.provider)) {
       const endpoint = localService.endpoint()
       if (!endpoint) return t`连不上本机服务，保存的密钥删不掉，所以连接先留着。`
@@ -192,9 +226,12 @@ export function ConnectionList({
               client={customClient}
               editing={null}
               onCancel={() => setPick(null)}
-              onSaved={() => {
+              onSaved={(saved) => {
+                // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存，失败的原因写在表单里、列表不多一行）。
                 setAdding(false)
-                setCustomVersion((version) => version + 1)
+                customSourceStore.upsert(saved)
+                addCustomConnection(controller, saved.id, saved.name, true)
+                succeed(saved.name)
               }}
             />
           </div>
@@ -240,8 +277,11 @@ export function ConnectionList({
               server: row,
               holderName: heldBy ? connectionName(heldBy) : undefined,
               accountLive: account.live,
+              custom: customContext(connection, summaries),
             })
             const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
+            const customId = customSourceOf(connection)
+            const editingCustom = customId === null ? null : (summaries?.find((item) => item.id === customId) ?? null)
             const showSummary = connection.on && row?.active && account.live && account.state !== null
             return (
               <ConnectionRow
@@ -260,7 +300,25 @@ export function ConnectionList({
                   ) : null
                 }
                 form={
-                  editing === connection.id ? (
+                  editing !== connection.id ? null : customId !== null ? (
+                    editingCustom && customClient ? (
+                      <CustomSourceEditor
+                        client={customClient}
+                        editing={editingCustom}
+                        onSaved={(saved) => {
+                          setEditing(null)
+                          customSourceStore.upsert(saved)
+                          controller.connectionAction({
+                            type: 'update',
+                            id: connection.id,
+                            patch: { name: saved.name },
+                          })
+                        }}
+                        onChanged={(changed) => customSourceStore.upsert(changed)}
+                        onCancel={() => setEditing(null)}
+                      />
+                    ) : null
+                  ) : (
                     <ConnectionForm
                       mode={{ kind: 'edit', connection }}
                       providers={providers}
@@ -273,12 +331,14 @@ export function ConnectionList({
                         void server.refresh()
                       }}
                     />
-                  ) : null
+                  )
                 }
                 onToggle={() => {
                   setConnected(null)
                   // 点了连接 / 断开，之前的测试结果就过时了：收起来。
                   setTests(({ [connection.id]: _gone, ...rest }) => rest)
+                  // 重新连上就重新试取一次（连着的自定义 API 的灯看这次的结果）。
+                  if (customId !== null && !connection.on) customSourceStore.setProbe(customId, undefined)
                   const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: !connection.on })
                   setNotice(result.ok ? null : (result.message ?? null))
                 }}
@@ -293,7 +353,6 @@ export function ConnectionList({
           })}
         </ul>
       )}
-      <CustomSourcesPane reload={customVersion} />
     </section>
   )
 }

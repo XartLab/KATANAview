@@ -124,6 +124,8 @@ const rowTexts = async (page: Page) =>
 test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户（模拟牌）、持仓、挂单；断开标数据可能过期、记录还在；再连回来不重复', async ({
   browser,
 }) => {
+  // 五个面板加一次断开、再连，比默认的 30 秒长（2 核机器上并行的门禁一占满就更慢）
+  test.setTimeout(120_000)
   const { handoff } = await startAll()
   const errors: string[] = []
   const newPage = async (kind: string, settings: Record<string, unknown> = {}) => {
@@ -143,8 +145,13 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
     add: {},
   })
 
-  // 存好密钥、点连接：账户面板出现这个账户，带「模拟」牌
+  // 只保存密钥、还没点连接：账户面板还是空态（第一次真正同步后账户才出现，不放余额 0.00 的假账户）
   await connection(accounts, handoff, 'save')
+  await accounts.waitForTimeout(1500)
+  await expect(accounts.getByText('还没有连接交易账户')).toBeVisible()
+  await expect(dataRows(accounts)).toHaveCount(0)
+
+  // 点连接：账户面板出现这个账户，带「模拟」牌
   await connection(accounts, handoff, 'connect')
   const row = dataRows(accounts)
   await expect(row).toHaveCount(1, { timeout: 20_000 })
@@ -152,6 +159,10 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   await expect(row.first().locator('.kc-acc-badge')).toHaveText('模拟')
   await expect(row.first().locator('.kc-acc-stale')).toHaveCount(0)
   expect(fake!.account.counts.restRejected).toBe(0)
+  // 权益与各币种余额（#1660）：假 OKX 的 USDT 10000 + BTC 0.5（折 30000 美元）= 权益 40,000 USD；账户币种 USDT 的可用 10,000
+  await expect(accounts.getByRole('columnheader', { name: '权益（USD）' })).toBeVisible()
+  await expect(row.first()).toContainText('40,000.00')
+  await expect(row.first()).toContainText('USDT 10,000.00 · BTC 0.5')
 
   // 持仓表：这笔持仓（账户牌也在），按「品种 × 账户」展开到子行
   const positions = await newPage('positions', { view: 'symbolAccount' })
@@ -174,10 +185,26 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   expect(order[0]).toContain('59,000')
   expect(order[0]).toMatch(/0\.02/)
 
+  // 成交表：对账补齐的那笔成交，账户牌也在（与持仓、订单同一组件）
+  const trades = await newPage('trades')
+  await expect(dataRows(trades).first()).toContainText(ACCOUNT_NAME, { timeout: 20_000 })
+  await expect(dataRows(trades).first().locator('.kc-acc-badge')).toHaveText('模拟')
+
+  // 下单面板空态：「连接交易账户」直接进连接窗的添加表单（与账户面板同一入口）
+  const ticket = await newPage('orderTicket')
+  await ticket.getByRole('button', { name: '连接交易账户' }).click()
+  expect(await ticket.evaluate(() => window.panelHarness.dialogs)).toContainEqual({
+    type: 'connections',
+    page: 'connections',
+    add: {},
+  })
+
   // 断开：账户面板、持仓表、订单表都标「数据可能过期」，记录一条不少
   await connection(accounts, handoff, 'disconnect')
   await expect(row.first().locator('.kc-acc-stale')).toHaveText('数据可能过期', { timeout: 20_000 })
   await expect(dataRows(accounts)).toHaveCount(1)
+  // 断开后权益还是断开前的那一份（标过期，不清零）
+  await expect(row.first()).toContainText('40,000.00')
   await expect(dataRows(positions).nth(1)).toContainText('数据可能过期')
   await expect(dataRows(positions)).toHaveCount(2)
   await expect(dataRows(orders).first()).toContainText('数据可能过期')

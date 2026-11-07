@@ -10,6 +10,7 @@ import {
   NO_BROKER_DATA,
   SOURCE_NAMES,
   accountCell,
+  holdingsTitle,
   ledLabelText,
   sign,
   type AccountRow,
@@ -18,12 +19,16 @@ import {
 // 账户表的列。ATAS X 8.0.15 Tables › Accounts，2026-10-11 实测（#232）：状态灯、Account、Currency、Balance、Available、Balance power、
 // Blocked margin、Leverage、Closed PnL、Open PnL、Commission；Open PnL 正数绿底。
 // 可用、购买力、占用保证金、杠杆台账算不出（要券商的账户快照），手工和导入的账户写「—」，不猜（决策记录 0005）。
+// 交易所账户（#1660）：权益（折美元）、各币种余额、账户币种的可用来自交易所最近一次报来的账户状态（照 NautilusTrader 的 AccountState），
+// 台账只存最新一份；断开后仍是断开前的，账户那格标「数据可能过期」。非交易所账户这三格写「—」。
 
 export const accountColumnSpecs: ColumnSpec[] = [
   { id: 'status', label: msg`状态`, width: 48, fixed: true },
   { id: 'account', label: msg`账户`, width: 170, fixed: true },
   { id: 'currency', label: msg`币种`, width: 70 },
   { id: 'balance', label: msg`余额`, width: 120, align: 'right' },
+  { id: 'equity', label: msg`权益（USD）`, width: 130, align: 'right' },
+  { id: 'holdings', label: msg`各币种余额`, width: 220 },
   { id: 'available', label: msg`可用`, width: 110, align: 'right' },
   { id: 'power', label: msg`购买力`, width: 110, align: 'right' },
   { id: 'margin', label: msg`占用保证金`, width: 110, align: 'right' },
@@ -45,6 +50,34 @@ const unknown = (id: string): DataColumn<AccountRow> => ({
   text: () => DASH,
   sort: () => undefined,
   title: () => i18n._(NO_BROKER_DATA),
+})
+
+const NO_VENUE_DATA = msg({
+  message: '只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜',
+  context: 'tooltip',
+})
+
+const balancesAge = (at: number, stale: boolean): string => {
+  const time = new Date(at).toLocaleString()
+  return stale ? t`更新于 ${time}；数据可能过期` : t`更新于 ${time}`
+}
+
+const venueCell = (id: 'equity' | 'holdings' | 'available'): DataColumn<AccountRow> => ({
+  id,
+  kind: id === 'holdings' ? 'text' : 'number',
+  text: (row) => accountCell(row, id),
+  sort: (row) => {
+    const balances = row.venueBalances
+    const raw =
+      id === 'equity' ? balances?.equityUsd : balances?.items.find((item) => item.ccy === row.currency)?.available
+    return id === 'holdings' || raw === null || raw === undefined ? undefined : Number(raw)
+  },
+  title: (row) =>
+    row.venueBalances === null
+      ? i18n._(NO_VENUE_DATA)
+      : id === 'holdings'
+        ? holdingsTitle(row)
+        : balancesAge(row.venueBalances.at, row.stale),
 })
 
 const amount = (id: 'balance' | 'closedPnl' | 'fees', value: (row: AccountRow) => string): DataColumn<AccountRow> => ({
@@ -77,7 +110,9 @@ export const accountColumns: DataColumn<AccountRow>[] = [
   },
   { id: 'currency', text: (row) => row.currency },
   amount('balance', (row) => row.balance),
-  unknown('available'),
+  venueCell('equity'),
+  venueCell('holdings'),
+  venueCell('available'),
   unknown('power'),
   unknown('margin'),
   unknown('leverage'),

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Saved custom APIs are ordinary rows in the connection list.** A custom data source now shows up as a row with the provider \"Custom API\", its name, a market light that follows the result of its last test, \"N/A\" for account and trading, auto-connect, settings, delete and connect / disconnect. It counts in the status pill at the top like any other connection, and the separate \"Custom API\" block under the list is gone; Export config and Clear token moved into the row's settings."
+time: 2026-11-07T19:00:00Z
