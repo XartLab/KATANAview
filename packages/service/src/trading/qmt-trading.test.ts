@@ -152,6 +152,12 @@ describe('QMT 通道（假桥）', () => {
     expect(t.orders()[0]).toMatchObject({ state: 'filled', filledQty: '100' })
   })
 
+  it('桥里已有的持仓首次同步时补齐进台账（仓位表读的是台账推出来的持仓）', async () => {
+    const t = await start({ seed: true })
+    await until(() => t.trades().length === 1, '补齐的成交写进台账')
+    expect(t.trades()[0]).toMatchObject({ kind: 'opening', side: 'buy', qty: '500', price: '9.8', instrument: PF })
+  })
+
   it('不合 A 股规则的单在网关被拒并说明，桥一条命令也没收到', async () => {
     const t = await start({ seed: true })
     const cases: [Record<string, unknown>, string][] = [
