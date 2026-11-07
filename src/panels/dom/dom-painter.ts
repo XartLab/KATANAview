@@ -53,8 +53,8 @@ export type DomView = {
   centerLine: CenterLine | null
   /** 滚过之后买一离中间超过几行就自动回中；0 不自动。 */
   autoCenter: number
-  /** 点价下单（#1700）：有账户时带着我们自己的挂单（画在「我的挂单」列）；interactive 是能点能拖（没连上、交易锁锁着时挂单照画、不能点）；null 是没有账户，盘口只看。 */
-  trade?: { orders: readonly DomOrderMark[]; interactive: boolean } | null
+  /** 点价下单（#1700）：有账户时带着我们自己的挂单（画在「我的挂单」列）；interactive 是能撤能拖（没连上时挂单照画、不能动）；placeable 是能点价下新单（交易锁锁着时是 false：撤单与改价照旧，由网关按风险变化放行或拒，#1702）；null 是没有账户，盘口只看。 */
+  trade?: { orders: readonly DomOrderMark[]; interactive: boolean; placeable: boolean } | null
 }
 
 /** 最优买卖价与量（读屏摘要用；没有那一侧的挂单是 null）。 */
@@ -197,7 +197,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         else drag = { ids: cell.ids, from: at.index, to: at.index }
         return
       }
-      pending = { index: at.index, column: at.column }
+      if (view.trade.placeable) pending = { index: at.index, column: at.column }
       return
     }
     // up
@@ -292,7 +292,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         format: view.format,
         center: view.centerLine && { row: middle, ...view.centerLine },
         trade: view.trade && {
-          hover: view.trade.interactive ? hover : null,
+          hover: view.trade.placeable ? hover : null,
           dragging: new Set(drag && drag.to !== drag.from ? drag.ids : []),
           ghost: drag && dragged ? { index: drag.to, qty: dragged.buy + dragged.sell, buy: dragged.buy > 0 } : null,
         },

@@ -130,6 +130,11 @@ export type InstrumentSpec = Meta & {
   contractSize: string
   /** 数量的最小步长，"0" 表示不校验。 */
   qtyStep: string
+  /**
+   * 比它小的持仓数量当 0（交易所的最小可交易量，#1702）：qtyStep 是 0（不校验）的交易所品种用它认零头。
+   * 可选字段、不升格式版本；没有就只按 qtyStep 认。
+   */
+  dustBelow?: string
   allowShort: boolean
 }
 

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The order book now keeps cancel and close working while trading is locked.** With the trade lock on, only actions that could add risk are greyed out (order size, clicking a price to place an order, reverse); cancelling orders, clearing all orders and closing a position still work, matching the lock's reduce-only rule."
+time: 2026-11-08T10:00:00Z

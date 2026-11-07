@@ -337,8 +337,8 @@ describe('点价下单：指针 → 动作（#1700）', () => {
   // 行 0–4 的档位是 102、101、100、99、98，y 方向每行 20px。
   const columns = (['bids', 'price', 'asks', 'mine'] as const).map((id) => ({ id, visible: true, width: 100 }))
   const mineOrder = { id: 'a', side: 'buy' as const, stop: false, ticks: 99, qty: 2 }
-  const ready = (orders = [mineOrder], interactive = true) => {
-    const rig = setup({ columns, trade: { orders, interactive } })
+  const ready = (orders = [mineOrder], interactive = true, placeable = interactive) => {
+    const rig = setup({ columns, trade: { orders, interactive, placeable } })
     rig.source.depth(book)
     rig.painter.draw()
     return rig
@@ -361,13 +361,26 @@ describe('点价下单：指针 → 动作（#1700）', () => {
     expect(lastAct(rig)).toBeNull()
   })
 
-  it('不能点时（锁着、没连上）挂单照画但点了没有任何动作', () => {
+  it('没连上：挂单照画但点了没有任何动作', () => {
     const rig = ready([mineOrder], false)
     pointer(rig, 'down', 320, 10)
     pointer(rig, 'up', 320, 10)
     pointer(rig, 'down', 595, 70)
     pointer(rig, 'up', 595, 70)
     expect(lastAct(rig)).toBeNull()
+  })
+
+  it('交易锁锁着（#1702）：点价下新单没有动作，撤单与拖单改价照旧（由网关按风险变化放行或拒）', () => {
+    const rig = ready([mineOrder], true, false)
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    expect(lastAct(rig)).toBeNull()
+    pointer(rig, 'down', 595, 70)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'cancel', ids: ['a'] })
+    pointer(rig, 'down', 500, 70)
+    pointer(rig, 'move', 500, 30)
+    pointer(rig, 'up', 500, 30)
+    expect(lastAct(rig)).toEqual({ seq: 2, type: 'move', ids: ['a'], ticks: 101 })
   })
 
   it('没有账户（trade 为空）：盘口只看不点', () => {

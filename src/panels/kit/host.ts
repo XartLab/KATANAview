@@ -83,6 +83,8 @@ export type Prefs = {
   closeMute: string | null
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
+  /** 当前交易账户（账户号；空串是没选过）：下单面板与盘口共用这一个选择，改一处另一处跟着变（#1702）。不在能下单的账户里（断了、归档了）就退回第一个。 */
+  tradeAccount: string
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
   displayZone: DisplayZone
   /** 用户改过的快捷键（#239，设置 › 快捷键）：只记改过的动作，没改过的用快捷键表里的默认键。见 0015。 */
@@ -140,6 +142,8 @@ export type PanelHost = {
   screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
+  /** 选当前交易账户（下单面板、盘口共用，存在个人偏好里）。 */
+  setTradeAccount: (id: string) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
   setConnection: (id: string, on: boolean) => void
   /** 连接列表的唯一修改入口（添加、设置、连接 / 断开、删除）；密钥不经这里，只经本机服务的保险箱接口。 */

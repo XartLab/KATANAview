@@ -35,7 +35,6 @@ msgid "下单数量"
 msgstr "下单数量"
 
 #: src/panels/dom/DomTradeBar.tsx
-#: src/panels/dom/spec.tsx
 msgid "下单账户"
 msgstr "下单账户"
 
@@ -96,8 +95,8 @@ msgid "买单"
 msgstr "买单"
 
 #: src/panels/dom/use-dom-trading.ts
-msgid "交易已锁定：先在顶栏解锁，盘口才能下单、改单、撤单。"
-msgstr "交易已锁定：先在顶栏解锁，盘口才能下单、改单、撤单。"
+msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
+msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"

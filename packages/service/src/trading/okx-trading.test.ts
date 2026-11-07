@@ -234,7 +234,7 @@ describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单�
     expect(t.orders()).toHaveLength(1)
   })
 
-  it('有效期：IOC 限价单挂不上时立刻撤销，台账里是撤销；条件单被拒', async () => {
+  it('有效期：IOC 限价单挂不上时立刻撤销，台账里是撤销', async () => {
     const t = await start()
     const placed = await t.placeReady({ price: '50000', tif: 'IOC' })
     expect(placed.ok).toBe(true)
@@ -242,7 +242,6 @@ describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单�
     expect(posts(t.okx, '/api/v5/trade/order')[0].body).toMatchObject({ ordType: 'ioc' })
     await until(() => t.orders().some((order) => order.state === 'canceled'), 'IOC 撤销写进台账')
     expect(t.orders()[0].tif).toBe('IOC')
-    expect(await t.place({ type: 'stop', stopPrice: '61000' })).toMatchObject({ ok: false })
   })
 
   it('实盘账户下不了单：账户在台账里，但没有场所，假服务没收到请求', async () => {
@@ -437,5 +436,190 @@ describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
     await until(() => t.trades().length === 2, '止损成交写进台账')
     expect(t.orders()).toHaveLength(2)
     expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', orderId: stopId })
+  })
+})
+
+describe('E：条件单（止损、止损限价，order-algo，#1702）', () => {
+  it('止损：请求是 order-algo 的 trigger 单（触发后市价 orderPx -1），不走 /trade/order；台账里是挂着的止损单；撤销走 cancel-algos', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' })
+    await received(t.okx, '/api/v5/trade/order')
+    const placed = await t.place({ type: 'stop', qty: '0.02', stopPrice: '61000' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order')).toHaveLength(1)
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toEqual({
+      instId: INST,
+      tdMode: 'cross',
+      algoClOrdId: clientOrderIdOf(placed.id!),
+      tag: expect.any(String),
+      side: 'buy',
+      ordType: 'trigger',
+      sz: '2',
+      triggerPx: '61000',
+      triggerPxType: 'last',
+      orderPx: '-1',
+    })
+    const order = t.orders().find((item) => item.id === placed.id)!
+    expect(order).toMatchObject({ type: 'stop', stopPrice: '61000', state: 'working' })
+    const canceled = await t.send('order.cancel', { order: placed.id })
+    expect(canceled.ok).toBe(true)
+    await until(() => t.orders().find((item) => item.id === placed.id)!.state === 'canceled', '止损单撤销写进台账')
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')[0].body).toEqual([
+      { instId: INST, algoClOrdId: clientOrderIdOf(placed.id!) },
+    ])
+  })
+
+  it('止损限价：触发后按限价（orderPx 是价格）；改触发价走 amend-algos，台账里的触发价跟着变', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'stop_limit', qty: '0.02', stopPrice: '61000', price: '61100' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({ triggerPx: '61000', orderPx: '61100' })
+    const amended = await t.send('order.amend', { order: placed.id, patch: { stopPrice: '62000' } })
+    expect(amended.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/amend-algos')
+    expect(posts(t.okx, '/api/v5/trade/amend-algos')[0].body).toEqual({
+      instId: INST,
+      algoClOrdId: clientOrderIdOf(placed.id!),
+      newTriggerPx: '62000',
+    })
+    await until(() => t.orders().find((item) => item.id === placed.id)?.stopPrice === '62000', '新触发价写进台账')
+  })
+
+  it('触发：交易所的触发单成交，认领到这张止损单上（成交、状态在它名下），委托表里没有多出一张', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    t.okx.account.triggerAlgo(clientOrderIdOf(placed.id!))
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'filled', '止损单成交')
+    await until(() => t.trades().length === 1, '成交写进台账')
+    expect(t.orders()).toHaveLength(1)
+    expect(t.trades()[0]).toMatchObject({ side: 'buy', qty: '0.02', orderId: placed.id })
+  })
+
+  it('现货市价触发的买单按计价币下：sz = 数量 × 触发价、tgtCcy quote_ccy；成交按实际基础币数量记台账，台账里的数量不被改（实测，#1702）', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.001', stopPrice: '90000' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
+      instId: 'BTC-USDT',
+      tdMode: 'cash',
+      side: 'buy',
+      sz: '90',
+      orderPx: '-1',
+      tgtCcy: 'quote_ccy',
+    })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+    t.okx.account.triggerAlgo(clientOrderIdOf(placed.id!))
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'filled', '触发成交')
+    const order = t.orders().find((item) => item.id === placed.id)!
+    expect(order.qty).toBe('0.001')
+    expect(order.filledQty).toBe('0.001')
+  })
+
+  it('现货市价买止损金额低于最小下单额（minSz × 触发价）：拒并说明，假 OKX 没收到请求', async () => {
+    const t = await start()
+    await t.placeReady({ instrument: 'BTCUSDT.OKX', price: '1000', qty: '0.001' })
+    await received(t.okx, '/api/v5/trade/order')
+    const before = posts(t.okx, '/api/v5/trade/order-algo').length
+    // 0.00001 × 90001 = 0.9000100，向下取到分是 0.9，低于 minSz × 触发价 = 0.9000100
+    const rejected = await t.place({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.00001', stopPrice: '90001' })
+    expect(rejected).toMatchObject({ ok: false })
+    expect(JSON.stringify(rejected.message)).toContain('最小下单额')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')).toHaveLength(before)
+  })
+
+  it('现货市价卖止损与限价触发：都按基础币数量（卖带 base_ccy；限价触发买卖都不带 tgtCcy）', async () => {
+    const t = await start()
+    t.okx.account.setBalance('BTC', '1')
+    await until(
+      () =>
+        [...t.records.accounts.values()].some((item) =>
+          item.venue?.balances?.items.some((balance) => balance.ccy === 'BTC'),
+        ),
+      '台账里有 BTC 余额',
+    )
+    await t.placeReady({ instrument: 'BTCUSDT.OKX', side: 'sell', type: 'stop', qty: '0.001', stopPrice: '50000' })
+    await t.place({
+      instrument: 'BTCUSDT.OKX',
+      side: 'buy',
+      type: 'stop_limit',
+      qty: '0.001',
+      stopPrice: '90000',
+      price: '90100',
+    })
+    await received(t.okx, '/api/v5/trade/order-algo', 2)
+    const [sell, limit] = posts(t.okx, '/api/v5/trade/order-algo').map((item) => item.body as Record<string, unknown>)
+    expect(sell).toMatchObject({ side: 'sell', sz: '0.001', orderPx: '-1', tgtCcy: 'base_ccy' })
+    expect(limit).toMatchObject({ side: 'buy', sz: '0.001', orderPx: '90100' })
+    expect(limit).not.toHaveProperty('tgtCcy')
+  })
+
+  it('现货卖出止损：能卖多少看交易所报的 BTC 可用余额（台账没有这笔期初），不当成做空；超过余额才拒（#1702）', async () => {
+    const t = await start()
+    t.okx.account.setBalance('BTC', '1')
+    await until(
+      () =>
+        [...t.records.accounts.values()].some((item) =>
+          item.venue?.balances?.items.some((balance) => balance.ccy === 'BTC' && balance.available === '1'),
+        ),
+      '台账里有交易所报的 BTC 余额',
+    )
+    const sell = { instrument: 'BTCUSDT.OKX', side: 'sell', type: 'stop', stopPrice: '50000' }
+    const ok = await t.placeReady({ ...sell, qty: '0.5' })
+    expect(ok.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    // 已挂的 0.5 的卖出止损还没冻结余额：再卖 0.6 超过剩下的 0.5，拒；卖 0.5 可以
+    expect(await t.place({ ...sell, qty: '0.6' })).toMatchObject({ ok: false, code: 'position' })
+    expect(await t.place({ ...sell, qty: '0.5' })).toMatchObject({ ok: true })
+  })
+
+  it('交易所侧撤掉了这张条件单（orders-algo 频道）：台账里的止损单跟着变撤销，不再挂着', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+    t.okx.account.cancelAlgo(clientOrderIdOf(placed.id!))
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'canceled', '交易所侧撤销写进台账')
+    expect(t.orders().find((item) => item.id === placed.id)!.comment).toContain('交易所侧')
+  })
+
+  it('交易所拒了：委托标被拒，理由写进备注（现货账户模式下合约条件单 51010）', async () => {
+    const t = await start({ acctLv: '1' })
+    const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'rejected', '被拒写进台账')
+    expect(t.orders().find((item) => item.id === placed.id)!.comment).toContain('51010')
+  })
+
+  it('发出后没回话：标待核实，重连后按 algoClOrdId 查；交易所收到了就留着挂单，没收到标未送达，都不重发', async () => {
+    for (const processed of [true, false]) {
+      const t = await start()
+      await t.placeReady({ price: '50000' })
+      await received(t.okx, '/api/v5/trade/order')
+      t.okx.account.dropNextResponse('/api/v5/trade/order-algo', { process: processed })
+      const placed = await t.place({ type: 'stop', qty: '0.02', stopPrice: '61000' })
+      expect(placed.ok).toBe(true)
+      await until(
+        () => (t.state()?.unverified ?? []).some((item) => item.orderId === placed.id),
+        '发出后没回话的条件单标待核实',
+      )
+      t.okx.dropSockets()
+      await until(() => !(t.state()?.unverified ?? []).some((item) => item.orderId === placed.id), '待核实清掉')
+      const order = t.orders().find((item) => item.id === placed.id)!
+      if (processed) expect(order.state).toBe('working')
+      else {
+        expect(order.state).toBe('rejected')
+        expect(order.comment).toContain('未送达')
+      }
+      expect(posts(t.okx, '/api/v5/trade/order-algo')).toHaveLength(processed ? 1 : 0)
+      abort?.abort()
+      live?.close()
+      await fake?.close()
+      fake = live = abort = null
+    }
   })
 })

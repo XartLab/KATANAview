@@ -26,8 +26,6 @@ const THEMES = [
 ] as const
 
 const fields: FieldSpec[] = [
-  // 点价下单用的账户（盘口的交易条里选，跟下单面板的选法一样：能下单的账户里选，没选或不在了用第一个）
-  { key: 'account', label: msg`下单账户`, tab: 'display', type: 'text', default: '', maxLength: 64 },
   {
     key: 'units',
     label: msg`单位`,

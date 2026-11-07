@@ -821,4 +821,27 @@ describe('台账：不足一个数量步长的零头当作平了（#407 跟进�
     expect(row?.qty ?? '0').toBe('0')
     expect(row?.lots ?? []).toEqual([])
   })
+
+  it('交易所品种 qtyStep 是 0（不校验）：用 dustBelow（交易所最小可交易量）认零头，持仓归零显示（#1702）', async () => {
+    const { ledger, id } = await setup()
+    ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, qtyStep: '0', dustBelow: '0.00000001' } }, 'ui')
+    add(ledger, id, [fill(1, 'buy', '0.001', '0.00000100999', 'BTC'), fill(2, 'sell', '0.00099899', '0', 'USDT')])
+    const row = ledger
+      .derive()
+      .positions(id)
+      .find((item) => item.instrument === SPOT.ref)
+    expect(row?.qty ?? '0').toBe('0')
+    expect(row?.lots ?? []).toEqual([])
+    // 没有 dustBelow 时（老库里的规格）零头还在：证明是这个字段在起作用
+    ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, qtyStep: '0' } }, 'ui')
+    expect(
+      ledger
+        .derive()
+        .positions(id)
+        .find((item) => item.instrument === SPOT.ref)?.qty,
+    ).toBe('0.00000000001')
+    expect(ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, dustBelow: '-1' } }, 'ui')).toMatchObject({
+      ok: false,
+    })
+  })
 })

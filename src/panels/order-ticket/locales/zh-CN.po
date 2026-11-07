@@ -32,7 +32,6 @@ msgid "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用�
 msgstr "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-#: src/panels/order-ticket/spec.tsx
 msgid "下单账户"
 msgstr "下单账户"
 

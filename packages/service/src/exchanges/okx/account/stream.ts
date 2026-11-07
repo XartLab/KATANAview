@@ -9,7 +9,7 @@ import type { OkxPrivatePush } from './types.ts'
 
 // OKX 账户的私有 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、登录（连上就登录）、心跳、断线重连与重订
 // （okx-api@3.2.6 的 websocket-client.js、util/BaseWSClient.js，2026-10-20 读）。这里订三个私有频道：account（余额）、
-// positions（持仓）、orders（委托，里面带着每一笔成交）。只读：没有 WebSocket 下单（okx-api 的 WebsocketAPIClient 不引用）。
+// positions（持仓）、orders（委托，里面带着每一笔成交）、orders-algo（条件单的状态，#1702：它只在 business 端点上，okx-api 为它另开一条连接）。只读：没有 WebSocket 下单（okx-api 的 WebsocketAPIClient 不引用）。
 //
 // 密钥只在这里的 WebsocketClient 里。它的日志会把 apiKey 打出来（认证失败时：「Account with key … could not be authenticated」），
 // 登录请求的对象里还有签名和口令，所以日志函数只收文字、先脱敏、不收它附带的细节对象。
@@ -35,7 +35,7 @@ export type OkxPrivateStreamOptions = {
   network?: Network
 }
 
-const CHANNELS = ['account', 'positions', 'orders'] as const
+const CHANNELS = ['account', 'positions', 'orders', 'orders-algo'] as const
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {
@@ -101,6 +101,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
     else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
     else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
+    else if (channel === 'orders-algo') on?.({ kind: 'algo', data: event.data as never })
   })
   client.on('response', (raw: unknown) => {
     const event = raw as PrivateEvent

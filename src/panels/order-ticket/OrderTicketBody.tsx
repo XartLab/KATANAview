@@ -79,9 +79,10 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
+  const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
   const choices = tradableAccounts(host, accounts)
-  const account = pickTradeAccount(choices, ctx.settings.account)
+  const account = pickTradeAccount(choices, tradeAccount)
   if (!account)
     return (
       <PanelState
@@ -406,7 +407,7 @@ function OrderTicketForm({
             label={t`下单账户`}
             value={account.id}
             options={choices.map((item) => [item.id, item.name] as const)}
-            onValue={(value) => ctx.dispatch({ type: 'set', key: 'account', value })}
+            onValue={host.setTradeAccount}
           />
         </div>
       )}

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { D, dec, type Account, type Order } from '@katanaview/ledger'
+import { D, dec, type Order } from '@katanaview/ledger'
 import type { DomOrderMark } from './dom-orders'
 
-// 盘口点价下单的纯函数（#1700）：委托 → 盘口标记、价位 → 价格串、数量预设、改价走改单还是撤了重下。
+// 盘口点价下单的纯函数（#1700）：委托 → 盘口标记、价位 → 价格串、数量预设、改价走改单还是撤了重下（走哪条看网关报的场所能力，host.execution.canAmend）。
 // 下单、改单、撤单都不在这里发：主线程的 use-dom-trading.ts 经 host.execution（唯一入口，决策记录 0016、0029）发给服务里的网关。
 
 /** 价位（最小变动价位的整数倍）→ 价格串：十进制算，不经浮点（60000.1 不会变成 60000.10000000001）。 */
@@ -43,9 +43,3 @@ export function qtyPresets(minQty: number | undefined, qtyStep: number | undefin
     qty: new D(String(base)).times(times).toFixed(),
   }))
 }
-
-/** 场所不支持改单、只能撤了重下的来源（QMT 的场所对 amend 回「QMT 不支持改单：撤掉重下」，packages/service/src/exchanges/qmt/venue.ts）。 */
-const NO_AMEND_PROVIDERS: ReadonlySet<string> = new Set(['qmt'])
-
-export const canAmend = (account: Pick<Account, 'external'>): boolean =>
-  !NO_AMEND_PROVIDERS.has(account.external?.provider ?? '')

@@ -8,7 +8,6 @@ import { ORDER_TYPES } from '../kit/order-ticket-model'
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
 
 const fields: FieldSpec[] = [
-  { key: 'account', label: msg`下单账户`, tab: 'order', type: 'text', default: '', maxLength: 64 },
   { key: 'type', label: msg`订单类型`, tab: 'order', type: 'enum', default: 'market', options: ORDER_TYPES },
   {
     key: 'qty',

@@ -147,9 +147,12 @@ export function createDerivation(data: LedgerData) {
    * 交易所下不了这么小的单，表里却是一行「多头 0」）。步长是 0（不校验）的品种照旧。
    */
   const isDust = (instrument: string, qty: string): boolean => {
-    const step = dec(data.instruments.get(instrument)?.qtyStep ?? '0')
+    const spec = data.instruments.get(instrument)
+    const step = dec(spec?.qtyStep ?? '0')
+    // qtyStep 是 0（不校验，交易所品种）的，用交易所的最小可交易量（dustBelow，#1702）
+    const floor = step.gt(0) ? step : dec(spec?.dustBelow ?? '0')
     const size = dec(qty).abs()
-    return step.gt(0) && size.gt(0) && size.lt(step)
+    return floor.gt(0) && size.gt(0) && size.lt(floor)
   }
 
   const positions = (accountId?: string): PositionRow[] =>

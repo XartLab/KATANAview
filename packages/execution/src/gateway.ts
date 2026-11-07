@@ -413,6 +413,14 @@ export function createGateway(deps: GatewayDeps) {
       if (!input) return null
       if (!write({ type: 'instrument.upsert', spec: input }).ok) return null
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+    } else if (spec.dustBelow === undefined) {
+      // 老库里存的规格没有 dustBelow（#1702 之前写的）：目录里有就补上，零头才认得出来
+      const input = deps.specFor(instrument)
+      if (
+        input?.dustBelow !== undefined &&
+        write({ type: 'instrument.upsert', spec: { ...spec, dustBelow: input.dustBelow } }).ok
+      )
+        spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     }
     if (spec) specCache.set(instrument, spec)
     return spec ?? null
@@ -1145,9 +1153,22 @@ export function createGateway(deps: GatewayDeps) {
 
     // 不能做空的品种（现货、股票）：卖出不能超过持仓扣掉已挂的卖单。
     if (request.side === 'sell' && !spec.allowShort) {
-      const held = dec(netQty(account.id, request.instrument))
+      // 交易所账户的现货：能卖多少看交易所报的该币种可用余额（台账不做现货的期初对账，账户里本来就有的币台账没有，#1702）；
+      // 可用余额已经扣掉了挂着的限价卖单（冻结），所以只再扣还没冻结的条件单。合约、回放、没报过余额的账户照旧按台账持仓
+      const balance =
+        spec.kind === 'spot' && account.external
+          ? account.venue?.balances?.items.find((i) => i.ccy === spec.base)
+          : undefined
+      const reported = account.external && spec.kind === 'spot' && account.venue?.balances
+      const held = reported ? dec(balance?.available ?? '0') : dec(netQty(account.id, request.instrument))
       const resting = ordersOf(account.id)
-        .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
+        .filter(
+          (order) =>
+            isLiveOrder(order) &&
+            order.side === 'sell' &&
+            order.instrument === request.instrument &&
+            (!reported || order.type === 'stop' || order.type === 'stop_limit'),
+        )
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
       if (dec(qty).gt(held.minus(resting)))
         return reject(
@@ -2981,7 +3002,13 @@ export function createGateway(deps: GatewayDeps) {
     /** 锁或风险限额的存储读不出来的原因（reduce-only 模式下按锁着处理）；读得出来是 null。 */
     unreadable: unreadableReason,
     /** 装配了哪些场所（trading.watch 推给界面）。 */
-    venues: (): { id: string; source: string }[] => venues.map((item) => ({ id: item.id, source: item.source })),
+    venues: (): { id: string; source: string; provider?: string; amend: boolean }[] =>
+      venues.map((item) => ({
+        id: item.id,
+        source: item.source,
+        ...(item.provider === undefined ? {} : { provider: item.provider }),
+        amend: item.amendInPlace !== false,
+      })),
     /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期。 */
     tick() {
       transaction(() => {

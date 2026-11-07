@@ -148,7 +148,7 @@ function DomLadder({
         ? { width: Math.max(1, Number(settings.centerLineWidth)), color: String(settings.centerLineColor ?? '') }
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
-    trade: trading.account ? { orders: trading.marks, interactive: trading.ready } : null,
+    trade: trading.account ? { orders: trading.marks, interactive: trading.ready, placeable: trading.placeable } : null,
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。
@@ -275,7 +275,7 @@ function DomLadder({
               domViews.delete(instance.id)
             }
           }}
-          className={`kc-dom-rows${trading.ready ? ' is-trading' : ''}`}
+          className={`kc-dom-rows${trading.placeable ? ' is-trading' : ''}`}
           canvasClassName="kc-dom-canvas"
           label={t`${code} 市场深度`}
           description={domSummary(status, price, precision, trading.account ? { orders: trading.marks, tick } : null)}

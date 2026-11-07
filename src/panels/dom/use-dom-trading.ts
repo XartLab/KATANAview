@@ -15,7 +15,7 @@ import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/l
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import type { DomAction, DomOrderMark } from './dom-orders'
 import { clickOrder } from './dom-orders'
-import { canAmend, orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
+import { orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
 
 // 盘口点价下单的状态与动作（#1700）。账户、下单、改单、撤单都经 host.execution（唯一入口，决策记录 0016、0029），
 // 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「一键交易」开关决定弹不弹确认框（共用下单面板的确认框与开关）。
@@ -29,9 +29,11 @@ export type DomTrading = {
   account: Account | null
   /** 能下单的账户（不含回放账户：盘口的行情是实时的，回放账户撮合的是回放时刻）。 */
   choices: Account[]
-  /** 能不能点：有账户、连着本机服务、交易锁没锁。 */
+  /** 能不能动：有账户、连着本机服务。撤单、平仓、改价只要它（交易锁锁着时网关放行减仓与撤单，只拒加风险的，#1702）。 */
   ready: boolean
-  /** 不能点的原因；能点是 null。 */
+  /** 能不能下新单、反手：ready 且交易锁没锁（锁着时新单可能加风险，灰着）。 */
+  placeable: boolean
+  /** 不能动或不能下新单的原因；都能是 null。 */
   reason: string | null
   qty: string
   setQty: (qty: string) => void
@@ -52,10 +54,11 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   const live = useLedgerRead(readLiveOrders)
   useSelector(host.execution.store, (state) => state.version)
   const locked = useSelector(host.execution.store, (state) => state.locked)
+  const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   const connected = useSelector(host.execution.store, (state) => state.connected)
   const places = useInstrumentPlaces()(symbol)
   const choices = tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
-  const account = pickTradeAccount(choices, ctx.settings.account)
+  const account = pickTradeAccount(choices, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
   const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
@@ -65,9 +68,10 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     : !connected
       ? t`未连接本机服务，不能下单`
       : locked
-        ? t`交易已锁定：先在顶栏解锁，盘口才能下单、改单、撤单。`
+        ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
         : null
-  const ready = account !== null && reason === null
+  const ready = account !== null && connected
+  const placeable = ready && !locked
   const marks = useMemo(
     () => (account ? orderMarks(live, account.id, symbol, instrument.tickSize) : []),
     [live, account, symbol, instrument.tickSize],
@@ -123,7 +127,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
       const order = live.find((item: Order) => item.id === id)
       if (!order) continue
       const field = order.type === 'limit' ? 'price' : 'stopPrice'
-      if (canAmend(account)) {
+      if (host.execution.canAmend(account)) {
         void noteResult(chart, host.execution.amend(id, { [field]: price }))
         continue
       }
@@ -153,6 +157,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     account,
     choices,
     ready,
+    placeable,
     reason,
     qty,
     setQty: setTyped,
@@ -167,14 +172,15 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     dismiss: () => setConfirming(null),
     act: (action) => {
       if (!ready) return
-      if (action.type === 'place') place(action)
-      else if (action.type === 'cancel') cancel(action.ids)
+      if (action.type === 'place') {
+        if (placeable) place(action)
+      } else if (action.type === 'cancel') cancel(action.ids)
       else move(action.ids, action.ticks)
     },
     cancelAll: () => {
       if (!account) return
       void noteResult(chart, host.execution.cancelAll(account.id, symbol))
     },
-    pickAccount: (id) => ctx.dispatch({ type: 'set', key: 'account', value: id }),
+    pickAccount: host.setTradeAccount,
   }
 }

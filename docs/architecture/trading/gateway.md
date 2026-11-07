@@ -39,8 +39,8 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 
 | 阶段 | 做什么 | 现状 |
 |---|---|---|
-| 下单 | `place`；括号单（入场 + 止盈 + 止损，一边成交另一边撤）；回放场所里模拟，OKX 用交易所侧的 `attachAlgoOrds` | 回放：已落地（0016 的 `place`、`matching.ts`，现在在服务里）；OKX 模拟盘：已落地（#407：限价 / 市价、有效期 GTC / IOC / FOK / post_only、净持仓只减仓、双向持仓带 `posSide`、`attachAlgoOrds` 括号单进台账子单；张数不是 `lotSz` 整数倍在网关前拒） |
-| 改单 / 撤单 | `amend`、`cancel`、`cancelAll`；图上拖线改价、盘口（`src/panels/dom/`，#1700）拖单改价走 `amend`（场所不支持改单的账户由盘口撤了重下，先预检再撤），持仓上的保护单改价走 `setProtection` | 已落地（回放）；见 0016 与 [decisions.md](../../decisions.md) 里回放交易的条目 |
+| 下单 | `place`；括号单（入场 + 止盈 + 止损，一边成交另一边撤）；回放场所里模拟，OKX 用交易所侧的 `attachAlgoOrds` | 回放：已落地（0016 的 `place`、`matching.ts`，现在在服务里）；OKX 模拟盘：已落地（#407：限价 / 市价；止损、止损限价走 OKX 条件单 `order-algo`（`ordType: trigger`，触发后市价或限价，#1702），进台账是挂着的止损单，撤走 `cancel-algos`、改触发价走 `amend-algos`，发出后没回话按 `algoClOrdId` 查 `GET /trade/order-algo` 核实，触发出来的单靠 `algoClOrdId` 认领回这张止损单，OKX 侧自己撤掉或触发后没下成的条件单，靠私有 `orders-algo` 频道（business 端点）的推送收掉台账里那张，条件单不能同时带止盈止损；有效期 GTC / IOC / FOK / post_only、净持仓只减仓、双向持仓带 `posSide`、`attachAlgoOrds` 括号单进台账子单；张数不是 `lotSz` 整数倍在网关前拒） |
+| 改单 / 撤单 | `amend`、`cancel`、`cancelAll`；图上拖线改价、盘口（`src/panels/dom/`，#1700）拖单改价走 `amend`（场所不支持改单的账户由盘口撤了重下，先预检再撤；能不能原地改单是场所的能力 `Venue.amendInPlace`，网关经 `trading.watch` 的 `venues[].amend` 报给界面，#1702），持仓上的保护单改价走 `setProtection` | 已落地（回放）；见 0016 与 [decisions.md](../../decisions.md) 里回放交易的条目 |
 | 平仓 / 反手 / 全平 | `close`、`reverse`、`flatten`（一批（账户，品种）各自走 `close`，某条平不掉不影响别的，每条结果在 `legs` 里） | 已落地（0016，#349） |
 | 回报 | 场所把委托状态和成交回给 Gateway，Gateway 经台账适配器写入口写进台账（`order.update` 只由适配器发）；界面读台账 | 已落地（回放） |
 | 对账 | 断线或崩溃后，用交易所 REST 查委托、成交、持仓、余额补上漏掉的，`clOrdId` 可重新认领结果未知的订单；`okx-api` 重连后发 `reconnected` 事件，可作触发点 | 已落地（#407）：下单发出后没收到回话标「待核实」不自动重发，重连后按 `clOrdId`（`client-order-id.ts`，由台账委托号算出）查 `GET /trade/order` 核实；推送比回执先到也按 `clOrdId` 认领；okx-api 的行为读自其源码（#403） |
@@ -72,6 +72,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 | 开关锁、改限额 | 不是交易动作 | 放行 |
 
 分类拿不准、算不出（没有持仓数据、存储读不出来）一律按「增加」处理。界面不再替服务判断：锁着时买卖按钮不灰，增加敞口的单由服务拒，原因（`交易已锁定，只许减仓：这个动作会增加敞口`）写在下单入口。
+盘口（#1702）照这一条：锁着时只灰数量框、点价下新单与反手；撤单、平仓、撤全部照常可点，拖单改价也交给网关按改后的单分类（撤了重下的账户先预检，过了才撤旧单）。
 这一节取代了 0016 与 0021 的相应段落（「锁拦下一切操作」「存 `localStorage`」）。
 
 ## 风控限额（0021）

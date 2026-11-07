@@ -102,7 +102,9 @@ describe('下单的唯一入口', () => {
     const withWrite = (pattern: RegExp) => files.filter(({ text }) => pattern.test(code(text))).map(({ file }) => file)
     // okx-api 的写方法与端点
     expect(
-      withWrite(/\.(submitOrder|cancelOrder|amendOrder|cancelAlgoOrder)\(|\/api\/v5\/trade\/(order|cancel|amend)/),
+      withWrite(
+        /\.(submitOrder|cancelOrder|amendOrder|cancelAlgoOrder|placeAlgoOrder|amendAlgoOrder)\(|\/api\/v5\/trade\/(order|cancel|amend)/,
+      ),
     ).toEqual(['packages/service/src/exchanges/okx/trade/rest.ts'])
     // 写接口的类型 OkxTradeRest 只有场所、账户管理器（交会话）、装配（live.ts）认识
     expect(withWrite(/createOkxTradeRest\(/).sort()).toEqual([

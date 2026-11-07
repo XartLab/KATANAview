@@ -35,12 +35,17 @@ async function connect(credentials = FAKE_CREDENTIALS) {
 }
 
 describe('私有 WebSocket', () => {
-  it('登录通过、三个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
+  it('登录通过、四个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
     const { fake: okx, pushes, links } = await connect()
     okx.account.setPosition({ posId: 'P1', instId: 'BTC-USDT-SWAP', pos: '1' }, { push: false })
-    await until(() => links.includes('up'), '三个频道订上')
-    expect(okx.account.counts).toMatchObject({ loginOk: 1, loginRejected: 0 })
-    expect(okx.subscriptions.map((item) => item.channel).sort()).toEqual(['account', 'orders', 'positions'])
+    await until(() => links.includes('up'), '四个频道订上')
+    expect(okx.account.counts).toMatchObject({ loginOk: 2, loginRejected: 0 })
+    expect(okx.subscriptions.map((item) => item.channel).sort()).toEqual([
+      'account',
+      'orders',
+      'orders-algo',
+      'positions',
+    ])
     expect(pushes.some((item) => item.kind === 'balance')).toBe(true)
 
     okx.account.placeOrder({ ordId: 'O1', instId: 'BTC-USDT' })

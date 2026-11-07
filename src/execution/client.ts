@@ -510,6 +510,14 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       if (account.external === null || account.external.provider === 'replay') return false
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },
+    /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
+    canAmend: (account: Account): boolean => {
+      const qmt = account.external?.provider === 'qmt'
+      const venue = store.state.venues.find(
+        (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
+      )
+      return venue?.amend ?? false
+    },
     /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
     isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */

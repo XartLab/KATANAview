@@ -1093,6 +1093,17 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.oneTap).toBe(false)
   })
 
+  it('当前交易账户（#1702）：下单面板与盘口共用，存进个人偏好（跨标签页现读）、存档里不是字符串的当没选', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.tradeAccount).toBe('')
+    controller.setTradeAccount('acct-2')
+    expect(controller.store.state.prefs.tradeAccount).toBe('acct-2')
+    expect(createConsoleController(storage).store.state.prefs.tradeAccount).toBe('acct-2')
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ tradeAccount: 7 }))
+    expect(createConsoleController(storage).store.state.prefs.tradeAccount).toBe('')
+  })
+
   it('显示时区：默认本地（用户 2026-10-17 定的）、存进个人偏好（跨标签页现读）、不认识的名字不改、存档里不认识的当本地', () => {
     const storage = memory()
     const controller = createConsoleController(storage)

@@ -110,7 +110,8 @@ describe('连上模拟盘账户', () => {
     // 假 OKX 认了签名（REST 与 WebSocket 登录），没有被拒的
     expect(rig.fake.account.counts.restOk).toBeGreaterThan(0)
     expect(rig.fake.account.counts.restRejected).toBe(0)
-    expect(rig.fake.account.counts.loginOk).toBe(1)
+    // 登录两次：orders-algo 在 OKX 的 business 端点上，okx-api 为它另开一条连接（#1702）
+    expect(rig.fake.account.counts.loginOk).toBe(2)
     expect(rig.fake.account.counts.loginRejected).toBe(0)
   })
 
@@ -156,9 +157,13 @@ describe('密钥被拒', () => {
       expect(watch.statuses.at(-1)).toMatchObject({ live: false })
 
       // 被拒就停：WebSocket 不再重连重试登录
+      // 两条连接（private 与 orders-algo 用的 business，#1702）都要停：等到假 OKX 上一条连接都不剩，已经发出的登录都已记账，
+      // 再看有没有谁重连重试登录
+      await until(() => rig.fake.sockets() === 0, '两条连接都关了')
       const logins = rig.fake.logins()
       await new Promise((resolve) => setTimeout(resolve, 120))
       expect(rig.fake.logins()).toBe(logins)
+      expect(rig.fake.sockets()).toBe(0)
       expect(rig.fake.account.counts.loginOk).toBe(0)
 
       // 公开行情不走这条线：假 OKX 的公开接口照常回答
