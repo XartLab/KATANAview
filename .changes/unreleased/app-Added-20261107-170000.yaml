@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**The Accounts panel shows equity and balances for connected exchange accounts.** An OKX demo account now has its total equity in USD, its balance in each currency (hover to see available and frozen amounts) and its available funds in the account currency. The numbers are the latest the exchange reported; when the connection drops they stay as they were and the account is marked as possibly out of date. The privacy toggle hides them. Manual, imported and replay accounts show a dash for these columns."
+time: 2026-11-07T17:00:00Z

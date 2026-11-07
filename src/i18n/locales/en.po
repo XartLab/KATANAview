@@ -2569,6 +2569,11 @@ msgstr "venue needs link, linkAt, baselined and mismatch"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.venue.badBalances"
+msgstr "venue.balances needs at, equityUsd and items (currency, equity, available, frozen, USD equity)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict is one of {list}"
 

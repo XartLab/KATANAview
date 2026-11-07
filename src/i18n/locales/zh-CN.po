@@ -2569,6 +2569,11 @@ msgstr "venue 要有 link、linkAt、baselined、mismatch"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.venue.badBalances"
+msgstr "venue.balances 要有 at、equityUsd、items（币种、权益、可用、冻结、折美元权益）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict 是 {list}"
 
