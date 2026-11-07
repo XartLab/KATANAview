@@ -20,7 +20,7 @@ export const TARGETS = {
 
 /** 不影响产物的路径：文档、测试（单测与浏览器测试的 spec）、设计稿存档、技能与工厂、更新记录片段。测试台 e2e/harness/ 与 e2e/vite*.ts 不在其中。 */
 const IGNORED = [
-  /^(docs|design|factory|\.claude|\.agents|\.changes|\.github|\.scratchpad|blob-report|test-results|playwright-report)\//,
+  /^(docs|design|factory|\.claude|\.agents|\.changes|\.github|blob-report|test-results|playwright-report)\//,
   /\.md$/,
   /\.test\.tsx?$/,
   /^e2e\/(?!harness\/|vite[^/]*\.ts$|local-service-support\.ts$)/,
