@@ -16,6 +16,10 @@ import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
+import { createQmtManager } from './exchanges/qmt/manager.ts'
+import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
+import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { createNetwork, type Network } from './network/network.ts'
@@ -62,6 +66,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     log,
   })
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
+  const qmt = createQmtManager({ vault, log: (message) => log(message) })
   const sources = createLiveSources({
     custom,
     vault,
@@ -77,22 +83,42 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
     trading: dataDir
-      ? (scope, venues) =>
-          createTrading({
+      ? (scope, venues) => {
+          const made = createTrading({
             scope,
-            venues,
+            venues: [...venues, ...qmtVenueFactories(qmt)],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
             log,
           })
+          qmt.attachLedger(made.reports)
+          return made
+        }
       : undefined,
   })
+  const closeSources = sources.close
+  sources.close = () => {
+    qmt.close()
+    closeSources()
+  }
+  const account = sources.account
   return {
     sources,
     historyControl,
     credentials: () => tokens.admins(custom),
-    connections: sources.connections,
-    connectionList: createConnectionList({ dataDir, channel: sources.account, log }),
+    connections: composeConnectionAdmin(
+      sources.connections,
+      createQmtConnectionAdmin(qmt, () => vault.status()),
+    ),
+    connectionList: createConnectionList({
+      dataDir,
+      channel: {
+        connections: () => [...(account?.connections() ?? []), ...qmt.connections()],
+        connect: (id) => qmt.connect(id) ?? account?.connect(id) ?? null,
+        disconnect: (id) => qmt.disconnect(id) ?? account?.disconnect(id) ?? null,
+      },
+      log,
+    }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
   }

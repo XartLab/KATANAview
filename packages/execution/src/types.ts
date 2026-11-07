@@ -236,11 +236,33 @@ export type VenueLookup = {
 export type VenueFactory = (lookup: VenueLookup) => Venue
 
 /**
+ * A 股规则判断要的当时情形（#1697）：场所按（账户、品种）给，规则判断在网关里（ashare-rules.ts）。
+ * 规则表在市场包（rules-cn.ts，出处写在那里），执行包不引市场包，所以由服务里的场所把用到的几项交进来。
+ */
+export type AshareContext = {
+  /** 申报数量：最少 min，超过 min 的部分按 step 递增，单笔最多 max（不写不限）；单位股。 */
+  lot: { min: number; step: number; max?: number }
+  /** 最小变动价位。 */
+  tickSize: string
+  /** 现在在交易日的哪一段；不收单的段（午休、盘后固定价格交易、休市）由规则拒。 */
+  phase: 'open_auction' | 'continuous' | 'break' | 'close_auction' | 'after_hours' | 'closed'
+  /** T+1：当天买入的当天不能卖；T+0 不限。 */
+  settlement: 'T+0' | 'T+1'
+  /** 当天的涨停价与跌停价（券商柜台给的，不是自己按前收盘算的）。 */
+  limits: { up: string; down: string }
+  /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
+  held: string
+  sellable: string
+}
+
+/**
  * 执行场所：一种地方的撮合与账户（回放场所；以后的实盘接同一个接口，界面不改）。
  * 只有 Gateway 能调用它（依赖规则 execution-venues-only-via-gateway）。
  */
 export type Venue = {
   readonly id: string
+  /** 账户的 external.provider 要对上才用这个场所（QMT 是 'qmt'）；不给是回放与 OKX 这类按来源认的场所。 */
+  readonly provider?: string
   /** 这种场所服务哪种来源的账户（回放场所服务 replay 账户）。 */
   readonly source: AccountSource
   /** 这个场所支持的有效期（#407 第 7 条）；不给只有 GTC。 */
@@ -259,6 +281,14 @@ export type Venue = {
     order: { instrument: string; side: Side; type: OrderType; qty: string; price: string | null; tif: Tif },
     account: Account,
   ) => { ok: true } | { ok: false; code: RejectCode; message: Message }
+  /**
+   * A 股通道（#1697）：给下单前的 A 股规则判断要的情形。不给就不判（回放、OKX）。
+   * 拿不到（涨跌停价还没取到、品种不认得）返回原因，网关拒单并说明，不猜。
+   */
+  ashare?: (
+    account: Account,
+    instrument: string,
+  ) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult
   amend: (

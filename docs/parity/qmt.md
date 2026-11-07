@@ -224,10 +224,10 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| Q01 | 资产查询 | `query_stock_asset` / `ACCOUNT`：资金账号、可用与冻结金额、持仓市值、总资产 | 等后端 | 台账与账户面板有余额、权益；A 股账户没有数据 | [#172] | `native/xttrader` § XtAsset、股票查询接口；`inner/trading_function` § get_trade_detail_data |
-| Q02 | 委托查询 | `query_stock_orders`（可只查可撤）：证券代码、委托编号、柜台合同编号、类型、数量价格、成交数量均价、状态、策略名、备注 | 等后端 | 订单面板有；缺 A 股数据 | [#172] | `native/xttrader` § XtOrder |
-| Q03 | 成交查询 | `query_stock_trades`：成交编号、时间、价格、数量、金额 | 等后端 | 成交表有；缺 A 股数据 | [#172] | `native/xttrader` § XtTrade |
-| Q04 | 持仓查询 | `query_stock_positions`：持仓、可用、冻结、在途数量、成本价、市值 | 等后端 | 仓位表有；A 股「可用」与「在途」要通道 | [#172] | `native/xttrader` § XtPosition |
+| Q01 | 资产查询 | `query_stock_asset` / `ACCOUNT`：资金账号、可用与冻结金额、持仓市值、总资产 | 部分 | QMT 通道（#1697）经桥读资产，写进账户的余额与权益（CNY，不折美元）；只用假桥验过，真 QMT 与真券商账户未验证 | [#172] | `native/xttrader` § XtAsset、股票查询接口；`inner/trading_function` § get_trade_detail_data |
+| Q02 | 委托查询 | `query_stock_orders`（可只查可撤）：证券代码、委托编号、柜台合同编号、类型、数量价格、成交数量均价、状态、策略名、备注 | 部分 | QMT 通道（#1697）读委托并对账，QMT 客户端或策略下的单标「外部下单」、备注是策略名；只用假桥验过，真 QMT 未验证 | [#172] | `native/xttrader` § XtOrder |
+| Q03 | 成交查询 | `query_stock_trades`：成交编号、时间、价格、数量、金额 | 部分 | QMT 通道（#1697）读成交写进成交表（手续费没取）；只用假桥验过，真 QMT 未验证 | [#172] | `native/xttrader` § XtTrade |
+| Q04 | 持仓查询 | `query_stock_positions`：持仓、可用、冻结、在途数量、成本价、市值 | 部分 | QMT 通道（#1697）读持仓与可用数量（T+1 按可用数量拒单）；只用假桥验过，真 QMT 未验证 | [#172] | `native/xttrader` § XtPosition |
 | Q05 | 委托状态 | 未报、待报、已报、已报待撤、部成待撤、部撤、已撤、部成、已成、废单、未知 | 部分 | 台账有委托状态与「待核实」；没有「已报待撤」「部成待撤」这类中间态，对应 A 股要通道的回报 | [#172] | `native/xttrader` § 委托状态 order_status |
 | Q06 | 实时主推回调 | 内置：`account_callback`、`task_callback`、`order_callback`、`deal_callback`、`position_callback`、`orderError_callback`；xtquant：`on_stock_order`、`on_stock_trade`、`on_order_error`、`on_cancel_error`、`on_order_stock_async_response`；仅实盘模式生效，内置的要先 `set_account` | 部分 | 网关把回报写进台账，界面经 `trading.watch` 等线路 op 收推送；没有对策略开放的回调接口（引擎走桥） | [#172] | `inner/callback_function` § 实时主推函数；`native/xttrader` § 回调类 |
 | Q07 | 历史交易明细 | `get_history_trade_detail_data` | 部分 | 交易日志按时间看历史成交；A 股没有数据 | [#172] | `inner/trading_function` § get_history_trade_detail_data |
@@ -261,11 +261,11 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| N01 | xtquant 是什么 | 基于 miniQMT 的 Python 策略运行框架，以库的形式提供行情（xtdata）和交易（xttrader）接口；运行前要先启动 MiniQMT 客户端 | 等后端 | 没有对接；#1642 第 1 路调研给推荐架构 | [#1642] | `native/start_now` § XtQuant 能提供哪些服务、运行逻辑 |
+| N01 | xtquant 是什么 | 基于 miniQMT 的 Python 策略运行框架，以库的形式提供行情（xtdata）和交易（xttrader）接口；运行前要先启动 MiniQMT 客户端 | 部分 | QMT 桥（Python，`bridges/qmt/`，#1697）在 Windows 上连 miniQMT，本机服务经 WebSocket 连桥；只用假桥验过，真 QMT 未验证 | [#1642] | `native/start_now` § XtQuant 能提供哪些服务、运行逻辑 |
 | N02 | Python 版本 | 三处说法不一致：快速开始页写 64 位 Python 3.6 到 3.12，常见问题页写 3.6 到 3.11，版本下载页的更新说明写 2024-06-17 的 xtquant_240613 起支持 3.12、2025-05-16 的 xtquant_250516 起支持 3.13。以版本下载页（最新 2025-12-19 的 xtquant_250807）为准的推断**待核对** | 等后端 | 桥接进程用哪个版本等调研定 | [#1642] | `native/start_now` § 运行依赖环境；`native/question_function` § 导入 xtquant 库提示 NO module；`native/download_xtquant`（读取 2026-11-07） |
 | N03 | 运行平台 | 知识库页面没有明确写系统；投研端下载页给的是 Windows 版（稳定版、先锋版）；是否能在 Linux 或 macOS 上用 xtquant，没读到，**待核对** | 等后端 | 外部文档按 0020 写「只在 Windows」，同样待核对 | [#1642] | 待核对：`fresh/ty_rookie` § 下载安装只提 Windows 版 |
-| N04 | miniQMT（极简模式） | 登录时勾选极简模式；路径指到安装目录的 `userdata_mini`（投研端是 `userdata`）；客户端装在 C 盘需管理员权限，不建议；同一 session 两次 connect 间隔要超过 3 秒；极简客户端的委托备注限 24 个英文字符 | 等后端 | 没有；本机服务（Node）怎么跟它连要看桥接架构（Python 子进程适配器，0020 允许） | [#1642] | `native/question_function` § 连接 xtquant 失败、下单后查询委托的投资备注只有前半部分 |
-| N05 | XtQuantTrader 交易流程 | 创建实例、注册回调、`start`、`connect`、`subscribe` 订阅账号、报撤单、查询、`run_forever` 阻塞；`set_relaxed_response_order_enabled` 给主动请求单开线程 | 等后端 | 网关与场所接口（`submit`、`amend`、`cancel`）是对应的接口形状；A 股场所没写 | [#172] | `native/xttrader` § 快速入门、系统设置接口 |
+| N04 | miniQMT（极简模式） | 登录时勾选极简模式；路径指到安装目录的 `userdata_mini`（投研端是 `userdata`）；客户端装在 C 盘需管理员权限，不建议；同一 session 两次 connect 间隔要超过 3 秒；极简客户端的委托备注限 24 个英文字符 | 部分 | QMT 桥按极简模式写（备注只有 24 个英文字符，委托备注用 k 开头的短号）；只用假桥验过，真 QMT 未验证 | [#1642] | `native/question_function` § 连接 xtquant 失败、下单后查询委托的投资备注只有前半部分 |
+| N05 | XtQuantTrader 交易流程 | 创建实例、注册回调、`start`、`connect`、`subscribe` 订阅账号、报撤单、查询、`run_forever` 阻塞；`set_relaxed_response_order_enabled` 给主动请求单开线程 | 部分 | QMT 场所（#1697）实现了网关的提交、撤单（不支持改单）；只用假桥验过，真 QMT 未验证 | [#172] | `native/xttrader` § 快速入门、系统设置接口 |
 | N06 | xtdata 行情模块 | 订阅、取数、下载、板块、财务、合约、交易日历、除权、ETF、可转债、新股、L2 | 部分 | 见第 2、3 节；A 股公开数据覆盖 K 线、快照、涨停池、龙虎榜，没有 L2、财务、板块目录 | [#447] | `native/xtdata` |
 | N07 | 数据浏览器 | 开通权限后在行情的数据页刷新列表；`download_metatable_data`、`get_metatable_list` 取表目录；含清洗过的财务数据与 BARRA 因子（`CNE1D_100_Factors` 等） | 没有 | 没有；要权限与数据 | [#171] | `dict/data_browser_barra_factor` |
 | N08 | 场景化示例 | 盘前数据准备（交易日切换判断、更新板块、财务、历史 K 线）、非交易时间过滤、固定 3 秒判断一次交易逻辑 | 部分 | 本机服务每个交易日 15:05 后的存档、数据体检命令（0046）是同类的维护动作；没有用户可编排的盘前流水线 | [#1642] | `dict/scenario_based_example` |

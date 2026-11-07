@@ -40,8 +40,8 @@ import { clientOrderIdOf } from './client-order-id.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
-  provider: 'okx'
-  /** okx:<uid>:<demo|live>（决策记录 0006）。 */
+  provider: 'okx' | 'qmt'
+  /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）。 */
   ref: string
   env: 'demo' | 'live'
   /** 台账里的账户名（语言中立：只含交易所名与账号）。 */
@@ -69,6 +69,8 @@ export type ReportedOrder = {
   updatedAt: number
   /** 不是 KATANA 下的（交易所 App、别的程序）：委托的 by 记成 external。 */
   external: boolean
+  /** 外部单的来源说明（A 股 QMT 是它的策略名）：记进委托的备注，委托表按它分组（#1697）。 */
+  note?: string
 }
 
 export type ReportedFill = {
@@ -206,7 +208,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
       patch: { positionMode: hedge ? 'hedge' : 'netting' },
     })
     if (!result.ok) log.warn('execution', `交易所账户的仓位模式没写进去：${messageText(result.message)}`)
-    return findAccount({ provider: 'okx', ref: account.external?.ref ?? '' } as ExchangeIdentity) ?? account
+    return (
+      findAccount({
+        provider: account.external?.provider ?? 'okx',
+        ref: account.external?.ref ?? '',
+      } as ExchangeIdentity) ?? account
+    )
   }
 
   function setVenue(account: Account, venue: VenueMeta): boolean {
@@ -286,6 +293,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
               exchangeOrderId: item.exchangeOrderId,
               ...(item.clientId ? { clientId: item.clientId } : {}),
               ...(item.external ? { by: 'external' as const } : {}),
+              ...(item.note ? { comment: item.note } : {}),
             },
           ],
         })
@@ -298,6 +306,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (known.exchangeOrderId !== item.exchangeOrderId && !PLACEHOLDER.test(known.exchangeOrderId ?? ''))
         patch.exchangeOrderId = item.exchangeOrderId
       if (known.state !== item.state) patch.state = item.state
+      // 被交易所废掉的单把理由写进备注（QMT 的废单理由，#1697）
+      if (item.state === 'rejected' && item.note && known.comment !== item.note) patch.comment = item.note
       if (known.filledQty !== item.filledQty) patch.filledQty = item.filledQty
       if (known.avgPrice !== item.avgPrice) patch.avgPrice = item.avgPrice
       if (known.qty !== item.qty) patch.qty = item.qty

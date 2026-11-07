@@ -338,6 +338,8 @@ export type OrderTableRow = {
   qty: string
   filledQty: string
   comment: string
+  /** 谁决定下的这张单（台账的 by）；交易所里别处下的（QMT 客户端、QMT 内策略）是 external，备注里是对方的策略名。 */
+  by: Order['by']
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
 }
@@ -363,6 +365,7 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     qty: order.qty,
     filledQty: order.filledQty,
     comment: order.comment,
+    by: order.by ?? null,
     places: placesOf(order.instrument),
   }))
 }
