@@ -27,6 +27,7 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
+import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
@@ -56,6 +57,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
   const closing = useCloseConfirm(controller)
+  const connectionSummary = useConnectionSummary(controller)
   const [quickSearch, setQuickSearch] = useState(false)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
@@ -377,7 +379,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           </nav>
         )}
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-        <LocalServiceStatus onOpen={() => showDialog({ type: 'connections' })} />
+        <LocalServiceStatus
+          summary={connectionSummary}
+          onOpen={(connection) => showDialog({ type: 'connections', connection })}
+        />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />

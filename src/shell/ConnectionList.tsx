@@ -25,7 +25,14 @@ import { useConnectionRows } from './use-connection-rows'
 // 添加和设置是一屏的表单；错误写在行内或表单里，不弹单独的对话框。网页版（没有本机服务）存不了 API Key，会写明。
 // 连接窗里没有任何下单入口；实盘要密钥的连接灰着，写开放条件。
 
-export function ConnectionList({ controller }: { controller: ConsoleController }) {
+export function ConnectionList({
+  controller,
+  initialEditing,
+}: {
+  controller: ConsoleController
+  /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
+  initialEditing?: string | undefined
+}) {
   const { t } = useLingui()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   const service = useLocalService()
@@ -35,7 +42,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
   const server = useConnectionRows()
   const account = useOkxAccount()
   const [adding, setAdding] = useState(false)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(initialEditing ?? null)
   const [testing, setTesting] = useState<string | null>(null)
   const [tests, setTests] = useState<Record<string, TestResult>>({})
   const [saved, setSaved] = useState<Record<string, string[]>>({})
