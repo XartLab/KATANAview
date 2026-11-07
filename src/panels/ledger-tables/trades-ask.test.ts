@@ -11,6 +11,8 @@ const row = (patch: Partial<TradeTableRow> = {}): TradeTableRow => ({
   execId: 'x1',
   orderId: null,
   account: '主账户',
+  accountSource: 'manual',
+  stale: false,
   instrument: 'BTCUSDT-PERP.BINANCE',
   side: 'buy',
   qty: '0.500',

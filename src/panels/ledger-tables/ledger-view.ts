@@ -366,6 +366,10 @@ export type TradeTableRow = {
   execId: string | null
   orderId: string | null
   account: string
+  /** 账户的来源：成交表每行写账户牌（实盘 / 模拟 / 回放）。 */
+  accountSource: AccountSource
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
   instrument: string
   side: Side
   qty: string
@@ -381,11 +385,14 @@ export type TradeTableRow = {
 
 export function tradeRows(trades: readonly Trade[], accounts: readonly Account[], placesOf: PlacesOf): TradeTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
+  const byId = new Map(accounts.map((account) => [account.id, account]))
   return trades.map((trade) => ({
     id: trade.id,
     execId: trade.execId,
     orderId: trade.orderId,
     account: names.get(trade.accountId) ?? trade.accountId,
+    accountSource: byId.get(trade.accountId)?.source ?? 'manual',
+    stale: byId.get(trade.accountId)?.venue?.link === 'disconnected',
     instrument: trade.instrument,
     side: trade.side,
     qty: trade.qty,
