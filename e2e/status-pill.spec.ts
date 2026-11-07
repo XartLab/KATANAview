@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
 import { openApp } from './enter-app'
-import { APP_ORIGIN, PAGE_ORIGIN } from './local-service-support'
-import { startService, type TestService } from './service-feed-support'
+import { APP_ORIGIN } from './local-service-support'
+import { startServiceFor, type TestService } from './service-feed-support'
 import { FIXED_TIME } from './support'
 
 // 顶栏状态药丸汇总所有连接（#1651，规格 #1648 实现决定 2）：整个应用，本机服务是自己起的测试车道，币安指向本机的假币安，
@@ -34,10 +34,7 @@ async function start(blocked: boolean) {
   exchange.on('perp', '/fapi/v1/exchangeInfo', info(futures.fut_exchangeInfo_BTCUSDT))
   exchange.on('spot', '/api/v3/ticker/24hr', { body: [spot.spot_ticker24hr] })
   exchange.on('perp', '/fapi/v1/ticker/24hr', { body: [futures.fut_ticker24hr] })
-  service = await startService({
-    KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints }),
-    KATANA_SERVICE_ORIGINS: `${PAGE_ORIGIN},${APP_ORIGIN}`,
-  })
+  service = await startServiceFor(APP_ORIGIN, { KATANA_BINANCE: JSON.stringify({ endpoints: exchange.endpoints }) })
   const lane = await service.lane(FIXED_TIME)
   return lane
 }
