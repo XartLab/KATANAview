@@ -56,7 +56,8 @@ import {
   classifyProtection,
   type RiskChange,
 } from './classify.ts'
-import { createVenueReports } from './venue-reports.ts'
+import { checkAshareOrder } from './ashare-rules.ts'
+import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { createReplayVenue } from './replay-venue.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
@@ -395,7 +396,13 @@ export function createGateway(deps: GatewayDeps) {
   const orderOf = (id: unknown): Order | undefined =>
     typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
   const isLiveOrder = (order: Order) => order.state === 'working' || order.state === 'partial'
-  const venueFor = (account: Account): Venue | undefined => venues.find((item) => item.source === account.source)
+  // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
+  const venueFor = (account: Account): Venue | undefined =>
+    venues.find(
+      (item) =>
+        item.source === account.source &&
+        (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
+    )
 
   function ensureSpec(instrument: string): InstrumentSpec | null {
     const cached = specCache.get(instrument)
@@ -412,9 +419,9 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   // 交易所账户的回报写入（#1459）：账户、委托、成交、持仓对齐只经这里写，占的是 adapter:okx 写入口，下单不走它
-  const reports = createVenueReports({
+  const reportsDeps = (adapter: string): VenueReportsDeps => ({
     ledger,
-    write: ledger.claimAdapter('okx'),
+    write: ledger.claimAdapter(adapter),
     ensureSpec,
     transaction: (run) => transaction(run),
     now: () => wallNow(),
@@ -429,6 +436,20 @@ export function createGateway(deps: GatewayDeps) {
       }
     },
   })
+
+  // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
+  const okxReports = createVenueReports(reportsDeps('okx'))
+  const qmtReports = createVenueReports(reportsDeps('qmt'))
+  const reportsOf = (identity: { provider: string }) => (identity.provider === 'qmt' ? qmtReports : okxReports)
+  const reports: typeof okxReports = {
+    link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
+    startup: () => {
+      okxReports.startup()
+      qmtReports.startup()
+    },
+    snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
+    update: (identity, data) => reportsOf(identity).update(identity, data),
+  }
 
   const netQty = (accountId: string, instrument: string): string =>
     ledger
@@ -1089,6 +1110,18 @@ export function createGateway(deps: GatewayDeps) {
     // 场所自己的数量与价格规则（OKX 永续的张数要是 lotSz 的整数倍）：在写台账、发请求之前拒，并说明
     const own = target.validate?.({ instrument: spec.ref, side: request.side, type, qty, price, tif }, account)
     if (own && !own.ok) return reject(own.code, own.message)
+    // A 股规则（#1697）：收单时段、申报数量、价格（涨跌停与价位）、T+1 可用数量。场所给情形、规则在 ashare-rules.ts
+    if (target.ashare) {
+      const situation = target.ashare(account, spec.ref)
+      if (!situation.ok) return reject(situation.code, situation.message)
+      const verdict = checkAshareOrder({ side: request.side, type, qty, price }, situation.context)
+      if (!verdict.ok)
+        return reject(
+          verdict.rule === 'ashare.t1' ? 'position' : verdict.rule === 'ashare.session' ? 'venue' : 'invalid',
+          verdict.message,
+          verdict.rule,
+        )
+    }
 
     if (request.comment !== undefined && (typeof request.comment !== 'string' || request.comment.length > MAX_COMMENT))
       return reject(

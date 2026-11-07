@@ -19,7 +19,6 @@ import type { IncomingMessage } from 'node:http'
 import type { Role } from '@katanaview/market/wire'
 import { MAIN_PRINCIPAL, type Principal } from './access.ts'
 import { BodyError, readJson, type AdminReply } from './credential-admin.ts'
-import type { OkxAccountManager } from './exchanges/okx/account/manager.ts'
 
 export const CONNECTION_LIST_PATH = '/connection-list'
 
@@ -35,8 +34,12 @@ export type StoredConnection = {
   manual: boolean
 }
 
-/** 账户通道那一侧（OKX 管理器的这三个口）；没有 OKX 就没有。 */
-export type AccountChannel = Pick<OkxAccountManager, 'connections' | 'connect' | 'disconnect'>
+/** 账户通道那一侧（OKX、QMT 管理器合起来的这三个口，按 id 找是谁的连接）；没有就没有。 */
+export type AccountChannel = {
+  connections(): { id: string; provider?: string; env?: 'demo' | 'live'; connected: boolean }[]
+  connect(id: string): unknown
+  disconnect(id: string): unknown
+}
 
 export type ConnectionListAdmin = {
   list(principal: Principal): AdminReply
@@ -139,7 +142,8 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
   }
 
   const apply = (item: StoredConnection, on: boolean) => {
-    if (!channel || item.provider !== 'okx' || item.env !== 'demo') return
+    // OKX 只接模拟盘（实盘只存不连）；QMT 模拟与实盘都接（下单仍要桥开着交易、令牌逐笔授权）
+    if (!channel || (item.provider === 'okx' ? item.env !== 'demo' : item.provider !== 'qmt')) return
     if (on) channel.connect(item.id)
     else channel.disconnect(item.id)
   }
@@ -197,18 +201,23 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
     if (principal !== MAIN_PRINCIPAL || !channel) return list
     const missing = channel
       .connections()
-      .filter((row) => row.provider === 'okx' && row.env !== undefined && !list.some((item) => item.id === row.id))
+      .filter(
+        (row) =>
+          (row.provider === 'okx' || row.provider === 'qmt') &&
+          row.env !== undefined &&
+          !list.some((item) => item.id === row.id),
+      )
     if (missing.length === 0 || list.length >= MAX_CONNECTIONS) return list
     const added: StoredConnection[] = missing.flatMap((row) =>
       ID.test(row.id)
         ? [
             {
               id: row.id,
-              name: row.env === 'demo' ? 'OKX demo' : 'OKX live',
+              name: row.provider === 'qmt' ? 'QMT' : row.env === 'demo' ? 'OKX demo' : 'OKX live',
               autoName: true as const,
-              provider: 'okx',
+              provider: row.provider!,
               env: row.env!,
-              autoConnect: row.env === 'demo',
+              autoConnect: row.provider === 'okx' && row.env === 'demo',
               fields: {},
               on: row.connected,
               manual: false,

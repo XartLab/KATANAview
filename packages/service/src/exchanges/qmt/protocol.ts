@@ -91,7 +91,6 @@ const ackSchema = z.discriminatedUnion('ok', [
   z.object({ type: z.literal('ack'), id: z.number(), ok: z.literal(true), order_id: z.string().optional() }),
   z.object({ type: z.literal('ack'), id: z.number(), ok: z.literal(false), code: z.string(), message: z.string() }),
 ])
-export type BridgeAck = z.infer<typeof ackSchema>
 
 const eventSchema = z.discriminatedUnion('kind', [
   z.object({ type: z.literal('event'), seq: z.number(), kind: z.literal('asset'), data: bridgeAssetSchema }),

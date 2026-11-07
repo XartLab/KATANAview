@@ -42,6 +42,11 @@ import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/a
 import { textOf, type EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'
+import { composeConnectionAdmin } from '../connections-compose.ts'
+import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
+import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
+import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
+import { startFakeQmtBridge, type FakeQmtBridge } from './fake-qmt-bridge.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
@@ -154,6 +159,7 @@ async function main() {
   let connections: ConnectionAdmin | undefined
   let okxAccount: OkxAccountManager | null = null
   let okxVenue: VenueFactory | undefined
+  let qmtNow: (() => number) | undefined
   if (okxMode === 'live' || okxMode === 'fake') {
     if (okxMode === 'fake') {
       if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
@@ -186,6 +192,36 @@ async function main() {
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
+  // A 股 QMT 通道（#1697）：KATANA_QMT=fake 起一个本地假桥（地址与 token 打印在启动日志里，到「连接」里贴进 QMT 卡片），
+  // =on 只装配通道（桥由用户自己在 Windows 上起）。KATANA_QMT_FAKE_URL / _TOKEN 是浏览器测试自己起了假桥、把地址交给服务；
+  // KATANA_QMT_FAKE_SEED=1 让假桥一开始就有几个持仓与价格；KATANA_QMT_FAKE_TIME（ISO 时间）把 QMT 通道的「现在」定在一个交易时段里，
+  // 不然晚上与周末 A 股规则一律拒单、没法手动试（只有开发入口认它）。
+  const qmtMode = process.env.KATANA_QMT
+  let qmt: QmtManager | null = null
+  let fakeQmt: FakeQmtBridge | null = null
+  if (qmtMode === 'fake' || qmtMode === 'on') {
+    const vault = createMemoryVault()
+    const fixed = process.env.KATANA_QMT_FAKE_TIME ? Date.parse(process.env.KATANA_QMT_FAKE_TIME) : null
+    if (fixed !== null && Number.isNaN(fixed)) throw new Error('KATANA_QMT_FAKE_TIME 要是 ISO 时间')
+    const now = fixed === null ? undefined : () => fixed
+    qmt = createQmtManager({ vault, ...(now ? { now } : {}), log: (message) => console.error(`[qmt] ${message}`) })
+    if (qmtMode === 'fake') {
+      if (!process.env.KATANA_QMT_FAKE_URL) {
+        fakeQmt = await startFakeQmtBridge()
+        if (process.env.KATANA_QMT_FAKE_SEED === '1') {
+          fakeQmt.setPrice('600000.SH', '10')
+          fakeQmt.setPrice('000001.SZ', '12', '12')
+          fakeQmt.seedPosition({ code: '600000.SH', volume: 500, can_use: 300, avg_price: '9.8' })
+        }
+      }
+      const url = process.env.KATANA_QMT_FAKE_URL ?? fakeQmt!.url
+      const bridgeToken = process.env.KATANA_QMT_FAKE_TOKEN ?? fakeQmt!.token
+      console.log(`假 QMT 桥：${url}，token ${bridgeToken}（只在开发入口打印）`)
+    }
+    const qmtAdmin = createQmtConnectionAdmin(qmt, () => vault.status())
+    connections = composeConnectionAdmin(connections, qmtAdmin)
+    qmtNow = now
+  }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
   const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
@@ -215,10 +251,18 @@ async function main() {
           path: join(dataDir, 'trading.sqlite'),
           replayVenues,
           decorateVenue,
-          ...(okxVenue ? { venues: [okxVenue] } : {}),
+          ...(okxVenue || qmt
+            ? {
+                venues: [
+                  ...(okxVenue ? [okxVenue] : []),
+                  ...(qmt ? qmtVenueFactories(qmt, qmtNow ? { now: qmtNow } : {}) : []),
+                ],
+              }
+            : {}),
         })
         // 连上的交易所账户进台账（#1459）：账户管理器经交易模块的回报入口写
         okxAccount?.attachLedger(made.reports)
+        qmt?.attachLedger(made.reports)
         return made
       }
     : undefined
@@ -246,7 +290,14 @@ async function main() {
     ...(connections ? { connections } : {}),
     connectionList: createConnectionList({
       dataDir,
-      channel: okxAccount,
+      channel:
+        okxAccount || qmt
+          ? {
+              connections: () => [...(okxAccount?.connections() ?? []), ...(qmt?.connections() ?? [])],
+              connect: (id) => qmt?.connect(id) ?? okxAccount?.connect(id) ?? null,
+              disconnect: (id) => qmt?.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
+            }
+          : null,
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
@@ -264,6 +315,8 @@ async function main() {
     stopping = true
     await service.close()
     await fakeOkx?.close()
+    qmt?.close()
+    await fakeQmt?.close()
     network.close()
     engine?.close()
     await removeHandoff(path, token)

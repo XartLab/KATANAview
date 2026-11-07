@@ -58,6 +58,7 @@ import {
 } from '@katanaview/market/wire'
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
+import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
@@ -232,7 +233,8 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
-      specFor: (instrument) => specs.get(instrument) ?? null,
+      // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
+      specFor: (instrument) => specs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
