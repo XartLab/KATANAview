@@ -307,7 +307,6 @@ test('盘口点价下单：点价挂单、拖动改价、撤单、止损被拒�
   await expect(page.getByRole('dialog', { name: /^确认/ })).toHaveCount(0)
   expect(fake!.account.writes()).toHaveLength(before)
 
-  await page.screenshot({ path: '.scratchpad/dom-final.png' })
   expect(errors).toEqual([])
 })
 
