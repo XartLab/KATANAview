@@ -624,15 +624,13 @@ test('无障碍：列表、添加表单（带错误）、实盘行没有新的 a
     await expect(input).toHaveAccessibleName(/\S/)
 })
 
-test('绑一个 OKX 只要点两下（#1671）：卡片、连接；密钥与口令是填的，不是点的；填错口令错在 Passphrase 旁、列表里没有多一行', async ({
+test('绑一个 OKX 在添加之后只要点两下（#1671）：卡片、连接；密钥与口令是填的，不是点的；填错口令错在 Passphrase 旁、列表里没有多一行', async ({
   page,
 }) => {
   const { handoff } = await startAll()
   await open(page, handoff)
-  // 账户面板空态的「连接交易账户」打开的就是这一页（first-screen.spec.ts 断言它）：卡片页，没有列表里的表单。
-  await page.goto('/agents.html?connections&page=connections&service&add')
-  await page.waitForFunction(() => window.agentsHarness !== undefined)
-  await page.evaluate(() => window.agentsHarness.controller.connectionAction({ type: 'remove', id: 'binance-public' }))
+  // 在列表里自己点「添加」来的：连上以后留在列表里（从空态入口来的连上就关窗，见 connect-from-empty.spec.ts）。
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
   await page.evaluate(() => {
     const counter = { clicks: 0 }
     Object.assign(window, { clickCounter: counter })
