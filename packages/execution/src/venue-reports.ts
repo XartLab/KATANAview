@@ -98,6 +98,8 @@ export type VenueSnapshot = {
   fills: ReportedFill[]
   /** 交易所现在的全部持仓（没列出的品种就是空仓）。 */
   positions: ReportedPosition[]
+  /** 账户层级的原值（OKX acctLv）；没读到是 null / 不给。 */
+  level?: string | null
   /** 交易所报来的余额与权益；这一次没拿到是 null（台账里上一份留着）。 */
   balances: ReportedBalances | null
   /** 双向持仓模式：只写委托，不写成交与持仓对齐。 */
@@ -512,6 +514,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         hedge: data.hedge,
         mismatch,
         ...balancesOf(venue, data.balances, data.at),
+        ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
       })
       siblings.push(...closeSiblings(fresh))
       outcome.ok = true

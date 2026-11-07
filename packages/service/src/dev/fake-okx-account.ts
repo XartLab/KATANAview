@@ -337,6 +337,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       return failure('51000', 'Invalid clOrdId', { clOrdId })
     if (clOrdId && [...orders.values()].some((item) => item.clOrdId === clOrdId))
       return failure('51016', 'Duplicated client order ID', { clOrdId })
+    // 现货模式（acctLv 1）的账户下合约单：OKX 回 51010（用户模拟盘实测，2026-11-07）
+    if (instId.endsWith('-SWAP') && config.acctLv === '1')
+      return failure('51010', "You can't complete this request under your current account mode", { clOrdId })
     if (instId.endsWith('-SWAP') && !Number.isInteger(Number(sz)))
       return failure('51121', 'Order quantity must be a multiple of the lot size', { clOrdId })
     if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')

@@ -141,6 +141,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): V
     fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
     positions: reportedPositions(state, metas),
     balances: reportedBalances(state),
+    level: state.config?.level ?? null,
     hedge: isHedge(state.config),
     at,
   }

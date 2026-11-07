@@ -27,9 +27,13 @@ afterEach(async () => {
   fake = live = abort = null
 })
 
-async function start(options: { hedge?: boolean } = {}) {
+async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
   fake = await startFakeOkx()
-  fake.account.setConfig({ perm: 'read_only,trade', ...(options.hedge ? { posMode: 'long_short_mode' } : {}) })
+  fake.account.setConfig({
+    perm: 'read_only,trade',
+    ...(options.hedge ? { posMode: 'long_short_mode' } : {}),
+    ...(options.acctLv ? { acctLv: options.acctLv } : {}),
+  })
   live = createLiveSources({
     rest: { baseUrl: fake.url, rateLimit: false },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
@@ -182,6 +186,16 @@ describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单�
     await until(() => t.trades().length === 2, '平仓成交写进台账')
     expect(posts(t.okx, '/api/v5/trade/order')[1].body).toMatchObject({ side: 'sell', sz: '2', reduceOnly: true })
     expect(t.okx.account.allFills()).toHaveLength(2)
+  })
+
+  it('现货模式的账户下合约单：账户层级进台账，OKX 回 51010，委托标已拒绝并写怎么改', async () => {
+    const t = await start({ acctLv: '1' })
+    expect([...t.records.accounts.values()][0]!.venue?.level).toBe('1')
+    const placed = await t.placeReady({ price: '50000' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.orders().some((order) => order.state === 'rejected'), '被拒写进台账')
+    expect(t.orders()[0]!.comment).toContain('账户模式不支持合约')
+    expect(t.orders()[0]!.comment).toContain('51010')
   })
 
   it('交易锁锁着：增加敞口的单被网关拒，假服务一个写请求都没收到', async () => {

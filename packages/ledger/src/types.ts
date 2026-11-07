@@ -73,6 +73,8 @@ export type VenueMeta = {
   hedge: boolean
   mismatch: { instrument: string; ours: string; theirs: string }[]
   balances?: VenueBalances | null
+  /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
+  level?: string
 }
 
 /** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */

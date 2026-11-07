@@ -288,6 +288,10 @@ msgstr "还没有回放账户"
 msgid "还没选品种"
 msgstr "还没选品种"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"

@@ -288,6 +288,10 @@ msgstr "No replay account yet"
 msgid "还没选品种"
 msgstr "No instrument selected"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
+
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "This order"

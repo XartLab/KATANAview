@@ -6,6 +6,7 @@ import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { appDefaultQty } from '../../execution/replay-hints'
+import { rememberedQty, rememberQty } from './last-qty'
 import {
   dec,
   formatMoneyAmount,
@@ -67,7 +68,10 @@ type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
 /** 面板上这张单要的品种规格里用得到的几项（回放账户从台账读，交易所账户从品种目录读）。 */
-type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'>
+type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'> & {
+  /** 最小下单量（基础币）：默认数量取它，不是 1。 */
+  minQty?: string
+}
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
@@ -160,7 +164,13 @@ function ExchangeTicket({
     contractSize: '1',
     qtyStep: String(instrument.qtyStep ?? 0),
     base: instrument.base,
+    ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
   }
+  // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
+  const blocked =
+    instrument.product !== 'spot' && account.venue?.level === '1'
+      ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
+      : null
   const live = quotes.get(symbol) ?? resolved.quote
   return (
     <OrderTicketForm
@@ -171,6 +181,7 @@ function ExchangeTicket({
       instrument={symbol}
       last={live ? String(live.last) : null}
       spec={spec}
+      blocked={blocked}
     />
   )
 }
@@ -183,6 +194,7 @@ function OrderTicketForm({
   instrument,
   last,
   spec: given,
+  blocked = null,
 }: {
   ctx: PanelContext
   trading: TradingState
@@ -191,6 +203,8 @@ function OrderTicketForm({
   instrument: string
   last: string | null
   spec?: TicketSpec
+  /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
+  blocked?: string | null
 }) {
   const { t } = useLingui()
   const sideName = (value: Side) => (value === 'buy' ? t`买入` : t`卖出`)
@@ -211,7 +225,10 @@ function OrderTicketForm({
   const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'market'
   const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
-  const fallbackQty = appDefaultQty(instrument)
+  // 默认数量：这个品种上次用的数量，没用过就是它的最小下单量（交易所账户），都没有才是应用的默认值（1 BTC 对模拟盘太大）
+  const fallbackQty = given
+    ? (rememberedQty(instrument) ?? given.minQty ?? appDefaultQty(instrument))
+    : appDefaultQty(instrument)
   const qty = typed.trim() === '' ? fallbackQty : typed
   const tick = spec?.tickSize ?? '0'
   const lastText = last === null ? '—' : formatPrice(last, pricePlaces)
@@ -304,6 +321,7 @@ function OrderTicketForm({
     setBusy(true)
     try {
       const result = await host.execution.place(request)
+      if (result.ok && given) rememberQty(instrument, qty)
       setMessage(
         result.ok ? { text: t`已提交：${describeRequest(request)}`, bad: false } : { text: result.message, bad: true },
       )
@@ -481,8 +499,13 @@ function OrderTicketForm({
       {trading.connected && trading.locked && (
         <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
       )}
+      {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
       <FormMessage text={message?.text ?? null} bad={message?.bad} />
-      <Button className={`kc-ot-submit is-${side}`} disabled={busy || !trading.connected} onClick={submit}>
+      <Button
+        className={`kc-ot-submit is-${side}`}
+        disabled={busy || !trading.connected || blocked !== null}
+        onClick={submit}
+      >
         <span className="kc-ot-submit-main">
           {sideName(side)} {code}
         </span>

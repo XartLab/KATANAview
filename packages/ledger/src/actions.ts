@@ -382,6 +382,9 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     hedge: value.hedge,
     mismatch,
     ...(balances ? { balances } : {}),
+    ...(typeof value.level === 'string' && value.level !== '' && value.level.length <= 16
+      ? { level: value.level }
+      : {}),
   }
 }
 

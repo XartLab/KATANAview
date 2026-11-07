@@ -90,6 +90,14 @@ function identityOf(account: Account): { uid: string; env: string } | null {
   return head === 'okx' && uid && env ? { uid, env } : null
 }
 
+/**
+ * 交易所错误码的处理办法（委托备注是存档文字，不随界面语言变）。码表只收实测过的：
+ * 51010 来自用户的 OKX 模拟盘（现货模式）下合约限价单被拒（2026-11-07 主会话实测）；菜单名「交易设置 › 账户模式」读不到官方文档，待核对。
+ */
+const HINTS: Record<string, string> = {
+  '51010': '账户模式不支持合约：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）（菜单名待核对）',
+}
+
 export function createOkxVenue(options: OkxVenueOptions): Venue {
   const { lookup } = options
   const now = options.now ?? (() => Date.now())
@@ -236,7 +244,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       log(`OKX 下单没有回话（${outcome.message}），${order.id} 标待核实，重连后按 clOrdId 核实`)
       return emit({ unverified: [order.id] })
     }
-    const why = `OKX 拒绝：${outcome.message}（${outcome.code}）`
+    const why = `OKX 拒绝：${outcome.message}（${outcome.code}）${HINTS[outcome.code] ? `。${HINTS[outcome.code]}` : ''}`
     const orders = ids
       .map((id) => lookup.order(id))
       .filter((item): item is Order => item !== undefined)
