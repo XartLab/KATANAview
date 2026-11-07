@@ -94,6 +94,14 @@ msgstr "{0} {1} 平仓"
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
 
+#. placeholder {0}: item.ccy
+#. placeholder {1}: formatMoneyAmount(item.equity, item.ccy)
+#. placeholder {2}: formatMoneyAmount(item.available, item.ccy)
+#. placeholder {3}: formatMoneyAmount(item.frozen, item.ccy)
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "{0}：权益 {1}，可用 {2}，冻结 {3}"
+msgstr "{0}：权益 {1}，可用 {2}，冻结 {3}"
+
 #. placeholder {0}: plan.accountName
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "{0}是导入的账户，不能下单，请在它那一行单独记一笔平仓。"

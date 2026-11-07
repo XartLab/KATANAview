@@ -34,7 +34,15 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
-import { identityOf, incrementOf, isHedge, snapshotOf, type ExchangeLedgerSink, type MetaByRef } from './ledger-sink.ts'
+import {
+  identityOf,
+  incrementOf,
+  isHedge,
+  reportedBalances,
+  snapshotOf,
+  type ExchangeLedgerSink,
+  type MetaByRef,
+} from './ledger-sink.ts'
 import {
   OkxApiError,
   failureField,
@@ -688,9 +696,13 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!ledgerSink || !config) return
     const orders = events.flatMap((event) => (event.type === 'orders' ? event.orders : []))
     const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
-    if (orders.length === 0 && fills.length === 0) return
+    // 余额推送只带变了的币种，台账存的是整份：把合并后的全部余额报过去
+    const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
+    if (orders.length === 0 && fills.length === 0 && !balances) return
     const hedge = isHedge(config)
-    reportLater((sink, metas) => sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas)))
+    reportLater((sink, metas) =>
+      sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas, balances)),
+    )
   }
 
   function endSession() {

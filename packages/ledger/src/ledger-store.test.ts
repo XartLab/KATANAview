@@ -165,6 +165,38 @@ describe('台账：账户与成交', () => {
     ).toBe(false)
   })
 
+  it('交易所账户的余额快照（#1660）：只有适配器能写、形状不对的拒、读出来是 account.venue.balances', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const made = writer({
+      type: 'account.create',
+      name: 'OKX 1',
+      currency: 'USDT',
+      source: 'sim',
+      external: { provider: 'venue', ref: 'x' },
+    } as never) as { id: string }
+    const item = { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' }
+    const venue = (balances: unknown) => ({
+      link: 'connected',
+      linkAt: 1,
+      baselined: true,
+      hedge: false,
+      mismatch: [],
+      balances,
+    })
+    const update = (balances: unknown) =>
+      ({ type: 'account.update', account: made.id, patch: { venue: venue(balances) } }) as never
+    expect(ledger.action(update({ at: 5, equityUsd: '10000', items: [item] }), 'ui').ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: 'abc', items: [item] })).ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: '1', items: [{ ...item, available: 'x' }] })).ok).toBe(false)
+    expect(writer(update({ at: -1, equityUsd: '1', items: [] })).ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: '10000.0', items: [item] })).ok).toBe(true)
+    expect(ledger.query({ kind: 'accounts' })).toMatchObject([
+      { venue: { balances: { at: 5, equityUsd: '10000', items: [item] } } },
+    ])
+    expect(writer(update(null)).ok).toBe(true)
+  })
+
   it('回放账户的回放交易设置：只有适配器能给、能改进度；形状不对的拒；读出来是 account.replay', async () => {
     const ledger = await make()
     const writer = ledger.claimAdapter('venue')

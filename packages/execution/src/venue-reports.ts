@@ -32,6 +32,7 @@ import {
   type Order,
   type OrderState,
   type OrderType,
+  type VenueBalances,
   type VenueMeta,
 } from '@katanaview/ledger'
 
@@ -82,17 +83,31 @@ export type ReportedFill = {
   liquidity: 'maker' | 'taker' | null
 }
 
+/**
+ * 交易所报来的账户余额与权益（#1660，照 NautilusTrader 的 AccountState：各币种可用、冻结、权益，加折美元总权益）。
+ * 台账只存最新一份加时间戳，不存历史曲线。at 由写入口打（收到的时刻）。
+ */
+export type ReportedBalances = Omit<VenueBalances, 'at'>
+
 export type VenueSnapshot = {
   orders: ReportedOrder[]
   fills: ReportedFill[]
   /** 交易所现在的全部持仓（没列出的品种就是空仓）。 */
   positions: ReportedPosition[]
+  /** 交易所报来的余额与权益；这一次没拿到是 null（台账里上一份留着）。 */
+  balances: ReportedBalances | null
   /** 双向持仓模式：只写委托，不写成交与持仓对齐。 */
   hedge: boolean
   at: number
 }
 
-export type VenueIncrement = { orders: ReportedOrder[]; fills: ReportedFill[]; hedge: boolean }
+export type VenueIncrement = {
+  orders: ReportedOrder[]
+  fills: ReportedFill[]
+  hedge: boolean
+  /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
+  balances?: ReportedBalances | null
+}
 
 export type VenueOutcome = {
   ok: boolean
@@ -383,6 +398,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return { fills: written, mismatch }
   }
 
+  /** 新报来的余额换掉旧的（只存最新一份）；这次没报就留着旧的。 */
+  function balancesOf(venue: VenueMeta, reported: ReportedBalances | null | undefined, at: number) {
+    if (reported) return { balances: { at, ...reported } }
+    return venue.balances ? { balances: venue.balances } : {}
+  }
+
   // ---- 对外 ----
 
   /** 整体快照（连上、重连对账后）：委托、成交、持仓对齐一起写，一个事务。 */
@@ -412,6 +433,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         baselined: venue.baselined || !data.hedge,
         hedge: data.hedge,
         mismatch,
+        ...balancesOf(venue, data.balances, data.at),
       })
       outcome.ok = true
     })
@@ -432,6 +454,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
         const fills = writeFills(account, data.fills)
         outcome.fills = fills.written
         outcome.dropped += fills.dropped
+      }
+      if (data.balances) {
+        const venue = venueOf(account)
+        setVenue(account, { ...venue, ...balancesOf(venue, data.balances, deps.now()) })
       }
       outcome.ok = true
     })

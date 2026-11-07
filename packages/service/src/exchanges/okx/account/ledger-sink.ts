@@ -5,6 +5,7 @@
 // 目录里没有的品种换算不了，那一条不报（不猜单位），成交下一次同步会按成交号补上。
 import type {
   ExchangeIdentity,
+  ReportedBalances,
   ReportedFill,
   ReportedOrder,
   ReportedPosition,
@@ -118,11 +119,27 @@ export function reportedPositions(state: AccountState, metas: MetaByRef): Report
   })
 }
 
+/** 余额与权益（数字写成十进制字符串）；还没读到余额（总权益没有、也没有币种）是 null。 */
+export function reportedBalances(state: Pick<AccountState, 'equityUsd' | 'balances'>): ReportedBalances | null {
+  if (state.equityUsd === null && state.balances.length === 0) return null
+  return {
+    equityUsd: state.equityUsd === null ? null : decimalOf(state.equityUsd),
+    items: state.balances.map((item) => ({
+      ccy: item.ccy,
+      equity: decimalOf(item.equity),
+      available: decimalOf(item.available),
+      frozen: decimalOf(item.frozen),
+      equityUsd: decimalOf(item.equityUsd),
+    })),
+  }
+}
+
 export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): VenueSnapshot {
   return {
     orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
     fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
     positions: reportedPositions(state, metas),
+    balances: reportedBalances(state),
     hedge: isHedge(state.config),
     at,
   }
@@ -133,8 +150,10 @@ export function incrementOf(
   fills: readonly AccountFill[],
   hedge: boolean,
   metas: MetaByRef,
+  balances: ReportedBalances | null = null,
 ): VenueIncrement {
   return {
+    balances,
     orders: orders.map((order) => reportedOrder(order, metas)).filter(present),
     fills: fills.map((fill) => reportedFill(fill, metas)).filter(present),
     hedge,

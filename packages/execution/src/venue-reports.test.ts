@@ -92,6 +92,7 @@ const snapshot = (patch: Partial<VenueSnapshot> = {}): VenueSnapshot => ({
   orders: [],
   fills: [],
   positions: [],
+  balances: null,
   hedge: false,
   at: T,
   ...patch,
@@ -140,7 +141,37 @@ describe('planReconcile：对账补齐成交的生成', () => {
   })
 })
 
+const BALANCES = {
+  equityUsd: '40000',
+  items: [
+    { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+    { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+  ],
+}
+
 describe('gateway.reports：交易所账户写进台账', () => {
+  it('余额与权益（#1660）：快照写最新一份加时间戳；再来一份换掉旧的；这次没报留着旧的；断开不清；增量推送也换', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ balances: BALANCES }))
+    expect(accounts()[0]!.venue?.balances).toEqual({ at: T, ...BALANCES })
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({ at: T + 1, balances: { equityUsd: '39000', items: [BALANCES.items[0]!] } }),
+    )
+    expect(accounts()[0]!.venue?.balances).toEqual({
+      at: T + 1,
+      equityUsd: '39000',
+      items: [BALANCES.items[0]],
+    })
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 2 }))
+    expect(accounts()[0]!.venue?.balances?.equityUsd).toBe('39000')
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'disconnected', balances: { equityUsd: '39000' } })
+    gateway.reports.link(IDENTITY, 'connected', false)
+    gateway.reports.update(IDENTITY, { hedge: false, orders: [], fills: [], balances: BALANCES })
+    expect(accounts()[0]!.venue?.balances).toMatchObject({ equityUsd: '40000', items: BALANCES.items })
+  })
+
   it('首次同步：账户按 external.ref 建出来、来源是模拟，持仓用对账补齐成交补上，挂单进委托表', async () => {
     const { gateway, accounts, trades, orders, ledger } = await setup()
     const outcome = gateway.reports.snapshot(
