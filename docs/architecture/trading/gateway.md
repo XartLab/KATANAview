@@ -8,7 +8,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 | | 现在 |
 |---|---|
 | 位置 | 本机服务里；前端经线路发意图，读 `trading.watch` / `risk.watch` / `ledger.watch` / `account.quote.watch` 推来的状态 |
-| 场所 | 回放场所；OKX 模拟盘场所（`exchanges/okx/trade/venue.ts`，#407，只被网关经 `GatewayDeps.venues` 的装配口建出来；`live` 账户仍没有场所，下单一律拒） |
+| 场所 | 回放场所；QMT 场所（`exchanges/qmt/venue.ts`，#1697，A 股，只有限价单，异步回话与「待核实」同 OKX；按账户身份的 `provider` 选场所）；OKX 模拟盘场所（`exchanges/okx/trade/venue.ts`，#407，只被网关经 `GatewayDeps.venues` 的装配口建出来；`live` 账户仍没有场所，下单一律拒） |
 | 交易锁 | 存服务，**只许减仓**（按风险变化放行，用户定的方向，#406 第 5 条） |
 | 风控存储 | 服务里的 SQLite；清浏览器存储不影响 |
 | Agent | 页面里的 `window.katana` 经界面连接提交待确认；浏览器不开时 `agent` 角色（服务另发凭据）提交；`agent` 角色没有任何直接发单的 op |
