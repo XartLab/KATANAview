@@ -236,6 +236,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
     oneTap: false,
+    tradeAccount: '',
     closeMute: null,
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
@@ -275,6 +276,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
+      tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
       closeMute: decodeCloseMute(value.closeMute),
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
@@ -1468,6 +1470,11 @@ export function createConsoleController(
     setOneTap: (on: boolean) => {
       const prefs = freshPrefs()
       if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+    },
+    /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
+    setTradeAccount: (id: string) => {
+      const prefs = freshPrefs()
+      if (prefs.tradeAccount !== id) commitPrefs({ ...prefs, tradeAccount: id })
     },
     /** 关闭改过的面板前确认（#750）：mute 是对话框里选的「不再询问 / 今天不再问」存下的值，null 是重新打开（设置 › 通用）。 */
     setCloseMute: (mute: CloseMute) => {

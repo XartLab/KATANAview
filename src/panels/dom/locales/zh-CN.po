@@ -35,7 +35,6 @@ msgid "下单数量"
 msgstr "下单数量"
 
 #: src/panels/dom/DomTradeBar.tsx
-#: src/panels/dom/spec.tsx
 msgid "下单账户"
 msgstr "下单账户"
 

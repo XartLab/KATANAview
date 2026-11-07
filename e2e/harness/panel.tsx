@@ -434,6 +434,7 @@ const store = createStore({
     soundEvents: DEFAULT_SOUND_EVENTS,
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
+    tradeAccount: '',
     closeMute: null,
     displayZone: initialZone,
     hotkeys: {},
@@ -562,6 +563,7 @@ const host: PanelHost = {
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
     const { connections } = store.state.prefs

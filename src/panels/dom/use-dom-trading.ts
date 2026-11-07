@@ -54,10 +54,11 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   const live = useLedgerRead(readLiveOrders)
   useSelector(host.execution.store, (state) => state.version)
   const locked = useSelector(host.execution.store, (state) => state.locked)
+  const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   const connected = useSelector(host.execution.store, (state) => state.connected)
   const places = useInstrumentPlaces()(symbol)
   const choices = tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
-  const account = pickTradeAccount(choices, ctx.settings.account)
+  const account = pickTradeAccount(choices, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
   const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
@@ -180,6 +181,6 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
       if (!account) return
       void noteResult(chart, host.execution.cancelAll(account.id, symbol))
     },
-    pickAccount: (id) => ctx.dispatch({ type: 'set', key: 'account', value: id }),
+    pickAccount: host.setTradeAccount,
   }
 }
