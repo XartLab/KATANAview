@@ -514,6 +514,25 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
     expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
   })
 
+  it('现货卖出止损：能卖多少看交易所报的 BTC 可用余额（台账没有这笔期初），不当成做空；超过余额才拒（#1702）', async () => {
+    const t = await start()
+    t.okx.account.setBalance('BTC', '1')
+    await until(
+      () =>
+        [...t.records.accounts.values()].some((item) =>
+          item.venue?.balances?.items.some((balance) => balance.ccy === 'BTC' && balance.available === '1'),
+        ),
+      '台账里有交易所报的 BTC 余额',
+    )
+    const sell = { instrument: 'BTCUSDT.OKX', side: 'sell', type: 'stop', stopPrice: '50000' }
+    const ok = await t.placeReady({ ...sell, qty: '0.5' })
+    expect(ok.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    // 已挂的 0.5 的卖出止损还没冻结余额：再卖 0.6 超过剩下的 0.5，拒；卖 0.5 可以
+    expect(await t.place({ ...sell, qty: '0.6' })).toMatchObject({ ok: false, code: 'position' })
+    expect(await t.place({ ...sell, qty: '0.5' })).toMatchObject({ ok: true })
+  })
+
   it('交易所拒了：委托标被拒，理由写进备注（现货账户模式下合约条件单 51010）', async () => {
     const t = await start({ acctLv: '1' })
     const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })

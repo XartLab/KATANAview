@@ -1153,9 +1153,22 @@ export function createGateway(deps: GatewayDeps) {
 
     // 不能做空的品种（现货、股票）：卖出不能超过持仓扣掉已挂的卖单。
     if (request.side === 'sell' && !spec.allowShort) {
-      const held = dec(netQty(account.id, request.instrument))
+      // 交易所账户的现货：能卖多少看交易所报的该币种可用余额（台账不做现货的期初对账，账户里本来就有的币台账没有，#1702）；
+      // 可用余额已经扣掉了挂着的限价卖单（冻结），所以只再扣还没冻结的条件单。合约、回放、没报过余额的账户照旧按台账持仓
+      const balance =
+        spec.kind === 'spot' && account.external
+          ? account.venue?.balances?.items.find((i) => i.ccy === spec.base)
+          : undefined
+      const reported = account.external && spec.kind === 'spot' && account.venue?.balances
+      const held = reported ? dec(balance?.available ?? '0') : dec(netQty(account.id, request.instrument))
       const resting = ordersOf(account.id)
-        .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
+        .filter(
+          (order) =>
+            isLiveOrder(order) &&
+            order.side === 'sell' &&
+            order.instrument === request.instrument &&
+            (!reported || order.type === 'stop' || order.type === 'stop_limit'),
+        )
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
       if (dec(qty).gt(held.minus(resting)))
         return reject(
