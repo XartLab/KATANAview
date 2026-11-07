@@ -238,12 +238,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
 
   const click = useEffectEvent((hovered: string | null) => {
     const hit = parseTradeLine(hovered)
+    if (!hit) return
     const actor = scope ?? liveScope
-    if (!hit || !actor) return
-    if (hit.reverse) requestPositionAction(host, ctx, actor, 'reverse')
+    // 撤一张委托只要委托号，不要账户（交易所账户没有持仓时 liveScope 是空的）
+    if (hit.close && hit.target.kind === 'order')
+      void noteResult(chartId, closeLine(host.execution, actor ?? { accountId: '', instrument: symbol }, hit.target))
+    else if (!actor) return
+    else if (hit.reverse) requestPositionAction(host, ctx, actor, 'reverse')
     else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, actor, 'close')
-    else if (hit.close && hit.target.kind === 'order')
-      void noteResult(chartId, closeLine(host.execution, actor, hit.target))
   })
   useEffect(() => {
     if (!api) return
