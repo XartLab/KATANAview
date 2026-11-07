@@ -7,6 +7,7 @@ import {
   placesFor,
   type PlacesOf,
   createLedger,
+  type Account,
   type Ledger,
   createMemoryPort,
   positionOpenPnl,
@@ -119,7 +120,7 @@ describe('账户表的行', () => {
 
   it('交易所账户的「余额」不是台账算的现金（假的 0.00）：取交易所报的账户币种那一项，没报过写「—」（#1689）', async () => {
     const { ledger, id } = await populated()
-    const venue = { link: 'connected' as const, linkAt: 1, baselined: false, mismatch: [] }
+    const venue = { link: 'connected' as const, linkAt: 1, baselined: false, hedge: false, mismatch: [] }
     const balances = {
       at: 1,
       equityUsd: '40000',
@@ -128,7 +129,7 @@ describe('账户表的行', () => {
         { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
       ],
     }
-    const cell = (withVenue: object | undefined) => {
+    const cell = (withVenue: Account['venue']) => {
       const accounts = readAccounts(ledger).map((item) => (item.id === id ? { ...item, venue: withVenue } : item))
       const [row] = accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy: false })
       return accountCell(row!, 'balance')
