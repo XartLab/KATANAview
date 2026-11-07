@@ -34,7 +34,7 @@ export function outDirOf(target) {
 /** 源码哈希。files 是相对仓库根的路径；读不到的（已删除但还在索引里）按缺失计。 */
 export function sourceHash(target, files, readText = (path) => readFileSync(join(ROOT, path))) {
   const hash = createHash('sha256').update(`target:${target}\n`)
-  for (const path of [...files].sort()) {
+  for (const path of [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (IGNORED.some((pattern) => pattern.test(path))) continue
     let body
     try {
