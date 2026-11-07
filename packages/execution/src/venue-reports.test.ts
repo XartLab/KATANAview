@@ -266,12 +266,12 @@ describe('gateway.reports：交易所账户写进台账', () => {
     gateway.reports.snapshot(IDENTITY, snapshot())
     const first = accounts()[0]!.id
     gateway.reports.link(IDENTITY, 'disconnected', false)
-    // 删连接再加回：管理器验过密钥就 ensure，已有的不动
-    gateway.reports.link(IDENTITY, 'ensure', false)
+    // 删连接再加回、重新连上：认 external.ref，还是同一个账户
     gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 1 }))
     expect(accounts().map((item) => item.id)).toEqual([first])
-    gateway.reports.link({ ...IDENTITY, ref: 'okx:42:demo', name: 'OKX 42' }, 'ensure', false)
-    gateway.reports.link({ ...IDENTITY, ref: 'okx:7700123456:live', env: 'live' }, 'ensure', false)
+    gateway.reports.snapshot({ ...IDENTITY, ref: 'okx:42:demo', name: 'OKX 42' }, snapshot())
+    gateway.reports.snapshot({ ...IDENTITY, ref: 'okx:7700123456:live', env: 'live' }, snapshot())
+    gateway.reports.link({ ...IDENTITY, ref: 'okx:42:demo', name: 'OKX 42' }, 'disconnected', false)
     expect(
       accounts()
         .map((item) => [item.external?.ref, item.source, item.venue?.link])
@@ -279,14 +279,16 @@ describe('gateway.reports：交易所账户写进台账', () => {
     ).toEqual([
       ['okx:42:demo', 'sim', 'disconnected'],
       ['okx:7700123456:demo', 'sim', 'connected'],
-      ['okx:7700123456:live', 'live', 'disconnected'],
+      ['okx:7700123456:live', 'live', 'connected'],
     ])
   })
 
-  it('断开时没有这个账户就不建（只有连上和验过密钥才建）', async () => {
+  it('断开时没有这个账户就不建；只验过密钥的没有任何回报，账户不进台账（#1660：第一次真正同步后才出现）', async () => {
     const { gateway, accounts } = await setup()
     gateway.reports.link(IDENTITY, 'disconnected', false)
     expect(accounts()).toHaveLength(0)
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(accounts()).toHaveLength(1)
   })
 
   it('对不上的只标「与交易所不符」，不自动改：已经补齐过之后交易所持仓变了', async () => {

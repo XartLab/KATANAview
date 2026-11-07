@@ -21,8 +21,7 @@ export type MetaByRef = ReadonlyMap<string, OkxMeta>
 
 /** 交易模块给账户管理器的接口：写入是同步的，调用方不等结果（台账没准备好时由交易模块排队）。 */
 export type ExchangeLedgerSink = {
-  /** state 为 ensure：验过密钥但还没连，账户进台账、标断开（已有的不动）。 */
-  link(identity: ExchangeIdentity, state: 'connected' | 'disconnected' | 'ensure', hedge: boolean): void
+  link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
 }

@@ -192,14 +192,14 @@ export function createVenueReports(deps: VenueReportsDeps) {
     account.venue ?? { link: 'disconnected', linkAt: 0, baselined: false, hedge: false, mismatch: [] }
 
   /**
-   * 账户通道连上 / 断开（决策 4、9）：只标状态，记录原样留着。connected 没有账户就建；ensure（验过密钥、还没连）没有就建成断开的、
-   * 有了不动（决策 7：每个连接的账户都进台账）；disconnected 没有账户就什么也不做。
+   * 账户通道连上 / 断开（决策 4、9）：只标状态，记录原样留着。connected 没有账户就建；disconnected 没有账户就什么也不做。
+   * 没同步过的连接不进台账（#1660：只验过密钥、还没连的，没有任何交易所给的数据，余额 0.00 是假的）：账户在第一次快照（snapshot）时建。
    */
-  function link(identity: ExchangeIdentity, state: 'connected' | 'disconnected' | 'ensure', hedge: boolean) {
+  function link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean) {
     deps.transaction(() => {
       const at = deps.now()
       const account = state === 'disconnected' ? findAccount(identity) : ensureAccount(identity, hedge, at)
-      if (!account || state === 'ensure') return
+      if (!account) return
       const venue = venueOf(account)
       const nextHedge = state === 'connected' ? hedge : venue.hedge
       if (venue.link === state && account.venue && venue.hedge === nextHedge) return

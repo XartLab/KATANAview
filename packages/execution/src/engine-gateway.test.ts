@@ -225,10 +225,10 @@ describe('交易锁与账户限额先过', () => {
 describe('场所', () => {
   it('没有场所的账户（OKX 等）：拒，原因指向 #407，被拒的意图不记（账户没有场所）也不下单', async () => {
     const { gateway, ledger } = await setup()
-    // 交易所账户经回报入口进台账（没有场所）：验过密钥的实盘账户
+    // 交易所账户经回报入口进台账（没有场所）：一个实盘账户
     gateway.reports.link(
       { provider: 'okx', ref: 'okx:1:live', env: 'live', name: 'OKX-001', currency: 'USDT' },
-      'ensure',
+      'connected',
       false,
     )
     const id = (ledger.queryAll({ kind: 'accounts' }) as { id: string; name: string }[]).find(
