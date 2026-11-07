@@ -190,14 +190,10 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   await expect(dataRows(trades).first()).toContainText(ACCOUNT_NAME, { timeout: 20_000 })
   await expect(dataRows(trades).first().locator('.kc-acc-badge')).toHaveText('模拟')
 
-  // 下单面板空态：「连接交易账户」直接进连接窗的添加表单（与账户面板同一入口）
+  // 下单面板：账户已连上、能下单，空态不再叫人去连接，只说还没选品种（「连接交易账户」入口在没有可下单账户时才有，e2e/okx-trading-ui.spec.ts 走那条路）
   const ticket = await newPage('orderTicket')
-  await ticket.getByRole('button', { name: '连接交易账户' }).click()
-  expect(await ticket.evaluate(() => window.panelHarness.dialogs)).toContainEqual({
-    type: 'connections',
-    page: 'connections',
-    add: {},
-  })
+  await expect(ticket.getByText('还没选品种')).toBeVisible({ timeout: 20_000 })
+  await expect(ticket.getByRole('button', { name: '连接交易账户' })).toHaveCount(0)
 
   // 显示连接的名字（#1670）：壳层把「服务报的 uid + 偏好里的连接名」放给面板读，持仓、订单、账户表都叫连接名；
   // 连接改名跟着变，连接删了退回台账里的名字。

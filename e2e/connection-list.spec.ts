@@ -228,7 +228,7 @@ test('添加 → 连接失败看到错误 → 改对 → 列表多一行、已�
   await expect(row).toBeVisible()
   await expect(row).toContainText('模拟盘')
   await expect(dialog(page).getByRole('status').filter({ hasText: '已连上 OKX 模拟盘' })).toBeVisible()
-  // 行情、账户亮绿灯；能否下单仍是灰的「不可用」，并说这一版只读。
+  // 行情、账户亮绿灯；能否下单仍是灰的「不可用」，并说这把密钥没有交易权限。
   await expect(lamp(row, '账户', '已连接')).toBeVisible({ timeout: 20_000 })
   await expect(lamp(row, '行情', '已连接')).toBeVisible()
   const market = await settled(lamp(row, '行情', '已连接'))
@@ -237,7 +237,7 @@ test('添加 → 连接失败看到错误 → 改对 → 列表多一行、已�
   await expect.poll(() => ledColor(lamp(row, '账户', '已连接'))).toBe(await settled(lamp(row, '行情', '已连接')))
   const unavailable = await settled(lamp(row, '能否下单', '不可用'))
   expect(market).not.toBe(unavailable)
-  await expect(row).toContainText('这一版账户只读')
+  await expect(row).toContainText('这把密钥没有交易权限')
   await expect(row.getByRole('checkbox', { name: '自动连接' })).toBeChecked()
   await expect(row.getByRole('button', { name: '断开 OKX 模拟盘' })).toBeVisible()
   expect(await window_connections(page)).toMatchObject([{ provider: 'okx', env: 'demo', on: true, autoConnect: true }])
@@ -335,7 +335,7 @@ test('粘贴 OKX 给的那段文字 → Key、Secret 自动填好 → 只填口�
   await expect(paste).toBeVisible()
   await expect(paste).toHaveValue('')
 
-  await pasteInto(page, okxPaste('我的模拟盘', '读取'))
+  await pasteInto(page, okxPaste('我的模拟盘', '读取/交易'))
   // 贴进来的原文不留：框是空的；Key 和 Secret 进了（密码框）输入框，口令还空着、光标在口令框里。
   await expect(paste).toHaveValue('')
   await expect(f.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
@@ -360,7 +360,7 @@ test('粘贴 OKX 给的那段文字 → Key、Secret 自动填好 → 只填口�
   expect(errors).toEqual([])
 })
 
-test('粘贴：带交易权限当场提示改只读；认不出的文字提示一句、输入框照旧', async ({ page }) => {
+test('粘贴：带提现权限当场提示关掉、没有交易权限写明只能看；认不出的文字提示一句、输入框照旧', async ({ page }) => {
   const { handoff } = await startAll()
   await open(page, handoff)
   await pickOkx(page)
@@ -374,13 +374,17 @@ test('粘贴：带交易权限当场提示改只读；认不出的文字提示�
   for (const label of ['API Key', 'Secret', 'Passphrase'])
     await expect(f.getByLabel(label, { exact: true })).toHaveValue('')
 
-  // 再贴带交易权限的：当场提示改成只读，提示是警示色。
-  await pasteInto(page, okxPaste('备注里的名字', '读取/交易'))
+  // 只有读取权限：写明只能看、不能下单（不是警告）
+  await pasteInto(page, okxPaste('只读的', '读取'))
+  await expect(f.getByRole('status').filter({ hasText: '只能看，不能下单' })).toBeVisible()
+  await expect(f.getByRole('alert')).toHaveCount(0)
+  // 再贴带提现权限的：当场提示关掉提现，提示是警示色。
+  await pasteInto(page, okxPaste('备注里的名字', '读取/交易/提现'))
   await expect(f.getByLabel('粘贴 API 信息')).toHaveValue('')
   await expect(f.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
   const warn = f.getByRole('alert')
-  await expect(warn).toContainText('交易或提现权限')
-  await expect(warn).toContainText('只读')
+  await expect(warn).toContainText('提现权限')
+  await expect(warn).toContainText('把提现关掉')
   expect(await warn.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgb(255, 255, 255)')
 })
 
@@ -446,12 +450,12 @@ test('连接失败的几类原因都写在表单里：时间对不上、IP 不�
   expect(await serviceConnections(page, handoff)).toEqual([])
 })
 
-test('密钥带交易权限：存得下来，行里提醒；设置里可以改名字、取消自动连接，不填密钥就不动密钥', async ({ page }) => {
+test('密钥带提现权限：存得下来，行里提醒；设置里可以改名字、取消自动连接，不填密钥就不动密钥', async ({ page }) => {
   const { handoff } = await startAll()
-  fake!.account.setConfig({ perm: 'read_only,trade' })
+  fake!.account.setConfig({ perm: 'read_only,trade,withdraw' })
   await open(page, handoff)
   const row = await addOkx(page)
-  await expect(row).toContainText('这把密钥带有交易或提现权限')
+  await expect(row).toContainText('这把密钥带提现权限')
 
   await row.getByRole('button', { name: '设置 OKX 模拟盘' }).click()
   const settings = dialog(page).getByRole('form', { name: '设置 OKX 模拟盘' })
