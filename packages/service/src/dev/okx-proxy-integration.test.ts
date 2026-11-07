@@ -181,7 +181,7 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
     }
   })
 
-  it('模拟盘私有连接经代理登录并订阅三个频道', async () => {
+  it('模拟盘私有连接经代理登录并订阅四个频道', async () => {
     const { fake, connects, paths, network } = await rig('wspap.okx.com')
     const pushes: OkxPrivatePush[] = []
     const links: string[] = []
@@ -190,10 +190,16 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
       stream.onLink((state) => links.push(state))
       stream.start((push) => pushes.push(push))
       await until(() => links.includes('up'), '私有频道订阅')
-      expect(connects).toEqual(['wspap.okx.com:443'])
-      expect(paths).toEqual(['GET /ws/v5/private HTTP/1.1'])
-      expect(fake.account.counts.loginOk).toBe(1)
-      expect(fake.subscriptions.map((item) => item.channel).sort()).toEqual(['account', 'orders', 'positions'])
+      // 两条连接都经代理：private 一条；orders-algo 只在 business 端点上，okx-api 另开一条（#1702，okx-api 的 BUSINESS_CHANNELS）
+      expect(connects).toEqual(['wspap.okx.com:443', 'wspap.okx.com:443'])
+      expect([...paths].sort()).toEqual(['GET /ws/v5/business?brokerId=9999 HTTP/1.1', 'GET /ws/v5/private HTTP/1.1'])
+      expect(fake.account.counts.loginOk).toBe(2)
+      expect(fake.subscriptions.map((item) => item.channel).sort()).toEqual([
+        'account',
+        'orders',
+        'orders-algo',
+        'positions',
+      ])
       fake.account.placeOrder({ ordId: 'O1', instId: 'BTC-USDT' })
       await until(() => pushes.some((push) => push.kind === 'orders'), '委托推送')
       expect(pushes.find((push) => push.kind === 'orders')).toMatchObject({ kind: 'orders', data: [{ ordId: 'O1' }] })

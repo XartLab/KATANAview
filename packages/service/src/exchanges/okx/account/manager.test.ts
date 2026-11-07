@@ -110,7 +110,8 @@ describe('连上模拟盘账户', () => {
     // 假 OKX 认了签名（REST 与 WebSocket 登录），没有被拒的
     expect(rig.fake.account.counts.restOk).toBeGreaterThan(0)
     expect(rig.fake.account.counts.restRejected).toBe(0)
-    expect(rig.fake.account.counts.loginOk).toBe(1)
+    // 登录两次：orders-algo 在 OKX 的 business 端点上，okx-api 为它另开一条连接（#1702）
+    expect(rig.fake.account.counts.loginOk).toBe(2)
     expect(rig.fake.account.counts.loginRejected).toBe(0)
   })
 

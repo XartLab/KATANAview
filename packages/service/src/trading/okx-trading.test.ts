@@ -533,6 +533,16 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
     expect(await t.place({ ...sell, qty: '0.5' })).toMatchObject({ ok: true })
   })
 
+  it('交易所侧撤掉了这张条件单（orders-algo 频道）：台账里的止损单跟着变撤销，不再挂着', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+    t.okx.account.cancelAlgo(clientOrderIdOf(placed.id!))
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'canceled', '交易所侧撤销写进台账')
+    expect(t.orders().find((item) => item.id === placed.id)!.comment).toContain('交易所侧')
+  })
+
   it('交易所拒了：委托标被拒，理由写进备注（现货账户模式下合约条件单 51010）', async () => {
     const t = await start({ acctLv: '1' })
     const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })

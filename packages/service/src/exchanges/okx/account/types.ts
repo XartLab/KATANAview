@@ -95,10 +95,14 @@ export type OkxFillRaw = {
   ts: string
 }
 
-/** 私有 WebSocket 推来的东西：三个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
+/** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们只认结束了的（canceled、order_failed）。 */
+export type OkxAlgoPushRaw = { algoId: string; algoClOrdId: string; instId: string; state: string; uTime: string }
+
+/** 私有 WebSocket 推来的东西：四个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
 export type OkxPrivatePush =
   | { kind: 'balance'; data: OkxBalanceRaw[] }
   | { kind: 'positions'; data: OkxPositionRaw[] }
   | { kind: 'orders'; data: OkxOrderRaw[] }
+  | { kind: 'algo'; data: OkxAlgoPushRaw[] }
   | { kind: 'rejected'; code: string; message: string }
   | { kind: 'failed'; code: string; message: string }

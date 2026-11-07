@@ -109,7 +109,15 @@ export type VenueSnapshot = {
   at: number
 }
 
+/**
+ * 交易所里一张条件单（算法单）自己结束了（OKX 的 orders-algo 频道，#1702）：台账里按客户端委托号认出那张条件单，标成撤销或被拒。
+ * 触发（effective）不在这里：触发出来的普通单的成交与状态走 orders 频道，按同一个客户端号认领。
+ */
+export type ReportedAlgo = { clientId: string; state: 'canceled' | 'rejected'; at: number; note?: string }
+
 export type VenueIncrement = {
+  /** 条件单结束的推送。 */
+  algos?: ReportedAlgo[]
   orders: ReportedOrder[]
   fills: ReportedFill[]
   hedge: boolean
@@ -534,6 +542,30 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return outcome
   }
 
+  /** 条件单自己结束了（交易所撤了、触发后没下成）：台账里还挂着的那张条件单跟着收掉。 */
+  function writeAlgos(account: Account, algos: readonly ReportedAlgo[]) {
+    const byClient = new Map<string, Order>()
+    for (const order of ordersOf(account.id)) byClient.set(clientOrderIdOf(order.id), order)
+    for (const item of algos) {
+      const known = byClient.get(item.clientId)
+      if (!known || terminal(known.state) || (known.type !== 'stop' && known.type !== 'stop_limit')) continue
+      const result = write({
+        type: 'order.update',
+        updates: [
+          {
+            id: known.id,
+            patch: {
+              state: item.state,
+              endedAt: item.at,
+              ...(item.note ? { comment: item.note } : {}),
+            },
+          },
+        ],
+      })
+      if (!result.ok) log.warn('execution', `条件单的结束没写进台账：${messageText(result.message)}`)
+    }
+  }
+
   /** 推送来的增量（委托变化、成交）：只写事实，不比持仓（持仓推送与成交推送不同步，每次比会闪）。 */
   function update(identity: ExchangeIdentity, data: VenueIncrement): VenueOutcome {
     const outcome: VenueOutcome = { ok: false, fills: 0, orders: 0, dropped: 0 }
@@ -542,6 +574,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       const account = findAccount(identity)
       if (!account) return
       const orders = writeOrders(account, data.orders)
+      writeAlgos(account, data.algos ?? [])
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
       if (!data.hedge) {

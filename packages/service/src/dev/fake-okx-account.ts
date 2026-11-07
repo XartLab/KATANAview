@@ -36,8 +36,8 @@ const TRADE_WRITES = new Set([
   '/api/v5/trade/amend-algos',
 ])
 
-export type PrivateChannel = 'account' | 'positions' | 'orders'
-export const PRIVATE_CHANNELS: readonly string[] = ['account', 'positions', 'orders']
+export type PrivateChannel = 'account' | 'positions' | 'orders' | 'orders-algo'
+export const PRIVATE_CHANNELS: readonly string[] = ['account', 'positions', 'orders', 'orders-algo']
 
 type PushOptions = { push?: boolean }
 
@@ -86,6 +86,8 @@ export type FakeAccount = {
   dropNextResponse(path: string, options: { process: boolean }): void
   /** 随单挂的止盈或止损被触发：按触发后市价平掉对应的仓位（成交、推送、持仓都更新）；不会替另一张撤单（假 OKX 不做 OCO，待核对）。 */
   triggerAlgo(attachAlgoClOrdId: string): void
+  /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）。 */
+  cancelAlgo(algoClOrdId: string): void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
 }
@@ -463,6 +465,21 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     return success({ algoId, algoClOrdId })
   }
 
+  /** orders-algo 频道的推送：一张条件单现在的状态（只有单独下的条件单有算法单号，随单挂的不推）。 */
+  function pushAlgo(key: string) {
+    const algo = algos.get(key)
+    if (!algo || algo.algoId === undefined) return
+    hooks.push('orders-algo', [
+      {
+        algoId: algo.algoId,
+        algoClOrdId: algo.algoClOrdId,
+        instId: algo.instId,
+        state: algo.state,
+        uTime: String(tick()),
+      },
+    ])
+  }
+
   function trade(path: string, parsed: unknown) {
     switch (path) {
       case '/api/v5/trade/order-algo':
@@ -531,6 +548,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         const algo = algos.get(target)
         if (!algo || algo.state !== 'live') return failure('51000', 'Algo order does not exist', { algoId: target })
         algos.set(target, { ...algo, state: 'canceled' })
+        pushAlgo(target)
         return success({ algoId: target })
       }
     }
@@ -678,10 +696,17 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     dropNextResponse(path, options) {
       dropping.set(path, options)
     },
+    cancelAlgo(id) {
+      const algo = algos.get(id)
+      if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
+      algos.set(id, { ...algo, state: 'canceled' })
+      pushAlgo(id)
+    },
     triggerAlgo(id) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
       algos.set(id, { ...algo, state: 'effective' })
+      pushAlgo(id)
       // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉
       const ordId = `FO${(tradeSeq += 1)}`
       const placed = api.placeOrder(

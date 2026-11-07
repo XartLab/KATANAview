@@ -52,7 +52,8 @@ import {
 } from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
-import type { OkxPrivatePush } from './types.ts'
+import type { OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
+import type { ReportedAlgo } from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
@@ -61,7 +62,7 @@ import type { OkxPrivatePush } from './types.ts'
 // 实盘连接只存、只验，不开账户通道（实盘账户什么时候开放还没定，#1455）。
 //
 // 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
-//   1. WebSocket 登录并订上 account / positions / orders 三个频道（okx-api 管登录、心跳、断线重连与重订）；
+//   1. WebSocket 登录并订上 account / positions / orders / orders-algo 四个频道（okx-api 管登录、心跳、断线重连与重订）；
 //   2. 三个频道都订上之后，用 REST 读全量（配置、余额、持仓、在途与近期委托、近期成交）——先订后读，推送与快照之间不会漏；
 //      读的这段时间里到的推送先排着，读完按「更新时间较新的覆盖」合进去；
 //   3. 发整体快照给所有订阅者，之后每条推送变成增量事件；
@@ -705,6 +706,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           },
         )
       }
+      // 条件单自己结束了（#1702）：不进账户状态（它不是普通委托），直接报给台账
+      if (push.kind === 'algo') return reportAlgos(push.data)
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
       if (link !== 'live' || loading) {
         buffered.push(push)
@@ -721,6 +724,34 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       clearTimeout(retry)
       stream.close()
     }
+  }
+
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 委托备注是存档文字，不随界面语言变 */
+  const algoNote = (state: string): string =>
+    state === 'canceled' ? '交易所侧已撤销' : `OKX 条件单触发后没有下成单（${state}）`
+  /* oxlint-enable katana-i18n/no-cjk-literal */
+
+  /** 条件单推送：结束了的（撤销、触发后下单失败）报给台账，等触发与已触发的不用管（成交走 orders 频道）。 */
+  function reportAlgos(rows: readonly OkxAlgoPushRaw[]) {
+    const config = state.config
+    if (!ledgerSink || !config) return
+    const algos: ReportedAlgo[] = rows.flatMap((row) =>
+      row.algoClOrdId && (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
+        ? [
+            {
+              clientId: row.algoClOrdId,
+              state: row.state === 'canceled' ? ('canceled' as const) : ('rejected' as const),
+              at: Number(row.uTime) || Date.now(),
+              note: algoNote(row.state),
+            },
+          ]
+        : [],
+    )
+    if (algos.length === 0) return
+    const hedge = isHedge(config)
+    reportLater((sink) =>
+      sink.update(identityOf(config.uid, 'demo'), { algos, orders: [], fills: [], hedge, balances: null }),
+    )
   }
 
   /** 推送的增量：委托变化与成交写进台账（持仓不在这里比，见 venue-reports.ts）。 */
