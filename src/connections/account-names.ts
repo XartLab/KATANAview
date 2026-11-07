@@ -50,4 +50,9 @@ const subscribe = (listener: () => void) => {
 }
 
 /** 读台账的组件订阅它：连接改名、服务报了 uid，重新读一遍账户。 */
-export const useAccountNamesVersion = (): number => useSyncExternalStore(subscribe, () => version, () => version)
+export const useAccountNamesVersion = (): number =>
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => version,
+  )

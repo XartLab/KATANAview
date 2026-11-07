@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Exchange accounts no longer show a made-up 0.00 balance.** The Balance column of a connected exchange account now shows the exchange's own figure for the account currency, or a dash until the exchange has reported one. When such an account has no positions, the Positions table says so instead of offering to log trades by hand."
+time: 2026-11-07T11:20:00Z

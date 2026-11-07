@@ -154,7 +154,8 @@ export type AccountRow = {
   /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
   ledSource: MessageDescriptor
   ledState: MessageDescriptor
-  balance: string
+  /** 手工、导入、回放账户是台账按成交算的现金；交易所账户没有这样算出来的现金（会是假的 0.00），取交易所报的账户币种那一项的权益，没报过是 null（#1689）。 */
+  balance: string | null
   /** 交易所最近报来的余额与权益（#1660）；不是交易所账户、还没报过是 null。 */
   venueBalances: VenueBalances | null
   closedPnl: string
@@ -230,7 +231,10 @@ export function accountRows(input: {
       hedge: account.venue?.hedge === true,
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
-      balance: summary?.balance ?? '0',
+      // 交易所给的是 cashBal，台账存的 VenueBalance 没有这一项，所以用该币种的权益；要精确的现金得给台账加字段。
+      balance: account.venue
+        ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.equity ?? null)
+        : (summary?.balance ?? '0'),
       venueBalances: account.venue?.balances ?? null,
       closedPnl: inCurrency(closed, account.currency),
       openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),

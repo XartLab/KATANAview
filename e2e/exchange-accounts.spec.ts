@@ -22,10 +22,10 @@ let fake: FakeOkx | null = null
 let service: ChildProcess | null = null
 let dir = ''
 
-async function startAll(hedge = false): Promise<{ handoff: Handoff }> {
+async function startAll(hedge = false, holding = true): Promise<{ handoff: Handoff }> {
   const okx = await startFakeOkx()
   fake = okx
-  okx.account.seedHolding()
+  if (holding) okx.account.seedHolding()
   if (hedge) okx.account.setConfig({ posMode: 'long_short_mode' })
   dir = join(tmpdir(), `katana-e2e-exchange-${randomUUID()}`)
   // 交接文件所在的目录只许当前用户读写（服务不接受别的权限）
@@ -242,6 +242,24 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   await expect(dataRows(orders).first()).not.toContainText('数据可能过期')
 
   expect(errors).toEqual([])
+})
+
+test('交易所账户的余额列取交易所的 USDT 数；没有持仓时持仓表写「这个账户现在没有持仓」，不给补录按钮（#1689）', async ({
+  browser,
+}) => {
+  const { handoff } = await startAll(false, false)
+  const accounts = await browser.newPage()
+  await openOn(accounts, handoff, 'accounts')
+  const positions = await browser.newPage()
+  await openOn(positions, handoff, 'positions', { view: 'symbolAccount' })
+  await connection(accounts, handoff, 'save')
+  await connection(accounts, handoff, 'connect')
+  await expect(dataRows(accounts)).toHaveCount(1, { timeout: 20_000 })
+  // 假 OKX 的 USDT 10000：「余额」列是它，不是台账按成交算的 0.00
+  const cells = await dataRows(accounts).first().getByRole('gridcell').allInnerTexts()
+  expect(cells).toContain('10,000.00')
+  await expect(positions.getByText('这个账户现在没有持仓')).toBeVisible({ timeout: 20_000 })
+  await expect(positions.getByRole('button', { name: /补录成交/ })).toHaveCount(0)
 })
 
 test('双向持仓（对冲）模式的账户：账户面板写一行「暂不对账」的说明，不静默；持仓表没有补出来的持仓', async ({

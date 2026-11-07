@@ -237,6 +237,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     <LedgerFrame ctx={ctx}>
       {input.accounts.length === 0 ? (
         <NoAccountsHint />
+      ) : tree.totals.rows === 0 && input.accounts.every((account) => account.venue != null) ? (
+        // 只有交易所账户：仓位以交易所为准，不许手工补录（#1459 决定 5），不给补录按钮（#1689）。
+        <PanelState title={t`这个账户现在没有持仓`} />
       ) : tree.totals.rows === 0 ? (
         <PanelState
           title={t`现在没有仓位`}
