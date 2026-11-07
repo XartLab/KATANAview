@@ -105,9 +105,8 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   await expect(rows(page)).toHaveCount(1)
 
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
-  const form = dialog(page).getByRole('form', { name: '添加连接' })
-  await form.getByRole('combobox', { name: '提供方' }).click()
-  await page.getByRole('option', { name: '自定义 API…' }).click()
+  await dialog(page).getByRole('button', { name: '自定义 API…', exact: true }).click()
+  const form = dialog(page).getByRole('region', { name: '添加连接' })
   await form.getByLabel('配置（YAML）').fill(config(fake.url))
   // 保存 = 试取 + 存 + 连上：上游不通时试取不过，不存，原因写在表单里，列表没有多一行。
   fake.state.failing = true

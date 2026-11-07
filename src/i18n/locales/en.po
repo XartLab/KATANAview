@@ -4424,6 +4424,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
@@ -4491,10 +4492,6 @@ msgstr "entries stopped"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "Only my edits"
-
-#: src/shell/ConnectionForm.tsx
-msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
-msgstr "Use OKX Demo Trading API keys only, with read-only permission. The local service stores the key encrypted on this computer; the app does not keep it and never shows it again. OKX rejects live keys."
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -5150,6 +5147,10 @@ msgstr "Mean"
 msgid "panel.fundamentals.title"
 msgstr "Fundamentals"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 API 密钥"
+msgstr "API key needed"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
@@ -5328,6 +5329,10 @@ msgstr "Learn"
 #: src/shell/SymbolSearch.tsx
 msgid "完成"
 msgstr "Done"
+
+#: src/shell/ConnectionForm.tsx
+msgid "完整说明"
+msgstr "Full instructions"
 
 #: src/ui/Cite.tsx
 msgid "官方"
@@ -5692,10 +5697,6 @@ msgctxt "tooltip"
 msgid "已在另一个窗口打开"
 msgstr "Already open in another window"
 
-#: src/shell/ConnectionForm.tsx
-msgid "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
-msgstr "Key and Secret filled in. The Passphrase is the one you set when creating the API; OKX does not show it, so type it in."
-
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
 msgstr "Copied"
@@ -5947,6 +5948,10 @@ msgstr "The expiration time has passed; set a new expiration time or remove it"
 msgid "已连上"
 msgstr "Connected"
 
+#: src/shell/ConnectionList.tsx
+msgid "已连上 {name}"
+msgstr "Connected {name}"
+
 #: src/shell/AgentsPane.tsx
 msgid "已连上的 Agent"
 msgstr "Connected Agents"
@@ -6180,6 +6185,14 @@ msgstr "App"
 msgid "延迟"
 msgstr "Latency"
 
+#: src/shell/ConnectionForm.tsx
+msgid "建 API 时自己设的口令（OKX 不显示）"
+msgstr "The passphrase you set when creating the API (OKX does not show it)"
+
+#: src/shell/ConnectionForm.tsx
+msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+msgstr "Paste the whole apikey = … secretkey = … block shown after creation into the Paste API info box above, then enter the Passphrase."
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
@@ -6343,6 +6356,10 @@ msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 #: src/shell/MainMenu.tsx
 msgid "快速上手"
 msgstr "Quick start"
+
+#: src/shell/ConnectionForm.tsx
+msgid "怎么在 OKX 建 API"
+msgstr "How to create an API key on OKX"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -6668,6 +6685,10 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
+
+#: src/shell/ProviderCards.tsx
+msgid "按配置接"
+msgstr "From a config"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -7054,8 +7075,8 @@ msgid "数量"
 msgstr "Qty"
 
 #: src/shell/ConnectionForm.tsx
-msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
-msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key, Secret and name"
+msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
+msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and Secret"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -7654,6 +7675,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "This software is not investment advice."
 
+#: src/shell/ConnectionForm.tsx
+msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+msgstr "Tick Read only. Set a Passphrase and write it down; OKX will not show it again."
+
 #: src/workspace/store.ts
 msgid "权限被收回"
 msgstr "Permission revoked"
@@ -7798,6 +7823,10 @@ msgstr "Simulated EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
+#: src/shell/ConnectionForm.tsx
+msgid "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
+msgstr "A read-only Demo Trading API key. The key is stored on this computer only."
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
@@ -7939,6 +7968,7 @@ msgstr "Connecting to the OKX account"
 
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
+#: src/shell/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "Connecting…"
 
@@ -7977,8 +8007,8 @@ msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
 
 #: src/shell/ConnectionList.tsx
-msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
-msgstr "A connection can serve both market data and a trading account. Saved connections start disconnected; click Connect to use one."
+msgid "每个连接可以同时给行情和交易账户用。"
+msgstr "A connection can serve both market data and a trading account."
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -8085,10 +8115,6 @@ msgstr "Not created: the browser storage could not be written (full or disabled)
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
 msgstr "No price, so the single-order notional cannot be computed and the instance single-order notional limit {limit} cannot be checked"
-
-#: src/shell/ConnectionForm.tsx
-msgid "没有保存成功"
-msgstr "Could not save"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -8404,6 +8430,10 @@ msgstr "No such trade"
 msgid "没有这篇帮助文档：{doc}"
 msgstr "No such help document: {doc}"
 
+#: src/shell/ConnectionForm.tsx
+msgid "没有连上"
+msgstr "Could not connect"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
 msgstr "No connected source"
@@ -8536,6 +8566,7 @@ msgid "添加自定义数据源"
 msgstr "Add custom data source"
 
 #: src/shell/ConnectionForm.tsx
+#: src/shell/ConnectionList.tsx
 msgid "添加连接"
 msgstr "Add connection"
 
@@ -8615,8 +8646,12 @@ msgid "炸板池"
 msgstr "Broken limit-up pool"
 
 #: src/shell/ConnectionList.tsx
-msgid "点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。"
-msgstr "Click Add, pick a provider, enter the API key and save, then click Connect in the list."
+msgid "点「添加」，选一个提供方就能连。"
+msgstr "Click Add and pick a provider to connect."
+
+#: src/shell/ProviderCards.tsx
+msgid "点一下就连"
+msgstr "One click to connect"
 
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
@@ -8796,6 +8831,10 @@ msgstr "This string no longer exists in the interface"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "This string doesn't exist in the interface"
+
+#: src/shell/ConnectionForm.tsx
+msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+msgstr "Log in to OKX, switch to Demo Trading and create an API key under API management (menu names follow the OKX page; to be verified)."
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -9432,7 +9471,7 @@ msgstr "Custom API"
 msgid "自定义 API 只供表格数据，没有账户和下单。"
 msgstr "A custom API only supplies table data; it has no account or trading."
 
-#: src/shell/ConnectionForm.tsx
+#: src/shell/ProviderCards.tsx
 msgid "自定义 API…"
 msgstr "Custom API…"
 
@@ -10822,6 +10861,7 @@ msgid "连接"
 msgstr "Connections"
 
 #: src/connections/connection-view.ts
+#: src/shell/ConnectionForm.tsx
 #: src/shell/ConnectionRow.tsx
 msgctxt "连接按钮"
 msgid "连接"
@@ -10892,6 +10932,10 @@ msgstr "Adapter records can only be written through the entry returned by claimA
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
+
+#: src/shell/ProviderCards.tsx
+msgid "选一个提供方"
+msgstr "Pick a provider"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"

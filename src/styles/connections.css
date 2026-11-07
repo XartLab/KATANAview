@@ -367,6 +367,57 @@
   }
 }
 
+/* 添加连接的第一屏：提供方卡片（#1671）。 */
+.kc-conn-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.kc-conn-pick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-overlay);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-conn-pick-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-conn-pick-card b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-conn-pick-card small {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-pick-foot {
+  grid-column: 1 / -1;
+}
+.kc-conn-help {
+  margin: 0;
+}
+.kc-conn-guide {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-guide summary {
+  cursor: pointer;
+}
+.kc-conn-guide ol {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+}
+
 /* 没有内容时：一小段说明，不放灰着的按钮。 */
 .kc-conn-empty {
   display: flex;

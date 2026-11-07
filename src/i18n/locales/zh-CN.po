@@ -4424,6 +4424,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
@@ -4491,10 +4492,6 @@ msgstr "只停开仓"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "只导我改过的"
-
-#: src/shell/ConnectionForm.tsx
-msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
-msgstr "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -5150,6 +5147,10 @@ msgstr "均值"
 msgid "panel.fundamentals.title"
 msgstr "基本面"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 API 密钥"
+msgstr "填 API 密钥"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "填充 {n} 的颜色"
@@ -5328,6 +5329,10 @@ msgstr "学习"
 #: src/shell/SymbolSearch.tsx
 msgid "完成"
 msgstr "完成"
+
+#: src/shell/ConnectionForm.tsx
+msgid "完整说明"
+msgstr "完整说明"
 
 #: src/ui/Cite.tsx
 msgid "官方"
@@ -5692,10 +5697,6 @@ msgctxt "tooltip"
 msgid "已在另一个窗口打开"
 msgstr "已在另一个窗口打开"
 
-#: src/shell/ConnectionForm.tsx
-msgid "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
-msgstr "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
-
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
 msgstr "已复制"
@@ -5947,6 +5948,10 @@ msgstr "已经过了到期时间，改一个新的到期时间或者不设"
 msgid "已连上"
 msgstr "已连上"
 
+#: src/shell/ConnectionList.tsx
+msgid "已连上 {name}"
+msgstr "已连上 {name}"
+
 #: src/shell/AgentsPane.tsx
 msgid "已连上的 Agent"
 msgstr "已连上的 Agent"
@@ -6180,6 +6185,14 @@ msgstr "应用"
 msgid "延迟"
 msgstr "延迟"
 
+#: src/shell/ConnectionForm.tsx
+msgid "建 API 时自己设的口令（OKX 不显示）"
+msgstr "建 API 时自己设的口令（OKX 不显示）"
+
+#: src/shell/ConnectionForm.tsx
+msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+msgstr "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
@@ -6343,6 +6356,10 @@ msgstr "快照 {snapshot} 比第一个缓冲事件 U={first} 还旧"
 #: src/shell/MainMenu.tsx
 msgid "快速上手"
 msgstr "快速上手"
+
+#: src/shell/ConnectionForm.tsx
+msgid "怎么在 OKX 建 API"
+msgstr "怎么在 OKX 建 API"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -6668,6 +6685,10 @@ msgstr "按语言列出界面上的每条文案，看现在显示的是哪一层
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
+
+#: src/shell/ProviderCards.tsx
+msgid "按配置接"
+msgstr "按配置接"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -7054,8 +7075,8 @@ msgid "数量"
 msgstr "数量"
 
 #: src/shell/ConnectionForm.tsx
-msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
-msgstr "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
+msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
+msgstr "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -7654,6 +7675,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/shell/ConnectionForm.tsx
+msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+msgstr "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+
 #: src/workspace/store.ts
 msgid "权限被收回"
 msgstr "权限被收回"
@@ -7798,6 +7823,10 @@ msgstr "模拟 EMA"
 msgid "ledger.account.adapterCreates"
 msgstr "模拟、回放、实盘的账户只由适配器创建"
 
+#: src/shell/ConnectionForm.tsx
+msgid "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
+msgstr "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
@@ -7939,6 +7968,7 @@ msgstr "正在连接 OKX 账户"
 
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
+#: src/shell/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "正在连接…"
 
@@ -7977,8 +8007,8 @@ msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
 
 #: src/shell/ConnectionList.tsx
-msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
-msgstr "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
+msgid "每个连接可以同时给行情和交易账户用。"
+msgstr "每个连接可以同时给行情和交易账户用。"
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -8085,10 +8115,6 @@ msgstr "没建成：浏览器的存储写不进去（空间满了或被禁用了
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
 msgstr "没有价格，算不出单笔名义价值，核对不了实例的单笔名义上限 {limit}"
-
-#: src/shell/ConnectionForm.tsx
-msgid "没有保存成功"
-msgstr "没有保存成功"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -8404,6 +8430,10 @@ msgstr "没有这笔成交"
 msgid "没有这篇帮助文档：{doc}"
 msgstr "没有这篇帮助文档：{doc}"
 
+#: src/shell/ConnectionForm.tsx
+msgid "没有连上"
+msgstr "没有连上"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
 msgstr "没有连上的来源"
@@ -8536,6 +8566,7 @@ msgid "添加自定义数据源"
 msgstr "添加自定义数据源"
 
 #: src/shell/ConnectionForm.tsx
+#: src/shell/ConnectionList.tsx
 msgid "添加连接"
 msgstr "添加连接"
 
@@ -8615,8 +8646,12 @@ msgid "炸板池"
 msgstr "炸板池"
 
 #: src/shell/ConnectionList.tsx
-msgid "点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。"
-msgstr "点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。"
+msgid "点「添加」，选一个提供方就能连。"
+msgstr "点「添加」，选一个提供方就能连。"
+
+#: src/shell/ProviderCards.tsx
+msgid "点一下就连"
+msgstr "点一下就连"
 
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
@@ -8796,6 +8831,10 @@ msgstr "界面里已经没有这条文案"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "界面里没有这条文案"
+
+#: src/shell/ConnectionForm.tsx
+msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -9432,7 +9471,7 @@ msgstr "自定义 API"
 msgid "自定义 API 只供表格数据，没有账户和下单。"
 msgstr "自定义 API 只供表格数据，没有账户和下单。"
 
-#: src/shell/ConnectionForm.tsx
+#: src/shell/ProviderCards.tsx
 msgid "自定义 API…"
 msgstr "自定义 API…"
 
@@ -10822,6 +10861,7 @@ msgid "连接"
 msgstr "连接"
 
 #: src/connections/connection-view.ts
+#: src/shell/ConnectionForm.tsx
 #: src/shell/ConnectionRow.tsx
 msgctxt "连接按钮"
 msgid "连接"
@@ -10892,6 +10932,10 @@ msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写（决策�
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
+
+#: src/shell/ProviderCards.tsx
+msgid "选一个提供方"
+msgstr "选一个提供方"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"

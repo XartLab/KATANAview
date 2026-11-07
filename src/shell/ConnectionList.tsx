@@ -6,14 +6,17 @@ import { useState } from 'react'
 import {
   connectionName,
   customSourceOf,
+  defaultName,
   needsSecrets,
+  newConnection,
   providerName,
   sourceIdOf,
   type Connection,
 } from '../connections/connection'
-import { providerChoices, testedAt } from '../connections/connection-list'
+import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../connections/connection-list'
 import { describeConnection } from '../connections/connection-state'
 import { createConnectionVault } from '../connections/connection-vault'
+import { newConnectionId } from '../connections/connection-actions'
 import type { CustomSourcesClient, CustomSourceSummary } from '../connections/custom-sources'
 import { customSourceStore, probeCustomSource } from '../connections/custom-source-state'
 import { customSourcesClient } from '../connections/custom-sources'
@@ -25,9 +28,11 @@ import { sourceHealth, testSource } from '../connections/source-health'
 import { Button } from '../ui/Button'
 import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
+import { announceConnected } from './connected-notice'
 import { ConnectionForm } from './ConnectionForm'
-import { ConnectionRow, type TestResult } from './ConnectionRow'
 import { CustomSourceEditor } from './CustomSourceEditor'
+import { ProviderCards } from './ProviderCards'
+import { ConnectionRow, type TestResult } from './ConnectionRow'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 import { useConnectionRows } from './use-connection-rows'
@@ -42,12 +47,15 @@ export function ConnectionList({
   controller,
   initialEditing,
   add,
+  onClose,
 }: {
   controller: ConsoleController
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
   add?: { provider?: string }
+  /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
+  onClose: () => void
 }) {
   const { t } = useLingui()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
@@ -58,6 +66,18 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   const [adding, setAdding] = useState(add !== undefined)
+  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要密钥时直接进它的表单（免密钥的还是给卡片：点一下就连）。
+  const [pick, setPick] = useState<string | null>(add?.provider && needsSecrets(add.provider) ? add.provider : null)
+  const [fromCards, setFromCards] = useState(pick === null)
+  const [connected, setConnected] = useState<string | null>(null)
+  // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
+  const [fromEntry, setFromEntry] = useState(add !== undefined)
+  const succeed = (name: string) => {
+    const text = t`已连上 ${name}`
+    if (!fromEntry) return setConnected(text)
+    announceConnected(text)
+    onClose()
+  }
   const [editing, setEditing] = useState<string | null>(initialEditing ?? null)
   const [testing, setTesting] = useState<string | null>(null)
   const [tests, setTests] = useState<Record<string, TestResult>>({})
@@ -72,17 +92,30 @@ export function ConnectionList({
   // 自定义数据源的配置与 token 在本机服务那边，没连上服务就没有「自定义 API…」这一项。
   const serviceEndpoint = service.status === 'connected' ? localService.endpoint() : null
   const customClient = serviceEndpoint ? customSourcesClient(serviceEndpoint) : null
-  const custom = customClient
-    ? {
-        client: customClient,
-        // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存）。
-        onSaved: (saved: CustomSourceSummary) => {
-          setAdding(false)
-          customSourceStore.upsert(saved)
-          addCustomConnection(controller, saved.id, saved.name, true)
-        },
-      }
-    : undefined
+
+  const startAdding = () => {
+    setConnected(null)
+    setFromEntry(false)
+    setPick(null)
+    setFromCards(true)
+    setAdding(true)
+  }
+  // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
+  const connectKeyless = (provider: string) => {
+    const label = providers.find((item) => item.id === provider)?.name
+    const existing = connections.find((item) => item.provider === provider)
+    const connection =
+      existing ?? newConnection({ id: newConnectionId(), provider, name: defaultName(provider, 'live', label) })
+    if (!existing) {
+      const added = controller.connectionAction({ type: 'add', connection })
+      if (!added.ok) return setNotice(added.message)
+    }
+    const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
+    if (!result.ok) return setNotice(result.message)
+    setNotice(null)
+    setAdding(false)
+    succeed(connectionName(connection))
+  }
 
   const runTest = async (connection: Connection) => {
     setTesting(connection.id)
@@ -154,8 +187,8 @@ export function ConnectionList({
   return (
     <section className="kc-conn-list" aria-label={t`连接列表`}>
       <div className="kc-conn-list-head">
-        <p className="kc-conn-lead">{t`每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。`}</p>
-        <Button size="sm" variant="primary" disabled={adding} onClick={() => setAdding(true)}>
+        <p className="kc-conn-lead">{t`每个连接可以同时给行情和交易账户用。`}</p>
+        <Button size="sm" variant="primary" disabled={adding} onClick={startAdding}>
           <Plus aria-hidden="true" />
           {t`添加`}
         </Button>
@@ -170,17 +203,52 @@ export function ConnectionList({
           {notice}
         </p>
       )}
-      {adding && (
+      {connected && (
+        <p className="kc-okx-note is-ok" role="status">
+          {connected}
+        </p>
+      )}
+      {adding && pick === null && (
+        <ProviderCards
+          providers={providers}
+          custom={customClient !== null}
+          onCancel={() => setAdding(false)}
+          onPick={(provider) => {
+            if (provider === CUSTOM_PROVIDER || needsSecrets(provider)) setPick(provider)
+            else connectKeyless(provider)
+          }}
+        />
+      )}
+      {adding && pick === CUSTOM_PROVIDER && customClient && (
+        <section className="kc-conn-form" aria-label={t`添加连接`}>
+          <div className="kc-conn-form-wide">
+            <CustomSourceEditor
+              client={customClient}
+              editing={null}
+              onCancel={() => setPick(null)}
+              onSaved={(saved) => {
+                // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存，失败的原因写在表单里、列表不多一行）。
+                setAdding(false)
+                customSourceStore.upsert(saved)
+                addCustomConnection(controller, saved.id, saved.name, true)
+                succeed(saved.name)
+              }}
+            />
+          </div>
+        </section>
+      )}
+      {adding && pick !== null && pick !== CUSTOM_PROVIDER && (
         <ConnectionForm
-          mode={{ kind: 'add', provider: add?.provider }}
+          mode={{ kind: 'add', provider: pick }}
           providers={providers}
           vault={vaultState}
           controller={controller}
-          custom={custom}
-          onCancel={() => setAdding(false)}
+          onCancel={() => (fromCards ? setPick(null) : setAdding(false))}
           onDone={(id, warnings) => {
             setAdding(false)
             setSaved((current) => ({ ...current, [id]: warnings }))
+            const row = controller.store.state.prefs.connections.find((item) => item.id === id)
+            if (row) succeed(connectionName(row))
             void server.refresh()
           }}
         />
@@ -188,7 +256,7 @@ export function ConnectionList({
       {connections.length === 0 && !adding ? (
         <div className="kc-conn-empty" role="status">
           <b>{t`还没有连接`}</b>
-          <p>{t`点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。`}</p>
+          <p>{t`点「添加」，选一个提供方就能连。`}</p>
         </div>
       ) : (
         <ul className="kc-conn-rows">
@@ -266,6 +334,7 @@ export function ConnectionList({
                   )
                 }
                 onToggle={() => {
+                  setConnected(null)
                   // 点了连接 / 断开，之前的测试结果就过时了：收起来。
                   setTests(({ [connection.id]: _gone, ...rest }) => rest)
                   // 重新连上就重新试取一次（连着的自定义 API 的灯看这次的结果）。
