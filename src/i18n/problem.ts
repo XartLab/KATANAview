@@ -18,8 +18,9 @@ const isListValue = (value: unknown): value is ListValue =>
 const formatList = ({ list, type }: ListValue, locale: string) =>
   new Intl.ListFormat(locale, { style: 'narrow', type }).format(list)
 
+// 认 id：正式构建里 msg 宏会去掉 message 字段（Lingui 生产模式只留 id，译文从目录取），只认 message 的话嵌套的原因在打包产物里会显示成 [object Object]（#1678 跑 e2e 打包产物时发现）。
 const isProblem = (value: unknown): value is Problem =>
-  typeof value === 'object' && value !== null && 'message' in value && typeof (value as Problem).message === 'string'
+  typeof value === 'object' && value !== null && typeof (value as Problem).id === 'string'
 
 /** 服务说的原因（纯文字，不在目录里）：id 就是原文，没有译文时 Lingui 原样返回它。 */
 export const serverProblem = (text: string): Problem => ({ id: text, message: text })
