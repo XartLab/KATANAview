@@ -27,6 +27,8 @@ const SPECS: Record<string, InstrumentInput> = {
   [PERP]: { ref: PERP, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
   [ETH]: { ref: ETH, kind: 'linear', base: 'ETH', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
+const SPOT = 'BTCUSDT.OKX'
+SPECS[SPOT] = { ref: SPOT, kind: 'spot', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' }
 const T = Date.UTC(2026, 10, 7, 12, 0, 0)
 const IDENTITY: ExchangeIdentity = {
   provider: 'okx',
@@ -319,6 +321,17 @@ describe('gateway.reports：交易所账户写进台账', () => {
         positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
       }),
     )
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
+  it('现货不做持仓对账：台账里有现货成交、交易所没有持仓，不标「与交易所不符」', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({ fills: [fill({ instrument: SPOT, execId: 'S-1', qty: '0.001', price: '60000', time: T - 5000 })] }),
+    )
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 60_000 }))
     expect(accounts()[0]!.venue!.mismatch).toEqual([])
   })
 

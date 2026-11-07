@@ -1954,6 +1954,17 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
+  /**
+   * 平仓数量向下取整到品种的数量步长（#407 跟进）：现货买入扣币种手续费后，持仓是 0.00099899001 这种比步长更细的数，
+   * 原样发出去交易所会拒「不是步长的整数倍」。步长是 0（不校验）的品种不动；不足一个步长的零头平不了，当作没有仓位。
+   */
+  function floorToStep(qty: Dec, instrument: string): Dec {
+    const step = dec(ensureSpec(instrument)?.qtyStep ?? '0')
+    if (!step.gt(0)) return qty
+    const floored = qty.abs().div(step).integerValue(D.ROUND_DOWN).times(step)
+    return qty.isNegative() ? floored.negated() : floored
+  }
+
   /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
   function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
     if (!allowedBy(by)) return actorResult()
@@ -1965,7 +1976,7 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     if (account.positionMode === 'hedge') return closeLegs(account, instrument, reverse)
-    const held = dec(netQty(accountId, instrument))
+    const held = floorToStep(dec(netQty(accountId, instrument)), instrument)
     if (held.isZero())
       return reject(
         'position',
@@ -2049,7 +2060,7 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(account.id)
       .filter((row) => row.instrument === instrument && (row.leg === 'long' || row.leg === 'short'))
-      .filter((row) => !dec(row.qty).isZero())
+      .filter((row) => !floorToStep(dec(row.qty), instrument).isZero())
     if (held.length === 0)
       return reject(
         'position',
@@ -2065,7 +2076,7 @@ export function createGateway(deps: GatewayDeps) {
         instrument,
         side,
         type: 'market',
-        qty: canon(dec(row.qty).abs()),
+        qty: canon(floorToStep(dec(row.qty), instrument).abs()),
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
         comment: '平仓',
       })

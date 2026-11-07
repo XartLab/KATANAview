@@ -374,6 +374,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function derivedNet(account: Account): Map<string, { qty: string; avgPrice: string | null }> {
     const out = new Map<string, { qty: string; avgPrice: string | null }>()
     for (const row of ledger.derive().positions(account.id)) {
+      // 现货在交易所只有余额、没有持仓（OKX 现货模式；Nautilus 的现金账户也不跟场所对持仓）：不对账、不标不符（#407 跟进）
+      if (deps.ensureSpec(row.instrument)?.kind === 'spot') continue
       let signed = dec('0')
       for (const lot of row.lots) signed = lot.direction === 'long' ? signed.plus(lot.qty) : signed.minus(lot.qty)
       if (!signed.isZero()) out.set(row.instrument, { qty: canon(signed), avgPrice: row.avgPrice })
