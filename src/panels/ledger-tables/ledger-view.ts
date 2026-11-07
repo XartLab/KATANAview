@@ -2,6 +2,7 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
+import { connectionAccountName } from '../../connections/account-names'
 import {
   type AccountSummary,
   type PositionRow,
@@ -87,7 +88,15 @@ export const instrumentCode = (ref: string): string => parseSymbolRef(ref).code
 
 const read = <T>(ledger: Ledger, request: Parameters<Ledger['query']>[0]): T[] => ledger.query(request) as T[]
 
-export const readAccounts = (ledger: Ledger): Account[] => read<Account>(ledger, { kind: 'accounts' })
+/**
+ * 账户的显示名：交易所账户对得上连接的就叫连接的名字（account-names.ts，#1670），别的照台账里的。
+ * 所有读账户的表格与对话框都经它，所以持仓、订单、成交、账户表叫法一致；读它的组件要订阅 useAccountNamesVersion（useLedgerRead 已经订了）。
+ */
+export const readAccounts = (ledger: Ledger): Account[] =>
+  read<Account>(ledger, { kind: 'accounts' }).map((account) => {
+    const name = account.external ? connectionAccountName(account.external.ref) : undefined
+    return name === undefined || name === account.name ? account : { ...account, name }
+  })
 export const readSpecs = (ledger: Ledger): Map<string, InstrumentSpec> =>
   new Map(read<InstrumentSpec>(ledger, { kind: 'instruments' }).map((spec) => [spec.ref, spec]))
 export const readPositions = (ledger: Ledger): PositionRow[] => read<PositionRow>(ledger, { kind: 'positions' })

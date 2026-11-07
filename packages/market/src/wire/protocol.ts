@@ -392,13 +392,7 @@ export class WireError extends Error {
   readonly reason?: Reason
   readonly since?: Since
   readonly upstream?: Upstream
-  constructor(
-    code: ErrorCode | 'disconnected',
-    message: string,
-    reason?: Reason,
-    since?: Since,
-    upstream?: Upstream,
-  ) {
+  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since, upstream?: Upstream) {
     super(message)
     this.name = 'WireError'
     this.code = code

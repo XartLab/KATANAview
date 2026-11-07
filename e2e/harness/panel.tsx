@@ -40,6 +40,8 @@ import {
   type LocalServiceMonitor,
   type ServiceEndpoint,
 } from '../../src/connections/local-service'
+import { buildAccountNames, setAccountNames } from '../../src/connections/account-names'
+import { createConnectionVault } from '../../src/connections/connection-vault'
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
@@ -1106,6 +1108,8 @@ export type PanelHarness = {
   panelSymbol(symbol: string, id?: string): void
   /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
   setConnection(id: string, on: boolean): void
+  /** 照应用壳层的做法（shell/use-account-names.ts）：服务报的连接行（带 uid）加上给的连接，算出表格里交易所账户的显示名（#1670）。 */
+  publishAccountNames(connections: Parameters<typeof buildAccountNames>[0]): Promise<void>
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
@@ -1184,6 +1188,13 @@ const harness: PanelHarness = {
         newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
       ),
     })
+  },
+  publishAccountNames: async (accountConnections) => {
+    const endpoint = serviceMonitor?.endpoint()
+    if (!endpoint) throw new Error('测试台没连本机服务')
+    const result = await createConnectionVault(endpoint).list()
+    if (!result.ok) throw new Error(result.message)
+    setAccountNames(buildAccountNames(accountConnections, result.rows))
   },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,

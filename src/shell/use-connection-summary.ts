@@ -7,6 +7,7 @@ import { describeServiceStatus } from '../connections/connection-view'
 import { useDirectory, useServiceSources } from '../connections/data-sources'
 import type { ConsoleController } from '../workspace/store'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
+import { useAccountNamePublisher } from './use-account-names'
 import { useConnectionRows } from './use-connection-rows'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 
@@ -19,6 +20,8 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
   const sources = useServiceSources()
   const server = useConnectionRows()
   const account = useOkxAccount()
+  // 顶栏一直挂着，连接的名字与服务报的 uid 在这里凑齐：表格里的交易所账户显示连接名（#1670）。
+  useAccountNamePublisher(connections, server.rows)
   // 状态药丸要说真话：数据源出没出错只有真去取一次数据才知道（币安 451 这类能力声明可用、请求却被拒的情况）。
   // 连着数据源就拉一次品种目录（跟品种搜索共用同一份、一分钟内不重拉），拉失败会记进 source-health，连接状态就读得到。
   useDirectory(openSourceIds(connections))

@@ -174,6 +174,28 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   expect(order[0]).toContain('59,000')
   expect(order[0]).toMatch(/0\.02/)
 
+  // 显示连接的名字（#1670）：壳层把「服务报的 uid + 偏好里的连接名」放给面板读，持仓、订单、账户表都叫连接名；
+  // 连接改名跟着变，连接删了退回台账里的名字。
+  const named = (name: string) =>
+    [accounts, positions, orders].map((page) =>
+      page.evaluate(
+        (connections) => window.panelHarness.publishAccountNames(connections),
+        name === '' ? [] : [{ id: CONNECTION, name, provider: 'okx', env: 'demo' as const }],
+      ),
+    )
+  await Promise.all(named('OKX Paper'))
+  await expect(row.first()).toContainText('OKX Paper')
+  await expect(dataRows(positions).nth(1)).toContainText('OKX Paper')
+  await expect(dataRows(orders).first()).toContainText('OKX Paper')
+  expect((await rowTexts(positions))[1]).not.toContain(ACCOUNT_NAME)
+  await Promise.all(named('OKX 改名后'))
+  await expect(dataRows(positions).nth(1)).toContainText('OKX 改名后')
+  await expect(dataRows(orders).first()).toContainText('OKX 改名后')
+  await Promise.all(named(''))
+  await expect(dataRows(positions).nth(1)).toContainText(ACCOUNT_NAME)
+  await expect(dataRows(orders).first()).toContainText(ACCOUNT_NAME)
+  await expect(row.first()).toContainText(ACCOUNT_NAME)
+
   // 断开：账户面板、持仓表、订单表都标「数据可能过期」，记录一条不少
   await connection(accounts, handoff, 'disconnect')
   await expect(row.first().locator('.kc-acc-stale')).toHaveText('数据可能过期', { timeout: 20_000 })

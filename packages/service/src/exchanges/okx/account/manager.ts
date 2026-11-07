@@ -209,6 +209,11 @@ export type ConnectionStatus = {
   connected: boolean
   /** 账户通道现在被哪个连接占着（连上了但没轮到的那些才有）。 */
   heldBy?: string
+  /**
+   * 这个连接对应的 OKX 账户 uid（#1670）：界面按它把台账里的交易所账户（ref 是 okx:<uid>:<env>）对回连接，表格里显示连接的名字。
+   * 来自这一次服务运行里验过密钥（保存）或连上账户通道时读到的；服务重启后、还没验过也没连过的连接没有。
+   */
+  uid?: string
   /** 只有接着的那个读得到。 */
   config: AccountState['config']
   warnings: Message[]
@@ -293,6 +298,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // 台账回报：账户通道上现在这个交易所账户（快照报过才有），断开时据它标「断开」
   let ledgerSink: ExchangeLedgerSink | null = null
+  // 每个连接最近知道的账户 uid（保存时验过、连上时读到）；只在内存里，不进保险箱。
+  const uids = new Map<string, string>()
   let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
@@ -316,6 +323,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   const reportSnapshot = () => {
     const config = state.config
+    if (config && activeId !== null) uids.set(activeId, config.uid)
     if (!ledgerSink || !config) return
     reported = { uid: config.uid, env: 'demo', hedge: isHedge(config) }
     const snapshotState = state
@@ -795,10 +803,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
     const active = item.id === activeId
     const connected = wanted.includes(item.id)
+    const uid = uids.get(item.id)
     return {
       id: item.id,
       provider: item.provider,
       env: item.env,
+      ...(uid === undefined ? {} : { uid }),
       stored: 'ok',
       active,
       connected,
@@ -911,6 +921,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         }
         // 每个存下的连接的账户都进台账（决策 7）：验过密钥就知道 uid，账户先以「断开」进去，已有的不动。
         ledgerSink?.link(identityOf(verdict.uid, record.env), 'ensure', false)
+        uids.set(id, verdict.uid)
         // 换密钥：它正连着的话，用新密钥重连；没连的只是存下，不打开通道。
         reselect(wanted.includes(id) ? id : undefined)
         const row = store.list().find((item) => item.id === id)
@@ -941,6 +952,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     clear: (id) =>
       serial(async () => {
         store.remove(id)
+        uids.delete(id)
         wanted = wanted.filter((entry) => entry !== id)
         reselect()
       }),

@@ -75,8 +75,17 @@ describe('连接的保险箱调用', () => {
     const body = {
       vault: { state: 'ready' },
       connections: [
-        { id: 'c1', stored: 'ok', active: true, connected: true, link: 'live', warnings: ['有交易权限'], config: null },
-        { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', warnings: [] },
+        {
+          id: 'c1',
+          stored: 'ok',
+          active: true,
+          connected: true,
+          link: 'live',
+          uid: '7700123456',
+          warnings: ['有交易权限'],
+          config: null,
+        },
+        { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', uid: 7, warnings: [] },
       ],
     }
     const vault = createConnectionVault(endpoint, (() => reply(200, body)) as unknown as typeof fetch)
@@ -84,7 +93,15 @@ describe('连接的保险箱调用', () => {
       ok: true,
       vault: { state: 'ready' },
       rows: [
-        { id: 'c1', stored: 'ok', active: true, connected: true, link: 'live', warnings: ['有交易权限'] },
+        {
+          id: 'c1',
+          stored: 'ok',
+          active: true,
+          connected: true,
+          link: 'live',
+          uid: '7700123456',
+          warnings: ['有交易权限'],
+        },
         { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', warnings: [] },
       ],
     })

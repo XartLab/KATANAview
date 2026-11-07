@@ -12,6 +12,7 @@ import {
   positionOpenPnl,
 } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
+import { setAccountNames } from '../../connections/account-names'
 import {
   DASH,
   accountCell,
@@ -70,6 +71,38 @@ const snapshot = (ledger: Ledger) => ({
   summaries: readSummaries(ledger),
   positions: readPositions(ledger),
   specs: readSpecs(ledger),
+})
+
+describe('账户的显示名（#1670）', () => {
+  // 只读 accounts 的台账：账户名是服务写的「OKX <uid>」，external.ref 是 okx:<uid>:<env>。
+  const account = (id: string, name: string, external: { provider: string; ref: string } | null) => ({
+    id,
+    name,
+    external,
+  })
+  const stub = {
+    query: () => [
+      account('a1', 'OKX 7700123456', { provider: 'okx', ref: 'okx:7700123456:demo' }),
+      account('a2', 'OKX 99', { provider: 'okx', ref: 'okx:99:demo' }),
+      account('a3', '手工', null),
+    ],
+  } as unknown as Ledger
+  const names = () => readAccounts(stub).map((item) => item.name)
+
+  it('对得上连接的交易所账户显示连接名；对不上的、手工账户照台账里的；连接改名后跟着变', () => {
+    try {
+      expect(names()).toEqual(['OKX 7700123456', 'OKX 99', '手工'])
+      setAccountNames(new Map([['okx:7700123456:demo', 'OKX Paper']]))
+      expect(names()).toEqual(['OKX Paper', 'OKX 99', '手工'])
+      setAccountNames(new Map([['okx:7700123456:demo', '我的模拟盘']]))
+      expect(names()[0]).toBe('我的模拟盘')
+      // 连接删了：退回台账里的名字
+      setAccountNames(new Map())
+      expect(names()[0]).toBe('OKX 7700123456')
+    } finally {
+      setAccountNames(new Map())
+    }
+  })
 })
 
 describe('账户表的行', () => {

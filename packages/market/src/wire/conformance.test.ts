@@ -217,13 +217,10 @@ describe('一致性：请求', () => {
 
 describe('一致性：上游的结构化原因（#1670）', () => {
   const upstreamFailure = (error: Error) =>
-    createHarness({ directoryError: error })
-      .remote()
-      .directory!()
-      .then(
-        () => null,
-        (failure: unknown) => failure,
-      )
+    createHarness({ directoryError: error }).remote().directory!().then(
+      () => null,
+      (failure: unknown) => failure,
+    )
 
   it('数据源抛的错带 upstream（交易所码、HTTP 状态）：随 error 帧到前端，message 照旧原样', async () => {
     const error = Object.assign(new Error('币安不允许这个网络所在的地区访问（HTTP 451）'), {

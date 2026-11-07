@@ -77,7 +77,8 @@ describe('服务发来的帧（前端一侧宽松地读）', () => {
   })
 
   it('error 帧的 upstream（交易所码、HTTP 状态）读出来；形状不对丢掉（#1670）', () => {
-    const frame = (upstream: string) => `{"type":"error","id":"1","code":"source_error","message":"m","upstream":${upstream}}`
+    const frame = (upstream: string) =>
+      `{"type":"error","id":"1","code":"source_error","message":"m","upstream":${upstream}}`
     expect(parseServerFrame(frame('{"code":"http:451","status":451}'))).toMatchObject({
       upstream: { code: 'http:451', status: 451 },
     })
