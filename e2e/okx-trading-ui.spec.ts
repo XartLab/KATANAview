@@ -217,9 +217,7 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
   await settings.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
   await settings.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
   await settings.getByRole('button', { name: '保存' }).click()
-  // 密钥补上以后重连一次（断开再连接）
-  await row2.getByRole('button', { name: '断开 OKX 模拟盘' }).click()
-  await row2.getByRole('button', { name: '连接 OKX 模拟盘' }).click()
+  // 连接是开着的：密钥补上保存，账户通道自己打开，不用断开再连
   await expect(row2.getByRole('img', { name: '能否下单：可以下单', exact: true })).toBeVisible({ timeout: 20_000 })
   await again.keyboard.press('Escape')
   await again.getByRole('tab', { name: /^订单/ }).click()

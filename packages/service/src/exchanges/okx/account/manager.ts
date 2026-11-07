@@ -442,7 +442,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               ? { ok: true }
               : trade === null
                 ? { ok: false, reason: { code: 'source_unsupported', text: TRADING_READ_ONLY } }
-                : off('error', NO_TRADE_PERMISSION),
+                : // 只读的密钥不是故障：灯是灰的「不可用」，原因写在行里（同没有场所的账户）
+                  { ok: false, reason: { code: 'source_unsupported', text: NO_TRADE_PERMISSION } },
         }
       }
     }
