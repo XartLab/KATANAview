@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
+import { setConnectionGatedSources } from './connection-gate'
 
 // 统一的「连接」对象（#1455 实现决定 1，#1457）：一个提供方（交易所、行情源）的一份连接设置，行情和交易账户共用。
 // 免 key 的公开行情（币安公开行情等）也是列表里的一行，字段为空。参照 ATAS X 连接管理器（help.atas.net，2026-10-30 读）：
@@ -225,7 +226,6 @@ export function decodeConnections(value: unknown): Connection[] {
 // ---- 开着的数据源 ----
 
 let lastIds: readonly string[] = []
-let lastGated: ReadonlySet<string> = new Set()
 
 /**
  * 现在连着的连接供数的数据源 id（去重，按连接的顺序）。面板、告警这些只关心「哪些数据源开着」的地方都读它；
@@ -233,7 +233,7 @@ let lastGated: ReadonlySet<string> = new Set()
  * 自定义 API 连接供的是服务里它自己的那个只供表格的源（service:<fields.source>）：连着才在里面，断开了数据层就不再选它（#1658）。
  */
 export function openSourceIds(connections: readonly Connection[]): readonly string[] {
-  lastGated = new Set(connections.flatMap((item) => customSourceId(item) ?? []))
+  setConnectionGatedSources(new Set(connections.flatMap((item) => customSourceId(item) ?? [])))
   const ids = [
     ...new Set(connections.filter((item) => item.on).map((item) => customSourceId(item) ?? sourceIdOf(item))),
   ]
@@ -246,12 +246,6 @@ const customSourceId = (connection: Connection): string | null => {
   const source = customSourceOf(connection)
   return source === null ? null : `service:${source}`
 }
-
-/**
- * 有连接行管着的自定义数据源 id（连着与否都算）：它们是只供表格的源，别的这类源（A 股公开数据）服务报了就能用，
- * 这些要连接开着才能用。读的是最近一次 openSourceIds 看到的连接列表。
- */
-export const connectionGatedSources = (): ReadonlySet<string> => lastGated
 
 /** 打开（或关掉）这个数据源的连接，返回新的列表。关掉记为手动断开；打开时没有对应的连接就新建一个（默认设置，免 key 的才会有）。 */
 export function withSourceOn(

@@ -2,7 +2,7 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { servesBars, type DatasetSpec, type RemoteSource } from '@katanaview/market/wire'
 import { translateText } from '../i18n/translate-message'
-import { connectionGatedSources } from './connection'
+import { connectionGatedSources } from './connection-gate'
 import { now } from './clock'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
