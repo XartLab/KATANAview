@@ -192,6 +192,7 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
   return {
     id: QMT_VENUE_ID,
     provider: 'qmt',
+    amendInPlace: false,
     source: options.source,
     tifs: ['GTC'],
     check: (account) => {

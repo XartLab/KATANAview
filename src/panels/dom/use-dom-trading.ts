@@ -15,7 +15,7 @@ import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/l
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import type { DomAction, DomOrderMark } from './dom-orders'
 import { clickOrder } from './dom-orders'
-import { canAmend, orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
+import { orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
 
 // 盘口点价下单的状态与动作（#1700）。账户、下单、改单、撤单都经 host.execution（唯一入口，决策记录 0016、0029），
 // 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「一键交易」开关决定弹不弹确认框（共用下单面板的确认框与开关）。
@@ -123,7 +123,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
       const order = live.find((item: Order) => item.id === id)
       if (!order) continue
       const field = order.type === 'limit' ? 'price' : 'stopPrice'
-      if (canAmend(account)) {
+      if (host.execution.canAmend(account)) {
         void noteResult(chart, host.execution.amend(id, { [field]: price }))
         continue
       }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Order } from '@katanaview/ledger'
-import { canAmend, orderMarks, priceOfTicks, qtyPresets, ticksOfPrice } from './dom-trading'
+import { orderMarks, priceOfTicks, qtyPresets, ticksOfPrice } from './dom-trading'
 
 const order = (patch: Partial<Order>): Order =>
   ({
@@ -57,11 +57,5 @@ describe('盘口点价的纯函数', () => {
     ])
     expect(qtyPresets(undefined, 0.001)[0]).toEqual({ label: 'min', qty: '0.001' })
     expect(qtyPresets(undefined, undefined)).toEqual([])
-  })
-
-  it('QMT 账户不支持改单（撤了重下），OKX 支持', () => {
-    expect(canAmend({ external: { provider: 'okx', ref: 'x' } })).toBe(true)
-    expect(canAmend({ external: { provider: 'qmt', ref: 'x' } })).toBe(false)
-    expect(canAmend({ external: null })).toBe(true)
   })
 })

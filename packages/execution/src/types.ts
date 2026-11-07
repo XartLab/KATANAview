@@ -267,6 +267,8 @@ export type Venue = {
   readonly source: AccountSource
   /** 这个场所支持的有效期（#407 第 7 条）；不给只有 GTC。 */
   readonly tifs?: readonly Tif[]
+  /** 能不能原地改单（改价、改量）；不给按能算。QMT 只能撤了重下，声明 false；界面据此决定拖单改价走改单还是撤了重下（#1702）。 */
+  readonly amendInPlace?: boolean
   /** 括号单的止盈止损由交易所侧挂（随入场单的 bracket 一起发），网关不对出场单单独 submit。回放场所自己模拟，不声明。 */
   readonly nativeBracket?: boolean
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
