@@ -133,6 +133,7 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
+import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
@@ -341,6 +342,8 @@ const port: PaintPort = paintWorker ?? {
 // 跟应用一样：开发里 window.katanaPaint 读画图 Worker 里量的「标脏到画完」（docs/contributing/testing.md）。
 const paintClient = createPaintClient(port)
 Object.assign(window, { katanaPaint: paintClient })
+// 市场深度的画法交给页面里的测试用（e2e/dom-contrast.spec.ts 把真的 drawDom 画到一块真画布上读像素）：打包产物里不能像开发服务器那样动态引源码路径。
+Object.assign(window, { harnessDomDraw: domDraw })
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
   source: (id) => {

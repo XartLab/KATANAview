@@ -43,7 +43,7 @@ OKX 与 Binance 的 REST 和 WebSocket 共用一个全局代理设置（#1609）
 
 开发、构建、单测走 [Vite+](https://viteplus.dev)（`vp`，#188）：一个依赖里打包了 Vite、Vitest、Oxlint、Oxfmt。脚本照旧用
 `pnpm dev` / `pnpm build` / `pnpm test`，里面调的是 `vp dev` / `vp build` / `vp test`；单测从 `vite-plus/test` 引 `describe`、`expect`、`vi`，
-配置从 `vite-plus` 引 `defineConfig`。`pnpm exec vp preview` 只能看打包产物的静态外观，连不上本机服务（浏览器只在开发服务器里发现服务，见 [本机服务](../architecture/local-service.md)）；要看行情用 `pnpm dev:all`。`pnpm exec vp toolchain` 看各工具的版本。
+配置从 `vite-plus` 引 `defineConfig`。`pnpm exec vp preview` 看打包产物，服务起着时它也能找到本机服务（交接中间件在预览服务器里也有，产物里没有，见 [本机服务](../architecture/local-service.md)）；要看行情用 `pnpm dev:all`。`pnpm exec vp toolchain` 看各工具的版本。
 
 版本钉在 `pnpm-workspace.yaml` 的 `catalog`（`vite` 换成 Vite+ 自带的 `@voidzero-dev/vite-plus-core`，插件的 vite 对等依赖也指向它）。
 `packages/chart` 要能单独成仓库，它的 `package.json` 里写明版本，升级时一起改。升级照 Vite+ 的做法：改了版本后跑

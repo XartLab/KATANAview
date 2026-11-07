@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
+import { resolve } from 'node:path'
 import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
 import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, toGlobs } from './e2e/app-specs'
 import {
@@ -28,10 +29,21 @@ const group = process.env.E2E_GROUP
 if (group !== undefined && group !== 'panel' && group !== 'app')
   throw new Error(`E2E_GROUP 只认 panel 或 app，收到 ${group}`)
 
+// 默认跑打包产物（#1678）：先 scripts/e2e-build.mjs 打包（源码没变就跳过），再 vp preview 给页面；预览服务器也挂本机服务的交接中间件
+// （scripts/service-handoff-plugin.ts 的 configurePreviewServer）。开发服务器一页要拉约 1500 个不打包的模块、渲染进程约 1.2 GB，同一页连开几次就 Page crashed。
+// E2E_DEV=1 才连开发服务器：本地改一点跑一个 spec，不必先打包。
+const dev = process.env.E2E_DEV === '1'
+// 产物目录给绝对路径：测试台的 vite 根是 e2e/harness，相对路径会落到那下面（目录约定在 scripts/e2e-build.mjs）。
+const outDir = (target: string) => resolve('node_modules', '.cache', 'katana-e2e', target)
+// 打包要时间（2 核机器上冷打一份约半分钟），webServer 默认 60 秒的等待不够。
+const BUILD_TIMEOUT = 5 * 60_000
 const panelServer = {
-  command: 'vp dev --config e2e/vite.config.ts',
+  command: dev
+    ? 'vp dev --config e2e/vite.config.ts'
+    : `node scripts/e2e-build.mjs harness && vp preview --config e2e/vite.config.ts --outDir ${outDir('harness')}`,
   url: `http://127.0.0.1:${port}/panel.html`,
   reuseExistingServer: false,
+  timeout: dev ? undefined : BUILD_TIMEOUT,
 }
 const serviceServer = {
   command: 'node --no-warnings --experimental-strip-types packages/service/src/standalone.ts',
@@ -53,9 +65,12 @@ const serviceServer = {
 }
 // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
 const appServer = {
-  command: `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
+  command: dev
+    ? `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`
+    : `node scripts/e2e-build.mjs app && vp preview --config e2e/vite.app.config.ts --outDir ${outDir('app')}`,
   url: `${APP_ORIGIN}/`,
   reuseExistingServer: false,
+  timeout: dev ? undefined : BUILD_TIMEOUT,
 }
 // 面板的测试一律经服务收行情（#324），一个服务进程跑完整个 e2e，每个用例一条车道（独立 token、独立时钟），两个缩放项目、所有 worker 共用。
 const servers =
