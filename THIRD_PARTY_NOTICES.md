@@ -76,6 +76,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 - **Nasdaq 经济日历**：[`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) 从 [OpenBB](https://github.com/OpenBB-finance/OpenBB) 移植为 TypeScript（Apache License 2.0，Copyright (c) 2021-2026 OpenBB Inc.；2026-10-26 查阅 `develop` 分支，commit `7df7d0c`）。上游 `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` 提供每日一次请求、行字段、`&nbsp;` 处理及缺失时间的行处理；`openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py` 提供请求头和 `rCode` 检查。文件头部标明上游路径与改动（`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`）；许可证文本位于同目录的 [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt)。OpenBB 没有 NOTICE 文件，本项目不依赖 OpenBB。
 
+- **QMT 桥**：[`bridges/qmt/katanaqmt/`](bridges/qmt/katanaqmt) 以 [2233admin/qmtcli](https://github.com/2233admin/qmtcli)（MIT，Copyright (c) 2026 2233admin；2026-11-07 查阅 `main`，commit `ad500c6`）为底：`xt_adapter.py` 沿用它 `gateway.py` 里 xtquant SDK 路径的发现、`XtQuantTrader` 的启动与订阅顺序、`order_stock` / `cancel_order_stock` 的调用写法（撤销前的版本），`auth.py` 与 `core.py` 的「默认锁住、令牌逐笔授权、审计」是针对它 2026-10-19 的未授权测试单（改只读的提交说明）新写的。委托回调的做法参考 [vnpy/vnpy_xt](https://github.com/vnpy/vnpy_xt)（MIT，2026-11-07 读，没有复制代码）。文件头标 `AGPL-3.0-only AND MIT`；许可证文本在 [`bridges/qmt/LICENSE-qmtcli.txt`](bridges/qmt/LICENSE-qmtcli.txt)。xtquant 是迅投的专有包，不随本仓库分发，由用户从 QMT 客户端或 PyPI 装。
+
 本仓库没有其他收录的第三方源代码。仓库不包含 TradingView Charting Library 或其授权供应商包。TradingView、ATAS 和 OpenMarket 仅作为行为与布局参考；仓库规则要求阅读并测量这些产品，不复制其代码或素材。符合 AGPL-3.0 兼容许可证的开源项目代码可以移植；新增时须在本节列明来源与许可证。
 
 ## 参照的规范（不含其代码）

@@ -34,6 +34,7 @@
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",
     "i18n:extract": "node scripts/i18n-extract.mjs",
     "test:quick": "node scripts/test-quick.mjs",
+    "test:qmt-bridge": "python3 -B -m unittest discover -s bridges/qmt/tests -t bridges/qmt",
     "merge:main": "node scripts/merge/merge-main.mjs",
     "merge:batch": "node scripts/merge/merge-batch.mjs",
     "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:scratchpad && pnpm lint:i18n && vp test run && pnpm lint:packs",
