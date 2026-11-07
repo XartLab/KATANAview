@@ -62,13 +62,13 @@ describe('parseOkxApiPaste', () => {
     })
   })
 
-  it('缺备注名、备注名为空、缺权限：照样解析，当作只读', () => {
+  it('缺备注名、备注名为空、缺权限：照样解析；没有权限行不知道有没有交易权限（null），不下结论', () => {
     expect(parseOkxApiPaste(`apikey = "${KEY}" secretkey = "${SECRET}"`)).toEqual({
       apiKey: KEY,
       apiSecret: SECRET,
       remark: undefined,
       canWithdraw: false,
-      canTrade: false,
+      canTrade: null,
     })
     expect(parseOkxApiPaste(`apikey = "${KEY}" secretkey = "${SECRET}" 备注名 = ""`)?.remark).toBeUndefined()
   })

@@ -374,6 +374,11 @@ test('粘贴：带提现权限当场提示关掉、没有交易权限写明只�
   for (const label of ['API Key', 'Secret', 'Passphrase'])
     await expect(f.getByLabel(label, { exact: true })).toHaveValue('')
 
+  // 粘贴的文字里没有权限行：不知道有没有交易权限，验证之前不下结论
+  await pasteInto(page, `apikey = "${FAKE_CREDENTIALS.apiKey}" secretkey = "${FAKE_CREDENTIALS.apiSecret}"`)
+  await expect(f.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
+  await expect(f).not.toContainText('只能看，不能下单')
+  await expect(f.getByRole('alert')).toHaveCount(0)
   // 只有读取权限：写明只能看、不能下单（不是警告）
   await pasteInto(page, okxPaste('只读的', '读取'))
   await expect(f.getByRole('status').filter({ hasText: '只能看，不能下单' })).toBeVisible()

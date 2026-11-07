@@ -95,7 +95,9 @@ export function ConnectionForm({
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
   const [secrets, setSecrets] = useState(EMPTY_SECRETS)
   // 粘贴框的结果：认不出，或填好了（带提现权限要提醒关掉；没有交易权限只能看、不能下单）。
-  const [pasteResult, setPasteResult] = useState<'failed' | { canWithdraw: boolean; canTrade: boolean } | null>(null)
+  const [pasteResult, setPasteResult] = useState<'failed' | { canWithdraw: boolean; canTrade: boolean | null } | null>(
+    null,
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<FormError | null>(null)
   // 出错了：滚到错误旁边；错在哪个输入就把焦点给它（读屏也会读到 aria-invalid 与说明）。
@@ -248,7 +250,7 @@ export function ConnectionForm({
               {t`这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。`}
             </p>
           )}
-          {pasteResult !== null && pasteResult !== 'failed' && !pasteResult.canTrade && (
+          {pasteResult !== null && pasteResult !== 'failed' && pasteResult.canTrade === false && (
             <p className="kc-okx-note kc-conn-form-wide" role="status">
               {t`只能看，不能下单：要下单请给这把密钥加「交易」权限。`}
             </p>

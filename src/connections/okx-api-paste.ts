@@ -13,8 +13,8 @@ export type OkxApiPaste = {
   remark: string | undefined
   /** 权限里带「提现」：泄露后能把钱转走，要提醒用户关掉。 */
   canWithdraw: boolean
-  /** 权限里带「交易」：没有它这把密钥只能看，不能下单（#407）。 */
-  canTrade: boolean
+  /** 权限里带「交易」：没有它这把密钥只能看，不能下单（#407）。粘贴的文字里没有权限行是 null：不知道，不下结论，验证后按服务读到的权限再说。 */
+  canTrade: boolean | null
 }
 
 type Field = 'apiKey' | 'apiSecret' | 'remark' | 'permissions' | 'ip'
@@ -70,6 +70,6 @@ export function parseOkxApiPaste(text: string): OkxApiPaste | null {
     apiSecret,
     remark: found.remark ? found.remark : undefined,
     canWithdraw: /提现|withdraw/iu.test(found.permissions ?? ''),
-    canTrade: /交易|trade/iu.test(found.permissions ?? ''),
+    canTrade: found.permissions === undefined ? null : /交易|trade/iu.test(found.permissions),
   }
 }
