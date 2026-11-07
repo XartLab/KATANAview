@@ -1190,8 +1190,8 @@ const harness: PanelHarness = {
     })
   },
   publishAccountNames: async (accountConnections) => {
-    const endpoint = serviceMonitor?.endpoint()
-    if (!endpoint) throw new Error('测试台没连本机服务')
+    const endpoint = await (window as DiscoverWindow).katanaDiscover?.()
+    if (!endpoint) throw new Error('测试没给本机服务的地址（katanaDiscover）')
     const result = await createConnectionVault(endpoint).list()
     if (!result.ok) throw new Error(result.message)
     setAccountNames(buildAccountNames(accountConnections, result.rows))
