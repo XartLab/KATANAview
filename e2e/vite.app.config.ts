@@ -9,5 +9,7 @@ import { APP_PORT } from './local-service-support.ts'
 
 export default mergeConfig(root, {
   define: e2eEnvDefine,
+  // 不压缩：几条测试读类名（error.constructor.name）与 CSS 变量的原写法（#ffffff 不是 #fff），压缩会改掉；也让打包更快。
+  build: { minify: false, cssMinify: false },
   preview: { host: '127.0.0.1', port: APP_PORT, strictPort: true },
 })

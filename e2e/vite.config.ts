@@ -49,6 +49,9 @@ export default defineConfig({
   server: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
   preview: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
   build: {
+    // 不压缩（同 e2e/vite.app.config.ts）：几条测试读类名（error.constructor.name）与 CSS 变量的原写法（#ffffff 不是 #fff），压缩会改掉；也让打包更快。
+    minify: false,
+    cssMinify: false,
     rollupOptions: {
       input: Object.fromEntries(pages.map((page) => [page, resolve(import.meta.dirname, 'harness', `${page}.html`)])),
     },
