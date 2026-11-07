@@ -137,7 +137,7 @@ async function connectAndOpenDom(page: Page) {
     .click()
 }
 
-test('盘口点价下单：点价挂单、拖动改价、撤单、止损被拒、撤全部、成交出持仓；锁着只许减仓（撤单、平仓可用，下新单不可用）', async ({
+test('盘口点价下单：点价挂单、拖动改价、撤单、止损（条件单）改价撤单、撤全部、成交出持仓；锁着只许减仓（撤单、平仓可用，下新单不可用）', async ({
   page,
 }) => {
   test.setTimeout(300_000)
@@ -265,9 +265,40 @@ test('盘口点价下单：点价挂单、拖动改价、撤单、止损被拒�
   await expect(dom).not.toHaveAccessibleDescription(/我的挂单/, { timeout: 20_000 })
   await expect.poll(() => mineInk(59965)).toBe(0)
 
-  // 4. 市价另一侧：卖单列点买价下方 59995 是卖止损，OKX 现在不支持条件单，被网关拒，交易条写出原因，没有新的下单请求
+  // 4. 市价另一侧：卖单列点买价下方 59995 是卖止损，走 OKX 条件单（order-algo，触发后市价），不走普通下单；
+  //    委托表与盘口都显示它，拖到 59990 走 amend-algos，点叉走 cancel-algos
   await click('卖单', 59995)
-  await expect(bar.getByRole('alert')).toContainText('条件单', { timeout: 20_000 })
+  await confirm('卖出')
+  await expect.poll(() => writes('/api/v5/trade/order-algo').length, { timeout: 20_000 }).toBe(1)
+  expect(writes('/api/v5/trade/order-algo')[0]!.body).toMatchObject({
+    instId: INST,
+    side: 'sell',
+    ordType: 'trigger',
+    triggerPx: '59995',
+    orderPx: '-1',
+    sz: '1',
+  })
+  expect(writes('/api/v5/trade/order')).toHaveLength(1)
+  await expect(dom).toHaveAccessibleDescription(/我的挂单：卖 止损 0\.01 @ 59995\.0/, { timeout: 20_000 })
+  await expect.poll(async () => (await rowsOf(orders)).join('\n'), { timeout: 20_000 }).toMatch(/59,995/)
+  {
+    const g = await geometry()
+    const c = await g.column('我的挂单')
+    await page.mouse.move(c.mid - 20, g.y(59995))
+    await page.mouse.down()
+    await page.mouse.move(c.mid - 20, g.y(59990), { steps: 4 })
+    await page.mouse.up()
+  }
+  await expect.poll(() => writes('/api/v5/trade/amend-algos').length, { timeout: 20_000 }).toBe(1)
+  expect(writes('/api/v5/trade/amend-algos')[0]!.body).toMatchObject({ newTriggerPx: '59990' })
+  await expect(dom).toHaveAccessibleDescription(/卖 止损 0\.01 @ 59990\.0/, { timeout: 20_000 })
+  {
+    const g = await geometry()
+    const c = await g.column('我的挂单')
+    await page.mouse.click(c.left + c.width - 8, g.y(59990))
+  }
+  await expect.poll(() => writes('/api/v5/trade/cancel-algos').length, { timeout: 20_000 }).toBe(1)
+  await expect(dom).not.toHaveAccessibleDescription(/我的挂单/, { timeout: 20_000 })
   expect(writes('/api/v5/trade/order')).toHaveLength(1)
 
   // 5. 挂两张买单（59975、59965），撤全部：两张都撤

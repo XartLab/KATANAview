@@ -39,7 +39,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 
 | 阶段 | 做什么 | 现状 |
 |---|---|---|
-| 下单 | `place`；括号单（入场 + 止盈 + 止损，一边成交另一边撤）；回放场所里模拟，OKX 用交易所侧的 `attachAlgoOrds` | 回放：已落地（0016 的 `place`、`matching.ts`，现在在服务里）；OKX 模拟盘：已落地（#407：限价 / 市价、有效期 GTC / IOC / FOK / post_only、净持仓只减仓、双向持仓带 `posSide`、`attachAlgoOrds` 括号单进台账子单；张数不是 `lotSz` 整数倍在网关前拒） |
+| 下单 | `place`；括号单（入场 + 止盈 + 止损，一边成交另一边撤）；回放场所里模拟，OKX 用交易所侧的 `attachAlgoOrds` | 回放：已落地（0016 的 `place`、`matching.ts`，现在在服务里）；OKX 模拟盘：已落地（#407：限价 / 市价；止损、止损限价走 OKX 条件单 `order-algo`（`ordType: trigger`，触发后市价或限价，#1702），进台账是挂着的止损单，撤走 `cancel-algos`、改触发价走 `amend-algos`，发出后没回话按 `algoClOrdId` 查 `GET /trade/order-algo` 核实，触发出来的单靠 `algoClOrdId` 认领回这张止损单，条件单不能同时带止盈止损；有效期 GTC / IOC / FOK / post_only、净持仓只减仓、双向持仓带 `posSide`、`attachAlgoOrds` 括号单进台账子单；张数不是 `lotSz` 整数倍在网关前拒） |
 | 改单 / 撤单 | `amend`、`cancel`、`cancelAll`；图上拖线改价、盘口（`src/panels/dom/`，#1700）拖单改价走 `amend`（场所不支持改单的账户由盘口撤了重下，先预检再撤；能不能原地改单是场所的能力 `Venue.amendInPlace`，网关经 `trading.watch` 的 `venues[].amend` 报给界面，#1702），持仓上的保护单改价走 `setProtection` | 已落地（回放）；见 0016 与 [decisions.md](../../decisions.md) 里回放交易的条目 |
 | 平仓 / 反手 / 全平 | `close`、`reverse`、`flatten`（一批（账户，品种）各自走 `close`，某条平不掉不影响别的，每条结果在 `legs` 里） | 已落地（0016，#349） |
 | 回报 | 场所把委托状态和成交回给 Gateway，Gateway 经台账适配器写入口写进台账（`order.update` 只由适配器发）；界面读台账 | 已落地（回放） |

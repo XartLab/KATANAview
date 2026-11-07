@@ -6,7 +6,7 @@
 // 所以它能证明「我们按这套规则签名、按这套格式读，对了」，证明不了「OKX 真的是这套」，后者要本机用模拟盘密钥实测。
 // 只在开发 / 测试入口出现（依赖规则 service-dev-only-via-dev-entry、no-sim-in-product；打包产物另有标记检查）。
 //
-// 它收 GET；写请求只认下单、撤单、改单、撤算法单（#407：POST /trade/order、cancel-order、amend-order、cancel-algos），别的写请求回 405 并记下
+// 它收 GET；写请求只认下单、撤单、改单、条件单（#407、#1702：POST /trade/order、cancel-order、amend-order、order-algo、amend-algos、cancel-algos），别的写请求回 405 并记下
 // （测试用它证明账户只读那条线上没有下单路径）。下单的撮合是假的：最新价是 lastPrice，市价与跨价的限价立即成交，挂着的限价单留着等测试调 fill。
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
@@ -32,6 +32,8 @@ const TRADE_WRITES = new Set([
   '/api/v5/trade/cancel-order',
   '/api/v5/trade/amend-order',
   '/api/v5/trade/cancel-algos',
+  '/api/v5/trade/order-algo',
+  '/api/v5/trade/amend-algos',
 ])
 
 export type PrivateChannel = 'account' | 'positions' | 'orders'
@@ -129,9 +131,16 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     sz: string
     parent: string
     state: string
+    /** 单独下的条件单（order-algo，#1702）才有：触发价、触发后的委托价（'-1' 市价）、只减仓、算法单号。 */
+    algoId?: string
+    triggerPx?: string
+    orderPx?: string
+    reduceOnly?: boolean
   }
   const algos = new Map<string, Algo>()
   let tradeSeq = 0
+  /** 条件单的算法单号单独数，不占普通委托的 FO 序号（测试里按 FO<n> 认委托）。 */
+  let algoSeq = 0
 
   const detail = (ccy: string, eq: string): OkxBalanceDetailRaw => ({
     ccy,
@@ -249,6 +258,27 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           (item) => (query.clOrdId !== undefined && item.clOrdId === query.clOrdId) || item.ordId === query.ordId,
         )
         return found ? ok([found]) : { status: 200, text: body('51603', 'Order does not exist') }
+      }
+      case '/api/v5/trade/order-algo': {
+        const found = [...algos.values()].find(
+          (item) =>
+            item.algoId !== undefined &&
+            ((query.algoClOrdId !== undefined && item.algoClOrdId === query.algoClOrdId) ||
+              (query.algoId !== undefined && item.algoId === query.algoId)),
+        )
+        return found
+          ? ok([
+              {
+                algoId: found.algoId,
+                algoClOrdId: found.algoClOrdId,
+                instId: found.instId,
+                state: found.state,
+                ordType: 'trigger',
+                triggerPx: found.triggerPx,
+                ordPx: found.orderPx,
+              },
+            ])
+          : ok([])
       }
       case '/api/v5/trade/orders-pending':
         return ok([...orders.values()].filter(isOpen).reverse())
@@ -392,8 +422,67 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     return success({ ordId, clOrdId })
   }
 
+  /** 下条件单（order-algo，ordType trigger）：校验照普通单，挂着等测试用 triggerAlgo 触发。 */
+  function placeAlgo(raw: Record<string, any>) {
+    const instId = String(raw.instId ?? '')
+    const side = raw.side === 'buy' || raw.side === 'sell' ? raw.side : null
+    const sz = String(raw.sz ?? '')
+    const algoClOrdId = String(raw.algoClOrdId ?? '')
+    const posSide = typeof raw.posSide === 'string' ? raw.posSide : undefined
+    const fail = (code: string, msg: string) => failure(code, msg, { algoId: '', algoClOrdId })
+    if (!instId || !side || raw.ordType !== 'trigger' || !(Number(sz) > 0) || !(Number(raw.triggerPx) > 0))
+      return fail('51000', 'Parameter error')
+    if (!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(algoClOrdId)) return fail('51000', 'Invalid algoClOrdId')
+    if (algos.has(algoClOrdId)) return fail('51016', 'Duplicated client order ID')
+    const orderPx = String(raw.orderPx ?? '')
+    if (orderPx !== '-1' && !(Number(orderPx) > 0)) return fail('51000', 'Parameter orderPx error')
+    if (instId.endsWith('-SWAP') && config.acctLv === '1')
+      return fail('51010', "You can't complete this request under your current account mode")
+    if (instId.endsWith('-SWAP') && !Number.isInteger(Number(sz)))
+      return fail('51121', 'Order quantity must be a multiple of the lot size')
+    if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')
+      return fail('51000', 'Parameter posSide error')
+    const algoId = `FA${(algoSeq += 1)}`
+    algos.set(algoClOrdId, {
+      algoClOrdId,
+      algoId,
+      instId,
+      side,
+      posSide: hedgeMode() ? (posSide as string) : 'net',
+      sz,
+      parent: '',
+      state: 'live',
+      triggerPx: String(raw.triggerPx),
+      orderPx,
+      reduceOnly: raw.reduceOnly === true,
+    })
+    return success({ algoId, algoClOrdId })
+  }
+
   function trade(path: string, parsed: unknown) {
     switch (path) {
+      case '/api/v5/trade/order-algo':
+        return placeAlgo(parsed as Record<string, unknown>)
+      case '/api/v5/trade/amend-algos': {
+        const raw = parsed as {
+          algoClOrdId?: string
+          algoId?: string
+          newSz?: string
+          newTriggerPx?: string
+          newOrdPx?: string
+        }
+        const key = raw.algoClOrdId ?? [...algos.values()].find((item) => item.algoId === raw.algoId)?.algoClOrdId ?? ''
+        const algo = algos.get(key)
+        if (!algo || algo.algoId === undefined || algo.state !== 'live')
+          return failure('51000', 'Algo order does not exist', { algoId: raw.algoId ?? '', algoClOrdId: key })
+        algos.set(key, {
+          ...algo,
+          ...(raw.newSz ? { sz: raw.newSz } : {}),
+          ...(raw.newTriggerPx ? { triggerPx: raw.newTriggerPx } : {}),
+          ...(raw.newOrdPx ? { orderPx: raw.newOrdPx } : {}),
+        })
+        return success({ algoId: algo.algoId, algoClOrdId: key })
+      }
       case '/api/v5/trade/order':
         return place(parsed as Record<string, unknown>)
       case '/api/v5/trade/cancel-order': {
@@ -596,15 +685,19 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           ordId,
           instId: algo.instId,
           side: algo.side,
-          ordType: 'market',
-          px: '',
+          ordType: algo.orderPx && algo.orderPx !== '-1' ? 'limit' : 'market',
+          px: algo.orderPx && algo.orderPx !== '-1' ? algo.orderPx : '',
           sz: algo.sz,
           ...(algo.posSide === 'net' ? {} : { posSide: algo.posSide }),
           algoClOrdId: id,
         } as never,
         { push: true },
       ) as OkxOrderRaw & { posSide?: string }
-      execute(placed, lastPrice, algo.sz)
+      // 触发后的限价单价格没到就挂着（成交由测试调 fill）；市价与已经跨价的限价立即成交
+      const crossed =
+        placed.ordType === 'market' ||
+        (algo.side === 'buy' ? Number(placed.px) >= Number(lastPrice) : Number(placed.px) <= Number(lastPrice))
+      if (crossed) execute(placed, placed.ordType === 'market' ? lastPrice : placed.px, algo.sz)
     },
     allFills: () => fills,
     seedHolding(options) {

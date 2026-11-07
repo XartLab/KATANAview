@@ -5,12 +5,12 @@ import { restClientArgs, sanitizeFailure, type OkxPrivateRestOptions } from '../
 import type { OkxOrderRaw } from '../account/types.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 兜底的错误说明只进日志与订单备注，不给界面 */
-// OKX 的写接口只经这里出去（#407）：下单、撤单、改单、撤算法单，以及按 clOrdId 查单（对账用）。调用的方法与端点
+// OKX 的写接口只经这里出去（#407）：下单、撤单、改单、条件单（下、改、撤）以及按 clOrdId、algoClOrdId 查单（对账用）。调用的方法与端点
 // （okx-api@3.2.6 的 submitOrder / cancelOrder / amendOrder / cancelAlgoOrder / getOrderDetails，对应
 // POST /api/v5/trade/order、cancel-order、amend-order、cancel-algos 与 GET /trade/order），2026-11-07 读 okx-api 的 dist/mjs/rest-client.js；
 // 参数字段对照它的 types/rest/request/trade.d.ts（OrderRequest、AttachAlgoOrdRequest、AmendOrderRequest、OrderIdRequest、CancelAlgoOrderRequest）。
 // 谁能调它：只有 OKX 场所（trade/venue.ts），场所只有网关能调（packages/execution 的依赖规则与 single-entrance.test.ts），
-// 本目录的 guard.test.ts 读源码守着「写接口的名字只在这一个文件里」。
+// execution 包的 single-entrance.test.ts 读源码守着「写接口的名字只在这一个文件里」。
 // 签名客户端复用账户那一份（account/rest.ts 的 makeRestClient），不另写签名；失败也经同一个脱敏函数，密钥不会进错误文字。
 //
 // 响应的三种结果（OKX 文档，官网文档页在云端读不到，下面来自 okx-api 的类型与记忆，**待核对**）：
@@ -58,6 +58,33 @@ export type OkxAttachAlgo = {
   slOrdPx?: '-1'
 }
 
+/**
+ * 条件单（#1702）：POST /api/v5/trade/order-algo，ordType 'trigger'（计划委托）：最新价到 triggerPx 就按 orderPx 下单，
+ * orderPx 是 '-1' 触发后市价（止损），是价格触发后限价（止损限价）。字段名对照 okx-api 的 AlgoOrderRequest（2026-11-08 读其类型定义）；
+ * 官方文档页在云端读不到，NautilusTrader 的 OKX 适配器文档只写了「支持条件单」没有字段，字段含义与 '-1' 为市价都来自 okx-api 类型与记忆，**待核对**。
+ * 触发后 OKX 生成一张普通单，带着这里给的 algoClOrdId（orders 频道推送里的 algoClOrdId，待核对），成交靠它认领回台账里这张条件单。
+ */
+export type OkxAlgoParams = {
+  instId: string
+  tdMode: 'cash' | 'cross' | 'isolated'
+  algoClOrdId: string
+  tag: string
+  side: 'buy' | 'sell'
+  posSide?: 'long' | 'short'
+  ordType: 'trigger'
+  sz: string
+  triggerPx: string
+  triggerPxType: 'last'
+  orderPx: string
+  reduceOnly?: boolean
+  tgtCcy?: 'base_ccy'
+}
+
+export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
+
+/** 按 algoClOrdId 查到的条件单（GET /trade/order-algo，对账用；state 取值 live、pause、partially_effective、effective、canceled、order_failed、partially_failed，来自 okx-api 的 AlgoOrderState）。 */
+export type OkxAlgoRaw = { algoId: string; algoClOrdId: string; state: string; instId: string }
+
 export type OkxAck = { ordId: string; clOrdId: string }
 
 export type TradeOutcome<T> =
@@ -77,6 +104,18 @@ export type OkxTradeRest = {
     algoId?: string
     algoClOrdId?: string
   }): Promise<TradeOutcome<{ algoId: string }>>
+  /** 下条件单（止损、止损限价）。 */
+  submitAlgo(params: OkxAlgoParams): Promise<TradeOutcome<OkxAlgoAck>>
+  /** 改条件单的触发价、委托价（POST /trade/amend-algos；对 trigger 单是否可用待核对）。 */
+  amendAlgo(params: {
+    instId: string
+    algoClOrdId: string
+    newTriggerPx?: string
+    newOrdPx?: string
+    newSz?: string
+  }): Promise<TradeOutcome<OkxAlgoAck>>
+  /** 按 algoClOrdId 查条件单；查不到是 null。对账用。 */
+  algoOrder(params: { algoClOrdId: string }): Promise<TradeOutcome<OkxAlgoRaw | null>>
   /** 按 clOrdId 查单；交易所说没有这张单（51603）是 null。对账用。 */
   order(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxOrderRaw | null>>
 }
@@ -149,6 +188,31 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
             { algoId: string; sCode: string; sMsg: string }[]
           >,
       ),
+    submitAlgo: (params) =>
+      run(
+        () =>
+          client.placeAlgoOrder(params as never) as unknown as Promise<
+            (OkxAlgoAck & { sCode: string; sMsg: string })[]
+          >,
+      ),
+    amendAlgo: (params) =>
+      run(
+        () =>
+          client.amendAlgoOrder(params as never) as unknown as Promise<
+            (OkxAlgoAck & { sCode: string; sMsg: string })[]
+          >,
+      ),
+    algoOrder: async (params) => {
+      try {
+        const rows = (await client.getAlgoOrderDetails(params as never)) as unknown as OkxAlgoRaw[]
+        return { kind: 'ok', data: rows[0] ?? null }
+      } catch (error) {
+        const outcome = classify(error, credentials)
+        // 查不到：OKX 回空数组或「不存在」类的错误码（具体码待核对，51000 是参数错误也算上，留给下面的日志）
+        if (outcome.kind === 'rejected' && outcome.code === ORDER_NOT_FOUND) return { kind: 'ok', data: null }
+        return outcome
+      }
+    },
     order: async (params) => {
       try {
         const rows = (await client.getOrderDetails(params as never)) as unknown as OkxOrderRaw[]

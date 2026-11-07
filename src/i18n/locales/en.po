@@ -2257,6 +2257,11 @@ msgid "service.okx.trade.noInstrument"
 msgstr "{ref} is not in the OKX instrument list"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.stopNoBracket"
+msgstr "OKX stop orders cannot carry take-profit or stop-loss orders: place the stop order first, then set them separately"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.marketDown"
 msgstr "OKX market connection lost; reconnecting"
@@ -2279,17 +2284,12 @@ msgstr "The OKX account is not connected, so it cannot place orders"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendExit"
-msgstr "OKX accounts cannot amend take-profit, stop-loss or trigger prices yet: cancel and place again"
+msgstr "OKX accounts cannot amend attached take-profit or stop-loss orders yet: cancel and place again"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noProtection"
 msgstr "OKX accounts cannot add take-profit or stop-loss to an existing position yet: attach them when placing the order"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.noConditional"
-msgstr "OKX accounts only support market and limit orders for now, not conditional orders"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

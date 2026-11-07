@@ -2257,6 +2257,11 @@ msgid "service.okx.trade.noInstrument"
 msgstr "OKX 的品种目录里没有 {ref}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.stopNoBracket"
+msgstr "OKX 的条件单（止损、止损限价）不能同时带止盈止损：先下条件单，再单独设"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.marketDown"
 msgstr "OKX 行情连接断开，正在重连"
@@ -2285,11 +2290,6 @@ msgstr "OKX 账户现在不能改止盈止损和条件价：撤掉重挂"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noProtection"
 msgstr "OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.noConditional"
-msgstr "OKX 账户现在只支持市价和限价单，不支持条件单"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
