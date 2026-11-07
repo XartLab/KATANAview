@@ -195,6 +195,25 @@ describe('密钥被拒', () => {
 })
 
 describe('填密钥、删密钥', () => {
+  it('连接开着但密钥还没有（服务重启后保险箱在内存里）：之后填密钥保存，账户通道自己打开，不用断开再连', async () => {
+    const rig = await open({ credentials: null, autoConnect: false })
+    rig.manager.start()
+    // 连接列表按「开着」告诉账户通道，但保险箱里还没有这把密钥
+    expect(rig.manager.connect(RIG_CONNECTION)).toBeNull()
+    expect(rig.manager.status().link).toBe('not_configured')
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection).toMatchObject({ id: RIG_CONNECTION, connected: true, active: true })
+    await live(rig)
+  })
+
+  it('连接没开：保存密钥只是存下，不打开账户通道', async () => {
+    const rig = await open({ credentials: null, autoConnect: false })
+    rig.manager.start()
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection).toMatchObject({ connected: false, active: false })
+    expect(rig.manager.status().link).toBe('not_configured')
+  })
+
   it('填对：加密存进保险箱，连上，之后不用再填；删掉：断开并清空', async () => {
     const rig = await open({ credentials: null })
     const watch = rig.watch()

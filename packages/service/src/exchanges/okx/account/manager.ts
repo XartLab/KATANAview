@@ -763,8 +763,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     message: '账户通道还没打开：在连接列表里点「连接」',
   }
 
-  /** 用户连上的模拟盘连接，先连的在前（只在内存里）。 */
+  /** 用户连上的模拟盘连接，先连的在前（只在内存里）；密钥还没存的连接也先记着（见 connect）。 */
   let wanted: string[] = []
+  const WANTED_ID = /^[a-z][a-z0-9-]{0,31}$/
+  const MAX_WANTED = 64
 
   /** 连上的模拟盘连接里最早的那个；没有是 null。 */
   const pickActive = (): string | null => {
@@ -979,6 +981,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }),
     connect(id) {
       const item = store.list().find((entry) => entry.id === id)
+      // 连接开着、密钥还没有（服务重启后保险箱在内存里，用户要重填）：先记下「要连」，密钥保存时（configure 里的 reselect）就打开账户通道
+      if (!item && WANTED_ID.test(id) && wanted.length < MAX_WANTED && !wanted.includes(id)) wanted = [...wanted, id]
       if (!item || item.state !== 'ok' || item.env !== 'demo') return null
       if (!wanted.includes(id)) wanted = [...wanted, id]
       reselect()
