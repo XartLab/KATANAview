@@ -6,7 +6,7 @@ import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { appDefaultQty } from '../../execution/replay-hints'
-import { rememberedQty, rememberQty } from './last-qty'
+import { rememberedQty, rememberQty } from '../kit/last-qty'
 import {
   dec,
   formatMoneyAmount,
@@ -26,6 +26,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
+import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
 import { useTrading, type TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { instrumentCode, readAccounts, readSpecs } from '../ledger-tables/ledger-view'
@@ -49,7 +50,7 @@ import {
 import { textOptions } from '../../i18n/text'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
-import { ConfirmOrder } from './ConfirmOrder'
+import { ConfirmOrder } from '../kit/ConfirmOrder'
 import { DirectionPicker } from './DirectionPicker'
 import { ExitRow } from './ExitRow'
 import { StepField } from './StepField'
@@ -79,11 +80,8 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
   // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
-  const choices = accounts
-    .filter((item) => host.execution.tradable(item))
-    .sort((a, b) => Number(b.source === 'replay') - Number(a.source === 'replay'))
-  const picked = typeof ctx.settings.account === 'string' ? ctx.settings.account : ''
-  const account = choices.find((item) => item.id === picked) ?? choices[0] ?? null
+  const choices = tradableAccounts(host, accounts)
+  const account = pickTradeAccount(choices, ctx.settings.account)
   if (!account)
     return (
       <PanelState

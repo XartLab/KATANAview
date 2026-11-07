@@ -345,6 +345,10 @@ msgstr "Best bid or ask size"
 msgid "买一挂单量"
 msgstr "Best bid size"
 
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "买入"
+msgstr "Buy"
+
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "交易所拒绝了这次请求"
 msgstr "The exchange rejected this request"
@@ -586,6 +590,10 @@ msgstr "Sell"
 msgid "卖一挂单量"
 msgstr "Best ask size"
 
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "卖出"
+msgstr "Sell"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgid "原因在上面，修好连接后点「重试」。"
 msgstr "The reasons are above; fix the connection, then press Retry."
@@ -611,6 +619,7 @@ msgstr "Invalid parameters"
 msgid "参照"
 msgstr "Reference"
 
+#: src/panels/kit/ConfirmOrder.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "取消"
@@ -1555,6 +1564,10 @@ msgstr "Metric"
 msgid "确认"
 msgstr "Confirm"
 
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "确认改名"
 msgstr "Confirm rename"
@@ -1886,6 +1899,10 @@ msgstr "This panel's entry is in place; the interface isn't built yet."
 #: src/panels/kit/SymbolBlock.tsx
 msgid "这些词可以直接输入，顺序不限"
 msgstr "These words can be typed directly, in any order"
+
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "这张单"
+msgstr "This order"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"

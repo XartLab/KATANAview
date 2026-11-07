@@ -680,21 +680,21 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 5. Smart DOM（智能盘口）
 
-我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买单、主动买、价格、主动卖、卖单、Delta），不下单。
+我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买单、主动买、价格、主动卖、卖单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；持仓、均价、盈亏等后端 | [#738] | [KB-cols]; [CL-709] |
 | 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
 | 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖单列，同上 | [#164] | [KB-cols] |
-| 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 没有 | 买卖分两列；价梯是连续的，没挂单的价位也出一行；点击下单等后端 | [#742] | [KB-cols]; [ATAS-domupd] |
-| 5 | My orders | 我的订单（全部活动限价/止损单） | 等后端 | 要账户与订单 | [#899] | [KB-cols] |
-| 6 | My buy orders | 我的买单（X 钮撤买单） | 等后端 | 要账户与订单 | [#899] | [KB-cols]; [KB-tfdom] |
-| 7 | My sell orders | 我的卖单（X 钮撤卖单） | 等后端 | 要账户与订单 | [#899] | [KB-cols]; [KB-tfdom] |
+| 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 部分 | 买卖仍分两列，左键点价下单：点买单列 / 卖单列、或点别的列时按价在市价哪一边定买卖，市价另一侧是止损单（买止损在上、卖止损在下）；没有右键卖、单列梯、Show Unavailable Rows；证据 e2e/dom-trading.spec.ts | [#742] | [KB-cols]; [ATAS-domupd] |
+| 5 | My orders | 我的订单（全部活动限价/止损单） | 有 | 盘口「我的挂单」列（有交易账户时出现）：这个账户在这个品种上全部挂着的限价 / 止损单，按档位归行写未成交数量（止损前加 S），买绿卖红；读屏摘要里写「我的挂单」；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
+| 6 | My buy orders | 我的买单（X 钮撤买单） | 有 | 挂单列里买单格最右一截是叉，点它撤这一档的买单；中键或 Ctrl+点某一档撤那一档全部挂单；顶部「撤全部」撤这个品种全部；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols]; [KB-tfdom] |
+| 7 | My sell orders | 我的卖单（X 钮撤卖单） | 有 | 同第 6 行，卖单（挂单列买卖共用一列，按买卖着色） | [#899] | [KB-cols]; [KB-tfdom] |
 | 8 | Queue | 排队量（模拟估算，不保证成交顺序；加密缩写 8.0.12） | 等后端 | 要自己的订单；估算排队位置要逐单（MBO） | [#899] | [KB-cols]; [CL-12] |
 | 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 等后端 | 要账户与持仓 | [#899] | [KB-cols]; [ATAS-domupd] |
 | 10 | Latest trade quantity | 最新成交量 | 有 | 「最新成交」列（默认隐藏，设置 › 列打开）：最后一笔成交的量写在它按方向归到的那一档，按买卖着色加粗 | [#164] | [KB-cols] |
-| 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 等后端 | 要下单通道 | [#899] | [KB-cols] |
+| 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 部分 | 「我的挂单」列加顶部交易条：数量预设（最小量、×2、×5、×10）与数量框（按品种记住）、持仓读数（数量、均价、浮动盈亏）、平仓 / 撤全部 / 反手；拖挂单到另一档改价（OKX 走改单，QMT 撤了重下）；没有 FIFO / LIFO、点最优价市价成交、热键下单；OKX 目前不支持条件单，止损单会被网关拒并写出原因；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
 | 12 | Histogram profile | 直方轮廓（量/笔数/买卖；直方或数字；X 清空、R 恢复） | 有 | 主动买 / 主动卖两列按价位累计；可按量或笔数，可只画直方或只写数字；清空（Ctrl/Cmd+R）与恢复（R，把清空前的累计加回到清空后新增的上面）都有热键和右键菜单 | [#738] | [KB-cols]; [ATAS-domupd] |
 | 13 | Trades | 成交统计列（OI、Volume、Purchases、Sales、Intraspread、Above ask、Below bid；周期可配） | 部分 | 主动买、主动卖、成交量、Delta 比例，价差内、穿卖一、穿买一（后三列默认隐藏，设置 › 列；按成交前的买一卖一判，数据源不给就用成交到达时的盘口）；统计窗口用「成交保留」（秒，0 = 从打开起），清空主动买卖一起清；没有 OI（加密现货没有，永续的 OI 不是逐价位的，#736 定不做） | [#736] | [KB-cols] |
 | 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 有 | 主动买列：设「成交保留」后只算最近那么多秒，旧的按交易所时间自清（照 flowsurface 的 TradeStore 自清算法）；也可随时清空（热键 / 右键 / 工具条） | [#164] | [KB-cols]; [CL-709] |
@@ -735,7 +735,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 49 | Tooltips toggle | 提示开关（7.0.10） | 没有 | 没有 | [#880] | [CL-7010] |
 | 50 | Design mode | 设计模式（按钮尺寸/颜色/文字/位置、列宽/对齐/显隐） | 没有 | 只有设置 › 列的显隐与列宽 | [#880] | [KB-design] |
 | 51 | Templates (Load / Reset / Defaults / Add / Save / Delete / Rename / Export / Import) | 盘口模板 | 有 | 工具条模板 + 管理模板窗，九个动作都在（`kit/templates.ts`、`TemplatesDialog.tsx`） | — | [KB-domtpl] |
-| 52 | Simple Order Entry | 简单下单（现价下点=Buy Limit、上点=Buy Stop、点最优 Ask=Buy Market） | 等后端 | 要下单通道 | [#900] | [KB-tfdom] |
+| 52 | Simple Order Entry | 简单下单（现价下点=Buy Limit、上点=Buy Stop、点最优 Ask=Buy Market） | 部分 | 左键点价挂限价（现价下买、上卖），市价另一侧点是止损单（OKX 暂不支持条件单）；没有点最优 Ask 市价成交；证据 e2e/dom-trading.spec.ts | [#900] | [KB-tfdom] |
 | 53 | Manual Order Entry | 手动下单（左键 Limit、右键 Stop） | 等后端 | 要下单通道 | [#900] | [KB-tfdom] |
 | 54 | MKT button | 市价按钮（Bids 列买、Asks 列卖） | 等后端 | 要下单通道 | [#900] | [KB-tfdom] |
 | 55 | Move order (click / Drag & Drop) | 改价（选中后点新价或拖拽） | 等后端 | 要订单 | [#900] | [KB-tfdom] |
@@ -853,7 +853,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 等后端 | 有入口：图表工具条「交易面板」只显示「连接您的交易账户」 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
 | 34 | Trading From Chart Mode: Auto-Detection | 自动识别（按点击价与键判方向/类型） | 等后端 | 要下单通道 | [#842] | [KB-tradeset] |
 | 35 | Trading From Chart Mode: "Lclick: Buy. Rclick: Sell" | 左买右卖 | 等后端 | 要下单通道 | [#842] | [KB-tradeset] |
-| 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 等后端 | 要下单通道 | [#842] | [KB-tfchart] |
+| 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 部分 | 图上交易所账户的挂单线可拖动改价（标签条显示放在新价的预估盈亏）、点线上 ✕ 撤单，持仓线 ✕ 平仓、⇅ 反手；没有在图上点击直接下单（回放交易的「+」菜单与右键菜单照旧），持仓线不能往外拖出止盈止损（OKX 不支持给已有持仓单独加）；证据 e2e/dom-trading.spec.ts | [#842] | [KB-tfchart] |
 | 37 | Drag order label to move | 拖签改价 | 等后端 | 要订单；图上可拖的价格线机制已有（告警线） | [#841] | [KB-tfchart] |
 | 38 | X on order / position label | 签上撤单/平仓 | 等后端 | 要订单与持仓 | [#841] | [KB-tfchart] |
 | 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键菜单里的买卖两项能在指针那一价挂限价或止损单（方向随价：现价下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；数量用图头数量框）；没有回放交易时置灰写「没有账户」 | [#842] | [KB-tfchart] |

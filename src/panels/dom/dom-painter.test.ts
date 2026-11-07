@@ -94,6 +94,7 @@ const view: DomView = {
   format: { abbreviate: true, digits: -1 },
   centerLine: null,
   autoCenter: 0,
+  trade: null,
 }
 const book: DepthUpdate = {
   time: 1,
@@ -132,7 +133,7 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
-    expect(statuses).toEqual([{ ready: true, live: false, summary: null }])
+    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null }])
     painter.draw()
     // 100px 高 5 行，买一 100 在第 3 行（中间）。
     expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(
@@ -146,8 +147,8 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     source.live(true)
     source.live(false)
     expect(statuses).toEqual([
-      { ready: false, live: true, summary: null },
-      { ready: false, live: false, summary: null },
+      { ready: false, live: true, summary: null, act: null },
+      { ready: false, live: false, summary: null, act: null },
     ])
   })
 
@@ -328,5 +329,85 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source } = setup()
     painter.dispose()
     expect(source.stopped()).toBe(2)
+  })
+})
+
+describe('点价下单：指针 → 动作（#1700）', () => {
+  // 四列各 150 宽：买单 0–150、价格 150–300、卖单 300–450、我的挂单 450–600；100px 高 5 行，买一 100 在中间那行：
+  // 行 0–4 的档位是 102、101、100、99、98，y 方向每行 20px。
+  const columns = (['bids', 'price', 'asks', 'mine'] as const).map((id) => ({ id, visible: true, width: 100 }))
+  const mineOrder = { id: 'a', side: 'buy' as const, stop: false, ticks: 99, qty: 2 }
+  const ready = (orders = [mineOrder], interactive = true) => {
+    const rig = setup({ columns, trade: { orders, interactive } })
+    rig.source.depth(book)
+    rig.painter.draw()
+    return rig
+  }
+  const pointer = (rig: ReturnType<typeof ready>, phase: 'down' | 'move' | 'up', x: number, y: number, more = {}) =>
+    rig.painter.input({ type: 'pointer', phase, x, y, ...more })
+  const lastAct = (rig: ReturnType<typeof ready>) => rig.statuses.at(-1)?.act ?? null
+
+  it('点一格（在同一档按下、松开）：回报「下单」，带点的价位、列与当时的买一卖一', () => {
+    const rig = ready()
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'place', ticks: 102, column: 'asks', bidTicks: 100, askTicks: 101 })
+  })
+
+  it('按下和松开不在同一档不算点', () => {
+    const rig = ready()
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 50)
+    expect(lastAct(rig)).toBeNull()
+  })
+
+  it('不能点时（锁着、没连上）挂单照画但点了没有任何动作', () => {
+    const rig = ready([mineOrder], false)
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    pointer(rig, 'down', 595, 70)
+    pointer(rig, 'up', 595, 70)
+    expect(lastAct(rig)).toBeNull()
+  })
+
+  it('没有账户（trade 为空）：盘口只看不点', () => {
+    const rig = setup({ columns, trade: null })
+    rig.source.depth(book)
+    rig.painter.draw()
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    expect(rig.statuses.every((status) => !status.act)).toBe(true)
+  })
+
+  it('挂单格最右一截的叉：撤这一档的委托', () => {
+    const rig = ready()
+    // 买 99 在第 3 行（y 60–80）；我的挂单列 450–600，叉在 582–600
+    pointer(rig, 'down', 595, 70)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'cancel', ids: ['a'] })
+  })
+
+  it('拖挂单到另一档松手：回报「改价」，价位是松手那一档；拖回原档不动', () => {
+    const rig = ready()
+    pointer(rig, 'down', 500, 70)
+    pointer(rig, 'move', 500, 30)
+    pointer(rig, 'up', 500, 30)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'move', ids: ['a'], ticks: 101 })
+    const back = ready()
+    pointer(back, 'down', 500, 70)
+    pointer(back, 'move', 500, 30)
+    pointer(back, 'move', 500, 70)
+    pointer(back, 'up', 500, 70)
+    expect(lastAct(back)).toBeNull()
+  })
+
+  it('中键或 Ctrl+点：撤这一档的全部挂单；没有挂单的档什么也不做（不下单）', () => {
+    const rig = ready()
+    pointer(rig, 'down', 320, 70, { button: 'middle' })
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'cancel', ids: ['a'] })
+    pointer(rig, 'down', 100, 70, { ctrl: true })
+    expect(lastAct(rig)?.seq).toBe(2)
+    pointer(rig, 'down', 100, 10, { ctrl: true })
+    pointer(rig, 'up', 100, 10)
+    expect(lastAct(rig)?.seq).toBe(2)
   })
 })

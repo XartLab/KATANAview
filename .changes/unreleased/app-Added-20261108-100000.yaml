@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Trade from the market depth panel and from the chart.** With a connected exchange account, the depth panel gets a *My orders* column and a trade bar: pick a size (minimum, ×2, ×5, ×10 or your own, remembered per symbol) and click a price to place a limit order, or click on the far side of the market to place a stop order. Drag one of your orders to another price to move it, click its cross (or middle-click / Ctrl+click the price) to cancel, and use *Close*, *Cancel all* and *Reverse* next to the live position readout. On the chart, your exchange orders can now be dragged to a new price with the estimated profit shown while dragging, and cancelled with the cross on the line. Everything honours the one-tap trading setting and the trading lock."
+time: 2026-11-08T10:00:00Z

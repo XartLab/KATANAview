@@ -16,6 +16,8 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
+import { DomTradeBar } from './DomTradeBar'
+import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { domSummary } from './dom-summary'
 import {
   DOM_CENTER,
@@ -81,6 +83,12 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
       precision={instrument.precision}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
+      trade={{
+        tickSize: instrument.tickSize,
+        base: instrument.base,
+        ...(instrument.minQty === undefined ? {} : { minQty: instrument.minQty }),
+        ...(instrument.qtyStep === undefined ? {} : { qtyStep: instrument.qtyStep }),
+      }}
     />
   )
 }
@@ -92,6 +100,7 @@ function DomLadder({
   precision,
   tick,
   price,
+  trade,
 }: {
   ctx: PanelContext
   source: string
@@ -99,12 +108,26 @@ function DomLadder({
   precision: number
   tick: number
   price: number | null
+  trade: DomInstrument
 }) {
   useLingui()
   const { settings, instance } = ctx
-  const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null })
+  const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
+  const trading = useDomTrading(ctx, symbol, trade)
+  // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
+  const lastAct = useRef(0)
+  const onStatus = (next: DomStatus) => {
+    setStatus(next)
+    if (next.act && next.act.seq !== lastAct.current) {
+      lastAct.current = next.act.seq
+      trading.act(next.act)
+    }
+  }
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
-  const columns = resolveColumns(ctx.spec.columns, instance.config.columns)
+  // 「我的挂单」列只在有交易账户时出现：没有账户的盘口跟以前一样
+  const columns = resolveColumns(ctx.spec.columns, instance.config.columns).filter(
+    (column) => column.id !== 'mine' || trading.account !== null,
+  )
   const theme = settings.theme === 'katana' ? 'katana' : 'ocean'
   const view = (element: HTMLElement): DomView => ({
     units: settings.units === 'usd' ? 'usd' : 'base',
@@ -125,6 +148,7 @@ function DomLadder({
         ? { width: Math.max(1, Number(settings.centerLineWidth)), color: String(settings.centerLineColor ?? '') }
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
+    trade: trading.account ? { orders: trading.marks, interactive: trading.ready } : null,
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。
@@ -218,6 +242,7 @@ function DomLadder({
         data-dom-theme={theme}
         onKeyDown={onKeyDown}
       >
+        <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
         <div className="kc-dom-head">
           {layout.map((column) => (
             <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
@@ -232,7 +257,8 @@ function DomLadder({
           view={view}
           wheel
           pointer
-          onStatus={(next) => setStatus(next as DomStatus)}
+          middle
+          onStatus={(next) => onStatus(next as DomStatus)}
           onHandle={(handle) => {
             if (handle) {
               const send = (name: string) => handle.input({ type: 'command', name })
@@ -249,10 +275,10 @@ function DomLadder({
               domViews.delete(instance.id)
             }
           }}
-          className="kc-dom-rows"
+          className={`kc-dom-rows${trading.ready ? ' is-trading' : ''}`}
           canvasClassName="kc-dom-canvas"
           label={t`${code} 市场深度`}
-          description={domSummary(status, price, precision)}
+          description={domSummary(status, price, precision, trading.account ? { orders: trading.marks, tick } : null)}
           title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
         >
           {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
