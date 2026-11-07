@@ -73,6 +73,10 @@ export function ConnectionsDialog({
             onAgent={onAgent}
             controller={controller}
             open={open}
+            onHelp={(address) => {
+              void controller.openHelp(address)
+              onOpenChange(false)
+            }}
           />
         </Dialog.Popup>
       </Dialog.Portal>
@@ -90,6 +94,7 @@ function ConnectionsBody({
   onAgent,
   controller,
   open,
+  onHelp,
 }: {
   initial: ConnectionsPage
   connection: string | undefined
@@ -99,6 +104,7 @@ function ConnectionsBody({
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
   open: boolean
+  onHelp: (address: string) => void
 }) {
   const { t, i18n } = useLingui()
   const [current, setCurrent] = useState(initial)
@@ -133,7 +139,7 @@ function ConnectionsBody({
         <div className="kc-conn-content">
           {current === 'connections' && (
             <>
-              <ConnectionList controller={controller} initialEditing={connection} add={add} />
+              <ConnectionList controller={controller} initialEditing={connection} add={add} onHelp={onHelp} />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>
           )}

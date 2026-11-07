@@ -3,10 +3,19 @@ import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { connectionName, needsSecrets, providerName, sourceIdOf, type Connection } from '../connections/connection'
-import { providerChoices, testedAt } from '../connections/connection-list'
+import {
+  connectionName,
+  defaultName,
+  needsSecrets,
+  newConnection,
+  providerName,
+  sourceIdOf,
+  type Connection,
+} from '../connections/connection'
+import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../connections/connection-list'
 import { describeConnection } from '../connections/connection-state'
 import { createConnectionVault } from '../connections/connection-vault'
+import { newConnectionId } from '../connections/connection-actions'
 import { customSourcesClient } from '../connections/custom-sources'
 import { sourceShortName } from '../connections/connection-view'
 import { useServiceSources } from '../connections/data-sources'
@@ -17,6 +26,8 @@ import { Button } from '../ui/Button'
 import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
 import { ConnectionForm } from './ConnectionForm'
+import { CustomSourceEditor } from './CustomSourceEditor'
+import { ProviderCards } from './ProviderCards'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
 import { CustomSourcesPane } from './CustomSourcesPane'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
@@ -31,12 +42,15 @@ export function ConnectionList({
   controller,
   initialEditing,
   add,
+  onHelp,
 }: {
   controller: ConsoleController
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
   add?: { provider?: string }
+  /** 打开帮助文档（并让出连接窗）。 */
+  onHelp: (address: string) => void
 }) {
   const { t } = useLingui()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
@@ -47,6 +61,10 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   const [adding, setAdding] = useState(add !== undefined)
+  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要密钥时直接进它的表单（免密钥的还是给卡片：点一下就连）。
+  const [pick, setPick] = useState<string | null>(add?.provider && needsSecrets(add.provider) ? add.provider : null)
+  const [fromCards, setFromCards] = useState(pick === null)
+  const [connected, setConnected] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(initialEditing ?? null)
   const [testing, setTesting] = useState<string | null>(null)
   const [tests, setTests] = useState<Record<string, TestResult>>({})
@@ -61,15 +79,30 @@ export function ConnectionList({
   const vaultState = server.rows?.vault ?? null
   // 自定义数据源的配置与 token 在本机服务那边，没连上服务就没有「自定义 API…」这一项。
   const serviceEndpoint = service.status === 'connected' ? localService.endpoint() : null
-  const custom = serviceEndpoint
-    ? {
-        client: customSourcesClient(serviceEndpoint),
-        onSaved: () => {
-          setAdding(false)
-          setCustomVersion((version) => version + 1)
-        },
-      }
-    : undefined
+  const customClient = serviceEndpoint ? customSourcesClient(serviceEndpoint) : null
+
+  const startAdding = () => {
+    setConnected(null)
+    setPick(null)
+    setFromCards(true)
+    setAdding(true)
+  }
+  // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
+  const connectKeyless = (provider: string) => {
+    const label = providers.find((item) => item.id === provider)?.name
+    const existing = connections.find((item) => item.provider === provider)
+    const connection =
+      existing ?? newConnection({ id: newConnectionId(), provider, name: defaultName(provider, 'live', label) })
+    if (!existing) {
+      const added = controller.connectionAction({ type: 'add', connection })
+      if (!added.ok) return setNotice(added.message)
+    }
+    const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
+    if (!result.ok) return setNotice(result.message)
+    setNotice(null)
+    setAdding(false)
+    setConnected(t`已连上 ${connectionName(connection)}`)
+  }
 
   const runTest = async (connection: Connection) => {
     setTesting(connection.id)
@@ -110,8 +143,8 @@ export function ConnectionList({
   return (
     <section className="kc-conn-list" aria-label={t`连接列表`}>
       <div className="kc-conn-list-head">
-        <p className="kc-conn-lead">{t`每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。`}</p>
-        <Button size="sm" variant="primary" disabled={adding} onClick={() => setAdding(true)}>
+        <p className="kc-conn-lead">{t`每个连接可以同时给行情和交易账户用。`}</p>
+        <Button size="sm" variant="primary" disabled={adding} onClick={startAdding}>
           <Plus aria-hidden="true" />
           {t`添加`}
         </Button>
@@ -126,17 +159,50 @@ export function ConnectionList({
           {notice}
         </p>
       )}
-      {adding && (
+      {connected && (
+        <p className="kc-okx-note is-ok" role="status">
+          {connected}
+        </p>
+      )}
+      {adding && pick === null && (
+        <ProviderCards
+          providers={providers}
+          custom={customClient !== null}
+          onCancel={() => setAdding(false)}
+          onPick={(provider) => {
+            if (provider === CUSTOM_PROVIDER || needsSecrets(provider)) setPick(provider)
+            else connectKeyless(provider)
+          }}
+        />
+      )}
+      {adding && pick === CUSTOM_PROVIDER && customClient && (
+        <section className="kc-conn-form" aria-label={t`添加连接`}>
+          <div className="kc-conn-form-wide">
+            <CustomSourceEditor
+              client={customClient}
+              editing={null}
+              onCancel={() => setPick(null)}
+              onSaved={() => {
+                setAdding(false)
+                setCustomVersion((version) => version + 1)
+              }}
+            />
+          </div>
+        </section>
+      )}
+      {adding && pick !== null && pick !== CUSTOM_PROVIDER && (
         <ConnectionForm
-          mode={{ kind: 'add', provider: add?.provider }}
+          mode={{ kind: 'add', provider: pick }}
           providers={providers}
           vault={vaultState}
           controller={controller}
-          custom={custom}
-          onCancel={() => setAdding(false)}
+          onHelp={onHelp}
+          onCancel={() => (fromCards ? setPick(null) : setAdding(false))}
           onDone={(id, warnings) => {
             setAdding(false)
             setSaved((current) => ({ ...current, [id]: warnings }))
+            const row = controller.store.state.prefs.connections.find((item) => item.id === id)
+            if (row) setConnected(t`已连上 ${connectionName(row)}`)
             void server.refresh()
           }}
         />
@@ -144,7 +210,7 @@ export function ConnectionList({
       {connections.length === 0 && !adding ? (
         <div className="kc-conn-empty" role="status">
           <b>{t`还没有连接`}</b>
-          <p>{t`点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。`}</p>
+          <p>{t`点「添加」，选一个提供方就能连。`}</p>
         </div>
       ) : (
         <ul className="kc-conn-rows">
@@ -191,6 +257,7 @@ export function ConnectionList({
                       providers={providers}
                       vault={vaultState}
                       controller={controller}
+                      onHelp={onHelp}
                       onCancel={() => setEditing(null)}
                       onDone={(id, newWarnings) => {
                         setEditing(null)
@@ -201,6 +268,7 @@ export function ConnectionList({
                   ) : null
                 }
                 onToggle={() => {
+                  setConnected(null)
                   // 点了连接 / 断开，之前的测试结果就过时了：收起来。
                   setTests(({ [connection.id]: _gone, ...rest }) => rest)
                   const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: !connection.on })
