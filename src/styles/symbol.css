@@ -1033,7 +1033,7 @@
 }
 .kc-dir-failure-raw {
   margin: 2px 0 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
   overflow-wrap: anywhere;
 }
 .kc-dir-failure-raw summary {
