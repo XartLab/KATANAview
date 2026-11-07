@@ -442,6 +442,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       return fail('51121', 'Order quantity must be a multiple of the lot size')
     if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')
       return fail('51000', 'Parameter posSide error')
+    // 现货市价（orderPx -1）的 sz 不带 tgtCcy: base_ccy 时按计价币（USDT）解读：0.0001 当成 0.0001 USDT，低于最小下单额，
+    // 回 51020（用户模拟盘实测，2026-11-08：现货 BTCUSDT 买入止损 0.0001）
+    if (!instId.endsWith('-SWAP') && orderPx === '-1' && raw.tgtCcy !== 'base_ccy' && Number(sz) < 1)
+      return fail('51020', 'Your order should meet or exceed the minimum order amount')
     const algoId = `FA${(algoSeq += 1)}`
     algos.set(algoClOrdId, {
       algoClOrdId,

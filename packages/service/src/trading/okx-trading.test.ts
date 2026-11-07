@@ -498,6 +498,22 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
     expect(t.trades()[0]).toMatchObject({ side: 'buy', qty: '0.02', orderId: placed.id })
   })
 
+  it('现货市价止损：order-algo 带 tgtCcy base_ccy（sz 是基础币数量，不是 USDT），不会被当成 0.0001 USDT 拒（51020）', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.0001', stopPrice: '90000' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order-algo')
+    expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
+      instId: 'BTC-USDT',
+      tdMode: 'cash',
+      sz: '0.0001',
+      orderPx: '-1',
+      tgtCcy: 'base_ccy',
+    })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+  })
+
   it('交易所拒了：委托标被拒，理由写进备注（现货账户模式下合约条件单 51010）', async () => {
     const t = await start({ acctLv: '1' })
     const placed = await t.placeReady({ type: 'stop', qty: '0.02', stopPrice: '61000' })
