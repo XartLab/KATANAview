@@ -56,6 +56,7 @@ import {
   classifyProtection,
   type RiskChange,
 } from './classify.ts'
+import { createVenueReports } from './venue-reports.ts'
 import { createReplayVenue } from './replay-venue.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
@@ -396,6 +397,17 @@ export function createGateway(deps: GatewayDeps) {
     if (spec) specCache.set(instrument, spec)
     return spec ?? null
   }
+
+  // 交易所账户的回报写入（#1459）：账户、委托、成交、持仓对齐只经这里写，占的是 adapter:okx 写入口，下单不走它
+  const reports = createVenueReports({
+    ledger,
+    write: ledger.claimAdapter('okx'),
+    ensureSpec,
+    transaction: (run) => transaction(run),
+    now: () => wallNow(),
+    log,
+    changed: () => bump(),
+  })
 
   const netQty = (accountId: string, instrument: string): string =>
     ledger
@@ -2877,6 +2889,8 @@ export function createGateway(deps: GatewayDeps) {
         if (account && venueFor(account)) guard.sync(account)
       },
     },
+    /** 场所回报写入（交易所账户的账户、委托、成交、持仓对齐，#1459）。 */
+    reports,
     dispose() {
       if (poll) clearInterval(poll)
       stopWatchingReplay()

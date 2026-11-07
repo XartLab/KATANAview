@@ -34,6 +34,7 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
+import { identityOf, incrementOf, isHedge, snapshotOf, type ExchangeLedgerSink, type MetaByRef } from './ledger-sink.ts'
 import {
   OkxApiError,
   failureField,
@@ -60,6 +61,8 @@ import type { OkxPrivatePush } from './types.ts'
 // 密钥被拒（无效、环境不符、口令错、签名错……）：状态是 rejected（对外是 not_configured 加原因），停掉会话不再重试；行情不受影响。
 // 外部下单：委托的 tag 不是我们的（wire/account.ts 的 KATANA_ORDER_TAG）就标 external，并发一条告警；只检测，不拦截。
 // 持仓模式：读 account/config；净持仓和双向持仓都支持，只显示当前是哪种；读到认不得的值才在 trading 能力里写原因，**不改**。
+// 台账（#1459）：交易模块给了回报入口（attachLedger）就把账户、委托、成交、持仓对齐经它写进台账（网关是台账唯一的写者，这里只交数据）：
+// 每次整体快照写一次，推送的增量只写委托与成交；账户通道掉线或断开就把账户标「断开」（记录保留，决策 4、9），连上再标回来。
 // 没有任何写：REST 客户端只暴露读（rest.ts），这里也没有别的出口。
 
 export type AccountLink =
@@ -172,7 +175,7 @@ export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message
 
 /** 验证的结果。permissions 是 OKX 报的这把密钥的权限，warnings 在带交易或提现权限时有话说（本程序只读，别给多余的权限）。 */
 export type Verdict =
-  | { ok: true; permissions: string[]; warnings: Message[] }
+  | { ok: true; uid: string; permissions: string[]; warnings: Message[] }
   | {
       ok: false
       error: ConnectionFailure
@@ -217,6 +220,8 @@ export type OkxAccountManager = {
   /** 能力或状态变了通知（适配器据此重发数据源清单）；返回取消订阅函数。 */
   watch(listener: () => void): () => void
   feed: AccountFeed
+  /** 接上台账的回报入口（交易模块造好以后调；账户通道已经连着就马上补一次快照）。只接一次。 */
+  attachLedger(sink: ExchangeLedgerSink): void
   status(): AccountStatus
   /** 开始：有已存的模拟盘连接就连。只调一次。 */
   start(): void
@@ -246,6 +251,8 @@ export type OkxAccountManagerOptions = {
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
   log?: (message: string) => void
+  /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
+  metas?: () => Promise<MetaByRef>
 }
 
 const FILL_PAGE = 100
@@ -284,6 +291,37 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     onStatus: (live: boolean, message?: Text) => void
   }>()
 
+  // 台账回报：账户通道上现在这个交易所账户（快照报过才有），断开时据它标「断开」
+  let ledgerSink: ExchangeLedgerSink | null = null
+  let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
+  const reportLink = (state: 'connected' | 'disconnected') => {
+    if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
+  }
+  // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序）；等的这段里通道断了或换了会话的，这一条作废。
+  let reportChain: Promise<void> = Promise.resolve()
+  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void) => {
+    const at = generation
+    reportChain = reportChain.then(async () => {
+      if (!ledgerSink || !options.metas) return
+      try {
+        const metas = await options.metas()
+        if (at !== generation || link !== 'live') return
+        write(ledgerSink, metas)
+      } catch (error) {
+        options.log?.(
+          `OKX 账户回报没写进台账（读不到品种目录）：${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    })
+  }
+  const reportSnapshot = () => {
+    const config = state.config
+    if (!ledgerSink || !config) return
+    reported = { uid: config.uid, env: 'demo', hedge: isHedge(config) }
+    const snapshotState = state
+    reportLater((sink, metas) => sink.snapshot(identityOf(config.uid, 'demo'), snapshotOf(snapshotState, metas, now())))
+  }
+
   let stopSession: (() => void) | null = null
   let generation = 0
   let queue: Promise<unknown> = Promise.resolve()
@@ -302,9 +340,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function setLink(next: AccountLink, why?: Text) {
     const text = next === 'live' ? undefined : why
     const changed = link !== next || reason !== text
+    const wasLive = link === 'live'
     link = next
     reason = text
     if (!changed) return
+    if (wasLive && next !== 'live') reportLink('disconnected')
     if (next !== 'live') broadcastStatus()
     notify()
   }
@@ -584,6 +624,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           failures = 0
           setLink('live')
           emit({ type: 'snapshot', state })
+          reportSnapshot()
           broadcastStatus()
           notify()
         } while (again && alive())
@@ -632,6 +673,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const { next, events } = applyPush(state, push)
       state = next
       for (const event of events) emit(event)
+      reportIncrement(events)
     })
 
     stopSession = () => {
@@ -640,7 +682,20 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     }
   }
 
+  /** 推送的增量：委托变化与成交写进台账（持仓不在这里比，见 venue-reports.ts）。 */
+  function reportIncrement(events: readonly AccountEvent[]) {
+    const config = state.config
+    if (!ledgerSink || !config) return
+    const orders = events.flatMap((event) => (event.type === 'orders' ? event.orders : []))
+    const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
+    if (orders.length === 0 && fills.length === 0) return
+    const hedge = isHedge(config)
+    reportLater((sink, metas) => sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas)))
+  }
+
   function endSession() {
+    reportLink('disconnected')
+    reported = null
     generation += 1
     stopSession?.()
     stopSession = null
@@ -767,7 +822,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const rows = await options.makeRest(credentials, record.env).config()
       const config = rows[0] ? toConfig(rows[0]) : null
       if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
-      return { ok: true, permissions: config.permissions, warnings: permissionWarnings(config.permissions) }
+      return {
+        ok: true,
+        uid: config.uid,
+        permissions: config.permissions,
+        warnings: permissionWarnings(config.permissions),
+      }
     } catch (error) {
       // 不是我们造的 OkxApiError（rest.ts 已经把别的都换成它了）就当 other；文案再过一遍脱敏。
       const failure = error instanceof OkxApiError ? error : new OkxApiError('unknown', 'OKX 请求失败', 'other')
@@ -811,6 +871,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         }
       },
     },
+    attachLedger(sink) {
+      if (ledgerSink || closed) return
+      ledgerSink = sink
+      if (link === 'live') reportSnapshot()
+    },
     status,
     start() {
       if (started || closed) return
@@ -844,6 +909,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               : /*i18n*/ { id: 'service.okx.vaultWriteFailed', message: '保险箱写入失败' },
           )
         }
+        // 每个存下的连接的账户都进台账（决策 7）：验过密钥就知道 uid，账户先以「断开」进去，已有的不动。
+        ledgerSink?.link(identityOf(verdict.uid, record.env), 'ensure', false)
         // 换密钥：它正连着的话，用新密钥重连；没连的只是存下，不打开通道。
         reselect(wanted.includes(id) ? id : undefined)
         const row = store.list().find((item) => item.id === id)

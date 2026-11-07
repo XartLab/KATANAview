@@ -78,6 +78,7 @@ const dpr1Only = [
   '**/multi-window.spec.ts',
   '**/a11y-regression.spec.ts',
   '**/quick-search.spec.ts',
+  '**/exchange-accounts.spec.ts',
   '**/journeys/**',
 ]
 const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry)))

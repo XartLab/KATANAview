@@ -2,6 +2,7 @@
 import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { Led } from '../../ui/Led'
+import { AccountBadge } from '../ledger-tables/AccountBadge'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
@@ -65,11 +66,11 @@ export const accountColumns: DataColumn<AccountRow>[] = [
   },
   {
     id: 'account',
-    text: (row) => row.name,
+    text: (row) => `${row.name} ${i18n._(SOURCE_NAMES[row.source])}${row.stale ? ` ${t`数据可能过期`}` : ''}`,
     render: (row) => (
       <>
         <span className="kc-dt-name">{row.name}</span>
-        <small className="kc-dt-tag">{i18n._(SOURCE_NAMES[row.source])}</small>
+        <AccountBadge source={row.source} stale={row.stale} always />
       </>
     ),
     title: (row) => `${row.name} · ${ledLabelText(row)}`,

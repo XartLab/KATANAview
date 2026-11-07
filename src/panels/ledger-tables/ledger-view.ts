@@ -135,6 +135,12 @@ export type AccountRow = {
   archived: boolean
   currency: string
   led: 'off' | 'ok' | 'warn' | 'danger'
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
+  /** 与交易所不符的品种数（最近一次对账）。 */
+  mismatches: number
+  /** 交易所账户是双向持仓模式：这一版不对账，账户面板写一行说明（#1459）。 */
+  hedge: boolean
   /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
   ledSource: MessageDescriptor
   ledState: MessageDescriptor
@@ -193,7 +199,13 @@ export function accountRows(input: {
       // 手续费不按币种位数截（小额的会写成 0.00）
       ...others(fees, account.currency).map((money) => t`手续费 ${formatAmount(money.amount)} ${money.currency}`),
     ]
-    const state = account.archivedAt !== null ? { led: 'off' as const, label: msg`已归档` } : LED[input.state]
+    const stale = account.venue?.link === 'disconnected'
+    const state =
+      account.archivedAt !== null
+        ? { led: 'off' as const, label: msg`已归档` }
+        : stale
+          ? { led: 'warn' as const, label: msg`数据可能过期：账户通道断开了，这是断开前的记录` }
+          : LED[input.state]
     return {
       id: account.id,
       name: account.name,
@@ -201,6 +213,9 @@ export function accountRows(input: {
       archived: account.archivedAt !== null,
       currency: account.currency,
       led: state.led,
+      stale,
+      mismatches: account.venue?.mismatch.length ?? 0,
+      hedge: account.venue?.hedge === true,
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
       balance: summary?.balance ?? '0',
@@ -248,6 +263,9 @@ export const NO_BROKER_DATA = msg({
 export type OrderTableRow = {
   id: string
   account: string
+  accountSource: AccountSource
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
   instrument: string
   state: OrderState
   ended: boolean
@@ -265,9 +283,12 @@ export type OrderTableRow = {
 
 export function orderRows(orders: readonly Order[], accounts: readonly Account[], placesOf: PlacesOf): OrderTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
+  const byId = new Map(accounts.map((account) => [account.id, account]))
   return orders.map((order) => ({
     id: order.id,
     account: names.get(order.accountId) ?? order.accountId,
+    accountSource: byId.get(order.accountId)?.source ?? 'manual',
+    stale: byId.get(order.accountId)?.venue?.link === 'disconnected',
     instrument: order.instrument,
     state: order.state,
     ended: TERMINAL_ORDER_STATES.includes(order.state),

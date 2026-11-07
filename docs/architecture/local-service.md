@@ -405,12 +405,12 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **外部下单**：委托的 `tag` 不是 `katanaConsole`（`KATANA_ORDER_TAG`）的标为外部，发一条 `alert` 事件，界面弹「外部下单」提示并列在账户概览里；只检测，不拦截。第一次读全量只告警还在途的
 （用户历史上自己下过的不翻出来吓人），重连对账时发现的新外部委托照常告警。
 
-**假 OKX 的私有部分**（`dev/fake-okx-account.ts`）：REST 验签（密钥、时间戳、口令、签名、模拟盘请求头）、WebSocket 登录验签、账户 / 持仓 / 委托 / 成交的数据与推送，测试能放一张外部委托、改持仓模式、改认可的密钥。
+**假 OKX 的私有部分**（`dev/fake-okx-account.ts`）：REST 验签（密钥、时间戳、口令、签名、模拟盘请求头）、WebSocket 登录验签、账户 / 持仓 / 委托 / 成交的数据与推送，测试能放一张外部委托、改持仓模式、改认可的密钥，`seedHolding()` 一次放一笔持仓（BTC-USDT-SWAP 多 3 张）和一张挂单（#1459 的 e2e 与台账接入测试用；手动看面板时开发入口认 `KATANA_OKX_FAKE_SEED=1`）。
 签名规则对照 `okx-api@3.2.6` 的源码，字段名对照它的类型（2026-10-20 读）；错误码与文案来自记忆，**待核对**。它能证明「我们按这套规则签名、按这套格式读」，证明不了「OKX 真的是这套」，
 后者要本机用模拟盘密钥实测，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。只在开发 / 测试入口出现（`service.cjs` 的标记检查也扫它的名字）。
 
-**和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；这一版账户状态只在内存里折叠、不落盘、不进台账，
-落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 和 `/connections` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/connections` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
+**和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；账户状态在内存里折叠给连接窗；只读的那一半（账户、委托、成交、持仓对齐进台账、落盘、经 `ledger.watch` 给面板）在 #1459 做了：账户管理器经交易模块的回报入口（`Trading.reports`）把数据交给网关写台账，做法见 `docs/decisions.md` 2026-11-07「连上的交易所账户进台账」；
+下单仍在 OKX 场所那一票（#407）。`account.watch` 和 `/connections` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/connections` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
 
 ## 交易所连接器
 

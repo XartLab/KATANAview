@@ -83,6 +83,19 @@ describe('账户表的行', () => {
     expect(accountCell(row, 'openPnl')).toBe(DASH)
   })
 
+  it('交易所账户是双向持仓模式：行上带 hedge（账户面板据此写「暂不对账」的说明）', async () => {
+    const { ledger, id } = await populated()
+    const venue = { link: 'connected' as const, linkAt: 1, baselined: false, mismatch: [] }
+    const rowsOf = (hedge: boolean) => {
+      const accounts = readAccounts(ledger).map((item) =>
+        item.id === id ? { ...item, venue: { ...venue, hedge } } : item,
+      )
+      return accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy: false })
+    }
+    expect(rowsOf(true)[0]!.hedge).toBe(true)
+    expect(rowsOf(false)[0]!.hedge).toBe(false)
+  })
+
   it('两个仓位都有行情：浮动盈亏按每个仓位各算再加总', async () => {
     const { ledger } = await populated()
     const prices = new Map([

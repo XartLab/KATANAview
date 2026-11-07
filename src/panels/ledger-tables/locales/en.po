@@ -557,6 +557,11 @@ msgstr "Instruments"
 msgid "回放"
 msgstr "Replay"
 
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "回放"
+msgstr "Replay"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "回放已经结束或暂停，这个回放账户不能再下单"
 msgstr "The replay has ended or is paused; this replay account can no longer place orders"
@@ -607,6 +612,16 @@ msgstr "Orders"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "实盘"
 msgstr "Live"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "实盘"
+msgstr "Live"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "tooltip"
+msgid "实盘账户：交易所的真实账户"
+msgstr "Live account: a real exchange account"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "实盘账户的下单还没接"
@@ -952,6 +967,14 @@ msgstr "Actions"
 msgid "放弃数据并重置"
 msgstr "Discard data and reset"
 
+#: src/panels/ledger-tables/AccountBadge.tsx
+msgid "数据可能过期"
+msgstr "Data may be stale"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "数据可能过期：账户通道断开了，这是断开前的记录"
+msgstr "Data may be stale: the account channel is disconnected, these are the records from before"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -1102,6 +1125,11 @@ msgid "模拟"
 msgstr "Simulated"
 
 #: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "模拟"
+msgstr "Simulated"
+
+#: src/panels/ledger-tables/position-book.ts
 msgctxt "tooltip"
 msgid "模拟账户，不是实盘"
 msgstr "Simulated account, not live"
@@ -1121,6 +1149,11 @@ msgstr "Stop limit"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
 msgstr "Linear contract (quote-settled)"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "正在同步账户…"
+msgstr "Syncing accounts…"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"
@@ -1359,6 +1392,11 @@ msgstr "Account archived"
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "账户币种"
 msgstr "Account currency"
+
+#: src/panels/ledger-tables/AccountBadge.tsx
+msgctxt "tooltip"
+msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+msgstr "The account channel is disconnected; these are the records from before. They are reconciled with the exchange once it reconnects"
 
 #: src/panels/ledger-tables/position-book.ts
 msgid "资产类别"

@@ -44,6 +44,7 @@ import {
   type PositionSide,
   type MarginMode,
   type MarginSetting,
+  type VenueMeta,
   type ReconcileDiff,
   type ReconcileLayer,
   type ReconcileRun,
@@ -242,6 +243,8 @@ export type LedgerAction =
         replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'endedAt'>>
         /** 记（或改）一个品种的保证金模式与杠杆（只由适配器改，决策记录 0026）；一次一个品种，整条替换。 */
         margin?: MarginSetting
+        /** 交易所账户的通道状态与对账结果（只由适配器改，只在模拟、实盘账户上；整条替换）。 */
+        venue?: VenueMeta
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
@@ -344,6 +347,33 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
 })
 
 /** 一条保证金设置：形状不对返回原因。 */
+function venueMetaFrom(value: unknown): VenueMeta | Message {
+  const bad: Message = /*i18n*/ {
+    id: 'ledger.venue.bad',
+    message: 'venue 要有 link、linkAt、baselined、hedge、mismatch',
+  }
+  if (!isRecord(value)) return bad
+  if (value.link !== 'connected' && value.link !== 'disconnected') return bad
+  if (typeof value.linkAt !== 'number' || !Number.isSafeInteger(value.linkAt) || value.linkAt < 0) return bad
+  if (
+    typeof value.baselined !== 'boolean' ||
+    typeof value.hedge !== 'boolean' ||
+    !Array.isArray(value.mismatch) ||
+    value.mismatch.length > MAX_ROWS
+  )
+    return bad
+  const mismatch: VenueMeta['mismatch'] = []
+  for (const entry of value.mismatch) {
+    if (!isRecord(entry)) return bad
+    const instrument = text(entry.instrument, MAX_ID)
+    const ours = normalize(entry.ours)
+    const theirs = normalize(entry.theirs)
+    if (!instrument || ours === null || theirs === null) return bad
+    mismatch.push({ instrument, ours, theirs })
+  }
+  return { link: value.link, linkAt: value.linkAt, baselined: value.baselined, hedge: value.hedge, mismatch }
+}
+
 function marginSettingFrom(value: unknown): MarginSetting | Message {
   if (!isRecord(value)) return /*i18n*/ { id: 'ledger.margin.notObject', message: 'margin 要是对象' }
   const instrument = text(value.instrument, MAX_ID)
@@ -2250,6 +2280,18 @@ export function applyLedgerAction(
           if (isMessage(merged)) return fail(merged)
           next.replay = merged
         }
+      }
+      if (patch.venue !== undefined) {
+        if (!isAdapter(ctx.origin) || (account.source !== 'sim' && account.source !== 'live'))
+          return fail(
+            /*i18n*/ {
+              id: 'ledger.account.venueByAdapter',
+              message: '交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上',
+            },
+          )
+        const venue = venueMetaFrom(patch.venue)
+        if (isMessage(venue)) return fail(venue)
+        next.venue = venue
       }
       if (patch.margin !== undefined) {
         if (

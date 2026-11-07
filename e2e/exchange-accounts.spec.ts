@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { spawn, type ChildProcess } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { mkdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import { FAKE_CREDENTIALS } from '../packages/service/src/dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx.ts'
+import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
+import { PAGE_ORIGIN } from './local-service-support'
+
+// 连上的交易所账户进账户 / 持仓 / 订单面板，带账户牌（#1459，规格 #1455）：真的服务进程（KATANA_OKX=fake、带数据目录，台账落盘）连测试进程里的假 OKX，
+// 假 OKX 放一笔持仓（BTC-USDT-SWAP 多 3 张）和一张挂单；三个面板各挂在测试台里，经 window.katanaDiscover 指向这个服务。
+// 断言用户看到的：账户面板有这个账户和「模拟」牌，持仓表有这笔持仓，订单表有这张挂单；断开后标「数据可能过期」、记录还在；再连回来不重复。
+// 假 OKX 只证明按这套格式读，真 OKX 要本机用模拟盘密钥实测（没有测）。
+
+const ACCOUNT_NAME = 'OKX 7700123456'
+const CONNECTION = 'c0123456789'
+
+let fake: FakeOkx | null = null
+let service: ChildProcess | null = null
+let dir = ''
+
+async function startAll(hedge = false): Promise<{ handoff: Handoff }> {
+  const okx = await startFakeOkx()
+  fake = okx
+  okx.account.seedHolding()
+  if (hedge) okx.account.setConfig({ posMode: 'long_short_mode' })
+  dir = join(tmpdir(), `katana-e2e-exchange-${randomUUID()}`)
+  // 交接文件所在的目录只许当前用户读写（服务不接受别的权限）
+  await mkdir(dir, { mode: 0o700 })
+  await mkdir(join(dir, 'data'))
+  const handoffFile = join(dir, 'service.json')
+  const spawned = spawn(
+    process.execPath,
+    ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
+    {
+      env: {
+        ...process.env,
+        KATANA_SERVICE_HANDOFF: handoffFile,
+        KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
+        KATANA_DATA_DIR: join(dir, 'data'),
+        KATANA_OKX: 'fake',
+        KATANA_OKX_FAKE_URL: okx.url,
+        KATANA_OKX_FAKE_WS: okx.wsUrl,
+        KATANA_BINANCE: 'off',
+        KATANA_ASHARE: 'off',
+        KATANA_MACRO: 'off',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
+  service = spawned
+  await new Promise<void>((resolve, reject) => {
+    spawned.stdout!.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
+    spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
+  })
+  const handoff = await readHandoff(handoffFile)
+  if (!handoff) throw new Error('服务没写交接文件')
+  return { handoff }
+}
+
+test.afterEach(async () => {
+  const running = service
+  service = null
+  if (running && running.exitCode === null) {
+    const exited = new Promise((resolve) => running.once('exit', resolve))
+    running.kill('SIGKILL')
+    await exited
+  }
+  await fake?.close()
+  fake = null
+  if (dir) await rm(dir, { recursive: true, force: true })
+})
+
+/** 把一个面板挂在测试台里，找服务指向这个服务进程（不建测试车道）。 */
+async function openOn(page: Page, handoff: Handoff, kind: string, settings: Record<string, unknown> = {}) {
+  await page.addInitScript((endpoint) => {
+    Object.assign(window, { katanaDiscover: () => Promise.resolve(endpoint) })
+  }, handoff)
+  const params = new URLSearchParams({
+    kind,
+    settings: JSON.stringify(settings),
+    linked: 'off',
+    width: '1300',
+    height: '320',
+  })
+  await page.goto(`/panel.html?${params}`)
+  await page.waitForFunction(() => window.panelHarness !== undefined)
+  await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
+}
+
+/** 经服务的连接接口（页面里发：服务只认允许的页面来源）。 */
+async function connection(page: Page, handoff: Handoff, action: 'save' | 'connect' | 'disconnect') {
+  const reply = await page.evaluate(
+    async ({ url, token, id, action, keys }) => {
+      const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+      const reply =
+        action === 'save'
+          ? await fetch(`${url}/connections/${id}`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ provider: 'okx', env: 'demo', ...keys }),
+            })
+          : await fetch(`${url}/connections/${id}/${action}`, { method: 'POST', headers })
+      return reply.status
+    },
+    { ...handoff, id: CONNECTION, action, keys: FAKE_CREDENTIALS },
+  )
+  expect(reply).toBe(200)
+}
+
+const clean = (texts: string[]) => texts.map((text) => text.replace(/\s+/g, ' ').trim())
+const dataRows = (page: Page) =>
+  page
+    .getByRole(/* 持仓表是树表 */ 'treegrid')
+    .or(page.getByRole('grid'))
+    .getByRole('row')
+    .filter({ has: page.getByRole('gridcell') })
+const rowTexts = async (page: Page) =>
+  clean(await Promise.all((await dataRows(page).all()).map((row) => row.innerText())))
+
+test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户（模拟牌）、持仓、挂单；断开标数据可能过期、记录还在；再连回来不重复', async ({
+  browser,
+}) => {
+  const { handoff } = await startAll()
+  const errors: string[] = []
+  const newPage = async (kind: string, settings: Record<string, unknown> = {}) => {
+    const page = await browser.newPage()
+    page.on('pageerror', (error) => errors.push(error.message))
+    await openOn(page, handoff, kind, settings)
+    return page
+  }
+  const accounts = await newPage('accounts')
+
+  // 还没连：空态说「还没有连接交易账户」，主按钮请求打开连接列表并直接进添加表单
+  await expect(accounts.getByText('还没有连接交易账户')).toBeVisible()
+  await accounts.getByRole('button', { name: '连接交易账户' }).click()
+  expect(await accounts.evaluate(() => window.panelHarness.dialogs)).toContainEqual({
+    type: 'connections',
+    page: 'connections',
+    add: {},
+  })
+
+  // 存好密钥、点连接：账户面板出现这个账户，带「模拟」牌
+  await connection(accounts, handoff, 'save')
+  await connection(accounts, handoff, 'connect')
+  const row = dataRows(accounts)
+  await expect(row).toHaveCount(1, { timeout: 20_000 })
+  await expect(row.first()).toContainText(ACCOUNT_NAME)
+  await expect(row.first().locator('.kc-acc-badge')).toHaveText('模拟')
+  await expect(row.first().locator('.kc-acc-stale')).toHaveCount(0)
+  expect(fake!.account.counts.restRejected).toBe(0)
+
+  // 持仓表：这笔持仓（账户牌也在），按「品种 × 账户」展开到子行
+  const positions = await newPage('positions', { view: 'symbolAccount' })
+  await expect(dataRows(positions)).toHaveCount(2, { timeout: 20_000 })
+  const held = await rowTexts(positions)
+  expect(held[0]).toContain('BTCUSDT.P')
+  expect(held[0]).toContain('模拟')
+  expect(held[1]).toContain(ACCOUNT_NAME)
+  expect(held[1]).toContain('模拟')
+  expect(held[1]).not.toContain('数据可能过期')
+  // 3 张 × 面值 0.01 = 0.03 BTC：台账存基础币，不是 3
+  expect(held[0]).toMatch(/0\.03/)
+
+  // 订单表：这张挂单，账户牌也在
+  const orders = await newPage('orders')
+  await expect(dataRows(orders)).toHaveCount(1, { timeout: 20_000 })
+  const order = await rowTexts(orders)
+  expect(order[0]).toContain(ACCOUNT_NAME)
+  expect(order[0]).toContain('模拟')
+  expect(order[0]).toContain('59,000')
+  expect(order[0]).toMatch(/0\.02/)
+
+  // 断开：账户面板、持仓表、订单表都标「数据可能过期」，记录一条不少
+  await connection(accounts, handoff, 'disconnect')
+  await expect(row.first().locator('.kc-acc-stale')).toHaveText('数据可能过期', { timeout: 20_000 })
+  await expect(dataRows(accounts)).toHaveCount(1)
+  await expect(dataRows(positions).nth(1)).toContainText('数据可能过期')
+  await expect(dataRows(positions)).toHaveCount(2)
+  await expect(dataRows(orders).first()).toContainText('数据可能过期')
+  await expect(dataRows(orders)).toHaveCount(1)
+
+  // 再连回来：过期标记去掉，账户、持仓、挂单都不重复
+  await connection(accounts, handoff, 'connect')
+  await expect(row.first().locator('.kc-acc-stale')).toHaveCount(0, { timeout: 20_000 })
+  await expect(dataRows(accounts)).toHaveCount(1)
+  await expect(dataRows(positions)).toHaveCount(2)
+  await expect(dataRows(positions).nth(1)).not.toContainText('数据可能过期')
+  await expect(dataRows(orders)).toHaveCount(1)
+  await expect(dataRows(orders).first()).not.toContainText('数据可能过期')
+
+  expect(errors).toEqual([])
+})
+
+test('双向持仓（对冲）模式的账户：账户面板写一行「暂不对账」的说明，不静默；持仓表没有补出来的持仓', async ({
+  browser,
+}) => {
+  const { handoff } = await startAll(true)
+  const accounts = await browser.newPage()
+  await openOn(accounts, handoff, 'accounts')
+  const positions = await browser.newPage()
+  await openOn(positions, handoff, 'positions', { view: 'symbolAccount' })
+  await connection(accounts, handoff, 'save')
+  await connection(accounts, handoff, 'connect')
+  await expect(dataRows(accounts)).toHaveCount(1, { timeout: 20_000 })
+  await expect(accounts.getByText(`${ACCOUNT_NAME}：对冲持仓模式暂不对账，持仓以交易所为准`)).toBeVisible()
+  // 对冲账户不写成交、不补齐：持仓表里只有那张挂单的在途量（+0.02），没有补出来的 0.03 持仓（交易所的持仓以交易所为准）
+  await expect(dataRows(positions)).toHaveCount(2, { timeout: 20_000 })
+  const held = (await rowTexts(positions)).join(' ')
+  expect(held).toContain('+0.02')
+  expect(held).not.toMatch(/0\.03/)
+})

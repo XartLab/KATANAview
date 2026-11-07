@@ -3,6 +3,7 @@ import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
+import { AccountBadge } from './AccountBadge'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,
@@ -46,7 +47,16 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
       </>
     ),
   },
-  { id: 'account', text: (row) => row.account },
+  {
+    id: 'account',
+    text: (row) => row.account,
+    render: (row) => (
+      <>
+        <span className="kc-dt-name">{row.account}</span>
+        <AccountBadge source={row.accountSource} stale={row.stale} />
+      </>
+    ),
+  },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   {
     id: 'direction',

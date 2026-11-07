@@ -83,6 +83,8 @@ export type ExecutionState = {
   quoteVersion: number
   /** 跟本机服务的链路连着、并且这条连接上已经收到过交易状态。 */
   connected: boolean
+  /** 台账镜像首推（以 synced 收尾）已经收到：没收到之前账户表是空的不代表没有账户（#1459 决策 10）。服务换了一份库（epoch 变了）重新等。 */
+  ledgerSynced: boolean
   /** 全局交易锁；没收到过状态时是 false（看 connected 判断「不知道」）。 */
   locked: boolean
   lockedAt: number | null
@@ -105,6 +107,7 @@ const initial = (): ExecutionState => ({
   version: 0,
   quoteVersion: 0,
   connected: false,
+  ledgerSynced: false,
   locked: false,
   lockedAt: null,
   lockedBy: null,
@@ -246,7 +249,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         const batch = held
         held = {}
         mirror.apply(batch)
-        patch({})
+        patch({ ledgerSynced: true })
         syncQuotes()
       }
     }
@@ -271,7 +274,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       mirror.reset()
       mirrorRev = null
       held = {}
-      patch({ risks: {} })
+      patch({ risks: {}, ledgerSynced: false })
       epoch = state.epoch
       openLedger()
     } else if (epoch === null) {

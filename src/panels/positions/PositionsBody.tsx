@@ -17,6 +17,7 @@ import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
   SIM_TAG_HINT,
+  SIM_TAG_NAME,
   bookView,
   buildBook,
   groupIds,
@@ -272,7 +273,12 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
                   title={account.sim ? t`${account.name}（${i18n._(SIM_TAG_HINT[account.sim])}）` : account.name}
                 >
                   <span className="kc-pb-acc">{account.code}</span>
-                  {account.sim && <span className="kc-pb-tag is-sim">{account.sim}</span>}
+                  {account.sim && (
+                    <span className={`kc-pb-tag is-sim${account.sim === 'LIVE' ? ' is-live' : ''}`}>
+                      {i18n._(SIM_TAG_NAME[account.sim])}
+                    </span>
+                  )}
+                  {account.stale && <span className="kc-pb-tag is-warn">{t`数据可能过期`}</span>}
                 </span>
               ))}
             </span>

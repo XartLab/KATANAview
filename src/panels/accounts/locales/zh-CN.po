@@ -13,6 +13,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 msgstr "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 
+#. placeholder {0}: row.name
+#: src/panels/accounts/AccountsBody.tsx
+msgid "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
+msgstr "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "余额"
 msgstr "余额"
@@ -40,6 +45,10 @@ msgstr "手续费"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "排序"
 msgstr "排序"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "数据可能过期"
+msgstr "数据可能过期"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "杠杆"

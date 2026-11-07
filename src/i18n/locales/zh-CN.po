@@ -2558,6 +2558,11 @@ msgstr "type 不合法"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.venue.bad"
+msgstr "venue 要有 link、linkAt、baselined、mismatch"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict 是 {list}"
 
@@ -3053,6 +3058,11 @@ msgstr "交易所没有通过这把密钥，这个错误码还没收进排障清
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "交易所算的已实现盈亏（只对照，不采用）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.venueByAdapter"
+msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

@@ -557,6 +557,11 @@ msgstr "品种规格"
 msgid "回放"
 msgstr "回放"
 
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "回放"
+msgstr "回放"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "回放已经结束或暂停，这个回放账户不能再下单"
 msgstr "回放已经结束或暂停，这个回放账户不能再下单"
@@ -607,6 +612,16 @@ msgstr "委托"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "实盘"
 msgstr "实盘"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "实盘"
+msgstr "实盘"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "tooltip"
+msgid "实盘账户：交易所的真实账户"
+msgstr "实盘账户：交易所的真实账户"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "实盘账户的下单还没接"
@@ -952,6 +967,14 @@ msgstr "操作"
 msgid "放弃数据并重置"
 msgstr "放弃数据并重置"
 
+#: src/panels/ledger-tables/AccountBadge.tsx
+msgid "数据可能过期"
+msgstr "数据可能过期"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "数据可能过期：账户通道断开了，这是断开前的记录"
+msgstr "数据可能过期：账户通道断开了，这是断开前的记录"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -1102,6 +1125,11 @@ msgid "模拟"
 msgstr "模拟"
 
 #: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "模拟"
+msgstr "模拟"
+
+#: src/panels/ledger-tables/position-book.ts
 msgctxt "tooltip"
 msgid "模拟账户，不是实盘"
 msgstr "模拟账户，不是实盘"
@@ -1121,6 +1149,11 @@ msgstr "止损限价"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
 msgstr "正向合约（计价币结算）"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "正在同步账户…"
+msgstr "正在同步账户…"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"
@@ -1359,6 +1392,11 @@ msgstr "账户已归档"
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "账户币种"
 msgstr "账户币种"
+
+#: src/panels/ledger-tables/AccountBadge.tsx
+msgctxt "tooltip"
+msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+msgstr "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
 
 #: src/panels/ledger-tables/position-book.ts
 msgid "资产类别"
