@@ -72,7 +72,7 @@ describe('账户状态 → 能力键', () => {
     await live.account!.configure('demo-main', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
     live.account!.connect('demo-main')
     await until(() => hasCapability(info(), 'account'), '账户连上')
-    expect(info().capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
+    expect(info().capabilities.trading).toMatchObject({ ok: false })
     expect(seen).toContain(true)
     expect(fake.account.counts.loginOk).toBe(1)
     stop()

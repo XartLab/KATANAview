@@ -366,7 +366,7 @@ describe('外部下单', () => {
 })
 
 describe('持仓模式', () => {
-  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「只读」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
+  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「没有下单接口」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'long_short_mode' })
     const watch = rig.watch()
@@ -379,20 +379,20 @@ describe('持仓模式', () => {
     expect(capabilities.account).toEqual({ ok: true })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
     const reason = capabilities.trading.ok ? '' : textOf(capabilities.trading.reason?.text ?? '')
-    expect(reason).toContain('只读')
+    expect(reason).toContain('下单接口')
     expect(reason).not.toContain('long_short_mode')
 
     expect(rig.fake.requests.every((request) => request.method === 'GET')).toBe(true)
     expect(rig.fake.requests.some((request) => /position-mode|set-leverage/.test(request.path))).toBe(false)
   })
 
-  it('净仓位同样支持：trading 的原因只是「只读，等执行网关」', async () => {
+  it('净仓位同样支持：没装下单场所时 trading 的原因是「没有下单接口」', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.manager.start()
     await live(rig)
     const trading = rig.manager.capabilities().trading
     expect(trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
-    expect(trading.ok ? '' : textOf(trading.reason?.text ?? '')).toContain('只读')
+    expect(trading.ok ? '' : textOf(trading.reason?.text ?? '')).toContain('下单接口')
   })
 
   it('读到认不得的持仓模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {

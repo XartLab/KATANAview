@@ -92,4 +92,31 @@ describe('下单的唯一入口', () => {
     expect(ops).toMatch(/risk: \{\s*status: read\('tradeRead'/)
     expect(ops).not.toMatch(/riskAction/)
   })
+
+  it('OKX 的写接口（下单、撤单、改单、撤算法单）只在 okx/trade/rest.ts 里出现，只有 OKX 场所（trade/venue.ts）调它，场所只由网关造（#407）', () => {
+    const service = join(REPO, 'packages/service/src')
+    const files = walk(service)
+      .filter((path) => path.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(path) && !path.includes('/src/dev/'))
+      .map((path) => ({ file: relative(REPO, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }))
+    const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+    const withWrite = (pattern: RegExp) => files.filter(({ text }) => pattern.test(code(text))).map(({ file }) => file)
+    // okx-api 的写方法与端点
+    expect(
+      withWrite(/\.(submitOrder|cancelOrder|amendOrder|cancelAlgoOrder)\(|\/api\/v5\/trade\/(order|cancel|amend)/),
+    ).toEqual(['packages/service/src/exchanges/okx/trade/rest.ts'])
+    // 写接口的类型 OkxTradeRest 只有场所、账户管理器（交会话）、装配（live.ts）认识
+    expect(withWrite(/createOkxTradeRest\(/).sort()).toEqual([
+      'packages/service/src/exchanges/okx/live.ts',
+      'packages/service/src/exchanges/okx/trade/rest.ts',
+    ])
+    // 场所对象：createOkxVenue 只在定义处和 live.ts 的装配口里出现；装配口交给网关（GatewayDeps.venues），由网关调用
+    expect(withWrite(/createOkxVenue\(/).sort()).toEqual([
+      'packages/service/src/exchanges/okx/live.ts',
+      'packages/service/src/exchanges/okx/trade/venue.ts',
+    ])
+    expect(withWrite(/\.venues\b|venues:/).filter((file) => file.includes('trading/'))).toContain(
+      'packages/service/src/trading/ops.ts',
+    )
+    expect(filesWith(/deps\.venues\b/)).toEqual(['packages/execution/src/gateway.ts'])
+  })
 })

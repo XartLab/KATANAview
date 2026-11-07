@@ -320,6 +320,7 @@ export const NO_BROKER_DATA = msg({
 
 export type OrderTableRow = {
   id: string
+  accountId: string
   account: string
   accountSource: AccountSource
   /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
@@ -327,6 +328,8 @@ export type OrderTableRow = {
   instrument: string
   state: OrderState
   ended: boolean
+  /** 发出后没收到交易所的回话、还没核实（#407）；由订单表按执行客户端的状态填，orderRows 先给 false。 */
+  unverified: boolean
   side: Side
   type: OrderType
   time: number
@@ -344,12 +347,14 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
   const byId = new Map(accounts.map((account) => [account.id, account]))
   return orders.map((order) => ({
     id: order.id,
+    accountId: order.accountId,
     account: names.get(order.accountId) ?? order.accountId,
     accountSource: byId.get(order.accountId)?.source ?? 'manual',
     stale: byId.get(order.accountId)?.venue?.link === 'disconnected',
     instrument: order.instrument,
     state: order.state,
     ended: TERMINAL_ORDER_STATES.includes(order.state),
+    unverified: false,
     side: order.side,
     type: order.type,
     time: order.createdAt,

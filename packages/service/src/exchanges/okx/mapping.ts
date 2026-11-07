@@ -23,6 +23,10 @@ export type OkxMeta = {
   ctVal: number
   /** 反向合约：数量按 张数 × 面值 ÷ 价格 换算。 */
   inverse: boolean
+  /** 下单数量的步长（OKX 的 lotSz，单位同下单数量：现货基础币、永续张数）；下单时张数要是它的整数倍（#407）。 */
+  lotSz?: number
+  /** 最小下单量（minSz，单位同 lotSz）。 */
+  minSz?: number
 }
 
 /** 数量换成基础币：sz 是 OKX 给的数量（现货基础币、永续张数），price 是那一笔 / 那一档的价格。 */
@@ -86,7 +90,20 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
     ...(qtyStep === undefined ? {} : { qtyStep }),
     ...(minQty === undefined ? {} : { minQty }),
   }
-  return { instrument, meta: { instId: raw.instId, ref, product, base, quote, ctVal, inverse } }
+  return {
+    instrument,
+    meta: {
+      instId: raw.instId,
+      ref,
+      product,
+      base,
+      quote,
+      ctVal,
+      inverse,
+      ...(lot === null ? {} : { lotSz: lot }),
+      ...(min === null ? {} : { minSz: min }),
+    },
+  }
 }
 
 /** 24 小时行情。成交额（计价币）：现货直接用 volCcy24h；反向合约是 张数 × 面值（美元）；正向合约只有基础币成交量，按最新价估（待核对）。 */

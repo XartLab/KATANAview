@@ -130,7 +130,7 @@ describe('PUT /connections/<id>：存', () => {
     // 存好不等于连接（#1484）：通道没开，没登录过私有 WebSocket。
     expect(json(reply)).toMatchObject({
       connection: { id: 'demo-main', provider: 'okx', env: 'demo', stored: 'ok', active: false, connected: false },
-      warnings: [],
+      warnings: [{ id: 'service.okx.readOnlyNote' }],
     })
     expect(rig.fake.account.counts.loginOk).toBe(0)
     expect((await connect('demo-main')).status).toBe(200)
@@ -189,8 +189,9 @@ describe('PUT /connections/<id>：存', () => {
     rig.fake.account.setConfig({ perm: 'read_only,trade,withdraw' })
     const reply = await put('demo-main')
     expect(reply.status).toBe(200)
+    // 带提现权限：只警告提现（泄露后能转走钱）；交易权限不警告，下单要它
     expect(json(reply).warnings).toHaveLength(1)
-    expect(textOf(json(reply).warnings[0])).toContain('交易或提现')
+    expect(textOf(json(reply).warnings[0])).toContain('提现')
   })
 
   it('OKX 拒绝这把密钥（口令错）：422 rejected，没有保存，回答里没有填的内容', async () => {
@@ -395,7 +396,7 @@ describe('POST /connections/validate：只验不存', () => {
     const reply = await call('POST', '/connections/validate', DEMO)
     expect(reply.status).toBe(200)
     expect(json(reply)).toMatchObject({ ok: true, permissions: ['read_only', 'trade'] })
-    expect(json(reply).warnings).toHaveLength(1)
+    expect(json(reply).warnings).toHaveLength(0)
     noSecret(reply.body)
     expect(rig.vault.names()).toEqual([])
     expect(rig.manager.status()).toMatchObject({ connection: null, link: 'not_configured' })

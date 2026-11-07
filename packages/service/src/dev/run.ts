@@ -41,6 +41,7 @@ import {
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
 import { textOf, type EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
+import type { VenueFactory } from '@katanaview/execution/venues'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
@@ -152,6 +153,7 @@ async function main() {
   let fakeUrls: { url: string; wsUrl: string } | null = null
   let connections: ConnectionAdmin | undefined
   let okxAccount: OkxAccountManager | null = null
+  let okxVenue: VenueFactory | undefined
   if (okxMode === 'live' || okxMode === 'fake') {
     if (okxMode === 'fake') {
       if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
@@ -159,6 +161,8 @@ async function main() {
         fakeOkx = await startFakeOkx()
         // 手动看账户 / 持仓 / 订单面板（#1459）：KATANA_OKX_FAKE_SEED=1 让假 OKX 账户一开始就有一笔持仓和一张挂单
         if (process.env.KATANA_OKX_FAKE_SEED === '1') fakeOkx.account.seedHolding()
+        // 手动试下单（#407）：假密钥带交易权限，不然连上以后 trading 能力是「没有交易权限」
+        fakeOkx.account.setConfig({ perm: 'read_only,trade' })
         fakeUrls = fakeOkx
       }
     }
@@ -178,6 +182,7 @@ async function main() {
     adapters.push(okx.adapter)
     connections = okx.connections
     okxAccount = okx.account
+    okxVenue = okx.venue
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
@@ -205,7 +210,13 @@ async function main() {
   const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
   const mainTrading: TradingFactory | undefined = dataDir
     ? (scope) => {
-        const made = createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
+        const made = createTrading({
+          scope,
+          path: join(dataDir, 'trading.sqlite'),
+          replayVenues,
+          decorateVenue,
+          ...(okxVenue ? { venues: [okxVenue] } : {}),
+        })
         // 连上的交易所账户进台账（#1459）：账户管理器经交易模块的回报入口写
         okxAccount?.attachLedger(made.reports)
         return made

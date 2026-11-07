@@ -30,11 +30,13 @@ import {
   type LedgerResult,
   type Logger,
   type Order,
+  type Trade,
   type OrderState,
   type OrderType,
   type VenueBalances,
   type VenueMeta,
 } from '@katanaview/ledger'
+import { clientOrderIdOf } from './client-order-id.ts'
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
@@ -73,6 +75,8 @@ export type ReportedFill = {
   /** 交易所的成交号（去重键：同一账户同一品种的同一个成交号只记一次）。 */
   execId: string
   exchangeOrderId: string | null
+  /** 客户端委托号（我们下的单有，认领成交属于哪张台账委托用）。 */
+  clientId?: string | null
   instrument: string
   side: 'buy' | 'sell'
   qty: string
@@ -146,9 +150,14 @@ export type VenueReportsDeps = {
   log: Logger
   /** 写完了（让界面跟上）。 */
   changed: () => void
+  /** 一对止盈止损里对侧的子单在台账里收掉了（写完以后才调）：网关据此让场所去撤交易所那边的算法单。 */
+  siblingsClosed?: (orders: Order[]) => void
 }
 
 const sourceOf = (env: 'demo' | 'live'): AccountSource => (env === 'demo' ? 'sim' : 'live')
+
+/** 网关给括号单、保护单的出场单记的占位委托号（bracket:<入场单>、oco:<组首>）。 */
+const PLACEHOLDER = /^(bracket|oco):/
 
 const terminal = (state: OrderState) => state !== 'working' && state !== 'partial'
 
@@ -182,6 +191,22 @@ export function createVenueReports(deps: VenueReportsDeps) {
     return findAccount(identity) ?? null
   }
 
+  /**
+   * 账户的仓位模式跟着交易所当前的持仓模式走（#407 第 5 条：双向持仓下每张单都要带 posSide，网关按账户的仓位模式判）。
+   * 账户是验过密钥就建的（那时还不知道模式），连上读到配置才知道；已经有成交的账户台账不许改仓位模式，留着不动。
+   */
+  function syncMode(account: Account, hedge: boolean): Account {
+    if ((account.positionMode === 'hedge') === hedge) return account
+    if ((ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).length > 0) return account
+    const result = write({
+      type: 'account.update',
+      account: account.id,
+      patch: { positionMode: hedge ? 'hedge' : 'netting' },
+    })
+    if (!result.ok) log.warn('execution', `交易所账户的仓位模式没写进去：${messageText(result.message)}`)
+    return findAccount({ provider: 'okx', ref: account.external?.ref ?? '' } as ExchangeIdentity) ?? account
+  }
+
   function setVenue(account: Account, venue: VenueMeta): boolean {
     const result = write({ type: 'account.update', account: account.id, patch: { venue } })
     if (!result.ok) log.warn('execution', `交易所账户的状态没写进去：${messageText(result.message)}`)
@@ -198,8 +223,9 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean) {
     deps.transaction(() => {
       const at = deps.now()
-      const account = state === 'disconnected' ? findAccount(identity) : ensureAccount(identity, hedge, at)
-      if (!account) return
+      const found = state === 'disconnected' ? findAccount(identity) : ensureAccount(identity, hedge, at)
+      if (!found) return
+      const account = state === 'connected' ? syncMode(found, hedge) : found
       const venue = venueOf(account)
       const nextHedge = state === 'connected' ? hedge : venue.hedge
       if (venue.link === state && account.venue && venue.hedge === nextHedge) return
@@ -223,7 +249,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   function writeOrders(account: Account, reported: readonly ReportedOrder[]): { written: number; dropped: number } {
     const byExchange = new Map<string, Order>()
-    for (const order of ordersOf(account.id)) if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
+    // 我们下的单：clOrdId 是从台账委托号算出来的（client-order-id.ts），推送比下单的回执先到时也认得，不会记成两张
+    const byClient = new Map<string, Order>()
+    for (const order of ordersOf(account.id)) {
+      if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
+      byClient.set(clientOrderIdOf(order.id), order)
+    }
     const adds: LedgerAction[] = []
     const updates: { id: string; patch: Record<string, unknown> }[] = []
     let dropped = 0
@@ -232,7 +263,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         dropped += 1
         continue
       }
-      const known = byExchange.get(item.exchangeOrderId)
+      const known = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
       if (!known) {
         adds.push({
           type: 'order.add',
@@ -260,6 +291,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
       }
       if (terminal(known.state)) continue
       const patch: Record<string, unknown> = {}
+      // 认领：回执还没写进台账、或括号单的出场单还只有占位的委托号时，用交易所的委托号换上
+      // （括号单的出场单留着 bracket: 占位：它指着入场单，撤入场单时靠它找到出场单；交易所那边的算法单靠 clOrdId 认）
+      if (known.exchangeOrderId !== item.exchangeOrderId && !PLACEHOLDER.test(known.exchangeOrderId ?? ''))
+        patch.exchangeOrderId = item.exchangeOrderId
       if (known.state !== item.state) patch.state = item.state
       if (known.filledQty !== item.filledQty) patch.filledQty = item.filledQty
       if (known.avgPrice !== item.avgPrice) patch.avgPrice = item.avgPrice
@@ -289,7 +324,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   function writeFills(account: Account, reported: readonly ReportedFill[]): { written: number; dropped: number } {
     const orderIds = new Map<string, string>()
-    for (const order of ordersOf(account.id)) if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
+    const clientIds = new Map<string, string>()
+    for (const order of ordersOf(account.id)) {
+      if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
+      clientIds.set(clientOrderIdOf(order.id), order.id)
+    }
     let written = 0
     let dropped = 0
     const sorted = [...reported].sort((a, b) => a.time - b.time)
@@ -310,7 +349,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
             price: item.price,
             time: item.time,
             execId: item.execId,
-            orderId: item.exchangeOrderId ? (orderIds.get(item.exchangeOrderId) ?? null) : null,
+            orderId:
+              (item.exchangeOrderId ? orderIds.get(item.exchangeOrderId) : undefined) ??
+              (item.clientId ? clientIds.get(item.clientId) : undefined) ??
+              null,
             // 交易所的符号是付出为负；台账的符号是扣费为正、返佣为负
             fees: fee ? [{ kind: 'commission', amount: canon(dec(fee.amount).negated()), currency: fee.currency }] : [],
             liquidity: item.liquidity,
@@ -337,6 +379,38 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!signed.isZero()) out.set(row.instrument, { qty: canon(signed), avgPrice: row.avgPrice })
     }
     return out
+  }
+
+  /**
+   * 括号单的止盈止损是一对 OCO：一张成交了，另一张作废。交易所侧（OKX 的 attachAlgoOrds）自己会撤另一张（语义读不到官方文档，待核对），
+   * 这里把台账里对侧还挂着的子单也收掉，并交回给调用方去确认交易所那边也撤了（撤不到只记日志，以交易所的实际委托为准）。
+   * 子单靠网关记的占位委托号成对（bracket:<入场单>、oco:<组首>）。
+   */
+  function closeSiblings(account: Account): Order[] {
+    const groups = new Map<string, Order[]>()
+    for (const order of ordersOf(account.id)) {
+      const id = order.exchangeOrderId ?? ''
+      if (!PLACEHOLDER.test(id)) continue
+      groups.set(id, [...(groups.get(id) ?? []), order])
+    }
+    const closed: Order[] = []
+    for (const group of groups.values()) {
+      if (!group.some((order) => order.state === 'filled')) continue
+      const live = group.filter((order) => !terminal(order.state))
+      if (live.length === 0) continue
+      const at = deps.now()
+      const result = write({
+        type: 'order.update',
+        updates: live.map((order) => ({
+          id: order.id,
+          // 不改备注：备注里是「止盈 / 止损」的标记（exitLegOf 靠它认出出场单）
+          patch: { state: 'canceled', endedAt: at },
+        })),
+      })
+      if (result.ok) closed.push(...live)
+      else log.warn('execution', `止盈止损的对侧没收掉：${messageText(result.message)}`)
+    }
+    return closed
   }
 
   /** 价格取整到最小价位（交易所的均价不一定是最小价位的整数倍，台账按品种规格校验）。 */
@@ -409,9 +483,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
   /** 整体快照（连上、重连对账后）：委托、成交、持仓对齐一起写，一个事务。 */
   function snapshot(identity: ExchangeIdentity, data: VenueSnapshot): VenueOutcome {
     const outcome: VenueOutcome = { ok: false, fills: 0, orders: 0, dropped: 0 }
+    const siblings: Order[] = []
     deps.transaction(() => {
-      const account = ensureAccount(identity, data.hedge, data.at)
-      if (!account) return
+      const ensured = ensureAccount(identity, data.hedge, data.at)
+      if (!ensured) return
+      const account = syncMode(ensured, data.hedge)
       const venue = venueOf(account)
       const orders = writeOrders(account, data.orders)
       outcome.orders = orders.written
@@ -435,15 +511,18 @@ export function createVenueReports(deps: VenueReportsDeps) {
         mismatch,
         ...balancesOf(venue, data.balances, data.at),
       })
+      siblings.push(...closeSiblings(fresh))
       outcome.ok = true
     })
     deps.changed()
+    if (siblings.length > 0) deps.siblingsClosed?.(siblings)
     return outcome
   }
 
   /** 推送来的增量（委托变化、成交）：只写事实，不比持仓（持仓推送与成交推送不同步，每次比会闪）。 */
   function update(identity: ExchangeIdentity, data: VenueIncrement): VenueOutcome {
     const outcome: VenueOutcome = { ok: false, fills: 0, orders: 0, dropped: 0 }
+    const siblings: Order[] = []
     deps.transaction(() => {
       const account = findAccount(identity)
       if (!account) return
@@ -455,6 +534,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         outcome.fills = fills.written
         outcome.dropped += fills.dropped
       }
+      siblings.push(...closeSiblings(account))
       if (data.balances) {
         const venue = venueOf(account)
         setVenue(account, { ...venue, ...balancesOf(venue, data.balances, deps.now()) })
@@ -462,6 +542,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       outcome.ok = true
     })
     deps.changed()
+    if (siblings.length > 0) deps.siblingsClosed?.(siblings)
     return outcome
   }
 

@@ -62,6 +62,8 @@ export type OkxOrderRaw = {
   accFillSz: string
   avgPx: string
   tag: string
+  /** 随单挂的止盈止损被触发后的那张单带着算法单的客户端委托号（我们给的 attachAlgoClOrdId），没有是空串（#407，待核对）。 */
+  algoClOrdId?: string
   cTime: string
   uTime: string
   // 以下只在 orders 频道的推送里有：这一次推送对应的那一笔成交（没有成交时是空串）。

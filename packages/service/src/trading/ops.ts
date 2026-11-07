@@ -24,7 +24,7 @@ import {
   relaxWindow,
   type RiskAction,
 } from '@katanaview/execution'
-import type { Venue } from '@katanaview/execution/venues'
+import type { Venue, VenueFactory } from '@katanaview/execution/venues'
 import {
   ENGINE_ORDER_CHECKS,
   type EngineOrderCheck,
@@ -72,6 +72,8 @@ export type TradingOptions = {
   replayVenues: readonly string[]
   /** 包一层场所（测试里换成间谍）；产品入口不传。 */
   decorateVenue?: (venue: Venue) => Venue
+  /** 交易所场所的装配口（OKX，#407）：交给网关，由网关造、只有网关调。 */
+  venues?: readonly VenueFactory[]
   /** 只给测试车道：开一个把库里某个键直接写坏的口子（Trading.corruptKey），模拟「库里的内容坏了」；产品入口不传。 */
   testing?: boolean
   log?: (message: string, error?: unknown) => void
@@ -234,6 +236,7 @@ export function createTrading(options: TradingOptions): Trading {
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
+      ...(options.venues ? { venues: options.venues } : {}),
       transaction: (run) => store.transaction(run),
       inflight: {
         before: (orders) => {
@@ -244,7 +247,19 @@ export function createTrading(options: TradingOptions): Trading {
           // 订单先落盘：到这里台账里的委托、在途记录、风控状态已经在库里，再发给场所
           store.commitPoint()
         },
-        after: (ids) => store.inflight.end(ids),
+        after: (ids) => {
+          store.inflight.end(ids)
+          let changed = false
+          for (const id of ids) changed = unverifiedIds.delete(id) || changed
+          if (changed) refreshUnverified()
+        },
+        // 异步场所发出后没回话：标待核实（界面「待核实」），不自动重发
+        unverified: (ids) => {
+          store.inflight.markUnverifiedIds(ids)
+          for (const id of ids) unverifiedIds.add(id)
+          refreshUnverified()
+          notify()
+        },
       },
       initialPending,
       isUnverified: (orderId) => unverifiedIds.has(orderId),

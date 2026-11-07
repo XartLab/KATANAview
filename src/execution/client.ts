@@ -99,6 +99,8 @@ export type ExecutionState = {
   riskStatus: 'ok' | 'unreadable'
   storage: TradingState['storage']
   unverified: TradingState['unverified']
+  /** 服务里装配的场所（trading.watch）：哪种来源的账户能下单（#407）。 */
+  venues: TradingState['venues']
   /** 每个账户的风控读数（risk.watch）。 */
   risks: Record<string, RiskView>
 }
@@ -118,6 +120,7 @@ const initial = (): ExecutionState => ({
   riskStatus: 'ok',
   storage: { state: 'ok', reasons: [] },
   unverified: [],
+  venues: [],
   risks: {},
 })
 
@@ -293,6 +296,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       riskStatus: state.risk,
       storage: state.storage,
       unverified: state.unverified,
+      venues: state.venues,
     })
     syncQuotes()
   }
@@ -496,6 +500,18 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       const id = store.state.replayAccount
       return id === null ? undefined : accountOf(id)
     },
+    /**
+     * 这个账户现在能不能经网关下单（决策记录 0016）：回放账户要是这一段回放的、没结束的那个；
+     * 交易所账户要服务里装了这种来源的场所、账户通道连着（#407）；手工、导入账户没有场所。实盘账户没有场所，下单一律拒。
+     */
+    tradable: (account: Account): boolean => {
+      if (account.archivedAt !== null) return false
+      if (account.source === 'replay') return store.state.replayAccount === account.id
+      if (account.external === null || account.external.provider === 'replay') return false
+      return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
+    },
+    /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
+    isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */
     pausedReplayAccounts: (): Account[] => store.state.paused.flatMap((id) => accountOf(id) ?? []),
     positions,

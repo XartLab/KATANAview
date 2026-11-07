@@ -283,5 +283,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
     : missing(accountCapability)
   const tradingCapability = info.capabilities.trading ?? { ok: false }
   const trading: ChannelStatus = tradingCapability.ok ? { kind: 'connected', stale: false } : missing(tradingCapability)
-  return { market: channel(market), account: channel(account), trading: channel(trading) }
+  // 能下单时灯旁边写「可以下单」（#407），不是笼统的「已连接」
+  const tradingChannel = tradingCapability.ok ? { ...channel(trading), text: t`可以下单` } : channel(trading)
+  return { market: channel(market), account: channel(account), trading: tradingChannel }
 }

@@ -143,13 +143,24 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       res.end(failure())
       return
     }
-    const privateReply = account.rest(req.method ?? 'GET', req.url ?? '/', req.headers)
-    if (privateReply) {
-      res.statusCode = privateReply.status
-      res.end(privateReply.text)
-      return
-    }
-    res.end(route(url.pathname, query))
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      const privateReply = account.rest(
+        req.method ?? 'GET',
+        req.url ?? '/',
+        req.headers,
+        Buffer.concat(chunks).toString('utf8'),
+      )
+      if (privateReply) {
+        // 没回话：掐断连接（客户端拿不到响应）
+        if (privateReply.drop) return void req.socket.destroy()
+        res.statusCode = privateReply.status
+        res.end(privateReply.text)
+        return
+      }
+      res.end(route(url.pathname, query))
+    })
   }
 
   function route(path: string, query: Record<string, string>): string {
@@ -300,6 +311,11 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
           topics.add(key(arg.channel, instId))
           send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
           // 真 OKX 订阅 books 先回一本整本（prevSeqId 是 -1）。
+          // mark-price（#407）：订阅后推一帧当前标记价（取同品种行情的最新价，没有就 60000）
+          if (arg.channel === 'mark-price') {
+            const last = [...(tickers.SWAP ?? []), ...(tickers.SPOT ?? [])].find((item) => item.instId === instId)?.last
+            send(socket, { arg, data: [{ instId, markPx: last ?? '60000', ts: String(Date.now()) }] })
+          }
           if (arg.channel === 'books') {
             const current = book(instId)
             send(socket, { arg, ...bookFrame(current, -1, 'snapshot', null, false) })

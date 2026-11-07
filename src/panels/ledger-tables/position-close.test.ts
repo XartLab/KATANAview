@@ -66,7 +66,14 @@ describe('一条仓位去哪', () => {
     expect(route('manual')).toMatchObject({ route: 'ledger' })
     expect(route('import')).toMatchObject({ route: 'ledger' })
     expect(route('old')).toMatchObject({ route: 'blocked', reason: expect.stringContaining('回放已经结束') })
-    expect(route('sim')).toMatchObject({ route: 'blocked', reason: expect.stringContaining('模拟账户') })
+    expect(route('sim')).toMatchObject({ route: 'blocked', reason: expect.stringContaining('模拟盘账户没连上') })
+    expect(
+      planLeg(leg('sim', '3'), 'close', accounts, { accountId: null, tradable: (a) => a.id === 'sim' }),
+    ).toMatchObject({
+      route: 'gateway',
+      side: 'sell',
+      qty: '3',
+    })
     expect(route('live')).toMatchObject({ route: 'blocked', reason: expect.stringContaining('实盘') })
     expect(route('gone')).toMatchObject({ route: 'blocked', reason: '账户已归档' })
     expect(route('nobody')).toMatchObject({ route: 'blocked', reason: '没有这个账户' })
@@ -95,7 +102,7 @@ describe('能不能点', () => {
     expect(availability(plans([leg('sim', '1'), leg('replay', '1')]), 'close')).toEqual({ ok: true, why: '' })
     expect(availability(plans([leg('sim', '1'), leg('live', '1')]), 'close')).toMatchObject({
       ok: false,
-      why: expect.stringContaining('模拟账户'),
+      why: expect.stringContaining('模拟盘账户没连上'),
     })
     expect(availability([], 'close').ok).toBe(false)
     expect(availability(plans([leg('replay', '1'), leg('manual', '1')], 'reverse'), 'reverse')).toMatchObject({

@@ -91,6 +91,7 @@ export function reportedFill(fill: AccountFill, metas: MetaByRef): ReportedFill 
   return {
     execId: fill.tradeId,
     exchangeOrderId: fill.orderId || null,
+    clientId: fill.clientId || null,
     instrument: fill.ref,
     side: fill.side,
     qty: decimalOf(qty),
