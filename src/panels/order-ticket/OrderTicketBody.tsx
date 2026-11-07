@@ -2,7 +2,11 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
+import { openSourceIds } from '../../connections/connection'
+import { useLiveQuotes } from '../../connections/data-sources'
+import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { appDefaultQty } from '../../execution/replay-hints'
+import { rememberedQty, rememberQty } from './last-qty'
 import {
   dec,
   formatMoneyAmount,
@@ -11,6 +15,7 @@ import {
   parseDec,
   type Account,
   type Dec,
+  type InstrumentSpec,
   type OrderType,
   type Side,
 } from '@katanaview/ledger'
@@ -23,7 +28,7 @@ import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
 import { useTrading, type TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
+import { instrumentCode, readAccounts, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
   CONDITIONAL_TYPES,
@@ -62,13 +67,24 @@ import { useMarginRead } from './use-margin-read'
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
+/** 面板上这张单要的品种规格里用得到的几项（回放账户从台账读，交易所账户从品种目录读）。 */
+type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'> & {
+  /** 最小下单量（基础币）：默认数量取它，不是 1。 */
+  minQty?: string
+}
+
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const trading = useTrading(host)
-  const account = trading.account
-  const instrument = account?.replay?.instrument ?? null
-  if (!account || !instrument)
+  const accounts = useLedgerRead(readAccounts)
+  // 能下单的账户（网关报了场所、账户通道连着；回放账户是这一段回放里没结束的那个），回放账户排前面
+  const choices = accounts
+    .filter((item) => host.execution.tradable(item))
+    .sort((a, b) => Number(b.source === 'replay') - Number(a.source === 'replay'))
+  const picked = typeof ctx.settings.account === 'string' ? ctx.settings.account : ''
+  const account = choices.find((item) => item.id === picked) ?? choices[0] ?? null
+  if (!account)
     return (
       <PanelState
         tag={t`不能下单`}
@@ -92,23 +108,103 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
         <p>
           {trading.replaying
             ? t`先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`
-            : t`下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。`}
+            : t`下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。`}
         </p>
       </PanelState>
     )
-  return <OrderTicketForm ctx={ctx} trading={trading} account={account} instrument={instrument} />
+  if (account.source === 'replay') {
+    const instrument = account.replay?.instrument ?? null
+    if (!instrument) return null
+    return (
+      <OrderTicketForm
+        ctx={ctx}
+        trading={trading}
+        account={account}
+        choices={choices}
+        instrument={instrument}
+        last={trading.last}
+      />
+    )
+  }
+  return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+}
+
+/** 交易所账户的单：品种是面板自己的品种（联动组里换），规格与最新价来自它的数据源（品种目录、实时行情）。 */
+function ExchangeTicket({
+  ctx,
+  trading,
+  account,
+  choices,
+}: {
+  ctx: PanelContext
+  trading: TradingState
+  account: Account
+  choices: Account[]
+}) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  const symbol = ctx.instance.symbol
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const resolved = useResolvedSymbol(symbol)
+  const quotes = useLiveQuotes(symbol ? [symbol] : [], resolved.state === 'ready' ? [resolved.source.id] : connections)
+  if (!symbol || resolved.state !== 'ready')
+    return (
+      <PanelState tag={t`不能下单`} title={symbol ? t`品种还没就绪` : t`还没选品种`}>
+        <p>
+          {symbol
+            ? t`${symbol} 的品种目录还没取到，或它的数据源没连接。`
+            : t`下单面板的品种跟着联动组走：在同组的图表或自选里选一个 ${account.name} 能交易的品种。`}
+        </p>
+      </PanelState>
+    )
+  const instrument = resolved.instrument
+  const spec: TicketSpec = {
+    tickSize: String(instrument.tickSize),
+    // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
+    contractSize: '1',
+    qtyStep: String(instrument.qtyStep ?? 0),
+    base: instrument.base,
+    ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
+  }
+  // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
+  const blocked =
+    instrument.product !== 'spot' && account.venue?.level === '1'
+      ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
+      : null
+  const live = quotes.get(symbol) ?? resolved.quote
+  return (
+    <OrderTicketForm
+      ctx={ctx}
+      trading={trading}
+      account={account}
+      choices={choices}
+      instrument={symbol}
+      last={live ? String(live.last) : null}
+      spec={spec}
+      blocked={blocked}
+    />
+  )
 }
 
 function OrderTicketForm({
   ctx,
   trading,
   account,
+  choices,
   instrument,
+  last,
+  spec: given,
+  blocked = null,
 }: {
   ctx: PanelContext
   trading: TradingState
   account: Account
+  choices: Account[]
   instrument: string
+  last: string | null
+  spec?: TicketSpec
+  /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
+  blocked?: string | null
 }) {
   const { t } = useLingui()
   const sideName = (value: Side) => (value === 'buy' ? t`买入` : t`卖出`)
@@ -123,16 +219,18 @@ function OrderTicketForm({
   const [confirming, setConfirming] = useState(false)
   // 命令发给服务、等回答：这期间提交钮置灰，免得连点下两张单
   const [busy, setBusy] = useState(false)
-  const spec = specs.get(instrument)
+  const spec: TicketSpec | undefined = given ?? specs.get(instrument)
   const { price: pricePlaces, qty: qtyPlaces } = places(instrument)
   const code = instrumentCode(instrument)
   const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'market'
   const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
-  const fallbackQty = appDefaultQty(instrument)
+  // 默认数量：这个品种上次用的数量，没用过就是它的最小下单量（交易所账户），都没有才是应用的默认值（1 BTC 对模拟盘太大）
+  const fallbackQty = given
+    ? (rememberedQty(instrument) ?? given.minQty ?? appDefaultQty(instrument))
+    : appDefaultQty(instrument)
   const qty = typed.trim() === '' ? fallbackQty : typed
   const tick = spec?.tickSize ?? '0'
-  const last = trading.last
   const lastText = last === null ? '—' : formatPrice(last, pricePlaces)
   const exitsOk = exitsAllowed(type)
   const draft: TicketDraft = {
@@ -223,6 +321,7 @@ function OrderTicketForm({
     setBusy(true)
     try {
       const result = await host.execution.place(request)
+      if (result.ok && given) rememberQty(instrument, qty)
       setMessage(
         result.ok ? { text: t`已提交：${describeRequest(request)}`, bad: false } : { text: result.message, bad: true },
       )
@@ -267,7 +366,8 @@ function OrderTicketForm({
     ...(notional ? [t`名义价值约 ${money(notional)} ${currency}（估算）`] : []),
   ].filter((line) => line !== '')
 
-  const position = trading.position
+  const position =
+    host.execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero()) ?? null
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
 
@@ -286,15 +386,32 @@ function OrderTicketForm({
             )}
           </span>
         </div>
-        <span className="kc-ot-mode" title={t`回放账户：用历史行情撮合，不是实盘`}>
-          REPLAY
-        </span>
+        {account.source === 'replay' ? (
+          <span className="kc-ot-mode" title={t`回放账户：用历史行情撮合，不是实盘`}>
+            REPLAY
+          </span>
+        ) : (
+          <span className="kc-ot-mode" title={t`模拟盘账户：下在交易所的模拟盘上，不是实盘`}>
+            DEMO
+          </span>
+        )}
         {setting && (
           <span className="kc-ot-leverage" title={t`保证金模式与杠杆（改杠杆在下一版）`}>
             {setting.mode === 'cross' ? t`全仓` : t`逐仓`} {setting.leverage}x
           </span>
         )}
       </header>
+      {choices.length > 1 && (
+        <div className="kc-ot-block">
+          <span className="kc-ot-label">{t`账户`}</span>
+          <Select
+            label={t`下单账户`}
+            value={account.id}
+            options={choices.map((item) => [item.id, item.name] as const)}
+            onValue={(value) => ctx.dispatch({ type: 'set', key: 'account', value })}
+          />
+        </div>
+      )}
       <DirectionPicker side={side} onSide={setSide} price={lastText} />
       <div className="kc-ot-type">
         <Segmented
@@ -382,8 +499,13 @@ function OrderTicketForm({
       {trading.connected && trading.locked && (
         <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
       )}
+      {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
       <FormMessage text={message?.text ?? null} bad={message?.bad} />
-      <Button className={`kc-ot-submit is-${side}`} disabled={busy || !trading.connected} onClick={submit}>
+      <Button
+        className={`kc-ot-submit is-${side}`}
+        disabled={busy || !trading.connected || blocked !== null}
+        onClick={submit}
+      >
         <span className="kc-ot-submit-main">
           {sideName(side)} {code}
         </span>

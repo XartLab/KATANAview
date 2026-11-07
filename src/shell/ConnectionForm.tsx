@@ -94,8 +94,10 @@ export function ConnectionForm({
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
   const [secrets, setSecrets] = useState(EMPTY_SECRETS)
-  // 粘贴框的结果：认不出，或填好了（带交易或提现权限时 risky）。
-  const [pasteResult, setPasteResult] = useState<'failed' | { risky: boolean } | null>(null)
+  // 粘贴框的结果：认不出，或填好了（带提现权限要提醒关掉；没有交易权限只能看、不能下单）。
+  const [pasteResult, setPasteResult] = useState<'failed' | { canWithdraw: boolean; canTrade: boolean | null } | null>(
+    null,
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<FormError | null>(null)
   // 出错了：滚到错误旁边；错在哪个输入就把焦点给它（读屏也会读到 aria-invalid 与说明）。
@@ -175,7 +177,7 @@ export function ConnectionForm({
     setPasteText('')
     setSecrets((current) => ({ ...current, apiKey: parsed.apiKey, apiSecret: parsed.apiSecret }))
     if (parsed.remark && name.trim() === '') setName(parsed.remark.slice(0, 60))
-    setPasteResult({ risky: parsed.canTradeOrWithdraw })
+    setPasteResult({ canWithdraw: parsed.canWithdraw, canTrade: parsed.canTrade })
     // 口令 OKX 不显示，接着让人打。等这次更新画完再给焦点：现在就给，粘贴框失焦时读到的还是没清掉的原文，会再解析一遍、报「认不出」。
     setTimeout(() => document.getElementById(`${formId}-passphrase`)?.focus(), 0)
     return true
@@ -243,9 +245,14 @@ export function ConnectionForm({
               {t`认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。`}
             </p>
           )}
-          {pasteResult !== null && pasteResult !== 'failed' && pasteResult.risky && (
+          {pasteResult !== null && pasteResult !== 'failed' && pasteResult.canWithdraw && (
             <p className="kc-okx-note is-warn kc-conn-form-wide" role="alert">
-              {t`这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。`}
+              {t`这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。`}
+            </p>
+          )}
+          {pasteResult !== null && pasteResult !== 'failed' && pasteResult.canTrade === false && (
+            <p className="kc-okx-note kc-conn-form-wide" role="status">
+              {t`只能看，不能下单：要下单请给这把密钥加「交易」权限。`}
             </p>
           )}
         </>
@@ -293,7 +300,7 @@ export function ConnectionForm({
         </>
       )}
       {needsKeys && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的只读 API，密钥只存在本机。`}</p>
+        <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`}</p>
       )}
       {needsKeys && !editing && (
         <details className="kc-conn-guide kc-conn-form-wide">

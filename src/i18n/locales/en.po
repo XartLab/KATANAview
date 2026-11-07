@@ -931,6 +931,11 @@ msgid "execution.margin.notPerp"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no leverage or margin mode"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.inverse"
+msgstr "{ref} is a coin-margined (inverse) contract: its size depends on price, so only USDT-margined perpetuals and spot are supported for now"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.switchBlockedOrders"
 msgstr "{ref} has {orders, plural, one {# open order} other {# open orders}}, so the margin mode cannot be switched: close the position and cancel the orders first"
@@ -944,6 +949,21 @@ msgstr "{ref} has a position of {held} and {orders, plural, one {# open order} o
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.switchBlockedPosition"
 msgstr "{ref} has a position of {held}, so the margin mode cannot be switched: close the position and cancel the orders first"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.lotSize"
+msgstr "The quantity {qty} of {ref} is not a multiple of the OKX order step: the step is {base} ({lot} contracts x contract value {ctVal}); the number of contracts must be a multiple of {lot}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.minSize"
+msgstr "The quantity {qty} of {ref} is below the OKX minimum order size {min} (unit: {unit})"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.notWhole"
+msgstr "The quantity of {ref} does not convert to a whole number of contracts"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1007,6 +1027,11 @@ msgstr "{title} sound"
 #: src/connections/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, one {# connection} other {# connections}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tifNeedsLimit"
+msgstr "{type} orders have no time in force; only limit orders can choose one"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2212,6 +2237,16 @@ msgid "service.okx.replayHistory"
 msgstr "OKX trade history goes back only 3 months, so this replay segment has no trades"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noMetas"
+msgstr "The OKX instrument list has not been read yet, so contracts cannot be converted; try again shortly"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noInstrument"
+msgstr "{ref} is not in the OKX instrument list"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.marketDown"
 msgstr "OKX market connection lost; reconnecting"
@@ -2225,6 +2260,26 @@ msgstr "OKX market connection lost; the full book will be fetched again after re
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.subscribeFailed"
 msgstr "OKX subscription error {code}: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.offline"
+msgstr "The OKX account is not connected, so it cannot place orders"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendExit"
+msgstr "OKX accounts cannot amend take-profit, stop-loss or trigger prices yet: cancel and place again"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noProtection"
+msgstr "OKX accounts cannot add take-profit or stop-loss to an existing position yet: attach them when placing the order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noConditional"
+msgstr "OKX accounts only support market and limit orders for now, not conditional orders"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -2508,6 +2563,11 @@ msgstr "sync.{key} is unknown or not true / false"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badTag"
 msgstr "tags has an invalid tag"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badTif"
+msgstr "tif must be GTC, IOC, FOK or post_only"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -4401,6 +4461,11 @@ msgstr "Reference"
 msgid "service.okx.positionMode.longShort"
 msgstr "Long/short"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.hedgeNoReverse"
+msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
+
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "Report an issue"
@@ -4527,6 +4592,15 @@ msgid "ledger.batch.onlyUndoApplied"
 msgstr "Only applied batches can be undone"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.readOnlyNote"
+msgstr "Read-only: this key cannot place orders. Add the Trade permission to the key to place orders."
+
+#: src/shell/ConnectionForm.tsx
+msgid "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
+msgstr "View only, cannot place orders: add the Trade permission to this key to place orders."
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.reduceOnly"
 msgstr "Reduce-only"
@@ -4534,6 +4608,10 @@ msgstr "Reduce-only"
 #: src/connections/agent-permissions.ts
 msgid "只读"
 msgstr "Read-only"
+
+#: src/connections/connection-state.ts
+msgid "可以下单"
+msgstr "Can trade"
 
 #: src/analysis/tools.ts
 msgctxt "headline"
@@ -5386,6 +5464,11 @@ msgstr "Live"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.liveNotOpen"
 msgstr "Live accounts are not open yet: this connection's key is saved, but the account channel connects to demo trading only. See \"Open questions\" in the product spec for when live opens"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.liveClosed"
+msgstr "Live accounts cannot trade yet: orders can only be placed on the OKX demo account"
 
 #: src/shell/ConnectionForm.tsx
 msgid "实盘账户还没开放。"
@@ -6598,6 +6681,11 @@ msgstr "Reject"
 msgctxt "permission"
 msgid "拒绝"
 msgstr "Deny"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noMarkPrice"
+msgstr "No mark price available, so the risk cannot be calculated"
 
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
@@ -7829,8 +7917,8 @@ msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
 #: src/shell/ConnectionForm.tsx
-msgid "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
-msgstr "A read-only Demo Trading API key. The key is stored on this computer only."
+msgid "模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。"
+msgstr "Demo Trading API keys only. Choose Read permission, add Trade if you want to place orders, and never grant Withdraw. The key is stored only on this computer."
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -8387,6 +8475,11 @@ msgstr "No such custom tool"
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.notFound"
 msgstr "No such pending order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noOrder"
+msgstr "No such order"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -10068,6 +10161,11 @@ msgid "execution.margin.noVenue"
 msgstr "Account \"{name}\" has no venue, so there is no leverage or margin mode to change"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tifUnsupported"
+msgstr "The venue of account \"{name}\" does not support time in force {tif}; it only supports {supported}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.replayBoundEnded"
 msgstr "The replay bound to account \"{name}\" has ended, so no more orders can be placed"
@@ -10475,11 +10573,6 @@ msgstr "OKX liquidation feed is not connected in this version (fields and histor
 msgid "service.okx.notInThisVersion"
 msgstr "Not available in this version"
 
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.tradingReadOnly"
-msgstr "The account is read-only in this version; placing orders waits for the execution gateway"
-
 #: src/connections/alice-sim.ts
 msgid "这一轮被你停下了。"
 msgstr "You stopped this turn."
@@ -10487,6 +10580,11 @@ msgstr "You stopped this turn."
 #: src/connections/local-service.ts
 msgid "这不是 KATANA 本机服务"
 msgstr "This is not the KATANA local service"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.notOkx"
+msgstr "This is not an OKX account, so the OKX venue cannot place orders for it"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -10574,6 +10672,11 @@ msgstr "This account has no venue"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "The venue of this account is not connected yet (#407): engine orders on {source} accounts cannot be placed for now"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadOnly"
+msgstr "This account channel has no order interface"
 
 #: src/connections/connection-registry.ts
 msgid "这个连接现在不能连：实盘账户暂未开放"
@@ -10704,12 +10807,22 @@ msgstr "This key does not match the selected environment: KATANA only connects t
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.permissionWarning"
-msgstr "This key has trading or withdrawal permission. KATANA is read-only for now; consider changing it to read-only in OKX API management so a leak cannot be used to trade or withdraw"
+msgid "service.okx.withdrawWarning"
+msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
 
 #: src/shell/ConnectionForm.tsx
-msgid "这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。"
-msgstr "This key has trade or withdraw permission. KATANA only needs to read: set this API's permission to Read only on OKX, or create a read-only one."
+msgid "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。"
+msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.noTradePermission"
+msgstr "This key has no trade permission, so it cannot place orders: give it the \"Trade\" permission in OKX API management"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noPermission"
+msgstr "This key has no trade permission: give it the \"Trade\" permission in OKX API management"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

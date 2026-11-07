@@ -72,6 +72,8 @@ export const orderRequestSchema = z
     stopPrice: optionalDecimal,
     takeProfit: optionalDecimal,
     stopLoss: optionalDecimal,
+    /** 有效期（#407）：账户绑的场所支持哪几种由网关校验；不给是 GTC。 */
+    tif: z.enum(['GTC', 'IOC', 'FOK', 'post_only']).optional(),
     comment: z.string().max(400).optional(),
   })
   .strict()

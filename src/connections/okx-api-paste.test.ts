@@ -14,7 +14,8 @@ describe('parseOkxApiPaste', () => {
       apiKey: KEY,
       apiSecret: SECRET,
       remark: '我的模拟盘',
-      canTradeOrWithdraw: true,
+      canWithdraw: false,
+      canTrade: true,
     })
   })
 
@@ -24,7 +25,8 @@ describe('parseOkxApiPaste', () => {
       apiKey: KEY,
       apiSecret: SECRET,
       remark: '只读号',
-      canTradeOrWithdraw: false,
+      canWithdraw: false,
+      canTrade: false,
     })
     expect(parseOkxApiPaste(`apikey\t=\t"${KEY}"\tsecretkey\t=\t"${SECRET}"`)?.apiKey).toBe(KEY)
   })
@@ -52,19 +54,21 @@ describe('parseOkxApiPaste', () => {
       parseOkxApiPaste(
         `API key = "${KEY}"\nSecret key = "${SECRET}"\nIP = ""\nAPI key name = "demo bot"\nPermissions = "Read/Withdraw"`,
       ),
-    ).toEqual({ apiKey: KEY, apiSecret: SECRET, remark: 'demo bot', canTradeOrWithdraw: true })
+    ).toEqual({ apiKey: KEY, apiSecret: SECRET, remark: 'demo bot', canWithdraw: true, canTrade: false })
     expect(parseOkxApiPaste(`APIKEY="${KEY}" SECRETKEY="${SECRET}" Permissions="Read only"`)).toMatchObject({
-      canTradeOrWithdraw: false,
+      canWithdraw: false,
+      canTrade: false,
       remark: undefined,
     })
   })
 
-  it('缺备注名、备注名为空、缺权限：照样解析，当作只读', () => {
+  it('缺备注名、备注名为空、缺权限：照样解析；没有权限行不知道有没有交易权限（null），不下结论', () => {
     expect(parseOkxApiPaste(`apikey = "${KEY}" secretkey = "${SECRET}"`)).toEqual({
       apiKey: KEY,
       apiSecret: SECRET,
       remark: undefined,
-      canTradeOrWithdraw: false,
+      canWithdraw: false,
+      canTrade: null,
     })
     expect(parseOkxApiPaste(`apikey = "${KEY}" secretkey = "${SECRET}" 备注名 = ""`)?.remark).toBeUndefined()
   })

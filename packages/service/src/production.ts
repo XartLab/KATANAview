@@ -77,9 +77,10 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
     trading: dataDir
-      ? (scope) =>
+      ? (scope, venues) =>
           createTrading({
             scope,
+            venues,
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
             log,

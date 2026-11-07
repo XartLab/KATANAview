@@ -91,6 +91,7 @@ export function reportedFill(fill: AccountFill, metas: MetaByRef): ReportedFill 
   return {
     execId: fill.tradeId,
     exchangeOrderId: fill.orderId || null,
+    clientId: fill.clientId || null,
     instrument: fill.ref,
     side: fill.side,
     qty: decimalOf(qty),
@@ -140,6 +141,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): V
     fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
     positions: reportedPositions(state, metas),
     balances: reportedBalances(state),
+    level: state.config?.level ?? null,
     hedge: isHedge(state.config),
     at,
   }

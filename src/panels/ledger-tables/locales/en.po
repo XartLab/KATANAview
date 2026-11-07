@@ -179,6 +179,10 @@ msgid "{seconds, plural, other {# 秒}}"
 msgstr "{seconds, plural, one {# second} other {# seconds}}"
 
 #: src/panels/ledger-tables/position-close.ts
+msgid "{sent, plural, one {平仓单已提交，等交易所成交} other {# 条仓位的平仓单已提交，等交易所成交}}"
+msgstr "{sent, plural, one {Close order sent, waiting for the exchange to fill} other {Close orders for # positions sent, waiting for the exchange to fill}}"
+
+#: src/panels/ledger-tables/position-close.ts
 msgid "{sent, plural, other {# 条仓位的平仓单已提交，回放到下一笔成交时成交}}"
 msgstr "{sent, plural, other {Close orders for # positions submitted; they fill at the replay's next trade}}"
 
@@ -231,11 +235,6 @@ msgstr "CSV, UTF-8 or GBK"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
 msgstr "The last change was not saved; it only exists while this page stays open. Export the whole ledger first, then check the browser storage space."
-
-#: src/panels/ledger-tables/orders-columns.tsx
-msgctxt "tooltip"
-msgid "下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）"
-msgstr "Order placement is not connected yet: it must go through the single Execution Gateway and the global trading lock (decision 0006)"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "不会平的仓位"
@@ -439,6 +438,15 @@ msgstr "Only one position can be reversed at a time"
 #: src/panels/ledger-tables/position-close.ts
 msgid "反手单已提交，回放到下一笔成交时成交"
 msgstr "Reverse order submitted; it fills at the replay's next trade"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "反手单已提交，等交易所成交"
+msgstr "Reverse order sent, waiting for the exchange to fill"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "发出后没收到交易所回话，不会自动重发；重连后自动核对"
+msgstr "No reply from the exchange after sending. It is not resent automatically; it is checked again after reconnecting."
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -822,6 +830,10 @@ msgstr "Entry time"
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "待核实"
+msgstr "Unverified"
+
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "待确认"
 msgstr "Pending"
@@ -963,9 +975,15 @@ msgstr "Accept"
 msgid "接近"
 msgstr "Near"
 
+#: src/panels/ledger-tables/CancelOrderButton.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "撤单"
 msgstr "Cancel order"
+
+#: src/panels/ledger-tables/CancelOrderButton.tsx
+msgctxt "tooltip"
+msgid "撤掉这张委托"
+msgstr "Cancel this order"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "操作"
@@ -1137,14 +1155,14 @@ msgctxt "account badge"
 msgid "模拟"
 msgstr "Simulated"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "模拟盘账户没连上，现在不能下单"
+msgstr "The demo account is not connected, so orders cannot be placed now"
+
 #: src/panels/ledger-tables/position-book.ts
 msgctxt "tooltip"
 msgid "模拟账户，不是实盘"
 msgstr "Simulated account, not live"
-
-#: src/panels/ledger-tables/position-close.ts
-msgid "模拟账户的下单还没接"
-msgstr "Simulated account order placement is not connected yet"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损"
@@ -1427,6 +1445,11 @@ msgstr "No accounts yet. Connect a trading account or add a trade from the Accou
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
 msgstr "No trading account connected"
+
+#: src/panels/ledger-tables/CancelOrderButton.tsx
+msgctxt "tooltip"
+msgid "这个账户现在不能下单（回放已经结束，或交易所账户没连上），撤不了"
+msgstr "This account cannot trade now (the replay ended or the exchange account is not connected), so the order cannot be cancelled"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgctxt "tooltip"

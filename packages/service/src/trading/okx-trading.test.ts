@@ -1,0 +1,441 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { clientOrderIdOf } from '@katanaview/execution'
+import type { Account, Order, Trade } from '@katanaview/ledger'
+import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { MAIN_PRINCIPAL } from '../access.ts'
+import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'
+import { createMemoryVault } from '../dev/memory-vault.ts'
+import { until } from '../dev/okx-rig.ts'
+import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
+import { createTrading, type Trading } from './ops.ts'
+
+// OKX 模拟盘经网关下单（#407）：假 OKX 进程 → 账户管理器 → OKX 场所（只被网关建）→ 网关 → 台账。
+// 假 OKX 只证明我们按这套格式发、按这套格式读；真 OKX 要本机用模拟盘密钥实测（没有测）。
+const BTC_PERP = 'BTCUSDT-PERP.OKX'
+const INST = 'BTC-USDT-SWAP'
+const demo = { provider: 'okx' as const, env: 'demo' as const, credentials: FAKE_CREDENTIALS }
+
+let fake: FakeOkx | null = null
+let live: LiveSources | null = null
+let abort: AbortController | null = null
+afterEach(async () => {
+  abort?.abort()
+  live?.close()
+  await fake?.close()
+  fake = live = abort = null
+})
+
+async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
+  fake = await startFakeOkx()
+  fake.account.setConfig({
+    perm: 'read_only,trade',
+    ...(options.hedge ? { posMode: 'long_short_mode' } : {}),
+    ...(options.acctLv ? { acctLv: options.acctLv } : {}),
+  })
+  live = createLiveSources({
+    rest: { baseUrl: fake.url, rateLimit: false },
+    stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
+    account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
+    vault: createMemoryVault(),
+    trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
+  })
+  const trading: Trading = live.hub.scope(MAIN_PRINCIPAL)!.trading!
+  await trading.ready
+  const records = {
+    accounts: new Map<string, Account>(),
+    trades: new Map<string, Trade>(),
+    orders: new Map<string, Order>(),
+  }
+  let state: TradingState | null = null
+  abort = new AbortController()
+  const call = { role: 'ui' as const, signal: abort.signal, fail: () => {} }
+  trading.host.stream('ledger.watch', {}, {
+    ...call,
+    data: (body: unknown) => {
+      for (const item of body as LedgerWatchItem[]) {
+        if (item.type === 'reset') for (const map of Object.values(records)) map.clear()
+        if (item.type !== 'record') continue
+        const map = (records as Record<string, Map<string, unknown>>)[item.kind]
+        if (!map) continue
+        const record = item.record as { id: string; deletedAt?: number | null }
+        if (record.deletedAt) map.delete(record.id)
+        else map.set(record.id, item.record)
+      }
+    },
+  } as never)
+  trading.host.stream('trading.watch', {}, {
+    ...call,
+    data: (body: unknown) => {
+      for (const item of body as TradingWatchItem[]) if (item.kind === 'state') state = item.state
+    },
+  } as never)
+  const manager = live.account!
+  await manager.configure('c1', demo)
+  manager.connect('c1')
+  await until(() => manager.tradeSession() !== null, '账户通道连上、交易会话可用')
+  await until(
+    () => [...records.accounts.values()].some((item) => item.venue?.link === 'connected'),
+    '账户进台账并标已连',
+  )
+  const accountId = [...records.accounts.values()][0].id
+  let n = 0
+  const send = (op: string, params: Record<string, unknown>) =>
+    trading.host.request(op as never, { cid: `cid-${(n += 1)}`, ...params }, call) as Promise<{
+      ok: boolean
+      id?: string
+      code?: string
+      message?: unknown
+    }>
+  const place = (request: Record<string, unknown>) =>
+    send('order.place', {
+      request: { account: accountId, instrument: BTC_PERP, side: 'buy', type: 'limit', qty: '0.03', ...request },
+    })
+  /** 品种目录是异步读的：读到之前下单会被拒（说明在 message 里），等到能下。 */
+  const placeReady = async (request: Record<string, unknown>) => {
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const result = await place(request)
+      if (result.ok || result.code !== 'venue') return result
+      await new Promise((resolve) => setTimeout(resolve, 40))
+    }
+    return place(request)
+  }
+  const orders = () => [...records.orders.values()]
+  const trades = () => [...records.trades.values()]
+  return {
+    okx: fake,
+    manager,
+    records,
+    accountId,
+    send,
+    place,
+    placeReady,
+    orders,
+    trades,
+    trading,
+    state: () => state,
+  }
+}
+
+const posts = (okx: FakeOkx, path: string) => okx.account.writes().filter((item) => item.path === path)
+/** 下单、撤单是发出就返回的（结果以后才回来）：等假 OKX 真的收到第 n 个请求。 */
+const received = (okx: FakeOkx, path: string, n = 1) =>
+  until(() => posts(okx, path).length >= n, `假 OKX 收到第 ${n} 个 ${path} 请求`)
+
+describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单、净持仓只减仓、锁与实盘）', () => {
+  it('远离市价挂一张限价单：张数按面值换算（0.03 BTC = 3 张），带 clOrdId 与 tag；台账里只有这一张，状态是挂着；撤掉后变撤销', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    const sent = posts(t.okx, '/api/v5/trade/order')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].body).toMatchObject({
+      instId: INST,
+      side: 'buy',
+      ordType: 'limit',
+      sz: '3',
+      px: '50000',
+      tdMode: 'cross',
+      tag: 'katanaConsole',
+      clOrdId: clientOrderIdOf(placed.id!),
+    })
+    // 推送回来的委托认领到我们那张台账委托上，不会多出第二张
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    expect(t.orders()).toHaveLength(1)
+    expect(t.orders()[0]).toMatchObject({ id: placed.id, state: 'working', qty: '0.03', price: '50000' })
+
+    const canceled = await t.send('order.cancel', { order: placed.id })
+    expect(canceled.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/cancel-order')
+    await until(() => t.orders()[0].state === 'canceled', '撤销推送写进台账')
+    expect(posts(t.okx, '/api/v5/trade/cancel-order')[0].body).toMatchObject({
+      instId: INST,
+      clOrdId: clientOrderIdOf(placed.id!),
+    })
+  })
+
+  it('改单：改价发 amend-order（按 clOrdId），推送回来台账里的价变了', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    const amended = await t.send('order.amend', { order: placed.id, patch: { price: '49000', qty: '0.04' } })
+    expect(amended.ok).toBe(true)
+    await until(() => t.orders()[0].price === '49000' && t.orders()[0].qty === '0.04', '改单推送写进台账')
+    expect(posts(t.okx, '/api/v5/trade/amend-order')[0].body).toMatchObject({
+      clOrdId: clientOrderIdOf(placed.id!),
+      newPx: '49000',
+      newSz: '4',
+    })
+  })
+
+  it('市价开多，持仓出现；平仓发的是只减仓单（reduceOnly），持仓清零', async () => {
+    const t = await start()
+    const opened = await t.placeReady({ type: 'market', qty: '0.02' })
+    expect(opened.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    await until(() => t.trades().length === 1, '成交写进台账')
+    expect(t.trades()[0]).toMatchObject({ side: 'buy', qty: '0.02' })
+    expect(posts(t.okx, '/api/v5/trade/order')[0].body).toMatchObject({ ordType: 'market', sz: '2' })
+    expect(posts(t.okx, '/api/v5/trade/order')[0].body).not.toHaveProperty('reduceOnly')
+
+    const closed = await t.send('position.close', { account: t.accountId, instrument: BTC_PERP })
+    expect(closed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order', 2)
+    await until(() => t.trades().length === 2, '平仓成交写进台账')
+    expect(posts(t.okx, '/api/v5/trade/order')[1].body).toMatchObject({ side: 'sell', sz: '2', reduceOnly: true })
+    expect(t.okx.account.allFills()).toHaveLength(2)
+  })
+
+  it('现货模式的账户下合约单：账户层级进台账，OKX 回 51010，委托标已拒绝并写怎么改', async () => {
+    const t = await start({ acctLv: '1' })
+    expect([...t.records.accounts.values()][0]!.venue?.level).toBe('1')
+    const placed = await t.placeReady({ price: '50000' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.orders().some((order) => order.state === 'rejected'), '被拒写进台账')
+    expect(t.orders()[0]!.comment).toContain('账户模式不支持合约')
+    expect(t.orders()[0]!.comment).toContain('51010')
+  })
+
+  it('交易锁锁着：增加敞口的单被网关拒，假服务一个写请求都没收到', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' }) // 先确认目录读到了
+    const before = t.okx.account.writes().length
+    await t.send('lock.set', { locked: true })
+    const rejected = await t.place({ type: 'market', qty: '0.02' })
+    expect(rejected).toMatchObject({ ok: false, code: 'locked' })
+    expect(t.okx.account.writes()).toHaveLength(before)
+    expect(t.orders()).toHaveLength(1)
+  })
+
+  it('市价单要标记价：问到的品种才订 mark-price 通道；收到之前拒并说明（placeReady 重试到收到），限价单不要标记价', async () => {
+    const t = await start()
+    expect(t.okx.subscriptions.filter((item) => item.channel === 'mark-price')).toHaveLength(0)
+    // 限价单不需要标记价，但问到品种就订上了（风控要用）
+    const limit = await t.placeReady({ price: '50000' })
+    expect(limit.ok).toBe(true)
+    await until(() => t.okx.subscriptions.some((item) => item.channel === 'mark-price'), '订上标记价')
+    expect(t.okx.subscriptions.filter((item) => item.channel === 'mark-price')).toEqual([
+      { op: 'subscribe', channel: 'mark-price', instId: INST },
+    ])
+    const market = await t.placeReady({ type: 'market', qty: '0.02' })
+    expect(market.ok).toBe(true)
+  })
+
+  it('张数不是 lotSz 的整数倍：在写台账、发请求之前拒并说明', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' })
+    const before = t.okx.account.writes().length
+    const rejected = await t.place({ qty: '0.025', price: '50000' })
+    expect(rejected).toMatchObject({ ok: false, code: 'invalid' })
+    expect(JSON.stringify(rejected.message)).toContain('步长')
+    expect(t.okx.account.writes()).toHaveLength(before)
+    expect(t.orders()).toHaveLength(1)
+  })
+
+  it('有效期：IOC 限价单挂不上时立刻撤销，台账里是撤销；条件单被拒', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', tif: 'IOC' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    expect(posts(t.okx, '/api/v5/trade/order')[0].body).toMatchObject({ ordType: 'ioc' })
+    await until(() => t.orders().some((order) => order.state === 'canceled'), 'IOC 撤销写进台账')
+    expect(t.orders()[0].tif).toBe('IOC')
+    expect(await t.place({ type: 'stop', stopPrice: '61000' })).toMatchObject({ ok: false })
+  })
+
+  it('实盘账户下不了单：账户在台账里，但没有场所，假服务没收到请求', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' })
+    t.trading.reports.link(
+      { provider: 'okx', ref: 'okx:9999:live', env: 'live', name: 'OKX 9999', currency: 'USDT' },
+      'connected',
+      false,
+    )
+    await until(
+      () => [...t.records.accounts.values()].some((item) => item.external?.ref === 'okx:9999:live'),
+      '实盘账户进台账',
+    )
+    const liveAccount = [...t.records.accounts.values()].find((item) => item.external?.ref === 'okx:9999:live')!
+    const before = t.okx.account.writes().length
+    const rejected = await t.place({ account: liveAccount.id, price: '50000' })
+    expect(rejected).toMatchObject({ ok: false, code: 'venue' })
+    expect(t.okx.account.writes()).toHaveLength(before)
+  })
+})
+
+describe('B：待核实与按 clOrdId 对账', () => {
+  const dropped = async (processed: boolean) => {
+    const t = await start()
+    await t.placeReady({ price: '50000' }) // 目录读到了
+    await received(t.okx, '/api/v5/trade/order')
+    t.okx.account.dropNextResponse('/api/v5/trade/order', { process: processed })
+    const placed = await t.place({ price: '49000' })
+    expect(placed.ok).toBe(true)
+    await until(
+      () => (t.state()?.unverified ?? []).some((item) => item.orderId === placed.id),
+      '发出后没回话的单标待核实',
+    )
+    return { t, placed }
+  }
+
+  it('发出后没回话、交易所其实收到了：标待核实，不自动重发；重连后按 clOrdId 查到，变成真实状态', async () => {
+    const { t, placed } = await dropped(true)
+    const sends = () =>
+      posts(t.okx, '/api/v5/trade/order').filter((item) => (item.body as { px?: string }).px === '49000')
+    expect(sends()).toHaveLength(1)
+    t.okx.dropSockets()
+    await until(() => !(t.state()?.unverified ?? []).some((item) => item.orderId === placed.id), '核实完待核实清掉')
+    const order = t.orders().find((item) => item.id === placed.id)!
+    expect(order.state).toBe('working')
+    expect(order.exchangeOrderId).toMatch(/^FO/)
+    expect(t.orders().filter((item) => item.price === '49000')).toHaveLength(1)
+    expect(sends()).toHaveLength(1)
+  })
+
+  it('发出后没回话、交易所其实没收到：重连后查不到，标未送达（被拒），不重发', async () => {
+    const { t, placed } = await dropped(false)
+    t.okx.dropSockets()
+    await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'rejected', '未送达写进台账')
+    expect(t.orders().find((item) => item.id === placed.id)!.comment).toContain('未送达')
+    await until(() => !(t.state()?.unverified ?? []).some((item) => item.orderId === placed.id), '待核实清掉')
+    expect(
+      posts(t.okx, '/api/v5/trade/order').filter((item) => (item.body as { px?: string }).px === '49000'),
+    ).toHaveLength(0)
+  })
+
+  it('交易所拒了（重复的 clOrdId）：委托标被拒，理由写进备注', async () => {
+    const t = await start()
+    const first = await t.placeReady({ price: '50000' })
+    await received(t.okx, '/api/v5/trade/order')
+    const order = t.orders().find((item) => item.id === first.id)!
+    // 假 OKX 里已经有这个 clOrdId 的单：再发同一张（重放）会被交易所拒绝
+    expect(clientOrderIdOf(order.id)).toMatch(/^k[A-Za-z0-9]{1,31}$/)
+    const rest = live!.account!.tradeSession()!.rest
+    const again = await rest.submit({
+      instId: INST,
+      tdMode: 'cross',
+      clOrdId: clientOrderIdOf(order.id),
+      tag: 'katanaConsole',
+      side: 'buy',
+      ordType: 'limit',
+      sz: '3',
+      px: '50000',
+    })
+    expect(again).toMatchObject({ kind: 'rejected', code: '51016' })
+  })
+})
+
+describe('C：双向持仓 posSide', () => {
+  it('每张单都带 posSide：买入开多、卖出开空；平多只发 sell + long，不会开空', async () => {
+    const t = await start({ hedge: true })
+    const long = await t.placeReady({ type: 'market', qty: '0.02' })
+    expect(long.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    expect(posts(t.okx, '/api/v5/trade/order')[0].body).toMatchObject({ side: 'buy', posSide: 'long' })
+    expect(posts(t.okx, '/api/v5/trade/order')[0].body).not.toHaveProperty('reduceOnly')
+    const short = await t.place({ type: 'market', side: 'sell', qty: '0.01' })
+    expect(short.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order', 2)
+    expect(posts(t.okx, '/api/v5/trade/order')[1].body).toMatchObject({ side: 'sell', posSide: 'short' })
+  })
+})
+
+describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没读到，待核对）', () => {
+  it('入场单还没成交就撤：附带的止盈止损随之撤掉；成交后撤其中任一张是撤整对，两张一起变已撤', async () => {
+    const t = await start()
+    // 远离市价的限价单，不会成交：撤入场单，两张出场单一起作废
+    const far = await t.placeReady({ price: '50000', takeProfit: '55000', stopLoss: '48000' })
+    expect(far.ok).toBe(true)
+    const [entry, tp, sl] = (far as { ids?: string[] }).ids!
+    await received(t.okx, '/api/v5/trade/order')
+    expect((await t.send('order.cancel', { order: entry })).ok).toBe(true)
+    await until(
+      () => [entry, tp, sl].every((id) => t.orders().find((item) => item.id === id)?.state === 'canceled'),
+      '入场单与两张出场单都撤了',
+    )
+
+    // 市价成交后的一对：撤止盈，止损一起撤，交易所收到两个撤算法单请求
+    const filled = await t.send('order.place', {
+      request: {
+        account: t.accountId,
+        instrument: BTC_PERP,
+        side: 'buy',
+        type: 'market',
+        qty: '0.02',
+        takeProfit: '65000',
+        stopLoss: '58000',
+      },
+    })
+    const [, tp2, sl2] = (filled as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    expect((await t.send('order.cancel', { order: tp2 })).ok).toBe(true)
+    await until(
+      () => [tp2, sl2].every((id) => t.orders().find((item) => item.id === id)?.state === 'canceled'),
+      '一对止盈止损一起变已撤',
+    )
+    expect(
+      posts(t.okx, '/api/v5/trade/cancel-algos')
+        .map((item) => (item.body as { algoClOrdId: string }[])[0].algoClOrdId)
+        .sort(),
+    ).toEqual([clientOrderIdOf(tp2), clientOrderIdOf(sl2)].sort())
+  })
+
+  it('一张触发成交：对侧的子单在台账里作废，并去交易所撤对侧的算法单', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    t.okx.account.triggerAlgo(clientOrderIdOf(sl))
+    await until(() => t.orders().find((item) => item.id === sl)?.state === 'filled', '止损成交')
+    await until(() => t.orders().find((item) => item.id === tp)?.state === 'canceled', '对侧止盈作废')
+    await until(() => posts(t.okx, '/api/v5/trade/cancel-algos').length >= 1, '去交易所撤对侧的算法单')
+    expect((posts(t.okx, '/api/v5/trade/cancel-algos')[0].body as { algoClOrdId: string }[])[0].algoClOrdId).toBe(
+      clientOrderIdOf(tp),
+    )
+  })
+})
+
+describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
+  it('带止损的市价开多：请求里是 attachAlgoOrds（触发后市价），台账里有止损子单；撤销子单走 cancel-algos', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '58000' })
+    expect(placed.ok).toBe(true)
+    await received(t.okx, '/api/v5/trade/order')
+    const body = posts(t.okx, '/api/v5/trade/order')[0].body as { attachAlgoOrds: Record<string, string>[] }
+    const stopId = (placed as { ids?: string[] }).ids?.[1]
+    expect(body.attachAlgoOrds).toEqual([
+      { attachAlgoClOrdId: clientOrderIdOf(stopId!), sz: '2', slTriggerPx: '58000', slOrdPx: '-1' },
+    ])
+    // 台账里：入场单 + 一张止损子单（只发了一个下单请求，止损没有单独 submit）
+    expect(posts(t.okx, '/api/v5/trade/order')).toHaveLength(1)
+    const child = t.orders().find((item) => item.id === stopId)!
+    expect(child).toMatchObject({
+      type: 'stop',
+      stopPrice: '58000',
+      state: 'working',
+      exchangeOrderId: `bracket:${placed.id}`,
+    })
+    expect(t.orders()).toHaveLength(2)
+
+    const canceled = await t.send('order.cancel', { order: stopId })
+    expect(canceled.ok).toBe(true)
+    await until(() => t.orders().find((item) => item.id === stopId)!.state === 'canceled', '止损子单撤销写进台账')
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')[0].body).toEqual([
+      { instId: INST, algoClOrdId: clientOrderIdOf(stopId!) },
+    ])
+  })
+
+  it('止损触发：交易所的触发单成交，认领到止损子单上（成交、状态都在子单名下），持仓清零，委托表里没有多出一张', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '58000' })
+    const stopId = (placed as { ids?: string[] }).ids![1]
+    await until(() => t.trades().length === 1, '开仓成交')
+    t.okx.account.triggerAlgo(clientOrderIdOf(stopId))
+    await until(() => t.orders().find((item) => item.id === stopId)?.state === 'filled', '止损子单成交')
+    await until(() => t.trades().length === 2, '止损成交写进台账')
+    expect(t.orders()).toHaveLength(2)
+    expect(t.trades()[1]).toMatchObject({ side: 'sell', qty: '0.02', orderId: stopId })
+  })
+})

@@ -19,17 +19,31 @@ msgstr "{label}减一格"
 msgid "{label}加一格"
 msgstr "{label}加一格"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
+msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "下单"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
-msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
+msgid "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
+msgstr "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/spec.tsx
+msgid "下单账户"
+msgstr "下单账户"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "下单面板"
 msgstr "下单面板"
+
+#. placeholder {0}: account.name
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
+msgstr "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"
@@ -97,6 +111,10 @@ msgid "名义价值约 {0} {currency}（估算）"
 msgstr "名义价值约 {0} {currency}（估算）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "品种还没就绪"
+msgstr "品种还没就绪"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
 
@@ -162,6 +180,10 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上仓
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
 msgstr "条件单类型"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
+msgstr "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止损"
@@ -255,8 +277,20 @@ msgid "设{label}"
 msgstr "设{label}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "账户"
+msgstr "账户"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"
 msgstr "还没有回放账户"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "还没选品种"
+msgstr "还没选品种"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"

@@ -143,7 +143,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       rows.flatMap((row) => row.legs),
       action,
       accountMap,
-      { accountId: replayId },
+      { accountId: replayId, tradable: (account) => host.execution.tradable(account) },
     )
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
   useEffect(() => {
@@ -174,7 +174,18 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     }
     if (oneTap) {
       void runClose(host.execution, action, plans).then(({ result, sent }) =>
-        setNotice(result.ok ? { text: sentText(action, sent), bad: false } : { text: result.message, bad: true }),
+        setNotice(
+          result.ok
+            ? {
+                text: sentText(
+                  action,
+                  sent,
+                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
+                ),
+                bad: false,
+              }
+            : { text: result.message, bad: true },
+        ),
       )
       return
     }

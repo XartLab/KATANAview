@@ -126,7 +126,8 @@ export function toOrder(raw: OkxOrderRaw): AccountOrder | null {
   const tag = raw.tag ?? ''
   return {
     id: raw.ordId,
-    clientId: raw.clOrdId ?? '',
+    // 算法单触发出来的单没有 clOrdId，用算法单的客户端号认领到台账里的止盈止损子单上
+    clientId: raw.clOrdId || raw.algoClOrdId || '',
     instId: raw.instId,
     ref: refFromInstId(raw.instId),
     side: raw.side,
@@ -161,7 +162,7 @@ export function toFill(raw: OkxFillRaw): AccountFill | null {
     id: fillId(raw.instId, raw.tradeId),
     tradeId: raw.tradeId,
     orderId: raw.ordId,
-    clientId: raw.clOrdId ?? '',
+    clientId: raw.clOrdId || '',
     instId: raw.instId,
     ref: refFromInstId(raw.instId),
     side: raw.side,
@@ -183,7 +184,7 @@ export function toFillFromOrder(raw: OkxOrderRaw): AccountFill | null {
     instId: raw.instId,
     tradeId: raw.tradeId,
     ordId: raw.ordId,
-    clOrdId: raw.clOrdId,
+    clOrdId: raw.clOrdId || raw.algoClOrdId || '',
     billId: '',
     tag: raw.tag,
     fillPx: raw.fillPx ?? '',

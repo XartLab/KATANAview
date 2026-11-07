@@ -177,9 +177,16 @@ export function sanitizeFailure(error: unknown, credentials: OkxCredentials): Ok
   return new OkxApiError('unknown', 'OKX 请求失败', 'other')
 }
 
-export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivateRest {
+/** 请求超时的默认值（毫秒）：沿用本文件原来的数，下单的请求超时也是它（#407 第 4 条不另设数字）。 */
+export const DEFAULT_TIMEOUT_MS = 15_000
+
+/**
+ * okx-api 的 RestClient 的构造参数（签名用的密钥、模拟盘请求头、超时、出网代理都在这里配好）：账户只读的 createOkxPrivateRest 与交易的 trade/rest.ts 共用这一份，
+ * 不另写第二套（#407 第 2 条）。密钥只进这个客户端。
+ */
+export function restClientArgs(options: OkxPrivateRestOptions): ConstructorParameters<typeof RestClient> {
   const { credentials } = options
-  const client = new RestClient(
+  return [
     {
       apiKey: credentials.apiKey,
       apiSecret: credentials.apiSecret,
@@ -189,11 +196,16 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
     },
     // 连本机假服务时不走代理；连官方时经出口的 agent，axios 自己的环境变量代理关掉（同 ../rest.ts）。
     {
-      timeout: options.timeoutMs ?? 15_000,
+      timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       ...(options.baseUrl ? { proxy: false as const } : {}),
       ...(!options.baseUrl && options.network ? { proxy: false as const, httpsAgent: options.network.agent } : {}),
     },
-  )
+  ]
+}
+
+export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivateRest {
+  const { credentials } = options
+  const client = new RestClient(...restClientArgs(options))
   const guard = <T>(run: () => Promise<T>): Promise<T> =>
     run().catch((error: unknown) => Promise.reject(sanitizeFailure(error, credentials)))
 

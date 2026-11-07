@@ -4165,14 +4165,19 @@ button.kc-object-name:hover {
 .kc-acc-stale {
   color: var(--signal-amber);
 }
-/* 置灰的入口（平仓、撤单、SL/TP 设置）：看得见、点不动，悬停说为什么。 */
+/* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-300);
+  color: var(--ink-100);
   font: inherit;
   text-decoration: underline;
+  cursor: pointer;
+}
+.kc-dt-link.is-off,
+.kc-dt-link:disabled {
+  color: var(--ink-300);
   cursor: not-allowed;
 }
 .kc-dt-dot {
@@ -4191,6 +4196,11 @@ button.kc-object-name:hover {
 }
 .kc-dt-dot.is-rejected {
   background: var(--signal-red);
+}
+/* 待核实：发出后没收到交易所回话，琥珀色空心点区别于挂着 */
+.kc-dt-dot.is-unverified {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--signal-amber);
 }
 .kc-dt-foot {
   flex: none;

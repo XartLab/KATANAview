@@ -931,6 +931,11 @@ msgid "execution.margin.notPerp"
 msgstr "{ref} 不是 U 本位永续合约，没有杠杆和保证金模式"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.inverse"
+msgstr "{ref} 是币本位（反向）合约：张数跟价格有关，现在只支持 U 本位永续与现货"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.switchBlockedOrders"
 msgstr "{ref} 有 {orders} 张挂单，不能切换保证金模式：先平仓、撤掉挂单"
@@ -944,6 +949,21 @@ msgstr "{ref} 有仓位 {held} 和 {orders} 张挂单，不能切换保证金模
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.switchBlockedPosition"
 msgstr "{ref} 有仓位 {held}，不能切换保证金模式：先平仓、撤掉挂单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.lotSize"
+msgstr "{ref} 的数量 {qty} 不是 OKX 下单步长的整数倍：步长 {base}（{lot} 张 × 面值 {ctVal}），张数要是 {lot} 的整数倍"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.minSize"
+msgstr "{ref} 的数量 {qty} 低于 OKX 的最小下单量 {min}（单位 {unit}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.notWhole"
+msgstr "{ref} 的数量换成张数不是整数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1007,6 +1027,11 @@ msgstr "{title}的声音"
 #: src/connections/connection-summary.ts
 msgid "{total, plural, other {# 个连接}}"
 msgstr "{total, plural, other {# 个连接}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tifNeedsLimit"
+msgstr "{type} 单没有有效期，只有限价单可以选"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2212,6 +2237,16 @@ msgid "service.okx.replayHistory"
 msgstr "OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noMetas"
+msgstr "OKX 的品种目录还没读到，换算不了张数，稍后再试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noInstrument"
+msgstr "OKX 的品种目录里没有 {ref}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.marketDown"
 msgstr "OKX 行情连接断开，正在重连"
@@ -2225,6 +2260,26 @@ msgstr "OKX 行情连接断开，重连后会重新取整本"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.subscribeFailed"
 msgstr "OKX 订阅出错 {code}：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.offline"
+msgstr "OKX 账户没连上，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendExit"
+msgstr "OKX 账户现在不能改止盈止损和条件价：撤掉重挂"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noProtection"
+msgstr "OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noConditional"
+msgstr "OKX 账户现在只支持市价和限价单，不支持条件单"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -2508,6 +2563,11 @@ msgstr "sync.{key} 不认识，或者不是 true / false"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badTag"
 msgstr "tags 里有不合法的标签"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badTif"
+msgstr "tif 是 GTC、IOC、FOK 或 post_only"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -4401,6 +4461,11 @@ msgstr "参照"
 msgid "service.okx.positionMode.longShort"
 msgstr "双向持仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.hedgeNoReverse"
+msgstr "双向持仓账户没有反手：先平掉这一边，再另开另一边"
+
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "反馈问题"
@@ -4527,6 +4592,15 @@ msgid "ledger.batch.onlyUndoApplied"
 msgstr "只能撤销已应用的批次"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.readOnlyNote"
+msgstr "只能看，不能下单：要下单请给这把密钥加「交易」权限"
+
+#: src/shell/ConnectionForm.tsx
+msgid "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
+msgstr "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.reduceOnly"
 msgstr "只许减仓"
@@ -4534,6 +4608,10 @@ msgstr "只许减仓"
 #: src/connections/agent-permissions.ts
 msgid "只读"
 msgstr "只读"
+
+#: src/connections/connection-state.ts
+msgid "可以下单"
+msgstr "可以下单"
 
 #: src/analysis/tools.ts
 msgctxt "headline"
@@ -5386,6 +5464,11 @@ msgstr "实盘"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.liveNotOpen"
 msgstr "实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.liveClosed"
+msgstr "实盘账户暂未开放下单：现在只能在 OKX 模拟盘下单"
 
 #: src/shell/ConnectionForm.tsx
 msgid "实盘账户还没开放。"
@@ -6598,6 +6681,11 @@ msgstr "拒绝"
 msgctxt "permission"
 msgid "拒绝"
 msgstr "拒绝"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noMarkPrice"
+msgstr "拿不到 {ref} 的标记价，算不出风险：已经开始订阅，稍等一下再下"
 
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
@@ -7829,8 +7917,8 @@ msgid "ledger.account.adapterCreates"
 msgstr "模拟、回放、实盘的账户只由适配器创建"
 
 #: src/shell/ConnectionForm.tsx
-msgid "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
-msgstr "模拟交易（Demo Trading）的只读 API，密钥只存在本机。"
+msgid "模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。"
+msgstr "模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -8387,6 +8475,11 @@ msgstr "没有这份我的工具"
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.notFound"
 msgstr "没有这张待确认的订单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noOrder"
+msgstr "没有这张订单"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -10068,6 +10161,11 @@ msgid "execution.margin.noVenue"
 msgstr "账户「{name}」没有场所，没有杠杆和保证金模式可改"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tifUnsupported"
+msgstr "账户「{name}」的场所不支持有效期 {tif}，只支持 {supported}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.replayBoundEnded"
 msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单"
@@ -10475,11 +10573,6 @@ msgstr "这一版没接 OKX 的强平推送（liquidation-orders 通道的字段
 msgid "service.okx.notInThisVersion"
 msgstr "这一版没有"
 
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.tradingReadOnly"
-msgstr "这一版账户只读，下单要等执行网关接上"
-
 #: src/connections/alice-sim.ts
 msgid "这一轮被你停下了。"
 msgstr "这一轮被你停下了。"
@@ -10487,6 +10580,11 @@ msgstr "这一轮被你停下了。"
 #: src/connections/local-service.ts
 msgid "这不是 KATANA 本机服务"
 msgstr "这不是 KATANA 本机服务"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.notOkx"
+msgstr "这不是 OKX 账户，OKX 场所不能用它下单"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -10574,6 +10672,11 @@ msgstr "这个账户没有场所"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadOnly"
+msgstr "这个账户通道没有下单接口"
 
 #: src/connections/connection-registry.ts
 msgid "这个连接现在不能连：实盘账户暂未开放"
@@ -10704,12 +10807,22 @@ msgstr "这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.permissionWarning"
-msgstr "这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币"
+msgid "service.okx.withdrawWarning"
+msgstr "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉"
 
 #: src/shell/ConnectionForm.tsx
-msgid "这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。"
-msgstr "这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。"
+msgid "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。"
+msgstr "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.noTradePermission"
+msgstr "这把密钥没有交易权限，不能下单：到 OKX 的 API 管理里给它「交易」权限"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noPermission"
+msgstr "这把密钥没有交易权限：到 OKX 的 API 管理里给它「交易」权限"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

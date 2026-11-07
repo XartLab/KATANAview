@@ -780,3 +780,45 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
     expect(after.find((item) => item.ref === BTC_PERP.ref)?.tickSize).toBe('0.1')
   })
 })
+
+describe('台账：不足一个数量步长的零头当作平了（#407 跟进）', () => {
+  const SPOT = {
+    ref: 'BTCUSDT.OKX',
+    kind: 'spot',
+    base: 'BTC',
+    quote: 'USDT',
+    tickSize: '0.1',
+    contractSize: '1',
+    qtyStep: '0.00000001',
+  } as const
+  const fill = (minutes: number, side: 'buy' | 'sell', qty: string, fee: string, currency: string) => ({
+    instrument: SPOT.ref,
+    side,
+    qty,
+    price: '60000',
+    time: T0 + minutes * 60_000,
+    fees: [{ amount: fee, currency }],
+  })
+
+  it('现货买 0.001、手续费扣币后剩 0.00099899001；平 0.00099899 后剩的零头不再是一行「多头 0」', async () => {
+    const { ledger, id } = await setup()
+    ledger.action({ type: 'instrument.upsert', spec: SPOT }, 'ui')
+    expect(add(ledger, id, [fill(1, 'buy', '0.001', '0.00000100999', 'BTC')])).toMatchObject({ ok: true })
+    expect(
+      ledger
+        .derive()
+        .positions(id)
+        .find((row) => row.instrument === SPOT.ref),
+    ).toMatchObject({
+      qty: '0.00099899001',
+    })
+    // 平掉步长的整数倍部分（0.00099899），剩 0.00000000001，不足一个步长（1e-8）
+    expect(add(ledger, id, [fill(2, 'sell', '0.00099899', '0', 'USDT')])).toMatchObject({ ok: true })
+    const row = ledger
+      .derive()
+      .positions(id)
+      .find((item) => item.instrument === SPOT.ref)
+    expect(row?.qty ?? '0').toBe('0')
+    expect(row?.lots ?? []).toEqual([])
+  })
+})
