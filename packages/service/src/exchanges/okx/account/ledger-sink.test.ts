@@ -2,7 +2,7 @@
 import type { AccountFill, AccountOrder, AccountPosition } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
 import type { OkxMeta } from '../mapping.ts'
-import { reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'
+import { reportedBalances, reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'
 
 // 台账一律存基础币数量（与回放一致）：永续的张数用 mapping.ts 的 baseAmount 换算，不另写一套。
 const PERP = 'BTCUSDT-PERP.OKX'
@@ -77,5 +77,41 @@ describe('OKX 账户回报：数量换成基础币', () => {
     expect(reportedFill(fill({ ref: 'XYZ.OKX' }), metas)).toBeNull()
     expect(reportedOrder(order({ ref: INVERSE, price: null, avgFillPrice: null }), metas)).toBeNull()
     expect(reportedPositions({ positions: [position({ ref: 'XYZ.OKX' })] } as never, metas)).toEqual([])
+  })
+})
+
+describe('OKX 账户回报：余额与权益（#1660）', () => {
+  const balance = (ccy: string, equity: number, usd: number, frozen = 0) => ({
+    ccy,
+    equity,
+    cash: equity,
+    available: equity - frozen,
+    frozen,
+    equityUsd: usd,
+    unrealizedPnl: 0,
+    updatedAt: 1,
+  })
+
+  it('各币种权益、可用、冻结与折美元总权益写成十进制字符串', () => {
+    expect(
+      reportedBalances({
+        equityUsd: 40000,
+        balances: [balance('USDT', 10000, 10000, 1000), balance('BTC', 0.5, 30000)],
+      }),
+    ).toEqual({
+      equityUsd: '40000',
+      items: [
+        { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+        { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+      ],
+    })
+  })
+
+  it('小数不写成指数（台账只认普通十进制）', () => {
+    expect(reportedBalances({ equityUsd: 0.0000001, balances: [] })?.equityUsd).toBe('0.0000001')
+  })
+
+  it('还没读到余额（没有总权益也没有币种）：不报', () => {
+    expect(reportedBalances({ equityUsd: null, balances: [] })).toBeNull()
   })
 })

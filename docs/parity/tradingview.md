@@ -961,7 +961,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；实盘未开、没有余额页（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；账户表有权益（折美元）与各币种余额，只存最新一份，不存净值曲线（#1660）；实盘未开（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 3 | Trailing stop | 移动止损单 | 没有 | — | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；只有回放账户；按跳数、百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
