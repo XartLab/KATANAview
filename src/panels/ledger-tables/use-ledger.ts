@@ -2,6 +2,7 @@
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
+import { useAccountNamesVersion } from '../../connections/account-names'
 import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { type Ledger, type OwnQuote, type Prices, placesFor, type PlacesOf, canon, D } from '@katanaview/ledger'
@@ -29,9 +30,11 @@ export function useLedgerRead<T>(read: (ledger: Ledger) => T): T {
   const host = usePanelHost()
   const version = useSelector(host.ledger.store, (state) => state.version)
   const status = useSelector(host.ledger.store, (state) => state.status)
-  // 版本与状态是读的输入（读的是台账这个可变对象，不是它们），所以放进依赖。
+  // 账户的显示名也是读的输入（连接改名、服务报了 uid，账户要重读，#1670）。
+  const names = useAccountNamesVersion()
+  // 版本、状态与显示名是读的输入（读的是台账这个可变对象，不是它们），所以放进依赖。
   // oxlint-disable-next-line react/exhaustive-deps
-  return useMemo(() => read(host.ledger), [host.ledger, read, version, status])
+  return useMemo(() => read(host.ledger), [host.ledger, read, version, status, names])
 }
 
 /**

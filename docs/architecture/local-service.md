@@ -135,7 +135,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`）；`message` 是文字：交易所的原话是字符串，服务自己写的说明是消息描述符 `{ id, message, values? }`，前端在 `createRemoteSource` 的 `translate` 选项里按界面语言翻成字符串再交给图表 |
 | `reset` | `id` | 只有 `bars.subscribe` 会发：断线重订时 `since` 之后的历史取满了 2000 根，中间补不全。前端对应 `subscribeBars` 的 `onResetCacheNeeded`，图表整张重取 |
 | `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
-| `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
+| `error` | `id`、`code`、`message`、`reason?`、`since?`、`upstream?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道。`upstream` 是上游（交易所）拒绝时的结构化原因 `{ code?, status? }`（#1670）：`code` 是交易所的错误码，只有 HTTP 状态时写成 `http:<状态码>`（如 `http:451`），`status` 是 HTTP 状态码；前端按它出排障的话，认不出的才显示 `message` 原文，不解析 `message` 的文字。数据源的错误对象带 `upstream` 字段，`source_error` 的帧才带 |
 | `pong` | | |
 
 出错分两层：**连接级**（帧不合法、通道 id 重复）关连接；**通道级**（参数不对、没有这个源、数据源报错）只发 `error` 帧。错误代码：

@@ -21,6 +21,8 @@ import {
   type Reason,
   type ServerFrame,
   type Since,
+  type Upstream,
+  upstreamOf,
   type SourceInfo,
 } from './protocol.ts'
 import { textOf, type Text } from './message.ts'
@@ -456,17 +458,29 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let message = error instanceof Error ? error.message : new WireError('source_error', '数据源出错').message
     let reason: Reason | undefined
     let since: Since | undefined
+    let upstream: Upstream | undefined
     if (error instanceof WireError && error.code !== 'disconnected') {
       code = error.code
       reason = error.reason
       since = error.since
+      upstream = error.upstream
     } else if (!(error instanceof Error)) {
       code = 'internal'
       message = new WireError('internal', '服务出错').message
       options.log?.(`通道 ${id} 出错`, error)
     }
+    // 数据源抛的不是 WireError（币安、OKX 的请求失败）时，错误对象上的 upstream 是上游的结构化原因。
+    upstream ??= code === 'source_error' ? upstreamOf(error) : undefined
     end(id)
-    frame({ type: 'error', id, code, message, ...(reason ? { reason } : {}), ...(since ? { since } : {}) })
+    frame({
+      type: 'error',
+      id,
+      code,
+      message,
+      ...(reason ? { reason } : {}),
+      ...(since ? { since } : {}),
+      ...(upstream ? { upstream } : {}),
+    })
   }
 
   const open = (id: string, opName: string, rawParams: Record<string, unknown>) => {

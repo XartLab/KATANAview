@@ -2,6 +2,7 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
+import { connectionAccountName } from '../../connections/account-names'
 import {
   type AccountSummary,
   type PositionRow,
@@ -88,7 +89,15 @@ export const instrumentCode = (ref: string): string => parseSymbolRef(ref).code
 
 const read = <T>(ledger: Ledger, request: Parameters<Ledger['query']>[0]): T[] => ledger.query(request) as T[]
 
-export const readAccounts = (ledger: Ledger): Account[] => read<Account>(ledger, { kind: 'accounts' })
+/**
+ * 账户的显示名：交易所账户对得上连接的就叫连接的名字（account-names.ts，#1670），别的照台账里的。
+ * 所有读账户的表格与对话框都经它，所以持仓、订单、成交、账户表叫法一致；读它的组件要订阅 useAccountNamesVersion（useLedgerRead 已经订了）。
+ */
+export const readAccounts = (ledger: Ledger): Account[] =>
+  read<Account>(ledger, { kind: 'accounts' }).map((account) => {
+    const name = account.external ? connectionAccountName(account.external.ref) : undefined
+    return name === undefined || name === account.name ? account : { ...account, name }
+  })
 export const readSpecs = (ledger: Ledger): Map<string, InstrumentSpec> =>
   new Map(read<InstrumentSpec>(ledger, { kind: 'instruments' }).map((spec) => [spec.ref, spec]))
 export const readPositions = (ledger: Ledger): PositionRow[] => read<PositionRow>(ledger, { kind: 'positions' })
@@ -145,7 +154,8 @@ export type AccountRow = {
   /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
   ledSource: MessageDescriptor
   ledState: MessageDescriptor
-  balance: string
+  /** 手工、导入、回放账户是台账按成交算的现金；交易所账户没有这样算出来的现金（会是假的 0.00），取交易所报的账户币种的现金（cash），没报过是 null（#1689）。 */
+  balance: string | null
   /** 交易所最近报来的余额与权益（#1660）；不是交易所账户、还没报过是 null。 */
   venueBalances: VenueBalances | null
   closedPnl: string
@@ -221,7 +231,10 @@ export function accountRows(input: {
       hedge: account.venue?.hedge === true,
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
-      balance: summary?.balance ?? '0',
+      // 交易所账户：账户币种的现金（不含浮动盈亏）；没报过、旧库里没有 cash 的是 null。
+      balance: account.venue
+        ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.cash ?? null)
+        : (summary?.balance ?? '0'),
       venueBalances: account.venue?.balances ?? null,
       closedPnl: inCurrency(closed, account.currency),
       openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),

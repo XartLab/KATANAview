@@ -1031,6 +1031,14 @@
   gap: 4px;
   margin: 0;
 }
+.kc-dir-failure-raw {
+  margin: 2px 0 0;
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
+}
+.kc-dir-failure-raw summary {
+  cursor: pointer;
+}
 .kc-qs .kc-dir-failures {
   padding: 4px 12px;
   border-bottom: 0;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
+import type { Upstream } from '@katanaview/market/wire'
 import type { FailureField, VaultFailure } from './connection-vault'
 
 // 交易所的错误按排障清单写成一句话，并指到出错的输入（#1650，规格 #1648 实现决定 4；清单的做法参照 Wick Hunter、CryptoCopy、
@@ -87,4 +88,15 @@ export function failureHint(provider: string, failure: VaultFailure): ExchangeHi
     text: t`交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。`,
     ...(failure.detail ? { raw: failure.detail } : {}),
   }
+}
+
+/**
+ * 数据源请求（品种目录这类）被交易所拒时怎么对用户说（#1670）：服务随错误带上游的结构化原因（wire 的 Upstream），按它出话，不解析 message。
+ * 币安按 HTTP 状态（binanceHint）；别家按交易所错误码（同 failureHint）。认不出的返回 null，调用方显示服务给的原文。
+ */
+export function upstreamHint(provider: string, upstream: Upstream | undefined): ExchangeHint | null {
+  if (!upstream) return null
+  if (provider === 'binance') return upstream.status === undefined ? null : binanceHint(upstream.status)
+  const known = provider === 'okx' && upstream.code !== undefined ? okxHint(upstream.code) : null
+  return known
 }

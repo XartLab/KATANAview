@@ -22,10 +22,10 @@ let fake: FakeOkx | null = null
 let service: ChildProcess | null = null
 let dir = ''
 
-async function startAll(hedge = false): Promise<{ handoff: Handoff }> {
+async function startAll(hedge = false, holding = true): Promise<{ handoff: Handoff }> {
   const okx = await startFakeOkx()
   fake = okx
-  okx.account.seedHolding()
+  if (holding) okx.account.seedHolding()
   if (hedge) okx.account.setConfig({ posMode: 'long_short_mode' })
   dir = join(tmpdir(), `katana-e2e-exchange-${randomUUID()}`)
   // 交接文件所在的目录只许当前用户读写（服务不接受别的权限）
@@ -199,6 +199,28 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
     add: {},
   })
 
+  // 显示连接的名字（#1670）：壳层把「服务报的 uid + 偏好里的连接名」放给面板读，持仓、订单、账户表都叫连接名；
+  // 连接改名跟着变，连接删了退回台账里的名字。
+  const named = (name: string) =>
+    [accounts, positions, orders].map((page) =>
+      page.evaluate(
+        (connections) => window.panelHarness.publishAccountNames(connections),
+        name === '' ? [] : [{ id: CONNECTION, name, provider: 'okx', env: 'demo' as const }],
+      ),
+    )
+  await Promise.all(named('OKX Paper'))
+  await expect(row.first()).toContainText('OKX Paper')
+  await expect(dataRows(positions).nth(1)).toContainText('OKX Paper')
+  await expect(dataRows(orders).first()).toContainText('OKX Paper')
+  expect((await rowTexts(positions))[1]).not.toContain(ACCOUNT_NAME)
+  await Promise.all(named('OKX 改名后'))
+  await expect(dataRows(positions).nth(1)).toContainText('OKX 改名后')
+  await expect(dataRows(orders).first()).toContainText('OKX 改名后')
+  await Promise.all(named(''))
+  await expect(dataRows(positions).nth(1)).toContainText(ACCOUNT_NAME)
+  await expect(dataRows(orders).first()).toContainText(ACCOUNT_NAME)
+  await expect(row.first()).toContainText(ACCOUNT_NAME)
+
   // 断开：账户面板、持仓表、订单表都标「数据可能过期」，记录一条不少
   await connection(accounts, handoff, 'disconnect')
   await expect(row.first().locator('.kc-acc-stale')).toHaveText('数据可能过期', { timeout: 20_000 })
@@ -220,6 +242,24 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   await expect(dataRows(orders).first()).not.toContainText('数据可能过期')
 
   expect(errors).toEqual([])
+})
+
+test('交易所账户的余额列取交易所的 USDT 数；没有持仓时持仓表写「这个账户现在没有持仓」，不给补录按钮（#1689）', async ({
+  browser,
+}) => {
+  const { handoff } = await startAll(false, false)
+  const accounts = await browser.newPage()
+  await openOn(accounts, handoff, 'accounts')
+  const positions = await browser.newPage()
+  await openOn(positions, handoff, 'positions', { view: 'symbolAccount' })
+  await connection(accounts, handoff, 'save')
+  await connection(accounts, handoff, 'connect')
+  await expect(dataRows(accounts)).toHaveCount(1, { timeout: 20_000 })
+  // 假 OKX 的 USDT 10000：「余额」列是它，不是台账按成交算的 0.00
+  const cells = await dataRows(accounts).first().getByRole('gridcell').allInnerTexts()
+  expect(cells).toContain('10,000.00')
+  await expect(positions.getByText('这个账户现在没有持仓')).toBeVisible({ timeout: 20_000 })
+  await expect(positions.getByRole('button', { name: /补录成交/ })).toHaveCount(0)
 })
 
 test('双向持仓（对冲）模式的账户：账户面板写一行「暂不对账」的说明，不静默；持仓表没有补出来的持仓', async ({

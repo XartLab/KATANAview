@@ -126,6 +126,7 @@ export function reportedBalances(state: Pick<AccountState, 'equityUsd' | 'balanc
     items: state.balances.map((item) => ({
       ccy: item.ccy,
       equity: decimalOf(item.equity),
+      cash: decimalOf(item.cash),
       available: decimalOf(item.available),
       frozen: decimalOf(item.frozen),
       equityUsd: decimalOf(item.equityUsd),

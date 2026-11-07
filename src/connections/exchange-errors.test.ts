@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import type { VaultFailure } from './connection-vault'
-import { binanceHint, failureHint } from './exchange-errors'
+import { binanceHint, failureHint, upstreamHint } from './exchange-errors'
 
 // 码表映射（#1650）：口令错、签名错、环境不符、451、未知码。断言字段与句子里的关键词，句子写什么由码表决定。
 beforeAll(() => activateLocale('zh-CN'))
@@ -62,5 +62,21 @@ describe('binanceHint', () => {
   })
   it('别的状态不认', () => {
     expect(binanceHint(500)).toBeNull()
+  })
+})
+
+describe('upstreamHint（数据源请求被拒，#1670）', () => {
+  it('币安按 HTTP 状态：451 出与连接窗同一句', () => {
+    expect(upstreamHint('binance', { code: 'http:451', status: 451 })).toEqual(binanceHint(451))
+  })
+  it('OKX 按交易所错误码，同 failureHint 的那句', () => {
+    expect(upstreamHint('okx', { code: '50110' })).toMatchObject({ field: 'network' })
+  })
+  it('认不出的（别的状态、别的码、没有结构化原因、别的提供方）是 null，由调用方给原文', () => {
+    expect(upstreamHint('binance', { code: 'http:500', status: 500 })).toBeNull()
+    expect(upstreamHint('binance', { code: '-1121' })).toBeNull()
+    expect(upstreamHint('okx', { code: '59999' })).toBeNull()
+    expect(upstreamHint('binance', undefined)).toBeNull()
+    expect(upstreamHint('sim', { code: 'http:451', status: 451 })).toBeNull()
   })
 })

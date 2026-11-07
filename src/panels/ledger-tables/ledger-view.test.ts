@@ -7,11 +7,13 @@ import {
   placesFor,
   type PlacesOf,
   createLedger,
+  type Account,
   type Ledger,
   createMemoryPort,
   positionOpenPnl,
 } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
+import { setAccountNames } from '../../connections/account-names'
 import {
   DASH,
   accountCell,
@@ -73,6 +75,38 @@ const snapshot = (ledger: Ledger) => ({
   specs: readSpecs(ledger),
 })
 
+describe('账户的显示名（#1670）', () => {
+  // 只读 accounts 的台账：账户名是服务写的「OKX <uid>」，external.ref 是 okx:<uid>:<env>。
+  const account = (id: string, name: string, external: { provider: string; ref: string } | null) => ({
+    id,
+    name,
+    external,
+  })
+  const stub = {
+    query: () => [
+      account('a1', 'OKX 7700123456', { provider: 'okx', ref: 'okx:7700123456:demo' }),
+      account('a2', 'OKX 99', { provider: 'okx', ref: 'okx:99:demo' }),
+      account('a3', '手工', null),
+    ],
+  } as unknown as Ledger
+  const names = () => readAccounts(stub).map((item) => item.name)
+
+  it('对得上连接的交易所账户显示连接名；对不上的、手工账户照台账里的；连接改名后跟着变', () => {
+    try {
+      expect(names()).toEqual(['OKX 7700123456', 'OKX 99', '手工'])
+      setAccountNames(new Map([['okx:7700123456:demo', 'OKX Paper']]))
+      expect(names()).toEqual(['OKX Paper', 'OKX 99', '手工'])
+      setAccountNames(new Map([['okx:7700123456:demo', '我的模拟盘']]))
+      expect(names()[0]).toBe('我的模拟盘')
+      // 连接删了：退回台账里的名字
+      setAccountNames(new Map())
+      expect(names()[0]).toBe('OKX 7700123456')
+    } finally {
+      setAccountNames(new Map())
+    }
+  })
+})
+
 describe('账户表的行', () => {
   it('余额、已平盈亏、手续费来自台账；有仓位没有行情，浮动盈亏是 null（不猜）', async () => {
     const { ledger, id } = await populated()
@@ -82,6 +116,32 @@ describe('账户表的行', () => {
     // 金额按账户币种（USDT 2 位）写
     expect(accountCell(row, 'closedPnl')).toBe('10.00')
     expect(accountCell(row, 'openPnl')).toBe(DASH)
+  })
+
+  it('交易所账户的「余额」不是台账算的现金（假的 0.00）：取交易所报的账户币种的现金（不是含浮盈的权益），没报过写「—」（#1689）', async () => {
+    const { ledger, id } = await populated()
+    const venue = { link: 'connected' as const, linkAt: 1, baselined: false, hedge: false, mismatch: [] }
+    const balances = {
+      at: 1,
+      equityUsd: '40000',
+      items: [
+        { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+        { ccy: 'USDT', equity: '10100', cash: '10000', available: '9000', frozen: '1000', equityUsd: '10100' },
+      ],
+    }
+    const cell = (withVenue: Account['venue']) => {
+      const accounts = readAccounts(ledger).map((item) => (item.id === id ? { ...item, venue: withVenue } : item))
+      const [row] = accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy: false })
+      return accountCell(row!, 'balance')
+    }
+    expect(cell({ ...venue, balances })).toBe('10,000.00')
+    expect(cell({ ...venue, balances: null })).toBe(DASH)
+    expect(cell({ ...venue, balances: { ...balances, items: [balances.items[0]!] } })).toBe(DASH)
+    // 旧库里的余额没有 cash：写「—」，不拿权益顶替
+    const { cash: _cash, ...old } = balances.items[1]!
+    expect(cell({ ...venue, balances: { ...balances, items: [old] } })).toBe(DASH)
+    // 手工账户照旧是台账按成交算的现金
+    expect(cell(undefined)).not.toBe(DASH)
   })
 
   it('交易所账户是双向持仓模式：行上带 hedge（账户面板据此写「暂不对账」的说明）', async () => {

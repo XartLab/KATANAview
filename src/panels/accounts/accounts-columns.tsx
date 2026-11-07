@@ -80,11 +80,14 @@ const venueCell = (id: 'equity' | 'holdings' | 'available'): DataColumn<AccountR
         : balancesAge(row.venueBalances.at, row.stale),
 })
 
-const amount = (id: 'balance' | 'closedPnl' | 'fees', value: (row: AccountRow) => string): DataColumn<AccountRow> => ({
+const amount = (
+  id: 'balance' | 'closedPnl' | 'fees',
+  value: (row: AccountRow) => string | null,
+): DataColumn<AccountRow> => ({
   id,
   kind: 'number',
   text: (row) => accountCell(row, id),
-  sort: value,
+  sort: (row) => value(row) ?? undefined,
   tone: id === 'closedPnl' ? (row) => (row.privacy ? undefined : sign(row.closedPnl)) : undefined,
   title: (row) => row.otherCurrencies || undefined,
 })

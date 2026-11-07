@@ -358,6 +358,13 @@ export const ERROR_CODES = [
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
+/**
+ * 上游（交易所）拒绝时的结构化原因，随 error 帧给前端（#1670）：前端按它出排障的话，不去解析 message 的文字（文案一改就坏）。
+ * code 是交易所自己的错误码（币安 { code, msg } 里的 code、OKX 的 50105 一类，写成字符串），没有错误码、只有 HTTP 状态时是 `http:<状态码>`（如 `http:451`）；
+ * status 是 HTTP 状态码，拿到响应才有。两项都可缺：认不出的前端显示 message 原文。
+ */
+export type Upstream = { code?: string; status?: number }
+
 export type ServerFrame =
   | { type: 'hello'; protocol: number; version: string }
   | { type: 'data'; id: string; body: unknown }
@@ -365,7 +372,15 @@ export type ServerFrame =
   /** 订阅的续传补不全（断得比 BARS_SINCE_MAX 根还久）：请前端丢掉缓存重取。只有 bars.subscribe 会发。 */
   | { type: 'reset'; id: string }
   | { type: 'done'; id: string }
-  | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason; since?: Since }
+  | {
+      type: 'error'
+      id: string
+      code: ErrorCode
+      message: string
+      reason?: Reason
+      since?: Since
+      upstream?: Upstream
+    }
   | { type: 'pong' }
 
 /** 逐笔、强平续传的位置：最后一笔的时间与 id（还一笔没收到过时是订阅那一刻，id 为空串）。 */
@@ -376,11 +391,25 @@ export class WireError extends Error {
   readonly code: ErrorCode | 'disconnected'
   readonly reason?: Reason
   readonly since?: Since
-  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since) {
+  readonly upstream?: Upstream
+  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since, upstream?: Upstream) {
     super(message)
     this.name = 'WireError'
     this.code = code
     if (reason) this.reason = reason
     if (since) this.since = since
+    if (upstream) this.upstream = upstream
   }
+}
+
+/** 数据源抛出的错误带不带上游的结构化原因（错误对象上的 upstream 字段，形状同 Upstream；形状不对当没有）。 */
+export function upstreamOf(error: unknown): Upstream | undefined {
+  const value = typeof error === 'object' && error !== null ? (error as { upstream?: unknown }).upstream : undefined
+  if (typeof value !== 'object' || value === null) return undefined
+  const { code, status } = value as { code?: unknown; status?: unknown }
+  const upstream: Upstream = {
+    ...(typeof code === 'string' && code !== '' ? { code } : {}),
+    ...(typeof status === 'number' && Number.isFinite(status) ? { status } : {}),
+  }
+  return upstream.code === undefined && upstream.status === undefined ? undefined : upstream
 }

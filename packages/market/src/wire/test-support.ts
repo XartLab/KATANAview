@@ -135,6 +135,8 @@ export function createHarness(
     prevClose?: number
     /** 为假时数据源不声明复权。 */
     adjust?: boolean
+    /** 给了：数据源的品种目录抛这个错（上游被拒的测试）。 */
+    directoryError?: Error
   } = {},
 ): Harness {
   const clock = manualClock(START)
@@ -157,6 +159,12 @@ export function createHarness(
         let source = cache.get(at)
         if (!source) {
           source = options.account ? { ...sim(at), account: options.account } : sim(at)
+          const directoryError = options.directoryError
+          if (directoryError)
+            source = {
+              ...source,
+              directory: () => Promise.reject(directoryError),
+            }
           cache.set(at, source)
         }
         return source

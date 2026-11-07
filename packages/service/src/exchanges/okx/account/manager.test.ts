@@ -223,6 +223,27 @@ describe('填密钥、删密钥', () => {
   })
 })
 
+describe('连接行带账户 uid（#1670：界面按它把台账账户对回连接名）', () => {
+  it('保存验过密钥就有；删掉就没有；重启后没验过、没连过的没有，连上以后有', async () => {
+    const rig = await open({ credentials: null })
+    rig.manager.start()
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection.uid).toBe('7700123456')
+    expect(rig.manager.connections()[0]?.uid).toBe('7700123456')
+    await live(rig)
+
+    const again = await createAccountRig({ vault: rig.vault, fake: rig.fake })
+    rigs.push(again)
+    expect(again.manager.connections()[0]).not.toHaveProperty('uid')
+    again.manager.start()
+    await live(again)
+    expect(again.manager.connections()[0]?.uid).toBe('7700123456')
+
+    await rig.manager.clear(RIG_CONNECTION)
+    expect(rig.manager.connections()).toEqual([])
+  })
+})
+
 describe('断线重连后用 REST 对账', () => {
   it('断线期间的成交补上来，不重不漏（和假 OKX 的全部成交逐笔对）', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })

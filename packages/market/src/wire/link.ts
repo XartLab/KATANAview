@@ -11,6 +11,7 @@ import {
   type ReasonCode,
   type ServerFrame,
   type Since,
+  type Upstream,
 } from './protocol.ts'
 import type { EngineOpInput, EngineOpName } from './engine.ts'
 import { isMessage, type Text } from './message.ts'
@@ -83,6 +84,15 @@ function parseSince(value: unknown): Since | null {
   return typeof value.id === 'string' ? { time: value.time, id: value.id } : null
 }
 
+function parseUpstream(value: unknown): Upstream | null {
+  if (!isRecord(value)) return null
+  const upstream: Upstream = {
+    ...(typeof value.code === 'string' && value.code !== '' ? { code: value.code } : {}),
+    ...(typeof value.status === 'number' && Number.isFinite(value.status) ? { status: value.status } : {}),
+  }
+  return upstream.code === undefined && upstream.status === undefined ? null : upstream
+}
+
 /** 认不得的帧（未知类型、缺字段）一律忽略：客户端宽松，服务以后加帧类型不会弄坏旧界面。 */
 export function parseServerFrame(text: string): ServerFrame | null {
   let value: unknown
@@ -121,6 +131,7 @@ export function parseServerFrame(text: string): ServerFrame | null {
         : 'internal'
       const reason = parseReason(value.reason)
       const since = parseSince(value.since)
+      const upstream = parseUpstream(value.upstream)
       return {
         type: 'error',
         id,
@@ -128,6 +139,7 @@ export function parseServerFrame(text: string): ServerFrame | null {
         message: value.message,
         ...(reason ? { reason } : {}),
         ...(since ? { since } : {}),
+        ...(upstream ? { upstream } : {}),
       }
     }
     case 'pong':
@@ -205,7 +217,7 @@ export function createLinkCore(send: (text: string) => void): LinkCore {
           break
         case 'error':
           channels.delete(message.id)
-          handlers.error(new WireError(message.code, message.message, message.reason, message.since))
+          handlers.error(new WireError(message.code, message.message, message.reason, message.since, message.upstream))
           break
       }
     },

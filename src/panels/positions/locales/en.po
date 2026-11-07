@@ -326,6 +326,10 @@ msgctxt "tooltip"
 msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
 msgstr "The account channel is disconnected; these are the records from before. They are reconciled with the exchange once it reconnects"
 
+#: src/panels/positions/PositionsBody.tsx
+msgid "这个账户现在没有持仓"
+msgstr "This account has no positions right now"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"

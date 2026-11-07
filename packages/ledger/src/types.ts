@@ -76,7 +76,15 @@ export type VenueMeta = {
 }
 
 /** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
-export type VenueBalance = { ccy: string; equity: string; available: string; frozen: string; equityUsd: string }
+export type VenueBalance = {
+  ccy: string
+  equity: string
+  /** 现金余额（不含浮动盈亏，账户表的「余额」列）。可选字段、不升格式版本（同 balances 本身）：旧库里的没有它，读成没报过（#1689）。 */
+  cash?: string
+  available: string
+  frozen: string
+  equityUsd: string
+}
 
 /** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
 export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }

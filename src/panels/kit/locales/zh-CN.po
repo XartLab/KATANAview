@@ -77,12 +77,6 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} 副本"
 
-#. placeholder {0}: failure.name
-#. placeholder {1}: failure.message
-#: src/panels/kit/DirectoryFailures.tsx
-msgid "{0}：品种目录没取到（{1}）"
-msgstr "{0}：品种目录没取到（{1}）"
-
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
@@ -204,6 +198,10 @@ msgstr "{name}，{state}，{duration}"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，无时间"
 msgstr "{name}，{state}，无时间"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{name}：品种目录没取到（{reason}）"
+msgstr "{name}：品种目录没取到（{reason}）"
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "{panelName}设置"
@@ -346,6 +344,14 @@ msgstr "买一或卖一挂单量"
 #: src/panels/kit/tape-alerts.ts
 msgid "买一挂单量"
 msgstr "买一挂单量"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所拒绝了这次请求"
+msgstr "交易所拒绝了这次请求"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所的原话"
+msgstr "交易所的原话"
 
 #: src/panels/kit/common-tools.tsx
 msgid "交易日"
@@ -588,10 +594,9 @@ msgstr "原因在上面，修好连接后点「重试」。"
 msgid "去连接修"
 msgstr "去连接修"
 
-#. placeholder {0}: failure.name
 #: src/panels/kit/DirectoryFailures.tsx
-msgid "去连接修{0}"
-msgstr "去连接修{0}"
+msgid "去连接修{name}"
+msgstr "去连接修{name}"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "参数"
@@ -1941,10 +1946,9 @@ msgstr "重置列"
 msgid "重试"
 msgstr "重试"
 
-#. placeholder {0}: failure.name
 #: src/panels/kit/DirectoryFailures.tsx
-msgid "重试{0}"
-msgstr "重试{0}"
+msgid "重试{name}"
+msgstr "重试{name}"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"

@@ -101,8 +101,8 @@ describe('OKX 账户回报：余额与权益（#1660）', () => {
     ).toEqual({
       equityUsd: '40000',
       items: [
-        { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
-        { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+        { ccy: 'USDT', equity: '10000', cash: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+        { ccy: 'BTC', equity: '0.5', cash: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
       ],
     })
   })
