@@ -10846,6 +10846,7 @@ msgstr "连不上币安行情（{error}）"
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
+#: src/workspace/connection-sync.ts
 msgid "连不上本机服务"
 msgstr "连不上本机服务"
 
@@ -10911,6 +10912,10 @@ msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 #: src/connections/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
 msgstr "连接太多了：先删掉不用的"
+
+#: src/workspace/connection-sync.ts
+msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
+msgstr "连接没改成：{reason}，已恢复成本机服务里的样子"
 
 #: src/connections/connection-registry.ts
 msgid "连接的内容不对"

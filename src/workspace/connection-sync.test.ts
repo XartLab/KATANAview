@@ -16,7 +16,7 @@ const memory = (): StoragePort => {
 const endpoint = { url: 'http://127.0.0.1:1', token: 't' }
 const okx = (): Connection => ({ ...newConnection({ id: 'c1', provider: 'okx', env: 'demo' }), on: true })
 
-function rig(initial: Connection[]) {
+function rig(initial: Connection[], options: { throwOn?: boolean } = {}) {
   let server = initial
   const calls: string[] = []
   const registry: ConnectionRegistry = {
@@ -27,6 +27,7 @@ function rig(initial: Connection[]) {
       return Promise.resolve({ ok: true, connections: server })
     },
     setOn: (id, on) => {
+      if (options.throwOn) return Promise.reject(new Error('network down'))
       calls.push(`on ${id} ${on}`)
       server = server.map((item) => (item.id === id ? { ...item, on, manual: !on } : item))
       return Promise.resolve({ ok: true, connections: server })
@@ -47,14 +48,20 @@ function rig(initial: Connection[]) {
     },
   }
   const controller = createConsoleController(memory())
-  const stop = followConnections(controller, { monitor, endpoint: () => endpoint, registry: () => registry })
+  const notices: string[] = []
+  const stop = followConnections(controller, {
+    monitor,
+    endpoint: () => endpoint,
+    registry: () => registry,
+    notify: (text) => notices.push(text),
+  })
   const setService = (next: LocalServiceState) => {
     state = next
     for (const listener of listeners) listener()
   }
   const connect = () => setService({ status: 'connected', version: '1', latencyMs: 1 })
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
-  return { controller, calls, setService, connect, settle, stop, server: () => server }
+  return { controller, notices, calls, setService, connect, settle, stop, server: () => server }
 }
 
 describe('连接列表跟本机服务对上', () => {
@@ -86,6 +93,18 @@ describe('连接列表跟本机服务对上', () => {
     expect(controller.store.state.prefs.connections).toEqual([])
     setService({ status: 'absent' })
     expect(controller.connectionAction({ type: 'add', connection: added })).toMatchObject({ ok: false })
+    stop()
+  })
+
+  it('请求抛异常也以服务为准：界面里先改的那份回到服务的列表，并给一句提示', async () => {
+    const { controller, connect, settle, notices, stop } = rig([okx()], { throwOn: true })
+    connect()
+    await settle()
+    controller.connectionAction({ type: 'setOn', id: 'c1', on: false })
+    expect(controller.store.state.prefs.connections[0]?.on).toBe(false)
+    await settle()
+    expect(controller.store.state.prefs.connections[0]).toMatchObject({ id: 'c1', on: true })
+    expect(notices).toEqual(['连接没改成：network down，已恢复成本机服务里的样子'])
     stop()
   })
 })

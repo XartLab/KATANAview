@@ -10846,6 +10846,7 @@ msgstr "Cannot connect to Binance market data ({error})"
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
+#: src/workspace/connection-sync.ts
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
@@ -10911,6 +10912,10 @@ msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
 #: src/connections/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
 msgstr "Too many connections: delete the ones you do not use first"
+
+#: src/workspace/connection-sync.ts
+msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
+msgstr "Connection change failed: {reason}. Restored to what the local service has."
 
 #: src/connections/connection-registry.ts
 msgid "连接的内容不对"

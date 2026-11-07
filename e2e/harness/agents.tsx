@@ -14,6 +14,7 @@ import { PendingQueue } from '../../src/shell/PendingQueue'
 import { ShellDialogs } from '../../src/shell/ShellDialogs'
 import { followAppearance } from '../../src/workspace/follow-appearance'
 import { followLanguage } from '../../src/workspace/follow-language'
+import { announceConnected } from '../../src/shell/connected-notice'
 import { followConnections } from '../../src/workspace/connection-sync'
 import { createConsoleController } from '../../src/workspace/store'
 import '@fontsource/jetbrains-mono/400.css'
@@ -47,7 +48,7 @@ Object.assign(window, { agentsHarness: { controller, serviceSources } })
 if (new URLSearchParams(location.search).has('service')) {
   startServiceFeeds(localService)
   // 跟应用一样：连接列表在本机服务里，界面读它、经它改（#1688）。
-  followConnections(controller)
+  followConnections(controller, { notify: announceConnected })
 }
 
 const connections = new URLSearchParams(location.search).has('connections')

@@ -2,6 +2,8 @@
 import type { ConnectionAction } from '../connections/connection-actions'
 import { createConnectionRegistry, type ConnectionRegistry } from '../connections/connection-registry'
 import { localService, type LocalServiceMonitor, type ServiceEndpoint } from '../connections/local-service'
+import { t } from '@lingui/core/macro'
+import '../i18n/i18n'
 import { log } from '../logging/log'
 import type { ConsoleController } from './store'
 
@@ -25,6 +27,8 @@ export type ConnectionSyncDeps = {
   monitor?: Pick<LocalServiceMonitor, 'get' | 'subscribe'>
   endpoint?: () => ServiceEndpoint | null
   registry?: (endpoint: ServiceEndpoint) => ConnectionRegistry
+  /** 改失败时给用户看的一句话（shell 的提示组件，main.tsx 传 announceConnected）。 */
+  notify?: (text: string) => void
 }
 
 export function followConnections(controller: ConsoleController, deps: ConnectionSyncDeps = {}): () => void {
@@ -32,8 +36,10 @@ export function followConnections(controller: ConsoleController, deps: Connectio
   const endpointOf = deps.endpoint ?? (() => localService.endpoint())
   const registryOf = deps.registry ?? ((endpoint) => createConnectionRegistry(endpoint))
 
+  const notify = deps.notify ?? (() => {})
   let pending = 0
   let failed = false
+  let reasons: string[] = []
   let queue: Promise<void> = Promise.resolve()
   let alive = true
 
@@ -42,8 +48,12 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     // 有一步失败了：界面里改的那份不作数，以服务现在的为准。
     if (failed) {
       failed = false
-      const listed = await registry.list()
-      if (listed.ok && alive) controller.receiveConnections(listed.connections)
+      const reason = reasons[0] ?? ''
+      reasons = []
+      const listed = await registry.list().catch(() => null)
+      if (listed?.ok && alive) controller.receiveConnections(listed.connections)
+      // 服务连不上时界面里先改的那份留着，等重连后的 refresh 对齐；提示照给
+      if (alive) notify(t`连接没改成：${reason}，已恢复成本机服务里的样子`)
     }
     for (const listener of settled) listener()
   }
@@ -59,12 +69,18 @@ export function followConnections(controller: ConsoleController, deps: Connectio
         pending -= 1
         if (!result.ok) {
           failed = true
+          reasons.push(result.message)
           log.warn('connections.data', `连接列表没改成：${result.message}`)
         } else if (pending === 0 && alive) controller.receiveConnections(result.connections)
         await finish(registry)
       })
-      .catch(() => {
+      .catch(async (error: unknown) => {
+        // 请求抛异常（网络断、服务重启）也以服务为准
         pending = Math.max(0, pending - 1)
+        failed = true
+        reasons.push(error instanceof Error ? error.message : t`连不上本机服务`)
+        log.warn('connections.data', `连接列表没改成：${reasons.at(-1)}`)
+        await finish(registry)
       })
   }
 
