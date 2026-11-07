@@ -341,6 +341,14 @@ msgstr "Made or last changed by {agent} ({when}); nobody has checked it yet"
 msgid "ledger.message.join"
 msgstr "{all}; {one}"
 
+#: src/shell/ConnectionList.tsx
+msgid "{at} 测试通过：行情请求成功。"
+msgstr "{at} Test passed: the market data request succeeded."
+
+#: src/shell/ConnectionList.tsx
+msgid "{at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。"
+msgstr "{at} Test passed: the market data request succeeded. Account permissions were checked when the key was saved and were not re-tested."
+
 #: src/workspace/workspace-spec.ts
 msgid "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
 msgstr "{at} must be a panel: kind is required; symbol, group and title are optional"
@@ -543,10 +551,6 @@ msgstr "{halted}. Once you have checked, run engine --resume on this machine and
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
 msgstr "{head}: {0}"
-
-#: src/shell/DatasetSourcesPane.tsx
-msgid "{id} 的来源"
-msgstr "Source for {id}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -977,6 +981,10 @@ msgstr "{time} filled at {last}"
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last} · {note}"
 msgstr "{time} filled at {last} · {note}"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{title} 的来源"
+msgstr "Source for {title}"
 
 #: src/workspace/PaneFrame.tsx
 msgid "{title}（窗格 {position}）"
@@ -1821,6 +1829,10 @@ msgstr "Agent: {0}"
 msgid "panel.allPrices.title"
 msgstr "All Prices"
 
+#: src/connections/exchange-errors.ts
+msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
+msgstr "The API Key is wrong: copy it again from OKX API management, without extra or missing characters."
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadPrices"
@@ -2280,6 +2292,10 @@ msgstr "params keys are at most {MAX_NAME} characters and values are strings of 
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params must be a key-value object"
 
+#: src/connections/exchange-errors.ts
+msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
+msgstr "The Passphrase is wrong: it is the one you set yourself when creating the API, OKX never shows it, and it is case-sensitive. If you forgot it, create a new key on OKX."
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.patchNotObject"
@@ -2402,6 +2418,10 @@ msgstr "request.side is buy or sell"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
+
+#: src/connections/exchange-errors.ts
+msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
+msgstr "The Secret is wrong (signature rejected): copy it again; OKX shows the Secret only once, when the API is created."
 
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
@@ -3021,6 +3041,14 @@ msgstr "Exchange: {label}"
 #: src/shell/SymbolSearch.tsx
 msgid "交易所列表"
 msgstr "Exchange list"
+
+#: src/shell/ConnectionForm.tsx
+msgid "交易所原文"
+msgstr "Exchange's original message"
+
+#: src/connections/exchange-errors.ts
+msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
+msgstr "The exchange rejected this key with an error code that is not in our checklist yet. Its original message is below."
 
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
@@ -5955,6 +5983,10 @@ msgstr "Binance"
 msgid "币安 U 本位永续成交"
 msgstr "Binance USDT-M perpetual trades"
 
+#: src/connections/exchange-errors.ts
+msgid "币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络，或改用别的行情源。"
+msgstr "Binance does not allow access from this network's region (HTTP 451). Switch to another network, or use a different market data source."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.region451Stream"
@@ -6515,10 +6547,6 @@ msgstr "Child component not found"
 msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
 
-#: src/shell/ConnectionForm.tsx
-msgid "把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称"
-msgstr "Paste the whole text OKX shows after creating the API (apikey = … secretkey = …) to fill in the Key, Secret and name below"
-
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
 msgstr "Show a time range of {symbol} on the chart"
@@ -6628,10 +6656,6 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "按配置接的数据源"
-msgstr "Configured data sources"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -6984,6 +7008,10 @@ msgstr "malformed data"
 msgid "数据时点"
 msgstr "As of"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "数据来源优先级"
+msgstr "Data source priority"
+
 #: src/logging/log.ts
 msgid "数据源"
 msgstr "Data source"
@@ -7009,13 +7037,13 @@ msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arg
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
 
-#: src/shell/DatasetSourcesPane.tsx
-msgid "数据集来源"
-msgstr "Dataset sources"
-
 #: src/ledger/csv.ts
 msgid "数量"
 msgstr "Qty"
+
+#: src/shell/ConnectionForm.tsx
+msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
+msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key, Secret and name"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -7437,6 +7465,10 @@ msgstr "Local workspaces"
 msgid "service.okx.failure.clockSkew"
 msgstr "This machine's clock does not match OKX (the request timestamp has expired). Correct the system time and try again. {detail}"
 
+#: src/connections/exchange-errors.ts
+msgid "本机时间和 OKX 差得太多：校准系统时间后再试。"
+msgstr "Your computer's clock is too far from OKX's: sync the system time and try again."
+
 #: src/connections/connection-view.ts
 #: src/logging/log.ts
 #: src/shell/LocalServiceStatus.tsx
@@ -7713,6 +7745,7 @@ msgid "ledger.source.sim"
 msgstr "Sim"
 
 #: src/connections/alice-sim.ts
+#: src/connections/connection.ts
 msgid "模拟"
 msgstr "Simulated"
 
@@ -8041,10 +8074,6 @@ msgstr "Could not save"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.missing"
 msgstr "Nothing saved"
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
-msgstr "When no built-in A-share source fits, write a config to connect your own API: map it to the standard datasets, and once saved it works like a built-in source."
 
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
@@ -8421,10 +8450,6 @@ msgstr "Test {name}"
 msgid "测试没通过：{reason}"
 msgstr "Test failed: {reason}"
 
-#: src/shell/ConnectionList.tsx
-msgid "测试通过：行情请求成功。"
-msgstr "Test passed: the market data request succeeded."
-
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
@@ -8487,7 +8512,6 @@ msgid "添加比较品种…"
 msgstr "Add compare instrument…"
 
 #: src/shell/CustomSourceEditor.tsx
-#: src/shell/CustomSourcesPane.tsx
 msgid "添加自定义数据源"
 msgstr "Add custom data source"
 
@@ -9385,6 +9409,14 @@ msgstr "Custom"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "自定义"
 msgstr "Custom"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "自定义 API"
+msgstr "Custom API"
+
+#: src/shell/ConnectionForm.tsx
+msgid "自定义 API…"
+msgstr "Custom API…"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "自定义代理 {via}"
@@ -10344,10 +10376,6 @@ msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolba
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "还没有按配置接的数据源"
-msgstr "No configured data sources yet"
-
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "No favorite instruments yet"
@@ -10536,6 +10564,10 @@ msgstr "This machine has no usable system keychain (only a plaintext fallback wi
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API management, or use a key without an IP binding. {detail}"
 
+#: src/connections/exchange-errors.ts
+msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+msgstr "This computer's IP is not on this key's whitelist: add it in OKX API management, or use a key with no IP binding."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
@@ -10581,6 +10613,10 @@ msgstr "This order has no trigger price"
 msgid "execution.venue.noLimitPrice"
 msgstr "This order has no limit price"
 
+#: src/connections/exchange-errors.ts
+msgid "这把 API 被 OKX 冻结了：到 OKX 的 API 管理页查看，或重建一把。"
+msgstr "OKX has frozen this API: check it in OKX API management, or create a new one."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.envMismatchLive"
@@ -10590,6 +10626,10 @@ msgstr "This key does not match the \"Live\" environment and may be a demo-tradi
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.envMismatchDemo"
 msgstr "This key does not match the \"Demo\" environment and may be a live key. Switch the environment to \"Live\", or create a new key on OKX's demo-trading page. {detail}"
+
+#: src/connections/exchange-errors.ts
+msgid "这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请用模拟交易（Demo Trading）页面建的 API，不要用实盘的。"
+msgstr "This key does not match the selected environment: KATANA only connects to OKX Demo Trading, so use an API created on the Demo Trading page, not a live one."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -10604,6 +10644,10 @@ msgstr "This key has trade or withdraw permission. KATANA only needs to read: se
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.permission"
 msgstr "This key does not have enough permission: {detail}. Grant it \"Read\" permission in OKX API management"
+
+#: src/connections/exchange-errors.ts
+msgid "这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。"
+msgstr "This key lacks permission: give it Read permission in OKX API management (never Withdraw)."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。"
@@ -10786,6 +10830,10 @@ msgstr "Connection list"
 #: src/connections/connection-actions.ts
 msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "连接管理"
+msgstr "Connection manager"
 
 #: src/connections/connection-actions.ts
 msgid "连接要有名字"
@@ -11177,6 +11225,10 @@ msgstr "High"
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
 msgstr "above"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "高级：数据来源优先级"
+msgstr "Advanced: data source priority"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"

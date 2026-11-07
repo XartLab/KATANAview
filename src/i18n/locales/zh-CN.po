@@ -341,6 +341,14 @@ msgstr "{agent} 做的或最后改的（{when}），还没人核对"
 msgid "ledger.message.join"
 msgstr "{all}；{one}"
 
+#: src/shell/ConnectionList.tsx
+msgid "{at} 测试通过：行情请求成功。"
+msgstr "{at} 测试通过：行情请求成功。"
+
+#: src/shell/ConnectionList.tsx
+msgid "{at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。"
+msgstr "{at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。"
+
 #: src/workspace/workspace-spec.ts
 msgid "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
 msgstr "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
@@ -543,10 +551,6 @@ msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
 msgstr "{head}：{0}"
-
-#: src/shell/DatasetSourcesPane.tsx
-msgid "{id} 的来源"
-msgstr "{id} 的来源"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -977,6 +981,10 @@ msgstr "{time} 成交 {last}"
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last} · {note}"
 msgstr "{time} 成交 {last} · {note}"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{title} 的来源"
+msgstr "{title} 的来源"
 
 #: src/workspace/PaneFrame.tsx
 msgid "{title}（窗格 {position}）"
@@ -1821,6 +1829,10 @@ msgstr "Agent：{0}"
 msgid "panel.allPrices.title"
 msgstr "All Prices"
 
+#: src/connections/exchange-errors.ts
+msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
+msgstr "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadPrices"
@@ -2280,6 +2292,10 @@ msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字�
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params 要是键值对象"
 
+#: src/connections/exchange-errors.ts
+msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
+msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.patchNotObject"
@@ -2402,6 +2418,10 @@ msgstr "request.side 是 buy 或 sell"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
+
+#: src/connections/exchange-errors.ts
+msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
+msgstr "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
 
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
@@ -3021,6 +3041,14 @@ msgstr "交易所：{label}"
 #: src/shell/SymbolSearch.tsx
 msgid "交易所列表"
 msgstr "交易所列表"
+
+#: src/shell/ConnectionForm.tsx
+msgid "交易所原文"
+msgstr "交易所原文"
+
+#: src/connections/exchange-errors.ts
+msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
+msgstr "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
 
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
@@ -5955,6 +5983,10 @@ msgstr "币安"
 msgid "币安 U 本位永续成交"
 msgstr "币安 U 本位永续成交"
 
+#: src/connections/exchange-errors.ts
+msgid "币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络，或改用别的行情源。"
+msgstr "币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络，或改用别的行情源。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.region451Stream"
@@ -6515,10 +6547,6 @@ msgstr "找不到子组件"
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
 
-#: src/shell/ConnectionForm.tsx
-msgid "把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称"
-msgstr "把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称"
-
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
 msgstr "把图表摆到 {symbol} 的一段时间"
@@ -6628,10 +6656,6 @@ msgstr "按语言列出界面上的每条文案，看现在显示的是哪一层
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "按配置接的数据源"
-msgstr "按配置接的数据源"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -6984,6 +7008,10 @@ msgstr "数据异常"
 msgid "数据时点"
 msgstr "数据时点"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "数据来源优先级"
+msgstr "数据来源优先级"
+
 #: src/logging/log.ts
 msgid "数据源"
 msgstr "数据源"
@@ -7009,13 +7037,13 @@ msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围
 msgid "数据集回了 0 行"
 msgstr "数据集回了 0 行"
 
-#: src/shell/DatasetSourcesPane.tsx
-msgid "数据集来源"
-msgstr "数据集来源"
-
 #: src/ledger/csv.ts
 msgid "数量"
 msgstr "数量"
+
+#: src/shell/ConnectionForm.tsx
+msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
+msgstr "整段贴进来（apikey = … secretkey = …），自动填好 Key、Secret 和名称"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -7437,6 +7465,10 @@ msgstr "本机工作区"
 msgid "service.okx.failure.clockSkew"
 msgstr "本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。{detail}"
 
+#: src/connections/exchange-errors.ts
+msgid "本机时间和 OKX 差得太多：校准系统时间后再试。"
+msgstr "本机时间和 OKX 差得太多：校准系统时间后再试。"
+
 #: src/connections/connection-view.ts
 #: src/logging/log.ts
 #: src/shell/LocalServiceStatus.tsx
@@ -7713,6 +7745,7 @@ msgid "ledger.source.sim"
 msgstr "模拟"
 
 #: src/connections/alice-sim.ts
+#: src/connections/connection.ts
 msgid "模拟"
 msgstr "模拟"
 
@@ -8041,10 +8074,6 @@ msgstr "没有保存成功"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.missing"
 msgstr "没有保存过"
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
-msgstr "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
 
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
@@ -8421,10 +8450,6 @@ msgstr "测试 {name}"
 msgid "测试没通过：{reason}"
 msgstr "测试没通过：{reason}"
 
-#: src/shell/ConnectionList.tsx
-msgid "测试通过：行情请求成功。"
-msgstr "测试通过：行情请求成功。"
-
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -8487,7 +8512,6 @@ msgid "添加比较品种…"
 msgstr "添加比较品种…"
 
 #: src/shell/CustomSourceEditor.tsx
-#: src/shell/CustomSourcesPane.tsx
 msgid "添加自定义数据源"
 msgstr "添加自定义数据源"
 
@@ -9385,6 +9409,14 @@ msgstr "自定义"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "自定义"
 msgstr "自定义"
+
+#: src/shell/CustomSourcesPane.tsx
+msgid "自定义 API"
+msgstr "自定义 API"
+
+#: src/shell/ConnectionForm.tsx
+msgid "自定义 API…"
+msgstr "自定义 API…"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "自定义代理 {via}"
@@ -10344,10 +10376,6 @@ msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "还没有按配置接的数据源"
-msgstr "还没有按配置接的数据源"
-
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
@@ -10536,6 +10564,10 @@ msgstr "这台机器没有可用的系统钥匙串（只有写死口令的明文
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。{detail}"
 
+#: src/connections/exchange-errors.ts
+msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+msgstr "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
@@ -10581,6 +10613,10 @@ msgstr "这张订单没有触发价"
 msgid "execution.venue.noLimitPrice"
 msgstr "这张订单没有限价"
 
+#: src/connections/exchange-errors.ts
+msgid "这把 API 被 OKX 冻结了：到 OKX 的 API 管理页查看，或重建一把。"
+msgstr "这把 API 被 OKX 冻结了：到 OKX 的 API 管理页查看，或重建一把。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.envMismatchLive"
@@ -10590,6 +10626,10 @@ msgstr "这把密钥和「实盘」环境不符，它可能是模拟盘密钥：
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.envMismatchDemo"
 msgstr "这把密钥和「模拟」环境不符，它可能是实盘密钥：把环境改成「实盘」，或到 OKX 的模拟盘页面新建一把。{detail}"
+
+#: src/connections/exchange-errors.ts
+msgid "这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请用模拟交易（Demo Trading）页面建的 API，不要用实盘的。"
+msgstr "这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请用模拟交易（Demo Trading）页面建的 API，不要用实盘的。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -10604,6 +10644,10 @@ msgstr "这把密钥带有交易或提现权限。KATANA 只需要读取：请�
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.permission"
 msgstr "这把密钥的权限不够：{detail}。到 OKX 的 API 管理里给它「读取」权限"
+
+#: src/connections/exchange-errors.ts
+msgid "这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。"
+msgstr "这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。"
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。"
@@ -10786,6 +10830,10 @@ msgstr "连接列表"
 #: src/connections/connection-actions.ts
 msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "连接管理"
+msgstr "连接管理"
 
 #: src/connections/connection-actions.ts
 msgid "连接要有名字"
@@ -11177,6 +11225,10 @@ msgstr "高"
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
 msgstr "高于"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "高级：数据来源优先级"
+msgstr "高级：数据来源优先级"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"

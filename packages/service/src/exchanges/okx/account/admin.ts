@@ -22,7 +22,7 @@ export function createOkxConnectionAdmin(manager: OkxAccountManager): Connection
         if (error instanceof ConfigureError)
           return {
             status: error.code === 'vault_unavailable' ? 409 : 422,
-            body: { error: error.code, message: error.text },
+            body: { error: error.code, message: error.text, ...error.extra },
           }
         throw error
       }

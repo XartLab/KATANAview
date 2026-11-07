@@ -8,6 +8,7 @@ import { needsSecrets, type Connection } from './connection'
 import type { ServerConnection } from './connection-vault'
 import type { LocalServiceState } from './local-service'
 import type { ServiceLinkState } from './service-link'
+import { binanceHint } from './exchange-errors'
 import { classifyFailure, type FailureCategory, type SourceFailure } from './source-health'
 
 // 连接的状态机（#1455 实现决定 2 与 5，#1457）。一个连接有三条通道，各算各的、互不牵连：行情、账户、能否下单。
@@ -140,6 +141,13 @@ function missing(capability: Capability): ChannelStatus {
   }
 }
 
+/** 行情请求失败的原因：币安的 451 按排障清单写（#1650，中文原话在英文界面里读不懂）；别的照服务给的原话。 */
+function marketFailureReason(connection: Connection, failure: SourceFailure): string {
+  if (connection.provider === 'binance' && failure.category === 'region' && /\b451\b/.test(failure.text))
+    return binanceHint(451)?.text ?? failure.text
+  return failure.text
+}
+
 /**
  * 一个连接现在三条通道各是什么状态。
  * - 没连着（on 为假）：手动断开的写「已断开（手动）」，其余写「未连接」。三条通道一样。
@@ -184,7 +192,11 @@ export function describeConnection(connection: Connection, context: ConnectionCo
       : info.state === 'unavailable'
         ? { kind: 'unavailable', reason: translateText(info.note) }
         : context.failure
-          ? { kind: 'error', category: context.failure.category, reason: context.failure.text }
+          ? {
+              kind: 'error',
+              category: context.failure.category,
+              reason: marketFailureReason(connection, context.failure),
+            }
           : { kind: 'connected', stale: false }
 
   // 免 key 的连接没有账户和下单。

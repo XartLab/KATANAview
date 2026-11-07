@@ -52,16 +52,47 @@ export type OkxFailureCategory =
   | 'network'
   | 'other'
 
+/** 出错指向界面上的哪一处（#1650）：三个密钥框、环境、网络（IP 白名单、地区）；指不到哪一处的是 null。 */
+export type OkxFailureField = 'apiKey' | 'apiSecret' | 'passphrase' | 'env' | 'network'
+
 export class OkxApiError extends Error {
   readonly code: string
   readonly kind: OkxFailureKind
   readonly category: OkxFailureCategory
-  constructor(code: string, message: string, kind: OkxFailureKind, category?: OkxFailureCategory) {
+  /** OKX 回的原话（已脱敏），不带我们的中文前缀；界面在认不出这个码时折叠着给人看。 */
+  readonly raw: string | undefined
+  constructor(code: string, message: string, kind: OkxFailureKind, category?: OkxFailureCategory, raw?: string) {
     super(message)
     this.name = 'OkxApiError'
     this.code = code
     this.kind = kind
     this.category = category ?? (kind === 'auth' ? classifyRejection(code) : 'other')
+    this.raw = raw
+  }
+}
+
+/**
+ * 错误码指向哪个输入（#1650）。码与含义同上（待核对）：50111、60005 是 Key；50113、60007、60022 是 Secret；50105、60024 是口令；
+ * 50101 是环境；50110 是网络（IP 白名单）；没有网络响应也是网络。时间戳过期、权限不够、冻结指不到某个框。
+ */
+export function failureField(code: string, category: OkxFailureCategory): OkxFailureField | null {
+  switch (code) {
+    case '50111':
+    case '60005':
+      return 'apiKey'
+    case '50113':
+    case '60007':
+    case '60022':
+      return 'apiSecret'
+    case '50105':
+    case '60024':
+      return 'passphrase'
+    case '50101':
+      return 'env'
+    case '50110':
+      return 'network'
+    default:
+      return category === 'network' ? 'network' : null
   }
 }
 
@@ -129,7 +160,13 @@ export function sanitizeFailure(error: unknown, credentials: OkxCredentials): Ok
     const { code, msg } = error as { code?: unknown; msg?: unknown }
     // OKX 的响应体：{ code: '50111', msg: 'Invalid OK-ACCESS-KEY', data: [] }。
     if (typeof code === 'string' && typeof msg === 'string')
-      return new OkxApiError(code, `OKX 返回错误 ${code}：${redact(msg, credentials)}`, classifyFailure(code))
+      return new OkxApiError(
+        code,
+        `OKX 返回错误 ${code}：${redact(msg, credentials)}`,
+        classifyFailure(code),
+        undefined,
+        redact(msg, credentials),
+      )
     // axios 的原始错误对象（没拿到响应）：只取它的 code（ECONNREFUSED、ECONNABORTED……），不取 message、config、request。
     const network = (error as { code?: unknown; isAxiosError?: unknown }).code
     if (typeof network === 'string' && /^[A-Z_]{3,32}$/.test(network))
