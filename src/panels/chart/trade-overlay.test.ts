@@ -455,4 +455,20 @@ describe('平时的成交与挂单（#716：不只回放账户）', () => {
     expect(plan.markers.map((marker) => marker.id)).toEqual(['f2'])
     expect(plan.lines.map((line) => line.id)).toEqual([readOnlyOrderLineId('okx', 'o2', 'price')])
   })
+
+  it('能下单的交易所账户（#1700）：它的挂单线能拖、能 ✕、命中得到，手工账户的照旧只读', () => {
+    const plan = idleTradePlan({ ...input, editable: new Set(['okx']) })
+    const byTarget = new Map(plan.lines.map((line) => [line.id, line]))
+    const live = byTarget.get(orderLineId('o2', 'price'))!
+    expect([live.draggable, live.interactive]).toEqual([true, true])
+    expect(parseTradeLine(live.id)).toMatchObject({ target: { kind: 'order', orderId: 'o2' } })
+    const manual = byTarget.get(readOnlyOrderLineId('manual', 'o1', 'price'))!
+    expect([manual.draggable, manual.interactive]).toEqual([false, false])
+  })
+
+  it('交易所账户的持仓线能点 ✕ 与 ⇅ 但不能拖出止盈止损', () => {
+    const line = positionLine({ qty: '1', avgPrice: '100', pnl: null }, { id: POSITION_LINE, dragOut: false })!
+    expect([line.interactive, line.draggable]).toEqual([true, false])
+    expect(line.chips.some((chip) => chip.key === 'reverse')).toBe(true)
+  })
 })
