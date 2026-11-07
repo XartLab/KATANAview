@@ -36,6 +36,8 @@ describe('下单的唯一入口', () => {
       'packages/ledger/src/actions.ts',
       'packages/ledger/src/ledger-store.ts',
       'packages/execution/src/gateway.ts',
+      // 场所回报写入（#1459）是网关的一部分：只有 gateway.ts 建它（见下一条），经网关占下的写入口写台账。
+      'packages/execution/src/venue-reports.ts',
     ])
     expect(filesWith(/adapter:/).filter((file) => !allowed.has(file))).toEqual([])
   })
@@ -43,9 +45,19 @@ describe('下单的唯一入口', () => {
   it('改委托的动作 order.update 只有 Gateway 发', () => {
     expect(
       filesWith(/type: 'order\.update'/).filter(
-        (file) => file !== 'packages/execution/src/gateway.ts' && file !== 'packages/ledger/src/actions.ts',
+        (file) =>
+          file !== 'packages/execution/src/gateway.ts' &&
+          file !== 'packages/execution/src/venue-reports.ts' &&
+          file !== 'packages/ledger/src/actions.ts',
       ),
     ).toEqual([])
+  })
+
+  it('场所回报写入（#1459）只有 gateway.ts 建：别处拿不到绕过网关写台账的入口', () => {
+    expect(filesWith(/\bcreateVenueReports\(/)).toEqual([
+      'packages/execution/src/gateway.ts',
+      'packages/execution/src/venue-reports.ts',
+    ])
   })
 
   it('场所只有 gateway.ts 引入（产品代码里）', () => {
