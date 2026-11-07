@@ -46,7 +46,7 @@ import { CustomSourceEditor } from './CustomSourceEditor'
 
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
-export type FormMode = { kind: 'add' } | { kind: 'edit'; connection: Connection }
+export type FormMode = { kind: 'add'; provider?: string } | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
   mode,
@@ -89,7 +89,9 @@ export function ConnectionForm({
   }
   const formId = useId()
   const editing = mode.kind === 'edit' ? mode.connection : null
-  const [provider, setProvider] = useState(editing?.provider ?? providers[0]?.id ?? 'okx')
+  const [provider, setProvider] = useState(
+    editing?.provider ?? (mode.kind === 'add' ? mode.provider : undefined) ?? providers[0]?.id ?? 'okx',
+  )
   const info = providerInfo(provider)
   const [envPick, setEnvPick] = useState<ConnectionEnv | null>(editing?.env ?? null)
   const env = envPick && info.envs.includes(envPick) ? envPick : info.envs[0]

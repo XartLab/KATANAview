@@ -121,6 +121,11 @@ msgstr "{0, plural, one {# position} other {# positions}}"
 msgid "{0, plural, other {# 个交易所}}"
 msgstr "{0, plural, one {# exchange} other {# exchanges}}"
 
+#. placeholder {0}: counts.error
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个出错}}"
+msgstr "{0, plural, one {# error} other {# errors}}"
+
 #. placeholder {0}: activeRow.instruments.length
 #: src/shell/SymbolSearch.tsx
 msgid "{0, plural, other {# 个合约}}"
@@ -130,6 +135,16 @@ msgstr "{0, plural, one {# contract} other {# contracts}}"
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {# 个工作区}}"
 msgstr "{0, plural, one {# workspace} other {# workspaces}}"
+
+#. placeholder {0}: counts.off
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个未连接}}"
+msgstr "{0, plural, one {# not connected} other {# not connected}}"
+
+#. placeholder {0}: counts.connecting
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个连接中}}"
+msgstr "{0, plural, one {# connecting} other {# connecting}}"
 
 #. placeholder {0}: open.length
 #: src/shell/AccountSummary.tsx
@@ -237,16 +252,19 @@ msgid "{0}，稍后自动重连"
 msgstr "{0}, reconnecting shortly"
 
 #. placeholder {0}: channelName(id)
-#. placeholder {0}: failure.name
 #. placeholder {0}: grant.name
 #. placeholder {1}: channels[id].text
-#. placeholder {1}: failure.message
 #. placeholder {1}: info.name
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
-#: src/shell/SymbolSearch.tsx
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.text
+#: src/shell/LocalServiceStatus.tsx
+msgid "{0}：{1}，打开设置"
+msgstr "{0}: {1}. Open settings"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
@@ -975,6 +993,10 @@ msgstr "{title} (pane {position})"
 #: src/shell/SoundSettingsPage.tsx
 msgid "{title}的声音"
 msgstr "{title} sound"
+
+#: src/connections/connection-summary.ts
+msgid "{total, plural, other {# 个连接}}"
+msgstr "{total, plural, one {# connection} other {# connections}}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3580,6 +3602,10 @@ msgstr "Close all ({0})"
 msgid "全部工作区"
 msgstr "All workspaces"
 
+#: src/connections/connection-summary.ts
+msgid "全部已连接"
+msgstr "All connected"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.centerAll.name"
@@ -3593,6 +3619,10 @@ msgstr "Reset all"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allDuplicate"
 msgstr "All are duplicates; nothing was added"
+
+#: src/connections/connection-summary.ts
+msgid "全部未连接"
+msgstr "None connected"
 
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
@@ -3853,7 +3883,6 @@ msgid "execution.engine.state.error"
 msgstr "in error"
 
 #: src/connections/connection-state.ts
-#: src/shell/SymbolSearch.tsx
 #: src/workspace/PanelBoundary.tsx
 msgid "出错"
 msgstr "Faulted"
@@ -5937,6 +5966,10 @@ msgstr "Instruments and latest quotes from connected data sources."
 msgid "已连接本机服务"
 msgstr "Local service connected"
 
+#: src/shell/SymbolSearch.tsx
+msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
+msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.name"
@@ -7177,6 +7210,11 @@ msgstr "No issues"
 #: src/shell/SymbolSearch.tsx
 msgid "无数据源"
 msgstr "No data source"
+
+#. placeholder {0}: translateText(item.name)
+#: src/shell/SymbolSearch.tsx
+msgid "无数据源，添加连接：{0}"
+msgstr "No data source. Add a connection for {0}"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -8478,6 +8516,11 @@ msgid "添加自定义数据源"
 msgstr "Add custom data source"
 
 #: src/shell/ConnectionForm.tsx
+msgid "添加连接"
+msgstr "Add connection"
+
+#: src/shell/SymbolSearch.tsx
+msgctxt "button"
 msgid "添加连接"
 msgstr "Add connection"
 
@@ -10751,6 +10794,7 @@ msgstr "Consecutive-loss threshold"
 #: src/logging/log.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionsDialog.tsx
+#: src/shell/LocalServiceStatus.tsx
 #: src/shell/MainMenu.tsx
 msgid "连接"
 msgstr "Connections"
@@ -10770,11 +10814,6 @@ msgstr "Connect {name}"
 #: packages/service/src/credential-admin.ts
 msgid "service.admin.badConnectionId"
 msgstr "The connection id must start with a lowercase letter and contain only lowercase letters, digits and hyphens, at most 43 characters"
-
-#: src/shell/SymbolSearch.tsx
-msgctxt "button"
-msgid "连接…"
-msgstr "Connect…"
 
 #: src/shell/AgentInvite.tsx
 msgid "连接你的 Agent"
@@ -10990,7 +11029,6 @@ msgid "重要度"
 msgstr "Importance"
 
 #: src/shell/Gate.tsx
-#: src/shell/SymbolSearch.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "Retry"

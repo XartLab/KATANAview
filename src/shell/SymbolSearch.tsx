@@ -21,7 +21,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   PRODUCTS,
@@ -47,7 +47,7 @@ import {
 } from '@katanaview/market'
 import { Badges } from '../ui/Badges'
 import { AssetIcon, assetName } from '../ui/AssetIcon'
-import type { DirectoryState } from '../connections/data-sources'
+import { useServiceSources, type DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import { DirectoryFailures } from '../panels/kit/DirectoryFailures'
@@ -56,7 +56,7 @@ import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
 import { useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
-import { visibleViews } from './saved-views'
+import { providerForView, visibleViews } from './saved-views'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -93,6 +93,7 @@ export function SymbolSearch({
   canCompare,
   onOpenChange,
   onConnect,
+  onAddConnection,
   onFormula,
   onPick,
   onFavorite,
@@ -107,7 +108,10 @@ export function SymbolSearch({
   favorites: readonly string[]
   onFavorite: (base: string) => void
   onOpenChange: (open: boolean) => void
+  /** 打开「连接」窗（出错的源「去连接修」）。 */
   onConnect: () => void
+  /** 打开「连接」窗的「添加」表单；provider 是预选的提供方（没有就不预选）。 */
+  onAddConnection: (provider?: string) => void
   onFormula: () => void
   /** 返回一句话就显示在列表下面（窗口不关时说加上了没有）。 */
   /** 打开它的面板能对比（图表）：出「图表对比」那一栏。 */
@@ -118,6 +122,7 @@ export function SymbolSearch({
   onRetry: (source?: string) => void
 }) {
   const { t, i18n } = useLingui()
+  const sources = useServiceSources()
   const returnFocus = useFinalFocus()
   const [query, setQuery] = useState('')
   const [current, setCurrent] = useState<string | null>(null)
@@ -242,7 +247,9 @@ export function SymbolSearch({
               </button>
             </nav>
           </header>
-          {directory?.status === 'ready' && <DirectoryFailures failures={directory.failures} onRetry={onRetry} />}
+          {(directory?.status === 'ready' || directory?.status === 'error') && (
+            <DirectoryFailures failures={directory.failures} onRetry={onRetry} onFix={onConnect} />
+          )}
           <div className="kc-ss-body">
             <aside className="kc-ss-rail" aria-label={t`筛选`}>
               <section>
@@ -250,19 +257,33 @@ export function SymbolSearch({
                 <div className="kc-ss-options" role="radiogroup" aria-label={t`已保存视图`}>
                   {views.map(({ view: item, backed }) => {
                     const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
-                    return (
+                    const radio = (
                       <button
                         type="button"
                         role="radio"
-                        key={item.id}
                         aria-checked={view === item.id}
                         onClick={() => setFilter(applyView(item.id))}
                       >
                         <Icon />
                         <span>{translateText(item.name)}</span>
-                        {!backed && <em className="kc-ss-hint">{t`无数据源`}</em>}
                         {view === item.id && <Check className="kc-ss-check" />}
                       </button>
+                    )
+                    if (backed) return <Fragment key={item.id}>{radio}</Fragment>
+                    // 没数据源的视图：「无数据源」是个按钮（#1652），点了打开添加连接表单并预选能供这个视图的提供方；
+                    // 按钮里不能再套按钮，所以它是单选钮的兄弟。
+                    return (
+                      <div className="kc-ss-view" role="none" key={item.id}>
+                        {radio}
+                        <button
+                          type="button"
+                          className="kc-ss-hint"
+                          aria-label={t`无数据源，添加连接：${translateText(item.name)}`}
+                          onClick={() => onAddConnection(providerForView(item, sources))}
+                        >
+                          {t`无数据源`}
+                        </button>
+                      </div>
                     )
                   })}
                 </div>
@@ -354,8 +375,7 @@ export function SymbolSearch({
                   onFavorite={onFavorite}
                   onActive={setActive}
                   onPick={pick}
-                  onConnect={onConnect}
-                  onRetry={onRetry}
+                  onAddConnection={() => onAddConnection()}
                 />
               </div>
               {note && (
@@ -564,8 +584,7 @@ function AssetList({
   onFavorite,
   onActive,
   onPick,
-  onConnect,
-  onRetry,
+  onAddConnection,
 }: {
   directory: DirectoryState | null
   rows: AssetRow[]
@@ -576,15 +595,14 @@ function AssetList({
   onFavorite: (base: string) => void
   onActive: (index: number) => void
   onPick: (ref: string) => void
-  onConnect: () => void
-  onRetry: () => void
+  onAddConnection: () => void
 }) {
   const { t } = useLingui()
   if (!directory)
     return (
       <PanelState
         title={t`没有可用的品种`}
-        actions={<Button onClick={onConnect}>{t({ message: '连接…', context: 'button' })}</Button>}
+        actions={<Button onClick={onAddConnection}>{t({ message: '添加连接', context: 'button' })}</Button>}
       >
         <p>{t({ message: '品种和行情来自已连接的数据源，现在一个都没连。' })}</p>
       </PanelState>
@@ -597,14 +615,9 @@ function AssetList({
     )
   if (directory.status === 'error')
     return (
-      <PanelState
-        tag={t`出错`}
-        title={t`品种目录没取到`}
-        actions={<Button onClick={() => onRetry()}>{t`重试`}</Button>}
-      >
-        {directory.failures.map((failure) => (
-          <p key={failure.source}>{t`${failure.name}：${failure.message}`}</p>
-        ))}
+      // 每个源的原因、重试和「去连接修」在窗口顶上那条横幅里（DirectoryFailures），这里只说结果。
+      <PanelState title={t`品种目录没取到`}>
+        <p>{t`已连的数据源都没取到，原因在上面。修好连接后点「重试」。`}</p>
       </PanelState>
     )
   if (rows.length === 0 && favoritesOnly)

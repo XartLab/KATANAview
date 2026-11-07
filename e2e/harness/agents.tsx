@@ -52,6 +52,8 @@ if (new URLSearchParams(location.search).has('service')) {
 
 const connections = new URLSearchParams(location.search).has('connections')
 const connectionsPage = (new URLSearchParams(location.search).get('page') ?? undefined) as ConnectionsPage | undefined
+// &add 或 &add=<提供方>：打开连接窗就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），后者预选提供方。
+const addParam = new URLSearchParams(location.search).get('add')
 const appearance = new URLSearchParams(location.search).has('appearance')
 const alertSymbol = new URLSearchParams(location.search).get('alert')
 createRoot(document.getElementById('root')!).render(
@@ -63,7 +65,11 @@ createRoot(document.getElementById('root')!).render(
       </header>
       {connections && (
         <ShellDialogs
-          dialog={{ type: 'connections', page: connectionsPage }}
+          dialog={{
+            type: 'connections',
+            page: connectionsPage,
+            add: addParam === null ? undefined : { provider: addParam || undefined },
+          }}
           controller={controller}
           onClose={() => {}}
           onOpen={() => {}}
