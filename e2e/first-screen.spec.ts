@@ -79,7 +79,9 @@ test('没连交易账户：账户空态主按钮「连接交易账户」打开�
   await expect(dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true })).toBeVisible()
 })
 
-test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开连接列表', async ({ page }) => {
+test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开添加的提供方卡片页', async ({
+  page,
+}) => {
   await openApp(page)
   const main = page.getByRole('main')
   // 下单面板从目录里加（首屏不带）：新建 › 新面板 › 终端 › 下单面板，开在聚焦的格子里。

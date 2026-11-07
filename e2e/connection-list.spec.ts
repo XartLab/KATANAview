@@ -670,14 +670,14 @@ test('从品种搜索来（#1652）：打开连接窗就在添加里：预选要
   await open(page, handoff)
   await expect(form(page)).toHaveCount(0)
   await expect(dialog(page).getByRole('group', { name: '选一个提供方' })).toHaveCount(0)
-  // 预选 OKX：直接是 OKX 的表单，要 Key。
-  await page.goto('/agents.html?connections&page=connections&service&add=okx')
-  await page.waitForFunction(() => window.agentsHarness !== undefined)
-  await expect(form(page).getByLabel('API Key', { exact: true })).toBeVisible()
   // 不预选（账户面板空态的「连接交易账户」）：卡片页，不是列表里的一个表单。
   await page.goto('/agents.html?connections&page=connections&service&add')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   await expect(dialog(page).getByRole('group', { name: '选一个提供方' })).toBeVisible()
   await expect(form(page)).toHaveCount(0)
   await expect(dialog(page).getByRole('button', { name: 'OKX 模拟盘', exact: true })).toBeVisible()
+  // 预选 OKX：直接是 OKX 的表单，要 Key。
+  await page.goto('/agents.html?connections&page=connections&service&add=okx')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await expect(form(page).getByLabel('API Key', { exact: true })).toBeVisible()
 })
