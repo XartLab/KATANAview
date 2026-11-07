@@ -130,11 +130,16 @@ async function open(page: Page, handoff: Handoff | null, options: { keepDefault?
   )
   await page.goto('/agents.html?connections&page=connections&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
-  // 全新安装自带一行币安公开行情；这里的用例只看自己加的那行（要看默认行的用例 keepDefault）。
-  if (!options.keepDefault)
-    await page.evaluate(() =>
-      window.agentsHarness.controller.connectionAction({ type: 'remove', id: 'binance-public' }),
+  // 连接列表在本机服务里（#1688）：等读到服务的列表（全新的服务自带一行币安公开行情）。这里的用例只看自己加的那行（要看默认行的用例 keepDefault）。
+  if (handoff) {
+    await page.waitForFunction(() =>
+      window.agentsHarness.controller.store.state.prefs.connections.some((item) => item.id === 'binance-public'),
     )
+    if (!options.keepDefault)
+      await page.evaluate(() =>
+        window.agentsHarness.controller.connectionAction({ type: 'remove', id: 'binance-public' }),
+      )
+  }
 }
 
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -592,11 +597,10 @@ test('同一个模拟盘加了两个连接：先连上的拿账户通道（不�
   expect(await serviceConnections(page, handoff)).toHaveLength(2)
 })
 
-test('网页版（没有本机服务）：写明存不了 API Key，保存按钮灰着；没有 Key 的行照常列出', async ({ page }) => {
-  await open(page, null, { keepDefault: true })
+test('网页版（没有本机服务）：写明存不了 API Key，保存按钮灰着；连接列表在服务里，这里是空态', async ({ page }) => {
+  await open(page, null)
   await expect(dialog(page).getByRole('status').filter({ hasText: '网页版存不了 API Key' })).toBeVisible()
-  const row = rowOf(page, '币安 公开行情')
-  await expect(row).toBeVisible()
+  await expect(dialog(page).getByText('还没有连接')).toBeVisible()
   await pickOkx(page)
   await expect(form(page).getByRole('alert')).toContainText('网页版存不了 API Key')
   await expect(form(page).getByLabel('API Key', { exact: true })).toBeDisabled()
@@ -678,4 +682,38 @@ test('从品种搜索来（#1652）：打开连接窗就在添加里：预选要
   await page.goto('/agents.html?connections&page=connections&service&add=okx')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   await expect(form(page).getByLabel('API Key', { exact: true })).toBeVisible()
+})
+
+// #1688：连接列表在本机服务里。浏览器丢了列表（崩了、换浏览器、清了数据）以后，列表和连上的状态都还在；删掉以后新建的能接上账户通道
+// （原来浏览器那份丢了，服务里的旧连接成了看不见的孤儿，占着账户通道，新建的连接账户灯「不可用」）。
+test('清掉浏览器存储、重开页面：连接还在、仍是已连接；删掉后新建的连接能连上账户', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { handoff } = await startAll()
+  await open(page, handoff)
+  const first = await addOkx(page)
+  await expect(first.getByRole('button', { name: '断开 OKX 模拟盘' })).toBeVisible()
+
+  // 清掉这个页面能清的一切本地存储，重开。
+  await page.evaluate(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+  await page.reload()
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  const again = rowOf(page, 'OKX 模拟盘')
+  await expect(again).toBeVisible({ timeout: 20_000 })
+  await expect(lamp(again, '账户', '已连接')).toBeVisible({ timeout: 20_000 })
+  await expect(again.getByRole('button', { name: '断开 OKX 模拟盘' })).toBeVisible()
+  expect(await serviceConnections(page, handoff)).toMatchObject([{ stored: 'ok', connected: true, active: true }])
+
+  // 删掉它（密钥与这一行一起），再用同一把密钥新建：账户通道没被谁占着，能连上。
+  await again.getByRole('button', { name: '删除 OKX 模拟盘' }).click()
+  await again.getByRole('button', { name: '确认删除' }).click()
+  await expect(dialog(page).getByRole('listitem').filter({ hasText: 'OKX 模拟盘' })).toHaveCount(0)
+  expect(await serviceConnections(page, handoff)).toEqual([])
+  const second = await addOkx(page)
+  await expect(second).not.toContainText('占着')
+  await expect(lamp(second, '账户', '已连接')).toBeVisible()
+  expect(errors).toEqual([])
 })

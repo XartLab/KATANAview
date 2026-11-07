@@ -10,6 +10,7 @@ import { log } from '../logging/log'
 import { PanelBoundary } from './PanelBoundary'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
+import { withServiceConnections } from './test-connections'
 
 // 日志要记的每一类事（#235）：触发这件事，日志里多一行，来源、级别对。
 
@@ -29,7 +30,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('日志：数据源与 Agent 连接', () => {
   it('连接、断开数据源各记一条；状态没变不记', () => {
     serviceSources.set([simInfo()])
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     controller.setConnection('service:sim', true)
     controller.setConnection('service:sim', false)
@@ -42,7 +43,7 @@ describe('日志：数据源与 Agent 连接', () => {
   })
 
   it('连接、断开 Agent 各记一条；只改地址不记', () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setAgent({ connected: 'openalice', url: 'http://localhost:3002' })
     controller.setAgent({ connected: 'openalice', url: 'http://localhost:3003' })
     controller.setAgent({ connected: null, url: 'http://localhost:3003' })
@@ -72,7 +73,7 @@ describe('日志：数据源与 Agent 连接', () => {
 
 describe('日志：提醒', () => {
   it('触发记信息、到期记警告；不在生效的不记', () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     const api = connectTestAgent(controller)
     const made = (price: number) => {
       const result = api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price })
@@ -92,7 +93,7 @@ describe('日志：提醒', () => {
 
 describe('日志：工作区', () => {
   it('新建、克隆、导入、删除、保存、重置存档各记一条', () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     const first = controller.store.state.workspace.activeWorkspaceId
     controller.createWorkspace('ws-2')
     controller.cloneWorkspaceTab('ws-3', first)
@@ -111,7 +112,7 @@ describe('日志：工作区', () => {
   })
 
   it('没成功的不记：删不掉最后一个工作区', () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.removeWorkspace(controller.store.state.workspace.activeWorkspaceId)
     expect(lines()).toEqual([])
   })
@@ -119,7 +120,7 @@ describe('日志：工作区', () => {
 
 describe('日志：Agent 动作', () => {
   it('window.katana 的每个动作写进日志，来源 agent；被拒的记警告；history 读回的是原来的结构', () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     const api = connectTestAgent(controller)
     log.clear()
     const added = api.addPanel('chart') as { ok: true; widgetId: string }
@@ -144,7 +145,7 @@ describe('日志：Agent 动作', () => {
   })
 
   it('另一个接口之前写的 Agent 记录不进 history', () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     const older = connectTestAgent(controller)
     older.watchlist({ type: 'delete', list: 'nope' })
     const newer = connectTestAgent(controller)

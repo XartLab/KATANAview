@@ -24,6 +24,7 @@ import {
   type TicketStore,
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
+import { routeConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
@@ -57,6 +58,8 @@ export type ServiceOptions = {
   credentials?: readonly CredentialAdmin[] | (() => readonly CredentialAdmin[])
   /** 交易所连接的管理接口（#1456），挂在 /connections；不给就没有这一族路由。 */
   connections?: ConnectionAdmin
+  /** 连接列表（#1688），挂在 /connection-list；不给就没有这一族路由。 */
+  connectionList?: ConnectionListAdmin
   /** 出网代理的设置接口（#1609），挂在 /network/proxy；不给就没有这一族路由。 */
   network?: NetworkAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
@@ -199,6 +202,14 @@ export function createService(options: ServiceOptions): Service {
     }
     const dataSources = await options.dataSources?.(request, pathname, decision.role)
     if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
+    const listReply = await routeConnectionList(
+      options.connectionList,
+      request,
+      pathname,
+      decision.role,
+      decision.principal,
+    )
+    if (listReply) return send(response, listReply.status, listReply.body, cors)
     const connectionsReply = await routeConnections(options.connections, request, pathname, decision.role)
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)

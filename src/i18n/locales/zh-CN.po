@@ -7533,6 +7533,7 @@ msgstr "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_P
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
 
+#: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/network-proxy.ts
 msgid "本机服务回了 {status}"
@@ -7637,6 +7638,10 @@ msgstr "本机服务的回答不是 JSON"
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "本机服务的回答形状不对"
+
+#: src/connections/connection-registry.ts
+msgid "本机服务的回答看不懂"
+msgstr "本机服务的回答看不懂"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
@@ -8361,6 +8366,7 @@ msgid "execution.risk.noAccount"
 msgstr "没有这个账户，或者账户已归档"
 
 #: src/connections/connection-actions.ts
+#: src/connections/connection-registry.ts
 msgid "没有这个连接"
 msgstr "没有这个连接"
 
@@ -8433,6 +8439,10 @@ msgstr "没有这篇帮助文档：{doc}"
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "没有连上"
+
+#: src/workspace/store.ts
+msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
+msgstr "没有连上本机服务：连接存在本机服务里，先启动或连上它"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -10565,6 +10575,10 @@ msgstr "这个账户没有场所"
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
 
+#: src/connections/connection-registry.ts
+msgid "这个连接现在不能连：实盘账户暂未开放"
+msgstr "这个连接现在不能连：实盘账户暂未开放"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
@@ -10822,6 +10836,7 @@ msgstr "连不上（{0}）：确认 OpenAlice 在本机运行、地址没写错"
 msgid "service.binance.cannotConnect"
 msgstr "连不上币安行情（{error}）"
 
+#: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
 #: src/connections/custom-sources.ts
@@ -10892,6 +10907,14 @@ msgstr "连接列表"
 #: src/connections/connection-actions.ts
 msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
+
+#: src/connections/connection-registry.ts
+msgid "连接太多了：先删掉不用的"
+msgstr "连接太多了：先删掉不用的"
+
+#: src/connections/connection-registry.ts
+msgid "连接的内容不对"
+msgstr "连接的内容不对"
 
 #: src/shell/ConnectionsDialog.tsx
 msgid "连接管理"

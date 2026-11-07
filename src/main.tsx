@@ -23,7 +23,7 @@ import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followHotkeys } from './workspace/follow-hotkeys'
 import { followSoundSettings } from './workspace/follow-sound'
-import { followAccountChannel } from './workspace/account-channel'
+import { followConnections } from './workspace/connection-sync'
 import { followConnectionSounds } from './workspace/connection-sounds'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
@@ -147,8 +147,8 @@ const serviceFeeds = startServiceFeeds(localService)
 const stopConnectionSounds = followConnectionSounds(controller)
 import.meta.hot?.dispose(stopConnectionSounds)
 // 要密钥的模拟盘连接：连接列表的「连接」「断开」告诉本机服务真的连上、断开账户通道（#1484）。
-const stopAccountChannel = followAccountChannel(controller)
-import.meta.hot?.dispose(stopAccountChannel)
+const stopConnections = followConnections(controller)
+import.meta.hot?.dispose(stopConnections)
 // Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
 paintWorker.postMessage(clockMessage())
 serviceFeeds.attach(paintWorker)
