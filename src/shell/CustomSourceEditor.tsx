@@ -23,18 +23,30 @@ import { TextInput } from '../ui/TextInput'
 
 type Outcome = { kind: 'preview'; preview: CustomPreview } | { kind: 'failure'; failure: CustomFailure } | null
 
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 const PARAM_HINTS: Record<string, string> = { date: 'YYYY-MM-DD', symbol: '600519.XSHG', venue: 'XSHG' }
 
 export function CustomSourceEditor({
   client,
   editing,
   onSaved,
+  onChanged,
   onCancel,
 }: {
   client: CustomSourcesClient
   /** 改哪一个；新加是 null。 */
   editing: CustomSourceSummary | null
   onSaved: (saved: CustomSourceSummary) => void
+  /** 改的时候清了 token：清单里这一项变了，编辑器还开着。 */
+  onChanged?: (changed: CustomSourceSummary) => void
   onCancel: () => void
 }) {
   const { t } = useLingui()
@@ -86,6 +98,14 @@ export function CustomSourceEditor({
     }
     setBusy(false)
     onSaved({ ...saved.value, tokenStored: saved.value.tokenStored || (token !== '' && saved.value.auth !== 'none') })
+  }
+
+  const clearToken = async (target: CustomSourceSummary) => {
+    setBusy(true)
+    const result = await client.clearToken(target.id)
+    setBusy(false)
+    if (result.ok) onChanged?.({ ...target, tokenStored: false })
+    else setOutcome({ kind: 'failure', failure: result })
   }
 
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -163,6 +183,16 @@ export function CustomSourceEditor({
         <Button size="sm" disabled={busy} onClick={onCancel}>
           {t`取消`}
         </Button>
+        {editing && (
+          <Button size="sm" disabled={busy} onClick={() => download(`${editing.id}.yaml`, editing.text)}>
+            {t`导出配置`}
+          </Button>
+        )}
+        {editing?.tokenStored && (
+          <Button size="sm" disabled={busy} onClick={() => void clearToken(editing)}>
+            {t`清 token`}
+          </Button>
+        )}
         {busy && <span className="k-help">{t`正在问本机服务…`}</span>}
       </div>
       {outcome?.kind === 'failure' && <FailureNote failure={outcome.failure} />}

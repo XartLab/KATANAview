@@ -805,28 +805,6 @@
   width: 12px;
   height: 12px;
 }
-.kc-custom-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kc-custom-list li {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
-}
-.kc-custom-list li > svg {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-200);
-}
 .kc-custom-name {
   display: flex;
   flex-direction: column;
@@ -844,10 +822,6 @@
   font: var(--text-data) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.kc-custom-row-actions {
-  display: flex;
-  gap: var(--space-1);
 }
 .kc-custom-editor {
   display: flex;

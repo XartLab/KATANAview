@@ -54,6 +54,19 @@ export function providerInfo(provider: string): ProviderInfo {
   return PROVIDERS.find((item) => item.id === provider) ?? { id: provider, secrets: [], envs: ['live'] }
 }
 
+/**
+ * 「自定义 API」连接的提供方 id（#1658）：用户自己写配置接进来的数据源（custom-sources.ts）。配置与 token 在本机服务那边，
+ * 连接对象只在 fields.source 里记它是服务里哪一个；它只供表格（数据集），没有账户和下单，也不进行情源的开关。
+ */
+export const CUSTOM_API = 'custom'
+
+export const isCustomConnection = (connection: Pick<Connection, 'provider'>): boolean =>
+  connection.provider === CUSTOM_API
+
+/** 自定义 API 连接对应的服务里的数据源 id；不是自定义连接是 null。 */
+export const customSourceOf = (connection: Pick<Connection, 'provider' | 'fields'>): string | null =>
+  connection.provider === CUSTOM_API ? (connection.fields.source ?? null) : null
+
 /** 这个提供方的连接要不要 key（要的话才有账户与下单这两条通道）。 */
 export const needsSecrets = (provider: string): boolean => providerInfo(provider).secrets.length > 0
 
@@ -69,6 +82,8 @@ export function providerName(provider: string): string {
       return 'OKX'
     case 'binance':
       return t`币安`
+    case CUSTOM_API:
+      return t`自定义 API`
     default:
       return provider
   }
@@ -78,7 +93,7 @@ export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : 
 
 /** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
 export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
-  provider === 'sim' ? t`模拟` : envName(env)
+  provider === 'sim' ? t`模拟` : provider === CUSTOM_API ? t`数据` : envName(env)
 
 /**
  * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
@@ -216,7 +231,8 @@ let lastIds: readonly string[] = []
  * 内容没变就返回同一个数组，订阅它的组件不会白重渲染。
  */
 export function openSourceIds(connections: readonly Connection[]): readonly string[] {
-  const ids = [...new Set(connections.filter((item) => item.on).map(sourceIdOf))]
+  // 自定义 API 不是行情源（只供表格，服务报了就能用），不算「开着的数据源」。
+  const ids = [...new Set(connections.filter((item) => item.on && !isCustomConnection(item)).map(sourceIdOf))]
   if (ids.length === lastIds.length && ids.every((id, index) => id === lastIds[index])) return lastIds
   lastIds = ids
   return ids

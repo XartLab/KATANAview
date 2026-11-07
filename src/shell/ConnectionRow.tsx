@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { venueById } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
-import { ChevronDown, FlaskConical, Settings, Trash2 } from 'lucide-react'
+import { ChevronDown, FileCode2, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { connectionEnvName, connectionName, providerName, type Connection } from '../connections/connection'
+import { connectionEnvName, connectionName, CUSTOM_API, providerName, type Connection } from '../connections/connection'
 import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
@@ -24,7 +24,13 @@ function Mark({ provider }: { provider: string }) {
   if (venue) return <VenueLogo venue={venue} size={28} />
   return (
     <span className="kc-venue-mark kc-conn-mark" aria-hidden="true">
-      {provider === 'sim' ? <FlaskConical /> : providerName(provider).slice(0, 1)}
+      {provider === 'sim' ? (
+        <FlaskConical />
+      ) : provider === CUSTOM_API ? (
+        <FileCode2 />
+      ) : (
+        providerName(provider).slice(0, 1)
+      )}
     </span>
   )
 }
@@ -99,7 +105,10 @@ export function ConnectionRow({
             <small>
               {providerLabel}
               {' · '}
-              <span className="kc-conn-env" data-env={connection.provider === 'sim' ? 'sim' : connection.env}>
+              <span
+                className="kc-conn-env"
+                data-env={connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env}
+              >
                 {connectionEnvName(connection.provider, connection.env)}
               </span>
             </small>
