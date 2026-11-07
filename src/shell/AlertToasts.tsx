@@ -6,6 +6,7 @@ import { BellRing, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, type FocusEvent } from 'react'
 import { TOAST_MAX } from '../panels/kit/alert-prefs'
 import { alertText, alertTitle } from './alert-notify'
+import { onConnected } from './connected-notice'
 import type { ConsoleController } from '../workspace/store'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from './toast-queue'
 import { useOkxAccount } from './use-okx-account'
@@ -90,6 +91,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
     <>
       <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
+      <ConnectedFeed show={show} />
       <Toast.Portal>
         <Toast.Viewport
           className="kc-toasts"
@@ -150,6 +152,13 @@ function ExternalOrderFeed({ show }: { show: Show }) {
       announce(alert.message)
     }
   }, [alerts])
+  return null
+}
+
+// 从空态入口连上交易所以后连接窗自己关了，用这条提示说一声（#1671）；ConnectionList 经 connected-notice.ts 发。
+function ConnectedFeed({ show }: { show: Show }) {
+  const announce = useEffectEvent((text: string) => show({ title: text, description: '' }, false))
+  useEffect(() => onConnected(announce), [])
   return null
 }
 

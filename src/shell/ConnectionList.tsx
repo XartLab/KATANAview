@@ -25,6 +25,7 @@ import { sourceHealth, testSource } from '../connections/source-health'
 import { Button } from '../ui/Button'
 import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
+import { announceConnected } from './connected-notice'
 import { ConnectionForm } from './ConnectionForm'
 import { CustomSourceEditor } from './CustomSourceEditor'
 import { ProviderCards } from './ProviderCards'
@@ -42,15 +43,15 @@ export function ConnectionList({
   controller,
   initialEditing,
   add,
-  onHelp,
+  onClose,
 }: {
   controller: ConsoleController
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
   add?: { provider?: string }
-  /** 打开帮助文档（并让出连接窗）。 */
-  onHelp: (address: string) => void
+  /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
+  onClose: () => void
 }) {
   const { t } = useLingui()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
@@ -65,6 +66,14 @@ export function ConnectionList({
   const [pick, setPick] = useState<string | null>(add?.provider && needsSecrets(add.provider) ? add.provider : null)
   const [fromCards, setFromCards] = useState(pick === null)
   const [connected, setConnected] = useState<string | null>(null)
+  // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
+  const [fromEntry, setFromEntry] = useState(add !== undefined)
+  const succeed = (name: string) => {
+    const text = t`已连上 ${name}`
+    if (!fromEntry) return setConnected(text)
+    announceConnected(text)
+    onClose()
+  }
   const [editing, setEditing] = useState<string | null>(initialEditing ?? null)
   const [testing, setTesting] = useState<string | null>(null)
   const [tests, setTests] = useState<Record<string, TestResult>>({})
@@ -83,6 +92,7 @@ export function ConnectionList({
 
   const startAdding = () => {
     setConnected(null)
+    setFromEntry(false)
     setPick(null)
     setFromCards(true)
     setAdding(true)
@@ -101,7 +111,7 @@ export function ConnectionList({
     if (!result.ok) return setNotice(result.message)
     setNotice(null)
     setAdding(false)
-    setConnected(t`已连上 ${connectionName(connection)}`)
+    succeed(connectionName(connection))
   }
 
   const runTest = async (connection: Connection) => {
@@ -196,13 +206,12 @@ export function ConnectionList({
           providers={providers}
           vault={vaultState}
           controller={controller}
-          onHelp={onHelp}
           onCancel={() => (fromCards ? setPick(null) : setAdding(false))}
           onDone={(id, warnings) => {
             setAdding(false)
             setSaved((current) => ({ ...current, [id]: warnings }))
             const row = controller.store.state.prefs.connections.find((item) => item.id === id)
-            if (row) setConnected(t`已连上 ${connectionName(row)}`)
+            if (row) succeed(connectionName(row))
             void server.refresh()
           }}
         />
@@ -257,7 +266,6 @@ export function ConnectionList({
                       providers={providers}
                       vault={vaultState}
                       controller={controller}
-                      onHelp={onHelp}
                       onCancel={() => setEditing(null)}
                       onDone={(id, newWarnings) => {
                         setEditing(null)

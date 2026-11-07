@@ -5328,6 +5328,10 @@ msgstr "学习"
 msgid "完成"
 msgstr "完成"
 
+#: src/shell/ConnectionForm.tsx
+msgid "完整说明"
+msgstr "完整说明"
+
 #: src/ui/Cite.tsx
 msgid "官方"
 msgstr "官方"
@@ -5942,11 +5946,9 @@ msgstr "已经过了到期时间，改一个新的到期时间或者不设"
 msgid "已连上"
 msgstr "已连上"
 
-#. placeholder {0}: connectionName(connection)
-#. placeholder {0}: connectionName(row)
 #: src/shell/ConnectionList.tsx
-msgid "已连上 {0}"
-msgstr "已连上 {0}"
+msgid "已连上 {name}"
+msgstr "已连上 {name}"
 
 #: src/shell/AgentsPane.tsx
 msgid "已连上的 Agent"
@@ -6184,6 +6186,10 @@ msgstr "延迟"
 #: src/shell/ConnectionForm.tsx
 msgid "建 API 时自己设的口令（OKX 不显示）"
 msgstr "建 API 时自己设的口令（OKX 不显示）"
+
+#: src/shell/ConnectionForm.tsx
+msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+msgstr "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
 
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
@@ -7659,6 +7665,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/shell/ConnectionForm.tsx
+msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+msgstr "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+
 #: src/workspace/store.ts
 msgid "权限被收回"
 msgstr "权限被收回"
@@ -8811,6 +8821,10 @@ msgstr "界面里已经没有这条文案"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "界面里没有这条文案"
+
+#: src/shell/ConnectionForm.tsx
+msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts

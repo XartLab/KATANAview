@@ -41,9 +41,8 @@ import type { ConsoleController } from '../workspace/store'
 // 不进偏好、不进日志、不进地址，也没有读回来的接口。添加 OKX 时有一个粘贴框（#1610）：把 OKX 建好 API 后显示的那段文字整段贴进来，
 // 解析出 Key、Secret 填进输入框、备注名填进名称，贴进来的原文立刻清掉、不留存；口令 OKX 不显示，仍要手打；参照 ATAS X 的连接管理器（help.atas.net，2026-10-30 读）：Add → 选提供方 → 填 Key / Secret → 完成 → 在列表里点 Connect；我们比它少一步，保存即连接。
 
-// 帮助文档的锚点就是文档里的标题（docs/user/getting-started.md 的「在 OKX 建 API」），不是界面文案。
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 文档标题，文档只有中文
-const OKX_HELP = 'help:getting-started#在 OKX 建 API'
+// 完整说明在用户文档里（docs/user/getting-started.md 的「在 OKX 建 API」）；表单里只放展开的几步，不跳走、不丢已填的内容。
+const OKX_GUIDE_URL = 'https://github.com/XartLab/KATANAview/blob/main/docs/user/getting-started.md'
 
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
@@ -56,7 +55,6 @@ export function ConnectionForm({
   controller,
   onDone,
   onCancel,
-  onHelp,
 }: {
   mode: FormMode
   providers: readonly ProviderChoice[]
@@ -66,8 +64,6 @@ export function ConnectionForm({
   /** 存好了：新连接的 id 和服务给的提醒（比如密钥带交易权限）。 */
   onDone: (id: string, warnings: string[]) => void
   onCancel: () => void
-  /** 「怎么在 OKX 建 API」：打开帮助文档的那一段。 */
-  onHelp: (address: string) => void
 }) {
   const { t } = useLingui()
   const vaultDownText = (reason: string) => t`密钥保险箱用不了，不能保存：${reason}`
@@ -297,12 +293,20 @@ export function ConnectionForm({
         </>
       )}
       {needsKeys && (
-        <p className="k-help kc-conn-help kc-conn-form-wide">
-          {t`模拟交易（Demo Trading）的只读 API，密钥只存在本机。`}{' '}
-          <Button variant="link" onClick={() => onHelp(OKX_HELP)}>
-            {t`怎么在 OKX 建 API`}
-          </Button>
-        </p>
+        <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的只读 API，密钥只存在本机。`}</p>
+      )}
+      {needsKeys && !editing && (
+        <details className="kc-conn-guide kc-conn-form-wide">
+          <summary>{t`怎么在 OKX 建 API`}</summary>
+          <ol>
+            <li>{t`登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。`}</li>
+            <li>{t`权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。`}</li>
+            <li>{t`建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。`}</li>
+          </ol>
+          <a href={OKX_GUIDE_URL} target="_blank" rel="noreferrer noopener">
+            {t`完整说明`}
+          </a>
+        </details>
       )}
       {cannotStore && (
         <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
