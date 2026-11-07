@@ -122,6 +122,18 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(restarted.handle(frame)["code"], "expired")
 
 
+class VectorTests(unittest.TestCase):
+    """与 packages/service/src/exchanges/qmt/token.test.ts 同一组向量：两种语言签出来逐字节一致。"""
+
+    def test_vectors(self):
+        order = {"op": "order", "code": "600000.SH", "side": "buy", "qty": 100, "price": "10.5", "remark": "kc1"}
+        self.assertEqual(sign(SECRET, "order", order, 1_000_000, 30_000, nonce="aabbcc"),
+                         "v1.aabbcc.1000000.1030000.a1a106130d31482bbf4d2e303d9aaeafc99e99fbdf47e1677fe94159775a2947")
+        cancel = {"op": "cancel", "order_id": "1001"}
+        self.assertEqual(sign(SECRET, "cancel", cancel, 1_000_000, 30_000, nonce="aabbcc"),
+                         "v1.aabbcc.1000000.1030000.6ca59d6fccac3b3e41016b35a86d1359c4a1d7c88af9508dd0447311dfa35e0a")
+
+
 class LockTests(unittest.TestCase):
     def test_locked_bridge_refuses_even_with_valid_token(self):
         core, xt, clock = make(enabled=False)
@@ -139,6 +151,10 @@ class LockTests(unittest.TestCase):
         core, _, _ = make(enabled=False)
         self.assertEqual(core.handle({"op": "snapshot", "id": 5})["type"], "snapshot")
         self.assertEqual(core.handle({"op": "limits", "id": 6, "code": "600000.SH"})["limits"]["up"], "11")
+
+    def test_ping_answers_with_bridge_time(self):
+        core, _, _ = make(enabled=False)
+        self.assertEqual(core.handle({"op": "ping", "id": 9}), {"type": "pong", "id": 9, "time": 1_000_000})
 
     def test_bad_format_is_refused_before_auth(self):
         core, xt, clock = make()

@@ -94,6 +94,8 @@ class BridgeCore:
                     "orders": self.xt.orders(),
                     "trades": self.xt.trades(),
                 }
+            if op == "ping":
+                return {"type": "pong", "id": ident, "time": self._clock()}
             if op == "limits":
                 # 只读：当天的涨停价、跌停价、前收盘（xtdata 的合约信息）；拿不到是 null，网关据此拒单并说明，不猜
                 code = frame.get("code")
