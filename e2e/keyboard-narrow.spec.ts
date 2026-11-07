@@ -94,6 +94,10 @@ test.describe('面板测试台', () => {
     const row = dialog.getByRole('listitem', { name: '币安 公开行情' })
     await expect(row).toBeVisible()
     await dialog.getByRole('button', { name: '添加', exact: true }).click()
+    // 第一屏是提供方卡片：整排都在内容区里；点 OKX 进它的表单。
+    const cards = dialog.getByRole('group', { name: '选一个提供方' })
+    await expect(cards).toBeVisible()
+    await dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true }).click()
     const form = dialog.getByRole('form', { name: '添加连接' })
     await expect(form).toBeVisible()
     const content = (await dialog.locator('.kc-conn-content').boundingBox())!
@@ -102,8 +106,8 @@ test.describe('面板测试台', () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(content.x + content.width + 1)
     }
     // 表单窄屏是一列：标签在输入框上面，不是并排。
-    const label = (await form.getByText('提供方', { exact: true }).boundingBox())!
-    const name = (await form.getByLabel('名称').boundingBox())!
+    const label = (await form.getByText('粘贴 API 信息', { exact: true }).boundingBox())!
+    const name = (await form.getByLabel('粘贴 API 信息').boundingBox())!
     expect(name.y).toBeGreaterThan(label.y + label.height - 1)
     expect(await dialog.locator('.kc-conn-content').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   })
