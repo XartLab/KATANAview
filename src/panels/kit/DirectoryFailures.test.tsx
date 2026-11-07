@@ -34,7 +34,11 @@ describe('DirectoryFailures', () => {
 
   it('服务给了认得的上游原因（币安 451）：原因写排障的那一句，不是服务的原文；认不出的才给原文（#1670）', () => {
     const html = render([
-      { ...BINANCE, message: '币安不允许这个网络所在的地区访问（HTTP 451）', upstream: { code: 'http:451', status: 451 } },
+      {
+        ...BINANCE,
+        message: '币安不允许这个网络所在的地区访问（HTTP 451）',
+        upstream: { code: 'http:451', status: 451 },
+      },
       { source: 'service:okx', name: 'OKX', message: '原文', upstream: { code: '59999' } },
     ])
     expect(html).toContain('币安：品种目录没取到（币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络')

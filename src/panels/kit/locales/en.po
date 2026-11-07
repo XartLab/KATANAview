@@ -77,12 +77,6 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
-#. placeholder {0}: failure.name
-#. placeholder {1}: failure.message
-#: src/panels/kit/DirectoryFailures.tsx
-msgid "{0}：品种目录没取到（{1}）"
-msgstr "{0}: instrument list unavailable ({1})"
-
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
@@ -204,6 +198,10 @@ msgstr "{name}, {state}, {duration}"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，无时间"
 msgstr "{name}, {state}, no timing"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{name}：品种目录没取到（{reason}）"
+msgstr "{name}: instrument list unavailable ({reason})"
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "{panelName}设置"
@@ -588,10 +586,9 @@ msgstr "The reasons are above; fix the connection, then press Retry."
 msgid "去连接修"
 msgstr "Fix in Connections"
 
-#. placeholder {0}: failure.name
 #: src/panels/kit/DirectoryFailures.tsx
-msgid "去连接修{0}"
-msgstr "Fix {0} in Connections"
+msgid "去连接修{name}"
+msgstr "Fix {name} in Connections"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "参数"
@@ -1941,10 +1938,9 @@ msgstr "Reset columns"
 msgid "重试"
 msgstr "Retry"
 
-#. placeholder {0}: failure.name
 #: src/panels/kit/DirectoryFailures.tsx
-msgid "重试{0}"
-msgstr "Retry {0}"
+msgid "重试{name}"
+msgstr "Retry {name}"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"

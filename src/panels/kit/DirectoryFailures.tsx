@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { DirectoryFailure } from '../../connections/data-sources'
+import { sourceShortName } from '../../connections/connection-view'
 import { upstreamHint } from '../../connections/exchange-errors'
+import { sourceById } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 
 // 品种目录里没取到的数据源（#717，决策记录 0037「一格坏了只坏一格」）：别的源照常能搜，没取到的每个一行
@@ -10,6 +12,12 @@ import { Button } from '../../ui/Button'
 // 服务给了上游的结构化原因、又认得它：写成排障的那一句（与连接窗同一句，#1670）；认不出的才给服务的原文。
 const reasonOf = (failure: DirectoryFailure): string =>
   upstreamHint(failure.source.replace(/^service:/, ''), failure.upstream)?.text ?? failure.message
+
+// 数据源的名字按现在的界面语言取（失败记下来时的名字是那一刻的语言，切了语言会过时，#1670）；清单里找不到才用记下的。
+const nameOf = (failure: DirectoryFailure): string => {
+  const source = sourceById(failure.source)
+  return source ? sourceShortName(source) : failure.name
+}
 
 export function DirectoryFailures({
   failures,
@@ -25,23 +33,27 @@ export function DirectoryFailures({
   if (failures.length === 0) return null
   return (
     <div className="kc-dir-failures" role="status">
-      {failures.map((failure) => (
-        <p key={failure.source} className="kc-dir-failure">
-          <span>{t`${failure.name}：品种目录没取到（${reasonOf(failure)}）`}</span>
-          <span aria-hidden="true">·</span>
-          <Button variant="link" size="sm" aria-label={t`重试${failure.name}`} onClick={() => onRetry(failure.source)}>
-            {t`重试`}
-          </Button>
-          {onFix && (
-            <>
-              <span aria-hidden="true">·</span>
-              <Button variant="link" size="sm" aria-label={t`去连接修${failure.name}`} onClick={onFix}>
-                {t`去连接修`}
-              </Button>
-            </>
-          )}
-        </p>
-      ))}
+      {failures.map((failure) => {
+        const name = nameOf(failure)
+        const reason = reasonOf(failure)
+        return (
+          <p key={failure.source} className="kc-dir-failure">
+            <span>{t`${name}：品种目录没取到（${reason}）`}</span>
+            <span aria-hidden="true">·</span>
+            <Button variant="link" size="sm" aria-label={t`重试${name}`} onClick={() => onRetry(failure.source)}>
+              {t`重试`}
+            </Button>
+            {onFix && (
+              <>
+                <span aria-hidden="true">·</span>
+                <Button variant="link" size="sm" aria-label={t`去连接修${name}`} onClick={onFix}>
+                  {t`去连接修`}
+                </Button>
+              </>
+            )}
+          </p>
+        )
+      })}
     </div>
   )
 }
