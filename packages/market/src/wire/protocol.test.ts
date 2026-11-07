@@ -76,6 +76,16 @@ describe('服务发来的帧（前端一侧宽松地读）', () => {
     expect(parseServerFrame('null')).toBeNull()
   })
 
+  it('error 帧的 upstream（交易所码、HTTP 状态）读出来；形状不对丢掉（#1670）', () => {
+    const frame = (upstream: string) => `{"type":"error","id":"1","code":"source_error","message":"m","upstream":${upstream}}`
+    expect(parseServerFrame(frame('{"code":"http:451","status":451}'))).toMatchObject({
+      upstream: { code: 'http:451', status: 451 },
+    })
+    expect(parseServerFrame(frame('{"code":"50105"}'))).toMatchObject({ upstream: { code: '50105' } })
+    for (const bad of ['{}', '{"status":"451"}', '"451"', 'null'])
+      expect(parseServerFrame(frame(bad))).not.toHaveProperty('upstream')
+  })
+
   it('不认识的错误代码当 internal，不认识的原因代码丢掉原因：以后服务加了代码，旧界面照样结束这条通道', () => {
     const known =
       '{"type":"error","id":"1","code":"unsupported","message":"m","reason":{"code":"tier_insufficient","text":"t"}}'

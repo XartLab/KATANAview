@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import type { Upstream } from '@katanaview/market/wire'
 import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'
@@ -33,6 +34,8 @@ export type DirectoryFailure = {
   /** 数据源给人看的名字（不带「（本机服务）」，搜索窗里那一行写它）。 */
   name: string
   message: string
+  /** 服务给的上游结构化原因（交易所错误码、HTTP 状态，#1670）：横幅按它出排障的话，没有或认不出才显示 message 原文。 */
+  upstream?: Upstream
 }
 
 export type DirectoryState = {
@@ -127,7 +130,14 @@ export function loadDirectory(connections: readonly string[], force = false, onl
       log.error('connections.data', `品种目录拉取失败（${source.id}）：${message}`)
       sourceHealth.fail(rawId(source.id), result.reason)
       // 上次取到过就留着上次的（旧目录比没有强），不算没取到。
-      if (!parts.has(source.id)) failed.set(source.id, { source: source.id, name: sourceShortName(source), message })
+      const upstream = (result.reason as { upstream?: Upstream } | null)?.upstream
+      if (!parts.has(source.id))
+        failed.set(source.id, {
+          source: source.id,
+          name: sourceShortName(source),
+          message,
+          ...(upstream ? { upstream } : {}),
+        })
     })
     // 只重拉一个源时，别的源上次没取到的照旧记着。
     const kept = single ? directory.failures.filter((item) => item.source !== only) : []

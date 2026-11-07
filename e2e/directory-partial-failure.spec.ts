@@ -84,6 +84,16 @@ test('一个源的品种目录没取到：别的源照样能搜，顶上一行�
   await expect(page.locator('.kc-ss-list .kc-panel-state')).toContainText('没有匹配的品种')
 })
 
+test('英文界面：横幅写排障的那句英文，不带服务的中文原文（#1670）', async ({ page }) => {
+  const { lane } = await start()
+  await openSearch(page, lane.endpoint)
+  await page.evaluate(() => window.panelHarness.setLanguage('en'))
+  const failure = page.locator('.kc-ss .kc-dir-failure')
+  await expect(failure).toContainText('instrument list unavailable')
+  await expect(failure).toContainText("Binance does not allow access from this network's region (HTTP 451)")
+  expect(await failure.innerText()).not.toMatch(/[\u4e00-\u9fff]/)
+})
+
 test('重试只重拉没取到的那个源：币安恢复后那一行消失、币安的品种搜得到，模拟行情的照旧', async ({ page }) => {
   const { state, lane } = await start()
   await openSearch(page, lane.endpoint)

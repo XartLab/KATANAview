@@ -215,6 +215,36 @@ describe('一致性：请求', () => {
   })
 })
 
+describe('一致性：上游的结构化原因（#1670）', () => {
+  const upstreamFailure = (error: Error) =>
+    createHarness({ directoryError: error })
+      .remote()
+      .directory!()
+      .then(
+        () => null,
+        (failure: unknown) => failure,
+      )
+
+  it('数据源抛的错带 upstream（交易所码、HTTP 状态）：随 error 帧到前端，message 照旧原样', async () => {
+    const error = Object.assign(new Error('币安不允许这个网络所在的地区访问（HTTP 451）'), {
+      upstream: { code: 'http:451', status: 451 },
+    })
+    const failure = await upstreamFailure(error)
+    expect(failure).toBeInstanceOf(WireError)
+    expect(failure).toMatchObject({
+      code: 'source_error',
+      message: '币安不允许这个网络所在的地区访问（HTTP 451）',
+      upstream: { code: 'http:451', status: 451 },
+    })
+  })
+
+  it('没有 upstream、或形状不对：前端的错误上没有这一项', async () => {
+    expect((await upstreamFailure(new Error('超时'))) as WireError).toHaveProperty('upstream', undefined)
+    const bad = Object.assign(new Error('x'), { upstream: { status: 'oops' } })
+    expect((await upstreamFailure(bad)) as WireError).toHaveProperty('upstream', undefined)
+  })
+})
+
 describe('一致性：取消', () => {
   it('请求发出前就取消：马上以 signal.reason 拒绝，线上一帧都不发', async () => {
     const h = createHarness()
