@@ -21,6 +21,7 @@ import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { withServiceConnections } from './test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import { CATALOG_ITEMS } from '../panels/catalog'
@@ -59,6 +60,24 @@ const setup = () => {
 }
 
 describe('控制台状态', () => {
+  it('按规格搭工作区带了名字：自动名的工作区改成这个名字，界面上显示的也是它', () => {
+    const { controller, workspaceId } = setup()
+    const before = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)!
+    expect(before.autoName).toBeDefined()
+    const result = controller.setWorkspaceLayout(workspaceId, {
+      name: '复盘台',
+      layout: { panels: [{ kind: 'watchlist', group: 'A' }] },
+    })
+    expect(result).toMatchObject({ ok: true })
+    const after = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)!
+    expect(after.autoName).toBeUndefined()
+    expect(displayName(after)).toBe('复盘台')
+    // 没给名字的，自动名照旧。
+    const { controller: other, workspaceId: otherId } = setup()
+    other.setWorkspaceLayout(otherId, { layout: { panels: [{ kind: 'watchlist', group: 'A' }] } })
+    expect(other.store.state.workspace.workspaces.find((item) => item.id === otherId)!.autoName).toBeDefined()
+  })
+
   it('新建面板、改设置，存档可往返解码', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

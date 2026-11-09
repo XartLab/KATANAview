@@ -1226,16 +1226,16 @@ export function createConsoleController(
     const layout = buildLayout(spec, newInstance)
     update((current) => ({
       ...current,
-      workspaces: current.workspaces.map((workspace) =>
-        workspace.id === workspaceId
-          ? {
-              ...workspace,
-              layout,
-              ...(spec.name ? { name: spec.name.trim() } : {}),
-              sync: { ...workspace.sync, ...spec.sync },
-            }
-          : workspace,
-      ),
+      workspaces: current.workspaces.map((workspace) => {
+        if (workspace.id !== workspaceId) return workspace
+        // 规格给了名字就是有人写下了名字：去掉自动名标记，不然界面上显示的还是标记翻出来的「工作区 N」（同 renameWorkspace）。
+        const { autoName: _auto, ...named } = workspace
+        return {
+          ...(spec.name ? { ...named, name: spec.name.trim() } : workspace),
+          layout,
+          sync: { ...workspace.sync, ...spec.sync },
+        }
+      }),
     }))
     const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
     // 开着设置栏的那个面板没了，设置栏跟着关。
