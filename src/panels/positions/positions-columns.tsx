@@ -29,7 +29,7 @@ import {
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
 // 浮盈后面是浮盈 %（#1732 F4，默认收起）和止盈、止损两列（#1732 F2，只读：读持仓上还在场上的保护单；TradingView 的 Take profit / Stop loss、ATAS 的 SL/TP，默认显示）。之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
-// 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。行尾的 ✎（保护持仓）等保护面板做好（#1732 F3）再加。
+// 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。叶行的 ✕ 左边是 ✎（保护仓位，#1732 F3）。
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
 export const positionColumnSpecs: ColumnSpec[] = [
