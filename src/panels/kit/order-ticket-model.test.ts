@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '@lingui/core'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { defaultQtyFor } from '../../execution/replay-hints'
 import { dec } from '@katanaview/ledger'
 import {
@@ -22,6 +23,11 @@ const draft = (patch: Partial<TicketDraft> = {}): TicketDraft => ({
   takeProfit: '',
   stopLoss: '',
   ...patch,
+})
+
+// Lingui 6.12 起没设语言就翻译会抛错；源文是中文，空目录即照源文出字
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'zh-CN', messages: {} })
 })
 
 describe('下单面板：表单变请求', () => {
