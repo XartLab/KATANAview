@@ -27,6 +27,7 @@ import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { runCenterSpec } from './run-center/spec'
 import { screenerSpec } from './screener/spec'
+import { symbolDetailsSpec } from './symbol-details/spec'
 import { tapeSpec } from './tape/spec'
 import { tickerTapeSpec } from './ticker-tape/spec'
 import { tradesSpec } from './trades/spec'
@@ -50,6 +51,7 @@ const BUILT: readonly PanelSpec[] = [
   liquidityStatsSpec,
   marketStatsSpec,
   watchlistSpec,
+  symbolDetailsSpec,
   tickerTapeSpec,
   alertsSpec,
   logsSpec,

@@ -60,17 +60,17 @@ describe('套用多图排列预设', () => {
     expect(layout.focusedPaneId).toBe('p1')
   })
 
-  it('首屏默认工作区选 2×2：只把图表那块分成四格，自选和页签那一格原样留着', () => {
+  it('首屏默认工作区选 2×2：只把图表那块分成四格，自选、详情和页签那几格原样留着', () => {
     const base = withLayout(defaultLayout())
     const before = layoutOf(base)
     const chartPane = before.panes.find((pane) => pane.id === 'p1')!
     const layout = layoutOf(apply(base, '4-grid'))
-    expect(splitLeaves(layout.tree)).toEqual(['p1', 'n1', 'n2', 'n3', 'p2', 'p3'])
+    expect(splitLeaves(layout.tree)).toEqual(['p1', 'n1', 'n2', 'n3', 'p2', 'p3', 'p4'])
     // 原来那张图还在第一格（同一个面板实例）；后三格是新的空图。
     expect(layout.panes.find((pane) => pane.id === 'p1')!.widgets).toEqual(chartPane.widgets)
     for (const id of ['n1', 'n2', 'n3'])
       expect(layout.panes.find((pane) => pane.id === id)!.widgets.map((item) => item.kind)).toEqual(['chart'])
-    for (const id of ['p2', 'p3'])
+    for (const id of ['p2', 'p3', 'p4'])
       expect(layout.panes.find((pane) => pane.id === id)).toEqual(before.panes.find((pane) => pane.id === id))
     // 外面的分割（图表块占的比例）不变。
     expect(layout.tree.kind === 'split' && layout.tree.ratio).toBe(0.62)

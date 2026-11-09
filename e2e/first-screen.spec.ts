@@ -3,7 +3,7 @@ import { expect, test, type Locator } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
 
-// 首屏以行情为主（#1452，用户 2026-10-30 定，推翻 #492 的账户首屏）：全新浏览器打开，不连任何数据源，左边图表，右上自选，右下一格页签
+// 首屏以行情为主（#1452，用户 2026-10-30 定，推翻 #492 的账户首屏）：全新浏览器打开，不连任何数据源，左边图表，右上自选，右中品种详情（#1730），右下一格页签
 // （市场深度、仓位、订单、账户，停在市场深度），运行中心不在首屏。没连交易账户时，账户和下单面板的空态给出下一步。
 // 断言的是用户看到的：可见、尺寸非零、左右上下位置、点了以后打开的对话框，没有往存储里预先塞工作区。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
@@ -17,18 +17,26 @@ async function box(locator: Locator) {
   return rect!
 }
 
-test('首屏有图表、自选、市场深度，账户在页签里；图表在左占大头，自选在右上，市场深度在右下', async ({ page }) => {
+test('首屏有图表、自选、品种详情、市场深度，账户在页签里；图表在左占大头，右列自上而下是自选、品种详情、市场深度', async ({
+  page,
+}) => {
   await openApp(page)
   const main = page.getByRole('main')
   const chart = main.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
   const watchlist = main.getByRole('region', { name: /^自选/ })
+  const details = main.getByRole('region', { name: /^品种详情/ })
   const depth = main.getByRole('region', { name: /^市场深度/ })
 
-  const [c, w, d] = [await box(chart), await box(watchlist), await box(depth)]
+  const [c, w, s, d] = [await box(chart), await box(watchlist), await box(details), await box(depth)]
   // 图表在左边（约 62%），自选和市场深度在右边一列，自选在上、市场深度在下。
   expect(w.x).toBeGreaterThan(c.x + c.width - 2)
   expect(d.x).toBeGreaterThan(c.x + c.width - 2)
-  expect(w.y).toBeLessThan(d.y)
+  expect(s.x).toBeGreaterThan(c.x + c.width - 2)
+  // 右列自上而下：自选、品种详情、市场深度，三格上下相接、各占一截（不重叠）。
+  expect(w.y).toBeLessThan(s.y)
+  expect(s.y).toBeLessThan(d.y)
+  expect(s.y).toBeGreaterThanOrEqual(w.y + w.height - 2)
+  expect(d.y).toBeGreaterThanOrEqual(s.y + s.height - 2)
   expect(c.width).toBeGreaterThan(w.width * 1.4)
   expect(c.width / (c.width + w.width)).toBeGreaterThan(0.55)
   expect(c.width / (c.width + w.width)).toBeLessThan(0.7)
@@ -40,7 +48,7 @@ test('首屏有图表、自选、市场深度，账户在页签里；图表在�
   await expect(main.getByRole('region', { name: /^运行中心/ })).toHaveCount(0)
 
   // 都在联动组 A：工具条上的联动组按钮写着「联动组 A」。
-  for (const region of [chart, watchlist, depth])
+  for (const region of [chart, watchlist, details, depth])
     await expect(region.getByRole('button', { name: '联动组 A' }).first()).toBeVisible()
 
   // 点账户页签，账户面板出来；市场深度退到后面。

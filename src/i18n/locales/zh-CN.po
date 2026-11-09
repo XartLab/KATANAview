@@ -2052,6 +2052,11 @@ msgstr "KATANA · TradingView Ticker Tape 小组件"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.symbolDetails.reference"
+msgstr "KATANA · TradingView Watchlist 下方的品种详情区"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
@@ -4970,6 +4975,11 @@ msgstr "品种目录没取到"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.spec"
 msgstr "品种规格"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.symbolDetails.title"
+msgstr "品种详情"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

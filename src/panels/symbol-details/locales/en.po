@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-10 04:31+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "1 个月"
+msgstr "1M"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "1 周"
+msgstr "1 week"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "1 年"
+msgstr "1Y"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "3 个月"
+msgstr "3M"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "30 日均量 {averageText}"
+msgstr "Avg. volume (30D) {averageText}"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "6 个月"
+msgstr "6M"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "今年以来"
+msgstr "Year to date"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "关键统计"
+msgstr "Key stats"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "写笔记"
+msgstr "Write a note"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "品种详情不显示任何数字"
+msgstr "Symbol details shows no numbers"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "市值、财报要基本面数据，还没有数据源"
+msgstr "Market cap and earnings need fundamentals data; no source yet"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "成交量 {volumeText}，30 日均量 {averageText}"
+msgstr "Volume {volumeText}, average volume (30D) {averageText}"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "新闻"
+msgstr "News"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "无数据"
+msgstr "No data"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "未实装"
+msgstr "Not built"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "正在取日 K…"
+msgstr "Loading daily bars…"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "笔记"
+msgstr "Note"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "绩效"
+msgstr "Performance"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "还没有新闻数据源"
+msgstr "No news source yet"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "选择一个品种看它的行情摘要"
+msgstr "Choose a symbol to see its quote summary"
