@@ -37,6 +37,7 @@ import {
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
+import { protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
@@ -191,9 +192,20 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
   }
+  // ---- 保护仓位（#1732 F3）：叶行行尾 ✎、右键「保护仓位…」 ----
+  const protectState = (row: BookRow) =>
+    row.kind === 'leaf'
+      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), replayId)
+      : { ok: false, why: t`分组行里有几条仓位，展开后在单条仓位上设` }
+  const beginProtect = (row: BookRow) => {
+    const [leg] = row.legs
+    if (leg) ctx.openPanelDialog('protect', { accountId: leg.accountId, instrument: leg.instrument })
+  }
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
     start: (row, action) => beginClose([row], action),
+    protectState,
+    protect: beginProtect,
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
@@ -213,8 +225,21 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         onSelect: () => beginClose(picked, action),
       }
     }
-    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（平仓、反手；保护持仓等止盈止损做好再加）
+    // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（保护仓位、平仓、反手）
+    const one = picked.length === 1 ? picked[0] : null
+    const protect = one ? protectState(one) : { ok: false, why: t`一次只能保护一条仓位` }
     return [
+      ...(legs.length > 0
+        ? [
+            {
+              type: 'item' as const,
+              label: t`保护仓位…`,
+              hint: protect.ok ? undefined : protect.why,
+              disabled: !protect.ok,
+              onSelect: () => one && beginProtect(one),
+            },
+          ]
+        : []),
       entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
       ...(many ? [] : [entry('reverse', t`反手`)]),
     ]

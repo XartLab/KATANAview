@@ -5,6 +5,7 @@ import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
+import { ProtectDialog } from './ProtectDialog'
 import { positionColumnSpecs, positionFields } from './positions-columns'
 import { PositionsBody } from './PositionsBody'
 
@@ -18,6 +19,6 @@ export const positionsSpec: PanelSpec = {
   columns: positionColumnSpecs,
   tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
   Body: PositionsBody,
-  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog },
+  dialogs: { ...LEDGER_DIALOGS, close: CloseDialog, protect: ProtectDialog },
   status: () => 'ready',
 }
