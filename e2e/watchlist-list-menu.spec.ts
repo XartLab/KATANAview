@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { openPanel } from './support'
+
+// 列表名下拉对齐 TradingView 的列表菜单（#1735，2026-11-10 在 cn.tradingview.com 读的原文：制作副本、重命名、添加板块、清空列表、
+// 创建新列表、上传列表、打开列表）。我们的下拉同时是列表切换器，所以条目在切换器下面。断言用户看到的菜单文字与操作后的结果。
+
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM']
+const lists = () => [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
+const rows = (page: Page) => page.locator('.kc-wl-row')
+
+async function openMenu(page: Page) {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: lists(),
+    width: 414,
+    height: 300,
+    toolbar: true,
+  })
+  await expect(rows(page)).toHaveCount(2)
+  await page.getByRole('button', { name: /^列表：/ }).click()
+}
+
+test('列表名下拉有 制作副本 重命名 清空列表 新建列表 上传列表', async ({ page }) => {
+  await openMenu(page)
+  const names = await page.getByRole('menuitem').allInnerTexts()
+  for (const label of ['添加分组', '制作副本', '重命名…', '清空列表…', '新建列表…', '上传列表…', '管理列表…']) {
+    expect(
+      names.some((name) => name.includes(label)),
+      label,
+    ).toBe(true)
+  }
+})
+
+test('制作副本：切到新列表，品种都在', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '制作副本' }).click()
+  await expect(page.getByRole('button', { name: /^列表：/ })).toHaveAccessibleName('列表：主力 副本')
+  await expect(rows(page)).toHaveCount(2)
+})
+
+test('重命名…：直接弹出当前列表的改名框', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '重命名…' }).click()
+  const input = page.getByRole('textbox', { name: '新名字：主力' })
+  await expect(input).toHaveValue('主力')
+  await input.fill('核心')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: '完成' }).click()
+  await expect(page.getByRole('button', { name: /^列表：/ })).toHaveAccessibleName('列表：核心')
+})
+
+test('清空列表…：先确认，确认后品种清空', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '清空列表…' }).click()
+  await expect(rows(page)).toHaveCount(2)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /清空|确认/ })
+    .last()
+    .click()
+  await page.getByRole('button', { name: '完成' }).click()
+  await expect(rows(page)).toHaveCount(0)
+})
