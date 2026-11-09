@@ -100,6 +100,11 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   // 声音页的三项都在：提示音开关、音量、试听。
   await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
+  // 滑条的填充条不比轨道粗：Base UI 的内联样式（position: relative; height: inherit）曾让它取轨道含边框的高度，比轨道内框高 2px、下移 1px。
+  const track = (await dialog.locator('.k-sl-track').boundingBox())!
+  const fill = (await dialog.locator('.k-sl-fill').boundingBox())!
+  expect(fill.y).toBeGreaterThanOrEqual(track.y)
+  expect(fill.y + fill.height).toBeLessThanOrEqual(track.y + track.height)
   // 试听按钮在声音页里找：左栏另有一页也叫「告警」；按事件那一节有「试听价格告警」，名字要全等。
   await expect(
     dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '提醒', exact: true }),

@@ -447,8 +447,11 @@
   border: 1px solid var(--line-100);
   box-shadow: var(--recess);
 }
+/* Base UI 给填充条写了内联的 position: relative; height: inherit（2026-11-09 实测 1.9.0）：不压掉它，填充条取轨道含边框的 6px 高、
+   比轨道内框（4px）还高 2px 且下移 1px，看上去滑条比轨道粗一圈。要 !important 才压得过内联样式。 */
 .k-sl-fill {
-  position: absolute;
+  position: absolute !important;
+  height: auto !important;
   top: 0;
   bottom: 0;
   background: repeating-linear-gradient(90deg, var(--signal-orange) 0 3px, transparent 3px 5px);
