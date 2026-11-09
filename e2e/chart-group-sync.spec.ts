@@ -209,8 +209,14 @@ test.describe('十字线', () => {
     await expect.poll(() => legendClose(page, B)).toBe(fixed(peer))
     // 画布：竖线在那一根的位置上（一整条虚线，约一半的像素），换一个别的位置没有线。
     const lineY = await priceY(page, B, hovered.close)
+    // 十字线是下一帧才画上去的：轮询读，不读一次就断言。
+    await expect
+      .poll(async () => {
+        const read = await ink(page, B, { x: peer.x, y: lineY })
+        return read.vertical > read.plotHeight * 0.3
+      })
+      .toBe(true)
     const line = await ink(page, B, { x: peer.x, y: lineY })
-    expect(line.vertical).toBeGreaterThan(line.plotHeight * 0.3)
     // 别的位置没有竖线（价格横线穿过的那几行不数）。
     expect((await ink(page, B, { x: peer.x + 60, y: lineY })).vertical).toBe(0)
     // 同品种：价格横线也在（整个绘图区宽，约一半的像素）。
@@ -263,7 +269,7 @@ test.describe('十字线', () => {
     const peer = await containing(page, A, hovered.time)
     expect(peer.time).toBe(hovered.time)
     await expect.poll(() => legendClose(page, A)).toBe(fixed(peer))
-    expect((await ink(page, A, { x: peer.x })).vertical).toBeGreaterThan(50)
+    await expect.poll(async () => (await ink(page, A, { x: peer.x })).vertical).toBeGreaterThan(50)
   })
 
   test('不同品种只同步竖线，没有价格横线', async ({ page }) => {
@@ -271,8 +277,13 @@ test.describe('十字线', () => {
     const hovered = await hover(page, A)
     const peer = await containing(page, B, hovered.time)
     // 第二张是另一个品种：竖线在，图例读的是它自己那根。
+    await expect
+      .poll(async () => {
+        const read = await ink(page, B, { x: peer.x, y: 120 })
+        return read.vertical > read.plotHeight * 0.3
+      })
+      .toBe(true)
     const line = await ink(page, B, { x: peer.x, y: 120 })
-    expect(line.vertical).toBeGreaterThan(line.plotHeight * 0.3)
     await expect.poll(() => legendClose(page, B)).toBe(fixed(peer))
     // 横线：竖线以外，整条绘图区宽里几乎没有不透明像素。
     expect(line.horizontal).toBeLessThan(line.plotWidth * 0.05)
