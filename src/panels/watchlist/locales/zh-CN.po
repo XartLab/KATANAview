@@ -140,6 +140,10 @@ msgstr "从列表移除"
 msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "从列表移除 {0, plural, other {# 个}}"
 
+#: src/panels/watchlist/spec.tsx
+msgid "代码"
+msgstr "代码"
+
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
 msgstr "价格"
@@ -289,10 +293,27 @@ msgstr "合并：同一个币在多个市场的行合成一行，成交额与持
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 
+#: src/panels/watchlist/spec.tsx
+msgid "名称"
+msgstr "名称"
+
 #: src/panels/watchlist/HotListTable.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "品种列写代码还是中文简称；没有简称的品种照写代码"
+msgstr "品种列写代码还是中文简称；没有简称的品种照写代码"
+
+#: src/panels/watchlist/spec.tsx
+msgid "品种文字"
+msgstr "品种文字"
+
+#: src/panels/watchlist/spec.tsx
+msgid "商品显示"
+msgstr "商品显示"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"

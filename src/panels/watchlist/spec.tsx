@@ -65,6 +65,18 @@ const fields: FieldSpec[] = [
   },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
   {
+    key: 'symbolText',
+    label: msg`品种文字`,
+    tab: 'table',
+    type: 'enum',
+    default: 'code',
+    options: [
+      ['code', msg`代码`],
+      ['name', msg`名称`],
+    ],
+    tip: msg({ message: '品种列写代码还是中文简称；没有简称的品种照写代码', context: 'tooltip' }),
+  },
+  {
     key: 'summary',
     label: msg`汇总行`,
     tab: 'table',
@@ -195,6 +207,39 @@ const tools: ToolSpec[] = [
   filterTool('assetClass', msg`资产类`),
   filterTool('venue', msg`交易所`),
   filterTool('product', msg`市场类型`),
+  {
+    // 照 TradingView 自选「⋮」菜单的「商品显示」：Logo 开关、商品（代码）/ 名称单选。
+    id: 'symbolDisplay',
+    label: msg`商品显示`,
+    side: 'left',
+    menuOnly: true,
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'submenu',
+      label: t`商品显示`,
+      entries: [
+        {
+          type: 'item',
+          label: t`显示图标`,
+          checked: ctx.settings.logo !== false,
+          onSelect: () => ctx.dispatch({ type: 'set', key: 'logo', value: ctx.settings.logo === false }),
+        },
+        { type: 'separator' },
+        {
+          type: 'item',
+          label: t`代码`,
+          checked: ctx.settings.symbolText !== 'name',
+          onSelect: () => ctx.dispatch({ type: 'set', key: 'symbolText', value: 'code' }),
+        },
+        {
+          type: 'item',
+          label: t`名称`,
+          checked: ctx.settings.symbolText === 'name',
+          onSelect: () => ctx.dispatch({ type: 'set', key: 'symbolText', value: 'name' }),
+        },
+      ],
+    }),
+  },
   {
     id: 'add',
     label: msg`添加品种`,

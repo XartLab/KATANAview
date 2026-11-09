@@ -140,6 +140,10 @@ msgstr "Remove from list"
 msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
 
+#: src/panels/watchlist/spec.tsx
+msgid "代码"
+msgstr ""
+
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
 msgstr "Price"
@@ -289,10 +293,27 @@ msgstr "Aggregated: rows for the same coin on several markets merge into one; vo
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 msgstr "Manual order is off while rows are aggregated: switch Row mode back to Normal in settings"
 
+#: src/panels/watchlist/spec.tsx
+msgid "名称"
+msgstr ""
+
 #: src/panels/watchlist/HotListTable.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "Instrument"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "品种列写代码还是中文简称；没有简称的品种照写代码"
+msgstr ""
+
+#: src/panels/watchlist/spec.tsx
+msgid "品种文字"
+msgstr ""
+
+#: src/panels/watchlist/spec.tsx
+msgid "商品显示"
+msgstr ""
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
