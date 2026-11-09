@@ -13,7 +13,13 @@ export function activeOpener(): HTMLElement | null {
   if (!menu) return active
   const owner = menu.getAttribute('aria-labelledby')
   const trigger = owner ? document.getElementById(owner) : null
-  return trigger instanceof HTMLElement ? trigger : null
+  if (trigger instanceof HTMLElement) return trigger
+  // 弹层自己写了 aria-label 时 Base UI 不再补 aria-labelledby（2026-11-09 在 1.9.0 上实测：面板菜单、图表类型菜单都没有），
+  // 改找此刻展开着的菜单入口（一次只开一个菜单；子菜单的触发项是菜单项，排除在外）。右键菜单没有入口按钮，找不到就是 null。
+  const expanded = document.querySelector<HTMLElement>(
+    '[aria-haspopup="menu"][aria-expanded="true"]:not([role^="menuitem"])',
+  )
+  return expanded ?? null
 }
 
 export const FocusReturnContext = createContext<() => HTMLElement | null>(() => null)
