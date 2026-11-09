@@ -44,7 +44,21 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
       label: t`添加分组`,
       onSelect: () => host.watchlistAction({ type: 'addSection', list: current.id }),
     },
+    {
+      type: 'item',
+      label: t`制作副本`,
+      onSelect: () => {
+        const copy = host.watchlistAction({ type: 'duplicate', list: current.id })
+        if (copy.ok && copy.id) {
+          ctx.dispatch({ type: 'set', key: 'list', value: copy.id })
+          ctx.dispatch({ type: 'set', key: 'hot', value: '' })
+        }
+      },
+    },
+    { type: 'item', label: t`重命名…`, onSelect: () => ctx.openPanelDialog('lists', { intent: 'rename' }) },
+    { type: 'item', label: t`清空列表…`, onSelect: () => ctx.openPanelDialog('lists', { intent: 'clear' }) },
     { type: 'item', label: t`新建列表…`, onSelect: () => ctx.openPanelDialog('lists') },
+    { type: 'item', label: t`上传列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
   ]
   return (

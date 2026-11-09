@@ -12,7 +12,7 @@ import { TextInput } from '../../ui/TextInput'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
 import { parseWatchlistText, watchlistText } from '../kit/watchlist-text'
-import type { ActionResult, PanelContext } from '../kit/types'
+import type { ActionResult, PanelContext, PanelDialogProps } from '../kit/types'
 import {
   MAX_WATCHLISTS,
   MAX_WATCHLIST_NAME,
@@ -29,7 +29,14 @@ import { watchlistName } from '../kit/watchlist-name'
 
 type Pending = { id: string; kind: 'clear' | 'delete' } | null
 
-export function ListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+// params.intent：列表名菜单的「重命名…」「清空列表…」直接带着对象打开这个窗，省一步点击。
+type ListsIntent = 'rename' | 'clear'
+const intentOf = (params: unknown): ListsIntent | null => {
+  const intent = (params as { intent?: unknown } | undefined)?.intent
+  return intent === 'rename' || intent === 'clear' ? intent : null
+}
+
+export function ListsDialog({ ctx, open, onClose, params }: PanelDialogProps) {
   const { t } = useLingui()
   return (
     <ConsoleDialog
@@ -44,19 +51,21 @@ export function ListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open: b
       className="kc-templates-dialog"
       footer={<Button onClick={onClose}>{t`完成`}</Button>}
     >
-      <ListManager ctx={ctx} />
+      {open ? <ListManager ctx={ctx} intent={intentOf(params)} /> : null}
     </ConsoleDialog>
   )
 }
 
-function ListManager({ ctx }: { ctx: PanelContext }) {
+function ListManager({ ctx, intent }: { ctx: PanelContext; intent: ListsIntent | null }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const current = resolveWatchlist(lists, ctx.settings.list)
   const [draft, setDraft] = useState('')
-  const [editing, setEditing] = useState<{ id: string; value: string } | null>(null)
-  const [pending, setPending] = useState<Pending>(null)
+  const [editing, setEditing] = useState<{ id: string; value: string } | null>(
+    intent === 'rename' ? { id: current.id, value: watchlistName(current) } : null,
+  )
+  const [pending, setPending] = useState<Pending>(intent === 'clear' ? { id: current.id, kind: 'clear' } : null)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
 
   const run = (action: WatchlistAction, done?: string): ActionResult => {

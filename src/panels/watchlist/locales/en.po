@@ -96,6 +96,10 @@ msgstr "China A-shares"
 msgid "一个都不选是全部"
 msgstr "None selected means all"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "上传列表…"
+msgstr ""
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "上移一行"
 msgstr "Move up"
@@ -228,6 +232,10 @@ msgstr "Delete section and its {count, plural, one {# instrument} other {# instr
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中品种"
 msgstr "Delete section and its instruments"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "制作副本"
+msgstr ""
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
@@ -763,6 +771,10 @@ msgstr "Clear: {listName}"
 msgid "清空「{listName}」的 {count, plural, other {# 个品种}}？"
 msgstr "Clear {count, plural, one {# instrument} other {# instruments}} from \"{listName}\"?"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "清空列表…"
+msgstr ""
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "清除筛选"
 msgstr "Clear filters"
@@ -1002,6 +1014,10 @@ msgstr "limit-up streak"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
 msgstr "Pick a market and a list; it shows in this watchlist panel as a read-only list that refreshes with the data."
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "重命名…"
+msgstr ""
 
 #: src/panels/watchlist/row-badges.ts
 msgctxt "tooltip"
