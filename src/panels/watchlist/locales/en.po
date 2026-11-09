@@ -140,6 +140,11 @@ msgstr "Remove from list"
 msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
 
+#. placeholder {0}: row.code
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "从列表移除 {0}"
+msgstr ""
+
 #: src/panels/watchlist/spec.tsx
 msgid "代码"
 msgstr ""

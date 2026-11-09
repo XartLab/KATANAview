@@ -6,7 +6,7 @@ import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { Bell, Flag, StickyNote } from 'lucide-react'
+import { Bell, Flag, StickyNote, X } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
@@ -455,6 +455,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
       return
     }
+    if (action === 'watchlist.flag') {
+      event.preventDefault()
+      const refs = targets()
+      if (refs.length === 0) return
+      // 已经全是同一种旗就摘掉，否则标成第一种颜色（TradingView 的 Alt+Enter 同样一键切换）。
+      flag(refs, flagged(refs) !== null ? null : FLAG_COLORS[0])
+      return
+    }
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
       event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
@@ -622,6 +630,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     {
       type: 'submenu',
       label: t`旗标`,
+      keys: hotkeyKeys('watchlist.flag'),
       entries: [
         ...FLAG_COLORS.map((color): MenuEntry => ({
           type: 'item',
@@ -728,6 +737,25 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const bells = armed.get(row.ref) ?? 0
     const rowFlag = flagOf(lists, row.ref)
     const badges = rowBadges(row, minute)
+    // 悬停行尾的「×」一键移除（照 TradingView 自选的悬停删除钮，2026-11-10 量到悬停行尾出现 removeButton）；
+    // 不进 Tab 顺序（键盘走 Delete），放在最后一个单元格里，行的结构仍是行 > 单元格。
+    const removeButton = (
+      <button
+        type="button"
+        tabIndex={-1}
+        className="kc-wl-remove"
+        aria-label={t`从列表移除 ${row.code}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          remove([row.ref])
+        }}
+        onDoubleClick={(event) => event.stopPropagation()}
+        draggable={false}
+      >
+        <X aria-hidden="true" />
+      </button>
+    )
+    const lastColumn = columns[columns.length - 1]?.id
     return (
       <div
         key={row.ref}
@@ -844,6 +872,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                     )}
                   </span>
                 </span>
+                {lastColumn === column.id && removeButton}
               </div>
             )
           }
@@ -865,6 +894,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                   text
                 )}
               </span>
+              {lastColumn === column.id && removeButton}
             </div>
           )
         })}
