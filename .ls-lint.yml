@@ -121,6 +121,8 @@ ignore:
   - '**/node_modules'
   - .git
   - design
+  # vp config 生成的钩子分发器目录（自带 .gitignore，不进仓库，名字是下划线）
+  - .vite-hooks/_
   - .scratchpad
   # 本机 Agent 的 git worktree（.gitignore 已排除），里面是整份仓库副本
   - .claude/worktrees

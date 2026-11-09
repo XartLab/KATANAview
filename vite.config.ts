@@ -27,6 +27,70 @@ const ISOLATED = [
 ]
 
 export default defineConfig({
+  // 门禁任务（vp run）：命中缓存的任务输入没变就不重跑，改一点再跑只付改动那部分的钱（#1708）。
+  // package.json 的同名脚本（test、typecheck、build、lint:*）只转给这里，CI 与本机命令不变。
+  // 任务名不许与 package.json 的脚本同名，所以都带 gate: 前缀。缓存按命令拆开：数组里的每条命令各缓存各的，
+  // 所以 build 与 typecheck 共用 gate:tsc 这一条缓存。写文件的（token 同步）、跑测试的、起进程打包的不缓存。
+  // 输入由 vp 追踪文件读取自动推断，不手写 input 清单（手写的清单漏一项就是读到旧结果）。
+  run: {
+    cache: { scripts: false, tasks: true },
+    tasks: {
+      'gate:tokens': { command: 'node scripts/sync-tokens.mjs', cache: false },
+      'gate:tsc': { command: 'tsc -p tsconfig.json' },
+      'gate:typecheck': {
+        dependsOn: ['gate:tsc'],
+        command: [
+          'pnpm --filter @katanaview/alerts typecheck',
+          'pnpm --filter @katanaview/ledger typecheck',
+          'pnpm --filter @katanaview/execution typecheck',
+          'pnpm --filter @katanaview/chart typecheck',
+          'pnpm --filter @katanaview/service typecheck',
+          'pnpm --filter @katanaview/desktop typecheck',
+        ],
+      },
+      'gate:build': { command: 'vp build', dependsOn: ['gate:tokens', 'gate:tsc'], cache: false },
+      'gate:check': { command: 'vp check' },
+      'gate:structure': {
+        command: [
+          'ls-lint',
+          'depcruise src packages --config .dependency-cruiser.cjs --ignore-known',
+          'node scripts/check-components.mjs src',
+          'node scripts/check-typography.mjs',
+        ],
+      },
+      'gate:docs': { command: 'node scripts/check-docs.mjs' },
+      'gate:dead': { command: 'knip --no-progress', cache: false },
+      'gate:license': { command: 'node scripts/check-license.mjs' },
+      'gate:names': { command: 'node scripts/check-internal-names.mjs' },
+      'gate:scratchpad': { command: 'node scripts/check-scratchpad.mjs' },
+      'gate:i18n': {
+        command: ['lingui check sync --clean', 'lingui check missing', 'node scripts/check-i18n-catalogs.mjs'],
+      },
+      'gate:packs': {
+        command: 'pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check',
+        cache: false,
+      },
+      'gate:test': {
+        // 打包检查放在单测之后（与原先 && 链的次序一致）：它起子进程打包，不缓存。
+        command: ['vp test run', 'pnpm lint:packs'],
+        cache: false,
+        dependsOn: [
+          'gate:check',
+          'gate:structure',
+          'gate:docs',
+          'gate:dead',
+          'gate:license',
+          'gate:names',
+          'gate:scratchpad',
+          'gate:i18n',
+        ],
+      },
+    },
+  },
+  // 提交前只查暂存的文件（vp staged，由 .vite-hooks/pre-commit 调；#1708）：格式与代码检查随改动走，全量门禁留给 CI。
+  staged: {
+    '*.{ts,tsx,js,jsx,mjs,cjs,json,css}': 'vp check --fix',
+  },
   // 版本号注入（scripts/app-version-define.ts）。
   define: appVersionDefine,
   // Relative asset URLs: the build runs from any static host or file path.

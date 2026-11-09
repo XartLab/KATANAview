@@ -21,6 +21,14 @@
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
   连上「模拟行情」、选品种、看图；纯 `build` + `vp preview` 的页面没有服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
+## 门禁任务与缓存（Vite+）
+
+`pnpm test`、`pnpm typecheck`、`pnpm build` 与 `pnpm lint:*` 都只是转给 `vp run gate:*`（任务定义在 `vite.config.ts` 的 `run`）。
+命中缓存的任务输入没变就直接回放结果：改一个文件再跑 `pnpm typecheck`，只有受影响的那一段重跑。单测、打包检查、写文件的任务（token 同步、knip）不缓存。
+缓存在 `node_modules/.vite/task-cache`，怀疑缓存不对时 `vp cache clean`。
+
+提交前钩子由 `vp config` 装（`pnpm install` 的 `prepare` 会跑），`.vite-hooks/pre-commit` 对暂存的文件跑 `vp staged`（`vite.config.ts` 的 `staged`：`vp check --fix`）；设了 `CI` 环境变量就跳过。临时关掉用 `VP_GIT_HOOKS=0`。
+
 ## 面板的浏览器测试
 
 画在画布上的面板（磁带、所有价格……）在 `e2e/` 里读画布像素断言（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
