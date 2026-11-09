@@ -47,6 +47,7 @@ describe('自选的面板契约', () => {
       layout: 'table',
       rowMode: 'normal',
       logo: true,
+      symbolText: 'code',
       summary: true,
       summaryStat: 'avg',
       list: '',
@@ -79,6 +80,7 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'symbolDisplay',
       'add',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.menuOnly).map((tool) => tool.id)).toEqual([
@@ -87,6 +89,7 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'symbolDisplay',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
   })
