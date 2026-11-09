@@ -91,7 +91,7 @@ export type SendOptions = {
   timeoutMs?: number
   /** 失败后再试几次；默认 2（#733）。 */
   retries?: number
-  /** 没有对方给的等待时间时，两次之间等多久。#733 没定这个数，1000 毫秒是没有依据的默认值，待测量。 */
+  /** 没有对方给的等待时间时，两次之间等多久。#733 没定这个数，1000 毫秒是没有依据的默认值，依据由 #1724 定（并入统一退避或单独测量）。 */
   retryDelayMs?: number
   sleep?: (ms: number) => Promise<void>
 }
@@ -106,15 +106,28 @@ const parseJson = async (response: Response): Promise<Record<string, unknown> | 
   try {
     const value: unknown = await response.json()
     return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : null
-  } catch {
-    return null
+  } catch (error) {
+    // 只吞「内容不是 JSON」；读响应体时超时或断开要往上抛，由 attempt 当网络错误重试。
+    if (error instanceof SyntaxError) return null
+    throw error
   }
 }
 
-/** 对方要我们等多久：先看标准的 Retry-After 头（秒），再看 Telegram 的 parameters.retry_after。 */
+/** Retry-After 头有两种写法（RFC 9110 第 10.2.3 节）：秒数，或 HTTP 日期（等到那个时刻）。 */
+const retryAfterMs = (header: string | null): number | undefined => {
+  if (header === null || header.trim() === '') return undefined
+  const seconds = Number(header)
+  if (Number.isFinite(seconds)) return seconds > 0 ? seconds * 1000 : undefined
+  const at = Date.parse(header)
+  if (Number.isNaN(at)) return undefined
+  const wait = at - Date.now()
+  return wait > 0 ? wait : undefined
+}
+
+/** 对方要我们等多久：先看标准的 Retry-After 头，再看 Telegram 的 parameters.retry_after。 */
 const waitHint = (response: Response, body: Record<string, unknown> | null): number | undefined => {
-  const header = Number(response.headers.get('retry-after'))
-  if (Number.isFinite(header) && header > 0) return header * 1000
+  const header = retryAfterMs(response.headers.get('retry-after'))
+  if (header !== undefined) return header
   const parameters = body?.parameters
   if (parameters !== null && typeof parameters === 'object') {
     const seconds = Number((parameters as Record<string, unknown>).retry_after)
@@ -129,36 +142,36 @@ async function attempt(
   doFetch: typeof fetch,
   timeoutMs: number,
 ): Promise<Attempt> {
-  let response: Response
   try {
-    response = await doFetch(destination.url, {
+    // 超时信号管到响应体读完为止：头回来了、体迟迟不来，也算超时，走下面的重试。
+    const response = await doFetch(destination.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: payload,
       signal: AbortSignal.timeout(timeoutMs),
     })
+    if (response.status === 429) {
+      const body = await parseJson(response)
+      return { ok: false, reason: 'HTTP 429（被限流）', retry: true, waitMs: waitHint(response, body) }
+    }
+    if (response.status >= 500) return { ok: false, reason: `HTTP ${response.status}`, retry: true }
+    if (!response.ok) return { ok: false, reason: `HTTP ${response.status}`, retry: false }
+    if (destination.preset === 'feishu') {
+      const body = await parseJson(response)
+      const code = Number(body?.code)
+      if (code !== 0) {
+        return {
+          ok: false,
+          reason: `飞书返回 code ${Number.isFinite(code) ? code : '缺失'}`,
+          retry: code === FEISHU_RATE_LIMITED,
+        }
+      }
+    }
+    return { ok: true }
   } catch (error) {
     // 网络错误的 message 里可能带 URL，只留错误名。
     return { ok: false, reason: `请求失败（${error instanceof Error ? error.name : '未知错误'}）`, retry: true }
   }
-  if (response.status === 429) {
-    const body = await parseJson(response)
-    return { ok: false, reason: 'HTTP 429（被限流）', retry: true, waitMs: waitHint(response, body) }
-  }
-  if (response.status >= 500) return { ok: false, reason: `HTTP ${response.status}`, retry: true }
-  if (!response.ok) return { ok: false, reason: `HTTP ${response.status}`, retry: false }
-  if (destination.preset === 'feishu') {
-    const body = await parseJson(response)
-    const code = Number(body?.code)
-    if (code !== 0) {
-      return {
-        ok: false,
-        reason: `飞书返回 code ${Number.isFinite(code) ? code : '缺失'}`,
-        retry: code === FEISHU_RATE_LIMITED,
-      }
-    }
-  }
-  return { ok: true }
 }
 
 /** 推一条；最终失败只返回原因，不抛错：一个目的地失败不能影响别的目的地，也不能影响告警本身。 */

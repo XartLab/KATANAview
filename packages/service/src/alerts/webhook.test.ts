@@ -116,7 +116,7 @@ describe('发送', () => {
   })
 
   it('429：按对方给的等待时间等（Retry-After 头，或 Telegram 的 parameters.retry_after），太久就不等', async () => {
-    const sleep = vi.fn(async () => {})
+    const sleep = vi.fn(async (_ms: number) => {})
     const header = vi
       .fn()
       .mockResolvedValueOnce(respond(429, {}, { 'retry-after': '2' }))
@@ -134,8 +134,28 @@ describe('发送', () => {
     expect(result).toEqual({ ok: false, attempts: 1, reason: '手机：HTTP 429（被限流）' })
   })
 
+  it('429 的 Retry-After 写成 HTTP 日期也认：近的按剩下的时间等，远的不等', async () => {
+    const sleep = vi.fn(async (_ms: number) => {})
+    const soon = new Date(Date.now() + 2500).toUTCString()
+    const near = vi
+      .fn()
+      .mockResolvedValueOnce(respond(429, {}, { 'retry-after': soon }))
+      .mockResolvedValue(respond(204))
+    expect(await sendWebhook(dest('json'), notice, { fetch: near, sleep })).toEqual({ ok: true, attempts: 2 })
+    const waited = sleep.mock.calls[0]?.[0] as number
+    expect(waited).toBeGreaterThan(0)
+    expect(waited).toBeLessThanOrEqual(2500)
+    const later = new Date(Date.now() + 60_000).toUTCString()
+    const far = vi.fn(async () => respond(429, {}, { 'retry-after': later }))
+    expect(await sendWebhook(dest('json'), notice, { fetch: far, sleep })).toEqual({
+      ok: false,
+      attempts: 1,
+      reason: '手机：HTTP 429（被限流）',
+    })
+  })
+
   it('没有对方给的等待时间时，两次之间等默认间隔', async () => {
-    const sleep = vi.fn(async () => {})
+    const sleep = vi.fn(async (_ms: number) => {})
     await sendWebhook(dest('json'), notice, { fetch: vi.fn(async () => respond(500)), sleep })
     expect(sleep).toHaveBeenCalledTimes(2)
     expect(sleep).toHaveBeenCalledWith(1000)
@@ -171,10 +191,11 @@ describe('发送', () => {
 describe('真实本地接收端', () => {
   let server: Server | null = null
   afterEach(async () => {
+    server?.closeAllConnections()
     await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
     server = null
   })
-  const listen = async (handler: (request: IncomingMessage, body: string) => number) => {
+  const listen = async (handler: (request: IncomingMessage, body: string) => number, { hangBody = false } = {}) => {
     const received: { path: string; type: string | undefined; body: string }[] = []
     server = createServer((request, response) => {
       const chunks: Buffer[] = []
@@ -183,7 +204,8 @@ describe('真实本地接收端', () => {
         const body = Buffer.concat(chunks).toString('utf8')
         received.push({ path: request.url ?? '', type: request.headers['content-type'], body })
         response.statusCode = handler(request, body)
-        response.end('{}')
+        if (hangBody) response.write('{')
+        else response.end('{}')
       })
     })
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
@@ -199,6 +221,13 @@ describe('真实本地接收端', () => {
     expect(received[0]?.path).toBe('/hook/SECRET-TOKEN-123')
     expect(received[0]?.type).toBe('application/json')
     expect(JSON.parse(received[0]!.body)).toEqual({ ...notice, text: TEXT })
+  })
+
+  it('飞书：头回来了、体迟迟不来，算超时并重试，不当成「code 缺失」直接失败', async () => {
+    const { url, received } = await listen(() => 200, { hangBody: true })
+    const result = await sendWebhook(dest('feishu', { url }), notice, { timeoutMs: 100, retryDelayMs: 1 })
+    expect(received).toHaveLength(3)
+    expect(result).toEqual({ ok: false, attempts: 3, reason: '手机：请求失败（TimeoutError）' })
   })
 
   it('接收端一直返回 500：试 3 次后失败，失败原因里没有 URL', async () => {
