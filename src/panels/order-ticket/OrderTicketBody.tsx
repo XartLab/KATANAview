@@ -53,6 +53,7 @@ import { EstimateBadge } from '../kit/EstimateBadge'
 import { ConfirmOrder } from '../kit/ConfirmOrder'
 import { DirectionPicker } from './DirectionPicker'
 import { ExitRow } from './ExitRow'
+import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
 import { useMarginRead } from './use-margin-read'
@@ -63,7 +64,8 @@ import { useMarginRead } from './use-margin-read'
 // 持仓一行。提交先预检（order.check，被拒把原因写在提交钮上方），再按「一键交易」开关决定弹不弹确认框，确认后经执行客户端发给服务里的网关下单
 // （host.execution.place，唯一入口，决策记录 0016、0029；命令是异步的，等回答期间提交钮置灰）。面板不写台账的订单和成交。
 // 订单类型和数量存成面板设置（下次打开还在）；方向、价格、止盈止损只在这次表单里。
-// 还没做（第二刀）：改杠杆与保证金模式、数量单位与百分比滑块、「主输入 ⇄ 副读数」、更多设置（有效期）。
+// 永续的「全仓 20x」两个字都能点，开调杠杆弹层改保证金模式与杠杆（#1043）。
+// 还没做（第二刀）：数量单位与百分比滑块、「主输入 ⇄ 副读数」、更多设置（有效期）。
 
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
@@ -216,6 +218,7 @@ function OrderTicketForm({
   const [exits, setExits] = useState({ takeProfit: false, stopLoss: false })
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [levering, setLevering] = useState(false)
   // 命令发给服务、等回答：这期间提交钮置灰，免得连点下两张单
   const [busy, setBusy] = useState(false)
   const spec: TicketSpec | undefined = given ?? specs.get(instrument)
@@ -257,13 +260,11 @@ function OrderTicketForm({
     stopLoss: exitsOk && exits.stopLoss ? prices.stopLoss : null,
   })
   // 杠杆与保证金估算在服务里算：异步读，没读到之前先不显示（不猜）
-  const { setting, estimate: marginOk } = useMarginRead(
-    host.execution,
-    account.id,
-    instrument,
-    typeof request === 'string' ? null : request,
-    last,
-  )
+  const {
+    setting,
+    estimate: marginOk,
+    reload: reloadMargin,
+  } = useMarginRead(host.execution, account.id, instrument, typeof request === 'string' ? null : request, last)
 
   const money = (value: Dec | null) => (value === null ? null : formatMoneyAmount(value.toFixed(), currency))
   const signed = (value: Dec) =>
@@ -395,8 +396,13 @@ function OrderTicketForm({
           </span>
         )}
         {setting && (
-          <span className="kc-ot-leverage" title={t`保证金模式与杠杆（改杠杆在下一版）`}>
-            {setting.mode === 'cross' ? t`全仓` : t`逐仓`} {setting.leverage}x
+          <span className="kc-ot-leverage">
+            <button type="button" title={t`改保证金模式`} onClick={() => setLevering(true)}>
+              {setting.mode === 'cross' ? t`全仓` : t`逐仓`}
+            </button>
+            <button type="button" title={t`改杠杆`} onClick={() => setLevering(true)}>
+              {setting.leverage}x
+            </button>
           </span>
         )}
       </header>
@@ -520,6 +526,16 @@ function OrderTicketForm({
           {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
           {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
         </p>
+      )}
+      {levering && setting && (
+        <LeverageDialog
+          account={account.id}
+          instrument={instrument}
+          setting={setting}
+          locked={trading.connected && trading.locked}
+          onChanged={reloadMargin}
+          onClose={() => setLevering(false)}
+        />
       )}
       {confirming && (
         <ConfirmOrder

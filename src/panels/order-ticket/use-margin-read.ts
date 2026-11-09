@@ -17,9 +17,11 @@ export function useMarginRead(
   instrument: string,
   request: OrderRequest | null,
   last: string | null,
-): Read {
+): Read & { reload: () => void } {
   const [read, setRead] = useState<{ key: string; value: Read }>({ key: '', value: NONE })
-  const key = JSON.stringify([account, instrument, request, last])
+  // 改了杠杆或保证金模式后要重读：把计数放进 key，key 一变就重问（#1043）
+  const [nonce, setNonce] = useState(0)
+  const key = JSON.stringify([account, instrument, request, last, nonce])
   const fetchRead = useEffectEvent(async (): Promise<Read> => {
     const asked = await execution.margin.setting(account, instrument)
     const setting = asked.ok && 'setting' in asked ? asked.setting : null
@@ -39,5 +41,5 @@ export function useMarginRead(
       clearTimeout(timer)
     }
   }, [key])
-  return read.value
+  return { ...read.value, reload: () => setNonce((count) => count + 1) }
 }

@@ -453,6 +453,12 @@
   bottom: 0;
   background: repeating-linear-gradient(90deg, var(--signal-orange) 0 3px, transparent 3px 5px);
 }
+.k-sl.plain .k-sl-fill {
+  background: var(--signal-orange);
+}
+.k-sl[data-disabled] {
+  opacity: 0.45;
+}
 .k-sl-thumb {
   width: 14px;
   height: 14px;
