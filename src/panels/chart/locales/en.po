@@ -2048,7 +2048,6 @@ msgstr "Any"
 msgid "study.woodies-cci.title"
 msgstr "Woodies CCI"
 
-#: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
 msgid "休市"
 msgstr "Market closed"
@@ -3048,14 +3047,14 @@ msgstr "Step forward one bar"
 msgid "前进一根（一个回放周期：{0}） {1}"
 msgstr "Step forward one bar (one replay step: {0}) {1}"
 
-#: src/panels/chart/MyScripts.tsx
-msgid "副图"
-msgstr "Own pane"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "indicator.placement.pane.title"
 msgstr "Pane"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "副图"
+msgstr "Own pane"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3315,7 +3314,6 @@ msgstr "Decade"
 msgid "千年"
 msgstr "Millennium"
 
-#: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
 msgid "午休"
 msgstr "Lunch break"
@@ -3951,15 +3949,15 @@ msgctxt "TPO 周期"
 msgid "周"
 msgstr "Week"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-#: src/panels/chart/IntervalInputDialog.tsx
-msgid "周期"
-msgstr "Interval"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.cycles.title"
 msgstr "Cycles"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/IntervalInputDialog.tsx
+msgid "周期"
+msgstr "Interval"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4245,23 +4243,23 @@ msgstr "Docks a readout column on the right of the chart: the open, high, low an
 msgid "图型"
 msgstr "Chart type"
 
-#: src/panels/chart/FontIconPicker.tsx
-msgid "图标"
-msgstr "Icons"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.icon.title"
 msgstr "Icon"
 
 #: src/panels/chart/FontIconPicker.tsx
-#: src/panels/chart/object-rows.ts
-msgid "图标与表情"
-msgstr "Icons & emoji"
+msgid "图标"
+msgstr "Icons"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.glyphs.title"
+msgstr "Icons & emoji"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/object-rows.ts
+msgid "图标与表情"
 msgstr "Icons & emoji"
 
 #: src/panels/chart/DrawingImageDialog.tsx
@@ -5184,16 +5182,6 @@ msgstr "Order book pressure"
 msgid "study.dom-strength.title"
 msgstr "DOM Strength"
 
-#. placeholder {0}: marketStatusName(status)
-#: src/panels/chart/market-status.ts
-msgid "市场状态：{0}（7×24 交易）"
-msgstr "Market status: {0} (trades 24/7)"
-
-#. placeholder {0}: marketStatusName(status)
-#: src/panels/chart/market-status.ts
-msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
-msgstr "Market status: {0} (from the exchange's sessions and holidays)"
-
 #: src/panels/chart/ChartStats.tsx
 #: src/panels/chart/spec.tsx
 msgid "市场统计"
@@ -5533,14 +5521,6 @@ msgstr "Extend to last bar"
 msgid "study.initial-balance.input.extensions"
 msgstr "Extensions"
 
-#: src/panels/chart/market-status.ts
-msgid "延迟 {minutes} 分钟"
-msgstr "Delayed {minutes} min"
-
-#: src/panels/chart/market-status.ts
-msgid "延迟 {seconds} 秒"
-msgstr "Delayed {seconds} s"
-
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "延长"
@@ -5590,7 +5570,6 @@ msgid "开收柱"
 msgstr "Open-close bars"
 
 #: src/panels/chart/data-window.ts
-#: src/panels/chart/market-status.ts
 msgid "开盘"
 msgstr "Market open"
 
@@ -8730,10 +8709,6 @@ msgstr "Century"
 msgid "皮尔逊 R"
 msgstr "Pearson's R"
 
-#: src/panels/chart/market-status.ts
-msgid "盘后"
-msgstr "Post-market"
-
 #: src/panels/chart/symbol-info.ts
 msgid "盘后固定价格交易"
 msgstr "After-hours fixed-price trading"
@@ -9210,13 +9185,6 @@ msgstr "Type"
 msgid "study.pivots.input.type"
 msgstr "Type"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-#: src/panels/chart/FontIconPicker.tsx
-#: src/panels/chart/LineEndSelect.tsx
-#: src/panels/chart/shared.ts
-msgid "箭头"
-msgstr "Arrow"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.arrows.title"
@@ -9230,6 +9198,13 @@ msgstr "Arrow"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.arrow-line.title"
+msgstr "Arrow"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/LineEndSelect.tsx
+#: src/panels/chart/shared.ts
+msgid "箭头"
 msgstr "Arrow"
 
 #. js-lingui-explicit-id
@@ -9358,10 +9333,6 @@ msgstr "Extend line left"
 msgid "线型"
 msgstr "Line style"
 
-#: src/panels/chart/WidthPopover.tsx
-msgid "线宽"
-msgstr "Line width"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.lineWidth"
@@ -9385,6 +9356,10 @@ msgstr "Line width"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.visible-average-price.input.width"
+msgstr "Line width"
+
+#: src/panels/chart/WidthPopover.tsx
+msgid "线宽"
 msgstr "Line width"
 
 #: src/panels/chart/axis-values.ts
@@ -10150,13 +10125,13 @@ msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
 
-#: src/panels/chart/FontIconPicker.tsx
-msgid "表情"
-msgstr "Emoji"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.emoji.title"
+msgstr "Emoji"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "表情"
 msgstr "Emoji"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -10355,14 +10330,14 @@ msgstr "Currency"
 msgid "study.mass-index.title"
 msgstr "Mass Index"
 
-#: src/panels/chart/FontIconPicker.tsx
-msgid "贴图"
-msgstr "Stickers"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.sticker.title"
 msgstr "Sticker"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "贴图"
+msgstr "Stickers"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -11443,10 +11418,6 @@ msgstr "Stochastic"
 #: src/panels/chart/pine-titles.ts
 msgid "study.stoch-rsi.title"
 msgstr "Stochastic RSI"
-
-#: src/panels/chart/market-status.ts
-msgid "集合竞价"
-msgstr "Auction"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

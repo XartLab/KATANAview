@@ -395,6 +395,10 @@ msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
+#: src/panels/kit/market-status.ts
+msgid "休市"
+msgstr "休市"
+
 #: src/panels/kit/SettingsContent.tsx
 msgctxt "side"
 msgid "位置"
@@ -530,13 +534,13 @@ msgstr "分组 {n}"
 msgid "分组不存在"
 msgstr "分组不存在"
 
-#: src/panels/kit/SettingsContent.tsx
-msgid "列"
-msgstr "列"
-
 #. js-lingui-explicit-id
 #: src/panels/kit/settings-model.ts
 msgid "settings.columns"
+msgstr "列"
+
+#: src/panels/kit/SettingsContent.tsx
+msgid "列"
 msgstr "列"
 
 #: src/panels/kit/watchlist-name.ts
@@ -581,6 +585,10 @@ msgstr "加载中"
 #: src/panels/kit/common-tools.tsx
 msgid "十字线"
 msgstr "十字线"
+
+#: src/panels/kit/market-status.ts
+msgid "午休"
+msgstr "午休"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
@@ -1067,6 +1075,16 @@ msgstr "币"
 msgid "市价"
 msgstr "市价"
 
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（7×24 交易）"
+msgstr "市场状态：{0}（7×24 交易）"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
+msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "常驻"
 msgstr "常驻"
@@ -1079,6 +1097,18 @@ msgstr "应用「{name}」"
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
 msgstr "底色"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {minutes} 分钟"
+msgstr "延迟 {minutes} 分钟"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {seconds} 秒"
+msgstr "延迟 {seconds} 秒"
+
+#: src/panels/kit/market-status.ts
+msgid "开盘"
+msgstr "开盘"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
@@ -1540,6 +1570,10 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "留空用主题色"
 
+#: src/panels/kit/market-status.ts
+msgid "盘后"
+msgstr "盘后"
+
 #: src/panels/kit/targets.ts
 msgid "目标不能是负数（这一版只做多头目标）"
 msgstr "目标不能是负数（这一版只做多头目标）"
@@ -1990,6 +2024,10 @@ msgstr "隐藏"
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"
 msgstr "隔行背景"
+
+#: src/panels/kit/market-status.ts
+msgid "集合竞价"
+msgstr "集合竞价"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
