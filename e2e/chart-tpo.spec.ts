@@ -124,10 +124,8 @@ test('chart-tpo-split', async ({ page }) => {
   })
   const { from, top } = await today(page)
   expect(top.bars[0]).toBeGreaterThan(from)
-  const [first, own] = await page.evaluate(
-    (indexes) => indexes.map((index) => window.panelHarness.chart()!.logicalToCoordinate(index)),
-    [from, top.bars[0]],
-  )
-  await expect.poll(() => lettered(page, top.price, own), { timeout: 5_000 }).toBe(true)
-  expect(await lettered(page, top.price, first)).toBe(false)
+  // 横坐标每次现取：图在首帧之后还会随价格轴宽度的变化平移（实测 own 从 468 变成 454，捕获的旧坐标落在空处，约二十次里红一次）。
+  const xOf = (index: number) => page.evaluate((i) => window.panelHarness.chart()!.logicalToCoordinate(i), index)
+  await expect.poll(async () => lettered(page, top.price, await xOf(top.bars[0])), { timeout: 5_000 }).toBe(true)
+  expect(await lettered(page, top.price, await xOf(from))).toBe(false)
 })
