@@ -41,12 +41,16 @@ async function connectSimAgent(page: Page) {
   await expect(connections(page)).toHaveCount(0)
 }
 
-/** 菜单的淡入升起动画放完再拍：不透明、动画都结束了。 */
-const settled = (menu: Locator) =>
-  menu.evaluate(async (element) => {
-    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})))
-    if (getComputedStyle(element).opacity !== '1') throw new Error('菜单还不是不透明的')
-  })
+/**
+ * 菜单的淡入升起动画放完再拍：先等不透明（会重试：菜单刚出现时动画还没建起来，getAnimations 是空的，
+ * 一次性读不透明度会读到过渡中的值，CI 上偶发红），再等动画都结束。
+ */
+const settled = async (menu: Locator) => {
+  await expect(menu).toHaveCSS('opacity', '1')
+  await menu.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))),
+  )
+}
 
 /** 时区尾巴：本地时区在 UTC 时写「UTC」，别处写「UTC+8」。 */
 const ZONE = String.raw`UTC(?:[+-]\d{1,2}(?::\d{2})?)?`
