@@ -281,3 +281,14 @@ test('order-ticket-qty-unit-spot: 现货的数量单位只有币和名义价值'
   await pane.getByRole('combobox', { name: '数量单位' }).click()
   await expect(page.getByRole('option')).toHaveText(['币', '名义价值 USDT'])
 })
+
+test('order-ticket-tif: 回放账户的更多设置里有效期只有 GTC，写明原因、不能选；市价单没有这一块', async ({ page }) => {
+  const { pane } = await openTicket(page)
+  // 市价单（默认）没有有效期
+  await expect(pane.getByRole('button', { name: '更多设置' })).toHaveCount(0)
+  await pane.getByRole('button', { name: '限价', exact: true }).click()
+  await pane.getByRole('button', { name: '更多设置' }).click()
+  await expect(pane.getByText('GTC（回放账户只支持 GTC）')).toBeVisible()
+  // 选项来自网关：回放场所只报 GTC，所以没有下拉可选
+  await expect(pane.getByRole('combobox', { name: '有效期' })).toHaveCount(0)
+})

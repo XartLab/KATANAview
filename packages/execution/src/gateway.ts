@@ -3002,12 +3002,14 @@ export function createGateway(deps: GatewayDeps) {
     /** 锁或风险限额的存储读不出来的原因（reduce-only 模式下按锁着处理）；读得出来是 null。 */
     unreadable: unreadableReason,
     /** 装配了哪些场所（trading.watch 推给界面）。 */
-    venues: (): { id: string; source: string; provider?: string; amend: boolean }[] =>
+    venues: (): { id: string; source: string; provider?: string; amend: boolean; tifs: Tif[] }[] =>
       venues.map((item) => ({
         id: item.id,
         source: item.source,
         ...(item.provider === undefined ? {} : { provider: item.provider }),
         amend: item.amendInPlace !== false,
+        // 能选的有效期（#1046）：场所没声明只有 GTC（回放场所）；面板按它出选项，不写死列表
+        tifs: [...(item.tifs ?? ['GTC'])],
       })),
     /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期。 */
     tick() {

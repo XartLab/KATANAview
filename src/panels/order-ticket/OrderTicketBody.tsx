@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
+import type { Tif } from '../../execution/client'
 import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
 import { rememberedQty, rememberQty } from '../kit/last-qty'
 import {
@@ -38,6 +39,7 @@ import {
   entryOf,
   exitsAllowed,
   feeOf,
+  hasTif,
   isOrderType,
   needsPrice,
   needsStop,
@@ -69,6 +71,7 @@ import { ExitRow } from './ExitRow'
 import { LeverageDialog } from './LeverageDialog'
 import { StepField } from './StepField'
 import { TicketEstimate, type EstimateRow } from './TicketEstimate'
+import { MoreSettings } from './MoreSettings'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 
@@ -81,7 +84,8 @@ import { useMarginEstimate, useMarginSetting } from './use-margin-read'
 // 永续的「全仓 20x」两个字都能点，开调杠杆弹层改保证金模式与杠杆（#1043）。
 // 数量一行的标签是单位下拉（永续 / 期货：张、币、名义价值、保证金；现货：币、名义价值），框里写的是当前单位的数，
 // 提交前换回张并向下取整到最小下单量，框下小字写实际会下多少；下面一条 5 档百分比滑块按可用保证金（现货是可用余额）填数量（#1044）。
-// 还没做（第二刀）：「主输入 ⇄ 副读数」、更多设置（有效期）。
+// 限价类订单的「更多设置」里有有效期（#1046）：能选哪些由网关按账户的场所报，回放账户只有 GTC，写成文字、不给下拉。
+// 还没做（第二刀）：「主输入 ⇄ 副读数」。
 
 const MARGIN_KINDS: readonly string[] = ['linear', 'inverse', 'future']
 
@@ -247,6 +251,7 @@ function OrderTicketForm({
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [levering, setLevering] = useState(false)
+  const [pickedTif, setPickedTif] = useState<Tif>('GTC')
   // 命令发给服务、等回答：这期间提交钮置灰，免得连点下两张单
   const [busy, setBusy] = useState(false)
   const spec: TicketSpec | undefined = given ?? specs.get(instrument)
@@ -276,10 +281,14 @@ function OrderTicketForm({
   const blankQty = typed.trim() === ''
   const placed = blankQty ? null : orderContracts(typed, unit, basis, qtyStep)
   const qty = blankQty ? fallbackQty : unit === 'contract' ? typed : (placed?.toFixed() ?? '')
+  // 有效期：选项来自网关报的场所能力；选过的值在换账户后不在选项里就退回 GTC
+  const tifs = host.execution.tifsOf(account)
+  const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
   const draft: TicketDraft = {
     side,
     type,
     qty,
+    tif,
     ...prices,
     takeProfit: exits.takeProfit ? prices.takeProfit : '',
     stopLoss: exits.stopLoss ? prices.stopLoss : '',
@@ -548,6 +557,9 @@ function OrderTicketForm({
         onPct={setPct}
       />
       <TicketEstimate rows={rows} />
+      {hasTif(type) && (
+        <MoreSettings options={tifs} value={tif} onValue={setPickedTif} replay={account.source === 'replay'} />
+      )}
       <section className="kc-ot-exits" aria-label={t`出场`}>
         <h4 className="kc-ot-section">{t`出场`}</h4>
         {!exitsOk && (

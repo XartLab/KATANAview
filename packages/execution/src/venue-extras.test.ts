@@ -94,6 +94,20 @@ describe('有效期 tif', () => {
   })
 })
 
+describe('场所能力 venues()（#1046，面板按它出有效期选项）', () => {
+  it('场所声明的有效期原样报出；没声明只报 GTC', async () => {
+    const declared = await setup({ tifs: ['GTC', 'IOC', 'FOK', 'post_only'] })
+    expect(declared.gateway.venues().find((item) => item.id === 'stub')?.tifs).toEqual([
+      'GTC',
+      'IOC',
+      'FOK',
+      'post_only',
+    ])
+    const plain = await setup({ tifs: undefined })
+    expect(plain.gateway.venues().find((item) => item.id === 'stub')?.tifs).toEqual(['GTC'])
+  })
+})
+
 describe('场所自己的规则 validate', () => {
   it('不合法就拒，台账里没有这张单，场所没有收到', async () => {
     const { gateway, account, sent, orders } = await setup({

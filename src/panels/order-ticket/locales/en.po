@@ -23,6 +23,14 @@ msgstr "{label}: one step up"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
 
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（回放账户只支持 GTC）"
+msgstr "GTC (replay accounts support GTC only)"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（该场所只支持 GTC）"
+msgstr "GTC (this venue supports GTC only)"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "Order"
@@ -102,6 +110,10 @@ msgstr "Sell"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "只做 Maker（post-only）"
+msgstr "Post only (maker)"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -209,6 +221,14 @@ msgstr "Size as a percentage of available funds"
 #: src/panels/order-ticket/DirectionPicker.tsx
 msgid "方向"
 msgstr "Side"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "更多设置"
+msgstr "More settings"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "有效期"
+msgstr "Time in force"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"

@@ -23,6 +23,14 @@ msgstr "{label}加一格"
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（回放账户只支持 GTC）"
+msgstr "GTC（回放账户只支持 GTC）"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "GTC（该场所只支持 GTC）"
+msgstr "GTC（该场所只支持 GTC）"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "下单"
@@ -102,6 +110,10 @@ msgstr "卖出"
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "只做 Maker（post-only）"
+msgstr "只做 Maker（post-only）"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -209,6 +221,14 @@ msgstr "数量占可用额的百分比"
 #: src/panels/order-ticket/DirectionPicker.tsx
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "更多设置"
+msgstr "更多设置"
+
+#: src/panels/order-ticket/MoreSettings.tsx
+msgid "有效期"
+msgstr "有效期"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "未连接本机服务，不能下单。"

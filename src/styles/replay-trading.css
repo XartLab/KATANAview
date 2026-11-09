@@ -619,3 +619,28 @@
 .kc-trade-plus[data-popup-open] {
   border-color: rgba(255, 255, 255, 0.3);
 }
+
+/* 更多设置（#1046）：折叠区，里面一行一项 */
+.kc-ot-more-toggle {
+  all: unset;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--k-text-dim, inherit);
+  padding: 4px 0;
+}
+.kc-ot-more-toggle::before {
+  content: '▸ ';
+}
+.kc-ot-more-toggle[aria-expanded='true']::before {
+  content: '▾ ';
+}
+.kc-ot-more-toggle:focus-visible {
+  outline: 1px solid var(--k-accent, currentColor);
+}
+.kc-ot-more-body {
+  padding: 4px 0 8px;
+}
+.kc-ot-tif-fixed {
+  font-size: 12px;
+  opacity: 0.7;
+}
