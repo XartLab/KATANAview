@@ -1222,23 +1222,20 @@ export function createConsoleController(
   }
 
   /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
-  const withoutAutoName = <W extends { autoName?: unknown }>({ autoName: _auto, ...rest }: W): Omit<W, 'autoName'> =>
-    rest
   const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, newInstance)
     update((current) => ({
       ...current,
-      workspaces: current.workspaces.map((workspace) =>
-        workspace.id === workspaceId
-          ? {
-              // 给了名字就是用户（Agent）起的名：去掉自动名标记，否则界面还按标记显示「工作区 N」（renameWorkspace 同理）。
-              ...(spec.name ? withoutAutoName(workspace) : workspace),
-              layout,
-              ...(spec.name ? { name: spec.name.trim() } : {}),
-              sync: { ...workspace.sync, ...spec.sync },
-            }
-          : workspace,
-      ),
+      workspaces: current.workspaces.map((workspace) => {
+        if (workspace.id !== workspaceId) return workspace
+        // 规格给了名字就是有人写下了名字：去掉自动名标记，不然界面上显示的还是标记翻出来的「工作区 N」（同 renameWorkspace）。
+        const { autoName: _auto, ...named } = workspace
+        return {
+          ...(spec.name ? { ...named, name: spec.name.trim() } : workspace),
+          layout,
+          sync: { ...workspace.sync, ...spec.sync },
+        }
+      }),
     }))
     const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
     // 开着设置栏的那个面板没了，设置栏跟着关。

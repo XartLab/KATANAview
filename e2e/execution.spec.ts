@@ -119,6 +119,7 @@ for (const scope of ['all', 'single'] as const) {
     const cells = (await dataRows(page).last().getByRole('gridcell').allInnerTexts()).map((c) =>
       c.replace(/\s+/g, ' ').trim(),
     )
+    // 账户格是名字加账户牌（#1459：实盘 / 模拟 / 回放写在名字旁边，不混）。
     expect(cells.slice(0, 3)).toEqual(['回放账户 回放', 'SIM1USDT.P', '买入'])
   })
 }

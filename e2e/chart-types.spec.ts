@@ -246,7 +246,7 @@ test('chart-footprint-submenu', async ({ page }) => {
   await openChart(page, {}, { toolbar: true, width: 960 })
   await page.getByRole('button', { name: '图表类型：蜡烛' }).click()
   await page.getByRole('menuitem', { name: /^足迹图 Shift\+K/ }).hover()
-  // 子菜单的名字是 MenuEntries 里给的 aria-label：只有行名「足迹图」，不带快捷键（触发它的那一行才带）。
+  // 子菜单自己带名字「足迹图」（不再取触发它的那一行，那行连着快捷键）。
   const sub = page.getByRole('menu', { name: '足迹图', exact: true })
   await expect(sub.getByRole('menuitemcheckbox')).toHaveText([
     /成交量\s*Alt\s*V/,

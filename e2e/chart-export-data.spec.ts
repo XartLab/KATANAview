@@ -133,7 +133,7 @@ test('chart-export-data-tick-bars', async ({ page }) => {
   expect(rows).toHaveLength(bars.length)
   expect(rows[0][0]).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)
   expect(rows.map((row) => Date.parse(row[0]))).toEqual(bars.map((bar) => bar.time))
-  expect(name).toMatch(/^SIM1USDT-PERP.SIM-/)
+  expect(name).toMatch(/^SIM1USDT-PERP\.SIM-/)
 })
 
 test('chart-export-data-disabled', async ({ page }) => {
