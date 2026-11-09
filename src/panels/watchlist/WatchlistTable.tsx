@@ -253,6 +253,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   // 标准行（照 TradingView）：不带列头，一行只写品种、价格、涨跌。
   const standard = ctx.settings.layout === 'standard'
   const showLogo = ctx.settings.logo !== false
+  const showName = ctx.settings.symbolText === 'name'
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
     (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
   )
@@ -773,7 +774,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 <span className="kc-wl-name">
                   <span className="kc-wl-pair">
                     <span className="kc-wl-pair-text">
-                      {row.base && row.quote ? (
+                      {showName && row.instrument?.name ? (
+                        <b>{row.instrument.name}</b>
+                      ) : row.base && row.quote ? (
                         <>
                           <b>{row.base}</b>
                           {row.quote}

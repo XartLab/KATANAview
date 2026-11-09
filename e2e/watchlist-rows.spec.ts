@@ -202,6 +202,7 @@ test('watchlist-rows-toolbar-one-row', async ({ page }) => {
     '资产类',
     '交易所',
     '市场类型',
+    '商品显示',
     '设置…',
     '自定义工具条…',
   ])

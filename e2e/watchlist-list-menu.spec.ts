@@ -25,12 +25,8 @@ async function openMenu(page: Page) {
 
 test('列表名下拉有 制作副本 重命名 清空列表 新建列表 上传列表', async ({ page }) => {
   await openMenu(page)
-  const names = await page.getByRole('menuitem').allInnerTexts()
   for (const label of ['添加分组', '制作副本', '重命名…', '清空列表…', '新建列表…', '上传列表…', '管理列表…']) {
-    expect(
-      names.some((name) => name.includes(label)),
-      label,
-    ).toBe(true)
+    await expect(page.getByRole('menuitem', { name: label })).toBeVisible()
   }
 })
 
@@ -63,4 +59,31 @@ test('清空列表…：先确认，确认后品种清空', async ({ page }) => 
     .click()
   await page.getByRole('button', { name: '完成' }).click()
   await expect(rows(page)).toHaveCount(0)
+})
+
+// 「⋮」菜单的「商品显示」（照 TradingView 自选 ⋮ 菜单：Logo、商品、名称）：选「名称」，品种列写中文简称，不再是代码。
+test('商品显示：名称让品种列写简称，Logo 开关去掉图标', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: [{ id: 'w-main', name: '主力', items: [{ type: 'symbol', ref: '004997.XSHE' }], sort: null }],
+    width: 414,
+    height: 300,
+    toolbar: true,
+  })
+  const symbolCell = rows(page).first().locator('.kc-wl-symbol')
+  await expect(symbolCell.locator('.kc-wl-pair-text b')).toHaveText('004997')
+  const menu = async () => {
+    await page.getByRole('button', { name: '面板菜单' }).click()
+    await page.getByRole('menuitem', { name: '商品显示' }).hover()
+  }
+  await menu()
+  await page.getByRole('menuitemcheckbox', { name: '名称' }).click()
+  await expect(symbolCell.locator('.kc-wl-pair-text b')).not.toHaveText('004997')
+  await expect(symbolCell.locator('.kc-wl-pair-text b')).toHaveText(/\S+/)
+  await expect(symbolCell.locator('.kc-wl-logo')).toBeVisible()
+  await menu()
+  await page.getByRole('menuitemcheckbox', { name: '显示图标' }).click()
+  await expect(symbolCell.locator('.kc-wl-logo')).toHaveCount(0)
 })
