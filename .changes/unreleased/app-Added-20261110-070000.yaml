@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**The watchlist menus match TradingView more closely.** The list-name menu can duplicate, rename, clear and upload a list; the panel menu has a Symbol display choice (icons on or off, code or name); hovering a row shows an × that removes it; and Alt+Enter flags or unflags the selected symbol.'
+time: 2026-11-10T07:00:00.0000000+08:00
