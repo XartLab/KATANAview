@@ -159,6 +159,7 @@ test('order-ticket-leverage: 永续上点「20x」改到 10x，所需保证金�
   await pane.getByLabel('数量', { exact: true }).fill('2')
   const lever = pane.locator('.kc-ot-leverage')
   await expect(lever).toContainText('全仓')
+  await expect.poll(() => estimateOf(pane, '所需保证金')).toBeGreaterThan(0)
   const before = await estimateOf(pane, '所需保证金')
   const leverage = Number((await lever.getByRole('button').last().innerText()).replace('x', ''))
   expect(before).toBeGreaterThan(0)
@@ -191,4 +192,92 @@ test('order-ticket-leverage-locked: 交易锁着时打开弹层，确定按钮�
   await dialog.getByRole('spinbutton', { name: '杠杆倍数' }).fill('3')
   await dialog.getByRole('spinbutton', { name: '杠杆倍数' }).press('Enter')
   await expect(dialog.getByRole('button', { name: '确定' })).toBeDisabled()
+})
+
+test('order-ticket-qty-pct: 滑块拖到 50%，下单数量 = 可用保证金 × 50% × 杠杆 ÷ 价（向下取整到最小下单量）', async ({
+  page,
+}) => {
+  const { pane, account, last } = await openTicket(page)
+  await page.evaluate(() => window.panelHarness.setOneTap(true))
+  const leverage = Number(
+    (await pane.locator('.kc-ot-leverage').getByRole('button').last().innerText()).replace('x', ''),
+  )
+  // 下单前的可用保证金：向服务问一张单的估算（和面板读的同一个来源）
+  const available = await page.evaluate(
+    async ([id, instrument]) => {
+      const asked = await window.panelHarness.execution.margin.estimate({
+        account: id,
+        instrument,
+        side: 'buy',
+        type: 'market',
+        qty: '1',
+      })
+      if (!asked.ok || !('estimate' in asked) || !asked.estimate.availableBefore) throw new Error('没有可用保证金')
+      return asked.estimate.availableBefore
+    },
+    [account, SIM1] as const,
+  )
+  const slider = pane.getByRole('slider', { name: '数量占可用额的百分比' })
+  await expect(slider).toBeEnabled({ timeout: 10_000 })
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(pane.getByLabel('百分比读数')).toHaveText('50%')
+  const step = 0.00001
+  const expected = (Math.floor((Number(available) * 0.5 * leverage) / last / step + 1e-9) * step).toFixed(5)
+  await expect(pane.getByLabel('数量', { exact: true })).toHaveValue(expected.replace(/\.?0+$/, ''))
+  await pane.getByRole('button', { name: /^买入 SIM1USDT\.P/ }).click()
+  await expect(pane).toContainText('已提交')
+  const [order] = await orders(page, account)
+  expect(Number(order.qty)).toBeCloseTo(Number(expected), 5)
+  // 手动改数量，读数跟着变（落在档位之间）
+  await pane.getByLabel('数量', { exact: true }).fill((Number(expected) / 2).toFixed(5))
+  await expect(pane.getByLabel('百分比读数')).toHaveText('25%')
+})
+
+test('order-ticket-qty-unit: 永续的单位有张 / 币 / 名义价值 / 保证金；按名义价值填，小字写实际下单量，下的单就是它', async ({
+  page,
+}) => {
+  const { pane, account, last } = await openTicket(page)
+  await page.evaluate(() => window.panelHarness.setOneTap(true))
+  const unit = pane.getByRole('combobox', { name: '数量单位' })
+  await unit.click()
+  await expect(page.getByRole('option')).toHaveText(['张', '币', '名义价值 USDT', '保证金 USDT'])
+  await page.getByRole('option', { name: '名义价值 USDT' }).click()
+  // 按 2 倍最新价（约 2 张）的名义价值填：实际下单量是向下取整到最小下单量的张数
+  const notional = (last * 2 + 7).toFixed(2)
+  await pane.getByLabel('数量', { exact: true }).fill(notional)
+  const hint = pane.locator('.kc-ot-qty-hint')
+  await expect(hint).toContainText('实际下单')
+  const shown = Number((await hint.innerText()).match(/实际下单 ([\d.]+) 张/)![1])
+  expect(shown).toBeCloseTo(Number(notional) / last, 4)
+  expect(shown).toBeLessThanOrEqual(Number(notional) / last)
+  await pane.getByRole('button', { name: /^买入 SIM1USDT\.P/ }).click()
+  await expect(pane).toContainText('已提交')
+  const [order] = await orders(page, account)
+  expect(Number(order.qty)).toBe(shown)
+})
+
+test('order-ticket-qty-unit-switch: 切单位把已填的数按价格和杠杆换算；现货的单位里没有「张」和「保证金」', async ({
+  page,
+}) => {
+  const { pane, last } = await openTicket(page)
+  await pane.getByLabel('数量', { exact: true }).fill('2')
+  const leverage = Number(
+    (await pane.locator('.kc-ot-leverage').getByRole('button').last().innerText()).replace('x', ''),
+  )
+  await expect(pane.locator('.kc-ot-leverage')).toBeVisible()
+  await pane.getByRole('combobox', { name: '数量单位' }).click()
+  await page.getByRole('option', { name: '保证金 USDT' }).click()
+  const margin = Number(await pane.getByLabel('数量', { exact: true }).inputValue())
+  expect(margin).toBeCloseTo((2 * last) / leverage, 1)
+  await pane.getByRole('combobox', { name: '数量单位' }).click()
+  await page.getByRole('option', { name: '张' }).click()
+  expect(Number(await pane.getByLabel('数量', { exact: true }).inputValue())).toBeCloseTo(2, 1)
+})
+
+test('order-ticket-qty-unit-spot: 现货的数量单位只有币和名义价值', async ({ page }) => {
+  const { pane } = await openTicket(page, SIM3)
+  await pane.getByRole('combobox', { name: '数量单位' }).click()
+  await expect(page.getByRole('option')).toHaveText(['币', '名义价值 USDT'])
 })

@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { OrderTicketBody } from './OrderTicketBody'
 import { ORDER_TYPES } from '../kit/order-ticket-model'
+import { UNIT_NAMES } from '../kit/order-ticket-qty'
 
 // 下单面板：目录「终端」组的「下单面板」（OpenMarket Trade 面板；订单类型与默认数量照 TradingView Replay Trading，#253）。
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
@@ -17,8 +18,12 @@ const fields: FieldSpec[] = [
     default: '',
     maxLength: 24,
     placeholder: msg`默认`,
-    tip: msg({ message: '空着是品种的默认数量：1，外汇 1000。要是十进制数', context: 'tooltip' }),
+    tip: msg({
+      message: '空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数',
+      context: 'tooltip',
+    }),
   },
+  { key: 'qtyUnit', label: msg`数量单位`, tab: 'order', type: 'enum', default: 'contract', options: UNIT_NAMES },
 ]
 
 export const orderTicketSpec: PanelSpec = {

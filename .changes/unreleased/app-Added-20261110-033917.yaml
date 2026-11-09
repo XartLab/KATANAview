@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Choose the size unit and fill the size with a slider in the order ticket.** The size label is now a drop-down: contracts, coins, notional (USDT) or margin (USDT) on perpetuals and futures, coins or notional on spot. Switching the unit converts what you typed at the current price and leverage, and a note under the box shows the size that will actually be ordered, rounded down to the minimum order size. A five-stop slider (0, 25, 50, 75, 100%) fills the size from your available margin (available balance on spot).'
+time: 2026-11-10T03:39:17.3926934+08:00

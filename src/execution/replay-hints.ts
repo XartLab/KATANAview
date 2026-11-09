@@ -45,6 +45,16 @@ export function appSpecFor(ref: string): InstrumentInput | null {
   }
 }
 
+/**
+ * 品种目录里的最小下单量步长（没有取最小下单量）：回放账户的台账规格里数量步长是 0（服务不校验），面板取整、按 − / + 走一格要用目录的。
+ * 目录里没有（认不得、数据源没连）是 null。
+ */
+export function appQtyStep(ref: string): string | null {
+  const found = knownInstrument(ref)
+  const step = found?.qtyStep ?? found?.minQty
+  return step === undefined || !(step > 0) ? null : decimal(step)
+}
+
 /** 默认下单数量（照 TradingView 帮助中心 Replay Trading：数量默认 1，外汇 1000，2026-10-11 读）。 */
 export const defaultQtyFor = (category: string): string => (category === 'forex' ? '1000' : '1')
 

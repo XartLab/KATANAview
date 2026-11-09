@@ -136,10 +136,25 @@ msgstr "填止盈价，或者关掉止盈"
 msgid "多"
 msgstr "多"
 
+#. placeholder {0}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} {baseName}"
+msgstr "实际下单 {0} {baseName}"
+
+#. placeholder {0}: formatQty(placed.toFixed(), qtyPlaces)
+#. placeholder {1}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} 张 · {1} {baseName}"
+msgstr "实际下单 {0} 张 · {1} {baseName}"
+
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0}"
 msgstr "已提交：{0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "币"
+msgstr "币"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "市价"
@@ -162,6 +177,10 @@ msgid "打开回放交易"
 msgstr "打开回放交易"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "换算不出数量：缺价格，或不足一个最小下单量"
+msgstr "换算不出数量：缺价格，或不足一个最小下单量"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改保证金模式"
 msgstr "改保证金模式"
 
@@ -173,15 +192,19 @@ msgstr "改杠杆"
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "数量"
 
-#. placeholder {0}: spec?.base ?? code
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "数量 · {0}"
-msgstr "数量 · {0}"
+#: src/panels/order-ticket/QtyBlock.tsx
+#: src/panels/order-ticket/spec.tsx
+msgid "数量单位"
+msgstr "数量单位"
+
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "数量占可用额的百分比"
+msgstr "数量占可用额的百分比"
 
 #: src/panels/order-ticket/DirectionPicker.tsx
 msgid "方向"
@@ -238,6 +261,10 @@ msgstr "止盈 {0}"
 msgid "没有在回放"
 msgstr "没有在回放"
 
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "百分比读数"
+msgstr "百分比读数"
+
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "确定"
 msgstr "确定"
@@ -253,8 +280,12 @@ msgstr "空"
 
 #: src/panels/order-ticket/spec.tsx
 msgctxt "tooltip"
-msgid "空着是品种的默认数量：1，外汇 1000。要是十进制数"
-msgstr "空着是品种的默认数量：1，外汇 1000。要是十进制数"
+msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "股"
+msgstr "股"
 
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx

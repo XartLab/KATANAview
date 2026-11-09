@@ -136,10 +136,25 @@ msgstr "Enter a take profit price, or turn take profit off"
 msgid "多"
 msgstr "Long"
 
+#. placeholder {0}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} {baseName}"
+msgstr "Order size: {0} {baseName}"
+
+#. placeholder {0}: formatQty(placed.toFixed(), qtyPlaces)
+#. placeholder {1}: coins.toFixed()
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "实际下单 {0} 张 · {1} {baseName}"
+msgstr "Order size: {0} contracts · {1} {baseName}"
+
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0}"
 msgstr "Submitted: {0}"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "币"
+msgstr "Coin"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "市价"
@@ -162,6 +177,10 @@ msgid "打开回放交易"
 msgstr "Open Replay Trading"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "换算不出数量：缺价格，或不足一个最小下单量"
+msgstr "Can't convert to a size: no price yet, or below the minimum order size"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "改保证金模式"
 msgstr "Change margin mode"
 
@@ -173,15 +192,19 @@ msgstr "Change leverage"
 msgid "改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。"
 msgstr "Change the margin mode and leverage for this instrument. It takes effect through the execution gateway when you confirm."
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/QtyBlock.tsx
 #: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "Qty"
 
-#. placeholder {0}: spec?.base ?? code
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "数量 · {0}"
-msgstr "Quantity · {0}"
+#: src/panels/order-ticket/QtyBlock.tsx
+#: src/panels/order-ticket/spec.tsx
+msgid "数量单位"
+msgstr "Size unit"
+
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "数量占可用额的百分比"
+msgstr "Size as a percentage of available funds"
 
 #: src/panels/order-ticket/DirectionPicker.tsx
 msgid "方向"
@@ -238,6 +261,10 @@ msgstr "Take profit {0}"
 msgid "没有在回放"
 msgstr "Not replaying"
 
+#: src/panels/order-ticket/QtyBlock.tsx
+msgid "百分比读数"
+msgstr "Percentage readout"
+
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "确定"
 msgstr "OK"
@@ -253,8 +280,12 @@ msgstr "Short"
 
 #: src/panels/order-ticket/spec.tsx
 msgctxt "tooltip"
-msgid "空着是品种的默认数量：1，外汇 1000。要是十进制数"
-msgstr "Empty uses the instrument default quantity: 1, or 1000 for forex. Must be a decimal number"
+msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
+msgstr "Empty uses the instrument's default size. It is a number in the unit chosen under \"Size unit\" and must be a decimal"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "股"
+msgstr "Shares"
 
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
