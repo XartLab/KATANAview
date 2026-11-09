@@ -124,7 +124,12 @@ test('chart-alert-line', async ({ page }) => {
   const price = moved.find((item) => item.id === ids[0])!.price
   expect(price).toBeGreaterThan(level)
   expect(moved.find((item) => item.id === ids[1])!.price).toBe(stopped)
+  // 拖完线要重画到新价：等画到了再悬停（线是异步重画的，不等就悬停在旧位置的空处）。
+  await lineDrawn(page, price)
   const now = await pagePoint(page, price)
+  // 先悬停、等到光标变成可拖，再双击：命中线靠悬停那一帧算出来，帧由假时钟驱动，不等就双击会落在没命中的空处。
+  await page.mouse.move(now.x, now.y)
+  await expect(overlay).toHaveCSS('cursor', 'ns-resize')
   await page.mouse.dblclick(now.x, now.y)
   await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id: ids[0] }])
 })
@@ -163,7 +168,10 @@ test('chart-alert-channel', async ({ page }) => {
   const alert = await page.evaluate((key) => window.panelHarness.alerts().alerts.find((item) => item.id === key)!, id)
   expect(alert.upper).toBeGreaterThan(upper)
   expect(alert.price).toBe(lower)
+  await lineDrawn(page, alert.upper!)
   const now = await pagePoint(page, alert.upper!)
+  await page.mouse.move(now.x, now.y)
+  await expect(overlay).toHaveCSS('cursor', 'ns-resize')
   await page.mouse.dblclick(now.x, now.y)
   await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id }])
 })
