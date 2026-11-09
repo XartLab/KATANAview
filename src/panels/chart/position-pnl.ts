@@ -26,6 +26,11 @@ export const PNL_UNITS: readonly (readonly [PnlUnit, Text])[] = [
 ]
 export const isPnlUnit = (value: unknown): value is PnlUnit =>
   value === 'money' || value === 'ticks' || value === 'percent' || value === 'hidden'
+/** 点仓位标签切到的下一个单位（照 PNL_UNITS 的次序循环：金额 → 跳数 → 百分比 → 隐藏 → 金额）。 */
+export const nextPnlUnit = (unit: PnlUnit): PnlUnit => {
+  const at = PNL_UNITS.findIndex(([id]) => id === unit)
+  return PNL_UNITS[(at + 1) % PNL_UNITS.length][0]
+}
 
 export type PnlText = { text: string; tone: 'up' | 'down' | null }
 export const NO_PNL: PnlText = { text: '—', tone: null }

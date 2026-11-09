@@ -242,4 +242,37 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     // 名字只在标签条里写一次：轴上的价格标签不带名字（带了会向左伸出来盖住 ✕）
     expect(calls.filter((call) => call.op === 'fillText' && call.args[0] === '多 1')).toHaveLength(1)
   })
+  it('tagOffset 把靠右的标签条往左挪；tagClickable 点名字块与第二段命中「线 id:tag」，仍能拖；tagBackground 是第二段的底色', () => {
+    const make = (extra: Record<string, unknown>) =>
+      priceLine({
+        price: 100,
+        color: '#ff00aa',
+        id: 'position',
+        draggable: 'out',
+        tag: true,
+        title: '多 1',
+        body: '+5',
+        closable: true,
+        tagAlign: 'right',
+        ...extra,
+      })
+    const span = (line: ReturnType<typeof priceLine>, id: string) => {
+      const view = frame([line.primitive])
+      drawMain(recorder().ctx, view)
+      const y = view.price.yOf(100)
+      return Array.from({ length: 400 }, (_, x) => x).filter((x) => line.primitive.hitTest!(x, y)?.id === id)
+    }
+    const plain = span(make({}), 'position:close')
+    const moved = span(make({ tagOffset: 80 }), 'position:close')
+    expect(plain.at(-1)! - moved.at(-1)!).toBe(80)
+    const clickable = make({ tagClickable: true, tagBackground: '#123456' })
+    const tag = span(clickable, 'position:tag')
+    expect(tag.length).toBeGreaterThan(20)
+    const view = frame([clickable.primitive])
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    expect(clickable.primitive.hitTest!(tag[0], view.price.yOf(100))).toMatchObject({ cursor: 'ns-resize' })
+    expect(clickable.primitive.hitTest!(tag[0], view.price.yOf(100))?.drag).toBeDefined()
+    expect(calls.some((call) => call.op === 'fill' && call.fill === '#123456')).toBe(true)
+  })
 })

@@ -1726,13 +1726,33 @@ msgid "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起�
 msgstr "For bars built from ticks: how many days of ticks to load; today counts from 00:00 (UTC) (the same setting as Days to load in Settings › Source)"
 
 #: src/panels/chart/spec.tsx
+msgid "仓位亏损色"
+msgstr "Position loss color"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位标签偏移"
+msgstr "Position label offset"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位标签底色"
+msgstr "Position label background"
+
+#: src/panels/chart/spec.tsx
 msgid "仓位盈亏显示"
 msgstr "Position PnL display"
 
 #: src/panels/chart/spec.tsx
+msgid "仓位盈利色"
+msgstr "Position profit color"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位线"
+msgstr "Position line"
+
+#: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
-msgstr "PnL on the position line: money, ticks (price difference / tick size) or percentage (price difference / entry price)."
+msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。"
+msgstr "P&L on the position line: money, ticks (price move ÷ tick size) or percent (price move ÷ average entry price). Clicking the position label on the chart also cycles through them."
 
 #: src/panels/chart/trade-actions.ts
 msgid "仓位线不能改价"
@@ -1742,6 +1762,15 @@ msgstr "Position lines cannot be repriced"
 msgctxt "tooltip"
 msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
 msgstr "The ⇅ on the left of the position line reverses the position with one click; with one-click trading off it asks for confirmation first."
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "仓位线的标签条离价格轴再挪开多少像素。"
+msgstr "How many pixels the position line label moves away from the price axis."
+
+#: src/panels/chart/spec.tsx
+msgid "仓位线颜色"
+msgstr "Position line color"
 
 #: src/panels/chart/spec.tsx
 msgid "仓位账户"
@@ -3048,14 +3077,14 @@ msgstr "Step forward one bar"
 msgid "前进一根（一个回放周期：{0}） {1}"
 msgstr "Step forward one bar (one replay step: {0}) {1}"
 
-#: src/panels/chart/MyScripts.tsx
-msgid "副图"
-msgstr "Own pane"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "indicator.placement.pane.title"
 msgstr "Pane"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "副图"
+msgstr "Own pane"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3951,15 +3980,15 @@ msgctxt "TPO 周期"
 msgid "周"
 msgstr "Week"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-#: src/panels/chart/IntervalInputDialog.tsx
-msgid "周期"
-msgstr "Interval"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.cycles.title"
 msgstr "Cycles"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/IntervalInputDialog.tsx
+msgid "周期"
+msgstr "Interval"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4201,6 +4230,11 @@ msgstr "Volume On The Chart"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
+msgid "图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。"
+msgstr "Whether the chart draws the position line (with its label, ⇅ and ✕). Take profit, stop loss and order lines are not affected."
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "Draws the ledger executions of this instrument on the chart: buys as blue up arrows, sells as red down arrows (as in TradingView Trading → Executions)."
 
@@ -4245,23 +4279,23 @@ msgstr "Docks a readout column on the right of the chart: the open, high, low an
 msgid "图型"
 msgstr "Chart type"
 
-#: src/panels/chart/FontIconPicker.tsx
-msgid "图标"
-msgstr "Icons"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.icon.title"
 msgstr "Icon"
 
 #: src/panels/chart/FontIconPicker.tsx
-#: src/panels/chart/object-rows.ts
-msgid "图标与表情"
-msgstr "Icons & emoji"
+msgid "图标"
+msgstr "Icons"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.glyphs.title"
+msgstr "Icons & emoji"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/object-rows.ts
+msgid "图标与表情"
 msgstr "Icons & emoji"
 
 #: src/panels/chart/DrawingImageDialog.tsx
@@ -5611,6 +5645,10 @@ msgstr "Opening range fill"
 #: src/panels/chart/symbol-info.ts
 msgid "开盘集合竞价"
 msgstr "Opening auction"
+
+#: src/panels/chart/spec.tsx
+msgid "开着交易面板时显示"
+msgstr "Show when the trading panel is on"
 
 #: src/panels/chart/trade-overlay.ts
 msgid "开空"
@@ -9210,13 +9248,6 @@ msgstr "Type"
 msgid "study.pivots.input.type"
 msgstr "Type"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-#: src/panels/chart/FontIconPicker.tsx
-#: src/panels/chart/LineEndSelect.tsx
-#: src/panels/chart/shared.ts
-msgid "箭头"
-msgstr "Arrow"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.arrows.title"
@@ -9230,6 +9261,13 @@ msgstr "Arrow"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.arrow-line.title"
+msgstr "Arrow"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/LineEndSelect.tsx
+#: src/panels/chart/shared.ts
+msgid "箭头"
 msgstr "Arrow"
 
 #. js-lingui-explicit-id
@@ -9358,10 +9396,6 @@ msgstr "Extend line left"
 msgid "线型"
 msgstr "Line style"
 
-#: src/panels/chart/WidthPopover.tsx
-msgid "线宽"
-msgstr "Line width"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.lineWidth"
@@ -9385,6 +9419,10 @@ msgstr "Line width"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.visible-average-price.input.width"
+msgstr "Line width"
+
+#: src/panels/chart/WidthPopover.tsx
+msgid "线宽"
 msgstr "Line width"
 
 #: src/panels/chart/axis-values.ts
@@ -10150,13 +10188,13 @@ msgstr "Backfill stopped at the 100,000-bar limit; earlier bars were not loaded"
 msgid "补历史没成（{0}）"
 msgstr "Backfill failed ({0})"
 
-#: src/panels/chart/FontIconPicker.tsx
-msgid "表情"
-msgstr "Emoji"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.emoji.title"
+msgstr "Emoji"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "表情"
 msgstr "Emoji"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -10355,14 +10393,14 @@ msgstr "Currency"
 msgid "study.mass-index.title"
 msgstr "Mass Index"
 
-#: src/panels/chart/FontIconPicker.tsx
-msgid "贴图"
-msgstr "Stickers"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.sticker.title"
 msgstr "Sticker"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "贴图"
+msgstr "Stickers"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
