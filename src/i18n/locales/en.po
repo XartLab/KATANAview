@@ -7943,6 +7943,11 @@ msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.flag.name"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"

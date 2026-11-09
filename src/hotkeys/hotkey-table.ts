@@ -619,6 +619,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Shift+F10', 'ContextMenu'],
   },
+  // 标记 / 取消标记（照 TradingView 自选右键菜单「标记/取消标记」的 Alt + ↵，2026-11-10 读自 cn.tradingview.com）。
+  {
+    id: 'watchlist.flag',
+    title: () => i18n._({ id: 'hotkey.watchlist.flag.name', message: '标记 / 取消标记所选' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Alt+Enter'],
+  },
   // 手动排顺序（#704）：照 OpenMarket 自选的 Alt+Up / Alt+Down 与 WAI-ARIA APG 的 Rearrangeable Listbox（2026-10-26 读）。
   {
     id: 'watchlist.moveUp',

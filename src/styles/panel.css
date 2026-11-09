@@ -3265,6 +3265,37 @@ button.kc-object-name:hover {
 .kc-wl-row:hover {
   background: rgba(255, 255, 255, 0.035);
 }
+/* 悬停行尾的「×」：盖在最后一格右端，只在指针停在行上时出现。 */
+.kc-wl-row {
+  position: relative;
+}
+.kc-wl-remove {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-100);
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-wl-remove svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-wl-remove:hover {
+  color: var(--ink-100);
+}
+.kc-wl-row:hover .kc-wl-remove {
+  display: inline-flex;
+}
 .kc-wl-row.is-selected {
   background: rgba(255, 255, 255, 0.075);
 }

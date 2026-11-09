@@ -87,3 +87,35 @@ test('商品显示：名称让品种列写简称，Logo 开关去掉图标', asy
   await page.getByRole('menuitemcheckbox', { name: '显示图标' }).click()
   await expect(symbolCell.locator('.kc-wl-logo')).toHaveCount(0)
 })
+
+// 悬停行尾的「×」（照 TradingView 自选）：指针不在行上看不见；停上去出现在行尾；点它移除这一行，不触发开图。
+test('悬停行尾出现 ×，点它移除这一行', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(), width: 414, height: 300 })
+  await expect(rows(page)).toHaveCount(2)
+  const first = rows(page).first()
+  const remove = first.getByRole('button', { name: /^从列表移除/, includeHidden: true })
+  await expect(remove).toBeHidden()
+  await first.hover()
+  await expect(remove).toBeVisible()
+  const [row, button] = await Promise.all([first.boundingBox(), remove.boundingBox()])
+  expect(button!.x + button!.width).toBeGreaterThan(row!.x + row!.width - 12)
+  expect(button!.y).toBeGreaterThanOrEqual(row!.y)
+  expect(button!.y + button!.height).toBeLessThanOrEqual(row!.y + row!.height)
+  await remove.click()
+  await expect(rows(page)).toHaveCount(1)
+  await expect(page.locator('.kc-wl-row[data-ref="SIM1USDT-PERP.SIM"]')).toHaveCount(0)
+})
+
+// Alt+Enter 标记 / 取消标记（TradingView 自选右键菜单「标记/取消标记」旁写的键）：键盘所在的那一行画红旗，再按一次摘掉。
+test('Alt+Enter 标记与取消标记键盘所在的行', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(), width: 414, height: 300 })
+  await expect(rows(page)).toHaveCount(2)
+  await rows(page).first().click()
+  await page.getByRole('grid').focus()
+  await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(0)
+  await page.keyboard.press('Alt+Enter')
+  await expect(rows(page).first().locator('.kc-wl-flag.is-flag-red')).toBeVisible()
+  await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(1)
+  await page.keyboard.press('Alt+Enter')
+  await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(0)
+})
