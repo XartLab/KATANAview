@@ -7945,7 +7945,7 @@ msgstr "A tag needs a name (1 to 64 characters)"
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.flag.name"
-msgstr ""
+msgstr "Flag or unflag selected"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
