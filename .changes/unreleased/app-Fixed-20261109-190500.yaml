@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Keyboard focus returns to the panel menu after you close what it opened.** Open Settings (or another dialog) from a panel's ⋮ menu, press Esc, and focus now goes back to the ⋮ button instead of being lost, so keyboard users can carry on from where they were."
+time: 2026-11-09T19:05:00Z
