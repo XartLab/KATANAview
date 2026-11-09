@@ -125,7 +125,7 @@ test.describe('仓位簿', () => {
     expect(head[COL.name]).toContain('SIM1USDT.P')
     expect(head[COL.name]).toContain('×2 账户')
     expect(head[COL.name]).toContain('含模拟')
-    expect(head[COL.size]).toBe('1.010')
+    expect(head[COL.size]).toBe('多 1.010')
     expect(head[COL.inflight]).toBe('+0.020')
     await expect(rows(page).first()).toHaveAttribute('aria-expanded', 'false')
 
@@ -137,8 +137,8 @@ test.describe('仓位簿', () => {
     const replay = await cells(rows(page).nth(2))
     expect(manual[COL.name]).toBe('A 主账户')
     expect(replay[COL.name]).toBe('B 回放账户 回放')
-    expect([manual[COL.size], manual[COL.inflight]]).toEqual(['1.000', ''])
-    expect([replay[COL.size], replay[COL.inflight]]).toEqual(['0.010', '+0.020'])
+    expect([manual[COL.size], manual[COL.inflight]]).toEqual(['多 1.000', ''])
+    expect([replay[COL.size], replay[COL.inflight]]).toEqual(['多 0.010', '+0.020'])
     // 点分组行同时让联动的图换到这个品种
     expect(await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'symbol'))).toEqual([
       { type: 'symbol', symbol: SIM1 },

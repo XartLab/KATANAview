@@ -2,6 +2,7 @@
 import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import {
+  dec,
   formatAmount,
   formatAvgPrice,
   formatMoneyAmount,
@@ -67,11 +68,33 @@ export function moneyText(list: readonly Money[] | null, showCurrency: boolean, 
   return list.map((money) => write(money) + (showCurrency ? ` ${money.currency}` : '')).join('；')
 }
 
-/** 持仓 / 可卖：两数相等只写一个；非品种的分组行写持仓数。 */
+/** 多空：持仓数量的符号；0（只有在途的行）不分方向。 */
+const sideOf = (qty: string): 'long' | 'short' | null => {
+  const value = dec(qty)
+  return value.isZero() ? null : value.gt(0) ? 'long' : 'short'
+}
+
+/**
+ * 持仓 / 可卖：方向加数量，「多 3」「空 3」（ATAS Positions 的 Size 写 LONG 3，2026-10-17 实测 #349；TradingView 另有 Side 列，我们并进一格）。
+ * 两数相等只写一个，可卖不同时「多 3 / 2」；非品种的分组行写持仓数。
+ */
 export function sizeText(row: BookRow): string {
   if (row.qty === null) return t`${plural(row.holdings, { other: '# 仓位' })}`
-  if (row.avail === null || row.avail === row.qty) return formatQty(row.qty, row.qtyPlaces)
-  return `${formatQty(row.qty, row.qtyPlaces)} / ${formatQty(row.avail, row.qtyPlaces)}`
+  const side = sideOf(row.qty)
+  const held = formatQty(dec(row.qty).abs().toFixed(), row.qtyPlaces)
+  const size =
+    row.avail === null || row.avail === row.qty
+      ? held
+      : `${held} / ${formatQty(dec(row.avail).abs().toFixed(), row.qtyPlaces)}`
+  if (side === null) return size
+  const name = side === 'long' ? t`多` : t`空`
+  return `${name} ${size}`
+}
+
+/** 仓位格的字色：多头涨色、空头跌色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
+export const sizeTone = (row: BookRow): 'up' | 'down' | undefined => {
+  const side = row.qty === null ? null : sideOf(row.qty)
+  return side === null ? undefined : side === 'long' ? 'up' : 'down'
 }
 
 /** 在途：净数量（买正卖负）；没有写空，不写 0。 */
@@ -180,6 +203,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     kind: 'number',
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
+    tone: sizeTone,
     title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? t`仓位 / 可卖` : undefined),
   },
   {

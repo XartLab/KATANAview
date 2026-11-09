@@ -187,6 +187,10 @@ msgstr "In flight"
 msgid "均价"
 msgstr "Avg price"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "多"
+msgstr "Long"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "展开"
 msgstr "Expand"
@@ -296,6 +300,10 @@ msgstr "View"
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角 {view}"
 msgstr "View {view}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "空"
+msgstr "Short"
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing

@@ -187,6 +187,10 @@ msgstr "在途"
 msgid "均价"
 msgstr "均价"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "多"
+msgstr "多"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "展开"
 msgstr "展开"
@@ -296,6 +300,10 @@ msgstr "视角"
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角 {view}"
 msgstr "视角 {view}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "空"
+msgstr "空"
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing

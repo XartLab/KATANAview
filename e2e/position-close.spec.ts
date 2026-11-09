@@ -139,7 +139,7 @@ test.describe('仓位簿的平仓', () => {
     const rowPnl = cellTexts[5].replace(/\s*估算$/, '')
     // 位数是看得见的：浮盈按 USDT 的 2 位，数量按步长 0.001 的 3 位
     expect(rowPnl).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
-    expect(cellTexts[1]).toBe('0.010')
+    expect(cellTexts[1]).toBe('多 0.010')
     await closeBtn(replay).click()
     const confirm = dialog(page, '平仓')
     await expect(confirm).toBeVisible()

@@ -182,9 +182,9 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
   ).resolves.toEqual(['代码 · 名称', '仓位 / 可卖', '在途', '均价', '现价', '浮盈', '市值', '权重', '操作'])
   // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、市值、权重
   const btc = await cellsAt(0)
-  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1.000', '', '100.0', '—', '—', '—', '—'])
+  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '多 1.000', '', '100.0', '—', '—', '—', '—'])
   const btcChild = await cellsAt(1)
-  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1.000'])
+  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '多 1.000'])
   // 行尾只有一个 ✕，没有文字
   expect(btcChild.slice(8)).toEqual([''])
   // 模拟行情在连着：SIM1 有价格，浮盈是数字（带「估算」），不是「—」（最新价经服务异步到，等它到）

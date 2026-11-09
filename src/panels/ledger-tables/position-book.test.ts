@@ -261,7 +261,7 @@ describe('在途', () => {
     expect([first.qty, first.inflight, first.flightOrders]).toEqual(['3', '2', 1])
     expect([second.qty, second.inflight]).toEqual(['1', '-1'])
     expect([inflightText(first), inflightText(second)]).toEqual(['+2', '−1'])
-    expect(sizeText(first)).toBe('3')
+    expect(sizeText(first)).toBe('多 3')
   })
 
   it('只有在途、还没有仓位的品种也有一行：仓位 0，价格与盈亏是空的', () => {
@@ -291,7 +291,7 @@ describe('可卖量', () => {
   it('没有交收规则时等于仓位，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
     expect(row.avail).toBe('4800')
-    expect(sizeText(row)).toBe('4,800')
+    expect(sizeText(row)).toBe('多 4,800')
   })
 
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
@@ -300,7 +300,11 @@ describe('可卖量', () => {
       sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
     })
     const [head, first, second] = flat(input, 'symbol')
-    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual(['4,800 / 4,000', '3,000', '1,800 / 1,000'])
+    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual([
+      '多 4,800 / 4,000',
+      '多 3,000',
+      '多 1,800 / 1,000',
+    ])
   })
 })
 
@@ -653,11 +657,11 @@ describe('位数：价格、均价、数量带千分位，价格照品种精度�
         'symbol',
       )
     const [btc, eth] = stepped('0.001').filter((row) => row.kind === 'group')
-    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['1,234.500', '0.037', '+0.500'])
+    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['多 1,234.500', '多 0.037', '+0.500'])
     const [unknownBtc, unknownEth] = stepped('0').filter((row) => row.kind === 'group')
     expect([sizeText(unknownBtc), sizeText(unknownEth), inflightText(unknownBtc)]).toEqual([
-      '1,234.5',
-      '0.03715228',
+      '多 1,234.5',
+      '多 0.03715228',
       '+0.5',
     ])
   })
