@@ -14,7 +14,7 @@ import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistS
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
 // 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。分组（#468）的显示与拖放落点也在这里。
 
-export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding'] as const
+export const COLUMN_IDS = ['symbol', 'price', 'changeAbs', 'change', 'volume', 'oi', 'funding'] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
 /** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
@@ -28,6 +28,8 @@ export type WatchRow = {
   category: AssetClass | null
   precision: number | null
   data: Quote24h | null
+  /** 品种目录里的这个品种（延迟标记、开休市要用）；目录里没有时没有。 */
+  instrument?: Instrument
   /** 板块与风险标记：品种名后的徽标要用（badgesOf）。 */
   board?: Board
   flags?: readonly InstrumentFlag[]
@@ -47,6 +49,7 @@ export function watchRow(ref: string, instrument: Instrument | undefined, data: 
     category: instrument?.category ?? null,
     precision: instrument?.precision ?? null,
     data,
+    instrument,
     board: instrument?.board,
     flags: instrument?.flags,
   }
@@ -69,6 +72,16 @@ export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchR
   )
 }
 
+/**
+ * 24 小时涨跌额：由 last 和涨跌幅倒推（last − last / (1 + 涨跌幅)），跟同一行显示的涨跌幅对得上；
+ * 不用 prevClose：它是交易所口径的昨收（涨跌停的基准），跟 24 小时涨跌幅不是同一个基准。涨跌幅是 −100% 或更低时算不出，是 null。
+ */
+export function changeAmount(data: Quote24h): number | null {
+  const base = 1 + data.changePercent / 100
+  if (!(base > 0)) return null
+  return data.last - data.last / base
+}
+
 /** 排序用的值；没有的是 null。资金费率只有永续有。 */
 function sortValue(row: WatchRow, column: string): number | string | null {
   const data = row.data
@@ -77,6 +90,8 @@ function sortValue(row: WatchRow, column: string): number | string | null {
       return row.code
     case 'price':
       return data?.last ?? null
+    case 'changeAbs':
+      return data ? changeAmount(data) : null
     case 'change':
       return data?.changePercent ?? null
     case 'volume':
@@ -184,6 +199,10 @@ export const formatPrice = (value: number | undefined, precision: number | null)
           ? { maximumSignificantDigits: 6 }
           : { minimumFractionDigits: precision, maximumFractionDigits: precision },
       )
+
+/** 涨跌额：带符号，位数同价格。 */
+export const formatChangeAmount = (value: number | null, precision: number | null) =>
+  value === null ? DASH : `${value > 0 ? '+' : ''}${formatPrice(value, precision)}`
 
 export const formatChange = (value: number | undefined) =>
   value === undefined ? DASH : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`

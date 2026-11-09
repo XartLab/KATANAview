@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Watchlist rows are denser and easier to scan.** Each symbol is one 30px line (the exchange name moves to a hover hint) with last price, change and change % as the default columns; 24h turnover, open interest and funding are optional. The last digit of the price is coloured by direction, and symbols show a small D or R badge when the quote is delayed or real-time, plus a dot for open or closed markets. The toolbar is one row (list name, add, menu); search, hot lists and the asset, exchange and market-type filters now live in the panel menu.'
+time: 2026-11-10T04:43:44.5572762+08:00

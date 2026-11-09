@@ -2,7 +2,7 @@
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Search, X } from 'lucide-react'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
@@ -13,6 +13,7 @@ import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/wa
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
+import { filterLabel, filterValue, type FilterKind } from './watchlist-filters'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 
@@ -30,11 +31,22 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const directory = useDirectory(connections)
   const live = useLiveQuotes(refs, connections)
   const anyOn = anyConnected(connections)
-  const [text, setText] = useState('')
+  const [typed, setText] = useState('')
+  // 搜索框默认收着（在「⋮」菜单里打开）；收着时搜过的字不再筛。
+  const searchOpen = ctx.settings.search === true
+  const text = searchOpen ? typed : ''
+  const searchInput = useRef<HTMLInputElement>(null)
   // 提示记着是哪个列表的：换了列表，上一句就不显示了。
   const [said, setSaid] = useState<{ list: string; text: string; bad: boolean } | null>(null)
   const message = said?.list === list.id ? said : null
   const table = useRef<HTMLDivElement>(null)
+
+  // 菜单关上后焦点会回到「⋮」按钮：等它回去以后再把焦点放进搜索框。
+  useEffect(() => {
+    if (!searchOpen) return
+    const timer = setTimeout(() => searchInput.current?.focus(), 0)
+    return () => clearTimeout(timer)
+  }, [searchOpen])
 
   const rowOf = (ref: string) => {
     // 数据源断开了，留着的旧价不算。
@@ -61,11 +73,20 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     setText('')
     for (const key of ['assetClass', 'venue', 'product']) ctx.dispatch({ type: 'set', key, value: 'all' })
   }
+  const closeSearch = () => {
+    setText('')
+    ctx.dispatch({ type: 'set', key: 'search', value: false })
+  }
+  // 筛选收进了「⋮」菜单，工具条上不再有亮着的 chip：筛着的时候这里写一行，免得不知道为什么少了行。
+  const activeFilters = (['assetClass', 'venue', 'product'] as FilterKind[]).filter(
+    (kind) => filterValue(ctx, kind) !== 'all',
+  )
   const addSymbols = () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id })
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape' && text) {
+    if (event.key === 'Escape') {
       event.stopPropagation()
-      setText('')
+      if (text) setText('')
+      else closeSearch()
     }
     // 往下进表：接着用上下键挑。
     if (event.key === 'ArrowDown') {
@@ -116,21 +137,30 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         </div>
       )}
-      <label className="kc-wl-search">
-        <Search aria-hidden="true" />
-        <input
-          aria-label={t`在「${listName}」里搜索`}
-          placeholder={t`搜索品种…`}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={onSearchKey}
-        />
-        {text && (
-          <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
+      {searchOpen && (
+        <label className="kc-wl-search">
+          <Search aria-hidden="true" />
+          <input
+            ref={searchInput}
+            aria-label={t`在「${listName}」里搜索`}
+            placeholder={t`搜索品种…`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onSearchKey}
+          />
+          <button type="button" aria-label={t`关闭搜索`} onClick={closeSearch}>
             <X />
           </button>
-        )}
-      </label>
+        </label>
+      )}
+      {activeFilters.length > 0 && (
+        <div className="kc-wl-note kc-wl-filters" role="status">
+          <span>{t`已筛选：${activeFilters.map((kind) => filterLabel(ctx, kind)).join(' · ')}`}</span>
+          <Button size="sm" onClick={clearFilters}>
+            {t`清除筛选`}
+          </Button>
+        </div>
+      )}
       <div className="kc-wl-body">{content}</div>
       {ctx.instance.group === null && refs.length > 0 && (
         <p className="kc-wl-note is-foot">

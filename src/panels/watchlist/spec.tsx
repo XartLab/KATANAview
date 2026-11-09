@@ -4,7 +4,7 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
-import { Flame, Plus, Settings } from 'lucide-react'
+import { Flame, Plus } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -20,7 +20,8 @@ import { WatchlistView } from './WatchlistView'
 // 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
 // 多个列表、增删品种、价格 / 24h 涨跌 / 24h 成交额 / 市场类型字母、持仓量与资金费率（数据源没有就是「—」）、价格闪烁、
 // 点列头排序（按列表各自记住）、键盘、多选、联动开图、筛选 chip。列表跟账户走（kit/watchlists.ts），面板只记显示哪一个。
-// 工具条就是 OpenMarket 的控制条：列表、筛选 chip、添加、齿轮。
+// 工具条收成一行（#1098，照 TradingView 自选的控制条：列表名下拉、添加、更多）：联动点、列表名、「+」，右边是面板的「⋮」；
+// 搜索、热门榜、三个筛选都收进「⋮」（menuOnly），窗格头上本来就有「最大化」。设置在「⋮」里，不再另放齿轮。
 
 const fields: FieldSpec[] = [
   {
@@ -33,7 +34,7 @@ const fields: FieldSpec[] = [
       ['comfortable', msg`宽松`],
       ['compact', msg`紧凑`],
     ],
-    tip: msg({ message: '宽松：名字下面写交易所；紧凑：一行一个品种', context: 'tooltip' }),
+    tip: msg({ message: '行的高矮，一行一个品种；交易所名在悬停提示里', context: 'tooltip' }),
   },
   {
     key: 'layout',
@@ -86,6 +87,8 @@ const fields: FieldSpec[] = [
   },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
   { key: 'list', label: msg`列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
+  // 搜索框默认收着，在「⋮」菜单里打开（照 TradingView 自选的控制条：列表名、添加、全屏、更多，没有搜索框）；搜的字不存。
+  { key: 'search', label: msg`搜索框`, tab: 'view', type: 'bool', default: false },
   {
     key: 'assetClass',
     label: msg`资产类`,
@@ -116,10 +119,11 @@ const fields: FieldSpec[] = [
 ]
 
 const columns: ColumnSpec[] = [
-  { id: 'symbol', label: msg`品种`, width: 180, fixed: true },
-  { id: 'price', label: msg`价格`, width: 110, align: 'right' },
-  { id: 'change', label: msg`24h 涨跌`, width: 90, align: 'right' },
-  { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right' },
+  { id: 'symbol', label: msg`品种`, width: 220, fixed: true },
+  { id: 'price', label: msg`最新价`, width: 110, align: 'right' },
+  { id: 'changeAbs', label: msg`涨跌`, width: 90, align: 'right' },
+  { id: 'change', label: msg`涨跌%`, width: 90, align: 'right' },
+  { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right', visible: false },
   { id: 'oi', label: msg`持仓量`, width: 100, align: 'right', visible: false },
   { id: 'funding', label: msg`资金费率`, width: 90, align: 'right', visible: false },
 ]
@@ -131,6 +135,7 @@ const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
   id: kind,
   label,
   side: 'left',
+  menuOnly: true,
   available: (ctx) => !showingHot(ctx),
   render: (ctx) => <WatchlistFilterTool ctx={ctx} kind={kind} />,
   // ⋮ 菜单里没法读列表，交易所列全部。
@@ -155,9 +160,24 @@ const tools: ToolSpec[] = [
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`列表…`, onSelect: () => ctx.openPanelDialog('lists') }),
   },
   {
+    id: 'search',
+    label: msg`搜索品种`,
+    side: 'left',
+    menuOnly: true,
+    available: (ctx) => !showingHot(ctx),
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'item',
+      label: t`搜索品种…`,
+      checked: ctx.settings.search === true,
+      onSelect: () => ctx.dispatch({ type: 'set', key: 'search', value: ctx.settings.search !== true }),
+    }),
+  },
+  {
     id: 'hot',
     label: msg`热门榜`,
     side: 'left',
+    menuOnly: true,
     render: (ctx) => (
       <ToolButton
         label={t`热门榜`}
@@ -190,21 +210,6 @@ const tools: ToolSpec[] = [
       </ToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`添加品种…`, onSelect: () => addSymbols(ctx) }),
-  },
-  {
-    id: 'settings',
-    label: msg`设置`,
-    side: 'right',
-    render: (ctx) => (
-      <ToolButton
-        label={t`设置`}
-        title={t({ message: '表格设置：列、行距', context: 'tooltip' })}
-        onClick={() => ctx.toggleSettings()}
-      >
-        <Settings />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 

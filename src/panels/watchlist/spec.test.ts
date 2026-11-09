@@ -27,13 +27,14 @@ function fakeCtx(settings: Record<string, string> = {}) {
 }
 
 describe('自选的面板契约', () => {
-  it('列照 OpenMarket：品种（固定）、价格、24h 涨跌、24h 成交额；持仓量、资金费率默认不显示', () => {
+  it('默认列照 TradingView 自选（#1098）：品种（固定）、最新价、涨跌、涨跌%；成交额、持仓量、资金费率可选，默认不显示', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(columns.map((column) => [column.id, column.visible])).toEqual([
       ['symbol', true],
       ['price', true],
+      ['changeAbs', true],
       ['change', true],
-      ['volume', true],
+      ['volume', false],
       ['oi', false],
       ['funding', false],
     ])
@@ -49,6 +50,7 @@ describe('自选的面板契约', () => {
       summary: true,
       summaryStat: 'avg',
       list: '',
+      search: false,
       assetClass: 'all',
       venue: 'all',
       product: 'all',
@@ -59,6 +61,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
       'summaryStat',
       'list',
+      'search',
       'assetClass',
       'venue',
       'hot',
@@ -67,16 +70,23 @@ describe('自选的面板契约', () => {
     ])
   })
 
-  it('工具条照 OpenMarket 的控制条：联动、列表、三个筛选 chip、添加、齿轮；列表与联动不能隐藏', () => {
+  it('工具条收成一行（#1098）：联动、列表名、添加；搜索、热门榜、三个筛选只在「⋮」菜单里；列表与联动不能隐藏', () => {
     expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual([
       'group',
       'list',
+      'search',
       'hot',
       'assetClass',
       'venue',
       'product',
       'add',
-      'settings',
+    ])
+    expect(watchlistSpec.tools?.filter((tool) => tool.menuOnly).map((tool) => tool.id)).toEqual([
+      'search',
+      'hot',
+      'assetClass',
+      'venue',
+      'product',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
   })
@@ -138,6 +148,20 @@ describe('自选的面板契约', () => {
   })
 })
 
+describe('搜索框的菜单项', () => {
+  it('菜单里一项开关搜索框（勾上是开着），点一下切换；显示热门榜时没有它', () => {
+    const search = watchlistSpec.tools!.find((tool) => tool.id === 'search')!
+    const closed = fakeCtx()
+    const entry = search.menu!(closed.ctx) as Extract<MenuEntry, { type: 'item' }>
+    expect(entry.checked).toBe(false)
+    entry.onSelect()
+    expect(closed.actions).toEqual([{ type: 'set', key: 'search', value: true }])
+    const opened = fakeCtx({ search: 'true' })
+    expect((search.menu!(opened.ctx) as Extract<MenuEntry, { type: 'item' }>).checked).toBe(true)
+    expect(search.available?.(fakeCtx({ hot: 'cn:gain' }).ctx)).toBe(false)
+  })
+})
+
 describe('自选切到英文', () => {
   beforeAll(() => activateLocale('en'))
   afterAll(() => activateLocale('zh-CN'))
@@ -145,13 +169,14 @@ describe('自选切到英文', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(watchlistSpec.columns?.map((column) => textOf(column.label))).toEqual([
       'Instrument',
-      'Price',
-      '24h change',
+      'Last',
+      'Change',
+      'Change %',
       '24h turnover',
       'Open interest',
       'Funding rate',
     ])
-    expect(columns).toHaveLength(6)
+    expect(columns).toHaveLength(7)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   EMPTY_SELECTION,
   aggregateRows,
+  changeAmount,
+  formatChangeAmount,
   nextStat,
   summarize,
   MARKET_LETTER,
@@ -244,5 +246,27 @@ describe('自选分组的显示与拖放落点（#468）', () => {
     expect(dropPlace(l, groups, { ref: 'A', after: true })).toEqual({ section: null })
     expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1' })
     expect(dropPlace(l, groups, { section: 's1', after: false })).toEqual({ section: null })
+  })
+
+  it('涨跌额由 last 和涨跌幅倒推，跟同一行的涨跌幅对得上；涨跌幅到 −100% 算不出', () => {
+    // 110 涨了 10%：昨价 100，涨跌额 +10。
+    expect(changeAmount({ last: 110, changePercent: 10, quoteVolume: 0 })).toBeCloseTo(10, 10)
+    expect(changeAmount({ last: 90, changePercent: -10, quoteVolume: 0 })).toBeCloseTo(-10, 10)
+    expect(changeAmount({ last: 5, changePercent: 0, quoteVolume: 0 })).toBe(0)
+    expect(changeAmount({ last: 1, changePercent: -100, quoteVolume: 0 })).toBeNull()
+    expect(formatChangeAmount(10, 2)).toBe('+10.00')
+    expect(formatChangeAmount(-0.5, 2)).toBe('-0.50')
+    expect(formatChangeAmount(null, 2)).toBe('—')
+  })
+
+  it('按涨跌额排序：值大的在前，没有行情的排最后', () => {
+    const list = ['a', 'b', 'c'].map((ref) => rowOf(ref, null))
+    const rows = [
+      { ...list[0], data: { last: 110, changePercent: 10, quoteVolume: 0 } },
+      { ...list[1], data: { last: 2000, changePercent: 1, quoteVolume: 0 } },
+      list[2],
+    ]
+    expect(refs(sortRows(rows, { column: 'changeAbs', descending: true }))).toEqual(['b', 'a', 'c'])
+    expect(refs(sortRows(rows, { column: 'changeAbs', descending: false }))).toEqual(['a', 'b', 'c'])
   })
 })

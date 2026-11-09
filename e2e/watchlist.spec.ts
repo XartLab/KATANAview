@@ -32,16 +32,16 @@ test('watchlist-sorted-compact', async ({ page }) => {
     height: 220,
     width: 640,
     settings: { density: 'compact' },
-    columns: ['symbol', 'price', 'change', 'volume', 'oi', 'funding'].map((id) => ({
+    columns: ['symbol', 'price', 'changeAbs', 'change', 'volume', 'oi', 'funding'].map((id) => ({
       id,
       visible: true,
       width: id === 'symbol' ? 160 : 90,
     })),
   })
   await ready(page)
-  const changes = await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()
+  const changes = await rows(page).locator('.kc-wl-num:nth-child(4)').allTextContents()
   expect(changes.map(parseFloat)).toEqual(changes.map(parseFloat).sort((a, b) => b - a))
-  await expect(page.getByRole('columnheader', { name: '24h 涨跌' })).toHaveAttribute('aria-sort', 'descending')
+  await expect(page.getByRole('columnheader', { name: '涨跌%' })).toHaveAttribute('aria-sort', 'descending')
   await expect(rows(page).filter({ hasText: 'SIM3' }).locator('.kc-wl-num').last()).toHaveAttribute(
     'title',
     '现货没有资金费率，只有永续有',
@@ -178,7 +178,13 @@ test('watchlist-filter', async ({ page }) => {
 test('watchlist-flash', async ({ page }) => {
   // 时间往后拨：下一次推送价格变了，涨了的闪绿、跌了的闪红；闪完不留，筛掉再显示回来也不再闪。
   // 一闪只有 0.8 秒，轮询容易错过：先挂一个 MutationObserver，把出现过的闪烁连同当时的价格记下来。
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: list(),
+    settings: { search: true },
+  })
   await ready(page)
   const flashing = page.locator('.kc-wl-value[class*="is-flash"]')
   const prices = () =>
@@ -271,7 +277,13 @@ test('watchlist-alerts', async ({ page }) => {
 })
 
 test('watchlist-search', async ({ page }) => {
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: list(),
+    settings: { search: true },
+  })
   await ready(page)
   await page.getByRole('textbox', { name: '在「主力」里搜索' }).fill('sim3')
   await expect(rows(page)).toHaveCount(1)

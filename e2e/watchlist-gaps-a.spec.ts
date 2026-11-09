@@ -17,16 +17,16 @@ async function open(page: Page, settings: Record<string, string | boolean> = {})
 
 test('watchlist-summary-row', async ({ page }) => {
   await open(page)
-  const changes = (await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()).map(parseFloat)
+  const changes = (await rows(page).locator('.kc-wl-num:nth-child(4)').allTextContents()).map(parseFloat)
   await expect(sum(page).getByRole('button')).toHaveText('Σ Avg')
   const avg = changes.reduce((a, b) => a + b, 0) / changes.length
-  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(3)').textContent()) ?? '')).toBeCloseTo(avg, 1)
+  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(4)').textContent()) ?? '')).toBeCloseTo(avg, 1)
   // 点一下：Avg → Median → Min，数跟着变成最小的那一个。
   await sum(page).getByRole('button').click()
   await expect(sum(page).getByRole('button')).toHaveText('Σ Median')
   await sum(page).getByRole('button').click()
   await expect(sum(page).getByRole('button')).toHaveText('Σ Min')
-  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(3)').textContent()) ?? '')).toBeCloseTo(
+  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(4)').textContent()) ?? '')).toBeCloseTo(
     Math.min(...changes),
     1,
   )

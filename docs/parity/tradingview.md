@@ -921,7 +921,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 2 | Sortable metric columns | 可排序的指标列（现价、涨跌、涨跌幅、成交量） | 有 | 自选表点列头排序 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 3 | Drag-and-drop sorting | 拖动排序 | 有 | 表格行能拖着换位置、进出分组（选了几行就一起拖）；点列头排序时组内按排序显示，拖动只改所在分组；键盘 Alt+↑ / Alt+↓、行菜单「上移一行」「下移一行」也能排（按列排序、搜索筛选、合并行时不能排，写明怎么办） | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 4 | Sections | 分组（分隔行，可改名、移动、删除） | 部分 | 列表名菜单、右键「添加分组」插分组标题行；标题行写组名、个数、组内平均涨跌，点它折叠，双击改名，右键删除（可留下品种或连品种删）；品种拖进拖出或右键「移到分组」；分组跟着列表存。标题行本身还不能拖着换位置 | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 有 | 有列与 logo 开关；设置「行样式」切表格 / 标准行（标准行无列头，只留品种、价格、涨跌） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 有 | 默认四列：品种、最新价、涨跌、涨跌%，成交额、持仓量、资金费率在设置里勾选；有列与 logo 开关；设置「行样式」切表格 / 标准行（标准行无列头，只留品种、价格、涨跌） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 6 | Favorites | 收藏列表 | 有 | 列表选择器和管理列表窗里点星收藏，收藏的列表在切换时排在最前（kit/watchlists.ts favorite） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 7 | Flagged symbols | 彩色旗标 | 有 | 自选右键「旗标」七色（颜色集待核对），一个品种一种旗；每种颜色自动建一张旗标列表，行上画旗（kit/watchlists.ts flag，e2e watchlist-flags.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 8 | Import / export watchlist | 导入 .txt（带交易所前缀、逗号分隔）、导出 | 有 | 管理列表窗：每个列表「导出」成 .txt（`交易所:代码`，逗号分隔），「导入」把 .txt 建成新列表，认不出的项列出来（kit/watchlist-text.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
@@ -930,6 +930,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 11 | Symbol notes | 品种私人笔记 | 有 | 自选右键「笔记…」与图表图例的笔记按钮，一个品种一段纯文字，存在个人偏好（kit/symbol-notes.ts，e2e watchlist-notes.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
+| 14 | Row layout and status marks | 行：单行 30px、数值右对齐、价格末位按涨跌变色、D / R 延迟角标、开休市点、一行工具条 | 有 | 表格行单行 30px（交易所名在悬停提示里），数值格内边距 3px 8px 3px 0；价格末位按涨跌用 pnl 令牌着色；代码后依次是 D / R 角标（只用品种声明的延迟：大于 0 写 D 橙色、悬停「报价延迟 N 分钟」，声明 0 写 R；没声明不画）和 6px 开休市点（来自 market-status，休市灰色）；工具条一行：联动点、列表名、「+」、面板「⋮」，搜索、热门榜、资产类、交易所、市场类型收进「⋮」，全屏用窗格头的最大化（e2e watchlist-rows.spec.ts） | — | https://cn.tradingview.com/ 未登录的 Watchlist，2026-11-10 实测 |
 
 ### 8.3 Alerts（告警）
 

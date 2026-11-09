@@ -45,6 +45,8 @@ import {
   cursorAfterRemove,
   formatAmount,
   formatChange,
+  formatChangeAmount,
+  changeAmount,
   formatFunding,
   formatPrice,
   moveCursor,
@@ -62,6 +64,8 @@ import {
   type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
+import { rowBadges } from './row-badges'
+import { useMinute } from './use-minute'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 import { watchlistName } from '../kit/watchlist-name'
 import { flagName } from '../kit/watchlist-name'
@@ -82,6 +86,8 @@ const dashHint = (column: ColumnId): string => {
       return ''
     case 'price':
       return t({ message: '还没有价格：数据源没连，或者还没推过来', context: 'tooltip' })
+    case 'changeAbs':
+      return t({ message: '还没有 24 小时涨跌额', context: 'tooltip' })
     case 'change':
       return t({ message: '还没有 24 小时涨跌', context: 'tooltip' })
     case 'volume':
@@ -94,14 +100,32 @@ const dashHint = (column: ColumnId): string => {
 }
 
 /** 一格的字与样子；没有的数写「—」，悬停说为什么。 */
-function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'down'; title?: string } {
+function cell(
+  row: WatchRow,
+  column: ColumnId,
+): { text: string; tone?: 'up' | 'down'; tail?: 'up' | 'down'; title?: string } {
   const data = row.data
   const dash = (title: string) => ({ text: '—', title })
   switch (column) {
     case 'symbol':
       return { text: row.code }
     case 'price':
-      return data ? { text: formatPrice(data.last, row.precision) } : dash(dashHint('price'))
+      // 价格末位按涨跌变色（照 TradingView 自选），涨跌看 24h 涨跌幅；平的不变色。
+      return data
+        ? {
+            text: formatPrice(data.last, row.precision),
+            tail: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined,
+          }
+        : dash(dashHint('price'))
+    case 'changeAbs': {
+      const amount = data ? changeAmount(data) : null
+      return data && amount !== null
+        ? {
+            text: formatChangeAmount(amount, row.precision),
+            tone: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined,
+          }
+        : dash(dashHint('changeAbs'))
+    }
     case 'change':
       return data
         ? {
@@ -181,6 +205,12 @@ type Props = {
   filtered: boolean
 }
 
+/**
+ * 各列的最小宽（px）：窄到放不下时表横着滚。品种 112 放得下 22px 的图标加一个短代码和两个小标；
+ * 价格、涨跌额、涨跌幅按 TradingView 默认列量到的宽（2026-11-10，价格约 75、涨跌约 70、涨跌% 约 60）取整。其余列没量过，沿用原来的 76。
+ */
+const COLUMN_MIN: Partial<Record<string, number>> = { symbol: 112, price: 76, changeAbs: 64, change: 64 }
+
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
@@ -205,6 +235,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const [dragging, setDragging] = useState<string[] | null>(null)
   const [over, setOver] = useState<DropOver | null>(null)
   const { flashes, done } = usePriceFlash(rows)
+  const minute = useMinute()
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
   // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
   const armed = new Map<string, number>()
@@ -662,9 +693,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
   // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
-  const template = columns
-    .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
-    .join(' ')
+  const template = columns.map((column) => `minmax(${COLUMN_MIN[column.id] ?? 76}px, ${column.width}fr)`).join(' ')
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -697,6 +726,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       .join(' ')
     const bells = armed.get(row.ref) ?? 0
     const rowFlag = flagOf(lists, row.ref)
+    const badges = rowBadges(row, minute)
     return (
       <div
         key={row.ref}
@@ -764,6 +794,21 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         </i>
                       )}
                     </span>
+                    {badges.delay && (
+                      <i className={`kc-wl-delay is-${badges.delay.kind}`} title={badges.delay.title}>
+                        {badges.delay.letter}
+                        <span className="kc-visually-hidden">{badges.delay.title}</span>
+                      </i>
+                    )}
+                    {badges.status && (
+                      <span
+                        className={`kc-wl-status is-${badges.status.status}`}
+                        title={badges.status.title}
+                        data-market-status={badges.status.status}
+                      >
+                        <span className="kc-visually-hidden">{badges.status.title}</span>
+                      </span>
+                    )}
                     {row.product && (
                       <>
                         <i className="kc-wl-type" aria-hidden="true">
@@ -795,12 +840,11 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </span>
                     )}
                   </span>
-                  {comfortable && <small>{venue ? translateText(venue.name) : (row.venue ?? '')}</small>}
                 </span>
               </div>
             )
           }
-          const { text, tone, title } = cell(row, columnId)
+          const { text, tone, tail, title } = cell(row, columnId)
           const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
           return (
             <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>
@@ -809,7 +853,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 className={`kc-wl-value${flashClass}`}
                 onAnimationEnd={flash ? () => done(row.ref) : undefined}
               >
-                {text}
+                {tail ? (
+                  <>
+                    {text.slice(0, -1)}
+                    <span className={`kc-wl-tail is-${tail}`}>{text.slice(-1)}</span>
+                  </>
+                ) : (
+                  text
+                )}
               </span>
             </div>
           )

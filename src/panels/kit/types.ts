@@ -335,6 +335,11 @@ export type ToolSpec = {
   fold?: number
   /** 这个工具现在要不要出现（例：Footprint 设置只在图型是 Footprint 时）；false 时工具条与 ⋮ 里都没有它。缺省总是出现。 */
   available?: (ctx: PanelContext) => boolean
+  /**
+   * 不放在工具条上，只在面板的「⋮」菜单里（收在设置、自定义工具条的上面）：控制条要收成一行时用（自选，#1098）。
+   * 它的 menu 必须给；available 为 false 时菜单里也没有。用户在「自定义工具条」里隐藏了它，菜单里也没有。
+   */
+  menuOnly?: boolean
   /** 工具条上的样子；返回 null（例：还没有数据的行情块）时这一项不占位，连它前面的分隔线也不画。 */
   render: (ctx: PanelContext) => ReactNode
   /** 放不下时进 ⋮ 菜单的样子。只读的信息块（价格、统计）不给：放不下就隐藏，⋮ 里放的是能点的东西。 */

@@ -3164,7 +3164,8 @@ button.kc-object-name:hover {
   align-content: start;
   min-height: 100%;
   outline: none;
-  --wl-row: 40px;
+  /* 行高 30（照 TradingView 自选，2026-11-10 量：行 30、内容 27、数值格上下各 3）；一行只写一个品种，交易所名在悬停提示里。 */
+  --wl-row: 30px;
 }
 .kc-wl-grid.is-compact {
   --wl-row: 26px;
@@ -3425,20 +3426,13 @@ button.kc-object-name:hover {
   line-height: 14px;
   font-style: normal;
 }
-.kc-wl-name small {
-  overflow: hidden;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 13px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .kc-wl-num {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
-  padding: 0 var(--space-2);
+  /* 数值格内边距照 TradingView 自选的 3px 8px 3px 0（右对齐，左边不留）。 */
+  padding: 3px var(--space-2) 3px 0;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -3451,6 +3445,43 @@ button.kc-object-name:hover {
 .kc-wl-num.is-down {
   color: var(--pnl-down);
   font-weight: 500;
+}
+/* 价格末位按涨跌变色（照 TradingView 自选）；红绿走 pnl 令牌。 */
+.kc-wl-tail.is-up {
+  color: var(--pnl-up);
+}
+.kc-wl-tail.is-down {
+  color: var(--pnl-down);
+}
+/* 延迟 / 实时角标（D / R）：10px、字重 700；延迟用橙色令牌，实时用次要文字色。 */
+.kc-wl-delay {
+  flex: none;
+  margin-left: 6px;
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0;
+  font-style: normal;
+}
+.kc-wl-delay.is-delayed {
+  color: var(--signal-orange);
+}
+/* 开休市点：6px 圆；开市绿，集合竞价、午休、盘后琥珀，休市灰（跟图例的灯同一套意思）。 */
+.kc-wl-status {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ink-300);
+}
+.kc-wl-status.is-open {
+  background: var(--signal-green);
+}
+.kc-wl-status.is-auction,
+.kc-wl-status.is-break,
+.kc-wl-status.is-post {
+  background: var(--signal-amber);
 }
 .kc-wl-value {
   margin-right: -4px;

@@ -88,10 +88,6 @@ msgstr "\"{name}\" needs {fields}, which this data source does not provide."
 msgid "24h 成交额"
 msgstr "24h turnover"
 
-#: src/panels/watchlist/spec.tsx
-msgid "24h 涨跌"
-msgstr "24h change"
-
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "China A-shares"
@@ -141,9 +137,13 @@ msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
 
 #: src/panels/watchlist/HotListTable.tsx
-#: src/panels/watchlist/spec.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "休市"
+msgstr "Market closed"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "先联动"
@@ -163,12 +163,17 @@ msgstr "All types"
 msgid "全部资产"
 msgstr "All assets"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "关闭搜索"
+msgstr "Close search"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
 msgid "最后一个列表不能删"
 msgstr "The last list can't be deleted"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "最新价"
 msgstr "Last"
 
@@ -231,6 +236,11 @@ msgstr "Crypto"
 #: src/panels/watchlist/hot-lists.ts
 msgid "北"
 msgstr "BJ"
+
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "午休"
+msgstr "Lunch break"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
@@ -318,14 +328,14 @@ msgstr "Copy to list"
 msgid "完成"
 msgstr "Done"
 
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "实时报价"
+msgstr "Real-time quotes"
+
 #: src/panels/watchlist/spec.tsx
 msgid "宽松"
 msgstr "Comfortable"
-
-#: src/panels/watchlist/spec.tsx
-msgctxt "tooltip"
-msgid "宽松：名字下面写交易所；紧凑：一行一个品种"
-msgstr "Comfortable: exchange under the name; Compact: one instrument per line"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "导入"
@@ -400,6 +410,11 @@ msgstr "Renamed"
 msgid "已清空「{listName}」"
 msgstr "Cleared \"{listName}\""
 
+#. placeholder {0}: activeFilters.map((kind) => filterLabel(ctx, kind)).join(' · ')
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "已筛选：{0}"
+msgstr "Filtered: {0}"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "已经在最上面"
 msgstr "Already at the top"
@@ -419,6 +434,11 @@ msgstr "Market type"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "平均涨跌"
 msgstr "Average change "
+
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "开市"
+msgstr "Market open"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "开盘价"
@@ -452,6 +472,16 @@ msgstr "Collapse"
 msgid "折叠分组「{name}」"
 msgstr "Collapse section “{name}”"
 
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "报价延迟 {minutes} 分钟"
+msgstr "Quotes delayed {minutes} min"
+
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "报价延迟 {rounded} 秒"
+msgstr "Quotes delayed {rounded} s"
+
 #: src/panels/watchlist/spec.tsx
 msgid "持仓量"
 msgstr "Open interest"
@@ -472,6 +502,11 @@ msgstr "Turnover rate"
 msgid "换榜单…"
 msgstr "Change list…"
 
+#: src/panels/watchlist/spec.tsx
+msgid "搜索品种"
+msgstr "Search instruments"
+
+#: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "搜索品种…"
 msgstr "Search instruments…"
@@ -479,6 +514,10 @@ msgstr "Search instruments…"
 #: src/panels/watchlist/watchlist-order.ts
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
+
+#: src/panels/watchlist/spec.tsx
+msgid "搜索框"
+msgstr "Search box"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "摘掉旗标"
@@ -666,6 +705,14 @@ msgstr "Limit-up"
 msgid "涨幅榜"
 msgstr "Top gainers"
 
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌"
+msgstr "Change"
+
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌%"
+msgstr "Change %"
+
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
 msgid "涨跌幅"
@@ -717,10 +764,6 @@ msgid "清空「{listName}」的 {count, plural, other {# 个品种}}？"
 msgstr "Clear {count, plural, one {# instrument} other {# instruments}} from \"{listName}\"?"
 
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "清空搜索"
-msgstr "Clear search"
-
-#: src/panels/watchlist/WatchlistBody.tsx
 msgid "清除筛选"
 msgstr "Clear filters"
 
@@ -763,6 +806,11 @@ msgstr "Hot list exchanges"
 msgctxt "tooltip"
 msgid "现货没有持仓量"
 msgstr "Spot has no open interest"
+
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "盘后"
+msgstr "After hours"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "目标分组折叠着：先展开再挪"
@@ -840,6 +888,11 @@ msgid "行模式"
 msgstr "Row mode"
 
 #: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "行的高矮，一行一个品种；交易所名在悬停提示里"
+msgstr "Row height, one instrument per line; the exchange name is in the hover tip"
+
+#: src/panels/watchlist/spec.tsx
 msgid "行距"
 msgstr "Row spacing"
 
@@ -857,19 +910,10 @@ msgctxt "tooltip"
 msgid "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
 msgstr "Table: with column headers, sortable, columns can be toggled; Standard rows: no headers, one line with instrument, price and change"
 
-#: src/panels/watchlist/spec.tsx
-msgctxt "tooltip"
-msgid "表格设置：列、行距"
-msgstr "Table settings: columns, row spacing"
-
 #. placeholder {0}: row.quote
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "计价 {0}"
 msgstr "Quote {0}"
-
-#: src/panels/watchlist/spec.tsx
-msgid "设置"
-msgstr "Settings"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "设置…"
@@ -915,6 +959,11 @@ msgstr "No 24h change yet"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
+msgid "还没有 24 小时涨跌额"
+msgstr "No 24-hour change amount yet"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "No price yet: the data source is not connected, or nothing has arrived"
 
@@ -953,6 +1002,11 @@ msgstr "limit-up streak"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
 msgstr "Pick a market and a list; it shows in this watchlist panel as a read-only list that refreshes with the data."
+
+#: src/panels/watchlist/row-badges.ts
+msgctxt "tooltip"
+msgid "集合竞价"
+msgstr "Call auction"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"

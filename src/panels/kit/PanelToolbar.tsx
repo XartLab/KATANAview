@@ -24,14 +24,22 @@ const FALLBACK_WIDTH = 28
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
+  const available = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
+    .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
+    .map((entry) => entry.tool)
+  // 只在菜单里的工具（ToolSpec.menuOnly）排在 ⋮ 菜单的最上面，跟设置之间一道分隔线。
+  const menuOnly = overflowEntries(
+    ctx,
+    available.filter((tool) => tool.menuOnly),
+  )
   // 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。
   const panelEntries: MenuEntry[] = [
+    ...menuOnly,
+    ...(menuOnly.length ? [{ type: 'separator' } as const] : []),
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
     { type: 'item', label: t`自定义工具条…`, onSelect: () => ctx.openSettings('toolbar') },
   ]
-  const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
-    .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
-    .map((entry) => entry.tool)
+  const visible = available.filter((tool) => !tool.menuOnly)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
   const ref = useRef<HTMLDivElement>(null)

@@ -85,6 +85,12 @@ const simInstrument = (
  * 同一个品种 id（待核对）。
  * 价格单位元、最小价位 0.01；volume 是每分钟平均成交股数。
  */
+/**
+ * 模拟 A 股里声明了行情延迟的（秒），给界面的延迟 / 实时角标用（自选，#1098）：创业板那只声明延迟 600 秒，ST 那只声明 0（实时），
+ * 别的不声明（没声明不当成实时，也不当成延迟），三种情况在模拟里都有。
+ */
+const SIM_QUOTE_DELAY: Readonly<Record<string, number>> = { '309790': 600, '004997': 0 }
+
 const ashareInstrument = (
   venue: 'XSHG' | 'XSHE' | 'BJSE',
   symbol: string,
@@ -104,6 +110,7 @@ const ashareInstrument = (
   name,
   ...(boardOf(venue, symbol) ? { board: boardOf(venue, symbol)! } : {}),
   ...(flagsOf(name).length ? { flags: flagsOf(name) } : {}),
+  ...(symbol in SIM_QUOTE_DELAY ? { delaySeconds: SIM_QUOTE_DELAY[symbol] } : {}),
   sim,
 })
 

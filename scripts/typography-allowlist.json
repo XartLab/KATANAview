@@ -12,6 +12,12 @@
       "file": "src/ui/ui.css",
       "match": "margin-left: 5px",
       "reason": "拨动开关圆钮的几何，沿用 main 上的标准开关（14px 圆钮离轨道左边 5px、勾上右移 16px）。这是控件几何，不是版面间距，挪到刻度上圆钮会偏位。"
+    },
+    {
+      "rule": "spacing",
+      "file": "src/styles/panel.css",
+      "match": "padding: 3px var(--space-2) 3px 0",
+      "reason": "自选数值格内边距照 TradingView 自选表 3px 8px 3px 0（2026-11-10 在 cn.tradingview.com 未登录的 Watchlist 量，#1098）；上下 3px 不在刻度上，行高 30px 由它与 12px 字的 16px 行高凑成。"
     }
   ]
 }
