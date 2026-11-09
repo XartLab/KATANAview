@@ -29,6 +29,17 @@
 
 提交前钩子由 `vp config` 装（`pnpm install` 的 `prepare` 会跑），`.vite-hooks/pre-commit` 对暂存的文件跑 `vp staged`（`vite.config.ts` 的 `staged`：`vp check --fix`）；设了 `CI` 环境变量就跳过。临时关掉用 `VP_GIT_HOOKS=0`。
 
+### 浏览器测试写法检查（`pnpm lint:practice`）
+
+用 design-pipeline 的 `skill/tools/browser-practice/lint.cjs` 静态扫 `e2e/` 与 `packages/chart/e2e/` 的 spec，查三类写法：`waitForTimeout` 固定等待、
+把 `isVisible`、`textContent`、`evaluate` 这类一次性读到的状态放进 `expect(…)`（不重试，读到过渡态就误报）、按 `nth-child` 或 xpath 定位。
+这几类正是 2026-11 修 main 上红测试时反复碰到的抖动来源。规则细节在 design-pipeline 的 `skill/references/browser-practices.md`。
+
+- **棘轮，只许减不许增**：现有违规按「文件 + 规则」记个数在 `scripts/browser-practice-baseline.json`，某个文件某条规则比记录多、或出现新文件就红；少了不红，提示用
+  `node scripts/check-browser-practice.mjs --update` 收紧记录。新写的 spec 不该带任何违规；确要保留时在同一行或上一行写 `// browser-practice-allow <规则 id>: <理由>`（理由必填）。
+- **只在本机跑**：检查器在 design-pipeline 仓库里，路径用环境变量 `DESIGN_PIPELINE`（默认仓库根旁边的 `../design-pipeline`）；找不到就跳过并退出 0，加 `--require` 则当失败。CI 的容器里没有它，所以没接进 CI 工作流（CI 归基础设施的主人改）。
+- 没有并进 `pnpm test`：现有违规还多，先靠棘轮拦新增，清完存量再并。
+
 ## 面板的浏览器测试
 
 画在画布上的面板（磁带、所有价格……）在 `e2e/` 里读画布像素断言（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：

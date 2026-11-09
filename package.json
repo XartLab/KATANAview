@@ -25,6 +25,7 @@
     "lint:license": "vp run gate:license",
     "lint:names": "vp run gate:names",
     "lint:scratchpad": "vp run gate:scratchpad",
+    "lint:practice": "vp run gate:practice",
     "lint:i18n": "vp run gate:i18n",
     "lint:packs": "vp run gate:packs",
     "data:check": "node --no-warnings --experimental-strip-types packages/service/src/data-check/cli.ts",

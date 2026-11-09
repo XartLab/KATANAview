@@ -63,6 +63,8 @@ export default defineConfig({
       'gate:license': { command: 'node scripts/check-license.mjs' },
       'gate:names': { command: 'node scripts/check-internal-names.mjs' },
       'gate:scratchpad': { command: 'node scripts/check-scratchpad.mjs' },
+      // 检查器在 design-pipeline 仓库（路径用环境变量 DESIGN_PIPELINE），不在输入里，所以不缓存；找不到它就跳过。
+      'gate:practice': { command: 'node scripts/check-browser-practice.mjs', cache: false },
       'gate:i18n': {
         command: ['lingui check sync --clean', 'lingui check missing', 'node scripts/check-i18n-catalogs.mjs'],
       },
