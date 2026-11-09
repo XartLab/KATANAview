@@ -21,7 +21,7 @@ const tool = (title: string) =>
     title,
     components: [
       { id: 'root', component: 'Column', children: ['asOf'] },
-      { id: 'asOf', component: 'Text', text: { path: '/tradeDate' } },
+      { id: 'asOf', component: 'Text', text: { '@path': '/tradeDate' } },
     ],
   })
 

@@ -217,10 +217,7 @@ test('盘口点价下单：点价挂单、拖动改价、撤单、止损（条�
   const orders = page.getByRole('region', { name: /^订单/ })
   const positions = page.getByRole('region', { name: /^仓位/ })
   const confirm = async (button: '买入' | '卖出') =>
-    page
-      .getByRole('dialog', { name: /^确认/ })
-      .getByRole('button', { name: button, exact: true })
-      .click()
+    page.getByRole('dialog', { name: /^确认/ }).getByRole('button', { name: button, exact: true }).click()
   await page.getByRole('tab', { name: /^订单/ }).click()
 
   // 1. 默认数量是最小下单量 0.01；买价下方 59975 点买单列：弹确认，确认后假 OKX 收到 59975 的限价买单
@@ -381,10 +378,7 @@ test('图上交易：交易所账户的挂单线拖动改价、点叉撤单', as
   await ticket.getByLabel('限价', { exact: true }).fill('1020')
   await ticket.getByLabel('数量', { exact: true }).fill('0.02')
   await ticket.getByRole('button', { name: /^买入 BTCUSDT\.P/ }).click()
-  await page
-    .getByRole('dialog', { name: /^确认/ })
-    .getByRole('button', { name: '买入', exact: true })
-    .click()
+  await page.getByRole('dialog', { name: /^确认/ }).getByRole('button', { name: '买入', exact: true }).click()
   await expect.poll(() => writes('/api/v5/trade/order').length, { timeout: 20_000 }).toBe(1)
   await page.getByRole('tab', { name: /^BTCUSDT\.P$/ }).click()
   const lines = page.getByRole('list', { name: '图上的交易线' })

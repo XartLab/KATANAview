@@ -61,9 +61,7 @@ test('J09 回放与训练', async ({ page, lane }) => {
       .click()
     await expect(ticket()).toContainText('已提交：买 0.01')
     // 回放往前走一点，市价单成交，回放交易面板头上出现持仓。
-    await replayBar(page)
-      .getByRole('button', { name: /^播放/ })
-      .click()
+    await replayBar(page).getByRole('button', { name: /^播放/ }).click()
     await setTime(page, lane, FIXED_TIME + 30_000)
     await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
   })

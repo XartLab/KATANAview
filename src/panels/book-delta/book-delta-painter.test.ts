@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import type { Datafeed, DepthHistoryRequest, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { textOf, type Text } from '../../i18n/text'
@@ -198,6 +199,8 @@ const row = (n: number) => ({
 
 describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
   beforeEach(() => {
+    // Lingui 6.12 起没设语言就翻译会抛错；源文是中文，空目录即照源文出字
+    i18n.loadAndActivate({ locale: 'zh-CN', messages: {} })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] })
     vi.setSystemTime(NOW)
   })

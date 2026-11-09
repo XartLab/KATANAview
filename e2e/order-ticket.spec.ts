@@ -97,10 +97,7 @@ test('order-ticket-sides-and-steps: 选卖出提交钮跟着变；− / + 按 0.
   page,
 }) => {
   const { pane } = await openTicket(page)
-  await pane
-    .getByRole('group', { name: '方向' })
-    .getByRole('button', { name: /^卖出/ })
-    .click()
+  await pane.getByRole('group', { name: '方向' }).getByRole('button', { name: /^卖出/ }).click()
   await expect(pane.getByRole('group', { name: '方向' }).getByRole('button', { name: /^卖出/ })).toHaveAttribute(
     'aria-pressed',
     'true',

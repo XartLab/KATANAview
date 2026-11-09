@@ -107,11 +107,11 @@ function open(env: AnalysisEnv) {
   const tool = economicCalendarTool
   const definition = tool.definition
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
+    version: '1.0',
   })
   processor.processMessages([
     {
-      version: 'v1.0',
+      version: '1.0',
       createSurface: {
         surfaceId: 'calendar',
         catalogId: CATALOG_ID,

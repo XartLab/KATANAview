@@ -11,11 +11,11 @@ const tool = {
   title: 'Limit-up',
   components: [
     { id: 'root', component: 'Column', children: ['today', 'sunday'] },
-    { id: 'today', component: 'Table', rows: { call: 'query', args: { dataset: 'cn.limitUp' } } },
+    { id: 'today', component: 'Table', rows: { '@call': 'query', args: { dataset: 'cn.limitUp' } } },
     {
       id: 'sunday',
       component: 'Table',
-      rows: { call: 'query', args: { dataset: 'cn.limitDown', params: { date: '2026-10-18' } } },
+      rows: { '@call': 'query', args: { dataset: 'cn.limitDown', params: { date: '2026-10-18' } } },
     },
   ],
 }

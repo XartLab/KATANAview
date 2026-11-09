@@ -14,16 +14,20 @@ const moversTool = {
   title: 'Movers',
   components: [
     { id: 'root', component: 'Column', children: ['table', 'top', 'price'] },
-    { id: 'table', component: 'Table', rows: { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } } },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: { '@call': 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
+    },
     {
       id: 'top',
       component: 'Readout',
       label: '涨幅第一',
       format: 'percent',
       value: {
-        call: 'field',
+        '@call': 'field',
         args: {
-          table: { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
+          table: { '@call': 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
           column: 'changePercent',
         },
       },
@@ -33,7 +37,7 @@ const moversTool = {
       component: 'Readout',
       label: '最新价',
       format: 'price',
-      value: { call: 'quote', args: { symbol: SIM1, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: SIM1, field: 'last' } },
     },
   ],
 }

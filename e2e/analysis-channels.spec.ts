@@ -6,13 +6,13 @@ import { openPanel } from './support'
 // 联动组的板块与交易日（#444、决策记录 0030 第 5 条）：同组放两个分析组件，在第一个的表里点一个题材，
 // 第二个的板块跟着换成那个题材；换交易日，第二个的取数日子也跟着换。数取服务测试车道里的模拟涨停池。
 
-const limitUp = { call: 'query', args: { dataset: 'cn.limitUp', params: { date: { path: '/tradeDate' } } } }
+const limitUp = { '@call': 'query', args: { dataset: 'cn.limitUp', params: { date: { '@path': '/tradeDate' } } } }
 
 const picker = {
   title: 'Picker',
   components: [
     { id: 'root', component: 'Column', children: ['sector', 'table'] },
-    { id: 'sector', component: 'Text', text: { path: '/sector' } },
+    { id: 'sector', component: 'Text', text: { '@path': '/sector' } },
     {
       id: 'table',
       component: 'Table',
@@ -32,8 +32,8 @@ const follower = {
   title: 'Follower',
   components: [
     { id: 'root', component: 'Column', children: ['sector', 'asOf'] },
-    { id: 'sector', component: 'Text', text: { path: '/sector' } },
-    { id: 'asOf', component: 'Text', text: { path: '/tradeDate' } },
+    { id: 'sector', component: 'Text', text: { '@path': '/sector' } },
+    { id: 'asOf', component: 'Text', text: { '@path': '/tradeDate' } },
   ],
 }
 

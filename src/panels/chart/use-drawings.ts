@@ -143,6 +143,8 @@ export function useDrawings(
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
       if (main && event.pane === main.id) {
+        // 这个变量是 effect 或渲染里自己声明的局部量，不是 props / state；react/immutability 把它当成「渲染后重赋值」（oxlint 1.x 新规则的误报）。
+        // oxlint-disable-next-line react/immutability
         drawing = isArmed()
         primitive.click({ x: event.x, y: event.y - main.top })
         selectionChanged(id)

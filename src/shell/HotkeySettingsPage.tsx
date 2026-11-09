@@ -40,7 +40,7 @@ export function HotkeySettingsPage({ controller, show }: SettingsPageProps) {
     controller.setHotkey(id, [])
     setRecording(null)
   })
-  const reject = useEffectEvent((text: string) => setMessage(text))
+  const reject = useEffectEvent((text: string | undefined) => setMessage(text ?? null))
   const cancel = useEffectEvent(() => setRecording(null))
   const check = useEffectEvent((id: HotkeyId, keys: string) => rejectHotkey(id, keys, bindings))
 

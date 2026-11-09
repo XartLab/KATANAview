@@ -8,22 +8,22 @@ import type { AnalysisDefinition } from './definition'
 /** 一个绑了函数的属性：哪个组件（id 与它的 label）、哪个属性、表达式。 */
 export type CallBinding = { component: string; label: string | null; prop: string; expression: string }
 
-const isCall = (value: unknown): value is { call: string; args?: Record<string, unknown> } =>
-  typeof value === 'object' && value !== null && typeof (value as { call?: unknown }).call === 'string'
+const isCall = (value: unknown): value is { '@call': string; args?: Record<string, unknown> } =>
+  typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>)['@call'] === 'string'
 
-const isPath = (value: unknown): value is { path: string } =>
+const isPath = (value: unknown): value is { '@path': string } =>
   typeof value === 'object' &&
   value !== null &&
-  typeof (value as { path?: unknown }).path === 'string' &&
+  typeof (value as Record<string, unknown>)['@path'] === 'string' &&
   Object.keys(value).length === 1
 
 /** 一个参数值写成文字：函数调用递归展开，数据路径照原样，别的写 JSON（太长的截断）。 */
 export function describeValue(value: unknown): string {
   if (isCall(value)) {
     const args = Object.entries(value.args ?? {}).map(([name, arg]) => `${name}: ${describeValue(arg)}`)
-    return `${value.call}(${args.join(', ')})`
+    return `${value['@call']}(${args.join(', ')})`
   }
-  if (isPath(value)) return value.path
+  if (isPath(value)) return value['@path']
   const json = JSON.stringify(value) ?? 'null'
   return json.length > 80 ? `${json.slice(0, 79)}…` : json
 }

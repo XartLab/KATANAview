@@ -132,6 +132,8 @@ export function PaintSurface(props: Props) {
     const onMenu = (event: MouseEvent) => {
       const inside = event.target instanceof Node && box.contains(event.target)
       if ((latest.current.secondary && inside) || menuAfterDrag) event.preventDefault()
+      // 这个变量是 effect 或渲染里自己声明的局部量，不是 props / state；react/immutability 把它当成「渲染后重赋值」（oxlint 1.x 新规则的误报）。
+      // oxlint-disable-next-line react/immutability
       menuAfterDrag = false
     }
     const onMove = (event: PointerEvent) => current.input({ type: 'pointer', phase: 'move', ...at(event) })

@@ -83,7 +83,7 @@ const TOOL = {
       component: 'Readout',
       label: '24 小时涨跌',
       format: 'percent',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'change24h' } },
     },
   ],
 }

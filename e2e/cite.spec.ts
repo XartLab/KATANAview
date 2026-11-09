@@ -6,7 +6,7 @@ import { FIXED_TIME, openPanel, setTime } from './support'
 // （非官方，名字 Simulated movers），时间固定在 2026-10-08 03:00 UTC，asOf 就是这一刻。
 // 「打开原表」在应用里由控制器的 placePanel 做，测试台只记下请求（placedPanels）；请求里的定义再拿去开一个面板，看表里有行。
 
-const MOVERS = { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } }
+const MOVERS = { '@call': 'query', args: { dataset: 'sim.movers', params: { count: 3 } } }
 const cited = {
   title: '领涨',
   components: [
@@ -14,7 +14,7 @@ const cited = {
     {
       id: 'headline',
       component: 'Headline',
-      parts: ['领涨的是 ', { value: { call: 'field', args: { table: MOVERS, column: 'symbol' } }, format: 'text' }],
+      parts: ['领涨的是 ', { value: { '@call': 'field', args: { table: MOVERS, column: 'symbol' } }, format: 'text' }],
       cite: true,
     },
     {
@@ -22,7 +22,7 @@ const cited = {
       component: 'Readout',
       label: '领涨价',
       format: 'price',
-      value: { call: 'field', args: { table: MOVERS, column: 'last' } },
+      value: { '@call': 'field', args: { table: MOVERS, column: 'last' } },
       cite: true,
     },
   ],
@@ -131,7 +131,7 @@ test('cite-reply-footnotes', async ({ page }) => {
   await page.locator('.k-cite-pop').getByRole('button', { name: '打开原表' }).click()
   const [request] = await placed(page)
   expect(JSON.parse(String(request.settings.definition)).components[0].rows).toEqual({
-    call: 'query',
+    '@call': 'query',
     args: { dataset: 'sim.movers' },
   })
 

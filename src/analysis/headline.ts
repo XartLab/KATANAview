@@ -32,9 +32,9 @@ const SLOT_MARK = '\u0001'
 function valueSegments(part: Record<string, unknown>): HeadlineSegment[] {
   const format = oneOf(HEADLINE_FORMATS, part.format) ?? 'number'
   const tone = oneOf(HEADLINE_TONES, part.tone)
-  // 停住的值是 { stale, value }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
+  // 停住的值是 { stale, held }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
   const stale = isStaleValue(part.value) ? part.value.stale : undefined
-  const raw = isStaleValue(part.value) ? part.value.value : part.value
+  const raw = isStaleValue(part.value) ? part.value.held : part.value
   if (isUnavailable(raw)) return [{ text: plainText(raw), value: true, unavailable: true }]
   if (format === 'text')
     return [
