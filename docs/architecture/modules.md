@@ -48,12 +48,13 @@
 
 ## 模块与测试
 
-每个模块有一组「改它就要跑」的浏览器测试。表里是 `e2e/` 下 spec 文件名的前缀或名字，完整的映射在 `e2e/impact.json`。
+每个模块有一组「改它就要跑」的浏览器测试。表里是 `e2e/` 下 spec 文件名的前缀或名字，是各模块的**主要**测试，不是完整集合：
+**实际要跑哪些，以 `e2e/impact.json` 里改到的那条路径为准**（它按路径映射，会跨模块，例如 `src/panels/dom/**` 还要跑 `order-ticket`、`chart-trading`）。
 
 | 模块 | 改动范围 | 要跑的 spec |
 | --- | --- | --- |
-| 看盘 | `src/panels/{chart,watchlist,all-prices,ticker-tape,object-tree,external-widget}`、`packages/chart`、`packages/market` | `chart-*`、`indicator-*`、`drawing-markers`、`watchlist*`、`symbol-favorites`、`ticker-tape`、`object-tree`、`bar-replay`、`price-axis-plus` |
-| 订单流与盘口 | `src/panels/{dom,book-delta,tape,bid-ask-tape,heatmap,*-stats,trades-liquidations}` | `dom-*`、`book-delta`、`tape`、`bid-ask-tape`、`liquidity-stats`、`market-stats`、`volume-stats`、`trades-liquidations` |
+| 看盘 | `src/panels/{chart,watchlist,all-prices,ticker-tape,object-tree,external-widget}`、`packages/chart`、`packages/market` | `chart-*`、`indicator-*`、`drawing-markers`、`watchlist*`、`symbol-favorites`、`ticker-tape`、`object-tree`、`bar-replay`、`price-axis-plus`；改 `packages/market` 另跑 `service-feed`、`ashare*`、`binance` |
+| 订单流与盘口 | `src/panels/{dom,book-delta,tape,bid-ask-tape,heatmap,*-stats,trades-liquidations}` | `dom-*`、`book-delta`、`tape`、`bid-ask-tape`、`liquidity-stats`、`market-stats`、`volume-stats`、`trades-liquidations`；改 `dom` 另跑 `order-ticket`、`chart-trading` |
 | 交易 | `src/panels/{order-ticket,orders,positions,accounts,trades,loss-limits,risk-board,replay-trading,ledger-tables}`、`packages/{execution,ledger}` | `order-ticket`、`execution`、`gate`、`loss-limits`、`position-*`、`trade-tables`、`ledger`、`okx-trading-ui`、`qmt-trading-ui`、`trading-service`、`replay-trading`、`risk-board`、`pending-queue`、`exchange-accounts` |
 | 告警 | `src/panels/alerts`、`packages/alerts` | `alerts`、`chart-alerts` |
 | 分析与研究 | `src/panels/{analysis,screener,rebalance,journal}`、`src/analysis` | `analysis-*`、`screener`、`rebalance-desk`、`journal`、`economic-calendar` |
