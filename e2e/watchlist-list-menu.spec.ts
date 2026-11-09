@@ -81,7 +81,7 @@ test('商品显示：名称让品种列写简称，Logo 开关去掉图标', asy
   await menu()
   await page.getByRole('menuitemcheckbox', { name: '名称' }).click()
   await expect(symbolCell.locator('.kc-wl-pair-text b')).not.toHaveText('004997')
-  await expect(symbolCell.locator('.kc-wl-pair-text b')).toHaveText(/\S+/)
+  await expect(symbolCell.locator('.kc-wl-pair-text b')).toHaveText('ST模拟主板')
   await expect(symbolCell.locator('.kc-wl-logo')).toBeVisible()
   await menu()
   await page.getByRole('menuitemcheckbox', { name: '显示图标' }).click()
