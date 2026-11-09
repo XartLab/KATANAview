@@ -127,6 +127,11 @@ msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
+msgid "几个仓位的止盈止损价合计不了：展开看每个仓位的"
+msgstr "几个仓位的止盈止损价合计不了：展开看每个仓位的"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
 msgid "占合计的比例（绝对值）"
 msgstr "占合计的比例（绝对值）"
 
@@ -250,6 +255,16 @@ msgstr "期货、永续的市值是名义值，不进合计市值"
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "权重"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "仓位簿列"
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "仓位簿列"
+msgid "止盈"
+msgstr "止盈"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"

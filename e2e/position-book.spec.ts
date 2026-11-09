@@ -100,8 +100,8 @@ const clean = (texts: string[]) => texts.map((text) => text.replace(/\s+/g, ' ')
 const cells = async (row: Locator) =>
   clean(await row.getByRole('gridcell').allInnerTexts()).map((text) => text.replace(/^[▸▾] /, ''))
 const num = (text: string) => Number(text.replace(/[^\d.-]/g, ''))
-// 列：0 代码 · 名称，1 持仓 / 可卖，2 在途，3 均价，4 现价，5 浮盈，6 市值，7 权重
-const COL = { name: 0, size: 1, inflight: 2, avg: 3, last: 4, pnl: 5, mv: 6, weight: 7 }
+// 列：0 代码 · 名称，1 持仓 / 可卖，2 在途，3 均价，4 现价，5 浮盈，6 止盈，7 止损，8 市值，9 权重
+const COL = { name: 0, size: 1, inflight: 2, avg: 3, last: 4, pnl: 5, mv: 8, weight: 9 }
 
 const pick = (page: Page, view: string) =>
   page.getByRole('group', { name: '视角' }).getByRole('button', { name: view, exact: true })

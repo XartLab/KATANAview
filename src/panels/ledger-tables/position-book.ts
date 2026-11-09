@@ -117,6 +117,9 @@ export type BookRow = {
   showCurrency: boolean
   closedPnl: Money[]
   fees: Money[]
+  /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
+  takeProfit: string | null
+  stopLoss: string | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
   legs: CloseLeg[]
   /** 这行排在哪（没有指定排序时）。 */
@@ -219,6 +222,8 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     notional: notionalOf(leaves),
     closedPnl: sumMoney(leaves.flatMap((leaf) => leaf.closedPnl)),
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
+    takeProfit: null,
+    stopLoss: null,
     legs: held.map(closeLegOf),
   }
 }
@@ -264,6 +269,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     showCurrency,
     closedPnl: leaf.closedPnl,
     fees: leaf.fees,
+    takeProfit: leaf.takeProfit,
+    stopLoss: leaf.stopLoss,
     legs: leaf.held ? [closeLegOf(leaf)] : [],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
@@ -391,6 +398,10 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return first(row.mv)
     case 'weight':
       return row.weight ?? undefined
+    case 'takeProfit':
+      return row.takeProfit ?? undefined
+    case 'stopLoss':
+      return row.stopLoss ?? undefined
     case 'closedPnl':
       return first(row.closedPnl) ?? '0'
     case 'fees':

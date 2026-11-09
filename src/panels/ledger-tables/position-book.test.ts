@@ -287,6 +287,51 @@ describe('在途', () => {
   })
 })
 
+describe('止盈止损（读持仓上还在场上的出场单，#1732）', () => {
+  const exit = (
+    accountId: string,
+    side: 'buy' | 'sell',
+    leg: '止盈' | '止损',
+    price: string,
+    extra: Partial<Order> = {},
+  ) =>
+    order(accountId, BTC, side, '3', {
+      comment: `保护单：${leg}`,
+      ...(leg === '止盈' ? { type: 'limit', price } : { type: 'stop', price: null, stopPrice: price }),
+      ...extra,
+    })
+  const rows = (liveOrders: Order[], qty = '3') =>
+    flat(base({ positions: [position('a1', BTC, qty, '100')], liveOrders, prices: new Map([[BTC, '100']]) }), 'symbol')
+
+  it('多头读卖出方向的止盈（限价）与止损（触发价）；没有出场单是 null', () => {
+    const [, leaf] = rows([exit('a1', 'sell', '止盈', '105'), exit('a1', 'sell', '止损', '95')])
+    expect([leaf.takeProfit, leaf.stopLoss]).toEqual(['105', '95'])
+    const [, bare] = rows([])
+    expect([bare.takeProfit, bare.stopLoss]).toEqual([null, null])
+  })
+
+  it('撤掉的、别的账户的、方向不对的出场单不算；空头读买入方向', () => {
+    const [, leaf] = rows([
+      exit('a1', 'sell', '止盈', '105', { state: 'canceled' }),
+      exit('a2', 'sell', '止损', '95'),
+      exit('a1', 'buy', '止损', '94'),
+    ])
+    expect([leaf.takeProfit, leaf.stopLoss]).toEqual([null, null])
+    const [, short] = rows([exit('a1', 'buy', '止盈', '95'), exit('a1', 'buy', '止损', '105')], '-3')
+    expect([short.takeProfit, short.stopLoss]).toEqual(['95', '105'])
+  })
+
+  it('保护单优先于括号单；普通的限价卖单不是止盈；分组行不合计、两列是 null；在途不含出场单', () => {
+    const bracket = exit('a1', 'sell', '止盈', '110', { comment: '括号单：止盈' })
+    const protection = exit('a1', 'sell', '止盈', '105')
+    const plain = order('a1', BTC, 'sell', '1', { price: '120' })
+    const [head, leaf] = rows([bracket, protection, plain])
+    expect(leaf.takeProfit).toBe('105')
+    expect([head.takeProfit, head.stopLoss]).toEqual([null, null])
+    expect(leaf.inflight).toBe('-1')
+  })
+})
+
 describe('可卖量', () => {
   it('没有交收规则时等于仓位，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
@@ -503,7 +548,7 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，后面跟着收起的两列和行尾的平仓钮（SL/TP 两列等止盈止损做好再加）', () => {
+  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
@@ -511,6 +556,8 @@ describe('列', () => {
       'avgPrice',
       'last',
       'openPnl',
+      'takeProfit',
+      'stopLoss',
       'mv',
       'weight',
       'closedPnl',

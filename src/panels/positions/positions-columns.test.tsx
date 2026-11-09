@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
 import type { BookRow } from '../ledger-tables/position-book'
-import { positionColumnSpecs, sizeText, sizeTone } from './positions-columns'
+import { exitPriceText, positionColumnSpecs, sizeText, sizeTone } from './positions-columns'
 
 // 仓位簿的列名与文字切到英文（#1533）。
 
@@ -32,6 +32,16 @@ describe('仓位簿的列（中文）', () => {
     expect(sizeTone(leaf('0'))).toBeUndefined()
     expect(sizeTone(group(2))).toBeUndefined()
   })
+
+  it('止盈 / 止损格：价格位数照品种；没设与分组行写「—」；只有在途的行留空', () => {
+    const row = (extra: object) =>
+      ({ kind: 'leaf', holdings: 1, pricePlaces: 1, takeProfit: null, stopLoss: null, ...extra }) as unknown as BookRow
+    expect(exitPriceText(row({ takeProfit: '105' }), 'takeProfit')).toBe('105.0')
+    expect(exitPriceText(row({ stopLoss: '1234.55' }), 'stopLoss')).toBe('1,234.6')
+    expect(exitPriceText(row({}), 'stopLoss')).toBe('—')
+    expect(exitPriceText(row({ kind: 'group', holdings: 2 }), 'takeProfit')).toBe('—')
+    expect(exitPriceText(row({ holdings: 0 }), 'takeProfit')).toBe('')
+  })
 })
 
 describe('仓位簿的列切到英文', () => {
@@ -46,6 +56,8 @@ describe('仓位簿的列切到英文', () => {
       'Avg price',
       'Last',
       'Unrealized P&L',
+      'Take profit',
+      'Stop loss',
       'Market value',
       'Weight',
       'Closed P&L',
