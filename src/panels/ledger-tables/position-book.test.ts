@@ -15,7 +15,15 @@ import {
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
-import { buildBook, startsExpanded, visibleRows, type BookRow, type BookView } from './position-book'
+import {
+  buildBook,
+  openPnlPercent,
+  sortValue,
+  startsExpanded,
+  visibleRows,
+  type BookRow,
+  type BookView,
+} from './position-book'
 import {
   inflightText,
   moneyText,
@@ -332,6 +340,37 @@ describe('止盈止损（读持仓上还在场上的出场单，#1732）', () =>
   })
 })
 
+describe('浮盈 %（价差 ÷ 开仓均价，#1732 F4）', () => {
+  const pct = (rows: readonly BookRow[]) => rows.map((row) => openPnlPercent(row)?.toFixed(2) ?? null)
+  const at = (positions: ReturnType<typeof position>[], last: string, extra: Partial<BookInput> = {}) =>
+    flat(base({ positions, prices: new Map([[BTC, last]]), ...extra }), 'symbol')
+
+  it('多头价涨为正，空头价涨为负；分组行同向时用加权均价', () => {
+    // (150−100)/100 = 50%，(150−200)/200 = −25%；两条腿都是多头：加权均价 125，(150−125)/125 = 20%
+    expect(pct(at([position('a1', BTC, '3', '100'), position('a2', BTC, '1', '200')], '150'))).toEqual([
+      '20.00',
+      '50.00',
+      '-25.00',
+    ])
+    expect(pct(at([position('a1', BTC, '-2', '100')], '110'))).toEqual(['-10.00', '-10.00'])
+  })
+
+  it('多空腿混在一起的分组行、没有行情、只有在途的行都是 null', () => {
+    expect(pct(at([position('a1', BTC, '3', '100'), position('a2', BTC, '-1', '100')], '110'))).toEqual([
+      null,
+      '10.00',
+      '-10.00',
+    ])
+    expect(pct(flat(base({ positions: [position('a1', BTC, '3', '100')] }), 'symbol'))).toEqual([null, null])
+    expect(pct(flat(base({ liveOrders: [order('a2', ETH, 'buy', '5')] }), 'symbol'))).toEqual([null, null])
+  })
+
+  it('排序值是百分比的十进制字符串', () => {
+    const [, leaf] = at([position('a1', BTC, '3', '100')], '150')
+    expect(sortValue(leaf, 'openPnlPct')).toBe('50')
+  })
+})
+
 describe('可卖量', () => {
   it('没有交收规则时等于仓位，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
@@ -548,7 +587,7 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
+  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是浮盈 %（收起）、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
@@ -556,6 +595,7 @@ describe('列', () => {
       'avgPrice',
       'last',
       'openPnl',
+      'openPnlPct',
       'takeProfit',
       'stopLoss',
       'mv',

@@ -160,4 +160,40 @@ test.describe('仓位簿的列', () => {
     await expect(cell(replay, tp)).toHaveText('—')
     await expect(cell(replay, sl)).toHaveText(fmt(stopLoss))
   })
+  test('position-columns-pnl-percent: 浮盈 % 列（默认隐藏，这里打开）写价差占均价的百分比，带符号与涨跌色', async ({
+    page,
+  }) => {
+    await openPanel(page, {
+      kind: 'positions',
+      symbol: null,
+      group: 'A',
+      width: 1500,
+      height: 380,
+      settings: {},
+      columns: [{ id: 'openPnlPct', visible: true, width: 100 }],
+    })
+    await seed(page)
+    await seedReplay(page)
+    await expect(page.getByRole('group', { name: '视角' })).toBeVisible()
+    const heads = (await tree(page).getByRole('columnheader').allInnerTexts()).map((text) => clean(text))
+    const pct = heads.findIndex((text) => text.startsWith('浮盈 %'))
+    expect(pct).toBeGreaterThanOrEqual(0)
+    // 默认视角按品种合并：BTC（空，手工）、SIM1（多，手工 3 张均价 100 加回放 0.01）。每行百分比写成带符号的两位小数，正落涨色、负落跌色
+    const up = await tokenColor(page, '--pnl-up')
+    const down = await tokenColor(page, '--pnl-down')
+    let seen = 0
+    for (let index = 0; index < (await rows(page).count()); index++) {
+      const row = rows(page).nth(index)
+      const percent = clean(await cell(row, pct).innerText())
+      if (percent === '—' || percent === '') continue
+      seen++
+      expect(percent).toMatch(/^([+−][\d,]+\.\d{2}|0\.00)%$/)
+      if (percent.startsWith('+')) {
+        await expect(cell(row, pct)).toHaveCSS('color', up)
+      } else if (percent.startsWith('−')) {
+        await expect(cell(row, pct)).toHaveCSS('color', down)
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
 })

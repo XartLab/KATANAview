@@ -18,7 +18,7 @@ import {
 } from '@katanaview/ledger'
 import { typeName } from '../kit/order-ticket-model'
 import { isPositionLineAccount } from '../kit/position-accounts'
-import type { PnlText } from './position-pnl'
+import { hasPnl, type PnlText } from './position-pnl'
 
 // 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。
 // 这里是纯函数：台账里的委托、持仓、成交 → 要画哪几条线、哪几个箭头。怎么画在图表包的价格线（标签条、✕）与成交箭头上，
@@ -119,14 +119,15 @@ export function orderLines(
       const price = linePrice(field === 'price' ? order.price : order.stopPrice)
       if (price === null) return
       const projected = exit ? (project?.(price) ?? null) : null
+      const shown = hasPnl(projected) ? projected : null
       out.push({
         id: editable ? orderLineId(order.id, field) : readOnlyOrderLineId(order.accountId, order.id, field),
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
         title: exit ? exitLegName(exit.leg) : name,
-        body: projected && projected.text !== '—' ? projected.text : qtyText(order, qtyPlaces),
-        bodyTone: projected && projected.text !== '—' ? projected.tone : null,
+        body: shown ? shown.text : qtyText(order, qtyPlaces),
+        bodyTone: shown ? shown.tone : null,
         protection: exit?.protection === true,
         leg: exit?.leg ?? null,
         draggable: editable && !(exchange && exit),

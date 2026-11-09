@@ -8,6 +8,7 @@ import {
   formatMoneyAmount,
   formatPrice,
   formatQty,
+  formatSignedPercent,
   signedQty,
   type Money,
 } from '@katanaview/ledger'
@@ -21,12 +22,13 @@ import {
   DEFAULT_VIEW,
   SIM_TAG_HINT,
   SIM_TAG_NAME,
+  openPnlPercent,
   sortValue,
   type BookRow,
 } from '../ledger-tables/position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
-// 浮盈后面是止盈、止损两列（#1732 F2，只读：读持仓上还在场上的保护单；TradingView 的 Take profit / Stop loss、ATAS 的 SL/TP，默认显示）。之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
+// 浮盈后面是浮盈 %（#1732 F4，默认收起）和止盈、止损两列（#1732 F2，只读：读持仓上还在场上的保护单；TradingView 的 Take profit / Stop loss、ATAS 的 SL/TP，默认显示）。之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
 // 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。行尾的 ✎（保护持仓）等保护面板做好（#1732 F3）再加。
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
@@ -37,6 +39,7 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
   { id: 'last', label: msg`现价`, width: 110, align: 'right' },
   { id: 'openPnl', label: msg`浮盈`, width: 190, align: 'right' },
+  { id: 'openPnlPct', label: msg`浮盈 %`, width: 100, align: 'right', visible: false },
   { id: 'takeProfit', label: msg({ message: '止盈', context: '仓位簿列' }), width: 110, align: 'right' },
   { id: 'stopLoss', label: msg({ message: '止损', context: '仓位簿列' }), width: 110, align: 'right' },
   { id: 'mv', label: msg`市值`, width: 170, align: 'right' },
@@ -106,6 +109,13 @@ export const inflightText = (row: BookRow): string =>
 /** 止盈 / 止损价：价格位数照品种；持仓上没设写「—」；分组行里几条腿的价合计不了，也写「—」；没有持仓（只有在途）的行留空。 */
 export const exitPriceText = (row: BookRow, leg: 'takeProfit' | 'stopLoss'): string =>
   row.holdings === 0 ? '' : row[leg] === null ? DASH : formatPrice(row[leg], row.pricePlaces)
+
+/** 浮盈 %：（现价 − 开仓均价）÷ 开仓均价，空头符号相反；算不出写「—」，没有持仓（只有在途）的行留空。 */
+export function pnlPercentText(row: BookRow): string {
+  if (row.holdings === 0) return ''
+  const percent = openPnlPercent(row)
+  return percent === null ? DASH : formatSignedPercent(percent)
+}
 
 export const weightText = (row: BookRow): string => (row.weight === null ? DASH : `${(row.weight * 100).toFixed(1)}%`)
 
@@ -265,6 +275,31 @@ export const positionColumns: DataColumn<BookRow>[] = [
           {row.openPnl && estimate(row)}
         </>
       ),
+  },
+  {
+    id: 'openPnlPct',
+    kind: 'number',
+    text: pnlPercentText,
+    sort: (row) => sortValue(row, 'openPnlPct'),
+    tone: (row) => {
+      const percent = openPnlPercent(row)
+      return percent === null || percent.isZero() ? undefined : percent.gt(0) ? 'up' : 'down'
+    },
+    title: (row) =>
+      row.holdings === 0
+        ? undefined
+        : openPnlPercent(row) === null
+          ? row.qty !== null && row.last === null
+            ? t({ message: '没有行情，浮盈 % 算不了：连上数据源，行情到了才有', context: 'tooltip' })
+            : t({
+                message: '这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的',
+                context: 'tooltip',
+              })
+          : t({
+              message:
+                '（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数',
+              context: 'tooltip',
+            }),
   },
   ...(['takeProfit', 'stopLoss'] as const).map((leg): DataColumn<BookRow> => ({
     id: leg,

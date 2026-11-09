@@ -6,11 +6,13 @@ import {
   D,
   dec,
   parseDec,
+  priceMovePercent,
   ZERO,
   bookLeaves,
   type BookAccount,
   type BookInput,
   type BookLeaf,
+  type Dec,
   type SimTag,
   sumMoney,
   type Leg,
@@ -378,6 +380,16 @@ const byOrder = (a: { order: string }, b: { order: string }): number =>
 
 // ---- 排序与展开 ----
 
+/**
+ * 浮盈 %：价差 ÷ 开仓均价（#1732 F4，用户 2026-11-10 定；与图上持仓线选「百分比」同一个算式）。叶行直接算；
+ * 分组行只有同一个品种、现价只有一个、底下各条腿方向一致时才有（均价是加权的，多空对冲的净数量算不出有意义的百分比）；没有行情、没有持仓是 null。
+ */
+export function openPnlPercent(row: BookRow): Dec | null {
+  if (row.holdings === 0 || row.qty === null || row.mixedLast) return null
+  if (row.kind === 'group' && new Set(row.legs.map((leg) => dec(leg.qty).gt(0))).size > 1) return null
+  return priceMovePercent(row.qty, row.avgPrice, row.last)
+}
+
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
 export function sortValue(row: BookRow, column: string): string | number | undefined {
   const first = (list: Money[] | null) => list?.[0]?.amount
@@ -398,6 +410,8 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return first(row.mv)
     case 'weight':
       return row.weight ?? undefined
+    case 'openPnlPct':
+      return openPnlPercent(row)?.toFixed()
     case 'takeProfit':
       return row.takeProfit ?? undefined
     case 'stopLoss':

@@ -11374,6 +11374,7 @@ msgstr "Limit gap length"
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/position-pnl.ts
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
 import type { BookRow } from '../ledger-tables/position-book'
-import { exitPriceText, positionColumnSpecs, sizeText, sizeTone } from './positions-columns'
+import { exitPriceText, pnlPercentText, positionColumnSpecs, sizeText, sizeTone } from './positions-columns'
 
 // 仓位簿的列名与文字切到英文（#1533）。
 
@@ -33,6 +33,25 @@ describe('仓位簿的列（中文）', () => {
     expect(sizeTone(group(2))).toBeUndefined()
   })
 
+  it('浮盈 % 格：带号两位小数，空头价涨为负；算不出写「—」，只有在途的行留空；默认收起', () => {
+    const row = (extra: object) =>
+      ({
+        kind: 'leaf',
+        holdings: 1,
+        qty: '2',
+        avgPrice: '100',
+        last: '102.5',
+        mixedLast: false,
+        legs: [],
+        ...extra,
+      }) as unknown as BookRow
+    expect(pnlPercentText(row({}))).toBe('+2.50%')
+    expect(pnlPercentText(row({ qty: '-2' }))).toBe('−2.50%')
+    expect(pnlPercentText(row({ last: null }))).toBe('—')
+    expect(pnlPercentText(row({ holdings: 0 }))).toBe('')
+    expect(positionColumnSpecs.find((column) => column.id === 'openPnlPct')?.visible).toBe(false)
+  })
+
   it('止盈 / 止损格：价格位数照品种；没设与分组行写「—」；只有在途的行留空', () => {
     const row = (extra: object) =>
       ({ kind: 'leaf', holdings: 1, pricePlaces: 1, takeProfit: null, stopLoss: null, ...extra }) as unknown as BookRow
@@ -56,6 +75,7 @@ describe('仓位簿的列切到英文', () => {
       'Avg price',
       'Last',
       'Unrealized P&L',
+      'Unrealized P&L %',
       'Take profit',
       'Stop loss',
       'Market value',

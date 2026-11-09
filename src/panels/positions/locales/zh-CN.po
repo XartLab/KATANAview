@@ -11,6 +11,11 @@ msgstr ""
 msgid " 名义"
 msgstr " 名义"
 
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数"
+msgstr "（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数"
+
 #. placeholder {0}: totals.missing
 #: src/panels/positions/PositionsBody.tsx
 msgctxt "tooltip"
@@ -268,6 +273,11 @@ msgstr "止盈"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
+msgid "没有行情，浮盈 % 算不了：连上数据源，行情到了才有"
+msgstr "没有行情，浮盈 % 算不了：连上数据源，行情到了才有"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
 msgid "没有行情，浮盈算不了：连上数据源，行情到了才有"
 msgstr "没有行情，浮盈算不了：连上数据源，行情到了才有"
 
@@ -283,6 +293,10 @@ msgstr "没联动：给仓位簿和图表选同一个联动组（左上角的圆
 #: src/panels/positions/positions-columns.tsx
 msgid "浮盈"
 msgstr "浮盈"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "浮盈 %"
+msgstr "浮盈 %"
 
 #. placeholder {0}: money(totals.openPnl)
 #: src/panels/positions/PositionsBody.tsx
@@ -348,6 +362,11 @@ msgstr "账户 {0}"
 msgctxt "tooltip"
 msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
 msgstr "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
+msgstr "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "这个账户现在没有持仓"
