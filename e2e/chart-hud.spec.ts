@@ -11,8 +11,9 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 type Extra = Pick<Parameters<typeof openPanel>[1], 'settings' | 'layers'>
 
 async function openChart(page: Page, extra: Extra = {}) {
-  await page.setViewportSize({ width: 900, height: 500 })
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 860, height: 440, ...extra })
+  await page.setViewportSize({ width: 980, height: 500 })
+  // 宽度要容得下主图例：品种 id 改成「代码.场所」（#1641）后图例变长，860 宽时图例右边缘压到 HUD 上 0.14 px。
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 940, height: 440, ...extra })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
