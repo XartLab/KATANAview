@@ -44,6 +44,12 @@ export type PriceLineOptions = {
   bodyColor: string | null
   closable: boolean
   tagAlign: 'left' | 'right'
+  /** 标签条离它贴着的那一边（右对齐是价格轴、左对齐是窗格左边）再挪开多少 CSS 像素（照 ATAS Position › Offset）。 */
+  tagOffset: number
+  /** 标签条第二段（盈亏、数量那一段）的底色；null 用图的背景色。 */
+  tagBackground: string | null
+  /** 点标签条的名字块或第二段报 `${id}:tag`（宿主用它切换盈亏单位）；按住拖动照旧是拖这条线。 */
+  tagClickable: boolean
   chips: readonly PriceLineChip[]
 }
 export type PriceLineInput = Partial<PriceLineOptions> & Pick<PriceLineOptions, 'price' | 'color'>
@@ -71,6 +77,9 @@ const DEFAULTS = {
   bodyColor: null,
   closable: false,
   tagAlign: 'left',
+  tagOffset: 0,
+  tagBackground: null,
+  tagClickable: false,
   chips: [],
 } as const
 const HIT_PX = 4
@@ -161,8 +170,8 @@ function layoutTag(scope: PrimitiveScope, options: PriceLineOptions, y: number, 
   const origin = place
     ? Math.round(placed())
     : options.tagAlign === 'right'
-      ? Math.round(scope.width * dpr - TAG.rightGap * dpr - chipsWidth - width)
-      : Math.round(TAG.left * dpr)
+      ? Math.round(scope.width * dpr - (TAG.rightGap + options.tagOffset) * dpr - chipsWidth - width)
+      : Math.round((TAG.left + options.tagOffset) * dpr)
   const height = TAG.height * dpr
   const top = Math.round(y * dpr - height / 2)
   return {
@@ -222,7 +231,7 @@ function drawTag(scope: PrimitiveScope, options: PriceLineOptions, y: number, pl
     })
     chipX += w + chipGap
   })
-  ctx.fillStyle = colors.background
+  ctx.fillStyle = options.tagBackground ?? colors.background
   ctx.beginPath()
   ctx.roundRect(left, top, width, height, radius)
   ctx.fill()
@@ -359,9 +368,8 @@ export function priceLine(input: PriceLineInput) {
       if (tagBox && y >= tagBox.top && y <= tagBox.bottom && x >= tagBox.left && x <= tagBox.right) {
         const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)
         if (chip) return chip.interactive ? { id: `${options.id}:${chip.key}`, cursor: 'pointer' } : null
-        return tagBox.closeFrom !== null && x >= tagBox.closeFrom
-          ? { id: `${options.id}:close`, cursor: 'pointer' }
-          : line()
+        if (tagBox.closeFrom !== null && x >= tagBox.closeFrom) return { id: `${options.id}:close`, cursor: 'pointer' }
+        return options.tagClickable ? { ...line(), id: `${options.id}:tag` } : line()
       }
       return Math.abs(y - drawnAt) > HIT_PX ? null : line()
     },

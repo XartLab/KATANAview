@@ -15,7 +15,7 @@ import { closeLine, dropProtection, moveLine, type TradeScope } from './trade-ac
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
-import { hasPnl, isPnlUnit } from './position-pnl'
+import { hasPnl, isPnlUnit, nextPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
@@ -30,6 +30,8 @@ import {
   planTradeLines,
   positionLine,
   REVERSE_SUFFIX,
+  TAG_SUFFIX,
+  type PositionLook,
   type TradeLineSpec,
 } from './trade-overlay'
 
@@ -88,24 +90,47 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         qtyPlaces: places.qty,
         editable: tradable,
       })
-  const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty }
+  // 仓位线的显隐与外观（设置 › 交易，#1732 F5）：隐藏时不画仓位线，止盈止损与挂单线照画
+  const showPosition =
+    settings.positionVisible === 'hide'
+      ? false
+      : settings.positionVisible === 'panel'
+        ? settings.showTradingPanel === true
+        : true
+  const color = (key: string) => (typeof settings[key] === 'string' && settings[key] !== '' ? settings[key] : undefined)
+  const offset = Number(settings.positionOffset)
+  const look: PositionLook = {
+    line: color('positionColor'),
+    background: color('positionBackground'),
+    up: color('positionUp'),
+    down: color('positionDown'),
+    offset: Number.isFinite(offset) && offset > 0 ? offset : 0,
+    clickable: true,
+  }
+  const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty, look }
   // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
   const rescaled = useRescaled(ctx)
   // 平时：只读持仓线在前，只读委托线压在上面
   const planned: TradeLineSpec[] = scope
-    ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
-        ...options,
-        // 止盈止损线上写成交在那个价上的盈亏
-        project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
-      })
+    ? planTradeLines(
+        orders,
+        showPosition ? heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last) : null,
+        symbol,
+        {
+          ...options,
+          // 止盈止损线上写成交在那个价上的盈亏
+          project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
+        },
+      )
     : [
-        ...readOnly.flatMap((row) => {
+        ...(showPosition ? readOnly : []).flatMap((row) => {
           const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
             id: tradable.has(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
             editable: tradable.has(row.accountId),
             dragOut: false,
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
+            look,
           })
           return line ? [line] : []
         }),
@@ -141,6 +166,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         item.chips.map((chip) => chip.key).join(','),
         item.interactive,
         item.draggable,
+        JSON.stringify(item.look ?? null),
       ].join('|'),
     )
     .join(';')
@@ -237,6 +263,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   }, [api, linkSignature])
 
   const click = useEffectEvent((hovered: string | null) => {
+    // 点仓位标签：盈亏单位在 金额 → 跳数 → 百分比 → 隐藏 之间循环（照 ATAS 点 PnL 切换，#1732 F5），改的是设置「仓位盈亏显示」
+    if (hovered?.endsWith(TAG_SUFFIX))
+      return ctx.dispatch({ type: 'set', key: 'positionPnl', value: nextPnlUnit(positionUnit) })
     const hit = parseTradeLine(hovered)
     if (!hit) return
     const actor = scope ?? liveScope
@@ -250,7 +279,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   useEffect(() => {
     if (!api) return
     return api.subscribeClick((event) => {
-      if (event.hovered?.endsWith(CLOSE_SUFFIX) || event.hovered?.endsWith(REVERSE_SUFFIX)) click(event.hovered)
+      const hovered = event.hovered
+      if ([CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX].some((suffix) => hovered?.endsWith(suffix))) click(hovered)
     })
   }, [api])
 

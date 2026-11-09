@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Position line settings on the chart.** Chart settings › Trading gains Position line (Show, Hidden, or Show when the trading panel is on), Position label offset in pixels, and colors for the position line, its label background, and profit and loss. Clicking the position label on the chart cycles its P&L between money, ticks, percent and hidden."
+time: 2026-11-10T13:01:00Z
