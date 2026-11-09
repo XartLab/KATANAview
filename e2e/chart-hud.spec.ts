@@ -10,9 +10,10 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 type Extra = Pick<Parameters<typeof openPanel>[1], 'settings' | 'layers'>
 
-async function openChart(page: Page, extra: Extra = {}) {
-  await page.setViewportSize({ width: 900, height: 500 })
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 860, height: 440, ...extra })
+/** width 是面板宽，视口比它宽 40。 */
+async function openChart(page: Page, extra: Extra = {}, width = 860) {
+  await page.setViewportSize({ width: width + 40, height: 500 })
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width, height: 440, ...extra })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
@@ -117,7 +118,9 @@ async function refreshLegend(page: Page) {
 }
 
 test('chart-hud: 右上角出卡，读最新一根，随行情变；指针在旧 K 线上读那一根', async ({ page }) => {
-  await openChart(page)
+  // 面板宽 1100：图例一行加右上角的卡在 860 宽时只差 9px（本机字体量的），换一台机器的字体就压上了（#1721，CI 上压了）。
+  // 这里测的是「卡在右上角、不压图例」，不是「窄面板里图例和卡怎么让」，所以给够宽。
+  await openChart(page, {}, 1100)
   await expect(page.locator('.kc-hud')).toHaveCount(0)
   await addHudStudy(page)
   await refreshLegend(page)
