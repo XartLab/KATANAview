@@ -1222,6 +1222,8 @@ export function createConsoleController(
   }
 
   /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
+  const withoutAutoName = <W extends { autoName?: unknown }>({ autoName: _auto, ...rest }: W): Omit<W, 'autoName'> =>
+    rest
   const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, newInstance)
     update((current) => ({
@@ -1229,7 +1231,8 @@ export function createConsoleController(
       workspaces: current.workspaces.map((workspace) =>
         workspace.id === workspaceId
           ? {
-              ...workspace,
+              // 给了名字就是用户（Agent）起的名：去掉自动名标记，否则界面还按标记显示「工作区 N」（renameWorkspace 同理）。
+              ...(spec.name ? withoutAutoName(workspace) : workspace),
               layout,
               ...(spec.name ? { name: spec.name.trim() } : {}),
               sync: { ...workspace.sync, ...spec.sync },

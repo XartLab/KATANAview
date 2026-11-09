@@ -21,6 +21,7 @@ import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { parseWorkspaceSpec } from './workspace-spec'
 import { withServiceConnections } from './test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import { CATALOG_ITEMS } from '../panels/catalog'
@@ -1674,5 +1675,28 @@ describe('连上第一个数据源时填自选', () => {
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:binance', 'service:old'])
     controller.setConnection('service:sim', true)
     await vi.waitFor(() => expect(watchlistRefs(controller).length).toBeGreaterThan(0))
+  })
+})
+
+describe('按规格搭整个工作区时的名字', () => {
+  it('规格给了名字：用它，并去掉自动名标记，界面显示的就是这个名字（#1583）', () => {
+    const { controller, workspaceId } = setup()
+    const before = controller.store.state.workspace.workspaces.find((w) => w.id === workspaceId)!
+    expect(before.autoName).toBeDefined()
+    const parsed = parseWorkspaceSpec({ name: '复盘台', layout: { panels: [{ kind: 'watchlist' }] } })
+    if (!parsed.ok) throw new Error(parsed.problems.join())
+    expect(controller.setWorkspaceLayout(workspaceId, parsed.spec)).toMatchObject({ ok: true })
+    const after = controller.store.state.workspace.workspaces.find((w) => w.id === workspaceId)!
+    expect(after.name).toBe('复盘台')
+    expect(after.autoName).toBeUndefined()
+  })
+
+  it('规格没给名字：保留原来的自动名标记', () => {
+    const { controller, workspaceId } = setup()
+    const parsed = parseWorkspaceSpec({ layout: { panels: [{ kind: 'watchlist' }] } })
+    if (!parsed.ok) throw new Error(parsed.problems.join())
+    controller.setWorkspaceLayout(workspaceId, parsed.spec)
+    const after = controller.store.state.workspace.workspaces.find((w) => w.id === workspaceId)!
+    expect(after.autoName).toBeDefined()
   })
 })
