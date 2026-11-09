@@ -745,9 +745,13 @@ test('setNow：十字线时间标签下面一行写离「现在」多久；宿�
   expect(result.past[0]).toBe(result.justNow[0])
   expect(result.past[0]).toMatch(/^[A-Z][a-z]{2} \d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/)
   // 给 null 回到墙上时间：夹具是录下的旧行情，离现在很多天。
+  // 录下的行情一天天变旧，写法跟着换单位（30 天起写月、365 天起写年，见 model/format.ts）：期望的头一段按这个算，不写死「N days」。
   const days = Math.floor(result.wallDelta / 86_400_000)
   expect(days).toBeGreaterThan(0)
-  expect(result.wall[1]).toMatch(new RegExp(`^${days} days?`))
+  const years = Math.floor(days / 365)
+  const months = Math.floor((days % 365) / 30)
+  const lead = years > 0 ? `${years} years?` : months > 0 ? `${months} months?` : `${days} days?`
+  expect(result.wall[1]).toMatch(new RegExp(`^${lead}`))
 })
 
 test('十字线停着不动、倒计时关着：「离现在多久」也每秒跟着现在走', async ({ page }) => {
