@@ -30,3 +30,14 @@ export {
   type InitMessage,
   type ServiceMessage,
 } from './protocol.ts'
+export {
+  buildBody,
+  checkDestination,
+  noticeText,
+  sendWebhook,
+  type AlertNotice,
+  type SendOptions,
+  type SendResult,
+  type WebhookDestination,
+  type WebhookPreset,
+} from './alerts/webhook.ts'
