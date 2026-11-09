@@ -81,7 +81,7 @@ test('links: 文档里指到别的文档的链接在面板里跳，带锚点的�
 
   // 外链：https、新标签页，不是在面板里跳。
   const releases = doc.getByRole('link', { name: 'GitHub Releases' })
-  await expect(releases).toHaveAttribute('href', 'https://github.com/XartLab/KatanaConsole/releases')
+  await expect(releases).toHaveAttribute('href', 'https://github.com/XartLab/KATANAview/releases')
   await expect(releases).toHaveAttribute('target', '_blank')
 
   // 到别的文档：点「Agent 权限」跳过去，停在那篇的开头。
