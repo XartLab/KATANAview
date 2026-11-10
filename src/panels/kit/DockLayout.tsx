@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SettingsDock } from './SettingsDock'
+import { SettingsProto, useSettingsProto } from './SettingsProto'
 import { DOCK_WIDTH_DEFAULT, clampDockWidth, dockMode } from './settings-model'
 import { restoreOpener } from './settings-opener'
 import type { PanelContext } from './types'
@@ -24,6 +25,8 @@ export function DockLayout({
   children: ReactNode
 }) {
   const open = ctx.settingsDock !== null
+  // PROTOTYPE：?settings=A|B|C 时用设置大窗的原型替掉设置栏。
+  const proto = useSettingsProto()
   const host = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLDivElement>(null)
   const [contentWidth, setContentWidth] = useState(0)
@@ -59,7 +62,8 @@ export function DockLayout({
       <div ref={main} className="kc-dockhost-main" tabIndex={-1}>
         {children}
       </div>
-      {open && (
+      {open && proto && <SettingsProto ctx={ctx} panelName={panelName} variant={proto} />}
+      {open && !proto && (
         <SettingsDock
           ctx={ctx}
           panelName={panelName}

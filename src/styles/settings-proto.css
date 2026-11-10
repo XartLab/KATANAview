@@ -1,0 +1,515 @@
+/* PROTOTYPE — 设置大窗的三个方案（SettingsProto.tsx）。用完就扔。颜色全取 token；尺寸是原型里凭眼睛定的，定稿时再给出处。 */
+.sp-root {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  color: var(--ink-200);
+}
+.sp-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.35);
+}
+.sp-win {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--bg-200);
+  border: 1px solid var(--line-200);
+  box-shadow: var(--lift);
+  animation: sp-rise 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes sp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.sp-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--bg-300);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  cursor: grab;
+}
+.sp-title {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  line-height: 1;
+}
+.sp-title small {
+  font: 800 9px/1 var(--font-dot);
+  letter-spacing: 0.14em;
+  color: var(--signal-orange);
+}
+.sp-title h2 {
+  margin: 4px 0 0;
+  font: 700 20px/1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--ink-100);
+}
+.sp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  height: 30px;
+  padding: 0 10px;
+  background: var(--bg-000);
+  box-shadow: var(--recess);
+  border: 1px solid var(--line-100);
+  color: var(--ink-300);
+}
+.sp-search:focus-within {
+  border-color: var(--signal-orange-dim);
+  outline: 2px solid rgba(255, 106, 31, 0.25);
+}
+.sp-search svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.sp-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink-100);
+  font: 13px var(--font-sans);
+}
+.sp-x {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.sp-x:hover {
+  color: var(--ink-100);
+  background: rgba(255, 255, 255, 0.06);
+}
+.sp-x svg {
+  width: 16px;
+  height: 16px;
+}
+.sp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.sp-nav {
+  flex: none;
+  overflow-y: auto;
+  padding: 10px 0 16px;
+  background: var(--bg-100);
+  border-right: 1px solid var(--line-100);
+}
+.sp-seg {
+  display: flex;
+  flex-direction: column;
+}
+.sp-seg-name {
+  padding: 12px 18px 6px;
+  font: 800 9px/1 var(--font-dot);
+  letter-spacing: 0.14em;
+  color: var(--ink-300);
+}
+.sp-cat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: 500 13px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.sp-cat i {
+  width: 16px;
+  font: 400 10px var(--font-lcd);
+  font-style: normal;
+  color: var(--ink-300);
+}
+.sp-cat i.sp-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 50%;
+}
+.sp-cat span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-nav,
+.sp-content {
+  overflow-x: hidden;
+}
+.sp-cat em {
+  font: 400 10px var(--font-lcd);
+  font-style: normal;
+  color: var(--ink-300);
+}
+.sp-cat:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-100);
+}
+.sp-cat.is-on {
+  background: var(--bg-000);
+  color: var(--ink-100);
+}
+.sp-cat.is-on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--signal-orange);
+  box-shadow: 0 0 6px var(--signal-orange);
+}
+.sp-cat.is-on i {
+  color: var(--signal-orange);
+}
+.sp-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 4px 24px 28px;
+}
+.sp-page-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 18px 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-100);
+  font: 700 18px/1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--ink-100);
+}
+.sp-page-no {
+  font: 400 11px var(--font-lcd);
+  color: var(--signal-orange);
+}
+.sp-content .kc-field {
+  min-height: 36px;
+  padding: 0 10px;
+  margin: 0 -10px;
+}
+.sp-content .kc-field:hover,
+.sp-content .kc-field:focus-within {
+  background:
+    linear-gradient(var(--signal-orange), var(--signal-orange)) 0 0 / 8px 1px no-repeat,
+    linear-gradient(var(--signal-orange), var(--signal-orange)) 0 0 / 1px 8px no-repeat,
+    linear-gradient(var(--signal-orange), var(--signal-orange)) 100% 100% / 8px 1px no-repeat,
+    linear-gradient(var(--signal-orange), var(--signal-orange)) 100% 100% / 1px 8px no-repeat,
+    rgba(255, 255, 255, 0.03);
+}
+.sp-content .kc-field:hover .kc-field-name,
+.sp-content .kc-field:focus-within .kc-field-name {
+  color: var(--ink-100);
+}
+.sp-detail {
+  display: none;
+}
+.sp-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 20px;
+  border-top: 1px solid var(--line-100);
+  background: var(--bg-300);
+}
+.sp-hint {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sp-hint-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 12px var(--font-sans);
+  color: var(--ink-300);
+}
+.sp-hint-desc b {
+  margin-right: 8px;
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.sp-keys {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 11px var(--font-sans);
+  color: var(--ink-300);
+}
+.sp-keys kbd {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  margin-left: 8px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line-200);
+  border-bottom-width: 2px;
+  background: var(--bg-400);
+  color: var(--ink-100);
+  font: 500 10px var(--font-lcd);
+}
+.sp-dirty {
+  font: 800 9px/1 var(--font-dot);
+  letter-spacing: 0.1em;
+  color: var(--ink-300);
+}
+.sp-dirty.is-on {
+  color: var(--signal-amber);
+}
+.sp-switch {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  z-index: 990;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  font: 600 12px system-ui;
+  pointer-events: auto;
+}
+.sp-switch span {
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.sp-switch button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  cursor: pointer;
+}
+.sp-switch svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* A — 控制台对话框：TradingView 设置窗的骨架。居中、可拖开，说明在底栏。 */
+.is-A .sp-win {
+  width: min(920px, calc(100vw - 48px));
+  height: min(700px, calc(100vh - 96px));
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.is-A .sp-head {
+  height: 56px;
+}
+.is-A .sp-nav {
+  width: 208px;
+}
+.is-A .sp-foot {
+  height: 48px;
+}
+
+/* B — 全屏选项菜单：盖住整个工作台，后面的图压暗；左分类、中选项、右说明三栏，底栏是键位。 */
+.is-B .sp-veil {
+  background: rgba(8, 8, 6, 0.82);
+  backdrop-filter: blur(6px) saturate(0.6);
+}
+.is-B .sp-win {
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  background: linear-gradient(90deg, rgba(11, 11, 9, 0.96) 0 300px, rgba(11, 11, 9, 0.72)), var(--scanline);
+  box-shadow: none;
+}
+.is-B .sp-head {
+  height: 96px;
+  padding: 0 40px;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--line-200);
+  cursor: default;
+}
+.is-B .sp-title small {
+  font-size: 11px;
+}
+.is-B .sp-title h2 {
+  margin-top: 8px;
+  font: 800 44px/0.9 var(--font-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.is-B .sp-nav {
+  width: 300px;
+  padding: 24px 0;
+  background: none;
+  border-right: 1px solid var(--line-200);
+}
+.is-B .sp-seg-name {
+  padding: 18px 40px 8px;
+}
+.is-B .sp-cat {
+  height: 44px;
+  padding: 0 40px;
+  font: 600 20px/1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--ink-300);
+}
+.is-B .sp-cat.is-on {
+  background: linear-gradient(90deg, rgba(255, 106, 31, 0.16), transparent);
+  color: var(--ink-100);
+}
+.is-B .sp-cat.is-on::before {
+  width: 4px;
+}
+.is-B .sp-content {
+  padding: 12px 40px 40px;
+  max-width: 760px;
+}
+.is-B .sp-page-title {
+  font-size: 28px;
+  margin-top: 24px;
+}
+.is-B .sp-content .kc-field {
+  min-height: 48px;
+  padding: 0 16px;
+  margin: 0 -16px;
+  border-bottom: 1px solid var(--line-100);
+}
+.is-B .sp-content .kc-field-name {
+  font-size: 15px;
+}
+.is-B .sp-content .kc-field-label small {
+  display: none;
+}
+.is-B .sp-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 260px;
+  padding: 48px 40px;
+  border-left: 1px solid var(--line-200);
+}
+.is-B .sp-detail small {
+  font: 800 9px/1 var(--font-dot);
+  letter-spacing: 0.14em;
+  color: var(--signal-orange);
+}
+.is-B .sp-detail strong {
+  font: 700 28px/1 var(--font-display);
+  color: var(--ink-100);
+}
+.is-B .sp-detail p {
+  margin: 0;
+  font: 14px/1.6 var(--font-sans);
+  color: var(--ink-200);
+}
+.is-B .sp-foot {
+  height: 64px;
+  padding: 0 40px;
+  background: none;
+  border-top: 1px solid var(--line-200);
+}
+.is-B .sp-hint-desc {
+  display: none;
+}
+.is-B .sp-keys {
+  font-size: 13px;
+}
+
+/* C — 检查器长页：不挡图的浮窗，所有页排成一长页，左边是目录，搜索在最上。 */
+.is-C {
+  place-items: start end;
+  padding: 72px 24px 0 0;
+}
+.is-C .sp-win {
+  width: 520px;
+  height: min(760px, calc(100vh - 140px));
+}
+.is-C .sp-head {
+  height: 48px;
+  padding-left: 14px;
+}
+.is-C .sp-title small {
+  display: none;
+}
+.is-C .sp-title h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.is-C .sp-search {
+  width: 220px;
+}
+.is-C .sp-nav {
+  width: 132px;
+}
+.is-C .sp-seg-name {
+  padding: 10px 12px 4px;
+}
+.is-C .sp-cat {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.is-C .sp-cat i,
+.is-C .sp-cat em {
+  display: none;
+}
+.is-C .sp-content {
+  padding: 0 14px 24px;
+  scroll-behavior: smooth;
+}
+.is-C .sp-page-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -14px;
+  padding: 10px 14px 8px;
+  background: var(--bg-200);
+  font-size: 14px;
+}
+.is-C .sp-content .kc-field {
+  min-height: 30px;
+}
+.is-C .sp-foot {
+  height: 44px;
+  padding-left: 14px;
+}
+.is-C .sp-keys {
+  display: none;
+}
