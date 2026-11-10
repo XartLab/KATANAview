@@ -48,6 +48,7 @@ describe('自选的面板契约', () => {
       rowMode: 'normal',
       logo: true,
       symbolText: 'code',
+      groupBy: 'custom',
       summary: true,
       summaryStat: 'avg',
       list: '',
@@ -80,6 +81,7 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'groupBy',
       'symbolDisplay',
       'add',
     ])
@@ -89,6 +91,7 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'groupBy',
       'symbolDisplay',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])

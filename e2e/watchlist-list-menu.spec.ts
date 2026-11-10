@@ -119,3 +119,50 @@ test('Alt+Enter 标记与取消标记键盘所在的行', async ({ page }) => {
   await page.keyboard.press('Alt+Enter')
   await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(0)
 })
+
+// 「⋮」菜单的「分组」（照 TradingView 自选 GROUP BY：不分组、自定义、币种、品种类型、交易所）：币种分组按目录里的报价币种切开，
+// 标题行写币种、带个数；点标题行折叠；这时手动排顺序被挡住。
+test('分组：按币种分出 CNY 与 USDT 两组，折叠、改回不分组', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: [
+      {
+        id: 'w-main',
+        name: '主力',
+        items: ['SIM1USDT-PERP.SIM', '004997.XSHE', '004998.XSHE'].map((ref) => ({ type: 'symbol', ref })),
+        sort: null,
+      },
+    ],
+    width: 414,
+    height: 300,
+    toolbar: true,
+  })
+  const pick = async (label: string) => {
+    await page.getByRole('button', { name: '面板菜单' }).click()
+    await page.getByRole('menuitem', { name: '分组' }).hover()
+    await page.getByRole('menuitemcheckbox', { name: label, exact: true }).click()
+  }
+  const sections = page.locator('.kc-wl-section')
+  await expect(sections).toHaveCount(0)
+  await pick('币种')
+  await expect(sections).toHaveCount(2)
+  await expect(sections.nth(0)).toContainText('CNY')
+  await expect(sections.nth(1)).toContainText('USDT')
+  await expect(rows(page)).toHaveCount(3)
+  // 折叠 CNY：它的两行收起，USDT 的那行还在。
+  await sections.nth(0).click()
+  await expect(rows(page)).toHaveCount(1)
+  await expect(rows(page).first()).toContainText('SIM1')
+  await sections.nth(0).click()
+  await expect(rows(page)).toHaveCount(3)
+  // 交易所：SIM / XSHE 两组，按名字排。
+  await pick('交易所')
+  await expect(sections).toHaveCount(2)
+  await expect(sections.nth(0)).toContainText('SIM')
+  await expect(sections.nth(1)).toContainText('XSHE')
+  await pick('不分组')
+  await expect(sections).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(3)
+})

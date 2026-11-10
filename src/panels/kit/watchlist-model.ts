@@ -8,6 +8,9 @@ import {
   type ProductType,
   type Quote24h,
 } from '@katanaview/market'
+import { t } from '@lingui/core/macro'
+import { categoryName } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import { formatCompact } from './quantity-format'
 import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
 
@@ -288,7 +291,34 @@ export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: Sum
  * total 是组里一共几个品种、average 是组里有行情的品种 24h 涨跌的等权平均（TSP 分组的平均涨跌，#305 ②），都不管筛选。
  * section 为 null 的是列表最上面不属于任何分组的那一段。
  */
-export type RowGroup = { section: WatchlistSection | null; rows: WatchRow[]; total: number; average: number | null }
+export type RowGroup = {
+  section: WatchlistSection | null
+  rows: WatchRow[]
+  total: number
+  average: number | null
+  /** 按属性（币种、品种类型、交易所）自动分出来的组：标题行不是列表里存的分组，不能改名、拖放、删除，折叠也不存进列表。 */
+  auto?: boolean
+}
+
+/** GROUP BY（照 TradingView 自选「⋯」菜单）：custom 是列表里自己加的分组，none 是不分组，其余按品种目录里的属性自动分。没有板块：加密板块的数据来源未定（#839）。 */
+export const GROUP_BYS = ['custom', 'none', 'currency', 'type', 'exchange'] as const
+export type GroupBy = (typeof GROUP_BYS)[number]
+export const isAutoGroupBy = (by: GroupBy): by is 'currency' | 'type' | 'exchange' =>
+  by === 'currency' || by === 'type' || by === 'exchange'
+export const AUTO_PREFIX = 'auto:'
+
+/** 一行在这种分组下属于哪一组：目录里没有这个属性的归「其他」，不编（实现决定 4）。 */
+function autoKey(row: WatchRow, by: 'currency' | 'type' | 'exchange'): { key: string; name: string } {
+  const other = { key: '', name: t`其他` }
+  switch (by) {
+    case 'currency':
+      return row.quote ? { key: row.quote, name: row.quote } : other
+    case 'exchange':
+      return row.venue ? { key: row.venue, name: row.venue } : other
+    case 'type':
+      return row.category ? { key: row.category, name: translateText(categoryName(row.category)) } : other
+  }
+}
 
 /**
  * 按分组切出要显示的行。不属于分组的那一段没有行时不显示；分组没有品种也显示标题行（照 TradingView，空分组留着等拖进来），
@@ -299,9 +329,42 @@ export function groupRows(
   rowOf: (ref: string) => WatchRow,
   filter: RowFilter,
   aggregated: boolean,
+  by: GroupBy = 'custom',
+  /** 自动分组里折叠着的组（标题行的 id，AUTO_PREFIX 开头）；自动分组不存进列表，折叠由面板自己记。 */
+  folded: ReadonlySet<string> = new Set(),
 ): RowGroup[] {
   const filtering =
     filter.text.trim() !== '' || [filter.assetClass, filter.venue, filter.product].some((v) => v !== 'all')
+  if (by !== 'custom') {
+    const all = watchlistGroups(list).flatMap((group) => group.refs.map(rowOf))
+    const matched = filterRows(all, filter)
+    const shown = sortRows(aggregated ? aggregateRows(matched) : matched, list.sort)
+    if (by === 'none')
+      return shown.length === 0 ? [] : [{ section: null, rows: shown, total: all.length, average: null }]
+    const buckets = new Map<string, { name: string; all: WatchRow[]; rows: WatchRow[] }>()
+    const bucket = (row: WatchRow) => {
+      const { key, name } = autoKey(row, by)
+      let found = buckets.get(key)
+      if (!found) buckets.set(key, (found = { name, all: [], rows: [] }))
+      return found
+    }
+    for (const row of all) bucket(row).all.push(row)
+    for (const row of shown) bucket(row).rows.push(row)
+    // 按名字排，「其他」放最后。
+    return [...buckets.entries()]
+      .sort(([a, x], [b, y]) => (a === '' ? 1 : b === '' ? -1 : x.name.localeCompare(y.name)))
+      .filter(([, item]) => item.rows.length > 0)
+      .map(([key, item]) => {
+        const id = `${AUTO_PREFIX}${by}:${key}`
+        return {
+          section: { type: 'section', id, name: item.name, collapsed: folded.has(id) },
+          rows: item.rows,
+          total: item.all.length,
+          average: summarize(item.all, 'change', 'avg'),
+          auto: true,
+        }
+      })
+  }
   return watchlistGroups(list).flatMap(({ section, refs }) => {
     const all = refs.map(rowOf)
     const matched = filterRows(all, filter)

@@ -10,7 +10,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
-import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
+import { GROUP_BYS, groupRows, watchRow, type GroupBy, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { filterLabel, filterValue, type FilterKind } from './watchlist-filters'
@@ -63,7 +63,16 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
   }
-  const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated')
+  const groupBy: GroupBy = GROUP_BYS.find((item) => item === ctx.settings.groupBy) ?? 'custom'
+  // 自动分组的折叠不存进列表（组是算出来的），记在面板里；换列表或换分组依据都从头来（组 id 里带着依据）。
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleFolded = (id: string) =>
+    setFolded((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated', groupBy, folded)
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
   const sectioned = watchlistSections(list).length > 0
   const filtered =
@@ -123,6 +132,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         onAdd={addSymbols}
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
         filtered={filtered}
+        regrouped={groupBy !== 'custom'}
+        onToggleAuto={toggleFolded}
       />
     )
   }

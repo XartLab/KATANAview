@@ -77,6 +77,24 @@ const fields: FieldSpec[] = [
     tip: msg({ message: '品种列写代码还是中文简称；没有简称的品种照写代码', context: 'tooltip' }),
   },
   {
+    key: 'groupBy',
+    label: msg`分组`,
+    tab: 'table',
+    type: 'enum',
+    default: 'custom',
+    options: [
+      ['custom', msg`自定义分组`],
+      ['none', msg`不分组`],
+      ['currency', msg`币种`],
+      ['type', msg`品种类型`],
+      ['exchange', msg`交易所`],
+    ],
+    tip: msg({
+      message: '自定义分组用列表里自己加的分组；币种、品种类型、交易所按品种目录里的属性自动分，目录里没有的归「其他」',
+      context: 'tooltip',
+    }),
+  },
+  {
     key: 'summary',
     label: msg`汇总行`,
     tab: 'table',
@@ -207,6 +225,35 @@ const tools: ToolSpec[] = [
   filterTool('assetClass', msg`资产类`),
   filterTool('venue', msg`交易所`),
   filterTool('product', msg`市场类型`),
+  {
+    // 照 TradingView 自选「⋮」菜单的 GROUP BY：不分组、自定义分组、币种、品种类型、交易所（没有板块，数据来源未定 #839）。
+    id: 'groupBy',
+    label: msg`分组`,
+    side: 'left',
+    menuOnly: true,
+    render: () => null,
+    menu: (ctx): MenuEntry => {
+      const by = ctx.settings.groupBy ?? 'custom'
+      const pick = (label: string, value: string): MenuEntry => ({
+        type: 'item',
+        label,
+        checked: by === value,
+        onSelect: () => ctx.dispatch({ type: 'set', key: 'groupBy', value }),
+      })
+      return {
+        type: 'submenu',
+        label: t`分组`,
+        entries: [
+          pick(t`不分组`, 'none'),
+          pick(t`自定义分组`, 'custom'),
+          { type: 'separator' },
+          pick(t`币种`, 'currency'),
+          pick(t`品种类型`, 'type'),
+          pick(t`交易所`, 'exchange'),
+        ],
+      }
+    },
+  },
   {
     // 照 TradingView 自选「⋮」菜单的「商品显示」：Logo 开关、商品（代码）/ 名称单选。
     id: 'symbolDisplay',
