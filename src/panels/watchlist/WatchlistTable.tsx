@@ -156,6 +156,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       note={notes[row.ref]}
       standard={standard}
       showLogo={showLogo}
+      byName={ctx.settings.symbolDisplay === 'name'}
       comfortable={comfortable}
       columns={columns}
       canDrag={canDrag}

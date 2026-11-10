@@ -6,6 +6,7 @@ import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
 import { Flame, Plus, Settings } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
+import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
@@ -13,6 +14,7 @@ import { HotListsDialog } from './HotListsDialog'
 import { ListPromptDialog } from './ListPromptDialog'
 import { ListsDialog } from './ListsDialog'
 import { parseHot } from './hot-lists'
+import { watchlistSettingsEntries } from './watchlist-settings-entries'
 import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
 import { WatchlistListTool } from './WatchlistListTool'
@@ -85,6 +87,18 @@ const fields: FieldSpec[] = [
     }),
   },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
+  {
+    key: 'symbolDisplay',
+    label: msg`品种显示`,
+    tab: 'table',
+    type: 'enum',
+    // 照 TradingView 自选设置菜单的 SYMBOL DISPLAY（tradingview.com/chart，2026-11-11 实操）：表格行里品种一格写代码还是写名称。
+    default: 'symbol',
+    options: [
+      ['symbol', msg`代码`],
+      ['name', msg`名称`],
+    ],
+  },
   {
     key: 'summary',
     label: msg`汇总行`,
@@ -229,16 +243,8 @@ const tools: ToolSpec[] = [
     id: 'settings',
     label: msg`设置`,
     side: 'right',
-    render: (ctx) => (
-      <ToolButton
-        label={t`设置`}
-        title={t({ message: '表格设置：列、行距', context: 'tooltip' })}
-        onClick={() => ctx.toggleSettings()}
-      >
-        <Settings />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
+    render: (ctx) => <DropdownTool label={<Settings />} title={t`设置`} entries={watchlistSettingsEntries(ctx)} />,
+    menu: (ctx) => ({ type: 'submenu', label: t`设置`, entries: watchlistSettingsEntries(ctx) }),
   },
 ]
 

@@ -14,6 +14,30 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
     <>
       {entries.map((entry, index) => {
         if (entry.type === 'separator') return <Menu.Separator key={index} className="k-pop-sep" />
+        if (entry.type === 'heading')
+          return (
+            <div key={index} className="k-pop-group" role="presentation">
+              {entry.label}
+            </div>
+          )
+        if (entry.type === 'radios')
+          return (
+            <Menu.RadioGroup
+              key={index}
+              aria-label={entry.label}
+              value={entry.value}
+              onValueChange={(value) => entry.onSelect(String(value))}
+            >
+              {entry.options.map((option) => (
+                <Menu.RadioItem key={option.value} className="k-pop-item" value={option.value} closeOnClick={false}>
+                  <Menu.RadioItemIndicator className="k-pop-check is-radio" keepMounted>
+                    {entry.value === option.value ? '●' : ''}
+                  </Menu.RadioItemIndicator>
+                  <span className="k-pop-label">{option.label}</span>
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioGroup>
+          )
         if (entry.type === 'swatches')
           return (
             <div key={index} className="kc-menu-swatches" role="group" aria-label={entry.label}>
@@ -85,15 +109,22 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               disabled={entry.disabled}
               onCheckedChange={() => entry.onSelect()}
             >
-              <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
-                {entry.checked ? '✓' : ''}
-              </Menu.CheckboxItemIndicator>
+              {!entry.switch && (
+                <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
+                  {entry.checked ? '✓' : ''}
+                </Menu.CheckboxItemIndicator>
+              )}
               <span className="k-pop-label">
                 {entry.icon}
                 {entry.label}
               </span>
               {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
               {entry.keys && <Keys combo={entry.keys} />}
+              {entry.switch && (
+                <span className="k-sw k-pop-switch" data-checked={entry.checked ? '' : undefined} aria-hidden="true">
+                  <span className="k-sw-thumb" data-checked={entry.checked ? '' : undefined} />
+                </span>
+              )}
             </Menu.CheckboxItem>
           )
         return (

@@ -87,6 +87,7 @@ test('J-watch-toolbar 热门榜在列表名菜单里，筛选在 ⋮ 菜单里�
   // 设置里打开搜索框，能筛。
   await expect(panel.getByRole('textbox')).toHaveCount(0)
   await panel.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('menuitem', { name: '更多设置…' }).click()
   await page.getByRole('switch', { name: '显示搜索框' }).click()
   const search = panel.getByRole('textbox', { name: /里搜索/ })
   await expect(search).toBeVisible()
@@ -103,12 +104,41 @@ test('J-watch-toolbar 设置里有「分组方式」：选资产类，表里出�
   const panel = watchlist(page)
   await expect(panel.locator('.kc-wl-row').nth(1)).toBeVisible()
   await expect(panel.locator('.kc-wl-section')).toHaveCount(0)
+  // 齿轮是不关的小菜单（照 TradingView 的 ··· 菜单）：分组方式是一组单选，点了菜单还开着。
   await panel.getByRole('button', { name: '设置', exact: true }).click()
-  const combo = page.getByRole('combobox', { name: '分组方式' })
-  await expect(combo).toContainText('自定义分组')
-  await combo.click()
+  const menu = page.getByRole('menu', { name: '设置' })
+  await expect(menu.getByRole('menuitemradio', { name: '自定义分组' })).toHaveAttribute('aria-checked', 'true')
   for (const name of ['不分组', '自定义分组', '资产类', '交易所'])
-    await expect(page.getByRole('option', { name })).toBeVisible()
-  await page.getByRole('option', { name: '资产类' }).click()
+    await expect(menu.getByRole('menuitemradio', { name })).toBeVisible()
+  await menu.getByRole('menuitemradio', { name: '资产类' }).click()
+  await expect(menu).toBeVisible()
   await expect(panel.locator('.kc-wl-section.is-auto').first()).toBeVisible()
+})
+
+test('J-watch-toolbar 齿轮小菜单：表格视图开关、列勾选、图标、代码 / 名称，点了都不关', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  const panel = watchlist(page)
+  await expect(panel.locator('.kc-wl-row').nth(1)).toBeVisible()
+  await panel.getByRole('button', { name: '设置', exact: true }).click()
+  const menu = page.getByRole('menu', { name: '设置' })
+  // 标准行：只有表格视图和分组方式，没有列、图标、代码 / 名称。
+  await expect(menu.getByRole('menuitemcheckbox', { name: '表格视图' })).toHaveAttribute('aria-checked', 'false')
+  await expect(menu.getByRole('menuitemcheckbox', { name: '成交额' })).toHaveCount(0)
+  await menu.getByRole('menuitemcheckbox', { name: '表格视图' }).click()
+  await expect(menu).toBeVisible()
+  await expect(panel.getByRole('columnheader').first()).toBeVisible()
+  // 勾上成交额：列头里多一列。
+  const heads = await panel.getByRole('columnheader').count()
+  await menu.getByRole('menuitemcheckbox', { name: '成交额' }).click()
+  await expect(panel.getByRole('columnheader')).toHaveCount(heads + 1)
+  // 图标：关掉后行里没有图标。
+  await expect(panel.locator('.kc-wl-logo').first()).toBeVisible()
+  await menu.getByRole('menuitemcheckbox', { name: '图标' }).click()
+  await expect(panel.locator('.kc-wl-logo')).toHaveCount(0)
+  // 名称：行里写「基础币 / 计价币」。
+  await menu.getByRole('menuitemradio', { name: '名称' }).click()
+  await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-pair-text b')).toContainText(' / ')
+  await menu.getByRole('menuitemradio', { name: '代码' }).click()
+  await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-pair-text b')).not.toContainText(' / ')
 })

@@ -1015,6 +1015,9 @@
   color: var(--signal-orange);
   font-size: var(--text-caption-size);
 }
+.k-pop-switch {
+  margin-left: auto;
+}
 .k-pop-sep {
   height: 1px;
   margin: 4px -6px;

@@ -323,6 +323,8 @@ export type MenuEntry =
       checked?: boolean
       /** 勾选项点了不关菜单（自选右键的「加到自选」里一个个勾列表）。 */
       keepOpen?: boolean
+      /** 勾选项的样子：开关（自选设置的 Table view）。默认是勾选框。 */
+      switch?: boolean
       hint?: string
       keys?: string
       favorite?: MenuFavorite
@@ -346,6 +348,16 @@ export type MenuEntry =
       options: readonly { label: string; className: string; checked: boolean; onSelect: () => void }[]
     }
   | { type: 'separator' }
+  /** 一组的小标题（照 TradingView 自选设置菜单的 GROUP BY、CUSTOMIZE COLUMNS）：不能点。 */
+  | { type: 'heading'; label: string }
+  /** 单选一组（带小标题的 Menu.RadioGroup）：点一项就选它，菜单不关。 */
+  | {
+      type: 'radios'
+      label: string
+      options: readonly { label: string; value: string }[]
+      value: string
+      onSelect: (value: string) => void
+    }
 
 export type ToolSpec = {
   id: string

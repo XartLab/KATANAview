@@ -113,6 +113,7 @@ msgid "下移一行"
 msgstr "下移一行"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "不分组"
 msgstr "不分组"
 
@@ -126,6 +127,7 @@ msgstr "个品种"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "交易所"
 msgstr "交易所"
 
@@ -143,6 +145,15 @@ msgstr "从列表移除"
 #: src/panels/watchlist/WatchlistRow.tsx
 msgid "从列表移除：{0}"
 msgstr "从列表移除：{0}"
+
+#: src/panels/watchlist/spec.tsx
+msgid "代码"
+msgstr "代码"
+
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgctxt "品种显示"
+msgid "代码"
+msgstr "代码"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
@@ -173,6 +184,7 @@ msgstr "最后一个列表不能删"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 #: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "最新价"
 msgstr "最新价"
@@ -182,6 +194,7 @@ msgid "分组名"
 msgstr "分组名"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "分组方式"
 msgstr "分组方式"
 
@@ -301,15 +314,34 @@ msgstr "合并：同一个币在多个市场的行合成一行，成交额与持
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 
+#: src/panels/watchlist/spec.tsx
+msgid "名称"
+msgstr "名称"
+
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgctxt "品种显示"
+msgid "名称"
+msgstr "名称"
+
 #: src/panels/watchlist/HotListTable.tsx
 #: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "品种"
 msgstr "品种"
 
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgid "品种显示"
+msgstr "品种显示"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
 msgstr "回到自选"
+
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgctxt "品种显示"
+msgid "图标"
+msgstr "图标"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在「{listName}」里搜索"
@@ -471,6 +503,7 @@ msgstr "成交量排行"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "成交额"
 msgstr "成交额"
 
@@ -507,6 +540,7 @@ msgid "折叠分组「{name}」"
 msgstr "折叠分组「{name}」"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "持仓量"
 msgstr "持仓量"
 
@@ -679,6 +713,10 @@ msgstr "显示搜索框"
 msgid "普通"
 msgstr "普通"
 
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgid "更多设置…"
+msgstr "更多设置…"
+
 #: src/panels/watchlist/WatchlistRow.tsx
 msgid "有笔记"
 msgstr "有笔记"
@@ -758,11 +796,13 @@ msgid "涨幅榜"
 msgstr "涨幅榜"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 #: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "涨跌"
 msgstr "涨跌"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 #: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "涨跌%"
 msgstr "涨跌%"
@@ -924,6 +964,7 @@ msgid "给 {code} 写笔记"
 msgstr "给 {code} 写笔记"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "自定义分组"
 msgstr "自定义分组"
 
@@ -931,6 +972,10 @@ msgstr "自定义分组"
 msgctxt "tooltip"
 msgid "自定义分组：列表里自己建的分组；资产类、交易所：程序按品种分好的只读组，这两种和不分组时不能手动排顺序"
 msgstr "自定义分组：列表里自己建的分组；资产类、交易所：程序按品种分好的只读组，这两种和不分组时不能手动排顺序"
+
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgid "自定义列"
+msgstr "自定义列"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
@@ -979,10 +1024,9 @@ msgctxt "tooltip"
 msgid "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
 msgstr "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
 
-#: src/panels/watchlist/spec.tsx
-msgctxt "tooltip"
-msgid "表格设置：列、行距"
-msgstr "表格设置：列、行距"
+#: src/panels/watchlist/watchlist-settings-entries.tsx
+msgid "表格视图"
+msgstr "表格视图"
 
 #. placeholder {0}: row.quote
 #: src/panels/watchlist/WatchlistRow.tsx
@@ -1006,10 +1050,12 @@ msgid "账户里的自选列表，所有工作区共用。"
 msgstr "账户里的自选列表，所有工作区共用。"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "资产类"
 msgstr "资产类"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "资金费率"
 msgstr "资金费率"
 

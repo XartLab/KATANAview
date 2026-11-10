@@ -48,6 +48,7 @@ describe('自选的面板契约', () => {
       rowMode: 'normal',
       groupBy: 'custom',
       logo: true,
+      symbolDisplay: 'symbol',
       summary: false,
       search: false,
       summaryStat: 'avg',

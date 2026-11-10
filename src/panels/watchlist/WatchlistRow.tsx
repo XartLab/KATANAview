@@ -36,6 +36,8 @@ export type WatchlistRowProps = {
   note: string | undefined
   standard: boolean
   showLogo: boolean
+  /** 表格行品种一格写名称（照 TradingView 的 SYMBOL DISPLAY › Name）：目录里只有基础币与计价币，名称写成「BTC / USDT」。 */
+  byName: boolean
   comfortable: boolean
   /** 显示着的列（id）。 */
   columns: readonly { id: string }[]
@@ -49,7 +51,20 @@ export type WatchlistRowProps = {
 }
 
 export function WatchlistRow(props: WatchlistRowProps) {
-  const { row, index, selected, flash, bells, flag: rowFlag, note, standard, showLogo, comfortable, columns } = props
+  const {
+    row,
+    index,
+    selected,
+    flash,
+    bells,
+    flag: rowFlag,
+    note,
+    standard,
+    showLogo,
+    byName,
+    comfortable,
+    columns,
+  } = props
   const done = props.onFlashDone
   const venue = row.venue ? venueById(row.venue) : undefined
   const classes = [
@@ -191,10 +206,14 @@ export function WatchlistRow(props: WatchlistRowProps) {
                 <span className="kc-wl-pair">
                   <span className="kc-wl-pair-text">
                     {row.base && row.quote ? (
-                      <>
-                        <b>{row.base}</b>
-                        {row.quote}
-                      </>
+                      byName ? (
+                        <b>{`${row.base} / ${row.quote}`}</b>
+                      ) : (
+                        <>
+                          <b>{row.base}</b>
+                          {row.quote}
+                        </>
+                      )
                     ) : (
                       <b>{row.code}</b>
                     )}
