@@ -510,12 +510,12 @@
 .kc-gobar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 1 1 0;
   min-width: 0;
   max-width: 420px;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: var(--hairline);
   background: var(--bg-000);
   box-shadow: var(--recess);
@@ -574,7 +574,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 0 10px 0 14px;
+  padding: 0 12px 0 16px;
   border: 0;
   background: transparent;
   color: var(--ink-200);
@@ -596,8 +596,9 @@ button.kc-status-seg:focus-visible {
 .kc-status-led {
   display: inline-flex;
 }
+/* 键名取 ink-200：卡上是 ink-300，但在 bg-400 的段上对比度 4.45:1，差 0.05 不到 axe 的 4.5:1。 */
 .kc-status-key {
-  color: var(--ink-300);
+  color: var(--ink-200);
   font: var(--text-tag) var(--font-dot);
   letter-spacing: 0.08em;
 }
