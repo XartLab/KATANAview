@@ -4,7 +4,7 @@ import { frames, near, scan } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 拖出来的止盈止损先是草稿（#1732 F6，照 TradingView Paper Trading：拖 TP / SL 出预览线与预计盈亏，持仓线上 Discard / Confirm）：
-// 一键交易关着时松手不挂单，画一条草稿虚线，持仓线左边出现「确认」「放弃」；确认才经网关挂，放弃或 Esc 丢掉；一键交易开着松手直接挂。
+// 一键交易关着时松手不挂单，画一条草稿虚线，持仓线左边出现「确认」「放弃」；确认才经网关挂，放弃或图有焦点时的 Esc 丢掉（别处的 Esc 不碰）；一键交易开着松手直接挂。
 // 断言用户看到的：台账里有没有新单、画布上草稿线那一行的涨色像素、持仓线上的「确认」块。
 
 const HOUR = 3_600_000
@@ -100,7 +100,7 @@ const draftItem = (page: Page) =>
     .filter({ hasText: /^草稿：止盈/ })
 
 test.describe('拖出止盈止损的草稿', () => {
-  test('chart-position-draft-confirm: 拖出止盈先是草稿（不挂单、画虚线），点「确认」才挂；「放弃」与 Esc 丢掉', async ({
+  test('chart-position-draft-confirm: 拖出止盈先是草稿（不挂单、画虚线），点「确认」才挂；「放弃」与图上的 Esc 丢掉，别处的 Esc 不丢', async ({
     page,
   }) => {
     const { account, y, box } = await openWithPosition(page)
@@ -117,9 +117,14 @@ test.describe('拖出止盈止损的草稿', () => {
     await expect.poll(() => upOnRow(page, y - 50)).toBeLessThanOrEqual(before + 5)
     expect(await working(page, account)).toEqual([])
 
-    // Esc 也丢掉
+    // 别处的 Esc（焦点不在这张图上）不碰草稿
     await dragUp(page, box, y)
     await expect(draftItem(page)).toHaveCount(1)
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.keyboard.press('Escape')
+    await expect(draftItem(page)).toHaveCount(1)
+    // 图有焦点时 Esc 丢掉
+    await page.locator('.kc-chart-plot').focus()
     await page.keyboard.press('Escape')
     await expect(draftItem(page)).toHaveCount(0)
     expect(await working(page, account)).toEqual([])

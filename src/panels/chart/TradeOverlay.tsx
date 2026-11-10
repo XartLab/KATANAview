@@ -285,10 +285,18 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     return () => line?.remove()
   }, [api, liveDraft?.price, liveDraft?.leg, draftText])
   const hasDraft = liveDraft !== null
+  const list = useRef<HTMLUListElement>(null)
   useEffect(() => {
     if (!hasDraft) return
+    // Esc 只在这张图有焦点、且没被别处处理时丢草稿（图上的 Esc 先退读数、取消绘图与聚焦的交易，那些会 preventDefault）；
+    // 别处的 Esc（关对话框、清搜索框、另一张图）不碰草稿。挂在 window 上是为了排在图的 React onKeyDown 之后。
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDraft(null)
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      const chart = list.current?.closest('.kc-chart')
+      if (!target || !chart?.contains(target)) return
+      if (target.closest('input,textarea,select,[contenteditable],[role="menu"],[role="dialog"]')) return
+      setDraft(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -357,7 +365,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   )
   // 线是画在画布上的，读屏和测试看不到：同一份文字再放一份在页面里（视觉上隐藏）。
   return specs.length > 0 ? (
-    <ul className="kc-visually-hidden" aria-label={t`图上的交易线`}>
+    <ul ref={list} className="kc-visually-hidden" aria-label={t`图上的交易线`}>
       {specs.map((item) => (
         <li key={item.id}>
           {item.title} {item.body}
