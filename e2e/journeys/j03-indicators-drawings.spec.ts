@@ -66,17 +66,14 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
     await chart(page).locator('.kc-tool[aria-label="设置"]').click()
-    await page.locator('.kc-dock-object.is-menu').click()
-    await page
-      .getByRole('menu', { name: /^设置对象/ })
-      .getByRole('menuitemcheckbox', { name: /EMA/ })
-      .click()
-    const length = page.locator('.kc-dock').getByRole('spinbutton', { name: '长度', exact: true })
+    await page.locator('.kc-setwin').getByRole('tab', { name: /EMA/ }).click()
+    const length = page.locator('.kc-setwin').getByRole('spinbutton', { name: '长度', exact: true })
     await length.fill('50')
     await length.press('Enter')
     await expect(legend('EMA 50')).toHaveCount(1)
     await expect.poll(() => plot(page)).not.toBe(before)
-    await page.keyboard.press('Escape')
+    // 确定才留着（Esc 是取消，会把参数改回去）。
+    await page.locator('.kc-setwin').getByRole('button', { name: '确定' }).click()
   })
 
   await test.step('3. 画一条趋势线和一个斐波那契回撤。', async () => {

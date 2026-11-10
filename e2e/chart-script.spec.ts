@@ -180,12 +180,11 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
   expect(await followsClose()).toBe(false)
 
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.locator('.kc-dock-object.is-menu').click()
   await page
-    .getByRole('menu', { name: '设置对象' })
-    .getByRole('menuitemcheckbox', { name: /脚本 EMA/ })
+    .locator('.kc-setwin')
+    .getByRole('tab', { name: /脚本 EMA/ })
     .click()
-  const dock = page.locator('.kc-dock')
+  const dock = page.locator('.kc-setwin')
   await expect(dock.getByLabel('EMA 的颜色')).toHaveValue('#00ff00')
   const length = dock.getByRole('spinbutton', { name: '长度' })
   await length.fill('1')

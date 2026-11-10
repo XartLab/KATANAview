@@ -84,7 +84,7 @@ test('设置窗口', async ({ page }) => {
 test('图表设置（面板右边的设置栏）', async ({ page }) => {
   await openWorkspace(page)
   await chart(page).getByRole('button', { name: '设置', exact: true }).first().click()
-  await expect(page.locator('.kc-dock')).toBeVisible()
+  await expect(page.locator('.kc-setwin')).toBeVisible()
   await expectNoProblems(page, 'chart-settings')
 })
 

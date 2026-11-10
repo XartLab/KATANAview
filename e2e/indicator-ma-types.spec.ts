@@ -93,12 +93,11 @@ test('indicator-ma-types：布林带均线类型 SMA → WMA，中轨在画布�
   expect(await hitRate(page, at(wma)), '还是 SMA 时，WMA 的位置上不应有中轨').toBeLessThan(0.3)
 
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.locator('.kc-dock-object.is-menu').click()
   await page
-    .getByRole('menu', { name: /设置对象/ })
-    .getByRole('menuitemcheckbox', { name: /布林带/ })
+    .locator('.kc-setwin')
+    .getByRole('tab', { name: /布林带/ })
     .click()
-  await page.locator('.kc-dock').getByRole('combobox', { name: '均线类型' }).click()
+  await page.locator('.kc-setwin').getByRole('combobox', { name: '均线类型' }).click()
   await page.getByRole('option', { name: 'WMA', exact: true }).click()
 
   await expect.poll(() => hitRate(page, at(wma)), { timeout: 5_000 }).toBeGreaterThan(0.7)

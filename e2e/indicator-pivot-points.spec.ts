@@ -98,12 +98,8 @@ test('indicator-pivot-points：P、R1、S1 画在价位上，换算法后挪到�
 
   // 在设置栏把算法换成 Camarilla（跟用户一样经图层设置改参数）。
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await page.locator('.kc-dock-object.is-menu').click()
-  await page
-    .getByRole('menu', { name: /设置对象/ })
-    .getByRole('menuitemcheckbox', { name: '标准枢轴点' })
-    .click()
-  await page.locator('.kc-dock').getByRole('combobox', { name: '算法' }).click()
+  await page.locator('.kc-setwin').getByRole('tab', { name: '标准枢轴点' }).click()
+  await page.locator('.kc-setwin').getByRole('combobox', { name: '算法' }).click()
   await page.getByRole('option', { name: 'Camarilla' }).click()
 
   const camarilla = await levels(page, { type: 'camarilla' }, traditional.start)

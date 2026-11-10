@@ -269,10 +269,10 @@ test('chart-status-line-settings-page', async ({ page }) => {
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await openSettingsTab(page, '状态栏')
-  const section = page.locator('.kc-dock [data-section="statusLine"]')
+  await openSettingsTab(page, '状态行')
+  const section = page.locator('.kc-setwin .kc-setwin-content')
   await expect(section).toBeVisible()
-  await expect(page.getByRole('tab', { name: '状态栏', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: '状态行', exact: true })).toHaveAttribute('aria-selected', 'true')
   await section.getByRole('switch', { name: '交易所 logo' }).click()
   await expect(page.locator('.kc-legend-venue')).toHaveCount(0)
   await section.getByRole('switch', { name: '交易所 logo' }).click()
@@ -300,8 +300,8 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await openSettingsTab(page, '价格轴')
-  const section = page.locator('.kc-dock [data-section="priceAxis"]')
+  await openSettingsTab(page, '坐标轴')
+  const section = page.locator('.kc-setwin .kc-setwin-content')
   const trigger = section.getByRole('combobox', { name: '商品代码' })
   await trigger.scrollIntoViewIfNeeded()
   await expect(trigger).toHaveText('值、线形图')
@@ -346,8 +346,8 @@ test('chart-prev-close-dropdown', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await openSettingsTab(page, '价格轴')
-  const section = page.locator('.kc-dock [data-section="priceAxis"]')
+  await openSettingsTab(page, '坐标轴')
+  const section = page.locator('.kc-setwin .kc-setwin-content')
   const trigger = section.getByRole('combobox', { name: '前一天收盘' })
   await trigger.scrollIntoViewIfNeeded()
   await expect(section.getByText('昨收', { exact: true })).toHaveCount(0)
@@ -406,8 +406,8 @@ async function openAxisValues(page: Page) {
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await page.locator('.kc-tool[aria-label="设置"]').click()
-  await openSettingsTab(page, '价格轴')
-  const section = page.locator('.kc-dock [data-section="priceAxis"]')
+  await openSettingsTab(page, '坐标轴')
+  const section = page.locator('.kc-setwin .kc-setwin-content')
   const item = (name: string) => page.getByRole('option', { name, exact: true })
   const engine = () => page.evaluate(() => window.panelHarness.chart()!.options())
   return { section, item, engine }
@@ -525,8 +525,8 @@ test('chart-axis-values-dropdowns：高点和低点的标签与颜色项', async
   expect(english).not.toContain('最高')
   expect(await named('zh-CN', '最高')).toEqual(expect.arrayContaining(['最高', '最低']))
   await expect(section.getByText('高点和低点颜色')).toBeVisible()
-  await expect(section.getByText('Bid 颜色')).toBeVisible()
-  await expect(section.getByText('Ask 颜色')).toBeVisible()
+  // Bid、Ask 的颜色合成一行两个色块（#1745）。
+  await expect(section.getByText('Bid / Ask 颜色')).toBeVisible()
 })
 
 // —— 价格轴 ——
@@ -816,8 +816,8 @@ const spots = (page: Page, back: number) =>
 test('chart-double-click-opens-settings', async ({ page }) => {
   // 双击 K 线或现价线：设置栏打开，落在「样式」页签；双击空白处、副图以外的地方不开。
   await openWithSettingsDock(page)
-  const dialog = page.locator('.kc-dock')
-  const style = page.locator('.kc-dock [data-section="style"]')
+  const dialog = page.locator('.kc-setwin')
+  const style = page.locator('.kc-setwin .kc-setwin-content')
   // 双击没开设置栏时，失败信息里带上可见范围和柱数：视口挪了（新柱、滚动）还是点歪了，一眼能分清。
   const why = (where: string, spot: unknown) =>
     page.evaluate(
@@ -835,8 +835,8 @@ test('chart-double-click-opens-settings', async ({ page }) => {
   await page.mouse.dblclick(spot.bodyX, spot.bodyY)
   await expect(dialog, await why('双击 K 线', spot)).toBeVisible()
   await expect(style).toBeVisible()
-  await expect(page.getByRole('tab', { name: '样式', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.kc-dock [data-section="pane"]')).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: '品种', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: '面板', exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   // 双击现价线（最新一根右边的留白里，线贯穿整张图）：开。

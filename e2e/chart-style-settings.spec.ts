@@ -620,7 +620,7 @@ test('chart-settings-volume-colors', async ({ page }) => {
 test('chart-settings-legend-gear-opens-style-page', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1200, height: 600, toolbar: true, settingsWindow: true })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await expect(page.locator('.kc-dock')).toHaveCount(0)
+  await expect(page.locator('.kc-setwin')).toHaveCount(0)
   const row = page.locator('.kc-legend-row.is-symbol')
   await row.hover()
   const gear = row.getByRole('button', { name: '图表设置' })
@@ -631,28 +631,34 @@ test('chart-settings-legend-gear-opens-style-page', async ({ page }) => {
   await expect(gear).toBeVisible()
   await expect(gear).toHaveAttribute('title', '图表设置')
   await gear.click()
-  await expect(page.locator('.kc-dock')).toBeVisible()
+  await expect(page.locator('.kc-setwin')).toBeVisible()
   // 点的就是这张图的设置：栏顶写着这张图的品种。
-  await expect(page.locator('.kc-dock')).toContainText('SIM1USDT.P')
-  await page.getByRole('tab', { name: '样式', exact: true }).click()
-  for (const label of [
-    '线类图透明度',
-    '基线图上涨线色',
-    'K 线着色方式',
-    '美国线线宽',
-    '美国线十字星色',
-    '美国线开盘短横',
-    '美国线收盘短横',
-    '开高低收读数颜色',
-    '上涨成交量颜色',
-    '网格线型',
-    '网格横线步长',
-    '网格竖线间隔',
-    '背景类型',
-    '背景渐变下端',
-  ])
-    await expect(page.locator('.kc-dock').getByText(label, { exact: true }).first(), label).toBeVisible()
-  await page.getByRole('tab', { name: '画布', exact: true }).click()
-  for (const label of ['坐标轴背景', '坐标轴边框'])
-    await expect(page.locator('.kc-dock').getByText(label, { exact: true }).first(), label).toBeVisible()
+  await expect(page.locator('.kc-setwin')).toContainText('SIM1USDT.P')
+  const seen = async (tabName: string, labels: string[]) => {
+    await page.getByRole('tab', { name: tabName, exact: true }).click()
+    for (const label of labels)
+      await expect(page.locator('.kc-setwin').getByText(label, { exact: true }).first(), label).toBeVisible()
+  }
+  await seen('品种', ['K 线着色方式', '成交量颜色'])
+  await seen('状态行', ['开高低收读数颜色'])
+  await seen('画布', ['网格线型', '网格横线步长', '网格竖线间隔', '背景类型', '背景渐变下端'])
+  await seen('坐标轴', ['坐标轴背景', '坐标轴边框'])
+  // 线、基线、美国线的样式只在对应的图表类型下出现（#1745）。
+  for (const [chartType, labels] of [
+    ['line', ['线类图透明度']],
+    ['baseline', ['基线颜色']],
+    ['bars', ['美国线线宽', '美国线十字星色', '美国线开盘短横', '美国线收盘短横']],
+  ] as const) {
+    await openPanel(page, {
+      kind: 'chart',
+      symbol: SIM1,
+      width: 1200,
+      height: 600,
+      toolbar: true,
+      settingsWindow: true,
+      settings: { chartType },
+    })
+    await page.locator('.kc-tool[aria-label="设置"]').click()
+    await seen('品种', [...labels])
+  }
 })
