@@ -492,6 +492,7 @@ export function applyWatchlistAction(
       if (!list) return same(fail(t`列表不存在`))
       const at = list.items.findIndex((item) => item.type === 'section' && item.id === action.section)
       if (at < 0) return same(fail(t`分组不存在`))
+      if (action.before === action.section) return same(ok())
       if (
         action.before !== undefined &&
         !list.items.some((item) => item.type === 'section' && item.id === action.before)

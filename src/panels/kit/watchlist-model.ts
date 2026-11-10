@@ -7,9 +7,9 @@ import {
   type Instrument,
   type ProductType,
   type Quote24h,
+  categoryName,
 } from '@katanaview/market'
 import { t } from '@lingui/core/macro'
-import { categoryName } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
 import { formatCompact } from './quantity-format'
 import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'

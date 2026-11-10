@@ -210,7 +210,9 @@ describe('自选分组（#468，照 TradingView 的 section）', () => {
     ])
     expect(apply(start, { type: 'moveSection', list: 'a', section: 's1', before: 's2' }).lists).toBe(start)
     expect(apply(start, { type: 'moveSection', list: 'a', section: 's2' }).lists).toBe(start)
-    expect(apply(start, { type: 'moveSection', list: 'a', section: 's1', before: 's1' }).lists).toBe(start)
+    const self = apply(start, { type: 'moveSection', list: 'a', section: 's1', before: 's1' })
+    expect(self.result.ok).toBe(true)
+    expect(self.lists).toBe(start)
     expect(apply(start, { type: 'moveSection', list: 'a', section: 'nope' }).result).toEqual({
       ok: false,
       message: '分组不存在',
