@@ -619,6 +619,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Shift+F10', 'ContextMenu'],
   },
+  // 照 TradingView 的自选：Space 把图换到列表里的下一个品种，到底绕回第一个（tradingview.com/chart，2026-11-11 实操）。
+  {
+    id: 'watchlist.nextSymbol',
+    title: () => i18n._({ id: 'hotkey.watchlist.nextSymbol.name', message: '图换到列表里的下一个品种' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Space'],
+  },
   // 手动排顺序（#704）：照 OpenMarket 自选的 Alt+Up / Alt+Down 与 WAI-ARIA APG 的 Rearrangeable Listbox（2026-10-26 读）。
   {
     id: 'watchlist.moveUp',
