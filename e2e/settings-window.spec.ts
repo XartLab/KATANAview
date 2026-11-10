@@ -2,15 +2,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 设置栏（#352）：停靠在面板右边，图表相应变窄而不是被盖住；改动实时看得见。每一项断言用户看得到的：量出来的盒子（boundingBox）、
-// 图表接口读回来的选项、焦点落在哪、开关的 aria-checked 与它画出来的槽和旋钮。没有截图基线（这台机器生成不了官方镜像里的基线）。
+// 设置窗（#1745，取代 #352 的设置栏）：居中的非模态窗，可拖，取消 / × / Esc 改回打开时的样子，确定保留；改动实时看得见。
+// 每一项断言用户看得到的：量出来的盒子（boundingBox）、图表接口读回来的选项、焦点落在哪、开关的 aria-checked 与它画出来的槽和旋钮。不比截图基线。
 
 const gear = (page: Page) => page.locator('.kc-tool[aria-label="设置"]')
-const dock = (page: Page) => page.locator('.kc-dock')
-const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
-/** ⌄ 菜单里的全部页签。菜单弹出要一帧，count / allInnerTexts 不等待：先等第一项出现再读。 */
-const allTabs = (page: Page) => page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]')
-/** 栏升起的动画结束后再量位置：连续两次量到的盒子一样。 */
+const dock = (page: Page) => page.locator('.kc-setwin')
+const tab = (page: Page, name: string) => dock(page).getByRole('tab', { name, exact: true })
+/** 窗升起的动画结束后再量位置：连续两次量到的盒子一样。 */
 async function settled(target: Locator) {
   let last = ''
   for (let same = 0; same < 3;) {
@@ -28,6 +26,7 @@ async function openChart(
   size: { width?: number; height?: number } = {},
   viewport = 1500,
   layers?: { id: string; ref: string; hidden: boolean }[],
+  settings?: Record<string, unknown>,
 ) {
   await openPanel(page, {
     kind: 'chart',
@@ -37,6 +36,7 @@ async function openChart(
     toolbar: true,
     settingsWindow: true,
     layers,
+    settings,
   })
   await page.setViewportSize({ width: viewport, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
@@ -45,57 +45,190 @@ async function openChart(
 const volumeHeight = (page: Page) =>
   page.evaluate(() => (window.panelHarness.chart()!.options() as { volume?: { height?: number } }).volume?.height)
 
-test('settings-dock: 打开后图表变窄、栏贴在图右边不盖住它；再点一次入口关掉，图回到原宽', async ({ page }) => {
+const SHOWN = [
+  '品种',
+  '状态行',
+  '坐标轴',
+  '画布',
+  '交易',
+  '提醒',
+  '事件',
+  '足迹图',
+  '时间价格机会（TPO）',
+  'Order Flow',
+  '绘图',
+]
+
+test('设置窗: 居中、不挤图；十一个分类全在左边看得见，没有「全部页签」菜单；再点入口关掉', async ({ page }) => {
   await openChart(page)
   const before = await chartBox(page)
   await gear(page).click()
   await expect(dock(page)).toBeVisible()
-  await expect(dock(page)).toHaveAttribute('data-dock-mode', 'docked')
-  await expect.poll(async () => (await chartBox(page)).width).toBeLessThan(before.width - 200)
-  const chart = await chartBox(page)
-  const side = (await dock(page).boundingBox())!
-  // 不重叠：栏的左边在图的右边之后；宽度是默认的 280。
-  expect(side.x).toBeGreaterThanOrEqual(chart.x + chart.width - 1)
-  expect(Math.round(side.width)).toBe(280)
-  expect(Math.round(chart.width + side.width)).toBe(Math.round(before.width))
-  // 入口是开关：再点一次关掉。
+  const box = await settled(dock(page))
+  const view = page.viewportSize()!
+  // 居中：左右、上下的空隙各自相等（±2px）；窗约 920×700。
+  expect(Math.abs(box.x - (view.width - box.x - box.width))).toBeLessThanOrEqual(2)
+  expect(Math.abs(box.y - (view.height - box.y - box.height))).toBeLessThanOrEqual(2)
+  expect(Math.round(box.width)).toBe(920)
+  expect(Math.round(box.height)).toBe(700)
+  // 图不变窄（窗浮在上面，不是停靠）。
+  expect(Math.round((await chartBox(page)).width)).toBe(Math.round(before.width))
+  for (const name of SHOWN) await expect(tab(page, name), name).toBeVisible()
+  expect(await dock(page).locator('.kc-setwin-nav [role="tab"]').count()).toBe(SHOWN.length)
+  await expect(page.getByRole('button', { name: '全部页签' })).toHaveCount(0)
+  await expect(tab(page, '面板')).toHaveCount(0)
+  await expect(tab(page, '来源')).toHaveCount(0)
+  // 每个分类整个落在左边栏里，没有被切。
+  const nav = (await dock(page).locator('.kc-setwin-nav').boundingBox())!
+  for (const name of SHOWN) {
+    const at = (await tab(page, name).boundingBox())!
+    expect(at.y, name).toBeGreaterThanOrEqual(nav.y - 0.5)
+    expect(at.y + at.height, name).toBeLessThanOrEqual(nav.y + nav.height + 0.5)
+  }
   await gear(page).click()
   await expect(dock(page)).toHaveCount(0)
-  await expect.poll(async () => Math.round((await chartBox(page)).width)).toBe(Math.round(before.width))
 })
 
-test('settings-dock: 标题只写品种与周期，不带 @ 的内部名；没选品种写「图表设置」', async ({ page }) => {
+test('设置窗: 标题写品种与周期，不带 @ 的内部名；没选品种写「图表设置」', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
-  const title = page.locator('.kc-dock-title')
+  const title = page.locator('.kc-setwin-title h2')
   await expect(title).toHaveText('SIM1USDT.P · 5m')
   expect(await title.innerText()).not.toContain('@')
-  await expect(page.locator('.kc-dock-object')).toHaveText('主图')
 
   await openPanel(page, { kind: 'chart', symbol: null, width: 1400, height: 700, toolbar: true, settingsWindow: true })
   await gear(page).click()
-  await expect(page.locator('.kc-dock-title')).toHaveText('图表设置')
+  await expect(page.locator('.kc-setwin-title h2')).toHaveText('图表设置')
 })
 
-test('settings-dock: 页签是中文：足迹图、时间价格机会（TPO）；Order Flow 保持英文', async ({ page }) => {
+test('设置窗: 分类是中文：足迹图、时间价格机会（TPO）；Order Flow 保持英文', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
-  // 放不下的页签收在 ⌄ 菜单里，菜单列的是全部页签。
-  await page.getByRole('button', { name: '全部页签' }).click()
-  await expect(allTabs(page).first()).toBeVisible()
-  const names = (await allTabs(page).allInnerTexts()).map((text) => text.replace(/^✓\s*/, '').trim())
-  for (const name of ['面板', '样式', '状态栏', '价格轴', '足迹图', '时间价格机会（TPO）', 'Order Flow'])
-    expect(names).toContain(name)
+  const names = (await dock(page).locator('.kc-setwin-cat span').allInnerTexts()).map((text) => text.trim())
+  for (const name of SHOWN) expect(names).toContain(name)
   expect(names).not.toContain('Footprint')
   expect(names).not.toContain('TPO')
 })
 
-test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换色、旋钮右移，图例里的东西实时跟着变', async ({
-  page,
-}) => {
+test('设置窗: 取消、× 和 Esc 把改过的设置改回打开时的样子，确定留着；焦点回到入口', async ({ page }) => {
+  await openChart(page)
+  const field = () => dock(page).getByRole('spinbutton', { name: '成交量高度' })
+  const change = async () => {
+    await gear(page).focus()
+    await gear(page).click()
+    await tab(page, '品种').click()
+    await field().fill('35')
+    await field().blur()
+    await expect.poll(() => volumeHeight(page)).toBeCloseTo(0.35, 5)
+    // 改了几项，底栏的计数跟着。
+    await expect(dock(page).locator('.kc-setwin-dirty')).toHaveText('已改 1 项')
+  }
+  await change()
+  await dock(page).getByRole('button', { name: '取消' }).click()
+  await expect(dock(page)).toHaveCount(0)
+  await expect.poll(() => volumeHeight(page)).toBeCloseTo(0.2, 5)
+  await expect(gear(page)).toBeFocused()
+
+  await change()
+  await dock(page).getByRole('button', { name: '关闭设置' }).click()
+  await expect(dock(page)).toHaveCount(0)
+  await expect.poll(() => volumeHeight(page)).toBeCloseTo(0.2, 5)
+
+  await change()
+  // Esc 认的是窗里发出的按键：焦点在窗里（改完值焦点还在窗里的控件上）。
+  await tab(page, '品种').focus()
+  await page.keyboard.press('Escape')
+  await expect(dock(page)).toHaveCount(0)
+  await expect.poll(() => volumeHeight(page)).toBeCloseTo(0.2, 5)
+  await expect(gear(page)).toBeFocused()
+
+  await change()
+  await dock(page).getByRole('button', { name: '确定' }).click()
+  await expect(dock(page)).toHaveCount(0)
+  await expect.poll(() => volumeHeight(page)).toBeCloseTo(0.35, 5)
+  await expect(gear(page)).toBeFocused()
+})
+
+test('设置窗: 是非模态的：点窗外不关；拖标题栏能把窗挪走，夹在屏内', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
-  await tab(page, '状态栏').click()
+  const start = await settled(dock(page))
+  // 点窗外（图上）：窗还在。
+  await page.mouse.click(8, 8)
+  await expect(dock(page)).toBeVisible()
+  const head = (await page.locator('.kc-setwin-head').boundingBox())!
+  const from = { x: head.x + 200, y: head.y + head.height / 2 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 60, from.y + 40, { steps: 6 })
+  await page.mouse.up()
+  const moved = await settled(dock(page))
+  expect(Math.round(moved.x - start.x)).toBe(60)
+  expect(Math.round(moved.y - start.y)).toBe(40)
+  // 往屏外拖拖不出去：窗始终有一部分留在屏内，标题栏不出上沿。
+  const headMoved = (await page.locator('.kc-setwin-head').boundingBox())!
+  await page.mouse.move(headMoved.x + 200, headMoved.y + headMoved.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(-2000, -2000, { steps: 8 })
+  await page.mouse.up()
+  const edge = await settled(dock(page))
+  expect(edge.x + edge.width).toBeGreaterThan(0)
+  expect(edge.y).toBeGreaterThanOrEqual(0)
+})
+
+test('设置窗: 品种页：K 线的实体、边框、影线各一行带涨跌两个色块；线图只出线的样式', async ({ page }) => {
+  await openChart(page)
+  await gear(page).click()
+  await tab(page, '品种').click()
+  for (const row of ['实体', '边框', '影线'])
+    await expect(
+      dock(page)
+        .locator('.kc-field', { has: page.locator('.is-pair') })
+        .filter({ hasText: row }),
+      row,
+    ).toHaveCount(1)
+  await expect(dock(page).getByText('线类图颜色', { exact: true })).toHaveCount(0)
+
+  await openChart(page, {}, 1500, undefined, { chartType: 'line' })
+  await gear(page).click()
+  await tab(page, '品种').click()
+  await expect(dock(page).getByText('线类图颜色', { exact: true })).toBeVisible()
+  await expect(
+    dock(page)
+      .locator('.kc-field', { has: page.locator('.is-pair') })
+      .filter({ hasText: '实体' }),
+  ).toHaveCount(0)
+})
+
+test('设置窗: 搜索「网格」只留名字带网格的行，跨分类显示；没有的写「没有…」', async ({ page }) => {
+  await openChart(page)
+  await gear(page).click()
+  const search = dock(page).getByRole('textbox', { name: '搜索设置项' })
+  await search.fill('网格')
+  const rows = dock(page).locator('.kc-setwin-content .kc-field')
+  await expect(rows.first()).toBeVisible()
+  expect(await rows.count()).toBeGreaterThan(0)
+  for (const text of await rows.allInnerTexts()) expect(text).toContain('网格')
+  await search.fill('不存在的设置项甲乙')
+  await expect(dock(page).locator('.kc-setwin-none')).toBeVisible()
+  await expect(rows).toHaveCount(0)
+})
+
+test('设置窗: 底部说明区写悬停那一项的名字和说明', async ({ page }) => {
+  await openChart(page)
+  await gear(page).click()
+  await tab(page, '状态行').click()
+  const hint = dock(page).locator('.kc-setwin-hint')
+  const logo = dock(page).locator('.kc-field[data-field="legendLogo"]').first()
+  await logo.hover()
+  await expect(hint.locator('b')).toHaveText('交易所 logo')
+  await expect(hint).not.toContainText('把指针移到一项上')
+})
+
+test('设置窗: 开关是拨动开关：点一下 aria-checked 变、槽换色、旋钮右移，图例里的东西实时跟着变', async ({ page }) => {
+  await openChart(page)
+  await gear(page).click()
+  await tab(page, '状态行').click()
   const logo = dock(page).getByRole('switch', { name: '交易所 logo' })
   await expect(logo).toHaveAttribute('aria-checked', 'true')
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
@@ -126,12 +259,10 @@ test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换
   await expect(page.locator('.kc-legend-venue')).toHaveCount(1)
 })
 
-test('settings-dock: 数字框左右拖改值，图立刻变；Shift 粗调、Alt 精调；方向键步进；打字越界夹进范围', async ({
-  page,
-}) => {
+test('设置窗: 数字框左右拖改值，图立刻变；Shift 粗调、Alt 精调；方向键步进；打字越界夹进范围', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
-  await tab(page, '样式').click()
+  await tab(page, '品种').click()
   const field = dock(page).getByRole('spinbutton', { name: '成交量高度' })
   await field.scrollIntoViewIfNeeded()
   const box = await settled(field)
@@ -187,137 +318,13 @@ test('settings-dock: 数字框左右拖改值，图立刻变；Shift 粗调、Al
   await expect(field).toHaveValue('5')
 })
 
-test('settings-dock: Esc 与 × 关栏，焦点回到打开它的入口；开栏时焦点进到栏里第一个控件', async ({ page }) => {
-  await openChart(page)
-  await gear(page).focus()
-  await gear(page).click()
-  await expect(dock(page)).toBeVisible()
-  await expect(dock(page).locator(':focus')).toHaveCount(1)
-  await page.keyboard.press('Escape')
-  await expect(dock(page)).toHaveCount(0)
-  await expect(gear(page)).toBeFocused()
-
-  await gear(page).click()
-  await expect(dock(page)).toBeVisible()
-  await dock(page).getByRole('button', { name: '关闭设置' }).click()
-  await expect(dock(page)).toHaveCount(0)
-  await expect(gear(page)).toBeFocused()
-})
-
-test('settings-dock: 面板窄到栏放不下时变成浮在图上的抽屉：图不再变窄，Esc 照样关', async ({ page }) => {
-  await openChart(page, { width: 560, height: 500 }, 900)
-  const before = await chartBox(page)
-  // 入口走面板自己的 ⋮ 菜单（任何宽度下都在最右）里的「设置…」。
-  const panelMenu = page
-    .getByRole('toolbar', { name: '面板工具条' })
-    .getByRole('button', { name: '面板菜单', exact: true })
-  await panelMenu.click()
-  await page.getByRole('menuitem', { name: '设置…' }).click()
-  await expect(dock(page)).toHaveAttribute('data-dock-mode', 'drawer')
-  const side = (await dock(page).boundingBox())!
-  const chart = await chartBox(page)
-  expect(Math.round(chart.width)).toBe(Math.round(before.width))
-  // 抽屉盖在图的右边缘上（跟图重叠），而不是排在图外。
-  expect(side.x).toBeLessThan(chart.x + chart.width - 100)
-  await page.keyboard.press('Escape')
-  await expect(dock(page)).toHaveCount(0)
-  await expect(panelMenu).toBeFocused()
-})
-
-test('settings-dock: 拖左边缘调宽，宽度存进面板：关掉再开还是这个宽度', async ({ page }) => {
-  await openChart(page)
-  await gear(page).click()
-  const grip = dock(page).getByRole('separator', { name: '调整设置栏宽度' })
-  const at = await settled(grip)
-  const y = at.y + at.height / 2
-  const middle = at.x + at.width / 2
-  await page.mouse.move(middle, y)
-  await page.mouse.down()
-  await page.mouse.move(middle - 30, y, { steps: 5 })
-  await page.mouse.move(middle - 60, y, { steps: 5 })
-  await page.mouse.up()
-  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(340)
-  await expect(grip).toHaveAttribute('aria-valuenow', '340')
-  // 键盘：← 变宽 16px。
-  await grip.focus()
-  await page.keyboard.press('ArrowLeft')
-  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(356)
-  await gear(page).click()
-  await expect(dock(page)).toHaveCount(0)
-  await gear(page).click()
-  expect(Math.round((await dock(page).boundingBox())!.width)).toBe(356)
-  // 拖到头也不超出范围（480）。
-  const wide = await settled(dock(page).getByRole('separator'))
-  await page.mouse.move(wide.x + wide.width / 2, wide.y + 20)
-  await page.mouse.down()
-  await page.mouse.move(wide.x - 400, wide.y + 20, { steps: 8 })
-  await page.mouse.up()
-  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(480)
-})
-
-test('settings-dock: 页签放不下时整个收进 ⌄ 菜单：每个看得见的页签完整落在页签条里，当前页签永远完整可见', async ({
-  page,
-}) => {
-  await openChart(page)
-  await gear(page).click()
-  await expect(dock(page)).toBeVisible()
-  const strip = page.locator('.kc-dock-tablist')
-  const inside = async () => {
-    const bar = (await settled(strip))!
-    const tabs = page.locator('.kc-dock-tab')
-    const count = await tabs.count()
-    expect(count).toBeGreaterThan(0)
-    for (let i = 0; i < count; i++) {
-      const box = (await tabs.nth(i).boundingBox())!
-      const name = await tabs.nth(i).innerText()
-      expect(box.x, `页签「${name}」左边被切`).toBeGreaterThanOrEqual(bar.x - 0.5)
-      expect(box.x + box.width, `页签「${name}」右边被切`).toBeLessThanOrEqual(bar.x + bar.width + 0.5)
-    }
-    return count
-  }
-  const more = page.getByRole('button', { name: '全部页签' })
-  // 图表有十几个页签，280 宽放不下：一部分收进 ⌄，⌄ 菜单里是全部。
-  const shown = await inside()
-  await expect(more).toBeVisible()
-  await more.click()
-  await expect(allTabs(page).first()).toBeVisible()
-  const all = await allTabs(page).count()
-  expect(all).toBeGreaterThan(shown)
-  // 选排在最后的页签：它换进条里、完整可见，被选中；条里放得下的仍然都是完整的。
-  await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').last().click()
-  const last = page.locator('.kc-dock-tab[aria-selected="true"]')
-  await expect(last).toBeVisible()
-  await expect(last).toHaveText('工具条')
-  await inside()
-  // 再换一个中间的：也一样。
-  await more.click()
-  await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').nth(7).click()
-  await expect(page.locator('.kc-dock-tab[aria-selected="true"]')).toBeVisible()
-  await inside()
-  // 拖宽到最大之后收起的页签变少（仍然没有被切一半的）。
-  const grip = dock(page).getByRole('separator')
-  await grip.focus()
-  for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowLeft')
-  await expect(grip).toHaveAttribute('aria-valuenow', '480')
-  expect(await inside()).toBeGreaterThan(shown)
-})
-
-test('settings-dock: 标题下的「主图 ⌄」是对象下拉：有 ⌄、悬停有底色，点开列出主图与每个指标', async ({ page }) => {
+test('设置窗: 图上的指标列在分类下面：点了右边显示它的参数；色点取指标第一条线的颜色', async ({ page }) => {
   await openChart(page, {}, 1500, [{ id: 'rsi', ref: 'rsi', hidden: false }])
   await gear(page).click()
-  const object = page.locator('.kc-dock-object.is-menu')
-  await expect(object).toBeVisible()
-  await expect(object).toContainText('主图')
-  await expect(object.locator('svg')).toBeVisible()
-  const fill = () => object.evaluate((element) => getComputedStyle(element).backgroundColor)
-  const idle = await fill()
-  await object.hover()
-  await expect.poll(fill).not.toBe(idle)
-  await object.click()
-  const items = page.getByRole('menu', { name: '设置对象' }).locator('[role^="menuitem"]')
-  await expect(items).toHaveCount(2)
-  await expect(items.first()).toContainText('主图')
-  // 色点取指标第一条线的颜色（RSI 是紫线），不是橙色的「开着」灯；主图那项不放点。
+  const layer = dock(page).locator('.kc-setwin-nav .kc-setwin-seg').last().getByRole('tab')
+  await expect(layer).toHaveCount(1)
+  await expect(layer).toContainText('RSI')
+  // 色点取指标第一条线的颜色（RSI 是紫线），不是橙色的「开着」灯。
   const lineColor = await page.evaluate(() => {
     const probe = document.createElement('span')
     probe.style.color = '#9a6fe0'
@@ -326,21 +333,16 @@ test('settings-dock: 标题下的「主图 ⌄」是对象下拉：有 ⌄、悬
     probe.remove()
     return rgb
   })
-  await expect(items.first().locator('.kc-dock-dot')).toHaveCount(0)
-  const dot = items.nth(1).locator('.kc-dock-dot')
+  const dot = layer.locator('.kc-setwin-dot')
   await expect.poll(() => dot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(lineColor)
   expect((await dot.boundingBox())!.width).toBeGreaterThan(6)
-  await items.nth(1).click()
-  // 选中后标题里的点同色。
-  await expect(object.locator('.kc-dock-dot')).toHaveCount(1)
-  await expect
-    .poll(() => object.locator('.kc-dock-dot').evaluate((element) => getComputedStyle(element).backgroundColor))
-    .toBe(lineColor)
-  await expect(object).not.toContainText('主图')
-  // 只有主图一个对象时（没有指标）不是下拉。
-  await gear(page).click()
+  await layer.click()
+  await expect(layer).toHaveAttribute('aria-selected', 'true')
+  await expect(
+    dock(page).locator('.kc-setwin-content').getByRole('spinbutton', { name: '长度', exact: true }),
+  ).toBeVisible()
+  // 没有指标时左边没有这一段。
   await openChart(page)
   await gear(page).click()
-  await expect(page.locator('.kc-dock-object')).toHaveText('主图')
-  await expect(page.locator('.kc-dock-object.is-menu')).toHaveCount(0)
+  await expect(dock(page).locator('.kc-setwin-nav [role="tab"]')).toHaveCount(SHOWN.length)
 })

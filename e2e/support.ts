@@ -204,19 +204,7 @@ export async function openPanel(
   if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
 }
 
-/**
- * 设置栏里切到某个页签。页签条放不下的页签收在「全部页签」菜单里（SettingsDock），看得见就直接点，看不见就从菜单里选。
- */
+/** 设置窗里切到某个分类（左边竖排的分类全都看得见，直接点）。 */
 export async function openSettingsTab(page: Page, name: string) {
-  const tab = page.getByRole('tab', { name, exact: true })
-  if (await tab.count()) {
-    await tab.click()
-    return
-  }
-  await page.getByRole('button', { name: '全部页签' }).click()
-  await page
-    .getByRole('menu', { name: '全部页签' })
-    .locator('[role^="menuitem"]')
-    .filter({ hasText: new RegExp(`^\\s*(✓\\s*)?${name}\\s*$`) })
-    .click()
+  await page.locator('.kc-setwin').getByRole('tab', { name, exact: true }).click()
 }

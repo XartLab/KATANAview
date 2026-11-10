@@ -117,12 +117,14 @@ test.describe('仓位簿的平仓', () => {
     const account = await open(page, {}, true)
     await rows(page).nth(2).click({ button: 'right' })
     await page.getByRole('menuitem', { name: '交易设置…' }).click()
-    const toggle = page.locator('.kc-dock').getByRole('switch', { name: '一键交易' })
+    const toggle = page.locator('.kc-setwin').getByRole('switch', { name: '一键交易' })
     await expect(toggle).toBeVisible()
     await expect(toggle).not.toBeChecked()
     await toggle.click()
     await expect(toggle).toBeChecked()
-    await page.keyboard.press('Escape')
+    // 确定才留着（Esc 是取消，会把一键交易改回关）。
+    await page.locator('.kc-setwin').getByRole('button', { name: '确定' }).click()
+    await expect(page.locator('.kc-setwin')).toHaveCount(0)
     await closeBtn(rows(page).nth(2)).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     // 不弹确认，直接提交：等用户看到的提交回执再查台账（下单是异步的，点完立刻查会早于委托落账）。

@@ -75,6 +75,9 @@ test('市场深度：设置 › 列里打开价差内、穿卖一、穿买一，
     await toggle.click()
     await expect(toggle).toBeChecked()
   }
+  // 设置窗浮在面板上会盖住下面量的像素：确定关掉它再数。
+  await page.locator('.kc-setwin').getByRole('button', { name: '确定' }).click()
+  await expect(page.locator('.kc-setwin')).toHaveCount(0)
   for (const name of NEW_COLUMNS) await expect(page.locator('.kc-dom-head > span', { hasText: name })).toBeVisible()
   // 刚打开、还没有成交时三列是空的：证明下面数到的字是之后推来的成交画的。
   const before = await inkByColumn(page, NEW_COLUMNS)
