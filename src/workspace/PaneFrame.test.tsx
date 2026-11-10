@@ -27,14 +27,14 @@ const actions: PaneFrameActions = {
   onVerify: noop,
 }
 
-function emptyPane(position: number) {
+function emptyPane(position: number, focused = false) {
   return renderToStaticMarkup(
     <PaneFrame
       widgets={[]}
       activeWidgetIndex={0}
       position={position}
       catalog={[]}
-      focused={false}
+      focused={focused}
       maximized={false}
       canMaximize
       canClose
@@ -47,6 +47,17 @@ function emptyPane(position: number) {
     />,
   )
 }
+
+describe('PaneFrame 的焦点（#1096）', () => {
+  it('焦点面板带 is-focused（边缘光与标题亮度的钩子），其它面板没有；两种都不画角括号', () => {
+    const on = emptyPane(1, true)
+    const off = emptyPane(2, false)
+    expect(on).toContain('is-focused')
+    expect(off).not.toContain('is-focused')
+    expect(on).not.toContain('kc-pane-brackets')
+    expect(off).not.toContain('kc-pane-brackets')
+  })
+})
 
 describe('面板标签', () => {
   const widget = (kind: string, symbol: string | null): PanelInstance => ({ ...panel('w'), kind, symbol })

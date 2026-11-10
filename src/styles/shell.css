@@ -944,6 +944,24 @@
 .kc-panel.is-focused .kc-pane-title {
   color: var(--ink-100);
 }
+/* 焦点面板的区分（#1096）：边缘光 + 标题亮度，不再画角括号（角括号只给大屏模式的焦点面板，signature.md §1）。
+   边缘光画在 ::after 上盖过标题栏：标题栏是实底，画在面板自己的 inset 阴影上会被它遮掉。光源在左上 45°（gamefeel.md §4）。 */
+.kc-panel.is-focused::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: var(--rim-light);
+  pointer-events: none;
+}
+/* 悬停标题栏亮度 +3%，像手电扫过，不变色（gamefeel.md §4 的 hover 材质反应）。 */
+.kc-panel-header {
+  transition: filter 0.12s;
+}
+.kc-panel-header:hover {
+  filter: brightness(1.03);
+}
 .kc-pane-actions {
   display: flex;
   gap: 2px;
@@ -1032,45 +1050,6 @@
   background: var(--bg-400);
   color: var(--ink-100);
 }
-.kc-pane-brackets {
-  position: absolute;
-  inset: 0;
-  display: none;
-  pointer-events: none;
-}
-.kc-pane-brackets i {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: var(--signal-orange);
-  border-style: solid;
-}
-.kc-pane-brackets i:nth-child(1) {
-  top: -1px;
-  left: -1px;
-  border-width: 1px 0 0 1px;
-}
-.kc-pane-brackets i:nth-child(2) {
-  top: -1px;
-  right: -1px;
-  border-width: 1px 1px 0 0;
-}
-.kc-pane-brackets i:nth-child(3) {
-  bottom: -1px;
-  right: -1px;
-  border-width: 0 1px 1px 0;
-}
-.kc-pane-brackets i:nth-child(4) {
-  bottom: -1px;
-  left: -1px;
-  border-width: 0 0 1px 1px;
-}
-@media (min-width: 1200px) {
-  .kc-pane-brackets {
-    display: block;
-  }
-}
-
 /* Shell dialogs（外观见 ui.css 的 .k-dlg）. */
 .kc-manager-message {
   color: var(--ink-200);

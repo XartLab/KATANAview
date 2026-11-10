@@ -5,7 +5,6 @@ import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/m
 import { openApp } from './enter-app'
 
 // 多图排列预设与 Tab / Shift+Tab 切当前图（#706）：走完整界面（playwright.config.ts 的第三个 webServer），没有截图。
-// 宽 1600：焦点窗格的角标在 1200 像素以上才画（shell.css 的 .kc-pane-brackets）。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 const ARCHIVE_KEY = 'katana.console.workspace.v1'
@@ -29,14 +28,18 @@ async function choosePreset(page: Page, name: string) {
   await page.getByRole('menu', { name: '布局' }).getByRole('menuitem', { name, exact: true }).click()
 }
 
-/** 用户看得见的「当前图」：这一格画着琥珀色的四个角标（有尺寸、颜色不透明），标题是亮色。 */
+/** 用户看得见的「当前图」（#1096）：这一格的顶边与左边有 1px 白色高光（边缘光，::after 上的 inset 阴影），没有就是没焦点；不再画角括号。 */
 async function highlighted(slot: Locator): Promise<boolean> {
-  return slot.evaluate((element) => {
-    const corner = element.querySelector('.kc-pane-brackets i')
-    if (!corner) return false
-    const box = corner.getBoundingClientRect()
-    const style = getComputedStyle(corner)
-    return box.width > 0 && box.height > 0 && style.borderTopColor !== 'rgba(0, 0, 0, 0)' && style.display !== 'none'
+  return slot.evaluate((slotElement) => {
+    const element = slotElement.querySelector('.kc-panel')!
+    const style = getComputedStyle(element, '::after')
+    const box = element.getBoundingClientRect()
+    return (
+      box.width > 0 &&
+      style.boxShadow.includes('rgba(255, 255, 255, 0.08)') &&
+      style.boxShadow.includes('inset') &&
+      slotElement.querySelector('.kc-pane-brackets') === null
+    )
   })
 }
 
@@ -69,7 +72,7 @@ test('布局菜单选「2×2」：画布上是四张大小差不多的图表', a
   for (const slot of await slots(page).all()) await expect(slot.getByText('未选品种', { exact: true })).toBeVisible()
 })
 
-test('Shift+Tab 把当前图切到上一张，Tab 切到下一张；角标跟着走', async ({ page }) => {
+test('Shift+Tab 把当前图切到上一张，Tab 切到下一张；边缘光跟着走', async ({ page }) => {
   await openApp(page)
   await choosePreset(page, '2×2')
   const all = slots(page)

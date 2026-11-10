@@ -306,14 +306,6 @@ export function PaneFrame({
           })}
         </div>
       )}
-      {focused && (
-        <span className="kc-pane-brackets" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
 
       <ConsoleDialog
         open={renaming}
