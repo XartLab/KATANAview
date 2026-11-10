@@ -173,7 +173,7 @@
 
 .kc-ss-body {
   display: grid;
-  grid-template-columns: 211px minmax(0, 1fr) 399px;
+  grid-template-columns: 211px minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -1791,4 +1791,95 @@
   border-radius: 6px;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+/* 品种搜索改成单列（照 TradingView 的加品种窗，tradingview.com/chart，2026-11-11 实操）：一行一个资产的主合约，
+   交易所、+N（展开它在别处的合约）、价格、行尾的 + / ✓。往自选里加时没有左边的筛选栏，窗也窄一些（840 是凭眼睛定的，待用户看过）。 */
+.kc-ss-body.is-adding {
+  grid-template-columns: minmax(0, 1fr);
+}
+.kc-ss-body.is-adding .kc-ss-rail {
+  display: none;
+}
+.kc-ss:has(.kc-ss-body.is-adding) {
+  width: min(840px, calc(100vw - 24px));
+}
+.kc-ss-asset-cell {
+  display: flex;
+}
+.kc-ss-asset-main {
+  flex: 1;
+  min-width: 0;
+}
+.kc-ss-kind {
+  margin-left: var(--space-dense);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-sans);
+  font-style: normal;
+  text-transform: uppercase;
+}
+.kc-ss-asset-venue {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ss-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-hair);
+  height: 20px;
+  padding: 0 var(--space-dense);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-ss-more:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink-100);
+}
+.kc-ss-more svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-ss-more[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.kc-ss-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-200);
+}
+.kc-ss-mark svg {
+  width: 16px;
+  height: 16px;
+}
+.kc-ss-mark.is-added {
+  color: var(--signal-green);
+  cursor: pointer;
+}
+.kc-ss-mark.is-added:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
+.kc-ss-sub {
+  display: flex;
+  flex-direction: column;
+  margin: 0 var(--space-2) var(--space-1) var(--space-8);
+  border-left: 1px solid var(--line-200);
+}
+.kc-ss-sub .kc-ss-venue-row {
+  cursor: pointer;
 }

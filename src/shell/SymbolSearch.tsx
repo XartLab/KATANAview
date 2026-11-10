@@ -15,6 +15,7 @@ import {
   Landmark,
   Layers,
   LayoutGrid,
+  Plus,
   Search,
   SquareFunction,
   Star,
@@ -28,7 +29,6 @@ import {
   QUOTES,
   activeView,
   applyView,
-  categoryName,
   emptyFilter,
   parseSymbolQuery,
   parseSymbolRef,
@@ -166,7 +166,8 @@ export function SymbolSearch({
     }
     if (event.key === 'Enter' && activeRow) {
       event.preventDefault()
-      pick(activeRow.instruments[0].instrument.ref)
+      const lead = activeRow.instruments[0].instrument.ref
+      if (!(adding && picked?.has(lead))) pick(lead)
     }
   }
   const chips = queryChips(parsed)
@@ -250,7 +251,7 @@ export function SymbolSearch({
           {(directory?.status === 'ready' || directory?.status === 'error') && (
             <DirectoryFailures failures={directory.failures} onRetry={onRetry} onFix={onConnect} />
           )}
-          <div className="kc-ss-body">
+          <div className={`kc-ss-body${adding ? ' is-adding' : ''}`}>
             <aside className="kc-ss-rail" aria-label={t`筛选`}>
               <section>
                 <div className="kc-ss-eyebrow">{t`已保存视图`}</div>
@@ -375,6 +376,7 @@ export function SymbolSearch({
                   onFavorite={onFavorite}
                   onActive={setActive}
                   onPick={pick}
+                  adding={adding}
                   onAddConnection={() => onAddConnection()}
                 />
               </div>
@@ -384,47 +386,6 @@ export function SymbolSearch({
                 </p>
               )}
             </section>
-            <aside className="kc-ss-venues" aria-label={t`交易场所`}>
-              <div className="kc-ss-col-head">
-                {activeRow ? (
-                  <>
-                    <b>{activeRow.base}</b>
-                    <span className="kc-ss-sub">
-                      {assetName(activeRow.base) ?? activeRow.base} · {translateText(categoryName(activeRow.category))}
-                    </span>
-                  </>
-                ) : (
-                  <b>{t`交易场所`}</b>
-                )}
-                <span className="kc-ss-count">
-                  {activeRow ? t`${plural(activeRow.instruments.length, { other: '# 个合约' })}` : t`0 个合约`}
-                </span>
-              </div>
-              <div className="kc-ss-venue-card">
-                {activeRow ? (
-                  activeRow.instruments.map((row) => (
-                    <VenueRow
-                      key={row.instrument.ref}
-                      row={row}
-                      picked={picked?.has(row.instrument.ref)}
-                      onPick={pick}
-                    />
-                  ))
-                ) : (
-                  <p>
-                    <Led
-                      bare
-                      label={directory ? t`已连接` : t`未连接`}
-                      state={directory?.status === 'ready' ? 'ok' : 'off'}
-                    />
-                    {t({
-                      message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。',
-                      context: 'tooltip',
-                    })}
-                  </p>
-                )}
-              </div>
-            </aside>
           </div>
           <footer className="kc-ss-foot">
             <span>
@@ -433,7 +394,7 @@ export function SymbolSearch({
             </span>
             <span>
               <kbd className="k-kbd">↵</kbd>
-              {adding ? t`加入 / 去掉` : t`打开`}
+              {adding ? t`加入` : t`打开`}
             </span>
             <span>
               <kbd className="k-kbd">Esc</kbd>
@@ -584,8 +545,11 @@ function AssetList({
   onFavorite,
   onActive,
   onPick,
+  adding,
   onAddConnection,
 }: {
+  /** 往自选里加：点一行只加不减，去掉要点行尾的勾。 */
+  adding: boolean
   directory: DirectoryState | null
   rows: AssetRow[]
   active: number
@@ -598,6 +562,8 @@ function AssetList({
   onAddConnection: () => void
 }) {
   const { t } = useLingui()
+  // 展开了「+N」的资产：下面列出它在别的交易所、别的合约类型上的品种。
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   if (!directory)
     return (
       <PanelState
@@ -643,63 +609,124 @@ function AssetList({
       {rows.map((row, index) => {
         const lead = row.instruments[0]
         const starred = favorites.includes(row.base)
+        const rest = row.instruments.slice(1)
+        const open = expanded.has(row.base)
+        const venue = venueById(lead.instrument.venue)
+        const leadPicked = picked?.has(lead.instrument.ref) === true
         return (
-          <div
-            key={row.base}
-            role="row"
-            aria-selected={index === active}
-            className="kc-ss-asset"
-            onMouseEnter={() => onActive(index)}
-            onClick={() => onPick(lead.instrument.ref)}
-          >
-            <span role="gridcell" className="kc-ss-star-cell">
-              <button
-                type="button"
-                className={`kc-ss-star${starred ? ' is-on' : ''}`}
-                aria-label={starred ? t`取消收藏：${row.base}` : t`收藏：${row.base}`}
-                aria-pressed={starred}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onFavorite(row.base)
-                }}
-              >
-                <Star />
-              </button>
-            </span>
-            <span role="gridcell" className="kc-ss-asset-cell">
-              <AssetIcon base={row.base} />
-              <span className="kc-ss-asset-main">
-                <span className="kc-ss-asset-title">
-                  <b>{row.base}</b>
-                  <Badges instrument={lead.instrument} />
-                </span>
-                <span>
-                  {assetName(row.base) ?? row.base} · {translateText(categoryName(row.category))}
-                </span>
+          <div key={row.base} role="rowgroup" className="kc-ss-asset-group">
+            <div
+              role="row"
+              aria-selected={index === active}
+              className="kc-ss-asset"
+              onMouseEnter={() => onActive(index)}
+              // 往自选里加时点一行只加不减（已在列表里就不动），免得连点两下把刚加的又去掉；去掉点行尾的勾。
+              onClick={() => (adding && leadPicked ? undefined : onPick(lead.instrument.ref))}
+            >
+              <span role="gridcell" className="kc-ss-star-cell">
+                <button
+                  type="button"
+                  className={`kc-ss-star${starred ? ' is-on' : ''}`}
+                  aria-label={starred ? t`取消收藏：${row.base}` : t`收藏：${row.base}`}
+                  aria-pressed={starred}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onFavorite(row.base)
+                  }}
+                >
+                  <Star />
+                </button>
               </span>
-              {lead.quote && (
-                <span className="kc-ss-asset-price">
-                  <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
-                  <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                    {signed(lead.quote.changePercent)}
+              <span role="gridcell" className="kc-ss-asset-cell">
+                <AssetIcon base={row.base} />
+                <span className="kc-ss-asset-main">
+                  <span className="kc-ss-asset-title">
+                    <b>{lead.instrument.code}</b>
+                    <Badges instrument={lead.instrument} />
+                  </span>
+                  <span>
+                    {assetName(row.base) ?? row.base}
+                    <em className="kc-ss-kind">{translateText(productName(lead.instrument.product))}</em>
                   </span>
                 </span>
-              )}
-              {picked && (
-                <span className="kc-ss-picked">
-                  {picked.has(lead.instrument.ref) && (
-                    <>
-                      <Check aria-hidden="true" />
-                      <span className="kc-visually-hidden">{t`已在列表里`}</span>
-                    </>
-                  )}
-                </span>
-              )}
-            </span>
+                <span className="kc-ss-asset-venue">{venue ? translateText(venue.name) : lead.instrument.venue}</span>
+                {rest.length > 0 && (
+                  <button
+                    type="button"
+                    className="kc-ss-more"
+                    aria-expanded={open}
+                    aria-label={t`${row.base} 的另外 ${plural(rest.length, { other: '# 个品种' })}`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      setExpanded((current) => {
+                        const next = new Set(current)
+                        if (next.has(row.base)) next.delete(row.base)
+                        else next.add(row.base)
+                        return next
+                      })
+                    }}
+                  >
+                    +{rest.length}
+                    <ChevronDown aria-hidden="true" />
+                  </button>
+                )}
+                {lead.quote && (
+                  <span className="kc-ss-asset-price">
+                    <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
+                    <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
+                      {signed(lead.quote.changePercent)}
+                    </span>
+                  </span>
+                )}
+                {adding && (
+                  <AddMark
+                    picked={leadPicked}
+                    code={lead.instrument.code}
+                    onRemove={() => onPick(lead.instrument.ref)}
+                  />
+                )}
+              </span>
+            </div>
+            {open && (
+              <div className="kc-ss-sub">
+                {rest.map((item) => (
+                  <VenueRow
+                    key={item.instrument.ref}
+                    row={item}
+                    picked={adding ? picked?.has(item.instrument.ref) === true : undefined}
+                    onPick={onPick}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )
       })}
     </div>
+  )
+}
+
+/** 行尾的加号或勾（照 TradingView 加品种窗每行最右的 + / ✓，tradingview.com/chart，2026-11-11 实操）：没在列表里是加号（点整行就加）；
+ *  已在列表里是勾，点勾才从列表去掉。 */
+function AddMark({ picked, code, onRemove }: { picked: boolean; code: string; onRemove: () => void }) {
+  const { t } = useLingui()
+  return picked ? (
+    <button
+      type="button"
+      className="kc-ss-mark is-added"
+      aria-label={t`从列表去掉 ${code}`}
+      title={t({ message: `已在列表里，点一下去掉`, context: 'tooltip' })}
+      onClick={(event) => {
+        event.stopPropagation()
+        onRemove()
+      }}
+    >
+      <Check aria-hidden="true" />
+    </button>
+  ) : (
+    <span className="kc-ss-mark" aria-hidden="true">
+      <Plus />
+    </span>
   )
 }
 
@@ -713,13 +740,15 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
       : picked
         ? t({ message: `从列表去掉 ${row.instrument.ref}`, context: 'tooltip' })
         : t({ message: `加进列表 ${row.instrument.ref}`, context: 'tooltip' })
+  const adding = picked !== undefined
+  const Row = adding ? 'div' : 'button'
   return (
-    <button
-      type="button"
+    <Row
+      {...(adding ? { role: 'button', tabIndex: 0 } : { type: 'button' as const })}
       className="kc-ss-venue-row"
-      onClick={() => onPick(row.instrument.ref)}
+      // 往自选里加时点一行只加不减；去掉点行尾的勾。
+      onClick={() => (adding && picked ? undefined : onPick(row.instrument.ref))}
       title={title}
-      aria-pressed={picked}
     >
       {venue && <VenueLogo venue={venue} size={24} />}
       <span className="kc-ss-venue-main">
@@ -738,7 +767,9 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
           <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
         </span>
       )}
-      {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}
-    </button>
+      {picked !== undefined && (
+        <AddMark picked={picked} code={row.instrument.code} onRemove={() => onPick(row.instrument.ref)} />
+      )}
+    </Row>
   )
 }

@@ -130,11 +130,6 @@ msgstr "{0, plural, other {# 个交易所}}"
 msgid "{0, plural, other {# 个出错}}"
 msgstr "{0, plural, other {# 个出错}}"
 
-#. placeholder {0}: activeRow.instruments.length
-#: src/shell/SymbolSearch.tsx
-msgid "{0, plural, other {# 个合约}}"
-msgstr "{0, plural, other {# 个合约}}"
-
 #. placeholder {0}: grant.scope.length
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {# 个工作区}}"
@@ -208,6 +203,12 @@ msgstr "{0} 未连接"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 测试通过：取到 {1} 行。"
 msgstr "{0} 测试通过：取到 {1} 行。"
+
+#. placeholder {0}: row.base
+#. placeholder {1}: rest.length
+#: src/shell/SymbolSearch.tsx
+msgid "{0} 的另外 {1, plural, other {# 个品种}}"
+msgstr "{0} 的另外 {1, plural, other {# 个品种}}"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -1509,10 +1510,6 @@ msgstr "*ST"
 #: src/connections/alice-sim.ts
 msgid "# 模拟复盘报告"
 msgstr "# 模拟复盘报告"
-
-#: src/shell/SymbolSearch.tsx
-msgid "0 个合约"
-msgstr "0 个合约"
 
 #: src/shell/alert-form.ts
 msgid "1 周"
@@ -3085,10 +3082,6 @@ msgstr "交易"
 msgid "交易"
 msgstr "交易"
 
-#: src/shell/SymbolSearch.tsx
-msgid "交易场所"
-msgstr "交易场所"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.uiOnly"
@@ -3272,6 +3265,10 @@ msgstr "仍在加载 · {source}"
 msgctxt "tooltip"
 msgid "从列表去掉 {0}"
 msgstr "从列表去掉 {0}"
+
+#: src/shell/SymbolSearch.tsx
+msgid "从列表去掉 {code}"
+msgstr "从列表去掉 {code}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4294,8 +4291,8 @@ msgid "ledger.playbook.needsName"
 msgstr "剧本要有名字（1 到 64 个字）"
 
 #: src/shell/SymbolSearch.tsx
-msgid "加入 / 去掉"
-msgstr "加入 / 去掉"
+msgid "加入"
+msgstr "加入"
 
 #: src/shell/SymbolSearch.tsx
 msgid "加入自选"
@@ -5849,8 +5846,9 @@ msgid "execution.risk.cancelled"
 msgstr "已取消"
 
 #: src/shell/SymbolSearch.tsx
-msgid "已在列表里"
-msgstr "已在列表里"
+msgctxt "tooltip"
+msgid "已在列表里，点一下去掉"
+msgstr "已在列表里，点一下去掉"
 
 #: src/shell/WorkspaceMenu.tsx
 msgctxt "tooltip"
@@ -6119,7 +6117,6 @@ msgstr "已连上的 Agent"
 #: src/connections/connection-state.ts
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
-#: src/shell/SymbolSearch.tsx
 msgid "已连接"
 msgstr "已连接"
 
@@ -7662,7 +7659,6 @@ msgstr "未译"
 #: src/connections/connection-view.ts
 #: src/connections/engine.ts
 #: src/shell/ChatAgents.tsx
-#: src/shell/SymbolSearch.tsx
 msgid "未连接"
 msgstr "未连接"
 
@@ -11296,11 +11292,6 @@ msgstr "选{label}的日期"
 #: src/shell/ProviderCards.tsx
 msgid "选一个提供方"
 msgstr "选一个提供方"
-
-#: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
-msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
-msgstr "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/proxy-config.ts
