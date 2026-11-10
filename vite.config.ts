@@ -25,6 +25,10 @@ const ISOLATED = [
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
 ]
+// 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
+// 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
+// 所以单开一个 project，排在最后一组（sequence.groupOrder），等其余测试跑完再单独跑。
+const PERF = ['packages/service/src/warehouse/read-perf.test.ts']
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -42,14 +46,17 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
+    setupFiles: ['src/i18n/test-locale.ts'],
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
       {
         extends: true,
-        test: { name: 'shared', isolate: false, include: TEST_FILES, exclude: ISOLATED },
+        test: { name: 'shared', isolate: false, include: TEST_FILES, exclude: [...ISOLATED, ...PERF] },
       },
-      { extends: true, test: { name: 'isolated', include: ISOLATED } },
+      { extends: true, test: { name: 'isolated', include: ISOLATED, exclude: ['**/node_modules/**', ...PERF] } },
+      { extends: true, test: { name: 'perf', include: PERF, sequence: { groupOrder: 1 } } },
     ],
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
