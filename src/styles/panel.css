@@ -3311,14 +3311,14 @@ button.kc-object-name:hover {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--bg-100);
+  background: var(--bg-300);
 }
 /* 列头在时标题行停在列头下面（列头高 26）。 */
 .kc-wl-head:not([hidden]) ~ .kc-wl-section {
   top: 26px;
 }
 .kc-wl-section:hover {
-  background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), var(--bg-100);
+  background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), var(--bg-300);
 }
 .kc-wl-section-cell,
 .kc-wl-section-num {

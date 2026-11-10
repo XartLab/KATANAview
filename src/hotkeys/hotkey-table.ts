@@ -627,6 +627,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Alt+Enter'],
   },
+  // 打开列表（照 TradingView 自选列表菜单「打开列表…」旁写的 Shift + W，2026-11-10 读自 cn.tradingview.com）。
+  {
+    id: 'watchlist.open',
+    title: () => i18n._({ id: 'hotkey.watchlist.open.name', message: '打开列表' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Shift+W'],
+  },
   // 空格看下一个品种（照 TradingView 自选的 Space，#884）：键盘所在的行往下挪一行并在图上打开，同上下键。
   {
     id: 'watchlist.next',

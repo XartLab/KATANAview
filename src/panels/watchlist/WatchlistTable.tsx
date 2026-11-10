@@ -470,6 +470,12 @@ export function WatchlistTable({
       nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
       return
     }
+    // Shift+W 打开列表（TradingView 列表菜单里写的键）：打开管理列表窗，点一行就在这个面板里显示它。
+    if (action === 'watchlist.open') {
+      event.preventDefault()
+      ctx.openPanelDialog('lists')
+      return
+    }
     if (action === 'watchlist.flag') {
       event.preventDefault()
       const refs = targets()
@@ -717,10 +723,7 @@ export function WatchlistTable({
         label: count ? t`删除分组和其中 ${plural(count, { other: '# 个品种' })}` : t`删除分组和其中品种`,
         disabled: count === 0,
         onSelect: () =>
-          act(
-            { type: 'removeSection', list: list.id, section: section.id, withSymbols: true },
-            t`已删分组「${sectionName}」和其中 ${plural(count, { other: '# 个品种' })}`,
-          ),
+          ctx.openPanelDialog('sectionDelete', { list: list.id, section: section.id, name: sectionName, count }),
       },
     ]
   }

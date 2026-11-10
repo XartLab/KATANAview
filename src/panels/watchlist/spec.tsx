@@ -8,6 +8,7 @@ import { Flame, Plus } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
+import { SectionDeleteDialog } from './SectionDeleteDialog'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { HotListsDialog } from './HotListsDialog'
 import { ListsDialog } from './ListsDialog'
@@ -312,7 +313,12 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
-  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
+  dialogs: {
+    lists: ListsDialog,
+    symbolNote: SymbolNoteDialog,
+    hot: HotListsDialog,
+    sectionDelete: SectionDeleteDialog,
+  },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',

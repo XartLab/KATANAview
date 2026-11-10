@@ -212,3 +212,73 @@ test('空格把选中挪到下一行', async ({ page }) => {
   await expect(rows(page).nth(1)).toHaveAttribute('aria-selected', 'true')
   await expect(rows(page).first()).toHaveAttribute('aria-selected', 'false')
 })
+
+const sectioned = () => [
+  {
+    id: 'w-main',
+    name: '主力',
+    items: [
+      { type: 'section', id: 's1', name: '甲', collapsed: false },
+      { type: 'symbol', ref: SIMS[0] },
+      { type: 'symbol', ref: SIMS[1] },
+    ],
+    sort: null,
+  },
+]
+
+// Shift+W 打开列表（TradingView 列表菜单里写的键）：打开自选列表窗。
+test('Shift+W 打开自选列表窗', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(), width: 414, height: 300 })
+  await page.getByRole('grid').focus()
+  await page.keyboard.press('Shift+W')
+  await expect(page.getByRole('dialog', { name: '自选列表' })).toBeVisible()
+})
+
+// 删分组连同品种前先确认（#1060）：取消后分组和品种都在，确认后都没了。
+test('删除分组和其中品种：先确认，取消不丢，确认才删', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: sectioned(),
+    width: 414,
+    height: 300,
+  })
+  await expect(rows(page)).toHaveCount(2)
+  const remove = async () => {
+    await page.locator('.kc-wl-section').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: /^删除分组和其中/ }).click()
+  }
+  await remove()
+  await expect(page.getByRole('dialog', { name: '删除分组' })).toContainText('「甲」和其中 2 个品种')
+  await page.getByRole('button', { name: '取消' }).click()
+  await expect(rows(page)).toHaveCount(2)
+  await expect(page.locator('.kc-wl-section')).toHaveCount(1)
+  await remove()
+  await page.getByRole('dialog', { name: '删除分组' }).getByRole('button', { name: '删除', exact: true }).click()
+  await expect(rows(page)).toHaveCount(0)
+  await expect(page.locator('.kc-wl-section')).toHaveCount(0)
+})
+
+// 分组标题行加底色、加粗，跟品种行分开（#1061）：算出来的底色不同、字重 ≥ 600。
+test('分组标题行的底色跟品种行不同，组名加粗', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: sectioned(),
+    width: 414,
+    height: 300,
+  })
+  const style = await page.evaluate(() => {
+    const of = (selector: string) => getComputedStyle(document.querySelector(selector)!)
+    return {
+      section: of('.kc-wl-section').backgroundColor,
+      row: of('.kc-wl-row').backgroundColor,
+      weight: Number(of('.kc-wl-section-name').fontWeight),
+    }
+  })
+  expect(style.section).not.toBe(style.row)
+  expect(style.section).not.toBe('rgba(0, 0, 0, 0)')
+  expect(style.weight).toBeGreaterThanOrEqual(600)
+})

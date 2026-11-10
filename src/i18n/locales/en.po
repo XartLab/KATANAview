@@ -6617,11 +6617,6 @@ msgstr "Time zone for times in all panels and charts. Defaults to this computer'
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
-msgid "hotkey.watchlist.next.name"
-msgstr "Next symbol"
-
-#. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.moveUp.name"
 msgstr "Move selected up one row"
 
@@ -6673,6 +6668,11 @@ msgstr "Open \"{0}\""
 #: src/router.tsx
 msgid "打开最近的工作区"
 msgstr "Open the most recent workspace"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.open.name"
+msgstr "Open list"
 
 #: src/ui/Cite.tsx
 msgid "打开原表"
@@ -9123,6 +9123,11 @@ msgstr "Direct"
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.next.name"
+msgstr "Next symbol"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
