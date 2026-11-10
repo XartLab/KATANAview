@@ -28,6 +28,8 @@ import {
 // 止盈、止损各一行（勾选 + 价格 + 距均价多少跳），止损行旁「设为开仓价」（ATAS 的 Breakeven，只改价格框），右下角放弃 / 确认。
 // 打开时从仓位上现有的保护单起草；确认只把改过的那一边交给网关的 setProtection（取消勾选 = 撤掉那一边）。不走一键交易：这个框本身就是编辑面板。
 
+const NO_EXITS = { takeProfit: null, stopLoss: null } as const
+
 export function ProtectDialog({ onClose, params }: PanelDialogProps) {
   const request = asProtectRequest(params)
   return request ? <ProtectForm request={request} onClose={onClose} /> : null
@@ -46,7 +48,9 @@ function ProtectForm({ request, onClose }: { request: ProtectRequest; onClose: (
   const account = accounts.find((item) => item.id === request.accountId)
   const position = host.execution.positions(request.accountId).find((row) => row.instrument === request.instrument)
   const qty = position?.qty ?? '0'
-  const current = exitPricesOf(orders, request.accountId, request.instrument, qty === '0' ? '1' : qty)
+  // 仓位没了（打开后被平掉）：不读出场单（方向无从谈起），框里只写空态
+  const flat = dec(qty).isZero()
+  const current = flat ? NO_EXITS : exitPricesOf(orders, request.accountId, request.instrument, qty)
   // 打开那一刻的保护单是草稿的起点；之后台账再变（别处改了）不覆盖用户正在填的
   const [draft, setDraft] = useState<ProtectDraft>(() => draftFrom(current))
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
@@ -125,14 +129,20 @@ function ProtectForm({ request, onClose }: { request: ProtectRequest; onClose: (
     >
       <div className="k-dlg-body kc-pb-confirm">
         <p className="kc-pb-plan-main">
-          {instrumentCode(request.instrument)} · {long ? t`多` : t`空`}{' '}
-          {formatQty(dec(qty).abs().toFixed(), places.qty)}
-          {avg ? ` @ ${formatAvgPrice(avg, places.price)}` : ''}
+          {instrumentCode(request.instrument)} ·{' '}
+          {flat ? (
+            t`没有仓位`
+          ) : (
+            <>
+              {long ? t`多` : t`空`} {formatQty(dec(qty).abs().toFixed(), places.qty)}
+              {avg ? ` @ ${formatAvgPrice(avg, places.price)}` : ''}
+            </>
+          )}
         </p>
         <p className="kc-pb-plan-sub">{account?.name ?? request.accountId}</p>
-        {row('takeProfit', t`止盈`)}
-        {row('stopLoss', t({ message: '止损', context: '止盈止损腿' }))}
-        {!state.ok && <p className="kc-pb-plan-sub">{state.why}</p>}
+        {!flat && row('takeProfit', t`止盈`)}
+        {!flat && row('stopLoss', t({ message: '止损', context: '止盈止损腿' }))}
+        {!state.ok && !flat && <p className="kc-pb-plan-sub">{state.why}</p>}
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
