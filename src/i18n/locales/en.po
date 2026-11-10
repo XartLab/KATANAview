@@ -5209,6 +5209,10 @@ msgid "在其他窗口"
 msgstr "In another window"
 
 #: src/agent/ops.ts
+msgid "在图上打开 {symbol}"
+msgstr "Open {symbol} on the chart"
+
+#: src/agent/ops.ts
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "Add a {kind} to workspace \"{workspace}\""
 
@@ -10788,6 +10792,10 @@ msgstr "This workspace is already open in another window"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
+
+#: src/workspace/store.ts
+msgid "这个工作区里没有图表"
+msgstr "No chart in this workspace"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

@@ -145,10 +145,6 @@ msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
 msgid "价格"
 msgstr "Price"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "先联动"
-msgstr "Link first"
-
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "All exchanges"
@@ -637,14 +633,13 @@ msgstr "No other lists"
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "没有图表"
+msgstr "No chart"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
 msgstr "No connection provides \"{name}\""
-
-#: src/panels/watchlist/HotListBody.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
-msgstr "Not linked: give the watchlist and the chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"
@@ -917,6 +912,11 @@ msgstr "No 24h change yet"
 msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "No price yet: the data source is not connected, or nothing has arrived"
+
+#: src/panels/watchlist/HotListBody.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "这个工作区里没有图表：加一张图表，点一行就在那张图上打开。"
+msgstr "No chart in this workspace: add a chart and clicking a row opens it there."
 
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source

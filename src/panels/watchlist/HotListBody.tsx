@@ -6,6 +6,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { useCanOpen } from './use-can-open'
 import { HotListTable } from './HotListTable'
 import { CN_VENUE_PILLS, hotListById, HOT_MARKETS, rankHot, type HotSelection } from './hot-lists'
 import { useHotData } from './use-hot-data'
@@ -16,6 +17,7 @@ import { useHotData } from './use-hot-data'
 export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: HotSelection }) {
   const { t, i18n } = useLingui()
   useDisplayZone()
+  const canOpen = useCanOpen(ctx)
   const data = useHotData(selection)
   const def = hotListById(selection.list)
   const listName = def ? i18n._(def.name) : selection.list
@@ -108,10 +110,8 @@ export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: 
         </span>
       </div>
       <div className="kc-wl-body">{content}</div>
-      {ctx.instance.group === null && ranked && ranked.rows.length > 0 && (
-        <p className="kc-wl-note is-foot">
-          {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}
-        </p>
+      {!canOpen && ranked && ranked.rows.length > 0 && (
+        <p className="kc-wl-note is-foot">{t`这个工作区里没有图表：加一张图表，点一行就在那张图上打开。`}</p>
       )}
       {asOf !== null && <p className="kc-wl-note is-foot">{t`数据时间 ${formatTime(asOf)}（只读，跟着数据刷新）`}</p>}
     </div>

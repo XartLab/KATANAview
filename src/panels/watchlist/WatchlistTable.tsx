@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useCanOpen } from './use-can-open'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { textOf } from '../../i18n/text'
@@ -259,8 +260,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     if (cursor !== null) scrollTo(cursor)
   }, [cursor, cursorAt])
 
+  const canOpen = useCanOpen(ctx)
   const open = (ref: string) => {
-    if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
+    if (ref !== opened) ctx.dispatch({ type: 'openSymbol', symbol: ref })
   }
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
@@ -515,7 +517,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     {
       type: 'item',
       label: t`在图上打开`,
-      hint: ctx.instance.group === null ? t`先联动` : undefined,
+      hint: canOpen ? undefined : t`没有图表`,
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },

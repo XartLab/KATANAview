@@ -172,6 +172,12 @@ export type PanelAction =
   | { type: 'symbol'; symbol: string | null }
   | { type: 'group'; group: LinkGroup | null }
   /**
+   * 在图上打开 symbol（自选点一行、热门榜点一行，#1744）：面板在联动组里就是 symbol 动作（组里的图跟着换）；没联动就换这个工作区里
+   * 最近聚焦过的图表（只有一张图就是它），一张图都没有失败。最近聚焦过的图表是视图状态，不存档。照 TradingView：点自选里的一行，当前图表换成那个品种
+   * （出处待核对：未读到 TradingView 自选帮助页）。
+   */
+  | { type: 'openSymbol'; symbol: string }
+  /**
    * 把这个面板所在联动组里的图表摆到 symbol 的 [from, to] 这一段（毫秒，含头尾；照 TradingView 点交易列表的一笔，主图滚到那一笔）。
    * 图表本身调就是它自己和同组的图；别的面板（日志）调就是同组的图。先用 symbol 动作换品种，这个动作等图换好、数据到了再摆；
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。

@@ -145,10 +145,6 @@ msgstr "从列表移除 {0, plural, other {# 个}}"
 msgid "价格"
 msgstr "价格"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "先联动"
-msgstr "先联动"
-
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "全部交易所"
@@ -637,14 +633,13 @@ msgstr "没有别的列表"
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "没有图表"
+msgstr "没有图表"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
 msgstr "没有连接提供「{name}」"
-
-#: src/panels/watchlist/HotListBody.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
-msgstr "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"
@@ -917,6 +912,11 @@ msgstr "还没有 24 小时涨跌"
 msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "还没有价格：数据源没连，或者还没推过来"
+
+#: src/panels/watchlist/HotListBody.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "这个工作区里没有图表：加一张图表，点一行就在那张图上打开。"
+msgstr "这个工作区里没有图表：加一张图表，点一行就在那张图上打开。"
 
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source
