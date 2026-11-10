@@ -16,8 +16,15 @@ const rows = (page: Page) => page.locator('.kc-wl-row')
 const order = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
 
 test.describe('面板测试台', () => {
-  async function open(page: Page, sort: unknown = null) {
-    await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(sort), height: 300 })
+  async function open(page: Page, sort: unknown = null, toolbar = false) {
+    await openPanel(page, {
+      kind: 'watchlist',
+      symbol: null,
+      group: 'A',
+      watchlists: lists(sort),
+      height: 300,
+      toolbar,
+    })
     await expect(rows(page)).toHaveCount(4)
     await expect(rows(page).first().locator('.kc-wl-num').first()).not.toHaveText('—')
   }
@@ -35,10 +42,10 @@ test.describe('面板测试台', () => {
         window.panelHarness.watchlists()[0].items.map((item) => (item.type === 'section' ? '|' : item.ref)),
       ),
     ).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
-    // 拖到最后一行的下半：放到最后。
+    // 拖到最后一行的下半：放到最后。行高 30px，下半是 15–30，取 26 留在行内。
     await rows(page)
       .nth(0)
-      .dragTo(rows(page).nth(3), { targetPosition: { x: 40, y: 36 } })
+      .dragTo(rows(page).nth(3), { targetPosition: { x: 40, y: 26 } })
     await expect.poll(() => order(page)).toEqual([SIMS[0], SIMS[1], SIMS[3], SIMS[2]])
   })
 
@@ -90,7 +97,10 @@ test.describe('面板测试台', () => {
 
   test('watchlist-order-blocked-when-filtered', async ({ page }) => {
     // 搜索开着：看到的不是整张列表，行拖不起来，Alt+↓ 写为什么；清掉搜索后又能排。
-    await open(page)
+    await open(page, null, true)
+    // 搜索框收进了「面板菜单」，点开才出现。
+    await page.getByRole('toolbar', { name: '面板工具条' }).getByRole('button', { name: '面板菜单' }).click()
+    await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitemcheckbox', { name: '搜索品种…' }).click()
     await page.getByRole('textbox', { name: /里搜索/ }).fill('SIM')
     await expect(rows(page)).toHaveCount(4)
     await expect(rows(page).first()).toHaveAttribute('draggable', 'false')
@@ -99,7 +109,9 @@ test.describe('面板测试台', () => {
     await page.keyboard.press('Alt+ArrowDown')
     await expect(page.locator('.kc-wl-message')).toHaveText('搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选')
     expect(await order(page)).toEqual(SIMS)
-    await page.getByRole('button', { name: '清空搜索' }).click()
+    // 搜索框里按 Esc 先清字（框还开着）。
+    await page.getByRole('textbox', { name: /里搜索/ }).press('Escape')
+    await expect(page.getByRole('textbox', { name: /里搜索/ })).toHaveValue('')
     await expect(rows(page).first()).toHaveAttribute('draggable', 'true')
     await page.getByRole('grid').focus()
     await page.keyboard.press('Alt+ArrowDown')
