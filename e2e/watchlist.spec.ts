@@ -9,6 +9,9 @@ const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USD
 const list = (sort: unknown = null) => [
   { id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort },
 ]
+// 默认是标准行（两层卡片）；这个文件测的是表格行，所以每次都带 layout: 'table'。
+const openTable = (page: Page, options: Parameters<typeof openPanel>[1]) =>
+  openPanel(page, { ...options, settings: { layout: 'table', ...options.settings } })
 const rows = (page: Page) => page.locator('.kc-wl-row')
 
 async function ready(page: Page) {
@@ -17,14 +20,14 @@ async function ready(page: Page) {
 }
 
 test('watchlist', async ({ page }) => {
-  await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list(), height: 260 })
+  await openTable(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list(), height: 260 })
   await ready(page)
   await expect(page.locator('.kc-wl-row.is-opened')).toHaveAttribute('data-ref', SIMS[1])
 })
 
 test('watchlist-sorted-compact', async ({ page }) => {
   // 紧凑行距、按 24h 涨跌从大到小、持仓量与资金费率也打开（模拟市场没有，显示「—」，现货的资金费率悬停说只有永续有）。
-  await openPanel(page, {
+  await openTable(page, {
     kind: 'watchlist',
     symbol: null,
     group: 'A',
@@ -55,7 +58,7 @@ const opened = (page: Page) =>
   )
 
 test('watchlist-keyboard', async ({ page }) => {
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
+  await openTable(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
   await ready(page)
   const grid = page.getByRole('grid')
   await grid.focus()
@@ -98,7 +101,7 @@ test('watchlist-keyboard', async ({ page }) => {
 
 test('watchlist-shift-range-from-opened', async ({ page }) => {
   // 打开时图上开着 SIM2：还没点过，Shift 点 SIM4 选的是 SIM2 到 SIM4。
-  await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list() })
+  await openTable(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list() })
   await ready(page)
   await rows(page)
     .nth(3)
@@ -107,7 +110,7 @@ test('watchlist-shift-range-from-opened', async ({ page }) => {
 })
 
 test('watchlist-menus', async ({ page }) => {
-  await openPanel(page, {
+  await openTable(page, {
     kind: 'watchlist',
     symbol: SIMS[1],
     group: 'A',
@@ -143,7 +146,7 @@ test('watchlist-menus', async ({ page }) => {
 
 test('watchlist-lists-dialog', async ({ page }) => {
   // 右键空白 → 管理列表：新建一个，面板换成它（空的）。
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), height: 300 })
+  await openTable(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), height: 300 })
   await ready(page)
   const box = (await page.getByRole('grid').boundingBox())!
   await page.mouse.click(box.x + 100, box.y + box.height - 10, { button: 'right' })
@@ -161,7 +164,7 @@ test('watchlist-lists-dialog', async ({ page }) => {
 
 test('watchlist-filter', async ({ page }) => {
   // 筛选 chip 记在面板设置里：只看现货。
-  await openPanel(page, {
+  await openTable(page, {
     kind: 'watchlist',
     symbol: null,
     group: 'A',
@@ -179,7 +182,7 @@ test('watchlist-flash', async ({ page }) => {
   // 时间往后拨：下一次推送价格变了，涨了的闪绿、跌了的闪红；闪完不留，筛掉再显示回来也不再闪。
   // 一闪只有 0.8 秒，轮询容易错过：先挂一个 MutationObserver，把出现过的闪烁连同当时的价格记下来。
   // 搜索框默认不显示，这条要用它筛：先在设置里打开。
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), settings: { search: true } })
+  await openTable(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), settings: { search: true } })
   await ready(page)
   const flashing = page.locator('.kc-wl-value[class*="is-flash"]')
   const prices = () =>
@@ -245,7 +248,7 @@ test('watchlist-alerts', async ({ page }) => {
     createdAt: FIXED_TIME - 60_000,
     armedAt: FIXED_TIME - 60_000,
   })
-  await openPanel(page, {
+  await openTable(page, {
     kind: 'watchlist',
     symbol: null,
     group: 'A',
@@ -274,10 +277,10 @@ test('watchlist-alerts', async ({ page }) => {
 
 test('watchlist-search', async ({ page }) => {
   // 搜索框默认不显示（照 TradingView 的面板头）：设置里「显示搜索框」打开才有。
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
+  await openTable(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
   await ready(page)
   await expect(page.getByRole('textbox', { name: '在「主力」里搜索' })).toHaveCount(0)
-  await openPanel(page, {
+  await openTable(page, {
     kind: 'watchlist',
     symbol: null,
     group: 'A',
@@ -292,12 +295,12 @@ test('watchlist-search', async ({ page }) => {
 })
 
 test('watchlist-disconnected', async ({ page }) => {
-  await openPanel(page, { kind: 'watchlist', symbol: null, connect: false, watchlists: list(), height: 260 })
+  await openTable(page, { kind: 'watchlist', symbol: null, connect: false, watchlists: list(), height: 260 })
   await expect(rows(page)).toHaveCount(4)
   await expect(page.getByText('没连数据源，价格都不显示。')).toBeVisible()
 })
 
 test('watchlist-empty', async ({ page }) => {
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A' })
+  await openTable(page, { kind: 'watchlist', symbol: null, group: 'A' })
   await expect(page.getByText('「自选」还没有品种')).toBeVisible()
 })
