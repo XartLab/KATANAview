@@ -28,7 +28,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
 
   await test.step('1. 连上模拟行情。', async () => {
     await openAndConnect(page)
-    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT.P@sim' })).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
   })
 
   await test.step('2. 同一个品种开出市场深度、成交带、热力图、足迹图，四块在同一个联动组。', async () => {
@@ -57,7 +57,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
 
     // 四块看的是同一个品种，工具条上的联动组都是 A。
-    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT.P@sim' })).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
     await expect(depth('SIM1USDT.P')).toBeVisible()
     await expect(tape('SIM1USDT.P')).toBeVisible()
     for (const panel of [chart(page), depth('SIM1USDT.P'), tape('SIM1USDT.P'), heatmap('SIM1USDT.P')])
@@ -89,7 +89,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
       .getByRole('row')
       .filter({ hasText: 'SIM2USDT' })
       .click()
-    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT.P@sim' })).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     await expect(depth('SIM2USDT.P')).toBeVisible()
     await expect(tape('SIM2USDT.P')).toBeVisible()
     await expect(heatmap('SIM2USDT.P')).toBeVisible()

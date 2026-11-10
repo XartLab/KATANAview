@@ -13,6 +13,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
 msgstr "{0, plural, one {# position has no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes} other {# positions have no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes}}"
 
+#. placeholder {0}: row.name
+#: src/panels/accounts/AccountsBody.tsx
+msgid "{0}：对冲持仓模式暂不对账，持仓以交易所为准"
+msgstr "{0}: hedge position mode is not reconciled yet; positions are as the exchange reports them"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "余额"
 msgstr "Balance"
@@ -22,8 +27,17 @@ msgid "占用保证金"
 msgstr "Margin used"
 
 #: src/panels/accounts/accounts-columns.tsx
+msgctxt "tooltip"
+msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
+msgstr "Only connected exchange accounts have this: the ledger cannot work it out for manual and imported accounts, and does not guess"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "可用"
 msgstr "Free"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "各币种余额"
+msgstr "Balances by currency"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "已平盈亏"
@@ -40,6 +54,22 @@ msgstr "Fee"
 #: src/panels/accounts/accounts-columns.tsx
 msgid "排序"
 msgstr "Sort"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "数据可能过期"
+msgstr "Data may be stale"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "更新于 {time}"
+msgstr "Updated {time}"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "更新于 {time}；数据可能过期"
+msgstr "Updated {time}; data may be stale"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "权益（USD）"
+msgstr "Equity (USD)"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "杠杆"

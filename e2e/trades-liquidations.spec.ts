@@ -80,6 +80,6 @@ test('trades-liquidations-one-section', async ({ page }) => {
   await expect(page.locator('#pane .kc-flow-pane')).toHaveCount(1)
   await expect(page.locator('#pane .kc-flow-caption')).toContainText('强平')
   await expect(page.getByRole('separator')).toHaveCount(0)
-  await openPanel(page, { kind: 'tradesLiquidations', symbol: 'SIM3USDT@sim' })
+  await openPanel(page, { kind: 'tradesLiquidations', symbol: 'SIM3USDT.SIM' })
   await expect(page.locator('#pane .kc-flow-pane').nth(1)).toContainText('现货没有强平')
 })

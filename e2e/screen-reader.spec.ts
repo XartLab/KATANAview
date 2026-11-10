@@ -36,7 +36,7 @@ test.describe('面板测试台', () => {
   })
 
   test('品种选择器：资产列表是网格，收藏按钮在自己的格里，选项里没有嵌套的可交互元素', async ({ page }) => {
-    await openPanel(page, { kind: 'chart', symbol: 'SIM1.P@sim', search: true })
+    await openPanel(page, { kind: 'chart', symbol: 'SIM1-PERP.SIM', search: true })
     await page.locator('#pane .kc-panel-state').getByRole('button', { name: '选择品种' }).click()
     const grid = page.getByRole('grid', { name: '资产' })
     await expect(grid.getByRole('row').first()).toBeVisible()
@@ -55,7 +55,7 @@ test.describe('面板测试台', () => {
   })
 
   test('提醒窗：价格填 0 时输入框 aria-invalid，并写一句错误', async ({ page }) => {
-    await page.goto('/agents.html?alert=SIM1USDT.P@sim')
+    await page.goto('/agents.html?alert=SIM1USDT-PERP.SIM')
     const dialog = page.getByRole('dialog')
     const price = dialog.getByRole('spinbutton', { name: '价格' })
     await expect(price).toBeVisible()
@@ -93,7 +93,7 @@ test.describe('完整界面', () => {
   test('主菜单：打开时触发器的 aria-controls 指到存在的弹层，版本信息块里没有 role=img', async ({ page }) => {
     const trigger = page.getByRole('button', { name: '打开菜单' })
     await trigger.click()
-    const menu = page.getByRole('menu', { name: '打开菜单' })
+    const menu = page.getByRole('menu', { name: '主菜单' })
     await expect(menu).toBeVisible()
     const controls = await trigger.getAttribute('aria-controls')
     expect(controls).toBeTruthy()

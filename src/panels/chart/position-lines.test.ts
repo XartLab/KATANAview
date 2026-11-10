@@ -8,7 +8,7 @@ beforeAll(() => activateLocale('zh-CN'))
 
 // 图上画哪个账户的持仓（#349）：自动 / 指定、归档与回放账户不画；盈亏文字三种单位，手算。
 
-const BTC = 'BTCUSDT.P@binance'
+const BTC = 'BTCUSDT-PERP.BINANCE'
 const account = (
   id: string,
   createdAt: number,

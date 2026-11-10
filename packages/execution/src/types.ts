@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Account, AccountSource, OrderState, OrderType, Side } from '@katanaview/ledger'
+import type { Account, AccountSource, Order, OrderState, OrderType, Side } from '@katanaview/ledger'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
 
@@ -19,8 +19,14 @@ export type OrderRequest = {
   /** 括号单：随这张入场单一起挂的止盈（限价）与止损（止损市价），方向与入场相反，数量跟着入场单已成交的量走，二选一（OCO）。 */
   takeProfit?: string | null
   stopLoss?: string | null
+  /** 有效期（#407 第 7 条）；不给是 GTC。能选哪几种由账户绑的场所给出（Venue.tifs），回放场所只有 GTC。 */
+  tif?: Tif
   comment?: string
 }
+
+/** 有效期：GTC 撤销前有效、IOC 立即成交否则撤、FOK 全部成交否则撤、post_only 只做 maker（会吃单就撤）。 */
+export type Tif = 'GTC' | 'IOC' | 'FOK' | 'post_only'
+export const TIFS: readonly Tif[] = ['GTC', 'IOC', 'FOK', 'post_only']
 
 /** 拒绝的原因，界面与测试按它分；message 是给人看的。 */
 export type RejectCode =
@@ -132,6 +138,23 @@ export type VenueOrderIn = {
    * 按那一刻的最新价补检，不够就撤单并写原因（决策记录 0026）。
    */
   fillCheck?: boolean
+  /** 有效期，不给是 GTC。 */
+  tif?: Tif
+  /**
+   * 只减仓（#407 第 5 条）：网关按台账里的持仓判出来的，这张单只会减少已有的仓位。交易所场所照原样发给交易所（OKX 的 reduceOnly），
+   * 不让它在持仓已经变了（比如被止损打掉）时反向开仓。
+   */
+  reduceOnly?: boolean
+  /**
+   * 双向持仓账户里这张单作用在哪条腿上（开多 = buy + long，平多 = sell + long，开空 = sell + short，平空 = buy + short）。
+   * 净持仓账户和回放账户是 null / 不给。
+   */
+  posSide?: 'long' | 'short' | null
+  /**
+   * 括号单的止盈止损随入场单一起发给交易所（OKX 的 attachAlgoOrds，#407 第 6 条），只在场所声明 nativeBracket 时给：
+   * 出场两张单的台账委托号在这里，场所不再对它们单独 submit。
+   */
+  bracket?: { takeProfit?: { id: string; price: string }; stopLoss?: { id: string; stopPrice: string } }
 }
 
 /** 恢复一段留在台账里的挂单（接着上次的回放交易继续）：场所按这些重建委托。 */
@@ -169,10 +192,16 @@ export type VenueOrderChange = {
   qty?: string
   price?: string | null
   stopPrice?: string | null
+  /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
+  exchangeOrderId?: string
 }
 
-/** 场所的一批动静：这些成交，以及这些委托的状态变了。Gateway 负责把它写进台账。 */
-export type VenueUpdate = { fills: VenueFill[]; orders: VenueOrderChange[] }
+/**
+ * 场所的一批动静：这些成交，以及这些委托的状态变了。Gateway 负责把它写进台账。
+ * 异步场所（交易所，网络请求）另有两项：unverified 这些委托发出后没有收到回话，标「待核实」（不自动重发）；
+ * settled 这些委托的请求有了结果（回执、被拒、核实完），在途记录可以清了。回放场所不用这两项。
+ */
+export type VenueUpdate = { fills: VenueFill[]; orders: VenueOrderChange[]; unverified?: string[]; settled?: string[] }
 
 export type AccountVenueConfig = {
   /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */
@@ -185,7 +214,46 @@ export type AccountVenueConfig = {
 
 export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limitTouchFills: false, fidelity: 'tick' }
 
-export type VenueResult = { ok: true } | { ok: false; code: RejectCode; message: Message }
+/**
+ * ok 只表示「场所收下了」。pending 为真是异步场所：请求已经发出去、还没有回话，结果以后经 onUpdate 回来，
+ * 在途记录要等 VenueUpdate.settled 才清（回放场所同步撮合，没有这一项）。
+ */
+export type VenueResult = { ok: true; pending?: true } | { ok: false; code: RejectCode; message: Message }
+
+/** 场所读台账的只读句柄（场所不能写台账：写只有网关经适配器写入口）。 */
+export type VenueLookup = {
+  /** 台账委托号对应的交易所客户端委托号（clOrdId，`client-order-id.ts`）：算法在网关这边，场所不自己引网关。 */
+  clientId: (orderId: string) => string
+  order: (orderId: string) => Order | undefined
+  account: (accountId: string) => Account | undefined
+  /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
+  liveOrders: (accountId: string) => Order[]
+  /** 待核实的委托（发出后没收到回话、还没结束），所有账户；重启后留下的与这次运行里超时的都在。 */
+  unverified: () => Order[]
+}
+
+/** 场所的装配口：网关造场所时调它，把读台账的句柄交进去（场所只被网关建，single-entrance.test.ts 守着）。 */
+export type VenueFactory = (lookup: VenueLookup) => Venue
+
+/**
+ * A 股规则判断要的当时情形（#1697）：场所按（账户、品种）给，规则判断在网关里（ashare-rules.ts）。
+ * 规则表在市场包（rules-cn.ts，出处写在那里），执行包不引市场包，所以由服务里的场所把用到的几项交进来。
+ */
+export type AshareContext = {
+  /** 申报数量：最少 min，超过 min 的部分按 step 递增，单笔最多 max（不写不限）；单位股。 */
+  lot: { min: number; step: number; max?: number }
+  /** 最小变动价位。 */
+  tickSize: string
+  /** 现在在交易日的哪一段；不收单的段（午休、盘后固定价格交易、休市）由规则拒。 */
+  phase: 'open_auction' | 'continuous' | 'break' | 'close_auction' | 'after_hours' | 'closed'
+  /** T+1：当天买入的当天不能卖；T+0 不限。 */
+  settlement: 'T+0' | 'T+1'
+  /** 当天的涨停价与跌停价（券商柜台给的，不是自己按前收盘算的）。 */
+  limits: { up: string; down: string }
+  /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
+  held: string
+  sellable: string
+}
 
 /**
  * 执行场所：一种地方的撮合与账户（回放场所；以后的实盘接同一个接口，界面不改）。
@@ -193,12 +261,36 @@ export type VenueResult = { ok: true } | { ok: false; code: RejectCode; message:
  */
 export type Venue = {
   readonly id: string
+  /** 账户的 external.provider 要对上才用这个场所（QMT 是 'qmt'）；不给是回放与 OKX 这类按来源认的场所。 */
+  readonly provider?: string
   /** 这种场所服务哪种来源的账户（回放场所服务 replay 账户）。 */
   readonly source: AccountSource
+  /** 这个场所支持的有效期（#407 第 7 条）；不给只有 GTC。 */
+  readonly tifs?: readonly Tif[]
+  /** 能不能原地改单（改价、改量）；不给按能算。QMT 只能撤了重下，声明 false；界面据此决定拖单改价走改单还是撤了重下（#1702）。 */
+  readonly amendInPlace?: boolean
+  /** 括号单的止盈止损由交易所侧挂（随入场单的 bracket 一起发），网关不对出场单单独 submit。回放场所自己模拟，不声明。 */
+  readonly nativeBracket?: boolean
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
   check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: Message }
   /** 场所的当前时刻（毫秒）；没有返回 null。 */
   now: (account: Account) => number | null
+  /**
+   * 下单前（网关校验之后、写台账之前）场所自己的数量与价格规则，不合法就拒并说明（OKX 永续的张数要是 lotSz 的整数倍，#407）。
+   * 不给就没有额外规则。
+   */
+  validate?: (
+    order: { instrument: string; side: Side; type: OrderType; qty: string; price: string | null; tif: Tif },
+    account: Account,
+  ) => { ok: true } | { ok: false; code: RejectCode; message: Message }
+  /**
+   * A 股通道（#1697）：给下单前的 A 股规则判断要的情形。不给就不判（回放、OKX）。
+   * 拿不到（涨跌停价还没取到、品种不认得）返回原因，网关拒单并说明，不猜。
+   */
+  ashare?: (
+    account: Account,
+    instrument: string,
+  ) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult
   amend: (

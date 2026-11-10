@@ -77,18 +77,6 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
-#. placeholder {0}: failure.name
-#. placeholder {1}: failure.message
-#: src/panels/kit/SymbolBlock.tsx
-msgid "{0}：{1}"
-msgstr "{0}: {1}"
-
-#. placeholder {0}: failure.name
-#. placeholder {1}: failure.message
-#: src/panels/kit/DirectoryFailures.tsx
-msgid "{0}：品种目录没取到（{1}）"
-msgstr "{0}: instrument list unavailable ({1})"
-
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
@@ -210,6 +198,10 @@ msgstr "{name}, {state}, {duration}"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "{name}，{state}，无时间"
 msgstr "{name}, {state}, no timing"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{name}：品种目录没取到（{reason}）"
+msgstr "{name}: instrument list unavailable ({reason})"
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "{panelName}设置"
@@ -352,6 +344,18 @@ msgstr "Best bid or ask size"
 #: src/panels/kit/tape-alerts.ts
 msgid "买一挂单量"
 msgstr "Best bid size"
+
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "买入"
+msgstr "Buy"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所拒绝了这次请求"
+msgstr "The exchange rejected this request"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "交易所的原话"
+msgstr "Exchange's original message"
 
 #: src/panels/kit/common-tools.tsx
 msgid "交易日"
@@ -508,7 +512,6 @@ msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "Freeze: display stops, trades keep being recorded"
 
-#: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "出错"
@@ -587,6 +590,22 @@ msgstr "Sell"
 msgid "卖一挂单量"
 msgstr "Best ask size"
 
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "卖出"
+msgstr "Sell"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "原因在上面，修好连接后点「重试」。"
+msgstr "The reasons are above; fix the connection, then press Retry."
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "去连接修"
+msgstr "Fix in Connections"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "去连接修{name}"
+msgstr "Fix {name} in Connections"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "参数"
 msgstr "Parameters"
@@ -600,6 +619,7 @@ msgstr "Invalid parameters"
 msgid "参照"
 msgstr "Reference"
 
+#: src/panels/kit/ConfirmOrder.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "取消"
@@ -1490,6 +1510,11 @@ msgstr "No such screen"
 msgid "paint.noPainter"
 msgstr "No painter for this panel kind: {kind}"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "添加连接"
+msgstr "Add connection"
+
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/SymbolBlock.tsx
@@ -1538,6 +1563,10 @@ msgstr "Metric"
 #: src/panels/kit/sound-events.ts
 msgid "确认"
 msgstr "Confirm"
+
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "确认改名"
@@ -1871,6 +1900,10 @@ msgstr "This panel's entry is in place; the interface isn't built yet."
 msgid "这些词可以直接输入，顺序不限"
 msgstr "These words can be typed directly, in any order"
 
+#: src/panels/kit/ConfirmOrder.tsx
+msgid "这张单"
+msgstr "This order"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
@@ -1893,7 +1926,6 @@ msgstr "Once connected, the first instrument opens directly."
 msgid "连上行情后显示"
 msgstr "Shown once market data is connected"
 
-#: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
 msgctxt "button"
 msgid "连接…"
@@ -1931,10 +1963,9 @@ msgstr "Reset columns"
 msgid "重试"
 msgstr "Retry"
 
-#. placeholder {0}: failure.name
 #: src/panels/kit/DirectoryFailures.tsx
-msgid "重试{0}"
-msgstr "Retry {0}"
+msgid "重试{name}"
+msgstr "Retry {name}"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"

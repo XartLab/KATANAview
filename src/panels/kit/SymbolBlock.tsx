@@ -213,10 +213,11 @@ function QuickSymbolSearch({
           </button>
         ))}
       </nav>
-      {directory?.status === 'ready' && (
+      {(directory?.status === 'ready' || directory?.status === 'error') && (
         <DirectoryFailures
           failures={directory.failures}
           onRetry={(source) => loadDirectory(connections, true, source)}
+          onFix={() => ctx.openDialog({ type: 'connections' })}
         />
       )}
       <div className="kc-qs-results">
@@ -224,18 +225,16 @@ function QuickSymbolSearch({
           <PanelState
             title={t`没有可用的品种`}
             actions={
-              <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
-                {t({ message: '连接…', context: 'button' })}
+              <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', add: {} })}>
+                {t({ message: '添加连接', context: 'button' })}
               </Button>
             }
           >
             <p>{t`品种来自已连接的数据源。`}</p>
           </PanelState>
         ) : directory.status === 'error' ? (
-          <PanelState tag={t`出错`} title={t`品种目录没取到`}>
-            {directory.failures.map((failure) => (
-              <p key={failure.source}>{t`${failure.name}：${failure.message}`}</p>
-            ))}
+          <PanelState title={t`品种目录没取到`}>
+            <p>{t`原因在上面，修好连接后点「重试」。`}</p>
           </PanelState>
         ) : directory.status !== 'ready' ? (
           <PanelState tag={t`加载中`} title={t`正在取品种目录`} />

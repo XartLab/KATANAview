@@ -3,7 +3,16 @@ import { OrderBook } from '@katanaview/chart'
 import { groupSide } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
-import { ROW_HEIGHT, drawDom, layoutDomColumns, type CenterLine, type DomPalette, type FlowDisplay } from './dom-draw'
+import {
+  ROW_HEIGHT,
+  drawDom,
+  layoutDomColumns,
+  type CenterLine,
+  type DomColumnId,
+  type DomPalette,
+  type FlowDisplay,
+} from './dom-draw'
+import { CANCEL_ZONE, mineByIndex, type DomAction, type DomOrderMark, type MineCell } from './dom-orders'
 import {
   DepthChanges,
   TradeTally,
@@ -21,6 +30,8 @@ import {
 // 照 ATAS 的 Auto-Center：滚过之后买一离中间那一行超过设定的行数，自动回到中间；双击也回到中间（双击价格列居中）。
 
 export const DOM_PAINTER = 'dom'
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
@@ -42,13 +53,18 @@ export type DomView = {
   centerLine: CenterLine | null
   /** 滚过之后买一离中间超过几行就自动回中；0 不自动。 */
   autoCenter: number
+  /** 点价下单（#1700）：有账户时带着我们自己的挂单（画在「我的挂单」列）；interactive 是能撤能拖（没连上时挂单照画、不能动）；placeable 是能点价下新单（交易锁锁着时是 false：撤单与改价照旧，由网关按风险变化放行或拒，#1702）；null 是没有账户，盘口只看。 */
+  trade?: { orders: readonly DomOrderMark[]; interactive: boolean; placeable: boolean } | null
 }
 
 /** 最优买卖价与量（读屏摘要用；没有那一侧的挂单是 null）。 */
 export type DomSummary = { bid: [price: number, amount: number] | null; ask: [price: number, amount: number] | null }
 
-/** 回报给主线程：盘口到没到、实时订阅连没连着、最优买卖价量（读屏摘要，每秒最多报一次，没变不报）。 */
-export type DomStatus = { ready: boolean; live: boolean; summary: DomSummary | null }
+/**
+ * 回报给主线程：盘口到没到、实时订阅连没连着、最优买卖价量（读屏摘要，每秒最多报一次，没变不报）、
+ * 最近一个点价动作（点、撤、拖；seq 加一才是新的）。
+ */
+export type DomStatus = { ready: boolean; live: boolean; summary: DomSummary | null; act?: DomAction | null }
 
 /** 读屏摘要多久采一次（毫秒）。 */
 export const DOM_SUMMARY_MS = 1000
@@ -75,7 +91,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let anchor: number | null = null
   let wheel = 0
   let top = 0
-  const status: DomStatus = { ready: false, live: false, summary: null }
+  const status: DomStatus = { ready: false, live: false, summary: null, act: null }
   const report = (patch: Partial<DomStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof DomStatus] === value)) return
     Object.assign(status, patch)
@@ -124,10 +140,85 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     wheel = 0
   }
 
+  // ---- 点价下单（#1700）：Worker 只管把指针翻成「哪一档、哪一列」，点哪里下什么单由主线程决定（dom-orders.ts） ----
+  let mine: ReadonlyMap<number, MineCell> = mineByIndex(view.trade?.orders ?? [], view.step)
+  let hover: number | null = null
+  /** 在我们的挂单上按下、可能要拖：ids 是那一行的委托，from 是原来的档，to 是现在指着的档。 */
+  let drag: { ids: string[]; from: number; to: number } | null = null
+  /** 在别处按下、等松开时确认还在同一档才算点。 */
+  let pending: { index: number; column: DomColumnId } | null = null
+  let seq = 0
+  const emit = (act: DistributiveOmit<DomAction, 'seq'>) => {
+    seq += 1
+    report({ act: { seq, ...act } as DomAction })
+  }
+  const hit = (x: number, y: number): { index: number; column: DomColumnId; x: number; width: number } | null => {
+    if (y < 0 || x < 0 || x > size.width) return null
+    const index = top - Math.floor(y / ROW_HEIGHT)
+    const column = layoutDomColumns(view.columns, size.width).find((item) => x >= item.x && x < item.x + item.width)
+    return column ? { index, column: column.id, x: column.x, width: column.width } : null
+  }
+  const touch = () => ({
+    bidTicks: book.bestBid() === null ? null : Math.round(book.bestBid()! / view.tick),
+    askTicks: book.bestAsk() === null ? null : Math.round(book.bestAsk()! / view.tick),
+  })
+  const pointer = (input: Extract<PaintInput, { type: 'pointer' }>) => {
+    if (!view.trade?.interactive) {
+      drag = null
+      pending = null
+      if (hover !== null) {
+        hover = null
+        env.invalidate()
+      }
+      return
+    }
+    const at = hit(input.x, input.y)
+    if (input.phase === 'leave') {
+      hover = null
+      env.invalidate()
+      return
+    }
+    if (input.phase === 'move') {
+      hover = at?.index ?? null
+      if (drag && at) drag.to = at.index
+      env.invalidate()
+      return
+    }
+    if (input.phase === 'down') {
+      if (!at) return
+      const cell = mine.get(at.index)
+      // 中键或 Ctrl+点：撤这一档的全部挂单（有挂单才撤，没有的格子不当点价下单）
+      if (input.button === 'middle' || input.ctrl === true) {
+        if (cell) emit({ type: 'cancel', ids: cell.ids })
+        return
+      }
+      if (at.column === 'mine' && cell) {
+        if (input.x >= at.x + at.width - CANCEL_ZONE) emit({ type: 'cancel', ids: cell.ids })
+        else drag = { ids: cell.ids, from: at.index, to: at.index }
+        return
+      }
+      if (view.trade.placeable) pending = { index: at.index, column: at.column }
+      return
+    }
+    // up
+    const done = drag
+    const click = pending
+    drag = null
+    pending = null
+    env.invalidate()
+    if (done) {
+      if (at && done.to !== done.from) emit({ type: 'move', ids: done.ids, ticks: done.to * view.step })
+      return
+    }
+    if (click && at && at.index === click.index)
+      emit({ type: 'place', ticks: click.index * view.step, column: click.column, ...touch() })
+  }
+
   return {
     view(next) {
       const previous = view
       view = next as DomView
+      mine = mineByIndex(view.trade?.orders ?? [], view.step)
       // 换了档距：滚到的那一行按价格换算到新档位上，不然同一个序号在新档距下是另一个价，一屏都是空的。
       if (anchor !== null && previous.step !== view.step) anchor = Math.round((anchor * previous.step) / view.step)
       // 改了保留时长就从现在重新算：一直累计时没记逐笔，补不回保留窗口里的那些。
@@ -146,6 +237,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         env.invalidate()
         return
       }
+      if (input.type === 'pointer') return pointer(input)
       if (input.type === 'dblclick') {
         recenter()
         env.invalidate()
@@ -182,7 +274,9 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         changeMode: view.changeMode,
         top,
         count,
+        mine,
       })
+      const dragged = drag && drag.to !== drag.from ? mine.get(drag.from) : undefined
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       drawDom(g, best === null ? [] : rows, layoutDomColumns(view.columns, size.width), {
@@ -197,6 +291,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         flowDisplay: view.flowDisplay,
         format: view.format,
         center: view.centerLine && { row: middle, ...view.centerLine },
+        trade: view.trade && {
+          hover: view.trade.placeable ? hover : null,
+          dragging: new Set(drag && drag.to !== drag.from ? drag.ids : []),
+          ghost: drag && dragged ? { index: drag.to, qty: dragged.buy + dragged.sell, buy: dragged.buy > 0 } : null,
+        },
       })
     },
     dispose() {

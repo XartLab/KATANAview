@@ -3,7 +3,7 @@ import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { formatAvgPrice, formatMoneyAmount, formatQty, dec, type Order } from '@katanaview/ledger'
+import { formatAvgPrice, formatMoneyAmount, formatQty, dec, type Account, type Order } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -62,7 +62,10 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
   const connected = useSelector(host.execution.store, (state) => state.connected)
   useSelector(host.execution.store, (state) => state.quoteVersion)
   useSelector(host.execution.store, (state) => state.version)
-  const live = { accountId: host.execution.replayAccount()?.id ?? null }
+  const live = {
+    accountId: host.execution.replayAccount()?.id ?? null,
+    tradable: (account: Account) => host.execution.tradable(account),
+  }
   const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts])
   const plans = useMemo(
     () => planClose(request.legs, request.action, accountMap, live),

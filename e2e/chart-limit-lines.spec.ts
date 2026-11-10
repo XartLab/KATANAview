@@ -8,7 +8,7 @@ import { SIM1, openPanel, openSettingsTab } from './support'
 // （画布上的字）、横线在价上的像素（颜色设成品红，画布上没有别的品红）、设置项在 A 股的图上有、在加密货币的图上没有。
 // 模拟 A 股沪主板 605990（±10%），时间固定在 2026-10-08（周四）上海时间 10:30；期望值用整数算术从行情的昨收另算，不拿被测的函数当答案。
 
-const STOCK = '605990@sim'
+const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
 
 const expected = () => {

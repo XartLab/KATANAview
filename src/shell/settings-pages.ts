@@ -5,6 +5,7 @@ import { sourceText } from '../i18n/names'
 import { AlertSettingsPage } from './AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
+import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
@@ -14,7 +15,7 @@ import type { SettingsPage } from './settings-types'
 import type { SearchItem, SettingsSearchable } from './settings-search'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
-// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「快捷键」；没有内容的页不放入口（#155）。
+// 现在有「通用」「声音」「告警」「外观」「时区」「回放」「网络」「快捷键」；没有内容的页不放入口（#155）。
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'general',
@@ -218,11 +219,27 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     items: [
       {
         id: 'cache',
-        title: msg`历史缓存`,
-        description: msg({ message: '回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存', context: 'tooltip' }),
+        title: msg`本地历史数据`,
+        description: msg({ message: '图表与回放取过的 K 线存在本机：看占用、清空本地历史', context: 'tooltip' }),
       },
     ],
     Page: ReplaySettingsPage,
+  },
+  {
+    id: 'network',
+    title: msg`网络`,
+    items: [
+      {
+        id: 'proxy',
+        title: msg`代理`,
+        description: msg({
+          message:
+            '本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: NetworkSettingsPage,
   },
   {
     id: 'hotkeys',

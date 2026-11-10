@@ -15,8 +15,8 @@ import { createReplayPort } from './venues.ts'
 const WALL = Date.UTC(2026, 9, 20, 12)
 const HOUR = 3_600_000
 const MIN = 60_000
-const PERP = 'BTC.P@x'
-const SPOT = 'BTC@x'
+const PERP = 'BTC-PERP.X'
+const SPOT = 'BTC.X'
 
 function setup() {
   const clock: ServiceClock = { now: () => WALL, every: () => () => {} }
@@ -33,6 +33,7 @@ function setup() {
   }
   const info = {
     id: 'x',
+    venues: ['X'],
     replayHistory: [
       { product: 'perp', finest: 'M1', tradesWindowMs: 48 * HOUR, text: '永续逐笔只有最近 48 小时' },
       { product: 'spot', finest: 'S1', tradesWindowMs: null, text: '' },
@@ -56,7 +57,7 @@ describe('服务的回放来源：按 K 线估算', () => {
     start(1, WALL - 50 * HOUR)
     expect(port.fidelity(1, PERP)).toBe('bar')
     expect(port.fidelity(1, SPOT)).toBe('tick')
-    expect(port.fidelity(1, 'NOPE@x')).toBe('tick')
+    expect(port.fidelity(1, 'NOPE.X')).toBe('tick')
     start(2, WALL - HOUR)
     expect(port.fidelity(2, PERP)).toBe('tick')
   })

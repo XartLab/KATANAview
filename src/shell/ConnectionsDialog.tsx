@@ -9,13 +9,14 @@ import type { AgentPref } from '../connections/agents'
 import type { ConnectionsPage } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
 import { AgentsPane } from './AgentsPane'
-import { CustomSourcesPane } from './CustomSourcesPane'
 import { ConnectionList } from './ConnectionList'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 
 // 「连接」窗（#380，#1458 换成连接列表）：左边两块导航（连接 · Agent），右边是那一块。
 // 「连接」是 ATAS X 连接管理器那样的列表：一行一个连接，添加、测试、设置、删除、连接 / 断开都在行内（ConnectionList）；
 // Agent 是一句可复制的话加连上来的 Agent 列表（OpenMarket 的「连接智能体」）。
+// 窗里只有一张连接列表（#1649）：自定义数据源并进添加表单的提供方（「自定义 API…」），数据集来源折叠在列表下面（「高级：数据来源优先级」）。
+// 窗口标题是「连接管理」，不和左栏的「连接」、右边的小标题同名。
 // 本机服务与行情通道的状态不在这里，在顶栏右上角的状态弹出层里（LocalServiceStatus）。
 // 版式沿用设置窗（左栏 + 右面板），所以和设置、外观是同一套样子。读取日期 2026-10-18，参照见 connections/connection-view.ts。
 
@@ -32,6 +33,8 @@ export function ConnectionsDialog({
   open,
   onOpenChange,
   page,
+  connection,
+  add,
   connections,
   agent,
   onAgent,
@@ -41,6 +44,10 @@ export function ConnectionsDialog({
   onOpenChange: (open: boolean) => void
   /** 打开时先显示哪一块；不给是连接列表。 */
   page?: ConnectionsPage
+  /** 打开时直接展开这个连接的设置。 */
+  connection?: string
+  /** 给了就直接打开「添加」表单（provider 预选提供方）。 */
+  add?: { provider?: string }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -59,11 +66,14 @@ export function ConnectionsDialog({
           </Dialog.Description>
           <ConnectionsBody
             initial={page ?? 'connections'}
+            connection={connection}
+            add={add}
             connections={connections}
             agent={agent}
             onAgent={onAgent}
             controller={controller}
             open={open}
+            onClose={() => onOpenChange(false)}
           />
         </Dialog.Popup>
       </Dialog.Portal>
@@ -74,18 +84,24 @@ export function ConnectionsDialog({
 // 内容只在窗口开着时挂载：当前块、「刚连上」的基线都从每次打开重新算起。
 function ConnectionsBody({
   initial,
+  connection,
+  add,
   connections,
   agent,
   onAgent,
   controller,
   open,
+  onClose,
 }: {
   initial: ConnectionsPage
+  connection: string | undefined
+  add?: { provider?: string }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
   open: boolean
+  onClose: () => void
 }) {
   const { t, i18n } = useLingui()
   const [current, setCurrent] = useState(initial)
@@ -97,7 +113,7 @@ function ConnectionsBody({
   return (
     <div className="kc-settings-body">
       <nav className="kc-settings-nav" aria-label={t`连接分类`}>
-        <Dialog.Title className="kc-settings-owner">{t`连接`}</Dialog.Title>
+        <Dialog.Title className="kc-settings-owner">{t`连接管理`}</Dialog.Title>
         {PAGES.map(({ id, name, icon: Icon }) => (
           <button
             type="button"
@@ -120,8 +136,7 @@ function ConnectionsBody({
         <div className="kc-conn-content">
           {current === 'connections' && (
             <>
-              <ConnectionList controller={controller} />
-              <CustomSourcesPane />
+              <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>
           )}

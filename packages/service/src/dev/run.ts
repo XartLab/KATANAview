@@ -20,10 +20,13 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
-import { createServiceHistoryCache } from '../history-store.ts'
+import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
+import { createNetwork, type Network } from '../network/network.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
+import { createConnectionList } from '../connection-list.ts'
 import type { ConnectionAdmin } from '../credential-admin.ts'
+import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
@@ -38,6 +41,12 @@ import {
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
 import { textOf, type EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
+import type { VenueFactory } from '@katanaview/execution/venues'
+import { composeConnectionAdmin } from '../connections-compose.ts'
+import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
+import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
+import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
+import { startFakeQmtBridge, type FakeQmtBridge } from './fake-qmt-bridge.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
@@ -64,10 +73,15 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
  * KATANA_BINANCE=off 不装配（浏览器测试的共用服务用它，不碰外网）；设成 JSON {endpoints, tuning?} 则连这些地址（浏览器测试指向本机的假币安，
  * 假币安在 dev/fake-binance.ts，只在测试进程里起）。
  */
-function binanceFromEnv(env: NodeJS.ProcessEnv, historyCache: HistoryCache): SourceAdapter | null {
+function binanceFromEnv(
+  env: NodeJS.ProcessEnv,
+  historyCache: HistoryCache,
+  network: Network,
+  onReconnect: () => void,
+): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache })
+  if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -122,9 +136,18 @@ async function main() {
   // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
-  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, (message, error) =>
+  const history = createServiceHistoryCache(dataDir, (message, error) =>
     console.error(`[history] ${message}`, error ?? ''),
   )
+  const { cache: historyCache, control: historyControl } = history
+  // 出网代理（#1609）：没有外壳，「跟随系统」就是读环境变量；凭据存内存保险箱，偏好在给了 KATANA_DATA_DIR 时落盘。
+  const network = createNetwork({
+    ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
+    vault: createMemoryVault(),
+    log: (message, error) => console.error(`[network] ${message}`, error ?? ''),
+    // 浏览器测试没有外网：设置页的「测试」连的 OKX 地址换成测试自己的（由它起的本机「代理」应答）。只有开发 / 测试入口认这个变量。
+    ...(process.env.KATANA_NETWORK_PROBE_URL ? { probe: { url: process.env.KATANA_NETWORK_PROBE_URL } } : {}),
+  })
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
   const adapters: SourceAdapter[] = [simAdapter()]
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
@@ -134,17 +157,24 @@ async function main() {
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
   let connections: ConnectionAdmin | undefined
+  let okxAccount: OkxAccountManager | null = null
+  let okxVenue: VenueFactory | undefined
+  let qmtNow: (() => number) | undefined
   if (okxMode === 'live' || okxMode === 'fake') {
     if (okxMode === 'fake') {
       if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
       else {
         fakeOkx = await startFakeOkx()
+        // 手动看账户 / 持仓 / 订单面板（#1459）：KATANA_OKX_FAKE_SEED=1 让假 OKX 账户一开始就有一笔持仓和一张挂单
+        if (process.env.KATANA_OKX_FAKE_SEED === '1') fakeOkx.account.seedHolding()
+        // 手动试下单（#407）：假密钥带交易权限，不然连上以后 trading 能力是「没有交易权限」
+        fakeOkx.account.setConfig({ perm: 'read_only,trade' })
         fakeUrls = fakeOkx
       }
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
-      ...(fakeUrls ? {} : { historyCache }),
+      ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -153,14 +183,47 @@ async function main() {
           }
         : {}),
       vault: createMemoryVault(),
+      network,
     })
     adapters.push(okx.adapter)
     connections = okx.connections
+    okxAccount = okx.account
+    okxVenue = okx.venue
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
+  // A 股 QMT 通道（#1697）：KATANA_QMT=fake 起一个本地假桥（地址与 token 打印在启动日志里，到「连接」里贴进 QMT 卡片），
+  // =on 只装配通道（桥由用户自己在 Windows 上起）。KATANA_QMT_FAKE_URL / _TOKEN 是浏览器测试自己起了假桥、把地址交给服务；
+  // KATANA_QMT_FAKE_SEED=1 让假桥一开始就有几个持仓与价格；KATANA_QMT_FAKE_TIME（ISO 时间）把 QMT 通道的「现在」定在一个交易时段里，
+  // 不然晚上与周末 A 股规则一律拒单、没法手动试（只有开发入口认它）。
+  const qmtMode = process.env.KATANA_QMT
+  let qmt: QmtManager | null = null
+  let fakeQmt: FakeQmtBridge | null = null
+  if (qmtMode === 'fake' || qmtMode === 'on') {
+    const vault = createMemoryVault()
+    const fixed = process.env.KATANA_QMT_FAKE_TIME ? Date.parse(process.env.KATANA_QMT_FAKE_TIME) : null
+    if (fixed !== null && Number.isNaN(fixed)) throw new Error('KATANA_QMT_FAKE_TIME 要是 ISO 时间')
+    const now = fixed === null ? undefined : () => fixed
+    qmt = createQmtManager({ vault, ...(now ? { now } : {}), log: (message) => console.error(`[qmt] ${message}`) })
+    if (qmtMode === 'fake') {
+      if (!process.env.KATANA_QMT_FAKE_URL) {
+        fakeQmt = await startFakeQmtBridge()
+        if (process.env.KATANA_QMT_FAKE_SEED === '1') {
+          fakeQmt.setPrice('600000.SH', '10')
+          fakeQmt.setPrice('000001.SZ', '12', '12')
+          fakeQmt.seedPosition({ code: '600000.SH', volume: 500, can_use: 300, avg_price: '9.8' })
+        }
+      }
+      const url = process.env.KATANA_QMT_FAKE_URL ?? fakeQmt!.url
+      const bridgeToken = process.env.KATANA_QMT_FAKE_TOKEN ?? fakeQmt!.token
+      console.log(`假 QMT 桥：${url}，token ${bridgeToken}（只在开发入口打印）`)
+    }
+    const qmtAdmin = createQmtConnectionAdmin(qmt, () => vault.status())
+    connections = composeConnectionAdmin(connections, qmtAdmin)
+    qmtNow = now
+  }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
-  const binance = binanceFromEnv(process.env, historyCache)
+  const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
   const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)
@@ -182,7 +245,26 @@ async function main() {
   const decorateVenue = venueSpyFromEnv(process.env)
   const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
   const mainTrading: TradingFactory | undefined = dataDir
-    ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
+    ? (scope) => {
+        const made = createTrading({
+          scope,
+          path: join(dataDir, 'trading.sqlite'),
+          replayVenues,
+          decorateVenue,
+          ...(okxVenue || qmt
+            ? {
+                venues: [
+                  ...(okxVenue ? [okxVenue] : []),
+                  ...(qmt ? qmtVenueFactories(qmt, qmtNow ? { now: qmtNow } : {}) : []),
+                ],
+              }
+            : {}),
+        })
+        // 连上的交易所账户进台账（#1459）：账户管理器经交易模块的回报入口写
+        okxAccount?.attachLedger(made.reports)
+        qmt?.attachLedger(made.reports)
+        return made
+      }
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
@@ -206,7 +288,20 @@ async function main() {
     hub: lanes ?? createMainHub(mainAdapters, mainTrading, engine),
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),
+    connectionList: createConnectionList({
+      dataDir,
+      channel:
+        okxAccount || qmt
+          ? {
+              connections: () => [...(okxAccount?.connections() ?? []), ...(qmt?.connections() ?? [])],
+              connect: (id) => qmt?.connect(id) ?? okxAccount?.connect(id) ?? null,
+              disconnect: (id) => qmt?.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
+            }
+          : null,
+      log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
+    }),
     dataSources: createDataSourceAdmin(custom, tokens),
+    network,
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })
@@ -220,6 +315,9 @@ async function main() {
     stopping = true
     await service.close()
     await fakeOkx?.close()
+    qmt?.close()
+    await fakeQmt?.close()
+    network.close()
     engine?.close()
     await removeHandoff(path, token)
     process.exit(0)

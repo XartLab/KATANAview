@@ -111,7 +111,7 @@ describe('/data-sources', () => {
     })
     expect(preview.status).toBe(200)
     expect(preview.body).toMatchObject({ total: 2 })
-    expect((preview.body.rows as unknown[])[0]).toMatchObject({ symbol: '000001@sse', changePercent: 0.5 })
+    expect((preview.body.rows as unknown[])[0]).toMatchObject({ symbol: '000001.XSHG', changePercent: 0.5 })
     expect(
       (preview.body.columns as { name: string; unit?: string }[]).find((column) => column.name === 'changePercent'),
     ).toMatchObject({ unit: '%' })

@@ -37,16 +37,16 @@ const importAccount = async () => {
 }
 
 describe('CSV：币安 U 本位永续', () => {
-  it('认出格式，按 UTC 读时间，文件是新→旧排的就倒过来，品种带 .P@binance', async () => {
+  it('认出格式，按 UTC 读时间，文件是新→旧排的就倒过来，品种带 -PERP.BINANCE', async () => {
     expect(detectProfile(['Date(UTC)', 'Symbol', 'Side', 'Price'])).toBe('binance-um')
     const parsed = await parseCsv(BINANCE, { fileName: 'b.csv' })
     expect(parsed.errors).toEqual([])
     expect(parsed.rows.map((r) => [r.instrument, r.side, r.qty, r.price, r.time])).toEqual([
-      ['BTCUSDT.P@binance', 'buy', '2', '100', Date.UTC(2026, 9, 1, 0, 1)],
-      ['BTCUSDT.P@binance', 'sell', '2', '101.5', Date.UTC(2026, 9, 1, 0, 5)],
+      ['BTCUSDT-PERP.BINANCE', 'buy', '2', '100', Date.UTC(2026, 9, 1, 0, 1)],
+      ['BTCUSDT-PERP.BINANCE', 'sell', '2', '101.5', Date.UTC(2026, 9, 1, 0, 5)],
     ])
     expect(parsed.rows[0].fees).toEqual([{ kind: 'commission', amount: '0.04', currency: 'USDT' }])
-    expect(parsed.instruments).toEqual([{ ref: 'BTCUSDT.P@binance', kind: 'linear', base: 'BTC', quote: 'USDT' }])
+    expect(parsed.instruments).toEqual([{ ref: 'BTCUSDT-PERP.BINANCE', kind: 'linear', base: 'BTC', quote: 'USDT' }])
     expect(parsed.reportedPnl).toEqual([{ currency: 'USDT', amount: '3' }])
     expect(parsed.warnings.join()).toContain('没有成交号')
   })

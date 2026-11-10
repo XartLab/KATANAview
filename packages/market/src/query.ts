@@ -71,7 +71,7 @@ export const TOKEN_LEGEND: readonly (readonly [Message, readonly string[]])[] = 
   [/*i18n*/ { id: 'market.query.legend.type', message: '类型' }, Object.values(PRODUCT_WORDS).map((words) => words[0])],
   [
     /*i18n*/ { id: 'market.query.legend.venue', message: '交易所' },
-    VENUES.map((venue) => venue.id).filter((id) => !(id in VIEW_WORDS)),
+    VENUES.map((venue) => venue.word).filter((word) => !(word in VIEW_WORDS)),
   ],
   [/*i18n*/ { id: 'market.query.legend.quote', message: '计价货币' }, QUOTES.map((quote) => quote.toLowerCase())],
   [
@@ -95,10 +95,18 @@ const DICTIONARY = (() => {
   for (const [value, words] of Object.entries(CLASS_WORDS)) add(words!, { kind: 'class', value: value as AssetClass })
   for (const [value, words] of Object.entries(VIEW_WORDS)) add(words, { kind: 'view', value })
   for (const venue of VENUES)
-    add([venue.id, typeof venue.name === 'string' ? venue.name : messageText(venue.name), ...(venue.aliases ?? [])], {
-      kind: 'venue',
-      value: venue.id,
-    })
+    add(
+      [
+        venue.word,
+        venue.id,
+        typeof venue.name === 'string' ? venue.name : messageText(venue.name),
+        ...(venue.aliases ?? []),
+      ],
+      {
+        kind: 'venue',
+        value: venue.id,
+      },
+    )
   return map
 })()
 

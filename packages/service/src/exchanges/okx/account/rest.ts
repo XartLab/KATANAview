@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RestClient } from 'okx-api'
+import type { Network } from '../../../network/network.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
 
@@ -31,6 +32,8 @@ export type OkxPrivateRestOptions = {
   /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方（www.okx.com，模拟盘靠请求头 x-simulated-trading 区分）。 */
   baseUrl?: string
   timeoutMs?: number
+  /** 出网代理（#1609）；连官方时经它的 agent。 */
+  network?: Network
 }
 
 /** 失败的类别：auth 密钥被拒（无效、环境不符、口令错、签名错、IP 不在白名单、权限不够）；rate 被限频；other 其余（含网络）。 */
@@ -49,16 +52,47 @@ export type OkxFailureCategory =
   | 'network'
   | 'other'
 
+/** 出错指向界面上的哪一处（#1650）：三个密钥框、环境、网络（IP 白名单、地区）；指不到哪一处的是 null。 */
+export type OkxFailureField = 'apiKey' | 'apiSecret' | 'passphrase' | 'env' | 'network'
+
 export class OkxApiError extends Error {
   readonly code: string
   readonly kind: OkxFailureKind
   readonly category: OkxFailureCategory
-  constructor(code: string, message: string, kind: OkxFailureKind, category?: OkxFailureCategory) {
+  /** OKX 回的原话（已脱敏），不带我们的中文前缀；界面在认不出这个码时折叠着给人看。 */
+  readonly raw: string | undefined
+  constructor(code: string, message: string, kind: OkxFailureKind, category?: OkxFailureCategory, raw?: string) {
     super(message)
     this.name = 'OkxApiError'
     this.code = code
     this.kind = kind
     this.category = category ?? (kind === 'auth' ? classifyRejection(code) : 'other')
+    this.raw = raw
+  }
+}
+
+/**
+ * 错误码指向哪个输入（#1650）。码与含义同上（待核对）：50111、60005 是 Key；50113、60007、60022 是 Secret；50105、60024 是口令；
+ * 50101 是环境；50110 是网络（IP 白名单）；没有网络响应也是网络。时间戳过期、权限不够、冻结指不到某个框。
+ */
+export function failureField(code: string, category: OkxFailureCategory): OkxFailureField | null {
+  switch (code) {
+    case '50111':
+    case '60005':
+      return 'apiKey'
+    case '50113':
+    case '60007':
+    case '60022':
+      return 'apiSecret'
+    case '50105':
+    case '60024':
+      return 'passphrase'
+    case '50101':
+      return 'env'
+    case '50110':
+      return 'network'
+    default:
+      return category === 'network' ? 'network' : null
   }
 }
 
@@ -126,7 +160,13 @@ export function sanitizeFailure(error: unknown, credentials: OkxCredentials): Ok
     const { code, msg } = error as { code?: unknown; msg?: unknown }
     // OKX 的响应体：{ code: '50111', msg: 'Invalid OK-ACCESS-KEY', data: [] }。
     if (typeof code === 'string' && typeof msg === 'string')
-      return new OkxApiError(code, `OKX 返回错误 ${code}：${redact(msg, credentials)}`, classifyFailure(code))
+      return new OkxApiError(
+        code,
+        `OKX 返回错误 ${code}：${redact(msg, credentials)}`,
+        classifyFailure(code),
+        undefined,
+        redact(msg, credentials),
+      )
     // axios 的原始错误对象（没拿到响应）：只取它的 code（ECONNREFUSED、ECONNABORTED……），不取 message、config、request。
     const network = (error as { code?: unknown; isAxiosError?: unknown }).code
     if (typeof network === 'string' && /^[A-Z_]{3,32}$/.test(network))
@@ -137,9 +177,16 @@ export function sanitizeFailure(error: unknown, credentials: OkxCredentials): Ok
   return new OkxApiError('unknown', 'OKX 请求失败', 'other')
 }
 
-export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivateRest {
+/** 请求超时的默认值（毫秒）：沿用本文件原来的数，下单的请求超时也是它（#407 第 4 条不另设数字）。 */
+export const DEFAULT_TIMEOUT_MS = 15_000
+
+/**
+ * okx-api 的 RestClient 的构造参数（签名用的密钥、模拟盘请求头、超时、出网代理都在这里配好）：账户只读的 createOkxPrivateRest 与交易的 trade/rest.ts 共用这一份，
+ * 不另写第二套（#407 第 2 条）。密钥只进这个客户端。
+ */
+export function restClientArgs(options: OkxPrivateRestOptions): ConstructorParameters<typeof RestClient> {
   const { credentials } = options
-  const client = new RestClient(
+  return [
     {
       apiKey: credentials.apiKey,
       apiSecret: credentials.apiSecret,
@@ -147,9 +194,18 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
       demoTrading: options.env === 'demo',
       ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     },
-    // 连本机假服务时不走环境里的代理；连官方时照环境。
-    { timeout: options.timeoutMs ?? 15_000, ...(options.baseUrl ? { proxy: false as const } : {}) },
-  )
+    // 连本机假服务时不走代理；连官方时经出口的 agent，axios 自己的环境变量代理关掉（同 ../rest.ts）。
+    {
+      timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      ...(options.baseUrl ? { proxy: false as const } : {}),
+      ...(!options.baseUrl && options.network ? { proxy: false as const, httpsAgent: options.network.agent } : {}),
+    },
+  ]
+}
+
+export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivateRest {
+  const { credentials } = options
+  const client = new RestClient(...restClientArgs(options))
   const guard = <T>(run: () => Promise<T>): Promise<T> =>
     run().catch((error: unknown) => Promise.reject(sanitizeFailure(error, credentials)))
 

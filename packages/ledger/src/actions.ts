@@ -44,6 +44,9 @@ import {
   type PositionSide,
   type MarginMode,
   type MarginSetting,
+  type VenueBalance,
+  type VenueBalances,
+  type VenueMeta,
   type ReconcileDiff,
   type ReconcileLayer,
   type ReconcileRun,
@@ -153,6 +156,7 @@ export type InstrumentInput = {
   tickSize?: string
   contractSize?: string
   qtyStep?: string
+  dustBelow?: string
   allowShort?: boolean
 }
 
@@ -242,6 +246,8 @@ export type LedgerAction =
         replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'endedAt'>>
         /** 记（或改）一个品种的保证金模式与杠杆（只由适配器改，决策记录 0026）；一次一个品种，整条替换。 */
         margin?: MarginSetting
+        /** 交易所账户的通道状态与对账结果（只由适配器改，只在模拟、实盘账户上；整条替换）。 */
+        venue?: VenueMeta
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
@@ -344,6 +350,70 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
 })
 
 /** 一条保证金设置：形状不对返回原因。 */
+function venueMetaFrom(value: unknown): VenueMeta | Message {
+  const bad: Message = /*i18n*/ {
+    id: 'ledger.venue.bad',
+    message: 'venue 要有 link、linkAt、baselined、hedge、mismatch',
+  }
+  if (!isRecord(value)) return bad
+  if (value.link !== 'connected' && value.link !== 'disconnected') return bad
+  if (typeof value.linkAt !== 'number' || !Number.isSafeInteger(value.linkAt) || value.linkAt < 0) return bad
+  if (
+    typeof value.baselined !== 'boolean' ||
+    typeof value.hedge !== 'boolean' ||
+    !Array.isArray(value.mismatch) ||
+    value.mismatch.length > MAX_ROWS
+  )
+    return bad
+  const mismatch: VenueMeta['mismatch'] = []
+  for (const entry of value.mismatch) {
+    if (!isRecord(entry)) return bad
+    const instrument = text(entry.instrument, MAX_ID)
+    const ours = normalize(entry.ours)
+    const theirs = normalize(entry.theirs)
+    if (!instrument || ours === null || theirs === null) return bad
+    mismatch.push({ instrument, ours, theirs })
+  }
+  const balances = value.balances === undefined || value.balances === null ? null : venueBalancesFrom(value.balances)
+  if (balances !== null && isMessage(balances)) return balances
+  return {
+    link: value.link,
+    linkAt: value.linkAt,
+    baselined: value.baselined,
+    hedge: value.hedge,
+    mismatch,
+    ...(balances ? { balances } : {}),
+    ...(typeof value.level === 'string' && value.level !== '' && value.level.length <= 16
+      ? { level: value.level }
+      : {}),
+  }
+}
+
+/** 交易所余额快照：形状不对返回原因。币种数有上限（一个账户不会有几百个币种）。 */
+function venueBalancesFrom(value: unknown): VenueBalances | Message {
+  const bad: Message = /*i18n*/ {
+    id: 'ledger.venue.badBalances',
+    message: 'venue.balances 要有 at、equityUsd、items（币种、权益、可用、冻结、折美元权益）',
+  }
+  if (!isRecord(value) || !Array.isArray(value.items) || value.items.length > MAX_MARGIN_SETTINGS) return bad
+  if (typeof value.at !== 'number' || !Number.isSafeInteger(value.at) || value.at < 0) return bad
+  const equityUsd = value.equityUsd === null ? null : normalize(value.equityUsd)
+  if (value.equityUsd !== null && equityUsd === null) return bad
+  const items: VenueBalance[] = []
+  for (const entry of value.items) {
+    if (!isRecord(entry)) return bad
+    const ccy = text(entry.ccy, MAX_ID)
+    const equity = normalize(entry.equity)
+    const available = normalize(entry.available)
+    const frozen = normalize(entry.frozen)
+    const usd = normalize(entry.equityUsd)
+    const cash = entry.cash === undefined ? undefined : normalize(entry.cash)
+    if (!ccy || equity === null || available === null || frozen === null || usd === null || cash === null) return bad
+    items.push({ ccy, equity, ...(cash === undefined ? {} : { cash }), available, frozen, equityUsd: usd })
+  }
+  return { at: value.at, equityUsd, items }
+}
+
 function marginSettingFrom(value: unknown): MarginSetting | Message {
   if (!isRecord(value)) return /*i18n*/ { id: 'ledger.margin.notObject', message: 'margin 要是对象' }
   const instrument = text(value.instrument, MAX_ID)
@@ -590,6 +660,7 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: M
   const tickSize = normalize(input.tickSize ?? '0')
   const contractSize = normalize(input.contractSize ?? '1')
   const qtyStep = normalize(input.qtyStep ?? '0')
+  const dustBelow = input.dustBelow === undefined ? undefined : normalize(input.dustBelow)
   if (tickSize === null || parseDec(tickSize)!.lt(0))
     return /*i18n*/ {
       id: 'ledger.instrument.badTickSize',
@@ -608,6 +679,12 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: M
       message: '{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）',
       values: { where },
     }
+  if (dustBelow === null || (dustBelow !== undefined && parseDec(dustBelow)!.lt(0)))
+    return /*i18n*/ {
+      id: 'ledger.instrument.badDustBelow',
+      message: '{where}：dustBelow 是不小于 0 的十进制字符串',
+      values: { where },
+    }
   const allowShort = typeof input.allowShort === 'boolean' ? input.allowShort : kind !== 'spot' && kind !== 'stock'
   return {
     ref,
@@ -617,6 +694,7 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: M
     tickSize,
     contractSize,
     qtyStep,
+    ...(dustBelow === undefined ? {} : { dustBelow }),
     allowShort,
     rev: existing?.rev ?? 0,
     deletedAt: null,
@@ -2250,6 +2328,18 @@ export function applyLedgerAction(
           if (isMessage(merged)) return fail(merged)
           next.replay = merged
         }
+      }
+      if (patch.venue !== undefined) {
+        if (!isAdapter(ctx.origin) || (account.source !== 'sim' && account.source !== 'live'))
+          return fail(
+            /*i18n*/ {
+              id: 'ledger.account.venueByAdapter',
+              message: '交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上',
+            },
+          )
+        const venue = venueMetaFrom(patch.venue)
+        if (isMessage(venue)) return fail(venue)
+        next.venue = venue
       }
       if (patch.margin !== undefined) {
         if (

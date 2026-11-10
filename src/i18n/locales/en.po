@@ -74,6 +74,10 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
+#: src/connections/custom-source-state.ts
+msgid "；"
+msgstr "; "
+
 #: src/analysis/tools.ts
 msgctxt "separator"
 msgid "；"
@@ -121,6 +125,11 @@ msgstr "{0, plural, one {# position} other {# positions}}"
 msgid "{0, plural, other {# 个交易所}}"
 msgstr "{0, plural, one {# exchange} other {# exchanges}}"
 
+#. placeholder {0}: counts.error
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个出错}}"
+msgstr "{0, plural, one {# error} other {# errors}}"
+
 #. placeholder {0}: activeRow.instruments.length
 #: src/shell/SymbolSearch.tsx
 msgid "{0, plural, other {# 个合约}}"
@@ -130,6 +139,16 @@ msgstr "{0, plural, one {# contract} other {# contracts}}"
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {# 个工作区}}"
 msgstr "{0, plural, one {# workspace} other {# workspaces}}"
+
+#. placeholder {0}: counts.off
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个未连接}}"
+msgstr "{0, plural, one {# not connected} other {# not connected}}"
+
+#. placeholder {0}: counts.connecting
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个连接中}}"
+msgstr "{0, plural, one {# connecting} other {# connecting}}"
 
 #. placeholder {0}: open.length
 #: src/shell/AccountSummary.tsx
@@ -184,6 +203,12 @@ msgstr "{0} min ago"
 msgid "{0} 未连接"
 msgstr "{0} not connected"
 
+#. placeholder {0}: testedAt()
+#. placeholder {1}: probe.rows
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：取到 {1} 行。"
+msgstr "{0} Test passed: got {1} rows."
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 的工作区范围"
@@ -237,16 +262,19 @@ msgid "{0}，稍后自动重连"
 msgstr "{0}, reconnecting shortly"
 
 #. placeholder {0}: channelName(id)
-#. placeholder {0}: failure.name
 #. placeholder {0}: grant.name
 #. placeholder {1}: channels[id].text
-#. placeholder {1}: failure.message
 #. placeholder {1}: info.name
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
-#: src/shell/SymbolSearch.tsx
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.text
+#: src/shell/LocalServiceStatus.tsx
+msgid "{0}：{1}，打开设置"
+msgstr "{0}: {1}. Open settings"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
@@ -323,6 +351,14 @@ msgstr "Made or last changed by {agent} ({when}); nobody has checked it yet"
 msgid "ledger.message.join"
 msgstr "{all}; {one}"
 
+#: src/shell/ConnectionList.tsx
+msgid "{at} 测试通过：行情请求成功。"
+msgstr "{at} Test passed: the market data request succeeded."
+
+#: src/shell/ConnectionList.tsx
+msgid "{at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。"
+msgstr "{at} Test passed: the market data request succeeded. Account permissions were checked when the key was saved and were not re-tested."
+
 #: src/workspace/workspace-spec.ts
 msgid "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
 msgstr "{at} must be a panel: kind is required; symbol, group and title are optional"
@@ -383,8 +419,8 @@ msgid "{at}.split 是 row（左右分）或 column（上下分）"
 msgstr "{at}.split must be row (side by side) or column (stacked)"
 
 #: src/workspace/workspace-spec.ts
-msgid "{at}.symbol 要是品种代码，如 BTCUSDT@binance"
-msgstr "{at}.symbol must be a symbol, such as BTCUSDT@binance"
+msgid "{at}.symbol 要是品种代码，如 BTCUSDT.BINANCE"
+msgstr "{at}.symbol must be a symbol, such as BTCUSDT.BINANCE"
 
 #. placeholder {0}: value.group
 #: src/workspace/workspace-spec.ts
@@ -525,10 +561,6 @@ msgstr "{halted}. Once you have checked, run engine --resume on this machine and
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
 msgstr "{head}: {0}"
-
-#: src/shell/DatasetSourcesPane.tsx
-msgid "{id} 的来源"
-msgstr "Source for {id}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -899,6 +931,16 @@ msgid "execution.margin.notPerp"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no leverage or margin mode"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.noRules"
+msgstr "{ref} is not a stock or ETF on the Shanghai, Shenzhen or Beijing exchanges; the A-share channel does not know its rules"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.inverse"
+msgstr "{ref} is a coin-margined (inverse) contract: its size depends on price, so only USDT-margined perpetuals and spot are supported for now"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.switchBlockedOrders"
 msgstr "{ref} has {orders, plural, one {# open order} other {# open orders}}, so the margin mode cannot be switched: close the position and cancel the orders first"
@@ -912,6 +954,21 @@ msgstr "{ref} has a position of {held} and {orders, plural, one {# open order} o
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.switchBlockedPosition"
 msgstr "{ref} has a position of {held}, so the margin mode cannot be switched: close the position and cancel the orders first"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.lotSize"
+msgstr "The quantity {qty} of {ref} is not a multiple of the OKX order step: the step is {base} ({lot} contracts x contract value {ctVal}); the number of contracts must be a multiple of {lot}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.minSize"
+msgstr "The quantity {qty} of {ref} is below the OKX minimum order size {min} (unit: {unit})"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.notWhole"
+msgstr "The quantity of {ref} does not convert to a whole number of contracts"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -960,6 +1017,10 @@ msgstr "{time} filled at {last}"
 msgid "{time} 成交 {last} · {note}"
 msgstr "{time} filled at {last} · {note}"
 
+#: src/shell/DatasetSourcesPane.tsx
+msgid "{title} 的来源"
+msgstr "Source for {title}"
+
 #: src/workspace/PaneFrame.tsx
 msgid "{title}（窗格 {position}）"
 msgstr "{title} (pane {position})"
@@ -967,6 +1028,15 @@ msgstr "{title} (pane {position})"
 #: src/shell/SoundSettingsPage.tsx
 msgid "{title}的声音"
 msgstr "{title} sound"
+
+#: src/connections/connection-summary.ts
+msgid "{total, plural, other {# 个连接}}"
+msgstr "{total, plural, one {# connection} other {# connections}}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tifNeedsLimit"
+msgstr "{type} orders have no time in force; only limit orders can choose one"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1072,6 +1142,11 @@ msgstr "{where}: createdAt must be UTC milliseconds"
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.badAmount"
 msgstr "{where}: currency is not empty and amount is a non-zero decimal string (deposits are positive)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badDustBelow"
+msgstr "{where}: dustBelow must be a decimal string not less than 0"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1669,6 +1744,11 @@ msgid "A 股行情快照"
 msgstr "A-share market snapshot"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.limitOnly"
+msgstr "The A-share channel only supports limit orders, not {type}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badAccount"
 msgstr "accounts has an invalid account"
@@ -1798,6 +1878,10 @@ msgstr "Agent: {0}"
 #: src/panels/catalog.ts
 msgid "panel.allPrices.title"
 msgstr "All Prices"
+
+#: src/connections/exchange-errors.ts
+msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
+msgstr "The API Key is wrong: copy it again from OKX API management, without extra or missing characters."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2168,6 +2252,21 @@ msgid "service.okx.replayHistory"
 msgstr "OKX trade history goes back only 3 months, so this replay segment has no trades"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noMetas"
+msgstr "The OKX instrument list has not been read yet, so contracts cannot be converted; try again shortly"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noInstrument"
+msgstr "{ref} is not in the OKX instrument list"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.stopNoBracket"
+msgstr "OKX stop orders cannot carry take-profit or stop-loss orders: place the stop order first, then set them separately"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.marketDown"
 msgstr "OKX market connection lost; reconnecting"
@@ -2181,6 +2280,21 @@ msgstr "OKX market connection lost; the full book will be fetched again after re
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.subscribeFailed"
 msgstr "OKX subscription error {code}: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.offline"
+msgstr "The OKX account is not connected, so it cannot place orders"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendExit"
+msgstr "OKX accounts cannot amend attached take-profit or stop-loss orders yet: cancel and place again"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noProtection"
+msgstr "OKX accounts cannot add take-profit or stop-loss to an existing position yet: attach them when placing the order"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -2258,6 +2372,10 @@ msgstr "params keys are at most {MAX_NAME} characters and values are strings of 
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params must be a key-value object"
 
+#: src/connections/exchange-errors.ts
+msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
+msgstr "The Passphrase is wrong: it is the one you set yourself when creating the API, OKX never shows it, and it is case-sensitive. If you forgot it, create a new key on OKX."
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.patchNotObject"
@@ -2300,6 +2418,16 @@ msgstr "precision must be an integer from 0 to {MAX_PRECISION}"
 #: src/ledger/csv.ts
 msgid "Price 或 Quantity 不是数字"
 msgstr "Price or Quantity is not a number"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.noAmend"
+msgstr "QMT does not support amending orders: cancel and place again"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.offline"
+msgstr "The QMT account is not connected: connect it under Connections; orders cannot be placed"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2381,6 +2509,10 @@ msgstr "request.side is buy or sell"
 msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
 
+#: src/connections/exchange-errors.ts
+msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
+msgstr "The Secret is wrong (signature rejected): copy it again; OKX shows the Secret only once, when the API is created."
+
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
 msgstr "select is not yet supported (#1021)"
@@ -2453,9 +2585,19 @@ msgid "sync.{key} 不认识，或者不是 true / false"
 msgstr "sync.{key} is unknown or not true / false"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.t1"
+msgstr "T+1: shares bought today cannot be sold today. Selling {qty} exceeds the sellable quantity {sellable} (position {held})"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badTag"
 msgstr "tags has an invalid tag"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badTif"
+msgstr "tif must be GTC, IOC, FOK or post_only"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -2465,9 +2607,10 @@ msgstr "time_utc \"{timeText}\" is not ISO 8601 (UTC ending in Z)"
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "title must be a name of 1 to {MAX_TITLE} characters"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "token 已保存"
-msgstr "Token saved"
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badToken"
+msgstr "The token must be at least 16 characters"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "Token（可选）"
@@ -2516,6 +2659,16 @@ msgstr "Invalid type"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.venue.bad"
+msgstr "venue needs link, linkAt, baselined and mismatch"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.venue.badBalances"
+msgstr "venue.balances needs at, equityUsd and items (currency, equity, available, frozen, USD equity)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict is one of {list}"
 
@@ -2527,6 +2680,10 @@ msgstr "An intent with verdict approved must be assistant_approved and give the 
 #: src/logging/log.ts
 msgid "Worker"
 msgstr "Worker"
+
+#: src/shell/ConnectionForm.tsx
+msgid "ws://Windows 机器的地址:8765"
+msgstr "ws://address-of-the-Windows-machine:8765"
 
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
@@ -2760,6 +2917,10 @@ msgstr "Not a Binance instrument: {ref}"
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "Inactive alerts are drawn too, faded and not draggable"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "不用代理"
+msgstr "No proxy"
+
 #: src/connections/alice-sim.ts
 msgid "不画"
 msgstr "Don't draw"
@@ -2820,10 +2981,6 @@ msgstr "data.sphere cannot be used to generate data"
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "不要 token"
-msgstr "No token needed"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.unknown.instrumentShort"
@@ -2859,12 +3016,16 @@ msgid "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERS
 msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSION}. Export again with the version that wrote it"
 
 #: src/connections/data-sources.ts
-msgid "不认识这个品种：{ref}（要写成「代码@交易所」）"
-msgstr "Unknown instrument: {ref} (write it as SYMBOL@EXCHANGE)"
+msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
+msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
 
 #: src/shell/alert-form.ts
 msgid "不过期"
 msgstr "Never expires"
+
+#: src/connections/connection-state.ts
+msgid "不适用"
+msgstr "N/A"
 
 #: src/time/zone.ts
 msgid "东京"
@@ -2883,6 +3044,10 @@ msgstr "Medium and above"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.badKeyLength"
 msgstr "The master key has the wrong length (32 bytes required)"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "主机"
+msgstr "Host"
 
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
@@ -2992,9 +3157,22 @@ msgstr "Exchange: {label}"
 msgid "交易所列表"
 msgstr "Exchange list"
 
+#: src/shell/ConnectionForm.tsx
+msgid "交易所原文"
+msgstr "Exchange's original message"
+
+#: src/connections/exchange-errors.ts
+msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
+msgstr "The exchange rejected this key with an error code that is not in our checklist yet. Its original message is below."
+
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "Realized P&L reported by the exchange (for comparison only, not used)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.venueByAdapter"
+msgstr "An exchange account's link state and reconciliation result are written only by adapters, on paper or live accounts"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3149,6 +3327,54 @@ msgstr "Position calculator"
 msgid "仓位计算器"
 msgstr "Position calculator"
 
+#: src/shell/NetworkSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "代理"
+msgstr "Proxy"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理不要求验证就留空"
+msgstr "Leave empty if the proxy needs no authentication"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理主机"
+msgstr "Proxy host"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」"
+msgstr "The proxy address (in the environment variable or the system) is invalid, so requests will fail: check it, or choose Custom here"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理密码"
+msgstr "Proxy password"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理用户名"
+msgstr "Proxy username"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理端口"
+msgstr "Proxy port"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理类型"
+msgstr "Proxy type"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.auth"
+msgstr "The proxy requires authentication: check the username and password"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.invalid"
+msgstr "Invalid proxy settings: check the type, host and port"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.writeFailed"
+msgstr "The proxy settings could not be saved on this machine"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
@@ -3177,6 +3403,21 @@ msgstr "Price grouping: auto"
 #: src/shell/AlertDialog.tsx
 msgid "价格"
 msgstr "Price"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.tick"
+msgstr "Price {price} is not a multiple of the tick size {tick}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.limitDown"
+msgstr "Price {price} is below today's limit-down price {limit}; the exchange would reject it"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.limitUp"
+msgstr "Price {price} is above today's limit-up price {limit}; the exchange would reject it"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -3238,6 +3479,10 @@ msgstr "Any exchange"
 msgid "任意计价货币"
 msgstr "Any quote currency"
 
+#: src/shell/ReplaySettingsPage.tsx
+msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
+msgstr "This deletes all history stored on this machine and cannot be undone; viewing it again means downloading it from the exchange again. It only happens when you press \"Confirm clear\" a second time."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.aliceSession.title"
@@ -3269,6 +3514,7 @@ msgstr "Commission must be a decimal string not less than 0"
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/NetworkSettingsPage.tsx
 #: src/shell/TranslationEditor.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "保存"
@@ -3290,6 +3536,11 @@ msgstr "Save failed: local storage is unavailable"
 #: src/shell/TranslationEditor.tsx
 msgid "保存并下一条"
 msgstr "Save and next"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.unreadable"
+msgstr "The saved bridge address and token cannot be read: delete the connection and connect again"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3315,6 +3566,11 @@ msgstr "The margin mode is {list}"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultWriteFailed"
 msgstr "Failed to write to the key vault"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.vaultUnavailable"
+msgstr "The vault is unavailable; nothing was saved"
 
 #: src/logging/log.ts
 msgid "信息"
@@ -3491,6 +3747,10 @@ msgstr "Close all ({0})"
 msgid "全部工作区"
 msgstr "All workspaces"
 
+#: src/connections/connection-summary.ts
+msgid "全部已连接"
+msgstr "All connected"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.centerAll.name"
@@ -3504,6 +3764,10 @@ msgstr "Reset all"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allDuplicate"
 msgstr "All are duplicates; nothing was added"
+
+#: src/connections/connection-summary.ts
+msgid "全部未连接"
+msgstr "None connected"
 
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
@@ -3764,7 +4028,6 @@ msgid "execution.engine.state.error"
 msgstr "in error"
 
 #: src/connections/connection-state.ts
-#: src/shell/SymbolSearch.tsx
 #: src/workspace/PanelBoundary.tsx
 msgid "出错"
 msgstr "Faulted"
@@ -3969,15 +4232,6 @@ msgstr "Remove its record: if it connects again it starts fresh, read-only"
 msgid "ledger.account.deleteUiOnly"
 msgstr "Accounts can only be deleted in the interface"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "删除"
-msgstr "Delete"
-
-#. placeholder {0}: item.name
-#: src/shell/CustomSourcesPane.tsx
-msgid "删除 {0}"
-msgstr "Delete {0}"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.delete.done"
@@ -4157,6 +4411,11 @@ msgstr "Range change (%)"
 msgid "hotkey.chart.draw.cross-line.name"
 msgstr "Cross line"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.break"
+msgstr "Midday break (11:30-13:00), orders are not accepted: place the order after 13:00"
+
 #: src/connections/agent-permissions.ts
 msgid "协作"
 msgstr "Collaborate"
@@ -4191,18 +4450,6 @@ msgstr "Sell"
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
 msgstr "Placeholders don't match the source: {0}"
-
-#: src/shell/ReplaySettingsPage.tsx
-msgid "占用"
-msgstr "Usage"
-
-#: src/shell/settings-pages.ts
-msgid "历史缓存"
-msgstr "History cache"
-
-#: src/shell/ReplaySettingsPage.tsx
-msgid "历史缓存上限"
-msgstr "History cache limit"
 
 #: src/connections/connection-view.ts
 msgid "原因"
@@ -4283,6 +4530,11 @@ msgstr "Reference"
 msgid "service.okx.positionMode.longShort"
 msgstr "Long/short"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.hedgeNoReverse"
+msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
+
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "Report an issue"
@@ -4306,6 +4558,8 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/ProviderCards.tsx
+#: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -4373,10 +4627,6 @@ msgstr "entries stopped"
 msgid "只导我改过的"
 msgstr "Only my edits"
 
-#: src/shell/ConnectionForm.tsx
-msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
-msgstr "Use OKX Demo Trading API keys only, with read-only permission. The local service stores the key encrypted on this computer; the app does not keep it and never shows it again. OKX rejects live keys."
-
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "只画生效的提醒"
@@ -4411,6 +4661,15 @@ msgid "ledger.batch.onlyUndoApplied"
 msgstr "Only applied batches can be undone"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.readOnlyNote"
+msgstr "Read-only: this key cannot place orders. Add the Trade permission to the key to place orders."
+
+#: src/shell/ConnectionForm.tsx
+msgid "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
+msgstr "View only, cannot place orders: add the Trade permission to this key to place orders."
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.reduceOnly"
 msgstr "Reduce-only"
@@ -4418,6 +4677,10 @@ msgstr "Reduce-only"
 #: src/connections/agent-permissions.ts
 msgid "只读"
 msgstr "Read-only"
+
+#: src/connections/connection-state.ts
+msgid "可以下单"
+msgstr "Can trade"
 
 #: src/analysis/tools.ts
 msgctxt "headline"
@@ -4766,15 +5029,6 @@ msgstr "Replay trading settings are recorded on the replay account by the adapte
 msgid "market.replay.barsFailed"
 msgstr "Failed to fetch candles for replay: {reason}"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
-msgstr "Exchange history fetched for replay is kept on this computer, so replaying the same period again doesn't ask the exchange. Over the limit, the least recently read history is removed first"
-
-#: src/shell/settings-pages.ts
-msgctxt "tooltip"
-msgid "回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存"
-msgstr "Exchange history fetched for replay is stored on this machine: check usage, change the limit, or clear the history cache"
-
 #. js-lingui-explicit-id
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
@@ -4910,6 +5164,15 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
+#: src/shell/ReplaySettingsPage.tsx
+msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
+msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
+msgstr "Candles that charts and replay have loaded are stored on this machine: see the space used, clear local history"
+
 #: src/shell/SymbolSearch.tsx
 msgid "图表对比"
 msgstr "Compare"
@@ -5030,6 +5293,10 @@ msgstr "Mean"
 #: src/panels/catalog.ts
 msgid "panel.fundamentals.title"
 msgstr "Fundamentals"
+
+#: src/shell/ProviderCards.tsx
+msgid "填 API 密钥"
+msgstr "API key needed"
 
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
@@ -5210,6 +5477,10 @@ msgstr "Learn"
 msgid "完成"
 msgstr "Done"
 
+#: src/shell/ConnectionForm.tsx
+msgid "完整说明"
+msgstr "Full instructions"
+
 #: src/ui/Cite.tsx
 msgid "官方"
 msgstr "Official"
@@ -5263,6 +5534,11 @@ msgstr "Live"
 msgid "service.okx.liveNotOpen"
 msgstr "Live accounts are not open yet: this connection's key is saved, but the account channel connects to demo trading only. See \"Open questions\" in the product spec for when live opens"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.liveClosed"
+msgstr "Live accounts cannot trade yet: orders can only be placed on the OKX demo account"
+
 #: src/shell/ConnectionForm.tsx
 msgid "实盘账户还没开放。"
 msgstr "Live accounts are not open yet."
@@ -5274,6 +5550,10 @@ msgstr "Live accounts are not open yet. Once they are, orders will also have to 
 #: src/workspace/store.ts
 msgid "宽度要是数"
 msgstr "Width must be a number"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "密码"
+msgstr "Password"
 
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
@@ -5340,10 +5620,6 @@ msgstr "Import trades"
 msgid "导入预览"
 msgstr "Import preview"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "导出"
-msgstr "Export"
-
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出 .po"
 msgstr "Export .po"
@@ -5360,6 +5636,10 @@ msgstr "Export…"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导出范围"
 msgstr "Export scope"
+
+#: src/shell/CustomSourceEditor.tsx
+msgid "导出配置"
+msgstr "Export config"
 
 #: src/shell/SymbolSearch.tsx
 msgid "导航"
@@ -5481,6 +5761,10 @@ msgstr "The kind of a difference is one of {list}"
 msgid "已下单"
 msgstr "Order placed"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
+msgstr "Saved and not shown; leave empty to keep it, clear both fields and save to delete it"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "One is saved (not shown); enter a new one to replace it"
@@ -5498,6 +5782,10 @@ msgstr "The saved key is malformed and must be entered again"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.cannotDecrypt"
 msgstr "The saved key cannot be decrypted: the master key changed or the file was modified or corrupted. Enter it again"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写"
+msgstr "The saved username and password cannot be read (the master key changed or the file is damaged); enter them again"
 
 #: src/shell/SymbolSearch.tsx
 msgid "已保存视图"
@@ -5754,8 +6042,8 @@ msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示
 msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entries not copied show the Chinese source. Pick it under Settings › Appearance › Interface language."
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "已用 {used} / {cap}"
-msgstr "{used} of {cap} used"
+msgid "已用 {used}"
+msgstr "{used} used"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5812,6 +6100,10 @@ msgstr "The expiration time has passed; set a new expiration time or remove it"
 msgid "已连上"
 msgstr "Connected"
 
+#: src/shell/ConnectionList.tsx
+msgid "已连上 {name}"
+msgstr "Connected {name}"
+
 #: src/shell/AgentsPane.tsx
 msgid "已连上的 Agent"
 msgstr "Connected Agents"
@@ -5843,6 +6135,10 @@ msgstr "Instruments and latest quotes from connected data sources."
 msgid "已连接本机服务"
 msgstr "Local service connected"
 
+#: src/shell/SymbolSearch.tsx
+msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
+msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.name"
@@ -5855,6 +6151,10 @@ msgstr "Binance"
 #: src/ledger/csv.ts
 msgid "币安 U 本位永续成交"
 msgstr "Binance USDT-M perpetual trades"
+
+#: src/connections/exchange-errors.ts
+msgid "币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络，或改用别的行情源。"
+msgstr "Binance does not allow access from this network's region (HTTP 451). Switch to another network, or use a different market data source."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
@@ -6037,6 +6337,14 @@ msgstr "App"
 msgid "延迟"
 msgstr "Latency"
 
+#: src/shell/ConnectionForm.tsx
+msgid "建 API 时自己设的口令（OKX 不显示）"
+msgstr "The passphrase you set when creating the API (OKX does not show it)"
+
+#: src/shell/ConnectionForm.tsx
+msgid "建好后页面上显示的 apikey = … secretkey = … 整段贴到上面的「粘贴 API 信息」框，再填 Passphrase。"
+msgstr "Paste the whole apikey = … secretkey = … block shown after creation into the Paste API info box above, then enter the Passphrase."
+
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
@@ -6200,6 +6508,10 @@ msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 #: src/shell/MainMenu.tsx
 msgid "快速上手"
 msgstr "Quick start"
+
+#: src/shell/ConnectionForm.tsx
+msgid "怎么在 OKX 建 API"
+msgstr "How to create an API key on OKX"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -6439,6 +6751,11 @@ msgctxt "permission"
 msgid "拒绝"
 msgstr "Deny"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noMarkPrice"
+msgstr "No mark price available, so the risk cannot be calculated"
+
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
 msgstr "Available at"
@@ -6526,9 +6843,9 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "按配置接的数据源"
-msgstr "Configured data sources"
+#: src/shell/ProviderCards.tsx
+msgid "按配置接"
+msgstr "From a config"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -6541,6 +6858,10 @@ msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favor
 #: src/agent/ops.ts
 msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
+
+#: src/connections/connection-list.ts
+msgid "授权 Token"
+msgstr "Authorization token"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -6757,10 +7078,6 @@ msgstr "No favorite instruments match"
 msgid "收起 {0} 的权限"
 msgstr "Collapse {0}'s permissions"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "改"
-msgstr "Edit"
-
 #: src/shell/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
@@ -6871,6 +7188,10 @@ msgstr "Relaxation applied"
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
 
+#: src/connections/connection.ts
+msgid "数据"
+msgstr "Data"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
@@ -6880,6 +7201,10 @@ msgstr "malformed data"
 #: src/ui/Cite.tsx
 msgid "数据时点"
 msgstr "As of"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "数据来源优先级"
+msgstr "Data source priority"
 
 #: src/logging/log.ts
 msgid "数据源"
@@ -6906,13 +7231,33 @@ msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arg
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
 
-#: src/shell/DatasetSourcesPane.tsx
-msgid "数据集来源"
-msgstr "Dataset sources"
-
 #: src/ledger/csv.ts
 msgid "数量"
 msgstr "Qty"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.lotSizeBuy"
+msgstr "Quantity {qty} is not allowed: a buy must start at {min} shares and then increase in steps of {step}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.lotSizeSell"
+msgstr "Quantity {qty} is not allowed: a sell must start at {min} shares and then increase in steps of {step} (a remainder below one lot may be sold all at once)"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.wholeShares"
+msgstr "Quantity {qty} must be a positive whole number of shares"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.lotMax"
+msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
+
+#: src/shell/ConnectionForm.tsx
+msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
+msgstr "Paste the whole block (apikey = … secretkey = …) to fill in Key and Secret"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -7079,6 +7424,11 @@ msgstr "No issues"
 #: src/shell/SymbolSearch.tsx
 msgid "无数据源"
 msgstr "No data source"
+
+#. placeholder {0}: translateText(item.name)
+#: src/shell/SymbolSearch.tsx
+msgid "无数据源，添加连接：{0}"
+msgstr "No data source. Add a connection for {0}"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -7311,6 +7661,11 @@ msgstr "Local"
 msgid "本地（{0}，{1}）"
 msgstr "Local ({0}, {1})"
 
+#: src/shell/ReplaySettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "本地历史数据"
+msgstr "Local history data"
+
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "Local script"
@@ -7323,6 +7678,10 @@ msgstr "Local workspaces"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.clockSkew"
 msgstr "This machine's clock does not match OKX (the request timestamp has expired). Correct the system time and try again. {detail}"
+
+#: src/connections/exchange-errors.ts
+msgid "本机时间和 OKX 差得太多：校准系统时间后再试。"
+msgstr "Your computer's clock is too far from OKX's: sync the system time and try again."
 
 #: src/connections/connection-view.ts
 #: src/logging/log.ts
@@ -7355,7 +7714,9 @@ msgstr "The local service and the interface versions don't match (service {0}, i
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
 
+#: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
+#: src/connections/network-proxy.ts
 msgid "本机服务回了 {status}"
 msgstr "Local service replied {status}"
 
@@ -7402,8 +7763,12 @@ msgid "本机服务没有打招呼"
 msgstr "The local service did not say hello"
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
-msgstr "The local service has no data folder, so history is only cached in memory and is lost on restart; the limit and clearing don't apply."
+msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
+msgstr "The local service has no data directory, so history is kept in memory only and is gone after a restart; clearing does not apply."
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
+msgstr "The local service has no data directory: this setting only lasts for this run and goes back to Follow system after a restart"
 
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
@@ -7439,9 +7804,13 @@ msgstr "Local service not connected: {0}"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "Local service not connected: the trade lock lives in the service and can only be changed once connected"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改网络设置。"
+msgstr "The local service is not connected: network settings can be viewed and changed once it is."
+
 #: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和改历史缓存。"
-msgstr "The local service isn't connected. Connect it to see and change the history cache."
+msgid "本机服务没连上：连上以后才能看和清空本地历史。"
+msgstr "The local service is not connected: connect to see and clear local history."
 
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
@@ -7450,6 +7819,27 @@ msgstr "The local service's reply is not JSON"
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
+
+#: src/connections/connection-registry.ts
+msgid "本机服务的回答看不懂"
+msgstr "The local service's reply could not be understood"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
+msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance), shared by market data and accounts. Follow system reads the system proxy settings (desktop app) or the HTTPS_PROXY environment variable"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
+msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance): follow system, no proxy or custom (HTTP / SOCKS5, host, port, username, password); test it before saving"
+
+#: src/shell/ConnectionList.tsx
+msgid "本机服务里没有这个数据源的配置，测不了。"
+msgstr "The local service has no config for this data source, so it can't be tested."
+
+#: src/connections/connection-state.ts
+msgid "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
+msgstr "The local service has no config for this data source: delete this row and add it again."
 
 #: src/connections/local-service.ts
 #: src/connections/service-link.ts
@@ -7470,6 +7860,10 @@ msgstr "Calls this Agent was denied since the page was opened"
 msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "This software is not investment advice."
+
+#: src/shell/ConnectionForm.tsx
+msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+msgstr "Tick Read only. Set a Passphrase and write it down; OKX will not show it again."
 
 #: src/workspace/store.ts
 msgid "权限被收回"
@@ -7561,6 +7955,43 @@ msgstr "Bar count"
 msgid "格子内的面板"
 msgstr "Panels in this pane"
 
+#: src/shell/ConnectionForm.tsx
+msgid "桥启动时打印的授权 Token"
+msgstr "The authorization token printed when the bridge starts"
+
+#: src/shell/ConnectionForm.tsx
+msgid "桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。"
+msgstr "Start the bridge on the Windows PC that runs miniQMT. It is locked by default (view only); to place orders you must turn on two switches on the bridge side. The token is stored on this machine only."
+
+#: src/connections/connection-list.ts
+msgid "桥地址"
+msgstr "Bridge address"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badUrl"
+msgstr "The bridge address must look like ws://host:port (use its LAN address when the bridge runs on another machine)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.rejected"
+msgstr "The bridge rejected this token: it does not match the one the bridge was started with"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.locked"
+msgstr "The bridge is locked, view only: start it with --enable-trading and set the environment variable KATANA_QMT_ALLOW_TRADING=1"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.xtDown"
+msgstr "The bridge is connected, but the QMT client is not: make sure miniQMT is running and logged in (lite mode)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.xtOffline"
+msgstr "The bridge is connected, but the QMT client is not (miniQMT is not running or not logged in); orders cannot be placed"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -7582,6 +8013,7 @@ msgid "ledger.source.sim"
 msgstr "Sim"
 
 #: src/connections/alice-sim.ts
+#: src/connections/connection.ts
 msgid "模拟"
 msgstr "Simulated"
 
@@ -7613,6 +8045,10 @@ msgstr "Simulated EMA"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
+
+#: src/shell/ConnectionForm.tsx
+msgid "模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。"
+msgstr "Demo Trading API keys only. Choose Read permission, add Trade if you want to place orders, and never grant Withdraw. The key is stored only on this computer."
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -7718,6 +8154,7 @@ msgid "正在找本机服务…"
 msgstr "Looking for the local service…"
 
 #: src/shell/ConnectionRow.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "Testing…"
 
@@ -7729,6 +8166,7 @@ msgstr "Current"
 msgid "正在等待你的 Agent"
 msgstr "Waiting for your Agent"
 
+#: src/shell/NetworkSettingsPage.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "Loading…"
@@ -7753,6 +8191,7 @@ msgstr "Connecting to the OKX account"
 
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
+#: src/shell/ConnectionForm.tsx
 msgid "正在连接…"
 msgstr "Connecting…"
 
@@ -7791,8 +8230,8 @@ msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
 
 #: src/shell/ConnectionList.tsx
-msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
-msgstr "A connection can serve both market data and a trading account. Saved connections start disconnected; click Connect to use one."
+msgid "每个连接可以同时给行情和交易账户用。"
+msgstr "A connection can serve both market data and a trading account."
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -7900,18 +8339,10 @@ msgstr "Not created: the browser storage could not be written (full or disabled)
 msgid "execution.engine.noPriceNotional"
 msgstr "No price, so the single-order notional cannot be computed and the instance single-order notional limit {limit} cannot be checked"
 
-#: src/shell/ConnectionForm.tsx
-msgid "没有保存成功"
-msgstr "Could not save"
-
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.missing"
 msgstr "Nothing saved"
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
-msgstr "When no built-in A-share source fits, write a config to connect your own API: map it to the standard datasets, and once saved it works like a built-in source."
 
 #: src/shell/ConnectionList.tsx
 msgid "没有删掉"
@@ -7936,6 +8367,11 @@ msgstr "No matches"
 #: src/workspace/store.ts
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.noVault"
+msgstr "No vault is available: saving the proxy username and password requires the desktop app"
 
 #: src/shell/SymbolSearch.tsx
 msgid "没有可用的品种"
@@ -8148,6 +8584,7 @@ msgid "execution.risk.noAccount"
 msgstr "No such account, or the account is archived"
 
 #: src/connections/connection-actions.ts
+#: src/connections/connection-registry.ts
 msgid "没有这个连接"
 msgstr "No such connection"
 
@@ -8168,6 +8605,11 @@ msgstr "No such custom tool"
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.notFound"
 msgstr "No such pending order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noOrder"
+msgstr "No such order"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8216,6 +8658,14 @@ msgstr "No such trade"
 #: src/workspace/store.ts
 msgid "没有这篇帮助文档：{doc}"
 msgstr "No such help document: {doc}"
+
+#: src/shell/ConnectionForm.tsx
+msgid "没有连上"
+msgstr "Could not connect"
+
+#: src/workspace/store.ts
+msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
+msgstr "Not connected to the local service: connections are stored there, so start it or connect to it first"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -8271,6 +8721,7 @@ msgid "panel.liquidityStats.title"
 msgstr "Liquidity Stats"
 
 #: src/shell/ConnectionRow.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "测试"
 msgstr "Test"
 
@@ -8281,10 +8732,6 @@ msgstr "Test {name}"
 #: src/shell/ConnectionList.tsx
 msgid "测试没通过：{reason}"
 msgstr "Test failed: {reason}"
-
-#: src/shell/ConnectionList.tsx
-msgid "测试通过：行情请求成功。"
-msgstr "Test passed: the market data request succeeded."
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -8348,15 +8795,20 @@ msgid "添加比较品种…"
 msgstr "Add compare instrument…"
 
 #: src/shell/CustomSourceEditor.tsx
-#: src/shell/CustomSourcesPane.tsx
 msgid "添加自定义数据源"
 msgstr "Add custom data source"
 
 #: src/shell/ConnectionForm.tsx
+#: src/shell/ConnectionList.tsx
 msgid "添加连接"
 msgstr "Add connection"
 
-#: src/shell/CustomSourcesPane.tsx
+#: src/shell/SymbolSearch.tsx
+msgctxt "button"
+msgid "添加连接"
+msgstr "Add connection"
+
+#: src/shell/CustomSourceEditor.tsx
 msgid "清 token"
 msgstr "Clear token"
 
@@ -8364,10 +8816,6 @@ msgstr "Clear token"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.clearTrades.name"
 msgstr "Clear aggressive trades"
-
-#: src/shell/ReplaySettingsPage.tsx
-msgid "清空历史缓存"
-msgstr "Clear history cache"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8383,6 +8831,10 @@ msgstr "Clear order changes"
 #: src/shell/SymbolSearch.tsx
 msgid "清空搜索"
 msgstr "Clear search"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "清空本地历史"
+msgstr "Clear local history"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除"
@@ -8427,8 +8879,12 @@ msgid "炸板池"
 msgstr "Broken limit-up pool"
 
 #: src/shell/ConnectionList.tsx
-msgid "点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。"
-msgstr "Click Add, pick a provider, enter the API key and save, then click Connect in the list."
+msgid "点「添加」，选一个提供方就能连。"
+msgstr "Click Add and pick a provider to connect."
+
+#: src/shell/ProviderCards.tsx
+msgid "点一下就连"
+msgstr "One click to connect"
 
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
@@ -8513,6 +8969,10 @@ msgstr "in an unknown state"
 msgid "环境"
 msgstr "Environment"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "环境变量里的代理 {via}"
+msgstr "Proxy from environment variable {via}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
@@ -8527,9 +8987,28 @@ msgstr "Last {0}"
 msgid "现价还没到"
 msgstr "Last price not reached yet"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "现在"
+msgstr "Now"
+
 #: src/connections/connection-view.ts
 msgid "现在不可用"
 msgstr "Unavailable right now"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.closed"
+msgstr "Outside trading hours, orders are not accepted: trading days 09:15-11:30 and 13:00-15:00"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.afterHours"
+msgstr "It is the after-hours fixed-price session (15:05-15:30), matched at a fixed price; this channel only supports limit orders, so the order is not accepted"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.notCancellable"
+msgstr "Cancelling is not allowed in this auction period (opening 09:20-09:30, closing 14:57-15:00)"
 
 #. placeholder {0}: usedName ?? used.source
 #: src/shell/DatasetSourcesPane.tsx
@@ -8556,13 +9035,26 @@ msgid "service.binance.scope"
 msgstr "Spot and USD-M perpetuals"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.stopBuyTooSmall"
+msgstr "Spot stop-buy orders are placed by amount (quantity x trigger price): {amount} {quote} is below the OKX minimum order amount of {least} {quote}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noteTooLong"
 msgstr "The reason is at most {MAX_COMMENT} characters"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
+msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
+
 #: src/shell/TranslationTable.tsx
 msgid "用户"
 msgstr "User"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "用户名"
+msgstr "Username"
 
 #: src/shell/TranslationEditor.tsx
 msgid "用户译文"
@@ -8593,6 +9085,10 @@ msgstr "This string no longer exists in the interface"
 msgid "界面里没有这条文案"
 msgstr "This string doesn't exist in the interface"
 
+#: src/shell/ConnectionForm.tsx
+msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+msgstr "Log in to OKX, switch to Demo Trading and create an API key under API management (menu names follow the OKX page; to be verified)."
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -8609,6 +9105,10 @@ msgstr "Market changes"
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
 msgstr "Market changes"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "直连"
+msgstr "Direct"
 
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
@@ -8647,19 +9147,21 @@ msgid "service.sim.note"
 msgstr "A deterministic simulated market, not real quotes"
 
 #: src/shell/ConnectionRow.tsx
-#: src/shell/CustomSourcesPane.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
 
-#. placeholder {0}: item.name
-#: src/shell/CustomSourcesPane.tsx
-msgid "确认删除 {0}"
-msgstr "Confirm deleting {0}"
-
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "Confirm import"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "确认清空"
+msgstr "Confirm clear"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "确认清空本地历史"
+msgstr "Confirm clearing local history"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8747,6 +9249,10 @@ msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day
 #: src/workspace/PaneFrame.tsx
 msgid "窗口菜单"
 msgstr "Pane menu"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "端口"
+msgstr "Port"
 
 #. placeholder {0}: i + 1
 #: src/analysis/definition.ts
@@ -8839,8 +9345,13 @@ msgid "market.query.legend.type"
 msgstr "Type"
 
 #: src/shell/MyStuff.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "类型"
 msgstr "Type"
+
+#: src/shell/ConnectionForm.tsx
+msgid "粘贴 API 信息"
+msgstr "Paste API info"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
@@ -8850,6 +9361,10 @@ msgstr "Paste the data source config: id, name, auth, and under datasets each st
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.pasteDrawing.name"
 msgstr "Paste drawings"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "系统代理 {via}"
+msgstr "System proxy {via}"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -9029,9 +9544,9 @@ msgstr "Zoom out"
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
 
-#: src/shell/CustomSourcesPane.tsx
-msgid "缺 token"
-msgstr "Token missing"
+#: src/connections/connection-state.ts
+msgid "缺 token：打开设置，填好 token 再保存。"
+msgstr "Token missing: open Settings, enter the token and save."
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -9065,6 +9580,10 @@ msgstr "The account is missing"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.missingAccountOrKind"
 msgstr "The account or limit type is missing"
+
+#: src/shell/settings-pages.ts
+msgid "网络"
+msgstr "Network"
 
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
@@ -9192,6 +9711,26 @@ msgstr "Auto-Connect"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.custom"
 msgstr "Custom"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "自定义"
+msgstr "Custom"
+
+#: src/connections/connection.ts
+msgid "自定义 API"
+msgstr "Custom API"
+
+#: src/connections/connection-state.ts
+msgid "自定义 API 只供表格数据，没有账户和下单。"
+msgstr "A custom API only supplies table data; it has no account or trading."
+
+#: src/shell/ProviderCards.tsx
+msgid "自定义 API…"
+msgstr "Custom API…"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "自定义代理 {via}"
+msgstr "Custom proxy {via}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9407,6 +9946,11 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 msgid "alerts.action.symbolRequired"
 msgstr "Symbol is required"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.badEnv"
+msgstr "Choose demo or live"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
@@ -9515,6 +10059,10 @@ msgstr "Order book buffer overflow"
 #: src/ledger/csv.ts
 msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
 msgstr "Cannot recognize the file format (supported: KATANA ledger, Binance USDT-M perpetual trades)"
+
+#: src/shell/ConnectionForm.tsx
+msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
+msgstr "Could not read this text: it needs both apikey and secretkey. Paste the whole text exactly as OKX shows it, or fill the fields in below."
 
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
@@ -9632,6 +10180,7 @@ msgstr "The request is not an object"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
+#: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.credentials.badBody"
 msgstr "The request body is invalid"
 
@@ -9768,6 +10317,11 @@ msgid "execution.margin.noVenue"
 msgstr "Account \"{name}\" has no venue, so there is no leverage or margin mode to change"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tifUnsupported"
+msgstr "The venue of account \"{name}\" does not support time in force {tif}; it only supports {supported}"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.replayBoundEnded"
 msgstr "The replay bound to account \"{name}\" has ended, so no more orders can be placed"
@@ -9871,6 +10425,11 @@ msgid "起点"
 msgstr "Start"
 
 #. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.timeout"
+msgstr "Timed out: the proxy did not reach OKX in time"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
 msgstr "Exceeds the instance maximum position {limit}: after this order (and resting same-side orders) fills, the position would be {value}"
@@ -9936,6 +10495,7 @@ msgid "跟随界面、中文或 English；告诉 Agent 回复你时用哪种语�
 msgstr "Follow interface, 中文 or English. The language Agents reply to you in; the interface does not change"
 
 #: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "跟随系统"
 msgstr "System"
 
@@ -10120,6 +10680,11 @@ msgid "还没取到"
 msgstr "Not fetched yet"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.limitsLoading"
+msgstr "Today's limit prices for {ref} have not arrived yet and are being fetched: try again in a moment"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConfigured"
 msgstr "No OKX demo-trading key entered yet"
@@ -10136,10 +10701,6 @@ msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolba
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
-
-#: src/shell/CustomSourcesPane.tsx
-msgid "还没有按配置接的数据源"
-msgstr "No configured data sources yet"
 
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
@@ -10173,11 +10734,6 @@ msgstr "OKX liquidation feed is not connected in this version (fields and histor
 msgid "service.okx.notInThisVersion"
 msgstr "Not available in this version"
 
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.tradingReadOnly"
-msgstr "The account is read-only in this version; placing orders waits for the execution gateway"
-
 #: src/connections/alice-sim.ts
 msgid "这一轮被你停下了。"
 msgstr "You stopped this turn."
@@ -10185,6 +10741,16 @@ msgstr "You stopped this turn."
 #: src/connections/local-service.ts
 msgid "这不是 KATANA 本机服务"
 msgstr "This is not the KATANA local service"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.notOkx"
+msgstr "This is not an OKX account, so the OKX venue cannot place orders for it"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.notQmt"
+msgstr "This is not a QMT account; the QMT venue cannot place orders for it"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -10275,6 +10841,20 @@ msgstr "The venue of this account is not connected yet (#407): engine orders on 
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadOnly"
+msgstr "This account channel has no order interface"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/admin.ts
+msgid "service.qmt.notConnectable"
+msgstr "The saved bridge address and token cannot be read: delete the connection and connect again"
+
+#: src/connections/connection-registry.ts
+msgid "这个连接现在不能连：实盘账户暂未开放"
+msgstr "This connection cannot be connected yet: live accounts are not open"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "This connection cannot connect now: live accounts are not open yet, or the saved key cannot be read"
 
@@ -10329,10 +10909,19 @@ msgstr "This machine has no usable system keychain (only a plaintext fallback wi
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API management, or use a key without an IP binding. {detail}"
 
+#: src/connections/exchange-errors.ts
+msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
+msgstr "This computer's IP is not on this key's whitelist: add it in OKX API management, or use a key with no IP binding."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.reduceOnlyGrows"
 msgstr "This order is declared reduce-only, but it would enlarge or flip the instance position"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/venue.ts
+msgid "service.qmt.noExchangeId"
+msgstr "This order has no QMT order number yet (just sent with no reply, or the reply was lost), so it cannot be cancelled now: wait for the reply or the verification, then cancel"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -10374,6 +10963,10 @@ msgstr "This order has no trigger price"
 msgid "execution.venue.noLimitPrice"
 msgstr "This order has no limit price"
 
+#: src/connections/exchange-errors.ts
+msgid "这把 API 被 OKX 冻结了：到 OKX 的 API 管理页查看，或重建一把。"
+msgstr "OKX has frozen this API: check it in OKX API management, or create a new one."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.envMismatchLive"
@@ -10384,15 +10977,37 @@ msgstr "This key does not match the \"Live\" environment and may be a demo-tradi
 msgid "service.okx.failure.envMismatchDemo"
 msgstr "This key does not match the \"Demo\" environment and may be a live key. Switch the environment to \"Live\", or create a new key on OKX's demo-trading page. {detail}"
 
+#: src/connections/exchange-errors.ts
+msgid "这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请用模拟交易（Demo Trading）页面建的 API，不要用实盘的。"
+msgstr "This key does not match the selected environment: KATANA only connects to OKX Demo Trading, so use an API created on the Demo Trading page, not a live one."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
-msgid "service.okx.permissionWarning"
-msgstr "This key has trading or withdrawal permission. KATANA is read-only for now; consider changing it to read-only in OKX API management so a leak cannot be used to trade or withdraw"
+msgid "service.okx.withdrawWarning"
+msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
+
+#: src/shell/ConnectionForm.tsx
+msgid "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。"
+msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.noTradePermission"
+msgstr "This key has no trade permission, so it cannot place orders: give it the \"Trade\" permission in OKX API management"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noPermission"
+msgstr "This key has no trade permission: give it the \"Trade\" permission in OKX API management"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.permission"
 msgstr "This key does not have enough permission: {detail}. Grant it \"Read\" permission in OKX API management"
+
+#: src/connections/exchange-errors.ts
+msgid "这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。"
+msgstr "This key lacks permission: give it Read permission in OKX API management (never Withdraw)."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。"
@@ -10486,9 +11101,19 @@ msgstr "This trade"
 msgid "进入工作台"
 msgstr "Enter workspace"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.response"
+msgstr "Connected, but the reply is not the OKX time endpoint"
+
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "Can't connect"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.network"
+msgstr "Cannot connect: check the proxy type, host and port"
 
 #. placeholder {0}: probe.message
 #: src/shell/ChatAgents.tsx
@@ -10500,14 +11125,17 @@ msgstr "Can't connect ({0}): check that OpenAlice is running on this machine and
 msgid "service.binance.cannotConnect"
 msgstr "Cannot connect to Binance market data ({error})"
 
+#: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
+#: src/workspace/connection-sync.ts
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
@@ -10516,8 +11144,17 @@ msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着�
 msgstr "Cannot reach the local service, so the saved key cannot be deleted. The connection is kept for now."
 
 #: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
+msgstr "Can't reach the local service, so the data source's config and token can't be deleted; this row stays for now."
+
+#: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in the desktop app."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/qmt/manager.ts
+msgid "service.qmt.unreachable"
+msgstr "Cannot reach the bridge: make sure it is running on Windows, the address and port are right and the firewall allows it"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -10528,11 +11165,13 @@ msgstr "Consecutive-loss threshold"
 #: src/logging/log.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionsDialog.tsx
+#: src/shell/LocalServiceStatus.tsx
 #: src/shell/MainMenu.tsx
 msgid "连接"
 msgstr "Connections"
 
 #: src/connections/connection-view.ts
+#: src/shell/ConnectionForm.tsx
 #: src/shell/ConnectionRow.tsx
 msgctxt "连接按钮"
 msgid "连接"
@@ -10547,11 +11186,6 @@ msgstr "Connect {name}"
 #: packages/service/src/credential-admin.ts
 msgid "service.admin.badConnectionId"
 msgstr "The connection id must start with a lowercase letter and contain only lowercase letters, digits and hyphens, at most 43 characters"
-
-#: src/shell/SymbolSearch.tsx
-msgctxt "button"
-msgid "连接…"
-msgstr "Connect…"
 
 #: src/shell/AgentInvite.tsx
 msgid "连接你的 Agent"
@@ -10568,6 +11202,22 @@ msgstr "Connection list"
 #: src/connections/connection-actions.ts
 msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
+
+#: src/connections/connection-registry.ts
+msgid "连接太多了：先删掉不用的"
+msgstr "Too many connections: delete the ones you do not use first"
+
+#: src/workspace/connection-sync.ts
+msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
+msgstr "Connection change failed: {reason}. Restored to what the local service has."
+
+#: src/connections/connection-registry.ts
+msgid "连接的内容不对"
+msgstr "The connection's content is invalid"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "连接管理"
+msgstr "Connection manager"
 
 #: src/connections/connection-actions.ts
 msgid "连接要有名字"
@@ -10605,10 +11255,19 @@ msgstr "Adapter records can only be written through the entry returned by claimA
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
 
+#: src/shell/ProviderCards.tsx
+msgid "选一个提供方"
+msgstr "Pick a provider"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "Select an asset to list its contracts on every exchange: spot, perpetual and futures, with quote currency and price."
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.needCustom"
+msgstr "Custom needs a type, a host and a port"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
@@ -10675,6 +11334,11 @@ msgstr "Isolated"
 msgid "逐仓"
 msgstr "Isolated"
 
+#. placeholder {0}: tested.latencyMs
+#: src/shell/NetworkSettingsPage.tsx
+msgid "通了，延迟 {0} 毫秒"
+msgstr "Connected, latency {0} ms"
+
 #: src/shell/settings-pages.ts
 msgid "通用"
 msgstr "General"
@@ -10692,6 +11356,10 @@ msgstr "Config (YAML)"
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
+
+#: src/connections/custom-source-state.ts
+msgid "配置里没有写任何数据集"
+msgstr "The config does not list any dataset"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10753,7 +11421,6 @@ msgid "重要度"
 msgstr "Importance"
 
 #: src/shell/Gate.tsx
-#: src/shell/SymbolSearch.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "Retry"
@@ -10809,6 +11476,11 @@ msgstr "Ask Agent"
 #: src/workspace/proposals.ts
 msgid "限价 {price}"
 msgstr "limit {price}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/ashare-rules.ts
+msgid "execution.ashare.needPrice"
+msgstr "A limit order needs a price"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -10950,6 +11622,10 @@ msgstr "High"
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
 msgstr "above"
+
+#: src/shell/DatasetSourcesPane.tsx
+msgid "高级：数据来源优先级"
+msgstr "Advanced: data source priority"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"

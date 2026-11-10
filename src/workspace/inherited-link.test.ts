@@ -26,13 +26,13 @@ const withWidgets = (first: PanelInstance[], second: PanelInstance[], active = 0
 
 describe('inheritedLink', () => {
   it('那一格当前页签在联动组、自己有品种：用它的组和品种', () => {
-    const state = withWidgets([widget('a', 'B', 'X@sim')], [])
-    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'B', symbol: 'X@sim' })
+    const state = withWidgets([widget('a', 'B', 'X.SIM')], [])
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'B', symbol: 'X.SIM' })
   })
 
   it('当前页签在组里但没有品种：取同组里第一个有品种的面板；别的组的不算', () => {
-    const state = withWidgets([widget('a', 'A', null)], [widget('b', 'B', 'OTHER@sim'), widget('c', 'A', 'Y@sim')])
-    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'A', symbol: 'Y@sim' })
+    const state = withWidgets([widget('a', 'A', null)], [widget('b', 'B', 'OTHER.SIM'), widget('c', 'A', 'Y.SIM')])
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'A', symbol: 'Y.SIM' })
   })
 
   it('整个组都没有品种：进组，品种为空', () => {
@@ -41,7 +41,7 @@ describe('inheritedLink', () => {
   })
 
   it('当前页签不联动、格子是空的、格子或工作区不存在：不联动，品种为空', () => {
-    const state = withWidgets([widget('a', null, 'X@sim')], [])
+    const state = withWidgets([widget('a', null, 'X.SIM')], [])
     const none = { group: null, symbol: null }
     expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual(none)
     expect(inheritedLink(state, state.activeWorkspaceId, 'p2')).toEqual(none)
@@ -50,7 +50,7 @@ describe('inheritedLink', () => {
   })
 
   it('取的是当前页签，不是格子里别的页签', () => {
-    const state = withWidgets([widget('a', 'A', 'X@sim'), widget('b', null, 'Z@sim')], [], 1)
+    const state = withWidgets([widget('a', 'A', 'X.SIM'), widget('b', null, 'Z.SIM')], [], 1)
     expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: null, symbol: null })
   })
 })

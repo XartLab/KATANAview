@@ -17,7 +17,7 @@ const DESK: WorkspaceSpec = {
       {
         split: 'column',
         children: [
-          { panels: [{ kind: 'chart', group: 'A', symbol: 'BTCUSDT@binance' }] },
+          { panels: [{ kind: 'chart', group: 'A', symbol: 'BTCUSDT.BINANCE' }] },
           {
             panels: [
               { kind: 'dom', group: 'A' },
@@ -110,10 +110,10 @@ describe('工作区规格', () => {
     expect(
       layout.panes.map((pane) => pane.widgets.map((widget) => [widget.kind, widget.group, widget.symbol])),
     ).toEqual([
-      [['watchlist', 'A', 'BTCUSDT@binance']],
-      [['chart', 'A', 'BTCUSDT@binance']],
+      [['watchlist', 'A', 'BTCUSDT.BINANCE']],
+      [['chart', 'A', 'BTCUSDT.BINANCE']],
       [
-        ['dom', 'A', 'BTCUSDT@binance'],
+        ['dom', 'A', 'BTCUSDT.BINANCE'],
         ['smartTape', null, null],
       ],
     ])

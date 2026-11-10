@@ -3,6 +3,7 @@
 // 偏好里存的选择认不得的丢掉。数据源清单是服务报的形状，不连服务（只看挑中哪一个，不取表）。
 import { CAPABILITY_IDS, describeDataset, CN_INDICES, type SourceInfo } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { newConnection, openSourceIds } from './connection'
 import { serviceSources } from './service-sources'
 import { datasetCandidates, datasetProvider, decodeDatasetChoices } from './sources'
 
@@ -19,7 +20,7 @@ function info(id: string, bars: boolean): SourceInfo {
       bars || capability === 'query' ? { ok: true } : { ok: false, reason: { code: 'source_unsupported', text: '-' } }
   return {
     id,
-    venues: ['sse', 'szse', 'bse'],
+    venues: ['XSHG', 'XSHE', 'BJSE'],
     name: id === 'ashare' ? 'A-share public data' : 'My indices',
     scope: '',
     note: '',
@@ -30,7 +31,32 @@ function info(id: string, bars: boolean): SourceInfo {
   }
 }
 
-afterEach(() => serviceSources.set([]))
+afterEach(() => {
+  serviceSources.set([])
+  openSourceIds([])
+})
+
+describe('自定义数据源跟连接走（#1658）', () => {
+  const row = (on: boolean) => ({
+    ...newConnection({ id: 'c1', provider: 'custom', name: 'Mine', fields: { source: 'my-indices' } }),
+    on,
+  })
+
+  it('断开后数据层不再选它，连上又选它；选定了来源的也一样', () => {
+    serviceSources.set([info('my-indices', false)])
+    const pick = { 'cn.indices': 'service:my-indices' }
+    expect(datasetProvider('cn.indices', openSourceIds([row(true)]))?.source).toBe('service:my-indices')
+    expect(datasetProvider('cn.indices', openSourceIds([row(false)]))).toBeNull()
+    expect(datasetProvider('cn.indices', openSourceIds([row(false)]), pick)).toBeNull()
+    expect(datasetCandidates('cn.indices', openSourceIds([row(false)])).map((item) => item.usable)).toEqual([false])
+    expect(datasetProvider('cn.indices', openSourceIds([row(true)]), pick)?.source).toBe('service:my-indices')
+  })
+
+  it('没有连接行管着的只供表格的源（A 股公开数据那类）照旧服务报了就能用', () => {
+    serviceSources.set([info('my-indices', false)])
+    expect(datasetProvider('cn.indices', openSourceIds([]))?.source).toBe('service:my-indices')
+  })
+})
 
 describe('数据集选来源', () => {
   it('自动：有行情的数据源没连上就跳过，用下一个；连上了用服务顺序里的第一个', () => {

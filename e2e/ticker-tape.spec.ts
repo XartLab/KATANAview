@@ -5,7 +5,7 @@ import { FIXED_TIME, openPanel, setTime } from './support'
 // 跑马灯（#707）：一个放了三个模拟品种的自选列表。条上能看到这三个代码与价格；把时间往后拨，价格跟着变；
 // 点一个品种，同一联动组的图换到它；条在滚（指针移开时轨道的位移在变），指针停在条上时停住；没有连接时是空态。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM']
 const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
 
 /** 第一份列表（真的那份，读屏能读到）里的品种。 */

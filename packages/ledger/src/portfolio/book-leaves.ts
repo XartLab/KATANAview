@@ -14,8 +14,9 @@ import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money.
 // 台账里没有策略、没有交收规则、没有汇率：这三处各留一个注入点（strategyOf、sellable、不跨币种求和），不猜（决策记录 0005）。
 
 /** 模拟账户的标：模拟盘（PAPER）与回放账户（SIM）。手工、导入、实盘账户没有。不可皮肤化（portfolio.md §3）。 */
-export type SimTag = 'PAPER' | 'SIM'
-const SIM_TAGS: Partial<Record<AccountSource, SimTag>> = { sim: 'PAPER', replay: 'SIM' }
+export type SimTag = 'PAPER' | 'SIM' | 'LIVE'
+/** 账户牌（#1459）：模拟 PAPER、回放 SIM、实盘 LIVE；手工与导入的账户不带牌。 */
+const SIM_TAGS: Partial<Record<AccountSource, SimTag>> = { sim: 'PAPER', replay: 'SIM', live: 'LIVE' }
 
 /** 账户短码：按建立的先后 A、B、C…Z、AA、AB…（不用颜色，颜色留给联动组）。 */
 export function accountCode(index: number): string {
@@ -30,7 +31,17 @@ export function accountCode(index: number): string {
 
 // ---- 叶行：一个账户的一个品种（对冲账户两条腿各一行） ----
 
-export type BookAccount = { id: string; index: number; code: string; name: string; sim: SimTag | null }
+export type BookAccount = {
+  id: string
+  index: number
+  code: string
+  name: string
+  sim: SimTag | null
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
+  /** 最近一次对账与交易所不符的品种。 */
+  mismatch: ReadonlySet<string>
+}
 
 export type BookLeaf = {
   id: string
@@ -121,7 +132,15 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
   const accounts = new Map<string, BookAccount>(
     input.accounts.map((account, index) => [
       account.id,
-      { id: account.id, index, code: accountCode(index), name: account.name, sim: SIM_TAGS[account.source] ?? null },
+      {
+        id: account.id,
+        index,
+        code: accountCode(index),
+        name: account.name,
+        sim: SIM_TAGS[account.source] ?? null,
+        stale: account.venue?.link === 'disconnected',
+        mismatch: new Set((account.venue?.mismatch ?? []).map((item) => item.instrument)),
+      },
     ]),
   )
   const flight = inflightByPair(input.liveOrders)

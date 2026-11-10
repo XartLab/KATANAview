@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
 import { bookChecksum, type RawLevel } from '../exchanges/okx/book.ts'
+import type { OkxTicker } from '../exchanges/okx/types.ts'
 import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,
@@ -112,7 +113,13 @@ function bookFrame(
 const ok = (data: unknown[]) => JSON.stringify({ code: '0', msg: '', data })
 const failure = () => JSON.stringify({ code: '50011', msg: 'Too Many Requests', data: [] })
 
-export async function startFakeOkx(): Promise<FakeOkx> {
+export type FakeOkxOptions = {
+  /** 24 小时行情；不给用 FAKE_TICKERS（别的测试用的那份）。体检的跨口径检查要行情与 K 线口径一致，自己给一份。 */
+  tickers?: Readonly<Record<'SPOT' | 'SWAP', readonly OkxTicker[]>>
+}
+
+export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOkx> {
+  const tickers = options.tickers ?? FAKE_TICKERS
   const requests: FakeRequest[] = []
   const subscriptions: FakeSubscription[] = []
   const books = new Map<string, Book>()
@@ -136,13 +143,24 @@ export async function startFakeOkx(): Promise<FakeOkx> {
       res.end(failure())
       return
     }
-    const privateReply = account.rest(req.method ?? 'GET', req.url ?? '/', req.headers)
-    if (privateReply) {
-      res.statusCode = privateReply.status
-      res.end(privateReply.text)
-      return
-    }
-    res.end(route(url.pathname, query))
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      const privateReply = account.rest(
+        req.method ?? 'GET',
+        req.url ?? '/',
+        req.headers,
+        Buffer.concat(chunks).toString('utf8'),
+      )
+      if (privateReply) {
+        // 没回话：掐断连接（客户端拿不到响应）
+        if (privateReply.drop) return void req.socket.destroy()
+        res.statusCode = privateReply.status
+        res.end(privateReply.text)
+        return
+      }
+      res.end(route(url.pathname, query))
+    })
   }
 
   function route(path: string, query: Record<string, string>): string {
@@ -150,7 +168,7 @@ export async function startFakeOkx(): Promise<FakeOkx> {
       case '/api/v5/public/instruments':
         return ok(FAKE_INSTRUMENTS.filter((item) => item.instType === query.instType))
       case '/api/v5/market/tickers':
-        return ok([...(FAKE_TICKERS[query.instType as 'SPOT' | 'SWAP'] ?? [])])
+        return ok([...(tickers[query.instType as 'SPOT' | 'SWAP'] ?? [])])
       case '/api/v5/public/open-interest':
         return ok([...FAKE_OPEN_INTEREST])
       case '/api/v5/market/candles':
@@ -293,6 +311,11 @@ export async function startFakeOkx(): Promise<FakeOkx> {
           topics.add(key(arg.channel, instId))
           send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
           // 真 OKX 订阅 books 先回一本整本（prevSeqId 是 -1）。
+          // mark-price（#407）：订阅后推一帧当前标记价（取同品种行情的最新价，没有就 60000）
+          if (arg.channel === 'mark-price') {
+            const last = [...(tickers.SWAP ?? []), ...(tickers.SPOT ?? [])].find((item) => item.instId === instId)?.last
+            send(socket, { arg, data: [{ instId, markPx: last ?? '60000', ts: String(Date.now()) }] })
+          }
           if (arg.channel === 'books') {
             const current = book(instId)
             send(socket, { arg, ...bookFrame(current, -1, 'snapshot', null, false) })

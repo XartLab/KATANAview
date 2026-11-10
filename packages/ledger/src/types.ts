@@ -57,6 +57,40 @@ export const MARGIN_MODES: readonly MarginMode[] = ['cross', 'isolated']
  */
 export type MarginSetting = { instrument: string; mode: MarginMode; leverage: number }
 
+/**
+ * 交易所账户（source 为 sim / live、由适配器经回报写入的那些）的通道状态与对账结果（#1459，决策记录 0006、0029）。
+ * 只由适配器写。link 由服务按账户通道的连接状态写（已连 / 断开），不用时间阈值；linkAt 只给人看「从什么时候起」。
+ * baselined：首次同步已做（交易所持仓与台账的差只在首次用「对账补齐」成交补上，之后不自动改）；
+ * hedge：交易所账户现在是双向持仓模式（成交没有方向腿，这一版不对账，持仓以交易所为准，界面写一行说明）；
+ * mismatch：最近一次快照比对里与交易所不符的品种（数量是带符号的净持仓：多为正、空为负），没有不符是空数组。
+ * balances：交易所最近一次报来的余额与权益（#1660，照 NautilusTrader 的 AccountState），只存最新一份，不存历史（净值曲线另开票）；没报过是没有。
+ * 加这个字段不升格式版本（同 replay、margin）：没有它的账户读成「不是交易所账户」。
+ */
+export type VenueMeta = {
+  link: 'connected' | 'disconnected'
+  linkAt: number
+  baselined: boolean
+  hedge: boolean
+  mismatch: { instrument: string; ours: string; theirs: string }[]
+  balances?: VenueBalances | null
+  /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
+  level?: string
+}
+
+/** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
+export type VenueBalance = {
+  ccy: string
+  equity: string
+  /** 现金余额（不含浮动盈亏，账户表的「余额」列）。可选字段、不升格式版本（同 balances 本身）：旧库里的没有它，读成没报过（#1689）。 */
+  cash?: string
+  available: string
+  frozen: string
+  equityUsd: string
+}
+
+/** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
+export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }
+
 export type Account = Meta & {
   id: string
   name: string
@@ -73,6 +107,8 @@ export type Account = Meta & {
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
    */
   margin?: MarginSetting[] | null
+  /** 交易所账户的通道状态与对账结果（只由适配器写）；别的账户没有。 */
+  venue?: VenueMeta | null
   archivedAt: number | null
   createdAt: number
 }
@@ -94,6 +130,11 @@ export type InstrumentSpec = Meta & {
   contractSize: string
   /** 数量的最小步长，"0" 表示不校验。 */
   qtyStep: string
+  /**
+   * 比它小的持仓数量当 0（交易所的最小可交易量，#1702）：qtyStep 是 0（不校验）的交易所品种用它认零头。
+   * 可选字段、不升格式版本；没有就只按 qtyStep 认。
+   */
+  dustBelow?: string
   allowShort: boolean
 }
 

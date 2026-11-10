@@ -5,7 +5,7 @@ import { openPanel, setTime } from './support'
 // 模拟 A 股的开市时段（#455）：图表打开一只模拟 A 股，横轴上 11:30 后直接接 13:00，午休那一段没有柱也不留空；
 // 时间走到收盘后不再长新柱。时间固定在 2026-10-08（周四，国庆休市之后第一个交易日）上海时间，行情是时间的纯函数。
 
-const MAIN = '605990@sim'
+const MAIN = '605990.XSHG'
 const sh = (clock: string) => Date.parse(`2026-10-08T${clock}:00+08:00`)
 
 async function openChart(page: Page, time: number) {

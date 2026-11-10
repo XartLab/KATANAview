@@ -13,7 +13,7 @@ import { mistakeStats } from './mistake-stats'
 import { tripRows } from './trips-view'
 
 const spec = {
-  ref: 'BTCUSDT@binance',
+  ref: 'BTCUSDT.BINANCE',
   kind: 'linear',
   base: 'BTC',
   quote: 'USDT',
@@ -60,7 +60,7 @@ const trips = buildTrips(
     fill('f10', 'sell', '1', '103', T(5, 2)),
   ],
   spec,
-  { accountId: 'a1', instrument: 'BTCUSDT@binance' },
+  { accountId: 'a1', instrument: 'BTCUSDT.BINANCE' },
 )
 const tags = [
   { id: 'chase', name: '追高' },

@@ -34,9 +34,26 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
-import { OkxApiError, type OkxFailureCategory, type OkxPrivateRest } from './rest.ts'
+import {
+  identityOf,
+  incrementOf,
+  isHedge,
+  reportedBalances,
+  snapshotOf,
+  type ExchangeLedgerSink,
+  type MetaByRef,
+} from './ledger-sink.ts'
+import {
+  OkxApiError,
+  failureField,
+  type OkxFailureCategory,
+  type OkxFailureField,
+  type OkxPrivateRest,
+} from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
-import type { OkxPrivatePush } from './types.ts'
+import type { OkxTradeRest } from '../trade/rest.ts'
+import type { OkxAlgoPushRaw, OkxPrivatePush } from './types.ts'
+import type { ReportedAlgo } from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
@@ -45,7 +62,7 @@ import type { OkxPrivatePush } from './types.ts'
 // 实盘连接只存、只验，不开账户通道（实盘账户什么时候开放还没定，#1455）。
 //
 // 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
-//   1. WebSocket 登录并订上 account / positions / orders 三个频道（okx-api 管登录、心跳、断线重连与重订）；
+//   1. WebSocket 登录并订上 account / positions / orders / orders-algo 四个频道（okx-api 管登录、心跳、断线重连与重订）；
 //   2. 三个频道都订上之后，用 REST 读全量（配置、余额、持仓、在途与近期委托、近期成交）——先订后读，推送与快照之间不会漏；
 //      读的这段时间里到的推送先排着，读完按「更新时间较新的覆盖」合进去；
 //   3. 发整体快照给所有订阅者，之后每条推送变成增量事件；
@@ -54,6 +71,8 @@ import type { OkxPrivatePush } from './types.ts'
 // 密钥被拒（无效、环境不符、口令错、签名错……）：状态是 rejected（对外是 not_configured 加原因），停掉会话不再重试；行情不受影响。
 // 外部下单：委托的 tag 不是我们的（wire/account.ts 的 KATANA_ORDER_TAG）就标 external，并发一条告警；只检测，不拦截。
 // 持仓模式：读 account/config；净持仓和双向持仓都支持，只显示当前是哪种；读到认不得的值才在 trading 能力里写原因，**不改**。
+// 台账（#1459）：交易模块给了回报入口（attachLedger）就把账户、委托、成交、持仓对齐经它写进台账（网关是台账唯一的写者，这里只交数据）：
+// 每次整体快照写一次，推送的增量只写委托与成交；账户通道掉线或断开就把账户标「断开」（记录保留，决策 4、9），连上再标回来。
 // 没有任何写：REST 客户端只暴露读（rest.ts），这里也没有别的出口。
 
 export type AccountLink =
@@ -95,11 +114,14 @@ export class ConfigureError extends Error {
   readonly code: ConnectionFailure
   /** 给界面看的原因（HTTP 回答里的 message）；Error 自己的 message 是它的中文源文。 */
   readonly text: Text
-  constructor(code: ConnectionFailure, text: Text) {
+  /** 交易所的错误码、指向的字段与原话（有就带上，#1650）。 */
+  readonly extra: { code?: string; field?: OkxFailureField | null; detail?: string }
+  constructor(code: ConnectionFailure, text: Text, extra: ConfigureError['extra'] = {}) {
     super(textOf(text))
     this.name = 'ConfigureError'
     this.code = code
     this.text = text
+    this.extra = extra
   }
 }
 
@@ -108,8 +130,8 @@ export class ConfigureError extends Error {
  * 假 OKX 能复现每一类，实机上 OKX 真的回哪个码、什么文案，要用真密钥对着官方文档再看一遍。
  */
 export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message {
-  // error.message 是 OKX 给的原话（rest.ts 已脱敏），不翻译，放进占位符。
-  const detail = error.message
+  // 放进占位符、不翻译的 OKX 原话（rest.ts 已脱敏）；没有原话（网络、内部错误）才用我们自己写的那句。
+  const detail = error.raw ?? error.message
   switch (error.category) {
     case 'rejected':
       return /*i18n*/ {
@@ -161,18 +183,32 @@ export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message
   }
 }
 
-/** 验证的结果。permissions 是 OKX 报的这把密钥的权限，warnings 在带交易或提现权限时有话说（本程序只读，别给多余的权限）。 */
+/** 验证的结果。permissions 是 OKX 报的这把密钥的权限，warnings 在带提现权限（泄露后能转走钱）或没有交易权限（只能看、不能下单）时有话说（#407）。 */
 export type Verdict =
-  | { ok: true; permissions: string[]; warnings: Message[] }
-  | { ok: false; error: ConnectionFailure; message: Message }
+  | { ok: true; uid: string; permissions: string[]; warnings: Message[] }
+  | {
+      ok: false
+      error: ConnectionFailure
+      message: Message
+      code?: string
+      field?: OkxFailureField | null
+      detail?: string
+    }
 
-const PERMISSION_WARNING: Message = /*i18n*/ {
-  id: 'service.okx.permissionWarning',
-  message: '这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币',
+const WITHDRAW_WARNING: Message = /*i18n*/ {
+  id: 'service.okx.withdrawWarning',
+  message: '这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉',
+}
+const READ_ONLY_NOTE: Message = /*i18n*/ {
+  id: 'service.okx.readOnlyNote',
+  message: '只能看，不能下单：要下单请给这把密钥加「交易」权限',
 }
 
 export function permissionWarnings(permissions: readonly string[]): Message[] {
-  return permissions.some((item) => item === 'trade' || item === 'withdraw') ? [PERMISSION_WARNING] : []
+  return [
+    ...(permissions.includes('withdraw') ? [WITHDRAW_WARNING] : []),
+    ...(permissions.includes('trade') ? [] : [READ_ONLY_NOTE]),
+  ]
 }
 
 /** 列表里的一行：元数据加现状，没有密钥的任何片段。 */
@@ -190,6 +226,11 @@ export type ConnectionStatus = {
   connected: boolean
   /** 账户通道现在被哪个连接占着（连上了但没轮到的那些才有）。 */
   heldBy?: string
+  /**
+   * 这个连接对应的 OKX 账户 uid（#1670）：界面按它把台账里的交易所账户（ref 是 okx:<uid>:<env>）对回连接，表格里显示连接的名字。
+   * 来自这一次服务运行里验过密钥（保存）或连上账户通道时读到的；服务重启后、还没验过也没连过的连接没有。
+   */
+  uid?: string
   /** 只有接着的那个读得到。 */
   config: AccountState['config']
   warnings: Message[]
@@ -201,6 +242,10 @@ export type OkxAccountManager = {
   /** 能力或状态变了通知（适配器据此重发数据源清单）；返回取消订阅函数。 */
   watch(listener: () => void): () => void
   feed: AccountFeed
+  /** 账户通道连着时的交易会话（OKX 场所下单用，#407）：哪个账户、密钥有什么权限、写接口；没连着是 null。 */
+  tradeSession(): { uid: string; permissions: readonly string[]; rest: OkxTradeRest } | null
+  /** 接上台账的回报入口（交易模块造好以后调；账户通道已经连着就马上补一次快照）。只接一次。 */
+  attachLedger(sink: ExchangeLedgerSink): void
   status(): AccountStatus
   /** 开始：有已存的模拟盘连接就连。只调一次。 */
   start(): void
@@ -226,10 +271,14 @@ export type OkxAccountManagerOptions = {
   vault: SecretVault
   makeRest(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateRest
   makeStream(credentials: OkxCredentials): OkxPrivateStream
+  /** 下单用的写接口（#407）；不给就是只读账户，trading 能力说明原因。 */
+  makeTrade?(credentials: OkxCredentials, env: ConnectionEnv): OkxTradeRest
   now?: () => number
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
   log?: (message: string) => void
+  /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
+  metas?: () => Promise<MetaByRef>
 }
 
 const FILL_PAGE = 100
@@ -243,9 +292,13 @@ export const NOT_CONNECTABLE: Message = /*i18n*/ {
 }
 const NOT_CONFIGURED: Message = /*i18n*/ { id: 'service.okx.notConfigured', message: '还没填 OKX 模拟盘密钥' }
 const TRADING_OFFLINE: Message = /*i18n*/ { id: 'service.okx.tradingOffline', message: '账户没连上，不能下单' }
+const NO_TRADE_PERMISSION: Message = /*i18n*/ {
+  id: 'service.okx.noTradePermission',
+  message: '这把密钥没有交易权限，不能下单：到 OKX 的 API 管理里给它「交易」权限',
+}
 const TRADING_READ_ONLY: Message = /*i18n*/ {
   id: 'service.okx.tradingReadOnly',
-  message: '这一版账户只读，下单要等执行网关接上',
+  message: '这个账户通道没有下单接口',
 }
 
 export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxAccountManager {
@@ -268,7 +321,42 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     onStatus: (live: boolean, message?: Text) => void
   }>()
 
+  // 台账回报：账户通道上现在这个交易所账户（快照报过才有），断开时据它标「断开」
+  let ledgerSink: ExchangeLedgerSink | null = null
+  // 每个连接最近知道的账户 uid（保存时验过、连上时读到）；只在内存里，不进保险箱。
+  const uids = new Map<string, string>()
+  let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
+  const reportLink = (state: 'connected' | 'disconnected') => {
+    if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
+  }
+  // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序）；等的这段里通道断了或换了会话的，这一条作废。
+  let reportChain: Promise<void> = Promise.resolve()
+  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void) => {
+    const at = generation
+    reportChain = reportChain.then(async () => {
+      if (!ledgerSink || !options.metas) return
+      try {
+        const metas = await options.metas()
+        if (at !== generation || link !== 'live') return
+        write(ledgerSink, metas)
+      } catch (error) {
+        options.log?.(
+          `OKX 账户回报没写进台账（读不到品种目录）：${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    })
+  }
+  const reportSnapshot = () => {
+    const config = state.config
+    if (config && activeId !== null) uids.set(activeId, config.uid)
+    if (!ledgerSink || !config) return
+    reported = { uid: config.uid, env: 'demo', hedge: isHedge(config) }
+    const snapshotState = state
+    reportLater((sink, metas) => sink.snapshot(identityOf(config.uid, 'demo'), snapshotOf(snapshotState, metas, now())))
+  }
+
   let stopSession: (() => void) | null = null
+  let trade: OkxTradeRest | null = null
   let generation = 0
   let queue: Promise<unknown> = Promise.resolve()
 
@@ -286,9 +374,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function setLink(next: AccountLink, why?: Text) {
     const text = next === 'live' ? undefined : why
     const changed = link !== next || reason !== text
+    const wasLive = link === 'live'
     link = next
     reason = text
     if (!changed) return
+    if (wasLive && next !== 'live') reportLink('disconnected')
     if (next !== 'live') broadcastStatus()
     notify()
   }
@@ -344,11 +434,17 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       case 'live': {
         // 持仓模式认不得（不是净持仓也不是双向持仓）：说原因，不替用户改。
         const problem = state.config ? positionModeProblem(state.config) : null
+        const canTrade = trade !== null && (state.config?.permissions ?? []).includes('trade')
         return {
           account: { ok: true },
           trading: problem
             ? off('error', problem)
-            : { ok: false, reason: { code: 'source_unsupported', text: TRADING_READ_ONLY } },
+            : canTrade
+              ? { ok: true }
+              : trade === null
+                ? { ok: false, reason: { code: 'source_unsupported', text: TRADING_READ_ONLY } }
+                : // 只读的密钥不是故障：灯是灰的「不可用」，原因写在行里（同没有场所的账户）
+                  { ok: false, reason: { code: 'source_unsupported', text: NO_TRADE_PERMISSION } },
         }
       }
     }
@@ -508,6 +604,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const alive = () => id === generation && !closed
     const rest = options.makeRest(credentials, 'demo')
     const stream = options.makeStream(credentials)
+    trade = options.makeTrade?.(credentials, 'demo') ?? null
     let loading = false
     let again = false
     let streamUp = false
@@ -524,6 +621,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       stopSession?.()
       stopSession = null
       state = emptyAccountState()
+      trade = null
       setLink(
         'rejected',
         /*i18n*/ {
@@ -568,6 +666,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           failures = 0
           setLink('live')
           emit({ type: 'snapshot', state })
+          reportSnapshot()
           broadcastStatus()
           notify()
         } while (again && alive())
@@ -607,6 +706,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           },
         )
       }
+      // 条件单自己结束了（#1702）：不进账户状态（它不是普通委托），直接报给台账
+      if (push.kind === 'algo') return reportAlgos(push.data)
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
       if (link !== 'live' || loading) {
         buffered.push(push)
@@ -616,6 +717,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const { next, events } = applyPush(state, push)
       state = next
       for (const event of events) emit(event)
+      reportIncrement(events)
     })
 
     stopSession = () => {
@@ -624,10 +726,56 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     }
   }
 
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 委托备注是存档文字，不随界面语言变 */
+  const algoNote = (state: string): string =>
+    state === 'canceled' ? '交易所侧已撤销' : `OKX 条件单触发后没有下成单（${state}）`
+  /* oxlint-enable katana-i18n/no-cjk-literal */
+
+  /** 条件单推送：结束了的（撤销、触发后下单失败）报给台账，等触发与已触发的不用管（成交走 orders 频道）。 */
+  function reportAlgos(rows: readonly OkxAlgoPushRaw[]) {
+    const config = state.config
+    if (!ledgerSink || !config) return
+    const algos: ReportedAlgo[] = rows.flatMap((row) =>
+      row.algoClOrdId && (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
+        ? [
+            {
+              clientId: row.algoClOrdId,
+              state: row.state === 'canceled' ? ('canceled' as const) : ('rejected' as const),
+              at: Number(row.uTime) || Date.now(),
+              note: algoNote(row.state),
+            },
+          ]
+        : [],
+    )
+    if (algos.length === 0) return
+    const hedge = isHedge(config)
+    reportLater((sink) =>
+      sink.update(identityOf(config.uid, 'demo'), { algos, orders: [], fills: [], hedge, balances: null }),
+    )
+  }
+
+  /** 推送的增量：委托变化与成交写进台账（持仓不在这里比，见 venue-reports.ts）。 */
+  function reportIncrement(events: readonly AccountEvent[]) {
+    const config = state.config
+    if (!ledgerSink || !config) return
+    const orders = events.flatMap((event) => (event.type === 'orders' ? event.orders : []))
+    const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
+    // 余额推送只带变了的币种，台账存的是整份：把合并后的全部余额报过去
+    const balances = events.some((event) => event.type === 'balances') ? reportedBalances(state) : null
+    if (orders.length === 0 && fills.length === 0 && !balances) return
+    const hedge = isHedge(config)
+    reportLater((sink, metas) =>
+      sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas, balances)),
+    )
+  }
+
   function endSession() {
+    reportLink('disconnected')
+    reported = null
     generation += 1
     stopSession?.()
     stopSession = null
+    trade = null
     state = emptyAccountState()
   }
 
@@ -647,8 +795,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     message: '账户通道还没打开：在连接列表里点「连接」',
   }
 
-  /** 用户连上的模拟盘连接，先连的在前（只在内存里）。 */
+  /** 用户连上的模拟盘连接，先连的在前（只在内存里）；密钥还没存的连接也先记着（见 connect）。 */
   let wanted: string[] = []
+  const WANTED_ID = /^[a-z][a-z0-9-]{0,31}$/
+  const MAX_WANTED = 64
 
   /** 连上的模拟盘连接里最早的那个；没有是 null。 */
   const pickActive = (): string | null => {
@@ -724,10 +874,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
     const active = item.id === activeId
     const connected = wanted.includes(item.id)
+    const uid = uids.get(item.id)
     return {
       id: item.id,
       provider: item.provider,
       env: item.env,
+      ...(uid === undefined ? {} : { uid }),
       stored: 'ok',
       active,
       connected,
@@ -751,7 +903,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const rows = await options.makeRest(credentials, record.env).config()
       const config = rows[0] ? toConfig(rows[0]) : null
       if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
-      return { ok: true, permissions: config.permissions, warnings: permissionWarnings(config.permissions) }
+      return {
+        ok: true,
+        uid: config.uid,
+        permissions: config.permissions,
+        warnings: permissionWarnings(config.permissions),
+      }
     } catch (error) {
       // 不是我们造的 OkxApiError（rest.ts 已经把别的都换成它了）就当 other；文案再过一遍脱敏。
       const failure = error instanceof OkxApiError ? error : new OkxApiError('unknown', 'OKX 请求失败', 'other')
@@ -759,6 +916,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         ok: false,
         error: failure.category,
         message: redactMessage(describeFailure(failure, record.env), credentials),
+        // 错误码、指向的字段、OKX 原话（#1650）：界面按码写一句话并指到字段，认不出的码把原话折叠着给人看。
+        code: failure.code,
+        field: failureField(failure.code, failure.category),
+        ...(failure.raw === undefined ? {} : { detail: failure.raw }),
       }
     }
   }
@@ -791,6 +952,16 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         }
       },
     },
+    tradeSession() {
+      const config = state.config
+      if (link !== 'live' || !config || !trade) return null
+      return { uid: config.uid, permissions: config.permissions, rest: trade }
+    },
+    attachLedger(sink) {
+      if (ledgerSink || closed) return
+      ledgerSink = sink
+      if (link === 'live') reportSnapshot()
+    },
     status,
     start() {
       if (started || closed) return
@@ -806,7 +977,14 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         if (health.state !== 'ready') throw new ConfigureError('vault_unavailable', health.reason)
         // 先向 OKX 验一次：没过（被拒、权限不够、时间不对、IP 不在白名单、环境不符、连不上……）就别存。
         const verdict = await verify(record)
-        if (!verdict.ok) throw new ConfigureError(verdict.error, verdict.message)
+        if (!verdict.ok) {
+          const { code, field, detail } = verdict
+          throw new ConfigureError(verdict.error, verdict.message, {
+            ...(code === undefined ? {} : { code }),
+            ...(field === undefined ? {} : { field }),
+            ...(detail === undefined ? {} : { detail }),
+          })
+        }
         try {
           store.save(id, record)
         } catch (error) {
@@ -817,6 +995,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               : /*i18n*/ { id: 'service.okx.vaultWriteFailed', message: '保险箱写入失败' },
           )
         }
+        // 只存密钥不建台账账户：账户在第一次真正同步（连上后的第一份快照）时才进台账（#1660），保存之后、还没连的不出现在账户面板。
+        uids.set(id, verdict.uid)
         // 换密钥：它正连着的话，用新密钥重连；没连的只是存下，不打开通道。
         reselect(wanted.includes(id) ? id : undefined)
         const row = store.list().find((item) => item.id === id)
@@ -833,6 +1013,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }),
     connect(id) {
       const item = store.list().find((entry) => entry.id === id)
+      // 连接开着、密钥还没有（服务重启后保险箱在内存里，用户要重填）：先记下「要连」，密钥保存时（configure 里的 reselect）就打开账户通道
+      if (!item && WANTED_ID.test(id) && wanted.length < MAX_WANTED && !wanted.includes(id)) wanted = [...wanted, id]
       if (!item || item.state !== 'ok' || item.env !== 'demo') return null
       if (!wanted.includes(id)) wanted = [...wanted, id]
       reselect()
@@ -847,6 +1029,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     clear: (id) =>
       serial(async () => {
         store.remove(id)
+        uids.delete(id)
         wanted = wanted.filter((entry) => entry !== id)
         reselect()
       }),

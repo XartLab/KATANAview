@@ -2481,6 +2481,61 @@ button.kc-object-name:hover {
   min-height: 0;
   overflow: hidden;
 }
+.kc-dom-rows.is-trading {
+  cursor: pointer;
+}
+/* 盘口顶部的交易条（点价下单，#1700）：数量预设与数量框、持仓读数与平仓等按钮、不能下单的原因。 */
+.kc-dom-trade {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-dom-trade-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.kc-dom-trade-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-dom-trade-qty .k-btn[aria-pressed='true'] {
+  border-color: var(--ink-300);
+}
+.kc-dom-trade-input {
+  width: 84px;
+}
+.kc-dom-trade-position {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-dom-trade-position .is-up {
+  color: var(--pnl-up);
+}
+.kc-dom-trade-position .is-down {
+  color: var(--pnl-down);
+}
+.kc-dom-trade-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-dom-trade-hint.is-bad {
+  color: var(--pnl-down);
+}
 .kc-dom-canvas {
   position: absolute;
   inset: 0;
@@ -4160,14 +4215,24 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
 }
-/* 置灰的入口（平仓、撤单、SL/TP 设置）：看得见、点不动，悬停说为什么。 */
+/* 账户牌（#1459）：实盘用警示色，不和模拟、回放长得一样；「数据可能过期」是橙色提醒 */
+.kc-acc-badge.is-live,
+.kc-acc-stale {
+  color: var(--signal-amber);
+}
+/* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-300);
+  color: var(--ink-100);
   font: inherit;
   text-decoration: underline;
+  cursor: pointer;
+}
+.kc-dt-link.is-off,
+.kc-dt-link:disabled {
+  color: var(--ink-300);
   cursor: not-allowed;
 }
 .kc-dt-dot {
@@ -4186,6 +4251,11 @@ button.kc-object-name:hover {
 }
 .kc-dt-dot.is-rejected {
   background: var(--signal-red);
+}
+/* 待核实：发出后没收到交易所回话，琥珀色空心点区别于挂着 */
+.kc-dt-dot.is-unverified {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--signal-amber);
 }
 .kc-dt-foot {
   flex: none;
@@ -4329,6 +4399,10 @@ button.kc-object-name:hover {
 }
 .kc-pb-tag.is-sim {
   color: var(--signal-blue);
+}
+/* 实盘牌用警示色：真钱的账户不能和模拟、回放长得一样（#1459） */
+.kc-pb-tag.is-sim.is-live {
+  color: var(--signal-amber);
 }
 .kc-pb-row.is-leaf {
   color: var(--ink-200);

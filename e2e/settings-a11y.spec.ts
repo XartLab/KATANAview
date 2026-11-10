@@ -9,7 +9,7 @@ import { SIM1, openPanel } from './support'
 
 const LAYERS = [
   { id: 'rsi', ref: 'rsi', hidden: false },
-  { id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'SIM2USDT.P@sim', color: '#3c86d8' } },
+  { id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'SIM2USDT-PERP.SIM', color: '#3c86d8' } },
 ]
 
 async function openSettings(page: Page, kind: string, layers?: typeof LAYERS) {

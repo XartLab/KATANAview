@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReplayAccountInput } from '@katanaview/market/wire'
 import { D } from '@katanaview/ledger'
+import { parseSymbolRef } from '@katanaview/market'
 import type { Settings } from '../kit/types'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import type { DisplayZone } from '../../time/zone'
@@ -19,7 +20,7 @@ const numberOf = (settings: Settings, key: string, fallback: number): number => 
 /** 账户名：回放品种 + 回放起点（按这张图的时区写，开账户那一刻的），台账里一眼分得出是哪一次。 */
 export const accountNameOf = (instrument: string, start: number, zone?: DisplayZone): string =>
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 账户名写进台账，是写下去的数据，不随界面语言变（同台账备注的做法）
-  `回放 ${instrument.includes('@') ? instrument.slice(0, instrument.lastIndexOf('@')) : instrument} ${formatDateTimeOrDash(start, zone)}`
+  `回放 ${parseSymbolRef(instrument).code} ${formatDateTimeOrDash(start, zone)}`
 
 /**
  * 设置 → 开账户的输入。初始资金 0 是「不设」（报告里就没有权益和收益率）；佣金比例在设置里按百分数填（0.04 就是万四），这里除以 100。

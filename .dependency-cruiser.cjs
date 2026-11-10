@@ -166,9 +166,9 @@ module.exports = {
       name: 'okx-api-behind-interface',
       severity: 'error',
       comment:
-        'okx-api（第三方 SDK，#404）只在 packages/service/src/exchanges/okx/rest.ts 与 stream.ts（公开行情，免密钥）和 exchanges/okx/account/rest.ts 与 stream.ts（账户只读，#405，密钥只在这两个文件里）里引用，别处认我们自己的 OkxRest / OkxStream / OkxPrivateRest / OkxPrivateStream 接口：换库、换版本只动这四个文件，测试里也能换成假实现。' +
+        'okx-api（第三方 SDK，#404）只在 packages/service/src/exchanges/okx/rest.ts 与 stream.ts（公开行情，免密钥）、exchanges/okx/account/rest.ts 与 stream.ts（账户只读，#405，密钥只在这两个文件里）和 exchanges/okx/trade/rest.ts（下单、撤单、改单，#407，OKX 的写接口只在这一个文件里）里引用，别处认我们自己的 OkxRest / OkxStream / OkxPrivateRest / OkxPrivateStream 接口：换库、换版本只动这五个文件，测试里也能换成假实现。' +
         '公开行情那两个文件调用的方法另有测试守着（exchanges/okx/no-secrets.test.ts：只许公开行情的方法，没有密钥、账户、下单）；账户那两个文件由 exchanges/okx/account/no-orders.test.ts 守着（只有读，没有任何下单、撤单、改单的调用）。',
-      from: { pathNot: '^packages/service/src/exchanges/okx/(account/)?(rest|stream)\\.ts$' },
+      from: { pathNot: '^packages/service/src/exchanges/okx/((account/)?(rest|stream)|trade/rest)\\.ts$' },
       to: { path: 'node_modules/okx-api/' },
     },
     {
@@ -197,7 +197,8 @@ module.exports = {
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
       to: {
-        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|data/datafeed\\.ts$)',
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/datafeed\\.ts$)',
+        // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。

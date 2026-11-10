@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
-import type { Order, Trade } from '@katanaview/ledger'
+import type { Account, Order, Trade } from '@katanaview/ledger'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -71,6 +71,26 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.client.quote(account, PERP)).toBe('123')
     expect(env.client.ownQuote(account, PERP)).toBe('123')
     expect(env.client.ownQuote('不存在的账户', PERP)).toBeUndefined()
+  })
+
+  it('能否原地改单读网关报的场所能力：回放场所能改；QMT 场所报不能改，QMT 账户就不能改（#1702）', async () => {
+    env = await tradingEnv()
+    const id = await env.openReplay({ initialCash: '10000' })
+    const replay = env.ledger.queryAll({ kind: 'accounts' }).find((item) => (item as Account).id === id) as Account
+    expect(env.client.store.state.venues).toEqual([{ id: 'replay', source: 'replay', amend: true, state: 'ready' }])
+    expect(env.client.canAmend(replay)).toBe(true)
+    const qmt = { ...replay, source: 'sim', external: { provider: 'qmt', ref: 'qmt:1' } } as Account
+    const okx = { ...qmt, external: { provider: 'okx', ref: 'okx:1:demo' } } as Account
+    env.client.store.setState((state) => ({
+      ...state,
+      venues: [
+        { id: 'okx', source: 'sim', amend: true, state: 'ready' },
+        { id: 'qmt', source: 'sim', provider: 'qmt', amend: false, state: 'ready' },
+      ],
+    }))
+    expect(env.client.canAmend(qmt)).toBe(false)
+    expect(env.client.canAmend(okx)).toBe(true)
+    expect(env.client.canAmend({ ...okx, source: 'live' })).toBe(false)
   })
 
   it('服务换了一份库（epoch 变了）：镜像清空重来，不留旧记录', async () => {

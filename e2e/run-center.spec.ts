@@ -401,7 +401,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
   const opened = await page.evaluate(() =>
     window.panelHarness.execution.openReplayAccount({
       name: 'SIM-A',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
     }),
@@ -409,7 +409,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
   expect(opened).toMatchObject({ ok: true })
   // 引擎的实例 trend-btc 挂在这个回放账户上
   const [first] = defaultInstances()
-  fake.push(bridgeFrame({ instances: [{ ...first!, account: 'SIM-A', symbols: ['SIM1USDT.P@sim'] }] }))
+  fake.push(bridgeFrame({ instances: [{ ...first!, account: 'SIM-A', symbols: ['SIM1USDT-PERP.SIM'] }] }))
   const btc = row(page, 'trend-btc')
   await expect(btc).toContainText('SIM-A')
   // 账户的单经网关：额度旁写「下单前拦」，不再写「事后守」
@@ -429,7 +429,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
     type: 'order.submit',
     instance_id: 'trend-btc',
     client_order_id: client,
-    instrument: 'SIM1USDT.P@sim',
+    instrument: 'SIM1USDT-PERP.SIM',
     side: 'buy',
     order_type: 'limit',
     qty,

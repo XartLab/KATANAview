@@ -106,8 +106,10 @@ export function orderLines(
   /** 止盈止损要成交的价上的盈亏文字（按设置的单位）；没给或算不出，标签里还是写数量。 */
   project?: (price: number) => PnlText | null,
   qtyPlaces: number | null = null,
-  /** 能拖、能 ✕（回放账户）；false 只画（别的账户，改单要等网关接通，#716）。 */
+  /** 能拖、能 ✕（回放账户、能下单的交易所账户）；false 只画（手工、导入账户）。 */
   editable = true,
+  /** 交易所账户（#1700）：止盈止损子单交易所不让改价（OKX 要撤了重挂），只能点 ✕ 撤，不能拖。 */
+  exchange = false,
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
   for (const order of orders) {
@@ -127,7 +129,7 @@ export function orderLines(
         bodyTone: projected && projected.text !== '—' ? projected.tone : null,
         protection: exit?.protection === true,
         leg: exit?.leg ?? null,
-        draggable: editable,
+        draggable: editable && !(exchange && exit),
         align: 'left',
         chips: [],
         interactive: editable,
@@ -152,6 +154,8 @@ export type PositionLineOptions = {
   editable?: boolean
   /** 设置里的「反手按钮」。 */
   reverseButton?: boolean
+  /** 能不能从线上往外拖出止盈止损（回放账户能；交易所账户现在不能给已有持仓单独加，#1700）。默认能。 */
+  dragOut?: boolean
   /** 已经有止盈 / 止损委托的不再画占位块（线本身在图上）。 */
   hasTakeProfit?: boolean
   hasStopLoss?: boolean
@@ -188,7 +192,7 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     bodyTone: pnl?.tone ?? null,
     protection: false,
     leg: null,
-    draggable: editable ? 'out' : false,
+    draggable: editable && (options.dragOut ?? true) ? 'out' : false,
     align: 'right',
     chips,
     interactive: editable,
@@ -364,6 +368,8 @@ export type IdleTradeInput = {
   instrument: string
   /** 设置「成交与委托账户」：ALL_ACCOUNTS 或一个账户 id。 */
   account: string
+  /** 能下单的交易所账户号（#1700）：它们的委托线能拖、能 ✕；别的账户只画。 */
+  editable?: ReadonlySet<string>
   /** 设置「成交标记」「成交标签」。 */
   showFills: boolean
   labels: boolean
@@ -382,14 +388,25 @@ export function idleTradePlan(input: IdleTradeInput) {
   const picked = (id: string) => input.account === ALL_ACCOUNTS || input.account === id
   const active = new Set(input.accounts.filter((a) => a.archivedAt === null && picked(a.id)).map((a) => a.id))
   const lined = new Set(input.accounts.filter((a) => isPositionLineAccount(a) && picked(a.id)).map((a) => a.id))
+  const editable = input.editable ?? new Set<string>()
   const lines = input.withOrders
-    ? orderLines(
-        input.orders.filter((order) => lined.has(order.accountId)),
-        input.instrument,
-        undefined,
-        input.qtyPlaces,
-        false,
-      )
+    ? [
+        ...orderLines(
+          input.orders.filter((order) => lined.has(order.accountId) && !editable.has(order.accountId)),
+          input.instrument,
+          undefined,
+          input.qtyPlaces,
+          false,
+        ),
+        ...orderLines(
+          input.orders.filter((order) => lined.has(order.accountId) && editable.has(order.accountId)),
+          input.instrument,
+          undefined,
+          input.qtyPlaces,
+          true,
+          true,
+        ),
+      ]
     : []
   const trips = input.showFills ? input.trips.filter((trip) => active.has(trip.accountId)) : []
   const markers = input.showFills

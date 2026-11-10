@@ -602,7 +602,7 @@ export function LiveChart({
 
 /** 导出的文件名（截图、导出数据共用）：品种、周期、导出的时刻。 */
 const exportName = (ctx: PanelContext, extension: string) =>
-  `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${formatFileStamp(Date.now())}.${extension}`
+  `${(ctx.instance.symbol ?? 'chart').replace(/\//g, '_')}-${String(ctx.settings.timeframe)}-${formatFileStamp(Date.now())}.${extension}`
 
 /** 截图照 TradingView：整张图（含坐标轴与十字线层）存成 PNG。 */
 export function saveScreenshot(ctx: PanelContext) {

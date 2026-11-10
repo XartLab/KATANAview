@@ -6,7 +6,7 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 // 分析组件（决策记录 0011）：两份内置工具接模拟行情，2026-10-08 03:00 UTC 这一刻的数。时间固定时模拟行情不动，画面每次一样；
 // 「数跟着行情变」那一条把时间往后拨，看读数换了。点表里一行，面板发出换品种（联动组跟着换）。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
 const readout = (page: Page, label: string) =>
   page.locator('.kc-an-readout').filter({ hasText: label }).locator('.kc-an-readout-value')

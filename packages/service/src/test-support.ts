@@ -132,7 +132,7 @@ export const closedWith = (ws: WebSocket) =>
 /** 换票据、连上，并把这条 ws 接成前端一侧的链路（和以后浏览器里的 service-link 同一个核心）。received 是除数据帧以外收到的帧。 */
 export async function connectLink(port: number, origin: string, token: string) {
   const ticket = await getTicket(port, origin, token)
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v5', `ticket.${ticket}`], {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v6', `ticket.${ticket}`], {
     headers: { Origin: origin },
   })
   const core: LinkCore = createLinkCore((text) => ws.send(text))

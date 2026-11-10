@@ -7,6 +7,7 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
+import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
@@ -15,8 +16,13 @@ import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
+import { createQmtManager } from './exchanges/qmt/manager.ts'
+import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
+import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
-import { createServiceHistoryCache } from './history-store.ts'
+import { createServiceHistoryCache } from './warehouse/service-cache.ts'
+import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
@@ -25,6 +31,8 @@ export type ProductionOptions = {
   vault: SecretVault
   dataDir: string | undefined
   log: (text: string, error?: unknown) => void
+  /** 桌面外壳起服务时就读到的系统代理（#1609）；没有外壳是 undefined。 */
+  systemProxy?: string | null
 }
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
@@ -33,11 +41,21 @@ export type ProductionSources = {
   historyControl: HistoryCacheControl
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
+  connectionList: ConnectionListAdmin
   dataSources: DataSourceAdmin
+  /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
+  network: Network
 }
 
-export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
-  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
+export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
+  const network = createNetwork({
+    ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
+    vault,
+    hostProxy: systemProxy ?? null,
+    log,
+  })
+  const history = createServiceHistoryCache(dataDir, log)
+  const { cache: historyCache, control: historyControl } = history
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
   const tokens = createSourceTokens(vault)
@@ -48,33 +66,60 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     log,
   })
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
+  const qmt = createQmtManager({ vault, log: (message) => log(message) })
   const sources = createLiveSources({
     custom,
     vault,
+    network,
     historyCache,
+    onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache }),
+      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
     trading: dataDir
-      ? (scope) =>
-          createTrading({
+      ? (scope, venues) => {
+          const made = createTrading({
             scope,
+            venues: [...venues, ...qmtVenueFactories(qmt)],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
             log,
           })
+          qmt.attachLedger(made.reports)
+          return made
+        }
       : undefined,
   })
+  const closeSources = sources.close
+  sources.close = () => {
+    qmt.close()
+    closeSources()
+  }
+  const account = sources.account
   return {
     sources,
     historyControl,
     credentials: () => tokens.admins(custom),
-    connections: sources.connections,
+    connections: composeConnectionAdmin(
+      sources.connections,
+      createQmtConnectionAdmin(qmt, () => vault.status()),
+    ),
+    connectionList: createConnectionList({
+      dataDir,
+      channel: {
+        connections: () => [...(account?.connections() ?? []), ...qmt.connections()],
+        connect: (id) => qmt.connect(id) ?? account?.connect(id) ?? null,
+        disconnect: (id) => qmt.disconnect(id) ?? account?.disconnect(id) ?? null,
+      },
+      log,
+    }),
     dataSources: createDataSourceAdmin(custom, tokens),
+    network,
   }
 }

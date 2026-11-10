@@ -14,7 +14,7 @@ import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, t
 import { providerFor, queryCustom } from './query.ts'
 
 /** 标准数据集现在都是 A 股的（cn.*），按配置接的连接供沪、深、北三个交易所。 */
-const CN_VENUES = ['sse', 'szse', 'bse']
+const CN_VENUES = ['XSHG', 'XSHE', 'BJSE']
 
 const unsupported: Capability = {
   ok: false,

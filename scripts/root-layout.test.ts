@@ -22,6 +22,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'THIRD_PARTY_NOTICES.md': '第三方源码与许可证清单',
   'AGENTS.md': 'Agent 工作指南（单一来源）',
   'CLAUDE.md': 'Claude Code 入口，只导入 AGENTS.md',
+  bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 pnpm 工作区',
   // 变更记录与仓库元数据
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',

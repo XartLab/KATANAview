@@ -17,6 +17,7 @@ import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
   SIM_TAG_HINT,
+  SIM_TAG_NAME,
   bookView,
   buildBook,
   groupIds,
@@ -142,7 +143,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       rows.flatMap((row) => row.legs),
       action,
       accountMap,
-      { accountId: replayId },
+      { accountId: replayId, tradable: (account) => host.execution.tradable(account) },
     )
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
   useEffect(() => {
@@ -173,7 +174,18 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     }
     if (oneTap) {
       void runClose(host.execution, action, plans).then(({ result, sent }) =>
-        setNotice(result.ok ? { text: sentText(action, sent), bad: false } : { text: result.message, bad: true }),
+        setNotice(
+          result.ok
+            ? {
+                text: sentText(
+                  action,
+                  sent,
+                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
+                ),
+                bad: false,
+              }
+            : { text: result.message, bad: true },
+        ),
       )
       return
     }
@@ -236,6 +248,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     <LedgerFrame ctx={ctx}>
       {input.accounts.length === 0 ? (
         <NoAccountsHint />
+      ) : tree.totals.rows === 0 && input.accounts.every((account) => account.venue != null) ? (
+        // 只有交易所账户：仓位以交易所为准，不许手工补录（#1459 决定 5），不给补录按钮（#1689）。
+        <PanelState title={t`这个账户现在没有持仓`} />
       ) : tree.totals.rows === 0 ? (
         <PanelState
           title={t`现在没有仓位`}
@@ -272,7 +287,12 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
                   title={account.sim ? t`${account.name}（${i18n._(SIM_TAG_HINT[account.sim])}）` : account.name}
                 >
                   <span className="kc-pb-acc">{account.code}</span>
-                  {account.sim && <span className="kc-pb-tag is-sim">{account.sim}</span>}
+                  {account.sim && (
+                    <span className={`kc-pb-tag is-sim${account.sim === 'LIVE' ? ' is-live' : ''}`}>
+                      {i18n._(SIM_TAG_NAME[account.sim])}
+                    </span>
+                  )}
+                  {account.stale && <span className="kc-pb-tag is-warn">{t`数据可能过期`}</span>}
                 </span>
               ))}
             </span>

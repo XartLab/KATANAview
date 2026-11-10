@@ -44,6 +44,14 @@ export const startsExpanded = (view: BookView): boolean => view === 'symbolAccou
 export const SIM_TAG_HINT: Record<SimTag, MessageDescriptor> = {
   PAPER: msg({ message: '模拟账户，不是实盘', context: 'tooltip' }),
   SIM: msg({ message: '回放账户，用历史行情撮合，不是实盘', context: 'tooltip' }),
+  LIVE: msg({ message: '实盘账户：交易所的真实账户', context: 'tooltip' }),
+}
+
+/** 账户牌的字（#1459）：模拟、回放、实盘三种分开写，不混。 */
+export const SIM_TAG_NAME: Record<SimTag, MessageDescriptor> = {
+  PAPER: msg({ message: '模拟', context: 'account badge' }),
+  SIM: msg({ message: '回放', context: 'account badge' }),
+  LIVE: msg({ message: '实盘', context: 'account badge' }),
 }
 
 export const NO_STRATEGY = msg`未归属`
@@ -74,7 +82,12 @@ export type BookRow = {
   note: string
   /** 「×3 账户」「×2 品种」这样的折叠计数。 */
   count: string | null
-  sim: SimTag | 'mixed' | null
+  /** 账户牌：单一来源写它的牌；分组里混了几种写 mixed（含模拟 / 回放）或 mixedLive（含实盘）。 */
+  sim: SimTag | 'mixed' | 'mixedLive' | null
+  /** 交易所账户的账户通道断开：数据可能过期（分组行：有一个就算）。 */
+  stale: boolean
+  /** 最近一次对账与交易所不符（分组行：有一个就算）。 */
+  mismatch: boolean
   /** 这一行对应单个品种（品种分组行、叶行），点它可以让联动的图换品种。 */
   instrument: string | null
   /** 有符号数量；非品种的分组行加不出有意义的总量，是 null。 */
@@ -153,6 +166,7 @@ const accountCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) 
 function simOf(leaves: readonly BookLeaf[]): BookRow['sim'] {
   const tags = new Set(leaves.map((leaf) => leaf.account.sim))
   if (tags.size === 1) return [...tags][0]
+  if (tags.has('LIVE')) return 'mixedLive'
   return [...tags].some((tag) => tag !== null) ? 'mixed' : null
 }
 
@@ -228,6 +242,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     ...own,
     count: null,
     sim: leaf.account.sim,
+    stale: leaf.account.stale,
+    mismatch: leaf.account.mismatch.has(leaf.instrument),
     instrument: leaf.instrument,
     qty: leaf.qty,
     avail: leaf.avail,
@@ -301,6 +317,8 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
     expanded: false,
     ...titles,
     sim: simOf(leaves),
+    stale: leaves.some((leaf) => leaf.account.stale),
+    mismatch: leaves.some((leaf) => leaf.account.mismatch.has(leaf.instrument)),
     instrument: underSymbol ? first.instrument : null,
     ...total,
     showCurrency,

@@ -29,7 +29,7 @@ import { textOf } from '../i18n/text'
 // 服务一侧用市场包真的 ChannelServer（内存传输，帧过一遍 JSON），数据是模拟市场；一致性（线上与直连逐项相等）由市场包的测试管。
 
 const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 
 const clock: ServiceClock & { set(now: number): void } = (() => {
   let now = START
@@ -44,7 +44,7 @@ function info(without: readonly CapabilityId[] = [], patch: Partial<SourceInfo> 
       : { ok: true }
   return {
     id: 'sim',
-    venues: ['sim'],
+    venues: ['SIM'],
     name: '模拟行情',
     scope: '开发与测试',
     note: '确定性的模拟市场',
@@ -134,7 +134,7 @@ describe('能力声明变成数据源', () => {
     const source = sources.get(`${SERVICE_PREFIX}sim`)!
     expect(source).toMatchObject({
       id: 'service:sim',
-      venues: ['sim'],
+      venues: ['SIM'],
       scope: '开发与测试',
       firstTime: 1_672_531_200_000,
       replay: false,
@@ -292,7 +292,7 @@ describe('回放同步', () => {
     sources.set([info()])
     setReplay(replayOf())
     const replay = sources.replaySource('service:sim', 3, clockOf)!
-    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venues: ['sim'], replay: true })
+    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venues: ['SIM'], replay: true })
     expect(textOf(replay.name)).toBe('回放')
     expect(sources.replaySource('service:sim', 3, clockOf)).toBe(replay)
     // 同步的参数是服务端校验严格的那几项。

@@ -47,7 +47,7 @@ describe('流动性统计的模型', () => {
   })
 
   it('跟模拟市场对得上：24 个半小时每分钟一本，每本都算得出两侧；实时这本跟同一刻的历史差不出档宽的误差', async () => {
-    const symbol = 'SIM1USDT.P@sim'
+    const symbol = 'SIM1USDT-PERP.SIM'
     const feed = createSimFeed({ now: () => NOW, every: () => () => {} })
     const { group, depth } = bandGrouping(60_000, 0.1)
     const start = LAST - WINDOW * BUCKET_MS

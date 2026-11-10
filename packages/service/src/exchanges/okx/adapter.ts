@@ -67,6 +67,8 @@ export type OkxAdapterOptions = {
   account?: AccountPort
   /** 历史行情的块缓存（#394 PR 5）：给了，回放取过的历史存下来，同一段第二次不再发请求。 */
   historyCache?: HistoryCache
+  /** 行情连接断了又重连上（不是第一次连上）：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
+  onReconnect?: () => void
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
   directoryTtlMs?: number
   /** 盘口重订的退避（测试里给 0）。 */
@@ -124,7 +126,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   })
   const stopLink = stream.onLink((state) => {
     const changed = linkState !== state
+    const reconnected = linkState === 'down' && state === 'up'
     linkState = state
+    if (reconnected) options.onReconnect?.()
     for (const listener of linkListeners) listener(state)
     if (changed) for (const listener of infoListeners) listener()
   })
@@ -298,7 +302,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       }
       let oldest = Number.POSITIVE_INFINITY
       for (const row of page) {
-        const parsed = toBar(row)
+        const parsed = toBar(row, meta)
         if (!parsed) continue
         oldest = Math.min(oldest, parsed.time)
         if (query.start !== undefined && parsed.time < query.start) {
@@ -430,7 +434,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             stops.push(
               stream.subscribe({ channel: candleChannel(bar), instId: meta.instId }, (push) => {
                 if (pushFailure(push, onStatus) || push.kind !== 'data') return
-                emit(push.data.flatMap((row) => (Array.isArray(row) ? (toBar(row as string[]) ?? []) : [])))
+                emit(push.data.flatMap((row) => (Array.isArray(row) ? (toBar(row as string[], meta) ?? []) : [])))
               }),
               // 断线重连之后补上断线期间的 K 线（至少从最后一根起）。
               trackLink(onStatus, () => {

@@ -4,6 +4,7 @@ import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/legibl
 import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from './dom-model'
+import { CANCEL_ZONE } from './dom-orders'
 
 // 市场深度的画法：Canvas2D，一次把看得见的行画完。版式照 OpenMarket 的 Order Book DOM 截图（2026-10-06 读自其用户指南）：
 // - 六列等宽；卖单在买一上方、条贴着 Asks 列左边往右长；买单在下方、条贴着 Bids 列右边往左长；数字压在条上、右对齐到列宽 60% 处。
@@ -31,6 +32,7 @@ export type DomColumnId =
   | 'volume'
   | 'last'
   | 'changes'
+  | 'mine'
   | 'combined'
   | 'inside'
   | 'above'
@@ -42,6 +44,7 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'sells',
   'asks',
   'delta',
+  'mine',
   'volume',
   'last',
   'changes',
@@ -141,6 +144,12 @@ export type DrawOptions = {
   format?: AmountFormat
   /** 中心线：画在第 row 行的上沿；不给不画。 */
   center?: (CenterLine & { row: number }) | null
+  /** 点价下单（#1700）：指针停在哪一档（整行淡淡提亮）、正在拖的委托（原位变淡）与拖到的那一档（画一个虚边的影子）。 */
+  trade?: {
+    hover: number | null
+    dragging: ReadonlySet<string>
+    ghost: { index: number; qty: number; buy: boolean } | null
+  } | null
 }
 
 /** 中心线（ATAS 的 Center Line：Show / Width / Color）；颜色空串用主题的次要文字色。 */
@@ -175,6 +184,12 @@ export function drawDom(
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
+    if (options.trade && options.trade.hover === row.index) {
+      g.globalAlpha = 0.1
+      g.fillStyle = palette.text
+      g.fillRect(0, y, width, rowHeight)
+      g.globalAlpha = 1
+    }
     for (const column of columns) {
       const { x, width: span } = column
       const textAt = x + span * 0.6
@@ -223,6 +238,9 @@ export function drawDom(
             })
           break
         }
+        case 'mine':
+          drawMine(g, row, x, y, span, rowHeight, palette, font, below, amountFormat, options.trade ?? null)
+          break
         case 'last':
           if (row.last)
             barredText(
@@ -344,6 +362,70 @@ export function drawDom(
     g.fillStyle = center.color || palette.muted
     g.fillRect(0, center.row * rowHeight - Math.floor(center.width / 2), width, center.width)
   }
+}
+
+/**
+ * 我们的挂单列（ATAS 的 My buy orders / My sell orders，[KB-cols]）：这一档有挂单就整格按买卖着色，写数量（止损单前面加 S），
+ * 最右边一截是撤单的叉；正在拖的原位变淡，拖到的那一档画一个虚边的影子。
+ */
+function drawMine(
+  g: Context2D,
+  row: DomRow,
+  x: number,
+  y: number,
+  span: number,
+  rowHeight: number,
+  palette: DomPalette,
+  font: string,
+  below: Rgb,
+  format: AmountFormat | undefined,
+  trade: NonNullable<DrawOptions['trade']> | null,
+) {
+  const cell = row.mine ?? null
+  const body = Math.max(0, span - CANCEL_ZONE)
+  if (trade?.ghost && trade.ghost.index === row.index) {
+    const color = trade.ghost.buy ? palette.buys : palette.sells
+    g.strokeStyle = color
+    g.setLineDash([3, 2])
+    g.lineWidth = 1
+    g.strokeRect(x + 1.5, y + 1.5, span - 3, rowHeight - 3)
+    g.setLineDash([])
+    barredText(
+      g,
+      formatAmount(trade.ghost.qty, format),
+      x + body / 2,
+      y + rowHeight / 2,
+      'center',
+      color,
+      font,
+      below,
+      null,
+    )
+  }
+  if (cell === null) return
+  const faded = trade !== null && cell.ids.every((id) => trade.dragging.has(id))
+  g.globalAlpha = faded ? 0.35 : 1
+  const both = cell.buy > 0 && cell.sell > 0
+  const parts = [
+    ...(cell.buy > 0 ? [{ value: cell.buy, color: palette.buys }] : []),
+    ...(cell.sell > 0 ? [{ value: cell.sell, color: palette.sells }] : []),
+  ]
+  parts.forEach((part, index) => {
+    const left = x + (both ? (index * body) / 2 : 0)
+    const width = both ? body / 2 : body
+    g.globalAlpha = faded ? 0.1 : 0.22
+    g.fillStyle = part.color
+    g.fillRect(left + 1, y + 1, width - 1, rowHeight - 2)
+    g.globalAlpha = faded ? 0.35 : 1
+    const label = `${cell.stop ? 'S ' : ''}${formatAmount(part.value, format)}`
+    barredText(g, label, left + width / 2, y + rowHeight / 2, 'center', part.color, font, below, {
+      left: left + 1,
+      right: left + width,
+      color: blend(parseColor(part.color) ?? below, 0.22, below),
+    })
+  })
+  barredText(g, '×', x + span - CANCEL_ZONE / 2, y + rowHeight / 2, 'center', palette.text, font, below, null)
+  g.globalAlpha = 1
 }
 
 type Bar = { left: number; right: number; color: Rgb }

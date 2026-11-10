@@ -4,7 +4,7 @@ import { openPanel } from './support'
 
 // 自选补齐（一）：Σ 汇总行、行样式（表格 / 标准行）、图标开关。断言用户看到的字：汇总行的数是表里那一列算出来的，点一下换统计。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
 const rows = (page: Page) => page.locator('.kc-wl-row')
 const sum = (page: Page) => page.locator('.kc-wl-sum')

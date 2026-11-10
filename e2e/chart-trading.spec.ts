@@ -43,7 +43,7 @@ async function openTradingChart(page: Page) {
   const account = await page.evaluate(async () => {
     const result = await window.panelHarness.execution.openReplayAccount({
       name: '图上交易',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',
@@ -100,7 +100,7 @@ test.describe('图上的回放交易', () => {
       ([id, price]) =>
         window.panelHarness.execution.place({
           account: id,
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           type: 'limit',
           qty: '1',

@@ -19,6 +19,7 @@ import {
   drawingSyncOf,
   emptyLayout,
   setDrawingSync,
+  WORKSPACE_VERSION,
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
@@ -39,6 +40,8 @@ import {
   type LocalServiceMonitor,
   type ServiceEndpoint,
 } from '../../src/connections/local-service'
+import { buildAccountNames, setAccountNames } from '../../src/connections/account-names'
+import { createConnectionVault } from '../../src/connections/connection-vault'
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
@@ -130,6 +133,7 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
+import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
@@ -238,7 +242,7 @@ drawingLayout.panes[0] = {
   activeWidgetIndex: 0,
 }
 const drawingStore = createStore<WorkspaceState>({
-  version: 1,
+  version: WORKSPACE_VERSION,
   activeWorkspaceId: 'harness',
   workspaces: [
     { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
@@ -338,6 +342,8 @@ const port: PaintPort = paintWorker ?? {
 // 跟应用一样：开发里 window.katanaPaint 读画图 Worker 里量的「标脏到画完」（docs/contributing/testing.md）。
 const paintClient = createPaintClient(port)
 Object.assign(window, { katanaPaint: paintClient })
+// 市场深度的画法交给页面里的测试用（e2e/dom-contrast.spec.ts 把真的 drawDom 画到一块真画布上读像素）：打包产物里不能像开发服务器那样动态引源码路径。
+Object.assign(window, { harnessDomDraw: domDraw })
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
   source: (id) => {
@@ -428,6 +434,7 @@ const store = createStore({
     soundEvents: DEFAULT_SOUND_EVENTS,
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
+    tradeAccount: '',
     closeMute: null,
     displayZone: initialZone,
     hotkeys: {},
@@ -556,6 +563,7 @@ const host: PanelHost = {
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
     const { connections } = store.state.prefs
@@ -1017,7 +1025,9 @@ function Search({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      onConnect={() => {}}
+      // 记下搜索窗要打开「连接」窗的哪种方式，测试读它（harness 里没有连接窗）。
+      onConnect={() => void ((window as any).searchConnect = { add: false })}
+      onAddConnection={(provider) => void ((window as any).searchConnect = { add: true, provider })}
       onFormula={() => {}}
       onRetry={(source) => loadDirectory(connections, true, source)}
       onFavorite={(base) => {
@@ -1103,6 +1113,8 @@ export type PanelHarness = {
   panelSymbol(symbol: string, id?: string): void
   /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
   setConnection(id: string, on: boolean): void
+  /** 照应用壳层的做法（shell/use-account-names.ts）：服务报的连接行（带 uid）加上给的连接，算出表格里交易所账户的显示名（#1670）。 */
+  publishAccountNames(connections: Parameters<typeof buildAccountNames>[0]): Promise<void>
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
@@ -1181,6 +1193,13 @@ const harness: PanelHarness = {
         newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
       ),
     })
+  },
+  publishAccountNames: async (accountConnections) => {
+    const endpoint = await (window as DiscoverWindow).katanaDiscover?.()
+    if (!endpoint) throw new Error('测试没给本机服务的地址（katanaDiscover）')
+    const result = await createConnectionVault(endpoint).list()
+    if (!result.ok) throw new Error(result.message)
+    setAccountNames(buildAccountNames(accountConnections, result.rows))
   },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
@@ -1282,7 +1301,7 @@ if (serviceMonitor)
       ready: () =>
         serviceLink.state().status === 'up' &&
         serviceSources.list().length > 0 &&
-        knownInstrument('SIM1USDT.P@sim') !== undefined,
+        knownInstrument('SIM1USDT-PERP.SIM') !== undefined,
     },
   })
 

@@ -9,7 +9,7 @@ import type { DataSource } from './source-types'
 export function quickConnectSource(sources: readonly DataSource[], connections: readonly string[]): DataSource | null {
   if (activeSources(connections).length > 0) return null
   const free = sources.filter((source) => !source.replay && !connections.includes(source.id))
-  return free.find((source) => source.venues.includes('sim')) ?? free[0] ?? null
+  return free.find((source) => source.venues.includes('SIM')) ?? free[0] ?? null
 }
 
 /** 连上之后该看哪个品种：它品种目录里的第一个；目录空着或取失败返回 null（用户再自己选）。 */

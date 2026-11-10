@@ -47,7 +47,7 @@ describe('图上的交易范围', () => {
     const { host, ctx } = await menuEnv()
     expect(tradeScopeNow(host, ctx)).toMatchObject({ instrument: PERP })
     expect(tradeScopeNow(host, { ...ctx, instance: { ...ctx.instance, id: 'other' } } as PanelContext)).toBeNull()
-    expect(tradeScopeNow(host, { ...ctx, instance: { ...ctx.instance, symbol: 'X@sim' } } as PanelContext)).toBeNull()
+    expect(tradeScopeNow(host, { ...ctx, instance: { ...ctx.instance, symbol: 'X.SIM' } } as PanelContext)).toBeNull()
     setReplay(null)
     expect(tradeScopeNow(host, ctx)).toBeNull()
   })

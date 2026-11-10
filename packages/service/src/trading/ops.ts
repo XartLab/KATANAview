@@ -24,7 +24,7 @@ import {
   relaxWindow,
   type RiskAction,
 } from '@katanaview/execution'
-import type { Venue } from '@katanaview/execution/venues'
+import type { Venue, VenueFactory } from '@katanaview/execution/venues'
 import {
   ENGINE_ORDER_CHECKS,
   type EngineOrderCheck,
@@ -56,7 +56,9 @@ import {
   type TradingState,
   type TradingWatchItem,
 } from '@katanaview/market/wire'
+import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
+import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
@@ -71,6 +73,8 @@ export type TradingOptions = {
   replayVenues: readonly string[]
   /** 包一层场所（测试里换成间谍）；产品入口不传。 */
   decorateVenue?: (venue: Venue) => Venue
+  /** 交易所场所的装配口（OKX，#407）：交给网关，由网关造、只有网关调。 */
+  venues?: readonly VenueFactory[]
   /** 只给测试车道：开一个把库里某个键直接写坏的口子（Trading.corruptKey），模拟「库里的内容坏了」；产品入口不传。 */
   testing?: boolean
   log?: (message: string, error?: unknown) => void
@@ -80,6 +84,8 @@ export type Trading = {
   host: TradingHost
   /** 引擎的下单意图经这里进网关（#1490）：桥收到 order.submit / amend / cancel 帧时调它。 */
   engineOrders: EngineOrderGateway
+  /** 交易所账户的回报入口（#1459）：账户管理器把账户、委托、成交、持仓对齐交到这里，由网关写台账；启动完成前的回报排队，按到达次序写。 */
+  reports: ExchangeLedgerSink
   /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
   ready: Promise<void>
   status(): StoreStatus
@@ -227,10 +233,12 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
-      specFor: (instrument) => specs.get(instrument) ?? null,
+      // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
+      specFor: (instrument) => specs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
+      ...(options.venues ? { venues: options.venues } : {}),
       transaction: (run) => store.transaction(run),
       inflight: {
         before: (orders) => {
@@ -241,7 +249,19 @@ export function createTrading(options: TradingOptions): Trading {
           // 订单先落盘：到这里台账里的委托、在途记录、风控状态已经在库里，再发给场所
           store.commitPoint()
         },
-        after: (ids) => store.inflight.end(ids),
+        after: (ids) => {
+          store.inflight.end(ids)
+          let changed = false
+          for (const id of ids) changed = unverifiedIds.delete(id) || changed
+          if (changed) refreshUnverified()
+        },
+        // 异步场所发出后没回话：标待核实（界面「待核实」），不自动重发
+        unverified: (ids) => {
+          store.inflight.markUnverifiedIds(ids)
+          for (const id of ids) unverifiedIds.add(id)
+          refreshUnverified()
+          notify()
+        },
       },
       initialPending,
       isUnverified: (orderId) => unverifiedIds.has(orderId),
@@ -252,6 +272,8 @@ export function createTrading(options: TradingOptions): Trading {
       },
     })
     gateway = built
+    // 服务（重新）启动时还没有人连上账户通道：上次留下的交易所账户先全部标断开（#1459 决策 9）
+    if (store.status().state === 'ok') built.reports.startup()
     refreshUnverified()
 
     // 待确认队列落盘（同一个事务里，跟触发它的命令一起提交）；事件也从这里出
@@ -331,6 +353,23 @@ export function createTrading(options: TradingOptions): Trading {
     )
     log('交易模块启动失败', error)
   })
+
+  /** 交易所账户的回报排在启动完成之后、按到达次序写；库不可用时丢弃（没有台账就没地方写，状态由 trading.watch 的 storage 说明）。 */
+  function later(run: (built: ExecutionGateway) => void) {
+    void ready.then(() => {
+      if (!gateway || closed || store.status().state !== 'ok') return
+      try {
+        run(gateway)
+      } catch (error) {
+        log('交易所回报写进台账出错', error)
+      }
+    })
+  }
+  const reports: ExchangeLedgerSink = {
+    link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
+    snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
+    update: (identity, data) => later((built) => built.reports.update(identity, data)),
+  }
 
   /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */
   function refreshUnverified() {
@@ -905,6 +944,7 @@ export function createTrading(options: TradingOptions): Trading {
   return {
     host: { request: request as TradingHost['request'], stream },
     engineOrders,
+    reports,
     ready,
     status: () => storageStatus(),
     ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),

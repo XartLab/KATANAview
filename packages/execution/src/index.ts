@@ -24,3 +24,5 @@ export type {
   ReplayPort,
 } from './types.ts'
 export * from './engine-feed.ts'
+export * from './venue-reports.ts'
+export { clientOrderIdOf } from './client-order-id.ts'

@@ -45,11 +45,15 @@ async function start() {
 }
 
 /** 测试台里放一张带工具条的图，连着两个源；点工具条上的品种块开品种搜索（跟目录取没取到无关，用户总能点开）。 */
-async function openSearch(page: Page, endpoint: Awaited<ReturnType<typeof start>>['lane']['endpoint']) {
+async function openSearch(
+  page: Page,
+  endpoint: Awaited<ReturnType<typeof start>>['lane']['endpoint'],
+  connections = ['service:binance', 'service:sim'],
+) {
   await openViaService(page, () => endpoint, {
     kind: 'chart',
-    symbol: 'SIM1USDT.P@sim',
-    connections: ['service:binance', 'service:sim'],
+    symbol: 'SIM1USDT-PERP.SIM',
+    connections,
     search: true,
     toolbar: true,
     width: 900,
@@ -80,6 +84,16 @@ test('一个源的品种目录没取到：别的源照样能搜，顶上一行�
   await expect(page.locator('.kc-ss-list .kc-panel-state')).toContainText('没有匹配的品种')
 })
 
+test('英文界面：横幅写排障的那句英文，不带服务的中文原文（#1670）', async ({ page }) => {
+  const { lane } = await start()
+  await openSearch(page, lane.endpoint)
+  await page.evaluate(() => window.panelHarness.setLanguage('en'))
+  const failure = page.locator('.kc-ss .kc-dir-failure')
+  await expect(failure).toContainText('instrument list unavailable')
+  await expect(failure).toContainText("Binance does not allow access from this network's region (HTTP 451)")
+  expect(await failure.innerText()).not.toMatch(/[\u4e00-\u9fff]/)
+})
+
 test('重试只重拉没取到的那个源：币安恢复后那一行消失、币安的品种搜得到，模拟行情的照旧', async ({ page }) => {
   const { state, lane } = await start()
   await openSearch(page, lane.endpoint)
@@ -98,4 +112,42 @@ test('重试只重拉没取到的那个源：币安恢复后那一行消失、�
   await expect(assets(page).first()).toHaveText('BTC')
   await page.getByLabel('搜索品种').fill('SIM1')
   await expect(assets(page).first()).toHaveText('SIM1')
+})
+
+test('只连着出错的币安：搜索窗不是整页出错，顶上一条横幅写哪个源和原因，点「去连接修」去连接窗（#1652）', async ({
+  page,
+}) => {
+  const { lane } = await start()
+  await openSearch(page, lane.endpoint, ['service:binance'])
+  const failure = page.locator('.kc-ss .kc-dir-failure')
+  await expect(failure).toContainText('币安：品种目录没取到（')
+  await expect(failure).toContainText('451')
+  // 列表里没有「出错」标签与重复的原因，只说结果；窗口其余部分（分类、筛选）照常。
+  const state = page.locator('.kc-ss-list .kc-panel-state')
+  await expect(state).toContainText('品种目录没取到')
+  await expect(state).not.toContainText('出错')
+  await expect(page.getByLabel('搜索品种')).toBeEnabled()
+  await failure.getByRole('button', { name: '去连接修币安' }).click()
+  expect(await page.evaluate(() => (window as any).searchConnect)).toEqual({ add: false })
+})
+
+test('币安出错、模拟行情在线：搜得到模拟行情的品种，横幅点明币安（#1652）', async ({ page }) => {
+  const { lane } = await start()
+  await openSearch(page, lane.endpoint)
+  await expect(page.locator('.kc-ss .kc-dir-failure')).toContainText('币安')
+  await page.getByLabel('搜索品种').fill('SIM1')
+  await expect(assets(page).first()).toHaveText('SIM1')
+})
+
+test('一个源都没连：空态的主按钮「添加连接」打开添加表单；「无数据源」标签可点（#1652）', async ({ page }) => {
+  const { lane } = await start()
+  await openSearch(page, lane.endpoint, [])
+  const state = page.locator('.kc-ss-list .kc-panel-state')
+  await expect(state).toContainText('没有可用的品种')
+  await state.getByRole('button', { name: '添加连接' }).click()
+  expect(await page.evaluate(() => (window as any).searchConnect)).toEqual({ add: true })
+  // 没数据源的视图（A 股）：标签是按钮，点了打开添加表单；本测试里服务没装配 A 股，所以不预选。
+  await page.evaluate(() => delete (window as any).searchConnect)
+  await page.getByRole('button', { name: /^无数据源，添加连接：A 股/ }).click()
+  expect(await page.evaluate(() => (window as any).searchConnect)).toEqual({ add: true })
 })

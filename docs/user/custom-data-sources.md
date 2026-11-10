@@ -85,10 +85,10 @@ datasets:
 | `cn.sentiment` | 市场情绪 | `date` |
 | `cn.limitUpReasons` | 涨停原因 | `date` |
 | `cn.dragonTiger` | 龙虎榜日榜 | `date` |
-| `cn.dragonTigerSeats` | 一只票的龙虎榜席位 | `date`、`symbol`（`600519@sse`） |
-| `cn.snapshot` | 全市场快照 | `venue`（`sse` / `szse` / `bse`，不写是全部） |
+| `cn.dragonTigerSeats` | 一只票的龙虎榜席位 | `date`、`symbol`（`600519.XSHG`） |
+| `cn.snapshot` | 全市场快照 | `venue`（`XSHG` / `XSHE` / `BJSE`，不写是全部） |
 | `cn.indices` | 主要指数 | 无 |
-| `cn.adjustFactors` | 复权因子 | `symbol`（`600519@sse`） |
+| `cn.adjustFactors` | 复权因子 | `symbol`（`600519.XSHG`） |
 
 每个数据集有哪些标准字段，在「试取一次」的结果表头里能看到，也可以先随便写一个字段，看校验报的问题。品种、时间这两类字段必须映射。
 
@@ -96,7 +96,7 @@ datasets:
 
 | 标准字段的类型 | 可以写的值 |
 | --- | --- |
-| 品种（`symbol`） | `ref`（600519@sse）、`code`（600519，按代码规则认交易所，只认股票）、`suffix`（600519.SH）、`prefix`（sh600519） |
+| 品种（`symbol`） | `ref`（600519.XSHG）、`code`（600519，按代码规则认交易所，只认股票）、`suffix`（600519.SH）、`prefix`（sh600519） |
 | 时间 | `epoch_ms`（毫秒）、`epoch_s`（秒）、`iso`（要带时区）、`beijing_datetime`（北京时间 `YYYY-MM-DD HH:MM[:SS]`）、`date`（`YYYY-MM-DD`）、`compact_date`（`YYYYMMDD`） |
 | 百分比（单位 %） | `percent`（3.66 表示 3.66%）、`fraction`（0.0366） |
 | 金额（单位元） | `CNY`（元）、`10kCNY`（万元）、`100mCNY`（亿元） |

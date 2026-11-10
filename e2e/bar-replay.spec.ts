@@ -521,10 +521,10 @@ test('全部图表时继续：每张参与的图都换回当时的品种与周�
   await page.evaluate(() => {
     window.panelHarness.settings({ timeframe: 'M15' })
     window.panelHarness.settings({ timeframe: 'H1' }, 'harness2')
-    window.panelHarness.symbol('SIM2USDT.P@sim', 'harness2')
+    window.panelHarness.symbol('SIM2USDT-PERP.SIM', 'harness2')
   })
   expect(await page.evaluate(() => window.panelHarness.widget('harness2'))).toMatchObject({
-    symbol: 'SIM2USDT.P@sim',
+    symbol: 'SIM2USDT-PERP.SIM',
     settings: { timeframe: 'H1' },
   })
   await enter(page)

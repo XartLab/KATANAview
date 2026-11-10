@@ -14,7 +14,8 @@ import { PendingQueue } from '../../src/shell/PendingQueue'
 import { ShellDialogs } from '../../src/shell/ShellDialogs'
 import { followAppearance } from '../../src/workspace/follow-appearance'
 import { followLanguage } from '../../src/workspace/follow-language'
-import { followAccountChannel } from '../../src/workspace/account-channel'
+import { announceConnected } from '../../src/shell/connected-notice'
+import { followConnections } from '../../src/workspace/connection-sync'
 import { createConsoleController } from '../../src/workspace/store'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -46,12 +47,14 @@ await followLanguage(controller).ready
 Object.assign(window, { agentsHarness: { controller, serviceSources } })
 if (new URLSearchParams(location.search).has('service')) {
   startServiceFeeds(localService)
-  // 跟应用一样：连接列表的「连接」「断开」真的告诉本机服务（#1484）。
-  followAccountChannel(controller)
+  // 跟应用一样：连接列表在本机服务里，界面读它、经它改（#1688）。
+  followConnections(controller, { notify: announceConnected })
 }
 
 const connections = new URLSearchParams(location.search).has('connections')
 const connectionsPage = (new URLSearchParams(location.search).get('page') ?? undefined) as ConnectionsPage | undefined
+// &add 或 &add=<提供方>：打开连接窗就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），后者预选提供方。
+const addParam = new URLSearchParams(location.search).get('add')
 const appearance = new URLSearchParams(location.search).has('appearance')
 const alertSymbol = new URLSearchParams(location.search).get('alert')
 createRoot(document.getElementById('root')!).render(
@@ -63,7 +66,11 @@ createRoot(document.getElementById('root')!).render(
       </header>
       {connections && (
         <ShellDialogs
-          dialog={{ type: 'connections', page: connectionsPage }}
+          dialog={{
+            type: 'connections',
+            page: connectionsPage,
+            add: addParam === null ? undefined : { provider: addParam || undefined },
+          }}
           controller={controller}
           onClose={() => {}}
           onOpen={() => {}}

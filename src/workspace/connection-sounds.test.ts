@@ -95,7 +95,7 @@ function fakeConnections() {
   let link: ServiceLinkState = { status: 'up', version: '0.1.0' }
   const source: DataSource = {
     id: 'service:binance',
-    venues: ['binance'],
+    venues: ['BINANCE'],
     name: '币安（本机服务）',
     scope: '',
     note: '',
@@ -144,13 +144,14 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     ...(await import('../panels/kit/sound-events')),
     ...(await import('../panels/kit/alert-sound')),
     ...(await import('./store')),
+    ...(await import('./test-connections')),
   })
 
   it('数据源 已连接 → 断开 → 已连接 → 断开（都在 10 秒内）只响一次断开音', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController } = await load()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
     const net = fakeConnections()
-    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
     expect(audio.tones).toBe(0)
     vi.advanceTimersByTime(1_000)
     net.setLink(false)
@@ -165,9 +166,9 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
 
   it('断开后 10 秒内恢复并停在连上：先响断开音，窗口到了补一声连接音', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController } = await load()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
     const net = fakeConnections()
-    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
     net.setLink(false)
     expect(audio.tones).toBe(9)
     vi.advanceTimersByTime(2_000)
@@ -180,9 +181,9 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
 
   it('本机链路好好的、交易所的行情断了：也响断开音，恢复后补一声连接音', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController } = await load()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
     const net = fakeConnections()
-    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
     net.setUpstream(false)
     expect(audio.tones).toBe(9)
     vi.advanceTimersByTime(FLAP_WINDOW_MS)
@@ -194,10 +195,16 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
 
   it('关掉「数据源断开」事件后不响', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController, setSoundEvents, decodeSoundEvents } = await load()
+    const {
+      followConnectionSounds,
+      createConsoleController,
+      withServiceConnections,
+      setSoundEvents,
+      decodeSoundEvents,
+    } = await load()
     setSoundEvents(decodeSoundEvents({ sourceDown: { on: false } }))
     const net = fakeConnections()
-    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
     net.setLink(false)
     vi.advanceTimersByTime(30_000)
     expect(audio.tones).toBe(0)
@@ -206,11 +213,17 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
 
   it('顶栏静音时不响', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController, setSoundSettings, toggledSound, DEFAULT_SOUND } =
-      await load()
+    const {
+      followConnectionSounds,
+      createConsoleController,
+      withServiceConnections,
+      setSoundSettings,
+      toggledSound,
+      DEFAULT_SOUND,
+    } = await load()
     setSoundSettings(toggledSound(DEFAULT_SOUND))
     const net = fakeConnections()
-    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
     net.setLink(false)
     vi.advanceTimersByTime(30_000)
     expect(audio.tones).toBe(0)
@@ -219,10 +232,16 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
 
   it('本机服务断开：服务与数据源一起断，紧急警告只响一声；关掉了「数据源断开」照样有「本机服务断开」', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController, setSoundEvents, decodeSoundEvents } = await load()
+    const {
+      followConnectionSounds,
+      createConsoleController,
+      withServiceConnections,
+      setSoundEvents,
+      decodeSoundEvents,
+    } = await load()
     setSoundEvents(decodeSoundEvents({ sourceDown: { on: false } }))
     const net = fakeConnections()
-    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), net.deps)
     net.setService({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
     vi.advanceTimersByTime(30_000)
     expect(audio.tones).toBe(9)
@@ -231,9 +250,9 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
 
   it('用户在连接窗里关掉数据源不响；停了以后不再响', async () => {
     const audio = countTones()
-    const { followConnectionSounds, createConsoleController } = await load()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
     const net = fakeConnections()
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     const stop = followConnectionSounds(controller, net.deps)
     controller.setConnection('service:binance', false)
     vi.advanceTimersByTime(30_000)

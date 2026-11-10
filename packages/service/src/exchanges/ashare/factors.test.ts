@@ -61,18 +61,18 @@ describe('复权因子数据集', () => {
   it('每只一天只问一次（同时来的共用）；北京时间换日后重新问；指数不问上游、回空表', async () => {
     const { set, asked, move } = setup(utc('2026-10-22T01:00:00'))
     const [first, second] = await Promise.all([
-      set.query({ symbol: '600519@sse' }),
-      set.query({ symbol: '600519@sse' }),
+      set.query({ symbol: '600519.XSHG' }),
+      set.query({ symbol: '600519.XSHG' }),
     ])
     expect(first.rows).toEqual([{ date: utc('2024-06-19T00:00:00'), factor: 8.2 }])
     expect(second).toBe(first)
     move(utc('2026-10-22T15:59:00'))
-    await set.query({ symbol: '600519@sse' })
+    await set.query({ symbol: '600519.XSHG' })
     expect(asked).toEqual(['600519'])
     move(utc('2026-10-22T16:00:00'))
-    await set.query({ symbol: '600519@sse' })
+    await set.query({ symbol: '600519.XSHG' })
     expect(asked).toEqual(['600519', '600519'])
-    expect((await set.query({ symbol: '000300@sse' })).rows).toEqual([])
+    expect((await set.query({ symbol: '000300.XSHG' })).rows).toEqual([])
     expect(asked).toHaveLength(2)
   })
 
@@ -82,14 +82,14 @@ describe('复权因子数据集', () => {
       if (fail) throw new UpstreamError('新浪财经：上游拒绝（403）')
       return FACTORS
     })
-    await expect(set.query({ symbol: '600519@sse' })).rejects.toMatchObject({
+    await expect(set.query({ symbol: '600519.XSHG' })).rejects.toMatchObject({
       code: 'source_error',
       reason: { code: 'error' },
     })
     fail = false
-    expect((await set.query({ symbol: '600519@sse' })).rows).toHaveLength(1)
+    expect((await set.query({ symbol: '600519.XSHG' })).rows).toHaveLength(1)
     expect(asked).toHaveLength(2)
-    await expect(set.query({ symbol: '510500@sse' })).rejects.toMatchObject({
+    await expect(set.query({ symbol: '510500.XSHG' })).rejects.toMatchObject({
       code: 'source_error',
       reason: { code: 'source_unsupported' },
     })

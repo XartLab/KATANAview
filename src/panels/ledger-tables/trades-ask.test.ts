@@ -11,7 +11,9 @@ const row = (patch: Partial<TradeTableRow> = {}): TradeTableRow => ({
   execId: 'x1',
   orderId: null,
   account: '主账户',
-  instrument: 'BTCUSDT.P@binance',
+  accountSource: 'manual',
+  stale: false,
+  instrument: 'BTCUSDT-PERP.BINANCE',
   side: 'buy',
   qty: '0.500',
   price: '67322.10',
@@ -22,7 +24,7 @@ const row = (patch: Partial<TradeTableRow> = {}): TradeTableRow => ({
   places: { price: 1, qty: 3 },
   ...patch,
 })
-const SPECS = new Map<string, SpecUnits>([['BTCUSDT.P@binance', { base: 'BTC', quote: 'USDT', contractSize: '1' }]])
+const SPECS = new Map<string, SpecUnits>([['BTCUSDT-PERP.BINANCE', { base: 'BTC', quote: 'USDT', contractSize: '1' }]])
 
 beforeAll(() => activateLocale('zh-CN'))
 afterAll(() => activateLocale('zh-CN'))
@@ -40,7 +42,7 @@ describe('交易摘要', () => {
   it('品种没登记：单位写「单位无」，不猜；合约张数写面值', () => {
     expect(tradeAskText([row()], new Map(), 'utc')).toContain('数量 0.500（单位无） · 价格 67322.10（单位无）')
     const specs = new Map<string, SpecUnits>([
-      ['BTCUSDT.P@binance', { base: 'BTC', quote: 'USDT', contractSize: '0.01' }],
+      ['BTCUSDT-PERP.BINANCE', { base: 'BTC', quote: 'USDT', contractSize: '0.01' }],
     ])
     expect(tradeAskText([row()], specs, 'utc')).toContain('数量 0.500 张（每张 0.01 BTC）')
   })

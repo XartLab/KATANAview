@@ -71,7 +71,7 @@ describe('katana 目录', () => {
         id: 'root',
         component: 'Readout',
         label: 'x',
-        value: { call: 'quote', args: { symbol: 'A@sim', field: 'nope' } },
+        value: { call: 'quote', args: { symbol: 'A.SIM', field: 'nope' } },
       },
     ]
     expect(() =>
@@ -93,7 +93,7 @@ describe('katana 目录', () => {
         id: 'root',
         component: 'Button',
         label: '看',
-        action: { functionCall: { call: 'link', args: { symbol: 'A@sim' } } },
+        action: { functionCall: { call: 'link', args: { symbol: 'A.SIM' } } },
       },
     ]
     processor.processMessages([

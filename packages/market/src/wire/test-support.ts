@@ -23,10 +23,10 @@ import type { Datafeed } from '@katanaview/chart/datafeed'
 // 线上约定的测试夹具：手动走的时钟、模拟市场当数据源、内存传输把服务和前端一侧接起来。
 
 export const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
-export const SIM1 = 'SIM1USDT.P@sim'
-export const SIM2 = 'SIM2USDT.P@sim'
+export const SIM1 = 'SIM1USDT-PERP.SIM'
+export const SIM2 = 'SIM2USDT-PERP.SIM'
 /** 有一次除权除息的模拟 A 股（模拟深主板，#460）。 */
-export const SIM_EX_RIGHTS = '004998@sim'
+export const SIM_EX_RIGHTS = '004998.XSHE'
 
 export type ManualClock = SimClock & ServiceClock & { advance(ms: number): void; active(): number }
 
@@ -103,7 +103,7 @@ export function sourceInfo(without: readonly CapabilityId[] = [], account = fals
   }
   return {
     id: 'sim',
-    venues: ['sim'],
+    venues: ['SIM'],
     name: '模拟行情',
     scope: '测试',
     note: '',
@@ -135,6 +135,8 @@ export function createHarness(
     prevClose?: number
     /** 为假时数据源不声明复权。 */
     adjust?: boolean
+    /** 给了：数据源的品种目录抛这个错（上游被拒的测试）。 */
+    directoryError?: Error
   } = {},
 ): Harness {
   const clock = manualClock(START)
@@ -157,6 +159,12 @@ export function createHarness(
         let source = cache.get(at)
         if (!source) {
           source = options.account ? { ...sim(at), account: options.account } : sim(at)
+          const directoryError = options.directoryError
+          if (directoryError)
+            source = {
+              ...source,
+              directory: () => Promise.reject(directoryError),
+            }
           cache.set(at, source)
         }
         return source

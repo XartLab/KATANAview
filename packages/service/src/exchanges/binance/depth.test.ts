@@ -46,7 +46,7 @@ const serveSnapshots = (product: 'spot' | 'perp', bodies: unknown[]) =>
   }))
 
 describe('实时订单簿 subscribeDepth（现货）', () => {
-  const subscribe = async (symbol = 'BTCUSDT@binance') => {
+  const subscribe = async (symbol = 'BTCUSDT.BINANCE') => {
     const updates: DepthUpdate[] = []
     const status: [boolean, string | undefined][] = []
     const stop = depth().subscribeDepth(
@@ -171,9 +171,9 @@ describe('实时订单簿 subscribeDepth（现货）', () => {
     const feed = depth()
     const a: DepthUpdate[] = []
     const b: DepthUpdate[] = []
-    const stopA = feed.subscribeDepth({ symbol: 'BTCUSDT@binance' }, (update) => a.push(update))
+    const stopA = feed.subscribeDepth({ symbol: 'BTCUSDT.BINANCE' }, (update) => a.push(update))
     await until(() => a.length === 1)
-    const stopB = feed.subscribeDepth({ symbol: 'BTCUSDT@binance' }, (update) => b.push(update))
+    const stopB = feed.subscribeDepth({ symbol: 'BTCUSDT.BINANCE' }, (update) => b.push(update))
     expect(b[0]).toMatchObject({ snapshot: true, bids: [level(10, 1)] })
     expect(fake.count('spot', '/api/v3/depth')).toBe(1)
     stopA()
@@ -208,7 +208,7 @@ describe('实时订单簿（U 本位永续）', () => {
     )
     serveSnapshots('perp', [{ ...futuresRest.fut_depth_limit5, lastUpdateId: events[0].u }])
     const updates: DepthUpdate[] = []
-    const stop = depth().subscribeDepth({ symbol: 'BTCUSDT.P@binance' }, (update) => updates.push(update))
+    const stop = depth().subscribeDepth({ symbol: 'BTCUSDT-PERP.BINANCE' }, (update) => updates.push(update))
     await until(
       () => fake.sockets('public').length === 1 && fake.sockets('public')[0].streams.has('btcusdt@depth@100ms'),
     )
@@ -227,7 +227,7 @@ describe('实时订单簿（U 本位永续）', () => {
     fake = await sampleExchange()
     serveSnapshots('perp', [snapshot(100, [['10', '1']], []), snapshot(400, [['11', '1']], [])])
     const updates: DepthUpdate[] = []
-    const stop = depth().subscribeDepth({ symbol: 'BTCUSDT.P@binance' }, (update) => updates.push(update))
+    const stop = depth().subscribeDepth({ symbol: 'BTCUSDT-PERP.BINANCE' }, (update) => updates.push(update))
     await until(() => fake.sockets('public').length === 1)
     await until(() => updates.length === 1)
     const conn = fake.sockets('public')[0]

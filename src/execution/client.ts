@@ -83,6 +83,8 @@ export type ExecutionState = {
   quoteVersion: number
   /** 跟本机服务的链路连着、并且这条连接上已经收到过交易状态。 */
   connected: boolean
+  /** 台账镜像首推（以 synced 收尾）已经收到：没收到之前账户表是空的不代表没有账户（#1459 决策 10）。服务换了一份库（epoch 变了）重新等。 */
+  ledgerSynced: boolean
   /** 全局交易锁；没收到过状态时是 false（看 connected 判断「不知道」）。 */
   locked: boolean
   lockedAt: number | null
@@ -97,6 +99,8 @@ export type ExecutionState = {
   riskStatus: 'ok' | 'unreadable'
   storage: TradingState['storage']
   unverified: TradingState['unverified']
+  /** 服务里装配的场所（trading.watch）：哪种来源的账户能下单（#407）。 */
+  venues: TradingState['venues']
   /** 每个账户的风控读数（risk.watch）。 */
   risks: Record<string, RiskView>
 }
@@ -105,6 +109,7 @@ const initial = (): ExecutionState => ({
   version: 0,
   quoteVersion: 0,
   connected: false,
+  ledgerSynced: false,
   locked: false,
   lockedAt: null,
   lockedBy: null,
@@ -115,6 +120,7 @@ const initial = (): ExecutionState => ({
   riskStatus: 'ok',
   storage: { state: 'ok', reasons: [] },
   unverified: [],
+  venues: [],
   risks: {},
 })
 
@@ -246,7 +252,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         const batch = held
         held = {}
         mirror.apply(batch)
-        patch({})
+        patch({ ledgerSynced: true })
         syncQuotes()
       }
     }
@@ -271,7 +277,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       mirror.reset()
       mirrorRev = null
       held = {}
-      patch({ risks: {} })
+      patch({ risks: {}, ledgerSynced: false })
       epoch = state.epoch
       openLedger()
     } else if (epoch === null) {
@@ -290,6 +296,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       riskStatus: state.risk,
       storage: state.storage,
       unverified: state.unverified,
+      venues: state.venues,
     })
     syncQuotes()
   }
@@ -493,6 +500,26 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       const id = store.state.replayAccount
       return id === null ? undefined : accountOf(id)
     },
+    /**
+     * 这个账户现在能不能经网关下单（决策记录 0016）：回放账户要是这一段回放的、没结束的那个；
+     * 交易所账户要服务里装了这种来源的场所、账户通道连着（#407）；手工、导入账户没有场所。实盘账户没有场所，下单一律拒。
+     */
+    tradable: (account: Account): boolean => {
+      if (account.archivedAt !== null) return false
+      if (account.source === 'replay') return store.state.replayAccount === account.id
+      if (account.external === null || account.external.provider === 'replay') return false
+      return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
+    },
+    /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
+    canAmend: (account: Account): boolean => {
+      const qmt = account.external?.provider === 'qmt'
+      const venue = store.state.venues.find(
+        (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
+      )
+      return venue?.amend ?? false
+    },
+    /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
+    isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */
     pausedReplayAccounts: (): Account[] => store.state.paused.flatMap((id) => accountOf(id) ?? []),
     positions,

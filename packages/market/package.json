@@ -25,7 +25,9 @@
   "files": [
     "dist",
     "src",
+    "schema",
     "!src/**/*.test.ts",
+    "!src/conformance",
     "CHANGELOG.md",
     "LICENSE",
     "NOTICE",
@@ -37,7 +39,8 @@
     ".": "./src/index.ts",
     "./sim": "./src/sim/index.ts",
     "./wire": "./src/wire/index.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./conformance": "./src/conformance/index.ts"
   },
   "publishConfig": {
     "exports": {

@@ -56,17 +56,24 @@ import {
   classifyProtection,
   type RiskChange,
 } from './classify.ts'
+import { checkAshareOrder } from './ashare-rules.ts'
+import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
+import { clientOrderIdOf } from './client-order-id.ts'
 import { createReplayVenue } from './replay-venue.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
   DEFAULT_VENUE_CONFIG,
   reject,
+  TIFS,
   type GatewayResult,
   type Message,
   type OrderRequest,
   type ReplayFidelity,
   type ReplayPort,
+  type Tif,
   type Venue,
+  type VenueFactory,
+  type VenueLookup,
   type VenueOrderChange,
   type VenueRestoreIn,
   type VenueUpdate,
@@ -237,6 +244,11 @@ export type GatewayDeps = {
   /** 包一层场所（测试里换成间谍，服务的装配里以后接别的场所）；Gateway 只调用包出来的这个。 */
   decorateVenue?: (venue: Venue) => Venue
   /**
+   * 交易所场所的装配口（#407）：服务里造得出交易所场所（OKX）的代码交一个工厂进来，网关造场所时调它、交进一个读台账的只读句柄；
+   * 场所只被网关建，只有网关调它（依赖规则 execution-venues-only-via-gateway 加 single-entrance.test.ts）。
+   */
+  venues?: readonly VenueFactory[]
+  /**
    * 把一组写入放进一个事务（服务里是 SQLite 的 BEGIN IMMEDIATE）；已经在事务里就直接跑。场所的一批动静写进台账、
    * 一次命令的所有写入都经它，要么全有要么全无。不给就直接跑。
    */
@@ -248,6 +260,8 @@ export type GatewayDeps = {
   inflight?: {
     before: (orders: { id: string; accountId: string; venue: string }[]) => void
     after: (ids: string[]) => void
+    /** 异步场所（交易所）发出后没收到回话的订单：标「待核实」，不自动重发（#407 第 4 条）。 */
+    unverified?: (ids: string[]) => void
   }
   /** 重启前留下的待确认订单（服务把它们存在库里）。 */
   initialPending?: PendingExecution[]
@@ -264,6 +278,7 @@ type Prepared = {
   account: Account
   venue: Venue
   spec: InstrumentSpec
+  tif: Tif
   qty: string
   price: string | null
   stopPrice: string | null
@@ -381,7 +396,13 @@ export function createGateway(deps: GatewayDeps) {
   const orderOf = (id: unknown): Order | undefined =>
     typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
   const isLiveOrder = (order: Order) => order.state === 'working' || order.state === 'partial'
-  const venueFor = (account: Account): Venue | undefined => venues.find((item) => item.source === account.source)
+  // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
+  const venueFor = (account: Account): Venue | undefined =>
+    venues.find(
+      (item) =>
+        item.source === account.source &&
+        (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
+    )
 
   function ensureSpec(instrument: string): InstrumentSpec | null {
     const cached = specCache.get(instrument)
@@ -392,9 +413,50 @@ export function createGateway(deps: GatewayDeps) {
       if (!input) return null
       if (!write({ type: 'instrument.upsert', spec: input }).ok) return null
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+    } else if (spec.dustBelow === undefined) {
+      // 老库里存的规格没有 dustBelow（#1702 之前写的）：目录里有就补上，零头才认得出来
+      const input = deps.specFor(instrument)
+      if (
+        input?.dustBelow !== undefined &&
+        write({ type: 'instrument.upsert', spec: { ...spec, dustBelow: input.dustBelow } }).ok
+      )
+        spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     }
     if (spec) specCache.set(instrument, spec)
     return spec ?? null
+  }
+
+  // 交易所账户的回报写入（#1459）：账户、委托、成交、持仓对齐只经这里写，占的是 adapter:okx 写入口，下单不走它
+  const reportsDeps = (adapter: string): VenueReportsDeps => ({
+    ledger,
+    write: ledger.claimAdapter(adapter),
+    ensureSpec,
+    transaction: (run) => transaction(run),
+    now: () => wallNow(),
+    log,
+    changed: () => bump(),
+    siblingsClosed: (closed) => {
+      for (const order of closed) {
+        const account = accountOf(order.accountId)
+        const target = account ? venueFor(account) : undefined
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        if (target && target.source !== 'replay') target.cancel(order.id, '对侧成交，随之撤销')
+      }
+    },
+  })
+
+  // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
+  const okxReports = createVenueReports(reportsDeps('okx'))
+  const qmtReports = createVenueReports(reportsDeps('qmt'))
+  const reportsOf = (identity: { provider: string }) => (identity.provider === 'qmt' ? qmtReports : okxReports)
+  const reports: typeof okxReports = {
+    link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
+    startup: () => {
+      okxReports.startup()
+      qmtReports.startup()
+    },
+    snapshot: (identity, data) => reportsOf(identity).snapshot(identity, data),
+    update: (identity, data) => reportsOf(identity).update(identity, data),
   }
 
   const netQty = (accountId: string, instrument: string): string =>
@@ -942,6 +1004,8 @@ export function createGateway(deps: GatewayDeps) {
           values: { instrument: request.instrument },
         },
       )
+    // 交易所账户的标记价要先订上才有（风控、市价单的敞口估算用）：问到哪个品种就让场所去订（回放账户有自己的行情，不用）
+    if (target.source !== 'replay') target.watch(account, spec.ref)
     if (request.side !== 'buy' && request.side !== 'sell')
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.badSide', message: 'side 是 buy 或 sell' })
     const type = request.type as OrderType
@@ -1022,6 +1086,51 @@ export function createGateway(deps: GatewayDeps) {
       }
     }
 
+    // 有效期（#407 第 7 条）：不给是 GTC；只认账户绑的场所支持的几种；市价单没有有效期（交易所按立即成交处理）
+    const tifRaw = request.tif
+    if (tifRaw !== undefined && !TIFS.includes(tifRaw as Tif))
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.badTif', message: 'tif 是 GTC、IOC、FOK 或 post_only' },
+      )
+    const tif: Tif = (tifRaw as Tif | undefined) ?? 'GTC'
+    if (tif !== 'GTC') {
+      const supported = target.tifs ?? ['GTC']
+      if (!supported.includes(tif))
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.invalid.tifUnsupported',
+            message: '账户「{name}」的场所不支持有效期 {tif}，只支持 {supported}',
+            values: { name: account.name, tif, supported: supported.join(' / ') },
+          },
+        )
+      if (type === 'market' || type === 'stop')
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.invalid.tifNeedsLimit',
+            message: '{type} 单没有有效期，只有限价单可以选',
+            values: { type },
+          },
+        )
+    }
+    // 场所自己的数量与价格规则（OKX 永续的张数要是 lotSz 的整数倍）：在写台账、发请求之前拒，并说明
+    const own = target.validate?.({ instrument: spec.ref, side: request.side, type, qty, price, tif }, account)
+    if (own && !own.ok) return reject(own.code, own.message)
+    // A 股规则（#1697）：收单时段、申报数量、价格（涨跌停与价位）、T+1 可用数量。场所给情形、规则在 ashare-rules.ts
+    if (target.ashare) {
+      const situation = target.ashare(account, spec.ref)
+      if (!situation.ok) return reject(situation.code, situation.message)
+      const verdict = checkAshareOrder({ side: request.side, type, qty, price }, situation.context)
+      if (!verdict.ok)
+        return reject(
+          verdict.rule === 'ashare.t1' ? 'position' : verdict.rule === 'ashare.session' ? 'venue' : 'invalid',
+          verdict.message,
+          verdict.rule,
+        )
+    }
+
     if (request.comment !== undefined && (typeof request.comment !== 'string' || request.comment.length > MAX_COMMENT))
       return reject(
         'invalid',
@@ -1044,9 +1153,22 @@ export function createGateway(deps: GatewayDeps) {
 
     // 不能做空的品种（现货、股票）：卖出不能超过持仓扣掉已挂的卖单。
     if (request.side === 'sell' && !spec.allowShort) {
-      const held = dec(netQty(account.id, request.instrument))
+      // 交易所账户的现货：能卖多少看交易所报的该币种可用余额（台账不做现货的期初对账，账户里本来就有的币台账没有，#1702）；
+      // 可用余额已经扣掉了挂着的限价卖单（冻结），所以只再扣还没冻结的条件单。合约、回放、没报过余额的账户照旧按台账持仓
+      const balance =
+        spec.kind === 'spot' && account.external
+          ? account.venue?.balances?.items.find((i) => i.ccy === spec.base)
+          : undefined
+      const reported = account.external && spec.kind === 'spot' && account.venue?.balances
+      const held = reported ? dec(balance?.available ?? '0') : dec(netQty(account.id, request.instrument))
       const resting = ordersOf(account.id)
-        .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
+        .filter(
+          (order) =>
+            isLiveOrder(order) &&
+            order.side === 'sell' &&
+            order.instrument === request.instrument &&
+            (!reported || order.type === 'stop' || order.type === 'stop_limit'),
+        )
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
       if (dec(qty).gt(held.minus(resting)))
         return reject(
@@ -1062,6 +1184,7 @@ export function createGateway(deps: GatewayDeps) {
       account,
       venue: target,
       spec,
+      tif,
       qty,
       price,
       stopPrice,
@@ -1120,8 +1243,11 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
-      if (!result.ok) log.error('execution', `回放委托的状态没能写进台账：${messageText(result.message)}`)
+      if (!result.ok) log.error('execution', `场所的委托状态没能写进台账：${messageText(result.message)}`)
     }
+    // 异步场所：发出后没回话的标待核实；请求有了结果的清掉在途记录（先标待核实再清：同一批里核实完的不会留着）
+    if (update.unverified && update.unverified.length > 0) deps.inflight?.unverified?.(update.unverified)
+    if (update.settled && update.settled.length > 0) deps.inflight?.after(update.settled)
     // 成交改了持仓：持仓平了或者反向了，原来的保护单（止盈止损）不再有意义，量比持仓大的缩到持仓那么大。
     const swept = new Set(update.fills.map((fill) => `${fill.accountId}|${fill.instrument}`))
     for (const key of swept) {
@@ -1177,8 +1303,19 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.qty !== undefined ? { qty: change.qty } : {}),
     ...(change.price !== undefined ? { price: change.price } : {}),
     ...(change.stopPrice !== undefined ? { stopPrice: change.stopPrice } : {}),
+    ...(change.exchangeOrderId !== undefined ? { exchangeOrderId: change.exchangeOrderId } : {}),
   })
-  const stopUpdates = decorated.onUpdate(persist)
+  // 交易所场所（#407）：工厂在这里调，场所拿到只读的台账句柄；它们的动静（被拒、待核实、核实结果）同回放场所一样经 persist 写进台账
+  const lookup: VenueLookup = {
+    clientId: clientOrderIdOf,
+    order: orderOf,
+    account: accountOf,
+    liveOrders: (accountId) => ordersOf(accountId).filter(isLiveOrder),
+    unverified: () => ordersOf().filter((order) => isLiveOrder(order) && deps.isUnverified?.(order.id) === true),
+  }
+  const extraVenues = (deps.venues ?? []).map((make) => make(lookup))
+  venues.push(...extraVenues)
+  const stopUpdates = [decorated, ...extraVenues].map((item) => item.onUpdate(persist))
 
   // ---- 下单 ----
 
@@ -1189,6 +1326,8 @@ export function createGateway(deps: GatewayDeps) {
     withBracket: boolean,
     fillCheck = false,
     provenance?: { by: 'strategy'; intentId: string; clientId: string | null },
+    /** 平仓（只减仓）：双向持仓账户要指明平的是哪条腿（#407 第 5 条）；净持仓账户 leg 是 null。 */
+    exit?: { leg: 'long' | 'short' | null },
   ): GatewayResult {
     const { account, venue: target, takeProfit, stopLoss, comment } = prepared
     const instrument = prepared.spec.ref
@@ -1218,11 +1357,11 @@ export function createGateway(deps: GatewayDeps) {
     const added = write({
       type: 'order.add',
       account: account.id,
-      orders: inputs.map((input) => ({
+      orders: inputs.map((input, index) => ({
         instrument,
         side: input.side,
         type: input.type,
-        tif: 'GTC',
+        tif: index === 0 ? prepared.tif : 'GTC',
         qty: input.qty,
         price: input.price,
         stopPrice: input.stopPrice,
@@ -1247,7 +1386,12 @@ export function createGateway(deps: GatewayDeps) {
       })
     // 订单先落盘，再发给场所：在途记录和事务提交都在 before 里；回话之后 after 清掉
     deps.inflight?.before(ids.map((id) => ({ id, accountId: account.id, venue: target.id })))
-    for (let index = 0; index < inputs.length; index += 1) {
+    // 双向持仓账户每张单都指明腿：开多 = buy + long、开空 = sell + short；平仓的单（exit）指明平的那条腿
+    const hedge = account.positionMode === 'hedge'
+    const leg: 'long' | 'short' | null = !hedge ? null : exit ? exit.leg : entry.side === 'buy' ? 'long' : 'short'
+    const nativeExits = target.nativeBracket === true && inputs.length > 1
+    const pendingIds: string[] = []
+    for (let index = 0; index < (nativeExits ? 1 : inputs.length); index += 1) {
       const input = inputs[index]
       const sent = target.submit(
         {
@@ -1262,9 +1406,24 @@ export function createGateway(deps: GatewayDeps) {
           parentId: index === 0 ? null : ids[0],
           link: index === 0 ? null : 'bracket',
           ...(index === 0 && fillCheck ? { fillCheck: true } : {}),
+          ...(index === 0 ? { tif: prepared.tif } : {}),
+          // 出场单（括号单的止盈止损）永远只减仓
+          ...(index > 0 || exit ? { reduceOnly: true } : {}),
+          ...(leg !== null ? { posSide: leg } : {}),
+          ...(index === 0 && nativeExits
+            ? {
+                bracket: {
+                  ...(takeProfit !== null ? { takeProfit: { id: ids[1], price: takeProfit } } : {}),
+                  ...(stopLoss !== null
+                    ? { stopLoss: { id: ids[takeProfit !== null ? 2 : 1], stopPrice: stopLoss } }
+                    : {}),
+                },
+              }
+            : {}),
         },
         account,
       )
+      if (sent.ok && sent.pending) pendingIds.push(ids[index])
       if (!sent.ok) {
         // 场所没收：把已经写进台账的这几张标成被拒绝（理由写在备注里），已经交给场所的撤掉。
         for (let done = 0; done < index; done += 1) target.cancel(ids[done], messageText(sent.message))
@@ -1280,7 +1439,8 @@ export function createGateway(deps: GatewayDeps) {
         return reject(sent.code, sent.message)
       }
     }
-    deps.inflight?.after(ids)
+    // 异步场所（交易所）的单还在路上：在途记录留着，等场所回话（VenueUpdate.settled）再清；交给原生括号的出场单跟着入场单走
+    deps.inflight?.after(ids.filter((id) => !pendingIds.includes(id)))
     log.info(
       'execution',
       `${account.name} ${entry.side === 'buy' ? '买' : '卖'} ${entry.qty} ${instrument}（${entry.type}${entry.price ? ` @${entry.price}` : ''}${entry.stopPrice ? ` 触发 ${entry.stopPrice}` : ''}）已提交${inputs.length > 1 ? '，带括号单' : ''}`,
@@ -1848,6 +2008,17 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
+  /**
+   * 平仓数量向下取整到品种的数量步长（#407 跟进）：现货买入扣币种手续费后，持仓是 0.00099899001 这种比步长更细的数，
+   * 原样发出去交易所会拒「不是步长的整数倍」。步长是 0（不校验）的品种不动；不足一个步长的零头平不了，当作没有仓位。
+   */
+  function floorToStep(qty: Dec, instrument: string): Dec {
+    const step = dec(ensureSpec(instrument)?.qtyStep ?? '0')
+    if (!step.gt(0)) return qty
+    const floored = qty.abs().div(step).integerValue(D.ROUND_DOWN).times(step)
+    return qty.isNegative() ? floored.negated() : floored
+  }
+
   /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
   function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
     if (!allowedBy(by)) return actorResult()
@@ -1858,7 +2029,8 @@ export function createGateway(deps: GatewayDeps) {
     }
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
-    const held = dec(netQty(accountId, instrument))
+    if (account.positionMode === 'hedge') return closeLegs(account, instrument, reverse)
+    const held = floorToStep(dec(netQty(accountId, instrument)), instrument)
     if (held.isZero())
       return reject(
         'position',
@@ -1914,7 +2086,69 @@ export function createGateway(deps: GatewayDeps) {
       cancelOrder(order)
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
-    return submitAll(prepared, [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }], false)
+    // 反手的后一半要开反向仓，不是只减仓；单纯平仓只减仓（交易所场所据此发 reduceOnly）
+    return submitAll(
+      prepared,
+      [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }],
+      false,
+      false,
+      undefined,
+      reverse ? undefined : { leg: null },
+    )
+  }
+
+  /**
+   * 双向持仓账户的平仓（#407 第 5 条）：多、空两条腿各发一张只减仓的市价单，作用在自己那条腿上（平多 = sell + long，平空 = buy + short），
+   * 所以平多永远不会开出空仓。双向持仓没有「反手」：平掉一边再另开一边是两个动作，让用户自己下。
+   */
+  function closeLegs(account: Account, instrument: string, reverse: boolean): GatewayResult {
+    if (reverse)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.position.hedgeNoReverse',
+          message: '双向持仓账户没有反手：先平掉这一边，再另开另一边',
+        },
+      )
+    const held = ledger
+      .derive()
+      .positions(account.id)
+      .filter((row) => row.instrument === instrument && (row.leg === 'long' || row.leg === 'short'))
+      .filter((row) => !floorToStep(dec(row.qty), instrument).isZero())
+    if (held.length === 0)
+      return reject(
+        'position',
+        /*i18n*/ { id: 'execution.position.none', message: '{instrument} 没有仓位', values: { instrument } },
+      )
+    for (const order of ordersOf(account.id).filter((item) => isLiveOrder(item) && item.instrument === instrument))
+      cancelOrder(order)
+    let failed: GatewayResult | null = null
+    for (const row of held) {
+      const side: Side = row.leg === 'long' ? 'sell' : 'buy'
+      const prepared = prepare({
+        account: account.id,
+        instrument,
+        side,
+        type: 'market',
+        qty: canon(floorToStep(dec(row.qty), instrument).abs()),
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        comment: '平仓',
+      })
+      if (!('account' in prepared)) {
+        failed ??= prepared
+        continue
+      }
+      const sent = submitAll(
+        prepared,
+        [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }],
+        false,
+        false,
+        undefined,
+        { leg: row.leg as 'long' | 'short' },
+      )
+      if (!sent.ok) failed ??= sent
+    }
+    return failed ?? { ok: true }
   }
 
   /**
@@ -2768,7 +3002,13 @@ export function createGateway(deps: GatewayDeps) {
     /** 锁或风险限额的存储读不出来的原因（reduce-only 模式下按锁着处理）；读得出来是 null。 */
     unreadable: unreadableReason,
     /** 装配了哪些场所（trading.watch 推给界面）。 */
-    venues: (): { id: string; source: string }[] => venues.map((item) => ({ id: item.id, source: item.source })),
+    venues: (): { id: string; source: string; provider?: string; amend: boolean }[] =>
+      venues.map((item) => ({
+        id: item.id,
+        source: item.source,
+        ...(item.provider === undefined ? {} : { provider: item.provider }),
+        amend: item.amendInPlace !== false,
+      })),
     /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期。 */
     tick() {
       transaction(() => {
@@ -2877,11 +3117,14 @@ export function createGateway(deps: GatewayDeps) {
         if (account && venueFor(account)) guard.sync(account)
       },
     },
+    /** 场所回报写入（交易所账户的账户、委托、成交、持仓对齐，#1459）。 */
+    reports,
     dispose() {
       if (poll) clearInterval(poll)
       stopWatchingReplay()
-      stopUpdates()
+      for (const stop of stopUpdates) stop()
       venue.dispose()
+      for (const extra of extraVenues) extra.dispose()
     },
   }
 }

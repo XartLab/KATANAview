@@ -12,7 +12,7 @@ import type { ServiceEndpoint } from './local-service'
 // 线上的接口形状是 #1456 定的（packages/service/src/credential-admin.ts 的注释，服务的包不进前端依赖图，响应的形状在这里自己校验）：
 //   PUT /connections/<id>        {provider, env, apiKey, apiSecret, passphrase} → 服务先验一次，没过什么也不存：422 {error, message}
 //   POST /connections/validate   同上，只验不存 → {ok: true, permissions, warnings} 或 {ok: false, error, message}
-//   POST   /connections/<id>/connect | /disconnect   连上 / 断开账户通道（#1484），不动密钥
+//   连上 / 断开账户通道不在这里：由连接列表的 on 驱动（connection-registry.ts，#1688）
 //   DELETE /connections/<id>     删密钥
 //   GET    /connections          全部连接：保险箱状态加每个连接的元数据与现状（没有任何密钥片段）
 // 保险箱的名字服务按 conn-<id> 起，前端不传名字，传连接 id。
@@ -33,7 +33,20 @@ export type VaultErrorClass = (typeof VAULT_ERRORS)[number]
 
 export type SecretInput = Readonly<Record<SecretField, string>>
 
-export type VaultFailure = { ok: false; error: VaultErrorClass; message: string }
+/** 出错指向的输入（服务按交易所的错误码映射，#1650）：三个密钥框、环境、网络（IP 白名单、地区）。 */
+export const FAILURE_FIELDS = ['apiKey', 'apiSecret', 'passphrase', 'env', 'network'] as const
+export type FailureField = (typeof FAILURE_FIELDS)[number]
+
+export type VaultFailure = {
+  ok: false
+  error: VaultErrorClass
+  message: string
+  /** 交易所的错误码（OKX 的 50105 这类）；服务没认出来或不是交易所拒的就没有。 */
+  code?: string
+  field?: FailureField
+  /** 交易所的原话（脱敏过），界面认不出这个码时折叠着给人看。 */
+  detail?: string
+}
 export type VaultResult<T> = ({ ok: true } & T) | VaultFailure
 
 export type VaultWarnings = { warnings: string[] }
@@ -51,6 +64,8 @@ export type ServerConnection = {
   heldBy?: string
   link: string
   reason?: string
+  /** 这个连接对应的交易所账户 uid（服务验过密钥或连上账户通道时读到；重启后还没验过也没连过的没有）：界面据它把台账账户对回连接名（#1670）。 */
+  uid?: string
   /** 带交易或提现权限这类要提醒的话。 */
   warnings: string[]
 }
@@ -68,9 +83,6 @@ export type ConnectionVault = {
   ): Promise<VaultResult<VaultWarnings & { permissions: string[] }>>
   /** 存：服务先验，验不过不存。 */
   save(connection: Connection, secrets: SecretInput): Promise<VaultResult<VaultWarnings>>
-  /** 连上 / 断开账户通道（#1484）：不动保险箱里的密钥。 */
-  connect(connection: Pick<Connection, 'id'>): Promise<VaultResult<object>>
-  disconnect(connection: Pick<Connection, 'id'>): Promise<VaultResult<object>>
   /** 删这个连接的密钥（没存过也算成功）。 */
   remove(connection: Pick<Connection, 'id'>): Promise<VaultResult<object>>
 }
@@ -111,6 +123,7 @@ function parseRow(value: unknown): ServerConnection | null {
     active: value.active === true,
     connected: value.connected === true,
     ...(typeof value.heldBy === 'string' ? { heldBy: value.heldBy } : {}),
+    ...(typeof value.uid === 'string' && value.uid !== '' ? { uid: value.uid } : {}),
     link: value.link,
     ...(reason === undefined ? {} : { reason }),
     warnings: strings(value.warnings),
@@ -165,17 +178,23 @@ export function createConnectionVault(
   }
 
   // 服务的错误回答是 { error, message }，message 只讲哪一项不对，不含填的内容。
-  const failure = (status: number, json: unknown): VaultFailure => ({
-    ok: false,
-    error: asClass(isRecord(json) ? json.error : undefined, STATUS_CLASS[status] ?? 'other'),
-    message: (isRecord(json) ? text(json.message) : undefined) ?? t`本机服务回了 ${status}`,
-  })
+  const failure = (status: number, json: unknown): VaultFailure => {
+    const body = isRecord(json) ? json : {}
+    const field = FAILURE_FIELDS.find((item) => item === body.field)
+    return {
+      ok: false,
+      error: asClass(body.error, STATUS_CLASS[status] ?? 'other'),
+      message: text(body.message) ?? t`本机服务回了 ${status}`,
+      ...(typeof body.code === 'string' ? { code: body.code } : {}),
+      ...(field ? { field } : {}),
+      ...(typeof body.detail === 'string' ? { detail: body.detail } : {}),
+    }
+  }
 
-  const payload = (connection: Connection, secrets: SecretInput) => ({
-    provider: connection.provider,
-    env: connection.env,
-    ...secrets,
-  })
+  const payload = (connection: Connection, secrets: SecretInput) =>
+    connection.provider === 'qmt'
+      ? { provider: connection.provider, env: connection.env, url: secrets.apiKey, token: secrets.apiSecret }
+      : { provider: connection.provider, env: connection.env, ...secrets }
 
   return {
     async list() {
@@ -198,16 +217,6 @@ export function createConnectionVault(
       if ('ok' in reply) return reply
       if (reply.status !== 200 || !isRecord(reply.json)) return failure(reply.status, reply.json)
       return { ok: true, warnings: strings(reply.json.warnings) }
-    },
-    async connect(connection) {
-      const reply = await call('POST', `/connections/${encodeURIComponent(connection.id)}/connect`)
-      if ('ok' in reply) return reply
-      return reply.status === 200 ? { ok: true } : failure(reply.status, reply.json)
-    },
-    async disconnect(connection) {
-      const reply = await call('POST', `/connections/${encodeURIComponent(connection.id)}/disconnect`)
-      if ('ok' in reply) return reply
-      return reply.status === 200 ? { ok: true } : failure(reply.status, reply.json)
     },
     async remove(connection) {
       const reply = await call('DELETE', `/connections/${encodeURIComponent(connection.id)}`)

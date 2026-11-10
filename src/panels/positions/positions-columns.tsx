@@ -15,7 +15,14 @@ import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
 import { CloseButton } from './CloseButton'
-import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from '../ledger-tables/position-book'
+import {
+  BOOK_VIEWS,
+  DEFAULT_VIEW,
+  SIM_TAG_HINT,
+  SIM_TAG_NAME,
+  sortValue,
+  type BookRow,
+} from '../ledger-tables/position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
 // 之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
@@ -73,8 +80,21 @@ export const inflightText = (row: BookRow): string =>
 
 export const weightText = (row: BookRow): string => (row.weight === null ? DASH : `${(row.weight * 100).toFixed(1)}%`)
 
+/** 账户牌的字：单一来源写它的牌（实盘 / 模拟 / 回放）；分组里混了几种写「含模拟」或「含实盘」。 */
+export function badgeText(sim: NonNullable<BookRow['sim']>): string {
+  return sim === 'mixed' ? t`含模拟` : sim === 'mixedLive' ? t`含实盘` : i18n._(SIM_TAG_NAME[sim])
+}
+
 export function nameText(row: BookRow): string {
-  return [row.lead, row.main, row.note, row.count, row.sim === 'mixed' ? t`含模拟` : row.sim]
+  return [
+    row.lead,
+    row.main,
+    row.note,
+    row.count,
+    row.sim ? badgeText(row.sim) : '',
+    row.stale ? t`数据可能过期` : '',
+    row.mismatch ? t`与交易所不符` : '',
+  ]
     .filter((part) => part)
     .join(' ')
 }
@@ -118,14 +138,38 @@ export const positionColumns: DataColumn<BookRow>[] = [
         {row.count && <span className="kc-pb-tag">{row.count}</span>}
         {row.sim && (
           <span
-            className="kc-pb-tag is-sim"
+            className={`kc-pb-tag is-sim${row.sim === 'LIVE' || row.sim === 'mixedLive' ? ' is-live' : ''}`}
             title={
               row.sim === 'mixed'
                 ? t({ message: '含模拟或回放账户', context: 'tooltip' })
-                : i18n._(SIM_TAG_HINT[row.sim])
+                : row.sim === 'mixedLive'
+                  ? t({ message: '含实盘账户', context: 'tooltip' })
+                  : i18n._(SIM_TAG_HINT[row.sim])
             }
           >
-            {row.sim === 'mixed' ? t`含模拟` : row.sim}
+            {badgeText(row.sim)}
+          </span>
+        )}
+        {row.stale && (
+          <span
+            className="kc-pb-tag is-warn"
+            title={t({
+              message: '账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次',
+              context: 'tooltip',
+            })}
+          >
+            {t`数据可能过期`}
+          </span>
+        )}
+        {row.mismatch && (
+          <span
+            className="kc-pb-tag is-warn"
+            title={t({
+              message: '最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对',
+              context: 'tooltip',
+            })}
+          >
+            {t`与交易所不符`}
           </span>
         )}
       </>

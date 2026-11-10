@@ -8,7 +8,8 @@ import {
   type AccountPosition,
   type Message,
 } from '@katanaview/market/wire'
-import { OKX_SOURCE_ID } from '../mapping.ts'
+import { formatSymbolRef } from '@katanaview/market'
+import { OKX_VENUE } from '../mapping.ts'
 import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
 
 // OKX 账户的原始数据换成线上的形状（wire/account.ts）。纯函数，不碰网络。认不得的行返回 null / 丢掉，不猜。
@@ -19,12 +20,12 @@ const num = (text: string | undefined): number | null => {
   return Number.isFinite(value) ? value : null
 }
 
-/** 品种编号换成我们的 ref：现货 BTC-USDT → BTCUSDT@okx，永续 BTC-USDT-SWAP → BTCUSDT.P@okx；交割、期权这一版不认，是 null。 */
+/** 品种编号换成我们的 ref：现货 BTC-USDT → BTCUSDT.OKX，永续 BTC-USDT-SWAP → BTCUSDT-PERP.OKX；交割、期权这一版不认，是 null。 */
 export function refFromInstId(instId: string): string | null {
   const parts = instId.split('-')
-  if (parts.length === 2 && parts[0] && parts[1]) return `${parts[0]}${parts[1]}@${OKX_SOURCE_ID}`
+  if (parts.length === 2 && parts[0] && parts[1]) return formatSymbolRef(`${parts[0]}${parts[1]}`, OKX_VENUE)
   if (parts.length === 3 && parts[2] === 'SWAP' && parts[0] && parts[1])
-    return `${parts[0]}${parts[1]}.P@${OKX_SOURCE_ID}`
+    return formatSymbolRef(`${parts[0]}${parts[1]}`, OKX_VENUE, 'perp')
   return null
 }
 
@@ -125,7 +126,8 @@ export function toOrder(raw: OkxOrderRaw): AccountOrder | null {
   const tag = raw.tag ?? ''
   return {
     id: raw.ordId,
-    clientId: raw.clOrdId ?? '',
+    // 算法单触发出来的单没有 clOrdId，用算法单的客户端号认领到台账里的止盈止损子单上
+    clientId: raw.clOrdId || raw.algoClOrdId || '',
     instId: raw.instId,
     ref: refFromInstId(raw.instId),
     side: raw.side,
@@ -160,7 +162,7 @@ export function toFill(raw: OkxFillRaw): AccountFill | null {
     id: fillId(raw.instId, raw.tradeId),
     tradeId: raw.tradeId,
     orderId: raw.ordId,
-    clientId: raw.clOrdId ?? '',
+    clientId: raw.clOrdId || '',
     instId: raw.instId,
     ref: refFromInstId(raw.instId),
     side: raw.side,
@@ -182,7 +184,7 @@ export function toFillFromOrder(raw: OkxOrderRaw): AccountFill | null {
     instId: raw.instId,
     tradeId: raw.tradeId,
     ordId: raw.ordId,
-    clOrdId: raw.clOrdId,
+    clOrdId: raw.clOrdId || raw.algoClOrdId || '',
     billId: '',
     tag: raw.tag,
     fillPx: raw.fillPx ?? '',

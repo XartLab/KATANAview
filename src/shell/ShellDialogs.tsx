@@ -58,6 +58,8 @@ export function ShellDialogs({
         open={dialog?.type === 'connections'}
         onOpenChange={close}
         page={dialog?.type === 'connections' ? dialog.page : undefined}
+        connection={dialog?.type === 'connections' ? dialog.connection : undefined}
+        add={dialog?.type === 'connections' ? dialog.add : undefined}
         connections={connections}
         agent={agent}
         onAgent={(next) => controller.setAgent(next)}
@@ -72,6 +74,7 @@ export function ShellDialogs({
         canCompare={compare !== undefined}
         onOpenChange={close}
         onConnect={() => onOpen({ type: 'connections' })}
+        onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider } })}
         onFormula={() =>
           onOpen({
             type: 'unbuilt',

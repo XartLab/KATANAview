@@ -19,7 +19,7 @@ const trade: MenuEntry[] = [
   { type: 'item', label: '在 100.5 下单…', disabled: true, hint: '没有账户', onSelect: () => {} },
 ]
 const indicator = (id: string): Layer => ({ id, ref: 'rsi', hidden: false })
-const compare: Layer = { id: 'cmp', ref: COMPARE_REF, hidden: false, params: { symbol: 'SIM2USDT.P@sim' } }
+const compare: Layer = { id: 'cmp', ref: COMPARE_REF, hidden: false, params: { symbol: 'SIM2USDT-PERP.SIM' } }
 
 function setup(
   options: {
@@ -39,7 +39,7 @@ function setup(
     spec: chartSpec,
     instance: {
       id: 'w',
-      symbol: options.symbol === undefined ? 'SIM1USDT.P@sim' : options.symbol,
+      symbol: options.symbol === undefined ? 'SIM1USDT-PERP.SIM' : options.symbol,
       group: options.group ?? null,
       config: {
         settings: {},

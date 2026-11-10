@@ -46,7 +46,7 @@ describe('统计面板的成交额（30 分钟 K 线）', () => {
   it('跟模拟市场对得上：30 分钟 K 线有主动买量，24 小时里每一格都有成交', async () => {
     const feed = createSimFeed({ now: () => NOW, every: () => () => {} })
     const bars = await feed.getBars({
-      symbol: 'SIM1USDT.P@sim',
+      symbol: 'SIM1USDT-PERP.SIM',
       interval: INTERVAL,
       limit: 2 * WINDOW,
       signal: new AbortController().signal,

@@ -94,6 +94,14 @@ msgstr "{0} {1} close"
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
 
+#. placeholder {0}: item.ccy
+#. placeholder {1}: formatMoneyAmount(item.equity, item.ccy)
+#. placeholder {2}: formatMoneyAmount(item.available, item.ccy)
+#. placeholder {3}: formatMoneyAmount(item.frozen, item.ccy)
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "{0}：权益 {1}，可用 {2}，冻结 {3}"
+msgstr "{0}: equity {1}, available {2}, frozen {3}"
+
 #. placeholder {0}: plan.accountName
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "{0}是导入的账户，不能下单，请在它那一行单独记一笔平仓。"
@@ -171,6 +179,10 @@ msgid "{seconds, plural, other {# 秒}}"
 msgstr "{seconds, plural, one {# second} other {# seconds}}"
 
 #: src/panels/ledger-tables/position-close.ts
+msgid "{sent, plural, one {平仓单已提交，等交易所成交} other {# 条仓位的平仓单已提交，等交易所成交}}"
+msgstr "{sent, plural, one {Close order sent, waiting for the exchange to fill} other {Close orders for # positions sent, waiting for the exchange to fill}}"
+
+#: src/panels/ledger-tables/position-close.ts
 msgid "{sent, plural, other {# 条仓位的平仓单已提交，回放到下一笔成交时成交}}"
 msgstr "{sent, plural, other {Close orders for # positions submitted; they fill at the replay's next trade}}"
 
@@ -224,14 +236,14 @@ msgstr "CSV, UTF-8 or GBK"
 msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
 msgstr "The last change was not saved; it only exists while this page stays open. Export the whole ledger first, then check the browser storage space."
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgctxt "tooltip"
-msgid "下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）"
-msgstr "Order placement is not connected yet: it must go through the single Execution Gateway and the global trading lock (decision 0006)"
-
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "不会平的仓位"
 msgstr "Positions that will not close"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）"
+msgstr "Not placed from KATANA: an order placed elsewhere in the broker account (the comment is the other side's strategy name)"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
@@ -296,8 +308,8 @@ msgstr "Restore the ledger from a whole-ledger JSON export; it can only be impor
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
-msgid "代码@数据源"
-msgstr "Symbol@data source"
+msgid "代码.场所"
+msgstr "Symbol.venue"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -318,8 +330,8 @@ msgid "佣金"
 msgstr "Commission"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
-msgid "例：BTCUSDT.P@binance"
-msgstr "e.g. BTCUSDT.P@binance"
+msgid "例：BTCUSDT-PERP.BINANCE"
+msgstr "e.g. BTCUSDT-PERP.BINANCE"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "例：币安主账户"
@@ -432,6 +444,15 @@ msgstr "Only one position can be reversed at a time"
 msgid "反手单已提交，回放到下一笔成交时成交"
 msgstr "Reverse order submitted; it fills at the replay's next trade"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "反手单已提交，等交易所成交"
+msgstr "Reverse order sent, waiting for the exchange to fill"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "发出后没收到交易所回话，不会自动重发；重连后自动核对"
+msgstr "No reply from the exchange after sending. It is not resent automatically; it is checked again after reconnecting."
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -541,8 +562,8 @@ msgid "品种类型"
 msgstr "Instrument type"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
-msgid "品种要写成「代码@数据源」，例：BTCUSDT.P@binance"
-msgstr "Write the instrument as \"symbol@data source\", e.g. BTCUSDT.P@binance"
+msgid "品种要写成「代码.场所」，例：BTCUSDT-PERP.BINANCE"
+msgstr "Write the instrument as \"symbol.venue\", e.g. BTCUSDT-PERP.BINANCE"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "品种规格"
@@ -554,6 +575,11 @@ msgid "品种规格"
 msgstr "Instruments"
 
 #: src/panels/ledger-tables/ledger-view.ts
+msgid "回放"
+msgstr "Replay"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
 msgid "回放"
 msgstr "Replay"
 
@@ -595,6 +621,10 @@ msgstr "Note: {0}"
 msgid "复盘"
 msgstr "Review"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "外部下单"
+msgstr "External orders"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "多"
@@ -607,6 +637,16 @@ msgstr "Orders"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "实盘"
 msgstr "Live"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "实盘"
+msgstr "Live"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "tooltip"
+msgid "实盘账户：交易所的真实账户"
+msgstr "Live account: a real exchange account"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "实盘账户的下单还没接"
@@ -799,6 +839,10 @@ msgstr "Entry time"
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "待核实"
+msgstr "Unverified"
+
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "待确认"
 msgstr "Pending"
@@ -940,9 +984,15 @@ msgstr "Accept"
 msgid "接近"
 msgstr "Near"
 
+#: src/panels/ledger-tables/CancelOrderButton.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "撤单"
 msgstr "Cancel order"
+
+#: src/panels/ledger-tables/CancelOrderButton.tsx
+msgctxt "tooltip"
+msgid "撤掉这张委托"
+msgstr "Cancel this order"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "操作"
@@ -951,6 +1001,14 @@ msgstr "Actions"
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "放弃数据并重置"
 msgstr "Discard data and reset"
+
+#: src/panels/ledger-tables/AccountBadge.tsx
+msgid "数据可能过期"
+msgstr "Data may be stale"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "数据可能过期：账户通道断开了，这是断开前的记录"
+msgstr "Data may be stale: the account channel is disconnected, these are the records from before"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
@@ -1089,6 +1147,10 @@ msgstr "Futures"
 msgid "未归属"
 msgstr "Unassigned"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "来源"
+msgstr "Source"
+
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
 msgstr "View…"
@@ -1102,13 +1164,18 @@ msgid "模拟"
 msgstr "Simulated"
 
 #: src/panels/ledger-tables/position-book.ts
+msgctxt "account badge"
+msgid "模拟"
+msgstr "Simulated"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "模拟盘账户没连上，现在不能下单"
+msgstr "The demo account is not connected, so orders cannot be placed now"
+
+#: src/panels/ledger-tables/position-book.ts
 msgctxt "tooltip"
 msgid "模拟账户，不是实盘"
 msgstr "Simulated account, not live"
-
-#: src/panels/ledger-tables/position-close.ts
-msgid "模拟账户的下单还没接"
-msgstr "Simulated account order placement is not connected yet"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损"
@@ -1121,6 +1188,11 @@ msgstr "Stop limit"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
 msgstr "Linear contract (quote-settled)"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "正在同步账户…"
+msgstr "Syncing accounts…"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"
@@ -1360,6 +1432,11 @@ msgstr "Account archived"
 msgid "账户币种"
 msgstr "Account currency"
 
+#: src/panels/ledger-tables/AccountBadge.tsx
+msgctxt "tooltip"
+msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+msgstr "The account channel is disconnected; these are the records from before. They are reconciled with the exchange once it reconnects"
+
 #: src/panels/ledger-tables/position-book.ts
 msgid "资产类别"
 msgstr "Asset class"
@@ -1381,6 +1458,11 @@ msgstr "No accounts yet. Connect a trading account or add a trade from the Accou
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
 msgstr "No trading account connected"
+
+#: src/panels/ledger-tables/CancelOrderButton.tsx
+msgctxt "tooltip"
+msgid "这个账户现在不能下单（回放已经结束，或交易所账户没连上），撤不了"
+msgstr "This account cannot trade now (the replay ended or the exchange account is not connected), so the order cannot be cancelled"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgctxt "tooltip"

@@ -706,6 +706,10 @@ test('加序列放进新面板：主图下面多一格，序列的像素只在�
 test('setNow：十字线时间标签下面一行写离「现在」多久；宿主给了回放时刻就以它为准，给 null 回到墙上时间', async ({
   page,
 }) => {
+  // 夹具是录下的旧行情，墙上时间离它一天天远：不钉住「现在」，这条断言会随日历变（超过 30 天标签就从「N days」变成「1 month N days」）。
+  // 把页面里的 Date.now 钉在夹具那根 K 线之后 5 天 3 小时。
+  const barTime = await page.evaluate(() => window.harness.history[window.harness.history.length - 20].time)
+  await page.clock.setFixedTime(barTime + 5 * 24 * 3_600_000 + 3 * 3_600_000)
   // 画布上的字不好读，截下 fillText：用户看到的两行字就是这里画出来的。
   const result = await page.evaluate(async () => {
     const proto = CanvasRenderingContext2D.prototype
@@ -744,10 +748,9 @@ test('setNow：十字线时间标签下面一行写离「现在」多久；宿�
   // 第一行不变：完整时间。
   expect(result.past[0]).toBe(result.justNow[0])
   expect(result.past[0]).toMatch(/^[A-Z][a-z]{2} \d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/)
-  // 给 null 回到墙上时间：夹具是录下的旧行情，离现在很多天。
-  const days = Math.floor(result.wallDelta / 86_400_000)
-  expect(days).toBeGreaterThan(0)
-  expect(result.wall[1]).toMatch(new RegExp(`^${days} days?`))
+  // 给 null 回到墙上时间：钉住的「现在」比那根 K 线晚 5 天 3 小时。
+  expect(result.wallDelta).toBe(5 * 24 * 3_600_000 + 3 * 3_600_000)
+  expect(result.wall[1]).toBe('5 days 3 hours ago')
 })
 
 test('十字线停着不动、倒计时关着：「离现在多久」也每秒跟着现在走', async ({ page }) => {

@@ -19,23 +19,35 @@ msgstr "{label}: one step down"
 msgid "{label}加一格"
 msgstr "{label}: one step up"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
+msgstr "The instrument catalog for {symbol} is not loaded, or its data source is not connected."
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "Order"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
-msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
+msgid "下单在回放交易里，或在连上的 OKX 模拟盘账户里可用：在图表上开始回放，或到「连接」里连接 OKX 模拟盘账户。"
+msgstr "Orders work in replay trading or with a connected OKX demo account: start a replay on a chart, or connect an OKX demo account under Connections."
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "下单账户"
+msgstr "Account"
 
 #: src/panels/order-ticket/spec.tsx
 msgid "下单面板"
 msgstr "Order ticket"
 
+#. placeholder {0}: account.name
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "下单面板的品种跟着联动组走：在同组的图表或自选里选一个 {0} 能交易的品种。"
+msgstr "The order ticket follows its link group: pick an instrument that {0} can trade in a chart or watchlist of the same group."
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"
 msgstr "Can't trade"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "买入"
@@ -73,15 +85,10 @@ msgstr "Cross"
 msgid "出场"
 msgstr "Exit"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "卖出"
 msgstr "Sell"
-
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "取消"
-msgstr "Cancel"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可用保证金"
@@ -95,6 +102,10 @@ msgstr "Trade value"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "Trade value about {0} {currency} (estimate)"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "品种还没就绪"
+msgstr "Instrument not ready"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
@@ -163,6 +174,10 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 msgid "条件单类型"
 msgstr "Stop order type"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
+msgstr "Demo account: orders go to the exchange demo environment, not live"
+
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止损"
 msgstr "Stop"
@@ -189,10 +204,6 @@ msgstr "Not replaying"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
 msgstr "Confirm {0} {code}"
-
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
-msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "空"
@@ -255,12 +266,20 @@ msgid "设{label}"
 msgstr "Set {label}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "账户"
+msgstr "Account"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"
 msgstr "No replay account yet"
 
-#: src/panels/order-ticket/ConfirmOrder.tsx
-msgid "这张单"
-msgstr "This order"
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "还没选品种"
+msgstr "No instrument selected"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"

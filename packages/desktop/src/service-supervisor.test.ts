@@ -49,6 +49,25 @@ describe('监管本机服务进程', () => {
     expect(await handle.ready).toBe(43210)
   })
 
+  it('系统代理变了就发给服务（#1609）；服务停了或在停就不发', async () => {
+    const fake = fakeChild()
+    const handle = startService({ fork: () => fake.child, init: INIT, onExit: () => {} })
+    fake.reply({ type: 'ready', port: 1 })
+    await handle.ready
+    handle.setSystemProxy('http://127.0.0.1:7890')
+    handle.setSystemProxy(null)
+    expect(fake.posted).toEqual([
+      INIT,
+      { type: 'system-proxy', url: 'http://127.0.0.1:7890' },
+      { type: 'system-proxy', url: null },
+    ])
+    const stopping = handle.stop()
+    handle.setSystemProxy('http://127.0.0.1:1')
+    fake.die(0)
+    await stopping
+    expect(fake.posted.at(-1)).toEqual({ type: 'shutdown' })
+  })
+
   it('限时没就绪：杀掉子进程、等它走了再报错', async () => {
     const fake = fakeChild()
     const handle = startService({ fork: () => fake.child, init: INIT, onExit: () => {}, readyTimeoutMs: 1000 })

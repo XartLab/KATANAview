@@ -2,6 +2,7 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
+import { connectionAccountName } from '../../connections/account-names'
 import {
   type AccountSummary,
   type PositionRow,
@@ -30,6 +31,7 @@ import {
   type OrderType,
   type Side,
   type Trade,
+  type VenueBalances,
 } from '@katanaview/ledger'
 
 // 四张表（账户、仓位、订单、交易）的行：从台账读出来、配好显示的字。纯函数，不碰界面，台账的值怎么变成屏幕上的字都在这里。
@@ -80,14 +82,22 @@ export const ORDER_STATE_NAMES: Record<OrderState, MessageDescriptor> = {
   expired: msg`已过期`,
 }
 
-/** 品种显示成代码（BTCUSDT.P），完整的 代码@数据源 放在悬停里。 */
+/** 品种显示成代码（BTCUSDT.P），完整的品种 id（代码.场所）放在悬停里。 */
 export const instrumentCode = (ref: string): string => parseSymbolRef(ref).code
 
 // ---- 读台账 ----
 
 const read = <T>(ledger: Ledger, request: Parameters<Ledger['query']>[0]): T[] => ledger.query(request) as T[]
 
-export const readAccounts = (ledger: Ledger): Account[] => read<Account>(ledger, { kind: 'accounts' })
+/**
+ * 账户的显示名：交易所账户对得上连接的就叫连接的名字（account-names.ts，#1670），别的照台账里的。
+ * 所有读账户的表格与对话框都经它，所以持仓、订单、成交、账户表叫法一致；读它的组件要订阅 useAccountNamesVersion（useLedgerRead 已经订了）。
+ */
+export const readAccounts = (ledger: Ledger): Account[] =>
+  read<Account>(ledger, { kind: 'accounts' }).map((account) => {
+    const name = account.external ? connectionAccountName(account.external.ref) : undefined
+    return name === undefined || name === account.name ? account : { ...account, name }
+  })
 export const readSpecs = (ledger: Ledger): Map<string, InstrumentSpec> =>
   new Map(read<InstrumentSpec>(ledger, { kind: 'instruments' }).map((spec) => [spec.ref, spec]))
 export const readPositions = (ledger: Ledger): PositionRow[] => read<PositionRow>(ledger, { kind: 'positions' })
@@ -135,10 +145,19 @@ export type AccountRow = {
   archived: boolean
   currency: string
   led: 'off' | 'ok' | 'warn' | 'danger'
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
+  /** 与交易所不符的品种数（最近一次对账）。 */
+  mismatches: number
+  /** 交易所账户是双向持仓模式：这一版不对账，账户面板写一行说明（#1459）。 */
+  hedge: boolean
   /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
   ledSource: MessageDescriptor
   ledState: MessageDescriptor
-  balance: string
+  /** 手工、导入、回放账户是台账按成交算的现金；交易所账户没有这样算出来的现金（会是假的 0.00），取交易所报的账户币种的现金（cash），没报过是 null（#1689）。 */
+  balance: string | null
+  /** 交易所最近报来的余额与权益（#1660）；不是交易所账户、还没报过是 null。 */
+  venueBalances: VenueBalances | null
   closedPnl: string
   /** null：有仓位没有行情，算不出。 */
   openPnl: string | null
@@ -193,7 +212,13 @@ export function accountRows(input: {
       // 手续费不按币种位数截（小额的会写成 0.00）
       ...others(fees, account.currency).map((money) => t`手续费 ${formatAmount(money.amount)} ${money.currency}`),
     ]
-    const state = account.archivedAt !== null ? { led: 'off' as const, label: msg`已归档` } : LED[input.state]
+    const stale = account.venue?.link === 'disconnected'
+    const state =
+      account.archivedAt !== null
+        ? { led: 'off' as const, label: msg`已归档` }
+        : stale
+          ? { led: 'warn' as const, label: msg`数据可能过期：账户通道断开了，这是断开前的记录` }
+          : LED[input.state]
     return {
       id: account.id,
       name: account.name,
@@ -201,9 +226,16 @@ export function accountRows(input: {
       archived: account.archivedAt !== null,
       currency: account.currency,
       led: state.led,
+      stale,
+      mismatches: account.venue?.mismatch.length ?? 0,
+      hedge: account.venue?.hedge === true,
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
-      balance: summary?.balance ?? '0',
+      // 交易所账户：账户币种的现金（不含浮动盈亏）；没报过、旧库里没有 cash 的是 null。
+      balance: account.venue
+        ? (account.venue.balances?.items.find((item) => item.ccy === account.currency)?.cash ?? null)
+        : (summary?.balance ?? '0'),
+      venueBalances: account.venue?.balances ?? null,
       closedPnl: inCurrency(closed, account.currency),
       openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),
       fees: inCurrency(fees, account.currency),
@@ -218,12 +250,53 @@ export function accountRows(input: {
 export const ledLabelText = (row: Pick<AccountRow, 'ledSource' | 'ledState'>) =>
   t`${i18n._(row.ledSource)}账户：${i18n._(row.ledState)}`
 
+/** 交易所账户各币种的余额，写成「USDT 10,000.00 · BTC 0.5」；没有的是 null。 */
+const holdingsText = (balances: VenueBalances | null): string | null =>
+  balances && balances.items.length > 0
+    ? balances.items.map((item) => `${item.ccy} ${formatMoneyAmount(item.equity, item.ccy)}`).join(' · ')
+    : null
+
+/** 交易所账户各币种的可用与冻结，悬停里写；没有的是 undefined。 */
+export const holdingsTitle = (row: AccountRow): string | undefined =>
+  row.venueBalances && row.venueBalances.items.length > 0
+    ? row.venueBalances.items
+        .map(
+          (item) =>
+            t`${item.ccy}：权益 ${formatMoneyAmount(item.equity, item.ccy)}，可用 ${formatMoneyAmount(item.available, item.ccy)}，冻结 ${formatMoneyAmount(item.frozen, item.ccy)}`,
+        )
+        .join('\n')
+    : undefined
+
 /** 账户表的一格：隐私模式遮住金额；台账给不出的写「—」。 */
 export function accountCell(
   row: AccountRow,
-  column: 'balance' | 'available' | 'power' | 'margin' | 'leverage' | 'closedPnl' | 'openPnl' | 'fees',
+  column:
+    | 'balance'
+    | 'equity'
+    | 'holdings'
+    | 'available'
+    | 'power'
+    | 'margin'
+    | 'leverage'
+    | 'closedPnl'
+    | 'openPnl'
+    | 'fees',
 ): string {
-  if (column === 'available' || column === 'power' || column === 'margin' || column === 'leverage') return DASH
+  // 权益、各币种余额、可用：只有交易所账户报来过才有（#1660）；别的账户台账算不出，写「—」，不猜
+  if (column === 'equity' || column === 'holdings' || column === 'available') {
+    const balances = row.venueBalances
+    const raw =
+      column === 'equity'
+        ? balances?.equityUsd
+        : column === 'holdings'
+          ? holdingsText(balances)
+          : balances?.items.find((item) => item.ccy === row.currency)?.available
+    if (raw === null || raw === undefined) return DASH
+    if (row.privacy) return MASK
+    if (column === 'holdings') return raw
+    return column === 'equity' ? formatMoneyAmount(raw, 'USD') : formatMoneyAmount(raw, row.currency)
+  }
+  if (column === 'power' || column === 'margin' || column === 'leverage') return DASH
   const value =
     column === 'balance'
       ? row.balance
@@ -247,10 +320,16 @@ export const NO_BROKER_DATA = msg({
 
 export type OrderTableRow = {
   id: string
+  accountId: string
   account: string
+  accountSource: AccountSource
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
   instrument: string
   state: OrderState
   ended: boolean
+  /** 发出后没收到交易所的回话、还没核实（#407）；由订单表按执行客户端的状态填，orderRows 先给 false。 */
+  unverified: boolean
   side: Side
   type: OrderType
   time: number
@@ -259,18 +338,25 @@ export type OrderTableRow = {
   qty: string
   filledQty: string
   comment: string
+  /** 谁决定下的这张单（台账的 by）；交易所里别处下的（QMT 客户端、QMT 内策略）是 external，备注里是对方的策略名。 */
+  by: Order['by']
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
 }
 
 export function orderRows(orders: readonly Order[], accounts: readonly Account[], placesOf: PlacesOf): OrderTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
+  const byId = new Map(accounts.map((account) => [account.id, account]))
   return orders.map((order) => ({
     id: order.id,
+    accountId: order.accountId,
     account: names.get(order.accountId) ?? order.accountId,
+    accountSource: byId.get(order.accountId)?.source ?? 'manual',
+    stale: byId.get(order.accountId)?.venue?.link === 'disconnected',
     instrument: order.instrument,
     state: order.state,
     ended: TERMINAL_ORDER_STATES.includes(order.state),
+    unverified: false,
     side: order.side,
     type: order.type,
     time: order.createdAt,
@@ -279,6 +365,7 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     qty: order.qty,
     filledQty: order.filledQty,
     comment: order.comment,
+    by: order.by ?? null,
     places: placesOf(order.instrument),
   }))
 }
@@ -300,6 +387,10 @@ export type TradeTableRow = {
   execId: string | null
   orderId: string | null
   account: string
+  /** 账户的来源：成交表每行写账户牌（实盘 / 模拟 / 回放）。 */
+  accountSource: AccountSource
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
   instrument: string
   side: Side
   qty: string
@@ -315,11 +406,14 @@ export type TradeTableRow = {
 
 export function tradeRows(trades: readonly Trade[], accounts: readonly Account[], placesOf: PlacesOf): TradeTableRow[] {
   const names = new Map(accounts.map((account) => [account.id, account.name]))
+  const byId = new Map(accounts.map((account) => [account.id, account]))
   return trades.map((trade) => ({
     id: trade.id,
     execId: trade.execId,
     orderId: trade.orderId,
     account: names.get(trade.accountId) ?? trade.accountId,
+    accountSource: byId.get(trade.accountId)?.source ?? 'manual',
+    stale: byId.get(trade.accountId)?.venue?.link === 'disconnected',
     instrument: trade.instrument,
     side: trade.side,
     qty: trade.qty,

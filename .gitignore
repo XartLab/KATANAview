@@ -14,3 +14,5 @@ blob-report/
 /factory/plans/
 /factory/.tools/
 /factory/**/__pycache__/
+data-check-report.json
+__pycache__/

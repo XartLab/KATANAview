@@ -9,6 +9,8 @@ const shared = {
   target: 'node22',
   deps: { neverBundle: ['electron'] },
   clean: false,
+  // 主进程、预加载与服务各打成一个文件：动态 import() 不拆分块，免得几个入口共用的分块互相覆盖、漏打进安装包（2026-11-07 部署检查）。
+  outputOptions: { codeSplitting: false },
 } as const
 
 export default defineConfig({

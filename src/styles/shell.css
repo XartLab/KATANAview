@@ -1369,6 +1369,16 @@
   flex: 1;
   max-width: 260px;
 }
+.kc-alert-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* 「设置 › 网络」的几个输入框：左边的说明长短不一，框要一样宽、对齐。 */
+.kc-alert-row.kc-net-field .k-in {
+  flex: none;
+  width: 260px;
+}
 /* 上涨下跌：幅度、单位、窗口排一行。 */
 .kc-alert-move {
   display: flex;

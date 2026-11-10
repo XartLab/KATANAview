@@ -13,7 +13,7 @@ import { simAdapter, simSourceInfo } from './sim-source.ts'
 const ORIGIN = 'katana://app'
 const TOKEN = generateToken()
 const ADMIN = generateToken()
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 const T1 = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
@@ -197,7 +197,7 @@ describe('车道隔离', () => {
     const lane = await newLane(port, T1)
     const ticket = await getTicket(port, ORIGIN, lane.token)
     await control(port, 'DELETE', `/__test/lanes/${lane.lane}`)
-    expect(await upgrade({ port, protocols: ['katana.v5', `ticket.${ticket}`] })).toMatchObject({
+    expect(await upgrade({ port, protocols: ['katana.v6', `ticket.${ticket}`] })).toMatchObject({
       opened: false,
       status: 401,
     })

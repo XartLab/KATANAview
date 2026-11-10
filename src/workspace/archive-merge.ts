@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { decodeWorkspaceState, serializeWorkspaceState, type ConsoleWorkspace, type WorkspaceState } from './model'
+import {
+  decodeWorkspaceState,
+  serializeWorkspaceState,
+  WORKSPACE_VERSION,
+  type ConsoleWorkspace,
+  type WorkspaceState,
+} from './model'
 
 // 多个窗口共用一份存档（localStorage 里一个键）时，两个方向的合并规则（决策记录 0028）。纯函数，不碰存储。
 // 一个窗口只拥有它持有的那几个工作区（Web Locks，见 window-locks.ts）；别的工作区是别的窗口在改，这边只能收、不能盖。
@@ -37,7 +43,7 @@ export function mergeIncoming(
     : has(received.activeWorkspaceId)
       ? received.activeWorkspaceId
       : workspaces[0].id
-  return { version: 1, activeWorkspaceId, workspaces }
+  return { version: WORKSPACE_VERSION, activeWorkspaceId, workspaces }
 }
 
 /**
@@ -82,7 +88,7 @@ export function mergeOutgoing(
   const wanted =
     next.activeWorkspaceId !== previous.activeWorkspaceId ? next.activeWorkspaceId : fresh.activeWorkspaceId
   const activeWorkspaceId = workspaces.some((workspace) => workspace.id === wanted) ? wanted : workspaces[0].id
-  return { version: 1, activeWorkspaceId, workspaces }
+  return { version: WORKSPACE_VERSION, activeWorkspaceId, workspaces }
 }
 
 /**
@@ -92,7 +98,7 @@ export function mergeOutgoing(
 export function heldDiffers(local: WorkspaceState, received: WorkspaceState, held: ReadonlySet<string>): boolean {
   const normalized = (workspace: ConsoleWorkspace): string | null => {
     const state = decodeWorkspaceState(
-      serializeWorkspaceState({ version: 1, activeWorkspaceId: workspace.id, workspaces: [workspace] }),
+      serializeWorkspaceState({ version: WORKSPACE_VERSION, activeWorkspaceId: workspace.id, workspaces: [workspace] }),
     )
     return state ? JSON.stringify(state.workspaces[0]) : null
   }

@@ -77,6 +77,10 @@ msgstr "{label}: {0}"
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, one {# more to add one by one.} other {# more to add one by one.}}"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "与交易所不符"
+msgstr "Differs from exchange"
+
 #: src/panels/positions/spec.tsx
 msgctxt "设置页签"
 msgid "交易"
@@ -118,6 +122,11 @@ msgstr "Link first"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
+msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
+msgstr "At the last reconciliation the exchange's position size differed from the one derived from fills. It is not changed automatically; check it on the exchange"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
 msgid "占合计的比例（绝对值）"
 msgstr "Share of the total (absolute value)"
 
@@ -147,6 +156,15 @@ msgstr "Notional <0>{0}</0>"
 #: src/panels/positions/positions-columns.tsx
 msgid "含名义"
 msgstr "Incl. notional"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "含实盘"
+msgstr "Includes live"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "含实盘账户"
+msgstr "Includes live accounts"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "含模拟"
@@ -214,6 +232,11 @@ msgstr "Sort"
 #: src/panels/positions/positions-columns.tsx
 msgid "操作"
 msgstr "Actions"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "数据可能过期"
+msgstr "Data may be stale"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -297,6 +320,15 @@ msgstr "Account"
 #: src/panels/positions/positions-columns.tsx
 msgid "账户 {0}"
 msgstr "Account {0}"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+msgstr "The account channel is disconnected; these are the records from before. They are reconciled with the exchange once it reconnects"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "这个账户现在没有持仓"
+msgstr "This account has no positions right now"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"

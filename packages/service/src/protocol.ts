@@ -18,7 +18,7 @@ export type { Message }
 export const HEALTH_PATH = '/health'
 /** POST：用 Bearer 换一张 WebSocket 的一次性票据（10 秒、只能用一次、绑定来源）。 */
 export const TICKET_PATH = '/ticket'
-/** GET 升级成 WebSocket；票据在 Sec-WebSocket-Protocol 里（katana.v5, ticket.<票据>）。 */
+/** GET 升级成 WebSocket；票据在 Sec-WebSocket-Protocol 里（katana.v6, ticket.<票据>）。 */
 export const WS_PATH = '/ws'
 
 /** 健康检查的响应（GET /health，要过 Host / Origin / token 三关）。 */
@@ -49,12 +49,17 @@ export type InitMessage = {
   dataDir?: string
   /** 没有就是没有可用的保险箱（不是桌面外壳拉起的）。 */
   vault?: VaultInit
+  /** 外壳读到的系统代理（#1609）：地址（http://主机:端口、socks5h://… 等）；null 是系统说直连；不给是没有外壳可问（开发入口、网页版）。 */
+  systemProxy?: string | null
 }
+
+/** 系统代理变了（外壳定时重新问系统，变了才发）。url 同 InitMessage.systemProxy。 */
+export type SystemProxyMessage = { type: 'system-proxy'; url: string | null }
 
 /** 请服务收尾退出。 */
 export type ShutdownMessage = { type: 'shutdown' }
 
-export type HostMessage = InitMessage | ShutdownMessage
+export type HostMessage = InitMessage | ShutdownMessage | SystemProxyMessage
 
 /** 服务监听成功后告诉主进程用哪个端口。 */
 export type ReadyMessage = { type: 'ready'; port: number }
@@ -75,10 +80,30 @@ function parseVault(value: unknown): { ok: true; vault: VaultInit | undefined } 
   return { ok: false }
 }
 
+/** 代理地址里允许的协议（系统代理、环境变量、自定义都只认这些）。 */
+export const PROXY_PROTOCOLS = ['http:', 'https:', 'socks:', 'socks4:', 'socks4a:', 'socks5:', 'socks5h:'] as const
+
+/** 外壳交来的系统代理：null 或一个协议认得的地址；别的整条消息作废（外壳的 bug 要被看见）。 */
+function parseSystemProxy(value: unknown): { ok: true; url: string | null } | { ok: false } {
+  if (value === null) return { ok: true, url: null }
+  if (typeof value !== 'string') return { ok: false }
+  try {
+    return (PROXY_PROTOCOLS as readonly string[]).includes(new URL(value).protocol)
+      ? { ok: true, url: value }
+      : { ok: false }
+  } catch {
+    return { ok: false }
+  }
+}
+
 /** 认不得的消息一律 null，由调用方当作出错，不猜。 */
 export function parseHostMessage(data: unknown): HostMessage | null {
   if (!isRecord(data)) return null
   if (data.type === 'shutdown') return { type: 'shutdown' }
+  if (data.type === 'system-proxy') {
+    const proxy = parseSystemProxy(data.url)
+    return proxy.ok ? { type: 'system-proxy', url: proxy.url } : null
+  }
   if (data.type !== 'init') return null
   const { token, allowedOrigins, version, dataDir } = data
   if (typeof token !== 'string' || typeof version !== 'string') return null
@@ -86,6 +111,8 @@ export function parseHostMessage(data: unknown): HostMessage | null {
   if (dataDir !== undefined && (typeof dataDir !== 'string' || dataDir === '')) return null
   const vault = parseVault(data.vault)
   if (!vault.ok) return null
+  const systemProxy = data.systemProxy === undefined ? undefined : parseSystemProxy(data.systemProxy)
+  if (systemProxy && !systemProxy.ok) return null
   return {
     type: 'init',
     token,
@@ -93,6 +120,7 @@ export function parseHostMessage(data: unknown): HostMessage | null {
     version,
     ...(dataDir === undefined ? {} : { dataDir }),
     ...(vault.vault ? { vault: vault.vault } : {}),
+    ...(systemProxy ? { systemProxy: systemProxy.url } : {}),
   }
 }
 

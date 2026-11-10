@@ -21,6 +21,8 @@ import {
   type Reason,
   type ServerFrame,
   type Since,
+  type Upstream,
+  upstreamOf,
   type SourceInfo,
 } from './protocol.ts'
 import { textOf, type Text } from './message.ts'
@@ -84,14 +86,13 @@ export type ChannelServerOptions = {
   trading?: TradingHost
   /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
   engine?: EngineHost
-  /** 回放历史块缓存的管理（historyCache.*，决策记录 0033）；没有就回 unavailable。 */
+  /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
 }
 
 /** 回放历史块缓存的管理：占用、改上限（写完按新上限淘汰）、清空（正在读写的块留着）。 */
 export type HistoryCacheControl = {
   status(): Promise<HistoryCacheStatus>
-  setCap(capBytes: number): Promise<HistoryCacheStatus>
   clear(): Promise<HistoryCacheStatus>
 }
 
@@ -457,17 +458,29 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let message = error instanceof Error ? error.message : new WireError('source_error', '数据源出错').message
     let reason: Reason | undefined
     let since: Since | undefined
+    let upstream: Upstream | undefined
     if (error instanceof WireError && error.code !== 'disconnected') {
       code = error.code
       reason = error.reason
       since = error.since
+      upstream = error.upstream
     } else if (!(error instanceof Error)) {
       code = 'internal'
       message = new WireError('internal', '服务出错').message
       options.log?.(`通道 ${id} 出错`, error)
     }
+    // 数据源抛的不是 WireError（币安、OKX 的请求失败）时，错误对象上的 upstream 是上游的结构化原因。
+    upstream ??= code === 'source_error' ? upstreamOf(error) : undefined
     end(id)
-    frame({ type: 'error', id, code, message, ...(reason ? { reason } : {}), ...(since ? { since } : {}) })
+    frame({
+      type: 'error',
+      id,
+      code,
+      message,
+      ...(reason ? { reason } : {}),
+      ...(since ? { since } : {}),
+      ...(upstream ? { upstream } : {}),
+    })
   }
 
   const open = (id: string, opName: string, rawParams: Record<string, unknown>) => {
@@ -636,15 +649,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         end(id)
         return
       }
-      if (opName === 'historyCache.get' || opName === 'historyCache.setCap' || opName === 'historyCache.clear') {
+      if (opName === 'historyCache.get' || opName === 'historyCache.clear') {
         const cache = options.historyCache
         if (!cache) throw new WireError('unavailable', '本机服务没有回放历史缓存')
-        const run =
-          opName === 'historyCache.setCap'
-            ? cache.setCap((params as OpParams<'historyCache.setCap'>).capBytes)
-            : opName === 'historyCache.clear'
-              ? cache.clear()
-              : cache.status()
+        const run = opName === 'historyCache.clear' ? cache.clear() : cache.status()
         inFlight += 1
         run.then(
           (result) => {

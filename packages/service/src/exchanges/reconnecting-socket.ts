@@ -6,6 +6,7 @@
 // - 谁关的：调用方的 close() 不重连；服务器或网络断的才重连。
 // 不认识任何交易所的消息格式，只管收发文本；订阅哪些流、断了以后补什么，是上层（binance/stream-hub.ts）的事。
 
+import type { Agent } from 'node:http'
 import { WebSocket } from 'ws'
 import { backoffDelay, type BackoffOptions } from './backoff.ts'
 
@@ -38,6 +39,8 @@ export type SocketOptions = {
   stableMs: number
   /** 握手最多等多久，毫秒。 */
   handshakeMs?: number
+  /** 出网的 agent（出网代理，#1609）；不给就直连（连本机的引擎桥）。 */
+  agent?: Agent
   /** 看门狗多久看一次，毫秒，默认 idleMs 的四分之一。 */
   checkMs?: number
   now?: () => number
@@ -87,7 +90,11 @@ export function createReconnectingSocket(options: SocketOptions, handlers: Socke
     if (url === null) return
     refused = undefined
     failure = undefined
-    const ws = new WebSocket(url, { handshakeTimeout: options.handshakeMs ?? 10_000, perMessageDeflate: false })
+    const ws = new WebSocket(url, {
+      handshakeTimeout: options.handshakeMs ?? 10_000,
+      perMessageDeflate: false,
+      ...(options.agent ? { agent: options.agent } : {}),
+    })
     socket = ws
     ws.on('open', () => {
       if (socket !== ws) return ws.terminate()

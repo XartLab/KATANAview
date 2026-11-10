@@ -114,7 +114,7 @@ describe('定义里的 transform', () => {
         component: 'Table',
         rows: {
           call: 'transform',
-          args: { input: { call: 'stats', args: { symbols: ['A@sim'], interval: 'H1', count: 20 } }, steps },
+          args: { input: { call: 'stats', args: { symbols: ['A.SIM'], interval: 'H1', count: 20 } }, steps },
         },
       },
     ],
@@ -140,7 +140,7 @@ describe('定义里的 Plot 与输入控件', () => {
         id: 'root',
         component: 'Plot',
         spec,
-        data: { rows: { call: 'stats', args: { symbols: ['A@sim'], interval: 'H1', count: 20 } } },
+        data: { rows: { call: 'stats', args: { symbols: ['A.SIM'], interval: 'H1', count: 20 } } },
         ...over,
       },
     ],

@@ -4,22 +4,22 @@ import { decimalsOf, parseRef, refOf, toInstrument } from './symbols.ts'
 import { futuresRest, spotRest } from '../../dev/binance-test-support.ts'
 
 describe('币安品种', () => {
-  it('ref 与交易所代码互转：现货 BTCUSDT@binance，永续 BTCUSDT.P@binance', () => {
-    expect(refOf('spot', 'BTCUSDT')).toBe('BTCUSDT@binance')
-    expect(refOf('perp', 'BTCUSDT')).toBe('BTCUSDT.P@binance')
-    expect(parseRef('BTCUSDT@binance')).toEqual({ product: 'spot', symbol: 'BTCUSDT' })
-    expect(parseRef('BTCUSDT.P@binance')).toEqual({ product: 'perp', symbol: 'BTCUSDT' })
+  it('ref 与交易所代码互转：现货 BTCUSDT.BINANCE，永续 BTCUSDT-PERP.BINANCE', () => {
+    expect(refOf('spot', 'BTCUSDT')).toBe('BTCUSDT.BINANCE')
+    expect(refOf('perp', 'BTCUSDT')).toBe('BTCUSDT-PERP.BINANCE')
+    expect(parseRef('BTCUSDT.BINANCE')).toEqual({ product: 'spot', symbol: 'BTCUSDT' })
+    expect(parseRef('BTCUSDT-PERP.BINANCE')).toEqual({ product: 'perp', symbol: 'BTCUSDT' })
   })
 
   it('不是币安的 ref、代码里有不该有的字符：认不得（拼进请求地址与流名之前先过这一关）', () => {
     for (const ref of [
-      'BTCUSDT@sim',
+      'BTCUSDT.SIM',
       'BTCUSDT',
       '@binance',
-      'btcusdt@binance',
-      'BTC/USDT@binance',
-      'BTCUSDT&x=1@binance',
-      'A_B@binance',
+      'btcusdt.BINANCE',
+      'BTC/USDT.BINANCE',
+      'BTCUSDT&x=1.BINANCE',
+      'A_B.BINANCE',
     ])
       expect(parseRef(ref)).toBeNull()
   })
@@ -34,10 +34,10 @@ describe('币安品种', () => {
   it('现货样本换成品种：最小价位、数量步长、最小下单量来自 PRICE_FILTER 与 LOT_SIZE', () => {
     const raw = spotRest.spot_exchangeInfo_BTCUSDT.symbols[0]
     expect(toInstrument(raw, 'spot')).toEqual({
-      ref: 'BTCUSDT@binance',
+      ref: 'BTCUSDT.BINANCE',
       code: 'BTCUSDT',
       symbol: 'BTCUSDT',
-      venue: 'binance',
+      venue: 'BINANCE',
       category: 'crypto',
       product: 'spot',
       base: 'BTC',
@@ -52,7 +52,7 @@ describe('币安品种', () => {
   it('永续样本换成品种：代码加 .P，价格精度跟最小价位（0.10 → 1 位，不是 pricePrecision 的 2 位）', () => {
     const raw = futuresRest.fut_exchangeInfo_BTCUSDT.symbols[0]
     expect(toInstrument(raw, 'perp')).toMatchObject({
-      ref: 'BTCUSDT.P@binance',
+      ref: 'BTCUSDT-PERP.BINANCE',
       code: 'BTCUSDT.P',
       symbol: 'BTCUSDT',
       product: 'perp',

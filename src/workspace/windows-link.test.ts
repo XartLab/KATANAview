@@ -6,7 +6,7 @@ import { createWindowsEnv, type TestWindow } from './windows-test-env'
 // 联动组跨窗口（决策记录 0028）：窗口 1 看一个工作区，窗口 2 看另一个；两边各有一张联动组 A 的图。
 // 一边的品种、周期、十字线、时间范围经联动通道传到另一边同组的面板上，而且不回声。
 
-const crosshair: LinkMessage = { type: 'crosshair', at: { time: 1, symbol: 'BTCUSDT@binance', price: 5 } }
+const crosshair: LinkMessage = { type: 'crosshair', at: { time: 1, symbol: 'BTCUSDT.BINANCE', price: 5 } }
 const range: LinkMessage = { type: 'range', from: 1, to: 2 }
 
 async function pair(group: 'A' | 'B' = 'A') {
@@ -38,14 +38,14 @@ describe('联动组跨窗口', () => {
     const { env, w1, w2, a, b, symbolOf } = await pair()
     const other = w2.controller.addWidget('ws-2', 'p2', 'chart')!
     w2.controller.panelAction(other, { type: 'group', group: 'B' })
-    expect(w1.controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT@binance' })).toEqual({ ok: true })
-    expect(symbolOf(w2, b)).toBe('BTCUSDT@binance')
+    expect(w1.controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })).toEqual({ ok: true })
+    expect(symbolOf(w2, b)).toBe('BTCUSDT.BINANCE')
     expect(symbolOf(w2, other)).toBeNull()
     // 另一边收到后存了档，窗口 1 不会因此把它再改一遍或发回去。
     await env.flush()
-    expect(symbolOf(w1, a)).toBe('BTCUSDT@binance')
-    w2.controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT@binance' })
-    expect(symbolOf(w1, a)).toBe('ETHUSDT@binance')
+    expect(symbolOf(w1, a)).toBe('BTCUSDT.BINANCE')
+    w2.controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
+    expect(symbolOf(w1, a)).toBe('ETHUSDT.BINANCE')
   })
 
   it('Agent 试穿中换的品种不发给别的窗口：接受了才发，还原就不发（决策记录 0037）', async () => {
@@ -56,24 +56,24 @@ describe('联动组跨窗口', () => {
       w1.controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId: first }, () =>
         w1.controller.panelAction(a, { type: 'symbol', symbol }),
       )
-    tryOn('BTCUSDT@binance')
-    expect(symbolOf(w1, a)).toBe('BTCUSDT@binance')
+    tryOn('BTCUSDT.BINANCE')
+    expect(symbolOf(w1, a)).toBe('BTCUSDT.BINANCE')
     expect(symbolOf(w2, b)).toBeNull()
     w1.controller.revertTrial()
     expect(symbolOf(w2, b)).toBeNull()
-    tryOn('ETHUSDT@binance')
+    tryOn('ETHUSDT.BINANCE')
     expect(symbolOf(w2, b)).toBeNull()
     w1.controller.acceptTrial()
-    expect(symbolOf(w2, b)).toBe('ETHUSDT@binance')
+    expect(symbolOf(w2, b)).toBe('ETHUSDT.BINANCE')
   })
 
   it('不在联动组里（组为空）的面板不发也不收', async () => {
     const { w1, w2, a, b, symbolOf } = await pair()
     w1.controller.panelAction(a, { type: 'group', group: null })
-    w1.controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    w1.controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
     expect(symbolOf(w2, b)).toBeNull()
-    w2.controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT@binance' })
-    expect(symbolOf(w1, a)).toBe('BTCUSDT@binance')
+    w2.controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
+    expect(symbolOf(w1, a)).toBe('BTCUSDT.BINANCE')
   })
 
   it('周期：两边的工作区都开了「同步周期」才跟', async () => {
@@ -127,7 +127,7 @@ describe('联动组跨窗口', () => {
     const { w1, w2, a, b } = await pair()
     const got: LinkMessage[] = []
     w2.controller.link.subscribe(b, (message) => got.push(message))
-    const priceRange: LinkMessage = { type: 'priceRange', symbol: 'BTCUSDT@binance', low: 1, high: 2 }
+    const priceRange: LinkMessage = { type: 'priceRange', symbol: 'BTCUSDT.BINANCE', low: 1, high: 2 }
     w1.controller.link.publish(a, priceRange)
     expect(got).toEqual([priceRange])
   })

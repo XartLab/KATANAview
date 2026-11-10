@@ -9,7 +9,7 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 const HOUR = 3_600_000
 const START = FIXED_TIME - HOUR
 const DAY = Date.UTC(2026, 9, 7)
-const REPLAY = 'SIM1USDT.P@sim'
+const REPLAY = 'SIM1USDT-PERP.SIM'
 
 async function seed(page: Page) {
   await page.evaluate(

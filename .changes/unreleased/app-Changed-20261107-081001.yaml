@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Connection errors say what to fix.** When OKX rejects a key, the form now explains it in one sentence next to the field at fault (API Key, Secret, Passphrase, environment, or network/IP whitelist), scrolls to it, and clears the old success note. Error codes we do not recognise show the exchange's original message in a collapsed section. Binance region blocks (HTTP 451) now suggest switching network or data source."
+time: 2026-11-07T08:10:01Z

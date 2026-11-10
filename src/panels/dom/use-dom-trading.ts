@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { useSelector } from '@tanstack/react-store'
+import { useMemo, useState } from 'react'
+import { dec, formatPrice, formatQty, parseDec, type Account, type Order, type Side } from '@katanaview/ledger'
+import type { OrderRequest } from '../../execution/client'
+import { appDefaultQty } from '../../execution/replay-hints'
+import { usePanelHost } from '../kit/host'
+import { rememberedQty, rememberQty } from '../kit/last-qty'
+import { typeName } from '../kit/order-ticket-model'
+import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
+import { noteResult } from '../kit/trade-note'
+import type { PanelContext } from '../kit/types'
+import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
+import type { DomAction, DomOrderMark } from './dom-orders'
+import { clickOrder } from './dom-orders'
+import { orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
+
+// 盘口点价下单的状态与动作（#1700）。账户、下单、改单、撤单都经 host.execution（唯一入口，决策记录 0016、0029），
+// 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「一键交易」开关决定弹不弹确认框（共用下单面板的确认框与开关）。
+// 订阅只订阅台账与执行客户端的版本、锁与连接状态，不订阅最新价（每一笔逐笔一次）：盘口梯跟着这个钩子重渲，要显示最新价的（持仓盈亏）在提示条自己里订阅。
+
+export type DomInstrument = { tickSize: number; minQty?: number; qtyStep?: number; base: string }
+
+export type DomConfirm = { request: OrderRequest; side: Side; title: string; lines: string[] }
+
+export type DomTrading = {
+  account: Account | null
+  /** 能下单的账户（不含回放账户：盘口的行情是实时的，回放账户撮合的是回放时刻）。 */
+  choices: Account[]
+  /** 能不能动：有账户、连着本机服务。撤单、平仓、改价只要它（交易锁锁着时网关放行减仓与撤单，只拒加风险的，#1702）。 */
+  ready: boolean
+  /** 能不能下新单、反手：ready 且交易锁没锁（锁着时新单可能加风险，灰着）。 */
+  placeable: boolean
+  /** 不能动或不能下新单的原因；都能是 null。 */
+  reason: string | null
+  qty: string
+  setQty: (qty: string) => void
+  presets: { label: string; qty: string }[]
+  marks: DomOrderMark[]
+  confirming: DomConfirm | null
+  confirm: () => void
+  dismiss: () => void
+  /** 画图 Worker 回报的点价动作。 */
+  act: (action: DomAction) => void
+  cancelAll: () => void
+  pickAccount: (id: string) => void
+}
+
+export function useDomTrading(ctx: PanelContext, symbol: string, instrument: DomInstrument): DomTrading {
+  const host = usePanelHost()
+  const accounts = useLedgerRead(readAccounts)
+  const live = useLedgerRead(readLiveOrders)
+  useSelector(host.execution.store, (state) => state.version)
+  const locked = useSelector(host.execution.store, (state) => state.locked)
+  const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
+  const connected = useSelector(host.execution.store, (state) => state.connected)
+  const places = useInstrumentPlaces()(symbol)
+  const choices = tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
+  const account = pickTradeAccount(choices, tradeAccount)
+  const [typed, setTyped] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState<DomConfirm | null>(null)
+  const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
+  const qty = typed ?? fallbackQty
+  const reason = !account
+    ? t`没有能下单的账户`
+    : !connected
+      ? t`未连接本机服务，不能下单`
+      : locked
+        ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
+        : null
+  const ready = account !== null && connected
+  const placeable = ready && !locked
+  const marks = useMemo(
+    () => (account ? orderMarks(live, account.id, symbol, instrument.tickSize) : []),
+    [live, account, symbol, instrument.tickSize],
+  )
+  const chart = ctx.instance.id
+  const note = (message: string) => void noteResult(chart, Promise.resolve({ ok: false, code: 'invalid', message }))
+
+  const send = async (request: OrderRequest) => {
+    const result = await host.execution.place(request)
+    if (result.ok) rememberQty(symbol, request.qty)
+    else void noteResult(chart, Promise.resolve(result))
+  }
+  const submit = async (request: OrderRequest, side: Side, lines: string[]) => {
+    const checked = await host.execution.check(request)
+    if (!checked.ok) return note(checked.message)
+    if (host.store.get().prefs.oneTap) return send(request)
+    const code = instrumentCode(symbol)
+    setConfirming({
+      request,
+      side,
+      title: side === 'buy' ? t`确认买入 ${code}` : t`确认卖出 ${code}`,
+      lines,
+    })
+  }
+
+  const place = (action: Extract<DomAction, { type: 'place' }>) => {
+    if (!account) return
+    const chosen = clickOrder(action)
+    if (chosen === null) return note(t`盘口还没有买卖价，先等行情到`)
+    if (!parseDec(qty.trim())) return note(t`填数量`)
+    const price = priceOfTicks(action.ticks, instrument.tickSize)
+    const request: OrderRequest = {
+      account: account.id,
+      instrument: symbol,
+      side: chosen.side,
+      type: chosen.kind,
+      qty: qty.trim(),
+      ...(chosen.kind === 'limit' ? { price } : { stopPrice: price }),
+    }
+    const shown = formatPrice(price, places.price)
+    const head = `${chosen.side === 'buy' ? t`买入` : t`卖出`} ${instrumentCode(symbol)} · ${typeName(chosen.kind)} ${formatQty(qty.trim(), places.qty)} @ ${shown}`
+    void submit(request, chosen.side, [head, account.name])
+  }
+
+  const cancel = (ids: readonly string[]) => {
+    for (const id of ids) void noteResult(chart, host.execution.cancel(id))
+  }
+
+  const move = (ids: readonly string[], ticks: number) => {
+    if (!account) return
+    const price = priceOfTicks(ticks, instrument.tickSize)
+    for (const id of ids) {
+      const order = live.find((item: Order) => item.id === id)
+      if (!order) continue
+      const field = order.type === 'limit' ? 'price' : 'stopPrice'
+      if (host.execution.canAmend(account)) {
+        void noteResult(chart, host.execution.amend(id, { [field]: price }))
+        continue
+      }
+      // 场所不支持改单：先预检新价的那张单，过了才撤旧的再下新的（预检没过就什么都不动，旧单不会白撤）；界面上是一次改价
+      const request: OrderRequest = {
+        account: order.accountId,
+        instrument: order.instrument,
+        side: order.side,
+        type: order.type,
+        qty: dec(order.qty).minus(dec(order.filledQty)).toFixed(),
+        ...(order.type === 'limit' || order.type === 'stop_limit'
+          ? { price: field === 'price' ? price : (order.price ?? price) }
+          : {}),
+        ...(order.type === 'stop' || order.type === 'stop_limit' ? { stopPrice: price } : {}),
+      }
+      void (async () => {
+        const checked = await host.execution.check(request)
+        if (!checked.ok) return note(checked.message)
+        const canceled = await host.execution.cancel(id)
+        if (!canceled.ok) return void noteResult(chart, Promise.resolve(canceled))
+        await send(request)
+      })()
+    }
+  }
+
+  return {
+    account,
+    choices,
+    ready,
+    placeable,
+    reason,
+    qty,
+    setQty: setTyped,
+    presets: qtyPresets(instrument.minQty, instrument.qtyStep),
+    marks,
+    confirming,
+    confirm: () => {
+      const pending = confirming
+      setConfirming(null)
+      if (pending) void send(pending.request)
+    },
+    dismiss: () => setConfirming(null),
+    act: (action) => {
+      if (!ready) return
+      if (action.type === 'place') {
+        if (placeable) place(action)
+      } else if (action.type === 'cancel') cancel(action.ids)
+      else move(action.ids, action.ticks)
+    },
+    cancelAll: () => {
+      if (!account) return
+      void noteResult(chart, host.execution.cancelAll(account.id, symbol))
+    },
+    pickAccount: host.setTradeAccount,
+  }
+}

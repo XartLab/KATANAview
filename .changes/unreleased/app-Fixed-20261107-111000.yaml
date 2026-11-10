@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Exchange accounts show your connection's name in the tables.** The positions, orders, trades and accounts tables now label a connected exchange account with the name of its connection (for example \"OKX Paper\") instead of a generic account name, and follow if you rename the connection."
+time: 2026-11-07T11:10:00Z

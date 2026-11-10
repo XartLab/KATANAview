@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Connected exchange accounts show up in the Accounts, Positions and Orders panels.** An OKX demo account you connect now appears there with a Simulated badge (Live and Replay accounts get their own badges), together with its positions and open orders. When the connection drops, the records stay and are marked as possibly out of date; reconnecting reconciles with the exchange without duplicating anything. Quantities are stored in base currency (3 BTC perpetual contracts of 0.01 BTC show as 0.03 BTC), the same as replay accounts. Accounts in hedge (long/short) position mode show a note in the Accounts panel that they are not reconciled yet. The empty Accounts panel now tells \"syncing\" apart from \"no account connected\", and its Connect button opens the add-connection form directly."
+time: 2026-11-07T14:59:00Z

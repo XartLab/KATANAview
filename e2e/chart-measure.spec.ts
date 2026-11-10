@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { openChart, steady } from './chart-pixels'
+import { menuSettled } from './menu-settled'
 
 // 测量（#687，对齐表 3.63、3.64、3.102、6.64）：价格范围、日期范围画出来后图上的读数跟两点对得上；按住 Shift 点两下量一段，
 // 读数出来但不存进图形，再点一下收掉；框选放大拖一个框，可见范围缩到框的左右两边。
@@ -34,6 +35,8 @@ async function plotClick(page: Page, x: number, y: number) {
 
 async function pick(page: Page, tool: string) {
   await page.getByRole('button', { name: /^测量与标尺：/ }).hover()
+  // 菜单放完入场动画再点（menu-settled.ts 写了为什么）
+  await menuSettled(page.getByRole('menu', { name: '测量与标尺' }))
   await page.getByRole('menuitem', { name: tool, exact: true }).click()
   await expect(page.getByRole('menu')).toHaveCount(0)
 }

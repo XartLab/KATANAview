@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Connections now live in the local service, not in the browser.** Your connection list and which connections are on survive a browser crash, switching browsers or clearing browser data, and a connection can no longer be left behind where you cannot see it: the one holding the exchange account channel is always in the list and can always be disconnected or deleted. Without a local service (for example the web edition before it is connected) the connection window shows an empty list and asks you to connect to the service first. Connections saved in the browser by earlier versions are not carried over; add them again (API keys already stored in the local service reappear as connections)."
+time: 2026-11-07T21:00:00Z

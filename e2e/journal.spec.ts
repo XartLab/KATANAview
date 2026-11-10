@@ -8,13 +8,13 @@ import { fillDateTime } from './date-time-input'
 import { near, scan, steady } from './chart-pixels'
 
 // 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
-// 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT@binance，计价币 USDT，手续费只记在平仓那笔）：
+// 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT.BINANCE，计价币 USDT，手续费只记在平仓那笔）：
 //   10-05（周一）多：100 买 1 → 110 卖 1，毛 +10，手续费 0.5，净 +9.5
 //   10-06（周二）多：50 买 2 → 45 卖 2，毛 −10，净 −10
 //   10-07（周三）空：200 卖 1 → 190 买 1，毛 +10，手续费 1，净 +9
 // 合计净 8.5；盈 2 亏 1，胜率 66.7%；盈亏比 (9.5 + 9) ÷ 10 = 1.85；累计 9.5 → −0.5 → 8.5，最大回撤 10。
 
-const BTC = 'BTCUSDT@binance'
+const BTC = 'BTCUSDT.BINANCE'
 const at = (day: number, hour: number) => Date.UTC(2026, 9, day, hour)
 
 async function seed(page: Page) {
@@ -650,7 +650,7 @@ test('journal-execution', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: '补录成交' })
   await expect(dialog).toBeVisible()
   // 缺东西时说清缺什么，不写进台账
-  await dialog.getByLabel('品种', { exact: true }).fill('BTCUSDT@binance')
+  await dialog.getByLabel('品种', { exact: true }).fill('BTCUSDT.BINANCE')
   await dialog.getByLabel('价格', { exact: true }).fill('100')
   await dialog.getByLabel('数量', { exact: true }).fill('1')
   await dialog.getByRole('button', { name: '补录', exact: true }).click()
@@ -689,8 +689,8 @@ test('journal-pending: Agent 补录的待确认，面板顶部提示，接受后
         type: 'trade.add',
         account: accounts[0].id,
         trades: [
-          { instrument: 'BTCUSDT@binance', side: 'buy', qty: '1', price: '120', time: Date.UTC(2026, 9, 8, 1) },
-          { instrument: 'BTCUSDT@binance', side: 'sell', qty: '1', price: '121', time: Date.UTC(2026, 9, 8, 2) },
+          { instrument: 'BTCUSDT.BINANCE', side: 'buy', qty: '1', price: '120', time: Date.UTC(2026, 9, 8, 1) },
+          { instrument: 'BTCUSDT.BINANCE', side: 'sell', qty: '1', price: '121', time: Date.UTC(2026, 9, 8, 2) },
         ],
       },
       'agent',
@@ -732,7 +732,7 @@ test('journal-export', async ({ page }) => {
 // 「交易」页的最大浮盈 / 最大浮亏两列、单笔页的概要格与「在图上看」（#578，照 TradingView 策略测试器的 Run-up / Drawdown 列与点交易列表滚到那一笔）：
 // 往台账补一笔模拟品种的多头，行情经测试车道（模拟行情是时间的纯函数），期望值在 Node 里用同一份模拟行情独立算出来
 // （最低 / 最高价减开仓价，数量 1），再对页面上的数。
-const SIM_REF = 'SIM1USDT.P@sim'
+const SIM_REF = 'SIM1USDT-PERP.SIM'
 const SIM_SPEC = {
   ref: SIM_REF,
   kind: 'linear',
@@ -940,7 +940,7 @@ test('journal-trip-chart：单笔页点「在图上看」，联动组里的图�
     group: 'A',
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+    peer: { kind: 'chart', symbol: 'SIM2USDT-PERP.SIM', group: 'A', settings: { timeframe: 'M1' } },
   })
   // 一笔在二十小时前的单（比图一开始载进来的历史还早，要往前补）
   const open = FIXED_TIME - 21 * 3_600_000
@@ -984,7 +984,7 @@ test('journal-trip-chart：「交易」页行的右键菜单「在图上看」�
     group: 'A',
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+    peer: { kind: 'chart', symbol: 'SIM2USDT-PERP.SIM', group: 'A', settings: { timeframe: 'M1' } },
   })
   const open = FIXED_TIME - 3 * 3_600_000
   const close = FIXED_TIME - 2 * 3_600_000
@@ -1010,7 +1010,7 @@ test('journal-trip-chart：没联动的日志点「在图上看」说清要先�
     settings: { page: 'trips' },
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+    peer: { kind: 'chart', symbol: 'SIM2USDT-PERP.SIM', group: 'A', settings: { timeframe: 'M1' } },
   })
   await seedSimTrip(page, FIXED_TIME - 3_600_000, FIXED_TIME - 1_800_000, 100, 110)
   await page.locator('.kc-dt-row').first().click()
@@ -1032,7 +1032,12 @@ async function focusCase(page: Page, win: boolean) {
     group: 'A',
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM1USDT.P@sim', group: 'A', settings: { timeframe: 'M1', navButtons: 'hidden' } },
+    peer: {
+      kind: 'chart',
+      symbol: 'SIM1USDT-PERP.SIM',
+      group: 'A',
+      settings: { timeframe: 'M1', navButtons: 'hidden' },
+    },
   })
   const open = FIXED_TIME - 40 * 60_000
   const close = FIXED_TIME - 30 * 60_000

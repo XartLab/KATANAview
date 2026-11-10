@@ -23,6 +23,19 @@ describe('连接的保险箱调用', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
   })
 
+  it('QMT：桥地址与授权 token 按 url、token 字段交给服务，不带 OKX 的三段密钥', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { warnings: [] }))
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    const qmt = newConnection({ id: 'q1', provider: 'qmt' })
+    await vault.save(qmt, { apiKey: 'ws://10.0.0.2:8765', apiSecret: 'T'.repeat(20), passphrase: '' })
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1]?.body as string)).toEqual({
+      provider: 'qmt',
+      env: 'demo',
+      url: 'ws://10.0.0.2:8765',
+      token: 'T'.repeat(20),
+    })
+  })
+
   it('验不过不存：服务回 422 的分类和原因原样给表单，连接不返回', async () => {
     const vault = createConnectionVault(endpoint, (() =>
       reply(422, { error: 'permission', message: '这把 key 没有读取权限' })) as unknown as typeof fetch)
@@ -75,8 +88,17 @@ describe('连接的保险箱调用', () => {
     const body = {
       vault: { state: 'ready' },
       connections: [
-        { id: 'c1', stored: 'ok', active: true, connected: true, link: 'live', warnings: ['有交易权限'], config: null },
-        { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', warnings: [] },
+        {
+          id: 'c1',
+          stored: 'ok',
+          active: true,
+          connected: true,
+          link: 'live',
+          uid: '7700123456',
+          warnings: ['有交易权限'],
+          config: null,
+        },
+        { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', uid: 7, warnings: [] },
       ],
     }
     const vault = createConnectionVault(endpoint, (() => reply(200, body)) as unknown as typeof fetch)
@@ -84,27 +106,19 @@ describe('连接的保险箱调用', () => {
       ok: true,
       vault: { state: 'ready' },
       rows: [
-        { id: 'c1', stored: 'ok', active: true, connected: true, link: 'live', warnings: ['有交易权限'] },
+        {
+          id: 'c1',
+          stored: 'ok',
+          active: true,
+          connected: true,
+          link: 'live',
+          uid: '7700123456',
+          warnings: ['有交易权限'],
+        },
         { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', warnings: [] },
       ],
     })
     const odd = createConnectionVault(endpoint, (() => reply(200, { vault: 1 })) as unknown as typeof fetch)
     expect(await odd.list()).toMatchObject({ ok: false })
-  })
-
-  it('连上 / 断开：POST /connections/<id>/connect、/disconnect，不带请求体；失败带原因', async () => {
-    const calls: { url: string; method: string; body?: unknown }[] = []
-    const fetchImpl = ((url: string, init: RequestInit) => {
-      calls.push({ url, method: init.method ?? 'GET', body: init.body })
-      return reply(url.endsWith('/connect') ? 409 : 200, { error: 'not_connectable', message: '不能连' })
-    }) as unknown as typeof fetch
-    const vault = createConnectionVault(endpoint, fetchImpl)
-    expect(await vault.disconnect({ id: 'c1' })).toEqual({ ok: true })
-    expect(await vault.connect({ id: 'c1' })).toMatchObject({ ok: false })
-    expect(calls.map((item) => [item.method, item.url.replace(endpoint.url, '')])).toEqual([
-      ['POST', '/connections/c1/disconnect'],
-      ['POST', '/connections/c1/connect'],
-    ])
-    expect(calls.every((item) => item.body === undefined)).toBe(true)
   })
 })

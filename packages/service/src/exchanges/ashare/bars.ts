@@ -115,7 +115,7 @@ export function createBars(options: BarsOptions): AshareBars {
     if (!symbol) throw new Error(`不是 A 股的品种：${request.symbol}`)
     const period = periodOf(request.interval)
     if (!period) throw new Error(`A 股公开数据不提供这个周期：${request.interval}`)
-    if (symbol.venue === 'bse') return clip(await fromEastmoney(symbol, period, request), request)
+    if (symbol.venue === 'BJSE') return clip(await fromEastmoney(symbol, period, request), request)
     try {
       return clip(await fromTencent(symbol, period, request), request)
     } catch (first) {

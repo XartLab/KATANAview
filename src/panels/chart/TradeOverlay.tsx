@@ -11,9 +11,9 @@ import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/
 import { useRescaled } from './adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
-import { closeLine, dropProtection, moveLine } from './trade-actions'
-import { requestPositionAction } from './trade-confirm'
-import { noteResult } from './trade-note'
+import { closeLine, dropProtection, moveLine, type TradeScope } from './trade-actions'
+import { requestPositionAction } from '../kit/position-action'
+import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
 import { isPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
@@ -24,6 +24,7 @@ import {
   idleTradePlan,
   dragOutLeg,
   parseTradeLine,
+  POSITION_LINE,
   planFillMarkers,
   planTradeLinks,
   planTradeLines,
@@ -57,6 +58,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const instruments = useMemo(() => (readOnly.length > 0 ? [symbol] : []), [readOnly.length, symbol])
   const livePrices = usePrices(instruments)
 
+  // 能下单的交易所账户（#1700）：它们的挂单线能拖、能 ✕，持仓线能点 ✕ 平仓、⇅ 反手
+  const tradable = new Set(
+    accounts.filter((a) => a.source !== 'replay' && host.execution.tradable(a)).map((account) => account.id),
+  )
   const orders = scope ? (host.ledger.queryAll({ kind: 'orders', account: scope.accountId }) as Order[]) : []
   const trades = scope ? (host.ledger.queryAll({ kind: 'trades', account: scope.accountId }) as Trade[]) : []
   const heldRow = scope
@@ -81,6 +86,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         labels,
         withOrders: !following,
         qtyPlaces: places.qty,
+        editable: tradable,
       })
   const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty }
   // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
@@ -95,8 +101,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     : [
         ...readOnly.flatMap((row) => {
           const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
-            id: readOnlyLineId(row),
-            editable: false,
+            id: tradable.has(row.accountId) ? POSITION_LINE : readOnlyLineId(row),
+            editable: tradable.has(row.accountId),
+            dragOut: false,
+            reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
           })
           return line ? [line] : []
@@ -104,6 +112,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         ...(idle?.lines ?? []),
       ]
   const specs = pinTradeLines(planned, rescaled)
+  // 平时能下单的交易所账户的持仓线：✕ 平仓、⇅ 反手用它的账户
+  const liveRow = scope ? null : (readOnly.find((row) => tradable.has(row.accountId)) ?? null)
+  const liveScope: TradeScope | null = liveRow ? { accountId: liveRow.accountId, instrument: symbol } : null
   const position = heldRow && scope ? { qty: heldRow.qty } : null
   // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
   const tripList = idle
@@ -156,17 +167,31 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   }
 
   const onDrag = useEffectEvent((chart: ChartApi, spec: TradeLineSpec, event: PriceLineDragEvent) => {
-    if (!scope || rescaled) return
+    if (rescaled) return
     if (spec.target.kind === 'order') {
+      const entry = entries.current.get(spec.id)
+      // 拖着时标签条第二段换成「放在这个价会赚赔多少」（照仓位的盈亏单位），松手后换回数量
+      const held = heldRow ?? liveRow
+      if (event.phase === 'move' && held && entry) {
+        const shown = pnlAt(bracketUnit, held, instrumentSpec, String(event.price))
+        if (shown.text !== '—') {
+          const { up, down } = palette(chart).look
+          entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
+        }
+        return
+      }
       if (event.phase !== 'end') return
+      entry?.line.applyOptions({ body: spec.body })
       // 命令发给服务，等回答；没改成：线放回台账里的价（成功的话镜像里的委托一变，线自己会对上）
-      void moveLine(host.execution, scope, spec, event.price).then((result) => {
+      const actor = scope ?? liveScope ?? { accountId: '', instrument: symbol }
+      void moveLine(host.execution, actor, spec, event.price).then((result) => {
         void noteResult(chartId, Promise.resolve(result))
         if (!result.ok) entries.current.get(spec.id)?.line.applyOptions({ price: spec.price })
       })
       return
     }
-    // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损
+    // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损（只有回放账户；交易所账户的持仓线不能拖出）
+    if (!scope) return
     const held = position?.qty
     if (held === undefined || spec.price <= 0) return
     if (event.phase === 'start') {
@@ -213,11 +238,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
 
   const click = useEffectEvent((hovered: string | null) => {
     const hit = parseTradeLine(hovered)
-    if (!hit || !scope) return
-    if (hit.reverse) requestPositionAction(host, ctx, scope, 'reverse')
-    else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, scope, 'close')
-    else if (hit.close && hit.target.kind === 'order')
-      void noteResult(chartId, closeLine(host.execution, scope, hit.target))
+    if (!hit) return
+    const actor = scope ?? liveScope
+    // 撤一张委托只要委托号，不要账户（交易所账户没有持仓时 liveScope 是空的）
+    if (hit.close && hit.target.kind === 'order')
+      void noteResult(chartId, closeLine(host.execution, actor ?? { accountId: '', instrument: symbol }, hit.target))
+    else if (!actor) return
+    else if (hit.reverse) requestPositionAction(host, ctx, actor, 'reverse')
+    else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, actor, 'close')
   })
   useEffect(() => {
     if (!api) return
