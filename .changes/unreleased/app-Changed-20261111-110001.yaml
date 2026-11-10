@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The watchlist toolbar and columns now follow TradingView.** A new watchlist panel shows only the link dot and list name on the left and Add and Settings on the right; Hot lists moved into the list-name menu, and the asset class, exchange and market type filters moved into the panel's ⋮ menu. Columns are Instrument, Last, Change (new: the price change), Change %, with turnover, open interest and funding rate switched on in settings. The search box and the Σ summary row are off by default; turn them on in the watchlist settings."
+time: 2026-11-11T11:00:01Z
