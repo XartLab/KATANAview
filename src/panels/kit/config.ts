@@ -24,8 +24,15 @@ export const MAX_DRAWINGS_BYTES = 300_000
 const MIN_COLUMN_WIDTH = 24
 const MAX_COLUMN_WIDTH = 480
 
-export function emptyConfig(): PanelConfig {
-  return { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null }
+/** spec 给了 defaultHiddenTools，新面板的工具条就从这些隐藏起步；存档里已有的工具条配置不动。 */
+export function emptyConfig(spec?: Pick<PanelSpec, 'defaultHiddenTools'>): PanelConfig {
+  return {
+    settings: {},
+    columns: [],
+    toolbar: { hidden: [...(spec?.defaultHiddenTools ?? [])], order: [] },
+    layers: [],
+    template: null,
+  }
 }
 
 /** 把任意输入转成字段合法值；不合法返回 undefined。字符串输入兼容命令行写法（on/off、true/false）。 */

@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Locator, Page } from '@playwright/test'
+import { expect, openAndConnect, test } from './journeys/app'
+
+// 自选的工具条与列照 TradingView（#1744 第二部分，tradingview.com/chart 实操，2026-11-11）：面板头只有 联动点 · 列表名 ‖ 添加 · 设置；
+// 默认列是 品种 · 最新价 · 涨跌 · 涨跌%；没有搜索框、没有 Σ 汇总行。热门榜与筛选收起来，但 ⋮ 菜单里还能用。
+// 断言的是用户看得见的：按可见性与非零尺寸数工具条上的按钮，列头文字，计算样式里的颜色。
+
+const watchlist = (page: Page) => page.getByRole('region', { name: /^自选/ })
+
+/** 工具条上看得见（有尺寸、没被收进「»」）的按钮名。 */
+async function visibleTools(panel: Locator): Promise<string[]> {
+  return panel.locator('.kc-toolbar button, .kc-toolbar [role="button"]').evaluateAll((nodes) =>
+    nodes.flatMap((node) => {
+      const box = node.getBoundingClientRect()
+      const style = getComputedStyle(node)
+      if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || style.display === 'none') return []
+      return [node.getAttribute('aria-label') ?? node.textContent?.trim() ?? '']
+    }),
+  )
+}
+
+test('J-watch-toolbar 新开的自选：工具条只有四样，列是 品种 / 最新价 / 涨跌 / 涨跌%，没有搜索框和 Σ 行', async ({
+  page,
+  lane,
+}) => {
+  void lane
+  await openAndConnect(page)
+  const panel = watchlist(page)
+  await expect(panel.locator('.kc-wl-row').first()).toBeVisible()
+
+  // 面板自己的 ⋮ 不算工具条上的工具；除它以外只有联动点、列表名、添加、设置。
+  const tools = (await visibleTools(panel)).filter((name) => name !== '面板菜单')
+  expect(tools).toHaveLength(4)
+  expect(tools[0]).toMatch(/^联动组/)
+  expect(tools[1]).toMatch(/^列表：/)
+  expect(tools.slice(2)).toEqual(['添加品种', '设置'])
+  for (const hidden of ['热门榜', '资产类', '交易所', '市场类型'])
+    expect((await visibleTools(panel)).some((name) => name.includes(hidden))).toBe(false)
+
+  await expect(panel.getByRole('columnheader')).toHaveText(['品种', '最新价', '涨跌', '涨跌%'])
+  await expect(panel.getByRole('textbox')).toHaveCount(0)
+  await expect(panel.locator('.kc-wl-sum')).toHaveCount(0)
+})
+
+test('J-watch-toolbar 「涨跌」一格是带正负号的数，颜色跟同一行的「涨跌%」一致', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  const row = watchlist(page).locator('.kc-wl-row').first()
+  const cells = row.locator('.kc-wl-num')
+  await expect(cells.nth(0)).not.toHaveText('—')
+  const amount = (await cells.nth(1).textContent())!.trim()
+  const percent = (await cells.nth(2).textContent())!.trim()
+  expect(amount).toMatch(/^[+-]?[\d,]+(\.\d+)?$/)
+  // 带符号：涨的有 +，跌的有 -（平的是 0，不带）。
+  expect(amount.startsWith('+') || amount.startsWith('-') || parseFloat(amount.replace(/,/g, '')) === 0).toBe(true)
+  expect(Math.sign(parseFloat(amount.replace(/,/g, '')))).toBe(Math.sign(parseFloat(percent)))
+  const color = (cell: Locator) => cell.evaluate((node) => getComputedStyle(node.querySelector('.kc-wl-value')!).color)
+  expect(await color(cells.nth(1))).toBe(await color(cells.nth(2)))
+})
+
+test('J-watch-toolbar 热门榜在列表名菜单里，筛选在 ⋮ 菜单里还能用；设置里打开「显示搜索框」后搜索框出现并能筛', async ({
+  page,
+  lane,
+}) => {
+  void lane
+  await openAndConnect(page)
+  const panel = watchlist(page)
+  await expect(panel.locator('.kc-wl-row').nth(1)).toBeVisible()
+
+  // 列表名菜单 → 热门榜…
+  await panel.locator('.kc-wl-list-tool').click()
+  await page.getByRole('menuitem', { name: '热门榜…' }).click()
+  await expect(page.getByRole('dialog', { name: '热门榜' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '热门榜' })).toHaveCount(0)
+
+  // ⋮ 菜单里收起的筛选还在。
+  await panel.getByRole('button', { name: '面板菜单' }).click()
+  const menu = page.getByRole('menu', { name: '面板菜单' })
+  for (const name of ['资产类', '交易所', '市场类型']) await expect(menu.getByRole('menuitem', { name })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 设置里打开搜索框，能筛。
+  await expect(panel.getByRole('textbox')).toHaveCount(0)
+  await panel.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('switch', { name: '显示搜索框' }).click()
+  const search = panel.getByRole('textbox', { name: /里搜索/ })
+  await expect(search).toBeVisible()
+  const total = await panel.locator('.kc-wl-row').count()
+  const ref = (await panel.locator('.kc-wl-row').nth(1).getAttribute('data-ref'))!
+  await search.fill(ref.split('.')[0].slice(0, 5))
+  await expect.poll(() => panel.locator('.kc-wl-row').count()).toBeLessThan(total)
+  await expect(panel.locator(`.kc-wl-row[data-ref="${ref}"]`)).toBeVisible()
+})

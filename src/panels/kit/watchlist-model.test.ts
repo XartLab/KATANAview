@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   EMPTY_SELECTION,
   aggregateRows,
+  changeAmount,
+  formatChangeAmount,
   nextStat,
   summarize,
   MARKET_LETTER,
@@ -244,5 +246,33 @@ describe('自选分组的显示与拖放落点（#468）', () => {
     expect(dropPlace(l, groups, { ref: 'A', after: true })).toEqual({ section: null })
     expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1' })
     expect(dropPlace(l, groups, { section: 's1', after: false })).toEqual({ section: null })
+  })
+})
+
+describe('涨跌额（自选的「涨跌」列）', () => {
+  it('数据源给了涨跌额就用它，不去倒推', () => {
+    expect(changeAmount({ last: 110, changePercent: 10, change: 9.5 })).toBe(9.5)
+  })
+
+  it('没给就由最新价与涨跌幅倒推：最新价 − 最新价 ÷ (1 + 涨跌幅)', () => {
+    expect(changeAmount({ last: 110, changePercent: 10 })).toBeCloseTo(10, 10)
+    expect(changeAmount({ last: 90, changePercent: -10 })).toBeCloseTo(-10, 10)
+    expect(changeAmount({ last: 100, changePercent: 0 })).toBe(0)
+  })
+
+  it('算不出就是 null：涨跌幅 ≤ −100% 或不是有限数', () => {
+    expect(changeAmount({ last: 1, changePercent: -100 })).toBeNull()
+    expect(changeAmount({ last: 1, changePercent: -250 })).toBeNull()
+    expect(changeAmount({ last: 1, changePercent: Number.NaN })).toBeNull()
+  })
+
+  it('带正负号，精度跟价格一样；按这一列排序，算不出的排在最后', () => {
+    expect(formatChangeAmount(10, 2)).toBe('+10.00')
+    expect(formatChangeAmount(-0.5, 2)).toBe('-0.50')
+    expect(formatChangeAmount(0, 2)).toBe('0.00')
+    const row = (ref: string, last: number, changePercent: number): WatchRow =>
+      watchRow(ref, undefined, { last, changePercent, quoteVolume: 1 })
+    const rows = [row('a', 100, -100), row('b', 110, 10), row('c', 90, -10)]
+    expect(sortRows(rows, { column: 'changeAbs', descending: true }).map((item) => item.ref)).toEqual(['b', 'c', 'a'])
   })
 })

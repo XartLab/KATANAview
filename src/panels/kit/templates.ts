@@ -22,7 +22,7 @@ export function templateDirty(spec: PanelSpec, book: TemplateBook, config: Panel
 export function configForNewPanel(spec: PanelSpec, book: TemplateBook | undefined): PanelConfig {
   const name = book?.defaultName
   const item = name ? book.items[name] : undefined
-  return item ? { ...structuredClone(item), template: name! } : emptyConfig()
+  return item ? { ...structuredClone(item), template: name! } : emptyConfig(spec)
 }
 
 export function applyTemplateAction(
@@ -92,7 +92,7 @@ export function applyTemplateAction(
       return { book, config: { ...config, template: name }, message: t`已关联模板 ${name}` }
     }
     case 'reset':
-      return { book, config: emptyConfig(), message: t`已恢复出厂设置` }
+      return { book, config: emptyConfig(spec), message: t`已恢复出厂设置` }
     case 'import': {
       const parsed = parseTemplateFile(spec, action.json ?? '')
       if (typeof parsed === 'string') return parsed

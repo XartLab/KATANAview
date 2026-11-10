@@ -68,8 +68,17 @@ const fields: FieldSpec[] = [
     label: msg`汇总行`,
     tab: 'table',
     type: 'bool',
-    default: true,
+    // 照 TradingView：汇总行（最小、最大、平均、中位数）只在 Advanced view 里，普通自选没有（帮助页读于 2026-11-11，主会话）。
+    default: false,
     tip: msg({ message: '表尾的 Σ 行：点它换 Min / Max / Avg / Median', context: 'tooltip' }),
+  },
+  {
+    key: 'search',
+    label: msg`显示搜索框`,
+    tab: 'table',
+    type: 'bool',
+    default: false,
+    tip: msg({ message: '在表上面显示一行搜索框，只筛这个面板看到的行，不存', context: 'tooltip' }),
   },
   {
     key: 'summaryStat',
@@ -117,9 +126,12 @@ const fields: FieldSpec[] = [
 
 const columns: ColumnSpec[] = [
   { id: 'symbol', label: msg`品种`, width: 180, fixed: true },
-  { id: 'price', label: msg`价格`, width: 110, align: 'right' },
-  { id: 'change', label: msg`24h 涨跌`, width: 90, align: 'right' },
-  { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right' },
+  // 列名照 TradingView（最新价、涨跌额、涨跌幅、成交量）；24 小时的口径写在列头的悬停说明里，不占列头。
+  // 默认只显示 品种 · 最新价 · 涨跌 · 涨跌%：TradingView 自选默认就是 Symbol · Last · Chg · Chg%（tradingview.com/chart 实操，2026-11-11，主会话）。
+  { id: 'price', label: msg`最新价`, width: 110, align: 'right' },
+  { id: 'changeAbs', label: msg`涨跌`, width: 90, align: 'right' },
+  { id: 'change', label: msg`涨跌%`, width: 90, align: 'right' },
+  { id: 'volume', label: msg`成交额`, width: 100, align: 'right', visible: false },
   { id: 'oi', label: msg`持仓量`, width: 100, align: 'right', visible: false },
   { id: 'funding', label: msg`资金费率`, width: 90, align: 'right', visible: false },
 ]
@@ -215,6 +227,9 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
+  // 工具条默认只留 联动点 · 列表名 ‖ 添加 · 设置（照 TradingView 的面板头：列表名、+、三点菜单，帮助页与 tradingview.com/chart 实操，2026-11-11，主会话）；
+  // 热门榜与三个筛选收起来，⋮ 菜单里照旧能用。
+  defaultHiddenTools: ['hot', 'assetClass', 'venue', 'product'],
   dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。

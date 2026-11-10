@@ -16,17 +16,18 @@ async function open(page: Page, settings: Record<string, string | boolean> = {})
 }
 
 test('watchlist-summary-row', async ({ page }) => {
-  await open(page)
-  const changes = (await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()).map(parseFloat)
+  // 汇总行默认关了（照 TradingView，只在 Advanced view 里有）：先在设置里打开。
+  await open(page, { summary: true })
+  const changes = (await rows(page).locator('.kc-wl-num:nth-child(4)').allTextContents()).map(parseFloat)
   await expect(sum(page).getByRole('button')).toHaveText('Σ Avg')
   const avg = changes.reduce((a, b) => a + b, 0) / changes.length
-  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(3)').textContent()) ?? '')).toBeCloseTo(avg, 1)
+  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(4)').textContent()) ?? '')).toBeCloseTo(avg, 1)
   // 点一下：Avg → Median → Min，数跟着变成最小的那一个。
   await sum(page).getByRole('button').click()
   await expect(sum(page).getByRole('button')).toHaveText('Σ Median')
   await sum(page).getByRole('button').click()
   await expect(sum(page).getByRole('button')).toHaveText('Σ Min')
-  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(3)').textContent()) ?? '')).toBeCloseTo(
+  expect(parseFloat((await sum(page).locator('.kc-wl-num:nth-child(4)').textContent()) ?? '')).toBeCloseTo(
     Math.min(...changes),
     1,
   )
@@ -35,15 +36,17 @@ test('watchlist-summary-row', async ({ page }) => {
 })
 
 test('watchlist-summary-off', async ({ page }) => {
-  await open(page, { summary: false })
+  await open(page)
   await expect(sum(page)).toHaveCount(0)
+  await open(page, { summary: true })
+  await expect(sum(page)).toHaveCount(1)
 })
 
 test('watchlist-standard-layout', async ({ page }) => {
   await open(page, { layout: 'standard' })
-  // 标准行没有列头，也只剩品种、价格、涨跌三列。
+  // 标准行没有列头，也只剩品种、最新价、涨跌、涨跌%四列。
   await expect(page.getByRole('columnheader')).toHaveCount(0)
-  await expect(rows(page).first().locator('[role="gridcell"]')).toHaveCount(3)
+  await expect(rows(page).first().locator('[role="gridcell"]')).toHaveCount(4)
 })
 
 test('watchlist-logo-off', async ({ page }) => {

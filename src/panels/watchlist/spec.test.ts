@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
-import { resolveColumns, resolveSettings } from '../kit/config'
+import { emptyConfig, orderedTools, resolveColumns, resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
 import { filterEntries } from './watchlist-filters'
 import { watchlistSpec } from './spec'
@@ -27,13 +27,14 @@ function fakeCtx(settings: Record<string, string> = {}) {
 }
 
 describe('自选的面板契约', () => {
-  it('列照 OpenMarket：品种（固定）、价格、24h 涨跌、24h 成交额；持仓量、资金费率默认不显示', () => {
+  it('列照 TradingView：品种（固定）、最新价、涨跌、涨跌%；成交额、持仓量、资金费率默认不显示', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(columns.map((column) => [column.id, column.visible])).toEqual([
       ['symbol', true],
       ['price', true],
+      ['changeAbs', true],
       ['change', true],
-      ['volume', true],
+      ['volume', false],
       ['oi', false],
       ['funding', false],
     ])
@@ -46,7 +47,8 @@ describe('自选的面板契约', () => {
       layout: 'table',
       rowMode: 'normal',
       logo: true,
-      summary: true,
+      summary: false,
+      search: false,
       summaryStat: 'avg',
       list: '',
       assetClass: 'all',
@@ -67,7 +69,19 @@ describe('自选的面板契约', () => {
     ])
   })
 
-  it('工具条照 OpenMarket 的控制条：联动、列表、三个筛选 chip、添加、齿轮；列表与联动不能隐藏', () => {
+  it('新面板的工具条默认只留 联动 · 列表名 ‖ 添加 · 设置；热门榜与三个筛选收起，⋮ 菜单里还在', () => {
+    const hidden = emptyConfig(watchlistSpec).toolbar.hidden
+    const onBar = orderedTools(watchlistSpec.tools!, emptyConfig(watchlistSpec).toolbar)
+      .filter((entry) => !entry.hidden)
+      .map((entry) => entry.tool.id)
+    expect(onBar).toEqual(['group', 'list', 'add', 'settings'])
+    expect(hidden).toEqual(['hot', 'assetClass', 'venue', 'product'])
+    for (const id of hidden) expect(watchlistSpec.tools!.find((tool) => tool.id === id)!.menu).toBeTypeOf('function')
+    // 已经存着工具条配置的面板照存档，不迁移。
+    expect(emptyConfig().toolbar.hidden).toEqual([])
+  })
+
+  it('工具条的工具：联动、列表、热门榜、三个筛选 chip、添加、齿轮；列表与联动不能隐藏', () => {
     expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual([
       'group',
       'list',
@@ -145,13 +159,14 @@ describe('自选切到英文', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(watchlistSpec.columns?.map((column) => textOf(column.label))).toEqual([
       'Instrument',
-      'Price',
-      '24h change',
-      '24h turnover',
+      'Last',
+      'Change',
+      'Change %',
+      'Turnover',
       'Open interest',
       'Funding rate',
     ])
-    expect(columns).toHaveLength(6)
+    expect(columns).toHaveLength(7)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',

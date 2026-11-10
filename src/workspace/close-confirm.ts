@@ -43,7 +43,7 @@ export function shouldConfirmClose(mute: CloseMute, now: number): boolean {
 /** 面板有没有用户改动：配置跟一个新开的同种面板不一样（设置、列、工具条、指标），或者画过图。 */
 export function panelHasChanges(widget: PanelInstance): boolean {
   if (Object.values(widget.drawings ?? {}).some((list) => list.length > 0)) return true
-  return !sameSnapshot(specFor(widget.kind), emptyConfig(), widget.config)
+  return !sameSnapshot(specFor(widget.kind), emptyConfig(specFor(widget.kind)), widget.config)
 }
 
 /** 要关的这些面板里改过的有几个（关闭其他、关闭所有、关工作区只问一次，对话框里写这个数）。 */
