@@ -833,7 +833,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 60 | Shortcut: Ctrl+K | 命令搜索 | 有 | Ctrl/⌘+K 打开命令搜索，再按一次关上；在 设置 › 快捷键 的「全局」里能改键 | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 61 | Shortcut: Ctrl+S | 保存布局 | 没有 | 工作区改动自动存，没有 Ctrl+S | [#884] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#884] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
+| 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 有 | 自选里空格和下箭头一样：键盘所在的行往下挪一行并在图上打开（e2e watchlist-list-menu.spec.ts） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 64 | Shift+click measure | Shift 点击测量 | 有 | 同 3.101：没有选中图形时 Shift+点击开始临时测量 | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键照 TradingView 的结构排（#224）：重置视图、复制价格（真复制，按品种精度；剪贴板拒绝时图上写原因）、在某价加告警、买卖两项（随价在现价的哪一边变；回放交易时可用，别的时候置灰写「没有账户」）、「在 <价> 下单…」（置灰，下单窗没做）、锁定纵向光标（lockCursor 没人读，只是入口）、对象树、模板 ▸、删除 N 个指标、设置；另补 ATAS 的图型 ▸、鼠标 ▸、转到日期…、克隆图表、导出图表数据；没有 Paste、Table view、「指标应用到整个布局」 | [#836] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
 | 66 | Context menu: drawing / indicator | 画图/指标右键菜单（Visual Order、Add alert、Add indicator/Strategy on…、Move To 等） | 没有 | 指标只在图例上悬停出设置 / 隐藏 / 移除，没有右键菜单；绘图未实装 | [#836] | https://www.tradingview.com/support/solutions/43000474299/ |
@@ -931,6 +931,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 | 14 | Row layout and status marks | 行：单行 30px、数值右对齐、价格末位按涨跌变色、D / R 延迟角标、开休市点、一行工具条 | 有 | 表格行单行 30px（交易所名在悬停提示里），数值格内边距 3px 8px 3px 0；价格末位按涨跌用 pnl 令牌着色；代码后依次是 D / R 角标（只用品种声明的延迟：大于 0 写 D 橙色、悬停「报价延迟 N 分钟」，声明 0 写 R；没声明不画）和 6px 开休市点（来自 market-status，休市灰色）；工具条一行：联动点、列表名、「+」、面板「⋮」，搜索、热门榜、资产类、交易所、市场类型收进「⋮」，全屏用窗格头的最大化（e2e watchlist-rows.spec.ts） | — | https://cn.tradingview.com/ 未登录的 Watchlist，2026-11-10 实测 |
+| 15 | List menu, GROUP BY, hover remove | 列表名菜单（制作副本、重命名、清空、新建、上传）、「⋮」菜单的 GROUP BY 与商品显示、悬停行尾 ×、Alt+Enter 标记、分组行吸顶 | 部分 | 列表名菜单有制作副本、重命名…、清空列表…、新建列表…、上传列表…；「⋮」菜单有「分组」（不分组、自定义分组、币种、品种类型、交易所，自动组按名字排、目录里没有的归「其他」，折叠不存进列表，这时不能手动排顺序）和「商品显示」（图标开关、代码 / 名称）；悬停行尾出现 ×，点它移除；Alt+Enter 标记 / 取消标记；分组标题行滚动时吸在列头下面（e2e watchlist-list-menu.spec.ts）。没有板块分组（加密板块数据来源未定 #839）、「添加进行比较」、Shift+W 打开列表 | [#1735] | https://cn.tradingview.com/ 未登录的 Watchlist，2026-11-10 实测 |
 
 ### 8.3 Alerts（告警）
 
@@ -1102,6 +1103,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#875]: https://github.com/XartLab/KATANAview/issues/875
 [#878]: https://github.com/XartLab/KATANAview/issues/878
 [#884]: https://github.com/XartLab/KATANAview/issues/884
+[#1735]: https://github.com/XartLab/KATANAview/issues/1735
 [#886]: https://github.com/XartLab/KATANAview/issues/886
 [#892]: https://github.com/XartLab/KATANAview/issues/892
 [#893]: https://github.com/XartLab/KATANAview/issues/893
