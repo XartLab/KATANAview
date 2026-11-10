@@ -105,8 +105,16 @@ msgid "上移一行"
 msgstr "上移一行"
 
 #: src/panels/watchlist/WatchlistTable.tsx
+msgid "上移分组"
+msgstr "上移分组"
+
+#: src/panels/watchlist/WatchlistTable.tsx
 msgid "下移一行"
 msgstr "下移一行"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "下移分组"
+msgstr "下移分组"
 
 #: src/panels/watchlist/spec.tsx
 msgid "不分组"
@@ -222,6 +230,7 @@ msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡�
 msgstr "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/SectionDeleteDialog.tsx
 msgid "删除"
 msgstr "删除"
 
@@ -238,9 +247,17 @@ msgstr "删除：{listName}"
 msgid "删除「{listName}」和里面的 {count, plural, other {# 个品种}}？不可撤销。"
 msgstr "删除「{listName}」和里面的 {count, plural, other {# 个品种}}？不可撤销。"
 
+#: src/panels/watchlist/SectionDeleteDialog.tsx
+msgid "删除分组"
+msgstr "删除分组"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组（品种留下）"
 msgstr "删除分组（品种留下）"
+
+#: src/panels/watchlist/SectionDeleteDialog.tsx
+msgid "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？不可撤销。"
+msgstr "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？不可撤销。"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中 {count, plural, other {# 个品种}}"
@@ -277,6 +294,7 @@ msgstr "取数失败，服务没有说原因"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/SectionDeleteDialog.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -417,8 +435,8 @@ msgid "已删分组「{sectionName}」"
 msgstr "已删分组「{sectionName}」"
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
-msgstr "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
+#~ msgid "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
+#~ msgstr "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "已删除「{listName}」"

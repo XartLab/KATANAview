@@ -931,7 +931,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 | 14 | Row layout and status marks | 行：单行 30px、数值右对齐、价格末位按涨跌变色、D / R 延迟角标、开休市点、一行工具条 | 有 | 表格行单行 30px（交易所名在悬停提示里），数值格内边距 3px 8px 3px 0；价格末位按涨跌用 pnl 令牌着色；代码后依次是 D / R 角标（只用品种声明的延迟：大于 0 写 D 橙色、悬停「报价延迟 N 分钟」，声明 0 写 R；没声明不画）和 6px 开休市点（来自 market-status，休市灰色）；工具条一行：联动点、列表名、「+」、面板「⋮」，搜索、热门榜、资产类、交易所、市场类型收进「⋮」，全屏用窗格头的最大化（e2e watchlist-rows.spec.ts） | — | https://cn.tradingview.com/ 未登录的 Watchlist，2026-11-10 实测 |
-| 15 | List menu, GROUP BY, hover remove | 列表名菜单（制作副本、重命名、清空、新建、上传）、「⋮」菜单的 GROUP BY 与商品显示、悬停行尾 ×、Alt+Enter 标记、分组行吸顶 | 部分 | 列表名菜单有制作副本、重命名…、清空列表…、新建列表…、上传列表…；「⋮」菜单有「分组」（不分组、自定义分组、币种、品种类型、交易所，自动组按名字排、目录里没有的归「其他」，折叠不存进列表，这时不能手动排顺序）和「商品显示」（图标开关、代码 / 名称）；悬停行尾出现 ×，点它移除；Alt+Enter 标记 / 取消标记；分组标题行滚动时吸在列头下面（e2e watchlist-list-menu.spec.ts）。没有板块分组（加密板块数据来源未定 #839）、「添加进行比较」、Shift+W 打开列表 | [#1735] | https://cn.tradingview.com/ 未登录的 Watchlist，2026-11-10 实测 |
+| 15 | List menu, GROUP BY, hover remove | 列表名菜单（制作副本、重命名、清空、新建、上传）、「⋮」菜单的 GROUP BY 与商品显示、悬停行尾 ×、Alt+Enter 标记、分组行吸顶 | 部分 | 列表名菜单有制作副本、重命名…、清空列表…、新建列表…、上传列表…；「⋮」菜单有「分组」（不分组、自定义分组、币种、品种类型、交易所，自动组按名字排、目录里没有的归「其他」，折叠不存进列表，这时不能手动排顺序）和「商品显示」（图标开关、代码 / 名称）；悬停行尾出现 ×，点它移除；Alt+Enter 标记 / 取消标记；分组标题行滚动时吸在列头下面，拖标题行或菜单「上移分组」「下移分组」整组挪位置（e2e watchlist-list-menu.spec.ts）。没有板块分组（加密板块数据来源未定 #839）、「添加进行比较」、Shift+W 打开列表 | [#1735] | https://cn.tradingview.com/ 未登录的 Watchlist，2026-11-10 实测 |
 
 ### 8.3 Alerts（告警）
 

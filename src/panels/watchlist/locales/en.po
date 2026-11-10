@@ -105,8 +105,16 @@ msgid "上移一行"
 msgstr "Move up"
 
 #: src/panels/watchlist/WatchlistTable.tsx
+msgid "上移分组"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistTable.tsx
 msgid "下移一行"
 msgstr "Move down"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "下移分组"
+msgstr ""
 
 #: src/panels/watchlist/spec.tsx
 msgid "不分组"
@@ -222,6 +230,7 @@ msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡�
 msgstr "The list has {0, plural, one {# instrument} other {# instruments}}, all hidden by the search or filters."
 
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/SectionDeleteDialog.tsx
 msgid "删除"
 msgstr "Delete"
 
@@ -238,9 +247,17 @@ msgstr "Delete: {listName}"
 msgid "删除「{listName}」和里面的 {count, plural, other {# 个品种}}？不可撤销。"
 msgstr "Delete \"{listName}\" and its {count, plural, one {# instrument} other {# instruments}}? This cannot be undone."
 
+#: src/panels/watchlist/SectionDeleteDialog.tsx
+msgid "删除分组"
+msgstr ""
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组（品种留下）"
 msgstr "Delete section (keep instruments)"
+
+#: src/panels/watchlist/SectionDeleteDialog.tsx
+msgid "删除分组「{name}」和其中 {count, plural, other {# 个品种}}？不可撤销。"
+msgstr ""
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "删除分组和其中 {count, plural, other {# 个品种}}"
@@ -277,6 +294,7 @@ msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/SectionDeleteDialog.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -417,8 +435,8 @@ msgid "已删分组「{sectionName}」"
 msgstr "Deleted section \"{sectionName}\""
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
-msgstr "Deleted section \"{sectionName}\" and its {count, plural, one {# instrument} other {# instruments}}"
+#~ msgid "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
+#~ msgstr "Deleted section \"{sectionName}\" and its {count, plural, one {# instrument} other {# instruments}}"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "已删除「{listName}」"

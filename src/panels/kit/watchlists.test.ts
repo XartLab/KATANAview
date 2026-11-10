@@ -195,6 +195,29 @@ describe('自选分组（#468，照 TradingView 的 section）', () => {
     })
   })
 
+  it('挪分组：整组（标题加组内品种）一起挪，落在别的分组前面或最后；位置没变原样返回', () => {
+    const up = apply(start, { type: 'moveSection', list: 'a', section: 's2', before: 's1' })
+    expect(shape(up.lists)).toEqual([
+      [null, 'A', 'B'],
+      ['银行', 'D'],
+      ['科技', 'C'],
+    ])
+    const last = apply(start, { type: 'moveSection', list: 'a', section: 's1' })
+    expect(shape(last.lists)).toEqual([
+      [null, 'A', 'B'],
+      ['银行', 'D'],
+      ['科技', 'C'],
+    ])
+    expect(apply(start, { type: 'moveSection', list: 'a', section: 's1', before: 's2' }).lists).toBe(start)
+    expect(apply(start, { type: 'moveSection', list: 'a', section: 's2' }).lists).toBe(start)
+    expect(apply(start, { type: 'moveSection', list: 'a', section: 's1', before: 's1' }).lists).toBe(start)
+    expect(apply(start, { type: 'moveSection', list: 'a', section: 'nope' }).result).toEqual({
+      ok: false,
+      message: '分组不存在',
+    })
+    expect(apply(start, { type: 'moveSection', list: 'a', section: 's1', before: 'nope' }).result.ok).toBe(false)
+  })
+
   it('改名、折叠；不存在的分组报错，名字没变原样返回', () => {
     const renamed = apply(start, { type: 'renameSection', list: 'a', section: 's1', name: ' 半导体 ' })
     expect(shape(renamed.lists)[1]).toEqual(['半导体', 'C'])
