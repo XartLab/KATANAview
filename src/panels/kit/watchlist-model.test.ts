@@ -20,6 +20,7 @@ import {
   formatFunding,
   formatPrice,
   moveCursor,
+  nextWrapping,
   nextSort,
   priceMoves,
   sortRows,
@@ -274,5 +275,18 @@ describe('涨跌额（自选的「涨跌」列）', () => {
       watchRow(ref, undefined, { last, changePercent, quoteVolume: 1 })
     const rows = [row('a', 100, -100), row('b', 110, 10), row('c', 90, -10)]
     expect(sortRows(rows, { column: 'changeAbs', descending: true }).map((item) => item.ref)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('nextWrapping（Space 换下一行）', () => {
+  const order = ['a', 'b', 'c']
+  it('往下一行，到底绕回第一行', () => {
+    expect(nextWrapping(order, 'a')).toBe('b')
+    expect(nextWrapping(order, 'c')).toBe('a')
+  })
+  it('没有所在行时是第一行，空表是 null', () => {
+    expect(nextWrapping(order, null)).toBe('a')
+    expect(nextWrapping(order, 'zzz')).toBe('a')
+    expect(nextWrapping([], null)).toBeNull()
   })
 })

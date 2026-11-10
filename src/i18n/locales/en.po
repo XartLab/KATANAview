@@ -5133,6 +5133,11 @@ msgid "hotkey.chart.type.area.name"
 msgstr "Chart type: Area"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.nextSymbol.name"
+msgstr "Chart: next symbol in the list"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.badIcon"
 msgstr "The icon is one emoji"

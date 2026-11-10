@@ -5133,6 +5133,11 @@ msgid "hotkey.chart.type.area.name"
 msgstr "图型：面积"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.nextSymbol.name"
+msgstr "图换到列表里的下一个品种"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.badIcon"
 msgstr "图标是一个表情符号"

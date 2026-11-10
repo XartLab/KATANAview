@@ -165,6 +165,13 @@ export function moveCursor(
   return order[Math.max(0, Math.min(order.length - 1, index + (to === 'down' ? 1 : -1)))]
 }
 
+/** Space：换到下一行，到底绕回第一行。没有所在行时是第一行。 */
+export function nextWrapping(order: readonly string[], cursor: string | null): string | null {
+  if (order.length === 0) return null
+  const index = cursor === null ? -1 : order.indexOf(cursor)
+  return order[(index + 1) % order.length]
+}
+
 /** 去掉几行之后键盘落在哪：去掉的那几行后面的第一行，没有就是前面的最后一行。 */
 export function cursorAfterRemove(order: readonly string[], removed: ReadonlySet<string>): string | null {
   const last = order.reduce((at, ref, index) => (removed.has(ref) ? index : at), -1)

@@ -51,6 +51,7 @@ import {
   formatFunding,
   formatPrice,
   moveCursor,
+  nextWrapping,
   nextSort,
   nextStat,
   priceMoves,
@@ -441,6 +442,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     if (action === 'watchlist.moveUp' || action === 'watchlist.moveDown') {
       event.preventDefault()
       nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
+      return
+    }
+    if (action === 'watchlist.nextSymbol') {
+      event.preventDefault()
+      const next = nextWrapping(order, cursor)
+      if (next === null) return
+      setSelection({ selected: new Set([next]), anchor: next, cursor: next })
+      open(next)
       return
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return
