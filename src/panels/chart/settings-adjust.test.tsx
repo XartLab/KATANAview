@@ -29,7 +29,7 @@ function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown
     dispatch: () => ({ ok: true }),
   } as unknown as PanelContext
   const [panel] = settingsObjects(chartSpec, config as never, () => '')
-  const tab = panel.tabs.find((item) => item.id === 'source')!
+  const tab = panel.tabs.find((item) => item.id === 'symbol')!
   const store = createStore({ prefs: { connections: [] } })
   return renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
@@ -42,7 +42,7 @@ function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown
 
 beforeAll(() => activateLocale('zh-CN'))
 
-describe('设置 › 来源的「复权」', () => {
+describe('设置 › 品种的「复权」', () => {
   it('数据源声明了复权才有这一项', () => {
     expect(sourceTab(true)).toContain('>复权<')
     expect(sourceTab(true)).toContain('前复权')

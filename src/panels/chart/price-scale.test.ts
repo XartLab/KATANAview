@@ -73,12 +73,12 @@ describe('价格轴设置 → 引擎选项', () => {
   it('设置窗的价格轴一节有新的几项，默认值跟没有时一样', () => {
     const fields = Object.fromEntries(chartSpec.fields.map((field) => [field.key, field]))
     expect(fields.priceScale).toMatchObject({
-      tab: 'priceAxis',
+      tab: 'scales',
       options: expect.arrayContaining([['indexed', expect.objectContaining({ message: '以 100 为基准' })]]),
     })
-    expect(fields.priceScaleSide).toMatchObject({ tab: 'priceAxis', type: 'enum', default: 'right' })
-    expect(fields.lockPriceRatio).toMatchObject({ tab: 'priceAxis', type: 'bool', default: false })
-    expect(fields.scalePriceOnly).toMatchObject({ tab: 'priceAxis', type: 'bool', default: false })
+    expect(fields.priceScaleSide).toMatchObject({ tab: 'scales', type: 'enum', default: 'right' })
+    expect(fields.lockPriceRatio).toMatchObject({ tab: 'scales', type: 'bool', default: false })
+    expect(fields.scalePriceOnly).toMatchObject({ tab: 'scales', type: 'bool', default: false })
   })
 })
 

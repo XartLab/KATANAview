@@ -90,7 +90,7 @@ describe('数据窗口的设置与入口', () => {
     expect(chartSpec.fields.find((field) => field.key === 'showDataWindow')).toMatchObject({
       type: 'bool',
       default: false,
-      tab: 'pane',
+      tab: 'statusLine',
     })
   })
 

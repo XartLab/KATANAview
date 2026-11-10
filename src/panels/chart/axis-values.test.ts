@@ -98,20 +98,19 @@ describe('高点和低点 / Bid 和 Ask', () => {
     expect(bidAskShown({ bidAsk: ['value'] })).toBe('label')
   })
 
-  it('这几项都在设置 › 价格轴页签，指标和财务数据、高点和低点、Bid 和 Ask 依次排在前一天收盘颜色后面，倒计时前面', () => {
+  it('这几项都在设置 › 坐标轴页签，高点和低点、Bid 和 Ask、指标和财务数据依次排在前一天收盘颜色后面', () => {
     const axis = settingsObjects(chartSpec, emptyConfig(), () => '')[0]
-      .tabs.find((tab) => tab.id === 'priceAxis')!
+      .tabs.find((tab) => tab.id === 'scales')!
       .groups.flatMap((group) => group.fields)
       .map((item) => item.key)
     const from = axis.indexOf('prevCloseColor')
-    expect(axis.slice(from + 1, from + 8)).toEqual([
-      'studyLabels',
+    expect(axis.slice(from + 1, from + 7)).toEqual([
       'highLow',
       'highLowColor',
       'bidAsk',
       'bidColor',
       'askColor',
-      'axisCountdown',
+      'studyLabels',
     ])
   })
 })

@@ -4,6 +4,7 @@ import { setDisplayZone } from '../../time/current'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { chartSpec } from './spec'
+import { TIME_AXIS_TARGET } from './settings-layout'
 import { timeAxisEntries } from './time-axis-menu'
 
 type Item = Extract<MenuEntry, { type: 'item' }>
@@ -117,6 +118,6 @@ describe('时间轴右键菜单（#294）', () => {
   it('更多设置…：打开设置对话框的时间轴页', () => {
     const { ctx, opened } = setup()
     find(timeAxisEntries(ctx, undefined), '更多设置…').onSelect()
-    expect(opened).toEqual(['timeAxis'])
+    expect(opened).toEqual([TIME_AXIS_TARGET])
   })
 })

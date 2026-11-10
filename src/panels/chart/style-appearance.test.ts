@@ -82,20 +82,20 @@ describe('线类图与最新价设置 → 引擎选项', () => {
 describe('线类图与最新价设置页', () => {
   const sections = () => settingsObjects(chartSpec, emptyConfig(), () => '')[0].tabs
 
-  it('线类图的颜色与线宽在「样式」里、涨跌色后面；最新价的颜色与线型在「价格轴」里、紧挨着「商品代码」', () => {
+  it('线类图的颜色与线宽在「品种」里、影线色后面；最新价的颜色与线型在「坐标轴」里、紧挨着价格线', () => {
     const keys = (id: string) =>
       sections()
         .find((section) => section.id === id)!
         .groups.flatMap((group) => group.fields)
         .map((field) => field.key)
-    const style = keys('style')
+    const style = keys('symbol')
     expect(style.slice(style.indexOf('downWick') + 1, style.indexOf('downWick') + 3)).toEqual([
       'lineChartColor',
       'lineChartWidth',
     ])
-    const axis = keys('priceAxis')
-    expect(axis.slice(axis.indexOf('symbolLabel'), axis.indexOf('symbolLabel') + 3)).toEqual([
-      'symbolLabel',
+    const axis = keys('scales')
+    expect(axis.slice(axis.indexOf('priceLine'), axis.indexOf('priceLine') + 3)).toEqual([
+      'priceLine',
       'lastPriceColor',
       'lastPriceStyle',
     ])

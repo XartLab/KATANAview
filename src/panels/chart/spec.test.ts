@@ -21,12 +21,13 @@ const oldSave = {
 }
 
 describe('图表设置里没有数据源给不了的入口', () => {
-  it('设置页每一页都有字段：没有「市场时段」「事件」这种空页', () => {
-    // 只断言拿掉的页不在、每页都有字段，不列全页名：别的改动加页（如「画布」）不该让这条测试红。
+  it('设置页每一页都有字段：没有「市场时段」这种空页；「事件」是写明未实装的占位页（#1745）', () => {
+    // 只断言拿掉的页不在、每页都有字段，不列全页名：别的改动加页不该让这条测试红。
     const tabs = chartSpec.tabs.map(([id]) => id)
     expect(tabs).not.toContain('sessions')
-    expect(tabs).not.toContain('events')
-    for (const [id] of chartSpec.tabs) expect(chartSpec.fields.some((field) => field.tab === id)).toBe(true)
+    expect(chartSpec.placeholderTabs).toEqual(['events'])
+    for (const [id] of chartSpec.tabs)
+      expect(chartSpec.fields.some((field) => field.tab === id) || chartSpec.placeholderTabs?.includes(id)).toBe(true)
   })
 
   it('交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件不再是设置项，工具条也没有「交易会话」', () => {
@@ -188,12 +189,12 @@ describe('图表设置切到英文', () => {
   afterAll(() => catalogs.activate('zh-CN'))
 
   it('页签、字段名、说明与选项显示英文', () => {
-    expect(chartSpec.tabs.map(([, name]) => textOf(name)).slice(0, 3)).toEqual(['Pane', 'Source', 'Style'])
+    expect(chartSpec.tabs.map(([, name]) => textOf(name)).slice(0, 3)).toEqual(['Symbol', 'Status line', 'Scales'])
     expect(textOf(chartSpec.settingsTitle ?? '')).toBe('Main chart')
     const magnet = chartSpec.fields.find((item) => item.key === 'magnet')
     if (!magnet || magnet.type !== 'enum') throw new Error('没有磁吸')
     expect(textOf(magnet.label)).toBe('Magnet')
     expect(magnet.options.map(([, name]) => textOf(name))).toEqual(['Off', 'Weak', 'Strong'])
-    expect(textOf(magnet.tip ?? '')).toContain('snaps to the open, high, low or close')
+    expect(textOf(magnet.tip ?? '')).toContain('to the nearest open, high, low or close')
   })
 })

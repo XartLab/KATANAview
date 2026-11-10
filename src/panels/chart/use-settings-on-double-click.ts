@@ -25,7 +25,7 @@ export function useSettingsOnDoubleClick({ api, ctx }: ChartFeatureEnv) {
       (event.bar && hitsBar(event.bar, event.price, chart.options().seriesType, tolerance)) ||
       (lastLine && lastBar && hitsLastPriceLine(event.price, lastBar.close, tolerance))
     )
-      openSettings('style')
+      openSettings('symbol')
   })
   useEffect(() => {
     if (!api) return
