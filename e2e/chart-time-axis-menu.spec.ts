@@ -20,7 +20,7 @@ async function openChart(page: Page, settings: Record<string, unknown> = {}, dis
     layers: [{ id: 'rsi', ref: 'rsi', hidden: false }],
     width: 900,
     height: 500,
-    settingsDock: true,
+    settingsWindow: true,
   })
   await page.setViewportSize({ width: 1300, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 30, undefined, {

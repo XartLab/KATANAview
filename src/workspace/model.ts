@@ -2,7 +2,6 @@
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
-import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
@@ -1127,10 +1126,6 @@ function isInstance(value: unknown): value is PanelInstance {
     (widget.symbol === null ||
       (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
-    (widget.dockWidth === undefined ||
-      (Number.isFinite(widget.dockWidth) &&
-        (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
-        (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
     isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     isAgentMark(widget)

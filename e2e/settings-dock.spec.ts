@@ -35,7 +35,7 @@ async function openChart(
     width: size.width ?? 1400,
     height: size.height ?? 700,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
     layers,
   })
   await page.setViewportSize({ width: viewport, height: 800 })
@@ -72,7 +72,7 @@ test('settings-dock: 标题只写品种与周期，不带 @ 的内部名；没�
   expect(await title.innerText()).not.toContain('@')
   await expect(page.locator('.kc-dock-object')).toHaveText('主图')
 
-  await openPanel(page, { kind: 'chart', symbol: null, width: 1400, height: 700, toolbar: true, settingsDock: true })
+  await openPanel(page, { kind: 'chart', symbol: null, width: 1400, height: 700, toolbar: true, settingsWindow: true })
   await gear(page).click()
   await expect(page.locator('.kc-dock-title')).toHaveText('图表设置')
 })

@@ -263,7 +263,7 @@ test('chart-status-line-settings-page', async ({ page }) => {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
@@ -295,7 +295,7 @@ test('chart-symbol-label-dropdown', async ({ page }) => {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
@@ -341,7 +341,7 @@ test('chart-prev-close-dropdown', async ({ page }) => {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
   })
   await page.setViewportSize({ width: 1500, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
@@ -400,7 +400,7 @@ async function openAxisValues(page: Page) {
     width: 1400,
     height: 700,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
     layers: [{ id: 'rsi', ref: 'rsi', hidden: false }],
   })
   await page.setViewportSize({ width: 1500, height: 800 })
@@ -786,7 +786,7 @@ test('chart-session-breaks', async ({ page }) => {
 // —— 双击开设置 ——
 
 async function openWithSettingsDock(page: Page) {
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 900, height: 500, settingsDock: true })
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 900, height: 500, settingsWindow: true })
   await page.setViewportSize({ width: 1300, height: 800 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 30, undefined, {
     timeout: 20_000,

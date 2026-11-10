@@ -19,7 +19,6 @@ import {
 import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
-import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { withServiceConnections } from './test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
@@ -1282,7 +1281,7 @@ describe('控制台状态', () => {
     const { storage, controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p1', 'watchlist')!
-    const dock = () => controller.store.state.settingsDock
+    const dock = () => controller.store.state.settingsWindow
     expect(dock()).toBeNull()
     expect(controller.panelAction(a, { type: 'settings', target: '', toggle: true })).toEqual({ ok: true })
     expect(dock()).toEqual({ widgetId: a, target: '' })
@@ -1304,27 +1303,7 @@ describe('控制台状态', () => {
     controller.panelAction(b, { type: 'settings', target: null })
     expect(dock()).toBeNull()
     // 开关栏不是存档的内容：工作区没写盘。
-    expect(createConsoleController(storage).store.state.settingsDock).toBeNull()
-  })
-
-  it('设置栏宽度：夹进范围、存在面板上跟着存档走，存档里越界的宽度整个面板当坏数据', () => {
-    const { storage, controller, workspaceId } = setup()
-    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
-    const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
-    expect(widget().dockWidth).toBeUndefined()
-    expect(controller.panelAction(id, { type: 'settingsWidth', width: 340 })).toEqual({ ok: true })
-    expect(widget().dockWidth).toBe(340)
-    controller.panelAction(id, { type: 'settingsWidth', width: 9999 })
-    expect(widget().dockWidth).toBe(DOCK_WIDTH_MAX)
-    controller.panelAction(id, { type: 'settingsWidth', width: 10 })
-    expect(widget().dockWidth).toBe(DOCK_WIDTH_MIN)
-    expect(controller.panelAction(id, { type: 'settingsWidth', width: Number.NaN }).ok).toBe(false)
-    expect(
-      createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].dockWidth,
-    ).toBe(DOCK_WIDTH_MIN)
-    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
-    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 5000
-    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
+    expect(createConsoleController(storage).store.state.settingsWindow).toBeNull()
   })
 
   it('绘图按品种存进面板（#694）：换回品种还在，重开应用还在；空的清掉，太大的不收，坏存档读不出来', () => {

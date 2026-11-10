@@ -9,7 +9,7 @@ import type { AccountChoice } from './position-accounts'
 import type { Text } from '../../i18n/text'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
-// 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
+// 设置窗、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
 
 export type SettingValue = string | number | boolean | string[]
 export type Settings = Record<string, SettingValue>
@@ -31,14 +31,23 @@ type FieldBase = {
   noHistory?: true
   /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
   needs?: 'adjust'
-  /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
-  pref?: 'oneTap'
+  /**
+   * 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。
+   * oneTap 是一键交易；alertOnlyActive、alertAutoHide 是「设置 › 告警」里的两项（图上只画生效的告警线、弹出提示自动收起）。
+   */
+  pref?: 'oneTap' | 'alertOnlyActive' | 'alertAutoHide'
   /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
   authored?: true
   /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
   disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
   /** 这一项只在当前品种满足条件时显示（设置里的值照样存、Agent 照样能改）：priceLimit 是品种的交易规则设了涨跌幅（A 股），加密货币等没有。 */
   requires?: 'priceLimit'
+  /** 这一项现在要不要出现（false 时设置页不画它，值照样存、Agent 照样能改）：图表按图表类型换样式项（线类图的线色只在选线类图时出现）。 */
+  visibleWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
+  /** 设置页里这一行写的名称（一行合了两个字段时，名称不是第一个字段的 label：「实体」而不是「上涨实体」）；控件的无障碍名仍是各字段自己的 label。 */
+  rowLabel?: Text
+  /** 只用于 color：这个字段（涨色）和 pairedWith 指的字段（跌色）合成一行画两个色块；被指的那个字段自己不再单独占一行。 */
+  pairedWith?: string
 }
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })
@@ -159,8 +168,6 @@ export type PanelInstance = {
   symbol: string | null
   group: LinkGroup | null
   config: PanelConfig
-  /** 设置栏（停靠在面板右边）拖出来的宽度，像素；没拖过用默认（#352）。 */
-  dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
 } & AgentMark
@@ -211,12 +218,10 @@ export type PanelAction =
   /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
   | { type: 'replaySession'; session: ReplaySave | null }
   /**
-   * 设置栏（#352）：target 是要看的一页（页签 id、图层 id，空串是第一页）；null 是关。toggle：栏正开着、又落在同一页时关掉（点入口按钮第二次是关闭）。
-   * 一次只开一个面板的设置栏：开这个就关掉别的。开关状态不存档（重新打开应用不会自己弹出来）。
+   * 设置窗（#1745，取代 #352 的设置栏）：target 是要看的一页（分类 id、分类里一组的 id、图层 id，空串是第一页）；null 是关。toggle：窗正开着、又落在同一页时关掉（点入口按钮第二次是关闭）。
+   * 一次只开一个面板的设置窗：开这个就关掉别的。开关状态不存档（重新打开应用不会自己弹出来）。
    */
   | { type: 'settings'; target: string | null; toggle?: boolean }
-  /** 设置栏的宽度（像素，夹进 DOCK_WIDTH_MIN..MAX），跟着面板存。 */
-  | { type: 'settingsWidth'; width: number }
   /** 存下一个品种的全部绘图（图上画了、改了、删了时由图表发；空数组是清掉这个品种的）。 */
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
   | {
@@ -245,12 +250,12 @@ export type PanelContext = {
   /** 这个面板能不能撤销、重做（#696）。 */
   history: { undo: boolean; redo: boolean }
   dispatch: (action: PanelAction) => ActionResult
-  /** 打开设置栏（已经开着就切到那一页，不会关）：可指定一页（页签 id / 图层 id）。右键菜单、图例的双击这类「去改某一项」用它。 */
+  /** 打开设置窗（已经开着就切到那一页，不会关）：可指定一页（页签 id / 图层 id）。右键菜单、图例的双击这类「去改某一项」用它。 */
   openSettings: (target?: string) => void
-  /** 工具条上的设置按钮用：栏开着又在同一页就关，其余同 openSettings。 */
+  /** 工具条上的设置按钮用：窗开着又在同一页就关，其余同 openSettings。 */
   toggleSettings: (target?: string) => void
-  /** 设置栏现在看哪一页；关着是 null。 */
-  settingsDock: { target: string } | null
+  /** 设置窗现在看哪一页；关着是 null。 */
+  settingsWindow: { target: string } | null
   /** 本类面板的模板库与模板管理窗。 */
   templates: TemplateBook
   openTemplates: () => void
@@ -351,21 +356,29 @@ export type PanelSpec = {
   kind: PanelKind
   /**
    * 新面板默认从工具条上收起的工具（id）：功能不删，⋮ 菜单里照旧能用，用户也能放回工具条（showAllTools / 隐藏工具）。
-   * 只管新建（emptyConfig(spec)）；已经存着工具条配置的面板照存档，不迁移。
+   * 没动过工具条的面板都按它收起（config.ts toolbarOf）；动过以后照存着的。
    */
   defaultHiddenTools?: readonly string[]
-  /** 设置栏的页签（照 OpenMarket 设置栏：一排页签，一次看一页）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
+  /** 设置窗左边的分类（照 TradingView 设置窗：竖排、全部可见，一次看一页）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
   tabs: readonly (readonly [string, Text])[]
   fields: readonly FieldSpec[]
-  /** 面板本体在设置栏对象菜单里的名字（图表叫「主图」）。 */
+  /** 分类分段（图表：图表 / 订单流 / 绘图）：每段一个小标题，段里列分类 id；没列进任何一段的分类排在最后、不带标题。省略就是不分段。 */
+  tabSegments?: readonly (readonly [Text, readonly string[]])[]
+  /** 没有字段也要列出来的分类（还没做的功能页，如图表的「事件」）：页里写「未实装」。 */
+  placeholderTabs?: readonly string[]
+  /** 不列在左边分类里、只能用 openSettings(id) 打开的分类（图表的「工具条」：定制入口在工具条自己的菜单里，不算设置内容）。 */
+  unlistedTabs?: readonly string[]
+  /** 面板本体在设置窗左边「图上的指标」之前的名字（图表叫「主图」）。 */
   settingsTitle?: Text
-  /** 设置栏顶上的标题（图表写「品种 · 周期」）；省略时写面板本体的名字。 */
+  /** 设置窗标题里的窗名（图表写「品种 · 周期」）；省略时写面板本体的名字。 */
   settingsHeading?: (ctx: PanelContext) => string
   /** 页内按字段 group 分小节的页签（如成交量轨迹的「显示 / 失衡」）；别的页签整页是一节。 */
   objectTabs?: readonly string[]
-  /** 图层（如图上的指标）在设置栏对象菜单里的名字。 */
+  /** 一组的标题随设置变（图表的线类图样式项，组名就是当前图表类型名）：group 是字段 group 的源文，返回 undefined 用字段自己的 group 名。 */
+  groupTitle?: (group: string, settings: Readonly<Record<string, SettingValue>>) => string | undefined
+  /** 图层（如图上的指标）在设置窗「图上的指标」列表里的名字。 */
   layerName?: (layer: Layer) => string
-  /** 图层在设置栏对象菜单里的色点（图表取指标第一条线的颜色，比较品种取它的线色）；返回 undefined 就不画点。 */
+  /** 图层在设置窗「图上的指标」列表里的色点（图表取指标第一条线的颜色，比较品种取它的线色）；返回 undefined 就不画点。 */
   layerColor?: (layer: Layer) => string | undefined
   /** 图层页上两处说法：显示开关、移除按钮（省略时是图表的「在图上显示」「从图上移除」；磁带的提醒叫「启用」「删掉」）。 */
   layerCopy?: { show: string; remove: string }

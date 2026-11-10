@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { isHotkey } from '../hotkeys/match'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
-import { DockLayout } from '../panels/kit/DockLayout'
+import { SettingsWindow } from '../panels/kit/SettingsWindow'
 import { settingsOpeners } from '../panels/kit/settings-opener'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
@@ -202,7 +202,7 @@ export function dockSideAt(x: number, y: number, width: number, height: number):
   return 'center'
 }
 
-/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
+/** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体、设置窗和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({
   workspace,
   widget,
@@ -220,12 +220,14 @@ function ActivePanel({
   const history = useSelector(controller.store, (state) => state.history[widget.id])
   // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
   const dockTarget = useSelector(controller.store, (state) =>
-    state.settingsDock?.widgetId === widget.id ? state.settingsDock.target : null,
+    state.settingsWindow?.widgetId === widget.id ? state.settingsWindow.target : null,
   )
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
   // 面板自己的对话框关上以后焦点回到打开它的控件（#471）。
   const dialogOpener = useRef<HTMLElement | null>(null)
+  // 设置窗关上后没有入口可还焦点时落在这里。
+  const main = useRef<HTMLDivElement>(null)
   const spec = specFor(widget.kind)
   const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
   const ctx: PanelContext = {
@@ -239,7 +241,7 @@ function ActivePanel({
     history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: dockTarget === null ? null : { target: dockTarget },
+    settingsWindow: dockTarget === null ? null : { target: dockTarget },
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) =>
@@ -256,12 +258,15 @@ function ActivePanel({
   return (
     <>
       <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
-        <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
+        <div ref={main} className="kc-panel-main" tabIndex={-1}>
           <PanelBoundary resetKey={widget}>
             <Body ctx={ctx} />
           </PanelBoundary>
-        </DockLayout>
+        </div>
       </PaneFrame>
+      {dockTarget !== null && (
+        <SettingsWindow ctx={ctx} panelName={panelName(widget.kind)} returnFocus={() => main.current} />
+      )}
       {isBuilt(widget.kind) && (
         <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
       )}

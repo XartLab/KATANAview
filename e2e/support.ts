@@ -115,7 +115,7 @@ type Open = {
   /** 面板请求打开品种搜索时真的挂出品种搜索对话框（默认只记下请求）。 */
   search?: boolean
   /** 面板请求打开设置时真的在面板右边停靠出设置栏（默认什么也不做）。 */
-  settingsDock?: boolean
+  settingsWindow?: boolean
   /** 挂上外壳的告警弹出提示（默认不挂）。 */
   toasts?: boolean
   time?: number
@@ -151,7 +151,7 @@ export async function openPanel(
     height,
     toolbar,
     search,
-    settingsDock,
+    settingsWindow,
     toasts,
     time = FIXED_TIME,
     group,
@@ -177,7 +177,7 @@ export async function openPanel(
   if (height) params.set('height', String(height))
   if (toolbar) params.set('toolbar', 'on')
   if (search) params.set('search', 'on')
-  if (settingsDock) params.set('settingsDock', 'on')
+  if (settingsWindow) params.set('settingsWindow', 'on')
   if (toasts) params.set('toasts', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))

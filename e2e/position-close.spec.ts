@@ -92,7 +92,7 @@ const dialog = (page: Page, name: string | RegExp) => page.getByRole('dialog', {
 const pickView = (page: Page, view: string) =>
   page.getByRole('group', { name: '视角' }).getByRole('button', { name: view, exact: true }).click()
 
-async function open(page: Page, settings: Record<string, unknown> = {}, settingsDock = false) {
+async function open(page: Page, settings: Record<string, unknown> = {}, settingsWindow = false) {
   await openPanel(page, {
     kind: 'positions',
     symbol: null,
@@ -100,7 +100,7 @@ async function open(page: Page, settings: Record<string, unknown> = {}, settings
     width: 1300,
     height: 380,
     settings,
-    settingsDock,
+    settingsWindow,
   })
   const account = await seed(page)
   await expect(page.getByRole('group', { name: '视角' })).toBeVisible()
