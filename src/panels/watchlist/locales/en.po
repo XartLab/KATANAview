@@ -33,6 +33,13 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0}: click to sort, click again to reverse, a third time to return to the order added"
 
+#. placeholder {0}: label(column.id)
+#. placeholder {1}: caliber(column.id)
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "{0}（{1}）：点一下排序，再点反过来，第三下回到加进来的顺序"
+msgstr "{0} ({1}): click to sort, click again to reverse, a third time to return to the order added"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "{bells, plural, other {# 条提醒生效中}}"
@@ -84,13 +91,10 @@ msgstr "\"{listName}\" has no instruments yet"
 msgid "「{name}」要用{fields}，这个数据源没给。"
 msgstr "\"{name}\" needs {fields}, which this data source does not provide."
 
-#: src/panels/watchlist/spec.tsx
-msgid "24h 成交额"
-msgstr "24h turnover"
-
-#: src/panels/watchlist/spec.tsx
-msgid "24h 涨跌"
-msgstr "24h change"
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "24 小时"
+msgstr "24 hours"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
@@ -141,7 +145,6 @@ msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
 
 #: src/panels/watchlist/HotListTable.tsx
-#: src/panels/watchlist/spec.tsx
 msgid "价格"
 msgstr "Price"
 
@@ -165,6 +168,7 @@ msgid "最后一个列表不能删"
 msgstr "The last list can't be deleted"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "最新价"
 msgstr "Last"
 
@@ -291,6 +295,11 @@ msgstr "Click an instrument in the search to add it; you can add several in a ro
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "在图上打开"
 msgstr "Open on chart"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "在表上面显示一行搜索框，只筛这个面板看到的行，不存"
+msgstr "Show a search row above the table; it only filters the rows this panel sees and is not saved"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
@@ -429,6 +438,7 @@ msgid "成交量排行"
 msgstr "Volume"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "成交额"
 msgstr "Turnover"
 
@@ -584,6 +594,10 @@ msgid "显示图标"
 msgstr "Show logo"
 
 #: src/panels/watchlist/spec.tsx
+msgid "显示搜索框"
+msgstr "Show search box"
+
+#: src/panels/watchlist/spec.tsx
 msgid "普通"
 msgstr "Normal"
 
@@ -660,6 +674,14 @@ msgstr "Limit-up"
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨幅榜"
 msgstr "Top gainers"
+
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌"
+msgstr "Change"
+
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌%"
+msgstr "Change %"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -739,6 +761,7 @@ msgid "热门榜：涨幅、跌幅、成交量、换手、涨停……选一个�
 msgstr "Hot lists: gainers, losers, volume, turnover, limit-up… Pick one to show it here as a read-only list"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistListTool.tsx
 msgid "热门榜…"
 msgstr "Hot lists…"
 
@@ -787,6 +810,11 @@ msgstr "No instrument matches right now. Try another exchange, or wait for the m
 msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "Filter: {label}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "算不出涨跌额：数据源没给，涨跌幅又不能倒推出 24 小时前的价"
+msgstr "Cannot work out the change: the data source gave none and the percentage cannot be turned back into the price 24 hours ago"
 
 #: src/panels/watchlist/WatchlistListTool.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
@@ -907,6 +935,11 @@ msgstr "No 24h turnover yet"
 msgctxt "tooltip"
 msgid "还没有 24 小时涨跌"
 msgstr "No 24h change yet"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "还没有 24 小时涨跌额：数据源没连，或者还没推过来"
+msgstr "No 24-hour change yet: the data source is not connected or has not pushed yet"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"

@@ -47,8 +47,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
     )
   }
+  const showSearch = ctx.settings.search === true
   const filter: RowFilter = {
-    text,
+    text: showSearch ? text : '',
     assetClass: String(ctx.settings.assetClass ?? 'all'),
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
@@ -57,7 +58,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
   const sectioned = watchlistSections(list).length > 0
   const filtered =
-    text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
+    filter.text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
   const listName = watchlistName(list)
   const clearFilters = () => {
     setText('')
@@ -118,21 +119,23 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         </div>
       )}
-      <label className="kc-wl-search">
-        <Search aria-hidden="true" />
-        <input
-          aria-label={t`在「${listName}」里搜索`}
-          placeholder={t`搜索品种…`}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={onSearchKey}
-        />
-        {text && (
-          <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
-            <X />
-          </button>
-        )}
-      </label>
+      {showSearch && (
+        <label className="kc-wl-search">
+          <Search aria-hidden="true" />
+          <input
+            aria-label={t`在「${listName}」里搜索`}
+            placeholder={t`搜索品种…`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onSearchKey}
+          />
+          {text && (
+            <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
+              <X />
+            </button>
+          )}
+        </label>
+      )}
       <div className="kc-wl-body">{content}</div>
       {!canOpen && refs.length > 0 && (
         <p className="kc-wl-note is-foot">{t`这个工作区里没有图表：加一张图表，点一行就在那张图上打开。`}</p>

@@ -43,8 +43,10 @@ import {
   dropPlace,
   MARKET_LETTER,
   clickSelection,
+  changeAmount,
   cursorAfterRemove,
   formatAmount,
+  formatChangeAmount,
   formatChange,
   formatFunding,
   formatPrice,
@@ -83,6 +85,8 @@ const dashHint = (column: ColumnId): string => {
       return ''
     case 'price':
       return t({ message: '还没有价格：数据源没连，或者还没推过来', context: 'tooltip' })
+    case 'changeAbs':
+      return t({ message: '还没有 24 小时涨跌额：数据源没连，或者还没推过来', context: 'tooltip' })
     case 'change':
       return t({ message: '还没有 24 小时涨跌', context: 'tooltip' })
     case 'volume':
@@ -103,6 +107,15 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
       return { text: row.code }
     case 'price':
       return data ? { text: formatPrice(data.last, row.precision) } : dash(dashHint('price'))
+    case 'changeAbs': {
+      if (!data) return dash(dashHint('changeAbs'))
+      const amount = changeAmount(data)
+      // 颜色跟同一行的涨跌%一致（同一个符号来源）。
+      const tone = data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined
+      return amount === null
+        ? dash(t({ message: '算不出涨跌额：数据源没给，涨跌幅又不能倒推出 24 小时前的价', context: 'tooltip' }))
+        : { text: formatChangeAmount(amount, row.precision), tone }
+    }
     case 'change':
       return data
         ? {
@@ -224,13 +237,18 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const standard = ctx.settings.layout === 'standard'
   const showLogo = ctx.settings.logo !== false
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
-    (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
+    (column) => column.visible && (!standard || ['symbol', 'price', 'changeAbs', 'change'].includes(column.id)),
   )
   const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
   const showSummary = ctx.settings.summary !== false
   // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
   const expand = (refs: readonly string[]) =>
     refs.flatMap((ref) => rows.find((row) => row.ref === ref)?.members ?? [ref])
+  /** 列头悬停里写的口径：这几列是 24 小时滚动的，不占列头。 */
+  const caliber = (column: string): string =>
+    column === 'changeAbs' || column === 'change' || column === 'volume'
+      ? t({ message: '24 小时', context: 'tooltip' })
+      : ''
   const label = (column: string) => {
     const spec = ctx.spec.columns?.find((item) => item.id === column)
     return spec ? textOf(spec.label) : column
@@ -857,10 +875,17 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                     sortBy(columnId)
                     tableRef.current?.focus()
                   }}
-                  title={t({
-                    message: `${label(column.id)}：点一下排序，再点反过来，第三下回到加进来的顺序`,
-                    context: 'tooltip',
-                  })}
+                  title={
+                    caliber(column.id)
+                      ? t({
+                          message: `${label(column.id)}（${caliber(column.id)}）：点一下排序，再点反过来，第三下回到加进来的顺序`,
+                          context: 'tooltip',
+                        })
+                      : t({
+                          message: `${label(column.id)}：点一下排序，再点反过来，第三下回到加进来的顺序`,
+                          context: 'tooltip',
+                        })
+                  }
                 >
                   {label(column.id)}
                   {sorted && (

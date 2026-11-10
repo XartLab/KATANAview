@@ -44,6 +44,8 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
       label: t`添加分组`,
       onSelect: () => host.watchlistAction({ type: 'addSection', list: current.id }),
     },
+    // 照 TradingView 列表名菜单里的「收藏与热门榜」：热门榜从工具条上的火苗挪到这里（工具条上的按钮还在，默认收起）。
+    { type: 'item', label: t`热门榜…`, onSelect: () => ctx.openPanelDialog('hot') },
     { type: 'item', label: t`新建列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
   ]

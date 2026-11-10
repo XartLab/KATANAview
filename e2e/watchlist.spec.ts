@@ -32,16 +32,16 @@ test('watchlist-sorted-compact', async ({ page }) => {
     height: 220,
     width: 640,
     settings: { density: 'compact' },
-    columns: ['symbol', 'price', 'change', 'volume', 'oi', 'funding'].map((id) => ({
+    columns: ['symbol', 'price', 'changeAbs', 'change', 'volume', 'oi', 'funding'].map((id) => ({
       id,
-      visible: true,
+      visible: id !== 'changeAbs',
       width: id === 'symbol' ? 160 : 90,
     })),
   })
   await ready(page)
   const changes = await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()
   expect(changes.map(parseFloat)).toEqual(changes.map(parseFloat).sort((a, b) => b - a))
-  await expect(page.getByRole('columnheader', { name: '24h 涨跌' })).toHaveAttribute('aria-sort', 'descending')
+  await expect(page.getByRole('columnheader', { name: '涨跌%' })).toHaveAttribute('aria-sort', 'descending')
   await expect(rows(page).filter({ hasText: 'SIM3' }).locator('.kc-wl-num').last()).toHaveAttribute(
     'title',
     '现货没有资金费率，只有永续有',
@@ -178,7 +178,8 @@ test('watchlist-filter', async ({ page }) => {
 test('watchlist-flash', async ({ page }) => {
   // 时间往后拨：下一次推送价格变了，涨了的闪绿、跌了的闪红；闪完不留，筛掉再显示回来也不再闪。
   // 一闪只有 0.8 秒，轮询容易错过：先挂一个 MutationObserver，把出现过的闪烁连同当时的价格记下来。
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
+  // 搜索框默认不显示，这条要用它筛：先在设置里打开。
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), settings: { search: true } })
   await ready(page)
   const flashing = page.locator('.kc-wl-value[class*="is-flash"]')
   const prices = () =>
@@ -223,6 +224,7 @@ test('watchlist-flash', async ({ page }) => {
   await expect(flashing).toHaveCount(0, { timeout: 3_000 })
   const count = (await seen()).length
   const search = page.getByRole('textbox', { name: '在「主力」里搜索' })
+  await expect(search).toHaveCount(1)
   await search.fill('sim3')
   await search.fill('')
   await expect(rows(page)).toHaveCount(4)
@@ -271,7 +273,17 @@ test('watchlist-alerts', async ({ page }) => {
 })
 
 test('watchlist-search', async ({ page }) => {
+  // 搜索框默认不显示（照 TradingView 的面板头）：设置里「显示搜索框」打开才有。
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list() })
+  await ready(page)
+  await expect(page.getByRole('textbox', { name: '在「主力」里搜索' })).toHaveCount(0)
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: list(),
+    settings: { search: true },
+  })
   await ready(page)
   await page.getByRole('textbox', { name: '在「主力」里搜索' }).fill('sim3')
   await expect(rows(page)).toHaveCount(1)

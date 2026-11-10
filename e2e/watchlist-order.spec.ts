@@ -16,8 +16,15 @@ const rows = (page: Page) => page.locator('.kc-wl-row')
 const order = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
 
 test.describe('面板测试台', () => {
-  async function open(page: Page, sort: unknown = null) {
-    await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(sort), height: 300 })
+  async function open(page: Page, sort: unknown = null, settings: Record<string, unknown> = {}) {
+    await openPanel(page, {
+      kind: 'watchlist',
+      symbol: null,
+      group: 'A',
+      watchlists: lists(sort),
+      height: 300,
+      settings,
+    })
     await expect(rows(page)).toHaveCount(4)
     await expect(rows(page).first().locator('.kc-wl-num').first()).not.toHaveText('—')
   }
@@ -90,7 +97,7 @@ test.describe('面板测试台', () => {
 
   test('watchlist-order-blocked-when-filtered', async ({ page }) => {
     // 搜索开着：看到的不是整张列表，行拖不起来，Alt+↓ 写为什么；清掉搜索后又能排。
-    await open(page)
+    await open(page, null, { search: true })
     await page.getByRole('textbox', { name: /里搜索/ }).fill('SIM')
     await expect(rows(page)).toHaveCount(4)
     await expect(rows(page).first()).toHaveAttribute('draggable', 'false')

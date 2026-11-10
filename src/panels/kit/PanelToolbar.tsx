@@ -25,7 +25,13 @@ const FALLBACK_WIDTH = 28
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   // 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。
+  // 从工具条上收起（隐藏）的工具在这里照旧能用：功能不因为不占工具条位置就没了（#1744，自选默认收起热门榜与筛选）。
+  const hiddenEntries = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
+    .filter((entry) => entry.hidden && entry.tool.available?.(ctx) !== false && entry.tool.menu)
+    .map((entry) => entry.tool.menu!(ctx))
   const panelEntries: MenuEntry[] = [
+    ...hiddenEntries,
+    ...(hiddenEntries.length > 0 ? [{ type: 'separator' } as const] : []),
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
     { type: 'item', label: t`自定义工具条…`, onSelect: () => ctx.openSettings('toolbar') },
   ]

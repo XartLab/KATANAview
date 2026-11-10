@@ -349,6 +349,11 @@ export type ToolSpec = {
 
 export type PanelSpec = {
   kind: PanelKind
+  /**
+   * 新面板默认从工具条上收起的工具（id）：功能不删，⋮ 菜单里照旧能用，用户也能放回工具条（showAllTools / 隐藏工具）。
+   * 只管新建（emptyConfig(spec)）；已经存着工具条配置的面板照存档，不迁移。
+   */
+  defaultHiddenTools?: readonly string[]
   /** 设置栏的页签（照 OpenMarket 设置栏：一排页签，一次看一页）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
   tabs: readonly (readonly [string, Text])[]
   fields: readonly FieldSpec[]

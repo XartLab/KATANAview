@@ -7,6 +7,7 @@ import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { autoNamed, decodeAutoName, derivedNamed, type AutoName } from '../panels/kit/workspace-auto-name'
+import { specFor } from '../panels/registry'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
@@ -108,7 +109,7 @@ export function defaultLayout(): WorkspaceLayout {
     kind,
     symbol: null,
     group: 'A',
-    config: emptyConfig(),
+    config: emptyConfig(specFor(kind)),
   })
   return {
     panes: [

@@ -65,6 +65,8 @@ export const tradesRoundTheClock = (instrument: Pick<Instrument, 'category'>): b
 export type Quote24h = {
   last: number
   changePercent: number
+  /** 数据源直接给的涨跌额（计价货币）；没给的由最新价与涨跌幅算（自选的「涨跌」列）。 */
+  change?: number
   quoteVolume: number
   openInterest?: number
   fundingRate?: number

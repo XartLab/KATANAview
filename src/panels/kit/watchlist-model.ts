@@ -14,7 +14,7 @@ import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistS
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
 // 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。分组（#468）的显示与拖放落点也在这里。
 
-export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding'] as const
+export const COLUMN_IDS = ['symbol', 'price', 'changeAbs', 'change', 'volume', 'oi', 'funding'] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
 /** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
@@ -69,6 +69,17 @@ export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchR
   )
 }
 
+/**
+ * 涨跌额（自选的「涨跌」列，计价货币）：数据源给了就用；没给就由最新价与涨跌幅（百分数）倒推：最新价 − 最新价 ÷ (1 + 涨跌幅 ÷ 100)，
+ * 即 24 小时前的价。涨跌幅 ≤ −100% 或不是有限数时算不出，返回 null。
+ */
+export function changeAmount(data: Pick<Quote24h, 'last' | 'changePercent' | 'change'>): number | null {
+  if (data.change !== undefined && Number.isFinite(data.change)) return data.change
+  const ratio = 1 + data.changePercent / 100
+  if (!Number.isFinite(data.last) || !Number.isFinite(ratio) || ratio <= 0) return null
+  return data.last - data.last / ratio
+}
+
 /** 排序用的值；没有的是 null。资金费率只有永续有。 */
 function sortValue(row: WatchRow, column: string): number | string | null {
   const data = row.data
@@ -77,6 +88,8 @@ function sortValue(row: WatchRow, column: string): number | string | null {
       return row.code
     case 'price':
       return data?.last ?? null
+    case 'changeAbs':
+      return data ? (changeAmount(data) ?? null) : null
     case 'change':
       return data?.changePercent ?? null
     case 'volume':
@@ -184,6 +197,10 @@ export const formatPrice = (value: number | undefined, precision: number | null)
           ? { maximumSignificantDigits: 6 }
           : { minimumFractionDigits: precision, maximumFractionDigits: precision },
       )
+
+/** 带正负号的价差，精度跟价格一样（没有精度时跟价格一样取 6 位有效数字）。 */
+export const formatChangeAmount = (value: number, precision: number | null) =>
+  `${value > 0 ? '+' : ''}${formatPrice(value, precision)}`
 
 export const formatChange = (value: number | undefined) =>
   value === undefined ? DASH : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
