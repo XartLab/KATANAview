@@ -58,12 +58,12 @@ const open = async (page: Page) => {
   await page.goto('/local-service.html')
   await page.waitForFunction(() => window.localServiceHarness !== undefined)
 }
-const chip = (page: Page) => page.locator('.kc-service-status')
+const chip = (page: Page) => page.locator('.kc-status-service')
 
-test('服务在跑：顶栏显示「已连接本机服务」，点开弹出层带版本', async ({ page }) => {
+test('服务在跑：底栏 SERVICE 段的名字是「已连接本机服务」，点开弹出层带版本', async ({ page }) => {
   await startService()
   await open(page)
-  await expect(chip(page)).toHaveText('已连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
   // 灯不单独带名字（#472 R-06）：按钮的名字只念一遍。
   await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
   await expect(page.getByRole('img', { name: '已连接本机服务' })).toHaveCount(0)
@@ -81,7 +81,7 @@ test('没有服务：「未连接本机服务」的空态，其余照旧，页�
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await open(page)
-  await expect(chip(page)).toHaveText('未连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('未连接本机服务')
   await expect(chip(page)).toHaveAttribute('title', /请用桌面版打开 KATANA/)
   expect(await page.evaluate(() => window.localServiceHarness.monitor.get().status)).toBe('absent')
   expect(errors).toEqual([])
@@ -90,27 +90,27 @@ test('没有服务：「未连接本机服务」的空态，其余照旧，页�
 test('服务被杀掉：界面显示「本机服务已断开」；服务重新起来（端口与 token 都变了）自己连上', async ({ page }) => {
   const first = await startService()
   await open(page)
-  await expect(chip(page)).toHaveText('已连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
   await stopService('SIGKILL')
-  await expect(chip(page)).toHaveText('本机服务已断开')
+  await expect(chip(page)).toHaveAccessibleName('本机服务已断开')
   expect(await page.evaluate(() => window.localServiceHarness.monitor.get().status)).toBe('disconnected')
   const second = await startService()
   expect(second.token).not.toBe(first.token)
-  await expect(chip(page)).toHaveText('已连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
 })
 
 test('服务正常退出：交接文件没了，界面同样显示断开，不是「未连接」', async ({ page }) => {
   await startService()
   await open(page)
-  await expect(chip(page)).toHaveText('已连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
   await stopService('SIGTERM')
-  await expect(chip(page)).toHaveText('本机服务已断开')
+  await expect(chip(page)).toHaveAccessibleName('本机服务已断开')
 })
 
 test('服务只允许别的来源：这个页面连不上，拿着对的 token 也读不到响应', async ({ page }) => {
   const handoff = await startService('http://127.0.0.1:1')
   await open(page)
-  await expect(chip(page)).toHaveText('连不上本机服务')
+  await expect(chip(page)).toHaveAccessibleName('连不上本机服务')
   // 浏览器不让页面读来源不对的跨源响应：fetch 直接抛 TypeError，页面里拿不到任何东西。
   const outcome = await page.evaluate(
     async ([url, token]) =>

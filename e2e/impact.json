@@ -1,6 +1,7 @@
 {
   "*smoke*": [
     "e2e/first-screen.spec.ts",
+    "e2e/status-bar.spec.ts",
     "e2e/main-menu.spec.ts",
     "e2e/keyboard-basics.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
@@ -64,6 +65,7 @@
     "e2e/language*.spec.ts",
     "e2e/connection-list.spec.ts",
     "e2e/first-screen.spec.ts",
+    "e2e/status-bar.spec.ts",
     "e2e/close-confirm.spec.ts",
     "e2e/my-stuff.spec.ts"
   ],

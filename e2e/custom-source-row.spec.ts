@@ -59,7 +59,7 @@ datasets:
 const dialog = (page: Page) => page.getByRole('dialog', { name: '连接管理' })
 const rows = (page: Page) => dialog(page).locator('ul.kc-conn-rows > li')
 const indices = (page: Page) => dialog(page).getByRole('listitem', { name: 'Indices', exact: true })
-const pill = (page: Page) => page.locator('.kc-service-status')
+const pill = (page: Page) => page.locator('.kc-status-feeds')
 const lamp = (row: ReturnType<typeof rows>, name: string, text: string) =>
   row.getByRole('img', { name: `${name}：${text}`, exact: true })
 
@@ -88,7 +88,6 @@ async function open(page: Page, svc: TestService) {
 
 async function openWindow(page: Page) {
   await pill(page).click()
-  await page.getByRole('button', { name: '管理连接…' }).click()
   await expect(dialog(page)).toBeVisible()
 }
 
@@ -100,7 +99,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   const fake = await startUpstream()
   await start()
   await open(page, service!)
-  await expect(pill(page)).toHaveText('1 个连接 · 全部已连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveAttribute('aria-label', '1 个连接 · 全部已连接', { timeout: 20_000 })
   await openWindow(page)
   await expect(rows(page)).toHaveCount(1)
 
@@ -130,7 +129,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   await expect(dialog(page).getByRole('list', { name: '自定义 API' })).toHaveCount(0)
   await expect(dialog(page).getByRole('region', { name: '自定义 API' })).toHaveCount(0)
   // 药丸数进了这个连接：原来 1 个，现在 2 个，都连着。
-  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接')
+  await expect(pill(page)).toHaveAttribute('aria-label', '2 个连接 · 全部已连接')
 
   // 上游坏了：点测试，行里写没通过，行情灯变红，药丸说 1 个出错；账户与能否下单仍是不适用。
   fake.state.failing = true
@@ -138,7 +137,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   await expect(row.getByRole('alert').filter({ hasText: '测试没通过' })).toBeVisible()
   await expect(lamp(row, '行情', '出错')).toBeVisible()
   await expect(lamp(row, '账户', '不适用')).toBeVisible()
-  await expect(pill(page)).toHaveText('2 个连接 · 1 个出错')
+  await expect(pill(page)).toHaveAttribute('aria-label', '2 个连接 · 1 个出错')
 
   // 上游好了：测试通过（带时刻和行数），灯回绿。
   fake.state.failing = false
@@ -159,12 +158,12 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   // 断开：灯灰，药丸跟着变；重载页面前服务里的配置还在。
   await row.getByRole('button', { name: '断开 Indices' }).click()
   await expect(lamp(row, '行情', '已断开（手动）')).toBeVisible()
-  await expect(pill(page)).toHaveText('2 个连接 · 1 个未连接')
+  await expect(pill(page)).toHaveAttribute('aria-label', '2 个连接 · 1 个未连接')
 
   // 再连上：灯回绿。
   await row.getByRole('button', { name: '连接 Indices' }).click()
   await expect(lamp(row, '行情', '已连接')).toBeVisible()
-  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接')
+  await expect(pill(page)).toHaveAttribute('aria-label', '2 个连接 · 全部已连接')
 
   // 删除：连配置一起删；服务的清单空了，药丸回到只说本机服务。
   await row.getByRole('button', { name: '删除 Indices' }).click()
@@ -177,7 +176,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
     return (await reply.json()) as unknown[]
   }, service!.main())
   expect(listed).toEqual([])
-  await expect(pill(page)).toHaveText('1 个连接 · 全部已连接')
+  await expect(pill(page)).toHaveAttribute('aria-label', '1 个连接 · 全部已连接')
   expect(errors).toEqual([])
 })
 
@@ -192,7 +191,7 @@ test('服务里已经存着的自定义数据源：打开连接窗就在列表�
   })
   expect(created.status).toBe(200)
   await open(page, service!)
-  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveAttribute('aria-label', '2 个连接 · 全部已连接', { timeout: 20_000 })
   await openWindow(page)
   await expect(lamp(indices(page), '行情', '已连接')).toBeVisible()
 })

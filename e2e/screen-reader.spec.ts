@@ -103,11 +103,10 @@ test.describe('完整界面', () => {
     await expect(block.getByRole('img')).toHaveCount(0)
   })
 
-  test('顶栏的本机服务按钮：名字只念一遍，灯不单独带名字', async ({ page }) => {
-    const chip = page.locator('.kc-service-status')
+  test('底栏的 SERVICE 段：名字只念一遍，灯不单独带名字', async ({ page }) => {
+    const chip = page.locator('.kc-status-service')
     await expect(chip).toBeVisible()
-    const text = (await chip.innerText()).trim()
-    await expect(chip).toHaveAccessibleName(text)
+    await expect(chip).toHaveAccessibleName(/本机服务/)
     await expect(chip.getByRole('img')).toHaveCount(0)
   })
 })

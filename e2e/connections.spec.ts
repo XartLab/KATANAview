@@ -35,7 +35,7 @@ const withoutService = (page: Page) =>
   })
 
 const dialog = (page: Page) => page.getByRole('dialog')
-const chip = (page: Page) => page.locator('.kc-service-status')
+const chip = (page: Page) => page.locator('.kc-status-service')
 
 test('两块导航：连接、Agent，点一下换一块，标题跟着换', async ({ page }) => {
   await withoutService(page)
@@ -158,12 +158,12 @@ test('连接窗只有一张列表：添加的卡片里有「自定义 API…」�
   for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12)
 })
 
-test('顶栏的本机服务弹出层：状态、版本、行情通道；「行情通道」是单行、宽度够（回归：原来竖排成一字一行）', async ({
+test('底栏的本机服务弹出层：状态、版本、行情通道；「行情通道」是单行、宽度够（回归：原来竖排成一字一行）', async ({
   page,
 }) => {
   await withService(page)
   await page.goto('/agents.html?service')
-  await expect(chip(page)).toHaveText('已连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('已连接本机服务')
   await chip(page).click()
   const pop = page.getByRole('dialog', { name: '本机服务' })
   await expect(pop).toBeVisible()
@@ -192,7 +192,7 @@ test('顶栏的本机服务弹出层：状态、版本、行情通道；「行�
 test('没有服务：指示是灰的，弹出层写怎么办，能重新检查', async ({ page }) => {
   await withoutService(page)
   await page.goto('/agents.html')
-  await expect(chip(page)).toHaveText('未连接本机服务')
+  await expect(chip(page)).toHaveAccessibleName('未连接本机服务')
   await chip(page).click()
   const pop = page.getByRole('dialog', { name: '本机服务' })
   await expect(pop.locator('.kc-service-pop-advice')).toContainText('请用桌面版打开 KATANA')
@@ -204,7 +204,7 @@ test('行情通道断了：指示变色、写原因，弹出层给处理办法',
   // 服务还在、健康检查是通的，只是行情通道（WebSocket）一建就被掐掉。
   await page.routeWebSocket(/\/ws$/, (socket) => void socket.close())
   await page.goto('/agents.html?service')
-  await expect(chip(page)).toHaveText('行情通道已断开')
+  await expect(chip(page)).toHaveAccessibleName('行情通道已断开')
   const color = await chip(page)
     .locator('.k-led')
     .evaluate((element) => getComputedStyle(element).backgroundColor)

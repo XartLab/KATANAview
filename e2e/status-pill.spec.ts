@@ -48,7 +48,7 @@ async function openWorkspace(page: Page, lane: Awaited<ReturnType<typeof start>>
   await openApp(page)
 }
 
-const pill = (page: Page) => page.locator('.kc-service-status')
+const pill = (page: Page) => page.locator('.kc-status-feeds')
 const pillColor = (page: Page) =>
   pill(page)
     .locator('.k-led')
@@ -74,35 +74,27 @@ const colorOf = (page: Page, variable: string) =>
     return color
   }, variable)
 
-test('币安出错：药丸写「出错」、灯不是绿色；弹层列出每个连接，点币安那一行落到它的设置；断开后文字变', async ({
-  page,
-}) => {
+test('币安出错：FEEDS 段的名字写「出错」、灯不是绿色；点开连接窗；断开后文字变', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   const lane = await start(true)
   await openWorkspace(page, lane)
 
-  await expect(pill(page)).toContainText('出错', { timeout: 20_000 })
-  await expect(pill(page)).toHaveText('1 个连接 · 1 个出错')
+  await expect(pill(page)).toHaveAttribute('aria-label', /出错/, { timeout: 20_000 })
+  await expect(pill(page)).toHaveAttribute('aria-label', '1 个连接 · 1 个出错')
   const color = await settledPillColor(page)
   expect(color).not.toBe(await colorOf(page, '--signal-green'))
   expect(color).toBe(await colorOf(page, '--signal-red'))
 
-  // 弹层：每个连接一行，写名字与状态。
+  // 点 FEEDS 段：连接窗打开，列表里有币安这一行。
   await pill(page).click()
-  const pop = page.getByRole('dialog', { name: '本机服务' })
-  const row = pop.getByRole('button', { name: /币安 公开行情：出错/ })
-  await expect(row).toBeVisible()
-  await expect(row).toContainText('451')
-  // 点一行：连接窗打开，落在这一行的设置上（设置表单展开）。
-  await row.click()
   const dialog = page.getByRole('dialog', { name: '连接' })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('form', { name: /设置|币安/ }).first()).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /^断开 币安/ })).toBeVisible()
 
   // 断开所有连接：药丸的字跟着变，不再写「出错」。
   await dialog.getByRole('button', { name: /^断开 币安/ }).click()
-  await expect(pill(page)).toHaveText('1 个连接 · 全部未连接')
+  await expect(pill(page)).toHaveAttribute('aria-label', '1 个连接 · 全部未连接')
   expect(await settledPillColor(page)).not.toBe(color)
   expect(errors).toEqual([])
 })
@@ -110,6 +102,6 @@ test('币安出错：药丸写「出错」、灯不是绿色；弹层列出每�
 test('币安正常：药丸写「全部已连接」、灯是绿色', async ({ page }) => {
   const lane = await start(false)
   await openWorkspace(page, lane)
-  await expect(pill(page)).toHaveText('1 个连接 · 全部已连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveAttribute('aria-label', '1 个连接 · 全部已连接', { timeout: 20_000 })
   expect(await settledPillColor(page)).toBe(await colorOf(page, '--signal-green'))
 })
