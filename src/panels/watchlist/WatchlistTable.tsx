@@ -67,6 +67,7 @@ import {
   type WatchRow,
 } from '../kit/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
+import { autoGroupLabel, groupByOf } from './watchlist-filters'
 import { watchlistName } from '../kit/watchlist-name'
 import { flagName } from '../kit/watchlist-name'
 
@@ -199,6 +200,8 @@ type Props = {
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
+const noop = () => {}
+
 export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
   useLingui()
   const host = usePanelHost()
@@ -258,8 +261,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
   const aggregated = ctx.settings.rowMode === 'aggregated'
-  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated })
-  const canDrag = !filtered && !aggregated
+  // 分组方式是资产类、交易所时组由程序算，不分组时列表里自己建的分组被藏起来：这两种情况里看到的先后不是列表里的先后，不能排。
+  const groupBy = groupByOf(ctx)
+  const grouped =
+    groupBy === 'assetClass' || groupBy === 'venue' || (groupBy === 'none' && watchlistSections(list).length > 0)
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated, grouped })
+  const canDrag = !filtered && !aggregated && !grouped
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -709,7 +716,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const rowCount =
     1 +
     groups.reduce(
-      (sum, group) => sum + (group.section ? 1 : 0) + (group.section?.collapsed ? 0 : group.rows.length),
+      (sum, group) => sum + (group.section || group.auto ? 1 : 0) + (group.section?.collapsed ? 0 : group.rows.length),
       0,
     ) +
     (showSummary ? 1 : 0)
@@ -929,6 +936,30 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           })}
         </div>
         {groups.map((group) => [
+          group.auto && (
+            <WatchlistSectionRow
+              key={`auto-${group.auto.kind}-${group.auto.key}`}
+              readOnly
+              section={{
+                type: 'section',
+                id: `auto-${group.auto.key}`,
+                name: autoGroupLabel(group.auto.kind, group.auto.key),
+                collapsed: false,
+              }}
+              total={group.total}
+              average={group.average}
+              rowIndex={++rowIndex}
+              columns={columns.map((column) => column.id)}
+              editing={false}
+              drop={null}
+              onToggle={noop}
+              onStartEdit={noop}
+              onRename={() => false}
+              onCancelEdit={noop}
+              onDragOver={noop}
+              onDrop={noop}
+            />
+          ),
           group.section && (
             <WatchlistSectionRow
               key={`section-${group.section.id}`}

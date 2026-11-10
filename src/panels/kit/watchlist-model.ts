@@ -9,7 +9,13 @@ import {
   type Quote24h,
 } from '@katanaview/market'
 import { formatCompact } from './quantity-format'
-import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
+import {
+  watchlistGroups,
+  watchlistSymbols,
+  type Watchlist,
+  type WatchlistSection,
+  type WatchlistSort,
+} from './watchlists'
 
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
 // 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。分组（#468）的显示与拖放落点也在这里。
@@ -293,7 +299,17 @@ export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: Sum
  * total 是组里一共几个品种、average 是组里有行情的品种 24h 涨跌的等权平均（TSP 分组的平均涨跌，#305 ②），都不管筛选。
  * section 为 null 的是列表最上面不属于任何分组的那一段。
  */
-export type RowGroup = { section: WatchlistSection | null; rows: WatchRow[]; total: number; average: number | null }
+/** 设置里的「分组方式」：不分组、自定义分组（列表里自己建的分组）、按资产类、按交易所（后两种由程序按行算出来）。 */
+export type GroupBy = 'none' | 'custom' | 'assetClass' | 'venue'
+
+export type RowGroup = {
+  section: WatchlistSection | null
+  /** 程序按资产类 / 交易所算出来的组（key 是资产类或交易所 id，没有的是空串）：只读，不是列表里的分组，不能折叠、改名、拖进。 */
+  auto?: { kind: 'assetClass' | 'venue'; key: string }
+  rows: WatchRow[]
+  total: number
+  average: number | null
+}
 
 /**
  * 按分组切出要显示的行。不属于分组的那一段没有行时不显示；分组没有品种也显示标题行（照 TradingView，空分组留着等拖进来），
@@ -304,9 +320,32 @@ export function groupRows(
   rowOf: (ref: string) => WatchRow,
   filter: RowFilter,
   aggregated: boolean,
+  groupBy: GroupBy = 'custom',
 ): RowGroup[] {
   const filtering =
     filter.text.trim() !== '' || [filter.assetClass, filter.venue, filter.product].some((v) => v !== 'all')
+  if (groupBy !== 'custom') {
+    const all = watchlistSymbols(list).map(rowOf)
+    const buckets = new Map<string, WatchRow[]>()
+    for (const row of all) {
+      const key = groupBy === 'none' ? '' : ((groupBy === 'assetClass' ? row.category : row.venue) ?? '')
+      buckets.set(key, [...(buckets.get(key) ?? []), row])
+    }
+    return [...buckets].flatMap(([key, members]): RowGroup[] => {
+      const matched = filterRows(members, filter)
+      const rows = sortRows(aggregated ? aggregateRows(matched) : matched, list.sort)
+      if (rows.length === 0) return []
+      return [
+        {
+          section: null,
+          ...(groupBy === 'none' ? {} : { auto: { kind: groupBy, key } }),
+          rows,
+          total: members.length,
+          average: summarize(members, 'change', 'avg'),
+        },
+      ]
+    })
+  }
   return watchlistGroups(list).flatMap(({ section, refs }) => {
     const all = refs.map(rowOf)
     const matched = filterRows(all, filter)

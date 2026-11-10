@@ -3312,6 +3312,13 @@ button.kc-object-name:hover {
 .kc-wl-section:hover {
   background: rgba(255, 255, 255, 0.035);
 }
+/* 程序按资产类 / 交易所算出来的组标题：只读，不是点一下折叠的那种。 */
+.kc-wl-section.is-auto {
+  cursor: default;
+}
+.kc-wl-section.is-auto:hover {
+  background: none;
+}
 .kc-wl-section-cell,
 .kc-wl-section-num {
   display: flex;

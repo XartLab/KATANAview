@@ -19,6 +19,8 @@ type Props = {
   /** 显示着的列（id），平均涨跌落在「24h 涨跌」那一列下面，那一列关了就落在最后一列。 */
   columns: readonly string[]
   editing: boolean
+  /** 程序按资产类 / 交易所算出来的组标题：不折叠、不改名、不接拖放。 */
+  readOnly?: boolean
   /** 拖动时横线画在这一行的上边（before）还是下边（after）。 */
   drop: 'before' | 'after' | null
   onToggle: () => void
@@ -37,6 +39,7 @@ export function WatchlistSectionRow({
   rowIndex,
   columns,
   editing,
+  readOnly = false,
   drop,
   onToggle,
   onStartEdit,
@@ -79,22 +82,24 @@ export function WatchlistSectionRow({
       role="row"
       aria-rowindex={rowIndex}
       data-section={section.id}
-      className={`kc-wl-section${drop ? ` is-drop-${drop}` : ''}`}
-      title={t`点一下折叠或展开`}
-      onClick={editing ? undefined : onToggle}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
+      className={`kc-wl-section${drop ? ` is-drop-${drop}` : ''}${readOnly ? ' is-auto' : ''}`}
+      title={readOnly ? undefined : t`点一下折叠或展开`}
+      onClick={editing || readOnly ? undefined : onToggle}
+      onDragOver={readOnly ? undefined : onDragOver}
+      onDrop={readOnly ? undefined : onDrop}
     >
       <div role="gridcell" className="kc-wl-section-cell">
         {/* 点击冒到行上折叠（行的 onClick），按钮只给键盘与读屏一个落点。 */}
-        <button
-          type="button"
-          className="kc-wl-section-caret"
-          aria-expanded={!section.collapsed}
-          aria-label={section.collapsed ? t`展开分组「${name}」` : t`折叠分组「${name}」`}
-        >
-          {section.collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className="kc-wl-section-caret"
+            aria-expanded={!section.collapsed}
+            aria-label={section.collapsed ? t`展开分组「${name}」` : t`折叠分组「${name}」`}
+          >
+            {section.collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+          </button>
+        )}
         {editing ? (
           <input
             className="k-in sm kc-wl-section-input"
@@ -112,12 +117,12 @@ export function WatchlistSectionRow({
         ) : (
           <b
             className="kc-wl-section-name"
-            title={t`双击改名`}
+            title={readOnly ? undefined : t`双击改名`}
             // 单击组名不折叠：双击改名的头两下不该先把组折起来又展开。
             onClick={(event) => event.stopPropagation()}
             onDoubleClick={(event) => {
               event.stopPropagation()
-              onStartEdit()
+              if (!readOnly) onStartEdit()
             }}
           >
             {watchlistName(section)}
