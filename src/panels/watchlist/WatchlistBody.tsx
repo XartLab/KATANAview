@@ -11,6 +11,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
+import { useCanOpen } from './use-can-open'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
@@ -23,6 +24,7 @@ import { useLingui } from '@lingui/react'
 export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   useLingui()
   const host = usePanelHost()
+  const canOpen = useCanOpen(ctx)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const list = resolveWatchlist(lists, ctx.settings.list)
@@ -132,10 +134,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         )}
       </label>
       <div className="kc-wl-body">{content}</div>
-      {ctx.instance.group === null && refs.length > 0 && (
-        <p className="kc-wl-note is-foot">
-          {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}
-        </p>
+      {!canOpen && refs.length > 0 && (
+        <p className="kc-wl-note is-foot">{t`这个工作区里没有图表：加一张图表，点一行就在那张图上打开。`}</p>
       )}
       {/* 状态一直挂着、只换字：读屏才念得出来。 */}
       <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">

@@ -855,6 +855,15 @@ function Harness({ init }: { init: PanelInit }) {
   }
   const docked = showSettings && init.id === 'harness'
   const dispatch: PanelContext['dispatch'] = (action) => {
+    // openSymbol（#1744）：跟控制器一样，联动的面板和图表自己是 symbol 动作；没联动的非图表面板换台上的（第一张）图。
+    if (action.type === 'openSymbol') {
+      if (init.group !== null || init.kind === 'chart') return dispatch({ type: 'symbol', symbol: action.symbol })
+      const chart = panels.find((other) => other.kind === 'chart')
+      if (!chart) return { ok: false, message: '这个工作区里没有图表' }
+      actions.push(action)
+      appliers.get(chart.id)?.({ type: 'symbol', symbol: action.symbol })
+      return { ok: true }
+    }
     // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
     if (action.type === 'settings' || action.type === 'settingsWidth') {
       if (!docked) return { ok: true }

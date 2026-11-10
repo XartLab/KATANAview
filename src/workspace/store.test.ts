@@ -594,6 +594,48 @@ describe('控制台状态', () => {
     })
   })
 
+  describe('openSymbol：自选点一行在图上打开（#1744）', () => {
+    const sym = (controller: ReturnType<typeof setup>['controller'], id: string) =>
+      controller.store.state.workspace.workspaces
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .find((widget) => widget.id === id)?.symbol
+
+    it('没联动的自选：品种落到最近聚焦过的图表，焦点在自选上也一样', () => {
+      const { controller, workspaceId } = setup()
+      const first = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const second = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const list = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+      controller.panelAction(first, { type: 'group', group: null })
+      controller.panelAction(second, { type: 'group', group: null })
+      controller.panelAction(list, { type: 'group', group: null })
+      controller.focusPane(workspaceId, 'p1')
+      controller.focusPane(workspaceId, 'p2')
+      expect(controller.panelAction(list, { type: 'openSymbol', symbol: 'SIM1-PERP.SIM' })).toEqual({ ok: true })
+      expect(sym(controller, second)).toBe('SIM1-PERP.SIM')
+      expect(sym(controller, first)).toBeNull()
+      expect(sym(controller, list)).toBeNull()
+    })
+
+    it('工作区里没有图表：失败并说清', () => {
+      const { controller, workspaceId } = setup()
+      const list = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+      controller.panelAction(list, { type: 'group', group: null })
+      const result = controller.panelAction(list, { type: 'openSymbol', symbol: 'SIM1-PERP.SIM' })
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.message).toContain('没有图表')
+    })
+
+    it('有联动的自选：还是换自己的品种，组里的图跟着换，行为不变', () => {
+      const { controller, workspaceId } = setup()
+      const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const list = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+      controller.panelAction(chart, { type: 'group', group: 'B' })
+      controller.panelAction(list, { type: 'group', group: 'B' })
+      expect(controller.panelAction(list, { type: 'openSymbol', symbol: 'SIM1-PERP.SIM' }).ok).toBe(true)
+      expect([sym(controller, list), sym(controller, chart)]).toEqual(['SIM1-PERP.SIM', 'SIM1-PERP.SIM'])
+    })
+  })
+
   describe('showRange：把联动组里的图摆到某品种的一段（日志的「在图上看」）', () => {
     const show = { type: 'showRange', symbol: 'A@x', from: 1, to: 2 } as const
     /** a 是图表（组 A）、b 是图表（组 A）、c 是另一组的图表、d 是同组 A 的日志、e 是没联动的日志。 */
@@ -1633,13 +1675,15 @@ describe('新开的面板继承联动组的品种', () => {
     expect(added.symbol).toBeNull()
   })
 
-  it('当前页签不在联动组里：新面板不联动、品种为空', () => {
+  it('当前页签不在联动组里、工作区里也没有联动组：新面板进 A，品种为空（#1744）', () => {
     const controller = fresh()
     const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
     controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
     controller.panelAction(chart.id, { type: 'group', group: null })
+    for (const widget of controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets))
+      controller.panelAction(widget.id, { type: 'group', group: null })
     const added = widgetOf(controller, controller.addWidget(workspaceId(controller), 'p1', 'smartTape'))
-    expect(added.group).toBeNull()
+    expect(added.group).toBe('A')
     expect(added.symbol).toBeNull()
   })
 })

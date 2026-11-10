@@ -5207,6 +5207,10 @@ msgid "在其他窗口"
 msgstr "在其他窗口"
 
 #: src/agent/ops.ts
+msgid "在图上打开 {symbol}"
+msgstr "在图上打开 {symbol}"
+
+#: src/agent/ops.ts
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "在工作区「{workspace}」加一个 {kind}"
 
@@ -10803,6 +10807,10 @@ msgstr "这个工作区已在另一个窗口打开"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+
+#: src/workspace/store.ts
+msgid "这个工作区里没有图表"
+msgstr "这个工作区里没有图表"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

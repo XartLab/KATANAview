@@ -225,6 +225,10 @@ function panelActionText(action: PanelAction): string {
       const symbol = action.symbol ?? t`（无）`
       return t`换品种为 ${symbol}`
     }
+    case 'openSymbol': {
+      const { symbol } = action
+      return t`在图上打开 ${symbol}`
+    }
     case 'group': {
       const group = action.group ?? t`（无）`
       return t`联动组改为 ${group}`

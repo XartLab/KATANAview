@@ -791,6 +791,30 @@ export function createConsoleController(
   }
   const widgetIds = (workspace: ConsoleWorkspace) =>
     workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+  /**
+   * 每个工作区里最近聚焦过的图表面板（#1744，自选没联动时点一行换的就是它）。视图状态：不进存档，工作区重载后从焦点格子重新开始记。
+   * 订阅里记：焦点格子当前页签是图表就记下它，焦点挪到别的面板后还留着上一张。
+   */
+  const lastChart = new Map<string, string>()
+  const focusedChart = (workspace: ConsoleWorkspace): string | null => {
+    const pane = workspace.layout.panes.find((item) => item.id === workspace.layout.focusedPaneId)
+    const active = pane?.widgets[pane.activeWidgetIndex]
+    return active?.kind === 'chart' ? active.id : null
+  }
+  const noteFocusedCharts = () => {
+    for (const workspace of store.state.workspace.workspaces) {
+      const id = focusedChart(workspace)
+      if (id !== null) lastChart.set(workspace.id, id)
+    }
+  }
+  noteFocusedCharts()
+  const stopChartNote = store.subscribe(noteFocusedCharts)
+  /** 开图要落在哪张图：焦点正在图上就是它；否则最近聚焦过的（还在的）；都没有取工作区里排第一的图；一张图都没有是 null。 */
+  const chartToOpenOn = (workspace: ConsoleWorkspace): string | null => {
+    const charts = workspace.layout.panes.flatMap((pane) => pane.widgets).filter((item) => item.kind === 'chart')
+    const remembered = lastChart.get(workspace.id)
+    return focusedChart(workspace) ?? charts.find((item) => item.id === remembered)?.id ?? charts[0]?.id ?? null
+  }
   /** 面板没了（关掉、删工作区、还原试穿、别的窗口删的）：它的撤销历史和计数一起丢掉。 */
   let prunedFor: WorkspaceState | null = null
   const stopPruning = store.subscribe(() => {
@@ -1027,6 +1051,13 @@ export function createConsoleController(
         // 同一联动组在别的窗口里的面板也跟着换品种。
         if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
         return ok()
+      }
+      case 'openSymbol': {
+        if (widget.group !== null || widget.kind === 'chart')
+          return panelAction(widgetId, { type: 'symbol', symbol: action.symbol })
+        const chart = chartToOpenOn(found.workspace)
+        if (chart === null) return fail(t`这个工作区里没有图表`)
+        return panelAction(chart, { type: 'symbol', symbol: action.symbol })
       }
       case 'group':
         update((current) => setWidgetGroup(current, widgetId, action.group))
@@ -1274,6 +1305,7 @@ export function createConsoleController(
     },
     dispose: () => {
       stopPruning.unsubscribe()
+      stopChartNote.unsubscribe()
       stopBridge()
       bridge.dispose()
       locks.dispose()

@@ -55,7 +55,7 @@ export function HotListTable({
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   const open = (ref: string) => {
     setCursor(ref)
-    ctx.dispatch({ type: 'symbol', symbol: ref })
+    ctx.dispatch({ type: 'openSymbol', symbol: ref })
   }
   const move = (to: number, andOpen: boolean) => {
     const ref = order[Math.min(order.length - 1, Math.max(0, to))]
