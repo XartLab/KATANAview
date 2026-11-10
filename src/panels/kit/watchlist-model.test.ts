@@ -296,7 +296,7 @@ describe('自选的分组方式（#1744）', () => {
   const sec = (id: string): WatchlistItem => ({ type: 'section', id, name: id, collapsed: false })
   const meta: Record<string, { category: WatchRow['category']; venue: string | null }> = {
     A: { category: 'crypto', venue: 'BINANCE' },
-    B: { category: 'stock', venue: 'SSE' },
+    B: { category: 'stocks', venue: 'SSE' },
     C: { category: 'crypto', venue: 'SSE' },
     D: { category: null, venue: null },
   }
@@ -325,7 +325,7 @@ describe('自选的分组方式（#1744）', () => {
     const groups = groupRows(list(items), row, all, false, 'assetClass')
     expect(view(groups)).toEqual([
       [null, 'crypto', 2, 'A', 'C'],
-      [null, 'stock', 1, 'B'],
+      [null, 'stocks', 1, 'B'],
       [null, '', 1, 'D'],
     ])
     expect(groups.every((group) => group.section === null && group.auto?.kind === 'assetClass')).toBe(true)
