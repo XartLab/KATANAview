@@ -334,7 +334,7 @@ function ColorSwatch({
 }) {
   // 留空是跟主题：色块上画主题里实际用的那个颜色（涨绿跌红），不画灰块（用户看到一排灰块分不出涨跌，2026-11-11）。
   const themed =
-    field.type === 'color' && field.themeVar
+    field.type === 'color' && field.themeVar && typeof document !== 'undefined'
       ? getComputedStyle(document.documentElement).getPropertyValue(field.themeVar).trim()
       : ''
   return (
