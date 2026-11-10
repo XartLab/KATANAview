@@ -145,6 +145,12 @@ describe('仓位线', () => {
     expect(positionLine(held, { reverseButton: false, hasTakeProfit: true })!.chips).toEqual([
       { key: 'stopLoss', interactive: false },
     ])
+    // 有拖出来的草稿（#1732 F6）：占位块换成能点的「确认」「放弃」
+    expect(positionLine(held, { draft: true })!.chips).toEqual([
+      { key: 'reverse', interactive: true },
+      { key: 'confirm', interactive: true },
+      { key: 'discard', interactive: true },
+    ])
     expect(positionLine(held, { editable: false, id: 'trade:ro:a1' })).toMatchObject({
       id: 'trade:ro:a1',
       chips: [],

@@ -6562,6 +6562,10 @@ msgstr "On the left"
 msgid "chart.nav.zoomIn"
 msgstr "Zoom in"
 
+#: src/panels/chart/trade-lines.ts
+msgid "放弃"
+msgstr "Discard"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "Value"
@@ -8982,6 +8986,10 @@ msgstr "OK"
 msgid "study.kst.title"
 msgstr "Know Sure Thing (KST)"
 
+#: src/panels/chart/trade-lines.ts
+msgid "确认"
+msgstr "Confirm"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
@@ -9971,6 +9979,10 @@ msgstr "Range"
 #: src/panels/chart/replay.ts
 msgid "范围图柱不支持回放"
 msgstr "Range bars do not support replay"
+
+#: src/panels/chart/TradeOverlay.tsx
+msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
+msgstr "Draft: {draftText} (click Confirm on the position line to place it)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts

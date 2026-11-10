@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
 import type { LineTone, TradeLineSpec } from './trade-overlay'
 
@@ -8,18 +9,25 @@ import type { LineTone, TradeLineSpec } from './trade-overlay'
 export type TradeLineEntry = { line: PriceLine; stop: () => void; spec: TradeLineSpec; dragging: boolean }
 export type TradeLineColors = Record<LineTone, string>
 
-/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框，占位）。 */
+/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框，占位）；草稿的「确认」用涨色、「放弃」用持仓线的颜色（实线框）。 */
 function chipsOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineChip[] {
   return spec.chips.map((chip) =>
     chip.key === 'reverse'
       ? { key: 'reverse', icon: 'reverse', color: spec.look?.line ?? colors.position, interactive: chip.interactive }
-      : {
-          key: chip.key === 'takeProfit' ? 'tp' : 'sl',
-          text: chip.key === 'takeProfit' ? 'TP' : 'SL',
-          color: chip.key === 'takeProfit' ? up : down,
-          dashed: true,
-          interactive: chip.interactive,
-        },
+      : chip.key === 'confirm' || chip.key === 'discard'
+        ? {
+            key: chip.key,
+            text: chip.key === 'confirm' ? t`确认` : t`放弃`,
+            color: chip.key === 'confirm' ? up : (spec.look?.line ?? colors.position),
+            interactive: chip.interactive,
+          }
+        : {
+            key: chip.key === 'takeProfit' ? 'tp' : 'sl',
+            text: chip.key === 'takeProfit' ? 'TP' : 'SL',
+            color: chip.key === 'takeProfit' ? up : down,
+            dashed: true,
+            interactive: chip.interactive,
+          },
   )
 }
 
