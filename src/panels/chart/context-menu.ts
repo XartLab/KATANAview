@@ -14,7 +14,7 @@ import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
 // 图上右键菜单的项（#224）。结构照 TradingView 的图表菜单，ATAS 有而 TradingView 没有的几项补进来（2026-10-10 两边都在实物上读过，
 // 菜单原文记在 #221）：图型（ATAS Mode）、鼠标（Mouse）、转到日期（Go to date）、克隆图表（Clone）、导出图表数据（Export）。
 // 从上到下分九组，组间一条分隔线，空的组整组不出现：
-// （右键落在绘图上时最前面多一节画图的项，见 drawing-context-menu.ts）
+// （右键落在绘图上时只出画图的项，不出下面这九组，见 contextEntries 开头与 drawing-context-menu.ts）
 // 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent（#786） ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
 // 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
 
@@ -41,7 +41,7 @@ export type ContextEnv = {
   /** 问 Agent：把鼠标下那根 K 线与可见范围写成摘要放进对话输入框（右键那一刻的现场已由 ChartBody 记下）。 */
   ask: () => void
   exportData: () => void
-  /** 右键落在绘图上：菜单最上面多出画图那一节（复制、克隆、层次、锁定、隐藏、删除、设置），再接图表自己的项。 */
+  /** 右键落在绘图上：菜单只有画图的项（复制、克隆、层次、锁定、隐藏、删除、设置）加对象树，不接图表自己的项。 */
   drawing?: DrawingMenuEnv
 }
 
@@ -96,8 +96,20 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
 export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {
   const { price } = env
   const priceText = price === null ? null : priceLabel(price)
+  // 右键落在绘图上：只出这个绘图的项加「对象树…」，不接图表自己的二十几项（用户 2026-11-11：操作逻辑要对着 TradingView）。
+  // TradingView 右键一条线的菜单只有这条线的项，Object tree 也在里面（凭使用经验，待核对：2026-11-11 未登录实操时右键没测成）。
+  if (env.drawing)
+    return [
+      ...drawingEntries(ctx, env.drawing),
+      { type: 'separator' },
+      {
+        type: 'item',
+        label: t`对象树…`,
+        keys: hotkeyKeys('chart.objects'),
+        onSelect: () => ctx.openPanelDialog('objects'),
+      },
+    ]
   const groups: MenuEntry[][] = [
-    env.drawing ? drawingEntries(ctx, env.drawing) : [],
     [
       {
         type: 'item',

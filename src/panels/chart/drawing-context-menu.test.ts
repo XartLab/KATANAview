@@ -116,8 +116,11 @@ describe('画图那一节', () => {
     expect(without).not.toContain('克隆')
     expect(withDrawing.slice(0, 1)).toEqual(['层次'])
     expect(withDrawing.filter((label) => label === '对象树…')).toHaveLength(1)
-    expect(withDrawing.slice(-without.length)).toEqual(without)
-    expect(withDrawing[withDrawing.length - without.length - 1]).toBe('——')
+    // 右键落在绘图上只出画图的项，末尾一条分隔线加对象树，不接图表自己的项（照 TradingView）。
+    expect(withDrawing.slice(-2)).toEqual(['——', '对象树…'])
+    for (const label of ['重置图表视图', '图型', '克隆图表', '导出图表数据', '设置…'])
+      expect(withDrawing).not.toContain(label)
+    expect(without).toContain('克隆图表')
   })
 
   it('克隆：多一个绘图，克隆出来的选中；多选时每个都克隆', () => {
