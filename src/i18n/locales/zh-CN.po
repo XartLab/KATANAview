@@ -6617,6 +6617,11 @@ msgstr "所有面板和图表显示时间用的时区，默认跟电脑一致；
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.next.name"
+msgstr "看下一个品种"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.moveUp.name"
 msgstr "所选上移一行"
 

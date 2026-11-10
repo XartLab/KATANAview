@@ -200,3 +200,15 @@ test('分组标题行滚动时吸在列头下面', async ({ page }) => {
   expect(Math.abs(place.first.top - place.head.bottom)).toBeLessThan(1)
   expect(place.first.top).toBeGreaterThanOrEqual(place.body.top)
 })
+
+// 空格看下一个品种（TradingView 自选的 Space，#884）：键盘所在的行往下挪一行，同上下键。
+test('空格把选中挪到下一行', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(), width: 414, height: 300 })
+  await expect(rows(page)).toHaveCount(2)
+  await rows(page).first().click()
+  await page.getByRole('grid').focus()
+  await expect(rows(page).first()).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Space')
+  await expect(rows(page).nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(rows(page).first()).toHaveAttribute('aria-selected', 'false')
+})
