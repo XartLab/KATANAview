@@ -6678,6 +6678,11 @@ msgstr "打开「{0}」"
 msgid "打开最近的工作区"
 msgstr "打开最近的工作区"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.openLists.name"
+msgstr "打开列表管理"
+
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "打开原表"

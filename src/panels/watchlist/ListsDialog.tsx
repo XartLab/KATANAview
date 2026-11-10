@@ -11,7 +11,8 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
-import { parseWatchlistText, watchlistText } from '../kit/watchlist-text'
+import { watchlistText } from '../kit/watchlist-text'
+import { importWatchlistFile } from './import-file'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
   MAX_WATCHLISTS,
@@ -74,29 +75,9 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const { symbols, unknown } = parseWatchlistText(await file.text())
-    const unknownCount = unknown.length
-    const unknownList = unknown.join(t`、`)
-    const skipped = unknownCount ? t`；认不出 ${plural(unknownCount, { other: '# 个' })}：${unknownList}` : ''
-    if (symbols.length === 0) {
-      const fileName = file.name
-      setMessage({ text: t`「${fileName}」里没有认得出的品种${skipped}`, bad: true })
-      return
-    }
-    const name = file.name.replace(/\.txt$/i, '').slice(0, MAX_WATCHLIST_NAME)
-    const created = host.watchlistAction({ type: 'create', name })
-    if (!created.ok || !created.id) {
-      setMessage({ text: created.message ?? t`没建成`, bad: true })
-      return
-    }
-    const added = host.watchlistAction({ type: 'add', list: created.id, symbols })
-    show(created.id)
-    const symbolCount = symbols.length
-    const addedNote = added.message ? t`（${added.message}）` : ''
-    setMessage({
-      text: t`已导入「${name}」：${plural(symbolCount, { other: '# 个品种' })}${addedNote}${skipped}`,
-      bad: !added.ok || unknown.length > 0,
-    })
+    const outcome = await importWatchlistFile(host, file)
+    if (outcome.id !== null) show(outcome.id)
+    setMessage({ text: outcome.text, bad: outcome.bad })
   }
   const create = () => {
     const result = run({ type: 'create', name: draft })

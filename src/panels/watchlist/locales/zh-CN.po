@@ -8,16 +8,16 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/watchlist/HotListBody.tsx
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "、"
 msgstr "、"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
 msgstr "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
 
 #. placeholder {0}: added.message
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "（{0}）"
 msgstr "（{0}）"
 
@@ -67,7 +67,7 @@ msgstr "{product}没有资金费率，只有永续有"
 msgid "{selectedCount, plural, other {选了 # 行}}"
 msgstr "{selectedCount, plural, other {选了 # 行}}"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "「{fileName}」里没有认得出的品种{skipped}"
 msgstr "「{fileName}」里没有认得出的品种{skipped}"
 
@@ -190,6 +190,10 @@ msgstr "列表：{currentName}"
 msgid "列表…"
 msgstr "列表…"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "列表的新名字"
+msgstr "列表的新名字"
+
 #. placeholder {0}: refs.length
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
@@ -241,6 +245,7 @@ msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -315,6 +320,10 @@ msgctxt "tooltip"
 msgid "复制一份"
 msgstr "复制一份"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "复制列表"
+msgstr "复制列表"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "复制到列表"
 msgstr "复制到列表"
@@ -336,7 +345,16 @@ msgstr "宽松：名字下面写交易所；紧凑：一行一个品种"
 msgid "导入"
 msgstr "导入"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "导入列表…"
+msgstr "导入列表…"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "导入结果"
+msgstr "导入结果"
+
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/WatchlistListTool.tsx
 msgid "导入自选列表文件"
 msgstr "导入自选列表文件"
 
@@ -377,7 +395,7 @@ msgstr "已删除「{listName}」"
 msgid "已复制到「{listName}」：{count, plural, other {# 个}}"
 msgstr "已复制到「{listName}」：{count, plural, other {# 个}}"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "已导入「{name}」：{symbolCount, plural, other {# 个品种}}{addedNote}{skipped}"
 msgstr "已导入「{name}」：{symbolCount, plural, other {# 个品种}}{addedNote}{skipped}"
 
@@ -450,6 +468,10 @@ msgstr "或"
 msgid "打开"
 msgstr "打开"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "打开列表…"
+msgstr "打开列表…"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "折叠"
 msgstr "折叠"
@@ -499,6 +521,7 @@ msgctxt "tooltip"
 msgid "收藏（切换列表时排在最前）"
 msgstr "收藏（切换列表时排在最前）"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "改名"
 msgstr "改名"
@@ -511,6 +534,14 @@ msgstr "改名"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "改名：{listName}"
 msgstr "改名：{listName}"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "改名…"
+msgstr "改名…"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "改的是账户里的这个列表，所有工作区共用。"
+msgstr "改的是账户里的这个列表，所有工作区共用。"
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -535,10 +566,12 @@ msgstr "数据源没给资金费率"
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字"
 msgstr "新列表的名字"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字（不填叫「列表 N」）"
 msgstr "新列表的名字（不填叫「列表 N」）"
@@ -547,6 +580,11 @@ msgstr "新列表的名字（不填叫「列表 N」）"
 msgid "新名字：{listName}"
 msgstr "新名字：{listName}"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "新建"
+msgstr "新建"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新建列表"
 msgstr "新建列表"
@@ -635,7 +673,15 @@ msgstr "汇总方式：点一下换 Min、Max、Avg、Median"
 msgid "汇总行"
 msgstr "汇总行"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "没做成"
+msgstr "没做成"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "没复制成"
+msgstr "没复制成"
+
+#: src/panels/watchlist/import-file.ts
 msgid "没建成"
 msgstr "没建成"
 
@@ -716,6 +762,7 @@ msgstr "添加品种…"
 msgid "添加提醒…"
 msgstr "添加提醒…"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空"
 msgstr "清空"
@@ -729,9 +776,21 @@ msgstr "清空"
 msgid "清空：{listName}"
 msgstr "清空：{listName}"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "清空「{currentName}」的 {count, plural, other {# 个品种}}？分组标题留着。"
+msgstr "清空「{currentName}」的 {count, plural, other {# 个品种}}？分组标题留着。"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空「{listName}」的 {count, plural, other {# 个品种}}？"
 msgstr "清空「{listName}」的 {count, plural, other {# 个品种}}？"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "清空列表"
+msgstr "清空列表"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "清空列表…"
+msgstr "清空列表…"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "清空搜索"
@@ -786,6 +845,10 @@ msgstr "现货没有持仓量"
 msgid "目标分组折叠着：先展开再挪"
 msgstr "目标分组折叠着：先展开再挪"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "知道了"
+msgstr "知道了"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "确认改名"
 msgstr "确认改名"
@@ -816,7 +879,6 @@ msgctxt "tooltip"
 msgid "算不出涨跌额：数据源没给，涨跌幅又不能倒推出 24 小时前的价"
 msgstr "算不出涨跌额：数据源没给，涨跌幅又不能倒推出 24 小时前的价"
 
-#: src/panels/watchlist/WatchlistListTool.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "管理列表…"
 msgstr "管理列表…"
@@ -901,6 +963,10 @@ msgstr "设置…"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
 msgstr "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "账户里的自选列表，所有工作区共用。"
+msgstr "账户里的自选列表，所有工作区共用。"
 
 #: src/panels/watchlist/spec.tsx
 msgid "资产类"
