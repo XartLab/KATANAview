@@ -152,6 +152,10 @@ msgid "保护仓位（止盈、止损）"
 msgstr "Protect position (take profit, stop loss)"
 
 #: src/panels/positions/PositionsBody.tsx
+msgid "保本（止损移到开仓价）"
+msgstr "Breakeven (move stop to entry price)"
+
+#: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "Link first"
 
@@ -309,6 +313,10 @@ msgstr "Stop loss"
 msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "Stop loss"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "止损已移到开仓价"
+msgstr "Stop moved to the entry price"
 
 #: src/panels/positions/ProtectDialog.tsx
 msgid "止盈"

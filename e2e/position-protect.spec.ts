@@ -156,4 +156,30 @@ test.describe('保护仓位', () => {
     await pencil.click({ force: true })
     await expect(page.getByRole('dialog', { name: '保护仓位' })).toHaveCount(0)
   })
+  test('position-protect-breakeven: 右键「保本」把止损设在开仓均价（按价位取整），止损列显示这个价', async ({
+    page,
+  }) => {
+    await open(page)
+    const { account, avg } = await seedReplay(page)
+    await expect(rows(page)).toHaveCount(2)
+    const leaf = rows(page).nth(1)
+    const sl = await column(page, '止损')
+    // 多头保本要现价在均价上方：模拟行情是时间的纯函数，往前拨到涨过均价为止
+    const last = () =>
+      page.evaluate(
+        (id) => Number((window.agent!.execution.positions(id) as { last: string | null }[])[0].last),
+        account,
+      )
+    let at = FIXED_TIME + 24_000
+    for (let step = 0; step < 40 && (await last()) <= avg + 0.1; step++) {
+      at += 30_000
+      await setTime(page, at)
+    }
+    expect(await last()).toBeGreaterThan(avg + 0.1)
+    await leaf.click({ button: 'right' })
+    await page.getByRole('menuitem', { name: '保本（止损移到开仓价）' }).click()
+    const expected = Math.ceil(avg * 10 - 1e-9) / 10
+    await expect(cell(leaf, sl)).toHaveText(expected.toLocaleString('en-US', { minimumFractionDigits: 1 }))
+    await expect(page.getByRole('status').filter({ hasText: '止损已移到开仓价' })).toHaveCount(1)
+  })
 })

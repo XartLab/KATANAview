@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, type Order } from '@katanaview/ledger'
+import { exitLegOf, type InstrumentSpec, type Order } from '@katanaview/ledger'
+import type { ExecutionClient, ExecutionResult } from '../../execution/client'
+import { breakevenPrice } from '../ledger-tables/position-protect'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { rescaledHint } from './adjust-mode'
@@ -86,13 +88,66 @@ export function orderTicketEntry(
   }
 }
 
-/** 右键点在交易线上的菜单：委托线取消订单（出场单写取消止盈 / 止损），持仓线平仓、反手、取消止盈止损。不是交易线是 null。 */
+/**
+ * 撤一批挂单的三项（照 ATAS Chart Trader 的 Cancel Bids / Cancel Asks / Cancel All，#1732 F7）：这个账户这个品种上的买单、卖单、全部。
+ * 没有那一方向的挂单就灰着。直接发（撤单不加确认，同委托线的 ✕）。
+ */
+export function cancelGroupEntries(
+  execution: ExecutionClient,
+  scope: TradeScope,
+  live: readonly Order[],
+  note: (result: Promise<ExecutionResult>) => void,
+): MenuEntry[] {
+  const mine = live.filter((order) => order.instrument === scope.instrument && isLive(order))
+  const item = (label: string, side: 'buy' | 'sell' | null): MenuEntry => {
+    const count = mine.filter((order) => side === null || order.side === side).length
+    return {
+      type: 'item',
+      label,
+      disabled: count === 0,
+      hint: count === 0 ? t`没有挂单` : undefined,
+      onSelect: () => note(execution.cancelAll(scope.accountId, scope.instrument, side ? { side } : {})),
+    }
+  }
+  return [item(t`撤全部买单`, 'buy'), item(t`撤全部卖单`, 'sell'), item(t`撤全部挂单`, null)]
+}
+
+/**
+ * 保本（ATAS Chart Trader 的 Breakeven，help.atas.net chart-trader-for-classical-markets，#1732 调研第 37 行）：把止损移到开仓均价
+ * （按最小价位取整到不亏的一边），没有止损就新设一张。经网关 setProtection：持仓在亏时止损会落在现价错的一边，网关照常拒并写原因。
+ */
+export function breakevenEntry(
+  execution: ExecutionClient,
+  scope: TradeScope,
+  held: { qty: string; avgPrice: string | null } | undefined,
+  spec: Pick<InstrumentSpec, 'tickSize'> | undefined,
+  note: (result: Promise<ExecutionResult>) => void,
+): MenuEntry {
+  const avg = held && held.qty !== '0' ? held.avgPrice : null
+  return {
+    type: 'item',
+    label: t`保本（止损移到开仓价）`,
+    disabled: avg === null,
+    hint: avg === null ? t`没有仓位` : undefined,
+    onSelect: () => {
+      if (avg !== null && held)
+        note(
+          execution.setProtection(scope.accountId, scope.instrument, {
+            stopLoss: breakevenPrice(avg, held.qty, spec?.tickSize),
+          }),
+        )
+    },
+  }
+}
+
+/** 右键点在交易线上的菜单：委托线取消订单（出场单写取消止盈 / 止损），持仓线平仓、反手、保本、取消止盈止损；两种线都带撤买单 / 卖单 / 全部。不是交易线是 null。 */
 export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string | null): MenuEntry[] | null {
   const target = parseTradeLine(hit)?.target
   const scope = tradeScopeNow(host, ctx)
   if (!target || !scope) return null
   const orders = host.ledger.queryAll({ kind: 'orders', account: scope.accountId }) as Order[]
   const note = (result: Parameters<typeof noteResult>[1]) => void noteResult(ctx.instance.id, result)
+  const cancels = cancelGroupEntries(host.execution, scope, orders, note)
   if (target.kind === 'order') {
     const order = orders.find((item) => item.id === target.orderId)
     const leg = order ? exitLegOf(order) : null
@@ -102,8 +157,14 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
         label: leg ? (leg.leg === 'takeProfit' ? t`取消止盈` : t`取消止损`) : t`取消订单`,
         onSelect: () => note(closeLine(host.execution, scope, target)),
       },
+      { type: 'separator' },
+      ...cancels,
     ]
   }
+  const held = host.execution.positions(scope.accountId).find((row) => row.instrument === scope.instrument)
+  const spec = (host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find(
+    (item) => item.ref === scope.instrument,
+  )
   const protection = orders.filter(
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
@@ -114,6 +175,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
       label: t`反手`,
       onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
     },
+    breakevenEntry(host.execution, scope, held, spec, note),
     ...protection.flatMap((order): MenuEntry[] => {
       const leg = exitLegOf(order)
       return leg
@@ -126,5 +188,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
           ]
         : []
     }),
+    { type: 'separator' },
+    ...cancels,
   ]
 }

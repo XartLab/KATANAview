@@ -37,7 +37,8 @@ import {
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
-import { protectAvailability } from '../ledger-tables/position-protect'
+import type { InstrumentSpec } from '@katanaview/ledger'
+import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
@@ -201,6 +202,19 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     const [leg] = row.legs
     if (leg) ctx.openPanelDialog('protect', { accountId: leg.accountId, instrument: leg.instrument })
   }
+  // 保本（#1732 F7，ATAS 的 Breakeven）：止损移到开仓均价（按最小价位取整到不亏的一边），直接经网关设，结果写在视角条右边
+  const breakeven = (row: BookRow) => {
+    const [leg] = row.legs
+    if (!leg || row.avgPrice === null) return
+    const tick = (host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find(
+      (spec) => spec.ref === leg.instrument,
+    )?.tickSize
+    void host.execution
+      .setProtection(leg.accountId, leg.instrument, { stopLoss: breakevenPrice(row.avgPrice, leg.qty, tick) })
+      .then((result) =>
+        setNotice(result.ok ? { text: t`止损已移到开仓价`, bad: false } : { text: result.message, bad: true }),
+      )
+  }
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
     start: (row, action) => beginClose([row], action),
@@ -237,6 +251,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               hint: protect.ok ? undefined : protect.why,
               disabled: !protect.ok,
               onSelect: () => one && beginProtect(one),
+            },
+            {
+              type: 'item' as const,
+              label: t`保本（止损移到开仓价）`,
+              hint: protect.ok ? undefined : protect.why,
+              disabled: !protect.ok || one?.avgPrice === null,
+              onSelect: () => one && breakeven(one),
             },
           ]
         : []),

@@ -152,6 +152,10 @@ msgid "保护仓位（止盈、止损）"
 msgstr "保护仓位（止盈、止损）"
 
 #: src/panels/positions/PositionsBody.tsx
+msgid "保本（止损移到开仓价）"
+msgstr "保本（止损移到开仓价）"
+
+#: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "先联动"
 
@@ -309,6 +313,10 @@ msgstr "止损"
 msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "止损"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "止损已移到开仓价"
+msgstr "止损已移到开仓价"
 
 #: src/panels/positions/ProtectDialog.tsx
 msgid "止盈"

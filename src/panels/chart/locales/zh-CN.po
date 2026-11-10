@@ -2201,6 +2201,10 @@ msgstr "保存绘图模板…"
 msgid "保持绘图模式"
 msgstr "保持绘图模式"
 
+#: src/panels/chart/trade-menu.ts
+msgid "保本（止损移到开仓价）"
+msgstr "保本（止损移到开仓价）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.macd.plot.signal"
@@ -6416,6 +6420,18 @@ msgstr "搜索我的脚本"
 msgid "搜索指标"
 msgstr "搜索指标"
 
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部买单"
+msgstr "撤全部买单"
+
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部卖单"
+msgstr "撤全部卖单"
+
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部挂单"
+msgstr "撤全部挂单"
+
 #: src/panels/chart/spec.tsx
 msgid "撤销"
 msgstr "撤销"
@@ -8228,6 +8244,10 @@ msgstr "江恩角度线"
 msgid "没存上"
 msgstr "没存上"
 
+#: src/panels/chart/trade-menu.ts
+msgid "没有仓位"
+msgstr "没有仓位"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "没有匹配的指标"
 msgstr "没有匹配的指标"
@@ -8244,6 +8264,10 @@ msgstr "没有可回放的数据源"
 #: src/panels/chart/replay-session.ts
 msgid "没有图表数据"
 msgstr "没有图表数据"
+
+#: src/panels/chart/trade-menu.ts
+msgid "没有挂单"
+msgstr "没有挂单"
 
 #: src/panels/chart/trade-menu.ts
 msgid "没有账户"
