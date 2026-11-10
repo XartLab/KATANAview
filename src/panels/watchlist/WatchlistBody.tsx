@@ -13,6 +13,8 @@ import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/wa
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { useCanOpen } from './use-can-open'
 import { groupByOf } from './watchlist-filters'
+import { WatchlistQuickBar } from './WatchlistQuickBar'
+import { WatchlistSortBar } from './WatchlistSortBar'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
@@ -137,6 +139,8 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           )}
         </label>
       )}
+      <WatchlistQuickBar ctx={ctx} />
+      {ctx.settings.layout === 'standard' && refs.length > 0 && <WatchlistSortBar list={list} />}
       <div className="kc-wl-body">{content}</div>
       {!canOpen && refs.length > 0 && (
         <p className="kc-wl-note is-foot">{t`这个工作区里没有图表：加一张图表，点一行就在那张图上打开。`}</p>

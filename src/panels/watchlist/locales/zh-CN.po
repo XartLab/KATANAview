@@ -187,6 +187,7 @@ msgstr "最后一个列表不能删"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "最新价"
 msgstr "最新价"
 
@@ -211,6 +212,10 @@ msgstr "列表"
 msgctxt "tooltip"
 msgid "列表：{currentName}"
 msgstr "列表：{currentName}"
+
+#: src/panels/watchlist/WatchlistQuickBar.tsx
+msgid "列表：{name}"
+msgstr "列表：{name}"
 
 #: src/panels/watchlist/spec.tsx
 msgid "列表…"
@@ -304,6 +309,7 @@ msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普
 
 #: src/panels/watchlist/HotListTable.tsx
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "品种"
 msgstr "品种"
 
@@ -490,6 +496,10 @@ msgstr "成交额"
 msgid "或"
 msgstr "或"
 
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "手动顺序"
+msgstr "手动顺序"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
 msgstr "打开"
@@ -526,6 +536,15 @@ msgstr "换手率"
 msgid "换榜单…"
 msgstr "换榜单…"
 
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "排序方式"
+msgstr "排序方式"
+
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgctxt "tooltip"
+msgid "排序方式"
+msgstr "排序方式"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "搜索品种…"
 msgstr "搜索品种…"
@@ -546,6 +565,10 @@ msgstr "收藏：{listName}"
 msgctxt "tooltip"
 msgid "收藏（切换列表时排在最前）"
 msgstr "收藏（切换列表时排在最前）"
+
+#: src/panels/watchlist/WatchlistQuickBar.tsx
+msgid "收藏的列表"
+msgstr "收藏的列表"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
@@ -748,10 +771,12 @@ msgid "涨幅榜"
 msgstr "涨幅榜"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "涨跌"
 msgstr "涨跌"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "涨跌%"
 msgstr "涨跌%"
 

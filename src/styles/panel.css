@@ -5102,3 +5102,50 @@ button.kc-object-name:hover {
 .kc-wl-row.is-card:hover .kc-wl-card-quote {
   padding-right: 28px;
 }
+/* 列表名下面的快捷按钮（收藏的列表、旗标列表）与标准行上面的排序行：照 TradingView 自选面板头（用户 2026-11-11 的截图）。
+   圆钮 24px、间隔 6px 是从截图上量的。 */
+.kc-wl-quick {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-dense);
+  padding: var(--space-2) var(--inset-x) var(--space-1);
+}
+.kc-wl-quick-chip {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-wl-quick-chip:hover {
+  border-color: var(--ink-300);
+  color: var(--ink-100);
+}
+.kc-wl-quick-chip.is-on {
+  border-color: var(--ink-100);
+  background: var(--ink-100);
+  color: var(--bg-000);
+}
+.kc-wl-quick-chip svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.kc-wl-sortbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--row-base);
+  padding: 0 var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}

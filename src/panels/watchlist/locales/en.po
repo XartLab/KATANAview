@@ -187,6 +187,7 @@ msgstr "The last list can't be deleted"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "最新价"
 msgstr "Last"
 
@@ -211,6 +212,10 @@ msgstr "List"
 msgctxt "tooltip"
 msgid "列表：{currentName}"
 msgstr "List: {currentName}"
+
+#: src/panels/watchlist/WatchlistQuickBar.tsx
+msgid "列表：{name}"
+msgstr ""
 
 #: src/panels/watchlist/spec.tsx
 msgid "列表…"
@@ -304,6 +309,7 @@ msgstr "Manual order is off while rows are aggregated: switch Row mode back to N
 
 #: src/panels/watchlist/HotListTable.tsx
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "品种"
 msgstr "Instrument"
 
@@ -490,6 +496,10 @@ msgstr "Turnover"
 msgid "或"
 msgstr " or "
 
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "手动顺序"
+msgstr "Manual order"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
 msgstr "Open"
@@ -526,6 +536,15 @@ msgstr "Turnover rate"
 msgid "换榜单…"
 msgstr "Change list…"
 
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "排序方式"
+msgstr "Sort by"
+
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgctxt "tooltip"
+msgid "排序方式"
+msgstr "Sort by"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "搜索品种…"
 msgstr "Search instruments…"
@@ -546,6 +565,10 @@ msgstr "Star: {listName}"
 msgctxt "tooltip"
 msgid "收藏（切换列表时排在最前）"
 msgstr "Star (starred lists come first in the list switcher)"
+
+#: src/panels/watchlist/WatchlistQuickBar.tsx
+msgid "收藏的列表"
+msgstr "Favorite lists"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
@@ -748,10 +771,12 @@ msgid "涨幅榜"
 msgstr "Top gainers"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "涨跌"
 msgstr "Change"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "涨跌%"
 msgstr "Change %"
 

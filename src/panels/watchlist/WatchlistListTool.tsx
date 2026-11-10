@@ -98,6 +98,7 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
         }
         label={
           <>
+            {!hotName && current.flag && <Flag className={`kc-flag-icon is-flag-${current.flag}`} aria-hidden="true" />}
             <b>{hotName ?? watchlistName(current)}</b>
             <span className="kc-caret" aria-hidden="true">
               ▾
