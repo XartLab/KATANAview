@@ -28,6 +28,9 @@ type Props = {
   onCancelEdit: () => void
   onDragOver: (event: DragEvent<HTMLElement>) => void
   onDrop: (event: DragEvent<HTMLElement>) => void
+  /** 能拖着换分组的位置（#1062）；自动分组、筛选中等不能拖时不给。 */
+  onDragStart?: (event: DragEvent<HTMLElement>) => void
+  onDragEnd?: () => void
 }
 
 export function WatchlistSectionRow({
@@ -44,6 +47,8 @@ export function WatchlistSectionRow({
   onCancelEdit,
   onDragOver,
   onDrop,
+  onDragStart,
+  onDragEnd,
 }: Props) {
   const { t } = useLingui()
   const [draft, setDraft] = useState(watchlistName(section))
@@ -82,6 +87,9 @@ export function WatchlistSectionRow({
       className={`kc-wl-section${drop ? ` is-drop-${drop}` : ''}`}
       title={t`点一下折叠或展开`}
       onClick={editing ? undefined : onToggle}
+      draggable={onDragStart !== undefined && !editing}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >

@@ -282,3 +282,58 @@ test('分组标题行的底色跟品种行不同，组名加粗', async ({ page 
   expect(style.section).not.toBe('rgba(0, 0, 0, 0)')
   expect(style.weight).toBeGreaterThanOrEqual(600)
 })
+
+// 分组整组挪（#1062）：标题行拖到另一个分组的上半，整组（标题加品种）跟着挪；菜单的「上移分组」「下移分组」是不靠拖的做法。
+const twoSections = () => [
+  {
+    id: 'w-main',
+    name: '主力',
+    items: [
+      { type: 'section', id: 's1', name: '甲', collapsed: false },
+      { type: 'symbol', ref: SIMS[0] },
+      { type: 'section', id: 's2', name: '乙', collapsed: false },
+      { type: 'symbol', ref: SIMS[1] },
+    ],
+    sort: null,
+  },
+]
+const layout = (page: Page) =>
+  page
+    .locator('.kc-wl-section, .kc-wl-row')
+    .evaluateAll((nodes) =>
+      nodes.map((node) =>
+        node.classList.contains('kc-wl-section')
+          ? `[${node.querySelector('.kc-wl-section-name')?.textContent}]`
+          : ((node as HTMLElement).dataset.ref ?? ''),
+      ),
+    )
+
+test('下移分组：整组（标题加品种）一起挪', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: twoSections(),
+    width: 414,
+    height: 300,
+  })
+  expect(await layout(page)).toEqual(['[甲]', SIMS[0], '[乙]', SIMS[1]])
+  await page.locator('.kc-wl-section[data-section="s1"]').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '下移分组' }).click()
+  await expect.poll(() => layout(page)).toEqual(['[乙]', SIMS[1], '[甲]', SIMS[0]])
+})
+
+test('拖分组标题行到另一个分组上半：整组挪到它前面', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: twoSections(),
+    width: 414,
+    height: 300,
+  })
+  await page
+    .locator('.kc-wl-section[data-section="s2"]')
+    .dragTo(page.locator('.kc-wl-section[data-section="s1"]'), { targetPosition: { x: 40, y: 3 } })
+  await expect.poll(() => layout(page)).toEqual(['[乙]', SIMS[1], '[甲]', SIMS[0]])
+})

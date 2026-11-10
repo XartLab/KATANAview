@@ -217,6 +217,8 @@ const COLUMN_MIN: Partial<Record<string, number>> = { symbol: 112, price: 76, ch
 
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
+/** 拖分组标题行（整组一起挪，#1062）的 MIME。 */
+const SECTION_DRAG_TYPE = 'application/x-katana-watchlist-section'
 
 export function WatchlistTable({
   ctx,
@@ -249,6 +251,9 @@ export function WatchlistTable({
   /** 拖动中的品种与指针所在的落点（画横线用）。 */
   const [dragging, setDragging] = useState<string[] | null>(null)
   const [over, setOver] = useState<DropOver | null>(null)
+  /** 拖动中的分组与指针所在的分组（横线画在它的上边或下边）。 */
+  const [draggingSection, setDraggingSection] = useState<string | null>(null)
+  const [overSection, setOverSection] = useState<{ section: string; after: boolean } | null>(null)
   const { flashes, done } = usePriceFlash(rows)
   const minute = useMinute()
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
@@ -427,7 +432,34 @@ export function WatchlistTable({
     const edge = 'section' in target ? box.height / 4 : box.height / 2
     return { ...target, after: event.clientY > box.top + edge }
   }
+  /** 拖起一个分组：整组（标题加组内品种）一起挪。 */
+  const onSectionDragStart = (event: DragEvent<HTMLElement>, section: string) => {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(SECTION_DRAG_TYPE, section)
+    setDraggingSection(section)
+  }
+  const endSectionDrag = () => {
+    setDraggingSection(null)
+    setOverSection(null)
+  }
+  /** 拖分组落在哪个分组前面：指针在标题行上半是它前面，下半是它后面（下一个分组前面，最后一个是列表末尾）。 */
+  const sectionBefore = (target: string, after: boolean): string | undefined => {
+    if (!after) return target
+    const all = sections.map((section) => section.id)
+    return all[all.indexOf(target) + 1]
+  }
+  const moveSectionTo = (section: string, before: string | undefined) =>
+    act({ type: 'moveSection', list: list.id, section, ...(before === undefined ? {} : { before }) })
   const onDragOver = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
+    if (draggingSection !== null && 'section' in target && event.dataTransfer.types.includes(SECTION_DRAG_TYPE)) {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      const box = event.currentTarget.getBoundingClientRect()
+      const after = event.clientY > box.top + box.height / 2
+      if (overSection?.section !== target.section || overSection.after !== after)
+        setOverSection({ section: target.section, after })
+      return
+    }
     if (dragging === null || !event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
@@ -440,6 +472,14 @@ export function WatchlistTable({
       setOver(next)
   }
   const onDrop = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
+    if (event.dataTransfer.types.includes(SECTION_DRAG_TYPE)) {
+      event.preventDefault()
+      const moving = draggingSection ?? event.dataTransfer.getData(SECTION_DRAG_TYPE)
+      const mark = overSection
+      endSectionDrag()
+      if ('section' in target && moving && mark) moveSectionTo(moving, sectionBefore(target.section, mark.after))
+      return
+    }
     if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
     const refs = dragging ?? (JSON.parse(event.dataTransfer.getData(DRAG_TYPE)) as string[])
@@ -449,6 +489,8 @@ export function WatchlistTable({
   }
   /** 横线画在哪一行：落点在某行下半时画在它的下边。 */
   const dropMark = (target: { ref: string } | { section: string }): 'before' | 'after' | null => {
+    if (overSection !== null && 'section' in target)
+      return overSection.section === target.section ? (overSection.after ? 'after' : 'before') : null
     if (over === null) return null
     // 按列排序时落在行上只是进那一组（dropPlace），横线画在那一组的标题行下边，不画在行与行之间。
     if (list.sort && 'ref' in over) {
@@ -711,6 +753,21 @@ export function WatchlistTable({
           act({ type: 'collapseSection', list: list.id, section: section.id, collapsed: !section.collapsed }),
       },
       { type: 'item', label: t`改名`, onSelect: () => setEditing(section.id) },
+      // 不靠拖也能挪分组（WCAG 2.5.7）：整组（标题加品种）一起挪一格。
+      {
+        type: 'item',
+        label: t`上移分组`,
+        disabled: sections[0]?.id === section.id,
+        onSelect: () =>
+          moveSectionTo(section.id, sections[sections.findIndex((item) => item.id === section.id) - 1]?.id),
+      },
+      {
+        type: 'item',
+        label: t`下移分组`,
+        disabled: sections[sections.length - 1]?.id === section.id,
+        onSelect: () =>
+          moveSectionTo(section.id, sections[sections.findIndex((item) => item.id === section.id) + 2]?.id),
+      },
       { type: 'separator' },
       {
         type: 'item',
@@ -1019,6 +1076,12 @@ export function WatchlistTable({
                 return ok
               }}
               onCancelEdit={() => setEditing(null)}
+              onDragStart={
+                canDrag && !group.auto && group.section
+                  ? (event) => group.section && onSectionDragStart(event, group.section.id)
+                  : undefined
+              }
+              onDragEnd={endSectionDrag}
               onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
               onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
             />
