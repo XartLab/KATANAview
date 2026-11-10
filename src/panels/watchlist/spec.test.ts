@@ -41,9 +41,9 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.columns?.[0].fixed).toBe(true)
   })
 
-  it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
+  it('默认紧凑行距（单行，照 TradingView）、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
     expect(resolveSettings(watchlistSpec, {})).toEqual({
-      density: 'comfortable',
+      density: 'compact',
       layout: 'table',
       rowMode: 'normal',
       groupBy: 'custom',
