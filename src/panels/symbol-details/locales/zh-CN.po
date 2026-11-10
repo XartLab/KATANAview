@@ -1,0 +1,48 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-11 06:18+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "24 小时成交额"
+msgstr "24 小时成交额"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "写笔记"
+msgstr "写笔记"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "品种详情"
+msgstr "品种详情"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在自选里点一行，或者在图上选一个品种，这里就显示它。"
+msgstr "在自选里点一行，或者在图上选一个品种，这里就显示它。"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "持仓量"
+msgstr "持仓量"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "改笔记"
+msgstr "改笔记"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "昨收"
+msgstr "昨收"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "标记价"
+msgstr "标记价"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "资金费率"
+msgstr "资金费率"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "还没有品种"
+msgstr "还没有品种"

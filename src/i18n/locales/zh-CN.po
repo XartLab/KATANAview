@@ -4967,6 +4967,11 @@ msgstr "品种规格"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.symbolDetails.title"
+msgstr "品种详情"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
 msgstr "商品"
 

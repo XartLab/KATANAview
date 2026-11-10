@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { openSourceIds } from '../../connections/connection'
+import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
+import { sourceFor } from '../../connections/sources'
 import { useSelector } from '@tanstack/react-store'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
 import { NotebookPen } from 'lucide-react'
@@ -9,19 +12,37 @@ import { IconButton } from '../../ui/IconButton'
 import { usePanelHost } from '../kit/host'
 import { formatCompact } from '../kit/quantity-format'
 import type { PanelContext } from '../kit/types'
-import { changeAmount, formatPrice, type WatchRow } from '../kit/watchlist-model'
+import { PanelState } from '../kit/PanelState'
+import { changeAmount, formatPrice, watchRow } from '../kit/watchlist-model'
 
-// 自选下面的品种详情区。照 TradingView 自选面板的 Symbol details（tradingview.com/chart，2026-11-11 实操；帮助页
-// https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ 同日读）：列表下面一块，
-// 跟着当前品种走——品种与名称、交易所与类型、大字现价带计价货币、涨跌额与涨跌幅，下面是关键数据，再下面是这个品种的私人笔记。
+// 品种详情：单独的一个面板，不在自选里面（用户 2026-11-11：TradingView 里上面的列表和下面的详情是两个分开的组件）。
+// 它自己不挑品种，跟着联动组走：自选里点一行、图上换品种，它就换。照 TradingView 自选面板下面的 Symbol details（tradingview.com/chart，2026-11-11 实操；帮助页
+// https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ 同日读）：品种与名称、交易所与类型、大字现价带计价货币、涨跌额与涨跌幅，下面是关键数据，再下面是这个品种的私人笔记。
 // 只放数据源真给了的项（24 小时成交额、持仓量、资金费率、标记价、昨收），没有的不占位；新闻、基本面、技术统计要等数据（对齐表 #700）。
 
 const percent = (value: number, digits: number) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`
 
-export function WatchlistDetail({ ctx, row }: { ctx: PanelContext; row: WatchRow }) {
+export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
-  const note = useSelector(host.store, (state) => state.prefs.symbolNotes[row.ref] ?? '')
+  const ref = ctx.instance.symbol
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const directory = useDirectory(connections)
+  const live = useLiveQuotes(ref === null ? [] : [ref], connections)
+  const note = useSelector(host.store, (state) => (ref === null ? '' : (state.prefs.symbolNotes[ref] ?? '')))
+  if (ref === null)
+    return (
+      <PanelState title={t`还没有品种`}>
+        <p>{t`在自选里点一行，或者在图上选一个品种，这里就显示它。`}</p>
+      </PanelState>
+    )
+  // 数据源断开了，留着的旧价不算。
+  const connected = sourceFor(ref, connections) !== null
+  const row = watchRow(
+    ref,
+    directory?.byRef.get(ref),
+    connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
+  )
   const data = row.data
   const venue = VENUES.find((item) => item.id === row.venue)
   const product = PRODUCTS.find(([id]) => id === row.product)
@@ -38,15 +59,15 @@ export function WatchlistDetail({ ctx, row }: { ctx: PanelContext; row: WatchRow
   }
   const editNote = () => ctx.openPanelDialog('symbolNote', { symbol: row.ref })
   return (
-    <section className="kc-wl-detail" aria-label={t`品种详情`}>
-      <header className="kc-wl-detail-head">
+    <section className="kc-sd" aria-label={t`品种详情`}>
+      <header className="kc-sd-head">
         {row.base && <AssetIcon base={row.base} size={22} />}
         <strong>{row.code}</strong>
         <IconButton label={note ? t`改笔记` : t`写笔记`} onClick={editNote}>
           <NotebookPen />
         </IconButton>
       </header>
-      <p className="kc-wl-detail-meta">
+      <p className="kc-sd-meta">
         {[
           row.base && row.quote ? `${row.base} / ${row.quote}` : null,
           venue ? translateText(venue.name) : row.venue,
@@ -56,12 +77,12 @@ export function WatchlistDetail({ ctx, row }: { ctx: PanelContext; row: WatchRow
           .filter(Boolean)
           .join(' · ')}
       </p>
-      <p className="kc-wl-detail-price">
-        <span className="kc-wl-detail-last">{data ? formatPrice(data.last, row.precision) : '—'}</span>
+      <p className="kc-sd-price">
+        <span className="kc-sd-last">{data ? formatPrice(data.last, row.precision) : '—'}</span>
         {row.quote && <small>{row.quote}</small>}
       </p>
       {data && (
-        <p className={`kc-wl-detail-change${tone}`}>
+        <p className={`kc-sd-change${tone}`}>
           {amount !== null && (
             <span>
               {amount > 0 ? '+' : ''}
@@ -72,7 +93,7 @@ export function WatchlistDetail({ ctx, row }: { ctx: PanelContext; row: WatchRow
         </p>
       )}
       {stats.length > 0 && (
-        <dl className="kc-wl-detail-stats">
+        <dl className="kc-sd-stats">
           {stats.map(([name, value]) => (
             <div key={name}>
               <dt>{name}</dt>
@@ -82,7 +103,7 @@ export function WatchlistDetail({ ctx, row }: { ctx: PanelContext; row: WatchRow
         </dl>
       )}
       {note && (
-        <button type="button" className="kc-wl-detail-note" onClick={editNote} title={t`改笔记`}>
+        <button type="button" className="kc-sd-note" onClick={editNote} title={t`改笔记`}>
           {note}
         </button>
       )}

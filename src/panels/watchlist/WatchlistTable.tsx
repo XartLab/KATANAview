@@ -708,6 +708,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     // 不按比例摊开。最小宽 120 / 72 是原来 140 / 76 收窄的，原型定的，待用户看过。
     .map((column) => (column.id === 'symbol' ? 'minmax(120px, 1fr)' : 'minmax(72px, max-content)'))
     .join(' ')
+  // 标准行只有两格：品种一格吃掉剩下的宽度，报价一格只占内容的宽。
+  const gridTemplate = standard ? 'minmax(120px, 1fr) max-content' : template
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -740,6 +742,98 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       .join(' ')
     const bells = armed.get(row.ref) ?? 0
     const rowFlag = flagOf(lists, row.ref)
+    // 标准行（照 TradingView 自选不开 Table view 时的样子，用户 2026-11-11 给的截图）：一行两层，左边旗标、圆图标、代码在上名称在下，
+    // 右边现价在上、涨跌额与涨跌幅在下；选中的行是一圈描边。只有品种、现价、涨跌三样，别的列在表格样式里看。
+    if (standard) {
+      const price = cell(row, 'price')
+      const amount = cell(row, 'changeAbs')
+      const change = cell(row, 'change')
+      const flashClass = flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
+      const described = [
+        row.base && row.quote ? `${row.base} / ${row.quote}` : null,
+        row.product ? translateText(productName(row.product)) : null,
+        venue ? translateText(venue.name) : row.venue,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      return (
+        <div
+          key={row.ref}
+          id={rowId(row.ref)}
+          data-ref={row.ref}
+          role="row"
+          aria-rowindex={index}
+          aria-selected={selected}
+          className={`${classes} is-card`}
+          draggable={canDrag}
+          onClick={(event) => onRowClick(event, row.ref)}
+          onDragStart={(event) => onDragStart(event, row.ref)}
+          onDragEnd={endDrag}
+          onDragOver={(event) => onDragOver(event, { ref: row.ref })}
+          onDrop={(event) => onDrop(event, { ref: row.ref })}
+        >
+          <div role="gridcell" className="kc-wl-card-symbol" title={described}>
+            <span className={`kc-wl-card-flag${rowFlag ? ` is-flag-${rowFlag}` : ''}`} aria-hidden="true">
+              {rowFlag && <Flag />}
+            </span>
+            {showLogo && (
+              <span className="kc-wl-logo">
+                {row.base ? <AssetIcon base={row.base} size={28} /> : <span className="kc-wl-logo-blank" />}
+              </span>
+            )}
+            <span className="kc-wl-card-name">
+              <span className="kc-wl-card-code">
+                <b>{row.code}</b>
+                <Badges instrument={row} />
+                {notes[row.ref] !== undefined && (
+                  <span className="kc-wl-note" title={notes[row.ref]}>
+                    <StickyNote aria-hidden="true" />
+                    <span className="kc-visually-hidden">{t`有笔记`}</span>
+                  </span>
+                )}
+                {bells > 0 && (
+                  <span
+                    className="kc-wl-bell"
+                    title={t({ message: `${plural(bells, { other: '# 条提醒生效中' })}`, context: 'tooltip' })}
+                  >
+                    <Bell aria-hidden="true" />
+                    {bells}
+                  </span>
+                )}
+              </span>
+              <small>{described}</small>
+            </span>
+            <button
+              type="button"
+              tabIndex={-1}
+              className="kc-wl-remove"
+              aria-label={t`从列表移除：${row.code}`}
+              title={t({ message: '从列表移除', context: 'tooltip' })}
+              draggable={false}
+              onClick={(event) => {
+                event.stopPropagation()
+                remove([row.ref])
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+          <div role="gridcell" className="kc-wl-card-quote">
+            <span
+              key={flash?.seq}
+              className={`kc-wl-card-last kc-wl-value${flashClass}`}
+              onAnimationEnd={flash ? () => done(row.ref) : undefined}
+            >
+              {price.text}
+            </span>
+            <span className={`kc-wl-card-change${change.tone ? ` is-${change.tone}` : ''}`}>
+              <span>{amount.text}</span>
+              <span>{change.text}</span>
+            </span>
+          </div>
+        </div>
+      )
+    }
     return (
       <div
         key={row.ref}
@@ -891,8 +985,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
         }
-        className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
-        style={{ gridTemplateColumns: template }}
+        className={`kc-wl-grid${standard ? ' is-cards' : comfortable ? '' : ' is-compact'}`}
+        style={{ gridTemplateColumns: gridTemplate }}
         onKeyDown={onKeyDown}
         onContextMenu={onMenu}
       >

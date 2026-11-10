@@ -44,11 +44,10 @@ describe('自选的面板契约', () => {
   it('默认紧凑行距（单行，照 TradingView）、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
     expect(resolveSettings(watchlistSpec, {})).toEqual({
       density: 'compact',
-      layout: 'table',
+      layout: 'standard',
       rowMode: 'normal',
       groupBy: 'custom',
       logo: true,
-      details: true,
       summary: false,
       search: false,
       summaryStat: 'avg',

@@ -4967,6 +4967,11 @@ msgstr "Instrument spec"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.symbolDetails.title"
+msgstr "Symbol details"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
 msgstr "Commodities"
 

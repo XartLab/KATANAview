@@ -178,6 +178,11 @@ export const CATALOG: readonly CatalogEntry[] = [
     [
       om('watchlist', () => i18n._({ id: 'panel.watchlist.title', message: '自选' }), 'OpenMarket Panels › Watchlist'),
       ours(
+        'symbolDetails',
+        () => i18n._({ id: 'panel.symbolDetails.title', message: '品种详情' }),
+        'TradingView Symbol details',
+      ),
+      ours(
         'tickerTape',
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),

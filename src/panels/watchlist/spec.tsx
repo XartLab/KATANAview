@@ -42,7 +42,8 @@ const fields: FieldSpec[] = [
     label: msg`行样式`,
     tab: 'table',
     type: 'enum',
-    default: 'table',
+    // 默认标准行：用户在 TradingView 里用的就是这种（2026-11-11 的截图）。
+    default: 'standard',
     options: [
       ['table', msg`表格`],
       ['standard', msg`标准行`],
@@ -84,14 +85,6 @@ const fields: FieldSpec[] = [
     }),
   },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
-  {
-    key: 'details',
-    label: msg`品种详情`,
-    tab: 'table',
-    type: 'bool',
-    default: true,
-    tip: msg({ message: '列表下面的一块：当前品种的现价、涨跌、关键数据和笔记', context: 'tooltip' }),
-  },
   {
     key: 'summary',
     label: msg`汇总行`,

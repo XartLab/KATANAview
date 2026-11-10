@@ -18,6 +18,7 @@ import { liquidityStatsSpec } from './liquidity-stats/spec'
 import { logsSpec } from './logs/spec'
 import { lossLimitsSpec } from './loss-limits/spec'
 import { marketStatsSpec } from './market-stats/spec'
+import { symbolDetailsSpec } from './symbol-details/spec'
 import { objectTreeSpec } from './object-tree/spec'
 import { orderTicketSpec } from './order-ticket/spec'
 import { ordersSpec } from './orders/spec'
@@ -49,6 +50,7 @@ const BUILT: readonly PanelSpec[] = [
   volumeStatsSpec,
   liquidityStatsSpec,
   marketStatsSpec,
+  symbolDetailsSpec,
   watchlistSpec,
   tickerTapeSpec,
   alertsSpec,

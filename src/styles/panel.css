@@ -2939,87 +2939,84 @@ button.kc-object-name:hover {
   min-height: 0;
   overflow: auto;
 }
-/* 自选下面的品种详情区（照 TradingView 的 Symbol details）：不跟着列表滚，最高占面板的一半，自己能滚。
-   大字现价 26px 用 LCD 读数字体（LCDReadout 卡：「一个重要数字」用读数窗）。间距、字号是原型定的，待用户看过。 */
-.kc-wl-detail {
-  flex: none;
-  max-height: 50%;
+/* 品种详情面板（照 TradingView 的 Symbol details）：占满自己那一格，放不下就滚。
+   大字现价用 display 档的等宽数字。间距是原型定的，待用户看过。 */
+.kc-sd {
+  height: 100%;
   overflow-y: auto;
   padding: var(--space-3) var(--inset-x) var(--space-3);
-  border-top: 1px solid var(--line-100);
-  background: var(--bg-100);
 }
-.kc-wl-detail-head {
+.kc-sd-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   color: var(--ink-100);
-  font: 600 14px var(--font-sans);
+  font: var(--text-title) var(--font-sans);
 }
-.kc-wl-detail-head strong {
+.kc-sd-head strong {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-wl-detail-meta {
+.kc-sd-meta {
   margin: var(--space-1) 0 0;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-wl-detail-price {
+.kc-sd-price {
   display: flex;
   align-items: baseline;
   gap: var(--space-dense);
   margin: var(--space-3) 0 0;
   color: var(--ink-100);
 }
-.kc-wl-detail-last {
-  font: 500 26px/1 var(--font-lcd);
+.kc-sd-last {
+  font: var(--text-display) var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.kc-wl-detail-price small {
+.kc-sd-price small {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-wl-detail-change {
+.kc-sd-change {
   display: flex;
   gap: var(--space-2);
   margin: var(--space-1) 0 0;
   color: var(--ink-200);
-  font: 500 13px var(--font-lcd);
+  font: var(--text-body) var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.kc-wl-detail-change.is-up {
+.kc-sd-change.is-up {
   color: var(--pnl-up);
 }
-.kc-wl-detail-change.is-down {
+.kc-sd-change.is-down {
   color: var(--pnl-down);
 }
-.kc-wl-detail-stats {
+.kc-sd-stats {
   display: grid;
   gap: var(--space-1);
   margin: var(--space-3) 0 0;
   padding-top: var(--space-2);
   border-top: 1px solid var(--line-100);
 }
-.kc-wl-detail-stats > div {
+.kc-sd-stats > div {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
 }
-.kc-wl-detail-stats dt {
+.kc-sd-stats dt {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
-.kc-wl-detail-stats dd {
+.kc-sd-stats dd {
   margin: 0;
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.kc-wl-detail-note {
+.kc-sd-note {
   display: block;
   width: 100%;
   margin-top: var(--space-3);
@@ -3145,6 +3142,91 @@ button.kc-object-name:hover {
 }
 .kc-wl-row.is-selected {
   background: rgba(255, 255, 255, 0.075);
+}
+/* 标准行（照 TradingView 自选不开 Table view 时的行，用户 2026-11-11 的截图）：46px 两层，选中或图上开着的那一行一圈描边。
+   46、28、圆角 6 是从那张截图上量的。 */
+.kc-wl-grid.is-cards {
+  --wl-row: 46px;
+  padding: 0 var(--space-1);
+}
+.kc-wl-row.is-card {
+  align-items: center;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.kc-wl-row.is-card.is-opened,
+.kc-wl-row.is-card.is-selected {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ink-300);
+}
+.kc-wl-row.is-card.is-opened {
+  box-shadow: inset 0 0 0 1px var(--ink-100);
+}
+.kc-wl-card-symbol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+.kc-wl-card-flag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  color: var(--ink-400);
+}
+.kc-wl-card-flag svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.kc-wl-card-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-wl-card-code {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-wl-card-code b {
+  font-weight: 600;
+}
+.kc-wl-card-name small {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-wl-card-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-right: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.kc-wl-card-last {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-wl-card-change {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-card-change.is-up {
+  color: var(--pnl-up);
+}
+.kc-wl-card-change.is-down {
+  color: var(--pnl-down);
 }
 /* 行悬停出的移除钮：不占列（绝对定位），盖在最右那格上，底色跟面板一样好盖住下面的数字。 */
 .kc-wl-row {
@@ -5015,4 +5097,8 @@ button.kc-object-name:hover {
   min-width: 0;
   min-height: 0;
   outline: 0;
+}
+/* 标准行悬停时报价往左让出移除钮的位置（28px = 钮 20 + 间隔 8），免得 × 压在价上。 */
+.kc-wl-row.is-card:hover .kc-wl-card-quote {
+  padding-right: 28px;
 }
