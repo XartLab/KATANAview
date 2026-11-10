@@ -327,6 +327,10 @@ msgctxt "仓位簿列"
 msgid "止盈"
 msgstr "Take profit"
 
+#: src/panels/positions/ProtectDialog.tsx
+msgid "没有仓位"
+msgstr "No positions"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "没有行情，浮盈 % 算不了：连上数据源，行情到了才有"
