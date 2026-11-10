@@ -96,6 +96,10 @@ msgctxt "tooltip"
 msgid "24 小时"
 msgstr "24 hours"
 
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "24 小时成交额"
+msgstr "24h turnover"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "China A-shares"
@@ -190,6 +194,10 @@ msgstr "The last list can't be deleted"
 msgid "最新价"
 msgstr "Last"
 
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "写笔记"
+msgstr "Write a note"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
 msgstr "Section name"
@@ -215,6 +223,11 @@ msgstr "List: {currentName}"
 #: src/panels/watchlist/spec.tsx
 msgid "列表…"
 msgstr "List…"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "列表下面的一块：当前品种的现价、涨跌、关键数据和笔记"
+msgstr "A block below the list: last price, change, key stats and your note for the current symbol"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 msgid "列表的新名字"
@@ -306,6 +319,11 @@ msgstr "Manual order is off while rows are aggregated: switch Row mode back to N
 #: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "Instrument"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "品种详情"
+msgstr "Symbol details"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -507,6 +525,7 @@ msgid "折叠分组「{name}」"
 msgstr "Collapse section “{name}”"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistDetail.tsx
 msgid "持仓量"
 msgstr "Open interest"
 
@@ -568,6 +587,10 @@ msgstr "Rename…"
 #: src/panels/watchlist/ListPromptDialog.tsx
 msgid "改的是账户里的这个列表，所有工作区共用。"
 msgstr "This renames the list in your account; every workspace shares it."
+
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "改笔记"
+msgstr "Edit note"
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -640,6 +663,10 @@ msgstr "Intraday change"
 msgid "日内跌幅榜"
 msgstr "Intraday losers"
 
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "昨收"
+msgstr "Previous close"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
 msgstr "previous close"
@@ -677,6 +704,10 @@ msgstr "None of the local service connections provides the dataset {0}."
 #: src/panels/watchlist/spec.tsx
 msgid "标准行"
 msgstr "Standard rows"
+
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "标记价"
+msgstr "Mark price"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "榜单"
@@ -1008,6 +1039,7 @@ msgid "资产类"
 msgstr "Asset class"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistDetail.tsx
 msgid "资金费率"
 msgstr "Funding rate"
 

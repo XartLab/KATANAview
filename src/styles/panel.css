@@ -2939,6 +2939,100 @@ button.kc-object-name:hover {
   min-height: 0;
   overflow: auto;
 }
+/* 自选下面的品种详情区（照 TradingView 的 Symbol details）：不跟着列表滚，最高占面板的一半，自己能滚。
+   大字现价 26px 用 LCD 读数字体（LCDReadout 卡：「一个重要数字」用读数窗）。间距、字号是原型定的，待用户看过。 */
+.kc-wl-detail {
+  flex: none;
+  max-height: 50%;
+  overflow-y: auto;
+  padding: var(--space-3) var(--inset-x) var(--space-3);
+  border-top: 1px solid var(--line-100);
+  background: var(--bg-100);
+}
+.kc-wl-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-100);
+  font: 600 14px var(--font-sans);
+}
+.kc-wl-detail-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-wl-detail-meta {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-detail-price {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-dense);
+  margin: var(--space-3) 0 0;
+  color: var(--ink-100);
+}
+.kc-wl-detail-last {
+  font: 500 26px/1 var(--font-lcd);
+  font-variant-numeric: tabular-nums;
+}
+.kc-wl-detail-price small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-detail-change {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-200);
+  font: 500 13px var(--font-lcd);
+  font-variant-numeric: tabular-nums;
+}
+.kc-wl-detail-change.is-up {
+  color: var(--pnl-up);
+}
+.kc-wl-detail-change.is-down {
+  color: var(--pnl-down);
+}
+.kc-wl-detail-stats {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-wl-detail-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-wl-detail-stats dt {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-wl-detail-stats dd {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-wl-detail-note {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  border: 0;
+  border-left: 2px solid var(--signal-amber);
+  background: var(--bg-000);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
 .kc-wl-body > .kc-panel-state {
   position: absolute;
   inset: 0;

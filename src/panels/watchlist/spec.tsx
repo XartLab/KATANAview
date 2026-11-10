@@ -85,6 +85,14 @@ const fields: FieldSpec[] = [
   },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
   {
+    key: 'details',
+    label: msg`品种详情`,
+    tab: 'table',
+    type: 'bool',
+    default: true,
+    tip: msg({ message: '列表下面的一块：当前品种的现价、涨跌、关键数据和笔记', context: 'tooltip' }),
+  },
+  {
     key: 'summary',
     label: msg`汇总行`,
     tab: 'table',

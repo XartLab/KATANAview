@@ -96,6 +96,10 @@ msgctxt "tooltip"
 msgid "24 小时"
 msgstr "24 小时"
 
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "24 小时成交额"
+msgstr "24 小时成交额"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "A 股"
@@ -190,6 +194,10 @@ msgstr "最后一个列表不能删"
 msgid "最新价"
 msgstr "最新价"
 
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "写笔记"
+msgstr "写笔记"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
 msgstr "分组名"
@@ -215,6 +223,11 @@ msgstr "列表：{currentName}"
 #: src/panels/watchlist/spec.tsx
 msgid "列表…"
 msgstr "列表…"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "列表下面的一块：当前品种的现价、涨跌、关键数据和笔记"
+msgstr "列表下面的一块：当前品种的现价、涨跌、关键数据和笔记"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 msgid "列表的新名字"
@@ -306,6 +319,11 @@ msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普
 #: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "品种详情"
+msgstr "品种详情"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -507,6 +525,7 @@ msgid "折叠分组「{name}」"
 msgstr "折叠分组「{name}」"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistDetail.tsx
 msgid "持仓量"
 msgstr "持仓量"
 
@@ -568,6 +587,10 @@ msgstr "改名…"
 #: src/panels/watchlist/ListPromptDialog.tsx
 msgid "改的是账户里的这个列表，所有工作区共用。"
 msgstr "改的是账户里的这个列表，所有工作区共用。"
+
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "改笔记"
+msgstr "改笔记"
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -640,6 +663,10 @@ msgstr "日内涨跌"
 msgid "日内跌幅榜"
 msgstr "日内跌幅榜"
 
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "昨收"
+msgstr "昨收"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
 msgstr "昨收价"
@@ -677,6 +704,10 @@ msgstr "本机服务的连接里没有数据集 {0}。"
 #: src/panels/watchlist/spec.tsx
 msgid "标准行"
 msgstr "标准行"
+
+#: src/panels/watchlist/WatchlistDetail.tsx
+msgid "标记价"
+msgstr "标记价"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "榜单"
@@ -1008,6 +1039,7 @@ msgid "资产类"
 msgstr "资产类"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistDetail.tsx
 msgid "资金费率"
 msgstr "资金费率"
 

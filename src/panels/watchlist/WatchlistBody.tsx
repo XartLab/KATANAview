@@ -13,6 +13,7 @@ import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/wa
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { useCanOpen } from './use-can-open'
 import { groupByOf } from './watchlist-filters'
+import { WatchlistDetail } from './WatchlistDetail'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
@@ -78,6 +79,10 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     }
   }
 
+  // 详情区（照 TradingView 的 Symbol details）：跟着当前品种走，设置里能关；面板还没有品种时不出。
+  const current = ctx.instance.symbol
+  const detail = ctx.settings.details !== false && current !== null ? rowOf(current) : null
+
   let content
   if (refs.length === 0 && !sectioned && !anyOn) {
     // 没连数据源也就没处搜品种：写一句状态，不放按钮。连上第一个数据源时会用它的主要品种填上（store 的 seedEmptyWatchlist）。
@@ -138,6 +143,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         </label>
       )}
       <div className="kc-wl-body">{content}</div>
+      {detail && <WatchlistDetail ctx={ctx} row={detail} />}
       {!canOpen && refs.length > 0 && (
         <p className="kc-wl-note is-foot">{t`这个工作区里没有图表：加一张图表，点一行就在那张图上打开。`}</p>
       )}
