@@ -5149,3 +5149,23 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
+/* 标准行下的分组标题：只有两格宽，标题行排成一行——组名与个数在左，组内平均涨跌在右；别的数值格不出（它们本来就没内容）。 */
+.kc-wl-grid.is-cards .kc-wl-section {
+  display: flex;
+  align-items: center;
+}
+.kc-wl-grid.is-cards .kc-wl-section-cell {
+  flex: 1;
+}
+.kc-wl-grid.is-cards .kc-wl-section-num:not(:last-child) {
+  display: none;
+}
+/* 列表名是这个面板的标题：比工具条上别的字大一档（TradingView 自选的列表名是面板头里最大的字，用户 2026-11-11 的截图）。 */
+.kc-tool.kc-wl-list-tool b {
+  font: var(--text-title) var(--font-sans);
+}
+.kc-wl-list-tool .kc-flag-icon {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
