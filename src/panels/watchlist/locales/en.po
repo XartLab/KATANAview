@@ -139,10 +139,20 @@ msgstr "Import a .txt file as a new list (Exchange:Symbol, comma-separated)"
 msgid "从列表移除"
 msgstr "Remove from list"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "从列表移除"
+msgstr "Remove from list"
+
 #. placeholder {0}: refs.length
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "从列表移除 {0, plural, other {# 个}}"
 msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
+
+#. placeholder {0}: row.code
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "从列表移除：{0}"
+msgstr "Remove from list: {0}"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"

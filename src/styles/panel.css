@@ -3267,6 +3267,39 @@ button.kc-object-name:hover {
 .kc-wl-row.is-selected {
   background: rgba(255, 255, 255, 0.075);
 }
+/* 行悬停出的移除钮：不占列（绝对定位），盖在最右那格上，底色跟面板一样好盖住下面的数字。 */
+.kc-wl-row {
+  position: relative;
+}
+.kc-wl-remove {
+  position: absolute;
+  top: 50%;
+  right: var(--inset-x);
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-200);
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-wl-row:hover .kc-wl-remove {
+  opacity: 1;
+  pointer-events: auto;
+}
+.kc-wl-remove:hover {
+  color: var(--ink-100);
+}
+.kc-wl-remove svg {
+  width: 14px;
+  height: 14px;
+}
 /* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。 */
 .kc-wl-section {
   display: grid;
