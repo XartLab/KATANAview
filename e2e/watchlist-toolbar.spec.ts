@@ -38,7 +38,10 @@ test('J-watch-toolbar 新开的自选：工具条只有四样，列是 品种 / 
   for (const hidden of ['热门榜', '资产类', '交易所', '市场类型'])
     expect((await visibleTools(panel)).some((name) => name.includes(hidden))).toBe(false)
 
-  await expect(panel.getByRole('columnheader')).toHaveText(['品种', '最新价', '涨跌', '涨跌%'])
+  // 默认是标准行（不带列头）：行里写品种、现价、涨跌额、涨跌%；列头在设置里切到表格视图时才有。
+  await expect(panel.getByRole('columnheader')).toHaveCount(0)
+  await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-card-last')).toBeVisible()
+  await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-card-change span')).toHaveCount(2)
   await expect(panel.getByRole('textbox')).toHaveCount(0)
   await expect(panel.locator('.kc-wl-sum')).toHaveCount(0)
 })
@@ -47,7 +50,7 @@ test('J-watch-toolbar 「涨跌」一格是带正负号的数，颜色跟同一�
   void lane
   await openAndConnect(page)
   const row = watchlist(page).locator('.kc-wl-row').first()
-  const cells = row.locator('.kc-wl-num')
+  const cells = row.locator('.kc-wl-card-last, .kc-wl-card-change span')
   await expect(cells.nth(0)).not.toHaveText('—')
   const amount = (await cells.nth(1).textContent())!.trim()
   const percent = (await cells.nth(2).textContent())!.trim()
@@ -55,7 +58,7 @@ test('J-watch-toolbar 「涨跌」一格是带正负号的数，颜色跟同一�
   // 带符号：涨的有 +，跌的有 -（平的是 0，不带）。
   expect(amount.startsWith('+') || amount.startsWith('-') || parseFloat(amount.replace(/,/g, '')) === 0).toBe(true)
   expect(Math.sign(parseFloat(amount.replace(/,/g, '')))).toBe(Math.sign(parseFloat(percent)))
-  const color = (cell: Locator) => cell.evaluate((node) => getComputedStyle(node.querySelector('.kc-wl-value')!).color)
+  const color = (cell: Locator) => cell.evaluate((node) => getComputedStyle(node).color)
   expect(await color(cells.nth(1))).toBe(await color(cells.nth(2)))
 })
 

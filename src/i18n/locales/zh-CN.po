@@ -5169,6 +5169,10 @@ msgstr "图表"
 msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
 
+#: src/workspace/store.ts
+msgid "图表不支持对比"
+msgstr "图表不支持对比"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
@@ -5840,6 +5844,10 @@ msgstr "已删账户「{name}」"
 msgid "已删除「{0}」"
 msgstr "已删除「{0}」"
 
+#: src/workspace/store.ts
+msgid "已加到图上对比：{added} 个"
+msgstr "已加到图上对比：{added} 个"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
@@ -6050,6 +6058,10 @@ msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显�
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used}"
 msgstr "已用 {used}"
+
+#: src/workspace/store.ts
+msgid "已经在对比里了"
+msgstr "已经在对比里了"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6737,6 +6749,10 @@ msgstr "找不到子组件"
 #: src/connections/local-service.ts
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
+
+#: src/agent/ops.ts
+msgid "把 {count} 个品种加到图上对比"
+msgstr "把 {count} 个品种加到图上对比"
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"

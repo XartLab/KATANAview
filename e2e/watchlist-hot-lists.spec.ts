@@ -13,7 +13,7 @@ async function openHot(page: Page, hot: string) {
     kind: 'watchlist',
     symbol: null,
     group: 'A',
-    settings: { hot },
+    settings: { hot, layout: 'table' },
     toolbar: true,
     width: 560,
     height: 340,
@@ -54,7 +54,9 @@ test('涨幅榜：第一行是涨幅最大的品种，点它同组的图换品�
 
 test('对话框：选市场、交易所和榜单，打开后作为只读列表；换成别的列表就回到自选', async ({ page }) => {
   await openHot(page, '')
-  await page.getByRole('button', { name: '热门榜' }).click()
+  // 工具条上的火苗默认收起：热门榜在列表名菜单里（照 TradingView 的收藏与热门榜）。
+  await page.getByRole('button', { name: /^列表：/ }).click()
+  await page.getByRole('menuitem', { name: '热门榜…' }).click()
   const dialog = page.getByRole('dialog', { name: '热门榜' })
   await expect(dialog.getByRole('button', { name: '沪' })).toHaveAttribute('aria-pressed', 'false')
   // A 股比加密多换手榜、涨停榜。

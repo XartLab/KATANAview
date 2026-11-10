@@ -81,7 +81,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               key={index}
               className="k-pop-item"
               checked={entry.checked}
-              closeOnClick
+              closeOnClick={entry.keepOpen !== true}
               disabled={entry.disabled}
               onCheckedChange={() => entry.onSelect()}
             >

@@ -9,10 +9,18 @@ const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type:
 const rows = (page: Page) => page.locator('.kc-wl-row')
 const sum = (page: Page) => page.locator('.kc-wl-sum')
 
+// 默认是标准行（两层卡片）；这个文件除了「标准行」那一条测的都是表格行，所以默认带 layout: 'table'。
 async function open(page: Page, settings: Record<string, string | boolean> = {}) {
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists, height: 300, settings })
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: lists,
+    height: 300,
+    settings: { layout: 'table', ...settings },
+  })
   await expect(rows(page)).toHaveCount(4)
-  await expect(rows(page).first().locator('.kc-wl-num').first()).not.toHaveText('—')
+  await expect(rows(page).first().locator('.kc-wl-value').first()).not.toHaveText('—')
 }
 
 test('watchlist-summary-row', async ({ page }) => {
@@ -44,9 +52,11 @@ test('watchlist-summary-off', async ({ page }) => {
 
 test('watchlist-standard-layout', async ({ page }) => {
   await open(page, { layout: 'standard' })
-  // 标准行没有列头，也只剩品种、最新价、涨跌、涨跌%四列。
+  // 标准行没有列头，一行两层：左边品种（代码在上名称在下），右边现价在上、涨跌额与涨跌幅在下（照 TradingView，用户 2026-11-11 的截图）。
   await expect(page.getByRole('columnheader')).toHaveCount(0)
-  await expect(rows(page).first().locator('[role="gridcell"]')).toHaveCount(4)
+  await expect(rows(page).first().locator('[role="gridcell"]')).toHaveCount(2)
+  await expect(rows(page).first()).toHaveClass(/is-card/)
+  await expect(rows(page).first().locator('.kc-wl-card-change span')).toHaveCount(2)
 })
 
 test('watchlist-logo-off', async ({ page }) => {

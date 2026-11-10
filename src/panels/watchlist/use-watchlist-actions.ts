@@ -134,7 +134,9 @@ export function useWatchlistActions({
     const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
     if (!result.ok) onMessage(result.message, true)
   }
-  return { editing, setEditing, expand, act, remove, moveTo, sortBy, addSection, placeInto, nudge, flag }
+  /** 把一句话（失败原因、结果）显示在面板下面那一行。 */
+  const report = onMessage
+  return { editing, setEditing, report, expand, act, remove, moveTo, sortBy, addSection, placeInto, nudge, flag }
 }
 
 export type WatchlistActions = ReturnType<typeof useWatchlistActions>

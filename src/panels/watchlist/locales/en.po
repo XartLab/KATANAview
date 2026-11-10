@@ -22,35 +22,35 @@ msgid "（{0}）"
 msgstr " ({0})"
 
 #. placeholder {0}: row.members.length
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgctxt "tooltip"
 msgid "{0, plural, other {合并了 # 个市场}}"
 msgstr "{0, plural, one {Merged # market} other {Merged # markets}}"
 
 #. placeholder {0}: label(column.id)
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistColumnHeader.tsx
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0}: click to sort, click again to reverse, a third time to return to the order added"
 
 #. placeholder {0}: label(column.id)
 #. placeholder {1}: caliber(column.id)
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistColumnHeader.tsx
 msgctxt "tooltip"
 msgid "{0}（{1}）：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0} ({1}): click to sort, click again to reverse, a third time to return to the order added"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgctxt "tooltip"
 msgid "{bells, plural, other {# 条提醒生效中}}"
 msgstr "{bells, plural, one {# alert active} other {# alerts active}}"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgid "{bells, plural, other {条提醒}}"
 msgstr "{bells, plural, one {alert} other {alerts}}"
 
 #: src/panels/watchlist/ListsDialog.tsx
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "{count, plural, other {# 个品种}}"
 msgstr "{count, plural, one {# instrument} other {# instruments}}"
 
@@ -58,7 +58,7 @@ msgstr "{count, plural, one {# instrument} other {# instruments}}"
 msgid "{n} 板"
 msgstr "{n}x limit-up"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "{product}没有资金费率，只有永续有"
 msgstr "{product} has no funding rate; only perpetuals do"
@@ -104,22 +104,17 @@ msgstr "China A-shares"
 msgid "一个都不选是全部"
 msgstr "None selected means all"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-row-menu.tsx
 msgid "上移一行"
 msgstr "Move up"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-row-menu.tsx
 msgid "下移一行"
 msgstr "Move down"
 
 #: src/panels/watchlist/spec.tsx
 msgid "不分组"
 msgstr "No grouping"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgctxt "分组"
-msgid "不分组"
-msgstr "No section"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "不认识的榜单：{list}"
@@ -139,22 +134,13 @@ msgctxt "tooltip"
 msgid "从 .txt 导入成一个新列表（交易所:代码，逗号分隔）"
 msgstr "Import a .txt file as a new list (Exchange:Symbol, comma-separated)"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "从列表移除"
-msgstr "Remove from list"
-
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgctxt "tooltip"
 msgid "从列表移除"
 msgstr "Remove from list"
 
-#. placeholder {0}: refs.length
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "从列表移除 {0, plural, other {# 个}}"
-msgstr "Remove {0, plural, one {# instrument} other {# instruments}} from list"
-
 #. placeholder {0}: row.code
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgid "从列表移除：{0}"
 msgstr "Remove from list: {0}"
 
@@ -247,21 +233,25 @@ msgstr "Delete: {listName}"
 msgid "删除「{listName}」和里面的 {count, plural, other {# 个品种}}？不可撤销。"
 msgstr "Delete \"{listName}\" and its {count, plural, one {# instrument} other {# instruments}}? This cannot be undone."
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "删除分组（品种留下）"
 msgstr "Delete section (keep instruments)"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "删除分组和其中 {count, plural, other {# 个品种}}"
 msgstr "Delete section and its {count, plural, one {# instrument} other {# instruments}}"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "删除分组和其中品种"
 msgstr "Delete section and its instruments"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "加到列表"
-msgstr "Add to list"
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "加 {code} 到对比"
+msgstr "Add {code} to compare"
+
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "加 {code} 到自选"
+msgstr "Add {code} to watchlist"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
@@ -325,17 +315,9 @@ msgstr "Back to watchlist"
 msgid "在「{listName}」里搜索"
 msgstr "Search in \"{listName}\""
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "在上面加分组"
-msgstr "Add section above"
-
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在品种搜索里点一下加一个，可以连着加几个。"
 msgstr "Click an instrument in the search to add it; you can add several in a row."
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "在图上打开"
-msgstr "Open on chart"
 
 #: src/panels/watchlist/spec.tsx
 msgctxt "tooltip"
@@ -359,10 +341,6 @@ msgstr "Duplicate"
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "复制列表"
 msgstr "Duplicate list"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "复制到列表"
-msgstr "Copy to list"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "完成"
@@ -403,7 +381,7 @@ msgctxt "tooltip"
 msgid "导出成 .txt"
 msgstr "Export as .txt"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "展开"
 msgstr "Expand"
 
@@ -411,15 +389,15 @@ msgstr "Expand"
 msgid "展开分组「{name}」"
 msgstr "Expand section “{name}”"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已从「{listName}」移除 {count, plural, other {# 个}}"
 msgstr "Removed {count, plural, one {# instrument} other {# instruments}} from \"{listName}\""
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "已删分组「{sectionName}」"
 msgstr "Deleted section \"{sectionName}\""
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
 msgstr "Deleted section \"{sectionName}\" and its {count, plural, one {# instrument} other {# instruments}}"
 
@@ -427,7 +405,7 @@ msgstr "Deleted section \"{sectionName}\" and its {count, plural, one {# instrum
 msgid "已删除「{listName}」"
 msgstr "Deleted \"{listName}\""
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已复制到「{listName}」：{count, plural, other {# 个}}"
 msgstr "Copied to \"{listName}\": {count, plural, one {# instrument} other {# instruments}}"
 
@@ -435,15 +413,15 @@ msgstr "Copied to \"{listName}\": {count, plural, one {# instrument} other {# in
 msgid "已导入「{name}」：{symbolCount, plural, other {# 个品种}}{addedNote}{skipped}"
 msgstr "Imported \"{name}\": {symbolCount, plural, one {# instrument} other {# instruments}}{addedNote}{skipped}"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已把 {name} 挪到第 {position} 位"
 msgstr "Moved {name} to position {position}"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已挪到「{listName}」：{count, plural, other {# 个}}"
 msgstr "Moved to \"{listName}\": {count, plural, one {# instrument} other {# instruments}}"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已挪到「{name}」：{count, plural, other {# 个}}"
 msgstr "Moved to \"{name}\": {count, plural, one {# instrument} other {# instruments}}"
 
@@ -459,11 +437,11 @@ msgstr "Renamed"
 msgid "已清空「{listName}」"
 msgstr "Cleared \"{listName}\""
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已经在最上面"
 msgstr "Already at the top"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "已经在最下面"
 msgstr "Already at the bottom"
 
@@ -500,6 +478,14 @@ msgstr "Turnover"
 msgid "或"
 msgstr " or "
 
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "所选加到对比"
+msgstr "Add selected to compare"
+
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "所选加到自选"
+msgstr "Add selected to watchlist"
+
 #: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "手动顺序"
 msgstr "Manual order"
@@ -512,7 +498,7 @@ msgstr "Open"
 msgid "打开列表…"
 msgstr "Open list…"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "折叠"
 msgstr "Collapse"
 
@@ -557,10 +543,6 @@ msgstr "Search instruments…"
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "摘掉旗标"
-msgstr "Remove flag"
-
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "收藏：{listName}"
 msgstr "Star: {listName}"
@@ -575,7 +557,7 @@ msgid "收藏的列表"
 msgstr "Favorite lists"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "改名"
 msgstr "Rename"
 
@@ -605,12 +587,12 @@ msgstr "Data as of {0} (read-only, refreshes with the data)"
 msgid "数据源回的表是空的。"
 msgstr "The data source returned an empty table."
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "数据源没给持仓量"
 msgstr "The data source provides no open interest"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "数据源没给资金费率"
 msgstr "The data source provides no funding rate"
@@ -642,18 +624,18 @@ msgstr "New"
 msgid "新建列表"
 msgstr "New list"
 
+#: src/panels/watchlist/watchlist-row-menu.tsx
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "新建列表…"
 msgstr "New list…"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "旗标"
-msgstr "Flag"
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "旗标/摘旗 {code}"
+msgstr "Flag/Unflag {code}"
 
-#. placeholder {0}: codeOf(refs[0])
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "旗标 {0}"
-msgstr "Flag/Unflag {0}"
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "旗标/摘旗所选"
+msgstr "Flag/Unflag selected"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
@@ -697,7 +679,7 @@ msgstr "Show search box"
 msgid "普通"
 msgstr "Normal"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgid "有笔记"
 msgstr "Has note"
 
@@ -722,7 +704,7 @@ msgstr "Loading \"{listName}\"…"
 msgid "汇总方式"
 msgstr "Summary statistic"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistSummaryRow.tsx
 msgctxt "tooltip"
 msgid "汇总方式：点一下换 Min、Max、Avg、Median"
 msgstr "Summary statistic: click to cycle Min, Max, Avg, Median"
@@ -743,15 +725,11 @@ msgstr "Could not duplicate"
 msgid "没建成"
 msgstr "Could not create the list"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "没有别的列表"
-msgstr "No other lists"
-
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-row-menu.tsx
 msgid "没有图表"
 msgstr "No chart"
 
@@ -798,12 +776,14 @@ msgstr "Change"
 msgid "深"
 msgstr "SZ"
 
+#: src/panels/watchlist/watchlist-menu-entries.tsx
+#: src/panels/watchlist/watchlist-row-menu.tsx
 #: src/panels/watchlist/WatchlistListTool.tsx
-#: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加分组"
 msgstr "Add section"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-row-menu.tsx
 msgid "添加品种"
 msgstr "Add instrument"
 
@@ -813,14 +793,10 @@ msgid "添加品种：打开品种搜索，点一下加进这个列表"
 msgstr "Add instrument: open the instrument search and click one to add it to this list"
 
 #: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 #: src/panels/watchlist/WatchlistBody.tsx
-#: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加品种…"
 msgstr "Add instrument…"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "添加提醒…"
-msgstr "Add alert…"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
@@ -896,12 +872,12 @@ msgstr "Hot lists use the connected data sources. Connect one in the connections
 msgid "热门榜的交易所"
 msgstr "Hot list exchanges"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "现货没有持仓量"
 msgstr "Spot has no open interest"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/use-watchlist-actions.ts
 msgid "目标分组折叠着：先展开再挪"
 msgstr "The target section is collapsed: expand it first"
 
@@ -913,18 +889,6 @@ msgstr "Got it"
 msgid "确认改名"
 msgstr "Confirm rename"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "移到分组"
-msgstr "Move to section"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "移到列表"
-msgstr "Move to list"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "笔记…"
-msgstr "Note…"
-
 #: src/panels/watchlist/HotListBody.tsx
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 msgstr "No instrument matches right now. Try another exchange, or wait for the market to move."
@@ -934,12 +898,12 @@ msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "Filter: {label}"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "算不出涨跌额：数据源没给，涨跌幅又不能倒推出 24 小时前的价"
 msgstr "Cannot work out the change: the data source gave none and the percentage cannot be turned back into the price 24 hours ago"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "管理列表…"
 msgstr "Manage lists…"
 
@@ -954,6 +918,10 @@ msgstr "Section average 24h change: equal-weighted over instruments with quotes"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
 msgstr "{total} instruments in this section"
+
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "给 {code} 写笔记"
+msgstr "Add note for {code}"
 
 #: src/panels/watchlist/spec.tsx
 msgid "自定义分组"
@@ -1017,7 +985,7 @@ msgid "表格设置：列、行距"
 msgstr "Table settings: columns, row spacing"
 
 #. placeholder {0}: row.quote
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/WatchlistRow.tsx
 msgid "计价 {0}"
 msgstr "Quote {0}"
 
@@ -1025,7 +993,7 @@ msgstr "Quote {0}"
 msgid "设置"
 msgstr "Settings"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "设置…"
 msgstr "Settings…"
 
@@ -1061,22 +1029,22 @@ msgstr "Gap up"
 msgid "跳空下跌榜"
 msgstr "Gap down"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "还没有 24 小时成交额"
 msgstr "No 24h turnover yet"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "还没有 24 小时涨跌"
 msgstr "No 24h change yet"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "还没有 24 小时涨跌额：数据源没连，或者还没推过来"
 msgstr "No 24-hour change yet: the data source is not connected or has not pushed yet"
 
-#: src/panels/watchlist/WatchlistTable.tsx
+#: src/panels/watchlist/watchlist-cells.ts
 msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "No price yet: the data source is not connected, or nothing has arrived"

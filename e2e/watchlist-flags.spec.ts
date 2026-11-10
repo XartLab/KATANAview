@@ -13,7 +13,15 @@ const rows = (page: Page) => page.locator('.kc-wl-row')
 const refs = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
 
 async function open(page: Page) {
-  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists, height: 320, toolbar: true })
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: lists,
+    height: 320,
+    toolbar: true,
+    settings: { layout: 'table' },
+  })
   await expect(rows(page)).toHaveCount(4)
 }
 
@@ -25,15 +33,14 @@ async function manage(page: Page) {
 }
 
 async function switchTo(page: Page, name: string) {
-  await page.getByRole('button', { name: /^列表：/ }).click()
+  await page.locator('.kc-wl-list-tool').click()
   await page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name} \\d+$`) }).click()
 }
 
 test('watchlist-flag-favorite', async ({ page }) => {
   await open(page)
   await rows(page).filter({ hasText: 'SIM1' }).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '旗标' }).click()
-  await page.getByRole('menuitemcheckbox', { name: '红旗' }).click()
+  await page.getByRole('menuitem', { name: '红旗' }).click()
   await expect(rows(page).filter({ hasText: 'SIM1' }).locator('.kc-wl-flag.is-flag-red')).toBeVisible()
   await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(1)
 
@@ -41,7 +48,7 @@ test('watchlist-flag-favorite', async ({ page }) => {
   await expect.poll(() => refs(page)).toEqual([SIMS[0]])
 
   // 收藏「红旗」：选择器里排到第一
-  await page.getByRole('button', { name: /^列表：/ }).click()
+  await page.locator('.kc-wl-list-tool').click()
   await page.getByRole('menuitemcheckbox', { name: '收藏：红旗' }).click()
   const names = page.getByRole('menu').locator('.k-pop-label')
   await expect(names.first()).toHaveText('红旗')
@@ -50,8 +57,8 @@ test('watchlist-flag-favorite', async ({ page }) => {
   // 改成蓝旗：红旗列表空了，蓝旗里有它
   await switchTo(page, '主力')
   await rows(page).filter({ hasText: 'SIM1' }).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '旗标' }).click()
-  await page.getByRole('menuitemcheckbox', { name: '蓝旗' }).click()
+  // 照 TradingView：右键菜单最上面一排七个色点，点一个就改成那种旗。
+  await page.getByRole('menuitem', { name: '蓝旗' }).click()
   await expect(rows(page).filter({ hasText: 'SIM1' }).locator('.kc-wl-flag.is-flag-blue')).toBeVisible()
   await switchTo(page, '红旗')
   await expect(rows(page)).toHaveCount(0)

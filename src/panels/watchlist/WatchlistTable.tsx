@@ -22,7 +22,8 @@ import { useWatchlistSelection } from './use-watchlist-selection'
 import { useWatchlistActions } from './use-watchlist-actions'
 import { useWatchlistDrag } from './use-watchlist-drag'
 import { useWatchlistKeys, type MenuOn } from './use-watchlist-keys'
-import { panelMenuEntries, rowMenuEntries, sectionMenuEntries, type MenuModel } from './watchlist-menu-entries'
+import { panelMenuEntries, sectionMenuEntries, type MenuModel } from './watchlist-menu-entries'
+import { rowMenuEntries } from './watchlist-row-menu'
 import { WatchlistColumnHeader } from './WatchlistColumnHeader'
 import { WatchlistRow } from './WatchlistRow'
 import { WatchlistSummaryRow } from './WatchlistSummaryRow'
@@ -110,7 +111,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const drag = useWatchlistDrag({ list, groups, order, picking, actions })
   const { onKeyDown, onMenu } = useWatchlistKeys({ ctx, lists, order, rowId, picking, actions, setMenuOn })
   const canOpen = useCanOpen(ctx)
-  const model: MenuModel = { ctx, list, lists, groups, actions, block, canOpen, open: picking.open, onAdd }
+  const model: MenuModel = { ctx, list, lists, groups, actions, block, canOpen, host, open: picking.open, onAdd }
   const { editing, setEditing, act, remove, sortBy } = actions
 
   // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。

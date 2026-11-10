@@ -5169,6 +5169,10 @@ msgstr "Chart"
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
 
+#: src/workspace/store.ts
+msgid "图表不支持对比"
+msgstr "The chart does not support compare"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
 msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
@@ -5840,6 +5844,10 @@ msgstr "Deleted account \"{name}\""
 msgid "已删除「{0}」"
 msgstr "Deleted \"{0}\""
 
+#: src/workspace/store.ts
+msgid "已加到图上对比：{added} 个"
+msgstr "Added to chart compare: {added}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
@@ -6050,6 +6058,10 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entrie
 #: src/shell/ReplaySettingsPage.tsx
 msgid "已用 {used}"
 msgstr "{used} used"
+
+#: src/workspace/store.ts
+msgid "已经在对比里了"
+msgstr "Already in compare"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6737,6 +6749,10 @@ msgstr "Child component not found"
 #: src/connections/local-service.ts
 msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
+
+#: src/agent/ops.ts
+msgid "把 {count} 个品种加到图上对比"
+msgstr "Add {count} symbols to chart compare"
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"

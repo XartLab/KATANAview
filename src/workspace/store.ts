@@ -1058,6 +1058,25 @@ export function createConsoleController(
         if (chart === null) return fail(t`这个工作区里没有图表`)
         return panelAction(chart, { type: 'symbol', symbol: action.symbol })
       }
+      case 'addCompare': {
+        const chartId = widget.kind === 'chart' ? widgetId : chartToOpenOn(found.workspace)
+        if (chartId === null) return fail(t`这个工作区里没有图表`)
+        const compare = specFor('chart').compare
+        if (!compare) return fail(t`图表不支持对比`)
+        let added = 0
+        for (const symbol of action.symbols) {
+          const chart = findWidget(store.state.workspace, chartId)?.widget
+          if (!chart) break
+          const on = chart.config.layers.some((layer) => layer.ref === 'compare' && layer.params?.symbol === symbol)
+          if (on || chart.symbol === symbol) continue
+          for (const step of compare(symbol, 'percent', chart.config)) {
+            const result = panelAction(chartId, step)
+            if (!result.ok) return result
+          }
+          added += 1
+        }
+        return ok(added ? t`已加到图上对比：${added} 个` : t`已经在对比里了`)
+      }
       case 'group':
         update((current) => setWidgetGroup(current, widgetId, action.group))
         return ok()

@@ -229,6 +229,10 @@ function panelActionText(action: PanelAction): string {
       const { symbol } = action
       return t`在图上打开 ${symbol}`
     }
+    case 'addCompare': {
+      const count = action.symbols.length
+      return t`把 ${count} 个品种加到图上对比`
+    }
     case 'group': {
       const group = action.group ?? t`（无）`
       return t`联动组改为 ${group}`
