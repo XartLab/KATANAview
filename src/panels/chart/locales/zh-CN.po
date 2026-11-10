@@ -6562,6 +6562,10 @@ msgstr "放在左边"
 msgid "chart.nav.zoomIn"
 msgstr "放大"
 
+#: src/panels/chart/trade-lines.ts
+msgid "放弃"
+msgstr "放弃"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "数值"
@@ -8982,6 +8986,10 @@ msgstr "确定"
 msgid "study.kst.title"
 msgstr "确定性趋势指标 KST"
 
+#: src/panels/chart/trade-lines.ts
+msgid "确认"
+msgstr "确认"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
 msgstr "确认删除"
@@ -9971,6 +9979,10 @@ msgstr "范围图"
 #: src/panels/chart/replay.ts
 msgid "范围图柱不支持回放"
 msgstr "范围图柱不支持回放"
+
+#: src/panels/chart/TradeOverlay.tsx
+msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
+msgstr "草稿：{draftText}（点仓位线上的「确认」才挂单）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts

@@ -32,6 +32,9 @@ export const CLOSE_SUFFIX = ':close'
 export const REVERSE_SUFFIX = ':reverse'
 /** 点持仓线标签条的名字块或盈亏段（#1732 F5）：切换盈亏单位。 */
 export const TAG_SUFFIX = ':tag'
+/** 拖出来的止盈止损草稿（#1732 F6）：持仓线左边的「确认」「放弃」两块。 */
+export const CONFIRM_SUFFIX = ':confirm'
+export const DISCARD_SUFFIX = ':discard'
 
 export type OrderField = 'price' | 'stopPrice'
 export type TradeTarget = { kind: 'position' } | { kind: 'order'; orderId: string; field: OrderField }
@@ -54,8 +57,11 @@ export function parseTradeLine(id: string | null): { target: TradeTarget; close:
 
 export type LineTone = 'buy' | 'sell' | 'position'
 
-/** 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损占位（只占位，不能点也不能拖，拖动留给下一个 PR）。 */
-export type LineChip = { key: 'reverse' | 'takeProfit' | 'stopLoss'; interactive: boolean }
+/**
+ * 持仓线标签条左边的小块：反手钮（能点）、止盈 / 止损占位（只占位，不能点也不能拖）；
+ * 有拖出来的草稿时占位块换成「确认」「放弃」（能点，#1732 F6）。
+ */
+export type LineChip = { key: 'reverse' | 'takeProfit' | 'stopLoss' | 'confirm' | 'discard'; interactive: boolean }
 
 export type TradeLineSpec = {
   id: string
@@ -186,6 +192,8 @@ export type PositionLineOptions = {
   qtyPlaces?: number | null
   /** 外观（设置 › 交易）。 */
   look?: PositionLook
+  /** 有拖出来、还没确认的止盈止损草稿（#1732 F6）：占位块换成「确认」「放弃」。 */
+  draft?: boolean
 }
 
 /**
@@ -202,8 +210,12 @@ export function positionLine(position: PositionInput | null, options: PositionLi
   const chips: LineChip[] = []
   if (editable) {
     if (options.reverseButton ?? true) chips.push({ key: 'reverse', interactive: true })
-    if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false })
-    if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false })
+    if (options.draft) {
+      chips.push({ key: 'confirm', interactive: true }, { key: 'discard', interactive: true })
+    } else {
+      if (!options.hasTakeProfit) chips.push({ key: 'takeProfit', interactive: false })
+      if (!options.hasStopLoss) chips.push({ key: 'stopLoss', interactive: false })
+    }
   }
   return {
     id: options.id ?? POSITION_LINE,

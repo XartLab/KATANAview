@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { dec, type ExitLegName, type Order, type Trade, type Trip } from '@katanaview/ledger'
 import type { PanelContext } from '../kit/types'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
@@ -21,6 +21,9 @@ import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-line
 import {
   ALL_ACCOUNTS,
   CLOSE_SUFFIX,
+  CONFIRM_SUFFIX,
+  DISCARD_SUFFIX,
+  exitLegName,
   idleTradePlan,
   dragOutLeg,
   parseTradeLine,
@@ -71,6 +74,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         (row) => row.accountId === scope.accountId && row.instrument === symbol && !dec(row.qty).isZero(),
       ) ?? null)
     : null
+  // 拖出来的止盈止损草稿（#1732 F6，照 2026-10-17 TradingView Paper Trading 实测：拖 TP / SL 先出预览线与预计盈亏，持仓线上 Discard / Confirm，
+  // 确认前不生效）：一键交易关着时松手留一条草稿线，点持仓线上的「确认」才经网关挂单，「放弃」或 Esc 丢掉；一键交易开着松手直接生效。
+  // 草稿只认起草时的账户与品种，换了品种、仓位没了就作废。
+  const [draft, setDraft] = useState<{ leg: ExitLegName; price: number; account: string; symbol: string } | null>(null)
+  const liveDraft =
+    draft && scope && heldRow && draft.account === scope.accountId && draft.symbol === symbol ? draft : null
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
   const showFills = settings.showExecutions !== false
@@ -120,6 +129,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           ...options,
           // 止盈止损线上写成交在那个价上的盈亏
           project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
+          draft: liveDraft !== null,
         },
       )
     : [
@@ -242,9 +252,47 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       return
     }
     dropGhost()
-    if (event.phase === 'end')
-      void noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
+    if (event.phase !== 'end') return
+    const leg = dragOutLeg(held, spec.price, event.price)
+    // 一键交易开着直接挂；落在均价上（不是止盈也不是止损）交给 dropProtection 报原因
+    if (host.store.get().prefs.oneTap || leg === null)
+      return void noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
+    setDraft({ leg, price: event.price, account: scope.accountId, symbol })
   })
+
+  // 草稿线：虚线，名字写「止盈 / 止损」，第二段写成交在那个价上的预计盈亏（照止盈止损线的单位）；只画，不命中
+  const draftBody = liveDraft && heldRow ? pnlAt(bracketUnit, heldRow, instrumentSpec, String(liveDraft.price)) : null
+  const draftText = liveDraft
+    ? `${exitLegName(liveDraft.leg)} ${draftBody && hasPnl(draftBody) ? draftBody.text : ''}`.trim()
+    : ''
+  const drawDraft = useEffectEvent((chart: ChartApi) => {
+    if (!liveDraft) return null
+    const { up, down } = palette(chart).look
+    const tone = liveDraft.leg === 'stopLoss' ? down : up
+    return chart.createPriceLine({
+      price: liveDraft.price,
+      color: tone,
+      lineStyle: 'dashed',
+      tag: true,
+      title: exitLegName(liveDraft.leg),
+      body: draftBody && hasPnl(draftBody) ? draftBody.text : '',
+      bodyColor: draftBody?.tone === 'down' ? down : draftBody?.tone === 'up' ? up : null,
+    })
+  })
+  useEffect(() => {
+    if (!api) return
+    const line = drawDraft(api)
+    return () => line?.remove()
+  }, [api, liveDraft?.price, liveDraft?.leg, draftText])
+  const hasDraft = liveDraft !== null
+  useEffect(() => {
+    if (!hasDraft) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDraft(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [hasDraft])
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)
     syncTradeLines(entries.current, specs, chart, colors, look, (spec, event) => onDrag(chart, spec, event))
@@ -266,6 +314,15 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     // 点仓位标签：盈亏单位在 金额 → 跳数 → 百分比 → 隐藏 之间循环（照 ATAS 点 PnL 切换，#1732 F5），改的是设置「仓位盈亏显示」
     if (hovered?.endsWith(TAG_SUFFIX))
       return ctx.dispatch({ type: 'set', key: 'positionPnl', value: nextPnlUnit(positionUnit) })
+    if (hovered === `${POSITION_LINE}${DISCARD_SUFFIX}`) return setDraft(null)
+    if (hovered === `${POSITION_LINE}${CONFIRM_SUFFIX}`) {
+      if (liveDraft && scope && heldRow?.avgPrice)
+        void noteResult(
+          chartId,
+          dropProtection(host.execution, scope, heldRow.qty, Number(heldRow.avgPrice), liveDraft.price),
+        )
+      return setDraft(null)
+    }
     const hit = parseTradeLine(hovered)
     if (!hit) return
     const actor = scope ?? liveScope
@@ -280,7 +337,12 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     if (!api) return
     return api.subscribeClick((event) => {
       const hovered = event.hovered
-      if ([CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX].some((suffix) => hovered?.endsWith(suffix))) click(hovered)
+      if (
+        [CLOSE_SUFFIX, REVERSE_SUFFIX, TAG_SUFFIX, CONFIRM_SUFFIX, DISCARD_SUFFIX].some((suffix) =>
+          hovered?.endsWith(suffix),
+        )
+      )
+        click(hovered)
     })
   }, [api])
 
@@ -301,6 +363,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
           {item.title} {item.body}
         </li>
       ))}
+      {liveDraft && <li key="draft">{t`草稿：${draftText}（点仓位线上的「确认」才挂单）`}</li>}
     </ul>
   ) : null
 }
