@@ -6676,6 +6676,11 @@ msgstr "Open \"{0}\""
 msgid "打开最近的工作区"
 msgstr "Open the most recent workspace"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.openLists.name"
+msgstr "Watchlist: open list manager"
+
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "Open source table"

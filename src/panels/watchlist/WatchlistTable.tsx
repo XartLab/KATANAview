@@ -452,6 +452,11 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       open(next)
       return
     }
+    if (action === 'watchlist.openLists') {
+      event.preventDefault()
+      ctx.openPanelDialog('lists')
+      return
+    }
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
       event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'

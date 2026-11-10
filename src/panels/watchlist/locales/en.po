@@ -8,16 +8,16 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/watchlist/HotListBody.tsx
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "、"
 msgstr ", "
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
 msgstr "; {unknownCount, plural, one {# item} other {# items}} not recognized: {unknownList}"
 
 #. placeholder {0}: added.message
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "（{0}）"
 msgstr " ({0})"
 
@@ -67,7 +67,7 @@ msgstr "{product} has no funding rate; only perpetuals do"
 msgid "{selectedCount, plural, other {选了 # 行}}"
 msgstr "{selectedCount, plural, one {# row selected} other {# rows selected}}"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "「{fileName}」里没有认得出的品种{skipped}"
 msgstr "No recognizable instruments in \"{fileName}\"{skipped}"
 
@@ -190,6 +190,10 @@ msgstr "List: {currentName}"
 msgid "列表…"
 msgstr "List…"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "列表的新名字"
+msgstr "New name for the list"
+
 #. placeholder {0}: refs.length
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
@@ -241,6 +245,7 @@ msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "取消"
 msgstr "Cancel"
@@ -315,6 +320,10 @@ msgctxt "tooltip"
 msgid "复制一份"
 msgstr "Duplicate"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "复制列表"
+msgstr "Duplicate list"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "复制到列表"
 msgstr "Copy to list"
@@ -336,7 +345,16 @@ msgstr "Comfortable: exchange under the name; Compact: one instrument per line"
 msgid "导入"
 msgstr "Import"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "导入列表…"
+msgstr "Import list…"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "导入结果"
+msgstr "Import result"
+
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/WatchlistListTool.tsx
 msgid "导入自选列表文件"
 msgstr "Import watchlist file"
 
@@ -377,7 +395,7 @@ msgstr "Deleted \"{listName}\""
 msgid "已复制到「{listName}」：{count, plural, other {# 个}}"
 msgstr "Copied to \"{listName}\": {count, plural, one {# instrument} other {# instruments}}"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/import-file.ts
 msgid "已导入「{name}」：{symbolCount, plural, other {# 个品种}}{addedNote}{skipped}"
 msgstr "Imported \"{name}\": {symbolCount, plural, one {# instrument} other {# instruments}}{addedNote}{skipped}"
 
@@ -450,6 +468,10 @@ msgstr " or "
 msgid "打开"
 msgstr "Open"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "打开列表…"
+msgstr "Open list…"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "折叠"
 msgstr "Collapse"
@@ -499,6 +521,7 @@ msgctxt "tooltip"
 msgid "收藏（切换列表时排在最前）"
 msgstr "Star (starred lists come first in the list switcher)"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "改名"
 msgstr "Rename"
@@ -511,6 +534,14 @@ msgstr "Rename"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "改名：{listName}"
 msgstr "Rename: {listName}"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "改名…"
+msgstr "Rename…"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "改的是账户里的这个列表，所有工作区共用。"
+msgstr "This renames the list in your account; every workspace shares it."
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -535,10 +566,12 @@ msgstr "The data source provides no funding rate"
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字"
 msgstr "New list name"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字（不填叫「列表 N」）"
 msgstr "New list name (blank: \"List N\")"
@@ -547,6 +580,11 @@ msgstr "New list name (blank: \"List N\")"
 msgid "新名字：{listName}"
 msgstr "New name: {listName}"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "新建"
+msgstr "New"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新建列表"
 msgstr "New list"
@@ -635,7 +673,15 @@ msgstr "Summary statistic: click to cycle Min, Max, Avg, Median"
 msgid "汇总行"
 msgstr "Summary row"
 
-#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "没做成"
+msgstr "Failed"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "没复制成"
+msgstr "Could not duplicate"
+
+#: src/panels/watchlist/import-file.ts
 msgid "没建成"
 msgstr "Could not create the list"
 
@@ -716,6 +762,7 @@ msgstr "Add instrument…"
 msgid "添加提醒…"
 msgstr "Add alert…"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空"
 msgstr "Clear"
@@ -729,9 +776,21 @@ msgstr "Clear"
 msgid "清空：{listName}"
 msgstr "Clear: {listName}"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "清空「{currentName}」的 {count, plural, other {# 个品种}}？分组标题留着。"
+msgstr "Clear {count, plural, one {# symbol} other {# symbols}} from \"{currentName}\"? Section headings stay."
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空「{listName}」的 {count, plural, other {# 个品种}}？"
 msgstr "Clear {count, plural, one {# instrument} other {# instruments}} from \"{listName}\"?"
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "清空列表"
+msgstr "Clear list"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "清空列表…"
+msgstr "Clear list…"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "清空搜索"
@@ -786,6 +845,10 @@ msgstr "Spot has no open interest"
 msgid "目标分组折叠着：先展开再挪"
 msgstr "The target section is collapsed: expand it first"
 
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "知道了"
+msgstr "Got it"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "确认改名"
 msgstr "Confirm rename"
@@ -816,7 +879,6 @@ msgctxt "tooltip"
 msgid "算不出涨跌额：数据源没给，涨跌幅又不能倒推出 24 小时前的价"
 msgstr "Cannot work out the change: the data source gave none and the percentage cannot be turned back into the price 24 hours ago"
 
-#: src/panels/watchlist/WatchlistListTool.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "管理列表…"
 msgstr "Manage lists…"
@@ -901,6 +963,10 @@ msgstr "Settings…"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
 msgstr "Watchlists in your account, shared by all workspaces: click a row to show it in this panel; rename, duplicate, clear or delete at the end of the row."
+
+#: src/panels/watchlist/ListPromptDialog.tsx
+msgid "账户里的自选列表，所有工作区共用。"
+msgstr "Watchlists live in your account; every workspace shares them."
 
 #: src/panels/watchlist/spec.tsx
 msgid "资产类"

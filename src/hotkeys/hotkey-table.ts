@@ -627,6 +627,13 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Space'],
   },
+  {
+    id: 'watchlist.openLists',
+    title: () => i18n._({ id: 'hotkey.watchlist.openLists.name', message: '打开列表管理' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Shift+W'],
+  },
   // 手动排顺序（#704）：照 OpenMarket 自选的 Alt+Up / Alt+Down 与 WAI-ARIA APG 的 Rearrangeable Listbox（2026-10-26 读）。
   {
     id: 'watchlist.moveUp',

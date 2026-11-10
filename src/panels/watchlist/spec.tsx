@@ -10,6 +10,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { HotListsDialog } from './HotListsDialog'
+import { ListPromptDialog } from './ListPromptDialog'
 import { ListsDialog } from './ListsDialog'
 import { parseHot } from './hot-lists'
 import { filterEntries, type FilterKind } from './watchlist-filters'
@@ -230,7 +231,7 @@ export const watchlistSpec: PanelSpec = {
   // 工具条默认只留 联动点 · 列表名 ‖ 添加 · 设置（照 TradingView 的面板头：列表名、+、三点菜单，帮助页与 tradingview.com/chart 实操，2026-11-11，主会话）；
   // 热门榜与三个筛选收起来，⋮ 菜单里照旧能用。
   defaultHiddenTools: ['hot', 'assetClass', 'venue', 'product'],
-  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
+  dialogs: { lists: ListsDialog, listPrompt: ListPromptDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',
