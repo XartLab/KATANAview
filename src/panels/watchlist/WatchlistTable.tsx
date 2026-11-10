@@ -203,6 +203,10 @@ type Props = {
   onMessage: (message: string, bad: boolean) => void
   /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
   filtered: boolean
+  /** 分组依据不是「自定义分组」：标题行是算出来的（或没有），不能拖放、改名、删，列表里的顺序也看不出来。 */
+  regrouped: boolean
+  /** 折叠 / 展开一个自动分出来的组（不存进列表，由面板记）。 */
+  onToggleAuto: (section: string) => void
 }
 
 /**
@@ -214,7 +218,18 @@ const COLUMN_MIN: Partial<Record<string, number>> = { symbol: 112, price: 76, ch
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
+export function WatchlistTable({
+  ctx,
+  list,
+  lists,
+  groups,
+  tableRef,
+  onAdd,
+  onMessage,
+  filtered,
+  regrouped,
+  onToggleAuto,
+}: Props) {
   useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
@@ -270,8 +285,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
   const aggregated = ctx.settings.rowMode === 'aggregated'
-  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated })
-  const canDrag = !filtered && !aggregated
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated, regrouped })
+  const canDrag = !filtered && !aggregated && !regrouped
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -582,29 +597,34 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           }))
         : [{ type: 'item', label: t`没有别的列表`, disabled: true, onSelect: () => {} }],
     },
-    {
-      type: 'submenu',
-      label: t`移到分组`,
-      entries: [
-        {
-          type: 'item',
-          label: t({ message: '不分组', context: '分组' }),
-          onSelect: () => placeInto(null, refs, t({ message: '不分组', context: '分组' })),
-        },
-        ...(sections.length ? [{ type: 'separator' } as const] : []),
-        ...sections.map((section): MenuEntry => ({
-          type: 'item',
-          label: watchlistName(section),
-          onSelect: () => placeInto(section.id, refs, watchlistName(section)),
-        })),
-      ],
-    },
-    {
-      type: 'item',
-      label: t`在上面加分组`,
-      disabled: refs.length !== 1,
-      onSelect: () => addSection(expand(refs)[0]),
-    },
+    // 自动分组或不分组时没有「自己的分组」可移、可加。
+    ...(regrouped
+      ? []
+      : ([
+          {
+            type: 'submenu',
+            label: t`移到分组`,
+            entries: [
+              {
+                type: 'item',
+                label: t({ message: '不分组', context: '分组' }),
+                onSelect: () => placeInto(null, refs, t({ message: '不分组', context: '分组' })),
+              },
+              ...(sections.length ? [{ type: 'separator' } as const] : []),
+              ...sections.map((section): MenuEntry => ({
+                type: 'item',
+                label: watchlistName(section),
+                onSelect: () => placeInto(section.id, refs, watchlistName(section)),
+              })),
+            ],
+          },
+          {
+            type: 'item',
+            label: t`在上面加分组`,
+            disabled: refs.length !== 1,
+            onSelect: () => addSection(expand(refs)[0]),
+          },
+        ] as MenuEntry[])),
     // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
     {
       type: 'item',
@@ -665,6 +685,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   ]
   const sectionEntries = (sectionId: string): MenuEntry[] => {
     const group = groups.find((item) => item.section?.id === sectionId)
+    if (group?.auto && group.section) {
+      const auto = group.section
+      return [{ type: 'item', label: auto.collapsed ? t`展开` : t`折叠`, onSelect: () => onToggleAuto(auto.id) }]
+    }
     const section = sections.find((item) => item.id === sectionId)
     if (!section) return panelEntries
     const count = group?.total ?? 0
@@ -698,7 +722,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   }
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: t`添加品种…`, onSelect: onAdd },
-    { type: 'item', label: t`添加分组`, onSelect: () => addSection() },
+    ...(regrouped ? [] : [{ type: 'item', label: t`添加分组`, onSelect: () => addSection() } as MenuEntry]),
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
@@ -966,16 +990,18 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               columns={columns.map((column) => column.id)}
               editing={editing === group.section.id}
               drop={dropMark({ section: group.section.id })}
-              onToggle={() =>
-                group.section &&
-                act({
-                  type: 'collapseSection',
-                  list: list.id,
-                  section: group.section.id,
-                  collapsed: !group.section.collapsed,
-                })
-              }
-              onStartEdit={() => group.section && setEditing(group.section.id)}
+              onToggle={() => {
+                if (!group.section) return
+                if (group.auto) onToggleAuto(group.section.id)
+                else
+                  act({
+                    type: 'collapseSection',
+                    list: list.id,
+                    section: group.section.id,
+                    collapsed: !group.section.collapsed,
+                  })
+              }}
+              onStartEdit={() => group.section && !group.auto && setEditing(group.section.id)}
               onRename={(name) => {
                 if (!group.section) return false
                 const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok

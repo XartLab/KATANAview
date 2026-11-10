@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type Quote24h } from '@katanaview/market'
 import { loadSimDirectory } from '@katanaview/market/sim'
+import '../../i18n/i18n'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   EMPTY_SELECTION,
@@ -224,6 +225,37 @@ describe('自选分组的显示与拖放落点（#468）', () => {
     expect(view(groupRows(list(items), row, { ...all, text: 'zzz' }, false))).toEqual([])
     const a = groupRows(list(items), row, { ...all, text: row('A').code }, false)
     expect(view(a)).toEqual([['s1', 2, 2, 'A']])
+  })
+
+  it('GROUP BY：按币种、交易所自动分组，名字排序；自动组带 auto、id 带依据，折叠由调用方给；不分组是一整段', () => {
+    const items = [sym('SIM1USDT-PERP.SIM'), sec('s1'), sym('605990.XSHG'), sym('004998.XSHE')]
+    const l = list(items)
+    const real = (ref: string) => rowOf(ref)
+    const ids = (groups: ReturnType<typeof groupRows>) =>
+      groups.map((group) => [group.section?.id, group.auto, ...refs(group.rows)])
+    expect(ids(groupRows(l, real, all, false, 'currency'))).toEqual([
+      ['auto:currency:CNY', true, '605990.XSHG', '004998.XSHE'],
+      ['auto:currency:USDT', true, 'SIM1USDT-PERP.SIM'],
+    ])
+    expect(groupRows(l, real, all, false, 'exchange').map((group) => group.section?.name)).toEqual([
+      'SIM',
+      'XSHE',
+      'XSHG',
+    ])
+    const folded = groupRows(l, real, all, false, 'currency', new Set(['auto:currency:CNY']))
+    expect(folded.map((group) => group.section?.collapsed)).toEqual([true, false])
+    expect(folded[0].total).toBe(2)
+    expect(groupRows(l, real, { ...all, text: '605990' }, false, 'currency').map((group) => group.section?.id)).toEqual(
+      ['auto:currency:CNY'],
+    )
+    const flat = groupRows(l, real, all, false, 'none')
+    expect(flat).toHaveLength(1)
+    expect(flat[0].section).toBeNull()
+    expect(refs(flat[0].rows)).toEqual(['SIM1USDT-PERP.SIM', '605990.XSHG', '004998.XSHE'])
+    // 目录里没有的品种没有币种：归「其他」放最后，不编。
+    expect(
+      groupRows(list([sym('NOPE.XYZ'), sym('605990.XSHG')]), real, all, false, 'currency').map((g) => g.section?.id),
+    ).toEqual(['auto:currency:CNY', 'auto:currency:'])
   })
 
   it('落点：行的上半插在它前面、下半插在它后面；标题行下半进这个组最前面、上半落到上一个组末尾（拖出分组）', () => {

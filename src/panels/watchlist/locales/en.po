@@ -108,6 +108,10 @@ msgstr "Move up"
 msgid "下移一行"
 msgstr "Move down"
 
+#: src/panels/watchlist/spec.tsx
+msgid "不分组"
+msgstr ""
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "分组"
 msgid "不分组"
@@ -189,6 +193,10 @@ msgstr "The last list can't be deleted"
 #: src/panels/watchlist/spec.tsx
 msgid "最新价"
 msgstr "Last"
+
+#: src/panels/watchlist/spec.tsx
+msgid "分组"
+msgstr ""
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
@@ -314,6 +322,10 @@ msgstr ""
 
 #: src/panels/watchlist/spec.tsx
 msgid "品种文字"
+msgstr ""
+
+#: src/panels/watchlist/spec.tsx
+msgid "品种类型"
 msgstr ""
 
 #: src/panels/watchlist/spec.tsx
@@ -457,6 +469,10 @@ msgstr "Already at the top"
 msgid "已经在最下面"
 msgstr "Already at the bottom"
 
+#: src/panels/watchlist/spec.tsx
+msgid "币种"
+msgstr ""
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "市场"
 msgstr "Market"
@@ -523,6 +539,10 @@ msgstr "Open interest"
 #: src/panels/watchlist/watchlist-order.ts
 msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
 msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "按币种、类型、交易所分组或不分组时不能手动排顺序：先在「⋮」菜单里把分组改回自定义分组"
+msgstr ""
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "换手榜"
@@ -895,6 +915,15 @@ msgstr "Section average 24h change: equal-weighted over instruments with quotes"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
 msgstr "{total} instruments in this section"
+
+#: src/panels/watchlist/spec.tsx
+msgid "自定义分组"
+msgstr ""
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "自定义分组用列表里自己加的分组；币种、品种类型、交易所按品种目录里的属性自动分，目录里没有的归「其他」"
+msgstr ""
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
