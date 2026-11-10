@@ -26,7 +26,6 @@ import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { InspectContextMenu } from './InspectContextMenu'
-import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
 import { removeWorkspaceFromMine } from './my-stuff'
@@ -34,6 +33,7 @@ import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
 import { SoundToggle } from './SoundToggle'
+import { StatusBar } from './StatusBar'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
@@ -81,6 +81,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   useEffect(() => {
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
   }, [workspaceTitle])
+
+  // 命令搜索的两个入口（Ctrl+K 与底栏的 GO Bar 按钮）开的是同一个居中弹层；焦点回到打开时拿着它的控件，由弹层的 finalFocus 负责。
+  const openQuickSearch = () => {
+    dialogOpener.current = activeOpener()
+    setQuickSearch(true)
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -379,10 +385,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           </nav>
         )}
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-        <LocalServiceStatus
-          summary={connectionSummary}
-          onOpen={(connection) => showDialog({ type: 'connections', connection })}
-        />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
@@ -393,6 +395,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         controller={controller}
         openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
+      />
+      <StatusBar
+        summary={connectionSummary}
+        replay={replay}
+        onSearch={openQuickSearch}
+        onOpenConnections={() => showDialog({ type: 'connections' })}
       />
       <InspectContextMenu
         controller={controller}

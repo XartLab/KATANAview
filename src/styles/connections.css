@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「连接」窗与顶栏的本机服务弹出层（#380）。版式沿用设置窗（panel.css 的 .kc-settings-*：左栏 + 右面板），这里只写连接窗自己的东西：
+/* 「连接」窗与底栏 SERVICE 段的弹出层（#380）。版式沿用设置窗（panel.css 的 .kc-settings-*：左栏 + 右面板），这里只写连接窗自己的东西：
    卡片网格、Agent 一块、弹出层。颜色、字号、间距都取 token 与字号表（docs/design/typography.md），Console 与 Graphite 共用一份，
    Graphite 只在 graphite.css 里改玻璃与圆角。参照见 connections/connection-view.ts（读取日期 2026-10-18）。 */
 
@@ -652,11 +652,7 @@
   flex: none;
 }
 
-/* ── 顶栏的本机服务弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
-.kc-service-status[data-popup-open] {
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--ink-100);
-}
+/* ── 底栏 SERVICE 段的弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
 .kc-service-pop {
   display: flex;
   flex-direction: column;
@@ -671,50 +667,6 @@
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
-}
-.kc-service-pop-conns {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kc-service-pop-conn {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 2px var(--space-2);
-  align-items: center;
-  width: 100%;
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-.kc-service-pop-conn:hover,
-.kc-service-pop-conn:focus-visible {
-  background: rgba(255, 255, 255, 0.07);
-}
-.kc-service-pop-conn-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-service-pop-conn-state {
-  color: var(--ink-300);
-}
-.kc-service-pop-conn-state[data-tone='danger'] {
-  color: var(--signal-red);
-}
-.kc-service-pop-conn-detail {
-  grid-column: 2 / -1;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  overflow-wrap: anywhere;
 }
 .kc-service-pop-rows {
   display: flex;

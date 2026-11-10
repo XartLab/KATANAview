@@ -492,40 +492,136 @@
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   overflow-x: auto;
 }
-/* 顶栏上的本机服务状态（决策记录 0020）：状态灯加一句话，平时是灰字，不抢眼；点一下打开连接窗。 */
-.kc-service-status {
-  display: inline-flex;
-  flex: none;
+/* 底栏（#1097）。组件卡 StatusBar / CommandLine：44 高，bg-300 加 2px 顶厚度（卡上是 #0d0c0a 的顶边，取最近的 token bg-000）。
+   段的数值取自两张卡的 preview.html（2026-11-11 读）：段内 padding 0 10 0 14、间距 6、斜切 8、叠接 -6，bg-400 / bg-200 交替；
+   GO Bar 是 LCD 窗：bg-000 + recess + hairline，橙色 `>`；聚焦环 2px 取 25% 橙（卡上的 rgba(255,106,31,.25)，这里用 color-mix 不写字面色）。 */
+.kc-statusbar {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
-  margin-left: auto;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
+  gap: var(--space-3);
+  flex: 0 0 44px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--inset-x);
+  border-top: 2px solid var(--bg-000);
+  background: var(--bg-300);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.kc-gobar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 420px;
+  height: 28px;
+  padding: 0 10px;
+  border: var(--hairline);
+  background: var(--bg-000);
+  box-shadow: var(--recess);
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-  white-space: nowrap;
+  font: var(--text-data) var(--font-lcd);
+  letter-spacing: 0.04em;
+  text-align: left;
   cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
 }
-.kc-service-led {
-  display: inline-flex;
-}
-.kc-service-status + .kc-sound-toggle {
-  margin-left: 4px;
-}
-.kc-service-status:hover {
-  background: rgba(255, 255, 255, 0.05);
+.kc-gobar:hover {
   color: var(--ink-100);
 }
-.kc-service-status:focus-visible {
+.kc-gobar:focus-visible {
+  outline: 0;
+  border-color: var(--signal-orange-dim);
+  box-shadow:
+    var(--recess),
+    0 0 0 2px color-mix(in srgb, var(--signal-orange) 25%, transparent);
+}
+.kc-gobar-prompt {
+  color: var(--signal-orange);
+}
+.kc-gobar-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+.kc-status-segments {
+  display: flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 28px;
+  margin-left: auto;
+}
+.kc-status-slot {
+  display: flex;
+  min-width: 0;
+}
+.kc-status-slot + .kc-status-slot {
+  margin-left: -6px;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+}
+.kc-status-slot.is-a {
+  background: var(--bg-400);
+}
+.kc-status-slot.is-b {
+  background: var(--bg-200);
+}
+.kc-status-seg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+button.kc-status-seg {
+  cursor: pointer;
+}
+button.kc-status-seg:hover,
+button.kc-status-seg[data-popup-open] {
+  background: rgba(255, 255, 255, 0.05);
+}
+button.kc-status-seg:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+  outline-offset: -2px;
+}
+.kc-status-led {
+  display: inline-flex;
+}
+.kc-status-key {
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-dot);
+  letter-spacing: 0.08em;
+}
+.kc-status-val {
+  color: var(--ink-100);
+}
+.kc-status-clock {
+  flex: none;
+  padding: 0 4px 0 12px;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-lcd);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+/* 窄屏：先收点阵键名（灯和值还在，名字在无障碍名里），再收时钟；GO Bar 在剩下的宽度里缩。 */
+@media (max-width: 760px) {
+  .kc-status-key {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .kc-status-clock {
+    display: none;
+  }
 }
 /* 顶栏上的交易锁与待确认订单（决策记录 0016）：锁上时是红色小牌子；待确认（Agent 想做的事）有的时候才出现，琥珀色。排在提示音开关的右边。 */
 .kc-trade-lock,

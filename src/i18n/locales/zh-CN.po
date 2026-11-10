@@ -270,12 +270,6 @@ msgstr "{0}，稍后自动重连"
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
 
-#. placeholder {0}: row.name
-#. placeholder {1}: row.text
-#: src/shell/LocalServiceStatus.tsx
-msgid "{0}：{1}，打开设置"
-msgstr "{0}：{1}，打开设置"
-
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
 msgid "{0}。点「重新检查」重新连接。"
@@ -5000,6 +4994,10 @@ msgstr "回放"
 msgid "回放"
 msgstr "回放"
 
+#: src/shell/ReplaySegment.tsx
+msgid "回放：{value}"
+msgstr "回放：{value}"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.replayStep.name"
@@ -6976,6 +6974,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 msgid "搜索：纽约、new york、北美东部、UTC+8"
 msgstr "搜索：纽约、new york、北美东部、UTC+8"
 
+#: src/shell/GoBarButton.tsx
+msgid "搜索命令"
+msgstr "搜索命令"
+
 #: src/shell/SymbolSearch.tsx
 msgid "搜索品种"
 msgstr "搜索品种"
@@ -7018,6 +7020,11 @@ msgstr "撤销"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.undo.name"
 msgstr "撤销"
+
+#. placeholder {0}: replay.speed
+#: src/shell/ReplaySegment.tsx
+msgid "播放 {0} 步/秒"
+msgstr "播放 {0} 步/秒"
 
 #: src/shell/MyStuff.tsx
 msgid "操作"
@@ -7529,6 +7536,10 @@ msgstr "显示时区"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.paused"
+msgstr "暂停"
+
+#: src/shell/ReplaySegment.tsx
+msgid "暂停"
 msgstr "暂停"
 
 #. js-lingui-explicit-id
@@ -8964,6 +8975,10 @@ msgstr "状态：无"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.unknown"
 msgstr "状态未知"
+
+#: src/shell/StatusBar.tsx
+msgid "状态栏"
+msgstr "状态栏"
 
 #: src/shell/ConnectionForm.tsx
 msgid "环境"
@@ -11165,7 +11180,6 @@ msgstr "连亏阈值"
 #: src/logging/log.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionsDialog.tsx
-#: src/shell/LocalServiceStatus.tsx
 #: src/shell/MainMenu.tsx
 msgid "连接"
 msgstr "连接"
