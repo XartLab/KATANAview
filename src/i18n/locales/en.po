@@ -9533,6 +9533,11 @@ msgstr "For translators: turns on a \"Message IDs\" option in the interface lang
 msgid "给成交 {id} 写备注"
 msgstr "Add a note to trade {id}"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.flag.name"
+msgstr "Flag or unflag the selected instruments"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "Green up, red down"

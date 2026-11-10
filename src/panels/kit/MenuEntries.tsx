@@ -14,6 +14,26 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
     <>
       {entries.map((entry, index) => {
         if (entry.type === 'separator') return <Menu.Separator key={index} className="k-pop-sep" />
+        if (entry.type === 'swatches')
+          return (
+            <div key={index} className="kc-menu-swatches" role="group" aria-label={entry.label}>
+              <div className="kc-menu-swatches-head">
+                <span>{entry.label}</span>
+                {entry.keys && <Keys combo={entry.keys} />}
+              </div>
+              <div className="kc-menu-swatches-row">
+                {entry.options.map((option) => (
+                  <Menu.Item
+                    key={option.label}
+                    className={`kc-menu-swatch ${option.className}${option.checked ? ' is-on' : ''}`}
+                    aria-label={option.label}
+                    title={option.label}
+                    onClick={option.onSelect}
+                  />
+                ))}
+              </div>
+            </div>
+          )
         // 带收藏星的行：行本身照常画（去掉星再走一遍），右边加一颗星；点星不选这一行、不关菜单。
         if (entry.favorite) {
           const { favorite, ...row } = entry

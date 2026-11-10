@@ -5169,3 +5169,32 @@ button.kc-object-name:hover {
   height: 14px;
   fill: currentColor;
 }
+/* 菜单里的一行色点（自选右键的旗标）：标题一行，下面一排圆点，选中的那个有一圈。圆点 14px、间隔 12px 是从 TradingView 菜单截图上量的。 */
+.kc-menu-swatches {
+  padding: var(--space-dense) var(--space-3) var(--space-2);
+}
+.kc-menu-swatches-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-menu-swatches-row {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.kc-menu-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+.kc-menu-swatch.is-on,
+.kc-menu-swatch[data-highlighted] {
+  outline: 2px solid var(--ink-100);
+}

@@ -9533,6 +9533,11 @@ msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.watchlist.flag.name"
+msgstr "给所选品种插旗或摘旗"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "绿涨红跌"

@@ -259,6 +259,10 @@ msgstr "删除分组和其中 {count, plural, other {# 个品种}}"
 msgid "删除分组和其中品种"
 msgstr "删除分组和其中品种"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "加到列表"
+msgstr "加到列表"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "加密货币"
@@ -645,6 +649,11 @@ msgstr "新建列表…"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "旗标"
 msgstr "旗标"
+
+#. placeholder {0}: codeOf(refs[0])
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "旗标 {0}"
+msgstr "旗标 {0}"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"

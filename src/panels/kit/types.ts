@@ -331,6 +331,13 @@ export type MenuEntry =
       keys?: string
       favorite?: MenuFavorite
     }
+  | {
+      /** 一行色点，点一个就选（照 TradingView 自选右键菜单最上面的 Flag/Unflag：标题一行，下面一排七个色点）。 */
+      type: 'swatches'
+      label: string
+      keys?: string
+      options: readonly { label: string; className: string; checked: boolean; onSelect: () => void }[]
+    }
   | { type: 'separator' }
 
 export type ToolSpec = {

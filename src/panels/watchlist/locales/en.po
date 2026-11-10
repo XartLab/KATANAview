@@ -259,6 +259,10 @@ msgstr "Delete section and its {count, plural, one {# instrument} other {# instr
 msgid "删除分组和其中品种"
 msgstr "Delete section and its instruments"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "加到列表"
+msgstr "Add to list"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "Crypto"
@@ -645,6 +649,11 @@ msgstr "New list…"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "旗标"
 msgstr "Flag"
+
+#. placeholder {0}: codeOf(refs[0])
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "旗标 {0}"
+msgstr "Flag/Unflag {0}"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"

@@ -451,6 +451,13 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
       return
     }
+    if (action === 'watchlist.flag') {
+      // 照 TradingView 的 Alt+Enter（Flag/Unflag）：有旗就摘，没旗就插红旗（色点里的第一种）。
+      event.preventDefault()
+      const refs = targets()
+      if (refs.length) flag(refs, flagged(refs) === null ? FLAG_COLORS[0] : null)
+      return
+    }
     if (action === 'watchlist.nextSymbol') {
       event.preventDefault()
       const next = nextWrapping(order, cursor)
@@ -552,7 +559,48 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
     if (!result.ok) onMessage(result.message, true)
   }
-  const rowEntries = (refs: readonly string[]): MenuEntry[] => [
+  // 行的右键菜单，次序照 TradingView 自选（tradingview.com/chart，2026-11-11 实操右键一行）：最上面 Flag/Unflag 一行加七个色点，
+  // 然后 加到列表 ›、笔记，分隔线，添加分组、添加品种。它没有的（移到列表 / 分组、上下移、提醒、移除、在图上打开）排在后面。
+  // 「加到对比」没做：要给图表面板发动作，另算。
+  const rowEntries = (refs: readonly string[]): MenuEntry[] => {
+    const all = rowEntriesAll(refs)
+    const pick = (label: string): MenuEntry[] =>
+      all.filter((entry) => (entry.type === 'item' || entry.type === 'submenu') && entry.label === label)
+    const current = flagged(refs)
+    return [
+      {
+        type: 'swatches',
+        label: refs.length === 1 ? t`旗标 ${codeOf(refs[0])}` : t`旗标`,
+        keys: hotkeyKeys('watchlist.flag'),
+        options: FLAG_COLORS.map((color) => ({
+          label: flagName(color),
+          className: `is-flag-${color}`,
+          checked: current === color,
+          // 再点已有的那种颜色就摘掉（Flag/Unflag）。
+          onSelect: () => flag(refs, current === color ? null : color),
+        })),
+      },
+      { type: 'separator' },
+      ...pick(t`复制到列表`).map((entry): MenuEntry =>
+        entry.type === 'submenu' ? { ...entry, label: t`加到列表` } : entry,
+      ),
+      ...pick(t`笔记…`),
+      ...pick(t`添加提醒…`),
+      { type: 'separator' },
+      ...pick(t`在上面加分组`),
+      { type: 'item', label: t`添加品种…`, onSelect: onAdd },
+      { type: 'separator' },
+      ...pick(t`移到列表`),
+      ...pick(t`移到分组`),
+      ...pick(t`上移一行`),
+      ...pick(t`下移一行`),
+      ...pick(t`在图上打开`),
+      { type: 'separator' },
+      ...all.filter((entry) => entry.type === 'item' && entry.keys === hotkeyKeys('watchlist.remove')),
+    ]
+  }
+  const codeOf = (ref: string) => groups.flatMap((group) => group.rows).find((row) => row.ref === ref)?.code ?? ref
+  const rowEntriesAll = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
       label: t`在图上打开`,

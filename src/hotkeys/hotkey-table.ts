@@ -627,6 +627,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Space'],
   },
+  // 照 TradingView 自选右键菜单的 Flag/Unflag（Alt + Enter，tradingview.com/chart，2026-11-11 实操）。
+  {
+    id: 'watchlist.flag',
+    title: () => i18n._({ id: 'hotkey.watchlist.flag.name', message: '给所选品种插旗或摘旗' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Alt+Enter'],
+  },
   {
     id: 'watchlist.openLists',
     title: () => i18n._({ id: 'hotkey.watchlist.openLists.name', message: '打开列表管理' }),
