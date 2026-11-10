@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Panel settings open in a centred, draggable window.** The settings sidebar is replaced by a window in the middle of the screen with every category listed on the left, a search box, a template menu and a description line that explains the setting you point at. Changes still apply to the chart as you make them; Cancel, the close button and Esc put everything back as it was when you opened the window, and OK keeps your changes. Chart settings are regrouped as Symbol, Status line, Scales, Canvas, Trading, Alerts, Events, Footprint, TPO, Order Flow and Drawings, the old Pane and Source pages are folded into them, every setting has a one-sentence explanation, and body, border and wick colours sit on one row with up and down swatches."
+time: 2026-11-11T10:00:00Z
