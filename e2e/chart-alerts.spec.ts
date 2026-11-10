@@ -124,6 +124,9 @@ test('chart-alert-line', async ({ page }) => {
   const price = moved.find((item) => item.id === ids[0])!.price
   expect(price).toBeGreaterThan(level)
   expect(moved.find((item) => item.id === ids[1])!.price).toBe(stopped)
+  // 双击按线上一帧画在哪里命中（price-line 的 drawnAt，容差 4px），拖动每步 5px：等线画到松手的价再双击，
+  // 不然机器忙、松手后的那一帧还没画时会双击在命中区外（CI 上 dblclick 后 dialogs 一直是空的）
+  await lineDrawn(page, price)
   const now = await pagePoint(page, price)
   await page.mouse.dblclick(now.x, now.y)
   await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id: ids[0] }])
@@ -163,6 +166,8 @@ test('chart-alert-channel', async ({ page }) => {
   const alert = await page.evaluate((key) => window.panelHarness.alerts().alerts.find((item) => item.id === key)!, id)
   expect(alert.upper).toBeGreaterThan(upper)
   expect(alert.price).toBe(lower)
+  // 同上：等上沿画到松手的价再双击
+  await lineDrawn(page, alert.upper!)
   const now = await pagePoint(page, alert.upper!)
   await page.mouse.dblclick(now.x, now.y)
   await expect.poll(() => dialogs(page)).toEqual([{ type: 'alert', id }])
