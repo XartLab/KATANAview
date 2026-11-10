@@ -5098,9 +5098,9 @@ button.kc-object-name:hover {
   min-height: 0;
   outline: 0;
 }
-/* 标准行悬停时报价往左让出移除钮的位置（28px = 钮 20 + 间隔 8），免得 × 压在价上。 */
+/* 标准行悬停时报价往左让出移除钮的位置（钮 20px，取刻度里够用的 32），免得 × 压在价上。 */
 .kc-wl-row.is-card:hover .kc-wl-card-quote {
-  padding-right: 28px;
+  padding-right: var(--space-8);
 }
 /* 列表名下面的快捷按钮（收藏的列表、旗标列表）与标准行上面的排序行：照 TradingView 自选面板头（用户 2026-11-11 的截图）。
    圆钮 24px、间隔 6px 是从截图上量的。 */

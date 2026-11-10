@@ -215,7 +215,7 @@ msgstr "List: {currentName}"
 
 #: src/panels/watchlist/WatchlistQuickBar.tsx
 msgid "列表：{name}"
-msgstr ""
+msgstr "List: {name}"
 
 #: src/panels/watchlist/spec.tsx
 msgid "列表…"
