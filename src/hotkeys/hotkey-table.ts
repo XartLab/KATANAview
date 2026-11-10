@@ -627,6 +627,14 @@ const ENTRIES = [
     scope: 'watchlist',
     keys: ['Alt+Enter'],
   },
+  // 空格看下一个品种（照 TradingView 自选的 Space，#884）：键盘所在的行往下挪一行并在图上打开，同上下键。
+  {
+    id: 'watchlist.next',
+    title: () => i18n._({ id: 'hotkey.watchlist.next.name', message: '看下一个品种' }),
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Space'],
+  },
   // 手动排顺序（#704）：照 OpenMarket 自选的 Alt+Up / Alt+Down 与 WAI-ARIA APG 的 Rearrangeable Listbox（2026-10-26 读）。
   {
     id: 'watchlist.moveUp',

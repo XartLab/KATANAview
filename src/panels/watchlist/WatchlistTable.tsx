@@ -479,9 +479,13 @@ export function WatchlistTable({
       return
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
-      event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
-    ]
+    // 空格同下箭头：看下一个品种（TradingView 自选的 Space）。
+    const step =
+      action === 'watchlist.next'
+        ? 'down'
+        : ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
+            event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
+          ]
     if (step) {
       event.preventDefault()
       const next = moveCursor(order, cursor, step)
