@@ -88,3 +88,25 @@ test('watchlist-name-menu Shift+W 和「打开列表…」都打开管理窗', a
   await page.keyboard.press('Shift+W')
   await expect(dialog).toBeVisible()
 })
+
+test('watchlist-row-remove 行悬停出 × 移除钮，点了只移这一行', async ({ page }) => {
+  await open(page)
+  const second = rows(page).filter({ hasText: 'SIM2' })
+  const remove = second.getByRole('button', { name: /^从列表移除：SIM2/ })
+  // 没悬停时看不见；悬停这一行才出，别的行不出。
+  await expect(remove).toHaveCSS('opacity', '0')
+  await second.hover()
+  await expect(remove).toHaveCSS('opacity', '1')
+  const box = (await remove.boundingBox())!
+  expect(box.width).toBeGreaterThan(10)
+  expect(box.height).toBeGreaterThan(10)
+  await expect(
+    rows(page)
+      .filter({ hasText: 'SIM3' })
+      .getByRole('button', { name: /^从列表移除/ }),
+  ).toHaveCSS('opacity', '0')
+  await remove.click()
+  await expect(rows(page)).toHaveCount(3)
+  await expect(rows(page).filter({ hasText: 'SIM2' })).toHaveCount(0)
+  await expect(rows(page).filter({ hasText: 'SIM1' })).toHaveCount(1)
+})

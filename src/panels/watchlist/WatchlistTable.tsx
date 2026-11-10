@@ -7,7 +7,7 @@ import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { Bell, Flag, StickyNote } from 'lucide-react'
+import { Bell, Flag, StickyNote, X } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
@@ -831,6 +831,22 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                   </span>
                   {comfortable && <small>{venue ? translateText(venue.name) : (row.venue ?? '')}</small>}
                 </span>
+                {/* 悬停出的移除钮（照 TradingView 自选行悬停的 ×，tradingview.com/chart，2026-11-11 实操）：相对整行绝对定位，不占列；
+                    只移这一行。键盘走 Delete，所以不进 Tab 顺序。 */}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className="kc-wl-remove"
+                  aria-label={t`从列表移除：${row.code}`}
+                  title={t({ message: '从列表移除', context: 'tooltip' })}
+                  draggable={false}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    remove([row.ref])
+                  }}
+                >
+                  <X aria-hidden="true" />
+                </button>
               </div>
             )
           }
