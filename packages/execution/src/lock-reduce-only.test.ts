@@ -293,3 +293,28 @@ describe('订单先落盘再发出', () => {
     expect(env.spy.calls.submit).toHaveLength(3)
   })
 })
+
+// 按方向、按类型撤（#1732 F7，ATAS 的 Cancel Bids / Cancel Asks 与热键 Cancel limit / Cancel stop）：不锁的时候
+describe('批量撤单的过滤', () => {
+  it('只撤买单 / 卖单；只撤限价单 / 止损单（含止损限价）；不给过滤是全撤', async () => {
+    const env = await withLong()
+    const live = () =>
+      orders(env.ledger)
+        .filter((o) => o.state === 'working')
+        .map((o) => `${o.side}:${o.type}`)
+        .sort()
+    idOf(env.gateway.place(limit(env.account, 'buy', '1', '90'), 'ui'))
+    idOf(env.gateway.place(limit(env.account, 'buy', '1', '91'), 'ui'))
+    idOf(env.gateway.place(limit(env.account, 'sell', '1', '120'), 'ui'))
+    idOf(env.gateway.place(req(env.account, 'sell', '1', { type: 'stop', stopPrice: '80' }), 'ui'))
+    idOf(env.gateway.place(req(env.account, 'buy', '1', { type: 'stop_limit', stopPrice: '130', price: '131' }), 'ui'))
+    expect(env.gateway.cancelAll(env.account, PERP, 'ui', { side: 'buy', kind: 'limit' })).toMatchObject({ ok: true })
+    expect(live()).toEqual(['buy:stop_limit', 'sell:limit', 'sell:stop'])
+    expect(env.gateway.cancelAll(env.account, PERP, 'ui', { kind: 'stop' })).toMatchObject({ ok: true })
+    expect(live()).toEqual(['sell:limit'])
+    expect(env.gateway.cancelAll(env.account, PERP, 'ui', { side: 'buy' })).toMatchObject({ ok: true })
+    expect(live()).toEqual(['sell:limit'])
+    expect(env.gateway.cancelAll(env.account, PERP, 'ui')).toMatchObject({ ok: true })
+    expect(live()).toEqual([])
+  })
+})
