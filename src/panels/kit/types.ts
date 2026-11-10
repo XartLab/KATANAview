@@ -174,7 +174,7 @@ export type PanelAction =
   /**
    * 在图上打开 symbol（自选点一行、热门榜点一行，#1744）：面板在联动组里就是 symbol 动作（组里的图跟着换）；没联动就换这个工作区里
    * 最近聚焦过的图表（只有一张图就是它），一张图都没有失败。最近聚焦过的图表是视图状态，不存档。照 TradingView：点自选里的一行，当前图表换成那个品种
-   * （出处待核对：未读到 TradingView 自选帮助页）。
+   * （出处：tradingview.com/chart，2026-11-11 实操）。
    */
   | { type: 'openSymbol'; symbol: string }
   /**

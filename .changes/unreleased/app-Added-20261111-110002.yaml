@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**More watchlist moves from TradingView.** Press Space in the watchlist to put the chart on the next symbol, wrapping from the last back to the first. The list-name menu now duplicates, renames, clears, creates and imports lists right there, and Open list… (Shift+W) opens the full list manager. Hover a row to get an × that removes just that row. The watchlist settings gain Group by: no grouping, your own sections, asset class or exchange; the asset class and exchange headings are made automatically and read-only."
+time: 2026-11-11T11:00:02Z
