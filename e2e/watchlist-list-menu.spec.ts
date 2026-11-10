@@ -166,3 +166,37 @@ test('分组：按币种分出 CNY 与 USDT 两组，折叠、改回不分组', 
   await expect(sections).toHaveCount(0)
   await expect(rows(page)).toHaveCount(3)
 })
+
+// 分组标题行吸顶（照 TradingView 自选）：表滚下去以后，第一个分组的标题行仍停在列头正下方，不跟着滚走。
+test('分组标题行滚动时吸在列头下面', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: [
+      {
+        id: 'w-main',
+        name: '主力',
+        items: [
+          { type: 'section', id: 's1', name: '甲', collapsed: false },
+          ...['SIM1USDT-PERP.SIM', '004997.XSHE', '004998.XSHE', '605990.XSHG'].map((ref) => ({ type: 'symbol', ref })),
+          { type: 'section', id: 's2', name: '乙', collapsed: false },
+          { type: 'symbol', ref: 'SIM3USDT.SIM' },
+        ],
+        sort: null,
+      },
+    ],
+    width: 414,
+    height: 170,
+    toolbar: true,
+  })
+  const body = page.locator('.kc-wl-body')
+  await body.evaluate((node) => node.scrollTo(0, node.scrollHeight))
+  const place = await page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+    return { body: top('.kc-wl-body'), head: top('.kc-wl-head'), first: top('.kc-wl-section[data-section="s1"]') }
+  })
+  // 吸在列头下沿，且在可视区里；没有吸顶时它早滚到 body 上沿以外。
+  expect(Math.abs(place.first.top - place.head.bottom)).toBeLessThan(1)
+  expect(place.first.top).toBeGreaterThanOrEqual(place.body.top)
+})
