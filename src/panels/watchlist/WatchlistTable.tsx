@@ -704,7 +704,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   ]
   // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
   const template = columns
-    .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
+    // 照 TradingView 自选（tradingview.com/chart，2026-11-11 实操）：品种一列吃掉剩下的宽度，数值列只占内容的宽、靠右挤在一起，
+    // 不按比例摊开。最小宽 120 / 72 是原来 140 / 76 收窄的，原型定的，待用户看过。
+    .map((column) => (column.id === 'symbol' ? 'minmax(120px, 1fr)' : 'minmax(72px, max-content)'))
     .join(' ')
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
@@ -770,7 +772,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {row.base ? (
-                      <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                      <AssetIcon base={row.base} size={comfortable ? 22 : 18} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}

@@ -29,7 +29,8 @@ const fields: FieldSpec[] = [
     label: msg`行距`,
     tab: 'table',
     type: 'enum',
-    default: 'comfortable',
+    // 默认紧凑（一行一个品种）：TradingView 自选就是单行（tradingview.com/chart，2026-11-11 实操）。
+    default: 'compact',
     options: [
       ['comfortable', msg`宽松`],
       ['compact', msg`紧凑`],

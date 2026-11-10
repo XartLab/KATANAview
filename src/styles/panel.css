@@ -2950,8 +2950,9 @@ button.kc-object-name:hover {
   outline: none;
   --wl-row: 40px;
 }
+/* 紧凑行 30px：TradingView 自选一行 30px（tradingview.com/chart 截图上量的，2026-11-11）。 */
 .kc-wl-grid.is-compact {
-  --wl-row: 26px;
+  --wl-row: 30px;
 }
 .kc-wl-head,
 .kc-wl-row,
