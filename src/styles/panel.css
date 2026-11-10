@@ -3307,9 +3307,18 @@ button.kc-object-name:hover {
   height: var(--row-base);
   cursor: pointer;
   user-select: none;
+  /* 吸顶（照 TradingView 自选：滚动时分组标题行停在顶上）；盖在下面滚过的行上，所以要实底。 */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-100);
+}
+/* 列头在时标题行停在列头下面（列头高 26）。 */
+.kc-wl-head:not([hidden]) ~ .kc-wl-section {
+  top: 26px;
 }
 .kc-wl-section:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), var(--bg-100);
 }
 .kc-wl-section-cell,
 .kc-wl-section-num {
