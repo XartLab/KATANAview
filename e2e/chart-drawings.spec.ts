@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
 import { computeStudy, studyDef } from '../packages/chart/src/studies/registry'
+import { menuSettled } from './menu-settled'
 import './source-locale'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
 import {
@@ -417,6 +418,8 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
       .getByRole('button', { name: new RegExp(`^${escape(group.title())}：`) })
       .first()
       .hover()
+    // 菜单放完入场动画再点（menu-settled.ts 写了为什么）
+    await menuSettled(page.getByRole('menu', { name: group.title() }))
     await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(page.locator('.kc-chart-armed')).toContainText(hintOf(spec))
