@@ -40,17 +40,33 @@ describe('inheritedLink', () => {
     expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'A', symbol: null })
   })
 
-  it('当前页签不联动、格子是空的、格子或工作区不存在：不联动，品种为空', () => {
-    const state = withWidgets([widget('a', null, 'X.SIM')], [])
+  it('格子或工作区不存在：不联动，品种为空', () => {
+    const state = withWidgets([widget('a', 'A', 'X.SIM')], [])
     const none = { group: null, symbol: null }
-    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual(none)
-    expect(inheritedLink(state, state.activeWorkspaceId, 'p2')).toEqual(none)
     expect(inheritedLink(state, state.activeWorkspaceId, 'nope')).toEqual(none)
     expect(inheritedLink(state, 'nope', 'p1')).toEqual(none)
   })
 
+  it('给不出组、工作区里没有任何面板在组里：进 A，品种为空（空格子也一样）', () => {
+    const state = withWidgets([widget('a', null, 'X.SIM')], [])
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'A', symbol: null })
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p2')).toEqual({ group: 'A', symbol: null })
+  })
+
+  it('给不出组、在组的面板都在同一个组：进那个组，取组眼下的品种', () => {
+    const state = withWidgets([widget('a', 'B', 'X.SIM'), widget('b', 'B', null)], [])
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p2')).toEqual({ group: 'B', symbol: 'X.SIM' })
+  })
+
+  it('给不出组、工作区里有两个以上的组：不联动', () => {
+    const state = withWidgets([widget('a', 'A', 'X.SIM')], [widget('b', 'B', 'Y.SIM'), widget('c', null, null)])
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p2')).toEqual({ group: 'B', symbol: 'Y.SIM' })
+    const crowded = withWidgets([widget('a', 'A', 'X.SIM'), widget('d', null, null)], [widget('b', 'B', 'Y.SIM')], 1)
+    expect(inheritedLink(crowded, crowded.activeWorkspaceId, 'p1')).toEqual({ group: null, symbol: null })
+  })
+
   it('取的是当前页签，不是格子里别的页签', () => {
-    const state = withWidgets([widget('a', 'A', 'X.SIM'), widget('b', null, 'Z.SIM')], [], 1)
-    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: null, symbol: null })
+    const state = withWidgets([widget('a', 'A', 'X.SIM'), widget('b', 'B', 'Z.SIM')], [], 1)
+    expect(inheritedLink(state, state.activeWorkspaceId, 'p1')).toEqual({ group: 'B', symbol: 'Z.SIM' })
   })
 })

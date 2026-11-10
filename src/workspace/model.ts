@@ -457,8 +457,11 @@ export function addPaneWidget(
 
 /**
  * 新开的面板加进 paneId 那一格时的联动：跟那一格当前页签的联动组走，并取这个组眼下的品种（照 TradingView：同一布局里新开的面板跟着当前品种；
- * 照 ATAS：新窗口加进已有的联动组就跟组里的品种，Linked Windows）。那一格当前页签没在联动组里、或工作区里没有这个组，就不联动、品种为空（不画假数据）。
- * 组的品种以那个页签自己的为准；它没有品种时取同组里第一个有品种的面板。
+ * 照 ATAS：新窗口加进已有的联动组就跟组里的品种，Linked Windows）。组的品种以那个页签自己的为准；它没有品种时取同组里第一个有品种的面板。
+ *
+ * 那一格给不出组（空格子、或当前页签没联动）时按工作区里组的情况回退（#1744，用户 2026-11-11 定：自选点一行就要能换图，不能先让人去找「联动组」）：
+ * 工作区里没有任何面板在组里 → 进 A，品种为空；在组的面板都在同一个组 → 进那个组；有两个以上的组 → 不联动，猜不出要哪个。
+ * 格子或工作区不存在时不联动、品种为空（不画假数据）。
  */
 export function inheritedLink(
   state: WorkspaceState,
@@ -468,14 +471,16 @@ export function inheritedLink(
   const none = { group: null, symbol: null }
   const layout = state.workspaces.find((item) => item.id === workspaceId)?.layout
   const pane = layout?.panes.find((item) => item.id === paneId)
-  const active = pane?.widgets[pane.activeWidgetIndex]
-  if (!layout || !active || active.group === null) return none
-  const symbol =
-    active.symbol ??
-    layout.panes.flatMap((item) => item.widgets).find((item) => item.group === active.group && item.symbol !== null)
-      ?.symbol ??
-    null
-  return { group: active.group, symbol }
+  if (!layout || !pane) return none
+  const widgets = layout.panes.flatMap((item) => item.widgets)
+  const symbolOf = (group: LinkGroup, own: string | null) =>
+    own ?? widgets.find((item) => item.group === group && item.symbol !== null)?.symbol ?? null
+  const active = pane.widgets[pane.activeWidgetIndex]
+  if (active && active.group !== null) return { group: active.group, symbol: symbolOf(active.group, active.symbol) }
+  const groups = [...new Set(widgets.flatMap((item) => (item.group === null ? [] : [item.group])))]
+  if (groups.length === 0) return { group: 'A', symbol: null }
+  if (groups.length === 1) return { group: groups[0], symbol: symbolOf(groups[0], null) }
+  return none
 }
 
 /**
