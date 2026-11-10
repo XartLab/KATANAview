@@ -4,7 +4,7 @@ import { newConnection, openSourceIds, withSourceOn, type Connection } from '../
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { I18nProvider } from '@lingui/react'
 import { createRoot } from 'react-dom/client'
 import { activateLocale, i18n } from '../../src/i18n/i18n'
@@ -111,8 +111,8 @@ import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../sr
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { AlertToasts } from '../../src/shell/AlertToasts'
-import { DockLayout } from '../../src/panels/kit/DockLayout'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
+import { SettingsWindow } from '../../src/panels/kit/SettingsWindow'
+import { nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
@@ -153,7 +153,7 @@ import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
 // toasts=on：挂上外壳的告警弹出提示（AlertToasts，跟应用里同一个组件），读写的是测试台里扮演 Agent 的那个控制器的告警与告警设置
 // （panelHarness.toastPrefs 改设置、fireAlert 建一条告警并记一次触发）。
-// settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
+// settingsWindow=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的开出设置窗（跟应用里同一个组件 SettingsWindow），不开时什么也不做。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真（或是面板 id 的列表）时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
@@ -179,7 +179,7 @@ const connections =
 const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
-const showSettings = params.get('settingsDock') === 'on'
+const showSettings = params.get('settingsWindow') === 'on'
 const showToasts = params.get('toasts') === 'on'
 // 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
 // 运行中用 panelHarness.setDisplayZone。
@@ -563,6 +563,7 @@ const host: PanelHost = {
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  setAlertPrefs: (patch) => setPrefs({ alertPrefs: decodeAlertPrefs({ ...store.state.prefs.alertPrefs, ...patch }) }),
   setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
@@ -762,9 +763,8 @@ function Harness({ init }: { init: PanelInit }) {
   })
   const [dialog, setDialog] = useState<{ name: string; params: unknown } | null>(null)
   const [search, setSearch] = useState<Extract<ShellDialog, { type: 'instruments' }> | null>(null)
-  /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
+  /** 设置窗看哪一页（null 是关着）；跟应用里 store 的 settingsWindow 一样。 */
   const [dockTarget, setDockTarget] = useState<string | null>(null)
-  const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
   const sync = useSelector(syncStore)
   const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
   const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
@@ -843,7 +843,6 @@ function Harness({ init }: { init: PanelInit }) {
     kind: init.kind,
     symbol: state.symbol,
     group: init.group,
-    ...(dockWidth === undefined ? {} : { dockWidth }),
     ...(drawings ? { drawings } : {}),
     config: {
       settings: state.settings,
@@ -854,15 +853,13 @@ function Harness({ init }: { init: PanelInit }) {
     },
   }
   const docked = showSettings && init.id === 'harness'
+  const mainRef = useRef<HTMLDivElement>(null)
   const dispatch: PanelContext['dispatch'] = (action) => {
-    // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
-    if (action.type === 'settings' || action.type === 'settingsWidth') {
+    // 设置窗的开关是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
+    if (action.type === 'settings') {
       if (!docked) return { ok: true }
-      if (action.type === 'settingsWidth') setDockWidth(clampDockWidth(action.width))
-      else {
-        const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
-        setDockTarget((current) => nextSettingsTarget(objects, current, action))
-      }
+      const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
+      setDockTarget((current) => nextSettingsTarget(objects, current, action))
       return { ok: true }
     }
     actions.push(action)
@@ -949,7 +946,7 @@ function Harness({ init }: { init: PanelInit }) {
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
+    settingsWindow: docked && dockTarget !== null ? { target: dockTarget } : null,
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {
@@ -982,12 +979,11 @@ function Harness({ init }: { init: PanelInit }) {
           <PanelToolbar ctx={ctx} />
         </header>
       )}
-      {docked ? (
-        <DockLayout ctx={ctx} panelName={panelName(init.kind)}>
-          {body}
-        </DockLayout>
-      ) : (
-        body
+      <div ref={mainRef} className="kc-panel-main" tabIndex={-1}>
+        {body}
+      </div>
+      {docked && dockTarget !== null && (
+        <SettingsWindow ctx={ctx} panelName={panelName(init.kind)} returnFocus={() => mainRef.current} />
       )}
       {Dialog && <Dialog ctx={ctx} open params={dialog?.params} onClose={() => setDialog(null)} />}
       {showSearch && init.id === 'harness' && (

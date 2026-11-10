@@ -83,7 +83,7 @@ test('indicator-pivot-points：P、R1、S1 画在价位上，换算法后挪到�
     width: 1200,
     height: 600,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
     settings: { timeframe: 'M15' },
     layers: [{ id: 'pv', ref: 'pivots', hidden: false }],
   })

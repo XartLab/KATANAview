@@ -8,7 +8,7 @@ import { openPanel, openSettingsTab } from './support'
 test.use({ viewport: { width: 1400, height: 700 } })
 
 test('市场深度：设置窗里价位合并与数量小数位写「自动」，不显示 0 和 -1', async ({ page }) => {
-  await openPanel(page, { kind: 'dom', width: 1400, height: 700, toolbar: true, settingsDock: true })
+  await openPanel(page, { kind: 'dom', width: 1400, height: 700, toolbar: true, settingsWindow: true })
   await expect(page.locator('.kc-dom-rows')).toHaveAccessibleDescription(/买一 /, { timeout: 10_000 })
   await page.locator('.kc-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '显示')

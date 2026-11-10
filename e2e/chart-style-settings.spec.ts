@@ -618,7 +618,7 @@ test('chart-settings-volume-colors', async ({ page }) => {
 // —— OpenMarket C62：品种图例的齿轮、设置栏里的新项 ——
 
 test('chart-settings-legend-gear-opens-style-page', async ({ page }) => {
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1200, height: 600, toolbar: true, settingsDock: true })
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1200, height: 600, toolbar: true, settingsWindow: true })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
   await expect(page.locator('.kc-dock')).toHaveCount(0)
   const row = page.locator('.kc-legend-row.is-symbol')

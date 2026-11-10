@@ -2,7 +2,7 @@
 import { textOf, textOptions, type Text } from '../../i18n/text'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { Account } from '@katanaview/ledger'
 import { rulesFor } from '@katanaview/market'
@@ -17,20 +17,26 @@ import { Toggle } from '../../ui/Toggle'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { PREF_FIELDS } from './pref-fields'
+import { SettingsHoverContext } from './settings-hover'
 import { accountChoices } from './position-accounts'
 import { usePanelSource, useResolvedSymbol } from './resolve-symbol'
 import {
   PANEL_OBJECT,
+  fieldRows,
   resetLayerParams,
+  rowMatches,
+  visibleFields,
+  type FieldRow,
   type SettingsGroup,
   type SettingsObject,
   type SettingsTab,
 } from './settings-model'
 import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
 
-// 设置栏的内容（#352）：一个图层的一页，或面板本体的一个页签。外壳（标题、对象菜单、页签、关闭）在 SettingsDock。
-// 字段行照 OpenMarket 设置栏：名称加一行灰字说明在左，控件在右；改动即时生效，都走 ctx.dispatch，和 Agent 同一条通道。
-// 模板不在这里：在工具条的「模板」菜单与模板管理窗。
+// 设置窗的内容（#1745）：一个图层的一页，或面板本体的一个分类。外壳（标题、左边分类、搜索、底栏）在 SettingsWindow。
+// 字段行照 TradingView 设置窗：名称在左、控件在右，行里不放说明（说明在窗底的说明区，悬停或聚焦那一行时显示）；
+// 改动即时生效，都走 ctx.dispatch，和 Agent 同一条通道。模板在窗的左下角。
 
 /** 选项里带台账账户的下拉（持仓账户）：固定项在前，账户跟在后面；选着的账户后来归档了就还留着它的名字，不静默改成别的。 */
 function AccountSelect({
@@ -62,51 +68,72 @@ export function SettingsContent({
   object,
   tab,
   onTarget,
+  query = '',
 }: {
   ctx: PanelContext
   object: SettingsObject
   tab: SettingsTab | null
   onTarget: (target: string) => void
+  /** 搜索词：只画名称里有它的行，一组里一行也没有就连组名一起收起；没有设置项的页（列、工具条、未实装）不画。 */
+  query?: string
 }) {
   const { t } = useLingui()
   if (object.kind === 'layer') return <LayerPage ctx={ctx} object={object} onRemoved={() => onTarget(PANEL_OBJECT)} />
   if (!tab) return <PanelState tag={t`无设置`} title={t`这个面板没有可调的设置`} />
+  if (query.trim() !== '' && (tab.kind !== 'fields' || tab.placeholder)) return null
+  if (tab.placeholder) return <PanelState tag={t`未实装`} title={t`这一页的设置还没有做`} />
   if (tab.kind === 'columns') return <ColumnsSection ctx={ctx} />
   if (tab.kind === 'toolbar') return <ToolbarSection ctx={ctx} />
   return (
     <>
       {tab.groups.map((group) => (
-        <GroupBlock key={group.id} ctx={ctx} tab={tab} group={group} />
+        <GroupBlock key={group.id} ctx={ctx} tab={tab} group={group} query={query} />
       ))}
     </>
   )
 }
 
-function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; group: SettingsGroup }) {
+function GroupBlock({
+  ctx,
+  tab,
+  group,
+  query,
+}: {
+  ctx: PanelContext
+  tab: SettingsTab
+  group: SettingsGroup
+  query: string
+}) {
   const { t } = useLingui()
   const source = usePanelSource(ctx.instance.symbol, ctx.instance.id)
-  const fields = group.fields.filter((field) => field.needs !== 'adjust' || source?.adjust === true)
-  const overridden = group.fields.some((field) => field.key in ctx.instance.config.settings)
+  const shown = visibleFields(group.fields, ctx.settings).filter(
+    (field) => field.needs !== 'adjust' || source?.adjust === true,
+  )
+  const rows = fieldRows(shown).filter((row) => rowMatches(row, query))
+  if (rows.length === 0) return null
+  const resettable = group.fields.filter((field) => !field.pref)
+  const overridden = resettable.some((field) => field.key in ctx.instance.config.settings)
   const reset = () => {
     if (group.resetsTab) {
       ctx.dispatch({ type: 'resetTab', tab: tab.id })
       return
     }
-    for (const field of group.fields) ctx.dispatch({ type: 'set', key: field.key, value: field.default })
+    for (const field of resettable) ctx.dispatch({ type: 'set', key: field.key, value: field.default })
   }
   // 页签只有一组时组名就是页签名，不重复写；分了几组的页签才写组名。
   const named = tab.groups.length > 1
+  const title = ctx.spec.groupTitle?.(group.source, ctx.settings) ?? group.name
   return (
     <div className="kc-settings-section" data-section={group.id}>
       <div className="kc-settings-section-head">
-        <span className="k-label">{named ? group.name : ''}</span>
+        <span className="k-label">{named ? title : ''}</span>
         <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
           <RotateCcw />
           {t`重置`}
         </button>
       </div>
-      {fields.map((field) => (
-        <FieldRow key={field.key} ctx={ctx} field={field} />
+      {rows.map((row) => (
+        <FieldRow key={row.field.key} ctx={ctx} row={row} />
       ))}
     </div>
   )
@@ -255,11 +282,14 @@ function LayerInputRow({
   )
 }
 
-/** 数字框与下拉在设置栏里的宽度（栏默认 280px，去掉两侧 16px 的边距还剩 248px，名称占一半左右）。 */
-const FIELD_NUMBER_WIDTH = 96
-const FIELD_SELECT_WIDTH = 132
-/** 选项名长的下拉（半数以上字放不进 132px 的触发器）改成名称在上、下拉占满一行。 */
-const isWide = (options: readonly (readonly [string, Text])[]) => options.some(([, text]) => textOf(text).length > 9)
+/**
+ * 数字框与下拉在设置窗里的宽度。窗宽 920（原型定的，待用户看过）减去左边分类 208、内容区两侧边距各 24，剩约 664px，名称占左边，
+ * 控件列取 200 / 120。这两个数没有组件卡出处，凭眼睛定，待用户看过。
+ */
+const FIELD_NUMBER_WIDTH = 120
+const FIELD_SELECT_WIDTH = 200
+/** 选项名长的下拉（半数以上字放不进 200px 的触发器）改成名称在上、下拉占满一行。 */
+const isWide = (options: readonly (readonly [string, Text])[]) => options.some(([, text]) => textOf(text).length > 14)
 
 /** 改过的项名称后面的小图标：把这一项改回默认。 */
 function ResetItem({ onClick }: { onClick: () => void }) {
@@ -271,15 +301,15 @@ function ResetItem({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** 全局设置的开关：值在个人偏好里，所有带这个字段的面板共用。 */
-function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
+/** 全局设置的开关：值在个人偏好里，所有带这个字段的面板共用（怎么读写登记在 pref-fields.ts）。 */
+function PrefToggle({ pref, label }: { pref: NonNullable<FieldSpec['pref']>; label: string }) {
   const host = usePanelHost()
-  const on = useSelector(host.store, (state) => state.prefs[pref])
-  return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
+  const on = useSelector(host.store, (state) => PREF_FIELDS[pref].read(state.prefs))
+  return <Toggle checked={on} onChange={(next) => PREF_FIELDS[pref].write(host, next)} label={label} />
 }
 
 /** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
-function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+function ConditionalFieldRow(props: { ctx: PanelContext; row: FieldRow }) {
   const resolved = useResolvedSymbol(props.ctx.instance.symbol)
   // 规则随日期变（新股前几天不设涨跌幅、风险警示换幅度）：打开设置时取一次就够。
   const [openedAt] = useState(() => Date.now())
@@ -288,16 +318,42 @@ function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
   return rules !== null && rules.priceLimitPercent !== null ? <FieldRowBody {...props} /> : null
 }
 
-function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
-  return props.field.requires ? <ConditionalFieldRow {...props} /> : <FieldRowBody {...props} />
+function FieldRow(props: { ctx: PanelContext; row: FieldRow }) {
+  return props.row.field.requires ? <ConditionalFieldRow {...props} /> : <FieldRowBody {...props} />
 }
 
-function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
+/** 涨、跌两个色块里的一个：留空是跟主题，色块上显示一个灰色占位。 */
+function ColorSwatch({
+  field,
+  value,
+  onValue,
+}: {
+  field: FieldSpec
+  value: unknown
+  onValue: (value: string) => void
+}) {
+  return (
+    <input
+      type="color"
+      aria-label={textOf(field.label)}
+      value={typeof value === 'string' && value ? value : '#808080'}
+      onChange={(event) => onValue(event.target.value)}
+    />
+  )
+}
+
+function FieldRowBody({ ctx, row }: { ctx: PanelContext; row: FieldRow }) {
   const { t } = useLingui()
+  const { field, partner } = row
   const label = textOf(field.label)
+  const rowName = field.rowLabel === undefined ? label : textOf(field.rowLabel)
   const value = ctx.settings[field.key]
-  const overridden = field.key in ctx.instance.config.settings
+  const overridden =
+    field.key in ctx.instance.config.settings || (partner !== undefined && partner.key in ctx.instance.config.settings)
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
+  const hover = useContext(SettingsHoverContext)
+  const tip = field.tip === undefined ? null : textOf(field.tip)
+  const report = () => hover({ name: rowName, tip })
   const blocked = ctx.spec.fieldBlocked?.(field.key, ctx) ?? null
   let control
   // 名称在上、控件占满下一行：控件宽（多选勾一排、文本框、选项名长的下拉）放不进右边那一列的。
@@ -391,7 +447,17 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       )
       break
     case 'color':
-      control = (
+      control = partner ? (
+        // 涨、跌两个色块一行（TradingView 的 Body / Borders / Wick 那样）；留空是跟主题。
+        <span className="kc-field-color is-pair">
+          <ColorSwatch field={field} value={value} onValue={set} />
+          <ColorSwatch
+            field={partner}
+            value={ctx.settings[partner.key]}
+            onValue={(next) => ctx.dispatch({ type: 'set', key: partner.key, value: next })}
+          />
+        </span>
+      ) : (
         <span className="kc-field-color">
           <span className="k-help">{value ? String(value) : t`主题色`}</span>
           <input
@@ -407,25 +473,28 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   return (
     <div
       className={`kc-field${stacked ? ' is-stacked' : ''}`}
-      title={field.tip === undefined ? undefined : textOf(field.tip)}
+      data-field={field.key}
+      onPointerEnter={report}
+      onFocusCapture={report}
     >
       <span className="kc-field-label">
         <span className="kc-field-name">
-          {label}
+          {rowName}
           {field.sync === 'interval' && (
             <small title={t({ message: `同一联动组的图表一起改（工作区同步开关里的「周期」）`, context: 'tooltip' })}>
               {t({ message: `联动组同步`, context: 'tooltip' })}
             </small>
           )}
         </span>
-        {overridden && (
-          <ResetItem onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })} />
+        {overridden && !field.pref && (
+          <ResetItem
+            onClick={() => {
+              ctx.dispatch({ type: 'set', key: field.key, value: field.default })
+              if (partner) ctx.dispatch({ type: 'set', key: partner.key, value: partner.default })
+            }}
+          />
         )}
-        {(blocked ?? field.hint) && (
-          <span className="kc-field-hint">
-            {blocked ?? (field.hint === undefined ? undefined : textOf(field.hint))}
-          </span>
-        )}
+        {blocked && <span className="kc-field-hint">{blocked}</span>}
       </span>
       <span className="kc-field-control">{control}</span>
     </div>

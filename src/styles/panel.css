@@ -477,170 +477,7 @@
   color: var(--ink-300);
 }
 
-/* 设置栏（#352）：停靠在面板右边，替掉原来的模态设置窗。结构与尺寸照 OpenMarket 设置栏（2026-10-17 读自它的截图）：标题带下拉、一排页签、
-   分组小标题、每项「名称 + 灰字说明」在左、控件在右。栏的底是 bg-400（比图表区高一级）：
-   --ink-300 的次要文字在这个底上只有 4.45:1，达不到 axe color-contrast 的 4.5:1，栏内把这一档取成 --ink-200（只换 token 的取值，栏外不受影响；
-   下拉、菜单挂在栏外，有自己的底）。 */
-.kc-dockhost {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-}
-/* 主体的容器跟 .kc-pane-content 一个样（竖向 flex、不撑破），主体怎么放进格子就怎么放进这里。 */
-.kc-dockhost-main {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  outline: 0;
-}
-.kc-dock {
-  --ink-300: var(--ink-200);
-  position: relative;
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--bg-400);
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
-  animation: kc-dock-in var(--dur-snappy) var(--ease-snappy);
-}
-/* 图表区域放不下并排（见 DockLayout）：栏浮在图上，盖住右边一截，带阴影。 */
-.kc-dock.is-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  box-shadow: var(--lift);
-}
-@keyframes kc-dock-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-.kc-dock-grip {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -4px;
-  z-index: 1;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-}
-.kc-dock-grip::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3px;
-  width: 2px;
-  background: transparent;
-  transition: background-color 0.12s;
-}
-.kc-dock-grip:hover::after,
-.kc-dock-grip:active::after,
-.kc-dock-grip:focus-visible::after {
-  background: rgba(255, 255, 255, 0.25);
-}
-.kc-dock-grip:focus-visible {
-  outline: 0;
-}
-.kc-dock-head {
-  display: flex;
-  flex: none;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 8px 6px 16px;
-}
-.kc-dock-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.kc-dock-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  margin: 0;
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-100);
-  text-align: left;
-  font: var(--text-body) var(--font-sans);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-}
-.kc-dock-title span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-dock-object {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 1.4;
-}
-.kc-dock-object-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-dock-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.kc-dock-dot.is-hidden {
-  opacity: 0.35;
-}
-/* 对象下拉：「主图 ⌄」，有 ⌄ 和悬停底色，一眼看得出能点（照 OpenMarket 设置栏标题下的对象选择） */
-.kc-dock-object.is-menu {
-  margin-left: -6px;
-  padding: 2px 4px 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-200);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 0.1s,
-    color 0.1s;
-}
-.kc-dock-object.is-menu:hover,
-.kc-dock-object.is-menu[data-popup-open] {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--ink-100);
-}
-.kc-dock-object.is-menu:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 0;
-}
-.kc-dock-object svg.lucide {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-/* 页签：一排文字，当前的下面一条线；放不下的整个收进右端的 ⌄ 菜单，不画被切掉一半的页签 */
+/* 画图设置窗（DrawingSettingsDialog）沿用的页签样式；面板设置窗的样式在 settings-window.css（#1745）。 */
 .kc-dock-tabs {
   position: relative;
   display: flex;
@@ -656,24 +493,6 @@
   gap: 16px;
   min-width: 0;
   overflow: hidden;
-}
-/* 量页签宽度用的影子（SettingsDock 的 Tabs）：字样跟页签一样，看不见、点不到 */
-.kc-dock-ghosts {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  gap: 16px;
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
-}
-.kc-dock-ghost {
-  flex: none;
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-  white-space: nowrap;
 }
 .kc-dock-tab {
   position: relative;
@@ -706,41 +525,6 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 3px;
-}
-.kc-dock-more {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-300);
-  cursor: pointer;
-}
-.kc-dock-more:hover,
-.kc-dock-more[data-popup-open] {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--ink-100);
-}
-.kc-dock-more:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-.kc-dock-more svg.lucide {
-  width: 14px;
-  height: 14px;
-}
-.kc-dock-content {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 0 16px 24px;
 }
 .kc-settings-section {
   padding-bottom: 4px;
@@ -782,7 +566,7 @@
   width: 11px;
   height: 11px;
 }
-.kc-dock .kc-panel-state {
+.kc-setwin .kc-panel-state {
   padding: 16px 0;
 }
 /* 字段行：名称（加一行灰字说明）在左，控件右对齐；名称占不下控件时（多选、文本框、选项名长的下拉）换成名称在上、控件占满下一行。
@@ -5086,4 +4870,14 @@ button.kc-object-name:hover {
 .kc-tm-actions svg.is-on {
   color: var(--signal-amber);
   fill: currentColor;
+}
+
+/* 面板主体的容器跟 .kc-pane-content 一个样（竖向 flex、不撑破），主体怎么放进格子就怎么放进这里。 */
+.kc-panel-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  outline: 0;
 }

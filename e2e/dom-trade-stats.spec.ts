@@ -64,7 +64,7 @@ async function inkByColumn(page: Page, names: readonly string[]): Promise<Record
 }
 
 test('市场深度：设置 › 列里打开价差内、穿卖一、穿买一，推一阵成交后三列里都画出了数字', async ({ page }) => {
-  await openPanel(page, { kind: 'dom', width: 1400, height: 700, toolbar: true, settingsDock: true })
+  await openPanel(page, { kind: 'dom', width: 1400, height: 700, toolbar: true, settingsWindow: true })
   const rows = page.locator('.kc-dom-rows')
   await expect(rows).toHaveAccessibleDescription(/买一 /, { timeout: 10_000 })
   await page.locator('.kc-tool[aria-label="设置"]').click()

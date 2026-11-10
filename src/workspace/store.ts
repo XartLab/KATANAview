@@ -49,7 +49,7 @@ import {
   updateColumn,
   updateLayer,
 } from '../panels/kit/config'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
+import { nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
@@ -187,8 +187,8 @@ export type ConsoleState = {
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
-  /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
-  settingsDock: { widgetId: string; target: string } | null
+  /** 开着设置窗的面板与它看的那一页（一次只有一个，不存档）。 */
+  settingsWindow: { widgetId: string; target: string } | null
   /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
   trial: Trial | null
   /** 每个面板还能撤销、重做几步（#696；历史本身在控制器里，不存档）。 */
@@ -348,7 +348,7 @@ export function createConsoleController(
     templates: loadTemplates(storage),
     prefs: loadPrefs(storage, []),
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
-    settingsDock: null,
+    settingsWindow: null,
     trial: null,
     history: {},
   })
@@ -920,21 +920,13 @@ export function createConsoleController(
         update((current) => setWorkspaceReplay(current, found.workspace.id, action.session))
         return ok()
       case 'settings': {
-        const open = store.state.settingsDock
+        const open = store.state.settingsWindow
         const objects = settingsObjects(spec, widget.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
         const target = nextSettingsTarget(objects, open?.widgetId === widgetId ? open.target : null, action)
         if (target === null) {
-          if (open?.widgetId === widgetId) store.setState((current) => ({ ...current, settingsDock: null }))
+          if (open?.widgetId === widgetId) store.setState((current) => ({ ...current, settingsWindow: null }))
         } else if (open?.widgetId !== widgetId || open.target !== target)
-          store.setState((current) => ({ ...current, settingsDock: { widgetId, target } }))
-        return ok()
-      }
-      case 'settingsWidth': {
-        if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)
-        const width = clampDockWidth(action.width)
-        update((current) =>
-          updateWidget(current, widgetId, (item) => (item.dockWidth === width ? item : { ...item, dockWidth: width })),
-        )
+          store.setState((current) => ({ ...current, settingsWindow: { widgetId, target } }))
         return ok()
       }
       case 'drawings': {
@@ -1238,10 +1230,10 @@ export function createConsoleController(
       ),
     }))
     const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
-    // 开着设置栏的那个面板没了，设置栏跟着关。
-    const dock = store.state.settingsDock
+    // 开着设置窗的那个面板没了，设置窗跟着关。
+    const dock = store.state.settingsWindow
     if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
-      store.setState((current) => ({ ...current, settingsDock: null }))
+      store.setState((current) => ({ ...current, settingsWindow: null }))
     log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
     return { ok: true, ids }
   }

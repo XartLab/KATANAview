@@ -142,6 +142,8 @@ export type PanelHost = {
   screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
+  /** 改告警的显示与通知偏好（设置 › 告警；图表设置窗的「提醒」页也改它），只改给出的几项。 */
+  setAlertPrefs: (patch: Partial<AlertPrefs>) => void
   /** 选当前交易账户（下单面板、盘口共用，存在个人偏好里）。 */
   setTradeAccount: (id: string) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */

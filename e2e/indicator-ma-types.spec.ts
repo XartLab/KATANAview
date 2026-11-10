@@ -18,7 +18,7 @@ async function open(page: Page) {
     width: 1100,
     height: 500,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
     settings: { timeframe: 'M1' },
     layers: [{ id: 'bb', ref: 'bollinger', hidden: false }],
   })

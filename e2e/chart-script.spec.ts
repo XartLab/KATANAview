@@ -159,7 +159,7 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
     width: 1100,
     height: 500,
     toolbar: true,
-    settingsDock: true,
+    settingsWindow: true,
     layers: [{ id: 's1', ref: 'script', hidden: false, script: definition }],
   })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {

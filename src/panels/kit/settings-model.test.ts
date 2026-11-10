@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig } from './config'
 import {
-  DOCK_MIN_MAIN,
-  DOCK_WIDTH_MAX,
-  DOCK_WIDTH_MIN,
   PANEL_OBJECT,
-  clampDockWidth,
-  fitTabs,
-  dockMode,
+  countRows,
+  fieldRows,
   locateSettings,
   nextSettingsTarget,
   resetLayerParams,
+  restoreActions,
+  rowMatches,
   samePlace,
   settingsObjects,
+  settingsSegments,
+  visibleFields,
 } from './settings-model'
 import type { FieldSpec, LayerInput, PanelSpec } from './types'
 
@@ -39,7 +40,7 @@ const spec: PanelSpec = {
   Body: () => null,
 }
 
-describe('设置栏结构', () => {
+describe('设置窗结构', () => {
   it('面板本体的页签只放 tabs 里声明、且有字段的；没声明的 tab（周期）不出现', () => {
     const [main] = settingsObjects(spec, emptyConfig(), (layer) => layer.ref)
     expect(main.id).toBe(PANEL_OBJECT)
@@ -130,22 +131,6 @@ describe('设置栏结构', () => {
   })
 })
 
-describe('设置栏的宽度', () => {
-  it('夹进 240..480 并取整', () => {
-    expect(clampDockWidth(100)).toBe(DOCK_WIDTH_MIN)
-    expect(clampDockWidth(900)).toBe(DOCK_WIDTH_MAX)
-    expect(clampDockWidth(301.6)).toBe(302)
-  })
-
-  it('图表区域剩下不到 360px 就改成浮在图上的抽屉；没量到宽度时按并排', () => {
-    expect(dockMode(1000, 280)).toBe('docked')
-    expect(dockMode(280 + DOCK_MIN_MAIN, 280)).toBe('docked')
-    expect(dockMode(280 + DOCK_MIN_MAIN - 1, 280)).toBe('drawer')
-    expect(dockMode(500, 280)).toBe('drawer')
-    expect(dockMode(0, 280)).toBe('docked')
-  })
-})
-
 describe('settings 动作之后看哪一页', () => {
   const config = { ...emptyConfig(), layers: [{ id: 'l1', ref: 'cvd', hidden: false }] }
   const objects = settingsObjects(spec, config, (layer) => layer.ref)
@@ -173,22 +158,85 @@ describe('settings 动作之后看哪一页', () => {
   })
 })
 
-describe('fitTabs', () => {
-  const widths = [30, 30, 30, 30, 30]
-  it('全放得下就全放，不留 ⌄ 的位置', () => {
-    expect(fitTabs(widths, 5 * 30 + 4 * 10, 10, 0, 30)).toEqual([0, 1, 2, 3, 4])
+describe('分段、成对的色块与搜索', () => {
+  const pair: FieldSpec[] = [
+    { key: 'up', label: '上涨', rowLabel: '实体', tab: 'a', type: 'color', default: '', pairedWith: 'down' },
+    { key: 'down', label: '下跌', tab: 'a', type: 'color', default: '' },
+    { key: 'grid', label: '网格线', tab: 'a', type: 'bool', default: true },
+    { key: 'only', label: '只在折线', tab: 'a', type: 'bool', default: true, visibleWhen: (s) => s.grid === false },
+  ]
+
+  it('settingsSegments：按 tabSegments 分段，没列进段的排最后不带标题，不列出的分类不出现', () => {
+    const grouped: PanelSpec = {
+      ...spec,
+      tabs: [
+        ['source', '来源'],
+        ['style', '样式'],
+        ['footprint', '足迹图'],
+      ],
+      tabSegments: [
+        ['基础', ['source']],
+        ['订单流', ['footprint']],
+      ],
+      unlistedTabs: ['style'],
+    }
+    const [main] = settingsObjects(grouped, emptyConfig(), (layer) => layer.ref)
+    expect(settingsSegments(grouped, main.tabs).map((seg) => [seg.name, seg.tabs.map((tab) => tab.id)])).toEqual([
+      ['基础', ['source']],
+      ['订单流', ['footprint']],
+    ])
   })
-  it('放不下：从头往后放，放不下的整个收起，宽度不超过可用宽度（扣掉 ⌄）', () => {
-    const shown = fitTabs(widths, 150, 10, 0, 30)
-    expect(shown).toEqual([0, 1, 2])
-    expect(shown.length * 30 + (shown.length - 1) * 10 + 30).toBeLessThanOrEqual(150)
+
+  it('fieldRows：pairedWith 指着的字段并进第一个的行，行名取 rowLabel', () => {
+    const rows = fieldRows(pair)
+    expect(rows.map((row) => [row.field.key, row.partner?.key])).toEqual([
+      ['up', 'down'],
+      ['grid', undefined],
+      ['only', undefined],
+    ])
   })
-  it('当前页签在后面：它先占位，前面的少放几个，它永远在里面', () => {
-    expect(fitTabs(widths, 150, 10, 4, 30)).toEqual([0, 1, 4])
-    expect(fitTabs(widths, 150, 10, 3, 30)).toEqual([0, 1, 3])
+
+  it('visibleFields：visibleWhen 不满足的不画；countRows 只数画出来的行', () => {
+    expect(visibleFields(pair, { grid: true }).map((field) => field.key)).toEqual(['up', 'down', 'grid'])
+    expect(visibleFields(pair, { grid: false }).map((field) => field.key)).toEqual(['up', 'down', 'grid', 'only'])
+    const tab = { groups: [{ fields: pair }] } as never
+    expect(countRows(tab, { grid: true })).toBe(2)
+    expect(countRows(tab, { grid: false })).toBe(3)
   })
-  it('一个页签就比条还宽：只留当前这个', () => {
-    expect(fitTabs([200, 30], 100, 10, 1, 30)).toEqual([1])
-    expect(fitTabs([200, 30], 100, 10, 0, 30)).toEqual([0])
+
+  it('rowMatches：比行名和两个字段各自的名称，不比说明；空串全匹配', () => {
+    const [row] = fieldRows(pair)
+    expect(rowMatches(row, '实体')).toBe(true)
+    expect(rowMatches(row, '下跌')).toBe(true)
+    expect(rowMatches(row, '网格')).toBe(false)
+    expect(rowMatches(row, '  ')).toBe(true)
+    expect(rowMatches({ field: { ...pair[2], tip: '画横线' } }, '横线')).toBe(false)
+  })
+})
+
+describe('restoreActions（取消改回打开时的样子）', () => {
+  const base = emptyConfig()
+  it('改过的设置改回去；打开时没有的（跟默认）改回默认值', () => {
+    const before = { ...base, settings: { grid: false } }
+    const now = { ...base, settings: { grid: true, tf: 'm1' } }
+    expect(restoreActions(spec, before, now)).toEqual([
+      { type: 'set', key: 'grid', value: false },
+      { type: 'set', key: 'tf', value: 'm5' },
+    ])
+  })
+  it('没改动不发动作；全局设置（pref）不在这里还原', () => {
+    expect(restoreActions(spec, base, base)).toEqual([])
+    const prefSpec: PanelSpec = {
+      ...spec,
+      fields: [{ key: 'one', label: '一键', tab: 'style', type: 'bool', default: false, pref: 'oneTap' }],
+    }
+    expect(restoreActions(prefSpec, base, { ...base, settings: { one: true } })).toEqual([])
+  })
+  it('图层的显示与参数改回', () => {
+    const before = { ...base, layers: [{ id: 'l1', ref: 'cvd', hidden: false, params: { length: 14 } }] }
+    const now = { ...base, layers: [{ id: 'l1', ref: 'cvd', hidden: true, params: { length: 30 } }] }
+    expect(restoreActions(spec, before, now)).toEqual([
+      { type: 'layer', id: 'l1', hidden: false, params: { length: 14 } },
+    ])
   })
 })

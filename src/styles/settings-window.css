@@ -1,0 +1,333 @@
+/* 面板设置窗（#1745，取代 #352 的右侧设置栏）。结构与操作逻辑照 TradingView 设置窗（左分类、右内容、左下模板、右下取消 / 确定），
+   样子是我们自己的：两角斜切、点阵小标题、当前分类左边一条带光的橙条、悬停的行四角出角括号、数字用 lcd 字体。
+   920 × 700 的窗、36 / 32 的行高、12px 斜切、180ms 升起，都是原型分支 proto/settings-dialog 里凭眼睛定的，原型定的，待用户看过。
+   z-index 40：和对话框的遮罩同层，在菜单（50）之下，所以窗里弹出的下拉与菜单盖得住窗。 */
+.kc-setroot {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 窗不是模态：根不接事件，后面的图照样能点、能滚；只有窗本身接。 */
+  pointer-events: none;
+}
+.kc-setdrag {
+  pointer-events: none;
+}
+.kc-setwin {
+  --ink-300: var(--ink-200);
+  --kc-setwin-ms: 180ms;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(920px, calc(100vw - 24px));
+  height: min(700px, calc(100dvh - 24px));
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--bg-400);
+  color: var(--ink-100);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  filter: drop-shadow(0 16px 48px rgba(0, 0, 0, 0.55));
+  animation: kc-setwin-in var(--kc-setwin-ms) ease-out;
+}
+.kc-setwin.is-leaving {
+  animation: kc-setwin-out var(--kc-setwin-ms) ease-in forwards;
+  pointer-events: none;
+}
+@keyframes kc-setwin-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+@keyframes kc-setwin-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.kc-setwin-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.kc-setwin-head:active {
+  cursor: grabbing;
+}
+.kc-setwin-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-setwin-title small {
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-dot);
+  letter-spacing: var(--text-tag-tracking);
+}
+.kc-setwin-title h2 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-title) var(--font-display);
+  letter-spacing: var(--text-display-tracking);
+}
+.kc-setwin-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: var(--bg-000);
+  cursor: text;
+}
+.kc-setwin-search:focus-within {
+  border-color: var(--focus-ring);
+}
+.kc-setwin-search svg.lucide {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+}
+.kc-setwin-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-setwin-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 左边分类 */
+.kc-setwin-nav {
+  flex: none;
+  width: 208px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 8px 0 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-setwin-seg {
+  display: flex;
+  flex-direction: column;
+}
+.kc-setwin-seg-name {
+  padding: 12px 20px 4px;
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-dot);
+  letter-spacing: var(--text-tag-tracking);
+  text-transform: uppercase;
+}
+.kc-setwin-cat {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-200);
+  text-align: left;
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color 0.1s,
+    color 0.1s;
+}
+.kc-setwin-cat i {
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-lcd);
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+.kc-setwin-cat span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-setwin-cat em {
+  color: var(--ink-300);
+  font: var(--text-tag) var(--font-lcd);
+  font-style: normal;
+}
+.kc-setwin-cat:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-100);
+}
+.kc-setwin-cat[aria-selected='true'] {
+  background: var(--bg-000);
+  color: var(--ink-100);
+}
+.kc-setwin-cat[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--signal-orange);
+  box-shadow: var(--glow-orange);
+}
+.kc-setwin-cat[aria-selected='true'] i {
+  color: var(--signal-orange);
+}
+.kc-setwin-cat:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-setwin-cat i.kc-setwin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.kc-setwin-dot.is-hidden {
+  opacity: 0.35;
+}
+
+/* 右边内容 */
+.kc-setwin-content {
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 8px 24px 24px;
+}
+.kc-setwin-page {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 4px;
+  font: var(--text-title) var(--font-display);
+}
+.kc-setwin-page-no {
+  color: var(--signal-orange);
+  font: var(--text-tag-md) var(--font-lcd);
+}
+.kc-setwin-found + .kc-setwin-found {
+  margin-top: 8px;
+}
+.kc-setwin-none {
+  margin: 24px 0;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-setwin .kc-settings-section-head .k-label {
+  font: var(--text-tag) var(--font-dot);
+  letter-spacing: var(--text-tag-tracking);
+  text-transform: uppercase;
+}
+
+/* 字段行 36 高；悬停或聚焦的行四角出角括号 */
+.kc-setwin .kc-field {
+  position: relative;
+  min-height: 36px;
+  padding: 4px 8px;
+  margin: 0 -8px;
+}
+.kc-setwin .kc-field.is-stacked {
+  padding: 6px 8px;
+}
+.kc-setwin .kc-field:hover::after,
+.kc-setwin .kc-field:focus-within::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange)),
+    linear-gradient(var(--signal-orange), var(--signal-orange));
+  background-position:
+    0 0,
+    0 0,
+    100% 0,
+    100% 0,
+    0 100%,
+    0 100%,
+    100% 100%,
+    100% 100%;
+  background-size:
+    8px 1px,
+    1px 8px,
+    8px 1px,
+    1px 8px,
+    8px 1px,
+    1px 8px,
+    8px 1px,
+    1px 8px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.kc-setwin .kc-field input[type='number'],
+.kc-setwin .kc-field .k-num {
+  font-family: var(--font-lcd);
+}
+.kc-field-color.is-pair {
+  gap: 6px;
+}
+
+/* 底栏：模板、说明区、已改数、取消 / 确定 */
+.kc-setwin-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px 8px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--bg-300);
+}
+.kc-setwin-template svg.lucide {
+  width: 13px;
+  height: 13px;
+  margin-left: 4px;
+}
+.kc-setwin-hint {
+  flex: 1;
+  min-width: 0;
+  max-height: 36px;
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.4;
+}
+.kc-setwin-hint b {
+  margin-right: 8px;
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-setwin-dirty {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-setwin-dirty.is-on {
+  color: var(--signal-amber);
+}
