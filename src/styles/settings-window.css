@@ -252,6 +252,17 @@
 .kc-setwin .kc-field.is-stacked {
   padding: 6px 8px;
 }
+/* 窗够宽：选项名长的下拉不用另起一行占满，跟别的行一样名称在左、下拉在右（TradingView 的 Precision、Timezone 就是这样排的，
+   tradingview.com/chart 设置窗 2026-11-11 实操）。多选和文本框仍然占满下一行。下拉宽 240 = 搜索框的宽，原型定的，待用户看过。 */
+.kc-setwin .kc-field.is-stacked:has(.k-sel) {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 0 8px;
+}
+.kc-setwin .kc-field.is-stacked:has(.k-sel) .kc-field-control {
+  flex: 0 0 240px;
+}
 .kc-setwin .kc-field:hover::after,
 .kc-setwin .kc-field:focus-within::after {
   content: '';

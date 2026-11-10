@@ -332,11 +332,16 @@ function ColorSwatch({
   value: unknown
   onValue: (value: string) => void
 }) {
+  // 留空是跟主题：色块上画主题里实际用的那个颜色（涨绿跌红），不画灰块（用户看到一排灰块分不出涨跌，2026-11-11）。
+  const themed =
+    field.type === 'color' && field.themeVar
+      ? getComputedStyle(document.documentElement).getPropertyValue(field.themeVar).trim()
+      : ''
   return (
     <input
       type="color"
       aria-label={textOf(field.label)}
-      value={typeof value === 'string' && value ? value : '#808080'}
+      value={typeof value === 'string' && value ? value : /^#[0-9a-f]{6}$/i.test(themed) ? themed : '#808080'}
       onChange={(event) => onValue(event.target.value)}
     />
   )

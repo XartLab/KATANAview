@@ -218,6 +218,7 @@ export const barStyleFields: FieldSpec[] = [
     tab: 'style',
     type: 'color',
     default: '',
+    themeVar: '--pnl-up',
     tip: msg({
       message: '成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
       context: 'tooltip',
@@ -229,6 +230,7 @@ export const barStyleFields: FieldSpec[] = [
     tab: 'style',
     type: 'color',
     default: '',
+    themeVar: '--pnl-down',
     tip: msg({
       message: '成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
       context: 'tooltip',

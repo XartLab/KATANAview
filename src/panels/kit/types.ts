@@ -88,7 +88,12 @@ export type FieldSpec =
       max?: number
     })
   | (FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: Text })
-  | (FieldBase & { type: 'color'; default: string })
+  | (FieldBase & {
+      type: 'color'
+      default: string
+      /** 留空（跟主题）时色块上画的颜色：主题里它实际落到的那个 token（如涨色 `--pnl-up`）。不给就画灰块。 */
+      themeVar?: string
+    })
 
 export type ColumnSpec = {
   id: string
