@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A status bar along the bottom of the workspace.** The local service indicator moves down from the top bar and now shows its latency in milliseconds; next to it, FEEDS shows how many of your connections are up and opens the connections window, a REPLAY segment appears only while a replay is running, and a clock on the right follows the time zone you picked in settings. On the left, the search-commands button does the same as Ctrl/Cmd+K."
+time: 2026-11-11T10:00:00Z

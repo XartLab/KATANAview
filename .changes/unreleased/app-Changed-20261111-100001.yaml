@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The focused panel is marked by a soft light on its top and left edges.** The orange corner marks around the focused panel are gone; instead its edge catches a thin highlight, its title is brighter than the other panels' titles, and a panel's title bar lightens slightly when you point at it."
+time: 2026-11-11T10:00:01Z

@@ -20,7 +20,7 @@
 
 ```bash
 pnpm dev:service          # 终端 1：服务；打印地址（不打印 token）与允许的页面来源
-pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「已连接本机服务」
+pnpm dev                  # 终端 2：开发服务器；界面底栏的 SERVICE 段显示「已连接本机服务」
 ```
 
 - 服务把地址与 token 写在交接文件里（默认 `$XDG_RUNTIME_DIR/katana-console/service.json`，没有就是临时目录下按用户分的目录；目录 0700、文件 0600）。
@@ -38,7 +38,7 @@ pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「�
 
 CI 和云端沙箱连不上 okx.com，所以「真实行情」只能在本机看（#404 的验收）：
 
-1. `KATANA_OKX=live pnpm dev:all`（或 `pnpm desktop:dev`，桌面版的服务固定是 OKX），打开界面，顶栏应是「已连接本机服务」，连接里有 OKX。
+1. `KATANA_OKX=live pnpm dev:all`（或 `pnpm desktop:dev`，桌面版的服务固定是 OKX），打开界面，底栏的 SERVICE 段应是「已连接本机服务」，连接里有 OKX。
 2. 搜索 `BTC-USDT` 现货和 `BTCUSDT.P` 永续各开一个图表：K 线在动、逐笔在滚、盘口（DOM / 热力图）在更新，控制台和网络没有报错，截图留证。
 3. 盘口校验：盘口出不来，或状态一直是「盘口校验和不符，正在重订」，说明校验和的拼接规则（`exchanges/okx/book.ts` 开头，待核对）和 OKX 官方文档对不上，先对着官方文档改规则，不要放宽校验。
 4. 断线：拔网线或关 Wi-Fi 几秒再恢复，图表状态应先掉线再恢复，盘口重新出整本，K 线与逐笔没有缺口。

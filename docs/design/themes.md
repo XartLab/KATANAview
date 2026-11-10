@@ -133,7 +133,7 @@ link-d、order-own、trade-outside 引用 signal-amber；series-other 引用 ink
 | `radius-control` | 7 | 6 | 按钮、输入框、数字框、下拉触发、分段、工具条上的钮 |
 | `radius-inner` | 5 | 4 | 菜单项、分段的选中块、下拉选项、小按钮 |
 
-不再有「面板 16」那一档，也不讲同心推导。面板的角括号（焦点）、缝线、标签页条的样子跟 Console 一样。
+不再有「面板 16」那一档，也不讲同心推导。焦点面板的边缘光、缝线、标签页条的样子跟 Console 一样。
 
 ## 排版（Apple，只在 Graphite，样式层）
 
