@@ -5554,10 +5554,6 @@ msgstr "Live accounts are not open yet."
 msgid "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 msgstr "Live accounts are not open yet. Once they are, orders will also have to pass the global trading lock and the execution gateway. For now only demo accounts can connect; to practice, use replay trading on the chart."
 
-#: src/workspace/store.ts
-msgid "宽度要是数"
-msgstr "Width must be a number"
-
 #: src/shell/NetworkSettingsPage.tsx
 msgid "密码"
 msgstr "Password"

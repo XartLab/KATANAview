@@ -545,6 +545,10 @@ msgstr "ATR length"
 msgid "study.bars-pattern.title"
 msgstr "Bars Pattern"
 
+#: src/panels/chart/settings-layout.ts
+msgid "Bid / Ask 颜色"
+msgstr "Bid / Ask colors"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.exhaustion.input.mode.option.bidAndAsk"
@@ -785,6 +789,10 @@ msgstr "Bars"
 msgid "study.delta.input.barsDirection"
 msgstr "Bar direction"
 
+#: src/panels/chart/settings-layout.ts
+msgid "K 线样式"
+msgstr "Candle style"
+
 #: src/panels/chart/style-appearance.ts
 msgid "K 线着色方式"
 msgstr "Candle coloring mode"
@@ -943,6 +951,10 @@ msgctxt "tooltip"
 msgid "Reversal 柱：走出 Probe 后回撤多少个最小价位收柱"
 msgstr "Reversal bar: how many ticks price must pull back after the Probe to close the bar"
 
+#: src/panels/chart/settings-layout.ts
+msgid "Reversal 柱收柱前要回撤多少个最小价位。"
+msgstr "How many minimum price steps price must pull back before a Reversal bar closes."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱"
@@ -1077,6 +1089,10 @@ msgstr "ZigZag pro"
 msgid "drawing.zigzag-tpo.title"
 msgstr "ZigZag TPO & Market Profile"
 
+#: src/panels/chart/settings-layout.ts
+msgid "一个轮廓合并多长时间：日、周或月；日按 UTC，周从周一起，月从 1 号起。"
+msgstr "How much time one profile covers: a day, week or month; days are UTC, weeks start Monday, months start on the 1st."
+
 #: src/panels/chart/spec.tsx
 msgid "一个轮廓多长"
 msgstr "Profile length"
@@ -1090,6 +1106,18 @@ msgstr "Ichimoku"
 msgctxt "tooltip"
 msgid "一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来"
 msgstr "One bar per trade, so there are many bars: only the trades from this recent period are loaded, then it continues live"
+
+#: src/panels/chart/settings-layout.ts
+msgid "一行并几个最小价位；关了自动行高才用这个数。"
+msgstr "How many ticks go into one row; only used when auto row height is off."
+
+#: src/panels/chart/settings-layout.ts
+msgid "一边为零的价位不参与失衡判断。"
+msgstr "Skips price levels where one side is zero when finding imbalances."
+
+#: src/panels/chart/settings-layout.ts
+msgid "一边的量是另一边的多少百分比才算失衡，例如 150% 就是 1.5 倍。"
+msgstr "How many percent one side must be of the other to count as an imbalance; 150% is 1.5 times."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -1286,6 +1314,10 @@ msgstr "Lower"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "下偏差"
 msgstr "Lower deviation"
+
+#: src/panels/chart/settings-layout.ts
+msgid "下单"
+msgstr "Order"
 
 #: src/panels/chart/trade-menu.ts
 msgid "下单…"
@@ -1552,10 +1584,22 @@ msgstr "Bid"
 msgid "主图"
 msgstr "Main chart"
 
+#: src/panels/chart/settings-layout.ts
+msgid "主图上方留出多少空白，按窗格高度的百分比算。"
+msgstr "Empty space above the main chart, as a percentage of the pane height."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta.input.divergenceDots"
 msgstr "Mark divergence dots on the chart"
+
+#: src/panels/chart/settings-layout.ts
+msgid "主图下方留出多少空白，按窗格高度的百分比算。"
+msgstr "Empty space below the main chart, as a percentage of the pane height."
+
+#: src/panels/chart/settings-layout.ts
+msgid "主图与副图之间分隔线的颜色；留空是白色，没有副图时看不到。"
+msgstr "Color of the line between the main chart and sub-panes; empty is white, and it is not visible without sub-panes."
 
 #: src/panels/chart/compare.ts
 #: src/panels/chart/object-rows.ts
@@ -1566,6 +1610,14 @@ msgstr "Main price scale"
 msgctxt "tooltip"
 msgid "主图横线隔多少价格画一条；0 是按价格轴刻度自动。一屏要画出的线超过 200 条就当没设"
 msgstr "How much price apart horizontal grid lines are drawn on the main chart; 0 follows the price scale ticks automatically. If more than 200 lines would be drawn on one screen the setting is ignored"
+
+#: src/panels/chart/settings-layout.ts
+msgid "主图用哪种图表画价格；足迹图、TPO、Order Flow 的细项在左边各自的分类里。"
+msgstr "How the main chart draws price; Footprint, TPO and Order Flow have their own pages on the left."
+
+#: src/panels/chart/settings-layout.ts
+msgid "主图画纵横网格、只画横线、只画竖线，或不画。"
+msgstr "Draws the main chart grid as both directions, horizontal only, vertical only, or none."
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -1612,6 +1664,10 @@ msgstr "Bid"
 msgid "买一 / 卖一"
 msgstr "Bid / Ask"
 
+#: src/panels/chart/settings-layout.ts
+msgid "买价和卖价标签与线的颜色；留空用主题的买方、卖方色。"
+msgstr "Colors of the bid and ask labels and lines; empty uses the theme buyer and seller colors."
+
 #: src/panels/chart/trade-menu.ts
 msgid "买入"
 msgstr "Buy"
@@ -1631,6 +1687,10 @@ msgstr "Up/Down"
 msgid "study.volume-profile-visible.input.volume.option.upDown"
 msgstr "Up/Down"
 
+#: src/panels/chart/settings-layout.ts
+msgid "买卖两边的量差低于这个数就不算失衡；0 不限制。"
+msgstr "Cells where the two sides differ by less than this never count as imbalanced; 0 sets no limit."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.ask-bid-volume-difference.title"
@@ -1645,6 +1705,11 @@ msgstr "Buy color"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.plot.buy"
 msgstr "Buy dots"
+
+#: src/panels/chart/spec.tsx
+msgctxt "设置页签"
+msgid "事件"
+msgstr "Events"
 
 #: src/panels/chart/spec.tsx
 msgctxt "设置页签"
@@ -1725,6 +1790,10 @@ msgctxt "tooltip"
 msgid "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）"
 msgstr "For bars built from ticks: how many days of ticks to load; today counts from 00:00 (UTC) (the same setting as Days to load in Settings › Source)"
 
+#: src/panels/chart/settings-layout.ts
+msgid "仓位与委托"
+msgstr "Positions and orders"
+
 #: src/panels/chart/spec.tsx
 msgid "仓位盈亏显示"
 msgstr "Position PnL display"
@@ -1734,9 +1803,17 @@ msgctxt "tooltip"
 msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
 msgstr "PnL on the position line: money, ticks (price difference / tick size) or percentage (price difference / entry price)."
 
+#: src/panels/chart/settings-layout.ts
+msgid "仓位线上的盈亏用金额、跳数还是百分比表示。"
+msgstr "Whether the profit shown on the position line is in money, ticks or percent."
+
 #: src/panels/chart/trade-actions.ts
 msgid "仓位线不能改价"
 msgstr "Position lines cannot be repriced"
+
+#: src/panels/chart/settings-layout.ts
+msgid "仓位线左边显示反手按钮，点一下反手；一键交易关着时先弹确认。"
+msgstr "Shows a reverse button on the position line; with one-tap off it asks for confirmation first."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -1775,6 +1852,10 @@ msgstr "Indexed to 100"
 msgid "价位合并"
 msgstr "Price level grouping"
 
+#: src/panels/chart/settings-layout.ts
+msgid "价位标签"
+msgstr "Price labels"
+
 #: src/panels/chart/spec.tsx
 msgid "价值区"
 msgstr "Value area"
@@ -1810,6 +1891,10 @@ msgstr "Value area down"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.value-area.title"
 msgstr "Value area and the open"
+
+#: src/panels/chart/settings-layout.ts
+msgid "价值区占 TPO 总数的百分比，区外的字母淡一些。"
+msgstr "Share of all TPOs that the value area covers; letters outside it are dimmed."
 
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "价值区成交量"
@@ -1971,6 +2056,11 @@ msgstr "Price range"
 msgid "价格范围"
 msgstr "Price range"
 
+#: src/panels/chart/settings-layout.ts
+msgid "价格读数"
+msgstr "Price values"
+
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "价格轴"
 msgstr "Price scale"
@@ -1979,6 +2069,14 @@ msgstr "Price scale"
 msgctxt "tooltip"
 msgid "价格轴、时间轴和图上标签（现价、十字线、极值）的字号"
 msgstr "Font size of the price scale, the time scale and labels on the chart (last price, crosshair, high/low)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴、时间轴和图上标签（现价、十字线、极值）的字号。"
+msgstr "Font size of the axes and on-chart labels such as last price, crosshair and extremes."
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴、时间轴旁边的那条分隔线；关了只剩底色和刻度字。"
+msgstr "The separator line beside the axes; off leaves only the background and tick text."
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -2000,19 +2098,51 @@ msgctxt "tooltip"
 msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白"
 msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is 8% white"
 
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴、标签和读数保留几位小数；自动按品种的最小变动价位。"
+msgstr "How many decimals prices show on the axis, labels and readouts; auto follows the symbol tick size."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.visible-average-price.input.priceLine"
 msgstr "Show on price scale"
 
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴上给指标显示名称和最新一根的值；都不选就是隐藏。"
+msgstr "Shows indicator names and their latest values on the price axis; none hides them."
+
 #: src/panels/chart/spec.tsx
 msgid "价格轴位置"
 msgstr "Price scale position"
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴和时间轴刻度字的颜色；留空用主题色。"
+msgstr "Color of the axis tick text; empty uses the theme color."
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴和时间轴的底色；留空跟图的背景。"
+msgstr "Background of the axes; empty follows the chart background."
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴放在图的右边还是左边。"
+msgstr "Puts the price axis on the right or left of the chart."
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴的刻度方式：常规、对数、百分比，或以 100 为基准。"
+msgstr "How the price axis is scaled: normal, logarithmic, percent, or based on 100."
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴的范围只看主图的 K 线，不把指标、比较品种和其他叠加的东西算进去。"
+msgstr "Fits the price range to the main series only, ignoring indicators, compared symbols and other overlays."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去"
 msgstr "The price range only follows the main series candles; indicators, compared instruments and other objects on the chart are not counted"
+
+#: src/panels/chart/settings-layout.ts
+msgid "价格轴的范围跟着可见的 K 线自动调整；关了就固定在现在的范围。"
+msgstr "Fits the price range to the visible bars automatically; off keeps the current range."
 
 #: src/panels/chart/ChartBody.tsx
 msgid "价格轴菜单"
@@ -2233,6 +2363,10 @@ msgstr "Multiplier 2"
 msgid "倒计时"
 msgstr "Countdown"
 
+#: src/panels/chart/settings-layout.ts
+msgid "倒计时画成价格轴上的标签、图上的线，或两者都画；关了就不画。"
+msgstr "Shows the countdown as an axis label, a line on the chart, or both; off hides it."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-inverted-hammer.title"
@@ -2409,6 +2543,14 @@ msgstr "Close data window"
 msgctxt "tooltip"
 msgid "关闭热力层与装饰动画，给没有独显的机器"
 msgstr "Turns off the heatmap layer and decorative animations, for machines without a dedicated GPU"
+
+#: src/panels/chart/settings-layout.ts
+msgid "关闭热力层和装饰动画，给没有独显的机器用；这一项还没接到图上，改了暂时没有效果。"
+msgstr "Turns off the heatmap layer and decorative animation for machines without a dedicated GPU; not wired to the chart yet, so changing it has no effect for now."
+
+#: src/panels/chart/settings-layout.ts
+msgid "其他"
+msgstr "Other"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -2726,7 +2868,12 @@ msgstr "Min bars apart"
 msgid "最新"
 msgstr "Latest"
 
+#: src/panels/chart/settings-layout.ts
+msgid "最新一根右边留出几根 K 线宽的空白。"
+msgstr "Empty space to the right of the latest bar, measured in bars."
+
 #: src/panels/chart/price-scale.ts
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "最新价"
 msgstr "Last"
@@ -2739,6 +2886,18 @@ msgstr "Last price (close of the last bar on the chart) and 24-hour change"
 #: src/panels/chart/style-appearance.ts
 msgid "最新价数字"
 msgstr "Last price value"
+
+#: src/panels/chart/settings-layout.ts
+msgid "最新价标签写什么数字：按坐标轴的值，或同时写价格和百分比。"
+msgstr "What number the last price label shows: the axis value, or price together with percent."
+
+#: src/panels/chart/settings-layout.ts
+msgid "最新价横线和价格标签的颜色；留空跟最新一根的涨跌色。"
+msgstr "Color of the last price line and label; empty follows the latest bar up or down color."
+
+#: src/panels/chart/settings-layout.ts
+msgid "最新价横线是实线、虚线还是点线；要先在「商品代码」里勾上线形图。"
+msgstr "Whether the last price line is solid, dashed or dotted; the line has to be ticked in Symbol first."
 
 #: src/panels/chart/style-appearance.ts
 msgid "最新价线型"
@@ -2827,6 +2986,10 @@ msgstr "High / Low"
 msgid "最高、最低的线和标签的颜色；留空最高用上涨色、最低用下跌色"
 msgstr "Color of the high and low lines and labels; when empty, the high uses the up color and the low uses the down color"
 
+#: src/panels/chart/settings-layout.ts
+msgid "最高、最低线和标签的颜色；留空最高用上涨色、最低用下跌色。"
+msgstr "Color of the high and low lines and labels; empty uses the up color for the high and the down color for the low."
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最高价"
 msgstr "High"
@@ -2877,6 +3040,10 @@ msgstr "Write a note"
 msgctxt "tooltip"
 msgid "写笔记"
 msgstr "Write a note"
+
+#: src/panels/chart/settings-layout.ts
+msgid "决定一根算涨还是算跌：收盘比开盘，或收盘比上一根收盘；蜡烛、美国线、高低柱和成交量柱都按它着色。"
+msgstr "Decides whether a bar counts as up or down: close vs. open, or close vs. previous close. Candles, bars, high-low and volume bars follow it."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -3001,6 +3168,10 @@ msgctxt "tooltip"
 msgid "删除这个自定义周期"
 msgstr "Delete this custom interval"
 
+#: src/panels/chart/settings-layout.ts
+msgid "到这个量的成交画成写着量的大圆；0 是自动，取看得见的这些笔平均量的 5 倍。"
+msgstr "Trades at or above this size are drawn as large labeled circles; 0 is automatic, 5 times the average size of the visible trades."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）"
@@ -3016,6 +3187,10 @@ msgctxt "tooltip"
 msgid "前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有"
 msgstr "The close of the last bar of the previous day: Value is a label on the price scale (reads \"Prev close\"), Line is a horizontal line, and selecting neither hides it. The previous day is cut at 00:00 UTC (the exchange calendar #193 will change this later); not available on timeframes of 3 days and above"
 
+#: src/panels/chart/settings-layout.ts
+msgid "前一天最后一根的收盘价：标签写在价格轴上，线是横线；前一天按 UTC 0 点切。"
+msgstr "The previous day close, as a label on the axis and a horizontal line; days are cut at 00:00 UTC."
+
 #: src/panels/chart/style-appearance.ts
 msgid "前一天收盘"
 msgstr "Previous day close"
@@ -3024,6 +3199,10 @@ msgstr "Previous day close"
 msgctxt "tooltip"
 msgid "前一天收盘的线和价格轴标签的颜色；留空用主题的次要文字色"
 msgstr "Color of the previous day close line and its price scale label; leave empty to use the theme secondary text color"
+
+#: src/panels/chart/settings-layout.ts
+msgid "前一天收盘线和标签的颜色；留空用主题的次要文字色。"
+msgstr "Color of the previous close line and label; empty uses the theme secondary text color."
 
 #: src/panels/chart/style-appearance.ts
 msgid "前一天收盘颜色"
@@ -3061,6 +3240,10 @@ msgstr "Own pane"
 msgctxt "tooltip"
 msgid "副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现"
 msgstr "Move up, move down, collapse and maximize in the top right of a sub-pane. On hover: only shown for the pane under the pointer"
+
+#: src/panels/chart/settings-layout.ts
+msgid "副图右上角的上移、下移、折叠、最大化按钮什么时候出现：总是、悬停在那一格时，或隐藏。"
+msgstr "When the move, collapse and maximize buttons on sub-panes show: always, when hovering that pane, or hidden."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3232,6 +3415,7 @@ msgid "study.pattern-doji.title"
 msgstr "Doji"
 
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/settings-layout.ts
 msgid "十字线"
 msgstr "Crosshair"
 
@@ -3255,6 +3439,14 @@ msgctxt "tooltip"
 msgid "十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）"
 msgstr "Cross: draws a crosshair; Dot: the pointer is a dot; Arrow: the system arrow. Dot and Arrow draw no crosshair (the legend still follows the bar under the pointer)"
 
+#: src/panels/chart/settings-layout.ts
+msgid "十字线在两条轴上的标签字色；留空用主题的正文色。"
+msgstr "Text color of the crosshair labels on the axes; empty uses the theme text color."
+
+#: src/panels/chart/settings-layout.ts
+msgid "十字线在价格轴和时间轴上的标签底色；留空用主题色。"
+msgstr "Background of the crosshair labels on the axes; empty uses the theme."
+
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
 msgid "十字线在价格轴和时间轴上的标签的字色；留空用主题的正文色"
@@ -3268,6 +3460,22 @@ msgstr "Background of the crosshair labels on the price scale and the time scale
 #: src/panels/chart/time-axis.ts
 msgid "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带"
 msgstr "Show the weekday before the date in the crosshair time label on the time scale and in the data window (as in TradingView); date ticks on the time scale do not show it"
+
+#: src/panels/chart/settings-layout.ts
+msgid "十字线时间标签和数据窗口里日期的写法，下拉里用 1997 年 9 月 29 日举例。"
+msgstr "How dates are written in the crosshair time label and the data window; the list shows 29 September 1997 as the example."
+
+#: src/panels/chart/settings-layout.ts
+msgid "十字线是实线、虚线还是点线。"
+msgstr "Whether the crosshair is solid, dashed or dotted."
+
+#: src/panels/chart/settings-layout.ts
+msgid "十字线有多不透明。"
+msgstr "How opaque the crosshair is."
+
+#: src/panels/chart/settings-layout.ts
+msgid "十字线有多粗，1 到 4 像素。"
+msgstr "Crosshair thickness, 1 to 4 px."
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "十字线标签文字"
@@ -3285,10 +3493,18 @@ msgstr "Time of day in the crosshair time label, the data window and the time sc
 msgid "十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号"
 msgstr "How dates are written in the crosshair time label and the data window (the dropdown shows September 29, 1997 in each format, as in TradingView); quarter and month-only formats leave out the day"
 
+#: src/panels/chart/settings-layout.ts
+msgid "十字线的时间标签和数据窗口的日期前面带上周几。"
+msgstr "Adds the weekday before the date in the crosshair time label and the data window."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）"
 msgstr "The crosshair horizontal line snaps to the open, high, low or close of the bar under it (weak: only within 10px; strong: always the nearest; line chart types snap to the close only). The crosshair only snaps when the cursor is Cross; drawing points and dragged anchors snap too (see Magnet range for the weak range)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "十字线的颜色；留空用主题的正文色。"
+msgstr "Crosshair color; empty uses the theme text color."
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "十字线粗细"
@@ -3520,6 +3736,7 @@ msgstr "Overlay"
 msgid "indicator.placement.overlay.title"
 msgstr "Overlay"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "叠加"
 msgstr "Overlay"
@@ -3537,6 +3754,10 @@ msgstr "Overlay second footprint"
 msgid "另一张图正在回放"
 msgstr "Another chart is in replay"
 
+#: src/panels/chart/settings-layout.ts
+msgid "只加载最近这么久的逐笔，之后实时接着来。"
+msgstr "Loads only this much recent tick history, then continues live."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
@@ -3551,6 +3772,10 @@ msgstr "Scale on main series only"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.count"
 msgstr "Only the last periods (0 = all)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "只画生效的提醒"
+msgstr "Show only active alerts"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "只看收藏"
@@ -3638,6 +3863,10 @@ msgstr "Visibility"
 msgid "可见范围：{range}"
 msgstr "Visible range: {range}"
 
+#: src/panels/chart/settings-layout.ts
+msgid "可见范围内的最高价和最低价：标签带「最高」「最低」，线是横线。"
+msgstr "The highest and lowest price in view, as labeled axis tags and horizontal lines."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-visible.short"
@@ -3722,6 +3951,10 @@ msgstr "Cumulative (same millisecond, same direction)"
 msgid "合并所有价格轴"
 msgstr "Merge all price scales"
 
+#: src/panels/chart/settings-layout.ts
+msgid "合并是把同一毫秒、同一方向连着的几笔当作一张单画成一个；分开是一笔一个。"
+msgstr "Merged draws consecutive same-direction trades within one millisecond as one order; separated draws one per trade."
+
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
 msgstr "Contract multiplier"
@@ -3730,6 +3963,10 @@ msgstr "Contract multiplier"
 #: src/panels/chart/indicators.ts
 msgid "study.chandelier-exit.title"
 msgstr "Chandelier Exit"
+
+#: src/panels/chart/settings-layout.ts
+msgid "同一个品种有几个账户持仓时，图上画哪个账户的仓位线；自动是回放中画回放账户，平时画第一个有仓位的账户。"
+msgstr "Which account position line is drawn when several accounts hold the symbol; auto uses the replay account during replay, otherwise the first account with a position."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -4004,7 +4241,13 @@ msgstr "The interval must be greater than 0"
 msgid "周线"
 msgstr "Weekly"
 
+#: src/panels/chart/spec.tsx
+msgctxt "设置页签"
+msgid "品种"
+msgstr "Symbol"
+
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种信息"
 msgstr "Instrument info"
@@ -4021,6 +4264,10 @@ msgstr "Instrument info…"
 #: src/panels/chart/price-scale.ts
 msgid "品种名"
 msgstr "Instrument name"
+
+#: src/panels/chart/settings-layout.ts
+msgid "品种名后面显示交易所图标，点它可以换品种。"
+msgstr "Shows the exchange icon after the symbol name; click it to change symbol."
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -4184,10 +4431,18 @@ msgstr "Fixed filter (when auto filter is off)"
 msgid "图上 {count}"
 msgstr "{count} on chart"
 
+#: src/panels/chart/settings-layout.ts
+msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量。"
+msgstr "The quantity box between the buy and sell buttons edits this; 0 uses the symbol default quantity."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）"
 msgstr "The quantity box in the middle of the buy/sell bar on the chart edits this; leave 0 to use the instrument default (1, or 1000 for forex, as in TradingView)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "图上只画生效的提醒线；关了，停止、已触发和已过期的也画，颜色淡一些、不能拖。"
+msgstr "Draws only active alert lines; off also draws stopped, fired and expired ones in a faint color, and they cannot be dragged."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4199,10 +4454,22 @@ msgstr "Depth Of Market"
 msgid "study.volume-on-chart.title"
 msgstr "Volume On The Chart"
 
+#: src/panels/chart/settings-layout.ts
+msgid "图上时间用哪个时区：跟随全局、交易所所在时区、UTC 或本机；日线及以上按 UTC 0 点标日期。"
+msgstr "Which time zone times are shown in: global setting, exchange, UTC or local; daily bars and above are dated at 00:00 UTC."
+
+#: src/panels/chart/settings-layout.ts
+msgid "图上标注"
+msgstr "Chart marks"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "Draws the ledger executions of this instrument on the chart: buys as blue up arrows, sells as red down arrows (as in TradingView Trading → Executions)."
+
+#: src/panels/chart/settings-layout.ts
+msgid "图上画哪些账户的成交箭头和挂单（挂单只读）：全部账户，或只看一个；回放交易中只画回放账户。"
+msgstr "Whose fills and working orders are drawn on the chart (orders are read-only): all accounts or just one; replay trading draws the replay account only."
 
 #: src/panels/chart/TradeOverlay.tsx
 msgid "图上的交易线"
@@ -4230,6 +4497,10 @@ msgstr "The volume bars below the chart; whether the legend shows volume is set 
 msgctxt "tooltip"
 msgid "图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现"
 msgstr "Zoom out, zoom in, scroll left, scroll right and reset view below the chart. On hover: only shown while the pointer is over the chart"
+
+#: src/panels/chart/settings-layout.ts
+msgid "图下方的缩放、滚动、重置按钮什么时候出现：总是、悬停在图上时，或隐藏。"
+msgstr "When the zoom, scroll and reset buttons under the chart show: always, on hover, or hidden."
 
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
@@ -4314,7 +4585,12 @@ msgctxt "tooltip"
 msgid "图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根"
 msgstr "Docks a readout column on the right of the chart: the time, open, high, low, close, change and volume of the crosshair bar, plus compared instruments and indicator values (sub-panes included); the latest bar is read when the crosshair is off the chart"
 
+#: src/panels/chart/settings-layout.ts
+msgid "图的背景色，渐变时是上端的颜色；留空用主题色。"
+msgstr "Chart background color, the top color when a gradient is used; empty uses the theme."
+
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/spec.tsx
 msgid "图表"
 msgstr "Chart"
 
@@ -4342,6 +4618,7 @@ msgctxt "tooltip"
 msgid "图表模板：{0}"
 msgstr "Chart template: {0}"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "图表类型"
 msgstr "Chart type"
@@ -4428,29 +4705,89 @@ msgstr "Add alert at {0}…"
 msgid "在 {priceText} 添加提醒…"
 msgstr "Add alert at {priceText}…"
 
+#: src/panels/chart/settings-layout.ts
+msgid "在主图下方画成交量柱；图例里要不要写量在状态行分类里设。"
+msgstr "Draws volume bars under the main chart; whether the legend shows volume is set under Status line."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在主图正中、K 线下面写品种和周期。"
+msgstr "Writes the symbol and interval in the middle of the main chart, behind the bars."
+
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
 msgid "在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）"
 msgstr "Writes the instrument and timeframe in the middle of the main chart, under the candles (as in TradingView Watermark)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "在最新价标签下面一行写离收柱还有多久；非时间柱写还差几笔、多少量或几跳。"
+msgstr "Adds a line under the last price label with the time left until the bar closes, or the ticks, volume or price steps left for non-time bars."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在同一根柱上按另一种显示方式再画一层，叠在第一层上面。"
+msgstr "Draws a second layer on the same bar with another display mode, on top of the first."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在周期后面写市场状态（开盘、午休、休市等），按品种所在交易所的时段算；数据源没连上时不写。"
+msgstr "Writes the market state (open, lunch break, closed and so on) after the interval, based on the exchange sessions; hidden while no data source is connected."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收"
 msgstr "Hold the left mouse button on the chart to show a floating data window under the cursor with the time, open, high, low, close, change, volume and indicator values of the crosshair bar; release to hide it"
 
+#: src/panels/chart/settings-layout.ts
+msgid "在图上按住左键时，光标下方出现一个浮动数据窗，松开就收。"
+msgstr "Holding the left button on the chart shows a floating data window under the cursor, which closes on release."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在图上显示收藏的绘图工具条。"
+msgstr "Shows the strip of favorite drawing tools on the chart."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在图上画台账里这个品种的成交：买入向上的箭头、卖出向下的箭头。"
+msgstr "Draws this symbol fills from the ledger: an up arrow for buys and a down arrow for sells."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在图右侧停靠一栏读数：十字线那一根的时间、开高低收、成交量和各指标的值；十字线不在图上时读最新一根。"
+msgstr "Docks a readout column on the right: time, OHLC, volume and indicator values of the bar under the crosshair, or the latest bar when the crosshair is off the chart."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在图左边显示绘图工具栏。"
+msgstr "Shows the drawing toolbar on the left of the chart."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在图里显示账户条。"
+msgstr "Shows the account strip on the chart."
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。"
 msgstr "Ask the Agent in the conversation to write an indicator and click Save as my script on the script card; it will appear here."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在成交量柱上叠一条均线；这一项还没接到图上，改了暂时没有效果。"
+msgstr "Overlays a moving average on the volume bars; not wired to the chart yet, so changing it has no effect for now."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "在每根柱左边画一道竖条，标出成交量占七成的那段价位"
 msgstr "Draws a vertical bar on the left of each bar marking the price range holding seventy percent of the volume"
 
+#: src/panels/chart/settings-layout.ts
+msgid "在每根柱左边画一道竖条，标出成交量占七成的那段价位。"
+msgstr "Draws a bar at the left of each bar marking the price range holding 70% of the volume."
+
+#: src/panels/chart/settings-layout.ts
+msgid "在状态行下面显示买入和卖出按钮；只管显示，下单仍走下单网关与交易锁。"
+msgstr "Shows the buy and sell buttons under the status line; display only, orders still go through the execution gateway and trading lock."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "在轮廓左边画一道竖线，标出开头几块的高低；0 不画"
 msgstr "Draws a vertical line on the left of the profile marking the high and low of the first blocks; 0 draws nothing"
+
+#: src/panels/chart/settings-layout.ts
+msgid "在轮廓左边画一道竖线，标出开头几块的高低；0 不画。"
+msgstr "Draws a bar on the left of the profile marking the range of the first blocks; 0 draws none."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4536,10 +4873,18 @@ msgstr "Volume MA"
 msgid "坐标"
 msgstr "Coordinates"
 
+#: src/panels/chart/spec.tsx
+msgid "坐标轴"
+msgstr "Scales"
+
 #: src/panels/chart/compare.ts
 msgctxt "比较"
 msgid "坐标轴"
 msgstr "Price scale"
+
+#: src/panels/chart/settings-layout.ts
+msgid "坐标轴外观"
+msgstr "Scale appearance"
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "坐标轴文字大小"
@@ -4548,6 +4893,10 @@ msgstr "Axis text size"
 #: src/panels/chart/canvas-appearance.ts
 msgid "坐标轴文字颜色"
 msgstr "Axis text color"
+
+#: src/panels/chart/settings-layout.ts
+msgid "坐标轴线的颜色，面积图基线和表格格线也用它；留空是 8% 的白。"
+msgstr "Color of the axis lines, also used for the area baseline and table grid lines; empty is white at 8%."
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "坐标轴线颜色"
@@ -4585,6 +4934,14 @@ msgstr "Base line"
 msgid "基线"
 msgstr "Baseline"
 
+#: src/panels/chart/settings-layout.ts
+msgid "基线以上的线与面积的颜色；留空跟上涨实体的颜色。"
+msgstr "Color of the line and fill above the baseline; empty follows the up body color."
+
+#: src/panels/chart/settings-layout.ts
+msgid "基线以下的线与面积的颜色；留空跟下跌实体的颜色。"
+msgstr "Color of the line and fill below the baseline; empty follows the down body color."
+
 #: src/panels/chart/style-appearance.ts
 msgid "基线图上涨线色"
 msgstr "Baseline up line color"
@@ -4607,6 +4964,14 @@ msgstr "Line and area above the baseline zero; leave empty to follow the up body
 msgctxt "tooltip"
 msgid "基线图零线以下的线与面积；留空跟下跌实体的颜色"
 msgstr "Line and area below the baseline zero; leave empty to follow the down body color"
+
+#: src/panels/chart/settings-layout.ts
+msgid "基线样式"
+msgstr "Baseline style"
+
+#: src/panels/chart/settings-layout.ts
+msgid "基线颜色"
+msgstr "Baseline colors"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4716,6 +5081,10 @@ msgstr "Big money tracking"
 msgid "大圆比字宽出"
 msgstr "Circle padding beyond text"
 
+#: src/panels/chart/settings-layout.ts
+msgid "大圆比里面的字宽出多少像素。"
+msgstr "How many pixels the large circle extends beyond its text."
+
 #: src/panels/chart/CustomIntervalDialog.tsx
 msgid "大小"
 msgstr "Size"
@@ -4724,6 +5093,7 @@ msgstr "Size"
 msgid "大超级周期"
 msgstr "Grand supercycle"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "失衡"
 msgstr "Imbalance"
@@ -4763,6 +5133,10 @@ msgstr "Imbalance Ratio"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.imbalance-ratio.short"
 msgstr "Imbalance ratio"
+
+#: src/panels/chart/settings-layout.ts
+msgid "失衡的数值用粗体写。"
+msgstr "Writes imbalanced numbers in bold."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4883,6 +5257,10 @@ msgstr "Done"
 msgid "定义不合规，加到图上后图例写原因"
 msgstr "Invalid definition; the legend says why once it's on a chart"
 
+#: src/panels/chart/settings-layout.ts
+msgid "实体"
+msgstr "Body"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.body"
@@ -4891,6 +5269,10 @@ msgstr "Body"
 #: src/panels/chart/axis-values.ts
 msgid "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
 msgstr "Best bid and ask of the live order book: Value is a label on the price scale, Line is a horizontal line; select neither to hide; nothing is drawn when there is no order book (not provided by the source, or disconnected)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "实时订单簿的最优买价和卖价：标签写在价格轴上，线是横线；没有订单簿时不画。"
+msgstr "The live best bid and ask, as axis labels and horizontal lines; nothing is drawn without an order book."
 
 #: src/panels/chart/canvas-appearance.ts
 #: src/panels/chart/ColorPanel.tsx
@@ -5016,6 +5398,10 @@ msgstr "Expand pane"
 #: src/panels/chart/ChartBody.tsx
 msgid "展开绘图栏"
 msgstr "Expand drawing bar"
+
+#: src/panels/chart/spec.tsx
+msgid "工具"
+msgstr "Tool"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5608,9 +5994,21 @@ msgstr "Open"
 msgid "study.initial-balance.input.openRange"
 msgstr "Opening range fill"
 
+#: src/panels/chart/settings-layout.ts
+msgid "开盘等于收盘的那根美国线的颜色；留空跟上涨实体的颜色。"
+msgstr "Color of a bar whose open equals its close; empty follows the up body color."
+
 #: src/panels/chart/symbol-info.ts
 msgid "开盘集合竞价"
 msgstr "Opening auction"
+
+#: src/panels/chart/settings-layout.ts
+msgid "开着时基线画在交易所给的昨收上，价格轴围绕它上下对称；行情没给昨收时基线在窗格正中。"
+msgstr "When on, the baseline sits at the exchange previous close and the price axis is symmetric around it; without a previous close it stays mid-pane."
+
+#: src/panels/chart/settings-layout.ts
+msgid "开着时平仓、反手点了就发，不再确认；所有图和仓位表共用这一个开关。"
+msgstr "When on, closing and reversing send at once without a confirmation; every chart and position table shares this switch."
 
 #: src/panels/chart/trade-overlay.ts
 msgid "开空"
@@ -5619,6 +6017,10 @@ msgstr "Open short"
 #: src/panels/chart/status-line.ts
 msgid "开高低收"
 msgstr "OHLC"
+
+#: src/panels/chart/settings-layout.ts
+msgid "开高低收四个读数的字色；留空用主题的正文色。"
+msgstr "Text color of the open, high, low and close readouts; empty uses the theme text color."
 
 #: src/panels/chart/style-appearance.ts
 msgid "开高低收读数颜色"
@@ -5641,6 +6043,10 @@ msgstr "Weak"
 #: src/panels/chart/ChartBody.tsx
 msgid "弱：靠近才吸"
 msgstr "Weak: snap only when close"
+
+#: src/panels/chart/settings-layout.ts
+msgid "弱磁吸的吸附范围（像素）：画图时离最近的开高低收不到这个距离才吸；磁吸选关或强时不起作用。"
+msgstr "Snap range in pixels for weak magnet: drawing points snap only within this distance; ignored when the magnet is off or strong."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -5676,6 +6082,7 @@ msgid "形状"
 msgstr "Shape"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+#: src/panels/chart/settings-layout.ts
 msgid "影线"
 msgstr "Wick"
 
@@ -5771,6 +6178,10 @@ msgstr "Ignore zero values"
 msgid "忽略零值价位"
 msgstr "Ignore zero levels"
 
+#: src/panels/chart/settings-layout.ts
+msgid "总开关：关了最新价的标签和横线都不画。"
+msgstr "Master switch: off hides both the last price label and its line."
+
 #: src/panels/chart/spec.tsx
 msgid "总是"
 msgstr "Always"
@@ -5861,6 +6272,10 @@ msgstr "KD Slow"
 msgid "study.kd-slow.title"
 msgstr "KD - Slow"
 
+#: src/panels/chart/settings-layout.ts
+msgid "成交"
+msgstr "Fills"
+
 #: src/panels/chart/spec.tsx
 msgctxt "Order Flow"
 msgid "成交"
@@ -5874,13 +6289,22 @@ msgstr "Executions and orders account"
 msgid "成交标签"
 msgstr "Execution labels"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "成交标记"
 msgstr "Executions"
 
+#: src/panels/chart/settings-layout.ts
+msgid "成交画成圆还是方块。"
+msgstr "Whether trades are drawn as circles or squares."
+
 #: src/panels/chart/shared.ts
 msgid "成交笔数"
 msgstr "Trade count"
+
+#: src/panels/chart/settings-layout.ts
+msgid "成交箭头旁写「数量 @ 价」；关了成交标记就没有箭头，也就没有标签。"
+msgstr "Writes quantity @ price beside each fill arrow; with executions off there are no arrows and so no labels."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -5900,6 +6324,7 @@ msgstr "Speed of Tape"
 #: src/panels/chart/data-window.ts
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
 #: src/panels/chart/status-line.ts
@@ -6016,6 +6441,10 @@ msgstr "Volume spike detector"
 msgid "成交量柱"
 msgstr "Volume bars"
 
+#: src/panels/chart/settings-layout.ts
+msgid "成交量柱占主图高度的百分比。"
+msgstr "Share of the main pane height taken by the volume bars."
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了就按这个颜色（不透明）画"
@@ -6044,6 +6473,10 @@ msgstr "Volume at least × average"
 #: src/panels/chart/pine-titles.ts
 msgid "study.volume-osc.title"
 msgstr "Volume Oscillator · Percentage Volume Oscillator (PVO)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "成交量颜色"
+msgstr "Volume colors"
 
 #: src/panels/chart/spec.tsx
 msgid "成交量高度"
@@ -6118,6 +6551,18 @@ msgstr "Bars to find the anchor"
 msgid "indicator.category.technical.title"
 msgstr "Technical indicators"
 
+#: src/panels/chart/settings-layout.ts
+msgid "把价格轴上下翻转，价格越高越靠下。"
+msgstr "Flips the price axis upside down so higher prices sit lower."
+
+#: src/panels/chart/settings-layout.ts
+msgid "把几个最小价位并成一档来建柱；足迹和订单流指标都按并好的价位汇总。"
+msgstr "Merges several ticks into one price level when bars are built; footprint and order-flow studies use the merged levels."
+
+#: src/panels/chart/settings-layout.ts
+msgid "把各笔成交的价格连成一条线。"
+msgstr "Connects the prices of successive trades with a line."
+
 #: src/panels/chart/spec.tsx
 msgid "把各笔的价连成线"
 msgstr "Connect trade prices with a line"
@@ -6130,6 +6575,14 @@ msgstr "Save the chart's indicators and their inputs as a template and apply it 
 msgctxt "tooltip"
 msgid "把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。"
 msgstr "Go to a date and time, or set the visible range to a span; dates and times are read in this chart's time zone."
+
+#: src/panels/chart/settings-layout.ts
+msgid "把每一块放在它自己的时间位置上；默认合并成轮廓，从时段开始往右排。"
+msgstr "Places each block at its own time; by default blocks are merged into a profile laid out from the session start."
+
+#: src/panels/chart/settings-layout.ts
+msgid "把绘图栏收成一个小按钮。"
+msgstr "Collapses the drawing toolbar into a small button."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -6200,6 +6653,7 @@ msgid "study.ema.title"
 msgstr "EMA · Exponential Moving Average"
 
 #: src/panels/chart/IndicatorDialog.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -6217,6 +6671,10 @@ msgstr "Indicator arguments"
 #: src/panels/chart/status-line.ts
 msgid "指标名"
 msgstr "Indicator names"
+
+#: src/panels/chart/settings-layout.ts
+msgid "指标名后面显示它的参数，例如 RSI 14 收盘里的 14 和收盘。"
+msgstr "Shows the indicator inputs after its name, for example the 14 and close in RSI 14 close."
 
 #: src/panels/chart/axis-values.ts
 msgid "指标和财务数据"
@@ -6244,6 +6702,18 @@ msgstr "Indicator background"
 msgid "指标背景不透明度"
 msgstr "Indicator background opacity"
 
+#: src/panels/chart/settings-layout.ts
+msgid "指标行底色有多不透明，0 是全透明；要先开「指标背景」。"
+msgstr "How opaque the indicator line backing is, 0 being transparent; turn on Indicator background first."
+
+#: src/panels/chart/settings-layout.ts
+msgid "指标行里显示十字线所在那一根的指标值。"
+msgstr "Shows the indicator values at the bar under the crosshair."
+
+#: src/panels/chart/settings-layout.ts
+msgid "指标行里显示指标名。"
+msgstr "Shows the indicator name on its status line."
+
 #: src/panels/chart/ChartBody.tsx
 msgid "指标设置"
 msgstr "Indicator settings"
@@ -6260,6 +6730,10 @@ msgstr "Signpost"
 #: src/panels/chart/trade-menu.ts
 msgid "指针不在价格上"
 msgstr "The pointer is not on a price"
+
+#: src/panels/chart/settings-layout.ts
+msgid "指针在图上时，价格轴边上那一价会出现「+」，点它在这一价加提醒；回放交易时也能挂单。"
+msgstr "While the pointer is over the chart, a plus appears at its price on the axis; click it to add an alert there, or to place an order during replay trading."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -6310,6 +6784,10 @@ msgctxt "tooltip"
 msgid "按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）"
 msgstr "Picks the number of ticks per row (1, 2, 5, 10…) from the minimum row height on screen"
 
+#: src/panels/chart/settings-layout.ts
+msgid "按画面上一行至少多高，自己挑几个最小价位并成一行。"
+msgstr "Picks how many ticks to merge into a row so each row stays tall enough to read."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.layout.option.rows"
@@ -6325,6 +6803,10 @@ msgstr "By row count"
 msgid "study.volume-profile-visible.input.layout.option.rows"
 msgstr "By row count"
 
+#: src/panels/chart/settings-layout.ts
+msgid "按钮与滚轮"
+msgstr "Buttons and wheel"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "换个周期试试。"
 msgstr "Try another timeframe."
@@ -6333,6 +6815,10 @@ msgstr "Try another timeframe."
 msgid "换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史"
 msgstr "After changing the interval, the moment at the left edge of the chart stays put (zoom unchanged) instead of jumping to the latest bar; switching to a coarser interval leaves empty space on the right, and a finer interval backfills history first"
 
+#: src/panels/chart/settings-layout.ts
+msgid "换周期后图的左边一刻保持不动，而不是跳到最新一根。"
+msgstr "After changing interval, keeps the left edge of the chart in place instead of jumping to the latest bar."
+
 #: src/panels/chart/time-axis.ts
 msgid "换周期时图表靠左"
 msgstr "Keep left edge when changing interval"
@@ -6340,6 +6826,15 @@ msgstr "Keep left edge when changing interval"
 #: src/panels/chart/status-line.ts
 msgid "描述"
 msgstr "Description"
+
+#: src/panels/chart/settings-layout.ts
+msgid "提示自动收起"
+msgstr "Auto-close alert pop-ups"
+
+#: src/panels/chart/spec.tsx
+msgctxt "设置页签"
+msgid "提醒"
+msgstr "Alerts"
 
 #. placeholder {0}: MARKS[alert.condition] ?? ''
 #: src/panels/chart/alert-lines.ts
@@ -6353,6 +6848,14 @@ msgstr "Alert channel upper edge"
 #: src/panels/chart/alert-lines.ts
 msgid "提醒 通道下沿"
 msgstr "Alert channel lower edge"
+
+#: src/panels/chart/settings-layout.ts
+msgid "提醒线与提示"
+msgstr "Alert lines and toasts"
+
+#: src/panels/chart/settings-layout.ts
+msgid "提醒触发后弹出的提示过几秒自己收起；关了一直留着，点 × 或「全部关掉」才收。"
+msgstr "Alert toasts close themselves after a few seconds; off keeps them until you click the cross or close all."
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "插入列"
@@ -6545,6 +7048,10 @@ msgstr "The number is too large"
 msgid "study.cluster-statistics.input.centerAlign"
 msgstr "Center numbers"
 
+#: src/panels/chart/settings-layout.ts
+msgid "数据"
+msgstr "Data"
+
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
 msgstr "Data starts at {first}. Trades are available throughout, so replay trading fills against real trades."
@@ -6576,6 +7083,7 @@ msgid "数据源里没有这个品种。"
 msgstr "The data source has no such instrument."
 
 #: src/panels/chart/DataWindow.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "数据窗口"
 msgstr "Data window"
@@ -6752,6 +7260,10 @@ msgstr "New price scale"
 msgid "新价线图表"
 msgstr "Line Break"
 
+#: src/panels/chart/settings-layout.ts
+msgid "新价线图表取每根几分钟的时间柱收盘价来画线。"
+msgstr "The minute length of the time bars whose closes the line-break chart is drawn from."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "新价线图表柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）"
@@ -6878,6 +7390,10 @@ msgctxt "周期节"
 msgid "日以上"
 msgstr "Days and above"
 
+#: src/panels/chart/settings-layout.ts
+msgid "日内周期每个日界画一条竖线，日线及以上不画；日界按 UTC 0 点切。"
+msgstr "Draws a vertical line at each day boundary on intraday periods, none on daily and above; days are cut at 00:00 UTC."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改"
@@ -6897,6 +7413,10 @@ msgstr "Cum Daily Vol"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.value-area.description"
 msgstr "Intraday structure: value area, VWAP and initial balance"
+
+#: src/panels/chart/settings-layout.ts
+msgid "日和周的轮廓从 UTC 几点开始。"
+msgstr "The UTC hour at which day and week profiles start."
 
 #: src/panels/chart/data-window.ts
 #: src/panels/chart/GoToDateDialog.tsx
@@ -6966,6 +7486,7 @@ msgstr "Leave the time empty for 00:00 of that day. Anything before that moment 
 msgid "时区"
 msgstr "Time zone"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "时段"
 msgstr "Period"
@@ -7072,12 +7593,16 @@ msgstr "Time levels"
 msgid "study.maximum-levels.input.period"
 msgstr "Period"
 
+#: src/panels/chart/settings-layout.ts
+msgid "时间用 24 小时制（14:30）还是 12 小时制（2:30 PM）。"
+msgstr "Whether times use 24-hour (14:30) or 12-hour (2:30 PM) format."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.speed-of-tape.input.sec"
 msgstr "Time window (sec)"
 
-#: src/panels/chart/spec.tsx
+#: src/panels/chart/settings-layout.ts
 msgid "时间轴"
 msgstr "Time scale"
 
@@ -7116,6 +7641,7 @@ msgstr "The previous close is the price the exchange gives in the quote (on an e
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "显示"
 msgstr "Show"
@@ -7160,6 +7686,7 @@ msgstr "Show reversal price"
 msgid "study.zigzag.input.showChange"
 msgstr "Show reversal price change"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "显示方式"
 msgstr "Display mode"
@@ -7177,6 +7704,14 @@ msgstr "Show cumulative volume"
 #: src/panels/chart/spec.tsx
 msgid "显示绘图栏"
 msgstr "Show drawing bar"
+
+#: src/panels/chart/settings-layout.ts
+msgid "显示这一根的收盘比上一根收盘涨跌了多少。"
+msgstr "Shows how much this bar closed up or down against the previous close."
+
+#: src/panels/chart/settings-layout.ts
+msgid "显示这一根的收盘比昨天最后一根收盘涨跌了多少；3 日以上的周期没有昨天，写「—」。"
+msgstr "Shows how much this bar closed up or down against yesterday last close; periods of 3 days or more have no yesterday and show a dash."
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "显示这一段"
@@ -7327,7 +7862,6 @@ msgid "杠杆"
 msgstr "Leverage"
 
 #: src/panels/chart/IndicatorDialog.tsx
-#: src/panels/chart/spec.tsx
 msgid "来源"
 msgstr "Source"
 
@@ -7578,6 +8112,10 @@ msgstr "StdDev multiplier"
 msgid "study.pivots.title"
 msgstr "Pivot Points Standard · Pivots"
 
+#: src/panels/chart/settings-layout.ts
+msgid "标出可见范围的最高最低价，或每个波段的高低点和涨跌幅；也可以关掉。"
+msgstr "Marks the highest and lowest price in view, or each swing high and low with its move; can also be off."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.ruler.title"
@@ -7683,7 +8221,6 @@ msgstr "Title"
 #: src/panels/chart/compare.ts
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
-#: src/panels/chart/spec.tsx
 msgid "样式"
 msgstr "Style"
 
@@ -7728,6 +8265,18 @@ msgstr "Boxes"
 #: src/panels/chart/context-menu.ts
 msgid "格子已满"
 msgstr "No free cells"
+
+#: src/panels/chart/settings-layout.ts
+msgid "格子怎么画：整行、按成交量或笔数的分布条、Delta 分布、Bid/Ask 阶梯等。"
+msgstr "How cells are drawn: full row, distribution bars by volume or trades, delta profile, bid/ask ladder and so on."
+
+#: src/panels/chart/settings-layout.ts
+msgid "格子按什么着色：Delta、纯色、各种占比，或成交量、笔数、Delta 的热力。"
+msgstr "What colors the cells: delta, a solid color, proportions, or volume, trades and delta heat."
+
+#: src/panels/chart/settings-layout.ts
+msgid "格子里的量低于这个数就不算失衡；0 不过滤。"
+msgstr "Cells with less volume than this never count as imbalanced; 0 does not filter."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -7816,6 +8365,10 @@ msgstr "Template name"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "横着放"
 msgstr "Lay out horizontally"
+
+#: src/panels/chart/settings-layout.ts
+msgid "横线隔多少价格画一条；0 是按价格轴刻度自动，一屏超过 200 条就当没设。"
+msgstr "Price distance between horizontal lines; 0 follows the axis ticks, and more than 200 lines on screen is ignored."
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次千年"
@@ -7920,6 +8473,10 @@ msgstr "Take profit and stop loss cannot sit exactly at the average entry price"
 msgid "止盈止损盈亏显示"
 msgstr "Take-profit and stop-loss PnL display"
 
+#: src/panels/chart/settings-layout.ts
+msgid "止盈止损线上写的盈亏用金额、跳数还是百分比：成交在那个价上会赚或亏多少。"
+msgstr "Whether take-profit and stop-loss lines show their profit in money, ticks or percent: what you would make or lose if filled there."
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "止盈百分比偏移"
 msgstr "Target percent offset"
@@ -8023,6 +8580,10 @@ msgstr "Positive/negative Delta profile"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels.input.period.option.h4"
 msgstr "Every 4 hours"
+
+#: src/panels/chart/settings-layout.ts
+msgid "每个价位格子里写什么：成交量、笔数、Delta、Bid × Ask 等，选无就不写。"
+msgstr "What each price cell shows: volume, trades, delta, bid x ask and so on; none shows no text."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -8131,6 +8692,18 @@ msgstr "Bars to compare"
 msgid "study.big-trades.input.labels"
 msgstr "Show volume in bubbles"
 
+#: src/panels/chart/settings-layout.ts
+msgid "水印"
+msgstr "Watermark"
+
+#: src/panels/chart/settings-layout.ts
+msgid "水印有多不透明。"
+msgstr "How opaque the watermark is."
+
+#: src/panels/chart/settings-layout.ts
+msgid "水印的颜色；留空用主题的正文色。"
+msgstr "Watermark color; empty uses the theme text color."
+
 #: src/panels/chart/canvas-appearance.ts
 msgid "水印透明度"
 msgstr "Watermark opacity"
@@ -8181,6 +8754,10 @@ msgstr "Gann box"
 #: src/panels/chart/drawings.ts
 msgid "drawing.gann-fan.title"
 msgstr "Gann fan"
+
+#: src/panels/chart/settings-layout.ts
+msgid "没到大单起点的小单画成小点。"
+msgstr "Draws trades below the large-trade threshold as small dots."
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
@@ -8266,15 +8843,39 @@ msgstr "Vortex Indicator"
 msgid "涨停"
 msgstr "Limit up"
 
+#: src/panels/chart/settings-layout.ts
+msgid "涨停、跌停线和标签的颜色；留空涨停用涨色、跌停用跌色。"
+msgstr "Color of the limit lines and labels; empty uses the up color for limit-up and the down color for limit-down."
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画"
 msgstr "Limit-up and limit-down prices: Value is a label on the price scale, Line is a horizontal line, and selecting neither hides them. The price is the daily limit percentage of the trading rules applied to the previous close given by the exchange (the ex-reference price on an ex-date), rounded to the tick size; not drawn on the first days of a new listing that has no price limit"
 
+#: src/panels/chart/settings-layout.ts
+msgid "涨停价和跌停价：标签写在价格轴上，线是横线；按交易规则的涨跌幅乘昨收算，没设涨跌幅的品种不出现。"
+msgstr "Limit-up and limit-down prices as axis labels and lines, from the rule band applied to the previous close; hidden for symbols without a price limit."
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色"
 msgstr "Color of the limit-up and limit-down lines and their price scale labels; leave empty to use the up color for limit-up and the down color for limit-down"
+
+#: src/panels/chart/settings-layout.ts
+msgid "涨和跌的上下影线颜色；留空跟实体。"
+msgstr "Wick colors of up and down bars; empty follows the body."
+
+#: src/panels/chart/settings-layout.ts
+msgid "涨和跌的实体边框颜色；留空跟实体。"
+msgstr "Border colors of up and down bodies; empty follows the body."
+
+#: src/panels/chart/settings-layout.ts
+msgid "涨和跌的实体颜色；留空用主题色。"
+msgstr "Fill colors of up and down bodies; empty uses the theme colors."
+
+#: src/panels/chart/settings-layout.ts
+msgid "涨和跌的成交量柱颜色；留空用对应实体颜色压 28% 透明度，给了颜色就按它不透明地画。"
+msgstr "Colors of up and down volume bars; empty uses the body color at 28% opacity, a color you pick is drawn opaque."
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/data-window.ts
@@ -8344,6 +8945,10 @@ msgctxt "tooltip"
 msgid "渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」"
 msgstr "Gradient: fades from top to bottom from Background to Background gradient bottom (as in TradingView Canvas › Background); the axis background follows the gradient unless Axis background is set separately"
 
+#: src/panels/chart/settings-layout.ts
+msgid "渐变下端的颜色，背景类型选渐变才有效果；留空用主题的次级底色。"
+msgstr "Bottom color of the gradient, only effective with the gradient type; empty uses the theme secondary background."
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "渐变时是上端的颜色"
@@ -8373,6 +8978,10 @@ msgstr "Point change"
 #: src/panels/chart/shared.ts
 msgid "点数图"
 msgstr "Point & Figure"
+
+#: src/panels/chart/settings-layout.ts
+msgid "点数图价格反向走几格才换一列，经典值是 3 格。"
+msgstr "How many boxes price must reverse before point-and-figure starts a new column; the classic value is 3."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -8483,8 +9092,20 @@ msgid "物品"
 msgstr "Objects"
 
 #: src/panels/chart/spec.tsx
-msgid "状态栏"
+msgid "状态行"
 msgstr "Status line"
+
+#: src/panels/chart/settings-layout.ts
+msgid "状态行里品种怎么写：只写代码、只写描述，或两个都写。"
+msgstr "How the symbol is written in the status line: code only, description only, or both."
+
+#: src/panels/chart/settings-layout.ts
+msgid "状态行里显示十字线所在那一根的开、高、低、收。"
+msgstr "Shows open, high, low and close of the bar under the crosshair in the status line."
+
+#: src/panels/chart/settings-layout.ts
+msgid "状态行里显示这一根的成交量；图上的成交量柱在品种分类里开关。"
+msgstr "Shows this bar volume in the status line; the volume bars on the chart are set under Symbol."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -8643,6 +9264,10 @@ msgstr "Placement"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-visible.input.placement"
 msgstr "Placement"
+
+#: src/panels/chart/settings-layout.ts
+msgid "画完一个图形后继续留在绘图模式，接着画同一种。"
+msgstr "Stays in drawing mode after finishing a shape so you can draw the same kind again."
 
 #: src/panels/chart/spec.tsx
 msgid "画布"
@@ -8953,6 +9578,7 @@ msgstr "Confirm delete"
 msgid "study.ma-price-cross.input.confirm"
 msgstr "Confirm bars"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "磁吸"
 msgstr "Magnet"
@@ -8960,6 +9586,10 @@ msgstr "Magnet"
 #: src/panels/chart/ChartBody.tsx
 msgid "磁吸：{magnetName}"
 msgstr "Magnet: {magnetName}"
+
+#: src/panels/chart/settings-layout.ts
+msgid "磁吸开着时，画图的落点也吸主图上叠加的指标值（均线、布林带、VWAP 等）；副图里的指标不算。"
+msgstr "With the magnet on, drawing points also snap to overlay indicator values on the main chart (moving averages, Bollinger bands, VWAP and so on); sub-pane indicators do not count."
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -9045,9 +9675,21 @@ msgstr "Hollow candles"
 msgid "study.breakout-retest.title"
 msgstr "Breakout and Retest Signals"
 
+#: src/panels/chart/settings-layout.ts
+msgid "窗格与边距"
+msgstr "Panes and margins"
+
 #: src/panels/chart/spec.tsx
 msgid "窗格内边距"
 msgstr "Pane padding"
+
+#: src/panels/chart/settings-layout.ts
+msgid "窗格内边距；这一项还没接到图上，改了暂时没有效果。"
+msgstr "Padding inside the pane; not wired to the chart yet, so changing it has no effect for now."
+
+#: src/panels/chart/settings-layout.ts
+msgid "窗格分隔线有多不透明。"
+msgstr "How opaque the pane separators are."
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "窗格分隔线透明度"
@@ -9070,15 +9712,27 @@ msgstr "Pane buttons"
 msgid "竖着放"
 msgstr "Lay out vertically"
 
+#: src/panels/chart/settings-layout.ts
+msgid "竖线右边画一条收盘价短横；两条短横都关就只画高低竖线。"
+msgstr "Draws the close-price tick on the right of the bar; with both ticks off only the high-low line is drawn."
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "竖线右边那条，在收盘价上；两条都关只画竖线（高低）"
 msgstr "The tick on the right of the vertical line, at the close; with both off only the vertical line (high/low) is drawn"
 
+#: src/panels/chart/settings-layout.ts
+msgid "竖线左边画一条开盘价短横；两条短横都关就只画高低竖线。"
+msgstr "Draws the open-price tick on the left of the bar; with both ticks off only the high-low line is drawn."
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "竖线左边那条，在开盘价上；两条都关只画竖线（高低）"
 msgstr "The tick on the left of the vertical line, at the open; with both off only the vertical line (high/low) is drawn"
+
+#: src/panels/chart/settings-layout.ts
+msgid "竖线隔多少根 K 线画一条；0 是按时间轴刻度自动。"
+msgstr "Number of bars between vertical lines; 0 follows the time axis ticks."
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "笑脸与人"
@@ -9162,6 +9816,18 @@ msgstr "Vertical position of point {0}"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.plot.mid1"
 msgstr "First line"
+
+#: src/panels/chart/settings-layout.ts
+msgid "第二层格子里写什么，选无就不写。"
+msgstr "What the second layer cells show; none shows no text."
+
+#: src/panels/chart/settings-layout.ts
+msgid "第二层的显示方式。"
+msgstr "Display mode of the second layer."
+
+#: src/panels/chart/settings-layout.ts
+msgid "第二层的着色方式。"
+msgstr "How the second layer is colored."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9335,6 +10001,10 @@ msgstr "Line - Close"
 msgid "线 - 高低中值"
 msgstr "Line - HL2"
 
+#: src/panels/chart/settings-layout.ts
+msgid "线、带标记的线、阶梯线和面积图的线与面积颜色；留空用主题的橙色。"
+msgstr "Color of the line and fill for line, line-with-markers, step and area charts; empty uses the theme orange."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.showText"
@@ -9425,6 +10095,14 @@ msgstr "Line color"
 msgid "线类图线宽"
 msgstr "Line chart width"
 
+#: src/panels/chart/settings-layout.ts
+msgid "线类图表的线、面积和标记有多不透明，100% 是完全不透明。"
+msgstr "How opaque the line, fill and markers are for line-type charts; 100% is fully opaque."
+
+#: src/panels/chart/settings-layout.ts
+msgid "线类图表的线有多粗，1 到 4 像素。"
+msgstr "Line thickness for line-type charts, 1 to 4 px."
+
 #: src/panels/chart/style-appearance.ts
 msgid "线类图透明度"
 msgstr "Line chart opacity"
@@ -9432,6 +10110,10 @@ msgstr "Line chart opacity"
 #: src/panels/chart/style-appearance.ts
 msgid "线类图颜色"
 msgstr "Line chart color"
+
+#: src/panels/chart/settings-layout.ts
+msgid "线类样式"
+msgstr "Line style"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9510,6 +10192,7 @@ msgid "绘图名字"
 msgstr "Drawing name"
 
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/settings-layout.ts
 msgid "绘图栏"
 msgstr "Drawing bar"
 
@@ -9517,13 +10200,25 @@ msgstr "Drawing bar"
 msgid "绘图编辑条"
 msgstr "Drawing edit bar"
 
+#: src/panels/chart/settings-layout.ts
+msgid "绘图行为"
+msgstr "Drawing behavior"
+
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "绘图设置…"
 msgstr "Drawing settings…"
 
+#: src/panels/chart/settings-layout.ts
+msgid "给指标行垫一层半透明的图表底色，压在 K 线上也读得清。"
+msgstr "Puts a translucent chart-colored backing under indicator lines so they stay readable over candles."
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/chart/settings-layout.ts
+msgid "给每个价位格子画边框。"
+msgstr "Draws a border around each price cell."
 
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
@@ -9573,6 +10268,10 @@ msgctxt "tooltip"
 msgid "缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例"
 msgstr "The price range stretches with the time scale so the aspect ratio of the chart stays the same; auto scale has no effect while locked, and dragging the price scale changes the locked ratio"
 
+#: src/panels/chart/settings-layout.ts
+msgid "缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用。"
+msgstr "Scales the price range together with the time axis so the chart keeps its aspect ratio; auto scale is ignored while locked."
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.gaps.title"
@@ -9584,6 +10283,7 @@ msgid "study.gaps.short"
 msgstr "Gaps"
 
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "网格"
 msgstr "Grid"
@@ -9603,6 +10303,18 @@ msgstr "Vertical grid interval"
 #: src/panels/chart/canvas-appearance.ts
 msgid "网格线型"
 msgstr "Grid line style"
+
+#: src/panels/chart/settings-layout.ts
+msgid "网格线是实线、虚线还是点线。"
+msgstr "Whether grid lines are solid, dashed or dotted."
+
+#: src/panels/chart/settings-layout.ts
+msgid "网格线有多不透明。"
+msgstr "How opaque the grid lines are."
+
+#: src/panels/chart/settings-layout.ts
+msgid "网格线的颜色；留空是白色，网格选「无」时看不到。"
+msgstr "Grid line color; empty is white, and nothing shows when the grid is off."
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "网格透明度"
@@ -9647,6 +10359,14 @@ msgstr "Color of the bar whose open equals its close; leave empty to follow the 
 msgid "美国线收盘短横"
 msgstr "Bars close tick"
 
+#: src/panels/chart/settings-layout.ts
+msgid "美国线样式"
+msgstr "Bars style"
+
+#: src/panels/chart/settings-layout.ts
+msgid "美国线的竖线和短横有多粗，1 到 4 像素。"
+msgstr "Thickness of the vertical line and ticks of bar charts, 1 to 4 px."
+
 #: src/panels/chart/style-appearance.ts
 msgid "美国线线宽"
 msgstr "Bars width"
@@ -9667,6 +10387,7 @@ msgstr "Keltner Channels (KC)"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/drawing-settings/TextBoxRows.tsx
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "背景"
 msgstr "Background"
@@ -9682,6 +10403,10 @@ msgstr "Background #1 color"
 #: src/panels/chart/spec.tsx
 msgid "背景渐变下端"
 msgstr "Background gradient bottom"
+
+#: src/panels/chart/settings-layout.ts
+msgid "背景用纯色，或从上到下的渐变。"
+msgstr "Draws the background as a flat color or a top-to-bottom gradient."
 
 #: src/panels/chart/spec.tsx
 msgid "背景类型"
@@ -10006,6 +10731,7 @@ msgstr "Candles"
 msgid "study.pattern-dragonfly-doji.title"
 msgstr "Dragonfly Doji - Bullish"
 
+#: src/panels/chart/settings-layout.ts
 #: src/panels/chart/spec.tsx
 msgid "行"
 msgstr "Rows"
@@ -10257,6 +10983,10 @@ msgstr "Order flow"
 msgid "indicator.placement.flow.title"
 msgstr "Order flow"
 
+#: src/panels/chart/spec.tsx
+msgid "订单流"
+msgstr "Order flow"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.order-flow.title"
@@ -10269,6 +10999,18 @@ msgstr "Order book heatmap"
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力层"
 msgstr "Order book heatmap layer"
+
+#: src/panels/chart/settings-layout.ts
+msgid "订单簿热力层，现在只有快捷键能切它；这一项还没接到图上，改了暂时没有效果。"
+msgstr "The order-book heat layer, currently only toggled by its hotkey; not wired to the chart yet, so changing it has no effect for now."
+
+#: src/panels/chart/settings-layout.ts
+msgid "让十字线和画图的落点吸到最近的开高低收：弱是靠近才吸，强是一律吸最近的；线类图只吸收盘价。"
+msgstr "Snaps the crosshair and drawing points to the nearest open, high, low or close: weak only when close, strong always; line charts snap to the close only."
+
+#: src/panels/chart/settings-layout.ts
+msgid "让联动组里的图共用同一个价格范围。"
+msgstr "Makes linked charts share one price range."
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -10648,6 +11390,14 @@ msgstr "Conversion line"
 msgid "study.ichimoku.plot.conversion"
 msgstr "Conversion line"
 
+#: src/panels/chart/settings-layout.ts
+msgid "轮廓周期"
+msgstr "Profile period"
+
+#: src/panels/chart/settings-layout.ts
+msgid "轮廓里每个时间块写成字母，或画成色块；字母写不下时自动画色块。"
+msgstr "Whether each time block is written as a letter or drawn as a colored block; blocks are used automatically when letters do not fit."
+
 #: src/panels/chart/spec.tsx
 msgid "轻量图表"
 msgstr "Lightweight chart"
@@ -10686,6 +11436,7 @@ msgstr "Type an interval and press Enter to switch: a number is minutes, optiona
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/drawing-settings/TextBoxRows.tsx
+#: src/panels/chart/settings-layout.ts
 msgid "边框"
 msgstr "Border"
 
@@ -10886,9 +11637,21 @@ msgstr "Pick a date and time as the replay start (read in this chart's time zone
 msgid "选一张图片放到图中央。"
 msgstr "Choose an image to place at the centre of the chart."
 
+#: src/panels/chart/settings-layout.ts
+msgid "选最新价显示哪几部分：品种名、价格轴上的价格标签、横线；都不选就是隐藏。"
+msgstr "Picks which parts of the last price show: the symbol name, the price label on the axis, and the horizontal line; none hides them."
+
 #: src/panels/chart/ReplayDateDialog.tsx
 msgid "选最早有逐笔的时刻"
 msgstr "Choose the earliest moment with ticks"
+
+#: src/panels/chart/settings-layout.ts
+msgid "选哪些绘图工具放进收藏条。"
+msgstr "Picks which drawing tools go into the favorites strip."
+
+#: src/panels/chart/settings-layout.ts
+msgid "选手动后价格轴不再随可见的 K 线自动伸缩，效果同关掉自动缩放。"
+msgstr "Manual stops the price axis from fitting the visible bars, the same effect as turning auto scale off."
 
 #: src/panels/chart/ChartBody.tsx
 msgid "选择一个品种开始看图"
@@ -11082,6 +11845,10 @@ msgstr "Chande Momentum Oscillator"
 msgid "链接价格轴"
 msgstr "Link price scale"
 
+#: src/panels/chart/settings-layout.ts
+msgid "锁住所有绘图，不能再选中、拖动或删除。"
+msgstr "Locks every drawing so none can be selected, moved or deleted."
+
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "锁定"
@@ -11109,6 +11876,10 @@ msgstr "A locked drawing can't be deleted; unlock it first"
 #: src/panels/chart/spec.tsx
 msgid "锁定纵向光标"
 msgstr "Lock vertical cursor"
+
+#: src/panels/chart/settings-layout.ts
+msgid "锁定纵向光标线，图上右键菜单里也有这一项；还没接到图上，改了暂时没有效果。"
+msgstr "Locks the vertical cursor line, also in the chart context menu; not wired to the chart yet, so changing it has no effect for now."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11368,6 +12139,10 @@ msgstr "Aroon Oscillator"
 msgid "study.gaps.input.limitTrail"
 msgstr "Limit gap length"
 
+#: src/panels/chart/settings-layout.ts
+msgid "除权除息前的价格按复权因子调整，让前后接得上；只对时间柱有效，数据源不支持时不出现。"
+msgstr "Adjusts prices before splits and dividends so the series joins up; time bars only, and hidden when the data source cannot adjust."
+
 #: src/panels/chart/axis-values.ts
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawing-context-menu.tsx
@@ -11385,6 +12160,18 @@ msgstr "Hide"
 msgctxt "tooltip"
 msgid "隐藏"
 msgstr "Hide"
+
+#: src/panels/chart/settings-layout.ts
+msgid "隐藏周末没有成交的空档；这一项还没接到图上，改了暂时没有效果。"
+msgstr "Hides the empty weekend gap; not wired to the chart yet, so changing it has no effect for now."
+
+#: src/panels/chart/settings-layout.ts
+msgid "隐藏图上所有指标；指标本身还在。"
+msgstr "Hides every indicator on the chart; the indicators themselves are kept."
+
+#: src/panels/chart/settings-layout.ts
+msgid "隐藏所有绘图；绘图本身还在。"
+msgstr "Hides every drawing; the drawings themselves are kept."
 
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
@@ -11497,14 +12284,17 @@ msgctxt "tooltip"
 msgid "非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起"
 msgstr "Non-time bars are built from trades; how many days of trades to load (as in ATAS); today counts from 00:00 UTC"
 
+#: src/panels/chart/settings-layout.ts
+msgid "非时间柱从逐笔成交建起，这里决定加载几天的逐笔；今天从 UTC 0 点算起。"
+msgstr "Non-time bars are built from ticks; this sets how many days of ticks to load, with today starting at 00:00 UTC."
+
 #: src/panels/chart/spec.tsx
 msgid "非时间柱大小"
 msgstr "Non-time bar size"
 
-#: src/panels/chart/spec.tsx
-msgctxt "窗格页"
-msgid "面板"
-msgstr "Pane"
+#: src/panels/chart/settings-layout.ts
+msgid "非时间柱的大小：笔数柱按笔数、成交量柱按成交量、范围柱和砖形柱按最小价位数，随柱类型而定。"
+msgstr "Size of non-time bars: ticks for tick bars, volume for volume bars, minimum price steps for range and renko bars, depending on the bar type."
 
 #: src/panels/chart/compare.ts
 #: src/panels/chart/shared.ts
@@ -11581,9 +12371,17 @@ msgstr "H"
 msgid "drawing.highlighter.title"
 msgstr "Highlighter"
 
+#: src/panels/chart/settings-layout.ts
+msgid "高亮买卖量相差悬殊的价位格子。"
+msgstr "Highlights cells where buying and selling volume are far apart."
+
 #: src/panels/chart/spec.tsx
 msgid "高亮最大簇（POC）"
 msgstr "Highlight maximum cluster (POC)"
+
+#: src/panels/chart/settings-layout.ts
+msgid "高亮每根柱里成交量最大的那个价位（POC）。"
+msgstr "Highlights the price level with the most volume in each bar (the POC)."
 
 #: src/panels/chart/shared.ts
 msgid "高低"
@@ -11685,6 +12483,14 @@ msgctxt "tooltip"
 msgid "鼠标在图上时，价格轴边上那一价的「+」：在这一价加提醒，回放交易时也能挂单"
 msgstr "The \"+\" next to the price scale at the pointer price while the mouse is over the chart: adds an alert at that price, and places an order during replay trading"
 
+#: src/panels/chart/settings-layout.ts
+msgid "鼠标在图上是十字线、圆点还是箭头；圆点和箭头都不画十字线。"
+msgstr "Whether the pointer over the chart is a crosshair, a dot or an arrow; dot and arrow draw no crosshair lines."
+
 #: src/panels/chart/spec.tsx
 msgid "鼠标滚轮"
 msgstr "Mouse wheel"
+
+#: src/panels/chart/settings-layout.ts
+msgid "鼠标滚轮做什么：缩放时间轴、左右平移，或两条轴一起缩放；触控板的横滑和捏合不变。"
+msgstr "What the mouse wheel does: zoom the time axis, scroll sideways, or zoom both axes; trackpad swipes and pinches are unchanged."

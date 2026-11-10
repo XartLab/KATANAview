@@ -203,7 +203,7 @@ msgstr "{name}，{state}，无时间"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}：品种目录没取到（{reason}）"
 
-#: src/panels/kit/SettingsDock.tsx
+#: src/panels/kit/SettingsWindow.tsx
 msgid "{panelName}设置"
 msgstr "{panelName}设置"
 
@@ -462,21 +462,12 @@ msgstr "全部显示"
 msgid "全部连接…"
 msgstr "全部连接…"
 
-#: src/panels/kit/SettingsDock.tsx
-msgid "全部页签"
-msgstr "全部页签"
-
-#: src/panels/kit/SettingsDock.tsx
-msgctxt "tooltip"
-msgid "全部页签"
-msgstr "全部页签"
-
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
 msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
 msgstr "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
 
-#: src/panels/kit/SettingsDock.tsx
+#: src/panels/kit/SettingsWindow.tsx
 msgid "关闭设置"
 msgstr "关闭设置"
 
@@ -620,6 +611,7 @@ msgid "参照"
 msgstr "参照"
 
 #: src/panels/kit/ConfirmOrder.tsx
+#: src/panels/kit/SettingsWindow.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "取消"
@@ -766,6 +758,10 @@ msgstr "图上没有指标。"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
+
+#: src/panels/kit/SettingsNav.tsx
+msgid "图上的指标"
+msgstr "图上的指标"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
@@ -1017,6 +1013,10 @@ msgstr "已截断，共 {0} 字；复制得到全文。"
 msgid "已收藏 {0}"
 msgstr "已收藏 {0}"
 
+#: src/panels/kit/SettingsWindow.tsx
+msgid "已改 {changed} 项"
+msgstr "已改 {changed} 项"
+
 #: src/panels/kit/templates.ts
 msgid "已改名为 {next}"
 msgstr "已改名为 {next}"
@@ -1054,10 +1054,6 @@ msgstr "已过期"
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
 msgstr "已连接的数据源断开或出错时"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "已隐藏"
-msgstr "已隐藏"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "币"
@@ -1115,6 +1111,10 @@ msgstr "成交太密：超过 {max} 笔。少加载一些分钟。"
 msgid "把当前设置存成新模板…"
 msgstr "把当前设置存成新模板…"
 
+#: src/panels/kit/SettingsWindow.tsx
+msgid "把指针移到一项上，这里写它是什么、改了会怎样。"
+msgstr "把指针移到一项上，这里写它是什么、改了会怎样。"
+
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
 msgid "拒单"
@@ -1147,6 +1147,10 @@ msgstr "提示音"
 #: src/panels/kit/sound-events.ts
 msgid "提醒"
 msgstr "提醒"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "搜索设置项"
+msgstr "搜索设置项"
 
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
@@ -1296,10 +1300,6 @@ msgstr "时间"
 msgid "显示"
 msgstr "显示"
 
-#: src/panels/kit/SettingsDock.tsx
-msgid "显示中"
-msgstr "显示中"
-
 #: src/panels/kit/SymbolBlock.tsx
 msgid "更多"
 msgstr "更多"
@@ -1325,9 +1325,14 @@ msgstr "有账户不在台账里"
 msgid "服务说：{0}"
 msgstr "服务说：{0}"
 
+#: src/panels/kit/SettingsContent.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
 msgstr "未实装"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "未改动"
+msgstr "未改动"
 
 #: src/panels/kit/SymbolState.tsx
 msgid "未激活"
@@ -1390,6 +1395,7 @@ msgstr "模型调用"
 msgid "模式不对"
 msgstr "模式不对"
 
+#: src/panels/kit/SettingsWindow.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "模板"
@@ -1453,6 +1459,11 @@ msgstr "没有匹配的品种"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
+
+#. placeholder {0}: query.trim()
+#: src/panels/kit/SettingsWindow.tsx
+msgid "没有名称里带「{0}」的设置项"
+msgstr "没有名称里带「{0}」的设置项"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1559,6 +1570,10 @@ msgstr "相对开始"
 #: src/panels/kit/tape-alerts.ts
 msgid "看什么"
 msgstr "看什么"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "确定"
+msgstr "确定"
 
 #: src/panels/kit/sound-events.ts
 msgid "确认"
@@ -1775,7 +1790,6 @@ msgid "设为新建面板默认：{name}"
 msgstr "设为新建面板默认：{name}"
 
 #: src/panels/kit/ObjectTreeList.tsx
-#: src/panels/kit/SettingsDock.tsx
 msgid "设置"
 msgstr "设置"
 
@@ -1783,27 +1797,14 @@ msgstr "设置"
 msgid "设置…"
 msgstr "设置…"
 
-#: src/panels/kit/SettingsDock.tsx
-msgid "设置对象"
-msgstr "设置对象"
-
-#. placeholder {0}: object.name
-#: src/panels/kit/SettingsDock.tsx
-msgid "设置对象：{0}"
-msgstr "设置对象：{0}"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "设置页签"
-msgstr "设置页签"
+#: src/panels/kit/SettingsNav.tsx
+msgid "设置分类"
+msgstr "设置分类"
 
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
 msgid "调整「{0}」列宽"
 msgstr "调整「{0}」列宽"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "调整设置栏宽度"
-msgstr "调整设置栏宽度"
 
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
@@ -1856,6 +1857,14 @@ msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "这一轮还没有可画的步骤。"
 msgstr "这一轮还没有可画的步骤。"
+
+#: src/panels/kit/SettingsContent.tsx
+msgid "这一页的设置还没有做"
+msgstr "这一页的设置还没有做"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "这一项没有写说明"
+msgstr "这一项没有写说明"
 
 #: src/panels/kit/targets.ts
 msgid "这一项锁着，先解锁"

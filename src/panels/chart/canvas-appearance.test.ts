@@ -140,12 +140,13 @@ describe('画布设置页', () => {
     const page = settingsObjects(chartSpec, emptyConfig(), () => '')[0]
     const section = page.tabs.find((item) => item.id === 'canvas')!
     expect(section.name).toBe('画布')
-    expect(section.groups.flatMap((group) => group.fields).map((field) => field.key)).toEqual([
-      ...canvasFields.map((field) => field.key),
-      'navButtons',
-      'paneButtons',
-      'wheelMode',
-    ])
+    // 版面重排后画布字段按组摆（背景、网格、十字线…），页里要有按钮与滚轮这一组，canvasFields 的每个键在设置窗里都有位置。
+    const shown = section.groups.flatMap((group) => group.fields).map((field) => field.key)
+    expect(shown).toEqual(
+      expect.arrayContaining(['gridColor', 'crosshairColor', 'navButtons', 'paneButtons', 'wheelMode']),
+    )
+    const all = page.tabs.flatMap((item) => item.groups.flatMap((group) => group.fields)).map((field) => field.key)
+    for (const field of canvasFields) expect(all).toContain(field.key)
     const keys = chartSpec.fields.map((field) => field.key)
     expect(new Set(keys).size).toBe(keys.length)
     for (const field of canvasFields)

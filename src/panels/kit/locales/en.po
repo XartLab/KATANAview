@@ -203,7 +203,7 @@ msgstr "{name}, {state}, no timing"
 msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}: instrument list unavailable ({reason})"
 
-#: src/panels/kit/SettingsDock.tsx
+#: src/panels/kit/SettingsWindow.tsx
 msgid "{panelName}设置"
 msgstr "{panelName} settings"
 
@@ -462,21 +462,12 @@ msgstr "Show all"
 msgid "全部连接…"
 msgstr "Connect all…"
 
-#: src/panels/kit/SettingsDock.tsx
-msgid "全部页签"
-msgstr "All tabs"
-
-#: src/panels/kit/SettingsDock.tsx
-msgctxt "tooltip"
-msgid "全部页签"
-msgstr "All tabs"
-
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
 msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
 msgstr "Off (default): closing and reversing ask for confirmation first. On: orders are sent on click, without confirmation. One switch shared by all charts and position tables."
 
-#: src/panels/kit/SettingsDock.tsx
+#: src/panels/kit/SettingsWindow.tsx
 msgid "关闭设置"
 msgstr "Close settings"
 
@@ -620,6 +611,7 @@ msgid "参照"
 msgstr "Reference"
 
 #: src/panels/kit/ConfirmOrder.tsx
+#: src/panels/kit/SettingsWindow.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "取消"
@@ -766,6 +758,10 @@ msgstr "No indicators on the chart."
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
+
+#: src/panels/kit/SettingsNav.tsx
+msgid "图上的指标"
+msgstr "Indicators on the chart"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
@@ -1017,6 +1013,10 @@ msgstr "Truncated, {0} characters in all; copy to get the full text."
 msgid "已收藏 {0}"
 msgstr "Added {0} to favorites"
 
+#: src/panels/kit/SettingsWindow.tsx
+msgid "已改 {changed} 项"
+msgstr "{changed} changed"
+
 #: src/panels/kit/templates.ts
 msgid "已改名为 {next}"
 msgstr "Renamed to {next}"
@@ -1054,10 +1054,6 @@ msgstr "Expired"
 msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
 msgstr "When a connected data source disconnects or fails"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "已隐藏"
-msgstr "Hidden"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "币"
@@ -1115,6 +1111,10 @@ msgstr "Too many trades: over {max}. Load fewer minutes."
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
 
+#: src/panels/kit/SettingsWindow.tsx
+msgid "把指针移到一项上，这里写它是什么、改了会怎样。"
+msgstr "Point at an item to see what it is and what changing it does."
+
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
 msgid "拒单"
@@ -1147,6 +1147,10 @@ msgstr "Alert sound"
 #: src/panels/kit/sound-events.ts
 msgid "提醒"
 msgstr "Alert"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "搜索设置项"
+msgstr "Search settings"
 
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
@@ -1296,10 +1300,6 @@ msgstr "Time"
 msgid "显示"
 msgstr "Show"
 
-#: src/panels/kit/SettingsDock.tsx
-msgid "显示中"
-msgstr "Shown"
-
 #: src/panels/kit/SymbolBlock.tsx
 msgid "更多"
 msgstr "More"
@@ -1325,9 +1325,14 @@ msgstr "An account is not in the ledger"
 msgid "服务说：{0}"
 msgstr "The service says: {0}"
 
+#: src/panels/kit/SettingsContent.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
 msgstr "Not built"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "未改动"
+msgstr "No changes"
 
 #: src/panels/kit/SymbolState.tsx
 msgid "未激活"
@@ -1390,6 +1395,7 @@ msgstr "Model call"
 msgid "模式不对"
 msgstr "Invalid mode"
 
+#: src/panels/kit/SettingsWindow.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "Templates"
@@ -1453,6 +1459,11 @@ msgstr "No matching instruments"
 #: src/panels/kit/SymbolBlock.tsx
 msgid "没有可用的品种"
 msgstr "No instruments available"
+
+#. placeholder {0}: query.trim()
+#: src/panels/kit/SettingsWindow.tsx
+msgid "没有名称里带「{0}」的设置项"
+msgstr "No setting has \"{0}\" in its name"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1559,6 +1570,10 @@ msgstr "Since start"
 #: src/panels/kit/tape-alerts.ts
 msgid "看什么"
 msgstr "Metric"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "确定"
+msgstr "OK"
 
 #: src/panels/kit/sound-events.ts
 msgid "确认"
@@ -1775,7 +1790,6 @@ msgid "设为新建面板默认：{name}"
 msgstr "Set as default for new panels: {name}"
 
 #: src/panels/kit/ObjectTreeList.tsx
-#: src/panels/kit/SettingsDock.tsx
 msgid "设置"
 msgstr "Settings"
 
@@ -1783,27 +1797,14 @@ msgstr "Settings"
 msgid "设置…"
 msgstr "Settings…"
 
-#: src/panels/kit/SettingsDock.tsx
-msgid "设置对象"
-msgstr "Settings object"
-
-#. placeholder {0}: object.name
-#: src/panels/kit/SettingsDock.tsx
-msgid "设置对象：{0}"
-msgstr "Settings object: {0}"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "设置页签"
-msgstr "Settings tabs"
+#: src/panels/kit/SettingsNav.tsx
+msgid "设置分类"
+msgstr "Settings categories"
 
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
 msgid "调整「{0}」列宽"
 msgstr "Resize column \"{0}\""
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "调整设置栏宽度"
-msgstr "Resize settings bar"
 
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
@@ -1856,6 +1857,14 @@ msgstr "This part of the replay has no trades, so fills are estimated from close
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "这一轮还没有可画的步骤。"
 msgstr "No steps to draw for this turn yet."
+
+#: src/panels/kit/SettingsContent.tsx
+msgid "这一页的设置还没有做"
+msgstr "This page is not built yet"
+
+#: src/panels/kit/SettingsWindow.tsx
+msgid "这一项没有写说明"
+msgstr "No description for this item"
 
 #: src/panels/kit/targets.ts
 msgid "这一项锁着，先解锁"

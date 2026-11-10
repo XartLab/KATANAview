@@ -106,12 +106,13 @@ describe('设置 › 状态栏', () => {
     expect(TITLE_MODES.map(([id]) => id)).toEqual(['ticker', 'description', 'both'])
   })
 
-  it('设置窗里有「状态栏」一页，每一项都在（页名、分组、项的名字）', () => {
+  it('设置窗里有「状态行」一页，每一项都在（页名、分组、项的名字）', () => {
     const page = settingsObjects(chartSpec, emptyConfig(), () => '')[0]
     const section = page.tabs.find((item) => item.id === 'statusLine')
-    expect(section?.name).toBe('状态栏')
+    expect(section?.name).toBe('状态行')
+    // 状态行页还收了数据窗口开关（原「面板」页的），所以是 statusLineFields 加它。
     expect(section?.groups.flatMap((group) => group.fields).map((field) => field.key)).toEqual(
-      statusLineFields.map((field) => field.key),
+      expect.arrayContaining(statusLineFields.map((field) => field.key)),
     )
   })
 })

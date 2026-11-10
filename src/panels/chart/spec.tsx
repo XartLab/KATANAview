@@ -105,6 +105,7 @@ import { layerColor, layerDef, layerInputs } from './studies'
 import { adjustBlocked } from './adjust-mode'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
+import { alertFields, arrangeFields, chartStyleGroupTitle } from './settings-layout'
 
 // 图表：功能以 ATAS 为底账，工具条在 ATAS X 图表头的基础上并入 OpenMarket（图型、市场统计、隐藏、对象树…），
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
@@ -1638,25 +1639,44 @@ export const chartSpec: PanelSpec = {
   kind: 'chart',
   // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint、TPO、Order Flow 各单独一页。
   tabs: [
-    ['pane', msg({ message: '面板', context: '窗格页' })],
-    ['source', msg`来源`],
-    ['style', msg`样式`],
-    ['statusLine', msg`状态栏`],
+    ['symbol', msg({ message: '品种', context: '设置页签' })],
+    ['statusLine', msg`状态行`],
+    ['scales', msg`坐标轴`],
     ['canvas', msg`画布`],
-    ['priceAxis', msg`价格轴`],
-    ['timeAxis', msg`时间轴`],
+    ['trading', msg({ message: '交易', context: '设置页签' })],
+    ['alerts', msg({ message: '提醒', context: '设置页签' })],
+    ['events', msg({ message: '事件', context: '设置页签' })],
     ['footprint', FOOTPRINT_NAME],
     ['tpo', TPO_NAME],
     ['orderFlow', 'Order Flow'],
-    ['trading', msg({ message: '交易', context: '设置页签' })],
     ['drawing', msg`绘图`],
   ],
-  fields,
+  tabSegments: [
+    [msg`图表`, ['symbol', 'statusLine', 'scales', 'canvas', 'trading', 'alerts', 'events']],
+    [msg`订单流`, ['footprint', 'tpo', 'orderFlow']],
+    [msg`工具`, ['drawing']],
+  ],
+  placeholderTabs: ['events'],
+  unlistedTabs: ['toolbar'],
+  groupTitle: chartStyleGroupTitle,
+  fields: arrangeFields([...fields, ...alertFields]),
   settingsTitle: msg`主图`,
   // 设置栏标题只写品种与周期（不露出 .SIM 这种内部 id）；没选品种写「图表设置」。
   settingsHeading: (ctx) =>
     ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : t`图表设置`,
-  objectTabs: ['footprint', 'tpo', 'orderFlow'],
+  objectTabs: [
+    'symbol',
+    'statusLine',
+    'scales',
+    'canvas',
+    'trading',
+    'alerts',
+    'events',
+    'footprint',
+    'tpo',
+    'orderFlow',
+    'drawing',
+  ],
   layerName: (layer) =>
     isCompare(layer)
       ? t`比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`

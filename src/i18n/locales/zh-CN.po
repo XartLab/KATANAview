@@ -5554,10 +5554,6 @@ msgstr "实盘账户还没开放。"
 msgid "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 msgstr "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 
-#: src/workspace/store.ts
-msgid "宽度要是数"
-msgstr "宽度要是数"
-
 #: src/shell/NetworkSettingsPage.tsx
 msgid "密码"
 msgstr "密码"

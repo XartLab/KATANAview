@@ -7,6 +7,7 @@ import { displayZone } from '../../time/current'
 import { zoneHint } from '../../time/zone'
 import { chartZoneOf } from '../kit/chart-zone'
 import { choice, timeZoneOptions, toggle } from './shared'
+import { TIME_AXIS_TARGET } from './settings-layout'
 
 // 时间轴的右键菜单（#294）。TradingView 在时间轴上右键有自己的菜单，不是图表菜单；四项与顺序照它
 // （出处：#294 那条实测评论，2026-10-15 在 cn.tradingview.com 的图表上读）：重置时间坐标（Ctrl + Alt + Q）、时区 ▸、
@@ -52,6 +53,6 @@ export function timeAxisEntries(ctx: PanelContext, chart: Pick<ChartApi, 'resetT
       checked: ctx.settings.sessionBreaks === true,
       onSelect: () => toggle(ctx, 'sessionBreaks'),
     },
-    { type: 'item', label: t`更多设置…`, onSelect: () => ctx.openSettings('timeAxis') },
+    { type: 'item', label: t`更多设置…`, onSelect: () => ctx.openSettings(TIME_AXIS_TARGET) },
   ]
 }
