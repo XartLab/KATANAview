@@ -14,7 +14,7 @@ import { MultiSelect } from '../../ui/MultiSelect'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
-import { orderedTools, resolveColumns } from './config'
+import { orderedTools, resolveColumns, toolbarOf } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { accountChoices } from './position-accounts'
@@ -506,7 +506,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
 
 function ToolbarSection({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const entries = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
+  const entries = orderedTools(ctx.spec.tools ?? [], toolbarOf(ctx.spec, ctx.instance.config.toolbar))
   return (
     <div className="kc-list-editor">
       <div className="kc-list-head">

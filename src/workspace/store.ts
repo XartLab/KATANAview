@@ -46,6 +46,8 @@ import {
   resetTab,
   setSetting,
   setToolHidden,
+  effectiveToolbar,
+  touchedToolbar,
   updateColumn,
   updateLayer,
 } from '../panels/kit/config'
@@ -1024,11 +1026,16 @@ export function createConsoleController(
       case 'moveColumn':
         return withConfig(moveColumn(spec.columns, widget.config, action.id, action.to))
       case 'tool':
-        return withConfig(setToolHidden(spec.tools, widget.config, action.id, action.hidden))
+        return withConfig(
+          touchedToolbar(
+            spec,
+            setToolHidden(spec.tools, effectiveToolbar(spec, widget.config), action.id, action.hidden),
+          ),
+        )
       case 'moveTool':
-        return withConfig(moveTool(spec.tools, widget.config, action.id, action.to))
+        return withConfig(moveTool(spec.tools, effectiveToolbar(spec, widget.config), action.id, action.to))
       case 'showAllTools':
-        return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
+        return withConfig(touchedToolbar(spec, { ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } }))
       case 'rename': {
         const title = action.title.trim()
         if (title.length > 64) return fail(t`名称最多 64 字`)

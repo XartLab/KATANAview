@@ -190,6 +190,32 @@ export function moveColumn(
   return { ...config, columns }
 }
 
+/**
+ * 面板眼下用的工具条状态：还没被动过（没隐藏过、没排过）就用 spec 给的默认隐藏，动过以后照存着的。
+ * 这样改了默认，已经开着的面板也跟着变（用户 2026-11-11：自选工具条照 TradingView 只留四样，他现有的面板也要变）；
+ * 用户把工具全放回来时由 store 把次序写实（order 不再是空的），就不会又被收起。
+ */
+export function toolbarOf(spec: Pick<PanelSpec, 'defaultHiddenTools'> | undefined, state: ToolbarState): ToolbarState {
+  const defaults = spec?.defaultHiddenTools
+  return state.hidden.length === 0 && state.order.length === 0 && defaults?.length
+    ? { hidden: [...defaults], order: [] }
+    : state
+}
+
+/** 要改工具条之前，先把「还没动过」的默认状态落到配置上，改动才是在用户看到的样子上改。 */
+export function effectiveToolbar(spec: Pick<PanelSpec, 'defaultHiddenTools'>, config: PanelConfig): PanelConfig {
+  const toolbar = toolbarOf(spec, config.toolbar)
+  return toolbar === config.toolbar ? config : { ...config, toolbar }
+}
+
+/** 改完工具条后把「动过」记下来：一个都没隐藏、也没排过次序时把次序写实，免得又被当成没动过而套回默认隐藏。 */
+export function touchedToolbar(spec: Pick<PanelSpec, 'tools'>, config: PanelConfig | string): PanelConfig | string {
+  if (typeof config === 'string') return config
+  const { hidden, order } = config.toolbar
+  if (hidden.length > 0 || order.length > 0) return config
+  return { ...config, toolbar: { hidden: [], order: (spec.tools ?? []).map((tool) => tool.id) } }
+}
+
 /** 工具条：按保存的顺序排，keep 项不能隐藏。 */
 export function orderedTools<T extends { id: string; keep?: boolean }>(
   tools: readonly T[],

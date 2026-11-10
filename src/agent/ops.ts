@@ -8,7 +8,7 @@ import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
-import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
+import { orderedTools, resolveColumns, resolveSettings, toolbarOf } from '../panels/kit/config'
 import { sourceText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
@@ -161,7 +161,7 @@ const write = <A extends unknown[], R, Res extends Resource = Resource>(
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
   const book = controller.store.state.templates[widget.kind] ?? emptyBook()
-  const tools = orderedTools(spec.tools ?? [], widget.config.toolbar)
+  const tools = orderedTools(spec.tools ?? [], toolbarOf(spec, widget.config.toolbar))
   return {
     id: widget.id,
     kind: widget.kind,
