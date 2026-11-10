@@ -92,7 +92,7 @@ test('chart-adjust-forward', async ({ page }) => {
   const rawLook = await exGap(page, lastBefore)
   expect(rawLook.gap).toBeGreaterThan(10)
 
-  const toggle = page.getByRole('button', { name: '复权', exact: true })
+  const toggle = page.getByRole('button', { name: '复权 ADJ', exact: true })
   await expect(toggle).toBeVisible()
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await expect(toggle).toHaveText('ADJ')
@@ -173,7 +173,7 @@ test('chart-adjust-backward-price-entries', async ({ page }) => {
     timeout: 20_000,
   })
   // 后复权真的生效了：除权前的柱是不复权价（跟前复权比是乘了因子），开关是开着的。
-  await expect(page.getByRole('button', { name: '复权', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '复权 ADJ', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   // 「+」：加告警灰着，写原因；点了不开建告警窗。
   const plus = await plusAlert(page)
@@ -192,8 +192,8 @@ test('chart-adjust-backward-price-entries', async ({ page }) => {
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([])
 
   // 点 ADJ 关成不复权：两处的加告警都能点了，原因也没了（下单窗没做，「下单…」照旧灰着，但不再写复权的原因）。
-  await page.getByRole('button', { name: '复权', exact: true }).click()
-  await expect(page.getByRole('button', { name: '复权', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: '复权 ADJ', exact: true }).click()
+  await expect(page.getByRole('button', { name: '复权 ADJ', exact: true })).toHaveAttribute('aria-pressed', 'false')
   // 换了复权方式图会重新取柱：等新柱到了再把指针挪回图上
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 100)
   await page.evaluate(() => window.panelHarness.settle())
