@@ -12,6 +12,7 @@ import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { useCanOpen } from './use-can-open'
+import { groupByOf } from './watchlist-filters'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'
@@ -54,7 +55,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
   }
-  const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated')
+  const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated', groupByOf(ctx))
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
   const sectioned = watchlistSections(list).length > 0
   const filtered =

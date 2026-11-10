@@ -93,3 +93,19 @@ test('J-watch-toolbar 热门榜在列表名菜单里，筛选在 ⋮ 菜单里�
   await expect.poll(() => panel.locator('.kc-wl-row').count()).toBeLessThan(total)
   await expect(panel.locator(`.kc-wl-row[data-ref="${ref}"]`)).toBeVisible()
 })
+
+test('J-watch-toolbar 设置里有「分组方式」：选资产类，表里出现只读的组标题', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  const panel = watchlist(page)
+  await expect(panel.locator('.kc-wl-row').nth(1)).toBeVisible()
+  await expect(panel.locator('.kc-wl-section')).toHaveCount(0)
+  await panel.getByRole('button', { name: '设置', exact: true }).click()
+  const combo = page.getByRole('combobox', { name: '分组方式' })
+  await expect(combo).toContainText('自定义分组')
+  await combo.click()
+  for (const name of ['不分组', '自定义分组', '资产类', '交易所'])
+    await expect(page.getByRole('option', { name })).toBeVisible()
+  await page.getByRole('option', { name: '资产类' }).click()
+  await expect(panel.locator('.kc-wl-section.is-auto').first()).toBeVisible()
+})

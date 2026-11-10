@@ -290,3 +290,56 @@ describe('nextWrapping（Space 换下一行）', () => {
     expect(nextWrapping([], null)).toBeNull()
   })
 })
+
+describe('自选的分组方式（#1744）', () => {
+  const sym = (ref: string): WatchlistItem => ({ type: 'symbol', ref })
+  const sec = (id: string): WatchlistItem => ({ type: 'section', id, name: id, collapsed: false })
+  const meta: Record<string, { category: WatchRow['category']; venue: string | null }> = {
+    A: { category: 'crypto', venue: 'BINANCE' },
+    B: { category: 'stock', venue: 'SSE' },
+    C: { category: 'crypto', venue: 'SSE' },
+    D: { category: null, venue: null },
+  }
+  const row = (ref: string): WatchRow => ({ ...rowOf(ref, { changePercent: ref === 'A' ? 2 : 4 }), ...meta[ref] })
+  const list = (items: WatchlistItem[], sort: Watchlist['sort'] = null): Watchlist => ({
+    id: 'l',
+    name: 'l',
+    items,
+    sort,
+  })
+  const all = { text: '', assetClass: 'all', venue: 'all', product: 'all' }
+  const items = [sym('A'), sec('s1'), sym('B'), sym('C'), sym('D')]
+  const view = (groups: ReturnType<typeof groupRows>) =>
+    groups.map((group) => [group.section?.id ?? null, group.auto?.key ?? null, group.total, ...refs(group.rows)])
+
+  it('自定义分组：照列表里自己建的分组（原来的样子）', () => {
+    expect(view(groupRows(list(items), row, all, false, 'custom'))).toEqual([
+      [null, null, 1, 'A'],
+      ['s1', null, 3, 'B', 'C', 'D'],
+    ])
+  })
+  it('不分组：一个没有标题的组，品种按列表里的先后，列表里的分组被藏起来', () => {
+    expect(view(groupRows(list(items), row, all, false, 'none'))).toEqual([[null, null, 4, 'A', 'B', 'C', 'D']])
+  })
+  it('按资产类：按第一次出现的先后分出只读的组，没有资料的归空键；组标题不是列表里的分组', () => {
+    const groups = groupRows(list(items), row, all, false, 'assetClass')
+    expect(view(groups)).toEqual([
+      [null, 'crypto', 2, 'A', 'C'],
+      [null, 'stock', 1, 'B'],
+      [null, '', 1, 'D'],
+    ])
+    expect(groups.every((group) => group.section === null && group.auto?.kind === 'assetClass')).toBe(true)
+    expect(groups[0].average).toBe(3)
+  })
+  it('按交易所；排序在组内排；筛选后一行都没有的组不显示', () => {
+    expect(view(groupRows(list(items), row, all, false, 'venue')).map((group) => group[1])).toEqual([
+      'BINANCE',
+      'SSE',
+      '',
+    ])
+    const sorted = groupRows(list(items, { column: 'change', descending: false }), row, all, false, 'venue')
+    expect(refs(sorted[1].rows)).toEqual(['B', 'C'])
+    const filtered = groupRows(list(items), row, { ...all, venue: 'SSE' }, false, 'venue')
+    expect(view(filtered)).toEqual([[null, 'SSE', 2, 'B', 'C']])
+  })
+})

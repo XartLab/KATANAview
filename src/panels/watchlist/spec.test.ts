@@ -46,6 +46,7 @@ describe('自选的面板契约', () => {
       density: 'comfortable',
       layout: 'table',
       rowMode: 'normal',
+      groupBy: 'custom',
       logo: true,
       summary: false,
       search: false,

@@ -12,9 +12,21 @@ import { msg } from '@lingui/core/macro'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import type { GroupBy } from '../kit/watchlist-model'
 
 // 自选的筛选 chip（照 OpenMarket 控制条的 Asset class、Exchanges、Market type）：每个 chip 一个设置项，'all' 是不限。
 // 选项只列列表里有的（交易所照 OpenMarket 也是这样）；正选着的那一项不在列表里了也留着，好取消。
+
+/** 按资产类 / 交易所分组时的组标题；没有这项资料的行（品种目录没连上）归「其他」。 */
+export function autoGroupLabel(kind: 'assetClass' | 'venue', key: string): string {
+  return key === '' ? i18n._(msg`其他`) : optionName(kind, key)
+}
+
+/** 设置里的分组方式；存档里不认识的值当自定义分组。 */
+export function groupByOf(ctx: PanelContext): GroupBy {
+  const value = ctx.settings.groupBy
+  return value === 'none' || value === 'assetClass' || value === 'venue' ? value : 'custom'
+}
 
 export type FilterKind = 'assetClass' | 'venue' | 'product'
 
@@ -24,7 +36,8 @@ const ALL_LABEL: Record<FilterKind, MessageDescriptor> = {
   product: msg`全部类型`,
 }
 
-const optionName = (kind: FilterKind, id: string) =>
+/** 一个选项（资产类、市场类型、交易所）的名字；分组标题也用它。 */
+export const optionName = (kind: FilterKind, id: string) =>
   kind === 'assetClass'
     ? translateText(categoryName(id as Category))
     : kind === 'product'

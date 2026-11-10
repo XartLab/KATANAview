@@ -63,6 +63,25 @@ const fields: FieldSpec[] = [
     ],
     tip: msg({ message: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加', context: 'tooltip' }),
   },
+  {
+    key: 'groupBy',
+    label: msg`分组方式`,
+    tab: 'table',
+    type: 'enum',
+    // 照 TradingView 自选设置里的分组方式（tradingview.com/chart，2026-11-11 实操）：不分组、自定义分组（列表里自己建的分组）、资产类、交易所；
+    // 默认是自定义分组，列表里没建分组时看着跟不分组一样。资产类与交易所的组由程序按行算出来，只读。
+    default: 'custom',
+    options: [
+      ['none', msg`不分组`],
+      ['custom', msg`自定义分组`],
+      ['assetClass', msg`资产类`],
+      ['venue', msg`交易所`],
+    ],
+    tip: msg({
+      message: '自定义分组：列表里自己建的分组；资产类、交易所：程序按品种分好的只读组，这两种和不分组时不能手动排顺序',
+      context: 'tooltip',
+    }),
+  },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
   {
     key: 'summary',
