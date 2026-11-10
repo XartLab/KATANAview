@@ -635,6 +635,44 @@ describe('控制台状态', () => {
     })
   })
 
+  describe('addCompare：自选的「加到对比」把品种以百分比叠到图上', () => {
+    const compared = (controller: ReturnType<typeof setup>['controller'], id: string) =>
+      controller.store.state.workspace.workspaces
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .find((widget) => widget.id === id)
+        ?.config.layers.filter((layer) => layer.ref === 'compare')
+        .map((layer) => layer.params?.symbol)
+
+    it('没联动的自选：落到最近聚焦的图表；已在对比里的、图自己的品种跳过', () => {
+      // 对比线的颜色要读 CSS 变量；单测没有 DOM，给一个固定值。
+      vi.stubGlobal('document', { documentElement: {} })
+      vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '#123456' }))
+      const { controller, workspaceId } = setup()
+      const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const list = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+      controller.panelAction(chart, { type: 'group', group: null })
+      controller.panelAction(list, { type: 'group', group: null })
+      controller.panelAction(chart, { type: 'symbol', symbol: 'SIM1-PERP.SIM' })
+      controller.focusPane(workspaceId, 'p1')
+      const first = controller.panelAction(list, { type: 'addCompare', symbols: ['SIM1-PERP.SIM', 'SIM2-PERP.SIM'] })
+      expect(first.ok).toBe(true)
+      expect(compared(controller, chart)).toEqual(['SIM2-PERP.SIM'])
+      const again = controller.panelAction(list, { type: 'addCompare', symbols: ['SIM2-PERP.SIM'] })
+      expect(again.ok && again.message).toContain('已经在对比里')
+      expect(compared(controller, chart)).toEqual(['SIM2-PERP.SIM'])
+      vi.unstubAllGlobals()
+    })
+
+    it('工作区里没有图表：失败并说清', () => {
+      const { controller, workspaceId } = setup()
+      const list = controller.addWidget(workspaceId, 'p2', 'watchlist')!
+      controller.panelAction(list, { type: 'group', group: null })
+      const result = controller.panelAction(list, { type: 'addCompare', symbols: ['SIM2-PERP.SIM'] })
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.message).toContain('没有图表')
+    })
+  })
+
   describe('showRange：把联动组里的图摆到某品种的一段（日志的「在图上看」）', () => {
     const show = { type: 'showRange', symbol: 'A@x', from: 1, to: 2 } as const
     /** a 是图表（组 A）、b 是图表（组 A）、c 是另一组的图表、d 是同组 A 的日志、e 是没联动的日志。 */
