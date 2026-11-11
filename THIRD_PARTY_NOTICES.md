@@ -21,6 +21,13 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 另有两个字体系列通过 npm 引入并打包进应用，采用 OFL 1.1 许可证，许可证文本随包提供：`@fontsource-variable/inter` 5.3.0（Copyright 2016 The Inter Project Authors，https://github.com/rsms/inter）和 `@fontsource/jetbrains-mono` 5.3.0（Copyright 2020 The JetBrains Mono Project Authors，https://github.com/JetBrains/JetBrainsMono）。
 
+## 借用的做法与库
+
+- 看板的网格（[`src/panels/analysis/BoardBody.tsx`](src/panels/analysis/BoardBody.tsx)）用 `react-grid-layout` 2.3.0（MIT，Copyright (c) 2016 Samuel Reed）做拖动与改大小。
+- 接法照 zadescoxp/order-flow-screener 的 `components/GridWorkspace.tsx` 与 `lib/layout/gridPanels.ts`（https://github.com/zadescoxp/order-flow-screener ，Apache-2.0，2026-11-12 读）：
+  量容器宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、一屏 24 行、最小行高 16px。代码是照着重写的，没有整段照搬；文件头写了出处。
+  版权行本次没有打开它的 LICENSE 核对署名，待核对。
+
 ## 图标与图像
 
 - **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。

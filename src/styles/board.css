@@ -12,25 +12,37 @@
 /* 连续的台面（用户 2026-11-11「先重做总览层级」）：格子不再各是一个带圆角的盒子、中间隔着缝，而是一整块台面用细线分格。
    线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
 .kc-board-grid {
-  display: grid;
+  position: relative;
   height: 100%;
   overflow: hidden;
   background: var(--bg-100);
+}
+/* 网格里的一格（react-grid-layout 给它定位置与大小），里面的 .kc-board-tile 铺满它。 */
+.kc-board-cell {
+  min-width: 0;
+  min-height: 0;
 }
 .kc-board-tile {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  height: 100%;
   overflow: hidden;
   box-shadow:
     1px 0 0 var(--line-100),
     0 1px 0 var(--line-100);
 }
-.kc-board-tile.is-max {
-  position: absolute;
-  inset: 0;
+/* 放大的一格盖满整块看板：网格给这一格写的位置与大小是行内样式，放大时整套盖掉；格子不卸载，里面的数不用重取。 */
+.kc-board-cell.is-max {
+  top: 0 !important;
+  left: 0 !important;
   z-index: 2;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+}
+.kc-board-tile.is-max {
   background: var(--bg-100);
   box-shadow:
     0 0 0 1px var(--line-200),
@@ -41,8 +53,35 @@
     1px 0 0 var(--line-200),
     0 1px 0 var(--line-200);
 }
-.kc-board.is-edit .kc-board-tile.is-over {
+/* react-grid-layout 自带的样式上改三处：
+   1 格子挪位、变大小的过渡只在编辑布局时有；平时面板变宽、切工作区，格子直接到位。
+   2 拖动时的落点预览：它自带的是红色半透明块，换成强调色的细框加一层很淡的底。
+   3 改大小的把手只在编辑布局时出。 */
+.kc-board:not(.is-edit) .react-grid-item {
+  transition: none;
+}
+.kc-board .react-grid-item.react-grid-placeholder {
+  border-radius: 0;
+  background: var(--signal-orange);
   box-shadow: inset 0 0 0 1px var(--signal-orange);
+  opacity: 0.14;
+}
+.kc-board .react-grid-item.react-draggable-dragging,
+.kc-board .react-grid-item.resizing {
+  z-index: 3;
+  background: var(--bg-200);
+  box-shadow:
+    0 0 0 1px var(--signal-orange),
+    0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.kc-board:not(.is-edit) .react-resizable-handle {
+  display: none;
+}
+.kc-board.is-edit .react-resizable-handle {
+  z-index: 1;
+}
+.kc-board.is-edit .react-resizable-handle::after {
+  border-color: var(--ink-300);
 }
 .kc-board-tile-head {
   display: flex;

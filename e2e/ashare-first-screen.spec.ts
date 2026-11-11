@@ -154,7 +154,24 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
   await expect(strip.locator('.kc-an-headline').first()).toHaveCSS('font-size', '16px')
   await expect(strip.locator('.kc-an-text').first()).toHaveCSS('font-size', '11px')
   // 状态条上取不到的数是一条短横，不是 0：涨平跌家数假上游在今天给不出。
-  await expect(strip.locator('.kc-an-headline').nth(3)).toHaveText('— / — / —')
+  // 取不到有两种：数据集给了空（写「—」），或者说了原因（09:25 集合竞价出结果之前池子还没有数据）。状态条上两种都只占一条短横的宽度，
+  // 原因不摊开（放大这一格才看得到）。哪一种取决于跑测试的钟点，所以两种都认。
+  const breadthValues = await strip
+    .locator('.kc-an-headline')
+    .nth(3)
+    .locator('.kc-an-headline-value')
+    .evaluateAll((values) =>
+      values.map((value) => ({
+        dash: value.textContent === '—',
+        reason: value.classList.contains('is-unavailable'),
+        width: value.getBoundingClientRect().width,
+      })),
+    )
+  expect(breadthValues).toHaveLength(3)
+  for (const value of breadthValues) {
+    expect(value.dash || value.reason).toBe(true)
+    expect(value.width).toBeLessThan(20)
+  }
   await expect(strip.getByText(/^0$/)).toHaveCount(0)
   // 2 主区（板块热度、连板梯队）的格头是 12px、600 的字重；普通格是 11px 的灰字。
   await expect(tile('板块热度').locator('.kc-board-tile-title')).toHaveCSS('font-weight', '600')
@@ -210,6 +227,82 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
   // 编辑布局：状态条的格头这时出来（好移除、换位）。关掉「成交额榜」这个页签，这一格只剩换手榜；再移除它，剩六格。
   await pane.getByRole('button', { name: '编辑布局' }).click()
   await expect(strip.locator('.kc-board-tile-head')).toBeVisible()
+
+  // 拖格头换位置（react-grid-layout，照参照仓库 order-flow-screener 的接法）：把「成交额榜」那一格拖到最左边，
+  // 它到了左边、原来在左边的被挤开；格子之间仍然互不重叠，都还在一屏里。
+  const boxes = async () => {
+    const all = await tiles.evaluateAll((items) =>
+      items.map((item) => {
+        const rect = item.getBoundingClientRect()
+        return { name: item.getAttribute('aria-label'), x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom }
+      }),
+    )
+    return all
+  }
+  const overlapping = (list: Awaited<ReturnType<typeof boxes>>) =>
+    list.flatMap((one, i) =>
+      list
+        .slice(i + 1)
+        .filter(
+          (other) =>
+            one.x < other.right - 1 && other.x < one.right - 1 && one.y < other.bottom - 1 && other.y < one.bottom - 1,
+        )
+        .map((other) => `${one.name} × ${other.name}`),
+    )
+  const amountTile = tile('成交额榜')
+  const amountBefore = (await amountTile.boundingBox())!
+  const head = (await amountTile.locator('.kc-board-tile-head').boundingBox())!
+  // 抓格头中间的空处（左边是页签、右边是按钮，按钮上不起拖）。
+  await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(head.x + head.width / 2 - 200, head.y + head.height / 2 + 4, { steps: 8 })
+  await page.mouse.move(boardBox.x + 120, head.y + head.height / 2 + 4, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(async () => (await amountTile.boundingBox())!.x).toBeLessThan(amountBefore.x - 300)
+  await expect.poll(async () => overlapping(await boxes())).toEqual([])
+
+  // 拖右下角改大小：把「盘中异动」拉窄，它变窄了，别的格子还是不重叠。
+  const feedTile = tile('盘中异动')
+  const feedBefore = (await feedTile.boundingBox())!
+  const handle = board
+    .locator('.kc-board-cell')
+    .filter({ has: page.locator('.kc-board-tile[aria-label="盘中异动"]') })
+    .locator('.react-resizable-handle-se')
+  const grip = (await handle.boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x - 160, grip.y - 100, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(async () => (await feedTile.boundingBox())!.width).toBeLessThan(feedBefore.width - 100)
+  await expect.poll(async () => overlapping(await boxes())).toEqual([])
+  // 完成布局再回到编辑：位置与大小是存下来的，不是只在拖的时候变。
+  // 挪位、变大小有 200ms 的过渡（松手后格子还要吸到网格上）：等网格里的格子都不在过渡中了再记基准。
+  const gridSettled = () =>
+    board.evaluate((root) =>
+      root
+        .getAnimations({ subtree: true })
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            !((animation.effect as KeyframeEffect | null)?.target as Element | null)?.classList.contains(
+              'react-grid-item',
+            ),
+        ),
+    )
+  const rounded = async () =>
+    (await boxes()).map((box) => ({
+      ...box,
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      right: Math.round(box.right),
+      bottom: Math.round(box.bottom),
+    }))
+  await expect.poll(gridSettled).toBe(true)
+  const kept = await rounded()
+  await pane.getByRole('button', { name: '编辑布局' }).click()
+  await expect(board.locator('.react-resizable-handle').first()).toBeHidden()
+  await expect.poll(rounded).toEqual(kept)
+  await pane.getByRole('button', { name: '编辑布局' }).click()
   await tile('成交额榜').getByRole('button', { name: '关掉页签「成交额榜」' }).click()
   await expect(tile('换手榜')).toBeVisible()
   await expect(tiles).toHaveCount(7)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
-import { useMemo, useState, type DragEvent } from 'react'
+import { useMemo, useState } from 'react'
 import type { BoardAction, BoardTile as Tile } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
@@ -9,9 +9,7 @@ import { boardToolName } from './board-tool-name'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
-// 看原数、放大；编辑布局时换成加页签、移除，头可以拖到另一格上跟它换位置。
-
-const DRAG_TYPE = 'application/x-katana-board-tile'
+// 看原数、放大；编辑布局时换成加页签、移除，头是拖动的把手（位置与大小由 BoardBody 里的网格管）。
 
 export function BoardTile({
   ctx,
@@ -32,7 +30,6 @@ export function BoardTile({
 }) {
   const { t } = useLingui()
   const [raw, setRaw] = useState(false)
-  const [over, setOver] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
   const name = boardToolName(tool)
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
@@ -54,39 +51,13 @@ export function BoardTile({
     }),
     [ctx, tool, tile.id, tile.params, raw, onAct],
   )
-  const dragging = (event: DragEvent) => event.dataTransfer.types.includes(DRAG_TYPE)
   return (
     <section
-      className={`kc-board-tile${tile.role ? ` is-${tile.role}` : ''}${maximized ? ' is-max' : ''}${over ? ' is-over' : ''}`}
-      style={
-        maximized
-          ? undefined
-          : { gridColumn: `${tile.x + 1} / span ${tile.w}`, gridRow: `${tile.y + 1} / span ${tile.h}` }
-      }
+      className={`kc-board-tile${tile.role ? ` is-${tile.role}` : ''}${maximized ? ' is-max' : ''}`}
       aria-label={name}
       data-tile={tile.id}
-      onDragOver={(event) => {
-        if (!edit || !dragging(event)) return
-        event.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(event) => {
-        setOver(false)
-        const from = event.dataTransfer.getData(DRAG_TYPE)
-        if (!edit || !from || from === tile.id) return
-        event.preventDefault()
-        onAct({ type: 'swap', a: from, b: tile.id })
-      }}
     >
-      <header
-        className="kc-board-tile-head"
-        draggable={edit}
-        onDragStart={(event) => {
-          event.dataTransfer.setData(DRAG_TYPE, tile.id)
-          event.dataTransfer.effectAllowed = 'move'
-        }}
-      >
+      <header className="kc-board-tile-head">
         {tile.tools.length > 1 ? (
           <div className="kc-board-tabs" role="tablist" aria-label={t`这一格的组件`}>
             {tile.tools.map((id, index) => (
