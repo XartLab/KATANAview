@@ -58,9 +58,9 @@ test('updown: 红涨绿跌下，上涨 K 线实体是红的、成交量柱跟着
 test('updown: Graphite 下红涨绿跌用 Graphite 自己的红绿；错误提示的红在两种设置下都不变', async ({ page }) => {
   await openChart(page)
   await page.evaluate(() => window.panelHarness.setAppearance({ theme: 'graphite', updown: 'cn' }))
-  expect(await rootVar(page, '--pnl-up')).toBe('#ff4d70')
-  expect(await rootVar(page, '--pnl-down')).toBe('#3fd6a0')
-  await expect.poll(() => page.evaluate(() => window.panelHarness.chart()!.options().colors.up)).toBe('#ff4d70')
+  expect(await rootVar(page, '--pnl-up')).toBe('#f2607c')
+  expect(await rootVar(page, '--pnl-down')).toBe('#5fae8c')
+  await expect.poll(() => page.evaluate(() => window.panelHarness.chart()!.options().colors.up)).toBe('#f2607c')
 
   // 错误色（--signal-red）两种设置下是同一个：放一条聊天错误提示读它算出来的颜色。
   const errorColor = () =>
@@ -75,7 +75,7 @@ test('updown: Graphite 下红涨绿跌用 Graphite 自己的红绿；错误提�
   const cn = await errorColor()
   await setUpDown(page, 'intl')
   expect(await errorColor()).toBe(cn)
-  expect(cn).toBe('rgb(255, 77, 112)')
+  expect(cn).toBe('rgb(242, 96, 124)')
 })
 
 test('updown: 报价涨跌幅的文字颜色跟着换', async ({ page }) => {

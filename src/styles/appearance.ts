@@ -6,14 +6,15 @@ import { useSyncExternalStore } from 'react'
 // 出处（2026-10-17 读取）：Apple「Adopting Liquid Glass」说「减少透明度」「增强对比」下玻璃要退化
 // https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass ；
 // 浏览器的 prefers-reduced-transparency 是 CSS Media Queries Level 5 的媒体特性，跟系统的「降低透明度」，所以我们两处都认：系统的或设置里的开关，任一开着就实色。
-// 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准；默认主题等用户定，这一版仍是 Console。
+// 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准；默认主题 2026-11-11 用户定为 Graphite。
 
 export const THEMES = [
   ['console', 'Console'],
   ['graphite', 'Graphite'],
 ] as const satisfies readonly (readonly [string, string])[]
 export type Theme = (typeof THEMES)[number][0]
-export const DEFAULT_THEME: Theme = 'console'
+// 默认主题是 Graphite（#1775，用户 2026-11-11：「不要现在黄色」「石墨没问题」）；Console 留着，设置里能切回去。
+export const DEFAULT_THEME: Theme = 'graphite'
 
 export const isTheme = (value: unknown): value is Theme => THEMES.some(([id]) => id === value)
 
