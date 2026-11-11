@@ -47,19 +47,21 @@ export function askAgent(
   host: Pick<PanelHost, 'store' | 'askAgent'>,
   openDialog: (dialog: ShellDialog) => void,
   text: string | null,
+  /** 人自己打的一句话（顶栏的唤起入口，#1762）：放进输入框以后直接发出去。带选中内容的「问 Agent」不传，照旧不自动发。 */
+  send = false,
 ): ActionResult {
   const agent = host.store.get().prefs.agent
   if (agent.connected === null || agentClient(agent) === null) {
     openDialog({ type: 'connections', page: 'agent' })
     return { ok: true }
   }
-  return host.askAgent(text)
+  return host.askAgent(text, send)
 }
 
 // ---- 摘要文字交给对话面板的短暂通道 ----
 
 /** id 递增：同一段文字再问一次也是新的一份。 */
-type Draft = { id: number; text: string }
+type Draft = { id: number; text: string; send: boolean }
 
 const drafts = new Map<string, Draft>()
 const listeners = new Set<() => void>()
@@ -69,8 +71,8 @@ const emit = () => {
 }
 
 /** 给 widgetId 这个对话面板留一段文字，等它的输入框取走。 */
-export function postDraft(widgetId: string, text: string): void {
-  drafts.set(widgetId, { id: ++counter, text })
+export function postDraft(widgetId: string, text: string, send = false): void {
+  drafts.set(widgetId, { id: ++counter, text, send })
   emit()
 }
 

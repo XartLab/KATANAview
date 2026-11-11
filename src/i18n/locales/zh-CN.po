@@ -740,6 +740,10 @@ msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 msgstr "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 
+#: src/shell/StatusBar.tsx
+msgid "{name}：{text}"
+msgstr "{name}：{text}"
+
 #. placeholder {0}: bins.length
 #. placeholder {1}: formatValue(lo, format).text
 #. placeholder {2}: formatValue(hi, format).text
@@ -4002,6 +4006,11 @@ msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
+#: src/shell/AgentInvoke.tsx
+msgctxt "tooltip"
+msgid "写一句话交给 Agent"
+msgstr "写一句话交给 Agent"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -4539,6 +4548,10 @@ msgstr "双向持仓账户没有反手：先平掉这一边，再另开另一边
 msgid "反馈问题"
 msgstr "反馈问题"
 
+#: src/shell/AgentInvoke.tsx
+msgid "发送"
+msgstr "发送"
+
 #: src/analysis/RawDataView.tsx
 msgid "取不到："
 msgstr "取不到："
@@ -4971,6 +4984,15 @@ msgstr "品种目录没取到"
 msgid "ledger.where.spec"
 msgstr "品种规格"
 
+#: src/shell/AgentInvoke.tsx
+msgid "唤起 Agent"
+msgstr "唤起 Agent"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.agent.invoke.name"
+msgstr "唤起 Agent"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
@@ -5068,6 +5090,10 @@ msgstr "回滚后台账读不出来：{detail}"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.request.confirm.name"
 msgstr "回答选中的选项"
+
+#: src/shell/AgentInvoke.tsx
+msgid "回车发送 · Shift+回车换行 · Esc 收起"
+msgstr "回车发送 · Shift+回车换行 · Esc 收起"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6451,6 +6477,10 @@ msgstr "当前图表的交易所"
 #: src/shell/MyStuff.tsx
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "当前工作区里没有图表，先开一张图"
+
+#: src/shell/StatusBar.tsx
+msgid "当前时间"
+msgstr "当前时间"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
@@ -8932,6 +8962,7 @@ msgstr "热力图面板"
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
+#: src/shell/StatusBar.tsx
 msgid "版本"
 msgstr "版本"
 
@@ -8972,6 +9003,10 @@ msgstr "状态：无"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.unknown"
 msgstr "状态未知"
+
+#: src/shell/StatusBar.tsx
+msgid "状态栏"
+msgstr "状态栏"
 
 #: src/shell/ConnectionForm.tsx
 msgid "环境"
@@ -9501,6 +9536,10 @@ msgstr "绘图"
 #: src/workspace/store.ts
 msgid "绘图太多，存不下了"
 msgstr "绘图太多，存不下了"
+
+#: src/shell/AgentInvoke.tsx
+msgid "给 Agent 的一句话"
+msgstr "给 Agent 的一句话"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
@@ -10067,6 +10106,10 @@ msgstr "认不出这份文件的格式（支持：KATANA 台账、币安 U 本�
 #: src/shell/ConnectionForm.tsx
 msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
 msgstr "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
+
+#: src/shell/AgentInvoke.tsx
+msgid "让 Agent 做点什么…"
+msgstr "让 Agent 做点什么…"
 
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
@@ -11471,6 +11514,10 @@ msgstr "锚定 VWAP"
 #: src/connections/alice-sim.ts
 msgid "长度"
 msgstr "长度"
+
+#: src/shell/AgentInvoke.tsx
+msgid "问 Agent"
+msgstr "问 Agent"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

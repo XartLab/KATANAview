@@ -220,6 +220,51 @@ test.describe('图表', () => {
     expect((await composer(input)).caretAtEnd).toBe(true)
   })
 
+  test('顶栏的「问 Agent」胶囊：点它从胶囊处展开输入框，写一句回车，对话面板打开并把这句话发出去；Ctrl+J 也能唤起、再按收起', async ({
+    page,
+    lane,
+  }) => {
+    void lane
+    await openAndConnect(page)
+    await connectSimAgent(page)
+    await expect(chatInput(page)).toHaveCount(0)
+    const capsule = page.getByRole('button', { name: '唤起 Agent' })
+    const box = page.getByRole('dialog', { name: '给 Agent 的一句话' })
+    const words = box.getByRole('textbox', { name: '给 Agent 的一句话' })
+    // 胶囊：图标是琥珀色，写着名字和键位。
+    await expect(capsule).toContainText('问 Agent')
+    await expect(capsule.locator('svg')).toHaveCSS('color', 'rgb(255, 192, 58)')
+    await expect(box).toHaveCount(0)
+
+    // 点胶囊：输入框从胶囊下面展开，右边跟胶囊对齐，焦点直接在输入框里。
+    await capsule.click()
+    await expect(box).toBeVisible()
+    await expect(words).toBeFocused()
+    await expect
+      .poll(() => box.evaluate((el) => getComputedStyle(el).transform))
+      .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
+    const [capsuleBox, popupBox] = await Promise.all([capsule.boundingBox(), box.boundingBox()])
+    expect(popupBox!.y).toBeGreaterThanOrEqual(capsuleBox!.y + capsuleBox!.height)
+    expect(Math.abs(popupBox!.x + popupBox!.width - (capsuleBox!.x + capsuleBox!.width))).toBeLessThanOrEqual(1)
+    expect(popupBox!.width).toBe(420)
+
+    // 写一句、回车：浮层收起，对话面板打开，这句话已经发出去了（不用再按一次回车），第一句照例有光环。
+    await words.fill('自选里今天谁最强')
+    await page.keyboard.press('Enter')
+    await expect(box).toHaveCount(0)
+    await expect(page.locator('.kc-chat-user')).toHaveText('自选里今天谁最强')
+    await expect(page.locator('.kc-chat-halo')).toHaveCount(1)
+    await expect(chatInput(page)).toHaveValue('')
+
+    // Ctrl+J：再唤起，输入框是空的；再按一次收起。
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.keyboard.press('Control+j')
+    await expect(box).toBeVisible()
+    await expect(words).toHaveValue('')
+    await page.keyboard.press('Control+j')
+    await expect(box).toHaveCount(0)
+  })
+
   test('焦点在页面别处（没有可取的东西）按 Ctrl+I：只打开对话面板，输入框是空的', async ({ page, lane }) => {
     void lane
     await openAndConnect(page)

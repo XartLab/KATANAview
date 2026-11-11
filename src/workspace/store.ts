@@ -1807,14 +1807,15 @@ export function createConsoleController(
     /**
      * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
      * 文字留在短暂通道里，等对话面板的输入框取走；没有文字只打开面板，不动它的会话。
+     * send：人自己打的一句话（顶栏的唤起入口），输入框取走以后直接发出去。
      */
-    askAgent: (text: string | null): ActionResult => {
+    askAgent: (text: string | null, send = false): ActionResult => {
       const target = focusOrAddWidget('aliceSession')
       if (target === null) return fail(t`放不下：这个窗格的标签满了`)
       if (text === null) return ok()
       const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
       if (!reset.ok) return reset
-      postDraft(target, text)
+      postDraft(target, text, send)
       return ok()
     },
     /**
