@@ -7,7 +7,7 @@ import { useSelector } from '@tanstack/react-store'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { Copy, Eraser, Flame, FolderOpen, ListPlus, Pencil, SeparatorHorizontal, Upload } from 'lucide-react'
+import { BellPlus, Copy, Eraser, Flame, FolderOpen, ListPlus, Pencil, SeparatorHorizontal, Upload } from 'lucide-react'
 import { resolveWatchlist, switcherOrder, userLists, watchlistSymbols, type Watchlist } from '../kit/watchlists'
 import { hotListById, parseHot } from './hot-lists'
 import { watchlistName } from '../kit/watchlist-name'
@@ -68,6 +68,13 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   // 原版的 Share list 开关要登录（也是云端共享），不做。原版在 Upload 与 Open list 之间是「最近用过的列表」（带标记和收藏星，未登录看不到，照 OpenTrader 的 WatchlistMenu）；
   // 我们没有「最近用过」的记录，这一段列出全部列表（按收藏在前排好）。
   const entries: MenuEntry[] = [
+    {
+      type: 'item',
+      label: current.alert ? t`列表提醒…（${current.alert.pct}%）` : t`在列表上添加提醒…`,
+      icon: <BellPlus aria-hidden="true" />,
+      disabled: current.deleted === true || hot !== null,
+      onSelect: () => ctx.openPanelDialog('listAlert'),
+    },
     {
       type: 'item',
       label: t`复制列表`,

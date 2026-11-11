@@ -28,6 +28,9 @@ export const DELETED_LIST_ID = 'w-deleted'
  * TradingView 原版未登录看不到，待核对。
  */
 export const MAX_DELETED_SYMBOLS = 100
+/** 列表告警的幅度（日涨跌幅的绝对值，百分比）：大于 0、不超过 MAX_LIST_ALERT_PCT；默认值 5 照 OpenTrader 的 AddAlertDialog（eee20f8，2026-11-11 读），上限 100 是百分比的自然上限。 */
+export const DEFAULT_LIST_ALERT_PCT = 5
+export const MAX_LIST_ALERT_PCT = 100
 
 export type WatchlistSection = {
   type: 'section'
@@ -51,6 +54,13 @@ const isFlagColor = (value: unknown): value is FlagColor => FLAG_COLORS.includes
  * favorite：收藏的列表（照 TradingView 的 starred watchlists），切换列表时排在最前。
  * flag：这张是某种颜色的旗标列表（打旗时自动建，名字跟着颜色，不能改名）；每种颜色最多一张。
  */
+/**
+ * 列表告警（照 TradingView 列表名菜单的「Add alert on the list」；设置窗的内容原版要登录看不到，行为照 OpenTrader 的 list-alerts.ts）：
+ * 列表里任一品种当日涨跌幅的绝对值到了 pct，就告警一次；每个品种每天一次，过了一天再来。
+ * fired 是已经响过的「品种:日」，只留当天的（记下来是为了刷新页面后不再重复响）。
+ */
+export type ListAlert = { pct: number; paused?: true; fired?: string[] }
+
 export type Watchlist = {
   id: string
   name: string
@@ -63,6 +73,7 @@ export type Watchlist = {
   flag?: FlagColor
   /** 「已删除的品种」：从别的列表里去掉的品种汇到这一张（见 DELETED_LIST_ID）；不能改名、删、收藏、加品种，也没有分组。 */
   deleted?: true
+  alert?: ListAlert
   /** 自动起的名字的标记（新建的「自选」「列表 N」、复制的「<原名> 副本」）：界面按当前语言显示，name 只是兜底。 */
   autoName?: ListAutoName
 }
@@ -109,6 +120,11 @@ export type WatchlistAction =
   | { type: 'favorite'; list: string; on: boolean }
   /** 给品种打旗（color 是 null 时摘旗）：先从所有旗标列表里摘掉，再加进这种颜色的列表（没有就建）。 */
   | { type: 'flag'; symbols: string[]; color: FlagColor | null }
+  /** 设列表告警（改幅度会重新生效：清掉已响的记录）；pct 是 null 时删掉。 */
+  | { type: 'listAlert'; list: string; pct: number | null }
+  | { type: 'listAlertPause'; list: string; paused: boolean }
+  /** 判定那一侧记下「品种:日」响过了（只给告警判定用，不是用户的修改）；day 之前的记录一并丢掉。 */
+  | { type: 'listAlertFired'; list: string; keys: string[]; day: string }
 
 /** 新账户有一个空列表。 */
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [
@@ -204,6 +220,17 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       entry.sort && isText(entry.sort.column, 32) && typeof entry.sort.descending === 'boolean'
         ? { column: entry.sort.column, descending: entry.sort.descending }
         : null
+    const rawAlert = entry.alert as Partial<ListAlert> | undefined
+    const alert: ListAlert | null =
+      !deleted && rawAlert && typeof rawAlert.pct === 'number' && rawAlert.pct > 0 && rawAlert.pct <= MAX_LIST_ALERT_PCT
+        ? {
+            pct: rawAlert.pct,
+            ...(rawAlert.paused === true ? { paused: true as const } : {}),
+            ...(Array.isArray(rawAlert.fired)
+              ? { fired: rawAlert.fired.filter((key): key is string => isText(key, 64)).slice(-MAX_WATCHLIST_SYMBOLS) }
+              : {}),
+          }
+        : null
     const customOrder =
       Array.isArray(entry.customOrder) && sort
         ? [...new Set((entry.customOrder as unknown[]).filter((ref): ref is string => isText(ref, MAX_REF)))]
@@ -219,6 +246,7 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       ...(customOrder ? { customOrder } : {}),
       ...(entry.favorite === true && !deleted ? { favorite: true as const } : {}),
       ...(deleted ? { deleted: true as const } : {}),
+      ...(alert ? { alert } : {}),
       ...(flag ? { flag } : {}),
       ...(autoName ? { autoName } : {}),
     })
@@ -379,6 +407,8 @@ const NOT_FOR_DELETED = new Set<WatchlistAction['type']>([
   'moveSection',
   'place',
   'favorite',
+  'listAlert',
+  'listAlertPause',
 ])
 
 /** 这次修改把哪些品种从哪张列表里去掉了（去掉、清空、删分组连品种、删整张列表）；从「已删除的品种」里去掉的不算（去了就没了）。 */
@@ -480,7 +510,7 @@ function applyInner(lists: readonly Watchlist[], action: WatchlistAction, newId:
       const name = (
         auto ? listAutoNameText(auto) : t({ message: `${watchlistName(source)} 副本`, context: 'newdata' })
       ).slice(0, MAX_WATCHLIST_NAME)
-      const { flag: _flag, favorite: _favorite, autoName: _auto, ...rest } = source
+      const { flag: _flag, favorite: _favorite, autoName: _auto, alert: _alert, ...rest } = source
       const copy: Watchlist = {
         ...rest,
         id,
@@ -677,6 +707,36 @@ function applyInner(lists: readonly Watchlist[], action: WatchlistAction, newId:
       if (action.on === (list.favorite === true)) return same(ok())
       const { favorite: _old, ...rest } = list
       return replace(list.id, action.on ? { ...rest, favorite: true } : rest)
+    }
+    case 'listAlert': {
+      const list = find(action.list)
+      if (!list) return same(fail(t`列表不存在`))
+      if (action.pct === null) {
+        if (!list.alert) return same(ok())
+        const { alert: _alert, ...rest } = list
+        return replace(list.id, rest)
+      }
+      if (!Number.isFinite(action.pct) || action.pct <= 0 || action.pct > MAX_LIST_ALERT_PCT)
+        return same(fail(t`幅度要大于 0、不超过 ${MAX_LIST_ALERT_PCT}`))
+      // 改幅度、重新设都当新的一条：生效，已响的记录清掉
+      return replace(list.id, { ...list, alert: { pct: action.pct } })
+    }
+    case 'listAlertPause': {
+      const list = find(action.list)
+      if (!list) return same(fail(t`列表不存在`))
+      if (!list.alert) return same(fail(t`这个列表没有告警`))
+      if ((list.alert.paused === true) === action.paused) return same(ok())
+      const { paused: _paused, ...rest } = list.alert
+      return replace(list.id, { ...list, alert: action.paused ? { ...rest, paused: true } : rest })
+    }
+    case 'listAlertFired': {
+      const list = find(action.list)
+      if (!list?.alert) return same(ok())
+      const keep = (list.alert.fired ?? []).filter((key) => key.endsWith(`:${action.day}`))
+      const fired = [...new Set([...keep, ...action.keys])].slice(-MAX_WATCHLIST_SYMBOLS)
+      if (fired.length === (list.alert.fired ?? []).length && fired.every((key, at) => key === list.alert!.fired![at]))
+        return same(ok())
+      return replace(list.id, { ...list, alert: { ...list.alert, fired } })
     }
     case 'flag': {
       const symbols = cleanSymbols(action.symbols)

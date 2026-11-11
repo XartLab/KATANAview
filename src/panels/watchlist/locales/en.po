@@ -158,6 +158,10 @@ msgstr "Symbol"
 msgid "价格"
 msgstr "Price"
 
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "保存"
+msgstr "Save"
+
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "All exchanges"
@@ -224,16 +228,34 @@ msgstr "List…"
 msgid "列表分类"
 msgstr "List categories"
 
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "列表提醒：{name}"
+msgstr "List alert: {name}"
+
+#. placeholder {0}: current.alert.pct
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "列表提醒…（{0}%）"
+msgstr "List alert… ({0}%)"
+
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "列表的新名字"
 msgstr "New name for the list"
+
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "列表里任一品种当日涨跌幅的绝对值到了："
+msgstr "Notify me when any symbol in this list moves by at least:"
+
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "列表里任一品种当日涨跌幅的绝对值到了这个幅度，提醒一次；每个品种每天一次。"
+msgstr "Alerts once when the absolute daily change of any symbol in this list reaches this amount; once per symbol per day."
 
 #. placeholder {0}: refs.length
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 msgstr "The list has {0, plural, one {# instrument} other {# instruments}}, all hidden by the search or filters."
 
+#: src/panels/watchlist/ListAlertDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "删除"
 msgstr "Delete"
@@ -292,6 +314,7 @@ msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ListAlertDialog.tsx
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "取消"
@@ -356,6 +379,10 @@ msgstr "Logo"
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在「{listName}」里搜索"
 msgstr "Search in \"{listName}\""
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "在列表上添加提醒…"
+msgstr "Add alert on the list…"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在品种搜索里点一下加一个，可以连着加几个。"
@@ -812,6 +839,10 @@ msgstr "No chart"
 msgid "没有连接提供「{name}」"
 msgstr "No connection provides \"{name}\""
 
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "没设成"
+msgstr "Could not set the alert"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"
 msgstr "No data source connected"
@@ -846,6 +877,7 @@ msgstr "Change %"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
+#: src/panels/watchlist/ListAlertDialog.tsx
 msgid "涨跌幅"
 msgstr "Change"
 

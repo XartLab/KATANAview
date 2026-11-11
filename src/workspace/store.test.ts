@@ -994,6 +994,30 @@ describe('控制台状态', () => {
     expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
   })
 
+  it('列表告警响了：记成触发记录（弹出提示读它）、把「品种:日」记成响过，同一天不再记，换一天再记', () => {
+    const { controller } = setup()
+    controller.watchlistAction({ type: 'add', list: 'w-default', symbols: ['SIM1USDT-PERP.SIM'] })
+    controller.watchlistAction({ type: 'listAlert', list: 'w-default', pct: 5 })
+    const hit = { ref: 'SIM1USDT-PERP.SIM', change: -6.2, last: 94, key: 'SIM1USDT-PERP.SIM:2026-11-11' }
+    const [trigger] = controller.recordListAlert('w-default', [hit], '2026-11-11', 1000)
+    expect(trigger).toMatchObject({
+      alert: 'list:w-default',
+      symbol: 'SIM1USDT-PERP.SIM',
+      condition: 'downPct',
+      price: 5,
+      last: 94,
+      at: 1000,
+    })
+    expect(controller.store.state.prefs.alerts.log[0]).toEqual(trigger)
+    expect(controller.store.state.prefs.watchlists[0].alert?.fired).toEqual([hit.key])
+    // 同一天再来一次（key 已记）：不再记
+    expect(controller.recordListAlert('w-default', [hit], '2026-11-11', 2000)).toEqual([])
+    expect(controller.store.state.prefs.alerts.log).toHaveLength(1)
+    // 没设告警的列表不记
+    controller.watchlistAction({ type: 'listAlert', list: 'w-default', pct: null })
+    expect(controller.recordListAlert('w-default', [{ ...hit, key: 'x:2026-11-12' }], '2026-11-12', 3000)).toEqual([])
+  })
+
   it('自选分组跟着列表存进偏好：加分组、拖进去、折叠，刷新后还在（#468）', () => {
     const { storage, controller } = setup()
     controller.watchlistAction({

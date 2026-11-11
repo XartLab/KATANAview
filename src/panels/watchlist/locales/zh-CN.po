@@ -158,6 +158,10 @@ msgstr "代码"
 msgid "价格"
 msgstr "价格"
 
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "保存"
+msgstr "保存"
+
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "全部交易所"
@@ -224,16 +228,34 @@ msgstr "列表…"
 msgid "列表分类"
 msgstr "列表分类"
 
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "列表提醒：{name}"
+msgstr "列表提醒：{name}"
+
+#. placeholder {0}: current.alert.pct
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "列表提醒…（{0}%）"
+msgstr "列表提醒…（{0}%）"
+
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "列表的新名字"
 msgstr "列表的新名字"
+
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "列表里任一品种当日涨跌幅的绝对值到了："
+msgstr "列表里任一品种当日涨跌幅的绝对值到了："
+
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "列表里任一品种当日涨跌幅的绝对值到了这个幅度，提醒一次；每个品种每天一次。"
+msgstr "列表里任一品种当日涨跌幅的绝对值到了这个幅度，提醒一次；每个品种每天一次。"
 
 #. placeholder {0}: refs.length
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 msgstr "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 
+#: src/panels/watchlist/ListAlertDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "删除"
 msgstr "删除"
@@ -292,6 +314,7 @@ msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ListAlertDialog.tsx
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "取消"
@@ -356,6 +379,10 @@ msgstr "图标"
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在「{listName}」里搜索"
 msgstr "在「{listName}」里搜索"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "在列表上添加提醒…"
+msgstr "在列表上添加提醒…"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在品种搜索里点一下加一个，可以连着加几个。"
@@ -812,6 +839,10 @@ msgstr "没有图表"
 msgid "没有连接提供「{name}」"
 msgstr "没有连接提供「{name}」"
 
+#: src/panels/watchlist/ListAlertDialog.tsx
+msgid "没设成"
+msgstr "没设成"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"
 msgstr "没连数据源"
@@ -846,6 +877,7 @@ msgstr "涨跌%"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
+#: src/panels/watchlist/ListAlertDialog.tsx
 msgid "涨跌幅"
 msgstr "涨跌幅"
 

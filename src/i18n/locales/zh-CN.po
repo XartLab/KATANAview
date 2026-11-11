@@ -4178,6 +4178,11 @@ msgstr "切换品种…"
 msgid "切过去"
 msgstr "切过去"
 
+#. placeholder {0}: watchlistName(list)
+#: src/shell/alert-notify.ts
+msgid "列表「{0}」"
+msgstr "列表「{0}」"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "刚才"

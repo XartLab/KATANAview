@@ -18,6 +18,7 @@ import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/curr
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/sound-events'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { startListAlertMonitor } from './workspace/list-alert-monitor'
 import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
@@ -109,13 +110,18 @@ import.meta.hot?.dispose(stopHotkeys)
 // 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}
 const releaseAlerts = new AbortController()
-const watchAlerts = () =>
-  startAlertMonitor(controller, {
-    onFire: (fired) => {
-      playEvent('priceAlert')
-      notifyDesktop(controller, fired)
-    },
-  })
+const watchAlerts = () => {
+  const onFire = (fired: Parameters<typeof notifyDesktop>[1]) => {
+    playEvent('priceAlert')
+    notifyDesktop(controller, fired)
+  }
+  const stopPrice = startAlertMonitor(controller, { onFire })
+  const stopLists = startListAlertMonitor(controller, { onFire })
+  return () => {
+    stopPrice()
+    stopLists()
+  }
+}
 if ('locks' in navigator) {
   const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
   navigator.locks

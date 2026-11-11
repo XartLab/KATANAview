@@ -4178,6 +4178,11 @@ msgstr "Change instrument…"
 msgid "切过去"
 msgstr "Switch to it"
 
+#. placeholder {0}: watchlistName(list)
+#: src/shell/alert-notify.ts
+msgid "列表「{0}」"
+msgstr "List \"{0}\""
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "Just now"

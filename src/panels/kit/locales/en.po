@@ -1076,6 +1076,10 @@ msgstr "Market"
 msgid "常驻"
 msgstr "Pinned"
 
+#: src/panels/kit/watchlists.ts
+msgid "幅度要大于 0、不超过 {MAX_LIST_ALERT_PCT}"
+msgstr "The move must be above 0 and at most {MAX_LIST_ALERT_PCT}"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "应用「{name}」"
@@ -1882,6 +1886,10 @@ msgstr "No description for this item"
 #: src/panels/kit/targets.ts
 msgid "这一项锁着，先解锁"
 msgstr "This row is locked; unlock it first"
+
+#: src/panels/kit/watchlists.ts
+msgid "这个列表没有告警"
+msgstr "This list has no alert"
 
 #: src/panels/kit/SymbolState.tsx
 msgid "这个品种的数据源还没连接，{offline}。"

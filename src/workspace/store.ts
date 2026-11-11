@@ -99,7 +99,15 @@ import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type Display
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import { decodeCloseMute, type CloseMute } from './close-confirm'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
-import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
+import {
+  applyAlertAction,
+  decodeAlerts,
+  ALERT_WINDOWS,
+  MAX_ALERT_LOG,
+  recordAlerts,
+  type AlertAction,
+  type AlertTrigger,
+} from '@katanaview/alerts'
 import { describeRule } from '../panels/kit/alerts'
 import {
   applySymbolFavoriteAction,
@@ -107,6 +115,8 @@ import {
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol-favorites'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
+import type { ListAlertHit } from '../panels/kit/list-alert'
+import { watchlistName } from '../panels/kit/watchlist-name'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type {
   ActionResult,
@@ -317,6 +327,9 @@ function loadTemplates(storage: StoragePort): TemplateLibrary {
     return {}
   }
 }
+
+/** 列表告警的触发记录写成「一天内涨跌 X%」：窗口取告警窗口里最长的 1 天。 */
+const LIST_ALERT_WINDOW = ALERT_WINDOWS[ALERT_WINDOWS.length - 1]
 
 const ok = (message?: string): ActionResult => ({ ok: true, ...(message ? { message } : {}) })
 const fail = (message: string): ActionResult => ({ ok: false, message })
@@ -1515,6 +1528,40 @@ export function createConsoleController(
         const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
         if (alert) log.warn('alerts', `提醒过期：${alert.symbol} ${describeRule(alert, String)}`)
       }
+    },
+    /**
+     * 列表告警响了（只给告警判定用）：把「品种:日」记成响过，并往触发记录里加一条，弹出提示、系统通知、告警页都读这份记录。
+     * 记录里的条件写成「上涨 / 下跌 X% / 1 天」（幅度是列表告警的幅度）；alert 是 `list:<列表 id>`，不对应告警簿里的条目。返回新记的条目。
+     */
+    recordListAlert: (listId: string, hits: readonly ListAlertHit[], day: string, at: number): AlertTrigger[] => {
+      const prefs = freshPrefs()
+      const list = prefs.watchlists.find((item) => item.id === listId)
+      if (!list?.alert || hits.length === 0) return []
+      const fresh = hits.filter((hit) => !list.alert!.fired?.includes(hit.key))
+      if (fresh.length === 0) return []
+      const triggers: AlertTrigger[] = fresh.map((hit) => ({
+        id: `t-${crypto.randomUUID().slice(0, 8)}`,
+        alert: `list:${listId}`,
+        symbol: hit.ref,
+        condition: hit.change > 0 ? 'upPct' : 'downPct',
+        price: list.alert!.pct,
+        upper: null,
+        window: LIST_ALERT_WINDOW,
+        at,
+        last: hit.last,
+      }))
+      watchlistAction({ type: 'listAlertFired', list: listId, keys: fresh.map((hit) => hit.key), day })
+      const next = freshPrefs()
+      commitPrefs({
+        ...next,
+        alerts: { ...next.alerts, log: [...triggers, ...next.alerts.log].slice(0, MAX_ALERT_LOG) },
+      })
+      for (const hit of fresh)
+        log.info(
+          'alerts',
+          `列表提醒：「${watchlistName(list)}」${hit.ref} 日涨跌 ${hit.change.toFixed(2)}%（现价 ${hit.last}）`,
+        )
+      return triggers
     },
     /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */
     setOneTap: (on: boolean) => {

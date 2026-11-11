@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, type FocusEvent } from 'react'
 import { TOAST_MAX } from '../panels/kit/alert-prefs'
-import { alertText, alertTitle } from './alert-notify'
+import { alertText, alertTitle, triggerNote } from './alert-notify'
 import { onConnected } from './connected-notice'
 import type { ConsoleController } from '../workspace/store'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from './toast-queue'
@@ -110,11 +110,11 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
 
 function AlertFeed({ controller, show, sticky }: { controller: ConsoleController; show: Show; sticky: boolean }) {
   const log = useSelector(controller.store, (state) => state.prefs.alerts.log)
-  const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
+  const prefs = useSelector(controller.store, (state) => state.prefs)
   const seen = useRef<Set<string> | null>(null)
   // 弹提示时读最新的告警（拿备注）；只在触发记录变了时才看有没有新的。
   const announce = useEffectEvent((item: (typeof log)[number]) => {
-    const note = alerts.find((alert) => alert.id === item.alert)?.note
+    const note = triggerNote(prefs, item)
     show({ title: alertTitle(item), description: alertText(item, note) }, sticky)
   })
   useEffect(() => {

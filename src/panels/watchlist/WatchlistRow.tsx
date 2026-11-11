@@ -168,6 +168,7 @@ export function WatchlistRow(props: WatchlistRowProps) {
                 >
                   <Bell aria-hidden="true" />
                   {bells}
+                  <span className="kc-visually-hidden"> {t`${plural(bells, { other: '条提醒' })}`}</span>
                 </span>
               )}
             </span>
