@@ -185,6 +185,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
   const marketInput = createMarketInput({
     now: options.now,
+    log: options.log,
     load: async () => {
       const [snapshot, indices] = await Promise.all([
         datasets.query(CN_SNAPSHOT.id, {}),
