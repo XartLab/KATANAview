@@ -27,7 +27,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
   {
     id: 'cn-overview',
     name: () => t`A 股盘面`,
-    description: () => t`一屏看 A 股全盘：指数、市场广度、情绪、连板梯队、板块热度、四个榜单、盘中异动`,
+    description: () => BUILT_IN_BOARDS.find((item) => item.id === 'cn-overview')?.description ?? '',
     spec: () => board('cn-overview'),
   },
 ]

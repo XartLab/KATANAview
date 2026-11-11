@@ -2122,6 +2122,11 @@ msgstr "KATANA 内置分析工具 · A 股主要指数的点位、涨跌幅、�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-strip.reference"
+msgstr "KATANA 内置分析工具 · 一排大号的数：指数、涨平跌、涨停炸板跌停、封板率、成交额、情绪（照复盘吧看盘工作台顶上的概况）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）"
 
@@ -2804,9 +2809,12 @@ msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 
 #: src/analysis/board.ts
-#: src/workspace/templates.ts
-msgid "一屏看 A 股全盘：指数、市场广度、情绪、连板梯队、板块热度、四个榜单、盘中异动"
-msgstr "一屏看 A 股全盘：指数、市场广度、情绪、连板梯队、板块热度、四个榜单、盘中异动"
+msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面涨跌分布与榜单，右边盘中异动"
+msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面涨跌分布与榜单，右边盘中异动"
+
+#: src/analysis/tools.ts
+msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
+msgstr "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
@@ -2917,6 +2925,10 @@ msgstr "上涨占比"
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "上游没取到"
+
+#: src/analysis/cn-tools.ts
+msgid "上证指数"
+msgstr "上证指数"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4356,6 +4368,10 @@ msgstr "创"
 #: packages/market/src/rules.ts
 msgid "market.badge.chinext.name"
 msgstr "创业板"
+
+#: src/analysis/cn-tools.ts
+msgid "创业板指"
+msgstr "创业板指"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "创建"
@@ -6467,6 +6483,16 @@ msgstr "市场深度面板"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-strip.title"
+msgstr "市场状态"
+
+#: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
+msgid "市场状态"
+msgstr "市场状态"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.marketStats.title"
 msgstr "市场统计"
 
@@ -6762,6 +6788,10 @@ msgstr "悬停提示和说明文字。关了显示中文原文，界面和新建
 msgctxt "tooltip"
 msgid "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
+
+#: src/analysis/cn-tools.ts
+msgid "情绪"
+msgstr "情绪"
 
 #: src/analysis/cn-tools.ts
 msgid "情绪分"
@@ -9022,6 +9052,10 @@ msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再�
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
 #: src/analysis/cn-tools.ts
+msgid "涨 · 平 · 跌"
+msgstr "涨 · 平 · 跌"
+
+#: src/analysis/cn-tools.ts
 msgid "涨停"
 msgstr "涨停"
 
@@ -9083,6 +9117,10 @@ msgstr "深"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "深交所"
+
+#: src/analysis/cn-tools.ts
+msgid "深证成指"
+msgstr "深证成指"
 
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx

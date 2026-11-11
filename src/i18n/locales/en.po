@@ -2122,6 +2122,11 @@ msgstr "KATANA built-in tool · level, change and turnover of the main A-share i
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-strip.reference"
+msgstr "KATANA built-in analysis tool · one row of large figures: indices, advancers and decliners, limit-up, broken and limit-down counts, seal rate, turnover, sentiment (after the overview strip on the Fupanba live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA built-in tool · top 50 by turnover value across the market (after the tick-stock-panel dashboard)"
 
@@ -2804,9 +2809,12 @@ msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
 
 #: src/analysis/board.ts
-#: src/workspace/templates.ts
-msgid "一屏看 A 股全盘：指数、市场广度、情绪、连板梯队、板块热度、四个榜单、盘中异动"
-msgstr "The whole A-share market on one screen: indices, breadth, sentiment, limit-up ladder, sector heat, four rankings and intraday moves"
+msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面涨跌分布与榜单，右边盘中异动"
+msgstr "The whole A-share market on one screen: a market status strip on top, sector heat and the limit-up ladder in the middle, change distribution and rankings below, intraday moves on the right"
+
+#: src/analysis/tools.ts
+msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
+msgstr "Today's market in one row of large figures: three main indices, advancers and decliners, limit-up, broken and limit-down counts, seal rate, longest streak, turnover, sentiment"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
@@ -2917,6 +2925,10 @@ msgstr "Up share"
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
+
+#: src/analysis/cn-tools.ts
+msgid "上证指数"
+msgstr "SSE Composite"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4355,6 +4367,10 @@ msgstr "C"
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.chinext.name"
+msgstr "ChiNext"
+
+#: src/analysis/cn-tools.ts
+msgid "创业板指"
 msgstr "ChiNext"
 
 #: src/shell/TranslationsSettingsPage.tsx
@@ -6467,6 +6483,16 @@ msgstr "Depth of Market panel"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-strip.title"
+msgstr "Market status"
+
+#: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
+msgid "市场状态"
+msgstr "Market status"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.marketStats.title"
 msgstr "Market Stats"
 
@@ -6762,6 +6788,10 @@ msgstr "Hover tips and explanatory text. When off, they show the original Chines
 msgctxt "tooltip"
 msgid "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "Tooltips and descriptions follow the interface language. When off, this group shows the Chinese original; everything else follows the current language"
+
+#: src/analysis/cn-tools.ts
+msgid "情绪"
+msgstr "Sentiment"
 
 #: src/analysis/cn-tools.ts
 msgid "情绪分"
@@ -9022,6 +9052,10 @@ msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再�
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
 #: src/analysis/cn-tools.ts
+msgid "涨 · 平 · 跌"
+msgstr "Up · Flat · Down"
+
+#: src/analysis/cn-tools.ts
 msgid "涨停"
 msgstr "Limit up"
 
@@ -9083,6 +9117,10 @@ msgstr "SZSE"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
+
+#: src/analysis/cn-tools.ts
+msgid "深证成指"
+msgstr "SZSE Component"
 
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx

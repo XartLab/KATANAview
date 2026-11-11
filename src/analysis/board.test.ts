@@ -45,6 +45,14 @@ describe('parseBoard', () => {
     expect(parseBoard(JSON.stringify({ tiles: [twin, twin] }))).toBeNull()
   })
 
+  it('格子的分量：strip、main 留着，别的写法丢掉', () => {
+    const one = (role: unknown) =>
+      parseBoard(JSON.stringify({ tiles: [{ id: 'a', x: 0, y: 0, w: 8, h: 6, tools: ['x'], role }] }))?.tiles[0].role
+    expect(one('strip')).toBe('strip')
+    expect(one('main')).toBe('main')
+    expect(one('huge')).toBeUndefined()
+  })
+
   it('active 越界回到第一个页签；不属于这一格工具的输入值丢掉', () => {
     const parsed = parseBoard(
       JSON.stringify({

@@ -57,7 +57,7 @@ export function BoardTile({
   const dragging = (event: DragEvent) => event.dataTransfer.types.includes(DRAG_TYPE)
   return (
     <section
-      className={`kc-board-tile${maximized ? ' is-max' : ''}${over ? ' is-over' : ''}`}
+      className={`kc-board-tile${tile.role ? ` is-${tile.role}` : ''}${maximized ? ' is-max' : ''}${over ? ' is-over' : ''}`}
       style={
         maximized
           ? undefined

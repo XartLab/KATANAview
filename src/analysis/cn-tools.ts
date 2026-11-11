@@ -19,6 +19,74 @@ const field = (table: unknown, column: string) => ({ call: 'field', args: { tabl
 const breadth = query('cn.breadth', DATE)
 const sentiment = query('cn.sentiment', DATE)
 
+/** 一行里取一只指数：按品种编号筛（不靠行号，数据源给的顺序变了也不会张冠李戴）。 */
+const indexRow = (symbol: string) => ({
+  call: 'transform',
+  args: { input: query('cn.indices'), steps: [{ filter: `datum.symbol === '${symbol}'` }] },
+})
+/** 状态条上的一项：上面一行小字的名字，下面一行大号的数。 */
+const metric = (id: string, label: string, parts: unknown[]) => [
+  { id, component: 'Column', gap: 'tight', children: [`${id}Label`, `${id}Value`] },
+  { id: `${id}Label`, component: 'Text', variant: 'note', text: label },
+  { id: `${id}Value`, component: 'Headline', parts },
+]
+const indexMetric = (id: string, label: string, symbol: string) =>
+  metric(id, label, [
+    { value: field(indexRow(symbol), 'last'), format: 'price' },
+    ' ',
+    { value: field(indexRow(symbol), 'changePercent'), format: 'percent', tone: 'auto' },
+  ])
+const count = (table: unknown, column: string, tone?: 'up' | 'down' | 'accent') => ({
+  value: field(table, column),
+  format: 'number',
+  digits: 0,
+  signed: false,
+  ...(tone ? { tone } : {}),
+})
+
+/**
+ * 市场状态条（#782，用户 2026-11-11「先重做总览层级」）：一排大号的数，一眼看出今天的盘面：三大指数、涨平跌家数、
+ * 涨停炸板跌停、封板率、最高连板、两市成交额、情绪。放在看板最上面一整行；别的格子是它的展开。
+ * 取什么照复盘吧看盘工作台顶上那一排概况（84x.cn，2026-11-11 读自页面）；它那里数据没到时也显示 0 与「结构均衡」，
+ * 我们取不到就写取不到的原因，不写 0、不下结论。
+ */
+export const cnMarketStrip = (): AnalysisDefinition => ({
+  title: t`市场状态`,
+  components: [
+    {
+      id: 'root',
+      component: 'Row',
+      gap: 'normal',
+      children: ['sh', 'sz', 'cyb', 'breadth', 'pools', 'seal', 'streak', 'amount', 'mood'],
+    },
+    ...indexMetric('sh', t`上证指数`, '000001.XSHG'),
+    ...indexMetric('sz', t`深证成指`, '399001.XSHE'),
+    ...indexMetric('cyb', t`创业板指`, '399006.XSHE'),
+    ...metric('breadth', t`涨 · 平 · 跌`, [
+      count(breadth, 'rising', 'up'),
+      ' / ',
+      count(breadth, 'unchanged'),
+      ' / ',
+      count(breadth, 'falling', 'down'),
+    ]),
+    ...metric('pools', t`涨停 · 炸板 · 跌停`, [
+      count(sentiment, 'limitUp', 'up'),
+      ' / ',
+      count(sentiment, 'broken', 'accent'),
+      ' / ',
+      count(sentiment, 'limitDown', 'down'),
+    ]),
+    ...metric('seal', t`封板率`, [{ value: field(sentiment, 'sealRate'), format: 'percent', signed: false }]),
+    ...metric('streak', t`最高连板`, [count(sentiment, 'maxStreak')]),
+    ...metric('amount', t`两市成交额`, [{ value: field(breadth, 'amount'), format: 'compact', signed: false }]),
+    ...metric('mood', t`情绪`, [
+      count(sentiment, 'emotionScore', 'accent'),
+      ' ',
+      { value: field(sentiment, 'emotionLabel'), format: 'text' },
+    ]),
+  ],
+})
+
 /** 主要指数：一行一个，点一行联动到这个指数。 */
 export const cnIndices = (): AnalysisDefinition => ({
   title: t`A 股指数`,

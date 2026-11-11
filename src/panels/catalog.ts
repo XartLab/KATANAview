@@ -288,6 +288,16 @@ export const CATALOG: readonly CatalogEntry[] = [
     () => i18n._({ id: 'panel.group.cn.title', message: 'A 股' }),
     [
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-strip.title', message: '市场状态' }),
+        'cn-market-strip',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-strip.reference',
+            message:
+              'KATANA 内置分析工具 · 一排大号的数：指数、涨平跌、涨停炸板跌停、封板率、成交额、情绪（照复盘吧看盘工作台顶上的概况）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-indices.title', message: 'A 股指数' }),
         'cn-indices',
         () =>

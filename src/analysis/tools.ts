@@ -19,6 +19,7 @@ import {
   cnChanges,
   cnGainers,
   cnIndices,
+  cnMarketStrip,
   cnLadder,
   cnLosers,
   cnSentiment,
@@ -756,6 +757,7 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
 
 // A 股盘面工具的定义（cn-tools.ts），跟别的内置工具一样按语言各造一份。
 const CN_TOOL_DEFINITIONS: Record<string, () => AnalysisDefinition> = {
+  'cn-market-strip': perLocale(cnMarketStrip),
   'cn-indices': perLocale(cnIndices),
   'cn-breadth': perLocale(cnBreadth),
   'cn-sentiment': perLocale(cnSentiment),
@@ -830,6 +832,18 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
   },
   // A 股盘面（#448、#782）：定义在 cn-tools.ts。顺序跟面板目录（catalog.ts）里一致。
+  {
+    id: 'cn-market-strip',
+    get name() {
+      return t`市场状态`
+    },
+    get description() {
+      return t`一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-market-strip']()
+    },
+  },
   {
     id: 'cn-indices',
     get name() {
