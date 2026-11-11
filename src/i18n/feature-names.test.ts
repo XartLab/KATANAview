@@ -52,6 +52,7 @@ function slug(sourceName: string): string {
     研究: 'research',
     量化: 'quant',
     OpenAlice: 'openalice',
+    'A 股': 'cn',
   }
   return english[sourceName] ?? sourceName
 }

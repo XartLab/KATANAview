@@ -1,0 +1,383 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 看板的样式单独一份，由 BoardBody 直接引入：analysis.css 跟着按需加载的 AnalysisSurface 走，
+   没有一格有数据时它不会加载，看板的网格就散了（2026-11-11 在没连服务的应用里看到的）。 */
+/* 看板（#782）：一个分析面板里的组件网格。格子之间 6px（OpenBB Workspace 的组件间距实测约 10px，我们按密度收到 6px；
+   2026-11-11 量自其文档截图），格头 26px 一行。 */
+.kc-board {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-000);
+}
+.kc-board-grid {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 6px;
+}
+.kc-board-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg-100);
+}
+.kc-board-tile.is-max {
+  position: absolute;
+  inset: 6px;
+  z-index: 2;
+  box-shadow:
+    0 0 0 1px var(--line-200),
+    0 24px 64px rgba(0, 0, 0, 0.6);
+}
+.kc-board.is-edit .kc-board-tile {
+  box-shadow: 0 0 0 1px var(--line-200);
+}
+.kc-board.is-edit .kc-board-tile.is-over {
+  box-shadow: 0 0 0 1px var(--signal-orange);
+}
+.kc-board-tile-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-board.is-edit .kc-board-tile-head {
+  cursor: grab;
+}
+.kc-board-tile-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.kc-board-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  margin-left: -4px;
+  overflow: hidden;
+}
+.kc-board-tab {
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-300);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-board-tab:hover {
+  color: var(--ink-100);
+}
+.kc-board-tab.is-on {
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font-weight: 600;
+}
+/* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
+.kc-board-ctls {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+.kc-board-tile:hover .kc-board-ctls,
+.kc-board-tile:focus-within .kc-board-ctls,
+.kc-board-tile.is-max .kc-board-ctls,
+.kc-board.is-edit .kc-board-ctls {
+  opacity: 1;
+}
+.kc-board-ctl {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-board-ctl svg {
+  width: 13px;
+  height: 13px;
+}
+.kc-board-ctl:hover,
+.kc-board-ctl.is-on {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+.kc-board-tile-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 滚动条（用户 2026-11-11：要很细，基本上看不到）：4px，平时透明，指到那一块才出一条淡线。
+   Chrome 里只要写了标准的 scrollbar-width，::-webkit-scrollbar 的宽度就不生效（原型里实测 4px 变成 10px），
+   所以标准写法只留给不认 webkit 写法的浏览器。 */
+.kc-board ::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.kc-board ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kc-board ::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: transparent;
+}
+.kc-board :hover::-webkit-scrollbar-thumb {
+  background: rgba(237, 230, 214, 0.16);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .kc-board * {
+    scrollbar-color: transparent transparent;
+    scrollbar-width: thin;
+  }
+  .kc-board *:hover {
+    scrollbar-color: rgba(237, 230, 214, 0.16) transparent;
+  }
+}
+/* 组件库：靠右的一条，盖在网格上。 */
+.kc-board-library {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 100%);
+  background: var(--bg-100);
+  box-shadow:
+    -1px 0 0 var(--line-200),
+    -24px 0 48px rgba(0, 0, 0, 0.5);
+}
+.kc-board-library-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px 0 12px;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-library-head b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-board-library-count {
+  margin-right: auto;
+  color: var(--ink-300);
+  font: var(--text-num-sm) var(--font-mono);
+}
+.kc-board-library-search {
+  flex: none;
+  margin: 0 12px 8px;
+}
+.kc-board-library-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px 8px;
+  overflow: auto;
+  list-style: none;
+}
+.kc-board-library-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-board-library-item:hover {
+  background: var(--bg-300);
+}
+.kc-board-library-item b {
+  font-weight: 500;
+}
+.kc-board-library-item em {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-style: normal;
+}
+.kc-board-library-item span {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-board-library-empty {
+  padding: 12px 6px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+
+/* 看板里的紧凑画法（用户 2026-11-11：「做紧凑画法」）：同一份分析工具放进看板的格子里，行高、留白、字号按盯盘的密度收紧；
+   单独开一个分析面板时还是原来的画法。只在这里用 .kc-board 套一层改尺寸，工具的定义不动。
+   行高 22px 是看板定的行单位（一行数据一格，照复盘吧看盘工作台的表格行，2026-11-11 量自页面截图约 21px）。 */
+.kc-board-tile-body {
+  container: board-tile / size;
+}
+.kc-board .kc-an {
+  gap: var(--space-1);
+  padding: 0 var(--space-1) var(--space-1);
+}
+.kc-board .kc-an-stack.gap-tight,
+.kc-board .kc-an-stack.gap-normal {
+  gap: var(--space-1);
+}
+.kc-board .kc-an-stack.is-row {
+  column-gap: var(--space-3);
+}
+/* 表格、分组列表 */
+.kc-board .kc-an-table th,
+.kc-board .kc-an-table td {
+  height: 22px;
+  padding: 0 6px;
+}
+.kc-board .kc-an-table th {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-board .kc-an-grouped tr.kc-an-group th,
+.kc-board .kc-an-group button {
+  height: 22px;
+}
+.kc-board .kc-an-group button {
+  padding: 0 6px;
+}
+.kc-board .kc-an-table tr.kc-an-subgroup td {
+  height: 20px;
+}
+.kc-board .kc-an-cell-bar,
+.kc-board .kc-an-cell-center {
+  width: 40px;
+  margin-right: 6px;
+}
+/* 读数：标签与数排成一行高的小块，数用 15px（单放时是 16px 的 LCD 字加 6px 上下留白）。 */
+.kc-board .kc-an-readout {
+  gap: 0;
+  padding: 2px 6px;
+}
+.kc-board .kc-an-readout-value {
+  font-size: var(--text-title-size);
+  line-height: 18px;
+}
+/* 仪表、分段条、分布柱 */
+.kc-board .kc-an-gauge,
+.kc-board .kc-an-segbar,
+.kc-board .kc-an-buckets {
+  gap: var(--space-1);
+  padding: 0 6px;
+}
+.kc-board .kc-an-gauge-track,
+.kc-board .kc-an-segbar-track {
+  height: 4px;
+}
+.kc-board .kc-an-segbar-legend {
+  gap: 2px 12px;
+}
+.kc-board .kc-an-hist {
+  height: 56px;
+}
+/* 筛选胶囊、下拉：一行高，下拉的标签跟框排在同一行。 */
+.kc-board .kc-an-pills {
+  gap: var(--space-1);
+  padding: 0 6px;
+}
+.kc-board .kc-an-pill {
+  height: 20px;
+  padding: 0 8px;
+}
+.kc-board .kc-an-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+.kc-board .kc-an-field .k-sel,
+.kc-board .kc-an-field .k-in {
+  height: 22px;
+}
+/* 居中条列表：一行 22px；涨跌家数那一行并到同一行的右边，成分股的名字不占地方。 */
+.kc-board .kc-an-barlist > li {
+  display: flex;
+  align-items: center;
+}
+.kc-board .kc-an-barlist-row {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(64px, 1fr) minmax(48px, 1.4fr) 7ch;
+  gap: 6px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+}
+.kc-board .kc-an-barlist-detail {
+  flex: none;
+  flex-wrap: nowrap;
+  padding: 0 6px 0 0;
+}
+.kc-board .kc-an-barlist-ratio {
+  width: 40px;
+}
+.kc-board .kc-an-barlist-member {
+  display: none;
+}
+/* 时间流 */
+.kc-board .kc-an-feed > li {
+  grid-template-columns: 8ch minmax(56px, 1fr) minmax(40px, auto) 8ch;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+}
+/* 格子窄（不到 380px，就是 1600 宽屏上 8 列的榜单格）：表格里的小条不画、只留数字，第五列起收掉；
+   居中条列表不带涨跌家数。放大这一格就都回来。 */
+@container board-tile (max-width: 380px) {
+  .kc-an-table .kc-an-cell-bar,
+  .kc-an-table .kc-an-cell-center {
+    display: none;
+  }
+  .kc-an-table th:nth-child(n + 5),
+  .kc-an-table td:nth-child(n + 5) {
+    display: none;
+  }
+  .kc-an-barlist-detail {
+    display: none;
+  }
+}
+@container board-tile (max-width: 250px) {
+  .kc-an-table th:nth-child(n + 4),
+  .kc-an-table td:nth-child(n + 4) {
+    display: none;
+  }
+}
+/* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点。 */
+@container board-tile (max-height: 220px) {
+  .kc-an-gauge-note {
+    display: none;
+  }
+  .kc-an-hist {
+    height: 40px;
+  }
+}

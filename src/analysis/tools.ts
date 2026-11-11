@@ -11,6 +11,18 @@ import {
   parseDefinition,
   type AnalysisDefinition,
 } from './definition'
+import {
+  cnBoards,
+  cnBreadth,
+  cnByAmount,
+  cnByTurnover,
+  cnChanges,
+  cnGainers,
+  cnIndices,
+  cnLadder,
+  cnLosers,
+  cnSentiment,
+} from './cn-tools'
 import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
@@ -742,6 +754,20 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
   ],
 }))
 
+// A 股盘面工具的定义（cn-tools.ts），跟别的内置工具一样按语言各造一份。
+const CN_TOOL_DEFINITIONS: Record<string, () => AnalysisDefinition> = {
+  'cn-indices': perLocale(cnIndices),
+  'cn-breadth': perLocale(cnBreadth),
+  'cn-sentiment': perLocale(cnSentiment),
+  'cn-ladder': perLocale(cnLadder),
+  'cn-boards': perLocale(cnBoards),
+  'cn-gainers': perLocale(cnGainers),
+  'cn-losers': perLocale(cnLosers),
+  'cn-amount': perLocale(cnByAmount),
+  'cn-turnover': perLocale(cnByTurnover),
+  'cn-changes': perLocale(cnChanges),
+}
+
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
     id: 'returns-volatility',
@@ -801,6 +827,127 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
     get definition() {
       return positionCalculator()
+    },
+  },
+  // A 股盘面（#448、#782）：定义在 cn-tools.ts。顺序跟面板目录（catalog.ts）里一致。
+  {
+    id: 'cn-indices',
+    get name() {
+      return t`A 股指数`
+    },
+    get description() {
+      return t`沪深京主要指数的最新点位、涨跌幅与成交额，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-indices']()
+    },
+  },
+  {
+    id: 'cn-breadth',
+    get name() {
+      return t`市场广度`
+    },
+    get description() {
+      return t`全市场涨平跌家数的比例、十一档涨跌分布与两市成交额`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-breadth']()
+    },
+  },
+  {
+    id: 'cn-sentiment',
+    get name() {
+      return t`市场情绪`
+    },
+    get description() {
+      return t`情绪分与档位，涨停、炸板、跌停家数，封板率、最高连板、昨日涨停今天的表现`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-sentiment']()
+    },
+  },
+  {
+    id: 'cn-ladder',
+    get name() {
+      return t`连板梯队`
+    },
+    get description() {
+      return t`今天的涨停按几连板分组，标题行写晋级几比几，点一行联动到这只票`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-ladder']()
+    },
+  },
+  {
+    id: 'cn-boards',
+    get name() {
+      return t`板块热度`
+    },
+    get description() {
+      return t`概念与行业板块按涨跌幅排，每行带涨跌家数的比例，点一行联动到这个板块`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-boards']()
+    },
+  },
+  {
+    id: 'cn-gainers',
+    get name() {
+      return t`涨幅榜`
+    },
+    get description() {
+      return t`全市场按涨跌幅从高到低的前 50 只，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-gainers']()
+    },
+  },
+  {
+    id: 'cn-losers',
+    get name() {
+      return t`跌幅榜`
+    },
+    get description() {
+      return t`全市场按涨跌幅从低到高的前 50 只，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-losers']()
+    },
+  },
+  {
+    id: 'cn-amount',
+    get name() {
+      return t`成交额榜`
+    },
+    get description() {
+      return t`全市场按成交额从高到低的前 50 只，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-amount']()
+    },
+  },
+  {
+    id: 'cn-turnover',
+    get name() {
+      return t`换手榜`
+    },
+    get description() {
+      return t`全市场按换手率从高到低的前 50 只，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-turnover']()
+    },
+  },
+  {
+    id: 'cn-changes',
+    get name() {
+      return t`盘中异动`
+    },
+    get description() {
+      return t`盘中异动一条一行，新的在上面，点一条联动到这只票`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-changes']()
     },
   },
   economicCalendarTool,
