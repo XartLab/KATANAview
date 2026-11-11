@@ -206,6 +206,13 @@ describe('请求与分页', () => {
     })
   })
 
+  it('日榜里目录外的证券（B 股等）跳过并写在来源里，别的行照给（2026-11-11 真接口整张榜因此判成格式不对）', async () => {
+    const { dragon } = make([ok([DAILY, { ...DAILY, SECURITY_CODE: '900948' }], 1)])
+    const table = await dragon.query('2026-10-22', signal)
+    expect(table.rows.map((row) => row.symbol)).toEqual(['600519.XSHG'])
+    expect(table.source.incomplete).toContain('900948')
+  })
+
   it('席位：买入榜和卖出榜各一张报表，过滤是代码加上榜日，买在前卖在后，卖出榜的名次自己数', async () => {
     const { urls, dragon } = make([
       ok([SEAT, { ...SEAT, RANK: undefined, OPERATEDEPT_NAME: 'Branch', OPERATEDEPT_CODE: '90001' }]),

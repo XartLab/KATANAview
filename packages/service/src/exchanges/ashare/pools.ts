@@ -88,6 +88,23 @@ export function stockRef(code: string): string | null {
   return venue ? refOf({ venue, code }) : null
 }
 
+/**
+ * 上游的表里有、但不在品种目录里的证券：6 位数字、按板块规则认不出交易所的代码（沪市 B 股 900、深市 B 股 200、基金、可转债）。
+ * 2026-11-11 真接口：盘口异动回了 900948（伊泰 B 股），龙虎榜日榜也有这类行。目录不收它们，所以这类行跳过并在来源里写明跳了哪些
+ * （outsideNote），不让一行目录外的代码把整张表判成「格式不对」；不是 6 位数字的仍然是格式变了。
+ */
+export const outsideDirectory = (code: string): boolean => /^\d{6}$/.test(code) && stockRef(code) === null
+
+/** 跳过的目录外代码 → 来源里 incomplete 的一句；没有跳过是 null。最多列 5 个代码。 */
+export function outsideNote(codes: readonly string[]): string | null {
+  const unique = [...new Set(codes)]
+  if (unique.length === 0) return null
+  const shown = unique.slice(0, 5).join(' ')
+  return new Error(
+    `跳过 ${codes.length} 行不在品种目录里的证券（B 股、基金、可转债等）：${shown}${unique.length > 5 ? ' 等' : ''}`,
+  ).message
+}
+
 /** 「近 days 天 ct 次涨停」：stock-sdk 拼成 'days/ct' 字符串，这里拆成两列。 */
 const stat = (value: unknown) => {
   const record = value && typeof value === 'object' ? (value as { days?: unknown; ct?: unknown }) : {}

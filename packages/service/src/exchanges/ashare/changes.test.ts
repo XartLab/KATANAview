@@ -81,7 +81,7 @@ describe('解析', () => {
 
   it('rc 不是 0 是失败；data 为 null 是没有异动；回了没请求的类型码、认不出的代码是格式变了', () => {
     expect(() => parseChangesPage('2026-10-26', ALL, { rc: 102, data: null })).toThrow(UpstreamError)
-    expect(parseChangesPage('2026-10-26', ALL, { rc: 0, data: null })).toEqual({ total: 0, rows: [] })
+    expect(parseChangesPage('2026-10-26', ALL, { rc: 0, data: null })).toEqual({ total: 0, rows: [], skipped: [] })
     const only = new Set<CnChangeType>(['large_buy'])
     expect(() => parseChangesPage('2026-10-26', only, { rc: 0, data: { tc: 1, allstock: [SAMPLES[0]] } })).toThrow(
       expect.objectContaining({ failure: 'format_changed' }),
@@ -89,6 +89,16 @@ describe('解析', () => {
     expect(() =>
       parseChangesPage('2026-10-26', ALL, { rc: 0, data: { tc: 1, allstock: [{ ...SAMPLES[0], c: '123' }] } }),
     ).toThrow(expect.objectContaining({ failure: 'format_changed' }))
+  })
+
+  it('目录外的证券（沪市 B 股 900、深市 B 股 200）跳过并记下代码，不把整页判成格式变了（2026-11-11 真接口回了 900948）', () => {
+    const bShare = { ...SAMPLES[3], c: '900948', n: 'B share' }
+    const page = parseChangesPage('2026-10-26', ALL, {
+      rc: 0,
+      data: { tc: 3, allstock: [SAMPLES[0], bShare, SAMPLES[2]] },
+    })
+    expect(page.rows.map((row) => row.symbol)).toEqual(['301502.XSHE', '600519.XSHG'])
+    expect(page.skipped).toEqual(['900948'])
   })
 
   it('上游只给时分秒：算作最近一个到了 09:15 的交易日', () => {
@@ -127,6 +137,15 @@ describe('取数', () => {
     expect(table.rows).toHaveLength(CHANGES_PAGE_SIZE + 3)
     expect(queries).toHaveLength(2)
     expect(table.source).toEqual({ provider: 'eastmoney', fallback: false })
+  })
+
+  it('跳过的目录外证券写在来源里，算进收到的条数（不多翻一页）', async () => {
+    const bShare = { ...SAMPLES[3], c: '200012', n: 'B share' }
+    const { queries, changes } = paged([[SAMPLES[1], bShare]], 2)
+    const table = await changes.query(undefined, signal)
+    expect(queries).toHaveLength(1)
+    expect(table.rows.map((row) => row.symbol)).toEqual(['920779.BJSE'])
+    expect(table.source.incomplete).toContain('200012')
   })
 
   it('翻满上限页还没收全：回已收到的，来源里写明不全', async () => {
