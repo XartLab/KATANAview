@@ -21,6 +21,13 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 另有两个字体系列通过 npm 引入并打包进应用，采用 OFL 1.1 许可证，许可证文本随包提供：`@fontsource-variable/inter` 5.3.0（Copyright 2016 The Inter Project Authors，https://github.com/rsms/inter）和 `@fontsource/jetbrains-mono` 5.3.0（Copyright 2020 The JetBrains Mono Project Authors，https://github.com/JetBrains/JetBrainsMono）。
 
+## 收录的组件源码
+
+[`src/ui/shadcn/`](src/ui/shadcn) 里的组件取自 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn），2026-11-11 用它的命令行生成，只改了引入路径；每个文件头写了出处。
+这些组件的行为底座是 `radix-ui`（MIT，Copyright (c) 2022 WorkOS），样式类由 `tailwindcss` 与 `@tailwindcss/vite`（MIT，Copyright (c) Tailwind Labs, Inc.）、
+`tw-animate-css`（MIT，Copyright (c) Wombosvideo）生成，拼类名用 `clsx`（MIT，Copyright (c) Luke Edwards）、`tailwind-merge`（MIT，Copyright (c) 2021 Dany Castillo）、
+`class-variance-authority`（Apache-2.0，Copyright 2022 Joe Bell）。版权行是照各包的 LICENSE 记的，本次没有逐个打开核对，待核对。
+
 ## 图标与图像
 
 - **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。

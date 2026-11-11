@@ -1711,3 +1711,14 @@
   - Tauri 官方的 WebDriver 测试只覆盖 Windows 与 Linux，现有的 Electron 冒烟测试要重写。
   - 服务里的 Rust 候选先量后选：订单流聚合（编成 WASM，前端 Worker 与服务共用）、订单簿重建、仓库的重计算；交易所适配不先做。
 - 不变：0008 的不变量「界面只有网页这一套，桌面端是外壳，不是另一个客户端」。
+
+## 2026-11-11 · 组件层改走 shadcn 写法加 Tailwind，先并存、逐个换（用户定，#1774）
+
+- 用户：看了 Kobra 的 Task List 后说「我们产品连这个都不如」「我们组件还是太差了」「不想走 Base UI」；看过并排对比的试做页后：「我觉得可以」「开个分支做就行，剩下的就是在整理组件库」。
+- 这推翻 2026-10-26「还没有卡的操作基础件暂时照 OpenMarket 实测样式」里「自己手写每一个件」的做法：新做的基础件用 shadcn/ui 的源码（MIT，放在 `src/ui/shadcn/`，随便改），行为底座用 Radix，样式用 Tailwind 的类，颜色、字体、曲线接现有的 token。KATANA 自有件（LED、LCD 读数、点阵等）不动。
+- 并存，不一次换完：不引 Tailwind 的全局重置（preflight），全局重置还是 `base.css`；Tailwind 的类不放进 CSS 层（我们现有样式没分层，分了层的会被全压掉）；旧的 Base UI 件与 `ui.css` 的皮肤留着，一个组件一个组件换。
+- 第一个样板是任务清单（`src/ui/TaskList.tsx`）；组件都摆在测试台的组件库页（`e2e/harness/components.html`）上看。
+- 没定的：
+  - animate-ui（用户想用）是 MIT 加 Commons Clause：可以用在应用里，但不许原样再分发或出售它的组件。不在 AGENTS.md 允许直接用的许可证里，跟 AGPL-3.0 能不能放一起没有核实，这个分支没有引入，等用户定。
+  - 参照仓库 zadescoxp/order-flow-screener（Apache-2.0，用户给的）：许可证允许直接借用，带出处。它的网格工作区（react-grid-layout）、面板壳、统计块可以用来做看板的拖动改大小，这个分支还没搬。
+

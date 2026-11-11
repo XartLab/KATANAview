@@ -1,0 +1,119 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 新组件层的样式（#1774，用户 2026-11-11：先试一个组件，看过后说「我觉得可以」「开个分支做就行」）：shadcn 的做法，样式用 Tailwind。
+   只引 Tailwind 的 theme 与 utilities，不引 preflight：全局的重置仍然是我们自己的 base.css，新旧两套能并存，
+   迁移时可以一个组件一个组件换。颜色、字体、曲线都接到现有的 token 上（tokens.css），不另起一套色板，所以两个主题都跟着走。 */
+/* utilities 不放进层里：我们现有的样式（base.css、ui.css）都没分层，没分层的规则永远压过分了层的，
+   放进层里的话 base.css 里一条 button 的规则就能盖掉这边所有的类（试做时实测：按钮的字号、底色都没生效）。
+   不分层就按引入顺序比，这份样式要在 base.css、ui.css 之后引入，类才说了算。 */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css';
+/* shadcn 组件的入场、退场用的是这一包里的类（animate-in、fade-in-0、zoom-in-95 这些）。 */
+@import 'tw-animate-css';
+/* Tailwind 默认只扫构建根目录里的文件找类名；测试台的根是 e2e/harness，扫不到这边的组件（2026-11-11 实测：类一条都没生成）。
+   所以写明要扫哪些目录（相对这份样式）：应用的源码，和测试台的页面。 */
+@source '../';
+@source '../../e2e/harness';
+
+/* shadcn 的组件是按 Tailwind 的全局重置（preflight）写的：按钮没有底色与边框、边框默认用线的颜色。
+   我们不引 preflight（会动到全站），所以在用新组件的那一块（带 data-kit 的容器，以及组件自己带 data-slot 的浮层）里
+   补上它们要的那几条，写成 :where 不占优先级，类照样能盖。 */
+:where([data-kit] button, [data-slot] button, button[data-slot]) {
+  border: 0 solid;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:where([data-kit] *, [data-slot] *, [data-slot]) {
+  box-sizing: border-box;
+  border-color: var(--line-100);
+}
+
+@theme inline {
+  --color-surface-0: var(--bg-000);
+  --color-surface-1: var(--bg-100);
+  --color-surface-2: var(--bg-200);
+  --color-surface-3: var(--bg-300);
+  --color-line: var(--line-100);
+  --color-line-strong: var(--line-200);
+  --color-ink: var(--ink-100);
+  --color-ink-2: var(--ink-200);
+  --color-ink-3: var(--ink-300);
+  --color-ink-4: var(--ink-400);
+  --color-brand: var(--signal-orange);
+  --color-ok: var(--signal-green);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --ease-out: var(--ease-out);
+  /* shadcn 组件认的那一套名字，接到我们的 token 上。shadcn 的 accent 是「悬停底色」，不是强调色；强调色是 primary。
+     primary-foreground 是压在强调色上的字：两个主题的强调色都是暖的亮色，用近黑。 */
+  --color-background: var(--bg-000);
+  --color-foreground: var(--ink-100);
+  --color-card: var(--bg-100);
+  --color-card-foreground: var(--ink-100);
+  --color-popover: var(--bg-200);
+  --color-popover-foreground: var(--ink-100);
+  --color-primary: var(--signal-orange);
+  --color-primary-foreground: var(--bg-000);
+  --color-secondary: var(--bg-300);
+  --color-secondary-foreground: var(--ink-100);
+  --color-muted: var(--bg-300);
+  --color-muted-foreground: var(--ink-300);
+  --color-accent: var(--bg-300);
+  --color-accent-foreground: var(--ink-100);
+  --color-destructive: var(--signal-red);
+  --color-border: var(--line-100);
+  --color-input: var(--line-200);
+  --color-ring: var(--signal-orange);
+}
+
+/* 任务清单里进行中那一项文字上的流光：一条比文字亮的光从左扫到右。1600ms 匀速（Kobra 的任务清单转圈是 1200ms 匀速，
+   2026-11-11 量自 kobra.systems/components/task-list；流光比转圈慢一点，两个一起动不打架）。 */
+@keyframes kc-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes kc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 打勾：描一笔。 */
+@keyframes kc-check {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* 完成的圆点：从 0.6 弹到 1。 */
+@keyframes kc-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@utility shimmer-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--ink-300) 0%,
+    var(--ink-300) 40%,
+    var(--ink-100) 50%,
+    var(--ink-300) 60%,
+    var(--ink-300) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: kc-shimmer 1600ms linear infinite;
+}

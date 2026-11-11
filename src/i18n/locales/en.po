@@ -5450,6 +5450,10 @@ msgstr "Days"
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "Too long: at most {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}"
 
+#: src/ui/TaskList.tsx
+msgid "失败"
+msgstr "Failed"
+
 #: src/shell/MyStuff.tsx
 msgid "套到当前的图上"
 msgstr "Apply to the current chart"
@@ -5864,6 +5868,10 @@ msgstr "Applied indicator template \"{templateName}\""
 #: src/workspace/store.ts
 msgid "已存指标模板「{saved}」"
 msgstr "Saved indicator template \"{saved}\""
+
+#: src/ui/TaskList.tsx
+msgid "已完成"
+msgstr "Done"
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -7613,6 +7621,10 @@ msgstr "Future"
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "Not built"
+
+#: src/ui/TaskList.tsx
+msgid "未开始"
+msgstr "Not started"
 
 #: src/ui/AgentMark.tsx
 msgid "未核对"
@@ -11100,6 +11112,10 @@ msgstr "This trade"
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "Enter workspace"
+
+#: src/ui/TaskList.tsx
+msgid "进行中"
+msgstr "Open"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
