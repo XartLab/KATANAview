@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Change margin mode and leverage from the order ticket.** On perpetual and futures instruments, click the margin mode or the leverage at the top of the order ticket to switch between cross and isolated and set the leverage with a slider or a number. The required margin and liquidation estimates update to the new leverage; if the gateway refuses (for example while trading is locked, or when switching mode with open positions) the reason is shown in the dialog and nothing changes.'
+time: 2026-11-10T03:33:11.6003961+08:00

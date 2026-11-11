@@ -19,6 +19,8 @@ declare global {
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
 export const SIM1 = 'SIM1USDT-PERP.SIM'
+/** 模拟现货（没有保证金）。 */
+export const SIM3 = 'SIM3USDT.SIM'
 
 // 行情经本机服务（#324）：整个 e2e 共用一个服务进程（playwright.config.ts 的第二个 webServer），每个页面一条车道——
 // 自己的 token、手动拨的时钟，并行的用例互不干扰。服务的地址和车道的 token 经页面里的 window.katanaDiscover 交给前端的找服务，

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Time in force on the order ticket.** A new "More settings" section on limit and stop-limit orders lets you pick the time in force the account''s venue supports. Replay and simulated accounts support GTC only, so the ticket shows it as fixed and says why; market orders have no time in force.'
+time: 2026-11-10T03:45:53.5761312+08:00
