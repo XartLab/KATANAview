@@ -9,6 +9,9 @@
 @import 'tailwindcss/utilities.css';
 /* shadcn 组件的入场、退场用的是这一包里的类（animate-in、fade-in-0、zoom-in-95 这些）。 */
 @import 'tw-animate-css';
+/* shadcn 的组件里有 dark: 开头的类。Tailwind 默认按系统的深浅色（prefers-color-scheme）决定它们生不生效，
+   那样同一个产品在两台电脑上长得不一样。我们现有的两个主题都是深色，所以让 dark: 一直生效；做浅色主题（Paper）时再改成按 data-theme 判断。 */
+@custom-variant dark (&:where(*));
 /* Tailwind 默认只扫构建根目录里的文件找类名；测试台的根是 e2e/harness，扫不到这边的组件（2026-11-11 实测：类一条都没生成）。
    所以写明要扫哪些目录（相对这份样式）：应用的源码，和测试台的页面。 */
 @source '../';

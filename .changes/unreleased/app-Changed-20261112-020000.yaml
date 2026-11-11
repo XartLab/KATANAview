@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Switches and checkboxes have a new look and feel.** They are the first controls rebuilt on the new component layer: the switch thumb slides with a slight overshoot and squashes while pressed, and the check mark is drawn in rather than appearing at once. Their colours follow the current theme. They behave as before with mouse and keyboard."
+time: 2026-11-12T02:00:00Z

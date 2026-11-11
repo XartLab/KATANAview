@@ -45,6 +45,8 @@ import './styles/connections.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
+// 新组件层（#1774）：Tailwind 的类要压得过上面那些没分层的旧样式，所以排在最后。
+import './ui/shadcn.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')
