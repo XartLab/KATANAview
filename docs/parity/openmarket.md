@@ -779,6 +779,38 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 
 ---
 
+## 12. User guides: Order Flow & chart FAQ（使用指南里前面各节没对到的图表文章）
+
+2026-11-11 按 OpenMarket 使用指南自己的目录（Charting、Order Flow、FAQ: Chart、FAQ: Drawings & tools，共 33 篇）过了一遍，把前面各节没有对到的 22 篇逐篇读了原文、在代码里找证据。讲功能的记在下表，一篇一行，「原名」是文章标题；不是功能的列在表后。这一节是初筛：由子代理逐篇判定，主会话抽查过 2 条，没有逐项在浏览器里跑过。
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | Order book heatmap | 图上订单簿热力图（来源、HD/4K、双色、灵敏度、剖面/截面、放大镜） | 部分 | 独立 Heatmap 面板（时间 x 价格挂单热力、成交气泡、15 套色板、灵敏度）；图表设置里有「订单簿热力层」开关和 Alt+Shift+H，但只切 heatmapLayer，没有代码读它，图上不画；缺：不能叠在 K 线后面；没有 HD/4K、单双色外观、Profile/Cross-section 显示、放大镜、聚合/强平/期权来源（`src/panels/chart/spec.tsx`、`src/hotkeys/hotkey-table.ts`） | [#161] | https://openmarket.xyz/learn/order-flow/order-book-heatmap |
+| 2 | Delta, CVD and CVD Flow Dominance | Delta、CVD、CVD Flow Dominance 三个订单流副图指标 | 部分 | Delta 与 CVD 两个副图指标：样式 蜡烛/柱/线，CVD 有会话重置（Session reset）；Delta 另有背离、吸收点、阈值过滤等；缺：CVD 没有动量着色（26 根均线差）、预设交易所组（Spot/Perps）、最近 N 根限制、RTH/ETH 时段选择；没有聚合 CVD（跨交易所）与 CVD Flow Dominance（现货 vs 永续，等多交易所数据）；单位切换（币/美元）未见（`packages/chart/src/studies/delta.ts`、`packages/chart/src/studies/order-flow.ts`） | [#161] | https://openmarket.xyz/learn/order-flow/cvd-and-delta |
+| 3 | Session Volume Profile | Session Volume Profile（按时段的成交量分布，POC、价值区） | 部分 | volume-profile-tpo（按时段成交量分布）：周期日/周/月/N 小时、起始小时（UTC）、价值区 %（默认 70）、POC/VAH/VAL 线、行数或每行几跳、成交量口径 上涨下跌/总量/Delta/笔数、宽度、只画最近 N 段；缺：没有 US/EU/Asia 等预设时段与自定义小时段；起始时区只有 UTC；没有低于阈值灰掉；没有 Split/Outline 显示模式（口径只有四种）；没有聚合（多交易所）；单位切美元未见（`packages/chart/src/studies/volume-profile.ts`） | [#161] | https://openmarket.xyz/learn/order-flow/session-volume-profile |
+| 4 | Can I use custom or seconds timeframes? | 秒级周期与自定义周期 | 有 | 周期有 S1 等秒级；周期面板和自定义周期对话框（CustomIntervalDialog）可自填数值与单位，另有非时间柱（Tick、Volume、Range 等）（`src/panels/chart/CustomIntervalDialog.tsx`、`src/panels/chart/TimeframePanel.tsx`） | — | https://openmarket.xyz/learn/faq/chart/custom-and-seconds-timeframes |
+| 5 | How do I put the same indicators and settings on other charts? | 把同样的指标和设置放到其他图上（复制到其他分屏、添加到所有图、应用到所有图、模板） | 部分 | 指标模板（存一组指标与参数，在别的图一键套用，IndicatorTemplatesDialog；kit/indicator-templates.ts）；缺：没找到「把指标复制到布局内其他分屏」「添加指标时添加到所有图」「图设置应用到所有图」的入口（`src/panels/chart/IndicatorTemplatesDialog.tsx`） | [#161] | https://openmarket.xyz/learn/faq/chart/copy-indicators-to-other-charts |
+| 6 | Can I put an indicator or a drawing behind the candles? | 指标或画线放在 K 线后面（层序） | 部分 | 画线右键菜单有「上移一层 / 下移一层」（画线之间的层序）；缺：没找到成交量分布等指标的「在 K 线后面」设置；也没有画线与 K 线的前后调整（OpenMarket 的画线也恒在 K 线上）（`src/panels/chart/drawing-context-menu.tsx`） | [#161] | https://openmarket.xyz/learn/faq/chart/indicators-behind-candles |
+| 7 | Can I hide the candles under a footprint or TPO and keep the price line? | 足迹/TPO 下隐藏 K 线并保留现价线（Hide bars） | 没有 | 缺：有「隐藏」图型（不画主图价格，现价标签还在），但它是独立图型，不能和足迹/TPO 同时用；足迹只有 candleWidth 引擎参数，设置面板没暴露开关 | [#161] | https://openmarket.xyz/learn/faq/chart/hide-candles-under-footprint-or-tpo |
+| 8 | How do I sync the symbol, interval or crosshair across charts? | 多图同步（品种、周期、十字线、时间、画线） | 有 | 联动组同步品种；组内同步周期、十字线、可见时间范围；画线同步有 关/布局/全局 三档（工作区级，图表工具条按钮）（`src/panels/chart/use-group-sync.ts`、`src/panels/chart/ChartBody.tsx`） | — | https://openmarket.xyz/learn/faq/chart/sync-charts-in-a-layout |
+| 9 | Which chart types can I use, and is there Renko? | 图表类型（15 种；无 Renko 等非时间图） | 有 | 工具条图型下拉含 OpenMarket 的 15 种全部（蜡烛、空心、Heikin Ashi、美国线、成交量柱、柱状、高低、线、带标记线、阶梯线、HLC 面积、面积、基线、足迹、TPO），另有 Order Flow、隐藏；并有砖形、Range、新价线、卡吉等非时间柱（`src/panels/chart/shared.ts`） | — | https://openmarket.xyz/learn/faq/chart/which-chart-types-are-there |
+| 10 | How do I change the chart's colors and style? | 改图表颜色与样式（明暗、8 套主题、单图覆盖背景/蜡烛/网格/现价线） | 部分 | 单图可改上涨/下跌实体、边框、影线色、背景（纯色/渐变）、网格、现价线（spec.tsx 的 style 页）；全局明暗主题 Console、Graphite（styles/appearance.ts）；缺：全局主题只有 2 套，没有 8 套配色主题；主题不联动蜡烛、成交量、指标色板（`src/panels/chart/spec.tsx`） | [#161] | https://openmarket.xyz/learn/faq/chart/change-chart-colors |
+| 11 | How do I change the time zone or use a 12-hour clock? | 时区与 12 小时制（时间轴右键） | 有 | 设置 › 时间轴有「时区」（跟随全局/交易所/各时区）、「小时制」（12/24）、时段分隔线、星期与日期格式（`src/panels/chart/spec.tsx`、`src/panels/chart/time-axis.ts`） | — | https://openmarket.xyz/learn/faq/chart/timezone-and-12-hour-clock |
+| 12 | How do I hide the high and low price labels? | 隐藏最高最低价标签与线（价格轴 Labels/Lines 菜单） | 有 | 设置 › 价格轴的「高点和低点」多选下拉（标签/线，可加颜色，一个都不选即隐藏）；同组还有 Bid/Ask、前收、倒计时、指标值（`src/panels/chart/axis-values.ts`、`src/panels/chart/spec.tsx`） | — | https://openmarket.xyz/learn/faq/chart/hide-high-low-price-labels |
+| 13 | Why are weekend candles missing from my chart? | 隐藏周末（Hide weekends） | 没有 | 缺：设置里有「过滤周末」(weekendFilter) 入口，但全仓只有 spec.tsx 定义它，没有代码读它，开了不变；也没有「Weekend hidden」标记 | [#161] | https://openmarket.xyz/learn/faq/chart/missing-weekend-candles |
+| 14 | How do I replay past candles (bar replay)? | K 线回放（选起点、播放、回放中画线） | 有 | 回放工具栏（ReplayTool/ReplayBar）：选起始日期与柱、播放/暂停、前进一根（快捷键）、回放状态，回放里可交易；覆盖范围校验（`src/panels/chart/ReplayBar.tsx`、`src/panels/chart/replay.ts`） | — | https://openmarket.xyz/learn/faq/chart/replay-the-market |
+| 15 | How do I show a countdown to the candle close? | K 线收盘倒计时 | 有 | 设置「K 线倒计时」开关与价格轴「倒计时」（标签/关）；时间柱写剩余时间，非时间柱写还差多少；现价标签下一行（`src/panels/chart/spec.tsx`、`src/panels/chart/LiveChart.tsx`） | — | https://openmarket.xyz/learn/faq/chart/countdown-to-bar-close |
+| 16 | Can I see FOMC, CPI and other economic events on the chart? | 图上显示经济事件（FOMC、CPI、财报等标记） | 等后端 | 缺：有「经济日历」分析工具面板，但图上没有事件标记，时间轴也没有「市场事件」开关；事件数据源也没有 | [#161] | https://openmarket.xyz/learn/faq/chart/economic-events-on-the-chart |
+| 17 | How do I go to a specific date on the chart? | 跳转到指定日期（Alt+G）与回到最新 | 有 | 转到日期对话框（GoToDateDialog，日期加时刻，Alt+G），回到最新有引擎按钮与 Alt+Shift+→（`src/panels/chart/GoToDateDialog.tsx`、`src/panels/chart/go-to-date.ts`） | — | https://openmarket.xyz/learn/faq/chart/go-to-a-date |
+| 18 | Can a drawing show only on some timeframes? | 画线按周期显示（Show on / 可见周期） | 有 | 画线有逐单位（秒/分/时/日/周/月）的可见范围，渲染时按当前周期过滤（`packages/chart/src/drawings/types.ts`、`packages/chart/src/primitives/drawings.ts`） | — | https://openmarket.xyz/learn/faq/drawings-tools/drawings-on-chosen-timeframes |
+| 19 | Can my drawings show in all my layouts? | 画线同步到所有布局 | 部分 | 工作区级「同步绘图」三档：关/布局内/全局（跨工作区同品种合并），工具条按钮切换；缺：不能逐条画线选同步范围，也没有「新画线默认同步」开关；同步以工作区为单位（`src/workspace/model.ts`、`src/panels/chart/ChartBody.tsx`） | [#161] | https://openmarket.xyz/learn/faq/drawings-tools/drawings-in-all-my-layouts |
+
+不是功能的文章（不计行数）：
+
+- [The chart feels slow. How do I make it faster?](https://openmarket.xyz/learn/faq/chart/make-the-chart-faster)：排障或说明，图表卡顿排障（用 Chrome、开硬件加速、关闲置图表和指标）
+- [When does the daily candle open and close?](https://openmarket.xyz/learn/faq/chart/daily-candle-open-and-close)：排障或说明，说明各市场日 K 的开收边界（加密 UTC 0 点，外汇/CME 17:00 纽约/芝加哥，美股纽约交易日）
+- [Why can't I draw or move my drawings?](https://openmarket.xyz/learn/faq/drawings-tools/why-cant-i-draw)：排障或说明，排障：为什么画不了或动不了画线（回放等待起点、锁定、隐藏、窗口格等）
+
 ## 未证实 / 旧版条目（不计入上面的行数）
 
 > 这一节的条目在 OpenMarket 一侧本身未证实（JS 外壳抓不到、只在旧文档或第三方出现），下面的状态只说明我们这边有没有对应功能。原表的「为什么未证实」压进「中文」括号，「已知线索与出处」里的链接放进「出处」。
@@ -1043,3 +1075,4 @@ API 文档：
 [#965]: https://github.com/XartLab/KATANAview/issues/965
 [#966]: https://github.com/XartLab/KATANAview/issues/966
 [#967]: https://github.com/XartLab/KATANAview/issues/967
+[#161]: https://github.com/XartLab/KATANAview/issues/161

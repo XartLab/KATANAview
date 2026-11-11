@@ -617,15 +617,15 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 有 | 绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」：十字线横线、绘图的落点和拖锚点一律吸到指着那根柱最近的开高低收；Shift 在落了第一个点后临时关，Ctrl 反转 | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 有 | 绘图栏「磁吸 › 弱」：十字线横线离开高低收不到 10px 才吸；绘图的落点和拖锚点不到「磁吸范围」（设置 › 绘图，10–100px，默认 50）才吸（TradingView 没公布距离，这两个数是我们定的） | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 有 | 设置 › 绘图「吸附到指标」（默认关，磁吸为弱或强时可开）：画图的落点和拖锚点也吸主图上叠加的均线、布林带轨、VWAP 等在那根 K 线的值（副图指标不算），十字线不变；开关在设置页，不在绘图栏的磁吸菜单里 | — | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
-| 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 没有 | 有入口：绘图栏「保持绘图模式」、双击工具常驻 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
+| 106 | Keep drawing (Stay in drawing mode) | 连续绘制（画完不退出工具） | 有 | 绘图栏「保持绘图模式」拨上以后画完不退出工具（`src/panels/chart/use-drawings.ts` 读 `keepDrawing`）；2026-11-11 读代码改判 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 107 | Lock all drawings | 锁定全部画图 | 没有 | 有入口：绘图栏「锁定全部绘图」 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 没有 | 有入口：隐藏菜单「隐藏绘图」；没有绘图可隐藏 | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 111 | Hide all | 全部隐藏（Hide 菜单） | 部分 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：只有指标真被隐藏，绘图未实装 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
-| 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 没有 | 没有绘图 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 没有 | 有入口：联动组菜单「组内同步：绘图」（标「有绘图后生效」） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 有 | 绘图栏「同步绘图」菜单的「不同步」，默认就是它（`src/panels/chart/ChartBody.tsx` 的 `drawingSync`）；2026-11-11 读代码改判 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 有 | 绘图栏「同步绘图 › 布局内同步」（`ChartBody.tsx` 的 `drawingSync`、`src/workspace/model.ts`）；2026-11-11 读代码改判，没在浏览器里跑 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 114 | Sync drawings globally | 全局同步画图（所有布局里同品种的图都显示；关掉会删除其他布局里的该品种画图） | 有 | 绘图栏「同步绘图 › 全局同步」；关掉时别的布局里的画图删不删没核对（`ChartBody.tsx` 的 `drawingSync`）；2026-11-11 读代码改判，没在浏览器里跑 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 115 | Remove drawings | 删除全部画图（Remove 菜单） | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」置灰；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 116 | Remove indicators | 删除全部指标（Remove 菜单） | 有 | 绘图栏「清除 › 删除全部指标」（clearLayers，比较品种一起删）、图上右键「删除 N 个指标」（只删指标，比较品种不算、留着；没有指标时这一项不出现） | — | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 117 | Remove drawings & indicators | 删除画图和指标（Remove 菜单） | 部分 | 只能分别删；没有合并的一项，绘图未实装 | [#691] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
@@ -951,7 +951,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Layout setup | 一个布局放多张图 | 有 | 工作区分屏任意格数 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 2 | Sync symbol, interval, crosshair, time, date range | 图之间同步品种、周期、十字线、时间、范围 | 有 | 联动组：品种、周期、十字线、可见范围 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
-| 3 | Sync drawings in layout / globally | 画线在布局内或全局同步 | 没有 | 还没有画线 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
+| 3 | Sync drawings in layout / globally | 画线在布局内或全局同步 | 有 | 绘图栏「同步绘图」：不同步 / 布局内同步 / 全局同步（见第 3.10 节第 112–114 行）；2026-11-11 读代码改判 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 4 | Save, autosave, make a copy, open layout | 保存、自动保存、复制、打开布局 | 有 | 工作区自动保存，工作区管理里新建、复制、改名、导入导出 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 5 | Copy link | 分享只读链接 | 没有 | 建议不做：要服务器托管布局 | #171 | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 6 | Export chart data | 导出图表数据 CSV | 有 | 图表菜单「导出数据」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -994,6 +994,152 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 8 | Technical analysis | 技术评级仪表 | 部分 | 「外部小组件」面板嵌 TradingView 原件，只做参考（#727）；自己算的见第 7 节「Technical indicators rating」 | [#910] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 9 | Timeline | 新闻时间线 | 部分 | 「外部小组件」面板的「头条新闻」嵌 TradingView 原件（Top Stories，iframe 版脚本仍叫 timeline），只做参考（#727）；我们自己的要新闻数据源 | [#636] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 
+## 9. Help center: Chart & Drawings articles（帮助中心「Chart」「Drawings」两个分类里前面各节没对到的文章）
+
+2026-11-11 按 TradingView 帮助中心自己的目录（Chart、Drawings 两个分类，共 312 篇）过了一遍，把前面各节没有对到的 135 篇逐篇读了原文、在代码里找证据。讲功能的记在下表，一篇一行，「原名」是文章标题；不是功能的（排障、说明、跟我们无关）列在表后，免得下次再对一遍。
+这一节是初筛：由子代理逐篇判定，主会话在代码里抽查过 8 条、改判 1 条，没有逐项在浏览器里跑过。做到某一项时发现不对，直接改表。
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| 1 | How to use long and short position drawing tools | 多头/空头仓位工具 | 部分 | 绘图栏「多头仓位」「空头仓位」：账户规模、风险（金额或%）、手数、杠杆，数量取 min(风险额/止损距, 杠杆额/入场价)，有紧凑统计模式，设置窗可调。；缺：没找到「在仓位上加提醒（入场/止损/止盈一个条件）」；数量精度设置未核对；多空反转没有（parity 137）。（`packages/chart/src/drawings/scene/positions.ts`、`packages/chart/src/drawings/types.ts`） | [#156] | https://www.tradingview.com/support/solutions/43000475660 |
+| 2 | How do you add text to a circle or ellipse? | 圆/椭圆内加文字 | 有 | 设置窗「文字」页对圆、椭圆开放（SHAPE_TEXT_KINDS 含 circle、ellipse）；另有 DrawingTextEdit 图上编辑。（`src/panels/chart/drawing-settings/kind-config.ts`、`src/panels/chart/drawing-settings/settings-tabs.ts`） | — | https://www.tradingview.com/support/solutions/43000672263 |
+| 3 | Fib Speed Resistance Fan drawing tool is Inverted/Reversed | 斐波速度阻力扇「反向」选项 | 有 | 设置窗样式页有「反向」勾选，级别从第一点起算（speed-fan.ts reverse）。（`src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx`、`packages/chart/src/drawings/kinds/speed-fan.ts`） | — | https://www.tradingview.com/support/solutions/43000558494 |
+| 4 | How to show/hide all drawings on the chart? | 一键显示/隐藏全部绘图 | 有 | 热键「隐藏全部绘图和指标」Mod+Alt+H，ChartBody 处理 chart.hideAll。（`src/hotkeys/hotkey-table.ts`、`src/panels/chart/ChartBody.tsx`） | — | https://www.tradingview.com/support/solutions/43000484608 |
+| 5 | I want to customize the visibility for several objects | 多个对象批量设置按周期可见性 | 部分 | 每个绘图设置窗有「可见性」页（按秒/分/时/日/周/月区间开关），右键「按周期显示…」直达。；缺：多选后一次设可见性没找到；对象树无分组、无批量设置。（`src/panels/chart/drawing-settings/VisibilityTab.tsx`、`packages/chart/src/drawings/types.ts`） | [#156] | https://www.tradingview.com/support/solutions/43000660419 |
+| 6 | How to create nested groups of drawings? | 对象树嵌套绘图分组 | 没有 | 缺：对象树只逐个列绘图，没有多选建组、拖拽嵌套、整组选/删、同步模式（parity 135 没有，#896）。 | [#156] | https://www.tradingview.com/support/solutions/43000795451 |
+| 7 | Chart types available on TradingView | 图表类型总览（22 种） | 部分 | 12 种基础类型、Renko/Range/Line break/Kagi/P&F（周期面板）、足迹、TPO 都有。；缺：价差图没有；SVP 仅为指标非图表类型；Renko/Kagi/P&F 缺 ATR/百分比定格。（`src/panels/chart/shared.ts`、`packages/chart/src/render/price-charts.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000703407 |
+| 8 | Advanced intraday chart types | 进阶日内图表类型（Renko、Kagi、Line Break、P&F） | 部分 | 周期面板分别有这四种，从逐笔建；Renko 带影线，Kagi 有反转量，P&F 有格子+反转格数。；缺：Renko/Kagi/P&F 缺 ATR 与百分比（LTP）定格；缺 Source 选项；缺各自柱色。（`packages/chart/src/data/trade-bars.ts`、`packages/chart/src/render/price-charts.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000758617 |
+| 9 | Why are the bars so thin? | 细线柱（Thin bars） | 没有 | 缺：没找到 thin bars / 细线柱 开关。 | [#161] | https://www.tradingview.com/support/solutions/43000671056 |
+| 10 | What do Renko wicks mean? | Renko 影线（wick） | 部分 | Renko 砖带影线（形成期最高/最低），样式页有上涨/下跌影线颜色。；缺：没找到单独开关影线；影线按收盘/OHLC 取值的选项未见。（`packages/chart/src/data/trade-bars.ts`、`src/panels/chart/spec.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000481040 |
+| 11 | What does the One Step Back Building option mean? | P&F「一步回退构建」（One Step Back Building） | 没有 | 缺：没找到该选项。 | [#161] | https://www.tradingview.com/support/solutions/43000564837 |
+| 12 | How do I turn Bar Replay on? | 开启 Bar Replay | 有 | 图表工具条回放按钮与底部控制条，点图选起点，可播放/暂停/单步/跳回实时/单图或全部图表。（`src/panels/chart/ReplayBar.tsx`、`src/panels/chart/ReplayTool.tsx`） | — | https://www.tradingview.com/support/solutions/43000474024 |
+| 13 | Learn to trade on historical data | 用回放在历史数据上交易（Replay Trading） | 部分 | 回放交易面板：初始资金、币种、佣金，市价/限价/止损/止损限价，成交进回放账户，面板有概览/绩效/交易分析/风险比率/交易列表。；缺：括号单仅价格，无跳数/百分比；结束后结果窗与切真实券商未核对（parity 881、967）。（`docs/user/replay-trading.md`、`src/panels/chart/ReplayBar.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000691889 |
+| 14 | How to select replay interval for the Bar Replay | 回放更新间隔选择 | 有 | 控制条「回放周期」：自动选择或手选；秒级最小 1 秒，分钟/日线最小 1 分钟，周/月 1 天；多图取公共间隔。（`src/panels/chart/ReplayBar.tsx`、`src/panels/chart/replay.ts`） | — | https://www.tradingview.com/support/solutions/43000739158 |
+| 15 | How do I disable Executions in Bar Replay? | 回放中关闭成交标记（Executions） | 有 | 设置「交易」页「成交标记」「成交标签」开关。（`src/panels/chart/spec.tsx`） | — | https://www.tradingview.com/support/solutions/43000744131 |
+| 16 | How to select several objects | 多选绘图 | 有 | Shift/Ctrl 点选，Ctrl 拖框，多选整体拖动、批量删除、批量改样式。（`packages/chart/src/primitives/drawings.ts`、`src/panels/chart/ChartBody.tsx`） | — | https://www.tradingview.com/support/solutions/43000537219 |
+| 17 | How to use Measure Tool quickly? | Shift 快速测量 | 有 | 没拿工具时按住 Shift 单击开始量，再点一下结束（临时测量）；绘图栏也有「测量」工具（`packages/chart/src/primitives/drawings.ts`） | — | https://www.tradingview.com/support/solutions/43000537228 |
+| 18 | How to clone drawings | Ctrl 拖动克隆绘图 | 有 | 拖动超过阈值时克隆（drag.ts 注释），另有 Mod+C/V/D 与右键克隆。（`packages/chart/src/drawings/interact/drag.ts`、`src/hotkeys/hotkey-table.ts`） | — | https://www.tradingview.com/support/solutions/43000537251 |
+| 19 | How to draw lines at a 45° angle | Shift 画 45 度线 | 有 | 放置与锚点拖动时 Shift 约束角度（snapPoint45 等）。（`packages/chart/src/drawings/interact/shift.ts`） | — | https://www.tradingview.com/support/solutions/43000537268 |
+| 20 | How to drag drawings horizontally/vertically | Shift 水平/垂直拖动 + 方向键微调绘图 | 部分 | Shift 整体拖动锁水平/垂直已实现。；缺：方向键移动选中绘图（左右一根、上下一跳）没找到；方向键现在是滚图。（`packages/chart/src/drawings/interact/shift.ts`、`src/hotkeys/hotkey-table.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000538248 |
+| 21 | How to quickly add a symbol to the watchlist | 快捷键把当前品种加入自选（Alt+W） | 没有 | 缺：Alt+W 已被「锚定 VWAP」占用，没有加自选快捷键。 | [#161] | https://www.tradingview.com/support/solutions/43000542366 |
+| 22 | How to maximize a chart while in multilayout mode | 多图布局下最大化某图（Alt+点击/Alt+Enter） | 部分 | 面板有最大化/还原（maximizePane）。；缺：没找到 Alt+点击或 Alt+Enter 快捷键。（`src/workspace/WorkspaceCanvas.tsx`、`src/hotkeys/hotkey-table.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000542379 |
+| 23 | How to invert the price scale? | 反转价格轴 | 有 | 热键 Alt+I 与比例菜单「反转」。（`src/hotkeys/hotkey-table.ts`） | — | https://www.tradingview.com/support/solutions/43000542381 |
+| 24 | How to extend Fibonacci Retracement lines | 斐波回撤线向左/向右延长 | 有 | 斐波回撤设置有「Extend lines left/right」。（`src/panels/chart/drawing-settings/kind-config.ts`、`packages/chart/src/drawings/types.ts`） | — | https://www.tradingview.com/support/solutions/43000542398 |
+| 25 | How do you change the symbol or ticker on a chart? | 直接键入切换品种 | 有 | 图上字母开头直接打开品种搜索（热键表注释）。（`src/hotkeys/hotkey-table.ts`） | — | https://www.tradingview.com/support/solutions/43000543012 |
+| 26 | Compare: see how symbols perform side by side | 对比品种（Compare） | 有 | 覆盖层「叠加品种」：相同百分比坐标轴、新价格坐标轴、新面板；百分比时价格轴转百分比。（`src/panels/chart/compare.ts`） | — | https://www.tradingview.com/support/solutions/43000543053 |
+| 27 | How to remove specific Fibonacci Retracement levels? | 移除斐波回撤单条层级（Ctrl+橡皮擦） | 部分 | 设置窗层级表可逐档关闭。；缺：没有橡皮擦光标，也没有 Ctrl+点击删单条线（parity 6 橡皮擦 没有，#836）。（`src/panels/chart/drawing-settings/LevelGridRows.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000543443 |
+| 28 | Custom chart intervals — personalizing your analysis | 自定义图表周期 | 部分 | 周期面板「添加自定义…」，各类时间与非时间周期。；缺：Renko/Kagi/P&F 的 ATR 与百分比（LTP）定格没有。（`src/panels/chart/CustomIntervalDialog.tsx`、`src/panels/chart/timeframes.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000543883 |
+| 29 | How to enable the Plus Button on the price scale | 价格轴「+」按钮 | 有 | 价格轴旁「+」，菜单加告警，回放交易时可下单；设置可关。（`src/panels/chart/TradePlus.tsx`） | — | https://www.tradingview.com/support/solutions/43000645256 |
+| 30 | How to enable/disable the Alert Line on the chart | 图上告警线开关 | 部分 | 图上有告警线，颜色与「只显示激活」可设。；缺：没找到右键或设置里直接开关告警线显隐。（`src/panels/chart/alert-lines.ts`、`src/panels/chart/use-alert-lines.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000645260 |
+| 31 | How to collapse separate panes? | 折叠副图窗格 | 有 | 副图右上角窗格按钮：上移/下移/折叠/最大化。；缺：Ctrl+双击折叠没找到。（`packages/chart/src/view/pane-buttons.ts`） | — | https://www.tradingview.com/support/solutions/43000665813 |
+| 32 | How to move multiple drawing objects at the same time? | 同时移动多个绘图 / 位移设置 | 部分 | 多选后可整体拖动。；缺：属性窗没有「位移」页可输入数值整体平移。（`src/panels/chart/DrawingSettingsDialog.tsx`、`packages/chart/src/primitives/drawings.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000682552 |
+| 33 | How to create an order, alert, and price line anywhere on the chart | Ctrl+Alt 按住后在任意位置显示「+」下单/告警/价格线 | 部分 | 价格轴旁「+」菜单可加告警与下单。；缺：没找到按住修饰键在任意位置出现「+」。（`src/panels/chart/TradePlus.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000699223 |
+| 34 | Magnet Mode | 磁吸模式（Ctrl/Cmd 临时开关） | 有 | 绘图栏「磁吸」关/弱/强；画图与拖锚点时按 Ctrl/Cmd 反转（关时变强），Shift 临时关（`src/panels/chart/ChartBody.tsx`、`packages/chart/src/primitives/drawings.ts`） | — | https://www.tradingview.com/support/solutions/43000722509 |
+| 35 | What are second-based intervals | 秒级周期 | 有 | 周期面板「秒」一节 1/5/10/15/30/45 秒，「添加自定义…」可加 1–59 秒；缺：文章里自定义到 299 秒；我们上限 1–59 秒（按对齐表第 778 行）（`src/panels/chart/CustomIntervalDialog.tsx`） | — | https://www.tradingview.com/support/solutions/43000762068 |
+| 36 | Leveraging multi-chart layouts in your analysis | 多图布局的使用与同步规则 | 部分 | 顶栏「布局」36 种预设最多 16 格；联动组 A-D 同步品种、周期、十字线、时间；绘图栏「同步绘图」不同步/布局内/全局；焦点在绘图区时 Tab/Shift+Tab 切图；面板头有最大化按钮；缺：指标不会自动套到别的图，没有「指标应用到整个布局」；没有把设置套到所有图；没找到 Alt+Enter 最大化快捷键（`src/workspace/PaneFrame.tsx`、`src/panels/chart/ChartBody.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000629990 |
+| 37 | How to synchronize the Date Range on multichart | 多图日期范围同步 | 有 | 联动组「组内同步：时间」：平移缩放一张图，同组图可见时间范围跟着变，周期不同按时间对齐（`src/panels/chart/group-sync.ts`） | — | https://www.tradingview.com/support/solutions/43000670346 |
+| 38 | My indicators are not synchronized to all charts of my layout | 把指标应用到整个布局（右键菜单） | 没有 | 缺：指标只在当前图；没有「Add this indicator to entire layout」与「Apply these indicators to entire layout」 | [#161] | https://www.tradingview.com/support/solutions/43000762823 |
+| 39 | How to place all the scales on the right or left? | 所有价格轴放左边或右边 | 有 | 比例菜单与价格轴右键「移到左边/右边」；设置「价格轴位置」；有「合并所有价格轴」（`src/panels/chart/price-scale.ts`、`src/panels/chart/spec.tsx`） | — | https://www.tradingview.com/support/solutions/43000480236 |
+| 40 | How to invert/reverse the chart price scale | 价格轴反转 | 有 | 价格轴右键/比例菜单「反转」，有快捷键 chart.invertScale，设置 invertScale（`src/panels/chart/price-scale.ts`、`src/panels/chart/ChartBody.tsx`） | — | https://www.tradingview.com/support/solutions/43000475599 |
+| 41 | How do I enable / disable the currency / unit label on the price scale? | 价格轴上货币/单位标签开关 | 没有 | 缺：设置「刻度和线条」里的 货币和单位 显示模式；价格轴只有品种名/最新价等标签，没找到货币单位标签 | [#161] | https://www.tradingview.com/support/solutions/43000565621 |
+| 42 | Layouts, charts, drawings, indicators, and their interaction | 布局、图表、绘图、指标之间的关系与同步 | 部分 | 工作区自动保存、复制、改名、导入导出；一个工作区最多 16 格；指标模板存取；同步绘图三档；设置按图各自存；缺：没有把指标/设置一键应用到整个布局的所有图；没有只读分享链接（`src/panels/chart/ChartBody.tsx`、`src/workspace/store.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000692404 |
+| 43 | How to delete a layout? | 删除布局 | 有 | 删除工作区（store.removeWorkspace），并有撤销删除（`src/workspace/store.ts`、`src/shell/App.tsx`） | — | https://www.tradingview.com/support/solutions/43000740760 |
+| 44 | How to view all saved layouts? | 查看所有已保存布局 | 有 | 菜单 › 工作区 › 工作区管理：列表、最近打开、加载（`src/workspace/store.ts`） | — | https://www.tradingview.com/support/solutions/43000762815 |
+| 45 | How do I change the ticker symbol for all charts of layout simultaneously? | 一次改变多图布局所有图的品种 | 有 | 联动组 A–D：同组换品种一起换；缺：TradingView 的整布局开关与「双击自选改所有图」没有对应；我们按联动组分，不是整布局（`src/panels/chart/group-sync.ts`） | — | https://www.tradingview.com/support/solutions/43000473336 |
+| 46 | How can I remove all drawings & indicators from the chart? | 一键清除所有绘图和指标 | 部分 | 绘图栏「清除」下有「删除全部绘图」「删除全部指标」两项；缺：没有合并的「Remove Drawings & Indicators」一项（`src/panels/chart/ChartBody.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000473337 |
+| 47 | How do I change the date format? | 图表日期格式 | 有 | 设置 › 时间轴「日期格式」下拉 18 种加 12/24 小时制，管十字线时间标签与数据窗口的时间写法（`src/panels/chart/time-axis.ts`、`packages/chart/src/model/types.ts`） | — | https://www.tradingview.com/support/solutions/43000473989 |
+| 48 | How to enable/disable Dark theme | 浅色/深色界面主题切换 | 部分 | 设置 › 外观有主题切换（Console、Graphite），切换只换根节点 data-theme，画布跟着重画；缺：没有浅色主题，两套都是暗色（`src/styles/appearance.ts`、`src/shell/AppearanceSettingsPage.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000478062 |
+| 49 | How to share/protect my charts | 图表布局分享/保护（只读链接、可复制） | 没有 | 只有导出/导入工作区 JSON 文件；缺：没有只读分享链接，没有 view/copy 权限 | [#161] | https://www.tradingview.com/support/solutions/43000480047 |
+| 50 | How to adjust the indicator settings | 指标设置（点图例上的设置按钮） | 部分 | 图例悬停出设置/隐藏/移除，设置按钮打开该指标的参数；缺：样式页（颜色、线宽、价格轴标签、状态行数值开关）没有（`src/panels/chart/ChartBody.tsx`、`src/panels/chart/studies.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000480333 |
+| 51 | How to maximize a chart in multichart layout | 多图布局里最大化某一张图 | 部分 | 格子头部「最大化/还原」按钮，最大化后别的格子藏起来；缺：没有 Alt+Enter 快捷键，没有 Alt+点击最大化（`src/workspace/PaneFrame.tsx`、`src/workspace/store.ts`） | [#161] | https://www.tradingview.com/support/solutions/43000481234 |
+| 52 | How to go to the specific date on the chart | 跳转到指定日期 | 有 | 工具条「转到日期」、图下方「转到」、Alt+G；日期加时刻，往前补历史；另有「自定义区间」页（`src/panels/chart/GoToDateDialog.tsx`、`src/panels/chart/go-to.ts`） | — | https://www.tradingview.com/support/solutions/43000482911 |
+| 53 | How can I see several charts in one tab? | 同一标签页看多张图（选择布局） | 有 | 顶栏「布局」菜单 1–9 图 36 种预设，一个工作区最多 16 格，也能自由拆分；缺：10 图以上的预设没做（对齐表 27 行）（`src/workspace/split-tree.ts`） | — | https://www.tradingview.com/support/solutions/43000482917 |
+| 54 | How can I enable/disable the drawings toolbar? | 显示/隐藏绘图工具栏 | 有 | 图表设置 › 绘图「显示绘图栏」「收起绘图栏」，ChartBody 按它决定是否渲染左侧绘图栏（`src/panels/chart/spec.tsx`、`src/panels/chart/ChartBody.tsx`） | — | https://www.tradingview.com/support/solutions/43000512928 |
+| 55 | How to change the unit of measurement on a chart? | 价格轴上换计量单位（商品单位换算） | 没有 | 缺：没有单位换算，价格轴没有单位按钮 | [#161] | https://www.tradingview.com/support/solutions/43000658974 |
+| 56 | I want to hide the values of individual indicators | 隐藏单个指标的价格轴标签与状态行数值 | 没有 | 指标只能整个隐藏；缺：指标没有「价格轴标签」「状态行数值」两个开关 | [#161] | https://www.tradingview.com/support/solutions/43000659666 |
+| 57 | How can I enable backadjustment for continuous futures? | 连续期货换月回补（back-adjustment，B-ADJ） | 等后端 | 缺：要连续合约换月数据；现有 ADJ 是股票复权，不是期货换月 | [#161] | https://www.tradingview.com/support/solutions/43000685266 |
+| 58 | How to quickly adjust visibility of a drawing or indicator | 右键/图例里快速设置绘图、指标按周期可见性 | 部分 | 绘图设置窗有「可见性」页（按周期矩阵：秒/分/时/日…），绘图设置窗可经菜单落到该页；缺：右键菜单与浮动条没有快速档子菜单；指标没有按周期可见性（`src/panels/chart/drawing-settings/VisibilityTab.tsx`、`src/panels/chart/drawing-context-menu.tsx`） | [#161] | https://www.tradingview.com/support/solutions/43000686263 |
+| 59 | Switching continuous futures contracts | 连续期货合约切换图标与换月日期卡片 | 等后端 | 缺：要连续期货合约与换月日期数据 | [#161] | https://www.tradingview.com/support/solutions/43000689313 |
+| 60 | Expiration date of futures contracts on the chart | 期货合约到期日图标 | 等后端 | 缺：要合约到期日数据 | [#161] | https://www.tradingview.com/support/solutions/43000689603 |
+| 61 | I want to change the number of decimals on the scale | 调整价格轴小数位数 | 有 | 设置 › 来源「价格精度」（自动、1…0.000001）（`src/panels/chart/spec.tsx`） | — | https://www.tradingview.com/support/solutions/43000690943 |
+| 62 | How do I convert chart data to another currency? | 价格轴上把图表数据换成另一币种 | 等后端 | 缺：要汇率数据与换算；没有币种按钮 | [#161] | https://www.tradingview.com/support/solutions/43000692112 |
+| 63 | How to enable Day of week on labels | 时间轴标签显示星期 | 有 | 设置 › 时间轴「时间标签带星期」（默认开），十字线与数据窗口的日期前写星期；缺：时间轴刻度本身不带星期（`src/panels/chart/time-axis.ts`、`src/panels/chart/spec.tsx`） | — | https://www.tradingview.com/support/solutions/43000692911 |
+| 64 | How to enable/disable news notifications on the chart? | 图上新闻通知开关 | 等后端 | 缺：要新闻数据 | [#161] | https://www.tradingview.com/support/solutions/43000714735 |
+| 65 | How can I keep chart position in time after applying a new interval? | 换周期后保持图左边缘的历史位置 | 有 | 换周期时记下左边缘，新数据到了放回，必要时往前补历史；没有开关，常开；缺：没有开关选项（`src/panels/chart/go-to.ts`、`src/panels/chart/LiveChart.tsx`） | — | https://www.tradingview.com/support/solutions/43000740649 |
+| 66 | How can I highlight electronic session on futures? | 期货日内图高亮电子盘交易时段背景 | 没有 | 只有「时段分隔线」（日界竖线）；缺：没有 ETH/RTH 区分与背景高亮 | [#161] | https://www.tradingview.com/support/solutions/43000747246 |
+| 67 | Simple steps to Split view mode | Split view：把筛选器/日历等小部件固定在图旁 | 有 | 工作区格子分栏，任何面板都能和图表并排，可调大小；缺：没有 TV 的「右栏小部件移入分屏」这一入口形式（`src/workspace/split-tree.ts`） | — | https://www.tradingview.com/support/solutions/43000753069 |
+| 68 | How to enable/disable floating data tooltip? | 按住左键出现浮动数据提示框 | 有 | 光标菜单「长按显示数值浮窗」，默认开，显示时间、OHLC、量、比较品种与指标值（`src/panels/chart/ChartHover.tsx`、`src/panels/chart/spec.tsx`） | — | https://www.tradingview.com/support/solutions/43000759580 |
+| 69 | How to set removal of locked drawings? | 删除锁定绘图的选项（Always remove locked drawings） | 没有 | 锁定的绘图不能删（Delete 键、右键、对象树、编辑条一致）；缺：没有「删锁定绘图」的对话框与默认选项 | [#161] | https://www.tradingview.com/support/solutions/43000760814 |
+| 70 | How to change the time frame quickly | 快速切换时间周期 | 有 | 周期面板星标收藏出现在工具条，Alt+1–0 切第 N 个，键盘直接输入数字加回车（`src/panels/chart/TimeframePanel.tsx`、`src/panels/chart/use-interval-input.ts`） | — | https://www.tradingview.com/support/solutions/43000762824 |
+| 71 | How to enable Autoscale | 价格轴自动缩放（Auto 按钮） | 有 | 设置 › 价格轴「自动缩放」、比例菜单同名项、双击价格轴回自动（`src/panels/chart/spec.tsx`、`src/panels/chart/price-scale.ts`） | — | https://www.tradingview.com/support/solutions/43000762826 |
+| 72 | How to merge all scales into one | 把所有价格轴合并成一个 | 有 | 价格轴右键「合并所有价格轴」（`src/panels/chart/price-scale.ts`、`src/panels/chart/price-scale.test.ts`） | — | https://www.tradingview.com/support/solutions/43000762827 |
+| 73 | How to move an indicator to the main pane | 把指标移到主图 | 没有 | 副图指标各占一格，有折叠/最大化；缺：不能移到主图或其他窗格 | [#161] | https://www.tradingview.com/support/solutions/43000762829 |
+| 74 | My drawing tool keeps placing new drawings every time I click on the chart | 连续绘图模式（Keep drawing） | 有 | 绘图栏「保持绘图模式」开关，开着时画完不退出工具（`src/panels/chart/ChartBody.tsx`、`src/panels/chart/use-drawings.ts`） | — | https://www.tradingview.com/support/solutions/43000762939 |
+| 75 | How to view chart data as a table | 把图表数据看成表格（Table view） | 没有 | 只有导出 CSV；缺：没有表格视图 | [#161] | https://www.tradingview.com/support/solutions/43000765410 |
+| 76 | How can I enable/disable colored circles/dots of economic events on a chart? | 图上经济事件彩色圆点 | 没有 | 有经济日历面板，图上没有事件标记；缺：图表上没有经济事件标记 | [#161] | https://www.tradingview.com/support/solutions/43000494798 |
+| 77 | How can I enable/disable colored circles of earnings, splits or dividends on a chart? | 图上财报/拆股/分红彩色圆点 | 等后端 | 缺：要分红、拆股、财报数据；没有标记 | [#161] | https://www.tradingview.com/support/solutions/43000494799 |
+| 78 | How to export chart data | 导出图表数据为 CSV | 有 | 图上右键「导出图表数据」：已载入全部柱加可见指标线，时间 ISO 8601 带时区；缺：没有导出窗，不能选 UNIX 时间戳（`src/panels/chart/chart-data-csv.ts`、`src/panels/chart/context-menu.ts`） | — | https://www.tradingview.com/support/solutions/43000537255 |
+| 79 | How to show Hide, Settings and Remove options of an indicator or ticker symbol | 图例悬停出现隐藏/设置/移除按钮 | 有 | 图例行悬停出设置、眼睛、移除（`src/panels/chart/ChartBody.tsx`） | — | https://www.tradingview.com/support/solutions/43000539711 |
+| 80 | How can I hide Open market status? | 隐藏图例里的开市状态 | 有 | 设置 › 状态栏「开市状态」开关（`src/panels/chart/status-line.ts`） | — | https://www.tradingview.com/support/solutions/43000587214 |
+
+不是功能的文章（不计行数）：
+
+- [I can't find drawing tools (fib retracement, trend line or other)](https://www.tradingview.com/support/solutions/43000473103)：排障或说明，找不到画图工具（左侧面板被隐藏）
+- [Drawings are passing through different points on another interval](https://www.tradingview.com/support/solutions/43000477901)：排障或说明，切换周期后画线端点位置变化（K线时间戳对齐）
+- [Lines become non-parallel when switching interval](https://www.tradingview.com/support/solutions/43000484214)：排障或说明，切换周期后平行线不再平行
+- [The thickness of the lines on the chart has changed](https://www.tradingview.com/support/solutions/43000561641)：排障或说明，高分屏上画线线宽看起来变了
+- [Drawings disappear from indicator sub-panes](https://www.tradingview.com/support/solutions/43000690952)：排障或说明，指标副图上的画线在隐藏指标后消失
+- [How to read chart patterns](https://www.tradingview.com/support/solutions/43000759289)：跟我们无关，图表形态教学（反转/持续/中性形态，提到 Patterns 形态识别指标）
+- [The technical analysis essentials with TradingView](https://www.tradingview.com/support/solutions/43000759577)：跟我们无关，技术分析入门教学
+- [Why do Spread Charts have different Daily and Intraday calculations?](https://www.tradingview.com/support/solutions/43000690935)：排障或说明，价差图日线与日内 OHLC 算法不同
+- [How are charts for bond markets formed on TV](https://www.tradingview.com/support/solutions/43000778276)：跟我们无关，债券图混合中间价模型
+- [Bar Replay doesn't work, there is no Replay toolbar](https://www.tradingview.com/support/solutions/43000475470)：排障或说明，Bar Replay 无工具栏（不支持的品种/图表类型）
+- [How much data is available for Bar Replay?](https://www.tradingview.com/support/solutions/43000692816)：跟我们无关，Bar Replay 可用数据量（按订阅套餐）
+- [How to print a chart or any other page?](https://www.tradingview.com/support/solutions/43000689531)：跟我们无关，打印图表
+- [Cursor lags/jumps while drawing](https://www.tradingview.com/support/solutions/43000472716)：排障或说明，绘图时光标卡顿/跳动（原因是磁吸吸附 OHLC，关磁吸或按 Ctrl）
+- [My chart/cursor is slow](https://www.tradingview.com/support/solutions/43000501863)：排障或说明，图表/光标卡顿（浏览器标签、扩展、重启）
+- [I can't see the crosshair line](https://www.tradingview.com/support/solutions/43000472769)：排障或说明，看不到十字线（光标类型 Arrow/Eraser 不画十字线）
+- [My drawings do not get synchronized across charts or layouts](https://www.tradingview.com/support/solutions/43000629998)：排障或说明，绘图不跨图/布局同步（要开同步绘图和自动保存）
+- [Price scale settings are gone from the bottom toolbar](https://www.tradingview.com/support/solutions/43000480183)：排障或说明，价格轴设置入口位置（右键价格轴）
+- [The link to the price scale setting is gone from the Indicators/Symbol settings window](https://www.tradingview.com/support/solutions/43000480202)：排障或说明，指标/品种设置里「价格轴」链接没了（改右键 Pin to scale）
+- [I can't hide the price scale](https://www.tradingview.com/support/solutions/43000480245)：排障或说明，无法隐藏价格轴（刻度无内容挂载才隐藏，可设无刻度）
+- [The price scale is not displayed](https://www.tradingview.com/support/solutions/43000480249)：排障或说明，价格轴不显示（没有内容挂在它上面）
+- [How to remove the blank space next to the price scale](https://www.tradingview.com/support/solutions/43000762933)：排障或说明，价格轴旁空白（副图价格轴在另一侧，需 Pin to scale）
+- [Candles have disappeared from the chart](https://www.tradingview.com/support/solutions/43000472764)：排障或说明，K 线消失（品种被隐藏、颜色同底色、自动缩放）
+- [The color of bars or candlesticks is incorrect](https://www.tradingview.com/support/solutions/43000473886)：排障或说明，K 线颜色不对（被指标着色、按前收盘着色）
+- [The chart looks way too compressed](https://www.tradingview.com/support/solutions/43000473898)：排障或说明，图表太扁（指标远离价格；开「只按主图缩放」）
+- [Indicator titles, parameters & values disappeared from the legend (top left corner of the chart)](https://www.tradingview.com/support/solutions/43000473925)：排障或说明，图例里指标名/参数/数值不见（图例显隐）
+- [The Renko chart is not displayed or is displayed incorrectly](https://www.tradingview.com/support/solutions/43000474305)：排障或说明，Renko 不显示（砖太大，调砖大小或用 ATR）
+- [The countdown is not displayed on the chart](https://www.tradingview.com/support/solutions/43000476233)：排障或说明，倒计时不显示（需在价格轴开，非时间图型无倒计时）
+- [When comparing symbols, I only see detached lines on the chart](https://www.tradingview.com/support/solutions/43000477709)：排障或说明，比较品种只看到断开的线（开「以 100 为基准」）
+- [The candles, bars or drawings look blurry](https://www.tradingview.com/support/solutions/43000478249)：排障或说明，K 线/绘图模糊（浏览器缩放不是 100%）
+- [The Renko chart shows incorrect values and/or is constantly being recalculated](https://www.tradingview.com/support/solutions/43000480330)：排障或说明，Renko 数值异常/反复重算（历史用高周期补、预测砖）
+- [Bar chart values are inaccurate](https://www.tradingview.com/support/solutions/43000498617)：排障或说明，粗柱图上读数与 OHLC 不一致（柱宽造成视觉偏差）
+- [Earnings, splits or dividends labels are not displayed](https://www.tradingview.com/support/solutions/43000557641)：排障或说明，财报/拆股/分红标签不显示（设置里 Events 开关、图太压缩）
+- [I changed the ‘timeframe’ setting and now my indicator displays ‘Ø’](https://www.tradingview.com/support/solutions/43000586466)：排障或说明，指标周期高于图表周期时显示 Ø（Wait for timeframe closes）
+- [Color glitches (artifacts) suddenly appear on the chart](https://www.tradingview.com/support/solutions/43000615657)：排障或说明，图表出现彩色方块伪影（浏览器硬件加速问题）
+- [I see "The script cannot rely on more than 10 indicators connected in a sequence" error](https://www.tradingview.com/support/solutions/43000602128)：跟我们无关，Pine 脚本「串联超过 10 个指标」报错
+- [My chart looks compressed](https://www.tradingview.com/support/solutions/43000762934)：排障或说明，图表太扁（开「Scale price chart only」）
+- [Indicator moves separately or is not attached to the price](https://www.tradingview.com/support/solutions/43000775579)：排障或说明，指标与价格不同步（被设为无刻度或固定到别的刻度，Pin to Scale）
+- [I’ve lost my chart drawings](https://www.tradingview.com/support/solutions/43000472965)：排障或说明，画线丢失（多标签页/设备同时编辑同一布局互相覆盖）
+- [I want to synchronize my drawing objects instantly](https://www.tradingview.com/support/solutions/43000659788)：排障或说明，绘图即时同步（开自动保存）
+- [My drawings do not sync in different devices](https://www.tradingview.com/support/solutions/43000690945)：跟我们无关，绘图在不同设备不同步（账号云端布局）
+- [I accidentally deleted my layout. Can I restore it?](https://www.tradingview.com/support/solutions/43000762816)：排障或说明，误删布局能否恢复（官方：不能）
+- [I cannot create a new layout](https://www.tradingview.com/support/solutions/43000762819)：排障或说明，不能新建布局（套餐上限）
+- [The changes I make are not saved in my layout](https://www.tradingview.com/support/solutions/43000762820)：排障或说明，布局改动没保存（点 Save 或开自动保存）
+- [I accidentally deleted an indicator and want to restore it](https://www.tradingview.com/support/solutions/43000762940)：排障或说明，误删指标后恢复（Undo 或指标模板）
+- [How is the switching date of contracts determined in continuous futures](https://www.tradingview.com/support/solutions/43000691027)：排障或说明，连续期货按成交量决定换月日的规则说明
+- [I can't select an intraday timeframe](https://www.tradingview.com/support/solutions/43000762825)：排障或说明，部分品种只有日线数据，选不了日内周期
+- [I cannot see prices on the price scale](https://www.tradingview.com/support/solutions/43000762828)：排障或说明，价格轴看不到价格的排查（缓存、文字色与背景同色）
+- [I see the 'It's time to clean up!' message](https://www.tradingview.com/support/solutions/43000484303)：排障或说明，「It's time to clean up!」绘图过多提示
+- [I got a 'Your chart layout was changed' message](https://www.tradingview.com/support/solutions/43000484320)：排障或说明，「Your chart layout was changed」布局在别处已保存提示
+- [I received a 'Your chart is too large and cannot be saved' message](https://www.tradingview.com/support/solutions/43000484324)：排障或说明，「Your chart is too large and cannot be saved」图表过大无法保存提示
+- [Why was the connection closed?](https://www.tradingview.com/support/solutions/43000693877)：跟我们无关，账户同时连接数上限与连接被关闭
+- [Parallel chart connections](https://www.tradingview.com/support/solutions/43000694474)：跟我们无关，并行图表连接数上限
+- [How to enable the display of ideas on the chart?](https://www.tradingview.com/support/solutions/43000694285)：跟我们无关，在图上显示社区观点（Ideas）
+- [I can't see OHLC, indicator values and the crosshair cursor](https://www.tradingview.com/support/solutions/43000502564)：跟我们无关，移动端按住K线看 OHLC 与指标值
+- [Why my color theme isn't getting saved?](https://www.tradingview.com/support/solutions/43000635798)：排障或说明，颜色主题没保存（本地存储与 Cookie 问题）
+
 ## 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
@@ -1022,6 +1168,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#153]: https://github.com/XartLab/KATANAview/issues/153
 [#157]: https://github.com/XartLab/KATANAview/issues/157
 [#387]: https://github.com/XartLab/KATANAview/issues/387
+[#156]: https://github.com/XartLab/KATANAview/issues/156
 [#161]: https://github.com/XartLab/KATANAview/issues/161
 [#162]: https://github.com/XartLab/KATANAview/issues/162
 [#163]: https://github.com/XartLab/KATANAview/issues/163
