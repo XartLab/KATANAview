@@ -15,7 +15,7 @@ export type OkxStream = {
   subscribers(topic: OkxTopic): number
   /** 退订再订同一个主题：服务端会重发整本（盘口校验失败 / 断档时用）。没人订的主题不动。 */
   resubscribe(topic: OkxTopic): void
-  /** 底层连接的状态变化：连上 / 重连上是 up，断了 / 正在重连是 down。从没连过时没有事件。 */
+  /** 底层连接的状态变化：所有连接都连着是 up，有一条断了 / 正在重连是 down；只在状态变了时通知。从没连过时没有事件。 */
   onLink(listener: (state: OkxLinkState) => void): () => void
   close(): void
 }
@@ -90,7 +90,17 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
     for (const pending of action === 'subscribe' ? client.subscribe(arg) : client.unsubscribe(arg))
       Promise.resolve(pending).catch(failed(topic))
   }
-  const link = (state: OkxLinkState) => {
+  // 每条连接（okx-api 的 wsKey：K 线走 business，其余走公有）现在连着没有。两条都连着才算 up：一条重连上了另一条可能还断着；
+  // 主动关掉的那条（close）从表里拿掉，不再拖着别的。只在合起来的状态变了时通知（#1754）。
+  const connected = new Map<string, boolean>()
+  let reported: OkxLinkState | null = null
+  const link = (event: unknown, up: boolean | null) => {
+    const wsKey = (event as { wsKey?: string } | undefined)?.wsKey ?? ''
+    if (up === null) connected.delete(wsKey)
+    else connected.set(wsKey, up)
+    const state: OkxLinkState = connected.size > 0 && [...connected.values()].every(Boolean) ? 'up' : 'down'
+    if (state === reported) return
+    reported = state
     for (const listener of linkListeners) listener(state)
   }
 
@@ -105,10 +115,10 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   })
   // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置）；还没连上的下一次尝试自己就用新设置。
   const unwatch = !options.wsUrl ? options.network?.onChange(() => reconnectAll(client)) : undefined
-  client.on('open', () => link('up'))
-  client.on('reconnected', () => link('up'))
-  client.on('close', () => link('down'))
-  client.on('reconnect', () => link('down'))
+  client.on('open', (event: unknown) => link(event, true))
+  client.on('reconnected', (event: unknown) => link(event, true))
+  client.on('close', (event: unknown) => link(event, null))
+  client.on('reconnect', (event: unknown) => link(event, false))
 
   return {
     subscribe(topic, on) {
