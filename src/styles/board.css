@@ -192,32 +192,6 @@
   min-height: 0;
   overflow: hidden;
 }
-/* 滚动条（用户 2026-11-11：要很细，基本上看不到）：4px，平时透明，指到那一块才出一条淡线。
-   Chrome 里只要写了标准的 scrollbar-width，::-webkit-scrollbar 的宽度就不生效（原型里实测 4px 变成 10px），
-   所以标准写法只留给不认 webkit 写法的浏览器。 */
-.kc-board ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-.kc-board ::-webkit-scrollbar-track {
-  background: transparent;
-}
-.kc-board ::-webkit-scrollbar-thumb {
-  border-radius: 2px;
-  background: transparent;
-}
-.kc-board :hover::-webkit-scrollbar-thumb {
-  background: rgba(237, 230, 214, 0.16);
-}
-@supports not selector(::-webkit-scrollbar) {
-  .kc-board * {
-    scrollbar-color: transparent transparent;
-    scrollbar-width: thin;
-  }
-  .kc-board *:hover {
-    scrollbar-color: rgba(237, 230, 214, 0.16) transparent;
-  }
-}
 /* 组件库：靠右的一条，盖在网格上。 */
 .kc-board-library {
   position: absolute;

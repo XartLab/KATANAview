@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Thin scrollbars everywhere.** Scrollbars across the app are now 4 px wide and stay invisible until you point at the area that scrolls. Before, only the dashboard had thin ones; lists such as the watchlist showed the browser's thick default bar."
+time: 2026-11-12T12:00:00Z
