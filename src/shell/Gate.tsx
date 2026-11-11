@@ -6,6 +6,7 @@ import { Button } from '../ui/Button'
 import { Keys } from '../ui/Keys'
 import { Lcd } from '../ui/Lcd'
 import { Led } from '../ui/Led'
+import { TextEffect } from '../ui/TextEffect'
 import { KoiPond } from '../ui/koi-pond/KoiPond'
 import { describeGate, ENTER_KEY } from './gate-model'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
@@ -56,13 +57,15 @@ export function Gate({ onEnter, monitor }: { onEnter: () => void | Promise<void>
           <i />
           <i />
         </span>
-        <h1 className="kc-gate-mark">KATANA</h1>
+        <h1 className="kc-gate-mark">
+          <TextEffect text="KATANA" effect="scramble" />
+        </h1>
         <p className="kc-gate-status" role="status">
           <span aria-hidden="true">
             <Led state={view.led} label={view.title} />
           </span>
-          <span id="kc-gate-title" data-kind={view.kind}>
-            {view.title}
+          <span data-kind={view.kind}>
+            <TextEffect id="kc-gate-title" text={view.title} delay={0.2} />
           </span>
         </p>
         {view.detail !== null && <p className="kc-gate-detail">{view.detail}</p>}

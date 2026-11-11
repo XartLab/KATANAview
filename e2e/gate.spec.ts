@@ -80,6 +80,34 @@ test('打开根路径先见开屏页：KATANA 字标、锦鲤池画上了像素�
   await expect.poll(() => paintedPixels(page), { timeout: 10_000 }).toBeGreaterThan(3000)
 })
 
+test('文字动效：字标先跳一阵乱码再落定成 KATANA，状态一句逐字浮现，播完是原文', async ({ page }) => {
+  // 在页面脚本跑之前装好观察器，记下字标出现过的每一种文字、状态一句被拆成过几个字。
+  await page.addInitScript(() => {
+    const seen = { mark: new Set<string>(), maxChars: 0 }
+    Object.assign(window, { textFx: seen })
+    new MutationObserver(() => {
+      const mark = document.querySelector('.kc-gate-mark')
+      if (mark?.textContent) seen.mark.add(mark.textContent)
+      const title = document.getElementById('kc-gate-title')
+      if (title) seen.maxChars = Math.max(seen.maxChars, title.querySelectorAll('div, span').length)
+    }).observe(document, { subtree: true, childList: true, characterData: true })
+  })
+  await openGate(page, { service: true })
+  const mark = page.locator('.kc-gate-mark [data-effect]')
+  await expect(mark).toHaveAttribute('data-effect', 'done')
+  await expect(mark).toHaveText('KATANA')
+  const title = page.locator('#kc-gate-title')
+  await expect(title).toHaveText('已连接本机服务', { timeout: 15_000 })
+  await expect(title.locator('[data-effect]')).toHaveAttribute('data-effect', 'done')
+  const seen = await page.evaluate(() => {
+    const fx = (window as unknown as { textFx: { mark: Set<string>; maxChars: number } }).textFx
+    return { marks: [...fx.mark], maxChars: fx.maxChars }
+  })
+  // 乱码真的跳过：出现过不是 KATANA 的六个字；逐字真的拆过：状态一句至少拆成过 4 个字。
+  expect(seen.marks.some((text) => text !== 'KATANA' && text.length > 0)).toBe(true)
+  expect(seen.maxChars).toBeGreaterThanOrEqual(4)
+})
+
 test('连上后：灯是连接色、读数两格都有内容；面板标着让鱼绕开', async ({ page }) => {
   await openGate(page, { service: true })
   await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
@@ -114,8 +142,10 @@ test('停掉本机服务：文案变「本机服务断了」，灯变红，出�
 test('读数两格在连上和断开时宽度不变，空态的「—」居中，面板不跳', async ({ page }) => {
   await openGate(page, { service: true })
   await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
+  // 读数格的最小宽度按 ch 写，跟着 LCD 字体走：字体还没到时量出来窄几像素（实测 187 → 194px）。等字体都到了再量，比的才是状态切换本身。
   const measure = () =>
-    page.evaluate(() => {
+    page.evaluate(async () => {
+      await document.fonts.ready
       const cells = [...document.querySelectorAll('.kc-gate-readout .k-lcd')].map(
         (el) => el.getBoundingClientRect().width,
       )

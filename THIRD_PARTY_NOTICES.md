@@ -130,3 +130,5 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
 
 构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。
+
+文字动效使用 `gsap` 3.15.0（含 SplitText 与 ScrambleTextPlugin），Copyright Webflow, Inc.，按 GSAP Standard License 免费使用（https://gsap.com/standard-license ，2026-11-12 读）。它不是开源许可证：版权归 Webflow，不得用于跟 Webflow 动画功能竞争的「不写代码做动画」的工具，不得去掉它的版权与署名。仓库里不收它的源码，只在 `package.json` 里声明，安装时由 npm 下载；打包出的应用里含它的代码。用户 2026-11-12 定用它（见 docs/decisions.md）。

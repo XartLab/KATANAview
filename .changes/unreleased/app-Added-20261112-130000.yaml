@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Animated start screen.** The KATANA wordmark now decodes from scrambled letters when the app opens, and the connection status line rises in letter by letter each time it changes. The final text is always the plain wording, so screen readers and copy-paste see the real text."
+time: 2026-11-12T13:00:00Z
