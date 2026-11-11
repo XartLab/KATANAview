@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share market board.** New > New from template > A-share market builds a workspace with one board that shows the whole market on one screen: main indices, market breadth with the change distribution, sentiment, the limit-up ladder grouped by streak, sector heat, four rankings (gainers, losers, turnover value, turnover rate) and a feed of intraday moves. A board is a grid of tiles, each holding an analysis tool. Hover a tile to see its raw data or maximize it. Edit layout lets you drag a tile onto another to swap them, stack several tools in one tile as tabs, or remove a tile, and Add component opens a searchable library of tools to add. Clicking a stock or a sector links the other tiles, and each tile says why when its dataset is unavailable. The same tools can still be added on their own from New panel > A-shares."
+time: 2026-11-11T20:00:00Z

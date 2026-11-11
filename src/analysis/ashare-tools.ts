@@ -553,6 +553,57 @@ function changes(): AnalysisDefinition {
   }
 }
 
+// 看板用的指数表与四个全市场榜单（#782）：同一张全市场快照，各按一列排，取前 50。
+/** 主要指数：一行一个，点一行联动到这个指数。 */
+const cnIndices = (): AnalysisDefinition => ({
+  title: t`A 股指数`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.indices'),
+      columns: [
+        { key: 'name', label: t`指数`, format: 'text' },
+        { key: 'last', label: t`最新`, format: 'price' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'amount', label: t`成交额`, format: 'compact', signed: false },
+      ],
+    },
+  ],
+})
+
+const snapshot = query('cn.snapshot')
+const board = (title: string, sortBy: string, descending: boolean): AnalysisDefinition => ({
+  title,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: snapshot,
+      sortBy,
+      descending,
+      limit: 50,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'last', label: t`最新`, format: 'price' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'amount', label: t`成交额`, format: 'compact', signed: false },
+        { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+        { key: 'volumeRatio', label: t`量比`, format: 'number', signed: false },
+      ],
+    },
+  ],
+})
+
+/** 四个榜单：同一张全市场快照，各按一列排，取前 50。 */
+const cnGainers = (): AnalysisDefinition => board(t`涨幅榜`, 'changePercent', true)
+const cnLosers = (): AnalysisDefinition => board(t`跌幅榜`, 'changePercent', false)
+const cnByAmount = (): AnalysisDefinition => board(t`成交额榜`, 'amount', true)
+const cnByTurnover = (): AnalysisDefinition => board(t`换手榜`, 'turnoverRate', true)
+
+
 // 接上数据源的复盘吧模块（#1801）：资金流向、个股资金、人气榜、飙升榜、分时、大盘直播。
 
 /**
@@ -751,6 +802,12 @@ function tool(id: string, name: () => string, description: () => string, build: 
 /** A 股的内置工具，按目录里「A 股」一组的次序。 */
 export const ashareTools: readonly BuiltInTool[] = [
   tool(
+    'cn-indices',
+    () => t`A 股指数`,
+    () => t`沪深京主要指数的最新点位、涨跌幅与成交额，点一行联动`,
+    cnIndices,
+  ),
+  tool(
     'cn-market-breadth',
     () => t`市场宽度`,
     () => t`主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分`,
@@ -827,5 +884,29 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`大盘直播`,
     () => t`7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」`,
     cnNews,
+  ),
+  tool(
+    'cn-gainers',
+    () => t`涨幅榜`,
+    () => t`全市场按涨跌幅从高到低的前 50 只，点一行联动`,
+    cnGainers,
+  ),
+  tool(
+    'cn-losers',
+    () => t`跌幅榜`,
+    () => t`全市场按涨跌幅从低到高的前 50 只，点一行联动`,
+    cnLosers,
+  ),
+  tool(
+    'cn-amount',
+    () => t`成交额榜`,
+    () => t`全市场按成交额从高到低的前 50 只，点一行联动`,
+    cnByAmount,
+  ),
+  tool(
+    'cn-turnover',
+    () => t`换手榜`,
+    () => t`全市场按换手率从高到低的前 50 只，点一行联动`,
+    cnByTurnover,
   ),
 ]

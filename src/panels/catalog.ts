@@ -331,6 +331,15 @@ export const CATALOG: readonly CatalogEntry[] = [
     () => i18n._({ id: 'panel.group.ashare.title', message: 'A 股' }),
     [
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-indices.title', message: 'A 股指数' }),
+        'cn-indices',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-indices.reference',
+            message: 'KATANA 内置分析工具 · A 股主要指数的点位、涨跌幅、成交额（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-market-breadth.title', message: '市场宽度' }),
         'cn-market-breadth',
         () =>
@@ -445,6 +454,42 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-news.reference',
             message: 'KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自东方财富快讯）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-gainers.title', message: '涨幅榜' }),
+        'cn-gainers',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-gainers.reference',
+            message: 'KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-losers.title', message: '跌幅榜' }),
+        'cn-losers',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-losers.reference',
+            message: 'KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-amount.title', message: '成交额榜' }),
+        'cn-amount',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-amount.reference',
+            message: 'KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-turnover.title', message: '换手榜' }),
+        'cn-turnover',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-turnover.reference',
+            message: 'KATANA 内置分析工具 · 全市场换手率前 50（照 tick-stock-panel 的看板）',
           }),
       ),
     ],

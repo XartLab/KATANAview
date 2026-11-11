@@ -126,6 +126,7 @@ beforeAll(() => activateLocale('zh-CN'))
 describe('A 股的内置工具', () => {
   it('都在内置清单里，定义都合法', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
+      'cn-indices',
       'cn-market-breadth',
       'cn-limit-ladder',
       'cn-limit-pools',
@@ -139,6 +140,10 @@ describe('A 股的内置工具', () => {
       'cn-soaring',
       'cn-intraday',
       'cn-news',
+      'cn-gainers',
+      'cn-losers',
+      'cn-amount',
+      'cn-turnover',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

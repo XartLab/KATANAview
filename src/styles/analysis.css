@@ -5,11 +5,13 @@
 .kc-an {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* 留白收紧（#782：数据密度；用户 2026-11-11「数据密度太低了」）：四周 12px 改成上下 4px、左右 8px，块之间 12px 改成 8px，
+     一格能多露出两行左右。8px 是表格单元格的横向内边，左右对齐。 */
+  gap: var(--space-2);
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 12px 12px 12px;
+  padding: 4px 8px 4px;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -1029,12 +1031,8 @@
 .kc-an-readout .kc-stale-note.is-inline {
   max-width: 24ch;
 }
-/* 「视图 / 原数」切换（决策记录 0037，#660）：靠右，不挤读数。视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
-.kc-an-bar {
-  display: flex;
-  justify-content: flex-end;
-  flex: none;
-}
+/* 「视图 / 原数」（决策记录 0037，#660）：切换钮在面板工具条上，不占正文的地方（#782：数据密度）。
+   视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
 .kc-an-view {
   display: contents;
 }

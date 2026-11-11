@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  applyBoardAction,
+  BOARD_COLS,
+  boardRows,
+  boardText,
+  boardTools,
+  BUILT_IN_BOARDS,
+  builtInBoardSettings,
+  MAX_BOARD_CHARS,
+  MAX_BOARD_TILES,
+  MAX_TILE_TABS,
+  parseBoard,
+  type Board,
+} from './board'
+import { BUILT_IN_TOOLS } from './tools'
+
+const board = (): Board => ({
+  tiles: [
+    { id: 'a', x: 0, y: 0, w: 20, h: 6, tools: ['cn-indices'], active: 0 },
+    { id: 'b', x: 20, y: 0, w: 20, h: 12, tools: ['cn-gainers', 'cn-losers'], active: 1 },
+  ],
+})
+
+describe('parseBoard', () => {
+  it('空串不是看板；写坏的也读不出来', () => {
+    expect(parseBoard('')).toBeNull()
+    expect(parseBoard(undefined)).toBeNull()
+    expect(parseBoard('{')).toBeNull()
+    expect(parseBoard('{"tiles":3}')).toBeNull()
+  })
+
+  it('读回写出去的布局', () => {
+    expect(parseBoard(boardText(board()))).toEqual(board())
+  })
+
+  it('格子出了 40 列、没有工具、重名的整份不认', () => {
+    const bad = (tile: object) => parseBoard(JSON.stringify({ tiles: [tile] }))
+    expect(bad({ id: 'a', x: 30, y: 0, w: 20, h: 6, tools: ['cn-indices'] })).toBeNull()
+    expect(bad({ id: 'a', x: 0, y: 0, w: 8, h: 6, tools: [] })).toBeNull()
+    expect(bad({ id: 'a', x: 0, y: 0, w: 8, h: 0, tools: ['cn-indices'] })).toBeNull()
+    const twin = { id: 'a', x: 0, y: 0, w: 8, h: 6, tools: ['cn-indices'] }
+    expect(parseBoard(JSON.stringify({ tiles: [twin, twin] }))).toBeNull()
+  })
+
+  it('active 越界回到第一个页签；不属于这一格工具的输入值丢掉', () => {
+    const parsed = parseBoard(
+      JSON.stringify({
+        tiles: [{ id: 'a', x: 0, y: 0, w: 8, h: 6, tools: ['x'], active: 4, params: { x: '{"n":1}', y: '{}' } }],
+      }),
+    )
+    expect(parsed?.tiles[0]).toMatchObject({ active: 0, params: { x: '{"n":1}' } })
+  })
+})
+
+describe('applyBoardAction', () => {
+  it('切页签', () => {
+    expect(applyBoardAction(board(), { type: 'activate', tile: 'b', index: 0 }).tiles[1].active).toBe(0)
+    expect(applyBoardAction(board(), { type: 'activate', tile: 'b', index: 5 })).toEqual(board())
+  })
+
+  it('加一格：放进第一处空位，不压着别的格子', () => {
+    const next = applyBoardAction(board(), { type: 'add', tool: 'cn-changes' })
+    const added = next.tiles[2]
+    expect(added).toMatchObject({ x: 0, y: 6, w: 8, h: 6, tools: ['cn-changes'], active: 0 })
+    expect(new Set(next.tiles.map((item) => item.id)).size).toBe(3)
+  })
+
+  it('现有的行里没有空位就排到最下面另起一行', () => {
+    const full: Board = { tiles: [{ id: 'a', x: 0, y: 0, w: BOARD_COLS, h: 6, tools: ['cn-indices'], active: 0 }] }
+    const next = applyBoardAction(full, { type: 'add', tool: 'cn-changes' })
+    expect(next.tiles[1]).toMatchObject({ x: 0, y: 6 })
+    expect(boardRows(next)).toBe(12)
+  })
+
+  it('空看板的第一格在左上角', () => {
+    expect(applyBoardAction({ tiles: [] }, { type: 'add', tool: 'cn-indices' }).tiles[0]).toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('叠进一格当页签，并切到它；已经有的、满了的不加', () => {
+    const next = applyBoardAction(board(), { type: 'add', tool: 'cn-amount', into: 'b' })
+    expect(next.tiles[1]).toMatchObject({ tools: ['cn-gainers', 'cn-losers', 'cn-amount'], active: 2 })
+    expect(applyBoardAction(board(), { type: 'add', tool: 'cn-losers', into: 'b' })).toEqual(board())
+    const crowded: Board = {
+      tiles: [
+        {
+          id: 'a',
+          x: 0,
+          y: 0,
+          w: 8,
+          h: 6,
+          tools: Array.from({ length: MAX_TILE_TABS }, (_, index) => `t${index}`),
+          active: 0,
+        },
+      ],
+    }
+    expect(applyBoardAction(crowded, { type: 'add', tool: 'more', into: 'a' })).toEqual(crowded)
+  })
+
+  it('格子到上限就不再加', () => {
+    let many: Board = { tiles: [] }
+    for (let index = 0; index < MAX_BOARD_TILES + 3; index += 1)
+      many = applyBoardAction(many, { type: 'add', tool: 'cn-indices' })
+    expect(many.tiles).toHaveLength(MAX_BOARD_TILES)
+    expect(boardText(many).length).toBeLessThan(MAX_BOARD_CHARS)
+  })
+
+  it('关页签：当前页签往前收，那个工具的输入值一起丢；只剩一个时整格移除', () => {
+    const withParams = applyBoardAction(board(), { type: 'params', tile: 'b', tool: 'cn-losers', params: '{"n":3}' })
+    expect(withParams.tiles[1].params).toEqual({ 'cn-losers': '{"n":3}' })
+    const closed = applyBoardAction(withParams, { type: 'close', tile: 'b', index: 1 })
+    expect(closed.tiles[1]).toEqual({ id: 'b', x: 20, y: 0, w: 20, h: 12, tools: ['cn-gainers'], active: 0 })
+    expect(applyBoardAction(board(), { type: 'close', tile: 'a', index: 0 }).tiles.map((item) => item.id)).toEqual([
+      'b',
+    ])
+  })
+
+  it('两格换位置，大小跟着位置走', () => {
+    const next = applyBoardAction(board(), { type: 'swap', a: 'a', b: 'b' })
+    expect(next.tiles[0]).toMatchObject({ id: 'a', x: 20, y: 0, w: 20, h: 12 })
+    expect(next.tiles[1]).toMatchObject({ id: 'b', x: 0, y: 0, w: 20, h: 6 })
+    expect(applyBoardAction(board(), { type: 'swap', a: 'a', b: 'nope' })).toEqual(board())
+  })
+
+  it('移除一格', () => {
+    expect(applyBoardAction(board(), { type: 'remove', tile: 'a' }).tiles.map((item) => item.id)).toEqual(['b'])
+  })
+})
+
+describe('内置看板', () => {
+  it('每一份都读得回来、格子互不重叠、用到的工具都是内置的', () => {
+    const known = new Set(BUILT_IN_TOOLS.map((tool) => tool.id))
+    for (const item of BUILT_IN_BOARDS) {
+      const parsed = parseBoard(builtInBoardSettings(item.id)?.board)
+      expect(parsed).toEqual(item.board)
+      for (const tool of boardTools(item.board)) expect(known.has(tool)).toBe(true)
+      const cells = new Set<string>()
+      for (const tile of item.board.tiles)
+        for (let x = tile.x; x < tile.x + tile.w; x += 1)
+          for (let y = tile.y; y < tile.y + tile.h; y += 1) {
+            expect(cells.has(`${x},${y}`)).toBe(false)
+            cells.add(`${x},${y}`)
+          }
+      // A 股盘面铺满 40 列 × 24 行，没有空洞。
+      expect(cells.size).toBe(BOARD_COLS * boardRows(item.board))
+    }
+  })
+
+  it('没有的编号不给设置', () => {
+    expect(builtInBoardSettings('nope')).toBeNull()
+  })
+})
