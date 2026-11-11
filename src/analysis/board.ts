@@ -119,6 +119,23 @@ function freshId(board: Board): string {
   return `t${n}`
 }
 
+/** 一格的位置与大小。 */
+export type BoardPlace = { id: string; x: number; y: number; w: number; h: number }
+
+/**
+ * 一屏排多少行：网格按这个行数把面板的高度分匀，格子再多、排到这以下时才加行（整体变矮，仍然一屏）。
+ * 24 行照参照仓库 order-flow-screener 的 GRID_ROWS（Apache-2.0，2026-11-12 读自 lib/layout/gridPanels.ts），内置的「A 股盘面」也是 24 行。
+ */
+export const BOARD_SCREEN_ROWS = 24
+export const boardScreenRows = (board: Board): number => Math.max(BOARD_SCREEN_ROWS, boardRows(board))
+
+/**
+ * 一格最小多大：再小里面的表就读不了。普通格 4 列 3 行（1600 宽时约 160×96px，放得下名字加一个数、三行）；状态条 8 列 2 行。
+ * 待定：是照 1600×900 估的，没有逐个工具量过。
+ */
+export const tileMinSize = (tile: BoardTile): { w: number; h: number } =>
+  tile.role === 'strip' ? { w: 8, h: 2 } : { w: 4, h: 3 }
+
 export type BoardAction =
   /** 切到这一格的第几个页签。 */
   | { type: 'activate'; tile: string; index: number }
@@ -128,8 +145,8 @@ export type BoardAction =
   | { type: 'close'; tile: string; index: number }
   /** 整格移除。 */
   | { type: 'remove'; tile: string }
-  /** 两格换位置（各自的大小跟着位置走）。 */
-  | { type: 'swap'; a: string; b: string }
+  /** 拖动、改大小之后各格的新位置与大小（网格算好、互不重叠的一整份）；没列到的格子不动。 */
+  | { type: 'layout'; items: readonly BoardPlace[] }
   /** 记下这一格某个工具的输入值。 */
   | { type: 'params'; tile: string; tool: string; params: string }
 
@@ -182,15 +199,23 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
     }
     case 'remove':
       return find(action.tile) ? { ...board, tiles: board.tiles.filter((item) => item.id !== action.tile) } : board
-    case 'swap': {
-      const a = find(action.a)
-      const b = find(action.b)
-      if (!a || !b || a === b) return board
-      const place = (tile: BoardTile, at: BoardTile): BoardTile => ({ ...tile, x: at.x, y: at.y, w: at.w, h: at.h })
-      return {
-        ...board,
-        tiles: board.tiles.map((tile) => (tile === a ? place(a, b) : tile === b ? place(b, a) : tile)),
+    case 'layout': {
+      const places = new Map(action.items.map((item) => [item.id, item]))
+      // 有一格出了界（不是整数、出了 40 列、行数超上限）就整份不用：网格给的应该是合法的，不合法说明哪里错了，不猜。
+      for (const item of action.items) {
+        if (!isInt(item.x, 0, BOARD_COLS - 1) || !isInt(item.w, 1, BOARD_COLS) || item.x + item.w > BOARD_COLS)
+          return board
+        if (!isInt(item.y, 0, MAX_ROWS - 1) || !isInt(item.h, 1, MAX_ROWS) || item.y + item.h > MAX_ROWS) return board
       }
+      let moved = false
+      const tiles = board.tiles.map((tile) => {
+        const to = places.get(tile.id)
+        if (!to || (to.x === tile.x && to.y === tile.y && to.w === tile.w && to.h === tile.h)) return tile
+        moved = true
+        return { ...tile, x: to.x, y: to.y, w: to.w, h: to.h }
+      })
+      // 一格都没动就原样返回（同一个对象）：网格每次重排都会报一遍布局，没变的不该再写一次设置。
+      return moved ? { ...board, tiles } : board
     }
     case 'params': {
       const tile = find(action.tile)

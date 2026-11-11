@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   applyBoardAction,
+  BOARD_SCREEN_ROWS,
+  boardScreenRows,
+  tileMinSize,
   isBoardPanel,
   BOARD_COLS,
   boardRows,
@@ -125,11 +128,35 @@ describe('applyBoardAction', () => {
     ])
   })
 
-  it('两格换位置，大小跟着位置走', () => {
-    const next = applyBoardAction(board(), { type: 'swap', a: 'a', b: 'b' })
-    expect(next.tiles[0]).toMatchObject({ id: 'a', x: 20, y: 0, w: 20, h: 12 })
-    expect(next.tiles[1]).toMatchObject({ id: 'b', x: 0, y: 0, w: 20, h: 6 })
-    expect(applyBoardAction(board(), { type: 'swap', a: 'a', b: 'nope' })).toEqual(board())
+  it('拖动、改大小：按网格给的位置摆；没列到的不动；一格都没变就是同一个对象', () => {
+    const start = board()
+    const next = applyBoardAction(start, { type: 'layout', items: [{ id: 'a', x: 0, y: 12, w: 30, h: 4 }] })
+    expect(next.tiles[0]).toMatchObject({ id: 'a', x: 0, y: 12, w: 30, h: 4, tools: ['cn-indices'] })
+    expect(next.tiles[1]).toBe(start.tiles[1])
+    const same = applyBoardAction(start, {
+      type: 'layout',
+      items: start.tiles.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })),
+    })
+    expect(same).toBe(start)
+  })
+
+  it('网格给的位置出了界就整份不用', () => {
+    const start = board()
+    for (const item of [
+      { id: 'a', x: 30, y: 0, w: 20, h: 6 },
+      { id: 'a', x: 0.5, y: 0, w: 20, h: 6 },
+      { id: 'a', x: 0, y: 0, w: 20, h: 0 },
+      { id: 'a', x: 0, y: 200, w: 20, h: 6 },
+    ])
+      expect(applyBoardAction(start, { type: 'layout', items: [item] })).toBe(start)
+  })
+
+  it('一屏至少按 24 行分；格子排到 24 行以下才加行；最小尺寸状态条与普通格不同', () => {
+    expect(boardScreenRows(board())).toBe(BOARD_SCREEN_ROWS)
+    const tall = applyBoardAction(board(), { type: 'layout', items: [{ id: 'a', x: 0, y: 20, w: 20, h: 10 }] })
+    expect(boardScreenRows(tall)).toBe(30)
+    expect(tileMinSize({ ...board().tiles[0], role: 'strip' })).toEqual({ w: 8, h: 2 })
+    expect(tileMinSize(board().tiles[0])).toEqual({ w: 4, h: 3 })
   })
 
   it('移除一格', () => {
