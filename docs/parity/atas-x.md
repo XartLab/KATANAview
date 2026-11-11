@@ -90,7 +90,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8 | Candle Direction Mode | K 线方向着色（多种着色模式（8.0.12）） | 部分 | 设置 › 样式「K 线着色方式」：收盘比开盘、收盘比上一根收盘两种，蜡烛、美国线、高低柱、成交量柱都按它着色；ATAS 8.0.12 的其余模式名帮助页没列全，待核对 | [#161] | [KB-visual]; [CL-12] |
 | 9 | Auto Transform Candles to Footprint | 缩放自动转换（Candle Size to Transform to Footprint 阈值；Hide Footprint Panel） | 部分 | 柱宽 <16px 自动画蜡烛、<56px 只留色块（引擎 footprint.candleWidth / textWidth）；阈值不能在设置里改 | [#868] | [KB-dispmodes]; [KB-visual] |
 | 10 | Magnifier Mode | 放大镜（局部放大足迹；工具条或热键） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项）；#835 里还没动，要先定放大镜的形态 | [#161] | [KB-chartwin] |
-| 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin] |
+| 11 | Overlay Mode | 多品种叠加（每品种独立颜色/刻度/透明度/价格轴；指标与手动下单仅主品种（8.0.15）） | 部分 | 比较品种（compare.ts）：各自颜色、线/面积/蜡烛/美国线、主图价格轴或新价格坐标轴（左轴）；指标只算主品种；缺透明度 | [#153] | [CL-15]; [KB-chartwin]; https://help.atas.net/en/support/solutions/articles/72000662600 |
 | 12 | Minute | 分钟周期（例 3 = 3 分钟） | 有 | 周期面板「分钟」一节：1/2/3/5/10/15/30/45 分钟，「添加自定义…」能加 1–1439 分钟的任意分钟数（60 分钟并成 1 小时） | — | [KB-periods] |
 | 13 | Seconds | 秒周期（例 45 秒） | 有 | 周期面板「秒」一节：1/5/10/15/30/45 秒，「添加自定义…」能加 1–59 秒 | — | [KB-periods] |
 | 14 | Tick | 笔数周期（例 144 笔一根） | 有 | 周期面板「Tick」一节：1 / 10 / 100 / 500 / 1000，「添加自定义…」任意大小（大小 = 笔数，trade-bars.ts） | — | [KB-periods] |
@@ -597,51 +597,51 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其中 Chart Markers 三篇各含多个对象、Long/Short Position 一篇含两个，所以逐个列出共 39 个对象。
 
-我们这边总的情况：图表左侧绘图栏（`src/panels/chart/drawings.ts`、`ChartBody.tsx` 的 DrawingRail）的工具按钮都在，选中后只显示「有图表数据后可绘制 · Esc 取消」，`packages/chart` 里没有任何绘图对象的实现。下表「有入口」= 绘图栏里有这个工具；「绘图栏里没有」= 连入口都没有。
+我们这边总的情况：图表左侧绘图栏（`src/panels/chart/drawings.ts`、`ChartBody.tsx` 的 DrawingRail）的工具按钮都在；多数对象已经能画（实现在 `packages/chart/src/drawings/`，各行写了能做到哪），缺的多是样式设置、存进工作区、磁吸这些通用功能（2026-11-11 改：原来这里写「`packages/chart` 里没有任何绘图对象的实现」，已过期，以各行为准）。下表「有入口」= 绘图栏里有这个工具；「绘图栏里没有」= 连入口都没有。
 
 ### 4.1 对象
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Trend Line | 趋势线 | 部分 | 绘图栏「线条 · 通道 › 趋势线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有键（Alt+T 让给了足迹 Trades）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1] |
-| 2 | Trend angle | 角度线 | 部分 | 绘图栏「线条 · 通道 › 趋势角」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；起点右边写着角度读数（如 23.71º）；磁吸、Shift 约束已有；还没有样式设置、存进工作区 | [#840] | [KB-do-p1] |
-| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 部分 | 绘图栏「垂直线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有键（Alt+V 让给了足迹 Volume）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [CL-709] |
-| 4 | Horizontal Line | 水平线（可设接近告警；可转入 Smart DOM） | 部分 | 绘图栏「水平线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+H 可选中；图上的价格告警线见 `alert-lines.ts`；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [KB-alerts] |
-| 5 | Horizontal Ray | 水平射线（可转入 Smart DOM） | 部分 | 绘图栏「水平射线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+J 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [CL-15] |
-| 6 | Cross Line | 十字线对象 | 部分 | 绘图栏「十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1] |
-| 7 | Fibonacci Retracements ("Fibo") | 斐波回撤（7.0.9 改名 Fibo） | 部分 | 绘图栏「斐波那契 › 斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [CL-709] |
-| 8 | Fibonacci Extensions | 斐波扩展 | 部分 | 绘图栏「斐波那契扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1] |
-| 9 | Fibo Fan | 斐波扇形 | 部分 | 绘图栏「斐波那契扇形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1] |
-| 10 | Ruler | 标尺（Leave Ruler on Mouse Release；中键触发） | 没有 | 有入口：「测量 › 标尺」，画不了；没有中键触发 | [#687] | [KB-do-p2]; [KB-visual] |
-| 11 | Measure | 测量（可存模板；无 K 区也能算时间，7.0.9） | 部分 | 绘图栏「测量 › 测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#687] | [KB-do-p2]; [CL-709] |
-| 12 | Channel | 价格通道（7.0.9 可延伸到 DOM Trader 区） | 部分 | 绘图栏「通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; [CL-709] |
-| 13 | Triangle | 三角形 | 部分 | 绘图栏「形状 › 三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2] |
-| 14 | Rectangle | 矩形（精确价格选项；可转入 Smart DOM） | 部分 | 绘图栏「形状 › 矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; [CL-15] |
-| 15 | Ellipse ("Elipse") | 椭圆 | 部分 | 绘图栏「形状 › 椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2] |
-| 16 | Anchored VWAP | 锚定 VWAP（偏差带填充 7.0.9；量类型可选 7.0.10） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 可选中；指标里的 VWAP（`vwap-twap`）不能锚定；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; [CL-709]; [CL-7010] |
-| 17 | Market profile and TPO | 区间轮廓/TPO（固定/锚定区间；可拖动直方图；TPO 开收标记；Keep selection） | 没有 | 有入口：「区间轮廓与 TPO」，画不了；相关的图型 TPO、指标「可见范围 / 按时段成交量分布」都不能按自选区间画 | [#679] | [KB-do-p2]; [KB-chartwin]; [CL-14] |
-| 18 | Dynamic POC | 动态 POC 线 | 没有 | 有入口：「动态 POC」，画不了 | [#679] | [KB-do-p2]; [CL-709] |
-| 19 | CVD correlation | CVD 相关性 | 没有 | 有入口：「CVD 相关性」，画不了 | [#927] | [KB-do-p2] |
-| 20 | Highlight Y | 价格带高亮（可转入 Smart DOM） | 有 | 绘图栏「标签 · 高亮 › 价格带高亮」：两次单击框出价格带，带子横贯整个绘图区，两条边线在窗格中线上有把手、拖动只改价格；价格轴上标出两条边的价格；选中、Delete 删、Esc 取消 | — | [KB-do-p3]; [CL-15] |
-| 21 | Highlight X | 时间带高亮 | 有 | 绘图栏「标签 · 高亮 › 时间带高亮」：两次单击框出时间带，带子竖贯整个绘图区，两条边线有把手、拖动只改时间；选中、Delete 删、Esc 取消 | — | [KB-do-p3] |
-| 22 | Chart Marker: Dot | 圆点标记 | 有 | 绘图栏「标记 › 圆点标记」：单击落一个以落点为中心的实心圆点，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
+| 1 | Trend Line | 趋势线 | 部分 | 绘图栏「线条 · 通道 › 趋势线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有键（Alt+T 让给了足迹 Trades）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; https://help.atas.net/en/support/solutions/articles/72000616393 |
+| 2 | Trend angle | 角度线 | 部分 | 绘图栏「线条 · 通道 › 趋势角」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；起点右边写着角度读数（如 23.71º）；磁吸、Shift 约束已有；还没有样式设置、存进工作区 | [#840] | [KB-do-p1]; https://help.atas.net/en/support/solutions/articles/72000629110 |
+| 3 | Vertical Line | 竖线（时间轴标签、未来时间计算，7.0.9） | 部分 | 绘图栏「垂直线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有键（Alt+V 让给了足迹 Volume）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629115 |
+| 4 | Horizontal Line | 水平线（可设接近告警；可转入 Smart DOM） | 部分 | 绘图栏「水平线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+H 可选中；图上的价格告警线见 `alert-lines.ts`；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [KB-alerts]; https://help.atas.net/en/support/solutions/articles/72000629116 |
+| 5 | Horizontal Ray | 水平射线（可转入 Smart DOM） | 部分 | 绘图栏「水平射线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+J 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [CL-15]; https://help.atas.net/en/support/solutions/articles/72000629117 |
+| 6 | Cross Line | 十字线对象 | 部分 | 绘图栏「十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; https://help.atas.net/en/support/solutions/articles/72000629118 |
+| 7 | Fibonacci Retracements ("Fibo") | 斐波回撤（7.0.9 改名 Fibo） | 部分 | 绘图栏「斐波那契 › 斐波那契回撤」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+F 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629119 |
+| 8 | Fibonacci Extensions | 斐波扩展 | 部分 | 绘图栏「斐波那契扩展」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; https://help.atas.net/en/support/solutions/articles/72000629120 |
+| 9 | Fibo Fan | 斐波扇形 | 部分 | 绘图栏「斐波那契扇形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p1]; https://help.atas.net/en/support/solutions/articles/72000629121 |
+| 10 | Ruler | 标尺（Leave Ruler on Mouse Release；中键触发） | 没有 | 有入口：「测量 › 标尺」，画不了；没有中键触发 | [#687] | [KB-do-p2]; [KB-visual]; https://help.atas.net/en/support/solutions/articles/72000629122 |
+| 11 | Measure | 测量（可存模板；无 K 区也能算时间，7.0.9） | 部分 | 绘图栏「测量 › 测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#687] | [KB-do-p2]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629123 |
+| 12 | Channel | 价格通道（7.0.9 可延伸到 DOM Trader 区） | 部分 | 绘图栏「通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629124 |
+| 13 | Triangle | 三角形 | 部分 | 绘图栏「形状 › 三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; https://help.atas.net/en/support/solutions/articles/72000629125 |
+| 14 | Rectangle | 矩形（精确价格选项；可转入 Smart DOM） | 部分 | 绘图栏「形状 › 矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 可选中；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; [CL-15]; https://help.atas.net/en/support/solutions/articles/72000629127 |
+| 15 | Ellipse ("Elipse") | 椭圆 | 部分 | 绘图栏「形状 › 椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; https://help.atas.net/en/support/solutions/articles/72000629128 |
+| 16 | Anchored VWAP | 锚定 VWAP（偏差带填充 7.0.9；量类型可选 7.0.10） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 可选中；指标里的 VWAP（`vwap-twap`）不能锚定；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p2]; [CL-709]; [CL-7010]; https://help.atas.net/en/support/solutions/articles/72000629129 |
+| 17 | Market profile and TPO | 区间轮廓/TPO（固定/锚定区间；可拖动直方图；TPO 开收标记；Keep selection） | 没有 | 有入口：「区间轮廓与 TPO」，画不了；相关的图型 TPO、指标「可见范围 / 按时段成交量分布」都不能按自选区间画 | [#679] | [KB-do-p2]; [KB-chartwin]; [CL-14]; https://help.atas.net/en/support/solutions/articles/72000629130 |
+| 18 | Dynamic POC | 动态 POC 线 | 没有 | 有入口：「动态 POC」，画不了 | [#679] | [KB-do-p2]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629131 |
+| 19 | CVD correlation | CVD 相关性 | 没有 | 有入口：「CVD 相关性」，画不了 | [#927] | [KB-do-p2]; https://help.atas.net/en/support/solutions/articles/72000629132 |
+| 20 | Highlight Y | 价格带高亮（可转入 Smart DOM） | 有 | 绘图栏「标签 · 高亮 › 价格带高亮」：两次单击框出价格带，带子横贯整个绘图区，两条边线在窗格中线上有把手、拖动只改价格；价格轴上标出两条边的价格；选中、Delete 删、Esc 取消 | — | [KB-do-p3]; [CL-15]; https://help.atas.net/en/support/solutions/articles/72000629133 |
+| 21 | Highlight X | 时间带高亮 | 有 | 绘图栏「标签 · 高亮 › 时间带高亮」：两次单击框出时间带，带子竖贯整个绘图区，两条边线有把手、拖动只改时间；选中、Delete 删、Esc 取消 | — | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000629134 |
+| 22 | Chart Marker: Dot | 圆点标记 | 有 | 绘图栏「标记 › 圆点标记」：单击落一个以落点为中心的实心圆点，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000629212 |
 | 23 | Chart Marker: Diamond | 菱形标记 | 有 | 绘图栏「标记 › 菱形标记」：单击落一个以落点为中心的实心菱形，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 24 | Chart Marker: Square | 方块标记 | 有 | 绘图栏「标记 › 方块标记」：单击落一个以落点为中心的实心方块，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 25 | Chart Marker: Up Arrow | 上箭头 | 有 | 绘图栏「标记 › 上箭头标记」：单击落一个尖端在落点的绿色上箭头，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
 | 26 | Chart Marker: Down Arrow | 下箭头 | 有 | 绘图栏「标记 › 下箭头标记」：单击落一个尖端在落点的红色下箭头，选中、拖动、Delete 删、Esc 取消 | — | [KB-do-p3] |
-| 27 | Chart Marker: Text | 文字 | 没有 | 有入口：「文本 › 文本」，画不了 | [#689] | [KB-do-p3] |
-| 28 | Chart Marker: Label | 标签 | 部分 | 绘图栏「标签 · 高亮 › 标签」：单击在落点上方落一个带尾巴的文字框，选中、拖动、Delete 删；文字固定写 Label，还不能改字（等文字编辑，同「文字」行）、颜色字号也还没有设置面板 | [#156] | [KB-do-p3] |
-| 29 | Chart Marker: Right Price Label | 右侧价格签 | 有 | 绘图栏「标签 · 高亮 › 右侧价格签」：单击在落点右边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3] |
-| 30 | Chart Marker: Left Price Label | 左侧价格签 | 有 | 绘图栏「标签 · 高亮 › 左侧价格签」：单击在落点左边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3] |
-| 31 | Long Position | 多头仓位工具（量与风险控制、账户管理、一键反转；全局，7.0.9） | 部分 | 绘图栏「多头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；账户管理、一键反转要等后端；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | [KB-do-p3]; [CL-709] |
-| 32 | Short Position | 空头仓位工具（同上） | 部分 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | [KB-do-p3]; [CL-709] |
-| 33 | ZigZag TPO and Profile | 波段 TPO/轮廓（波段自动建 TPO；相对量/速度/密度三种刻度，8.0.12） | 没有 | 有入口：「ZigZag TPO 与轮廓」，画不了 | [#927] | [KB-do-p3]; [CL-12] |
-| 34 | Brush | 画笔（自由手绘，颜色/粗细，8.0.12） | 部分 | 绘图栏「形状」组，按住拖动画；颜色 / 粗细还没有设置界面 | — | [KB-do-p3]; [CL-12] |
-| 35 | Elliott Impulse Wave (12345) | 艾略特推动浪 | 部分 | 绘图栏「艾略特波浪」能画推动浪（12345），其余四种同在「形态 · 艾略特」；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#686] | [KB-do-p3] |
-| 36 | Elliott Correction Wave (ABC) | 艾略特调整浪 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p3] |
-| 37 | Elliott Triangle Wave (ABCDE) | 艾略特三角浪 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p4] |
-| 38 | Elliott Double Combo Wave (WXY) | 艾略特双重组合 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特双重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p4] |
-| 39 | Elliott Triple Combo Wave (WXYXZ) | 艾略特三重组合 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p4] |
+| 27 | Chart Marker: Text | 文字 | 没有 | 有入口：「文本 › 文本」，画不了 | [#689] | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000629213 |
+| 28 | Chart Marker: Label | 标签 | 部分 | 绘图栏「标签 · 高亮 › 标签」：单击在落点上方落一个带尾巴的文字框，选中、拖动、Delete 删；文字固定写 Label，还不能改字（等文字编辑，同「文字」行）、颜色字号也还没有设置面板 | [#156] | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000629213 |
+| 29 | Chart Marker: Right Price Label | 右侧价格签 | 有 | 绘图栏「标签 · 高亮 › 右侧价格签」：单击在落点右边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000629215 |
+| 30 | Chart Marker: Left Price Label | 左侧价格签 | 有 | 绘图栏「标签 · 高亮 › 左侧价格签」：单击在落点左边落一个写着落点价格的框，尾巴指到落点，选中、拖动（价格跟着变）、Delete 删 | — | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000629215 |
+| 31 | Long Position | 多头仓位工具（量与风险控制、账户管理、一键反转；全局，7.0.9） | 部分 | 绘图栏「多头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；账户管理、一键反转要等后端；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | [KB-do-p3]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629227 |
+| 32 | Short Position | 空头仓位工具（同上） | 部分 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | [KB-do-p3]; [CL-709]; https://help.atas.net/en/support/solutions/articles/72000629227 |
+| 33 | ZigZag TPO and Profile | 波段 TPO/轮廓（波段自动建 TPO；相对量/速度/密度三种刻度，8.0.12） | 没有 | 有入口：「ZigZag TPO 与轮廓」，画不了 | [#927] | [KB-do-p3]; [CL-12]; https://help.atas.net/en/support/solutions/articles/72000656762 |
+| 34 | Brush | 画笔（自由手绘，颜色/粗细，8.0.12） | 部分 | 绘图栏「形状」组，按住拖动画；颜色 / 粗细还没有设置界面 | — | [KB-do-p3]; [CL-12]; https://help.atas.net/en/support/solutions/articles/72000657083 |
+| 35 | Elliott Impulse Wave (12345) | 艾略特推动浪 | 部分 | 绘图栏「艾略特波浪」能画推动浪（12345），其余四种同在「形态 · 艾略特」；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#686] | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000660006 |
+| 36 | Elliott Correction Wave (ABC) | 艾略特调整浪 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p3]; https://help.atas.net/en/support/solutions/articles/72000660007 |
+| 37 | Elliott Triangle Wave (ABCDE) | 艾略特三角浪 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p4]; https://help.atas.net/en/support/solutions/articles/72000660008 |
+| 38 | Elliott Double Combo Wave (WXY) | 艾略特双重组合 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特双重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p4]; https://help.atas.net/en/support/solutions/articles/72000660009 |
+| 39 | Elliott Triple Combo Wave (WXYXZ) | 艾略特三重组合 | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三重组合浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | [KB-do-p4]; https://help.atas.net/en/support/solutions/articles/72000660010 |
 
 ### 4.2 管理功能
 
