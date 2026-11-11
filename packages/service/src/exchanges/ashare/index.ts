@@ -22,8 +22,10 @@ import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_SEATS,
+  CN_INDICES,
   CN_LIMIT_UP_REASONS,
   CN_POOLS,
+  CN_SNAPSHOT,
   describeDataset,
   WireError,
   type Capability,
@@ -44,6 +46,7 @@ import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
+import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, type PoolId } from './pools.ts'
@@ -179,7 +182,26 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const eastmoneyProvider = createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 })
   const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
-  const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now, archive })
+  // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
+  const marketInput = createMarketInput({
+    now: options.now,
+    load: async () => {
+      const [snapshot, indices] = await Promise.all([
+        datasets.query(CN_SNAPSHOT.id, {}),
+        datasets.query(CN_INDICES.id, {}),
+      ])
+      // 两张板块表走东方财富的串行队列，一张一张取。
+      const concepts = await boards.boards('concept')
+      const industries = await boards.boards('industry')
+      return { snapshot, indices, concepts, industries }
+    },
+  })
+  const pools = createPools(eastmoneyProvider, {
+    url: endpoints.eastmoneyTopic,
+    now: options.now,
+    archive,
+    market: marketInput,
+  })
   const changes = createChanges(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createBoards(eastmoneyProvider, {
     topicUrl: endpoints.eastmoneyTopic,

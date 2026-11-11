@@ -54,6 +54,24 @@ describe('模拟涨停四池（#627）', () => {
     })
   })
 
+  it('情绪分：问今天有模拟的全市场行情，六维与总分都有；问往日只有投机一维（跟真实源一样，行情只有当天的）', async () => {
+    const today = (await querySimCnPool(clock, 'cn.sentiment', {})).rows[0]
+    for (const key of [
+      'indexScore',
+      'profitScore',
+      'moneyScore',
+      'speculationScore',
+      'resilienceScore',
+      'mainlineScore',
+    ])
+      expect(today[key], key).toEqual(expect.any(Number))
+    expect(today.emotionScore).toEqual(expect.any(Number))
+    expect(['strong', 'warm', 'neutral', 'cold', 'frozen']).toContain(today.emotionLabel)
+    const past = (await querySimCnPool(clock, 'cn.sentiment', { date: '2026-10-21' })).rows[0]
+    expect(past.speculationScore).toEqual(expect.any(Number))
+    expect([past.indexScore, past.emotionScore, past.emotionLabel]).toEqual([null, null, null])
+  })
+
   it('收盘后的表描述那天 15:00；写了周末是 non_trading_day，明天和当天 09:25 前是 not_ready；不写取最近一个有数据的交易日', async () => {
     expect((await querySimCnPool(clock, 'cn.limitUp', {})).asOf).toBe(utc('2026-10-22T07:00:00'))
     expect(await reasonOf(querySimCnPool(clock, 'cn.limitUp', { date: '2026-10-18' }))).toBe('non_trading_day')

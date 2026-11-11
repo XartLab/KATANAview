@@ -33,6 +33,7 @@ import { createArchive, type Archive } from './archive.ts'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { ASHARE_VENUES, refOf } from './symbols.ts'
+import type { MarketInput } from './market-input.ts'
 
 export const EASTMONEY_TOPIC_URL = 'https://push2ex.eastmoney.com'
 /** 东方财富网页里写死的公开令牌（stock-sdk core/constants.ts 的 EM_PUSH_TOKEN，#447 调研笔记第 2 节同值），不是账户凭据。 */
@@ -232,6 +233,8 @@ export type PoolsOptions = {
   now?: () => number
   /** 每日存档（archive.ts）：定了的那天先读存档。不给就只存在内存里。 */
   archive?: Archive
+  /** 情绪分另外五个维度要的全市场行情（market-input.ts）：有就算全六维与总分；不给、或那天没有，只有投机一维。 */
+  market?: (date: string) => MarketInput
 }
 
 export function createPools(provider: Provider, options: PoolsOptions = {}): Pools {
@@ -253,12 +256,21 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         prevLimitUp: prevLimitUp.rows,
       }
       const tables = [limitUp, broken, limitDown, prevLimitUp]
-      return {
+      const base = {
         dataset,
         asOf: Math.min(...tables.map((table) => table.asOf)),
         availableAt: Math.max(...tables.map((table) => table.availableAt)),
-        source: { provider: 'eastmoney', fallback: false },
-        rows: dataset === 'cn.ladder' ? cnLadderRows(input) : [cnSentimentRow(date, input)],
+      }
+      if (dataset === 'cn.ladder')
+        return { ...base, source: { provider: 'eastmoney', fallback: false }, rows: cnLadderRows(input) }
+      // 另外五个维度要当天的全市场行情：没有就照实写在来源里，行里那几列与总分是空。
+      const market = options.market?.(date)
+      const ready = market && 'market' in market ? market.market : undefined
+      const missing = market && 'missing' in market ? market.missing : null
+      return {
+        ...base,
+        source: { provider: 'eastmoney', fallback: false, ...(missing ? { incomplete: missing } : {}) },
+        rows: [cnSentimentRow(date, input, { market: ready })],
       }
     },
     async query(pool, requested, signal) {

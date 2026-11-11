@@ -2,7 +2,9 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { isTradingDay, previousTradingDay } from '../rules'
-import { cnLadderRows, cnSentimentRow } from '../cn-pools-derived'
+import { cnLadderRows, cnSentimentRow, type CnMarket } from '../cn-pools-derived'
+import { querySimCnBoards } from './cn-boards'
+import { querySimCnSnapshot, simCnIndexRows } from './cn-snapshot'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
@@ -11,7 +13,8 @@ import { WireError } from '../wire/protocol'
 // 模拟 A 股的涨停四池（#627）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/pools.ts），前端的 A 股看板与浏览器测试拿它当夹具：模拟 A 股品种各放进一个池，
 // 价格是品种的基准价，涨跌幅是它那一板的涨跌停幅度，连板数随交易日变（1 到 3 循环），同一天取两次逐项相等。
-// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。涨停原因（#447）给涨停池里的两只各写一个模拟原因。
+// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。情绪分另外五个维度要的全市场行情只有当天的（跟真实源一样）：
+// 问的是今天，就拿模拟的快照、指数、板块行情一起算出六维与总分；问往日只有投机一维。涨停原因（#447）给涨停池里的两只各写一个模拟原因。
 // 取不到的情形照真实源：日子还没到、09:25 之前的今天回 not_ready，不是交易日回 non_trading_day。
 
 const DAY = 86_400_000
@@ -200,11 +203,21 @@ export async function querySimCnPool(
     limitDown: rows('cn.limitDown', date),
     prevLimitUp: rows('cn.prevLimitUp', date),
   }
+  const today = new Date(now + BEIJING).toISOString().slice(0, 10)
+  const market: CnMarket | undefined =
+    dataset === 'cn.sentiment' && date === today
+      ? {
+          snapshot: (await querySimCnSnapshot(clock, {})).rows,
+          indices: simCnIndexRows(now),
+          concepts: (await querySimCnBoards(clock, 'cn.boards', { type: 'concept' })).rows,
+          industries: (await querySimCnBoards(clock, 'cn.boards', { type: 'industry' })).rows,
+        }
+      : undefined
   const table =
     dataset === 'cn.ladder'
       ? cnLadderRows(pools)
       : dataset === 'cn.sentiment'
-        ? [cnSentimentRow(date, pools)]
+        ? [cnSentimentRow(date, pools, { market })]
         : rows(dataset, date)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }
