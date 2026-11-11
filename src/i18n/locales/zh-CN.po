@@ -5636,6 +5636,10 @@ msgstr "天数"
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 
+#: src/ui/TaskList.tsx
+msgid "失败"
+msgstr "失败"
+
 #: src/shell/MyStuff.tsx
 msgid "套到当前的图上"
 msgstr "套到当前的图上"
@@ -6062,6 +6066,10 @@ msgstr "已套用指标模板「{templateName}」"
 #: src/workspace/store.ts
 msgid "已存指标模板「{saved}」"
 msgstr "已存指标模板「{saved}」"
+
+#: src/ui/TaskList.tsx
+msgid "已完成"
+msgstr "已完成"
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -7900,6 +7908,10 @@ msgstr "期货"
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "未实装"
+
+#: src/ui/TaskList.tsx
+msgid "未开始"
+msgstr "未开始"
 
 #: src/ui/AgentMark.tsx
 msgid "未核对"
@@ -11499,6 +11511,10 @@ msgstr "这笔成交"
 #: src/shell/Gate.tsx
 msgid "进入工作台"
 msgstr "进入工作台"
+
+#: src/ui/TaskList.tsx
+msgid "进行中"
+msgstr "进行中"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts

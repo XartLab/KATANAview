@@ -27,6 +27,12 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - 接法照 zadescoxp/order-flow-screener 的 `components/GridWorkspace.tsx` 与 `lib/layout/gridPanels.ts`（https://github.com/zadescoxp/order-flow-screener ，Apache-2.0，2026-11-12 读）：
   量容器宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、一屏 24 行、最小行高 16px。代码是照着重写的，没有整段照搬；文件头写了出处。
   版权行本次没有打开它的 LICENSE 核对署名，待核对。
+## 收录的组件源码
+
+[`src/ui/shadcn/`](src/ui/shadcn) 里的组件取自 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn），2026-11-11 用它的命令行生成，只改了引入路径；每个文件头写了出处。
+这些组件的行为底座是 `radix-ui`（MIT，Copyright (c) 2022 WorkOS），样式类由 `tailwindcss` 与 `@tailwindcss/vite`（MIT，Copyright (c) Tailwind Labs, Inc.）、
+`tw-animate-css`（MIT，Copyright (c) Wombosvideo）生成，拼类名用 `clsx`（MIT，Copyright (c) Luke Edwards）、`tailwind-merge`（MIT，Copyright (c) 2021 Dany Castillo）、
+`class-variance-authority`（Apache-2.0，Copyright 2022 Joe Bell）。版权行是照各包的 LICENSE 记的，本次没有逐个打开核对，待核对。
 
 ## 图标与图像
 

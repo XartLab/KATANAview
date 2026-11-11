@@ -13,6 +13,8 @@ import '../../src/styles/shell.css'
 import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/connections.css'
+// 新组件层的样式（#1774）排在别的样式后面：Tailwind 的类要压得过没分层的旧样式。
+import '../../src/ui/shadcn.css'
 
 // 本机服务的浏览器测试页：真的顶栏状态与它的弹出层、真的找服务与健康检查（走开发服务器的 /__katana/service
 // 和独立起的服务进程），只是检查间隔缩短到 300 毫秒，测试不用等三秒。

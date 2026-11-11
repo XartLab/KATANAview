@@ -6,7 +6,7 @@
   "workspaces": {
     ".": {
       "entry": ["e2e/harness/*.{ts,tsx}", "e2e/vite.config.ts", "e2e/vite.app.config.ts", "lingui.config.ts"],
-      "ignore": ["design/**"]
+      "ignore": ["design/**", "src/ui/shadcn/**"]
     },
     "packages/chart": {
       "entry": [

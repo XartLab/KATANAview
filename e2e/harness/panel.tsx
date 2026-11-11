@@ -133,6 +133,8 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
+// 新组件层的样式（#1774）排在别的样式后面：Tailwind 的类要压得过没分层的旧样式。
+import '../../src/ui/shadcn.css'
 import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'

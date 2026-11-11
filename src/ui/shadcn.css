@@ -1,0 +1,216 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 新组件层的样式（#1774，用户 2026-11-11：先试一个组件，看过后说「我觉得可以」「开个分支做就行」）：shadcn 的做法，样式用 Tailwind。
+   只引 Tailwind 的 theme 与 utilities，不引 preflight：全局的重置仍然是我们自己的 base.css，新旧两套能并存，
+   迁移时可以一个组件一个组件换。颜色、字体、曲线都接到现有的 token 上（tokens.css），不另起一套色板，所以两个主题都跟着走。 */
+/* utilities 不放进层里：我们现有的样式（base.css、ui.css）都没分层，没分层的规则永远压过分了层的，
+   放进层里的话 base.css 里一条 button 的规则就能盖掉这边所有的类（试做时实测：按钮的字号、底色都没生效）。
+   不分层就按引入顺序比，这份样式要在 base.css、ui.css 之后引入，类才说了算。 */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css';
+/* shadcn 组件的入场、退场用的是这一包里的类（animate-in、fade-in-0、zoom-in-95 这些）。 */
+@import 'tw-animate-css';
+/* shadcn 的组件里有 dark: 开头的类。Tailwind 默认按系统的深浅色（prefers-color-scheme）决定它们生不生效，
+   那样同一个产品在两台电脑上长得不一样。我们现有的两个主题都是深色，所以让 dark: 一直生效；做浅色主题（Paper）时再改成按 data-theme 判断。 */
+@custom-variant dark (&:where(*));
+/* Tailwind 默认只扫构建根目录里的文件找类名；测试台的根是 e2e/harness，扫不到这边的组件（2026-11-11 实测：类一条都没生成）。
+   所以写明要扫哪些目录（相对这份样式）：应用的源码，和测试台的页面。 */
+@source '../';
+@source '../../e2e/harness';
+
+/* shadcn 的组件是按 Tailwind 的全局重置（preflight）写的：按钮没有底色与边框、边框默认用线的颜色。
+   我们不引 preflight（会动到全站），所以在用新组件的那一块（带 data-kit 的容器，以及组件自己带 data-slot 的浮层）里
+   补上它们要的那几条，写成 :where 不占优先级，类照样能盖。 */
+:where([data-kit] button, [data-slot] button, button[data-slot]) {
+  border: 0 solid;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:where([data-kit] *, [data-slot] *, [data-slot]) {
+  box-sizing: border-box;
+  border-color: var(--line-100);
+}
+
+/* 曲线：--ease-out、--ease-overshoot 是 #1773 才加进 tokens.css 的；那个 PR 还没合，这个分支上没有它们。
+   没有定义的变量会让整条 transition / animation 声明失效（2026-11-12 浏览器测试里量到：过渡属性退回 all 0s），
+   所以下面每一处都写 var(--ease-out, 兜底值)，兜底值就是 #1773 里那两条。#1773 合了以后照样对，不用改。
+   （试过在 :root 上包一层 --kc-ease-out 再引用，页面上量到它是空的，没查出为什么，所以直接写在用的地方。） */
+@theme inline {
+  --color-surface-0: var(--bg-000);
+  --color-surface-1: var(--bg-100);
+  --color-surface-2: var(--bg-200);
+  --color-surface-3: var(--bg-300);
+  --color-line: var(--line-100);
+  --color-line-strong: var(--line-200);
+  --color-ink: var(--ink-100);
+  --color-ink-2: var(--ink-200);
+  --color-ink-3: var(--ink-300);
+  --color-ink-4: var(--ink-400);
+  --color-brand: var(--signal-orange);
+  --color-ok: var(--signal-green);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* shadcn 组件认的那一套名字，接到我们的 token 上。shadcn 的 accent 是「悬停底色」，不是强调色；强调色是 primary。
+     primary-foreground 是压在强调色上的字：两个主题的强调色都是暖的亮色，用近黑。 */
+  --color-background: var(--bg-000);
+  --color-foreground: var(--ink-100);
+  --color-card: var(--bg-100);
+  --color-card-foreground: var(--ink-100);
+  --color-popover: var(--bg-200);
+  --color-popover-foreground: var(--ink-100);
+  --color-primary: var(--signal-orange);
+  --color-primary-foreground: var(--bg-000);
+  --color-secondary: var(--bg-300);
+  --color-secondary-foreground: var(--ink-100);
+  --color-muted: var(--bg-300);
+  --color-muted-foreground: var(--ink-300);
+  --color-accent: var(--bg-300);
+  --color-accent-foreground: var(--ink-100);
+  --color-destructive: var(--signal-red);
+  --color-border: var(--line-100);
+  --color-input: var(--line-200);
+  --color-ring: var(--signal-orange);
+}
+
+/* 任务清单里进行中那一项文字上的流光：一条比文字亮的光从左扫到右。1600ms 匀速（Kobra 的任务清单转圈是 1200ms 匀速，
+   2026-11-11 量自 kobra.systems/components/task-list；流光比转圈慢一点，两个一起动不打架）。 */
+@keyframes kc-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes kc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 打勾：描一笔。 */
+@keyframes kc-check {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* 完成的圆点：从 0.6 弹到 1。 */
+@keyframes kc-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@utility shimmer-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--ink-300) 0%,
+    var(--ink-300) 40%,
+    var(--ink-100) 50%,
+    var(--ink-300) 60%,
+    var(--ink-300) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: kc-shimmer 1600ms linear infinite;
+}
+
+/* ───── 基础件的动效（#1774，用户 2026-11-12：「animate-ui 的动态效果我们要的」；它的库不引入，这里自己做）─────
+   看过 animate-ui 的效果后照同样的方向自己写的，没有用它的代码：浮层带一点模糊地从触发处放大进来、页签下面的底块滑过去、
+   开关的圆钮带一点过冲、打勾是描出来的、按钮按下去缩一点。曲线与时长照我们自己的 motion token 与 Emil Kowalski 的准则
+   （界面动效 300ms 以内、入场退场都用 ease-out、按压 0.97 / 160ms；2026-11-11 读）。
+   产品不跟系统的「减少动态效果」（AGENTS.md 的产品底线），所以这里不写 prefers-reduced-motion。
+   用的是单独的 scale 属性，不是 transform：对话框靠 translate 居中，写 transform 会把它挤偏。 */
+@keyframes kc-float-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    filter: blur(4px);
+  }
+}
+@keyframes kc-float-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+    filter: blur(4px);
+  }
+}
+/* 菜单、弹层、提示：从触发它的那一边长出来（Radix 给了 transform-origin）。入场 200ms，退场 140ms。 */
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-sub-content'],
+[data-slot='popover-content'],
+[data-slot='tooltip-content'] {
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin, center))
+  );
+}
+[data-slot='dropdown-menu-content'][data-state='open'],
+[data-slot='dropdown-menu-sub-content'][data-state='open'],
+[data-slot='popover-content'][data-state='open'],
+[data-slot='tooltip-content'][data-state='delayed-open'],
+[data-slot='tooltip-content'][data-state='instant-open'],
+[data-slot='dialog-content'][data-state='open'] {
+  animation: kc-float-in 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+[data-slot='dropdown-menu-content'][data-state='closed'],
+[data-slot='dropdown-menu-sub-content'][data-state='closed'],
+[data-slot='popover-content'][data-state='closed'],
+[data-slot='tooltip-content'][data-state='closed'],
+[data-slot='dialog-content'][data-state='closed'] {
+  animation: kc-float-out 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+/* 对话框稍慢一点（大件，240ms），从中间出来。 */
+[data-slot='dialog-content'][data-state='open'] {
+  animation-duration: 240ms;
+}
+/* 按钮：按下去缩一点，界面在听。 */
+[data-slot='button'] {
+  transition:
+    color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    scale 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+[data-slot='button']:active:not(:disabled) {
+  scale: 0.97;
+}
+/* 开关：圆钮滑过去时带一点过冲；按住时被压扁一点，像真的在推它。 */
+[data-slot='switch-thumb'] {
+  transition:
+    translate 260ms var(--ease-overshoot, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    scale 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+[data-slot='switch']:active [data-slot='switch-thumb'] {
+  scale: 1.18 0.9;
+}
+/* 勾选：勾是描出来的（lucide 的 Check 一笔约 22px 长）。 */
+@keyframes kc-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+[data-slot='checkbox-indicator'][data-state='checked'] svg path {
+  stroke-dasharray: 24;
+  animation: kc-draw 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+/* 页签的底块：一块跟着当前页签滑的底（位置由 tabs.tsx 量出来写在行内），滑 220ms。 */
+[data-slot='tabs-pill'] {
+  transition:
+    translate 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    width 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
