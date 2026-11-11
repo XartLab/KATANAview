@@ -69,7 +69,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const order = groups.flatMap((group) => (group.section?.collapsed ? [] : group.rows.map((row) => row.ref)))
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   const [menuOn, setMenuOn] = useState<MenuOn>('panel')
-  const { flashes, done } = usePriceFlash(rows)
+  const { flashes, ticks, done } = usePriceFlash(rows)
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
   // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
   const armed = new Map<string, number>()
@@ -160,6 +160,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       dragging={drag.dragging?.includes(row.ref) ?? false}
       mark={drag.dropMark({ ref: row.ref })}
       flash={flashes.get(row.ref)}
+      tick={ticks.get(row.ref)}
       onFlashDone={done}
       bells={armed.get(row.ref) ?? 0}
       flag={flagOf(lists, row.ref)}

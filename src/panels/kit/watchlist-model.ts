@@ -408,3 +408,15 @@ export function sectionDropBefore(
   if (next === undefined) return {}
   return { before: next.type === 'section' ? { section: next.id } : { ref: next.ref } }
 }
+
+/**
+ * 现价按「上一口价」拆成不变的前缀与变了的尾巴：从第一个不同的字符起到末尾都算变了的。
+ * 照 TradingView 自选的现价：新价比上一口价变了的那几位尾数按涨跌着色，前面不变的位照常（tradingview.com/chart，2026-11-11 实操：
+ * 「4,038.7」黑色、「10」红色）；没有上一口价或一样时整个价都是不变的。
+ */
+export function tickSplit(previous: string | null, next: string): [same: string, changed: string] {
+  if (previous === null || previous === next) return [next, '']
+  let at = 0
+  while (at < next.length && at < previous.length && next[at] === previous[at]) at++
+  return [next.slice(0, at), next.slice(at)]
+}

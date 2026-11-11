@@ -14,6 +14,7 @@ import {
   cursorAfterRemove,
   dropPlace,
   sectionDropBefore,
+  tickSplit,
   filterRows,
   groupRows,
   formatAmount,
@@ -360,5 +361,14 @@ describe('sectionDropBefore', () => {
     expect(sectionDropBefore(items, 's1', { ref: 'C', after: true })).toEqual({})
     expect(sectionDropBefore(items, 's1', { section: 's1', after: false })).toBeNull()
     expect(sectionDropBefore(items, 's1', { ref: 'ZZ', after: false })).toBeNull()
+  })
+})
+
+describe('tickSplit', () => {
+  it('从第一个不同的字符起到末尾是变了的尾数；没有上一口或一样就都不算变', () => {
+    expect(tickSplit('4,038.700', '4,038.710')).toEqual(['4,038.7', '10'])
+    expect(tickSplit('4,099.9', '4,100.0')).toEqual(['4,', '100.0'])
+    expect(tickSplit(null, '73,680.64')).toEqual(['73,680.64', ''])
+    expect(tickSplit('1.1167', '1.1167')).toEqual(['1.1167', ''])
   })
 })

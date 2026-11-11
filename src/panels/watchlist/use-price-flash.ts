@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { priceMoves, type WatchRow } from '../kit/watchlist-model'
 
 export type Flash = { up: boolean; seq: number }
+/** 一行最近一次价格变动：涨跌方向与变动前的价（现价尾数着色用，留到下一次变动，不随闪烁退掉）。 */
+export type Tick = { up: boolean; from: number }
 
 const pricesOf = (rows: readonly WatchRow[]): ReadonlyMap<string, number> =>
   new Map(rows.flatMap((row) => (row.data ? [[row.ref, row.data.last] as const] : [])))
@@ -16,18 +18,25 @@ const samePrices = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, numbe
  */
 export function usePriceFlash(rows: readonly WatchRow[]): {
   flashes: ReadonlyMap<string, Flash>
+  ticks: ReadonlyMap<string, Tick>
   done: (ref: string) => void
 } {
-  const [seen, setSeen] = useState<{ prices: ReadonlyMap<string, number>; flashes: ReadonlyMap<string, Flash> }>(
-    () => ({ prices: pricesOf(rows), flashes: new Map() }),
-  )
+  const [seen, setSeen] = useState<{
+    prices: ReadonlyMap<string, number>
+    flashes: ReadonlyMap<string, Flash>
+    ticks: ReadonlyMap<string, Tick>
+  }>(() => ({ prices: pricesOf(rows), flashes: new Map(), ticks: new Map() }))
   const prices = pricesOf(rows)
   let current = seen
   if (!samePrices(prices, seen.prices)) {
     const moves = priceMoves(seen.prices, rows)
     const flashes = new Map(seen.flashes)
-    for (const [ref, up] of moves) flashes.set(ref, { up, seq: (seen.flashes.get(ref)?.seq ?? 0) + 1 })
-    current = { prices, flashes: moves.size ? flashes : seen.flashes }
+    const ticks = new Map(seen.ticks)
+    for (const [ref, up] of moves) {
+      flashes.set(ref, { up, seq: (seen.flashes.get(ref)?.seq ?? 0) + 1 })
+      ticks.set(ref, { up, from: seen.prices.get(ref) ?? 0 })
+    }
+    current = { prices, flashes: moves.size ? flashes : seen.flashes, ticks: moves.size ? ticks : seen.ticks }
     setSeen(current)
   }
   const done = (ref: string) =>
@@ -37,5 +46,5 @@ export function usePriceFlash(rows: readonly WatchRow[]): {
       flashes.delete(ref)
       return { ...state, flashes }
     })
-  return { flashes: current.flashes, done }
+  return { flashes: current.flashes, ticks: current.ticks, done }
 }

@@ -5278,3 +5278,10 @@ button.kc-object-name:hover {
     background: color-mix(in srgb, var(--signal-amber) 22%, transparent);
   }
 }
+/* 现价里最近一次变动变了的尾数着色，涨绿跌红，留到下一次变动（TradingView 自选同样：未变的前面照常，变了的尾数着色，tradingview.com/chart，2026-11-11）。 */
+.kc-wl-tick.is-up {
+  color: var(--pnl-up);
+}
+.kc-wl-tick.is-down {
+  color: var(--pnl-down);
+}

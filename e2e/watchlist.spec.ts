@@ -232,6 +232,11 @@ test('watchlist-flash', async ({ page }) => {
     else expect(flash.price).toBeLessThan(before[flash.ref])
   }
   await expect(flashing).toHaveCount(0, { timeout: 3_000 })
+  // 闪完以后，变了的尾数还留着颜色（照 TradingView 自选的现价：尾数按涨跌着色，留到下一次变动）。
+  const tick = page.locator('.kc-wl-tick').first()
+  await expect(tick).toBeVisible()
+  await expect(tick).toHaveCSS('color', /^rgb/)
+  expect(await tick.evaluate((node) => (node.parentElement!.textContent ?? '').endsWith(node.textContent!))).toBe(true)
   const count = (await seen()).length
   const search = page.getByRole('textbox', { name: '在「主力」里搜索' })
   await expect(search).toHaveCount(1)

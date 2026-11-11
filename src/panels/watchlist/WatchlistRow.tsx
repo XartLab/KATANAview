@@ -7,10 +7,10 @@ import { translateText } from '../../i18n/translate-message'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
-import { MARKET_LETTER, type ColumnId, type WatchRow } from '../kit/watchlist-model'
+import { MARKET_LETTER, formatPrice, tickSplit, type ColumnId, type WatchRow } from '../kit/watchlist-model'
 import { flagName } from '../kit/watchlist-name'
 import type { FlagColor } from '../kit/watchlists'
-import type { Flash } from './use-price-flash'
+import type { Flash, Tick } from './use-price-flash'
 import { cell } from './watchlist-cells'
 
 // 自选的一行（从 WatchlistTable 拆出来，行为不变）。两种样子：标准行（照 TradingView 自选不开 Table view 时的样子，
@@ -31,6 +31,8 @@ export type WatchlistRowProps = {
   found: boolean
   mark: 'before' | 'after' | null
   flash: Flash | undefined
+  /** 最近一次价格变动（现价尾数着色）。 */
+  tick: Tick | undefined
   onFlashDone: (ref: string) => void
   /** 生效的告警条数。 */
   bells: number
@@ -52,12 +54,26 @@ export type WatchlistRowProps = {
   onRemove: (ref: string) => void
 }
 
+/** 现价：最近一次变动里变了的尾数按涨跌着色，留到下一次变动（照 TradingView，见 tickSplit）。 */
+function PriceText({ text, row, tick }: { text: string; row: WatchRow; tick: Tick | undefined }) {
+  if (!tick || !row.data) return text
+  const [same, changed] = tickSplit(formatPrice(tick.from, row.precision), text)
+  if (changed === '') return text
+  return (
+    <>
+      {same}
+      <span className={`kc-wl-tick is-${tick.up ? 'up' : 'down'}`}>{changed}</span>
+    </>
+  )
+}
+
 export function WatchlistRow(props: WatchlistRowProps) {
   const {
     row,
     index,
     selected,
     flash,
+    tick,
     bells,
     flag: rowFlag,
     note,
@@ -165,7 +181,7 @@ export function WatchlistRow(props: WatchlistRowProps) {
             className={`kc-wl-card-last kc-wl-value${flashClass}`}
             onAnimationEnd={flash ? () => done(row.ref) : undefined}
           >
-            {price.text}
+            <PriceText text={price.text} row={row} tick={tick} />
           </span>
           <span className={`kc-wl-card-change${change.tone ? ` is-${change.tone}` : ''}`}>
             <span>{amount.text}</span>
@@ -276,7 +292,7 @@ export function WatchlistRow(props: WatchlistRowProps) {
               className={`kc-wl-value${flashClass}`}
               onAnimationEnd={flash ? () => done(row.ref) : undefined}
             >
-              {text}
+              {columnId === 'price' ? <PriceText text={text} row={row} tick={tick} /> : text}
             </span>
           </div>
         )
