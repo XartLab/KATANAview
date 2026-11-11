@@ -49,7 +49,6 @@ msgstr "{bells, plural, other {# 条提醒生效中}}"
 msgid "{bells, plural, other {条提醒}}"
 msgstr "{bells, plural, other {条提醒}}"
 
-#: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/use-watchlist-actions.ts
 msgid "{count, plural, other {# 个品种}}"
 msgstr "{count, plural, other {# 个品种}}"
@@ -220,6 +219,10 @@ msgstr "列表：{name}"
 msgid "列表…"
 msgstr "列表…"
 
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "列表分类"
+msgstr "列表分类"
+
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "列表的新名字"
@@ -329,6 +332,7 @@ msgid "名称"
 msgstr "名称"
 
 #: src/panels/watchlist/HotListTable.tsx
+#: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistSortBar.tsx
 msgid "品种"
@@ -430,6 +434,10 @@ msgstr "展开分组「{name}」"
 msgid "已从「{listName}」移除 {count, plural, other {# 个}}"
 msgstr "已从「{listName}」移除 {count, plural, other {# 个}}"
 
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已创建的列表"
+msgstr "已创建的列表"
+
 #: src/panels/watchlist/watchlist-menu-entries.tsx
 msgid "已删分组「{sectionName}」"
 msgstr "已删分组「{sectionName}」"
@@ -512,6 +520,10 @@ msgstr "成交量排行"
 msgid "成交额"
 msgstr "成交额"
 
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "我的自选"
+msgstr "我的自选"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "或"
 msgstr "或"
@@ -579,6 +591,10 @@ msgstr "排序方式"
 msgctxt "tooltip"
 msgid "排序方式"
 msgstr "排序方式"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "搜索列表"
+msgstr "搜索列表"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "搜索品种…"
@@ -680,6 +696,10 @@ msgid "旗标/摘旗所选"
 msgstr "旗标/摘旗所选"
 
 #: src/panels/watchlist/ListsDialog.tsx
+msgid "旗标列表"
+msgstr "旗标列表"
+
+#: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
 msgid "旗标列表的名字跟着颜色，不能改"
 msgstr "旗标列表的名字跟着颜色，不能改"
@@ -774,6 +794,10 @@ msgstr "没建成"
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "没改成"
 msgstr "没改成"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "没有匹配的列表"
+msgstr "没有匹配的列表"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有匹配的品种"
@@ -897,6 +921,7 @@ msgid "点一下折叠或展开"
 msgstr "点一下折叠或展开"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "热门榜"
 msgstr "热门榜"

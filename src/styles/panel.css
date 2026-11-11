@@ -856,6 +856,84 @@
   color: var(--signal-red);
 }
 
+/* 打开列表窗：840×638，左侧分类、右侧列表（照 TradingView「Open list」，2026-11-11 实测） */
+.kc-lm {
+  gap: 8px;
+}
+.kc-lm-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  gap: 12px;
+}
+.kc-lm-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 168px;
+}
+.kc-lm-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-200);
+  text-align: left;
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+}
+.kc-lm-tab svg {
+  width: 16px;
+  height: 16px;
+}
+.kc-lm-tab:hover,
+.kc-lm-tab.is-on {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+}
+.kc-lm-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-lm-colhead {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-lm-list {
+  gap: 0;
+}
+.kc-lm-section {
+  padding: 8px 6px 4px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  letter-spacing: 0.04em;
+}
+.kc-lm-marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.kc-lm-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+}
+.kc-lm-total {
+  color: var(--ink-300);
+  font-family: var(--font-mono);
+}
+
 /* 图表 */
 .kc-chart {
   display: flex;
