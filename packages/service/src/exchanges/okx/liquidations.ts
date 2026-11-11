@@ -30,7 +30,7 @@ import type { OkxPush, OkxTopic } from './types.ts'
 export const LIQUIDATION_TOPIC: OkxTopic = { channel: 'liquidation-orders', instId: 'SWAP', byInstType: true }
 
 /**
- * 推来的强平比现在早多少就丢掉（毫秒）。数值 60 秒没有依据（照 #1778 的要求先放着，参照仓库里没有这条规则），**待定**：
+ * 推来的强平比现在早多少就丢掉（毫秒）。60 秒照参照仓库 lib/managers/marketDataManager.ts 的 MAX_LIQUIDATION_AGE_MS（2026-11-12 读），它没写依据，**待定**：
  * 要用实测的推送延迟分布定（#1778）。文档说各源的数据不保证按时间顺序，断线重连后也可能带来旧的。
  */
 export const LIQUIDATION_MAX_AGE_MS = 60_000
