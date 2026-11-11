@@ -269,7 +269,8 @@ test.describe('图表', () => {
     const [capsuleBox, popupBox] = await Promise.all([capsule.boundingBox(), box.boundingBox()])
     expect(popupBox!.y).toBeGreaterThanOrEqual(capsuleBox!.y + capsuleBox!.height)
     expect(Math.abs(popupBox!.x + popupBox!.width - (capsuleBox!.x + capsuleBox!.width))).toBeLessThanOrEqual(1)
-    expect(popupBox!.width).toBe(420)
+    // 1.75 倍缩放下边界落在小数像素上，量出来不是整 420（#1773 的 CI：dpr-1.75 红），按取整比。
+    expect(Math.round(popupBox!.width)).toBe(420)
 
     // 写一句、回车：浮层收起，对话面板打开，这句话已经发出去了（不用再按一次回车），第一句照例有光环。
     await words.fill('自选里今天谁最强')
