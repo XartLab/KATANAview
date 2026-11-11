@@ -1004,7 +1004,13 @@ export const builtInTool = (id: unknown): BuiltInTool =>
  * 换成一份内置工具时写进面板的设置，按顺序套：先清掉存的定义与参数，再选工具。不清的话 activeTool 认存的定义，
  * 旧参数也盖过新工具的默认值（新面板会从默认模板带来它们）。工具条的选择器与目录里的工具入口共用这一份。
  */
-export const builtInToolSettings = (id: string): Record<string, string> => ({ definition: '', params: '', tool: id })
+export const builtInToolSettings = (id: string): Record<string, string> => ({
+  // board 清掉：分析面板的默认模板可能存着一张看板，显式选了一份工具就不该还是那张看板（审查意见，#1773）。
+  board: '',
+  definition: '',
+  params: '',
+  tool: id,
+})
 
 /**
  * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。

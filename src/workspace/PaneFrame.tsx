@@ -16,7 +16,7 @@ import { MenuEntries } from '../panels/kit/MenuEntries'
 import { PanelMenuContext } from '../panels/kit/panel-menu-context'
 import type { PanelContext, PanelInstance, Settings } from '../panels/kit/types'
 import { panelMenuEntries } from '../panels/panel-menu'
-import { boardName, parseBoard } from '../analysis/board'
+import { boardName, isBoardPanel, parseBoard } from '../analysis/board'
 import { BUILT_IN_TOOLS } from '../analysis/tools'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
@@ -46,7 +46,8 @@ export function widgetLabel(widget: PanelInstance): string {
   // 分析面板放着一份内置工具时，名字就是工具的名字：同一格里叠着几个工具（如四个榜单）时认得出谁是谁，
   // 也不用为了这个给面板另起名字（起了名字，格子头上会多出一个跟工具下拉重复的标题，占掉一截宽度）。
   // 看板（分析面板里的组件网格）：名字是那份看板的名字。
-  const board = widget.kind === 'analysis' ? parseBoard(widget.config.settings.board) : null
+  const board =
+    widget.kind === 'analysis' && isBoardPanel(widget.config.settings) ? parseBoard(widget.config.settings.board) : null
   if (board) return boardName(board)
   const toolId = widget.kind === 'analysis' ? widget.config.settings.tool : undefined
   if (typeof toolId === 'string' && toolId !== '' && !widget.config.settings.definition) {

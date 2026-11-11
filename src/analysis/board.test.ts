@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   applyBoardAction,
+  isBoardPanel,
   BOARD_COLS,
   boardRows,
   boardText,
@@ -14,7 +15,7 @@ import {
   parseBoard,
   type Board,
 } from './board'
-import { BUILT_IN_TOOLS } from './tools'
+import { BUILT_IN_TOOLS, builtInToolSettings } from './tools'
 
 const board = (): Board => ({
   tiles: [
@@ -125,6 +126,24 @@ describe('applyBoardAction', () => {
 
   it('移除一格', () => {
     expect(applyBoardAction(board(), { type: 'remove', tile: 'a' }).tiles.map((item) => item.id)).toEqual(['b'])
+  })
+})
+
+describe('isBoardPanel', () => {
+  it('有布局、没给定义才是看板', () => {
+    const text = boardText(board())
+    expect(isBoardPanel({ board: text, definition: '' })).toBe(true)
+    expect(isBoardPanel({ board: '', definition: '' })).toBe(false)
+    expect(isBoardPanel({})).toBe(false)
+  })
+
+  it('给了定义就不是看板：布局是从默认模板继承来的也不算', () => {
+    expect(isBoardPanel({ board: boardText(board()), definition: '{"components":[]}' })).toBe(false)
+  })
+
+  it('显式选一份内置工具会清掉继承来的布局', () => {
+    const inherited = { board: boardText(board()), definition: '', tool: 'cn-indices' }
+    expect(isBoardPanel({ ...inherited, ...builtInToolSettings('cn-gainers') })).toBe(false)
   })
 })
 
