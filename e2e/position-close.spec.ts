@@ -139,7 +139,7 @@ test.describe('仓位簿的平仓', () => {
     const rowPnl = cellTexts[5].replace(/\s*估算$/, '')
     // 位数是看得见的：浮盈按 USDT 的 2 位，数量按步长 0.001 的 3 位
     expect(rowPnl).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
-    expect(cellTexts[1]).toBe('0.010')
+    expect(cellTexts[1]).toBe('多 0.010')
     await closeBtn(replay).click()
     const confirm = dialog(page, '平仓')
     await expect(confirm).toBeVisible()
@@ -153,9 +153,8 @@ test.describe('仓位簿的平仓', () => {
     const account = await open(page)
     const replay = rows(page).nth(2)
     await expect(closeBtn(replay)).toBeVisible()
-    // 行尾只有 ✕：止盈止损没做好，SL/TP 两列和 ✎ 都不出现（#349 第 3 个 PR 一起出）
+    // 行尾只有 ✕：保护面板（✎）等 #1732 F3
     await expect(replay.getByRole('button', { name: /^保护仓位/ })).toHaveCount(0)
-    await expect(page.getByRole('columnheader', { name: /SL\/TP/ })).toHaveCount(0)
     await expect(closeBtn(replay)).toHaveAttribute('aria-disabled', 'false')
     // ✕ 看得清：22px 的点击区、有颜色；悬停有底
     const box = await closeBtn(replay).boundingBox()
