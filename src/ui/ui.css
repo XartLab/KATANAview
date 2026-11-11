@@ -930,9 +930,11 @@
   line-height: 1;
   outline: 0;
   transform-origin: var(--transform-origin);
-  /* 入场 200ms（下拉菜单 150–250ms，Emil Kowalski 的设计工程准则，2026-11-11 读；原来是 snappy 弹簧的 333ms，偏慢）。 */
+  /* 入场还是 snappy 弹簧（333ms）。2026-11-11 照 Emil Kowalski 的准则试过改成 200ms 的 ease-out，#1773 的 CI 上三条图表用例红
+     （chart-cursors 的磁吸、chart-drawing-text-edit；本机两个并发下能复现，换回这一行就全过）：菜单入场一快，
+     「选完菜单项马上点图」这类操作比图表就绪、比菜单退场后的焦点交还来得早。原因没有查到底，先退回；要再提速得先把这两处弄清楚。 */
   transition:
-    transform 200ms var(--ease-out),
+    transform var(--dur-snappy) var(--ease-snappy),
     opacity 90ms linear;
   /* 勾选列的宽度与行内间距；没有勾的行靠它把文字对齐到勾选行的文字（base.css 的 .k-pop:has(.k-pop-check)）。 */
   --k-pop-check-w: 10px;
@@ -1745,8 +1747,9 @@
    1. 分得出两层：子菜单的面比父菜单亮一档（叠 3% 白）、边亮到 10% 白，叠在父菜单上不再糊成一片。
    2. 从触发它的那一行滑出来：朝右开的从左边 4px 进，朝左开的反过来；父菜单还是从上面的按钮往下轻升。
    3. 触发行看得出「开着」：箭头变信号橙、往子菜单那边挪 2px。
-   退场比入场短（120ms），曲线跟入场一样是 --ease-out；曲线角色见 sync-tokens.mjs。
-   键盘打开的不放动效：Base UI 给键盘、成组切换打开的菜单标 data-instant，一天上百次的操作不该等动画。 */
+   退场比入场短（120ms）；曲线角色见 sync-tokens.mjs。
+   原来这里还有一条「.k-pop[data-instant] 不放动效」，以为 data-instant 只标键盘打开的菜单；实际点开的菜单也带它，
+   动效一归零，右键菜单「鼠标 ▸」子菜单里的勾选项就点不到了（#1773 的 CI：chart-context-menu 的「同步十字线」，本机必现）。已删。 */
 .k-pop.sub {
   background: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03)), var(--bg-400);
   border-color: rgba(255, 255, 255, 0.1);
@@ -1758,9 +1761,6 @@
 .k-pop[data-side='left'][data-starting-style],
 .k-pop[data-side='left'][data-ending-style] {
   transform: scale(0.97) translateX(4px);
-}
-.k-pop[data-instant] {
-  transition-duration: 0ms;
 }
 .k-pop-more,
 .k-pop-item > span[aria-hidden='true']:last-child {
