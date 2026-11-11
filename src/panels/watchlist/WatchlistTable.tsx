@@ -618,7 +618,7 @@ export function WatchlistTable({
     const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
     if (!result.ok) onMessage(result.message, true)
   }
-  const rowEntries = (refs: readonly string[]): MenuEntry[] => [
+  const extraRowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
       label: t`在图上打开`,
@@ -627,17 +627,6 @@ export function WatchlistTable({
       onSelect: () => open(refs[0]),
     },
     { type: 'separator' },
-    {
-      type: 'submenu',
-      label: t`复制到列表`,
-      entries: others.length
-        ? others.map((item): MenuEntry => ({
-            type: 'item',
-            label: item.name,
-            onSelect: () => moveTo(item, true, refs),
-          }))
-        : [{ type: 'item', label: t`没有别的列表`, disabled: true, onSelect: () => {} }],
-    },
     {
       type: 'submenu',
       label: t`移到列表`,
@@ -670,12 +659,6 @@ export function WatchlistTable({
               })),
             ],
           },
-          {
-            type: 'item',
-            label: t`在上面加分组`,
-            disabled: refs.length !== 1,
-            onSelect: () => addSection(expand(refs)[0]),
-          },
         ] as MenuEntry[])),
     // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
     {
@@ -698,35 +681,6 @@ export function WatchlistTable({
       keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
     },
-    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
-    {
-      type: 'submenu',
-      label: t`旗标`,
-      keys: hotkeyKeys('watchlist.flag'),
-      entries: [
-        ...FLAG_COLORS.map((color): MenuEntry => ({
-          type: 'item',
-          label: flagName(color),
-          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
-          checked: flagged(refs) === color,
-          onSelect: () => flag(refs, color),
-        })),
-        { type: 'separator' },
-        {
-          type: 'item',
-          label: t`摘掉旗标`,
-          disabled: refs.every((ref) => flagOf(lists, ref) === null),
-          onSelect: () => flag(refs, null),
-        },
-      ],
-    },
-    {
-      type: 'item',
-      label: t`笔记…`,
-      disabled: refs.length !== 1,
-      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
-    },
-    { type: 'separator' },
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
     {
       type: 'item',
@@ -735,6 +689,61 @@ export function WatchlistTable({
       onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
     },
   ]
+  const rowEntries = (refs: readonly string[]): MenuEntry[] => {
+    const target = refs.length === 1 ? (rows.find((row) => row.ref === refs[0])?.code ?? refs[0]) : null
+    const subject = target ?? plural(refs.length, { other: '# 个品种' })
+    const current = flagged(refs)
+    return [
+      // 照 TradingView 自选右键（2026-11-11 读自 cn.tradingview.com）：标记/取消标记（Alt+↵）加七色点、添加到自选表 ▸、添加进行比较、
+      // 添加笔记，分隔线，添加板块、添加商品代码；下面一道线之后是我们多出来的行操作。「添加进行比较」要图表侧的入口，待做（#1735）。
+      {
+        type: 'swatches',
+        label: t`标记/取消标记 ${subject}`,
+        keys: hotkeyKeys('watchlist.flag'),
+        swatches: FLAG_COLORS.map((color) => ({
+          label: flagName(color),
+          className: `is-flag-${color}`,
+          active: current === color,
+          onSelect: () => flag(refs, current === color ? null : color),
+        })),
+      },
+      {
+        type: 'submenu',
+        label: t`添加 ${subject} 到其他列表`,
+        entries: others.length
+          ? others.map((item): MenuEntry => ({
+              type: 'item',
+              label: item.name,
+              onSelect: () => moveTo(item, true, refs),
+            }))
+          : [{ type: 'item', label: t`没有别的列表`, disabled: true, onSelect: () => {} }],
+      },
+      {
+        type: 'item',
+        label: t`为 ${subject} 添加笔记`,
+        disabled: refs.length !== 1,
+        onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
+      },
+      { type: 'separator' },
+      ...(regrouped
+        ? []
+        : ([
+            {
+              type: 'item',
+              label: t`添加板块`,
+              disabled: refs.length !== 1,
+              onSelect: () => addSection(expand(refs)[0]),
+            },
+          ] as MenuEntry[])),
+      {
+        type: 'item',
+        label: t`添加商品代码`,
+        onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: list.id }),
+      },
+      { type: 'separator' },
+      ...extraRowEntries(refs),
+    ]
+  }
   const sectionEntries = (sectionId: string): MenuEntry[] => {
     const group = groups.find((item) => item.section?.id === sectionId)
     if (group?.auto && group.section) {

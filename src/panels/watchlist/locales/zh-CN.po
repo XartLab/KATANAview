@@ -21,6 +21,11 @@ msgstr "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
 msgid "（{0}）"
 msgstr "（{0}）"
 
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{0, plural, other {# 个品种}}"
+msgstr "{0, plural, other {# 个品种}}"
+
 #. placeholder {0}: row.members.length
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -132,6 +137,10 @@ msgstr "不认识的榜单：{list}"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "个品种"
 msgstr "个品种"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "为 {subject} 添加笔记"
+msgstr "为 {subject} 添加笔记"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
@@ -359,8 +368,8 @@ msgid "在「{listName}」里搜索"
 msgstr "在「{listName}」里搜索"
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "在上面加分组"
-msgstr "在上面加分组"
+#~ msgid "在上面加分组"
+#~ msgstr "在上面加分组"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在品种搜索里点一下加一个，可以连着加几个。"
@@ -385,8 +394,8 @@ msgid "复制一份"
 msgstr "复制一份"
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "复制到列表"
-msgstr "复制到列表"
+#~ msgid "复制到列表"
+#~ msgstr "复制到列表"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "完成"
@@ -592,8 +601,8 @@ msgid "搜索框"
 msgstr "搜索框"
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "摘掉旗标"
-msgstr "摘掉旗标"
+#~ msgid "摘掉旗标"
+#~ msgstr "摘掉旗标"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "收藏：{listName}"
@@ -661,8 +670,8 @@ msgid "新建列表…"
 msgstr "新建列表…"
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "旗标"
-msgstr "旗标"
+#~ msgid "旗标"
+#~ msgstr "旗标"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
@@ -714,6 +723,10 @@ msgstr "本机服务的连接里没有数据集 {0}。"
 #: src/panels/watchlist/spec.tsx
 msgid "标准行"
 msgstr "标准行"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "标记/取消标记 {subject}"
+msgstr "标记/取消标记 {subject}"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "榜单"
@@ -794,6 +807,10 @@ msgstr "涨跌幅"
 msgid "深"
 msgstr "深"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "添加 {subject} 到其他列表"
+msgstr "添加 {subject} 到其他列表"
+
 #: src/panels/watchlist/WatchlistListTool.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加分组"
@@ -815,8 +832,16 @@ msgid "添加品种…"
 msgstr "添加品种…"
 
 #: src/panels/watchlist/WatchlistTable.tsx
+msgid "添加商品代码"
+msgstr "添加商品代码"
+
+#: src/panels/watchlist/WatchlistTable.tsx
 msgid "添加提醒…"
 msgstr "添加提醒…"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "添加板块"
+msgstr "添加板块"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空"
@@ -905,8 +930,8 @@ msgid "移到列表"
 msgstr "移到列表"
 
 #: src/panels/watchlist/WatchlistTable.tsx
-msgid "笔记…"
-msgstr "笔记…"
+#~ msgid "笔记…"
+#~ msgstr "笔记…"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"

@@ -27,7 +27,7 @@ const row = (page: Page) => page.locator(`.kc-wl-row[data-ref="${SIM1}"]`)
 
 async function openNote(page: Page) {
   await row(page).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '笔记…' }).click()
+  await page.getByRole('menuitem', { name: /添加笔记$/ }).click()
   return page.getByRole('dialog', { name: `笔记 · ${SIM1}` })
 }
 

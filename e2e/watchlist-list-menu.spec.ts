@@ -354,3 +354,25 @@ test('「⋮」菜单平铺：分组、自定义列、商品显示各一节，�
   await expect(menu.getByRole('menuitemcheckbox', { name: '24h 成交额' })).toBeChecked()
   await expect(header).toBeVisible()
 })
+
+// 行右键菜单照 TradingView（2026-11-11 读自 cn.tradingview.com）：标记/取消标记加七色点、添加到其他列表、添加笔记、添加板块、添加商品代码。
+test('行右键菜单：先是 TradingView 的几项，七色点点一下标记，再点同色摘掉', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(), width: 414, height: 300 })
+  await rows(page).first().click({ button: 'right' })
+  const menu = page.getByRole('menu')
+  await expect(menu.locator('.k-pop-swatches-label')).toContainText('标记/取消标记')
+  await expect(menu.locator('.k-pop-swatch')).toHaveCount(7)
+  const order = await menu.locator('[role="menuitem"]:not(.k-pop-swatch)').allTextContents()
+  expect(order.slice(0, 4).map((text) => text.replace(/\s+/g, ' ').trim())).toEqual([
+    expect.stringMatching(/^添加 .+ 到其他列表$/),
+    expect.stringMatching(/^为 .+ 添加笔记$/),
+    '添加板块',
+    '添加商品代码',
+  ])
+  await menu.getByRole('menuitem', { name: '红旗' }).click()
+  await expect(rows(page).first().locator('.kc-wl-flag.is-flag-red')).toBeVisible()
+  await rows(page).first().click({ button: 'right' })
+  await expect(page.getByRole('menuitem', { name: '红旗' })).toHaveClass(/is-active/)
+  await page.getByRole('menuitem', { name: '红旗' }).click()
+  await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(0)
+})
