@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { ArrowUp, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { hotkeyKeys } from '../hotkeys/match'
-import { askAgent } from '../panels/kit/ask-agent'
+import { agentReady, askAgent } from '../panels/kit/ask-agent'
 import type { ShellDialog } from '../panels/kit/types'
 import { Keys } from '../ui/Keys'
 import type { ConsoleController } from '../workspace/store'
@@ -33,9 +33,11 @@ export function AgentInvoke({
   const keys = hotkeyKeys('agent.invoke')
   const submit = () => {
     const words = text.trim()
+    // 没连 Agent 时 askAgent 只打开连接窗，这句话没有交给谁：留在输入框里，连上以后再点胶囊还在，不用重打（审查意见，#1773）。
+    const delivered = agentReady(controller)
     const result = askAgent(controller, openDialog, words === '' ? null : words, true)
     if (!result.ok) return
-    setText('')
+    if (delivered) setText('')
     onOpenChange(false)
   }
   return (

@@ -194,6 +194,13 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
   }
 }
 
+/**
+ * 这个分析面板是不是看板：有布局、而且没有给定义。给了定义（Agent 交的工具、「打开原表」）就是要看那份定义，
+ * 布局是从默认模板继承来的也不算（审查意见，#1773）。布局写坏了也算看板：面板照实说读不出来。
+ */
+export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }): boolean =>
+  typeof settings.board === 'string' && settings.board !== '' && !settings.definition
+
 /** 看板里用到的工具编号（不重复）。 */
 export const boardTools = (board: Board): string[] => [...new Set(board.tiles.flatMap((tile) => tile.tools))]
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
-import { boardTools, MAX_BOARD_CHARS, parseBoard } from '../../analysis/board'
+import { boardTools, isBoardPanel, MAX_BOARD_CHARS, parseBoard } from '../../analysis/board'
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
@@ -25,12 +25,12 @@ import { RawToggle } from './RawToggle'
 /** 工具的定义里有没有用到数据模型的这一项（/sector、/tradeDate）：用到了工具条上才有它的选择。 */
 const binds = (key: string) => (ctx: PanelContext) => {
   // 看板：哪一格的工具用到了就算（板块、交易日是整块看板一起换的）。
-  const board = parseBoard(ctx.settings.board)
+  const board = isBoardPanel(ctx.settings) ? parseBoard(ctx.settings.board) : null
   if (board) return boardTools(board).some((tool) => activeTool(tool, '').keys.has(key))
   return activeTool(ctx.settings.tool, ctx.settings.definition).keys.has(key)
 }
 /** 这个面板是不是看板（设置里有布局）：看板的工具条上没有「工具」「自选列表」「原数」「品种」，换成「添加组件」「编辑布局」。 */
-const isBoard = (ctx: PanelContext) => Boolean(ctx.settings.board)
+const isBoard = (ctx: PanelContext) => isBoardPanel(ctx.settings)
 const notBoard = (ctx: PanelContext) => !isBoard(ctx)
 
 export const analysisSpec: PanelSpec = {
@@ -175,7 +175,7 @@ export const analysisSpec: PanelSpec = {
   Body: AnalysisPanelBody,
   dialogs: { myTool: MyToolDialog },
   status: (instance) =>
-    !instance.config.settings.board &&
+    !isBoardPanel(instance.config.settings) &&
     activeTool(instance.config.settings.tool, instance.config.settings.definition).keys.has('symbol') &&
     instance.symbol === null
       ? 'no-symbol'

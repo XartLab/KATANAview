@@ -220,6 +220,29 @@ test.describe('图表', () => {
     expect((await composer(input)).caretAtEnd).toBe(true)
   })
 
+  test('顶栏的「问 Agent」胶囊：没连 Agent 时回车打开连接窗的 Agent 一栏，写的那句话留在输入框里', async ({
+    page,
+    lane,
+  }) => {
+    void lane
+    await openAndConnect(page)
+    const capsule = page.getByRole('button', { name: '唤起 Agent' })
+    const box = page.getByRole('dialog', { name: '给 Agent 的一句话' })
+    const words = box.getByRole('textbox', { name: '给 Agent 的一句话' })
+    await capsule.click()
+    await words.fill('自选里今天谁最强')
+    await page.keyboard.press('Enter')
+    // 浮层收起，去了连接窗；这句话没有交给谁。
+    await expect(box).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: /连接/ })).toBeVisible()
+    await expect(page.locator('.kc-chat-user')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: /连接/ })).toHaveCount(0)
+    // 再点胶囊：刚才写的还在，不用重打。
+    await capsule.click()
+    await expect(words).toHaveValue('自选里今天谁最强')
+  })
+
   test('顶栏的「问 Agent」胶囊：点它从胶囊处展开输入框，写一句回车，对话面板打开并把这句话发出去；Ctrl+J 也能唤起、再按收起', async ({
     page,
     lane,
