@@ -24,7 +24,8 @@ async function open() {
   opened.onLink((state) => links.push(`${state}:${okx.sockets()}`))
   opened.subscribe({ channel: 'tickers', instId: 'BTC-USDT' }, () => {})
   opened.subscribe({ channel: 'candle1m', instId: 'BTC-USDT' }, () => {})
-  await until(() => okx.sockets() === 2 && links.at(-1) === 'up:2', '两条连接都连上')
+  // 第一次连：哪条先连上就先报 up（另一条还没开始连，okx-api 在连上之前不发事件），所以这里只等两条都在、状态是 up。
+  await until(() => okx.sockets() === 2 && links.at(-1)?.startsWith('up') === true, '两条连接都连上')
   return { okx, stream: opened, links }
 }
 
