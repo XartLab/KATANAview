@@ -17,6 +17,10 @@ catalog:
   vite-plus: 1.4.0
 overrides:
   vite@*: 'catalog:'
+  # @a2ui/markdown-it 带的 dompurify 3.4.4–3.4.16 有 critical/high 漏洞（GHSA SAFE_FOR_TEMPLATES 绕过、IN_PLACE 钩子）；a2ui 升到自带 >=3.4.17 的版本后删掉这行。2026-11-10 pnpm audit --prod。
+  dompurify@<3.4.17: '3.4.17'
+  # service 的 proxy-agent 链带的 basic-ftp <=6.2.0 有 high 漏洞（Client.list 解析器 CPU 耗尽）；我们不走 FTP，只为清掉审计项。proxy-agent 自己升上来后删掉。
+  basic-ftp@<6.2.1: '6.2.6'
 peerDependencyRules:
   allowAny:
     - vite
