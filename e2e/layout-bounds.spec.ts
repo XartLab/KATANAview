@@ -4,7 +4,7 @@ import { openApp } from './enter-app'
 
 // 版式：元素的包围盒要在容器之内（#1453）。读渲染出来的位置与尺寸，不看元素在不在。
 
-test('连接窗：左栏的标题「连接」整个在窗内，左边不贴着窗的边框', async ({ page, lane }) => {
+test('连接窗：左栏的标题「连接管理」整个在窗内，左边不贴着窗的边框', async ({ page, lane }) => {
   void lane
   await openApp(page)
   await page.getByRole('button', { name: '全部连接…' }).click()
@@ -16,7 +16,7 @@ test('连接窗：左栏的标题「连接」整个在窗内，左边不贴着�
       const rect = (el: Element | null) => el!.getBoundingClientRect()
       const dlg = document.querySelector('[role="dialog"]')!
       const nav = dlg.querySelector('nav[aria-label="连接分类"]')
-      const title = [...dlg.querySelectorAll('h2')].find((h) => h.textContent === '连接') ?? null
+      const title = [...dlg.querySelectorAll('h2')].find((h) => h.textContent === '连接管理') ?? null
       const first = nav!.querySelector('button span')
       // 标题自己的方框连着内边距，量字占的那一块（用户看到的是字离边框多远）。
       const text = document.createRange()
