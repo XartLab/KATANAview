@@ -22,7 +22,6 @@ import {
 } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
-import { VenueLogo } from '../../ui/VenueLogo'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
@@ -40,7 +39,6 @@ import {
 import {
   EMPTY_SELECTION,
   dropPlace,
-  MARKET_LETTER,
   clickSelection,
   cursorAfterRemove,
   formatAmount,
@@ -889,11 +887,6 @@ export function WatchlistTable({
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
-                    {venue && (
-                      <span className="kc-wl-venue-mark">
-                        <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
-                      </span>
-                    )}
                   </span>
                 )}
                 <span className="kc-wl-name">
@@ -936,14 +929,6 @@ export function WatchlistTable({
                       >
                         <span className="kc-visually-hidden">{badges.status.title}</span>
                       </span>
-                    )}
-                    {row.product && (
-                      <>
-                        <i className="kc-wl-type" aria-hidden="true">
-                          {MARKET_LETTER[row.product]}
-                        </i>
-                        <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
-                      </>
                     )}
                     {rowFlag && (
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>

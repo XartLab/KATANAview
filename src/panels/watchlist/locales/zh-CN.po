@@ -937,6 +937,11 @@ msgstr "移到列表"
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 msgstr "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 
+#. placeholder {0}: textOf(label)
+#: src/panels/watchlist/spec.tsx
+msgid "筛选：{0}"
+msgstr "筛选：{0}"
+
 #: src/panels/watchlist/WatchlistFilterTool.tsx
 msgctxt "tooltip"
 msgid "筛选：{label}"

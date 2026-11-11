@@ -937,6 +937,11 @@ msgstr "Move to list"
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 msgstr "No instrument matches right now. Try another exchange, or wait for the market to move."
 
+#. placeholder {0}: textOf(label)
+#: src/panels/watchlist/spec.tsx
+msgid "筛选：{0}"
+msgstr ""
+
 #: src/panels/watchlist/WatchlistFilterTool.tsx
 msgctxt "tooltip"
 msgid "筛选：{label}"

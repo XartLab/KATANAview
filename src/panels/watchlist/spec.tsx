@@ -173,7 +173,8 @@ const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
   // ⋮ 菜单里没法读列表，交易所列全部。
   menu: (ctx) => ({
     type: 'submenu',
-    label: textOf(label),
+    // 带「筛选：」前缀，免得跟下面分组一节里的「交易所」「币种」同名对不上。
+    label: t`筛选：${textOf(label)}`,
     entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null),
   }),
 })

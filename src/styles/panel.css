@@ -3423,14 +3423,6 @@ button.kc-object-name:hover {
   border-radius: 50%;
   background: var(--bg-400);
 }
-.kc-wl-venue-mark {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  display: inline-flex;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--bg-100);
-}
 .kc-wl-name {
   display: flex;
   flex-direction: column;
@@ -3453,18 +3445,6 @@ button.kc-object-name:hover {
 .kc-wl-pair b {
   color: var(--ink-100);
   font-weight: 600;
-}
-.kc-wl-type {
-  flex: none;
-  margin-left: 6px;
-  padding: 0 4px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-mono);
-  font-weight: 500;
-  line-height: 14px;
-  font-style: normal;
 }
 .kc-wl-num {
   display: flex;
