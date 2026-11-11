@@ -228,6 +228,7 @@
 | 订单簿 Delta | 待核对 | Order book Delta / Orderbook Delta | OpenMarket Orderbook › Delta | 大小写不一致；「订单簿」与「盘口」见争议 3 | S |
 | 成交与强平 | 成交与强平 = | Trades & Liquidations | TV指「强平 (Liquidations)」 |  |  |
 | 成交量统计 / 流动性统计 / 市场统计 | = | Volume Stats / Liquidity Stats / Market Stats | OpenMarket；ATAS 流「流动性」 |  |  |
+| 深度曲线 | 待核对 | Depth Chart | order-flow-screener Market Depth（代码 reference） | 「市场深度」是 DOM 面板（竖直的盘口梯），这个叫深度曲线，名字不撞 |  |
 | 再平衡台 | 待核对 | Rebalance Desk（KATANA 自有） | — | KATANA 自有，无参照；英文用 Rebalance Desk |  |
 | 回测 | 待核对 | Backtest / Strategy Tester | OpenMarket Strategy Tester；TV 中文「策略测试器」待核对 |  |  |
 | 回放交易 | = | Replay Trading | TV Replay Trading；ATAS站「Market Replay (市场回放)」 |  |  |

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**New Depth Chart panel.** It plots the cumulative resting order volume on each side of the mid price: bids on the left, asks on the right, over the same price distance on both sides, with a right-hand volume scale. Hover the chart to read the price, its distance from the mid price in basis points and the cumulative volume up to that price. A footer row shows the bid volume, ask volume and bid/ask ratio within 10 bp and 25 bp of the mid price. Add it from the new-panel menu; it follows the linked instrument and shows an empty state when nothing is connected.'
+time: 2026-11-12T01:34:22.6830811+08:00
