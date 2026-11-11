@@ -52,7 +52,10 @@ export function CellView({
   }
   if (column.item === 'badge') {
     const tone = column.tones?.[text] ?? 'neutral'
-    return <td>{text ? linked(<span className={`kc-an-badge is-${tone}`}>{text}</span>) : '—'}</td>
+    // 颜色按原值查，字按 map 换（状态这类编号换成界面上的字）；没列的原样写。
+    return (
+      <td>{text ? linked(<span className={`kc-an-badge is-${tone}`}>{column.map?.[text] ?? text}</span>) : '—'}</td>
+    )
   }
   if (!column.format || column.format === 'text')
     return <td>{value === undefined || value === null ? '—' : linked(column.map?.[text] ?? text)}</td>

@@ -1,0 +1,613 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { i18n } from '../i18n/i18n'
+import type { AnalysisDefinition } from './definition'
+import type { BuiltInTool } from './tools'
+
+// A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
+// 数都来自本机服务登记的标准数据集（市场包 wire/cn/），连上「A 股公开数据」或任何提供同名数据集的源就能用，不写死哪一家；
+// 功能清单照 tick-stock-panel（看板、连板梯队、异动监控、复盘里的龙虎榜），交互与版式照我们自己的分析组件（表、分组列表、分布柱、时间流）。
+// 交易日绑联动组的 /tradeDate（没选是最近一个有数据的交易日）；点一行换联动组的品种，板块那一行换联动组的板块。
+// query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以这里的百分比列一律按小数写。
+// 文案走 Lingui（决策记录 0034）：定义在读的时候才造，名字和说明用当时的语言。
+
+const DATE = { date: { path: '/tradeDate' } }
+const query = (dataset: string | { path: string }, params?: Record<string, unknown>) => ({
+  call: 'query',
+  args: { dataset, ...(params ? { params } : {}) },
+})
+const field = (table: unknown, column: string) => ({ call: 'field', args: { table, column } })
+
+const sentimentOf = (params?: Record<string, unknown>) => query('cn.sentiment', params)
+
+/** 涨停 · 炸板 · 跌停三段的比例条（梯队和市场宽度都用）。 */
+const limitBar = (id: string, rows: unknown) => ({
+  id,
+  component: 'SegmentBar',
+  label: t`涨停 · 炸板 · 跌停`,
+  rows,
+  segments: [
+    { label: t`涨停`, field: 'limitUp', tone: 'up' },
+    { label: t`炸板`, field: 'broken', tone: 'warn' },
+    { label: t`跌停`, field: 'limitDown', tone: 'down' },
+  ],
+})
+
+// 一、涨停梯队：按连板数分组，组头写晋级 k/n；没接上的（炸板、跌停、没涨停）放组尾。
+function ladder(): AnalysisDefinition {
+  const sentiment = sentimentOf(DATE)
+  return {
+    title: t`涨停梯队`,
+    dataModel: { status: [] },
+    components: [
+      { id: 'root', component: 'Column', children: ['breadth', 'readouts', 'pills', 'list', 'note'] },
+      limitBar('breadth', sentiment),
+      { id: 'readouts', component: 'Row', children: ['height', 'seal', 'tier2', 'p12', 'p23'] },
+      {
+        id: 'height',
+        component: 'Readout',
+        label: t`最高板`,
+        value: field(sentiment, 'maxStreak'),
+        format: 'number',
+        digits: 0,
+        size: 'lg',
+      },
+      {
+        id: 'seal',
+        component: 'Readout',
+        label: t`封板率`,
+        value: field(sentiment, 'sealRate'),
+        format: 'percent',
+        digits: 1,
+        signed: false,
+      },
+      {
+        id: 'tier2',
+        component: 'Readout',
+        label: t`2 板及以上`,
+        value: field(sentiment, 'tier2Plus'),
+        format: 'number',
+        digits: 0,
+      },
+      {
+        id: 'p12',
+        component: 'Readout',
+        label: t`1 进 2 晋级率`,
+        value: field(sentiment, 'promote1to2'),
+        format: 'percent',
+        digits: 1,
+        signed: false,
+      },
+      {
+        id: 'p23',
+        component: 'Readout',
+        label: t`2 进 3 晋级率`,
+        value: field(sentiment, 'promote2to3'),
+        format: 'percent',
+        digits: 1,
+        signed: false,
+      },
+      {
+        id: 'pills',
+        component: 'FilterPills',
+        label: t`状态`,
+        value: { path: '/status' },
+        multiple: true,
+        options: [
+          { label: t`封住`, value: 'sealed' },
+          { label: t`炸板`, value: 'broken' },
+          { label: t`跌停`, value: 'limitDown' },
+          { label: t`没涨停`, value: 'missed' },
+        ],
+      },
+      {
+        id: 'list',
+        component: 'GroupedList',
+        rows: query('cn.ladder', DATE),
+        groupBy: 'tier',
+        // {value} 是组件自己换的占位符，不能进 Lingui 的消息（花括号会被当成它的变量）。
+        groupLabel: `{value} ${t`板`}`,
+        progress: { label: t`晋级`, done: 'tierPromoted', total: 'tierCandidates' },
+        mutedField: 'status',
+        mutedValues: ['broken', 'missed', 'limitDown'],
+        mutedLabel: t`没接上`,
+        filterField: 'status',
+        filterValues: { path: '/status' },
+        link: 'symbol',
+        empty: t`这一天没有涨停`,
+        columns: [
+          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+          { key: 'sealAmount', label: t`封单额`, format: 'compact' },
+          { key: 'breaks', label: t`开板`, format: 'number', digits: 0 },
+          { key: 'industry', label: t`行业`, format: 'text' },
+          {
+            key: 'status',
+            label: t`状态`,
+            item: 'badge',
+            tones: { sealed: 'up', broken: 'warn', missed: 'neutral', limitDown: 'down' },
+            map: { sealed: t`封住`, broken: t`炸板`, missed: t`没涨停`, limitDown: t`跌停` },
+          },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。`,
+      },
+    ],
+  }
+}
+
+// 二、涨停池：涨停、炸板、跌停、昨日涨停四张表，一个下拉切。四张表的列不全一样，这一张没有的列写「—」。
+function pools(): AnalysisDefinition {
+  return {
+    title: t`涨停池`,
+    dataModel: { params: { pool: 'cn.limitUp' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['pool', 'table', 'note'] },
+      {
+        id: 'pool',
+        component: 'Select',
+        label: t`池子`,
+        value: { path: '/params/pool' },
+        options: [
+          { value: 'cn.limitUp', label: t`涨停` },
+          { value: 'cn.broken', label: t`炸板` },
+          { value: 'cn.limitDown', label: t`跌停` },
+          { value: 'cn.prevLimitUp', label: t`昨日涨停` },
+        ],
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        rows: query({ path: '/params/pool' }, DATE),
+        link: 'symbol',
+        empty: t`这一天这个池子是空的`,
+        columns: [
+          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'price', label: t`现价`, format: 'price', signed: false },
+          { key: 'streak', label: t`连板`, format: 'number', digits: 0 },
+          { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+          { key: 'sealAmount', label: t`封单额`, format: 'compact' },
+          { key: 'breaks', label: t`开板`, format: 'number', digits: 0 },
+          { key: 'amount', label: t`成交额`, format: 'compact' },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'floatMarketCap', label: t`流通市值`, format: 'compact' },
+          { key: 'industry', label: t`行业`, format: 'text' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的，昨日涨停没有封单；没有的格子写「—」。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+// 三、龙虎榜：日榜按净买入从大到小；点一行换联动组的品种。席位另是一个工具（要先有品种），放在同一个联动组里跟着换。
+function dragonTiger(): AnalysisDefinition {
+  return {
+    title: t`龙虎榜`,
+    components: [
+      { id: 'root', component: 'Column', children: ['board', 'note'] },
+      {
+        id: 'board',
+        component: 'Table',
+        rows: query('cn.dragonTiger', DATE),
+        link: 'symbol',
+        sortBy: 'netBuyAmount',
+        descending: true,
+        empty: t`这一天没有票上榜`,
+        columns: [
+          { key: 'name', label: t`名称`, format: 'text' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+          { key: 'netBuyAmount', label: t`净买入`, format: 'compact', item: 'centerBar' },
+          { key: 'buyAmount', label: t`买入额`, format: 'compact' },
+          { key: 'sellAmount', label: t`卖出额`, format: 'compact' },
+          { key: 'netBuyRatio', label: t`净买占成交`, format: 'percent' },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'reason', label: t`上榜原因`, format: 'text' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+// 三之二、龙虎榜席位：联动组当前品种那一天的买入前五与卖出前五。要先有品种（面板的空态会说）。
+function dragonTigerSeats(): AnalysisDefinition {
+  return {
+    title: t`龙虎榜席位`,
+    components: [
+      { id: 'root', component: 'Column', children: ['seats', 'note'] },
+      {
+        id: 'seats',
+        component: 'Table',
+        rows: query('cn.dragonTigerSeats', { ...DATE, symbol: { path: '/symbol' } }),
+        empty: t`这只票这一天没有上榜`,
+        columns: [
+          {
+            key: 'side',
+            label: t`方向`,
+            item: 'badge',
+            tones: { buy: 'up', sell: 'down' },
+            map: { buy: t`买入榜`, sell: t`卖出榜` },
+          },
+          { key: 'rank', label: t`名次`, format: 'number', digits: 0 },
+          { key: 'seat', label: t`席位`, format: 'text' },
+          { key: 'buyAmount', label: t`买入额`, format: 'compact' },
+          { key: 'sellAmount', label: t`卖出额`, format: 'compact' },
+          { key: 'netAmount', label: t`净额`, format: 'compact', item: 'centerBar' },
+          { key: 'reason', label: t`上榜原因`, format: 'text' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+// 四、热门板块：概念或行业，按涨跌幅从高到低；点一行把板块名写进联动组的板块。
+function boards(): AnalysisDefinition {
+  return {
+    title: t`热门板块`,
+    dataModel: { params: { type: 'concept' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['type', 'table', 'note'] },
+      {
+        id: 'type',
+        component: 'Select',
+        label: t`板块类型`,
+        value: { path: '/params/type' },
+        options: [
+          { value: 'concept', label: t`概念` },
+          { value: 'industry', label: t`行业` },
+        ],
+      },
+      {
+        id: 'table',
+        component: 'Table',
+        rows: query('cn.boards', { type: { path: '/params/type' } }),
+        link: 'name',
+        linkAs: 'sector',
+        sortBy: 'changePercent',
+        descending: true,
+        limit: 200,
+        columns: [
+          { key: 'name', label: t`板块`, format: 'text' },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'rising', label: t`上涨家数`, format: 'number', digits: 0 },
+          { key: 'falling', label: t`下跌家数`, format: 'number', digits: 0 },
+          { key: 'leader', label: t`领涨股`, format: 'text' },
+          { key: 'leaderChangePercent', label: t`领涨股涨跌幅`, format: 'percent' },
+          { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+          { key: 'marketCap', label: t`总市值`, format: 'compact' },
+        ],
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+/** 情绪档位的英文键 → 界面上的字（transform 的表达式里现拼）。 */
+const levelText = () =>
+  `datum.emotionLabel === 'strong' ? '${t`强势`}' : datum.emotionLabel === 'warm' ? '${t`偏强`}' : datum.emotionLabel === 'neutral' ? '${t`震荡`}' : datum.emotionLabel === 'cold' ? '${t`偏弱`}' : datum.emotionLabel === 'frozen' ? '${t`弱势`}' : ''`
+
+// 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
+function breadth(): AnalysisDefinition {
+  const market = query('cn.breadth')
+  const sentiment = {
+    call: 'transform',
+    args: { input: sentimentOf(), steps: [{ calculate: levelText(), as: 'levelText' }] },
+  }
+  const dimension = (id: string, label: string, column: string) => ({
+    id,
+    component: 'Gauge',
+    label,
+    value: field(sentiment, column),
+    max: 100,
+    format: 'number',
+    digits: 0,
+  })
+  return {
+    title: t`市场宽度`,
+    components: [
+      {
+        id: 'root',
+        component: 'Column',
+        children: ['indices', 'counts', 'readouts', 'dist', 'limits', 'emotion', 'dimensions', 'note'],
+      },
+      {
+        id: 'indices',
+        component: 'Table',
+        rows: query('cn.indices'),
+        link: 'symbol',
+        columns: [
+          { key: 'name', label: t`指数`, format: 'text' },
+          { key: 'last', label: t`点位`, format: 'price', signed: false },
+          { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+          { key: 'amount', label: t`成交额`, format: 'compact' },
+        ],
+      },
+      {
+        id: 'counts',
+        component: 'SegmentBar',
+        label: t`上涨 · 平盘 · 下跌`,
+        rows: market,
+        segments: [
+          { label: t`上涨`, field: 'rising', tone: 'up' },
+          { label: t`平盘`, field: 'unchanged', tone: 'neutral' },
+          { label: t`下跌`, field: 'falling', tone: 'down' },
+        ],
+      },
+      { id: 'readouts', component: 'Row', children: ['amount', 'up', 'down'] },
+      {
+        id: 'amount',
+        component: 'Readout',
+        label: t`两市成交额（元）`,
+        value: field(market, 'amount'),
+        format: 'compact',
+        signed: false,
+        size: 'lg',
+      },
+      {
+        id: 'up',
+        component: 'Readout',
+        label: t`涨停家数`,
+        value: field(market, 'limitUp'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      {
+        id: 'down',
+        component: 'Readout',
+        label: t`跌停家数`,
+        value: field(market, 'limitDown'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      {
+        id: 'dist',
+        component: 'Histogram',
+        label: t`涨跌幅分布（家数）`,
+        rows: market,
+        buckets: [
+          { label: t`跌停`, field: 'limitDown', tone: 'down' },
+          { label: '<-7%', field: 'downOver7', tone: 'down' },
+          { label: '-7~-5%', field: 'down5To7', tone: 'down' },
+          { label: '-5~-3%', field: 'down3To5', tone: 'down' },
+          { label: '-3~0%', field: 'down0To3', tone: 'down' },
+          { label: t`平`, field: 'flat', tone: 'neutral' },
+          { label: '0~3%', field: 'up0To3', tone: 'up' },
+          { label: '3~5%', field: 'up3To5', tone: 'up' },
+          { label: '5~7%', field: 'up5To7', tone: 'up' },
+          { label: '>7%', field: 'upOver7', tone: 'up' },
+          { label: t`涨停`, field: 'limitUp', tone: 'up' },
+        ],
+      },
+      limitBar('limits', sentiment),
+      {
+        id: 'emotion',
+        component: 'Gauge',
+        label: t`情绪分（0 到 100）`,
+        value: field(sentiment, 'emotionScore'),
+        max: 100,
+        format: 'number',
+        digits: 0,
+        level: field(sentiment, 'levelText'),
+        note: t`六个维度的平均：70 以上强势、55 偏强、45 震荡、30 偏弱，再低是弱势。维度、区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。`,
+      },
+      {
+        id: 'dimensions',
+        component: 'Row',
+        children: ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline'],
+      },
+      dimension('dIndex', t`指数`, 'indexScore'),
+      dimension('dProfit', t`赚钱`, 'profitScore'),
+      dimension('dMoney', t`资金`, 'moneyScore'),
+      dimension('dSpeculation', t`投机`, 'speculationScore'),
+      dimension('dResilience', t`抗跌`, 'resilienceScore'),
+      dimension('dMainline', t`主线`, 'mainlineScore'),
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头一两分钟只有「投机」一维，总分是空的，取到后自己补上。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+/** 盘口异动的 22 类：名字照东方财富网页上的叫法；kind 是下拉里的四组。 */
+const changeTypes = (): readonly { id: string; name: string; kind: 'limit' | 'up' | 'down' | 'volume' }[] => [
+  { id: 'rocket_launch', name: t`火箭发射`, kind: 'up' },
+  { id: 'quick_rebound', name: t`快速反弹`, kind: 'up' },
+  { id: 'large_buy', name: t`大笔买入`, kind: 'volume' },
+  { id: 'limit_up_seal', name: t`封涨停板`, kind: 'limit' },
+  { id: 'limit_down_open', name: t`打开跌停板`, kind: 'limit' },
+  { id: 'big_buy_order', name: t`有大买盘`, kind: 'volume' },
+  { id: 'auction_up', name: t`竞价上涨`, kind: 'up' },
+  { id: 'high_open_5d', name: t`高开 5 日线`, kind: 'up' },
+  { id: 'gap_up', name: t`向上缺口`, kind: 'up' },
+  { id: 'high_60d', name: t`60 日新高`, kind: 'up' },
+  { id: 'surge_60d', name: t`60 日大幅上涨`, kind: 'up' },
+  { id: 'accelerate_down', name: t`加速下跌`, kind: 'down' },
+  { id: 'high_dive', name: t`高台跳水`, kind: 'down' },
+  { id: 'large_sell', name: t`大笔卖出`, kind: 'volume' },
+  { id: 'limit_down_seal', name: t`封跌停板`, kind: 'limit' },
+  { id: 'limit_up_open', name: t`打开涨停板`, kind: 'limit' },
+  { id: 'big_sell_order', name: t`有大卖盘`, kind: 'volume' },
+  { id: 'auction_down', name: t`竞价下跌`, kind: 'down' },
+  { id: 'low_open_5d', name: t`低开 5 日线`, kind: 'down' },
+  { id: 'gap_down', name: t`向下缺口`, kind: 'down' },
+  { id: 'low_60d', name: t`60 日新低`, kind: 'down' },
+  { id: 'drop_60d', name: t`60 日大幅下跌`, kind: 'down' },
+]
+
+/** 表达式有 500 个字符的上限（transform-steps.ts），22 类的名字一串三目写不下：分几步各查一段，查不到是空串，最后一步取第一个非空的。 */
+const NAME_CHUNK = 8
+
+/** 类型编号 → 名字的几步变换：n0、n1…各管一段，typeName 取查到的那个，都没查到（上游加了新类型）原样写编号。 */
+function typeNameSteps(): { calculate: string; as: string }[] {
+  const types = changeTypes()
+  const chunks = Array.from({ length: Math.ceil(types.length / NAME_CHUNK) }, (_, index) =>
+    types.slice(index * NAME_CHUNK, (index + 1) * NAME_CHUNK),
+  )
+  return [
+    ...chunks.map((chunk, index) => ({
+      calculate: chunk.reduceRight((rest, type) => `datum.type === '${type.id}' ? '${type.name}' : ${rest}`, "''"),
+      as: `n${index}`,
+    })),
+    { calculate: `${chunks.map((_, index) => `datum.n${index}`).join(' || ')} || datum.type`, as: 'typeName' },
+  ]
+}
+
+/** 类型编号 → 四组里的哪一组：在哪一组的编号清单里就是哪一组，都不在的是「跳水与新低」。 */
+function kindExpression(): string {
+  const ids = (kind: string) =>
+    ` ${changeTypes()
+      .filter((type) => type.kind === kind)
+      .map((type) => type.id)
+      .join(' ')} `
+  const within = (kind: string) => `indexof('${ids(kind)}', ' ' + datum.type + ' ') >= 0 ? '${kind}'`
+  return `${within('limit')} : ${within('volume')} : ${within('up')} : 'down'`
+}
+
+// 六、盘中异动：最近一个交易日的盘口异动，新的在上面，新来的一条短暂高亮；下拉按四组筛。
+function changes(): AnalysisDefinition {
+  return {
+    title: t`盘中异动`,
+    dataModel: { params: { kind: 'all' } },
+    components: [
+      { id: 'root', component: 'Column', children: ['kind', 'feed', 'note'] },
+      {
+        id: 'kind',
+        component: 'Select',
+        label: t`看哪一类`,
+        value: { path: '/params/kind' },
+        options: [
+          { value: 'all', label: t`全部` },
+          { value: 'limit', label: t`涨跌停（封板、开板）` },
+          { value: 'up', label: t`拉升与新高` },
+          { value: 'down', label: t`跳水与新低` },
+          { value: 'volume', label: t`大单` },
+        ],
+      },
+      {
+        id: 'feed',
+        component: 'Feed',
+        rows: {
+          call: 'transform',
+          args: {
+            input: query('cn.changes'),
+            params: { path: '/params' },
+            steps: [
+              { calculate: kindExpression(), as: 'kind' },
+              { filter: "kind === 'all' || datum.kind === kind" },
+              ...typeNameSteps(),
+            ],
+          },
+        },
+        timeField: 'time',
+        nameField: 'name',
+        typeField: 'typeName',
+        valueField: 'changePercent',
+        format: 'percent',
+        link: 'symbol',
+        limit: 200,
+      },
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。`,
+      },
+    ],
+  }
+}
+
+/** 定义里的字随界面语言变：按语言各缓存一份，同一语言里拿到的是同一个对象（同 tools.ts 的 perLocale）。 */
+function tool(id: string, name: () => string, description: () => string, build: () => AnalysisDefinition): BuiltInTool {
+  let cached: { locale: string; value: AnalysisDefinition } | null = null
+  return {
+    id,
+    get name() {
+      return name()
+    },
+    get description() {
+      return description()
+    },
+    get definition() {
+      if (cached?.locale !== i18n.locale) cached = { locale: i18n.locale, value: build() }
+      return cached.value
+    },
+  }
+}
+
+/** A 股的内置工具，按目录里「A 股」一组的次序。 */
+export const ashareTools: readonly BuiltInTool[] = [
+  tool(
+    'cn-market-breadth',
+    () => t`市场宽度`,
+    () => t`主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分`,
+    breadth,
+  ),
+  tool(
+    'cn-limit-ladder',
+    () => t`涨停梯队`,
+    () => t`按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率`,
+    ladder,
+  ),
+  tool(
+    'cn-limit-pools',
+    () => t`涨停池`,
+    () => t`涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动`,
+    pools,
+  ),
+  tool(
+    'cn-hot-boards',
+    () => t`热门板块`,
+    () => t`概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块`,
+    boards,
+  ),
+  tool(
+    'cn-market-changes',
+    () => t`盘中异动`,
+    () => t`最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛`,
+    changes,
+  ),
+  tool(
+    'cn-dragon-tiger',
+    () => t`龙虎榜`,
+    () => t`某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动`,
+    dragonTiger,
+  ),
+  tool(
+    'cn-dragon-tiger-seats',
+    () => t`龙虎榜席位`,
+    () => t`联动品种某个交易日的买入前五与卖出前五席位`,
+    dragonTigerSeats,
+  ),
+]

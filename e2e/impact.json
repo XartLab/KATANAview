@@ -77,7 +77,7 @@
     "e2e/object-tree.spec.ts"
   ],
   "src/agent/**": ["e2e/agent-*.spec.ts", "e2e/ask-agent.spec.ts", "e2e/alice-*.spec.ts", "e2e/cite.spec.ts"],
-  "src/analysis/**": ["e2e/analysis*.spec.ts"],
+  "src/analysis/**": ["e2e/analysis*.spec.ts", "e2e/ashare-tools.spec.ts"],
   "src/connections/**": [
     "e2e/connection*.spec.ts",
     "e2e/local-service.spec.ts",

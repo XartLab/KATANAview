@@ -156,7 +156,7 @@ const ColumnSchema = z
       .optional()
       .describe('徽标：值 → 颜色（neutral、up、down、warn），没列的值是 neutral'),
     max: z.number().positive().optional().describe('进度条的满格，默认 1'),
-    map: z.record(z.string(), z.string()).optional().describe('文字列取值 → 显示的字，如 { "high": "高" }'),
+    map: z.record(z.string(), z.string()).optional().describe('文字列、徽标取值 → 显示的字，如 { "high": "高" }'),
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),

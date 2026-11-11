@@ -11,6 +11,7 @@ import {
   parseDefinition,
   type AnalysisDefinition,
 } from './definition'
+import { ashareTools } from './ashare-tools'
 import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
@@ -804,6 +805,7 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
   },
   economicCalendarTool,
+  ...ashareTools,
 ]
 
 // ---- 我的工具（决策记录 0030 第 2 条，#445）----

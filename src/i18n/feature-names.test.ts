@@ -48,6 +48,7 @@ function slug(sourceName: string): string {
     面板: 'panels',
     终端: 'terminal',
     分析工具: 'analysis-tools',
+    'A 股': 'ashare',
     组合: 'portfolio',
     研究: 'research',
     量化: 'quant',

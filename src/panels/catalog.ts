@@ -123,8 +123,15 @@ const om = (kind: string, title: () => string, reference: string | (() => string
   item(kind, title, 'OpenMarket', reference, markets)
 const ours = (kind: string, title: () => string, reference: string | (() => string), markets?: MarketScope[]) =>
   item(kind, title, 'KATANA', reference, markets)
-const tool = (title: () => string, toolId: string, reference: string | (() => string)): CatalogEntry =>
-  item('analysis', title, 'KATANA', reference, undefined, toolId)
+const tool = (
+  title: () => string,
+  toolId: string,
+  reference: string | (() => string),
+  markets?: MarketScope[],
+): CatalogEntry => item('analysis', title, 'KATANA', reference, markets, toolId)
+/** A 股的内置工具（#448）：只在 A 股与跨市场的工作区出现；参照是 tick-stock-panel 的同名功能（只当功能清单，版式是我们自己的）。 */
+const cnTool = (title: () => string, toolId: string, reference: () => string): CatalogEntry =>
+  tool(title, toolId, reference, ['cn'])
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', () => i18n._({ id: 'panel.chart.title', message: '图表' }), 'Chart'),
@@ -225,7 +232,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     ],
   ),
   separator,
-  // 内置分析工具直接列在目录里（#445）；A 股的六个占位种类删了，六个工具由 #448 加进来（那时再开「A 股」一组）。
+  // 通用的内置分析工具直接列在目录里（#445）。
   group(
     () => i18n._({ id: 'panel.group.analysis-tools.title', message: '分析工具' }),
     [
@@ -315,6 +322,75 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.economic-calendar.reference',
             message: 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）',
+          }),
+      ),
+    ],
+  ),
+  // A 股的内置工具（#448）：数来自 A 股的标准数据集（连上「A 股公开数据」就有）。
+  group(
+    () => i18n._({ id: 'panel.group.ashare.title', message: 'A 股' }),
+    [
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-breadth.title', message: '市场宽度' }),
+        'cn-market-breadth',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-breadth.reference',
+            message: 'KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-ladder.title', message: '涨停梯队' }),
+        'cn-limit-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-ladder.reference',
+            message: 'KATANA 内置分析工具 · 按连板数分组的涨停股（功能参照 tick-stock-panel 连板梯队）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-pools.title', message: '涨停池' }),
+        'cn-limit-pools',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-pools.reference',
+            message: 'KATANA 内置分析工具 · 涨停、炸板、跌停、昨日涨停四个池子',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-hot-boards.title', message: '热门板块' }),
+        'cn-hot-boards',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-hot-boards.reference',
+            message: 'KATANA 内置分析工具 · 概念与行业板块按涨跌幅排（功能参照 tick-stock-panel 概念热度）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-changes.title', message: '盘中异动' }),
+        'cn-market-changes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-changes.reference',
+            message: 'KATANA 内置分析工具 · 封板、开板、拉升、跳水、大单的时间流（功能参照 tick-stock-panel 异动监控）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger.title', message: '龙虎榜' }),
+        'cn-dragon-tiger',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger.reference',
+            message: 'KATANA 内置分析工具 · 上榜股票按净买入排（功能参照 tick-stock-panel 复盘）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-seats.title', message: '龙虎榜席位' }),
+        'cn-dragon-tiger-seats',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-seats.reference',
+            message: 'KATANA 内置分析工具 · 联动品种的买卖前五席位（功能参照 tick-stock-panel 复盘）',
           }),
       ),
     ],

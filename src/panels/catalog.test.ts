@@ -52,11 +52,11 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 20 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 27 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 20])
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 27])
     // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(47)
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(54)
     expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(41)
   })
 
@@ -71,7 +71,8 @@ describe('新面板目录', () => {
     const cn = names(catalogFor('cn'))
     expect(cn).not.toContain('成交与强平')
     expect(cn).not.toContain('Hyperliquid 视图')
-    expect(cn).not.toContain('涨停梯队')
+    // A 股的内置工具（#448）在 A 股工作区里有。
+    expect(cn).toContain('涨停梯队')
   })
 
   it('加密工作区隐藏 A 股分组，跨市场显示全部', () => {

@@ -1540,6 +1540,10 @@ msgstr "1 hour"
 msgid "market.frame.label.Y"
 msgstr "1 year"
 
+#: src/analysis/ashare-tools.ts
+msgid "1 进 2 晋级率"
+msgstr "1→2 promotion rate"
+
 #: src/analysis/economic-calendar.ts
 msgid "14 天"
 msgstr "14 days"
@@ -1564,9 +1568,17 @@ msgstr "2 columns × 3 rows"
 msgid "2 列 × 4 行"
 msgstr "2 columns × 4 rows"
 
+#: src/analysis/ashare-tools.ts
+msgid "2 板及以上"
+msgstr "2+ boards"
+
 #: src/shell/LayoutMenu.tsx
 msgid "2 行"
 msgstr "2 rows"
+
+#: src/analysis/ashare-tools.ts
+msgid "2 进 3 晋级率"
+msgstr "2→3 promotion rate"
 
 #: src/shell/LayoutMenu.tsx
 msgid "2×2"
@@ -1654,6 +1666,22 @@ msgstr "6 columns"
 msgid "6 行"
 msgstr "6 rows"
 
+#: src/analysis/ashare-tools.ts
+msgid "60 日大幅上涨"
+msgstr "60-day surge"
+
+#: src/analysis/ashare-tools.ts
+msgid "60 日大幅下跌"
+msgstr "60-day slump"
+
+#: src/analysis/ashare-tools.ts
+msgid "60 日新低"
+msgstr "60-day low"
+
+#: src/analysis/ashare-tools.ts
+msgid "60 日新高"
+msgstr "60-day high"
+
 #: src/shell/LayoutMenu.tsx
 msgid "7 列"
 msgstr "7 columns"
@@ -1691,6 +1719,11 @@ msgstr "China A-shares"
 #: src/panels/catalog.ts
 msgid "market.scope.cn.name"
 msgstr "China A-shares"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.group.ashare.title"
+msgstr "A-shares"
 
 #: src/connections/dataset-names.ts
 msgid "A 股主要指数"
@@ -2067,13 +2100,48 @@ msgstr "KATANA Console version, copyright and source address."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger.reference"
+msgstr "KATANA built-in analysis tool · listed stocks ranked by net buying (features after tick-stock-panel Review)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-breadth.reference"
+msgstr "KATANA built-in analysis tool · major indices, advancers and decliners, change distribution, sentiment score (features after tick-stock-panel Dashboard)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.reference"
+msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives and block trades (features after tick-stock-panel Abnormal moves)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.reference"
 msgstr "KATANA built-in analysis tool · Position size from equity, risk percentage, entry price and stop price"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-ladder.reference"
+msgstr "KATANA built-in analysis tool · limit-up stocks grouped by consecutive boards (features after tick-stock-panel Limit ladder)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-hot-boards.reference"
+msgstr "KATANA built-in analysis tool · concept and industry sectors ranked by change (features after tick-stock-panel Concept heat)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-pools.reference"
+msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and previous limit-up pools"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
 msgstr "KATANA built-in analysis tool · Distribution of per-bar returns of the linked instrument"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seats.reference"
+msgstr "KATANA built-in analysis tool · top five buying and selling seats of the linked symbol (features after tick-stock-panel Review)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2784,6 +2852,10 @@ msgstr "Shanghai Stock Exchange"
 msgid "上方窗格占 {percent}%"
 msgstr "Top pane takes {percent}%"
 
+#: src/analysis/ashare-tools.ts
+msgid "上榜原因"
+msgstr "Listing reason"
+
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
 msgstr "Upper"
@@ -2796,13 +2868,22 @@ msgstr "The upper edge must be above the lower edge"
 msgid "上海"
 msgstr "Shanghai"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "上涨"
 msgstr "Up"
 
+#: src/analysis/ashare-tools.ts
+msgid "上涨 · 平盘 · 下跌"
+msgstr "Advancers · Unchanged · Decliners"
+
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "Up share"
+
+#: src/analysis/ashare-tools.ts
+msgid "上涨家数"
+msgstr "Advancers"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
@@ -2835,9 +2916,14 @@ msgstr "Order Ticket"
 msgid "下沿"
 msgstr "Lower"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "下跌"
 msgstr "Down"
+
+#: src/analysis/ashare-tools.ts
+msgid "下跌家数"
+msgstr "Decliners"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "下载"
@@ -3031,6 +3117,10 @@ msgstr "N/A"
 msgid "东京"
 msgstr "Tokyo"
 
+#: src/analysis/ashare-tools.ts
+msgid "两市成交额（元）"
+msgstr "Market turnover (CNY)"
+
 #: src/analysis/economic-calendar.ts
 msgctxt "重要度"
 msgid "中"
@@ -3049,9 +3139,17 @@ msgstr "The master key has the wrong length (32 bytes required)"
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/ashare-tools.ts
+msgid "主线"
+msgstr "Mainline"
+
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
 msgstr "Main menu"
+
+#: src/analysis/ashare-tools.ts
+msgid "主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分"
+msgstr "Major indices, advancers and decliners, the distribution of changes and market turnover, plus a six-dimension sentiment score"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -3071,6 +3169,14 @@ msgstr "Buy"
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "Buy"
+
+#: src/analysis/ashare-tools.ts
+msgid "买入榜"
+msgstr "Buy side"
+
+#: src/analysis/ashare-tools.ts
+msgid "买入额"
+msgstr "Buy value"
 
 #: src/analysis/economic-calendar.ts
 msgid "事件"
@@ -3502,6 +3608,10 @@ msgstr "Low"
 msgid "execution.direction.below"
 msgstr "below"
 
+#: src/analysis/ashare-tools.ts
+msgid "低开 5 日线"
+msgstr "Open below 5-day MA"
+
 #: src/connections/alice-sim.ts
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "You declined this read; the simulated agent no longer reads the watchlist."
@@ -3585,6 +3695,14 @@ msgstr "Change settings for the whole app; changes apply right away. Pick a page
 msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "Rename this panel; leave it empty to restore the default name."
+
+#: src/analysis/ashare-tools.ts
+msgid "偏弱"
+msgstr "Weak"
+
+#: src/analysis/ashare-tools.ts
+msgid "偏强"
+msgstr "Firm"
 
 #: src/ledger/csv.ts
 msgid "做市 / 吃单"
@@ -3732,6 +3850,7 @@ msgstr "All"
 msgid "ledger.filter.all"
 msgstr "All"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/economic-calendar.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -3798,6 +3917,10 @@ msgstr "Formula: combine instruments with ÷ − + ×"
 #: src/shell/ShellDialogs.tsx
 msgid "公式品种"
 msgstr "Formula instrument"
+
+#: src/analysis/ashare-tools.ts
+msgid "六个维度的平均：70 以上强势、55 偏强、45 震荡、30 偏弱，再低是弱势。维度、区间与档位是 tick-stock-panel 的出厂口径，不是我们的结论。"
+msgstr "The average of six dimensions: 70 and above is strong, 55 firm, 45 range-bound, 30 weak, lower is very weak. The dimensions, ranges and levels are tick-stock-panel factory defaults, not our conclusion."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -3989,6 +4112,10 @@ msgstr "Last"
 msgid "最近"
 msgstr "Recent"
 
+#: src/analysis/ashare-tools.ts
+msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
+msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "Recently handled"
@@ -4002,6 +4129,10 @@ msgctxt "headline"
 msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
 
+#: src/analysis/ashare-tools.ts
+msgid "最高板"
+msgstr "Highest board"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -4012,9 +4143,21 @@ msgstr "Decision Queue"
 msgid "execution.risk.cooldownNotOver"
 msgstr "The cooldown is not over yet"
 
+#: src/analysis/ashare-tools.ts
+msgid "净买入"
+msgstr "Net buy"
+
+#: src/analysis/ashare-tools.ts
+msgid "净买占成交"
+msgstr "Net buy / turnover"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.positionMode.net"
+msgstr "Net"
+
+#: src/analysis/ashare-tools.ts
+msgid "净额"
 msgstr "Net"
 
 #: src/shell/AppearanceSettingsPage.tsx
@@ -4356,6 +4499,10 @@ msgctxt "tooltip"
 msgid "加进列表 {0}"
 msgstr "Add {0} to the list"
 
+#: src/analysis/ashare-tools.ts
+msgid "加速下跌"
+msgstr "Accelerating decline"
+
 #: src/connections/agent-permissions.ts
 msgid "加面板、改设置 / 品种 / 列 / 图层"
 msgstr "Add panels; change settings / instruments / columns / layers"
@@ -4445,6 +4592,14 @@ msgstr "Sell"
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "Sell"
+
+#: src/analysis/ashare-tools.ts
+msgid "卖出榜"
+msgstr "Sell side"
+
+#: src/analysis/ashare-tools.ts
+msgid "卖出额"
+msgstr "Sell value"
 
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
@@ -4623,9 +4778,21 @@ msgstr "Another service process is holding this data directory, so this process 
 msgid "execution.engine.state.entriesStopped"
 msgstr "entries stopped"
 
+#: src/analysis/ashare-tools.ts
+msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
+
+#: src/analysis/ashare-tools.ts
+msgid "只列涨幅最高的 200 个板块。板块涨跌幅是东方财富板块指数的涨跌幅；领涨股上游只给名字，没有代码，所以点一行换的是联动组的板块，不是品种。只有当天的行情。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Only the 200 best-performing sectors. A sector change is the change of the Eastmoney sector index; the upstream gives only the name of the leader, not its code, so clicking a row switches the link group's sector, not the symbol. Today only. Data comes from Eastmoney public web endpoints, not an official API."
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "Only my edits"
+
+#: src/analysis/ashare-tools.ts
+msgid "只有当天的。上涨、平盘、下跌家数是沪深京三个综指的成分家数之和，跟涨跌幅分布的合计不是一个口径，两边各自原样给。情绪分要全市场五千多只票的快照，刚连上的头一两分钟只有「投机」一维，总分是空的，取到后自己补上。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr "Today only. Advancers, unchanged and decliners are the constituent counts of the Shanghai, Shenzhen and Beijing composite indices, a different basis from the distribution total; each is given as is. The sentiment score needs a snapshot of more than five thousand stocks: in the first minute or two after connecting only Speculation is available and the total is empty, then it fills in by itself. Indices and the distribution come from Tencent and Eastmoney public web endpoints, not an official API."
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -4811,6 +4978,10 @@ msgstr "Too many drawings combined to store"
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
 
+#: src/analysis/ashare-tools.ts
+msgid "同一只票一天有几条上榜原因就有几行。当天的榜北京时间 18:00 之后才有，之前不当成没人上榜。看席位：在同一个联动组里再开一个「龙虎榜席位」，点这里的一行它就跟着换。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "A stock has one row per listing reason on a day. Today's board is published after 18:00 Beijing time; before that it is not treated as empty. For seats, open a Dragon-tiger seats tool in the same link group and click a row here. Data comes from Eastmoney public web endpoints, not an official API."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -4847,6 +5018,11 @@ msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
 msgid "名字要是 1 到 64 个字"
 msgstr "Name must be 1 to 64 characters"
 
+#: src/analysis/ashare-tools.ts
+msgid "名次"
+msgstr "Rank"
+
+#: src/analysis/ashare-tools.ts
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
 msgstr "Description"
@@ -4859,6 +5035,14 @@ msgstr "Name"
 #: src/workspace/store.ts
 msgid "名称最多 64 字"
 msgstr "Name can be at most 64 characters"
+
+#: src/analysis/ashare-tools.ts
+msgid "向上缺口"
+msgstr "Gap up"
+
+#: src/analysis/ashare-tools.ts
+msgid "向下缺口"
+msgstr "Gap down"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4975,6 +5159,10 @@ msgstr "Instrument spec"
 #: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
 msgstr "Commodities"
+
+#: src/analysis/ashare-tools.ts
+msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的，昨日涨停没有封单；没有的格子写「—」。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "The four pools do not share all columns: the broken pool has no consecutive boards or seal value, the limit-down pool has no first-seal time, and previous limit-ups have no seal value; a missing cell shows \"—\". For previous limit-ups the change is today's performance. Data comes from Eastmoney public web endpoints, not an official API."
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -5433,6 +5621,10 @@ msgstr "extra {0}"
 msgid "ledger.side.long"
 msgstr "Long"
 
+#: src/analysis/ashare-tools.ts
+msgid "大单"
+msgstr "Block trades"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.commodities"
@@ -5441,6 +5633,14 @@ msgstr "Commodities"
 #: src/analysis/katana-catalog.tsx
 msgid "大小来自"
 msgstr "Size by"
+
+#: src/analysis/ashare-tools.ts
+msgid "大笔买入"
+msgstr "Large buy"
+
+#: src/analysis/ashare-tools.ts
+msgid "大笔卖出"
+msgstr "Large sell"
 
 #: src/analysis/economic-calendar.ts
 msgid "天数"
@@ -5644,6 +5844,30 @@ msgstr "Export config"
 #: src/shell/SymbolSearch.tsx
 msgid "导航"
 msgstr "Navigate"
+
+#: src/analysis/ashare-tools.ts
+msgid "封住"
+msgstr "Sealed"
+
+#: src/analysis/ashare-tools.ts
+msgid "封单额"
+msgstr "Seal value"
+
+#: src/analysis/ashare-tools.ts
+msgid "封板率"
+msgstr "Seal rate"
+
+#: src/analysis/ashare-tools.ts
+msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
+msgstr "Seal rate = limit-ups ÷ (limit-ups + broken). Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
+
+#: src/analysis/ashare-tools.ts
+msgid "封涨停板"
+msgstr "Limit-up sealed"
+
+#: src/analysis/ashare-tools.ts
+msgid "封跌停板"
+msgstr "Limit-down sealed"
 
 #: src/workspace/PaneFrame.tsx
 msgid "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
@@ -6234,6 +6458,12 @@ msgstr "market"
 msgid "市场"
 msgstr "Market"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-breadth.title"
+msgstr "Market breadth"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "市场宽度"
 msgstr "Market breadth"
@@ -6272,6 +6502,10 @@ msgctxt "tooltip"
 msgid "布局：多图排列"
 msgstr "Layout: multi-chart arrangements"
 
+#: src/analysis/ashare-tools.ts
+msgid "席位"
+msgstr "Seat"
+
 #: src/shell/MainMenu.tsx
 msgid "帮助"
 msgstr "Help"
@@ -6306,6 +6540,7 @@ msgstr "Move (%)"
 msgid "alerts.rule.moveBelowZero"
 msgstr "Amount must be greater than 0"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/katana-catalog.tsx
 msgid "平"
 msgstr "Flat"
@@ -6323,6 +6558,10 @@ msgstr "Closed {done}, {failed} not closed: {message}"
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
+
+#: src/analysis/ashare-tools.ts
+msgid "平盘"
+msgstr "Unchanged"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -6364,6 +6603,10 @@ msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "A demo in the dev build: replies follow a script, not a real model"
 
+#: src/analysis/ashare-tools.ts
+msgid "开板"
+msgstr "Opens"
+
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
 msgstr "Open account \"{name}\" ({currency})"
@@ -6401,6 +6644,10 @@ msgstr "The engine node stopped"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "The engine node stopped and exited; showing the last update"
 
+#: src/analysis/ashare-tools.ts
+msgid "弱势"
+msgstr "Very weak"
+
 #: src/analysis/tools.ts
 msgid "弱势低波动"
 msgstr "Weak, low volatility"
@@ -6413,6 +6660,10 @@ msgstr "Weak, high volatility"
 msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
+
+#: src/analysis/ashare-tools.ts
+msgid "强势"
+msgstr "Strong"
 
 #: src/analysis/tools.ts
 msgid "强势低波动"
@@ -6509,6 +6760,10 @@ msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 msgid "快速上手"
 msgstr "Quick start"
 
+#: src/analysis/ashare-tools.ts
+msgid "快速反弹"
+msgstr "Quick rebound"
+
 #: src/shell/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
 msgstr "How to create an API key on OKX"
@@ -6518,6 +6773,10 @@ msgstr "How to create an API key on OKX"
 #: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "Gross notional exposure"
+
+#: src/analysis/ashare-tools.ts
+msgid "总市值"
+msgstr "Market cap"
 
 #: src/shell/AccountSummary.tsx
 msgid "总权益（美元）"
@@ -6551,6 +6810,10 @@ msgctxt "tooltip"
 msgid "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
 msgstr "Tooltips and descriptions follow the interface language. When off, this group shows the Chinese original; everything else follows the current language"
 
+#: src/analysis/ashare-tools.ts
+msgid "情绪分（0 到 100）"
+msgstr "Sentiment score (0–100)"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.intents"
@@ -6578,6 +6841,10 @@ msgstr "The account of the trade does not exist"
 #: src/panels/catalog.ts
 msgid "panel.volumeStats.title"
 msgstr "Volume Stats"
+
+#: src/analysis/ashare-tools.ts
+msgid "成交额"
+msgstr "Turnover"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -6681,6 +6948,10 @@ msgstr "Open chart settings"
 msgid "打开时浏览器会问一次能不能发通知"
 msgstr "The browser asks once for permission when you turn this on"
 
+#: src/analysis/ashare-tools.ts
+msgid "打开涨停板"
+msgstr "Limit-up opened"
+
 #: src/shell/MainMenu.tsx
 msgid "打开菜单"
 msgstr "Open menu"
@@ -6702,6 +6973,10 @@ msgstr "Open row menu"
 #: src/shell/quick-search-model.ts
 msgid "打开设置"
 msgstr "Open settings"
+
+#: src/analysis/ashare-tools.ts
+msgid "打开跌停板"
+msgstr "Limit-down opened"
 
 #: src/shell/quick-search-model.ts
 msgid "打开连接"
@@ -6741,6 +7016,18 @@ msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
 msgstr "Send this text to your Agent. It must be able to run scripts in a browser, such as Claude Code, Codex or Cursor."
 
+#: src/analysis/ashare-tools.ts
+msgid "投机"
+msgstr "Speculation"
+
+#: src/analysis/ashare-tools.ts
+msgid "抗跌"
+msgstr "Resilience"
+
+#: src/analysis/ashare-tools.ts
+msgid "拉升与新高"
+msgstr "Spikes and new highs"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
 msgstr "Reject"
@@ -6777,6 +7064,7 @@ msgstr "Custom"
 msgid "market.category.indices"
 msgstr "Indices"
 
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "指数"
 msgstr "Indices"
@@ -6843,6 +7131,10 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
+#: src/analysis/ashare-tools.ts
+msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，没接上的放组尾；带封板率与晋级率"
+msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal time and opens; group headers show promoted k/n and stocks that failed to follow sit at the end; with seal and promotion rates"
+
 #: src/shell/ProviderCards.tsx
 msgid "按配置接"
 msgstr "From a config"
@@ -6858,6 +7150,10 @@ msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favor
 #: src/agent/ops.ts
 msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
+
+#: src/analysis/ashare-tools.ts
+msgid "换手"
+msgstr "Turnover rate"
 
 #: src/connections/connection-list.ts
 msgid "授权 Token"
@@ -7398,6 +7694,7 @@ msgstr "News"
 msgid "新面板"
 msgstr "New panel"
 
+#: src/analysis/ashare-tools.ts
 #: src/ledger/csv.ts
 msgid "方向"
 msgstr "Side"
@@ -7495,6 +7792,7 @@ msgstr "Times follow the display time zone. An actual above the forecast is colo
 msgid "昨天"
 msgstr "Yesterday"
 
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "Previous limit-ups"
@@ -7525,6 +7823,10 @@ msgstr "Show tool {id}"
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#: src/analysis/ashare-tools.ts
+msgid "晋级"
+msgstr "Promoted"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7558,6 +7860,14 @@ msgstr "months"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "{tooLong, plural, one {# translation} other {# translations}} longer than {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}; not saved."
+
+#: src/analysis/ashare-tools.ts
+msgid "有大买盘"
+msgstr "Big buy order"
+
+#: src/analysis/ashare-tools.ts
+msgid "有大卖盘"
+msgstr "Big sell order"
 
 #: src/connections/service-link-view.ts
 msgid "有数据源用到本机服务时才连"
@@ -7906,10 +8216,23 @@ msgstr "Source: {label}"
 msgid "ledger.account.badSource"
 msgstr "source is one of {list}"
 
+#: src/analysis/ashare-tools.ts
+msgid "板"
+msgstr "boards"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块"
 msgstr "Sector boards"
+
+#: src/analysis/ashare-tools.ts
+msgid "板块类型"
+msgstr "Sector type"
+
+#: src/analysis/ashare-tools.ts
+msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
+msgstr "Stocks listed on a trading day ranked by net buying: buy value, sell value, net buy over turnover and the listing reason; click a row to link"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
@@ -7996,6 +8319,14 @@ msgstr "The bridge is connected, but the QMT client is not (miniQMT is not runni
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "Inspect mode"
+
+#: src/analysis/ashare-tools.ts
+msgid "概念"
+msgstr "Concept"
+
+#: src/analysis/ashare-tools.ts
+msgid "概念或行业板块按涨跌幅排：涨跌家数、领涨股、换手，点一行联动板块"
+msgstr "Concept or industry sectors ranked by change: advancers and decliners, leader and turnover rate; click a row to link the sector"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -8306,6 +8637,10 @@ msgstr "Level {n} color"
 msgid "market.product.perp"
 msgstr "Perpetual"
 
+#: src/analysis/ashare-tools.ts
+msgid "池子"
+msgstr "Pool"
+
 #: src/shell/my-stuff.ts
 msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
 msgstr "Not deleted: every other workspace is open in another window, so this window cannot switch away"
@@ -8333,6 +8668,10 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "Not created: the browser storage could not be written (full or disabled). You can try again."
+
+#: src/analysis/ashare-tools.ts
+msgid "没接上"
+msgstr "Failed to follow"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8683,6 +9022,10 @@ msgstr "No connection provides dataset {dataset}"
 msgid "没有面板动作 {unknownType}"
 msgstr "No such panel action: {unknownType}"
 
+#: src/analysis/ashare-tools.ts
+msgid "没涨停"
+msgstr "No limit-up"
+
 #. placeholder {0}: result.message
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -8720,6 +9063,10 @@ msgstr "most volatile"
 msgid "panel.liquidityStats.title"
 msgstr "Liquidity Stats"
 
+#: src/analysis/ashare-tools.ts
+msgid "流通市值"
+msgstr "Float market cap"
+
 #: src/shell/ConnectionRow.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "测试"
@@ -8737,11 +9084,42 @@ msgstr "Test failed: {reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/analysis/ashare-tools.ts
+msgid "涨停"
+msgstr "Limit up"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停 · 炸板 · 跌停"
+msgstr "Limit-up · Broken · Limit-down"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停、炸板、跌停、昨日涨停四个池子，一个下拉切，点一行联动"
+msgstr "The limit-up, broken, limit-down and previous limit-up pools in one drop-down; click a row to link"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "Limit-up reasons"
 
+#: src/analysis/ashare-tools.ts
+msgid "涨停家数"
+msgstr "Limit-ups"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-ladder.title"
+msgstr "Limit-up ladder"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨停梯队"
+msgstr "Limit-up ladder"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-pools.title"
+msgstr "Limit-up pools"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停池"
@@ -8751,9 +9129,21 @@ msgstr "Limit-up pool"
 msgid "涨跌与成交额"
 msgstr "Change and turnover"
 
+#: src/analysis/ashare-tools.ts
+msgid "涨跌停（封板、开板）"
+msgstr "Limit moves (seals, opens)"
+
 #: src/connections/agent-trust.ts
 msgid "涨跌家数"
 msgstr "Market breadth"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌幅"
+msgstr "Change"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌幅分布（家数）"
+msgstr "Change distribution (stocks)"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -8873,6 +9263,14 @@ msgstr "Source fallback"
 msgid "源码"
 msgstr "Source"
 
+#: src/analysis/ashare-tools.ts
+msgid "火箭发射"
+msgstr "Rocket launch"
+
+#: src/analysis/ashare-tools.ts
+msgid "炸板"
+msgstr "Broken"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "炸板池"
@@ -8889,6 +9287,10 @@ msgstr "One click to connect"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "Click the water to feed the koi"
+
+#: src/analysis/ashare-tools.ts
+msgid "点位"
+msgstr "Level"
 
 #: src/connections/alice-sim.ts
 msgid "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
@@ -8921,6 +9323,15 @@ msgstr "Heatmap"
 msgid "hotkey.scope.heatmap"
 msgstr "Heatmap panel"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-hot-boards.title"
+msgstr "Hot sectors"
+
+#: src/analysis/ashare-tools.ts
+msgid "热门板块"
+msgstr "Hot sectors"
+
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
@@ -8946,6 +9357,7 @@ msgstr "Version mismatch"
 msgid "版权"
 msgstr "Copyright"
 
+#: src/analysis/ashare-tools.ts
 #: src/connections/connection-view.ts
 #: src/shell/ConnectionRow.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -8977,6 +9389,10 @@ msgstr "Proxy from environment variable {via}"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
 msgstr "Environment must be demo (simulated) or live"
+
+#: src/analysis/ashare-tools.ts
+msgid "现价"
+msgstr "Last"
 
 #. placeholder {0}: format(last, precision)
 #: src/shell/AlertDialog.tsx
@@ -9098,6 +9514,12 @@ msgstr "Percentage must be less than 100"
 msgid "的副本"
 msgstr "copy"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.title"
+msgstr "Intraday movers"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "Market changes"
@@ -9114,9 +9536,17 @@ msgstr "Direct"
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
 
+#: src/analysis/ashare-tools.ts
+msgid "看哪一类"
+msgstr "Kind"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
 msgstr "View full input"
+
+#: src/analysis/ashare-tools.ts
+msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
+msgstr "Shows the link group's current symbol: click a row in Dragon-tiger board, or pick a symbol on the toolbar. Each listing reason on the day has its own set of seats. The upstream does not name the institutions behind institutional seats. Data comes from Eastmoney public web endpoints, not an official API."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -9249,6 +9679,14 @@ msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day
 #: src/workspace/PaneFrame.tsx
 msgid "窗口菜单"
 msgstr "Pane menu"
+
+#: src/analysis/ashare-tools.ts
+msgid "竞价上涨"
+msgstr "Auction up"
+
+#: src/analysis/ashare-tools.ts
+msgid "竞价下跌"
+msgstr "Auction down"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "端口"
@@ -9635,6 +10073,10 @@ msgstr "Translate interface"
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
 msgstr "Per-bar returns come from the closes of the linked instrument's recent bars, counted in 30 bins. The percentile is the share of other returns below the latest closed bar's return. The bar still forming is excluded. The count is set in panel settings; pick the interval above."
 
+#: src/analysis/ashare-tools.ts
+msgid "联动品种某个交易日的买入前五与卖出前五席位"
+msgstr "The linked symbol's top five buying and selling seats on a trading day"
+
 #: src/analysis/tools.ts
 msgid "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
 msgstr "Per-bar return distribution for the linked instrument, marking where the latest close sits and the ±1 standard deviation band. The interval can be switched in the tool"
@@ -9838,6 +10280,10 @@ msgstr "Menus, buttons and labels follow the interface language. When off, this 
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.saveFailed"
 msgstr "Saving failed; this change did not take effect ({error})"
+
+#: src/analysis/ashare-tools.ts
+msgid "行业"
+msgstr "Industry"
 
 #: src/connections/connection-list.ts
 msgid "行情"
@@ -10407,6 +10853,14 @@ msgstr "Assets"
 msgid "market.query.legend.class"
 msgstr "Asset class"
 
+#: src/analysis/ashare-tools.ts
+msgid "资金"
+msgstr "Money"
+
+#: src/analysis/ashare-tools.ts
+msgid "赚钱"
+msgstr "Profit"
+
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
 msgstr "Trend"
@@ -10458,6 +10912,14 @@ msgstr "Footprint content: Volume"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "Footprint display: Delta profile"
+
+#: src/analysis/ashare-tools.ts
+msgid "跌停"
+msgstr "Limit down"
+
+#: src/analysis/ashare-tools.ts
+msgid "跌停家数"
+msgstr "Limit-downs"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -10522,6 +10984,10 @@ msgstr "All markets"
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "Skip to main content"
+
+#: src/analysis/ashare-tools.ts
+msgid "跳水与新低"
+msgstr "Dives and new lows"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10719,6 +11185,18 @@ msgstr "No connections yet"
 msgid "还没配置"
 msgstr "Not set up yet"
 
+#: src/analysis/ashare-tools.ts
+msgid "这一天没有涨停"
+msgstr "No limit-ups on this day"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天没有票上榜"
+msgstr "No stocks were listed on this day"
+
+#: src/analysis/ashare-tools.ts
+msgid "这一天这个池子是空的"
+msgstr "This pool is empty on this day"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
@@ -10898,6 +11376,10 @@ msgstr "The file has no trade IDs, so de-duplication relies on instrument, time,
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 msgstr "This file's language is {fileLanguage}, which is not the selected {locale}. Importing still works; make sure it is the right file before confirming."
+
+#: src/analysis/ashare-tools.ts
+msgid "这只票这一天没有上榜"
+msgstr "This stock was not listed on this day"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/master-key.ts
@@ -11223,6 +11705,10 @@ msgstr "Connection manager"
 msgid "连接要有名字"
 msgstr "A connection needs a name"
 
+#: src/analysis/ashare-tools.ts
+msgid "连板"
+msgstr "Streak"
+
 #: src/connections/dataset-names.ts
 msgid "连板天梯"
 msgstr "Limit-up ladder"
@@ -11502,6 +11988,10 @@ msgstr "Hide all drawings and indicators"
 msgid "隐藏工具 {id}"
 msgstr "Hide tool {id}"
 
+#: src/analysis/ashare-tools.ts
+msgid "震荡"
+msgstr "Range-bound"
+
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "Unofficial"
@@ -11557,6 +12047,14 @@ msgstr "Top gainer price"
 msgid "领涨的是 "
 msgstr "Top gainer is "
 
+#: src/analysis/ashare-tools.ts
+msgid "领涨股"
+msgstr "Leader"
+
+#: src/analysis/ashare-tools.ts
+msgid "领涨股涨跌幅"
+msgstr "Leader change"
+
 #: src/analysis/katana-catalog.tsx
 msgid "颜色来自"
 msgstr "Color by"
@@ -11609,6 +12107,10 @@ msgstr "Risk amount (USDT)"
 msgid "execution.risk.storageUnreadable"
 msgstr "The risk limit storage cannot be read"
 
+#: src/analysis/ashare-tools.ts
+msgid "首封"
+msgstr "First seal"
+
 #: src/time/zone.ts
 msgid "香港"
 msgstr "Hong Kong"
@@ -11623,6 +12125,14 @@ msgstr "High"
 msgid "execution.direction.above"
 msgstr "above"
 
+#: src/analysis/ashare-tools.ts
+msgid "高台跳水"
+msgstr "High dive"
+
+#: src/analysis/ashare-tools.ts
+msgid "高开 5 日线"
+msgstr "Open above 5-day MA"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "高级：数据来源优先级"
 msgstr "Advanced: data source priority"
@@ -11632,11 +12142,23 @@ msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger.title"
+msgstr "Dragon-tiger board"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜"
 msgstr "Dragon-tiger board"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
+msgstr "Dragon-tiger seats"
+
+#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
