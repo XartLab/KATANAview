@@ -36,10 +36,8 @@ import {
 } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, EASTMONEY_TOPIC_URL, sealTime, stockRef } from './pools.ts'
+import { closeOf, EASTMONEY_TOPIC_URL, EM_PUSH_TOKEN, sealTime, stockRef } from './pools.ts'
 
-/** 东方财富网页里写死的公开令牌（同 pools.ts），不是账户凭据。 */
-const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
 /** 单页上限与翻页上限（照 stock-sdk 的 STOCK_CHANGES_PAGE_SIZE、STOCK_CHANGES_MAX_PAGES）。 */
 export const CHANGES_PAGE_SIZE = 5000
 export const CHANGES_MAX_PAGES = 10
