@@ -91,7 +91,7 @@ const agentTool = {
       component: 'Readout',
       label: '24 小时涨跌',
       format: 'percent',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'change24h' } },
     },
   ],
 }
@@ -123,7 +123,11 @@ const moversTool = {
   title: 'Movers',
   components: [
     { id: 'root', component: 'Column', children: ['table'] },
-    { id: 'table', component: 'Table', rows: { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } } },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: { '@call': 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
+    },
   ],
 }
 
@@ -299,7 +303,7 @@ const headedTool = {
         { key: 'name', label: 'Name', format: 'text' },
         { key: 'last', label: 'Last', format: 'price' },
       ],
-      rows: { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
+      rows: { '@call': 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
     },
   ],
 }

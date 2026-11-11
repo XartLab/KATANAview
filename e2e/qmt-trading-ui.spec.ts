@@ -142,11 +142,7 @@ test('经界面：绑定 QMT、限价买入与撤单、再买成交、仓位更�
     .click()
   // A 股行情是另一个连接（公开数据，点一下就连）：从品种搜索里「无数据源，添加连接：A 股」进去
   await page.getByRole('button', { name: '无数据源，添加连接：A 股' }).click()
-  await page
-    .getByRole('dialog', { name: /连接/ })
-    .getByRole('button', { name: /^A 股/ })
-    .first()
-    .click()
+  await page.getByRole('dialog', { name: /连接/ }).getByRole('button', { name: /^A 股/ }).first().click()
   await page.keyboard.press('Escape')
   await chart
     .getByRole('button', { name: /选择品种/ })

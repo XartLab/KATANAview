@@ -468,8 +468,8 @@ msgid "{at}/tone：可用 {0}"
 msgstr "{at}/tone：可用 {0}"
 
 #: src/analysis/definition.ts
-msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgid "{at}/value：要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "{at}/value：要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
 
 #: src/analysis/tools.ts
 msgctxt "newdata"
@@ -896,20 +896,20 @@ msgid "{pointer}/cite：只写 true，来源由平台从产出这个数的 query
 msgstr "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
 
 #: src/analysis/definition.ts
-msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
-msgstr "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"@call\": \"stats\", \"args\": … } }"
+msgstr "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"@call\": \"stats\", \"args\": … } }"
 
 #: src/analysis/definition.ts
 msgid "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
 msgstr "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
 
 #: src/analysis/definition.ts
-msgid "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgid "{pointer}/data/{name}：要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "{pointer}/data/{name}：要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
 
 #: src/analysis/definition.ts
-msgid "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
-msgstr "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+msgid "{pointer}/params：写成 { \"@path\": \"/params\" }，输入控件的值才会进图"
+msgstr "{pointer}/params：写成 { \"@path\": \"/params\" }，输入控件的值才会进图"
 
 #: src/analysis/definition.ts
 msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
@@ -9401,23 +9401,23 @@ msgstr "组件 {0} 引用了不存在的子组件：{child}"
 #. placeholder {0}: item.id
 #. placeholder {1}: listOf(either, 'disjunction')
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
-msgstr "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"@call\": … }）"
+msgstr "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"@call\": … }）"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
+msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"@call\": … }），不能写死或绑到数据模型"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
-msgstr "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgid "组件 {0} 的 value 要绑到 { \"@path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgstr "组件 {0} 的 value 要绑到 { \"@path\": \"/params/名字\" }：输入控件的值写在 /params 下"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
-msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
-msgstr "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"@path\": \"/…\" }），别的组件按它筛"
+msgstr "组件 {0} 的 value 要绑到数据模型的路径（{ \"@path\": \"/…\" }），别的组件按它筛"
 
 #. placeholder {0}: item.id
 #. placeholder {1}: String(item.component)

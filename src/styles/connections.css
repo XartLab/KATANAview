@@ -375,6 +375,7 @@
   padding: var(--space-3);
 }
 .kc-conn-pick-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -391,10 +392,28 @@
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.06);
 }
-.kc-conn-pick-card b {
+.kc-conn-pick-hit {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-conn-pick-hit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.kc-conn-pick-hit:focus-visible {
+  outline: none;
+}
+.kc-conn-pick-card:has(.kc-conn-pick-hit:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 .kc-conn-pick-card small {
   color: var(--ink-300);

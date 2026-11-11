@@ -141,15 +141,9 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
   expect((await cellsOf(page, 0))[3]).toBe('9.40')
 
   // 点表头排序：升序、降序、第三次回到不排；排序写进面板设置
-  await page
-    .getByRole('columnheader', { name: /^余额/ })
-    .getByRole('button')
-    .click()
+  await page.getByRole('columnheader', { name: /^余额/ }).getByRole('button').click()
   await expect(page.getByRole('columnheader', { name: /^余额/ })).toHaveAttribute('aria-sort', 'ascending')
-  await page
-    .getByRole('columnheader', { name: /^余额/ })
-    .getByRole('button')
-    .click()
+  await page.getByRole('columnheader', { name: /^余额/ }).getByRole('button').click()
   await expect(page.getByRole('columnheader', { name: /^余额/ })).toHaveAttribute('aria-sort', 'descending')
   expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
     type: 'set',
@@ -254,10 +248,7 @@ test('trade-tables-trades: 新的在前、排序、点一行联动、复制与�
   await expect(page.getByRole('columnheader', { name: /时间/ })).toHaveAttribute('aria-sort', 'descending')
 
   // 按数量排：升序
-  await page
-    .getByRole('columnheader', { name: /数量/ })
-    .getByRole('button')
-    .click()
+  await page.getByRole('columnheader', { name: /数量/ }).getByRole('button').click()
   expect((await cellsOf(page, 2)).slice(3, 4)).toEqual(['2.000'])
 
   // 右键：底部灰字写 Id 与 Exec id；导出 CSV 下载的就是屏幕上的行

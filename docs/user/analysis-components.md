@@ -59,15 +59,15 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
   "components": [
     { "id": "root", "component": "Column", "children": ["px", "dist"] },
     { "id": "px", "component": "Readout", "label": "最新价", "size": "lg", "format": "price",
-      "value": { "call": "quote", "args": { "symbol": { "path": "/symbol" }, "field": "last" } } },
+      "value": { "@call": "quote", "args": { "symbol": { "@path": "/symbol" }, "field": "last" } } },
     { "id": "dist", "component": "Histogram", "label": "每根收益的分布", "signed": true, "format": "percent",
-      "values": { "call": "returns", "args": { "values": { "call": "closes", "args": { "symbol": { "path": "/symbol" }, "interval": { "path": "/interval" }, "count": { "path": "/count" } } } } } }
+      "values": { "@call": "returns", "args": { "values": { "@call": "closes", "args": { "symbol": { "@path": "/symbol" }, "interval": { "@path": "/interval" }, "count": { "@path": "/count" } } } } } }
   ]
 }
 ```
 
 - 组件平铺、按 `id` 引用，`id` 为 `root` 的是根。
-- 属性可以写字面量、数据路径（`{ "path": "/symbol" }`）或函数调用（`{ "call": "…", "args": { … } }`），函数调用可以套函数调用。
+- 属性可以写字面量、数据路径（`{ "@path": "/symbol" }`）或函数调用（`{ "@call": "…", "args": { … } }`），函数调用可以套函数调用。
 - 数据模型里放参数，不放数据。下面前四项由面板写，定义里写了也会被盖掉；`/params` 是输入控件的，定义只带默认值：
 
 | 路径 | 内容 |
@@ -78,7 +78,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `/count` | 设置里的根数 |
 | `/params/<名字>` | 工具自己的输入控件的值：定义的 `dataModel.params` 给默认值，用户改了存进面板设置 |
 | `/sector` | 联动组的板块（没选是空串）：在表里点一个题材时写进来，同组的分析组件一起换 |
-| `/tradeDate` | 联动组的交易日（`YYYY-MM-DD`，没选是 `null`）：工具条上选；`query` 的 `date` 绑它（`{ "path": "/tradeDate" }`），没选按数据集默认的最近一个交易日取 |
+| `/tradeDate` | 联动组的交易日（`YYYY-MM-DD`，没选是 `null`）：工具条上选；`query` 的 `date` 绑它（`{ "@path": "/tradeDate" }`），没选按数据集默认的最近一个交易日取 |
 
 渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
 
@@ -105,8 +105,8 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
 | `Plot` | `spec`、`data`、`params`（可选）、`label`（可选） | 图形语法视图，见下面「图、变换与输入控件」 |
-| `NumberInput` | `label`、`value`、`min`、`max`、`step`、`unit` | 数字框；`value` 绑 `{ "path": "/params/名字" }` |
-| `Select` | `label`、`value`、`options`（`value` 与 `label`） | 下拉；`value` 绑 `{ "path": "/params/名字" }` |
+| `NumberInput` | `label`、`value`、`min`、`max`、`step`、`unit` | 数字框；`value` 绑 `{ "@path": "/params/名字" }` |
+| `Select` | `label`、`value`、`options`（`value` 与 `label`） | 下拉；`value` 绑 `{ "@path": "/params/名字" }` |
 
 数字的写法（`format`）：`price` 价格（照大小给位数）、`percent` 百分比（值是小数，0.025 写成 +2.50%，默认带正负号并上色）、
 `number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）、`auto` 照大小挑（一百万以上紧凑写，以下按价格写）、
@@ -121,7 +121,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 组名用 `groupLabel` 模板（`{value}` 换成分组的值，如 `"{value}板"`）；`progress` 在标题行右边写一个进度，取组里第一行的两个字段
 （如「晋级 8/33」）。点标题行折叠。`mutedField` 是 `mutedValues` 里的值的行放到组尾、淡一些，前面一行小标题写 `mutedLabel`（如「没接上」）。
 
-**筛选药丸（`FilterPills`）。** 一排圆角小按钮，选中的白底。`value` 必须绑到数据模型的一个路径（如 `{ "path": "/status" }`，初值写在 `dataModel` 里），
+**筛选药丸（`FilterPills`）。** 一排圆角小按钮，选中的白底。`value` 必须绑到数据模型的一个路径（如 `{ "@path": "/status" }`，初值写在 `dataModel` 里），
 别的组件的 `filterValues` 绑同一个路径就跟着筛。默认单选，再点一下选中的回到全部；`multiple` 多选。药丸可以写死在 `options` 里，
 也可以从数据取（`rows` 加 `field`，每个不同的值一个，按出现次数从多到少）。
 
@@ -178,7 +178,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 **`transform`** 把别的函数的输出变成一张新表。`input` 是 `query` 的表、`stats` 的行，或 `closes` 这样的一列数（转成 `{ i, value }` 行，`i` 从 0 起）；
 `steps` 是 Vega-Lite 的 transform 数组，只许 `filter`、`calculate`、`aggregate`、`window`、`bin`、`timeUnit`、`fold`、`pivot`。
 表达式写 Vega 表达式（`datum.列名`），只许数学、字符串、日期、格式函数和 `if`；不许读别的数据集（`data()`）、取时钟（`now()`）、调方法（`datum.x.toFixed()`）。
-`params` 写 `{ "path": "/params" }`，输入控件的值就能在表达式里按名字用（`datum.value * risk`）。
+`params` 写 `{ "@path": "/params" }`，输入控件的值就能在表达式里按名字用（`datum.value * risk`）。
 
 **`Plot`** 的 `spec` 是 Vega-Lite 规格：`data` 只写 `{ "name": "…" }`，名字在 Plot 的 `data` 属性里映射到平台函数的输出：
 
@@ -186,12 +186,12 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 { "id": "plot", "component": "Plot",
   "spec": { "data": { "name": "rows" }, "mark": "point",
             "encoding": { "x": { "field": "change", "type": "quantitative" }, "y": { "field": "volatility", "type": "quantitative" } } },
-  "data": { "rows": { "call": "stats", "args": { "symbols": { "path": "/watchlist" }, "interval": { "path": "/interval" }, "count": { "path": "/count" } } } } }
+  "data": { "rows": { "@call": "stats", "args": { "symbols": { "@path": "/watchlist" }, "interval": { "@path": "/interval" }, "count": { "@path": "/count" } } } } }
 ```
 
 标记只许 `point`、`line`、`area`、`bar`、`rect`、`rule`、`tick`、`text`、`arc`、`boxplot`、`errorband`、`errorbar`；可以用 `layer`（最多 8 层）、`hconcat` / `vconcat` / `concat`、`facet`、`repeat`。
 一律拒绝（整份不画，报错带 JSON Pointer 路径）：写死的数据（`data.values`、`data.url`、`data.sequence`、`datasets`）、`image` 标记、`href`、`usermeta`、`config`、`background`、选择（`selection`、`params` 里的 `select`）、绑到页面控件的参数（`params` 里的 `bind`）。
-`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；只画水平网格，标记没有整体不透明度。
+`params` 只许 `name`、`value`、`expr`；Plot 的 `params` 属性写 `{ "@path": "/params" }` 后，规格里同名的参数跟着输入控件变。每个数据输入最多 5 万行。图用 canvas 画，颜色取自主题（前景、背景、网格、强调色，分类色用系列色），换主题时重画；只画水平网格，标记没有整体不透明度。
 
 **涨跌色与强调色**：主题里有一组具名色 `tone`，依次是 `up` 涨、`down` 跌、`accent` 强调（橙）、`muted` 弱化（次要灰），涨跌随市场的涨跌约定换。要让正的画成涨色、负的画成跌色，先在 `transform` 里算一列文字，再按它着色：
 
@@ -204,7 +204,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 
 **悬停提示**：在编码里写 `tooltip`（数组，每项 `field`、`title`、`format`），鼠标移到标记上就显示这一行的这些字段，格式照 `format` 写（如 `"+.2%"`）。提示用控制台自己的样式，不是浏览器的 title。
 
-**输入控件**（`NumberInput`、`Select`）的值写在数据模型的 `/params/<名字>`，默认值写在定义的 `dataModel.params` 里（定义只带默认值）。函数参数写 `{ "path": "/params/名字" }`，
+**输入控件**（`NumberInput`、`Select`）的值写在数据模型的 `/params/<名字>`，默认值写在定义的 `dataModel.params` 里（定义只带默认值）。函数参数写 `{ "@path": "/params/名字" }`，
 变换表达式按名字用，`Plot` 的 `params` 读整份 `/params`。用户改过的值存在面板的设置里（换工具时清掉），下次建工具时盖在默认值上。
 
 ## 函数

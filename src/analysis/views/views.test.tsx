@@ -124,7 +124,7 @@ describe('分析组件的画法', () => {
     expect(table).toContain('停在 14:32 · 上游格式变了，5 秒后重试')
     expect(table).toContain('<td>A</td>')
     const held = renderToStaticMarkup(
-      <ReadoutView label="涨幅" value={formatValue({ stale, value: 0.0312 }, 'percent')} />,
+      <ReadoutView label="涨幅" value={formatValue({ stale, held: 0.0312 }, 'percent')} />,
     )
     expect(held).toContain('+3.12%')
     expect(held).toContain('停在 14:32 · 上游格式变了')

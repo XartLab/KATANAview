@@ -423,7 +423,7 @@ describe('query：按数据集取表（#442）', () => {
     expect(run<unknown>(byName(fns, 'field'), { table: { rows }, column: 'last' })).toBe(12.5)
     expect(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' })).toEqual({
       stale,
-      value: 12.5,
+      held: 12.5,
     })
   })
 
@@ -436,7 +436,7 @@ describe('query：按数据集取表（#442）', () => {
     })
     const stale = { at: NOW, reason: serverProblem('上游格式变了') }
     const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
-    expect(held).toEqual({ stale, value: 'BTC' })
+    expect(held).toEqual({ stale, held: 'BTC' })
     run(byName(fns, 'link'), { symbol: held })
     expect(linked).toEqual(['BTC'])
   })

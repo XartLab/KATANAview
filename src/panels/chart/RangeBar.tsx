@@ -113,7 +113,8 @@ function AdjustToggle({ ctx }: { ctx: PanelContext }) {
       type="button"
       className="kc-range-btn kc-range-adj"
       aria-pressed={blocked === null && adjust !== 'none'}
-      aria-label={t`复权`}
+      // 名字里带上看得见的「ADJ」（WCAG 2.5.3 名字含可见字，axe 4.14 的 label-content-name-mismatch 查这条）。
+      aria-label={`${t`复权`} ADJ`}
       title={blocked ?? t(ADJUST_TITLES[adjust])}
       disabled={blocked !== null}
       onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}

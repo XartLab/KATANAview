@@ -64,7 +64,7 @@ export function agentParams(definition: AnalysisDefinition): { call: string; arg
     }
     if (typeof value !== 'object' || value === null) return
     const record = value as Record<string, unknown>
-    if (typeof record.call === 'string' && typeof record.args === 'object' && record.args !== null) {
+    if (typeof record['@call'] === 'string' && typeof record.args === 'object' && record.args !== null) {
       for (const [arg, given] of Object.entries(record.args as Record<string, unknown>)) {
         const literal =
           typeof given === 'string' || typeof given === 'number' || typeof given === 'boolean'
@@ -72,10 +72,10 @@ export function agentParams(definition: AnalysisDefinition): { call: string; arg
             : Array.isArray(given) && given.every((item) => typeof item === 'string' || typeof item === 'number')
               ? given.join(', ')
               : null
-        const key = `${record.call}.${arg}=${literal}`
+        const key = `${record['@call']}.${arg}=${literal}`
         if (literal !== null && !seen.has(key)) {
           seen.add(key)
-          out.push({ call: record.call, arg, value: literal })
+          out.push({ call: record['@call'], arg, value: literal })
         }
       }
     }
@@ -92,7 +92,7 @@ export function usedFunctions(definition: AnalysisDefinition): string[] {
     if (Array.isArray(value)) for (const item of value) walk(item)
     else if (typeof value === 'object' && value !== null) {
       const record = value as Record<string, unknown>
-      if (typeof record.call === 'string') names.add(record.call)
+      if (typeof record['@call'] === 'string') names.add(record['@call'])
       for (const item of Object.values(record)) walk(item)
     }
   }

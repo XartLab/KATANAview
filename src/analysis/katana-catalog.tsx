@@ -183,7 +183,7 @@ const tableProps = {
   empty: DynamicStringSchema.optional().describe('没有行时表身写的话'),
   filterField: z.string().optional().describe('按哪个字段筛（配 FilterPills 用）'),
   filterValues: DynamicStringListSchema.optional().describe(
-    '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "path": "/status" }），空的不筛',
+    '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "@path": "/status" }），空的不筛',
   ),
 }
 
@@ -221,7 +221,7 @@ const FilterPillsApi = {
     .object({
       label: z.string().describe('这一排药丸筛的是什么（读屏用）'),
       value: DynamicStringListSchema.describe(
-        '选中的值：绑到数据模型的一个路径（{ "path": "/status" }），别的组件按它筛',
+        '选中的值：绑到数据模型的一个路径（{ "@path": "/status" }），别的组件按它筛',
       ),
       options: z
         .array(z.object({ label: z.string(), value: z.string() }).strict())
@@ -448,7 +448,7 @@ const PlotApi = {
       // 整个对象按动态值解析（A2UI 不展开 record 里的函数调用）：{ 规格里的 data.name: 平台函数的调用 }。
       data: DynamicValueSchema.describe('规格里的 data.name → 平台函数的输出（stats、query、transform、closes）'),
       params: DynamicValueSchema.optional().describe(
-        '写 { "path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
+        '写 { "@path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
       ),
       label: DynamicStringSchema.optional().describe('给读屏用的图名'),
     })
@@ -461,7 +461,7 @@ const NumberInputApi = {
     .object({
       label: DynamicStringSchema.describe('名字，写清单位'),
       value: DynamicNumberSchema.describe(
-        '绑到 { "path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
+        '绑到 { "@path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
       ),
       min: z.number().optional(),
       max: z.number().optional(),
@@ -477,7 +477,7 @@ const SelectApi = {
     .object({
       label: DynamicStringSchema.describe('名字'),
       value: DynamicStringSchema.describe(
-        '绑到 { "path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
+        '绑到 { "@path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
       ),
       options: z
         .array(z.object({ value: z.string().max(64), label: z.string().max(64) }).strict())
@@ -932,5 +932,5 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
   ]
-  return new Catalog(CATALOG_ID, 'v1.0', components, createFunctions(env))
+  return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }

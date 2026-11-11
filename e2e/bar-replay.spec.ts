@@ -528,9 +528,7 @@ test('全部图表时继续：每张参与的图都换回当时的品种与周�
     settings: { timeframe: 'H1' },
   })
   await enter(page)
-  await bar(page)
-    .getByRole('button', { name: /^继续/ })
-    .click()
+  await bar(page).getByRole('button', { name: /^继续/ }).click()
   await expect(state(page)).toHaveText('已暂停')
   expect(await page.evaluate(() => window.panelHarness.widget('harness2'))).toMatchObject({
     symbol: SIM1,

@@ -31,7 +31,7 @@ import { checkSteps } from './transform-steps'
 // - 还没到时值是 undefined，组件显示「—」；没连接、取不到时值里带原因（format.ts 的 Unavailable，#442），读数与表格照原样写原因。
 //   不拿样本数据填（决策记录 0005）。计算函数的输入里有原因就原样往下传，读数写的是源头的原因。
 // - 比例一律是小数（0.025 是 2.5%），读数按「百分比」格式显示时再乘 100。
-// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
+// - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ '@path': '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
 /** 联动组的通道（#444）：品种是面板实例上的，同组所有面板都跟；板块、交易日是带同步的设置，同组的分析组件跟。 */
@@ -164,11 +164,11 @@ function ratioRow(row: DatasetRow, fields: readonly DatasetField[]): DatasetRow 
 }
 
 /**
- * field 在表停住时给的是 { stale, value }（读数、标题句要用 stale 写原因）。拿它当参数的计算函数只要里面的值，
+ * field 在表停住时给的是 { stale, held }（读数、标题句要用 stale 写原因）。拿它当参数的计算函数只要里面的值，
  * 在参数解析这一层统一拆开，免得每个函数各拆一次、漏拆的算出 NaN（决策记录 0037）。
  */
 const unwrapStale = (args: Record<string, unknown>): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(args).map(([key, value]) => [key, isStaleValue(value) ? value.value : value]))
+  Object.fromEntries(Object.entries(args).map(([key, value]) => [key, isStaleValue(value) ? value.held : value]))
 
 export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
   return buildFunctions(env).map((fn) => ({
@@ -395,7 +395,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'query',
       returnType: 'object',
       description:
-        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
+        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "@path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
       schema: z.object({ dataset: DynamicStringSchema, params: DynamicValueSchema.optional() }),
     },
     (args, _context, abort) => {
@@ -489,7 +489,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'transform',
       returnType: 'object',
       description:
-        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
+        '表进表出的变换：input 是别的函数的输出（query 的表、stats 的行，或 closes 这样的一列数——转成 { i, value } 行）；steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot。表达式写 datum.列名，只许数学、字符串、日期函数和 if。params 写 { "@path": "/params" }，表达式里按名字用输入控件的值。结果给 Table、Plot、field 用。',
       schema: z.object({
         input: DynamicValueSchema.optional(),
         steps: DynamicValueSchema.optional(),
@@ -554,7 +554,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const found = typeof value === 'number' || typeof value === 'string' ? value : null
       // 表是停住的（最后一次的结果）：值照旧给，另带停在什么时候和原因，读数只在这一个读数上写（决策记录 0037）。
       const stale = staleOf(args.table)
-      return absent(stale && found !== null ? ({ stale, value: found } as unknown as number) : found)
+      return absent(stale && found !== null ? ({ stale, held: found } as unknown as number) : found)
     },
   )
 

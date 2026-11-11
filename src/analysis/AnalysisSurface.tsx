@@ -107,7 +107,7 @@ export function AnalysisSurface({
       [createKatanaCatalog({ ...env, record: log.record, fetching: createFetchRegistry() })],
       undefined,
       {
-        version: 'v1.0',
+        version: '1.0',
       },
     )
     const id = `analysis-${++nextSurface}`
@@ -131,7 +131,7 @@ export function AnalysisSurface({
     try {
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: id,
             catalogId: CATALOG_ID,
@@ -150,6 +150,8 @@ export function AnalysisSurface({
     const paramsSubscription = surface?.dataModel.subscribe<Record<string, unknown>>('/params', (value) => {
       const json = JSON.stringify(value ?? {})
       if (json === lastParams) return
+      // 这个变量是 effect 或渲染里自己声明的局部量，不是 props / state；react/immutability 把它当成「渲染后重赋值」（oxlint 1.x 新规则的误报）。
+      // oxlint-disable-next-line react/immutability
       lastParams = json
       changed(value ?? {})
     })
@@ -159,7 +161,7 @@ export function AnalysisSurface({
     return () => {
       subscription?.unsubscribe()
       paramsSubscription?.unsubscribe()
-      if (surface) processor.processMessages([{ version: 'v1.0', deleteSurface: { surfaceId: id } }])
+      if (surface) processor.processMessages([{ version: '1.0', deleteSurface: { surfaceId: id } }])
     }
   }, [check, definition, env])
 
@@ -172,7 +174,7 @@ export function AnalysisSurface({
       written.current.set(key, json)
       try {
         live.processor.processMessages([
-          { version: 'v1.0', updateDataModel: { surfaceId: surface.id, path: `/${key}`, value: value ?? null } },
+          { version: '1.0', updateDataModel: { surfaceId: surface.id, path: `/${key}`, value: value ?? null } },
         ])
       } catch {
         /* 写宿主数据不会不合规；万一出错，下次变了再写 */

@@ -17,7 +17,7 @@ const definition = {
   name: 't',
   components: [
     { id: 'root', component: 'Column', children: ['a'] },
-    { id: 'a', component: 'Stat', label: '涨停数', value: { call: 'query', args: { dataset: 'cn.sentiment' } } },
+    { id: 'a', component: 'Stat', label: '涨停数', value: { '@call': 'query', args: { dataset: 'cn.sentiment' } } },
   ],
 } as unknown as AnalysisDefinition
 const render = (log: ReturnType<typeof createRawLog>) =>

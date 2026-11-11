@@ -33,17 +33,19 @@ export function ProviderCards({
   return (
     <div className="kc-conn-pick" role="group" aria-label={t`选一个提供方`}>
       {cards.map((card) => (
-        <button
-          type="button"
-          key={card.id}
-          className="kc-conn-pick-card"
-          aria-label={card.title}
-          aria-describedby={`${id}-${card.id}`}
-          onClick={() => onPick(card.id)}
-        >
-          <b>{card.title}</b>
+        // 按钮只装名字，提示放在按钮外当描述：名字要含按钮里看得见的全部字（WCAG 2.5.3，axe 4.14 的
+        // label-content-name-mismatch），提示进了按钮名字就变长。按钮的 ::after 铺满卡片，整张卡照样能点。
+        <div key={card.id} className="kc-conn-pick-card">
+          <button
+            type="button"
+            className="kc-conn-pick-hit"
+            aria-describedby={`${id}-${card.id}`}
+            onClick={() => onPick(card.id)}
+          >
+            {card.title}
+          </button>
           <small id={`${id}-${card.id}`}>{card.hint}</small>
-        </button>
+        </div>
       ))}
       <div className="kc-conn-pick-foot">
         <Button size="sm" onClick={onCancel}>

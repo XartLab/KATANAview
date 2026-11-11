@@ -17,8 +17,11 @@ export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: bool
  * 表格在表上面写「停在 14:32 · 原因」，读数只在这一个读数上写；没停住的照常。
  */
 export type Stale = { at: number; reason: Problem }
-/** field 从停住的表里取出的值：值还是最后一次的，另带停住的说明。 */
-export type StaleValue = { stale: Stale; value: unknown }
+/**
+ * field 从停住的表里取出的值：值还是最后一次的，另带停住的说明。
+ * 键不叫 value：@a2ui/web_core 0.15 的 isSignal 把任何带 value 键的对象当 Signal 拆开，stale 就丢了（2026-11-09 e2e 抓到）。
+ */
+export type StaleValue = { stale: Stale; held: unknown }
 /** 取表函数的结果（query）带着的停住说明；没有或形状不对是 null。 */
 export const staleOf = (table: unknown): Stale | null => {
   const stale = (table as { stale?: Partial<Stale> } | null | undefined)?.stale
@@ -27,7 +30,7 @@ export const staleOf = (table: unknown): Stale | null => {
     : null
 }
 export const isStaleValue = (value: unknown): value is StaleValue =>
-  typeof value === 'object' && value !== null && 'stale' in value && 'value' in value
+  typeof value === 'object' && value !== null && 'stale' in value && 'held' in value
 
 /**
  * 取不到的值（#442）：平台函数把原因放进值里（例如上游超时、非交易日、没有连接），读数与表格照原样显示原因，不写「—」。
@@ -77,7 +80,7 @@ export function formatValue(
   { digits, signed: withSign }: { digits?: number; signed?: boolean } = {},
 ): Formatted {
   if (isStaleValue(value))
-    return { ...formatValue(value.value, format, { digits, signed: withSign }), stale: value.stale }
+    return { ...formatValue(value.held, format, { digits, signed: withSign }), stale: value.stale }
   if (isUnavailable(value)) return { text: renderProblem(value.unavailable, i18n), unavailable: true }
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
   if (format === 'time') return { text: formatTime(value) }
@@ -100,7 +103,7 @@ export function formatValue(
 /** 当文字写：字符串原样，数与布尔转成字，对象写成 JSON（不出现 [object Object]），没有值是空串。 */
 export function plainText(value: unknown): string {
   if (value === undefined || value === null) return ''
-  if (isStaleValue(value)) return plainText(value.value)
+  if (isStaleValue(value)) return plainText(value.held)
   if (isUnavailable(value)) return renderProblem(value.unavailable, i18n)
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)

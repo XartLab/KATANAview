@@ -15,7 +15,7 @@ function tag(value: unknown, next: () => string, keys: string[]): unknown {
   if (!isRecord(value)) return value
   const out: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(value)) out[key] = tag(item, next, keys)
-  if (value.call === 'field') {
+  if (value['@call'] === 'field') {
     const key = next()
     keys.push(key)
     out.args = { ...(isRecord(out.args) ? out.args : {}), cite: key }
@@ -36,7 +36,7 @@ export function wireCites(components: readonly AnalysisComponent[]): Wired {
     const source = item.component === 'Headline' ? 'parts' : 'value'
     const tagged = tag(item[source], next, keys)
     allKeys.push(...keys)
-    return { ...item, [source]: tagged, cite: keys.map((key) => ({ path: `/cite/${key}` })) }
+    return { ...item, [source]: tagged, cite: keys.map((key) => ({ '@path': `/cite/${key}` })) }
   })
   return { components: wired, keys: allKeys }
 }
@@ -54,6 +54,6 @@ export function sourceTableDefinition(
   if (Object.keys(params).length > 0) args.params = params
   return {
     title,
-    components: [{ id: 'root', component: 'Table', rows: { call: 'query', args } }],
+    components: [{ id: 'root', component: 'Table', rows: { '@call': 'query', args } }],
   }
 }

@@ -448,8 +448,6 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       const target = (cursor !== null ? document.getElementById(rowId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
       keyboardMenu.current = true
-      // 这是按键处理里，不在渲染里：React Compiler 在这个组件里把它当成渲染时调用（加了 Alt+↑↓ 之后才报，误报）。
-      // oxlint-disable-next-line react/purity
       menuKeyAt.current = performance.now()
       target.dispatchEvent(
         new globalThis.MouseEvent('contextmenu', {
@@ -878,6 +876,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               section={group.section}
               total={group.total}
               average={group.average}
+              // 这个变量是 effect 或渲染里自己声明的局部量，不是 props / state；react/immutability 把它当成「渲染后重赋值」（oxlint 1.x 新规则的误报）。
+              // oxlint-disable-next-line react/immutability
               rowIndex={++rowIndex}
               columns={columns.map((column) => column.id)}
               editing={editing === group.section.id}

@@ -24,7 +24,7 @@ function render(settings: Settings, adjustable: boolean, layers: unknown[] = [])
   )
 }
 
-const adjButton = (html: string) => /<button[^>]*aria-label="复权"[^>]*>ADJ<\/button>/.exec(html)?.[0] ?? null
+const adjButton = (html: string) => /<button[^>]*aria-label="复权 ADJ"[^>]*>ADJ<\/button>/.exec(html)?.[0] ?? null
 
 beforeAll(() => activateLocale('zh-CN'))
 

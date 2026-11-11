@@ -35,7 +35,7 @@ function definition(): AnalysisDefinition {
         id: 'back',
         component: 'Select',
         label: t`起点`,
-        value: { path: '/params/back' },
+        value: { '@path': '/params/back' },
         options: options([
           ['0', t`今天`],
           ['1', t`昨天`],
@@ -47,7 +47,7 @@ function definition(): AnalysisDefinition {
         id: 'days',
         component: 'Select',
         label: t`天数`,
-        value: { path: '/params/days' },
+        value: { '@path': '/params/days' },
         options: options([
           ['1', t`1 天`],
           ['3', t`3 天`],
@@ -59,14 +59,14 @@ function definition(): AnalysisDefinition {
         id: 'country',
         component: 'Select',
         label: t`国家/地区`,
-        value: { path: '/params/country' },
+        value: { '@path': '/params/country' },
         options: [{ value: '', label: t`全部` }, ...REGIONS.map((code) => ({ value: code, label: regionName(code) }))],
       },
       {
         id: 'importance',
         component: 'Select',
         label: t`重要度`,
-        value: { path: '/params/importance' },
+        value: { '@path': '/params/importance' },
         options: options([
           ['low', t`全部`],
           ['medium', t`中及以上`],
@@ -76,7 +76,7 @@ function definition(): AnalysisDefinition {
       {
         id: 'table',
         component: 'Table',
-        rows: { call: 'query', args: { dataset: 'macro.calendar', params: { path: '/params' } } },
+        rows: { '@call': 'query', args: { dataset: 'macro.calendar', params: { '@path': '/params' } } },
         sortBy: 'time',
         groupBy: 'time',
         empty: t`这个范围里没有符合条件的事件`,

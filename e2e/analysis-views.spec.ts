@@ -7,8 +7,8 @@ import { openPanel, setTime } from './support'
 // 数取服务测试车道里的模拟 A 股涨停池（连板梯队、市场情绪），2026-09-30 这个交易日；换石墨主题后看得见的底色要变（不比截图）。
 
 const DATE = { date: '2026-09-30' }
-const ladder = { call: 'query', args: { dataset: 'cn.ladder', params: DATE } }
-const sentiment = { call: 'query', args: { dataset: 'cn.sentiment', params: DATE } }
+const ladder = { '@call': 'query', args: { dataset: 'cn.ladder', params: DATE } }
+const sentiment = { '@call': 'query', args: { dataset: 'cn.sentiment', params: DATE } }
 
 const tool = {
   title: 'Ladder',
@@ -30,7 +30,7 @@ const tool = {
       id: 'gauge',
       component: 'Gauge',
       label: '投机分',
-      value: { call: 'field', args: { table: sentiment, column: 'speculationScore' } },
+      value: { '@call': 'field', args: { table: sentiment, column: 'speculationScore' } },
       max: 100,
       digits: 0,
       note: '照 TSP 的情绪分：只有涨停四池时只算投机这一维。',
@@ -39,7 +39,7 @@ const tool = {
       id: 'pills',
       component: 'FilterPills',
       label: '状态',
-      value: { path: '/status' },
+      value: { '@path': '/status' },
       options: [
         { label: '封住', value: 'sealed' },
         { label: '炸板', value: 'broken' },
@@ -57,7 +57,7 @@ const tool = {
       mutedValues: ['broken', 'missed', 'limitDown'],
       mutedLabel: '没接上',
       filterField: 'status',
-      filterValues: { path: '/status' },
+      filterValues: { '@path': '/status' },
       link: 'symbol',
       columns: [
         { key: 'name', label: '名称', format: 'text' },
@@ -75,7 +75,7 @@ const tool = {
   ],
 }
 
-const limitUp = { call: 'query', args: { dataset: 'cn.limitUp', params: DATE } }
+const limitUp = { '@call': 'query', args: { dataset: 'cn.limitUp', params: DATE } }
 
 const market = {
   title: 'Market',
@@ -263,7 +263,7 @@ test('analysis-views-structure', async ({ page }) => {
 
 // 时间流中途来新的一条（#443）：模拟盘口异动按时刻放出，2026-09-30（交易日）北京时间 10:20 有四条；拨到 10:41，
 // 下一次重取（30 秒一次）后 10:40:30 那条冲高回落出现在最上面、高亮，1.5 秒后高亮撤掉。第一次画出来的四条不高亮。
-const changes = { call: 'query', args: { dataset: 'cn.changes' } }
+const changes = { '@call': 'query', args: { dataset: 'cn.changes' } }
 const feed = {
   title: 'Feed',
   components: [

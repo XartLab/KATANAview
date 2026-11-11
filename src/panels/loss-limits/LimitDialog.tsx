@@ -141,6 +141,8 @@ function LimitForm({
       if (current) setProbed({ key: probeKey, status })
     })
     return () => {
+      // 这个变量是 effect 或渲染里自己声明的局部量，不是 props / state；react/immutability 把它当成「渲染后重赋值」（oxlint 1.x 新规则的误报）。
+      // oxlint-disable-next-line react/immutability
       current = false
     }
   }, [probeKey])

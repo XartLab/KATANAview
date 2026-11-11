@@ -15,7 +15,7 @@ const ok = {
       id: 'b',
       component: 'Readout',
       label: '最新价',
-      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+      value: { '@call': 'quote', args: { symbol: { '@path': '/symbol' }, field: 'last' } },
     },
   ],
   dataModel: { interval: 'H1' },
@@ -69,17 +69,18 @@ describe('分析组件定义的校验', () => {
     }
     expect(check({ component: 'GroupedList', groupBy: 'tier', rows: [] })).toEqual({
       ok: false,
-      problems: ['组件 root 的 rows 要来自平台函数（{ "call": … }），不能写死或绑到数据模型'],
+      problems: ['组件 root 的 rows 要来自平台函数（{ "@call": … }），不能写死或绑到数据模型'],
     })
     expect(check({ component: 'Gauge', label: 'x', value: 0.5 }).ok).toBe(false)
     expect(
-      check({ component: 'SegmentBar', rows: { call: 'query', args: { dataset: 'cn.sentiment' } }, segments: [] }).ok,
+      check({ component: 'SegmentBar', rows: { '@call': 'query', args: { dataset: 'cn.sentiment' } }, segments: [] })
+        .ok,
     ).toBe(true)
     expect(check({ component: 'FilterPills', label: 'x', value: ['a'] })).toEqual({
       ok: false,
-      problems: ['组件 root 的 value 要绑到数据模型的路径（{ "path": "/…" }），别的组件按它筛'],
+      problems: ['组件 root 的 value 要绑到数据模型的路径（{ "@path": "/…" }），别的组件按它筛'],
     })
-    expect(check({ component: 'FilterPills', label: 'x', value: { path: '/status' } }).ok).toBe(true)
+    expect(check({ component: 'FilterPills', label: 'x', value: { '@path': '/status' } }).ok).toBe(true)
   })
 
   it('缺标题、不是对象、没有组件', () => {
@@ -91,14 +92,14 @@ describe('分析组件定义的校验', () => {
 })
 
 describe('定义绑到哪些顶层数据', () => {
-  it('从 { path } 绑定里收集', () => {
+  it('从 { @path } 绑定里收集', () => {
     expect([...boundKeys(ok)]).toEqual(['symbol'])
     expect([
       ...boundKeys({
         title: 't',
         components: [
-          { id: 'root', component: 'Text', text: { path: '/a/b' } },
-          { id: 'x', component: 'Text', text: { path: 'rel' } },
+          { id: 'root', component: 'Text', text: { '@path': '/a/b' } },
+          { id: 'x', component: 'Text', text: { '@path': 'rel' } },
         ],
       }),
     ]).toEqual(['a'])
@@ -113,8 +114,8 @@ describe('定义里的 transform', () => {
         id: 'root',
         component: 'Table',
         rows: {
-          call: 'transform',
-          args: { input: { call: 'stats', args: { symbols: ['A.SIM'], interval: 'H1', count: 20 } }, steps },
+          '@call': 'transform',
+          args: { input: { '@call': 'stats', args: { symbols: ['A.SIM'], interval: 'H1', count: 20 } }, steps },
         },
       },
     ],
@@ -140,7 +141,7 @@ describe('定义里的 Plot 与输入控件', () => {
         id: 'root',
         component: 'Plot',
         spec,
-        data: { rows: { call: 'stats', args: { symbols: ['A.SIM'], interval: 'H1', count: 20 } } },
+        data: { rows: { '@call': 'stats', args: { symbols: ['A.SIM'], interval: 'H1', count: 20 } } },
         ...over,
       },
     ],
@@ -168,23 +169,23 @@ describe('定义里的 Plot 与输入控件', () => {
 
   it('Plot 的 data 要来自平台函数，规格用到的名字都要有对应', () => {
     expect(problems(plot({ data: { rows: [{ a: 1 }] } })).join()).toContain('data/rows')
-    expect(problems(plot({ data: { other: { call: 'stats', args: {} } } })).join()).toContain('"rows"')
+    expect(problems(plot({ data: { other: { '@call': 'stats', args: {} } } })).join()).toContain('"rows"')
     expect(problems(plot({ data: undefined })).join()).toContain('/components/0/data')
   })
 
-  it('params 只认 { path: "/params" }', () => {
-    expect(checkDefinition(plot({ params: { path: '/params' } })).ok).toBe(true)
-    expect(problems(plot({ params: { path: '/symbol' } })).join()).toContain('/params')
+  it('params 只认 { "@path": "/params" }', () => {
+    expect(checkDefinition(plot({ params: { '@path': '/params' } })).ok).toBe(true)
+    expect(problems(plot({ params: { '@path': '/symbol' } })).join()).toContain('/params')
   })
 
   const input = (over: Record<string, unknown>, dataModel: unknown = { params: { k: 1 } }) => ({
     title: 't',
     dataModel,
-    components: [{ id: 'root', component: 'NumberInput', label: 'k', value: { path: '/params/k' }, ...over }],
+    components: [{ id: 'root', component: 'NumberInput', label: 'k', value: { '@path': '/params/k' }, ...over }],
   })
   it('输入控件的值要绑在 /params/<名字> 上，且 dataModel.params 里有默认值', () => {
     expect(checkDefinition(input({})).ok).toBe(true)
-    expect(problems(input({ value: { path: '/symbol' } })).join()).toContain('/params/名字')
+    expect(problems(input({ value: { '@path': '/symbol' } })).join()).toContain('/params/名字')
     expect(problems(input({}, {})).join()).toContain('dataModel.params.k')
   })
 
@@ -197,7 +198,7 @@ describe('定义里的 Plot 与输入控件', () => {
           id: 'root',
           component: 'Select',
           label: 'p',
-          value: { path: '/params/p' },
+          value: { '@path': '/params/p' },
           options: [
             { value: 'a', label: 'A' },
             { value: 'b', label: 'B' },
