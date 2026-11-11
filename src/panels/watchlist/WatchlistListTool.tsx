@@ -8,7 +8,7 @@ import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { Copy, Eraser, Flame, FolderOpen, ListPlus, Pencil, SeparatorHorizontal, Upload } from 'lucide-react'
-import { resolveWatchlist, switcherOrder, watchlistSymbols, type Watchlist } from '../kit/watchlists'
+import { resolveWatchlist, switcherOrder, userLists, watchlistSymbols, type Watchlist } from '../kit/watchlists'
 import { hotListById, parseHot } from './hot-lists'
 import { watchlistName } from '../kit/watchlist-name'
 import { WatchlistListMarker } from './WatchlistListMarker'
@@ -68,13 +68,19 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   // 原版的 Share list 开关要登录（也是云端共享），不做。原版在 Upload 与 Open list 之间是「最近用过的列表」（带标记和收藏星，未登录看不到，照 OpenTrader 的 WatchlistMenu）；
   // 我们没有「最近用过」的记录，这一段列出全部列表（按收藏在前排好）。
   const entries: MenuEntry[] = [
-    { type: 'item', label: t`复制列表`, icon: <Copy aria-hidden="true" />, onSelect: duplicate },
+    {
+      type: 'item',
+      label: t`复制列表`,
+      icon: <Copy aria-hidden="true" />,
+      disabled: current.deleted === true,
+      onSelect: duplicate,
+    },
     {
       type: 'item',
       label: t`改名`,
       icon: <Pencil aria-hidden="true" />,
       // 旗标列表的名字跟着颜色，不能改。
-      disabled: current.flag !== undefined || hot !== null,
+      disabled: current.flag !== undefined || current.deleted === true || hot !== null,
       onSelect: () => {
         setDraft(currentName)
         setRenaming(true)
@@ -84,6 +90,7 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
       type: 'item',
       label: t`添加分组`,
       icon: <SeparatorHorizontal aria-hidden="true" />,
+      disabled: current.deleted === true,
       onSelect: () => host.watchlistAction({ type: 'addSection', list: current.id }),
     },
     {
@@ -107,7 +114,7 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
       onSelect: () => fileInput.current?.click(),
     },
     { type: 'separator' },
-    ...switcherOrder(lists).map((list): MenuEntry => ({
+    ...switcherOrder(userLists(lists)).map((list): MenuEntry => ({
       type: 'item',
       label: watchlistName(list),
       icon: <WatchlistListMarker list={asList(list)} />,

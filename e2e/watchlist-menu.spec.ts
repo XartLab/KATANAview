@@ -160,3 +160,33 @@ test('watchlist-row-remove 行悬停出 × 移除钮，点了只移这一行', a
   await expect(rows(page).filter({ hasText: 'SIM2' })).toHaveCount(0)
   await expect(rows(page).filter({ hasText: 'SIM1' })).toHaveCount(1)
 })
+
+test('watchlist-deleted-list 清空后去掉的品种汇进「已删除的品种」，在打开列表窗的「其他」里，点开能看到', async ({
+  page,
+}) => {
+  await open(page)
+  await listButton(page).click()
+  await page.getByRole('menuitem', { name: '清空列表…' }).click()
+  await page.getByRole('button', { name: '清空', exact: true }).click()
+  await expect(rows(page)).toHaveCount(0)
+
+  await menu(page, '打开列表…')
+  const dialog = page.getByRole('dialog', { name: '自选列表' })
+  await expect(dialog.getByText('其他', { exact: true })).toBeVisible()
+  // 窗口右下角的个数不数它
+  await expect(dialog.getByText('1 / 50')).toBeVisible()
+  // 它只有「清空」，没有改名、删除、收藏
+  await expect(dialog.getByRole('button', { name: '清空：已删除的品种' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '改名：已删除的品种' })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: '删除：已删除的品种' })).toHaveCount(0)
+  await dialog
+    .getByRole('button', { name: /已删除的品种/ })
+    .first()
+    .click()
+  await expect(listButton(page, '已删除的品种')).toBeVisible()
+  await expect(rows(page)).toHaveCount(4)
+  // 面板头菜单里改名、复制、加分组都灰着
+  await listButton(page).click()
+  for (const item of ['复制列表', '改名', '添加分组'])
+    await expect(page.getByRole('menuitem', { name: item })).toBeDisabled()
+})

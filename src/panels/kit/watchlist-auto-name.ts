@@ -6,6 +6,8 @@
 /** 自动起的名字。复制的原名可能也是自动名，所以标记是递归的；原名是用户写的就存文字。 */
 export type ListAutoName =
   | { kind: 'default' }
+  /** 「已删除的品种」那张列表（watchlists.ts 的 DELETED_LIST_ID）。 */
+  | { kind: 'deleted' }
   | { kind: 'list' | 'group'; n: number }
   | { kind: 'copy'; of: ListAutoName | string }
   /** 旗标列表的名字：跟颜色走（color 是 FLAG_COLORS 里的一种）。 */
@@ -30,6 +32,7 @@ export function decodeListAutoName(value: unknown, level = 1): ListAutoName | un
   if (!value || typeof value !== 'object' || Array.isArray(value) || level > MAX_DEPTH) return undefined
   const raw = value as { kind?: unknown; n?: unknown; of?: unknown; color?: unknown }
   if (raw.kind === 'default') return { kind: 'default' }
+  if (raw.kind === 'deleted') return { kind: 'deleted' }
   if (raw.kind === 'flag')
     return typeof raw.color === 'string' && raw.color !== '' && raw.color.length <= 16
       ? { kind: 'flag', color: raw.color }

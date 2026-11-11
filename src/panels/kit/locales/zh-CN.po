@@ -236,6 +236,10 @@ msgstr "「{0}」放不下（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个
 msgid "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgstr "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 
+#: src/panels/kit/watchlists.ts
+msgid "「已删除的品种」只能去掉品种"
+msgstr "「已删除的品种」只能去掉品种"
+
 #: src/panels/kit/alerts.ts
 msgid "1 分钟"
 msgstr "1 分钟"
@@ -946,6 +950,11 @@ msgstr "已冻结：成交照收，再按一下接上最新的"
 #: src/panels/kit/templates.ts
 msgid "已删除 {name}"
 msgstr "已删除 {name}"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "已删除的品种"
+msgstr "已删除的品种"
 
 #: src/panels/kit/targets.ts
 msgid "已删除目标组合"

@@ -89,7 +89,7 @@ describe('自选列表', () => {
     expect(copied.lists[1].items).not.toBe(start[0].items)
     expect(watchlistSymbols(apply(start, { type: 'clear', list: 'a' }).lists[0])).toEqual([])
     const deleted = apply(start, { type: 'delete', list: 'a' }).lists
-    expect(deleted.map((item) => item.id)).toEqual(['b'])
+    expect(deleted.map((item) => item.id)).toEqual(['b', 'w-deleted'])
     expect(apply(deleted, { type: 'delete', list: 'b' })).toEqual({
       lists: deleted,
       result: { ok: false, message: '最后一个列表不能删' },
@@ -493,5 +493,63 @@ describe('moveSection', () => {
     const same = apply(start, { type: 'moveSection', list: 'a', section: 's1', before: { ref: 'B.SIM' } })
     expect(same.result.ok).toBe(true)
     expect(same.lists).toBe(start)
+  })
+})
+
+describe('已删除的品种', () => {
+  const deletedOf = (lists: Watchlist[]) => lists.find((item) => item.deleted)
+
+  it('去掉、清空、删分组连品种、删列表：去掉的品种汇进一张「已删除的品种」，新的在后，已在的挪到后面', () => {
+    let lists = [list('a', ['X1', 'X2', 'X3']), list('b', ['Y1'])]
+    lists = apply(lists, { type: 'remove', list: 'a', symbols: ['X1'] }).lists
+    expect(watchlistSymbols(deletedOf(lists)!)).toEqual(['X1'])
+    lists = apply(lists, { type: 'clear', list: 'a' }).lists
+    expect(watchlistSymbols(deletedOf(lists)!)).toEqual(['X1', 'X2', 'X3'])
+    lists = apply(lists, { type: 'remove', list: 'b', symbols: ['Y1'] }).lists
+    lists = apply([...lists, list('c', ['X1'])], { type: 'delete', list: 'c' }).lists
+    expect(watchlistSymbols(deletedOf(lists)!)).toEqual(['X2', 'X3', 'Y1', 'X1'])
+    const sectioned = apply([list('s', ['A'])], { type: 'addSection', list: 's' })
+    const id = watchlistGroups(sectioned.lists[0])[1].section!.id
+    const placed = apply(sectioned.lists, { type: 'place', list: 's', symbols: ['A'], section: id }).lists
+    const gone = apply(placed, { type: 'removeSection', list: 's', section: id, withSymbols: true }).lists
+    expect(watchlistSymbols(deletedOf(gone)!)).toEqual(['A'])
+  })
+
+  it('只删分组标题、列表移走（move）、打旗都不算删', () => {
+    const lists = [list('a', ['X1', 'X2']), list('b', [])]
+    expect(deletedOf(apply(lists, { type: 'move', from: 'a', to: 'b', symbols: ['X1'] }).lists)).toBeUndefined()
+    expect(deletedOf(apply(lists, { type: 'flag', symbols: ['X1'], color: 'red' }).lists)).toBeUndefined()
+  })
+
+  it('最多留最近的 100 个；从它里面去掉的就没了；不能改名、删、收藏、加品种、加分组、复制，也不能挪进去', () => {
+    const many = Array.from({ length: 120 }, (_, i) => `Y${i}`)
+    let lists = apply([list('a', many)], { type: 'clear', list: 'a' }).lists
+    const deleted = deletedOf(lists)!
+    expect(watchlistSymbols(deleted)).toHaveLength(100)
+    expect(watchlistSymbols(deleted).at(-1)).toBe('Y119')
+    const id = deleted.id
+    for (const action of [
+      { type: 'rename', list: id, name: 'x' },
+      { type: 'delete', list: id },
+      { type: 'favorite', list: id, on: true },
+      { type: 'add', list: id, symbols: ['Z'] },
+      { type: 'addSection', list: id },
+      { type: 'duplicate', list: id },
+    ] satisfies WatchlistAction[])
+      expect(apply(lists, action).result.ok).toBe(false)
+    expect(apply(lists, { type: 'move', from: 'a', to: id, symbols: [] }).result.ok).toBe(false)
+    lists = apply(lists, { type: 'remove', list: id, symbols: ['Y119'] }).lists
+    expect(watchlistSymbols(deletedOf(lists)!)).not.toContain('Y119')
+    expect(watchlistSymbols(deletedOf(lists)!)).toHaveLength(99)
+  })
+
+  it('它不占列表个数，也不算「最后一个列表」；存档读回来还是它，名字按当前语言', () => {
+    let lists = [list('a', ['X'])]
+    lists = apply(lists, { type: 'remove', list: 'a', symbols: ['X'] }).lists
+    expect(lists).toHaveLength(2)
+    expect(apply(lists, { type: 'delete', list: 'a' }).result.ok).toBe(false)
+    const back = decodeWatchlists(JSON.parse(JSON.stringify(lists)))
+    expect(deletedOf(back)?.deleted).toBe(true)
+    expect(watchlistName(deletedOf(back)!)).toBe('已删除的品种')
   })
 })

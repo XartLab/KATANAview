@@ -20,6 +20,7 @@ import {
   MAX_WATCHLIST_NAME,
   resolveWatchlist,
   watchlistSymbols,
+  userLists,
   type WatchlistAction,
 } from '../kit/watchlists'
 import { watchlistName } from '../kit/watchlist-name'
@@ -110,8 +111,11 @@ function ListManager({ ctx, onClose }: { ctx: PanelContext; onClose: () => void 
   const shown = lists.filter((list) => needle === '' || watchlistName(list).toLowerCase().includes(needle))
   const groups: [title: string, items: typeof lists][] = [
     [t`旗标列表`, shown.filter((list) => list.flag !== undefined)],
-    [t`已创建的列表`, shown.filter((list) => list.flag === undefined)],
+    [t`已创建的列表`, shown.filter((list) => list.flag === undefined && !list.deleted)],
+    // 「已删除的品种」：从别的列表去掉的品种汇在这（照 TradingView 窗里的 Other 一段；原版未登录看不到，行为照 OpenTrader）
+    [t`其他`, shown.filter((list) => list.deleted)],
   ]
+  const mine = userLists(lists).length
   const renderRow = (list: (typeof lists)[number]) => {
     const showing = list.id === current.id
     const count = watchlistSymbols(list).length
@@ -158,6 +162,39 @@ function ListManager({ ctx, onClose }: { ctx: PanelContext; onClose: () => void 
           <Button size="sm" onClick={() => setPending(null)}>
             {t`取消`}
           </Button>
+        </div>
+      )
+    if (list.deleted)
+      return (
+        <div role="listitem" key={list.id} className={`kc-tm-row${showing ? ' is-current' : ''}`}>
+          <button
+            type="button"
+            className="kc-tm-main"
+            onClick={() => {
+              show(list.id)
+              onClose()
+            }}
+          >
+            {showing ? <Led state="on" label={t`显示中`} /> : <span className="kc-tm-dot" />}
+            <span className="kc-lm-marker">
+              <Trash2 aria-hidden="true" />
+            </span>
+            <b>{listName}</b>
+            <small className="kc-lm-count">{count}</small>
+          </button>
+          <span className="kc-tm-actions">
+            <IconButton
+              label={t`清空：${listName}`}
+              title={t({ message: '清空（去掉就没了）', context: 'tooltip' })}
+              disabled={count === 0}
+              onClick={() => {
+                setEditing(null)
+                setPending({ id: list.id, kind: 'clear' })
+              }}
+            >
+              <Eraser />
+            </IconButton>
+          </span>
         </div>
       )
     return (
@@ -228,7 +265,7 @@ function ListManager({ ctx, onClose }: { ctx: PanelContext; onClose: () => void 
           <IconButton
             label={t`复制：${listName}`}
             title={t({ message: '复制一份', context: 'tooltip' })}
-            disabled={lists.length >= MAX_WATCHLISTS}
+            disabled={mine >= MAX_WATCHLISTS}
             onClick={() => run({ type: 'duplicate', list: list.id })}
           >
             <Copy />
@@ -247,11 +284,11 @@ function ListManager({ ctx, onClose }: { ctx: PanelContext; onClose: () => void 
           <IconButton
             label={t`删除：${listName}`}
             title={
-              lists.length === 1
+              mine === 1
                 ? t({ message: '最后一个列表不能删', context: 'tooltip' })
                 : t({ message: '删除', context: 'tooltip' })
             }
-            disabled={lists.length === 1}
+            disabled={mine === 1}
             onClick={() => {
               setEditing(null)
               setPending({ id: list.id, kind: 'delete' })
@@ -320,11 +357,11 @@ function ListManager({ ctx, onClose }: { ctx: PanelContext; onClose: () => void 
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onDraftKey}
             />
-            <Button variant="primary" disabled={lists.length >= MAX_WATCHLISTS} onClick={create}>
+            <Button variant="primary" disabled={mine >= MAX_WATCHLISTS} onClick={create}>
               {t`新建列表`}
             </Button>
             <Button
-              disabled={lists.length >= MAX_WATCHLISTS}
+              disabled={mine >= MAX_WATCHLISTS}
               title={t({ message: '从 .txt 导入成一个新列表（交易所:代码，逗号分隔）', context: 'tooltip' })}
               onClick={() => fileInput.current?.click()}
             >
@@ -342,7 +379,7 @@ function ListManager({ ctx, onClose }: { ctx: PanelContext; onClose: () => void 
           </div>
           <div className="kc-tm-foot">
             <span className="kc-lm-total">
-              {lists.length} / {MAX_WATCHLISTS}
+              {mine} / {MAX_WATCHLISTS}
             </span>
             {message && (
               <span role="status" className={message.bad ? 'is-bad' : ''}>

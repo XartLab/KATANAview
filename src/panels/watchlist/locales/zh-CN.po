@@ -172,6 +172,7 @@ msgstr "全部类型"
 msgid "全部资产"
 msgstr "全部资产"
 
+#: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "其他"
 msgstr "其他"
@@ -891,6 +892,11 @@ msgstr "清空"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空：{listName}"
 msgstr "清空：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "清空（去掉就没了）"
+msgstr "清空（去掉就没了）"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 msgid "清空「{currentName}」的 {count, plural, other {# 个品种}}？分组标题留着。"

@@ -21,6 +21,13 @@ export const MAX_WATCHLIST_SECTIONS = 50
 /** 品种代码的长度上限，跟面板换品种的校验一样。 */
 /** 列表里一项品种（`代码.场所`）的最长字数。 */
 export const MAX_REF = 32
+/** 「已删除的品种」那张列表的 id。 */
+export const DELETED_LIST_ID = 'w-deleted'
+/**
+ * 已删除的品种最多留几个，超了丢最早的。数字照 OpenTrader 的 DELETED_MAX（data/watchlist-store.ts，eee20f8，2026-11-11 读）；
+ * TradingView 原版未登录看不到，待核对。
+ */
+export const MAX_DELETED_SYMBOLS = 100
 
 export type WatchlistSection = {
   type: 'section'
@@ -54,6 +61,8 @@ export type Watchlist = {
   customOrder?: string[]
   favorite?: true
   flag?: FlagColor
+  /** 「已删除的品种」：从别的列表里去掉的品种汇到这一张（见 DELETED_LIST_ID）；不能改名、删、收藏、加品种，也没有分组。 */
+  deleted?: true
   /** 自动起的名字的标记（新建的「自选」「列表 N」、复制的「<原名> 副本」）：界面按当前语言显示，name 只是兜底。 */
   autoName?: ListAutoName
 }
@@ -107,6 +116,9 @@ export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [
   { id: 'w-default', name: '自选', autoName: { kind: 'default' }, items: [], sort: null },
 ]
 
+/** 用户自己管的列表（不含「已删除的品种」）：加到哪个列表的菜单、个数上限、最后一个不能删都只数这些。 */
+export const userLists = (lists: readonly Watchlist[]): Watchlist[] => lists.filter((list) => !list.deleted)
+
 /** 面板记的列表 id 找不到（被删了、还没选过）时显示第一个。 */
 export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watchlist =>
   lists.find((list) => list.id === id) ?? lists[0] ?? DEFAULT_WATCHLISTS[0]
@@ -153,12 +165,14 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       !isText(entry.name, MAX_WATCHLIST_NAME)
     )
       continue
+    const deleted = entry.id === DELETED_LIST_ID
     const refs = new Set<string>()
     const sections = new Set<string>()
     const items: WatchlistItem[] = []
     for (const item of Array.isArray(entry.items) ? (entry.items as Record<string, unknown>[]) : []) {
       if (item?.type === 'section') {
         if (
+          deleted ||
           !isText(item.id, 64) ||
           sections.has(item.id) ||
           !isText(item.name, MAX_WATCHLIST_NAME) ||
@@ -194,7 +208,8 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       Array.isArray(entry.customOrder) && sort
         ? [...new Set((entry.customOrder as unknown[]).filter((ref): ref is string => isText(ref, MAX_REF)))]
         : null
-    const flag = isFlagColor(entry.flag) && !out.some((list) => list.flag === entry.flag) ? entry.flag : null
+    const flag =
+      !deleted && isFlagColor(entry.flag) && !out.some((list) => list.flag === entry.flag) ? entry.flag : null
     const autoName = decodeListAutoName(entry.autoName)
     out.push({
       id: entry.id,
@@ -202,7 +217,8 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       items,
       sort,
       ...(customOrder ? { customOrder } : {}),
-      ...(entry.favorite === true ? { favorite: true as const } : {}),
+      ...(entry.favorite === true && !deleted ? { favorite: true as const } : {}),
+      ...(deleted ? { deleted: true as const } : {}),
       ...(flag ? { flag } : {}),
       ...(autoName ? { autoName } : {}),
     })
@@ -351,22 +367,83 @@ function unflagElsewhere(lists: Watchlist[], keep: string, symbols: readonly str
   return changed ? next : lists
 }
 
+const NOT_FOR_DELETED = new Set<WatchlistAction['type']>([
+  'rename',
+  'delete',
+  'duplicate',
+  'add',
+  'addSection',
+  'renameSection',
+  'removeSection',
+  'collapseSection',
+  'moveSection',
+  'place',
+  'favorite',
+])
+
+/** 这次修改把哪些品种从哪张列表里去掉了（去掉、清空、删分组连品种、删整张列表）；从「已删除的品种」里去掉的不算（去了就没了）。 */
+function removedSymbols(before: readonly Watchlist[], after: readonly Watchlist[], action: WatchlistAction): string[] {
+  if (
+    action.type !== 'remove' &&
+    action.type !== 'clear' &&
+    action.type !== 'delete' &&
+    !(action.type === 'removeSection' && action.withSymbols)
+  )
+    return []
+  const was = before.find((list) => list.id === action.list)
+  if (!was || was.deleted) return []
+  const now = new Set(watchlistSymbols(after.find((list) => list.id === action.list) ?? { ...was, items: [] }))
+  return watchlistSymbols(was).filter((ref) => !now.has(ref))
+}
+
+/** 去掉的品种汇进「已删除的品种」：第一次去掉时建，新的排在后面，已经在的挪到后面，只留最近的 MAX_DELETED_SYMBOLS 个。 */
+function keepDeleted(lists: Watchlist[], gone: readonly string[], newId: () => string): Watchlist[] {
+  const found = lists.find((list) => list.deleted)
+  const kept = found ? watchlistSymbols(found).filter((ref) => !gone.includes(ref)) : []
+  const items = [...kept, ...gone].slice(-MAX_DELETED_SYMBOLS).map((ref): WatchlistItem => ({ type: 'symbol', ref }))
+  if (found) return lists.map((list) => (list === found ? { ...found, items } : list))
+  // 建的时候 id 固定，newId 只用来保证没人占着这个 id（占着就换一个，那张当普通列表）。
+  const id = lists.some((list) => list.id === DELETED_LIST_ID) ? newId() : DELETED_LIST_ID
+  return [
+    ...lists,
+    {
+      id,
+      name: listAutoNameText({ kind: 'deleted' }),
+      autoName: { kind: 'deleted' },
+      items,
+      sort: null,
+      deleted: true,
+    },
+  ]
+}
+
 /** 列表的一次修改。lists 不变时原样返回（调用方据此判断要不要存）。newId 给新建、复制出来的列表。 */
 export function applyWatchlistAction(
   lists: readonly Watchlist[],
   action: WatchlistAction,
   newId: () => string,
 ): WatchlistOutcome {
+  const outcome = applyInner(lists, action, newId)
+  if (!outcome.result.ok || outcome.lists === lists) return outcome
+  const gone = removedSymbols(lists, outcome.lists, action)
+  return gone.length ? { ...outcome, lists: keepDeleted(outcome.lists, gone, newId) } : outcome
+}
+
+function applyInner(lists: readonly Watchlist[], action: WatchlistAction, newId: () => string): WatchlistOutcome {
   const same = (result: ActionResult): WatchlistOutcome => ({ lists: lists as Watchlist[], result })
   const replace = (id: string, next: Watchlist, result: ActionResult = ok()): WatchlistOutcome => ({
     lists: lists.map((list) => (list.id === id ? next : list)),
     result,
   })
   const find = (id: string) => lists.find((list) => list.id === id)
+  if (NOT_FOR_DELETED.has(action.type) && 'list' in action && find(action.list)?.deleted)
+    return same(fail(t`「已删除的品种」只能去掉品种`))
+  if (action.type === 'move' && find(action.to)?.deleted) return same(fail(t`「已删除的品种」只能去掉品种`))
 
   switch (action.type) {
     case 'create': {
-      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
+      if (userLists(lists).length >= MAX_WATCHLISTS)
+        return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
       const given = action.name?.trim()
       const named: { name: string; autoName?: ListAutoName } = given
         ? { name: given }
@@ -395,7 +472,8 @@ export function applyWatchlistAction(
     case 'duplicate': {
       const index = lists.findIndex((list) => list.id === action.list)
       if (index < 0) return same(fail(t`列表不存在`))
-      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
+      if (userLists(lists).length >= MAX_WATCHLISTS)
+        return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
       const source = lists[index]
       const id = newId()
       const auto = copyAutoName(source)
@@ -424,7 +502,7 @@ export function applyWatchlistAction(
     }
     case 'delete': {
       if (!find(action.list)) return same(fail(t`列表不存在`))
-      if (lists.length === 1) return same(fail(t`最后一个列表不能删`))
+      if (userLists(lists).length === 1) return same(fail(t`最后一个列表不能删`))
       return { lists: lists.filter((list) => list.id !== action.list), result: ok() }
     }
     case 'add': {

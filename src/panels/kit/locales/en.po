@@ -236,6 +236,10 @@ msgstr "\"{0}\" is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instrume
 msgid "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgstr "\"{0}\" is full ({MAX_WATCHLIST_SYMBOLS, plural, other {up to # instruments}})"
 
+#: src/panels/kit/watchlists.ts
+msgid "「已删除的品种」只能去掉品种"
+msgstr "\"Deleted symbols\" only lets you remove symbols"
+
 #: src/panels/kit/alerts.ts
 msgid "1 分钟"
 msgstr "1 minute"
@@ -946,6 +950,11 @@ msgstr "Frozen: trades keep being recorded; click again to catch up to the lates
 #: src/panels/kit/templates.ts
 msgid "已删除 {name}"
 msgstr "Deleted {name}"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "已删除的品种"
+msgstr "Deleted symbols"
 
 #: src/panels/kit/targets.ts
 msgid "已删除目标组合"

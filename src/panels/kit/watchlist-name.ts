@@ -36,6 +36,7 @@ export function listAutoNameText(auto: ListAutoName): string {
     return t({ message: `${base} 副本`, context: 'newdata' })
   }
   if (auto.kind === 'default') return t({ message: '自选', context: 'newdata' })
+  if (auto.kind === 'deleted') return t({ message: '已删除的品种', context: 'newdata' })
   if (auto.kind === 'flag') return flagText(auto.color)
   if (auto.kind === 'list') {
     const n = auto.n

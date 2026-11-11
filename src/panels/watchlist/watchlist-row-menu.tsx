@@ -28,9 +28,9 @@ export function rowMenuEntries(model: MenuModel, refs: readonly string[]): MenuE
   const all = expand(refs)
   // 加到自选的目标：当前列表在前，别的按名字排；旗标列表不列（它们是旗标的副产品）。
   const targets: Watchlist[] = [
-    ...lists.filter((item) => !item.flag && item.id === list.id),
+    ...lists.filter((item) => !item.flag && !item.deleted && item.id === list.id),
     ...lists
-      .filter((item) => !item.flag && item.id !== list.id)
+      .filter((item) => !item.flag && !item.deleted && item.id !== list.id)
       .sort((a, b) => watchlistName(a).localeCompare(watchlistName(b), undefined, { numeric: true })),
   ]
   const held = (target: Watchlist): 'all' | 'some' | 'none' => {
