@@ -3038,6 +3038,11 @@ button.kc-object-name:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-sd-name {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-sd-meta {
   margin: var(--space-1) 0 0;
   color: var(--ink-300);
@@ -3063,7 +3068,7 @@ button.kc-object-name:hover {
   gap: var(--space-2);
   margin: var(--space-1) 0 0;
   color: var(--ink-200);
-  font: var(--text-body) var(--font-mono);
+  font: var(--text-title) var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .kc-sd-change.is-up {
@@ -3072,12 +3077,29 @@ button.kc-object-name:hover {
 .kc-sd-change.is-down {
   color: var(--pnl-down);
 }
-.kc-sd-stats {
-  display: grid;
-  gap: var(--space-1);
+.kc-sd-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-block {
   margin: var(--space-3) 0 0;
   padding-top: var(--space-2);
   border-top: 1px solid var(--line-100);
+}
+.kc-sd-block h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-sd-stats {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
 }
 .kc-sd-stats > div {
   display: flex;

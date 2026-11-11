@@ -12,6 +12,10 @@ msgid "24 小时成交额"
 msgstr "24h turnover"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "关键数据"
+msgstr "Key stats"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "写笔记"
 msgstr "Write a note"
 

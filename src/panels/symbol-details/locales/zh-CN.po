@@ -12,6 +12,10 @@ msgid "24 小时成交额"
 msgstr "24 小时成交额"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "关键数据"
+msgstr "关键数据"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "写笔记"
 msgstr "写笔记"
 
