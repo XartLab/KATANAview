@@ -376,3 +376,13 @@ test('行右键菜单：先是 TradingView 的几项，七色点点一下标记�
   await page.getByRole('menuitem', { name: '红旗' }).click()
   await expect(rows(page).locator('.kc-wl-flag')).toHaveCount(0)
 })
+
+// 品种列照 TradingView：圆标加代码，不带市场类型字母（P / S）和圆标角上的交易所小标；交易所、类型在悬停提示里。
+test('品种列没有 P 角标和交易所小标，悬停提示里有交易所与类型', async ({ page }) => {
+  await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: lists(), width: 414, height: 300 })
+  await expect(rows(page)).toHaveCount(2)
+  const cell = rows(page).first().locator('.kc-wl-symbol')
+  await expect(cell.locator('.kc-wl-logo')).toBeVisible()
+  await expect(rows(page).locator('.kc-wl-type, .kc-wl-venue-mark')).toHaveCount(0)
+  await expect(cell).toHaveAttribute('title', /永续/)
+})

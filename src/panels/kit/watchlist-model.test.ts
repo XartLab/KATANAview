@@ -10,7 +10,6 @@ import {
   formatChangeAmount,
   nextStat,
   summarize,
-  MARKET_LETTER,
   clickSelection,
   cursorAfterRemove,
   dropPlace,
@@ -58,7 +57,6 @@ describe('自选面板的模型', () => {
       precision: null,
       data: null,
     })
-    expect(MARKET_LETTER.future).toBe('D')
   })
 
   it('筛选：名字里含的字不分大小写；资产类、交易所、市场类型', () => {

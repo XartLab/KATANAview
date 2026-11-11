@@ -199,9 +199,9 @@ test('watchlist-rows-toolbar-one-row', async ({ page }) => {
   expect(items.map((text) => text.replace('✓', '').trim())).toEqual([
     '搜索品种…',
     '热门榜…',
-    '资产类',
-    '交易所',
-    '市场类型',
+    '筛选：资产类',
+    '筛选：交易所',
+    '筛选：市场类型',
     '表格视图',
     '不分组',
     '自定义分组',
@@ -238,7 +238,7 @@ test('watchlist-rows-filter-from-menu', async ({ page }) => {
   // 筛选收进了菜单：选一个交易所，表里只剩那个交易所的行，上面一行写「已筛选」，点「清除筛选」回来。
   await openAShares(page, FIXED_TIME)
   await page.getByRole('toolbar', { name: '面板工具条' }).getByRole('button', { name: '面板菜单' }).click()
-  await page.getByRole('menuitem', { name: '交易所' }).click()
+  await page.getByRole('menuitem', { name: '筛选：交易所' }).click()
   await page.getByRole('menuitemcheckbox', { name: '深交所' }).click()
   await expect(rows(page)).toHaveCount(2)
   await expect(page.locator('.kc-wl-filters')).toContainText('已筛选：深交所')

@@ -58,9 +58,6 @@ export function watchRow(ref: string, instrument: Instrument | undefined, data: 
   }
 }
 
-/** 市场类型的字母（照 OpenMarket）：P 永续、S 现货、D 交割、O 期权。 */
-export const MARKET_LETTER: Record<ProductType, string> = { perp: 'P', spot: 'S', future: 'D', option: 'O' }
-
 /** 筛选：名字里含的字（不分大小写），与资产类、交易所、市场类型（'all' 是不限）。 */
 export type RowFilter = { text: string; assetClass: string; venue: string; product: string }
 
