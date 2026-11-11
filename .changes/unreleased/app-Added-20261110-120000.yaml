@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Long or short at a glance in the Positions table.** The Position column now reads \"Long 3\" or \"Short 3\" instead of a bare signed number, coloured with the up colour for longs and the down colour for shorts. The text is the same in copy and CSV export."
+time: 2026-11-10T12:00:00Z

@@ -176,7 +176,7 @@ test.describe('再平衡台', () => {
       const title = await rowOf(page, code).getByRole('gridcell').nth(COL.bars).getAttribute('title')
       void desk
       const weight = num(title!.match(/当前 ([\d.]+)%/)![1])
-      expect(`${weight.toFixed(1)}%`).toBe(book[7])
+      expect(`${weight.toFixed(1)}%`).toBe(book[9])
       total += weight
     }
     expect(total).toBeGreaterThan(99.8)
