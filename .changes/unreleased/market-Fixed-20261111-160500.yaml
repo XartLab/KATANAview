@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**A-share intraday movers and dragon-tiger board no longer fail on B-shares.** When the upstream list contained a security outside the instrument directory (a B-share, fund or convertible bond), the whole table was rejected as malformed. Those rows are now skipped and the table's source note says how many were skipped."
+time: 2026-11-11T16:05:00Z

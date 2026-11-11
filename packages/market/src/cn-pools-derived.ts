@@ -1,4 +1,20 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
+//
+// cnMarketMetrics（全市场行情 → 情绪分的指标）照搬 tick-stock-panel（shy3130/tick-stock-panel，
+// backend/app/services/market_overview_builder.py 的 build_overview，commit 487eab5，2026-11-11 读）改写成 TS。原许可证：
+//   MIT License
+//   Copyright (c) 2026 tick-stock-panel contributors
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+//   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+//   persons to whom the Software is furnished to do so, subject to the following conditions:
+//   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+//   Software.
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+//   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+//   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+//   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+//
 // 由涨停四池算连板梯队与市场情绪（#631，标准定义在 wire/cn/derived.ts）。纯函数，真实源（本机服务的 ashare）和模拟源跑同一份。
 // 口径：
 // - 封板率 = 涨停 ÷（涨停 + 炸板）× 100（#447 调研笔记第 4 节；TSP market_overview_builder.py 的 seal_rate 同式）。
