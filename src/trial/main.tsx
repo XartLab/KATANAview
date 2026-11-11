@@ -6,6 +6,7 @@ import '../styles/base.css'
 import '../ui/ui.css'
 import '../styles/chat.css'
 import './trial.css'
+import { Showcase } from './Showcase'
 import { TaskList, type Task } from './TaskList'
 
 // 试做页：左边是现在的样子（Agent 的步骤在对话里就是一段 Markdown 列表，用现有的 .k-md 皮肤），
@@ -29,7 +30,23 @@ const tasksAt = (at: number, progress: number, fail: boolean): Task[] =>
     return { id, title: step.title, state: 'running', progress }
   })
 
+const PALETTES = [
+  ['', '现在'],
+  ['graphite', '石墨'],
+  ['slate', '蓝灰'],
+  ['mono', '墨白'],
+] as const
+
 function Trial() {
+  const [palette, setPalette] = useState<string>(() => new URLSearchParams(location.search).get('p') ?? '')
+  useEffect(() => {
+    if (palette) document.documentElement.dataset.palette = palette
+    else delete document.documentElement.dataset.palette
+    const url = new URL(location.href)
+    if (palette) url.searchParams.set('p', palette)
+    else url.searchParams.delete('p')
+    history.replaceState(null, '', url)
+  }, [palette])
   const [at, setAt] = useState(2)
   const [progress, setProgress] = useState(0.4)
   const [fail, setFail] = useState(false)
@@ -54,10 +71,26 @@ function Trial() {
   const button =
     'h-7 cursor-pointer rounded-md border border-line-strong bg-transparent px-2.5 text-[12px] text-ink-2 transition-[color,border-color,transform] duration-150 ease-out hover:border-ink-3 hover:text-ink active:scale-[0.97]'
   return (
-    <div className="flex min-h-screen flex-col items-center gap-8 bg-surface-0 px-6 py-12 font-sans text-ink">
+    <div data-trial className="flex min-h-screen flex-col items-center gap-8 bg-surface-0 px-6 py-12 font-sans text-ink">
       <header className="flex flex-col items-center gap-3">
         <h1 className="m-0 text-[15px] font-semibold">组件试做 · 任务清单</h1>
         <p className="m-0 text-[12px] text-ink-3">演示数据 · 同一份进度，左边是现在的写法，右边是新做法</p>
+        <div className="flex gap-1 rounded-lg bg-surface-1 p-1" role="radiogroup" aria-label="配色">
+          {PALETTES.map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={palette === id}
+              onClick={() => setPalette(id)}
+              className={`h-7 cursor-pointer rounded-md border-0 px-3 text-[12px] transition-colors duration-150 ease-out ${
+                palette === id ? 'bg-surface-3 font-medium text-ink' : 'bg-transparent text-ink-3 hover:text-ink'
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         <div className="flex gap-2">
           <button
             type="button"
@@ -113,6 +146,7 @@ function Trial() {
           <TaskList tasks={tasks} />
         </section>
       </main>
+      <Showcase />
     </div>
   )
 }

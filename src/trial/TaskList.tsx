@@ -43,7 +43,7 @@ function Glyph({ state }: { state: TaskState }) {
           fill="none"
           strokeWidth="1.5"
           strokeLinecap="round"
-          className="origin-center animate-[kc-spin_900ms_linear_infinite] stroke-accent"
+          className="origin-center animate-[kc-spin_900ms_linear_infinite] stroke-brand"
         />
       </svg>
     )
@@ -69,8 +69,8 @@ function Glyph({ state }: { state: TaskState }) {
   if (state === 'failed')
     return (
       <svg viewBox="0 0 16 16" className="size-4 flex-none" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.25" fill="none" strokeWidth="1.5" className="stroke-accent" />
-        <path d="M8 4.75v4M8 11.1v.15" fill="none" strokeWidth="1.6" strokeLinecap="round" className="stroke-accent" />
+        <circle cx="8" cy="8" r="6.25" fill="none" strokeWidth="1.5" className="stroke-brand" />
+        <path d="M8 4.75v4M8 11.1v.15" fill="none" strokeWidth="1.6" strokeLinecap="round" className="stroke-brand" />
       </svg>
     )
   return (
@@ -149,7 +149,7 @@ export function TaskList({
                 <span
                   className={cn(
                     'max-w-[45%] flex-none truncate font-mono text-[11px] leading-5 tabular-nums',
-                    task.state === 'failed' ? 'text-accent' : 'text-ink-3',
+                    task.state === 'failed' ? 'text-brand' : 'text-ink-3',
                   )}
                 >
                   {task.note}

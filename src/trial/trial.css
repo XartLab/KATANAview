@@ -8,6 +8,20 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css';
 
+/* shadcn 的组件是按 Tailwind 的全局重置（preflight）写的：按钮没有底色与边框、边框默认用线的颜色。
+   我们不引 preflight（会动到全站），所以在用新组件的那一块里补上它们要的那几条，写成 :where 不占优先级，类照样能盖。 */
+:where([data-trial] button) {
+  border: 0 solid;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:where([data-trial] *, [data-slot] *, [data-slot]) {
+  box-sizing: border-box;
+  border-color: var(--line-100);
+}
+
 @theme inline {
   --color-surface-0: var(--bg-000);
   --color-surface-1: var(--bg-100);
@@ -19,11 +33,87 @@
   --color-ink-2: var(--ink-200);
   --color-ink-3: var(--ink-300);
   --color-ink-4: var(--ink-400);
-  --color-accent: var(--signal-orange);
+  --color-brand: var(--brand);
   --color-ok: var(--signal-green);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --ease-out: var(--ease-out);
+  /* shadcn 组件认的那一套名字，接到我们的 token 上。shadcn 的 accent 是「悬停底色」，不是强调色；强调色是 primary。 */
+  --color-background: var(--bg-000);
+  --color-foreground: var(--ink-100);
+  --color-card: var(--bg-100);
+  --color-card-foreground: var(--ink-100);
+  --color-popover: var(--bg-200);
+  --color-popover-foreground: var(--ink-100);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-ink);
+  --color-secondary: var(--bg-300);
+  --color-secondary-foreground: var(--ink-100);
+  --color-muted: var(--bg-300);
+  --color-muted-foreground: var(--ink-300);
+  --color-accent: var(--bg-300);
+  --color-accent-foreground: var(--ink-100);
+  --color-destructive: #e5484d;
+  --color-border: var(--line-100);
+  --color-input: var(--line-200);
+  --color-ring: var(--brand);
+}
+
+/* 强调色：现在是橙。brand-ink 是压在强调色上的字。 */
+:root {
+  --brand: var(--signal-orange);
+  --brand-ink: #14110d;
+}
+
+/* 三套去掉黄味的配色（用户 2026-11-11：「不要现在黄色，可以做的再高级一点」）。现在的底是偏棕的黑、字是偏黄的米白。
+   只换中性色与强调色，涨跌色不动。三套各走一个方向，等用户挑；色值是这次定的，没有量过对比度以外的东西。 */
+/* 石墨：中性的黑与灰，一点不偏色；强调色留着品牌的橙。 */
+:root[data-palette='graphite'] {
+  --bg-000: #09090b;
+  --bg-100: #101012;
+  --bg-200: #151518;
+  --bg-300: #1c1c20;
+  --bg-400: #26262b;
+  --line-100: #222226;
+  --line-200: #33333a;
+  --ink-100: #ededf0;
+  --ink-200: #a9a9b2;
+  --ink-300: #7b7b85;
+  --ink-400: #45454d;
+  --brand: #ff6a1f;
+  --brand-ink: #14110d;
+}
+/* 蓝灰：偏冷的深蓝灰，强调色是蓝。底、字、线照 TradingView 深色主题的公开色值（#131722、#d1d4dc、#2a2e39、#787b86、#2962ff；待核对）。 */
+:root[data-palette='slate'] {
+  --bg-000: #0c0e15;
+  --bg-100: #131722;
+  --bg-200: #171b26;
+  --bg-300: #1e222d;
+  --bg-400: #2a2e39;
+  --line-100: #232733;
+  --line-200: #363a45;
+  --ink-100: #d1d4dc;
+  --ink-200: #9598a1;
+  --ink-300: #787b86;
+  --ink-400: #434651;
+  --brand: #2962ff;
+  --brand-ink: #ffffff;
+}
+/* 墨白：纯黑白灰，强调色就是白；颜色全部留给数据（涨跌、提示）。 */
+:root[data-palette='mono'] {
+  --bg-000: #050505;
+  --bg-100: #0d0d0d;
+  --bg-200: #121212;
+  --bg-300: #1a1a1a;
+  --bg-400: #242424;
+  --line-100: #1f1f1f;
+  --line-200: #303030;
+  --ink-100: #fafafa;
+  --ink-200: #a3a3a3;
+  --ink-300: #737373;
+  --ink-400: #404040;
+  --brand: #fafafa;
+  --brand-ink: #0a0a0a;
 }
 
 /* 进行中那一项文字上的流光：一条比文字亮的光从左扫到右。1600ms 匀速（Kobra 的任务清单转圈是 1200ms 匀速，

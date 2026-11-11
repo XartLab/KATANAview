@@ -36,6 +36,8 @@ export default defineConfig({
   define: appVersionDefine,
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
+  // 试做：shadcn 的组件用 @/ 引自己仓库里的文件。
+  resolve: { alias: { '@': new URL('./src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1') } },
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
   // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
