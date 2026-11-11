@@ -1758,3 +1758,10 @@
 - 版本取 3.15.0（2026-04 发布）不取 3.15.1（2026-11-04，才发布 8 天）。
 - 第一处用在开屏页：字标「KATANA」乱码解码，状态一句逐字浮现（`src/ui/TextEffect.tsx`）。行情数字、盘口、成交带仍不插值不滚动（2026-11-11 动效决定不变）。
 - anime.js v4（MIT）等到有地方用再加，不先装着（knip 会报没人用的依赖）。
+
+## 2026-11-12 · 界面件以 shadcn 为主，Base UI 逐个换掉（用户定）
+
+- 用户：「以 shadcn 为主，逐个换掉 Base」，并要一个 `/pick-ui-library` 项目技能。
+- 基础件一律用 `src/ui/shadcn/`（shadcn/ui 源码，行为底座 Radix）；`@base-ui/react` 不再新用，一类件一类件换（2026-11-12：46 个文件，menu 16、context-menu 12、popover 10、dialog 5 等），最后一个用处换掉后删依赖。日期时间输入的 `react-aria-components`、KATANA 自有件不换。
+- 选库的规矩写成项目技能 `.claude/skills/pick-ui-library/SKILL.md`。
+- `src/ui/shadcn/` 在许可证检查里登记为 MIT（文件头本来就是 MIT，原来检查不认，`pnpm lint:license` 是红的）。

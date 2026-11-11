@@ -32,6 +32,8 @@ const SKILL_COPIES = '.claude/skills/'
 export const VENDORED = [
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
+  // shadcn/ui 生成的组件源码（MIT，#1774），出处写在每个文件头，THIRD_PARTY_NOTICES.md「收录的组件源码」一节。
+  ['src/ui/shadcn/', 'MIT'],
   ['factory/', 'GPL-3.0-only'],
 ]
 

@@ -23,6 +23,7 @@
 | `blast-radius` | 改动上线前找它会在 diff 之外弄坏什么，并把安全所依赖的事实用真代码跑出来 | pstack |
 | `attack-the-premise` | 同一个前提下的两次修复都没过同一道门禁时，先检验这个前提 | pstack |
 | `factory` | `/factory run` 把贴了 `factory` 标签的 issue 逐张做成 PR；`/factory plan <目标>` 先盲规划再拆票。脚本与配置在 [`factory/`](../../factory)，agent 在 `.claude/agents/` | XartLab/Agentskills `issue-factory`（GPL-3.0，改编自 zazencodes） |
+| `pick-ui-library` | 要做或改一个界面件、要动用 `@base-ui/react` 的文件、要加动效时：决定用哪个库、怎么接（shadcn 为主，Base UI 逐个换掉） | 本仓库自写（用户 2026-11-12） |
 
 上面几个 pstack 技能正文里链到的兄弟技能也一起带了，链接才不断：`how`、`why`、`unslop`、`arena`、`prove-it-works`、`fix-root-causes`、
 `laziness-protocol`、`build-the-lever`、`encode-lessons-in-structure`、`redesign-from-first-principles`、
