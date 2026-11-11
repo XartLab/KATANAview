@@ -300,6 +300,8 @@ export type MenuEntry =
       onSelect: () => void
       disabled?: boolean
       checked?: boolean
+      /** 点了不关菜单（TradingView 自选「⋮」里的勾选与单选，连着改几项）。 */
+      keepOpen?: boolean
       hint?: string
       keys?: string
       favorite?: MenuFavorite
@@ -315,6 +317,8 @@ export type MenuEntry =
       keys?: string
       favorite?: MenuFavorite
     }
+  /** 平铺的一节：小号灰字标题加下面的几项，不开子菜单（照 TradingView 自选「⋮」的 GROUP BY / 自定义列 / 商品显示）。 */
+  | { type: 'section'; label: string; entries: MenuEntry[] }
   | { type: 'separator' }
 
 export type ToolSpec = {
