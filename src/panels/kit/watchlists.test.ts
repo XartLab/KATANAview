@@ -134,15 +134,54 @@ describe('自选列表', () => {
     expect(apply(start, { type: 'move', from: 'a', to: 'a', symbols: ['X.SIM'] }).result.ok).toBe(false)
   })
 
-  it('排序按列表各自记住；没变时原样返回', () => {
-    const start = [list('a', []), list('b', [])]
-    const sorted = apply(start, { type: 'sort', list: 'a', sort: { column: 'change', descending: true } })
-    expect(sorted.lists.map((item) => item.sort)).toEqual([{ column: 'change', descending: true }, null])
-    expect(apply(sorted.lists, { type: 'sort', list: 'a', sort: { column: 'change', descending: true } }).lists).toBe(
-      sorted.lists,
-    )
-    expect(apply(sorted.lists, { type: 'sort', list: 'a', sort: null }).lists[0].sort).toBeNull()
-    expect(apply(start, { type: 'sort', list: 'a', sort: { column: '', descending: true } }).result).toEqual({
+  it('排序一次定序：组内按给的值排好存进列表，只记箭头在哪一列；之后手动挪就摘掉箭头', () => {
+    const start = [list('a', ['X.SIM', 'Y.SIM', 'Z.SIM']), list('b', ['X.SIM'])]
+    const values = { 'X.SIM': 1, 'Y.SIM': 3, 'Z.SIM': null }
+    const desc = { type: 'sort', list: 'a', sort: { column: 'change', descending: true }, values } as const
+    const sorted = apply(start, desc)
+    expect(watchlistSymbols(sorted.lists[0])).toEqual(['Y.SIM', 'X.SIM', 'Z.SIM'])
+    expect(sorted.lists[0].sort).toEqual({ column: 'change', descending: true })
+    expect(sorted.lists[1].sort).toBeNull()
+    // 反过来排：没有值的还是在最后。
+    const asc = apply(sorted.lists, { ...desc, sort: { column: 'change', descending: false } })
+    expect(watchlistSymbols(asc.lists[0])).toEqual(['X.SIM', 'Y.SIM', 'Z.SIM'])
+    // 再排时记着的是第一次排序之前的顺序；回到自定义顺序把它还原。
+    const shuffled = apply(start, { type: 'place', list: 'a', symbols: ['Z.SIM'], section: null, before: 'X.SIM' })
+    const again = apply(shuffled.lists, desc)
+    const twice = apply(again.lists, { ...desc, sort: { column: 'change', descending: false } })
+    expect(watchlistSymbols(apply(twice.lists, { type: 'sort', list: 'a', sort: null }).lists[0])).toEqual([
+      'Z.SIM',
+      'X.SIM',
+      'Y.SIM',
+    ])
+    // 手动挪过：箭头摘掉。
+    const moved = apply(sorted.lists, { type: 'place', list: 'a', symbols: ['Z.SIM'], section: null, before: 'Y.SIM' })
+    expect(moved.lists[0].sort).toBeNull()
+    expect(moved.lists[0].customOrder).toBeUndefined()
+  })
+
+  it('排序：分组里的品种只在组内排；缺值或列不合法都拒绝', () => {
+    const start: Watchlist[] = [
+      {
+        ...list('a', []),
+        items: [
+          { type: 'symbol', ref: 'A.SIM' },
+          { type: 'section', id: 's1', name: 's1', collapsed: false },
+          { type: 'symbol', ref: 'B.SIM' },
+          { type: 'symbol', ref: 'C.SIM' },
+        ],
+      },
+    ]
+    const values = { 'A.SIM': 9, 'B.SIM': 1, 'C.SIM': 2 }
+    const sorted = apply(start, { type: 'sort', list: 'a', sort: { column: 'price', descending: true }, values })
+    expect(sorted.lists[0].items.map((item) => (item.type === 'section' ? `[${item.id}]` : item.ref))).toEqual([
+      'A.SIM',
+      '[s1]',
+      'C.SIM',
+      'B.SIM',
+    ])
+    expect(apply(start, { type: 'sort', list: 'a', sort: { column: 'price', descending: true } }).result.ok).toBe(false)
+    expect(apply(start, { type: 'sort', list: 'a', sort: { column: '', descending: true }, values }).result).toEqual({
       ok: false,
       message: '排序的列不合法',
     })

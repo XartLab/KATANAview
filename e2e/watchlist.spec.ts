@@ -26,12 +26,12 @@ test('watchlist', async ({ page }) => {
 })
 
 test('watchlist-sorted-compact', async ({ page }) => {
-  // 紧凑行距、按 24h 涨跌从大到小、持仓量与资金费率也打开（模拟市场没有，显示「—」，现货的资金费率悬停说只有永续有）。
+  // 紧凑行距、点列头按 24h 涨跌从大到小排一次、持仓量与资金费率也打开（模拟市场没有，显示「—」，现货的资金费率悬停说只有永续有）。
   await openTable(page, {
     kind: 'watchlist',
     symbol: null,
     group: 'A',
-    watchlists: list({ column: 'change', descending: true }),
+    watchlists: list(),
     height: 220,
     width: 640,
     settings: { density: 'compact' },
@@ -42,6 +42,8 @@ test('watchlist-sorted-compact', async ({ page }) => {
     })),
   })
   await ready(page)
+  // 点一下「涨跌%」：数字列第一下是从大到小；排好的顺序存进列表（排序一次定序）。
+  await page.getByRole('columnheader', { name: '涨跌%' }).getByRole('button').click()
   const changes = await rows(page).locator('.kc-wl-num:nth-child(3)').allTextContents()
   expect(changes.map(parseFloat)).toEqual(changes.map(parseFloat).sort((a, b) => b - a))
   await expect(page.getByRole('columnheader', { name: '涨跌%' })).toHaveAttribute('aria-sort', 'descending')
@@ -91,12 +93,17 @@ test('watchlist-keyboard', async ({ page }) => {
   ])
   // 点列头排序：先从 A 到 Z，再反过来，第三下回到加进来的顺序。
   const header = page.getByRole('columnheader', { name: '品种' })
-  await header.getByRole('button').click()
+  const sortButton = header.getByRole('button', { name: '品种', exact: true })
+  const order = () => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
+  await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'ascending')
-  await header.getByRole('button').click()
+  await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'descending')
-  await header.getByRole('button').click()
+  expect(await order()).toEqual([SIMS[3], SIMS[0]].sort().reverse())
+  await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'none')
+  // 第三下回到排序前的顺序（自定义顺序）。
+  expect(await order()).toEqual([SIMS[0], SIMS[3]])
 })
 
 test('watchlist-shift-range-from-opened', async ({ page }) => {
@@ -137,10 +144,10 @@ test('watchlist-menus', async ({ page }) => {
   const menu = page.getByRole('menu', { name: '自选行菜单' })
   await expect(menu).toBeVisible()
   await expect(page.locator('[role="row"][aria-selected="true"]')).toHaveAttribute('data-ref', SIMS[1])
-  // 挪到放不下的列表：一个都不挪，说一句。
-  await menu.getByRole('menuitem', { name: '移到列表' }).click()
-  await page.getByRole('menuitem', { name: '满了' }).click()
-  await expect(page.locator('.kc-wl-message')).toHaveText('「满了」放不下（最多 250 个）')
+  // 加到放不下的列表：一个都不加，说一句（勾选框菜单，点了不关）。
+  await menu.getByRole('menuitem', { name: /到自选$/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: '满了' }).click()
+  await expect(page.locator('.kc-wl-message')).toHaveText('列表满了（最多 250 个）')
   await expect(rows(page)).toHaveCount(4)
 })
 
@@ -303,4 +310,28 @@ test('watchlist-disconnected', async ({ page }) => {
 test('watchlist-empty', async ({ page }) => {
   await openTable(page, { kind: 'watchlist', symbol: null, group: 'A' })
   await expect(page.getByText('「自选」还没有品种')).toBeVisible()
+})
+
+test('watchlist-sort-flag-resize', async ({ page }) => {
+  // 排序一次定序：点列头排好的顺序存在列表里；旗钮按旗标排（有旗的在前）；数值列右边缘拖一下改宽。
+  await openTable(page, { kind: 'watchlist', symbol: null, group: 'A', watchlists: list(), height: 260 })
+  await ready(page)
+  const order = () => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
+  // 给 SIM3 打红旗，再点旗钮：红旗的排最前，其余保持原来的先后；再点一下回到自定义顺序。
+  await rows(page).filter({ hasText: 'SIM3' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '红旗' }).click()
+  await page.getByRole('button', { name: '按旗标排序' }).click()
+  expect(await order()).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
+  await page.getByRole('button', { name: '按旗标排序' }).click()
+  expect(await order()).toEqual(SIMS)
+  // 拖「最新价」列的右边缘：宽度变了，列头的格子比拖之前宽。
+  const head = page.getByRole('columnheader', { name: '最新价' })
+  const before = (await head.boundingBox())!.width
+  const grip = head.getByRole('separator')
+  const box = (await grip.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => (await head.boundingBox())!.width).toBeGreaterThan(before + 20)
 })

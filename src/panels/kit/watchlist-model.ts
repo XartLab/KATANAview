@@ -10,6 +10,8 @@ import {
 } from '@katanaview/market'
 import { formatCompact } from './quantity-format'
 import {
+  FLAG_COLORS,
+  flagOf,
   watchlistGroups,
   watchlistSymbols,
   type Watchlist,
@@ -87,7 +89,7 @@ export function changeAmount(data: Pick<Quote24h, 'last' | 'changePercent' | 'ch
 }
 
 /** 排序用的值；没有的是 null。资金费率只有永续有。 */
-function sortValue(row: WatchRow, column: string): number | string | null {
+export function sortValue(row: WatchRow, column: string): number | string | null {
   const data = row.data
   switch (column) {
     case 'symbol':
@@ -109,23 +111,28 @@ function sortValue(row: WatchRow, column: string): number | string | null {
   }
 }
 
-/** 按列排序；没有值的总排在最后（正着反着都是），值一样的保持列表里的顺序。不认识的列不排。 */
-export function sortRows(rows: readonly WatchRow[], sort: WatchlistSort | null): WatchRow[] {
-  if (!sort || !(COLUMN_IDS as readonly string[]).includes(sort.column)) return [...rows]
-  const sign = sort.descending ? -1 : 1
-  return rows
-    .map((row, index) => ({ row, index, value: sortValue(row, sort.column) }))
-    .sort((a, b) => {
-      if (a.value === null || b.value === null)
-        return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1
-      const order =
-        typeof a.value === 'string' ? a.value.localeCompare(b.value as string) : a.value - (b.value as number)
-      return order === 0 ? a.index - b.index : order * sign
-    })
-    .map(({ row }) => row)
+/**
+ * 排序要的值：每个品种这一列的值（合并行背后的每个市场都记同一个值）。不认识的列没有值。
+ * 旗标不是列：值是旗在七色里的先后（没旗是 null，排最后）。
+ */
+export function sortValues(
+  rows: readonly WatchRow[],
+  column: string,
+  lists: readonly Watchlist[] = [],
+): Record<string, number | string | null> {
+  const out: Record<string, number | string | null> = {}
+  if (column !== 'flag' && !(COLUMN_IDS as readonly string[]).includes(column)) return out
+  for (const row of rows)
+    for (const ref of row.members ?? [row.ref]) {
+      if (column === 'flag') {
+        const color = flagOf(lists, ref)
+        out[ref] = color === null ? null : FLAG_COLORS.indexOf(color)
+      } else out[ref] = sortValue(row, column)
+    }
+  return out
 }
 
-/** 点列头：先按这一列排（名字从 A 到 Z，数字从大到小），再点反过来，第三下回到加进来的顺序。 */
+/** 点列头：先按这一列排（名字从 A 到 Z，数字从大到小），再点反过来，第三下回到排序前的顺序（Customized order）。 */
 export function nextSort(current: WatchlistSort | null, column: ColumnId): WatchlistSort | null {
   const first = column !== 'symbol'
   if (current?.column !== column) return { column, descending: first }
@@ -333,7 +340,7 @@ export function groupRows(
     }
     return [...buckets].flatMap(([key, members]): RowGroup[] => {
       const matched = filterRows(members, filter)
-      const rows = sortRows(aggregated ? aggregateRows(matched) : matched, list.sort)
+      const rows = aggregated ? aggregateRows(matched) : matched
       if (rows.length === 0) return []
       return [
         {
@@ -349,7 +356,7 @@ export function groupRows(
   return watchlistGroups(list).flatMap(({ section, refs }) => {
     const all = refs.map(rowOf)
     const matched = filterRows(all, filter)
-    const rows = sortRows(aggregated ? aggregateRows(matched) : matched, list.sort)
+    const rows = aggregated ? aggregateRows(matched) : matched
     if (rows.length === 0 && (section === null || filtering)) return []
     return [{ section, rows, total: refs.length, average: summarize(all, 'change', 'avg') }]
   })
@@ -368,8 +375,6 @@ export function dropPlace(list: Watchlist, groups: readonly RowGroup[], over: Dr
   if ('ref' in over) {
     const group = groups.find((item) => item.rows.some((row) => row.ref === over.ref))
     if (!group) return null
-    // 按列排序时组内顺序由排序定，看到的上下邻居不是存的先后：只换分组、放在组末尾，组内照旧按列排。
-    if (list.sort) return { section: group.section?.id ?? null }
     const index = group.rows.findIndex((row) => row.ref === over.ref)
     const before = over.after ? group.rows[index + 1]?.ref : over.ref
     return { section: group.section?.id ?? null, ...(before === undefined ? {} : { before }) }
@@ -377,7 +382,7 @@ export function dropPlace(list: Watchlist, groups: readonly RowGroup[], over: Dr
   const all = watchlistGroups(list)
   const index = all.findIndex((group) => group.section?.id === over.section)
   if (index < 1) return null
-  if (!over.after || list.sort) return { section: (over.after ? all[index] : all[index - 1]).section?.id ?? null }
+  if (!over.after) return { section: (over.after ? all[index] : all[index - 1]).section?.id ?? null }
   const first = all[index].refs[0]
   return { section: over.section, ...(first === undefined ? {} : { before: first }) }
 }

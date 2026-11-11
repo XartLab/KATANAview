@@ -1,44 +1,60 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry } from '../kit/types'
-import type { Watchlist } from '../kit/watchlists'
+import { sortValues, type WatchRow } from '../kit/watchlist-model'
+import type { Watchlist, WatchlistSort } from '../kit/watchlists'
 
 // 标准行没有列头，排序放在列表上面这一行：左边写「品种」，右边「排序方式 ⌄」。
-// 照 TradingView 自选不开 Table view 时的那一行（用户 2026-11-11 给的截图：「商品 … 排序方式」）。
-// 菜单：手动顺序，加四种按列排的；再点一次已选的那一种就反过来排。
-export function WatchlistSortBar({ list }: { list: Watchlist }) {
+// 照 TradingView 自选不开 Table view 时的那一行（tradingview.com/chart，2026-11-11 实操，截图 .scratchpad/tv/13-sortmenu.png）：
+// 菜单第一项是自定义顺序（没排过时灰着），然后 涨跌%、涨跌、最新价、品种，每个字段升序、降序各一项，字段之间一道线。
+// 排序是一次性的：点一项就按这一刻的值排好、存进列表，行情变了不重排；「自定义顺序」回到排序前的顺序。
+export function WatchlistSortBar({
+  list,
+  lists,
+  rows,
+}: {
+  list: Watchlist
+  lists: readonly Watchlist[]
+  rows: readonly WatchRow[]
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   const sort = list.sort ?? null
-  const by = (column: string, label: string, descendingFirst: boolean): MenuEntry => {
-    const on = sort?.column === column
-    return {
-      type: 'item',
-      label,
-      hint: on ? (sort.descending ? '↓' : '↑') : undefined,
-      checked: on,
-      onSelect: () =>
-        host.watchlistAction({
-          type: 'sort',
-          list: list.id,
-          sort: { column, descending: on ? !sort.descending : descendingFirst },
-        }),
-    }
-  }
+  const apply = (next: WatchlistSort | null) =>
+    host.watchlistAction({
+      type: 'sort',
+      list: list.id,
+      sort: next,
+      ...(next ? { values: sortValues(rows, next.column, lists) } : {}),
+    })
+  const by = (column: string, label: string, descending: boolean): MenuEntry => ({
+    type: 'item',
+    label,
+    icon: descending ? <ArrowDownWideNarrow aria-hidden="true" /> : <ArrowUpNarrowWide aria-hidden="true" />,
+    hint: descending ? t`降序` : t`升序`,
+    checked: sort?.column === column && sort.descending === descending,
+    onSelect: () => apply({ column, descending }),
+  })
+  const field = (column: string, label: string): MenuEntry[] => [
+    { type: 'separator' },
+    by(column, label, false),
+    by(column, label, true),
+  ]
   const entries: MenuEntry[] = [
     {
       type: 'item',
-      label: t`手动顺序`,
+      label: t`自定义顺序`,
       checked: sort === null,
-      onSelect: () => host.watchlistAction({ type: 'sort', list: list.id, sort: null }),
+      disabled: sort === null,
+      onSelect: () => apply(null),
     },
-    { type: 'separator' },
-    by('symbol', t`品种`, false),
-    by('price', t`最新价`, true),
-    by('changeAbs', t`涨跌`, true),
-    by('change', t`涨跌%`, true),
+    ...field('change', t`涨跌%`),
+    ...field('changeAbs', t`涨跌`),
+    ...field('price', t`最新价`),
+    ...field('symbol', t`品种`),
   ]
   return (
     <div className="kc-wl-sortbar">

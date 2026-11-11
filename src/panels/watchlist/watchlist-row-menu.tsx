@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { CirclePlus, FolderPlus, ListPlus, Plus, StickyNote } from 'lucide-react'
+import { Bell, CirclePlus, FolderPlus, ListPlus, Plus, StickyNote } from 'lucide-react'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry } from '../kit/types'
 import { flagName, watchlistName } from '../kit/watchlist-name'
@@ -116,6 +116,17 @@ export function rowMenuEntries(model: MenuModel, refs: readonly string[]): MenuE
       onSelect: () => addSection(all[0]),
     },
     { type: 'item', label: t`添加品种`, icon: <Plus aria-hidden="true" />, onSelect: onAdd },
+    // 原版行菜单没有；价格提醒原来就从这里建，拿掉就没有入口了，所以留着（单选时）。
+    ...(many
+      ? []
+      : [
+          {
+            type: 'item',
+            label: t`添加提醒…`,
+            icon: <Bell aria-hidden="true" />,
+            onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
+          } satisfies MenuEntry,
+        ]),
     { type: 'separator' },
     {
       type: 'item',

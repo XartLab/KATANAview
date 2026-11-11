@@ -3090,9 +3090,35 @@ button.kc-object-name:hover {
   font-size: var(--text-micro-size);
 }
 .kc-wl-col {
+  position: relative;
   display: flex;
   align-items: stretch;
   min-width: 0;
+}
+/* 品种格里的小旗钮：排在品种名前面（TradingView 列头最左边那一格），点它按旗标排。 */
+.kc-wl-col button.kc-wl-col-flag {
+  flex: none;
+  order: -1;
+  justify-content: center;
+  width: 22px;
+  padding: 0;
+}
+.kc-wl-col button.kc-wl-col-flag svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+/* 数值列右边缘的拖柄：6px 宽，盖在列头右边，不占位。 */
+.kc-wl-col-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.kc-wl-col-grip:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 .kc-wl-col button {
   display: flex;

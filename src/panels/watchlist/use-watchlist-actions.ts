@@ -3,8 +3,21 @@ import { plural, t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import { watchlistName } from '../kit/watchlist-name'
-import { cursorAfterRemove, nextSort, type ColumnId, type RowGroup, type WatchRow } from '../kit/watchlist-model'
-import { watchlistGroups, type FlagColor, type Watchlist, type WatchlistAction } from '../kit/watchlists'
+import {
+  cursorAfterRemove,
+  nextSort,
+  sortValues,
+  type ColumnId,
+  type RowGroup,
+  type WatchRow,
+} from '../kit/watchlist-model'
+import {
+  watchlistGroups,
+  type FlagColor,
+  type Watchlist,
+  type WatchlistAction,
+  type WatchlistSort,
+} from '../kit/watchlists'
 import { orderBlockText, stepPlace, type OrderBlock } from './watchlist-order'
 import type { WatchlistSelection } from './use-watchlist-selection'
 
@@ -13,6 +26,7 @@ import type { WatchlistSelection } from './use-watchlist-selection'
 
 export function useWatchlistActions({
   list,
+  lists,
   groups,
   rows,
   order,
@@ -21,6 +35,8 @@ export function useWatchlistActions({
   onMessage,
 }: {
   list: Watchlist
+  /** 全部列表（按旗标排序要查每个品种的旗）。 */
+  lists: readonly Watchlist[]
   groups: readonly RowGroup[]
   /** 全部显示出来的行（折叠的组也算）。 */
   rows: readonly WatchRow[]
@@ -78,10 +94,20 @@ export function useWatchlistActions({
       )
     }
   }
-  const sortBy = (column: ColumnId) => {
-    const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
+  /** 排一次：用这一刻的值把组内排好存进列表（之后行情变了不重排）；sort 是 null 回到排序前的顺序。旗标不是列，值是旗在七色里的先后（没旗排最后）。 */
+  const sortTo = (sort: WatchlistSort | null) => {
+    const values = sort === null ? undefined : sortValues(rows, sort.column, lists)
+    const result = host.watchlistAction({ type: 'sort', list: list.id, sort, ...(values ? { values } : {}) })
     if (!result.ok) onMessage(result.message, true)
   }
+  const sortBy = (column: ColumnId | 'flag') =>
+    sortTo(
+      column === 'flag'
+        ? list.sort?.column === 'flag'
+          ? null
+          : { column, descending: false }
+        : nextSort(list.sort, column),
+    )
   /** 加分组后马上进改名（照 TradingView：新分组的名字直接可改）。 */
   const addSection = (before?: string) => {
     const result = act({ type: 'addSection', list: list.id, ...(before === undefined ? {} : { before }) })
@@ -136,7 +162,21 @@ export function useWatchlistActions({
   }
   /** 把一句话（失败原因、结果）显示在面板下面那一行。 */
   const report = onMessage
-  return { editing, setEditing, report, expand, act, remove, moveTo, sortBy, addSection, placeInto, nudge, flag }
+  return {
+    editing,
+    setEditing,
+    report,
+    expand,
+    act,
+    remove,
+    moveTo,
+    sortBy,
+    sortTo,
+    addSection,
+    placeInto,
+    nudge,
+    flag,
+  }
 }
 
 export type WatchlistActions = ReturnType<typeof useWatchlistActions>

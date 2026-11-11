@@ -1140,6 +1140,10 @@ msgstr "按提醒自己的音高"
 msgid "排序的列不合法"
 msgstr "排序的列不合法"
 
+#: src/panels/kit/watchlists.ts
+msgid "排序要带上各品种这一列的值"
+msgstr "排序要带上各品种这一列的值"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "提示音"
 msgstr "提示音"

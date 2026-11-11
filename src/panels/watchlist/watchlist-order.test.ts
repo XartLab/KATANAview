@@ -86,15 +86,13 @@ describe('越过分组边界', () => {
 })
 
 describe('挡住手动排顺序', () => {
-  it('按列排序先于合并、合并先于筛选；都没有就不挡', () => {
-    expect(orderBlock({ sorted: true, filtered: true, aggregated: true })).toBe('sorted')
-    expect(orderBlock({ sorted: false, filtered: true, aggregated: true })).toBe('aggregated')
-    expect(orderBlock({ sorted: false, filtered: true, aggregated: false })).toBe('filtered')
-    expect(orderBlock({ sorted: false, filtered: false, aggregated: false })).toBeNull()
+  it('合并先于筛选；都没有就不挡（排序是一次性的，不挡）', () => {
+    expect(orderBlock({ filtered: true, aggregated: true })).toBe('aggregated')
+    expect(orderBlock({ filtered: true, aggregated: false })).toBe('filtered')
+    expect(orderBlock({ filtered: false, aggregated: false })).toBeNull()
   })
 
   it('每种原因都写明为什么、怎么恢复', () => {
-    expect(orderBlockText('sorted')).toBe('按列排序时不能手动排顺序：先点列头回到加进来的顺序')
     expect(orderBlockText('aggregated')).toContain('行模式')
     expect(orderBlockText('filtered')).toContain('清掉搜索与筛选')
   })

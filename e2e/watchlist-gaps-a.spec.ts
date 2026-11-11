@@ -65,3 +65,29 @@ test('watchlist-logo-off', async ({ page }) => {
   await open(page, { logo: false })
   await expect(page.locator('.kc-wl-logo')).toHaveCount(0)
 })
+
+test('watchlist-sort-menu 标准行：排序方式菜单，自定义顺序加每个字段升、降两项；排一次定序，自定义顺序还原', async ({
+  page,
+}) => {
+  await open(page, { layout: 'standard' })
+  const order = () => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
+  const original = await order()
+  expect(original).toEqual(SIMS)
+  const changes = async () =>
+    (await rows(page).locator('.kc-wl-card-change span:nth-child(2)').allTextContents()).map(parseFloat)
+  // 先确认原来的先后不是降序（不然排了也看不出来）。
+  const before = await changes()
+  expect(before).not.toEqual([...before].sort((a, b) => b - a))
+  await page.getByRole('button', { name: '排序方式' }).click()
+  const menu = page.getByRole('menu', { name: '排序方式' })
+  // 没排过：自定义顺序灰着；四个字段各有升序、降序两项。
+  await expect(menu.getByRole('menuitemcheckbox', { name: /自定义顺序/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(menu.getByRole('menuitemcheckbox')).toHaveCount(9)
+  await menu.getByRole('menuitemcheckbox', { name: /涨跌%.*降序/ }).click()
+  const sorted = await changes()
+  expect(sorted).toEqual([...sorted].sort((a, b) => b - a))
+  // 再打开：自定义顺序可点，点了回到原来的先后。
+  await page.getByRole('button', { name: '排序方式' }).click()
+  await page.getByRole('menuitemcheckbox', { name: /自定义顺序/ }).click()
+  expect(await order()).toEqual(original)
+})

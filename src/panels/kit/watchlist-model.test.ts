@@ -23,7 +23,7 @@ import {
   nextWrapping,
   nextSort,
   priceMoves,
-  sortRows,
+  sortValues,
   watchRow,
   type WatchRow,
 } from './watchlist-model'
@@ -70,19 +70,21 @@ describe('自选面板的模型', () => {
     expect(filterRows(rows, { ...all, venue: 'BINANCE' })).toEqual([])
   })
 
-  it('排序：数字从大到小、名字从 A 到 Z；没有值的总在最后；值一样的保持原来的顺序', () => {
-    const rows = [
-      rowOf('A.SIM', { changePercent: 1 }),
-      rowOf('B.SIM', null),
-      rowOf('C.SIM', { changePercent: 5 }),
-      rowOf('D.SIM', { changePercent: 1 }),
-    ]
-    expect(refs(sortRows(rows, { column: 'change', descending: true }))).toEqual(['C.SIM', 'A.SIM', 'D.SIM', 'B.SIM'])
-    expect(refs(sortRows(rows, { column: 'change', descending: false }))).toEqual(['A.SIM', 'D.SIM', 'C.SIM', 'B.SIM'])
-    expect(refs(sortRows(rows, { column: 'symbol', descending: true }))).toEqual(['D.SIM', 'C.SIM', 'B.SIM', 'A.SIM'])
-    expect(refs(sortRows(rows, { column: 'funding', descending: true }))).toEqual(refs(rows))
-    expect(refs(sortRows(rows, { column: 'nope', descending: true }))).toEqual(refs(rows))
-    expect(refs(sortRows(rows, null))).toEqual(refs(rows))
+  it('排序要的值：每列取自己的值，没有的是 null；合并行背后每个市场都记；旗标是旗在七色里的先后；不认识的列没有值', () => {
+    const rows = [rowOf('A.SIM', { changePercent: 1 }), rowOf('B.SIM', null), rowOf('C.SIM', { changePercent: 5 })]
+    expect(sortValues(rows, 'change')).toEqual({ 'A.SIM': 1, 'B.SIM': null, 'C.SIM': 5 })
+    expect(sortValues(rows, 'symbol')).toEqual({ 'A.SIM': 'A', 'B.SIM': 'B', 'C.SIM': 'C' })
+    expect(sortValues(rows, 'nope')).toEqual({})
+    const merged = [{ ...rows[0], members: ['A.SIM', 'A2.SIM'] }]
+    expect(Object.keys(sortValues(merged, 'change'))).toEqual(['A.SIM', 'A2.SIM'])
+    const red = {
+      id: 'r',
+      name: 'r',
+      items: [{ type: 'symbol' as const, ref: 'C.SIM' }],
+      sort: null,
+      flag: 'red' as const,
+    }
+    expect(sortValues(rows, 'flag', [red])).toEqual({ 'A.SIM': null, 'B.SIM': null, 'C.SIM': 0 })
   })
 
   it('点列头：先排、再反过来、第三下回到加进来的顺序；名字先从 A 到 Z', () => {
@@ -214,9 +216,9 @@ describe('自选分组的显示与拖放落点（#468）', () => {
       ['s2', 0, null],
       ['s3', 1, -2, 'C'],
     ])
-    // 不属于分组的那一段没有品种就不显示；按涨跌从大到小排，B 排到 A 前面但不跑出 s1。
+    // 不属于分组的那一段没有品种就不显示；显示的是存着的顺序，不再按列实时排（排序一次定序，见 watchlists 的 sort 动作）。
     const sorted = groupRows(list(items.slice(1), { column: 'change', descending: true }), row, all, false)
-    expect(view(sorted)[0]).toEqual(['s1', 3, 2, 'B', 'A', 'D'])
+    expect(view(sorted)[0]).toEqual(['s1', 3, 2, 'A', 'B', 'D'])
     expect(sorted.map((group) => group.section?.id ?? null)).toEqual(['s1', 's2', 's3'])
   })
 
@@ -240,13 +242,11 @@ describe('自选分组的显示与拖放落点（#468）', () => {
     expect(dropPlace(l, groups, { ref: 'nope', after: true })).toBeNull()
   })
 
-  it('落点：按列排序时组内顺序由排序定，落在行上或标题行下半只换分组、不带 before', () => {
+  it('落点：排序是一次性的，排过的列表照样按看到的邻居落点', () => {
     const l = list([sym('A'), sec('s1'), sym('B'), sym('C'), sec('s2')], { column: 'change', descending: true })
     const groups = groupRows(l, row, all, false)
-    expect(dropPlace(l, groups, { ref: 'C', after: false })).toEqual({ section: 's1' })
-    expect(dropPlace(l, groups, { ref: 'A', after: true })).toEqual({ section: null })
-    expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1' })
-    expect(dropPlace(l, groups, { section: 's1', after: false })).toEqual({ section: null })
+    expect(dropPlace(l, groups, { ref: 'C', after: false })).toEqual({ section: 's1', before: 'C' })
+    expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1', before: 'B' })
   })
 })
 
@@ -267,14 +267,17 @@ describe('涨跌额（自选的「涨跌」列）', () => {
     expect(changeAmount({ last: 1, changePercent: Number.NaN })).toBeNull()
   })
 
-  it('带正负号，精度跟价格一样；按这一列排序，算不出的排在最后', () => {
+  it('带正负号，精度跟价格一样；排序用的值：算不出的是 null', () => {
     expect(formatChangeAmount(10, 2)).toBe('+10.00')
     expect(formatChangeAmount(-0.5, 2)).toBe('-0.50')
     expect(formatChangeAmount(0, 2)).toBe('0.00')
     const row = (ref: string, last: number, changePercent: number): WatchRow =>
       watchRow(ref, undefined, { last, changePercent, quoteVolume: 1 })
     const rows = [row('a', 100, -100), row('b', 110, 10), row('c', 90, -10)]
-    expect(sortRows(rows, { column: 'changeAbs', descending: true }).map((item) => item.ref)).toEqual(['b', 'c', 'a'])
+    const values = sortValues(rows, 'changeAbs')
+    expect(values.b).toBeCloseTo(10)
+    expect(values.c).toBeCloseTo(-10)
+    expect(values.a).toBeNull()
   })
 })
 
@@ -331,14 +334,12 @@ describe('自选的分组方式（#1744）', () => {
     expect(groups.every((group) => group.section === null && group.auto?.kind === 'assetClass')).toBe(true)
     expect(groups[0].average).toBe(3)
   })
-  it('按交易所；排序在组内排；筛选后一行都没有的组不显示', () => {
+  it('按交易所；筛选后一行都没有的组不显示', () => {
     expect(view(groupRows(list(items), row, all, false, 'venue')).map((group) => group[1])).toEqual([
       'BINANCE',
       'SSE',
       '',
     ])
-    const sorted = groupRows(list(items, { column: 'change', descending: false }), row, all, false, 'venue')
-    expect(refs(sorted[1].rows)).toEqual(['B', 'C'])
     const filtered = groupRows(list(items), row, { ...all, venue: 'SSE' }, false, 'venue')
     expect(view(filtered)).toEqual([[null, 'SSE', 2, 'B', 'C']])
   })

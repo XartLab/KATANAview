@@ -96,18 +96,18 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     const spec = ctx.spec.columns?.find((item) => item.id === column)
     return spec ? textOf(spec.label) : column
   }
-  // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
+  // 手动排顺序挡不挡：合并行、搜索筛选开着时不能用键盘与菜单排。排序是一次性的（排完的顺序就存在列表里），不挡。
   const aggregated = ctx.settings.rowMode === 'aggregated'
   // 分组方式是资产类、交易所时组由程序算，不分组时列表里自己建的分组被藏起来：这两种情况里看到的先后不是列表里的先后，不能排。
   const groupBy = groupByOf(ctx)
   const grouped =
     groupBy === 'assetClass' || groupBy === 'venue' || (groupBy === 'none' && watchlistSections(list).length > 0)
-  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated, grouped })
+  const block = orderBlock({ filtered, aggregated, grouped })
   const canDrag = !filtered && !aggregated && !grouped
 
   const picking = useWatchlistSelection({ ctx, order, rowId, followMoves: block === null })
   const { selection, opened, cursor, targets, onRowClick } = picking
-  const actions = useWatchlistActions({ list, groups, rows, order, block, picking, onMessage })
+  const actions = useWatchlistActions({ list, lists, groups, rows, order, block, picking, onMessage })
   const drag = useWatchlistDrag({ list, groups, order, picking, actions })
   const { onKeyDown, onMenu } = useWatchlistKeys({ ctx, lists, order, rowId, picking, actions, setMenuOn })
   const canOpen = useCanOpen(ctx)
@@ -118,7 +118,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const template = columns
     // 照 TradingView 自选（tradingview.com/chart，2026-11-11 实操）：品种一列吃掉剩下的宽度，数值列只占内容的宽、靠右挤在一起，
     // 不按比例摊开。最小宽 120 / 72 是原来 140 / 76 收窄的，原型定的，待用户看过。
-    .map((column) => (column.id === 'symbol' ? 'minmax(120px, 1fr)' : 'minmax(72px, max-content)'))
+    .map((column) =>
+      column.id === 'symbol'
+        ? 'minmax(120px, 1fr)'
+        : // 拖过列宽的列按存的宽（跟默认宽不一样就是拖过的），没拖过的照内容。
+          column.width !== ctx.spec.columns?.find((item) => item.id === column.id)?.width
+          ? `${column.width}px`
+          : 'minmax(72px, max-content)',
+    )
     .join(' ')
   // 标准行只有两格：品种一格吃掉剩下的宽度，报价一格只占内容的宽。
   const gridTemplate = standard ? 'minmax(120px, 1fr) max-content' : template
@@ -194,6 +201,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           hidden={standard}
           label={label}
           caliber={caliber}
+          onResize={(column, width) => ctx.dispatch({ type: 'column', id: column, width })}
+          widthOf={(column) => columns.find((item) => item.id === column)?.width ?? 90}
           onSort={(column) => {
             sortBy(column)
             tableRef.current?.focus()

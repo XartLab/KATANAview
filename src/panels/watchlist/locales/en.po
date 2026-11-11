@@ -30,15 +30,15 @@ msgstr "{0, plural, one {Merged # market} other {Merged # markets}}"
 #. placeholder {0}: label(column.id)
 #: src/panels/watchlist/WatchlistColumnHeader.tsx
 msgctxt "tooltip"
-msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
-msgstr "{0}: click to sort, click again to reverse, a third time to return to the order added"
+msgid "{0}：点一下排序，再点反过来，第三下回到自定义顺序"
+msgstr "{0}: click to sort, again to reverse, a third time to restore the custom order"
 
 #. placeholder {0}: label(column.id)
 #. placeholder {1}: caliber(column.id)
 #: src/panels/watchlist/WatchlistColumnHeader.tsx
 msgctxt "tooltip"
-msgid "{0}（{1}）：点一下排序，再点反过来，第三下回到加进来的顺序"
-msgstr "{0} ({1}): click to sort, click again to reverse, a third time to return to the order added"
+msgid "{0}（{1}）：点一下排序，再点反过来，第三下回到自定义顺序"
+msgstr "{0} ({1}): click to sort, again to reverse, a third time to restore the custom order"
 
 #: src/panels/watchlist/WatchlistRow.tsx
 msgctxt "tooltip"
@@ -273,6 +273,10 @@ msgstr "Crypto"
 #: src/panels/watchlist/hot-lists.ts
 msgid "北"
 msgstr "BJ"
+
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "升序"
+msgstr "Ascending"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
@@ -519,10 +523,6 @@ msgstr "Add selected to compare"
 msgid "所选加到自选"
 msgstr "Add selected to watchlist"
 
-#: src/panels/watchlist/WatchlistSortBar.tsx
-msgid "手动顺序"
-msgstr "Manual order"
-
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
 msgstr "Open"
@@ -539,14 +539,24 @@ msgstr "Collapse"
 msgid "折叠分组「{name}」"
 msgstr "Collapse section “{name}”"
 
+#. placeholder {0}: label(column.id)
+#: src/panels/watchlist/WatchlistColumnHeader.tsx
+msgid "拖动改{0}的列宽"
+msgstr "Drag to resize the {0} column"
+
 #: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "持仓量"
 msgstr "Open interest"
 
-#: src/panels/watchlist/watchlist-order.ts
-msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
-msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
+#: src/panels/watchlist/WatchlistColumnHeader.tsx
+msgid "按旗标排序"
+msgstr "Sort by flag"
+
+#: src/panels/watchlist/WatchlistColumnHeader.tsx
+msgctxt "tooltip"
+msgid "按旗标排序：有旗的在前；再点回到自定义顺序"
+msgstr "Sort by flag: flagged symbols first; click again to restore the custom order"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "换手榜"
@@ -838,6 +848,10 @@ msgstr "Add instrument: open the instrument search and click one to add it to th
 msgid "添加品种…"
 msgstr "Add instrument…"
 
+#: src/panels/watchlist/watchlist-row-menu.tsx
+msgid "添加提醒…"
+msgstr "Add alert…"
+
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "清空"
@@ -976,6 +990,10 @@ msgstr "Custom sections: the sections you made in the list. Asset class and Exch
 #: src/panels/watchlist/watchlist-settings-entries.tsx
 msgid "自定义列"
 msgstr "Customize columns"
+
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "自定义顺序"
+msgstr "Customized order"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
@@ -1135,6 +1153,10 @@ msgstr "limit-up streak"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
 msgstr "Pick a market and a list; it shows in this watchlist panel as a read-only list that refreshes with the data."
+
+#: src/panels/watchlist/WatchlistSortBar.tsx
+msgid "降序"
+msgstr "Descending"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"

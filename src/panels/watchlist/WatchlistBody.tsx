@@ -140,7 +140,9 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         </label>
       )}
       <WatchlistQuickBar ctx={ctx} />
-      {ctx.settings.layout === 'standard' && refs.length > 0 && <WatchlistSortBar list={list} />}
+      {ctx.settings.layout === 'standard' && refs.length > 0 && (
+        <WatchlistSortBar list={list} lists={lists} rows={groups.flatMap((group) => group.rows)} />
+      )}
       <div className="kc-wl-body">{content}</div>
       {!canOpen && refs.length > 0 && (
         <p className="kc-wl-note is-foot">{t`这个工作区里没有图表：加一张图表，点一行就在那张图上打开。`}</p>

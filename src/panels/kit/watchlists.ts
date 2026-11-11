@@ -48,7 +48,10 @@ export type Watchlist = {
   id: string
   name: string
   items: WatchlistItem[]
+  /** 最后一次点排序的是哪一列（只用来在表头、菜单上标出箭头）：排序是一次性的，列表里存的就是排完的顺序，之后行情再变也不重排。 */
   sort: WatchlistSort | null
+  /** 第一次排序之前的品种先后（回到自定义顺序用）；没排过没有。 */
+  customOrder?: string[]
   favorite?: true
   flag?: FlagColor
   /** 自动起的名字的标记（新建的「自选」「列表 N」、复制的「<原名> 副本」）：界面按当前语言显示，name 只是兜底。 */
@@ -66,7 +69,17 @@ export type WatchlistAction =
   | { type: 'remove'; list: string; symbols: string[] }
   | { type: 'move'; from: string; to: string; symbols: string[] }
   /** null：不排序，按加进来的顺序。 */
-  | { type: 'sort'; list: string; sort: WatchlistSort | null }
+  /**
+   * 排序一次定序（照 TradingView：Sort by 选一项，列表按那一刻的值排好、之后行情变了不重排；「Customized order」回到排序前的顺序）。
+   * sort 不是 null 时 values 要给：每个品种这一列的值（数字或文字，没有的是 null，排在最后）——行情在界面这头，纯函数拿不到；组还是原来的组，只排组内。
+   * sort 是 null：回到排序前的顺序（排序后加进来的品种放在各自分组的末尾）。
+   */
+  | {
+      type: 'sort'
+      list: string
+      sort: WatchlistSort | null
+      values?: Readonly<Record<string, number | string | null>>
+    }
   /** 加分组：before 给了就插在这个品种上面（右键某一行「在上面加分组」），没给放在列表最底下。结果带新分组的 id。 */
   | { type: 'addSection'; list: string; name?: string; before?: string }
   | { type: 'renameSection'; list: string; section: string; name: string }
@@ -172,6 +185,10 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       entry.sort && isText(entry.sort.column, 32) && typeof entry.sort.descending === 'boolean'
         ? { column: entry.sort.column, descending: entry.sort.descending }
         : null
+    const customOrder =
+      Array.isArray(entry.customOrder) && sort
+        ? [...new Set((entry.customOrder as unknown[]).filter((ref): ref is string => isText(ref, MAX_REF)))]
+        : null
     const flag = isFlagColor(entry.flag) && !out.some((list) => list.flag === entry.flag) ? entry.flag : null
     const autoName = decodeListAutoName(entry.autoName)
     out.push({
@@ -179,6 +196,7 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       name: entry.name.trim(),
       items,
       sort,
+      ...(customOrder ? { customOrder } : {}),
       ...(entry.favorite === true ? { favorite: true as const } : {}),
       ...(flag ? { flag } : {}),
       ...(autoName ? { autoName } : {}),
@@ -242,6 +260,25 @@ function placeSymbols(
       : rest.findIndex((item, index) => index >= start && index < end && item.type === 'symbol' && item.ref === before)
   const at = anchor < 0 ? end : anchor
   return [...rest.slice(0, at), ...picked, ...rest.slice(at)]
+}
+
+/** 每个分组（和分组之外的那一段）里的品种照 order 重排，分组标题的位置不动。 */
+function sortGroups(items: readonly WatchlistItem[], order: (refs: string[]) => string[]): WatchlistItem[] {
+  const out: WatchlistItem[] = []
+  let run: string[] = []
+  const flush = () => {
+    out.push(...order(run).map((ref): WatchlistItem => ({ type: 'symbol', ref })))
+    run = []
+  }
+  for (const item of items) {
+    if (item.type === 'symbol') run.push(item.ref)
+    else {
+      flush()
+      out.push(item)
+    }
+  }
+  flush()
+  return out
 }
 
 const sameItems = (a: readonly WatchlistItem[], b: readonly WatchlistItem[]) =>
@@ -423,16 +460,40 @@ export function applyWatchlistAction(
     case 'sort': {
       const list = find(action.list)
       if (!list) return same(fail(t`列表不存在`))
-      const sort =
-        action.sort && isText(action.sort.column, 32)
-          ? { column: action.sort.column, descending: action.sort.descending === true }
-          : null
-      if (action.sort && !sort) return same(fail(t`排序的列不合法`))
-      const unchanged =
-        sort === null
-          ? list.sort === null
-          : list.sort?.column === sort.column && list.sort.descending === sort.descending
-      return unchanged ? same(ok()) : replace(list.id, { ...list, sort })
+      if (action.sort === null) {
+        if (list.sort === null) return same(ok())
+        const { customOrder, sort: _sort, ...rest } = list
+        const order = new Map((customOrder ?? []).map((ref, index) => [ref, index]))
+        const items = sortGroups(list.items, (refs) =>
+          [...refs]
+            .map((ref, index) => ({ ref, index, rank: order.get(ref) ?? Infinity }))
+            .sort((a, b) => (a.rank === b.rank ? a.index - b.index : a.rank - b.rank))
+            .map((entry) => entry.ref),
+        )
+        return replace(list.id, { ...rest, sort: null, items })
+      }
+      if (!isText(action.sort.column, 32)) return same(fail(t`排序的列不合法`))
+      const values = action.values
+      if (!values) return same(fail(t`排序要带上各品种这一列的值`))
+      const sign = action.sort.descending === true ? -1 : 1
+      const items = sortGroups(list.items, (refs) =>
+        refs
+          .map((ref, index) => ({ ref, index, value: values[ref] ?? null }))
+          .sort((a, b) => {
+            if (a.value === null || b.value === null)
+              return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1
+            const order =
+              typeof a.value === 'string' ? a.value.localeCompare(String(b.value)) : a.value - (b.value as number)
+            return order === 0 ? a.index - b.index : order * sign
+          })
+          .map((entry) => entry.ref),
+      )
+      return replace(list.id, {
+        ...list,
+        sort: { column: action.sort.column, descending: action.sort.descending === true },
+        customOrder: list.sort ? list.customOrder : watchlistSymbols(list),
+        items,
+      })
     }
     case 'addSection': {
       const list = find(action.list)
@@ -493,7 +554,10 @@ export function applyWatchlistAction(
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const items = placeSymbols(list.items, symbols, action.section, action.before)
-      return sameItems(items, list.items) ? same(ok()) : replace(list.id, { ...list, items })
+      if (sameItems(items, list.items)) return same(ok())
+      // 手动挪过以后顺序就是自定义的了：排序的箭头摘掉，排序前的顺序也不再有意义。
+      const { customOrder: _custom, ...unsorted } = list
+      return replace(list.id, { ...unsorted, sort: null, items })
     }
     case 'favorite': {
       const list = find(action.list)
