@@ -96,6 +96,7 @@ export function SymbolSearch({
   onAddConnection,
   onFormula,
   onPick,
+  onGoTo,
   onFavorite,
   onRetry,
 }: {
@@ -118,6 +119,8 @@ export function SymbolSearch({
   canCompare: boolean
   /** compare：选了「图表对比」的哪一项（null 是「无」，换品种）。 */
   onPick: (ref: string, compare: 'percent' | 'scale' | 'pane' | null) => string | void
+  /** 往自选里加时点已在列表里的品种：去到它（面板里亮一下、滚过去，折叠的分组展开）；窗口不关。 */
+  onGoTo?: (ref: string) => void
   /** 重拉品种目录；给了 source 只重拉这一个数据源（没取到的那一行的「重试」）。 */
   onRetry: (source?: string) => void
 }) {
@@ -167,7 +170,8 @@ export function SymbolSearch({
     if (event.key === 'Enter' && activeRow) {
       event.preventDefault()
       const lead = activeRow.instruments[0].instrument.ref
-      if (!(adding && picked?.has(lead))) pick(lead)
+      if (adding && picked?.has(lead)) onGoTo?.(lead)
+      else pick(lead)
     }
   }
   const chips = queryChips(parsed)
@@ -376,6 +380,7 @@ export function SymbolSearch({
                   onFavorite={onFavorite}
                   onActive={setActive}
                   onPick={pick}
+                  onGoTo={onGoTo}
                   adding={adding}
                   onAddConnection={() => onAddConnection()}
                 />
@@ -545,6 +550,7 @@ function AssetList({
   onFavorite,
   onActive,
   onPick,
+  onGoTo,
   adding,
   onAddConnection,
 }: {
@@ -559,6 +565,7 @@ function AssetList({
   onFavorite: (base: string) => void
   onActive: (index: number) => void
   onPick: (ref: string) => void
+  onGoTo?: (ref: string) => void
   onAddConnection: () => void
 }) {
   const { t } = useLingui()
@@ -620,8 +627,8 @@ function AssetList({
               aria-selected={index === active}
               className="kc-ss-asset"
               onMouseEnter={() => onActive(index)}
-              // 往自选里加时点一行只加不减（已在列表里就不动），免得连点两下把刚加的又去掉；去掉点行尾的勾。
-              onClick={() => (adding && leadPicked ? undefined : onPick(lead.instrument.ref))}
+              // 往自选里加时点一行只加不减（已在列表里就去到它），免得连点两下把刚加的又去掉；去掉点行尾的勾。
+              onClick={() => (adding && leadPicked ? onGoTo?.(lead.instrument.ref) : onPick(lead.instrument.ref))}
             >
               <span role="gridcell" className="kc-ss-star-cell">
                 <button
@@ -695,6 +702,7 @@ function AssetList({
                     row={item}
                     picked={adding ? picked?.has(item.instrument.ref) === true : undefined}
                     onPick={onPick}
+                    onGoTo={onGoTo}
                   />
                 ))}
               </div>
@@ -731,7 +739,17 @@ function AddMark({ picked, code, onRemove }: { picked: boolean; code: string; on
 }
 
 /** picked：往自选里加时，这个合约在不在列表里（undefined 是换品种）。 */
-function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolean; onPick: (ref: string) => void }) {
+function VenueRow({
+  row,
+  picked,
+  onPick,
+  onGoTo,
+}: {
+  row: InstrumentRow
+  picked?: boolean
+  onPick: (ref: string) => void
+  onGoTo?: (ref: string) => void
+}) {
   const { t } = useLingui()
   const venue = venueById(row.instrument.venue)
   const title =
@@ -746,8 +764,8 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
     <Row
       {...(adding ? { role: 'button', tabIndex: 0 } : { type: 'button' as const })}
       className="kc-ss-venue-row"
-      // 往自选里加时点一行只加不减；去掉点行尾的勾。
-      onClick={() => (adding && picked ? undefined : onPick(row.instrument.ref))}
+      // 往自选里加时点一行只加不减（已在列表里就去到它）；去掉点行尾的勾。
+      onClick={() => (adding && picked ? onGoTo?.(row.instrument.ref) : onPick(row.instrument.ref))}
       title={title}
     >
       {venue && <VenueLogo venue={venue} size={24} />}

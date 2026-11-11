@@ -27,6 +27,8 @@ export type WatchlistRowProps = {
   isOpened: boolean
   fired: boolean
   dragging: boolean
+  /** 刚被品种搜索窗加进来或「去到」的行：亮 500 ms。 */
+  found: boolean
   mark: 'before' | 'after' | null
   flash: Flash | undefined
   onFlashDone: (ref: string) => void
@@ -73,6 +75,7 @@ export function WatchlistRow(props: WatchlistRowProps) {
     props.isCursor ? 'is-cursor' : '',
     props.isOpened ? 'is-opened' : '',
     props.fired ? 'is-fired' : '',
+    props.found ? 'is-found' : '',
     props.dragging ? 'is-dragging' : '',
     props.mark ? `is-drop-${props.mark}` : '',
   ]

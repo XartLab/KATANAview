@@ -5,6 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useDirectory } from '../connections/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
 import type { ShellDialog } from '../panels/kit/types'
+import { announceWatchlistFocus } from '../panels/kit/watchlist-focus'
 import { resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist } from '../panels/kit/watchlists'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
@@ -50,6 +51,7 @@ export function ShellDialogs({
   const toggle = (list: Watchlist, ref: string): string => {
     const { action, done } = toggleSymbol(list, ref)
     const result = controller.watchlistAction(action)
+    if (result.ok && action.type === 'add') announceWatchlistFocus({ list: list.id, refs: [ref], kind: 'added' })
     return result.message ?? done
   }
   return (
@@ -70,6 +72,7 @@ export function ShellDialogs({
         directory={directory}
         picked={picked}
         favorites={favorites}
+        onGoTo={adding ? (ref) => announceWatchlistFocus({ list: adding.id, refs: [ref], kind: 'goTo' }) : undefined}
         onFavorite={(base) => controller.symbolFavoriteAction({ type: 'toggle', base })}
         canCompare={compare !== undefined}
         onOpenChange={close}

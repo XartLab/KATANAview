@@ -28,6 +28,9 @@ type Props = {
   /** 返回 false 时留在编辑里（名字不合法，父组件已经说了为什么）。 */
   onRename: (name: string) => boolean
   onCancelEdit: () => void
+  /** 能拖时给；不给标题行不能拖。 */
+  onDragStart?: (event: DragEvent<HTMLElement>) => void
+  onDragEnd?: () => void
   onDragOver: (event: DragEvent<HTMLElement>) => void
   onDrop: (event: DragEvent<HTMLElement>) => void
 }
@@ -45,6 +48,8 @@ export function WatchlistSectionRow({
   onStartEdit,
   onRename,
   onCancelEdit,
+  onDragStart,
+  onDragEnd,
   onDragOver,
   onDrop,
 }: Props) {
@@ -85,6 +90,9 @@ export function WatchlistSectionRow({
       className={`kc-wl-section${drop ? ` is-drop-${drop}` : ''}${readOnly ? ' is-auto' : ''}`}
       title={readOnly ? undefined : t`点一下折叠或展开`}
       onClick={editing || readOnly ? undefined : onToggle}
+      draggable={!readOnly && !editing && onDragStart !== undefined}
+      onDragStart={readOnly ? undefined : onDragStart}
+      onDragEnd={readOnly ? undefined : onDragEnd}
       onDragOver={readOnly ? undefined : onDragOver}
       onDrop={readOnly ? undefined : onDrop}
     >

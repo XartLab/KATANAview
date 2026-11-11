@@ -466,3 +466,32 @@ describe('自选自动名（newdata，照工作区）', () => {
     expect(watchlistName(reloaded)).toBe('Red flag')
   })
 })
+
+describe('moveSection', () => {
+  const start: Watchlist[] = [
+    {
+      ...list('a', []),
+      items: [
+        { type: 'symbol', ref: 'A.SIM' },
+        { type: 'section', id: 's1', name: 's1', collapsed: false },
+        { type: 'symbol', ref: 'B.SIM' },
+        { type: 'section', id: 's2', name: 's2', collapsed: false },
+        { type: 'symbol', ref: 'C.SIM' },
+      ],
+    },
+  ]
+  const shape = (lists: Watchlist[]) =>
+    lists[0].items.map((item) => (item.type === 'section' ? `[${item.id}]` : item.ref))
+  it('标题行单独挪：周围的品种换了分组；不给 before 放最后；没有的分组报错；原地不动是 ok', () => {
+    const up = apply(start, { type: 'moveSection', list: 'a', section: 's1', before: { ref: 'A.SIM' } })
+    expect(shape(up.lists)).toEqual(['[s1]', 'A.SIM', 'B.SIM', '[s2]', 'C.SIM'])
+    const end = apply(start, { type: 'moveSection', list: 'a', section: 's1' })
+    expect(shape(end.lists)).toEqual(['A.SIM', 'B.SIM', '[s2]', 'C.SIM', '[s1]'])
+    const swap = apply(start, { type: 'moveSection', list: 'a', section: 's2', before: { section: 's1' } })
+    expect(shape(swap.lists)).toEqual(['A.SIM', '[s2]', '[s1]', 'B.SIM', 'C.SIM'])
+    expect(apply(start, { type: 'moveSection', list: 'a', section: 'nope' }).result.ok).toBe(false)
+    const same = apply(start, { type: 'moveSection', list: 'a', section: 's1', before: { ref: 'B.SIM' } })
+    expect(same.result.ok).toBe(true)
+    expect(same.lists).toBe(start)
+  })
+})

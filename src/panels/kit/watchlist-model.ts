@@ -15,6 +15,7 @@ import {
   watchlistGroups,
   watchlistSymbols,
   type Watchlist,
+  type WatchlistItem,
   type WatchlistSection,
   type WatchlistSort,
 } from './watchlists'
@@ -385,4 +386,25 @@ export function dropPlace(list: Watchlist, groups: readonly RowGroup[], over: Dr
   if (!over.after) return { section: (over.after ? all[index] : all[index - 1]).section?.id ?? null }
   const first = all[index].refs[0]
   return { section: over.section, ...(first === undefined ? {} : { before: first }) }
+}
+
+/**
+ * 拖分组标题行的落点：落在某一行或另一个分组标题上，上半是它前面、下半是它后面（后面一条是什么就插在它前面，
+ * 没有就是列表最后）。返回给 moveSection 的 before；落在拖动的标题自己身上返回 null（不动）。
+ * 标题行单独挪，所以落点按列表里平铺的条目算，不看分组。
+ */
+export function sectionDropBefore(
+  items: readonly WatchlistItem[],
+  moving: string,
+  over: DropOver,
+): { before?: { ref: string } | { section: string } } | null {
+  const key = (item: WatchlistItem) => (item.type === 'section' ? `s:${item.id}` : `r:${item.ref}`)
+  const target = 'ref' in over ? `r:${over.ref}` : `s:${over.section}`
+  if (target === `s:${moving}`) return null
+  const flat = items.filter((item) => !(item.type === 'section' && item.id === moving))
+  const at = flat.findIndex((item) => key(item) === target)
+  if (at < 0) return null
+  const next = flat[over.after ? at + 1 : at]
+  if (next === undefined) return {}
+  return { before: next.type === 'section' ? { section: next.id } : { ref: next.ref } }
 }

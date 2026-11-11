@@ -87,6 +87,11 @@ export type WatchlistAction =
   | { type: 'removeSection'; list: string; section: string; withSymbols?: boolean }
   | { type: 'collapseSection'; list: string; section: string; collapsed: boolean }
   /**
+   * 拖动分组标题：标题行单独挪到 before（一个品种或另一个分组的标题）前面，不给就挪到最后。标题行下面原来的品种留在原处，
+   * 所以标题行周围的品种换了分组（照 OpenTrader 的拖动：标题行单独挪，2026-11-11 读 watchlist/drag.ts）。
+   */
+  | { type: 'moveSection'; list: string; section: string; before?: { ref: string } | { section: string } }
+  /**
    * 拖动品种：挪进 section 这个分组（null 是不属于任何分组的那一段，在列表最上面），插在 before 这个品种前面；
    * before 不给或不在那个分组里就放在分组末尾。几个品种按列表里原来的先后一起挪。
    */
@@ -260,6 +265,27 @@ function placeSymbols(
       : rest.findIndex((item, index) => index >= start && index < end && item.type === 'symbol' && item.ref === before)
   const at = anchor < 0 ? end : anchor
   return [...rest.slice(0, at), ...picked, ...rest.slice(at)]
+}
+
+/** 把分组标题行单独挪到 before 前面（不给或找不到放最后）；标题行不存在返回 null。 */
+export function moveSectionItems(
+  items: readonly WatchlistItem[],
+  section: string,
+  before?: { ref: string } | { section: string },
+): WatchlistItem[] | null {
+  const from = items.findIndex((item) => item.type === 'section' && item.id === section)
+  if (from < 0) return null
+  const header = items[from]
+  const rest = items.filter((_, at) => at !== from)
+  const at =
+    before === undefined
+      ? -1
+      : rest.findIndex((item) =>
+          'ref' in before
+            ? item.type === 'symbol' && item.ref === before.ref
+            : item.type === 'section' && item.id === before.section,
+        )
+  return at < 0 ? [...rest, header] : [...rest.slice(0, at), header, ...rest.slice(at)]
 }
 
 /** 每个分组（和分组之外的那一段）里的品种照 order 重排，分组标题的位置不动。 */
@@ -544,6 +570,14 @@ export function applyWatchlistAction(
       const items = action.withSymbols
         ? [...list.items.slice(0, index), ...list.items.slice(end)]
         : list.items.filter((_, at) => at !== index)
+      return replace(list.id, { ...list, items })
+    }
+    case 'moveSection': {
+      const list = find(action.list)
+      if (!list) return same(fail(t`列表不存在`))
+      const items = moveSectionItems(list.items, action.section, action.before)
+      if (items === null) return same(fail(t`分组不存在`))
+      if (sameItems(items, list.items)) return same(ok())
       return replace(list.id, { ...list, items })
     }
     case 'place': {

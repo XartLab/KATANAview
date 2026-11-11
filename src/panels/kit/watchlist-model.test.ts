@@ -13,6 +13,7 @@ import {
   clickSelection,
   cursorAfterRemove,
   dropPlace,
+  sectionDropBefore,
   filterRows,
   groupRows,
   formatAmount,
@@ -342,5 +343,22 @@ describe('自选的分组方式（#1744）', () => {
     ])
     const filtered = groupRows(list(items), row, { ...all, venue: 'SSE' }, false, 'venue')
     expect(view(filtered)).toEqual([[null, 'SSE', 2, 'B', 'C']])
+  })
+})
+
+describe('sectionDropBefore', () => {
+  const items: WatchlistItem[] = [
+    { type: 'symbol', ref: 'A' },
+    { type: 'section', id: 's1', name: 's1', collapsed: false },
+    { type: 'symbol', ref: 'B' },
+    { type: 'section', id: 's2', name: 's2', collapsed: false },
+    { type: 'symbol', ref: 'C' },
+  ]
+  it('落在行上半是它前面，下半是它后面那一条前面；落在最后一条下半是列表最后；落在自己身上不动', () => {
+    expect(sectionDropBefore(items, 's1', { ref: 'A', after: false })).toEqual({ before: { ref: 'A' } })
+    expect(sectionDropBefore(items, 's1', { ref: 'B', after: true })).toEqual({ before: { section: 's2' } })
+    expect(sectionDropBefore(items, 's1', { ref: 'C', after: true })).toEqual({})
+    expect(sectionDropBefore(items, 's1', { section: 's1', after: false })).toBeNull()
+    expect(sectionDropBefore(items, 's1', { ref: 'ZZ', after: false })).toBeNull()
   })
 })

@@ -5250,3 +5250,31 @@ button.kc-object-name:hover {
   font: var(--text-title) var(--font-sans);
   outline: none;
 }
+/* 拖动影像（setDragImage 用的离屏节点）：一行一个被拖的品种，小卡片的样子。 */
+.kc-wl-dragimage {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-md);
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  white-space: nowrap;
+}
+/* 品种搜索窗刚加进来或「去到」的行：亮 500 ms（OpenTrader 的 highlightRows 同样亮 500 ms）。 */
+.kc-wl-row.is-found {
+  background: color-mix(in srgb, var(--signal-amber) 22%, transparent);
+  animation: kc-wl-found 500ms ease-out;
+}
+@keyframes kc-wl-found {
+  from {
+    background: color-mix(in srgb, var(--signal-amber) 40%, transparent);
+  }
+  to {
+    background: color-mix(in srgb, var(--signal-amber) 22%, transparent);
+  }
+}

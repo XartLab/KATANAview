@@ -20,6 +20,7 @@ import { watchlistName } from '../kit/watchlist-name'
 import { usePriceFlash } from './use-price-flash'
 import { useWatchlistSelection } from './use-watchlist-selection'
 import { useWatchlistActions } from './use-watchlist-actions'
+import { useWatchlistFocus } from './use-watchlist-focus'
 import { useWatchlistDrag } from './use-watchlist-drag'
 import { useWatchlistKeys, type MenuOn } from './use-watchlist-keys'
 import { panelMenuEntries, sectionMenuEntries, type MenuModel } from './watchlist-menu-entries'
@@ -109,6 +110,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const { selection, opened, cursor, targets, onRowClick } = picking
   const actions = useWatchlistActions({ list, lists, groups, rows, order, block, picking, onMessage })
   const drag = useWatchlistDrag({ list, groups, order, picking, actions })
+  const found = useWatchlistFocus({ list, groups, picking, act: actions.act })
   const { onKeyDown, onMenu } = useWatchlistKeys({ ctx, lists, order, rowId, picking, actions, setMenuOn })
   const canOpen = useCanOpen(ctx)
   const model: MenuModel = { ctx, list, lists, groups, actions, block, canOpen, host, open: picking.open, onAdd }
@@ -154,6 +156,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       isCursor={row.ref === cursor}
       isOpened={row.ref === opened}
       fired={fired.has(row.ref)}
+      found={found.has(row.ref)}
       dragging={drag.dragging?.includes(row.ref) ?? false}
       mark={drag.dropMark({ ref: row.ref })}
       flash={flashes.get(row.ref)}
@@ -263,6 +266,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 return ok
               }}
               onCancelEdit={() => setEditing(null)}
+              onDragStart={
+                canDrag ? (event) => group.section && drag.onSectionDragStart(event, group.section.id) : undefined
+              }
+              onDragEnd={drag.endDrag}
               onDragOver={(event) => group.section && drag.onDragOver(event, { section: group.section.id })}
               onDrop={(event) => group.section && drag.onDrop(event, { section: group.section.id })}
             />

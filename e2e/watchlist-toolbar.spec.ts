@@ -148,3 +148,36 @@ test('J-watch-toolbar 齿轮小菜单：表格视图开关、列勾选、图标�
   await menu.getByRole('menuitemradio', { name: '代码' }).click()
   await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-pair-text b')).not.toContainText(' / ')
 })
+
+test('J-watch-add 品种搜索窗加品种：行亮一下并滚到可见；点已在列表里的品种去到它，折叠的分组先展开', async ({
+  page,
+  lane,
+}) => {
+  void lane
+  await openAndConnect(page)
+  const panel = watchlist(page)
+  await expect(page.locator('.kc-wl-row').nth(1)).toBeVisible()
+  await panel.getByRole('button', { name: '添加品种', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  // 先挂观察：亮只有 500 ms，轮询会错过。
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { foundSeen: seen })
+    new MutationObserver(() => {
+      for (const row of document.querySelectorAll<HTMLElement>('.kc-wl-row.is-found'))
+        if (!seen.includes(row.dataset.ref!)) seen.push(row.dataset.ref!)
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true })
+  })
+  const before = await page.locator('.kc-wl-row').count()
+  // 第一行没在列表里的品种：点整行加进去。
+  await dialog.locator('.kc-ss-asset:not(:has(.is-added))').first().click()
+  await expect(page.locator('.kc-wl-row')).toHaveCount(before + 1)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { foundSeen: string[] }).foundSeen.length)).toBe(1)
+  await expect(page.locator('.kc-wl-row.is-found')).toHaveCount(0)
+  // 点已在列表里的品种：去到它（行亮一下、被选中），窗口不关。
+  await dialog.locator('.kc-ss-asset:has(.is-added)').first().click()
+  await expect(page.locator('.kc-wl-row.is-found')).toHaveCount(1)
+  await expect(page.locator('.kc-wl-row.is-selected')).toHaveCount(1)
+  await expect(dialog).toBeVisible()
+})
