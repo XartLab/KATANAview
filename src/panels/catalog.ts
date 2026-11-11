@@ -123,8 +123,15 @@ const om = (kind: string, title: () => string, reference: string | (() => string
   item(kind, title, 'OpenMarket', reference, markets)
 const ours = (kind: string, title: () => string, reference: string | (() => string), markets?: MarketScope[]) =>
   item(kind, title, 'KATANA', reference, markets)
-const tool = (title: () => string, toolId: string, reference: string | (() => string)): CatalogEntry =>
-  item('analysis', title, 'KATANA', reference, undefined, toolId)
+const tool = (
+  title: () => string,
+  toolId: string,
+  reference: string | (() => string),
+  markets?: MarketScope[],
+): CatalogEntry => item('analysis', title, 'KATANA', reference, markets, toolId)
+/** A 股盘面的内置工具：只在 A 股与跨市场的工作区里列，加密、期货的工作区里不出现。 */
+const cnTool = (title: () => string, toolId: string, reference: () => string): CatalogEntry =>
+  tool(title, toolId, reference, ['cn'])
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', () => i18n._({ id: 'panel.chart.title', message: '图表' }), 'Chart'),
@@ -225,7 +232,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     ],
   ),
   separator,
-  // 内置分析工具直接列在目录里（#445）；A 股的六个占位种类删了，六个工具由 #448 加进来（那时再开「A 股」一组）。
+  // 内置分析工具直接列在目录里（#445）；A 股盘面的工具单开一组，在下面。
   group(
     () => i18n._({ id: 'panel.group.analysis-tools.title', message: '分析工具' }),
     [
@@ -272,6 +279,102 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.position-calculator.reference',
             message: 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位',
+          }),
+      ),
+    ],
+  ),
+  // A 股盘面的内置工具（#448、#782）：数取自本机服务的 A 股数据集，没连 A 股数据源时照实写取不到。
+  group(
+    () => i18n._({ id: 'panel.group.cn.title', message: 'A 股' }),
+    [
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-indices.title', message: 'A 股指数' }),
+        'cn-indices',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-indices.reference',
+            message: 'KATANA 内置分析工具 · A 股主要指数的点位、涨跌幅、成交额（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-breadth.title', message: '市场广度' }),
+        'cn-breadth',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-breadth.reference',
+            message: 'KATANA 内置分析工具 · 涨平跌家数、涨跌分布、两市成交额（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-sentiment.title', message: '市场情绪' }),
+        'cn-sentiment',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-sentiment.reference',
+            message: 'KATANA 内置分析工具 · 情绪分，涨停炸板跌停，封板率与连板（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-ladder.title', message: '连板梯队' }),
+        'cn-ladder',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-ladder.reference',
+            message: 'KATANA 内置分析工具 · 涨停按连板数分组，带晋级率（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-boards.title', message: '板块热度' }),
+        'cn-boards',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-boards.reference',
+            message: 'KATANA 内置分析工具 · 概念与行业板块的涨跌幅与涨跌家数（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-gainers.title', message: '涨幅榜' }),
+        'cn-gainers',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-gainers.reference',
+            message: 'KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-losers.title', message: '跌幅榜' }),
+        'cn-losers',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-losers.reference',
+            message: 'KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-amount.title', message: '成交额榜' }),
+        'cn-amount',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-amount.reference',
+            message: 'KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-turnover.title', message: '换手榜' }),
+        'cn-turnover',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-turnover.reference',
+            message: 'KATANA 内置分析工具 · 全市场换手率前 50（照 tick-stock-panel 的看板）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-changes.title', message: '盘中异动' }),
+        'cn-changes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-changes.reference',
+            message: 'KATANA 内置分析工具 · 盘中异动的时间流（照 tick-stock-panel 的看板）',
           }),
       ),
     ],

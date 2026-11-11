@@ -207,6 +207,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         data={data}
         params={saved}
         onParams={saveParams}
+        mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
       />
     </LoadingBoundary>
   )

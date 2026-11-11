@@ -27,12 +27,14 @@ test('analysis-raw-data', async ({ page }) => {
     width: 640,
     height: 420,
     time: TIME,
+    // 「原数」的开关在面板工具条上（#782），测试台默认不画工具条。
+    toolbar: true,
     settings: { definition: JSON.stringify(tool) },
   })
   const view = page.locator('.kc-an-view')
   await expect(view.locator('.kc-an-table tbody tr')).not.toHaveCount(0)
   await page.evaluate(() => window.panelHarness.settle())
-  // 视图一栏是 display: contents，没有自己的框：截整个面板（顶上的切换钮两次都停在「视图」）。
+  // 视图一栏是 display: contents，没有自己的框：截整个面板（工具条上的开关两次都是没按下）。
   const pane = page.locator('#pane')
   const before = await pane.screenshot({ path: test.info().outputPath('view.png') })
 
@@ -50,8 +52,12 @@ test('analysis-raw-data', async ({ page }) => {
   await expect(page.locator('.kc-an-raw-bindings li')).toHaveCount(2)
   await page.screenshot({ path: test.info().outputPath('raw.png') })
 
-  await page.getByRole('button', { name: '视图' }).click()
+  // 工具条上的「原数」是个开关：再按一次回到视图。
+  await page.getByRole('button', { name: '原数' }).click()
   await expect(view).toBeVisible()
+  // 鼠标挪开、焦点放掉：开关上的悬停底色与焦点环不算画面的一部分，比的是视图本身回没回来。
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   // 切换钮的底块滑回去要几帧，等它停下再比。
   await expect(async () => expect(Buffer.compare(await pane.screenshot(), before)).toBe(0)).toPass()
 })
