@@ -31,16 +31,29 @@ const tasksAt = (at: number, progress: number, fail: boolean): Task[] =>
   })
 
 const PALETTES = [
-  ['', '现在'],
-  ['graphite', '石墨'],
-  ['slate', '蓝灰'],
-  ['mono', '墨白'],
+  ['', '现在 · Console'],
+  ['graphite', '石墨 · Graphite'],
+  ['oil', '石墨 · 油画信号色'],
+] as const
+
+const SWATCHES = [
+  ['强调', '--signal-orange'],
+  ['提示', '--signal-amber'],
+  ['涨', '--pnl-up'],
+  ['跌', '--pnl-down'],
+  ['字', '--ink-100'],
+  ['次要字', '--ink-300'],
+  ['线', '--line-200'],
+  ['面', '--bg-300'],
 ] as const
 
 function Trial() {
   const [palette, setPalette] = useState<string>(() => new URLSearchParams(location.search).get('p') ?? '')
   useEffect(() => {
-    if (palette) document.documentElement.dataset.palette = palette
+    // 石墨与油画都用产品里的 Graphite 主题（data-theme）；油画再盖一层信号色（data-palette）。
+    if (palette) document.documentElement.dataset.theme = 'graphite'
+    else delete document.documentElement.dataset.theme
+    if (palette === 'oil') document.documentElement.dataset.palette = 'oil'
     else delete document.documentElement.dataset.palette
     const url = new URL(location.href)
     if (palette) url.searchParams.set('p', palette)
@@ -89,6 +102,14 @@ function Trial() {
             >
               {name}
             </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap justify-center gap-3" aria-label="色样">
+          {SWATCHES.map(([name, token]) => (
+            <span key={token} className="flex items-center gap-1.5 text-[11px] text-ink-3">
+              <i className="inline-block size-3.5 rounded-[3px] border border-line" style={{ background: `var(${token})` }} />
+              {name}
+            </span>
           ))}
         </div>
         <div className="flex gap-2">

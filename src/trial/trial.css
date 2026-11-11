@@ -65,104 +65,26 @@
   --brand-ink: #14110d;
 }
 
-/* 三套去掉黄味的配色（用户 2026-11-11：「不要现在黄色，可以做的再高级一点」）。现在的底是偏棕的黑、字是偏黄的米白。
-   只换中性色与强调色，涨跌色不动。三套各走一个方向，等用户挑；色值是这次定的，没有量过对比度以外的东西。 */
-/* 石墨：中性的黑与灰，一点不偏色；强调色留着品牌的橙。 */
-:root[data-palette='graphite'] {
-  --bg-000: #09090b;
-  --bg-100: #101012;
-  --bg-200: #151518;
-  --bg-300: #1c1c20;
-  --bg-400: #26262b;
-  --line-100: #222226;
-  --line-200: #33333a;
-  --ink-100: #ededf0;
-  --ink-200: #a9a9b2;
-  --ink-300: #7b7b85;
-  --ink-400: #45454d;
-  --brand: #ff6a1f;
+/* 配色（用户 2026-11-11：「不要蓝色，我们还是要高级感的配色，参考油画，不要瞎搞；这个黑可以的；石墨没问题」）。
+   中性色不另起：产品里已经有一套 Graphite 主题（design/tokens.json 的 graphite 列，2026-10-17 定的冷灰中性暗色），
+   这一页切到 graphite 时直接用它（根节点 data-theme='graphite'，走生成的 tokens.css）。
+   「油画」只换信号色：把荧光的橙、黄、绿、红换成颜料的颜色。名字是颜料名，色值是这次照颜料在深色底上调的，
+   只在这一页上看过，没有量过对比度，等用户看过再进 tokens.json。
+     赭石（burnt sienna）  强调色，Graphite 现在的 #d97757 本来就是这个方向，不动
+     土黄（yellow ochre）  提示
+     铬绿（viridian）      涨（国际约定）、成功
+     茜红（madder）        跌、错误
+   蓝不给强调色用；买卖盘的蓝橙对（bid / ask）是功能色，这一轮不动。 */
+:root[data-theme='graphite'] {
+  --brand: var(--signal-orange);
   --brand-ink: #14110d;
 }
-/* 蓝灰：偏冷的深蓝灰，强调色是蓝。底、字、线照 TradingView 深色主题的公开色值（#131722、#d1d4dc、#2a2e39、#787b86、#2962ff；待核对）。 */
-:root[data-palette='slate'] {
-  --bg-000: #0c0e15;
-  --bg-100: #131722;
-  --bg-200: #171b26;
-  --bg-300: #1e222d;
-  --bg-400: #2a2e39;
-  --line-100: #232733;
-  --line-200: #363a45;
-  --ink-100: #d1d4dc;
-  --ink-200: #9598a1;
-  --ink-300: #787b86;
-  --ink-400: #434651;
-  --brand: #2962ff;
-  --brand-ink: #ffffff;
-}
-/* 墨白：纯黑白灰，强调色就是白；颜色全部留给数据（涨跌、提示）。 */
-:root[data-palette='mono'] {
-  --bg-000: #050505;
-  --bg-100: #0d0d0d;
-  --bg-200: #121212;
-  --bg-300: #1a1a1a;
-  --bg-400: #242424;
-  --line-100: #1f1f1f;
-  --line-200: #303030;
-  --ink-100: #fafafa;
-  --ink-200: #a3a3a3;
-  --ink-300: #737373;
-  --ink-400: #404040;
-  --brand: #fafafa;
-  --brand-ink: #0a0a0a;
-}
-
-/* 进行中那一项文字上的流光：一条比文字亮的光从左扫到右。1600ms 匀速（Kobra 的任务清单转圈是 1200ms 匀速，
-   2026-11-11 量自 kobra.systems/components/task-list；流光比转圈慢一点，两个一起动不打架）。 */
-@keyframes kc-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-@keyframes kc-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* 打勾：描一笔。 */
-@keyframes kc-check {
-  from {
-    stroke-dashoffset: 12;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-/* 完成的圆点：从 0.6 弹到 1。 */
-@keyframes kc-pop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-@utility shimmer-text {
-  background-image: linear-gradient(
-    100deg,
-    var(--ink-300) 0%,
-    var(--ink-300) 40%,
-    var(--ink-100) 50%,
-    var(--ink-300) 60%,
-    var(--ink-300) 100%
-  );
-  background-size: 200% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: kc-shimmer 1600ms linear infinite;
+:root[data-palette='oil'] {
+  --signal-orange: #d97757;
+  --signal-orange-dim: #533429;
+  --signal-amber: #d6a548;
+  --signal-green: #5fae8c;
+  --signal-red: #d2585f;
+  --pnl-up: var(--signal-green);
+  --pnl-down: var(--signal-red);
 }
