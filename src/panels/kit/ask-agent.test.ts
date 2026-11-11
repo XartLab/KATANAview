@@ -2,7 +2,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { PanelHost } from './host'
-import { askAgent, askAgentEntry, draftFor, isAskAgentKey, isTextEntry, postDraft, takeDraft } from './ask-agent'
+import {
+  agentReady,
+  askAgent,
+  askAgentEntry,
+  draftFor,
+  isAskAgentKey,
+  isTextEntry,
+  postDraft,
+  takeDraft,
+} from './ask-agent'
 import type { ShellDialog } from './types'
 
 // 「问 Agent」（#786）：快捷键只在不打字时触发；没连 Agent 时打开连接里的 Agent 一栏，不报错；摘要文字的短暂通道。
@@ -84,6 +93,11 @@ describe('askAgent', () => {
     expect(askAgent(host, (dialog) => dialogs.push(dialog), '[图表] x')).toEqual({ ok: true })
     expect(dialogs).toEqual([{ type: 'connections', page: 'agent' }])
     expect(asked).toEqual([])
+  })
+
+  it('agentReady：连着才算；顶栏的唤起入口靠它决定清不清输入框', () => {
+    expect(agentReady(hostOf('sim').host)).toBe(true)
+    expect(agentReady(hostOf(null).host)).toBe(false)
   })
 })
 
