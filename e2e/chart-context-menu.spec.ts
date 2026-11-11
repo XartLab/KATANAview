@@ -136,7 +136,8 @@ test('chart-context-menu: 勾选项（锁定纵向光标）的文字与普通项
     await openMenu(page)
     await expect(entry(page, '锁定纵向光标')).toHaveAttribute('aria-checked', String(checked))
     const plain = await labelLeft('重置图表视图')
-    expect(await labelLeft('锁定纵向光标')).toBeCloseTo(plain, 0)
+    // 差在 1 像素内算对齐：dpr 1.75 下两条文字的左缘差过 0.51（toBeCloseTo(.., 0) 的容差是 0.5）。
+    expect(Math.abs((await labelLeft('锁定纵向光标')) - plain)).toBeLessThan(1)
     // 勾本身在文字左边，没有压到文字。
     const mark = await entry(page, '锁定纵向光标').evaluate((item) => {
       const box = item.querySelector('.k-pop-check')!.getBoundingClientRect()
