@@ -10,6 +10,7 @@ import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
 import { AUCTION_KEY, recentTradingDays, startDailyArchive } from './daily.ts'
 import { UpstreamError } from '../http.ts'
+import { isBackground } from '../../priority.ts'
 import { ashareAdapter } from './index.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -127,6 +128,31 @@ describe('定时存档', () => {
     tick()
     await settle()
     expect(asked).toHaveLength(recentTradingDays('2026-10-22').length - 2)
+  })
+
+  it('存档的取数标成后台请求：各上游的请求口据此让用户正在看的请求先走', async () => {
+    const start = utc('2026-10-22T12:00:00')
+    const archive = createArchive({ now: () => start })
+    const seen: boolean[] = []
+    const { clock } = manualClock(start)
+    startDailyArchive({
+      clock,
+      archive,
+      jobs: [
+        {
+          key: 'cn.limitUp',
+          load: async (date) => {
+            seen.push(isBackground())
+            return table('cn.limitUp', date)
+          },
+        },
+      ],
+    })
+    await settle()
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every(Boolean)).toBe(true)
+    // 定时任务之外不是后台。
+    expect(isBackground()).toBe(false)
   })
 
   it('上游没有这一天（non_trading_day）不再问；别的失败过 30 分钟再试', async () => {

@@ -82,6 +82,44 @@ describe('一家上游的请求口', () => {
     expect(sent).toHaveLength(3)
   })
 
+  it('前台一页一页顺序翻（拿到上一页才发下一页）时，后台请求不插到两页中间：等前台排空后再安静一个 gapMs', async () => {
+    // 这里的 sleep 让出一轮事件循环再拨钟：真实的等待期间，翻页的调用方早就把下一页发出去了。
+    let clock = 1_000_000
+    const sent: string[] = []
+    const provider = createProvider({
+      name: 'test',
+      gapMs: 1000,
+      now: () => clock,
+      random: () => 0,
+      sleep: async (ms) => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        clock += ms
+      },
+      fetch: async (input) => {
+        sent.push(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+        clock += 50
+        return new Response('{"ok":1}')
+      },
+    })
+    const pages = (async () => {
+      for (const page of ['p1', 'p2', 'p3']) await provider.request(page, json)
+    })()
+    const background = runInBackground(() => provider.request('bg', json))
+    await Promise.all([pages, background])
+    expect(sent).toEqual(['p1', 'p2', 'p3', 'bg'])
+  })
+
+  it('前台排空后已经安静满一个 gapMs：后台请求不再多等', async () => {
+    const { provider, sent, advance } = rig()
+    await provider.request('live', json)
+    advance(5000)
+    const before = sent.length
+    await runInBackground(() => provider.request('bg', json))
+    expect(sent).toHaveLength(before + 1)
+    // 发出的时刻就是现在：没有为「安静期」再睡。
+    expect(sent.at(-1)).toBe(1_000_000 + 50 + 5000)
+  })
+
   it('后台请求等待期间被取消，就以取消的原因拒绝，不发出去', async () => {
     const { provider, sent } = rig()
     const controller = new AbortController()
