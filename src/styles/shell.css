@@ -243,18 +243,6 @@
   padding: 24px 24px 12px;
   text-align: center;
 }
-.kc-about-mark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--signal-orange);
-  border-radius: 10px;
-  color: var(--signal-orange);
-  font: var(--text-display) var(--font-display);
-  font-weight: 700;
-  line-height: 1;
-}
 .kc-about-name {
   margin: 0;
   color: var(--ink-100);
@@ -289,24 +277,54 @@
   line-height: 1;
   transition:
     background-color 0.12s,
-    color 0.12s;
+    color 0.12s,
+    transform 0.16s var(--ease-out);
 }
 .kc-menu-trigger:hover,
 .kc-menu-trigger[data-popup-open] {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
-.kc-menu-mark {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--signal-orange);
-  border-radius: 5px;
-  color: var(--signal-orange);
+/* 品牌标记「一刀」（BrandMark.tsx）：两半沿刀口错开。--kc-brand-slip 是错开量（viewBox 单位，20 个单位 = 标记的边长），
+   平时 1，所在的按钮悬停 1.5、展开 2；展开的那一下用 overshoot（64px 以内的小件，见 sync-tokens.mjs 的曲线角色）。
+   (-0.309, 0.951) 是刀口方向的单位向量，推导见 BrandMark.tsx。 */
+.kc-brand-mark {
+  flex: none;
+  overflow: visible;
+  fill: var(--signal-orange);
+  --kc-brand-slip: 1;
+}
+.kc-brand-half {
+  transform-box: view-box;
+  transition: transform 0.16s var(--ease-out);
+}
+.kc-brand-half.a {
+  transform: translate(calc(var(--kc-brand-slip) * -0.309px), calc(var(--kc-brand-slip) * 0.951px));
+}
+.kc-brand-half.b {
+  transform: translate(calc(var(--kc-brand-slip) * 0.309px), calc(var(--kc-brand-slip) * -0.951px));
+}
+/* 悬停只错开一点、不过冲（悬停一天几十次，不该弹）；只在真有鼠标的设备上，触屏点一下不算悬停。展开才错到 2 并带一次过冲。 */
+@media (hover: hover) and (pointer: fine) {
+  .kc-menu-trigger:hover .kc-brand-mark {
+    --kc-brand-slip: 1.5;
+  }
+}
+.kc-menu-trigger[data-popup-open] .kc-brand-mark {
+  --kc-brand-slip: 2;
+}
+.kc-menu-trigger[data-popup-open] .kc-brand-half {
+  transition: transform 0.26s var(--ease-overshoot);
+}
+.kc-menu-trigger:active {
+  transform: scale(0.97);
+}
+.kc-brand-word {
+  color: var(--ink-100);
   font: var(--text-body) var(--font-display);
   font-weight: 700;
   line-height: 1;
+  letter-spacing: 0.14em;
 }
 .kc-menu-alert-dot {
   position: absolute;
@@ -1848,4 +1866,162 @@
 .kc-tr-actions {
   display: flex;
   gap: 8px;
+}
+
+/* Agent 的手（PaneFrame.tsx，#1762）：Agent 刚写过的面板，四角括号从外往里扣上、一道扫描线从上扫到下，停一会儿整个淡掉。
+   琥珀色：跟面板头上的「Agent · 未核对」是同一盏灯的颜色（琥珀 = Agent 动过、等人看），焦点括号的信号橙留给人。
+   时长：括号 240ms、扫描线 720ms（结算类上限 900ms，motion.md §5）；停留到 2600ms 淡完，这个数是自定的，没有参照，等用户看过再调。
+   含画布的面板也能用：这是盖在上面的一层，不动面板自己的布局。 */
+.kc-pane-agent {
+  position: absolute;
+  /* 盖到格子的 1px 细边上（焦点括号也是压在边上的）。 */
+  inset: -1px;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  animation: kc-pane-agent-linger 2600ms linear both;
+}
+/* 连着写（Agent 一口气改好几下）：括号和扫描线不重放，只把停留从头数。两个名字是同一段关键帧，换名字就是从头放这一段。 */
+.kc-pane-agent[data-beat='odd'] {
+  animation-name: kc-pane-agent-linger-again;
+}
+.kc-pane-agent i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--signal-amber);
+  border-style: solid;
+  animation: kc-pane-agent-bracket 240ms var(--ease-overshoot) both;
+}
+.kc-pane-agent i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+  --kc-agent-from: -8px, -8px;
+}
+.kc-pane-agent i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 2px 2px 0 0;
+  --kc-agent-from: 8px, -8px;
+}
+.kc-pane-agent i:nth-child(3) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 2px 2px 0;
+  --kc-agent-from: 8px, 8px;
+}
+.kc-pane-agent i:nth-child(4) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2px 2px;
+  --kc-agent-from: -8px, 8px;
+}
+.kc-pane-agent b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 72px;
+  border-bottom: 1px solid color-mix(in srgb, var(--signal-amber) 70%, transparent);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--signal-amber) 10%, transparent));
+  animation: kc-pane-agent-scan 720ms var(--ease-out) both;
+}
+@keyframes kc-pane-agent-bracket {
+  from {
+    opacity: 0;
+    transform: translate(var(--kc-agent-from));
+  }
+}
+@keyframes kc-pane-agent-scan {
+  from {
+    transform: translateY(-72px);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100cqh);
+  }
+}
+@keyframes kc-pane-agent-linger {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes kc-pane-agent-linger-again {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 建议落地（#1762）：人对试穿做了决定以后，Agent 动过的格子各放一遍。
+   还原的括号 200ms 松开，用 --ease-out（不用 ease-in，见 sync-tokens.mjs）。
+   接受：括号从琥珀换成信号橙、从外往里扣紧（Agent 的东西交到人手里），正中偏上盖一个「已接受」的章，章落下带一次过冲
+   （64px 以内的小件，--ease-overshoot）。还原：琥珀括号往外松开淡掉，章写「已还原」、不过冲（东西没了，不庆祝）。
+   章 260ms 落定，整层 1800ms 淡完：比 Agent 写入的 2600ms 短，因为这是人自己刚点的，不用提醒那么久；两个数都是自定的，等用户看过再调。
+   试穿条退场见下面的 .kc-trial-bar。 */
+.kc-pane-agent:is(.is-accept, .is-revert) {
+  animation-duration: 1800ms;
+}
+.kc-pane-agent.is-accept i {
+  border-color: var(--signal-orange);
+}
+.kc-pane-agent.is-revert i {
+  animation: kc-pane-agent-release 200ms var(--ease-out) both;
+}
+.kc-pane-agent em {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  padding: 4px 12px;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--bg-000) 82%, transparent);
+  color: var(--signal-orange);
+  font: var(--text-tag-md) var(--font-sans);
+  font-style: normal;
+  letter-spacing: var(--text-tag-md-tracking);
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: kc-pane-agent-stamp 260ms var(--ease-overshoot) both;
+}
+.kc-pane-agent.is-revert em {
+  color: var(--signal-amber);
+  animation-timing-function: var(--ease-out);
+}
+@keyframes kc-pane-agent-stamp {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+@keyframes kc-pane-agent-release {
+  to {
+    opacity: 0;
+    transform: translate(var(--kc-agent-from));
+  }
+}
+/* 试穿条入场：从顶栏下面滑出来（只动 transform，不拿高度做动画：下面是带画布的面板，逐帧改高度会让它们逐帧重排）。
+   用 transition 加 @starting-style，不用关键帧：过渡能中途打断、改目标。 */
+.kc-trial-bar {
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 240ms var(--ease-out);
+}
+@starting-style {
+  .kc-trial-bar {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
 }

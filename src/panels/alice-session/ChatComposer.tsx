@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { AuiIf, ComposerPrimitive, useAui } from '@assistant-ui/react'
+import { AuiIf, ComposerPrimitive, useAui, useAuiState } from '@assistant-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ArrowUp, Square } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { takeDraft, useDraft } from '../kit/ask-agent'
 
 // 输入框（#181），用 assistant-ui 的 ComposerPrimitive：回车发送、Shift+回车换行，输入法选字时的回车不算；一轮在走时按钮换成「停止」。
@@ -30,6 +30,12 @@ export function ChatComposer({
   const input = useRef<HTMLTextAreaElement>(null)
   const previous = useRef(conversation)
   const draft = useDraft(panelId)
+  // 唤起的光环与思考时的流光（#1762）：一段对话的第一轮开始时数一次，号当 key 让光环放一遍；之后的发话不放（那只是「发送」，不是「唤起」）。
+  // 一轮在走时输入框的边上有一段光在转。由运行时的状态推导，在渲染时调整（不放 effect）：running 从否变是的那一次渲染里判断。
+  const running = useAuiState((state) => state.thread.isRunning)
+  const asked = useAuiState((state) => state.thread.messages.filter((message) => message.role === 'user').length)
+  const [seen, setSeen] = useState({ running, runs: 0 })
+  if (seen.running !== running) setSeen({ running, runs: seen.runs + (running && asked <= 1 ? 1 : 0) })
   useEffect(() => {
     if (previous.current && !conversation) aui.composer().setText('')
     previous.current = conversation
@@ -48,46 +54,55 @@ export function ChatComposer({
     })
   }, [aui, conversation, draft, panelId])
   return (
-    <ComposerPrimitive.Root
-      className="kc-chat-composer"
-      onSubmit={(event) => {
-        if (waiting) event.preventDefault()
-      }}
-    >
-      <ComposerPrimitive.Input
-        ref={input}
-        className="kc-chat-input"
-        rows={1}
-        maxRows={8}
-        submitMode="enter"
-        placeholder={placeholder}
-        aria-label={t`给 Agent 的话`}
-        onKeyDown={(event) => {
-          if (waiting && event.key === 'Enter' && !event.shiftKey) event.preventDefault()
+    <>
+      {seen.runs > 0 && <span key={seen.runs} className="kc-chat-halo" data-run={seen.runs} aria-hidden="true" />}
+      <ComposerPrimitive.Root
+        className="kc-chat-composer"
+        data-running={running ? '' : undefined}
+        onSubmit={(event) => {
+          if (waiting) event.preventDefault()
         }}
-      />
-      <div className="kc-chat-composer-row">
-        <span className="kc-chat-hint">{t`回车发送 · Shift+回车换行`}</span>
-        <AuiIf condition={(state) => state.thread.isRunning}>
-          <ComposerPrimitive.Cancel
-            className="kc-chat-send is-stop"
-            aria-label={t`停止`}
-            title={t({ message: '停止这一轮', context: 'tooltip' })}
-          >
-            <Square aria-hidden="true" />
-          </ComposerPrimitive.Cancel>
-        </AuiIf>
-        <AuiIf condition={(state) => !state.thread.isRunning}>
-          <ComposerPrimitive.Send
-            className="kc-chat-send"
-            aria-label={t`发送`}
-            title={t({ message: '发送', context: 'tooltip' })}
-            disabled={waiting}
-          >
-            <ArrowUp aria-hidden="true" />
-          </ComposerPrimitive.Send>
-        </AuiIf>
-      </div>
-    </ComposerPrimitive.Root>
+      >
+        <ComposerPrimitive.Input
+          ref={input}
+          className="kc-chat-input"
+          rows={1}
+          maxRows={8}
+          submitMode="enter"
+          placeholder={placeholder}
+          aria-label={t`给 Agent 的话`}
+          onKeyDown={(event) => {
+            if (waiting && event.key === 'Enter' && !event.shiftKey) event.preventDefault()
+          }}
+        />
+        {running && (
+          <span className="kc-chat-rim" aria-hidden="true">
+            <i />
+          </span>
+        )}
+        <div className="kc-chat-composer-row">
+          <span className="kc-chat-hint">{t`回车发送 · Shift+回车换行`}</span>
+          <AuiIf condition={(state) => state.thread.isRunning}>
+            <ComposerPrimitive.Cancel
+              className="kc-chat-send is-stop"
+              aria-label={t`停止`}
+              title={t({ message: '停止这一轮', context: 'tooltip' })}
+            >
+              <Square aria-hidden="true" />
+            </ComposerPrimitive.Cancel>
+          </AuiIf>
+          <AuiIf condition={(state) => !state.thread.isRunning}>
+            <ComposerPrimitive.Send
+              className="kc-chat-send"
+              aria-label={t`发送`}
+              title={t({ message: '发送', context: 'tooltip' })}
+              disabled={waiting}
+            >
+              <ArrowUp aria-hidden="true" />
+            </ComposerPrimitive.Send>
+          </AuiIf>
+        </div>
+      </ComposerPrimitive.Root>
+    </>
   )
 }

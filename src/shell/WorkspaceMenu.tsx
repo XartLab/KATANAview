@@ -5,6 +5,7 @@ import { Menu } from '@base-ui/react/menu'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import type { ConsoleWorkspace } from '../workspace/model'
+import { SUBMENU_POSITION } from '../ui/menu-geometry'
 
 /**
  * 「菜单 › 工作区 ›」：直接列出所有工作区，当前的打 ✓，点一下切换；最后一条线下面是「工作区管理…」。
@@ -48,8 +49,8 @@ export function WorkspaceMenu({
         <span aria-hidden="true">›</span>
       </Menu.SubmenuTrigger>
       <Menu.Portal>
-        <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-          <Menu.Popup className="k-pop kc-workspace-menu" aria-label={t`工作区`}>
+        <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+          <Menu.Popup className="k-pop sub kc-workspace-menu" aria-label={t`工作区`}>
             {workspaces.map((item) => {
               const busy = item.id !== workspaceId && elsewhere.has(item.id)
               return (

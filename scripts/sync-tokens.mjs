@@ -97,6 +97,12 @@ for (const name of ['snappy', 'gentle', 'settle']) {
   const { easing, ms } = springEasing(motion[name])
   lines.push(`  --ease-${name}: ${easing};`, `  --dur-${name}: ${ms}ms;`)
 }
+// 按角色分的曲线（不带时长，时长由用的地方按距离定）：入场与退场都用 out（退场更短）、点了就到位的小件 out-strong、
+// 原地位移与指示条 in-out、64px 以内的勾选与角标 overshoot；松手归位用上面的弹簧，持续转动与进度用 linear。
+// 没有 ease-in：起步慢，正好慢在人盯着的那一下（用户 2026-11-11 定：退场照 Emil Kowalski 的做法，不照枯白 011 的「退场用 ease-in」）。
+// 分法出自枯白啃设计《999 个小技巧》011（2026-11-11 读自用户转贴的整理稿）；out 与 in-out 的数值出自 Emil Kowalski 的设计工程准则
+// （本机 emil-design-eng 技能，2026-11-11 读）：内置的 ease-out / ease-in-out 太软。out-strong 是 easings.net 的 easeOutQuint，overshoot 是 easeOutBack。
+for (const [name, curve] of Object.entries(motion.curves)) lines.push(`  --ease-${name}: ${curve};`)
 
 const blocks = [`:root {\n${lines.join('\n')}\n}`]
 for (const theme of THEMES) {

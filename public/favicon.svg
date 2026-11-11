@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- 顶栏菜单按钮里的 K/ 标记（kc-menu-mark）：底色 bg-100、描边与字 signal-orange。字画成路径，不靠系统字体。 -->
-  <rect x="1.5" y="1.5" width="29" height="29" rx="7" fill="#141311" stroke="#ff6a1f" stroke-width="2"/>
-  <path d="M9 8.5v15M9 17l8-8.5M12.2 13.8l5.3 9.7M19.5 23.5l4.5-15" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+  <!-- 品牌标记「一刀」的静止形（src/shell/BrandMark.tsx）：两半沿刀口各错开 1 个单位，颜色 signal-orange。 -->
+  <g fill="#ff6a1f">
+    <path transform="translate(-0.309 0.951)" d="M6 2H11.6L6.4 18H6A4 4 0 0 1 2 14V6A4 4 0 0 1 6 2Z"/>
+    <path transform="translate(0.309 -0.951)" d="M13.2 2H14A4 4 0 0 1 18 6V14A4 4 0 0 1 14 18H8Z"/>
+  </g>
 </svg>

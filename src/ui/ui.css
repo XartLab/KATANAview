@@ -21,7 +21,12 @@
   transition:
     background-color 0.14s,
     color 0.14s,
-    border-color 0.14s;
+    border-color 0.14s,
+    transform 0.16s var(--ease-out);
+}
+/* 按下去缩一点：界面在听。0.97 与 160ms 出自 Emil Kowalski 的设计工程准则（2026-11-11 读）。 */
+.k-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .k-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.07);
@@ -410,7 +415,7 @@
   border-radius: 6px;
   transition:
     color 0.2s,
-    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+    transform 0.14s var(--ease-out-strong);
 }
 .k-seg.sm button[aria-pressed='true'] {
   background: transparent;
@@ -925,8 +930,9 @@
   line-height: 1;
   outline: 0;
   transform-origin: var(--transform-origin);
+  /* 入场 200ms（下拉菜单 150–250ms，Emil Kowalski 的设计工程准则，2026-11-11 读；原来是 snappy 弹簧的 333ms，偏慢）。 */
   transition:
-    transform var(--dur-snappy) var(--ease-snappy),
+    transform 200ms var(--ease-out),
     opacity 90ms linear;
   /* 勾选列的宽度与行内间距；没有勾的行靠它把文字对齐到勾选行的文字（base.css 的 .k-pop:has(.k-pop-check)）。 */
   --k-pop-check-w: 10px;
@@ -1216,7 +1222,7 @@
 .k-roll-slot[data-from]::before {
   display: inline-block;
   animation-duration: 0.12s;
-  animation-timing-function: ease-out;
+  animation-timing-function: var(--ease-out);
   animation-fill-mode: both;
 }
 .k-roll[data-direction='up'] .k-roll-in {
@@ -1724,4 +1730,46 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* 连续曲率：浮层与基础件的圆角换成超椭圆，圆角和直边的接缝不再有一下折。只是渐进增强，不认 corner-shape 的浏览器照旧画圆弧。
+   指数 1.25 出自枯白啃设计《999 个小技巧》004（2026-11-11 读自用户转贴的整理稿）；1 是圆弧，2 是 iOS 那种方圆，1.25 在 10px 以内的小圆角上刚看得出。
+   只点名带圆角 token 的件，不用通配：圆点、LED、药丸是 50% / 9999px 的圆角，套上超椭圆会变形。 */
+@supports (corner-shape: superellipse(1.25)) {
+  :is(.k-pop, .k-pop-item, .k-sel-pop, .k-dlg, .k-tip, .k-btn, .kc-ss, .kc-toast, .kc-menu-trigger) {
+    corner-shape: superellipse(1.25);
+  }
+}
+
+/* 子菜单（.k-pop.sub，位置见 menu-geometry.ts）。KATANA 自己的做法，没有照参照产品（2026-11-11 用户：二级菜单不满意）：
+   1. 分得出两层：子菜单的面比父菜单亮一档（叠 3% 白）、边亮到 10% 白，叠在父菜单上不再糊成一片。
+   2. 从触发它的那一行滑出来：朝右开的从左边 4px 进，朝左开的反过来；父菜单还是从上面的按钮往下轻升。
+   3. 触发行看得出「开着」：箭头变信号橙、往子菜单那边挪 2px。
+   退场比入场短（120ms），曲线跟入场一样是 --ease-out；曲线角色见 sync-tokens.mjs。
+   键盘打开的不放动效：Base UI 给键盘、成组切换打开的菜单标 data-instant，一天上百次的操作不该等动画。 */
+.k-pop.sub {
+  background: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03)), var(--bg-400);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.k-pop[data-side='right'][data-starting-style],
+.k-pop[data-side='right'][data-ending-style] {
+  transform: scale(0.97) translateX(-4px);
+}
+.k-pop[data-side='left'][data-starting-style],
+.k-pop[data-side='left'][data-ending-style] {
+  transform: scale(0.97) translateX(4px);
+}
+.k-pop[data-instant] {
+  transition-duration: 0ms;
+}
+.k-pop-more,
+.k-pop-item > span[aria-hidden='true']:last-child {
+  transition:
+    transform 0.14s var(--ease-out-strong),
+    color 0.1s;
+}
+.k-pop-item[data-popup-open] > .k-pop-more,
+.k-pop-item[data-popup-open] > span[aria-hidden='true']:last-child {
+  color: var(--signal-orange);
+  transform: translateX(2px);
 }

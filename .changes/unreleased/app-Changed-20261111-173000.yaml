@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**New brand mark and clearer cascading menus.** The top-left menu button now shows the KATANA mark, a block sliced by a single cut, next to the wordmark; the two halves slide further apart while the menu is open. Submenus line up with the row that opened them, sit on a lighter surface with a small gap so the two levels read apart, slide out from that row, and the row's arrow turns orange while its submenu is open. Chinese and Latin text now get automatic spacing between them, and headings avoid leaving a single word on the last line."
+time: 2026-11-11T17:30:00Z

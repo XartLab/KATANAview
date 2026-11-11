@@ -6,12 +6,14 @@ import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
+import { BrandMark } from './BrandMark'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
 import { SETTINGS_PAGES } from './settings-pages'
 import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
+import { SUBMENU_POSITION } from '../ui/menu-geometry'
 
 // 训练场 demo（#395，决策记录 0009 的例外）：一个独立的静态页（public/training/），在同一个窗口里打开，页内「返回工作台」跳回来。
 // 不是新窗口：桌面外壳的新窗口只放行同源的 window.open，而同窗口跳转在 will-navigate 里本来就放行（同一个来源）。
@@ -66,10 +68,10 @@ export function MainMenu({
           aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
           title={t({ message: '菜单', context: 'tooltip' })}
         >
-          <span className="kc-menu-mark" aria-hidden="true">
-            K/
+          <BrandMark />
+          <span className="kc-brand-word" aria-hidden="true">
+            KATANA
           </span>
-          <span>{t`菜单`}</span>
           {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
         </Menu.Trigger>
         <Menu.Portal>
@@ -105,8 +107,8 @@ export function MainMenu({
                   <span aria-hidden="true">›</span>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`学习`}>
+                  <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                    <Menu.Popup className="k-pop sub" aria-label={t`学习`}>
                       <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:getting-started')}>
                         {t`快速上手`}
                       </Menu.Item>
@@ -129,8 +131,8 @@ export function MainMenu({
                   <span aria-hidden="true">›</span>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`设置`}>
+                  <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                    <Menu.Popup className="k-pop sub" aria-label={t`设置`}>
                       {SETTINGS_PAGES.map((page) => (
                         <Menu.Item
                           key={page.id}
@@ -150,8 +152,8 @@ export function MainMenu({
                   <span aria-hidden="true">›</span>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`帮助`}>
+                  <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                    <Menu.Popup className="k-pop sub" aria-label={t`帮助`}>
                       <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
                         {t`日志`}
                       </Menu.Item>

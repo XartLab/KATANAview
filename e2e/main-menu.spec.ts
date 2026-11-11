@@ -37,6 +37,52 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
   ])
 })
 
+test('brand-mark: 左上角是「一刀」标记加 KATANA 字样；菜单展开时两半错得更开', async ({ page }) => {
+  const trigger = page.getByRole('button', { name: '打开菜单' })
+  await expect(trigger).toContainText('KATANA')
+  const mark = trigger.locator('svg.kc-brand-mark')
+  const box = await mark.boundingBox()
+  expect(box?.width).toBe(20)
+  expect(box?.height).toBe(20)
+  // 两半都是信号橙（tokens.css 的 --signal-orange，#ff6a1f）。
+  const halves = mark.locator('path')
+  await expect(halves).toHaveCount(2)
+  for (const half of await halves.all()) await expect(half).toHaveCSS('fill', 'rgb(255, 106, 31)')
+  // 平时沿刀口各错开 1 个单位，展开菜单后 2 个：左半的平移量翻倍。
+  const shift = () => halves.first().evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).f)
+  // 鼠标挪开，免得停在按钮上算成悬停。
+  await page.mouse.move(600, 400)
+  await expect.poll(shift).toBeCloseTo(0.951, 2)
+  await openMenu(page)
+  await expect.poll(shift).toBeCloseTo(1.902, 2)
+})
+
+test('submenu: 子菜单第一行和触发行齐平，离父菜单 4px，面比父菜单亮，触发行的箭头变橙', async ({ page }) => {
+  await openMenu(page)
+  const parent = page.getByRole('menu', { name: '主菜单' })
+  const trigger = parent.getByRole('menuitem', { name: /^设置/ })
+  await trigger.click()
+  const submenu = page.getByRole('menu', { name: '设置' })
+  await expect(submenu).toBeVisible()
+  // 等入场动画停下再量。
+  await expect
+    .poll(async () => submenu.evaluate((el) => getComputedStyle(el).transform))
+    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
+  const [parentBox, triggerBox, submenuBox, firstBox] = await Promise.all([
+    parent.boundingBox(),
+    trigger.boundingBox(),
+    submenu.boundingBox(),
+    submenu.getByRole('menuitem').first().boundingBox(),
+  ])
+  expect(firstBox?.y).toBe(triggerBox?.y)
+  expect((submenuBox?.x ?? 0) - ((parentBox?.x ?? 0) + (parentBox?.width ?? 0))).toBe(4)
+  // 分得出两层：子菜单的面叠了一层白，父菜单没有。
+  await expect(parent).toHaveCSS('background-image', 'none')
+  await expect(submenu).toHaveCSS('background-image', /rgba\(255, 255, 255, 0\.03\)/)
+  // 触发行看得出开着：箭头是信号橙。
+  await expect(trigger.locator('span[aria-hidden="true"]').last()).toHaveCSS('color', 'rgb(255, 106, 31)')
+})
+
 test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切过去；每行可在新窗口打开', async ({ page, context }) => {
   // 再开一个标签：现在有两个工作区，当前是第二个。
   await page.getByRole('button', { name: '新建' }).click()

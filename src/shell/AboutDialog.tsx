@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { APP_BUILD, APP_COPYRIGHT, APP_VERSION, SOURCE_URL } from './app-info'
+import { BrandMark } from './BrandMark'
 
 /**
  * 「菜单 › 关于」（#397）：标识、产品名、版本号与构建类型、版权、源码地址、风险提示。
@@ -26,9 +27,7 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       }
     >
       <div className="k-dlg-body kc-about">
-        <span className="kc-about-mark" aria-hidden="true">
-          K/
-        </span>
+        <BrandMark size={44} />
         <h3 className="kc-about-name">KATANA Console</h3>
         <dl className="kc-facts kc-about-facts">
           <dt>{t`版本`}</dt>

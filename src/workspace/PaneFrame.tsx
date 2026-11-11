@@ -4,7 +4,7 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'
-import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useId, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { PanelInstance, Settings } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
@@ -14,6 +14,7 @@ import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { agentActivity, parseMoment } from './agent-activity'
 import { tabKeyAction } from './pane-tabs'
 import { TrialMark } from './TrialMark'
 import type { CloseFocus } from './use-close-confirm'
@@ -147,6 +148,22 @@ export function PaneFrame({
     if (closed && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
+  // 第三个参数给服务端渲染用（单测用 react-dom/server 渲染成字符串）：跟浏览器里读的是同一个号。
+  const readAgentTouch = () => agentActivity.latest(widgets.map((item) => item.id))
+  const agentTouch = useSyncExternalStore(agentActivity.subscribe, readAgentTouch, readAgentTouch)
+  // 连着写不重放（#1762）：这一层还在的时候 Agent 又写了一下，括号和扫描线不从头来，只把停留续上（beat 换一下，CSS 里重放停留那一段）；
+  // 停留放完就卸掉这一层。接受 / 还原是另一种样子，照常从头放。由订阅来的号推导，在渲染时调整。
+  const [hand, setHand] = useState({ stamp: '', burst: '', beat: 0, live: false })
+  if (hand.stamp !== agentTouch) {
+    const continues = hand.live && parseMoment(agentTouch) === 'touch' && parseMoment(hand.burst) === 'touch'
+    setHand({
+      stamp: agentTouch,
+      burst: continues ? hand.burst : agentTouch,
+      beat: continues ? hand.beat + 1 : 0,
+      live: agentTouch !== '',
+    })
+  }
+  const agentMoment = hand.live ? parseMoment(hand.burst) : null
 
   return (
     <section
@@ -312,6 +329,32 @@ export function PaneFrame({
           <i />
           <i />
           <i />
+        </span>
+      )}
+      {/* Agent 的手（agent-activity.ts）：Agent 刚写过这一格里的面板，四角括号亮起、一道扫描线扫过，过一会儿自己退掉；
+          人接受或还原了试穿，括号换一种样子再盖一个「已接受 / 已还原」。
+          一串写入的第一个号当 key。纯装饰，读屏靠面板头上常驻的「Agent · 未核对」。 */}
+      {agentMoment && (
+        <span
+          key={hand.burst}
+          className={`kc-pane-agent is-${agentMoment}`}
+          data-agent-touch={agentTouch}
+          data-beat={hand.beat % 2 === 1 ? 'odd' : 'even'}
+          aria-hidden="true"
+          onAnimationEnd={(event) => {
+            // 只认这一层自己的停留放完；括号、扫描线、章的动画也会冒泡上来。
+            if (event.target === event.currentTarget) setHand((current) => ({ ...current, live: false }))
+          }}
+        >
+          <i />
+          <i />
+          <i />
+          <i />
+          {agentMoment === 'touch' ? (
+            <b />
+          ) : (
+            <em>{agentMoment === 'accept' ? <Trans>已接受</Trans> : <Trans>已还原</Trans>}</em>
+          )}
         </span>
       )}
 
