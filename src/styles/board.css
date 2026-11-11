@@ -9,11 +9,13 @@
   min-height: 0;
   background: var(--bg-000);
 }
+/* 连续的台面（用户 2026-11-11「先重做总览层级」）：格子不再各是一个带圆角的盒子、中间隔着缝，而是一整块台面用细线分格。
+   线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
 .kc-board-grid {
   display: grid;
-  gap: 6px;
   height: 100%;
-  padding: 6px;
+  overflow: hidden;
+  background: var(--bg-100);
 }
 .kc-board-tile {
   display: flex;
@@ -21,41 +23,70 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--bg-100);
+  box-shadow:
+    1px 0 0 var(--line-100),
+    0 1px 0 var(--line-100);
 }
 .kc-board-tile.is-max {
   position: absolute;
-  inset: 6px;
+  inset: 0;
   z-index: 2;
+  background: var(--bg-100);
   box-shadow:
     0 0 0 1px var(--line-200),
     0 24px 64px rgba(0, 0, 0, 0.6);
 }
 .kc-board.is-edit .kc-board-tile {
-  box-shadow: 0 0 0 1px var(--line-200);
+  box-shadow:
+    1px 0 0 var(--line-200),
+    0 1px 0 var(--line-200);
 }
 .kc-board.is-edit .kc-board-tile.is-over {
-  box-shadow: 0 0 0 1px var(--signal-orange);
+  box-shadow: inset 0 0 0 1px var(--signal-orange);
 }
 .kc-board-tile-head {
   display: flex;
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 24px;
   padding: 0 4px 0 8px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+/* 格头分主次：普通格是小一号的灰字；主区（板块、梯队）用正文的字号与字重，名字前面有一道强调色的短线。 */
+.kc-board-tile.is-main > .kc-board-tile-head {
+  height: 28px;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
-  white-space: nowrap;
+}
+.kc-board-tile.is-main .kc-board-tile-title::before {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 10px;
+  margin-right: 6px;
+  background: var(--signal-orange);
+  vertical-align: -1px;
+}
+/* 状态条：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行。 */
+.kc-board:not(.is-edit) .kc-board-tile.is-strip:not(.is-max) > .kc-board-tile-head {
+  display: none;
+}
+.kc-board-tile.is-strip {
+  background: var(--bg-000);
 }
 .kc-board.is-edit .kc-board-tile-head {
   cursor: grab;
 }
 .kc-board-tile-title {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
+}
+.kc-board-tile.is-main .kc-board-tile-title {
+  font-weight: 600;
 }
 .kc-board-tabs {
   display: flex;
@@ -351,9 +382,9 @@
   height: 22px;
   padding: 0 6px;
 }
-/* 格子窄（不到 380px，就是 1600 宽屏上 8 列的榜单格）：表格里的小条不画、只留数字，第五列起收掉；
+/* 格子窄（不到 420px，就是 1600 宽屏上 10 列的榜单格）：表格里的小条不画、只留数字，第五列起收掉；
    居中条列表不带涨跌家数。放大这一格就都回来。 */
-@container board-tile (max-width: 380px) {
+@container board-tile (max-width: 420px) {
   .kc-an-table .kc-an-cell-bar,
   .kc-an-table .kc-an-cell-center {
     display: none;
@@ -380,4 +411,60 @@
   .kc-an-hist {
     height: 40px;
   }
+}
+
+/* 状态条里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
+   档位表里 16 往上就是 28，一排九项放不下）；项之间等宽铺开，用细线隔开。 */
+.kc-board-tile.is-strip .kc-an {
+  justify-content: center;
+  padding: 0;
+}
+.kc-board-tile.is-strip .kc-an > .kc-an-view > .kc-an-stack.is-row,
+.kc-board-tile.is-strip .kc-an > .kc-an-stack.is-row {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  height: 100%;
+}
+.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 12px;
+  border-right: 1px solid var(--line-100);
+}
+.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot:last-child {
+  border-right: 0;
+}
+.kc-board-tile.is-strip .kc-an-stack.is-column {
+  gap: 0;
+}
+.kc-board-tile.is-strip .kc-an-text.is-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-board-tile.is-strip .kc-an-headline {
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-lcd-size);
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 取不到的数：一条短横，不写一长段原因把这一排撑乱；原因在放大这一格或单独打开「市场状态」时看。 */
+.kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable {
+  display: inline-block;
+  overflow: hidden;
+  width: 1ch;
+  height: 22px;
+  color: transparent;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable::before {
+  content: '—';
+  color: var(--ink-300);
 }

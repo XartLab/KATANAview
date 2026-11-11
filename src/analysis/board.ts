@@ -30,6 +30,11 @@ export type BoardTile = {
   active: number
   /** 各工具里输入控件的值（JSON 文本，键是工具编号），跟分析面板的 params 设置是同一种东西。 */
   params?: Record<string, string>
+  /**
+   * 这一格在看板里的分量（用户 2026-11-11「先重做总览层级」：十格一样重，不知道先看哪）：
+   * strip 是顶上的状态条，不带格头；main 是主区，格头用正文的字重；不写是普通格，格头是小一号的灰字。
+   */
+  role?: 'strip' | 'main'
 }
 /** preset：从哪份内置看板来的（名字按它取，跟着界面语言走）；用户改过布局也留着。 */
 export type Board = { preset?: string; tiles: BoardTile[] }
@@ -43,7 +48,7 @@ const isId = (value: unknown): value is string =>
 
 function parseTile(value: unknown): BoardTile | null {
   if (!isRecord(value) || !isId(value.id)) return null
-  const { x, y, w, h, tools, active, params } = value
+  const { x, y, w, h, tools, active, params, role } = value
   if (!isInt(x, 0, BOARD_COLS - 1) || !isInt(w, 1, BOARD_COLS) || x + w > BOARD_COLS) return null
   if (!isInt(y, 0, MAX_ROWS - 1) || !isInt(h, 1, MAX_ROWS) || y + h > MAX_ROWS) return null
   if (!Array.isArray(tools) || tools.length < 1 || tools.length > MAX_TILE_TABS || !tools.every(isId)) return null
@@ -60,6 +65,7 @@ function parseTile(value: unknown): BoardTile | null {
     tools: tools as string[],
     active: isInt(active, 0, tools.length - 1) ? active : 0,
     ...(Object.keys(saved).length > 0 ? { params: saved } : {}),
+    ...(role === 'strip' || role === 'main' ? { role } : {}),
   }
 }
 
@@ -206,32 +212,28 @@ export const boardTools = (board: Board): string[] => [...new Set(board.tiles.fl
 
 export type BuiltInBoard = { id: string; name: string; description: string; board: Board }
 
-const tile = (id: string, x: number, y: number, w: number, h: number, ...tools: string[]): BoardTile => ({
-  id,
-  x,
-  y,
-  w,
-  h,
-  tools,
-  active: 0,
-})
+const tile = (
+  id: string,
+  at: readonly [x: number, y: number, w: number, h: number],
+  tools: string[],
+  role?: BoardTile['role'],
+): BoardTile => ({ id, x: at[0], y: at[1], w: at[2], h: at[3], tools, active: 0, ...(role ? { role } : {}) })
 
-// A 股盘面（#782）：一屏 24 行。上排指数、市场广度、情绪；中排连板梯队、板块热度；下排四个榜单各一格；右边一条从上到下是盘中异动。
-// 排法照复盘吧「短线盯盘」与 tick-stock-panel 看板的信息顺序（先大盘、再涨停与板块、再个股榜、异动流靠右）；
-// 每格的行数是照 1600×900 下每格至少露出五行估的，没有实测。
+// A 股盘面（#782）：一屏 24 行，三层（用户 2026-11-11「先重做总览层级」）。
+//   最上面两行是市场状态条：一排大号的数，先回答「今天盘面怎么样」。
+//   中间是主区：板块热度、连板梯队，回答「钱在哪、高度在哪」；右边一条从上到下是盘中异动。
+//   下面一排降一级：涨跌分布与情绪、涨跌幅榜、成交额与换手榜，各是一格、两个页签。
+// 信息顺序照复盘吧「短线盯盘」（顶上概况、中间板块与涨停、底下榜单、右边直播）；每格的行数是照 1600×900 估的，没有实测。
 const cnOverview = (): Board => ({
   preset: 'cn-overview',
   tiles: [
-    tile('indices', 0, 0, 12, 6, 'cn-indices'),
-    tile('breadth', 12, 0, 10, 6, 'cn-breadth'),
-    tile('sentiment', 22, 0, 10, 6, 'cn-sentiment'),
-    tile('ladder', 0, 6, 16, 9, 'cn-ladder'),
-    tile('boards', 16, 6, 16, 9, 'cn-boards'),
-    tile('gainers', 0, 15, 8, 9, 'cn-gainers'),
-    tile('losers', 8, 15, 8, 9, 'cn-losers'),
-    tile('amount', 16, 15, 8, 9, 'cn-amount'),
-    tile('turnover', 24, 15, 8, 9, 'cn-turnover'),
-    tile('changes', 32, 0, 8, 24, 'cn-changes'),
+    tile('strip', [0, 0, 40, 2], ['cn-market-strip'], 'strip'),
+    tile('boards', [0, 2, 13, 13], ['cn-boards'], 'main'),
+    tile('ladder', [13, 2, 17, 13], ['cn-ladder'], 'main'),
+    tile('changes', [30, 2, 10, 22], ['cn-changes']),
+    tile('breadth', [0, 15, 10, 9], ['cn-breadth', 'cn-sentiment', 'cn-indices']),
+    tile('movers', [10, 15, 10, 9], ['cn-gainers', 'cn-losers']),
+    tile('active', [20, 15, 10, 9], ['cn-amount', 'cn-turnover']),
   ],
 })
 
@@ -242,7 +244,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       return t`A 股盘面`
     },
     get description() {
-      return t`一屏看 A 股全盘：指数、市场广度、情绪、连板梯队、板块热度、四个榜单、盘中异动`
+      return t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面涨跌分布与榜单，右边盘中异动`
     },
     get board() {
       return cnOverview()

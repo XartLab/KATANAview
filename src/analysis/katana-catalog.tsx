@@ -115,7 +115,7 @@ const HeadlineApi = {
   schema: z
     .object({
       parts: DynamicValueSchema.describe(
-        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
       cite: CITE.optional(),
     })
