@@ -6,6 +6,7 @@ import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
 import { Flame, Plus } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
+import { resolveColumns } from '../kit/config'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { SectionDeleteDialog } from './SectionDeleteDialog'
@@ -227,7 +228,23 @@ const tools: ToolSpec[] = [
   filterTool('venue', msg`交易所`),
   filterTool('product', msg`市场类型`),
   {
-    // 照 TradingView 自选「⋮」菜单的 GROUP BY：不分组、自定义分组、币种、品种类型、交易所（没有板块，数据来源未定 #839）。
+    // 照 TradingView 自选「⋮」菜单顶上的「表格视图」开关：开是带列头的表格，关是标准行。
+    id: 'tableView',
+    label: msg`表格视图`,
+    side: 'left',
+    menuOnly: true,
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'item',
+      label: t`表格视图`,
+      checked: ctx.settings.layout !== 'standard',
+      keepOpen: true,
+      onSelect: () =>
+        ctx.dispatch({ type: 'set', key: 'layout', value: ctx.settings.layout === 'standard' ? 'table' : 'standard' }),
+    }),
+  },
+  {
+    // 照 TradingView 自选「⋮」菜单的 GROUP BY：不分组、自定义分组、币种、品种类型、交易所（没有板块，数据来源未定 #839）；平铺成一节，单选。
     id: 'groupBy',
     label: msg`分组`,
     side: 'left',
@@ -239,15 +256,15 @@ const tools: ToolSpec[] = [
         type: 'item',
         label,
         checked: by === value,
+        keepOpen: true,
         onSelect: () => ctx.dispatch({ type: 'set', key: 'groupBy', value }),
       })
       return {
-        type: 'submenu',
+        type: 'section',
         label: t`分组`,
         entries: [
           pick(t`不分组`, 'none'),
           pick(t`自定义分组`, 'custom'),
-          { type: 'separator' },
           pick(t`币种`, 'currency'),
           pick(t`品种类型`, 'type'),
           pick(t`交易所`, 'exchange'),
@@ -256,33 +273,61 @@ const tools: ToolSpec[] = [
     },
   },
   {
-    // 照 TradingView 自选「⋮」菜单的「商品显示」：Logo 开关、商品（代码）/ 名称单选。
+    // 照 TradingView 自选「⋮」菜单的「自定义列」：每个可开关的列一个勾（品种列固定，不进来）。
+    id: 'columns',
+    label: msg`自定义列`,
+    side: 'left',
+    menuOnly: true,
+    available: (ctx) => !showingHot(ctx) && ctx.settings.layout !== 'standard',
+    render: () => null,
+    menu: (ctx): MenuEntry => ({
+      type: 'section',
+      label: t`自定义列`,
+      entries: resolveColumns(ctx.spec.columns, ctx.instance.config.columns).flatMap((column): MenuEntry[] => {
+        const spec = ctx.spec.columns?.find((item) => item.id === column.id)
+        if (!spec || spec.fixed) return []
+        return [
+          {
+            type: 'item',
+            label: textOf(spec.label),
+            checked: column.visible,
+            keepOpen: true,
+            onSelect: () => ctx.dispatch({ type: 'column', id: column.id, visible: !column.visible }),
+          },
+        ]
+      }),
+    }),
+  },
+  {
+    // 照 TradingView 自选「⋮」菜单的「商品显示」：Logo 勾选、代码 / 名称单选；平铺成一节。
     id: 'symbolDisplay',
     label: msg`商品显示`,
     side: 'left',
     menuOnly: true,
     render: () => null,
     menu: (ctx): MenuEntry => ({
-      type: 'submenu',
+      type: 'section',
       label: t`商品显示`,
       entries: [
         {
           type: 'item',
           label: t`显示图标`,
           checked: ctx.settings.logo !== false,
+          keepOpen: true,
           onSelect: () => ctx.dispatch({ type: 'set', key: 'logo', value: ctx.settings.logo === false }),
         },
-        { type: 'separator' },
         {
           type: 'item',
           label: t`代码`,
           checked: ctx.settings.symbolText !== 'name',
+          keepOpen: true,
           onSelect: () => ctx.dispatch({ type: 'set', key: 'symbolText', value: 'code' }),
         },
         {
           type: 'item',
           label: t`名称`,
           checked: ctx.settings.symbolText === 'name',
+          keepOpen: true,
           onSelect: () => ctx.dispatch({ type: 'set', key: 'symbolText', value: 'name' }),
         },
       ],

@@ -943,6 +943,10 @@ msgctxt "tooltip"
 msgid "自定义分组用列表里自己加的分组；币种、品种类型、交易所按品种目录里的属性自动分，目录里没有的归「其他」"
 msgstr "自定义分组用列表里自己加的分组；币种、品种类型、交易所按品种目录里的属性自动分，目录里没有的归「其他」"
 
+#: src/panels/watchlist/spec.tsx
+msgid "自定义列"
+msgstr "自定义列"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
 msgstr "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
@@ -994,6 +998,10 @@ msgstr "表格"
 msgctxt "tooltip"
 msgid "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
 msgstr "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
+
+#: src/panels/watchlist/spec.tsx
+msgid "表格视图"
+msgstr "表格视图"
 
 #. placeholder {0}: row.quote
 #: src/panels/watchlist/WatchlistTable.tsx

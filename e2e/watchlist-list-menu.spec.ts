@@ -74,16 +74,11 @@ test('商品显示：名称让品种列写简称，Logo 开关去掉图标', asy
   })
   const symbolCell = rows(page).first().locator('.kc-wl-symbol')
   await expect(symbolCell.locator('.kc-wl-pair-text b')).toHaveText('004997')
-  const menu = async () => {
-    await page.getByRole('button', { name: '面板菜单' }).click()
-    await page.getByRole('menuitem', { name: '商品显示' }).hover()
-  }
-  await menu()
-  await page.getByRole('menuitemcheckbox', { name: '名称' }).click()
+  await page.getByRole('button', { name: '面板菜单' }).click()
+  await page.getByRole('menuitemcheckbox', { name: '名称', exact: true }).click()
   await expect(symbolCell.locator('.kc-wl-pair-text b')).not.toHaveText('004997')
   await expect(symbolCell.locator('.kc-wl-pair-text b')).toHaveText('ST模拟主板')
   await expect(symbolCell.locator('.kc-wl-logo')).toBeVisible()
-  await menu()
   await page.getByRole('menuitemcheckbox', { name: '显示图标' }).click()
   await expect(symbolCell.locator('.kc-wl-logo')).toHaveCount(0)
 })
@@ -140,9 +135,9 @@ test('分组：按币种分出 CNY 与 USDT 两组，折叠、改回不分组', 
     toolbar: true,
   })
   const pick = async (label: string) => {
-    await page.getByRole('button', { name: '面板菜单' }).click()
-    await page.getByRole('menuitem', { name: '分组' }).hover()
-    await page.getByRole('menuitemcheckbox', { name: label, exact: true }).click()
+    const item = page.getByRole('menuitemcheckbox', { name: label, exact: true })
+    if (!(await item.isVisible())) await page.getByRole('button', { name: '面板菜单' }).click()
+    await item.click()
   }
   const sections = page.locator('.kc-wl-section')
   await expect(sections).toHaveCount(0)
@@ -336,4 +331,26 @@ test('拖分组标题行到另一个分组上半：整组挪到它前面', async
     .locator('.kc-wl-section[data-section="s2"]')
     .dragTo(page.locator('.kc-wl-section[data-section="s1"]'), { targetPosition: { x: 40, y: 3 } })
   await expect.poll(() => layout(page)).toEqual(['[乙]', SIMS[1], '[甲]', SIMS[0]])
+})
+
+test('「⋮」菜单平铺：分组、自定义列、商品显示各一节，勾选后菜单不关、列头跟着变', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: lists(),
+    width: 414,
+    height: 300,
+    toolbar: true,
+  })
+  await page.getByRole('button', { name: '面板菜单' }).click()
+  const menu = page.getByRole('menu')
+  for (const title of ['分组', '自定义列', '商品显示'])
+    await expect(menu.getByRole('group', { name: title })).toBeVisible()
+  const header = page.getByRole('columnheader', { name: '24h 成交额' })
+  await expect(header).toHaveCount(0)
+  await menu.getByRole('menuitemcheckbox', { name: '24h 成交额' }).click()
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('menuitemcheckbox', { name: '24h 成交额' })).toBeChecked()
+  await expect(header).toBeVisible()
 })

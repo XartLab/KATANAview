@@ -81,7 +81,9 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'tableView',
       'groupBy',
+      'columns',
       'symbolDisplay',
       'add',
     ])
@@ -91,7 +93,9 @@ describe('自选的面板契约', () => {
       'assetClass',
       'venue',
       'product',
+      'tableView',
       'groupBy',
+      'columns',
       'symbolDisplay',
     ])
     expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])

@@ -943,6 +943,10 @@ msgctxt "tooltip"
 msgid "自定义分组用列表里自己加的分组；币种、品种类型、交易所按品种目录里的属性自动分，目录里没有的归「其他」"
 msgstr ""
 
+#: src/panels/watchlist/spec.tsx
+msgid "自定义列"
+msgstr ""
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
 msgstr "Watchlist \"{listName}\": Up/Down to pick a row and open it on the chart, Enter to open, Delete to remove, {moveUpKeys} or {moveDownKeys} to move, Shift or Ctrl-click to select several rows, right-click or {menuKeys} for the menu"
@@ -994,6 +998,10 @@ msgstr "Table"
 msgctxt "tooltip"
 msgid "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
 msgstr "Table: with column headers, sortable, columns can be toggled; Standard rows: no headers, one line with instrument, price and change"
+
+#: src/panels/watchlist/spec.tsx
+msgid "表格视图"
+msgstr ""
 
 #. placeholder {0}: row.quote
 #: src/panels/watchlist/WatchlistTable.tsx
