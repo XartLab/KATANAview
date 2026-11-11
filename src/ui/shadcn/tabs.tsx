@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// 取自 shadcn/ui（https://ui.shadcn.com，MIT），2026-11-11 用 `shadcn add` 生成，行为底座是 Radix；只改了引入路径。
+// 取自 shadcn/ui（https://ui.shadcn.com，MIT），2026-11-11 用 `shadcn add` 生成，行为底座是 Radix。
+// 我们改的：引入路径；默认样式的页签列表多了一块跟着当前页签滑的底（tabs-pill，#1774），原来写在每个页签上的选中底色去掉了。
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../cn'
@@ -32,18 +33,56 @@ const tabsListVariants = cva(
   },
 )
 
+type Pill = { left: number; top: number; width: number; height: number }
+
 function TabsList({
   className,
   variant = 'default',
+  children,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>) {
+  const list = React.useRef<HTMLDivElement>(null)
+  // 当前页签的位置与大小：量出来给底块用。Radix 换页签时改的是页签上的 data-state，所以盯着这个属性；列表变宽变窄也重量。
+  const [pill, setPill] = React.useState<Pill | null>(null)
+  React.useLayoutEffect(() => {
+    const element = list.current
+    if (!element) return
+    const place = () => {
+      const active = element.querySelector<HTMLElement>('[data-slot="tabs-trigger"][data-state="active"]')
+      setPill(
+        active
+          ? { left: active.offsetLeft, top: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight }
+          : null,
+      )
+    }
+    place()
+    const states = new MutationObserver(place)
+    states.observe(element, { attributes: true, attributeFilter: ['data-state'], subtree: true })
+    const size = new ResizeObserver(place)
+    size.observe(element)
+    return () => {
+      states.disconnect()
+      size.disconnect()
+    }
+  }, [])
   return (
     <TabsPrimitive.List
+      ref={list}
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(tabsListVariants({ variant }), 'relative', className)}
       {...props}
-    />
+    >
+      {variant === 'default' && pill ? (
+        <span
+          aria-hidden="true"
+          data-slot="tabs-pill"
+          className="pointer-events-none absolute top-0 left-0 rounded-md bg-background shadow-sm"
+          style={{ width: pill.width, height: pill.height, translate: `${pill.left}px ${pill.top}px` }}
+        />
+      ) : null}
+      {children}
+    </TabsPrimitive.List>
   )
 }
 
@@ -52,9 +91,9 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent',
-        'data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground',
+        'data-[state=active]:text-foreground dark:data-[state=active]:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground',
         'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100',
         className,
       )}

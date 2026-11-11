@@ -29,6 +29,10 @@
   border-color: var(--line-100);
 }
 
+/* 曲线：--ease-out、--ease-overshoot 是 #1773 才加进 tokens.css 的；那个 PR 还没合，这个分支上没有它们。
+   没有定义的变量会让整条 transition / animation 声明失效（2026-11-12 浏览器测试里量到：过渡属性退回 all 0s），
+   所以下面每一处都写 var(--ease-out, 兜底值)，兜底值就是 #1773 里那两条。#1773 合了以后照样对，不用改。
+   （试过在 :root 上包一层 --kc-ease-out 再引用，页面上量到它是空的，没查出为什么，所以直接写在用的地方。） */
 @theme inline {
   --color-surface-0: var(--bg-000);
   --color-surface-1: var(--bg-100);
@@ -44,7 +48,7 @@
   --color-ok: var(--signal-green);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --ease-out: var(--ease-out);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* shadcn 组件认的那一套名字，接到我们的 token 上。shadcn 的 accent 是「悬停底色」，不是强调色；强调色是 primary。
      primary-foreground 是压在强调色上的字：两个主题的强调色都是暖的亮色，用近黑。 */
   --color-background: var(--bg-000);
@@ -116,4 +120,94 @@
   -webkit-background-clip: text;
   color: transparent;
   animation: kc-shimmer 1600ms linear infinite;
+}
+
+/* ───── 基础件的动效（#1774，用户 2026-11-12：「animate-ui 的动态效果我们要的」；它的库不引入，这里自己做）─────
+   看过 animate-ui 的效果后照同样的方向自己写的，没有用它的代码：浮层带一点模糊地从触发处放大进来、页签下面的底块滑过去、
+   开关的圆钮带一点过冲、打勾是描出来的、按钮按下去缩一点。曲线与时长照我们自己的 motion token 与 Emil Kowalski 的准则
+   （界面动效 300ms 以内、入场退场都用 ease-out、按压 0.97 / 160ms；2026-11-11 读）。
+   产品不跟系统的「减少动态效果」（AGENTS.md 的产品底线），所以这里不写 prefers-reduced-motion。
+   用的是单独的 scale 属性，不是 transform：对话框靠 translate 居中，写 transform 会把它挤偏。 */
+@keyframes kc-float-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    filter: blur(4px);
+  }
+}
+@keyframes kc-float-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+    filter: blur(4px);
+  }
+}
+/* 菜单、弹层、提示：从触发它的那一边长出来（Radix 给了 transform-origin）。入场 200ms，退场 140ms。 */
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-sub-content'],
+[data-slot='popover-content'],
+[data-slot='tooltip-content'] {
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin, center))
+  );
+}
+[data-slot='dropdown-menu-content'][data-state='open'],
+[data-slot='dropdown-menu-sub-content'][data-state='open'],
+[data-slot='popover-content'][data-state='open'],
+[data-slot='tooltip-content'][data-state='delayed-open'],
+[data-slot='tooltip-content'][data-state='instant-open'],
+[data-slot='dialog-content'][data-state='open'] {
+  animation: kc-float-in 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+[data-slot='dropdown-menu-content'][data-state='closed'],
+[data-slot='dropdown-menu-sub-content'][data-state='closed'],
+[data-slot='popover-content'][data-state='closed'],
+[data-slot='tooltip-content'][data-state='closed'],
+[data-slot='dialog-content'][data-state='closed'] {
+  animation: kc-float-out 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+/* 对话框稍慢一点（大件，240ms），从中间出来。 */
+[data-slot='dialog-content'][data-state='open'] {
+  animation-duration: 240ms;
+}
+/* 按钮：按下去缩一点，界面在听。 */
+[data-slot='button'] {
+  transition:
+    color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    scale 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+[data-slot='button']:active:not(:disabled) {
+  scale: 0.97;
+}
+/* 开关：圆钮滑过去时带一点过冲；按住时被压扁一点，像真的在推它。 */
+[data-slot='switch-thumb'] {
+  transition:
+    translate 260ms var(--ease-overshoot, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    scale 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+[data-slot='switch']:active [data-slot='switch-thumb'] {
+  scale: 1.18 0.9;
+}
+/* 勾选：勾是描出来的（lucide 的 Check 一笔约 22px 长）。 */
+@keyframes kc-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+[data-slot='checkbox-indicator'][data-state='checked'] svg path {
+  stroke-dasharray: 24;
+  animation: kc-draw 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+/* 页签的底块：一块跟着当前页签滑的底（位置由 tabs.tsx 量出来写在行内），滑 220ms。 */
+[data-slot='tabs-pill'] {
+  transition:
+    translate 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    width 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }

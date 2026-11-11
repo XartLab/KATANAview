@@ -115,6 +115,78 @@ test('基础件：类压得过旧样式，页签、菜单、对话框、开关�
   expect(errors).toEqual([])
 })
 
+test('动效是我们自己做的：浮层带模糊放大进来，页签的底块滑过去，开关过冲，勾是描出来的', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await open(page)
+
+  // 页签的底块：一开始垫在「涨幅榜」底下；点「换手榜」后滑到它底下（左边对齐、一样宽），位置是过渡过去的。
+  const pill = page.locator('[data-slot="tabs-pill"]')
+  const boxOf = async (name: string) => (await page.getByRole('tab', { name }).boundingBox())!
+  const first = await boxOf('涨幅榜')
+  await expect.poll(async () => Math.round((await pill.boundingBox())!.x)).toBe(Math.round(first.x))
+  await expect(pill).toHaveCSS('transition-property', 'translate, width')
+  await expect(pill).toHaveCSS('transition-duration', '0.22s, 0.22s')
+  await page.getByRole('tab', { name: '换手榜' }).click()
+  const third = await boxOf('换手榜')
+  expect(third.x).toBeGreaterThan(first.x + 40)
+  await expect.poll(async () => Math.round((await pill.boundingBox())!.x)).toBe(Math.round(third.x))
+  await expect.poll(async () => Math.round((await pill.boundingBox())!.width)).toBe(Math.round(third.width))
+  // 选中的页签自己没有底色（底色是那块底），字是主色。
+  await expect(page.getByRole('tab', { name: '换手榜' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+
+  // 下拉菜单：用我们的入场动画（带模糊、从触发处放大），不是 shadcn 自带的那套。
+  await page.getByRole('button', { name: '更多' }).click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toHaveCSS('animation-name', 'kc-float-in')
+  await expect(menu).toHaveCSS('animation-duration', '0.2s')
+  expect(await menu.evaluate((el) => getComputedStyle(el).transformOrigin)).not.toBe('50% 50%')
+  // 放完以后是清楚的、不透明的、原大小。
+  await expect
+    .poll(() => menu.evaluate((el) => el.getAnimations().every((item) => item.playState === 'finished')))
+    .toBe(true)
+  await expect(menu).toHaveCSS('opacity', '1')
+  // 放完的动画停在最后一帧，滤镜算出来是 blur(0px)，跟没有模糊是一回事。
+  await expect(menu).toHaveCSS('filter', /^(none|blur\(0px\))$/)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+
+  // 对话框：同一套入场，稍慢（240ms）；它还在正中间（动效用的是 scale，没有把居中的位移挤掉）。
+  await page.getByRole('button', { name: '对话框' }).click()
+  const dialog = page.getByRole('dialog', { name: '恢复默认布局' })
+  await expect(dialog).toHaveCSS('animation-name', 'kc-float-in')
+  await expect(dialog).toHaveCSS('animation-duration', '0.24s')
+  await expect
+    .poll(() => dialog.evaluate((el) => el.getAnimations().every((item) => item.playState === 'finished')))
+    .toBe(true)
+  const box = (await dialog.boundingBox())!
+  expect(Math.abs(box.x + box.width / 2 - 550)).toBeLessThan(2)
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // 开关的圆钮：位移用带过冲的曲线（曲线的第一个控制点的 y 大于 1）。
+  const curve = await page
+    .locator('[data-slot="switch-thumb"]')
+    .evaluate((el) => getComputedStyle(el).transitionTimingFunction.split('), ')[0])
+  const y1 = Number(curve.match(/cubic-bezier\(([^)]+)/)![1].split(',')[1])
+  expect(y1).toBeGreaterThan(1)
+
+  // 勾选：没勾的那个点一下，勾是描出来的。
+  const box2 = page.getByRole('checkbox').nth(1)
+  await expect(box2).toHaveAttribute('aria-checked', 'false')
+  await box2.click()
+  await expect(box2).toHaveAttribute('aria-checked', 'true')
+  await expect(box2.locator('svg path')).toHaveCSS('animation-name', 'kc-draw')
+
+  // 按钮：按下去的缩放有过渡。
+  expect(
+    await page
+      .getByRole('button', { name: '主要', exact: true })
+      .evaluate((el) => getComputedStyle(el).transitionProperty),
+  ).toContain('scale')
+  expect(errors).toEqual([])
+})
+
 test('颜色走主题的 token：Console 下强调色是橙、底是暖黑，跟 Graphite 不一样', async ({ page }) => {
   await open(page, 'console')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'console')

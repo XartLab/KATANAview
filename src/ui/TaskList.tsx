@@ -52,7 +52,7 @@ function Glyph({ state }: { state: TaskState }) {
     return (
       <svg
         viewBox="0 0 16 16"
-        className="size-4 flex-none animate-[kc-pop_220ms_var(--ease-out)_both]"
+        className="size-4 flex-none animate-[kc-pop_220ms_cubic-bezier(0.23,1,0.32,1)_both]"
         aria-hidden="true"
       >
         <circle cx="8" cy="8" r="7" className="fill-ink-3" />
@@ -63,7 +63,7 @@ function Glyph({ state }: { state: TaskState }) {
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeDasharray="12"
-          className="animate-[kc-check_260ms_var(--ease-out)_120ms_both] stroke-surface-1"
+          className="animate-[kc-check_260ms_cubic-bezier(0.23,1,0.32,1)_120ms_both] stroke-surface-1"
         />
       </svg>
     )
