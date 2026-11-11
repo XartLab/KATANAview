@@ -29,6 +29,7 @@ import {
 } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
+import { createOkxLiquidations } from './liquidations.ts'
 import {
   candleChannel,
   NATIVE_BARS,
@@ -161,12 +162,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       tradeQuotes: unsupported(
         /*i18n*/ { id: 'service.okx.noTradeQuotes', message: 'OKX 的公开逐笔不带成交前后的买一卖一' },
       ),
-      liquidations: unsupported(
-        /*i18n*/ {
-          id: 'service.okx.noLiquidations',
-          message: '这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）',
-        },
-      ),
+      liquidations: live(),
       depthHistory: unsupported(/*i18n*/ { id: 'service.okx.noDepthHistory', message: 'OKX 没有公开的历史订单簿' }),
       volumeAtPrice: unsupported(
         /*i18n*/ { id: 'service.okx.noVolumeAtPrice', message: 'OKX 没有按价格汇总的成交接口，不拿 K 线凑' },
@@ -411,7 +407,16 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   }
 
   function feed(now: () => number): ServedFeed {
+    const liquidations = createOkxLiquidations({
+      stream,
+      metaFor: (ref) => metaFor(ref, now()),
+      now,
+      pushFailure,
+      trackLink,
+    })
     return {
+      getLiquidations: liquidations.getLiquidations,
+      subscribeLiquidations: liquidations.subscribeLiquidations,
       async getBars({ symbol, interval, start, end, limit, signal }: BarsRequest) {
         return fetchBars(await metaFor(symbol, now()), interval, { start, end, limit }, signal)
       },

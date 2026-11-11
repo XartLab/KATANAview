@@ -23,9 +23,9 @@ describe('能力声明', () => {
     const info = rig.adapter.info()
     expect(info).toMatchObject({ id: 'okx', venues: ['OKX'], state: 'ready' })
     expect(textOf(info.scope)).toBe('现货 + 永续')
-    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
+    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'liquidations', 'replay'] as const)
       expect(info.capabilities[id]?.ok).toBe(true)
-    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {
+    for (const id of ['tradeQuotes', 'depthHistory', 'volumeAtPrice'] as const) {
       expect(info.capabilities[id]).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
       expect(textOf(info.capabilities[id]?.reason?.text ?? '').length).toBeGreaterThan(0)
     }
