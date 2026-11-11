@@ -221,6 +221,7 @@ msgid "列表…"
 msgstr "List…"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
+#: src/panels/watchlist/WatchlistListTool.tsx
 msgid "列表的新名字"
 msgstr "New name for the list"
 
@@ -602,6 +603,7 @@ msgstr "Favorite lists"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 #: src/panels/watchlist/watchlist-menu-entries.tsx
+#: src/panels/watchlist/WatchlistListTool.tsx
 msgid "改名"
 msgstr "Rename"
 
@@ -613,10 +615,6 @@ msgstr "Rename"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "改名：{listName}"
 msgstr "Rename: {listName}"
-
-#: src/panels/watchlist/WatchlistListTool.tsx
-msgid "改名…"
-msgstr "Rename…"
 
 #: src/panels/watchlist/ListPromptDialog.tsx
 msgid "改的是账户里的这个列表，所有工作区共用。"
@@ -772,6 +770,10 @@ msgstr "Could not duplicate"
 #: src/panels/watchlist/import-file.ts
 msgid "没建成"
 msgstr "Could not create the list"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "没改成"
+msgstr "Could not rename"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有匹配的品种"

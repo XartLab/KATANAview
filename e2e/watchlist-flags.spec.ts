@@ -50,7 +50,8 @@ test('watchlist-flag-favorite', async ({ page }) => {
   // 收藏「红旗」：选择器里排到第一
   await page.locator('.kc-wl-list-tool').click()
   await page.getByRole('menuitemcheckbox', { name: '收藏：红旗' }).click()
-  const names = page.getByRole('menu').locator('.k-pop-label')
+  // 列表切换那一段在动作之后，它的第一项就是排最前的那张列表。
+  const names = page.getByRole('menu').getByRole('menuitemcheckbox').locator('.k-pop-label')
   await expect(names.first()).toHaveText('红旗')
   await page.keyboard.press('Escape')
 

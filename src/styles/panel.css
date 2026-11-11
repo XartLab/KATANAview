@@ -5224,3 +5224,29 @@ button.kc-object-name:hover {
 .kc-menu-swatch[data-highlighted] {
   outline: 2px solid var(--ink-100);
 }
+/* 列表标记里的表情与首字母（照 OpenTrader 的 ListMarker，样子随圆钮与菜单图标位的大小）。 */
+.kc-wl-marker-emoji {
+  font-size: var(--text-body-size);
+  line-height: 1;
+}
+.kc-wl-marker-initial {
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
+}
+.kc-wl-list-tool .kc-wl-marker-emoji {
+  margin-right: var(--space-1);
+}
+/* 面板头上原地改名的输入框：跟列表名按钮一样大的字，宽度够写一个名字。 */
+.kc-wl-rename {
+  min-width: 0;
+  width: 140px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--ink-300);
+  border-radius: var(--radius-sm);
+  background: var(--bg-000);
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  outline: none;
+}

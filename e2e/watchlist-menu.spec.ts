@@ -22,7 +22,7 @@ async function menu(page: Page, item: string) {
 test('watchlist-name-menu 列表名菜单：复制 / 改名 / 清空 / 新建，都在菜单里做', async ({ page }) => {
   await open(page)
   await listButton(page).click()
-  for (const item of ['复制列表', '改名…', '清空列表…', '新建列表…', '导入列表…', '打开列表…'])
+  for (const item of ['复制列表', '改名', '添加分组', '清空列表…', '新建列表…', '导入列表…', '热门榜…', '打开列表…'])
     await expect(page.getByRole('menuitem', { name: item })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toBeHidden()
@@ -33,12 +33,14 @@ test('watchlist-name-menu 列表名菜单：复制 / 改名 / 清空 / 新建，
   await expect(rows(page)).toHaveCount(4)
 
   // 改名
-  await menu(page, '改名…')
-  const dialog = page.getByRole('dialog', { name: '改名' })
-  await dialog.getByRole('textbox', { name: '列表的新名字' }).fill('观察')
-  await dialog.getByRole('textbox', { name: '列表的新名字' }).press('Enter')
+  // 改名在面板头上原地做：列表名按钮换成输入框，回车存。
+  await menu(page, '改名')
+  const box = page.getByRole('textbox', { name: '列表的新名字' })
+  await expect(box).toBeFocused()
+  await box.fill('观察')
+  await box.press('Enter')
   await expect(listButton(page, '观察')).toBeVisible()
-  await expect(dialog).toBeHidden()
+  await expect(box).toBeHidden()
 
   // 清空：先问一句，确认后表里没有行
   await menu(page, '清空列表…')
@@ -53,6 +55,54 @@ test('watchlist-name-menu 列表名菜单：复制 / 改名 / 清空 / 新建，
   await create.getByRole('button', { name: '新建', exact: true }).click()
   await expect(listButton(page, '空表')).toBeVisible()
   await expect(rows(page)).toHaveCount(0)
+})
+
+test('watchlist-name-menu 面板头改名：Esc 放弃，失焦存；菜单里每个动作带图标，分三段', async ({ page }) => {
+  await open(page)
+  await page.locator('.kc-wl-list-tool').click()
+  const menu = page.getByRole('menu').first()
+  // 图标：动作项各有一个 svg；分隔线把「列表自己的动作」「新建与导入」「列表切换」「热门榜与打开」隔开。
+  for (const name of ['复制列表', '改名', '添加分组', '清空列表…', '新建列表…', '导入列表…', '打开列表…'])
+    await expect(menu.getByRole('menuitem', { name }).locator('svg').first()).toBeVisible()
+  expect(await menu.getByRole('separator').count()).toBe(3)
+  await page.getByRole('menuitem', { name: '改名' }).click()
+  const box = page.getByRole('textbox', { name: '列表的新名字' })
+  await box.fill('不要这个')
+  await box.press('Escape')
+  await expect(listButton(page, '主力')).toBeVisible()
+  await menu.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: /^列表：/ }).click()
+  await page.getByRole('menuitem', { name: '改名' }).click()
+  await page.getByRole('textbox', { name: '列表的新名字' }).fill('改后')
+  await page.getByRole('grid').click()
+  await expect(listButton(page, '改后')).toBeVisible()
+})
+
+test('watchlist-list-marker 名字以表情开头的列表：面板头、快捷圆钮、菜单里都画那个表情；旗标列表不能改名', async ({
+  page,
+}) => {
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    height: 640,
+    toolbar: true,
+    watchlists: [
+      { id: 'w-a', name: '🚀 打新', items: [{ type: 'symbol', ref: SIMS[0] }], sort: null, favorite: true },
+      { id: 'w-b', name: 'strong', items: [{ type: 'symbol', ref: SIMS[1] }], sort: null, favorite: true },
+      { id: 'w-f', name: '红旗', items: [], sort: null, flag: 'red' },
+    ],
+  })
+  await expect(page.locator('.kc-wl-list-tool .kc-wl-marker-emoji')).toHaveText('🚀')
+  const chips = page.getByRole('toolbar', { name: '收藏的列表' })
+  await expect(chips.getByRole('button', { name: '列表：🚀 打新' })).toHaveText('🚀')
+  await expect(chips.getByRole('button', { name: '列表：strong' })).toHaveText('S')
+  // 首字母不画在列表名旁边（只画旗和表情）。
+  await chips.getByRole('button', { name: '列表：strong' }).click()
+  await expect(page.locator('.kc-wl-list-tool .kc-wl-marker-initial')).toHaveCount(0)
+  await chips.getByRole('button', { name: '列表：红旗' }).click()
+  await page.locator('.kc-wl-list-tool').click()
+  await expect(page.getByRole('menuitem', { name: '改名' })).toHaveAttribute('aria-disabled', 'true')
 })
 
 test('watchlist-name-menu 导入列表：选文件就建出新列表；认不出的弹说明', async ({ page }) => {
