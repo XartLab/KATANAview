@@ -3300,7 +3300,7 @@ button.kc-object-name:hover {
   display: grid;
   place-items: center;
   width: 12px;
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-wl-card-flag svg {
   width: 12px;
