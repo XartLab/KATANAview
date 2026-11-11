@@ -144,7 +144,7 @@ test('execution-replay-position: 成交后仓位簿里有多头仓位，有回�
   const rows = tree.getByRole('row').filter({ has: page.getByRole('gridcell') })
   await expect(rows).toHaveCount(2)
   const cells = (await rows.nth(1).getByRole('gridcell').allInnerTexts()).map((c) => c.replace(/\s+/g, ' ').trim())
-  expect(cells.slice(0, 2)).toEqual(['A 回放账户 回放', QTY])
+  expect(cells.slice(0, 2)).toEqual(['A 回放账户 回放', `多 ${QTY}`])
   const position = (await page.evaluate((id) => window.agent!.execution.positions(id), account)) as {
     qty: string
     last: string | null

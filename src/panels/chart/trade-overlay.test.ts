@@ -89,6 +89,9 @@ describe('委托线', () => {
     await settle()
     const [exit] = orderLines(ordersOf(ledger), PERP)
     expect(exit).toMatchObject({ title: '止盈', leg: 'takeProfit', protection: true, price: 120, body: '2' })
+    // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
+    const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
+    expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
   })
 
   it('部分成交的委托数量写「已成交/总量」', () => {
@@ -126,6 +129,8 @@ describe('仓位线', () => {
     const short = positionLine({ qty: '-2', avgPrice: '100', pnl: pnl('+3.00 USDT', 'up') })!
     expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up' })
     expect(positionLine({ qty: '1', avgPrice: '100', pnl: null })).toMatchObject({ body: '—', bodyTone: null })
+    // 盈亏单位选「隐藏」：标签只留方向与数量
+    expect(positionLine({ qty: '3', avgPrice: '100', pnl: pnl('', null) })).toMatchObject({ title: '多 3', body: '' })
     expect(positionLine({ qty: '0', avgPrice: null, pnl: null })).toBeNull()
     expect(positionLine(null)).toBeNull()
   })
