@@ -91,6 +91,8 @@ export function orderContracts(typed: string, unit: QtyUnit, basis: QtyBasis, qt
   return placed.gt(0) ? placed : null
 }
 
+// 依据：金额两位 = 计价币（USDT/USD）最小单位 0.01 的通行显示精度；币最多 8 位 = BTC 最小单位聪（1e-8）。
+// 只用于输入框回显，不进下单请求（请求里的数量由网关按品种步长校验）。
 const MONEY_PLACES = 2
 const COIN_PLACES = 8
 
@@ -116,7 +118,8 @@ export function switchUnit(typed: string, from: QtyUnit, to: QtyUnit, basis: Qty
   if (!value) return ''
   const contracts = toContracts(value, from, basis)
   const next = contracts ? fromContracts(contracts, to, basis) : null
-  return next ? unitText(next, to, basis, qtyStep) : ''
+  // 换成金额时向上取整：换回张时 orderContracts 向下取整，四舍五入会让 5 张来回换成 4 张（#1757 审查）。
+  return next ? unitText(next, to, basis, qtyStep, to === 'notional' || to === 'margin' ? 'up' : 'nearest') : ''
 }
 
 /** 滑块的档位（用户 2026-10-18 定：0 / 25 / 50 / 75 / 100%）。 */

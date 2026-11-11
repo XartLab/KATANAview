@@ -40,6 +40,17 @@ describe('数量单位换算（#1044）', () => {
     }
   })
 
+  it('切到保证金/名义价值再切回，张数不丢（价格不凑整也一样）', () => {
+    const odd: QtyBasis = { contractSize: '0.01', price: '60001', leverage: 20 }
+    for (const n of ['1', '5', '37']) {
+      for (const via of ['margin', 'notional'] as const) {
+        const there = switchUnit(n, 'contract', via, odd, STEP)
+        // 提交时按金额单位向下取整成张，必须还是原来的张数
+        expect(orderContracts(there, via, odd, STEP)?.toFixed(), `${n} 张 → ${via} ${there}`).toBe(n)
+      }
+    }
+  })
+
   it('切单位真的换算：5 张换成保证金是 150，不是照抄 5', () => {
     expect(switchUnit('5', 'contract', 'margin', perp, STEP)).toBe('150')
     expect(switchUnit('150', 'margin', 'contract', perp, STEP)).toBe('5')
