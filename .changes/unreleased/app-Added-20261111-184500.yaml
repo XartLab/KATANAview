@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Status bar and a quick way to ask the Agent.** A status bar now runs along the bottom of the window: one light for the local service and one for each connection that is switched on, so a dropped feed shows red without opening the Connections window; click a light to jump to that connection. The clock on the right follows your display time zone. In the top bar, the new Ask Agent pill (Ctrl/⌘+J) opens a small prompt box: type a sentence, press Enter, and the chat panel opens with it already sent."
+time: 2026-11-11T18:45:00Z

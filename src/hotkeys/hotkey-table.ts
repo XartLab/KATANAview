@@ -201,6 +201,16 @@ const ENTRIES = [
     scope: 'panel',
     keys: ['Mod+I'],
   },
+  // 唤起 Agent（#1762）：从顶栏的胶囊展开一个输入框，写一句、回车就发给 Agent。跟上面的「问 Agent」不是一回事（那个带选中的东西、不自动发）。
+  // Mod+J 是自定的：表里没人用；Cursor 的对话是 Ctrl+L、VS Code Copilot 是 Ctrl+Alt+I，都跟我们已有的键或浏览器的键撞。
+  // 浏览器里 Ctrl+J 是「下载」，页面拦不拦得住没有实测，待核对；桌面壳里没有这个问题，用户也可以在「设置 › 快捷键」里改。
+  {
+    id: 'agent.invoke',
+    title: () => i18n._({ id: 'hotkey.agent.invoke.name', message: '唤起 Agent' }),
+    category: 'agent',
+    scope: 'global',
+    keys: ['Mod+J'],
+  },
 
   // 图表：视图
   // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）

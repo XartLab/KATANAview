@@ -44,6 +44,11 @@ export function ChatComposer({
     if (!draft || conversation) return
     aui.composer().setText(draft.text)
     takeDraft(panelId, draft.id)
+    // 顶栏唤起入口来的一句话（#1762）是人自己打的：放进来就发，不用再按一次回车。会话还在打开（waiting）时不发，字留在框里。
+    if (draft.send && !waiting) {
+      aui.composer().send()
+      return
+    }
     // 等输入框显示出这段字再放光标：文字进了运行时的状态，输入框在随后的渲染里才有它。
     // 不在清理里取消：takeDraft 让 draft 变成 null，这个 effect 马上会重跑，清理会把这一帧取消掉。
     requestAnimationFrame(() => {
@@ -52,7 +57,7 @@ export function ChatComposer({
       element.focus()
       element.setSelectionRange(element.value.length, element.value.length)
     })
-  }, [aui, conversation, draft, panelId])
+  }, [aui, conversation, draft, panelId, waiting])
   return (
     <>
       {seen.runs > 0 && <span key={seen.runs} className="kc-chat-halo" data-run={seen.runs} aria-hidden="true" />}
