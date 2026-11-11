@@ -63,6 +63,20 @@ describe('私有 WebSocket', () => {
     await until(() => okx.logins() > logins && links.at(-1) === 'up', '重新登录并订上')
   })
 
+  // orders-algo 走 business 那条连接，另外三个频道走 private：两条连接各断各的。只断 business 时 private 上的订阅还在，
+  // 只等 business 重连、重订 orders-algo 就该回到 up。两条一起断时，后到的那条 close 不能清掉先重连上那条已经订上的频道
+  // （CI 上偶发「等不到：重新登录并订上」，#1754）。
+  it('只断 orders-algo 那条连接：link down → up，另一条连接上的订阅不用重订', async () => {
+    const { fake: okx, links } = await connect()
+    await until(() => links.includes('up'), '订上')
+    expect(okx.sockets()).toBe(2)
+    const before = okx.subscriptions.length
+    okx.dropSockets('orders-algo')
+    await until(() => links.includes('down'), '掉线')
+    await until(() => links.at(-1) === 'up', '重订 orders-algo 后回到 up')
+    expect(okx.subscriptions.slice(before).map((item) => item.channel)).toEqual(['orders-algo'])
+  })
+
   for (const [label, patch, code] of [
     ['API Key 不对', { apiKey: 'WRONGKEY-aaaa-bbbb-cccc-0123456789' }, '60005'],
     ['口令不对', { passphrase: 'Wrong-Pass-1' }, '60024'],
