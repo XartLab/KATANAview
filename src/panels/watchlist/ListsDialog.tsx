@@ -25,7 +25,7 @@ import {
 } from '../kit/watchlists'
 import { watchlistName } from '../kit/watchlist-name'
 
-// 打开列表窗（版式照 TradingView 的 Open list…，tradingview.com/chart，2026-11-11 实操，截图 .scratchpad/tv/25-openlist.png：
+// 打开列表窗（版式照 TradingView 的 Open list…，tradingview.com/chart，2026-11-11 实操：
 // 840×638，标题、搜索框、左边「我的自选 / 热门榜」两页、右边列头「品种」和一行一个列表；分组标题照 OpenTrader 的 OpenListDialog，
 // 旗标列表 / 已创建的列表 / 其他：原版未登录只有「已创建的列表」一组，另两组与行上的收藏星、标记、悬停出的改名复制删除照 OpenTrader，eee20f8，2026-11-11 读）。
 // 点一行在这个面板里显示它并关窗；行尾改名 / 复制 / 清空 / 删除。清空、删除先问一句；最后一个列表删不掉。

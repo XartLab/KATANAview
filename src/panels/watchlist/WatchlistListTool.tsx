@@ -63,7 +63,7 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
     const result = host.watchlistAction({ type: 'rename', list: current.id, name })
     if (!result.ok) ctx.openPanelDialog('listPrompt', { mode: 'notice', text: result.message ?? t`没改成` })
   }
-  // 次序与图标照 TradingView 的列表名菜单（tradingview.com/chart，2026-11-11 实操，截图 .scratchpad/tv/22-listmenu.png）：
+  // 次序与图标照 TradingView 的列表名菜单（tradingview.com/chart，2026-11-11 实操）：
   // Add alert on the list / Make a copy / Rename / Add section / Clear list ‖ Create new list / Upload list ‖ Open list（Shift+W）。
   // 原版的 Share list 开关要登录（也是云端共享），不做。原版在 Upload 与 Open list 之间是「最近用过的列表」（带标记和收藏星，未登录看不到，照 OpenTrader 的 WatchlistMenu）；
   // 我们没有「最近用过」的记录，这一段列出全部列表（按收藏在前排好）。

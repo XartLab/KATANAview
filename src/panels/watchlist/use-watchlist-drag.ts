@@ -149,5 +149,3 @@ export function useWatchlistDrag({
   }
   return { dragging, draggingSection, onDragStart, onSectionDragStart, endDrag, onDragOver, onDrop, dropMark }
 }
-
-type WatchlistDrag = ReturnType<typeof useWatchlistDrag>

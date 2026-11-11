@@ -8,7 +8,7 @@ import { sortValues, type WatchRow } from '../kit/watchlist-model'
 import type { Watchlist, WatchlistSort } from '../kit/watchlists'
 
 // 标准行没有列头，排序放在列表上面这一行：左边写「品种」，右边「排序方式 ⌄」。
-// 照 TradingView 自选不开 Table view 时的那一行（tradingview.com/chart，2026-11-11 实操，截图 .scratchpad/tv/13-sortmenu.png）：
+// 照 TradingView 自选不开 Table view 时的那一行（tradingview.com/chart，2026-11-11 实操）：
 // 菜单第一项是自定义顺序（没排过时灰着），然后 涨跌%、涨跌、最新价、品种，每个字段升序、降序各一项，字段之间一道线。
 // 排序是一次性的：点一项就按这一刻的值排好、存进列表，行情变了不重排；「自定义顺序」回到排序前的顺序。
 export function WatchlistSortBar({

@@ -3,9 +3,9 @@ import { t } from '@lingui/core/macro'
 import { resolveColumns } from '../kit/config'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
-// 齿轮点开的小菜单，次序与内容照 TradingView 自选的 ··· 菜单（tradingview.com/chart，2026-11-11 实操，截图 .scratchpad/tv/01-settings.png、11-table-off.png）：
+// 齿轮点开的小菜单，次序与内容照 TradingView 自选的 ··· 菜单（tradingview.com/chart，2026-11-11 实操）：
 // Table view 开关；GROUP BY 一组单选；CUSTOMIZE COLUMNS 一组勾选；SYMBOL DISPLAY（Logo 勾选、Symbol / Name 单选）。点哪一项都不关菜单。
-// 关掉 Table view 时（标准行）原版只剩 GROUP BY（2026-11-11 再点一遍，截图 .scratchpad/tv/20-gear-standard.png、21-gear-table.png），没有列也没有 SYMBOL DISPLAY；
+// 关掉 Table view 时（标准行）原版只剩 GROUP BY（2026-11-11 再点一遍），没有列也没有 SYMBOL DISPLAY；
 // 标准行的列是固定的所以列组照原版不出；SYMBOL DISPLAY 我们在标准行也给（标准行有图标和名称，用户 2026-11-11 要求能设），是比原版多的一处。
 // 原版有、这里没有的：分组里的 Currency、Sector（品种目录没有这两项数据）；列里的 Extended Hours（没有盘前盘后数据）。
 // 原版没有、这里多出来的：持仓量、资金费率两列（数据源有，永续才有值）、分组里的「资产类」对应原版的 Symbol type。
