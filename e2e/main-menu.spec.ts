@@ -15,6 +15,8 @@ const REPO = 'https://github.com/XartLab/KatanaConsole'
 
 const openMenu = async (page: Page) => {
   await page.getByRole('button', { name: '打开菜单' }).click()
+  // 等菜单挂上再往下：下面有的断言用 allTextContents，它不会自己等，菜单还没挂上时读到的是空的（2026-11-11 合进 main 后在本机必现）。
+  await expect(page.getByRole('menu', { name: '主菜单' })).toBeVisible()
 }
 
 test.beforeEach(async ({ page }) => {
