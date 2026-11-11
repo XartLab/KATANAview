@@ -3170,9 +3170,9 @@ button.kc-object-name:hover {
   background: rgba(255, 255, 255, 0.075);
 }
 /* 标准行（照 TradingView 自选不开 Table view 时的行，用户 2026-11-11 的截图）：46px 两层，选中或图上开着的那一行一圈描边。
-   46、28、圆角 6 是从那张截图上量的。 */
+   行高 43、图标 24、代码 14px 常规字重、名称 12px 灰、价 14px 是 tradingview.com/chart 未登录实测（2026-11-11）；圆角 6 来自用户截图。 */
 .kc-wl-grid.is-cards {
-  --wl-row: 46px;
+  --wl-row: 43px;
   padding: 0 var(--space-1);
 }
 .kc-wl-row.is-card {
@@ -3221,7 +3221,7 @@ button.kc-object-name:hover {
   font: var(--text-body) var(--font-sans);
 }
 .kc-wl-card-code b {
-  font-weight: 600;
+  font-weight: 400;
 }
 .kc-wl-card-name small {
   overflow: hidden;

@@ -57,6 +57,11 @@ test('watchlist-standard-layout', async ({ page }) => {
   await expect(rows(page).first().locator('[role="gridcell"]')).toHaveCount(2)
   await expect(rows(page).first()).toHaveClass(/is-card/)
   await expect(rows(page).first().locator('.kc-wl-card-change span')).toHaveCount(2)
+  // 行高 43、图标 24：tradingview.com/chart 未登录实测（2026-11-11）。
+  const box = await rows(page).first().boundingBox()
+  expect(Math.round(box!.height)).toBe(43)
+  const logo = await rows(page).first().locator('.kc-wl-logo').boundingBox()
+  expect(Math.round(logo!.width)).toBe(24)
 })
 
 test('watchlist-logo-off', async ({ page }) => {

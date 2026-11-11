@@ -134,7 +134,7 @@ export function WatchlistRow(props: WatchlistRowProps) {
           </span>
           {showLogo && (
             <span className="kc-wl-logo">
-              {row.base ? <AssetIcon base={row.base} size={28} /> : <span className="kc-wl-logo-blank" />}
+              {row.base ? <AssetIcon base={row.base} size={24} /> : <span className="kc-wl-logo-blank" />}
             </span>
           )}
           <span className="kc-wl-card-name">
