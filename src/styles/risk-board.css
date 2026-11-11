@@ -99,7 +99,7 @@
   background: var(--series-1);
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
   mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 4px);
-  transition: width var(--dur-gentle, 300ms) ease;
+  transition: width var(--dur-gentle, 300ms) var(--ease-in-out);
 }
 .kc-rb-cell.is-near .kc-rb-fill {
   background: var(--signal-amber);

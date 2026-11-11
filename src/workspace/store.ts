@@ -171,6 +171,7 @@ import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { agentActivity, changedWidgetIds } from './agent-activity'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
@@ -471,6 +472,8 @@ export function createConsoleController(
     }
     trialHistories = null
     store.setState((current) => ({ ...current, trial: null }))
+    // 试穿里 Agent 动过的格子各放一遍「已接受 / 已还原」（agent-activity.ts）。还原后不在了的格子没人订阅，放了也没人看。
+    agentActivity.settle(trial.marked, accepted)
     const held = heldBroadcasts
     heldBroadcasts = []
     if (accepted) for (const message of held) bridge.send(message)
@@ -776,7 +779,10 @@ export function createConsoleController(
     if (!by || !workspaceId) return run()
     const before = store.state.workspace
     const result = run()
-    if (result.ok) update((current) => markAgentWrites(before, current, workspaceId, agentOrigin(by)))
+    if (result.ok) {
+      update((current) => markAgentWrites(before, current, workspaceId, agentOrigin(by)))
+      agentActivity.touch(changedWidgetIds(before, store.state.workspace, workspaceId))
+    }
     return result
   }
 

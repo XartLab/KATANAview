@@ -27,6 +27,55 @@ test('alice-session-not-connected', async ({ page }) => {
   await expect(input(page)).toHaveCount(0)
 })
 
+test('alice-session-halo: 话发出去时一圈光扫过对话面板；一轮在走时输入框的边上有光在转，停了就没了', async ({
+  page,
+}) => {
+  await openChat(page)
+  const composer = page.locator('.kc-chat-composer')
+  const halo = page.locator('.kc-chat-halo')
+  // 流光是输入框里的一圈遮罩，里面一块圆盘在转；只转 transform（不重画渐变）。
+  const disc = composer.locator('.kc-chat-rim i')
+  // 没发话：没有光环，边上也没有光。
+  await expect(halo).toHaveCount(0)
+  await expect(composer).not.toHaveAttribute('data-running')
+  await expect(disc).toHaveCount(0)
+
+  // 这句话让模拟 Agent 停在权限卡上：一轮一直在走，量得稳。
+  await input(page).fill('需要确认一下：看看自选')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '读取你的自选列表' })
+  await expect(card).toBeVisible()
+  // 光环：铺满整个对话面板的一层，圆心在底边中间（输入框那头），放的是 kc-chat-halo。
+  await expect(halo).toHaveCount(1)
+  const [chatBox, haloBox] = await Promise.all([page.locator('.kc-chat').boundingBox(), halo.boundingBox()])
+  expect(haloBox).toEqual(chatBox)
+  expect(await halo.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('kc-chat-halo')
+  // 光环不挡操作：卡上的按钮照常点得到（下面就点）。
+  await expect(halo).toHaveCSS('pointer-events', 'none')
+  // 流光：一轮在走，输入框边上的光在转。
+  await expect(composer).toHaveAttribute('data-running', '')
+  await expect(disc).toHaveCSS('animation-name', 'kc-chat-rim')
+  const spin = () => disc.evaluate((el) => getComputedStyle(el).transform)
+  const before = await spin()
+  await expect.poll(spin).not.toBe(before)
+  await expect(disc).toHaveCSS('background-image', /conic-gradient/)
+  if (process.env.AGENT_HALO_SHOT) await page.screenshot({ path: process.env.AGENT_HALO_SHOT })
+
+  // 这一轮走完：光停了；光环还是那一个，没有重放。
+  await card.getByRole('button', { name: '允许' }).click()
+  await expect(page.getByRole('button', { name: '发送' })).toBeVisible({ timeout: 10_000 })
+  await expect(composer).not.toHaveAttribute('data-running')
+  await expect(disc).toHaveCount(0)
+  await expect(halo).toHaveAttribute('data-run', '1')
+
+  // 接着再问一句：流光照常转，光环不再放（那只是「发送」，不是「唤起」）。
+  await input(page).fill('需要确认一下：再看一次')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('group', { name: '读取你的自选列表' })).toBeVisible()
+  await expect(disc).toHaveCount(1)
+  await expect(halo).toHaveAttribute('data-run', '1')
+})
+
 test('alice-session-request', async ({ page }) => {
   await openChat(page)
   await expect(page.getByRole('heading', { name: '问 模拟 Agent 点什么' })).toBeVisible()

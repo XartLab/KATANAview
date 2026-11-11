@@ -5963,6 +5963,10 @@ msgstr "已把「{0}」套到图上"
 msgid "ledger.batch.rejected"
 msgstr "已拒绝"
 
+#: src/workspace/PaneFrame.tsx
+msgid "已接受"
+msgstr "已接受"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.accepted"
@@ -6095,6 +6099,10 @@ msgstr "已经过了到期时间，先改一个新的到期时间"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredEdit"
 msgstr "已经过了到期时间，改一个新的到期时间或者不设"
+
+#: src/workspace/PaneFrame.tsx
+msgid "已还原"
+msgstr "已还原"
 
 #: src/connections/connection-view.ts
 msgid "已连上"
@@ -9814,10 +9822,6 @@ msgstr "芝商所 CME"
 msgctxt "scope"
 msgid "范围"
 msgstr "范围"
-
-#: src/shell/MainMenu.tsx
-msgid "菜单"
-msgstr "菜单"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"

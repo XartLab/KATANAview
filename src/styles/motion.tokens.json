@@ -10,5 +10,11 @@
     "minWidthPx": 240,
     "minHeightPx": 160
   },
+  "curves": {
+    "out": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "out-strong": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+    "overshoot": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+  },
   "rubberBand": { "response": 0.55, "rangePx": 220 }
 }

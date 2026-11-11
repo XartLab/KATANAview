@@ -52,6 +52,22 @@ body {
   color: var(--ink-100);
   color-scheme: dark;
 }
+/* 中英混排的排版开关：标题不留孤词、正文断行更匀、中英与数字之间自动留白（不用手打空格）、行首的引号括号挤掉半格。
+   出处：枯白啃设计《999 个小技巧》007，2026-11-11 读自用户转贴的整理稿；属性本身见 CSS Text 4（text-autospace、text-spacing-trim）与 CSS Text 4 的 text-wrap。
+   浏览器不认的属性整条忽略，等于渐进增强。输入框里不留白：打字时字距跟着变，光标位置会跳。 */
+:root {
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+}
+:where(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+:where(p, li, dd, blockquote, figcaption) {
+  text-wrap: pretty;
+}
+:where(input, textarea, [contenteditable]) {
+  text-autospace: no-autospace;
+}
 button,
 input,
 select,

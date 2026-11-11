@@ -6,6 +6,7 @@ import { ChevronRight, Star } from 'lucide-react'
 import { Keys } from '../../ui/Keys'
 import { Tooltip } from '../../ui/Tooltip'
 import type { MenuEntry } from './types'
+import { SUBMENU_POSITION } from '../../ui/menu-geometry'
 
 /** MenuEntry 数据 → Base UI 菜单项。工具条下拉、⋮ 溢出菜单共用。 */
 export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
@@ -47,8 +48,8 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
                 </span>
               </Menu.SubmenuTrigger>
               <Menu.Portal>
-                <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={2}>
-                  <Menu.Popup className="k-pop" aria-label={entry.label}>
+                <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                  <Menu.Popup className="k-pop sub" aria-label={entry.label}>
                     <MenuEntries entries={entry.entries} />
                   </Menu.Popup>
                 </Menu.Positioner>

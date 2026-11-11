@@ -65,7 +65,7 @@
   transition:
     color 0.2s,
     background-color 0.15s,
-    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+    transform 0.14s var(--ease-out-strong);
 }
 .kc-tool:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.05);
@@ -3459,10 +3459,10 @@ button.kc-object-name:hover {
 }
 /* 价格变了闪一下（OpenMarket 只说会闪，没说颜色和时长）：涨绿、跌红的底，0.8 秒退掉，跟订单簿 Delta 的最新价一样长。 */
 .kc-wl-value.is-flash-up {
-  animation: kc-wl-flash-up 800ms ease-out;
+  animation: kc-wl-flash-up 800ms var(--ease-out);
 }
 .kc-wl-value.is-flash-down {
-  animation: kc-wl-flash-down 800ms ease-out;
+  animation: kc-wl-flash-down 800ms var(--ease-out);
 }
 @keyframes kc-wl-flash-up {
   from {
@@ -3670,7 +3670,7 @@ button.kc-object-name:hover {
 }
 /* 告警刚触发的那一行亮一下（照 OpenMarket「a row lights up when one of its alerts fires」）。 */
 .kc-wl-row.is-fired {
-  animation: kc-wl-fired 1.5s ease-out 2;
+  animation: kc-wl-fired 1.5s var(--ease-out) 2;
 }
 @keyframes kc-wl-fired {
   from {

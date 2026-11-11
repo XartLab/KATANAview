@@ -473,7 +473,11 @@
   cursor: pointer;
   transition:
     background-color 0.14s,
-    opacity 0.14s;
+    opacity 0.14s,
+    transform 0.16s var(--ease-out);
+}
+.kc-chat-send:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .kc-chat-send svg {
   width: 15px;
@@ -593,4 +597,95 @@
 }
 .kc-chat-trace-errors {
   color: var(--pnl-down);
+}
+
+/* 唤起的光环（ChatComposer.tsx，#1762）：一段对话的第一句话发出去那一下（之后的发话不放：一天几十次的动作不该每次都演），一圈光从输入框那头推过整个对话面板，告诉人「Agent 接到了」。
+   做法出自枯白啃设计《999 个小技巧》013（2026-11-11 读自用户转贴的整理稿）：几层柔和的色环叠成一道波；我们只取色环，不做折射与色散
+   （对话面板里是字，扭曲会糊）。820ms，结算类动效（motion.md §5，上限 900ms）。颜色是琥珀到信号橙：Agent 的颜色到我们的颜色。 */
+.kc-chat {
+  position: relative;
+}
+.kc-chat-halo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+/* 圆本身只有面板长边的 26%，靠 scale 放大到 10 倍扫过整个面板；will-change 让浏览器按原尺寸存这一层再放大，
+   不按放大后的尺寸存（那是长边 2.6 倍见方的一张图）。放大后边缘发虚，正好：这是一道柔光，不是一条线。 */
+.kc-chat-halo::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 26cqmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 70%,
+    color-mix(in srgb, var(--signal-amber) 10%, transparent) 80%,
+    color-mix(in srgb, var(--signal-orange) 22%, transparent) 90%,
+    color-mix(in srgb, var(--ink-100) 16%, transparent) 95%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: kc-chat-halo 820ms var(--ease-out) both;
+}
+@keyframes kc-chat-halo {
+  from {
+    scale: 0.4;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 10;
+  }
+}
+
+/* 思考时的流光（ChatComposer.tsx 的 .kc-chat-rim）：一轮在走时，输入框的细边上有一段光绕着转，停了就没了。转一圈 2.4s 匀速
+   （持续转动用 linear，见 sync-tokens.mjs 的曲线角色）；2.4s 是自定的，没有参照，等用户看过再调。
+   做法：外层是一圈只露出 1px 边的遮罩（背景铺到 border-box，挖掉 padding-box），里面一块大圆盘画着不动的锥形渐变，只转它的 transform。
+   不拿角度变量做动画：那样渐变每帧重画，Agent 想多久主线程就画多久，旁边还有画布图表。遮罩连同溢出的子元素一起裁，不用另外 overflow。 */
+.kc-chat-composer {
+  position: relative;
+}
+.kc-chat-rim {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  container-type: size;
+}
+.kc-chat-rim i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150cqmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    transparent 0 60%,
+    var(--signal-amber) 78%,
+    var(--ink-100) 86%,
+    var(--signal-orange) 92%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: kc-chat-rim 2.4s linear infinite;
+}
+@keyframes kc-chat-rim {
+  to {
+    transform: rotate(360deg);
+  }
 }

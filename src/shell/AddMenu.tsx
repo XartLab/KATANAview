@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { Settings } from '../panels/kit/types'
 import { CatalogItems } from '../panels/CatalogItems'
+import { SUBMENU_POSITION } from '../ui/menu-geometry'
 
 /** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
 export function AddMenu({
@@ -39,8 +40,8 @@ export function AddMenu({
                 <span aria-hidden="true">›</span>
               </Menu.SubmenuTrigger>
               <Menu.Portal>
-                <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                  <Menu.Popup className="k-pop" aria-label={t`新面板`}>
+                <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                  <Menu.Popup className="k-pop sub" aria-label={t`新面板`}>
                     <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} />
                   </Menu.Popup>
                 </Menu.Positioner>

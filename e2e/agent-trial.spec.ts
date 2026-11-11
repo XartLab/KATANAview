@@ -45,6 +45,136 @@ async function open(page: Page) {
 const addChart = (page: Page) =>
   page.evaluate(() => window.katana!.connect({ kind: 'script', name: 'e2e' }).addPanel('chart'))
 
+test('agent-hand: Agent 写过的格子四角亮起琥珀括号、一道扫描线扫过，过一会儿自己退掉；连着写不重放、退掉以后再写从头放', async ({
+  page,
+}) => {
+  await open(page)
+  await expect(page.locator('.kc-pane-agent')).toHaveCount(0)
+  const added = (await addChart(page)) as { ok: boolean; status: string; widgetId?: string }
+  expect(added).toMatchObject({ ok: true, status: 'trial' })
+
+  // 只有 Agent 加的那一格亮，原来的空格子不亮。
+  const hand = page.locator('.kc-pane-agent')
+  await expect(hand).toHaveCount(1)
+  await expect(hand).toBeVisible()
+  // 四个角各一个括号，琥珀色（tokens.css 的 --signal-amber，#ffc03a），贴着格子的四角；扫描线跟格子一样宽。
+  const corners = hand.locator('i')
+  await expect(corners).toHaveCount(4)
+  for (const corner of await corners.all()) await expect(corner).toHaveCSS('border-top-color', 'rgb(255, 192, 58)')
+  const pane = page.locator('.kc-pane').filter({ has: hand })
+  const [paneBox, handBox, scanBox] = await Promise.all([
+    pane.boundingBox(),
+    hand.boundingBox(),
+    hand.locator('b').boundingBox(),
+  ])
+  expect(handBox?.width).toBe(paneBox?.width)
+  expect(handBox?.height).toBe(paneBox?.height)
+  expect(scanBox?.width).toBe(paneBox?.width)
+  // 括号扣上以后停在角上（动画放完，位移归零）。
+  await expect
+    .poll(() => corners.first().evaluate((el) => getComputedStyle(el).transform))
+    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
+  if (process.env.AGENT_HAND_SHOT) await page.screenshot({ path: process.env.AGENT_HAND_SHOT })
+  const first = await hand.getAttribute('data-agent-touch')
+
+  // 连着写（这一层还在时 Agent 又改了一下）：号变了，但括号不从头放（还是原来那几个元素、位移还是零），只把停留续上。
+  const write = (hidden: boolean) =>
+    page.evaluate(
+      ([widgetId, hide]) =>
+        window
+          .katana!.connect({ kind: 'script', name: 'e2e' })
+          .exec(widgetId as string, { type: 'tool', id: 'screenshot', hidden: hide as boolean }),
+      [added.widgetId!, hidden] as const,
+    )
+  await corners.first().evaluate((el) => el.setAttribute('data-seen', 'yes'))
+  expect(await write(true)).toMatchObject({ ok: true })
+  await expect.poll(() => hand.getAttribute('data-agent-touch')).not.toBe(first)
+  await expect(corners.first()).toHaveAttribute('data-seen', 'yes')
+  await expect(hand).toHaveAttribute('data-beat', 'odd')
+  await expect(hand).toHaveCSS('animation-name', 'kc-pane-agent-linger-again')
+  expect(await corners.first().evaluate((el) => getComputedStyle(el).transform)).toMatch(
+    /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/,
+  )
+
+  // 过一会儿自己退掉：停留放完，这一层卸掉。
+  await expect(hand).toHaveCount(0, { timeout: 8000 })
+
+  // 退掉以后再写一次：是新的一串，从头放，又看得见。
+  expect(await write(false)).toMatchObject({ ok: true })
+  await expect(hand).toBeVisible()
+  await expect(hand).toHaveAttribute('data-beat', 'even')
+  await expect(corners.first()).not.toHaveAttribute('data-seen', 'yes')
+})
+
+test('agent-settle: 接受后那一格盖上橙色的「已接受」、括号换成信号橙；还原留下来的格子盖琥珀色的「已还原」', async ({
+  page,
+}) => {
+  await open(page)
+  const bar = page.getByRole('region', { name: 'Agent 试穿' })
+  // 先由人开一张图（不是试穿）：之后 Agent 改它，还原时这一格还在，看得到「已还原」。
+  await page.getByRole('button', { name: '选择一个面板' }).first().click()
+  await page.getByRole('menuitem', { name: '图表', exact: true }).click()
+  await expect(page.getByRole('button', { name: '选择品种' })).toBeVisible()
+  const widgetId = await page.evaluate(() => {
+    const agent = window.katana!.connect({ kind: 'script', name: 'e2e' })
+    const all = JSON.stringify(agent.describe())
+    return /"id":"([^"]+)","kind":"chart"/.exec(all)?.[1] ?? /"kind":"chart","id":"([^"]+)"/.exec(all)?.[1] ?? ''
+  })
+  expect(widgetId).not.toBe('')
+  const hide = () =>
+    page.evaluate(
+      (id) =>
+        window
+          .katana!.connect({ kind: 'script', name: 'e2e' })
+          .exec(id, { type: 'tool', id: 'screenshot', hidden: true }),
+      widgetId,
+    )
+  const hand = page.locator('.kc-pane-agent')
+  const stamp = hand.locator('em')
+
+  // 试穿条从顶栏下面滑进来。
+  expect(await hide()).toMatchObject({ ok: true, status: 'trial' })
+  await expect(bar).toBeVisible()
+  // 入场是过渡（能打断），动的是位移和透明度；落定以后回到原位。
+  await expect(bar).toHaveCSS('transition-property', 'transform, opacity')
+  await expect
+    .poll(() => bar.evaluate((el) => getComputedStyle(el).transform))
+    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
+  await expect(hand).toHaveClass(/is-touch/)
+  await expect(stamp).toHaveCount(0)
+
+  // 还原：格子还在，盖琥珀色的「已还原」，没有扫描线。
+  await bar.getByRole('button', { name: '还原' }).click()
+  await expect(bar).toBeHidden()
+  await expect(hand).toHaveClass(/is-revert/)
+  await expect(stamp).toHaveText('已还原')
+  await expect(stamp).toHaveCSS('color', 'rgb(255, 192, 58)')
+  await expect(hand.locator('b')).toHaveCount(0)
+  if (process.env.AGENT_REVERT_SHOT) await page.screenshot({ path: process.env.AGENT_REVERT_SHOT })
+
+  // 再来一次，这回接受：章是信号橙的「已接受」，四个括号也换成信号橙；章落定以后不再缩放。
+  expect(await hide()).toMatchObject({ ok: true, status: 'trial' })
+  await bar.getByRole('button', { name: '接受' }).click()
+  await expect(bar).toBeHidden()
+  await expect(hand).toHaveClass(/is-accept/)
+  await expect(stamp).toHaveText('已接受')
+  await expect(stamp).toHaveCSS('color', 'rgb(255, 106, 31)')
+  for (const corner of await hand.locator('i').all())
+    await expect(corner).toHaveCSS('border-top-color', 'rgb(255, 106, 31)')
+  await expect.poll(() => stamp.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(none|1)$/)
+  // 章在格子里、水平居中。
+  const [paneBox, stampBox] = await Promise.all([
+    page.locator('.kc-pane').filter({ has: hand }).boundingBox(),
+    stamp.boundingBox(),
+  ])
+  const paneMid = (paneBox?.x ?? 0) + (paneBox?.width ?? 0) / 2
+  const stampMid = (stampBox?.x ?? 0) + (stampBox?.width ?? 0) / 2
+  expect(Math.abs(paneMid - stampMid)).toBeLessThanOrEqual(1)
+  if (process.env.AGENT_ACCEPT_SHOT) await page.screenshot({ path: process.env.AGENT_ACCEPT_SHOT })
+  // 过一会儿整层淡掉、卸掉。
+  await expect(hand).toHaveCount(0, { timeout: 6000 })
+})
+
 test('agent-trial-revert', async ({ page }) => {
   await open(page)
   const bar = page.getByRole('region', { name: 'Agent 试穿' })

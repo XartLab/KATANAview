@@ -5963,6 +5963,10 @@ msgstr "Applied \"{0}\" to the chart"
 msgid "ledger.batch.rejected"
 msgstr "Rejected"
 
+#: src/workspace/PaneFrame.tsx
+msgid "已接受"
+msgstr "Accepted"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.accepted"
@@ -6095,6 +6099,10 @@ msgstr "The expiration time has passed; set a new expiration time first"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredEdit"
 msgstr "The expiration time has passed; set a new expiration time or remove it"
+
+#: src/workspace/PaneFrame.tsx
+msgid "已还原"
+msgstr "Reverted"
 
 #: src/connections/connection-view.ts
 msgid "已连上"
@@ -9814,10 +9822,6 @@ msgstr "CME Group"
 msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
-
-#: src/shell/MainMenu.tsx
-msgid "菜单"
-msgstr "Menu"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"

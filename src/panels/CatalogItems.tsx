@@ -6,6 +6,7 @@ import type { Settings } from './kit/types'
 import { type CatalogEntry, type PanelKind } from './catalog'
 import { catalogSettings } from './catalog-settings'
 import { isBuilt } from './registry'
+import { SUBMENU_POSITION } from '../ui/menu-geometry'
 
 /** 新面板目录 → 菜单项。「+ → 新面板」、空格子「选择一个面板」、右键「替换面板」共用。 */
 export function CatalogItems({
@@ -33,8 +34,8 @@ export function CatalogItems({
                 <span aria-hidden="true">›</span>
               </Menu.SubmenuTrigger>
               <Menu.Portal>
-                <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={2}>
-                  <Menu.Popup className="k-pop" aria-label={entry.name}>
+                <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                  <Menu.Popup className="k-pop sub" aria-label={entry.name}>
                     <CatalogItems entries={entry.entries} onPick={onPick} pinned={pinned} onPin={onPin} />
                   </Menu.Popup>
                 </Menu.Positioner>
