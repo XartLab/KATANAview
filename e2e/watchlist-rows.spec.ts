@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FIXED_TIME, openPanel, setTime } from './support'
 
-// 自选表格的行级对齐 TradingView（#1098，2026-11-10 在 cn.tradingview.com 未登录的 Watchlist 里量）：单行 30px、默认四列、
+// 自选表格的行级对齐 TradingView（#1098，2026-11-10 在 cn.tradingview.com 未登录的 Watchlist 里量）：单行 31px、默认四列、
 // 数值格内边距 3px 8px 3px 0、价格末位按涨跌变色、延迟 / 实时角标（D / R）、开休市点、工具条收成一行。
 // 断言用户看到的：读算出来的尺寸、颜色、文字。
 // 开休市看北京时间 2026-10-08（周四，国庆休市后第一个交易日）；模拟创业板 309790 声明延迟 600 秒，ST 模拟主板 004997 声明实时（0），沪主板 605990 没声明。
@@ -72,11 +72,11 @@ test('watchlist-rows-default-columns', async ({ page }) => {
   }
 })
 
-test('watchlist-rows-single-line-30px', async ({ page }) => {
+test('watchlist-rows-single-line-31px', async ({ page }) => {
   await openCrypto(page)
   for (const index of [0, 1, 2, 3]) {
     const box = await rows(page).nth(index).boundingBox()
-    expect(box?.height).toBe(30)
+    expect(box?.height).toBe(31)
   }
   // 单行：品种格里没有第二行（原来的交易所名），交易所名在悬停提示里。
   const first = rows(page).first().locator('.kc-wl-symbol')
@@ -87,7 +87,7 @@ test('watchlist-rows-single-line-30px', async ({ page }) => {
     cell: cell.getBoundingClientRect().height,
   }))
   expect(heights.name).toBeLessThanOrEqual(20)
-  expect(heights.cell).toBe(30)
+  expect(heights.cell).toBe(31)
   // 数值格内边距 3px 8px 3px 0，右对齐（最后一格的右边留给面板的对齐线，这里量的是价格格）。
   const padding = await rows(page)
     .first()

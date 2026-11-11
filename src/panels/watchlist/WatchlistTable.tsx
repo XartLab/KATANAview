@@ -883,7 +883,7 @@ export function WatchlistTable({
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {row.base ? (
-                      <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                      <AssetIcon base={row.base} size={comfortable ? 18 : 16} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
