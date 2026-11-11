@@ -73,7 +73,7 @@
      赭石（burnt sienna）  强调色，Graphite 现在的 #d97757 本来就是这个方向，不动
      土黄（yellow ochre）  提示
      铬绿（viridian）      涨（国际约定）、成功
-     茜红（madder）        跌、错误
+     玫瑰茜红（rose madder）跌、错误。原定的茜红 #d2585f 离赭石太近、在抬起的底色上对比度不够，换成这个（#1775）
    蓝不给强调色用；买卖盘的蓝橙对（bid / ask）是功能色，这一轮不动。 */
 :root[data-theme='graphite'] {
   --brand: var(--signal-orange);
@@ -84,7 +84,7 @@
   --signal-orange-dim: #533429;
   --signal-amber: #d6a548;
   --signal-green: #5fae8c;
-  --signal-red: #d2585f;
+  --signal-red: #f2607c;
   --pnl-up: var(--signal-green);
   --pnl-down: var(--signal-red);
 }
