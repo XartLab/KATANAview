@@ -6,7 +6,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { watchlistSpec } from './spec'
 import { watchlistSettingsEntries } from './watchlist-settings-entries'
 
-// 齿轮小菜单（TradingView 的 ··· 菜单）：标准行只有表格视图和分组；表格视图下多出列、图标、代码 / 名称；点哪项发对应的动作。
+// 齿轮小菜单（TradingView 的 ··· 菜单）：标准行有表格视图、分组、品种显示（各带小标题），没有列；表格视图下多出列；点哪项发对应的动作。
 
 function context(settings: Record<string, unknown>) {
   const dispatch = vi.fn(() => ({ ok: true as const }))
@@ -23,9 +23,20 @@ function context(settings: Record<string, unknown>) {
 const labels = (entries: MenuEntry[]) => entries.map((entry) => (entry.type === 'separator' ? '|' : entry.label))
 
 describe('watchlistSettingsEntries', () => {
-  it('标准行：表格视图、分组方式、更多设置；没有列与品种显示', () => {
+  it('标准行：表格视图、分组方式、品种显示各带小标题，没有列；更多设置在最后', () => {
     const { ctx } = context({ layout: 'standard' })
-    expect(labels(watchlistSettingsEntries(ctx))).toEqual(['表格视图', '|', '分组方式', '|', '更多设置…'])
+    expect(labels(watchlistSettingsEntries(ctx))).toEqual([
+      '表格视图',
+      '|',
+      '分组方式',
+      '分组方式',
+      '|',
+      '品种显示',
+      '图标',
+      '品种显示',
+      '|',
+      '更多设置…',
+    ])
   })
 
   it('表格视图：多出列与品种显示；列勾选发 column 动作，代码 / 名称发 set', () => {

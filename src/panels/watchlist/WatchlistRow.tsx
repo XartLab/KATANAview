@@ -139,7 +139,7 @@ export function WatchlistRow(props: WatchlistRowProps) {
           )}
           <span className="kc-wl-card-name">
             <span className="kc-wl-card-code">
-              <b>{row.code}</b>
+              <b>{byName && row.base && row.quote ? `${row.base} / ${row.quote}` : row.code}</b>
               <Badges instrument={row} />
               {noteMark}
               {bells > 0 && (

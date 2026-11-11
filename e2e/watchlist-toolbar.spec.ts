@@ -122,9 +122,15 @@ test('J-watch-toolbar 齿轮小菜单：表格视图开关、列勾选、图标�
   await expect(panel.locator('.kc-wl-row').nth(1)).toBeVisible()
   await panel.getByRole('button', { name: '设置', exact: true }).click()
   const menu = page.getByRole('menu', { name: '设置' })
-  // 标准行：只有表格视图和分组方式，没有列、图标、代码 / 名称。
+  // 标准行：表格视图、分组方式、品种显示（各带小标题），没有列。图标与名称在标准行也能设。
   await expect(menu.getByRole('menuitemcheckbox', { name: '表格视图' })).toHaveAttribute('aria-checked', 'false')
   await expect(menu.getByRole('menuitemcheckbox', { name: '成交额' })).toHaveCount(0)
+  for (const heading of ['分组方式', '品种显示'])
+    await expect(menu.getByText(heading, { exact: true }).first()).toBeVisible()
+  await menu.getByRole('menuitemradio', { name: '名称' }).click()
+  await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-card-code b')).toContainText(' / ')
+  await menu.getByRole('menuitemradio', { name: '代码' }).click()
+  await expect(panel.locator('.kc-wl-row').first().locator('.kc-wl-card-code b')).not.toContainText(' / ')
   await menu.getByRole('menuitemcheckbox', { name: '表格视图' }).click()
   await expect(menu).toBeVisible()
   await expect(panel.getByRole('columnheader').first()).toBeVisible()
