@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share data errors are explained in plain words.** When an upstream timed out while it was still sending its data, the board showed a raw English browser error; it now says the request timed out. Connection failures now name the cause, such as a connection timeout or the connection being closed by the other side, instead of a bare \"fetch failed\"."
+time: 2026-11-12T15:01:00Z

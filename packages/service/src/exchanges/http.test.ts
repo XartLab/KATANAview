@@ -62,6 +62,47 @@ describe('一家上游的请求口', () => {
     expect(provider.health().failures).toBe(1)
   })
 
+  it('响应头回来了、正文停住：超时写中文原因，不漏浏览器的英文原文（东方财富 push2his 从境外出口实测）', async () => {
+    const provider = createProvider({
+      name: '东方财富行情',
+      gapMs: 0,
+      timeoutMs: 30,
+      fetch: async (_url, init) => {
+        const signal = init?.signal as AbortSignal
+        // 正文一直不结束：等请求的 signal 中止时以它的原因出错（同 undici 的行为）。
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"rc":0,'))
+            signal.addEventListener('abort', () => controller.error(signal.reason), { once: true })
+          },
+        })
+        return new Response(body, { status: 200 })
+      },
+    })
+    const failure = provider.request('a', json)
+    await expect(failure).rejects.toThrow('东方财富行情：请求超时（正文没读完）')
+    await expect(failure).rejects.not.toThrow(/aborted due to timeout/)
+    await expect(failure).rejects.toMatchObject({ failure: 'timeout' })
+    expect(provider.health().failures).toBe(1)
+  })
+
+  it('连不上时原因按错误码写成中文（undici 只抛「fetch failed」）', async () => {
+    const failing = (code: string) =>
+      createProvider({
+        name: '东方财富行情',
+        gapMs: 0,
+        fetch: async () => {
+          throw new TypeError('fetch failed', { cause: Object.assign(new Error('Connect Timeout Error'), { code }) })
+        },
+      })
+    await expect(failing('UND_ERR_CONNECT_TIMEOUT').request('a', json)).rejects.toThrow(
+      '东方财富行情：连不上（建立连接超时）',
+    )
+    await expect(failing('UND_ERR_SOCKET').request('a', json)).rejects.toThrow('连不上（对方断开了连接）')
+    await expect(failing('EWHATEVER').request('a', json)).rejects.toThrow('连不上（网络错误 EWHATEVER）')
+    await expect(failing('UND_ERR_SOCKET').request('a', json)).rejects.not.toThrow(/fetch failed/)
+  })
+
   it('optional：404 是「还没有」，返回 null、不算失败', async () => {
     const { provider } = rig([404])
     await expect(provider.optional('a', json)).resolves.toBeNull()
