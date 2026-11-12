@@ -47,7 +47,7 @@ export function BoardHead({
       {built ? <span className="kc-board-title">{built.name}</span> : null}
       <dl className="kc-board-fields">
         {preset ? (
-          <div>
+          <div className="kc-board-field-code">
             <dt>{t`单号`}</dt>
             <dd>{preset.toUpperCase()}</dd>
           </div>

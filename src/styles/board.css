@@ -35,6 +35,20 @@
   font: var(--text-caption) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
   white-space: nowrap;
+  container: board-doc / inline-size;
+}
+/* 面板窄了文头不折行（#1801）：左右两组字合起来约 690px（2026-11-12 实测：750 宽一行放得下，550 宽「CN-LIVE」与日期折成两行），
+   不到 700 先收掉组名与单号，不到 420 再收掉机构名；单名、交易日、时刻一直在。 */
+@container board-doc (max-width: 700px) {
+  .kc-board-dept,
+  .kc-board-field-code {
+    display: none;
+  }
+}
+@container board-doc (max-width: 420px) {
+  .kc-board-org {
+    display: none;
+  }
 }
 /* 机构的记号：母题（45° 斜切）的一块方牌，中间一道模版断口；只是这张单的记号，不是任何作品的徽记。 */
 .kc-board-mark {
@@ -73,6 +87,7 @@
 }
 .kc-board-fields > div {
   display: flex;
+  flex: none;
   align-items: baseline;
   gap: var(--space-dense);
 }
@@ -138,6 +153,16 @@
   overflow: hidden;
   /* 三层深度的下两层：最底是左上来的一点暖光（ambient），不是一整片死灰；上面一层点网。最上面是格子的细线、铭牌与字。 */
   background: var(--dot-screen), var(--ambient), var(--bg-100);
+}
+/* 面板矮了、或窄了合并与堆叠后排得比面板长（board-fit.ts）：看板里上下滚动，格子不压扁、不截掉。
+   滚动条的位置一直留着（stable）：出不出滚动条都不改网格的宽，免得宽度在分档的边上来回跳。 */
+.kc-board-grid.is-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.kc-board-grid.has-max {
+  overflow: hidden;
 }
 /* 编辑布局时在格点上打点：点距是一列宽、一行高（BoardBody 写的 --board-col / --board-row），拖格子时看得见往哪一格落。 */
 .kc-board.is-edit .kc-board-grid {
@@ -205,7 +230,8 @@
   left: 0 !important;
   z-index: 2;
   width: 100% !important;
-  height: 100% !important;
+  /* 盖满网格看得见的那一块（BoardBody 写 --board-view-h）；网格滚动时它比看得见的高。 */
+  height: var(--board-view-h, 100%) !important;
   transform: none !important;
 }
 .kc-board-tile.is-max {
@@ -793,9 +819,13 @@
 
 /* 状态条里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
    档位表里 16 往上就是 28，一排九项放不下）；项之间等宽铺开，用细线隔开。 */
+/* 数不截断（#1801）：一项最窄是它自己的字那么宽，宽的时候各项等分；一排放不下就左右滚动，不写「3,65…」。 */
 .kc-board-tile.is-strip .kc-an {
   justify-content: center;
   padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 .kc-board-tile.is-strip .kc-an > .kc-an-view > .kc-an-stack.is-row,
 .kc-board-tile.is-strip .kc-an > .kc-an-stack.is-row {
@@ -807,10 +837,10 @@
 .kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 0 0;
   flex-direction: column;
   justify-content: center;
-  min-width: 0;
+  min-width: max-content;
   padding: 0 12px;
   border-left: 1px solid var(--line-100);
 }
