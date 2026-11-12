@@ -281,7 +281,7 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   await expect(tile('A 股指数').locator('.kc-board-idle-plate')).toHaveCount(0)
 
   // 字的对比度（readability.md「对比够用就好」：对比 < 4.5:1 的不是文字）：看板上每段看得见的字，字色按自己与祖先的透明度
-  // 跟往上叠出来的底色混，算 WCAG 对比度。图案底（点网）不算，按它下面的底色算。连板梯队里没接上的那段（假上游的 920992）
+  // 跟往上叠出来的底色混，算 WCAG 对比度。渐变与图案底不算，按它下面的底色算。连板梯队里没接上的那段（假上游的 920992）
   // 原先整行半透明，跌幅掉到 2.3:1（2026-11-12 实测）。
   await expect(ladder.locator('tr.is-muted')).not.toHaveCount(0)
   const lowContrast = await board.evaluate((root) => {

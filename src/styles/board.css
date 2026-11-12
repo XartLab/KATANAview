@@ -151,8 +151,9 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  /* 三层深度的下两层：最底是左上来的一点暖光（ambient），不是一整片死灰；上面一层点网。最上面是格子的细线、铭牌与字。 */
-  background: var(--dot-screen), var(--ambient), var(--bg-100);
+  /* 底是左上来的一点暖光（ambient），不是一整片死灰；上面是格子的细线、铭牌与字。
+     原先暖光上还铺一层点网（dot-screen），用户 2026-11-12 去掉：「背景这些 LED 像素平面的效果可以不要」。 */
+  background: var(--ambient), var(--bg-100);
 }
 /* 面板矮了、或窄了合并与堆叠后排得比面板长（board-fit.ts）：看板里上下滚动，格子不压扁、不截掉。
    滚动条的位置一直留着（stable）：出不出滚动条都不改网格的宽，免得宽度在分档的边上来回跳。 */
@@ -445,16 +446,12 @@
   min-height: 0;
   overflow: hidden;
 }
-/* 一张看板上只有一种空态（#1801，用户 2026-11-12 定）：一块铭牌放在格子正中，空的地方铺一层点网。
+/* 一张看板上只有一种空态（#1801，用户 2026-11-12 定）：一块铭牌放在格子正中，空的地方就空着（点网同日去掉，见 .kc-board-grid）。
    - 整格没数（BoardTile 按 tile-status.ts 判断：在取、超时、返回为空、报错）：正文藏起来（输入控件留着，好换个筛选再看），
      铭牌第一行「未接到数据」，第二行原因，第三行数据集编号；超时与报错的在铭牌里放「重试」。
    - 还没接数据源的模块（cn-pending.ts）：它的正文本身就是两句话，直接排成同一块铭牌，左边一道灰斜纹（施工中）。
    铭牌左边的短条：在取时是强调色（「当前在发生」），报错与超时是琥珀（提示色只标在它报告的那件事上），其余是墨色。
    在取的铭牌 500ms 后才出（照加载态的闸门 ui/loading-gate.ts：快的取数不闪一下）。 */
-.kc-board-tile.is-idle .kc-board-tile-body,
-.kc-board-tile.is-pending .kc-board-tile-body {
-  background: var(--dot-screen);
-}
 .kc-board-tile.is-idle .kc-an {
   visibility: hidden;
 }
