@@ -4,11 +4,14 @@
 //   服务启动时的第一次就是补齐：上游只留约 30 天，关机那几天的数只要还在上游，开机就补回来。
 // - 09:26–09:30 存一份昨日涨停池的快照：那时的价格是集合竞价的结果（09:25 撮合），开始连续竞价以后就再也拿不到了。
 // - 一次只问一个，前一个回来才问下一个：上游的请求口本来就串行限频（http.ts），一次塞一堆会把用户自己的请求挤到队尾。
+// - 整轮是后台请求（priority.ts 的 runInBackground，同仓库回补）：各上游的请求口让用户正在看的格子先走（#1801）。
+//   2026-11-12 实测启动补齐 30 天的四池要 77 秒以上，原先是前台请求，刚开的看板每个请求都可能排在一个存档请求后面（push2ex 一次连接超时就是 10 秒）。
 // - 上游说这一天没有数（超出保留期、那天不开市）就不再问；别的失败（超时、熔断）过 30 分钟再试。
 // 定时用服务时钟的 every（ServiceClock），测试可以注入；不在这里另起 setInterval。
 
 import { isTradingDay } from '@katanaview/market'
 import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { runInBackground } from '../../priority.ts'
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
 
@@ -94,7 +97,7 @@ export function startDailyArchive(options: DailyOptions): () => void {
   function run() {
     if (running) return
     running = true
-    tick()
+    runInBackground(tick)
       .catch((error: unknown) => log?.('A 股存档：这一轮出错', error))
       .finally(() => {
         running = false
