@@ -47,6 +47,7 @@ import {
   cnNews,
 } from './cn-tools'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
+import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
 import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
@@ -64,6 +65,8 @@ export type BuiltInTool = {
   definition: AnalysisDefinition
   /** 还没接数据源的模块（cn-pending.ts）：内置看板里占位，组件库与工具下拉里不列。 */
   pending?: true
+  /** A 股看板的稿件格（#1802）：只在看板里画（专门的格子体，不走 A2UI）；组件库里列，分析组件面板的工具下拉里不列。 */
+  brief?: BriefModule
 }
 
 /**
@@ -840,6 +843,54 @@ const CN_PENDING_TOOLS: readonly BuiltInTool[] = CN_PENDING.map((module) => {
   }
 })
 
+// A 股看板的三个稿件格（#1802）：Agent 写、逐句带来源、人接受才生效。看板里画专门的格子体；万一单独放进分析组件面板，
+// 只画一句说明（定义是给这种情形的，不取数）。
+const BRIEF_INFO: Record<BriefModule, { name: () => string; description: () => string }> = {
+  morning: {
+    name: () => t`早报`,
+    description: () => t`盘前由 Agent 用前一交易日的数据写：盘面、题材与梯队、开盘看什么；每句带来源，人接受才生效`,
+  },
+  recap: {
+    name: () => t`复盘总结`,
+    description: () => t`收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效`,
+  },
+  nextDay: {
+    name: () => t`明日验证`,
+    description: () => t`收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩`,
+  },
+}
+const briefDefinition = (module: BriefModule): AnalysisDefinition => ({
+  title: BRIEF_INFO[module].name(),
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['what'] },
+    {
+      id: 'what',
+      component: 'Text',
+      variant: 'note',
+      text: t`这个模块只在 A 股看板里用：在「新建 › 从模板新建」里开一块 A 股看板。`,
+    },
+  ],
+})
+const BRIEF_BUILT_INS: readonly BuiltInTool[] = Object.entries(BRIEF_TOOLS).map(([id, module]) => {
+  const definition = perLocale(() => briefDefinition(module))
+  return {
+    id,
+    get name() {
+      return BRIEF_INFO[module].name()
+    },
+    get description() {
+      return BRIEF_INFO[module].description()
+    },
+    get definition() {
+      return definition()
+    },
+    brief: module,
+  }
+})
+
+/** 稿件格的名字（对话里的稿件卡写「放进了哪一格」）。 */
+export const briefToolName = (module: BriefModule): string => BRIEF_INFO[module].name()
+
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
     id: 'returns-volatility',
@@ -1301,6 +1352,8 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   economicCalendarTool,
   // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
   ...CN_PENDING_TOOLS,
+  // 稿件格（#1802）：看板里画专门的格子体。
+  ...BRIEF_BUILT_INS,
 ]
 
 // ---- 我的工具（决策记录 0030 第 2 条，#445）----
