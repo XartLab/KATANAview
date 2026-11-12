@@ -12,6 +12,7 @@ import {
   type ChatSession,
   type ChatSnapshot,
 } from './chat-backend'
+import { previousTradingDay } from '@katanaview/market'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
@@ -235,6 +236,142 @@ const rankReply = () => [
   '```',
 ]
 
+// A 股看板的稿（#1802）：请求里有一行机器行「katana-brief module=… tradeDate=… nextDay=…」（panels/analysis/brief-request.ts），
+// 按它交 ```katana-brief 代码块。稿里只有句式、槽位与引用，没有一个数（数由 KATANA 按引用从模拟 A 股池里取）；
+// 早报与复盘各夹一句没有引用的话，看板上它不显示、列在「没显示」里。引的行是模拟源里固定有的：情绪按交易日一行，605990、309790 两只模拟股。
+// 句式里的 {名字} 是槽位：用 slot() 拼进翻译的句子，免得被当成翻译的占位。
+const BRIEF_REQUEST =
+  /katana-brief module=(morning|recap|nextDay) tradeDate=(\d{4}-\d{2}-\d{2})(?: nextDay=(\d{4}-\d{2}-\d{2}))?/
+const slot = (name: string) => `{${name}}`
+const sentimentCite = (date: string) => ({ dataset: 'cn.sentiment', params: { date }, key: date })
+const MAIN = '605990.XSHG'
+const CHINEXT = '309790.XSHE'
+
+const fence = (doc: unknown) => ['```katana-brief', JSON.stringify(doc, null, 2), '```', '']
+
+const unsourced = () => ({ text: t`这份稿是模拟 Agent 按脚本写的，数都由 KATANA 填。` })
+
+function morningDoc(date: string) {
+  const data = previousTradingDay(date, 'cn')
+  return {
+    module: 'morning',
+    tradeDate: date,
+    cites: { s: sentimentCite(data), l: { dataset: 'cn.ladder', params: { date: data }, key: MAIN } },
+    sections: [
+      {
+        title: t`昨日盘面`,
+        sentences: [
+          {
+            text: t`昨天涨停 ${slot('up')} 家、最高 ${slot('streak')} 板，封板率 ${slot('seal')}。`,
+            slots: {
+              up: { cite: 's', column: 'limitUp' },
+              streak: { cite: 's', column: 'maxStreak' },
+              seal: { cite: 's', column: 'sealRate', format: 'percent', digits: 1, signed: false },
+            },
+          },
+          unsourced(),
+        ],
+      },
+      {
+        title: t`开盘观察`,
+        sentences: [{ text: t`开盘看 ${slot('name')} 能不能晋级。`, slots: { name: { cite: 'l', column: 'name' } } }],
+      },
+    ],
+  }
+}
+
+function recapDoc(date: string) {
+  return {
+    module: 'recap',
+    tradeDate: date,
+    cites: { s: sentimentCite(date), l: { dataset: 'cn.ladder', params: { date }, key: MAIN } },
+    sections: [
+      {
+        title: t`一句话`,
+        sentences: [
+          {
+            text: t`涨停 ${slot('up')} 家、跌停 ${slot('down')} 家、炸板 ${slot('broken')} 家，封板率 ${slot('seal')}，最高 ${slot('streak')} 板。`,
+            slots: {
+              up: { cite: 's', column: 'limitUp' },
+              down: { cite: 's', column: 'limitDown' },
+              broken: { cite: 's', column: 'broken' },
+              seal: { cite: 's', column: 'sealRate', format: 'percent', digits: 1, signed: false },
+              streak: { cite: 's', column: 'maxStreak' },
+            },
+          },
+          unsourced(),
+        ],
+      },
+      {
+        title: t`情绪与接力`,
+        sentences: [
+          {
+            text: t`昨日涨停今天平均 ${slot('prev')}，翻红率 ${slot('red')}；首板晋级率 ${slot('promote')}。`,
+            slots: {
+              prev: { cite: 's', column: 'prevLimitUpChange', format: 'percent', tone: 'auto' },
+              red: { cite: 's', column: 'prevLimitUpRedRate', format: 'percent', digits: 0, signed: false },
+              promote: { cite: 's', column: 'promote1to2', format: 'percent', digits: 1, signed: false },
+            },
+          },
+        ],
+      },
+      {
+        title: t`题材与梯队`,
+        sentences: [
+          {
+            text: t`${slot('name')} 封在第 ${slot('tier')} 板。`,
+            slots: { name: { cite: 'l', column: 'name' }, tier: { cite: 'l', column: 'tier' } },
+          },
+        ],
+      },
+    ],
+  }
+}
+
+function nextDayDoc(date: string) {
+  const limitUp = (key: string) => ({ dataset: 'cn.limitUp', params: { date }, key })
+  // 相对今天的判断：阈值取今天那一行的数，脚本里不写数。
+  const versus = (text: string, column: string, op: '>' | '<') => ({
+    text,
+    slots: { n: { threshold: true } },
+    subject: { dataset: 'cn.sentiment', column },
+    op,
+    value: { cite: 's', column },
+    basis: ['s'],
+  })
+  const stays = (text: string, cite: string, key: string) => ({
+    text,
+    slots: { name: { cite, column: 'name' } },
+    subject: { dataset: 'cn.limitUp', key, exists: true },
+  })
+  return {
+    module: 'nextDay',
+    tradeDate: date,
+    cites: { s: sentimentCite(date), a: limitUp(MAIN), b: limitUp(CHINEXT) },
+    checks: [
+      versus(t`最高连板高于今天的 ${slot('n')} 板`, 'maxStreak', '>'),
+      versus(t`涨停家数多于今天的 ${slot('n')} 家`, 'limitUp', '>'),
+      stays(t`${slot('name')} 明天仍涨停`, 'a', MAIN),
+      versus(t`炸板家数少于今天的 ${slot('n')} 家`, 'broken', '<'),
+      stays(t`${slot('name')} 明天也涨停`, 'b', CHINEXT),
+    ],
+  }
+}
+
+/** 写稿请求的回复；不是写稿请求是 null。复盘请求带了 nextDay 就再交一份明日验证。 */
+function briefReply(said: string): string[] | null {
+  const match = BRIEF_REQUEST.exec(said)
+  if (!match) return null
+  const [, module, date, next] = match
+  const docs =
+    module === 'morning'
+      ? [morningDoc(date)]
+      : module === 'recap'
+        ? [recapDoc(date), ...(next ? [nextDayDoc(date)] : [])]
+        : [nextDayDoc(date)]
+  return [t`这是**模拟 Agent** 按脚本写的稿：句子里没有数，数由 KATANA 按引用填。`, '', ...docs.flatMap(fence)]
+}
+
 // 报告（#662）：对话里先回一句，答完往模拟收件箱放一份 Markdown 报告。
 const reportReply = () => [t`这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「收件箱」面板里看。`]
 
@@ -348,7 +485,8 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
     const reply = (
-      saysAny(said, KEYWORDS.timeline)
+      briefReply(said) ??
+      (saysAny(said, KEYWORDS.timeline)
         ? timelineReply()
         : saysAny(said, KEYWORDS.indicator)
           ? scriptReply()
@@ -362,7 +500,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
                   ? citeReply()
                   : saysAny(said, KEYWORDS.report)
                     ? reportReply()
-                    : realReply()
+                    : realReply())
     ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
