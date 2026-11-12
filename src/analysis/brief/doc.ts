@@ -106,7 +106,6 @@ export type ColumnSlot = z.infer<typeof columnSlot>
 export type CountSlot = z.infer<typeof countSlot>
 export type ThresholdSlot = z.infer<typeof thresholdSlot>
 export type Slot = ColumnSlot | CountSlot | ThresholdSlot
-export type SentenceSpec = z.infer<typeof sentenceSchema>
 export type CheckSpec = z.infer<typeof checkSchema>
 export type BriefDoc = z.infer<typeof docSchema>
 
