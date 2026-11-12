@@ -52,7 +52,8 @@
 .kc-board-dept::before {
   content: '/';
   margin-right: var(--space-3);
-  color: var(--ink-400);
+  /* 斜线是字，照 #473 不用 ink-400（对底不到 4.5:1），用 ink-300。 */
+  color: var(--ink-300);
 }
 /* 单名：反白的条（浅底深字，照原文 §7 的 reversed information bar），右上切一个小角。 */
 .kc-board-title {
