@@ -235,8 +235,6 @@ export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }
 /** 看板里用到的工具编号（不重复）。 */
 export const boardTools = (board: Board): string[] => [...new Set(board.tiles.flatMap((tile) => tile.tools))]
 
-export type BuiltInBoard = { id: string; name: string; description: string; board: Board }
-
 const tile = (
   id: string,
   at: readonly [x: number, y: number, w: number, h: number],
@@ -244,41 +242,331 @@ const tile = (
   role?: BoardTile['role'],
 ): BoardTile => ({ id, x: at[0], y: at[1], w: at[2], h: at[3], tools, active: 0, ...(role ? { role } : {}) })
 
-// A 股盘中（#1801，取代 #782 的「A 股盘面」）：模块照复盘吧看盘工作台的十四格（84x.cn/t/live-desk，2026-11-12 读），一屏 24 行。
-//   最上面两行是市场全景：一排大号的数，先回答「今天盘面怎么样」。
-//   上一排：情绪、涨跌结构、题材（叠板块排行、资金流向、人气榜）、连板梯队；右边一条从上到下是最新涨停（叠龙虎榜、大盘直播）。
-//   下一排：指数（叠分时）、炸板与回封、亏钱效应（跌停、炸板回落）、短时异动（涨速、跌速、全部异动）。
-// 复盘吧那一页是十四格往下滚；我们要一屏，相关的格叠成页签（它的「编辑布局」也能叠页签）。还没接数据源的四格（资金流向、人气榜、分时、
-// 大盘直播）照实写缺什么，放在页签的后面。列宽照 1600×900 估：放表的格 9 列（约 350px，四列字），读数格 7 列；没有实测。
-const cnLive = (): Board => ({
-  preset: 'cn-live',
-  tiles: [
-    tile('strip', [0, 0, 40, 2], ['cn-market-strip'], 'strip'),
-    tile('sentiment', [0, 2, 7, 11], ['cn-sentiment']),
-    tile('breadth', [7, 2, 7, 11], ['cn-breadth']),
-    tile('themes', [14, 2, 9, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'main'),
-    tile('ladder', [23, 2, 9, 11], ['cn-ladder'], 'main'),
-    tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news']),
-    tile('indices', [0, 13, 7, 11], ['cn-indices', 'cn-intraday']),
-    tile('broken', [7, 13, 7, 11], ['cn-broken-open', 'cn-resealed']),
-    tile('loss', [14, 13, 9, 11], ['cn-limit-down', 'cn-broken-drop']),
-    tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-changes']),
-  ],
+// A 股的内置看板（#782 起头，#1801 照复盘吧补齐）：复盘吧「更多」里的 46 个页面与看盘工作台的三个模板（84x.cn，2026-11-12 读），
+// 按它的分组（盘前准备、盘中盯盘、盘后复盘、题材研究、选股分析、实用工具）归成下面这些看板，一份看板一屏（40 列 × 24 行）。
+// 搬的是模块与信息结构（每格放什么、怎么分组），不是它的代码、样式与研究文字。同一类的几页合成一份（如盘后总结明细表、A 股每日复盘、
+// 复盘总览合进「盘后复盘」），相关的块叠成页签；还没接数据源的块是 cn-pending.ts 里的占位，照实写缺什么。
+// 没收的：「盘中实时看盘模板白色主题」是「综合看盘」换浅色，我们用主题切换；组件仓库就是看板的「添加组件」；早晚报是盘前的「早报」与盘后的「复盘总结」。
+// 每格的行列是照 1600×900 估的，没有逐格实测。
+
+export type BoardGroup = 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
+
+/** 模板菜单里的分组，顺序照复盘吧「更多」。 */
+export const BOARD_GROUPS: readonly { id: BoardGroup; name: () => string }[] = [
+  { id: 'pre', name: () => t`A 股 · 盘前准备` },
+  { id: 'live', name: () => t`A 股 · 盘中盯盘` },
+  { id: 'after', name: () => t`A 股 · 盘后复盘` },
+  { id: 'topic', name: () => t`A 股 · 题材研究` },
+  { id: 'screen', name: () => t`A 股 · 选股分析` },
+  { id: 'tools', name: () => t`A 股 · 实用工具` },
+]
+
+export type BuiltInBoard = { id: string; group: BoardGroup; name: string; description: string; board: Board }
+
+const builtIn = (
+  id: string,
+  group: BoardGroup,
+  name: () => string,
+  description: () => string,
+  tiles: () => BoardTile[],
+): BuiltInBoard => ({
+  id,
+  group,
+  get name() {
+    return name()
+  },
+  get description() {
+    return description()
+  },
+  get board() {
+    return { preset: id, tiles: tiles() }
+  },
 })
 
+const STRIP = (): BoardTile => tile('strip', [0, 0, 40, 2], ['cn-market-strip'], 'strip')
+
 export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
-  {
-    id: 'cn-live',
-    get name() {
-      return t`A 股盘中`
-    },
-    get description() {
-      return t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`
-    },
-    get board() {
-      return cnLive()
-    },
-  },
+  // ---- 盘前准备：盘前工作台、盘前行情明细表、全市场竞价数据明细、竞价数据统计 ----
+  builtIn(
+    'cn-pre',
+    'pre',
+    () => t`盘前准备`,
+    () => t`开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材`,
+    () => [
+      STRIP(),
+      tile('brief', [0, 2, 10, 11], ['cn-morning-brief'], 'main'),
+      tile('overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
+      tile('indices', [20, 2, 10, 11], ['cn-indices']),
+      tile('prev', [30, 2, 10, 11], ['cn-prev-limit-up']),
+      tile('news', [0, 13, 10, 11], ['cn-news']),
+      tile('notices', [10, 13, 10, 11], ['cn-announcements']),
+      tile('auction', [20, 13, 10, 11], ['cn-auction']),
+      tile('themes', [30, 13, 10, 11], ['cn-themes']),
+    ],
+  ),
+  builtIn(
+    'cn-auction-desk',
+    'pre',
+    () => t`集合竞价`,
+    () => t`竞价强度明细与统计，旁边是昨日涨停今日与指数`,
+    () => [
+      tile('auction', [0, 0, 28, 24], ['cn-auction'], 'main'),
+      tile('prev', [28, 0, 12, 12], ['cn-prev-limit-up']),
+      tile('indices', [28, 12, 12, 12], ['cn-indices']),
+    ],
+  ),
+  // ---- 盘中盯盘：看盘工作台的三个模板，与盘中动态明细表、快速涨幅、人气榜、题材库与星图、大盘云图、资金流向、情绪恐贪 ----
+  builtIn(
+    'cn-live',
+    'live',
+    () => t`综合看盘`,
+    () => t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`,
+    () => [
+      STRIP(),
+      tile('sentiment', [0, 2, 7, 11], ['cn-sentiment']),
+      tile('breadth', [7, 2, 7, 11], ['cn-breadth']),
+      tile('themes', [14, 2, 9, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'main'),
+      tile('ladder', [23, 2, 9, 11], ['cn-ladder'], 'main'),
+      tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news']),
+      tile('indices', [0, 13, 7, 11], ['cn-indices', 'cn-intraday']),
+      tile('broken', [7, 13, 7, 11], ['cn-broken-open', 'cn-resealed']),
+      tile('loss', [14, 13, 9, 11], ['cn-limit-down', 'cn-broken-drop']),
+      tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-changes']),
+    ],
+  ),
+  builtIn(
+    'cn-short',
+    'live',
+    () => t`短线盯盘`,
+    () => t`短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速`,
+    () => [
+      STRIP(),
+      tile('breadth', [0, 2, 10, 7], ['cn-breadth']),
+      tile('sentiment', [10, 2, 10, 7], ['cn-sentiment']),
+      tile('flow', [20, 2, 20, 7], ['cn-fund-flow', 'cn-stock-flow']),
+      tile('map', [0, 9, 10, 8], ['cn-sector-map', 'cn-concept-map']),
+      tile(
+        'limitUp',
+        [10, 9, 10, 8],
+        ['cn-limit-up-feed', 'cn-resealed', 'cn-broken-open', 'cn-limit-up-pool'],
+        'main',
+      ),
+      tile('attention', [20, 9, 10, 8], ['cn-popularity', 'cn-soaring', 'cn-themes']),
+      tile('news', [30, 9, 10, 15], ['cn-news', 'cn-changes']),
+      tile('ladder', [0, 17, 10, 7], ['cn-ladder'], 'main'),
+      tile('rank', [10, 17, 10, 7], ['cn-board-rank']),
+      tile('speed', [20, 17, 10, 7], ['cn-speed-up', 'cn-speed-down']),
+    ],
+  ),
+  builtIn(
+    'cn-theme-moves',
+    'live',
+    () => t`题材异动`,
+    () => t`题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因`,
+    () => [
+      STRIP(),
+      tile('breadth', [0, 2, 13, 8], ['cn-breadth']),
+      tile('sentiment', [13, 2, 13, 8], ['cn-sentiment']),
+      tile('flow', [26, 2, 14, 8], ['cn-fund-flow']),
+      tile('themes', [0, 10, 16, 14], ['cn-themes'], 'main'),
+      tile('feed', [16, 10, 24, 14], ['cn-limit-up-feed'], 'main'),
+    ],
+  ),
+  builtIn(
+    'cn-session',
+    'live',
+    () => t`盘中动态`,
+    () => t`盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池`,
+    () => [
+      STRIP(),
+      tile('indices', [0, 2, 10, 11], ['cn-indices']),
+      tile('sentiment', [10, 2, 10, 11], ['cn-sentiment']),
+      tile('pool', [20, 2, 20, 11], ['cn-limit-up-pool'], 'main'),
+      tile('breadth', [0, 13, 10, 11], ['cn-breadth']),
+      tile('rank', [10, 13, 10, 11], ['cn-board-rank']),
+      tile('broken', [20, 13, 20, 11], ['cn-broken-open', 'cn-resealed']),
+    ],
+  ),
+  builtIn(
+    'cn-fast',
+    'live',
+    () => t`快速涨跌`,
+    () => t`四条时间流并排：涨速、跌速、大单异动、全部盘口异动`,
+    () => [
+      tile('up', [0, 0, 10, 24], ['cn-speed-up'], 'main'),
+      tile('down', [10, 0, 10, 24], ['cn-speed-down'], 'main'),
+      tile('big', [20, 0, 10, 24], ['cn-big-orders']),
+      tile('all', [30, 0, 10, 24], ['cn-changes']),
+    ],
+  ),
+  builtIn(
+    'cn-attention',
+    'live',
+    () => t`人气榜`,
+    () => t`人气榜、飙升榜与题材热点并排`,
+    () => [
+      tile('popularity', [0, 0, 14, 24], ['cn-popularity'], 'main'),
+      tile('soaring', [14, 0, 13, 24], ['cn-soaring']),
+      tile('themes', [27, 0, 13, 24], ['cn-themes']),
+    ],
+  ),
+  builtIn(
+    'cn-theme-map',
+    'live',
+    () => t`题材星图`,
+    () => t`今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停`,
+    () => [
+      tile('map', [0, 0, 24, 14], ['cn-concept-map', 'cn-sector-map'], 'main'),
+      tile('themes', [24, 0, 16, 14], ['cn-themes'], 'main'),
+      tile('rank', [0, 14, 16, 10], ['cn-board-rank']),
+      tile('members', [16, 14, 12, 10], ['cn-board-members']),
+      tile('feed', [28, 14, 12, 10], ['cn-limit-up-feed']),
+    ],
+  ),
+  builtIn(
+    'cn-market-map',
+    'live',
+    () => t`大盘云图`,
+    () => t`行业板块按市值铺满一屏、按涨跌着色，旁边是指数与涨跌结构`,
+    () => [
+      STRIP(),
+      tile('map', [0, 2, 30, 22], ['cn-sector-map', 'cn-concept-map'], 'main'),
+      tile('indices', [30, 2, 10, 11], ['cn-indices']),
+      tile('breadth', [30, 13, 10, 11], ['cn-breadth']),
+    ],
+  ),
+  builtIn(
+    'cn-fund-flow-desk',
+    'live',
+    () => t`资金流向`,
+    () => t`板块与个股的主力资金净流入`,
+    () => [
+      tile('boards', [0, 0, 20, 24], ['cn-fund-flow'], 'main'),
+      tile('stocks', [20, 0, 20, 24], ['cn-stock-flow'], 'main'),
+    ],
+  ),
+  builtIn(
+    'cn-fear-greed-desk',
+    'live',
+    () => t`情绪恐贪`,
+    () => t`恐贪指数、情绪、涨跌结构与情绪走势`,
+    () => [
+      tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'main'),
+      tile('sentiment', [14, 0, 13, 12], ['cn-sentiment']),
+      tile('breadth', [27, 0, 13, 12], ['cn-breadth']),
+      tile('history', [0, 12, 40, 12], ['cn-sentiment-history']),
+    ],
+  ),
+  // ---- 盘后复盘：盘后工作台、盘后总结明细表、复盘总览、A 股每日复盘、涨停与连板的几页、龙虎榜两页、情绪数据、区间与汇总、全球指数、多股同屏 ----
+  builtIn(
+    'cn-after',
+    'after',
+    () => t`盘后复盘`,
+    () =>
+      t`收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件`,
+    () => [
+      STRIP(),
+      tile('recap', [0, 2, 10, 11], ['cn-recap'], 'main'),
+      tile('sentiment', [10, 2, 10, 11], ['cn-sentiment', 'cn-breadth']),
+      tile('themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'main'),
+      tile('ladder', [30, 2, 10, 11], ['cn-ladder']),
+      tile('pool', [0, 13, 10, 11], ['cn-limit-up-pool', 'cn-prev-limit-up']),
+      tile('loss', [10, 13, 10, 11], ['cn-limit-down', 'cn-broken-drop']),
+      tile('lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
+      tile('next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
+    ],
+  ),
+  builtIn(
+    'cn-limit-up-review',
+    'after',
+    () => t`涨停复盘`,
+    () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
+    () => [
+      STRIP(),
+      tile('ladder', [0, 2, 12, 22], ['cn-ladder'], 'main'),
+      tile('themes', [12, 2, 12, 11], ['cn-themes'], 'main'),
+      tile('pool', [12, 13, 12, 11], ['cn-limit-up-pool', 'cn-resealed']),
+      tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
+    ],
+  ),
+  builtIn(
+    'cn-dragon-tiger-desk',
+    'after',
+    () => t`龙虎榜`,
+    () => t`当天龙虎榜按净买额排，点一只票看它的买卖席位`,
+    () => [
+      tile('list', [0, 0, 24, 24], ['cn-dragon-tiger'], 'main'),
+      tile('seats', [24, 0, 16, 24], ['cn-dragon-tiger-seats'], 'main'),
+    ],
+  ),
+  builtIn(
+    'cn-sentiment-desk',
+    'after',
+    () => t`情绪数据`,
+    () => t`情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下`,
+    () => [
+      tile('history', [0, 0, 40, 12], ['cn-sentiment-history'], 'main'),
+      tile('sentiment', [0, 12, 14, 12], ['cn-sentiment']),
+      tile('breadth', [14, 12, 13, 12], ['cn-breadth']),
+      tile('prev', [27, 12, 13, 12], ['cn-prev-limit-up']),
+    ],
+  ),
+  builtIn(
+    'cn-period',
+    'after',
+    () => t`区间与榜单`,
+    () => t`多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜`,
+    () => [
+      tile('period', [0, 0, 20, 24], ['cn-period-rank'], 'main'),
+      tile('movers', [20, 0, 10, 24], ['cn-gainers', 'cn-losers']),
+      tile('active', [30, 0, 10, 24], ['cn-amount', 'cn-turnover']),
+    ],
+  ),
+  builtIn(
+    'cn-global',
+    'after',
+    () => t`全球与期货`,
+    () => t`全球指数、隔夜外盘与国内期货`,
+    () => [
+      tile('global', [0, 0, 24, 24], ['cn-global-indices'], 'main'),
+      tile('overseas', [24, 0, 16, 12], ['cn-overseas']),
+      tile('futures', [24, 12, 16, 12], ['cn-futures']),
+    ],
+  ),
+  // ---- 题材研究：板块涨跌、题材板块模板 ----
+  builtIn(
+    'cn-sectors',
+    'topic',
+    () => t`板块涨跌`,
+    () => t`板块排行、行业与概念云图、板块热度与板块成分`,
+    () => [
+      STRIP(),
+      tile('rank', [0, 2, 14, 22], ['cn-board-rank'], 'main'),
+      tile('map', [14, 2, 26, 14], ['cn-sector-map', 'cn-concept-map'], 'main'),
+      tile('heat', [14, 16, 13, 8], ['cn-boards']),
+      tile('members', [27, 16, 13, 8], ['cn-board-members']),
+    ],
+  ),
+  // ---- 选股分析：选股工具台、RPS 相对强度榜、恐慌指数、个股量化回测工具箱、历史牛股图鉴 ----
+  builtIn(
+    'cn-screen',
+    'screen',
+    () => t`选股分析`,
+    () => t`RPS 强度、历史牛股，与今天的涨幅榜与成交额榜`,
+    () => [
+      tile('rps', [0, 0, 20, 24], ['cn-rps'], 'main'),
+      tile('bull', [20, 0, 20, 12], ['cn-bull-history']),
+      tile('movers', [20, 12, 20, 12], ['cn-gainers', 'cn-amount']),
+    ],
+  ),
+  // ---- 实用工具：养好基、ETF 跟踪与筛选 ----
+  builtIn(
+    'cn-funds',
+    'tools',
+    () => t`基金与 ETF`,
+    () => t`场内 ETF 行情与场外基金的盘中估值`,
+    () => [tile('etf', [0, 0, 24, 24], ['cn-etf'], 'main'), tile('funds', [24, 0, 16, 24], ['cn-fund-estimate'])],
+  ),
 ]
 
 /** 看板的名字：从内置看板来的用它的名字，别的叫「看板」。 */

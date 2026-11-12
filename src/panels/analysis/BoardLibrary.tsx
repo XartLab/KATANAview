@@ -24,8 +24,9 @@ export function BoardLibrary({
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
+  // 还没接数据源的模块（pending）只在内置看板里占位，不列在组件库里。
   const tools = BUILT_IN_TOOLS.filter(
-    (tool) => needle === '' || `${tool.name} ${tool.description}`.toLowerCase().includes(needle),
+    (tool) => !tool.pending && (needle === '' || `${tool.name} ${tool.description}`.toLowerCase().includes(needle)),
   )
   return (
     <aside

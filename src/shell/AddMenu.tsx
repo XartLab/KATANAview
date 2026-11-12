@@ -2,6 +2,7 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSub,
@@ -14,6 +15,7 @@ import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { Settings } from '../panels/kit/types'
 import { CatalogItems } from '../panels/CatalogItems'
+import { BOARD_GROUPS } from '../analysis/board'
 import { WORKSPACE_TEMPLATES } from '../workspace/templates'
 
 /** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
@@ -65,11 +67,25 @@ export function AddMenu({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger disabled={!canCreate}>{t`从模板新建`}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent aria-label={t`从模板新建`}>
-            {WORKSPACE_TEMPLATES.map((template) => (
-              <DropdownMenuItem key={template.id} title={template.description()} onSelect={() => onTemplate(template.id)}>
-                {template.name()}
-              </DropdownMenuItem>
-            ))}
+            {/* 模板按复盘吧的页面分组（盘前、盘中、盘后……，#1801）：分组用标题行隔开、平铺在这一层里（菜单最多两层，#1832）。 */}
+            {BOARD_GROUPS.map((group) => {
+              const templates = WORKSPACE_TEMPLATES.filter((template) => template.group === group.id)
+              if (templates.length === 0) return null
+              return (
+                <DropdownMenuGroup key={group.id}>
+                  <DropdownMenuLabel>{group.name()}</DropdownMenuLabel>
+                  {templates.map((template) => (
+                    <DropdownMenuItem
+                      key={template.id}
+                      title={template.description()}
+                      onSelect={() => onTemplate(template.id)}
+                    >
+                      {template.name()}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              )
+            })}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem onSelect={onNewWindow}>{t`新窗口`}</DropdownMenuItem>
