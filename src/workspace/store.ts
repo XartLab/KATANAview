@@ -7,7 +7,9 @@ import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../co
 import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
 import { mainInstruments } from '../connections/main-instruments'
 import { sourceHealth } from '../connections/source-health'
-import { connectedSources, decodeDatasetChoices, sourceById } from '../connections/sources'
+import { connectedSources, datasetProvider, decodeDatasetChoices, sourceById } from '../connections/sources'
+import { now as clockNow } from '../connections/clock'
+import { createBriefBook, type BriefPort } from '../analysis/brief/book'
 import { log } from '../logging/log'
 import {
   agentKey,
@@ -332,7 +334,12 @@ const fail = (message: string): ActionResult => ({ ok: false, message })
  * 多窗口（决策记录 0028）：locks 是本窗口持有哪些工作区（同一工作区只在一个窗口打开），bridge 是联动组跨窗口的通道。
  * 不给就是只有这一个窗口（单测；正式入口 main.tsx 给真的）：锁一律拿得到、联动只在本窗口里。
  */
-export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
+export type WindowPorts = {
+  locks?: WindowLocks
+  bridge?: LinkBridge
+  /** A 股看板稿件的存储（#1802）：不给是只在本次会话里的内存（测试用；正式入口 main.tsx 给的是 IndexedDB 的）。 */
+  briefs?: BriefPort
+}
 
 /**
  * 交易台账（决策记录 0014）单独成一个运行时：成交多，不放进 ConsoleState；改它只经 controller.ledgerAction。
@@ -349,7 +356,11 @@ export function createConsoleController(
     ledger,
     hints: { specFor: appSpecFor, fidelity: appFidelity },
   }),
-  { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
+  {
+    locks = createWindowLocks({ manager: null, channel: null }),
+    bridge = createLinkBridge(null),
+    briefs: briefPort,
+  }: WindowPorts = {},
 ) {
   const loaded = loadWorkspaceState(storage)
   const store = createStore<ConsoleState>({
@@ -360,6 +371,18 @@ export function createConsoleController(
     settingsDock: null,
     trial: null,
     history: {},
+  })
+  // A 股看板的稿件（#1802）：取数按个人偏好里现在开着的连接与数据集来源（跟分析组件的 query 同一条路）。
+  const briefs = createBriefBook({
+    port: briefPort,
+    now: clockNow,
+    lookup: (dataset) => {
+      const { connections, datasetSources } = store.state.prefs
+      const provider = datasetProvider(dataset, openSourceIds(connections), datasetSources)
+      return provider
+        ? { spec: provider.spec, query: (params, signal) => provider.query(dataset, params, signal) }
+        : null
+    },
   })
   /** 试穿前那个工作区的样子：存档里一直是它，还原就换回它。 */
   let trialBase: ConsoleWorkspace | null = null
@@ -1486,6 +1509,8 @@ export function createConsoleController(
       return result
     },
     ledger,
+    /** A 股看板的稿件（#1802）：早报、复盘总结、明日验证；收稿、接受、改、退回、判定都只经它。 */
+    briefs,
     /**
      * 执行客户端（决策记录 0006、0029）：下单、改单、撤单、平仓、全局交易锁、Agent 的待确认订单都只经它发给本机服务里的网关（命令返回 Promise）。
      * 界面用它的全部入口；Agent 只能经 window.katana.execution 读和提交待确认订单。

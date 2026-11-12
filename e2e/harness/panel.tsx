@@ -34,7 +34,8 @@ import {
   type ReplaySave,
   type ReplayTemplate,
 } from '../../src/connections/replay'
-import { sourceById } from '../../src/connections/sources'
+import { datasetProvider, sourceById } from '../../src/connections/sources'
+import { createBriefBook } from '../../src/analysis/brief/book'
 import {
   createLocalServiceMonitor,
   type LocalServiceMonitor,
@@ -524,9 +525,18 @@ const openedJournal: string[] = []
 const shownPanels: string[] = []
 const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
 const askedAgent: (string | null)[] = []
+// A 股看板的稿件（#1802）：内存里，取数按测试台的连接与数据集来源（跟应用的控制器同一条路）。
+const briefs = createBriefBook({
+  lookup: (dataset) => {
+    const { connections, datasetSources } = store.state.prefs
+    const provider = datasetProvider(dataset, openSourceIds(connections), datasetSources)
+    return provider ? { spec: provider.spec, query: (params, signal) => provider.query(dataset, params, signal) } : null
+  },
+})
 const host: PanelHost = {
   store,
   ledger,
+  briefs,
   execution,
   ledgerAction: (action, origin = 'ui') => ledgerOutcome(ledger.action(action, origin)),
   riskAction: (action) => execution.risk.action(action),
