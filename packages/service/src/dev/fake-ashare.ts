@@ -778,7 +778,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
       const published = lastDay(options.publishAt ?? 17 * 60).replaceAll('-', '')
-      return ymd === published
+      // 真的通达信留着往日的盘后包：发布过的那天及以前都给。原先只给最新的一天，北京时间 17:00–17:30 之间
+      // 假上游已经发了今天的、服务按 17:30 还从昨天找起，五天全 404，浏览器测试在这半小时里必红（2026-11-12 17:11 撞上）。
+      return /^\d{8}$/.test(ymd) && ymd <= published
         ? send(response, 200, fakePackage(ymd), 'application/zip')
         : send(response, 404, 'not found', 'text/plain')
     }
