@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { createStore, type Store } from '@tanstack/react-store'
-import { WireError } from '@katanaview/market/wire'
+import { isTradingDay } from '@katanaview/market'
+import { WireError, type DatasetSpec } from '@katanaview/market/wire'
 import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
-import { parseBrief, type BriefModule } from './doc'
-import { judgeCheck, settledAt, type CheckResult } from './judge'
+import { parseBrief, placeholdersOf, type BriefModule, type Compare } from './doc'
+import { JUDGEABLE, judgeCheck, settledAt, type CheckResult } from './judge'
 import {
   pickCites,
   resolveBrief,
@@ -19,9 +20,11 @@ import {
 } from './resolve'
 
 // 稿件库（规格 #1802）：三个模块各交易日的稿（各个版本）与明日验证的条件、判定结果。
-// 只经这里改：收稿（Agent 的代码块）、接受、改、退回、判定；每一下记一条日志（谁、什么时候、哪一篇），给 #267 的采纳统计留底。
+// 只经这里改：收稿（人在对话里点「放进看板」的 Agent 代码块）、接受、改、退回、手写明日验证、判定；每一下记一条日志（谁、什么时候、哪一篇），给 #267 的采纳统计留底。
 // 存放（已定第 4 条）：浏览器 IndexedDB（idb-port.ts），测试与没给存储时只在内存里。草稿不生效：看板只把「已接受」当这一天的稿。
-// 「已请 Agent 写」只在内存里（刷新就没了：回复来了草稿照样落进来）。
+// 「已请 Agent 写」只在内存里（刷新就没了：回复来了，人照样在对话里点「放进看板」）。
+// 明日验证的条件有两个来源（用户 2026-11-12 定第 5 条）：Agent 交的（草稿，人逐条接受）与人手写的（写下即生效）；
+// 两种同样过「事后」判定、同样计战绩，战绩按来源分开写。
 
 export type EntryState = 'draft' | 'accepted' | 'superseded' | 'rejected'
 
@@ -50,14 +53,20 @@ export type CheckState = 'draft' | 'accepted' | 'rejected'
 
 export type CheckEntry = {
   id: string
-  /** 哪一次收稿（BriefEntry 的 id）。 */
-  entry: string
+  /** 哪一次收稿（BriefEntry 的 id）；手写的没有。 */
+  entry: string | null
+  /** Agent 交的还是人手写的。 */
+  source: 'agent' | 'manual'
+  /** Agent 的名字；手写的是空串。 */
   agent: string
   /** 写条件的那一天；target 是它的下一个交易日，那天收盘后判。 */
   writtenOn: string
   target: string
   receivedAt: number
-  /** 在那份稿里排第几条（从 0 起）：同一次收的条件按稿里的次序显示。 */
+  /**
+   * 收进库的次序（库里已有几条起算，同一份稿里照稿里的次序往后排）：同一时刻收的、写的条件按它排
+   * （时钟分辨率不够或测试里钉住时钟时，receivedAt 会一样）。
+   */
   order: number
   state: CheckState
   acceptedAt: number | null
@@ -71,7 +80,7 @@ export type CheckEntry = {
 
 export type BriefData = { entries: BriefEntry[]; checks: CheckEntry[] }
 
-/** 条件的显示次序：先收的在前，同一次收的照稿里的次序（存储里是按 id 存的，改一条也会挪到数组末尾）。 */
+/** 条件的显示次序：先收的在前，同一时刻的照收进库的次序（存储里是按 id 存的，改一条也会挪到数组末尾）。 */
 export const byOrder = (a: CheckEntry, b: CheckEntry): number => a.receivedAt - b.receivedAt || a.order - b.order
 
 /** 存储：整条记录写进去（同 id 覆盖）。 */
@@ -97,6 +106,8 @@ export const memoryBriefPort = (): BriefPort => {
   }
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
 const waitKey = (module: BriefModule, date: string) => `${module}:${date}`
 
 export type BriefState = BriefData & {
@@ -117,6 +128,21 @@ export type BriefAction =
   | { type: 'acceptChecks'; ids: string[] }
   | { type: 'rejectChecks'; ids: string[] }
   | { type: 'setThreshold'; id: string; value: number }
+  /**
+   * 人手写一条明日验证（写下即生效）。字段跟 Agent 交的结构化条件一样：数据集、行（键，那天只有一行时不写）、列、比较、阈值、
+   * 目标交易日；text 是界面拼好的那句话，阈值的位置写 {n}。
+   */
+  | {
+      type: 'writeCheck'
+      writtenOn: string
+      target: string
+      dataset: string
+      key: string | null
+      column: string
+      op: Compare
+      value: number
+      text: string
+    }
   | { type: 'wait'; module: BriefModule; date: string }
   | { type: 'unwait'; module: BriefModule; date: string }
 
@@ -132,6 +158,8 @@ export type BriefBook = {
   /** 收一份稿：origin 是来源（同一个只收一次），agent 是 Agent 的名字，source 是代码块里的原文。 */
   receive(input: { origin: string; agent: string; source: string }): Promise<ReceiveResult>
   act(action: BriefAction): BriefResult
+  /** 现在有连接提供的那个数据集的描述（手写条件的表单按它列可选的列）；没有连接提供时是 null。 */
+  specOf(dataset: string): DatasetSpec | null
   /** 判到点了的条件（目标日 15:05 以后、接受了、还没判的）。 */
   judge(): Promise<void>
 }
@@ -217,15 +245,17 @@ export function createBriefBook({
       cites: resolved.cites,
     }
     putEntry(entry)
-    for (const [order, check] of resolved.checks.entries())
+    const base = store.state.checks.length
+    for (const [index, check] of resolved.checks.entries())
       putCheck({
         id: newId('c'),
         entry: entry.id,
+        source: 'agent',
         agent,
         writtenOn: doc.tradeDate,
         target: resolved.target!,
         receivedAt: at,
-        order,
+        order: base + index,
         state: 'draft',
         acceptedAt: null,
         rejectedAt: null,
@@ -355,6 +385,8 @@ export function createBriefBook({
         putCheck({ ...check, edited: true, check: { ...check.check, threshold: action.value, thresholdFrom: null } })
         return { ok: true, id: check.id }
       }
+      case 'writeCheck':
+        return writeCheck(action, at)
       case 'wait':
       case 'unwait': {
         const key = waitKey(action.module, action.date)
@@ -367,6 +399,55 @@ export function createBriefBook({
         return { ok: true }
       }
     }
+  }
+
+  function writeCheck(action: Extract<BriefAction, { type: 'writeCheck' }>, at: number): BriefResult {
+    const { dataset, target, writtenOn } = action
+    const column = action.column
+    const problems: Problem[] = []
+    const provider = lookup(dataset)
+    const field = provider?.spec.fields.find((item) => item.name === column)
+    if (!JUDGEABLE.has(dataset))
+      problems.push(msg`数据集 ${dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数`)
+    else if (!provider) problems.push(msg`没有连接提供数据集 ${dataset}`)
+    else if (!field) problems.push(msg`数据集 ${dataset} 没有字段 ${column}`)
+    else if (field.type !== 'number') problems.push(msg`那一列不是数，比不了`)
+    if (!DATE.test(target) || !isTradingDay(target, 'cn')) problems.push(msg`${target} 不是交易日`)
+    else if (target <= writtenOn) problems.push(msg`目标交易日要在 ${writtenOn} 之后`)
+    if (!Number.isFinite(action.value)) problems.push(msg`阈值要是一个数`)
+    const placeholders = placeholdersOf(action.text)
+    if (placeholders.length !== 1 || placeholders[0] !== 'n') problems.push(msg`条件那句话里要有、且只有阈值一个位置`)
+    if (problems.length > 0 || !field) return { ok: false, problems }
+    const key = action.key?.trim()
+    const check: CheckEntry = {
+      id: newId('c'),
+      entry: null,
+      source: 'manual',
+      agent: '',
+      writtenOn,
+      target,
+      receivedAt: at,
+      order: store.state.checks.length,
+      state: 'accepted',
+      acceptedAt: at,
+      rejectedAt: null,
+      edited: false,
+      check: {
+        text: action.text,
+        slots: { n: { threshold: true } },
+        cites: [],
+        subject: { dataset, column, ...(key ? { key } : {}) },
+        op: action.op,
+        threshold: action.value,
+        thresholdFrom: null,
+        percent: field.unit === '%',
+      },
+      cites: {},
+      result: null,
+    }
+    putCheck(check)
+    log.info('agent.briefs', t`手写了一条明日验证（判 ${target}）`)
+    return { ok: true, id: check.id }
   }
 
   let judging: Promise<void> | null = null
@@ -407,6 +488,7 @@ export function createBriefBook({
     ready,
     receive,
     act,
+    specOf: (dataset) => lookup(dataset)?.spec ?? null,
     // 同一时间只判一轮：格子重画、定时器同时到时不重复取数。
     judge: () => {
       judging ??= judgeDue().finally(() => {

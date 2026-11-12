@@ -10,10 +10,12 @@ import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { CheckForm } from './CheckForm'
 import { CheckRow } from './CheckRow'
 
 // 明日验证（规格 #1802）：格子看的那一天 D 分两段——「今天的验证」是 D 的前一个交易日写、D 收盘后判的；
-// 「明天要验证的」是 D 写、下一个交易日判的（草稿逐条勾选接受，可改阈值）。顶上写累计命中（不算事后与无法核对）。
+// 「明天要验证的」是 D 写、下一个交易日判的（Agent 的草稿逐条勾选接受，可改阈值；人也能「手写一条」，写下即生效）。
+// 顶上写累计命中（不算事后与无法核对），后面按来源分开写 Agent 与手写（用户 2026-11-12 定第 5 条）。
 // 到点（目标日北京 15:05）的条件一显示就判；格子开着时每分钟再看一次。
 
 const MINUTE = 60_000
@@ -41,6 +43,7 @@ export function NextDayBody({
   const entries = useSelector(host.briefs.store, (state) => state.entries)
   const waitingAt = useSelector(host.briefs.store, (state) => state.waiting[`nextDay:${date}`] ?? null)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [writing, setWriting] = useState(false)
   const due = checks.some((check) => check.state === 'accepted' && check.result === null)
   useEffect(() => {
     if (!due) return
@@ -56,23 +59,34 @@ export function NextDayBody({
   const hidden = entries
     .filter((entry) => entry.module === 'nextDay' && entry.tradeDate === date && entry.state === 'draft')
     .flatMap((entry) => entry.hidden)
-  const { hits, total } = score(checks.filter((check) => check.state === 'accepted'))
+  const accepted = checks.filter((check) => check.state === 'accepted')
+  const { hits, total } = score(accepted)
+  const byAgent = score(accepted.filter((check) => check.source === 'agent'))
+  const byHand = score(accepted.filter((check) => check.source === 'manual'))
+  const writeButton = (
+    <Button size="sm" onClick={() => setWriting(true)}>
+      {t`手写一条`}
+    </Button>
+  )
   const next = nextTradingDay(date)
 
-  if (today.length === 0 && tomorrow.length === 0)
+  if (today.length === 0 && tomorrow.length === 0 && !writing)
     return (
       <PanelState
         title={t`${date} 还没有验证条件`}
         actions={
-          waitingAt !== null ? undefined : ready ? (
-            <Button size="sm" variant="primary" onClick={() => onAsk()}>
-              {t`让 Agent 写`}
-            </Button>
-          ) : (
-            <Button size="sm" onClick={onConnect}>
-              {t`连接 Agent`}
-            </Button>
-          )
+          <>
+            {waitingAt !== null ? null : ready ? (
+              <Button size="sm" variant="primary" onClick={() => onAsk()}>
+                {t`让 Agent 写`}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={onConnect}>
+                {t`连接 Agent`}
+              </Button>
+            )}
+            {writeButton}
+          </>
         }
       >
         <p>
@@ -102,6 +116,9 @@ export function NextDayBody({
       <div className="kc-an-stack is-row gap-tight" role="status" aria-label={t`战绩`}>
         <span className="kc-an-text is-note">{t`命中`}</span>
         <span className="kc-an-headline-value">{`${hits} / ${total}`}</span>
+        <span className="kc-an-text is-note">
+          {t`Agent ${byAgent.hits} / ${byAgent.total} · 手写 ${byHand.hits} / ${byHand.total}`}
+        </span>
       </div>
       {today.length > 0 && (
         <section className="kc-an-stack is-column gap-tight" aria-label={t`今天的验证`}>
@@ -115,7 +132,11 @@ export function NextDayBody({
         </section>
       )}
       <section className="kc-an-stack is-column gap-tight" aria-label={t`明天要验证的`}>
-        <h3 className="kc-an-text is-title">{t`明天要验证的（${next}）`}</h3>
+        <div className="kc-an-stack is-row gap-tight">
+          <h3 className="kc-an-text is-title">{t`明天要验证的（${next}）`}</h3>
+          {!writing && writeButton}
+        </div>
+        {writing && <CheckForm date={date} onDone={() => setWriting(false)} />}
         {drafts.length > 0 && (
           <div className="kc-an-stack is-row gap-tight">
             <Led state="warn" label={t`草稿`} />
@@ -150,7 +171,7 @@ export function NextDayBody({
             openTable={openTable}
           />
         ))}
-        {tomorrow.length === 0 && <p className="kc-an-text is-note">{t`还没有明天要验证的条件。`}</p>}
+        {tomorrow.length === 0 && !writing && <p className="kc-an-text is-note">{t`还没有明天要验证的条件。`}</p>}
         {hidden.length > 0 && (
           <details>
             <summary className="kc-an-text is-note">{t`${hidden.length} 条没收`}</summary>
