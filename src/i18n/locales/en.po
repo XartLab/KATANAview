@@ -198,6 +198,22 @@ msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
+#. placeholder {0}: slot('name')
+#. placeholder {1}: slot('tier')
+#: src/connections/alice-sim.ts
+msgid "{0} 封在第 {1} 板。"
+msgstr "{0} is sealed at tier {1}."
+
+#. placeholder {0}: slot('name')
+#: src/connections/alice-sim.ts
+msgid "{0} 明天也涨停"
+msgstr "{0} also hits limit up tomorrow"
+
+#. placeholder {0}: slot('name')
+#: src/connections/alice-sim.ts
+msgid "{0} 明天仍涨停"
+msgstr "{0} still hits limit up tomorrow"
+
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
@@ -250,6 +266,11 @@ msgstr "{0} palette color {1}"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} account"
+
+#. placeholder {0}: cite.dataset
+#: src/analysis/brief/resolve.ts
+msgid "{0} 里没有 {key} 这一行"
+msgstr "{0} has no row {key}"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -1856,6 +1877,10 @@ msgstr "Agent"
 msgid "Agent · 未核对"
 msgstr "Agent · unchecked"
 
+#: src/analysis/brief/book.ts
+msgid "Agent {agent} 交的稿认不出"
+msgstr "Could not read the brief from Agent {agent}"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
@@ -1936,6 +1961,10 @@ msgstr "Agent question card"
 #: src/ui/AgentMark.tsx
 msgid "Agent 生成 · 未核对"
 msgstr "Made by an agent · unchecked"
+
+#: src/logging/log.ts
+msgid "Agent 稿件"
+msgstr "Agent briefs"
 
 #: src/analysis/tools.ts
 msgid "Agent 给的工具"
@@ -2935,6 +2964,10 @@ msgstr "At most {MAX_WORKING} working orders per account"
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
 
+#: src/connections/alice-sim.ts
+msgid "一句话"
+msgstr "In one line"
+
 #: src/analysis/tools.ts
 msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
 msgstr "Today's market in one row of large figures: three main indices, advancers and decliners, limit-up, broken and limit-down counts, seal rate, longest streak, turnover, sentiment"
@@ -3155,6 +3188,10 @@ msgstr "Not a JSON file"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.notBackup"
 msgstr "Not a KATANA ledger backup file"
+
+#: src/analysis/brief/doc.ts
+msgid "不是合法的 JSON"
+msgstr "Not valid JSON"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/definition.ts
@@ -4352,6 +4389,11 @@ msgstr "Top tier"
 msgid "最高连板"
 msgstr "Longest streak"
 
+#. placeholder {0}: slot('n')
+#: src/connections/alice-sim.ts
+msgid "最高连板高于今天的 {0} 板"
+msgstr "Longest streak above today's {0}"
+
 #: src/shell/AgentInvoke.tsx
 msgctxt "tooltip"
 msgid "写一句话交给 Agent"
@@ -4832,6 +4874,10 @@ msgstr "Sell"
 msgid "卖出"
 msgstr "Sell"
 
+#: src/analysis/brief/resolve.ts
+msgid "占位 {name} 没有定义"
+msgstr "Placeholder {name} is not defined"
+
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
@@ -4929,6 +4975,11 @@ msgstr "Report an issue"
 msgid "发送"
 msgstr "Send"
 
+#. placeholder {0}: cite.dataset
+#: src/analysis/brief/resolve.ts
+msgid "取 {0} 失败：{reason}"
+msgstr "Could not fetch {0}: {reason}"
+
 #: src/analysis/RawDataView.tsx
 msgid "取不到："
 msgstr "Unavailable: "
@@ -4938,6 +4989,10 @@ msgstr "Unavailable: "
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
+
+#: src/analysis/brief/book.ts
+msgid "取数失败，下次再判：{reason}"
+msgstr "Could not fetch the data, will check again: {reason}"
 
 #: src/analysis/functions.ts
 msgid "取数失败，服务没有说原因"
@@ -5003,6 +5058,18 @@ msgstr "Overlay instrument"
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
 
+#: src/analysis/brief/resolve.ts
+msgid "句子是空的"
+msgstr "The sentence is empty"
+
+#: src/analysis/brief/resolve.ts
+msgid "句式里写了数字：数要经槽位，由平台填"
+msgstr "The wording contains a number: numbers go through slots and are filled in by the platform"
+
+#: src/analysis/brief/resolve.ts
+msgid "句式里有网址：稿里不放链接"
+msgstr "The wording contains a URL: briefs carry no links"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.busy"
@@ -5016,6 +5083,10 @@ msgstr "entries stopped"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "Only my edits"
+
+#: src/analysis/brief/book.ts
+msgid "只有已接受的稿能改"
+msgstr "Only an accepted brief can be revised"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -5049,6 +5120,14 @@ msgstr "Can only submit orders pending confirmation; orders are placed only afte
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.onlyUndoApplied"
 msgstr "Only applied batches can be undone"
+
+#: src/analysis/brief/book.ts
+msgid "只能改草稿"
+msgstr "Only drafts can be edited"
+
+#: src/analysis/brief/book.ts
+msgid "只能改还没接受的条件"
+msgstr "Only checks not yet accepted can be changed"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -5764,6 +5843,11 @@ msgstr "The note is at most 500 characters and the playbook ID at most 64"
 msgid "alerts.draft.noteTooLong"
 msgstr "Note can be at most {max} characters"
 
+#. placeholder {0}: cite.fallback
+#: src/analysis/brief/display.ts
+msgid "备用来源，口径差：{0}"
+msgstr "Fallback source, differs: {0}"
+
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
 msgstr "Fallback source. Difference in definition: {difference}"
@@ -5796,7 +5880,7 @@ msgstr "Adjustment factors"
 msgid "market.adjust.factorsFailed"
 msgstr "Failed to fetch adjustment factors: {reason}"
 
-#: src/analysis/cn-pending.ts
+#: src/analysis/tools.ts
 msgid "复盘总结"
 msgstr "After-market summary"
 
@@ -6920,6 +7004,15 @@ msgstr "Opens"
 msgid "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
 msgstr "Pre-open walkthrough: morning brief, overnight overseas markets and US-stock themes, indices, yesterday's limit-ups today, news, announcements, call auction and yesterday's themes"
 
+#. placeholder {0}: slot('name')
+#: src/connections/alice-sim.ts
+msgid "开盘看 {0} 能不能晋级。"
+msgstr "At the open, watch whether {0} moves up a tier."
+
+#: src/connections/alice-sim.ts
+msgid "开盘观察"
+msgstr "At the open"
+
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
 msgstr "Open account \"{name}\" ({currency})"
@@ -6960,6 +7053,30 @@ msgstr "The engine node stopped"
 #: src/connections/engine.ts
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "The engine node stopped and exited; showing the last update"
+
+#. placeholder {0}: slot.cite
+#: src/analysis/brief/resolve.ts
+msgid "引用 {0} 是整张表，槽位要引一行"
+msgstr "Citation {0} is a whole table; a slot needs a single row"
+
+#. placeholder {0}: slot.cite
+#: src/analysis/brief/resolve.ts
+msgid "引用 {0} 没有取到"
+msgstr "Citation {0} could not be fetched"
+
+#: src/analysis/brief/resolve.ts
+msgid "引用 {name} 没有定义"
+msgstr "Citation {name} is not defined"
+
+#. placeholder {0}: cite.key
+#: src/analysis/brief/display.ts
+msgid "引的是 {0} 这一行"
+msgstr "Cites row {0}"
+
+#. placeholder {0}: cite.count
+#: src/analysis/brief/display.ts
+msgid "引的是整张表（{0} 行）"
+msgstr "Cites the whole table ({0} rows)"
 
 #: src/analysis/tools.ts
 msgid "弱势低波动"
@@ -7150,6 +7267,10 @@ msgstr "Tooltips and descriptions follow the interface language. When off, this 
 #: src/analysis/cn-tools.ts
 msgid "情绪"
 msgstr "Sentiment"
+
+#: src/connections/alice-sim.ts
+msgid "情绪与接力"
+msgstr "Sentiment and follow-through"
 
 #: src/analysis/cn-tools.ts
 msgid "情绪分"
@@ -7533,6 +7654,17 @@ msgstr "Authorization token"
 msgid "接受"
 msgstr "Accept"
 
+#: src/analysis/brief/book.ts
+msgid "接受了 {changed} 条明日验证"
+msgstr "Accepted {changed} next-day checks"
+
+#. placeholder {0}: entry.agent
+#. placeholder {1}: entry.tradeDate
+#. placeholder {2}: versions + 1
+#: src/analysis/brief/book.ts
+msgid "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
+msgstr "Accepted the brief from Agent {0} ({1}, version {2})"
+
 #: src/connections/alice-sim.ts
 msgid "接着查。"
 msgstr "Continuing the check."
@@ -7697,6 +7829,12 @@ msgstr "Actions"
 msgid "service.trading.rejected"
 msgstr "The operation was rejected"
 
+#. placeholder {0}: doc.tradeDate
+#. placeholder {1}: resolved.hidden.length
+#: src/analysis/brief/book.ts
+msgid "收到 Agent {agent} 的稿（{0}）：显示 {shown} 句，{1} 句没显示"
+msgstr "Received a brief from Agent {agent} ({0}): {shown} sentences shown, {1} not shown"
+
 #: src/connections/alice-sim.ts
 msgid "收到，你的回答："
 msgstr "Got it, your answer:"
@@ -7728,9 +7866,17 @@ msgstr "Return distribution: where the latest bar sits"
 msgid "收盘价"
 msgstr "Close"
 
+#: src/analysis/tools.ts
+msgid "收盘后写下明天要验证的条件，第二天收盘后对着真实数据逐条判对错；开盘后才接受的不计战绩"
+msgstr "Write down after the close what to check tomorrow; each check is judged against the real data after the next close; checks accepted after the open do not count"
+
 #: src/analysis/board.ts
 msgid "收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件"
 msgstr "After-close review: after-market summary, sentiment and moves, themes and sectors, limit-up ladder, limit-ups and yesterday's limit-ups, losing-money effect, dragon-tiger board, next-day checks and evening events"
+
+#: src/analysis/tools.ts
+msgid "收盘后由 Agent 用当天的数据写：一句话总结、情绪与接力、题材与梯队；每句带来源，人接受才生效"
+msgstr "Written by the Agent after the close from the day's data: a one-line summary, sentiment and follow-through, themes and the ladder; every sentence has a source and takes effect only when you accept it"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -7899,6 +8045,21 @@ msgstr "No such instrument in the data source: {ref}"
 #: src/analysis/tables.ts
 msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
+
+#. placeholder {0}: subject.dataset
+#: src/analysis/brief/resolve.ts
+msgid "数据集 {0} 不能事后核：它没有按交易日存档，第二天取不回那天的数"
+msgstr "Dataset {0} cannot be checked later: it is not archived by trading day, so that day's numbers cannot be fetched the next day"
+
+#. placeholder {0}: subject.dataset
+#: src/analysis/brief/resolve.ts
+msgid "数据集 {0} 没有字段 {column}"
+msgstr "Dataset {0} has no field {column}"
+
+#. placeholder {0}: cite.dataset
+#: src/analysis/brief/resolve.ts
+msgid "数据集 {0} 没有键字段，引不了某一行"
+msgstr "Dataset {0} has no key field, so a single row cannot be cited"
 
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
@@ -8135,7 +8296,7 @@ msgstr "Daily profit cap"
 msgid "日线"
 msgstr "Daily"
 
-#: src/analysis/cn-pending.ts
+#: src/analysis/tools.ts
 msgid "早报"
 msgstr "Morning brief"
 
@@ -8169,9 +8330,13 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 msgstr "Times follow the display time zone. An actual above the forecast is colored up and below it down: the color shows direction, not good or bad news. Importance is KATANA's own tier by event name, not a data provider's rating. Data comes from Nasdaq's public web endpoint, not an official API."
 
-#: src/analysis/cn-pending.ts
+#: src/analysis/tools.ts
 msgid "明日验证"
 msgstr "Next-day checks"
+
+#: src/analysis/brief/doc.ts
+msgid "明日验证没有条件"
+msgstr "The next-day checks have no conditions"
 
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
@@ -8181,6 +8346,13 @@ msgstr "Yesterday"
 msgid "昨天没有涨停"
 msgstr "No limit-ups yesterday"
 
+#. placeholder {0}: slot('up')
+#. placeholder {1}: slot('streak')
+#. placeholder {2}: slot('seal')
+#: src/connections/alice-sim.ts
+msgid "昨天涨停 {0} 家、最高 {1} 板，封板率 {2}。"
+msgstr "Yesterday {0} stocks hit limit up, the longest streak was {1}, and the seal rate was {2}."
+
 #: src/analysis/tools.ts
 msgid "昨天涨停的票今天的涨跌与振幅，点一行联动"
 msgstr "Yesterday's limit-up stocks, with today's change and amplitude. Click a row to link the others."
@@ -8188,6 +8360,13 @@ msgstr "Yesterday's limit-up stocks, with today's change and amplitude. Click a 
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "Previous limit-ups"
+
+#. placeholder {0}: slot('prev')
+#. placeholder {1}: slot('red')
+#. placeholder {2}: slot('promote')
+#: src/connections/alice-sim.ts
+msgid "昨日涨停今天平均 {0}，翻红率 {1}；首板晋级率 {2}。"
+msgstr "Yesterday's limit-up stocks averaged {0} today, {1} closed green; first-board promotion rate {2}."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8206,6 +8385,10 @@ msgstr "Previous limit-ups today"
 #: src/analysis/cn-tools.ts
 msgid "昨日涨停红盘率"
 msgstr "Yesterday's limit-ups still up"
+
+#: src/connections/alice-sim.ts
+msgid "昨日盘面"
+msgstr "Yesterday's market"
 
 #: src/analysis/cn-tools.ts
 msgid "昨日连板"
@@ -8623,6 +8806,22 @@ msgstr "Filter"
 msgid "alerts.rule.unknownCondition"
 msgstr "Unknown condition"
 
+#: src/analysis/brief/resolve.ts
+msgid "条件只能二选一：比某一列，或看那一行在不在"
+msgstr "A check does one of two things: compare a column, or test whether the row is there"
+
+#: src/analysis/brief/resolve.ts
+msgid "条件要写比哪一列，或写 exists"
+msgstr "A check needs a column to compare, or exists"
+
+#: src/analysis/brief/resolve.ts
+msgid "条件要写比较（>=、<=、>、<、==、!=）"
+msgstr "A check needs a comparison (>=, <=, >, <, ==, !=)"
+
+#: src/analysis/brief/resolve.ts
+msgid "条件要写阈值"
+msgstr "A check needs a threshold"
+
 #: src/analysis/RawDataView.tsx
 #: src/connections/connection-view.ts
 #: src/shell/TranslationTable.tsx
@@ -8723,6 +8922,10 @@ msgstr "Bar count"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "Panels in this pane"
+
+#: src/analysis/brief/doc.ts
+msgid "格式不对：{path}"
+msgstr "Wrong format: {path}"
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
@@ -9227,6 +9430,10 @@ msgstr "No workspaces."
 msgid "execution.position.closeFailed"
 msgstr "Not closed: {message}"
 
+#: src/analysis/brief/resolve.ts
+msgid "没有引用"
+msgstr "No citation"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "没有待确认的东西。"
 msgstr "Nothing is pending."
@@ -9482,6 +9689,17 @@ msgstr "No connected source"
 msgid "没有连接提供 {symbol} 的行情"
 msgstr "No feed for {symbol}"
 
+#. placeholder {0}: cite.dataset
+#. placeholder {0}: subject.dataset
+#: src/analysis/brief/resolve.ts
+msgid "没有连接提供数据集 {0}"
+msgstr "No connection provides dataset {0}"
+
+#. placeholder {0}: check.check.subject.dataset
+#: src/analysis/brief/book.ts
+msgid "没有连接提供数据集 {0}，连上后再判"
+msgstr "No connection provides dataset {0}; it will be checked once connected"
+
 #: src/analysis/functions.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "No connection provides dataset {dataset}"
@@ -9560,6 +9778,15 @@ msgstr "Limit up"
 msgid "涨停 · 炸板 · 跌停"
 msgstr "Limit-up · Broken · Limit-down"
 
+#. placeholder {0}: slot('up')
+#. placeholder {1}: slot('down')
+#. placeholder {2}: slot('broken')
+#. placeholder {3}: slot('seal')
+#. placeholder {4}: slot('streak')
+#: src/connections/alice-sim.ts
+msgid "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最高 {4} 板。"
+msgstr "{0} limit up, {1} limit down, {2} broken, seal rate {3}, longest streak {4}."
+
 #: src/analysis/tools.ts
 msgid "涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因"
 msgstr "One limit-up per line, newest on top: first seal time, streak and change, with the limit-up reason on a second line"
@@ -9572,6 +9799,11 @@ msgstr "Limit-up reasons"
 #: src/analysis/board.ts
 msgid "涨停复盘"
 msgstr "Limit-up review"
+
+#. placeholder {0}: slot('n')
+#: src/connections/alice-sim.ts
+msgid "涨停家数多于今天的 {0} 家"
+msgstr "More limit-up stocks than today's {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9770,6 +10002,11 @@ msgstr "Broken and falling"
 #: src/analysis/tools.ts
 msgid "炸板回落"
 msgstr "Broken and falling"
+
+#. placeholder {0}: slot('n')
+#: src/connections/alice-sim.ts
+msgid "炸板家数少于今天的 {0} 家"
+msgstr "Fewer broken limit-ups than today's {0}"
 
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -10041,6 +10278,10 @@ msgstr "Intraday detail: indices, limit-up and limit-down counts, limit-up pool,
 msgid "盘前准备"
 msgstr "Pre-market"
 
+#: src/analysis/tools.ts
+msgid "盘前由 Agent 用前一交易日的数据写：盘面、题材与梯队、开盘看什么；每句带来源，人接受才生效"
+msgstr "Written by the Agent before the open from the previous trading day's data: the market, themes and the ladder, what to watch at the open; every sentence has a source and takes effect only when you accept it"
+
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
 msgstr "Market changes"
@@ -10076,6 +10317,10 @@ msgstr "View full input"
 #: src/analysis/board.ts
 msgid "看板"
 msgstr "Board"
+
+#: src/analysis/brief/resolve.ts
+msgid "看那一行在不在，要写 key"
+msgstr "Testing whether a row is there needs a key"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -10175,6 +10420,22 @@ msgstr "Move to the right"
 #: src/workspace/PaneFrame.tsx
 msgid "移到左边"
 msgstr "Move to the left"
+
+#: src/analysis/brief/book.ts
+msgid "稿件没存上：{reason}"
+msgstr "Could not save the brief: {reason}"
+
+#: src/analysis/brief/book.ts
+msgid "稿件读不出来，这次只在内存里：{reason}"
+msgstr "Could not read saved briefs, keeping them in memory this time: {reason}"
+
+#: src/analysis/brief/doc.ts
+msgid "稿太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+msgstr "The brief is too large (over {MAX_DEFINITION_CHARS} characters)"
+
+#: src/analysis/brief/doc.ts
+msgid "稿里没有一节"
+msgstr "The brief has no sections"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -11047,18 +11308,6 @@ msgstr "Still to use full-market daily bars to find the stocks with the largest 
 msgid "要用全市场日线算相对强度（RPS 50/120/250），列三线红、新入池与出池。"
 msgstr "Still to compute relative strength (RPS 50/120/250) from full-market daily bars, listing stocks above all three lines, new entries and exits."
 
-#: src/analysis/cn-pending.ts
-msgid "要由 Agent 用全天数据写：一句话总结与四个时段的盘面解读，每句带来源。写稿流程待定。"
-msgstr "Still to have the Agent write, from full-day data, a one-line summary and market readings for four time periods, with every sentence sourced. The drafting workflow is still to be decided."
-
-#: src/analysis/cn-pending.ts
-msgid "要由 Agent 用昨日数据与资讯写：题材强弱、开盘观察方向、盘前催化与风险，每句带来源。写稿流程待定。"
-msgstr "Still to have the Agent write, from yesterday's data and news, theme strength, opening watch directions, pre-market catalysts and risks, with every sentence sourced. The drafting workflow is still to be decided."
-
-#: src/analysis/cn-pending.ts
-msgid "要设计：盘前写下要验证的条件，收盘自动核对，事后补的不计（产品稿「明日验证」）。"
-msgstr "Still to design: write the conditions to verify before the open, check them automatically at the close, and do not count anything added afterwards (product draft \"Next-day checks\")."
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badEnv"
@@ -11875,6 +12124,18 @@ msgstr "No connections yet"
 msgid "还没配置"
 msgstr "Not set up yet"
 
+#: src/analysis/brief/book.ts
+msgid "这一句已经不在了"
+msgstr "This sentence is no longer there"
+
+#: src/analysis/brief/resolve.ts
+msgid "这一条没有阈值"
+msgstr "This check has no threshold"
+
+#: src/analysis/brief/book.ts
+msgid "这一条看的是在不在，没有阈值"
+msgstr "This check tests whether a row is there and has no threshold"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
@@ -11954,6 +12215,10 @@ msgstr "This batch is not pending"
 msgid "这个格子放不下了"
 msgstr "This cell is full"
 
+#: src/analysis/tools.ts
+msgid "这个模块只在 A 股看板里用：在「新建 › 从模板新建」里开一块 A 股看板。"
+msgstr "This module only works on an A-share board: open one from New › From template."
+
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.barsOnly"
@@ -12030,6 +12295,10 @@ msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has 
 msgid "这个面板没有绘图工具"
 msgstr "This panel has no drawing tools"
 
+#: src/analysis/brief/book.ts
+msgid "这些条件已经处理过了"
+msgstr "These checks were already handled"
+
 #: src/analysis/tools.ts
 msgid "这份「我的工具」已经删了；在工具条上换一份"
 msgstr "This \"My tool\" was deleted; pick another on the toolbar"
@@ -12054,6 +12323,14 @@ msgstr "The file has no trade IDs, so de-duplication relies on instrument, time,
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 msgstr "This file's language is {fileLanguage}, which is not the selected {locale}. Importing still works; make sure it is the right file before confirming."
+
+#: src/connections/alice-sim.ts
+msgid "这份稿是模拟 Agent 按脚本写的，数都由 KATANA 填。"
+msgstr "The simulated Agent wrote this brief from a script; KATANA fills in every number."
+
+#: src/analysis/brief/book.ts
+msgid "这份草稿已经处理过了"
+msgstr "This draft was already handled"
 
 #: src/analysis/cn-tools.ts
 msgid "这只票这天没上龙虎榜"
@@ -12095,6 +12372,10 @@ msgstr "This order has no QMT order number yet (just sent with no reply, or the 
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.expired"
 msgstr "This pending order has expired and can no longer be accepted"
+
+#: src/analysis/brief/display.ts
+msgid "这张表里的文字是第三方写的（外部内容），没有核对过"
+msgstr "The text in this table was written by a third party (outside content) and has not been checked"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
@@ -12204,6 +12485,10 @@ msgstr "This is a reply from the **simulated agent**. The report is in the inbox
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的报告，只在开发与测试里有，用来把报告格子走一遍；里面没有行情数字。"
 msgstr "This is a report from the **simulated agent**. It exists only in development and tests, to walk through the report cells; it contains no market numbers."
+
+#: src/connections/alice-sim.ts
+msgid "这是**模拟 Agent** 按脚本写的稿：句子里没有数，数由 KATANA 按引用填。"
+msgstr "This brief was written by the **simulated Agent** from a script: the sentences carry no numbers; KATANA fills them in from the citations."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 的「时间线」场景：这一轮调了 3 次工具，第 2 次失败，第 3 次最慢。"
@@ -12427,6 +12712,16 @@ msgstr "Down streak"
 msgid "desktop.service.crashed.quit"
 msgstr "Quit"
 
+#: src/analysis/brief/book.ts
+msgid "退回了 {changed} 条明日验证"
+msgstr "Sent back {changed} next-day checks"
+
+#. placeholder {0}: entry.agent
+#. placeholder {1}: entry.tradeDate
+#: src/analysis/brief/book.ts
+msgid "退回了 Agent {0} 的稿（{1}）"
+msgstr "Sent back the brief from Agent {0} ({1})"
+
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.delist_risk.name"
@@ -12542,6 +12837,26 @@ msgstr "General"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "The channel upper bound must be higher than the lower bound"
+
+#: src/analysis/brief/judge.ts
+msgid "那一列不是数，比不了"
+msgstr "That column is not a number and cannot be compared"
+
+#: src/analysis/brief/resolve.ts
+msgid "那一行没有字段 {column}"
+msgstr "That row has no field {column}"
+
+#: src/analysis/brief/book.ts
+msgid "那天不是交易日"
+msgstr "That day is not a trading day"
+
+#: src/analysis/brief/judge.ts
+msgid "那天没有 {key} 这一行"
+msgstr "No row {key} on that day"
+
+#: src/analysis/brief/judge.ts
+msgid "那天的表不止一行，条件没写 key"
+msgstr "That day's table has more than one row and the check has no key"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"
@@ -12672,6 +12987,14 @@ msgstr "Length"
 msgid "hotkey.agent.ask.name"
 msgstr "Ask Agent"
 
+#: src/analysis/brief/resolve.ts
+msgid "阈值引的不是数"
+msgstr "The threshold does not cite a number"
+
+#: src/analysis/brief/book.ts
+msgid "阈值要是一个数"
+msgstr "The threshold must be a number"
+
 #: src/workspace/proposals.ts
 msgid "限价 {price}"
 msgstr "limit {price}"
@@ -12775,6 +13098,10 @@ msgstr "Leader"
 #: src/analysis/cn-tools.ts
 msgid "题材"
 msgstr "Theme"
+
+#: src/connections/alice-sim.ts
+msgid "题材与梯队"
+msgstr "Themes and the ladder"
 
 #: src/analysis/board.ts
 msgid "题材异动"
