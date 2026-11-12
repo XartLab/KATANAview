@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Account, Order, Trade } from '@katanaview/ledger'
+import { log } from '../logging/log'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -41,6 +42,20 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
       code: 'locked',
     })
     expect(await env.client.close(account, PERP)).toMatchObject({ ok: true })
+  })
+
+  it('被拒的命令记一行日志（#1803）：图表、盘口上的拒单提示关掉以后，日志面板里还查得到为什么被拒', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    await env.client.setLocked(true)
+    await env.settle()
+    const before = log.entries().length
+    const result = await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' })
+    expect(result).toMatchObject({ ok: false, code: 'locked' })
+    const added = log.entries().slice(before)
+    expect(added).toHaveLength(1)
+    expect(added[0]).toMatchObject({ level: 'warn', source: 'execution' })
+    expect(added[0].message).toContain('order.place 被拒：')
   })
 
   it('链路没连上：命令不发出去，回「未连接本机服务」，台账不变', async () => {

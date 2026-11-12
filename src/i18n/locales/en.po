@@ -193,6 +193,11 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: names.join('、')
+#: src/shell/IncidentBar.tsx
+msgid "{0} · {since} 起"
+msgstr "{0} · since {since}"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
@@ -262,11 +267,14 @@ msgid "{0}，稍后自动重连"
 msgstr "{0}, reconnecting shortly"
 
 #. placeholder {0}: channelName(id)
+#. placeholder {0}: fresh[0].agentName
 #. placeholder {0}: grant.name
 #. placeholder {1}: channels[id].text
+#. placeholder {1}: fresh[0].summary
 #. placeholder {1}: info.name
 #: src/shell/AgentRow.tsx
 #: src/shell/ConnectionRow.tsx
+#: src/shell/PendingQueue.tsx
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
 
@@ -993,6 +1001,10 @@ msgstr "{refs} has no last price yet, so the margin this order needs cannot be c
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
+
+#: src/shell/IncidentBar.tsx
+msgid "{since} 起；恢复前不能下单，行情和账户不更新"
+msgstr "since {since}; until it's back you can't place orders, and market data and accounts won't update"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1837,6 +1849,11 @@ msgstr "Agent wants to act; waiting for your confirmation"
 #: src/panels/catalog.ts
 msgid "panel.aliceReports.title"
 msgstr "Agent Reports"
+
+#. placeholder {0}: fresh.length
+#: src/shell/PendingQueue.tsx
+msgid "Agent 提了 {0} 件事"
+msgstr "Agents sent {0} requests"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -3113,6 +3130,15 @@ msgstr "Trading is locked, reduce-only"
 #: packages/execution/src/gateway.ts
 msgid "execution.lock.reduceOnlyIncreases"
 msgstr "Trading is locked, reduce-only: this action would increase exposure"
+
+#. placeholder {0}: lockStop.message
+#: src/shell/IncidentBar.tsx
+msgid "交易已锁定，外部引擎没回执停下：{0}。它可能还在跑，到运行引擎的那台机器上看一眼"
+msgstr "Trading is locked, but the external engine hasn't confirmed it stopped: {0}. It may still be running; check the machine that runs the engine"
+
+#: src/shell/IncidentBar.tsx
+msgid "交易已锁定，外部引擎没回执停下。它可能还在跑，到运行引擎的那台机器上看一眼"
+msgstr "Trading is locked, but the external engine hasn't confirmed it stopped. It may still be running; check the machine that runs the engine"
 
 #: src/shell/TradeLockToggle.tsx
 msgctxt "tooltip"
@@ -6368,6 +6394,7 @@ msgstr "A demo in the dev build: replies follow a script, not a real model"
 msgid "开账户「{name}」（{currency}）"
 msgstr "Open account \"{name}\" ({currency})"
 
+#: src/shell/IncidentBar.tsx
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
 msgstr "Engine stop not confirmed"
@@ -6880,6 +6907,10 @@ msgstr "Submit order"
 msgid "提供方"
 msgstr "Provider"
 
+#: src/shell/AlertToasts.tsx
+msgid "提示"
+msgstr "Notifications"
+
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "提示位置"
@@ -7287,6 +7318,7 @@ msgstr "Fib retracement"
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionRow.tsx
+#: src/shell/IncidentBar.tsx
 msgid "断开"
 msgstr "Disconnect"
 
@@ -7753,6 +7785,10 @@ msgstr "The local service's ticket reply was invalid"
 msgid "本机服务断了"
 msgstr "Local service disconnected"
 
+#: src/shell/IncidentBar.tsx
+msgid "本机服务断开"
+msgstr "Local service disconnected"
+
 #: src/connections/service-link.ts
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
@@ -7914,6 +7950,11 @@ msgstr "Sector boards"
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 msgstr "Find drawing tools, indicators, commands, intervals, settings and panels; press Enter to run."
+
+#: src/shell/AlertToasts.tsx
+#: src/shell/PendingQueue.tsx
+msgid "查看"
+msgstr "View"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "查看并处理…"
@@ -9281,6 +9322,10 @@ msgstr "and {rest} more"
 msgid "等于现价"
 msgstr "Equal to last price"
 
+#: src/shell/PendingQueue.tsx
+msgid "等你确认"
+msgstr "Awaiting your confirmation"
+
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "Waiting for engine"
@@ -9327,6 +9372,7 @@ msgctxt "tooltip"
 msgid "管理本机工作区，导入或导出当前选择的工作区。"
 msgstr "Manage local workspaces. Import or export the selected workspace."
 
+#: src/shell/IncidentBar.tsx
 #: src/shell/LocalServiceStatus.tsx
 msgid "管理连接…"
 msgstr "Manage connections…"
@@ -9855,6 +9901,10 @@ msgstr "Market replay"
 #: src/connections/connection-view.ts
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "The market data source comes from the local service, which was not found. Open KATANA in the desktop app."
+
+#: src/shell/IncidentBar.tsx
+msgid "行情断开"
+msgstr "Market data disconnected"
 
 #: src/connections/connection-view.ts
 msgid "行情通道"
@@ -11206,6 +11256,10 @@ msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
 #: src/connections/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
 msgstr "Too many connections: delete the ones you do not use first"
+
+#: src/shell/IncidentBar.tsx
+msgid "连接已恢复"
+msgstr "Connections restored"
 
 #: src/workspace/connection-sync.ts
 msgid "连接没改成：{reason}，已恢复成本机服务里的样子"

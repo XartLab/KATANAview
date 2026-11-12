@@ -25,6 +25,7 @@ import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
+import { IncidentBar } from './IncidentBar'
 import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
@@ -387,6 +388,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>
+      <IncidentBar controller={controller} onOpenConnections={() => showDialog({ type: 'connections' })} />
       <TrialBar controller={controller} />
       <WorkspaceCanvas
         workspace={workspace}
@@ -410,7 +412,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         />
       </FocusReturnContext.Provider>
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
-      <AlertToasts controller={controller} />
+      <AlertToasts controller={controller} onOpenConnections={() => showDialog({ type: 'connections' })} />
       <ReplayResultDialog
         execution={controller.execution}
         ledger={controller.ledger}

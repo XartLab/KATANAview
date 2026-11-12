@@ -48,11 +48,8 @@ export function TradeLockToggle({
     >
       {locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
       {locked && <span>{t`交易已锁定`}</span>}
-      {engineUnconfirmed && (
-        <span className="kc-trade-lock-engine" role="alert">
-          {t`引擎未确认停止`}
-        </span>
-      )}
+      {/* 只是牌子上的字（按钮的名字是「交易锁」，读屏不读里面的字）；要人处理的那句在顶栏下的横幅里（IncidentBar，#1803）。 */}
+      {engineUnconfirmed && <span className="kc-trade-lock-engine">{t`引擎未确认停止`}</span>}
     </button>
   )
 }

@@ -1334,6 +1334,29 @@
 .kc-toast-close {
   flex: none;
 }
+/* 语气（#1803）：告警照旧用橙色；其余用语义色，只说状态（设计稿 README 第 2 条：语义色只说状态，不说「重要」）。 */
+.kc-toast[data-type='success'] {
+  border-left-color: var(--signal-green);
+}
+.kc-toast[data-type='success'] .kc-toast-icon {
+  color: var(--signal-green);
+}
+.kc-toast[data-type='warn'] {
+  border-left-color: var(--signal-amber);
+}
+.kc-toast[data-type='warn'] .kc-toast-icon {
+  color: var(--signal-amber);
+}
+.kc-toast[data-type='info'] {
+  border-left-color: var(--ink-300);
+}
+.kc-toast[data-type='info'] .kc-toast-icon {
+  color: var(--ink-300);
+}
+.kc-toast-action {
+  align-self: flex-start;
+  margin-top: 4px;
+}
 .kc-toasts-clear {
   align-self: flex-end;
   padding: 4px 12px;
@@ -1522,6 +1545,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 顶栏下的横幅（#1803，IncidentBar）：断线、引擎没停这类要马上处理的事；跟试穿条同一种条，用红色说状态。 */
+.kc-incident {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--signal-red);
+  background: color-mix(in srgb, var(--signal-red) 10%, transparent);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-incident p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .kc-pane.is-trial {
   outline: 1px dashed var(--signal-amber);

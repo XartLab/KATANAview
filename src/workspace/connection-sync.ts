@@ -27,7 +27,7 @@ export type ConnectionSyncDeps = {
   monitor?: Pick<LocalServiceMonitor, 'get' | 'subscribe'>
   endpoint?: () => ServiceEndpoint | null
   registry?: (endpoint: ServiceEndpoint) => ConnectionRegistry
-  /** 改失败时给用户看的一句话（shell 的提示组件，main.tsx 传 announceConnected）。 */
+  /** 改失败时给用户看的一句话（shell 的提示组件，main.tsx 传 notice.ts 的 announceProblem：警告样子、一直留着）。 */
   notify?: (text: string) => void
 }
 

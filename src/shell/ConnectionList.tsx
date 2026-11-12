@@ -28,7 +28,7 @@ import { sourceHealth, testSource } from '../connections/source-health'
 import { Button } from '../ui/Button'
 import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
-import { announceConnected } from './connected-notice'
+import { announce } from './notice'
 import { ConnectionForm } from './ConnectionForm'
 import { CustomSourceEditor } from './CustomSourceEditor'
 import { ProviderCards } from './ProviderCards'
@@ -75,7 +75,7 @@ export function ConnectionList({
   const succeed = (name: string) => {
     const text = t`已连上 ${name}`
     if (!fromEntry) return setConnected(text)
-    announceConnected(text)
+    announce({ title: text, tone: 'success' })
     onClose()
   }
   const [editing, setEditing] = useState<string | null>(initialEditing ?? null)

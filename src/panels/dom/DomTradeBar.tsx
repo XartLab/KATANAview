@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { X } from 'lucide-react'
 import { dec, formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { ConfirmOrder } from '../kit/ConfirmOrder'
 import { usePanelHost } from '../kit/host'
 import { requestPositionAction } from '../kit/position-action'
-import { useTradeNote } from '../kit/trade-note'
+import { clearNote, useTradeNote } from '../kit/trade-note'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
@@ -118,8 +120,12 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
         </p>
       )}
       {note && (
-        <p className="kc-dom-trade-hint is-bad" role="alert">
-          {note.text}
+        <p className="kc-dom-trade-hint is-bad">
+          {/* 拒单留到下一次操作或点 × 关掉，不按时间收（#1803，trade-note.ts）。 */}
+          <span role="alert">{note.text}</span>
+          <IconButton label={t`关掉这条提示`} onClick={() => clearNote(ctx.instance.id)}>
+            <X aria-hidden="true" />
+          </IconButton>
         </p>
       )}
       {trading.confirming && (
