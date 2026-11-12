@@ -3,6 +3,9 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
+//   东方财富按域名分三个请求口（push2ex、push2 一族、datacenter-web），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
+//   （push2、push2delay、push2his）连接超时、502、回一半断开，push2ex 与 datacenter-web 约 0.4 秒都回；共用一个口时 push2 连败三次的熔断
+//   把涨停四池也一起停了，排在 15 秒超时后面的请求也跟着等（#1801 的超时调查）。每个口仍是 1.2 秒加抖动。
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
@@ -186,10 +189,15 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
   )
-  // 东方财富的 K 线与涨停池共用一个请求口：限频按 IP 算，一队串行（#447 调研笔记第 2 节）。
+  // 东方财富按域名分请求口（见文件头）：每个口串行、至少 1.2 秒加抖动（#447 调研笔记第 2 节的限频）。名字拼进失败原因，看得出是哪一族坏了。
+  const eastmoneyOf = (name: string) => createProvider({ ...common, name, gapMs: 1200, jitterMs: 400 })
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-  const eastmoneyProvider = createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 })
-  const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
+  const eastmoneyQuote = eastmoneyOf('东方财富行情（push2）')
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const eastmoneyTopic = eastmoneyOf('东方财富涨停池（push2ex）')
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const eastmoneyData = eastmoneyOf('东方财富数据中心')
+  const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
   const marketInput = createMarketInput({
@@ -206,19 +214,22 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
       return { snapshot, indices, concepts, industries }
     },
   })
-  const pools = createPools(eastmoneyProvider, {
+  const pools = createPools(eastmoneyTopic, {
     url: endpoints.eastmoneyTopic,
     now: options.now,
     archive,
     market: marketInput,
   })
-  const changes = createChanges(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
-  const boards = createBoards(eastmoneyProvider, {
-    topicUrl: endpoints.eastmoneyTopic,
-    clistUrl: endpoints.eastmoneyClist,
-    ulistUrl: endpoints.eastmoneyUlist,
-    now: options.now,
-  })
+  const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
+  const boards = createBoards(
+    { topic: eastmoneyTopic, quote: eastmoneyQuote },
+    {
+      topicUrl: endpoints.eastmoneyTopic,
+      clistUrl: endpoints.eastmoneyClist,
+      ulistUrl: endpoints.eastmoneyUlist,
+      now: options.now,
+    },
+  )
   const reasons = createLimitUpReasons({
     ths: createThs(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
@@ -228,7 +239,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     now: options.now,
     archive,
   })
-  const dragonTiger = createDragonTiger(eastmoneyProvider, {
+  const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
     archive,

@@ -195,7 +195,8 @@ describe('取数', () => {
       const diff = items.slice((page - 1) * 100, page * 100)
       return new Response(JSON.stringify({ rc: 0, data: diff.length ? { total: 150, diff } : null }))
     }) as typeof globalThis.fetch
-    const boards = createBoards(createProvider({ name: 'test', gapMs: 0, fetch }), { now: () => EVENING })
+    const provider = createProvider({ name: 'test', gapMs: 0, fetch })
+    const boards = createBoards({ topic: provider, quote: provider }, { now: () => EVENING })
     const table = await boards.boards('industry', signal)
     expect(table.rows).toHaveLength(150)
     expect(table.rows[0]).toMatchObject({ rank: 1, code: 'BK1149' })
@@ -203,7 +204,8 @@ describe('取数', () => {
     expect(new URLSearchParams(urls[0]).get('fs')).toBe('m:90 t:2 f:!50')
 
     const empty = (async () => new Response(JSON.stringify({ rc: 0, data: null }))) as typeof globalThis.fetch
-    const none = createBoards(createProvider({ name: 'test', gapMs: 0, fetch: empty }), { now: () => EVENING })
+    const blank = createProvider({ name: 'test', gapMs: 0, fetch: empty })
+    const none = createBoards({ topic: blank, quote: blank }, { now: () => EVENING })
     await expect(none.boards('concept', signal)).rejects.toBeInstanceOf(UpstreamError)
   })
 
