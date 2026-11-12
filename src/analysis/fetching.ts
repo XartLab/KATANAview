@@ -17,24 +17,32 @@ export type FetchSummary = {
   readonly fetching: boolean
   /** 正在取的里最早开始的那一次的时刻（毫秒）；没有在取的是 null。 */
   readonly since: number | null
-  /** 取完过几个数据集（每个数据集算最后一次）。 */
+  /** 取完过几个查询（每个查询算最后一次）。 */
   readonly settled: number
-  /** 各数据集最后一次取到的行数之和。 */
+  /** 各查询最后一次取到的行数之和。 */
   readonly rows: number
-  /** 没取到行、出了错的那个数据集的原因（多个取第一个）；没有是 null。 */
+  /** 没取到行、出了错的那个查询的原因（多个取第一个）；没有是 null。 */
   readonly error: Problem | null
-  /** 各数据集最后一次取到的表描述的是哪一刻（键是数据集编号）：看板的文头按它写交易日。 */
+  /** 各数据集最后一次取到的表描述的是哪一刻（键是数据集编号，几个查询取同一个数据集的取最晚）：看板的文头按它写交易日。 */
   readonly asOf: Readonly<Record<string, number>>
 }
+
+/**
+ * 一个查询：key 是它的身份（query 每次求值一个，定时重取沿用同一个），dataset 是数据集编号。
+ * 同一个数据集可以有几个查询（参数不同，如两只品种的分时），各记各的结果，互不覆盖（#1804 审查）。
+ */
+export type FetchQuery = { readonly key: object; readonly dataset: string }
 
 const IDLE: FetchSummary = { fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {} }
 
 export type FetchRegistry = {
   /**
    * 报一声开始取；返回的函数是「取完了」，可以带上结果（重复调用无害，只认第一次）。
-   * dataset 是数据集编号：同一个数据集的结果只记最后一次（定时重取的不叠加）；不给就按名字记。
+   * 给了 query 的，结果按查询记，同一个查询只记最后一次（定时重取的不叠加）；不给就按名字记。
    */
-  begin(entry: Fetching, dataset?: string): (outcome?: FetchOutcome) => void
+  begin(entry: Fetching, query?: FetchQuery): (outcome?: FetchOutcome) => void
+  /** 一个查询销毁了（参数换了、格子关了）：它的结果不再算进取数状况。 */
+  forget(key: object): void
   /** 现在在取的，先报的在前。 */
   list(): readonly Fetching[]
   /** 取数状况（同一状况返回同一个对象，可以直接给 useSyncExternalStore）。 */
@@ -45,18 +53,18 @@ export type FetchRegistry = {
 export function createFetchRegistry(now: () => number = Date.now): FetchRegistry {
   let entries: readonly { entry: Fetching; at: number }[] = []
   let shown: readonly Fetching[] = []
-  /** 每个数据集最后一次的结果（键是数据集编号，没有编号的用名字）。 */
-  const outcomes = new Map<string, FetchOutcome>()
+  /** 每个查询最后一次的结果（键是查询的身份，没有查询的用名字）与它取的数据集。 */
+  const outcomes = new Map<object | string, { dataset: string | null; outcome: FetchOutcome }>()
   let summary = IDLE
   const listeners = new Set<() => void>()
   const summarize = (): FetchSummary => {
     let rows = 0
     let error: Problem | null = null
     const asOf: Record<string, number> = {}
-    for (const [key, outcome] of outcomes) {
+    for (const { dataset, outcome } of outcomes.values()) {
       rows += outcome.rows
       if (outcome.rows === 0 && outcome.error && error === null) error = outcome.error
-      if (outcome.asOf !== undefined) asOf[key] = outcome.asOf
+      if (dataset !== null && outcome.asOf !== undefined) asOf[dataset] = Math.max(asOf[dataset] ?? 0, outcome.asOf)
     }
     const since = entries.length > 0 ? Math.min(...entries.map((item) => item.at)) : null
     return { fetching: entries.length > 0, since, settled: outcomes.size, rows, error, asOf }
@@ -67,7 +75,7 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
     for (const listener of listeners) listener()
   }
   return {
-    begin(entry, dataset) {
+    begin(entry, query) {
       const item = { entry: { name: entry.name, source: entry.source }, at: now() }
       entries = [...entries, item]
       change()
@@ -76,9 +84,12 @@ export function createFetchRegistry(now: () => number = Date.now): FetchRegistry
         if (finished) return
         finished = true
         entries = entries.filter((other) => other !== item)
-        if (outcome) outcomes.set(dataset ?? entry.name, outcome)
+        if (outcome) outcomes.set(query?.key ?? entry.name, { dataset: query?.dataset ?? null, outcome })
         change()
       }
+    },
+    forget(key) {
+      if (outcomes.delete(key)) change()
     },
     list: () => shown,
     summary: () => summary,
