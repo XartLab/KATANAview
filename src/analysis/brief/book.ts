@@ -57,6 +57,8 @@ export type CheckEntry = {
   writtenOn: string
   target: string
   receivedAt: number
+  /** 在那份稿里排第几条（从 0 起）：同一次收的条件按稿里的次序显示。 */
+  order: number
   state: CheckState
   acceptedAt: number | null
   rejectedAt: number | null
@@ -68,6 +70,9 @@ export type CheckEntry = {
 }
 
 export type BriefData = { entries: BriefEntry[]; checks: CheckEntry[] }
+
+/** 条件的显示次序：先收的在前，同一次收的照稿里的次序（存储里是按 id 存的，改一条也会挪到数组末尾）。 */
+export const byOrder = (a: CheckEntry, b: CheckEntry): number => a.receivedAt - b.receivedAt || a.order - b.order
 
 /** 存储：整条记录写进去（同 id 覆盖）。 */
 export type BriefPort = {
@@ -187,10 +192,14 @@ export function createBriefBook({
     if (store.state.entries.some((entry) => entry.origin === origin))
       return { ok: true as const, duplicate: true, module: doc.module, tradeDate: doc.tradeDate, shown: 0, hidden: 0 }
     const at = now()
-    // 同一模块同一天还没处理的草稿被新的这份替下。
+    // 同一模块同一天还没处理的草稿被新的这份替下（它带的还没接受的条件一起作废）。
     for (const old of store.state.entries)
-      if (old.module === doc.module && old.tradeDate === doc.tradeDate && old.state === 'draft')
+      if (old.module === doc.module && old.tradeDate === doc.tradeDate && old.state === 'draft') {
         putEntry({ ...old, state: 'superseded', closedAt: at })
+        for (const check of store.state.checks)
+          if (check.entry === old.id && check.state === 'draft')
+            putCheck({ ...check, state: 'rejected', rejectedAt: at })
+      }
     const entry: BriefEntry = {
       id: newId('b'),
       module: doc.module,
@@ -208,7 +217,7 @@ export function createBriefBook({
       cites: resolved.cites,
     }
     putEntry(entry)
-    for (const check of resolved.checks)
+    for (const [order, check] of resolved.checks.entries())
       putCheck({
         id: newId('c'),
         entry: entry.id,
@@ -216,6 +225,7 @@ export function createBriefBook({
         writtenOn: doc.tradeDate,
         target: resolved.target!,
         receivedAt: at,
+        order,
         state: 'draft',
         acceptedAt: null,
         rejectedAt: null,
