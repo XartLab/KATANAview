@@ -70,7 +70,7 @@ export function BriefBody({
   const waiting = waitingAt !== null && !draft && (
     <div className="kc-an-stack is-row gap-tight" role="status">
       <Led state="on" label={t`等 Agent`} />
-      <span className="kc-an-text is-note">{t`已请 Agent 写 · ${formatMonthDayMinute(waitingAt, zone)} 发出`}</span>
+      <span className="kc-an-text is-note">{t`已请 Agent 写 · ${formatMonthDayMinute(waitingAt, zone)} 发出；交稿后在对话里点「放进看板」`}</span>
       <Button size="sm" onClick={() => host.briefs.act({ type: 'unwait', module, date })}>
         {t`取消`}
       </Button>
