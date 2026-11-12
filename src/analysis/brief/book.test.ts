@@ -2,7 +2,7 @@
 import { querySimCnPool, simCnPoolSpecs } from '@katanaview/market/sim'
 import type { DatasetSpec } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
-import { createBriefBook, memoryBriefPort } from './book'
+import { byOrder, createBriefBook, memoryBriefPort } from './book'
 import type { BriefDoc } from './doc'
 import type { BriefLookup } from './resolve'
 
@@ -155,6 +155,21 @@ describe('稿件库（#1802）', () => {
     expect(queries()).toBe(before + 1)
     const saved = await port.load()
     expect(saved.checks[0].result?.verdict).toBe('hit')
+  })
+
+  it('同一次收的条件照稿里的次序排，后接受的不挪到后面', async () => {
+    const { book } = setup('2026-11-12T07:20:00Z')
+    const [first] = nextDay.checks
+    const three = {
+      ...nextDay,
+      checks: [first, { ...first, text: '第二条 {n} 板' }, { ...first, text: '第三条 {n} 板' }],
+    }
+    await book.receive({ origin: 'o1', agent: 'a', source: JSON.stringify(three) })
+    const ids = book.store.state.checks.map((check) => check.id)
+    book.act({ type: 'acceptChecks', ids: [ids[2]] })
+    book.act({ type: 'acceptChecks', ids: [ids[0]] })
+    expect(book.store.state.checks.map((check) => check.id)).not.toEqual(ids)
+    expect([...book.store.state.checks].sort(byOrder).map((check) => check.id)).toEqual(ids)
   })
 
   it('请 Agent 写记在内存里；它的稿到了就清掉', async () => {
