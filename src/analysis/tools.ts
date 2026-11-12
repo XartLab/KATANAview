@@ -23,6 +23,20 @@ import {
   cnLadder,
   cnLosers,
   cnSentiment,
+  cnThemes,
+  cnBoardRank,
+  cnLimitUpFeed,
+  cnDragonTiger,
+  cnBrokenOpen,
+  cnResealed,
+  cnLimitDown,
+  cnBrokenDrop,
+  cnSpeedUp,
+  cnSpeedDown,
+  cnFundFlow,
+  cnPopularity,
+  cnIntraday,
+  cnNews,
 } from './cn-tools'
 import { economicCalendarTool } from './economic-calendar'
 
@@ -768,6 +782,20 @@ const CN_TOOL_DEFINITIONS: Record<string, () => AnalysisDefinition> = {
   'cn-amount': perLocale(cnByAmount),
   'cn-turnover': perLocale(cnByTurnover),
   'cn-changes': perLocale(cnChanges),
+  'cn-themes': perLocale(cnThemes),
+  'cn-board-rank': perLocale(cnBoardRank),
+  'cn-limit-up-feed': perLocale(cnLimitUpFeed),
+  'cn-dragon-tiger': perLocale(cnDragonTiger),
+  'cn-broken-open': perLocale(cnBrokenOpen),
+  'cn-resealed': perLocale(cnResealed),
+  'cn-limit-down': perLocale(cnLimitDown),
+  'cn-broken-drop': perLocale(cnBrokenDrop),
+  'cn-speed-up': perLocale(cnSpeedUp),
+  'cn-speed-down': perLocale(cnSpeedDown),
+  'cn-fund-flow': perLocale(cnFundFlow),
+  'cn-popularity': perLocale(cnPopularity),
+  'cn-intraday': perLocale(cnIntraday),
+  'cn-news': perLocale(cnNews),
 }
 
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
@@ -962,6 +990,174 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
     get definition() {
       return CN_TOOL_DEFINITIONS['cn-changes']()
+    },
+  },
+  {
+    id: 'cn-themes',
+    get name() {
+      return t`题材热点`
+    },
+    get description() {
+      return t`当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-themes']()
+    },
+  },
+  {
+    id: 'cn-board-rank',
+    get name() {
+      return t`板块排行`
+    },
+    get description() {
+      return t`行业与概念板块按涨跌幅排，带领涨股与它的涨幅，点一行联动到这个板块`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-board-rank']()
+    },
+  },
+  {
+    id: 'cn-limit-up-feed',
+    get name() {
+      return t`最新涨停`
+    },
+    get description() {
+      return t`涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-limit-up-feed']()
+    },
+  },
+  {
+    id: 'cn-dragon-tiger',
+    get name() {
+      return t`龙虎榜`
+    },
+    get description() {
+      return t`当天上榜的票按净买额从大到小，带上榜原因，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-dragon-tiger']()
+    },
+  },
+  {
+    id: 'cn-broken-open',
+    get name() {
+      return t`炸板`
+    },
+    get description() {
+      return t`摸过涨停、此刻没封住的票，最近开板的在上面`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-broken-open']()
+    },
+  },
+  {
+    id: 'cn-resealed',
+    get name() {
+      return t`回封`
+    },
+    get description() {
+      return t`开过板又封回涨停的票，最近封住的在上面`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-resealed']()
+    },
+  },
+  {
+    id: 'cn-limit-down',
+    get name() {
+      return t`跌停`
+    },
+    get description() {
+      return t`跌停池，按连续跌停从多到少，带封单额与行业`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-limit-down']()
+    },
+  },
+  {
+    id: 'cn-broken-drop',
+    get name() {
+      return t`炸板回落`
+    },
+    get description() {
+      return t`炸板的票按此刻涨跌幅从低到高，看亏钱效应`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-broken-drop']()
+    },
+  },
+  {
+    id: 'cn-speed-up',
+    get name() {
+      return t`涨速`
+    },
+    get description() {
+      return t`盘口异动里的火箭发射与快速反弹，新的在上面`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-speed-up']()
+    },
+  },
+  {
+    id: 'cn-speed-down',
+    get name() {
+      return t`跌速`
+    },
+    get description() {
+      return t`盘口异动里的加速下跌与高台跳水，新的在上面`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-speed-down']()
+    },
+  },
+  {
+    id: 'cn-fund-flow',
+    get name() {
+      return t`资金流向`
+    },
+    get description() {
+      return t`行业主力资金净流入的前后各 6 个行业（还没接数据源）`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-fund-flow']()
+    },
+  },
+  {
+    id: 'cn-popularity',
+    get name() {
+      return t`人气榜`
+    },
+    get description() {
+      return t`个股一小时热度排行（还没接数据源）`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-popularity']()
+    },
+  },
+  {
+    id: 'cn-intraday',
+    get name() {
+      return t`分时`
+    },
+    get description() {
+      return t`主要指数的小分时与今昨成交对比（还没接数据源）`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-intraday']()
+    },
+  },
+  {
+    id: 'cn-news',
+    get name() {
+      return t`大盘直播`
+    },
+    get description() {
+      return t`盘中财经快讯（还没接数据源）`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-news']()
     },
   },
   economicCalendarTool,

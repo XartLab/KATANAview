@@ -328,17 +328,46 @@ export const cnLosers = (): AnalysisDefinition => board(t`跌幅榜`, 'changePer
 export const cnByAmount = (): AnalysisDefinition => board(t`成交额榜`, 'amount', true)
 export const cnByTurnover = (): AnalysisDefinition => board(t`换手榜`, 'turnoverRate', true)
 
-/** 异动流：新的在上面，点一条联动到这只票。 */
-export const cnChanges = (): AnalysisDefinition => ({
-  title: t`盘中异动`,
+/**
+ * 异动类型的英文编号 → 显示的字。叫法照东方财富「盘口异动」页上的名字（stock-sdk 2.4.6 的 StockChangeType 注释，ISC，2026-10-26 读），
+ * 编号的全集与顺序在市场包 wire/cn/changes.ts 的 CN_CHANGE_TYPES。
+ */
+const changeTypeLabels = (): Record<string, string> => ({
+  rocket_launch: t`火箭发射`,
+  quick_rebound: t`快速反弹`,
+  large_buy: t`大笔买入`,
+  limit_up_seal: t`封涨停板`,
+  limit_down_open: t`打开跌停板`,
+  big_buy_order: t`有大买盘`,
+  auction_up: t`竞价上涨`,
+  high_open_5d: t`高开 5 日线`,
+  gap_up: t`向上缺口`,
+  high_60d: t`60 日新高`,
+  surge_60d: t`60 日大幅上涨`,
+  accelerate_down: t`加速下跌`,
+  high_dive: t`高台跳水`,
+  large_sell: t`大笔卖出`,
+  limit_down_seal: t`封跌停板`,
+  limit_up_open: t`打开涨停板`,
+  big_sell_order: t`有大卖盘`,
+  auction_down: t`竞价下跌`,
+  low_open_5d: t`低开 5 日线`,
+  gap_down: t`向下缺口`,
+  low_60d: t`60 日新低`,
+  drop_60d: t`60 日大幅下跌`,
+})
+
+const changesFeed = (title: string, types?: string[]): AnalysisDefinition => ({
+  title,
   components: [
     {
       id: 'root',
       component: 'Feed',
-      rows: query('cn.changes'),
+      rows: query('cn.changes', types ? { types } : undefined),
       timeField: 'time',
       nameField: 'name',
       typeField: 'type',
+      map: changeTypeLabels(),
       valueField: 'changePercent',
       format: 'percent',
       link: 'symbol',
@@ -346,3 +375,230 @@ export const cnChanges = (): AnalysisDefinition => ({
     },
   ],
 })
+
+/** 异动流：新的在上面，点一条联动到这只票。 */
+export const cnChanges = (): AnalysisDefinition => changesFeed(t`盘中异动`)
+
+/**
+ * 短时异动（复盘吧看盘工作台「短时异动」的涨速 / 跌速，84x.cn/t/live-desk，2026-11-12 读）。它按 5 分钟涨跌幅排；我们没有逐只的分钟快照，
+ * 先用东方财富盘口异动里口径最接近的两类：涨速 = 火箭发射 + 快速反弹，跌速 = 加速下跌 + 高台跳水。
+ */
+export const cnSpeedUp = (): AnalysisDefinition => changesFeed(t`涨速`, ['rocket_launch', 'quick_rebound'])
+export const cnSpeedDown = (): AnalysisDefinition => changesFeed(t`跌速`, ['accelerate_down', 'high_dive'])
+
+// ---- 盘中工作台（#1801）：照复盘吧看盘工作台补齐的几格。模块与字段照它（84x.cn/t/live-desk，2026-11-12 读），画法用已有组件。----
+
+const limitUp = query('cn.limitUp', DATE)
+const broken = query('cn.broken', DATE)
+
+/** 最新涨停：涨停原因的时间流，新的在上面；一行时间、名字、几天几板、涨幅，第二行是涨停原因。 */
+export const cnLimitUpFeed = (): AnalysisDefinition => ({
+  title: t`最新涨停`,
+  components: [
+    {
+      id: 'root',
+      component: 'Feed',
+      rows: query('cn.limitUpReasons', DATE),
+      timeField: 'firstSealedAt',
+      nameField: 'name',
+      typeField: 'streakLabel',
+      valueField: 'changePercent',
+      detailField: 'reasons',
+      format: 'percent',
+      keyField: 'symbol',
+      link: 'symbol',
+      limit: 120,
+    },
+  ],
+})
+
+/** 龙虎榜：当天上榜的票，按净买额从大到小。 */
+export const cnDragonTiger = (): AnalysisDefinition => ({
+  title: t`龙虎榜`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.dragonTiger', DATE),
+      sortBy: 'netBuyAmount',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'netBuyAmount', label: t`净买额`, format: 'compact', item: 'centerBar' },
+        { key: 'reason', label: t`上榜原因`, format: 'text' },
+      ],
+      empty: t`这天还没有龙虎榜（收盘后公布）`,
+    },
+  ],
+})
+
+/** 炸板：摸过涨停、此刻没封住的票，最近开板的在上面。 */
+export const cnBrokenOpen = (): AnalysisDefinition => ({
+  title: t`炸板`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: broken,
+      sortBy: 'firstSealedAt',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+        { key: 'industry', label: t`行业`, format: 'text' },
+      ],
+      empty: t`此刻没有炸板`,
+    },
+  ],
+})
+
+/** 回封：开过板、又封回涨停的票（涨停池里开板次数大于 0 的），最近封住的在上面。 */
+export const cnResealed = (): AnalysisDefinition => ({
+  title: t`回封`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: { call: 'transform', args: { input: limitUp, steps: [{ filter: 'datum.breaks > 0' }] } },
+      sortBy: 'lastSealedAt',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'streak', label: t`连板`, format: 'number', digits: 0, signed: false },
+        { key: 'lastSealedAt', label: t`回封`, format: 'clock' },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
+      ],
+      empty: t`此刻没有开板后回封的`,
+    },
+  ],
+})
+
+/** 跌停：跌停池，按连续跌停从多到少。 */
+export const cnLimitDown = (): AnalysisDefinition => ({
+  title: t`跌停`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.limitDown', DATE),
+      sortBy: 'streak',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'streak', label: t`连跌停`, format: 'number', digits: 0, signed: false },
+        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
+        { key: 'industry', label: t`行业`, format: 'text' },
+      ],
+      empty: t`此刻没有跌停`,
+    },
+  ],
+})
+
+/** 炸板回落：炸板的票按此刻涨跌幅从低到高，回落最深的在上面（亏钱效应）。 */
+export const cnBrokenDrop = (): AnalysisDefinition => ({
+  title: t`炸板回落`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: broken,
+      sortBy: 'changePercent',
+      descending: false,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+      ],
+      empty: t`此刻没有炸板`,
+    },
+  ],
+})
+
+/** 题材热点：当天涨停按题材归并（同花顺涨停原因按「+」拆开），涨停多的在上面；点一行联动到龙头。 */
+export const cnThemes = (): AnalysisDefinition => ({
+  title: t`题材热点`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'leaderSymbol',
+      rows: query('cn.themes', DATE),
+      columns: [
+        { key: 'theme', label: t`题材`, format: 'text' },
+        { key: 'count', label: t`涨停`, format: 'number', digits: 0, signed: false },
+        { key: 'maxStreak', label: t`最高板`, format: 'number', digits: 0, signed: false },
+        { key: 'leader', label: t`龙头`, format: 'text' },
+      ],
+      empty: t`这天还没有涨停`,
+    },
+  ],
+})
+
+/** 板块排行：行业与概念切换，按涨跌幅排，带领涨股（复盘吧「板块排行」看龙头）。点一行，同组的面板换到这个板块。 */
+export const cnBoardRank = (): AnalysisDefinition => ({
+  title: t`板块排行`,
+  dataModel: { params: { type: 'industry' } },
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['type', 'list'] },
+    {
+      id: 'type',
+      component: 'Select',
+      label: t`板块`,
+      value: { path: '/params/type' },
+      options: [
+        { value: 'industry', label: t`行业` },
+        { value: 'concept', label: t`概念` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'Table',
+      link: 'name',
+      linkAs: 'sector',
+      rows: query('cn.boards', { type: { path: '/params/type' } }),
+      limit: 80,
+      columns: [
+        { key: 'name', label: t`板块`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'leader', label: t`领涨股`, format: 'text' },
+        { key: 'leaderChangePercent', label: t`领涨涨幅`, format: 'percent' },
+      ],
+    },
+  ],
+})
+
+/**
+ * 还没接数据源的格（#1801）：照实写缺哪个数据源，不放样本数据（AGENTS.md 产品底线）。
+ * 复盘吧看盘工作台有这几格，我们的本机服务还没有对应的标准数据集；接上以后换成真的工具，编号不变。
+ */
+const notConnected = (title: string, what: string): AnalysisDefinition => ({
+  title,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['what', 'todo'] },
+    { id: 'what', component: 'Text', variant: 'body', text: t`未接数据源` },
+    { id: 'todo', component: 'Text', variant: 'note', text: what },
+  ],
+})
+
+export const cnFundFlow = (): AnalysisDefinition =>
+  notConnected(
+    t`资金流向`,
+    t`要接行业主力资金净流入（东方财富行业资金流，非官方公开数据）：净流入前 6 与净流出前 6 的行业。`,
+  )
+export const cnPopularity = (): AnalysisDefinition =>
+  notConnected(t`人气榜`, t`要接个股人气排行（东方财富人气榜或同花顺热榜）：一小时热度前 100，带几天几板、题材与涨幅。`)
+export const cnIntraday = (): AnalysisDefinition =>
+  notConnected(t`分时`, t`要接指数的一分钟线：上证、深成、创业板、科创 50 四个小分时，今天与昨天同一时段的成交对比。`)
+export const cnNews = (): AnalysisDefinition =>
+  notConnected(t`大盘直播`, t`要接财经快讯源：盘中快讯一条一行，新的在上面。`)
