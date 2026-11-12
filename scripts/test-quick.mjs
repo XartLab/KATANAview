@@ -30,12 +30,25 @@ const tested = changed.filter((f) => TESTED.test(f))
 
 console.log(`改动文件 ${changed.length} 个（基准 ${base ? `${want} 的分叉点` : `HEAD，未找到 ${want}`}）`)
 
+// 怎么调 pnpm：Windows 上 `pnpm` 是 .cmd，spawnSync 不经 shell 找不到它（ENOENT），本脚本在 Windows 上一项也跑不起来。
+// `pnpm test:quick` 启动时 pnpm 把自己的路径放进 npm_execpath（本机实测是 pnpm.exe；用 npm 装的 pnpm 是 .cjs），直接调它，不经 shell。
+// 没有 npm_execpath（直接 node scripts/test-quick.mjs）时退回 `pnpm`，Windows 上经 shell 找 pnpm.cmd。
+const pnpmCommand = (args) => {
+  const self = process.env.npm_execpath
+  if (self && /pnpm/i.test(self)) {
+    return /\.[cm]?js$/.test(self) ? { cmd: process.execPath, args: [self, ...args] } : { cmd: self, args }
+  }
+  return { cmd: 'pnpm', args, shell: process.platform === 'win32' }
+}
+
 const rows = []
 let failed = false
-const step = (name, cmd, args) => {
+const step = (name, pnpmArgs) => {
   console.log(`\n=== ${name} ===`)
   const t = Date.now()
-  const r = spawnSync(cmd, args, { stdio: 'inherit' })
+  const { cmd, args, shell = false } = pnpmCommand(pnpmArgs)
+  const r = spawnSync(cmd, args, { stdio: 'inherit', shell })
+  if (r.error) console.error(`起不来：${r.error.message}`)
   const ok = r.status === 0
   failed ||= !ok
   rows.push({ name, ok, sec: ((Date.now() - t) / 1000).toFixed(1) })
@@ -44,15 +57,15 @@ const skip = (name, why) => rows.push({ name, ok: null, why })
 
 // 没有改动时 vp check 查全仓库；有改动只查改动的代码文件（没有代码文件就不查）。
 // 改动里只有 .json 时 oxlint 一个文件也不查、报「No files found to lint」退出 1，所以带 --no-error-on-unmatched-pattern（格式照查）。
-if (changed.length === 0) step('vp check（全仓库）', 'pnpm', ['exec', 'vp', 'check'])
+if (changed.length === 0) step('vp check（全仓库）', ['exec', 'vp', 'check'])
 else if (code.length > 0)
-  step('vp check（改动文件）', 'pnpm', ['exec', 'vp', 'check', '--no-error-on-unmatched-pattern', ...code])
+  step('vp check（改动文件）', ['exec', 'vp', 'check', '--no-error-on-unmatched-pattern', ...code])
 else skip('vp check', '没有代码文件改动')
 
-step('结构检查（ls-lint、依赖方向、组件文件、排版）', 'pnpm', ['lint:structure'])
+step('结构检查（ls-lint、依赖方向、组件文件、排版）', ['lint:structure'])
 
 if (tested.length > 0) {
-  step('相关单测（vitest related）', 'pnpm', ['exec', 'vp', 'test', 'related', ...tested, '--run', '--passWithNoTests'])
+  step('相关单测（vitest related）', ['exec', 'vp', 'test', 'related', ...tested, '--run', '--passWithNoTests'])
 } else skip('相关单测', '没有代码文件改动')
 
 console.log('\n=== test:quick 汇总 ===')
