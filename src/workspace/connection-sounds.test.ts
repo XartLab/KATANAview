@@ -37,6 +37,28 @@ describe('去抖：同一个连接 10 秒内的抖动只报一次', () => {
     expect(gate.observe('b', 'between', 21_000)).toEqual([])
     expect([...gate.observe('b', 'gone', 40_000), ...gate.observe('b', 'up', 40_001)]).toEqual([])
   })
+
+  it('断了的清单（断线横幅，#1803）：报过断开、还没报恢复的才算，跟声音同起同落', () => {
+    const gate = createFlapGate()
+    gate.observe('a', 'up', 0)
+    gate.observe('b', 'up', 0)
+    // 一开始就断着的不算（没连上过）。
+    gate.observe('c', 'down', 0)
+    gate.observe('b', 'down', 2_000)
+    gate.observe('a', 'down', 1_000)
+    expect(gate.lost()).toEqual([
+      { key: 'a', since: 1_000 },
+      { key: 'b', since: 2_000 },
+    ])
+    // 窗口内恢复：声音还没补报连上，清单里也还在；窗口到了一起落。
+    gate.observe('a', 'up', 3_000)
+    expect(gate.lost().map((item) => item.key)).toEqual(['a', 'b'])
+    gate.due(1_000 + FLAP_WINDOW_MS)
+    expect(gate.lost().map((item) => item.key)).toEqual(['b'])
+    // 用户关掉了就忘掉。
+    gate.observe('b', 'gone', 20_000)
+    expect(gate.lost()).toEqual([])
+  })
 })
 
 /** 换掉 AudioContext：数一数起了几个振荡器（紧急警告一声是 3 个音符 × 3 层泛音 = 9 个，确认是 3 个）。 */
@@ -245,6 +267,36 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     net.setService({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
     vi.advanceTimersByTime(30_000)
     expect(audio.tones).toBe(9)
+    stop()
+  })
+
+  it('断线横幅的状态：服务断了，服务与数据源都进清单；恢复后清空、恢复次数加一；用户关掉断着的数据源清空但不算恢复', async () => {
+    const {
+      followConnectionSounds,
+      createConsoleController,
+      withServiceConnections,
+      createIncidentStore,
+      SERVICE_KEY,
+    } = await load()
+    const incidents = createIncidentStore()
+    const net = fakeConnections()
+    const controller = withServiceConnections(createConsoleController(memory()))
+    const stop = followConnectionSounds(controller, { ...net.deps, incidents })
+    expect(incidents.state).toEqual({ lost: [], recoveries: 0 })
+    vi.advanceTimersByTime(1_000)
+    const at = Date.now()
+    net.setService({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
+    expect(incidents.state.lost.map((item) => item.key).sort()).toEqual(['service:binance', SERVICE_KEY].sort())
+    expect(incidents.state.lost.every((item) => item.since === at)).toBe(true)
+    vi.advanceTimersByTime(30_000)
+    net.setService({ status: 'connected', version: '0.1.0', latencyMs: 5 })
+    expect(incidents.state).toEqual({ lost: [], recoveries: 2 })
+    // 行情通道断了只有数据源断；用户在连接窗里关掉它：清单空了，恢复次数不变。
+    vi.advanceTimersByTime(30_000)
+    net.setLink(false)
+    expect(incidents.state.lost.map((item) => item.key)).toEqual(['service:binance'])
+    controller.setConnection('service:binance', false)
+    expect(incidents.state).toEqual({ lost: [], recoveries: 2 })
     stop()
   })
 

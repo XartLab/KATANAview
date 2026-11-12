@@ -75,7 +75,12 @@ test('agent-external-read-asks-first', async ({ page }) => {
       .watchlist({ type: 'create', name: '新闻里的票' }),
   )
   expect(queued).toMatchObject({ ok: true, status: 'pending' })
-  await page.getByRole('button', { name: /待确认 1/ }).click()
+  // 新的待确认到了弹一条提示（#1803），「查看」打开顶栏「待确认 1」同一个窗；顶栏的按钮一直挂着。
+  await expect(page.getByRole('button', { name: /待确认 1/ })).toBeVisible()
+  const arrived = page.getByRole('region', { name: '提示' }).locator('.kc-toast', { hasText: '等你确认' })
+  await expect(arrived).toContainText('e2e：')
+  expect((await arrived.boundingBox())!.height).toBeGreaterThan(0)
+  await arrived.getByRole('button', { name: '查看' }).click()
   const card = page.getByRole('list', { name: '待确认' }).getByRole('listitem')
   await expect(card).toHaveCount(1)
   await expect(card.getByText('自选列表：create')).toBeVisible()

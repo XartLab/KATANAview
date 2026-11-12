@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createStore } from '@tanstack/react-store'
 import { openSourceIds } from '../connections/connection'
 import { describeSourceCard } from '../connections/connection-view'
 import { localService, type LocalServiceMonitor } from '../connections/local-service'
@@ -13,6 +14,8 @@ import type { ConsoleController } from './store'
 // 「正在连接…」这种中间态不算变化）；本机服务照顶栏的 LocalServiceMonitor（connected / disconnected）。
 // 只在「已连接 → 断开或出错」时响断开音、恢复时响连接音：打开页面时的第一次连上、用户自己在连接窗里关掉，都不响。
 // 去抖（FlapGate）：同一个连接 10 秒内来回抖，只报第一次变化；10 秒到了状态和报过的不一样，再补报一次（抖完停在断开就不再响，停在连上补一声连接音）。
+// 顶栏下的断线横幅（shell/IncidentBar，#1803）用同一份判断：报过断开、还没报恢复的连接就是「断了的」，跟断开音、连接音同起同落，
+// 横幅不会比声音多抖一次。清单在 connectionIncidents 里。
 
 /** 同一个连接这么久之内的抖动只响一次。 */
 export const FLAP_WINDOW_MS = 10_000
@@ -29,6 +32,9 @@ type Entry = {
   at: number
 }
 
+/** 报过断开、还没报恢复的一个连接；since 是报断开的时刻。 */
+export type LostConnection = { key: string; since: number }
+
 export type FlapGate = {
   /** 看到一个连接的状态：要报的话返回它（最多一条）。 */
   observe(key: string, phase: Phase, now: number): Announce[]
@@ -36,6 +42,8 @@ export type FlapGate = {
   due(now: number): Announce[]
   /** 下一次要补报检查的时刻；没有待补报的是 null。 */
   nextAt(): number | null
+  /** 报过断开、还没报恢复的连接，按断开先后。 */
+  lost(): LostConnection[]
 }
 
 /** 纯逻辑：不碰时钟、计时器和声音，时刻由调用方给。 */
@@ -70,6 +78,12 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
     due(now) {
       return [...entries].flatMap(([key, entry]) => settle(key, entry, now))
     },
+    lost() {
+      return [...entries]
+        .filter(([, entry]) => entry.announced === 'down')
+        .map(([key, entry]) => ({ key, since: entry.at }))
+        .sort((a, b) => a.since - b.since)
+    },
     nextAt() {
       let next: number | null = null
       for (const entry of entries.values()) {
@@ -82,7 +96,21 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
   }
 }
 
-const SERVICE_KEY = 'local-service'
+/** 本机服务在断线清单里的键（数据源用自己的 id）。 */
+export const SERVICE_KEY = 'local-service'
+
+/**
+ * 断线横幅读的状态：lost 是现在断着的连接；recoveries 每报一次恢复加一，横幅据此分清「都恢复了」和「断着的那个被用户关掉了」
+ * （后者 lost 也会变空，但不是恢复，不该说「已恢复」）。
+ */
+export type ConnectionIncidents = { lost: readonly LostConnection[]; recoveries: number }
+export type IncidentStore = ReturnType<typeof createIncidentStore>
+export const createIncidentStore = () => createStore<ConnectionIncidents>({ lost: [], recoveries: 0 })
+/** 应用里共用的那一份（main.tsx 启动的 followConnectionSounds 写，IncidentBar 读）。 */
+export const connectionIncidents = createIncidentStore()
+
+const sameLost = (a: readonly LostConnection[], b: readonly LostConnection[]) =>
+  a.length === b.length && a.every((item, index) => item.key === b[index].key && item.since === b[index].since)
 
 /** 一个数据源的卡片灯换成连接的状态：绿灯是连上，黄、红是断开或出错，其余是中间态。 */
 function sourcePhase(source: DataSource, on: boolean, monitor: LocalServiceMonitor, link: ServiceLinkState): Phase {
@@ -100,6 +128,7 @@ export type ConnectionSoundDeps = {
   play?: (event: SoundEventId) => void
   now?: () => number
   windowMs?: number
+  incidents?: IncidentStore
 }
 
 /**
@@ -112,6 +141,7 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
   const sources = deps.sources ?? serviceSources
   const play = deps.play ?? playEvent
   const now = deps.now ?? Date.now
+  const incidents = deps.incidents ?? connectionIncidents
   const gate = createFlapGate(deps.windowMs)
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -123,6 +153,12 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
       } else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
     }
     for (const event of events) play(event)
+    // 第一次连上不报，所以报出来的「连上」都是恢复。
+    const recovered = items.filter((item) => item.phase === 'up').length
+    const lost = gate.lost()
+    const before = incidents.state
+    if (recovered === 0 && sameLost(lost, before.lost)) return
+    incidents.setState(() => ({ lost, recoveries: before.recoveries + recovered }))
   }
   const schedule = () => {
     clearTimeout(timer)
@@ -162,5 +198,7 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
   return () => {
     clearTimeout(timer)
     for (const stop of stops) stop()
+    // 不看了就不再说谁断着（不算恢复，recoveries 不变）。
+    if (incidents.state.lost.length > 0) incidents.setState((state) => ({ ...state, lost: [] }))
   }
 }

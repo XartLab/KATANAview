@@ -112,4 +112,24 @@ test('账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 →
   const rows = accounts.getByRole('row').filter({ has: page.getByRole('gridcell') })
   await expect(rows).toHaveCount(1, { timeout: 20_000 })
   await expect(rows.first().locator('.kc-acc-badge')).toHaveText('模拟')
+
+  // 外部下单（#405）：账户里出现不是 KATANA 下的委托，弹一条提示。它一直留着（#1803：可能是盗用或误操作，要人核对），
+  // 「已连上」照「设置 › 告警」的默认 10 秒收起；「查看」打开连接窗（账户概览里列着外部下单）。
+  fake!.account.placeOrder({
+    ordId: 'EXT-1',
+    instId: 'BTC-USDT',
+    side: 'buy',
+    ordType: 'limit',
+    px: '59000',
+    sz: '1',
+    tag: '',
+  })
+  const toasts = page.getByRole('region', { name: '提示' })
+  const external = toasts.locator('.kc-toast', { hasText: '外部下单' })
+  await expect(external).toContainText('BTC-USDT 买 1 @59000', { timeout: 20_000 })
+  await page.waitForTimeout(11_000)
+  await expect(toasts.locator('.kc-toast', { hasText: '已连上 OKX 模拟盘' })).toHaveCount(0)
+  await expect(external).toBeVisible()
+  await external.getByRole('button', { name: '查看' }).click()
+  await expect(page.locator('[role="dialog"]:not(.kc-toast)')).toBeVisible()
 })
