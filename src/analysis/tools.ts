@@ -39,6 +39,12 @@ import {
   cnConceptMap,
   cnDragonTigerSeats,
   cnBigOrders,
+  cnFundFlow,
+  cnStockFlow,
+  cnPopularity,
+  cnSoaring,
+  cnIntraday,
+  cnNews,
 } from './cn-tools'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
 import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
@@ -811,6 +817,12 @@ const CN_TOOL_DEFINITIONS: Record<string, () => AnalysisDefinition> = {
   'cn-concept-map': perLocale(cnConceptMap),
   'cn-dragon-tiger-seats': perLocale(cnDragonTigerSeats),
   'cn-big-orders': perLocale(cnBigOrders),
+  'cn-fund-flow': perLocale(cnFundFlow),
+  'cn-stock-flow': perLocale(cnStockFlow),
+  'cn-popularity': perLocale(cnPopularity),
+  'cn-soaring': perLocale(cnSoaring),
+  'cn-intraday': perLocale(cnIntraday),
+  'cn-news': perLocale(cnNews),
 }
 
 // 还没接数据源的 A 股模块（cn-pending.ts）：名字与说明按当前语言取，定义按语言各造一份。
@@ -1263,6 +1275,78 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
     get definition() {
       return CN_TOOL_DEFINITIONS['cn-big-orders']()
+    },
+  },
+  {
+    id: 'cn-fund-flow',
+    get name() {
+      return t`资金流向`
+    },
+    get description() {
+      return t`行业与概念板块的资金净流入排行，净流入最多的在上、净流出最多的在下，带领涨股，点一行联动到领涨股`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-fund-flow']()
+    },
+  },
+  {
+    id: 'cn-stock-flow',
+    get name() {
+      return t`个股资金`
+    },
+    get description() {
+      return t`主力资金净流入或净流出最多的票，带主力占比、涨跌幅与成交额，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-stock-flow']()
+    },
+  },
+  {
+    id: 'cn-popularity',
+    get name() {
+      return t`人气榜`
+    },
+    get description() {
+      return t`一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-popularity']()
+    },
+  },
+  {
+    id: 'cn-soaring',
+    get name() {
+      return t`飙升榜`
+    },
+    get description() {
+      return t`一小时里热度升得最快的票，带标签、概念与涨跌幅，点一行联动`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-soaring']()
+    },
+  },
+  {
+    id: 'cn-intraday',
+    get name() {
+      return t`分时`
+    },
+    get description() {
+      return t`上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-intraday']()
+    },
+  },
+  {
+    id: 'cn-news',
+    get name() {
+      return t`大盘直播`
+    },
+    get description() {
+      return t`7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-news']()
     },
   },
   economicCalendarTool,

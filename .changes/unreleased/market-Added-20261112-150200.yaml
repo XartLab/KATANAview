@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Five more A-share standard datasets.** `cn.fundFlow` (sector net fund inflow by industry or concept), `cn.stockFlow` (stocks with the largest main-force net inflow or outflow), `cn.hotStocks` (one-hour popularity and soaring lists), `cn.intraday` (minute line of a symbol, or of the main indices, with the previous day's cumulative turnover at the same minute) and `cn.news` (24/7 market news). Each comes with its parameters and fields, like the existing `cn.*` datasets, and is listed in `CN_DATASETS`."
+time: 2026-11-12T15:02:00Z

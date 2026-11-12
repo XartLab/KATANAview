@@ -12,7 +12,8 @@ import { APP_ORIGIN } from './local-service-support'
 
 // 「综合看盘」模板（#782 起头，#1801 照复盘吧看盘工作台补齐）：整个应用连一个真的服务进程，A 股连接器指向本机的假上游（dev/fake-ashare.ts）。
 // 走的是用户的路：「新建 › 从模板新建 › A 股 · 盘中盯盘 › 综合看盘」，得到一块看板，再从格子里连上 A 股公开数据（一个面板里的组件网格，十格叠着页签，共十四个模块），
-// 十格都在一屏里；假上游给得出数的几格（状态条的指数、指数表、题材热点、最新涨停）有数；放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
+// 十格都在一屏里；假上游给得出数的几格（状态条的指数、指数表、题材热点、最新涨停，#1801 接上的资金流向、人气榜、大盘直播、分时）有数；
+// 放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
 // 假上游只证明我们按这些接口取、按这些字段画；真的东方财富、同花顺、腾讯没有测（沙箱连不上，未验证）。
 
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
@@ -101,6 +102,9 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await openWithService(page, await startService())
+  // 涨平跌家数要取不到（下面断言「取不到是一条短横」）：假上游在交易日 09:25 之后其实给得出涨跌分布与家数，
+  // 以前靠东方财富一个请求口排队慢、断言时还没回来才过；#1801 分开请求口后它回得快，所以直接让家数的接口（ulist.np）失败。
+  upstream!.fail('emulist', 502)
 
   // 新建 › 从模板新建 › A 股 · 盘中盯盘 › 综合看盘。
   await page.getByRole('button', { name: '新建' }).click()
@@ -178,28 +182,99 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   await expect(limitUps.nth(1).locator('.kc-an-feed-type')).toHaveText('2/2')
   const twoLines = (await limitUps.first().boundingBox())!
   expect(twoLines.height).toBeGreaterThan(40)
-  // 还没接数据源的格照实写缺什么，不放样本数据：资金流向这个页签写「未接数据源」和要接哪家。
+  // 资金流向（#1801 接上新浪资金流向）：假新浪给三个行业，按净流入从多到少；第一行净流入最多、领涨股茅台，最后一行是净流出。
   await tile('题材热点').getByRole('tab', { name: '资金流向' }).click()
   const fundFlow = tile('资金流向')
-  await expect(fundFlow.getByText('未接数据源')).toBeVisible()
-  await expect(fundFlow.getByText(/东方财富板块资金流/)).toBeVisible()
-  await expect(fundFlow.locator('tbody tr')).toHaveCount(0)
-  await fundFlow.getByRole('tab', { name: '题材热点' }).click()
+  const flowRows = fundFlow.locator('tbody tr')
+  await expect(flowRows).toHaveCount(3, { timeout: 30_000 })
+  await expect(flowRows.first().locator('td').first()).toHaveText('Fake industry new_fake1')
+  await expect(flowRows.first().locator('td').last()).toHaveText('贵州茅台')
+  await expect(flowRows.last().locator('td').first()).toHaveText('Fake industry new_fake3')
+  await expect(fundFlow.getByText('未接数据源')).toHaveCount(0)
+  // 人气榜（同花顺热榜）：按名次，第一名宁德时代带「2 days 2 boards」标签和两个概念。
+  await fundFlow.getByRole('tab', { name: '人气榜' }).click()
+  const popularRows = tile('人气榜').locator('tbody tr')
+  await expect(popularRows).toHaveCount(3, { timeout: 30_000 })
+  await expect(popularRows.first().locator('td').nth(0)).toHaveText('1')
+  await expect(popularRows.first().locator('td').nth(1)).toHaveText('宁德时代')
+  await expect(popularRows.first().locator('td').nth(3)).toHaveText('2 days 2 boards')
+  await expect(popularRows.first().locator('td').nth(4)).toHaveText('Fake concept X、Fake concept Y')
+  await tile('人气榜').getByRole('tab', { name: '题材热点' }).click()
   await expect(tile('题材热点')).toBeVisible()
+  // 大盘直播（东方财富快讯）：新的在上面；标红的那条写「重要」，第二行是去掉重复标题的正文。
+  await tile('最新涨停').getByRole('tab', { name: '大盘直播' }).click()
+  const news = tile('大盘直播').locator('.kc-an-feed > li')
+  await expect(news).toHaveCount(3, { timeout: 30_000 })
+  await expect(news.locator('.kc-an-feed-name')).toHaveText(['Fake headline 3', 'Fake headline 2', 'Fake headline 1'])
+  await expect(news.nth(1).locator('.kc-an-feed-type')).toHaveText('重要')
+  await expect(news.nth(1).locator('.kc-an-feed-detail')).toHaveText('Fake body text 2.')
+  await expect(news.first().locator('.kc-an-feed-type')).toHaveText('')
+  await tile('大盘直播').getByRole('tab', { name: '最新涨停' }).click()
+  // 分时（腾讯分时）：四个指数的涨跌画在一张图上，四条线都有点；下面两市累计成交额今天的线在昨天的上面（假上游今天放量两成）。
+  await tile('A 股指数').getByRole('tab', { name: '分时' }).click()
+  const charts = tile('分时').locator('.kc-an-series')
+  await expect(charts).toHaveCount(2, { timeout: 30_000 })
+  await expect(charts.first().locator('.kc-an-series-legend li')).toHaveText(['上证', '深成', '创业板', '科创 50'])
+  await expect(charts.first().locator('.kc-an-hist-axis span').first()).toHaveText('09:30')
+  const lines = charts.first().locator('polyline')
+  await expect(lines).toHaveCount(4)
+  for (const line of await lines.all())
+    expect(((await line.getAttribute('points')) ?? '').split(' ').length).toBeGreaterThan(1)
+  await expect(charts.nth(1).locator('.kc-an-series-legend li')).toHaveText(['今天', '昨天'])
+  const lastY = async (index: number) =>
+    Number(
+      (await charts.nth(1).locator('polyline').nth(index).getAttribute('points'))!.split(' ').at(-1)!.split(',')[1],
+    )
+  // SVG 的 y 往下长：今天的线更高，y 更小。
+  expect(await lastY(0)).toBeLessThan(await lastY(1))
+  await tile('分时').getByRole('tab', { name: 'A 股指数' }).click()
+  await expect(tile('A 股指数')).toBeVisible()
   // 没验证的（涨跌家数、涨停炸板跌停、情绪、连板梯队、异动）：假上游只给固定某一天的涨停池与涨跌分布、不给异动接口，
   // 在整个应用里（服务按真实的今天取）出不了数，这里只断言它们在、没有报「没有数据集」。连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
   if (process.env.ASHARE_SCREEN_SHOT) await page.screenshot({ path: process.env.ASHARE_SCREEN_SHOT })
 
+  // 一张看板只有一种空态（#1801）：取不到数的格，正文藏起来，格子正中一块铭牌「未接到数据」、原因、数据集编号。
+  // 连板梯队：假上游的涨停池是固定某一天的，服务按今天取，返回为空或报错（看跑测试的钟点），两种都是这块铭牌。
+  // 断言用户看得到它：有大小、在格子里、在它的中点上取到的就是它（没被别的东西盖住），正文的表确实藏了。
+  const ladder = tile('连板梯队')
+  const plate = ladder.locator('.kc-board-idle-plate')
+  await expect(plate).toBeVisible({ timeout: 30_000 })
+  await expect(plate.locator('b')).toHaveText('未接到数据')
+  await expect(plate.locator('.kc-board-idle-reason')).toHaveText(/^(返回为空|报错：.+|取数中|超时：10 秒没有回应)$/)
+  await expect(plate.locator('code')).toHaveText(/^cn\./)
+  await expect(plate).toHaveCSS('opacity', '1')
+  const plateBox = (await plate.boundingBox())!
+  const ladderBox = (await ladder.boundingBox())!
+  expect(plateBox.width).toBeGreaterThan(80)
+  expect(plateBox.height).toBeGreaterThan(30)
+  expect(plateBox.x).toBeGreaterThan(ladderBox.x)
+  expect(plateBox.x + plateBox.width).toBeLessThan(ladderBox.x + ladderBox.width)
+  const onTop = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('.kc-board-idle-plate') !== null,
+    { x: plateBox.x + plateBox.width / 2, y: plateBox.y + plateBox.height / 2 },
+  )
+  expect(onTop).toBe(true)
+  await expect(ladder.locator('.kc-an')).toHaveCSS('visibility', 'hidden')
+  // 取到数的格不盖铭牌。
+  await expect(tile('A 股指数').locator('.kc-board-idle-plate')).toHaveCount(0)
+  // 文头的交易日是真的日子（A 股数据的 asOf 按上海时区折成日期），不写「最近交易日」这类字。
+  const fields = board.locator('.kc-board-fields')
+  await expect(fields.getByText('交易日', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText(
+    /^\d{4}-\d{2}-\d{2}$/,
+  )
+  await expect(fields).not.toContainText('最近交易日')
+
   // 三层的层级，看得见的：
-  // 1 状态条在最上面占满一行，不带格头，数是这块看板里最大的字（16px），名字是 11px 的小字。
+  // 1 状态条在网格的最上面占满一行（上面是看板的文头），不带格头，数是这块看板里最大的字（16px），名字是 11px 的小字。
   const stripBox = (await strip.boundingBox())!
   const boardBox = (await board.boundingBox())!
-  expect(Math.round(stripBox.y)).toBe(Math.round(boardBox.y))
-  expect(stripBox.width).toBeGreaterThan(boardBox.width - 2)
+  const gridBox = (await board.locator('.kc-board-grid').boundingBox())!
+  expect(Math.round(stripBox.y)).toBe(Math.round(gridBox.y))
+  expect(stripBox.width).toBeGreaterThan(gridBox.width - 2)
   await expect(strip.locator('.kc-board-tile-head')).toBeHidden()
   await expect(strip.locator('.kc-an-headline').first()).toHaveCSS('font-size', '16px')
   await expect(strip.locator('.kc-an-text').first()).toHaveCSS('font-size', '11px')
-  // 状态条上取不到的数是一条短横，不是 0：涨平跌家数假上游在今天给不出。
+  // 状态条上取不到的数是一条短横，不是 0：涨平跌家数的接口在这个用例里失败（见开头）。
   // 取不到有两种：数据集给了空（写「—」），或者说了原因（09:25 集合竞价出结果之前池子还没有数据）。状态条上两种都只占一条短横的宽度，
   // 原因不摊开（放大这一格才看得到）。哪一种取决于跑测试的钟点，所以两种都认。
   const breadthValues = await strip

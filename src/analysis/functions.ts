@@ -430,11 +430,12 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
       function load() {
-        const done = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null })
+        const done = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null }, dataset)
         provider!
           .query(dataset, params, controller.signal)
           .then((table) => {
-            done?.()
+            // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
+            done?.({ rows: table.rows.length, asOf: table.asOf })
             if (controller.signal.aborted) return
             // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
             const rows = registerSources(
@@ -448,9 +449,14 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             again()
           })
           .catch((error: unknown) => {
-            done?.()
-            if (controller.signal.aborted) return
             const reason = reasonText(error)
+            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
+            done?.(
+              last
+                ? { rows: last.result.rows.length, error: reason, asOf: last.result.asOf }
+                : { rows: 0, error: reason },
+            )
+            if (controller.signal.aborted) return
             const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
             const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
             setValue(out, value)

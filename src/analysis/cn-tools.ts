@@ -678,3 +678,180 @@ export const cnDragonTigerSeats = (): AnalysisDefinition => ({
 /** 大单异动：盘口异动里的成交量类（大笔买入卖出、有大买盘大卖盘），新的在上面。 */
 export const cnBigOrders = (): AnalysisDefinition =>
   changesFeed(t`大单异动`, ['large_buy', 'big_buy_order', 'large_sell', 'big_sell_order'])
+
+// ---- 接上数据源的复盘吧模块（#1801）：资金流向、个股资金、人气榜、飙升榜、分时、大盘直播。原先是 cn-pending.ts 里的占位，编号不变。----
+
+/**
+ * 资金流向：行业与概念切换，按净流入从多到少，净流入画以 0 为中线的正负条，净流入最多的在上、净流出最多的在下（复盘吧「资金流向」）。
+ * 板块是新浪的分法，跟板块排行（东方财富）的名字对不上，所以点一行联动到领涨股，不联动板块。
+ */
+export const cnFundFlow = (): AnalysisDefinition => ({
+  title: t`资金流向`,
+  dataModel: { params: { type: 'industry' } },
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['type', 'list'] },
+    {
+      id: 'type',
+      component: 'Select',
+      label: t`板块`,
+      value: { path: '/params/type' },
+      options: [
+        { value: 'industry', label: t`行业` },
+        { value: 'concept', label: t`概念` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'Table',
+      link: 'leaderSymbol',
+      rows: query('cn.fundFlow', { type: { path: '/params/type' } }),
+      sortBy: 'netInflow',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`板块`, format: 'text' },
+        { key: 'netInflow', label: t`净流入`, format: 'compact', item: 'centerBar' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'leader', label: t`领涨股`, format: 'text' },
+      ],
+    },
+  ],
+})
+
+/** 个股资金：主力净流入或净流出最多的票（复盘吧「个股资金」；上游只有当天的，3 日、5 日排行没有）。点一行联动到这只票。 */
+export const cnStockFlow = (): AnalysisDefinition => ({
+  title: t`个股资金`,
+  dataModel: { params: { side: 'inflow' } },
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['side', 'list'] },
+    {
+      id: 'side',
+      component: 'Select',
+      label: t`方向`,
+      value: { path: '/params/side' },
+      options: [
+        { value: 'inflow', label: t`主力净流入` },
+        { value: 'outflow', label: t`主力净流出` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.stockFlow', { side: { path: '/params/side' } }),
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'mainNetInflow', label: t`主力净流入`, format: 'compact', item: 'centerBar' },
+        { key: 'mainNetRatio', label: t`主力占比`, format: 'percent' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'amount', label: t`成交额`, format: 'compact', signed: false },
+      ],
+    },
+  ],
+})
+
+/** 人气榜与飙升榜：同花顺热榜的一小时榜，按名次；标签是几天几板，概念是上游给的标签。点一行联动到这只票。 */
+const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinition => ({
+  title,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.hotStocks', { list }),
+      columns: [
+        { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'tag', label: t`标签`, format: 'text' },
+        { key: 'concepts', label: t`概念`, format: 'text' },
+      ],
+    },
+  ],
+})
+export const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
+export const cnSoaring = (): AnalysisDefinition => hotList(t`飙升榜`, 'soaring')
+
+const intraday = query('cn.intraday')
+/** 分时里的一个指数：品种编号里的点换成下划线当列名（pivot 出的列名，点在表达式里会被当成取属性）。 */
+const INTRADAY_LINES = [
+  { key: '000001_XSHG', label: () => t`上证` },
+  { key: '399001_XSHE', label: () => t`深成` },
+  { key: '399006_XSHE', label: () => t`创业板` },
+  { key: '000688_XSHG', label: () => t`科创 50` },
+]
+
+/**
+ * 分时（复盘吧看盘工作台「分时」）：四个指数的分时涨跌画在同一张图上（同一个单位，比四个小图更好比强弱），
+ * 下面是两市累计成交额的今天对昨天同一时刻（沪市综指加深证综指，同涨跌家数的口径），看放量还是缩量。
+ */
+export const cnIntraday = (): AnalysisDefinition => ({
+  title: t`分时`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['lines', 'amount'] },
+    {
+      id: 'lines',
+      component: 'Series',
+      label: t`分时涨跌`,
+      rows: {
+        call: 'transform',
+        args: {
+          input: intraday,
+          steps: [
+            { filter: "datum.symbol !== '399106.XSHE'" },
+            { calculate: "replace(datum.symbol, '.', '_')", as: 'key' },
+            { pivot: 'key', value: 'changePercent', groupby: ['time', 'clock'] },
+          ],
+        },
+      },
+      xField: 'clock',
+      series: INTRADAY_LINES.map((line) => ({ field: line.key, label: line.label() })),
+      format: 'percent',
+    },
+    {
+      id: 'amount',
+      component: 'Series',
+      label: t`两市累计成交额：今天对昨天`,
+      rows: {
+        call: 'transform',
+        args: {
+          input: intraday,
+          steps: [
+            { filter: "datum.symbol === '000001.XSHG' || datum.symbol === '399106.XSHE'" },
+            {
+              aggregate: [
+                { op: 'sum', field: 'cumAmount', as: 'today' },
+                { op: 'sum', field: 'prevCumAmount', as: 'yesterday' },
+              ],
+              groupby: ['time', 'clock'],
+            },
+          ],
+        },
+      },
+      xField: 'clock',
+      series: [
+        { field: 'today', label: t`今天` },
+        { field: 'yesterday', label: t`昨天` },
+      ],
+      format: 'compact',
+    },
+  ],
+})
+
+/** 大盘直播：东方财富 7×24 快讯，新的在上面；第二行是正文，标红的重点写「重要」。 */
+export const cnNews = (): AnalysisDefinition => ({
+  title: t`大盘直播`,
+  components: [
+    {
+      id: 'root',
+      component: 'Feed',
+      rows: query('cn.news'),
+      timeField: 'time',
+      nameField: 'title',
+      typeField: 'important',
+      map: { true: t`重要`, false: '' },
+      detailField: 'summary',
+      keyField: 'id',
+      limit: 50,
+    },
+  ],
+})

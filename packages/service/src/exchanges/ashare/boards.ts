@@ -201,12 +201,18 @@ export type BoardsOptions = {
   now?: () => number
 }
 
-export function createBoards(provider: Provider, options: BoardsOptions = {}) {
+/**
+ * 两个请求口（index.ts）：topic 是 push2ex（涨跌分布），quote 是 push2 一族（clist、ulist.np）。两族从同一台机器上表现不同
+ * （2026-11-12 境外出口实测：push2ex 约 0.4 秒都回，push2 一族连接超时、502、断开），分开排队与熔断，一族坏了不拖累另一族。
+ */
+export type BoardsProviders = { topic: Provider; quote: Provider }
+
+export function createBoards(providers: BoardsProviders, options: BoardsOptions = {}) {
   const now = options.now ?? Date.now
   const topicUrl = options.topicUrl ?? EASTMONEY_TOPIC_URL
   const clistUrl = options.clistUrl ?? EASTMONEY_CLIST_URL
   const ulistUrl = options.ulistUrl ?? EASTMONEY_ULIST_URL
-  const get = <T>(url: string, parse: (payload: unknown) => T, signal?: AbortSignal) =>
+  const get = <T>(provider: Provider, url: string, parse: (payload: unknown) => T, signal?: AbortSignal) =>
     provider.request(url, (body) => parse(decodeJson(body)), { signal, headers: HEADERS })
 
   return {
@@ -228,7 +234,7 @@ export function createBoards(provider: Provider, options: BoardsOptions = {}) {
           pz: String(PAGE_SIZE),
           fields: config.fields,
         })
-        const result = await get(`${clistUrl}?${query.toString()}`, parseBoardsPage, signal)
+        const result = await get(providers.quote, `${clistUrl}?${query.toString()}`, parseBoardsPage, signal)
         if (result.items.length === 0) break
         total = result.total
         items.push(...result.items)
@@ -256,6 +262,7 @@ export function createBoards(provider: Provider, options: BoardsOptions = {}) {
       const date = tradeDate(today, now())
       const query = new URLSearchParams({ ut: EM_PUSH_TOKEN, dpt: 'wz.ztzt' })
       const fenbu = await get(
+        providers.topic,
         `${topicUrl}/getTopicZDFenBu?${query.toString()}`,
         (payload) => parseFenbu(date, payload),
         signal,
@@ -263,6 +270,7 @@ export function createBoards(provider: Provider, options: BoardsOptions = {}) {
       if (fenbu.kind === 'otherDay')
         throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，今天的还没有`)
       const counts = await get(
+        providers.quote,
         `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
         parseUlist,
         signal,

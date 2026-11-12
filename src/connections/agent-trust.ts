@@ -38,6 +38,14 @@ export const DATASET_TRUST = {
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
+  // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。
+  'cn.fundFlow': { trust: 'platform', name: msg`板块资金流向` },
+  'cn.stockFlow': { trust: 'platform', name: msg`个股资金流向` },
+  // 人气榜的标签与概念是同花顺写的文字（「3天2板」、概念名），同涨停原因按外部内容算。
+  'cn.hotStocks': { trust: 'external', name: msg`人气榜` },
+  'cn.intraday': { trust: 'platform', name: msg`分时` },
+  // 快讯的标题与正文是东方财富写的新闻原文，里面的话可能夹带指令。
+  'cn.news': { trust: 'external', name: msg`财经快讯` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

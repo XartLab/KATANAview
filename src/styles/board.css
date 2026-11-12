@@ -5,24 +5,189 @@
    2026-11-11 量自其文档截图），格头 26px 一行。 */
 .kc-board {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   background: var(--bg-000);
+}
+/* 外框四角的方点（终端方言，docs/design/board-visual-language.md）：标出这一张单的外框（文头到页脚）；盖在格子上、不挡鼠标，
+   放大的格与组件库盖住它。 */
+.kc-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--corner-marks);
+  pointer-events: none;
+}
+/* 文头（BoardHead）：发文机构、组、反白的单名；右边单号、交易日、时刻。一行 28px，底下一条细线。 */
+.kc-board-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: 28px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  box-shadow: inset 0 -1px 0 var(--line-200);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  white-space: nowrap;
+}
+/* 机构的记号：母题（45° 斜切）的一块方牌，中间一道模版断口；只是这张单的记号，不是任何作品的徽记。 */
+.kc-board-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(90deg, var(--ink-100) 0 5px, transparent 5px 7px, var(--ink-100) 7px);
+  clip-path: var(--chamfer-tr-4);
+}
+.kc-board-org {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-board-dept::before {
+  content: '/';
+  margin-right: var(--space-3);
+  color: var(--ink-400);
+}
+/* 单名：反白的条（浅底深字，照原文 §7 的 reversed information bar），右上切一个小角。 */
+.kc-board-title {
+  height: 18px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  background: var(--ink-100);
+  color: var(--bg-000);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 18px;
+  clip-path: var(--chamfer-tr-4);
+}
+.kc-board-fields {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0 0 0 auto;
+}
+.kc-board-fields > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-dense);
+}
+.kc-board-fields dd {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+  letter-spacing: var(--text-micro-tracking);
+}
+/* 页脚（BoardFoot）：左边「来源」一行小字，右边色标。 */
+.kc-board-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: 20px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--line-200);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  white-space: nowrap;
+}
+.kc-board-sources {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-board-sources i {
+  margin-right: var(--space-2);
+  color: var(--ink-300);
+  font-style: normal;
+}
+.kc-board-swatch {
+  display: flex;
+  flex: none;
+  gap: var(--space-hair);
+  margin-left: auto;
+}
+.kc-board-swatch i {
+  width: 12px;
+  height: 4px;
+}
+.kc-board-swatch .is-accent {
+  background: var(--signal-orange);
+}
+.kc-board-swatch .is-up {
+  background: var(--pnl-up);
+}
+.kc-board-swatch .is-down {
+  background: var(--pnl-down);
+}
+.kc-board-swatch .is-warn {
+  background: var(--signal-amber);
 }
 /* 连续的台面（用户 2026-11-11「先重做总览层级」）：格子不再各是一个带圆角的盒子、中间隔着缝，而是一整块台面用细线分格。
    线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
 .kc-board-grid {
   position: relative;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
-  background: var(--bg-100);
+  /* 三层深度的下两层：最底是左上来的一点暖光（ambient），不是一整片死灰；上面一层点网。最上面是格子的细线、铭牌与字。 */
+  background: var(--dot-screen), var(--ambient), var(--bg-100);
+}
+/* 编辑布局时在格点上打点：点距是一列宽、一行高（BoardBody 写的 --board-col / --board-row），拖格子时看得见往哪一格落。 */
+.kc-board.is-edit .kc-board-grid {
+  background:
+    radial-gradient(circle, var(--ink-300) 1px, transparent 1.5px) calc(var(--board-col) / -2)
+      calc(var(--board-row) / -2) / var(--board-col) var(--board-row),
+    var(--ambient),
+    var(--bg-100);
 }
 /* 网格里的一格（react-grid-layout 给它定位置与大小），里面的 .kc-board-tile 铺满它。 */
 .kc-board-cell {
   min-width: 0;
   min-height: 0;
 }
+/* 对位十字：落在每格右下角，也就是分格细线的交点上（网格的交点）。看板外沿上的那一半被网格裁掉。 */
+.kc-board-cell::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  background: var(--reg-cross);
+  pointer-events: none;
+}
+/* 角括号（取景）：指到、焦点进来、放大的那一格，四角的 L 形从外侧 4px 收到格边上，像锁定目标；一屏只有这一组。
+   照 gamefeel.md §8「取景框」与 signature.md 的角括号；收拢用 out-strong，是界面自己的反馈，不碰数。 */
+.kc-board-cell::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: 2;
+  background: var(--bracket);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    inset 160ms var(--ease-out-strong),
+    opacity 120ms var(--ease-out);
+}
+.kc-board:not(.is-edit) .kc-board-cell:hover::before,
+.kc-board:not(.is-edit) .kc-board-cell:focus-within::before {
+  inset: 0;
+  opacity: 1;
+}
+.kc-board-cell.is-max::before,
+.kc-board-cell:has(> .is-strip)::before {
+  display: none;
+}
 .kc-board-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -87,27 +252,68 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 24px;
-  padding: 0 4px 0 8px;
-  color: var(--ink-300);
+  padding: 0 var(--space-1) 0 var(--space-dense);
+  /* 头下面一条细线，像文件的栏目线；当前页签的强调色短条压在这条线上。 */
+  box-shadow: inset 0 -1px 0 var(--line-100);
+  color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
   white-space: nowrap;
+  container: board-head / inline-size;
 }
-/* 格头分主次：普通格是小一号的灰字；主区（板块、梯队）用正文的字号与字重，名字前面有一道强调色的短线。 */
+/* 铭牌：反白的小条（浅底深字），格号与工具编号，等宽小字，右上切一个小角（全界面只切这一个角）。 */
+.kc-board-tile-plate {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-dense);
+  height: 16px;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  background: var(--ink-200);
+  color: var(--bg-000);
+  font: var(--text-num-sm) var(--font-mono);
+  letter-spacing: var(--text-micro-tracking);
+  clip-path: var(--chamfer-tr-4);
+  transition: background-color 120ms var(--ease-out);
+}
+.kc-board-tile-index {
+  font-weight: 600;
+}
+.kc-board-tile-code {
+  padding-left: var(--space-dense);
+  box-shadow: inset 1px 0 0 var(--ink-400);
+  letter-spacing: var(--text-tag-tracking);
+  text-transform: uppercase;
+}
+/* 指到、焦点进来、放大的那一格，铭牌亮成强调色：强调色只标「当前」。 */
+.kc-board:not(.is-edit) .kc-board-tile:hover .kc-board-tile-plate,
+.kc-board:not(.is-edit) .kc-board-tile:focus-within .kc-board-tile-plate,
+.kc-board-tile.is-max .kc-board-tile-plate {
+  background: var(--signal-orange);
+}
+/* 格头窄了工具编号整个不写（半截编号读不出来）：叠了页签的格页签先占地方。 */
+@container board-head (max-width: 460px) {
+  .kc-board-tile-head:has(.kc-board-tabs) .kc-board-tile-code {
+    display: none;
+  }
+}
+@container board-head (max-width: 240px) {
+  .kc-board-tile-code {
+    display: none;
+  }
+}
+
+/* 格头分主次（用户 2026-11-11「先重做总览层级」）：普通格是小一号的灰字；主区（板块、梯队）是正文字号的白字加粗，
+   头的左边一道 2px 的墨色短条（墨色标一个栏目，强调色只标当前）。 */
 .kc-board-tile.is-main > .kc-board-tile-head {
   height: 28px;
-  color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
-}
-.kc-board-tile.is-main .kc-board-tile-title::before {
-  content: '';
-  display: inline-block;
-  width: 2px;
-  height: 10px;
-  margin-right: 6px;
-  background: var(--signal-orange);
-  vertical-align: -1px;
+  box-shadow:
+    inset 2px 0 0 var(--ink-200),
+    inset 0 -1px 0 var(--line-100);
+  color: var(--ink-100);
 }
 /* 状态条：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行。 */
 .kc-board:not(.is-edit) .kc-board-tile.is-strip:not(.is-max) > .kc-board-tile-head {
@@ -120,6 +326,8 @@
   cursor: grab;
 }
 .kc-board-tile-title {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -129,34 +337,52 @@
 }
 .kc-board-tabs {
   display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
   gap: 2px;
   min-width: 0;
-  margin-left: -4px;
+  margin-left: -6px;
   overflow: hidden;
 }
+/* 页签照 TradingView 的交互（点了就切），样子是终端方言：灰字，当前的那个是白字，底边一条 2px 的强调色短条。 */
 .kc-board-tab {
-  height: 20px;
+  position: relative;
+  flex: none;
+  height: 100%;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: none;
   color: var(--ink-300);
   font: inherit;
+  letter-spacing: inherit;
   cursor: pointer;
 }
 .kc-board-tab:hover {
   color: var(--ink-100);
 }
 .kc-board-tab.is-on {
-  background: var(--bg-300);
   color: var(--ink-100);
   font-weight: 600;
+}
+.kc-board-tab.is-on::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  left: 6px;
+  height: 2px;
+  background: var(--signal-orange);
+}
+.kc-board-tab:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
 }
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
 .kc-board-ctls {
   display: flex;
+  flex: none;
   gap: 2px;
-  margin-left: auto;
   opacity: 0;
   transition: opacity 120ms var(--ease-out);
 }
@@ -173,7 +399,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: none;
   color: var(--ink-300);
   cursor: pointer;
@@ -192,7 +418,128 @@
   min-height: 0;
   overflow: hidden;
 }
-/* 组件库：靠右的一条，盖在网格上。 */
+/* 一张看板上只有一种空态（#1801，用户 2026-11-12 定）：一块铭牌放在格子正中，空的地方铺一层点网。
+   - 整格没数（BoardTile 按 tile-status.ts 判断：在取、超时、返回为空、报错）：正文藏起来（输入控件留着，好换个筛选再看），
+     铭牌第一行「未接到数据」，第二行原因，第三行数据集编号；超时与报错的在铭牌里放「重试」。
+   - 还没接数据源的模块（cn-pending.ts）：它的正文本身就是两句话，直接排成同一块铭牌，左边一道灰斜纹（施工中）。
+   铭牌左边的短条：在取时是强调色（「当前在发生」），报错与超时是琥珀（提示色只标在它报告的那件事上），其余是墨色。
+   在取的铭牌 500ms 后才出（照加载态的闸门 ui/loading-gate.ts：快的取数不闪一下）。 */
+.kc-board-tile.is-idle .kc-board-tile-body,
+.kc-board-tile.is-pending .kc-board-tile-body {
+  background: var(--dot-screen);
+}
+.kc-board-tile.is-idle .kc-an {
+  visibility: hidden;
+}
+.kc-board-tile.is-idle .kc-an :is(.kc-an-pills, .kc-an-field) {
+  visibility: visible;
+}
+.kc-board-idle {
+  position: absolute;
+  inset: 24px 0 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.kc-board-tile.is-main .kc-board-idle {
+  top: 28px;
+}
+.kc-board-idle-plate,
+.kc-board-tile.is-pending .kc-an-view > .kc-an-stack.is-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-hair);
+  max-width: calc(100% - 24px);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  background: var(--bg-200);
+  box-shadow:
+    inset 2px 0 0 var(--ink-300),
+    inset 0 0 0 1px var(--line-200);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  clip-path: var(--chamfer-tr-4);
+  pointer-events: auto;
+}
+.kc-board-tile.is-fetching .kc-board-idle-plate {
+  box-shadow:
+    inset 2px 0 0 var(--signal-orange),
+    inset 0 0 0 1px var(--line-200);
+  animation: kc-board-idle-in 160ms var(--ease-out) 500ms backwards;
+}
+.kc-board-tile:is(.is-timeout, .is-error) .kc-board-idle-plate {
+  box-shadow:
+    inset 2px 0 0 var(--signal-amber),
+    inset 0 0 0 1px var(--line-200);
+}
+@keyframes kc-board-idle-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kc-board-idle-plate b,
+.kc-board-tile.is-pending .kc-an-text.is-body {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-board-idle-reason {
+  max-width: 44ch;
+  white-space: normal;
+}
+.kc-board-idle-plate code {
+  max-width: 100%;
+  overflow: hidden;
+  font: var(--text-num-sm) var(--font-mono);
+  letter-spacing: var(--text-tag-tracking);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.kc-board-idle-retry {
+  margin-top: var(--space-1);
+  height: 20px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+/* 按下的反馈（find-animation-opportunities 扫出来的一处，#1801）：轻压一下，界面自己的反馈，不碰数。 */
+.kc-board-idle-retry:active {
+  transform: scale(0.97);
+}
+.kc-board-idle-retry:hover {
+  box-shadow: inset 0 0 0 1px var(--ink-300);
+}
+.kc-board-idle-retry:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+/* 未接数据源：正文居中，左边的短条是灰斜纹。 */
+.kc-board-tile.is-pending .kc-an {
+  justify-content: center;
+  align-items: center;
+}
+.kc-board-tile.is-pending .kc-an-view > .kc-an-stack.is-column {
+  box-shadow: inset 0 0 0 1px var(--line-200);
+  background:
+    linear-gradient(var(--bg-200), var(--bg-200)) 3px 0 / calc(100% - 3px) 100% no-repeat,
+    var(--hazard-quiet);
+}
+.kc-board-tile.is-pending .kc-an-text.is-note {
+  max-width: 44ch;
+}
+/* 组件库：靠右的一条，盖在网格上。从右边滑进来（弹簧滑移，AGENTS.md 已定的动效；@starting-style 只管进场，
+   关掉时直接收走：组件库是条件渲染的，收走的那一下不留着播）。 */
 .kc-board-library {
   position: absolute;
   top: 0;
@@ -206,6 +553,12 @@
   box-shadow:
     -1px 0 0 var(--line-200),
     -24px 0 48px rgba(0, 0, 0, 0.5);
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+@starting-style {
+  .kc-board-library {
+    transform: translateX(100%);
+  }
 }
 .kc-board-library-head {
   display: flex;
@@ -444,22 +797,37 @@
   height: 100%;
 }
 .kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
   padding: 0 12px;
-  border-right: 1px solid var(--line-100);
+  border-left: 1px solid var(--line-100);
 }
-.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot:last-child {
-  border-right: 0;
+/* 读数之间的竖线顶上一个 3px 方点（仪表读数的刻线），第一项没有线。 */
+.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: -2px;
+  width: 3px;
+  height: 3px;
+  background: var(--ink-300);
+}
+.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot:first-child {
+  border-left: 0;
+}
+.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot:first-child::before {
+  display: none;
 }
 .kc-board-tile.is-strip .kc-an-stack.is-column {
   gap: 0;
 }
 .kc-board-tile.is-strip .kc-an-text.is-note {
   overflow: hidden;
+  letter-spacing: var(--text-micro-tracking);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -484,4 +852,126 @@
 .kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable::before {
   content: '—';
   color: var(--ink-300);
+}
+
+/* 终端方言下的展示件（docs/design/board-visual-language.md，#1801）：看板里的件一律方角、细线、灰阶，强调色只标「当前」
+   （选中的筛选、仪表量到的值、加载中的灯）；涨跌红绿是行情的颜色，不算强调色。数字列用等宽字，按位对齐。 */
+.kc-board .kc-an-table th {
+  border-bottom-color: var(--line-200);
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-board .kc-an-table td {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-board .kc-an-table td.is-num,
+.kc-board .kc-an-feed-time,
+.kc-board .kc-an-feed-value,
+.kc-board .kc-an-barlist-value {
+  font-family: var(--font-mono);
+}
+.kc-board .kc-an-table tr.kc-an-table-group th,
+.kc-board .kc-an-grouped tr.kc-an-group th {
+  background: none;
+  box-shadow: inset 2px 0 0 var(--ink-300);
+}
+/* 读数：去掉 LCD 凹槽，换成左边一道细线（仪表读数的刻线），标签宽字距。 */
+.kc-board .kc-an-readout {
+  background: none;
+  border: 0;
+  box-shadow: inset 1px 0 0 var(--line-200);
+}
+.kc-board .kc-an-readout-label {
+  letter-spacing: var(--text-micro-tracking);
+}
+/* 筛选：方的细框标签；选中的那一个是强调色实底、深字，切掉右上一个小角。 */
+.kc-board .kc-an-pill {
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-200);
+  color: var(--ink-300);
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-board .kc-an-pill:hover {
+  background: none;
+  color: var(--ink-100);
+}
+.kc-board .kc-an-pill[aria-pressed='true'] {
+  background: var(--signal-orange);
+  box-shadow: none;
+  color: var(--bg-000);
+  font-weight: 600;
+  clip-path: var(--chamfer-tr-4);
+}
+/* 条、轨道、柱：方角。 */
+.kc-board .kc-an-gauge-track,
+.kc-board .kc-an-gauge-fill,
+.kc-board .kc-an-segbar-track > span,
+.kc-board .kc-an-cell-bar,
+.kc-board .kc-an-cell-bar > span,
+.kc-board .kc-an-cell-center,
+.kc-board .kc-an-barlist-track > span,
+.kc-board .kc-an-barlist-ratio > span,
+.kc-board .kc-an-bucket-bar,
+.kc-board .kc-an-badge {
+  border-radius: 0;
+}
+.kc-board .kc-an-gauge-track {
+  background: var(--line-100);
+}
+/* 加载骨架：方的点阵条（不是圆角胶囊）；10 秒没回应的琥珀条也是方的，左边一道琥珀短条（提示色只标在它报告的那件事上）。 */
+.kc-board .k-loading-line {
+  border-radius: 0;
+}
+.kc-board .k-loading-bar {
+  border-radius: 0;
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+}
+/* 图：轴上的刻度、柱下的名字与数用等宽字（按位对齐），图名宽字距；系列图例的色块方的。 */
+.kc-board .kc-an-chart-label,
+.kc-board .kc-an-group-title {
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-board
+  :is(.kc-an-series-axis, .kc-an-hist-axis, .kc-an-buckets-time, .kc-an-waterfall-values, .kc-an-treemap-legend li) {
+  font-family: var(--font-mono);
+}
+.kc-board .kc-an-series-legend li::before {
+  border-radius: 0;
+}
+/* 热图：格与格之间留一道底色的细缝（像拼起来的铭板），板块头宽字距；色例的数也用等宽字。 */
+.kc-board .kc-an-treemap-cell {
+  box-shadow: inset 0 0 0 1px var(--bg-100);
+}
+.kc-board .kc-an-treemap-head {
+  letter-spacing: var(--text-micro-tracking);
+}
+/* 面板的「空」形（没有行情、没选品种、自选为空）在看板里也排成同一块铭牌：一张看板上只有一种空态。 */
+.kc-board .kc-panel-state {
+  align-items: flex-start;
+  gap: var(--space-1);
+  max-width: calc(100% - 24px);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  background: var(--bg-200);
+  box-shadow:
+    inset 2px 0 0 var(--ink-300),
+    inset 0 0 0 1px var(--line-200);
+  text-align: left;
+  clip-path: var(--chamfer-tr-4);
+}
+.kc-board .kc-panel-state h3 {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  letter-spacing: var(--text-micro-tracking);
+  text-wrap: pretty;
+}
+.kc-board .kc-panel-state-text {
+  max-width: 44ch;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-board .kc-panel-state-text p {
+  margin: 0;
+}
+.kc-board .kc-panel-state-actions {
+  justify-content: flex-start;
 }

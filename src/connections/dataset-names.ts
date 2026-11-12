@@ -22,6 +22,11 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.changes': msg`盘中异动`,
   'cn.dragonTiger': msg`龙虎榜`,
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
+  'cn.fundFlow': msg`板块资金流向`,
+  'cn.stockFlow': msg`个股资金流向`,
+  'cn.hotStocks': msg`个股人气排行`,
+  'cn.intraday': msg`分时数据`,
+  'cn.news': msg`财经快讯`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */
