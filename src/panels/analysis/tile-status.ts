@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useEffect, useState } from 'react'
+import type { FetchSummary } from '../../analysis/fetching'
+import { LOADING_TIMEOUT_MS } from '../../ui/loading-gate'
+
+// 看板一格整格没数时是哪一种空（#1801，工业文档的终端方言）：从数据层取，不读画出来的字。
+// 分析组件的 surface 把取数状况（analysis/fetching.ts 的 summary：在不在取、取完过几个数据集、取到几行、出错原因）交上来，
+// 这里分成一张看板上唯一的那一种空态要写的原因：在取、超时、返回为空、报错。超时照加载态的 10 秒（ui/loading-gate.ts）。
+
+/**
+ * none：这一格不经数据集取数（按行情现算、没有 query），或者还没开始取——不盖铭牌；
+ * data：取到过行；其余四种是整格没数。
+ */
+export type TileStatus = 'none' | 'data' | 'fetching' | 'timeout' | 'empty' | 'error'
+
+export function tileStatus(summary: FetchSummary | null, timedOut: boolean): TileStatus {
+  if (!summary || (!summary.fetching && summary.settled === 0)) return 'none'
+  if (summary.rows > 0) return 'data'
+  // 取完过的按最后一次的结果算：定时重取时不在「返回为空」与「取数中」之间来回换。
+  if (summary.settled > 0) return summary.error ? 'error' : 'empty'
+  return timedOut ? 'timeout' : 'fetching'
+}
+
+/** 跟着取数状况算这一格的状态；第一次取超过 10 秒没回来就是超时（定时器在 effect 里，不在渲染里取时间）。 */
+export function useTileStatus(summary: FetchSummary | null): TileStatus {
+  const since = summary?.fetching ? summary.since : null
+  /** 已经超时的那一次取数的开始时刻；换了一次取数就不算。 */
+  const [timedOutSince, setTimedOutSince] = useState<number | null>(null)
+  useEffect(() => {
+    if (since === null) return
+    const timer = setTimeout(() => setTimedOutSince(since), Math.max(0, since + LOADING_TIMEOUT_MS - Date.now()))
+    return () => clearTimeout(timer)
+  }, [since])
+  return tileStatus(summary, since !== null && timedOutSince === since)
+}
