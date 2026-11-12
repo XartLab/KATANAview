@@ -320,18 +320,26 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
     return low
   })
   expect(lowContrast).toEqual([])
-  // 文头的交易日是真的日子（A 股数据的 asOf 按上海时区折成日期），不写「最近交易日」这类字。
-  const fields = board.locator('.kc-board-fields')
+  // 文头并进面板工具条那一行（用户 2026-11-12「占用屏幕宝贵信息」）：看板名在工具条最左边，单号、交易日、时刻在右组；
+  // 看板正文从上到下就是网格，没有单独的文头与页脚（来源、色标）；窗口最底下也没有状态栏。
+  const toolbar = page.locator('.kc-panel').filter({ has: board }).getByRole('toolbar', { name: '面板工具条' })
+  await expect(toolbar.locator('.kc-board-org')).toHaveText('KATANA 交易台')
+  await expect(toolbar.locator('.kc-board-title')).toHaveText('综合看盘')
+  const boardBox = (await board.boundingBox())!
+  const gridBox = (await board.locator('.kc-board-grid').boundingBox())!
+  expect(Math.abs(gridBox.y - boardBox.y)).toBeLessThan(2)
+  expect(Math.abs(gridBox.y + gridBox.height - (boardBox.y + boardBox.height))).toBeLessThan(2)
+  await expect(page.getByRole('contentinfo', { name: '状态栏' })).toHaveCount(0)
+  // 交易日是真的日子（A 股数据的 asOf 按上海时区折成日期），不写「最近交易日」这类字。
+  const fields = toolbar.locator('.kc-board-fields').filter({ hasText: '交易日' })
   await expect(fields.getByText('交易日', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText(
     /^\d{4}-\d{2}-\d{2}$/,
   )
   await expect(fields).not.toContainText('最近交易日')
 
   // 三层的层级，看得见的：
-  // 1 状态条在网格的最上面占满一行（上面是看板的文头），不带格头，数是这块看板里最大的字（16px），名字是 11px 的小字。
+  // 1 状态条在网格的最上面占满一行（上面是面板工具条），不带格头，数是这块看板里最大的字（16px），名字是 11px 的小字。
   const stripBox = (await strip.boundingBox())!
-  const boardBox = (await board.boundingBox())!
-  const gridBox = (await board.locator('.kc-board-grid').boundingBox())!
   expect(Math.round(stripBox.y)).toBe(Math.round(gridBox.y))
   expect(stripBox.width).toBeGreaterThan(gridBox.width - 2)
   await expect(strip.locator('.kc-board-tile-head')).toBeHidden()
@@ -563,6 +571,8 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
     await expect(grid).toHaveClass(new RegExp(`\\bis-${mode}\\b`))
     await expect(grid).toHaveClass(/\bis-scroll\b/)
     await expect(tile('A 股指数').getByText('上证指数').first()).toBeVisible()
+    // 工具条窄了先收单号、机构与组名（spec.tsx 的 fold），反白的单名一直在。
+    await expect(toolbar.locator('.kc-board-title')).toBeVisible()
     expect(await layoutProblems(), `${width}×${height}`).toEqual([])
     expect(await grid.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   }

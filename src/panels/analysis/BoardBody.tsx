@@ -6,7 +6,6 @@ import {
   applyBoardAction,
   BOARD_COLS,
   boardText,
-  boardTools,
   parseBoard,
   tileMinSize,
   type BoardAction,
@@ -16,8 +15,6 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
-import { BoardFoot } from './BoardFoot'
-import { BoardHead } from './BoardHead'
 import { BoardLibrary } from './BoardLibrary'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
@@ -88,8 +85,8 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     const ordered = (board?.tiles ?? []).filter((tile) => tile.role !== 'strip').sort((a, b) => a.y - b.y || a.x - b.x)
     return new Map(ordered.map((tile, at) => [tile.id, at + 1]))
   }, [board])
-  const tools = useMemo(() => (board ? boardTools(board) : []), [board])
-  // 各格取到的 A 股数据描述的最晚时刻（BoardTile 报上来）：文头的交易日没选时按它写，不写「最近交易日」这几个字。
+  // 各格取到的 A 股数据描述的最晚时刻（BoardTile 报上来）：工具条上文头的交易日没选时按它写（BoardFields 经 board-ui 读），
+  // 不写「最近交易日」这几个字。
   const [dataTimes, setDataTimes] = useState<Readonly<Record<string, number>>>({})
   const onDataTime = useCallback((tile: string, asOf: number | null) => {
     setDataTimes((current) => {
@@ -105,6 +102,8 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     const times = Object.values(dataTimes)
     return times.length > 0 ? Math.max(...times) : null
   }, [dataTimes])
+  useEffect(() => setBoardUi(id, { dataTime }), [id, dataTime])
+  useEffect(() => () => setBoardUi(id, { dataTime: null }), [id])
 
   if (!board) {
     return (
@@ -120,7 +119,6 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const rowHeight = fit?.rowHeight ?? 0
   return (
     <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
-      <BoardHead preset={board.preset} tradeDate={String(ctx.settings.tradeDate ?? '')} dataTime={dataTime} />
       <div
         className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
         ref={containerRef}
@@ -173,7 +171,6 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
           </ReactGridLayout>
         ) : null}
       </div>
-      <BoardFoot tools={tools} />
       {library ? (
         <BoardLibrary
           used={used}

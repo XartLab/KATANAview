@@ -6,6 +6,8 @@ import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
 import { AnalysisPanelBody } from './AnalysisPanelBody'
+import { BoardFields } from './BoardFields'
+import { BoardTitle } from './BoardTitle'
 import { BoardTools } from './BoardTools'
 import { setBoardUi } from './board-ui'
 import { SectorTool } from './SectorTool'
@@ -95,6 +97,25 @@ export const analysisSpec: PanelSpec = {
     { key: 'tradeDate', label: msg`交易日`, tab: 'view', type: 'text', default: '', maxLength: 10, sync: 'tradeDate' },
   ],
   tools: [
+    // 看板的文头（#1801）：原先在正文顶上单占一行，用户 2026-11-12 并进工具条这一行（「占用屏幕宝贵信息」）。
+    // 只读的字，没有 ⋮ 里的样子。放不下时按要紧的程度收：先单号，再机构与组名，再交易日与时刻，反白的单名最后
+    // （2026-11-12 量：930 宽的窗口里工具条约 834px，四项合起来放不下，单号先收掉）。
+    {
+      id: 'boardOrg',
+      label: msg`机构与组名`,
+      side: 'left',
+      fold: 8,
+      available: isBoard,
+      render: (ctx) => <BoardTitle ctx={ctx} part="org" />,
+    },
+    {
+      id: 'boardTitle',
+      label: msg`看板名`,
+      side: 'left',
+      fold: 6,
+      available: isBoard,
+      render: (ctx) => <BoardTitle ctx={ctx} part="name" />,
+    },
     groupTool,
     // 品种框只在工具真的按联动品种算时出现（跟自选列表的选择一样）：盘面类的工具（指数、广度、榜单）看的是全市场，
     // 放一个「选择品种」既用不上又占掉头上三分之一的宽度（#782：密度）。
@@ -157,6 +178,22 @@ export const analysisSpec: PanelSpec = {
         disabled: !ctx.settings.sector,
         onSelect: () => ctx.dispatch({ type: 'set', key: 'sector', value: '' }),
       }),
+    },
+    {
+      id: 'boardCode',
+      label: msg`单号`,
+      side: 'right',
+      fold: 9,
+      available: isBoard,
+      render: (ctx) => <BoardFields ctx={ctx} part="code" />,
+    },
+    {
+      id: 'boardTime',
+      label: msg`交易日与时刻`,
+      side: 'right',
+      fold: 7,
+      available: isBoard,
+      render: (ctx) => <BoardFields ctx={ctx} part="time" />,
     },
     {
       id: 'board',
