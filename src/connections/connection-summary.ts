@@ -122,6 +122,8 @@ export function summarizeConnections(
     tone = 'off'
     tail = t`${plural(counts.off, { other: '# 个未连接' })}`
   }
-  const label = `${count} · ${tail}`
-  return { tone: worse(tone, service.tone), label, hint: label, rows, counts }
+  // 全部连上时药丸只写个数（用户 2026-11-12 划掉「全部已连接」：灯是绿的已经说了，占顶栏的地方）；有不对的才把那一句写出来。
+  // 悬停与读屏照旧是整句。
+  const full = `${count} · ${tail}`
+  return { tone: worse(tone, service.tone), label: tone === 'ok' ? count : full, hint: full, rows, counts }
 }

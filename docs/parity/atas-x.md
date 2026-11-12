@@ -1025,7 +1025,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 等后端 | 要账户与风控 | [#933] | [KB-risk] |
 | 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
 | 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#746] | [KB-common] |
-| 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
+| 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；菜单 › 设置 › 声音 的总开关静音 | — | [KB-alerts] |
 | 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
 | 18 | Channel: Telegram | Telegram | 等后端 | 要服务端推送；现在只在页面开着时判断 | [#733] | [KB-alerts]; [ATAS-alerts] |
 | 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 等后端 | 要服务端 | [#733] | [KB-webhooks]; [CL-7010] |
@@ -1077,7 +1077,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 37 | Dialog keep-alive time | 对话框驻留（8.0.12） | 没有 | 没有 | [#917] | [CL-12] |
 | 38 | Platform language | 界面语言（Profile → Language；8.0.15 加意/日/韩/葡/印地语） | 没有 | 只有中文界面 | [#382] | [KB-lang]; [CL-15] |
 | 39 | Themes menu | 主题菜单（8.0.12 显示当前选择勾选） | 没有 | 没有换主题；市场深度有自己的 Ocean / KATANA 配色 | [#875] | [CL-12] |
-| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的面板（快捷栏）、回放徽标、喇叭；菜单里有版本信息块（版本号、构建类型、本机服务状态）、帮助 ›（日志、帮助文档、新功能、反馈问题）、关于窗口（#397）；没有底部状态栏（#749 做过，用户 2026-11-12 删掉：占屏幕，连接状态看顶栏药丸）；没有置顶、许可证与第三方开源软件清单（#378） | [#886] | [KB-mainwin] |
+| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的面板（快捷栏）、回放徽标、连接药丸、交易锁；菜单里有版本信息块（版本号、构建类型、本机服务状态）、帮助 ›（日志、帮助文档、新功能、反馈问题）、关于窗口（#397）；没有底部状态栏（#749 做过，用户 2026-11-12 删掉：占屏幕，连接状态看顶栏药丸）；没有置顶、许可证与第三方开源软件清单（#378） | [#886] | [KB-mainwin] |
 | 41 | Connection status in status bar / Connection Status Monitor | 连接状态（服务器与数据源） | 部分 | 顶栏右上的药丸写所有连接里最差的那个，弹层每个连接一行、点一行进它的设置（`shell/LocalServiceStatus.tsx`）；底部状态栏 #749 做过，用户 2026-11-12 删掉（占屏幕）；菜单 › 连接 每行状态灯；面板空态写「未连接」「实时盘口未连上」；没有连接监视器、每个数据源的延迟（#746） | [#749] | [KB-mainwin]; [KB-connmon] |
 | 42 | Screenshots: Copy link / Open in browser / Copy image / Download image / Share | 截图（分享 Facebook、X、Telegram、LinkedIn；My Screenshots） | 部分 | 图表工具条「截图」/ Ctrl+Shift+S 下载 PNG；没有复制、链接、分享、截图库 | [#919] | [KB-shots] |
 | 43 | Help button on window headers | 窗口帮助钮（7.0.10） | 没有 | 没有 | [#918] | [CL-7010] |

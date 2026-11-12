@@ -20,13 +20,11 @@ import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
-import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { InspectContextMenu } from './InspectContextMenu'
-import { AgentInvoke } from './AgentInvoke'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
@@ -34,7 +32,6 @@ import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
-import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
@@ -60,7 +57,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
   const [quickSearch, setQuickSearch] = useState(false)
-  const [agentInvoke, setAgentInvoke] = useState(false)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
   const showDialog = (next: ShellDialog) => {
@@ -108,13 +104,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         if (!quickSearch) dialogOpener.current = activeOpener()
         setQuickSearch(!quickSearch)
-        return
-      }
-      if (action === 'agent.invoke') {
-        // 唤起 Agent（#1762）：再按一次收起。外壳的模态窗口开着时不开（同命令搜索）。
-        if (!agentInvoke && dialog !== null) return
-        event.preventDefault()
-        setAgentInvoke(!agentInvoke)
         return
       }
       if (action === 'app.shortcuts') {
@@ -196,6 +185,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
+          onLayout={(preset) => controller.applyLayoutPreset(workspaceId, preset)}
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
           {state.workspaces.map((item, index) => (
@@ -391,13 +381,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             ))}
           </nav>
         )}
-        <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-        <AgentInvoke controller={controller} openDialog={showDialog} open={agentInvoke} onOpenChange={setAgentInvoke} />
         <LocalServiceStatus
           summary={connectionSummary}
           onOpen={(connection) => showDialog({ type: 'connections', connection })}
         />
-        <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>

@@ -4,10 +4,12 @@ import { useLingui } from '@lingui/react/macro'
 import { useState, useSyncExternalStore } from 'react'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
+import type { LayoutPresetId } from '../workspace/split-tree'
 import type { ConsoleController } from '../workspace/store'
 import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { BrandMark } from './BrandMark'
 import { ExternalMenuItem } from './ExternalMenuItem'
+import { LayoutMenu } from './LayoutMenu'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
 import { SETTINGS_PAGES } from './settings-pages'
@@ -22,7 +24,8 @@ const TRAINING_PAGE = 'training/quickread.html'
 const openTraining = () => window.location.assign(new URL(TRAINING_PAGE, window.location.href))
 
 // 「菜单」照 ATAS X 8.0.15 的主菜单顺序（2026-10-19 实测，#397；Help › Logs 是 2026-10-11 实测，#232）：
-//   连接 · 工作区 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
+//   连接 · 工作区 › · 布局 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
+// 「布局 ›」原先是顶栏上的一颗 ⊞ 按钮，跟看板工具条上「编辑布局」的 ⊞ 长得一样，用户 2026-11-12 定只留一个：挪进菜单，跟在工作区后面。
 // 没有内容的项不放入口（#155）：ATAS 的 Language（#382 没做完）、Settings 里的快捷键 / 时区 / 通用设置（还没有）先不放。
 // 我们没有浮动窗口，「告警」「日志」都在当前格子里开成普通面板（#235）。
 
@@ -38,6 +41,7 @@ export function MainMenu({
   openDialog,
   onOpenPanel,
   onOpenHelp,
+  onLayout,
 }: {
   controller: ConsoleController
   workspaceId: string
@@ -53,6 +57,8 @@ export function MainMenu({
   onOpenPanel: (kind: 'alerts' | 'logs') => void
   /** 在应用里打开帮助文档（地址写法见 panels/help/help-address.ts）：快速上手、帮助文档。 */
   onOpenHelp: (address: string) => void
+  /** 把当前工作区按预设分格（布局 ›）。 */
+  onLayout: (preset: LayoutPresetId) => void
 }) {
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [managerOpen, setManagerOpen] = useState(false)
@@ -92,6 +98,7 @@ export function MainMenu({
                   setManagerOpen(true)
                 }}
               />
+              <LayoutMenu onPick={onLayout} />
               <Menu.Item
                 className="k-pop-item"
                 onClick={() => {

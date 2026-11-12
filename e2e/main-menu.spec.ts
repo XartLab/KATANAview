@@ -31,6 +31,7 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
   expect(names.map((name) => name.replace('›', '').trim())).toEqual([
     '连接',
     '工作区',
+    '布局',
     '我的',
     '学习',
     '提醒',
@@ -199,8 +200,11 @@ test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜�
   await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Asia/Shanghai')
 })
 
-test('settings-sound-toggle: 顶栏喇叭右键打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {
-  await page.getByRole('button', { name: /^提示音/ }).click({ button: 'right' })
+// 顶栏的喇叭 2026-11-12 删掉了（用户：顶栏只留要紧的），声音页从菜单 › 设置 › 声音进。
+test('settings-sound: 菜单 › 设置 › 声音打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('menu', { name: '主菜单' }).getByRole('menuitem', { name: '设置' }).click()
+  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '声音' }).click()
   const dialog = page.getByRole('dialog', { name: '设置' })
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '声音' }),

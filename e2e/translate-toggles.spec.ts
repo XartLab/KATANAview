@@ -6,7 +6,7 @@ import { namesOf, openSettingsPage } from './language-support'
 
 // 三个翻译开关和「Agent 回复语言」（#1506，规格 #1460）在整个应用里：设置 › 外观。
 // 设置窗口、菜单的名字随界面语言变（中文、英文、检查模式的 ⟦#哈希⟧），找它们用 language-support.ts 的 namesOf。
-// 其余的字（开关名、布局按钮）随语言变，英文下用英文名。
+// 其余的字（开关名、「新建」按钮）随语言变，英文下用英文名。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
 const openAppearance = (page: Page) => openSettingsPage(page, '外观')
@@ -21,21 +21,21 @@ test('translate-tooltips: English 下关掉「提示」，悬停提示回中文�
   await dialog.getByRole('group', { name: '界面语言' }).getByRole('button', { name: 'English' }).click()
   await closeSettings(page)
 
-  // 布局按钮：名字（界面）和悬停提示（提示）是两条文案。
-  const layout = page.getByRole('button', { name: 'Layout', exact: true })
-  await expect(layout).toBeVisible()
-  await expect(layout).toHaveAttribute('title', 'Layout: multi-chart arrangements')
+  // 「新建」按钮：名字（界面）和悬停提示（提示）是两条文案（原先用顶栏的「布局」按钮，它 2026-11-12 挪进了主菜单）。
+  const add = page.getByRole('button', { name: 'New', exact: true })
+  await expect(add).toBeVisible()
+  await expect(add).toHaveAttribute('title', 'New')
 
   dialog = await openAppearance(page)
   await dialog.getByRole('switch', { name: 'Translate tooltips' }).click()
   await closeSettings(page)
-  await expect(layout).toHaveAttribute('title', '布局：多图排列')
-  await expect(layout).toHaveAccessibleName('Layout') // 按钮文字仍是英文
+  await expect(add).toHaveAttribute('title', '新建')
+  await expect(add).toHaveAccessibleName('New') // 按钮文字仍是英文
 
   dialog = await openAppearance(page)
   await dialog.getByRole('switch', { name: 'Translate tooltips' }).click()
   await closeSettings(page)
-  await expect(layout).toHaveAttribute('title', 'Layout: multi-chart arrangements')
+  await expect(add).toHaveAttribute('title', 'New')
 })
 
 test('translate-interface: 关掉「界面」，按钮名回中文、提示仍是英文', async ({ page }) => {
@@ -44,14 +44,14 @@ test('translate-interface: 关掉「界面」，按钮名回中文、提示仍�
   await dialog.getByRole('group', { name: '界面语言' }).getByRole('button', { name: 'English' }).click()
   await dialog.getByRole('switch', { name: 'Translate interface' }).click()
   await closeSettings(page)
-  const layout = page.getByRole('button', { name: '布局', exact: true })
-  await expect(layout).toBeVisible()
-  await expect(layout).toHaveAttribute('title', 'Layout: multi-chart arrangements')
+  const add = page.getByRole('button', { name: '新建', exact: true })
+  await expect(add).toBeVisible()
+  await expect(add).toHaveAttribute('title', 'New')
   // 界面这一类关着：开关自己的名字也回了中文。
   dialog = await openAppearance(page)
   await dialog.getByRole('switch', { name: await namesOf('翻译界面', 'Translate interface') }).click()
   await closeSettings(page)
-  await expect(page.getByRole('button', { name: 'Layout', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible()
 })
 
 test('translate-new-data: 新建的工作区没改过名，切语言默认名跟着变；改过名的不变；关掉「新建数据的名字」回中文', async ({

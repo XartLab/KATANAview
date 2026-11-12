@@ -24,8 +24,10 @@ test.beforeEach(async ({ context }) => {
 const slots = (page: Page) => page.locator('.kc-workspace-canvas [data-pane-id]')
 const plotIn = (slot: Locator) => slot.locator('.kc-chart-plot')
 
+// 布局在主菜单的「布局 ›」里（原先是顶栏上一颗 ⊞，2026-11-12 挪进菜单）。
 async function choosePreset(page: Page, name: string) {
-  await page.getByRole('button', { name: '布局', exact: true }).click()
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menu', { name: '主菜单' }).getByRole('menuitem', { name: '布局' }).click()
   await page.getByRole('menu', { name: '布局' }).getByRole('menuitem', { name, exact: true }).click()
 }
 

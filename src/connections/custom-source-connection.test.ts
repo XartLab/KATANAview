@@ -71,9 +71,7 @@ describe('自定义 API 连接的状态', () => {
       { status: 'connected', version: '1', latencyMs: 1 },
       { status: 'up', version: '1' },
     )
-    expect(summarizeConnections([connection], rows({ kind: 'ok', at: 1, rows: 1 }), service).label).toBe(
-      '1 个连接 · 全部已连接',
-    )
+    expect(summarizeConnections([connection], rows({ kind: 'ok', at: 1, rows: 1 }), service).label).toBe('1 个连接')
     expect(summarizeConnections([connection], rows({ kind: 'fail', message: 'x' }), service).label).toBe(
       '1 个连接 · 1 个出错',
     )

@@ -2,10 +2,11 @@
 import { Menu } from '@base-ui/react/menu'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { LayoutGrid } from 'lucide-react'
+import { SUBMENU_POSITION } from '../ui/menu-geometry'
 import { createPresetTree, LAYOUT_PRESETS, splitCells, type LayoutPresetId } from '../workspace/split-tree'
 
-// 顶栏「布局」（#706）：照 TradingView 顶部工具条的 Layout setup（选了就把图表那块按预设分格）。
+// 主菜单的「布局 ›」（#706）：照 TradingView 顶部工具条的 Layout setup（选了就把图表那块按预设分格）。原先是顶栏上的一颗 ⊞，
+// 跟看板工具条上「编辑布局」的 ⊞ 重复，用户 2026-11-12 定只留一个，挪进主菜单当子菜单（MainMenu.tsx）。
 // 菜单照它的样子按图数分行，每行左边是图数、右边是这几种排法的小图标；图标就是按预设的分格树画的，跟套用后的样子一致。
 // 只列 1–9 图（出处与取舍见 split-tree.ts 的 LAYOUT_PRESETS）。TradingView 菜单下半截的「布局内同步」我们在工作区的同步开关里，这里不重复。
 
@@ -80,17 +81,14 @@ function PresetIcon({ preset, count }: { preset: LayoutPresetId; count: number }
 export function LayoutMenu({ onPick }: { onPick: (preset: LayoutPresetId) => void }) {
   const { i18n, t } = useLingui()
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        className="kc-tab-add kc-layout-trigger"
-        aria-label={t`布局`}
-        title={t({ message: '布局：多图排列', context: 'tooltip' })}
-      >
-        <LayoutGrid />
-      </Menu.Trigger>
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger className="k-pop-item">
+        {t`布局`}
+        <span aria-hidden="true">›</span>
+      </Menu.SubmenuTrigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
-          <Menu.Popup className="k-pop kc-layout-menu" aria-label={t`布局`}>
+        <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+          <Menu.Popup className="k-pop sub kc-layout-menu" aria-label={t`布局`}>
             {COUNTS.map((count) => (
               <div key={count} className="kc-layout-row" role="group" aria-label={t`${count} 张图`}>
                 <span className="kc-layout-count" aria-hidden="true">
@@ -115,6 +113,6 @@ export function LayoutMenu({ onPick }: { onPick: (preset: LayoutPresetId) => voi
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
-    </Menu.Root>
+    </Menu.SubmenuRoot>
   )
 }

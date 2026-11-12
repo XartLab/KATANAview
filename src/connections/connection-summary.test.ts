@@ -56,8 +56,10 @@ describe('状态药丸的汇总', () => {
 
   it('没有出错时：连接中次之，全部正常是绿灯', () => {
     expect(summarize([[pub('a')], [pub('b'), { verifying: true }]]).label).toBe('2 个连接 · 1 个连接中')
+    // 全部连上时药丸只写个数（用户 2026-11-12），悬停是整句。
     const all = summarize([[pub('a')], [pub('b')]])
-    expect(all.label).toBe('2 个连接 · 全部已连接')
+    expect(all.label).toBe('2 个连接')
+    expect(all.hint).toBe('2 个连接 · 全部已连接')
     expect(all.tone).toBe('ok')
   })
 
@@ -69,7 +71,7 @@ describe('状态药丸的汇总', () => {
 
   it('只数「启动时自动连接」的：没勾的出错不进药丸，但弹层里还列着', () => {
     const view = summarize([[pub('a')], [pub('b', { autoConnect: false }), { failure }]])
-    expect(view.label).toBe('1 个连接 · 全部已连接')
+    expect(view.label).toBe('1 个连接')
     expect(view.rows.map((row) => [row.id, row.auto, row.bucket])).toEqual([
       ['a', true, 'connected'],
       ['b', false, 'error'],

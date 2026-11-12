@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A leaner top bar.** Multi-chart layouts moved from the grid button in the top bar to Menu › Layout, with the same presets. The speaker button is gone; mute and volume live in Menu › Settings › Sound. The connections pill now just says how many connections are open while they are all fine, and spells out the problem when one fails or is still connecting."
+time: 2026-11-12T19:00:00Z

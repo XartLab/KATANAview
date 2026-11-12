@@ -100,7 +100,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   const fake = await startUpstream()
   await start()
   await open(page, service!)
-  await expect(pill(page)).toHaveText('1 个连接 · 全部已连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveText('1 个连接', { timeout: 20_000 })
   await openWindow(page)
   await expect(rows(page)).toHaveCount(1)
 
@@ -130,7 +130,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   await expect(dialog(page).getByRole('list', { name: '自定义 API' })).toHaveCount(0)
   await expect(dialog(page).getByRole('region', { name: '自定义 API' })).toHaveCount(0)
   // 药丸数进了这个连接：原来 1 个，现在 2 个，都连着。
-  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接')
+  await expect(pill(page)).toHaveText('2 个连接')
 
   // 上游坏了：点测试，行里写没通过，行情灯变红，药丸说 1 个出错；账户与能否下单仍是不适用。
   fake.state.failing = true
@@ -164,7 +164,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   // 再连上：灯回绿。
   await row.getByRole('button', { name: '连接 Indices' }).click()
   await expect(lamp(row, '行情', '已连接')).toBeVisible()
-  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接')
+  await expect(pill(page)).toHaveText('2 个连接')
 
   // 删除：连配置一起删；服务的清单空了，药丸回到只说本机服务。
   await row.getByRole('button', { name: '删除 Indices' }).click()
@@ -177,7 +177,7 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
     return (await reply.json()) as unknown[]
   }, service!.main())
   expect(listed).toEqual([])
-  await expect(pill(page)).toHaveText('1 个连接 · 全部已连接')
+  await expect(pill(page)).toHaveText('1 个连接')
   expect(errors).toEqual([])
 })
 
@@ -192,7 +192,7 @@ test('服务里已经存着的自定义数据源：打开连接窗就在列表�
   })
   expect(created.status).toBe(200)
   await open(page, service!)
-  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveText('2 个连接', { timeout: 20_000 })
   await openWindow(page)
   await expect(lamp(indices(page), '行情', '已连接')).toBeVisible()
 })

@@ -107,9 +107,10 @@ test('币安出错：药丸写「出错」、灯不是绿色；弹层列出每�
   expect(errors).toEqual([])
 })
 
-test('币安正常：药丸写「全部已连接」、灯是绿色', async ({ page }) => {
+test('币安正常：药丸只写个数（灯是绿的已经说了「全部已连接」，悬停是整句）', async ({ page }) => {
   const lane = await start(false)
   await openWorkspace(page, lane)
-  await expect(pill(page)).toHaveText('1 个连接 · 全部已连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveText('1 个连接', { timeout: 20_000 })
+  await expect(pill(page)).toHaveAttribute('title', '1 个连接 · 全部已连接')
   expect(await settledPillColor(page)).toBe(await colorOf(page, '--signal-green'))
 })

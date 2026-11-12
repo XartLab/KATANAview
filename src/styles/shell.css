@@ -459,10 +459,7 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
-/* 顶栏「布局」（#706）：按钮跟「新建」同一个样子；菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
-.kc-layout-trigger {
-  margin-left: 2px;
-}
+/* 主菜单的「布局 ›」（#706）：子菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
 .kc-layout-menu {
   padding: 4px;
 }
@@ -533,9 +530,6 @@
 }
 .kc-service-led {
   display: inline-flex;
-}
-.kc-service-status + .kc-sound-toggle {
-  margin-left: 4px;
 }
 .kc-service-status:hover {
   background: rgba(255, 255, 255, 0.05);
@@ -675,40 +669,6 @@
 .kc-pending-list ul.is-done {
   margin-top: 12px;
   opacity: 0.7;
-}
-/* 顶栏右端的提示音开关：关着时图标换成静音、带一点琥珀色，一眼看得出。 */
-.kc-sound-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink-300);
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-.kc-sound-toggle:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--ink-100);
-}
-.kc-sound-toggle.is-off {
-  color: var(--signal-amber);
-}
-.kc-sound-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-.kc-sound-toggle svg.lucide {
-  width: 15px;
-  height: 15px;
 }
 .kc-pinned-tool {
   flex-shrink: 0;
@@ -2023,77 +1983,4 @@
     opacity: 0;
     transform: translateY(-100%);
   }
-}
-
-/* 全局唤起 Agent 的入口（AgentInvoke.tsx，#1762）。顶栏里一颗 28px 的圆钮，只有琥珀色的图标（Agent 的颜色）；名字与键位在悬停提示里
-   （用户 2026-11-12：带字的胶囊太占排版）。
-   展开的输入框沿用对话面板的 .kc-chat-composer（照 Claude Code 桌面版与 Codex App 的输入框），外面一层浮层：
-   从胶囊处长出来（transform-origin 由 Base UI 给），200ms --ease-out；键盘唤起的不放动效（data-instant），收起 120ms。
-   宽 420px 是自定的（一句话大约三十个汉字不换行），没有参照，等用户看过再调。 */
-.kc-invoke-capsule {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin-left: auto;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-  white-space: nowrap;
-  transition:
-    background-color 0.12s,
-    border-color 0.12s,
-    color 0.12s,
-    transform 0.16s var(--ease-out);
-}
-.kc-invoke-capsule svg.lucide {
-  width: 14px;
-  height: 14px;
-  color: var(--signal-amber);
-}
-.kc-invoke-capsule:hover,
-.kc-invoke-capsule[data-popup-open] {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--ink-100);
-}
-.kc-invoke-capsule:active {
-  transform: scale(0.97);
-}
-.kc-invoke {
-  width: min(420px, calc(100vw - 16px));
-  border-radius: 14px;
-  background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  outline: 0;
-  transform-origin: var(--transform-origin);
-  transition:
-    transform 200ms var(--ease-out),
-    opacity 90ms linear;
-}
-.kc-invoke[data-starting-style],
-.kc-invoke[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96) translateY(-4px);
-}
-.kc-invoke[data-ending-style] {
-  transition-duration: 120ms;
-}
-.kc-invoke[data-instant] {
-  transition-duration: 0ms;
-}
-.kc-invoke-box .kc-chat-input {
-  width: 100%;
-}
-/* 胶囊贴着右边那一组（服务状态、声音、交易锁）：它自己吃掉左边的空，后面那个不再另外推开。 */
-.kc-topbar > .kc-invoke-capsule ~ .kc-service-status {
-  margin-left: 4px;
 }
