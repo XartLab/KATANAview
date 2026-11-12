@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
 import type { PanelContext } from '../kit/types'
@@ -7,12 +8,13 @@ import { ChartTradeQty } from './ChartTradeQty'
 import { tradeButtonText } from './trade-qty'
 import { placeMarket, tradeQty } from './trade-actions'
 import { useLastClose } from './last-close'
-import { noteResult, useTradeNote } from '../kit/trade-note'
+import { IconButton } from '../../ui/IconButton'
+import { clearNote, noteResult, useTradeNote } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
 
 // 图例下面的买卖条（#253，照 TradingView 图左上角的 Sell / Buy）：这张图正在回放交易时出现，市价买、市价卖。
 // 数量框在两个按钮中间（ChartTradeQty，设置 orderQty，没填用品种的默认数量：1，外汇 1000）；按钮上的价是回放到的最新价，只是参考，成交价由撮合定。
-// 下单经执行客户端发给服务里的网关；被拒（锁着、没有最新价……）的原因写在条的右边。TradingView 的买卖按钮上写买一卖一，我们没有回放到的盘口：待核对。
+// 下单经执行客户端发给服务里的网关；被拒（锁着、没有最新价……）的原因写在条的右边，留到下一次操作或点 × 关掉（#1803）。TradingView 的买卖按钮上写买一卖一，我们没有回放到的盘口：待核对。
 
 // 按钮上的价跟价格轴、图例是同一种写法（图表自己的 formatAxisPrice：按品种精度、不带千分位）；
 // 图还没读数（拿不到图的精度）时按回放价自己的小数位写。
@@ -72,8 +74,16 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
         {tradeButtonText('buy', price)}
       </button>
       {note && (
-        <span className="kc-trade-note" role="status">
-          {note.text}
+        <span className="kc-trade-note">
+          {/* 拒单是要人看到的失败，跟盘口交易条一样用 alert 播报（#1803）；条窄被截断时，悬停的全文由 truncation-title 给。 */}
+          <span role="alert">{note.text}</span>
+          <IconButton
+            label={t`关掉这条提示`}
+            className="kc-trade-note-close"
+            onClick={() => clearNote(ctx.instance.id)}
+          >
+            <X aria-hidden="true" />
+          </IconButton>
         </span>
       )}
     </div>

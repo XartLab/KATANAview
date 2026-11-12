@@ -2390,6 +2390,10 @@ msgctxt "tooltip"
 msgid "关了自动行高时用"
 msgstr "Used when auto row height is off"
 
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "关掉这条提示"
+msgstr "Dismiss this notice"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.auto-key-levels.short"

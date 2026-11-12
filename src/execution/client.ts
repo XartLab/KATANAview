@@ -403,8 +403,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     }
   }
 
-  const command = <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> =>
-    send(op, { cid: newCid(), ...params }) as Promise<ExecutionResult>
+  // 被拒的命令记一行日志（#1803）：图表、盘口上的拒单提示是行内的一行字，关掉就没了，日志面板里还能查到是什么时候、为什么被拒。
+  const command = async <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> => {
+    const result = (await send(op, { cid: newCid(), ...params })) as ExecutionResult
+    if (!result.ok) log.warn('execution', `${op} 被拒：${result.message}`)
+    return result
+  }
 
   const risk = {
     /** 一个账户的风控读数（risk.watch 推来的）；服务没有这个账户是 undefined。 */

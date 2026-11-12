@@ -122,6 +122,10 @@ msgstr "Price"
 msgid "全部回到中间"
 msgstr "Re-center all"
 
+#: src/panels/dom/DomTradeBar.tsx
+msgid "关掉这条提示"
+msgstr "Dismiss this notice"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"

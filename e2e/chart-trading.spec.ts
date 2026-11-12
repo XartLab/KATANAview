@@ -481,3 +481,22 @@ test.describe('图上的回放交易', () => {
     await expect(lines.getByRole('listitem')).toHaveCount(0)
   })
 })
+
+test('chart-trade-reject-note: 交易锁着时点「买」被拒，原因留在买卖条上（过了原来的 6 秒也不消失），点 × 才关（#1803）', async ({
+  page,
+}) => {
+  await openTradingChart(page)
+  await page.evaluate(() => window.panelHarness.execution.setLocked(true))
+  const bar = page.getByRole('group', { name: '回放交易下单' })
+  await bar.getByRole('button', { name: /^买 / }).click()
+  const note = bar.getByRole('alert')
+  await expect(note).toContainText('锁')
+  const color = await note.evaluate((element) => getComputedStyle(element).color)
+  expect(color).not.toBe('rgba(0, 0, 0, 0)')
+  expect((await note.boundingBox())!.width).toBeGreaterThan(0)
+  // 原来 6 秒自己收掉；现在一直留着，直到下一次操作成功或人关掉。
+  await page.waitForTimeout(7_000)
+  await expect(note).toBeVisible()
+  await bar.getByRole('button', { name: '关掉这条提示' }).click()
+  await expect(note).toHaveCount(0)
+})
