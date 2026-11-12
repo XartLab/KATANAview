@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
 import {
   applyBoardAction,
   BOARD_COLS,
   boardScreenRows,
   boardText,
+  boardTools,
   parseBoard,
   tileMinSize,
   type BoardAction,
@@ -15,6 +16,8 @@ import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
+import { BoardFoot } from './BoardFoot'
+import { BoardHead } from './BoardHead'
 import { BoardLibrary } from './BoardLibrary'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
@@ -78,6 +81,28 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
       }),
     [board],
   )
+  // 格号：按阅读顺序（先上后下、同一行先左后右）从 1 编，状态条不带格头、不编号。
+  const numbers = useMemo(() => {
+    const ordered = (board?.tiles ?? []).filter((tile) => tile.role !== 'strip').sort((a, b) => a.y - b.y || a.x - b.x)
+    return new Map(ordered.map((tile, at) => [tile.id, at + 1]))
+  }, [board])
+  const tools = useMemo(() => (board ? boardTools(board) : []), [board])
+  // 各格取到的 A 股数据描述的最晚时刻（BoardTile 报上来）：文头的交易日没选时按它写，不写「最近交易日」这几个字。
+  const [dataTimes, setDataTimes] = useState<Readonly<Record<string, number>>>({})
+  const onDataTime = useCallback((tile: string, asOf: number | null) => {
+    setDataTimes((current) => {
+      if (asOf === null) {
+        if (!(tile in current)) return current
+        const { [tile]: _gone, ...rest } = current
+        return rest
+      }
+      return current[tile] === asOf ? current : { ...current, [tile]: asOf }
+    })
+  }, [])
+  const dataTime = useMemo(() => {
+    const times = Object.values(dataTimes)
+    return times.length > 0 ? Math.max(...times) : null
+  }, [dataTimes])
 
   if (!board) {
     return (
@@ -92,7 +117,13 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const rowHeight = Math.max(MIN_ROW_HEIGHT, Math.floor(height / boardScreenRows(board)))
   return (
     <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
-      <div className="kc-board-grid" ref={containerRef}>
+      <BoardHead preset={board.preset} tradeDate={String(ctx.settings.tradeDate ?? '')} dataTime={dataTime} />
+      <div
+        className="kc-board-grid"
+        ref={containerRef}
+        // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
+        style={{ '--board-col': `${width / BOARD_COLS}px`, '--board-row': `${rowHeight}px` } as CSSProperties}
+      >
         {board.tiles.length === 0 ? (
           <PanelState
             title={t`看板里还没有组件`}
@@ -115,17 +146,20 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 <BoardTile
                   ctx={ctx}
                   tile={tile}
+                  index={numbers.get(tile.id)}
                   edit={ui.edit}
                   maximized={maximized === tile.id}
                   onAct={act}
                   onMaximize={() => setMaximized((current) => (current === tile.id ? null : tile.id))}
                   onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
+                  onDataTime={onDataTime}
                 />
               </div>
             ))}
           </ReactGridLayout>
         ) : null}
       </div>
+      <BoardFoot tools={tools} />
       {library ? (
         <BoardLibrary
           used={used}
