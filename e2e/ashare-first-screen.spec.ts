@@ -190,12 +190,44 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   // 在整个应用里（服务按真实的今天取）出不了数，这里只断言它们在、没有报「没有数据集」。连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
   if (process.env.ASHARE_SCREEN_SHOT) await page.screenshot({ path: process.env.ASHARE_SCREEN_SHOT })
 
+  // 一张看板只有一种空态（#1801）：取不到数的格，正文藏起来，格子正中一块铭牌「未接到数据」、原因、数据集编号。
+  // 连板梯队：假上游的涨停池是固定某一天的，服务按今天取，返回为空或报错（看跑测试的钟点），两种都是这块铭牌。
+  // 断言用户看得到它：有大小、在格子里、在它的中点上取到的就是它（没被别的东西盖住），正文的表确实藏了。
+  const ladder = tile('连板梯队')
+  const plate = ladder.locator('.kc-board-idle-plate')
+  await expect(plate).toBeVisible({ timeout: 30_000 })
+  await expect(plate.locator('b')).toHaveText('未接到数据')
+  await expect(plate.locator('.kc-board-idle-reason')).toHaveText(/^(返回为空|报错：.+|取数中|超时：10 秒没有回应)$/)
+  await expect(plate.locator('code')).toHaveText(/^cn\./)
+  await expect(plate).toHaveCSS('opacity', '1')
+  const plateBox = (await plate.boundingBox())!
+  const ladderBox = (await ladder.boundingBox())!
+  expect(plateBox.width).toBeGreaterThan(80)
+  expect(plateBox.height).toBeGreaterThan(30)
+  expect(plateBox.x).toBeGreaterThan(ladderBox.x)
+  expect(plateBox.x + plateBox.width).toBeLessThan(ladderBox.x + ladderBox.width)
+  const onTop = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('.kc-board-idle-plate') !== null,
+    { x: plateBox.x + plateBox.width / 2, y: plateBox.y + plateBox.height / 2 },
+  )
+  expect(onTop).toBe(true)
+  await expect(ladder.locator('.kc-an')).toHaveCSS('visibility', 'hidden')
+  // 取到数的格不盖铭牌。
+  await expect(tile('A 股指数').locator('.kc-board-idle-plate')).toHaveCount(0)
+  // 文头的交易日是真的日子（A 股数据的 asOf 按上海时区折成日期），不写「最近交易日」这类字。
+  const fields = board.locator('.kc-board-fields')
+  await expect(fields.getByText('交易日', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText(
+    /^\d{4}-\d{2}-\d{2}$/,
+  )
+  await expect(fields).not.toContainText('最近交易日')
+
   // 三层的层级，看得见的：
-  // 1 状态条在最上面占满一行，不带格头，数是这块看板里最大的字（16px），名字是 11px 的小字。
+  // 1 状态条在网格的最上面占满一行（上面是看板的文头），不带格头，数是这块看板里最大的字（16px），名字是 11px 的小字。
   const stripBox = (await strip.boundingBox())!
   const boardBox = (await board.boundingBox())!
-  expect(Math.round(stripBox.y)).toBe(Math.round(boardBox.y))
-  expect(stripBox.width).toBeGreaterThan(boardBox.width - 2)
+  const gridBox = (await board.locator('.kc-board-grid').boundingBox())!
+  expect(Math.round(stripBox.y)).toBe(Math.round(gridBox.y))
+  expect(stripBox.width).toBeGreaterThan(gridBox.width - 2)
   await expect(strip.locator('.kc-board-tile-head')).toBeHidden()
   await expect(strip.locator('.kc-an-headline').first()).toHaveCSS('font-size', '16px')
   await expect(strip.locator('.kc-an-text').first()).toHaveCSS('font-size', '11px')
