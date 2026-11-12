@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
 import { openApp } from './enter-app'
+import { tokenColor } from './token-color'
 
 // 试穿（#658，决策记录 0037）在完整界面里：Agent 的「改面板」是「先问」时，它加的格子立刻画出来、带「试穿」标记，
 // 顶上一条「接受 / 还原」；存档里没有。还原就没了、刷新也没有；接受才存，刷新后还在。断言用户看到的与存档里的。
@@ -57,10 +58,11 @@ test('agent-hand: Agent 写过的格子四角亮起琥珀括号、一道扫描�
   const hand = page.locator('.kc-pane-agent')
   await expect(hand).toHaveCount(1)
   await expect(hand).toBeVisible()
-  // 四个角各一个括号，琥珀色（tokens.css 的 --signal-amber，#ffc03a），贴着格子的四角；扫描线跟格子一样宽。
+  // 四个角各一个括号，琥珀色（tokens.css 的 --signal-amber，按当前主题取），贴着格子的四角；扫描线跟格子一样宽。
   const corners = hand.locator('i')
   await expect(corners).toHaveCount(4)
-  for (const corner of await corners.all()) await expect(corner).toHaveCSS('border-top-color', 'rgb(255, 192, 58)')
+  const amber = await tokenColor(page, '--signal-amber')
+  for (const corner of await corners.all()) await expect(corner).toHaveCSS('border-top-color', amber)
   const pane = page.locator('.kc-pane').filter({ has: hand })
   const [paneBox, handBox, scanBox] = await Promise.all([
     pane.boundingBox(),
@@ -148,7 +150,7 @@ test('agent-settle: 接受后那一格盖上橙色的「已接受」、括号换
   await expect(bar).toBeHidden()
   await expect(hand).toHaveClass(/is-revert/)
   await expect(stamp).toHaveText('已还原')
-  await expect(stamp).toHaveCSS('color', 'rgb(255, 192, 58)')
+  await expect(stamp).toHaveCSS('color', await tokenColor(page, '--signal-amber'))
   await expect(hand.locator('b')).toHaveCount(0)
   if (process.env.AGENT_REVERT_SHOT) await page.screenshot({ path: process.env.AGENT_REVERT_SHOT })
 
@@ -158,9 +160,9 @@ test('agent-settle: 接受后那一格盖上橙色的「已接受」、括号换
   await expect(bar).toBeHidden()
   await expect(hand).toHaveClass(/is-accept/)
   await expect(stamp).toHaveText('已接受')
-  await expect(stamp).toHaveCSS('color', 'rgb(255, 106, 31)')
-  for (const corner of await hand.locator('i').all())
-    await expect(corner).toHaveCSS('border-top-color', 'rgb(255, 106, 31)')
+  const orange = await tokenColor(page, '--signal-orange')
+  await expect(stamp).toHaveCSS('color', orange)
+  for (const corner of await hand.locator('i').all()) await expect(corner).toHaveCSS('border-top-color', orange)
   await expect.poll(() => stamp.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(none|1)$/)
   // 章在格子里、水平居中。
   const [paneBox, stampBox] = await Promise.all([

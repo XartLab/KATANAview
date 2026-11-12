@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
+import { tokenColor } from './token-color'
 
 // 主菜单（#397）：整个应用里「菜单」的结构（工作区 ›、告警、设置 ›、帮助 ›、关于、版本信息块）、设置窗口（左栏分页 + 搜索）、关于窗口。
 // 走的是完整界面（playwright.config.ts 的第三个 webServer），不是面板测试台；没有截图，只断言用户看到的。
@@ -46,10 +47,11 @@ test('brand-mark: 左上角是「一刀」标记加 KATANA 字样；菜单展开
   const box = await mark.boundingBox()
   expect(box?.width).toBe(20)
   expect(box?.height).toBe(20)
-  // 两半都是信号橙（tokens.css 的 --signal-orange，#ff6a1f）。
+  // 两半都是信号橙（tokens.css 的 --signal-orange，按当前主题取）。
   const halves = mark.locator('path')
   await expect(halves).toHaveCount(2)
-  for (const half of await halves.all()) await expect(half).toHaveCSS('fill', 'rgb(255, 106, 31)')
+  const orange = await tokenColor(page, '--signal-orange')
+  for (const half of await halves.all()) await expect(half).toHaveCSS('fill', orange)
   // 平时沿刀口各错开 1 个单位，展开菜单后 2 个：左半的平移量翻倍。
   const shift = () => halves.first().evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).f)
   // 鼠标挪开，免得停在按钮上算成悬停。
@@ -76,13 +78,18 @@ test('submenu: 子菜单第一行和触发行齐平，离父菜单 4px，面比�
     submenu.boundingBox(),
     submenu.getByRole('menuitem').first().boundingBox(),
   ])
-  expect(firstBox?.y).toBe(triggerBox?.y)
+  // 齐平到一个设备像素以内：非整数缩放（1.75 倍）下浏览器把边框与定位贴到设备像素上，差出不到一个设备像素（1/1.75 ≈ 0.57px）。
+  const devicePixel = 1 / (await page.evaluate(() => window.devicePixelRatio))
+  expect(Math.abs((firstBox?.y ?? 0) - (triggerBox?.y ?? 0))).toBeLessThan(devicePixel)
   expect((submenuBox?.x ?? 0) - ((parentBox?.x ?? 0) + (parentBox?.width ?? 0))).toBe(4)
   // 分得出两层：子菜单的面叠了一层白，父菜单没有。
   await expect(parent).toHaveCSS('background-image', 'none')
   await expect(submenu).toHaveCSS('background-image', /rgba\(255, 255, 255, 0\.03\)/)
   // 触发行看得出开着：箭头是信号橙。
-  await expect(trigger.locator('span[aria-hidden="true"]').last()).toHaveCSS('color', 'rgb(255, 106, 31)')
+  await expect(trigger.locator('span[aria-hidden="true"]').last()).toHaveCSS(
+    'color',
+    await tokenColor(page, '--signal-orange'),
+  )
 })
 
 test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切过去；每行可在新窗口打开', async ({ page, context }) => {

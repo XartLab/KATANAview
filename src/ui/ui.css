@@ -817,12 +817,16 @@
 }
 
 /* Overlays · 菜单：照 OpenMarket tb-interval-dropdown / tb-panels。圆角 10 · 6px 内边 · 7% 白边 · 0 16 48 + 0 2 8 阴影；
-   行 30 高 · 圆角 6 · 12.5px，悬停 4% 白，展开 / 当前 7% 白；分节 10px 700 大写字距；快捷键是 kbd 方块。动效是我们的：从触发处轻升 */
+   行 30 高 · 圆角 6 · 12.5px，悬停 4% 白，展开 / 当前 7% 白；分节 10px 700 大写字距；快捷键是 kbd 方块。动效是我们的：从触发处轻升
+   内边是变量 --pop-pad（Graphite 是 8px，graphite.css）：子菜单的位置按它算（ui/menu-geometry.ts），两处不能各写各的数。 */
+:root {
+  --pop-pad: 6px;
+}
 .k-pop {
   min-width: 180px;
   max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px));
   overflow: auto;
-  padding: 6px;
+  padding: var(--pop-pad);
   background: var(--bg-400);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: var(--radius-overlay);

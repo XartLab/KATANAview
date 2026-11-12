@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME } from './support'
+import { tokenColor } from './token-color'
 
 // 开屏页（#1350，规格 #1328）：打开根路径先见锦鲤池和一块状态面板，回车进最近的工作区。走整个应用，本机服务是测试车道。
 // 断言用户看到的：画布上真的有像素、灯真的有颜色、读数不是空的、停掉服务后文案变、回车后开屏页和画布都卸载。没有截图。
@@ -42,17 +43,6 @@ const ledColor = (page: Page) =>
   status(page)
     .locator('.k-led')
     .evaluate((el) => getComputedStyle(el).backgroundColor)
-
-/** 一个 token 在当前主题下的颜色，写成 getComputedStyle 的 rgb 形式。 */
-const tokenColor = (page: Page, name: string) =>
-  page.evaluate((variable) => {
-    const probe = document.createElement('span')
-    probe.style.color = `var(${variable})`
-    document.body.append(probe)
-    const color = getComputedStyle(probe).color
-    probe.remove()
-    return color
-  }, name)
 
 /** 开屏画布上画了字符的像素个数（透明底，所以有 alpha 的就是鱼、涟漪、尾流）。 */
 const paintedPixels = (page: Page) =>
