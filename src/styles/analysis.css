@@ -697,6 +697,11 @@
   padding: 0 8px;
   border-bottom: 1px solid var(--line-100);
 }
+.kc-an-feed > li.has-detail {
+  grid-template-rows: 22px 18px;
+  height: 44px;
+  row-gap: 0;
+}
 .kc-an-feed > li.is-link {
   cursor: pointer;
 }
@@ -725,6 +730,15 @@
 }
 .kc-an-feed-type {
   color: var(--ink-200);
+  white-space: nowrap;
+}
+/* 第二行：涨停原因这类一段话，接在时间那一列下面，占满整行。 */
+.kc-an-feed-detail {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kc-an-feed-value {

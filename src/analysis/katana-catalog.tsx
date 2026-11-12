@@ -351,7 +351,12 @@ const FeedApi = {
       timeField: z.string().describe('时刻的字段（毫秒时间戳）'),
       nameField: z.string().describe('名字的字段'),
       typeField: z.string().describe('异动类型的字段'),
+      map: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('类型的取值 → 显示的字，如 { "rocket_launch": "火箭发射" }；没列的原样写'),
       valueField: z.string().optional().describe('数值的字段'),
+      detailField: z.string().optional().describe('第二行说明的字段（如涨停原因），灰字、一行'),
       format: format.optional().describe('数值的写法，默认 auto'),
       keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
       link: z.string().optional().describe('点一行联动的字段'),
@@ -828,8 +833,10 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             type: props.typeField,
             value: props.valueField,
             key: props.keyField,
+            detail: props.detailField,
           }}
           format={props.format}
+          typeLabels={props.map}
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}

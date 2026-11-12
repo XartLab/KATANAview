@@ -105,7 +105,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
 | `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label`；或 `rows`、`buckets`（`label`、`field`、`tone`）、`summary` | 等宽分组，`signed` 时按正负上色并标出 0；给 `rows` 与 `buckets` 时画分好档的分布柱，见下 |
 | `BarList` | `rows`、`nameField`、`valueField`、`detailed`、`upField`、`downField`、`membersField`、`members`、`link`、`sortBy`、`descending`、`limit` | 居中条列表，见下 |
-| `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`valueField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
+| `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`map`、`valueField`、`detailField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
 | `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format` | 序列图，见下 |
 | `Treemap` | `rows`、`nameField`、`sizes`、`colors`、`groups`（各是 `label`、`field`）、`limit`、`link` | 市场热图，见下 |
 | `Waterfall` | `label`、`rows`、`start`（`label`、`field`）、`steps`、`end`、`format` | 瀑布，见下 |
@@ -144,6 +144,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 `detailed` 是长桥「热门板块」的列表模式：再画一条涨跌家数比例条（`upField`、`downField`）和前几只成分股（`membersField`，一列 `{ name, changePercent }`）。
 
 **时间流（`Feed`）。** 照长桥「市场异动」：一行时间、名字、异动类型、数值，新的在上面；之后新来的一条短暂高亮（按 `keyField` 认，不给按时刻加名字认）。
+`map` 把类型的取值换成显示的字（异动类型的英文编号换成「火箭发射」，没列的原样写）；`detailField` 给每行加第二行灰字说明（复盘吧「最新涨停」那样，第二行是涨停原因）。
 
 **序列图（`Series`）。** 按 `xField`（日子或毫秒时刻）画一条或几条同单位的线（`kind: "line"`）或柱（`"bar"`），只有一个纵轴；
 不同单位分开画，不做双纵轴。最多 6 条，颜色用系列色。
