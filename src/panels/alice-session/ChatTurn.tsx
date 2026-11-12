@@ -10,6 +10,7 @@ import { Trans } from '@lingui/react/macro'
 import { splitReply } from '../../analysis/reply-tools'
 import type { AssistantCustom } from './chat-messages'
 import { ReplyText } from './ReplyText'
+import { BriefCard } from './BriefCard'
 import { ScriptCard } from './ScriptCard'
 import { ToolCard } from './ToolCard'
 import { ToolStep } from './ToolStep'
@@ -18,7 +19,7 @@ import { TurnTrace } from './TurnTrace'
 // Agent 的一轮（#181）：思考、工具调用收成可以点开的一行，话按 Markdown 画（不画图片、不渲染 HTML）。
 // 正在写时末尾一个闪动的光标。学 Claude 网站：Agent 的话不放进气泡，平铺在对话里；过程收起来，结论在前面看得见。
 // 各段由 assistant-ui 的 MessagePrimitive.Parts 按类型分给下面几个组件画。话里的 ```a2ui 代码块是 Agent 交的分析工具，画成工具卡（#182）；
-// ```katana-script 是指标脚本，画成脚本卡（决策记录 0036）。
+// ```katana-script 是指标脚本，画成脚本卡（决策记录 0036）；```katana-brief 是 A 股看板的稿，落进看板、这里画结果小卡（#1802）。
 
 export function ChatTurn() {
   const streaming = useAuiState((state) => state.message.status?.type === 'running')
@@ -42,9 +43,17 @@ function Text({ text }: TextMessagePartProps) {
       <ToolCard key={index} source={segment.source} check={segment.check} />
     ) : segment.kind === 'script' ? (
       <ScriptCard key={index} source={segment.source} check={segment.check} />
+    ) : segment.kind === 'brief' ? (
+      <BriefCard key={index} source={segment.source} index={segment.index} />
     ) : (
       <p key={index} className="kc-chat-status" role="status">
-        {segment.of === 'script' ? <Trans>正在写指标脚本…</Trans> : <Trans>正在写分析工具…</Trans>}
+        {segment.of === 'script' ? (
+          <Trans>正在写指标脚本…</Trans>
+        ) : segment.of === 'brief' ? (
+          <Trans>正在写稿…</Trans>
+        ) : (
+          <Trans>正在写分析工具…</Trans>
+        )}
       </p>
     ),
   )
