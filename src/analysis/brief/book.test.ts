@@ -3,6 +3,7 @@ import { querySimCnPool, simCnPoolSpecs } from '@katanaview/market/sim'
 import type { DatasetSpec } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
 import { byOrder, createBriefBook, memoryBriefPort } from './book'
+import { score } from './judge'
 import type { BriefDoc } from './doc'
 import type { BriefLookup } from './resolve'
 
@@ -170,6 +171,46 @@ describe('稿件库（#1802）', () => {
     book.act({ type: 'acceptChecks', ids: [ids[0]] })
     expect(book.store.state.checks.map((check) => check.id)).not.toEqual(ids)
     expect([...book.store.state.checks].sort(byOrder).map((check) => check.id)).toEqual(ids)
+  })
+
+  it('手写明日验证：写下即生效、来源记手写；字段不对当场说原因；到点判、开盘后写的不计（#1802 第 5 条）', async () => {
+    const { book, setTime } = setup('2026-11-12T07:20:00Z')
+    await book.ready
+    const base = {
+      type: 'writeCheck' as const,
+      writtenOn: '2026-11-12',
+      target: '2026-11-13',
+      dataset: 'cn.sentiment',
+      key: null,
+      column: 'limitUp',
+      op: '>=' as const,
+      value: 2,
+      text: '涨停家数不低于 {n}',
+    }
+    const wrong = [
+      { ...base, dataset: 'cn.indices' },
+      { ...base, column: 'emotionLabel' },
+      { ...base, column: 'nope' },
+      { ...base, target: '2026-11-14' },
+      { ...base, target: '2026-11-12' },
+      { ...base, text: '涨停家数不低于两家' },
+    ]
+    for (const action of wrong) expect(book.act(action).ok, JSON.stringify(action)).toBe(false)
+    expect(book.store.state.checks).toHaveLength(0)
+    const written = book.act(base)
+    expect(written.ok).toBe(true)
+    const [check] = book.store.state.checks
+    expect(check).toMatchObject({ source: 'manual', entry: null, state: 'accepted', target: '2026-11-13' })
+    expect(check.acceptedAt).toBe(Date.parse('2026-11-12T07:20:00Z'))
+    // 第二天开盘以后写的：照判，不计战绩。
+    setTime('2026-11-13T02:00:00Z')
+    expect(book.act({ ...base, op: '<', value: 1 }).ok).toBe(true)
+    setTime('2026-11-13T07:06:00Z')
+    await book.judge()
+    const [onTime, late] = [...book.store.state.checks].sort(byOrder)
+    expect(onTime.result).toMatchObject({ verdict: 'hit', actual: 2 })
+    expect(late.result).toMatchObject({ verdict: 'miss', actual: 2 })
+    expect(score(book.store.state.checks)).toEqual({ hits: 1, total: 1 })
   })
 
   it('请 Agent 写记在内存里；它的稿到了就清掉', async () => {

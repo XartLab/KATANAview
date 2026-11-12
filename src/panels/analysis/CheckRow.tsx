@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { CheckEntry } from '../../analysis/brief/book'
 import { citedSource, sentenceSegments, sentenceSources } from '../../analysis/brief/display'
-import { isLate } from '../../analysis/brief/judge'
+import { isLate, nextTradingDay } from '../../analysis/brief/judge'
 import { formatValue } from '../../analysis/format'
 import type { OpenTable } from '../../analysis/functions'
 import { CiteView } from '../../analysis/views/CiteView'
@@ -16,6 +16,7 @@ import { NumberInput } from '../../ui/NumberInput'
 // - 接受了、还没判：灰灯「待核」，写为什么还没判（没到收盘定稿、取数失败）；
 // - 判过：状态灯 + 「对 / 错 / 无法核对」+ 实际的数 + 那天那一行的角标；开盘后才接受的整行降一级、标「事后 · 不计」。
 // 对、错用状态色（成功 / 危险），不用涨跌色；每种结果都写字，不只靠颜色。
+// 每条都写来源：「手写」或「Agent」（用户 2026-11-12 定第 5 条）；手写的目标日不是下一个交易日时写「判 某天」。
 
 const LEDS: Record<'hit' | 'miss' | 'void' | 'pending', LedState> = {
   hit: 'ok',
@@ -46,6 +47,15 @@ export function CheckRow({
   const segments = sentenceSegments(check.text, check.slots, cites, check.threshold, check.percent)
   const sentence = segments.map((segment) => segment.text).join('')
   const basis = <CiteView sources={sentenceSources(i18n, check.cites, cites)} openTable={openTable} />
+  const source = (
+    <span className="kc-an-text is-note" data-source={entry.source}>
+      {entry.source === 'manual' ? t`手写` : t`Agent`}
+    </span>
+  )
+  const target =
+    entry.target === nextTradingDay(entry.writtenOn) ? null : (
+      <span className="kc-an-text is-note">{t`判 ${entry.target}`}</span>
+    )
   if (entry.state === 'draft')
     return (
       <div className="kc-an-stack is-row gap-tight" data-check={entry.id}>
@@ -92,6 +102,8 @@ export function CheckRow({
       <Led state={LEDS[verdict]} label={label} />
       <b className="kc-an-text is-title">{label}</b>
       <span className="kc-an-text is-body">{sentence}</span>
+      {source}
+      {target}
       {basis}
       {actual !== null && (
         <span className="kc-an-text is-body">
