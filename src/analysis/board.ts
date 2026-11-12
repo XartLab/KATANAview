@@ -96,7 +96,7 @@ export const boardText = (board: Board): string => JSON.stringify(board)
 export const boardRows = (board: Board): number =>
   board.tiles.reduce((rows, tile) => Math.max(rows, tile.y + tile.h), 1)
 
-/** 新加的一格的大小：8 列 6 行，是内置「A 股盘面」里榜单那一格的大小（一格能露出约 8 行）。 */
+/** 新加的一格的大小：8 列 6 行，是旧的内置「A 股盘面」里榜单那一格的大小（一格能露出约 8 行）。 */
 const NEW_W = 8
 const NEW_H = 6
 
@@ -124,7 +124,7 @@ export type BoardPlace = { id: string; x: number; y: number; w: number; h: numbe
 
 /**
  * 一屏排多少行：网格按这个行数把面板的高度分匀，格子再多、排到这以下时才加行（整体变矮，仍然一屏）。
- * 24 行照参照仓库 order-flow-screener 的 GRID_ROWS（Apache-2.0，2026-11-12 读自 lib/layout/gridPanels.ts），内置的「A 股盘面」也是 24 行。
+ * 24 行照参照仓库 order-flow-screener 的 GRID_ROWS（Apache-2.0，2026-11-12 读自 lib/layout/gridPanels.ts），内置的「A 股盘中」也是 24 行。
  */
 export const BOARD_SCREEN_ROWS = 24
 export const boardScreenRows = (board: Board): number => Math.max(BOARD_SCREEN_ROWS, boardRows(board))
@@ -244,35 +244,39 @@ const tile = (
   role?: BoardTile['role'],
 ): BoardTile => ({ id, x: at[0], y: at[1], w: at[2], h: at[3], tools, active: 0, ...(role ? { role } : {}) })
 
-// A 股盘面（#782）：一屏 24 行，三层（用户 2026-11-11「先重做总览层级」）。
-//   最上面两行是市场状态条：一排大号的数，先回答「今天盘面怎么样」。
-//   中间是主区：板块热度、连板梯队，回答「钱在哪、高度在哪」；右边一条从上到下是盘中异动。
-//   下面一排降一级：涨跌分布与情绪、涨跌幅榜、成交额与换手榜，各是一格、两个页签。
-// 信息顺序照复盘吧「短线盯盘」（顶上概况、中间板块与涨停、底下榜单、右边直播）；每格的行数是照 1600×900 估的，没有实测。
-const cnOverview = (): Board => ({
-  preset: 'cn-overview',
+// A 股盘中（#1801，取代 #782 的「A 股盘面」）：模块照复盘吧看盘工作台的十四格（84x.cn/t/live-desk，2026-11-12 读），一屏 24 行。
+//   最上面两行是市场全景：一排大号的数，先回答「今天盘面怎么样」。
+//   上一排：情绪、涨跌结构、题材（叠板块排行、资金流向、人气榜）、连板梯队；右边一条从上到下是最新涨停（叠龙虎榜、大盘直播）。
+//   下一排：指数（叠分时）、炸板与回封、亏钱效应（跌停、炸板回落）、短时异动（涨速、跌速、全部异动）。
+// 复盘吧那一页是十四格往下滚；我们要一屏，相关的格叠成页签（它的「编辑布局」也能叠页签）。还没接数据源的四格（资金流向、人气榜、分时、
+// 大盘直播）照实写缺什么，放在页签的后面。列宽照 1600×900 估：放表的格 9 列（约 350px，四列字），读数格 7 列；没有实测。
+const cnLive = (): Board => ({
+  preset: 'cn-live',
   tiles: [
     tile('strip', [0, 0, 40, 2], ['cn-market-strip'], 'strip'),
-    tile('boards', [0, 2, 13, 13], ['cn-boards'], 'main'),
-    tile('ladder', [13, 2, 17, 13], ['cn-ladder'], 'main'),
-    tile('changes', [30, 2, 10, 22], ['cn-changes']),
-    tile('breadth', [0, 15, 10, 9], ['cn-breadth', 'cn-sentiment', 'cn-indices']),
-    tile('movers', [10, 15, 10, 9], ['cn-gainers', 'cn-losers']),
-    tile('active', [20, 15, 10, 9], ['cn-amount', 'cn-turnover']),
+    tile('sentiment', [0, 2, 7, 11], ['cn-sentiment']),
+    tile('breadth', [7, 2, 7, 11], ['cn-breadth']),
+    tile('themes', [14, 2, 9, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'main'),
+    tile('ladder', [23, 2, 9, 11], ['cn-ladder'], 'main'),
+    tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news']),
+    tile('indices', [0, 13, 7, 11], ['cn-indices', 'cn-intraday']),
+    tile('broken', [7, 13, 7, 11], ['cn-broken-open', 'cn-resealed']),
+    tile('loss', [14, 13, 9, 11], ['cn-limit-down', 'cn-broken-drop']),
+    tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-changes']),
   ],
 })
 
 export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
   {
-    id: 'cn-overview',
+    id: 'cn-live',
     get name() {
-      return t`A 股盘面`
+      return t`A 股盘中`
     },
     get description() {
-      return t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面涨跌分布与榜单，右边盘中异动`
+      return t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`
     },
     get board() {
-      return cnOverview()
+      return cnLive()
     },
   },
 ]

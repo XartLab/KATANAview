@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share live desk.** New › From template › A-share live desk replaces the A-share overview with one screen that covers a whole trading session: market overview, sentiment, breadth, hot themes, sector ranking, the limit-up ladder, latest limit-ups with their reasons, the dragon-tiger board, broken and resealed limit-ups, limit-downs and broken-and-falling stocks, and fast risers and fallers. Market changes now show readable type names such as Rocket launch instead of internal codes. Fund flow, popularity, index intraday charts and the market wire are on the desk but say which data source they still need; they show no sample data."
+time: 2026-11-12T14:00:00Z

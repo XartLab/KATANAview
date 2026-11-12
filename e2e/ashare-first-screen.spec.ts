@@ -10,9 +10,9 @@ import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 
-// 「A 股盘面」模板（#782）：整个应用连一个真的服务进程，A 股连接器指向本机的假上游（dev/fake-ashare.ts）。
-// 走的是用户的路：「新建 › 从模板新建 › A 股盘面」，得到一块看板，再从格子里连上 A 股公开数据（一个面板里的组件网格，十格），
-// 十格都在一屏里；假上游给得出数的三格有数；放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
+// 「A 股盘中」模板（#782 起头，#1801 照复盘吧看盘工作台补齐）：整个应用连一个真的服务进程，A 股连接器指向本机的假上游（dev/fake-ashare.ts）。
+// 走的是用户的路：「新建 › 从模板新建 › A 股盘中」，得到一块看板，再从格子里连上 A 股公开数据（一个面板里的组件网格，十格叠着页签，共十四个模块），
+// 十格都在一屏里；假上游给得出数的几格（状态条的指数、指数表、题材热点、最新涨停）有数；放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
 // 假上游只证明我们按这些接口取、按这些字段画；真的东方财富、同花顺、腾讯没有测（沙箱连不上，未验证）。
 
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
@@ -79,10 +79,22 @@ async function openWithService(page: Page, handoff: Handoff) {
   await openApp(page)
 }
 
-// 七格：顶上的状态条、主区两格、右边的异动流、下面三格（各叠着两三个页签，名字是当前那个页签的工具）。
-const TILES = ['市场状态', '板块热度', '连板梯队', '盘中异动', '市场广度', '涨幅榜', '成交额榜']
+// 十格：顶上的状态条（市场全景），上一排情绪、涨跌结构、题材、连板梯队，右边一条最新涨停，下一排指数、炸板、亏钱效应、短时异动。
+// 叠着页签的格，名字是当前那个页签的工具。
+const TILES = [
+  '市场状态',
+  '市场情绪',
+  '市场广度',
+  '题材热点',
+  '连板梯队',
+  '最新涨停',
+  'A 股指数',
+  '炸板',
+  '跌停',
+  '涨速',
+]
 
-test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三层都在一屏里，有数，放大、编辑布局、组件库都能用', async ({
+test('ashare-first-screen: 从模板新建「A 股盘中」，复盘吧看盘工作台的十四个模块都在一屏里，有数，放大、编辑布局、组件库都能用', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -90,36 +102,45 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
   page.on('pageerror', (error) => errors.push(error.message))
   await openWithService(page, await startService())
 
-  // 新建 › 从模板新建 › A 股盘面。
+  // 新建 › 从模板新建 › A 股盘中。
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股盘面' }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股盘中' }).click()
 
   // 标签名是模板的名字（不是「工作区 N」）。
   const tabs = page.getByRole('navigation', { name: '工作区' })
-  await expect(tabs.getByRole('link', { name: /A 股盘面/ })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs.getByRole('link', { name: /A 股盘中/ })).toHaveAttribute('aria-current', 'page')
 
-  // 整个工作区只有一个面板，它是一块看板：七格，每格的名字是当前那个工具的名字。
+  // 整个工作区只有一个面板，它是一块看板：十格，每格的名字是当前那个工具的名字。
   await expect(page.locator('.kc-pane')).toHaveCount(1)
   const board = page.locator('.kc-board')
   const tiles = board.locator('.kc-board-tile')
   const tile = (name: string) => board.locator(`.kc-board-tile[aria-label="${name}"]`)
-  await expect(tiles).toHaveCount(7)
+  await expect(tiles).toHaveCount(10)
   for (const name of TILES) await expect(tile(name)).toBeVisible()
+  // 复盘吧看盘工作台的十四个模块都在：十格加叠着的页签（板块排行、资金流向、人气榜、龙虎榜、大盘直播、分时、回封、炸板回落、跌速）。
+  for (const [name, tabsOf] of [
+    ['题材热点', ['题材热点', '板块排行', '资金流向', '人气榜']],
+    ['最新涨停', ['最新涨停', '龙虎榜', '大盘直播']],
+    ['A 股指数', ['A 股指数', '分时']],
+    ['炸板', ['炸板', '回封']],
+    ['跌停', ['跌停', '炸板回落']],
+    ['涨速', ['涨速', '跌速', '盘中异动']],
+  ] as const)
+    await expect(tile(name).getByRole('tab')).toHaveText([...tabsOf])
   // 看板的工具条上是「添加组件」「编辑布局」，没有单个工具才有的「工具」下拉。
   const pane = page.locator('.kc-pane')
   await expect(pane.getByRole('button', { name: '编辑布局' })).toBeVisible()
   await expect(pane.getByRole('button', { name: '添加组件' })).toBeVisible()
 
-  // 还没连 A 股数据：各格停在「没有连接提供数据集」，网格照样排好了（看板的样式不跟着按需加载的分析组件走；
-  // 2026-11-11 在没连服务的应用里看到过格子散成一列）。异动那一格在右边一条、从状态条下面到底。
-  await expect(tile('板块热度').getByText(/没有连接提供/)).toBeVisible()
-  const feed = (await tile('盘中异动').boundingBox())!
-  expect(feed.x).toBeGreaterThan(1000)
-  expect(feed.width).toBeLessThan(420)
+  // 还没连 A 股数据：各格停在「没有连接提供数据集」，网格照样排好了。最新涨停那一格在右边一条、从状态条下面到底。
+  await expect(tile('题材热点').getByText(/没有连接提供/)).toBeVisible()
+  const feed = (await tile('最新涨停').boundingBox())!
+  expect(feed.x).toBeGreaterThan(1200)
+  expect(feed.width).toBeLessThan(360)
   expect(feed.height).toBeGreaterThan(600)
   // 从格子里的「连接…」连上 A 股公开数据。
-  await tile('板块热度').getByRole('button', { name: '连接…' }).click()
+  await tile('题材热点').getByRole('button', { name: '连接…' }).click()
   await page
     .getByRole('dialog', { name: /连接/ })
     .getByRole('button', { name: '添加', exact: true })
@@ -131,17 +152,37 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
     .click()
   await page.keyboard.press('Escape')
 
-  // 没有一格停在「没有连接提供数据集」：各格的数据集服务都认。
+  // 没有一格停在「没有连接提供数据集」：各格的数据集服务都认（题材热点 cn.themes 是这一版新加的）。
   await expect(page.getByText('没有连接提供数据集')).toHaveCount(0, { timeout: 60_000 })
-  // 假上游给得出数的，画出来了：状态条上有上证指数的点位，板块热度有居中条的行，涨幅榜有行。
+  // 假上游给得出数的，画出来了：状态条上有上证指数的点位，指数表有行。
   const strip = tile('市场状态')
   await expect(strip.getByText('上证指数')).toBeVisible({ timeout: 30_000 })
   await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/^\d,\d{3}\.\d{2}$/, { timeout: 30_000 })
-  await expect(tile('板块热度').locator('.kc-an-barlist-name').first()).toContainText('Fake board', { timeout: 30_000 })
-  await expect(tile('涨幅榜').getByText('贵州茅台').first()).toBeVisible({ timeout: 30_000 })
-  // 没验证的（涨跌家数、涨停炸板、情绪、连板梯队、盘中异动）：假上游只给固定某一天的涨停池与涨跌分布、不给异动接口，
-  // 在整个应用里（服务按真实的今天取）出不了数，这里只断言它们在、没有报「没有数据集」。它们的画法在面板测试台里
-  // 用固定的日子测过（e2e/analysis-views.spec.ts）；连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
+  await expect(tile('A 股指数').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
+  // 题材热点：假同花顺给两只涨停（茅台「Liquor+Price hike」2/2 板 09:25 封、宁德「Solid-state battery+Q3 growth」首板 10:01 封），
+  // 拆成四个题材、各 1 只；同数首封早的在前，所以前两行是茅台的两个题材，龙头是茅台、最高 2 板。
+  const themeRows = tile('题材热点').locator('tbody tr')
+  await expect(themeRows).toHaveCount(4, { timeout: 30_000 })
+  await expect(themeRows.first().locator('td')).toHaveText(['Liquor', '1', '2', '贵州茅台'])
+  await expect(themeRows.nth(2).locator('td')).toHaveText(['Q3 growth', '1', '1', '宁德时代'])
+  // 最新涨停：新的在上面（宁德 10:01 在茅台 09:25 上面），第二行是涨停原因原文。
+  const limitUps = tile('最新涨停').locator('.kc-an-feed > li')
+  await expect(limitUps).toHaveCount(2, { timeout: 30_000 })
+  await expect(limitUps.first().locator('.kc-an-feed-name')).toHaveText('宁德时代')
+  await expect(limitUps.first().locator('.kc-an-feed-detail')).toHaveText('Solid-state battery+Q3 growth')
+  await expect(limitUps.nth(1).locator('.kc-an-feed-type')).toHaveText('2/2')
+  const twoLines = (await limitUps.first().boundingBox())!
+  expect(twoLines.height).toBeGreaterThan(40)
+  // 还没接数据源的格照实写缺什么，不放样本数据：资金流向这个页签写「未接数据源」和要接哪家。
+  await tile('题材热点').getByRole('tab', { name: '资金流向' }).click()
+  const fundFlow = tile('资金流向')
+  await expect(fundFlow.getByText('未接数据源')).toBeVisible()
+  await expect(fundFlow.getByText(/东方财富行业资金流/)).toBeVisible()
+  await expect(fundFlow.locator('tbody tr')).toHaveCount(0)
+  await fundFlow.getByRole('tab', { name: '题材热点' }).click()
+  await expect(tile('题材热点')).toBeVisible()
+  // 没验证的（涨跌家数、涨停炸板跌停、情绪、连板梯队、异动）：假上游只给固定某一天的涨停池与涨跌分布、不给异动接口，
+  // 在整个应用里（服务按真实的今天取）出不了数，这里只断言它们在、没有报「没有数据集」。连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
   if (process.env.ASHARE_SCREEN_SHOT) await page.screenshot({ path: process.env.ASHARE_SCREEN_SHOT })
 
   // 三层的层级，看得见的：
@@ -173,14 +214,14 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
     expect(value.width).toBeLessThan(20)
   }
   await expect(strip.getByText(/^0$/)).toHaveCount(0)
-  // 2 主区（板块热度、连板梯队）的格头是 12px、600 的字重；普通格是 11px 的灰字。
-  await expect(tile('板块热度').locator('.kc-board-tile-title')).toHaveCSS('font-weight', '600')
-  await expect(tile('板块热度').locator('.kc-board-tile-head')).toHaveCSS('font-size', '12px')
-  await expect(tile('盘中异动').locator('.kc-board-tile-head')).toHaveCSS('font-size', '11px')
-  await expect(tile('盘中异动').locator('.kc-board-tile-title')).toHaveCSS('font-weight', '500')
-  // 3 连续的台面：格子没有圆角，相邻两格之间没有缝（板块热度的右边就是连板梯队的左边）。
-  await expect(tile('板块热度')).toHaveCSS('border-radius', '0px')
-  const left = (await tile('板块热度').boundingBox())!
+  // 2 主区（题材热点、连板梯队）的格头是 12px、600 的字重；普通格是 11px 的灰字（叠着页签的格头是页签，字重看单个工具的格）。
+  await expect(tile('连板梯队').locator('.kc-board-tile-title')).toHaveCSS('font-weight', '600')
+  await expect(tile('题材热点').locator('.kc-board-tile-head')).toHaveCSS('font-size', '12px')
+  await expect(tile('A 股指数').locator('.kc-board-tile-head')).toHaveCSS('font-size', '11px')
+  await expect(tile('市场情绪').locator('.kc-board-tile-title')).toHaveCSS('font-weight', '500')
+  // 3 连续的台面：格子没有圆角，相邻两格之间没有缝（题材热点的右边就是连板梯队的左边）。
+  await expect(tile('题材热点')).toHaveCSS('border-radius', '0px')
+  const left = (await tile('题材热点').boundingBox())!
   const right = (await tile('连板梯队').boundingBox())!
   expect(Math.abs(left.x + left.width - right.x)).toBeLessThanOrEqual(1)
 
@@ -201,34 +242,32 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
   )
   for (const width of scrollbars) expect(width).toBeLessThanOrEqual(4)
 
-  // 紧凑画法：看板里表格一行 22px；10 列宽的榜单格里「成交额」一列露得全，「换手」「量比」收掉，放大后回来。
-  const gainers = tile('涨幅榜')
-  const row = (await gainers.locator('tbody tr').first().boundingBox())!
+  // 紧凑画法：看板里表格一行 22px；7 列宽的指数格里「成交额」一列露得全。
+  const indices = tile('A 股指数')
+  const row = (await indices.locator('tbody tr').first().boundingBox())!
   expect(Math.round(row.height)).toBe(22)
-  const amount = (await gainers.getByRole('columnheader', { name: '成交额' }).boundingBox())!
-  const gainersBox = (await gainers.boundingBox())!
-  expect(amount.x + amount.width).toBeLessThanOrEqual(gainersBox.x + gainersBox.width)
-  await expect(gainers.getByRole('columnheader', { name: '换手' })).toBeHidden()
+  const amount = (await indices.getByRole('columnheader', { name: '成交额' }).boundingBox())!
+  const indicesBox = (await indices.boundingBox())!
+  expect(amount.x + amount.width).toBeLessThanOrEqual(indicesBox.x + indicesBox.width)
 
   // 放大一格：它盖满整块看板；再点还原，回到原来的大小。
-  await gainers.hover()
-  await gainers.getByRole('button', { name: '放大「涨幅榜」' }).click()
-  await expect.poll(async () => (await gainers.boundingBox())!.width).toBeGreaterThan(boardBox.width - 20)
-  await expect(gainers.getByRole('columnheader', { name: '换手' })).toBeVisible()
-  await gainers.getByRole('button', { name: '还原「涨幅榜」' }).click()
-  await expect.poll(async () => Math.round((await gainers.boundingBox())!.width)).toBe(Math.round(gainersBox.width))
+  await indices.hover()
+  await indices.getByRole('button', { name: '放大「A 股指数」' }).click()
+  await expect.poll(async () => (await indices.boundingBox())!.width).toBeGreaterThan(boardBox.width - 20)
+  await indices.getByRole('button', { name: '还原「A 股指数」' }).click()
+  await expect.poll(async () => Math.round((await indices.boundingBox())!.width)).toBe(Math.round(indicesBox.width))
 
-  // 一格里的页签：涨幅榜这一格叠着跌幅榜，点过去是另一份榜。
-  await gainers.getByRole('tab', { name: '跌幅榜' }).click()
-  await expect(tile('跌幅榜').getByRole('tab', { name: '跌幅榜' })).toHaveAttribute('aria-selected', 'true')
-  await tile('跌幅榜').getByRole('tab', { name: '涨幅榜' }).click()
-  await expect(gainers).toBeVisible()
+  // 一格里的页签：炸板这一格叠着回封，点过去是另一份表。
+  await tile('炸板').getByRole('tab', { name: '回封' }).click()
+  await expect(tile('回封').getByRole('tab', { name: '回封' })).toHaveAttribute('aria-selected', 'true')
+  await tile('回封').getByRole('tab', { name: '炸板' }).click()
+  await expect(tile('炸板')).toBeVisible()
 
-  // 编辑布局：状态条的格头这时出来（好移除、换位）。关掉「成交额榜」这个页签，这一格只剩换手榜；再移除它，剩六格。
+  // 编辑布局：状态条的格头这时出来（好移除、换位）。
   await pane.getByRole('button', { name: '编辑布局' }).click()
   await expect(strip.locator('.kc-board-tile-head')).toBeVisible()
 
-  // 拖格头换位置（react-grid-layout，照参照仓库 order-flow-screener 的接法）：把「成交额榜」那一格拖到最左边，
+  // 拖格头换位置（react-grid-layout，照参照仓库 order-flow-screener 的接法）：把「跌停」那一格拖到最左边，
   // 它到了左边、原来在左边的被挤开；格子之间仍然互不重叠，都还在一屏里。
   const boxes = async () => {
     const all = await tiles.evaluateAll((items) =>
@@ -249,24 +288,25 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
         )
         .map((other) => `${one.name} × ${other.name}`),
     )
-  const amountTile = tile('成交额榜')
-  const amountBefore = (await amountTile.boundingBox())!
-  const head = (await amountTile.locator('.kc-board-tile-head').boundingBox())!
-  // 抓格头中间的空处（左边是页签、右边是按钮，按钮上不起拖）。
-  await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
+  const lossTile = tile('跌停')
+  const lossBefore = (await lossTile.boundingBox())!
+  const head = (await lossTile.locator('.kc-board-tile-head').boundingBox())!
+  // 抓格头中间偏右的空处（左边是页签、右边是按钮，按钮上不起拖）。
+  const grabX = head.x + head.width * 0.6
+  await page.mouse.move(grabX, head.y + head.height / 2)
   await page.mouse.down()
-  await page.mouse.move(head.x + head.width / 2 - 200, head.y + head.height / 2 + 4, { steps: 8 })
+  await page.mouse.move(grabX - 200, head.y + head.height / 2 + 4, { steps: 8 })
   await page.mouse.move(boardBox.x + 120, head.y + head.height / 2 + 4, { steps: 12 })
   await page.mouse.up()
-  await expect.poll(async () => (await amountTile.boundingBox())!.x).toBeLessThan(amountBefore.x - 300)
+  await expect.poll(async () => (await lossTile.boundingBox())!.x).toBeLessThan(lossBefore.x - 300)
   await expect.poll(async () => overlapping(await boxes())).toEqual([])
 
-  // 拖右下角改大小：把「盘中异动」拉窄，它变窄了，别的格子还是不重叠。
-  const feedTile = tile('盘中异动')
+  // 拖右下角改大小：把「最新涨停」拉窄，它变窄了，别的格子还是不重叠。
+  const feedTile = tile('最新涨停')
   const feedBefore = (await feedTile.boundingBox())!
   const handle = board
     .locator('.kc-board-cell')
-    .filter({ has: page.locator('.kc-board-tile[aria-label="盘中异动"]') })
+    .filter({ has: page.locator('.kc-board-tile[aria-label="最新涨停"]') })
     .locator('.react-resizable-handle-se')
   const grip = (await handle.boundingBox())!
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
@@ -302,35 +342,37 @@ test('ashare-first-screen: 从模板新建「A 股盘面」，一块看板分三
   await pane.getByRole('button', { name: '编辑布局' }).click()
   await expect(board.locator('.react-resizable-handle').first()).toBeHidden()
   await expect.poll(rounded).toEqual(kept)
+  // 关掉「跌停」这个页签，这一格只剩炸板回落；再移除它，剩九格。
   await pane.getByRole('button', { name: '编辑布局' }).click()
-  await tile('成交额榜').getByRole('button', { name: '关掉页签「成交额榜」' }).click()
-  await expect(tile('换手榜')).toBeVisible()
-  await expect(tiles).toHaveCount(7)
-  await tile('换手榜').getByRole('button', { name: '移除「换手榜」' }).click()
-  await expect(tiles).toHaveCount(6)
+  await tile('跌停').getByRole('button', { name: '关掉页签「跌停」' }).click()
+  await expect(tile('炸板回落')).toBeVisible()
+  await expect(tiles).toHaveCount(10)
+  await tile('炸板回落').getByRole('button', { name: '移除「炸板回落」' }).click()
+  await expect(tiles).toHaveCount(9)
 
-  // 给「涨幅榜」这一格加页签：组件库里搜「换手」，点「换手榜」，这一格多一个页签、当前是换手榜。
-  await gainers.getByRole('button', { name: '给「涨幅榜」这一格加页签' }).click()
+  // 给「A 股指数」这一格加页签：组件库里搜「换手」，点「换手榜」，这一格多一个页签、当前是换手榜。
+  await indices.getByRole('button', { name: '给「A 股指数」这一格加页签' }).click()
   const library = board.getByRole('complementary', { name: '组件库' })
   await library.getByRole('textbox', { name: '搜索组件' }).fill('换手')
   await expect(library.getByRole('listitem')).toHaveCount(1)
   await library.getByRole('button', { name: /^换手榜/ }).click()
   await expect(library).toHaveCount(0)
-  const stacked = board.locator('.kc-board-tile').filter({ has: page.getByRole('tab', { name: '涨幅榜' }) })
+  const stacked = board.locator('.kc-board-tile').filter({ has: page.getByRole('tab', { name: 'A 股指数' }) })
   await expect(stacked.getByRole('tab')).toHaveCount(3)
   await expect(stacked.getByRole('tab', { name: '换手榜' })).toHaveAttribute('aria-selected', 'true')
-  await expect(tiles).toHaveCount(6)
-  // 切回涨幅榜这个页签，还是那份有数的榜。
-  await stacked.getByRole('tab', { name: '涨幅榜' }).click()
-  await expect(stacked.getByText('贵州茅台').first()).toBeVisible({ timeout: 30_000 })
+  await expect(tiles).toHaveCount(9)
+  // 切回 A 股指数这个页签，还是那份有数的表。
+  await stacked.getByRole('tab', { name: 'A 股指数' }).click()
+  await expect(stacked.getByText('上证指数').first()).toBeVisible({ timeout: 30_000 })
 
-  // 组件库新开一格：点「添加组件」，加一个「A 股指数」，变七格。
+  // 组件库新开一格：点「添加组件」，加一个「涨幅榜」，变十格，里面是假上游快照里的票。
   await pane.getByRole('button', { name: '添加组件' }).click()
-  await library.getByRole('textbox', { name: '搜索组件' }).fill('A 股指数')
-  await library.getByRole('button', { name: /^A 股指数/ }).click()
-  await expect(tiles).toHaveCount(7)
+  await library.getByRole('textbox', { name: '搜索组件' }).fill('涨幅榜')
+  await library.getByRole('button', { name: /^涨幅榜/ }).click()
+  await expect(tiles).toHaveCount(10)
   await library.getByRole('button', { name: '关闭组件库' }).click()
   await expect(library).toHaveCount(0)
+  await expect(tile('涨幅榜').getByText('贵州茅台').first()).toBeVisible({ timeout: 30_000 })
   // 完成布局后，改过的看板还在一屏里。
   await pane.getByRole('button', { name: '编辑布局' }).click()
   for (const item of await tiles.all()) {

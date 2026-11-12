@@ -196,7 +196,7 @@ describe('内置看板', () => {
             expect(cells.has(`${x},${y}`)).toBe(false)
             cells.add(`${x},${y}`)
           }
-      // A 股盘面铺满 40 列 × 24 行，没有空洞。
+      // 内置看板铺满 40 列 × 24 行，没有空洞。
       expect(cells.size).toBe(BOARD_COLS * boardRows(item.board))
     }
   })
