@@ -18,7 +18,6 @@ import type { PanelContext } from '../kit/types'
 import { BriefBody } from './BriefBody'
 import { briefDate, briefRequest } from './brief-request'
 import { NextDayBody } from './NextDayBody'
-import '../../styles/analysis.css'
 
 // A 股看板的稿件格（规格 #1802）：早报、复盘总结、明日验证。不走 A2UI：稿的状态（草稿、已接受、等 Agent 写）与接受、改、退回要交互，
 // 画法用分析组件已有的件与样式（结论句的分段、来源角标、读数字体、状态灯），不另加样式（已定：先用现有的看板组件）。
