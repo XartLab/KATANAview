@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { runInBackground } from '../priority.ts'
-import { createProvider, UpstreamError } from './http.ts'
+import { createProvider, UpstreamError, type ProviderZone } from './http.ts'
 
 /** 假时钟：sleep 直接把时间拨过去，记下每次请求发出的时刻。 */
 function rig(statuses: number[] = []) {
@@ -50,6 +50,30 @@ describe('一家上游的请求口', () => {
     advance(60_000)
     await expect(provider.request('e', json)).resolves.toEqual({ ok: 1 })
     expect(provider.health()).toMatchObject({ state: 'ok', failures: 0 })
+  })
+
+  it('熔断原因里暂停到几点按给的时区写：A 股写北京时间，不给是 UTC', async () => {
+    // #1801：界面上原先写「暂停到 07:11:39（UTC）」，看 A 股的人对不上钟。
+    const at = Date.parse('2026-11-12T07:10:39Z')
+    const pausedText = async (zone?: ProviderZone) => {
+      const provider = createProvider({
+        name: '东方财富行情（push2）',
+        gapMs: 0,
+        coolMs: 60_000,
+        now: () => at,
+        fetch: async () => new Response('no', { status: 502 }),
+        ...(zone ? { zone } : {}),
+      })
+      for (const path of ['a', 'b', 'c']) await expect(provider.request(path, json)).rejects.toThrow('上游回了 502')
+      return provider.request('d', json).then(
+        () => '',
+        (error: unknown) => (error as Error).message,
+      )
+    }
+    expect(await pausedText({ name: '北京时间', offsetMs: 8 * 3_600_000 })).toBe(
+      '东方财富行情（push2）连续 3 次失败，暂停到 15:11:39（北京时间）：上游回了 502',
+    )
+    expect(await pausedText()).toContain('暂停到 07:11:39（UTC）')
   })
 
   it('格式认不出也算失败（参与熔断），原因写清楚', async () => {
