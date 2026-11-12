@@ -36,7 +36,12 @@ export type ProviderOptions = {
   now?: () => number
   random?: () => number
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
+  /** 熔断原因里「暂停到几点」按哪个时区写：名字拼进括号、固定偏移（不处理夏令时）。不给是 UTC。 */
+  zone?: ProviderZone
 }
+
+/** 原因文字里的时刻用的时区：A 股用北京时间（UTC+8，没有夏令时），用户看的就是这个钟（#1801）。 */
+export type ProviderZone = { name: string; offsetMs: number }
 
 export type ProviderHealth = { state: 'ok' | 'cooling'; failures: number; reason: string | null; until: number }
 
@@ -130,10 +135,11 @@ export function createProvider(options: ProviderOptions): Provider {
   }
 
   async function send(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
-    if (until > now())
-      throw new UpstreamError(
-        `${options.name}连续 ${failures} 次失败，暂停到 ${new Date(until).toISOString().slice(11, 19)}（UTC）：${reason}`,
-      )
+    if (until > now()) {
+      const zone = options.zone ?? { name: 'UTC', offsetMs: 0 }
+      const clock = new Date(until + zone.offsetMs).toISOString().slice(11, 19)
+      throw new UpstreamError(`${options.name}连续 ${failures} 次失败，暂停到 ${clock}（${zone.name}）：${reason}`)
+    }
     const wait = last + options.gapMs + random() * (options.jitterMs ?? 0) - now()
     if (wait > 0) await sleep(wait, init.signal)
     init.signal?.throwIfAborted()
