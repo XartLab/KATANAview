@@ -223,7 +223,7 @@ describe('K 线', () => {
     expect(paths('/eastmoney/')[0]).toContain('secid=1.600519')
     fake!.fail('eastmoney', 403)
     await expect(source.feed!.getBars({ symbol: '000001.XSHE', interval: 'D', limit: 3, signal })).rejects.toThrow(
-      /腾讯.*备源也没取到：东方财富：上游拒绝（403）/,
+      /腾讯.*备源也没取到：东方财富行情（push2）：上游拒绝（403）/,
     )
   })
 
@@ -385,5 +385,21 @@ describe('数据集', () => {
     expect(table).toMatchObject({ dataset: 'cn.adjustFactors', source: { provider: 'sina', fallback: false } })
     expect(table.rows.map((row) => row.factor)).toEqual([1, 8.2, 8.5])
     expect(paths('/sina')).toEqual(['/sina/sh600519/hfq.js'])
+  })
+})
+
+describe('东方财富按域名分请求口（#1801）', () => {
+  it('东方财富按域名分请求口：push2 连败三次熔断了，push2ex 的涨停池照样取得到', async () => {
+    const source = await connect()
+    fake!.fail('emclist', 502)
+    for (let i = 0; i < 3; i++)
+      await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
+        message: expect.stringContaining('东方财富行情（push2）：上游回了 502'),
+      })
+    await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
+      message: expect.stringContaining('连续 3 次失败'),
+    })
+    const pool = await source.query!('cn.limitUp', {}, signal)
+    expect(pool.rows.length).toBeGreaterThan(0)
   })
 })

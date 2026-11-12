@@ -101,6 +101,9 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await openWithService(page, await startService())
+  // 涨平跌家数要取不到（下面断言「取不到是一条短横」）：假上游在交易日 09:25 之后其实给得出涨跌分布与家数，
+  // 以前靠东方财富一个请求口排队慢、断言时还没回来才过；#1801 分开请求口后它回得快，所以直接让家数的接口（ulist.np）失败。
+  upstream!.fail('emulist', 502)
 
   // 新建 › 从模板新建 › A 股 · 盘中盯盘 › 综合看盘。
   await page.getByRole('button', { name: '新建' }).click()
@@ -199,7 +202,7 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   await expect(strip.locator('.kc-board-tile-head')).toBeHidden()
   await expect(strip.locator('.kc-an-headline').first()).toHaveCSS('font-size', '16px')
   await expect(strip.locator('.kc-an-text').first()).toHaveCSS('font-size', '11px')
-  // 状态条上取不到的数是一条短横，不是 0：涨平跌家数假上游在今天给不出。
+  // 状态条上取不到的数是一条短横，不是 0：涨平跌家数的接口在这个用例里失败（见开头）。
   // 取不到有两种：数据集给了空（写「—」），或者说了原因（09:25 集合竞价出结果之前池子还没有数据）。状态条上两种都只占一条短横的宽度，
   // 原因不摊开（放大这一格才看得到）。哪一种取决于跑测试的钟点，所以两种都认。
   const breadthValues = await strip

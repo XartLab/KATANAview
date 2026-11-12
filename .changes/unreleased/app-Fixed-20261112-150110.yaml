@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**One failing Eastmoney service no longer takes the other A-share tables down.** Eastmoney's quote servers (sector boards, advance/decline counts, Beijing Stock Exchange candles) are often unreachable from some networks, such as connections from outside mainland China. The limit-up pools, market changes and dragon-tiger lists now have their own request queues, so they keep loading instead of waiting behind, or being paused together with, the failing quote servers."
+time: 2026-11-12T15:01:10Z
