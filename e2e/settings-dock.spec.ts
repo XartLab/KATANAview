@@ -106,14 +106,22 @@ test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换
       return {
         track: getComputedStyle(element).backgroundColor,
         thumb: thumb.left - element.getBoundingClientRect().left,
+        /** 旋钮能走的距离：槽的内宽（不含两边的透明边）减旋钮宽。 */
+        travel: element.clientWidth - thumb.width,
       }
     })
+  /** 旋钮的过渡（带过冲）走完了没有：过冲的那一下会多走两三像素，要等它停稳再量。 */
+  const settled = (control: Locator) =>
+    control.evaluate((element) => element.querySelector('[data-slot="switch-thumb"]')!.getAnimations().length === 0)
   const on = await look(logo)
   await logo.click()
   await expect(logo).toHaveAttribute('aria-checked', 'false')
   await expect(page.locator('.kc-legend-venue')).toHaveCount(0)
-  // 旋钮左移 16px（有过渡动画，等它走完）。
-  await expect.poll(async () => on.thumb - (await look(logo)).thumb).toBeGreaterThanOrEqual(15)
+  // 旋钮从槽的一头走到另一头（新组件层的开关是 32 宽的槽、16 的钮、两边 1px 透明边，走 14px，#1774）。
+  // 原来断言「至少 15」是按旧开关的 16px 写的，碰上过冲那一帧才过，CI 上停稳后量到 14 就红了（#1804）。
+  await expect.poll(() => settled(logo)).toBe(true)
+  expect(on.travel).toBeGreaterThan(0)
+  expect(Math.abs(on.thumb - (await look(logo)).thumb - on.travel)).toBeLessThan(1)
   expect((await look(logo)).track).not.toBe(on.track)
   // 开态的槽不是警示色：橙暗色（signal-orange-dim）是「拨杆开态的槽」，不是红 / 绿 / 琥珀。
   const [red, green, blue] = on.track.match(/\d+/g)!.map(Number)
