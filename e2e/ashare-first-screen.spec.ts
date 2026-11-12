@@ -12,7 +12,8 @@ import { APP_ORIGIN } from './local-service-support'
 
 // 「综合看盘」模板（#782 起头，#1801 照复盘吧看盘工作台补齐）：整个应用连一个真的服务进程，A 股连接器指向本机的假上游（dev/fake-ashare.ts）。
 // 走的是用户的路：「新建 › 从模板新建 › A 股 · 盘中盯盘 › 综合看盘」，得到一块看板，再从格子里连上 A 股公开数据（一个面板里的组件网格，十格叠着页签，共十四个模块），
-// 十格都在一屏里；假上游给得出数的几格（状态条的指数、指数表、题材热点、最新涨停）有数；放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
+// 十格都在一屏里；假上游给得出数的几格（状态条的指数、指数表、题材热点、最新涨停，#1801 接上的资金流向、人气榜、大盘直播、分时）有数；
+// 放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
 // 假上游只证明我们按这些接口取、按这些字段画；真的东方财富、同花顺、腾讯没有测（沙箱连不上，未验证）。
 
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
@@ -181,14 +182,53 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   await expect(limitUps.nth(1).locator('.kc-an-feed-type')).toHaveText('2/2')
   const twoLines = (await limitUps.first().boundingBox())!
   expect(twoLines.height).toBeGreaterThan(40)
-  // 还没接数据源的格照实写缺什么，不放样本数据：资金流向这个页签写「未接数据源」和要接哪家。
+  // 资金流向（#1801 接上新浪资金流向）：假新浪给三个行业，按净流入从多到少；第一行净流入最多、领涨股茅台，最后一行是净流出。
   await tile('题材热点').getByRole('tab', { name: '资金流向' }).click()
   const fundFlow = tile('资金流向')
-  await expect(fundFlow.getByText('未接数据源')).toBeVisible()
-  await expect(fundFlow.getByText(/东方财富板块资金流/)).toBeVisible()
-  await expect(fundFlow.locator('tbody tr')).toHaveCount(0)
-  await fundFlow.getByRole('tab', { name: '题材热点' }).click()
+  const flowRows = fundFlow.locator('tbody tr')
+  await expect(flowRows).toHaveCount(3, { timeout: 30_000 })
+  await expect(flowRows.first().locator('td').first()).toHaveText('Fake industry new_fake1')
+  await expect(flowRows.first().locator('td').last()).toHaveText('贵州茅台')
+  await expect(flowRows.last().locator('td').first()).toHaveText('Fake industry new_fake3')
+  await expect(fundFlow.getByText('未接数据源')).toHaveCount(0)
+  // 人气榜（同花顺热榜）：按名次，第一名宁德时代带「2 days 2 boards」标签和两个概念。
+  await fundFlow.getByRole('tab', { name: '人气榜' }).click()
+  const popularRows = tile('人气榜').locator('tbody tr')
+  await expect(popularRows).toHaveCount(3, { timeout: 30_000 })
+  await expect(popularRows.first().locator('td').nth(0)).toHaveText('1')
+  await expect(popularRows.first().locator('td').nth(1)).toHaveText('宁德时代')
+  await expect(popularRows.first().locator('td').nth(3)).toHaveText('2 days 2 boards')
+  await expect(popularRows.first().locator('td').nth(4)).toHaveText('Fake concept X、Fake concept Y')
+  await tile('人气榜').getByRole('tab', { name: '题材热点' }).click()
   await expect(tile('题材热点')).toBeVisible()
+  // 大盘直播（东方财富快讯）：新的在上面；标红的那条写「重要」，第二行是去掉重复标题的正文。
+  await tile('最新涨停').getByRole('tab', { name: '大盘直播' }).click()
+  const news = tile('大盘直播').locator('.kc-an-feed > li')
+  await expect(news).toHaveCount(3, { timeout: 30_000 })
+  await expect(news.locator('.kc-an-feed-name')).toHaveText(['Fake headline 3', 'Fake headline 2', 'Fake headline 1'])
+  await expect(news.nth(1).locator('.kc-an-feed-type')).toHaveText('重要')
+  await expect(news.nth(1).locator('.kc-an-feed-detail')).toHaveText('Fake body text 2.')
+  await expect(news.first().locator('.kc-an-feed-type')).toHaveText('')
+  await tile('大盘直播').getByRole('tab', { name: '最新涨停' }).click()
+  // 分时（腾讯分时）：四个指数的涨跌画在一张图上，四条线都有点；下面两市累计成交额今天的线在昨天的上面（假上游今天放量两成）。
+  await tile('A 股指数').getByRole('tab', { name: '分时' }).click()
+  const charts = tile('分时').locator('.kc-an-series')
+  await expect(charts).toHaveCount(2, { timeout: 30_000 })
+  await expect(charts.first().locator('.kc-an-series-legend li')).toHaveText(['上证', '深成', '创业板', '科创 50'])
+  await expect(charts.first().locator('.kc-an-hist-axis span').first()).toHaveText('09:30')
+  const lines = charts.first().locator('polyline')
+  await expect(lines).toHaveCount(4)
+  for (const line of await lines.all())
+    expect(((await line.getAttribute('points')) ?? '').split(' ').length).toBeGreaterThan(1)
+  await expect(charts.nth(1).locator('.kc-an-series-legend li')).toHaveText(['今天', '昨天'])
+  const lastY = async (index: number) =>
+    Number(
+      (await charts.nth(1).locator('polyline').nth(index).getAttribute('points'))!.split(' ').at(-1)!.split(',')[1],
+    )
+  // SVG 的 y 往下长：今天的线更高，y 更小。
+  expect(await lastY(0)).toBeLessThan(await lastY(1))
+  await tile('分时').getByRole('tab', { name: 'A 股指数' }).click()
+  await expect(tile('A 股指数')).toBeVisible()
   // 没验证的（涨跌家数、涨停炸板跌停、情绪、连板梯队、异动）：假上游只给固定某一天的涨停池与涨跌分布、不给异动接口，
   // 在整个应用里（服务按真实的今天取）出不了数，这里只断言它们在、没有报「没有数据集」。连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
   if (process.env.ASHARE_SCREEN_SHOT) await page.screenshot({ path: process.env.ASHARE_SCREEN_SHOT })
