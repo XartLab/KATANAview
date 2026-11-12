@@ -3,7 +3,7 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
-//   东方财富按域名分三个请求口（push2ex、push2 一族、datacenter-web），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
+//   东方财富按域名分四个请求口（push2ex、push2 一族、datacenter-web、快讯），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
 //   （push2、push2delay、push2his）连接超时、502、回一半断开，push2ex 与 datacenter-web 约 0.4 秒都回；共用一个口时 push2 连败三次的熔断
 //   把涨停四池也一起停了，排在 15 秒超时后面的请求也跟着等（#1801 的超时调查）。每个口仍是 1.2 秒加抖动。
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
@@ -11,6 +11,8 @@
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
 //   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
+//   资金流向 cn.fundFlow、cn.stockFlow（sina-flow.ts，新浪资金流向页）；人气榜 cn.hotStocks（ths-hot.ts，同花顺热榜）；
+//   分时 cn.intraday（intraday.ts，腾讯分时）；快讯 cn.news（news.ts，东方财富 7×24 快讯）。这五个都不存档（#1801）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
 // 这一版不给：逐笔、盘口、回放（以后各自一票）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
@@ -26,7 +28,12 @@ import {
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_SEATS,
   CN_INDICES,
+  CN_FUND_FLOW,
+  CN_HOT_STOCKS,
+  CN_INTRADAY,
   CN_LIMIT_UP_REASONS,
+  CN_NEWS,
+  CN_STOCK_FLOW,
   CN_POOLS,
   CN_SNAPSHOT,
   CN_THEMES,
@@ -54,13 +61,17 @@ import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, type PoolId } from './pools.ts'
+import { createIntraday, intradaySpec } from './intraday.ts'
+import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
 import { createLimitUpReasons, reasonsSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
+import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
+import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
 export const ASHARE_SOURCE_ID = 'ashare'
 
@@ -82,6 +93,12 @@ export type AshareEndpoints = {
   sinaFactor: string
   /** 同花顺涨停揭秘的涨停池。 */
   thsLimitUp: string
+  /** 同花顺热榜。 */
+  thsHot: string
+  /** 新浪资金流向的接口前缀（{前缀}.ssl_bkzj_bk）。 */
+  sinaMoneyflow: string
+  /** 东方财富 7×24 快讯。 */
+  eastmoneyNews: string
 }
 
 export const ASHARE_ENDPOINTS: AshareEndpoints = {
@@ -95,6 +112,9 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
   thsLimitUp: THS_LIMIT_UP_URL,
+  thsHot: THS_HOT_URL,
+  sinaMoneyflow: SINA_MONEYFLOW_URL,
+  eastmoneyNews: EASTMONEY_NEWS_URL,
 }
 
 export type AshareOptions = {
@@ -165,6 +185,10 @@ export function ashareInfo(): SourceInfo {
         factorsSpec(),
         changesSpec(),
         boardsSpecs(),
+        sinaFlowSpecs(),
+        thsHotSpec(),
+        intradaySpec(),
+        newsSpec(),
       ),
   }
 }
@@ -197,6 +221,8 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const eastmoneyTopic = eastmoneyOf('东方财富涨停池（push2ex）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyData = eastmoneyOf('东方财富数据中心')
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const eastmoneyNews = eastmoneyOf('东方财富快讯')
   const eastmoney = createEastmoney(eastmoneyQuote, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   // 情绪分的全市场行情（market-input.ts）：后台取，用到的几张表在下面建好之后才会被调到。
@@ -230,15 +256,12 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
       now: options.now,
     },
   )
-  const reasons = createLimitUpReasons({
-    ths: createThs(
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-      createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS }),
-      endpoints.thsLimitUp,
-    ),
-    now: options.now,
-    archive,
-  })
+  // 同花顺的涨停揭秘与热榜共用一个请求口（每家一个口）。
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
+  const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
+  const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
+  const news = createNews(eastmoneyNews, { url: endpoints.eastmoneyNews, now: options.now })
   const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
@@ -271,15 +294,18 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const bars = createBars({ tencent, eastmoney, now: options.now })
   const quotes = createQuotes({ tencent, now: options.now, log: options.log })
   const datasets = createDatasets({ tencent, latestPackage: packages.latest, now: options.now })
-  // 新浪限频很严：串行、至少隔 5 秒（sina.ts）。
-  const factors = createFactors({
-    sina: createSina(
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
-      createProvider({ ...common, name: '新浪财经', gapMs: 5000, jitterMs: 1000, headers: SINA_HEADERS }),
-      endpoints.sinaFactor,
-    ),
-    now: options.now,
+  const intraday = createIntraday({ tencent, now: options.now })
+  // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
+  const sinaProvider = createProvider({
+    ...common,
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    name: '新浪财经',
+    gapMs: 5000,
+    jitterMs: 1000,
+    headers: SINA_HEADERS,
   })
+  const factors = createFactors({ sina: createSina(sinaProvider, endpoints.sinaFactor), now: options.now })
+  const flows = createSinaFlow(sinaProvider, { url: endpoints.sinaMoneyflow, now: options.now })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
@@ -313,6 +339,34 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
         if (!parsed.success)
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
         return withReason(() => boards.boards(parsed.data.type, signal))
+      }
+      if (dataset === CN_FUND_FLOW.id) {
+        const parsed = CN_FUND_FLOW.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => flows.fundFlow(parsed.data.type))
+      }
+      if (dataset === CN_STOCK_FLOW.id) {
+        const parsed = CN_STOCK_FLOW.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => flows.stockFlow(parsed.data.side ?? 'inflow'))
+      }
+      if (dataset === CN_HOT_STOCKS.id) {
+        const parsed = CN_HOT_STOCKS.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => hot.hotStocks(parsed.data.list))
+      }
+      if (dataset === CN_INTRADAY.id) {
+        const parsed = CN_INTRADAY.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => intraday.query(parsed.data.symbol))
+      }
+      if (dataset === CN_NEWS.id) {
+        if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
+        return withReason(() => news.query())
       }
       const definition = [
         ...CN_POOLS,

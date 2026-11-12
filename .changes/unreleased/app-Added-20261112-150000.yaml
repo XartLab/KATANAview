@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Six more A-share board modules now show live data.** Fund flow ranks industry and concept sectors by net inflow (largest inflow on top, largest outflow at the bottom) with each sector's leading stock; Stock fund flow lists the stocks with the largest main-force net inflow or outflow. Popularity and Soaring show the one-hour hot lists with board-streak tags and concepts. Intraday draws the SSE, SZSE Component, ChiNext and STAR 50 intraday change on one chart, with the two markets' cumulative turnover today against yesterday at the same minute below it. Live market news is a 24/7 news feed, newest on top. The data comes from Sina money flow, the Tonghuashun hot list, Tencent intraday and Eastmoney news through the local service; modules that still have no source keep saying what data they are missing."
+time: 2026-11-12T15:00:00Z

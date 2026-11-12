@@ -393,6 +393,60 @@ export const CATALOG: readonly CatalogEntry[] = [
             message: 'KATANA 内置分析工具 · 联动品种的买卖前五席位（功能参照 tick-stock-panel 复盘）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-fund-flow.title', message: '资金流向' }),
+        'cn-fund-flow',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-fund-flow.reference',
+            message: 'KATANA 内置分析工具 · 行业与概念板块的资金净流入排行（照复盘吧资金流向，数据来自新浪资金流向）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-stock-flow.title', message: '个股资金' }),
+        'cn-stock-flow',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-stock-flow.reference',
+            message: 'KATANA 内置分析工具 · 个股主力资金净流入与净流出排行（照复盘吧个股资金，数据来自新浪资金流向）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-popularity.title', message: '人气榜' }),
+        'cn-popularity',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-popularity.reference',
+            message: 'KATANA 内置分析工具 · 一小时热度前 100，带几天几板与概念（照复盘吧人气榜，数据来自同花顺热榜）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-soaring.title', message: '飙升榜' }),
+        'cn-soaring',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-soaring.reference',
+            message: 'KATANA 内置分析工具 · 一小时里热度升得最快的票（照复盘吧飙升榜，数据来自同花顺热榜）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-intraday.title', message: '分时' }),
+        'cn-intraday',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-intraday.reference',
+            message: 'KATANA 内置分析工具 · 四个指数的分时与两市成交今昨对比（照复盘吧分时，数据来自腾讯分时）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-news.title', message: '大盘直播' }),
+        'cn-news',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-news.reference',
+            message: 'KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自东方财富快讯）',
+          }),
+      ),
     ],
   ),
   group(

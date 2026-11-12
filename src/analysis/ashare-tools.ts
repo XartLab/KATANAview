@@ -548,6 +548,183 @@ function changes(): AnalysisDefinition {
   }
 }
 
+// 接上数据源的复盘吧模块（#1801）：资金流向、个股资金、人气榜、飙升榜、分时、大盘直播。
+
+/**
+ * 资金流向：行业与概念切换，按净流入从多到少，净流入画以 0 为中线的正负条，净流入最多的在上、净流出最多的在下（复盘吧「资金流向」）。
+ * 板块是新浪的分法，跟板块排行（东方财富）的名字对不上，所以点一行联动到领涨股，不联动板块。
+ */
+const cnFundFlow = (): AnalysisDefinition => ({
+  title: t`资金流向`,
+  dataModel: { params: { type: 'industry' } },
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['type', 'list'] },
+    {
+      id: 'type',
+      component: 'Select',
+      label: t`板块`,
+      value: { path: '/params/type' },
+      options: [
+        { value: 'industry', label: t`行业` },
+        { value: 'concept', label: t`概念` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'Table',
+      link: 'leaderSymbol',
+      rows: query('cn.fundFlow', { type: { path: '/params/type' } }),
+      sortBy: 'netInflow',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`板块`, format: 'text' },
+        { key: 'netInflow', label: t`净流入`, format: 'compact', item: 'centerBar' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'leader', label: t`领涨股`, format: 'text' },
+      ],
+    },
+  ],
+})
+
+/** 个股资金：主力净流入或净流出最多的票（复盘吧「个股资金」；上游只有当天的，3 日、5 日排行没有）。点一行联动到这只票。 */
+const cnStockFlow = (): AnalysisDefinition => ({
+  title: t`个股资金`,
+  dataModel: { params: { side: 'inflow' } },
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['side', 'list'] },
+    {
+      id: 'side',
+      component: 'Select',
+      label: t`方向`,
+      value: { path: '/params/side' },
+      options: [
+        { value: 'inflow', label: t`主力净流入` },
+        { value: 'outflow', label: t`主力净流出` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.stockFlow', { side: { path: '/params/side' } }),
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'mainNetInflow', label: t`主力净流入`, format: 'compact', item: 'centerBar' },
+        { key: 'mainNetRatio', label: t`主力占比`, format: 'percent' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'amount', label: t`成交额`, format: 'compact', signed: false },
+      ],
+    },
+  ],
+})
+
+/** 人气榜与飙升榜：同花顺热榜的一小时榜，按名次；标签是几天几板，概念是上游给的标签。点一行联动到这只票。 */
+const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinition => ({
+  title,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.hotStocks', { list }),
+      columns: [
+        { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'tag', label: t`标签`, format: 'text' },
+        { key: 'concepts', label: t`概念`, format: 'text' },
+      ],
+    },
+  ],
+})
+const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
+const cnSoaring = (): AnalysisDefinition => hotList(t`飙升榜`, 'soaring')
+
+const intraday = query('cn.intraday')
+/** 分时里的一个指数：品种编号里的点换成下划线当列名（pivot 出的列名，点在表达式里会被当成取属性）。 */
+const INTRADAY_LINES = [
+  { key: '000001_XSHG', label: () => t`上证` },
+  { key: '399001_XSHE', label: () => t`深成` },
+  { key: '399006_XSHE', label: () => t`创业板` },
+  { key: '000688_XSHG', label: () => t`科创 50` },
+]
+
+/**
+ * 分时（复盘吧看盘工作台「分时」）：四个指数的分时涨跌画在同一张图上（同一个单位，比四个小图更好比强弱），
+ * 下面是两市累计成交额的今天对昨天同一时刻（沪市综指加深证综指，同涨跌家数的口径），看放量还是缩量。
+ */
+const cnIntraday = (): AnalysisDefinition => ({
+  title: t`分时`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['lines', 'amount'] },
+    {
+      id: 'lines',
+      component: 'Series',
+      label: t`分时涨跌`,
+      rows: {
+        call: 'transform',
+        args: {
+          input: intraday,
+          steps: [
+            { filter: "datum.symbol !== '399106.XSHE'" },
+            { calculate: "replace(datum.symbol, '.', '_')", as: 'key' },
+            { pivot: 'key', value: 'changePercent', groupby: ['time', 'clock'] },
+          ],
+        },
+      },
+      xField: 'clock',
+      series: INTRADAY_LINES.map((line) => ({ field: line.key, label: line.label() })),
+      format: 'percent',
+    },
+    {
+      id: 'amount',
+      component: 'Series',
+      label: t`两市累计成交额：今天对昨天`,
+      rows: {
+        call: 'transform',
+        args: {
+          input: intraday,
+          steps: [
+            { filter: "datum.symbol === '000001.XSHG' || datum.symbol === '399106.XSHE'" },
+            {
+              aggregate: [
+                { op: 'sum', field: 'cumAmount', as: 'today' },
+                { op: 'sum', field: 'prevCumAmount', as: 'yesterday' },
+              ],
+              groupby: ['time', 'clock'],
+            },
+          ],
+        },
+      },
+      xField: 'clock',
+      series: [
+        { field: 'today', label: t`今天` },
+        { field: 'yesterday', label: t`昨天` },
+      ],
+      format: 'compact',
+    },
+  ],
+})
+
+/** 大盘直播：东方财富 7×24 快讯，新的在上面；第二行是正文，标红的重点写「重要」。 */
+const cnNews = (): AnalysisDefinition => ({
+  title: t`大盘直播`,
+  components: [
+    {
+      id: 'root',
+      component: 'Feed',
+      rows: query('cn.news'),
+      timeField: 'time',
+      nameField: 'title',
+      typeField: 'important',
+      map: { true: t`重要`, false: '' },
+      detailField: 'summary',
+      keyField: 'id',
+      limit: 50,
+    },
+  ],
+})
+
 /** 定义里的字随界面语言变：按语言各缓存一份，同一语言里拿到的是同一个对象（同 tools.ts 的 perLocale）。 */
 function tool(id: string, name: () => string, description: () => string, build: () => AnalysisDefinition): BuiltInTool {
   let cached: { locale: string; value: AnalysisDefinition } | null = null
@@ -609,5 +786,41 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`龙虎榜席位`,
     () => t`联动品种某个交易日的买入前五与卖出前五席位`,
     dragonTigerSeats,
+  ),
+  tool(
+    'cn-fund-flow',
+    () => t`资金流向`,
+    () => t`行业与概念板块的资金净流入排行，净流入最多的在上、净流出最多的在下，带领涨股，点一行联动到领涨股`,
+    cnFundFlow,
+  ),
+  tool(
+    'cn-stock-flow',
+    () => t`个股资金`,
+    () => t`主力资金净流入或净流出最多的票，带主力占比、涨跌幅与成交额，点一行联动`,
+    cnStockFlow,
+  ),
+  tool(
+    'cn-popularity',
+    () => t`人气榜`,
+    () => t`一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动`,
+    cnPopularity,
+  ),
+  tool(
+    'cn-soaring',
+    () => t`飙升榜`,
+    () => t`一小时里热度升得最快的票，带标签、概念与涨跌幅，点一行联动`,
+    cnSoaring,
+  ),
+  tool(
+    'cn-intraday',
+    () => t`分时`,
+    () => t`上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻`,
+    cnIntraday,
+  ),
+  tool(
+    'cn-news',
+    () => t`大盘直播`,
+    () => t`7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」`,
+    cnNews,
   ),
 ]
