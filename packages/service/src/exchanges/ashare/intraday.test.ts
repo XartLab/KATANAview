@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { intradayRows } from './intraday.ts'
-import { parseDays } from './tencent.ts'
+import { UpstreamError } from '../http.ts'
+import { createIntraday, intradayRows } from './intraday.ts'
+import { refOf } from './symbols.ts'
+import { parseDays, type Tencent, type TencentDays } from './tencent.ts'
 
 // 腾讯分时的形状照 2026-11-12 的真实响应（tencent.ts 的 parseDays 注释）。
 const payload = (code: string, days: { date: string; prec: string; data: string[] }[]) => ({
@@ -69,5 +71,38 @@ describe('腾讯分时 → cn.intraday', () => {
         prevCumAmount: null,
       },
     ])
+  })
+})
+
+describe('看板的五个指数（#1804 审查）', () => {
+  /** 假腾讯：每个指数按 days 给（不给的用 2026-11-12 一天两个点）。 */
+  const intraday = (days: Record<string, TencentDays['days']>) => {
+    const tencent = {
+      days: async (symbol) => ({
+        name: symbol.code,
+        days: days[refOf(symbol)] ?? [
+          { date: '2026-11-12', prevClose: 100, points: [{ clock: '09:30', price: 100, cumAmount: 1 }] },
+        ],
+      }),
+    } as Pick<Tencent, 'days'> as Tencent
+    return createIntraday({ tencent, now: () => Date.parse('2026-11-12T02:00:00Z') })
+  }
+
+  it('五个都有、同一天：五个指数的行都在', async () => {
+    const table = await intraday({}).query(undefined)
+    expect(new Set(table.rows.map((row) => row.symbol))).toEqual(
+      new Set(['000001.XSHG', '399001.XSHE', '399006.XSHE', '000688.XSHG', '399106.XSHE']),
+    )
+  })
+
+  it('缺一个（深证综指没有点）：整张失败、写出是哪一个，不回四个的残表（两市成交额会只剩沪市）', async () => {
+    const query = intraday({ '399106.XSHE': [{ date: '2026-11-12', prevClose: 100, points: [] }] }).query(undefined)
+    await expect(query).rejects.toThrow(UpstreamError)
+    await expect(query).rejects.toThrow('399106.XSHE')
+  })
+
+  it('有一个最近一天是别的日子：整张失败、写出是哪一个和哪天，不把两天的线拼在一起', async () => {
+    const stale = [{ date: '2026-11-11', prevClose: 100, points: [{ clock: '09:30', price: 100, cumAmount: 1 }] }]
+    await expect(intraday({ '000688.XSHG': stale }).query(undefined)).rejects.toThrow('000688.XSHG（2026-11-11）')
   })
 })
