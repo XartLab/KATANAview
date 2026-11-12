@@ -4,7 +4,9 @@ import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { BoardAction, BoardTile as Tile } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
+import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { AnalysisBody } from './AnalysisBody'
+import { BriefTile } from './BriefTile'
 import { boardToolName } from './board-tool-name'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
@@ -32,6 +34,8 @@ export function BoardTile({
   const [raw, setRaw] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
   const name = boardToolName(tool)
+  // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
+  const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const inner = useMemo<PanelContext>(
     () => ({
@@ -98,15 +102,17 @@ export function BoardTile({
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className={`kc-board-ctl${raw ? ' is-on' : ''}`}
-                aria-label={t`「${name}」的原数`}
-                aria-pressed={raw}
-                onClick={() => setRaw((value) => !value)}
-              >
-                <Table2 aria-hidden="true" />
-              </button>
+              {!brief && (
+                <button
+                  type="button"
+                  className={`kc-board-ctl${raw ? ' is-on' : ''}`}
+                  aria-label={t`「${name}」的原数`}
+                  aria-pressed={raw}
+                  onClick={() => setRaw((value) => !value)}
+                >
+                  <Table2 aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 className="kc-board-ctl"
@@ -121,7 +127,7 @@ export function BoardTile({
         </span>
       </header>
       <div className="kc-board-tile-body">
-        <AnalysisBody key={tool} ctx={inner} />
+        {brief ? <BriefTile key={tool} ctx={inner} module={brief} /> : <AnalysisBody key={tool} ctx={inner} />}
       </div>
     </section>
   )
