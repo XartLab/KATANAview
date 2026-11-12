@@ -84,6 +84,7 @@
   "src/panels/analysis/brief-request.ts": ["e2e/ashare-briefs.spec.ts"],
   "src/panels/analysis/NextDayBody.tsx": ["e2e/ashare-briefs.spec.ts"],
   "src/panels/analysis/CheckRow.tsx": ["e2e/ashare-briefs.spec.ts"],
+  "src/panels/analysis/CheckForm.tsx": ["e2e/ashare-briefs.spec.ts"],
   "src/panels/alice-session/BriefCard.tsx": ["e2e/ashare-briefs.spec.ts"],
   "src/connections/alice-sim.ts": ["e2e/ashare-briefs.spec.ts"],
   "src/connections/**": [

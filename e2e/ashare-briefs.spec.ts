@@ -3,8 +3,9 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, openAndConnect, setTime, test } from './journeys/app'
 
 // A 股看板的早报、复盘总结、明日验证（规格 #1802）：走完整界面，模拟行情 + 开发版的模拟 Agent。
-// 一条流程走完：没连 Agent 是空态 → 连上 → 让它写复盘 → 草稿逐句带来源、没来源的不显示 → 改、删、手写数字被拦 → 接受 →
-// 明日验证逐条接受 → 第二天开盘后补接受一条（事后）→ 第二天收盘定稿后自动判：2 对 2 错、事后的不计。中途刷新两次，稿与条件都还在（IndexedDB）。
+// 一条流程走完：没连 Agent 是空态 → 连上 → 让它写复盘 → 稿只在对话里、格子里没有 → 点「放进看板」才落进格子当草稿 →
+// 草稿逐句带来源、没来源的不显示 → 改、删、手写数字被拦 → 接受 → 明日验证逐条接受、再手写一条 → 第二天开盘后补接受一条（事后）→
+// 第二天收盘定稿后自动判：Agent 的 2 对 2 错、事后的不计，手写的 1 对，战绩按来源分开写。中途刷新两次，稿与条件都还在（IndexedDB）。
 // 数来自模拟 A 股池（金样例见 #1802：11-12 涨停 2、跌停 1、炸板 1、封板率 66.7%、最高 1 板；11-13 最高 2 板、涨停 2、炸板 1）。
 // 断言用户看到的：格子里的字、状态灯的颜色、对话里的小卡；模拟 Agent 交的稿里没有一个数，数都是看板按引用填的。
 
@@ -23,6 +24,12 @@ async function openBoard(page: Page, group: string, name: string) {
 }
 
 const tile = (page: Page, name: string) => page.locator(`.kc-board .kc-board-tile[aria-label="${name}"]`)
+
+/** 回到对话那一页（「让 Agent 写」打开的对话面板与看板叠在同一格里）。 */
+const showChat = (page: Page) => page.getByRole('tab', { name: /^会话/ }).click()
+
+/** 对话里的一张稿件卡（按标题找：没放进看板时标题是「「模块」· 交易日」）。 */
+const briefCard = (page: Page, title: string) => page.getByRole('group', { name: title })
 
 /** 回到看板那一页（「让 Agent 写」打开的对话面板叠在同一格里，是那一格里不是「会话」的那个页签）。 */
 async function showBoard(page: Page) {
@@ -48,6 +55,27 @@ async function connectSimAgent(page: Page, from: Locator) {
 
 const background = (locator: Locator) => locator.evaluate((node) => getComputedStyle(node).backgroundColor)
 
+/**
+ * 稿件库里已接受的条件有几条（直接读 IndexedDB）。写库是异步的：点了接受、紧接着刷新，还没提交的写入会被丢掉
+ * （2026-11-12 实测三次红一次），所以刷新前先等它写进去。
+ */
+const acceptedChecks = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('katana.console.briefs')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const request = open.result.transaction('checks').objectStore('checks').getAll()
+          request.onerror = () => reject(request.error)
+          request.onsuccess = () => {
+            open.result.close()
+            resolve((request.result as { state: string }[]).filter((check) => check.state === 'accepted').length)
+          }
+        }
+      }),
+  )
+
 test('ashare-briefs: 复盘总结与明日验证——Agent 写稿、逐句带来源、人接受才生效，第二天收盘后自动判', async ({
   page,
   lane,
@@ -65,12 +93,30 @@ test('ashare-briefs: 复盘总结与明日验证——Agent 写稿、逐句带�
   await expect(recap.locator('[data-sentence]')).toHaveCount(0)
   await connectSimAgent(page, recap)
 
-  // 让 Agent 写：对话里发出请求，模拟 Agent 交两个稿（复盘 + 明日验证），对话里各画一张结果小卡。
+  // 让 Agent 写：对话里发出请求，模拟 Agent 交两个稿（复盘 + 明日验证），对话里各画一张稿件卡，卡上「放进看板」。
   await recap.getByRole('button', { name: '让 Agent 写' }).click()
-  await expect(page.getByText('已放进「复盘总结」· 2026-11-12（草稿）')).toBeVisible({ timeout: 30_000 })
+  const recapCard = briefCard(page, '「复盘总结」· 2026-11-12')
+  const nextCard = briefCard(page, '「明日验证」· 2026-11-12')
+  await expect(recapCard.getByRole('button', { name: '放进看板' })).toBeEnabled({ timeout: 30_000 })
+  await expect(nextCard.getByRole('button', { name: '放进看板' })).toBeEnabled()
+  await expect(recapCard).toContainText('不点就只留在对话里')
+
+  // 没点的稿只留在对话里：格子里还是没有稿，只写着已请 Agent 写。
+  await showBoard(page)
+  await expect(recap.getByText('2026-11-12 还没有稿')).toBeVisible()
+  await expect(recap.locator('[data-sentence]')).toHaveCount(0)
+  await expect(recap.getByText(/^已请 Agent 写 · .*「放进看板」$/)).toBeVisible()
+  await expect(tile(page, '明日验证').locator('[data-check]')).toHaveCount(0)
+
+  // 点「放进看板」：两份稿各自落进对应的格子当草稿，卡上写放进了哪一格、显示几句。
+  await showChat(page)
+  await recapCard.getByRole('button', { name: '放进看板' }).click()
+  await nextCard.getByRole('button', { name: '放进看板' }).click()
+  await expect(page.getByText('已放进「复盘总结」· 2026-11-12（草稿）')).toBeVisible()
   await expect(page.getByText('已放进「明日验证」· 2026-11-12（草稿）')).toBeVisible()
   await expect(page.getByText(/^显示 3 句，1 句没显示。/)).toBeVisible()
   await expect(page.getByText(/^显示 5 句，0 句没显示。/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '放进看板' })).toHaveCount(0)
   await showBoard(page)
 
   // 草稿：顶上琥珀灯「草稿 · 模拟 Agent · 未生效」；句子里的数是看板按引用填的；每句一枚来源角标；没引用的那句不显示，列在「没显示」里。
@@ -122,16 +168,34 @@ test('ashare-briefs: 复盘总结与明日验证——Agent 写稿、逐句带�
   await next.getByRole('button', { name: '接受所选' }).click()
   await expect(next.getByRole('img', { name: '待核' })).toHaveCount(4)
 
+  // 手写一条：市场情绪的涨停家数不低于 2，目标默认下一个交易日（11-13）；写下即生效，标「手写」。
+  await next.getByRole('button', { name: '手写一条' }).click()
+  const form = next.getByRole('group', { name: '手写一条明日验证' })
+  await form.getByRole('combobox', { name: '数据集' }).click()
+  await page.getByRole('option', { name: '市场情绪' }).click()
+  await form.getByRole('combobox', { name: '列' }).click()
+  await page.getByRole('option', { name: '涨停家数' }).click()
+  await form.getByRole('spinbutton', { name: '阈值' }).fill('2')
+  await form.getByRole('button', { name: '写下' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(rows).toHaveCount(6)
+  await expect(rows.nth(5)).toContainText('市场情绪的涨停家数不低于 2')
+  await expect(rows.nth(5)).toContainText('手写')
+  await expect(rows.nth(5).getByRole('img', { name: '待核' })).toBeVisible()
+  await expect.poll(() => acceptedChecks(page)).toBe(5)
+
   // 第二天 09:40（开盘集合竞价之后）刷新：稿和条件都还在；补接受第五条，它是事后的。
   await setTime(page, lane, beijing('2026-11-13T09:40:00'))
   await page.reload()
   await showBoard(page)
   await expect(recap.getByText(/^已接受 · .* · 第 1 版/)).toBeVisible({ timeout: 30_000 })
-  await expect(rows).toHaveCount(5)
+  await expect(rows).toHaveCount(6)
   await next.getByRole('button', { name: '全部接受' }).click()
-  await expect(next.getByRole('img', { name: '待核' })).toHaveCount(5)
+  await expect(next.getByRole('img', { name: '待核' })).toHaveCount(6)
+  await expect.poll(() => acceptedChecks(page)).toBe(6)
 
-  // 第二天收盘定稿（15:05）以后刷新：看板默认看 11-13，「今天的验证」自动判出来：2 对 2 错，事后的那条照判、标「事后 · 不计」。
+  // 第二天收盘定稿（15:05）以后刷新：看板默认看 11-13，「今天的验证」自动判出来：Agent 的 2 对 2 错，事后的那条照判、标「事后 · 不计」；
+  // 手写的那条（11-13 涨停 2 家，不低于 2）判对。战绩按来源分开写。
   await setTime(page, lane, beijing('2026-11-13T15:06:00'))
   await page.reload()
   await showBoard(page)
@@ -145,7 +209,11 @@ test('ashare-briefs: 复盘总结与明日验证——Agent 写稿、逐句带�
   await expect(rows.nth(3)).toHaveAttribute('data-verdict', 'miss')
   await expect(rows.nth(4)).toHaveAttribute('data-verdict', 'hit')
   await expect(rows.nth(4)).toContainText('事后 · 不计')
-  await expect(next.getByRole('status', { name: '战绩' })).toHaveText('命中2 / 4')
+  await expect(rows.nth(0)).toContainText('Agent')
+  await expect(rows.nth(5)).toHaveAttribute('data-verdict', 'hit')
+  await expect(rows.nth(5)).toContainText('手写')
+  await expect(rows.nth(5)).toContainText('实际 2')
+  await expect(next.getByRole('status', { name: '战绩' })).toHaveText(/^命中3 \/ 5\s*Agent 2 \/ 4 · 手写 1 \/ 1$/)
   // 对、错的状态灯颜色不同（成功色 / 危险色），文字也写着。
   const hit = await background(rows.nth(0).getByRole('img', { name: '对' }))
   const miss = await background(rows.nth(1).getByRole('img', { name: '错' }))
@@ -163,7 +231,8 @@ test('ashare-briefs: 早报——盘前用前一交易日的数写，接受才�
   await expect(morning.getByText('2026-11-13 还没有稿')).toBeVisible()
   await connectSimAgent(page, morning)
   await morning.getByRole('button', { name: '让 Agent 写' }).click()
-  await expect(page.getByText('已放进「早报」· 2026-11-13（草稿）')).toBeVisible({ timeout: 30_000 })
+  await briefCard(page, '「早报」· 2026-11-13').getByRole('button', { name: '放进看板' }).click({ timeout: 30_000 })
+  await expect(page.getByText('已放进「早报」· 2026-11-13（草稿）')).toBeVisible()
   await showBoard(page)
   const sentences = morning.locator('[data-sentence]')
   await expect(sentences.first()).toHaveText(/^昨天涨停 2 家、最高 1 板，封板率 66\.7%。/)
