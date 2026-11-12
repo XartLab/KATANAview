@@ -17,7 +17,7 @@ import type { DatasetProvider, DataSource } from '../connections/sources'
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
-import type { FetchRegistry } from './fetching'
+import type { FetchOutcome, FetchRegistry } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
@@ -426,16 +426,20 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       let timer: ReturnType<typeof setTimeout> | undefined
       /** 最后一次取到的结果和取到的时刻：之后重取失败时留着它，不换成空白（决策记录 0037）。 */
       let last: { result: QueryResult; at: number } | null = null
+      /** 这个查询在取数登记表里的身份：定时重取沿用它，销毁时撤掉它的结果（fetching.ts）。 */
+      const key = {}
       const again = () => {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
       function load() {
-        const done = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null }, dataset)
+        const registered = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null }, { key, dataset })
+        // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
+        const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
         provider!
           .query(dataset, params, controller.signal)
           .then((table) => {
             // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
-            done?.({ rows: table.rows.length, asOf: table.asOf })
+            done({ rows: table.rows.length, asOf: table.asOf })
             if (controller.signal.aborted) return
             // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
             const rows = registerSources(
@@ -451,7 +455,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .catch((error: unknown) => {
             const reason = reasonText(error)
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
-            done?.(
+            done(
               last
                 ? { rows: last.result.rows.length, error: reason, asOf: last.result.asOf }
                 : { rows: 0, error: reason },
@@ -479,6 +483,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           unfollow?.()
           clearTimeout(timer)
           controller.abort()
+          env.fetching?.forget(key)
         },
         { once: true },
       )
