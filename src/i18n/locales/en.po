@@ -783,10 +783,6 @@ msgstr "{name} must be a list of at most {max} items, each an object"
 msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
 msgstr "{name}: {0, plural, one {# value} other {# values}}, from {1} to {2}"
 
-#: src/shell/StatusBar.tsx
-msgid "{name}：{text}"
-msgstr "{name}: {text}"
-
 #. placeholder {0}: bins.length
 #. placeholder {1}: formatValue(lo, format).text
 #. placeholder {2}: formatValue(hi, format).text
@@ -7311,10 +7307,6 @@ msgstr "Current chart's exchange"
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "No chart in this workspace. Open a chart first"
 
-#: src/shell/StatusBar.tsx
-msgid "当前时间"
-msgstr "Current time"
-
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
@@ -10349,7 +10341,6 @@ msgstr "The tick-stock-panel sentiment score: computed from limit-ups, broken bo
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
-#: src/shell/StatusBar.tsx
 msgid "版本"
 msgstr "Version"
 
@@ -10391,10 +10382,6 @@ msgstr "Status: none"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.unknown"
 msgstr "in an unknown state"
-
-#: src/shell/StatusBar.tsx
-msgid "状态栏"
-msgstr "Status line"
 
 #: src/shell/ConnectionForm.tsx
 msgid "环境"

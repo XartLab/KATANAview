@@ -21,7 +21,8 @@ export const useServiceLink = (): ServiceLinkState =>
   useSyncExternalStore(serviceLink.subscribe, serviceLink.state, serviceLink.state)
 
 // 顶栏右上角的本机服务状态（决策记录 0020，#380）：状态灯加一句话，平时是灰字，不抢眼。点开是一个小弹出层：状态、版本、行情通道；
-// 出问题时灯变色（本机服务或行情通道里更糟的那个），弹出层里写怎么办，给「重新检查」。完整状态栏是 #352 第 11 条，另做。
+// 出问题时灯变色（本机服务或行情通道里更糟的那个），弹出层里写怎么办，给「重新检查」。
+// 底部状态栏（#749）用户 2026-11-12 删掉了（「没意义，占用屏幕宝贵信息」）：连接状态只看这颗药丸。
 // 灯只表达真实状态，不装在线；弹出层照 TradingView / OpenMarket 的小浮层（k-pop）。
 export function LocalServiceStatus({
   monitor,

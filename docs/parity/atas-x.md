@@ -1077,8 +1077,8 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 37 | Dialog keep-alive time | 对话框驻留（8.0.12） | 没有 | 没有 | [#917] | [CL-12] |
 | 38 | Platform language | 界面语言（Profile → Language；8.0.15 加意/日/韩/葡/印地语） | 没有 | 只有中文界面 | [#382] | [KB-lang]; [CL-15] |
 | 39 | Themes menu | 主题菜单（8.0.12 显示当前选择勾选） | 没有 | 没有换主题；市场深度有自己的 Ocean / KATANA 配色 | [#875] | [CL-12] |
-| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的面板（快捷栏）、回放徽标、喇叭；菜单里有版本信息块（版本号、构建类型、本机服务状态）、帮助 ›（日志、帮助文档、新功能、反馈问题）、关于窗口（#397）；底部有状态栏（本机服务与每个开着的连接各一颗灯、时钟、版本号，`shell/StatusBar.tsx`）；没有置顶、许可证与第三方开源软件清单（#378） | [#886] | [KB-mainwin] |
-| 41 | Connection status in status bar / Connection Status Monitor | 连接状态（服务器与数据源） | 部分 | 底部状态栏常驻本机服务与每个开着的连接的灯，点灯打开连接窗（`shell/StatusBar.tsx`）；菜单 › 连接 每行状态灯；面板空态写「未连接」「实时盘口未连上」；没有连接监视器、每个数据源的延迟（#746） | [#749] | [KB-mainwin]; [KB-connmon] |
+| 40 | Main window: workspace name / tabs / quick-access bar / status bar / Info menu / Topmost / version | 主窗口（Info：What's New、许可、Feature request、Contact、Help Center） | 部分 | 顶栏有菜单、工作区标签、+、固定的面板（快捷栏）、回放徽标、喇叭；菜单里有版本信息块（版本号、构建类型、本机服务状态）、帮助 ›（日志、帮助文档、新功能、反馈问题）、关于窗口（#397）；没有底部状态栏（#749 做过，用户 2026-11-12 删掉：占屏幕，连接状态看顶栏药丸）；没有置顶、许可证与第三方开源软件清单（#378） | [#886] | [KB-mainwin] |
+| 41 | Connection status in status bar / Connection Status Monitor | 连接状态（服务器与数据源） | 部分 | 顶栏右上的药丸写所有连接里最差的那个，弹层每个连接一行、点一行进它的设置（`shell/LocalServiceStatus.tsx`）；底部状态栏 #749 做过，用户 2026-11-12 删掉（占屏幕）；菜单 › 连接 每行状态灯；面板空态写「未连接」「实时盘口未连上」；没有连接监视器、每个数据源的延迟（#746） | [#749] | [KB-mainwin]; [KB-connmon] |
 | 42 | Screenshots: Copy link / Open in browser / Copy image / Download image / Share | 截图（分享 Facebook、X、Telegram、LinkedIn；My Screenshots） | 部分 | 图表工具条「截图」/ Ctrl+Shift+S 下载 PNG；没有复制、链接、分享、截图库 | [#919] | [KB-shots] |
 | 43 | Help button on window headers | 窗口帮助钮（7.0.10） | 没有 | 没有 | [#918] | [CL-7010] |
 | 44 | Module settings save & sync instantly | 设置即时同步（8.0.15） | 有 | 设置改了马上生效、自动存档；个人偏好在打开的标签页之间同步 | — | [CL-15] |

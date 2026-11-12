@@ -28,7 +28,6 @@ import { SkipLink } from './SkipLink'
 import { InspectContextMenu } from './InspectContextMenu'
 import { AgentInvoke } from './AgentInvoke'
 import { LocalServiceStatus } from './LocalServiceStatus'
-import { StatusBar } from './StatusBar'
 import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
 import { removeWorkspaceFromMine } from './my-stuff'
@@ -409,7 +408,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
       />
-      <StatusBar summary={connectionSummary} onOpen={(connection) => showDialog({ type: 'connections', connection })} />
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}
