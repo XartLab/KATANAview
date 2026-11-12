@@ -36,7 +36,7 @@ import { ASHARE_VENUES, refOf } from './symbols.ts'
 
 export const EASTMONEY_TOPIC_URL = 'https://push2ex.eastmoney.com'
 /** 东方财富网页里写死的公开令牌（stock-sdk core/constants.ts 的 EM_PUSH_TOKEN，#447 调研笔记第 2 节同值），不是账户凭据。 */
-const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
+export const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
 
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
