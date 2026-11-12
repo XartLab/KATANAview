@@ -241,7 +241,9 @@ export const cnLadder = (): AnalysisDefinition => ({
       component: 'GroupedList',
       rows: query('cn.ladder', DATE),
       groupBy: 'tier',
-      groupLabel: t`{value}板`,
+      // 组名模板里的 {value} 由 GroupedList 换成档位（groups.ts）。写成命名占位、值就是字面的 {value}：直接写 t`{value}板` 时 Lingui
+      // 把 {value} 当成没给值的占位，渲染成空，每组都叫「板」（#1801，2026-11-12 真上游下组名没有档位，React 报四次 key 重复）。
+      groupLabel: t`${{ value: '{value}' }}板`,
       progress: { label: t`晋级`, done: 'tierPromoted', total: 'tierCandidates' },
       mutedField: 'status',
       mutedValues: ['broken', 'missed', 'limitDown'],
