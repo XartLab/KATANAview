@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
+import { cnLadder } from './cn-tools'
+import { groupTitle } from './groups'
 import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, myToolName, type MyTool } from './tools'
 
 const custom = {
@@ -155,6 +157,21 @@ describe('校验原因之间的分隔随界面语言变', () => {
       const en = applyMyToolAction([broken], action, () => 'x').result
       expect(en.ok ? '' : en.message).toContain('; ')
       expect(en.ok ? '' : en.message).not.toContain('；')
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+})
+
+describe('连板梯队的组名带档位（#1801）', () => {
+  it('组名模板留着字面的 {value}，GroupedList 换成档位：中文「2板」、英文「2-day streak」', async () => {
+    const template = () =>
+      (cnLadder().components.find((component) => component.id === 'list') as { groupLabel?: string }).groupLabel
+    // 原先写 t`{value}板`，Lingui 把 {value} 当成没给值的占位渲染成空，每组都叫「板」。
+    expect(groupTitle(2, template())).toBe('2板')
+    try {
+      await activateLocale('en')
+      expect(groupTitle(2, template())).toBe('2-day streak')
     } finally {
       await activateLocale('zh-CN')
     }
