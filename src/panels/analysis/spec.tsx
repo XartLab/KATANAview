@@ -98,15 +98,15 @@ export const analysisSpec: PanelSpec = {
   ],
   tools: [
     // 看板的文头（#1801）：原先在正文顶上单占一行，用户 2026-11-12 并进工具条这一行（「占用屏幕宝贵信息」）。
-    // 只读的字，没有 ⋮ 里的样子。放不下时按要紧的程度收：先单号，再机构与组名，再交易日与时刻，反白的单名最后
-    // （2026-11-12 量：930 宽的窗口里工具条约 834px，四项合起来放不下，单号先收掉）。
+    // 只读的字（交易日除外，它就是交易日的输入框），没有 ⋮ 里的样子。放不下时按要紧的程度收：先单号，再组名，
+    // 再交易日与时刻，反白的单名最后（2026-11-12 量：930 宽的窗口里工具条约 834px，四项合起来放不下，单号先收掉）。
     {
-      id: 'boardOrg',
-      label: msg`机构与组名`,
+      id: 'boardGroup',
+      label: msg`组名`,
       side: 'left',
       fold: 8,
       available: isBoard,
-      render: (ctx) => <BoardTitle ctx={ctx} part="org" />,
+      render: (ctx) => <BoardTitle ctx={ctx} part="group" />,
     },
     {
       id: 'boardTitle',
@@ -156,7 +156,8 @@ export const analysisSpec: PanelSpec = {
       label: msg`交易日`,
       side: 'left',
       keep: true,
-      available: binds('tradeDate'),
+      // 看板上交易日在右组的文头里（BoardFields），这里不再出第二个（用户 2026-11-12 划掉）。
+      available: (ctx) => notBoard(ctx) && binds('tradeDate')(ctx),
       render: (ctx) => <TradeDateTool ctx={ctx} />,
       menu: (ctx) => ({
         type: 'item',

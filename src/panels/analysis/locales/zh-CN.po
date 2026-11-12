@@ -88,10 +88,6 @@ msgstr "Agent"
 msgid "Agent {0} / {1} · 手写 {2} / {3}"
 msgstr "Agent {0} / {1} · 手写 {2} / {3}"
 
-#: src/panels/analysis/BoardTitle.tsx
-msgid "KATANA 交易台"
-msgstr "KATANA 交易台"
-
 #: src/panels/analysis/BriefBody.tsx
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr "上一份稿退回了，理由：{text}。请照这个改了重写。"
@@ -126,6 +122,7 @@ msgstr "交易日"
 msgid "交易日与时刻"
 msgstr "交易日与时刻"
 
+#: src/panels/analysis/BoardFields.tsx
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "交易日回到最近一个"
@@ -284,6 +281,11 @@ msgstr "周期"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "命中"
 msgstr "命中"
+
+#: src/panels/analysis/BoardFields.tsx
+msgctxt "tooltip"
+msgid "回到最近交易日"
+msgstr "回到最近交易日"
 
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
@@ -491,10 +493,6 @@ msgstr "未连接 A 股数据源"
 msgid "本机服务的连接里没有这个数据集。"
 msgstr "本机服务的连接里没有这个数据集。"
 
-#: src/panels/analysis/spec.tsx
-msgid "机构与组名"
-msgstr "机构与组名"
-
 #: src/panels/analysis/brief-request.ts
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "条件只能用这些按日存档的数据集：{judgeable}。"
@@ -621,6 +619,10 @@ msgstr "等于"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "组件库"
 msgstr "组件库"
+
+#: src/panels/analysis/spec.tsx
+msgid "组名"
+msgstr "组名"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "给「{name}」这一格加页签"

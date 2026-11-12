@@ -88,10 +88,6 @@ msgstr "Agent"
 msgid "Agent {0} / {1} · 手写 {2} / {3}"
 msgstr "Agent {0} / {1} · Hand-written {2} / {3}"
 
-#: src/panels/analysis/BoardTitle.tsx
-msgid "KATANA 交易台"
-msgstr "KATANA trading desk"
-
 #: src/panels/analysis/BriefBody.tsx
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr "Your last brief was sent back. Reason: {text}. Please rewrite it with that in mind."
@@ -126,6 +122,7 @@ msgstr "Trade date"
 msgid "交易日与时刻"
 msgstr "Trading day and time"
 
+#: src/panels/analysis/BoardFields.tsx
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "交易日回到最近一个"
@@ -284,6 +281,11 @@ msgstr "Interval"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "命中"
 msgstr "Hits"
+
+#: src/panels/analysis/BoardFields.tsx
+msgctxt "tooltip"
+msgid "回到最近交易日"
+msgstr "Back to the latest trading day"
 
 #: src/panels/analysis/spec.tsx
 msgid "回到视图"
@@ -491,10 +493,6 @@ msgstr "No A-share data source connected"
 msgid "本机服务的连接里没有这个数据集。"
 msgstr "No local service connection provides this dataset."
 
-#: src/panels/analysis/spec.tsx
-msgid "机构与组名"
-msgstr "Desk and group"
-
 #: src/panels/analysis/brief-request.ts
 msgid "条件只能用这些按日存档的数据集：{judgeable}。"
 msgstr "Checks can only use these date-archived datasets: {judgeable}."
@@ -621,6 +619,10 @@ msgstr "equal to"
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "组件库"
 msgstr "Component library"
+
+#: src/panels/analysis/spec.tsx
+msgid "组名"
+msgstr "Group"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "给「{name}」这一格加页签"

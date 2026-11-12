@@ -323,8 +323,11 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   // 文头并进面板工具条那一行（用户 2026-11-12「占用屏幕宝贵信息」）：看板名在工具条最左边，单号、交易日、时刻在右组；
   // 看板正文从上到下就是网格，没有单独的文头与页脚（来源、色标）；窗口最底下也没有状态栏。
   const toolbar = page.locator('.kc-panel').filter({ has: board }).getByRole('toolbar', { name: '面板工具条' })
-  await expect(toolbar.locator('.kc-board-org')).toHaveText('KATANA 交易台')
+  await expect(toolbar.locator('.kc-board-group')).toHaveText('A 股 · 盘中盯盘')
   await expect(toolbar.locator('.kc-board-title')).toHaveText('综合看盘')
+  // 「KATANA 交易台」跟左上角的 logo 重复、左边那个交易日框跟右边的交易日重复，都划掉了（用户 2026-11-12）。
+  await expect(toolbar.getByText('KATANA 交易台')).toHaveCount(0)
+  await expect(toolbar.locator('[data-tool="tradeDate"]')).toHaveCount(0)
   const boardBox = (await board.boundingBox())!
   const gridBox = (await board.locator('.kc-board-grid').boundingBox())!
   expect(Math.abs(gridBox.y - boardBox.y)).toBeLessThan(2)
@@ -576,5 +579,17 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
     expect(await layoutProblems(), `${width}×${height}`).toEqual([])
     expect(await grid.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   }
+
+  // 右边的交易日就是输入框：改一天，联动组的交易日跟着换、旁边出 ×；点 × 回到最近交易日（BoardFields）。
+  await page.setViewportSize({ width: 1600, height: 900 })
+  const shownDate = (await fields.getByRole('spinbutton', { name: /^日/ }).getAttribute('aria-valuenow'))!
+  await fields.getByRole('spinbutton', { name: /^日/ }).click()
+  await page.keyboard.press(Number(shownDate) > 1 ? 'ArrowDown' : 'ArrowUp')
+  const reset = toolbar.getByRole('button', { name: '交易日回到最近一个' })
+  await expect(reset).toBeVisible()
+  await expect(fields.getByRole('spinbutton', { name: /^日/ })).not.toHaveAttribute('aria-valuenow', shownDate)
+  await reset.click()
+  await expect(reset).toHaveCount(0)
+  await expect(fields.getByRole('spinbutton', { name: /^日/ })).toHaveAttribute('aria-valuenow', shownDate)
   expect(errors).toEqual([])
 })

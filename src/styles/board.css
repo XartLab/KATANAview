@@ -22,9 +22,9 @@
   pointer-events: none;
 }
 /* 文头（#1801）：用户 2026-11-12 把它并进面板工具条那一行（原先在正文顶上单占 28px 一行，「占用屏幕宝贵信息」），
-   左组最前是 BoardTitle（发文机构、组、反白的单名），右组是 BoardFields（单号、交易日、时刻）。
-   工具条放不下时整块收起（spec.tsx 的 fold），不折行。原先的页脚（来源、色标）同日删掉。 */
-.kc-board-titlebar,
+   左组最前是 BoardTitle（组名、反白的单名），右组是 BoardFields（单号；交易日与时刻）。原先最前面的机构记号与「KATANA 交易台」
+   同日划掉（跟左上角的 logo 重复），页脚（来源、色标）同日删掉。工具条放不下时整项收起（spec.tsx 的 fold），不折行。 */
+.kc-board-group,
 .kc-board-fields {
   display: flex;
   align-items: center;
@@ -33,28 +33,6 @@
   font: var(--text-caption) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
   white-space: nowrap;
-}
-.kc-board-titlebar {
-  gap: var(--space-3);
-}
-/* 机构的记号：母题（45° 斜切）的一块方牌，中间一道模版断口；只是这张单的记号，不是任何作品的徽记。 */
-.kc-board-mark {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  background: linear-gradient(90deg, var(--ink-100) 0 5px, transparent 5px 7px, var(--ink-100) 7px);
-  clip-path: var(--chamfer-tr-4);
-}
-.kc-board-org {
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 600;
-}
-.kc-board-dept::before {
-  content: '/';
-  margin-right: var(--space-3);
-  /* 斜线是字，照 #473 不用 ink-400（对底不到 4.5:1），用 ink-300。 */
-  color: var(--ink-300);
 }
 /* 单名：反白的条（浅底深字，照原文 §7 的 reversed information bar），右上切一个小角。 */
 .kc-board-title {
@@ -78,10 +56,52 @@
   gap: var(--space-dense);
 }
 .kc-board-fields dd {
+  display: flex;
+  align-items: center;
   margin: 0;
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
   letter-spacing: var(--text-micro-tracking);
+}
+/* 交易日就是输入框（BoardFields）：平时看着跟旁边的读数一样（没有底、没有框、等宽字），指上去或在改时才露出框。 */
+.kc-board-date .k-dt {
+  gap: 0;
+}
+/* 比 ui.css 的 .k-dt.sm .k-dt-input 多一层：不靠样式表的加载次序取胜（#1802）。 */
+.kc-board-date .k-dt.sm .k-dt-input {
+  height: 22px;
+  padding: 0 2px;
+  border-color: transparent;
+  background: none;
+  font: inherit;
+}
+.kc-board-date .k-dt-input:hover,
+.kc-board-date .k-dt-input[data-focus-within] {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.kc-board-date .k-dt-seg {
+  padding: 0;
+}
+.kc-board-date .k-dt-pick {
+  width: 22px;
+  height: 22px;
+  margin-left: 0;
+}
+.kc-board-date-clear {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-board-date-clear:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
 }
 /* 连续的台面（用户 2026-11-11「先重做总览层级」）：格子不再各是一个带圆角的盒子、中间隔着缝，而是一整块台面用细线分格。
    线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
