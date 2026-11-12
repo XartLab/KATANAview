@@ -321,6 +321,13 @@
 .kc-board .kc-an-stack.is-row {
   column-gap: var(--space-3);
 }
+/* 说明这个数怎么来的那一句，看板里不摊开（用户 2026-11-12：「说明都可以隐藏掉，不在这里」）：悬停仪表看提示，单开分析面板时照常写出来。 */
+.kc-an-gauge-hover {
+  display: contents;
+}
+.kc-board .kc-an-gauge-note {
+  display: none;
+}
 /* 表格、分组列表 */
 .kc-board .kc-an-table th,
 .kc-board .kc-an-table td {
