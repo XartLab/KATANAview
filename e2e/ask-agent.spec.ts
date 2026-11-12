@@ -254,9 +254,20 @@ test.describe('图表', () => {
     const capsule = page.getByRole('button', { name: '唤起 Agent' })
     const box = page.getByRole('dialog', { name: '给 Agent 的一句话' })
     const words = box.getByRole('textbox', { name: '给 Agent 的一句话' })
-    // 胶囊：图标是琥珀色，写着名字和键位。
-    await expect(capsule).toContainText('问 Agent')
-    await expect(capsule.locator('svg')).toHaveCSS('color', 'rgb(255, 192, 58)')
+    // 圆钮：只有琥珀色的图标，28px 见方，名字与键位在悬停提示里（用户 2026-11-12：带字的胶囊太占排版）。
+    await expect(capsule).toHaveText('')
+    await expect(capsule).toHaveAttribute('title', /Agent（Ctrl\+J）/)
+    expect(Math.round((await capsule.boundingBox())!.width)).toBe(28)
+    // 琥珀色取当前主题的 --signal-amber（Graphite 与 Console 两套值不同，#1776），不写死。
+    const amber = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--signal-amber)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    await expect(capsule.locator('svg')).toHaveCSS('color', amber)
     await expect(box).toHaveCount(0)
 
     // 点胶囊：输入框从胶囊下面展开，右边跟胶囊对齐，焦点直接在输入框里。

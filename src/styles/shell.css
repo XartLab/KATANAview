@@ -2025,7 +2025,8 @@
   }
 }
 
-/* 全局唤起 Agent 的入口（AgentInvoke.tsx，#1762）。胶囊：顶栏里一颗轻的药丸，图标是琥珀色（Agent 的颜色），字和键位是灰的，不抢工作区标签。
+/* 全局唤起 Agent 的入口（AgentInvoke.tsx，#1762）。顶栏里一颗 28px 的圆钮，只有琥珀色的图标（Agent 的颜色）；名字与键位在悬停提示里
+   （用户 2026-11-12：带字的胶囊太占排版）。
    展开的输入框沿用对话面板的 .kc-chat-composer（照 Claude Code 桌面版与 Codex App 的输入框），外面一层浮层：
    从胶囊处长出来（transform-origin 由 Base UI 给），200ms --ease-out；键盘唤起的不放动效（data-instant），收起 120ms。
    宽 420px 是自定的（一句话大约三十个汉字不换行），没有参照，等用户看过再调。 */
@@ -2033,10 +2034,11 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 28px;
   height: 28px;
   margin-left: auto;
-  padding: 0 8px;
+  padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.03);

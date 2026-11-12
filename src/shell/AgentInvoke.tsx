@@ -3,13 +3,12 @@ import { Popover } from '@base-ui/react/popover'
 import { useLingui } from '@lingui/react/macro'
 import { ArrowUp, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { hotkeyKeys } from '../hotkeys/match'
+import { hotkeyKeys, keysText } from '../hotkeys/match'
 import { agentReady, askAgent } from '../panels/kit/ask-agent'
 import type { ShellDialog } from '../panels/kit/types'
-import { Keys } from '../ui/Keys'
 import type { ConsoleController } from '../workspace/store'
 
-// 全局唤起 Agent 的入口（#1762，动效第一层）：顶栏里一颗小胶囊，点它或按快捷键，从胶囊处展开成一个输入框；写一句、回车，
+// 全局唤起 Agent 的入口（#1762，动效第一层）：顶栏里一颗只有图标的小圆钮（用户 2026-11-12「太占排版」：名字与键位收进提示），点它或按快捷键，从胶囊处展开成一个输入框；写一句、回车，
 // 对话面板打开（没有就加到焦点窗格）、新开一个会话并把这句话发出去。空着回车只打开对话面板。没连 Agent 时去「连接」里的 Agent 一栏。
 // 两步走（先一颗轻的胶囊，确认要问了再展开）出自枯白啃设计的「两步式意图触发」（2026-11-11 读自用户转贴的整理稿）；
 // 输入框的样子照 Claude Code 桌面版与 Codex App 的输入框（用户 2026-11-11：IDE 类的组件跟这两个对齐）：一块圆角的框，字在上，
@@ -31,6 +30,7 @@ export function AgentInvoke({
   const [text, setText] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const keys = hotkeyKeys('agent.invoke')
+  const shortcut = keys ? keysText(keys) : ''
   const submit = () => {
     const words = text.trim()
     // 没连 Agent 时 askAgent 只打开连接窗，这句话没有交给谁：留在输入框里，连上以后再点胶囊还在，不用重打（审查意见，#1773）。
@@ -45,11 +45,13 @@ export function AgentInvoke({
       <Popover.Trigger
         className="kc-invoke-capsule"
         aria-label={t`唤起 Agent`}
-        title={t({ message: '写一句话交给 Agent', context: 'tooltip' })}
+        title={
+          shortcut
+            ? t({ message: `写一句话交给 Agent（${shortcut}）`, context: 'tooltip' })
+            : t({ message: '写一句话交给 Agent', context: 'tooltip' })
+        }
       >
         <Sparkles aria-hidden="true" />
-        <span>{t`问 Agent`}</span>
-        {keys && <Keys combo={keys} />}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={6}>
