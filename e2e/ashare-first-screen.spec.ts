@@ -279,6 +279,47 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   await expect(idle.locator('.kc-an')).toHaveCSS('visibility', 'hidden')
   // 取到数的格不盖铭牌。
   await expect(tile('A 股指数').locator('.kc-board-idle-plate')).toHaveCount(0)
+
+  // 字的对比度（readability.md「对比够用就好」：对比 < 4.5:1 的不是文字）：看板上每段看得见的字，字色按自己与祖先的透明度
+  // 跟往上叠出来的底色混，算 WCAG 对比度。图案底（点网）不算，按它下面的底色算。连板梯队里没接上的那段（假上游的 920992）
+  // 原先整行半透明，跌幅掉到 2.3:1（2026-11-12 实测）。
+  await expect(ladder.locator('tr.is-muted')).not.toHaveCount(0)
+  const lowContrast = await board.evaluate((root) => {
+    const rgba = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number)
+    const linear = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
+    const luminance = ([r, g, b]: number[]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    const mix = (top: number[], bottom: number[], alpha: number) =>
+      bottom.map((channel, i) => top[i] * alpha + channel * (1 - alpha))
+    const low: string[] = []
+    const seen = new Set<Element>()
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const element = walker.currentNode.parentElement
+      if (!element || seen.has(element) || !walker.currentNode.textContent?.trim()) continue
+      seen.add(element)
+      const style = getComputedStyle(element)
+      const [r, g, b, alpha = 1] = rgba(style.color)
+      if (element.getBoundingClientRect().width === 0 || style.visibility === 'hidden' || alpha === 0) continue
+      let opacity = 1
+      let opaque = false
+      const layers: number[][] = []
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const nodeStyle = getComputedStyle(node)
+        opacity *= Number(nodeStyle.opacity)
+        const [br, bg, bb, ba = 1] = rgba(nodeStyle.backgroundColor)
+        if (opaque || ba === 0) continue
+        layers.push([br, bg, bb, ba])
+        opaque = ba === 1
+      }
+      let base = [0, 0, 0]
+      for (const [br, bg, bb, ba] of layers.reverse()) base = mix([br, bg, bb], base, ba)
+      const [hi, lo] = [luminance(mix([r, g, b], base, alpha * opacity)), luminance(base)].sort((x, y) => y - x)
+      const ratio = (hi + 0.05) / (lo + 0.05)
+      if (ratio < 4.5) low.push(`${element.textContent!.trim().slice(0, 12)} ${ratio.toFixed(2)}:1`)
+    }
+    return low
+  })
+  expect(lowContrast).toEqual([])
   // 文头的交易日是真的日子（A 股数据的 asOf 按上海时区折成日期），不写「最近交易日」这类字。
   const fields = board.locator('.kc-board-fields')
   await expect(fields.getByText('交易日', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText(
