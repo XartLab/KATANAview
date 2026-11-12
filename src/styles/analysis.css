@@ -400,7 +400,16 @@
 .kc-an-group-progress .kc-an-cell-bar {
   margin-right: 0;
 }
-.kc-an-table tr.is-muted td {
+/* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
+   状态标签照旧（它是字，也是这一行为什么淡的原因）。原先整行 opacity 0.5：2026-11-12 在综合看盘上量，跌幅掉到 2.3:1、
+   名称 5.3:1（graphite），低于 readability.md「对比 < 4.5:1 不是文字」那条线；ink-300 在 graphite 上 7.0:1、console 上 4.9:1。 */
+.kc-an-table tr.is-muted td,
+.kc-an-table tr.is-muted td.is-up,
+.kc-an-table tr.is-muted td.is-down {
+  color: var(--ink-300);
+}
+.kc-an-table tr.is-muted .kc-an-cell-bar,
+.kc-an-table tr.is-muted .kc-an-cell-center {
   opacity: 0.5;
 }
 .kc-an-table tr.kc-an-subgroup td {
