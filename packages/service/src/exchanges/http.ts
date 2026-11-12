@@ -64,6 +64,35 @@ export const decodeJson = (body: Uint8Array): unknown => JSON.parse(new TextDeco
 /** 原文按 GBK 解成文本（腾讯行情、通达信名称）。 */
 export const decodeGbk = (body: Uint8Array): string => new TextDecoder('gbk').decode(body)
 
+/**
+ * 网络层失败的原因写成中文（原因会显示在界面上）。Node 的 fetch（undici）只抛「fetch failed」，真原因在 cause 的错误码里：
+ * 照 undici 与 Node 的错误码（2026-11-12 对东方财富 push2 从境外出口实测到 UND_ERR_CONNECT_TIMEOUT、UND_ERR_SOCKET），认不出的写错误码。
+ */
+export function networkReason(error: unknown): string {
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error
+  const code = cause && typeof cause === 'object' && 'code' in cause ? String((cause as { code: unknown }).code) : ''
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 错误原文拼进失败原因（同这个文件别处），不进界面的翻译 */
+  const known: Record<string, string> = {
+    UND_ERR_CONNECT_TIMEOUT: '建立连接超时',
+    UND_ERR_HEADERS_TIMEOUT: '等响应头超时',
+    UND_ERR_BODY_TIMEOUT: '读正文超时',
+    UND_ERR_SOCKET: '对方断开了连接',
+    ECONNRESET: '连接被对方重置',
+    ECONNREFUSED: '对方拒绝连接',
+    ETIMEDOUT: '连接超时',
+    ENOTFOUND: '域名解析失败',
+    EAI_AGAIN: '域名解析暂时失败',
+    ENETUNREACH: '网络不通',
+    EHOSTUNREACH: '主机不可达',
+  }
+  if (known[code]) return known[code]
+  if (/^(ERR_TLS|CERT_|UNABLE_TO|DEPTH_ZERO|SELF_SIGNED)/.test(code)) return `TLS 握手失败：${code}`
+  if (code) return `网络错误 ${code}`
+  if (error instanceof Error && error.name === 'TimeoutError') return '超时'
+  return '网络错误'
+  /* oxlint-enable katana-i18n/no-cjk-literal */
+}
+
 const abortable = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     if (signal?.aborted) return reject(signal.reason)
@@ -125,7 +154,7 @@ export function createProvider(options: ProviderOptions): Provider {
         ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
           fail('请求超时', 'timeout')
         : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          fail(`连不上（${error instanceof Error ? error.message : String(error)}）`)
+          fail(`连不上（${networkReason(error)}）`)
     } finally {
       last = now()
     }
@@ -134,7 +163,20 @@ export function createProvider(options: ProviderOptions): Provider {
     if (response.status === 403) return fail('上游拒绝（403），可能被风控，不重试')
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
     if (!response.ok) return fail(`上游回了 ${response.status}`)
-    return new Uint8Array(await response.arrayBuffer())
+    // 正文也要在超时里读完：响应头回来了、正文读到一半停住（2026-11-12 实测东方财富 push2his 从境外出口会这样），
+    // 读正文抛的是浏览器原文「The operation was aborted due to timeout」，不能原样漏到界面上。
+    try {
+      return new Uint8Array(await response.arrayBuffer())
+    } catch (error) {
+      if (init.signal?.aborted) throw error
+      return timeout.aborted
+        ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          fail('请求超时（正文没读完）', 'timeout')
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          fail(`正文没读完（${networkReason(error)}）`)
+    } finally {
+      last = now()
+    }
   }
 
   /** 排进这一家的队列：前一个请求完了才发下一个。 */
