@@ -88,9 +88,14 @@
   letter-spacing: 0;
   text-transform: none;
 }
-/* 菜单：行高 32、左右 12；分组标题上留白；分隔线内缩一档，不通到边 */
-:root[data-theme='graphite'] .k-pop {
-  padding: var(--space-2);
+/* 菜单：内边 8（写在 --pop-pad 上，子菜单的位置跟着它算，ui/menu-geometry.ts）、行高 32、左右 12；分组标题上留白；分隔线内缩一档，不通到边 */
+:root[data-theme='graphite'] {
+  --pop-pad: var(--space-2);
+}
+/* 子菜单比父菜单亮一档（ui.css 的 .k-pop.sub）：上面的玻璃整条 background 盖掉了那层 3% 白，在玻璃底上再叠回去，边也亮到 10% 白（#1804）。 */
+:root[data-theme='graphite'] .k-pop.sub {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03));
+  border-color: rgba(255, 255, 255, 0.1);
 }
 :root[data-theme='graphite'] .k-pop-item {
   height: 32px;
