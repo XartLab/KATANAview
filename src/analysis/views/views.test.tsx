@@ -313,6 +313,27 @@ describe('分析组件的画法', () => {
     expect(html).toContain('kc-an-feed-value is-down">−2.00%')
   })
 
+  it('时间流：类型按 map 换成显示的字，没列的原样写；给了 detail 字段的行多一行说明', () => {
+    const rows = [
+      { at: Date.UTC(2026, 9, 8, 1, 0), name: 'A', kind: 'rocket_launch', change: 0.03, why: 'Robots+Space' },
+      { at: Date.UTC(2026, 9, 8, 2, 0), name: 'B', kind: 'odd_kind', change: -0.02, why: '' },
+    ]
+    const html = textOf(
+      <FeedView
+        rows={rows}
+        fields={{ time: 'at', name: 'name', type: 'kind', value: 'change', detail: 'why' }}
+        typeLabels={{ rocket_launch: 'Rocket launch' }}
+        format="percent"
+      />,
+    )
+    expect(html).toContain('kc-an-feed-type">Rocket launch')
+    expect(html).not.toContain('rocket_launch')
+    expect(html).toContain('kc-an-feed-type">odd_kind')
+    expect(html).toContain('kc-an-feed-detail">Robots+Space')
+    expect(html.match(/kc-an-feed-detail/g)).toHaveLength(1)
+    expect(html.match(/has-detail/g)).toHaveLength(1)
+  })
+
   it('序列图：一条线一条柱同一纵轴，跨 0 画 0 线，图例写名字', () => {
     const html = textOf(
       <SeriesView
