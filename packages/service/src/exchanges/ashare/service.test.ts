@@ -293,6 +293,7 @@ describe('数据集', () => {
       'cn.ladder',
       'cn.sentiment',
       'cn.limitUpReasons',
+      'cn.themes',
       'cn.dragonTiger',
       'cn.dragonTigerSeats',
       'cn.snapshot',

@@ -3,7 +3,7 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
-//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）；
+//   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
 //   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
 //   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
@@ -26,6 +26,7 @@ import {
   CN_LIMIT_UP_REASONS,
   CN_POOLS,
   CN_SNAPSHOT,
+  CN_THEMES,
   describeDataset,
   WireError,
   type Capability,
@@ -51,7 +52,7 @@ import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, type PoolId } from './pools.ts'
 import { createQuotes } from './quotes.ts'
-import { createLimitUpReasons, reasonsSpec } from './reasons.ts'
+import { createLimitUpReasons, reasonsSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
@@ -153,7 +154,15 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(reasonsSpec(), dragonTigerSpecs(), ashareDatasetSpecs(), factorsSpec(), changesSpec(), boardsSpecs()),
+      .concat(
+        reasonsSpec(),
+        themesSpec(),
+        dragonTigerSpecs(),
+        ashareDatasetSpecs(),
+        factorsSpec(),
+        changesSpec(),
+        boardsSpecs(),
+      ),
   }
 }
 
@@ -298,6 +307,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
         ...CN_POOLS,
         ...CN_DERIVED,
         CN_LIMIT_UP_REASONS,
+        CN_THEMES,
         CN_BREADTH,
         ...CN_DRAGON_TIGER_DATASETS,
       ].find((item) => item.id === dataset)
@@ -309,6 +319,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
       if (dataset === CN_DRAGON_TIGER_SEATS.id)
         return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
       if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
+      if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
       if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date, signal))
       if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
       if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
