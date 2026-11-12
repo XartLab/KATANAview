@@ -101,6 +101,14 @@ export const LOG_SOURCES: readonly LogSource[] = [
     parent: 'app',
   },
   {
+    // A 股看板的早报、复盘总结、明日验证（#1802）：收稿、接受、改、退回、判定。
+    id: 'agent.briefs',
+    get label() {
+      return t`Agent 稿件`
+    },
+    parent: 'agent',
+  },
+  {
     id: 'ledger',
     get label() {
       return t`台账`
