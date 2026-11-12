@@ -5,7 +5,6 @@ import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } fr
 import {
   applyBoardAction,
   BOARD_COLS,
-  boardScreenRows,
   boardText,
   parseBoard,
   tileMinSize,
@@ -15,6 +14,7 @@ import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
+import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
 import { boardToolName } from './board-tool-name'
 import { BoardTile } from './BoardTile'
@@ -27,11 +27,8 @@ import '../../styles/board.css'
 // 网格用 react-grid-layout（MIT）：编辑布局时拖格头换位置、拖右边与下边改大小，格子互不重叠、往上靠拢。
 // 接法照 zadescoxp/order-flow-screener 的 components/GridWorkspace.tsx（Apache-2.0，2026-11-12 读；用户 2026-11-12：
 // 「把参照仓库的网格工作区搬进看板」）：量容器的宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、
-// 只在编辑时才把网格报回来的布局存下去。跟它不一样的地方：我们是 40 列、格子之间没有缝（一整块台面用细线分格），
-// 所以间距是 0；格子排到一屏以下时我们加行、整体变矮，不出滚动条。
-
-/** 一行最矮多少像素：格子太多时不再往下压，照参照仓库的 MIN_ROW_HEIGHT（16）。 */
-const MIN_ROW_HEIGHT = 16
+// 只在编辑时才把网格报回来的布局存下去。跟它不一样的地方：我们是 40 列、格子之间没有缝（一整块台面用细线分格），所以间距是 0。
+// 面板窄了、矮了怎么排见 board-fit.ts：窄了合并或堆叠，矮了行高有下限、放不下就上下滚动（#1801）。
 
 export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
@@ -52,10 +49,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     return () => observer.disconnect()
   }, [containerRef])
   // 各格的回调要稳定（格子的上下文按它 memo），所以读最新的布局与 dispatch 走 ref；在提交之后记下，不在渲染里写 ref。
-  const latest = useRef({ board, dispatch: ctx.dispatch, edit: ui.edit })
-  useLayoutEffect(() => {
-    latest.current = { board, dispatch: ctx.dispatch, edit: ui.edit }
-  })
+  const latest = useRef({ board, dispatch: ctx.dispatch, edit: false })
   const act = useCallback((action: BoardAction) => {
     const current = latest.current.board
     if (!current) return
@@ -65,19 +59,32 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   // 网格每次重排都会报一遍布局（挂上、面板变宽、别的格子被挤开）；只有人在编辑布局时才存。
   const onLayoutChange = useCallback(
     (next: Layout) => {
+      // 合并或堆叠时排出来的位置是算的，不是人摆的：不存（latest.current.edit 只在原布局下为真）。
       if (!latest.current.edit) return
       act({ type: 'layout', items: next.map(({ i, x, y, w, h }) => ({ id: i, x, y, w, h })) })
     },
     [act],
   )
-  const layout: Layout = useMemo(
-    () =>
-      (board?.tiles ?? []).map((tile) => {
-        const min = tileMinSize(tile)
-        return { i: tile.id, x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: min.w, minH: min.h, maxW: BOARD_COLS }
-      }),
-    [board],
-  )
+  // 跟着面板大小排（board-fit.ts）：够宽是存着的布局；窄了合并成 20 列或堆成一列，只用来显示，不存、不能拖。
+  const fit = useMemo(() => (board ? fitBoard(board, width, height) : null), [board, width, height])
+  const editable = ui.edit && fit?.mode === 'full'
+  useLayoutEffect(() => {
+    latest.current = { board, dispatch: ctx.dispatch, edit: editable }
+  })
+  const layout: Layout = useMemo(() => {
+    if (!board || !fit) return []
+    const byId = new Map(board.tiles.map((tile) => [tile.id, tile]))
+    return fit.places.map((place) => {
+      const tile = byId.get(place.id)
+      const min = tile && fit.mode === 'full' ? tileMinSize(tile) : { w: 1, h: 1 }
+      return { i: place.id, x: place.x, y: place.y, w: place.w, h: place.h, minW: min.w, minH: min.h, maxW: fit.cols }
+    })
+  }, [board, fit])
+  // 格号：按阅读顺序（先上后下、同一行先左后右）从 1 编，状态条不带格头、不编号。
+  const numbers = useMemo(() => {
+    const ordered = (board?.tiles ?? []).filter((tile) => tile.role !== 'strip').sort((a, b) => a.y - b.y || a.x - b.x)
+    return new Map(ordered.map((tile, at) => [tile.id, at + 1]))
+  }, [board])
 
   if (!board) {
     return (
@@ -89,10 +96,23 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const library = ui.library
   const target = library?.into ? board.tiles.find((tile) => tile.id === library.into) : undefined
   const used = new Set((target ? [target] : board.tiles).flatMap((tile) => tile.tools))
-  const rowHeight = Math.max(MIN_ROW_HEIGHT, Math.floor(height / boardScreenRows(board)))
+  const cols = fit?.cols ?? BOARD_COLS
+  const rowHeight = fit?.rowHeight ?? 0
   return (
     <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
-      <div className="kc-board-grid" ref={containerRef}>
+      <div
+        className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
+        ref={containerRef}
+        // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
+        // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
+        style={
+          {
+            '--board-col': `${width / cols}px`,
+            '--board-row': `${rowHeight}px`,
+            '--board-view-h': `${height}px`,
+          } as CSSProperties
+        }
+      >
         {board.tiles.length === 0 ? (
           <PanelState
             title={t`看板里还没有组件`}
@@ -104,9 +124,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
           <ReactGridLayout
             width={width}
             layout={layout}
-            gridConfig={{ cols: BOARD_COLS, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
-            dragConfig={{ enabled: ui.edit, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
-            resizeConfig={{ enabled: ui.edit, handles: ['se', 'e', 's'] }}
+            gridConfig={{ cols, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
+            dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
+            resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
             compactor={verticalCompactor}
             onLayoutChange={onLayoutChange}
           >
@@ -118,7 +138,11 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   edit={ui.edit}
                   maximized={maximized === tile.id}
                   onAct={act}
-                  onMaximize={() => setMaximized((current) => (current === tile.id ? null : tile.id))}
+                  onMaximize={() => {
+                    // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+                    containerRef.current?.scrollTo({ top: 0 })
+                    setMaximized((current) => (current === tile.id ? null : tile.id))
+                  }}
                   onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
                 />
               </div>

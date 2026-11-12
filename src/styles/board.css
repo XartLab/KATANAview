@@ -17,6 +17,23 @@
   overflow: hidden;
   background: var(--bg-100);
 }
+/* 面板矮了、或窄了合并与堆叠后排得比面板长（board-fit.ts）：看板里上下滚动，格子不压扁、不截掉。
+   滚动条的位置一直留着（stable）：出不出滚动条都不改网格的宽，免得宽度在分档的边上来回跳。 */
+.kc-board-grid.is-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.kc-board-grid.has-max {
+  overflow: hidden;
+}
+/* 编辑布局时在格点上打点：点距是一列宽、一行高（BoardBody 写的 --board-col / --board-row），拖格子时看得见往哪一格落。 */
+.kc-board.is-edit .kc-board-grid {
+  background:
+    radial-gradient(circle, var(--ink-300) 1px, transparent 1.5px) calc(var(--board-col) / -2)
+      calc(var(--board-row) / -2) / var(--board-col) var(--board-row),
+    var(--bg-100);
+}
 /* 网格里的一格（react-grid-layout 给它定位置与大小），里面的 .kc-board-tile 铺满它。 */
 .kc-board-cell {
   min-width: 0;
@@ -39,7 +56,8 @@
   left: 0 !important;
   z-index: 2;
   width: 100% !important;
-  height: 100% !important;
+  /* 盖满网格看得见的那一块（BoardBody 写 --board-view-h）；网格滚动时它比看得见的高。 */
+  height: var(--board-view-h, 100%) !important;
   transform: none !important;
 }
 .kc-board-tile.is-max {
@@ -461,9 +479,13 @@
 
 /* 状态条里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
    档位表里 16 往上就是 28，一排九项放不下）；项之间等宽铺开，用细线隔开。 */
+/* 数不截断（#1801）：一项最窄是它自己的字那么宽，宽的时候各项等分；一排放不下就左右滚动，不写「3,65…」。 */
 .kc-board-tile.is-strip .kc-an {
   justify-content: center;
   padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 .kc-board-tile.is-strip .kc-an > .kc-an-view > .kc-an-stack.is-row,
 .kc-board-tile.is-strip .kc-an > .kc-an-stack.is-row {
@@ -474,10 +496,10 @@
 }
 .kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 0 0;
   flex-direction: column;
   justify-content: center;
-  min-width: 0;
+  min-width: max-content;
   padding: 0 12px;
   border-right: 1px solid var(--line-100);
 }

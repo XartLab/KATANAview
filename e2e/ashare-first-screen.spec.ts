@@ -383,9 +383,50 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   await expect(tile('涨幅榜').getByText('贵州茅台').first()).toBeVisible({ timeout: 30_000 })
   // 完成布局后，改过的看板还在一屏里。
   await pane.getByRole('button', { name: '编辑布局' }).click()
-  for (const item of await tiles.all()) {
-    const box = (await item.boundingBox())!
-    expect(box.y + box.height).toBeLessThanOrEqual(900)
+  // 完成布局后，加了格子的看板：一行不矮于 22px（board-fit.ts 的 MIN_ROW_PX，原先压到 16px 字叠在一起）；
+  // 一屏放不下就在看板里上下滚动，不压扁、不截掉（#1801）。
+  const grid = board.locator('.kc-board-grid')
+  const rowHeight = await grid.evaluate((element) =>
+    parseFloat(getComputedStyle(element).getPropertyValue('--board-row')),
+  )
+  expect(rowHeight).toBeGreaterThanOrEqual(22)
+  if (await grid.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+    await expect(grid).toHaveClass(/\bis-scroll\b/)
+
+  // 跟着面板大小排（#1801，board-fit.ts）：面板窄了合并成 20 列、再窄堆成一列，矮了行高不压扁、上下滚动。
+  // 断言用户看到的：格子不重叠；表里与状态条上的数不被格子截掉，也不写成「3,65…」；排不下的滚得到。
+  const layoutProblems = () =>
+    page.evaluate(() => {
+      const problems: string[] = []
+      const cells = [...document.querySelectorAll('.kc-board-cell')].map((cell) => cell.getBoundingClientRect())
+      for (const [i, a] of cells.entries())
+        for (const b of cells.slice(i + 1))
+          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+            problems.push('格子重叠')
+      for (const item of document.querySelectorAll('.kc-board-tile')) {
+        const box = item.getBoundingClientRect()
+        for (const cell of item.querySelectorAll('td')) {
+          if (!/[0-9]/.test(cell.textContent ?? '') || getComputedStyle(cell).display === 'none') continue
+          const rect = cell.getBoundingClientRect()
+          if (rect.width > 0 && rect.right > box.right + 1) problems.push(`被格子截掉：${cell.textContent}`)
+          if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`写不下：${cell.textContent}`)
+        }
+      }
+      for (const slot of document.querySelectorAll('.kc-board-tile.is-strip .kc-an-slot'))
+        if (slot.scrollWidth > slot.clientWidth + 1) problems.push(`状态条写不下：${slot.textContent}`)
+      return problems
+    })
+  for (const [width, height, mode] of [
+    [1024, 768, 'half'],
+    [560, 900, 'stack'],
+    [1600, 520, 'full'],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect(grid).toHaveClass(new RegExp(`\\bis-${mode}\\b`))
+    await expect(grid).toHaveClass(/\bis-scroll\b/)
+    await expect(tile('A 股指数').getByText('上证指数').first()).toBeVisible()
+    expect(await layoutProblems(), `${width}×${height}`).toEqual([])
+    expect(await grid.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   }
   expect(errors).toEqual([])
 })
