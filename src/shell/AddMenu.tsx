@@ -6,6 +6,7 @@ import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { Settings } from '../panels/kit/types'
 import { CatalogItems } from '../panels/CatalogItems'
 import { SUBMENU_POSITION } from '../ui/menu-geometry'
+import { BOARD_GROUPS } from '../analysis/board'
 import { WORKSPACE_TEMPLATES } from '../workspace/templates'
 
 /** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
@@ -63,16 +64,35 @@ export function AddMenu({
               <Menu.Portal>
                 <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
                   <Menu.Popup className="k-pop sub" aria-label={t`从模板新建`}>
-                    {WORKSPACE_TEMPLATES.map((template) => (
-                      <Menu.Item
-                        key={template.id}
-                        className="k-pop-item"
-                        title={template.description()}
-                        onClick={() => onTemplate(template.id)}
-                      >
-                        {template.name()}
-                      </Menu.Item>
-                    ))}
+                    {/* 模板按复盘吧的页面分组（盘前、盘中、盘后……，#1801）：一组一个子菜单，二十来份模板摊成一列放不下一屏。 */}
+                    {BOARD_GROUPS.map((group) => {
+                      const templates = WORKSPACE_TEMPLATES.filter((template) => template.group === group.id)
+                      if (templates.length === 0) return null
+                      return (
+                        <Menu.SubmenuRoot key={group.id}>
+                          <Menu.SubmenuTrigger className="k-pop-item">
+                            {group.name()}
+                            <span aria-hidden="true">›</span>
+                          </Menu.SubmenuTrigger>
+                          <Menu.Portal>
+                            <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITION}>
+                              <Menu.Popup className="k-pop sub" aria-label={group.name()}>
+                                {templates.map((template) => (
+                                  <Menu.Item
+                                    key={template.id}
+                                    className="k-pop-item"
+                                    title={template.description()}
+                                    onClick={() => onTemplate(template.id)}
+                                  >
+                                    {template.name()}
+                                  </Menu.Item>
+                                ))}
+                              </Menu.Popup>
+                            </Menu.Positioner>
+                          </Menu.Portal>
+                        </Menu.SubmenuRoot>
+                      )
+                    })}
                   </Menu.Popup>
                 </Menu.Positioner>
               </Menu.Portal>

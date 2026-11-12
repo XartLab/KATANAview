@@ -478,39 +478,57 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-fund-flow.title', message: '资金流向' }),
-        'cn-fund-flow',
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-up-pool.title', message: '涨停池' }),
+        'cn-limit-up-pool',
         () =>
           i18n._({
-            id: 'panel.analysis-tool.cn-fund-flow.reference',
-            message: 'KATANA 内置分析工具 · 行业主力资金净流入（未接数据源）',
+            id: 'panel.analysis-tool.cn-limit-up-pool.reference',
+            message: 'KATANA 内置分析工具 · 涨停按首封排，带连板与封单额（照复盘吧涨停时间榜）',
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-popularity.title', message: '人气榜' }),
-        'cn-popularity',
+        () => i18n._({ id: 'panel.analysis-tool.cn-prev-limit-up.title', message: '昨日涨停今日' }),
+        'cn-prev-limit-up',
         () =>
           i18n._({
-            id: 'panel.analysis-tool.cn-popularity.reference',
-            message: 'KATANA 内置分析工具 · 个股人气排行（未接数据源）',
+            id: 'panel.analysis-tool.cn-prev-limit-up.reference',
+            message: 'KATANA 内置分析工具 · 昨日涨停今天的表现（照复盘吧盘后复盘）',
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-intraday.title', message: '分时' }),
-        'cn-intraday',
+        () => i18n._({ id: 'panel.analysis-tool.cn-sector-map.title', message: '行业云图' }),
+        'cn-sector-map',
         () =>
           i18n._({
-            id: 'panel.analysis-tool.cn-intraday.reference',
-            message: 'KATANA 内置分析工具 · 指数分时（未接数据源）',
+            id: 'panel.analysis-tool.cn-sector-map.reference',
+            message: 'KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘云图）',
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-news.title', message: '大盘直播' }),
-        'cn-news',
+        () => i18n._({ id: 'panel.analysis-tool.cn-concept-map.title', message: '概念云图' }),
+        'cn-concept-map',
         () =>
           i18n._({
-            id: 'panel.analysis-tool.cn-news.reference',
-            message: 'KATANA 内置分析工具 · 盘中快讯（未接数据源）',
+            id: 'panel.analysis-tool.cn-concept-map.reference',
+            message: 'KATANA 内置分析工具 · 概念板块的云图（照复盘吧题材星图）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-seats.title', message: '龙虎榜席位' }),
+        'cn-dragon-tiger-seats',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-seats.reference',
+            message: 'KATANA 内置分析工具 · 龙虎榜的买卖席位（照复盘吧游资席位透视）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-big-orders.title', message: '大单异动' }),
+        'cn-big-orders',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-big-orders.reference',
+            message: 'KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）',
           }),
       ),
     ],

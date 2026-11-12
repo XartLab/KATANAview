@@ -10,8 +10,8 @@ import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 
-// 「A 股盘中」模板（#782 起头，#1801 照复盘吧看盘工作台补齐）：整个应用连一个真的服务进程，A 股连接器指向本机的假上游（dev/fake-ashare.ts）。
-// 走的是用户的路：「新建 › 从模板新建 › A 股盘中」，得到一块看板，再从格子里连上 A 股公开数据（一个面板里的组件网格，十格叠着页签，共十四个模块），
+// 「综合看盘」模板（#782 起头，#1801 照复盘吧看盘工作台补齐）：整个应用连一个真的服务进程，A 股连接器指向本机的假上游（dev/fake-ashare.ts）。
+// 走的是用户的路：「新建 › 从模板新建 › A 股 · 盘中盯盘 › 综合看盘」，得到一块看板，再从格子里连上 A 股公开数据（一个面板里的组件网格，十格叠着页签，共十四个模块），
 // 十格都在一屏里；假上游给得出数的几格（状态条的指数、指数表、题材热点、最新涨停）有数；放大、编辑布局（移除、加页签）、组件库（搜索、添加）都真的改了看板。
 // 假上游只证明我们按这些接口取、按这些字段画；真的东方财富、同花顺、腾讯没有测（沙箱连不上，未验证）。
 
@@ -94,7 +94,7 @@ const TILES = [
   '涨速',
 ]
 
-test('ashare-first-screen: 从模板新建「A 股盘中」，复盘吧看盘工作台的十四个模块都在一屏里，有数，放大、编辑布局、组件库都能用', async ({
+test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘工作台的十四个模块都在一屏里，有数，放大、编辑布局、组件库都能用', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -102,14 +102,19 @@ test('ashare-first-screen: 从模板新建「A 股盘中」，复盘吧看盘工
   page.on('pageerror', (error) => errors.push(error.message))
   await openWithService(page, await startService())
 
-  // 新建 › 从模板新建 › A 股盘中。
+  // 新建 › 从模板新建 › A 股 · 盘中盯盘 › 综合看盘。
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股盘中' }).click()
+  // 模板按复盘吧的页面分组，一组一个子菜单。
+  await page
+    .getByRole('menu', { name: '从模板新建' })
+    .getByRole('menuitem', { name: /^A 股 · 盘中盯盘/ })
+    .click()
+  await page.getByRole('menu', { name: 'A 股 · 盘中盯盘' }).getByRole('menuitem', { name: '综合看盘' }).click()
 
   // 标签名是模板的名字（不是「工作区 N」）。
   const tabs = page.getByRole('navigation', { name: '工作区' })
-  await expect(tabs.getByRole('link', { name: /A 股盘中/ })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs.getByRole('link', { name: /综合看盘/ })).toHaveAttribute('aria-current', 'page')
 
   // 整个工作区只有一个面板，它是一块看板：十格，每格的名字是当前那个工具的名字。
   await expect(page.locator('.kc-pane')).toHaveCount(1)
@@ -177,7 +182,7 @@ test('ashare-first-screen: 从模板新建「A 股盘中」，复盘吧看盘工
   await tile('题材热点').getByRole('tab', { name: '资金流向' }).click()
   const fundFlow = tile('资金流向')
   await expect(fundFlow.getByText('未接数据源')).toBeVisible()
-  await expect(fundFlow.getByText(/东方财富行业资金流/)).toBeVisible()
+  await expect(fundFlow.getByText(/东方财富板块资金流/)).toBeVisible()
   await expect(fundFlow.locator('tbody tr')).toHaveCount(0)
   await fundFlow.getByRole('tab', { name: '题材热点' }).click()
   await expect(tile('题材热点')).toBeVisible()
@@ -219,6 +224,9 @@ test('ashare-first-screen: 从模板新建「A 股盘中」，复盘吧看盘工
   await expect(tile('题材热点').locator('.kc-board-tile-head')).toHaveCSS('font-size', '12px')
   await expect(tile('A 股指数').locator('.kc-board-tile-head')).toHaveCSS('font-size', '11px')
   await expect(tile('市场情绪').locator('.kc-board-tile-title')).toHaveCSS('font-weight', '500')
+  // 看板里不摊开说明（用户 2026-11-12：「说明都可以隐藏掉，不在这里」）：情绪分那一句「怎么算的」收进仪表的悬停提示。
+  await expect(tile('市场情绪').locator('.kc-an-gauge-note')).toBeHidden()
+  await expect(tile('市场情绪').locator('.kc-an-gauge')).toHaveAttribute('title', /情绪分/)
   // 3 连续的台面：格子没有圆角，相邻两格之间没有缝（题材热点的右边就是连板梯队的左边）。
   await expect(tile('题材热点')).toHaveCSS('border-radius', '0px')
   const left = (await tile('题材热点').boundingBox())!
@@ -350,10 +358,10 @@ test('ashare-first-screen: 从模板新建「A 股盘中」，复盘吧看盘工
   await tile('炸板回落').getByRole('button', { name: '移除「炸板回落」' }).click()
   await expect(tiles).toHaveCount(9)
 
-  // 给「A 股指数」这一格加页签：组件库里搜「换手」，点「换手榜」，这一格多一个页签、当前是换手榜。
+  // 给「A 股指数」这一格加页签：组件库里搜「换手榜」，点「换手榜」，这一格多一个页签、当前是换手榜。
   await indices.getByRole('button', { name: '给「A 股指数」这一格加页签' }).click()
   const library = board.getByRole('complementary', { name: '组件库' })
-  await library.getByRole('textbox', { name: '搜索组件' }).fill('换手')
+  await library.getByRole('textbox', { name: '搜索组件' }).fill('换手榜')
   await expect(library.getByRole('listitem')).toHaveCount(1)
   await library.getByRole('button', { name: /^换手榜/ }).click()
   await expect(library).toHaveCount(0)

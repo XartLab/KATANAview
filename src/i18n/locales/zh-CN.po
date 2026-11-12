@@ -1743,6 +1743,30 @@ msgstr "A 股"
 msgid "panel.group.cn.title"
 msgstr "A 股"
 
+#: src/analysis/board.ts
+msgid "A 股 · 实用工具"
+msgstr "A 股 · 实用工具"
+
+#: src/analysis/board.ts
+msgid "A 股 · 盘中盯盘"
+msgstr "A 股 · 盘中盯盘"
+
+#: src/analysis/board.ts
+msgid "A 股 · 盘前准备"
+msgstr "A 股 · 盘前准备"
+
+#: src/analysis/board.ts
+msgid "A 股 · 盘后复盘"
+msgstr "A 股 · 盘后复盘"
+
+#: src/analysis/board.ts
+msgid "A 股 · 选股分析"
+msgstr "A 股 · 选股分析"
+
+#: src/analysis/board.ts
+msgid "A 股 · 题材研究"
+msgstr "A 股 · 题材研究"
+
 #: src/connections/dataset-names.ts
 msgid "A 股主要指数"
 msgstr "A 股主要指数"
@@ -1799,11 +1823,6 @@ msgstr "A 股指数"
 #: src/analysis/tools.ts
 msgid "A 股指数"
 msgstr "A 股指数"
-
-#: src/analysis/board.ts
-#: src/workspace/templates.ts
-msgid "A 股盘中"
-msgstr "A 股盘中"
 
 #: src/connections/dataset-names.ts
 msgid "A 股行情快照"
@@ -2055,6 +2074,10 @@ msgstr "endedAt 是 UTC 毫秒或 null"
 msgid "ledger.strategy.noEngine"
 msgstr "engine 要非空"
 
+#: src/analysis/cn-pending.ts
+msgid "ETF"
+msgstr "ETF"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.badExchangeOrderId"
@@ -2143,11 +2166,6 @@ msgstr "KATANA 内置分析工具 · 一排大号的数：指数、涨平跌、�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-popularity.reference"
-msgstr "KATANA 内置分析工具 · 个股人气排行（未接数据源）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）"
 
@@ -2183,13 +2201,13 @@ msgstr "KATANA 内置分析工具 · 情绪分，涨停炸板跌停，封板率�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-intraday.reference"
-msgstr "KATANA 内置分析工具 · 指数分时（未接数据源）"
+msgid "panel.analysis-tool.position-calculator.reference"
+msgstr "KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.position-calculator.reference"
-msgstr "KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位"
+msgid "panel.analysis-tool.cn-prev-limit-up.reference"
+msgstr "KATANA 内置分析工具 · 昨日涨停今天的表现（照复盘吧盘后复盘）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2203,6 +2221,11 @@ msgstr "KATANA 内置分析工具 · 概念与行业板块的涨跌幅与涨跌�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-concept-map.reference"
+msgstr "KATANA 内置分析工具 · 概念板块的云图（照复盘吧题材星图）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-ladder.reference"
 msgstr "KATANA 内置分析工具 · 涨停按连板数分组，带晋级率（照 tick-stock-panel 的看板）"
 
@@ -2210,6 +2233,11 @@ msgstr "KATANA 内置分析工具 · 涨停按连板数分组，带晋级率（�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-themes.reference"
 msgstr "KATANA 内置分析工具 · 涨停按题材归并计数，带最高板与龙头（照复盘吧看盘工作台）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-up-pool.reference"
+msgstr "KATANA 内置分析工具 · 涨停按首封排，带连板与封单额（照复盘吧涨停时间榜）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2233,13 +2261,13 @@ msgstr "KATANA 内置分析工具 · 炸板池，最近开板的在上面（照�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-changes.reference"
-msgstr "KATANA 内置分析工具 · 盘中异动的时间流（照 tick-stock-panel 的看板）"
+msgid "panel.analysis-tool.cn-big-orders.reference"
+msgstr "KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-news.reference"
-msgstr "KATANA 内置分析工具 · 盘中快讯（未接数据源）"
+msgid "panel.analysis-tool.cn-changes.reference"
+msgstr "KATANA 内置分析工具 · 盘中异动的时间流（照 tick-stock-panel 的看板）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2273,13 +2301,18 @@ msgstr "KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-fund-flow.reference"
-msgstr "KATANA 内置分析工具 · 行业主力资金净流入（未接数据源）"
+msgid "panel.analysis-tool.cn-sector-map.reference"
+msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘云图）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-down.reference"
 msgstr "KATANA 内置分析工具 · 跌停池（照复盘吧看盘工作台的亏钱效应）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seats.reference"
+msgstr "KATANA 内置分析工具 · 龙虎榜的买卖席位（照复盘吧游资席位透视）"
 
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
@@ -2700,6 +2733,14 @@ msgstr "request.side 是 buy 或 sell"
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
 
+#: src/analysis/cn-pending.ts
+msgid "RPS 强度"
+msgstr "RPS 强度"
+
+#: src/analysis/board.ts
+msgid "RPS 强度、历史牛股，与今天的涨幅榜与成交额榜"
+msgstr "RPS 强度、历史牛股，与今天的涨幅榜与成交额榜"
+
 #: src/connections/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
 msgstr "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
@@ -3016,6 +3057,10 @@ msgstr "上游没取到"
 msgid "上证指数"
 msgstr "上证指数"
 
+#: src/workspace/templates.ts
+msgid "上证指数、创业板指、科创 50 三张图表并排，各自换品种与周期"
+msgstr "上证指数、创业板指、科创 50 三张图表并排，各自换品种与周期"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.next.name"
@@ -3244,9 +3289,9 @@ msgstr "东京"
 msgid "两市成交额"
 msgstr "两市成交额"
 
-#: src/analysis/tools.ts
-msgid "个股一小时热度排行（还没接数据源）"
-msgstr "个股一小时热度排行（还没接数据源）"
+#: src/analysis/cn-pending.ts
+msgid "个股资金"
+msgstr "个股资金"
 
 #: src/analysis/economic-calendar.ts
 msgctxt "重要度"
@@ -3270,10 +3315,6 @@ msgstr "主机"
 msgid "主菜单"
 msgstr "主菜单"
 
-#: src/analysis/tools.ts
-msgid "主要指数的小分时与今昨成交对比（还没接数据源）"
-msgstr "主要指数的小分时与今昨成交对比（还没接数据源）"
-
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "主题"
@@ -3289,6 +3330,7 @@ msgstr "之后新建的工作区不在范围里，要在这里勾上"
 msgid "service.okx.external.buy"
 msgstr "买"
 
+#: src/analysis/cn-tools.ts
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "买入"
@@ -3442,15 +3484,14 @@ msgstr "产品类型"
 msgid "人拒绝了"
 msgstr "人拒绝了"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-popularity.title"
-msgstr "人气榜"
-
-#: src/analysis/cn-tools.ts
-#: src/analysis/tools.ts
+#: src/analysis/board.ts
+#: src/analysis/cn-pending.ts
 msgid "人气榜"
 msgstr "人气榜"
+
+#: src/analysis/board.ts
+msgid "人气榜、飙升榜与题材热点并排"
+msgstr "人气榜、飙升榜与题材热点并排"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -3478,6 +3519,10 @@ msgstr "今天不再问"
 msgid "今天不再问，明天起照常问"
 msgstr "今天不再问，明天起照常问"
 
+#: src/analysis/board.ts
+msgid "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
+msgstr "今天炒什么：概念云图、题材热点、板块排行、板块成分与最新涨停"
+
 #: src/analysis/tools.ts
 msgid "今天的涨停按几连板分组，标题行写晋级几比几，点一行联动到这只票"
 msgstr "今天的涨停按几连板分组，标题行写晋级几比几，点一行联动到这只票"
@@ -3493,6 +3538,10 @@ msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈
 #: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
+
+#: src/analysis/cn-tools.ts
+msgid "今日涨跌"
+msgstr "今日涨跌"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -3975,6 +4024,18 @@ msgstr "全市场涨平跌家数的比例、十一档涨跌分布与两市成交
 msgid "market.scope.global.name"
 msgstr "全球"
 
+#: src/analysis/board.ts
+msgid "全球与期货"
+msgstr "全球与期货"
+
+#: src/analysis/cn-pending.ts
+msgid "全球指数"
+msgstr "全球指数"
+
+#: src/analysis/board.ts
+msgid "全球指数、隔夜外盘与国内期货"
+msgstr "全球指数、隔夜外盘与国内期货"
+
 #: src/shell/SymbolSearch.tsx
 msgid "全选"
 msgstr "全选"
@@ -4035,6 +4096,10 @@ msgstr "全部未连接"
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "全部清除"
+
+#: src/analysis/cn-pending.ts
+msgid "公告与增减持"
+msgstr "公告与增减持"
 
 #: src/analysis/economic-calendar.ts
 msgid "公布"
@@ -4292,6 +4357,11 @@ msgctxt "tooltip"
 msgid "写一句话交给 Agent"
 msgstr "写一句话交给 Agent"
 
+#: src/shell/AgentInvoke.tsx
+msgctxt "tooltip"
+msgid "写一句话交给 Agent（{shortcut}）"
+msgstr "写一句话交给 Agent（{shortcut}）"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -4310,6 +4380,10 @@ msgstr "净买额"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.positionMode.net"
 msgstr "净仓位"
+
+#: src/analysis/cn-tools.ts
+msgid "净额"
+msgstr "净额"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -4335,13 +4409,7 @@ msgstr "出错：{0}"
 msgid "分布"
 msgstr "分布"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-intraday.title"
-msgstr "分时"
-
-#: src/analysis/cn-tools.ts
-#: src/analysis/tools.ts
+#: src/analysis/cn-pending.ts
 msgid "分时"
 msgstr "分时"
 
@@ -4709,6 +4777,11 @@ msgstr "北交所"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/analysis/board.ts
+msgid "区间与榜单"
+msgstr "区间与榜单"
+
+#: src/analysis/cn-pending.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "区间涨跌"
@@ -4754,6 +4827,7 @@ msgstr "单币种保证金模式"
 msgid "service.okx.external.sell"
 msgstr "卖"
 
+#: src/analysis/cn-tools.ts
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "卖出"
@@ -4762,6 +4836,10 @@ msgstr "卖出"
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
 msgstr "占位符和源文对不上：{0}"
+
+#: src/analysis/cn-pending.ts
+msgid "历史牛股"
+msgstr "历史牛股"
 
 #: src/connections/connection-view.ts
 msgid "原因"
@@ -5306,6 +5384,10 @@ msgstr "唤起 Agent"
 msgid "market.scope.commodity.name"
 msgstr "商品"
 
+#: src/analysis/board.ts
+msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
+msgstr "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.center.name"
@@ -5614,6 +5696,10 @@ msgstr "在途记录读不出来：{detail}"
 msgid "地址"
 msgstr "地址"
 
+#: src/analysis/board.ts
+msgid "场内 ETF 行情与场外基金的盘中估值"
+msgstr "场内 ETF 行情与场外基金的盘中估值"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.unknownInstrument"
@@ -5637,6 +5723,14 @@ msgstr "均值"
 #: src/panels/catalog.ts
 msgid "panel.fundamentals.title"
 msgstr "基本面"
+
+#: src/analysis/board.ts
+msgid "基金与 ETF"
+msgstr "基金与 ETF"
+
+#: src/analysis/cn-pending.ts
+msgid "基金估值"
+msgstr "基金估值"
 
 #: src/shell/ProviderCards.tsx
 msgid "填 API 密钥"
@@ -5701,6 +5795,10 @@ msgstr "复权因子"
 #: packages/market/src/adjust.ts
 msgid "market.adjust.factorsFailed"
 msgstr "复权因子没取到：{reason}"
+
+#: src/analysis/cn-pending.ts
+msgid "复盘总结"
+msgstr "复盘总结"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -5777,6 +5875,24 @@ msgstr "多出 {0}"
 msgid "ledger.side.long"
 msgstr "多头"
 
+#: src/analysis/board.ts
+msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
+msgstr "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
+
+#: src/workspace/templates.ts
+msgid "多股同屏"
+msgstr "多股同屏"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-big-orders.title"
+msgstr "大单异动"
+
+#: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
+msgid "大单异动"
+msgstr "大单异动"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.commodities"
@@ -5786,13 +5902,11 @@ msgstr "大宗商品"
 msgid "大小来自"
 msgstr "大小来自"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-news.title"
-msgstr "大盘直播"
+#: src/analysis/board.ts
+msgid "大盘云图"
+msgstr "大盘云图"
 
-#: src/analysis/cn-tools.ts
-#: src/analysis/tools.ts
+#: src/analysis/cn-pending.ts
 msgid "大盘直播"
 msgstr "大盘直播"
 
@@ -6628,6 +6742,10 @@ msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有�
 msgid "service.okx.external.marketPrice"
 msgstr "市价"
 
+#: src/analysis/cn-tools.ts
+msgid "市值"
+msgstr "市值"
+
 #: src/shell/App.tsx
 msgid "市场"
 msgstr "市场"
@@ -6696,6 +6814,10 @@ msgstr "布局"
 msgctxt "tooltip"
 msgid "布局：多图排列"
 msgstr "布局：多图排列"
+
+#: src/analysis/cn-tools.ts
+msgid "席位"
+msgstr "席位"
 
 #: src/shell/MainMenu.tsx
 msgid "帮助"
@@ -6793,6 +6915,10 @@ msgstr "开发版里的演示：按脚本回话，不是真的模型"
 #: src/analysis/cn-tools.ts
 msgid "开板"
 msgstr "开板"
+
+#: src/analysis/board.ts
+msgid "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
+msgstr "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
 
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
@@ -6896,8 +7022,16 @@ msgid "当天上榜的票按净买额从大到小，带上榜原因，点一行�
 msgstr "当天上榜的票按净买额从大到小，带上榜原因，点一行联动"
 
 #: src/analysis/tools.ts
+msgid "当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动"
+msgstr "当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动"
+
+#: src/analysis/tools.ts
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
+
+#: src/analysis/board.ts
+msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
+msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -6959,6 +7093,10 @@ msgstr "快速上手"
 msgid "快速反弹"
 msgstr "快速反弹"
 
+#: src/analysis/board.ts
+msgid "快速涨跌"
+msgstr "快速涨跌"
+
 #: src/shell/ConnectionForm.tsx
 msgid "怎么在 OKX 建 API"
 msgstr "怎么在 OKX 建 API"
@@ -6972,6 +7110,14 @@ msgstr "总名义敞口"
 #: src/shell/AccountSummary.tsx
 msgid "总权益（美元）"
 msgstr "总权益（美元）"
+
+#: src/analysis/cn-pending.ts
+msgid "恐贪指数"
+msgstr "恐贪指数"
+
+#: src/analysis/board.ts
+msgid "恐贪指数、情绪、涨跌结构与情绪走势"
+msgstr "恐贪指数、情绪、涨跌结构与情绪走势"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -7012,6 +7158,22 @@ msgstr "情绪分"
 #: src/analysis/tools.ts
 msgid "情绪分与档位，涨停、炸板、跌停家数，封板率、最高连板、昨日涨停今天的表现"
 msgstr "情绪分与档位，涨停、炸板、跌停家数，封板率、最高连板、昨日涨停今天的表现"
+
+#: src/analysis/board.ts
+msgid "情绪恐贪"
+msgstr "情绪恐贪"
+
+#: src/analysis/board.ts
+msgid "情绪数据"
+msgstr "情绪数据"
+
+#: src/analysis/cn-pending.ts
+msgid "情绪走势"
+msgstr "情绪走势"
+
+#: src/analysis/board.ts
+msgid "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
+msgstr "情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7566,6 +7728,10 @@ msgstr "收益分布：当前在哪"
 msgid "收盘价"
 msgstr "收盘价"
 
+#: src/analysis/board.ts
+msgid "收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件"
+msgstr "收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.tightenApplied"
@@ -7905,6 +8071,7 @@ msgstr "新闻"
 msgid "新面板"
 msgstr "新面板"
 
+#: src/analysis/cn-tools.ts
 #: src/ledger/csv.ts
 msgid "方向"
 msgstr "方向"
@@ -7968,6 +8135,10 @@ msgstr "日盈上限"
 msgid "日线"
 msgstr "日线"
 
+#: src/analysis/cn-pending.ts
+msgid "早报"
+msgstr "早报"
+
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "时区"
@@ -7998,15 +8169,33 @@ msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请�
 msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 msgstr "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 
+#: src/analysis/cn-pending.ts
+msgid "明日验证"
+msgstr "明日验证"
+
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
 msgstr "昨天"
+
+#: src/analysis/cn-tools.ts
+msgid "昨天没有涨停"
+msgstr "昨天没有涨停"
+
+#: src/analysis/tools.ts
+msgid "昨天涨停的票今天的涨跌与振幅，点一行联动"
+msgstr "昨天涨停的票今天的涨跌与振幅，点一行联动"
 
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "昨日涨停"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-prev-limit-up.title"
+msgstr "昨日涨停今日"
+
 #: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
 msgid "昨日涨停今日"
 msgstr "昨日涨停今日"
 
@@ -8017,6 +8206,10 @@ msgstr "昨日涨停今日表现"
 #: src/analysis/cn-tools.ts
 msgid "昨日涨停红盘率"
 msgstr "昨日涨停红盘率"
+
+#: src/analysis/cn-tools.ts
+msgid "昨日连板"
+msgstr "昨日连板"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8112,6 +8305,10 @@ msgstr "服务里存的密钥读不出来：打开设置，重新填一次"
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "服务里没有这个连接的密钥：打开设置，重新填一次"
 
+#: src/analysis/cn-pending.ts
+msgid "期指持仓"
+msgstr "期指持仓"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.options"
@@ -8132,6 +8329,10 @@ msgstr "期货"
 msgid "market.product.future"
 msgstr "期货"
 
+#: src/analysis/cn-pending.ts
+msgid "期货涨幅"
+msgstr "期货涨幅"
+
 #: src/panels/CatalogItems.tsx
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
@@ -8141,7 +8342,7 @@ msgstr "未实装"
 msgid "未开始"
 msgstr "未开始"
 
-#: src/analysis/cn-tools.ts
+#: src/analysis/cn-pending.ts
 msgid "未接数据源"
 msgstr "未接数据源"
 
@@ -8443,6 +8644,14 @@ msgstr "来源是 {list}"
 msgid "板块"
 msgstr "板块"
 
+#: src/analysis/board.ts
+msgid "板块与个股的主力资金净流入"
+msgstr "板块与个股的主力资金净流入"
+
+#: src/analysis/cn-pending.ts
+msgid "板块成分"
+msgstr "板块成分"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-rank.title"
@@ -8452,6 +8661,14 @@ msgstr "板块排行"
 #: src/analysis/tools.ts
 msgid "板块排行"
 msgstr "板块排行"
+
+#: src/analysis/board.ts
+msgid "板块排行、行业与概念云图、板块热度与板块成分"
+msgstr "板块排行、行业与概念云图、板块热度与板块成分"
+
+#: src/analysis/board.ts
+msgid "板块涨跌"
+msgstr "板块涨跌"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8556,6 +8773,20 @@ msgstr "概念"
 #: src/analysis/tools.ts
 msgid "概念与行业板块按涨跌幅排，每行带涨跌家数的比例，点一行联动到这个板块"
 msgstr "概念与行业板块按涨跌幅排，每行带涨跌家数的比例，点一行联动到这个板块"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-concept-map.title"
+msgstr "概念云图"
+
+#: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
+msgid "概念云图"
+msgstr "概念云图"
+
+#: src/analysis/tools.ts
+msgid "概念板块按市值铺开、按涨跌着色"
+msgstr "概念板块按市值铺开、按涨跌着色"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -9338,6 +9569,17 @@ msgstr "涨停一只一行，新的在上面：首封时刻、几天几板、涨
 msgid "涨停原因"
 msgstr "涨停原因"
 
+#: src/analysis/board.ts
+msgid "涨停复盘"
+msgstr "涨停复盘"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-up-pool.title"
+msgstr "涨停池"
+
+#: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停池"
@@ -9772,6 +10014,10 @@ msgstr "的副本"
 msgid "盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动"
 msgstr "盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动"
 
+#: src/analysis/board.ts
+msgid "盘中动态"
+msgstr "盘中动态"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-changes.title"
@@ -9787,9 +10033,13 @@ msgstr "盘中异动"
 msgid "盘中异动一条一行，新的在上面，点一条联动到这只票"
 msgstr "盘中异动一条一行，新的在上面，点一条联动到这只票"
 
-#: src/analysis/tools.ts
-msgid "盘中财经快讯（还没接数据源）"
-msgstr "盘中财经快讯（还没接数据源）"
+#: src/analysis/board.ts
+msgid "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
+msgstr "盘中明细：指数、涨跌停统计、涨停池、涨跌家数、板块、炸板池"
+
+#: src/analysis/board.ts
+msgid "盘前准备"
+msgstr "盘前准备"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -9800,8 +10050,16 @@ msgid "盘口异动里的加速下跌与高台跳水，新的在上面"
 msgstr "盘口异动里的加速下跌与高台跳水，新的在上面"
 
 #: src/analysis/tools.ts
+msgid "盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上面"
+msgstr "盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上面"
+
+#: src/analysis/tools.ts
 msgid "盘口异动里的火箭发射与快速反弹，新的在上面"
 msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
+
+#: src/analysis/board.ts
+msgid "盘后复盘"
+msgstr "盘后复盘"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"
@@ -9832,6 +10090,14 @@ msgstr "真正的分析要连上本机的 OpenAlice。"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
 msgstr "矩形"
+
+#: src/analysis/board.ts
+msgid "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速"
+msgstr "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速"
+
+#: src/analysis/board.ts
+msgid "短线盯盘"
+msgstr "短线盯盘"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9947,6 +10213,10 @@ msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或
 msgid "窗口菜单"
 msgstr "窗口菜单"
 
+#: src/analysis/cn-pending.ts
+msgid "竞价"
+msgstr "竞价"
+
 #: src/analysis/cn-tools.ts
 msgid "竞价上涨"
 msgstr "竞价上涨"
@@ -9954,6 +10224,10 @@ msgstr "竞价上涨"
 #: src/analysis/cn-tools.ts
 msgid "竞价下跌"
 msgstr "竞价下跌"
+
+#: src/analysis/board.ts
+msgid "竞价强度明细与统计，旁边是昨日涨停今日与指数"
+msgstr "竞价强度明细与统计，旁边是昨日涨停今日与指数"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "端口"
@@ -10212,6 +10486,10 @@ msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
 
+#: src/analysis/board.ts
+msgid "综合看盘"
+msgstr "综合看盘"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "绿涨红跌"
@@ -10312,6 +10590,10 @@ msgstr "美国期货"
 msgid "market.view.us"
 msgstr "美股"
 
+#: src/analysis/cn-pending.ts
+msgid "美股主题"
+msgstr "美股主题"
+
 #: src/shell/settings-pages.ts
 msgid "翻译"
 msgstr "翻译"
@@ -10343,6 +10625,10 @@ msgstr "翻译界面"
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
 msgstr "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+
+#: src/analysis/tools.ts
+msgid "联动品种当天龙虎榜的买入前五与卖出前五席位，在龙虎榜里点一只票就换成它"
+msgstr "联动品种当天龙虎榜的买入前五与卖出前五席位，在龙虎榜里点一只票就换成它"
 
 #: src/analysis/tools.ts
 msgid "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
@@ -10552,9 +10838,23 @@ msgstr "行业"
 msgid "行业与概念板块按涨跌幅排，带领涨股与它的涨幅，点一行联动到这个板块"
 msgstr "行业与概念板块按涨跌幅排，带领涨股与它的涨幅，点一行联动到这个板块"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-sector-map.title"
+msgstr "行业云图"
+
+#: src/analysis/cn-tools.ts
 #: src/analysis/tools.ts
-msgid "行业主力资金净流入的前后各 6 个行业（还没接数据源）"
-msgstr "行业主力资金净流入的前后各 6 个行业（还没接数据源）"
+msgid "行业云图"
+msgstr "行业云图"
+
+#: src/analysis/tools.ts
+msgid "行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿"
+msgstr "行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿"
+
+#: src/analysis/board.ts
+msgid "行业板块按市值铺满一屏、按涨跌着色，旁边是指数与涨跌结构"
+msgstr "行业板块按市值铺满一屏、按涨跌着色，旁边是指数与涨跌结构"
 
 #: src/connections/connection-list.ts
 msgid "行情"
@@ -10658,26 +10958,106 @@ msgstr "要不要把成交量也画上？"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
-#: src/analysis/cn-tools.ts
-msgid "要接个股人气排行（东方财富人气榜或同花顺热榜）：一小时热度前 100，带几天几板、题材与涨幅。"
-msgstr "要接个股人气排行（东方财富人气榜或同花顺热榜）：一小时热度前 100，带几天几板、题材与涨幅。"
+#: src/analysis/cn-pending.ts
+msgid "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
+msgstr "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
 
-#: src/analysis/cn-tools.ts
+#: src/analysis/cn-pending.ts
+msgid "要把每天的涨停、跌停、炸板、连板高度、打板成功率存成一条日序列（本机存档逐日算），再画成趋势。"
+msgstr "要把每天的涨停、跌停、炸板、连板高度、打板成功率存成一条日序列（本机存档逐日算），再画成趋势。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接上市公司公告源（巨潮资讯或交易所披露）：时间、公司、类型、要点，增减持单列。"
+msgstr "要接上市公司公告源（巨潮资讯或交易所披露）：时间、公司、类型、要点，增减持单列。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接个股主力资金净流入（东方财富个股资金流）：今日、3 日、5 日的净流入排行。"
+msgstr "要接个股主力资金净流入（东方财富个股资金流）：今日、3 日、5 日的净流入排行。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接个股人气排行（东方财富人气榜、同花顺热榜、通达信、财联社）：一小时热度前 100，带几天几板、题材与涨幅。"
+msgstr "要接个股人气排行（东方财富人气榜、同花顺热榜、通达信、财联社）：一小时热度前 100，带几天几板、题材与涨幅。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接中金所股指期货的会员持仓（多空前 20 名的增减）。"
+msgstr "要接中金所股指期货的会员持仓（多空前 20 名的增减）。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接人气排名的变化（东方财富飙升榜）：一小时里排名升得最快的票。"
+msgstr "要接人气排名的变化（东方财富飙升榜）：一小时里排名升得最快的票。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接全市场的多日行情：5、10、20、30、60 日的区间涨幅与跌幅排名。"
+msgstr "要接全市场的多日行情：5、10、20、30、60 日的区间涨幅与跌幅排名。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接全球主要国家与地区的指数行情，分中国、亚洲、美洲、欧非。"
+msgstr "要接全球主要国家与地区的指数行情，分中国、亚洲、美洲、欧非。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接国内期货主连行情：今日、3 日、7 日涨幅榜。"
+msgstr "要接国内期货主连行情：今日、3 日、7 日涨幅榜。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接场内 ETF 行情与申赎：按涨幅、成交额排，带跟踪指数。"
+msgstr "要接场内 ETF 行情与申赎：按涨幅、成交额排，带跟踪指数。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接场外基金的盘中估值（预估净值，与实际净值有差距）。"
+msgstr "要接场外基金的盘中估值（预估净值，与实际净值有差距）。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接外盘行情：美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，逐项写报价时刻。"
+msgstr "要接外盘行情：美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，逐项写报价时刻。"
+
+#: src/analysis/cn-pending.ts
 msgid "要接指数的一分钟线：上证、深成、创业板、科创 50 四个小分时，今天与昨天同一时段的成交对比。"
 msgstr "要接指数的一分钟线：上证、深成、创业板、科创 50 四个小分时，今天与昨天同一时段的成交对比。"
 
-#: src/analysis/cn-tools.ts
-msgid "要接行业主力资金净流入（东方财富行业资金流，非官方公开数据）：净流入前 6 与净流出前 6 的行业。"
-msgstr "要接行业主力资金净流入（东方财富行业资金流，非官方公开数据）：净流入前 6 与净流出前 6 的行业。"
+#: src/analysis/cn-pending.ts
+msgid "要接板块与题材的成分股（东方财富板块成分），点一个板块列出它的票。"
+msgstr "要接板块与题材的成分股（东方财富板块成分），点一个板块列出它的票。"
 
-#: src/analysis/cn-tools.ts
+#: src/analysis/cn-pending.ts
+msgid "要接美股主题板块的收盘涨跌与成员（如半导体、AI 应用、中概）。"
+msgstr "要接美股主题板块的收盘涨跌与成员（如半导体、AI 应用、中概）。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接行业与概念的主力资金净流入（东方财富板块资金流，非官方公开数据）：净流入与净流出的前几名、累计资金曲线。"
+msgstr "要接行业与概念的主力资金净流入（东方财富板块资金流，非官方公开数据）：净流入与净流出的前几名、累计资金曲线。"
+
+#: src/analysis/cn-pending.ts
 msgid "要接财经快讯源：盘中快讯一条一行，新的在上面。"
 msgstr "要接财经快讯源：盘中快讯一条一行，新的在上面。"
+
+#: src/analysis/cn-pending.ts
+msgid "要接集合竞价数据：竞价金额、竞价涨幅、抢筹、未匹配量、竞价涨停与即将涨停。"
+msgstr "要接集合竞价数据：竞价金额、竞价涨幅、抢筹、未匹配量、竞价涨停与即将涨停。"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.action.symbolRequired"
 msgstr "要有品种"
+
+#: src/analysis/cn-pending.ts
+msgid "要用全市场日线找出历史上 10、20、60 日最大涨幅的票，按年份与题材归档。"
+msgstr "要用全市场日线找出历史上 10、20、60 日最大涨幅的票，按年份与题材归档。"
+
+#: src/analysis/cn-pending.ts
+msgid "要用全市场日线算相对强度（RPS 50/120/250），列三线红、新入池与出池。"
+msgstr "要用全市场日线算相对强度（RPS 50/120/250），列三线红、新入池与出池。"
+
+#: src/analysis/cn-pending.ts
+msgid "要由 Agent 用全天数据写：一句话总结与四个时段的盘面解读，每句带来源。写稿流程待定。"
+msgstr "要由 Agent 用全天数据写：一句话总结与四个时段的盘面解读，每句带来源。写稿流程待定。"
+
+#: src/analysis/cn-pending.ts
+msgid "要由 Agent 用昨日数据与资讯写：题材强弱、开盘观察方向、盘前催化与风险，每句带来源。写稿流程待定。"
+msgstr "要由 Agent 用昨日数据与资讯写：题材强弱、开盘观察方向、盘前催化与风险，每句带来源。写稿流程待定。"
+
+#: src/analysis/cn-pending.ts
+msgid "要设计：盘前写下要验证的条件，收盘自动核对，事后补的不计（产品稿「明日验证」）。"
+msgstr "要设计：盘前写下要验证的条件，收盘自动核对，事后补的不计（产品稿「明日验证」）。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -11144,13 +11524,8 @@ msgstr "资产"
 msgid "market.query.legend.class"
 msgstr "资产类别"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-fund-flow.title"
-msgstr "资金流向"
-
-#: src/analysis/cn-tools.ts
-#: src/analysis/tools.ts
+#: src/analysis/board.ts
+#: src/analysis/cn-pending.ts
 msgid "资金流向"
 msgstr "资金流向"
 
@@ -11680,6 +12055,10 @@ msgstr "这份文件没有成交号，去重靠「品种、时间、方向、价
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 
+#: src/analysis/cn-tools.ts
+msgid "这只票这天没上龙虎榜"
+msgstr "这只票这天没上龙虎榜"
+
 #. js-lingui-explicit-id
 #: packages/desktop/src/master-key.ts
 msgid "desktop.vault.plaintextOnly"
@@ -12035,6 +12414,10 @@ msgstr "连板梯队"
 msgid "连板梯队"
 msgstr "连板梯队"
 
+#: src/analysis/board.ts
+msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
+msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
+
 #: src/analysis/cn-tools.ts
 msgid "连跌停"
 msgstr "连跌停"
@@ -12128,6 +12511,10 @@ msgstr "选第 7 个选项"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.request.choose.8.name"
 msgstr "选第 8 个选项"
+
+#: src/analysis/board.ts
+msgid "选股分析"
+msgstr "选股分析"
 
 #: src/shell/GeneralSettingsPage.tsx
 msgid "选过不再询问，现在直接关"
@@ -12280,10 +12667,6 @@ msgstr "锚定 VWAP"
 msgid "长度"
 msgstr "长度"
 
-#: src/shell/AgentInvoke.tsx
-msgid "问 Agent"
-msgstr "问 Agent"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.ask.name"
@@ -12317,6 +12700,14 @@ msgstr "隐藏全部绘图和指标"
 #: src/agent/ops.ts
 msgid "隐藏工具 {id}"
 msgstr "隐藏工具 {id}"
+
+#: src/analysis/cn-pending.ts
+msgid "隔夜外盘"
+msgstr "隔夜外盘"
+
+#: src/analysis/board.ts
+msgid "集合竞价"
+msgstr "集合竞价"
 
 #: src/ui/Cite.tsx
 msgid "非官方"
@@ -12385,6 +12776,18 @@ msgstr "领涨股"
 msgid "题材"
 msgstr "题材"
 
+#: src/analysis/board.ts
+msgid "题材异动"
+msgstr "题材异动"
+
+#: src/analysis/board.ts
+msgid "题材星图"
+msgstr "题材星图"
+
+#: src/analysis/board.ts
+msgid "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
+msgstr "题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-themes.title"
@@ -12449,6 +12852,10 @@ msgstr "风险金额（USDT）"
 msgid "execution.risk.storageUnreadable"
 msgstr "风险限额的存储读不出来"
 
+#: src/analysis/cn-pending.ts
+msgid "飙升榜"
+msgstr "飙升榜"
+
 #: src/analysis/cn-tools.ts
 msgid "首封"
 msgstr "首封"
@@ -12493,6 +12900,7 @@ msgstr "龙头"
 msgid "panel.analysis-tool.cn-dragon-tiger.title"
 msgstr "龙虎榜"
 
+#: src/analysis/board.ts
 #: src/analysis/cn-tools.ts
 #: src/analysis/tools.ts
 #: src/connections/agent-trust.ts
@@ -12500,6 +12908,13 @@ msgstr "龙虎榜"
 msgid "龙虎榜"
 msgstr "龙虎榜"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
+msgstr "龙虎榜席位"
+
+#: src/analysis/cn-tools.ts
+#: src/analysis/tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜席位"

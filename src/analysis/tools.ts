@@ -33,11 +33,14 @@ import {
   cnBrokenDrop,
   cnSpeedUp,
   cnSpeedDown,
-  cnFundFlow,
-  cnPopularity,
-  cnIntraday,
-  cnNews,
+  cnLimitUpPool,
+  cnPrevLimitUp,
+  cnSectorMap,
+  cnConceptMap,
+  cnDragonTigerSeats,
+  cnBigOrders,
 } from './cn-tools'
+import { CN_PENDING, pendingDefinition } from './cn-pending'
 import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
@@ -48,7 +51,14 @@ import { economicCalendarTool } from './economic-calendar'
 // - /params/<名字>：工具自己的输入控件的值（决策记录 0039）；默认值写在定义的 dataModel.params 里，改过的值跟着面板设置存
 // - /sector、/tradeDate：联动组的板块与交易日（#444）；没选时板块是空串、交易日是 null
 
-export type BuiltInTool = { id: string; name: string; description: string; definition: AnalysisDefinition }
+export type BuiltInTool = {
+  id: string
+  name: string
+  description: string
+  definition: AnalysisDefinition
+  /** 还没接数据源的模块（cn-pending.ts）：内置看板里占位，组件库与工具下拉里不列。 */
+  pending?: true
+}
 
 /**
  * 定义里的字随界面语言变：按语言各缓存一份。同一语言里拿到的是同一个对象（面板的 effect 按引用判断要不要重建 surface），
@@ -792,11 +802,31 @@ const CN_TOOL_DEFINITIONS: Record<string, () => AnalysisDefinition> = {
   'cn-broken-drop': perLocale(cnBrokenDrop),
   'cn-speed-up': perLocale(cnSpeedUp),
   'cn-speed-down': perLocale(cnSpeedDown),
-  'cn-fund-flow': perLocale(cnFundFlow),
-  'cn-popularity': perLocale(cnPopularity),
-  'cn-intraday': perLocale(cnIntraday),
-  'cn-news': perLocale(cnNews),
+  'cn-limit-up-pool': perLocale(cnLimitUpPool),
+  'cn-prev-limit-up': perLocale(cnPrevLimitUp),
+  'cn-sector-map': perLocale(cnSectorMap),
+  'cn-concept-map': perLocale(cnConceptMap),
+  'cn-dragon-tiger-seats': perLocale(cnDragonTigerSeats),
+  'cn-big-orders': perLocale(cnBigOrders),
 }
+
+// 还没接数据源的 A 股模块（cn-pending.ts）：名字与说明按当前语言取，定义按语言各造一份。
+const CN_PENDING_TOOLS: readonly BuiltInTool[] = CN_PENDING.map((module) => {
+  const definition = perLocale(() => pendingDefinition(module))
+  return {
+    id: module.id,
+    get name() {
+      return i18n._(module.name)
+    },
+    get description() {
+      return i18n._(module.need)
+    },
+    get definition() {
+      return definition()
+    },
+    pending: true,
+  }
+})
 
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
@@ -1113,54 +1143,80 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
   },
   {
-    id: 'cn-fund-flow',
+    id: 'cn-limit-up-pool',
     get name() {
-      return t`资金流向`
+      return t`涨停池`
     },
     get description() {
-      return t`行业主力资金净流入的前后各 6 个行业（还没接数据源）`
+      return t`当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动`
     },
     get definition() {
-      return CN_TOOL_DEFINITIONS['cn-fund-flow']()
+      return CN_TOOL_DEFINITIONS['cn-limit-up-pool']()
     },
   },
   {
-    id: 'cn-popularity',
+    id: 'cn-prev-limit-up',
     get name() {
-      return t`人气榜`
+      return t`昨日涨停今日`
     },
     get description() {
-      return t`个股一小时热度排行（还没接数据源）`
+      return t`昨天涨停的票今天的涨跌与振幅，点一行联动`
     },
     get definition() {
-      return CN_TOOL_DEFINITIONS['cn-popularity']()
+      return CN_TOOL_DEFINITIONS['cn-prev-limit-up']()
     },
   },
   {
-    id: 'cn-intraday',
+    id: 'cn-sector-map',
     get name() {
-      return t`分时`
+      return t`行业云图`
     },
     get description() {
-      return t`主要指数的小分时与今昨成交对比（还没接数据源）`
+      return t`行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿`
     },
     get definition() {
-      return CN_TOOL_DEFINITIONS['cn-intraday']()
+      return CN_TOOL_DEFINITIONS['cn-sector-map']()
     },
   },
   {
-    id: 'cn-news',
+    id: 'cn-concept-map',
     get name() {
-      return t`大盘直播`
+      return t`概念云图`
     },
     get description() {
-      return t`盘中财经快讯（还没接数据源）`
+      return t`概念板块按市值铺开、按涨跌着色`
     },
     get definition() {
-      return CN_TOOL_DEFINITIONS['cn-news']()
+      return CN_TOOL_DEFINITIONS['cn-concept-map']()
+    },
+  },
+  {
+    id: 'cn-dragon-tiger-seats',
+    get name() {
+      return t`龙虎榜席位`
+    },
+    get description() {
+      return t`联动品种当天龙虎榜的买入前五与卖出前五席位，在龙虎榜里点一只票就换成它`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-dragon-tiger-seats']()
+    },
+  },
+  {
+    id: 'cn-big-orders',
+    get name() {
+      return t`大单异动`
+    },
+    get description() {
+      return t`盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上面`
+    },
+    get definition() {
+      return CN_TOOL_DEFINITIONS['cn-big-orders']()
     },
   },
   economicCalendarTool,
+  // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
+  ...CN_PENDING_TOOLS,
 ]
 
 // ---- 我的工具（决策记录 0030 第 2 条，#445）----

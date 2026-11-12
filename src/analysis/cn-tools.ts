@@ -578,27 +578,103 @@ export const cnBoardRank = (): AnalysisDefinition => ({
   ],
 })
 
-/**
- * 还没接数据源的格（#1801）：照实写缺哪个数据源，不放样本数据（AGENTS.md 产品底线）。
- * 复盘吧看盘工作台有这几格，我们的本机服务还没有对应的标准数据集；接上以后换成真的工具，编号不变。
- */
-const notConnected = (title: string, what: string): AnalysisDefinition => ({
-  title,
+// ---- 复盘吧其余模板里、现有数据集能出的块（#1801）：模块照 84x.cn「更多」里的页面（2026-11-12 读），画法用已有组件。----
+
+/** 涨停池：当天封住的涨停，按首封从早到晚（复盘吧「涨停时间榜」「涨停个股实时监控」）。 */
+export const cnLimitUpPool = (): AnalysisDefinition => ({
+  title: t`涨停池`,
   components: [
-    { id: 'root', component: 'Column', gap: 'tight', children: ['what', 'todo'] },
-    { id: 'what', component: 'Text', variant: 'body', text: t`未接数据源` },
-    { id: 'todo', component: 'Text', variant: 'note', text: what },
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: limitUp,
+      sortBy: 'firstSealedAt',
+      descending: false,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'streak', label: t`连板`, format: 'number', digits: 0, signed: false },
+        { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
+        { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+        { key: 'industry', label: t`行业`, format: 'text' },
+      ],
+      empty: t`这天还没有涨停`,
+    },
   ],
 })
 
-export const cnFundFlow = (): AnalysisDefinition =>
-  notConnected(
-    t`资金流向`,
-    t`要接行业主力资金净流入（东方财富行业资金流，非官方公开数据）：净流入前 6 与净流出前 6 的行业。`,
-  )
-export const cnPopularity = (): AnalysisDefinition =>
-  notConnected(t`人气榜`, t`要接个股人气排行（东方财富人气榜或同花顺热榜）：一小时热度前 100，带几天几板、题材与涨幅。`)
-export const cnIntraday = (): AnalysisDefinition =>
-  notConnected(t`分时`, t`要接指数的一分钟线：上证、深成、创业板、科创 50 四个小分时，今天与昨天同一时段的成交对比。`)
-export const cnNews = (): AnalysisDefinition =>
-  notConnected(t`大盘直播`, t`要接财经快讯源：盘中快讯一条一行，新的在上面。`)
+/** 昨日涨停今日表现：昨天涨停的票今天涨跌，跌得最多的在上面（复盘吧「昨涨停今表现」）。 */
+export const cnPrevLimitUp = (): AnalysisDefinition => ({
+  title: t`昨日涨停今日`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.prevLimitUp', DATE),
+      sortBy: 'changePercent',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'prevStreak', label: t`昨日连板`, format: 'number', digits: 0, signed: false },
+        { key: 'changePercent', label: t`今日涨跌`, format: 'percent', item: 'centerBar' },
+        { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
+      ],
+      empty: t`昨天没有涨停`,
+    },
+  ],
+})
+
+/** 板块云图：行业或概念板块按市值铺开、按涨跌着色（复盘吧「大盘云图」「题材星图」）。 */
+const boardMap = (title: string, type: 'industry' | 'concept'): AnalysisDefinition => ({
+  title,
+  components: [
+    {
+      id: 'root',
+      component: 'Treemap',
+      rows: query('cn.boards', { type }),
+      nameField: 'name',
+      sizes: [
+        { label: t`市值`, field: 'marketCap' },
+        { label: t`换手`, field: 'turnoverRate' },
+      ],
+      colors: [{ label: t`涨跌幅`, field: 'changePercent' }],
+    },
+  ],
+})
+export const cnSectorMap = (): AnalysisDefinition => boardMap(t`行业云图`, 'industry')
+export const cnConceptMap = (): AnalysisDefinition => boardMap(t`概念云图`, 'concept')
+
+/** 龙虎榜席位：联动品种当天的买入前五与卖出前五（复盘吧「游资席位透视」）；在龙虎榜里点一只票，这里换成它。 */
+export const cnDragonTigerSeats = (): AnalysisDefinition => ({
+  title: t`龙虎榜席位`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      rows: query('cn.dragonTigerSeats', { ...DATE, symbol: { path: '/symbol' } }),
+      sortBy: 'netAmount',
+      descending: true,
+      columns: [
+        { key: 'seat', label: t`席位`, format: 'text' },
+        {
+          key: 'side',
+          label: t`方向`,
+          item: 'badge',
+          tones: { buy: 'up', sell: 'down' },
+          map: { buy: t`买入`, sell: t`卖出` },
+        },
+        { key: 'buyAmount', label: t`买入`, format: 'compact', signed: false },
+        { key: 'sellAmount', label: t`卖出`, format: 'compact', signed: false },
+        { key: 'netAmount', label: t`净额`, format: 'compact', item: 'centerBar' },
+      ],
+      empty: t`这只票这天没上龙虎榜`,
+    },
+  ],
+})
+
+/** 大单异动：盘口异动里的成交量类（大笔买入卖出、有大买盘大卖盘），新的在上面。 */
+export const cnBigOrders = (): AnalysisDefinition =>
+  changesFeed(t`大单异动`, ['large_buy', 'big_buy_order', 'large_sell', 'big_sell_order'])
