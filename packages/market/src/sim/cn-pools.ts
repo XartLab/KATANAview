@@ -3,32 +3,35 @@ import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
 import { isTradingDay, previousTradingDay } from '../rules'
 import { cnLadderRows, cnSentimentRow } from '../cn-pools-derived'
+import { cnThemeRows } from '../cn-themes'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
+import { CN_THEMES } from '../wire/cn/themes'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
 // 模拟 A 股的涨停四池（#627）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
 // 和真实源同样的编号与字段（market wire/cn/pools.ts），前端的 A 股看板与浏览器测试拿它当夹具：模拟 A 股品种各放进一个池，
 // 价格是品种的基准价，涨跌幅是它那一板的涨跌停幅度，连板数随交易日变（1 到 3 循环），同一天取两次逐项相等。
-// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。涨停原因（#447）给涨停池里的两只各写一个模拟原因。
+// 连板梯队与市场情绪（#631）用同一组纯函数从这四个模拟池算，不另造数。涨停原因（#447）给涨停池里的两只各写一个模拟原因；题材热点用这两行原因跑 cnThemeRows。
 // 取不到的情形照真实源：日子还没到、09:25 之前的今天回 not_ready，不是交易日回 non_trading_day。
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
 const PROVIDER = 'sim'
 
+const SIM_DEFINITIONS = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES]
+
 /** 能力声明里的四项。 */
 export const simCnPoolSpecs = (): DatasetSpec[] =>
-  [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].map((definition) =>
+  SIM_DEFINITIONS.map((definition) =>
     describeDataset(definition, {
       refresh: { kind: 'interval', seconds: 60 },
       origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
     }),
   )
 
-export const isSimCnPool = (dataset: string): boolean =>
-  [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].some((definition) => definition.id === dataset)
+export const isSimCnPool = (dataset: string): boolean => SIM_DEFINITIONS.some((definition) => definition.id === dataset)
 
 const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)!
 
@@ -187,7 +190,7 @@ export async function querySimCnPool(
   dataset: string,
   params: Record<string, unknown>,
 ): Promise<DatasetTable> {
-  const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].find((item) => item.id === dataset)
+  const definition = SIM_DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
@@ -205,6 +208,8 @@ export async function querySimCnPool(
       ? cnLadderRows(pools)
       : dataset === 'cn.sentiment'
         ? [cnSentimentRow(date, pools)]
-        : rows(dataset, date)
+        : dataset === 'cn.themes'
+          ? cnThemeRows(rows('cn.limitUpReasons', date))
+          : rows(dataset, date)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }

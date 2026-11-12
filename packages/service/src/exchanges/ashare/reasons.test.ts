@@ -149,4 +149,26 @@ describe('连接器', () => {
       await fake.close()
     }
   })
+
+  it('题材热点由涨停原因算：来源、asOf 跟涨停原因那张表，拆「+」归并，只问一次上游（派生的走同一份存档）', async () => {
+    const fake = await startFakeAshare({ now: () => EVENING })
+    try {
+      const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+      const reasons = await source.query!('cn.limitUpReasons', {}, signal)
+      const table = await source.query!('cn.themes', {}, signal)
+      expect(table.dataset).toBe('cn.themes')
+      expect(table.source).toEqual({ provider: 'ths', fallback: false })
+      expect(table.asOf).toBe(reasons.asOf)
+      expect(table.availableAt).toBe(reasons.availableAt)
+      // 假上游：Liquor+Price hike（2/2，09:25 封）与 Solid-state battery+Q3 growth（first，10:01 封）；四个题材各一只，先封的在前，同一只票的两个题材按题材名。
+      expect(table.rows.map((row) => [row.rank, row.theme, row.count, row.maxStreak, row.leaderSymbol])).toEqual([
+        [1, 'Liquor', 1, 2, '600519.XSHG'],
+        [2, 'Price hike', 1, 2, '600519.XSHG'],
+        [3, 'Q3 growth', 1, 1, '300750.XSHE'],
+        [4, 'Solid-state battery', 1, 1, '300750.XSHE'],
+      ])
+    } finally {
+      await fake.close()
+    }
+  })
 })

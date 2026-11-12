@@ -15,6 +15,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.prevLimitUp': msg`昨日涨停今日表现`,
   'cn.limitUpReasons': msg`涨停原因`,
   'cn.ladder': msg`连板天梯`,
+  'cn.themes': msg`题材热点`,
   'cn.sentiment': msg`市场情绪`,
   'cn.boards': msg`板块`,
   'cn.breadth': msg`市场宽度`,

@@ -25,6 +25,8 @@ export const DATASET_TRUST = {
   // 涨停原因是同花顺写的自由文本（ths.ts 把 reason_type 原样放进 reasons），不是平台算出来的：算外部内容（Codex 在 #1268 指出）。
   'cn.limitUpReasons': { trust: 'external', name: msg`涨停原因` },
   'cn.ladder': { trust: 'platform', name: msg`连板梯队` },
+  // 题材名就是同花顺涨停原因拆开的原文，只做了拆分与计数，文字仍是上游写的：跟涨停原因一样算外部内容。
+  'cn.themes': { trust: 'external', name: msg`题材热点` },
   'cn.sentiment': { trust: 'platform', name: msg`市场情绪` },
   'cn.snapshot': { trust: 'platform', name: msg`A 股快照` },
   'cn.indices': { trust: 'platform', name: msg`指数` },

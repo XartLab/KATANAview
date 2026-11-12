@@ -6,6 +6,7 @@ import { CN_DERIVED } from './derived.ts'
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from './market.ts'
 import { CN_DRAGON_TIGER_DATASETS } from './dragon-tiger.ts'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from './pools.ts'
+import { CN_THEMES } from './themes.ts'
 
 // A 股的全部标准数据集（#450）：按配置接的数据源只能映射到这里列着的编号，新加一个标准数据集要在这里登记一项。
 
@@ -13,6 +14,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   ...CN_POOLS,
   ...CN_DERIVED,
   CN_LIMIT_UP_REASONS,
+  CN_THEMES,
   ...CN_DRAGON_TIGER_DATASETS,
   CN_SNAPSHOT,
   CN_INDICES,

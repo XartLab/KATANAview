@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 题材热点（cn.themes，标准定义在 wire/cn/themes.ts）：某个交易日的涨停按题材归并计数。纯函数，真实源（本机服务的 ashare）和模拟源跑同一份。
+// 来源是涨停原因 cn.limitUpReasons：reasons 是同花顺原样的原因，多个题材用「+」连起来（日用陶瓷+锆钛精炼+摘帽），
+// 每只票拆开、trim、去空、同票内去重，再按题材归并。一个题材一行，按只数从多到少，同数按首封早的在前，再按题材名。
+// 连板数从 streakLabel 取，写法有三种（2026-11-12 读 ths.ts、fake-ashare.ts、模拟源核对）：
+// - 同花顺真实数据原样放进来：「首板」或「N天M板」（M 是板数，如「3天2板」是 2 板）；
+// - 本机假上游与模拟源：'first' 与 `${streak}/${streak}`（斜杠后面是板数）。
+// 认不出来的（空、别的写法）算 1 板：它在涨停池里，至少封了一板；不给 null，免得 maxStreak 排序与龙头判断出现空值。
+
+import type { DatasetCell, DatasetRow } from './wire/dataset'
+
+/**
+ * 成员最多列几个名字；count 仍是全部只数。待定：没有实测，6 是照盘中工作台题材格（9 列，1600 宽时约 350px）一行放得下的名字数估的。
+ */
+export const THEME_MEMBER_LIMIT = 6
+
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 数据里的顿号分隔符，不是界面文案
+const MEMBER_SEPARATOR = '、'
+
+const numberOf = (cell: DatasetCell | undefined): number | null =>
+  typeof cell === 'number' && Number.isFinite(cell) ? cell : null
+const textOf = (cell: DatasetCell | undefined): string => (typeof cell === 'string' ? cell : '')
+
+/** streakLabel → 连板数（写法见文件头），认不出算 1。 */
+export function streakOfLabel(label: DatasetCell | undefined): number {
+  const text = textOf(label).trim()
+  const boards = /(\d+)\s*板/.exec(text) ?? /^\d+\s*\/\s*(\d+)$/.exec(text)
+  const parsed = boards ? Number(boards[1]) : 1
+  return parsed >= 1 ? parsed : 1
+}
+
+/** 原因拆成题材：按「+」拆、trim、去空、同一只票里去重。 */
+export function themesOfReasons(reasons: DatasetCell | undefined): string[] {
+  return [
+    ...new Set(
+      textOf(reasons)
+        .split('+')
+        .map((theme) => theme.trim())
+        .filter((theme) => theme !== ''),
+    ),
+  ]
+}
+
+/** 按码点比，不用 localeCompare：顺序不随运行环境的区域设置变。 */
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+type Member = { symbol: string; name: string; streak: number; firstSealedAt: number | null }
+
+const sealedKey = (member: Member) => member.firstSealedAt ?? Infinity
+/** 连板高的在前，同高首封早的在前，再按代码，保证同一份输入出同一个顺序。 */
+const byLeader = (a: Member, b: Member) =>
+  b.streak - a.streak || sealedKey(a) - sealedKey(b) || compareText(a.symbol, b.symbol)
+
+/** cn.themes 的行：rank 从 1 起。 */
+export function cnThemeRows(rows: readonly DatasetRow[]): DatasetRow[] {
+  const byTheme = new Map<string, Member[]>()
+  for (const row of rows) {
+    const member: Member = {
+      symbol: textOf(row.symbol),
+      name: textOf(row.name),
+      streak: streakOfLabel(row.streakLabel),
+      firstSealedAt: numberOf(row.firstSealedAt),
+    }
+    for (const theme of themesOfReasons(row.reasons)) byTheme.set(theme, [...(byTheme.get(theme) ?? []), member])
+  }
+  const themes = [...byTheme].map(([theme, members]) => {
+    const sorted = [...members].sort(byLeader)
+    const sealed = members.map((member) => member.firstSealedAt).filter((time) => time !== null)
+    return { theme, members: sorted, firstSealedAt: sealed.length > 0 ? Math.min(...sealed) : null }
+  })
+  themes.sort(
+    (a, b) =>
+      b.members.length - a.members.length ||
+      (a.firstSealedAt ?? Infinity) - (b.firstSealedAt ?? Infinity) ||
+      compareText(a.theme, b.theme),
+  )
+  return themes.map(({ theme, members, firstSealedAt }, index) => ({
+    rank: index + 1,
+    theme,
+    count: members.length,
+    maxStreak: members[0].streak,
+    leader: members[0].name,
+    leaderSymbol: members[0].symbol,
+    firstSealedAt,
+    members: members
+      .slice(0, THEME_MEMBER_LIMIT)
+      .map((member) => member.name)
+      .join(MEMBER_SEPARATOR),
+  }))
+}
