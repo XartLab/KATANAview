@@ -1,3 +1,45 @@
 {
-  "tools": []
+  "tools": [
+    {
+      "name": "verification-before-completion",
+      "kind": "required",
+      "stages": ["build"],
+      "roles": ["builder"],
+      "run": "Read .claude/skills/verification-before-completion/SKILL.md，交 build.md 前照它跑判定命令、贴输出",
+      "used_when": {"tool": "Read", "match": "verification-before-completion/SKILL\\.md"}
+    },
+    {
+      "name": "encode-lessons-in-structure",
+      "kind": "required",
+      "stages": ["review"],
+      "roles": ["reviewer-code"],
+      "run": "Read .claude/skills/encode-lessons-in-structure/SKILL.md，判需修改时写明这条能不能变成 lint、测试或 checks.sh 里的一步",
+      "used_when": {"tool": "Read", "match": "encode-lessons-in-structure/SKILL\\.md"}
+    },
+    {
+      "name": "read-evidence-ui",
+      "kind": "required",
+      "stages": ["review"],
+      "roles": ["reviewer-ui"],
+      "surfaces": ["ui"],
+      "run": "Read <单子目录>/round-<N>/evidence/index.md 和里面的截图，结论引用 round-<N>/evidence/ 下的文件",
+      "used_when": {"tool": "Read", "match": "round-\\d+/evidence/"}
+    },
+    {
+      "name": "read-evidence-ux",
+      "kind": "required",
+      "stages": ["review"],
+      "roles": ["reviewer-ux"],
+      "surfaces": ["ui"],
+      "run": "Read <单子目录>/round-<N>/evidence/index.md 和里面的截图，结论引用 round-<N>/evidence/ 下的文件",
+      "used_when": {"tool": "Read", "match": "round-\\d+/evidence/"}
+    },
+    {
+      "name": "prove-it-works",
+      "kind": "optional",
+      "stages": ["build"],
+      "roles": ["builder"],
+      "run": "改界面时读 .claude/skills/prove-it-works/SKILL.md，用 factory/tools/ft shot 自己先截图看一眼再交"
+    }
+  ]
 }

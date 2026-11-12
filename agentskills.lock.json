@@ -27,7 +27,9 @@
     "to-tickets",
     "unslop",
     "verification-before-completion",
-    "why"
+    "why",
+    "create-verification-skill",
+    "maintain-verification-skill"
   ],
   "local": [
     "factory/config.json",
