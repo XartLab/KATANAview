@@ -9,6 +9,7 @@ msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
+#: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgctxt "原因之间的分隔符"
 msgid "；"
@@ -52,6 +53,18 @@ msgstr "{date} 还没有稿"
 msgid "{date} 还没有验证条件"
 msgstr "{date} 还没有验证条件"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "{name}（{unit}）"
+msgstr "{name}（{unit}）"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{table}的{label}{word} {slot}"
+msgstr "{table}的{label}{word} {slot}"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{table}里 {row} 的{label}{word} {slot}"
+msgstr "{table}里 {row} 的{label}{word} {slot}"
+
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
 #: src/panels/analysis/BriefBody.tsx
@@ -63,13 +76,37 @@ msgstr "「{0}」：{1}"
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"
 
+#: src/panels/analysis/CheckRow.tsx
+msgid "Agent"
+msgstr "Agent"
+
+#. placeholder {0}: byAgent.hits
+#. placeholder {1}: byAgent.total
+#. placeholder {2}: byHand.hits
+#. placeholder {3}: byHand.total
+#: src/panels/analysis/NextDayBody.tsx
+msgid "Agent {0} / {1} · 手写 {2} / {3}"
+msgstr "Agent {0} / {1} · 手写 {2} / {3}"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr "上一份稿退回了，理由：{text}。请照这个改了重写。"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "不低于"
+msgstr "不低于"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "不在"
 msgstr "不在"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不等于"
+msgstr "不等于"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不高于"
+msgstr "不高于"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "事后 · 不计"
@@ -102,6 +139,10 @@ msgstr "从组件库往看板里加一格"
 msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
 msgstr "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "低于"
+msgstr "低于"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "保存"
@@ -130,6 +171,14 @@ msgstr "内置"
 msgid "最近交易日"
 msgstr "最近交易日"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "写下"
+msgstr "写下"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "写下即生效，跟 Agent 的条件一样在目标交易日收盘定稿后判；开盘后才写的不计战绩。"
+msgstr "写下即生效，跟 Agent 的条件一样在目标交易日收盘定稿后判；开盘后才写的不计战绩。"
+
 #: src/panels/analysis/spec.tsx
 msgid "分析"
 msgstr "分析"
@@ -141,6 +190,10 @@ msgstr "分析组件"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
 msgstr "分析组件的数都由行情现算，没连接时不显示任何数字。"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "列"
+msgstr "列"
 
 #. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
@@ -163,6 +216,11 @@ msgstr "删除我的工具"
 msgid "删除这份工具…"
 msgstr "删除这份工具…"
 
+#. placeholder {0}: entry.target
+#: src/panels/analysis/CheckRow.tsx
+msgid "判 {0}"
+msgstr "判 {0}"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "加页签到「{into}」"
@@ -183,6 +241,7 @@ msgid "取最近多少根 K 线来算"
 msgstr "取最近多少根 K 线来算"
 
 #: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -280,12 +339,12 @@ msgstr "已接受 · {0} · 第 {1} 版 · {2}"
 
 #. placeholder {0}: formatMonthDayMinute(waitingAt, zone)
 #: src/panels/analysis/BriefBody.tsx
-msgid "已请 Agent 写 · {0} 发出"
-msgstr "已请 Agent 写 · {0} 发出"
+msgid "已请 Agent 写 · {0} 发出；交稿后在对话里点「放进看板」"
+msgstr "已请 Agent 写 · {0} 发出；交稿后在对话里点「放进看板」"
 
 #: src/panels/analysis/NextDayBody.tsx
-msgid "已请 Agent 写，等它回。"
-msgstr "已请 Agent 写，等它回。"
+msgid "已请 Agent 写；交稿后在对话里点「放进看板」。"
+msgstr "已请 Agent 写；交稿后在对话里点「放进看板」。"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
@@ -303,6 +362,18 @@ msgstr "我的工具存在个人偏好里，跟账户走，不属于哪个工作
 #: src/panels/analysis/NextDayBody.tsx
 msgid "战绩"
 msgstr "战绩"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "手写"
+msgstr "手写"
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "手写一条"
+msgstr "手写一条"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "手写一条明日验证"
+msgstr "手写一条明日验证"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -357,6 +428,10 @@ msgstr "改这一句"
 msgid "放大「{name}」"
 msgstr "放大「{name}」"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "数据集"
+msgstr "数据集"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
@@ -406,6 +481,10 @@ msgstr "根数"
 msgid "正在载入分析组件"
 msgstr "正在载入分析组件"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "比较"
+msgstr "比较"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "没存上"
@@ -427,6 +506,10 @@ msgstr "没有连接提供「{0}」"
 msgid "没有连接提供数据集 {missing}"
 msgstr "没有连接提供数据集 {missing}"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
+msgstr "没有连接提供能事后核的 A 股数据集，写不了条件。"
+
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BoardLibrary.tsx
 #: src/panels/analysis/BoardTools.tsx
@@ -446,6 +529,10 @@ msgstr "理由（可不写）"
 #: src/panels/analysis/brief-request.ts
 msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 msgstr "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "目标交易日"
+msgstr "目标交易日"
 
 #: src/panels/analysis/spec.tsx
 msgid "看原数"
@@ -488,6 +575,10 @@ msgstr "稿里的每个数都要从 A 股数据集里取；没连上时不写稿
 msgid "等 Agent"
 msgstr "等 Agent"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "等于"
+msgstr "等于"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "组件库"
 msgstr "组件库"
@@ -526,6 +617,14 @@ msgstr "草稿"
 #: src/panels/analysis/BriefBody.tsx
 msgid "草稿 · {0} · 未生效"
 msgstr "草稿 · {0} · 未生效"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行"
+msgstr "行"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行（键）；那天只有一行时不填"
+msgstr "行（键）；那天只有一行时不填"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -617,6 +716,14 @@ msgstr "重写"
 msgid "错"
 msgstr "错"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "阈值"
+msgstr "阈值"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "阈值：{sentence}"
 msgstr "阈值：{sentence}"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "高于"
+msgstr "高于"

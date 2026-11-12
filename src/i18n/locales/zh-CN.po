@@ -1046,6 +1046,10 @@ msgstr "{shown} 已经给了{names}，没有存"
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
 
+#: src/analysis/brief/book.ts
+msgid "{target} 不是交易日"
+msgstr "{target} 不是交易日"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.increasesOnlyClose"
@@ -2999,6 +3003,14 @@ msgstr "一次最多 {MAX_ROWS} 笔"
 msgid "一直留着，点 × 或「全部关掉」才收"
 msgstr "一直留着，点 × 或「全部关掉」才收"
 
+#: src/connections/dataset-names.ts
+msgid "一进二晋级率"
+msgstr "一进二晋级率"
+
+#: src/connections/dataset-names.ts
+msgid "三板以上晋级率"
+msgstr "三板以上晋级率"
+
 #: src/shell/LayoutMenu.tsx
 msgid "上 1 下 2"
 msgstr "上 1 下 2"
@@ -3056,6 +3068,22 @@ msgstr "上方窗格占 {percent}%"
 #: src/analysis/cn-tools.ts
 msgid "上榜原因"
 msgstr "上榜原因"
+
+#: src/connections/dataset-names.ts
+msgid "上榜后一日涨幅"
+msgstr "上榜后一日涨幅"
+
+#: src/connections/dataset-names.ts
+msgid "上榜后两日涨幅"
+msgstr "上榜后两日涨幅"
+
+#: src/connections/dataset-names.ts
+msgid "上榜后五日涨幅"
+msgstr "上榜后五日涨幅"
+
+#: src/connections/dataset-names.ts
+msgid "上榜后十日涨幅"
+msgstr "上榜后十日涨幅"
 
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
@@ -3372,9 +3400,21 @@ msgstr "买"
 msgid "买入"
 msgstr "买入"
 
+#: src/connections/dataset-names.ts
+msgid "买入占成交"
+msgstr "买入占成交"
+
 #: src/analysis/economic-calendar.ts
 msgid "事件"
 msgstr "事件"
+
+#: src/connections/dataset-names.ts
+msgid "二板以上家数"
+msgstr "二板以上家数"
+
+#: src/connections/dataset-names.ts
+msgid "二进三晋级率"
+msgstr "二进三晋级率"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -3724,6 +3764,7 @@ msgid "hotkey.dom.autoScale.name"
 msgstr "价位合并：自动"
 
 #: src/analysis/tools.ts
+#: src/connections/dataset-names.ts
 #: src/ledger/csv.ts
 #: src/shell/AlertDialog.tsx
 msgid "价格"
@@ -4386,6 +4427,7 @@ msgid "最高板"
 msgstr "最高板"
 
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "最高连板"
 msgstr "最高连板"
 
@@ -4413,6 +4455,10 @@ msgstr "决策队列"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cooldownNotOver"
 msgstr "冷却还没到"
+
+#: src/connections/dataset-names.ts
+msgid "净买入占成交"
+msgstr "净买入占成交"
 
 #: src/analysis/cn-tools.ts
 msgid "净买额"
@@ -4823,6 +4869,10 @@ msgstr "匹配 {alias}"
 msgid "区间与榜单"
 msgstr "区间与榜单"
 
+#: src/connections/dataset-names.ts
+msgid "区间涨停次数"
+msgstr "区间涨停次数"
+
 #: src/analysis/cn-pending.ts
 #: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
@@ -4873,6 +4923,10 @@ msgstr "卖"
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "卖出"
+
+#: src/connections/dataset-names.ts
+msgid "卖出占成交"
+msgstr "卖出占成交"
 
 #: src/analysis/brief/resolve.ts
 msgid "占位 {name} 没有定义"
@@ -6214,10 +6268,16 @@ msgid "封住"
 msgstr "封住"
 
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "封单额"
 msgstr "封单额"
 
+#: src/connections/dataset-names.ts
+msgid "封板成功率"
+msgstr "封板成功率"
+
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "封板率"
 msgstr "封板率"
 
@@ -7000,6 +7060,10 @@ msgstr "开发版里的演示：按脚本回话，不是真的模型"
 msgid "开板"
 msgstr "开板"
 
+#: src/connections/dataset-names.ts
+msgid "开板次数"
+msgstr "开板次数"
+
 #: src/analysis/board.ts
 msgid "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
 msgstr "开盘前过一遍：早报、隔夜外盘与美股主题、指数、昨日涨停今日、资讯、公告、竞价、昨日题材"
@@ -7224,6 +7288,10 @@ msgstr "怎么在 OKX 建 API"
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "总名义敞口"
 
+#: src/connections/dataset-names.ts
+msgid "总市值"
+msgstr "总市值"
+
 #: src/shell/AccountSummary.tsx
 msgid "总权益（美元）"
 msgstr "总权益（美元）"
@@ -7273,6 +7341,7 @@ msgid "情绪与接力"
 msgstr "情绪与接力"
 
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "情绪分"
 msgstr "情绪分"
 
@@ -7325,6 +7394,7 @@ msgid "panel.volumeStats.title"
 msgstr "成交量统计"
 
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "成交额"
 msgstr "成交额"
 
@@ -7383,6 +7453,10 @@ msgstr "所选上移一行"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.moveDown.name"
 msgstr "所选下移一行"
+
+#: src/analysis/brief/book.ts
+msgid "手写了一条明日验证（判 {target}）"
+msgstr "手写了一条明日验证（判 {target}）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -7508,6 +7582,10 @@ msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
 msgstr "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
 
+#: src/connections/dataset-names.ts
+msgid "投机分"
+msgstr "投机分"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
 msgstr "拒绝"
@@ -7616,6 +7694,7 @@ msgid "按配置接"
 msgstr "按配置接"
 
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "振幅"
 msgstr "振幅"
 
@@ -7645,9 +7724,17 @@ msgstr "换手榜"
 msgid "换手榜"
 msgstr "换手榜"
 
+#: src/connections/dataset-names.ts
+msgid "换手率"
+msgstr "换手率"
+
 #: src/connections/connection-list.ts
 msgid "授权 Token"
 msgstr "授权 Token"
+
+#: src/connections/dataset-names.ts
+msgid "排名"
+msgstr "排名"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -8061,6 +8148,14 @@ msgstr "数据集 {0} 没有字段 {column}"
 msgid "数据集 {0} 没有键字段，引不了某一行"
 msgstr "数据集 {0} 没有键字段，引不了某一行"
 
+#: src/analysis/brief/book.ts
+msgid "数据集 {dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数"
+msgstr "数据集 {dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数"
+
+#: src/analysis/brief/book.ts
+msgid "数据集 {dataset} 没有字段 {column}"
+msgstr "数据集 {dataset} 没有字段 {column}"
+
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "数据集回了 0 行"
@@ -8379,12 +8474,20 @@ msgid "昨日涨停今日"
 msgstr "昨日涨停今日"
 
 #: src/connections/dataset-names.ts
+msgid "昨日涨停今日平均涨幅"
+msgstr "昨日涨停今日平均涨幅"
+
+#: src/connections/dataset-names.ts
 msgid "昨日涨停今日表现"
 msgstr "昨日涨停今日表现"
 
 #: src/analysis/cn-tools.ts
 msgid "昨日涨停红盘率"
 msgstr "昨日涨停红盘率"
+
+#: src/connections/dataset-names.ts
+msgid "昨日涨停翻红率"
+msgstr "昨日涨停翻红率"
 
 #: src/connections/alice-sim.ts
 msgid "昨日盘面"
@@ -8393,6 +8496,10 @@ msgstr "昨日盘面"
 #: src/analysis/cn-tools.ts
 msgid "昨日连板"
 msgstr "昨日连板"
+
+#: src/connections/dataset-names.ts
+msgid "昨日连板数"
+msgstr "昨日连板数"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8766,6 +8873,18 @@ msgctxt "tooltip"
 msgid "本机的 OpenAlice，在对话面板里跟你聊天"
 msgstr "本机的 OpenAlice，在对话面板里跟你聊天"
 
+#: src/connections/dataset-names.ts
+msgid "本档候选只数"
+msgstr "本档候选只数"
+
+#: src/connections/dataset-names.ts
+msgid "本档封住只数"
+msgstr "本档封住只数"
+
+#: src/connections/dataset-names.ts
+msgid "本档晋级只数"
+msgstr "本档晋级只数"
+
 #: src/shell/AgentRow.tsx
 msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
@@ -8821,6 +8940,10 @@ msgstr "条件要写比较（>=、<=、>、<、==、!=）"
 #: src/analysis/brief/resolve.ts
 msgid "条件要写阈值"
 msgstr "条件要写阈值"
+
+#: src/analysis/brief/book.ts
+msgid "条件那句话里要有、且只有阈值一个位置"
+msgstr "条件那句话里要有、且只有阈值一个位置"
 
 #: src/analysis/RawDataView.tsx
 #: src/connections/connection-view.ts
@@ -9700,6 +9823,7 @@ msgstr "没有连接提供数据集 {0}"
 msgid "没有连接提供数据集 {0}，连上后再判"
 msgstr "没有连接提供数据集 {0}，连上后再判"
 
+#: src/analysis/brief/book.ts
 #: src/analysis/functions.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "没有连接提供数据集 {dataset}"
@@ -9749,6 +9873,10 @@ msgstr "波动最大"
 msgid "panel.liquidityStats.title"
 msgstr "流动性统计"
 
+#: src/connections/dataset-names.ts
+msgid "流通市值"
+msgstr "流通市值"
+
 #: src/shell/ConnectionRow.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "测试"
@@ -9791,6 +9919,10 @@ msgstr "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最�
 msgid "涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因"
 msgstr "涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因"
 
+#: src/connections/dataset-names.ts
+msgid "涨停价"
+msgstr "涨停价"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停原因"
@@ -9799,6 +9931,10 @@ msgstr "涨停原因"
 #: src/analysis/board.ts
 msgid "涨停复盘"
 msgstr "涨停复盘"
+
+#: src/connections/dataset-names.ts
+msgid "涨停家数"
+msgstr "涨停家数"
 
 #. placeholder {0}: slot('n')
 #: src/connections/alice-sim.ts
@@ -9844,6 +9980,7 @@ msgid "涨跌家数"
 msgstr "涨跌家数"
 
 #: src/analysis/cn-tools.ts
+#: src/connections/dataset-names.ts
 msgid "涨跌幅"
 msgstr "涨跌幅"
 
@@ -9859,6 +9996,7 @@ msgstr "涨速"
 
 #: src/analysis/cn-tools.ts
 #: src/analysis/tools.ts
+#: src/connections/dataset-names.ts
 msgid "涨速"
 msgstr "涨速"
 
@@ -10002,6 +10140,10 @@ msgstr "炸板回落"
 #: src/analysis/tools.ts
 msgid "炸板回落"
 msgstr "炸板回落"
+
+#: src/connections/dataset-names.ts
+msgid "炸板家数"
+msgstr "炸板家数"
 
 #. placeholder {0}: slot('n')
 #: src/connections/alice-sim.ts
@@ -10301,6 +10443,10 @@ msgstr "盘口异动里的火箭发射与快速反弹，新的在上面"
 #: src/analysis/board.ts
 msgid "盘后复盘"
 msgstr "盘后复盘"
+
+#: src/analysis/brief/book.ts
+msgid "目标交易日要在 {writtenOn} 之后"
+msgstr "目标交易日要在 {writtenOn} 之后"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "直连"
@@ -10746,6 +10892,10 @@ msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」
 #: src/agent/ops.ts
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
+
+#: src/connections/dataset-names.ts
+msgid "统计天数"
+msgstr "统计天数"
 
 #: src/analysis/board.ts
 msgid "综合看盘"
@@ -11840,6 +11990,10 @@ msgstr "跌停"
 msgid "跌停"
 msgstr "跌停"
 
+#: src/connections/dataset-names.ts
+msgid "跌停家数"
+msgstr "跌停家数"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "跌停池"
@@ -12688,6 +12842,10 @@ msgstr "连板"
 msgid "连板天梯"
 msgstr "连板天梯"
 
+#: src/connections/dataset-names.ts
+msgid "连板数"
+msgstr "连板数"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-ladder.title"
@@ -12838,6 +12996,7 @@ msgstr "通用"
 msgid "alerts.rule.upperBelowLower"
 msgstr "通道的上沿要高过下沿"
 
+#: src/analysis/brief/book.ts
 #: src/analysis/brief/judge.ts
 msgid "那一列不是数，比不了"
 msgstr "那一列不是数，比不了"
@@ -13235,6 +13394,22 @@ msgstr "龙虎榜"
 msgid "龙虎榜"
 msgstr "龙虎榜"
 
+#: src/connections/dataset-names.ts
+msgid "龙虎榜买入"
+msgstr "龙虎榜买入"
+
+#: src/connections/dataset-names.ts
+msgid "龙虎榜净买入"
+msgstr "龙虎榜净买入"
+
+#: src/connections/dataset-names.ts
+msgid "龙虎榜净额"
+msgstr "龙虎榜净额"
+
+#: src/connections/dataset-names.ts
+msgid "龙虎榜卖出"
+msgstr "龙虎榜卖出"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
@@ -13246,3 +13421,11 @@ msgstr "龙虎榜席位"
 #: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "龙虎榜席位"
+
+#: src/connections/dataset-names.ts
+msgid "龙虎榜成交占比"
+msgstr "龙虎榜成交占比"
+
+#: src/connections/dataset-names.ts
+msgid "龙虎榜成交额"
+msgstr "龙虎榜成交额"

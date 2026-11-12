@@ -9,6 +9,7 @@ msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
+#: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgctxt "原因之间的分隔符"
 msgid "；"
@@ -52,6 +53,18 @@ msgstr "No brief for {date} yet"
 msgid "{date} 还没有验证条件"
 msgstr "No checks for {date} yet"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "{name}（{unit}）"
+msgstr "{name} ({unit})"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{table}的{label}{word} {slot}"
+msgstr "{table}: {label} {word} {slot}"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "{table}里 {row} 的{label}{word} {slot}"
+msgstr "{table}, {row}: {label} {word} {slot}"
+
 #. placeholder {0}: item.text
 #. placeholder {1}: item.reasons.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: '原因之间的分隔符' }))
 #: src/panels/analysis/BriefBody.tsx
@@ -63,13 +76,37 @@ msgstr "“{0}”: {1}"
 msgid "「{name}」的原数"
 msgstr "Raw data of \"{name}\""
 
+#: src/panels/analysis/CheckRow.tsx
+msgid "Agent"
+msgstr "Agent"
+
+#. placeholder {0}: byAgent.hits
+#. placeholder {1}: byAgent.total
+#. placeholder {2}: byHand.hits
+#. placeholder {3}: byHand.total
+#: src/panels/analysis/NextDayBody.tsx
+msgid "Agent {0} / {1} · 手写 {2} / {3}"
+msgstr "Agent {0} / {1} · Hand-written {2} / {3}"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgstr "Your last brief was sent back. Reason: {text}. Please rewrite it with that in mind."
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "不低于"
+msgstr "at least"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "不在"
 msgstr "Absent"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不等于"
+msgstr "not equal to"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "不高于"
+msgstr "at most"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "事后 · 不计"
@@ -102,6 +139,10 @@ msgstr "Add a tile from the component library"
 msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
 msgstr "Pick analysis tools from the component library, one per tile, or stack several in one tile as tabs."
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "低于"
+msgstr "Less than"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "保存"
 msgstr "Save"
@@ -130,6 +171,14 @@ msgstr "Built-in"
 msgid "最近交易日"
 msgstr "Latest"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "写下"
+msgstr "Add"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "写下即生效，跟 Agent 的条件一样在目标交易日收盘定稿后判；开盘后才写的不计战绩。"
+msgstr "Takes effect as soon as you add it and is judged like the Agent's checks once the target day settles; checks written after the open do not count."
+
 #: src/panels/analysis/spec.tsx
 msgid "分析"
 msgstr "Analysis"
@@ -141,6 +190,10 @@ msgstr "analysis panel"
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
 msgstr "Analysis panel numbers are computed live from quotes; with no connection no numbers are shown."
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "列"
+msgstr "Columns"
 
 #. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
@@ -163,6 +216,11 @@ msgstr "Delete custom tool"
 msgid "删除这份工具…"
 msgstr "Delete this tool…"
 
+#. placeholder {0}: entry.target
+#: src/panels/analysis/CheckRow.tsx
+msgid "判 {0}"
+msgstr "Judged on {0}"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "加页签到「{into}」"
 msgstr "Add a tab to \"{into}\""
@@ -183,6 +241,7 @@ msgid "取最近多少根 K 线来算"
 msgstr "How many of the latest candles to compute from"
 
 #: src/panels/analysis/BriefBody.tsx
+#: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "取消"
 msgstr "Cancel"
@@ -280,12 +339,12 @@ msgstr "Accepted · {0} · version {1} · {2}"
 
 #. placeholder {0}: formatMonthDayMinute(waitingAt, zone)
 #: src/panels/analysis/BriefBody.tsx
-msgid "已请 Agent 写 · {0} 发出"
-msgstr "Asked the Agent · sent {0}"
+msgid "已请 Agent 写 · {0} 发出；交稿后在对话里点「放进看板」"
+msgstr "Asked the Agent · sent {0}; when it replies, click Place on board in the chat"
 
 #: src/panels/analysis/NextDayBody.tsx
-msgid "已请 Agent 写，等它回。"
-msgstr "Asked the Agent; waiting for its reply."
+msgid "已请 Agent 写；交稿后在对话里点「放进看板」。"
+msgstr "Asked the Agent; when it replies, click Place on board in the chat."
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
@@ -303,6 +362,18 @@ msgstr "Custom tools are stored in your personal preferences. They follow your a
 #: src/panels/analysis/NextDayBody.tsx
 msgid "战绩"
 msgstr "Track record"
+
+#: src/panels/analysis/CheckRow.tsx
+msgid "手写"
+msgstr "Hand-written"
+
+#: src/panels/analysis/NextDayBody.tsx
+msgid "手写一条"
+msgstr "Write one"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "手写一条明日验证"
+msgstr "Write a next-day check"
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
@@ -357,6 +428,10 @@ msgstr "Edit this sentence"
 msgid "放大「{name}」"
 msgstr "Maximize \"{name}\""
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "数据集"
+msgstr "Dataset"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected now or no longer provides this dataset. Connect it in the Connections window, or set it back to Auto under \"Dataset sources\"."
@@ -406,6 +481,10 @@ msgstr "Bar count"
 msgid "正在载入分析组件"
 msgstr "Loading analysis panel"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "比较"
+msgstr "Comparison"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
@@ -427,6 +506,10 @@ msgstr "No connection provides \"{0}\""
 msgid "没有连接提供数据集 {missing}"
 msgstr "No connection provides dataset {missing}"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "没有连接提供能事后核的 A 股数据集，写不了条件。"
+msgstr "No connection provides an A-share dataset that can be checked later, so no check can be written."
+
 #: src/panels/analysis/BoardBody.tsx
 #: src/panels/analysis/BoardLibrary.tsx
 #: src/panels/analysis/BoardTools.tsx
@@ -446,6 +529,10 @@ msgstr "Reason (optional)"
 #: src/panels/analysis/brief-request.ts
 msgid "用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。"
 msgstr "Send the brief as a katana-brief code block; the format is in the Write briefs section of llms.txt. Write no numbers in the wording: every number is a slot citing a dataset row, and KATANA fills it in. Every sentence cites at least one piece of data; sentences without a working citation are not shown."
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "目标交易日"
+msgstr "Target trading day"
 
 #: src/panels/analysis/spec.tsx
 msgid "看原数"
@@ -488,6 +575,10 @@ msgstr "Every number in a brief comes from the A-share datasets; without a conne
 msgid "等 Agent"
 msgstr "Waiting for the Agent"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "等于"
+msgstr "equal to"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "组件库"
 msgstr "Component library"
@@ -526,6 +617,14 @@ msgstr "Draft"
 #: src/panels/analysis/BriefBody.tsx
 msgid "草稿 · {0} · 未生效"
 msgstr "Draft · {0} · not in effect"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行"
+msgstr "Rows"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "行（键）；那天只有一行时不填"
+msgstr "Row (key); leave empty when that day has a single row"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
@@ -617,6 +716,14 @@ msgstr "Rewrite"
 msgid "错"
 msgstr "Wrong"
 
+#: src/panels/analysis/CheckForm.tsx
+msgid "阈值"
+msgstr "Value"
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "阈值：{sentence}"
 msgstr "Threshold: {sentence}"
+
+#: src/panels/analysis/CheckForm.tsx
+msgid "高于"
+msgstr "Greater than"

@@ -38,6 +38,11 @@ msgstr "{name} is replying…"
 msgid "{tools} 次工具调用"
 msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
 
+#. placeholder {0}: parsed.doc.tradeDate
+#: src/panels/alice-session/BriefCard.tsx
+msgid "「{where}」· {0}"
+msgstr "“{where}” · {0}"
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "Agent 交的稿"
 msgstr "Brief from the Agent"
@@ -200,14 +205,27 @@ msgstr "Added to chart"
 msgid "已存进我的脚本"
 msgstr "Saved to My scripts"
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已接受"
+msgstr "Accepted"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到工作区"
 msgstr "Added to workspace"
 
-#. placeholder {0}: result.tradeDate
+#. placeholder {0}: parsed.doc.tradeDate
+#. placeholder {1}: STATES[placed.state]
 #: src/panels/alice-session/BriefCard.tsx
-msgid "已放进「{where}」· {0}（草稿）"
-msgstr "Placed in “{where}” · {0} (draft)"
+msgid "已放进「{where}」· {0}（{1}）"
+msgstr "Placed in “{where}” · {0} ({1})"
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已被替换"
+msgstr "Replaced"
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "已退回"
+msgstr "Sent back"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
@@ -242,6 +260,10 @@ msgstr "Ask {name} more"
 msgid "放到工作区"
 msgstr "Add to workspace"
 
+#: src/panels/alice-session/BriefCard.tsx
+msgid "放进看板"
+msgstr "Place on board"
+
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "数据"
 msgstr "Data"
@@ -260,8 +282,8 @@ msgstr "New chat: start a fresh session in this panel (the old one stays in Open
 msgid "无时间"
 msgstr "No timing"
 
-#. placeholder {0}: result.shown
-#. placeholder {1}: result.hidden
+#. placeholder {0}: placed.shown
+#. placeholder {1}: placed.hidden
 #: src/panels/alice-session/BriefCard.tsx
 msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
 msgstr "{0} sentences shown, {1} not shown. A draft does not take effect: accept, edit or send it back in its tile on the board."
@@ -290,10 +312,6 @@ msgstr "Starting session…"
 msgid "正在打开会话…"
 msgstr "Opening session…"
 
-#: src/panels/alice-session/BriefCard.tsx
-msgid "正在收稿…"
-msgstr "Receiving the brief…"
-
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
 msgstr "For example: \"Which watchlist symbols moved the most in the past day?\" What it says is only a suggestion; it cannot place orders."
@@ -303,8 +321,12 @@ msgid "没有连 Agent"
 msgstr "No Agent connected"
 
 #: src/panels/alice-session/BriefCard.tsx
-msgid "稿认不出，没有放进看板"
-msgstr "Could not read the brief; nothing was placed on the board"
+msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
+msgstr "Click Place on board to put it in its tile as a draft; otherwise it stays only in the chat."
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "稿认不出，放不进看板"
+msgstr "Could not read the brief; it cannot be placed on the board"
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "结果"
@@ -321,6 +343,10 @@ msgstr "Message to Agent"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "脚本"
 msgstr "Script"
+
+#: src/panels/alice-session/BriefCard.tsx
+msgid "草稿"
+msgstr "Draft"
 
 #: src/panels/alice-session/ChatThread.tsx
 msgid "认不出的记录"
