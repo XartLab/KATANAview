@@ -60,7 +60,7 @@ import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
 import { createMarketInput } from './market-input.ts'
 import { createProvider, UpstreamError } from '../http.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
-import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, type PoolId } from './pools.ts'
+import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, POOLS_REFRESH_SECONDS, type PoolId } from './pools.ts'
 import { createIntraday, intradaySpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
@@ -168,7 +168,7 @@ export function ashareInfo(): SourceInfo {
     datasets: [...CN_POOLS, ...CN_DERIVED]
       .map((definition) =>
         describeDataset(definition, {
-          refresh: { kind: 'interval', seconds: 60 },
+          refresh: { kind: 'interval', seconds: POOLS_REFRESH_SECONDS },
           origin: {
             provider: 'eastmoney',
             official: false,
@@ -332,7 +332,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
         const parsed = CN_CHANGES.params.safeParse(params)
         if (!parsed.success)
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        return withReason(() => changes.query(parsed.data.types, signal))
+        return withReason(() => changes.query(parsed.data.types))
       }
       if (dataset === CN_BOARDS.id) {
         const parsed = CN_BOARDS.params.safeParse(params)
@@ -385,9 +385,9 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
         return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
       if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
       if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
-      if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date, signal))
-      if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
-      if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
+      if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date))
+      if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date))
+      if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))
       throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
     },
   }

@@ -18,7 +18,8 @@
 //   - rc 不是 0、没有 data、pool 不是数组：失败（参与熔断，原因传到前端）；
 //   - 上游回的 qdate 不是请求的那天：上游拿最近一个交易日的池子顶上了，当作「这一天没有数据」，不拿别的日子的数冒充；
 //   - pool 是空数组才是空表。
-// 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
+// 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富 push2ex 的请求口（串行、限频、熔断，http.ts），
+// 同一张池子在一个刷新间隔里共用一次（createPools）。
 
 import {
   boardOf,
@@ -34,6 +35,7 @@ import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { ASHARE_VENUES, refOf } from './symbols.ts'
 import type { MarketInput } from './market-input.ts'
+import { createTableCache } from './table-cache.ts'
 
 export const EASTMONEY_TOPIC_URL = 'https://push2ex.eastmoney.com'
 /** 东方财富网页里写死的公开令牌（stock-sdk core/constants.ts 的 EM_PUSH_TOKEN，#447 调研笔记第 2 节同值），不是账户凭据。 */
@@ -41,6 +43,8 @@ export const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
 
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
+/** 涨停四池与由它算的连板梯队、情绪声明的刷新间隔（index.ts 的 describeDataset）；也是同一张池子在服务里共用多久（见 createPools）。 */
+export const POOLS_REFRESH_SECONDS = 60
 /** 09:25 集合竞价出结果之前，当天的池子一定是空的（#447 调研笔记第 3 节），不能说成「没有涨停」。 */
 const POOLS_OPEN = 9 * 60 + 25
 const CLOSE = 15 * 60
@@ -223,9 +227,9 @@ export const isDerivedId = (id: string): id is DerivedId => id === 'cn.ladder' |
 
 export type Pools = {
   /** 某个交易日（不写是北京时间今天）的一个池子。取不到抛带原因的 WireError 或 UpstreamError（由 index.ts 换成线上的原因）。 */
-  query(pool: PoolId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+  query(pool: PoolId, date: string | undefined): Promise<DatasetTable>
   /** 由四池算出来的连板梯队与市场情绪（#631，算法在市场包 cn-pools-derived.ts）：四个池都取到才算，缺一个就报那个池的原因。 */
-  derived(dataset: DerivedId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+  derived(dataset: DerivedId, date: string | undefined): Promise<DatasetTable>
 }
 
 export type PoolsOptions = {
@@ -241,13 +245,16 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
   const base = options.url ?? EASTMONEY_TOPIC_URL
   const now = options.now ?? Date.now
   const archive = options.archive ?? createArchive({ now })
+  // 同一张池子（池 + 交易日）在服务里共用（#1801）：2026-11-12 真上游下开「综合看盘」，状态条与情绪格的读数各自取 cn.sentiment，
+  // 一开就是约 12 次、每次 4 个池子，push2ex 的请求口串行（至少隔 1.2 秒），排了约 50 个请求；连板梯队、炸板、跌停排在后面，96 秒还没轮到。
+  // 共用多久 = 这几个数据集的刷新间隔，从发请求算起：同一轮刷新里各格共用一次；格子在上一轮回来后再过一个间隔才重取，那时一定过期，所以每轮仍重取一次。
+  // 定了的往日先读存档（archive.through），缓存只挡没定的当天与第一次存档。
+  const shared = createTableCache(now)
   const pools: Pools = {
-    async derived(dataset, requested, signal) {
+    async derived(dataset, requested) {
       const date = requested ?? beijingDate(now())
       const [limitUp, broken, limitDown, prevLimitUp] = await Promise.all(
-        (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) =>
-          pools.query(pool, date, signal),
-        ),
+        (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) => pools.query(pool, date)),
       )
       const input: CnPools = {
         limitUp: limitUp.rows,
@@ -273,13 +280,16 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         rows: [cnSentimentRow(date, input, { market: ready })],
       }
     },
-    async query(pool, requested, signal) {
+    // 不把调用方的取消传给上游：几格共用一次请求，一格关了不能让别的格跟着失败（table-cache.ts）；上游请求本身有超时（http.ts）。
+    async query(pool, requested) {
       const date = tradeDate(requested, now())
-      return archive.through(pool, date, () => fetchPool(pool, date, signal))
+      return archive.through(pool, date, () =>
+        shared(`${pool}/${date}`, POOLS_REFRESH_SECONDS * 1000, () => fetchPool(pool, date)),
+      )
     },
   }
 
-  async function fetchPool(pool: PoolId, date: string, signal?: AbortSignal): Promise<DatasetTable> {
+  async function fetchPool(pool: PoolId, date: string): Promise<DatasetTable> {
     const at = now()
     const query = new URLSearchParams({
       ut: EM_PUSH_TOKEN,
@@ -292,7 +302,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
     const result = await provider.request(
       `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
       (body) => parsePool(pool, date, decodeJson(body)),
-      { signal, headers: { Referer: 'https://quote.eastmoney.com/' } },
+      { headers: { Referer: 'https://quote.eastmoney.com/' } },
     )
     if (result.kind === 'otherDay')
       throw new PoolUnavailableError(

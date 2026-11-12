@@ -279,10 +279,24 @@ describe('取数', () => {
     expect(Object.keys(breadth.rows[0]).sort()).toEqual(CN_BREADTH.fields.map((field) => field.name).sort())
   })
 
-  it('家数那一半取不到，整张表就是失败，不回只有分布的半张', async () => {
+  it('涨跌分布在刷新间隔（60 秒）里共用一次：几格同时要只问一次上游；失败的不留，下一次重取', async () => {
+    // #1801：2026-11-12 真上游下「综合看盘」一开，市场广度与情绪格同时取了 7 次，每次都占 push2ex 一个请求。
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const fenbu = () => fake!.requests.filter((path) => path.startsWith('/emtopic/getTopicZDFenBu'))
+    const tables = await Promise.all(Array.from({ length: 7 }, () => source.query!('cn.breadth', {}, signal)))
+    expect(new Set(tables).size).toBe(1)
+    expect(fenbu()).toHaveLength(1)
+    await source.query!('cn.breadth', {}, signal)
+    expect(fenbu()).toHaveLength(1)
+  })
+
+  it('家数那一半取不到，整张表就是失败，不回只有分布的半张；失败的不留，下一次重取', async () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     fake.fail('emulist', 500)
     expect((await reasonOf(source.query!('cn.breadth', {}, signal))).code).toBe('source_error')
+    fake.fail('emulist', null)
+    expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
   })
 })

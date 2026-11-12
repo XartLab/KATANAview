@@ -214,6 +214,34 @@ describe('连接器', () => {
     expect((await reasonOf(source.query!('cn.ladder', { date: '2026-10-21' }, signal))).reason?.code).toBe('error')
   }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：四个池要五六秒
 
+  it('盘中同一张池子在刷新间隔（60 秒）里共用一次：看板一开十几格同时要，四个池各问一次上游；下一轮再各问一次', async () => {
+    // #1801：2026-11-12 真上游下「综合看盘」一开，cn.sentiment 约 12 次、外加连板梯队、炸板、跌停，原先每次都各自问上游，
+    // push2ex 的请求口串行，排了约 50 个请求，连板梯队、炸板、跌停 96 秒还没轮到。
+    let at = utc('2026-10-22T02:30:00') // 北京时间 10:30，盘中：当天没定，不经存档
+    fake = await startFakeAshare({ now: () => at })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => at }).open(clock)
+    const board = () =>
+      Promise.all([
+        ...Array.from({ length: 12 }, () => source.query!('cn.sentiment', {}, signal)),
+        source.query!('cn.ladder', {}, signal),
+        source.query!('cn.broken', {}, signal),
+        source.query!('cn.limitDown', {}, signal),
+        source.query!('cn.limitUp', {}, signal),
+      ])
+    const pools = () =>
+      fake!.requests.filter((path) => path.startsWith('/emtopic/getTopic') || path.startsWith('/emtopic/getYesterday'))
+    const first = await board()
+    expect(first.at(-4)!.rows.length).toBeGreaterThan(0)
+    expect(first[12].rows.length).toBeGreaterThan(0)
+    expect(pools()).toHaveLength(4)
+    at += 59_000
+    await board()
+    expect(pools()).toHaveLength(4)
+    at += 2_000
+    await board()
+    expect(pools()).toHaveLength(8)
+  }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：两轮八个请求要十来秒
+
   it('上游回了别的日子：non_trading_day，不拿别的日子的池冒充', async () => {
     const { source } = stubbed({ rc: 0, data: { qdate: 20260918, pool: [ZT_ROW] } })
     const { code, reason } = await reasonOf(source.query!('cn.limitUp', { date: '2026-09-01' }, signal))

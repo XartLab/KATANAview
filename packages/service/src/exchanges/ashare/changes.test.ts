@@ -125,15 +125,15 @@ const full = (count: number) => Array.from({ length: count }, () => SAMPLES[1])
 describe('取数', () => {
   it('类型码用裸逗号拼在一个请求里；不写类型是全部 22 类', async () => {
     const { queries, changes } = paged([SAMPLES.slice(1, 2)], 1)
-    await changes.query(['large_buy', 'rocket_launch'], signal)
+    await changes.query(['large_buy', 'rocket_launch'])
     expect(queries[0]).toMatch(/^\?type=8193,8201&pageindex=0&pagesize=5000&/)
-    await changes.query(undefined, signal)
+    await changes.query(undefined)
     expect(queries[1].match(/^\?type=([\d,]+)&/)![1].split(',')).toHaveLength(22)
   })
 
   it('按 tc 翻页：满页接着翻，收够了就停，来源里不写不全', async () => {
     const { queries, changes } = paged([full(CHANGES_PAGE_SIZE), full(3)], CHANGES_PAGE_SIZE + 3)
-    const table = await changes.query(['large_buy'], signal)
+    const table = await changes.query(['large_buy'])
     expect(table.rows).toHaveLength(CHANGES_PAGE_SIZE + 3)
     expect(queries).toHaveLength(2)
     expect(table.source).toEqual({ provider: 'eastmoney', fallback: false })
@@ -142,16 +142,54 @@ describe('取数', () => {
   it('跳过的目录外证券写在来源里，算进收到的条数（不多翻一页）', async () => {
     const bShare = { ...SAMPLES[3], c: '200012', n: 'B share' }
     const { queries, changes } = paged([[SAMPLES[1], bShare]], 2)
-    const table = await changes.query(undefined, signal)
+    const table = await changes.query(undefined)
     expect(queries).toHaveLength(1)
     expect(table.rows.map((row) => row.symbol)).toEqual(['920779.BJSE'])
     expect(table.source.incomplete).toContain('200012')
   })
 
+  it('满页里有 B 股也接着翻：翻页按上游给的条数，不按留下的行数', async () => {
+    const bShare = { ...SAMPLES[1], c: '200488', n: 'ST晨鸣B' }
+    const { queries, changes } = paged([[...full(CHANGES_PAGE_SIZE - 1), bShare], full(3)], CHANGES_PAGE_SIZE + 3)
+    const table = await changes.query(['large_buy'])
+    expect(queries).toHaveLength(2)
+    expect(table.rows).toHaveLength(CHANGES_PAGE_SIZE - 1 + 3)
+    expect(table.source.incomplete).toContain('200488')
+  })
+
+  it('同一组类型在刷新间隔（30 秒）里共用一次：同时来的、30 秒内再来的都不再问上游；过了再取；失败的不留', async () => {
+    let at = EVENING
+    let calls = 0
+    let fail = false
+    const fetch = (async (input: string | URL) => {
+      calls++
+      if (fail) return new Response(JSON.stringify({ rc: 102, data: null }))
+      // 跌速（高台跳水 8203）这时没有异动；火箭发射（8201）有一条茅台。
+      if (input.toString().includes('type=8203&')) return new Response(JSON.stringify({ rc: 0, data: null }))
+      return new Response(JSON.stringify({ rc: 0, data: { tc: 1, allstock: [SAMPLES[2]] } }))
+    }) as typeof globalThis.fetch
+    const changes = createChanges(createProvider({ name: 'test', gapMs: 0, fetch, now: () => at }), { now: () => at })
+    const [a, b] = await Promise.all([changes.query(['rocket_launch']), changes.query(['rocket_launch'])])
+    expect(a).toBe(b)
+    expect(calls).toBe(1)
+    at += 29_000
+    await changes.query(['rocket_launch'])
+    expect(calls).toBe(1)
+    // 另一组类型（跌速）是另一张表。
+    await changes.query(['high_dive'])
+    expect(calls).toBe(2)
+    at += 1_000
+    fail = true
+    await expect(changes.query(['rocket_launch'])).rejects.toThrow(UpstreamError)
+    fail = false
+    await changes.query(['rocket_launch'])
+    expect(calls).toBe(4)
+  })
+
   it('翻满上限页还没收全：回已收到的，来源里写明不全', async () => {
     const pages = Array.from({ length: CHANGES_MAX_PAGES + 1 }, () => full(CHANGES_PAGE_SIZE))
     const { queries, changes } = paged(pages, CHANGES_PAGE_SIZE * (CHANGES_MAX_PAGES + 1))
-    const table = await changes.query(['large_buy'], signal)
+    const table = await changes.query(['large_buy'])
     expect(queries).toHaveLength(CHANGES_MAX_PAGES)
     expect(table.rows).toHaveLength(CHANGES_PAGE_SIZE * CHANGES_MAX_PAGES)
     expect(table.source.incomplete).toContain(String(CHANGES_PAGE_SIZE * (CHANGES_MAX_PAGES + 1)))
