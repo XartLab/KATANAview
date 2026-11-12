@@ -2,7 +2,7 @@
 // 分时 cn.intraday（#1801，标准定义在 market wire/cn/intraday.ts）：腾讯分时（tencent.ts 的 days，一次给最近 5 个交易日），
 // 取最近一个有点的交易日当「今天」，再往前一天当「昨天」，按「HH:MM」对上昨天同一时刻的累计成交额。
 // 不写品种时是看板用的五个：上证、深证成指、创业板指、科创 50，和深证综指（两市成交额要沪市综指加深市综指，深证成指只是 500 只成分股的，
-// 口径同 boards.ts 的涨跌家数用的综指）。一个品种取不到整张就失败，写原因，不拼残缺的表。
+// 口径同 boards.ts 的涨跌家数用的综指）。一个品种取不到、或者几个品种最近一天不是同一天，整张就失败，写原因，不拼残缺的表。
 // 表按参数缓存（盘中 60 秒、盘后 10 分钟，同全市场快照），几个格子共用一次；腾讯的请求口串行、至少隔 150 毫秒。
 
 import {
@@ -67,8 +67,23 @@ export function createIntraday(options: { tencent: Tencent; now?: () => number }
 
   async function load(symbols: readonly AshareSymbol[]): Promise<DatasetTable> {
     const fetched = await Promise.all(symbols.map((symbol) => options.tencent.days(symbol)))
-    const rows = symbols.flatMap((symbol, index) => intradayRows(symbol, fetched[index]))
-    if (rows.length === 0) throw new UpstreamError('腾讯分时没有一个交易日有数据', 'format_changed')
+    const parts = symbols.map((symbol, index) => ({
+      ref: refOf(symbol),
+      day: fetched[index].days.find((day) => day.points.length > 0)?.date ?? null,
+      rows: intradayRows(symbol, fetched[index]),
+    }))
+    if (parts.every((part) => part.rows.length === 0))
+      throw new UpstreamError('腾讯分时没有一个交易日有数据', 'format_changed')
+    // 每个品种都要有、而且是同一个交易日的（#1804 审查）：缺一只或混了别的日子，看板会把沪市一家的成交额当成两市的、把两天的线画在一起。
+    const missing = parts.filter((part) => part.rows.length === 0).map((part) => part.ref)
+    if (missing.length > 0) throw new UpstreamError(`腾讯分时没有 ${missing.join('、')} 的数据，不拼残缺的表`)
+    const latestDay = parts.map((part) => part.day!).reduce((a, b) => (a > b ? a : b))
+    const stale = parts.filter((part) => part.day !== latestDay)
+    if (stale.length > 0)
+      throw new UpstreamError(
+        `腾讯分时 ${stale.map((part) => `${part.ref}（${part.day}）`).join('、')} 最近一天不是 ${latestDay}，不拼两天的表`,
+      )
+    const rows = parts.flatMap((part) => part.rows)
     const latest = Math.max(...rows.map((row) => row.time as number))
     const asOf = Math.min(latest, now())
     return { dataset: CN_INTRADAY.id, asOf, availableAt: now(), source: { provider: 'tencent', fallback: false }, rows }

@@ -33,6 +33,10 @@ import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/w
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { EASTMONEY_TOPIC_URL, EM_PUSH_TOKEN, closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
 import { beijingDate } from './periods.ts'
+import { createTableCache } from './table-cache.ts'
+
+/** cn.breadth 声明的刷新间隔；也是同一张涨跌分布在服务里共用多久（理由同 pools.ts 的 createPools）。 */
+const BREADTH_REFRESH_SECONDS = 60
 
 /** 板块列表（stock-sdk core/constants.ts 的 EM_CLIST_URL；它的板块列表用 17.push2 / 79.push2，同一个接口）。 */
 export const EASTMONEY_CLIST_URL = 'https://push2.eastmoney.com/api/qt/clist/get'
@@ -185,7 +189,7 @@ export const boardsSpecs = (): DatasetSpec[] => [
     },
   }),
   describeDataset(CN_BREADTH, {
-    refresh: { kind: 'interval', seconds: 60 },
+    refresh: { kind: 'interval', seconds: BREADTH_REFRESH_SECONDS },
     origin: {
       provider: 'eastmoney',
       official: false,
@@ -214,6 +218,32 @@ export function createBoards(providers: BoardsProviders, options: BoardsOptions 
   const ulistUrl = options.ulistUrl ?? EASTMONEY_ULIST_URL
   const get = <T>(provider: Provider, url: string, parse: (payload: unknown) => T, signal?: AbortSignal) =>
     provider.request(url, (body) => parse(decodeJson(body)), { signal, headers: HEADERS })
+  // 涨跌分布在一个刷新间隔里共用一次（#1801）：2026-11-12 真上游下开「综合看盘」，市场广度与情绪格同时取了 7 次，每次都占 push2ex 一个请求。
+  // 不传调用方的取消，理由同 pools.ts。
+  const shared = createTableCache(now)
+
+  async function fetchBreadth(date: string): Promise<DatasetTable> {
+    const query = new URLSearchParams({ ut: EM_PUSH_TOKEN, dpt: 'wz.ztzt' })
+    const fenbu = await get(providers.topic, `${topicUrl}/getTopicZDFenBu?${query.toString()}`, (payload) =>
+      parseFenbu(date, payload),
+    )
+    if (fenbu.kind === 'otherDay')
+      throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，今天的还没有`)
+    const counts = await get(
+      providers.quote,
+      `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
+      parseUlist,
+    )
+    // 同涨停四池：收盘后描述的是那天 15:00，盘中是此刻。
+    const asOf = Math.min(now(), closeOf(date))
+    return {
+      dataset: CN_BREADTH.id,
+      asOf,
+      availableAt: asOf,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: [{ date, ...fenbu.bins, ...counts }],
+    }
+  }
 
   return {
     /** 一种板块的全部行情。翻页照 stock-sdk：先取第一页知道总数，空页就停。 */
@@ -253,37 +283,14 @@ export function createBoards(providers: BoardsProviders, options: BoardsOptions 
     },
 
     /** 今天此刻的涨跌分布。别的日子上游没有：没到的回 not_ready，过去的回 source_unsupported。 */
-    async breadth(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
+    async breadth(requested: string | undefined): Promise<DatasetTable> {
       const today = beijingDate(now())
       if (requested !== undefined && requested > today)
         throw new PoolUnavailableError('not_ready', `${requested} 还没到，没有这一天的数据`)
       if (requested !== undefined && requested < today)
         throw new PoolUnavailableError('source_unsupported', `东方财富的涨跌分布只有当天的，没有 ${requested} 的`)
       const date = tradeDate(today, now())
-      const query = new URLSearchParams({ ut: EM_PUSH_TOKEN, dpt: 'wz.ztzt' })
-      const fenbu = await get(
-        providers.topic,
-        `${topicUrl}/getTopicZDFenBu?${query.toString()}`,
-        (payload) => parseFenbu(date, payload),
-        signal,
-      )
-      if (fenbu.kind === 'otherDay')
-        throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，今天的还没有`)
-      const counts = await get(
-        providers.quote,
-        `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
-        parseUlist,
-        signal,
-      )
-      // 同涨停四池：收盘后描述的是那天 15:00，盘中是此刻。
-      const asOf = Math.min(now(), closeOf(date))
-      return {
-        dataset: CN_BREADTH.id,
-        asOf,
-        availableAt: asOf,
-        source: { provider: 'eastmoney', fallback: false },
-        rows: [{ date, ...fenbu.bins, ...counts }],
-      }
+      return shared(`breadth/${date}`, BREADTH_REFRESH_SECONDS * 1000, () => fetchBreadth(date))
     },
   }
 }

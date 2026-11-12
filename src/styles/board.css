@@ -52,7 +52,8 @@
 .kc-board-dept::before {
   content: '/';
   margin-right: var(--space-3);
-  color: var(--ink-400);
+  /* 斜线是字，照 #473 不用 ink-400（对底不到 4.5:1），用 ink-300。 */
+  color: var(--ink-300);
 }
 /* 单名：反白的条（浅底深字，照原文 §7 的 reversed information bar），右上切一个小角。 */
 .kc-board-title {
@@ -751,6 +752,13 @@
   gap: 6px;
   height: 22px;
   padding: 0 6px;
+}
+/* 带第二行说明的（涨停原因）两行高。上一条跟 analysis.css 的 `.kc-an-feed > li.has-detail` 一样具体，谁赢看样式表的先后；
+   #1802 在 main.tsx 里早引入稿件库后，先后变了、两行被压成一行，所以这里写明。 */
+.kc-board .kc-an-feed > li.has-detail {
+  grid-template-rows: 22px 18px;
+  height: 44px;
+  row-gap: 0;
 }
 /* 格子窄（不到 420px，就是 1600 宽屏上 10 列的榜单格）：表格里的小条不画、只留数字，第五列起收掉；
    居中条列表不带涨跌家数。放大这一格就都回来。 */

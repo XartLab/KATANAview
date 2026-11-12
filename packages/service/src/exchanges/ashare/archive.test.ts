@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { isBackground } from '../../priority.ts'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
 import { AUCTION_KEY, recentTradingDays, startDailyArchive } from './daily.ts'
@@ -110,6 +111,7 @@ describe('定时存档', () => {
     const archive = createArchive({ now: () => utc('2026-10-22T03:00:00') })
     await archive.write('2026-10-21', 'cn.limitUp', table('cn.limitUp', '2026-10-21'))
     const asked: string[] = []
+    const background: boolean[] = []
     const { clock, tick } = manualClock(utc('2026-10-22T03:00:00'))
     startDailyArchive({
       clock,
@@ -118,12 +120,18 @@ describe('定时存档', () => {
         {
           key: 'cn.limitUp',
           load: (date) =>
-            archive.through('cn.limitUp', date, async () => (asked.push(date), table('cn.limitUp', date))),
+            archive.through('cn.limitUp', date, async () => {
+              asked.push(date)
+              background.push(isBackground())
+              return table('cn.limitUp', date)
+            }),
         },
       ],
     })
     await settle()
     expect(asked).toEqual(recentTradingDays('2026-10-22').filter((day) => day !== '2026-10-21' && day !== '2026-10-22'))
+    // 存档的请求都是后台请求（#1801）：各上游的请求口让用户正在看的格子先走。
+    expect(background).toEqual(asked.map(() => true))
     tick()
     await settle()
     expect(asked).toHaveLength(recentTradingDays('2026-10-22').length - 2)

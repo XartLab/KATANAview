@@ -229,32 +229,54 @@ test('ashare-first-screen: 从模板新建「综合看盘」，复盘吧看盘�
   expect(await lastY(0)).toBeLessThan(await lastY(1))
   await tile('分时').getByRole('tab', { name: 'A 股指数' }).click()
   await expect(tile('A 股指数')).toBeVisible()
-  // 没验证的（涨跌家数、涨停炸板跌停、情绪、连板梯队、异动）：假上游只给固定某一天的涨停池与涨跌分布、不给异动接口，
-  // 在整个应用里（服务按真实的今天取）出不了数，这里只断言它们在、没有报「没有数据集」。连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
+  // 连板梯队、炸板、跌停、涨速（#1801）：这几格和状态条、情绪格同时取同一组涨停池，服务里共用一次；原先在真上游下排在十几次重复请求后面，
+  // 96 秒还没轮到。假上游：涨停 600519（2 板）、300750（首板），昨日涨停 920992（1 板，今天没接上），炸板 688981，跌停 000004。
+  // 组名带档位：原先 Lingui 把模板里的 {value} 吃掉，每组都叫「板」。
+  const ladder = tile('连板梯队')
+  await expect(ladder.locator('.kc-an-group-title')).toHaveText(['2板', '1板'], { timeout: 30_000 })
+  await expect(ladder.getByText('Fake 600519')).toBeVisible()
+  await expect(ladder.getByText('Fake 300750')).toBeVisible()
+  const brokenRows = tile('炸板').locator('tbody tr')
+  await expect(brokenRows).toHaveCount(1, { timeout: 30_000 })
+  await expect(brokenRows.first().locator('td').first()).toHaveText('Fake 688981')
+  const downRows = tile('跌停').locator('tbody tr')
+  await expect(downRows).toHaveCount(1, { timeout: 30_000 })
+  await expect(downRows.first().locator('td').first()).toHaveText('*ST Fake 000004')
+  // 涨速 = 火箭发射 + 快速反弹，新的在上面；假上游照真上游带了一条深市 B 股（200488），A 股的数据集跳过它，原先一条 B 股就让整张表报格式变了。
+  const speedUp = tile('涨速').locator('.kc-an-feed > li')
+  await expect(speedUp.locator('.kc-an-feed-name')).toHaveText(['Fake 600519', 'Fake 300750'], { timeout: 30_000 })
+  await expect(speedUp.locator('.kc-an-feed-type')).toHaveText(['火箭发射', '快速反弹'])
+  await tile('涨速').getByRole('tab', { name: '跌速' }).click()
+  const speedDown = tile('跌速').locator('.kc-an-feed > li')
+  await expect(speedDown.locator('.kc-an-feed-name')).toHaveText(['Fake 688981', '*ST Fake 000004'], {
+    timeout: 30_000,
+  })
+  await tile('跌速').getByRole('tab', { name: '涨速' }).click()
+  // 没验证的（涨跌家数、情绪）：家数的接口在这个用例里失败（见开头）。连真的东方财富时出不出数，要用户在自己电脑上看（未验证）。
   if (process.env.ASHARE_SCREEN_SHOT) await page.screenshot({ path: process.env.ASHARE_SCREEN_SHOT })
 
   // 一张看板只有一种空态（#1801）：取不到数的格，正文藏起来，格子正中一块铭牌「未接到数据」、原因、数据集编号。
-  // 连板梯队：假上游的涨停池是固定某一天的，服务按今天取，返回为空或报错（看跑测试的钟点），两种都是这块铭牌。
+  // 市场广度：涨平跌家数的接口在这个用例里失败（见开头），整格取不到数，盖这块铭牌（连板梯队 #1801 修好后有数了，不再拿它当空格）。
   // 断言用户看得到它：有大小、在格子里、在它的中点上取到的就是它（没被别的东西盖住），正文的表确实藏了。
-  const ladder = tile('连板梯队')
-  const plate = ladder.locator('.kc-board-idle-plate')
+  const idle = tile('市场广度')
+  const plate = idle.locator('.kc-board-idle-plate')
   await expect(plate).toBeVisible({ timeout: 30_000 })
   await expect(plate.locator('b')).toHaveText('未接到数据')
   await expect(plate.locator('.kc-board-idle-reason')).toHaveText(/^(返回为空|报错：.+|取数中|超时：10 秒没有回应)$/)
   await expect(plate.locator('code')).toHaveText(/^cn\./)
   await expect(plate).toHaveCSS('opacity', '1')
   const plateBox = (await plate.boundingBox())!
-  const ladderBox = (await ladder.boundingBox())!
+  const idleBox = (await idle.boundingBox())!
   expect(plateBox.width).toBeGreaterThan(80)
   expect(plateBox.height).toBeGreaterThan(30)
-  expect(plateBox.x).toBeGreaterThan(ladderBox.x)
-  expect(plateBox.x + plateBox.width).toBeLessThan(ladderBox.x + ladderBox.width)
+  expect(plateBox.x).toBeGreaterThan(idleBox.x)
+  expect(plateBox.x + plateBox.width).toBeLessThan(idleBox.x + idleBox.width)
   const onTop = await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.closest('.kc-board-idle-plate') !== null,
     { x: plateBox.x + plateBox.width / 2, y: plateBox.y + plateBox.height / 2 },
   )
   expect(onTop).toBe(true)
-  await expect(ladder.locator('.kc-an')).toHaveCSS('visibility', 'hidden')
+  await expect(idle.locator('.kc-an')).toHaveCSS('visibility', 'hidden')
   // 取到数的格不盖铭牌。
   await expect(tile('A 股指数').locator('.kc-board-idle-plate')).toHaveCount(0)
   // 文头的交易日是真的日子（A 股数据的 asOf 按上海时区折成日期），不写「最近交易日」这类字。

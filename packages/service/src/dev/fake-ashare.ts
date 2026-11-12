@@ -129,6 +129,25 @@ export function fakePackage(ymd: string, without: readonly string[] = []): Uint8
   return zipSync(files)
 }
 
+/**
+ * 东方财富全市场盘口异动（push2ex 的 getAllStockChanges）：按请求的类型码（type，逗号分隔）筛几条写死的异动，字段照 changes.ts 文件头
+ * （tm 是 HHMMSS，i 是逗号分隔的相关信息，异动类是「不明的数、价格、涨跌幅（比例）」）。照真上游带一条深市 B 股（200488），A 股的数据集要跳过它。
+ * 只有一页：服务按「这一页不满」停止翻页。
+ */
+function fakeChanges(query: URLSearchParams): unknown {
+  const all = [
+    { tm: 101500, c: '600519', m: 1, n: 'Fake 600519', t: 8201, i: '0.031000,1701.00,0.031000' },
+    { tm: 100200, c: '300750', m: 0, n: 'Fake 300750', t: 8202, i: '0.012000,252.00,0.012000' },
+    { tm: 100000, c: '200488', m: 0, n: 'Fake B 200488', t: 8201, i: '0.040000,2.60,0.040000' },
+    { tm: 103000, c: '000004', m: 0, n: '*ST Fake 000004', t: 8204, i: '-0.021000,7.44,-0.021000' },
+    { tm: 104500, c: '688981', m: 1, n: 'Fake 688981', t: 8203, i: '-0.035000,82.00,-0.035000' },
+  ]
+  const types = new Set((query.get('type') ?? '').split(',').map(Number))
+  const rows = all.filter((row) => types.has(row.t))
+  if (Number(query.get('pageindex') ?? 0) > 0 || rows.length === 0) return { rc: 0, data: null }
+  return { rc: 0, data: { tc: rows.length, allstock: rows } }
+}
+
 /** publishAt：当天的盘后包北京时间几点（分钟）发布，默认 17:00。 */
 /**
  * 东方财富涨停四池（push2ex）的一天：几只假证券各放进一个池，字段照 #447 调研笔记第 3 节（价格 × 1000，时间 HHMMSS），数是写死的，不是行情；名字用英文占位（新代码不写中文字面量，决策记录 0034）。
@@ -723,6 +742,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       return send(response, 200, { rc: 0, data: diff.length ? { total: all.length, diff } : null })
     }
     if (upstream === 'emulist') return send(response, 200, { rc: 0, data: { total: 3, diff: FAKE_ULIST } })
+    if (upstream === 'emtopic' && url.pathname === '/emtopic/getAllStockChanges')
+      return send(response, 200, fakeChanges(url.searchParams))
     if (upstream === 'emtopic') {
       // 照上游：请求的日子没有池子（非交易日、还没到）时回最近一个交易日的，qdate 写那一天。
       const asked = url.searchParams.get('date') ?? ''

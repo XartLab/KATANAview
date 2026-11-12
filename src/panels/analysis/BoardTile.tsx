@@ -51,7 +51,7 @@ export function BoardTile({
   const [raw, setRaw] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
   const name = boardToolName(tool)
-  // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
+  // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」，也不盖「未接到数据」的铭牌（稿件格自己写空态）。
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
   const pending = BUILT_IN_TOOLS.find((item) => item.id === tool)?.pending === true
   const mine = useSelector(usePanelHost().store, (state) => state.prefs.myTools)
