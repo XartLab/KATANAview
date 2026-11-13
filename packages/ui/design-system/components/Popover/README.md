@@ -39,6 +39,15 @@ Radix 没有悬停打开，这个钩子补上：返回 open、setOpen 与挂在�
 | `openDelay` | `number` | — | 停在触发器上多少毫秒后开。 |
 | `closeDelay` | `number` | — | 离开触发器与弹层多少毫秒后收。 |
 
+## States
+
+- 收起；打开后焦点落进去，Esc 收起并还回焦点。
+- 三种皮肤：panel、menu、bare。
+
+## Don't
+
+- 不要在弹层里再开弹层。
+
 ## Composition
 
 ```

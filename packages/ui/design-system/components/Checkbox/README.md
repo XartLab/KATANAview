@@ -16,6 +16,14 @@
 | `disabled` | `boolean` | — | 灰掉，不响应。 |
 | `aria-invalid` | `boolean` | — | 为真时框边变红。 |
 
+## States
+
+- 未勾、已勾、禁用、禁用已勾、错误（aria-invalid）。
+
+## Don't
+
+- 不要让勾选框单独承载状态而不带文字。
+
 ## Composition
 
 ```

@@ -175,6 +175,13 @@ body {
   color: var(--ink-100);
   font: var(--text-caption) var(--font-mono);
 }
+.gal-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1.6;
+}
 .gal-keys th {
   width: 220px;
   font-weight: 400;

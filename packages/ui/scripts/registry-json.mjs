@@ -24,6 +24,7 @@ const INTERNAL = {
   cn: 'clsx 加 tailwind-merge，认得 k-text-* 字号档。',
   focus: '各控件共用的焦点环类名。',
   motion: '三条弹簧参数（snappy、gentle、settle），给 motion/react 用。',
+  overlay: '浮层内容的 Portal 包装：平时挂到 body，包在 InlineOverlays 里时原地渲染（静态预览用）。',
   'hover-open': '悬停打开弹层、延迟关闭的钩子。',
   'menu-any': '同一份菜单内容既能下拉又能右键时，按种类挑对应的零件。',
   'menu-kind': '告诉菜单零件自己在哪一种菜单里的上下文。',
@@ -64,8 +65,8 @@ function collectItems() {
     ],
     { fileType: 'registry:file', extraDependencies: [`tailwindcss@${pkg.dependencies.tailwindcss}`] },
   )
-  for (const f of listDir('src/lib').filter((f) => f.endsWith('.ts') && !/\.test\./.test(f))) {
-    const name = f.replace(/\.ts$/, '')
+  for (const f of listDir('src/lib').filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))) {
+    const name = f.replace(/\.tsx?$/, '')
     add(name, 'registry:lib', [`src/lib/${f}`, ...(name === 'motion' ? ['src/tokens/motion.tokens.json'] : [])])
   }
   byFile('src/primitives', 'registry:ui')

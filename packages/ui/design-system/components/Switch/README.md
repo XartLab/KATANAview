@@ -15,6 +15,14 @@
 | `onCheckedChange` | `(checked: boolean) => void` | — | 拨了一下。 |
 | `disabled` | `boolean` | — | 灰掉，不响应。 |
 
+## States
+
+- 关、开、禁用关、禁用开。
+
+## Don't
+
+- 不要用开关做「提交」这类一次性动作。
+
 ## Composition
 
 ```

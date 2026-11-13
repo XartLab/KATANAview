@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { DEMOS } from '../gallery/demos'
+import { InlineOverlays } from '../src/index'
+import { DEMOS, OPEN_DEMOS } from '../gallery/demos'
 import { GROUPS, PAGES, type DocPage, type PropTable } from '../gallery/registry'
 
 // 设计系统包（packages/ui/design-system/）每个件的说明与静态预览：全部读文档站的页数据（gallery/registry.ts 的 PAGES）与页上的预览（gallery/demos.tsx 的 DEMOS），
@@ -22,6 +24,8 @@ export const cardGroup = (page: DocPage): string => {
   if (!group) throw new Error(`${page.id} 的分组 ${page.group} 不在 GROUPS 里`)
   return folderName(group.id)
 }
+
+const list = (items: readonly string[]): string => items.map((item) => `- ${item}`).join('\n')
 
 const propsMarkdown = (table: PropTable): string => {
   const head = `### ${table.part}\n${table.note ? `\n${table.note}\n` : ''}`
@@ -45,6 +49,14 @@ ${page.summary}
 ## Provide
 
 ${page.props.map(propsMarkdown).join('\n')}
+## States
+
+${list(page.states)}
+
+## Don't
+
+${list(page.donts)}
+
 ## Composition
 
 \`\`\`
@@ -64,9 +76,21 @@ const bodyStyle = [
   'gap:var(--space-3)',
 ].join(';')
 
+/** 浮层的「打开的样子」：内容不进 Portal，原地渲染在 .ds-open 里（版面类在 gallery/preview.css）。 */
+function OpenSection({ open: { Demo, height } }: { open: { Demo: ComponentType; height: number } }) {
+  return (
+    <InlineOverlays>
+      <div className="ds-open" style={{ minHeight: height }}>
+        <Demo />
+      </div>
+    </InlineOverlays>
+  )
+}
+
 /** 一个件的预览页（不含第 1、2 行的标记与许可证头，由 ds-build.mjs 加）。 */
 export function renderPreviewBody(page: DocPage): string {
   const Demo = DEMOS[page.id]
+  const open = OPEN_DEMOS[page.id]
   if (!Demo) throw new Error(`${page.id} 没有预览（gallery/demos.tsx）`)
   return [
     '<!doctype html>',
@@ -74,6 +98,7 @@ export function renderPreviewBody(page: DocPage): string {
     `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${folderName(page.id)}</title></head>`,
     `<body style="${bodyStyle}">`,
     renderToStaticMarkup(<Demo />),
+    open ? renderToStaticMarkup(<OpenSection open={open} />) : '',
     '</body>',
     '</html>',
     '',

@@ -156,6 +156,19 @@
       ]
     },
     {
+      "name": "overlay",
+      "type": "registry:lib",
+      "title": "Overlay",
+      "description": "浮层内容的 Portal 包装：平时挂到 body，包在 InlineOverlays 里时原地渲染（静态预览用）。",
+      "files": [
+        {
+          "path": "src/lib/overlay.tsx",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/overlay.tsx"
+        }
+      ]
+    },
+    {
       "name": "accordion",
       "type": "registry:ui",
       "title": "Accordion",
@@ -228,7 +241,8 @@
       "registryDependencies": [
         "@katana/cn",
         "@katana/menu-kind",
-        "@katana/menu-parts"
+        "@katana/menu-parts",
+        "@katana/overlay"
       ],
       "files": [
         {
@@ -249,7 +263,8 @@
       ],
       "registryDependencies": [
         "@katana/button",
-        "@katana/cn"
+        "@katana/cn",
+        "@katana/overlay"
       ],
       "files": [
         {
@@ -270,7 +285,8 @@
       "registryDependencies": [
         "@katana/cn",
         "@katana/menu-kind",
-        "@katana/menu-parts"
+        "@katana/menu-parts",
+        "@katana/overlay"
       ],
       "files": [
         {
@@ -361,7 +377,8 @@
       ],
       "registryDependencies": [
         "@katana/cn",
-        "@katana/menu-parts"
+        "@katana/menu-parts",
+        "@katana/overlay"
       ],
       "files": [
         {
@@ -383,7 +400,8 @@
       ],
       "registryDependencies": [
         "@katana/cn",
-        "@katana/focus"
+        "@katana/focus",
+        "@katana/overlay"
       ],
       "files": [
         {
@@ -486,7 +504,8 @@
         "radix-ui@1.8.1"
       ],
       "registryDependencies": [
-        "@katana/cn"
+        "@katana/cn",
+        "@katana/overlay"
       ],
       "files": [
         {

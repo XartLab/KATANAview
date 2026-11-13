@@ -41,6 +41,17 @@ Suspense 的写法：等的是 React.lazy 或 use() 的 promise；属性同 Load
 | `texts` | `LoadingTexts` | — | 文字。 |
 | `rows / measured / fill` | `number / boolean / boolean` | — | 骨架行数；行数是否量出来的；是否撑满。 |
 
+## States
+
+- 500ms 内：什么也不画。
+- 超过 500ms：点阵骨架；2s：说「仍在加载」；10s：琥珀条加重试。
+- 数据到了：骨架出过的内容用 2px 模糊揭示，没出过的直接出现。
+
+## Don't
+
+- 不要脉冲、不要转圈。
+- 表头与外框已知时保留，骨架只占内容区。
+
 ## Composition
 
 ```

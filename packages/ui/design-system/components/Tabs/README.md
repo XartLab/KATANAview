@@ -39,6 +39,15 @@
 | --- | --- | --- | --- |
 | `value` | `string` | — | 对应 TabsTrigger 的 value。 |
 
+## States
+
+- 选中、未选、禁用页签。
+- 默认与 line 两种样式。
+
+## Don't
+
+- 页签名保持短，一行放得下。
+
 ## Composition
 
 ```

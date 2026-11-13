@@ -6,6 +6,7 @@ import { ChevronDown } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../lib/cn'
+import { OverlayPortal } from '../lib/overlay'
 import { focusRing } from '../lib/focus'
 
 // 下拉：照 OpenMarket combo-box（2026-10-05 实测）。
@@ -55,7 +56,7 @@ function SelectTrigger({ className, children, ...props }: ComponentProps<typeof 
 // 列表贴在触发器下面（popper 定位，sideOffset 2），不是 Radix 默认的「盖住当前项」：改前 Base UI 也是 alignItemWithTrigger=false。
 function SelectContent({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
   return (
-    <SelectPrimitive.Portal>
+    <OverlayPortal portal={SelectPrimitive.Portal}>
       <SelectPrimitive.Content
         data-slot="select-content"
         position="popper"
@@ -69,7 +70,7 @@ function SelectContent({ className, children, ...props }: ComponentProps<typeof 
       >
         <SelectPrimitive.Viewport>{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
+    </OverlayPortal>
   )
 }
 
