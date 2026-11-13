@@ -246,6 +246,10 @@ describe('帧与索引', () => {
     expect(() => decodeFrame('ohlcv-1m', frame.subarray(INDEX_FRAME_LEN), index)).toThrow(/row count/)
   })
 
+  it('0 行的覆盖帧（只有索引帧、数据帧是空的）解出 0 行，不去解压空字节', () => {
+    expect(decodeOf([]).rows).toBe(0)
+  })
+
   it('周期表没被改动：1 分钟线是 60 秒', () => {
     expect(OHLCV_INTERVAL_NS['ohlcv-1m']).toBe(60_000_000_000n)
   })
