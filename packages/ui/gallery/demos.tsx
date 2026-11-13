@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ComponentType } from 'react'
+import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
+import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { AccordionDemo, TabsDemo } from './pages/layout'
 import { ContextMenuDemo, DialogDemo, DropdownMenuDemo, PopoverDemo, TooltipDemo } from './pages/overlays'
 import {
@@ -30,4 +32,13 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'context-menu': ContextMenuDemo,
   tabs: TabsDemo,
   accordion: AccordionDemo,
+  led: LedDemo,
+  lcd: LcdDemo,
+  'dot-matrix': DotMatrixDemo,
+  'rolling-text': RollingTextDemo,
+  badge: BadgeDemo,
+  kbd: KbdDemo,
+  'number-input': NumberInputDemo,
+  'date-time-input': DateTimeInputDemo,
+  skeleton: SkeletonDemo,
 }

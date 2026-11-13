@@ -699,6 +699,294 @@ export const PAGES: readonly DocPage[] = [
       ['Home / End', '跳到首、末标题'],
     ],
   },
+  {
+    id: 'led',
+    group: 'readouts',
+    title: 'Led 状态灯',
+    summary: '8px 的 StatusLED：默认熄灭，只表达真实状态；必须配文字或读屏名，不单靠颜色说话。',
+    exports: ['Led', 'LINK_GROUPS'],
+    props: [
+      {
+        part: 'Led',
+        note: '一个 role=img 的 span，名字是 label。',
+        rows: [
+          {
+            name: 'state',
+            type: "'off' | 'on' | 'ok' | 'warn' | 'danger'",
+            default: "'off'",
+            desc: 'on 是橙色发光，ok / warn / danger 是绿、琥珀、红。',
+          },
+          {
+            name: 'group',
+            type: "'A' | 'B' | 'C' | 'D' | null",
+            desc: '联动组：同组的面板跟着同一个品种走；给了就用组的颜色，盖过 state。',
+          },
+          { name: 'hollow', type: 'boolean', desc: '空心：透明底加 1px 边，不发光。' },
+          {
+            name: 'bare',
+            type: 'boolean',
+            desc: '旁边没有写出状态的文字时给：熄灭态画一圈 3:1 的环，不靠几乎看不见的暗点（WCAG 1.4.11）。',
+          },
+          { name: 'small', type: 'boolean', desc: '6px 的小灯，药丸这样的行内小件里用。' },
+          { name: 'label', type: 'string', desc: '读屏名（必填）。' },
+        ],
+      },
+      {
+        part: 'LINK_GROUPS',
+        note: '联动组名的列表 A、B、C、D；组的颜色是 token link-a 到 link-d。',
+        rows: [],
+      },
+    ],
+    composition: 'Led',
+    keys: [],
+  },
+  {
+    id: 'lcd',
+    group: 'readouts',
+    title: 'Lcd 读数窗',
+    summary: '点阵小标签在上、LCD 数字在中、一行灰色小字在下的读数窗；没有数据显示「—」。',
+    exports: ['Lcd'],
+    props: [
+      {
+        part: 'Lcd',
+        rows: [
+          { name: 'label', type: 'string', desc: '点阵小标签。' },
+          { name: 'value', type: 'string | null', desc: '读数；没有数据传 null，显示「—」。' },
+          {
+            name: 'tone',
+            type: "'neutral' | 'up' | 'down' | 'accent' | 'warn'",
+            default: "'neutral'",
+            desc: '数值颜色：中性、涨、跌、当前关注（橙）、警告（琥珀）。',
+          },
+          { name: 'note', type: 'string', desc: '数字下面一行 10px 小字（单位、口径）；不放第二个数值。' },
+          { name: 'inline', type: 'boolean', desc: '标签与数字排成一行。' },
+          { name: 'fill', type: 'boolean', desc: '撑满所在的格子（KPI 行里每格一个）；默认按内容收缩。' },
+        ],
+      },
+    ],
+    composition: 'Lcd',
+    keys: [],
+  },
+  {
+    id: 'dot-matrix',
+    group: 'readouts',
+    title: 'DotMatrix 点阵纹理',
+    summary: '4px 实、2px 空的方点，铺满一个面：本系统图表的签名，回撤面用它而不用实色。',
+    exports: ['DotMatrix', 'DOT_PITCH', 'DOT_SIZE'],
+    props: [
+      {
+        part: 'DotMatrix',
+        note: '返回一个 SVG pattern，放进 <svg><defs>，用 fill="url(#id)" 引用。',
+        rows: [
+          { name: 'id', type: 'string', desc: 'pattern 的 id；同一页面里每张图要不同。' },
+          { name: 'color', type: 'string', default: "'var(--seq-300)'", desc: '点的填充色。' },
+        ],
+      },
+      {
+        part: 'DOT_SIZE / DOT_PITCH',
+        note: '点的边长 4 与点距 6（像素），给要自己算对齐的图表用。',
+        rows: [],
+      },
+    ],
+    composition: 'svg\n  defs\n    DotMatrix\n  rect (fill="url(#id)")',
+    keys: [],
+  },
+  {
+    id: 'rolling-text',
+    group: 'readouts',
+    title: 'RollingText 滚动数字',
+    summary: '数字逐位滚动：变了的那几位旧字滚出、新字滚入，涨往上、跌往下，整串闪一下涨色或跌色。',
+    exports: ['RollingText', 'rollSlots'],
+    props: [
+      {
+        part: 'RollingText',
+        note: '旧字只在样式里画，不进文本：复制、读屏拿到的只有当前的完整数字。',
+        rows: [
+          { name: 'text', type: 'string', desc: '要显示的整串数字（含千分位、小数点）。' },
+          { name: 'value', type: 'number', desc: '同一个数的数值，用来判断涨跌方向。' },
+          {
+            name: 'animate',
+            type: 'boolean',
+            desc: 'false 时直接换字不滚（十字线在看历史）；位数变了、距上次滚动不到 1 秒也直接换。',
+          },
+        ],
+      },
+      {
+        part: 'rollSlots',
+        note: '纯函数 (text, from, rolling)：每一位的当前字，和滚出去的旧字。',
+        rows: [],
+      },
+    ],
+    composition: 'RollingText',
+    keys: [],
+  },
+  {
+    id: 'badge',
+    group: 'readouts',
+    title: 'BadgeGroup 上标徽标',
+    summary: '品种名后的上标小字（板块、风险标记）：次要文字色，不抢品种名；悬停写全称。',
+    exports: ['BadgeGroup'],
+    props: [
+      {
+        part: 'BadgeGroup',
+        note: '没有徽标时什么都不画。每个徽标是一个 role=img，名字是全称，读屏读「科创板：涨跌幅 20%」。',
+        rows: [
+          {
+            name: 'items',
+            type: '{ id: string; label: string; text: string }[]',
+            desc: 'label 是上标上的字（单字），text 是全称（读屏名与悬停提示）。',
+          },
+        ],
+      },
+    ],
+    composition: 'BadgeGroup',
+    keys: [],
+  },
+  {
+    id: 'kbd',
+    group: 'readouts',
+    title: 'Kbd 快捷键方块',
+    summary: '把一个快捷键组合画成一串小方块：20 高、圆角 4、6% 白底 12% 白边。',
+    exports: ['Kbd'],
+    props: [
+      {
+        part: 'Kbd',
+        note: '怎么把「Mod+Shift+H」拆成块、Mod 在这个平台叫什么，是调用方的事。',
+        rows: [
+          { name: 'parts', type: 'readonly string[]', desc: '每一块上的字。' },
+          { name: 'label', type: 'string', desc: '读屏读的整串（必填）。' },
+        ],
+      },
+    ],
+    composition: 'Kbd',
+    keys: [],
+  },
+  {
+    id: 'number-input',
+    group: 'forms',
+    title: 'NumberInput 数字框',
+    summary: '一个框：值加可选的单位后缀，没有 −/+ 按钮；打字、方向键、按住左右拖三种改法。',
+    exports: ['NumberInput'],
+    props: [
+      {
+        part: 'NumberInput',
+        note: '角色是 spinbutton，带当前值与范围；只在值合法时回调，回调的值一定在 min / max 之内。',
+        rows: [
+          { name: 'value', type: 'number', desc: '当前值。' },
+          { name: 'onValue', type: '(value: number) => void', desc: '值变了。空串、非数字不回调。' },
+          { name: 'unit', type: 'string', desc: '单位后缀；给了读屏读「值 + 单位」。' },
+          { name: 'min / max', type: 'number', desc: '范围；越界夹进去。' },
+          { name: 'step', type: 'number', default: '1', desc: '步长。' },
+          { name: 'size', type: "'sm'", desc: '26 高；默认 30 高。' },
+          { name: 'width', type: 'number', default: '96', desc: '框宽（像素）。' },
+          { name: 'label', type: 'string', desc: '读屏名。' },
+          { name: 'invalid', type: 'boolean', desc: '红边。' },
+          { name: 'disabled', type: 'boolean', desc: '灰掉：不能打字、不能拖、方向键不动它。' },
+          {
+            name: 'autoValue / autoText',
+            type: 'number / string',
+            desc: '哨兵值：值等于 autoValue 又没在打字时，框里写 autoText，不把内部的数露给用户。',
+          },
+        ],
+      },
+    ],
+    composition: 'NumberInput\n  input[role=spinbutton]\n  span.k-unit（有 unit 时）',
+    keys: [
+      ['↑ ↓', '按步长加减；Shift 十档，Alt 精调'],
+      ['PageUp / PageDown', '十档'],
+      ['Ctrl + Home / End', '跳到 min / max'],
+      ['Enter / Esc', '放弃正在打的字'],
+      ['拖动', '按住左右拖：向右变大；Shift 粗调、Alt 精调'],
+    ],
+  },
+  {
+    id: 'date-time-input',
+    group: 'forms',
+    title: 'DateTimeInput 日期时间框',
+    summary: '可以逐段打字的「年-月-日」与「时:分」，日期框右边的日历按钮打开日历；不随浏览器语言变格式。',
+    exports: ['DateTimeInput'],
+    props: [
+      {
+        part: 'DateTimeInput',
+        note: '值一律是字符串（日期 YYYY-MM-DD，时刻 HH:mm 或 HH:mm:ss，空串是没填完）；按哪个时区解读由调用方定。',
+        rows: [
+          { name: 'label', type: 'string', desc: '字段名，拼进读屏名。' },
+          { name: 'date / onDate', type: 'string / (value: string) => void', desc: '日期。' },
+          { name: 'time / onTime', type: 'string / (value: string) => void', desc: '时刻；不给 onTime 就只有日期。' },
+          { name: 'seconds', type: 'boolean', default: 'false', desc: '时刻带秒。' },
+          {
+            name: 'min / max',
+            type: 'string',
+            desc: '能选的最早、最晚日期；范围外的日子灰着点不了，打进去的标成不合法。',
+          },
+          { name: 'size', type: "'sm'", desc: '26 高。' },
+          { name: 'labels', type: 'DateTimeLabels', desc: '读屏名与按钮名（包里不带文字，调用方按界面语言给）。' },
+          { name: 'locale', type: 'string', desc: '给 react-aria 的语言：zh-CN 或 en-CA，都是年-月-日的顺序。' },
+          { name: 'autoFocus / className', type: 'boolean / string', desc: '照原生。' },
+        ],
+      },
+    ],
+    composition: 'DateTimeInput\n  DateField（年 月 日各一段）\n  Popover\n    Calendar\n  TimeField（时 分 [秒]）',
+    keys: [
+      ['0–9', '在当前段打字，满了跳到下一段'],
+      ['← →', '在段之间走'],
+      ['↑ ↓', '当前段加减'],
+      ['Backspace', '清空当前段'],
+      ['Enter（日历按钮上）', '打开日历；日历里方向键选日'],
+    ],
+  },
+  {
+    id: 'skeleton',
+    group: 'feedback',
+    title: 'Skeleton 加载骨架',
+    summary:
+      '等数据的那一块：500ms 内到了什么也不画；超过了出点阵骨架，2s 说「仍在加载」，10s 转琥珀条加重试。不脉冲、不转圈。',
+    exports: ['Skeleton', 'Loading', 'LoadingBoundary', 'LoadingView'],
+    props: [
+      {
+        part: 'Skeleton',
+        rows: [
+          { name: 'label', type: 'string', desc: '读屏读的话（必填）。' },
+          { name: 'lines', type: 'number', desc: '画几行。' },
+          { name: 'rows', type: 'boolean', default: 'false', desc: '撑满面板主体时每行占一个表格行高。' },
+        ],
+      },
+      {
+        part: 'Loading',
+        note: 'pending 为真时 children 不挂载；骨架出过的内容用 2px 模糊揭示，没出过的直接出现。只管显示，不管取数。',
+        rows: [
+          { name: 'texts', type: 'LoadingTexts', desc: '全部文字（包里不带文字）。' },
+          { name: 'pending', type: 'boolean', desc: '在等吗。' },
+          { name: 'what / source', type: 'string', desc: 'caption「加载 <what> · <source>」的两段；source 没有就省。' },
+          { name: 'lines', type: 'number', default: '3', desc: '不知道可见高度时画几行。' },
+          { name: 'fill', type: 'boolean', default: 'false', desc: '撑满父级，行数按容器高度量。' },
+          { name: 'header', type: 'ReactNode', desc: '已经知道的真表头，骨架只占它下面。' },
+          { name: 'onRetry', type: '() => void', desc: '给了，10 秒后的琥珀条上才有重试。' },
+          { name: 'label', type: 'string', desc: '骨架的读屏名，不给用 texts.skeleton。' },
+        ],
+      },
+      {
+        part: 'LoadingBoundary',
+        note: 'Suspense 的写法：等的是 React.lazy 或 use() 的 promise；属性同 Loading，没有 pending、source、header。',
+        rows: [],
+      },
+      {
+        part: 'LoadingView',
+        note: '只管画「在等」这一块，计时与量高度不在这里；通常不直接用。',
+        rows: [
+          { name: 'phase', type: "'loading' | 'slow' | 'timeout' | null", desc: '当前这一段；null 什么也不画。' },
+          { name: 'texts', type: 'LoadingTexts', desc: '文字。' },
+          {
+            name: 'rows / measured / fill',
+            type: 'number / boolean / boolean',
+            desc: '骨架行数；行数是否量出来的；是否撑满。',
+          },
+        ],
+      },
+    ],
+    composition: 'Loading\n  LoadingWait（计时）\n    LoadingView\n      Led\n      Button（重试）\n      Skeleton',
+    keys: [['Tab', '10 秒后的重试按钮可聚焦；Enter / Space 触发']],
+  },
 ]
 
 export const pageById = (id: string): DocPage | undefined => PAGES.find((page) => page.id === id)

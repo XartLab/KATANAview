@@ -234,7 +234,7 @@ body {
   width: 220px;
   font-weight: 400;
 }
-.gal-doc kbd {
+.gal-keys kbd {
   padding: 1px 5px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);

@@ -3265,11 +3265,11 @@ msgstr "Opening orders filled today, plus opening orders still resting"
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "Number of consecutive losing closes today; a loss counts only when it reaches the \"loss threshold\", and a small loss, a win or a break-even breaks the streak"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "仍在加载"
 msgstr "Still loading"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "仍在加载 · {source}"
 msgstr "Still loading · {source}"
 
@@ -3875,7 +3875,7 @@ msgstr "Confirm before closing panels"
 msgid "其他"
 msgstr "Other"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "内容"
 msgstr "content"
 
@@ -4325,16 +4325,16 @@ msgstr "Crypto"
 msgid "加载"
 msgstr "Load"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载 {name}"
 msgstr "Loading {name}"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载 {name} · {source}"
 msgstr "Loading {name} · {source}"
 
 #: src/shell/SymbolSearch.tsx
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载中"
 msgstr "Loading"
 
@@ -8168,6 +8168,7 @@ msgstr "Waiting for your Agent"
 msgid "正在读…"
 msgstr "Loading…"
 
+#: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "Loading"
@@ -8382,7 +8383,7 @@ msgstr "No instruments available"
 msgid "没有可重做的"
 msgstr "Nothing to redo"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "没有回应"
 msgstr "No response"
 
@@ -8903,11 +8904,11 @@ msgstr "Click \"This turn\" under a turn in the conversation to expand its timel
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "Click the star to the left of an asset to favorite it. Then \"Favorites only\" lists just favorite instruments."
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "点重试 · {source} 10 秒无回应"
 msgstr "Retry · {source} gave no response in 10 s"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "点重试 · 10 秒无回应"
 msgstr "Retry · no response in 10 s"
 
@@ -11438,7 +11439,7 @@ msgid "重要度"
 msgstr "Importance"
 
 #: src/shell/Gate.tsx
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "Retry"
 

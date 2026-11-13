@@ -97,22 +97,22 @@ module.exports = {
         pathNot: '^packages/ui/src/(index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
       },
     },
-    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ patterns（数据驱动的组合件）。
+    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ katana（KATANA 自有的件：读数、状态灯、数字框、加载骨架，#1860）→ patterns（数据驱动的组合件）。
     // 只许往下依赖；gallery（展示页）在最上面，什么都能用；测试文件可以跨层拿夹具。
     {
       name: 'ui-lib-below-primitives',
       severity: 'error',
-      comment: 'lib（cn、motion）是基础工具：不依赖 primitives 与 patterns。',
+      comment: 'lib（cn、motion）是基础工具：不依赖 primitives、katana 与 patterns。',
       from: { path: '^packages/ui/src/lib/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(primitives|patterns)/|gallery/)' },
+      to: { path: '^packages/ui/(src/(primitives|katana|patterns)/|gallery/)' },
     },
     {
       name: 'ui-primitives-below-patterns',
       severity: 'error',
       comment:
-        'primitives（Radix 底座的件）只依赖 lib，不依赖 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
+        'primitives（Radix 底座的件）只依赖 lib，不依赖 katana 与 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
       from: { path: '^packages/ui/src/primitives/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/patterns/|gallery/)' },
+      to: { path: '^packages/ui/(src/(katana|patterns)/|gallery/)' },
     },
     {
       name: 'ui-src-not-gallery',

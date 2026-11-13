@@ -67,6 +67,11 @@ const resolved = (page: Page, property: string, value: string, fontSize = '') =>
     },
     [property, value, fontSize],
   )
+/** 一个元素某条属性算出来的颜色，画到一个像素上读成 [r, g, b, a]（color-mix 的结果可能是 color(srgb …)，直接比字符串不稳）。 */
+const colorAt = (page: Page, locator: Locator, property: string) =>
+  locator
+    .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
+    .then((value) => rgba(page, value))
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 
@@ -1249,6 +1254,277 @@ for (const theme of THEMES) {
       expect(Math.abs(fillBox!.x - (startBox!.x + startBox!.width / 2))).toBeLessThan(1)
       expect(Math.abs(fillBox!.x + fillBox!.width - (endBox!.x + endBox!.width / 2))).toBeLessThan(1)
       await expect(fields.getByRole('slider', { name: '禁用的滑块' })).toHaveAttribute('data-disabled', '')
+    })
+
+    // 下面九条是从 src/ui 搬进包的 KATANA 自有件（#1860）：样子没改，断言的值就是搬家前 main 上 src/ui/ui.css 的值（行号是搬家前的）。
+    test('状态灯：8 见方的圆点，on 橙色发光，小灯 6，空心 1px 边，联动组用组的颜色（等于改前 .k-led）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'led')
+      const led = (name: string) => section(page, 'led').getByRole('img', { name })
+      // .k-led（ui.css 118-127）：8×8 · 全圆角 · 底色 led-off。
+      await expect(led('状态 off')).toHaveCSS('width', '8px')
+      await expect(led('状态 off')).toHaveCSS('height', '8px')
+      await expect(led('状态 off')).toHaveCSS('border-top-left-radius', await radius(page, '--radius-pill'))
+      await expect(led('状态 off')).toHaveCSS('background-color', await token(page, '--led-off'))
+      // .on（:134-137）橙底 + glow-orange；.ok（:138-141）绿底 + 0 0 6px 同色。
+      await expect(led('状态 on')).toHaveCSS('background-color', await token(page, '--signal-orange'))
+      await expect(led('状态 on')).toHaveCSS('box-shadow', await resolved(page, 'box-shadow', 'var(--glow-orange)'))
+      await expect(led('状态 ok')).toHaveCSS('background-color', await token(page, '--signal-green'))
+      await expect(led('状态 danger')).toHaveCSS('background-color', await token(page, '--signal-red'))
+      // .link-a（:158-161）、.sm（:174-177）、.hollow（:178-182）。
+      await expect(led('联动组 A')).toHaveCSS('background-color', await token(page, '--link-a'))
+      await expect(led('小灯')).toHaveCSS('width', '6px')
+      await expect(led('空心灯')).toHaveCSS('border-top-width', '1px')
+      await expect(led('空心灯')).toHaveCSS('border-top-color', await token(page, '--line-200'))
+      await expect(led('空心灯')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      // .bare（:130-132）：熄灭灯画一圈环，不是近乎看不见的暗点。
+      await expect(led('旁边没有文字的熄灭灯')).toHaveCSS(
+        'box-shadow',
+        await resolved(page, 'box-shadow', 'inset 0 0 0 1px var(--ink-300)'),
+      )
+    })
+
+    test('LCD 读数窗：纵向排，标签点阵字、数字 LCD 字、小字 10px；涨跌与警告改数字颜色；没有数据是「—」（等于改前 .k-lcd）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'lcd')
+      const lcd = section(page, 'lcd')
+      const pnl = lcd.locator('.k-lcd').filter({ hasText: 'PNL' }).first()
+      // .k-lcd（ui.css 176-187）：inline-flex（在 flex 行里被块化成 flex，所以不断言 display）纵向 · gap 2 · 内边 6 12 · 数字用 font-lcd；.t（:188-194）点阵字 tag 档、不加字距；.v（:195-201）lcd 档 · 行高 20 · 500。
+      await expect(pnl).toHaveCSS('flex-direction', 'column')
+      await expect(pnl).toHaveCSS('row-gap', '2px')
+      await expect(pnl).toHaveCSS('padding', '6px 12px')
+      await expect(pnl.locator('.t')).toHaveCSS('font-size', await resolved(page, 'font-size', 'var(--text-tag-size)'))
+      await expect(pnl.locator('.t')).toHaveCSS('letter-spacing', 'normal')
+      await expect(pnl.locator('.v')).toHaveCSS('font-size', await resolved(page, 'font-size', 'var(--text-lcd-size)'))
+      await expect(pnl.locator('.v')).toHaveCSS('line-height', '20px')
+      await expect(pnl.locator('.v')).toHaveCSS('font-weight', '500')
+      // 色调（:215-226）。
+      await expect(pnl.locator('.v')).toHaveCSS('color', await token(page, '--pnl-up'))
+      await expect(lcd.locator('.k-lcd').filter({ hasText: 'DD' }).locator('.v')).toHaveCSS(
+        'color',
+        await token(page, '--pnl-down'),
+      )
+      await expect(lcd.locator('.k-lcd').filter({ hasText: 'FOCUS' }).locator('.v')).toHaveCSS(
+        'color',
+        await token(page, '--signal-orange'),
+      )
+      await expect(lcd.locator('.k-lcd').filter({ hasText: 'WARN' }).locator('.v')).toHaveCSS(
+        'color',
+        await token(page, '--signal-amber'),
+      )
+      const empty = lcd.locator('.k-lcd.is-empty')
+      await expect(empty.locator('.v')).toHaveText('—')
+      await expect(empty.locator('.v')).toHaveCSS('color', await token(page, '--ink-300'))
+      // .n（:202-210）10px 灰字；.inline（:236-242）横排 · 内边 2 6；.fill（:227-235）撑满 · 内边 6 8。
+      await expect(lcd.locator('.k-lcd .n')).toHaveCSS(
+        'font-size',
+        await resolved(page, 'font-size', 'var(--text-micro-size)'),
+      )
+      await expect(lcd.locator('.k-lcd.inline').first()).toHaveCSS('flex-direction', 'row')
+      await expect(lcd.locator('.k-lcd.inline').first()).toHaveCSS('padding', '2px 6px')
+      await expect(lcd.locator('.k-lcd.fill')).toHaveCSS('padding', '6px 8px')
+    })
+
+    test('点阵：4 实 2 空的方点（点 4、点距 6），颜色可换', async ({ page }) => {
+      await open(page, theme, 'dot-matrix')
+      const area = section(page, 'dot-matrix')
+      // DotMatrix.tsx 原有的 DOT_SIZE = 4、DOT_PITCH = 6。
+      await expect(area.locator('#gal-dots-default')).toHaveAttribute('width', '6')
+      await expect(area.locator('#gal-dots-default')).toHaveAttribute('height', '6')
+      await expect(area.locator('#gal-dots-default .k-dot-tile')).toHaveAttribute('width', '4')
+      await expect(area.locator('#gal-dots-default .k-dot-tile')).toHaveCSS('fill', await token(page, '--seq-300'))
+      await expect(area.locator('#gal-dots-orange .k-dot-tile')).toHaveCSS('fill', await token(page, '--signal-orange'))
+    })
+
+    test('滚动数字：涨一下旧字往上滚出、整串闪涨色，文本里只有新的整串数字；跌往下滚', async ({ page }) => {
+      await open(page, theme, 'rolling-text')
+      const area = section(page, 'rolling-text')
+      const roll = area.locator('[data-gallery-price] .k-roll')
+      await expect(roll).toHaveText('106,977.4')
+      await expect(roll).toHaveCSS('display', 'inline-block')
+      await area.getByRole('button', { name: '涨 8' }).click()
+      await expect(roll).toHaveText('106,985.4')
+      await expect(roll).toHaveAttribute('data-direction', 'up')
+      // 改了的那几位带 data-from（旧字画在伪元素里，不进文本）。
+      await expect(roll.locator('.k-roll-slot[data-from]').first()).toHaveAttribute('data-from', /\d/)
+      await expect(roll.locator('.k-roll-slot[data-from]').first()).toHaveCSS('overflow', 'hidden')
+      // 动画：.k-roll[data-direction='up'] 的闪色是 k-flash-up 0.15s；位上的新字是 k-roll-in-up 0.12s（ui.css 494-531）。
+      await expect(roll).toHaveCSS('animation-name', 'k-flash-up')
+      await expect(roll.locator('.k-roll-in').first()).toHaveCSS('animation-name', 'k-roll-in-up')
+      await expect(roll.locator('.k-roll-in').first()).toHaveCSS('animation-duration', '0.12s')
+    })
+
+    test('徽标：上标小字，次要文字色，悬停写全称，读屏名是全称；没有徽标什么都不画', async ({ page }) => {
+      await open(page, theme, 'badge')
+      const area = section(page, 'badge')
+      const star = area.getByRole('img', { name: '科创板：涨跌幅 20%' })
+      // .k-badge（ui.css 591-602）：micro 档 · 次要文字色 · 行高 1 · 指针 help；.k-badges 间距 space-1。
+      await expect(star).toHaveText('科')
+      await expect(star).toHaveAttribute('title', '科创板：涨跌幅 20%')
+      await expect(star).toHaveCSS('color', await token(page, '--ink-300'))
+      await expect(star).toHaveCSS('font-size', await resolved(page, 'font-size', 'var(--text-micro-size)'))
+      await expect(star).toHaveCSS('cursor', 'help')
+      await expect(area.locator('.k-badges').nth(1)).toHaveCSS(
+        'column-gap',
+        await resolved(page, 'column-gap', 'var(--space-1)'),
+      )
+      await expect(area.locator('.k-badges')).toHaveCount(2)
+    })
+
+    test('快捷键方块：20 高、圆角 4、6% 白底 12% 白边、500 字重（等于改前 .k-kbd）', async ({ page }) => {
+      await open(page, theme, 'kbd')
+      const area = section(page, 'kbd')
+      const group = area.getByLabel('Ctrl+Shift+H')
+      await expect(group.locator('.k-kbd')).toHaveText(['Ctrl', 'Shift', 'H'])
+      // .k-keys（ui.css 451-454）gap 4；.k-kbd（:456-470）。
+      await expect(group).toHaveCSS('column-gap', '4px')
+      const key = group.locator('.k-kbd').first()
+      await expect(key).toHaveCSS('height', '20px')
+      await expect(key).toHaveCSS('padding', '0px 4px')
+      await expect(key).toHaveCSS('border-top-left-radius', '4px')
+      await expect(key).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.06)')
+      await expect(key).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.12)')
+      await expect(key).toHaveCSS('font-weight', '500')
+      await expect(key).toHaveCSS('color', await token(page, '--ink-200'))
+    })
+
+    test('数字框：30 高、3% 白底 12% 白边；打字、方向键、拖动改值；sm 26、禁用 0.45、非法红边（等于改前 .k-num）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'number-input')
+      const area = section(page, 'number-input')
+      const box = area.locator('.k-num').first()
+      const field = area.getByRole('spinbutton', { name: '线宽' })
+      // .k-num（ui.css 8-22）：30 高 · 圆角 control · 3% 白底 12% 白边 · 指针 ew-resize；值 500；.k-unit 在右。
+      await expect(box).toHaveCSS('height', '30px')
+      await expect(box).toHaveCSS('width', '96px')
+      await expect(box).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.03)')
+      await expect(box).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.12)')
+      await expect(box).toHaveCSS('border-top-left-radius', await radius(page, '--radius-control'))
+      await expect(box).toHaveCSS('cursor', 'ew-resize')
+      await expect(field).toHaveCSS('font-weight', '500')
+      await expect(field).toHaveCSS('padding-left', '12px')
+      await expect(box.locator('.k-unit')).toHaveText('px')
+      await expect(box.locator('.k-unit')).toHaveCSS('color', await token(page, '--ink-300'))
+      // .sm（:101-103）26 高；.dis（:45-48）0.45 · not-allowed；.err（:55-57）红边。
+      await expect(area.locator('.k-num.sm')).toHaveCSS('height', '26px')
+      await expect(area.getByRole('spinbutton', { name: '禁用' }).locator('..')).toHaveCSS('opacity', '0.45')
+      await expect(area.getByRole('spinbutton', { name: '非法' }).locator('..')).toHaveCSS(
+        'border-top-color',
+        'rgba(255, 90, 90, 0.55)',
+      )
+      // 聚焦（:35-38）：边变亮、指针变打字的 I 形。
+      await field.focus()
+      await expect(box).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.22)')
+      await expect(box).toHaveCSS('cursor', 'text')
+      // 方向键按步长改；打字越界夹进范围（1–40）。
+      const shown = area.locator('[data-gallery-number]')
+      await page.keyboard.press('ArrowUp')
+      await expect(shown).toHaveText('15')
+      await page.keyboard.press('Shift+ArrowDown')
+      await expect(shown).toHaveText('5')
+      await field.fill('99')
+      await expect(shown).toHaveText('40')
+      // 自动：值等于哨兵时框里写「自动」。
+      await expect(area.getByRole('spinbutton', { name: '根数' })).toHaveValue('自动')
+      // 按住往左拖 20px：每 4px 一档，向左变小（40 → 35）。
+      await field.blur()
+      const edge = (await box.boundingBox())!
+      await page.mouse.move(edge.x + 40, edge.y + 15)
+      await page.mouse.down()
+      await page.mouse.move(edge.x + 40 - 20, edge.y + 15, { steps: 5 })
+      await expect(box).toHaveClass(/scrubbing/)
+      await page.mouse.up()
+      await expect(shown).toHaveText('35')
+    })
+
+    test('日期时间框：分段打字、日历按钮打开日历选日、范围外的日子点不了（外框等于改前 .k-dt-input）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'date-time-input')
+      const area = section(page, 'date-time-input')
+      const shown = area.locator('[data-gallery-datetime]')
+      await expect(shown).toHaveText('2026-11-14 09:30')
+      const input = area.locator('.k-dt-date .k-dt-input').first()
+      // .k-dt-input（ui.css 618-632）：30 高 · 内边 0 8 · 4% 白底 8% 白边 · 圆角 6；sm（:640-644）26 高 · 内边 0 6。
+      await expect(input).toHaveCSS('height', '30px')
+      await expect(input).toHaveCSS('padding', '0px 8px')
+      await expect(input).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.04)')
+      await expect(input).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.08)')
+      await expect(input).toHaveCSS('border-top-left-radius', '6px')
+      await expect(area.locator('.k-dt.sm .k-dt-input')).toHaveCSS('height', '26px')
+      // 分段：聚焦的那一段橙暗底（:651-654，28% 橙）；打字改值（月 → 12）。
+      const month = area.locator('.k-dt-date .k-dt-seg').nth(1)
+      await month.click()
+      await expect
+        .poll(() => colorAt(page, month, 'background-color'))
+        .toEqual(
+          await rgba(
+            page,
+            await resolved(page, 'background-color', 'color-mix(in srgb, var(--signal-orange) 28%, transparent)'),
+          ),
+        )
+      await page.keyboard.type('12')
+      await expect(shown).toHaveText('2026-12-14 09:30')
+      // 日历：按钮打开，选中日橙底（:719-723），范围外的日子（min / max 只在「带秒」那一行）点不了。
+      await area.getByRole('button', { name: '选起点的日期' }).click()
+      const cal = page.locator('.k-cal')
+      await expect(cal).toBeVisible()
+      await expect(cal.locator('.k-cal-cell[data-selected]')).toHaveCSS(
+        'background-color',
+        await token(page, '--signal-orange'),
+      )
+      await cal
+        .getByRole('button', { name: /12月20日/ })
+        .first()
+        .click()
+      await expect(cal).toHaveCount(0)
+      await expect(shown).toHaveText('2026-12-20 09:30')
+    })
+
+    test('加载骨架：点阵条（12 高、bg-200、line-200 边），500ms 后才出，到了就换成内容；超时是琥珀条加重试', async ({
+      page,
+    }) => {
+      await open(page, theme, 'skeleton')
+      const area = section(page, 'skeleton')
+      const line = area.locator('.k-loading-line').first()
+      // .k-loading-line（ui.css 757-767）：12 高 · bg-200 · 1px line-200 边 · 圆角 control；.k-loading（:747-752）纵向 gap 8 · 内边 space-3。
+      await expect(line).toHaveCSS('height', '12px')
+      await expect(line).toHaveCSS('background-color', await token(page, '--bg-200'))
+      await expect(line).toHaveCSS('border-top-color', await token(page, '--line-200'))
+      await expect(line).toHaveCSS('border-top-left-radius', await radius(page, '--radius-control'))
+      await expect(area.locator('.k-loading').first()).toHaveCSS('row-gap', '8px')
+      await expect(area.locator('.k-loading').first()).toHaveCSS(
+        'padding-left',
+        await resolved(page, 'padding-left', 'var(--space-3)'),
+      )
+      await expect(area.getByRole('status').first()).toHaveAttribute('aria-busy', 'true')
+      // 读屏文字用 Tailwind 的 sr-only（原来是应用里的 .kc-visually-hidden）：包的样式表里要真有这条类，文字才不露出来。
+      await expect(area.getByRole('status').first().locator('.sr-only')).toHaveCSS('width', '1px')
+      // caption（:786-788）：LED on + 文案；超时（:792-799）：琥珀条 + 重试按钮靠右。
+      await expect(area.getByText('加载 涨停池 · 本机服务')).toBeVisible()
+      await expect(area.getByText('仍在加载 · 本机服务')).toBeVisible()
+      const bar = area.locator('.k-loading-bar')
+      await expect(bar).toContainText('点重试 · 本机服务 10 秒无回应')
+      await expect(bar.getByRole('img', { name: '没有回应' })).toBeVisible()
+      await expect
+        .poll(() => colorAt(page, bar, 'border-top-color'))
+        .toEqual(
+          await rgba(
+            page,
+            await resolved(page, 'border-top-color', 'color-mix(in srgb, var(--signal-amber) 35%, transparent)'),
+          ),
+        )
+      const retry = bar.getByRole('button', { name: '重试' })
+      const [barBox, retryBox] = await Promise.all([bar.boundingBox(), retry.boundingBox()])
+      expect(retryBox!.x + retryBox!.width).toBeGreaterThan(barBox!.x + barBox!.width - 16)
+      // Loading：等了 500ms 才出骨架；数据到了换成内容。
+      const wait = area.locator('[data-gallery-toggle]')
+      await expect(area.locator('.k-loading-wait').last().locator('.k-loading-line').first()).toBeVisible()
+      await wait.click()
+      await expect(area.locator('[data-gallery-loaded]')).toBeVisible()
     })
   })
 }
