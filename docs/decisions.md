@@ -2,6 +2,15 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-13 · 自建组件框架 `@katanaview/ui`：Radix 做底座、shadcn 代码做起步、独立成包（用户定，#1838）
+
+- 用户：不再零散地照 OpenMarket 一个个手写基础件，也不引整套现成组件库；自建一套框架，行为用 Radix，起步代码用 shadcn，样子全部是我们的 token。#1777 的试做并进来，一起合。
+- 独立成包 `packages/ui`（`@katanaview/ui`，私有，AGPL-3.0-only）：不依赖应用代码，应用只从出口 `@katanaview/ui`、`@katanaview/ui/ui.css`、`@katanaview/ui/motion` 引。分层 tokens → theme → lib → primitives → patterns，只往下依赖，写进 `.dependency-cruiser.cjs`。
+- token 输出（`tokens.css`）与三条弹簧（snappy、gentle、settle）搬进包里，应用从包里引；样式是 Tailwind v4（`@theme inline` 接 token，不带 preflight，工具类不进 `@layer`，最后引入）。
+- 第一批九个基础件：button、checkbox、switch、tooltip、popover、dialog、dropdown-menu、tabs、accordion。shadcn 起步代码文件头保留 MIT 与出处，登记在 `scripts/check-license.mjs` 的 `VENDORED` 与 `THIRD_PARTY_NOTICES.md`。二级菜单的规矩（箭头、右侧、sideOffset 2、alignOffset -7）内置在 dropdown-menu（#1832）。
+- 只迁 Toggle 与 Checkbox 两个调用方；其余应用里的旧基础件以后一件一件换，不写兼容层。#1774 的任务清单样板没有搬（没有调用方）。
+- 细节与取舍见 [决策记录 0049](architecture/adr/0049-self-built-ui-framework.md)。
+
 ## 2026-11-13 · 设置栏改竖排页签 + 底栏 + 撤销本次修改，主菜单设置并成一项（用户定，#1832）
 
 - 用户：「二级菜单跟设置太反人类」，要跟 TradingView 的 UX 对齐；方案同日「照这版做」。

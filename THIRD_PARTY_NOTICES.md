@@ -117,3 +117,9 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
 
 构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。
+
+## 组件框架 `@katanaview/ui`（#1838）
+
+`packages/ui/src/primitives/` 里的九个基础件（Button、Checkbox、Switch、Tooltip、Popover、Dialog、DropdownMenu、Tabs、Accordion）以 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn）用 `shadcn add` 生成的代码为起点，拷进来以后按我们的 token 与 OpenMarket 实测样式重写；文件头保留 MIT 与出处，目录登记在 `scripts/check-license.mjs` 的 `VENDORED`。
+
+行为底座是 Radix UI 的原语（`radix-ui` 1.8.1，MIT，Copyright (c) 2022 WorkOS）。样式用 Tailwind CSS 4.3.5（MIT，Copyright (c) Tailwind Labs, Inc.），变体用 `class-variance-authority` 0.7.1（Apache-2.0）、类名合并用 `clsx` 2.1.1（MIT，Copyright (c) Luke Edwards）与 `tailwind-merge` 3.7.0（MIT，Copyright (c) Dany Castillo）。命令行工具 `shadcn` 4.22.2（MIT）只在添加组件时用，不进构建产物。
