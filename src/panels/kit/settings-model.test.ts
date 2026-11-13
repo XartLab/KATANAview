@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig } from './config'
 import {
   DOCK_MIN_MAIN,
+  DOCK_WIDTH_DEFAULT,
   DOCK_WIDTH_MAX,
   DOCK_WIDTH_MIN,
   PANEL_OBJECT,
@@ -130,18 +131,21 @@ describe('设置栏结构', () => {
 })
 
 describe('设置栏的宽度', () => {
-  it('夹进 240..480 并取整', () => {
+  it('夹进 320..480 并取整（80 页签栏 + 内容区最小宽 240，#1832）', () => {
+    expect([DOCK_WIDTH_DEFAULT, DOCK_WIDTH_MIN, DOCK_WIDTH_MAX]).toEqual([360, 320, 480])
+    expect(clampDockWidth(319)).toBe(320)
+    expect(clampDockWidth(480.4)).toBe(480)
     expect(clampDockWidth(100)).toBe(DOCK_WIDTH_MIN)
     expect(clampDockWidth(900)).toBe(DOCK_WIDTH_MAX)
-    expect(clampDockWidth(301.6)).toBe(302)
+    expect(clampDockWidth(401.6)).toBe(402)
   })
 
   it('图表区域剩下不到 360px 就改成浮在图上的抽屉；没量到宽度时按并排', () => {
-    expect(dockMode(1000, 280)).toBe('docked')
-    expect(dockMode(280 + DOCK_MIN_MAIN, 280)).toBe('docked')
-    expect(dockMode(280 + DOCK_MIN_MAIN - 1, 280)).toBe('drawer')
-    expect(dockMode(500, 280)).toBe('drawer')
-    expect(dockMode(0, 280)).toBe('docked')
+    expect(dockMode(1000, 360)).toBe('docked')
+    expect(dockMode(360 + DOCK_MIN_MAIN, 360)).toBe('docked')
+    expect(dockMode(360 + DOCK_MIN_MAIN - 1, 360)).toBe('drawer')
+    expect(dockMode(500, 360)).toBe('drawer')
+    expect(dockMode(0, 360)).toBe('docked')
   })
 })
 

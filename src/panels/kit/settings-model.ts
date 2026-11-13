@@ -153,8 +153,9 @@ export function resetLayerParams(params: LayerParams, inputs: readonly LayerInpu
 }
 
 /** 设置栏的宽度：默认值、范围与「放不下就改浮层」的阈值。出处与理由见 DockLayout.tsx 开头的注释。 */
-export const DOCK_WIDTH_DEFAULT = 280
-export const DOCK_WIDTH_MIN = 240
+export const DOCK_WIDTH_DEFAULT = 360
+/** 80 的竖排页签栏 + 原来内容区的最小宽 240（#1832）。 */
+export const DOCK_WIDTH_MIN = 320
 export const DOCK_WIDTH_MAX = 480
 /** 面板内容区宽度减去栏宽，剩下的图表区域不到这个数就把栏改成浮在图上的抽屉。 */
 export const DOCK_MIN_MAIN = 360
