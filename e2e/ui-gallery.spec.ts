@@ -2049,7 +2049,11 @@ for (const theme of THEMES) {
       await expect(items).toHaveCount(2)
       await expect(items.nth(0)).toBeChecked()
       // 缩略色演示里是自定义属性（var(--demo-console-rail)，预览与设计系统包不写裸色值），算出来的是调色板的颜色。
-      const fillOf = (item: Locator) => item.locator('svg rect').first().evaluate((el) => getComputedStyle(el).fill)
+      const fillOf = (item: Locator) =>
+        item
+          .locator('svg rect')
+          .first()
+          .evaluate((el) => getComputedStyle(el).fill)
       await expect.poll(() => fillOf(items.nth(0))).toBe('rgb(20, 19, 17)')
       await expect.poll(() => fillOf(items.nth(1))).toBe('rgb(7, 7, 7)')
       await expect(items.nth(0)).toHaveAttribute('tabindex', '0')
