@@ -184,6 +184,14 @@ describe('落点区几何', () => {
     expect(dropZoneAt(390, 350, 400, 400)).toBe('right')
   })
 
+  it('摊进挤得放不下的矩形时像画布一样夹在最小宽度之间，预览才和落位一致', () => {
+    const tree = createMarketHomeTree(['chart', 'watch', 'tabs'])
+    // 行：500 - 8 = 492，0.62 会让右列只剩 187，低于最小宽 240，夹成 252 | 240
+    const rects = splitRects(tree, { x: 0, y: 0, width: 500, height: 800 }, 8)
+    expect(rects.get('chart')?.width).toBe(252)
+    expect(rects.get('watch')).toMatchObject({ x: 260, width: 240 })
+  })
+
   it('分格树摊进像素矩形：孩子之间隔 8px 的缝，余下的按比例分', () => {
     const tree = createMarketHomeTree(['chart', 'watch', 'tabs'])
     const rects = splitRects(tree, { x: 10, y: 20, width: 1008, height: 508 }, 8)

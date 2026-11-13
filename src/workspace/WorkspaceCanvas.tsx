@@ -39,7 +39,7 @@ import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
 import { usePaneFlip } from './use-pane-flip'
-import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
+import { clampSplitRatio, horizontalNeighbour, minimumSpan, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -50,13 +50,6 @@ const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
-
-function minimumSpan(node: SplitNode, axis: 'row' | 'column'): number {
-  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
-  const first = minimumSpan(node.children[0], axis)
-  const second = minimumSpan(node.children[1], axis)
-  return node.axis === axis ? first + second + GAP : Math.max(first, second)
-}
 
 /** 读屏读的值：只念数字「50」不知道是哪一边，所以说明第一格占几成（WAI-ARIA 1.2 aria-valuetext，2026-10-22 读）。 */
 const splitText = (row: boolean, value: number) => {
