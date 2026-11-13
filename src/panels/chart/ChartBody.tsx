@@ -96,7 +96,6 @@ import {
   chartPrecision,
   chartPriceAt,
   chartPricePending,
-  chartTimeAt,
   chartHitAt,
   chartRegionAt,
   exportChartData,
@@ -988,7 +987,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
-  const [menuTime, setMenuTime] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
@@ -1294,7 +1292,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               data-cursor={String(settings.cursor)}
               onContextMenu={(event) => {
                 setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
-                setMenuTime(live ? chartTimeAt(instance.id, event.clientX) : null)
                 // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
                 const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
                 setAxisMenu(
@@ -1481,7 +1478,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                             : (menuTrade.line ??
                               contextEntries(ctx, {
                                 price: menuPrice,
-                                time: menuTime,
                                 precision: chartPrecision(instance.id),
                                 loaded: menuLoaded,
                                 rescaled: menuRescaled,
