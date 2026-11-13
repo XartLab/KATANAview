@@ -285,39 +285,42 @@
 }
 .kc-menu-trigger {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
   height: 28px;
-  padding: 0 8px;
+  padding: 0;
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
+  color: var(--ink-100);
   line-height: 1;
+  /* 按下整体弹簧缩一下再回（#1839，motion.md 的 snappy；不跟 prefers-reduced-motion，AGENTS.md） */
   transition:
     background-color 0.12s,
-    color 0.12s;
+    transform var(--dur-snappy) var(--ease-snappy);
 }
 .kc-menu-trigger:hover,
 .kc-menu-trigger[data-popup-open] {
   background: rgba(255, 255, 255, 0.05);
-  color: var(--ink-100);
 }
+.kc-menu-trigger:active {
+  transform: scale(0.92);
+}
+/* K/ 标志：K 不动，斜杠平时偏灰，悬停或菜单开着时亮到 signal-orange（色变 120ms，gamefeel 里颜色过渡允许用时长）。 */
 .kc-menu-mark {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--signal-orange);
-  border-radius: 5px;
-  color: var(--signal-orange);
   font: var(--text-body) var(--font-display);
   font-weight: 700;
-  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.kc-menu-slash {
+  color: var(--ink-300);
+  transition: color 0.12s;
+}
+.kc-menu-trigger:hover .kc-menu-slash,
+.kc-menu-trigger[data-popup-open] .kc-menu-slash {
+  color: var(--signal-orange);
 }
 .kc-menu-alert-dot {
   position: absolute;

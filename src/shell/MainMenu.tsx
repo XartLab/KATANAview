@@ -68,9 +68,8 @@ export function MainMenu({
           title={t({ message: '菜单', context: 'tooltip' })}
         >
           <span className="kc-menu-mark" aria-hidden="true">
-            K/
+            K<span className="kc-menu-slash">/</span>
           </span>
-          <span>{t`菜单`}</span>
           {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
         </Menu.Trigger>
         <Menu.Portal>
