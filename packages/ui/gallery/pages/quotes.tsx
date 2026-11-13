@@ -248,7 +248,7 @@ export function RangeBarDemo() {
 const ZONES = ['强烈卖出', '卖出', '中性', '买入', '强烈买入'] as const
 
 export function RatingGaugeDemo() {
-  const [score, setScore] = useState(0.55)
+  const [score, setScore] = useState(0.3)
   return (
     <>
       <Row name="评级">

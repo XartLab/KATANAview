@@ -136,7 +136,10 @@ describe('区间条', () => {
 
 describe('评级仪表', () => {
   it('五段平分 −1 到 +1；越界夹边；不是数落中间', () => {
-    expect([-1, -0.61, -0.5, 0.21, 0.61, 1].map(ratingZone)).toEqual([0, 0, 1, 3, 4, 4])
+    // 分界照 TradingView Technical Ratings：±0.1 是中性的边、±0.5 是买卖的边（#1888）。
+    expect([-1, -0.51, -0.5, -0.11, -0.1, 0, 0.1, 0.11, 0.5, 0.51, 1].map(ratingZone)).toEqual([
+      0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4,
+    ])
     expect(ratingZone(Number.NaN)).toBe(2)
     expect(ratingZone(9)).toBe(4)
   })

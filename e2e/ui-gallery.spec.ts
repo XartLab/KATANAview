@@ -2416,7 +2416,7 @@ for (const theme of THEMES) {
           return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI
         })
       await expect(gauge.locator('figcaption')).toHaveText('买入')
-      await expect.poll(angle, { timeout: 3000 }).toBeCloseTo(0.55 * 90, 0)
+      await expect.poll(angle, { timeout: 3000 }).toBeCloseTo(0.3 * 90, 0)
       await page.locator('[data-gallery-score="-1"]').click()
       // 中途：弹簧还在走，指针在两端之间（不是一步到位）。
       const mid = await page.evaluate(
@@ -2429,7 +2429,7 @@ for (const theme of THEMES) {
             }, 120),
           ),
       )
-      expect(mid).toBeLessThan(0.55 * 90 - 5)
+      expect(mid).toBeLessThan(0.3 * 90 - 5)
       expect(mid).toBeGreaterThan(-90 + 5)
       await expect.poll(angle, { timeout: 3000 }).toBeCloseTo(-90, 0)
       await expect(gauge.locator('figcaption')).toHaveText('强烈卖出')
