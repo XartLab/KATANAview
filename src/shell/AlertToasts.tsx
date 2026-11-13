@@ -1,8 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  TOAST_EXIT_MS,
+  Toast,
+  ToastClear,
+  ToastClose,
+  ToastContent,
+  ToastDescription,
+  ToastIcon,
+  ToastText,
+  ToastTitle,
+  ToastViewport,
+} from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
-import { iconButtonClass } from '../ui/IconButton'
 import { useSelector } from '@tanstack/react-store'
-import { BellRing, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { alertText, alertTitle } from './alert-notify'
@@ -30,10 +40,7 @@ export function AlertToasts({ controller }: { controller: ConsoleController }) {
 
 type ToastItem = { id: string; title: string; description: string; entered: boolean; closing: boolean }
 
-/** 退场过渡的时长：对应 shell.css 里 .kc-toast 的 transform 过渡（var(--dur-snappy)），晚一点摘掉节点，留够它播完。 */
-const EXIT_MS = 250
-
-/** 提示的条目表：新的进来先带 data-starting-style 画一帧再去掉，让 shell.css 的过渡有起点；收起时先带 data-ending-style，过渡播完才摘。 */
+/** 提示的条目表：新的进来先是 entering 画一帧再改成 open，让包里 Toast 的过渡有起点；收起时先是 closing，过渡播完（TOAST_EXIT_MS）才摘。 */
 function useToastList() {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const next = useRef(0)
@@ -63,7 +70,7 @@ function useToastList() {
     setToasts((list) =>
       list.map((toast) => (id === undefined || toast.id === id ? { ...toast, closing: true } : toast)),
     )
-    after(EXIT_MS, () => setToasts((list) => list.filter((toast) => !toast.closing)))
+    after(TOAST_EXIT_MS, () => setToasts((list) => list.filter((toast) => !toast.closing)))
   }
   return { toasts, add, close }
 }
@@ -127,15 +134,11 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
       {createPortal(
-        <div
-          role="region"
+        // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
+        <ToastViewport
           aria-label={t`提示`}
-          // 常驻的 live region，新插入的条目由它播报（动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
-          aria-live="assertive"
-          aria-atomic="false"
-          aria-relevant="additions"
+          position={prefs.toastPosition}
           className="kc-toasts"
-          data-position={prefs.toastPosition}
           onPointerEnter={() => set('hovered', true)}
           onPointerLeave={() => set('hovered', false)}
           onFocus={() => set('focused', true)}
@@ -148,7 +151,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
               manager.close(id)
             }}
           />
-        </div>,
+        </ToastViewport>,
         document.body,
       )}
     </>
@@ -212,37 +215,23 @@ function ConnectedFeed({ show }: { show: Show }) {
 function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id?: string) => void }) {
   const { t } = useLingui()
   const items = toasts.map((toast) => (
-    <div
-      key={toast.id}
-      className="kc-toast"
-      {...(toast.entered ? {} : { 'data-starting-style': '' })}
-      {...(toast.closing ? { 'data-ending-style': '' } : {})}
-    >
-      <div className="kc-toast-content">
-        <BellRing className="kc-toast-icon" aria-hidden="true" />
-        <div className="kc-toast-text">
-          <p className="kc-toast-title">{toast.title}</p>
-          {toast.description && <p className="kc-toast-description">{toast.description}</p>}
-        </div>
-        <button
-          type="button"
-          className={iconButtonClass('kc-toast-close')}
-          aria-label={t`关掉这条提示`}
-          onClick={() => close(toast.id)}
-        >
-          <X />
-        </button>
-      </div>
-    </div>
+    <Toast key={toast.id} className="kc-toast" phase={toast.closing ? 'closing' : toast.entered ? 'open' : 'entering'}>
+      <ToastContent>
+        <ToastIcon />
+        <ToastText>
+          <ToastTitle className="kc-toast-title">{toast.title}</ToastTitle>
+          {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
+        </ToastText>
+        <ToastClose label={t`关掉这条提示`} onClick={() => close(toast.id)} />
+      </ToastContent>
+    </Toast>
   ))
-  // 新的在前、贴着窗口的边：在下面时视口从下往上叠（column-reverse），在上面时从上往下叠（shell.css 按 data-position）。
+  // 新的在前、贴着窗口的边：在下面时视口从下往上叠（column-reverse），在上面时从上往下叠（ToastViewport 按 position）。
   // 按钮放在最后，就在离窗口边最远的一头。
   return toasts.length > 1 ? (
     <>
       {items}
-      <button type="button" className="kc-toasts-clear" onClick={() => close()}>
-        {t`全部关掉（${toasts.length}）`}
-      </button>
+      <ToastClear onClick={() => close()}>{t`全部关掉（${toasts.length}）`}</ToastClear>
     </>
   ) : (
     items
