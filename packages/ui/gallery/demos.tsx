@@ -3,6 +3,9 @@ import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
+import { AlertDemo, ProgressDemo, ToastDemo } from './pages/feedback'
+import { ComboboxDemo, CommandDemo } from './pages/pickers'
+import { FieldDemo, HoverCardDemo, ScrollAreaDemo, SeparatorDemo, SheetDemo } from './pages/structure'
 import { AccordionDemo, TabsDemo } from './pages/layout'
 import { ContextMenuDemo, DialogDemo, DropdownMenuDemo, PopoverDemo, TooltipDemo } from './pages/overlays'
 import {
@@ -42,6 +45,16 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'number-input': NumberInputDemo,
   'date-time-input': DateTimeInputDemo,
   skeleton: SkeletonDemo,
+  toast: ToastDemo,
+  alert: AlertDemo,
+  progress: ProgressDemo,
+  sheet: SheetDemo,
+  'hover-card': HoverCardDemo,
+  command: CommandDemo,
+  combobox: ComboboxDemo,
+  separator: SeparatorDemo,
+  'scroll-area': ScrollAreaDemo,
+  field: FieldDemo,
   'change-text': ChangeTextDemo,
   'pnl-text': PnlTextDemo,
   'quant-format': QuantFormatDemo,
