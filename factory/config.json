@@ -10,6 +10,131 @@
     "escaped": "factory:escaped",
     "plan": "factory:plan"
   },
+  "module_labels": {
+    "module:a-share": {
+      "paths": [],
+      "keywords": [
+        "A 股",
+        "A股",
+        "涨停",
+        "龙虎榜",
+        "竞价",
+        "市场情绪",
+        "数据中心",
+        "复盘吧",
+        "通达信",
+        "A 股看板"
+      ]
+    },
+    "module:hk": {
+      "paths": [],
+      "keywords": [
+        "港股"
+      ]
+    },
+    "module:us": {
+      "paths": [],
+      "keywords": [
+        "美股",
+        "全球情绪",
+        "美国"
+      ]
+    },
+    "module:crypto": {
+      "paths": [
+        "src/panels/book-delta/**",
+        "src/panels/trades-liquidations/**"
+      ],
+      "keywords": [
+        "加密",
+        "OKX",
+        "强平",
+        "资金费率",
+        "订单流",
+        "深度曲线",
+        "冰山",
+        "order-flow"
+      ]
+    },
+    "module:cross-market": {
+      "paths": [],
+      "keywords": [
+        "KOL",
+        "热力图",
+        "跨市场"
+      ]
+    },
+    "module:shell-ai": {
+      "paths": [],
+      "keywords": [
+        "策略日报",
+        "多智能体",
+        "AI 专属",
+        "AI 监控",
+        "AI 界面"
+      ]
+    },
+    "module:ui-kit": {
+      "paths": [
+        "src/ui/**",
+        "src/styles/**",
+        "design/**"
+      ],
+      "keywords": [
+        "组件层",
+        "主题",
+        "滚动条",
+        "质感",
+        "Graphite"
+      ]
+    },
+    "module:panels-trading": {
+      "paths": [
+        "src/panels/positions/**",
+        "src/panels/orders/**",
+        "src/panels/order-ticket/**",
+        "src/panels/trades/**",
+        "src/panels/watchlist/**",
+        "src/panels/replay-trading/**",
+        "src/panels/ledger-tables/**"
+      ],
+      "keywords": [
+        "持仓",
+        "下单",
+        "自选",
+        "品种详情",
+        "回放",
+        "台账"
+      ]
+    },
+    "module:chart": {
+      "paths": [
+        "packages/chart/**"
+      ],
+      "keywords": [
+        "图表 ·",
+        "chart",
+        "TPO",
+        "足迹"
+      ]
+    },
+    "module:infra": {
+      "paths": [
+        ".github/**",
+        "factory/**",
+        "scripts/**"
+      ],
+      "keywords": [
+        "CI",
+        "门禁",
+        "工厂",
+        "依赖",
+        "deps",
+        "Renovate",
+        "Dependabot"
+      ]
+    }
+  },
   "routing": {
     "low": {
       "builder": "sonnet",
