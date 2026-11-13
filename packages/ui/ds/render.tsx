@@ -27,7 +27,8 @@ const propsMarkdown = (table: PropTable): string => {
   const head = `### ${table.part}\n${table.note ? `\n${table.note}\n` : ''}`
   if (table.rows.length === 0) return head
   const rows = table.rows.map(
-    (row) => `| \`${row.name}\` | \`${row.type.replaceAll('|', '\\|')}\` | ${row.default ? `\`${row.default}\`` : '—'} | ${row.desc} |`,
+    (row) =>
+      `| \`${row.name}\` | \`${row.type.replaceAll('|', '\\|')}\` | ${row.default ? `\`${row.default}\`` : '—'} | ${row.desc} |`,
   )
   return `${head}\n| 属性 | 类型 | 默认 | 说明 |\n| --- | --- | --- | --- |\n${rows.join('\n')}\n`
 }

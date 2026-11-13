@@ -123,7 +123,10 @@ export function MultiSelect({
                 tabIndex={-1}
                 data-slot="multi-select-option"
                 data-state={selected ? 'checked' : 'unchecked'}
-                className={cn(selectItemClass, 'hover:data-[state=unchecked]:bg-alpha-white-4 focus-visible:bg-alpha-white-4')}
+                className={cn(
+                  selectItemClass,
+                  'hover:data-[state=unchecked]:bg-alpha-white-4 focus-visible:bg-alpha-white-4',
+                )}
                 onClick={() => toggle(key)}
                 onKeyDown={(event) => {
                   if (event.key === ' ' || event.key === 'Enter') {

@@ -96,8 +96,9 @@ async function loadPages() {
 
 /** 某个源文件里声明了（或转出了）这个名字吗。 */
 const declares = (source, name) =>
-  new RegExp(`export\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|class|type|interface|let)\\s+${name}\\b`).test(source) ||
-  new RegExp(`export\\s*(?:type\\s*)?\\{[^}]*\\b${name}\\b[^}]*\\}`).test(source)
+  new RegExp(`export\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|class|type|interface|let)\\s+${name}\\b`).test(
+    source,
+  ) || new RegExp(`export\\s*(?:type\\s*)?\\{[^}]*\\b${name}\\b[^}]*\\}`).test(source)
 
 const IMPORT = /(?:from|import)\s+['"]([^'"]+)['"]/g
 
@@ -114,7 +115,9 @@ export async function buildRegistry() {
   const pageOf = new Map() // item 名 → 页
   for (const page of pages) {
     for (const name of page.exports) {
-      const hit = items.find((item) => item.files.some((f) => /\.tsx?$/.test(f) && !f.endsWith('/index.ts') && declares(read(f), name)))
+      const hit = items.find((item) =>
+        item.files.some((f) => /\.tsx?$/.test(f) && !f.endsWith('/index.ts') && declares(read(f), name)),
+      )
       if (!hit) throw new Error(`registry：文档页 ${page.id} 的出口 ${name} 在源码里找不到声明`)
       if (!pageOf.has(hit.name)) pageOf.set(hit.name, page)
     }
@@ -143,7 +146,10 @@ export async function buildRegistry() {
       }
     }
     const description = pageOf.get(item.name)?.summary ?? INTERNAL[item.name]
-    if (!description) throw new Error(`registry：${item.name} 没有说明：文档站没有覆盖它的页，也不在 scripts/registry-json.mjs 的 INTERNAL 里`)
+    if (!description)
+      throw new Error(
+        `registry：${item.name} 没有说明：文档站没有覆盖它的页，也不在 scripts/registry-json.mjs 的 INTERNAL 里`,
+      )
     return {
       name: item.name,
       type: item.type,

@@ -1019,7 +1019,8 @@ export const PAGES: readonly DocPage[] = [
     group: 'quant',
     cardHeight: 122,
     title: 'ChangeText 涨跌幅',
-    summary: '百分数的涨跌幅文字，写成「+1.23%」；颜色只读 --pnl-up / --pnl-down，根上设 data-updown="cn" 就互换成红涨绿跌；零不着色。',
+    summary:
+      '百分数的涨跌幅文字，写成「+1.23%」；颜色只读 --pnl-up / --pnl-down，根上设 data-updown="cn" 就互换成红涨绿跌；零不着色。',
     exports: ['ChangeText'],
     props: [
       {
@@ -1047,8 +1048,16 @@ export const PAGES: readonly DocPage[] = [
         part: 'PnlText',
         note: '其余属性透传给 span。',
         rows: [
-          { name: 'value', type: 'number | string | null | undefined', desc: '只用来定方向；0、空、解析不了的算「平」。' },
-          { name: 'tone', type: "'up' | 'down' | 'flat'", desc: '方向不是由 value 的符号推出来时（例：亏损额写成正数）盖掉。' },
+          {
+            name: 'value',
+            type: 'number | string | null | undefined',
+            desc: '只用来定方向；0、空、解析不了的算「平」。',
+          },
+          {
+            name: 'tone',
+            type: "'up' | 'down' | 'flat'",
+            desc: '方向不是由 value 的符号推出来时（例：亏损额写成正数）盖掉。',
+          },
           { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前加 ▲ / ▼。' },
           { name: 'as', type: "'span' | 'strong'", default: "'span'", desc: '渲染成哪个元素。' },
         ],
@@ -1062,7 +1071,8 @@ export const PAGES: readonly DocPage[] = [
     group: 'quant',
     cardHeight: 120,
     title: 'format 格式化函数',
-    summary: '价格、涨跌幅、数量的写法（纯函数，不带 React；另有 @katanaview/ui/quant/format 出口给画布与 Worker）。小数位由调用方传，不在这里猜。',
+    summary:
+      '价格、涨跌幅、数量的写法（纯函数，不带 React；另有 @katanaview/ui/quant/format 出口给画布与 Worker）。小数位由调用方传，不在这里猜。',
     exports: [
       'AUTO_SIZE',
       'compactParts',
@@ -1080,7 +1090,11 @@ export const PAGES: readonly DocPage[] = [
         note: '千分位固定 en-US；不是有限数写 —。',
         rows: [
           { name: 'precision', type: 'number | null', desc: '品种的价格精度；给了就恒写这么多位。' },
-          { name: 'tick', type: 'number', desc: '最小变动价位（A 股 0.01、期货 0.25、加密 1e-8）；没给 precision 时由它定小数位。' },
+          {
+            name: 'tick',
+            type: 'number',
+            desc: '最小变动价位（A 股 0.01、期货 0.25、加密 1e-8）；没给 precision 时由它定小数位。',
+          },
           { name: 'fallback', type: '{ maxFraction } | { significant }', desc: '两个都没有时怎么写。' },
         ],
       },
@@ -1100,7 +1114,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
-    composition: 'formatPrice\n  decimalsOfTick\nformatPercentChange\ntoneOf\nformatQuantity\n  formatCount\nformatCompact\n  compactParts',
+    composition:
+      'formatPrice\n  decimalsOfTick\nformatPercentChange\ntoneOf\nformatQuantity\n  formatCount\nformatCompact\n  compactParts',
     keys: [],
   },
 ]
