@@ -26,7 +26,8 @@
       "entry": ["src/web-main.ts"]
     },
     "packages/ui": {
-      "entry": ["gallery/main.tsx"],
+      "entry": ["gallery/main.tsx", "ds/specs.tsx"],
+      "ignore": ["design-system/**"],
       "ignoreDependencies": ["shadcn"]
     },
     "packages/market": {

@@ -23,7 +23,8 @@
   },
   "scripts": {
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "ds:build": "node scripts/ds-build.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
