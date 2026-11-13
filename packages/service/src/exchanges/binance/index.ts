@@ -84,6 +84,8 @@ export function binanceInfo(): SourceInfo {
     /*i18n*/ { id: 'service.binance.noVolumeAtPrice', message: '币安没有按价位汇总的成交接口，这一版不拿逐笔去凑' },
   )
   capabilities.replay = { ok: true }
+  // 声明了 crypto.tickers 数据集就要声明 query 能力：前端按能力决定接不接 query（service-sources.ts、remote.ts）。
+  capabilities.query = { ok: true }
   return {
     id: BINANCE_SOURCE_ID,
     venues: [VENUE],
