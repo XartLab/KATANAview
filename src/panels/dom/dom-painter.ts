@@ -23,6 +23,7 @@ import {
   topForCenter,
   type AmountFormat,
   type ChangeMode,
+  type DepthMode,
   type FlowMode,
   type Units,
 } from './dom-model'
@@ -50,6 +51,8 @@ export type DomView = {
   flow: FlowMode
   flowDisplay: FlowDisplay
   changeMode: ChangeMode
+  /** 买单、卖单两列写单档还是累计。 */
+  depth: DepthMode
   format: AmountFormat
   /** 中心线的粗细与颜色（空串用主题色）；null 不画。 */
   centerLine: CenterLine | null
@@ -292,6 +295,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         units: view.units,
         flow: view.flow,
         changeMode: view.changeMode,
+        depth: view.depth,
         top,
         count,
         mine,

@@ -7,6 +7,7 @@ import {
   DepthChanges,
   TradeTally,
   bestBidIndex,
+  cumulate,
   distanceFromMid,
   domRows,
   formatDistance,
@@ -85,6 +86,38 @@ describe('DOM 模型', () => {
     expect(rows[1].delta).toBeCloseTo(0.4 / 4.2)
     expect(rows[2]).toMatchObject({ bid: 26.14, buys: null, sells: 2, delta: -1 })
     expect(rows[4]).toMatchObject({ bid: null, ask: null })
+  })
+
+  it('累计：买盘从买一往下加、卖盘从卖一往上加，没挂单的档仍是空的；美元按各档自己的价位折再加', () => {
+    const input = {
+      bids: new Map([
+        [100, 3],
+        [99, 1],
+        [97, 5],
+      ]),
+      asks: new Map([
+        [101, 2],
+        [102, 4],
+      ]),
+      tally: new TradeTally(1),
+      tick: 1,
+      step: 1,
+      top: 103,
+      count: 8,
+    }
+    const single = domRows({ ...input, units: 'base' })
+    const cumulative = domRows({ ...input, units: 'base', depth: 'cumulative' })
+    // 103、102、101、100、99、98、97、96
+    expect(single.map((row) => row.ask)).toEqual([null, 4, 2, null, null, null, null, null])
+    expect(single.map((row) => row.bid)).toEqual([null, null, null, 3, 1, null, 5, null])
+    expect(cumulative.map((row) => row.ask)).toEqual([null, 6, 2, null, null, null, null, null])
+    expect(cumulative.map((row) => row.bid)).toEqual([null, null, null, 3, 4, null, 9, null])
+    const usd = domRows({ ...input, units: 'usd', depth: 'cumulative' })
+    expect(usd[3]!.bid).toBeCloseTo(300)
+    expect(usd[4]!.bid).toBeCloseTo(300 + 99)
+    expect(usd[6]!.bid).toBeCloseTo(300 + 99 + 485)
+    expect(usd[1]!.ask).toBeCloseTo(202 + 408)
+    expect(cumulate(new Map([[5, 1]]), 'bid').get(5)).toBe(1)
   })
 
   it('距中间价：中间价是买一卖一的平均，缺一边没有；读数带符号两位小数', () => {

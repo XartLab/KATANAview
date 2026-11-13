@@ -13,6 +13,9 @@ import type { MineCell } from './dom-orders'
 /** 单位：币（基础币）或美元（按价位折算）。 */
 export type Units = 'base' | 'usd'
 
+/** 买卖单两列怎么写：单档（这一价挂了多少）或累计（从最优价往外加到这一价一共多少）。 */
+export type DepthMode = 'single' | 'cumulative'
+
 /** 成交列按什么累计：成交量，或成交笔数（ATAS 直方轮廓的 Trades 模式）。 */
 export type FlowMode = 'volume' | 'count'
 
@@ -513,6 +516,23 @@ export type DomInput = {
   count: number
   /** 我们自己的挂单按档位归好的（dom-orders.ts 的 mineByIndex）；没给就没有。 */
   mine?: ReadonlyMap<number, MineCell>
+  /** 买单、卖单两列写单档还是累计，默认单档。 */
+  depth?: DepthMode
+}
+
+/**
+ * 累计：买盘从买一往下、卖盘从卖一往上，每一档写「从最优价到这一档（含）一共多少」。没挂单的档位仍然是空的，
+ * 累计只落在有挂单的那些档上；传进来的是已折成显示单位（币或美元）的单档量。
+ */
+export function cumulate(levels: ReadonlyMap<number, number>, side: 'bid' | 'ask'): Map<number, number> {
+  const indexes = [...levels.keys()].sort((a, b) => (side === 'bid' ? b - a : a - b))
+  const out = new Map<number, number>()
+  let total = 0
+  for (const index of indexes) {
+    total += levels.get(index)!
+    out.set(index, total)
+  }
+  return out
 }
 
 /** 从最上面一行往下 count 行。盘口里没有的价位也出一行（各列为空），跟 OpenMarket 一样是连续的价梯。 */
@@ -529,9 +549,19 @@ export function domRows({
   top,
   count,
   mine,
+  depth = 'single',
 }: DomInput): DomRow[] {
   const bidLevels = groupSide(bids, tick, step, 'bid')
   const askLevels = groupSide(asks, tick, step, 'ask')
+  // 累计要先折成显示单位再加：美元按各档自己的价位折，不是按累计到的那一档的价位。
+  const shown = (levels: ReadonlyMap<number, number>, side: 'bid' | 'ask') => {
+    if (depth === 'single') return levels
+    const unit = new Map<number, number>()
+    for (const [index, amount] of levels) unit.set(index, units === 'usd' ? amount * index * step * tick : amount)
+    return cumulate(unit, side)
+  }
+  const bidShown = shown(bidLevels, 'bid')
+  const askShown = shown(askLevels, 'ask')
   const trades = tally.grouped(step)
   const changed = changes?.grouped(step, changeMode, units)
   const combined = changes?.combined(step, changeMode, units)
@@ -544,8 +574,8 @@ export function domRows({
   for (let offset = 0; offset < count; offset += 1) {
     const index = top - offset
     const price = index * step * tick
-    const bid = bidLevels.get(index)
-    const ask = askLevels.get(index)
+    const bid = bidShown.get(index)
+    const ask = askShown.get(index)
     const traded = trades.get(index)
     const measure = (side: 'buy' | 'sell') => {
       if (!traded) return 0
@@ -568,8 +598,8 @@ export function domRows({
     rows.push({
       index,
       price,
-      bid: bid === undefined ? null : usd ? bid * price : bid,
-      ask: ask === undefined ? null : usd ? ask * price : ask,
+      bid: bid === undefined ? null : depth === 'single' && usd ? bid * price : bid,
+      ask: ask === undefined ? null : depth === 'single' && usd ? ask * price : ask,
       buys: buys > 0 ? buys : null,
       sells: sells > 0 ? sells : null,
       volume: buys + sells > 0 ? buys + sells : null,

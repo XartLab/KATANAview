@@ -111,6 +111,89 @@ test('悬停距中间价：被指着的那一行提亮（画布像素），离�
   await expect.poll(async () => Math.abs(gap(await pixel(middle - 4), before))).toBeLessThan(6)
 })
 
+/** 买单（Bids）与卖单（Asks）两列里每一行量条的长度（CSS 像素）；没有条的行是 0。 */
+async function barLengths(page: Page): Promise<{ bids: number[]; asks: number[]; span: number }> {
+  const rows = page.locator('.kc-dom-rows')
+  const box = (await rows.boundingBox())!
+  const head = async (name: string) => {
+    const found = (await page.locator('.kc-dom-head > span', { hasText: new RegExp(`^${name}$`) }).boundingBox())!
+    return { left: found.x - box.x, right: found.x - box.x + found.width }
+  }
+  const bids = await head('买单')
+  const asks = await head('卖单')
+  const png = (await rows.screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(
+    async ({ data, bids, asks }) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+      const g = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+      g.drawImage(bitmap, 0, 0)
+      const { data: pixels, width, height } = g.getImageData(0, 0, bitmap.width, bitmap.height)
+      // 底色取出现最多的颜色。
+      const tally = new Map<number, number>()
+      for (let i = 0; i < pixels.length; i += 4) {
+        const key = (pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!
+        tally.set(key, (tally.get(key) ?? 0) + 1)
+      }
+      const common = [...tally].reduce((a, b) => (b[1] > a[1] ? b : a))[0]
+      const back = [(common >> 16) & 255, (common >> 8) & 255, common & 255]
+      const far = (x: number, y: number) => {
+        const i = (y * width + x) * 4
+        const gap =
+          Math.abs(pixels[i]! - back[0]!) + Math.abs(pixels[i + 1]! - back[1]!) + Math.abs(pixels[i + 2]! - back[2]!)
+        return gap > 60
+      }
+      // 每行的条画在行顶往下 1 像素起、到行底前 1 像素：取行顶往下 3 像素那一条线，那里还没有字。
+      const lengths = (span: { left: number; right: number }, grow: 'left' | 'right') => {
+        const out: number[] = []
+        for (let y = 3; y < height; y += 20) {
+          let length = 0
+          const first = Math.round(span.left) + 1
+          const last = Math.round(span.right) - 2
+          if (grow === 'left') for (let x = last; x >= first && far(x, y); x -= 1) length += 1
+          else for (let x = first; x <= last && far(x, y); x += 1) length += 1
+          out.push(length)
+        }
+        return out
+      }
+      return { bids: lengths(bids, 'left'), asks: lengths(asks, 'right'), span: bids.right - bids.left }
+    },
+    { data: png, bids, asks },
+  )
+}
+
+const bars = (lengths: number[]) => lengths.flatMap((length, row) => (length > 0 ? [{ row, length }] : []))
+const total = (shot: { bids: number[]; asks: number[] }) =>
+  [...bars(shot.bids), ...bars(shot.asks)].reduce((sum, bar) => sum + bar.length, 0)
+
+test('单档 / 累计：工具条切到累计，量条按累计长度画（越往外越长、末档接近满格），切回来恢复', async ({ page }) => {
+  await open(page, { grouping: GROUPING })
+  const single = await barLengths(page)
+  expect(bars(single.bids).length).toBeGreaterThan(2)
+  expect(bars(single.asks).length).toBeGreaterThan(2)
+
+  const group = page.getByRole('group', { name: '买卖单深度' })
+  await expect(group.getByRole('button', { name: '单档' })).toHaveAttribute('aria-pressed', 'true')
+  await group.getByRole('button', { name: '累计' }).click()
+  await expect(group.getByRole('button', { name: '累计' })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => total(await barLengths(page))).toBeGreaterThan(total(single) * 1.3)
+  const cumulative = await barLengths(page)
+  const cumulativeBids = bars(cumulative.bids)
+  const cumulativeAsks = bars(cumulative.asks)
+  // 买单从买一往下加：往下（行号大）条越来越长；卖单从卖一往上加：往上（行号小）条越来越长。
+  for (let i = 1; i < cumulativeBids.length; i += 1)
+    expect(cumulativeBids[i]!.length, `买单第 ${i} 档`).toBeGreaterThanOrEqual(cumulativeBids[i - 1]!.length - 1)
+  for (let i = 1; i < cumulativeAsks.length; i += 1)
+    expect(cumulativeAsks[i - 1]!.length, `卖单第 ${i} 档`).toBeGreaterThanOrEqual(cumulativeAsks[i]!.length - 1)
+  // 买卖两侧按同一把尺画：看得见的最大累计（两侧最外一档里大的那个）是满格（列宽 span，留出两边各 1–2 像素），另一侧不超过它。
+  const outerBid = cumulativeBids.at(-1)!.length
+  const outerAsk = cumulativeAsks[0]!.length
+  expect(Math.max(outerBid, outerAsk)).toBeGreaterThan(cumulative.span * 0.9)
+  expect(Math.min(outerBid, outerAsk)).toBeGreaterThan(cumulative.span * 0.1)
+  // 切回单档，条回到原来的样子。
+  await group.getByRole('button', { name: '单档' }).click()
+  await expect.poll(async () => total(await barLengths(page))).toBeLessThan(total(cumulative) * 0.85)
+})
+
 test('最近品种：品种块的快速搜索顶上列最近选过的品种，最新的在前、不重复、最多 5 个，点一下换回去', async ({
   page,
 }) => {

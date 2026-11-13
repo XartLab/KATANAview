@@ -94,6 +94,10 @@ msgstr "买入"
 msgid "买单"
 msgstr "买单"
 
+#: src/panels/dom/spec.tsx
+msgid "买卖单深度"
+msgstr "买卖单深度"
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
@@ -138,6 +142,15 @@ msgstr "加载中"
 #: src/panels/dom/spec.tsx
 msgid "单位"
 msgstr "单位"
+
+#: src/panels/dom/spec.tsx
+msgid "单档"
+msgstr "单档"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
+msgstr "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖"
@@ -428,6 +441,10 @@ msgstr "穿买一"
 #: src/panels/dom/spec.tsx
 msgid "穿卖一"
 msgstr "穿卖一"
+
+#: src/panels/dom/spec.tsx
+msgid "累计"
+msgstr "累计"
 
 #: src/panels/dom/spec.tsx
 msgid "美元"

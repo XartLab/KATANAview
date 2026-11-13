@@ -91,6 +91,7 @@ const view: DomView = {
   flow: 'volume',
   flowDisplay: 'both',
   changeMode: 'both',
+  depth: 'single',
   format: { abbreviate: true, digits: -1 },
   centerLine: null,
   autoCenter: 0,

@@ -143,6 +143,7 @@ function DomLadder({
     flow: settings.flow === 'count' ? 'count' : 'volume',
     flowDisplay: settings.flowDisplay === 'bar' || settings.flowDisplay === 'number' ? settings.flowDisplay : 'both',
     changeMode: settings.changeMode === 'stacking' || settings.changeMode === 'pulling' ? settings.changeMode : 'both',
+    depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
     format: { abbreviate: settings.abbreviate !== false, digits: Number(settings.digits) },
     centerLine:
       settings.centerLine === true

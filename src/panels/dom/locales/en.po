@@ -94,6 +94,10 @@ msgstr "Buy"
 msgid "买单"
 msgstr "Bids"
 
+#: src/panels/dom/spec.tsx
+msgid "买卖单深度"
+msgstr ""
+
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "Trading is locked (reduce-only): cancel and close still work; unlock in the top bar to place new orders."
@@ -138,6 +142,15 @@ msgstr "Loading"
 #: src/panels/dom/spec.tsx
 msgid "单位"
 msgstr "Unit"
+
+#: src/panels/dom/spec.tsx
+msgid "单档"
+msgstr ""
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
+msgstr ""
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖"
@@ -428,6 +441,10 @@ msgstr "Below Bid"
 #: src/panels/dom/spec.tsx
 msgid "穿卖一"
 msgstr "Above Ask"
+
+#: src/panels/dom/spec.tsx
+msgid "累计"
+msgstr "Cumulative"
 
 #: src/panels/dom/spec.tsx
 msgid "美元"
