@@ -931,6 +931,9 @@
   /* 勾选列的宽度与行内间距；没有勾的行靠它把文字对齐到勾选行的文字（base.css 的 .k-pop:has(.k-pop-check)）。 */
   --k-pop-check-w: 10px;
   --k-pop-item-gap: 12px;
+  /* 图标列：图标占固定宽，没有图标的行文字缩进同样的量（base.css）；label 内图标与文字的间距 */
+  --k-pop-icon-w: 16px;
+  --k-pop-label-gap: 8px;
 }
 .k-pop[data-starting-style],
 .k-pop[data-ending-style] {
@@ -985,7 +988,13 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--k-pop-label-gap);
+}
+.k-pop-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--k-pop-icon-w);
 }
 .k-pop-item small {
   color: var(--ink-300);
