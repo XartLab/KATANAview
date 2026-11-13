@@ -7,7 +7,7 @@ import { templateEntries } from './kit/TemplatesDialog'
 import type { MenuEntry, PanelContext, Settings } from './kit/types'
 
 // 面板菜单（#1839，用户 2026-11-13 定）：工具条的 ⋮ 与格子标题右键是同一个菜单，项只在这里定义一处，两个入口各自画。
-// 五组：设置… · 模板 › · 自定义工具条… ／ 联动组 › ／ 重命名… · 替换面板… · 克隆面板 · 移动 › ／ 在新窗口 / 新标签页中打开 ／ 关闭 · 关闭其他 · 关闭所有。
+// 五组：设置… · 模板 › · 自定义工具条… ／ 联动组 › ／ 重命名… · 替换面板 · 克隆面板 · 移到左边 · 移到右边 ／ 在新窗口 / 新标签页中打开 ／ 关闭 · 关闭其他 · 关闭所有。
 // 最多两层（#1832）：替换面板的目录是平铺的搜索列表（CatalogItems），算那一层二级。窗口级的操作由格子外壳（workspace/PaneFrame）递进来。
 
 /** 格子外壳提供的窗口级操作与它们现在可不可用。 */
@@ -54,19 +54,13 @@ export function panelMenuEntries(ctx: PanelContext | null, win: PanelWindow): Me
     { type: 'item', label: t`重命名…`, disabled: !win.hasPanel, onSelect: win.rename },
     {
       type: 'submenu',
-      label: t`替换面板…`,
+      label: t`替换面板`,
       entries: [],
       content: <CatalogItems entries={win.catalog} onPick={win.replace} />,
     },
     { type: 'item', label: t`克隆面板`, disabled: !win.canClone, onSelect: win.clone },
-    {
-      type: 'submenu',
-      label: t`移动`,
-      entries: [
-        { type: 'item', label: t`移到左边`, disabled: !win.canMoveLeft, onSelect: () => win.move('left') },
-        { type: 'item', label: t`移到右边`, disabled: !win.canMoveRight, onSelect: () => win.move('right') },
-      ],
-    },
+    { type: 'item', label: t`移到左边`, disabled: !win.canMoveLeft, onSelect: () => win.move('left') },
+    { type: 'item', label: t`移到右边`, disabled: !win.canMoveRight, onSelect: () => win.move('right') },
     sep,
     { type: 'item', label: t`在新窗口中打开`, disabled: !win.canOpen, onSelect: () => win.open(true) },
     { type: 'item', label: t`在新标签页中打开`, disabled: !win.canOpen, onSelect: () => win.open(false) },

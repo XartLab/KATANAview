@@ -7552,8 +7552,8 @@ msgid "ledger.update.needsIdAndPatch"
 msgstr "An update needs id and patch"
 
 #: src/panels/panel-menu.tsx
-msgid "替换面板…"
-msgstr "Replace panel…"
+msgid "替换面板"
+msgstr "Replace panel"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -9225,10 +9225,6 @@ msgstr "Move to the right"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "Move to the left"
-
-#: src/panels/panel-menu.tsx
-msgid "移动"
-msgstr "Move"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts

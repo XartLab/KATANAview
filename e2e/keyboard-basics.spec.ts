@@ -90,15 +90,13 @@ test('窗格菜单「移到右边 / 左边」：窗格真的换了位置，到�
 
   await first.locator('.kc-panel-header').click({ button: 'right' })
   const menu = page.getByRole('menu', { name: '面板菜单' })
-  await menu.getByRole('menuitem', { name: '移动' }).hover()
-  const move = page.getByRole('menu', { name: '移动' })
+  const move = menu
   await expect(move.getByRole('menuitem', { name: '移到左边' })).toBeDisabled()
   await move.getByRole('menuitem', { name: '移到右边' }).click()
   // 窗格 1 跑到了窗格 2 的右边。
   await expect.poll(async () => (await xOf(first)) > (await xOf(second))).toBe(true)
 
   await first.locator('.kc-panel-header').click({ button: 'right' })
-  await menu.getByRole('menuitem', { name: '移动' }).hover()
   await expect(move.getByRole('menuitem', { name: '移到右边' })).toBeDisabled()
   await move.getByRole('menuitem', { name: '移到左边' }).click()
   await expect.poll(async () => (await xOf(first)) < (await xOf(second))).toBe(true)

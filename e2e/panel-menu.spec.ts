@@ -48,7 +48,7 @@ test('面板菜单：图表、自选、市场深度的 ⋮ 与标题右键内容
       expect(groups).toHaveLength(5)
       expect(groups[0][0]).toBe('设置…')
       expect(groups[1]).toEqual(['联动组'])
-      expect(groups[2]).toEqual(['重命名…', '替换面板…', '克隆面板', '移动'])
+      expect(groups[2]).toEqual(['重命名…', '替换面板', '克隆面板', '移到左边', '移到右边'])
       expect(groups[3]).toEqual(['在新窗口中打开', '在新标签页中打开'])
       expect(groups[4]).toEqual(['关闭', '关闭其他', '关闭所有'])
     })
@@ -63,14 +63,14 @@ test('在工具条的空白处右键也是同一个面板菜单', async ({ page,
   await expect(page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '重命名…' })).toBeVisible()
 })
 
-test('替换面板…打开带搜索的目录，点一项换掉这一格；克隆面板多出一格', async ({ page, lane }) => {
+test('替换面板打开带搜索的目录，点一项换掉这一格；克隆面板多出一格', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)
   const pane = PANES[1][1](page)
   await pane.locator('.kc-pane-actions').click({ button: 'right' })
   const menu = page.getByRole('menu', { name: '面板菜单' })
-  await menu.getByRole('menuitem', { name: '替换面板…' }).hover()
-  const list = page.getByRole('menu', { name: '替换面板…' })
+  await menu.getByRole('menuitem', { name: '替换面板' }).hover()
+  const list = page.getByRole('menu', { name: '替换面板' })
   await expect(list).toBeVisible()
   await expect(page.getByLabel('搜索面板')).toBeFocused()
   await page.keyboard.type('提醒')
@@ -87,15 +87,6 @@ test('替换面板…打开带搜索的目录，点一项换掉这一格；克�
   await expect(panes).toHaveCount(before + 1)
 })
 
-test('移动 › 里是移到左边 / 右边', async ({ page, lane }) => {
-  void lane
-  await openAndConnect(page)
-  await PANES[0][1](page).locator('.kc-pane-actions').click({ button: 'right' })
-  await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '移动' }).hover()
-  const move = page.getByRole('menu', { name: '移动' })
-  await expect(move.getByRole('menuitem')).toHaveText(['移到左边', '移到右边'])
-})
-
 test('表格行右键里只有行的操作，没有复制 / 克隆面板', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)
@@ -107,7 +98,10 @@ test('表格行右键里只有行的操作，没有复制 / 克隆面板', async
   expect(names).not.toContain('克隆面板')
   expect(names).not.toContain('复制面板')
   expect(names).not.toContain('换品种…')
-  await page.keyboard.press('Escape')
+  await expect(async () => {
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0, { timeout: 1_000 })
+  }).toPass({ timeout: 10_000 })
 
   // 市场深度的梯子（画在画布上）：面板级的克隆、回到中间、清空主动买卖不在内容区右键里，末尾只留设置…
   const dom = PANES[2][1](page)
