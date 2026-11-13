@@ -4,6 +4,7 @@
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。
 // 台账与执行网关的纯核心在 @katanaview/ledger 与 @katanaview/execution（决策记录 0029）：execution → ledger，两个包都不带 Node 与 DOM，
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
+// 组件框架在 @katanaview/ui（决策记录 0049）：最底下的一层，应用 → ui，只从包的出口引入；包内部自己分层（下面 ui-* 几条）。
 // 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
@@ -23,7 +24,7 @@ module.exports = {
       severity: 'error',
       comment: '图表包要能单独成仓库：不依赖应用，也不依赖市场包。',
       from: { path: '^packages/chart/' },
-      to: { path: '^(src|packages/(market|alerts|ledger|execution))/' },
+      to: { path: '^(src|packages/(market|alerts|ledger|execution|ui))/' },
     },
     {
       name: 'market-not-app',
@@ -73,6 +74,52 @@ module.exports = {
         '告警包（packages/alerts，决策记录 0041）是最底下的一层：不依赖应用、图表包、市场包、台账包、执行包、本机服务与桌面外壳。前端与（将来的）服务用它，它不知道他们。',
       from: { path: '^packages/alerts/' },
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'ui-standalone',
+      severity: 'error',
+      comment:
+        '组件框架包（packages/ui，决策记录 0049）是最底下的一层：不依赖应用，也不依赖别的 @katanaview 包。应用用它，它不知道应用。' +
+        '包里的件没有业务，文案由调用方传。',
+      from: { path: '^packages/ui/' },
+      to: { path: '^(src|packages/(chart|market|alerts|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'ui-only-via-entry',
+      severity: 'error',
+      comment:
+        '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/lib/motion.ts、src/ui.css、src/tokens/tokens.css），' +
+        '不伸手进 primitives、theme 里拿内部文件，内部怎么分层是包自己的事。' +
+        '浏览器测试台（e2e/harness）要把展示页挂成一页，脚本（scripts/）要读包里的文件，这两处不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
+      from: { path: '^(src|packages/(?!ui/))' },
+      to: {
+        path: '^packages/ui/',
+        pathNot: '^packages/ui/src/(index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
+      },
+    },
+    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ patterns（数据驱动的组合件）。
+    // 只许往下依赖；gallery（展示页）在最上面，什么都能用；测试文件可以跨层拿夹具。
+    {
+      name: 'ui-lib-below-primitives',
+      severity: 'error',
+      comment: 'lib（cn、motion）是基础工具：不依赖 primitives 与 patterns。',
+      from: { path: '^packages/ui/src/lib/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^packages/ui/(src/(primitives|patterns)/|gallery/)' },
+    },
+    {
+      name: 'ui-primitives-below-patterns',
+      severity: 'error',
+      comment:
+        'primitives（Radix 底座的件）只依赖 lib，不依赖 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
+      from: { path: '^packages/ui/src/primitives/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^packages/ui/(src/patterns/|gallery/)' },
+    },
+    {
+      name: 'ui-src-not-gallery',
+      severity: 'error',
+      comment: '展示页只在开发与测试服务器里有，包的源码不引入它（正式构建里没有展示页）。',
+      from: { path: '^packages/ui/src/' },
+      to: { path: '^packages/ui/gallery/' },
     },
     {
       name: 'execution-standalone',
@@ -188,7 +235,7 @@ module.exports = {
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/ui/',
       },
     },
     {

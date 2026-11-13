@@ -25,6 +25,10 @@
     "packages/service": {
       "entry": ["src/web-main.ts"]
     },
+    "packages/ui": {
+      "entry": ["gallery/main.tsx"],
+      "ignoreDependencies": ["shadcn"]
+    },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
     }

@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { lingui } from '@lingui/vite-plugin'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 import { tokensSyncPlugin } from './scripts/tokens-sync-plugin.ts'
+import { uiGalleryPlugin } from './scripts/ui-gallery-plugin.ts'
 
-const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
+const TEST_FILES = [
+  'src/**/*.test.ts',
+  'src/**/*.test.tsx',
+  'packages/*/src/**/*.test.ts',
+  // 组件框架包的件用 react-dom/server 渲染成字符串测结构。
+  'packages/ui/src/**/*.test.tsx',
+  'scripts/**/*.test.ts',
+]
 const ISOLATED = [
   ...[
     'packages/service',
@@ -42,10 +51,14 @@ export default defineConfig({
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
   plugins: [
     react(),
+    // @katanaview/ui 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
+    tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
     serviceHandoffPlugin(),
     tokensSyncPlugin(),
+    // @katanaview/ui 的展示页，开发服务器的 /ui-gallery.html；正式构建里没有。
+    uiGalleryPlugin(),
   ],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
@@ -82,7 +95,7 @@ export default defineConfig({
     printWidth: 120,
     ignorePatterns: [
       '**/*.md',
-      'src/styles/tokens.css',
+      'packages/ui/src/tokens/tokens.css',
       'design/**',
       'public/training/**',
       '.changes/**',
@@ -123,6 +136,8 @@ export default defineConfig({
           'e2e/**',
           'packages/*/e2e/**',
           'packages/*/bench/**',
+          // 组件框架的展示页是开发者看的演示，文案是演示数据（#1838）。
+          'packages/ui/gallery/**',
           '*.config.ts',
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。

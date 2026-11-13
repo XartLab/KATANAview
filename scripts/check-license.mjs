@@ -21,7 +21,7 @@ const HASH_EXTENSIONS = new Set(['.py', '.sh'])
 const HTML_EXTENSIONS = new Set(['.html'])
 
 // 脚本每次重写的生成文件：头会被冲掉，不要求。
-const GENERATED = new Set(['src/styles/tokens.css'])
+const GENERATED = new Set(['packages/ui/src/tokens/tokens.css'])
 
 // 从 XartLab/Agentskills 整目录复制来的 Agent 技能：许可证在每个技能目录的 LICENSE 里，文件按哈希核对（.agentskills），不加头。
 const SKILL_COPIES = '.claude/skills/'
@@ -33,6 +33,8 @@ export const VENDORED = [
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],
+  // shadcn/ui 起步代码（MIT，Copyright (c) 2023 shadcn），拷进来后归我们改，头仍写原许可证（决策记录 0049）。
+  ['packages/ui/src/primitives/', 'MIT'],
 ]
 
 /** 这个文件头上该写哪个许可证。 */

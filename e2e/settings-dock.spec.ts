@@ -101,9 +101,9 @@ test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换
 
   const look = (control: Locator) =>
     control.evaluate((element) => {
-      const thumb = element.querySelector('.k-sw-thumb')!.getBoundingClientRect()
+      const thumb = element.querySelector('[data-slot="switch-thumb"]')!.getBoundingClientRect()
       return {
-        track: getComputedStyle(element, '::before').backgroundColor,
+        track: getComputedStyle(element.querySelector('[data-slot="switch-track"]')!).backgroundColor,
         thumb: thumb.left - element.getBoundingClientRect().left,
       }
     })

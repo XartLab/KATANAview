@@ -12,7 +12,7 @@
 | 命令 | 做什么 |
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
-| `pnpm dev` | 同步设计 token，起开发服务器（不带服务，没有任何数据源，面板显示空态）。开着时改 `design/tokens.json` 会自动重新生成 `tokens.css` 并热更新，不用重启。 |
+| `pnpm dev` | 同步设计 token，起开发服务器（不带服务，没有任何数据源，面板显示空态）。开着时改 `design/tokens.json` 会自动重新生成 `packages/ui/src/tokens/tokens.css` 并热更新，不用重启。 |
 | `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。服务默认给 `KATANA_OKX=live`：连接窗里的 OKX 才有 `/connections` 可存（不然一保存就 404）；只要模拟行情就 `KATANA_OKX= pnpm dev:all`，离线看假 OKX 用 `KATANA_OKX=fake`。 |
 | `pnpm dev:service` | 独立起本机服务，开发服务器里的界面连它；`pnpm desktop:*` 是桌面外壳的命令，见[桌面外壳与本机服务](desktop.md)。 |
 | `pnpm lint:structure` | 结构检查：ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向。 |

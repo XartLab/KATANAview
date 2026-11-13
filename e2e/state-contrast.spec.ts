@@ -42,17 +42,18 @@ for (const theme of ['Console', 'Graphite'] as const) {
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
     // 轨道换色有 0.18s 的过渡，等它走完再量。
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
-    const track = { selector: '.k-dlg .k-sw[data-checked]', pseudo: '::before' } as const
+    // 开关是新组件层的件（#1774）：轨道就是开关这个元素自己的底色，圆钮是它里面的子元素。
+    const track = { selector: '.k-dlg [data-slot="switch"][data-state="checked"] [data-slot="switch-track"]' } as const
     expect(await fillContrast(page, track), '开关「开」的轨道对面板底（悬停）').toBeGreaterThanOrEqual(MIN)
     await page.mouse.move(0, 0)
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
     expect(await fillContrast(page, track), '开关「开」的轨道对面板底').toBeGreaterThanOrEqual(MIN)
-    // 开关「开」的圆钮对轨道（轨道是 ::before，圆钮是子元素，量它与「开」轨道底色之间的对比）。
+    // 开关「开」的圆钮对轨道（圆钮是子元素，量它与「开」轨道底色之间的对比）。
     const thumb = await page.evaluate(() => {
-      const switchEl = document.querySelector('.k-dlg .k-sw[data-checked]')!
+      const switchEl = document.querySelector('.k-dlg [data-slot="switch"][data-state="checked"]')!
       return {
-        track: getComputedStyle(switchEl, '::before').backgroundColor,
-        thumb: getComputedStyle(switchEl.querySelector('.k-sw-thumb')!).backgroundColor,
+        track: getComputedStyle(switchEl.querySelector('[data-slot="switch-track"]')!).backgroundColor,
+        thumb: getComputedStyle(switchEl.querySelector('[data-slot="switch-thumb"]')!).backgroundColor,
       }
     })
     expect(thumb.thumb).not.toBe(thumb.track)
