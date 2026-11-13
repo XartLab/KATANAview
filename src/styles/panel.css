@@ -666,7 +666,7 @@
   flex: none;
   min-height: 34px;
   margin: 0;
-  padding: 0 12px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -686,7 +686,6 @@
 .k-rail-item > span {
   display: -webkit-box;
   min-width: 0;
-  padding: 4px 0;
   overflow: hidden;
   overflow-wrap: anywhere;
   text-overflow: ellipsis;
