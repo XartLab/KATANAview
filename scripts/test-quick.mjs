@@ -63,6 +63,8 @@ else if (code.length > 0)
 else skip('vp check', '没有代码文件改动')
 
 step('结构检查（ls-lint、依赖方向、组件文件、排版）', ['lint:structure'])
+// 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
+step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
 if (tested.length > 0) {
   step('相关单测（vitest related）', ['exec', 'vp', 'test', 'related', ...tested, '--run', '--passWithNoTests'])

@@ -80,6 +80,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 本仓库没有其他收录的第三方源代码。仓库不包含 TradingView Charting Library 或其授权供应商包。TradingView、ATAS 和 OpenMarket 仅作为行为与布局参考；仓库规则要求阅读并测量这些产品，不复制其代码或素材。符合 AGPL-3.0 兼容许可证的开源项目代码可以移植；新增时须在本节列明来源与许可证。
 
+浏览器测试写法检查 [`scripts/check-browser-practice.mjs`](scripts/check-browser-practice.mjs) 的规则与检测代码照搬自 [XartLab/design-pipeline](https://github.com/XartLab/design-pipeline) 的 `skill/tools/browser-practice/lint.cjs`（MIT，提交 `688ff010`，2026-11-14 读），改写成 ESM；上游的规则思路取自 [currents-dev/playwright-best-practices-skill](https://github.com/currents-dev/playwright-best-practices-skill)（MIT，Copyright © 2026 Currents Software Inc.），design-pipeline 注明检测代码为其原创、未搬运上游文字。
+
 ## 参照的规范（不含其代码）
 
 - **数据接口标准 v1**（[决策记录 0044](docs/architecture/adr/0044-data-interface-standard-v1.md)，[`packages/market/src/wire/standard/`](packages/market/src/wire/standard)）参照 Databento 的 DBN 规范（[databento/dbn](https://github.com/databento/dbn)，Apache-2.0，Copyright Databento，提交 `a776930`，2026-11-06 读）：记录的字段名与含义、`rtype`、`flags`、`action`、`side`、统计类型、交易状态的枚举数值，以及定点刻度与「未定义」哨兵值（`FIXED_PRICE_SCALE`、`UNDEF_PRICE`、`UNDEF_TIMESTAMP`）。这些是接口规范里的事实，本仓库用 TypeScript 与 zod 重新写出，**没有复制 DBN 的代码**；偏离的地方记在决策记录 0044 的「偏离 DBN」一节。Apache-2.0 可与 AGPL-3.0 组合使用（编制时未重新查阅 gnu.org 的清单，是维护者的理解，不构成法律意见）。 扩展 schema `x-book-delta` 的字段与语义参照 NautilusTrader 的 `OrderBookDelta`（[nautechsystems/nautilus_trader](https://github.com/nautechsystems/nautilus_trader)，LGPL-3.0；只参照字段与语义，没有复制代码，这次没有重读其源码与文档，字段对照待核对）。
