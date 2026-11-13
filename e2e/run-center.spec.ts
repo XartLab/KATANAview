@@ -446,7 +446,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
     client_order_id: 'over-1',
     check: 'max_position',
   })
-  const rejected = page.getByRole('region', { name: '被拒的下单' }).or(page.locator('[aria-label="被拒的下单"]'))
+  const rejected = page.getByRole('table', { name: '被拒的下单' })
   await expect(rejected).toContainText('trend-btc')
   await expect(rejected).toContainText('最大仓位')
   await expect(rejected).toContainText('超过实例的最大仓位')

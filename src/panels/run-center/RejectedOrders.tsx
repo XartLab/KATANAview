@@ -9,7 +9,7 @@ export function RejectedOrders({ rejects }: { rejects: EngineOrderRejectRecord[]
   const { t } = useLingui()
   if (rejects.length === 0) return null
   return (
-    <div aria-label={t`被拒的下单`}>
+    <div>
       <h4 className="kc-run-title">
         {t`被拒的下单`} <span>{t`最近 ${rejects.length} 条`}</span>
       </h4>
