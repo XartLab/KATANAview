@@ -22,6 +22,7 @@ import {
   type LayoutPresetId,
   type SplitNode,
 } from './split-tree'
+import { DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -33,7 +34,7 @@ const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
 
 export type PaneId = string
-export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'
+export type DockSide = DropZone
 export type WorkspacePane = { id: PaneId; widgets: PanelInstance[]; activeWidgetIndex: number }
 export type WorkspaceLayout = {
   panes: WorkspacePane[]
@@ -733,9 +734,10 @@ export function dockPaneWidget(
       }
     }
     if (side === 'center' && target.widgets.length >= MAX_WIDGETS_PER_PANE) return layout
+    const widgetsLeft = source.widgets.length - 1
     if (
       side !== 'center' &&
-      (layout.panes.length >= MAX_PANES ||
+      (layout.panes.length + (widgetsLeft === 0 && sourceId !== targetId ? 0 : 1) > MAX_PANES ||
         !validId(newPaneId) ||
         layout.panes.some((pane) => pane.id === newPaneId) ||
         (sourceId === targetId && source.widgets.length === 1))
@@ -783,6 +785,43 @@ export function dockPaneWidget(
     }
     return { ...layout, panes, tree, focusedPaneId, maximizedPaneId: null }
   })
+}
+
+/**
+ * 把一个面板拖到别的格子（#1840，界面拖标题与 Agent 的 movePanel 共用）：zone 是目标格子的哪个区。
+ * - 上 / 下 / 左 / 右：把目标格子按该方向一分为二（各 50%），面板放进新的那一半；
+ * - 中间：并进目标格子的标签，排在末尾（options.index 给了就插在那个位置）并选中；同一格里拖到中间不动（给了 index 才是调标签次序）；
+ * - 原格子空了就从树里删掉，兄弟补位；
+ * - 不动的情况原样返回：面板或目标格子不存在 / 不在同一个工作区、区不认识、拖在原地（只有它一个面板的格子拖到自己的边上）、
+ *   窗格或标签满了、options.size（目标格子眼下的像素宽高，界面给；Agent 不给就不查）放不下切开后的两半（见 zoneFits）。
+ * newPaneId 是切出来的新格子的 id（只有边区用）。
+ */
+export function movePanel(
+  state: WorkspaceState,
+  widgetId: string,
+  targetPaneId: PaneId,
+  zone: DropZone,
+  newPaneId: PaneId,
+  options: { size?: { width: number; height: number }; index?: number } = {},
+): WorkspaceState {
+  if (!DROP_ZONES.includes(zone)) return state
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  const { layout } = found.workspace
+  const source = layout.panes.find((pane) => pane.widgets.some((widget) => widget.id === widgetId))
+  if (!source || !layout.panes.some((pane) => pane.id === targetPaneId)) return state
+  if (options.size && !zoneFits(zone, options.size)) return state
+  const index = source.widgets.findIndex((widget) => widget.id === widgetId)
+  return dockPaneWidget(
+    state,
+    found.workspace.id,
+    source.id,
+    index,
+    targetPaneId,
+    zone,
+    newPaneId,
+    zone === 'center' ? options.index : undefined,
+  )
 }
 
 /** 窗格「移到左边 / 右边」：跟水平方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */

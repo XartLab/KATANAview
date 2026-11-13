@@ -21,6 +21,7 @@ import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
+import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { datasetTrust } from '../connections/agent-trust'
@@ -510,6 +511,32 @@ export const OPS = {
       return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec, {
         agent,
       })
+    },
+  }),
+  /**
+   * 把一个面板挪到别的格子（#1840，跟人在界面上拖标题是同一个动作）：target.paneId 是目标格子（describe 里的格子 id），
+   * target.zone 是 `left` / `right` / `top` / `bottom`（把目标格子一分为二，面板放进那一半）或 `center`（并成目标格子的标签，排在末尾并选中）。
+   * 原格子空了就收掉；没动（拖在原地、格子或标签满了）返回 { ok: false, message }。只在面板所在的工作区里挪。
+   */
+  movePanel: write<[widgetId: string, target: { paneId: string; zone: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return { workspaces: found ? [found.workspace.id] : [] }
+    },
+    queue: (controller, widgetId, target) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      const where = found ? t`${panelName(found.widget.kind)}（${displayName(found.workspace)}）` : t`面板 ${widgetId}`
+      const zone = target?.zone
+      return { summary: t`把${where}挪到另一格的 ${zone}` }
+    },
+    entry: () => ({ addPanel: true, action: { type: 'movePanel' } }),
+    run: ({ controller }, widgetId, target) => {
+      const zone = target?.zone
+      if (!isDropZone(zone) || typeof target?.paneId !== 'string')
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+        return { ok: false, message: `movePanel 要 { paneId, zone }，zone 是 ${DROP_ZONES.join(' / ')}` }
+      return controller.movePanel(widgetId, target.paneId, zone)
     },
   }),
   exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({

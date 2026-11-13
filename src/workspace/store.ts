@@ -129,6 +129,7 @@ import {
   copyPaneToWorkspace,
   decodeWorkspaceState,
   dockPaneWidget,
+  movePanel,
   duplicateWorkspace,
   findWidget,
   focusPane,
@@ -1864,6 +1865,22 @@ export function createConsoleController(
       update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
     resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) =>
       update((current) => setSplitRatio(current, workspaceId, ratio, path)),
+    /**
+     * 把面板拖到别的格子的某个区（#1840）：zone 是上 / 下 / 左 / 右（把目标格子一分为二放进去）或中间（并成标签）。
+     * 界面拖标题与 Agent 的 movePanel 走同一个入口；options.size 是界面给的目标格子像素宽高（放不下就拒绝），options.index 是并成标签时插在哪。
+     * 没动（面板或格子不存在、拖在原地、放不下、窗格或标签满了）返回 { ok: false }。
+     */
+    movePanel: (
+      widgetId: string,
+      targetPaneId: PaneId,
+      zone: DockSide,
+      options?: { size?: { width: number; height: number }; index?: number },
+    ): ActionResult => {
+      const moved = update((current) =>
+        movePanel(current, widgetId, targetPaneId, zone, `p-${crypto.randomUUID()}`, options),
+      )
+      return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
+    },
     dockWidget: (
       workspaceId: string,
       sourceId: PaneId,
