@@ -2658,6 +2658,224 @@ for (const theme of THEMES) {
       const off = page.locator('[data-slot="duration-picker"][data-disabled]')
       await expect(off.getByRole('button', { name: '编辑时长' })).toBeDisabled()
     })
+
+    // ---- #1884 报价与行情类的件。展示页上的数据都是标明的示例。 ----
+
+    /** 把任意 CSS 颜色（含 color-mix 与 var）放到探针上算出来，画成一个像素读 [r, g, b, a]。 */
+    const swatch = (page: Page, css: string) =>
+      page.evaluate((value) => {
+        const probe = document.createElement('i')
+        probe.style.color = value
+        document.body.append(probe)
+        const computed = getComputedStyle(probe).color
+        probe.remove()
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const context = canvas.getContext('2d', { willReadFrequently: true })!
+        context.fillStyle = computed
+        context.fillRect(0, 0, 1, 1)
+        return [...context.getImageData(0, 0, 1, 1).data]
+      }, css)
+    const paint = (locator: Locator, property: 'stroke' | 'color' | 'backgroundColor') =>
+      locator.evaluate((element, name) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const context = canvas.getContext('2d', { willReadFrequently: true })!
+        context.fillStyle = getComputedStyle(element)[name as 'stroke']
+        context.fillRect(0, 0, 1, 1)
+        return [...context.getImageData(0, 0, 1, 1).data]
+      }, property)
+
+    test('迷你图：折线铺满整宽，线色按头尾涨跌取 token（涨、跌、平三种），没有数据只留「—」', async ({ page }) => {
+      await open(page, theme, 'sparkline')
+      const up = page.locator('[data-gallery-spark="up"] svg')
+      const down = page.locator('[data-gallery-spark="down"] svg')
+      const flat = page.locator('[data-gallery-spark="flat"] svg')
+      await expect(up).toHaveClass(/is-up/)
+      await expect(down).toHaveClass(/is-down/)
+      await expect(flat).toHaveClass(/is-flat/)
+      const box = (await up.boundingBox())!
+      const line = (await up.locator('polyline').boundingBox())!
+      expect(line.width, '折线铺满整宽').toBeGreaterThan(box.width - 2)
+      expect(box.height).toBeGreaterThan(30)
+      await expect.poll(() => paint(up.locator('polyline'), 'stroke')).toEqual(await swatch(page, 'var(--pnl-up)'))
+      await expect.poll(() => paint(down.locator('polyline'), 'stroke')).toEqual(await swatch(page, 'var(--pnl-down)'))
+      await expect.poll(() => paint(flat.locator('polyline'), 'stroke')).toEqual(await swatch(page, 'var(--ink-200)'))
+      const empty = page.locator('[data-gallery-spark="empty"]').getByRole('img')
+      await expect(empty).toHaveText('—')
+      await expect(empty).toHaveAccessibleName('示例走势：没有数据')
+      await expect(page.locator('[data-gallery-spark="empty"] svg')).toHaveCount(0)
+    })
+
+    test('进度条：填充占轨道的 72%，取不到时不画填充、数换成弱色', async ({ page }) => {
+      await open(page, theme, 'gauge-bar')
+      const ok = page.locator('[data-gallery-gauge="ok"]')
+      const track = (await ok.locator('.k-gauge-track').boundingBox())!
+      await expect
+        .poll(async () => (await ok.locator('.k-gauge-fill').boundingBox())!.width / track.width, { timeout: 3000 })
+        .toBeCloseTo(0.72, 1)
+      await expect(ok.locator('.k-gauge-value')).toHaveText('72.00%')
+      const missing = page.locator('[data-gallery-gauge="missing"]')
+      await expect(missing.locator('.k-gauge-fill')).toHaveCount(0)
+      await expect
+        .poll(() => paint(missing.locator('.k-gauge-value'), 'color'))
+        .toEqual(await swatch(page, 'var(--ink-300)'))
+    })
+
+    test('矩形树图：面积按大小，涨的格子是涨色、跌的是跌色，点板块名下钻、点返回回来', async ({ page }) => {
+      await open(page, theme, 'treemap')
+      const map = page.locator('[data-gallery-treemap]')
+      const cells = map.locator('.k-treemap-cell')
+      await expect(cells).toHaveCount(5)
+      const area = async (name: string) => {
+        const box = (await cells.filter({ has: page.getByText(name, { exact: true }) }).boundingBox())!
+        return box.width * box.height
+      }
+      expect(await area('示例 A')).toBeGreaterThan((await area('示例 B')) * 1.5)
+      // 示例 A 涨 3.1%：封顶的涨色；示例 D 跌 2.9%：深跌色。
+      await expect
+        .poll(() => paint(cells.filter({ hasText: '+3.10%' }), 'backgroundColor'))
+        .toEqual(await swatch(page, 'color-mix(in srgb, var(--pnl-up) 100%, var(--bg-000))'))
+      await expect
+        .poll(() => paint(cells.filter({ hasText: '-2.90%' }), 'backgroundColor'))
+        .toEqual(await swatch(page, 'color-mix(in srgb, var(--pnl-down) 100%, var(--bg-000))'))
+      await expect(map.locator('.k-treemap-legend li')).toHaveCount(7)
+      await map.getByRole('button', { name: '板块二' }).click()
+      await expect(cells).toHaveCount(2)
+      await expect(map.getByRole('button', { name: '板块二' })).toHaveCount(0)
+      await map.getByRole('button', { name: '返回全部' }).click()
+      await expect(cells).toHaveCount(5)
+    })
+
+    test('行内价格标签：涨跌带三角与涨跌色，数字等宽，夹在句子里不换行', async ({ page }) => {
+      await open(page, theme, 'price-tag')
+      const tags = page.locator('[data-gallery="price-tag"] .k-price-tag')
+      const up = tags.nth(0)
+      const down = tags.nth(1)
+      await expect(up.locator('.k-price-tag-glyph')).toHaveText('▲')
+      await expect(down.locator('.k-price-tag-glyph')).toHaveText('▼')
+      await expect(tags.nth(2).locator('.k-price-tag-glyph')).toHaveText('')
+      await expect
+        .poll(() => paint(up.locator('.k-price-tag-change'), 'color'))
+        .toEqual(await swatch(page, 'var(--pnl-up)'))
+      await expect
+        .poll(() => paint(down.locator('.k-price-tag-change'), 'color'))
+        .toEqual(await swatch(page, 'var(--pnl-down)'))
+      await expect
+        .poll(() => up.evaluate((element) => getComputedStyle(element).fontVariantNumeric))
+        .toContain('tabular-nums')
+      const inline = page.locator('[data-gallery-inline]')
+      const tag = (await inline.locator('.k-price-tag').boundingBox())!
+      const line = (await inline.boundingBox())!
+      expect(tag.height, '标签没折行').toBeLessThan(24)
+      expect(tag.y).toBeGreaterThanOrEqual(line.y)
+    })
+
+    test('报价卡：可点的整张卡是按钮、悬停换底、点了有反应；一排横向排开且放不下可滚动', async ({ page }) => {
+      await open(page, theme, 'quote-card')
+      const card = page.locator('[data-gallery-card-link] button')
+      await expect(card).toBeVisible()
+      const before = await bg(card)
+      await card.hover()
+      await expect.poll(() => bg(card)).not.toBe(before)
+      await card.click()
+      await expect(page.locator('[data-gallery-picked]')).toHaveText('选中：示例乙')
+      const first = page.locator('[data-gallery-card] .k-quote-card')
+      await expect(first.locator('.k-quote-price')).toHaveText('11.80')
+      await expect(first.locator('svg.k-spark')).toBeVisible()
+      await expect(first.getByRole('meter', { name: '示例当日区间' })).toBeVisible()
+      await expect
+        .poll(() => paint(first.locator('.k-quote-change'), 'color'))
+        .toEqual(await swatch(page, 'var(--pnl-up)'))
+      const strip = page.locator('[data-gallery-strip] .k-quote-strip')
+      const items = strip.getByRole('listitem')
+      await expect(items).toHaveCount(4)
+      const ys = await items.evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().y)))
+      expect(new Set(ys).size, '四张卡在同一行').toBe(1)
+      await expect
+        .poll(() => strip.evaluate((element) => element.scrollWidth > element.clientWidth), { message: '放不下可滚动' })
+        .toBe(true)
+    })
+
+    test('区间条：标记停在现价的位置，区间外贴边，没有区间不画标记', async ({ page }) => {
+      await open(page, theme, 'range-bar')
+      const place = async (id: string) => {
+        const bar = page.locator(`[data-gallery-range="${id}"]`)
+        const track = (await bar.locator('.k-range-track').boundingBox())!
+        const mark = bar.locator('.k-range-mark')
+        if ((await mark.count()) === 0) return null
+        const at = (await mark.boundingBox())!
+        return (at.x + at.width / 2 - track.x) / track.width
+      }
+      await expect.poll(() => place('mid'), { timeout: 3000 }).toBeCloseTo((11.8 - 9.5) / 3, 1)
+      await expect.poll(() => place('edge'), { timeout: 3000 }).toBeCloseTo(1, 1)
+      expect(await place('none')).toBeNull()
+      const meter = page.locator('[data-gallery-range="mid"]').getByRole('meter', { name: '示例当日区间' })
+      await expect(meter).toHaveAttribute('aria-valuenow', '11.8')
+      await expect(meter).toContainText('9.5')
+      await expect(meter).toContainText('12.5')
+    })
+
+    test('评级仪表：五段弧，指针用弹簧转到分数那一段，档位词跟着变', async ({ page }) => {
+      await open(page, theme, 'rating-gauge')
+      const gauge = page.locator('[data-gallery-rating] .k-rating')
+      await expect(gauge.locator('.k-rating-zone')).toHaveCount(5)
+      const angle = () =>
+        gauge.locator('.k-rating-needle').evaluate((element) => {
+          const matrix = new DOMMatrix(getComputedStyle(element).transform)
+          return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI
+        })
+      await expect(gauge.locator('figcaption')).toHaveText('买入')
+      await expect.poll(angle, { timeout: 3000 }).toBeCloseTo(0.3 * 90, 0)
+      await page.locator('[data-gallery-score="-1"]').click()
+      // 中途：弹簧还在走，指针在两端之间（不是一步到位）。
+      const mid = await page.evaluate(
+        () =>
+          new Promise<number>((resolve) =>
+            setTimeout(() => {
+              const element = document.querySelector('[data-gallery-rating] .k-rating-needle')!
+              const matrix = new DOMMatrix(getComputedStyle(element).transform)
+              resolve((Math.atan2(matrix.b, matrix.a) * 180) / Math.PI)
+            }, 120),
+          ),
+      )
+      expect(mid).toBeLessThan(0.3 * 90 - 5)
+      expect(mid).toBeGreaterThan(-90 + 5)
+      await expect.poll(angle, { timeout: 3000 }).toBeCloseTo(-90, 0)
+      await expect(gauge.locator('figcaption')).toHaveText('强烈卖出')
+      await expect(gauge).toHaveAccessibleName('示例评级: 强烈卖出')
+      await expect(gauge.locator('.k-rating-zone.is-active')).toHaveCount(1)
+      await expect(gauge.locator('.k-rating-extra')).toContainText('买入 13')
+    })
+
+    test('分组页签行情表：页签换组、空组写说明、行可点（鼠标与回车）、价格列右对齐', async ({ page }) => {
+      await open(page, theme, 'quote-table')
+      const table = page.locator('[data-gallery-qtable]')
+      await expect(table.getByRole('tab')).toHaveCount(3)
+      await expect(table.getByRole('tab', { name: '示例一组' })).toHaveAttribute('data-state', 'active')
+      const rows = table.locator('tbody tr')
+      await expect(rows).toHaveCount(3)
+      const rights = await table
+        .locator('tbody td.is-num:not(.k-quote-rows-change)')
+        .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().right)))
+      expect(new Set(rights).size, '价格列右缘对齐').toBe(1)
+      await expect
+        .poll(() => paint(rows.nth(0).locator('.k-quote-rows-change'), 'color'))
+        .toEqual(await swatch(page, 'var(--pnl-up)'))
+      await expect
+        .poll(() => paint(rows.nth(1).locator('.k-quote-rows-change'), 'color'))
+        .toEqual(await swatch(page, 'var(--pnl-down)'))
+      await rows.nth(1).click()
+      await expect(page.locator('[data-gallery-opened]')).toHaveText('点开：示例乙')
+      await rows.nth(2).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('[data-gallery-opened]')).toHaveText('点开：示例丙')
+      await table.getByRole('tab', { name: '示例二组' }).click()
+      await expect(table.locator('tbody tr')).toHaveCount(1)
+      await expect(table.getByText('示例丁')).toBeVisible()
+      await table.getByRole('tab', { name: '空的一组' }).click()
+      await expect(table.getByText('这一组没有品种')).toBeVisible()
+    })
   })
 }
 
