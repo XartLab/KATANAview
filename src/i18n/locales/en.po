@@ -5471,6 +5471,7 @@ msgstr "Saved tool definition is invalid"
 msgid "学习"
 msgstr "Learn"
 
+#: src/shell/AppSettingsDialog.tsx
 #: src/shell/MyStuffDialog.tsx
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/SymbolSearch.tsx
@@ -10074,7 +10075,6 @@ msgid "ledger.delete.accountMissing"
 msgstr "The account of the record does not exist"
 
 #: src/shell/AppSettingsDialog.tsx
-#: src/shell/MainMenu.tsx
 #: src/shell/QuickSearch.tsx
 msgid "设置"
 msgstr "Settings"
@@ -10097,9 +10097,17 @@ msgstr "Set {key} = {value}"
 msgid "设置 {name}"
 msgstr "Settings: {name}"
 
+#: src/shell/MainMenu.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/workspace/PaneFrame.tsx
 msgid "设置您的工作区"
 msgstr "Set up your workspace"
+
+#: src/workspace/store.ts
+msgid "设置栏没开着，没有可撤销的修改"
+msgstr "The settings dock is not open, so there is nothing to undo"
 
 #: src/shell/AppSettingsDialog.tsx
 msgid "设置页"

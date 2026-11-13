@@ -5471,6 +5471,7 @@ msgstr "存下的工具定义不合规"
 msgid "学习"
 msgstr "学习"
 
+#: src/shell/AppSettingsDialog.tsx
 #: src/shell/MyStuffDialog.tsx
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/SymbolSearch.tsx
@@ -10074,7 +10075,6 @@ msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
 #: src/shell/AppSettingsDialog.tsx
-#: src/shell/MainMenu.tsx
 #: src/shell/QuickSearch.tsx
 msgid "设置"
 msgstr "设置"
@@ -10097,9 +10097,17 @@ msgstr "设置 {key} = {value}"
 msgid "设置 {name}"
 msgstr "设置 {name}"
 
+#: src/shell/MainMenu.tsx
+msgid "设置…"
+msgstr "设置…"
+
 #: src/workspace/PaneFrame.tsx
 msgid "设置您的工作区"
 msgstr "设置您的工作区"
+
+#: src/workspace/store.ts
+msgid "设置栏没开着，没有可撤销的修改"
+msgstr "设置栏没开着，没有可撤销的修改"
 
 #: src/shell/AppSettingsDialog.tsx
 msgid "设置页"
