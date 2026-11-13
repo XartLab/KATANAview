@@ -144,6 +144,8 @@ export type DrawOptions = {
   format?: AmountFormat
   /** 中心线：画在第 row 行的上沿；不给不画。 */
   center?: (CenterLine & { row: number }) | null
+  /** 指针停着的那一档（序号）：整行淡淡提亮，让悬停读数指的是哪一档看得见；能点价下单时由 trade.hover 画，这里是 null。 */
+  hoverRow?: number | null
   /** 点价下单（#1700）：指针停在哪一档（整行淡淡提亮）、正在拖的委托（原位变淡）与拖到的那一档（画一个虚边的影子）。 */
   trade?: {
     hover: number | null
@@ -184,7 +186,7 @@ export function drawDom(
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
-    if (options.trade && options.trade.hover === row.index) {
+    if ((options.trade && options.trade.hover === row.index) || options.hoverRow === row.index) {
       g.globalAlpha = 0.1
       g.fillStyle = palette.text
       g.fillRect(0, y, width, rowHeight)

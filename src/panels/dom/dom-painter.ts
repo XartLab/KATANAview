@@ -17,7 +17,9 @@ import {
   DepthChanges,
   TradeTally,
   bestBidIndex,
+  distanceFromMid,
   domRows,
+  midPrice,
   topForCenter,
   type AmountFormat,
   type ChangeMode,
@@ -64,7 +66,19 @@ export type DomSummary = { bid: [price: number, amount: number] | null; ask: [pr
  * 回报给主线程：盘口到没到、实时订阅连没连着、最优买卖价量（读屏摘要，每秒最多报一次，没变不报）、
  * 最近一个点价动作（点、撤、拖；seq 加一才是新的）。
  */
-export type DomStatus = { ready: boolean; live: boolean; summary: DomSummary | null; act?: DomAction | null }
+export type DomStatus = {
+  ready: boolean
+  live: boolean
+  summary: DomSummary | null
+  act?: DomAction | null
+  /** 指针停着那一档距中间价的百分比，连同读数该摆的位置（CSS 像素，相对画布）；指针不在梯子上、没有买一或卖一时是 null。 */
+  hover?: DomHover | null
+}
+
+export type DomHover = { percent: number; x: number; y: number }
+
+/** 读数条的高度（CSS 像素）：摆在指着的那一行下面，下面放不下摆在上面。 */
+export const HOVER_READOUT_HEIGHT = 22
 
 /** 读屏摘要多久采一次（毫秒）。 */
 export const DOM_SUMMARY_MS = 1000
@@ -91,7 +105,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let anchor: number | null = null
   let wheel = 0
   let top = 0
-  const status: DomStatus = { ready: false, live: false, summary: null, act: null }
+  const status: DomStatus = { ready: false, live: false, summary: null, act: null, hover: null }
   const report = (patch: Partial<DomStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof DomStatus] === value)) return
     Object.assign(status, patch)
@@ -143,6 +157,9 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   // ---- 点价下单（#1700）：Worker 只管把指针翻成「哪一档、哪一列」，点哪里下什么单由主线程决定（dom-orders.ts） ----
   let mine: ReadonlyMap<number, MineCell> = mineByIndex(view.trade?.orders ?? [], view.step)
   let hover: number | null = null
+  /** 指针在梯子上的位置（CSS 像素，相对画布）；换算成哪一档在画的时候做，滚轮把别的档滚到指针下也跟得上。 */
+  let cursor: { x: number; y: number } | null = null
+  let hoverKey = ''
   /** 在我们的挂单上按下、可能要拖：ids 是那一行的委托，from 是原来的档，to 是现在指着的档。 */
   let drag: { ids: string[]; from: number; to: number } | null = null
   /** 在别处按下、等松开时确认还在同一档才算点。 */
@@ -163,6 +180,9 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     askTicks: book.bestAsk() === null ? null : Math.round(book.bestAsk()! / view.tick),
   })
   const pointer = (input: Extract<PaintInput, { type: 'pointer' }>) => {
+    if (input.phase === 'leave') cursor = null
+    else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y }
+    env.invalidate()
     if (!view.trade?.interactive) {
       drag = null
       pending = null
@@ -276,6 +296,30 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         count,
         mine,
       })
+      // 指针停着那一档距中间价（中间价 = (最优买 + 最优卖) / 2，用盘口里没合并过的最优价）。
+      const mid = midPrice(book.bestBid(), book.bestAsk())
+      let nextHover: DomHover | null = null
+      let hoverRow: number | null = null
+      if (cursor && mid !== null && cursor.y >= 0 && cursor.y < size.height) {
+        const row = rows[Math.floor(cursor.y / ROW_HEIGHT)]
+        const percent = row ? distanceFromMid(row.price, mid) : null
+        if (row && percent !== null) {
+          hoverRow = row.index
+          const rowTop = Math.floor(cursor.y / ROW_HEIGHT) * ROW_HEIGHT
+          const below = rowTop + ROW_HEIGHT + 2
+          nextHover = {
+            percent: Math.round(percent * 100) / 100,
+            x: Math.round(cursor.x),
+            y: below + HOVER_READOUT_HEIGHT <= size.height ? below : Math.max(0, rowTop - HOVER_READOUT_HEIGHT - 2),
+          }
+        }
+      }
+      // 读数写在 DOM 里：换了一档（或读数变了）才回报，不是每动一个像素回报一次。
+      const key = nextHover ? `${hoverRow}|${nextHover.percent}|${nextHover.y}` : ''
+      if (key !== hoverKey) {
+        hoverKey = key
+        report({ hover: nextHover })
+      }
       const dragged = drag && drag.to !== drag.from ? mine.get(drag.from) : undefined
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
@@ -291,6 +335,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         flowDisplay: view.flowDisplay,
         format: view.format,
         center: view.centerLine && { row: middle, ...view.centerLine },
+        hoverRow: view.trade?.placeable ? null : hoverRow,
         trade: view.trade && {
           hover: view.trade.placeable ? hover : null,
           dragging: new Set(drag && drag.to !== drag.from ? drag.ids : []),

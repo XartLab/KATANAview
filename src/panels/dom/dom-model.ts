@@ -587,6 +587,20 @@ export function domRows({
   return rows
 }
 
+/** 中间价：最优买与最优卖的平均；缺一边是 null。 */
+export const midPrice = (bid: number | null, ask: number | null): number | null =>
+  bid === null || ask === null ? null : (bid + ask) / 2
+
+/** 某个价位距中间价的百分比（带符号）；没有中间价是 null。 */
+export const distanceFromMid = (price: number, mid: number | null): number | null =>
+  mid === null || mid <= 0 ? null : ((price - mid) / mid) * 100
+
+/** 「+0.42%」：带符号、两位小数；四舍五入成 0 就不带符号（不写 −0.00%）。 */
+export function formatDistance(percent: number): string {
+  const rounded = Math.round(percent * 100) / 100
+  return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded).toFixed(2)}%`
+}
+
 /** 买一所在的档位；没有买单是 null。 */
 export function bestBidIndex(bidLevels: ReadonlyMap<number, number>): number | null {
   let best: number | null = null

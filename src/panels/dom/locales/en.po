@@ -456,6 +456,11 @@ msgstr "Settings"
 msgid "设置…"
 msgstr "Settings…"
 
+#. placeholder {0}: formatDistance(hover.percent)
+#: src/panels/dom/DomBody.tsx
+msgid "距中间价 {0}"
+msgstr ""
+
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"
 msgstr "This data source does not provide an order book or trades"

@@ -2446,6 +2446,24 @@ button.kc-object-name:hover {
   min-height: 0;
   background: var(--bg-100);
 }
+/* 悬停读数：指针停着那一档距中间价的百分比，摆在那一行的下面（放不下摆上面）；不接指针，免得挡住点价。 */
+.kc-dom-hover {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .kc-dom-head {
   display: flex;
   flex: none;

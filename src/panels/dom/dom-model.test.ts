@@ -7,7 +7,10 @@ import {
   DepthChanges,
   TradeTally,
   bestBidIndex,
+  distanceFromMid,
   domRows,
+  formatDistance,
+  midPrice,
   formatAmount,
   formatDelta,
   heat,
@@ -82,6 +85,17 @@ describe('DOM 模型', () => {
     expect(rows[1].delta).toBeCloseTo(0.4 / 4.2)
     expect(rows[2]).toMatchObject({ bid: 26.14, buys: null, sells: 2, delta: -1 })
     expect(rows[4]).toMatchObject({ bid: null, ask: null })
+  })
+
+  it('距中间价：中间价是买一卖一的平均，缺一边没有；读数带符号两位小数', () => {
+    expect(midPrice(100, 101)).toBe(100.5)
+    expect(midPrice(null, 101)).toBeNull()
+    expect(distanceFromMid(101, 100.5)).toBeCloseTo(0.4975, 4)
+    expect(distanceFromMid(101, null)).toBeNull()
+    expect(formatDistance(0.4975)).toBe('+0.50%')
+    expect(formatDistance(-0.42)).toBe('−0.42%')
+    expect(formatDistance(-0.001)).toBe('0.00%')
+    expect(formatDistance(12.345)).toBe('+12.35%')
   })
 
   it('美元单位：订单簿按价位折算，成交按成交价折算；Delta 不随单位变', () => {

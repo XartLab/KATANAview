@@ -133,12 +133,49 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
-    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null }])
+    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null, hover: null }])
     painter.draw()
     // 100px 高 5 行，买一 100 在第 3 行（中间）。
     expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(
       expect.arrayContaining(['102', '101', '100', '99', '98']),
     )
+  })
+
+  it('悬停读数：指针停着那一档距中间价的百分比（中间价 = (买一 + 卖一) / 2），换档才回报，离开就收', () => {
+    const { painter, source, statuses } = setup()
+    source.depth(book)
+    painter.draw()
+    const hovers = () => statuses.map((status) => status.hover).filter((hover) => hover !== undefined)
+    // 100px 高 5 行（102、101、100、99、98），中间价 100.5；第 1 行是 101：(101 − 100.5) / 100.5。
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 30 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toEqual({ percent: 0.5, x: 300, y: 42 })
+    // 同一档里挪动不再回报。
+    const count = statuses.length
+    painter.input({ type: 'pointer', phase: 'move', x: 320, y: 35 })
+    painter.draw()
+    expect(statuses).toHaveLength(count)
+    // 买一那一档在中间价下面。
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 50 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover?.percent).toBe(-0.5)
+    // 最下面一档：读数下面放不下，摆到上面。
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 90 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toMatchObject({ percent: -2.49, y: 56 })
+    painter.input({ type: 'pointer', phase: 'leave', x: 0, y: 0 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toBeNull()
+    expect(hovers().length).toBeGreaterThan(3)
+  })
+
+  it('悬停读数：缺买一或卖一没有中间价，不显示', () => {
+    const { painter, source, statuses } = setup()
+    source.depth({ ...book, asks: [] })
+    painter.draw()
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 30 })
+    painter.draw()
+    expect(statuses.some((status) => status.hover)).toBe(false)
   })
 
   it('连接状态变了才回报，同样的状态不重复发', () => {
@@ -147,8 +184,8 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     source.live(true)
     source.live(false)
     expect(statuses).toEqual([
-      { ready: false, live: true, summary: null, act: null },
-      { ready: false, live: false, summary: null, act: null },
+      { ready: false, live: true, summary: null, act: null, hover: null },
+      { ready: false, live: false, summary: null, act: null, hover: null },
     ])
   })
 
