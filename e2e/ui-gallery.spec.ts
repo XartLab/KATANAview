@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { GROUPS, PAGES } from '../packages/ui/gallery/registry'
 
-// @katanaview/ui 的展示页（packages/ui/gallery，测试台的 /ui-gallery.html，#1838）：在真浏览器里看用户看到的。
+// @katanaview/ui 的组件文档站（packages/ui/gallery，测试台的 /ui-gallery.html，#1838、#1860）：在真浏览器里看用户看到的。
 // 每个件在 Console 与 Graphite 两个主题下各跑一遍：看得见、有尺寸；悬停与按下底色真的变；勾选与开关点了翻转；
 // 菜单键盘 ↓ Enter 选中、子菜单 → 开 ← 关、位置对；对话框 Esc 关、焦点回到触发处；Tailwind 的类压得过旧样式；入场动效是我们的。
 //（#1777 的 components-gallery.spec.ts 里基础件与动效的断言并到这里；任务清单样板没有搬，它的断言一并去掉。）
@@ -10,10 +11,16 @@ test.use({ viewport: { width: 1100, height: 1500 } })
 
 const THEMES = ['console', 'graphite'] as const
 
-const open = async (page: Page, theme: (typeof THEMES)[number]) => {
-  await page.goto(`/ui-gallery.html?theme=${theme}`)
-  await page.locator('[data-gallery="button"]').waitFor()
+// 文档站（#1860）：一页一个组件，地址 #/<件名>，预览容器带 data-gallery=<件名>。?theme= 指定主题（不带是 Console）。
+const open = async (page: Page, theme: (typeof THEMES)[number], id = 'button') => {
+  await page.goto(`/ui-gallery.html?theme=${theme}#/${id}`)
+  await page.locator(`[data-gallery="${id}"]`).waitFor()
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+}
+/** 换到另一页：点左侧目录的链接（单页应用，不重载，主题与页面状态都留着）。 */
+const show = async (page: Page, id: string) => {
+  await page.getByRole('navigation', { name: '组件' }).getByRole('link', { name: id, exact: true }).click()
+  await page.locator(`[data-gallery="${id}"]`).waitFor()
 }
 const section = (page: Page, id: string) => page.locator(`[data-gallery="${id}"]`)
 const bg = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).backgroundColor)
@@ -94,28 +101,34 @@ const midFrame = async (page: Page) => {
 }
 
 for (const theme of THEMES) {
-  test.describe(`组件框架展示页 · ${theme}`, () => {
-    test('每个件都看得见、有尺寸，页上没有报错', async ({ page }) => {
+  test.describe(`组件文档站 · ${theme}`, () => {
+    test('每一页的预览都看得见、有尺寸，每个能点的件都有尺寸，页上没有报错', async ({ page }) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
-      await open(page, theme)
-      for (const id of ['button', 'checkbox-switch', 'overlays', 'tabs-accordion']) {
+      await open(page, theme, PAGES[0].id)
+      // 每个能点的件：按钮、勾选、开关、触发器、页签、折叠标题，逐个量尺寸。
+      const selector =
+        '[data-slot="button"], [data-slot="checkbox"], [data-slot="switch"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="accordion-trigger"]'
+      let count = 0
+      for (const { id } of PAGES) {
+        await show(page, id)
         const box = await section(page, id).boundingBox()
         expect(box?.width, `${id} 的宽`).toBeGreaterThan(200)
         expect(box?.height, `${id} 的高`).toBeGreaterThan(40)
+        const controls = section(page, id).locator(selector)
+        const here = await controls.count()
+        count += here
+        for (let index = 0; index < here; index++) {
+          const controlBox = await controls.nth(index).boundingBox()
+          expect(controlBox && controlBox.width > 0 && controlBox.height > 0, `${id} 第 ${index} 个控件有尺寸`).toBe(
+            true,
+          )
+        }
       }
-      // 每个能点的件：按钮、勾选、开关、触发器、页签、折叠标题，逐个量尺寸。
-      const controls = page.locator(
-        '[data-slot="button"], [data-slot="checkbox"], [data-slot="switch"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="accordion-trigger"]',
-      )
-      const count = await controls.count()
       expect(count).toBeGreaterThan(25)
-      for (let index = 0; index < count; index++) {
-        const box = await controls.nth(index).boundingBox()
-        expect(box && box.width > 0 && box.height > 0, `第 ${index} 个控件有尺寸`).toBe(true)
-      }
       // 提示默认开着：里面有字、有底色。
+      await show(page, 'tooltip')
       const tip = page.locator('[data-slot="tooltip-content"]')
       await expect(tip).toBeVisible()
       expect(await bg(tip)).not.toBe('rgba(0, 0, 0, 0)')
@@ -123,7 +136,7 @@ for (const theme of THEMES) {
     })
 
     test('按钮：Tailwind 的类压得过旧样式；悬停和按下底色各变一次；禁用的不响应', async ({ page }) => {
-      await open(page, theme)
+      await open(page, theme, 'button')
       const button = section(page, 'button').getByRole('button', { name: 'default', exact: true })
       // 30 高、圆角取 token（不是浏览器原生按钮的样子：没有灰底、没有 2px 凸边框）。
       expect(Math.round((await button.boundingBox())!.height)).toBe(30)
@@ -158,6 +171,8 @@ for (const theme of THEMES) {
 
     test('键盘 Tab 到按钮有焦点环（取 --focus-ring，2px）', async ({ page }) => {
       await open(page, theme)
+      // 点一下预览前面的标题（把键盘的起点放在这里），再按 Tab：落到第一个按钮上（键盘到达的焦点才画焦点环）。
+      await page.getByRole('heading', { level: 1 }).click()
       await page.keyboard.press('Tab')
       const focused = page.locator(':focus')
       await expect(focused).toHaveAttribute('data-slot', 'button')
@@ -175,8 +190,8 @@ for (const theme of THEMES) {
     })
 
     test('勾选与开关：点了翻转，开关的圆钮真的挪过去，轨道换成强调色', async ({ page }) => {
-      await open(page, theme)
-      const boxes = section(page, 'checkbox-switch')
+      await open(page, theme, 'checkbox')
+      const boxes = section(page, 'checkbox')
       const check = boxes.getByRole('checkbox', { name: '未勾', exact: true })
       await expect(check).toHaveAttribute('aria-checked', 'false')
       const checkRest = await bg(check)
@@ -221,7 +236,8 @@ for (const theme of THEMES) {
       await page.keyboard.press('Space')
       await expect(check).toHaveAttribute('aria-checked', 'true')
 
-      const toggle = boxes.getByRole('switch', { name: '关', exact: true })
+      await show(page, 'switch')
+      const toggle = section(page, 'switch').getByRole('switch', { name: '关', exact: true })
       const thumb = toggle.locator('[data-slot="switch-thumb"]')
       const place = async () => (await thumb.boundingBox())!.x - (await toggle.boundingBox())!.x
       await expect(toggle).toHaveAttribute('aria-checked', 'false')
@@ -245,8 +261,8 @@ for (const theme of THEMES) {
     })
 
     test('下拉菜单：键盘 ↓ Enter 选中；子菜单 → 开、← 关，位置照 #1832', async ({ page }) => {
-      await open(page, theme)
-      const trigger = section(page, 'overlays').getByRole('button', { name: '菜单', exact: true })
+      await open(page, theme, 'dropdown-menu')
+      const trigger = section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true })
       const triggerBox = (await trigger.boundingBox())!
       await trigger.focus()
       await page.keyboard.press('Enter')
@@ -329,8 +345,8 @@ for (const theme of THEMES) {
     test('菜单皮肤：每个数一项项对旧皮肤（旧值取自 main 的 src/ui/ui.css，行号为 2026-11-13 的 ca7ef061）', async ({
       page,
     }) => {
-      await open(page, theme)
-      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      await open(page, theme, 'dropdown-menu')
+      await section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true }).click()
       const menu = page.getByRole('menu')
       await expect(menu).toBeVisible()
       await settled(page)
@@ -486,9 +502,9 @@ for (const theme of THEMES) {
     })
 
     test('菜单入场：从触发处轻升（淡入加上移的弹簧），不是从中心长出来', async ({ page }) => {
-      await open(page, theme)
+      await open(page, theme, 'dropdown-menu')
       await armMidFrame(page, '[role="menu"]', 'kc-pop-in')
-      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      await section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true }).click()
       const menu = page.getByRole('menu')
       await expect(menu).toBeVisible()
       // 中途那一帧：半透明、已经上移了一部分但还没到位（keyframes 是 opacity 0 → 1、translate 0 4px → 0）。
@@ -506,7 +522,7 @@ for (const theme of THEMES) {
     })
 
     test('右键菜单：右键开、行与皮肤同下拉菜单；→ 开二级、Esc 只关二级、再 Esc 关整个菜单', async ({ page }) => {
-      await open(page, theme)
+      await open(page, theme, 'context-menu')
       const area = page.locator('[data-gallery-ctx]')
       await area.click({ button: 'right' })
       const menu = page.getByRole('menu', { name: '面板菜单' })
@@ -542,20 +558,21 @@ for (const theme of THEMES) {
     })
 
     test('菜单项的 onSelect 一次点击只叫一次（下拉、右键、二级里的项）', async ({ page }) => {
-      await open(page, theme)
+      await open(page, theme, 'dropdown-menu')
       const calls = async () => JSON.parse((await page.locator('[data-gallery-calls]').textContent()) ?? '{}')
       // 下拉：鼠标点。Radix 在 pointerup 上选中，后到的 click 不该再叫一次。
-      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      await section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true }).click()
       await page.getByRole('menuitem', { name: '添加组件' }).click()
       await expect(page.getByRole('menu')).toHaveCount(0)
       expect(await calls()).toEqual({ 添加组件: 1 })
       // 下拉：键盘 Enter。
-      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).focus()
+      await section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true }).focus()
       await page.keyboard.press('Enter')
       await page.keyboard.press('Enter')
       await expect(page.getByRole('menu')).toHaveCount(0)
       expect(await calls()).toEqual({ 添加组件: 2 })
       // 右键菜单的一项、二级里的一项。
+      await show(page, 'context-menu')
       await page.locator('[data-gallery-ctx]').click({ button: 'right' })
       await page.getByRole('menuitem', { name: '克隆面板' }).click()
       await expect(page.getByRole('menu')).toHaveCount(0)
@@ -569,8 +586,8 @@ for (const theme of THEMES) {
     test('代码打开的对话框（没有触发器）：Esc 关后焦点回到打开前的按钮；Tab 与 Shift+Tab 走一圈焦点不出对话框', async ({
       page,
     }) => {
-      await open(page, theme)
-      const opener = section(page, 'overlays').getByRole('button', { name: '代码开的对话框', exact: true })
+      await open(page, theme, 'dialog')
+      const opener = section(page, 'dialog').getByRole('button', { name: '代码开的对话框', exact: true })
       // 真实按键：Tab 走到按钮、回车打开（鼠标点也行，但键盘用户走的是这条路）。
       await opener.focus()
       await page.keyboard.press('Enter')
@@ -599,8 +616,8 @@ for (const theme of THEMES) {
     })
 
     test('对话框里的提示刚收起就按 Esc：一下就关对话框（收起中的提示不吞 Esc）', async ({ page }) => {
-      await open(page, theme)
-      await section(page, 'overlays').getByRole('button', { name: '代码开的对话框', exact: true }).click()
+      await open(page, theme, 'dialog')
+      await section(page, 'dialog').getByRole('button', { name: '代码开的对话框', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: '由代码打开' })
       await expect(dialog).toBeVisible()
       const button = dialog.getByRole('button', { name: '带提示的按钮' })
@@ -613,8 +630,8 @@ for (const theme of THEMES) {
     })
 
     test('对话框：升起、居中；Esc 关；焦点回到触发处', async ({ page }) => {
-      await open(page, theme)
-      const trigger = section(page, 'overlays').getByRole('button', { name: '对话框', exact: true })
+      await open(page, theme, 'dialog')
+      const trigger = section(page, 'dialog').getByRole('button', { name: '对话框', exact: true })
       await armMidFrame(page, '[role="dialog"]', 'kc-dialog-in')
       await trigger.click()
       const dialog = page.getByRole('dialog', { name: '恢复默认布局' })
@@ -643,8 +660,8 @@ for (const theme of THEMES) {
     })
 
     test('对话框皮肤：逐项对旧皮肤（旧值取自 main 的 src/ui/ui.css，ca7ef061）', async ({ page }) => {
-      await open(page, theme)
-      await section(page, 'overlays').getByRole('button', { name: '对话框', exact: true }).click()
+      await open(page, theme, 'dialog')
+      await section(page, 'dialog').getByRole('button', { name: '对话框', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: '恢复默认布局' })
       await expect(dialog).toBeVisible()
       await settled(page)
@@ -719,9 +736,9 @@ for (const theme of THEMES) {
     })
 
     test('弹层与提示：入场用我们的弹簧动画，从触发处长出来，放完是清楚的原大小', async ({ page }) => {
-      await open(page, theme)
+      await open(page, theme, 'popover')
       await armMidFrame(page, '[data-slot="popover-content"]', 'kc-pop-in')
-      await section(page, 'overlays').getByRole('button', { name: '弹层', exact: true }).click()
+      await section(page, 'popover').getByRole('button', { name: '弹层', exact: true }).click()
       const popover = page.locator('[data-slot="popover-content"]')
       await expect(popover).toBeVisible()
       const mid = await midFrame(page)
@@ -742,7 +759,7 @@ for (const theme of THEMES) {
     test('字号档：按钮、sm 按钮、页签、提示、菜单行与分组标题、对话框标题都是 token 里的字号与字重', async ({
       page,
     }) => {
-      await open(page, theme)
+      await open(page, theme, 'button')
       const font = async (target: Locator) =>
         target.evaluate((el) => {
           const style = getComputedStyle(el)
@@ -766,24 +783,28 @@ for (const theme of THEMES) {
         '12px',
         '700',
       ])
-      expect(await font(section(page, 'tabs-accordion').getByRole('tab', { name: '成交额榜', exact: true }))).toEqual([
+      await show(page, 'tabs')
+      expect(await font(section(page, 'tabs').getByRole('tab', { name: '成交额榜', exact: true }))).toEqual([
         '12px',
         '500',
       ])
+      await show(page, 'tooltip')
       expect(await font(page.locator('[data-slot="tooltip-content"]'))).toEqual(['12px', '400'])
-      const trigger = section(page, 'overlays').getByRole('button', { name: '菜单', exact: true })
+      await show(page, 'dropdown-menu')
+      const trigger = section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true })
       await trigger.click()
       expect(await font(page.getByRole('menuitem', { name: '编辑布局' }))).toEqual(['13px', '400'])
       expect(await font(page.locator('[data-slot="dropdown-menu-label"]'))).toEqual(['10px', '600'])
       expect(await font(page.locator('[data-slot="dropdown-menu-shortcut"]'))).toEqual(['11px', '500'])
       await page.keyboard.press('Escape')
-      await section(page, 'overlays').getByRole('button', { name: '对话框', exact: true }).click()
+      await show(page, 'dialog')
+      await section(page, 'dialog').getByRole('button', { name: '对话框', exact: true }).click()
       expect(await font(page.locator('[data-slot="dialog-title"]'))).toEqual(['15px', '600'])
     })
 
     test('子菜单悬停延迟：悬停不到 100ms 不开，超过 100ms 开（Radix 默认）', async ({ page }) => {
-      await open(page, theme)
-      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      await open(page, theme, 'dropdown-menu')
+      await section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true }).click()
       const parent = page.locator('[data-slot="dropdown-menu-sub-trigger"]')
       const box = (await parent.boundingBox())!
       const sub = page.getByRole('menuitem', { name: '导出为图片' })
@@ -803,8 +824,8 @@ for (const theme of THEMES) {
     // 安全三角（#1832「0 关，靠自带的安全三角防误收」）：指针从「更多」斜着朝二级走，路上压过下面一行「删除看板」，
     // 二级不收、那一行不亮；对照：从「更多」直着往下到同一行（背离二级），二级收起、那一行亮。真人移动是一串 pointermove，不瞬移，所以逐步移。
     test('子菜单安全三角：斜着朝二级走、路过下一行不误收；直着往下走就收', async ({ page }) => {
-      await open(page, theme)
-      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      await open(page, theme, 'dropdown-menu')
+      await section(page, 'dropdown-menu').getByRole('button', { name: '菜单', exact: true }).click()
       const parent = page.locator('[data-slot="dropdown-menu-sub-trigger"]')
       const below = page.getByRole('menuitem', { name: '删除看板' })
       const csv = page.getByRole('menuitem', { name: '导出为 CSV' })
@@ -849,8 +870,8 @@ for (const theme of THEMES) {
     })
 
     test('页签与折叠：点页签换内容，底块滑到它底下；折叠标题点了收起展开', async ({ page }) => {
-      await open(page, theme)
-      const nav = section(page, 'tabs-accordion')
+      await open(page, theme, 'tabs')
+      const nav = section(page, 'tabs')
       const tab = (name: string) => nav.getByRole('tab', { name, exact: true })
       const pill = nav.locator('[data-slot="tabs-pill"]')
       await expect(tab('涨幅榜')).toHaveAttribute('aria-selected', 'true')
@@ -866,13 +887,15 @@ for (const theme of THEMES) {
       // 禁用的页签点不动。
       await expect(tab('已禁用')).toBeDisabled()
       // 折叠。
-      const head = nav.getByRole('button', { name: '数据从哪来' })
+      await show(page, 'accordion')
+      const accordion = section(page, 'accordion')
+      const head = accordion.getByRole('button', { name: '数据从哪来' })
       await expect(head).toHaveAttribute('aria-expanded', 'true')
       await head.click()
       await expect(head).toHaveAttribute('aria-expanded', 'false')
-      await expect(nav.getByText('A 股公开数据连接')).toBeHidden()
+      await expect(accordion.getByText('A 股公开数据连接')).toBeHidden()
       await head.click()
-      await expect(nav.getByText('A 股公开数据连接')).toBeVisible()
+      await expect(accordion.getByText('A 股公开数据连接')).toBeVisible()
     })
 
     // 控件换新（#1794 #1795 #1796）：样子照改前的皮肤，数值取自 xart/main（2f063a43）的 src/ui/ui.css，行号为改前。
@@ -884,8 +907,8 @@ for (const theme of THEMES) {
     const colorOf = (locator: Locator) => locator.evaluate((node) => getComputedStyle(node).color)
 
     test('输入：默认与 sm 的高、内边距、圆角、字族字号字重行高、颜色等于改前 .k-in', async ({ page }) => {
-      await open(page, theme)
-      const fields = section(page, 'fields')
+      await open(page, theme, 'input')
+      const fields = section(page, 'input')
       const input = fields.getByRole('textbox', { name: '输入', exact: true })
       const small = fields.getByRole('textbox', { name: '输入 sm' })
       // .k-in（ui.css 118-129）：30 高 · 内边 8 · 1px 边 · 圆角 6 · 13px/18px 400 · 字色 ink-100 · sans 字族（Inter）。
@@ -917,8 +940,8 @@ for (const theme of THEMES) {
     })
 
     test('下拉触发器与列表项：圆角、字号字重、颜色、边色、内边距等于改前 .k-sel*', async ({ page }) => {
-      await open(page, theme)
-      const select = section(page, 'fields').getByRole('combobox', { name: '图表类型' })
+      await open(page, theme, 'select')
+      const select = section(page, 'select').getByRole('combobox', { name: '图表类型' })
       // .k-sel（ui.css 250-262）：30 高 · 内边 8 · 圆角 control · 12px 500 line-height 1（:258）· 字色 ink-100 · 2.4% 白底 · 9% 白边 · 两端对齐。
       expect(await css(select, ['height', 'padding-left', 'border-top-width', 'justify-content', 'min-width'])).toEqual(
         ['30px', '8px', '1px', 'space-between', '120px'],
@@ -959,8 +982,8 @@ for (const theme of THEMES) {
     })
 
     test('多选弹层：内边、圆角、边、阴影、最大高与滚动、项的样式等于改前 .k-sel-pop / .k-sel-opt', async ({ page }) => {
-      await open(page, theme)
-      await section(page, 'fields').getByRole('combobox', { name: '显示的列' }).click()
+      await open(page, theme, 'multi-select')
+      await section(page, 'multi-select').getByRole('combobox', { name: '显示的列' }).click()
       const list = page.getByRole('listbox', { name: '显示的列' })
       await expect(list).toBeVisible()
       await settled(page)
@@ -999,7 +1022,7 @@ for (const theme of THEMES) {
     test('按钮：danger、link、禁用 0.45、sm 圆角 8、带图标的按钮、图标按钮等于改前 .k-btn / .k-icon-btn', async ({
       page,
     }) => {
-      await open(page, theme)
+      await open(page, theme, 'button')
       const buttons = section(page, 'button')
       const by = (name: string) => buttons.getByRole('button', { name, exact: true })
       // .k-btn.dan（ui.css 44-51）：字色 signal-red · 边 30% 红；悬停底 8% 红。
@@ -1047,8 +1070,8 @@ for (const theme of THEMES) {
     })
 
     test('分段：默认态圆角、未选中项字色、选中项字重等于改前 .k-seg', async ({ page }) => {
-      await open(page, theme)
-      const normal = section(page, 'fields').locator('[data-slot="toggle-group"]').nth(0)
+      await open(page, theme, 'toggle-group')
+      const normal = section(page, 'toggle-group').locator('[data-slot="toggle-group"]').nth(0)
       // .k-seg（ui.css 358-365）：圆角 control · 5% 白底 · 10% 白边；按钮（:366-383）圆角 inner · 12px 500 · 未选中字色 ink-200。
       expect(await css(normal, ['border-top-left-radius'])).toEqual([await radius(page, '--radius-control')])
       await expect(normal).toHaveCSS('border-top-color', /0\.1\)$/)
@@ -1065,8 +1088,8 @@ for (const theme of THEMES) {
     })
 
     test('分段：点另一项选中跟过去；sm 的选中块滑过去；禁用的点不动', async ({ page }) => {
-      await open(page, theme)
-      const small = section(page, 'fields').locator('[data-slot="toggle-group"]').nth(1)
+      await open(page, theme, 'toggle-group')
+      const small = section(page, 'toggle-group').locator('[data-slot="toggle-group"]').nth(1)
       const pill = small.locator('[data-slot="toggle-group-pill"]')
       const week = small.getByRole('button', { name: '周' })
       const month = small.getByRole('button', { name: '月' })
@@ -1100,12 +1123,12 @@ for (const theme of THEMES) {
       // 再点已选中的项不取消。
       await month.click()
       await expect(month).toHaveAttribute('aria-pressed', 'true')
-      await expect(section(page, 'fields').getByRole('button', { name: '禁用', exact: true })).toBeDisabled()
+      await expect(section(page, 'toggle-group').getByRole('button', { name: '禁用', exact: true })).toBeDisabled()
     })
 
     test('下拉：列表贴在触发器下面，选一项换值、列表收起；当前项加粗', async ({ page }) => {
-      await open(page, theme)
-      const select = section(page, 'fields').getByRole('combobox', { name: '图表类型' })
+      await open(page, theme, 'select')
+      const select = section(page, 'select').getByRole('combobox', { name: '图表类型' })
       await expect(select).toContainText('折线')
       const trigger = (await select.boundingBox())!
       await select.click()
@@ -1124,8 +1147,8 @@ for (const theme of THEMES) {
     })
 
     test('多选：点一项只切这一项、列表不收；触发器写已选项的名字；键盘 ↓ 走到下一项、Space 切换', async ({ page }) => {
-      await open(page, theme)
-      const trigger = section(page, 'fields').getByRole('combobox', { name: '显示的列' })
+      await open(page, theme, 'multi-select')
+      const trigger = section(page, 'multi-select').getByRole('combobox', { name: '显示的列' })
       await expect(trigger).toContainText('名称')
       await trigger.click()
       const list = page.getByRole('listbox', { name: '显示的列' })
@@ -1151,8 +1174,8 @@ for (const theme of THEMES) {
     })
 
     test('滑块：卡上的样子；拖动时把手跟手；松手吸附到步进；← → 走一格', async ({ page }) => {
-      await open(page, theme)
-      const fields = section(page, 'fields')
+      await open(page, theme, 'slider')
+      const fields = section(page, 'slider')
       const root = fields.locator('[data-slot="slider"]').first()
       const thumb = root.locator('[data-slot="slider-thumb"]')
       // 组件卡 Controls「Slider」：把手 14 · 强调色 · glow；轨 6 高 · 凹槽阴影；填充是竖纹点阵。
@@ -1239,12 +1262,43 @@ test('两个主题下的颜色真的不同：同一个主按钮，底色跟着�
   expect(colors[0]).not.toBe(colors[1])
 })
 
-test('不带 ?theme= 时并排放两个主题', async ({ page }) => {
+test('不带 ?theme= 是 Console；页头切到 Graphite，主按钮底色跟着变，地址带上 theme=graphite', async ({ page }) => {
+  await page.goto('/ui-gallery.html#/button')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'console')
+  const primary = section(page, 'button').getByRole('button', { name: 'primary', exact: true })
+  const console = await bg(primary)
+  await page.getByRole('group', { name: '主题' }).getByRole('button', { name: 'Graphite' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite')
+  await expect.poll(() => bg(primary)).not.toBe(console)
+  await expect(page).toHaveURL(/theme=graphite/)
+})
+
+test('目录：按类分组；直接打开 #/<件名>；点链接换页、后退回上一页；没有的页写原因', async ({ page }) => {
   await page.goto('/ui-gallery.html')
-  const frames = page.locator('iframe')
-  await expect(frames).toHaveCount(2)
-  for (const name of THEMES) {
-    const frame = page.frameLocator(`iframe[title="${name}"]`)
-    await expect(frame.locator('[data-gallery="button"]')).toBeVisible()
+  await expect(page).toHaveURL(/#\/button$/)
+  const nav = page.getByRole('navigation', { name: '组件' })
+  for (const group of GROUPS.filter((item) => PAGES.some((doc) => doc.group === item.id)))
+    await expect(nav.getByRole('heading', { name: group.title })).toBeVisible()
+  // 目录里每一页都有链接，当前页标 aria-current。
+  for (const { id } of PAGES) await expect(nav.getByRole('link', { name: id, exact: true })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'button', exact: true })).toHaveAttribute('aria-current', 'page')
+  await show(page, 'slider')
+  await expect(page).toHaveURL(/#\/slider$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Slider 滑块')
+  await expect(nav.getByRole('link', { name: 'slider', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/button$/)
+  await expect(section(page, 'button')).toBeVisible()
+  await page.goto('/ui-gallery.html#/nope')
+  await expect(page.getByRole('alert')).toContainText('没有「nope」这一页')
+})
+
+test('每一页写着属性表、组成，有键盘操作的写键盘', async ({ page }) => {
+  for (const doc of PAGES) {
+    await page.goto(`/ui-gallery.html#/${doc.id}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(doc.title)
+    await expect(page.getByRole('heading', { name: '属性' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '组成' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '键盘' })).toHaveCount(doc.keys.length > 0 ? 1 : 0)
   }
 })
