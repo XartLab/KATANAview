@@ -98,30 +98,30 @@ module.exports = {
           '^packages/ui/src/(index\\.ts|quant/index\\.ts|quant/format/index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
       },
     },
-    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ patterns（数据驱动的组合件）→ quant（量化领域的件与格式化，#1862）。
+    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ katana（KATANA 自有的件：读数、状态灯、数字框、加载骨架，#1860）→ patterns（数据驱动的组合件）→ quant（量化领域的件与格式化，#1862）。
     // 只许往下依赖；gallery（展示页）在最上面，什么都能用；测试文件可以跨层拿夹具。
     {
       name: 'ui-lib-below-primitives',
       severity: 'error',
-      comment: 'lib（cn、motion）是基础工具：不依赖 primitives 与 patterns。',
+      comment: 'lib（cn、motion）是基础工具：不依赖 primitives、katana 与 patterns。',
       from: { path: '^packages/ui/src/lib/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(primitives|patterns|quant)/|gallery/)' },
+      to: { path: '^packages/ui/(src/(primitives|katana|patterns|quant)/|gallery/)' },
     },
     {
       name: 'ui-primitives-below-patterns',
       severity: 'error',
       comment:
-        'primitives（Radix 底座的件）只依赖 lib，不依赖 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
+        'primitives（Radix 底座的件）只依赖 lib，不依赖 katana 与 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
       from: { path: '^packages/ui/src/primitives/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(patterns|quant)/|gallery/)' },
+      to: { path: '^packages/ui/(src/(katana|patterns|quant)/|gallery/)' },
     },
     {
       name: 'ui-patterns-below-quant',
       severity: 'error',
       comment:
-        'patterns（数据驱动的组合件）不依赖 quant（量化领域的件）：quant 在最上面，只依赖 lib、primitives、patterns；' +
+        'katana 与 patterns 不依赖 quant（量化领域的件）：quant 在最上面，只依赖 lib、primitives、katana、patterns；' +
         '它不依赖行情、图表包与应用（ui-standalone 已管），品种、精度、单位由调用方传最小的普通类型。',
-      from: { path: '^packages/ui/src/patterns/', pathNot: '\\.test\\.tsx?$' },
+      from: { path: '^packages/ui/src/(katana|patterns)/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^packages/ui/(src/quant/|gallery/)' },
     },
     {
