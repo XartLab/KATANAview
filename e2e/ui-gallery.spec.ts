@@ -286,6 +286,8 @@ for (const theme of THEMES) {
       await expect(compact).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(menu).toHaveCount(0)
+      // 同上：焦点回到触发器再按 Enter 重开（Radix 收完菜单才还焦点）
+      await expect(trigger).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(first).toBeFocused()
       await expect(page.getByRole('menuitemradio', { name: '紧凑' })).toHaveAttribute('aria-checked', 'true')
