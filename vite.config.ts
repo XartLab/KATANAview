@@ -148,6 +148,8 @@ export default defineConfig({
           'packages/ui/gallery/**',
           // 设计系统包的预览（ds/render.tsx，读文档站的页数据）同理，是给设计稿看的演示文案。
           'packages/ui/ds/**',
+          // 设计稿覆盖表的汇总逻辑（docs/coverage-core.ts，#1870）：文档站与脚本共用，字面量是给开发者看的归属与状态名。
+          'packages/ui/docs/**',
           '*.config.ts',
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。
