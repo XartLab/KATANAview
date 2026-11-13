@@ -76,17 +76,75 @@ test('新建 › 新面板：一张带搜索的平铺列表，输入过滤，没
   const all = await list.getByRole('menuitem').count()
   expect(all).toBeGreaterThan(10)
 
-  await page.keyboard.type('市场深度')
+  // 规格的验收：打「深度」，只剩名字里带「深度」的行，没有匹配项的分组小标题也收起；回车开出第一项（市场深度）。
+  const groupsBefore = await list.locator('.k-pop-group').count()
+  await page.keyboard.type('深度')
   await expect(list.getByRole('menuitem', { name: /^市场深度/ })).toBeVisible()
   expect(await list.getByRole('menuitem').count()).toBeLessThan(all)
+  await expect(list.locator('.k-pop-group:visible')).not.toHaveCount(groupsBefore)
+  for (const label of await list.locator('.k-pop-group:visible').all()) {
+    const group = label.locator('xpath=..')
+    await expect(group.getByRole('menuitem').first(), '留下的分组标题下面有匹配的行').toBeVisible()
+  }
 
   await search.fill('不存在的面板名')
   await expect(page.getByText('没有匹配的面板')).toBeVisible()
   await expect(list.getByRole('menuitem')).toHaveCount(0)
+  await expect(list.locator('.k-pop-group:visible')).toHaveCount(0)
 
-  await search.fill('提醒')
+  await search.fill('深度')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('region', { name: /^提醒（窗格/ })).toBeVisible()
+  await expect(
+    page
+      .getByRole('tab', { name: /^市场深度/ })
+      .or(page.getByRole('region', { name: /^市场深度/ }))
+      .first(),
+  ).toBeVisible()
+})
+
+test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级不关上一级，移开再悬停回来搜索框是空的', async ({ page }) => {
+  await page.getByRole('button', { name: '新建' }).click()
+  const parent = page.getByRole('menu', { name: '新建' })
+  const trigger = page.getByRole('menuitem', { name: /^新面板/ })
+  await trigger.hover()
+  const list = page.getByRole('menu', { name: '新面板' })
+  const search = page.getByLabel('搜索面板')
+  await expect(search).toBeFocused()
+
+  await page.keyboard.type('提醒')
+  await expect(list.getByRole('menuitem').first()).toBeVisible()
+  // 清空后列表回到全部；↓ 把高亮移到下一行，↑ 移回来。
+  await search.fill('')
+  const active = () => list.locator('[data-highlighted]')
+  await page.keyboard.press('ArrowDown')
+  const first = await active().first().textContent()
+  await page.keyboard.press('ArrowDown')
+  const second = await active().first().textContent()
+  expect(second).not.toBe(first)
+  await page.keyboard.press('ArrowUp')
+  expect(await active().first().textContent()).toBe(first)
+
+  // Esc 只收二级目录，上一级「新建」菜单还开着。
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(parent).toBeVisible()
+
+  const hoverOther = async () => {
+    // 二级弹层可能盖住「新标签」那一行的中心：指针移到它的左端。
+    const box = (await parent.getByRole('menuitem', { name: '新标签' }).boundingBox())!
+    await page.mouse.move(box.x + 6, box.y + box.height / 2)
+  }
+  // 打了字再移开、悬停回来：搜索框是空的，不留上一次的字。（指针还停在触发器上，先移开一下才会再触发悬停打开。）
+  await hoverOther()
+  await trigger.hover()
+  await expect(search).toBeFocused()
+  await page.keyboard.type('提醒')
+  await expect(search).toHaveValue('提醒')
+  await hoverOther()
+  await expect(list).toHaveCount(0)
+  await trigger.hover()
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('')
 })
 
 test('格子右键 › 替换面板：同一张平铺目录；点一项把这一格换成它', async ({ page }) => {
