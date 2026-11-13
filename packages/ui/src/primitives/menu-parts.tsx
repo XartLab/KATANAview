@@ -2,7 +2,7 @@
 // 起步代码取自 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn），2026-11-13 随 context-menu 一起用 `shadcn add` 生成（#1797），行为底座是 Radix；
 // 拷进来以后归我们改：下拉菜单与右键菜单共用的皮肤和零件在这里，两个文件各管自己的 Radix 底座（决策记录 0049）。
 import { ChevronRightIcon } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
+import { createContext, useState, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { focusRingInset } from '../lib/focus'
 
@@ -107,16 +107,53 @@ export function SubmenuArrow() {
 }
 
 /**
- * 二级菜单里按 Esc 只收这一级（#1832），不收整串菜单。Radix 的 SubContent 在 Esc 上调的是根菜单的 onClose（整串关），
- * 没有只关一级的选项；它自己的「← 关闭并回到父项」键已经做对了这件事，所以这里把 Esc 改成同一个键：
- * 拦下 Esc，在当前焦点上发一个 ArrowLeft，让 Radix 走自己的关闭路径（收起、焦点回触发器）。焦点不在这层里就放行（整串关）。
- * @radix-ui/react-menu 2.2.1 dist/index.mjs 的 MenuSubContent，2026-11-13 读。
+ * 二级菜单的开合由我们自己持有（Radix 的 Sub 支持受控），为的是 Esc：二级开着时 Esc 只收这一级、焦点回父项，不收整串菜单（#1832）。
+ * Radix 的 SubContent 在 Esc 上调的是根菜单的 onClose（整串关），没有只关一级的选项；它自己的「← 关闭并回到父项」只在焦点
+ * 落在二级里、且按键冒得到 SubContent 时才生效（面板目录的搜索框会截住按键），也不管指针悬停打开、焦点还在父项上的情形。
+ * 所以 Esc 走 SubContent 的 onEscapeKeyDown：preventDefault 挡住 Radix 的整串关，自己把这一级 open 置 false 并把焦点还给父项。
+ * @radix-ui/react-menu 2.2.1 dist/index.mjs 的 MenuSubContent / DismissableLayer，2026-11-13 读。
  */
-export function closeSubOnEscape(content: HTMLElement | null, event: KeyboardEvent) {
-  const active = document.activeElement
-  if (!content || !(active instanceof HTMLElement) || !content.contains(active)) return
+export type SubState = {
+  open: boolean
+  setOpen: (open: boolean) => void
+  trigger: HTMLElement | null
+  setTrigger: (element: HTMLElement | null) => void
+}
+export const SubStateContext = createContext<SubState | null>(null)
+
+/** Sub 的开合：调用方没传 open 就自己持有；onOpenChange 照常通知。 */
+export function useSubState({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+}: {
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const [inner, setInner] = useState(defaultOpen)
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null)
+  const current = open ?? inner
+  const setOpen = (next: boolean) => {
+    setInner(next)
+    onOpenChange?.(next)
+  }
+  return {
+    open: current,
+    onOpenChange: setOpen,
+    state: { open: current, setOpen, trigger, setTrigger } satisfies SubState,
+  }
+}
+
+/**
+ * SubContent 的 onEscapeKeyDown：只收这一级，焦点回父项。这一级已经在收起（淡出 120ms 内它仍是最上层）时再按 Esc，放行给 Radix：
+ * 收整串菜单，不然快按两下 Esc 第二下被收起中的二级吞掉，上一级留着。
+ */
+export function closeSubOnEscape(sub: SubState | null, event: KeyboardEvent) {
+  if (!sub?.open) return
   event.preventDefault()
-  active.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+  sub.setOpen(false)
+  sub.trigger?.focus()
 }
 
 /**

@@ -337,6 +337,8 @@ function Overlays() {
             </DialogContent>
           </Dialog>
 
+          <TriggerlessDialog />
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button>菜单</Button>
@@ -457,5 +459,34 @@ export function Gallery({ theme }: { theme: 'console' | 'graphite' }) {
       <Overlays />
       <Navigation />
     </main>
+  )
+}
+
+/** 代码打开的对话框（没有 DialogTrigger）：应用里大多数对话框是这样开的，焦点回位靠 DialogContent 记下的打开前焦点。 */
+function TriggerlessDialog() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>代码开的对话框</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent closeLabel="关闭">
+          <DialogHeader>
+            <DialogTitle>由代码打开</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription>没有触发器；关掉以后焦点回到打开前的按钮。</DialogDescription>
+            <input aria-label="示例输入" />
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button>取消</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button variant="primary">确定</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

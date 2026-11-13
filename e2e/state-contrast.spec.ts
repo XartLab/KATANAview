@@ -14,16 +14,13 @@ async function addProbes(page: Page) {
     document.getElementById('probe')?.remove()
     const probe = document.createElement('div')
     probe.id = 'probe'
-    // 开着模态对话框时 Radix 给 body 设 pointer-events:none（只有对话框自己恢复），探针放在 body 下，要自己恢复才点得到。
-    probe.style.cssText =
-      'position:fixed;left:8px;bottom:8px;z-index:2147483647;width:240px;padding:8px;pointer-events:auto'
+    probe.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;width:240px;padding:8px'
     probe.innerHTML = `
       <span class="k-led bare" id="probe-led" role="img" aria-label="探针"></span>
       <div class="kc-split-row" style="height:40px;margin-top:8px">
         <div class="kc-splitter" id="probe-splitter" tabindex="0" role="separator"><span class="kc-splitter-grip"></span></div>
       </div>`
-    // 开着模态对话框时（Radix）body 是 pointer-events:none、焦点锁在对话框里：探针放进对话框，点得到也聚焦得了。
-    ;(document.querySelector('[role="dialog"]') ?? document.body).append(probe)
+    document.body.append(probe)
   })
 }
 
@@ -73,7 +70,9 @@ for (const theme of ['Console', 'Graphite'] as const) {
     })
     expect(pill, '工具条分段选中块对未选中').toBeGreaterThanOrEqual(MIN)
 
-    await page.goto('/agents.html?appearance')
+    // 不带 ?appearance：设置对话框不开。对话框开着时背板和焦点锁会改变探针后面的底色，要量的是页面底上的对比度。
+    await page.goto('/agents.html')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await addProbes(page)
 
     // 单独表示状态的 LED（旁边没有文字）熄灭态：那一圈环对着它后面的底。环色取自它算出来的 box-shadow，放进一个同位置的色块里量。

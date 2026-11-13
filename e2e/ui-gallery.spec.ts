@@ -46,8 +46,52 @@ const rgba = (page: Page, color: string) =>
     const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
     return [r, g, b, Math.round((a! / 255) * 100) / 100]
   }, color)
+/** 把一条 CSS 声明（可以带 var()）放到探针上，读它算出来的值（fontSize：em 单位的值按这个字号算，字距就是）：旧皮肤写的是 token，和菜单上算出来的比。 */
+const resolved = (page: Page, property: string, value: string, fontSize = '') =>
+  page.evaluate(
+    ([property, value, fontSize]) => {
+      const probe = document.createElement('i')
+      if (fontSize) probe.style.fontSize = fontSize
+      probe.style.setProperty(property!, value!)
+      document.body.append(probe)
+      const out = getComputedStyle(probe).getPropertyValue(property!)
+      probe.remove()
+      return out
+    },
+    [property, value, fontSize],
+  )
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+
+/**
+ * 入场中途取样：弹层一出现就把入场动画停在 15% 处，读那一帧的 opacity 与 translate，再让它走完。
+ * 只看 animation-name 和放完的样子，keyframes 改空也绿；这里量的是动画真的在动。（opacity 取 0 与 1 之间，上移量取 0 与起点之间。）
+ */
+const armMidFrame = (page: Page, selector: string, animationName: string) =>
+  page.evaluate(
+    ([selector, animationName]) => {
+      const w = window as unknown as { __mid?: unknown }
+      w.__mid = undefined
+      const observer = new MutationObserver(() => {
+        const el = document.querySelector<HTMLElement>(selector)
+        const animation = el?.getAnimations().find((a) => (a as CSSAnimation).animationName === animationName)
+        if (!el || !animation) return
+        observer.disconnect()
+        animation.pause()
+        animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * 0.15
+        const style = getComputedStyle(el)
+        const lift = /([\d.]+)px\)?\s*$/.exec(style.translate)
+        w.__mid = { opacity: Number(style.opacity), lift: lift ? Number(lift[1]) : null, translate: style.translate }
+        animation.finish()
+      })
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true })
+    },
+    [selector, animationName],
+  )
+const midFrame = async (page: Page) => {
+  const handle = await page.waitForFunction(() => (window as unknown as { __mid?: unknown }).__mid)
+  return (await handle.jsonValue()) as { opacity: number; lift: number | null; translate: string }
+}
 
 for (const theme of THEMES) {
   test.describe(`组件框架展示页 · ${theme}`, () => {
@@ -293,8 +337,8 @@ for (const theme of THEMES) {
           const style = getComputedStyle(element)
           return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]))
         }, props)
-      // 弹层：.k-pop（ui.css:453）。min-width 180（:454）· padding 6（:458）· 圆角 --radius-overlay（:461）· 底 --bg-400（:459）· 字色 --ink-200（:466）·
-      // 边框 1px 7% 白（:460）· 阴影 0 16 48 + 0 2 8（:462-464）· 字号 body 13（:467）· line-height 1（:468）。
+      // 弹层：.k-pop（ui.css:453）。min-width 180（:454）· padding 6（:457）· 圆角 --radius-overlay（:460）· 底 --bg-400（:458）· 字色 --ink-200（:464）·
+      // 边框 1px 7% 白（:459）· 阴影 0 16 48 + 0 2 8（:461-463）· 字号 body 13（:465）· line-height 1（:466）。
       const pop = await css(menu, [
         'min-width',
         'padding-top',
@@ -320,7 +364,7 @@ for (const theme of THEMES) {
       expect(pop['font-size']).toBe('13px')
       expect(pop['line-height']).toBe('13px')
 
-      // 行：.k-pop-item（ui.css:487）。高 30（:493）· padding 0 8（:494）· 圆角 6（:495）· 间距 12（:491）· 不换行 · 指针手形 · 过渡 background-color、color 0.1s（:500-502）。
+      // 行：.k-pop-item（ui.css:487）。高 30（:492）· padding 0 8（:493）· 圆角 6（:494）· 间距 12（:491，来自 :474 的变量）· 不换行（:497）· 指针手形（:496）· 过渡 background-color、color 0.1s（:499-501）。
       const row = menu.getByRole('menuitem', { name: '编辑布局' })
       const item = await css(row, [
         'height',
@@ -361,7 +405,7 @@ for (const theme of THEMES) {
       const disabled = await css(menu.getByRole('menuitem', { name: '已禁用的一项' }), ['opacity', 'color', 'cursor'])
       expect(disabled).toEqual({ opacity: '0.6', color: await token(page, '--ink-300'), cursor: 'default' })
 
-      // 勾选行选中：[data-checked]（:518）字色 --ink-100 · 500（:519-520）；勾选列 .k-pop-check（:562）宽 10 · 字号 caption · 色 --signal-orange（:564-566）。
+      // 勾选行选中：[data-checked]（:518）字色 --ink-100（:519）· 500（:520）；勾选列 .k-pop-check（:562）宽 10（:564）· 色 --signal-orange（:565）· 字号 caption（:566）。
       const grid = menu.getByRole('menuitemcheckbox', { name: '显示网格' })
       const checked = await css(grid, ['color', 'font-weight'])
       expect(checked).toEqual({ color: await token(page, '--ink-100'), 'font-weight': '500' })
@@ -370,7 +414,7 @@ for (const theme of THEMES) {
       expect(check.color).toBe(await token(page, '--signal-orange'))
       expect(check['font-size']).toBe('11px')
 
-      // 分隔线：.k-pop-sep（:568）高 1 · 上下外边距 4、左右 -6 · 7% 白（:569-571）。
+      // 分隔线：.k-pop-sep（:568）高 1（:569）· 上下外边距 4、左右 -6（:570）· 7% 白（:571）。
       const sep = await css(menu.locator('.k-pop-sep').first(), [
         'height',
         'margin-top',
@@ -384,7 +428,7 @@ for (const theme of THEMES) {
         'background-color': await rgba(page, 'rgba(255, 255, 255, 0.07)'),
       })
 
-      // 分组小标题：.k-pop-group（:574）padding 8 8 4 · --ink-200 · micro 10 · 大写（:575-580）。
+      // 分组小标题：.k-pop-group（:574）padding 8 8 4（:575）· --ink-200（:576）· micro 10 · sans 字族（:577）· line-height 1.5（:578）· 字距 --text-micro-tracking（:579）· 大写（:580）。
       const group = await css(menu.locator('.k-pop-group'), [
         'padding-top',
         'padding-left',
@@ -392,6 +436,9 @@ for (const theme of THEMES) {
         'color',
         'font-size',
         'text-transform',
+        'letter-spacing',
+        'line-height',
+        'font-family',
       ])
       expect(group).toEqual({
         'padding-top': '8px',
@@ -400,6 +447,9 @@ for (const theme of THEMES) {
         color: await token(page, '--ink-200'),
         'font-size': '10px',
         'text-transform': 'uppercase',
+        'letter-spacing': await resolved(page, 'letter-spacing', 'var(--text-micro-tracking)', '10px'),
+        'line-height': '15px',
+        'font-family': await resolved(page, 'font-family', 'var(--font-sans)'),
       })
 
       // 快捷键方块：.k-kbd（:586）min 宽 20 · 高 20 · padding 0 4 · 圆角 4 · 6% 白底 · 12% 白边 · 500。
@@ -426,7 +476,7 @@ for (const theme of THEMES) {
         'font-weight': '500',
       })
 
-      // 二级触发器行尾的箭头：.k-pop-more（:549）--ink-300 · 13px（:558）。
+      // 二级触发器行尾的箭头：.k-pop-more（:549）--ink-300（:552）· 13px（:558-560）。
       const arrow = menu.getByRole('menuitem', { name: '更多' }).locator('.k-pop-more')
       expect(await css(arrow, ['color'])).toEqual({ color: await token(page, '--ink-300') })
       const svg = (await arrow.locator('svg').boundingBox())!
@@ -435,9 +485,16 @@ for (const theme of THEMES) {
 
     test('菜单入场：从触发处轻升（淡入加上移的弹簧），不是从中心长出来', async ({ page }) => {
       await open(page, theme)
+      await armMidFrame(page, '[role="menu"]', 'kc-pop-in')
       await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
       const menu = page.getByRole('menu')
       await expect(menu).toBeVisible()
+      // 中途那一帧：半透明、已经上移了一部分但还没到位（keyframes 是 opacity 0 → 1、translate 0 4px → 0）。
+      const mid = await midFrame(page)
+      expect(mid.opacity, '入场中途 opacity 在 0 与 1 之间').toBeGreaterThan(0)
+      expect(mid.opacity).toBeLessThan(1)
+      expect(mid.lift, `入场中途还差一点上移（translate: ${mid.translate}）`).toBeGreaterThan(0)
+      expect(mid.lift).toBeLessThan(4)
       await expect(menu).toHaveCSS('animation-name', 'kc-pop-in')
       // 起点在触发处那一侧（Radix 的 --radix-popper-transform-origin），不是元素中心。
       expect(await menu.evaluate((el) => getComputedStyle(el).transformOrigin)).not.toBe('50% 50%')
@@ -507,12 +564,51 @@ for (const theme of THEMES) {
       expect(await calls()).toEqual({ 添加组件: 2, 克隆面板: 1, '导出为图片（右键）': 1 })
     })
 
+    test('代码打开的对话框（没有触发器）：Esc 关后焦点回到打开前的按钮；Tab 与 Shift+Tab 走一圈焦点不出对话框', async ({
+      page,
+    }) => {
+      await open(page, theme)
+      const opener = section(page, 'overlays').getByRole('button', { name: '代码开的对话框', exact: true })
+      // 真实按键：Tab 走到按钮、回车打开（鼠标点也行，但键盘用户走的是这条路）。
+      await opener.focus()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog', { name: '由代码打开' })
+      await expect(dialog).toBeVisible()
+      // 焦点陷阱：Tab 走一圈（对话框里 4 个可聚焦件：输入、关闭钮、取消、确定，多按几圈），每一步焦点都还在对话框里。
+      const inside = () => dialog.evaluate((el) => el.contains(document.activeElement))
+      const seen = new Set<string>()
+      for (let step = 0; step < 10; step++) {
+        await page.keyboard.press('Tab')
+        expect(await inside(), `Tab 第 ${step + 1} 下焦点在对话框里`).toBe(true)
+        seen.add(
+          await page.evaluate(
+            () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '',
+          ),
+        )
+      }
+      expect(seen.size, 'Tab 绕着对话框里的件转').toBeGreaterThanOrEqual(3)
+      for (let step = 0; step < 10; step++) {
+        await page.keyboard.press('Shift+Tab')
+        expect(await inside(), `Shift+Tab 第 ${step + 1} 下焦点在对话框里`).toBe(true)
+      }
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(opener, '没有 DialogTrigger，焦点靠 DialogContent 记下的打开前焦点回位').toBeFocused()
+    })
+
     test('对话框：升起、居中；Esc 关；焦点回到触发处', async ({ page }) => {
       await open(page, theme)
       const trigger = section(page, 'overlays').getByRole('button', { name: '对话框', exact: true })
+      await armMidFrame(page, '[role="dialog"]', 'kc-dialog-in')
       await trigger.click()
       const dialog = page.getByRole('dialog', { name: '恢复默认布局' })
       await expect(dialog).toBeVisible()
+      // 中途那一帧：半透明，且比放完的位置低一点（keyframes 是 opacity 0 → 1、translate 往下 8px → 0）。
+      const mid = await midFrame(page)
+      expect(mid.opacity, '入场中途 opacity 在 0 与 1 之间').toBeGreaterThan(0)
+      expect(mid.opacity).toBeLessThan(1)
+      expect(mid.lift, `入场中途还差一点上移（translate: ${mid.translate}）`).toBeGreaterThan(0)
+      expect(mid.lift).toBeLessThan(8)
       await expect(dialog).toHaveCSS('animation-name', 'kc-dialog-in')
       await settled(page)
       const box = (await dialog.boundingBox())!
@@ -541,7 +637,7 @@ for (const theme of THEMES) {
           const style = getComputedStyle(element)
           return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]))
         }, props)
-      // .k-dlg（ui.css:611）：宽 min(560, 100vw-24)（:619）· 圆角 14（:624）· 底 --bg-300（:622）· 9% 白边（:623）· 阴影 0 2 4 + 0 24 70（:625-627）· 字色 --ink-100（:629）· line-height 1.45（:631）· z-index 41（:613）。
+      // .k-dlg（ui.css:611）：宽 min(560, 100vw-24)（:619）· 圆角 14（:623）· 底 --bg-300（:621）· 9% 白边（:622）· 阴影 0 2 4 + 0 24 70（:624-626）· 字色 --ink-100（:628）· line-height 1.45（:630）· z-index 41（:613）。
       const box = await css(dialog, [
         'width',
         'border-top-left-radius',
@@ -564,11 +660,11 @@ for (const theme of THEMES) {
       expect(box.color).toBe(await token(page, '--ink-100'))
       expect(box['z-index']).toBe('41')
       expect(box.overflow).toBe('hidden')
-      // 背板 .k-dlg-backdrop（:600）：45% 黑 · z-index 40（:603-604）。
+      // 背板 .k-dlg-backdrop（:600）：45% 黑（:604）· z-index 40（:603）。
       const backdrop = await css(page.locator('[data-slot="dialog-overlay"]'), ['background-color', 'z-index'])
       expect(await rgba(page, backdrop['background-color']!)).toEqual(await rgba(page, 'rgba(0, 0, 0, 0.45)'))
       expect(backdrop['z-index']).toBe('40')
-      // 标题栏 .k-dlg-head（:647）：高 50 · padding 0 12 0 16（含关闭钮留的位置：旧值右 12，新的右 48 给关闭钮绝对定位）· 下边线 6% 白（:654）。
+      // 标题栏 .k-dlg-head（:647）：高 50 · padding 0 12 0 16（含关闭钮留的位置：旧值右 12，新的右 48 给关闭钮绝对定位）· 下边线 6% 白（:654）· 高 50（:652）· padding（:653）。
       const head = await css(dialog.locator('[data-slot="dialog-header"]'), [
         'height',
         'padding-left',
@@ -577,7 +673,7 @@ for (const theme of THEMES) {
       ])
       expect([head.height, head['padding-left'], head['column-gap']]).toEqual(['50px', '16px', '12px'])
       expect(await rgba(page, head['border-bottom-color']!)).toEqual(await rgba(page, 'rgba(255, 255, 255, 0.06)'))
-      // 正文 .k-dlg-body（:672）padding 16 24 24 · gap 8；脚 .k-dlg-foot（:681）padding 12 16 · gap 8 · 右对齐 · 上边线 6% 白。
+      // 正文 .k-dlg-body（:672）padding 16 24 24（:676）· gap 8（:679）；脚 .k-dlg-foot（:681）padding 12 16（:687）· gap 8（:684）· 右对齐（:685）· 上边线 6% 白（:688）。
       const body = await css(dialog.locator('[data-slot="dialog-body"]'), [
         'padding-top',
         'padding-left',
@@ -608,9 +704,15 @@ for (const theme of THEMES) {
 
     test('弹层与提示：入场用我们的弹簧动画，从触发处长出来，放完是清楚的原大小', async ({ page }) => {
       await open(page, theme)
+      await armMidFrame(page, '[data-slot="popover-content"]', 'kc-pop-in')
       await section(page, 'overlays').getByRole('button', { name: '弹层', exact: true }).click()
       const popover = page.locator('[data-slot="popover-content"]')
       await expect(popover).toBeVisible()
+      const mid = await midFrame(page)
+      expect(mid.opacity, '入场中途 opacity 在 0 与 1 之间').toBeGreaterThan(0)
+      expect(mid.opacity).toBeLessThan(1)
+      expect(mid.lift, `入场中途还差一点上移（translate: ${mid.translate}）`).toBeGreaterThan(0)
+      expect(mid.lift).toBeLessThan(4)
       await expect(popover).toHaveCSS('animation-name', 'kc-pop-in')
       expect(await popover.evaluate((el) => getComputedStyle(el).transformOrigin)).not.toBe('50% 50%')
       await settled(page)

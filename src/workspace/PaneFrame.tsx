@@ -239,16 +239,18 @@ export function PaneFrame({
             <DropdownMenuTrigger
               className={buttonClass({ className: 'kc-empty-choose' })}
             >{t`选择一个面板`}</DropdownMenuTrigger>
-            {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
+            {/* 目录比下面或上面的空地都高：Radix 放不下就翻到空地更大的一边（TradingView 的菜单也翻），高度取那一边的可用高度、列表在里面滚动；
+                min-h 保底，两边都窄时目录也不被压成只剩搜索框（#1849 审查）。2026-11-13 起不再是「只平移不翻转」（Radix 没有这个选项） */}
             <DropdownMenuContent
               side="bottom"
               align="center"
               sideOffset={4}
               avoidCollisions
               collisionPadding={8}
-              aria-label={t`选择一个面板`}
+              className="min-h-[min(240px,calc(100dvh-16px))]"
+              role="presentation"
             >
-              <CatalogItems entries={catalog} onPick={actions.onChoose} />
+              <CatalogItems entries={catalog} onPick={actions.onChoose} label={t`选择一个面板`} />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

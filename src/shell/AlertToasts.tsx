@@ -130,6 +130,10 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
         <div
           role="region"
           aria-label={t`提示`}
+          // 常驻的 live region，新插入的条目由它播报（动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
+          aria-live="assertive"
+          aria-atomic="false"
+          aria-relevant="additions"
           className="kc-toasts"
           data-position={prefs.toastPosition}
           onPointerEnter={() => set('hovered', true)}
@@ -210,7 +214,6 @@ function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id
   const items = toasts.map((toast) => (
     <div
       key={toast.id}
-      role="status"
       className="kc-toast"
       {...(toast.entered ? {} : { 'data-starting-style': '' })}
       {...(toast.closing ? { 'data-ending-style': '' } : {})}

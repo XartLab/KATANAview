@@ -56,7 +56,7 @@ export function panelMenuEntries(ctx: PanelContext | null, win: PanelWindow): Me
       type: 'submenu',
       label: t`替换面板`,
       entries: [],
-      content: <CatalogItems entries={win.catalog} onPick={win.replace} />,
+      content: <CatalogItems entries={win.catalog} onPick={win.replace} label={t`替换面板`} />,
     },
     { type: 'item', label: t`克隆面板`, disabled: !win.canClone, onSelect: win.clone },
     { type: 'item', label: t`移到左边`, disabled: !win.canMoveLeft, onSelect: () => win.move('left') },

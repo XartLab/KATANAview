@@ -2,7 +2,7 @@
 // 起步代码取自 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn），2026-11-13 用 `shadcn add context-menu` 生成（#1797），行为底座是 Radix；
 // 拷进来以后归我们改：皮肤和二级菜单的规矩与下拉菜单共用一份（menu-parts.tsx），这里只接 Radix 的右键菜单（决策记录 0049）。
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui'
-import { useRef, type ComponentProps } from 'react'
+import { useContext, type ComponentProps } from 'react'
 import { MenuKindContext } from './menu-kind'
 import { cn } from '../lib/cn'
 import {
@@ -11,7 +11,9 @@ import {
   SUBMENU_ALIGN_OFFSET,
   SUBMENU_SIDE_OFFSET,
   SubmenuArrow,
+  SubStateContext,
   closeSubOnEscape,
+  useSubState,
   keepMovedFocus,
   menuCheckRowClass,
   menuContainerClass,
@@ -43,6 +45,8 @@ function ContextMenuContent({ className, ...props }: ComponentProps<typeof Conte
           data-slot="context-menu-content"
           className={cn(menuContainerClass, className)}
           {...(props['aria-label'] ? { 'aria-labelledby': undefined } : {})}
+          // role="presentation" 的容器（里面另有 role=menu 的列表，面板目录）不能带 aria-orientation（axe aria-allowed-attr）。
+          {...(props.role === 'presentation' ? { 'aria-orientation': undefined } : {})}
           {...props}
           onCloseAutoFocus={keepMovedFocus(props.onCloseAutoFocus)}
         />
@@ -144,8 +148,23 @@ function ContextMenuShortcut({ ...props }: ComponentProps<'kbd'>) {
   return <MenuShortcut data-slot="context-menu-shortcut" {...props} />
 }
 
-function ContextMenuSub({ ...props }: ComponentProps<typeof ContextMenuPrimitive.Sub>) {
-  return <ContextMenuPrimitive.Sub data-slot="context-menu-sub" {...props} />
+function ContextMenuSub({
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: ComponentProps<typeof ContextMenuPrimitive.Sub>) {
+  const sub = useSubState({ open, defaultOpen, onOpenChange })
+  return (
+    <SubStateContext value={sub.state}>
+      <ContextMenuPrimitive.Sub
+        data-slot="context-menu-sub"
+        open={sub.open}
+        onOpenChange={sub.onOpenChange}
+        {...props}
+      />
+    </SubStateContext>
+  )
 }
 
 function ContextMenuSubTrigger({
@@ -153,11 +172,13 @@ function ContextMenuSubTrigger({
   children,
   ...props
 }: ComponentProps<typeof ContextMenuPrimitive.SubTrigger>) {
+  const sub = useContext(SubStateContext)
   return (
     <ContextMenuPrimitive.SubTrigger
       data-slot="context-menu-sub-trigger"
       className={cn(menuRowClass, 'data-[state=open]:bg-white/7 data-[state=open]:text-ink', className)}
       {...props}
+      ref={sub?.setTrigger}
     >
       {children}
       <SubmenuArrow />
@@ -169,19 +190,24 @@ function ContextMenuSubContent({
   className,
   sideOffset = SUBMENU_SIDE_OFFSET,
   alignOffset = SUBMENU_ALIGN_OFFSET,
+  onEscapeKeyDown,
   ...props
 }: ComponentProps<typeof ContextMenuPrimitive.SubContent>) {
-  const content = useRef<HTMLDivElement>(null)
+  const sub = useContext(SubStateContext)
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.SubContent
         data-slot="context-menu-sub-content"
-        ref={content}
-        onEscapeKeyDown={(event) => closeSubOnEscape(content.current, event)}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          if (!event.defaultPrevented) closeSubOnEscape(sub, event)
+        }}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         className={cn(menuContainerClass, className)}
         {...(props['aria-label'] ? { 'aria-labelledby': undefined } : {})}
+        // role="presentation" 的容器（里面另有 role=menu 的列表，面板目录）不能带 aria-orientation（axe aria-allowed-attr）。
+        {...(props.role === 'presentation' ? { 'aria-orientation': undefined } : {})}
         {...props}
       />
     </ContextMenuPrimitive.Portal>

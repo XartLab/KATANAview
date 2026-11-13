@@ -2,7 +2,7 @@
 // 起步代码取自 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn），2026-11-11 用 `shadcn add` 生成（#1777），行为底座是 Radix；
 // 拷进来以后归我们改：样子（尺寸、颜色、动效）按 OpenMarket 实测样式与我们的 token 重写（决策记录 0049）。
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
-import { useRef, type ComponentProps } from 'react'
+import { useContext, type ComponentProps } from 'react'
 import { MenuKindContext } from './menu-kind'
 import { cn } from '../lib/cn'
 import {
@@ -12,7 +12,9 @@ import {
   SUBMENU_ALIGN_OFFSET,
   SUBMENU_SIDE_OFFSET,
   SubmenuArrow,
+  SubStateContext,
   closeSubOnEscape,
+  useSubState,
   keepMovedFocus,
   menuCheckRowClass,
   menuContainerClass,
@@ -50,6 +52,8 @@ function DropdownMenuContent({
           sideOffset={sideOffset}
           className={cn(menuContainerClass, className)}
           {...(props['aria-label'] ? { 'aria-labelledby': undefined } : {})}
+          // role="presentation" 的容器（里面另有 role=menu 的列表，面板目录）不能带 aria-orientation（axe aria-allowed-attr）。
+          {...(props.role === 'presentation' ? { 'aria-orientation': undefined } : {})}
           {...props}
           onCloseAutoFocus={keepMovedFocus(props.onCloseAutoFocus)}
         />
@@ -153,8 +157,23 @@ function DropdownMenuShortcut({ ...props }: ComponentProps<'kbd'>) {
   return <MenuShortcut data-slot="dropdown-menu-shortcut" {...props} />
 }
 
-function DropdownMenuSub({ ...props }: ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
-  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+function DropdownMenuSub({
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
+  const sub = useSubState({ open, defaultOpen, onOpenChange })
+  return (
+    <SubStateContext value={sub.state}>
+      <DropdownMenuPrimitive.Sub
+        data-slot="dropdown-menu-sub"
+        open={sub.open}
+        onOpenChange={sub.onOpenChange}
+        {...props}
+      />
+    </SubStateContext>
+  )
 }
 
 function DropdownMenuSubTrigger({
@@ -162,11 +181,13 @@ function DropdownMenuSubTrigger({
   children,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.SubTrigger>) {
+  const sub = useContext(SubStateContext)
   return (
     <DropdownMenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
       className={cn(menuRowClass, 'data-[state=open]:bg-white/7 data-[state=open]:text-ink', className)}
       {...props}
+      ref={sub?.setTrigger}
     >
       {children}
       <SubmenuArrow />
@@ -178,19 +199,24 @@ function DropdownMenuSubContent({
   className,
   sideOffset = SUBMENU_SIDE_OFFSET,
   alignOffset = SUBMENU_ALIGN_OFFSET,
+  onEscapeKeyDown,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
-  const content = useRef<HTMLDivElement>(null)
+  const sub = useContext(SubStateContext)
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.SubContent
         data-slot="dropdown-menu-sub-content"
-        ref={content}
-        onEscapeKeyDown={(event) => closeSubOnEscape(content.current, event)}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          if (!event.defaultPrevented) closeSubOnEscape(sub, event)
+        }}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         className={cn(menuContainerClass, className)}
         {...(props['aria-label'] ? { 'aria-labelledby': undefined } : {})}
+        // role="presentation" 的容器（里面另有 role=menu 的列表，面板目录）不能带 aria-orientation（axe aria-allowed-attr）。
+        {...(props.role === 'presentation' ? { 'aria-orientation': undefined } : {})}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

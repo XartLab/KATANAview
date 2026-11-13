@@ -45,8 +45,8 @@ export function AddMenu({
       <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`新建`}>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>{t`新面板`}</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent aria-label={t`新面板`}>
-            <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} />
+          <DropdownMenuSubContent role="presentation">
+            <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} label={t`新面板`} />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem onSelect={onCreate} disabled={!canCreate}>

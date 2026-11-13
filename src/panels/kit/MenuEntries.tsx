@@ -45,7 +45,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
         }
         if (entry.type === 'submenu') {
           return (
-            <Menu.Sub key={entry.content === undefined ? index : undefined}>
+            <Menu.Sub key={index}>
               <Menu.SubTrigger onClick={entry.onSelect}>
                 {entry.checked !== undefined && <MenuCheckColumn>{entry.checked ? '✓' : ''}</MenuCheckColumn>}
                 <MenuItemLabel>
@@ -54,7 +54,10 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
                 </MenuItemLabel>
                 {entry.keys && <Keys combo={entry.keys} />}
               </Menu.SubTrigger>
-              <Menu.SubContent aria-label={entry.label}>
+              {/* 自带内容的二级（面板目录）：弹层容器不是菜单，role=menu 与名字由内容自己挂（CatalogItems 的 label），搜索框才不落在 menu 的直接子级里 */}
+              <Menu.SubContent
+                {...(entry.content === undefined ? { 'aria-label': entry.label } : { role: 'presentation' })}
+              >
                 {entry.content ?? <MenuEntries entries={entry.entries} />}
               </Menu.SubContent>
             </Menu.Sub>

@@ -7,6 +7,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
   MenuItemHint,
   MenuItemLabel,
@@ -194,8 +195,9 @@ function GroupButton({
   const favorites = ctx.settings.drawingFavorites as string[]
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
-  // 悬停 250ms 展开组菜单；离开 150ms 收（盖住触发件到菜单之间 4px 的空隙，指针移进菜单就不收）。
-  const { open, onOpenChange, onCloseAutoFocus, hover } = useHoverOpen({ openDelay: 250, closeDelay: 150 })
+  // 悬停 250ms 展开组菜单，离开立刻收（#1832：0 关）。触发件到菜单之间 4px 的空隙由 panel.css 里 .kc-rail-tool[aria-expanded] 的透明桥盖住：
+  // 指针穿过空隙时仍在触发件上，进了菜单就取消待收的计时，不靠延时。
+  const { open, onOpenChange, onCloseAutoFocus, hover } = useHoverOpen({ openDelay: 250, closeDelay: 0 })
   // 字形工具一点就开选字形的面板；悬停的延时还没到时展开的菜单会盖在面板上，所以点过之后到鼠标移开前不再悬停展开。
   const pickedByClick = useRef(false)
   return (
@@ -254,14 +256,14 @@ function GroupButton({
           {...hover}
           onCloseAutoFocus={onCloseAutoFocus}
         >
-          <div className="k-pop-group">{group.title()}</div>
+          <DropdownMenuLabel>{group.title()}</DropdownMenuLabel>
           {group.tools.map((tool, at) => {
             const starred = favorites.includes(tool.id)
             const heading = tool.section && tool.section !== group.tools[at - 1]?.section ? tool.section : null
             return (
               <Fragment key={tool.id}>
                 {heading && group.tools.some((item) => item.section !== tool.section) && (
-                  <div className="k-pop-group">{heading()}</div>
+                  <DropdownMenuLabel>{heading()}</DropdownMenuLabel>
                 )}
                 <div className="kc-tool-menu-row">
                   <DropdownMenuItem

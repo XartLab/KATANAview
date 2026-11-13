@@ -3,7 +3,7 @@ import { MenuItemHint, MenuItemLabel, useMenuParts } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { inputClass } from '../ui/TextInput'
 import { Pin } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Settings } from './kit/types'
 import { type CatalogEntry, type PanelKind } from './catalog'
 import { catalogSettings } from './catalog-settings'
@@ -20,8 +20,12 @@ export function CatalogItems({
   onPick,
   pinned,
   onPin,
+  label,
 }: {
   entries: readonly CatalogEntry[]
+  /** 菜单的名字。搜索框不是菜单项，放进 role=menu 里 axe 报 aria-required-children（critical），所以外面那层弹层容器调用方设成 role="presentation"，
+   * role=menu 落在下面的列表上，名字也挂在它上面；搜索框与列表并列。 */
+  label: string
   /** 选中一项：面板种类，和（内置分析工具入口才有的）初始设置。 */
   onPick: (kind: PanelKind, settings?: Settings) => void
   pinned?: readonly PanelKind[]
@@ -80,12 +84,38 @@ export function CatalogItems({
       return row(entry)
     })
   const items = () => [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([data-disabled])') ?? [])]
+  // 行尾的固定钮不在 ↑ ↓ 的顺序里（main 上的行为，Base UI 的图钉不进方向键顺序）。Radix 的菜单把它当普通菜单项收进来了，
+  // 又没有「跳过」的选项（方向键由每个菜单项自己的 onKeyDown 处理，所以在捕获阶段先截住），所以 ↑ ↓ 在这里自己走一遍只含正文项的顺序（到头回绕，同 Radix）；→ 从正文项进它的固定钮，← 回来，Enter / 空格切换。
+  const onArrow = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (!(target instanceof HTMLElement) || target === input.current) return
+    const row = target.closest('.kc-tool-menu-row')
+    const pin = row?.querySelector<HTMLElement>('.kc-pin-item')
+    if (event.key === 'ArrowRight' && pin && target === row?.querySelector('[role="menuitem"]')) {
+      event.preventDefault()
+      event.stopPropagation()
+      pin.focus()
+    } else if (event.key === 'ArrowLeft' && target.classList.contains('kc-pin-item')) {
+      event.preventDefault()
+      event.stopPropagation()
+      row?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const rows = items()
+      const at = rows.indexOf(target)
+      const from = at >= 0 ? at : rows.indexOf(row?.querySelector<HTMLElement>('[role="menuitem"]') as HTMLElement)
+      if (from < 0 || rows.length === 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      rows[(from + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus()
+    }
+  }
   return (
     <div
       className="kc-catalog"
       // 焦点落在列表项上（鼠标扫过就会）时再打字：把焦点拉回搜索框，字进输入框，不触发 Radix 的按字母跳项。
       onKeyDownCapture={(event) => {
         if (event.target === input.current) return
+        onArrow(event)
         if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
           input.current?.focus({ preventScroll: true })
           event.stopPropagation()
@@ -113,7 +143,7 @@ export function CatalogItems({
           }}
         />
       </div>
-      <div ref={list} role="presentation">
+      <div ref={list} role="menu" aria-label={label} aria-orientation="vertical">
         {render(visible)}
       </div>
       {visible.length === 0 && <div className="kc-catalog-empty">{t`没有匹配的面板`}</div>}
