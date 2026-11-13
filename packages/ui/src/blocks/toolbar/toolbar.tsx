@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { useRef, type ComponentProps, type ReactElement, type ReactNode, type Ref } from 'react'
 import { cn } from '../../lib/cn'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../primitives/tooltip'

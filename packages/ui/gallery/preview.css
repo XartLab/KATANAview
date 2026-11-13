@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-only */
+/* SPDX-License-Identifier: MIT */
 /* 页上预览里摆件用的几个小版面类（行、格、小标、说明）：文档站（gallery.css 引入）与设计系统包的预览（ds-build.mjs 并进 bundle.css）共用，只用 token。 */
 .gal-row {
   display: flex;

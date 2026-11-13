@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // design/tokens.json → design-pipeline 设计系统包的 tokens.json（格式见 design-pipeline `skill/references/design-system-package.md`，2026-11-14 读，0.15.0-beta.1）。
 // 纯函数，不读写文件，单测在 ds-tokens.test.ts。数值原样搬，不凑整、不改色：对不上对比度的保留原值，把比值写进 usage（管线规矩：合规变体是另一个主题，不偷偷改色）。
 

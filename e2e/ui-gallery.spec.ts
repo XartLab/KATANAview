@@ -1281,7 +1281,8 @@ for (const theme of THEMES) {
       expect(
         (await trail).some((c) => Math.abs(c - finalX) > 1 && Math.abs(c - finalX) < Math.abs(released - finalX) - 1),
       ).toBe(true)
-      await expect.poll(async () => Math.round((await center()) - x(0.3))).toBe(0)
+      // 松手后把手中心与目标差约 -0.009px，取整得 -0；toBe 用 Object.is 判 -0 与 0 不等，所以先取绝对值。
+      await expect.poll(async () => Math.abs(Math.round((await center()) - x(0.3)))).toBe(0)
       // 键盘：← 减一格，→ 加一格。
       await root.getByRole('slider', { name: '音量' }).focus()
       await page.keyboard.press('ArrowLeft')

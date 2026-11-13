@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 数据表（DataGrid）的纯逻辑：排序状态、行选择与键盘移动、复制与导出的文字。原在应用的 panels/kit/data-table-model.ts（#1869 搬进包），
 // 排序设置存成面板设置里的哪种字是应用的事，留在应用；这里只有不带存储的部分。
 // 键位与右键菜单的出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232）：Copy (Ctrl+C)、Save to file… (Ctrl+S)、Reset (Ctrl+R)。

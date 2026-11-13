@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-only */
+/* SPDX-License-Identifier: MIT */
 /* EmptyState、EstimateBadge、Toolbar 的皮肤（blocks，#1869）。规则从应用 styles/panel.css 的 .kc-panel-state*、.kc-rt-estimate、
    .kc-toolbar*、.kc-tool* 搬来，换成 .k-*，值没改。 */
 .k-empty {

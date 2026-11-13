@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { createContext, useContext, type KeyboardEvent, type ReactNode } from 'react'
 
 // DataGridHost：表要用、但属于宿主应用的能力经这个 context 注入（#1869）：快捷键表、文案、右键菜单怎么画、「问 Agent」。

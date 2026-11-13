@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // @katanaview/ui/blocks 的出口：拼面板用的积木（#1869）。包里最上一层，可以用下面所有层（lib、primitives、katana、patterns、quant），
 // 不依赖应用：应用才有的能力（快捷键表、文案、右键菜单怎么画、问 Agent）经 DataGridHost 这类 context 或 props 传进来，没提供时件照常能用。
 export { DataGrid } from './data-grid/data-grid'

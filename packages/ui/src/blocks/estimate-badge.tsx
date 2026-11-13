@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { cn } from '../lib/cn'
 
 // 「按 K 线估算」类的小标记（#1869，原应用 panels/kit/EstimateBadge）：琥珀色描边的小字，跟警示文字同一种颜色；悬停写规则摘要。
