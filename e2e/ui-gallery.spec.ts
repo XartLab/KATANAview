@@ -800,6 +800,54 @@ for (const theme of THEMES) {
       await expect(sub).toBeVisible({ timeout: 1000 })
     })
 
+    // 安全三角（#1832「0 关，靠自带的安全三角防误收」）：指针从「更多」斜着朝二级走，路上压过下面一行「删除看板」，
+    // 二级不收、那一行不亮；对照：从「更多」直着往下到同一行（背离二级），二级收起、那一行亮。真人移动是一串 pointermove，不瞬移，所以逐步移。
+    test('子菜单安全三角：斜着朝二级走、路过下一行不误收；直着往下走就收', async ({ page }) => {
+      await open(page, theme)
+      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      const parent = page.locator('[data-slot="dropdown-menu-sub-trigger"]')
+      const below = page.getByRole('menuitem', { name: '删除看板' })
+      const csv = page.getByRole('menuitem', { name: '导出为 CSV' })
+      const from = (await parent.boundingBox())!
+      const start = { x: from.x + 12, y: from.y + from.height / 2 }
+      await page.mouse.move(start.x, start.y, { steps: 4 })
+      await expect(csv).toBeVisible({ timeout: 1000 })
+      const target = (await csv.boundingBox())!
+      const row = (await below.boundingBox())!
+      // 终点在二级末项的下半截：斜率够缓，直线才会先压过下面一行再进二级
+      const end = { x: target.x + 8, y: target.y + target.height - 6 }
+      // 前提：这条直线真的压过「删除看板」那一行（在那一行的高度上，x 还在菜单里），不然测不到「路过下一行」。
+      const yMid = row.y + row.height / 2
+      const xAtRow = start.x + ((end.x - start.x) * (yMid - start.y)) / (end.y - start.y)
+      expect(yMid, '「删除看板」在起点与终点之间').toBeGreaterThan(start.y)
+      expect(yMid).toBeLessThan(end.y + 1)
+      expect(xAtRow, '直线在那一行的高度上还在菜单里').toBeLessThan(row.x + row.width - 2)
+
+      const steps = 12
+      let crossed = false
+      for (let i = 1; i <= steps; i += 1) {
+        const x = start.x + ((end.x - start.x) * i) / steps
+        const y = start.y + ((end.y - start.y) * i) / steps
+        await page.mouse.move(x, y)
+        if (x < row.x + row.width && y > row.y && y < row.y + row.height) crossed = true
+        await expect(csv, `第 ${i} 步：二级还开着`).toBeVisible({ timeout: 50 })
+        await expect(below, `第 ${i} 步：路过的「删除看板」不亮`).not.toHaveAttribute('data-highlighted', /.*/, {
+          timeout: 50,
+        })
+      }
+      expect(crossed, '至少有一步落在「删除看板」那一行上').toBe(true)
+      await expect(csv).toHaveAttribute('data-highlighted', /.*/)
+
+      // 对照：回到「更多」，直着往下到「删除看板」（背离二级）：二级收起，那一行亮。
+      await page.mouse.move(start.x, start.y, { steps: 6 })
+      await expect(page.getByRole('menuitem', { name: '导出为 CSV' })).toBeVisible({ timeout: 1000 })
+      await page.mouse.move(start.x, yMid, { steps: 6 })
+      await expect(page.getByRole('menuitem', { name: '导出为 CSV' }), '背离二级：收起').toHaveCount(0, {
+        timeout: 400,
+      })
+      await expect(below).toHaveAttribute('data-highlighted', /.*/)
+    })
+
     test('页签与折叠：点页签换内容，底块滑到它底下；折叠标题点了收起展开', async ({ page }) => {
       await open(page, theme)
       const nav = section(page, 'tabs-accordion')
