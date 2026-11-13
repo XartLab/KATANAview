@@ -218,7 +218,8 @@ test('no-click-after-drag: 拖完松手不会补一个点击：没切标签', as
   const tabs = chart.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
   await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'false')
-  const box = await boxOf(tabs.first())
+  // 放下后格子还在弹簧动画里，等标签停稳再量，不然按下的点落在别处、拖不起来
+  const box = await settled(tabs.first())
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   // 在没选中的那个标签上按下、拖出 4px 以上按 Esc 取消再松手：算拖过，不算点击，所以不会切过去
