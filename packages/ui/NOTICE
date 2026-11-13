@@ -1,10 +1,10 @@
 @katanaview/ui
 Copyright (c) 2026 Curry
 
-本包按 MIT 许可证发布（见 LICENSE）。应用与别的 @katanaview/* 包是 AGPL-3.0-only，不在本许可证内。
+本包按 MIT 许可证发布（见 LICENSE）。应用与别的 @katanaview/* 包是 AGPL-3.0，不在本许可证内。
 版权行 `Copyright (c) 2026 Curry` 待用户确认署名（#1876）。
 This package is licensed under the MIT License (see LICENSE). The application and the other @katanaview/* packages
-are AGPL-3.0-only and are not covered by it.
+are AGPL-3.0 and are not covered by it.
 
 随包带着的第三方出处 / Third-party material in this package:
 
