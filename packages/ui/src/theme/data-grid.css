@@ -79,7 +79,8 @@
   background: var(--line-100);
   content: '';
 }
-.k-grid-col button {
+.k-grid-col button,
+.k-grid-head-text {
   display: flex;
   flex: 1;
   align-items: center;
@@ -96,7 +97,8 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.k-grid-col.is-end button {
+.k-grid-col.is-end button,
+.k-grid-col.is-end .k-grid-head-text {
   justify-content: flex-end;
 }
 .k-grid-col button:hover,

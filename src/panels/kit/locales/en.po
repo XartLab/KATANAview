@@ -51,7 +51,7 @@ msgstr "{0, plural, one {# minute} other {# minutes}}"
 msgid "{0, plural, other {# 个市场}}"
 msgstr "{0, plural, one {# market} other {# markets}}"
 
-#. placeholder {0}: selection.selected.size
+#. placeholder {0}: selected.size
 #: src/panels/kit/DataTable.tsx
 msgid "{0, plural, other {选了 # 行}}"
 msgstr "{0, plural, other {# rows selected}}"
@@ -77,7 +77,7 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
-#. placeholder {0}: labelOf(column.id)
+#. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
@@ -489,7 +489,6 @@ msgid "最小量"
 msgstr "Min quantity"
 
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
 msgstr "Freeze"
@@ -1510,7 +1509,6 @@ msgid "添加连接"
 msgstr "Add connection"
 
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/SymbolBlock.tsx
 msgid "清空"
 msgstr "Clear"
@@ -1782,7 +1780,7 @@ msgstr "Settings object: {0}"
 msgid "设置页签"
 msgstr "Settings tabs"
 
-#. placeholder {0}: labelOf(column.id)
+#. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgid "调整「{0}」列宽"
 msgstr "Resize column \"{0}\""
@@ -1962,6 +1960,7 @@ msgid "错误"
 msgstr "Error"
 
 #: src/panels/kit/ask-agent.ts
+#: src/panels/kit/DataTable.tsx
 msgid "问 Agent"
 msgstr "Ask Agent"
 

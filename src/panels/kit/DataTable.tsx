@@ -205,12 +205,12 @@ export function DataTable<Row extends object>({
       save: t`导出 CSV…`,
       resetColumns: t`重置列`,
       askAgent: t`问 Agent`,
-      gridLabel: (name) =>
-        t`${name}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`,
-      menuLabel: (name) => t`${name}菜单`,
-      sortTitle: (name) => t({ message: `${name}：点一下排序，再点反过来`, context: 'tooltip' }),
-      resizeLabel: (name) => t`调整「${name}」列宽`,
-      selectedRows: (count) => t`${plural(count, { other: '选了 # 行' })}`,
+      gridLabel: (label) =>
+        t`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`,
+      menuLabel: (label) => t`${label}菜单`,
+      sortTitle: (column) => t({ message: `${column.label}：点一下排序，再点反过来`, context: 'tooltip' }),
+      resizeLabel: (column) => t`调整「${column.label}」列宽`,
+      selectedRows: (selected) => t`${plural(selected.size, { other: '选了 # 行' })}`,
     },
   }
 

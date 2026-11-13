@@ -127,6 +127,8 @@ export type DataGridProps<Row extends object> = {
    * 可交互（默认 true）：能点行、选行、键盘移动、右键菜单。false 是只读的展示表：语义是 ARIA table，行不响应点击。
    */
   interactive?: boolean
+  /** 列宽当比例：容器比列宽之和宽时按 width 的比例把多出来的撑给各列（对话框里的小表）；默认列宽是定死的像素。 */
+  stretch?: boolean
   /** 高度跟着内容走（对话框里的小表）：不撑满父级；maxHeight（像素）以内不出滚动条。省略时撑满父级。 */
   fit?: boolean
   maxHeight?: number
@@ -165,6 +167,7 @@ export function DataGrid<Row extends object>({
   hideHeader,
   interactive = true,
   fit,
+  stretch,
   maxHeight,
   classNames = {},
 }: DataGridProps<Row>) {
@@ -242,7 +245,9 @@ export function DataGrid<Row extends object>({
 
   const visibleColumns = table.getVisibleLeafColumns()
   const totalWidth = visibleColumns.reduce((sum, column) => sum + column.getSize(), 0)
-  const template = visibleColumns.map((column) => `${column.getSize()}px`).join(' ')
+  const template = visibleColumns
+    .map((column) => (stretch ? `minmax(${column.getSize()}px, ${column.getSize()}fr)` : `${column.getSize()}px`))
+    .join(' ')
   // 标了 fixed 的列横向滚动时粘在左边：靠前的固定列挨着排，每列的 left 是它前面固定列的宽度之和。
   const stuck = new Map<string, number>()
   for (let at = 0, left = 0; at < visibleColumns.length; at++) {
@@ -497,25 +502,29 @@ export function DataGrid<Row extends object>({
                       )}
                       style={stickStyle(column.id)}
                     >
-                      <button
-                        type="button"
-                        className={state ? 'is-sorted' : undefined}
-                        title={texts.sortTitle(name)}
-                        onClick={() => column.toggleSorting()}
-                      >
-                        {name}
-                        {state && (
-                          <span className="k-grid-sort" aria-hidden="true">
-                            {state === 'desc' ? '▼' : '▲'}
-                          </span>
-                        )}
-                      </button>
+                      {interactive ? (
+                        <button
+                          type="button"
+                          className={state ? 'is-sorted' : undefined}
+                          title={texts.sortTitle({ id: column.id, label: name })}
+                          onClick={() => column.toggleSorting()}
+                        >
+                          {name}
+                          {state && (
+                            <span className="k-grid-sort" aria-hidden="true">
+                              {state === 'desc' ? '▼' : '▲'}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <span className="k-grid-head-text">{name}</span>
+                      )}
                       {onResize && (
                         <span
                           className="k-grid-resize"
                           role="separator"
                           aria-orientation="vertical"
-                          aria-label={texts.resizeLabel(name)}
+                          aria-label={texts.resizeLabel({ id: column.id, label: name })}
                           onPointerDown={(event) => startResize(event, column.id, column.getSize())}
                         />
                       )}
@@ -606,7 +615,7 @@ export function DataGrid<Row extends object>({
         </ContextMenuContent>
       )}
       <span className="sr-only" role="status">
-        {selection.selected.size > 1 ? texts.selectedRows(selection.selected.size) : ''}
+        {selection.selected.size > 1 ? texts.selectedRows(selection.selected) : ''}
       </span>
     </ContextMenu>
   )
