@@ -77,11 +77,11 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     const state = controller.store.state.workspace
     const size = { width: box.width, height: box.height }
     const options = { size, ...(index === undefined ? {} : { index }) }
-    if (movePanel(state, source.widgetId, paneId, zone, 'p-preview', options) === state) return null
+    const next = movePanel(state, source.widgetId, paneId, zone, 'p-preview', options)
+    if (next === state) return null
     // 预览就是松手后的样子：真把这一步走一遍（movePanel 对着当前状态算出新的分格树），再摊进画布的矩形里。
     // 不能只拿目标格子切一半：被拖的面板原来的格子收掉以后，目标格子常常跟着变大。指在标签上时只框那个标签。
     const tabBox = tab?.getBoundingClientRect()
-    const next = movePanel(state, source.widgetId, paneId, zone, 'p-preview', options)
     const layout = next.workspaces.find((item) => item.id === workspaceId)?.layout
     const landed = layout?.panes.find((pane) => pane.widgets.some((widget) => widget.id === source.widgetId))
     const canvas = host.getBoundingClientRect()
@@ -104,10 +104,15 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     store.setState(() => ({ label: source.label, x, y, target: targetAt(x, y) }))
   }
 
-  // 拖完以后浏览器还会补一个 click（落在头部、标签上，会切标签、触发双击最大化）：吞掉。
+  // 拖完以后浏览器还会补一个 click（落在头部、标签上，会切标签、触发双击最大化）：吞掉。click 比 pointerup 晚多久不定，
+  // 不用定时器兜底，而是留着直到下一次 pointerdown（下一个 click 一定跟着新的按下）才撤。
   const swallowClick = (event: Event) => {
     event.preventDefault()
     event.stopPropagation()
+  }
+  const releaseClick = () => {
+    window.removeEventListener('click', swallowClick, true)
+    window.removeEventListener('pointerdown', releaseClick, true)
   }
 
   const stop = () => {
@@ -119,8 +124,8 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     store.setState(() => null)
     if (host.hasPointerCapture(down.pointerId)) host.releasePointerCapture(down.pointerId)
     if (started) {
-      window.addEventListener('click', swallowClick, { capture: true, once: true })
-      setTimeout(() => window.removeEventListener('click', swallowClick, true), 0)
+      window.addEventListener('click', swallowClick, true)
+      window.addEventListener('pointerdown', releaseClick, true)
     }
   }
 
