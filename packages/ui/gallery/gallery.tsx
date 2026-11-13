@@ -67,6 +67,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '../src/index'
+import { ChangeText, PnlText, formatPrice } from '../src/quant'
 
 // 组件框架的样板间：每个件的各个状态摆在一页上，改 token 或件的样子在这页一眼看全（配合开发服务器的 token 热更新）。
 // 悬停、按下、键盘焦点三个瞬时状态没法静态摆出来：直接用鼠标和 Tab 键去碰页上的件，e2e/ui-gallery.spec.ts 量它们的计算样式。
@@ -446,6 +447,36 @@ function Navigation() {
   )
 }
 
+/** 量化层（@katanaview/ui/quant）：涨跌色跟根上的 data-updown，方向不只靠颜色。数值都是示例，不是行情。 */
+function Quant() {
+  return (
+    <Section
+      id="quant"
+      title="Quant 量化层 · ChangeText 涨跌幅 · PnlText 盈亏 · formatPrice"
+      note="数值都是示例。根元素设 data-updown='cn' 时涨跌色互换（红涨绿跌）；文字自带符号，可选再加箭头。"
+    >
+      <div className="gal-row">
+        <ChangeText data-testid="quant-up" value={1.234} />
+        <ChangeText data-testid="quant-down" value={-0.5} />
+        <ChangeText data-testid="quant-flat" value={0} />
+        <ChangeText data-testid="quant-arrow-up" value={3.2} arrow />
+        <ChangeText data-testid="quant-arrow-down" value={-1.1} arrow />
+        <PnlText data-testid="quant-pnl-up" value="12.5">
+          +12.5 USDT
+        </PnlText>
+        <PnlText data-testid="quant-pnl-down" value="-3">
+          {'\u22123 USDT'}
+        </PnlText>
+      </div>
+      <div className="gal-row">
+        <span data-testid="quant-price-ashare">{formatPrice(1688, { tick: 0.01 })}</span>
+        <span data-testid="quant-price-future">{formatPrice(4500.25, { tick: 0.25 })}</span>
+        <span data-testid="quant-price-crypto">{formatPrice(0.00000123, { tick: 1e-8 })}</span>
+      </div>
+    </Section>
+  )
+}
+
 export function Gallery({ theme }: { theme: 'console' | 'graphite' }) {
   return (
     <main className="gal" data-gallery-theme={theme}>
@@ -458,6 +489,7 @@ export function Gallery({ theme }: { theme: 'console' | 'graphite' }) {
       <Boxes />
       <Overlays />
       <Navigation />
+      <Quant />
     </main>
   )
 }

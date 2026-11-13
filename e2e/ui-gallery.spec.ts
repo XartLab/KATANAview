@@ -1227,6 +1227,41 @@ for (const theme of THEMES) {
       expect(Math.abs(fillBox!.x + fillBox!.width - (endBox!.x + endBox!.width / 2))).toBeLessThan(1)
       await expect(fields.getByRole('slider', { name: '禁用的滑块' })).toHaveAttribute('data-disabled', '')
     })
+
+    test('量化层：涨跌色读 pnl-up / pnl-down；根上设 data-updown="cn" 互换；方向不只靠颜色', async ({ page }) => {
+      await open(page, theme)
+      const quant = section(page, 'quant')
+      const up = quant.getByTestId('quant-up')
+      const down = quant.getByTestId('quant-down')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      const colors = async () => ({ up: await color(up), down: await color(down) })
+      // 默认绿涨红跌：算出来的颜色就是 token 的值，两个不一样。
+      const before = await colors()
+      expect(before.up).toBe(await token(page, '--pnl-up'))
+      expect(before.down).toBe(await token(page, '--pnl-down'))
+      expect(before.up).not.toBe(before.down)
+      // 零不着色：继承周围的字色，不是涨也不是跌的颜色。
+      const flat = await color(quant.getByTestId('quant-flat'))
+      expect(flat).not.toBe(before.up)
+      expect(flat).not.toBe(before.down)
+      // 文字自带符号，箭头是另加的。
+      await expect(up).toHaveText('+1.23%')
+      await expect(down).toHaveText('-0.50%')
+      await expect(quant.getByTestId('quant-arrow-up')).toContainText('\u25B2')
+      await expect(quant.getByTestId('quant-arrow-down')).toContainText('\u25BC')
+      expect(await color(quant.getByTestId('quant-pnl-up'))).toBe(before.up)
+      expect(await color(quant.getByTestId('quant-pnl-down'))).toBe(before.down)
+      // 红涨绿跌：涨的颜色变成原来跌的，跌的变成原来涨的，件没改。
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      const swapped = await colors()
+      expect(swapped.up).toBe(before.down)
+      expect(swapped.down).toBe(before.up)
+      expect(await color(quant.getByTestId('quant-pnl-up'))).toBe(before.down)
+      // 三类市场的价格写法（A 股 tick 0.01、期货 tick 0.25、加密 8 位）。
+      await expect(quant.getByTestId('quant-price-ashare')).toHaveText('1,688.00')
+      await expect(quant.getByTestId('quant-price-future')).toHaveText('4,500.25')
+      await expect(quant.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
+    })
   })
 }
 
