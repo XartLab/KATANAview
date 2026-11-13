@@ -88,10 +88,13 @@ module.exports = {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/lib/motion.ts；样式 ui.css 与 tokens.css 不进依赖图），' +
+        '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/lib/motion.ts、src/ui.css、src/tokens/tokens.css），' +
         '不伸手进 primitives、theme 里拿内部文件，内部怎么分层是包自己的事。',
       from: { path: '^(src|e2e|scripts|packages/(?!ui/))' },
-      to: { path: '^packages/ui/', pathNot: '^packages/ui/src/(index|lib/motion)\\.ts$' },
+      to: {
+        path: '^packages/ui/',
+        pathNot: '^packages/ui/src/(index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
+      },
     },
     // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ patterns（数据驱动的组合件）。
     // 只许往下依赖；gallery（展示页）在最上面，什么都能用；测试文件可以跨层拿夹具。
@@ -105,7 +108,8 @@ module.exports = {
     {
       name: 'ui-primitives-below-patterns',
       severity: 'error',
-      comment: 'primitives（Radix 底座的件）只依赖 lib，不依赖 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
+      comment:
+        'primitives（Radix 底座的件）只依赖 lib，不依赖 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
       from: { path: '^packages/ui/src/primitives/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^packages/ui/(src/patterns/|gallery/)' },
     },
@@ -230,7 +234,7 @@ module.exports = {
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/ui/',
       },
     },
     {

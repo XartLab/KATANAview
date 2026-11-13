@@ -4,7 +4,7 @@ import { cn } from './cn'
 
 describe('cn', () => {
   it('拼类名，假值丢掉', () => {
-    expect(cn('a', Boolean(0) && 'b', undefined, ['c', { d: true, e: false }])).toBe('a c d')
+    expect(cn('a', [].length > 0 && 'b', undefined, ['c', { d: true, e: false }])).toBe('a c d')
   })
 
   it('后写的 Tailwind 类盖住前面冲突的：调用方传 className 能改件的样子', () => {
