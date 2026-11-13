@@ -219,6 +219,7 @@ function DomLadder({
 
   const layout = layoutDomColumns(columns, 100)
   const code = parseSymbolRef(symbol).code
+  const pressure = status.pressure ?? null
   const hover = status.hover ?? null
   const centerKey = hotkeyText('dom.center')
   const clearKey = hotkeyText('dom.clearTrades')
@@ -236,6 +237,30 @@ function DomLadder({
           onKeyDown={onKeyDown}
         >
           <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
+          <div
+            className="kc-dom-pressure"
+            role="img"
+            aria-label={
+              pressure === null ? t`净买卖压力：没有数据` : t`净买卖压力：买 ${pressure}%，卖 ${100 - pressure}%`
+            }
+            title={t({
+              message: '当前画出来的那些档里，买单量合计与卖单量合计各占多少',
+              context: 'tooltip',
+            })}
+          >
+            <span className="kc-dom-pressure-label is-buy">{pressure === null ? t`买 —` : t`买 ${pressure}%`}</span>
+            <span className="kc-dom-pressure-bar" aria-hidden="true">
+              {pressure !== null && (
+                <>
+                  <i className="is-buy" style={{ width: `${pressure}%` }} />
+                  <i className="is-sell" style={{ width: `${100 - pressure}%` }} />
+                </>
+              )}
+            </span>
+            <span className="kc-dom-pressure-label is-sell">
+              {pressure === null ? t`卖 —` : t`卖 ${100 - pressure}%`}
+            </span>
+          </div>
           <div className="kc-dom-head">
             {layout.map((column) => (
               <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>

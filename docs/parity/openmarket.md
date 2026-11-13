@@ -107,7 +107,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P51 | Base Units / Total Dollar Value；Dynamic Price Grouping | 单位与合并档位（基础币 / USD；按币价动态分组） | 有 | 市场深度：单位 币 / $，价位合并（0 = 按价格自动，工具条按档位选）（`dom/spec.tsx`） | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P52 | Themes / Sensitivity | 配色与敏感度（Sunset、Ocean 等主题；Sensitivity 滑杆） | 部分 | 主题只有 Ocean 与 KATANA（无 Sunset 等）；热力灵敏度 0–100 有 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
 | P53 | Price Distance from Mid-Market (%) | 悬停显示距中间价百分比 | 有 | 市场深度悬停一行，行下面写那一档距中间价（买一卖一的均价）的带符号百分比，两位小数；买卖任一边缺就不显示 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P54 | 净买卖压力 / 单档与累计深度 | 2025-07 改版盘口（净买卖压力；单档与累计深度；跨交易所聚合；币/美元切换） | 部分 | 单档深度、币 / 美元有（市场深度）；累计深度有（工具条「单档 · 累计」）；没有净买卖压力；聚合等后端（市场统计有 ±2.5% 买卖占比条，口径不同） | [#882] | https://openmarket.xyz/blog/qol-updates |
+| P54 | 净买卖压力 / 单档与累计深度 | 2025-07 改版盘口（净买卖压力；单档与累计深度；跨交易所聚合；币/美元切换） | 部分 | 单档深度、币 / 美元有（市场深度）；累计深度（工具条「单档 · 累计」）与净买卖压力条（梯子顶上，当前画出的买卖总量占比）有；跨交易所聚合等后端（市场统计有 ±2.5% 买卖占比条，口径不同） | [#882] | https://openmarket.xyz/blog/qol-updates |
 
 ### 1.6 Order Book Delta（OB Delta）
 

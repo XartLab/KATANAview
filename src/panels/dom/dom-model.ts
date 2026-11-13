@@ -617,6 +617,29 @@ export function domRows({
   return rows
 }
 
+/**
+ * 净买卖压力：当前画出来的那些档（从 top 往下 count 行）里买单量合计与卖单量合计，按显示单位（币或美元）算；
+ * 不看累计、不另设百分比窗口（2026-11-14 实现决定，#882）。画出来的档里一边都没有挂单返回 null。
+ * 返回买量占比（0–1）。
+ */
+export function depthPressure(
+  bids: ReadonlyMap<number, number>,
+  asks: ReadonlyMap<number, number>,
+  options: { tick: number; step: number; units: Units; top: number; count: number },
+): { buy: number; sell: number; share: number } | null {
+  const { tick, step, units, top, count } = options
+  const low = top - count + 1
+  const total = (levels: ReadonlyMap<number, number>) => {
+    let sum = 0
+    for (const [index, amount] of levels)
+      if (index >= low && index <= top) sum += units === 'usd' ? amount * index * step * tick : amount
+    return sum
+  }
+  const buy = total(groupSide(bids, tick, step, 'bid'))
+  const sell = total(groupSide(asks, tick, step, 'ask'))
+  return buy + sell > 0 ? { buy, sell, share: buy / (buy + sell) } : null
+}
+
 /** 中间价：最优买与最优卖的平均；缺一边是 null。 */
 export const midPrice = (bid: number | null, ask: number | null): number | null =>
   bid === null || ask === null ? null : (bid + ask) / 2

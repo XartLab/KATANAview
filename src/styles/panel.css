@@ -2446,6 +2446,52 @@ button.kc-object-name:hover {
   min-height: 0;
   background: var(--bg-100);
 }
+/* 净买卖压力条：画出来的那些档里买量合计与卖量合计的占比；两段宽度按整数百分比，两头写数。 */
+.kc-dom-pressure {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-dom-pressure-label {
+  flex: none;
+  min-width: 48px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-dom-pressure-label.is-sell {
+  text-align: right;
+}
+.kc-dom-pressure-bar {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--bg-300);
+}
+.kc-dom-pressure-bar > i {
+  display: block;
+  height: 100%;
+}
+.kc-dom-pressure-bar > i.is-buy {
+  background: var(--bid);
+}
+.kc-dom-pressure-bar > i.is-sell {
+  background: var(--ask);
+}
+.kc-dom[data-dom-theme='ocean'] .kc-dom-pressure-bar > i.is-buy {
+  background: var(--pnl-up);
+}
+.kc-dom[data-dom-theme='ocean'] .kc-dom-pressure-bar > i.is-sell {
+  background: var(--pnl-down);
+}
 /* 悬停读数：指针停着那一档距中间价的百分比，摆在那一行的下面（放不下摆上面）；不接指针，免得挡住点价。 */
 .kc-dom-hover {
   position: absolute;

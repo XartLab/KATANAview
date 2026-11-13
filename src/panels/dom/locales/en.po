@@ -82,6 +82,14 @@ msgstr "Theme"
 msgid "买"
 msgstr "Buy"
 
+#: src/panels/dom/DomBody.tsx
+msgid "买 —"
+msgstr ""
+
+#: src/panels/dom/DomBody.tsx
+msgid "买 {pressure}%"
+msgstr ""
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
@@ -135,6 +143,15 @@ msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and th
 msgid "最新成交"
 msgstr "Last trade"
 
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：买 {pressure}%，卖 {0}%"
+msgstr ""
+
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：没有数据"
+msgstr ""
+
 #: src/panels/dom/DomBody.tsx
 msgid "加载中"
 msgstr "Loading"
@@ -155,6 +172,15 @@ msgstr ""
 #: src/panels/dom/dom-summary.ts
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/dom/DomBody.tsx
+msgid "卖 —"
+msgstr ""
+
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "卖 {0}%"
+msgstr ""
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
@@ -255,6 +281,11 @@ msgstr "Close"
 #: src/panels/dom/DomTradeBar.tsx
 msgid "当前持仓"
 msgstr "Current position"
+
+#: src/panels/dom/DomBody.tsx
+msgctxt "tooltip"
+msgid "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
+msgstr ""
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"

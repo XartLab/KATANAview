@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openPanel } from './support'
 
 // 市场深度补上 OpenMarket 订单簿的几样（#882）：悬停距中间价、单档 / 累计、净买卖压力条、最近品种。
@@ -192,6 +192,51 @@ test('单档 / 累计：工具条切到累计，量条按累计长度画（越�
   // 切回单档，条回到原来的样子。
   await group.getByRole('button', { name: '单档' }).click()
   await expect.poll(async () => total(await barLengths(page))).toBeLessThan(total(cumulative) * 0.85)
+})
+
+const percentOf = async (label: Locator) => Number(/(\d+)%/.exec((await label.textContent())!)![1])
+
+test('净买卖压力：顶部一条占比条，两段宽度比等于写出来的买 % / 卖 %；滚到只剩买单时变成买 100%', async ({ page }) => {
+  await open(page, { grouping: GROUPING })
+  const bar = page.locator('.kc-dom-pressure')
+  const buyLabel = bar.locator('.kc-dom-pressure-label.is-buy')
+  const sellLabel = bar.locator('.kc-dom-pressure-label.is-sell')
+  await expect(buyLabel).toHaveText(/^买 \d+%$/)
+  const buy = await percentOf(buyLabel)
+  const sell = await percentOf(sellLabel)
+  expect(buy + sell).toBe(100)
+  expect(buy).toBeGreaterThan(0)
+  expect(sell).toBeGreaterThan(0)
+  const widths = async () => {
+    const buyBox = await bar.locator('.kc-dom-pressure-bar > i.is-buy').boundingBox()
+    const sellBox = await bar.locator('.kc-dom-pressure-bar > i.is-sell').boundingBox()
+    return { buy: buyBox?.width ?? 0, sell: sellBox?.width ?? 0 }
+  }
+  const w = await widths()
+  expect(w.buy + w.sell).toBeGreaterThan(100)
+  expect(Math.abs(w.buy / (w.buy + w.sell) - buy / 100)).toBeLessThan(0.01)
+  // 占比条在列头上面。
+  const barBox = (await bar.boundingBox())!
+  const headBox = (await page.locator('.kc-dom-head').boundingBox())!
+  expect(barBox.y + barBox.height).toBeLessThanOrEqual(headBox.y + 1)
+  // 往下滚过买一，画出来的档里就没有卖单了：买 100%、卖 0%，卖的那段宽度为 0。
+  const rows = (await page.locator('.kc-dom-rows').boundingBox())!
+  await page.mouse.move(rows.x + 300, rows.y + 100)
+  // 一次滚两行，滚到出现为止（高缩放下浏览器给的滚动量不是整数行，不按固定行数滚）。
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.wheel(0, ROW * 2)
+        return buyLabel.textContent()
+      },
+      { timeout: 20_000 },
+    )
+    .toBe('买 100%')
+  await expect(sellLabel).toHaveText('卖 0%')
+  expect((await widths()).sell).toBeLessThan(1)
+  // 回到中间又有两边了。
+  await page.getByRole('button', { name: '回到中间' }).click()
+  await expect(buyLabel).toHaveText(/^买 (?!100%)\d+%$/)
 })
 
 test('最近品种：品种块的快速搜索顶上列最近选过的品种，最新的在前、不重复、最多 5 个，点一下换回去', async ({

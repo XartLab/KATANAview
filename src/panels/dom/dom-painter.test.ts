@@ -134,7 +134,7 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
-    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null, hover: null }])
+    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null, hover: null, pressure: null }])
     painter.draw()
     // 100px 高 5 行，买一 100 在第 3 行（中间）。
     expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(
@@ -179,14 +179,31 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     expect(statuses.some((status) => status.hover)).toBe(false)
   })
 
+  it('净买卖压力：画出来那些档的买量合计占（买 + 卖）的整数百分比，只算画出来的档', () => {
+    const { painter, source, statuses } = setup()
+    expect(statuses.at(-1)?.pressure ?? null).toBeNull()
+    source.depth(book)
+    painter.draw()
+    // 画出来 102–98：买 3 + 1，卖 2。
+    expect(statuses.at(-1)?.pressure).toBe(67)
+    // 远处的一大笔卖单在画出来的档外，不算。
+    source.depth({ time: 2, snapshot: false, bids: [], asks: [{ price: 150, amount: 1000 }] })
+    painter.draw()
+    expect(statuses.at(-1)?.pressure).toBe(67)
+    // 近处加卖单：买 4、卖 2 + 6。
+    source.depth({ time: 3, snapshot: false, bids: [], asks: [{ price: 102, amount: 6 }] })
+    painter.draw()
+    expect(statuses.at(-1)?.pressure).toBe(33)
+  })
+
   it('连接状态变了才回报，同样的状态不重复发', () => {
     const { source, statuses } = setup()
     source.live(true)
     source.live(true)
     source.live(false)
     expect(statuses).toEqual([
-      { ready: false, live: true, summary: null, act: null, hover: null },
-      { ready: false, live: false, summary: null, act: null, hover: null },
+      { ready: false, live: true, summary: null, act: null, hover: null, pressure: null },
+      { ready: false, live: false, summary: null, act: null, hover: null, pressure: null },
     ])
   })
 

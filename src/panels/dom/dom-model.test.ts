@@ -8,6 +8,7 @@ import {
   TradeTally,
   bestBidIndex,
   cumulate,
+  depthPressure,
   distanceFromMid,
   domRows,
   formatDistance,
@@ -118,6 +119,21 @@ describe('DOM 模型', () => {
     expect(usd[6]!.bid).toBeCloseTo(300 + 99 + 485)
     expect(usd[1]!.ask).toBeCloseTo(202 + 408)
     expect(cumulate(new Map([[5, 1]]), 'bid').get(5)).toBe(1)
+  })
+
+  it('净买卖压力：只算画出来的档，按显示单位；一边都没有是 null', () => {
+    const bids = new Map([
+      [100, 3],
+      [99, 1],
+      [50, 100],
+    ])
+    const asks = new Map([[101, 2]])
+    const pressure = depthPressure(bids, asks, { tick: 1, step: 1, units: 'base', top: 102, count: 5 })
+    expect(pressure).toMatchObject({ buy: 4, sell: 2 })
+    expect(pressure!.share).toBeCloseTo(4 / 6)
+    const usd = depthPressure(bids, asks, { tick: 1, step: 1, units: 'usd', top: 102, count: 5 })
+    expect(usd).toMatchObject({ buy: 300 + 99, sell: 202 })
+    expect(depthPressure(bids, asks, { tick: 1, step: 1, units: 'base', top: 20, count: 5 })).toBeNull()
   })
 
   it('距中间价：中间价是买一卖一的平均，缺一边没有；读数带符号两位小数', () => {

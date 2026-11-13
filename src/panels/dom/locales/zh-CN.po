@@ -82,6 +82,14 @@ msgstr "主题"
 msgid "买"
 msgstr "买"
 
+#: src/panels/dom/DomBody.tsx
+msgid "买 —"
+msgstr "买 —"
+
+#: src/panels/dom/DomBody.tsx
+msgid "买 {pressure}%"
+msgstr "买 {pressure}%"
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
@@ -135,6 +143,15 @@ msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档�
 msgid "最新成交"
 msgstr "最新成交"
 
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：买 {pressure}%，卖 {0}%"
+msgstr "净买卖压力：买 {pressure}%，卖 {0}%"
+
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：没有数据"
+msgstr "净买卖压力：没有数据"
+
 #: src/panels/dom/DomBody.tsx
 msgid "加载中"
 msgstr "加载中"
@@ -155,6 +172,15 @@ msgstr "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往
 #: src/panels/dom/dom-summary.ts
 msgid "卖"
 msgstr "卖"
+
+#: src/panels/dom/DomBody.tsx
+msgid "卖 —"
+msgstr "卖 —"
+
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "卖 {0}%"
+msgstr "卖 {0}%"
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
@@ -255,6 +281,11 @@ msgstr "平仓"
 #: src/panels/dom/DomTradeBar.tsx
 msgid "当前持仓"
 msgstr "当前持仓"
+
+#: src/panels/dom/DomBody.tsx
+msgctxt "tooltip"
+msgid "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
+msgstr "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"

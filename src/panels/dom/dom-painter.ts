@@ -17,6 +17,7 @@ import {
   DepthChanges,
   TradeTally,
   bestBidIndex,
+  depthPressure,
   distanceFromMid,
   domRows,
   midPrice,
@@ -76,6 +77,8 @@ export type DomStatus = {
   act?: DomAction | null
   /** 指针停着那一档距中间价的百分比，连同读数该摆的位置（CSS 像素，相对画布）；指针不在梯子上、没有买一或卖一时是 null。 */
   hover?: DomHover | null
+  /** 净买卖压力：当前画出来的那些档里买量占（买 + 卖）的整数百分比；一边挂单都没有是 null。 */
+  pressure?: number | null
 }
 
 export type DomHover = { percent: number; x: number; y: number }
@@ -108,7 +111,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let anchor: number | null = null
   let wheel = 0
   let top = 0
-  const status: DomStatus = { ready: false, live: false, summary: null, act: null, hover: null }
+  const status: DomStatus = { ready: false, live: false, summary: null, act: null, hover: null, pressure: null }
   const report = (patch: Partial<DomStatus>) => {
     if (Object.entries(patch).every(([key, value]) => status[key as keyof DomStatus] === value)) return
     Object.assign(status, patch)
@@ -324,6 +327,14 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         hoverKey = key
         report({ hover: nextHover })
       }
+      const pressure = depthPressure(book.bids, book.asks, {
+        tick: view.tick,
+        step: view.step,
+        units: view.units,
+        top,
+        count,
+      })
+      report({ pressure: pressure === null || best === null ? null : Math.round(pressure.share * 100) })
       const dragged = drag && drag.to !== drag.from ? mine.get(drag.from) : undefined
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
