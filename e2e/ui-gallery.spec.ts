@@ -1566,6 +1566,60 @@ for (const theme of THEMES) {
       await expect(format.getByTestId('quant-price-future')).toHaveText('4,500.25')
       await expect(format.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
     })
+
+    test('积木：数据表每种列类型一列，数字右对齐，盈亏与涨跌幅的颜色读 pnl-up / pnl-down 并在 data-updown="cn" 下互换，点表头排序', async ({
+      page,
+    }) => {
+      await open(page, theme, 'data-grid')
+      const grid = section(page, 'data-grid').getByTestId('grid-demo')
+      const first = grid.getByRole('row').nth(1)
+      const cell = (name: string) => first.locator(`[data-col="${name}"]`)
+      await expect(cell('symbol')).toContainText('BTCUSDT')
+      await expect(cell('symbol')).toContainText('BINANCE')
+      await expect(cell('side')).toHaveText('Buy')
+      await expect(cell('price')).toHaveText('64,250.50')
+      await expect(cell('qty')).toHaveText('0.250')
+      await expect(cell('pnl')).toHaveText('+125.40 USDT')
+      await expect(cell('change')).toHaveText('+1.23%')
+      await expect(cell('at')).toHaveText('2026-11-14 01:02:03')
+      // 数字列靠右、等宽数字；文字列靠左。
+      await expect(cell('price')).toHaveCSS('justify-content', 'flex-end')
+      await expect(cell('price')).toHaveCSS('font-variant-numeric', 'tabular-nums')
+      await expect(cell('note')).toHaveCSS('justify-content', 'normal')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      const gain = cell('pnl').locator('[data-tone]')
+      const loss = grid.getByRole('row').nth(2).locator('[data-col="pnl"] [data-tone]')
+      const [upColor, downColor] = [await token(page, '--pnl-up'), await token(page, '--pnl-down')]
+      expect(upColor).not.toBe(downColor)
+      await expect.poll(() => color(gain)).toBe(upColor)
+      await expect.poll(() => color(loss)).toBe(downColor)
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => color(gain)).toBe(downColor)
+      await expect.poll(() => color(loss)).toBe(upColor)
+      // 点表头排序：盈亏升序，亏的那行排到最前。
+      await grid.getByRole('columnheader', { name: 'PnL' }).getByRole('button').click()
+      await expect(grid.getByRole('columnheader', { name: 'PnL' })).toHaveAttribute('aria-sort', 'ascending')
+      await expect(grid.getByRole('row').nth(1).locator('[data-col="symbol"]')).toContainText('600519')
+    })
+
+    test('积木：空态、工具条按钮与估算标记', async ({ page }) => {
+      await open(page, theme, 'empty-state')
+      await expect(section(page, 'empty-state').getByRole('status')).toContainText('Nothing selected')
+      await expect(section(page, 'empty-state').getByRole('heading', { name: 'Nothing selected' })).toBeVisible()
+      await show(page, 'toolbar')
+      const bar = section(page, 'toolbar').getByRole('toolbar', { name: 'Example toolbar' })
+      const draw = bar.getByRole('button', { name: 'Draw' })
+      await expect(draw).toHaveAttribute('aria-pressed', 'false')
+      await draw.click()
+      await expect(draw).toHaveAttribute('aria-pressed', 'true')
+      // 悬停时按钮是亮白字（跟别的工具一样），挪开才看得到「开着」的橙色。
+      await page.mouse.move(0, 0)
+      await expect
+        .poll(() => draw.evaluate((node) => getComputedStyle(node).color))
+        .toBe(await token(page, '--signal-orange'))
+      await show(page, 'estimate-badge')
+      await expect(section(page, 'estimate-badge').getByText('Estimated from bars')).toBeVisible()
+    })
   })
 }
 
