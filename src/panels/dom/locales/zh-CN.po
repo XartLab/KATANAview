@@ -119,10 +119,6 @@ msgid "价格"
 msgstr "价格"
 
 #: src/panels/dom/DomBody.tsx
-msgid "克隆面板"
-msgstr "克隆面板"
-
-#: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
 msgstr "全部回到中间"
 
@@ -179,7 +175,6 @@ msgstr "只看加单"
 msgid "只看撤单"
 msgstr "只看撤单"
 
-#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "回到中间"
@@ -360,10 +355,6 @@ msgstr "没有卖单"
 #: src/panels/dom/use-dom-trading.ts
 msgid "没有能下单的账户"
 msgstr "没有能下单的账户"
-
-#: src/panels/dom/DomBody.tsx
-msgid "清空主动买卖"
-msgstr "清空主动买卖"
 
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx

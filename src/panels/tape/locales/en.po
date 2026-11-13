@@ -120,10 +120,6 @@ msgstr "Outside spread"
 msgid "价格"
 msgstr "Price"
 
-#: src/panels/tape/TapeBody.tsx
-msgid "克隆面板"
-msgstr "Clone panel"
-
 #: src/panels/tape/spec.tsx
 msgid "全部"
 msgstr "All"

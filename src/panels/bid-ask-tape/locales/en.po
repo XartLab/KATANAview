@@ -58,10 +58,6 @@ msgid "价差外"
 msgstr "Outside spread"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "克隆面板"
-msgstr "Clone panel"
-
-#: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "分不出打在买一、价差内还是卖一。"
 msgstr "Cannot tell whether a trade hit the Bid, inside the spread or the Ask."
 

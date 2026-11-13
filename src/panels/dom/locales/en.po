@@ -119,10 +119,6 @@ msgid "价格"
 msgstr "Price"
 
 #: src/panels/dom/DomBody.tsx
-msgid "克隆面板"
-msgstr "Clone panel"
-
-#: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
 msgstr "Re-center all"
 
@@ -179,7 +175,6 @@ msgstr "Stacking only"
 msgid "只看撤单"
 msgstr "Pulling only"
 
-#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "Re-center"
@@ -360,10 +355,6 @@ msgstr "No asks"
 #: src/panels/dom/use-dom-trading.ts
 msgid "没有能下单的账户"
 msgstr "No account that can place orders"
-
-#: src/panels/dom/DomBody.tsx
-msgid "清空主动买卖"
-msgstr "Clear buys/sells"
 
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx
