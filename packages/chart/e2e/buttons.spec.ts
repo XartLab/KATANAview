@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { open, frames, span, stable } from './support'
+import { open, waitFrames, span, stable } from './support'
 
 // 图上的按钮（照 TradingView 的 Canvas › Buttons）：导航按钮（图下方居中：缩小、放大、向左滚、向右滚、重置）与窗格按钮
 // （每个副图右上角：上移、下移、折叠、最大化）。显示方式总是 / 悬停 / 隐藏。在 1.75 倍（用户屏幕）跑。
@@ -266,7 +266,7 @@ test.describe('窗格按钮', () => {
       await page.mouse.down()
       await page.mouse.move(box.x + 200, y + 30, { steps: 5 })
       await page.mouse.up()
-      await frames(page, 6)
+      await waitFrames(page, 6)
     }
     const heights = async () => (await panes(page)).map((item) => item.height)
     const before = await heights()
@@ -274,7 +274,7 @@ test.describe('窗格按钮', () => {
     const moved = await heights()
     expect(moved[1]).toBeGreaterThan(before[1])
     await page.evaluate(() => window.harness.chart!.setPaneLayout({ collapsed: ['macd'], maximized: null }))
-    await frames(page, 6)
+    await waitFrames(page, 6)
     const folded = await heights()
     await drag(1)
     expect(await heights()).toEqual(folded)

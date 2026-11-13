@@ -48,7 +48,7 @@ export const span = (r: { from: number; to: number }) => r.to - r.from
  * 等浏览器再画 n 帧（requestAnimationFrame）。用在「刚做完一个操作，要让这一拍的渲染与事件处理先走完再读」的地方，
  * 代替固定毫秒数：慢机器上帧慢，等的时间跟着变长，快机器上不白等。
  */
-export function frames(page: Page, n = 1) {
+export function waitFrames(page: Page, n = 1) {
   return page.evaluate(
     (count) =>
       new Promise<void>((done) => {
@@ -77,7 +77,7 @@ export async function stable<T>(
   let last = await read()
   let count = 0
   for (let i = 0; i < limit; i += 1) {
-    await frames(page, every)
+    await waitFrames(page, every)
     const now = await read()
     count = equal(now, last) ? count + 1 : 0
     last = now

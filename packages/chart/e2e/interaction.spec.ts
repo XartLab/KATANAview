@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
-import { frames, open, range, span, stable, wheel } from './support'
+import { waitFrames, open, range, span, stable, wheel } from './support'
 import type { Page } from '@playwright/test'
 
 /** 可见时间范围停稳（缓动走完）。 */
@@ -83,7 +83,7 @@ test('慢慢横拖时价格轴基本不动（包络）；松手后回到贴合',
   for (let k = 0; k < 120; k++) {
     x += 4
     await page.mouse.move(x, y)
-    await frames(page, 1)
+    await waitFrames(page, 1)
   }
   const prices = await page.evaluate(() => (window as unknown as { prices: number[] }).prices)
   const changes = prices.slice(1).filter((price, index) => Math.abs(price - prices[index]) > 1e-6).length
