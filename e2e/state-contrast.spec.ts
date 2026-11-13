@@ -8,7 +8,7 @@ import { fillContrast } from './contrast'
 
 const MIN = 3
 
-/** 往页面里放一个分割条和一个工具条样式的分段切换（页面本身没有这两样的现成入口），样式用真的 CSS。 */
+/** 往页面里放一个分割条和一个 LED（页面本身没有这两样的现成入口），样式用真的 CSS。 */
 async function addProbes(page: Page) {
   await page.evaluate(() => {
     document.getElementById('probe')?.remove()
@@ -16,10 +16,6 @@ async function addProbes(page: Page) {
     probe.id = 'probe'
     probe.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;width:240px;padding:8px'
     probe.innerHTML = `
-      <span class="k-seg sm" role="group" aria-label="探针">
-        <button type="button" aria-pressed="true"><span class="k-seg-pill"></span><span class="k-seg-text">甲</span></button>
-        <button type="button" aria-pressed="false"><span class="k-seg-text">乙</span></button>
-      </span>
       <span class="k-led bare" id="probe-led" role="img" aria-label="探针"></span>
       <div class="kc-split-row" style="height:40px;margin-top:8px">
         <div class="kc-splitter" id="probe-splitter" tabindex="0" role="separator"><span class="kc-splitter-grip"></span></div>
@@ -65,13 +61,17 @@ for (const theme of ['Console', 'Graphite'] as const) {
     })
     expect(seg, '分段选中对未选中').toBeGreaterThanOrEqual(MIN)
 
-    await addProbes(page)
-    // 分段（工具条样式）选中：选中块对未选中的项。
+    // 分段（工具条样式）选中：选中块对未选中的项。分段是 @katanaview/ui 的件（#1796），样子在包里，到展示页上量真的那一个。
+    await page.goto(`/ui-gallery.html?theme=${theme.toLowerCase()}`)
+    await page.locator('[data-gallery="fields"]').waitFor()
     const pill = await fillContrast(page, {
-      selector: '#probe .k-seg-pill',
-      over: '#probe button[aria-pressed="false"]',
+      selector: '[data-gallery="fields"] [data-variant="sm"] [data-slot="toggle-group-pill"]',
+      over: '[data-gallery="fields"] [data-variant="sm"] button[aria-pressed="false"]',
     })
     expect(pill, '工具条分段选中块对未选中').toBeGreaterThanOrEqual(MIN)
+
+    await page.goto('/agents.html?appearance')
+    await addProbes(page)
 
     // 单独表示状态的 LED（旁边没有文字）熄灭态：那一圈环对着它后面的底。环色取自它算出来的 box-shadow，放进一个同位置的色块里量。
     await page.evaluate(() => {
