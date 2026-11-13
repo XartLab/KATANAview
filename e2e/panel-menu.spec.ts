@@ -63,6 +63,45 @@ test('在工具条的空白处右键也是同一个面板菜单', async ({ page,
   await expect(page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '重命名…' })).toBeVisible()
 })
 
+test('右键落在工具条的输入框和按钮上，不弹面板菜单（输入框留着浏览器自带的右键菜单）', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  const bar = PANES[0][1](page).getByRole('toolbar', { name: '面板工具条' })
+  const menu = page.getByRole('menu', { name: '面板菜单' })
+  // 默认工具条里没有输入框，往一个工具槽里塞一个，证明落在输入框上的右键不冒泡到头部菜单。
+  await bar
+    .locator('.kc-tool-slot')
+    .first()
+    .evaluate((slot) => {
+      const input = document.createElement('input')
+      input.setAttribute('aria-label', '探针输入框')
+      slot.append(input)
+    })
+  await bar.getByRole('textbox', { name: '探针输入框' }).click({ button: 'right' })
+  await expect(menu).toHaveCount(0)
+  await bar.getByRole('button').first().click({ button: 'right' })
+  await expect(menu).toHaveCount(0)
+  // 空白处照旧是面板菜单（上一条测试），这里确认拦的不是整条工具条
+  await bar.click({ button: 'right', position: { x: 4, y: 4 } })
+  await expect(menu).toBeVisible()
+})
+
+test('只剩一格时，关闭其他、移到左边、移到右边置灰', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  const header = PANES[1][1](page)
+  const menu = page.getByRole('menu', { name: '面板菜单' })
+  const item = (name: string) => menu.getByRole('menuitem', { name, exact: true })
+  await header.locator('.kc-pane-actions').click({ button: 'right' })
+  await expect(item('关闭其他')).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(item('移到左边').or(item('移到右边')).first()).toBeVisible()
+  await item('关闭其他').click()
+  await expect(page.locator('.kc-pane-actions')).toHaveCount(1)
+  await page.locator('.kc-pane-actions').click({ button: 'right' })
+  for (const name of ['关闭其他', '移到左边', '移到右边'])
+    await expect(item(name)).toHaveAttribute('aria-disabled', 'true')
+})
+
 test('替换面板打开带搜索的目录，点一项换掉这一格；克隆面板多出一格', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)
@@ -98,10 +137,9 @@ test('表格行右键里只有行的操作，没有复制 / 克隆面板', async
   expect(names).not.toContain('克隆面板')
   expect(names).not.toContain('复制面板')
   expect(names).not.toContain('换品种…')
-  await expect(async () => {
-    await page.keyboard.press('Escape')
-    await expect(menu).toHaveCount(0, { timeout: 1_000 })
-  }).toPass({ timeout: 10_000 })
+  // 一下 Esc 就关（菜单开着时焦点在弹层里，不被表格的「Esc 清选择」截走）
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
 
   // 市场深度的梯子（画在画布上）：面板级的克隆、回到中间、清空主动买卖不在内容区右键里，末尾只留设置…
   const dom = PANES[2][1](page)
@@ -111,6 +149,15 @@ test('表格行右键里只有行的操作，没有复制 / 克隆面板', async
   expect(ladder).not.toContain('克隆面板')
   expect(ladder).not.toContain('回到中间')
   expect(ladder).not.toContain('清空主动买卖')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu', { name: '市场深度菜单' })).toHaveCount(0)
+
+  // 图表画布上的右键同样一下 Esc 就关
+  await chart(page).click({ button: 'right', position: { x: 200, y: 150 } })
+  const canvasMenu = page.getByRole('menu').last()
+  await expect(canvasMenu).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
 })
 
 const SLASH = (page: Page) => page.getByRole('button', { name: '打开菜单' }).locator('.kc-menu-slash')
@@ -141,6 +188,27 @@ test('顶栏只剩 K/ 标志：窄、悬停时斜杠亮到 signal-orange、点�
   // K 不动
   const letter = await logo.locator('.kc-menu-mark').evaluate((node) => getComputedStyle(node).color)
   expect(letter).not.toBe(orange)
+
+  // 按下去有手感：:active 时弹簧缩到 0.92。真按下时菜单随即打开、:active 几十毫秒就松掉，轮询抓不稳，
+  // 所以用 CDP 把 :active 钉住，读弹簧落定后的缩放；松开（取消钉住）后回到 1。
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('DOM.enable')
+  await cdp.send('CSS.enable')
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.kc-menu-trigger' })
+  const scale = () => logo.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a)
+  await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] })
+  await expect.poll(scale).toBeCloseTo(0.92, 2)
+  await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })
+  await expect.poll(scale).toBeCloseTo(1, 2)
+
+  await logo.hover()
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(page.getByRole('menu', { name: '主菜单' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu', { name: '主菜单' })).toHaveCount(0)
+  await expect.poll(() => logo.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a)).toBeCloseTo(1, 2)
 
   await logo.click()
   await expect(page.getByRole('menu', { name: '主菜单' })).toBeVisible()

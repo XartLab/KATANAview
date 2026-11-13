@@ -194,6 +194,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   /** 看得见的行（折叠的组不算）：键盘、多选按这个顺序走。 */
   const order = groups.flatMap((group) => (group.section?.collapsed ? [] : group.rows.map((row) => row.ref)))
   const opened = ctx.instance.symbol
+  const [menuOpen, setMenuOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>(() => ({
     ...EMPTY_SELECTION,
     cursor: opened !== null && order.includes(opened) ? opened : null,
@@ -466,7 +467,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       remove(targets())
       return
     }
-    if (event.key === 'Escape' && selection.selected.size > 0) {
+    // 右键菜单开着时 Esc 归菜单：弹层拿到焦点比弹层出现晚一拍，这一拍里的 Esc 落在表上，不能被「清选择」截走（#1839）。
+    if (event.key === 'Escape' && selection.selected.size > 0 && !menuOpen) {
       event.stopPropagation()
       setSelection({ ...selection, selected: new Set() })
     }
@@ -819,7 +821,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   }
 
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root onOpenChange={setMenuOpen}>
       <ContextMenu.Trigger
         render={
           <div

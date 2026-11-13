@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { Tooltip } from '../../ui/Tooltip'
 import { useRovingToolbar } from '../../ui/use-roving-toolbar'
@@ -108,9 +108,19 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     )
   }
 
-  // 工具条上右键不拦：冒泡到头部，是同一个面板菜单。
+  // 工具条空白处的右键冒泡到头部，是同一个面板菜单；落在控件上的都不冒泡，输入框要留着浏览器自带的复制粘贴菜单。
+  const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    if (!(event.target as Element).matches('.kc-toolbar, .kc-toolbar-group, .kc-tool-slot')) event.stopPropagation()
+  }
   return (
-    <div ref={ref} className="kc-toolbar" role="toolbar" aria-label={t`面板工具条`} onKeyDown={roving.onKeyDown}>
+    <div
+      ref={ref}
+      className="kc-toolbar"
+      role="toolbar"
+      aria-label={t`面板工具条`}
+      onContextMenu={onContextMenu}
+      onKeyDown={roving.onKeyDown}
+    >
       {group(left, 'left')}
       {group(right, 'right')}
     </div>
