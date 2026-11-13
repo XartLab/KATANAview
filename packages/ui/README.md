@@ -53,6 +53,14 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 开发服务器（`pnpm dev:all`）与 e2e 测试台上有 `/ui-gallery.html`（根目录的 `vp preview` 没有）：每个件的各个状态，Console 与 Graphite 两个主题并排（`?theme=console` 或 `?theme=graphite` 只看一个）。正式构建里没有。
 悬停、按下、键盘焦点没法静态摆出来，用鼠标和 Tab 键去碰页上的件，`e2e/ui-gallery.spec.ts` 量它们的计算样式。
 
+## 设计系统包
+
+`design-system/` 是 design-pipeline（0.15.0-beta.1）格式的设计系统包，**由脚本从代码生成，不手写**：`pnpm --filter @katanaview/ui ds:build`。
+`tokens.json` 来自 `design/tokens.json`（只带实装了的 Console 与 Graphite，补 `contrast`；对不上比例的 token 保留原值，比值写在它的 usage 里），
+`README.md` 来自手写的 `ds/guidelines.md`，`components/bundle.css` 是 `tokens.css` 加 Tailwind 编出的 `ui.css`，
+每个件的 `README.md` 与 `preview.html` 来自 `ds/specs.tsx`（说明加 `react-dom/server` 渲染的静态预览）。加了件要在 `ds/specs.tsx` 加一条（单测会查出口里有没有漏的）。
+门禁是 `pnpm lint:ds`，用法见 [测试](../../docs/contributing/testing.md)。
+
 ## 测试
 
 - `pnpm --filter @katanaview/ui test`：纯逻辑（`cn`、弹簧参数）与基础件的服务端渲染结构。根目录的 `pnpm test` 包含它。
