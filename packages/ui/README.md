@@ -53,6 +53,41 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 开发服务器（`pnpm dev:all`）与 e2e 测试台上有 `/ui-gallery.html`（根目录的 `vp preview` 没有）：每个件的各个状态，Console 与 Graphite 两个主题并排（`?theme=console` 或 `?theme=graphite` 只看一个）。正式构建里没有。
 悬停、按下、键盘焦点没法静态摆出来，用鼠标和 Tab 键去碰页上的件，`e2e/ui-gallery.spec.ts` 量它们的计算样式。
 
+## 给别的项目用：shadcn 注册表
+
+`registry.json` 是 shadcn registry 的清单（shadcn 4.22.2 的 schema），由 `scripts/registry-json.mjs` 从源码生成，不手写；每个源文件一项，`registryDependencies` 与 npm 依赖从 import 里扫出来。
+`pnpm --filter @katanaview/ui registry:build` 先生成清单，再 `shadcn build` 出到 `packages/ui/r/`（在 `.gitignore` 里，发版时生成）。
+
+- **type 的分法：** `primitives/` 的件是 `registry:ui`；`lib/` 与 `quant/format/` 是 `registry:lib`；`patterns/` 与 `quant/` 的件是 `registry:component`；`style`（token、Tailwind 主题、动效，共六个 CSS）是 `registry:style`。
+- **命名：** `@katana/<文件名>`（`button`、`multi-select`、`price-text`）。每层的文件名要唯一，生成时查。
+- **落点：** 每个文件装到 `src/katana/ui/<层>/<文件>`，保持包内的相对结构，所以件之间的相对 import 与 `theme.css` 里 `@source` 的相对路径在别的项目里原样有效。
+
+别的项目的 `components.json` 加命名空间注册表（仓库是私有的，`Authorization` 头读环境变量 `GITHUB_TOKEN`；`r/` 要放在这个项目能访问的地址，下面的地址是占位，换成实际托管处）：
+
+```json
+{
+  "registries": {
+    "@katana": {
+      "url": "https://<托管 r/ 的地址>/{name}.json",
+      "headers": { "Authorization": "Bearer ${GITHUB_TOKEN}" }
+    }
+  }
+}
+```
+
+装法（项目要用 Tailwind v4）：
+
+```
+npx shadcn add @katana/style @katana/button @katana/price-text
+```
+
+然后在入口样式里先引 `katana/ui/tokens/tokens.css`、最后引 `katana/ui/ui.css`（次序见上面「应用怎么用」）。换皮只覆盖哪些变量见 [theming.md](docs/theming.md)。
+
+## 许可证现状
+
+`@katanaview/ui` 是 AGPL-3.0-only（`primitives/` 里的文件是 shadcn/ui 的衍生，MIT，文件头写着）。版权在项目所有人手里，所以他自己的项目可以直接用。
+要给外人用、或放进非 AGPL 的项目，得改许可证（例如 MIT；`primitives/` 本来就是 MIT 衍生），那是项目所有人的决定，这里不改。
+
 ## 设计系统包
 
 `design-system/` 是 design-pipeline（0.15.0-beta.1）格式的设计系统包，**由脚本从代码生成，不手写**：`pnpm --filter @katanaview/ui ds:build`。

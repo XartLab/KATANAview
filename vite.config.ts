@@ -102,6 +102,8 @@ export default defineConfig({
       'packages/ui/src/tokens/tokens.css',
       // 设计系统包由 ds-build.mjs 生成，格式归生成器管。
       'packages/ui/design-system/**',
+      // shadcn 注册表清单由 registry-json.mjs 生成。
+      'packages/ui/registry.json',
       'design/**',
       'public/training/**',
       '.changes/**',

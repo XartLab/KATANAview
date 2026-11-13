@@ -1,0 +1,468 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "katana",
+  "homepage": "https://github.com/XartLab/KATANAview/tree/main/packages/ui",
+  "items": [
+    {
+      "name": "style",
+      "type": "registry:style",
+      "title": "Style",
+      "description": "Design tokens (Console and Graphite themes, red-up/green-up switch), Tailwind v4 theme and motion CSS. Import ui.css last.",
+      "dependencies": [
+        "tailwindcss@4.3.5"
+      ],
+      "files": [
+        {
+          "path": "src/ui.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/ui.css"
+        },
+        {
+          "path": "src/tokens/tokens.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/tokens/tokens.css"
+        },
+        {
+          "path": "src/theme/theme.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/theme.css"
+        },
+        {
+          "path": "src/theme/motion.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/motion.css"
+        },
+        {
+          "path": "src/theme/menu.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/menu.css"
+        },
+        {
+          "path": "src/theme/dialog.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/dialog.css"
+        }
+      ]
+    },
+    {
+      "name": "cn",
+      "type": "registry:lib",
+      "title": "Cn",
+      "description": "clsx + tailwind-merge helper that understands the k-text-* type scale.",
+      "dependencies": [
+        "clsx@2.1.1",
+        "tailwind-merge@3.7.0"
+      ],
+      "files": [
+        {
+          "path": "src/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/cn.ts"
+        }
+      ]
+    },
+    {
+      "name": "focus",
+      "type": "registry:lib",
+      "title": "Focus",
+      "description": "Focus ring class strings shared by the controls.",
+      "files": [
+        {
+          "path": "src/lib/focus.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/focus.ts"
+        }
+      ]
+    },
+    {
+      "name": "hover-open",
+      "type": "registry:lib",
+      "title": "Hover Open",
+      "description": "Hook that opens a popover on hover with a close delay.",
+      "files": [
+        {
+          "path": "src/lib/hover-open.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/hover-open.ts"
+        }
+      ]
+    },
+    {
+      "name": "motion",
+      "type": "registry:lib",
+      "title": "Motion",
+      "description": "Spring parameters (snappy, gentle, settle) for motion/react.",
+      "files": [
+        {
+          "path": "src/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/motion.ts"
+        },
+        {
+          "path": "src/tokens/motion.tokens.json",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/tokens/motion.tokens.json"
+        }
+      ]
+    },
+    {
+      "name": "accordion",
+      "type": "registry:ui",
+      "title": "Accordion",
+      "description": "Collapsible sections with a height spring.",
+      "dependencies": [
+        "lucide-react@1.67.0",
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/accordion.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/accordion.tsx"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "description": "Button: default, primary, danger, ghost, icon and link variants.",
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/button.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "Checkbox",
+      "description": "Checkbox with indeterminate and invalid states.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/checkbox.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/checkbox.tsx"
+        }
+      ]
+    },
+    {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "title": "Context Menu",
+      "description": "Right-click menu on the shared menu row styles.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/menu-kind",
+        "@katana/menu-parts"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/context-menu.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/context-menu.tsx"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "Dialog",
+      "description": "Dialog that rises from the trigger; close label is passed by the caller.",
+      "dependencies": [
+        "lucide-react@1.67.0",
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/button",
+        "@katana/cn"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/dialog.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/dialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:ui",
+      "title": "Dropdown Menu",
+      "description": "Dropdown menu on the shared menu row styles.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/menu-kind",
+        "@katana/menu-parts"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/dropdown-menu.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/dropdown-menu.tsx"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Input",
+      "description": "Single-line input, default and small sizes.",
+      "dependencies": [
+        "class-variance-authority@0.7.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/input.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "menu-any",
+      "type": "registry:ui",
+      "title": "Menu Any",
+      "description": "Picks the dropdown or context-menu parts for a menu that can be opened either way.",
+      "registryDependencies": [
+        "@katana/context-menu",
+        "@katana/dropdown-menu",
+        "@katana/menu-kind"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/menu-any.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/menu-any.tsx"
+        }
+      ]
+    },
+    {
+      "name": "menu-kind",
+      "type": "registry:ui",
+      "title": "Menu Kind",
+      "description": "Context that tells menu parts which kind of menu they sit in.",
+      "files": [
+        {
+          "path": "src/primitives/menu-kind.ts",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/menu-kind.ts"
+        }
+      ]
+    },
+    {
+      "name": "menu-parts",
+      "type": "registry:ui",
+      "title": "Menu Parts",
+      "description": "Shared menu container, row, separator and check-column styles.",
+      "dependencies": [
+        "lucide-react@1.67.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/menu-parts.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/menu-parts.tsx"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "Popover with focus return.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/menu-parts"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/popover.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/popover.tsx"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "Select",
+      "description": "Select dropdown built on Radix Select.",
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.67.0",
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/select.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/select.tsx"
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "Slider",
+      "description": "Single or range slider with spring snap.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/slider.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/slider.tsx"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "Toggle switch.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/switch.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/switch.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "Tabs",
+      "description": "Tabs with a sliding selection block; default and line variants.",
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/tabs.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/tabs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "toggle-group",
+      "type": "registry:ui",
+      "title": "Toggle Group",
+      "description": "Segmented single-choice group; default and compact (sm) variants.",
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "motion@14.9.0",
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/toggle-group.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/toggle-group.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "description": "Tooltip.",
+      "dependencies": [
+        "radix-ui@1.8.1"
+      ],
+      "registryDependencies": [
+        "@katana/cn"
+      ],
+      "files": [
+        {
+          "path": "src/primitives/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "~/src/katana/ui/primitives/tooltip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "multi-select",
+      "type": "registry:component",
+      "title": "Multi Select",
+      "description": "Multi-select dropdown: popover plus checkmarks; all copy is passed by the caller.",
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/popover",
+        "@katana/select"
+      ],
+      "files": [
+        {
+          "path": "src/patterns/multi-select.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/patterns/multi-select.tsx"
+        }
+      ]
+    }
+  ]
+}

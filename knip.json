@@ -27,8 +27,7 @@
     },
     "packages/ui": {
       "entry": ["gallery/main.tsx", "ds/specs.tsx"],
-      "ignore": ["design-system/**"],
-      "ignoreDependencies": ["shadcn"]
+      "ignore": ["design-system/**"]
     },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]

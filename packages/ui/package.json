@@ -24,7 +24,8 @@
   "scripts": {
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
-    "ds:build": "node scripts/ds-build.mjs"
+    "ds:build": "node scripts/ds-build.mjs",
+    "registry:build": "node scripts/registry-json.mjs && shadcn build -o r"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
