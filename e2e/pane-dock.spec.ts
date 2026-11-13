@@ -10,21 +10,28 @@ test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 const pane = (page: Page, name: string) => page.getByRole('region', { name: new RegExp(`^${name}（窗格 \\d+）`) })
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!
 
-/** 面板标题里能按住的一点：头部里没有按钮、工具的空白处（图表的头部满是工具，取最右边的空地）。 */
+/**
+ * 面板标题里能按住的一点：头部里没有按钮、工具的空白处，取最宽的那段空白的正中间（图表的头部满是工具）。
+ * 不取贴着最右边关闭按钮的那一点：松手后的弹簧还在收尾时头部在横向微动，贴边的点会滑到关闭按钮上，
+ * 按下抓不起来、松手就成了一次点击，把图表关掉（#1850）。
+ */
 async function grabPoint(panel: Locator) {
   const header = panel.locator('.kc-panel-header')
   const box = await boxOf(header)
-  // 头部右侧是最大化 / 关闭按钮，再往左一点点是留白；h2 标题或空白都不是控件。
   const spot = await header.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const controls = Array.from(
       element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot'),
     ).map((item) => item.getBoundingClientRect())
-    for (let x = rect.right - 4; x > rect.left; x -= 4) {
-      const y = rect.top + rect.height / 2
-      if (!controls.some((c) => x >= c.left && x <= c.right && y >= c.top && y <= c.bottom)) return { x, y }
+    const y = rect.top + rect.height / 2
+    const row = controls.filter((c) => y >= c.top && y <= c.bottom && c.width > 0).sort((p, q) => p.left - q.left)
+    let best: { x: number; width: number } | null = null
+    let cursor = rect.left
+    for (const c of [...row, { left: rect.right, right: rect.right }]) {
+      if (c.left - cursor > (best?.width ?? 0)) best = { x: (cursor + c.left) / 2, width: c.left - cursor }
+      cursor = Math.max(cursor, c.right)
     }
-    return null
+    return best && best.width >= 12 ? { x: best.x, y } : null
   })
   expect(spot, '头部里要有一处没有控件的空白').not.toBeNull()
   return { ...spot!, header: box }
