@@ -128,7 +128,6 @@ import {
   clonePaneWidget,
   copyPaneToWorkspace,
   decodeWorkspaceState,
-  dockPaneWidget,
   movePanel,
   duplicateWorkspace,
   findWidget,
@@ -1881,17 +1880,6 @@ export function createConsoleController(
       )
       return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
     },
-    dockWidget: (
-      workspaceId: string,
-      sourceId: PaneId,
-      index: number,
-      targetId: PaneId,
-      side: DockSide,
-      targetIndex?: number,
-    ) =>
-      update((current) =>
-        dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex),
-      ),
     movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
       update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>

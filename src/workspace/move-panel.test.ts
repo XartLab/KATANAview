@@ -8,8 +8,8 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
-import { dropZoneAt, DROP_ZONES, zoneFits, zoneRect, type DropZone } from './pane-drop'
-import { splitCells, splitLeaves } from './split-tree'
+import { dropZoneAt, DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
+import { createMarketHomeTree, splitCells, splitLeaves, splitRects } from './split-tree'
 import { createConsoleController } from './store'
 
 // 拖面板重排布局（#1840）：movePanel 五个区 × （同格 / 别格 / 原格只剩它）的树变换，和放不下时拒绝；落点几何。
@@ -184,11 +184,12 @@ describe('落点区几何', () => {
     expect(dropZoneAt(390, 350, 400, 400)).toBe('right')
   })
 
-  it('预览矩形就是松手后的位置与大小：边区是切开的一半（隔 8px 缝），中间是整格', () => {
-    expect(zoneRect('left', 408, 300)).toEqual({ x: 0, y: 0, width: 200, height: 300 })
-    expect(zoneRect('right', 408, 300)).toEqual({ x: 208, y: 0, width: 200, height: 300 })
-    expect(zoneRect('top', 408, 308)).toEqual({ x: 0, y: 0, width: 408, height: 150 })
-    expect(zoneRect('bottom', 408, 308)).toEqual({ x: 0, y: 158, width: 408, height: 150 })
-    expect(zoneRect('center', 408, 300)).toEqual({ x: 0, y: 0, width: 408, height: 300 })
+  it('分格树摊进像素矩形：孩子之间隔 8px 的缝，余下的按比例分', () => {
+    const tree = createMarketHomeTree(['chart', 'watch', 'tabs'])
+    const rects = splitRects(tree, { x: 10, y: 20, width: 1008, height: 508 }, 8)
+    // 行：1000 × 0.62 = 620 给图表，缝 8，右列 380；右列上下：500 × 0.32 = 160，缝 8，340
+    expect(rects.get('chart')).toEqual({ x: 10, y: 20, width: 620, height: 508 })
+    expect(rects.get('watch')).toEqual({ x: 638, y: 20, width: 380, height: 160 })
+    expect(rects.get('tabs')).toEqual({ x: 638, y: 188, width: 380, height: 340 })
   })
 })

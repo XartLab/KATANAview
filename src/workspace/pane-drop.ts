@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { splitterTuning } from '../styles/motion'
 
-// 拖面板重排布局（#1840）的几何：指针在目标格子里落在哪个区、松手后各区会占多大、放不放得下。纯函数，不碰 DOM。
+// 拖面板重排布局（#1840）的几何：指针在目标格子里落在哪个区、放不放得下。纯函数，不碰 DOM。
 // 行为参照 VS Code 编辑器组的拖放停靠（microsoft/vscode，MIT，src/vs/workbench/browser/parts/editor/editorDropTarget.ts，
 // 2026-11-13 读：指针在编辑器组里按位置分上 / 下 / 左 / 右 / 中，边上的拆开、中间的并进去，落点用半透明块预览）。
 
@@ -39,25 +39,4 @@ export function zoneFits(zone: DropZone, size: { width: number; height: number }
   if (zone === 'left' || zone === 'right') return (size.width - gap) / 2 >= splitterTuning.minWidthPx
   if (zone === 'top' || zone === 'bottom') return (size.height - gap) / 2 >= splitterTuning.minHeightPx
   return true
-}
-
-export type ZoneRect = { x: number; y: number; width: number; height: number }
-
-/** 松手后面板会占的矩形（相对格子左上角）：边区是切开的那一半（中间隔着分隔条的缝），中间是整格。 */
-export function zoneRect(zone: DropZone, width: number, height: number): ZoneRect {
-  const gap = splitterTuning.gapPx
-  const halfWidth = (width - gap) / 2
-  const halfHeight = (height - gap) / 2
-  switch (zone) {
-    case 'left':
-      return { x: 0, y: 0, width: halfWidth, height }
-    case 'right':
-      return { x: halfWidth + gap, y: 0, width: halfWidth, height }
-    case 'top':
-      return { x: 0, y: 0, width, height: halfHeight }
-    case 'bottom':
-      return { x: 0, y: halfHeight + gap, width, height: halfHeight }
-    case 'center':
-      return { x: 0, y: 0, width, height }
-  }
 }

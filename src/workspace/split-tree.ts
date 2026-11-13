@@ -178,6 +178,28 @@ export function splitCells(node: SplitNode, rect: CellRect = { x: 0, y: 0, width
   ]
 }
 
+/**
+ * 分格树摊在一块像素矩形里时每个窗格占的矩形（窗格 id → 矩形）：跟 WorkspaceCanvas 的 grid 一样，两个孩子之间隔 gap 像素，
+ * 余下的宽 / 高按 ratio 分（不做最小尺寸的夹取）。拖面板时拿它算「松手后面板会占多大」。
+ */
+export function splitRects(node: SplitNode, rect: CellRect, gap: number): Map<string, CellRect> {
+  if (node.kind === 'pane') return new Map([[node.instanceId, rect]])
+  const { x, y, width, height } = rect
+  const [first, second] = node.children
+  const row = node.axis === 'row'
+  const extent = (row ? width : height) - gap
+  const head = Math.max(0, extent) * node.ratio
+  const tail = Math.max(0, extent) - head
+  return new Map([
+    ...splitRects(first, row ? { x, y, width: head, height } : { x, y, width, height: head }, gap),
+    ...splitRects(
+      second,
+      row ? { x: x + head + gap, y, width: tail, height } : { x, y: y + head + gap, width, height: tail },
+      gap,
+    ),
+  ])
+}
+
 /** 窗格按阅读顺序（树的先序：左 / 上的在前）。 */
 export function splitLeaves(node: SplitNode): string[] {
   return node.kind === 'pane' ? [node.instanceId] : [...splitLeaves(node.children[0]), ...splitLeaves(node.children[1])]
