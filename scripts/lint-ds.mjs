@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 设计系统包的门禁（`pnpm lint:ds`，#1862）：
 // 1. packages/ui/design-system/ 要和代码对得上（`ds-build.mjs --check`：重新生成到内存里比对，不一样就红）。这一步不依赖外部工具，永远跑。
-// 2. design-pipeline 的 `design-system check` 要 0 条：环境变量 DESIGN_PIPELINE 指向 design-pipeline 仓库（用法见 docs/contributing/testing.md）。
+// 2. 覆盖表（coverage.mjs --check，#1870）：设计稿每张卡有映射、落点存在、coverage.md 是最新的。
+// 3. design-pipeline 的 `design-system check` 要 0 条：环境变量 DESIGN_PIPELINE 指向 design-pipeline 仓库（用法见 docs/contributing/testing.md）。
 //    没设就跳过这一步并打印一行，CI 机上装好、设好变量后才是真门禁。
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -11,6 +12,10 @@ const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' })
 
 const built = spawnSync(process.execPath, ['packages/ui/scripts/ds-build.mjs', '--check'], { stdio: 'inherit' })
 if (built.status !== 0) process.exit(1)
+
+// 设计稿覆盖表（#1870）：每张卡都有映射、落点真实存在、coverage.md 与映射一致。
+const covered = spawnSync(process.execPath, ['packages/ui/scripts/coverage.mjs', '--check'], { stdio: 'inherit' })
+if (covered.status !== 0) process.exit(1)
 
 const home = process.env.DESIGN_PIPELINE
 if (!home) {

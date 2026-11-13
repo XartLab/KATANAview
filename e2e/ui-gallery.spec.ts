@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { summarize, type CoverageMap } from '../packages/ui/docs/coverage-core'
+import coverageMap from '../packages/ui/docs/coverage-map.json' with { type: 'json' }
 import { GROUPS, PAGES } from '../packages/ui/gallery/registry'
 
 // @katanaview/ui 的组件文档站（packages/ui/gallery，测试台的 /ui-gallery.html，#1838、#1860）：在真浏览器里看用户看到的。
@@ -1925,3 +1927,30 @@ test('每一页写着属性表、组成，有键盘操作的写键盘', async ({
     await expect(page.getByRole('heading', { name: '键盘' })).toHaveCount(doc.keys.length > 0 ? 1 : 0)
   }
 })
+
+for (const theme of THEMES) {
+  test(`覆盖页（${theme}）：目录里单列「总览」，五个归属的「已做 / 总数」与映射一致，每张卡一行、点名可见`, async ({
+    page,
+  }) => {
+    await page.goto(`/ui-gallery.html?theme=${theme}#/coverage`)
+    const nav = page.getByRole('navigation', { name: '组件' })
+    await expect(nav.getByRole('heading', { name: '总览' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'coverage', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('覆盖')
+    const map = coverageMap as CoverageMap
+    const summary = page.getByTestId('coverage-summary')
+    for (const item of summarize(map))
+      await expect(summary.locator(`tr[data-kind="${item.kind}"] [data-cell=ratio]`)).toHaveText(
+        `${item.done} / ${item.total}`,
+      )
+    const total = Object.keys(map.cards).length
+    await expect(page.locator('[data-card]')).toHaveCount(total)
+    // 一张具体的卡：落点、状态、备注都写在行里；部分的卡写着缺什么。
+    const row = page.locator('[data-card="DataGrid"]')
+    await expect(row).toHaveAttribute('data-status', '部分')
+    await expect(row).toContainText('DataGrid（计划）')
+    await expect(row).toBeVisible()
+    await page.getByRole('link', { name: 'button', exact: true }).click()
+    await expect(section(page, 'button')).toBeVisible()
+  })
+}

@@ -27,6 +27,7 @@
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "ds:build": "node scripts/ds-build.mjs",
+    "coverage": "node scripts/coverage.mjs",
     "registry:build": "node scripts/registry-json.mjs && shadcn build -o r"
   },
   "dependencies": {
