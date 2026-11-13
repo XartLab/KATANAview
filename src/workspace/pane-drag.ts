@@ -105,10 +105,12 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
   }
 
   // 拖完以后浏览器还会补一个 click（落在头部、标签上，会切标签、触发双击最大化）：吞掉。click 比 pointerup 晚多久不定，
-  // 不用定时器兜底，而是留着直到下一次 pointerdown（下一个 click 一定跟着新的按下）才撤。
+  // 不用定时器兜底，而是留着直到下一次 pointerdown（下一个 click 一定跟着新的按下）才撤。只吞一个：
+  // 拖完没补 click 时，接下来用键盘触发的 click（回车按钮）不带 pointerdown，不能被吞。
   const swallowClick = (event: Event) => {
     event.preventDefault()
     event.stopPropagation()
+    releaseClick()
   }
   const releaseClick = () => {
     window.removeEventListener('click', swallowClick, true)
