@@ -162,6 +162,26 @@ textarea {
 .kc-menu-row > .k-pop-item {
   flex: 1;
 }
+/* 面板目录（CatalogItems）：搜索框钉在弹层顶上，列表在它下面滚；搜索时分隔线和空行收起。 */
+.kc-catalog-search {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  margin: -6px -6px 4px;
+  padding: 6px;
+  background: var(--bg-400);
+}
+.kc-catalog:has(.kc-catalog-search input:not(:placeholder-shown)) .k-pop-sep,
+.kc-catalog .kc-tool-menu-row:empty {
+  display: none;
+}
+.kc-catalog-empty {
+  padding: 8px 12px;
+  color: var(--ink-300);
+}
+.kc-catalog-empty:empty {
+  display: none;
+}
 .kc-tool-menu-row {
   display: flex;
   border-bottom: var(--hairline);
