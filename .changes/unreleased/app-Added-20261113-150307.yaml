@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Drag panels to rearrange the workspace.** Hold a panel''s title (or its tab at the bottom of a cell) and drag it onto another cell: drop near an edge to split that cell in two, drop in the middle to merge it as a tab. A preview shows exactly where the panel will land, Esc cancels, and the cells glide into place when you let go.'
+time: 2026-11-13T15:03:07.5176984+08:00

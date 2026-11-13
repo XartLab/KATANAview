@@ -454,7 +454,7 @@ describe('控制台状态', () => {
     controller.cloneWidget(workspaceId, 'p1')
     let layout = controller.store.state.workspace.workspaces[0].layout
     expect(layout.panes).toHaveLength(3)
-    controller.dockWidget(workspaceId, layout.panes[2].id, 0, 'p1', 'center')
+    controller.movePanel(layout.panes[2].widgets[0].id, 'p1', 'center')
     layout = controller.store.state.workspace.workspaces[0].layout
     expect(layout.panes).toHaveLength(2)
     expect(layout.panes[0].widgets).toHaveLength(2)
