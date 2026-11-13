@@ -1310,7 +1310,7 @@ describe('控制台状态', () => {
     expect(config().settings).toEqual({ grid: 'both', timezone: 'utc' })
   })
 
-  it('设置栏宽度：夹进范围、存在面板上跟着存档走，存档里越界的宽度整个面板当坏数据', () => {
+  it('设置栏宽度：夹进范围、存在面板上跟着存档走；存档里旧范围的宽度照收（读时夹），非正数才当坏数据', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
@@ -1326,7 +1326,10 @@ describe('控制台状态', () => {
       createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].dockWidth,
     ).toBe(DOCK_WIDTH_MIN)
     const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
-    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 5000
+    // #1832 前最小是 240：旧存档里拖窄过的面板不能让整个工作区读不出来（显示时由 DockLayout 夹到 320）
+    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 240
+    expect(decodeWorkspaceState(JSON.stringify(saved))).not.toBeNull()
+    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 0
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 

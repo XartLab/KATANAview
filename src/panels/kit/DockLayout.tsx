@@ -30,7 +30,7 @@ export function DockLayout({
   const [contentWidth, setContentWidth] = useState(0)
   // 拖动中看到的宽度（松手才存进面板）。
   const [live, setLive] = useState<number | null>(null)
-  const saved = ctx.instance.dockWidth ?? DOCK_WIDTH_DEFAULT
+  const saved = clampDockWidth(ctx.instance.dockWidth ?? DOCK_WIDTH_DEFAULT)
   const width = live ?? saved
 
   useEffect(() => {
