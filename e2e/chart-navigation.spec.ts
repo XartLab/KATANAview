@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import { stable } from './settle'
 import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 图表导航（#835）：Page Up / Page Down 翻一屏、滚轮模式（缩放 / 平移 / 两轴同缩）、右键拖动平移。
@@ -39,7 +40,13 @@ const center = (page: Page) =>
   })
 
 /** 补间走完。 */
-const rest = (page: Page) => page.waitForTimeout(900)
+const rest = (page: Page) =>
+  stable(page, () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      return [chart.visibleLogicalRange(), chart.visiblePriceRange()]
+    }),
+  )
 
 test('Page Up / Page Down 翻一屏：可见范围往更早 / 更新的方向挪将近一屏宽，宽度不变', async ({ page }) => {
   await openChart(page)

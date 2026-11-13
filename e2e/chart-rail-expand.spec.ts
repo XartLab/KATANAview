@@ -39,6 +39,7 @@ test('鼠标移到有子菜单的组上，右边出现展开箭头；点它展�
   )
   expect(hit).toBe(`展开${GROUP}`)
   // 指针没在按钮上，悬停展开不会触发：等过了悬停的延迟，菜单还没开。
+  // browser-practice-allow fixed-wait: 证明过了悬停展开的延迟菜单仍没开（负向断言；延迟是组件里的定时器），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   await expect(page.getByRole('menu', { name: GROUP })).toHaveCount(0)
 

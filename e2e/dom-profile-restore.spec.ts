@@ -122,6 +122,7 @@ test('市场深度：推成交后清空、恢复，恢复后的直方跟清空�
   await expect.poll(async () => (await shot(page)).flow).toBe(0)
   await page.keyboard.press('r')
   // 给 Worker 一拍画的时间，再确认还是空的。
+  // browser-practice-allow fixed-wait: 证明按 r 之后画图 Worker 有时间画也仍是空的（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   expect((await shot(page)).flow).toBe(0)
 })

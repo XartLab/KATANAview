@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
 import { openViaService, startService, type TestService } from './service-feed-support'
 import { dateTimeField, fillDateTime } from './date-time-input'
+import { waitFrames } from './settle'
 
 // 币安公开行情经本机服务的浏览器测试（#325）：真的服务进程（开发 / 测试入口，币安连接器指向本机的假币安）、真的 WebSocket、真的图。
 // 假币安（dev/fake-binance.ts）回放 2026-10-17 真实抓取的 exchangeInfo / ticker 样本（fixtures/），K 线历史是照真实样本的形状合成的
@@ -232,7 +233,7 @@ test('回放币安的真实历史（#394）：点一根 K 线开始，它只露�
       }, target)
       const same = next.x === point.x && next.y === point.y
       point = next
-      await page.waitForTimeout(150)
+      await waitFrames(page, 9)
       return same
     })
     .toBe(true)

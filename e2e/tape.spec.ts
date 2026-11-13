@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { paneHits, paneScan } from './pane-pixels'
 import { openPanel, setTime } from './support'
+import { waitFrames } from './settle'
 
 // 逐笔成交带：固定时刻最近的 500 笔模拟成交，看行的画法（价格按方向上色，打在价差里、扫穿的另上色；强度条、大单加粗、
 // 右对齐的数量与时间）。
@@ -91,6 +92,7 @@ test('tape-freeze-and-clear', async ({ page }) => {
   await page.evaluate(() => window.panelHarness.settle())
   const frozen = await canvas.screenshot()
   await setTime(page, AT + 5000)
+  // browser-practice-allow fixed-wait: 证明冻结后行情往前走了五秒、画布仍然不变（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect((await canvas.screenshot()).equals(frozen)).toBe(true)
   // 解冻：接上这五秒里的成交。
@@ -173,7 +175,7 @@ test('tape-alert-sound', async ({ page }) => {
     ],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
-  await page.waitForTimeout(300)
+  await waitFrames(page, 18)
   const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones)
   expect(await tones()).toBe(0)
   await setTime(page, AT + 10_000)

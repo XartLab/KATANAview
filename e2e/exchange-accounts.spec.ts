@@ -147,6 +147,7 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
 
   // 只保存密钥、还没点连接：账户面板还是空态（第一次真正同步后账户才出现，不放余额 0.00 的假账户）
   await connection(accounts, handoff, 'save')
+  // browser-practice-allow fixed-wait: 证明只存密钥、没点连接，1.5 秒后账户面板仍是空态（负向断言），没有「没发生」的状态可等
   await accounts.waitForTimeout(1500)
   await expect(accounts.getByText('还没有连接交易账户')).toBeVisible()
   await expect(dataRows(accounts)).toHaveCount(0)

@@ -789,12 +789,15 @@ for (const theme of THEMES) {
       const sub = page.getByRole('menuitem', { name: '导出为图片' })
       // 进到「更多」后马上离开（路过）：不开。
       await page.mouse.move(box.x + 10, box.y + 5)
+      // browser-practice-allow fixed-wait: 模拟人手路过：指针在子菜单触发处只停 40 ms 就走开（比 Radix 写死的 100 ms 悬停延迟短），停留的时长就是被测的输入，没有「没发生」的状态可等
       await page.waitForTimeout(40)
       await page.mouse.move(box.x + 10, box.y - 60)
+      // browser-practice-allow fixed-wait: 证明路过之后过了悬停延迟（100 ms）子菜单也没开（负向断言；延迟是 Radix 内部写死的定时器），没有「没发生」的状态可等
       await page.waitForTimeout(250)
       await expect(sub).toHaveCount(0)
       // 停住：过 100ms 开。
       await page.mouse.move(box.x + 10, box.y + 5)
+      // browser-practice-allow fixed-wait: 证明停住 40 ms（不到 100 ms 悬停延迟）时子菜单还没开（负向断言；延迟是 Radix 内部写死的定时器），没有「没发生」的状态可等
       await page.waitForTimeout(40)
       await expect(sub).toHaveCount(0)
       await expect(sub).toBeVisible({ timeout: 1000 })

@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
+import { stable, waitFrames } from './settle'
 
 // 拖面板标题重排布局（#1840）：整个应用里，按住面板标题拖到别的格子的边上拆格、拖到中间并成标签，Esc 取消。
 // 全程用真实的鼠标按下 / 移动 / 松开（page.mouse）；断言用户看到的：预览块的位置与大小、松手后各格子的实际矩形。没有截图。
@@ -48,15 +49,12 @@ async function dragTo(page: Page, panel: Locator, target: Locator, fx: number, f
 }
 
 /** 格子的位置在弹簧动画里，等它停稳（连续两次读到的矩形一样）再读。 */
-async function settled(locator: Locator) {
-  let last = await boxOf(locator)
-  for (let i = 0; i < 40; i += 1) {
-    await locator.page().waitForTimeout(60)
-    const now = await boxOf(locator)
-    if (['x', 'y', 'width', 'height'].every((k) => Math.abs(now[k as 'x'] - last[k as 'x']) < 0.5)) return now
-    last = now
-  }
-  return last
+function settled(locator: Locator) {
+  return stable(locator.page(), () => boxOf(locator), {
+    same: 1,
+    limit: 40,
+    equal: (now, last) => ['x', 'y', 'width', 'height'].every((k) => Math.abs(now[k as 'x'] - last[k as 'x']) < 0.5),
+  })
 }
 
 const panes = (page: Page) => page.getByRole('region', { name: /（窗格 \d+）/ })
@@ -131,9 +129,8 @@ test('cancel: 拖动中按 Esc：预览和跟着指针的标题都消失，所�
   await expect(preview(page)).toHaveCount(0)
   await expect(page.locator('.kc-drag-ghost')).toHaveCount(0)
   await page.mouse.up()
-  await page.waitForTimeout(400)
 
-  const after = await Promise.all(names.map((name) => boxOf(pane(page, name))))
+  const after = await Promise.all(names.map((name) => settled(pane(page, name))))
   expect(after).toEqual(before)
   await expect(chart).toBeVisible()
   await expect(watch).toBeVisible()
@@ -191,6 +188,7 @@ test('two-drops: 连着两次拖放，第二次动画结束后格子落在预览
   await dragTo(page, chart, watch, 0.9, 0.5)
   await page.mouse.up()
   // 第一次的弹簧动画还在跑（弹簧要几百毫秒）就开始第二次
+  // browser-practice-allow fixed-wait: 这条用例就是要在第一次弹簧动画中途（约 250 ms）接着拖第二次，等条件（动画停稳）反而测不到它，没有「没发生」的状态可等
   await page.waitForTimeout(250)
   // 弹簧还在收尾，头部在微动：按下没抓住就松手重来（最多三次），抓住了（跟手的标题出现）再往目标拖。
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -200,7 +198,7 @@ test('two-drops: 连着两次拖放，第二次动画结束后格子落在预览
     await page.mouse.move(from.x - 8, from.y, { steps: 2 })
     if (await page.locator('.kc-drag-ghost').isVisible()) break
     await page.mouse.up()
-    await page.waitForTimeout(60)
+    await waitFrames(page, 4)
   }
   const to = await boxOf(watch)
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
@@ -236,6 +234,7 @@ test('no-click-after-drag: 拖完松手不会补一个点击：没切标签', as
   await expect(page.locator('.kc-drag-ghost')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.mouse.up()
+  // browser-practice-allow fixed-wait: 证明按 Esc 取消拖动、松手后页签没有被选中（负向断言；落点动画与选中都是松手后异步发生），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'false')
 })
@@ -258,7 +257,6 @@ test.describe('narrow', () => {
     await page.mouse.move(watchBox.x + watchBox.width * 0.9, watchBox.y + watchBox.height / 2, { steps: 4 })
     await expect(preview(page)).toHaveCount(0)
     await page.mouse.up()
-    await page.waitForTimeout(300)
-    expect(await boxOf(chart)).toEqual(before)
+    expect(await settled(chart)).toEqual(before)
   })
 })
