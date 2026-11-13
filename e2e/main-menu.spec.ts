@@ -29,7 +29,6 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
     '连接',
     '工作区',
     '我的',
-    '学习',
     '提醒',
     '设置',
     '帮助',
@@ -184,13 +183,16 @@ test('version-block: 版本信息块是不可点的灰字：版本号、构建�
   expect(await block.evaluate((node) => getComputedStyle(node).cursor)).toBe('default')
 })
 
-test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外链）与两个外链，外链是新标签里打开的 https 链接', async ({
+test('help-menu: 帮助里有快速上手、帮助文档（应用里打开，不是外链）、训练场、日志与两个外链，外链是新标签里打开的 https 链接', async ({
   page,
 }) => {
   await openMenu(page)
   await page.getByRole('menuitem', { name: '帮助' }).click()
   const help = page.getByRole('menu', { name: '帮助' })
   await expect(help.getByRole('menuitem', { name: '日志' })).toBeVisible()
+  // 学习并进了帮助（#1832）：快速上手、训练场在这里，主菜单没有「学习」。
+  await expect(help.getByRole('menuitem', { name: '快速上手' })).not.toHaveAttribute('href', /.+/)
+  await expect(help.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
   // 帮助文档随应用打包（#1462）：菜单项不是链接，没有 href。
   await expect(help.getByRole('menuitem', { name: '帮助文档' })).not.toHaveAttribute('href', /.+/)
   for (const [name, tail] of [
@@ -203,15 +205,6 @@ test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外
   }
   await help.getByRole('menuitem', { name: '日志' }).click()
   await expect(page.getByRole('region', { name: /^日志（窗格/ })).toBeVisible()
-})
-
-test('learn-menu: 学习里有快速上手（应用里打开，不是外链）与训练场', async ({ page }) => {
-  await openMenu(page)
-  await page.getByRole('menuitem', { name: '学习' }).click()
-  const learn = page.getByRole('menu', { name: '学习' })
-  const quick = learn.getByRole('menuitem', { name: '快速上手' })
-  await expect(quick).not.toHaveAttribute('href', /.+/)
-  await expect(learn.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
 })
 
 test('alerts: 提醒在当前格子里打开提醒面板', async ({ page }) => {
