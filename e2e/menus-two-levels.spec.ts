@@ -57,7 +57,9 @@ test('主菜单的二级菜单：箭头统一，点开的二级菜单里没有�
     const sub = page.getByRole('menu', { name, exact: true })
     await expect(sub).toBeVisible()
     await expect(sub.locator('.k-pop-more')).toHaveCount(0)
+    // 二级开着 Esc 只收二级；等它收完（收起有 120ms 的淡出，期间它还是最上层）再按第二下收主菜单。
     await page.keyboard.press('Escape')
+    await expect(sub).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(main).toHaveCount(0)
   }
@@ -105,6 +107,50 @@ test('新建 › 新面板：一张带搜索的平铺列表，输入过滤，没
   ).toBeVisible()
 })
 
+test('Esc：二级开着时只收这一级，焦点回父项；再按一次才收上一级（搜索框里直接按、悬停打开指针停在父项上，都一样）', async ({
+  page,
+}) => {
+  // 搜索框里：悬停打开后焦点在搜索框，打了字，不先按方向键，直接 Esc。
+  await page.getByRole('button', { name: '新建' }).click()
+  const parent = page.getByRole('menu', { name: '新建' })
+  const trigger = page.getByRole('menuitem', { name: /^新面板/ })
+  await trigger.hover()
+  const list = page.getByRole('menu', { name: '新面板' })
+  const search = page.getByLabel('搜索面板')
+  await expect(search).toBeFocused()
+  await page.keyboard.type('提醒')
+  await expect(search).toHaveValue('提醒')
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(parent).toBeVisible()
+  await expect(trigger, '焦点回到父项').toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(parent).toHaveCount(0)
+
+  // 悬停打开、指针停在父项上、焦点也还在父项上（普通二级，不抢焦点）：Esc 只收二级。
+  await openMainMenu(page)
+  const main = page.getByRole('menu', { name: '主菜单' })
+  const help = main.getByRole('menuitem', { name: '帮助', exact: true })
+  await help.hover()
+  const sub = page.getByRole('menu', { name: '帮助', exact: true })
+  await expect(sub).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sub).toHaveCount(0)
+  await expect(main).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(main).toHaveCount(0)
+})
+
+test('Esc 快按两下：第二下落在正在淡出的二级上，也要收上一级（不被收起中的二级吞掉）', async ({ page }) => {
+  await openMainMenu(page)
+  const main = page.getByRole('menu', { name: '主菜单' })
+  await main.getByRole('menuitem', { name: '帮助', exact: true }).hover()
+  await expect(page.getByRole('menu', { name: '帮助', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(main).toHaveCount(0)
+})
+
 test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级不关上一级，移开再悬停回来搜索框是空的', async ({ page }) => {
   await page.getByRole('button', { name: '新建' }).click()
   const parent = page.getByRole('menu', { name: '新建' })
@@ -118,14 +164,23 @@ test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级
   await expect(list.getByRole('menuitem').first()).toBeVisible()
   // 清空后列表回到全部；↓ 把高亮移到下一行，↑ 移回来。
   await search.fill('')
-  const active = () => list.locator('[data-highlighted]')
+  // Radix 的高亮移动是异步的（焦点在 setTimeout 里落下），所以轮询。
+  const active = () => list.locator('[role="menuitem"][data-highlighted], [role="menuitemcheckbox"][data-highlighted]')
+  const label = async () =>
+    (await active().first().getAttribute('aria-label')) ?? (await active().first().textContent())
   await page.keyboard.press('ArrowDown')
-  const first = await active().first().textContent()
+  await expect(active()).toHaveCount(1)
+  const first = await label()
   await page.keyboard.press('ArrowDown')
-  const second = await active().first().textContent()
-  expect(second).not.toBe(first)
+  await expect.poll(label).not.toBe(first)
+  // 行尾的固定钮（menuitemcheckbox）不在 ↑ ↓ 的顺序里：走几步，高亮的始终是正文项。
+  for (let step = 0; step < 4; step++) {
+    await page.keyboard.press('ArrowDown')
+    await expect(list.locator('[role="menuitemcheckbox"][data-highlighted]')).toHaveCount(0)
+  }
+  for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowUp')
-  expect(await active().first().textContent()).toBe(first)
+  await expect.poll(label).toBe(first)
 
   // Esc 只收二级目录，上一级「新建」菜单还开着。
   await page.keyboard.press('Escape')
@@ -133,9 +188,11 @@ test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级
   await expect(parent).toBeVisible()
 
   const hoverOther = async () => {
-    // 二级弹层可能盖住「新标签」那一行的中心：指针移到它的左端。
+    // 二级弹层可能盖住「新标签」那一行的中心：指针移到它的左端。从触发器背离二级的方向分 8 步横向移开（真人的手不会瞬移）：
+    // Radix 的安全三角只管朝二级走的指针，背离的指针一出触发器就收，不靠固定延时。
     const box = (await parent.getByRole('menuitem', { name: '新标签' }).boundingBox())!
-    await page.mouse.move(box.x + 6, box.y + box.height / 2)
+    await page.mouse.move(box.x + 6, box.y + box.height / 2, { steps: 8 })
+    await expect(list, '背离二级移开：很快收起（0 关），不是等一段固定延时').toHaveCount(0, { timeout: 400 })
   }
   // 打了字再移开、悬停回来：搜索框是空的，不留上一次的字。（指针还停在触发器上，先移开一下才会再触发悬停打开。）
   await hoverOther()

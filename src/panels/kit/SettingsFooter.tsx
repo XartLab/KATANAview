@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Menu } from '@base-ui/react/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'lucide-react'
 import { Button, buttonClass } from '../../ui/Button'
@@ -26,19 +26,15 @@ export function SettingsFooter({
   return (
     <footer className="kc-dock-foot">
       <div className="kc-dock-foot-group">
-        <Menu.Root modal={false}>
-          <Menu.Trigger className={buttonClass({ size: 'sm' })} aria-label={t`模板`}>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger className={buttonClass({ size: 'sm' })} aria-label={t`模板`}>
             {t`模板`}
             <ChevronDown />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner className="kc-menu-positioner" side="top" align="start" sideOffset={2}>
-              <Menu.Popup className="k-pop" aria-label={t`模板`}>
-                <MenuEntries entries={templateEntries(ctx)} />
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" sideOffset={2} aria-label={t`模板`}>
+            <MenuEntries entries={templateEntries(ctx)} />
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button size="sm" disabled={reset === null} onClick={() => reset && ctx.dispatch(reset)}>
           {t`恢复默认`}
         </Button>

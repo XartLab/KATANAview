@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@katanaview/ui'
 import { parseSymbolRef } from '@katanaview/market'
-import { ContextMenu } from '@base-ui/react/context-menu'
-import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
@@ -182,39 +188,40 @@ export function PaneFrame({
       onPointerDown={actions.onFocus}
     >
       <PanelMenuContext.Provider value={menu}>
-        <ContextMenu.Root>
-          <ContextMenu.Trigger
-            render={<header />}
-            className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`}
-            title={title}
-            onDoubleClick={(event) => {
-              if (canMaximize && !isControl(event.target)) actions.onMaximize()
-            }}
-          >
-            {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
-            {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
-            {toolbar}
-            {trial && <TrialMark />}
-            {widget?.origin && widget.verified === false && (
-              <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
-            )}
-            <div className="kc-pane-actions">
-              <IconButton label={maximized ? t`还原` : t`最大化`} onClick={actions.onMaximize} disabled={!canMaximize}>
-                {maximized ? <Minimize2 /> : <Maximize2 />}
-              </IconButton>
-              <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
-                <X />
-              </IconButton>
-            </div>
-          </ContextMenu.Trigger>
-          <ContextMenu.Portal>
-            <ContextMenu.Positioner className="kc-menu-positioner">
-              <ContextMenu.Popup className="k-pop" aria-label={t`面板菜单`}>
-                <MenuEntries entries={menu} />
-              </ContextMenu.Popup>
-            </ContextMenu.Positioner>
-          </ContextMenu.Portal>
-        </ContextMenu.Root>
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <header
+              className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`}
+              title={title}
+              onDoubleClick={(event) => {
+                if (canMaximize && !isControl(event.target)) actions.onMaximize()
+              }}
+            >
+              {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
+              {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
+              {toolbar}
+              {trial && <TrialMark />}
+              {widget?.origin && widget.verified === false && (
+                <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
+              )}
+              <div className="kc-pane-actions">
+                <IconButton
+                  label={maximized ? t`还原` : t`最大化`}
+                  onClick={actions.onMaximize}
+                  disabled={!canMaximize}
+                >
+                  {maximized ? <Minimize2 /> : <Maximize2 />}
+                </IconButton>
+                <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
+                  <X />
+                </IconButton>
+              </div>
+            </header>
+          </ContextMenuTrigger>
+          <ContextMenuContent aria-label={t`面板菜单`}>
+            <MenuEntries entries={menu} />
+          </ContextMenuContent>
+        </ContextMenu>
       </PanelMenuContext.Provider>
 
       {widget ? (
@@ -228,25 +235,24 @@ export function PaneFrame({
         <div className="kc-pane-empty">
           <h2>{t`设置您的工作区`}</h2>
           <p>{t`将图表、订单簿、时间和销售或任何其他面板添加到此区域。`}</p>
-          <Menu.FilterProvider autoHighlight>
-            <Menu.Root modal={false}>
-              <Menu.Trigger className={buttonClass({ className: 'kc-empty-choose' })}>{t`选择一个面板`}</Menu.Trigger>
-              <Menu.Portal>
-                {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
-                <Menu.Positioner
-                  side="bottom"
-                  align="center"
-                  sideOffset={4}
-                  collisionAvoidance={{ side: 'shift', align: 'shift', fallbackAxisSide: 'none' }}
-                  className="kc-menu-positioner"
-                >
-                  <Menu.Popup className="k-pop" aria-label={t`选择一个面板`}>
-                    <CatalogItems entries={catalog} onPick={actions.onChoose} />
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
-          </Menu.FilterProvider>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              className={buttonClass({ className: 'kc-empty-choose' })}
+            >{t`选择一个面板`}</DropdownMenuTrigger>
+            {/* 目录比下面或上面的空地都高：Radix 放不下就翻到空地更大的一边（TradingView 的菜单也翻），高度取那一边的可用高度、列表在里面滚动；
+                min-h 保底，两边都窄时目录也不被压成只剩搜索框（#1849 审查）。2026-11-13 起不再是「只平移不翻转」（Radix 没有这个选项） */}
+            <DropdownMenuContent
+              side="bottom"
+              align="center"
+              sideOffset={4}
+              avoidCollisions
+              collisionPadding={8}
+              className="min-h-[min(240px,calc(100dvh-16px))]"
+              role="presentation"
+            >
+              <CatalogItems entries={catalog} onPick={actions.onChoose} label={t`选择一个面板`} />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
 

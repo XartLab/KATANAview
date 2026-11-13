@@ -271,9 +271,15 @@ test('alerts-toast-position', async ({ page }) => {
   // 提示框 340 宽：视口要比两倍宽，「左上四分之一」才放得下。
   await page.setViewportSize({ width: 1280, height: 800 })
   const toasts = page.locator('.kc-toast')
+  // 提示的容器是常驻的 live region（assertive，对应 main 上 Base UI 的 priority: 'high'）：先在场、里面还没有条目，新插入的条目才会被读屏器播报。
+  const live = page.getByRole('region', { name: '提示' })
+  await expect(live).toHaveAttribute('aria-live', 'assertive')
+  await expect(live).toHaveAttribute('aria-relevant', 'additions')
+  await expect(toasts).toHaveCount(0)
   await page.evaluate(() => window.panelHarness.toastPrefs({ toastPosition: 'top-left' }))
   await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 100_000), SIM1)
   await expect(toasts).toHaveCount(1)
+  await expect(live.locator('.kc-toast')).toHaveCount(1)
   await expect(toasts.first()).toBeVisible()
   // 等弹出动画走完再量（连续两次量到的一样）。
   let last = ''

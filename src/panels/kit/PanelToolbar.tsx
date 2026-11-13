@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
-import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
@@ -140,20 +140,16 @@ function MoreMenu({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <Tooltip label={label} disabled={open}>
-        <Menu.Trigger className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
+        <DropdownMenuTrigger className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
           {children}
-        </Menu.Trigger>
+        </DropdownMenuTrigger>
       </Tooltip>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
-          <Menu.Popup className="k-pop" aria-label={label}>
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      <DropdownMenuContent side="bottom" align="end" sideOffset={2} aria-label={label}>
+        <MenuEntries entries={entries} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

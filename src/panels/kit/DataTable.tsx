@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
-import { ContextMenu } from '@base-ui/react/context-menu'
-import type { BaseUIEvent } from '@base-ui/react/types'
 import {
   columnOrderingFeature,
   columnSizingFeature,
@@ -385,7 +384,7 @@ export function DataTable<Row extends object>({
     setSelection(clickSelection(order, selection, row.id, { range, toggle }))
     if (!range && !toggle) open(row.original)
   }
-  const onMenu = (event: BaseUIEvent<MouseEvent<HTMLElement>>) => {
+  const onMenu = (event: MouseEvent<HTMLElement>) => {
     const fromKeyboard = keyboardMenu.current
     keyboardMenu.current = false
     const rowKey = (event.target as HTMLElement).closest<HTMLElement>('[data-row]')?.dataset.row
@@ -470,140 +469,135 @@ export function DataTable<Row extends object>({
   }, [cursor])
 
   return (
-    <ContextMenu.Root onOpenChange={setMenuOpen}>
+    <ContextMenu onOpenChange={setMenuOpen}>
       <div className="kc-dt">
-        <ContextMenu.Trigger
-          render={
-            <div
-              tabIndex={0}
-              role={rowTree ? 'treegrid' : 'grid'}
-              aria-multiselectable="true"
-              aria-rowcount={modelRows.length + 1}
-              aria-label={t`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
-              aria-activedescendant={cursor !== null ? rowDomId(cursor) : undefined}
-            />
-          }
-          className="kc-dt-grid"
-          onKeyDown={onKeyDown}
-          onContextMenu={onMenu}
-        >
+        <ContextMenuTrigger asChild>
           <div
-            ref={scroller}
-            className="kc-dt-scroll"
-            // 横向滚开了才给固定列不透明的底和右边的分隔线（样式在 panel.css）；直接改属性，不为它重画整张表。
-            onScroll={(event) =>
-              event.currentTarget.toggleAttribute('data-scrolled', event.currentTarget.scrollLeft > 0)
-            }
+            tabIndex={0}
+            role={rowTree ? 'treegrid' : 'grid'}
+            aria-multiselectable="true"
+            aria-rowcount={modelRows.length + 1}
+            aria-label={t`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
+            aria-activedescendant={cursor !== null ? rowDomId(cursor) : undefined}
+
+            className="kc-dt-grid"
+            onKeyDown={onKeyDown}
+            onContextMenu={onMenu}
           >
-            <div className="kc-dt-inner" style={{ width: totalWidth, minWidth: '100%' }}>
-              {table.getHeaderGroups().map((group) => (
-                <div
-                  key={group.id}
-                  role="row"
-                  aria-rowindex={1}
-                  className="kc-dt-head"
-                  style={{ gridTemplateColumns: template }}
-                >
-                  {group.headers.map((head) => {
-                    const column = head.column
-                    const state = column.getIsSorted()
+            <div
+              ref={scroller}
+              className="kc-dt-scroll"
+              // 横向滚开了才给固定列不透明的底和右边的分隔线（样式在 panel.css）；直接改属性，不为它重画整张表。
+              onScroll={(event) =>
+                event.currentTarget.toggleAttribute('data-scrolled', event.currentTarget.scrollLeft > 0)
+              }
+            >
+              <div className="kc-dt-inner" style={{ width: totalWidth, minWidth: '100%' }}>
+                {table.getHeaderGroups().map((group) => (
+                  <div
+                    key={group.id}
+                    role="row"
+                    aria-rowindex={1}
+                    className="kc-dt-head"
+                    style={{ gridTemplateColumns: template }}
+                  >
+                    {group.headers.map((head) => {
+                      const column = head.column
+                      const state = column.getIsSorted()
+                      return (
+                        <div
+                          key={head.id}
+                          role="columnheader"
+                          aria-sort={state ? (state === 'desc' ? 'descending' : 'ascending') : 'none'}
+                          className={`kc-dt-col${alignOf(column.id) === 'right' ? ' is-end' : ''}${stickClass(column.id)}`}
+                          style={stickStyle(column.id)}
+                        >
+                          <button
+                            type="button"
+                            className={state ? 'is-sorted' : undefined}
+                            title={t({ message: `${labelOf(column.id)}：点一下排序，再点反过来`, context: 'tooltip' })}
+                            onClick={() => column.toggleSorting()}
+                          >
+                            {labelOf(column.id)}
+                            {state && (
+                              <span className="kc-sort-mark" aria-hidden="true">
+                                {state === 'desc' ? '▼' : '▲'}
+                              </span>
+                            )}
+                          </button>
+                          <span
+                            className="kc-dt-resize"
+                            role="separator"
+                            aria-orientation="vertical"
+                            aria-label={t`调整「${labelOf(column.id)}」列宽`}
+                            onPointerDown={(event) => startResize(event, column.id, column.getSize())}
+                          />
+                        </div>
+                      )
+                    })}
+                  </div>
+                ))}
+                <div className="kc-dt-rows" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
+                  {virtualizer.getVirtualItems().map((item) => {
+                    const row = modelRows[item.index]
+                    const selected = selection.selected.has(row.id)
+                    const classes = [
+                      'kc-dt-row',
+                      selected ? 'is-selected' : '',
+                      row.id === cursor ? 'is-cursor' : '',
+                      isOpened?.(row.original) ? 'is-opened' : '',
+                      rowClass?.(row.original) ?? '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                    const tree = rowTree?.(row.original)
                     return (
                       <div
-                        key={head.id}
-                        role="columnheader"
-                        aria-sort={state ? (state === 'desc' ? 'descending' : 'ascending') : 'none'}
-                        className={`kc-dt-col${alignOf(column.id) === 'right' ? ' is-end' : ''}${stickClass(column.id)}`}
-                        style={stickStyle(column.id)}
+                        key={row.id}
+                        id={rowDomId(row.id)}
+                        data-row={row.id}
+                        role="row"
+                        aria-rowindex={item.index + 2}
+                        aria-selected={selected}
+                        aria-level={tree?.level}
+                        aria-expanded={tree?.expanded}
+                        className={classes}
+                        style={{ top: item.start, height: ROW_HEIGHT, gridTemplateColumns: template }}
+                        onClick={(event) => onRowClick(event, row)}
                       >
-                        <button
-                          type="button"
-                          className={state ? 'is-sorted' : undefined}
-                          title={t({ message: `${labelOf(column.id)}：点一下排序，再点反过来`, context: 'tooltip' })}
-                          onClick={() => column.toggleSorting()}
-                        >
-                          {labelOf(column.id)}
-                          {state && (
-                            <span className="kc-sort-mark" aria-hidden="true">
-                              {state === 'desc' ? '▼' : '▲'}
-                            </span>
-                          )}
-                        </button>
-                        <span
-                          className="kc-dt-resize"
-                          role="separator"
-                          aria-orientation="vertical"
-                          aria-label={t`调整「${labelOf(column.id)}」列宽`}
-                          onPointerDown={(event) => startResize(event, column.id, column.getSize())}
-                        />
+                        {row.getVisibleCells().map((cell) => {
+                          const column = byId.get(cell.column.id)!
+                          const tone = column.tone?.(row.original)
+                          const fill = column.fill?.(row.original)
+                          return (
+                            <div
+                              key={cell.id}
+                              role="gridcell"
+                              data-col={column.id}
+                              className={`kc-dt-cell${alignOf(column.id) === 'right' ? ' is-end' : ''}${tone ? ` is-${tone}` : ''}${fill ? ` fill-${fill}` : ''}${stickClass(column.id)}`}
+                              style={stickStyle(column.id)}
+                              title={column.title?.(row.original)}
+                            >
+                              {column.render ? column.render(row.original) : column.text(row.original)}
+                            </div>
+                          )
+                        })}
                       </div>
                     )
                   })}
                 </div>
-              ))}
-              <div className="kc-dt-rows" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
-                {virtualizer.getVirtualItems().map((item) => {
-                  const row = modelRows[item.index]
-                  const selected = selection.selected.has(row.id)
-                  const classes = [
-                    'kc-dt-row',
-                    selected ? 'is-selected' : '',
-                    row.id === cursor ? 'is-cursor' : '',
-                    isOpened?.(row.original) ? 'is-opened' : '',
-                    rowClass?.(row.original) ?? '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                  const tree = rowTree?.(row.original)
-                  return (
-                    <div
-                      key={row.id}
-                      id={rowDomId(row.id)}
-                      data-row={row.id}
-                      role="row"
-                      aria-rowindex={item.index + 2}
-                      aria-selected={selected}
-                      aria-level={tree?.level}
-                      aria-expanded={tree?.expanded}
-                      className={classes}
-                      style={{ top: item.start, height: ROW_HEIGHT, gridTemplateColumns: template }}
-                      onClick={(event) => onRowClick(event, row)}
-                    >
-                      {row.getVisibleCells().map((cell) => {
-                        const column = byId.get(cell.column.id)!
-                        const tone = column.tone?.(row.original)
-                        const fill = column.fill?.(row.original)
-                        return (
-                          <div
-                            key={cell.id}
-                            role="gridcell"
-                            data-col={column.id}
-                            className={`kc-dt-cell${alignOf(column.id) === 'right' ? ' is-end' : ''}${tone ? ` is-${tone}` : ''}${fill ? ` fill-${fill}` : ''}${stickClass(column.id)}`}
-                            style={stickStyle(column.id)}
-                            title={column.title?.(row.original)}
-                          >
-                            {column.render ? column.render(row.original) : column.text(row.original)}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )
-                })}
               </div>
             </div>
           </div>
-        </ContextMenu.Trigger>
+        </ContextMenuTrigger>
         {foot && <div className="kc-dt-foot">{foot}</div>}
       </div>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`${label}菜单`}>
-            <MenuEntries entries={entries()} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
+      <ContextMenuContent aria-label={t`${label}菜单`}>
+        <MenuEntries entries={entries()} />
+      </ContextMenuContent>
       <span className="kc-visually-hidden" role="status">
         {selection.selected.size > 1 ? t`${plural(selection.selected.size, { other: '选了 # 行' })}` : ''}
       </span>
-    </ContextMenu.Root>
+    </ContextMenu>
   )
 }

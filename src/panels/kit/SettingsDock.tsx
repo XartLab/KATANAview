@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
-import { Menu } from '@base-ui/react/menu'
 import { ChevronDown, X } from 'lucide-react'
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconButton } from '../../ui/IconButton'
@@ -75,19 +75,15 @@ export function SettingsDock({
           <h2 className="kc-dock-title">{heading}</h2>
           {objects.length > 1 ? (
             // 对象下拉（面板本体 / 图上的每个指标）：照 OpenMarket 设置栏标题下的「主图 ⌄」，有 ⌄、悬停有底色。
-            <Menu.Root modal={false}>
-              <Menu.Trigger className="kc-dock-object is-menu" aria-label={t`设置对象：${object.name}`}>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="kc-dock-object is-menu" aria-label={t`设置对象：${object.name}`}>
                 <ObjectName object={object} />
                 <ChevronDown />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
-                  <Menu.Popup className="k-pop" aria-label={t`设置对象`}>
-                    <MenuEntries entries={objectEntries(objects, object.id, choose)} />
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`设置对象`}>
+                <MenuEntries entries={objectEntries(objects, object.id, choose)} />
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <span className="kc-dock-object">
               <ObjectName object={object} />

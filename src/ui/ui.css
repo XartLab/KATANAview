@@ -266,7 +266,7 @@
     border-color 90ms linear;
 }
 .k-agent-mark:hover,
-.k-agent-mark[data-popup-open] {
+.k-agent-mark[aria-expanded='true'] {
   background: color-mix(in srgb, var(--signal-amber) 18%, transparent);
   border-color: var(--signal-amber);
   color: var(--ink-100);
@@ -282,7 +282,7 @@
 .k-agent-mark .k-led.warn {
   box-shadow: none;
 }
-.k-agent-mark-pop {
+.k-pop.k-agent-mark-pop {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -322,7 +322,7 @@
     border-color 90ms linear;
 }
 .k-cite:hover,
-.k-cite[data-popup-open] {
+.k-cite[aria-expanded='true'] {
   background: var(--bg-300);
   border-color: var(--ink-400);
   color: var(--ink-100);
@@ -357,7 +357,7 @@
   font-size: var(--text-tag-size);
   line-height: 1;
 }
-.k-cite-pop {
+.k-pop.k-cite-pop {
   width: 300px;
   padding: 0;
   background: var(--bg-000);
@@ -448,136 +448,9 @@
   margin-top: 2px;
 }
 
-/* Overlays · 菜单：照 OpenMarket tb-interval-dropdown / tb-panels。圆角 10 · 6px 内边 · 7% 白边 · 0 16 48 + 0 2 8 阴影；
-   行 30 高 · 圆角 6 · 12.5px，悬停 4% 白，展开 / 当前 7% 白；分节 10px 700 大写字距；快捷键是 kbd 方块。动效是我们的：从触发处轻升 */
-.k-pop {
-  min-width: 180px;
-  max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px));
-  overflow: auto;
-  padding: 6px;
-  background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--radius-overlay);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  color: var(--ink-200);
-  font: var(--text-body) var(--font-sans);
-  line-height: 1;
-  outline: 0;
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--dur-snappy) var(--ease-snappy),
-    opacity 90ms linear;
-  /* 勾选列的宽度与行内间距；没有勾的行靠它把文字对齐到勾选行的文字（base.css 的 .k-pop:has(.k-pop-check)）。 */
-  --k-pop-check-w: 10px;
-  --k-pop-item-gap: 12px;
-  /* 图标列：图标占固定宽，没有图标的行文字缩进同样的量（base.css）；label 内图标与文字的间距 */
-  --k-pop-icon-w: 16px;
-  --k-pop-label-gap: 8px;
-}
-.k-pop[data-starting-style],
-.k-pop[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.97) translateY(4px);
-}
-.k-pop[data-ending-style] {
-  transition-duration: 120ms;
-}
-.k-pop-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--k-pop-item-gap);
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 6px;
-  outline: 0;
-  cursor: pointer;
-  white-space: nowrap;
-  user-select: none;
-  transition:
-    background-color 0.1s,
-    color 0.1s;
-}
-.k-pop-item[data-highlighted] {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ink-100);
-}
-/* 键盘走到的那一项加全局焦点环（#471）；鼠标悬停也会让菜单项高亮并拿焦点，但那时不是 :focus-visible，不画环，悬停外观不变。
-   选「只在键盘焦点时画环」而不是提亮底色：4% 白底提到够 3:1 就会和悬停、打开子菜单（7%）的底色分不开。
-   参照产品（TradingView / OpenMarket）菜单的键盘高亮样式没有实测记录，待核对。 */
-.k-pop-item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-.k-pop-item[data-popup-open] {
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--ink-100);
-}
-.k-pop-item[data-checked] {
-  color: var(--ink-100);
-  font-weight: 500;
-}
-.k-pop-item[data-disabled] {
-  opacity: 0.6;
-  color: var(--ink-300);
-  cursor: default;
-  background: transparent;
-}
-.k-pop-item .k-pop-label {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--k-pop-label-gap);
-}
-.k-pop-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--k-pop-icon-w);
-}
-.k-pop-item small {
-  color: var(--ink-300);
-  font-size: var(--text-caption-size);
-}
-.k-pop-hint {
-  display: inline-flex;
-  gap: 4px;
-  color: var(--ink-200);
-}
-.k-pop-more,
-.k-pop-item > span[aria-hidden='true']:last-child {
-  display: inline-flex;
-  color: var(--ink-300);
-}
 .k-keys {
   display: inline-flex;
   gap: 4px;
-}
-.k-pop-more svg.lucide {
-  width: 13px;
-  height: 13px;
-}
-.k-pop-check {
-  flex: none;
-  width: var(--k-pop-check-w);
-  color: var(--signal-orange);
-  font-size: var(--text-caption-size);
-}
-.k-pop-sep {
-  height: 1px;
-  margin: 4px -6px;
-  background: rgba(255, 255, 255, 0.07);
-}
-/* 分组小标题是文字，用 ink-200：10px 的 ink-300 落在弹层底 bg-400 上是 4.45:1，过不了 axe 的 4.5（#1832 目录平铺后进了扫描） */
-.k-pop-group {
-  padding: 8px 8px 4px;
-  color: var(--ink-200);
-  font: var(--text-micro) var(--font-sans);
-  line-height: 1.5;
-  letter-spacing: var(--text-micro-tracking);
-  text-transform: uppercase;
 }
 /* 快捷键方块：照 OpenMarket tb-panels__key。20 高 · 圆角 4 · 6% 白底 12% 白边 · 10.5px 500 */
 .k-kbd {
@@ -594,101 +467,6 @@
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
   line-height: 1;
-}
-
-/* Overlays · Dialog：照 OpenMarket 高级设置。圆角 14 · 9% 白边 · 0 2 4 阴影；标题栏 50 高、14.5px 700；正文 16 24 24；KATANA 保留标题前的状态 LED */
-.k-dlg-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(0, 0, 0, 0.45);
-  transition: opacity 120ms linear;
-}
-.k-dlg-backdrop[data-starting-style],
-.k-dlg-backdrop[data-ending-style] {
-  opacity: 0;
-}
-.k-dlg {
-  position: fixed;
-  z-index: 41;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  display: flex;
-  flex-direction: column;
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  background: var(--bg-300);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 14px;
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.5),
-    0 24px 70px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  color: var(--ink-100);
-  font: var(--text-body) var(--font-sans);
-  line-height: 1.45;
-  outline: 0;
-  transition:
-    transform var(--dur-gentle) var(--ease-gentle),
-    opacity 120ms linear;
-}
-.k-dlg[data-starting-style],
-.k-dlg[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96) translateY(8px);
-}
-.k-dlg[data-ending-style] {
-  transition-duration: 120ms;
-}
-.k-dlg.confirm {
-  border-color: var(--signal-orange-dim);
-}
-.k-dlg-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 0 0 50px;
-  height: 50px;
-  padding: 0 12px 0 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-.k-dlg-head h2 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-100);
-  font: var(--text-title) var(--font-sans);
-  line-height: 1;
-}
-.k-dlg-head .k-dlg-meta {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-}
-.k-dlg-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 16px 24px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.k-dlg-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-.k-dlg-foot .k-spacer {
-  flex: 1;
 }
 
 /* 禁用按钮外包的一层（Tooltip）：提示挂在它上面，按钮本身不接指针，悬停落到这一层 */
@@ -889,11 +667,11 @@
   cursor: pointer;
 }
 .k-dt-pick:hover,
-.k-dt-pick[data-popup-open] {
+.k-dt-pick[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink-100);
 }
-.k-dt-pop {
+.k-pop.k-dt-pop {
   min-width: 0;
   padding: 8px;
 }

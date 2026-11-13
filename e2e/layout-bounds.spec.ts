@@ -49,8 +49,8 @@ test('空格子的「选择一个面板」菜单：整个在窗口里，顶端�
   await page.getByRole('button', { name: '选择一个面板' }).first().click()
   const popup = page.getByRole('menu', { name: '选择一个面板' })
   await expect(popup).toBeVisible()
-  // 弹层本身（k-pop）：里面的 menu 是整张列表，比弹层高，弹层封顶在窗口内、自己滚。
-  const pop = page.locator('.k-pop', { has: popup })
+  // 弹层（k-pop）是 menu 的外层容器（role=presentation，搜索框与 menu 并列在里面）：整张列表比它高，它封顶在窗口内、自己滚。
+  const pop = page.locator('[data-slot="dropdown-menu-content"]')
   const box = (await pop.boundingBox())!
   expect(box.y, '菜单顶端在窗口里').toBeGreaterThanOrEqual(0)
   expect(box.y + box.height, '菜单底端在窗口里').toBeLessThanOrEqual(900)

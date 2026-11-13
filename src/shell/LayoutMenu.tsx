@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Menu } from '@base-ui/react/menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katanaview/ui'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { LayoutGrid } from 'lucide-react'
@@ -80,41 +80,38 @@ function PresetIcon({ preset, count }: { preset: LayoutPresetId; count: number }
 export function LayoutMenu({ onPick }: { onPick: (preset: LayoutPresetId) => void }) {
   const { i18n, t } = useLingui()
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
         className="kc-tab-add kc-layout-trigger"
         aria-label={t`布局`}
         title={t({ message: '布局：多图排列', context: 'tooltip' })}
       >
         <LayoutGrid />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
-          <Menu.Popup className="k-pop kc-layout-menu" aria-label={t`布局`}>
-            {COUNTS.map((count) => (
-              <div key={count} className="kc-layout-row" role="group" aria-label={t`${count} 张图`}>
-                <span className="kc-layout-count" aria-hidden="true">
-                  {count}
-                </span>
-                {LAYOUT_PRESETS.filter((preset) => preset.count === count).map((preset) => {
-                  const name = i18n._(PRESET_NAMES[preset.id])
-                  return (
-                    <Menu.Item
-                      key={preset.id}
-                      className="kc-layout-item"
-                      aria-label={name}
-                      title={name}
-                      onClick={() => onPick(preset.id)}
-                    >
-                      <PresetIcon preset={preset.id} count={count} />
-                    </Menu.Item>
-                  )
-                })}
-              </div>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="start" sideOffset={2} className="kc-layout-menu" aria-label={t`布局`}>
+        {COUNTS.map((count) => (
+          <div key={count} className="kc-layout-row" role="group" aria-label={t`${count} 张图`}>
+            <span className="kc-layout-count" aria-hidden="true">
+              {count}
+            </span>
+            {LAYOUT_PRESETS.filter((preset) => preset.count === count).map((preset) => {
+              const name = i18n._(PRESET_NAMES[preset.id])
+              return (
+                <DropdownMenuItem
+                  key={preset.id}
+                  bare
+                  className="kc-layout-item"
+                  aria-label={name}
+                  title={name}
+                  onSelect={() => onPick(preset.id)}
+                >
+                  <PresetIcon preset={preset.id} count={count} />
+                </DropdownMenuItem>
+              )
+            })}
+          </div>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

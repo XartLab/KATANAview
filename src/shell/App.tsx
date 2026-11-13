@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  ContextMenu,
+  ContextMenuCheckboxItem,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+  MenuItemLabel,
+} from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
@@ -33,8 +44,6 @@ import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
-import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../ui/submenu'
-import { SubmenuArrow } from '../ui/SubmenuArrow'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -192,8 +201,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
           {state.workspaces.map((item, index) => (
-            <ContextMenu.Root key={item.id}>
-              <ContextMenu.Trigger
+            <ContextMenu key={item.id}>
+              <ContextMenuTrigger
                 className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
                 draggable={editingId !== item.id}
                 onDragStart={(event) => {
@@ -277,64 +286,42 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                     </button>
                   </>
                 )}
-              </ContextMenu.Trigger>
-              <ContextMenu.Portal>
-                <ContextMenu.Positioner className="kc-menu-positioner">
-                  <ContextMenu.Popup className="k-pop" aria-label={t`${nameOf(item)}标签菜单`}>
-                    <ContextMenu.Item
-                      className="k-pop-item"
-                      onClick={() => {
-                        setDraftName(nameOf(item))
-                        setEditingId(item.id)
-                      }}
-                    >
-                      {t`重命名标签`}
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      className="k-pop-item"
-                      onClick={() => closeTab(item.id)}
-                      disabled={state.workspaces.length === 1}
-                    >
-                      {t`关闭`}
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      className="k-pop-item"
-                      onClick={() => cloneTab(item.id)}
-                      disabled={state.workspaces.length >= MAX_WORKSPACES}
-                    >
-                      {t`克隆`}
-                    </ContextMenu.Item>
-                    <ContextMenu.Separator className="k-pop-sep" />
-                    <ContextMenu.SubmenuRoot>
-                      <ContextMenu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
-                        {t`市场`}
-                        <SubmenuArrow />
-                      </ContextMenu.SubmenuTrigger>
-                      <ContextMenu.Portal>
-                        <ContextMenu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
-                          <ContextMenu.Popup className="k-pop" aria-label={t`工作区市场`}>
-                            {MARKET_SCOPES.map((scope) => (
-                              <ContextMenu.CheckboxItem
-                                key={scope.id}
-                                className="k-pop-item"
-                                checked={item.market === scope.id}
-                                closeOnClick
-                                onCheckedChange={() => controller.setMarket(item.id, scope.id)}
-                              >
-                                <ContextMenu.CheckboxItemIndicator className="k-pop-check" keepMounted>
-                                  {item.market === scope.id ? '✓' : ''}
-                                </ContextMenu.CheckboxItemIndicator>
-                                <span className="k-pop-label">{scope.name}</span>
-                              </ContextMenu.CheckboxItem>
-                            ))}
-                          </ContextMenu.Popup>
-                        </ContextMenu.Positioner>
-                      </ContextMenu.Portal>
-                    </ContextMenu.SubmenuRoot>
-                  </ContextMenu.Popup>
-                </ContextMenu.Positioner>
-              </ContextMenu.Portal>
-            </ContextMenu.Root>
+              </ContextMenuTrigger>
+              <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
+                <ContextMenuItem
+                  onSelect={() => {
+                    setDraftName(nameOf(item))
+                    setEditingId(item.id)
+                  }}
+                >
+                  {t`重命名标签`}
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
+                  {t`关闭`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onSelect={() => cloneTab(item.id)}
+                  disabled={state.workspaces.length >= MAX_WORKSPACES}
+                >
+                  {t`克隆`}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuSub>
+                  <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
+                  <ContextMenuSubContent aria-label={t`工作区市场`}>
+                    {MARKET_SCOPES.map((scope) => (
+                      <ContextMenuCheckboxItem
+                        key={scope.id}
+                        checked={item.market === scope.id}
+                        onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                      >
+                        <MenuItemLabel>{scope.name}</MenuItemLabel>
+                      </ContextMenuCheckboxItem>
+                    ))}
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+              </ContextMenuContent>
+            </ContextMenu>
           ))}
           <AddMenu
             catalog={catalog}
@@ -351,32 +338,23 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         {workspace.pinned.length > 0 && (
           <nav className="kc-pinned-tools" aria-label={t`固定的面板`}>
             {workspace.pinned.map((kind) => (
-              <ContextMenu.Root key={kind}>
-                <ContextMenu.Trigger
-                  render={
-                    <button
-                      type="button"
-                      className="kc-pinned-tool"
-                      title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
-                      onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
-                    />
-                  }
-                >
-                  {panelName(kind)}
-                </ContextMenu.Trigger>
-                <ContextMenu.Portal>
-                  <ContextMenu.Positioner className="kc-menu-positioner">
-                    <ContextMenu.Popup className="k-pop">
-                      <ContextMenu.Item
-                        className="k-pop-item"
-                        onClick={() => controller.togglePinned(workspaceId, kind)}
-                      >
-                        {t`取消固定`}
-                      </ContextMenu.Item>
-                    </ContextMenu.Popup>
-                  </ContextMenu.Positioner>
-                </ContextMenu.Portal>
-              </ContextMenu.Root>
+              <ContextMenu key={kind}>
+                <ContextMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="kc-pinned-tool"
+                    title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
+                    onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
+                  >
+                    {panelName(kind)}
+                  </button>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem onSelect={() => controller.togglePinned(workspaceId, kind)}>
+                    {t`取消固定`}
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
             ))}
           </nav>
         )}

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Popover, PopoverAnchor, PopoverContent, useHoverOpen } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
 import { openSourceIds } from '../../connections/connection'
-import { Popover } from '@base-ui/react/popover'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
@@ -37,7 +37,8 @@ import type { PanelContext } from './types'
 
 export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const [open, setOpen] = useState(false)
+  // 悬停 200ms 开、离开 150ms 收（OpenMarket tb-symbol 的实测值，原 Base UI 的 delay / closeDelay 沿用）；点击不开浮层，直接开完整搜索。
+  const { open, onOpenChange, hover } = useHoverOpen({ openDelay: 200, closeDelay: 150 })
   const symbol = ctx.instance.symbol
   const ref = symbol ? parseSymbolRef(symbol) : null
   const host = usePanelHost()
@@ -49,45 +50,43 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
     .map((item) => item.text)
     .join(t`，`)
   const openSearch = (query?: string) => {
-    setOpen(false)
+    onOpenChange(false)
     ctx.openDialog({ type: 'instruments', ...(query?.trim() ? { query: query.trim() } : {}) })
   }
-  // 点击不交给 Popover（它会把悬停打开的浮层切成「点击打开」并停掉悬停），直接开完整搜索。
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next, details) => {
-        if (details.reason !== 'trigger-press') setOpen(next)
-      }}
-    >
-      <Popover.Trigger
-        openOnHover
-        delay={200}
-        closeDelay={150}
-        className="kc-symbol-block"
-        aria-label={symbol ? (badgeNames ? t`品种：${symbol}（${badgeNames}）` : t`品种：${symbol}`) : t`选择品种`}
-        onPointerDown={(event) => event.preventBaseUIHandler()}
-        onMouseDown={(event) => event.preventBaseUIHandler()}
-        onClick={(event) => {
-          event.preventBaseUIHandler()
-          openSearch()
-        }}
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverAnchor asChild>
+        <button
+          type="button"
+          className="kc-symbol-block"
+          aria-label={symbol ? (badgeNames ? t`品种：${symbol}（${badgeNames}）` : t`品种：${symbol}`) : t`选择品种`}
+          onPointerEnter={hover.onPointerEnter}
+          onPointerLeave={hover.onPointerLeave}
+          onClick={() => openSearch()}
+        >
+          {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
+          {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
+          <span className="kc-symbol-block-code">
+            {ref?.code ?? t`选择品种`}
+            <Badges instrument={instrument} />
+          </span>
+        </button>
+      </PopoverAnchor>
+      <PopoverContent
+        variant="bare"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="kc-qs"
+        aria-label={t`快速换品种`}
+        {...hover}
+        // 悬停打开时不抢页面上正在用的焦点。
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
       >
-        {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
-        {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
-        <span className="kc-symbol-block-code">
-          {ref?.code ?? t`选择品种`}
-          <Badges instrument={instrument} />
-        </span>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="kc-qs" aria-label={t`快速换品种`}>
-            <QuickSymbolSearch ctx={ctx} onSearch={openSearch} onPicked={() => setOpen(false)} />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+        <QuickSymbolSearch ctx={ctx} onSearch={openSearch} onPicked={() => onOpenChange(false)} />
+      </PopoverContent>
+    </Popover>
   )
 }
 

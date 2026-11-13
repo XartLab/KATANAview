@@ -70,7 +70,9 @@ for (const theme of ['Console', 'Graphite'] as const) {
     })
     expect(pill, '工具条分段选中块对未选中').toBeGreaterThanOrEqual(MIN)
 
-    await page.goto('/agents.html?appearance')
+    // 不带 ?appearance：设置对话框不开。对话框开着时背板和焦点锁会改变探针后面的底色，要量的是页面底上的对比度。
+    await page.goto('/agents.html')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await addProbes(page)
 
     // 单独表示状态的 LED（旁边没有文字）熄灭态：那一圈环对着它后面的底。环色取自它算出来的 box-shadow，放进一个同位置的色块里量。
