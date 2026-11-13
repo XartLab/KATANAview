@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { animate } from 'motion/react'
+import { animate, type AnimationPlaybackControls } from 'motion/react'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { gentle } from '../styles/motion'
 import type { WorkspaceLayout } from './model'
@@ -11,6 +11,9 @@ import type { WorkspaceLayout } from './model'
 
 type Box = { left: number; top: number; width: number; height: number }
 type Snapshot = { panes: Map<string, Box>; widgets: Map<string, Box> }
+
+// 每个格子眼下正在放的动画：连着两次落下时，新的要先取消旧的，旧的收尾也不能清掉新的 transform。
+const running = new WeakMap<HTMLElement, AnimationPlaybackControls>()
 
 const boxOf = (element: Element): Box => {
   const { left, top, width, height } = element.getBoundingClientRect()
@@ -34,6 +37,13 @@ export function usePaneFlip(
     const host = root.current
     before.current = null
     if (!snapshot || !host) return
+    // 先把还在放的旧动画取消、transform 清掉再量：量出来的才是新布局里的真实位置（旧的起点已经在 snapshot 里，是落下前一刻看到的位置）。
+    for (const slot of host.querySelectorAll<HTMLElement>('[data-pane-id]')) {
+      running.get(slot)?.cancel()
+      running.delete(slot)
+      slot.style.transform = ''
+      slot.style.transformOrigin = ''
+    }
     for (const slot of host.querySelectorAll<HTMLElement>('[data-pane-id]')) {
       const id = slot.dataset.paneId!
       const widgetId = activeWidgetId(layout, id)
@@ -46,7 +56,11 @@ export function usePaneFlip(
       const sy = from.height / to.height
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) continue
       slot.style.transformOrigin = '0 0'
-      void animate(slot, { x: [dx, 0], y: [dy, 0], scaleX: [sx, 1], scaleY: [sy, 1] }, gentle).then(() => {
+      const controls = animate(slot, { x: [dx, 0], y: [dy, 0], scaleX: [sx, 1], scaleY: [sy, 1] }, gentle)
+      running.set(slot, controls)
+      void controls.then(() => {
+        if (running.get(slot) !== controls) return
+        running.delete(slot)
         slot.style.transform = ''
         slot.style.transformOrigin = ''
       })
