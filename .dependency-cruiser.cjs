@@ -80,9 +80,11 @@ module.exports = {
       severity: 'error',
       comment:
         '组件框架包（packages/ui，决策记录 0049）是最底下的一层：不依赖应用，也不依赖别的 @katanaview 包。应用用它，它不知道应用。' +
-        '包里的件没有业务，文案由调用方传。',
+        '包里的件没有业务，文案由调用方传。' +
+        '它同时是许可证的边界：packages/ui 是 MIT（#1876），应用与别的 @katanaview 包是 AGPL-3.0-only，MIT 的包不许引任何 AGPL 的包，免得 AGPL 的代码混进 MIT 的包。' +
+        '下面的 to 写成「packages 里除了 ui 的全部」，新增的包自动算在里面。',
       from: { path: '^packages/ui/' },
-      to: { path: '^(src|packages/(chart|market|alerts|ledger|execution|service|desktop))/' },
+      to: { path: '^(src|packages/(?!ui/))' },
     },
     {
       name: 'ui-only-via-entry',
