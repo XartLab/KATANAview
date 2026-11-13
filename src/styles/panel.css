@@ -664,7 +664,7 @@
   display: flex;
   align-items: center;
   flex: none;
-  height: 34px;
+  min-height: 34px;
   margin: 0;
   padding: 0 12px;
   border: 0;
@@ -676,16 +676,23 @@
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
-  white-space: nowrap;
+  white-space: normal;
   cursor: pointer;
   transition:
     background-color 0.1s,
     color 0.1s;
 }
+/* 页签名超过一行（「Order Flow」「时间价格机会（TPO）」）折成两行，再长才用省略号（悬停给全文，ui/truncation-title.ts） */
 .k-rail-item > span {
+  display: -webkit-box;
   min-width: 0;
+  padding: 4px 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   text-overflow: ellipsis;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .k-rail-item:hover,
 .kc-app-settings .kc-settings-nav button:hover {

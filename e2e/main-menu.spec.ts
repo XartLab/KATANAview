@@ -31,7 +31,7 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
     '我的',
     '学习',
     '提醒',
-    '设置',
+    '设置…',
     '帮助',
     '关于',
   ])
@@ -85,10 +85,10 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   page,
 }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '声音' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
 
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '声音' }).click()
   await expect(dialog).toBeVisible()
   const nav = dialog.getByRole('navigation', { name: '设置页' })
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('aria-current', 'true')
@@ -125,10 +125,10 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
 
 test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜「上海」点它打勾，存进偏好', async ({ page }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '时区' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
 
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }).click()
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }),
   ).toHaveAttribute('aria-current', 'true')
@@ -224,9 +224,9 @@ test('settings-replay: 设置 › 回放 有本地历史的占用与清空；没
   page,
 }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }).click()
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }),
   ).toHaveAttribute('aria-current', 'true')
