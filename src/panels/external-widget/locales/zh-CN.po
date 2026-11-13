@@ -95,6 +95,10 @@ msgstr "股票热力图"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/external-widget/spec.tsx
+msgid "设置…"
+msgstr "设置…"
+
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 msgid "连不上 TradingView"
 msgstr "连不上 TradingView"

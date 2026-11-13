@@ -33,6 +33,8 @@ import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
+import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../ui/submenu'
+import { SubmenuArrow } from '../ui/SubmenuArrow'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -304,12 +306,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                     </ContextMenu.Item>
                     <ContextMenu.Separator className="k-pop-sep" />
                     <ContextMenu.SubmenuRoot>
-                      <ContextMenu.SubmenuTrigger className="k-pop-item">
+                      <ContextMenu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
                         {t`市场`}
-                        <span aria-hidden="true">›</span>
+                        <SubmenuArrow />
                       </ContextMenu.SubmenuTrigger>
                       <ContextMenu.Portal>
-                        <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
+                        <ContextMenu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
                           <ContextMenu.Popup className="k-pop" aria-label={t`工作区市场`}>
                             {MARKET_SCOPES.map((scope) => (
                               <ContextMenu.CheckboxItem

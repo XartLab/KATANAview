@@ -70,7 +70,7 @@
   订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
   **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
 - 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的打包产物预览（根目录的 vite 配置加 `e2e/vite.app.config.ts`，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
-  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
+  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 帮助 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
 - **不比截图，读像素**（用户 2026-10-28 定：截图基线让 CI 太慢、带宽不够；审 diff 看画法）。画在画布上的东西要断言用户看得见的：颜色、位置、长度，不断言「元素在」「画布非空」。

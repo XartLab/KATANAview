@@ -219,7 +219,7 @@ function DomLadder({
       onSelect: () => commands.current?.clearChanges(),
     },
     { type: 'separator' },
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 

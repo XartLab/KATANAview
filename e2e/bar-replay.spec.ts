@@ -615,22 +615,12 @@ test('回放模板：回放中存下这一段，之后从模板从头开始，�
   await expect(dialog.getByTestId('replay-templates-empty')).toBeVisible()
 })
 
-test('图上右键「存成回放模板…」：右键的那根柱当起点，存下以后从模板开始就从那根开始', async ({ page }) => {
+test('图上右键没有「存成回放模板…」（#1832）：存模板的入口只在回放栏的「回放模板」', async ({ page }) => {
   await openChart(page)
   const all = await times(page)
-  const start = all[all.length - 1 - 40]
-  const point = await settledPointOf(page, start)
+  const point = await settledPointOf(page, all[all.length - 1 - 40])
   await page.mouse.click(point.x, point.y, { button: 'right' })
-  await page.getByRole('menu', { name: '图表菜单' }).getByRole('menuitem', { name: '存成回放模板…' }).click()
-  const dialog = page.getByRole('dialog', { name: '回放模板' })
-  await dialog.getByRole('textbox', { name: '模板名字' }).fill('右键起点')
-  await dialog.getByRole('button', { name: '存成模板' }).click()
-  await expect(dialog.getByRole('alert')).toHaveText('已存为「右键起点」')
-  expect(await page.evaluate(() => window.panelHarness.replayTemplates())).toEqual([
-    { name: '右键起点', scope: 'single', symbol: SIM1, timeframe: 'M1', start, step: null, speed: 1, peers: [] },
-  ])
-  await dialog.getByRole('button', { name: '从头开始「右键起点」' }).click()
-  await expect(bar(page)).toBeVisible()
-  await expect(state(page)).toHaveText('已暂停')
-  await expect.poll(() => lastTime(page), { timeout: 20_000 }).toBe(start)
+  const chartMenu = page.getByRole('menu', { name: '图表菜单' })
+  await expect(chartMenu).toBeVisible()
+  await expect(chartMenu.getByRole('menuitem', { name: '存成回放模板…' })).toHaveCount(0)
 })

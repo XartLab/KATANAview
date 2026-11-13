@@ -119,6 +119,10 @@ msgid "价格"
 msgstr "价格"
 
 #: src/panels/dom/DomBody.tsx
+msgid "克隆面板"
+msgstr "克隆面板"
+
+#: src/panels/dom/DomBody.tsx
 msgid "全部回到中间"
 msgstr "全部回到中间"
 
@@ -201,10 +205,6 @@ msgstr "增减与成交"
 #: src/panels/dom/spec.tsx
 msgid "增减都算"
 msgstr "增减都算"
-
-#: src/panels/dom/DomBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
 
 #: src/panels/dom/DomTradeBar.tsx
 msgid "多"
@@ -461,6 +461,7 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/dom/DomBody.tsx
+#: src/panels/dom/spec.tsx
 msgid "设置…"
 msgstr "设置…"
 

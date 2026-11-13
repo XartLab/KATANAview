@@ -8,10 +8,12 @@ import type { PanelContext } from './types'
 // 面板的主体加设置栏的布局（#352）。主体始终是同一个节点（开关设置栏不重建它，图表不会重新初始化），栏开着时在右边另占一列、
 // 主体相应变窄（图表区域跟着窄，不被盖住）。
 //
-// 栏宽默认 280px：OpenMarket 设置栏在 1517px 宽的截图里约 250px（占 16.5%，2026-10-17 量自它的截图，截图缩放比不详），
-// 我们字号 12.5px、名称与控件要挤进一行，取 280；可拖左边缘在 240..480 之间调，宽度存在面板上（dockWidth）。
+// 栏宽默认 360px：OpenMarket 设置栏在 1517px 宽的截图里约 250px（占 16.5%，2026-10-17 量自它的截图，截图缩放比不详），
+// 我们字号 12.5px、名称与控件要挤进一行，内容区取 280；#1832 起左边多了 80px 的竖排页签栏，默认 280 + 80 = 360，
+// 可拖左边缘在 320..480 之间调（最小 = 80 页签栏 + 原来内容区的最小宽 240），宽度存在面板上（dockWidth）。
 // 并排的条件：栏占掉之后，图表区域还剩 360px 以上。360px 是 Claude 定的：价格轴约 70px，剩下约 290px 的绘图区还能看四五十根柱；
 // 再窄图就没法读了。不够时栏改成浮在图上的抽屉（同样的宽度、盖在右边、带阴影），Esc 与 × 照样关。
+// 后果：默认宽 360 加这 360，面板内容区不足 720 就变抽屉（#1832 之前默认 280，是 640）。
 
 export function DockLayout({
   ctx,
@@ -29,7 +31,7 @@ export function DockLayout({
   const [contentWidth, setContentWidth] = useState(0)
   // 拖动中看到的宽度（松手才存进面板）。
   const [live, setLive] = useState<number | null>(null)
-  const saved = ctx.instance.dockWidth ?? DOCK_WIDTH_DEFAULT
+  const saved = clampDockWidth(ctx.instance.dockWidth ?? DOCK_WIDTH_DEFAULT)
   const width = live ?? saved
 
   useEffect(() => {

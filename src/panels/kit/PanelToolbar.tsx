@@ -10,7 +10,7 @@ import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
-import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……）。
@@ -19,7 +19,6 @@ import type { MenuEntry, PanelContext, ToolSpec } from './types'
 // 两个都写成 ⋮ 会让人分不清，左右各一个「»」又让人以为是两个入口（#352 评审）。
 // 工具按用途分组（ToolSpec.cluster），组间一道分隔线。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
-const MORE_WIDTH = 24
 const FALLBACK_WIDTH = 28
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
@@ -70,15 +69,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
-      // 面板的 ⋮ 永远占一格；有东西收起时再多占一格「»」，占了以后可能又要多收，所以算到稳定为止（最多两轮：占的格数只增不减）。
-      let chevrons = 0
-      let next = new Set<string>()
-      for (let round = 0; round < 2; round++) {
-        next = foldTools(all, width, element.clientWidth - MORE_WIDTH * (1 + chevrons))
-        const needed = all.some((tool) => next.has(tool.id) && tool.menu) ? 1 : 0
-        if (needed === chevrons) break
-        chevrons = needed
-      }
+      const next = fitTools(all, width, element.clientWidth)
       const key = [...next].sort().join(',')
       setFoldedKey((current) => (current === key ? current : key))
     }

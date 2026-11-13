@@ -2303,10 +2303,6 @@ msgstr "Klinger Oscillator"
 msgid "克隆"
 msgstr "Clone"
 
-#: src/panels/chart/context-menu.ts
-msgid "克隆图表"
-msgstr "Clone chart"
-
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "入场价"
 msgstr "Entry price"
@@ -3719,8 +3715,12 @@ msgid "合并（同一毫秒同方向）"
 msgstr "Cumulative (same millisecond, same direction)"
 
 #: src/panels/chart/price-scale.ts
-msgid "合并所有价格轴"
-msgstr "Merge all price scales"
+msgid "合并价格轴到右边"
+msgstr "Merge price scales to the right"
+
+#: src/panels/chart/price-scale.ts
+msgid "合并价格轴到左边"
+msgstr "Merge price scales to the left"
 
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
@@ -3747,10 +3747,6 @@ msgstr "Same color"
 #: src/panels/chart/pine-titles.ts
 msgid "study.relative-volume-at-time.title"
 msgstr "Relative Volume at Time"
-
-#: src/panels/chart/context-menu.ts
-msgid "同步十字线"
-msgstr "Sync crosshair"
 
 #. placeholder {0}: t(DRAWING_SYNC_LABELS[ctx.drawingSync])
 #: src/panels/chart/ChartBody.tsx
@@ -4014,10 +4010,6 @@ msgctxt "tooltip"
 msgid "品种信息"
 msgstr "Instrument info"
 
-#: src/panels/chart/context-menu.ts
-msgid "品种信息…"
-msgstr "Instrument info…"
-
 #: src/panels/chart/price-scale.ts
 msgid "品种名"
 msgstr "Instrument name"
@@ -4240,10 +4232,6 @@ msgstr "Text color of the four O H L C readouts in the legend; leave empty to us
 msgctxt "tooltip"
 msgid "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
 msgstr "Docks a readout column on the right of the chart: the open, high, low and close of the crosshair bar and the indicator values"
-
-#: src/panels/chart/context-menu.ts
-msgid "图型"
-msgstr "Chart type"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "图标"
@@ -4846,10 +4834,6 @@ msgstr "Save a replay's instrument, timeframe, start, replay step and speed, and
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "存为默认"
 msgstr "Save as default"
-
-#: src/panels/chart/context-menu.ts
-msgid "存成回放模板…"
-msgstr "Save as replay template…"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -6511,14 +6495,6 @@ msgstr "Modified Schiff pitchfork"
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
 msgstr "Change the style, text, coordinates and per-interval visibility of this drawing."
 
-#: src/panels/chart/price-scale.ts
-msgid "放在右边"
-msgstr "On the right"
-
-#: src/panels/chart/price-scale.ts
-msgid "放在左边"
-msgstr "On the left"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
@@ -7725,10 +7701,6 @@ msgstr "Bar count"
 msgid "格子"
 msgstr "Boxes"
 
-#: src/panels/chart/context-menu.ts
-msgid "格子已满"
-msgstr "No free cells"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.spread-volumes.input.width"
@@ -8353,10 +8325,6 @@ msgstr "The top color when the background is a gradient"
 #: src/panels/chart/pine-titles.ts
 msgid "study.ulcer-index.title"
 msgstr "Ulcer Index (UI)"
-
-#: src/panels/chart/context-menu.ts
-msgid "滚轮缩放"
-msgstr "Scroll to zoom"
 
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
@@ -10198,10 +10166,6 @@ msgstr "Needs an L2 order book, which is coming next"
 msgid "要{need}数据，下一步做"
 msgstr "Needs {need} data, which is coming next"
 
-#: src/panels/chart/context-menu.ts
-msgid "要先加入联动组"
-msgstr "Join a link group first"
-
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "Must be earlier than the latest candle"
@@ -10277,6 +10241,7 @@ msgid "设置"
 msgstr "Settings"
 
 #: src/panels/chart/context-menu.ts
+#: src/panels/chart/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
 
@@ -10623,10 +10588,6 @@ msgstr "Go to date"
 msgctxt "tooltip"
 msgid "转到日期 {0}"
 msgstr "Go to date {0}"
-
-#: src/panels/chart/context-menu.ts
-msgid "转到日期…"
-msgstr "Go to date…"
 
 #. placeholder {0}: noData()
 #: src/panels/chart/spec.tsx
@@ -11671,7 +11632,6 @@ msgstr "Spinning Top Black"
 msgid "默认"
 msgstr "Default"
 
-#: src/panels/chart/context-menu.ts
 #: src/panels/chart/spec.tsx
 msgid "鼠标"
 msgstr "Mouse"

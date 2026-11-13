@@ -137,7 +137,7 @@ export function TripReviewPage({
           {formatDateTimeOrDash(row.openTime)}
         </h3>
         <Button onClick={showOnChart}>
-          <Trans>在图上看</Trans>
+          <Trans>在图上打开</Trans>
         </Button>
       </header>
       {chartNote && (

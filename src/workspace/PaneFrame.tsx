@@ -12,6 +12,8 @@ import { CatalogItems } from '../panels/CatalogItems'
 import { AgentMark } from '../ui/AgentMark'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
+import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../ui/submenu'
+import { SubmenuArrow } from '../ui/SubmenuArrow'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { tabKeyAction } from './pane-tabs'
@@ -192,21 +194,23 @@ export function PaneFrame({
               >
                 <Trans>重命名</Trans>
               </ContextMenu.Item>
-              <ContextMenu.SubmenuRoot>
-                <ContextMenu.SubmenuTrigger className="k-pop-item">
-                  <Trans>替换面板</Trans>
-                  <span aria-hidden="true">›</span>
-                </ContextMenu.SubmenuTrigger>
-                <ContextMenu.Portal>
-                  <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                    <ContextMenu.Popup className="k-pop" aria-label={t`替换面板`}>
-                      <CatalogItems entries={catalog} onPick={actions.onReplace} />
-                    </ContextMenu.Popup>
-                  </ContextMenu.Positioner>
-                </ContextMenu.Portal>
-              </ContextMenu.SubmenuRoot>
+              <Menu.FilterProvider autoHighlight>
+                <ContextMenu.SubmenuRoot>
+                  <ContextMenu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
+                    <Trans>替换面板</Trans>
+                    <SubmenuArrow />
+                  </ContextMenu.SubmenuTrigger>
+                  <ContextMenu.Portal>
+                    <ContextMenu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
+                      <ContextMenu.Popup className="k-pop" aria-label={t`替换面板`}>
+                        <CatalogItems entries={catalog} onPick={actions.onReplace} />
+                      </ContextMenu.Popup>
+                    </ContextMenu.Positioner>
+                  </ContextMenu.Portal>
+                </ContextMenu.SubmenuRoot>
+              </Menu.FilterProvider>
               <ContextMenu.Item className="k-pop-item" onClick={actions.onClone} disabled={!canClone}>
-                <Trans>克隆</Trans>
+                <Trans>克隆面板</Trans>
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('left')} disabled={!canMoveLeft}>
                 <Trans>移到左边</Trans>
@@ -251,23 +255,25 @@ export function PaneFrame({
         <div className="kc-pane-empty">
           <h2>{t`设置您的工作区`}</h2>
           <p>{t`将图表、订单簿、时间和销售或任何其他面板添加到此区域。`}</p>
-          <Menu.Root modal={false}>
-            <Menu.Trigger className="k-btn kc-empty-choose">{t`选择一个面板`}</Menu.Trigger>
-            <Menu.Portal>
-              {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
-              <Menu.Positioner
-                side="bottom"
-                align="center"
-                sideOffset={4}
-                collisionAvoidance={{ side: 'shift', align: 'shift', fallbackAxisSide: 'none' }}
-                className="kc-menu-positioner"
-              >
-                <Menu.Popup className="k-pop" aria-label={t`选择一个面板`}>
-                  <CatalogItems entries={catalog} onPick={actions.onChoose} />
-                </Menu.Popup>
-              </Menu.Positioner>
-            </Menu.Portal>
-          </Menu.Root>
+          <Menu.FilterProvider autoHighlight>
+            <Menu.Root modal={false}>
+              <Menu.Trigger className="k-btn kc-empty-choose">{t`选择一个面板`}</Menu.Trigger>
+              <Menu.Portal>
+                {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
+                <Menu.Positioner
+                  side="bottom"
+                  align="center"
+                  sideOffset={4}
+                  collisionAvoidance={{ side: 'shift', align: 'shift', fallbackAxisSide: 'none' }}
+                  className="kc-menu-positioner"
+                >
+                  <Menu.Popup className="k-pop" aria-label={t`选择一个面板`}>
+                    <CatalogItems entries={catalog} onPick={actions.onChoose} />
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+          </Menu.FilterProvider>
         </div>
       )}
 

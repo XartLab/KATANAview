@@ -2,8 +2,10 @@
 import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
-import { ChevronRight, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 import { Keys } from '../../ui/Keys'
+import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../../ui/submenu'
+import { SubmenuArrow } from '../../ui/SubmenuArrow'
 import { Tooltip } from '../../ui/Tooltip'
 import type { MenuEntry } from './types'
 
@@ -35,19 +37,17 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
         if (entry.type === 'submenu')
           return (
             <Menu.SubmenuRoot key={index}>
-              <Menu.SubmenuTrigger className="k-pop-item" onClick={entry.onSelect}>
+              <Menu.SubmenuTrigger className="k-pop-item" onClick={entry.onSelect} {...SUBMENU_TRIGGER}>
                 {entry.checked !== undefined && <span className="k-pop-check">{entry.checked ? '✓' : ''}</span>}
                 <span className="k-pop-label">
-                  {entry.icon}
+                  {entry.icon && <span className="k-pop-icon">{entry.icon}</span>}
                   {entry.label}
                 </span>
                 {entry.keys && <Keys combo={entry.keys} />}
-                <span className="k-pop-more" aria-hidden="true">
-                  <ChevronRight />
-                </span>
+                <SubmenuArrow />
               </Menu.SubmenuTrigger>
               <Menu.Portal>
-                <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={2}>
+                <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
                   <Menu.Popup className="k-pop" aria-label={entry.label}>
                     <MenuEntries entries={entry.entries} />
                   </Menu.Popup>
@@ -69,7 +69,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
                 {entry.checked ? '✓' : ''}
               </Menu.CheckboxItemIndicator>
               <span className="k-pop-label">
-                {entry.icon}
+                {entry.icon && <span className="k-pop-icon">{entry.icon}</span>}
                 {entry.label}
               </span>
               {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
@@ -79,7 +79,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
         return (
           <Menu.Item key={index} className="k-pop-item" disabled={entry.disabled} onClick={entry.onSelect}>
             <span className="k-pop-label">
-              {entry.icon}
+              {entry.icon && <span className="k-pop-icon">{entry.icon}</span>}
               {entry.label}
             </span>
             {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}

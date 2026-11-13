@@ -145,8 +145,6 @@ test.describe('焦点环', () => {
     const settings = page.getByRole('menuitem', { name: /^设置/ })
     for (let i = 0; i < 12 && !(await settings.evaluate((element) => element === document.activeElement)); i += 1)
       await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowRight')
-    await expect(page.getByRole('menu', { name: '设置' }).getByRole('menuitem').first()).toBeFocused()
     await page.keyboard.press('Enter')
     const search = page.getByRole('textbox', { name: '搜索设置' })
     await expect(search).toBeVisible()

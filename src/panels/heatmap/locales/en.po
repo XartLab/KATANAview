@@ -344,6 +344,10 @@ msgstr "Heat map color"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/heatmap/spec.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个数据源不提供订单簿"
 msgstr "This data source does not provide an order book"
