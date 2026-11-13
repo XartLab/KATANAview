@@ -28,6 +28,7 @@ import { useBadges } from '../../ui/use-badge-names'
 import { loadDirectory, useDirectory } from '../../connections/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { Button } from '../../ui/Button'
+import { listRecentSymbols } from './recent-symbols'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { DirectoryFailures } from './DirectoryFailures'
@@ -108,6 +109,15 @@ function QuickSymbolSearch({
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
+  const recentRefs = useSelector(host.store, (state) => state.prefs.recentSymbols)
+  const recents = useMemo(
+    () =>
+      listRecentSymbols(
+        recentRefs,
+        directory?.status === 'ready' ? new Set(directory.instruments.map((item) => item.ref)) : null,
+      ),
+    [directory, recentRefs],
+  )
   const rows = useMemo(
     () =>
       directory?.status === 'ready'
@@ -169,6 +179,28 @@ function QuickSymbolSearch({
           <Maximize2 />
         </button>
       </div>
+      {recents.length > 0 && (
+        <div className="kc-qs-recents" role="group" aria-label={t`最近品种`}>
+          <span>{t`最近`}</span>
+          {recents.map((item) => {
+            const recent = parseSymbolRef(item)
+            return (
+              <button
+                type="button"
+                className="kc-qs-recent"
+                key={item}
+                title={item}
+                aria-label={t`换成 ${item}`}
+                aria-current={item === symbol ? 'true' : undefined}
+                onClick={() => pick(item)}
+              >
+                {recent.venue && <VenueLogo venue={recent.venue} size={14} />}
+                {recent.code}
+              </button>
+            )
+          })}
+        </div>
+      )}
       {legend ? (
         <div className="kc-qs-legend">
           <header>

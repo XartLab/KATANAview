@@ -720,6 +720,27 @@ describe('控制台状态', () => {
     expect(got).toHaveLength(2)
   })
 
+  it('最近品种：面板换品种成功就记进个人偏好，最新的在前、不重复、最多 5 个；失败的与清空不记', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const recents = () => controller.store.state.prefs.recentSymbols
+    for (const code of ['A', 'B', 'C', 'D', 'E', 'F'])
+      expect(controller.panelAction(id, { type: 'symbol', symbol: `${code}USDT-PERP.SIM` })).toEqual({ ok: true })
+    controller.panelAction(id, { type: 'symbol', symbol: 'CUSDT-PERP.SIM' })
+    expect(recents()).toEqual([
+      'CUSDT-PERP.SIM',
+      'FUSDT-PERP.SIM',
+      'EUSDT-PERP.SIM',
+      'DUSDT-PERP.SIM',
+      'BUSDT-PERP.SIM',
+    ])
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'bad' }).ok).toBe(false)
+    controller.panelAction(id, { type: 'symbol', symbol: null })
+    expect(recents()).toHaveLength(5)
+    expect(recents()[0]).toBe('CUSDT-PERP.SIM')
+    expect(createConsoleController(storage).store.state.prefs.recentSymbols).toEqual(recents())
+  })
+
   it('命令搜索的「最近」：最新的在前、不重复、最多 8 项，跟着个人偏好存（#697）', () => {
     const { storage, controller } = setup()
     for (let n = 0; n < 10; n++) controller.rememberQuickSearch(`command:${n}`)

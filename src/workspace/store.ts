@@ -104,6 +104,7 @@ import {
   decodeSymbolFavorites,
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol-favorites'
+import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type {
@@ -225,6 +226,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     indicatorFavorites: [],
     symbolFavorites: [],
     indicatorRecents: [],
+    recentSymbols: [],
     quickSearchRecents: [],
     timeframeFolds: [],
     customIntervals: [],
@@ -265,6 +267,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       indicatorFavorites: list(value.indicatorFavorites),
       symbolFavorites: decodeSymbolFavorites(value.symbolFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
+      recentSymbols: decodeRecentSymbols(value.recentSymbols),
       quickSearchRecents: list(value.quickSearchRecents).slice(0, MAX_QUICK_SEARCH_RECENTS),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
@@ -1035,6 +1038,10 @@ export function createConsoleController(
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
+        if (symbol !== null) {
+          const prefs = freshPrefs()
+          commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
+        }
         // 同一联动组在别的窗口里的面板也跟着换品种。
         if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
         return ok()

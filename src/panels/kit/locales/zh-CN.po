@@ -488,6 +488,14 @@ msgstr "最大量（0 不设上限）"
 msgid "最小量"
 msgstr "最小量"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "最近"
+msgstr "最近"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "最近品种"
+msgstr "最近品种"
+
 #: src/panels/kit/common-tools.tsx
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
@@ -1123,6 +1131,10 @@ msgstr "按 K 线估算"
 #: src/panels/kit/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "按提醒自己的音高"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "换成 {item}"
+msgstr "换成 {item}"
 
 #: src/panels/kit/watchlists.ts
 msgid "排序的列不合法"

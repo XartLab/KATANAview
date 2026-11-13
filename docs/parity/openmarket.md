@@ -102,12 +102,12 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | P48 | Aggregated Order Book | 聚合盘口（汇集多家头部交易所流动性；每组件一个币） | 部分 | 没有独立 Orderbook 组件，单数据源盘口在市场深度（DOM）里看；跨交易所聚合要多交易所 L2，等后端 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P49 | 品种 / 最近 5 个 / Link icon | 品种切换与同步（点品种名搜索；最近 5 个品种；Link 与主图同步） | 部分 | 品种块（点击开搜索、悬停快速搜索）与联动组都有（`kit/SymbolBlock.tsx`）；没有最近品种 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
+| P49 | 品种 / 最近 5 个 / Link icon | 品种切换与同步（点品种名搜索；最近 5 个品种；Link 与主图同步） | 有 | 品种块（点击开搜索、悬停快速搜索）与联动组都有（`kit/SymbolBlock.tsx`）；快速搜索顶上列最近 5 个品种（`kit/recent-symbols.ts`） | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
 | P50 | 滚动深度 / Center | 深度浏览（上下滚看远档；Center 回到中间价） | 有 | 市场深度：滚轮看远档，工具条「回到中间」 | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P51 | Base Units / Total Dollar Value；Dynamic Price Grouping | 单位与合并档位（基础币 / USD；按币价动态分组） | 有 | 市场深度：单位 币 / $，价位合并（0 = 按价格自动，工具条按档位选）（`dom/spec.tsx`） | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P52 | Themes / Sensitivity | 配色与敏感度（Sunset、Ocean 等主题；Sensitivity 滑杆） | 部分 | 主题只有 Ocean 与 KATANA（无 Sunset 等）；热力灵敏度 0–100 有 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P53 | Price Distance from Mid-Market (%) | 悬停显示距中间价百分比 | 没有 | 市场深度没有悬停读数 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P54 | 净买卖压力 / 单档与累计深度 | 2025-07 改版盘口（净买卖压力；单档与累计深度；跨交易所聚合；币/美元切换） | 部分 | 单档深度、币 / 美元有（市场深度）；没有累计深度、净买卖压力；聚合等后端（市场统计有 ±2.5% 买卖占比条，口径不同） | [#882] | https://openmarket.xyz/blog/qol-updates |
+| P53 | Price Distance from Mid-Market (%) | 悬停显示距中间价百分比 | 有 | 市场深度悬停一行，行下面写那一档距中间价（买一卖一的均价）的带符号百分比，两位小数；买卖任一边缺就不显示 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
+| P54 | 净买卖压力 / 单档与累计深度 | 2025-07 改版盘口（净买卖压力；单档与累计深度；跨交易所聚合；币/美元切换） | 部分 | 单档深度、币 / 美元有（市场深度）；累计深度（工具条「单档 · 累计」）与净买卖压力条（梯子顶上，当前画出的买卖总量占比）有；跨交易所聚合等后端（市场统计有 ±2.5% 买卖占比条，口径不同） | [#882] | https://openmarket.xyz/blog/qol-updates |
 
 ### 1.6 Order Book Delta（OB Delta）
 

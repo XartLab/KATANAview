@@ -61,6 +61,8 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   above: null,
   below: null,
   best: false,
+  bidLevel: patch.bid ?? null,
+  askLevel: patch.ask ?? null,
   ...patch,
 })
 
@@ -119,6 +121,25 @@ describe('DOM 画法', () => {
     expect([bid.x, bid.w]).toEqual([75, 25])
     // 热力：最大的一档用色阶顶端的颜色。
     expect(asks[1].fill).toBe(rampColor(palette.askRamp, 1))
+  })
+
+  it('累计模式：条长按累计值，热度色仍按这一档自己的量（最大的单档量是色阶顶端）', () => {
+    const { g, rects } = recorder()
+    // 卖单累计 100、130、150，每档自己的量 100、30、20：最长的条（150）颜色不是顶端，最大的单档（100）才是。
+    drawDom(
+      g,
+      [
+        row(2, { ask: 150, askLevel: 20 }),
+        row(1, { ask: 130, askLevel: 30 }),
+        row(0, { ask: 100, askLevel: 100, best: true }),
+      ],
+      columns,
+      { width: 600, height: 60, rowHeight: 20, palette, sensitivity: 50, decimals: 0, font: '12px sans-serif' },
+    )
+    const asks = rects.filter((rect) => rect.x >= 400 && rect.x < 500)
+    expect(asks.map((rect) => rect.w)).toEqual([100, (130 / 150) * 100, (100 / 150) * 100])
+    expect(asks[2]!.fill).toBe(rampColor(palette.askRamp, 1))
+    expect(asks[0]!.fill).not.toBe(rampColor(palette.askRamp, 1))
   })
 
   it('主动买的底条从左往右、主动卖从右往左，20% 不透明度；没数时写「-」', () => {

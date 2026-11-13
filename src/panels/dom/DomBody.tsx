@@ -16,6 +16,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
+import { DomHoverReadout } from './DomHoverReadout'
 import { DomTradeBar } from './DomTradeBar'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { domSummary } from './dom-summary'
@@ -142,6 +143,7 @@ function DomLadder({
     flow: settings.flow === 'count' ? 'count' : 'volume',
     flowDisplay: settings.flowDisplay === 'bar' || settings.flowDisplay === 'number' ? settings.flowDisplay : 'both',
     changeMode: settings.changeMode === 'stacking' || settings.changeMode === 'pulling' ? settings.changeMode : 'both',
+    depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
     format: { abbreviate: settings.abbreviate !== false, digits: Number(settings.digits) },
     centerLine:
       settings.centerLine === true
@@ -217,6 +219,8 @@ function DomLadder({
 
   const layout = layoutDomColumns(columns, 100)
   const code = parseSymbolRef(symbol).code
+  const pressure = status.pressure ?? null
+  const hover = status.hover ?? null
   const centerKey = hotkeyText('dom.center')
   const clearKey = hotkeyText('dom.clearTrades')
   return (
@@ -233,6 +237,30 @@ function DomLadder({
           onKeyDown={onKeyDown}
         >
           <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
+          <div
+            className="kc-dom-pressure"
+            role="img"
+            aria-label={
+              pressure === null ? t`净买卖压力：没有数据` : t`净买卖压力：买 ${pressure}%，卖 ${100 - pressure}%`
+            }
+            title={t({
+              message: '当前画出来的那些档里，买单量合计与卖单量合计各占多少',
+              context: 'tooltip',
+            })}
+          >
+            <span className="kc-dom-pressure-label is-buy">{pressure === null ? t`买 —` : t`买 ${pressure}%`}</span>
+            <span className="kc-dom-pressure-bar" aria-hidden="true">
+              {pressure !== null && (
+                <>
+                  <i className="is-buy" style={{ width: `${pressure}%` }} />
+                  <i className="is-sell" style={{ width: `${100 - pressure}%` }} />
+                </>
+              )}
+            </span>
+            <span className="kc-dom-pressure-label is-sell">
+              {pressure === null ? t`卖 —` : t`卖 ${100 - pressure}%`}
+            </span>
+          </div>
           <div className="kc-dom-head">
             {layout.map((column) => (
               <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
@@ -272,6 +300,7 @@ function DomLadder({
             title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
           >
             {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
+            {hover && <DomHoverReadout hover={hover} />}
           </PaintSurface>
         </div>
       </ContextMenuTrigger>

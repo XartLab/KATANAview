@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Single or cumulative depth in Market depth.** A new \"Single / Cumulative\" switch in the toolbar and settings changes the bid and ask columns: single shows the size at each price, cumulative adds up from the best price outward and draws the bars at the running total, so walls and thin spots in the book are easy to compare."
+time: 2026-11-14T10:00:03Z
