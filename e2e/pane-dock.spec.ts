@@ -52,6 +52,8 @@ async function settled(locator: Locator) {
   return last
 }
 
+const panes = (page: Page) => page.getByRole('region', { name: /（窗格 \d+）/ })
+
 const preview = (page: Page) => page.locator('.kc-drop-preview')
 
 test.beforeEach(async ({ page }) => {
@@ -65,6 +67,7 @@ test('drop-right: 把图表标题拖到自选格子的右边缘：右半出现�
   const chart = pane(page, '图表')
   const watch = pane(page, '自选')
   const watchBefore = await boxOf(watch)
+  const paneCount = await panes(page).count()
 
   await dragTo(page, chart, watch, 0.9, 0.5)
   // 预览块可见，盖在自选格子的右半边（松手后图表会占的位置）
@@ -78,6 +81,8 @@ test('drop-right: 把图表标题拖到自选格子的右边缘：右半出现�
   await page.mouse.up()
   await expect(preview(page)).toHaveCount(0)
   const chartAfter = await settled(chart)
+  // 图表原来的格子空了，被从树里删掉：格子少一个，不是留着一个空格
+  await expect(panes(page)).toHaveCount(paneCount)
   const watchAfter = await settled(watch)
   // 自选格子一分为二：图表紧挨在它右边、一样宽一样高，落在预览块指的位置
   expect(chartAfter.x).toBeGreaterThan(watchAfter.x + watchAfter.width - 1)
@@ -137,6 +142,94 @@ test('threshold: 按住没拖到 4px 不算拖，松手什么都不变', async (
   await expect(page.locator('.kc-drag-ghost')).toHaveCount(0)
   await page.mouse.up()
   expect(await boxOf(chart)).toEqual(before)
+})
+
+test('merge-empties-source: 并成标签后，被拖面板原来的格子被删掉（格子少一个），不留空格', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  const before = await panes(page).count()
+  await dragTo(page, chart, watch, 0.5, 0.5)
+  await page.mouse.up()
+  await expect(chart.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')).toHaveCount(2)
+  await expect(panes(page)).toHaveCount(before - 1)
+})
+
+test('drag-tab: 拖格子底部的标签到本格右边缘：拆成两格，被拖的面板单独在右边', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  await dragTo(page, chart, watch, 0.5, 0.5)
+  await page.mouse.up()
+  const tabs = chart.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
+  await expect(tabs).toHaveCount(2)
+  const count = await panes(page).count()
+  const merged = await settled(chart)
+  const tab = await boxOf(tabs.first())
+
+  await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(tab.x + tab.width / 2 + 6, tab.y + tab.height / 2, { steps: 1 })
+  await page.mouse.move(merged.x + merged.width * 0.92, merged.y + merged.height * 0.4, { steps: 12 })
+  await expect(preview(page)).toHaveAttribute('data-zone', 'right')
+  await page.mouse.up()
+
+  await expect(panes(page)).toHaveCount(count + 1)
+  const left = await settled(chart)
+  const right = await settled(pane(page, '自选'))
+  expect(right.x).toBeGreaterThan(left.x + left.width - 1)
+})
+
+test('two-drops: 连着两次拖放，第二次动画结束后格子落在预览指的位置，没有残留的位移', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  await dragTo(page, chart, watch, 0.9, 0.5)
+  await page.mouse.up()
+  // 第一次的弹簧动画还在跑（弹簧要几百毫秒）就开始第二次
+  await page.waitForTimeout(250)
+  // 弹簧还在收尾，头部在微动：按下没抓住就松手重来（最多三次），抓住了（跟手的标题出现）再往目标拖。
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const from = await grabPoint(chart)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x - 8, from.y, { steps: 2 })
+    if (await page.locator('.kc-drag-ghost').isVisible()) break
+    await page.mouse.up()
+    await page.waitForTimeout(60)
+  }
+  const to = await boxOf(watch)
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+  await expect(preview(page)).toHaveAttribute('data-zone', 'center')
+  const shown = await settled(preview(page))
+  await page.mouse.up()
+  const landed = await settled(chart)
+  for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(landed[key] - shown[key])).toBeLessThan(3)
+  const leftover = await page
+    .locator('[data-pane-id]')
+    .evaluateAll((slots) =>
+      slots.map((slot) => (slot as HTMLElement).style.transform).filter((value) => value !== '' && value !== 'none'),
+    )
+  expect(leftover).toEqual([])
+})
+
+test('no-click-after-drag: 拖完松手不会补一个点击：没切标签', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  await dragTo(page, chart, watch, 0.5, 0.5)
+  await page.mouse.up()
+  const tabs = chart.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'false')
+  const box = await boxOf(tabs.first())
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  // 在没选中的那个标签上按下、拖出 4px 以上按 Esc 取消再松手：算拖过，不算点击，所以不会切过去
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 8, y, { steps: 2 })
+  await expect(page.locator('.kc-drag-ghost')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'false')
 })
 
 test.describe('narrow', () => {
