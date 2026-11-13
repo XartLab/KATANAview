@@ -105,6 +105,48 @@ const midFrame = async (page: Page) => {
   return (await handle.jsonValue()) as { opacity: number; lift: number | null; translate: string }
 }
 
+/**
+ * 逐帧采样（#1861）：在页面里开一个 requestAnimationFrame 采样，采 ms 毫秒，返回每一帧读到的值。先调它、再做动作、再 await 它：
+ * 动作发生在采样中间，断言看到的是动效中途的样子，不是起点与终点。读什么由 kind 定：
+ * attr 一个属性；angle 元素当前的旋转角（度）；width 元素宽；count 匹配元素的个数；dash 笔画的 stroke-dasharray 第一个数（motion 的 pathLength 写在这里）；bgx 背景位置的横向值；
+ * x、y 元素左上角的位置；bgw 背景图尺寸的横向值（百分数，第二批的划线用它）。
+ */
+type SampleSpec =
+  | { kind: 'attr'; selector: string; name: string }
+  | { kind: 'angle' | 'width' | 'count' | 'dash' | 'bgx' | 'x' | 'y' | 'bgw'; selector: string }
+function sample(page: Page, spec: Extract<SampleSpec, { kind: 'attr' }>, ms: number): Promise<string[]>
+function sample(page: Page, spec: Exclude<SampleSpec, { kind: 'attr' }>, ms: number): Promise<number[]>
+function sample(page: Page, spec: SampleSpec, ms: number): Promise<(string | number)[]> {
+  return page.evaluate(
+    ({ spec, ms }) =>
+      new Promise<(string | number)[]>((resolve) => {
+        const out: (string | number)[] = []
+        const start = performance.now()
+        const read = (): string | number => {
+          if (spec.kind === 'count') return document.querySelectorAll(spec.selector).length
+          const el = document.querySelector<SVGElement | HTMLElement>(spec.selector)
+          if (!el) return Number.NaN
+          if (spec.kind === 'attr') return el.getAttribute(spec.name) ?? ''
+          if (spec.kind === 'width') return Math.round(el.getBoundingClientRect().width * 10) / 10
+          if (spec.kind === 'dash') return Number.parseFloat(el.getAttribute('stroke-dasharray') ?? '1')
+          if (spec.kind === 'bgx') return Number.parseFloat(getComputedStyle(el).backgroundPositionX)
+          if (spec.kind === 'bgw') return Number.parseFloat(getComputedStyle(el).backgroundSize)
+          if (spec.kind === 'x') return Math.round(el.getBoundingClientRect().x * 10) / 10
+          if (spec.kind === 'y') return Math.round(el.getBoundingClientRect().y * 10) / 10
+          const matrix = new DOMMatrix(getComputedStyle(el).transform)
+          return Math.round(Math.atan2(matrix.b, matrix.a) * (180 / Math.PI) * 100) / 100
+        }
+        const tick = () => {
+          out.push(read())
+          if (performance.now() - start < ms) requestAnimationFrame(tick)
+          else resolve(out)
+        }
+        tick()
+      }),
+    { spec, ms },
+  )
+}
+
 for (const theme of THEMES) {
   test.describe(`组件文档站 · ${theme}`, () => {
     test('每一页的预览都看得见、有尺寸，每个能点的件都有尺寸，页上没有报错', async ({ page }) => {
@@ -1341,22 +1383,92 @@ for (const theme of THEMES) {
       await expect(area.locator('#gal-dots-orange .k-dot-tile')).toHaveCSS('fill', await token(page, '--signal-orange'))
     })
 
-    test('滚动数字：涨一下旧字往上滚出、整串闪涨色，文本里只有新的整串数字；跌往下滚', async ({ page }) => {
+    test('滚动数字（里程表式）：涨一下转轮上依次经过中间的数字、整串闪涨色，文本里只有新的整串数字；中途取样转轮与新字同步在动', async ({
+      page,
+    }) => {
       await open(page, theme, 'rolling-text')
       const area = section(page, 'rolling-text')
       const roll = area.locator('[data-gallery-price] .k-roll')
       await expect(roll).toHaveText('106,977.4')
       await expect(roll).toHaveCSS('display', 'inline-block')
-      await area.getByRole('button', { name: '涨 8' }).click()
+      // 点涨 8（106,977.4 到 106,985.4）：十位 7 到 8 走一格，个位 7 到 5 往上走八格（8 9 0 1 2 3 4 5）。点击与取样在同一个 evaluate 里：点完马上停在动画 50% 处读转轮与新字的位移。
+      const mid = await page.evaluate(async () => {
+        const hostSelector = '[data-gallery="rolling-text"] [data-gallery-price] .k-roll'
+        const button = [...document.querySelectorAll<HTMLButtonElement>('[data-gallery="rolling-text"] button')].find(
+          (item) => item.textContent === '涨 8',
+        )!
+        button.click()
+        // 每次变化换 key，整个 .k-roll 是新元素，等一帧渲染完再取。
+        await new Promise(requestAnimationFrame)
+        const host = document.querySelector<HTMLElement>(hostSelector)!
+        const slots = [...host.querySelectorAll<HTMLElement>('.k-roll-slot[data-from]')]
+        const ones = slots.at(-1)!
+        const animations = ones.getAnimations({ subtree: true })
+        const wheel = animations.find((a) => (a.effect as KeyframeEffect).pseudoElement === '::before')!
+        const incoming = animations.find(
+          (a) => (a.effect as KeyframeEffect).target === ones.querySelector('.k-roll-in'),
+        )!
+        const total = Number(wheel.effect!.getComputedTiming().duration)
+        for (const a of animations) {
+          a.pause()
+          a.currentTime = total * 0.5
+        }
+        const line = ones.getBoundingClientRect().height
+        const read = (el: Element, pseudo?: string) => new DOMMatrix(getComputedStyle(el, pseudo).transform).f
+        const out = {
+          strips: slots.map((slot) => slot.dataset.strip),
+          steps: slots.map((slot) => slot.style.getPropertyValue('--roll-steps')),
+          durations: slots.map((slot) => getComputedStyle(slot.querySelector('.k-roll-in')!).animationDuration),
+          direction: host.dataset.direction,
+          flash: getComputedStyle(host).animationName,
+          inName: getComputedStyle(ones.querySelector('.k-roll-in')!).animationName,
+          line,
+          wheelY: read(ones, '::before'),
+          charY: read(ones.querySelector('.k-roll-in')!),
+          wheelEnd: incoming.effect !== null,
+          text: host.textContent,
+        }
+        for (const a of animations) a.finish()
+        return out
+      })
+      expect(mid.text).toBe('106,985.4')
+      expect(mid.direction).toBe('up')
+      expect(mid.flash).toBe('k-flash-up')
+      expect(mid.inName).toBe('k-roll-in-up')
+      expect(mid.strips, '十位只经过旧字；个位从 7 往上数到 4，再落到新字 5').toEqual(['7', '7\n8\n9\n0\n1\n2\n3\n4'])
+      expect(mid.steps).toEqual(['1', '8'])
+      // 转得越远用得越久：120ms 加每格 20ms。
+      expect(mid.durations).toEqual(['0.14s', '0.28s'])
+      // 50% 处：转轮往上走了一部分（负），新字还在下面（正）；两者始终相隔八个行高，转轮才是连着的。
+      expect(mid.wheelY).toBeLessThan(-mid.line)
+      expect(mid.wheelY).toBeGreaterThan(-8 * mid.line)
+      expect(mid.charY).toBeGreaterThan(0)
+      expect(mid.charY).toBeLessThan(8 * mid.line)
+      expect(mid.charY - mid.wheelY).toBeCloseTo(8 * mid.line, 0)
+      // 滚完：旧字都不在了，文本不变；DOM 文字里没有转轮上的数字（innerText 只有当前的整串）。
       await expect(roll).toHaveText('106,985.4')
-      await expect(roll).toHaveAttribute('data-direction', 'up')
-      // 改了的那几位带 data-from（旧字画在伪元素里，不进文本）。
-      await expect(roll.locator('.k-roll-slot[data-from]').first()).toHaveAttribute('data-from', /\d/)
-      await expect(roll.locator('.k-roll-slot[data-from]').first()).toHaveCSS('overflow', 'hidden')
-      // 动画：.k-roll[data-direction='up'] 的闪色是 k-flash-up 0.15s；位上的新字是 k-roll-in-up 0.12s（ui.css 494-531）。
-      await expect(roll).toHaveCSS('animation-name', 'k-flash-up')
-      await expect(roll.locator('.k-roll-in').first()).toHaveCSS('animation-name', 'k-roll-in-up')
-      await expect(roll.locator('.k-roll-in').first()).toHaveCSS('animation-duration', '0.12s')
+      await expect.poll(() => roll.evaluate((el) => (el as HTMLElement).innerText)).toBe('106,985.4')
+      // 距上次滚动不到 1 秒：再涨 0.2 直接换字，不带方向、不转。
+      await area.getByRole('button', { name: '涨 0.2' }).click()
+      await expect(roll).toHaveText('106,985.6')
+      await expect(roll).not.toHaveAttribute('data-direction', /.*/)
+      await expect(roll.locator('.k-roll-slot[data-from]')).toHaveCount(0)
+    })
+
+    test('滚动数字：跌往下转，列表从上到下写、旧字在最下，新字从上面落下来', async ({ page }) => {
+      await open(page, theme, 'rolling-text')
+      const area = section(page, 'rolling-text')
+      const roll = area.locator('[data-gallery-price] .k-roll')
+      await area.getByRole('button', { name: '跌 8' }).click()
+      await expect(roll).toHaveText('106,969.4')
+      await expect(roll).toHaveAttribute('data-direction', 'down')
+      // 个位 7 到 9：往下数 6 5 4 3 2 1 0 9 ——八格，从上到下写、旧字 7 在最下。
+      await expect(roll.locator('.k-roll-slot[data-from]').last()).toHaveAttribute('data-from', '7')
+      const strip = (await roll.locator('.k-roll-slot[data-from]').last().getAttribute('data-strip'))!.split('\n')
+      expect(strip.at(-1), '旧字在最下').toBe('7')
+      expect(strip[0]).toBe('0')
+      await expect(roll.locator('.k-roll-in').first()).toHaveCSS('animation-name', 'k-roll-in-down')
+      await expect(roll).toHaveCSS('animation-name', 'k-flash-down')
     })
 
     test('徽标：上标小字，次要文字色，悬停写全称，读屏名是全称；没有徽标什么都不画', async ({ page }) => {
@@ -1619,6 +1731,613 @@ for (const theme of THEMES) {
         .toBe(await token(page, '--signal-orange'))
       await show(page, 'estimate-badge')
       await expect(section(page, 'estimate-badge').getByText('Estimated from bars')).toBeVisible()
+    })
+
+    // —— #1861：学 rare-ui 的交互、本仓库重写的六件。动效用逐帧采样验：点之前在页面里开一个 rAF 采样，点完取回每一帧读到的值，断言中途的样子（不是起点与终点）。
+    test('密钥输入：默认遮住；点眼睛显示，输入框不丢焦点与选区，眼睑中途真的在睁开；再点遮回去；禁用时按钮不可点', async ({
+      page,
+    }) => {
+      await open(page, theme, 'password-input')
+      const area = section(page, 'password-input')
+      const input = area.getByLabel('API 密钥')
+      const toggle = area.getByRole('button', { name: '显示密钥' })
+      await expect(input).toHaveAttribute('type', 'password')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      // 样子照 Input：30 高；眼睛按钮底色透明、字色 ink-3，不是浏览器默认的灰底按钮。
+      expect((await input.boundingBox())?.height).toBe(30)
+      await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(toggle).toHaveCSS('color', await token(page, '--ink-300'))
+      // 选中 2 到 5 位，再点眼睛。
+      await input.focus()
+      await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 5))
+      const lid = sample(
+        page,
+        { kind: 'attr', selector: '[data-gallery="password-input"] [data-slot="password-input-eye"] path', name: 'd' },
+        700,
+      )
+      await toggle.click()
+      await expect(input).toHaveAttribute('type', 'text')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await expect(input).toHaveValue('demo-secret-0123456789')
+      await expect(input).toBeFocused()
+      await expect
+        .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+        .toEqual([2, 5])
+      await expect(area.locator('[data-gallery-visible]')).toHaveText('显示中')
+      const shapes = [...new Set(await lid)]
+      expect(shapes[0], '起点是合上的一条线').toBe('M2 12C6 12 18 12 22 12C18 12 6 12 2 12Z')
+      expect(shapes.at(-1), '终点是睁开的杏仁').toBe('M2 12C6 4 18 4 22 12C18 20 6 20 2 12Z')
+      expect(shapes.length, '中间有过渡帧').toBeGreaterThan(3)
+      await toggle.click()
+      await expect(input).toHaveAttribute('type', 'password')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await expect(area.getByRole('button', { name: '显示', exact: true })).toBeDisabled()
+    })
+
+    test('原地确认：点一下只展开不执行，宽度弹簧撑开，焦点落在取消；Esc、点外面、Tab 走开都取消；点勾才执行', async ({
+      page,
+    }) => {
+      await open(page, theme, 'delete-button')
+      const area = section(page, 'delete-button')
+      const root = area.locator('[data-slot="delete-button"]').first()
+      const trash = area.getByRole('button', { name: '删除工作区' })
+      const confirm = area.getByRole('button', { name: '确认删除' })
+      const count = area.locator('[data-gallery-delete]')
+      await expect(count).toHaveText('删除 0 次 · 取消 0 次')
+      expect((await root.boundingBox())?.width).toBe(30)
+      const widths = sample(
+        page,
+        { kind: 'width', selector: '[data-gallery="delete-button"] [data-slot="delete-button"]' },
+        700,
+      )
+      await trash.click()
+      await expect(trash).toHaveAttribute('aria-expanded', 'true')
+      await expect(confirm).toBeVisible()
+      await expect(area.getByRole('button', { name: '取消' })).toBeFocused()
+      const spread = await widths
+      expect(spread[0]).toBe(30)
+      expect(spread.at(-1)).toBe(86)
+      expect(
+        spread.some((w) => w > 32 && w < 84),
+        '宽度中途在过渡',
+      ).toBe(true)
+      // 点原按钮只是展开：没有执行删除。
+      await expect(count).toHaveText('删除 0 次 · 取消 0 次')
+      // Esc：取消，焦点回到原按钮。
+      await page.keyboard.press('Escape')
+      await expect(count).toHaveText('删除 0 次 · 取消 1 次')
+      await expect(trash).toBeFocused()
+      await expect(confirm).toHaveCount(0)
+      await expect.poll(async () => (await root.boundingBox())?.width).toBe(30)
+      // 点外面：取消。
+      await trash.click()
+      await expect(confirm).toBeVisible()
+      await page.getByRole('heading', { level: 1 }).click()
+      await expect(count).toHaveText('删除 0 次 · 取消 2 次')
+      // Tab 走开：取消。
+      await trash.click()
+      await expect(area.getByRole('button', { name: '取消' })).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(count).toHaveText('删除 0 次 · 取消 3 次')
+      // 点勾：执行一次，按钮上留一个对勾，过一会儿回到待命。
+      await expect(root).toHaveAttribute('data-phase', 'idle')
+      await trash.click()
+      await confirm.click()
+      await expect(count).toHaveText('删除 1 次 · 取消 3 次')
+      await expect(root).toHaveAttribute('data-phase', 'done')
+      await expect(root).toHaveAttribute('data-phase', 'idle')
+    })
+
+    test('提醒铃：数变多铃摆一下再回正，变少、清零不摆；角标 0 时没有，超过上限写「+」，数字滚动；圆点不带数字', async ({
+      page,
+    }) => {
+      await open(page, theme, 'notification-bell')
+      const area = section(page, 'notification-bell')
+      const bells = area.locator('[data-slot="notification-bell"]')
+      const bell = bells.first()
+      const badge = bell.locator('[data-slot="notification-bell-badge"]')
+      const swing = {
+        kind: 'angle',
+        selector: '[data-gallery="notification-bell"] [data-slot="notification-bell-icon"]',
+      } as const
+      await expect(bell).toHaveAccessibleName('提醒，0 条未读')
+      await expect(badge).toHaveCount(0)
+      let run = sample(page, swing, 1100)
+      await area.getByRole('button', { name: '来 1 条' }).click()
+      await expect(badge).toHaveText('1')
+      await expect(bell).toHaveAccessibleName('提醒，1 条未读')
+      const angles = await run
+      expect(Math.max(...angles.map(Math.abs)), '摆出去了').toBeGreaterThan(6)
+      expect(Math.abs(angles.at(-1)!), '摆完回正').toBeLessThan(1)
+      // 来 5 条：数字从 1 滚到 6，中途新旧两个数字同时在。
+      const digits = sample(
+        page,
+        { kind: 'count', selector: '[data-gallery="notification-bell"] [data-slot="notification-bell-text"]' },
+        600,
+      )
+      await area.getByRole('button', { name: '来 5 条' }).click()
+      await expect(badge).toHaveText('6')
+      expect(Math.max(...(await digits)), '滚动中新旧数字同在').toBeGreaterThanOrEqual(2)
+      // 变少：不摆。
+      run = sample(page, swing, 800)
+      await area.getByRole('button', { name: '读 1 条' }).click()
+      await expect(badge).toHaveText('5')
+      expect(Math.max(...(await run).map(Math.abs)), '变少不摆').toBeLessThan(0.5)
+      // 清零：角标收起，不摆。
+      run = sample(page, swing, 800)
+      await area.getByRole('button', { name: '全部已读' }).click()
+      await expect(badge).toHaveCount(0)
+      expect(Math.max(...(await run).map(Math.abs)), '清零不摆').toBeLessThan(0.5)
+      // 超过上限：写「99+」；第二个铃上限 9 写「9+」；圆点没有数字。
+      await area.getByRole('button', { name: '120 条' }).click()
+      await expect(badge).toHaveText('99+')
+      await expect(bells.nth(1).locator('[data-slot="notification-bell-badge"]')).toHaveText('9+')
+      const dot = bells.nth(2).locator('[data-slot="notification-bell-badge"]')
+      await expect(dot).toHaveText('')
+      await expect.poll(async () => (await dot.boundingBox())?.width).toBe(8)
+      await expect(badge).toHaveCSS('background-color', await token(page, '--signal-orange'))
+    })
+
+    test('状态图标：五种各有名字与颜色；进行中的弧在转；换到成功时对勾一笔画出来（中途取样）', async ({ page }) => {
+      await open(page, theme, 'status-icon')
+      const area = section(page, 'status-icon')
+      const tones = {
+        success: '--signal-green',
+        error: '--signal-red',
+        warning: '--signal-amber',
+        info: '--signal-blue',
+        pending: '--ink-300',
+      }
+      for (const [status, variable] of Object.entries(tones)) {
+        const icon = area.getByRole('img', { name: `状态 ${status}` })
+        await expect(icon).toHaveAttribute('data-status', status)
+        await expect(icon).toHaveCSS('color', await token(page, variable))
+        expect((await icon.boundingBox())?.width).toBe(16)
+      }
+      const live = area.locator('[data-gallery-status] [data-slot="status-icon"]')
+      await expect(live).toHaveAttribute('data-status', 'pending')
+      // 进行中：弧在转（角度中途取样）。
+      const turn = await sample(page, { kind: 'angle', selector: '[data-gallery-status] svg g' }, 500)
+      expect(new Set(turn.map((angle) => Math.round(angle))).size, '转动中角度在变').toBeGreaterThan(5)
+      const draw = sample(page, { kind: 'dash', selector: '[data-gallery-status] svg path' }, 900)
+      await area.getByRole('button', { name: '成功' }).click()
+      await expect(live).toHaveAttribute('data-status', 'success')
+      const strokes = (await draw).filter((value) => !Number.isNaN(value))
+      expect(
+        strokes.some((value) => value > 0.05 && value < 0.95),
+        '对勾画到一半',
+      ).toBe(true)
+      expect(strokes.at(-1)).toBeGreaterThan(0.99)
+      await area.getByRole('button', { name: '失败' }).click()
+      await expect(live).toHaveAttribute('data-status', 'error')
+      await expect(live).toHaveCSS('color', await token(page, '--signal-red'))
+      await expect(live.locator('path')).toHaveCount(2)
+    })
+
+    test('行内 AI 状态：进行中文字有流光（在动）、带耗时；换状态时新旧文字同在、宽度弹簧过渡；结束后流光停、耗时收起', async ({
+      page,
+    }) => {
+      await open(page, theme, 'ai-status')
+      const area = section(page, 'ai-status')
+      const row = area.locator('[data-slot="ai-status"]').first()
+      const label = row.locator('[data-slot="ai-status-label"]')
+      await expect(row).toHaveAttribute('role', 'status')
+      await expect(row).toHaveAttribute('data-state', 'thinking')
+      await expect(label).toHaveText('思考中')
+      await expect(label).toHaveCSS('animation-name', 'k-ai-shimmer')
+      await expect(row.locator('[data-slot="ai-status-elapsed"]')).toHaveText(/^\d+s$/)
+      // 流光在动：背景位置随时间变。
+      const positions = await sample(
+        page,
+        { kind: 'bgx', selector: '[data-gallery="ai-status"] [data-slot="ai-status-label"]' },
+        500,
+      )
+      expect(new Set(positions).size, '流光位置在变').toBeGreaterThan(5)
+      // 思考到完成：文字短了，宽度中途在过渡，新旧文字有一帧同在。
+      const widths = sample(
+        page,
+        { kind: 'width', selector: '[data-gallery="ai-status"] [data-slot="ai-status"] > div' },
+        900,
+      )
+      const labels = sample(
+        page,
+        { kind: 'count', selector: '[data-gallery="ai-status"] [data-slot="ai-status"] [data-slot="ai-status-label"]' },
+        900,
+      )
+      await area.getByRole('button', { name: 'done', exact: true }).click()
+      await expect(label.last()).toHaveText('完成')
+      const span = await widths
+      expect(span[0]).toBeGreaterThan(span.at(-1)!)
+      expect(
+        span.some((w) => w < span[0]! - 1 && w > span.at(-1)! + 1),
+        '宽度中途在过渡',
+      ).toBe(true)
+      expect(Math.max(...(await labels)), '新旧文字同在').toBeGreaterThanOrEqual(2)
+      // 结束：旧文字退完只剩一个；没有 data-active、流光停、耗时收起、对勾画满。
+      await expect(label).toHaveCount(1)
+      await expect(row).not.toHaveAttribute('data-active', /.*/)
+      await expect(label).toHaveCSS('animation-name', 'none')
+      await expect(row.locator('[data-slot="ai-status-elapsed"]')).toHaveCount(0)
+      await expect
+        .poll(async () =>
+          (
+            await sample(
+              page,
+              {
+                kind: 'dash',
+                selector: '[data-gallery="ai-status"] [data-slot="ai-status"] [data-glyph="done"] path',
+              },
+              50,
+            )
+          ).at(-1),
+        )
+        .toBeGreaterThan(0.99)
+      // 出错：叉是红的，会抖一下。
+      await area.getByRole('button', { name: 'error', exact: true }).click()
+      await expect(row.locator('[data-glyph="error"] path')).toHaveCSS('animation-name', 'k-ai-shake')
+      await expect(row.locator('[data-slot="ai-status-icon"] > span').last()).toHaveCSS(
+        'color',
+        await token(page, '--signal-red'),
+      )
+      // 检索：带细节。
+      await area.getByRole('button', { name: 'searching', exact: true }).click()
+      await expect(row.locator('[data-slot="ai-status-detail"]')).toHaveText('docs/product/README.md')
+    })
+
+    test('点阵状态球：画布缓冲跟缩放走；待命左右对称、思考不对称且在转、聆听音量大亮得多；颜色是主题的强调色', async ({
+      page,
+    }) => {
+      await open(page, theme, 'matrix-orb')
+      const area = section(page, 'matrix-orb')
+      const orb = area.locator('[data-gallery-orb] canvas')
+      await expect(orb).toHaveAttribute('data-state', 'idle')
+      const ratio = await page.evaluate(() => window.devicePixelRatio)
+      await expect.poll(() => orb.evaluate((el: HTMLCanvasElement) => el.width)).toBe(Math.round(96 * ratio))
+      const read = () =>
+        orb.evaluate((el: HTMLCanvasElement) => {
+          const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+          let left = 0
+          let right = 0
+          let best = 0
+          let rgb = [0, 0, 0]
+          for (let y = 0; y < el.height; y++)
+            for (let x = 0; x < el.width; x++) {
+              const i = (y * el.width + x) * 4
+              const alpha = data[i + 3]!
+              if (x < el.width / 2) left += alpha
+              else right += alpha
+              if (alpha > best) {
+                best = alpha
+                rgb = [data[i]!, data[i + 1]!, data[i + 2]!]
+              }
+            }
+          return { total: left + right, skew: (left - right) / Math.max(1, left + right), rgb, best }
+        })
+      // 待命：画上去了、颜色是主题强调色、左右对称（亮度只跟到圆心的距离有关）。
+      await expect.poll(async () => (await read()).total).toBeGreaterThan(2000)
+      const idle = await read()
+      expect(idle.best).toBe(255)
+      const want = await rgba(page, await token(page, '--signal-orange'))
+      expect(idle.rgb.every((v, i) => Math.abs(v - (want[i] as number)) <= 3)).toBe(true)
+      expect(Math.abs(idle.skew)).toBeLessThan(0.03)
+      // 在动：隔一会儿画面不一样。
+      const before = (await read()).total
+      await expect.poll(async () => (await read()).total).not.toBe(before)
+      // 思考：热点绕圈，左右两侧都偏重过。
+      await area.getByRole('button', { name: 'thinking', exact: true }).click()
+      await expect(orb).toHaveAttribute('data-state', 'thinking')
+      let high = 0
+      let low = 0
+      await expect
+        .poll(
+          async () => {
+            const { skew } = await read()
+            high = Math.max(high, skew)
+            low = Math.min(low, skew)
+            return high > 0.04 && low < -0.04
+          },
+          { timeout: 8000, intervals: [60] },
+        )
+        .toBe(true)
+      // 聆听：音量拉满比压低亮得多（同一个球，只改 level）；透明度之和随缓冲像素数（ratio 的平方）涨，阈值跟着乘。
+      await area.getByRole('button', { name: 'listening', exact: true }).click()
+      await expect(orb).toHaveAttribute('data-state', 'listening')
+      const slider = area.getByRole('slider', { name: '音量' })
+      await slider.focus()
+      await page.keyboard.press('Home')
+      await expect.poll(async () => (await read()).total, { timeout: 4000 }).toBeLessThan(60000 * ratio * ratio)
+      const quiet = (await read()).total
+      await page.keyboard.press('End')
+      await expect.poll(async () => (await read()).total, { timeout: 4000 }).toBeGreaterThan(quiet * 3)
+    })
+
+    // ---- #1861 第二批 ----
+
+    test('步进播放器：播放时当前步的填充随时间变宽，暂停停住、续播不归零，放完变重放、点重放从头来', async ({
+      page,
+    }) => {
+      await open(page, theme, 'step-player')
+      const player = page.locator('[data-gallery-player] [data-slot="step-player"]')
+      const control = player.getByRole('button', { name: '播放' })
+      await expect(player.locator('[data-slot="step-player-step"]')).toHaveCount(3)
+      await control.click()
+      await expect(player).toHaveAttribute('data-playing', 'true')
+      const fill =
+        '[data-gallery-player] [data-slot="step-player-step"][data-state="active"] [data-slot="step-player-fill"]'
+      const run = await sample(page, { kind: 'width', selector: fill }, 300)
+      expect(run.at(-1)!, '填充在变宽').toBeGreaterThan(run[0]! + 3)
+      for (let i = 1; i < run.length; i++) expect(run[i]!).toBeGreaterThanOrEqual(run[i - 1]! - 0.5)
+      await player.getByRole('button', { name: '暂停' }).click()
+      const held = await sample(page, { kind: 'width', selector: fill }, 250)
+      expect(Math.max(...held) - Math.min(...held), '暂停后不再变').toBeLessThan(1)
+      expect(held[0]!, '暂停不归零').toBeGreaterThan(0)
+      await player.getByRole('button', { name: '播放' }).click()
+      await expect(player).toHaveAttribute('data-finished', 'true', { timeout: 6000 })
+      await expect(page.locator('[data-gallery-step]')).toHaveText('第 3 步 · 放完 1 次')
+      await player.getByRole('button', { name: '重放' }).click()
+      await expect(player).toHaveAttribute('data-playing', 'true')
+      await expect(page.locator('[data-gallery-step]')).toHaveText('第 1 步 · 放完 1 次')
+    })
+
+    test('步进播放器：可跳的那条点圆点直接去那一步，命中区至少 44 像素高，带分组读屏名', async ({ page }) => {
+      await open(page, theme, 'step-player')
+      const player = page.locator('[data-gallery-seek] [data-slot="step-player"]')
+      const group = player.getByRole('group')
+      await expect(group).toHaveAttribute('aria-label', '第 1 步，共 3 步')
+      const seek = player.locator('[data-slot="step-player-seek"]')
+      await expect(seek).toHaveCount(3)
+      expect((await seek.nth(1).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await seek.nth(2).click()
+      await expect(group).toHaveAttribute('aria-label', '第 3 步，共 3 步')
+      await expect(seek.nth(2)).toHaveAttribute('aria-current', 'step')
+      await expect(seek.nth(1)).toHaveAccessibleName('第二段')
+    })
+
+    test('主题选择：缩略取调色板的颜色，点一张环用弹簧滑过去，方向键、Home、End 换并移焦点，tab 只停在选中的', async ({
+      page,
+    }) => {
+      await open(page, theme, 'theme-selector')
+      const group = page.locator('[data-gallery-themes] [role="radiogroup"]')
+      const items = group.getByRole('radio')
+      await expect(items).toHaveCount(2)
+      await expect(items.nth(0)).toBeChecked()
+      await expect(items.nth(0).locator('svg rect').first()).toHaveAttribute('fill', '#141311')
+      await expect(items.nth(1).locator('svg rect').first()).toHaveAttribute('fill', '#070707')
+      await expect(items.nth(0)).toHaveAttribute('tabindex', '0')
+      await expect(items.nth(1)).toHaveAttribute('tabindex', '-1')
+      const ring = '[data-gallery-themes] [data-slot="theme-selector-ring"]'
+      const before = (await page.locator(ring).boundingBox())!.x
+      const slide = sample(page, { kind: 'x', selector: ring }, 500)
+      await items.nth(1).click()
+      const xs = await slide
+      await expect(page.locator('output[data-gallery-theme]')).toHaveText('graphite')
+      const target = xs.at(-1)!
+      expect(target).toBeGreaterThan(before + 100)
+      expect(
+        xs.some((x) => x > before + 5 && x < target - 5),
+        '环中途出现在两张之间',
+      ).toBe(true)
+      await items.nth(1).focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(items.nth(0)).toBeChecked()
+      await expect(items.nth(0)).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(items.nth(1), '从头往前绕到末').toBeChecked()
+      await page.keyboard.press('Home')
+      await expect(items.nth(0)).toBeChecked()
+      await page.keyboard.press('End')
+      await expect(items.nth(1)).toBeChecked()
+      const disabled = page.getByRole('radiogroup', { name: '主题（禁用）' }).getByRole('radio').first()
+      await expect(disabled).toBeDisabled()
+    })
+
+    test('代码块：关键字取强调色、蓝色强调的取蓝，高亮行带标记，行号选不中，复制写进剪贴板并换提示再复原', async ({
+      page,
+      context,
+    }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await open(page, theme, 'code-block')
+      const block = page.locator('[data-gallery-code] [data-slot="code-block"]')
+      const keyword = block.locator('[data-token="keyword"]').first()
+      const orange = await page.evaluate(() => {
+        const probe = document.createElement('i')
+        probe.style.color = 'var(--signal-orange)'
+        document.body.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      })
+      await expect(keyword).toHaveCSS('color', orange)
+      const json = page.locator('[data-slot="code-block"][data-language="json"] [data-token="keyword"]').first()
+      const blue = await page.evaluate(() => {
+        const probe = document.createElement('i')
+        probe.style.color = 'var(--signal-blue)'
+        document.body.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      })
+      await expect(json).toHaveCSS('color', blue)
+      const marked = block.locator('[data-line][data-marked]')
+      await expect(marked).toHaveCount(1)
+      await expect(marked).toHaveAttribute('data-line', '4')
+      await expect(block.locator('[data-slot="code-block-gutter"]').first()).toHaveCSS('user-select', 'none')
+      const copy = block.getByRole('button', { name: '复制代码' })
+      await copy.click()
+      await expect(block.getByRole('button', { name: '已复制' })).toBeVisible()
+      const text = await page.evaluate(() => navigator.clipboard.readText())
+      expect(text).toContain('export function lastMean')
+      expect(text.startsWith('\n'), '复制的是去掉首尾空行的原文').toBe(false)
+      await expect(block.getByRole('button', { name: '复制代码' })).toBeVisible({ timeout: 6000 })
+    })
+
+    test('网页检索：点药丸展开来源卡、再点收起；多于三张时最后一格是「还有 N 条」；进度环随结果数补满', async ({
+      page,
+    }) => {
+      await open(page, theme, 'web-search')
+      const area = page.locator('[data-gallery-search] [data-slot="web-search"]')
+      const trigger = area.locator('[data-slot="web-search-trigger"]')
+      // 默认展开：点药丸收起，再点展开。
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      await trigger.click()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      await trigger.click()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      const sources = area.locator('[data-slot="web-search-source"]')
+      await expect(sources.first()).toBeVisible()
+      await expect(area.locator('[data-slot="web-search-more"]')).toContainText('还有 3 条')
+      await area.locator('[data-slot="web-search-more"]').click()
+      await expect(area.locator('[data-slot="web-search-less"]')).toContainText('收起')
+      await expect(sources).toHaveCount(6)
+      await trigger.click()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      // 检索：开始后环在 0.08，来一条补上剩下的 30%（0.3），再来一条 0.51，完成后满并淡出。
+      const section_ = section(page, 'web-search')
+      const ring = '[data-gallery-search] [data-slot="web-search-ring"]'
+      await section_.getByRole('button', { name: '开始检索' }).click()
+      await expect(area).toHaveAttribute('data-status', 'searching')
+      await expect
+        .poll(async () => (await sample(page, { kind: 'dash', selector: ring }, 50)).at(-1)!, { timeout: 4000 })
+        .toBeCloseTo(0.08, 1)
+      await section_.getByRole('button', { name: '来一条结果' }).click()
+      await expect
+        .poll(async () => (await sample(page, { kind: 'dash', selector: ring }, 50)).at(-1)!, { timeout: 4000 })
+        .toBeCloseTo(0.3, 1)
+      await section_.getByRole('button', { name: '来一条结果' }).click()
+      await expect
+        .poll(async () => (await sample(page, { kind: 'dash', selector: ring }, 50)).at(-1)!, { timeout: 4000 })
+        .toBeCloseTo(0.51, 1)
+      await expect(area.locator('[data-slot="web-search-label"]').last()).toHaveText('检索中，已有 2 条')
+      await section_.getByRole('button', { name: '检索完成' }).click()
+      await expect(area).toHaveAttribute('data-status', 'done')
+      await expect(area.locator('[data-slot="web-search-label"]').last()).toHaveText('已检索 2 个站点')
+      await expect
+        .poll(async () => Number(await page.locator(ring).evaluate((el) => getComputedStyle(el).opacity)), {
+          timeout: 4000,
+        })
+        .toBeLessThan(0.05)
+    })
+
+    test('行内引用：悬停停约 300 毫秒才弹预览、离开约 150 毫秒后才收；Tab 聚焦立刻弹', async ({ page }) => {
+      await open(page, theme, 'web-search')
+      const cite = page.locator('[data-gallery-citation] [data-slot="web-search-citation"]').first()
+      const chip = cite.locator('[data-slot="web-search-chip"]')
+      const preview = page.locator('[data-gallery-citation] [data-slot="web-search-preview"]')
+      await expect(preview).toHaveCount(0)
+      const started = Date.now()
+      await chip.hover()
+      await expect(preview).toBeVisible()
+      const waited = Date.now() - started
+      expect(waited, '悬停到弹出至少约 300 毫秒').toBeGreaterThanOrEqual(280)
+      await expect(preview).toContainText('Reuters')
+      await expect(preview).toContainText('央行下调存款准备金率')
+      await page.mouse.move(2, 2)
+      await expect(preview).toHaveCount(0, { timeout: 3000 })
+      await section(page, 'web-search').getByRole('button', { name: '检索完成' }).focus()
+      await page.keyboard.press('Tab')
+      await expect(chip).toBeFocused()
+      await expect(preview).toBeVisible({ timeout: 200 })
+    })
+
+    test('任务清单：点一行对勾一笔画出、文字划线从 0 走到整行、划完沉到最后；再点回原位；读屏有播报；空格也能勾', async ({
+      page,
+    }) => {
+      await open(page, theme, 'task-list')
+      const list = page.locator('[data-gallery-tasks] [data-slot="task-list"]')
+      const row = (id: string) => list.locator(`[data-task-id="${id}"]`)
+      await expect(page.locator('[data-gallery-done]')).toHaveText('已完成 1 项')
+      await expect(row('t4')).toHaveAttribute('aria-checked', 'true')
+      const topBefore = (await row('t1').boundingBox())!.y
+      const check = sample(page, { kind: 'dash', selector: '[data-gallery-tasks] [data-task-id="t1"] path' }, 600)
+      const strike = sample(
+        page,
+        { kind: 'bgw', selector: '[data-gallery-tasks] [data-task-id="t1"] [data-slot="task-list-label"]' },
+        700,
+      )
+      const move = sample(page, { kind: 'y', selector: '[data-gallery-tasks] [data-task-id="t1"]' }, 1100)
+      await row('t1').click()
+      const [c, s, m] = await Promise.all([check, strike, move])
+      expect(Math.min(...c), '对勾从无到满').toBeLessThan(0.3)
+      expect(c.at(-1)).toBeGreaterThan(0.95)
+      expect(
+        s.some((w) => w > 5 && w < 95),
+        '划线中途在 0 到 100 之间',
+      ).toBe(true)
+      expect(s.at(-1)).toBeCloseTo(100, 0)
+      expect(m.at(-1)!, '划完沉到最后一项下面').toBeGreaterThan(topBefore + 60)
+      await expect(row('t1')).toHaveAttribute('aria-checked', 'true')
+      await expect(page.locator('[data-gallery-done]')).toHaveText('已完成 2 项')
+      await expect(list.getByRole('status')).toHaveText('读最近 20 根日线 已完成')
+      // 再点：回原位。
+      await row('t1').click()
+      await expect(list.getByRole('status')).toHaveText('读最近 20 根日线 已重开')
+      await expect.poll(async () => (await row('t1').boundingBox())!.y, { timeout: 4000 }).toBeCloseTo(topBefore, 0)
+      await expect(page.locator('[data-gallery-done]')).toHaveText('已完成 1 项')
+      // 键盘：空格勾上。
+      await row('t3').focus()
+      await page.keyboard.press('Space')
+      await expect(row('t3')).toHaveAttribute('aria-checked', 'true')
+    })
+
+    test('时长选择：点笔三段弹簧分开、数字可输入；上下键加减；超上限夹住；Enter 确认、Esc 放弃；禁用的点不动', async ({
+      page,
+    }) => {
+      await open(page, theme, 'duration-picker')
+      const picker = page.locator('[data-gallery-duration] [data-slot="duration-picker"]')
+      const segments = picker.locator('[data-slot="duration-picker-segment"]')
+      const status = page.locator('[data-gallery-confirmed]')
+      await expect(picker).not.toHaveAttribute('data-editing', /.*/)
+      const rest = (await segments.nth(1).boundingBox())!.x
+      const slide = page.evaluate(
+        () =>
+          new Promise<number[]>((resolve) => {
+            const el = document.querySelector('[data-gallery-duration] [data-slot="duration-picker"]')!
+            const out: number[] = []
+            const start = performance.now()
+            const tick = () => {
+              out.push(Number.parseFloat(getComputedStyle(el).columnGap) || 0)
+              if (performance.now() - start < 500) requestAnimationFrame(tick)
+              else resolve(out)
+            }
+            tick()
+          }),
+      )
+      await picker.getByRole('button', { name: '编辑时长' }).click()
+      const xs = await slide
+      await expect(picker).toHaveAttribute('data-editing', 'true')
+      await expect(status).toHaveText('编辑中')
+      expect(rest).toBeGreaterThan(0)
+      expect(xs[0], '起点没有缝').toBe(0)
+      expect(xs.at(-1)!, '终点 6 像素的缝').toBeCloseTo(6, 0)
+      expect(
+        xs.some((x) => x > 0.3 && x < 5.7),
+        '中途出现在两个位置之间',
+      ).toBe(true)
+      await expect(segments.nth(1)).toHaveCSS(
+        'border-top-left-radius',
+        await segments.nth(0).evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
+      )
+      const hours = picker.getByRole('textbox', { name: '小时' })
+      await expect(hours).toHaveValue('2')
+      await hours.focus()
+      await page.keyboard.press('ArrowUp')
+      await expect(hours).toHaveValue('3')
+      await hours.fill('99')
+      await expect(hours, '超过 24 夹成 24').toHaveValue('24')
+      await page.keyboard.press('Enter')
+      await expect(picker).not.toHaveAttribute('data-editing', /.*/)
+      await expect(status).toHaveText('确认 24 时 30 分')
+      // Esc 放弃：回到编辑前的值。
+      await picker.getByRole('button', { name: '编辑时长' }).click()
+      const minutes = picker.getByRole('textbox', { name: '分钟' })
+      await minutes.focus()
+      await minutes.fill('5')
+      await page.keyboard.press('Escape')
+      await expect(picker).not.toHaveAttribute('data-editing', /.*/)
+      await expect(picker.getByRole('textbox', { name: '分钟' })).toHaveValue('30')
+      // 禁用的：笔点不动。
+      const off = page.locator('[data-slot="duration-picker"][data-disabled]')
+      await expect(off.getByRole('button', { name: '编辑时长' })).toBeDisabled()
     })
   })
 }

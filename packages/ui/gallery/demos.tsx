@@ -4,6 +4,22 @@ import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
 import { DataGridDemo, EmptyStateDemo, EstimateBadgeDemo, ToolbarDemo } from './pages/blocks'
+import {
+  AiStatusDemo,
+  DeleteButtonDemo,
+  MatrixOrbDemo,
+  NotificationBellDemo,
+  PasswordInputDemo,
+  StatusIconDemo,
+} from './pages/rare'
+import {
+  CodeBlockDemo,
+  DurationPickerDemo,
+  StepPlayerDemo,
+  TaskListDemo,
+  ThemeSelectorDemo,
+  WebSearchDemo,
+} from './pages/rare2'
 import { AccordionDemo, TabsDemo } from './pages/layout'
 import { ContextMenuDemo, DialogDemo, DropdownMenuDemo, PopoverDemo, TooltipDemo } from './pages/overlays'
 import {
@@ -50,4 +66,16 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'empty-state': EmptyStateDemo,
   toolbar: ToolbarDemo,
   'estimate-badge': EstimateBadgeDemo,
+  'password-input': PasswordInputDemo,
+  'delete-button': DeleteButtonDemo,
+  'notification-bell': NotificationBellDemo,
+  'status-icon': StatusIconDemo,
+  'ai-status': AiStatusDemo,
+  'matrix-orb': MatrixOrbDemo,
+  'step-player': StepPlayerDemo,
+  'theme-selector': ThemeSelectorDemo,
+  'code-block': CodeBlockDemo,
+  'web-search': WebSearchDemo,
+  'task-list': TaskListDemo,
+  'duration-picker': DurationPickerDemo,
 }
