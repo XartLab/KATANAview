@@ -1249,14 +1249,14 @@ for (const theme of THEMES) {
       await expect(down).toHaveText('-0.50%')
       await expect(quant.getByTestId('quant-arrow-up')).toContainText('\u25B2')
       await expect(quant.getByTestId('quant-arrow-down')).toContainText('\u25BC')
-      expect(await color(quant.getByTestId('quant-pnl-up'))).toBe(before.up)
-      expect(await color(quant.getByTestId('quant-pnl-down'))).toBe(before.down)
+      await expect.poll(() => color(quant.getByTestId('quant-pnl-up'))).toBe(before.up)
+      await expect.poll(() => color(quant.getByTestId('quant-pnl-down'))).toBe(before.down)
       // 红涨绿跌：涨的颜色变成原来跌的，跌的变成原来涨的，件没改。
       await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
       const swapped = await colors()
       expect(swapped.up).toBe(before.down)
       expect(swapped.down).toBe(before.up)
-      expect(await color(quant.getByTestId('quant-pnl-up'))).toBe(before.down)
+      await expect.poll(() => color(quant.getByTestId('quant-pnl-up'))).toBe(before.down)
       // 三类市场的价格写法（A 股 tick 0.01、期货 tick 0.25、加密 8 位）。
       await expect(quant.getByTestId('quant-price-ashare')).toHaveText('1,688.00')
       await expect(quant.getByTestId('quant-price-future')).toHaveText('4,500.25')
