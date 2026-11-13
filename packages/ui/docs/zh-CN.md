@@ -84,6 +84,6 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 - `.github/workflows/pages.yml`：只在镜像仓库里生效（GitHub 不读子目录的 `.github`），push 到 main 时测试、构建并发布到 Pages。
 - `README.md`（英文，对外）、`CONTRIBUTING.md`（英文）、本文件（中文，内部）。
 - token：镜像仓库里 `src/tokens/tokens.css` 只读，改 token 去 KATANAview 的 `design/tokens.json`，再 `node scripts/sync-tokens.mjs`。
-- 镜像仓库没有锁文件：顶层依赖写死版本，间接依赖按当天解析（工作流用 `pnpm install --no-frozen-lockfile`）。
+- `pnpm-lock.yaml` 是本包自己的锁（镜像里 `pnpm install --frozen-lockfile` 读它）：改了 `package.json` 的依赖后，在本目录跑 `pnpm install --lockfile-only --ignore-workspace` 并提交；根目录的 `pnpm lint:ui-lock`（`pnpm test` 里有）查它与 `package.json` 同步。根目录的安装不读它。
 
 在 KATANAview 里改了 `package.json` 的依赖，要与根目录的版本保持一致；根目录的 `pnpm install` 照旧装这个包。
