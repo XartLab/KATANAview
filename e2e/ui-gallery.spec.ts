@@ -1643,6 +1643,43 @@ for (const theme of THEMES) {
       await expect(area.locator('[data-gallery-loaded]')).toBeVisible()
     })
 
+    test('量化：涨跌色读 pnl-up / pnl-down；根上设 data-updown="cn" 互换；方向不只靠颜色；三类市场的价格写法', async ({
+      page,
+    }) => {
+      await open(page, theme, 'change-text')
+      const change = section(page, 'change-text')
+      const up = change.getByTestId('quant-up')
+      const down = change.getByTestId('quant-down')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      // 默认绿涨红跌：算出来的颜色就是 token 的值，两个不一样。
+      await expect.poll(() => color(up)).toBe(await token(page, '--pnl-up'))
+      await expect.poll(() => color(down)).toBe(await token(page, '--pnl-down'))
+      const before = { up: await color(up), down: await color(down) }
+      expect(before.up).not.toBe(before.down)
+      // 零不着色：继承周围的字色，不是涨也不是跌的颜色。
+      const flat = await color(change.getByTestId('quant-flat'))
+      expect(flat).not.toBe(before.up)
+      expect(flat).not.toBe(before.down)
+      // 文字自带符号，箭头是另加的。
+      await expect(up).toHaveText('+1.23%')
+      await expect(down).toHaveText('-0.50%')
+      await expect(change.getByTestId('quant-arrow-up')).toContainText('\u25B2')
+      await expect(change.getByTestId('quant-arrow-down')).toContainText('\u25BC')
+      await show(page, 'pnl-text')
+      const pnl = section(page, 'pnl-text')
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-up'))).toBe(before.up)
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-down'))).toBe(before.down)
+      // 红涨绿跌：涨的颜色变成原来跌的，跌的变成原来涨的，件没改。
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-up'))).toBe(before.down)
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-down'))).toBe(before.up)
+      await show(page, 'quant-format')
+      const format = section(page, 'quant-format')
+      await expect(format.getByTestId('quant-price-ashare')).toHaveText('1,688.00')
+      await expect(format.getByTestId('quant-price-future')).toHaveText('4,500.25')
+      await expect(format.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
+    })
+
     // —— #1861：学 rare-ui 的交互、本仓库重写的六件。动效用逐帧采样验：点之前在页面里开一个 rAF 采样，点完取回每一帧读到的值，断言中途的样子（不是起点与终点）。
     test('密钥输入：默认遮住；点眼睛显示，输入框不丢焦点与选区，眼睑中途真的在睁开；再点遮回去；禁用时按钮不可点', async ({
       page,
@@ -2011,8 +2048,14 @@ for (const theme of THEMES) {
       const items = group.getByRole('radio')
       await expect(items).toHaveCount(2)
       await expect(items.nth(0)).toBeChecked()
-      await expect(items.nth(0).locator('svg rect').first()).toHaveAttribute('fill', '#141311')
-      await expect(items.nth(1).locator('svg rect').first()).toHaveAttribute('fill', '#070707')
+      // 缩略色演示里是自定义属性（var(--demo-console-rail)，预览与设计系统包不写裸色值），算出来的是调色板的颜色。
+      const fillOf = (item: Locator) =>
+        item
+          .locator('svg rect')
+          .first()
+          .evaluate((el) => getComputedStyle(el).fill)
+      await expect.poll(() => fillOf(items.nth(0))).toBe('rgb(20, 19, 17)')
+      await expect.poll(() => fillOf(items.nth(1))).toBe('rgb(7, 7, 7)')
       await expect(items.nth(0)).toHaveAttribute('tabindex', '0')
       await expect(items.nth(1)).toHaveAttribute('tabindex', '-1')
       const ring = '[data-gallery-themes] [data-slot="theme-selector-ring"]'
@@ -2299,5 +2342,8 @@ test('每一页写着属性表、组成，有键盘操作的写键盘', async ({
     await expect(page.getByRole('heading', { name: '属性' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '组成' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '键盘' })).toHaveCount(doc.keys.length > 0 ? 1 : 0)
+    await expect(page.getByRole('heading', { name: '状态', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '不要', exact: true })).toBeVisible()
+    await expect(page.locator('.gal-list li')).toHaveCount(doc.states.length + doc.donts.length)
   }
 })
