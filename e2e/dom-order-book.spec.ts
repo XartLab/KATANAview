@@ -102,7 +102,7 @@ test('悬停距中间价：面板窄的时候读数也整个在梯子里，没�
   expect(placed.x).toBeGreaterThanOrEqual(box.x - 0.5)
   expect(placed.x + placed.width).toBeLessThanOrEqual(box.x + box.width + 0.5)
   // 读数没被截断：文字没溢出读数条。
-  expect(await readout.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await expect.poll(() => readout.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
 test('悬停距中间价：被指着的那一行提亮（画布像素），离开后恢复', async ({ page }) => {
