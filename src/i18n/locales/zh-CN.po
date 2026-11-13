@@ -1683,13 +1683,13 @@ msgid "9 行"
 msgstr "9 行"
 
 #. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.view.ashare"
+#: src/panels/catalog.ts
+msgid "market.scope.cn.name"
 msgstr "A 股"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "market.scope.cn.name"
+#: packages/market/src/catalog.ts
+msgid "market.view.ashare"
 msgstr "A 股"
 
 #: src/connections/dataset-names.ts
@@ -1758,13 +1758,13 @@ msgstr "accounts 里有不合法的账户"
 msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots 里有不合法的快照：{id}"
 
-#: src/shell/ConnectionsDialog.tsx
-msgid "Agent"
-msgstr "Agent"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.agent"
+msgstr "Agent"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "Agent"
 msgstr "Agent"
 
 #: src/ui/AgentMark.tsx
@@ -3082,13 +3082,13 @@ msgstr "事件"
 msgid "execution.risk.badLossThreshold"
 msgstr "亏损阈值要是不小于 0 的十进制数"
 
+#: src/logging/log.ts
+msgid "交易"
+msgstr "交易"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.trades.title"
-msgstr "交易"
-
-#: src/logging/log.ts
-msgid "交易"
 msgstr "交易"
 
 #: src/shell/SymbolSearch.tsx
@@ -3133,15 +3133,15 @@ msgstr "交易库读不出来，不能下单：{reasons}"
 msgid "service.trading.store.unreadable"
 msgstr "交易库读不出来：{detail}"
 
-#. js-lingui-explicit-id
-#: packages/market/src/query.ts
-msgid "market.query.legend.venue"
-msgstr "交易所"
-
 #: src/connections/connection-view.ts
 #: src/shell/SymbolSearch.tsx
 #: src/time/zone.ts
 msgid "交易所"
+msgstr "交易所"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.venue"
 msgstr "交易所"
 
 #. placeholder {0}: cityOf(exchange)
@@ -3318,13 +3318,13 @@ msgstr "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|
 msgid "仓位方向"
 msgstr "仓位方向"
 
+#: src/analysis/tools.ts
+msgid "仓位计算器"
+msgstr "仓位计算器"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.title"
-msgstr "仓位计算器"
-
-#: src/analysis/tools.ts
-msgid "仓位计算器"
 msgstr "仓位计算器"
 
 #: src/shell/NetworkSettingsPage.tsx
@@ -3667,18 +3667,14 @@ msgstr "入场"
 msgid "入场价"
 msgstr "入场价"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.margin.cross"
-msgstr "全仓"
-
 #: src/workspace/proposals.ts
 msgid "全仓"
 msgstr "全仓"
 
-#: src/logging/log.ts
-msgid "全局"
-msgstr "全局"
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.cross"
+msgstr "全仓"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -3688,6 +3684,10 @@ msgstr "全局"
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.global"
+msgstr "全局"
+
+#: src/logging/log.ts
+msgid "全局"
 msgstr "全局"
 
 #: src/shell/hotkey-settings-model.ts
@@ -3703,14 +3703,10 @@ msgstr "全球"
 msgid "全选"
 msgstr "全选"
 
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.category.all"
-msgstr "全部"
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.view.all"
+#: src/analysis/economic-calendar.ts
+#: src/shell/AgentRow.tsx
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "全部"
 msgstr "全部"
 
 #. js-lingui-explicit-id
@@ -3719,10 +3715,14 @@ msgstr "全部"
 msgid "ledger.filter.all"
 msgstr "全部"
 
-#: src/analysis/economic-calendar.ts
-#: src/shell/AgentRow.tsx
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "全部"
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.all"
+msgstr "全部"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.all"
 msgstr "全部"
 
 #. placeholder {0}: toasts.length
@@ -4352,19 +4352,14 @@ msgstr "加面板、改设置 / 品种 / 列 / 图层"
 msgid "动作"
 msgstr "动作"
 
-#. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
-msgid "ledger.fail.badAction"
-msgstr "动作不合法"
-
 #: src/analysis/tools.ts
 msgid "动作不合法"
 msgstr "动作不合法"
 
 #. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.bse.mark"
-msgstr "北"
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.badAction"
+msgstr "动作不合法"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -4373,12 +4368,17 @@ msgstr "北"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
-msgid "market.venue.bse.name"
-msgstr "北交所"
+msgid "market.venue.bse.mark"
+msgstr "北"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.bse.name"
+msgstr "北交所"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.bse.name"
 msgstr "北交所"
 
 #: src/shell/QuickSearch.tsx
@@ -4703,13 +4703,13 @@ msgid "ledger.store.cleared"
 msgstr "台账已清空"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.ledgerLockedShort"
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.oldFormatShort"
 msgstr "台账是旧格式，只读"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/ledger-store.ts
-msgid "ledger.store.oldFormatShort"
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerLockedShort"
 msgstr "台账是旧格式，只读"
 
 #. js-lingui-explicit-id
@@ -4900,13 +4900,13 @@ msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgid "命令"
 msgstr "命令"
 
-#: src/shell/QuickSearch.tsx
-msgid "命令搜索"
-msgstr "命令搜索"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.quickSearch.open.name"
+msgstr "命令搜索"
+
+#: src/shell/QuickSearch.tsx
+msgid "命令搜索"
 msgstr "命令搜索"
 
 #. js-lingui-explicit-id
@@ -5129,9 +5129,9 @@ msgstr "图片"
 msgid "图片：{alt}"
 msgstr "图片：{alt}"
 
-#: src/analysis/views/PlotView.tsx
-#: src/shell/my-stuff.ts
-msgid "图表"
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.chart"
 msgstr "图表"
 
 #. js-lingui-explicit-id
@@ -5139,9 +5139,9 @@ msgstr "图表"
 msgid "panel.chart.title"
 msgstr "图表"
 
-#. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.chart"
+#: src/analysis/views/PlotView.tsx
+#: src/shell/my-stuff.ts
+msgid "图表"
 msgstr "图表"
 
 #: src/shell/my-stuff.ts
@@ -5501,13 +5501,13 @@ msgstr "定时任务出错：{detail}"
 msgid "execution.engine.stateBlocked"
 msgstr "实例{state}，只放行减仓单，这张单会加仓"
 
+#: src/connections/connection.ts
+msgid "实盘"
+msgstr "实盘"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.live"
-msgstr "实盘"
-
-#: src/connections/connection.ts
-msgid "实盘"
 msgstr "实盘"
 
 #. js-lingui-explicit-id
@@ -5561,13 +5561,13 @@ msgid "对话面板的 Agent"
 msgstr "对话面板的 Agent"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.objects.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.objects.name"
 msgstr "对象树"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.chart.objects.name"
+#: src/panels/catalog.ts
+msgid "panel.objects.title"
 msgstr "对象树"
 
 #. js-lingui-explicit-id
@@ -6120,13 +6120,13 @@ msgstr "已连接本机服务"
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 
+#: src/connections/connection.ts
+msgid "币安"
+msgstr "币安"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.name"
-msgstr "币安"
-
-#: src/connections/connection.ts
-msgid "币安"
 msgstr "币安"
 
 #: src/ledger/csv.ts
@@ -6225,13 +6225,13 @@ msgid "市场情绪"
 msgstr "市场情绪"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.dom.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.dom"
 msgstr "市场深度"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.dom"
+#: src/panels/catalog.ts
+msgid "panel.dom.title"
 msgstr "市场深度"
 
 #. js-lingui-explicit-id
@@ -6253,13 +6253,13 @@ msgctxt "tooltip"
 msgid "布局：多图排列"
 msgstr "布局：多图排列"
 
-#: src/shell/MainMenu.tsx
-msgid "帮助"
-msgstr "帮助"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.help.title"
+msgstr "帮助"
+
+#: src/shell/MainMenu.tsx
+msgid "帮助"
 msgstr "帮助"
 
 #: src/workspace/store.ts
@@ -6403,13 +6403,13 @@ msgstr "强势低波动"
 msgid "强势高波动"
 msgstr "强势高波动"
 
+#: src/analysis/tools.ts
+msgid "强弱象限"
+msgstr "强弱象限"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
-msgstr "强弱象限"
-
-#: src/analysis/tools.ts
-msgid "强弱象限"
 msgstr "强弱象限"
 
 #: src/shell/SymbolSearch.tsx
@@ -6672,12 +6672,12 @@ msgstr "打开菜单，存档需恢复"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
-msgid "hotkey.watchlist.contextMenu.name"
+msgid "hotkey.table.contextMenu.name"
 msgstr "打开行菜单"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
-msgid "hotkey.table.contextMenu.name"
+msgid "hotkey.watchlist.contextMenu.name"
 msgstr "打开行菜单"
 
 #: src/shell/quick-search-model.ts
@@ -6757,13 +6757,13 @@ msgstr "持仓模式"
 msgid "指定"
 msgstr "指定"
 
+#: src/connections/agent-trust.ts
+msgid "指数"
+msgstr "指数"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.indices"
-msgstr "指数"
-
-#: src/connections/agent-trust.ts
-msgid "指数"
 msgstr "指数"
 
 #: src/shell/my-stuff.ts
@@ -7003,13 +7003,13 @@ msgstr "搜索面板"
 msgid "execution.cancelAll.done"
 msgstr "撤了 {canceled} 张{kept}"
 
-#: src/shell/MyStuff.tsx
-msgid "撤销"
-msgstr "撤销"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.undo.name"
+msgstr "撤销"
+
+#: src/shell/MyStuff.tsx
+msgid "撤销"
 msgstr "撤销"
 
 #: src/shell/MyStuff.tsx
@@ -7025,26 +7025,26 @@ msgstr "操作被拒绝"
 msgid "收到，你的回答："
 msgstr "收到，你的回答："
 
+#: src/analysis/tools.ts
+msgid "收益与波动"
+msgstr "收益与波动"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.returns-volatility.title"
 msgstr "收益与波动"
 
 #: src/analysis/tools.ts
-msgid "收益与波动"
-msgstr "收益与波动"
-
-#: src/analysis/tools.ts
 msgid "收益从"
 msgstr "收益从"
+
+#: src/analysis/tools.ts
+msgid "收益分布：当前在哪"
+msgstr "收益分布：当前在哪"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
-msgstr "收益分布：当前在哪"
-
-#: src/analysis/tools.ts
-msgid "收益分布：当前在哪"
 msgstr "收益分布：当前在哪"
 
 #: src/analysis/tools.ts
@@ -7377,13 +7377,13 @@ msgstr "新标签"
 msgid "新窗口"
 msgstr "新窗口"
 
+#: src/connections/agent-trust.ts
+msgid "新闻"
+msgstr "新闻"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.news.title"
-msgstr "新闻"
-
-#: src/connections/agent-trust.ts
-msgid "新闻"
 msgstr "新闻"
 
 #: src/shell/AddMenu.tsx
@@ -7434,13 +7434,13 @@ msgstr "日"
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "日亏限额"
 
-#: src/shell/MainMenu.tsx
-msgid "日志"
-msgstr "日志"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.logs.title"
+msgstr "日志"
+
+#: src/shell/MainMenu.tsx
+msgid "日志"
 msgstr "日志"
 
 #. js-lingui-explicit-id
@@ -7996,13 +7996,13 @@ msgid "market.venue.sim.mark"
 msgstr "模"
 
 #. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.sim.name"
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.sim"
 msgstr "模拟"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/journal-filter.ts
-msgid "ledger.source.sim"
+#: packages/market/src/catalog.ts
+msgid "market.venue.sim.name"
 msgstr "模拟"
 
 #: src/connections/alice-sim.ts
@@ -8570,11 +8570,6 @@ msgid "没有这个脚本"
 msgstr "没有这个脚本"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.noAccount"
-msgstr "没有这个账户"
-
-#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.account.notFound"
 msgstr "没有这个账户"
@@ -8582,6 +8577,11 @@ msgstr "没有这个账户"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.noAccount"
+msgstr "没有这个账户"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.noAccount"
 msgstr "没有这个账户"
 
 #. js-lingui-explicit-id
@@ -8613,13 +8613,13 @@ msgid "execution.pending.notFound"
 msgstr "没有这张待确认的订单"
 
 #. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.noOrder"
+#: packages/execution/src/gateway.ts
+msgid "execution.unknown.order"
 msgstr "没有这张订单"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.unknown.order"
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noOrder"
 msgstr "没有这张订单"
 
 #. js-lingui-explicit-id
@@ -8913,13 +8913,13 @@ msgid "点重试 · 10 秒无回应"
 msgstr "点重试 · 10 秒无回应"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.heatmap.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.heatmap"
 msgstr "热力图"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.heatmap"
+#: src/panels/catalog.ts
+msgid "panel.heatmap.title"
 msgstr "热力图"
 
 #. js-lingui-explicit-id
@@ -9341,14 +9341,14 @@ msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动
 msgid "类别"
 msgstr "类别"
 
-#. js-lingui-explicit-id
-#: packages/market/src/query.ts
-msgid "market.query.legend.type"
-msgstr "类型"
-
 #: src/shell/MyStuff.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "类型"
+msgstr "类型"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.type"
 msgstr "类型"
 
 #: src/shell/ConnectionForm.tsx
@@ -9474,13 +9474,13 @@ msgstr "终端"
 msgid "market.category.economy"
 msgstr "经济"
 
+#: src/analysis/economic-calendar.ts
+msgid "经济日历"
+msgstr "经济日历"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.economic-calendar.title"
-msgstr "经济日历"
-
-#: src/analysis/economic-calendar.ts
-msgid "经济日历"
 msgstr "经济日历"
 
 #: src/shell/QuickSearch.tsx
@@ -9743,13 +9743,13 @@ msgid "自定义工具条…"
 msgstr "自定义工具条…"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.watchlist.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.watchlist"
 msgstr "自选"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.watchlist"
+#: src/panels/catalog.ts
+msgid "panel.watchlist.title"
 msgstr "自选"
 
 #: src/connections/agent-permissions.ts
@@ -9784,13 +9784,13 @@ msgstr "自选涨跌与波动散点"
 msgid "自选涨跌对波动的散点"
 msgstr "自选涨跌对波动的散点"
 
+#: src/analysis/tools.ts
+msgid "自选的波动与回撤"
+msgstr "自选的波动与回撤"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
-msgstr "自选的波动与回撤"
-
-#: src/analysis/tools.ts
-msgid "自选的波动与回撤"
 msgstr "自选的波动与回撤"
 
 #: src/analysis/tools.ts
@@ -9917,13 +9917,13 @@ msgid "补录资金流水"
 msgstr "补录资金流水"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.group.tables.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.table"
 msgstr "表格"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.table"
+#: src/panels/catalog.ts
+msgid "panel.group.tables.title"
 msgstr "表格"
 
 #. js-lingui-explicit-id
@@ -9987,26 +9987,26 @@ msgstr "触发时也弹一条系统通知，页面在后台也看得到"
 msgid "触发时写在提示里"
 msgstr "触发时写在提示里"
 
+#: src/shell/SymbolSearch.tsx
+msgid "计价货币"
+msgstr "计价货币"
+
 #. js-lingui-explicit-id
 #: packages/market/src/query.ts
 msgid "market.query.legend.quote"
 msgstr "计价货币"
 
 #: src/shell/SymbolSearch.tsx
-msgid "计价货币"
-msgstr "计价货币"
-
-#: src/shell/SymbolSearch.tsx
 msgid "计价货币：{label}"
 msgstr "计价货币：{label}"
-
-#: src/shell/PendingQueueDialog.tsx
-msgid "订单"
-msgstr "订单"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orders.title"
+msgstr "订单"
+
+#: src/shell/PendingQueueDialog.tsx
+msgid "订单"
 msgstr "订单"
 
 #. js-lingui-explicit-id
@@ -10276,13 +10276,13 @@ msgstr "调试"
 msgid "警告"
 msgstr "警告"
 
+#: src/connections/connection-list.ts
+msgid "账户"
+msgstr "账户"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.accounts.title"
-msgstr "账户"
-
-#: src/connections/connection-list.ts
-msgid "账户"
 msgstr "账户"
 
 #. js-lingui-explicit-id
