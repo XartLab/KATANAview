@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -192,6 +192,7 @@ describe('check：package.json 的 license 与每个包的 LICENSE', () => {
     expect(mit).toContain('MIT License')
     expect(mit).toContain('Copyright (c) 2026 Curry')
     expect(mit).not.toContain('<year>')
+    expect(readFileSync(new URL('../packages/ui/LICENSE', import.meta.url), 'utf8')).toBe(mit)
   })
 
   it('ui 是 MIT 加 MIT 全文，别的包 AGPL 加跟根目录相同的 LICENSE：没有问题', () => {
