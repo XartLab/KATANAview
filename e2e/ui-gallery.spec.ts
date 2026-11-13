@@ -64,7 +64,9 @@ for (const theme of THEMES) {
       // 30 高、圆角取 token（不是浏览器原生按钮的样子：没有灰底、没有 2px 凸边框）。
       expect(Math.round((await button.boundingBox())!.height)).toBe(30)
       await expect(button).toHaveCSS('border-top-width', '1px')
-      await expect(button).toHaveCSS('font-size', '13px')
+      // 字号档 k-text-data（tokens.css：500 12px/16px）。档类被 cn 误删时按钮会退回祖先的 13px/400。
+      await expect(button).toHaveCSS('font-size', '12px')
+      await expect(button).toHaveCSS('font-weight', '500')
       const rest = await bg(button)
       expect(rest).toMatch(/\/ 0\.04\)$|, 0\.04\)$/)
       await button.hover()
@@ -118,8 +120,36 @@ for (const theme of THEMES) {
       await expect(check).toHaveAttribute('aria-checked', 'true')
       await settled(page)
       expect(await bg(check)).not.toBe(checkRest)
-      // 勾是描出来的：勾上后里面有 svg，用的是 kc-draw 动画。
-      await expect(check.locator('svg path')).toHaveCSS('animation-name', 'kc-draw')
+      // 组件卡的样子：勾上后中心一块 6 × 6 的强调色发光方块（LED），框是暗橙边、暗橙底，不是勾。
+      const led = check.locator('[data-slot="checkbox-indicator"]')
+      const ledBox = (await led.boundingBox())!
+      const checkBox = (await check.boundingBox())!
+      expect([Math.round(checkBox.width), Math.round(checkBox.height)]).toEqual([14, 14])
+      expect([Math.round(ledBox.width), Math.round(ledBox.height)]).toEqual([6, 6])
+      expect(Math.abs(ledBox.x + 3 - (checkBox.x + 7))).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(ledBox.y + 3 - (checkBox.y + 7))).toBeLessThanOrEqual(0.5)
+      expect(await bg(led)).toBe(await token(page, '--signal-orange'))
+      const glow = await page.evaluate(() => {
+        const probe = document.createElement('i')
+        probe.style.boxShadow = 'var(--glow-orange)'
+        document.body.append(probe)
+        const shadow = getComputedStyle(probe).boxShadow
+        probe.remove()
+        return shadow
+      })
+      // Tailwind 的 shadow 工具类前面垫着四层透明占位，发光是最后两层。
+      expect((await led.evaluate((el) => getComputedStyle(el).boxShadow)).endsWith(glow)).toBe(true)
+      expect(await check.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+        await page.evaluate(() => {
+          const probe = document.createElement('i')
+          probe.style.borderTop = '1px solid var(--signal-orange-dim)'
+          document.body.append(probe)
+          const color = getComputedStyle(probe).borderTopColor
+          probe.remove()
+          return color
+        }),
+      )
+      await expect(check.locator('svg')).toHaveCount(0)
       await check.click()
       await expect(check).toHaveAttribute('aria-checked', 'false')
       // 键盘空格也能翻。
@@ -131,7 +161,8 @@ for (const theme of THEMES) {
       const thumb = toggle.locator('[data-slot="switch-thumb"]')
       const place = async () => (await thumb.boundingBox())!.x - (await toggle.boundingBox())!.x
       await expect(toggle).toHaveAttribute('aria-checked', 'false')
-      const off = { x: await place(), track: await bg(toggle) }
+      const trackOf = toggle.locator('[data-slot="switch-track"]')
+      const off = { x: await place(), track: await bg(trackOf) }
       await toggle.click()
       await expect(toggle).toHaveAttribute('aria-checked', 'true')
       await settled(page)
@@ -140,10 +171,12 @@ for (const theme of THEMES) {
       const orange = await token(page, '--signal-orange')
       await page.mouse.move(0, 0)
       await settled(page)
-      expect(await bg(toggle)).toBe(orange)
-      expect(await bg(toggle)).not.toBe(off.track)
-      // 轨道可见部分 34 × 18。
-      const track = (await toggle.boundingBox())!
+      expect(await bg(trackOf)).toBe(orange)
+      expect(await bg(trackOf)).not.toBe(off.track)
+      // 外层盒 40 × 28（行高与焦点环按它，#1838 迁移不变），里面可见的轨道 34 × 18。
+      const outer = (await toggle.boundingBox())!
+      const track = (await trackOf.boundingBox())!
+      expect([Math.round(outer.width), Math.round(outer.height)]).toEqual([40, 28])
       expect([Math.round(track.width), Math.round(track.height)]).toEqual([34, 18])
     })
 
@@ -263,6 +296,67 @@ for (const theme of THEMES) {
       expect(await bg(popover)).not.toBe('rgba(0, 0, 0, 0)')
       await page.keyboard.press('Escape')
       await expect(popover).toHaveCount(0)
+    })
+
+    test('字号档：按钮、sm 按钮、页签、提示、菜单行与分组标题、对话框标题都是 token 里的字号与字重', async ({
+      page,
+    }) => {
+      await open(page, theme)
+      const font = async (target: Locator) =>
+        target.evaluate((el) => {
+          const style = getComputedStyle(el)
+          return [style.fontSize, style.fontWeight]
+        })
+      // tokens.css：title 600 15 / body 400 13 / data 500 12 / caption 400 11 / micro 600 10。
+      expect(await font(section(page, 'button').getByRole('button', { name: 'default', exact: true }))).toEqual([
+        '12px',
+        '500',
+      ])
+      expect(await font(section(page, 'button').getByRole('button', { name: 'default sm', exact: true }))).toEqual([
+        '11px',
+        '600',
+      ])
+      // 间距刻度钉在 4px 一格（应用根字号是 13px，Tailwind 默认的 rem 会让 px-2 变 6.5px）。
+      await expect(section(page, 'button').getByRole('button', { name: 'default sm', exact: true })).toHaveCSS(
+        'padding-left',
+        '8px',
+      )
+      expect(await font(section(page, 'button').getByRole('button', { name: 'primary', exact: true }))).toEqual([
+        '12px',
+        '700',
+      ])
+      expect(await font(section(page, 'tabs-accordion').getByRole('tab', { name: '成交额榜', exact: true }))).toEqual([
+        '12px',
+        '500',
+      ])
+      expect(await font(page.locator('[data-slot="tooltip-content"]'))).toEqual(['12px', '400'])
+      const trigger = section(page, 'overlays').getByRole('button', { name: '菜单', exact: true })
+      await trigger.click()
+      expect(await font(page.getByRole('menuitem', { name: '编辑布局' }))).toEqual(['13px', '400'])
+      expect(await font(page.locator('[data-slot="dropdown-menu-label"]'))).toEqual(['10px', '600'])
+      expect(await font(page.locator('[data-slot="dropdown-menu-shortcut"]'))).toEqual(['11px', '500'])
+      await page.keyboard.press('Escape')
+      await section(page, 'overlays').getByRole('button', { name: '对话框', exact: true }).click()
+      expect(await font(page.locator('[data-slot="dialog-title"]'))).toEqual(['15px', '600'])
+    })
+
+    test('子菜单悬停延迟：悬停不到 100ms 不开，超过 100ms 开（Radix 默认）', async ({ page }) => {
+      await open(page, theme)
+      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      const parent = page.locator('[data-slot="dropdown-menu-sub-trigger"]')
+      const box = (await parent.boundingBox())!
+      const sub = page.getByRole('menuitem', { name: '导出为图片' })
+      // 进到「更多」后马上离开（路过）：不开。
+      await page.mouse.move(box.x + 10, box.y + 5)
+      await page.waitForTimeout(40)
+      await page.mouse.move(box.x + 10, box.y - 60)
+      await page.waitForTimeout(250)
+      await expect(sub).toHaveCount(0)
+      // 停住：过 100ms 开。
+      await page.mouse.move(box.x + 10, box.y + 5)
+      await page.waitForTimeout(40)
+      await expect(sub).toHaveCount(0)
+      await expect(sub).toBeVisible({ timeout: 1000 })
     })
 
     test('页签与折叠：点页签换内容，底块滑到它底下；折叠标题点了收起展开', async ({ page }) => {

@@ -31,6 +31,7 @@ import { snappy } from '@katanaview/ui/motion' // 弹簧参数（motion/react �
 ```
 
 `ui.css` 要最后引：Tailwind 的工具类不放进 `@layer`，同样的选择器权重下靠引入次序压过应用里的旧样式。没有 preflight，不改应用已有的基础样式。
+应用里不要用与 Tailwind 工具类同名的类名（`.flex`、`.hidden`、`.border`、`.container` 这类）：工具类不在 `@layer` 里，同名的应用类会被它压住或压住它。
 应用自己的组件想用 Tailwind 类，要在应用的 CSS 里为那些文件加 `@source`（目前没有这种用法）。
 
 ## 添加一个组件
@@ -49,7 +50,7 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 
 ## 展示页
 
-开发服务器与预览服务器上有 `/ui-gallery.html`：每个件的各个状态，Console 与 Graphite 两个主题并排（`?theme=console` 或 `?theme=graphite` 只看一个）。正式构建里没有。
+开发服务器（`pnpm dev:all`）与 e2e 测试台上有 `/ui-gallery.html`（根目录的 `vp preview` 没有）：每个件的各个状态，Console 与 Graphite 两个主题并排（`?theme=console` 或 `?theme=graphite` 只看一个）。正式构建里没有。
 悬停、按下、键盘焦点没法静态摆出来，用鼠标和 Tab 键去碰页上的件，`e2e/ui-gallery.spec.ts` 量它们的计算样式。
 
 ## 测试

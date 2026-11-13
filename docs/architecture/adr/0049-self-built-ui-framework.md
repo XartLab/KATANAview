@@ -19,7 +19,14 @@
    Tailwind 的 `outline-none` 会写 `--tw-outline-style: none` 弄坏后面的 `outline-2`，所以焦点环用 `outline-0` 打底（`lib/focus.ts`）。
 6. **动效一份。** 关键帧与 `data-state` 动效在 `theme/motion.css`，缓动与时长取 `--ease-*`、`--dur-*`；不跟 `prefers-reduced-motion`（用户 2026-10 定）。
 7. **文案不写进包。** 组件需要的文字由调用方传（如 Dialog 的 `closeLabel`），包里没有中文；展示页的演示文案可以有，lint 单独豁免。
-8. **展示页。** `packages/ui/gallery`：每个件的各个状态 × Console 与 Graphite，开发服务器与预览服务器的 `/ui-gallery.html`，正式构建没有。
+8. **展示页。** `packages/ui/gallery`：每个件的各个状态 × Console 与 Graphite，`/ui-gallery.html`。只有开发服务器（`scripts/ui-gallery-plugin.ts`）和 e2e 测试台（开发与打包预览）有；根目录的 `vp preview` 没有，正式构建里也没有。
+9. **字号档类是 `font` 简写。** `cn` 里 `k-text-*` 盖掉它前面的字号、字重、行高、字距；档类之后写的 `leading-*`、`font-*` 是微调，不删档类，只有档类之后又写 `text-sm` 这样的字号才让档类整个让位（`lib/cn.ts`，单测守着）。
+10. **勾选照组件卡。** 14px 凹陷方框，选中后中心 6px 强调色发光方块（LED），框换暗橙边、暗橙底（`design/katana-console/project/components/Controls/README.md`）；数值沿用 #1777 之前的皮肤，颜色取 token。
+11. **开关的布局盒不变。** 外层盒 40 × 28（`--target-min`），可见轨道 34 × 18 画在里面，行高、右对齐位置、焦点环都不因迁移而变。
+12. **推翻 2026-10-26 的一部分。** 当天定的「还没有组件卡的操作基础件暂时照 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影）」（`AGENTS.md`「产品底线」）：
+    - 推翻的：这九个件（button、checkbox、switch、tooltip、popover、dialog、dropdown-menu、tabs、accordion）不再是「各处手写 CSS + Base UI 行为」，改成本包的 Radix 底座 + shadcn 起步代码 + Tailwind 类，样式落在本包的 token 与主题上；外观权威从「OpenMarket 实测」换成「组件卡优先，没有卡才照 OpenMarket」，所以勾选回到组件卡的 LED 方块，而不是 OpenMarket 的勾。
+    - 保留的：没有组件卡的尺寸、圆角、透明度层级、阴影仍以 OpenMarket 实测为起点（按钮 30 高、菜单行 30 高、对话框 560 宽等），只是改写成 token 与 Tailwind 类。
+    - 没动的：本包还没有的件（输入框、数字框、下拉选择、分段、工具条）仍按 2026-10-26 的规矩；`AGENTS.md` 里那一句的措辞等这些件都迁完再改。
 
 ## 取舍
 
