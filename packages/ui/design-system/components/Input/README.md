@@ -21,6 +21,17 @@
 | `size` | `'default' \| 'sm'` | `'default'` | 同 Input。 |
 | `multiline` | `boolean` | `false` | 多行：高度由内容定。 |
 
+## States
+
+- 默认、有值、禁用。
+- aria-invalid 时边框变危险色。
+- 焦点：边框提亮（focus-ring）。
+
+## Don't
+
+- 不要不带 label 就放出去。
+- 不要在占位符里放必须读的信息。
+
 ## Composition
 
 ```

@@ -28,6 +28,10 @@ export type DocPage = {
   /** 这一页覆盖的 `@katanaview/ui` 出口名（量化组的页是 `@katanaview/ui/quant` 的出口）（部件、变体函数、类名常量、钩子）。registry.test.ts 要求：出口与页一一对应。 */
   exports: readonly string[]
   props: readonly PropTable[]
+  /** 状态：每个状态一句，何时出现、长什么样（设计系统包的 README 与文档站都读它）。 */
+  states: readonly string[]
+  /** 不要怎么用：每条一句。 */
+  donts: readonly string[]
   /** 组成：由哪几个导出的部件拼出来，缩进表示嵌套。 */
   composition: string
   /** 键盘：[键, 做什么]；没有键盘交互的件留空。 */
@@ -35,7 +39,7 @@ export type DocPage = {
 }
 
 /** 不是组件的出口：样式合并与焦点环的类名工具，不单独成页。 */
-export const NON_COMPONENT_EXPORTS: readonly string[] = ['cn', 'focusRing', 'focusRingInset']
+export const NON_COMPONENT_EXPORTS: readonly string[] = ['cn', 'focusRing', 'focusRingInset', 'InlineOverlays']
 
 const RADIX = (name: string) => `其余属性透传给 Radix ${name}。`
 
@@ -81,6 +85,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '默认：4% 白底 8% 白边，悬停提亮，按下缩到 0.97。',
+      '禁用：45% 不透明度，不响应指针。',
+      '焦点：键盘 Tab 到时画 focus-ring 的外框。',
+    ],
+    donts: ['不要在一个区域放两个主要按钮。', '图标按钮必须带 aria-label。', '不要用颜色以外没有字的危险按钮。'],
     composition: 'Button',
     keys: [
       ['Tab', '聚焦，焦点环 2px'],
@@ -116,13 +126,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['默认、有值、禁用。', 'aria-invalid 时边框变危险色。', '焦点：边框提亮（focus-ring）。'],
+    donts: ['不要不带 label 就放出去。', '不要在占位符里放必须读的信息。'],
     composition: 'Input',
     keys: [['Tab', '聚焦；聚焦时边框提亮']],
   },
   {
     id: 'select',
     group: 'forms',
-    cardHeight: 62,
+    cardHeight: 234,
     title: 'Select 下拉',
     summary: '单选下拉：触发器 30 高，列表贴在触发器下面（不盖住当前项），当前项加粗。',
     exports: [
@@ -171,6 +183,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['默认、已选、未选（占位）、禁用。', '展开：列表项左侧留一列放勾；当前项加粗。'],
+    donts: ['不要把可以直接点的两三个选项藏进下拉。'],
     composition: 'Select\n  SelectTrigger\n    SelectValue\n    SelectArrow\n  SelectContent\n    SelectItem',
     keys: [
       ['Enter / Space / ↓', '在触发器上打开列表'],
@@ -210,6 +224,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '一个都没选：写 empty。',
+      '已选若干：按选项的顺序写名字，separator 隔开。',
+      '点一项只切这一项，列表不收。',
+    ],
+    donts: ['不要在包里写死分隔符与空态文案，由调用方传。'],
     composition: 'MultiSelect（内部：Popover + PopoverTrigger + PopoverContent，列表项为 role=option）',
     keys: [
       ['Enter / Space / ↓', '在触发器上打开；焦点落在第一个已选项'],
@@ -240,6 +260,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['未勾、已勾、禁用、禁用已勾、错误（aria-invalid）。'],
+    donts: ['不要让勾选框单独承载状态而不带文字。'],
     composition: 'Checkbox',
     keys: [
       ['Tab', '聚焦'],
@@ -265,6 +287,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['关、开、禁用关、禁用开。'],
+    donts: ['不要用开关做「提交」这类一次性动作。'],
     composition: 'Switch',
     keys: [
       ['Tab', '聚焦'],
@@ -304,6 +328,8 @@ export const PAGES: readonly DocPage[] = [
       },
       { part: 'toggleGroupVariants / toggleItemVariants', note: '外壳与按钮的类名函数。', rows: [] },
     ],
+    states: ['选中、未选、禁用项。', '键盘 Tab 到每个按钮，Space 或 Enter 选中。'],
+    donts: ['超过五项换 Select。'],
     composition: 'ToggleGroup\n  ToggleGroupItem',
     keys: [
       ['Tab', '每个按钮都是停靠点（不是方向键走的一组）'],
@@ -339,6 +365,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['单值、区间、禁用。', '键盘 ← → 走一格。'],
+    donts: ['滑钮必须有 thumbLabels。'],
     composition: 'Slider',
     keys: [
       ['← →', '走一个步进'],
@@ -349,7 +377,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'tooltip',
     group: 'overlays',
-    cardHeight: 60,
+    cardHeight: 152,
     title: 'Tooltip 提示',
     summary: '悬停或聚焦时出现的短说明，从触发处轻升；默认没有延迟。',
     exports: ['Tooltip', 'TooltipContent', 'TooltipProvider', 'TooltipTrigger', 'tooltipContentClass'],
@@ -372,6 +400,8 @@ export const PAGES: readonly DocPage[] = [
       },
       { part: 'tooltipContentClass', note: '提示的皮肤类名，应用里自己定位的提示（图表悬停）借它长一个样。', rows: [] },
     ],
+    states: ['触发器静止；悬停或聚焦后浮出提示（默认没有延迟）。'],
+    donts: ['提示里不放可点的东西，要放用 Popover。', '重要的信息不要只放在提示里。'],
     composition: 'TooltipProvider\n  Tooltip\n    TooltipTrigger\n    TooltipContent',
     keys: [
       ['Tab', '聚焦触发器时出现'],
@@ -381,7 +411,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'popover',
     group: 'overlays',
-    cardHeight: 62,
+    cardHeight: 234,
     title: 'Popover 弹层',
     summary:
       '点触发器打开的一块浮层，跟菜单同一块材质；三种皮肤：panel（带内边的面板）、menu（菜单容器）、bare（只给定位）。',
@@ -426,6 +456,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['收起；打开后焦点落进去，Esc 收起并还回焦点。', '三种皮肤：panel、menu、bare。'],
+    donts: ['不要在弹层里再开弹层。'],
     composition:
       'Popover\n  PopoverTrigger\n  PopoverContent\n    PopoverHeader\n      PopoverTitle\n      PopoverDescription\n    PopoverClose',
     keys: [
@@ -437,7 +469,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dialog',
     group: 'overlays',
-    cardHeight: 62,
+    cardHeight: 334,
     title: 'Dialog 对话框',
     summary: '模态对话框，560 宽，从下方升起。由代码打开（没有触发器）的对话框，关闭后焦点回到打开前的元素。',
     exports: [
@@ -490,6 +522,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['收起；打开后焦点圈在对话框里，Esc 关闭并还回焦点。'],
+    donts: ['不要用对话框放不重要的通知。', '对话框必须有标题。'],
     composition:
       'Dialog\n  DialogTrigger\n  DialogContent\n    DialogHeader\n      DialogTitle\n    DialogBody\n      DialogDescription\n    DialogFooter\n      DialogClose',
     keys: [
@@ -500,7 +534,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dropdown-menu',
     group: 'overlays',
-    cardHeight: 62,
+    cardHeight: 314,
     title: 'DropdownMenu 下拉菜单',
     summary: '点触发器打开的菜单：普通项、勾选项、单选项、分组标题、分隔线、快捷键提示，二级菜单最多一层。',
     exports: [
@@ -569,6 +603,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['行：默认、悬停、禁用、危险。', '勾选行左侧占一列放勾。'],
+    donts: ['菜单项不超过一屏，更长的换命令面板。'],
     composition:
       'DropdownMenu\n  DropdownMenuTrigger\n  DropdownMenuContent\n    DropdownMenuLabel\n    DropdownMenuItem（含 DropdownMenuShortcut）\n    DropdownMenuSeparator\n    DropdownMenuCheckboxItem\n    DropdownMenuRadioGroup\n      DropdownMenuRadioItem\n    DropdownMenuSub\n      DropdownMenuSubTrigger\n      DropdownMenuSubContent',
     keys: [
@@ -583,7 +619,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'context-menu',
     group: 'overlays',
-    cardHeight: 90,
+    cardHeight: 322,
     title: 'ContextMenu 右键菜单',
     summary: '在区域上右键打开，行与皮肤同下拉菜单；Esc 只关最里面一层。',
     exports: [
@@ -619,6 +655,8 @@ export const PAGES: readonly DocPage[] = [
       },
       { part: '其余部件', note: '与 DropdownMenu 的同名部件一一对应，属性也相同。', rows: [] },
     ],
+    states: ['行：默认、悬停、禁用、危险。', '勾选行左侧占一列放勾。'],
+    donts: ['菜单项不超过一屏，更长的换命令面板。', '常用动作也要有按钮入口，不只放在右键里。'],
     composition:
       'ContextMenu\n  ContextMenuTrigger\n  ContextMenuContent\n    ContextMenuLabel\n    ContextMenuItem（含 ContextMenuShortcut）\n    ContextMenuSeparator\n    ContextMenuCheckboxItem\n    ContextMenuSub\n      ContextMenuSubTrigger\n      ContextMenuSubContent',
     keys: [
@@ -675,6 +713,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [{ name: 'value', type: 'string', desc: '对应 TabsTrigger 的 value。' }],
       },
     ],
+    states: ['选中、未选、禁用页签。', '默认与 line 两种样式。'],
+    donts: ['页签名保持短，一行放得下。'],
     composition: 'Tabs\n  TabsList\n    TabsTrigger\n  TabsContent',
     keys: [
       ['← →', '在页签间走并选中'],
@@ -710,6 +750,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['展开、收起。', '键盘 ↑ ↓ 在标题间走，Enter 或 Space 展开。'],
+    donts: ['不要把用户必须读的内容收起来。'],
     composition: 'Accordion\n  AccordionItem\n    AccordionTrigger\n    AccordionContent',
     keys: [
       ['Enter / Space', '展开或收起'],
@@ -756,6 +798,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['熄灭（默认）、on、ok、warn、danger；联动组按组色。', '空心、小号两种形态；无文字的灯必须带读屏名。'],
+    donts: ['不要拿它当装饰：只表达真实状态。', '不要单靠颜色说话，旁边要有文字或读屏名。'],
     composition: 'Led',
     keys: [],
   },
@@ -784,6 +828,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '有值：标签在上、数字在中、小字在下。',
+      '没有数据：数字位置写「—」，不写 0。',
+      '色调：up、down、accent、warn，或不着色。',
+    ],
+    donts: ['不要在没有数据时写 0。', '不要在件里写死币种与位数，由调用方传。'],
     composition: 'Lcd',
     keys: [],
   },
@@ -809,6 +859,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['静态纹理：4px 实、2px 空；颜色默认取中性，可传 token。'],
+    donts: ['不要用它代替需要读数的实色块；它只给面（回撤面等）。'],
     composition: 'svg\n  defs\n    DotMatrix\n  rect (fill="url(#id)")',
     keys: [],
   },
@@ -839,6 +891,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['值没变：静止。', '值变了：变了的那几位滚动，涨往上、跌往下，整串闪一下涨色或跌色。'],
+    donts: ['值没变时不要滚；价格、盈亏的变化只用它给的一次闪，不再加别的动效。'],
     composition: 'RollingText',
     keys: [],
   },
@@ -862,6 +916,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['次要文字色的上标小字；悬停写全称。'],
+    donts: ['不要用它放必须读的信息：它在品种名旁边，是次要的。'],
     composition: 'BadgeGroup',
     keys: [],
   },
@@ -882,6 +938,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['一个组合画成一串小方块；单键与多键。'],
+    donts: ['不要把快捷键写成普通文字加方括号。'],
     composition: 'Kbd',
     keys: [],
   },
@@ -915,6 +973,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['默认、聚焦、悬停、禁用、错误。', '可带单位后缀；打字、方向键、按住左右拖都能改值。'],
+    donts: ['不要加 −/+ 按钮：这个框没有。', '单位、小数位由调用方传，件里不猜。'],
     composition: 'NumberInput\n  input[role=spinbutton]\n  span.k-unit（有 unit 时）',
     keys: [
       ['↑ ↓', '按步长加减；Shift 十档，Alt 精调'],
@@ -952,6 +1012,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['默认、聚焦、错误（日期或时间不合法）。', '日期框右边的日历按钮打开日历。'],
+    donts: ['不要依赖浏览器语言的日期格式：这个件不随它变。'],
     composition: 'DateTimeInput\n  DateField（年 月 日各一段）\n  Popover\n    Calendar\n  TimeField（时 分 [秒]）',
     keys: [
       ['0–9', '在当前段打字，满了跳到下一段'],
@@ -1011,6 +1073,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '500ms 内：什么也不画。',
+      '超过 500ms：点阵骨架；2s：说「仍在加载」；10s：琥珀条加重试。',
+      '数据到了：骨架出过的内容用 2px 模糊揭示，没出过的直接出现。',
+    ],
+    donts: ['不要脉冲、不要转圈。', '表头与外框已知时保留，骨架只占内容区。'],
     composition: 'Loading\n  LoadingWait（计时）\n    LoadingView\n      Led\n      Button（重试）\n      Skeleton',
     keys: [['Tab', '10 秒后的重试按钮可聚焦；Enter / Space 触发']],
   },
@@ -1033,6 +1101,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '涨：带 + 号，颜色取 pnl-up；跌：带 - 号，颜色取 pnl-down。',
+      '平：舍入到 digits 位后是 0 就不带号、不着色，继承周围的字色。',
+      '根元素设 data-updown="cn" 时 pnl-up 与 pnl-down 互换（红涨绿跌），件不用改。',
+    ],
+    donts: ['不要自己写 is-up、is-down 类去着色。', '不要把已经乘过 100 的值再乘一次。', '没有行情时不要传 0，写 — 。'],
     composition: 'ChangeText（内部：ToneText）',
     keys: [],
   },
@@ -1063,6 +1137,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['盈：pnl-up；亏：pnl-down；零或没有值：不着色。', '亏损额写成正数时传 tone="down"。'],
+    donts: ['不要在件里拼币种与位数，由调用方传。', '不要用颜色以外没有符号或箭头的写法表达盈亏。'],
     composition: 'PnlText（内部：ToneText）',
     keys: [],
   },
@@ -1114,6 +1190,11 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: [
+      'formatPrice：定了小数位就恒写这么多位；不是有限数写 —。',
+      'formatPercentChange 与 toneOf 先舍入再定符号与方向：舍入成 0 的小负数是「平」。',
+    ],
+    donts: ['不要在格式化函数里猜品种的精度，由调用方传 precision 或 tick。', '不要自己拼千分位。'],
     composition:
       'formatPrice\n  decimalsOfTick\nformatPercentChange\ntoneOf\nformatQuantity\n  formatCount\nformatCompact\n  compactParts',
     keys: [],

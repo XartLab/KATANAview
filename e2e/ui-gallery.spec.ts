@@ -1616,5 +1616,8 @@ test('每一页写着属性表、组成，有键盘操作的写键盘', async ({
     await expect(page.getByRole('heading', { name: '属性' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '组成' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '键盘' })).toHaveCount(doc.keys.length > 0 ? 1 : 0)
+    await expect(page.getByRole('heading', { name: '状态', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '不要', exact: true })).toBeVisible()
+    await expect(page.locator('.gal-list li')).toHaveCount(doc.states.length + doc.donts.length)
   }
 })

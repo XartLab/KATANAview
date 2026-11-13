@@ -2954,6 +2954,22 @@
   user-select: none;
 }
 
+/* 设计系统包预览里浮层「打开的样子」：内容不进 Portal（InlineOverlays），原地渲染。
+   transform 让这个盒子成为 position:fixed 后代的参照（对话框的遮罩与居中落在盒子里）；
+   Radix 的定位外壳在服务端渲染时是 fixed 加移出屏幕的 transform，这里改回文档流，摆在触发器下面。 */
+.ds-open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  transform: translateZ(0);
+}
+.ds-open [data-radix-popper-content-wrapper] {
+  position: static !important;
+  transform: none !important;
+}
+
 /* 组件里白色、黑色的透明度层：ui.css 的类里原来是裸色值，这里提成变量（值不变），换主题时从这里改。 */
 :root {
   --ds-c-1o9zdt: color-mix(in srgb,var(--signal-red) 30%,transparent);
@@ -2984,7 +3000,10 @@
   --radix-collapsible-content-width: initial;
   --radix-popover-content-available-height: initial;
   --radix-popover-trigger-width: initial;
+  --radix-popper-anchor-height: initial;
+  --radix-popper-anchor-width: initial;
   --radix-popper-available-height: initial;
+  --radix-popper-available-width: initial;
   --radix-popper-transform-origin: initial;
   --radix-select-content-available-height: initial;
   --radix-select-content-transform-origin: initial;

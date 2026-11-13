@@ -4,6 +4,7 @@
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { cn } from '../lib/cn'
+import { OverlayPortal } from '../lib/overlay'
 import { menuContainerClass } from './menu-parts'
 
 // 弹层：跟菜单同一块材质（OpenMarket tb-interval-dropdown：圆角 overlay · 7% 白边 · 0 16 48 + 0 2 8 阴影）。三种皮肤，variant 选：
@@ -37,7 +38,7 @@ function PopoverContent({
   ...props
 }: ComponentProps<typeof PopoverPrimitive.Content> & { variant?: keyof typeof skin }) {
   return (
-    <PopoverPrimitive.Portal>
+    <OverlayPortal portal={PopoverPrimitive.Portal}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         data-variant={variant}
@@ -46,7 +47,7 @@ function PopoverContent({
         className={cn(skin[variant], className)}
         {...props}
       />
-    </PopoverPrimitive.Portal>
+    </OverlayPortal>
   )
 }
 

@@ -20,6 +20,15 @@
 | `locale` | `string` | — | 给 react-aria 的语言：zh-CN 或 en-CA，都是年-月-日的顺序。 |
 | `autoFocus / className` | `boolean / string` | — | 照原生。 |
 
+## States
+
+- 默认、聚焦、错误（日期或时间不合法）。
+- 日期框右边的日历按钮打开日历。
+
+## Don't
+
+- 不要依赖浏览器语言的日期格式：这个件不随它变。
+
 ## Composition
 
 ```

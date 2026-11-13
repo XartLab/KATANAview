@@ -17,6 +17,16 @@
 | `width` | `number` | — | 触发器宽度（px）。 |
 | `triggerClassName / contentClassName` | `string` | — | 应用里的样式与测试按这两个类找触发器与弹层。 |
 
+## States
+
+- 一个都没选：写 empty。
+- 已选若干：按选项的顺序写名字，separator 隔开。
+- 点一项只切这一项，列表不收。
+
+## Don't
+
+- 不要在包里写死分隔符与空态文案，由调用方传。
+
 ## Composition
 
 ```

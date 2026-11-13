@@ -13,6 +13,14 @@
 | `parts` | `readonly string[]` | — | 每一块上的字。 |
 | `label` | `string` | — | 读屏读的整串（必填）。 |
 
+## States
+
+- 一个组合画成一串小方块；单键与多键。
+
+## Don't
+
+- 不要把快捷键写成普通文字加方括号。
+
 ## Composition
 
 ```

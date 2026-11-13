@@ -5,6 +5,7 @@ import { XIcon } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useRef, type ComponentProps } from 'react'
 import { cn } from '../lib/cn'
+import { OverlayPortal } from '../lib/overlay'
 import { Button } from './button'
 
 // 对话框：照 OpenMarket 高级设置。宽 560（窄屏留 12 边）· 圆角 14 · 9% 白边 · 0 2 4 + 0 24 70 阴影；
@@ -57,7 +58,7 @@ function DialogContent({
   // 所以挂载时记下打开前拿着焦点的元素，关闭时还给它（调用方的 onCloseAutoFocus 先走，它 preventDefault 就不管）。
   const opener = useRef<HTMLElement | null>(null)
   return (
-    <DialogPortal>
+    <OverlayPortal portal={DialogPrimitive.Portal}>
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
@@ -96,7 +97,7 @@ function DialogContent({
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>
-    </DialogPortal>
+    </OverlayPortal>
   )
 }
 

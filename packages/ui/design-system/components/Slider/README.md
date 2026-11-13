@@ -17,6 +17,15 @@
 | `thumbLabels` | `readonly string[]` | — | 每个把手的读屏名字（名字只放在真正的 slider 上）。 |
 | `disabled` | `boolean` | — | 灰掉，不能拖。 |
 
+## States
+
+- 单值、区间、禁用。
+- 键盘 ← → 走一格。
+
+## Don't
+
+- 滑钮必须有 thumbLabels。
+
 ## Composition
 
 ```

@@ -28,6 +28,15 @@
 
 外壳与按钮的类名函数。
 
+## States
+
+- 选中、未选、禁用项。
+- 键盘 Tab 到每个按钮，Space 或 Enter 选中。
+
+## Don't
+
+- 超过五项换 Select。
+
 ## Composition
 
 ```
