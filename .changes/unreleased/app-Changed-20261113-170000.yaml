@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Every slider feels like a real control.** Sliders everywhere (drawing settings, sound volume, chart opacity and more) now have a recessed groove with a dotted orange fill and a glowing round handle. The handle follows your hand while you drag and springs onto the nearest step when you let go, and the left and right arrow keys move one step. Dropdowns, text boxes, segmented switches and buttons keep their look."
+time: 2026-11-13T17:00:00Z

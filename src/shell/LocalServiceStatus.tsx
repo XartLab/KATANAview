@@ -8,7 +8,7 @@ import type { ConnectionSummary } from '../connections/connection-summary'
 import { describeServiceStatus } from '../connections/connection-view'
 import type { ServiceLinkState } from '../connections/service-link'
 import { localService, type LocalServiceMonitor, type LocalServiceState } from '../connections/local-service'
-import { Button } from '../ui/Button'
+import { Button, buttonClass } from '../ui/Button'
 import { Led } from '../ui/Led'
 
 /** 本机服务的状态（变了重新渲染）；有组件在看的时候才定时检查。 */
@@ -102,7 +102,7 @@ export function LocalServiceStatus({
                   {t`重新检查`}
                 </Button>
               )}
-              <Popover.Close className="k-btn sm" onClick={() => onOpen()}>
+              <Popover.Close className={buttonClass({ size: 'sm' })} onClick={() => onOpen()}>
                 {t`管理连接…`}
               </Popover.Close>
             </div>

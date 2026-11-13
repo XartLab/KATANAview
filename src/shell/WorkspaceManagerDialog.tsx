@@ -14,7 +14,7 @@ import {
 } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
-import { Button } from '../ui/Button'
+import { Button, buttonClass } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { Led, LINK_GROUPS } from '../ui/Led'
 import { formatHourMinute, formatMonthDayMinute, sameDay } from '../time/format'
@@ -118,7 +118,7 @@ export function WorkspaceManagerDialog({
             </span>
           )}
           <span className="k-spacer" />
-          <label className="k-btn kc-file-button">
+          <label className={buttonClass({ className: 'kc-file-button' })}>
             {t`导入…`}
             <input
               type="file"

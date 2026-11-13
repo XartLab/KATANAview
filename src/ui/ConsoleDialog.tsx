@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useFinalFocus } from './focus-return'
+import { iconButtonClass } from './IconButton'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
@@ -57,7 +58,7 @@ export function ConsoleDialog({
             {!plain && <Led state={led} label={led === 'off' ? t`状态：无` : t`状态：${led}`} />}
             <Dialog.Title>{title}</Dialog.Title>
             {meta && <span className="k-dlg-meta">{meta}</span>}
-            <Dialog.Close className="k-icon-btn" aria-label={t`关闭${title}`}>
+            <Dialog.Close className={iconButtonClass()} aria-label={t`关闭${title}`}>
               <X />
             </Dialog.Close>
           </header>

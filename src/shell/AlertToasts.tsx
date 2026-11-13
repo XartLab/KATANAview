@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Toast } from '@base-ui/react/toast'
 import { useLingui } from '@lingui/react/macro'
+import { iconButtonClass } from '../ui/IconButton'
 import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, type FocusEvent } from 'react'
@@ -173,7 +174,7 @@ function ToastList() {
           <Toast.Title className="kc-toast-title" />
           <Toast.Description className="kc-toast-description" />
         </div>
-        <Toast.Close className="k-icon-btn kc-toast-close" aria-label={t`关掉这条提示`}>
+        <Toast.Close className={iconButtonClass('kc-toast-close')} aria-label={t`关掉这条提示`}>
           <X />
         </Toast.Close>
       </Toast.Content>

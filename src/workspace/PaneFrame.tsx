@@ -13,7 +13,7 @@ import { panelMenuEntries } from '../panels/panel-menu'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
 import { AgentMark } from '../ui/AgentMark'
-import { Button } from '../ui/Button'
+import { Button, buttonClass } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
@@ -230,7 +230,7 @@ export function PaneFrame({
           <p>{t`将图表、订单簿、时间和销售或任何其他面板添加到此区域。`}</p>
           <Menu.FilterProvider autoHighlight>
             <Menu.Root modal={false}>
-              <Menu.Trigger className="k-btn kc-empty-choose">{t`选择一个面板`}</Menu.Trigger>
+              <Menu.Trigger className={buttonClass({ className: 'kc-empty-choose' })}>{t`选择一个面板`}</Menu.Trigger>
               <Menu.Portal>
                 {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
                 <Menu.Positioner

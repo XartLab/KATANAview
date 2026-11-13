@@ -59,6 +59,7 @@ import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/re
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
+import { iconButtonClass } from '../../ui/IconButton'
 import { Keys } from '../../ui/Keys'
 import { Tooltip } from '../../ui/Tooltip'
 import {
@@ -589,7 +590,7 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
     <span className="kc-legend-actions">
       <button
         type="button"
-        className="k-icon-btn"
+        className={iconButtonClass()}
         aria-label={settings}
         title={settings}
         onClick={() => ctx.openSettings(layer.id)}
@@ -598,7 +599,7 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
       </button>
       <button
         type="button"
-        className="k-icon-btn"
+        className={iconButtonClass()}
         aria-label={layer.hidden ? t`显示` : t`隐藏`}
         title={layer.hidden ? t({ message: '显示', context: 'tooltip' }) : t({ message: '隐藏', context: 'tooltip' })}
         onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}
@@ -607,7 +608,7 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
       </button>
       <button
         type="button"
-        className="k-icon-btn"
+        className={iconButtonClass()}
         aria-label={t`移除`}
         title={t({ message: '移除', context: 'tooltip' })}
         onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}
@@ -847,7 +848,7 @@ function Legend({
           {instance.symbol !== null && (
             <button
               type="button"
-              className="k-icon-btn"
+              className={iconButtonClass()}
               aria-label={t`品种信息`}
               title={t({ message: '品种信息', context: 'tooltip' })}
               onClick={() => ctx.openPanelDialog('symbolInfo')}
@@ -857,7 +858,7 @@ function Legend({
           )}
           <button
             type="button"
-            className="k-icon-btn"
+            className={iconButtonClass()}
             aria-label={t`图表设置`}
             title={t({ message: '图表设置', context: 'tooltip' })}
             onClick={() => ctx.openSettings()}

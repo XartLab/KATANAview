@@ -4,6 +4,7 @@
 
 import type { LineStyle } from '@katanaview/chart'
 import { ChevronDown } from 'lucide-react'
+import { selectClass } from '../../../ui/Select'
 import { LINE_STYLE_DASH } from '../drawing-style-options'
 import { StylePopover } from '../StylePopover'
 import { WidthPopover } from '../WidthPopover'
@@ -15,7 +16,7 @@ export function LineGlyphSelect(
 ) {
   if (props.kind === 'width') {
     return (
-      <WidthPopover value={props.value} onPick={props.onChange} className="k-sel kc-ds-glyph">
+      <WidthPopover value={props.value} onPick={props.onChange} className={selectClass('kc-ds-glyph')}>
         <svg width="28" height="12" aria-hidden="true">
           <rect y={6 - props.value / 2} width="28" height={props.value} rx={props.value / 2} fill="currentColor" />
         </svg>
@@ -24,7 +25,7 @@ export function LineGlyphSelect(
     )
   }
   return (
-    <StylePopover value={props.value} onPick={props.onChange} className="k-sel kc-ds-glyph">
+    <StylePopover value={props.value} onPick={props.onChange} className={selectClass('kc-ds-glyph')}>
       <svg width="28" height="12" fill="none" aria-hidden="true">
         <path d="M1 6h26" stroke="currentColor" strokeWidth="2" strokeDasharray={LINE_STYLE_DASH[props.value]} />
       </svg>

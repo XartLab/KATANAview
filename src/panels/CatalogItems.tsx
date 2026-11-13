@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
+import { inputClass } from '../ui/TextInput'
 import { Pin } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Settings } from './kit/types'
@@ -74,7 +75,12 @@ export function CatalogItems({
   return (
     <div className="kc-catalog">
       <div className="kc-catalog-search">
-        <Menu.Input ref={input} className="k-in sm" placeholder={t`搜索面板`} aria-label={t`搜索面板`} />
+        <Menu.Input
+          ref={input}
+          className={inputClass({ size: 'sm' })}
+          placeholder={t`搜索面板`}
+          aria-label={t`搜索面板`}
+        />
       </div>
       <Menu.List>{render(entries)}</Menu.List>
       <Menu.Empty className="kc-catalog-empty">{t`没有匹配的面板`}</Menu.Empty>

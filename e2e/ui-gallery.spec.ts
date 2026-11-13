@@ -26,6 +26,15 @@ const token = (page: Page, name: string) =>
     probe.remove()
     return color
   }, name)
+const radius = (page: Page, name: string) =>
+  page.evaluate((variable) => {
+    const probe = document.createElement('i')
+    probe.style.borderTopLeftRadius = `var(${variable})`
+    document.body.append(probe)
+    const value = getComputedStyle(probe).borderTopLeftRadius
+    probe.remove()
+    return value
+  }, name)
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 
@@ -384,6 +393,359 @@ for (const theme of THEMES) {
       await expect(nav.getByText('A 股公开数据连接')).toBeHidden()
       await head.click()
       await expect(nav.getByText('A 股公开数据连接')).toBeVisible()
+    })
+
+    // 控件换新（#1794 #1795 #1796）：样子照改前的皮肤，数值取自 xart/main（2f063a43）的 src/ui/ui.css，行号为改前。
+    const css = (locator: Locator, props: string[]) =>
+      locator.evaluate((node, names) => {
+        const style = getComputedStyle(node)
+        return names.map((name) => style.getPropertyValue(name))
+      }, props)
+    const colorOf = (locator: Locator) => locator.evaluate((node) => getComputedStyle(node).color)
+
+    test('输入：默认与 sm 的高、内边距、圆角、字族字号字重行高、颜色等于改前 .k-in', async ({ page }) => {
+      await open(page, theme)
+      const fields = section(page, 'fields')
+      const input = fields.getByRole('textbox', { name: '输入', exact: true })
+      const small = fields.getByRole('textbox', { name: '输入 sm' })
+      // .k-in（ui.css 118-129）：30 高 · 内边 8 · 1px 边 · 圆角 6 · 13px/18px 400 · 字色 ink-100 · sans 字族（Inter）。
+      expect(
+        await css(input, ['height', 'padding-left', 'padding-top', 'border-top-width', 'border-top-left-radius']),
+      ).toEqual(['30px', '8px', '0px', '1px', '6px'])
+      expect(await css(input, ['font-size', 'font-weight', 'line-height'])).toEqual(['13px', '400', '18px'])
+      expect((await css(input, ['font-family']))[0]).toContain('Inter')
+      expect(await colorOf(input)).toBe(await token(page, '--ink-100'))
+      expect(await bg(input)).toMatch(/0\.04\)$/)
+      // .k-in.sm（ui.css 140-145）：26 高 · 内边 6 · 圆角 6 · 字号 12px，字重与行高、字族仍是 .k-in 的 400 / 18px / Inter。
+      expect(await css(small, ['height', 'padding-left', 'padding-top', 'border-top-left-radius'])).toEqual([
+        '26px',
+        '6px',
+        '0px',
+        '6px',
+      ])
+      expect(await css(small, ['font-size', 'font-weight', 'line-height', 'font-style'])).toEqual([
+        '12px',
+        '400',
+        '18px',
+        'normal',
+      ])
+      expect((await css(small, ['font-family']))[0]).toContain('Inter')
+      expect(await colorOf(small)).toBe(await token(page, '--ink-100'))
+      // :focus（ui.css 134-136）：边框提亮到 22% 白。
+      await input.focus()
+      await expect(input).toHaveCSS('border-top-color', /0\.22\)$/)
+    })
+
+    test('下拉触发器与列表项：圆角、字号字重、颜色、边色、内边距等于改前 .k-sel*', async ({ page }) => {
+      await open(page, theme)
+      const select = section(page, 'fields').getByRole('combobox', { name: '图表类型' })
+      // .k-sel（ui.css 250-262）：30 高 · 内边 8 · 圆角 control · 12px 500 line-height 1（:258）· 字色 ink-100 · 2.4% 白底 · 9% 白边 · 两端对齐。
+      expect(await css(select, ['height', 'padding-left', 'border-top-width', 'justify-content', 'min-width'])).toEqual(
+        ['30px', '8px', '1px', 'space-between', '120px'],
+      )
+      expect(await css(select, ['font-size', 'font-weight', 'line-height'])).toEqual(['12px', '500', '12px'])
+      expect(await css(select, ['border-top-left-radius'])).toEqual([await radius(page, '--radius-control')])
+      expect(await colorOf(select)).toBe(await token(page, '--ink-100'))
+      expect(await bg(select)).toMatch(/0\.024\)$/)
+      await expect(select).toHaveCSS('border-top-color', /0\.09\)$/)
+      await select.click()
+      const list = page.locator('[data-slot="select-content"]')
+      await expect(list).toBeVisible()
+      await settled(page)
+      // .k-sel-pop（ui.css 287-300）：4 内边 · 圆角 7 · 9% 白边 · 底 bg-400（surface-4）。
+      expect(await css(list, ['padding-left', 'border-top-left-radius', 'border-top-width'])).toEqual([
+        '4px',
+        '7px',
+        '1px',
+      ])
+      expect(await bg(list)).toBe(await token(page, '--bg-400'))
+      // .k-sel-opt（ui.css 310-324）：6px 8px · 圆角 inner · 11px/16px→行高 1.4 · 字色 ink-300；当前项（:328-332）9% 白底 · ink-100 · 600。
+      const other = page.getByRole('option', { name: 'K 线' })
+      expect(await css(other, ['padding-top', 'padding-left', 'font-size', 'font-weight'])).toEqual([
+        '6px',
+        '8px',
+        '11px',
+        '400',
+      ])
+      expect(await css(other, ['border-top-left-radius'])).toEqual([await radius(page, '--radius-inner')])
+      expect(await colorOf(other)).toBe(await token(page, '--ink-300'))
+      const current = page.getByRole('option', { name: '折线' })
+      expect(await bg(current)).toMatch(/0\.09\)$/)
+      expect(await colorOf(current)).toBe(await token(page, '--ink-100'))
+      expect((await css(current, ['font-weight']))[0]).toBe('600')
+      // 悬停（:325-327）：5% 白。
+      await other.hover()
+      await expect.poll(() => bg(other)).toMatch(/0\.05\)$/)
+    })
+
+    test('多选弹层：内边、圆角、边、阴影、最大高与滚动、项的样式等于改前 .k-sel-pop / .k-sel-opt', async ({ page }) => {
+      await open(page, theme)
+      await section(page, 'fields').getByRole('combobox', { name: '显示的列' }).click()
+      const list = page.getByRole('listbox', { name: '显示的列' })
+      await expect(list).toBeVisible()
+      await settled(page)
+      const pop = page.locator('[data-slot="popover-content"]')
+      // .k-sel-pop（ui.css 287-300）：4 内边 · 圆角 7 · 9% 白边 · 阴影 0 8 24 · overflow auto · max-height min(可用高, 100dvh-16)。
+      expect(await css(pop, ['padding-left', 'border-top-left-radius', 'border-top-width', 'overflow-y'])).toEqual([
+        '4px',
+        '7px',
+        '1px',
+        'auto',
+      ])
+      await expect(pop).toHaveCSS('border-top-color', /0\.09\)$/)
+      expect((await css(pop, ['box-shadow']))[0]).toContain('24px')
+      expect(await bg(pop)).toBe(await token(page, '--bg-400'))
+      const maxHeight = parseFloat((await css(pop, ['max-height']))[0])
+      expect(maxHeight).toBeGreaterThan(0)
+      expect(maxHeight).toBeLessThanOrEqual(1500 - 16)
+      // .k-sel-opt（ui.css 310-324）：6px 8px · 11px · ink-300；选中项（:328-332）9% 白底 · ink-100 · 600。
+      const off = list.getByRole('option', { name: '值' })
+      expect(await css(off, ['padding-top', 'padding-left', 'font-size', 'font-weight'])).toEqual([
+        '6px',
+        '8px',
+        '11px',
+        '400',
+      ])
+      expect(await colorOf(off)).toBe(await token(page, '--ink-300'))
+      const on = list.getByRole('option', { name: '名称' })
+      expect(await bg(on)).toMatch(/0\.09\)$/)
+      expect((await css(on, ['font-weight']))[0]).toBe('600')
+      // 打字跳项：焦点在列表里时打 v，焦点跳到「Volume」。
+      await on.focus()
+      await page.keyboard.press('v')
+      await expect(list.getByRole('option', { name: 'Volume' })).toBeFocused()
+    })
+
+    test('按钮：danger、link、禁用 0.45、sm 圆角 8、带图标的按钮、图标按钮等于改前 .k-btn / .k-icon-btn', async ({
+      page,
+    }) => {
+      await open(page, theme)
+      const buttons = section(page, 'button')
+      const by = (name: string) => buttons.getByRole('button', { name, exact: true })
+      // .k-btn.dan（ui.css 44-51）：字色 signal-red · 边 30% 红；悬停底 8% 红。
+      const danger = by('danger')
+      expect(await colorOf(danger)).toBe(await token(page, '--signal-red'))
+      await expect(danger).toHaveCSS('border-top-color', /0\.3\)$/)
+      await danger.hover()
+      await expect.poll(() => bg(danger)).toMatch(/0\.08\)$/)
+      // .k-btn.lnk（ui.css 52-66）：高 auto · 内边 2px 4px · ink-300 · 400 · 下划线偏移 3px。
+      const link = by('link')
+      expect(await css(link, ['padding-top', 'padding-left', 'font-weight', 'text-underline-offset'])).toEqual([
+        '2px',
+        '4px',
+        '400',
+        '3px',
+      ])
+      expect(await colorOf(link)).toBe(await token(page, '--ink-300'))
+      expect((await css(link, ['text-decoration-line']))[0]).toBe('underline')
+      expect(Math.round((await link.boundingBox())!.height)).toBeLessThan(26)
+      // .k-btn:disabled（ui.css 67-70）：不透明度 0.45。
+      await expect(by('default 禁用')).toHaveCSS('opacity', '0.45')
+      // .k-btn.sm（ui.css 71-77）：26 高 · 内边 8 · 圆角 8 · 11px 600。
+      const small = by('default sm')
+      expect(
+        await css(small, ['height', 'padding-left', 'border-top-left-radius', 'font-size', 'font-weight']),
+      ).toEqual(['26px', '8px', '8px', '11px', '600'])
+      // .k-btn svg.lucide（ui.css 78-82）：13px；带图标的按钮里图标与字隔 6px（:6-25 gap）。
+      const withIcon = by('带图标')
+      expect((await css(withIcon.locator('svg'), ['width']))[0]).toBe('13px')
+      expect((await css(withIcon, ['column-gap']))[0]).toBe('6px')
+      // .k-icon-btn（ui.css 83-116）：28 见方 · 圆角 control · ink-300 · 透明 · svg 15px；悬停 ink-100；按下不缩放。
+      const icon = by('图标按钮')
+      expect(await colorOf(icon)).toBe(await token(page, '--ink-300'))
+      expect(await css(icon, ['border-top-left-radius'])).toEqual([await radius(page, '--radius-control')])
+      expect((await css(icon.locator('svg'), ['width', 'height'])).join()).toBe('15px,15px')
+      await icon.hover()
+      await settled(page)
+      expect(await colorOf(icon)).toBe(await token(page, '--ink-100'))
+      const hovered = await bg(icon)
+      await page.mouse.down()
+      await settled(page)
+      await expect(icon).toHaveCSS('scale', '1')
+      expect(await bg(icon)).toBe(hovered)
+      await page.mouse.up()
+    })
+
+    test('分段：默认态圆角、未选中项字色、选中项字重等于改前 .k-seg', async ({ page }) => {
+      await open(page, theme)
+      const normal = section(page, 'fields').locator('[data-slot="toggle-group"]').nth(0)
+      // .k-seg（ui.css 358-365）：圆角 control · 5% 白底 · 10% 白边；按钮（:366-383）圆角 inner · 12px 500 · 未选中字色 ink-200。
+      expect(await css(normal, ['border-top-left-radius'])).toEqual([await radius(page, '--radius-control')])
+      await expect(normal).toHaveCSS('border-top-color', /0\.1\)$/)
+      expect(await bg(normal)).toMatch(/0\.05\)$/)
+      const off = normal.getByRole('button', { name: '周' })
+      expect(await css(off, ['border-top-left-radius', 'font-size', 'font-weight'])).toEqual([
+        await radius(page, '--radius-inner'),
+        '12px',
+        '500',
+      ])
+      expect(await colorOf(off)).toBe(await token(page, '--ink-200'))
+      // 选中（:387-391）：--seg-on-ink 字色。
+      expect(await colorOf(normal.getByRole('button', { name: '日' }))).toBe(await token(page, '--seg-on-ink'))
+    })
+
+    test('分段：点另一项选中跟过去；sm 的选中块滑过去；禁用的点不动', async ({ page }) => {
+      await open(page, theme)
+      const small = section(page, 'fields').locator('[data-slot="toggle-group"]').nth(1)
+      const pill = small.locator('[data-slot="toggle-group-pill"]')
+      const week = small.getByRole('button', { name: '周' })
+      const month = small.getByRole('button', { name: '月' })
+      await expect(week).toHaveAttribute('aria-pressed', 'true')
+      const from = (await pill.boundingBox())!.x
+      // 点下去以后逐帧记选中块的左边：弹簧走过的路上有一帧落在起点与终点之间（没有 layoutId 就一步跳到终点）。
+      const trail = month.evaluate(
+        (node) =>
+          new Promise<number[]>((resolve) => {
+            const xs: number[] = []
+            const started = performance.now()
+            const tick = () => {
+              const pill = node.closest('[data-slot="toggle-group"]')!.querySelector('[data-slot="toggle-group-pill"]')
+              if (pill) xs.push(pill.getBoundingClientRect().x)
+              if (performance.now() - started < 600) requestAnimationFrame(tick)
+              else resolve(xs)
+            }
+            requestAnimationFrame(tick)
+          }),
+      )
+      await month.click()
+      await expect(month).toHaveAttribute('aria-pressed', 'true')
+      await expect(week).toHaveAttribute('aria-pressed', 'false')
+      const target = (await month.boundingBox())!.x
+      expect((await trail).some((x) => x > from + 2 && x < target - 2)).toBe(true)
+      // 选中块从上一项滑到这一项（snappy 弹簧）：落点是「月」那一格的左边。
+      await expect
+        .poll(async () => Math.round((await pill.boundingBox())!.x))
+        .toBe(Math.round((await month.boundingBox())!.x))
+      expect((await pill.boundingBox())!.x).toBeGreaterThan(from)
+      // 再点已选中的项不取消。
+      await month.click()
+      await expect(month).toHaveAttribute('aria-pressed', 'true')
+      await expect(section(page, 'fields').getByRole('button', { name: '禁用', exact: true })).toBeDisabled()
+    })
+
+    test('下拉：列表贴在触发器下面，选一项换值、列表收起；当前项加粗', async ({ page }) => {
+      await open(page, theme)
+      const select = section(page, 'fields').getByRole('combobox', { name: '图表类型' })
+      await expect(select).toContainText('折线')
+      const trigger = (await select.boundingBox())!
+      await select.click()
+      const list = page.locator('[data-slot="select-content"]')
+      await expect(list).toBeVisible()
+      await settled(page)
+      const pop = (await list.boundingBox())!
+      expect(Math.abs(pop.y - (trigger.y + trigger.height + 2))).toBeLessThan(2)
+      // .k-sel-pop（ui.css 287-300）：4 内边 · 圆角 7；当前项 600（:328）。
+      expect(await list.evaluate((n) => getComputedStyle(n).paddingLeft)).toBe('4px')
+      expect(await list.evaluate((n) => getComputedStyle(n).borderTopLeftRadius)).toBe('7px')
+      await expect(page.getByRole('option', { name: '折线' })).toHaveCSS('font-weight', '600')
+      await page.getByRole('option', { name: 'K 线' }).click()
+      await expect(list).toHaveCount(0)
+      await expect(select).toContainText('K 线')
+    })
+
+    test('多选：点一项只切这一项、列表不收；触发器写已选项的名字；键盘 ↓ 走到下一项、Space 切换', async ({ page }) => {
+      await open(page, theme)
+      const trigger = section(page, 'fields').getByRole('combobox', { name: '显示的列' })
+      await expect(trigger).toContainText('名称')
+      await trigger.click()
+      const list = page.getByRole('listbox', { name: '显示的列' })
+      await expect(list).toBeVisible()
+      const option = (name: string) => list.getByRole('option', { name })
+      await expect(option('名称')).toHaveAttribute('aria-selected', 'true')
+      await expect(option('值')).toHaveAttribute('aria-selected', 'false')
+      await option('值').click()
+      await expect(list).toBeVisible()
+      await expect(trigger).toContainText('名称、值')
+      await option('名称').click()
+      await expect(trigger).not.toContainText('名称')
+      await option('值').click()
+      await expect(trigger).toContainText('隐藏')
+      await option('值').focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(option('线形图')).toBeFocused()
+      await page.keyboard.press('Space')
+      await expect(option('线形图')).toHaveAttribute('aria-selected', 'true')
+      await expect(trigger).toContainText('线形图')
+      await page.keyboard.press('Escape')
+      await expect(list).toHaveCount(0)
+    })
+
+    test('滑块：卡上的样子；拖动时把手跟手；松手吸附到步进；← → 走一格', async ({ page }) => {
+      await open(page, theme)
+      const fields = section(page, 'fields')
+      const root = fields.locator('[data-slot="slider"]').first()
+      const thumb = root.locator('[data-slot="slider-thumb"]')
+      // 组件卡 Controls「Slider」：把手 14 · 强调色 · glow；轨 6 高 · 凹槽阴影；填充是竖纹点阵。
+      expect(await bg(thumb)).toBe(await token(page, '--signal-orange'))
+      await expect(thumb).toHaveCSS('width', '14px')
+      expect(await thumb.evaluate((n) => parseFloat(getComputedStyle(n).borderTopLeftRadius))).toBeGreaterThanOrEqual(7)
+      await expect(root.locator('[data-slot="slider-track"]')).toHaveCSS('height', '6px')
+      expect(await root.locator('[data-slot="slider-track"]').evaluate((n) => getComputedStyle(n).boxShadow)).not.toBe(
+        'none',
+      )
+      expect(
+        await root
+          .locator('[data-slot="slider-fill"]')
+          .first()
+          .evaluate((n) => getComputedStyle(n).backgroundImage),
+      ).toContain('repeating-linear-gradient')
+      const out = fields.getByTestId('slider-value')
+      await expect(out).toHaveText('40')
+      const box = (await root.boundingBox())!
+      const y = box.y + box.height / 2
+      const x = (fraction: number) => box.x + 7 + fraction * (box.width - 14)
+      const center = async () => {
+        const rect = (await thumb.boundingBox())!
+        return rect.x + rect.width / 2
+      }
+      // 拖到 34% 处：值吸到 30，但把手跟在手上，不在 30% 的位置。
+      await page.mouse.move(x(0.4), y)
+      await page.mouse.down()
+      await page.mouse.move(x(0.33), y, { steps: 4 })
+      await expect(out).toHaveText('30')
+      expect(Math.abs((await center()) - x(0.33))).toBeLessThan(3)
+      expect(Math.abs((await center()) - x(0.3))).toBeGreaterThan(2)
+      // 松手：走 settle 弹簧吸回 30% 的位置。
+      // 逐帧记把手中心：弹簧走过的路上有帧落在松手处与终点之间（硬跳就一步到终点）。
+      const trail = thumb.evaluate(
+        (node) =>
+          new Promise<number[]>((resolve) => {
+            const xs: number[] = []
+            const started = performance.now()
+            const tick = () => {
+              const rect = node.getBoundingClientRect()
+              xs.push(rect.x + rect.width / 2)
+              if (performance.now() - started < 900) requestAnimationFrame(tick)
+              else resolve(xs)
+            }
+            requestAnimationFrame(tick)
+          }),
+      )
+      const released = await center()
+      await page.mouse.up()
+      await expect(fields.getByTestId('slider-committed')).toHaveText('30')
+      const finalX = x(0.3)
+      expect(
+        (await trail).some((c) => Math.abs(c - finalX) > 1 && Math.abs(c - finalX) < Math.abs(released - finalX) - 1),
+      ).toBe(true)
+      await expect.poll(async () => Math.round((await center()) - x(0.3))).toBe(0)
+      // 键盘：← 减一格，→ 加一格。
+      await root.getByRole('slider', { name: '音量' }).focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(out).toHaveText('20')
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowRight')
+      await expect(out).toHaveText('40')
+      // 两个把手：填充两端对着把手中心（Radix 的 Range 差最多 7px）。
+      const pair = fields.locator('[data-slot="slider"]').nth(1)
+      const [fillBox, startBox, endBox] = await Promise.all([
+        pair.locator('[data-slot="slider-fill"]').boundingBox(),
+        pair.getByRole('slider', { name: '起' }).boundingBox(),
+        pair.getByRole('slider', { name: '止' }).boundingBox(),
+      ])
+      expect(Math.abs(fillBox!.x - (startBox!.x + startBox!.width / 2))).toBeLessThan(1)
+      expect(Math.abs(fillBox!.x + fillBox!.width - (endBox!.x + endBox!.width / 2))).toBeLessThan(1)
+      await expect(fields.getByRole('slider', { name: '禁用的滑块' })).toHaveAttribute('data-disabled', '')
     })
   })
 }

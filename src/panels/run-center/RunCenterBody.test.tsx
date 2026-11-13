@@ -155,7 +155,7 @@ describe('运行中心', () => {
     expect(html).toContain('没有引擎的数据')
     expect(html).toContain('katana.py engine')
     expect(html).not.toContain('kc-run-plan')
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>停止引擎/)
+    expect(html).toMatch(/<button[^>]*\sdisabled(?=[\s=>])[^>]*>停止引擎/)
   })
 
   it('引擎桥连不上：写「引擎没在运行」、给「重试」，原始报错只在折起的「详情」里，不进灯旁的说明', () => {
@@ -185,7 +185,7 @@ describe('运行中心', () => {
     expect(html).toContain('70721.2')
     expect(html).toContain('2721.2')
     expect(html).toContain('止损')
-    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>停止引擎/)
+    expect(html).not.toMatch(/<button[^>]*\sdisabled(?=[\s=>])[^>]*>停止引擎/)
     const rows = planRows(SNAPSHOT)
     expect(rows[0]).toMatchObject({ locked: '2721.2', working: 1 })
     expect(rows[0]!.stopOrder?.clientOrderId).toBe('O-2')

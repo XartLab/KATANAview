@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 
 import type { AliceRequest } from '../../connections/alice'
 import { hotkeyText } from '../../hotkeys/match'
 import { Button } from '../../ui/Button'
+import { inputClass } from '../../ui/TextInput'
 import {
   canSkip,
   cardKey,
@@ -195,7 +196,7 @@ function RequestStep({
         >
           <input
             ref={inputRef}
-            className="k-in"
+            className={inputClass()}
             type={request.secret ? 'password' : 'text'}
             autoComplete="off"
             aria-label={request.options.length ? t`其他回答` : t`你的回答`}

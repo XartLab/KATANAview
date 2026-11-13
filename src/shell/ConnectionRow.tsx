@@ -8,6 +8,7 @@ import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
+import { iconButtonClass } from '../ui/IconButton'
 import { Led } from '../ui/Led'
 import { VenueLogo } from '../ui/VenueLogo'
 
@@ -146,12 +147,12 @@ export function ConnectionRow({
               <Button size="sm" disabled={closed || testing} onClick={onTest} aria-label={t`测试 ${name}`}>
                 {testing ? t`正在测试…` : t`测试`}
               </Button>
-              <button type="button" className="k-icon-btn" aria-label={t`设置 ${name}`} onClick={onSettings}>
+              <button type="button" className={iconButtonClass()} aria-label={t`设置 ${name}`} onClick={onSettings}>
                 <Settings />
               </button>
               <button
                 type="button"
-                className="k-icon-btn"
+                className={iconButtonClass()}
                 aria-label={t`删除 ${name}`}
                 onClick={() => {
                   setDeleteError(null)

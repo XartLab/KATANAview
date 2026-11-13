@@ -2,7 +2,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'lucide-react'
-import { Button } from '../../ui/Button'
+import { Button, buttonClass } from '../../ui/Button'
 import { MenuEntries } from './MenuEntries'
 import { pageReset, type SettingsObject, type SettingsTab } from './settings-model'
 import { templateEntries } from './TemplatesDialog'
@@ -27,7 +27,7 @@ export function SettingsFooter({
     <footer className="kc-dock-foot">
       <div className="kc-dock-foot-group">
         <Menu.Root modal={false}>
-          <Menu.Trigger className="k-btn sm" aria-label={t`模板`}>
+          <Menu.Trigger className={buttonClass({ size: 'sm' })} aria-label={t`模板`}>
             {t`模板`}
             <ChevronDown />
           </Menu.Trigger>

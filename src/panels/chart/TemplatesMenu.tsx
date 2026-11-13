@@ -7,6 +7,7 @@
 
 import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
+import { buttonClass } from '../../ui/Button'
 import { LayoutTemplate } from 'lucide-react'
 import type { DrawingTemplate } from '../kit/drawing-tools'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -55,7 +56,7 @@ export function TemplatesMenu({
   }
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className={dialog ? 'k-btn' : 'kc-rail-tool'} aria-label={t`模板`} title={t`模板`}>
+      <Menu.Trigger className={dialog ? buttonClass() : 'kc-rail-tool'} aria-label={t`模板`} title={t`模板`}>
         {dialog ? t`模板` : <LayoutTemplate />}
       </Menu.Trigger>
       <Menu.Portal>

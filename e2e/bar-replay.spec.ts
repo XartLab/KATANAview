@@ -411,6 +411,27 @@ test('回放中重新选起点：换一段新的，从新起点开始', async ({
   await expect(bar(page).getByRole('button', { name: '重选起点' })).toHaveAttribute('aria-pressed', 'false')
 })
 
+test('重选起点处于选取态时，鼠标悬停上去仍是选中色（不被悬停底盖掉）', async ({ page }) => {
+  await openChart(page)
+  await startByClick(page, 30)
+  await bar(page).getByRole('button', { name: '重选起点' }).click()
+  const picking = bar(page).getByRole('button', { name: '取消选起点' })
+  await expect(picking).toHaveAttribute('aria-pressed', 'true')
+  const look = () =>
+    picking.evaluate((node) => {
+      const style = getComputedStyle(node)
+      return [style.backgroundColor, style.color]
+    })
+  // 选中态：18% 蓝底、signal-blue 字（symbol.css .kc-replay-bar .k-icon-btn.is-on）；先等颜色过渡走完，浏览器可能把 rgba 换算成 oklab。
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(400)
+  const rest = await look()
+  expect(rest[0]).not.toMatch(/\/ 0\)$/)
+  await picking.hover()
+  await page.waitForTimeout(400)
+  expect(await look()).toEqual(rest)
+})
+
 test('跳回实时：回放结束，图回到最新一根，不留会话', async ({ page }) => {
   await openChart(page)
   const live = await lastTime(page)

@@ -1490,7 +1490,8 @@
   width: 13px;
   height: 13px;
 }
-.kc-replay-bar .k-icon-btn.is-on {
+.kc-replay-bar .k-icon-btn.is-on,
+.kc-replay-bar .k-icon-btn.is-on:hover:not(:disabled) {
   background: rgba(79, 163, 255, 0.18);
   color: var(--signal-blue);
 }

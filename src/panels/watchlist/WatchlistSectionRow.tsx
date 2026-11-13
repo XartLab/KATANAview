@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { inputClass } from '../../ui/TextInput'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import type { WatchlistSection } from '../kit/watchlists'
@@ -97,7 +98,7 @@ export function WatchlistSectionRow({
         </button>
         {editing ? (
           <input
-            className="k-in sm kc-wl-section-input"
+            className={inputClass({ size: 'sm', className: 'kc-wl-section-input' })}
             ref={input}
             aria-label={t`分组名`}
             maxLength={64}
