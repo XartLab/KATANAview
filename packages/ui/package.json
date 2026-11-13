@@ -12,7 +12,8 @@
   ],
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./gallery/main.tsx"
   ],
   "exports": {
     ".": "./src/index.ts",
