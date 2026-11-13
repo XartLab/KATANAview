@@ -448,6 +448,18 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
+/* 「.」快捷菜单的定位锚（#726）：零宽，紧贴在「+」前面，只给弹层找位置，不聚焦、不读屏。 */
+.kc-quick-anchor {
+  flex: 0 0 0;
+  width: 0;
+  height: 28px;
+  outline: 0;
+}
+/* 「+ › 新面板」菜单头（#726）：本工作区的面板数。 */
+.kc-add-menu-head {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
 /* 顶栏「布局」（#706）：按钮跟「新建」同一个样子；菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
 .kc-layout-trigger {
   margin-left: 2px;
@@ -1124,6 +1136,30 @@ html.is-pane-dragging * {
   font-variant-numeric: tabular-nums;
   outline: 0;
   cursor: default;
+}
+/* 工作区管理的搜索框与收藏星（#726）：星的样子共用符号搜索的 kc-ss-fav（symbol.css），这里只改它的位置：贴在名字前面，不推到行尾。 */
+.kc-manager-search {
+  margin: 8px 12px 0;
+}
+.kc-manager-empty {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-manager-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-manager-star {
+  flex: 0 0 24px;
+  margin-left: 0;
+}
+.kc-manager-star svg {
+  width: 14px;
+  height: 14px;
 }
 .kc-manager-row.is-head {
   min-height: 26px;

@@ -35,7 +35,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | P01 | Terminal / Show Terminal | 终端区，可显示/隐藏（顶栏 Show Terminal；终端标签 Orderbook、Workspace、Alerts、Narratives、Markets） | 部分 | 没有可开合的终端区；同类面板直接放进分格工作区（`src/workspace/`）；Alerts、订单簿类面板有，Narratives、Markets 没有 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 有 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；「新面板」菜单头写「本工作区 N 个面板」（#726）；格子菜单「关闭所有」≈ Clear all；没有底部常驻的 Add widget 条 | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P03 | Widget picker 名单 | 小组件选择器里的 8 个组件（Orderbook、OB Delta、Order DOM、Volume/Liquidity/Market Stats、Tape、Trade & Liquidations） | 部分 | 有 7 个：订单簿 Delta、市场深度（= Order DOM）、成交量 / 流动性 / 市场统计、智能磁带（= Tape）、成交与强平（`panels/catalog.ts`）；缺独立的 Orderbook 组件 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 按住格子头或底部标签拖到别的格子：边上拆格、中间并成标签，有落点预览与 Esc 取消、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（以行情为主：左边图表，右上自选，右下市场深度、仓位、订单、账户页签（#1452），`workspace/model.ts` 的 `defaultLayout`；不默认带磁带、市场统计、运行中心），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
 | P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 不做 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
@@ -240,12 +240,12 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W01 | Workspace / Layouts | 工作区（存品种与周期、图表网格、指标与设置、画线、停靠的小组件） | 有 | 工作区存分格布局、各面板品种、设置、指标图层、列与工具条，画图按品种存（`workspace/model.ts` withSymbolDrawings） | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W02 | 自动保存 | 无保存按钮（约 1 秒后写入账号，跨刷新与设备；访客不保存） | 部分 | 每次改动立即写本机存储，跨刷新、多标签页同步（`workspace/store.ts`、`main.tsx` storage 事件）；不跨设备（无账号）；菜单里另有手动「保存」 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W03 | Workspace URL | 每个工作区一个 URL（可在两个浏览器标签页分别打开） | 有 | `#/w/<id>` 路由，「新窗口」在新标签页打开（`shell/App.tsx`） | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W04 | Layouts quick menu | 悬停快捷菜单（New layout、Publish、Recently used、星标；新标签页打开） | 部分 | 「+」菜单有新标签、新窗口；工作区管理有「最近」列；没有悬停快捷菜单、发布、收藏星 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W05 | Recent tabs | 页脚最近工作区标签（点击切换；双击当前标签改名） | 部分 | 工作区标签在顶栏：点击切换、⌘1–9、Ctrl+Tab、拖动排序、右键「重命名标签」；不能双击改名 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W06 | Layouts manager（`Shift+T`） | 完整管理器（搜索、网格/列表、收藏；Open、Rename、Duplicate、Share、Export、Delete） | 部分 | 菜单 › 工作区 › 工作区管理：列表（名称、面板数、组、最近、状态），导入、导出、添加、加载、保存（`MainMenu.tsx`）；缺 Shift+T、搜索、网格视图、收藏、Share；改名、克隆、关闭在标签右键 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W04 | Layouts quick menu | 悬停快捷菜单（New layout、Publish、Recently used、星标；新标签页打开） | 部分 | 按 `.` 在标签栏「+」处弹出快捷菜单：新工作区、最近（最多 5 个）、收藏的工作区、工作区管理…（`shell/WorkspaceQuickMenu.tsx`，#726；键不用 Shift+T，那是图型空心蜡烛）；「+」菜单有新标签、新窗口；没有悬停弹出、发布 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W05 | Recent tabs | 页脚最近工作区标签（点击切换；双击当前标签改名） | 有 | 工作区标签在顶栏：点击切换、⌘1–9、Ctrl+Tab、拖动排序；双击标签或右键「重命名标签」就地改名，Enter 确认、Esc 取消（#726）；最近的工作区在 `.` 快捷菜单里 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W06 | Layouts manager（`Shift+T`） | 完整管理器（搜索、网格/列表、收藏；Open、Rename、Duplicate、Share、Export、Delete） | 部分 | 菜单 › 工作区 › 工作区管理：列表（名称、面板数、组、最近、状态），顶部按名称搜索，每行一颗收藏星、收藏的排前面（收藏存在工作区存档里，#726），导入、导出、添加、加载、保存；缺 Shift+T、网格视图、Share；改名、克隆、关闭在标签右键 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W07 | Export / import | 导出导入（Export 下载 JSON，可导入备份） | 有 | 工作区管理「导出… / 导入…」JSON | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W08 | 工作区数量 | 上限（Free 10，Plus 50） | 部分 | 上限 8 个（`MAX_WORKSPACES`），比 Free 还少；不分级 | [#887] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| W09 | Layout（多图） | 多图网格（Layout 按钮 4×4 点阵选形状；Monitor 网格最多 16 图；每图独立品种周期指标） | 部分 | 拖动停靠最多 16 格，每张图独立品种、周期、指标；没有 Layout 按钮与点阵选形状（`split-tree.ts` 有 7 种模板但界面没有入口） | [#706] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W09 | Layout（多图） | 多图网格（Layout 按钮 4×4 点阵选形状；Monitor 网格最多 16 图；每图独立品种周期指标） | 有 | 拖动停靠最多 16 格，每张图独立品种、周期、指标；顶栏「布局」菜单一行一个图数，选 1–9 图的排法预设（`shell/LayoutMenu.tsx`，#706） | [#706] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W10 | Sync：Symbol / Interval / Crosshair | 多图同步（Layout 下拉三个开关；Monitor 中品种独立、周期同步、十字线可选） | 有 | 联动组同步品种；「组内同步：周期」（`store.ts` sync.interval）、「组内同步：十字线」（`panels/chart/use-group-sync.ts`）能用；另有「组内同步：时间」（可见时间范围）；「绘图」开关只有入口 | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/download |
 | W11 | Watch view | 16 图监控视图（盯资金费率、持仓量或 CVD） | 部分 | 可手动分 16 格放图、加 CVD；没有一键监控视图；资金费率、持仓量历史等后端 | [#887] | https://openmarket.xyz/ |
 | W12 | Community layouts：Browse / Favorites / Layouts | 社区布局（搜索、Top/Newest/Name 排序、标签、网格/列表；Apply、收藏、分享链接） | 没有 | 无；要服务端与账户；导出 / 导入 JSON 可代替分享 | [#921] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
@@ -258,7 +258,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W19 | Footer | 页脚区（左下工作区与布局；右下 chat、时钟、连接健康度；新功能公告） | 部分 | 没有页脚；工作区标签在顶栏，连接在「菜单 › 连接」；没有时钟、聊天、公告 | [#749] | https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | W20 | 面板状态随工作区 | 面板开合与宽度（Watchlist、News 等按工作区保存） | 有 | 分格比例与面板随工作区存 | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/learn/core/terminal/news-feed |
 | W21 | Interface languages | 界面语言（8 种） | 没有 | 只有简体中文 | [#382] | https://openmarket.xyz/ ；https://openmarket.xyz/learn/indicators |
-| W22 | Tabs（Every layout, one tab away） | 标签页（双击改名；+ 菜单重开最近的布局；发布或发链接分享） | 部分 | 顶栏工作区标签：右键「重命名标签」、「+」菜单新标签 / 新窗口、工作区管理「最近」列；不能双击改名（同 W05），「+」菜单没有最近的布局，发布与分享见 W15 | [#726] | https://openmarket.xyz/download |
+| W22 | Tabs（Every layout, one tab away） | 标签页（双击改名；+ 菜单重开最近的布局；发布或发链接分享） | 部分 | 顶栏工作区标签：双击或右键「重命名标签」，「+」菜单新标签 / 新窗口，`.` 快捷菜单列最近的工作区（#726）；发布与分享见 W15 | [#726] | https://openmarket.xyz/download |
 
 ---
 
