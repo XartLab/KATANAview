@@ -1896,6 +1896,7 @@ for (const theme of THEMES) {
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Enter')
       await expect(area.getByTestId('combobox-value')).not.toHaveText('1w')
+      await expect(trigger).toBeFocused()
       // Esc 收起也回触发器。
       await page.keyboard.press('Enter')
       await expect(search).toBeFocused()
