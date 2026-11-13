@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* @katanaview/ui 的 Tailwind 主题（决策记录 0049，延续 #1774 的试做）。
+   只引 Tailwind 的 theme 与 utilities，不引 preflight：全局重置仍是应用自己的 base.css，新旧样式并存，调用方一个一个换。
+   颜色、字体、曲线都接到 token（tokens/tokens.css），不另起一套色板，两个主题都跟着走。 */
+@import 'tailwindcss/theme.css' layer(theme);
+/* utilities 不放进层里（#1774 试出来的坑）：应用现有的样式（base.css、ui.css）都没分层，没分层的规则永远压过分了层的，
+   放进层里的话 base.css 里一条 button 的规则就能盖掉这边的类。不分层就按引入顺序比，所以 ui.css 要在应用的样式之后引入。
+   source(none)：不让 Tailwind 扫整个仓库，只扫下面 @source 点名的目录（路径相对这份文件）。 */
+@import 'tailwindcss/utilities.css' source(none);
+@source '../primitives';
+@source '../lib';
+@source '../patterns';
+
+/* shadcn 的组件里有 dark: 开头的类（`shadcn add` 新拷来的件会带）。Tailwind 默认按系统的深浅色决定它们生不生效，
+   同一个产品在两台电脑上长得不一样；我们现有两个主题都是深色，所以 dark: 一直生效，做浅色主题（Paper）时再改成按 data-theme 判断。 */
+@custom-variant dark (&:where(*));
+
+/* 名字不能跟 tokens.css 里的变量同名（--radius-control、--font-sans 这些）：@theme 里写 `--x: var(--x)` 会自己引用自己，变量就空了（#1774 试过）。
+   所以圆角、字体、阴影在件里直接写 rounded-[var(--radius-control)] 这样的任意值，下面只接颜色。 */
+@theme inline {
+  --color-surface-0: var(--bg-000);
+  --color-surface-1: var(--bg-100);
+  --color-surface-2: var(--bg-200);
+  --color-surface-3: var(--bg-300);
+  --color-surface-4: var(--bg-400);
+  --color-line: var(--line-100);
+  --color-line-strong: var(--line-200);
+  --color-ink: var(--ink-100);
+  --color-ink-2: var(--ink-200);
+  --color-ink-3: var(--ink-300);
+  --color-ink-4: var(--ink-400);
+  --color-brand: var(--signal-orange);
+  --color-brand-dim: var(--signal-orange-dim);
+  --color-ok: var(--signal-green);
+  --color-danger: var(--signal-red);
+  /* shadcn 的组件认的那一套名字，接到我们的 token 上。shadcn 的 accent 是「悬停底色」，不是强调色；强调色是 primary。
+     primary-foreground 是压在强调色上的字：两个主题的强调色都是暖的亮色，用近黑。 */
+  --color-background: var(--bg-000);
+  --color-foreground: var(--ink-100);
+  --color-card: var(--bg-100);
+  --color-card-foreground: var(--ink-100);
+  --color-popover: var(--bg-400);
+  --color-popover-foreground: var(--ink-100);
+  --color-primary: var(--signal-orange);
+  --color-primary-foreground: var(--bg-000);
+  --color-secondary: var(--bg-300);
+  --color-secondary-foreground: var(--ink-100);
+  --color-muted: var(--bg-300);
+  --color-muted-foreground: var(--ink-300);
+  --color-accent: var(--bg-300);
+  --color-accent-foreground: var(--ink-100);
+  --color-destructive: var(--signal-red);
+  --color-border: var(--line-100);
+  --color-input: var(--line-200);
+  --color-ring: var(--focus-ring);
+}
+
+/* 字号档：`font` 简写（字重 字号/行高 字体族），档位表在 design/tokens.json 的 type.scale，生成的变量在 tokens.css。
+   件里不写数字字号，写 k-text-data 这样的档名。 */
+@utility k-text-title {
+  font: var(--text-title) var(--font-sans);
+}
+@utility k-text-body {
+  font: var(--text-body) var(--font-sans);
+}
+@utility k-text-data {
+  font: var(--text-data) var(--font-sans);
+}
+@utility k-text-caption {
+  font: var(--text-caption) var(--font-sans);
+}
+@utility k-text-micro {
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+
+/* shadcn 的组件是按 Tailwind 的全局重置（preflight）写的：按钮没有底色与边框、盒子按 border-box 算。
+   我们不引 preflight（会动到全站），所以在组件自己带 data-slot 的元素里补上它们要的那几条，写成 :where 不占优先级，类照样能盖。 */
+:where([data-slot], [data-slot] *) {
+  box-sizing: border-box;
+}
+:where(button[data-slot], [data-slot] button) {
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:where([data-slot] h2, [data-slot] p) {
+  margin: 0;
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { lingui } from '@lingui/vite-plugin'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
@@ -7,7 +8,14 @@ import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 import { tokensSyncPlugin } from './scripts/tokens-sync-plugin.ts'
 
-const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
+const TEST_FILES = [
+  'src/**/*.test.ts',
+  'src/**/*.test.tsx',
+  'packages/*/src/**/*.test.ts',
+  // 组件框架包的件用 react-dom/server 渲染成字符串测结构。
+  'packages/ui/src/**/*.test.tsx',
+  'scripts/**/*.test.ts',
+]
 const ISOLATED = [
   ...[
     'packages/service',
@@ -42,6 +50,8 @@ export default defineConfig({
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
   plugins: [
     react(),
+    // @katanaview/ui 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
+    tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
     serviceHandoffPlugin(),
