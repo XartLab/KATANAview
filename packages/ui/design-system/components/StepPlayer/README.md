@@ -20,6 +20,16 @@
 | `size` | `number` | `32` | 钮与条的高（px）。 |
 | `labels` | `StepPlayerLabels` | — | { play, pause, replay, group(index, count), step(index, count) }（必填）。 |
 
+## States
+
+- 播放中：当前一步撑成长条，里面的填充随时间走。
+- 暂停、重放；可循环。
+- seekable 时可点圆点跳步。
+
+## Don't
+
+- 它是按时间走的演示进度，不要拿它表示真实任务进度。
+
 ## Composition
 
 ```

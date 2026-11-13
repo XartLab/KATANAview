@@ -14,6 +14,16 @@
 | `actions` | `ReactNode` | — | 动作区（按钮）。 |
 | `classNames` | `Partial<Record<root \| tag \| title \| text \| actions, string>>` | — | 各部分额外类名。 |
 
+## States
+
+- 有操作：标题、说明下面带操作区。
+- 无操作：只有标题与说明。
+
+## Don't
+
+- 不要拿空态当加载中；加载用 Loading。
+- 不要写没有下一步的空态说明。
+
 ## Composition
 
 ```

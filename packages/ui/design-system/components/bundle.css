@@ -84,10 +84,12 @@
   --group-bg: rgba(255,255,255,0);
   --alpha-white-1: rgba(255, 255, 255, 0.024);
   --alpha-white-2: rgba(255, 255, 255, 0.03);
+  --alpha-white-2_5: rgba(255, 255, 255, 0.035);
   --alpha-white-3: rgba(255, 255, 255, 0.04);
   --alpha-white-4: rgba(255, 255, 255, 0.05);
   --alpha-white-5: rgba(255, 255, 255, 0.06);
   --alpha-white-6: rgba(255, 255, 255, 0.07);
+  --alpha-white-6_5: rgba(255, 255, 255, 0.075);
   --alpha-white-7: rgba(255, 255, 255, 0.08);
   --alpha-white-8: rgba(255, 255, 255, 0.09);
   --alpha-white-9: rgba(255, 255, 255, 0.1);
@@ -1117,26 +1119,6 @@
   border-color: var(--ds-c-2xn4aw);
 }
 
-.border-white\/7 {
-  border-color: var(--ds-c-192esq7);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/7 {
-    border-color: var(--ds-c-17ujmk7);
-  }
-}
-
-.border-white\/8 {
-  border-color: var(--ds-c-192esq9);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/8 {
-    border-color: var(--ds-c-1b8heqg);
-  }
-}
-
 .bg-\(--seg-on-bg\) {
   background-color: var(--seg-on-bg);
 }
@@ -1231,16 +1213,6 @@
 
 .bg-transparent {
   background-color: var(--ds-c-2xn4aw);
-}
-
-.bg-white\/4 {
-  background-color: var(--ds-c-192esql);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/4 {
-    background-color: var(--ds-c-xoqa1g);
-  }
 }
 
 .bg-\[repeating-linear-gradient\(90deg\,var\(--signal-orange\)_0_3px\,transparent_3px_5px\)\] {
@@ -1930,32 +1902,20 @@
     }
   }
 
+  .hover\:bg-alpha-white-4:hover {
+    background-color: var(--alpha-white-4);
+  }
+
+  .hover\:bg-alpha-white-6:hover {
+    background-color: var(--alpha-white-6);
+  }
+
   .hover\:bg-surface-3:hover {
     background-color: var(--bg-300);
   }
 
   .hover\:bg-surface-4:hover {
     background-color: var(--bg-400);
-  }
-
-  .hover\:bg-white\/5:hover {
-    background-color: var(--ds-c-192esqo);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .hover\:bg-white\/5:hover {
-      background-color: var(--ds-c-112o27p);
-    }
-  }
-
-  .hover\:bg-white\/7:hover {
-    background-color: var(--ds-c-192esq7);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .hover\:bg-white\/7:hover {
-      background-color: var(--ds-c-17ujmk7);
-    }
   }
 
   .hover\:text-\(--cb-accent\):hover {
@@ -3466,12 +3426,12 @@
 }
 
 .k-grid-row.is-interactive:hover {
-  --dt-tint: var(--alpha-white-3);
+  --dt-tint: var(--alpha-white-2_5);
   background: var(--dt-tint);
 }
 
 .k-grid-row.is-selected {
-  --dt-tint: var(--alpha-white-7);
+  --dt-tint: var(--alpha-white-6_5);
   background: var(--dt-tint);
 }
 
@@ -4088,26 +4048,34 @@
   transform: none !important;
 }
 
+/* 主题选择演示的两张缩略的颜色（ThemeSelector 的缩略色由调用方传，演示里取这两个主题当前的值；预览用，不是 token）。 */
+:root {
+  --demo-console-rail: #141311;
+  --demo-console-panel: #171511;
+  --demo-console-line: #2b2823;
+  --demo-console-strong: #ede6d6;
+  --demo-console-muted: #3a362f;
+  --demo-console-tile: #1d1b18;
+  --demo-graphite-rail: #070707;
+  --demo-graphite-panel: #0d0d0d;
+  --demo-graphite-line: #262626;
+  --demo-graphite-strong: #cdcdcd;
+  --demo-graphite-muted: #333333;
+  --demo-graphite-tile: #141414;
+}
+
 /* 组件里白色、黑色的透明度层：ui.css 的类里原来是裸色值，这里提成变量（值不变），换主题时从这里改。 */
 :root {
   --ds-c-1o9zdt: color-mix(in srgb,var(--signal-red) 30%,transparent);
   --ds-c-2xn4aw: #0000;
-  --ds-c-192esq7: #ffffff12;
-  --ds-c-17ujmk7: color-mix(in oklab, var(--color-white) 7%, transparent);
-  --ds-c-192esq9: #ffffff14;
-  --ds-c-1b8heqg: color-mix(in oklab, var(--color-white) 8%, transparent);
   --ds-c-aih9sr: color-mix(in srgb,var(--cb-accent) 12%,transparent);
   --ds-c-3udv02: #00000073;
   --ds-c-12ixrfp: color-mix(in oklab, var(--color-black) 45%, transparent);
-  --ds-c-192esql: #ffffff0a;
-  --ds-c-xoqa1g: color-mix(in oklab, var(--color-white) 4%, transparent);
   --ds-c-1644cwu: color-mix(in srgb,var(--cb-accent) 22%,var(--ink-100));
   --ds-c-1iba4oz: color-mix(in srgb,var(--cb-accent) 45%,var(--ink-100));
   --ds-c-da7x41: color-mix(in srgb,var(--cb-accent) 70%,var(--ink-100));
   --ds-c-1fmpdzv: color-mix(in srgb,var(--signal-orange) 85%,white);
   --ds-c-y1ywmb: color-mix(in srgb,var(--signal-red) 14%,transparent);
-  --ds-c-192esqo: #ffffff0d;
-  --ds-c-112o27p: color-mix(in oklab, var(--color-white) 5%, transparent);
   --ds-c-1igqc0m: color-mix(in srgb,var(--signal-red) 8%,transparent);
   --ds-c-muqw4p: color-mix(in srgb,var(--signal-orange) 20%,var(--bg-000));
   --ds-c-2xn4cb: #000c;

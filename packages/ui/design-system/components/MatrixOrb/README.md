@@ -16,6 +16,17 @@
 | `color` | `string` | `'var(--signal-orange)'` | 点的颜色，CSS 颜色或 var(--token)。 |
 | `label` | `string` | — | 读屏名（必填）。 |
 
+## States
+
+- 待命：慢呼吸。
+- 聆听：同心波跟 level 音量走。
+- 思考：几个热点绕着转。
+
+## Don't
+
+- 只表达 Agent 真实在做的事，不当装饰。
+- label 要传（读屏名字）。
+
 ## Composition
 
 ```

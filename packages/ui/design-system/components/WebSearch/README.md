@@ -30,6 +30,16 @@
 
 钩子 (openDelay = 300, closeDelay = 150)：返回 { active, set(next, delay), hover }，hover 展开到触发处与弹层上。触屏不处理。
 
+## States
+
+- 药丸：进度环、状态文字、叠起来的来源小标。
+- 点开是一排来源卡片；「还有 N 条」展开全部。
+- 行内引用：悬停或键盘聚焦弹出预览。
+
+## Don't
+
+- 不存也不开 URL：要打开来源由调用方在 onOpen 里处理。
+
 ## Composition
 
 ```

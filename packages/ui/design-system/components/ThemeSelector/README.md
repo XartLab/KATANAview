@@ -16,6 +16,15 @@ role=radiogroup；tab 只停在选中那张。value 传 null 表示受控但还�
 | `showLabels` | `boolean` | `true` | 缩略下面写不写名字（读屏名不受影响）。 |
 | `disabled` | `boolean` | — | 整组禁用。 |
 
+## States
+
+- 选中的那张加一圈环，环在选项之间用弹簧滑过去。
+- 禁用：不响应。
+
+## Don't
+
+- 缩略颜色由调用方传，不要在包里写死主题色。
+
 ## Composition
 
 ```

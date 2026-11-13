@@ -18,6 +18,15 @@
 | `highlightLines` | `number[]` | — | 要高亮的行（1 起）。 |
 | `copyLabel / copiedLabel` | `string` | — | 复制钮的读屏名，与复制成功后的读屏名（必填）。 |
 
+## States
+
+- 带文件名头、行号、复制钮；复制后钮上写 copiedLabel。
+- 可高亮指定的行。
+
+## Don't
+
+- 复制钮的文案由调用方传（copyLabel、copiedLabel）。
+
 ## Composition
 
 ```

@@ -15,6 +15,17 @@
 | `labels` | `DurationPickerLabels` | — | { hours, minutes, edit, save, hoursInput, minutesInput }（必填）。 |
 | `disabled` | `boolean` | — | 禁用。 |
 
+## States
+
+- 平时：连成一整条的药丸加笔钮。
+- 编辑中：三段分开，数字变成输入框，笔变对勾。
+- 输入超上限：夹住并抖一下。
+- 禁用：笔点不动。
+
+## Don't
+
+- 上限 maxHours、maxMinutes 由调用方定，不要省略。
+
 ## Composition
 
 ```

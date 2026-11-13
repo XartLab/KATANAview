@@ -15,6 +15,17 @@
 | `onVisibleChange` | `(visible: boolean) => void` | — | 切换时回调。 |
 | `size` | `'default' \| 'sm'` | `'default'` | 同 Input：30 高与 26 高。 |
 
+## States
+
+- 默认：内容遮住，眼睛是闭着的。
+- 点眼睛：显示明文，输入框不丢焦点与选区，眼睑睁开；再点遮回去。
+- 禁用：按钮不可点。
+
+## Don't
+
+- 眼睛按钮的读屏名 toggleLabel 必须传，包里不写文案。
+- 不要用它放不需要遮住的普通文本。
+
 ## Composition
 
 ```

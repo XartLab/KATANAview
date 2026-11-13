@@ -14,6 +14,16 @@
 | `labels` | `TaskListLabels` | — | { completed(label), reopened(label) }：播报的话（必填）。 |
 | `label` | `string` | — | 清单的读屏名。 |
 
+## States
+
+- 未勾：空圈。
+- 已勾：圆圈填强调色、对勾画出、文字划掉，沉到底部。
+- 再点取消，回到原位。
+
+## Don't
+
+- 任务文案与标签由调用方传。
+
 ## Composition
 
 ```

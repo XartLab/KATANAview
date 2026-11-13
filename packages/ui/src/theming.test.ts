@@ -21,9 +21,9 @@ const tokens = new Set(
   [...readFileSync(join(SRC, 'tokens/tokens.css'), 'utf8').matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]),
 )
 
-/** 文件里引用的变量名：var(--x、h-(--x) 简写；文件自己声明的（[--x:…] 与 `--x:`）不算引用。 */
+/** 文件里引用的变量名：var(--x、h-(--x) 简写；文件自己声明的（[--x:…]、`--x:`、行内样式对象里的 '--x': …，例如 CodeBlock 的 --cb-accent）不算引用。 */
 function referenced(text: string): string[] {
-  const own = new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  const own = new Set([...text.matchAll(/['"]?(--[\w-]+)['"]?\s*:/g)].map((m) => m[1]))
   return [...text.matchAll(/(?:var\(|[\w-]\()\s*(--[\w-]+)/g)].map((m) => m[1]).filter((name) => !own.has(name))
 }
 

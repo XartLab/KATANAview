@@ -28,6 +28,11 @@
           "target": "~/src/katana/ui/theme/theme.css"
         },
         {
+          "path": "src/theme/ai-status.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/ai-status.css"
+        },
+        {
           "path": "src/theme/badge.css",
           "type": "registry:file",
           "target": "~/src/katana/ui/theme/badge.css"
@@ -125,6 +130,19 @@
       ]
     },
     {
+      "name": "hover-intent",
+      "type": "registry:lib",
+      "title": "Hover Intent",
+      "description": "联网检索的来源：一枚药丸（带进度环的地球、状态文字、叠起来的来源小标）点开是一排来源卡片；WebSearchCitation 是回答正文里的行内引用，悬停或键盘聚焦弹出预览。不存也不开 URL，来源小标是站名首字母。学自 rare-ui。",
+      "files": [
+        {
+          "path": "src/lib/hover-intent.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/hover-intent.ts"
+        }
+      ]
+    },
+    {
       "name": "hover-open",
       "type": "registry:lib",
       "title": "Hover Open",
@@ -165,6 +183,22 @@
           "path": "src/lib/overlay.tsx",
           "type": "registry:lib",
           "target": "~/src/katana/ui/lib/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "spring",
+      "type": "registry:lib",
+      "title": "Spring",
+      "description": "把三条弹簧的停止阈值收到 0.001，给 scale、opacity、pathLength 这类 0 到 1 的量用。",
+      "registryDependencies": [
+        "@katana/motion"
+      ],
+      "files": [
+        {
+          "path": "src/lib/spring.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/spring.ts"
         }
       ]
     },
@@ -516,6 +550,27 @@
       ]
     },
     {
+      "name": "ai-status",
+      "type": "registry:component",
+      "title": "Ai Status",
+      "description": "一行：随状态变的小图标加状态文字（进行中带流光），可带细节与耗时。换状态时图标缩放着换、文字上下滑着换、整行宽度弹簧伸缩。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/ai-status.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/ai-status.tsx"
+        }
+      ]
+    },
+    {
       "name": "badge",
       "type": "registry:component",
       "title": "Badge",
@@ -525,6 +580,42 @@
           "path": "src/katana/badge.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/katana/badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "code-block",
+      "type": "registry:component",
+      "title": "Code Block",
+      "description": "带文件名头、行号、一键复制的代码块；配色由一个强调色混出来（关键字取强调色，字符串、数字、函数是它与正文色的不同比例，注释灰），两个主题自动跟着换。词法切分是自己写的，不加依赖。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/code-highlight",
+        "@katana/focus",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/code-block.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/code-block.tsx"
+        }
+      ]
+    },
+    {
+      "name": "code-highlight",
+      "type": "registry:lib",
+      "title": "Code Highlight",
+      "description": "CodeBlock 用的小型词法切分：注释、字符串、数字、关键字、函数、标点（纯函数，不加依赖）。",
+      "files": [
+        {
+          "path": "src/katana/code-highlight.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/katana/code-highlight.ts"
         }
       ]
     },
@@ -566,6 +657,28 @@
       ]
     },
     {
+      "name": "delete-button",
+      "type": "registry:component",
+      "title": "Delete Button",
+      "description": "危险操作不弹对话框：点一下按钮在原地展开出「确认」「取消」，垃圾桶的盖子掀开。Esc、点外面、Tab 走开都是取消。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/delete-button.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/delete-button.tsx"
+        }
+      ]
+    },
+    {
       "name": "dot-matrix",
       "type": "registry:component",
       "title": "Dot Matrix",
@@ -575,6 +688,28 @@
           "path": "src/katana/dot-matrix.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/katana/dot-matrix.tsx"
+        }
+      ]
+    },
+    {
+      "name": "duration-picker",
+      "type": "registry:component",
+      "title": "Duration Picker",
+      "description": "平时是连成一整条的药丸「2 时 30 分」加笔钮；点笔钮三段用弹簧分开、内侧圆角长出来，数字变成可输入的框，笔变对勾；点对勾确认。输入超上限夹住并抖一下。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/duration-picker.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/duration-picker.tsx"
         }
       ]
     },
@@ -684,6 +819,60 @@
       ]
     },
     {
+      "name": "matrix-orb-model",
+      "type": "registry:lib",
+      "title": "Matrix Orb Model",
+      "description": "MatrixOrb 的纯数学：某状态下圆盘上一点在某一时刻的亮度。",
+      "files": [
+        {
+          "path": "src/katana/matrix-orb-model.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/katana/matrix-orb-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "matrix-orb",
+      "type": "registry:component",
+      "title": "Matrix Orb",
+      "description": "一盘方点排成圆：待命慢呼吸，聆听同心波跟音量走，思考几个热点绕着转。点阵签名件的动态版，用来表达 Agent 在做什么。学自 rare-ui。",
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/dot-matrix",
+        "@katana/matrix-orb-model",
+        "@katana/motion"
+      ],
+      "files": [
+        {
+          "path": "src/katana/matrix-orb.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/matrix-orb.tsx"
+        }
+      ]
+    },
+    {
+      "name": "notification-bell",
+      "type": "registry:component",
+      "title": "Notification Bell",
+      "description": "带未读数的铃：数变多时铃从顶端摆一下，角标弹出，数字按增减方向滚；0 时角标收起。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/notification-bell.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/notification-bell.tsx"
+        }
+      ]
+    },
+    {
       "name": "number-field-model",
       "type": "registry:lib",
       "title": "Number Field Model",
@@ -713,10 +902,33 @@
       ]
     },
     {
+      "name": "password-input",
+      "type": "registry:component",
+      "title": "Password Input",
+      "description": "带眼睛按钮的输入框：默认遮住，点一下显示或遮住；上下眼睑用弹簧开合，输入框不丢焦点与选区。学自 rare-ui（不要强度条）。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/input",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/password-input.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/password-input.tsx"
+        }
+      ]
+    },
+    {
       "name": "rolling-text",
       "type": "registry:component",
       "title": "Rolling Text",
-      "description": "数字逐位滚动：变了的那几位旧字滚出、新字滚入，涨往上、跌往下，整串闪一下涨色或跌色。",
+      "description": "里程表式的数字滚动：变了的那几位像里程表一样把中间的数字依次转过去（7 到 9 会看到 8 掠过），涨往上、跌往下，整串闪一下涨色或跌色。转得越远用得越久，最远 300ms。",
       "files": [
         {
           "path": "src/katana/rolling-text.tsx",
@@ -738,6 +950,129 @@
           "path": "src/katana/skeleton.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/katana/skeleton.tsx"
+        }
+      ]
+    },
+    {
+      "name": "status-icon",
+      "type": "registry:component",
+      "title": "Status Icon",
+      "description": "提示条里的成功、失败、警告、说明、进行中：换状态时旧的缩小退出、新的弹入，对勾与叉一笔一笔画出来。学自 rare-ui 的 toast。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/status-icon.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/status-icon.tsx"
+        }
+      ]
+    },
+    {
+      "name": "step-player-model",
+      "type": "registry:lib",
+      "title": "Step Player Model",
+      "description": "StepPlayer 的纯逻辑：一步放完后是前进、循环还是结束。",
+      "files": [
+        {
+          "path": "src/katana/step-player-model.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/katana/step-player-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "step-player",
+      "type": "registry:component",
+      "title": "Step Player",
+      "description": "左边一个播放 / 暂停 / 重放钮，右边一排圆点：当前一步撑成长条、里面的填充随时间走，走完去下一步。可循环，可点圆点跳步。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion",
+        "@katana/spring",
+        "@katana/step-player-model"
+      ],
+      "files": [
+        {
+          "path": "src/katana/step-player.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/step-player.tsx"
+        }
+      ]
+    },
+    {
+      "name": "task-list",
+      "type": "registry:component",
+      "title": "Task List",
+      "description": "点一行打勾：圆圈填上强调色、对勾一笔画出来、文字被一道线划掉，划完这一行沉到底部，其余行弹簧补位；再点取消，回到原位。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/task-list.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/task-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "theme-selector",
+      "type": "registry:component",
+      "title": "Theme Selector",
+      "description": "每个主题一张缩略预览（迷你控制台），选中的那张加一圈环，环在选项之间用弹簧滑过去。缩略颜色由调用方传，所以能同时预览别的主题。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/motion"
+      ],
+      "files": [
+        {
+          "path": "src/katana/theme-selector.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/theme-selector.tsx"
+        }
+      ]
+    },
+    {
+      "name": "web-search",
+      "type": "registry:component",
+      "title": "Web Search",
+      "description": "联网检索的来源：一枚药丸（带进度环的地球、状态文字、叠起来的来源小标）点开是一排来源卡片；WebSearchCitation 是回答正文里的行内引用，悬停或键盘聚焦弹出预览。不存也不开 URL，来源小标是站名首字母。学自 rare-ui。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/focus",
+        "@katana/hover-intent",
+        "@katana/motion",
+        "@katana/spring"
+      ],
+      "files": [
+        {
+          "path": "src/katana/web-search.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/web-search.tsx"
         }
       ]
     },

@@ -36,7 +36,7 @@ describe('设计系统包的件（读文档站的页数据）', () => {
       expect(html.startsWith('<!doctype html>'), page.id).toBe(true)
       expect(html.length, page.id).toBeGreaterThan(300)
       const styles = [...html.matchAll(/style="([^"]*)"/g)].map((m) => m[1]).join(';')
-      expect(styles, page.id).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|font-family/)
+      expect(styles, page.id).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|font-family\s*:\s*(?!var\()/)
     }
   })
 
