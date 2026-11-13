@@ -96,10 +96,11 @@
 [data-slot='dropdown-menu-sub-content'][data-state='closed'],
 [data-slot='context-menu-content'][data-state='closed'],
 [data-slot='context-menu-sub-content'][data-state='closed'],
-[data-slot='popover-content'][data-state='closed'],
-[data-slot='tooltip-content'][data-state='closed'] {
+[data-slot='popover-content'][data-state='closed'] {
   animation: kc-pop-out 120ms linear both;
 }
+/* 提示没有退场动画：Radix 的 Presence 要等退场动画放完才卸载，期间它还是最上层的 DismissableLayer，会把这一下 Esc 吞掉，
+   提示后面的对话框就关不掉（#1849：指标窗里提示刚收起就按 Esc）。提示不可交互、只是个标注，直接消失。 */
 /* 对话框：升起（gentle），背板淡入。bare 的浮层（自带整套外观的命令搜索、指标库、品种搜索，popover 的 bare 变体）位置由调用方定，
    入场按 transform 的缩放与竖移（不碰 translate，居中靠它），起点与曲线用变量配：--k-in-scale（默认 0.97）、--k-in-y（默认 4px）、
    --k-in-dur / --k-in-ease（默认 gentle，弹层用 snappy 的调用方自己覆盖）。 */

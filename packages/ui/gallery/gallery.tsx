@@ -476,6 +476,12 @@ function TriggerlessDialog() {
           <DialogBody>
             <DialogDescription>没有触发器；关掉以后焦点回到打开前的按钮。</DialogDescription>
             <input aria-label="示例输入" />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button>带提示的按钮</Button>
+              </TooltipTrigger>
+              <TooltipContent>对话框里的提示</TooltipContent>
+            </Tooltip>
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>

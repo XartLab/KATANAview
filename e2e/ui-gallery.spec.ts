@@ -596,6 +596,20 @@ for (const theme of THEMES) {
       await expect(opener, '没有 DialogTrigger，焦点靠 DialogContent 记下的打开前焦点回位').toBeFocused()
     })
 
+    test('对话框里的提示刚收起就按 Esc：一下就关对话框（收起中的提示不吞 Esc）', async ({ page }) => {
+      await open(page, theme)
+      await section(page, 'overlays').getByRole('button', { name: '代码开的对话框', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: '由代码打开' })
+      await expect(dialog).toBeVisible()
+      const button = dialog.getByRole('button', { name: '带提示的按钮' })
+      await button.hover()
+      await expect(page.locator('[data-slot="tooltip-content"]')).toBeVisible()
+      // 点按钮：提示立刻转 closed 开始收起，紧接着按 Esc（不等）。提示若还带着退场动画，它仍是最上层，会吞掉这一下。
+      await button.click()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0, { timeout: 1000 })
+    })
+
     test('对话框：升起、居中；Esc 关；焦点回到触发处', async ({ page }) => {
       await open(page, theme)
       const trigger = section(page, 'overlays').getByRole('button', { name: '对话框', exact: true })
