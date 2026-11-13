@@ -209,6 +209,8 @@ export type PanelAction =
    * 一次只开一个面板的设置栏：开这个就关掉别的。开关状态不存档（重新打开应用不会自己弹出来）。
    */
   | { type: 'settings'; target: string | null; toggle?: boolean }
+  /** 撤销本次修改（#1832）：把这个面板的设置整份换回设置栏打开那一刻的样子（设置栏关着时失败）。栏保持开着。 */
+  | { type: 'settingsRevert' }
   /** 设置栏的宽度（像素，夹进 DOCK_WIDTH_MIN..MAX），跟着面板存。 */
   | { type: 'settingsWidth'; width: number }
   /** 存下一个品种的全部绘图（图上画了、改了、删了时由图表发；空数组是清掉这个品种的）。 */
@@ -243,8 +245,8 @@ export type PanelContext = {
   openSettings: (target?: string) => void
   /** 工具条上的设置按钮用：栏开着又在同一页就关，其余同 openSettings。 */
   toggleSettings: (target?: string) => void
-  /** 设置栏现在看哪一页；关着是 null。 */
-  settingsDock: { target: string } | null
+  /** 设置栏现在看哪一页；关着是 null。changed：打开设置栏以来这个面板的设置改过（「撤销本次修改」可点）。 */
+  settingsDock: { target: string; changed: boolean } | null
   /** 本类面板的模板库与模板管理窗。 */
   templates: TemplateBook
   openTemplates: () => void

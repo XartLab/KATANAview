@@ -11,7 +11,9 @@ import {
   dockMode,
   locateSettings,
   nextSettingsTarget,
+  pageReset,
   resetLayerParams,
+  sameConfig,
   samePlace,
   settingsObjects,
 } from './settings-model'
@@ -173,5 +175,32 @@ describe('settings 动作之后看哪一页', () => {
   it('target 为 null 是关', () => {
     expect(nextSettingsTarget(objects, 'style', { target: null })).toBeNull()
     expect(nextSettingsTarget(objects, null, { target: null })).toBeNull()
+  })
+})
+
+describe('sameConfig', () => {
+  it('键序无关：改了又改回去仍算没改；值不同或多一个键就算改了', () => {
+    expect(sameConfig({ settings: { a: 1, b: 2 }, layers: [] }, { layers: [], settings: { b: 2, a: 1 } })).toBe(true)
+    expect(sameConfig({ settings: { a: 1 } }, { settings: { a: 2 } })).toBe(false)
+    expect(sameConfig({ settings: { a: 1 } }, { settings: { a: 1, b: 2 } })).toBe(false)
+    expect(sameConfig([1, 2], { 0: 1, 1: 2 })).toBe(false)
+  })
+})
+
+describe('pageReset（底栏「恢复默认」）', () => {
+  const config = (settings: Record<string, string | number | boolean>) => ({ ...emptyConfig(), settings })
+  const [main] = settingsObjects(spec, emptyConfig(), (layer) => layer.ref)
+  const [source, style, footprint] = main.tabs
+  it('字段页：这一页有覆盖项才可点，动作是 resetTab；别的页的覆盖项不算', () => {
+    expect(pageReset(spec, config({}), main, style)).toBeNull()
+    expect(pageReset(spec, config({ size: 5 }), main, style)).toBeNull()
+    expect(pageReset(spec, config({ grid: false }), main, style)).toEqual({ type: 'resetTab', tab: 'style' })
+    expect(pageReset(spec, config({ size: 5 }), main, source)).toEqual({ type: 'resetTab', tab: 'source' })
+    expect(pageReset(spec, config({ fpBold: true }), main, footprint)).toEqual({ type: 'resetTab', tab: 'footprint' })
+  })
+  it('列、工具条页与没有页签时没有默认可恢复', () => {
+    const columns = { id: 'columns', name: '列', kind: 'columns' as const, groups: [] }
+    expect(pageReset(spec, config({ grid: false }), main, columns)).toBeNull()
+    expect(pageReset(spec, config({ grid: false }), main, null)).toBeNull()
   })
 })

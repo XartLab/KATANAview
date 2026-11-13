@@ -6,6 +6,7 @@ import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconButton } from '../../ui/IconButton'
 import { MenuEntries } from './MenuEntries'
 import { SettingsContent } from './SettingsContent'
+import { SettingsFooter } from './SettingsFooter'
 import { SettingsRail } from './SettingsRail'
 import {
   DOCK_WIDTH_MAX,
@@ -109,6 +110,7 @@ export function SettingsDock({
           <SettingsContent ctx={ctx} object={object} tab={tab} onTarget={go} />
         </div>
       </div>
+      <SettingsFooter ctx={ctx} object={object} tab={tab} />
     </aside>
   )
 }

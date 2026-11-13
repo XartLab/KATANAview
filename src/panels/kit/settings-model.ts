@@ -2,7 +2,7 @@
 import { i18n } from '@lingui/core'
 import { sourceText } from './label-text'
 import { textOf } from '../../i18n/text'
-import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
+import type { FieldSpec, Layer, LayerInput, LayerParams, PanelAction, PanelConfig, PanelSpec } from './types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；
 // 页里按字段 group 分小节。纯函数，UI、store 与测试共用。
@@ -165,3 +165,40 @@ export const clampDockWidth = (width: number) => Math.round(Math.min(DOCK_WIDTH_
 /** 栏是并排（图表相应变窄）还是浮在图上：看内容区总宽。宽度没量到（0）时按并排。 */
 export const dockMode = (contentWidth: number, dockWidth: number): 'docked' | 'drawer' =>
   contentWidth > 0 && contentWidth - dockWidth < DOCK_MIN_MAIN ? 'drawer' : 'docked'
+
+/** 键序无关的深比较：设置改了又改回去，对象里键的次序可能变，仍算没改（「撤销本次修改」是否置灰靠它）。 */
+export function sameConfig(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every(
+    (key) => key in b && sameConfig((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  )
+}
+
+/**
+ * 底栏「恢复默认」对当前页做什么（#1832；没有可恢复的是 null，按钮置灰）：
+ * 字段页是去掉这一页字段的覆盖项（resetTab，跟每组的「重置」同一条）；图层页是清掉它的参数；「列」「工具条」两页没有默认可恢复。
+ */
+export function pageReset(
+  spec: PanelSpec,
+  config: PanelConfig,
+  object: SettingsObject,
+  tab: SettingsTab | null,
+): PanelAction | null {
+  if (object.kind === 'layer') {
+    const layer = object.layer
+    const inputs = layer && spec.layerInputs?.(layer)
+    if (!layer || inputs === undefined || typeof inputs === 'string') return null
+    const params = layer.params ?? {}
+    const kept = resetLayerParams(params, inputs)
+    return Object.keys(kept).length === Object.keys(params).length
+      ? null
+      : { type: 'layer', id: layer.id, params: kept }
+  }
+  if (!tab || tab.kind !== 'fields') return null
+  const overridden = tab.groups.some((group) => group.fields.some((field) => field.key in config.settings))
+  return overridden ? { type: 'resetTab', tab: tab.id } : null
+}
