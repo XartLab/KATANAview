@@ -3607,22 +3607,6 @@ msgstr "Stopped at {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
 
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到上方"
-msgstr "Dock to the top"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到下方"
-msgstr "Dock to the bottom"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到右侧"
-msgstr "Dock to the right"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到左侧"
-msgstr "Dock to the left"
-
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
 msgid "允许"
@@ -4793,10 +4777,6 @@ msgstr "Top right"
 #: src/shell/AlertSettingsPage.tsx
 msgid "右下"
 msgstr "Bottom right"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "合并为标签"
-msgstr "Merge as tab"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
@@ -6730,6 +6710,10 @@ msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
 
 #: src/agent/ops.ts
+msgid "把{where}挪到另一格的 {zone}"
+msgstr "Move {where} to another cell: {zone}"
+
+#: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
 msgstr "Show a time range of {symbol} on the chart"
 
@@ -8491,6 +8475,10 @@ msgstr "No root component (the one with id root)"
 #: src/ledger/csv.ts
 msgid "没有版本行"
 msgstr "no version line"
+
+#: src/workspace/store.ts
+msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
+msgstr "Not moved: the panel or cell does not exist, it is already there, it does not fit, or the cell is full"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts

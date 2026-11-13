@@ -3607,22 +3607,6 @@ msgstr "停在 {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
 
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到上方"
-msgstr "停靠到上方"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到下方"
-msgstr "停靠到下方"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到右侧"
-msgstr "停靠到右侧"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到左侧"
-msgstr "停靠到左侧"
-
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
 msgid "允许"
@@ -4793,10 +4777,6 @@ msgstr "右上"
 #: src/shell/AlertSettingsPage.tsx
 msgid "右下"
 msgstr "右下"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "合并为标签"
-msgstr "合并为标签"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
@@ -6730,6 +6710,10 @@ msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
 
 #: src/agent/ops.ts
+msgid "把{where}挪到另一格的 {zone}"
+msgstr "把{where}挪到另一格的 {zone}"
+
+#: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
 msgstr "把图表摆到 {symbol} 的一段时间"
 
@@ -8491,6 +8475,10 @@ msgstr "没有根组件（id 为 root 的那个）"
 #: src/ledger/csv.ts
 msgid "没有版本行"
 msgstr "没有版本行"
+
+#: src/workspace/store.ts
+msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
+msgstr "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
