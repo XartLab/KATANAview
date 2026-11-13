@@ -163,6 +163,8 @@ function sourceFiles() {
 
 export function check(root = '.') {
   const problems = []
+  // 报出来的路径一律用「/」：Windows 上 join 拼出反斜杠，跟文档、测试里写的路径对不上（#1896）。
+  const shown = (path) => path.replaceAll('\\', '/')
   const rootLicense = join(root, 'LICENSE')
   if (!existsSync(rootLicense)) problems.push('根目录缺 LICENSE')
 
@@ -175,16 +177,16 @@ export function check(root = '.') {
     const expected = PACKAGE_LICENSES[entry.name] ?? LICENSE_ID
     manifests.push([join(dir, 'package.json'), expected])
     const license = join(dir, 'LICENSE')
-    if (!existsSync(license)) problems.push(`${license}：缺 LICENSE`)
+    if (!existsSync(license)) problems.push(`${shown(license)}：缺 LICENSE`)
     else if (expected === MIT_ID) {
       if (readFileSync(license, 'utf8') !== MIT_TEXT)
-        problems.push(`${license}：不是 MIT 全文（见 scripts/check-license.mjs 的 MIT_TEXT）`)
+        problems.push(`${shown(license)}：不是 MIT 全文（见 scripts/check-license.mjs 的 MIT_TEXT）`)
     } else if (existsSync(rootLicense) && !readFileSync(license).equals(readFileSync(rootLicense)))
-      problems.push(`${license}：跟根目录的 LICENSE 不是逐字节相同`)
+      problems.push(`${shown(license)}：跟根目录的 LICENSE 不是逐字节相同`)
   }
   for (const [manifest, expected] of manifests) {
     const { license } = JSON.parse(readFileSync(manifest, 'utf8'))
-    if (license !== expected) problems.push(`${manifest}：license 要写 ${expected}，现在是 ${String(license)}`)
+    if (license !== expected) problems.push(`${shown(manifest)}：license 要写 ${expected}，现在是 ${String(license)}`)
   }
   return problems
 }
