@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
+
+// 拖面板标题重排布局（#1840）：整个应用里，按住面板标题拖到别的格子的边上拆格、拖到中间并成标签，Esc 取消。
+// 全程用真实的鼠标按下 / 移动 / 松开（page.mouse）；断言用户看到的：预览块的位置与大小、松手后各格子的实际矩形。没有截图。
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
+
+const pane = (page: Page, name: string) => page.getByRole('region', { name: new RegExp(`^${name}（窗格 \\d+）`) })
+const boxOf = async (locator: Locator) => (await locator.boundingBox())!
+
+/** 面板标题里能按住的一点：头部里没有按钮、工具的空白处（图表的头部满是工具，取最右边的空地）。 */
+async function grabPoint(panel: Locator) {
+  const header = panel.locator('.kc-panel-header')
+  const box = await boxOf(header)
+  // 头部右侧是最大化 / 关闭按钮，再往左一点点是留白；h2 标题或空白都不是控件。
+  const spot = await header.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const controls = Array.from(
+      element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot'),
+    ).map((item) => item.getBoundingClientRect())
+    for (let x = rect.right - 4; x > rect.left; x -= 4) {
+      const y = rect.top + rect.height / 2
+      if (!controls.some((c) => x >= c.left && x <= c.right && y >= c.top && y <= c.bottom)) return { x, y }
+    }
+    return null
+  })
+  expect(spot, '头部里要有一处没有控件的空白').not.toBeNull()
+  return { ...spot!, header: box }
+}
+
+/** 按住 panel 的标题，拖到 target 格子里 (fx, fy) 比例的位置，不松手。 */
+async function dragTo(page: Page, panel: Locator, target: Locator, fx: number, fy: number) {
+  const from = await grabPoint(panel)
+  const to = await boxOf(target)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 2, from.y, { steps: 1 }) // 没到 4px：还不算拖
+  await page.mouse.move(to.x + to.width * fx, to.y + to.height * fy, { steps: 12 })
+}
+
+/** 格子的位置在弹簧动画里，等它停稳（连续两次读到的矩形一样）再读。 */
+async function settled(locator: Locator) {
+  let last = await boxOf(locator)
+  for (let i = 0; i < 40; i += 1) {
+    await locator.page().waitForTimeout(60)
+    const now = await boxOf(locator)
+    if (['x', 'y', 'width', 'height'].every((k) => Math.abs(now[k as 'x'] - last[k as 'x']) < 0.5)) return now
+    last = now
+  }
+  return last
+}
+
+const preview = (page: Page) => page.locator('.kc-drop-preview')
+
+test.beforeEach(async ({ page }) => {
+  await openApp(page)
+  await expect(page).toHaveURL(/#\/w\//)
+  await expect(pane(page, '图表')).toBeVisible()
+  await expect(pane(page, '自选')).toBeVisible()
+})
+
+test('drop-right: 把图表标题拖到自选格子的右边缘：右半出现预览块，松手后自选一分为二、图表在右半', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  const watchBefore = await boxOf(watch)
+
+  await dragTo(page, chart, watch, 0.9, 0.5)
+  // 预览块可见，盖在自选格子的右半边（松手后图表会占的位置）
+  await expect(preview(page)).toBeVisible()
+  await expect(preview(page)).toHaveAttribute('data-zone', 'right')
+  // 预览块（弹簧滑到位以后）是松手后图表占的位置：靠右，贴着自选格子原来的右缘。
+  // （图表原来的格子收掉以后右列会向左撑宽，所以预览比原来的自选格子宽一些、左缘也更靠左。）
+  const shown = await settled(preview(page))
+  expect(Math.abs(shown.x + shown.width - (watchBefore.x + watchBefore.width))).toBeLessThan(3)
+
+  await page.mouse.up()
+  await expect(preview(page)).toHaveCount(0)
+  const chartAfter = await settled(chart)
+  const watchAfter = await settled(watch)
+  // 自选格子一分为二：图表紧挨在它右边、一样宽一样高，落在预览块指的位置
+  expect(chartAfter.x).toBeGreaterThan(watchAfter.x + watchAfter.width - 1)
+  expect(Math.abs(chartAfter.width - watchAfter.width)).toBeLessThan(3)
+  expect(Math.abs(chartAfter.y - watchAfter.y)).toBeLessThan(3)
+  expect(Math.abs(chartAfter.height - watchAfter.height)).toBeLessThan(3)
+  for (const key of ['x', 'y', 'width', 'height'] as const)
+    expect(Math.abs(chartAfter[key] - shown[key])).toBeLessThan(3)
+})
+
+test('drop-center: 拖到自选格子的中间：并成标签，自选格子底部多一个标签且选中图表', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  await dragTo(page, chart, watch, 0.5, 0.5)
+  await expect(preview(page)).toHaveAttribute('data-zone', 'center')
+  const shown = await settled(preview(page))
+
+  await page.mouse.up()
+  // 合并以后这一格以图表为当前面板，底部是它自己的标签条：原来的自选，加上图表
+  const tabs = chart.getByRole('tablist', { name: '格子内的面板' })
+  await expect(tabs.getByRole('tab')).toHaveCount(2)
+  await expect(tabs.getByRole('tab').last()).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.getByRole('tab').last()).toBeVisible()
+  // 合并后的格子就是预览块框着的那一块
+  const merged = await settled(chart)
+  for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(merged[key] - shown[key])).toBeLessThan(3)
+})
+
+test('cancel: 拖动中按 Esc：预览和跟着指针的标题都消失，所有面板的矩形不变', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const watch = pane(page, '自选')
+  const names = ['图表', '自选']
+  const before = await Promise.all(names.map((name) => boxOf(pane(page, name))))
+
+  await dragTo(page, chart, watch, 0.9, 0.5)
+  await expect(preview(page)).toBeVisible()
+  await expect(page.locator('.kc-drag-ghost')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(preview(page)).toHaveCount(0)
+  await expect(page.locator('.kc-drag-ghost')).toHaveCount(0)
+  await page.mouse.up()
+  await page.waitForTimeout(400)
+
+  const after = await Promise.all(names.map((name) => boxOf(pane(page, name))))
+  expect(after).toEqual(before)
+  await expect(chart).toBeVisible()
+  await expect(watch).toBeVisible()
+})
+
+test('threshold: 按住没拖到 4px 不算拖，松手什么都不变', async ({ page }) => {
+  const chart = pane(page, '图表')
+  const before = await boxOf(chart)
+  const from = await grabPoint(chart)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 3, from.y)
+  await expect(page.locator('.kc-drag-ghost')).toHaveCount(0)
+  await page.mouse.up()
+  expect(await boxOf(chart)).toEqual(before)
+})
+
+test.describe('narrow', () => {
+  test.use({ viewport: { width: 1100, height: 800 } })
+
+  test('too-small: 目标格子切开后某一半小于最小宽度时，那一边不亮，中间照样亮；松手什么都不变', async ({ page }) => {
+    const chart = pane(page, '图表')
+    const watch = pane(page, '自选')
+    const watchBox = await boxOf(watch)
+    expect(watchBox.width, '这个视口下自选格子要窄到切不开（两半各 240 px + 8 px 缝）').toBeLessThan(488)
+    const before = await boxOf(chart)
+
+    await dragTo(page, chart, watch, 0.9, 0.5)
+    await expect(page.locator('.kc-drag-ghost')).toBeVisible()
+    await expect(preview(page)).toHaveCount(0)
+    await page.mouse.move(watchBox.x + watchBox.width / 2, watchBox.y + watchBox.height / 2, { steps: 4 })
+    await expect(preview(page)).toHaveAttribute('data-zone', 'center')
+    await page.mouse.move(watchBox.x + watchBox.width * 0.9, watchBox.y + watchBox.height / 2, { steps: 4 })
+    await expect(preview(page)).toHaveCount(0)
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    expect(await boxOf(chart)).toEqual(before)
+  })
+})
