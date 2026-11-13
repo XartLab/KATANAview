@@ -108,7 +108,7 @@ import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
-import { rememberSymbol } from '../../src/panels/kit/recent-symbols'
+import { recordSymbolChange } from '../../src/panels/kit/recent-symbols'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
@@ -881,8 +881,8 @@ function Harness({ init }: { init: PanelInit }) {
     }
     actions.push(action)
     // 跟应用的控制器一样：换品种记进个人偏好的「最近品种」。
-    if (action.type === 'symbol' && action.symbol)
-      setPrefs({ recentSymbols: rememberSymbol(store.state.prefs.recentSymbols, action.symbol) })
+    if (action.type === 'symbol')
+      setPrefs({ recentSymbols: recordSymbolChange(store.state.prefs.recentSymbols, action.symbol) })
     if (action.type === 'undo' || action.type === 'redo') {
       const stepped = step(histories.get(init.id) ?? EMPTY_HISTORY, action.type, instance)
       if (!stepped) return { ok: false, message: '没有可撤销的' }

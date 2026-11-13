@@ -48,10 +48,7 @@ const fields: FieldSpec[] = [
     tab: 'display',
     type: 'enum',
     default: 'single',
-    options: [
-      ['single', msg`单档`],
-      ['cumulative', msg`累计`],
-    ],
+    options: DEPTHS,
     tip: msg({
       message: '单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画',
       context: 'tooltip',

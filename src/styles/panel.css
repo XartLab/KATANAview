@@ -2492,7 +2492,7 @@ button.kc-object-name:hover {
 .kc-dom[data-dom-theme='ocean'] .kc-dom-pressure-bar > i.is-sell {
   background: var(--pnl-down);
 }
-/* 悬停读数：指针停着那一档距中间价的百分比，摆在那一行的下面（放不下摆上面）；不接指针，免得挡住点价。 */
+/* 悬停读数：指针停着那一档距中间价的百分比，贴在价格列旁边、竖直跟那一行居中（高度跟 painter 的 HOVER_READOUT_HEIGHT 一致）；不接指针，免得挡住点价。 */
 .kc-dom-hover {
   position: absolute;
   z-index: 1;

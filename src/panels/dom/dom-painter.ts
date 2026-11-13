@@ -81,9 +81,10 @@ export type DomStatus = {
   pressure?: number | null
 }
 
-export type DomHover = { percent: number; x: number; y: number }
+/** 悬停读数：percent 是距中间价的百分比；left / right 是价格列的左右边（读数贴在它旁边）；y 是读数的上边。 */
+export type DomHover = { percent: number; left: number; right: number; y: number }
 
-/** 读数条的高度（CSS 像素）：摆在指着的那一行下面，下面放不下摆在上面。 */
+/** 读数条的高度（CSS 像素，跟 panel.css 的 .kc-dom-hover 一致）：竖直方向跟指着的那一行居中。 */
 export const HOVER_READOUT_HEIGHT = 22
 
 /** 读屏摘要多久采一次（毫秒）。 */
@@ -186,9 +187,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     askTicks: book.bestAsk() === null ? null : Math.round(book.bestAsk()! / view.tick),
   })
   const pointer = (input: Extract<PaintInput, { type: 'pointer' }>) => {
+    const rowBefore = cursor ? Math.floor(cursor.y / ROW_HEIGHT) : null
     if (input.phase === 'leave') cursor = null
     else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y }
-    env.invalidate()
+    // 读数只跟着「指着哪一档」变：换了一档或进出梯子才重画，指针在同一档里挪不重画。
+    if ((cursor ? Math.floor(cursor.y / ROW_HEIGHT) : null) !== rowBefore) env.invalidate()
     if (!view.trade?.interactive) {
       drag = null
       pending = null
@@ -205,9 +208,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       return
     }
     if (input.phase === 'move') {
-      hover = at?.index ?? null
+      const next = at?.index ?? null
+      const changed = next !== hover
+      hover = next
       if (drag && at) drag.to = at.index
-      env.invalidate()
+      if (changed || drag) env.invalidate()
       return
     }
     if (input.phase === 'down') {
@@ -304,41 +309,39 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         mine,
       })
       // 指针停着那一档距中间价（中间价 = (最优买 + 最优卖) / 2，用盘口里没合并过的最优价）。
+      const columns = layoutDomColumns(view.columns, size.width)
       const mid = midPrice(book.bestBid(), book.bestAsk())
       let nextHover: DomHover | null = null
       let hoverRow: number | null = null
       if (cursor && mid !== null && cursor.y >= 0 && cursor.y < size.height) {
         const row = rows[Math.floor(cursor.y / ROW_HEIGHT)]
         const percent = row ? distanceFromMid(row.price, mid) : null
-        if (row && percent !== null) {
+        const anchorColumn = columns.find((column) => column.id === 'price') ?? columns[0]
+        if (row && percent !== null && anchorColumn) {
           hoverRow = row.index
-          const rowTop = Math.floor(cursor.y / ROW_HEIGHT) * ROW_HEIGHT
-          const below = rowTop + ROW_HEIGHT + 2
+          const centered = Math.floor(cursor.y / ROW_HEIGHT) * ROW_HEIGHT + (ROW_HEIGHT - HOVER_READOUT_HEIGHT) / 2
           nextHover = {
             percent: Math.round(percent * 100) / 100,
-            x: Math.round(cursor.x),
-            y: below + HOVER_READOUT_HEIGHT <= size.height ? below : Math.max(0, rowTop - HOVER_READOUT_HEIGHT - 2),
+            left: anchorColumn.x,
+            right: anchorColumn.x + anchorColumn.width,
+            y: Math.min(Math.max(0, centered), Math.max(0, size.height - HOVER_READOUT_HEIGHT)),
           }
         }
       }
-      // 读数写在 DOM 里：换了一档（或读数变了）才回报，不是每动一个像素回报一次。
-      const key = nextHover ? `${hoverRow}|${nextHover.percent}|${nextHover.y}` : ''
+      // 读数写在 DOM 里：换了一档（或读数、位置变了）才回报，不是每动一个像素回报一次。
+      const key = nextHover
+        ? `${hoverRow}|${nextHover.percent}|${nextHover.left}|${nextHover.right}|${nextHover.y}`
+        : ''
       if (key !== hoverKey) {
         hoverKey = key
         report({ hover: nextHover })
       }
-      const pressure = depthPressure(book.bids, book.asks, {
-        tick: view.tick,
-        step: view.step,
-        units: view.units,
-        top,
-        count,
-      })
+      const pressure = depthPressure(rows)
       report({ pressure: pressure === null || best === null ? null : Math.round(pressure.share * 100) })
       const dragged = drag && drag.to !== drag.from ? mine.get(drag.from) : undefined
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
-      drawDom(g, best === null ? [] : rows, layoutDomColumns(view.columns, size.width), {
+      drawDom(g, best === null ? [] : rows, columns, {
         width: size.width,
         height: size.height,
         rowHeight: ROW_HEIGHT,

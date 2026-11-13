@@ -14,8 +14,8 @@ const ROW = 20
 // 档距再小，几十档的百分比都被舍成 0.00%（价格 9.6 万，一格 0.1 只差 0.0001%）。
 const GROUPING = 1000
 
-async function open(page: Page, settings: Record<string, unknown> = {}) {
-  await openPanel(page, { kind: 'dom', width: 1200, height: HEIGHT, toolbar: true, settings })
+async function open(page: Page, settings: Record<string, unknown> = {}, width = 1200) {
+  await openPanel(page, { kind: 'dom', width, height: HEIGHT, toolbar: true, settings })
   await expect(page.locator('.kc-dom-rows')).toHaveAccessibleDescription(/买一 /, { timeout: 10_000 })
 }
 
@@ -40,7 +40,7 @@ const parseDistance = (text: string): number => {
   return (match![1] === '−' ? -1 : 1) * Number(match![2])
 }
 
-test('悬停距中间价：停在哪一档就写那一档距中间价的百分比，摆在那一行下面，离开就收', async ({ page }) => {
+test('悬停距中间价：停在哪一档就写那一档距中间价的百分比，贴在价格列旁边、跟那一行居中，离开就收', async ({ page }) => {
   await open(page, { grouping: GROUPING })
   const readout = page.locator('.kc-dom-hover')
   await expect(readout).toHaveCount(0)
@@ -71,15 +71,38 @@ test('悬停距中间价：停在哪一档就写那一档距中间价的百分�
       .poll(async () => Math.abs((await shownNow()) - expected(offset)), { message: `离买一 ${offset} 档` })
       .toBeLessThan(0.006)
   }
-  // 位置：读数摆在指着的那一行下面 2 像素，左边在指针右边 12 像素。
+  // 位置：读数贴在价格列右边（左边缘 = 价格列右边缘），竖直跟指着的那一行居中。
   await at(middle)
-  await expect.poll(async () => (await readout.boundingBox())!.y - box.y).toBeCloseTo((middle + 1) * ROW + 2, 0)
+  const priceHead = (await page.locator('.kc-dom-col.is-price').boundingBox())!
+  await expect.poll(async () => (await readout.boundingBox())!.x).toBeCloseTo(priceHead.x + priceHead.width, 0)
+  await expect
+    .poll(async () => {
+      const now = (await readout.boundingBox())!
+      return now.y + now.height / 2 - (box.y + middle * ROW + ROW / 2)
+    })
+    .toBeCloseTo(0, 0)
   const placed = (await readout.boundingBox())!
-  expect(placed.x - box.x).toBeCloseTo(300 + 12, 0)
   expect(placed.height).toBeGreaterThan(10)
+  // 指针在同一行里横向挪动，读数不跟着动。
+  await page.mouse.move(box.x + 700, box.y + middle * ROW + ROW / 2)
+  expect((await readout.boundingBox())!.x).toBeCloseTo(placed.x, 0)
   // 离开梯子：读数收起。
   await page.mouse.move(box.x + 300, box.y - 30)
   await expect(readout).toHaveCount(0)
+})
+
+test('悬停距中间价：面板窄的时候读数也整个在梯子里，没被截断', async ({ page }) => {
+  await open(page, { grouping: GROUPING }, 170)
+  const box = (await page.locator('.kc-dom-rows').boundingBox())!
+  const middle = await middleRow(page)
+  await page.mouse.move(box.x + 20, box.y + middle * ROW + ROW / 2)
+  const readout = page.locator('.kc-dom-hover')
+  await expect(readout).toBeVisible()
+  const placed = (await readout.boundingBox())!
+  expect(placed.x).toBeGreaterThanOrEqual(box.x - 0.5)
+  expect(placed.x + placed.width).toBeLessThanOrEqual(box.x + box.width + 0.5)
+  // 读数没被截断：文字没溢出读数条。
+  expect(await readout.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
 test('悬停距中间价：被指着的那一行提亮（画布像素），离开后恢复', async ({ page }) => {
@@ -238,6 +261,31 @@ test('净买卖压力：顶部一条占比条，两段宽度比等于写出来�
   await page.getByRole('button', { name: '回到中间' }).click()
   await expect(buyLabel).toHaveText(/^买 (?!100%)\d+%$/)
 })
+
+for (const [theme, buyToken, sellToken] of [
+  ['ocean', '--pnl-up', '--pnl-down'],
+  ['katana', '--bid', '--ask'],
+] as const) {
+  test(`净买卖压力：${theme} 主题下两段的颜色是买卖两侧的 token（${buyToken} / ${sellToken}）`, async ({ page }) => {
+    await open(page, { grouping: GROUPING, theme })
+    const bar = page.locator('.kc-dom-pressure-bar')
+    await expect(bar).toBeVisible()
+    const tokenColor = (token: string) =>
+      bar.evaluate((el, name) => {
+        const probe = document.createElement('i')
+        probe.style.background = `var(${name})`
+        el.append(probe)
+        const color = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return color
+      }, token)
+    const color = (side: 'buy' | 'sell') =>
+      bar.locator(`i.is-${side}`).evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(await color('buy')).toBe(await tokenColor(buyToken))
+    expect(await color('sell')).toBe(await tokenColor(sellToken))
+    expect(await color('buy')).not.toBe(await color('sell'))
+  })
+}
 
 test('最近品种：品种块的快速搜索顶上列最近选过的品种，最新的在前、不重复、最多 5 个，点一下换回去', async ({
   page,

@@ -496,6 +496,9 @@ export type DomRow = {
   combined: { change: number | null; traded: number | null } | null
   /** 我们自己挂在这一档的委托（点价下单，#1700）；没有是 null。 */
   mine?: MineCell | null
+  /** 这一档自己的买单、卖单量（显示单位）；累计模式下 bid / ask 是累计值，热度色与净买卖压力按这两个单档量算。 */
+  bidLevel: number | null
+  askLevel: number | null
   /** 买一所在的那一行。 */
   best: boolean
 }
@@ -521,18 +524,38 @@ export type DomInput = {
 }
 
 /**
- * 累计：买盘从买一往下、卖盘从卖一往上，每一档写「从最优价到这一档（含）一共多少」。没挂单的档位仍然是空的，
- * 累计只落在有挂单的那些档上；传进来的是已折成显示单位（币或美元）的单档量。
+ * 累计：买盘从买一往下、卖盘从卖一往上，每一档写「从最优价到这一档（含）一共多少」。传进来的是已折成显示单位
+ * （币或美元）的单档量。最优价到最外一档之间没挂单的档沿用里面一档的累计值，让量条连成一片；
+ * 最优价以内和最外一档以外是空的（null）。
  */
-export function cumulate(levels: ReadonlyMap<number, number>, side: 'bid' | 'ask'): Map<number, number> {
+export function cumulate(
+  levels: ReadonlyMap<number, number>,
+  side: 'bid' | 'ask',
+): { get: (index: number) => number | null } {
   const indexes = [...levels.keys()].sort((a, b) => (side === 'bid' ? b - a : a - b))
-  const out = new Map<number, number>()
+  const totals: number[] = []
   let total = 0
   for (const index of indexes) {
     total += levels.get(index)!
-    out.set(index, total)
+    totals.push(total)
   }
-  return out
+  // 「在这一档里面（含）」的挂单档是排好序的前缀：二分找前缀有多长。
+  const inside = (position: number, index: number) =>
+    side === 'bid' ? indexes[position]! >= index : indexes[position]! <= index
+  return {
+    get(index) {
+      let low = 0
+      let high = indexes.length
+      while (low < high) {
+        const middle = (low + high) >> 1
+        if (inside(middle, index)) low = middle + 1
+        else high = middle
+      }
+      if (low === 0) return null
+      const farthest = indexes[indexes.length - 1]!
+      return (side === 'bid' ? index < farthest : index > farthest) ? null : totals[low - 1]!
+    },
+  }
 }
 
 /** 从最上面一行往下 count 行。盘口里没有的价位也出一行（各列为空），跟 OpenMarket 一样是连续的价梯。 */
@@ -553,15 +576,16 @@ export function domRows({
 }: DomInput): DomRow[] {
   const bidLevels = groupSide(bids, tick, step, 'bid')
   const askLevels = groupSide(asks, tick, step, 'ask')
-  // 累计要先折成显示单位再加：美元按各档自己的价位折，不是按累计到的那一档的价位。
-  const shown = (levels: ReadonlyMap<number, number>, side: 'bid' | 'ask') => {
-    if (depth === 'single') return levels
-    const unit = new Map<number, number>()
-    for (const [index, amount] of levels) unit.set(index, units === 'usd' ? amount * index * step * tick : amount)
-    return cumulate(unit, side)
+  // 先折成显示单位（美元按各档自己的价位折）再累计，不是按累计到的那一档的价位。
+  const toUnits = (levels: ReadonlyMap<number, number>) => {
+    const out = new Map<number, number>()
+    for (const [index, amount] of levels) out.set(index, units === 'usd' ? amount * (index * step * tick) : amount)
+    return out
   }
-  const bidShown = shown(bidLevels, 'bid')
-  const askShown = shown(askLevels, 'ask')
+  const bidUnits = toUnits(bidLevels)
+  const askUnits = toUnits(askLevels)
+  const bidTotal = depth === 'cumulative' ? cumulate(bidUnits, 'bid') : null
+  const askTotal = depth === 'cumulative' ? cumulate(askUnits, 'ask') : null
   const trades = tally.grouped(step)
   const changed = changes?.grouped(step, changeMode, units)
   const combined = changes?.combined(step, changeMode, units)
@@ -574,8 +598,8 @@ export function domRows({
   for (let offset = 0; offset < count; offset += 1) {
     const index = top - offset
     const price = index * step * tick
-    const bid = bidShown.get(index)
-    const ask = askShown.get(index)
+    const bidLevel = bidUnits.get(index) ?? null
+    const askLevel = askUnits.get(index) ?? null
     const traded = trades.get(index)
     const measure = (side: 'buy' | 'sell') => {
       if (!traded) return 0
@@ -598,8 +622,10 @@ export function domRows({
     rows.push({
       index,
       price,
-      bid: bid === undefined ? null : depth === 'single' && usd ? bid * price : bid,
-      ask: ask === undefined ? null : depth === 'single' && usd ? ask * price : ask,
+      bid: bidTotal ? bidTotal.get(index) : bidLevel,
+      ask: askTotal ? askTotal.get(index) : askLevel,
+      bidLevel,
+      askLevel,
       buys: buys > 0 ? buys : null,
       sells: sells > 0 ? sells : null,
       volume: buys + sells > 0 ? buys + sells : null,
@@ -618,25 +644,17 @@ export function domRows({
 }
 
 /**
- * 净买卖压力：当前画出来的那些档（从 top 往下 count 行）里买单量合计与卖单量合计，按显示单位（币或美元）算；
+ * 净买卖压力：当前画出来的那些档里买单量合计与卖单量合计，按显示单位（币或美元）算；
  * 不看累计、不另设百分比窗口（2026-11-14 实现决定，#882）。画出来的档里一边都没有挂单返回 null。
- * 返回买量占比（0–1）。
+ * 吃的是 domRows 已经合并好的行，不再自己合并一遍。返回买量占比（0–1）。
  */
-export function depthPressure(
-  bids: ReadonlyMap<number, number>,
-  asks: ReadonlyMap<number, number>,
-  options: { tick: number; step: number; units: Units; top: number; count: number },
-): { buy: number; sell: number; share: number } | null {
-  const { tick, step, units, top, count } = options
-  const low = top - count + 1
-  const total = (levels: ReadonlyMap<number, number>) => {
-    let sum = 0
-    for (const [index, amount] of levels)
-      if (index >= low && index <= top) sum += units === 'usd' ? amount * index * step * tick : amount
-    return sum
+export function depthPressure(rows: readonly DomRow[]): { buy: number; sell: number; share: number } | null {
+  let buy = 0
+  let sell = 0
+  for (const row of rows) {
+    buy += row.bidLevel ?? 0
+    sell += row.askLevel ?? 0
   }
-  const buy = total(groupSide(bids, tick, step, 'bid'))
-  const sell = total(groupSide(asks, tick, step, 'ask'))
   return buy + sell > 0 ? { buy, sell, share: buy / (buy + sell) } : null
 }
 

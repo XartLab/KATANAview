@@ -16,7 +16,7 @@ import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
-import { formatDistance } from './dom-model'
+import { DomHoverReadout } from './DomHoverReadout'
 import { DomTradeBar } from './DomTradeBar'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { domSummary } from './dom-summary'
@@ -300,14 +300,7 @@ function DomLadder({
             title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
           >
             {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
-            {hover && (
-              <span
-                className="kc-dom-hover"
-                style={{ left: `min(${hover.x + 12}px, calc(100% - 128px))`, top: `${hover.y}px` }}
-              >
-                {t`距中间价 ${formatDistance(hover.percent)}`}
-              </span>
-            )}
+            {hover && <DomHoverReadout hover={hover} />}
           </PaintSurface>
         </div>
       </ContextMenuTrigger>

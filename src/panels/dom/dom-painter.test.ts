@@ -150,7 +150,12 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     // 100px 高 5 行（102、101、100、99、98），中间价 100.5；第 1 行是 101：(101 − 100.5) / 100.5。
     painter.input({ type: 'pointer', phase: 'move', x: 300, y: 30 })
     painter.draw()
-    expect(statuses.at(-1)?.hover).toEqual({ percent: 0.5, x: 300, y: 42 })
+    // 读数贴着价格列、竖直跟那一行（20 像素）居中：行顶 20，读数高 22，上边 19。
+    expect(statuses.at(-1)?.hover).toMatchObject({ percent: 0.5, y: 19 })
+    const { left, right } = statuses.at(-1)!.hover!
+    expect(right).toBeGreaterThan(left)
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(right).toBeLessThanOrEqual(600)
     // 同一档里挪动不再回报。
     const count = statuses.length
     painter.input({ type: 'pointer', phase: 'move', x: 320, y: 35 })
@@ -160,10 +165,10 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     painter.input({ type: 'pointer', phase: 'move', x: 300, y: 50 })
     painter.draw()
     expect(statuses.at(-1)?.hover?.percent).toBe(-0.5)
-    // 最下面一档：读数下面放不下，摆到上面。
+    // 最下面一档：居中会超出梯子底边，贴着底边。
     painter.input({ type: 'pointer', phase: 'move', x: 300, y: 90 })
     painter.draw()
-    expect(statuses.at(-1)?.hover).toMatchObject({ percent: -2.49, y: 56 })
+    expect(statuses.at(-1)?.hover).toMatchObject({ percent: -2.49, y: 78 })
     painter.input({ type: 'pointer', phase: 'leave', x: 0, y: 0 })
     painter.draw()
     expect(statuses.at(-1)?.hover).toBeNull()

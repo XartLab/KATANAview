@@ -23,3 +23,14 @@ export function decodeRecentSymbols(value: unknown): string[] {
 /** 选了一个品种：放到最前面，已有的挪上来，超出上限的挤掉最老的。 */
 export const rememberSymbol = (recents: readonly string[], symbol: string): string[] =>
   [symbol, ...recents.filter((item) => item !== symbol)].slice(0, MAX_RECENT_SYMBOLS)
+
+/**
+ * 面板换品种成功后记一笔：控制器（workspace/store.ts）和测试台（e2e/harness/panel.tsx）都调它。
+ * 口径：「最近」就是面板最近换过的品种，不分是谁换的（界面、Agent、window.katana 都记）；清空品种（null）不记。
+ */
+export const recordSymbolChange = (recents: readonly string[], symbol: string | null): string[] =>
+  symbol === null || symbol === '' ? [...recents] : rememberSymbol(recents, symbol)
+
+/** 快速搜索顶上列哪些：只列还在目录里的（连接关掉、品种下线以后点不动的不列）；目录没取到（null）一个都不列，不凭空写。 */
+export const listRecentSymbols = (recents: readonly string[], directory: ReadonlySet<string> | null): string[] =>
+  directory === null ? [] : recents.filter((item) => directory.has(item))

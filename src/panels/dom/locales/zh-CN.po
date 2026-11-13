@@ -505,7 +505,7 @@ msgid "设置…"
 msgstr "设置…"
 
 #. placeholder {0}: formatDistance(hover.percent)
-#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/DomHoverReadout.tsx
 msgid "距中间价 {0}"
 msgstr "距中间价 {0}"
 

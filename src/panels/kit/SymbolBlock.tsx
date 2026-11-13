@@ -27,6 +27,7 @@ import { useBadges } from '../../ui/use-badge-names'
 import { loadDirectory, useDirectory } from '../../connections/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { Button } from '../../ui/Button'
+import { listRecentSymbols } from './recent-symbols'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { DirectoryFailures } from './DirectoryFailures'
@@ -108,12 +109,14 @@ function QuickSymbolSearch({
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   const recentRefs = useSelector(host.store, (state) => state.prefs.recentSymbols)
-  // 目录取到了就只列还在目录里的（连接关掉、品种下线以后点不动的不列）；没取到列不了就不列，不凭空写。
-  const recents = useMemo(() => {
-    if (directory?.status !== 'ready') return []
-    const known = new Set(directory.instruments.map((item) => item.ref))
-    return recentRefs.filter((item) => known.has(item))
-  }, [directory, recentRefs])
+  const recents = useMemo(
+    () =>
+      listRecentSymbols(
+        recentRefs,
+        directory?.status === 'ready' ? new Set(directory.instruments.map((item) => item.ref)) : null,
+      ),
+    [directory, recentRefs],
+  )
   const rows = useMemo(
     () =>
       directory?.status === 'ready'

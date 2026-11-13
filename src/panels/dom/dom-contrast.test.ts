@@ -101,6 +101,8 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   above: null,
   below: null,
   best: false,
+  bidLevel: patch.bid ?? null,
+  askLevel: patch.ask ?? null,
   ...patch,
 })
 

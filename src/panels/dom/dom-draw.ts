@@ -173,11 +173,14 @@ export function drawDom(
       ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 }
       : amountFormat
   g.clearRect(0, 0, width, height)
+  // 量条的长度按 bid / ask（累计模式下是累计值）；热度色按单档量，累计模式里也是。
   let depth = 0
+  let levelMax = 0
   let flow = 0
   let volume = 0
   for (const row of rows) {
     depth = Math.max(depth, row.bid ?? 0, row.ask ?? 0)
+    levelMax = Math.max(levelMax, row.bidLevel ?? 0, row.askLevel ?? 0)
     flow = Math.max(flow, row.buys ?? 0, row.sells ?? 0)
     volume = Math.max(volume, row.volume ?? 0)
   }
@@ -202,7 +205,7 @@ export function drawDom(
           if (value === null) break
           const bar = depth > 0 ? (value / depth) * span : 0
           const ramp = column.id === 'bids' ? palette.bidRamp : palette.askRamp
-          const heated = heat(value, depth, sensitivity)
+          const heated = heat(column.id === 'bids' ? (row.bidLevel ?? 0) : (row.askLevel ?? 0), levelMax, sensitivity)
           g.fillStyle = rampColor(ramp, heated, palette.barAlpha)
           const left = column.id === 'bids' ? x + span - bar : x
           g.fillRect(left, y + 1, bar, rowHeight - 2)

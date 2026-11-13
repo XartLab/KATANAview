@@ -104,7 +104,7 @@ import {
   decodeSymbolFavorites,
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol-favorites'
-import { decodeRecentSymbols, rememberSymbol } from '../panels/kit/recent-symbols'
+import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type {
@@ -1039,7 +1039,7 @@ export function createConsoleController(
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         if (symbol !== null) {
           const prefs = freshPrefs()
-          commitPrefs({ ...prefs, recentSymbols: rememberSymbol(prefs.recentSymbols, symbol) })
+          commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
         }
         // 同一联动组在别的窗口里的面板也跟着换品种。
         if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
