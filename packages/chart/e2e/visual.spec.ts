@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { LINE } from './harness/heatmap-scene'
-import { open } from './support'
+import { open, stable } from './support'
 
 // 画面：图型、极值标注、价格轴最高 / 最低、指标与副图、比较、叠加轴、左轴、价格线，以及热力图 GPU 层。不比截图（基线让 CI 太慢），
 // 读主画布的像素：涨跌色（默认 #5bd36b / #ff5a5a）画在该画的位置上、宽度对，线穿过收盘价，标签与轴上的色块出现在那根柱的高低点上。
@@ -469,9 +469,12 @@ test('left-axis', async ({ page }) => {
     window.harness.chart!.addSeries('line', { color: '#4fa3ff', priceScaleId: 'left' }).setData(window.harness.cvd)
     await window.harness.frames(3)
   })
-  await page.waitForTimeout(800)
+  await expect.poll(() => page.evaluate(() => window.harness.chart!.panes()[0].left)).toBeGreaterThan(40)
+  // 左轴出来时可见的那段变了，价格轴的自动缩放要缓动一会儿，等画布停稳再数像素。
+  await stable(page, () =>
+    page.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => c.toDataURL()).join('|')),
+  )
   const left = await page.evaluate(() => window.harness.chart!.panes()[0].left)
-  expect(left).toBeGreaterThan(40)
   const { height } = await size(page)
   // 左轴那一带有刻度字，最新值的标签是蓝色的块；线在左轴右边的绘图区里。
   expect(await countIn(page, { x0: 0, x1: left, y0: 0, y1: height }, 'ink')).toBeGreaterThan(300)

@@ -226,6 +226,7 @@ test('watchlist-flash', async ({ page }) => {
   await search.fill('sim3')
   await search.fill('')
   await expect(rows(page)).toHaveCount(4)
+  // browser-practice-allow fixed-wait: 证明清空搜索后行没有闪（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   await expect(flashing).toHaveCount(0)
   expect((await seen()).length).toBe(count)

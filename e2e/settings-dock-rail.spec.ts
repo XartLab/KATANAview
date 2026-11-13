@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { stable } from './settle'
 import { SIM1, openPanel } from './support'
 
 // 设置栏的竖排页签栏、底栏与「撤销本次修改」（#1832），（主菜单「设置…」记住上次的页在 main-menu.spec.ts，那边走完整应用）。断言用户看到的：量出来的盒子、算出来的颜色、输入框里的值、
@@ -10,13 +11,7 @@ const dock = (page: Page) => page.locator('.kc-dock')
 
 /** 栏升起的动画结束后再量位置：连续几次量到的盒子一样。 */
 async function settled(target: Locator) {
-  let last = ''
-  for (let same = 0; same < 3;) {
-    const box = JSON.stringify(await target.boundingBox())
-    same = box === last ? same + 1 : 0
-    last = box
-    await target.page().waitForTimeout(60)
-  }
+  await stable(target.page(), () => target.boundingBox())
 }
 
 async function openDock(page: Page) {

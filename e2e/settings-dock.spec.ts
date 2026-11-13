@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { stable } from './settle'
 import { SIM1, openPanel } from './support'
 
 // 设置栏（#352）：停靠在面板右边，图表相应变窄而不是被盖住；改动实时看得见。每一项断言用户看得到的：量出来的盒子（boundingBox）、
@@ -12,13 +13,7 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: t
 const allTabs = (page: Page) => page.locator('.kc-dock').getByRole('tab')
 /** 栏升起的动画结束后再量位置：连续两次量到的盒子一样。 */
 async function settled(target: Locator) {
-  let last = ''
-  for (let same = 0; same < 3;) {
-    const box = JSON.stringify(await target.boundingBox())
-    same = box === last ? same + 1 : 0
-    last = box
-    await target.page().waitForTimeout(60)
-  }
+  await stable(target.page(), () => target.boundingBox())
   return (await target.boundingBox())!
 }
 const chartBox = async (page: Page) => (await page.locator('.kc-live-chart').boundingBox())!

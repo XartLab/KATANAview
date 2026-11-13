@@ -2,6 +2,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './journeys/app'
 import { menuSettled } from './menu-settled'
+import { waitFrames } from './settle'
 
 // 问 Agent（#786）：图表、交易表、日志的右键与 Ctrl+I 把选中的东西写成一段话放进 Agent 对话的输入框，不自动发送。
 // 走完整界面（根目录的开发服务器），接开发版里的模拟 Agent；断言用户看到的：对话面板、输入框里的字、有没有发出去、焦点和光标在哪。
@@ -104,7 +105,7 @@ test.describe('图表', () => {
     let before = await legendNow()
     await expect
       .poll(async () => {
-        await page.waitForTimeout(100)
+        await waitFrames(page, 6)
         const now = await legendNow()
         const same = now.join('|') === before.join('|')
         before = now

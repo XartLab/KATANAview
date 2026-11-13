@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Page } from '@playwright/test'
+import { stable } from './settle'
 import { SIM1, openPanel } from './support'
 
 // 图表画布像素断言的共用件（chart-canvas.spec.ts、chart-style-colors.spec.ts 用）：开一张模拟行情的图、改设置、
@@ -35,7 +36,7 @@ export async function change(page: Page, patch: Record<string, unknown>) {
 }
 
 /**
- * 等画布稳下来：两层画布连续一段真实时间（4 次、每次隔 80 毫秒）没有变化，最多等 8 秒。
+ * 等画布稳下来：两层画布连续 4 次（每次隔 5 帧）没有变化，最多读 100 次。
  * 页面的帧由测试的假时钟驱动，起步或刚改过设置时图表的下一帧偶尔排在测试自己等的那几帧后面（见 harness 的 settle），
  * 按帧数等会读到还没画完的画面；按真实时间等不受假时钟影响。比对用的基线（remember）与改动后读的数都从稳定的画面取。
  */
@@ -44,13 +45,7 @@ export async function steady(page: Page) {
     page.evaluate(() =>
       [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')].map((c) => c.toDataURL()).join('|'),
     )
-  let last = await look()
-  for (let same = 0, waited = 0; same < 4 && waited < 100; waited++) {
-    await page.waitForTimeout(80)
-    const now = await look()
-    same = now === last ? same + 1 : 0
-    last = now
-  }
+  await stable(page, look, { same: 4, every: 5, limit: 100 }).catch(() => undefined)
 }
 
 export const options = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.options())

@@ -279,6 +279,7 @@ test('analysis-loading-fast', async ({ page }) => {
   })
   await openPanel(page, slowPanel)
   await expect(page.locator('.kc-an-table tbody tr')).toHaveCount(3)
+  // browser-practice-allow fixed-wait: 证明数据到了以后 800 ms 内骨架从没出现过（MutationObserver 记下的负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(800)
   expect(await page.evaluate(() => (window as unknown as { skeletonSeen?: boolean }).skeletonSeen ?? false)).toBe(false)
   await expect(page.locator('.k-loading')).toHaveCount(0)

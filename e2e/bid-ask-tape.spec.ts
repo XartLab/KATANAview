@@ -40,6 +40,7 @@ test('bid-ask-tape-freeze-and-clear', async ({ page }) => {
   const rows = await status.textContent()
   const frozen = await canvas.screenshot()
   await setTime(page, AT + 5000)
+  // browser-practice-allow fixed-wait: 证明冻结后行情往前走了五秒、画布仍然不变（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect((await canvas.screenshot()).equals(frozen)).toBe(true)
   await expect(status).toHaveText(rows!)

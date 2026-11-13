@@ -108,6 +108,7 @@ test('设置窗这类模态窗口开着时 Ctrl+K 不开命令搜索（窗口外
 
   await settings.getByRole('button', { name: '声音' }).click()
   await page.keyboard.press('Control+KeyK')
+  // browser-practice-allow fixed-wait: 证明设置页里按 Ctrl+K 不会打开命令搜索（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   await expect(page.getByRole('combobox', { name: '命令搜索' })).toHaveCount(0)
   await expect(settings.getByRole('button', { name: '声音' })).toBeFocused()

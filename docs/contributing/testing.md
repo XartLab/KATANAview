@@ -103,6 +103,10 @@ pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不�
 路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然每组都跑。
 CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
 
+**不用固定等待（#1858）。** 浏览器测试里不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等的是状态出现或变化，就用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`；
+等动画（弹簧、缓动、颜色渐变）走完再量，用 `e2e/settle.ts` 的 `stable`（隔几帧读一次，连续几次一样才算停稳），要让一拍渲染先走完用 `waitFrames`（图表包用 `packages/chart/e2e/support.ts` 里同内容的一份）。
+证明「X 毫秒内没有发生某事」的负向断言、模拟人手停顿的悬停与长按、组件里写死的定时器，没有状态可等，才保留并在上一行写 `// browser-practice-allow fixed-wait: <理由>`，理由要说清为什么没有状态可等。
+
 ## 无障碍回归（axe）
 
 `e2e/a11y-regression.spec.ts` 在主要场景里对整页跑 axe-core（`@axe-core/playwright`，WCAG 2.0 / 2.1 的 A 与 AA 规则，覆盖名字、角色、嵌套、ARIA 合法性、颜色对比度），

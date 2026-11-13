@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel, openSettingsTab } from './support'
+import { waitFrames } from './settle'
 
 // 图表面板的光标与磁吸（#209）：用户真会点的入口——绘图栏的「光标」菜单与「磁吸」菜单——改设置，再用真实的鼠标指到图上，
 // 断言用户看得到的：绘图区的鼠标指针样式、十字线层画布上画了什么、横线落在哪一行像素上。没有截图对比（基线要在官方镜像里生成）。
@@ -69,7 +70,7 @@ async function pointAt(page: Page, x: number, y: number) {
     return { left: rect.left, top: rect.top }
   }, ID)
   await page.mouse.move(box.left + x, box.top + y)
-  await page.waitForTimeout(150)
+  await waitFrames(page, 6)
   await settle(page)
 }
 

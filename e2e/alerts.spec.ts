@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import { stable } from './settle'
 import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 告警面板（#40）：四条不同状态的告警与两条触发记录。告警走测试台里跟应用同一个告警纯函数，所以停止、恢复、删除都会真改；
@@ -282,14 +283,9 @@ test('alerts-toast-position', async ({ page }) => {
   await expect(live.locator('.kc-toast')).toHaveCount(1)
   await expect(toasts.first()).toBeVisible()
   // 等弹出动画走完再量（连续两次量到的一样）。
-  let last = ''
-  for (let same = 0; same < 3;) {
-    const box = JSON.stringify(await toasts.first().evaluate((node) => node.getBoundingClientRect()))
-    same = box === last ? same + 1 : 0
-    last = box
-    await page.waitForTimeout(60)
-  }
-  const box = JSON.parse(last) as DOMRect
+  const box = (await stable(page, () =>
+    toasts.first().evaluate((node) => node.getBoundingClientRect().toJSON()),
+  )) as DOMRect
   const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
   expect(box.width).toBeGreaterThan(0)
   expect(box.height).toBeGreaterThan(0)
