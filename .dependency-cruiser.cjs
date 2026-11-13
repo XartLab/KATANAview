@@ -89,8 +89,9 @@ module.exports = {
       severity: 'error',
       comment:
         '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/lib/motion.ts、src/ui.css、src/tokens/tokens.css），' +
-        '不伸手进 primitives、theme 里拿内部文件，内部怎么分层是包自己的事。',
-      from: { path: '^(src|e2e|scripts|packages/(?!ui/))' },
+        '不伸手进 primitives、theme 里拿内部文件，内部怎么分层是包自己的事。' +
+        '浏览器测试台（e2e/harness）要把展示页挂成一页，脚本（scripts/）要读包里的文件，这两处不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
+      from: { path: '^(src|packages/(?!ui/))' },
       to: {
         path: '^packages/ui/',
         pathNot: '^packages/ui/src/(index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
