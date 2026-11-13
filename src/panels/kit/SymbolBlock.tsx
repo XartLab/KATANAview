@@ -107,6 +107,13 @@ function QuickSymbolSearch({
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
+  const recentRefs = useSelector(host.store, (state) => state.prefs.recentSymbols)
+  // 目录取到了就只列还在目录里的（连接关掉、品种下线以后点不动的不列）；没取到列不了就不列，不凭空写。
+  const recents = useMemo(() => {
+    if (directory?.status !== 'ready') return []
+    const known = new Set(directory.instruments.map((item) => item.ref))
+    return recentRefs.filter((item) => known.has(item))
+  }, [directory, recentRefs])
   const rows = useMemo(
     () =>
       directory?.status === 'ready'
@@ -168,6 +175,28 @@ function QuickSymbolSearch({
           <Maximize2 />
         </button>
       </div>
+      {recents.length > 0 && (
+        <div className="kc-qs-recents" role="group" aria-label={t`最近品种`}>
+          <span>{t`最近`}</span>
+          {recents.map((item) => {
+            const recent = parseSymbolRef(item)
+            return (
+              <button
+                type="button"
+                className="kc-qs-recent"
+                key={item}
+                title={item}
+                aria-label={t`换成 ${item}`}
+                aria-current={item === symbol ? 'true' : undefined}
+                onClick={() => pick(item)}
+              >
+                {recent.venue && <VenueLogo venue={recent.venue} size={14} />}
+                {recent.code}
+              </button>
+            )
+          })}
+        </div>
+      )}
       {legend ? (
         <div className="kc-qs-legend">
           <header>

@@ -102,7 +102,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | P48 | Aggregated Order Book | 聚合盘口（汇集多家头部交易所流动性；每组件一个币） | 部分 | 没有独立 Orderbook 组件，单数据源盘口在市场深度（DOM）里看；跨交易所聚合要多交易所 L2，等后端 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P49 | 品种 / 最近 5 个 / Link icon | 品种切换与同步（点品种名搜索；最近 5 个品种；Link 与主图同步） | 部分 | 品种块（点击开搜索、悬停快速搜索）与联动组都有（`kit/SymbolBlock.tsx`）；没有最近品种 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
+| P49 | 品种 / 最近 5 个 / Link icon | 品种切换与同步（点品种名搜索；最近 5 个品种；Link 与主图同步） | 有 | 品种块（点击开搜索、悬停快速搜索）与联动组都有（`kit/SymbolBlock.tsx`）；快速搜索顶上列最近 5 个品种（`kit/recent-symbols.ts`） | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
 | P50 | 滚动深度 / Center | 深度浏览（上下滚看远档；Center 回到中间价） | 有 | 市场深度：滚轮看远档，工具条「回到中间」 | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P51 | Base Units / Total Dollar Value；Dynamic Price Grouping | 单位与合并档位（基础币 / USD；按币价动态分组） | 有 | 市场深度：单位 币 / $，价位合并（0 = 按价格自动，工具条按档位选）（`dom/spec.tsx`） | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P52 | Themes / Sensitivity | 配色与敏感度（Sunset、Ocean 等主题；Sensitivity 滑杆） | 部分 | 主题只有 Ocean 与 KATANA（无 Sunset 等）；热力灵敏度 0–100 有 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
