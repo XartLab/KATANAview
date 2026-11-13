@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { APP_ORIGIN } from './local-service-support'
-import { openApp } from './enter-app'
 import { SIM1, openPanel } from './support'
 
-// 设置栏的竖排页签栏、底栏与「撤销本次修改」（#1832），以及主菜单「设置…」记住上次的页。断言用户看到的：量出来的盒子、算出来的颜色、输入框里的值、
+// 设置栏的竖排页签栏、底栏与「撤销本次修改」（#1832），（主菜单「设置…」记住上次的页在 main-menu.spec.ts，那边走完整应用）。断言用户看到的：量出来的盒子、算出来的颜色、输入框里的值、
 // 按钮是否可点、栏开没开。没有截图基线。
 
 const gear = (page: Page) => page.locator('.kc-tool[aria-label="设置"]')
@@ -118,44 +116,4 @@ test('settings-dock-rail: 「恢复默认」只清当前页；最窄 320 时底�
     expect(at.x + at.width, `${name} 在栏内右边`).toBeLessThanOrEqual(box.x + box.width)
     expect(at.width).toBeGreaterThan(20)
   }
-})
-
-test.describe('主菜单设置…', () => {
-  test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
-
-  test('settings-dock-rail: 「设置…」打开设置窗，第一次停在「通用」；切到「时区」关掉再开仍在「时区」；底栏「完成」关窗', async ({
-    page,
-  }) => {
-    await openApp(page)
-    await expect(page).toHaveURL(/#\/w\//)
-    await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '设置…' }).click()
-    const dialog = page.getByRole('dialog', { name: '设置' })
-    const nav = dialog.getByRole('navigation', { name: '设置页' })
-    await expect(nav.getByRole('button', { name: '通用' })).toHaveAttribute('aria-current', 'true')
-    // 左栏的当前页：bg-000 底、左边 2px 橙。
-    const current = await nav.getByRole('button', { name: '通用' }).evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { bg: style.backgroundColor, shadow: style.boxShadow }
-    })
-    expect(current.bg).toBe('rgb(11, 11, 9)')
-    expect(current.shadow).toContain('rgb(255, 106, 31)')
-    await nav.getByRole('button', { name: '时区' }).click()
-    await expect(nav.getByRole('button', { name: '时区' })).toHaveAttribute('aria-current', 'true')
-    await dialog.getByRole('button', { name: '完成' }).click()
-    await expect(dialog).toHaveCount(0)
-
-    await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '设置…' }).click()
-    await expect(
-      page
-        .getByRole('dialog', { name: '设置' })
-        .getByRole('navigation', { name: '设置页' })
-        .getByRole('button', { name: '时区' }),
-    ).toHaveAttribute('aria-current', 'true')
-    // 主菜单里不再把设置窗的页又列一遍。
-    await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: '打开菜单' }).click()
-    await expect(page.getByRole('menu', { name: '设置' })).toHaveCount(0)
-  })
 })

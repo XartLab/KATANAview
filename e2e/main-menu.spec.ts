@@ -144,6 +144,40 @@ test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜�
   await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Asia/Shanghai')
 })
 
+test('settings-last-page: 「设置…」打开设置窗，第一次停在「通用」；切到「时区」关掉再开仍在「时区」；底栏「完成」关窗', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  const nav = dialog.getByRole('navigation', { name: '设置页' })
+  await expect(nav.getByRole('button', { name: '通用' })).toHaveAttribute('aria-current', 'true')
+  // 左栏的当前页：bg-000 底、左边 2px 橙。
+  const current = await nav.getByRole('button', { name: '通用' }).evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { bg: style.backgroundColor, shadow: style.boxShadow }
+  })
+  expect(current.bg).toBe('rgb(11, 11, 9)')
+  expect(current.shadow).toContain('rgb(255, 106, 31)')
+  await nav.getByRole('button', { name: '时区' }).click()
+  await expect(nav.getByRole('button', { name: '时区' })).toHaveAttribute('aria-current', 'true')
+  await dialog.getByRole('button', { name: '完成' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await expect(
+    page
+      .getByRole('dialog', { name: '设置' })
+      .getByRole('navigation', { name: '设置页' })
+      .getByRole('button', { name: '时区' }),
+  ).toHaveAttribute('aria-current', 'true')
+  // 主菜单里不再把设置窗的页又列一遍。
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await expect(page.getByRole('menu', { name: '设置' })).toHaveCount(0)
+})
+
 test('settings-sound-toggle: 顶栏喇叭右键打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {
   await page.getByRole('button', { name: /^提示音/ }).click({ button: 'right' })
   const dialog = page.getByRole('dialog', { name: '设置' })
