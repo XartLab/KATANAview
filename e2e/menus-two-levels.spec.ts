@@ -19,18 +19,32 @@ const openMainMenu = (page: Page) => page.getByRole('button', { name: '打开菜
 async function arrowBox(trigger: Locator) {
   const arrow = trigger.locator('.k-pop-more')
   await expect(arrow).toBeVisible()
-  const item = (await trigger.boundingBox())!
-  const box = (await arrow.boundingBox())!
+  // 量布局尺寸（offset*），不量 boundingBox：弹层打开时有 scale(0.97) 的升起动画，动画中途量的位置会差几个像素。
+  const box = await trigger.evaluate((item) => {
+    const mark = item.querySelector<HTMLElement>('.k-pop-more')!
+    const itemRect = item.getBoundingClientRect()
+    const markRect = mark.getBoundingClientRect()
+    const scale = itemRect.width / (item as HTMLElement).offsetWidth
+    return {
+      right: ((item as HTMLElement).offsetWidth - (markRect.right - itemRect.left) / scale) | 0,
+      width: Math.round(markRect.width / scale),
+      height: Math.round(markRect.height / scale),
+    }
+  })
   expect(box.width).toBeGreaterThan(0)
   expect(box.height).toBeGreaterThan(0)
   // 箭头右缘离触发器右缘的距离，各菜单要一样（统一的 SubmenuArrow）。
-  return { right: Math.round(item.x + item.width - (box.x + box.width)), width: Math.round(box.width) }
+  return { right: box.right, width: box.width }
 }
 
 test('主菜单的二级菜单：箭头统一，点开的二级菜单里没有再往下的箭头（学习并进了帮助）', async ({ page }) => {
   const main = page.getByRole('menu', { name: '主菜单' })
   const arrows = []
-  for (const name of ['工作区', '设置', '帮助']) {
+  // 「设置…」是一项、点了开设置窗（#1832 第 8 条），不是二级菜单，不带箭头。
+  await openMainMenu(page)
+  await expect(main.getByRole('menuitem', { name: '设置…', exact: true }).locator('.k-pop-more')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  for (const name of ['工作区', '帮助']) {
     // 每次重开主菜单：上一个二级菜单的弹层盖在主菜单上，悬停不到下一个触发器。
     await openMainMenu(page)
     await expect(main.getByRole('menuitem', { name: '学习' })).toHaveCount(0)
