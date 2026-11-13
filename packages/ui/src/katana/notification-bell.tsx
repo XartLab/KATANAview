@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 带未读数的铃：顶栏或状态栏的提醒中心入口。未读变多时铃摆一下，角标弹出，数字滚到新值。
 // 交互学自 rare-ui 的 notification-bell（2026-11-14 读），实现为本仓库原创，未复制其代码。
 // 学到的事实（只取行为）：① 铃从顶端悬挂，转轴在上不在中心；② 只有数变多才摆，变少、不变不摆，摆的力度跟增量走（封顶）；
@@ -85,7 +85,7 @@ export function NotificationBell({
       aria-label={label}
       className={cn(
         'relative inline-grid size-7 flex-none cursor-pointer place-items-center rounded-[var(--radius-control)] border-0 bg-transparent p-0 text-ink-3',
-        'transition-[color,background-color] duration-[120ms] hover:bg-white/5 hover:text-ink [&_svg]:size-[15px]',
+        'transition-[color,background-color] duration-[120ms] hover:bg-alpha-white-4 hover:text-ink [&_svg]:size-[15px]',
         focusRing,
         className,
       )}

@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 组件文档站的目录与每页的文字（#1860）：只有数据，不引组件，单测（registry.test.ts）拿它跟 src/index.ts 的出口对账。
 // 版式照 kobra.systems/components/<件名> 的结构（2026-11-14 读）：左侧目录按类分组，右侧一个组件一页，页上依次是预览、属性、组成、键盘。
 // 属性表手写，跟组件的 TS 类型对：改了组件的属性要同步改这里（Radix 底座透传的属性不逐条列，每张表的说明里写透传给谁）。
 
-export type GroupId = 'forms' | 'overlays' | 'layout' | 'readouts' | 'feedback'
+export type GroupId = 'forms' | 'overlays' | 'layout' | 'readouts' | 'feedback' | 'quant' | 'blocks'
 
 export const GROUPS: readonly { id: GroupId; title: string }[] = [
   { id: 'forms', title: '表单控件' },
@@ -11,6 +11,8 @@ export const GROUPS: readonly { id: GroupId; title: string }[] = [
   { id: 'layout', title: '布局与导航' },
   { id: 'readouts', title: '读数与状态' },
   { id: 'feedback', title: '反馈' },
+  { id: 'quant', title: '量化' },
+  { id: 'blocks', title: '积木' },
 ]
 
 export type PropRow = { name: string; type: string; default?: string; desc: string }
@@ -20,11 +22,17 @@ export type DocPage = {
   /** 地址 `#/<id>`，也是预览容器的 data-gallery。 */
   id: string
   group: GroupId
+  /** 设计系统包里预览卡的高度（px）：按预览摆出来的实际高度留，不留空白（ds-build 读；用 pnpm ds:build 后在卡里量）。 */
+  cardHeight: number
   title: string
   summary: string
-  /** 这一页覆盖的 `@katanaview/ui` 出口名（部件、变体函数、类名常量、钩子）。registry.test.ts 要求：出口与页一一对应。 */
+  /** 这一页覆盖的 `@katanaview/ui` 出口名（量化组的页是 `@katanaview/ui/quant` 的出口）（部件、变体函数、类名常量、钩子）。registry.test.ts 要求：出口与页一一对应。 */
   exports: readonly string[]
   props: readonly PropTable[]
+  /** 状态：每个状态一句，何时出现、长什么样（设计系统包的 README 与文档站都读它）。 */
+  states: readonly string[]
+  /** 不要怎么用：每条一句。 */
+  donts: readonly string[]
   /** 组成：由哪几个导出的部件拼出来，缩进表示嵌套。 */
   composition: string
   /** 键盘：[键, 做什么]；没有键盘交互的件留空。 */
@@ -32,7 +40,7 @@ export type DocPage = {
 }
 
 /** 不是组件的出口：样式合并与焦点环的类名工具，不单独成页。 */
-export const NON_COMPONENT_EXPORTS: readonly string[] = ['cn', 'focusRing', 'focusRingInset']
+export const NON_COMPONENT_EXPORTS: readonly string[] = ['cn', 'focusRing', 'focusRingInset', 'InlineOverlays']
 
 const RADIX = (name: string) => `其余属性透传给 Radix ${name}。`
 
@@ -40,6 +48,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'button',
     group: 'forms',
+    cardHeight: 270,
     title: 'Button 按钮',
     summary: '30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。',
     exports: ['Button', 'buttonVariants'],
@@ -77,6 +86,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '默认：4% 白底 8% 白边，悬停提亮，按下缩到 0.97。',
+      '禁用：45% 不透明度，不响应指针。',
+      '焦点：键盘 Tab 到时画 focus-ring 的外框。',
+    ],
+    donts: ['不要在一个区域放两个主要按钮。', '图标按钮必须带 aria-label。', '不要用颜色以外没有字的危险按钮。'],
     composition: 'Button',
     keys: [
       ['Tab', '聚焦，焦点环 2px'],
@@ -86,6 +101,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'input',
     group: 'forms',
+    cardHeight: 62,
     title: 'Input 输入框',
     summary: '单行文本框：30 高（sm 26 高），4% 白底 8% 白边；聚焦边变亮，禁用降到 45%。',
     exports: ['Input', 'inputVariants'],
@@ -111,12 +127,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['默认、有值、禁用。', 'aria-invalid 时边框变危险色。', '焦点：边框提亮（focus-ring）。'],
+    donts: ['不要不带 label 就放出去。', '不要在占位符里放必须读的信息。'],
     composition: 'Input',
     keys: [['Tab', '聚焦；聚焦时边框提亮']],
   },
   {
     id: 'select',
     group: 'forms',
+    cardHeight: 234,
     title: 'Select 下拉',
     summary: '单选下拉：触发器 30 高，列表贴在触发器下面（不盖住当前项），当前项加粗。',
     exports: [
@@ -165,6 +184,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['默认、已选、未选（占位）、禁用。', '展开：列表项左侧留一列放勾；当前项加粗。'],
+    donts: ['不要把可以直接点的两三个选项藏进下拉。'],
     composition: 'Select\n  SelectTrigger\n    SelectValue\n    SelectArrow\n  SelectContent\n    SelectItem',
     keys: [
       ['Enter / Space / ↓', '在触发器上打开列表'],
@@ -177,6 +198,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'multi-select',
     group: 'forms',
+    cardHeight: 62,
     title: 'MultiSelect 多选下拉',
     summary: '触发器写已选项的名字，列表项前面一列勾；点一项只切这一项，列表不收。由 Popover 加勾选组出来。',
     exports: ['MultiSelect'],
@@ -203,6 +225,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '一个都没选：写 empty。',
+      '已选若干：按选项的顺序写名字，separator 隔开。',
+      '点一项只切这一项，列表不收。',
+    ],
+    donts: ['不要在包里写死分隔符与空态文案，由调用方传。'],
     composition: 'MultiSelect（内部：Popover + PopoverTrigger + PopoverContent，列表项为 role=option）',
     keys: [
       ['Enter / Space / ↓', '在触发器上打开；焦点落在第一个已选项'],
@@ -216,6 +244,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'checkbox',
     group: 'forms',
+    cardHeight: 48,
     title: 'Checkbox 勾选',
     summary: '14px 凹陷方框；选中后中心一块 6px 橙色发光方块（像一颗 LED），框换暗橙边、暗橙底，不画勾。',
     exports: ['Checkbox'],
@@ -232,6 +261,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['未勾、已勾、禁用、禁用已勾、错误（aria-invalid）。'],
+    donts: ['不要让勾选框单独承载状态而不带文字。'],
     composition: 'Checkbox',
     keys: [
       ['Tab', '聚焦'],
@@ -241,6 +272,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'switch',
     group: 'forms',
+    cardHeight: 60,
     title: 'Switch 开关',
     summary: '34 × 18 的轨道画在 40 × 28 的布局盒里；开时轨道换强调色，圆钮挪过去。',
     exports: ['Switch'],
@@ -256,6 +288,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['关、开、禁用关、禁用开。'],
+    donts: ['不要用开关做「提交」这类一次性动作。'],
     composition: 'Switch',
     keys: [
       ['Tab', '聚焦'],
@@ -265,6 +299,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'toggle-group',
     group: 'forms',
+    cardHeight: 66,
     title: 'ToggleGroup 分段',
     summary: '一组互斥的按钮，选中块是一块跟着滑的底（弹簧）。default 是设置页样式，sm 是工具条样式。',
     exports: ['ToggleGroup', 'ToggleGroupItem', 'toggleGroupVariants', 'toggleItemVariants'],
@@ -294,6 +329,8 @@ export const PAGES: readonly DocPage[] = [
       },
       { part: 'toggleGroupVariants / toggleItemVariants', note: '外壳与按钮的类名函数。', rows: [] },
     ],
+    states: ['选中、未选、禁用项。', '键盘 Tab 到每个按钮，Space 或 Enter 选中。'],
+    donts: ['超过五项换 Select。'],
     composition: 'ToggleGroup\n  ToggleGroupItem',
     keys: [
       ['Tab', '每个按钮都是停靠点（不是方向键走的一组）'],
@@ -303,6 +340,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'slider',
     group: 'forms',
+    cardHeight: 60,
     title: 'Slider 滑块',
     summary: '凹槽轨 + 点阵填充 + 发光圆把手；拖动跟手，松手 settle 弹簧吸附到步进；一个值或一段范围。',
     exports: ['Slider'],
@@ -328,6 +366,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['单值、区间、禁用。', '键盘 ← → 走一格。'],
+    donts: ['滑钮必须有 thumbLabels。'],
     composition: 'Slider',
     keys: [
       ['← →', '走一个步进'],
@@ -338,6 +378,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'tooltip',
     group: 'overlays',
+    cardHeight: 152,
     title: 'Tooltip 提示',
     summary: '悬停或聚焦时出现的短说明，从触发处轻升；默认没有延迟。',
     exports: ['Tooltip', 'TooltipContent', 'TooltipProvider', 'TooltipTrigger', 'tooltipContentClass'],
@@ -360,6 +401,8 @@ export const PAGES: readonly DocPage[] = [
       },
       { part: 'tooltipContentClass', note: '提示的皮肤类名，应用里自己定位的提示（图表悬停）借它长一个样。', rows: [] },
     ],
+    states: ['触发器静止；悬停或聚焦后浮出提示（默认没有延迟）。'],
+    donts: ['提示里不放可点的东西，要放用 Popover。', '重要的信息不要只放在提示里。'],
     composition: 'TooltipProvider\n  Tooltip\n    TooltipTrigger\n    TooltipContent',
     keys: [
       ['Tab', '聚焦触发器时出现'],
@@ -369,6 +412,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'popover',
     group: 'overlays',
+    cardHeight: 234,
     title: 'Popover 弹层',
     summary:
       '点触发器打开的一块浮层，跟菜单同一块材质；三种皮肤：panel（带内边的面板）、menu（菜单容器）、bare（只给定位）。',
@@ -413,6 +457,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['收起；打开后焦点落进去，Esc 收起并还回焦点。', '三种皮肤：panel、menu、bare。'],
+    donts: ['不要在弹层里再开弹层。'],
     composition:
       'Popover\n  PopoverTrigger\n  PopoverContent\n    PopoverHeader\n      PopoverTitle\n      PopoverDescription\n    PopoverClose',
     keys: [
@@ -424,6 +470,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dialog',
     group: 'overlays',
+    cardHeight: 334,
     title: 'Dialog 对话框',
     summary: '模态对话框，560 宽，从下方升起。由代码打开（没有触发器）的对话框，关闭后焦点回到打开前的元素。',
     exports: [
@@ -476,6 +523,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['收起；打开后焦点圈在对话框里，Esc 关闭并还回焦点。'],
+    donts: ['不要用对话框放不重要的通知。', '对话框必须有标题。'],
     composition:
       'Dialog\n  DialogTrigger\n  DialogContent\n    DialogHeader\n      DialogTitle\n    DialogBody\n      DialogDescription\n    DialogFooter\n      DialogClose',
     keys: [
@@ -486,6 +535,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dropdown-menu',
     group: 'overlays',
+    cardHeight: 314,
     title: 'DropdownMenu 下拉菜单',
     summary: '点触发器打开的菜单：普通项、勾选项、单选项、分组标题、分隔线、快捷键提示，二级菜单最多一层。',
     exports: [
@@ -554,6 +604,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['行：默认、悬停、禁用、危险。', '勾选行左侧占一列放勾。'],
+    donts: ['菜单项不超过一屏，更长的换命令面板。'],
     composition:
       'DropdownMenu\n  DropdownMenuTrigger\n  DropdownMenuContent\n    DropdownMenuLabel\n    DropdownMenuItem（含 DropdownMenuShortcut）\n    DropdownMenuSeparator\n    DropdownMenuCheckboxItem\n    DropdownMenuRadioGroup\n      DropdownMenuRadioItem\n    DropdownMenuSub\n      DropdownMenuSubTrigger\n      DropdownMenuSubContent',
     keys: [
@@ -568,6 +620,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'context-menu',
     group: 'overlays',
+    cardHeight: 322,
     title: 'ContextMenu 右键菜单',
     summary: '在区域上右键打开，行与皮肤同下拉菜单；Esc 只关最里面一层。',
     exports: [
@@ -603,6 +656,8 @@ export const PAGES: readonly DocPage[] = [
       },
       { part: '其余部件', note: '与 DropdownMenu 的同名部件一一对应，属性也相同。', rows: [] },
     ],
+    states: ['行：默认、悬停、禁用、危险。', '勾选行左侧占一列放勾。'],
+    donts: ['菜单项不超过一屏，更长的换命令面板。', '常用动作也要有按钮入口，不只放在右键里。'],
     composition:
       'ContextMenu\n  ContextMenuTrigger\n  ContextMenuContent\n    ContextMenuLabel\n    ContextMenuItem（含 ContextMenuShortcut）\n    ContextMenuSeparator\n    ContextMenuCheckboxItem\n    ContextMenuSub\n      ContextMenuSubTrigger\n      ContextMenuSubContent',
     keys: [
@@ -615,6 +670,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'tabs',
     group: 'layout',
+    cardHeight: 90,
     title: 'Tabs 页签',
     summary: '页签的选中块是一块跟着滑的底（弹簧）；default 是药丸底，line 是下划线。',
     exports: ['Tabs', 'TabsContent', 'TabsList', 'TabsTrigger', 'tabsListVariants'],
@@ -658,6 +714,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [{ name: 'value', type: 'string', desc: '对应 TabsTrigger 的 value。' }],
       },
     ],
+    states: ['选中、未选、禁用页签。', '默认与 line 两种样式。'],
+    donts: ['页签名保持短，一行放得下。'],
     composition: 'Tabs\n  TabsList\n    TabsTrigger\n  TabsContent',
     keys: [
       ['← →', '在页签间走并选中'],
@@ -668,6 +726,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'accordion',
     group: 'layout',
+    cardHeight: 135,
     title: 'Accordion 折叠',
     summary: '一组可展开收起的标题与内容；展开时高度从 0 长出来。',
     exports: ['Accordion', 'AccordionContent', 'AccordionItem', 'AccordionTrigger'],
@@ -692,6 +751,8 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['展开、收起。', '键盘 ↑ ↓ 在标题间走，Enter 或 Space 展开。'],
+    donts: ['不要把用户必须读的内容收起来。'],
     composition: 'Accordion\n  AccordionItem\n    AccordionTrigger\n    AccordionContent',
     keys: [
       ['Enter / Space', '展开或收起'],
@@ -702,6 +763,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'led',
     group: 'readouts',
+    cardHeight: 142,
     title: 'Led 状态灯',
     summary: '8px 的 StatusLED：默认熄灭，只表达真实状态；必须配文字或读屏名，不单靠颜色说话。',
     exports: ['Led', 'LINK_GROUPS'],
@@ -737,12 +799,15 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['熄灭（默认）、on、ok、warn、danger；联动组按组色。', '空心、小号两种形态；无文字的灯必须带读屏名。'],
+    donts: ['不要拿它当装饰：只表达真实状态。', '不要单靠颜色说话，旁边要有文字或读屏名。'],
     composition: 'Led',
     keys: [],
   },
   {
     id: 'lcd',
     group: 'readouts',
+    cardHeight: 270,
     title: 'Lcd 读数窗',
     summary: '点阵小标签在上、LCD 数字在中、一行灰色小字在下的读数窗；没有数据显示「—」。',
     exports: ['Lcd'],
@@ -764,12 +829,19 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '有值：标签在上、数字在中、小字在下。',
+      '没有数据：数字位置写「—」，不写 0。',
+      '色调：up、down、accent、warn，或不着色。',
+    ],
+    donts: ['不要在没有数据时写 0。', '不要在件里写死币种与位数，由调用方传。'],
     composition: 'Lcd',
     keys: [],
   },
   {
     id: 'dot-matrix',
     group: 'readouts',
+    cardHeight: 104,
     title: 'DotMatrix 点阵纹理',
     summary: '4px 实、2px 空的方点，铺满一个面：本系统图表的签名，回撤面用它而不用实色。',
     exports: ['DotMatrix', 'DOT_PITCH', 'DOT_SIZE'],
@@ -788,12 +860,15 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['静态纹理：4px 实、2px 空；颜色默认取中性，可传 token。'],
+    donts: ['不要用它代替需要读数的实色块；它只给面（回撤面等）。'],
     composition: 'svg\n  defs\n    DotMatrix\n  rect (fill="url(#id)")',
     keys: [],
   },
   {
     id: 'rolling-text',
     group: 'readouts',
+    cardHeight: 116,
     title: 'RollingText 滚动数字',
     summary:
       '里程表式的数字滚动：变了的那几位像里程表一样把中间的数字依次转过去（7 到 9 会看到 8 掠过），涨往上、跌往下，整串闪一下涨色或跌色。转得越远用得越久，最远 300ms。',
@@ -823,12 +898,15 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: ['值没变：静止。', '值变了：变了的那几位滚动，涨往上、跌往下，整串闪一下涨色或跌色。'],
+    donts: ['值没变时不要滚；价格、盈亏的变化只用它给的一次闪，不再加别的动效。'],
     composition: 'RollingText',
     keys: [],
   },
   {
     id: 'badge',
     group: 'readouts',
+    cardHeight: 110,
     title: 'BadgeGroup 上标徽标',
     summary: '品种名后的上标小字（板块、风险标记）：次要文字色，不抢品种名；悬停写全称。',
     exports: ['BadgeGroup'],
@@ -845,12 +923,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['次要文字色的上标小字；悬停写全称。'],
+    donts: ['不要用它放必须读的信息：它在品种名旁边，是次要的。'],
     composition: 'BadgeGroup',
     keys: [],
   },
   {
     id: 'kbd',
     group: 'readouts',
+    cardHeight: 88,
     title: 'Kbd 快捷键方块',
     summary: '把一个快捷键组合画成一串小方块：20 高、圆角 4、6% 白底 12% 白边。',
     exports: ['Kbd'],
@@ -864,12 +945,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['一个组合画成一串小方块；单键与多键。'],
+    donts: ['不要把快捷键写成普通文字加方括号。'],
     composition: 'Kbd',
     keys: [],
   },
   {
     id: 'number-input',
     group: 'forms',
+    cardHeight: 221,
     title: 'NumberInput 数字框',
     summary: '一个框：值加可选的单位后缀，没有 −/+ 按钮；打字、方向键、按住左右拖三种改法。',
     exports: ['NumberInput'],
@@ -896,6 +980,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['默认、聚焦、悬停、禁用、错误。', '可带单位后缀；打字、方向键、按住左右拖都能改值。'],
+    donts: ['不要加 −/+ 按钮：这个框没有。', '单位、小数位由调用方传，件里不猜。'],
     composition: 'NumberInput\n  input[role=spinbutton]\n  span.k-unit（有 unit 时）',
     keys: [
       ['↑ ↓', '按步长加减；Shift 十档，Alt 精调'],
@@ -908,6 +994,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'date-time-input',
     group: 'forms',
+    cardHeight: 148,
     title: 'DateTimeInput 日期时间框',
     summary: '可以逐段打字的「年-月-日」与「时:分」，日期框右边的日历按钮打开日历；不随浏览器语言变格式。',
     exports: ['DateTimeInput'],
@@ -932,6 +1019,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['默认、聚焦、错误（日期或时间不合法）。', '日期框右边的日历按钮打开日历。'],
+    donts: ['不要依赖浏览器语言的日期格式：这个件不随它变。'],
     composition: 'DateTimeInput\n  DateField（年 月 日各一段）\n  Popover\n    Calendar\n  TimeField（时 分 [秒]）',
     keys: [
       ['0–9', '在当前段打字，满了跳到下一段'],
@@ -944,6 +1033,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'skeleton',
     group: 'feedback',
+    cardHeight: 554,
     title: 'Skeleton 加载骨架',
     summary:
       '等数据的那一块：500ms 内到了什么也不画；超过了出点阵骨架，2s 说「仍在加载」，10s 转琥珀条加重试。不脉冲、不转圈。',
@@ -990,12 +1080,613 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '500ms 内：什么也不画。',
+      '超过 500ms：点阵骨架；2s：说「仍在加载」；10s：琥珀条加重试。',
+      '数据到了：骨架出过的内容用 2px 模糊揭示，没出过的直接出现。',
+    ],
+    donts: ['不要脉冲、不要转圈。', '表头与外框已知时保留，骨架只占内容区。'],
     composition: 'Loading\n  LoadingWait（计时）\n    LoadingView\n      Led\n      Button（重试）\n      Skeleton',
     keys: [['Tab', '10 秒后的重试按钮可聚焦；Enter / Space 触发']],
   },
   {
+    id: 'change-text',
+    group: 'quant',
+    cardHeight: 122,
+    title: 'ChangeText 涨跌幅',
+    summary:
+      '百分数的涨跌幅文字，写成「+1.23%」；颜色只读 --pnl-up / --pnl-down，根上设 data-updown="cn" 就互换成红涨绿跌；零不着色。',
+    exports: ['ChangeText'],
+    props: [
+      {
+        part: 'ChangeText',
+        note: '其余属性透传给 span。四舍五入成 0 的小负数也按「平」处理，不带正负号。',
+        rows: [
+          { name: 'value', type: 'number', desc: '已经是百分数（1.5 就是 1.5%）。' },
+          { name: 'digits', type: 'number', default: '2', desc: '小数位。' },
+          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前加 ▲ / ▼（平不加）：方向不只靠颜色。' },
+        ],
+      },
+    ],
+    states: [
+      '涨：带 + 号，颜色取 pnl-up；跌：带 - 号，颜色取 pnl-down。',
+      '平：舍入到 digits 位后是 0 就不带号、不着色，继承周围的字色。',
+      '根元素设 data-updown="cn" 时 pnl-up 与 pnl-down 互换（红涨绿跌），件不用改。',
+    ],
+    donts: ['不要自己写 is-up、is-down 类去着色。', '不要把已经乘过 100 的值再乘一次。', '没有行情时不要传 0，写 — 。'],
+    composition: 'ChangeText（内部：ToneText）',
+    keys: [],
+  },
+  {
+    id: 'pnl-text',
+    group: 'quant',
+    cardHeight: 70,
+    title: 'PnlText 盈亏',
+    summary: '盈亏文字：字由调用方格式化好（币种、位数、符号都由调用方定），本件只按方向着色，颜色规则同 ChangeText。',
+    exports: ['PnlText'],
+    props: [
+      {
+        part: 'PnlText',
+        note: '其余属性透传给 span。',
+        rows: [
+          {
+            name: 'value',
+            type: 'number | string | null | undefined',
+            desc: '只用来定方向；0、空、解析不了的算「平」。',
+          },
+          {
+            name: 'tone',
+            type: "'up' | 'down' | 'flat'",
+            desc: '方向不是由 value 的符号推出来时（例：亏损额写成正数）盖掉。',
+          },
+          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前加 ▲ / ▼。' },
+          { name: 'as', type: "'span' | 'strong'", default: "'span'", desc: '渲染成哪个元素。' },
+        ],
+      },
+    ],
+    states: ['盈：pnl-up；亏：pnl-down；零或没有值：不着色。', '亏损额写成正数时传 tone="down"。'],
+    donts: ['不要在件里拼币种与位数，由调用方传。', '不要用颜色以外没有符号或箭头的写法表达盈亏。'],
+    composition: 'PnlText（内部：ToneText）',
+    keys: [],
+  },
+  {
+    id: 'quant-format',
+    group: 'quant',
+    cardHeight: 120,
+    title: 'format 格式化函数',
+    summary:
+      '价格、涨跌幅、数量的写法（纯函数，不带 React；另有 @katanaview/ui/quant/format 出口给画布与 Worker）。小数位由调用方传，不在这里猜。',
+    exports: [
+      'AUTO_SIZE',
+      'compactParts',
+      'decimalsOfTick',
+      'formatCompact',
+      'formatCount',
+      'formatPercentChange',
+      'formatPrice',
+      'formatQuantity',
+      'toneOf',
+    ],
+    props: [
+      {
+        part: 'formatPrice(value, { precision, tick, fallback })',
+        note: '千分位固定 en-US；不是有限数写 —。',
+        rows: [
+          { name: 'precision', type: 'number | null', desc: '品种的价格精度；给了就恒写这么多位。' },
+          {
+            name: 'tick',
+            type: 'number',
+            desc: '最小变动价位（A 股 0.01、期货 0.25、加密 1e-8）；没给 precision 时由它定小数位。',
+          },
+          { name: 'fallback', type: '{ maxFraction } | { significant }', desc: '两个都没有时怎么写。' },
+        ],
+      },
+      {
+        part: 'decimalsOfTick(tick)',
+        note: '1e-8 在 String() 里是科学计数，拆开尾数与指数数位。',
+        rows: [{ name: 'tick', type: 'number', desc: '正数；否则抛 RangeError。' }],
+      },
+      {
+        part: 'formatPercentChange(value, digits) / toneOf(value, digits)',
+        note: '都先四舍五入再定符号与方向。',
+        rows: [{ name: 'digits', type: 'number', default: '2 / 8', desc: '小数位。' }],
+      },
+      {
+        part: 'formatQuantity / formatCount / formatCompact / compactParts / AUTO_SIZE',
+        note: '数量的缩写（K / M / B）与千分位；单位 base 是币量、usd 带 $。',
+        rows: [],
+      },
+    ],
+    states: [
+      'formatPrice：定了小数位就恒写这么多位；不是有限数写 —。',
+      'formatPercentChange 与 toneOf 先舍入再定符号与方向：舍入成 0 的小负数是「平」。',
+    ],
+    donts: ['不要在格式化函数里猜品种的精度，由调用方传 precision 或 tick。', '不要自己拼千分位。'],
+    composition:
+      'formatPrice\n  decimalsOfTick\nformatPercentChange\ntoneOf\nformatQuantity\n  formatCount\nformatCompact\n  compactParts',
+    keys: [],
+  },
+  {
+    id: 'toast',
+    group: 'feedback',
+    cardHeight: 135,
+    title: 'Toast 弹出提示',
+    summary:
+      '固定在窗口一角的弹出提示：只管样子与读屏语义（live region），条目表、定时、暂停由调用方管（应用里 AlertToasts 配 toast-queue.ts）。进出走 translate 与不透明度的过渡。',
+    exports: [
+      'TOAST_EXIT_MS',
+      'Toast',
+      'ToastClear',
+      'ToastClose',
+      'ToastContent',
+      'ToastDescription',
+      'ToastIcon',
+      'ToastText',
+      'ToastTitle',
+      'ToastViewport',
+    ],
+    props: [
+      {
+        part: 'ToastViewport',
+        note: '其余属性透传给 div。role=region、aria-live=assertive：新插进来的条目读屏马上读；aria-label 由调用方给。',
+        rows: [
+          {
+            name: 'position',
+            type: "'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'",
+            default: "'bottom-right'",
+            desc: '哪个角。下面两个角新的贴着窗口边往上叠，上面两个角往下叠。',
+          },
+        ],
+      },
+      {
+        part: 'Toast',
+        note: '其余属性透传给 div。过渡的起点与终点由 data-starting-style、data-ending-style 给（phase 换的）。',
+        rows: [
+          {
+            name: 'phase',
+            type: "'entering' | 'open' | 'closing'",
+            default: "'open'",
+            desc: 'entering 是刚插进来（画一帧再改成 open，过渡才有起点）；closing 是收起中，过了 TOAST_EXIT_MS 调用方再摘节点。',
+          },
+        ],
+      },
+      {
+        part: 'ToastClose',
+        note: '其余属性透传给 Button（icon 变体）。',
+        rows: [{ name: 'label', type: 'string', desc: '读屏名（必填，包里不放文案）。' }],
+      },
+      { part: 'ToastClear / ToastIcon / ToastText / ToastTitle / ToastDescription / ToastContent', rows: [] },
+    ],
+    states: [
+      '进入：从边上平移加淡入（phase=entering 画一帧再切 open）。',
+      '收起：反向平移淡出，播完（TOAST_EXIT_MS）调用方再摘节点。',
+      '多条：按位置叠，两条以上出「全部关掉」。',
+    ],
+    donts: [
+      '不要把需要用户处理的事只放在弹出提示里，它会自己消失。',
+      '不要在包里写死文案，关闭名与「全部关掉」都由调用方传。',
+      '不要自己再做一套计时与队列放进 Toast，那是调用方的事。',
+    ],
+    composition:
+      'ToastViewport\n  Toast\n    ToastContent\n      ToastIcon\n      ToastText\n        ToastTitle\n        ToastDescription\n      ToastClose\n  ToastClear',
+    keys: [
+      ['Tab', '走到关闭钮、「全部关掉」'],
+      ['Enter / Space', '关掉这一条或全部'],
+    ],
+  },
+  {
+    id: 'alert',
+    group: 'feedback',
+    cardHeight: 288,
+    title: 'Alert 行内提示',
+    summary: '嵌在页面里的一条说明（弹出的提示是 Toast）：左边一道 2px 色条标语气，第一个子元素是 svg 时当图标。',
+    exports: ['Alert', 'AlertDescription', 'AlertTitle', 'alertVariants'],
+    props: [
+      {
+        part: 'Alert',
+        note: '其余属性透传给 div。语气不能只靠颜色：标题或说明里要写字。',
+        rows: [
+          {
+            name: 'tone',
+            type: "'default' | 'ok' | 'warn' | 'danger'",
+            default: "'default'",
+            desc: '色条与图标的颜色。',
+          },
+          {
+            name: 'role',
+            type: 'string',
+            desc: '默认 warn 与 danger 是 alert（读屏马上读），default 与 ok 是 status；一直在页面里的可以传 note。',
+          },
+        ],
+      },
+      { part: 'AlertTitle / AlertDescription', note: '都是 div。', rows: [] },
+    ],
+    states: ['default、ok：role=status；warn、danger：role=alert。', '左边 2px 色条取语气的颜色。'],
+    donts: [
+      '不要用它代替弹出提示：Alert 是页面里一直在的说明。',
+      '不要给一直在页面里的 Alert 保留 role=alert，传 role=note。',
+      '不要只靠颜色区分语气，标题要写明。',
+    ],
+    composition: 'Alert\n  svg（图标，可选）\n  AlertTitle\n  AlertDescription',
+    keys: [],
+  },
+  {
+    id: 'progress',
+    group: 'feedback',
+    cardHeight: 126,
+    title: 'Progress 进度条',
+    summary: '4 高的细条，填充走 snappy 弹簧滑到新位置；不知道进度（不给 value）是一块来回滑的不确定条。',
+    exports: ['Progress'],
+    props: [
+      {
+        part: 'Progress',
+        note: RADIX('Progress.Root') + '读屏要一个名字：传 aria-label。',
+        rows: [
+          { name: 'value', type: 'number | null', desc: '0 到 max；不给或 null 是不确定态（没有 aria-valuenow）。' },
+          { name: 'max', type: 'number', default: '100', desc: '满格的值。' },
+          {
+            name: 'tone',
+            type: "'default' | 'ok' | 'warn' | 'danger'",
+            default: "'default'",
+            desc: '只改填充的颜色；状态别只靠颜色，旁边写字。',
+          },
+        ],
+      },
+    ],
+    states: [
+      '确定：按 value 填充，aria-valuenow 跟值。',
+      '不确定：value 缺省，来回滑动的条，不带 aria-valuenow。',
+      'tone：default、ok、warn、danger 换填充颜色。',
+    ],
+    donts: ['不要在不知道进度时传一个假的 value。', '不要用它表示库存或额度的满格，用 Meter。', '不要省掉可访问名。'],
+    composition: 'Progress\n  （内部：Progress.Indicator）',
+    keys: [],
+  },
+  {
+    id: 'sheet',
+    group: 'overlays',
+    cardHeight: 62,
+    title: 'Sheet 抽屉',
+    summary:
+      '贴着窗口一边滑出来的面板，行为同对话框（Radix Dialog）：Esc 关、焦点锁在里面、点背板关、关了焦点回打开前拿着它的元素。左右宽 360，上下最高半屏。',
+    exports: [
+      'Sheet',
+      'SheetBody',
+      'SheetClose',
+      'SheetContent',
+      'SheetDescription',
+      'SheetFooter',
+      'SheetHeader',
+      'SheetOverlay',
+      'SheetPortal',
+      'SheetTitle',
+      'SheetTrigger',
+      'sheetVariants',
+    ],
+    props: [
+      { part: 'Sheet', note: RADIX('Dialog.Root'), rows: [] },
+      {
+        part: 'SheetContent',
+        note: RADIX('Dialog.Content') + '要有 SheetTitle（读屏靠它报名字），不想显示就加 sr-only。',
+        rows: [
+          {
+            name: 'side',
+            type: "'right' | 'left' | 'top' | 'bottom'",
+            default: "'right'",
+            desc: '贴哪一边；入场从那一边滑进来。',
+          },
+          { name: 'closeLabel', type: 'string', desc: '给了就在右上角画关闭钮，读屏读这个名字。' },
+        ],
+      },
+      { part: 'SheetHeader / SheetBody / SheetFooter / SheetTitle / SheetDescription', rows: [] },
+    ],
+    states: [
+      '关闭、打开：从所在边滑入滑出，遮罩淡入淡出。',
+      'side：right、left 宽 360，top、bottom 最高半屏。',
+      '焦点锁在里面，关了回到打开前拿着焦点的元素。',
+    ],
+    donts: ['不要拿它当确认框，要用户裁决的事用 Dialog。', '不要不带标题与说明，读屏要用。', '不要在抽屉里再开抽屉。'],
+    composition:
+      'Sheet\n  SheetTrigger\n  SheetContent\n    SheetHeader\n      SheetTitle\n      SheetDescription\n    SheetBody\n    SheetFooter\n      SheetClose',
+    keys: [
+      ['Tab', '焦点在抽屉里走一圈，不会出去'],
+      ['Esc', '关闭，焦点回触发器'],
+    ],
+  },
+  {
+    id: 'hover-card',
+    group: 'overlays',
+    cardHeight: 50,
+    title: 'HoverCard 悬停卡',
+    summary:
+      '指针停在触发器上（或键盘焦点到了它）弹出的一小块补充信息，跟弹层同一块材质；延迟用 Radix 默认（700ms 开、300ms 关）。卡里不放必须操作的东西。',
+    exports: ['HoverCard', 'HoverCardContent', 'HoverCardTrigger'],
+    props: [
+      { part: 'HoverCard', note: RADIX('HoverCard.Root') + 'openDelay、closeDelay 在这里改。', rows: [] },
+      {
+        part: 'HoverCardContent',
+        note: RADIX('HoverCard.Content'),
+        rows: [
+          { name: 'align', type: "'start' | 'center' | 'end'", default: "'center'", desc: '对齐触发器的哪一边。' },
+          { name: 'sideOffset', type: 'number', default: '4', desc: '离触发器的距离。' },
+        ],
+      },
+    ],
+    states: ['悬停约 700ms 后出，移开约 300ms 后收；键盘焦点到触发器也出。', 'Esc 收起。'],
+    donts: [
+      '不要把必须读到的信息只放在悬停卡里，触屏没有悬停。',
+      '不要放可点的主要操作，用 Popover。',
+      '不要放太长的内容，它是补充。',
+    ],
+    composition: 'HoverCard\n  HoverCardTrigger\n  HoverCardContent',
+    keys: [
+      ['Tab', '焦点到触发器时卡也出来'],
+      ['Esc', '收起'],
+    ],
+  },
+  {
+    id: 'command',
+    group: 'overlays',
+    cardHeight: 375,
+    title: 'Command 命令面板',
+    summary:
+      '一个输入框加一串过滤出来的行：焦点一直在输入框里，↑↓ 移动高亮，回车选中。底座是 cmdk（过滤、键盘、分组）；自己排名的传 shouldFilter={false}。',
+    exports: [
+      'Command',
+      'CommandDialog',
+      'CommandEmpty',
+      'CommandGroup',
+      'CommandInput',
+      'CommandItem',
+      'CommandList',
+      'CommandSeparator',
+      'CommandShortcut',
+    ],
+    props: [
+      {
+        part: 'Command',
+        note: '其余属性透传给 cmdk 的 Command（shouldFilter、filter、loop、value、onValueChange）。',
+        rows: [],
+      },
+      {
+        part: 'CommandItem',
+        note: '其余属性透传给 cmdk 的 Item。aria-selected 说的是当前高亮，不是已选。',
+        rows: [
+          { name: 'value', type: 'string', desc: '过滤用的值，同一个 Command 里要唯一。' },
+          { name: 'keywords', type: 'string[]', desc: '额外的搜索词（别名、拼音、英文名）。' },
+          { name: 'onSelect', type: '(value: string) => void', desc: '回车或点击选中。' },
+          { name: 'disabled', type: 'boolean', desc: '不可选。' },
+        ],
+      },
+      {
+        part: 'CommandDialog',
+        note: '其余属性透传给 Dialog。',
+        rows: [
+          { name: 'title', type: 'string', desc: '读屏用的标题（不显示，必填）。' },
+          { name: 'description', type: 'string', desc: '读屏用的说明（不显示，必填）。' },
+          { name: 'commandProps', type: 'ComponentProps<typeof Command>', desc: '给里面的 Command。' },
+        ],
+      },
+      {
+        part: 'CommandInput / CommandList / CommandEmpty / CommandGroup / CommandSeparator / CommandShortcut',
+        rows: [],
+      },
+    ],
+    states: [
+      '有输入：按行的 value 与 keywords 过滤；没有匹配显示 CommandEmpty。',
+      '高亮行 data-selected，aria-selected 说的是高亮不是已选。',
+      'shouldFilter=false：由调用方自己排名，行序照传入的。',
+    ],
+    donts: [
+      '不要不传 label 或标题，输入框需要可访问名。',
+      '不要拿它当长表单的下拉，用 Combobox 或 Select。',
+      '不要在包里写占位与空态文字，由调用方传。',
+    ],
+    composition:
+      'Command\n  CommandInput\n  CommandList\n    CommandEmpty\n    CommandGroup\n      CommandItem\n        CommandShortcut\n    CommandSeparator',
+    keys: [
+      ['↑ ↓', '移动高亮（首尾相接）'],
+      ['Home / End', '跳到首项、末项'],
+      ['Enter', '执行高亮的那一行'],
+      ['打字', '过滤；没有匹配显示 CommandEmpty'],
+      ['Esc', '（在 CommandDialog 里）关闭，焦点回打开前拿着它的元素'],
+    ],
+  },
+  {
+    id: 'combobox',
+    group: 'forms',
+    cardHeight: 104,
+    title: 'Combobox 可搜索下拉',
+    summary:
+      'Popover 加 Command 拼出来：触发器跟单选下拉一个样，打开后焦点在搜索框，打字过滤，回车选中。单选选了就收（受控 open），多选不收；每行用 selected 画勾。',
+    exports: [
+      'Combobox',
+      'ComboboxContent',
+      'ComboboxEmpty',
+      'ComboboxGroup',
+      'ComboboxInput',
+      'ComboboxItem',
+      'ComboboxList',
+      'ComboboxTrigger',
+    ],
+    props: [
+      { part: 'Combobox', note: RADIX('Popover.Root') + 'open、onOpenChange 受控。', rows: [] },
+      {
+        part: 'ComboboxContent',
+        note: RADIX('Popover.Content') + '宽跟触发器一样（最窄 220）。',
+        rows: [
+          { name: 'label', type: 'string', desc: '搜索框与列表的读屏名（必填）。' },
+          {
+            name: 'commandProps',
+            type: 'ComponentProps<typeof Command>',
+            desc: '给里面的 Command（例：shouldFilter: false，自己排名）。',
+          },
+        ],
+      },
+      {
+        part: 'ComboboxItem',
+        note: '同 CommandItem。',
+        rows: [{ name: 'selected', type: 'boolean', default: 'false', desc: '已选：左边画勾，data-checked。' }],
+      },
+      { part: 'ComboboxTrigger / ComboboxInput / ComboboxList / ComboboxEmpty / ComboboxGroup', rows: [] },
+    ],
+    states: [
+      '关闭：触发器 role=combobox，aria-expanded=false。',
+      '打开：焦点在搜索框，列表可过滤。',
+      '单选：选中后收起；多选：点一项不收，触发器写已选个数。',
+      '已选的行 data-checked 且前面有勾。',
+    ],
+    donts: [
+      '不要少于十来项就用它，少的用 Select。',
+      '不要忘了给搜索框与列表传 label。',
+      '行的 aria-selected 是高亮不是已选，已选用 selected。',
+    ],
+    composition:
+      'Combobox\n  ComboboxTrigger\n  ComboboxContent\n    ComboboxInput\n    ComboboxList\n      ComboboxEmpty\n      ComboboxItem',
+    keys: [
+      ['Enter / Space / ↓', '在触发器上打开；焦点落在搜索框'],
+      ['打字', '过滤'],
+      ['↑ ↓', '移动高亮'],
+      ['Enter', '选中'],
+      ['Esc', '收起，焦点回触发器'],
+    ],
+  },
+  {
+    id: 'separator',
+    group: 'layout',
+    cardHeight: 117,
+    title: 'Separator 分隔线',
+    summary: '1px 的线，取 line 色（跟菜单里的分隔线一条白线）；默认只是装饰，读屏不报。',
+    exports: ['Separator'],
+    props: [
+      {
+        part: 'Separator',
+        note: RADIX('Separator.Root'),
+        rows: [
+          { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", desc: '横或竖。' },
+          {
+            name: 'decorative',
+            type: 'boolean',
+            default: 'true',
+            desc: '真：只是画一道线；假：role=separator 与 aria-orientation，读屏知道这里分了区域。',
+          },
+        ],
+      },
+    ],
+    states: ['横：1px 高；竖：1px 宽，取 line 色。', 'decorative 默认真，读屏不报；decorative=false 才是 separator。'],
+    donts: ['不要用它占位留白，用间距。', '不要在读屏需要知道分组的地方用装饰分隔，改 decorative=false 或用分组标题。'],
+    composition: 'Separator',
+    keys: [],
+  },
+  {
+    id: 'scroll-area',
+    group: 'layout',
+    cardHeight: 181,
+    title: 'ScrollArea 滚动区',
+    summary:
+      'Radix 的自绘滚动条，4px 宽，平时不出现，指针到了这一块才出一条淡线（18% 墨色，指到滚动条上 32%）。调用方要给它一个确定的高。',
+    exports: ['ScrollArea', 'ScrollBar'],
+    props: [
+      {
+        part: 'ScrollArea',
+        note: RADIX('ScrollArea.Root') + '给 Root 一个确定的高（或 max-height），内容比它高才滚。',
+        rows: [
+          {
+            name: 'type',
+            type: "'hover' | 'always' | 'scroll' | 'auto'",
+            default: "'hover'",
+            desc: 'hover：指到才显示；always：一直；scroll：滚动时；auto：内容溢出就显示。',
+          },
+          { name: 'viewportClassName', type: 'string', desc: '给里面可滚动的 Viewport。' },
+        ],
+      },
+      { part: 'ScrollBar', note: '自己拼时用；orientation 默认 vertical。', rows: [] },
+    ],
+    states: ['平时没有滚动条；指到或滚动时出 4px 的线。', '悬停滚动条提亮；视口可键盘聚焦，方向键能滚。'],
+    donts: [
+      '不要给应用里已经靠全局原生滚动条的容器再套一层，两套并存会重复。',
+      '不要隐藏视口的键盘聚焦。',
+      '不要在需要原生滚动行为（回弹、系统设置）的地方用。',
+    ],
+    composition: 'ScrollArea\n  （内部：Viewport、ScrollBar 竖与横、Corner）',
+    keys: [
+      ['Tab', '聚焦滚动区'],
+      ['↑ ↓ PageUp PageDown Home End', '滚动'],
+    ],
+  },
+  {
+    id: 'field',
+    group: 'forms',
+    cardHeight: 326,
+    title: 'Field 表单字段',
+    summary:
+      '标签加控件加说明加错误排成一组，并把它们的 ARIA 关联好：标签点一下聚焦控件，说明与错误进控件的 aria-describedby，出错时 aria-invalid、错误条 role=alert。',
+    exports: [
+      'Field',
+      'FieldContent',
+      'FieldDescription',
+      'FieldError',
+      'FieldGroup',
+      'FieldLabel',
+      'FieldLegend',
+      'FieldSeparator',
+      'FieldSet',
+      'Label',
+      'useFieldControl',
+    ],
+    props: [
+      {
+        part: 'Field',
+        note: '其余属性透传给 div。控件调 useFieldControl() 拿 { id, aria-describedby, aria-invalid, disabled } 展开到自己身上。',
+        rows: [
+          {
+            name: 'orientation',
+            type: "'vertical' | 'horizontal'",
+            default: "'vertical'",
+            desc: '标签在上，或标签与说明在左、控件在右。',
+          },
+          {
+            name: 'invalid',
+            type: 'boolean',
+            default: 'false',
+            desc: '标签变危险色、控件 aria-invalid、FieldError 才显示。',
+          },
+          { name: 'disabled', type: 'boolean', default: 'false', desc: '标签降到 45%，控件 disabled。' },
+        ],
+      },
+      {
+        part: 'FieldError',
+        note: 'Field 的 invalid 为真才渲染；children 是调用方写的话。',
+        rows: [],
+      },
+      {
+        part: 'Label',
+        note: RADIX('Label.Root') + '不在 Field 里单独用也行。',
+        rows: [],
+      },
+      {
+        part: 'FieldLabel / FieldDescription / FieldContent / FieldGroup / FieldSet / FieldLegend / FieldSeparator',
+        rows: [],
+      },
+    ],
+    states: [
+      '默认：标签、控件、说明。',
+      'invalid：标签变危险色、控件 aria-invalid、FieldError 显示并进 aria-describedby。',
+      'disabled：控件禁用，标签降到禁用样式。',
+    ],
+    donts: [
+      '不要在 Field 外面调用 useFieldControl 还指望有关联。',
+      '不要只靠红色表示出错，要写错误文字。',
+      '不要把标签藏起来，要隐藏用 sr-only。',
+    ],
+    composition:
+      'FieldSet\n  FieldLegend\n  FieldGroup\n    Field\n      FieldLabel（或 FieldContent 里 FieldLabel + FieldDescription）\n      控件（useFieldControl）\n      FieldDescription\n      FieldError\n    FieldSeparator',
+    keys: [['Tab', '控件按自己的方式走；点标签聚焦控件']],
+  },
+  {
     id: 'password-input',
     group: 'forms',
+    cardHeight: 171,
     title: 'PasswordInput 密钥输入',
     summary:
       '带眼睛按钮的输入框：默认遮住，点一下显示或遮住；上下眼睑用弹簧开合，输入框不丢焦点与选区。学自 rare-ui（不要强度条）。',
@@ -1016,6 +1707,12 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '默认：内容遮住，眼睛是闭着的。',
+      '点眼睛：显示明文，输入框不丢焦点与选区，眼睑睁开；再点遮回去。',
+      '禁用：按钮不可点。',
+    ],
+    donts: ['眼睛按钮的读屏名 toggleLabel 必须传，包里不写文案。', '不要用它放不需要遮住的普通文本。'],
     composition: 'PasswordInput\n  Input\n  button（眼睛，aria-pressed）',
     keys: [
       ['Tab', '从输入框到眼睛按钮'],
@@ -1025,6 +1722,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'delete-button',
     group: 'forms',
+    cardHeight: 133,
     title: 'DeleteButton 原地确认',
     summary:
       '危险操作不弹对话框：点一下按钮在原地展开出「确认」「取消」，垃圾桶的盖子掀开。Esc、点外面、Tab 走开都是取消。学自 rare-ui。',
@@ -1042,6 +1740,13 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '静止：垃圾桶图标按钮。',
+      '展开：原地出现「确认」「取消」，垃圾桶的盖子掀开。',
+      'Esc、点外面、Tab 走开都算取消。',
+      '禁用：不响应。',
+    ],
+    donts: ['不要在它旁边再叠一个确认对话框。', '确认、取消与完成的文案由调用方传，包里不写。'],
     composition: 'DeleteButton\n  button（垃圾桶，aria-expanded）\n  button（确认）\n  button（取消，展开后默认焦点）',
     keys: [
       ['Enter / Space', '展开；在确认或取消上则执行它'],
@@ -1052,6 +1757,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'notification-bell',
     group: 'readouts',
+    cardHeight: 211,
     title: 'NotificationBell 提醒铃',
     summary: '带未读数的铃：数变多时铃从顶端摆一下，角标弹出，数字按增减方向滚；0 时角标收起。学自 rare-ui。',
     exports: ['NotificationBell'],
@@ -1067,12 +1773,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['0：角标收起。', '有未读：角标弹出，数字按增减方向滚。', '数变多：铃从顶端摆一下。'],
+    donts: ['铃是图标，label 必须传（读屏名字）。'],
     composition: 'NotificationBell\n  svg（铃，转轴在上）\n  span（角标）\n  span（role=status 播报）',
     keys: [['Enter / Space', '点击（按钮）']],
   },
   {
     id: 'status-icon',
     group: 'feedback',
+    cardHeight: 139,
     title: 'StatusIcon 状态图标',
     summary:
       '提示条里的成功、失败、警告、说明、进行中：换状态时旧的缩小退出、新的弹入，对勾与叉一笔一笔画出来。学自 rare-ui 的 toast。',
@@ -1091,12 +1800,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['成功、失败、警告、说明、进行中五种。', '换状态时旧的缩小退出、新的弹入，对勾与叉一笔一笔画出来。'],
+    donts: ['不要单靠图标说话：旁边要有文字。', 'label 必须传（读屏名字）。'],
     composition: 'StatusIcon\n  svg（按 status 换，笔画画出来）',
     keys: [],
   },
   {
     id: 'ai-status',
     group: 'feedback',
+    cardHeight: 171,
     title: 'AiStatus 行内 AI 状态',
     summary:
       '一行：随状态变的小图标加状态文字（进行中带流光），可带细节与耗时。换状态时图标缩放着换、文字上下滑着换、整行宽度弹簧伸缩。学自 rare-ui。',
@@ -1117,12 +1829,19 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '按 state 换图标与文字；进行中带流光。',
+      '可带 detail 与耗时 elapsed。',
+      '换状态时图标缩放、文字上下滑、整行宽度弹簧伸缩。',
+    ],
+    donts: ['没有真实进展时不要显示进行中。'],
     composition: 'AiStatus\n  span（图标，按 state 换）\n  span（文字，按 label 换）\n  span（细节）\n  span（耗时）',
     keys: [],
   },
   {
     id: 'matrix-orb',
     group: 'readouts',
+    cardHeight: 261,
     title: 'MatrixOrb 点阵状态球',
     summary:
       '一盘方点排成圆：待命慢呼吸，聆听同心波跟音量走，思考几个热点绕着转。点阵签名件的动态版，用来表达 Agent 在做什么。学自 rare-ui。',
@@ -1150,12 +1869,15 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['待命：慢呼吸。', '聆听：同心波跟 level 音量走。', '思考：几个热点绕着转。'],
+    donts: ['只表达 Agent 真实在做的事，不当装饰。', 'label 要传（读屏名字）。'],
     composition: 'MatrixOrb\n  canvas（requestAnimationFrame 循环）',
     keys: [],
   },
   {
     id: 'step-player',
     group: 'readouts',
+    cardHeight: 155,
     title: 'StepPlayer 分步进度条',
     summary:
       '左边一个播放 / 暂停 / 重放钮，右边一排圆点：当前一步撑成长条、里面的填充随时间走，走完去下一步。可循环，可点圆点跳步。学自 rare-ui。',
@@ -1186,6 +1908,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['播放中：当前一步撑成长条，里面的填充随时间走。', '暂停、重放；可循环。', 'seekable 时可点圆点跳步。'],
+    donts: ['它是按时间走的演示进度，不要拿它表示真实任务进度。'],
     composition:
       'StepPlayer\n  button（播放 / 暂停 / 重放，图标弹簧缩放着换）\n  div role=group（圆点条）\n    div（一步：长条 / 亮点 / 暗点）\n      button（可跳时的点击区）',
     keys: [
@@ -1196,6 +1920,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'theme-selector',
     group: 'forms',
+    cardHeight: 457,
     title: 'ThemeSelector 主题选择',
     summary:
       '每个主题一张缩略预览（迷你控制台），选中的那张加一圈环，环在选项之间用弹簧滑过去。缩略颜色由调用方传，所以能同时预览别的主题。学自 rare-ui。',
@@ -1217,6 +1942,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['选中的那张加一圈环，环在选项之间用弹簧滑过去。', '禁用：不响应。'],
+    donts: ['缩略颜色由调用方传，不要在包里写死主题色。'],
     composition: 'ThemeSelector\n  button role=radio（缩略 SVG + 选中环）\n  span（名字）',
     keys: [
       ['Tab', '进入 / 离开整组（停在选中那张）'],
@@ -1227,6 +1954,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'code-block',
     group: 'readouts',
+    cardHeight: 565,
     title: 'CodeBlock 代码块',
     summary:
       '带文件名头、行号、一键复制的代码块；配色由一个强调色混出来（关键字取强调色，字符串、数字、函数是它与正文色的不同比例，注释灰），两个主题自动跟着换。词法切分是自己写的，不加依赖。学自 rare-ui。',
@@ -1251,6 +1979,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['带文件名头、行号、复制钮；复制后钮上写 copiedLabel。', '可高亮指定的行。'],
+    donts: ['复制钮的文案由调用方传（copyLabel、copiedLabel）。'],
     composition:
       'CodeBlock\n  div（头：名字 + 复制钮）\n  div role=region（滚动区，可聚焦）\n    pre > 每行一个 div（行号 + token）',
     keys: [
@@ -1262,6 +1992,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'web-search',
     group: 'feedback',
+    cardHeight: 311,
     title: 'WebSearch 检索来源',
     summary:
       '联网检索的来源：一枚药丸（带进度环的地球、状态文字、叠起来的来源小标）点开是一排来源卡片；WebSearchCitation 是回答正文里的行内引用，悬停或键盘聚焦弹出预览。不存也不开 URL，来源小标是站名首字母。学自 rare-ui。',
@@ -1302,6 +2033,12 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
+    states: [
+      '药丸：进度环、状态文字、叠起来的来源小标。',
+      '点开是一排来源卡片；「还有 N 条」展开全部。',
+      '行内引用：悬停或键盘聚焦弹出预览。',
+    ],
+    donts: ['不存也不开 URL：要打开来源由调用方在 onOpen 里处理。'],
     composition:
       'WebSearch\n  button（药丸：地球 + 文字 + 小标 + 箭头）\n  ol（来源卡片 / 骨架 / 更多 / 收起）\nWebSearchCitation\n  button（行内小标）\n  span role=tooltip（预览）',
     keys: [
@@ -1312,6 +2049,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'task-list',
     group: 'forms',
+    cardHeight: 231,
     title: 'TaskList 任务清单',
     summary:
       '点一行打勾：圆圈填上强调色、对勾一笔画出来、文字被一道线划掉，划完这一行沉到底部，其余行弹簧补位；再点取消，回到原位。学自 rare-ui。',
@@ -1331,6 +2069,8 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: ['未勾：空圈。', '已勾：圆圈填强调色、对勾画出、文字划掉，沉到底部。', '再点取消，回到原位。'],
+    donts: ['任务文案与标签由调用方传。'],
     composition:
       'TaskList\n  li（layout 动画）\n    button role=checkbox（圆圈 + 对勾 + 划线文字）\n  li role=status（播报）',
     keys: [
@@ -1341,6 +2081,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'duration-picker',
     group: 'forms',
+    cardHeight: 141,
     title: 'DurationPicker 时长选择',
     summary:
       '平时是连成一整条的药丸「2 时 30 分」加笔钮；点笔钮三段用弹簧分开、内侧圆角长出来，数字变成可输入的框，笔变对勾；点对勾确认。输入超上限夹住并抖一下。学自 rare-ui。',
@@ -1366,12 +2107,265 @@ export const PAGES: readonly DocPage[] = [
         ],
       },
     ],
+    states: [
+      '平时：连成一整条的药丸加笔钮。',
+      '编辑中：三段分开，数字变成输入框，笔变对勾。',
+      '输入超上限：夹住并抖一下。',
+      '禁用：笔点不动。',
+    ],
+    donts: ['上限 maxHours、maxMinutes 由调用方定，不要省略。'],
     composition: 'DurationPicker\n  div（时 + 数字框）\n  div（分 + 数字框）\n  button（笔 / 对勾）',
     keys: [
       ['Enter', '确认'],
       ['Esc', '放弃这次编辑，回到编辑前的值'],
       ['↑ ↓', '当前字段加减 1'],
     ],
+  },
+  {
+    id: 'data-grid',
+    group: 'blocks',
+    cardHeight: 330,
+    title: 'DataGrid 数据表',
+    summary:
+      '拼面板用的数据表：TanStack Table 管排序、列宽、顺序、显隐，虚拟滚动只画看得见的行；列声明一个类型（价格、数量、盈亏、涨跌幅、方向、时间、品种……），格式化、对齐、着色、排序由类型给。列的状态受控（调用方存）；应用的能力经 DataGridHost 注入。',
+    exports: ['DataGrid', 'DataGridHostProvider', 'tableCsv'],
+    props: [
+      {
+        part: 'DataGrid',
+        note: '示例数据写死在页里，不是行情。行高档：compact 20、default 24、relaxed 32。没有 DataGridHost 时能点、能排序、能键盘选行，只是没有快捷键与标准右键项。',
+        rows: [
+          {
+            name: 'columns',
+            type: 'GridColumn<Row>[]',
+            desc: '列的定义，模块级常量：id、type、value、format、text、sort、tone、fill、render、csv。',
+          },
+          {
+            name: 'layout',
+            type: 'GridColumnLayout[]',
+            desc: '列怎么摆：次序就是显示次序，每项 id、label、width、visible、align、fixed。',
+          },
+          { name: 'rows / rowId', type: 'Row[] / (row) => string', desc: '行与稳定的行 id。' },
+          { name: 'label', type: 'string', desc: '屏幕阅读器念的表名。' },
+          {
+            name: 'sort / onSortChange',
+            type: 'SortSpec | null / (next) => void',
+            desc: '排序受控；点表头在升序、倒序、不排之间转。',
+          },
+          { name: 'sortRemovable', type: 'boolean', default: 'true', desc: 'false 时第三下回到升序。' },
+          {
+            name: 'onResize / onResetColumns',
+            type: 'function',
+            desc: '拖完列宽 / 重置列；没给就没有拖动把手与「重置列」。',
+          },
+          {
+            name: 'onOpen / restoreRow / isOpened',
+            type: 'function',
+            desc: '点一行、从详情返回时放回键盘所在行、正开着的行（左边强调色）。',
+          },
+          {
+            name: 'menu / panelMenu / menuTail / rowInfo / extrasFirst',
+            type: 'function',
+            desc: '右键菜单里标准项之外追加的项与次序。',
+          },
+          {
+            name: 'askText / onExport',
+            type: 'function',
+            desc: '问 Agent 的摘要文字（需宿主 askAgent）/ 导出 CSV 交给宿主存。',
+          },
+          { name: 'timeZone', type: "'local' | 'utc' | string", default: "'local'", desc: 'time 列的时区。' },
+          { name: 'density', type: "'compact' | 'default' | 'relaxed'", default: "'default'", desc: '行高档。' },
+          { name: 'hideHeader', type: 'boolean', default: 'false', desc: '不画表头。' },
+          {
+            name: 'interactive',
+            type: 'boolean',
+            default: 'true',
+            desc: 'false 是只读展示表（ARIA table），行不响应点击。',
+          },
+          {
+            name: 'fit / maxHeight',
+            type: 'boolean / number',
+            desc: '高度跟着内容走（对话框里的小表），maxHeight 像素以内不出滚动条。',
+          },
+          {
+            name: 'foot / presorted / rowTree / classNames',
+            type: 'various',
+            desc: '表下说明、调用方已排好、树形行、各部分额外类名。',
+          },
+        ],
+      },
+      {
+        part: '列类型 ColumnType',
+        note: '数字类默认靠右，用等宽数字；pnl、change、side 用 ToneText 跟 data-updown 着色（红涨绿跌时互换）。',
+        rows: [
+          { name: 'text', type: 'string', desc: '字符串，按字排序（自然序）。' },
+          {
+            name: 'number',
+            type: 'number | 十进制字符串',
+            desc: '数值排序（十进制字符串不转双精度）；format.digits 定小数位。',
+          },
+          { name: 'price', type: 'number', desc: 'formatPrice：format.precision 或 tick 定小数位。' },
+          { name: 'quantity', type: 'number', desc: 'formatQuantity：format.units（base | usd）与 size 缩写。' },
+          { name: 'pnl', type: 'number', desc: '带符号的盈亏，format.digits（默认 2）、suffix（单位），按方向着色。' },
+          { name: 'change', type: 'number（百分数）', desc: '+1.23% 写法，按方向着色。' },
+          { name: 'side', type: "'buy' | 'sell'", desc: '买卖文字加方向色；format.labels 传文案。' },
+          {
+            name: 'time',
+            type: '毫秒时间戳',
+            desc: 'YYYY-MM-DD HH:MM:SS，时区取 timeZone；format.timeStyle 可只写时间或日期。',
+          },
+          { name: 'symbol', type: 'string | { code, venue? }', desc: '代码加场所两段，场所写淡。' },
+        ],
+      },
+      {
+        part: 'DataGridHost（经 DataGridHostProvider 提供）',
+        note: '应用才有的能力；包里不带语言，文案都是宿主传的。',
+        rows: [
+          {
+            name: 'matchKey / keysOf',
+            type: 'function',
+            desc: '按键对应表的哪个动作（copy、save、resetColumns、contextMenu、askAgent）/ 动作的快捷键写法。',
+          },
+          {
+            name: 'texts',
+            type: 'Partial<DataGridTexts>',
+            desc: '菜单项与可访问名称的文案；copy、save、resetColumns 三项都给了菜单里才有标准项。',
+          },
+          {
+            name: 'renderMenu',
+            type: '(entries) => ReactNode',
+            desc: '宿主的菜单项比包里的多时自己画；省略时包里画 item / 二级 / 分隔线。',
+          },
+          {
+            name: 'askAgent',
+            type: '(text | null) => void',
+            desc: '问 Agent：给了它，又给了 askText，菜单多一项、表获得焦点时按键也一样。',
+          },
+        ],
+      },
+      {
+        part: 'tableCsv(header, rows)',
+        note: '导出的 CSV：含逗号、引号、换行的格子加引号，公式开头的补单引号。',
+        rows: [],
+      },
+    ],
+    states: [
+      '无行：显示 emptyText 或空白，表头仍在。',
+      '有选中行：一整行底色，Esc 清掉。',
+      '键盘所在行：焦点环；排序列：表头带升降箭头。',
+      '只读（interactive=false）：table 语义，表头不是按钮。',
+    ],
+    donts: [
+      '不要把例子里的数据当真实行情；调用方要传真实行。',
+      '不要给数值列自己写 text-align；列类型决定对齐。',
+      '不要靠颜色以外没有符号的方式表达涨跌。',
+    ],
+    composition:
+      'DataGrid\n  ContextMenu（行与空白处的右键菜单）\n  表头行（列头按钮、拖动把手）\n  虚拟滚动的行（单元格：文字 | ToneText | 品种两段 | 调用方 render）\n  foot',
+    keys: [
+      ['↑ / ↓', '移一行；Home / End 到头尾'],
+      ['Enter', '打开键盘所在的行（onOpen）'],
+      ['Shift / Ctrl 点击', '选一段 / 点选加减'],
+      ['Esc', '清掉选择（右键菜单开着时归菜单）'],
+      ['菜单键 / Shift+F10', '开右键菜单（宿主的 matchKey 提供）'],
+      ['Ctrl+C / Ctrl+S / Ctrl+R', '复制所选行 / 导出 CSV / 重置列（宿主的键位表）'],
+    ],
+  },
+  {
+    id: 'empty-state',
+    group: 'blocks',
+    cardHeight: 260,
+    title: 'EmptyState 空态',
+    summary: '面板的「空」态：点阵小标签、一行标题、说明与动作。没有连接、没选品种、没有数据时摆它，不画假数据。',
+    exports: ['EmptyState'],
+    props: [
+      {
+        part: 'EmptyState',
+        rows: [
+          { name: 'tag', type: 'string', desc: '点阵小标签；点阵字体没打包时回退到等宽字体。' },
+          { name: 'title', type: 'string', desc: '标题。' },
+          { name: 'children', type: 'ReactNode', desc: '标题下的说明。' },
+          { name: 'actions', type: 'ReactNode', desc: '动作区（按钮）。' },
+          {
+            name: 'classNames',
+            type: 'Partial<Record<root | tag | title | text | actions, string>>',
+            desc: '各部分额外类名。',
+          },
+        ],
+      },
+    ],
+    states: ['有操作：标题、说明下面带操作区。', '无操作：只有标题与说明。'],
+    donts: ['不要拿空态当加载中；加载用 Loading。', '不要写没有下一步的空态说明。'],
+    composition: 'EmptyState（role=status）\n  标签\n  标题（h3）\n  说明\n  动作',
+    keys: [],
+  },
+  {
+    id: 'toolbar',
+    group: 'blocks',
+    cardHeight: 150,
+    title: 'Toolbar 工具条',
+    summary:
+      '面板头的工具条零件：role=toolbar 的容器、左右两组、每个工具一个槽、图标或文字按钮。哪些放得下、收进「»」是宿主的事（要量宽度）。',
+    exports: ['Toolbar', 'ToolbarGroup', 'ToolSlot', 'ToolButton', 'useRovingToolbar'],
+    props: [
+      {
+        part: 'Toolbar',
+        note: '其余属性透传给 div；ref 给宿主量宽度、找子元素。',
+        rows: [{ name: 'label', type: 'string', desc: '工具条的名字（屏幕阅读器念）。' }],
+      },
+      { part: 'ToolbarGroup', rows: [{ name: 'side', type: "'left' | 'right'", desc: '左组或右组。' }] },
+      {
+        part: 'ToolSlot',
+        rows: [
+          { name: 'tool', type: 'string', desc: '工具 id，写成 data-tool，宿主据此量宽度。' },
+          { name: 'folded', type: 'boolean', desc: '收起：藏起来但不拆掉（量宽度还要用）。' },
+          { name: 'separator', type: 'boolean', desc: '前面画一道分隔线（相邻工具属于不同用途组）。' },
+        ],
+      },
+      {
+        part: 'ToolButton',
+        rows: [
+          { name: 'label', type: 'string', desc: '按钮的名字（aria-label，也是没有 title 时的悬停提示）。' },
+          { name: 'title', type: 'string', desc: '悬停提示（比名字多一句说明）。' },
+          { name: 'keys', type: 'ReactNode', desc: '提示里跟在后面的快捷键写法。' },
+          { name: 'pressed', type: 'boolean', desc: '开关类工具是否开着（aria-pressed，橙色）。' },
+          { name: 'renderTooltip', type: '(button) => ReactElement', desc: '宿主有自己的提示件时包按钮。' },
+        ],
+      },
+      {
+        part: 'useRovingToolbar(ref)',
+        note: 'Toolbar 内部用；自己拼工具条的也可以拿去。整条只占一个 Tab 站。',
+        rows: [],
+      },
+    ],
+    states: ['按下：pressed 为真时底色常亮。', '禁用：不可点。', '折叠：folded 的按钮收进溢出菜单。'],
+    donts: ['不要在工具条里放表单输入。', '图标按钮必须带 label。'],
+    composition: 'Toolbar\n  ToolbarGroup\n    ToolSlot\n      ToolButton',
+    keys: [
+      ['Tab', '整条工具条只占一个 Tab 站'],
+      ['← / →', '在项间移动（到头不环绕）'],
+      ['Home / End', '到第一项 / 最后一项'],
+    ],
+  },
+  {
+    id: 'estimate-badge',
+    group: 'blocks',
+    cardHeight: 90,
+    title: 'EstimateBadge 估算标记',
+    summary: '琥珀色描边的小字标记（例如「按 K 线估算」），悬停写规则摘要；字与规则由调用方传。',
+    exports: ['EstimateBadge'],
+    props: [
+      {
+        part: 'EstimateBadge',
+        rows: [
+          { name: 'label', type: 'string', desc: '标记上的字。' },
+          { name: 'title', type: 'string', desc: '悬停提示。' },
+        ],
+      },
+    ],
+    states: ['只有一种样子：小标，悬停给出估算依据。'],
+    donts: ['不要在精确值上挂估算标记。', '不要省略 title 里的依据。'],
+    composition: 'EstimateBadge',
+    keys: [],
   },
 ]
 

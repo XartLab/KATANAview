@@ -1,6 +1,6 @@
 # 第三方许可与版权声明
 
-KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
+KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）；唯一的例外是组件库 [`packages/ui`](packages/ui)（`@katanaview/ui`），按 MIT 发布（见 [`packages/ui/LICENSE`](packages/ui/LICENSE)，用户 2026-11-14 定，#1876），它收录的第三方材料（shadcn/ui、Radix 等）见下，出处与全文另见 [`packages/ui/NOTICE`](packages/ui/NOTICE)。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
 
 下列许可证均为宽松许可证，可与 AGPL-3.0-only 组合使用；唯一例外是 `src/ui/koi-pond/vendor/`（见“收录的第三方代码”），其上游没有许可证文件。Apache-2.0、MIT、ISC、BSD 和 OFL 许可证均列于自由软件基金会的自由许可证清单。本文编制时未重新查阅 gnu.org 上的清单，故上述兼容性说明仅代表维护者的理解，不构成法律意见。
 
@@ -122,6 +122,8 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 
 ## 组件框架 `@katanaview/ui`（#1838）
 
-`packages/ui/src/primitives/` 里的九个基础件（Button、Checkbox、Switch、Tooltip、Popover、Dialog、DropdownMenu、Tabs、Accordion）以 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn）用 `shadcn add` 生成的代码为起点，拷进来以后按我们的 token 与 OpenMarket 实测样式重写；文件头保留 MIT 与出处，目录登记在 `scripts/check-license.mjs` 的 `VENDORED`。
+这个包本身是 MIT（`packages/ui/LICENSE`，版权行待用户确认），所以下面每一项都只能是 MIT 兼容的许可证。`packages/ui/src/primitives/` 里的基础件（Accordion、Button、Checkbox、ContextMenu、Dialog、DropdownMenu、Input、Popover、Select、Slider、Switch、Tabs、ToggleGroup、Tooltip 与菜单的共用零件）以 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn）用 `shadcn add` 生成的代码为起点，拷进来以后按我们的 token 与 OpenMarket 实测样式重写；文件头保留 MIT 与出处，目录登记在 `scripts/check-license.mjs` 的 `VENDORED`。
 
-行为底座是 Radix UI 的原语（`radix-ui` 1.8.1，MIT，Copyright (c) 2022 WorkOS）。样式用 Tailwind CSS 4.3.5（MIT，Copyright (c) Tailwind Labs, Inc.），变体用 `class-variance-authority` 0.7.1（Apache-2.0）、类名合并用 `clsx` 2.1.1（MIT，Copyright (c) Luke Edwards）与 `tailwind-merge` 3.7.0（MIT，Copyright (c) Dany Castillo）。命令行工具 `shadcn` 4.22.2（MIT）只在添加组件时用，不进构建产物。
+行为底座是 Radix UI 的原语（`radix-ui` 1.8.1，MIT，Copyright (c) 2022 WorkOS）。样式用 Tailwind CSS 4.3.5（MIT，Copyright (c) Tailwind Labs, Inc.），变体用 `class-variance-authority` 0.7.1（Apache-2.0）、类名合并用 `clsx` 2.1.1（MIT，Copyright (c) Luke Edwards）与 `tailwind-merge` 3.7.0（MIT，Copyright (c) Dany Castillo）。命令面板与可搜索下拉（Command、Combobox）用 `cmdk` 1.1.1（MIT，Copyright (c) 2022 Paco Coursey；#1870 加，钉死版本）。命令行工具 `shadcn` 4.22.2（MIT）只在添加组件时用，不进构建产物。
+
+2026-11-14 改 MIT 前核了一遍（#1876）：包里没有 GPL / AGPL 第三方代码；`src/lib/cn.ts` 的 `cn` 取自 shadcn/ui 的 lib/utils（MIT，出处在文件头）；rare-ui（MIT 加 Commons Clause 加署名）与 kobra.systems（商业）只参照交互与版式，没有搬代码，文件头都写着「实现为本仓库原创，未复制其代码」（#1860、#1861）。以后往这个包里搬任何第三方代码，许可证必须是 MIT 兼容的、非 copyleft 的、没有 Commons Clause 一类限制的。

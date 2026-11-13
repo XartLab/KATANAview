@@ -14,6 +14,13 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "gallery", "scripts", "vite.config.ts"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "gallery/**/*.test.tsx", "scripts/**/*.test.ts"]
+  "include": ["src", "gallery", "ds", "scripts", "vite.config.ts"],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "gallery/**/*.test.tsx",
+    "ds/**/*.test.ts",
+    "ds/**/*.test.tsx",
+    "scripts/**/*.test.ts"
+  ]
 }

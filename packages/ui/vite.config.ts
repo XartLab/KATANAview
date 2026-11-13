@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite-plus'
 
@@ -21,7 +21,7 @@ export default defineConfig({
     semi: false,
     singleQuote: true,
     printWidth: 120,
-    ignorePatterns: ['**/*.md', 'src/tokens/tokens.css', 'dist/**', 'r/**'],
+    ignorePatterns: ['**/*.md', 'src/tokens/tokens.css', 'src/tokens/tokens.json', 'dist/**', 'r/**'],
   },
   // 代码检查（Oxlint，带类型信息）：有一条提示就不过；用不上的豁免注释也报。
   lint: {

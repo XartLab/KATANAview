@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 构建组件文档站加 shadcn 注册表（`pnpm build:site`，KatanaUI 的 Pages 工作流用它）：
 //   1. `vp build`：文档站（gallery/ 一个页面应用，入口 index.html）出到 dist/；地址前缀读 SITE_BASE（Pages 是 /KatanaUI/）。
 //   2. `pnpm registry:build`：生成 registry.json 并 `shadcn build` 出到 r/（脚本在 #1864 加）。

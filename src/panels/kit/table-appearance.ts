@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import type { CSSProperties } from 'react'
-import type { SizeFormat } from './quantity-format'
+import type { SizeFormat } from '@katanaview/ui/quant/format'
 import type { FieldSpec, Settings } from './types'
 
 // 画在画布上的表格面板（逐笔成交带、所有价格……）共用的外观设置，照 ATAS Smart Tape 的 Visual settings

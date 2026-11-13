@@ -19,6 +19,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
+import { ListTable } from '../kit/ListTable'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { FormRow } from './FormRow'
@@ -253,24 +254,17 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
             <section className="kc-lt-section" aria-label={t`前几行`}>
               <h4>{t`前 ${Math.min(SAMPLE_ROWS, analysis.preview.rows)} 行（共 ${analysis.preview.rows} 行）`}</h4>
               <div className="kc-lt-sample">
-                <table>
-                  <thead>
-                    <tr>
-                      {analysis.preview.headers.map((header, index) => (
-                        <th key={index}>{header}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {analysis.preview.sample.map((row, rowIndex) => (
-                      <tr key={rowIndex}>
-                        {analysis.preview.headers.map((_, index) => (
-                          <td key={index}>{row[index] ?? ''}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ListTable
+                  label={t`前几行`}
+                  rows={analysis.preview.sample}
+                  rowId={(_row, index) => String(index)}
+                  columns={analysis.preview.headers.map((header, index) => ({
+                    id: String(index),
+                    label: header,
+                    width: 110,
+                    text: (row: readonly string[]) => row[index] ?? '',
+                  }))}
+                />
               </div>
             </section>
             {!result?.done && (

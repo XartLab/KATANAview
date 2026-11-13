@@ -74,11 +74,15 @@ src/lib         cn, focus ring, motion helpers
 src/primitives  Radix-based building blocks (button, input, select, dialog, menus, tabs, ...)
 src/katana      readouts and status components (led, lcd, dot-matrix, number-input, ...)
 src/patterns    compositions of the primitives (multi-select)
+src/quant       market-data formatting and components (change and PnL text, number formats)
+src/blocks      larger compositions built from the layers above (data grid, toolbar, empty state, ...)
 gallery         the documentation site
+design-system   generated design-system package (tokens, per-component docs and previews)
+registry.json   shadcn registry manifest, generated from the source
 docs/zh-CN.md   internal notes in Chinese
 ```
 
-Dependencies only point down that list: tokens, theme, lib, primitives, katana, patterns.
+Dependencies only point down that list: tokens, theme, lib, primitives, katana, patterns, quant, blocks.
 
 ## License
 
