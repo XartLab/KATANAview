@@ -6,7 +6,7 @@ KatanaConsole 自建的组件框架（决策记录 [0049](../../docs/architectur
 ## 分层
 
 ```
-tokens → theme → lib → primitives → patterns
+tokens → theme → lib → primitives → patterns → quant
 ```
 
 只许往左依赖（`.dependency-cruiser.cjs` 的 `ui-*` 规则）。
@@ -18,16 +18,18 @@ tokens → theme → lib → primitives → patterns
 | lib | `src/lib/` | `cn`（`clsx` + `tailwind-merge`，认得 `k-text-*` 字号档）、`focus`（焦点环类）、`motion`（弹簧参数） |
 | primitives | `src/primitives/` | 无业务的基础件：button（含 `icon` 变体）、input、select、toggle-group、slider、checkbox、switch、tooltip、popover、dialog、dropdown-menu、context-menu、tabs、accordion |
 | patterns | `src/patterns/` | 由基础件组出来的固定搭法：multi-select（弹层加勾选） |
+| quant | `src/quant/` | 量化领域的件与格式化（出口 `@katanaview/ui/quant`）：`ChangeText`（涨跌幅）、`PnlText`（盈亏）、`format/`（价格按精度或 tick、涨跌幅、数量缩写；纯函数另有 `@katanaview/ui/quant/format` 出口，画布与 Worker 里用）。只依赖下面几层，不依赖行情、图表包与应用；品种、精度、单位由调用方传。有两个及以上调用方的才进 |
 
 ## 应用怎么用
 
-只从三个出口引：
+只从这几个出口引：
 
 ```ts
 import { Button, Switch } from '@katanaview/ui' // 组件
 import '@katanaview/ui/tokens.css' // token，先引
 import '@katanaview/ui/ui.css' // Tailwind 主题与动效，最后引
 import { snappy } from '@katanaview/ui/motion' // 弹簧参数（motion/react 用）
+import { ChangeText, formatPrice } from '@katanaview/ui/quant' // 量化层
 ```
 
 `ui.css` 要最后引：Tailwind 的工具类不放进 `@layer`，同样的选择器权重下靠引入次序压过应用里的旧样式。没有 preflight，不改应用已有的基础样式。

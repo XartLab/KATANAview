@@ -2,6 +2,7 @@
 import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
+import { formatPrice } from '@katanaview/ui/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
@@ -47,13 +48,7 @@ export function visibleAlerts(alerts: readonly PriceAlert[], filter: string): Pr
 }
 
 /** 价格：知道品种精度就按精度，不知道照原样，都加千分位。 */
-export const formatLevel = (value: number, precision: number | null) =>
-  value.toLocaleString(
-    'en-US',
-    precision === null
-      ? { maximumFractionDigits: 10 }
-      : { minimumFractionDigits: precision, maximumFractionDigits: precision },
-  )
+export const formatLevel = (value: number, precision: number | null) => formatPrice(value, { precision })
 
 export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 

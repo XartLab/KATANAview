@@ -11,7 +11,7 @@
 
 1. **独立成包。** `packages/ui`，名字 `@katanaview/ui`，私有，AGPL-3.0-only。不依赖应用代码，也不依赖别的 `@katanaview/*` 包（`ui-standalone`、`chart-standalone`）。
    应用只从三个出口引：`@katanaview/ui`（组件）、`@katanaview/ui/ui.css`（主题与动效）、`@katanaview/ui/motion`（弹簧参数）；另有 `@katanaview/ui/tokens.css` 给 token（`ui-only-via-entry` 守着）。
-2. **分层只往下依赖。** tokens → theme → lib → primitives → patterns（`ui-lib-below-primitives`、`ui-primitives-below-patterns`），展示页不被 `src/` 引（`ui-src-not-gallery`）。`patterns/` 目前只有说明。
+2. **分层只往下依赖。** tokens → theme → lib → primitives → patterns → quant（`ui-lib-below-primitives`、`ui-primitives-below-patterns`、`ui-patterns-below-quant`），展示页不被 `src/` 引（`ui-src-not-gallery`）。`patterns/` 目前只有说明。2026-11-14（#1862）加最上面的 `quant/`（出口 `@katanaview/ui/quant`，纯函数另有 `@katanaview/ui/quant/format`）：量化领域的展示件与格式化，只依赖包里下层，不依赖行情、图表包与应用，品种、精度、单位由调用方传最小的普通类型；有两个及以上调用方的才进，不另开包（一个版本、一个文档站，等真有不同发布节奏再拆）。
 3. **行为用 Radix（`radix-ui`），起步代码用 shadcn。** 用 `shadcn add` 生成，拷进来以后归我们改：尺寸、颜色、动效按 token 与 OpenMarket 实测样式重写。起步代码文件头保留 MIT 与出处，目录进 `VENDORED`，`THIRD_PARTY_NOTICES.md` 记 shadcn/ui 与 Radix。命令行钉 4.22.2，`components.json` 在包里。
    不引整套现成组件库：换它们的皮肤比自己写还贵，行为（焦点管理、无障碍、键盘）才是该借的部分。
 4. **token 搬进包。** `design/tokens.json` 仍是源，`scripts/sync-tokens.mjs` 的输出改到 `packages/ui/src/tokens/tokens.css`；三条弹簧（snappy、gentle、settle）只在 `packages/ui/src/tokens/motion.tokens.json` 定义一次，同时生成 CSS 的 `linear()` 缓动与 motion/react 的参数。

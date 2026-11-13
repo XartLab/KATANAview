@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import * as ui from '../src/index'
+import * as base from '../src/index'
+import * as quant from '../src/quant'
 import { renderPreviewBody, specs } from './specs'
 
 const owns = (name: string, patterns: readonly string[]) =>
   patterns.some((pattern) => (pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern))
 
+// 包有两个组件出口：@katanaview/ui 与 @katanaview/ui/quant。
+const ui = { ...base, ...quant }
+
 describe('设计系统包的件', () => {
   it('包出口里每个件（大写开头的导出）都归某个 spec 管：新加了件不进设计系统包就红', () => {
-    const exported = Object.keys(ui).filter((name) => /^[A-Z]/.test(name))
+    const exported = Object.keys(ui).filter((name) => /^[A-Z][a-z]/.test(name))
     const orphans = exported.filter((name) => !specs.some((spec) => owns(name, spec.owns)))
     expect(orphans).toEqual([])
   })

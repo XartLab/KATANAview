@@ -463,6 +463,85 @@
           "target": "~/src/katana/ui/patterns/multi-select.tsx"
         }
       ]
+    },
+    {
+      "name": "change-text",
+      "type": "registry:component",
+      "title": "Change Text",
+      "description": "Percent change text: signed, coloured by --pnl-up / --pnl-down (follows data-updown), optional arrow.",
+      "registryDependencies": [
+        "@katana/quant-format",
+        "@katana/tone-text"
+      ],
+      "files": [
+        {
+          "path": "src/quant/change-text.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/change-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "pnl-text",
+      "type": "registry:component",
+      "title": "Pnl Text",
+      "description": "P&L text: caller-formatted children, direction from the value, colours follow data-updown.",
+      "registryDependencies": [
+        "@katana/quant-format",
+        "@katana/tone-text"
+      ],
+      "files": [
+        {
+          "path": "src/quant/pnl-text.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/pnl-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tone-text",
+      "type": "registry:component",
+      "title": "Tone Text",
+      "description": "Shared base of ChangeText and PnlText: tone to colour and arrow.",
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/quant-format"
+      ],
+      "files": [
+        {
+          "path": "src/quant/tone-text.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/tone-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "quant-format",
+      "type": "registry:lib",
+      "title": "Quant Format",
+      "description": "Pure quant formatters: price by precision or tick, signed percent change, tone, compact quantity.",
+      "files": [
+        {
+          "path": "src/quant/format/change.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/quant/format/change.ts"
+        },
+        {
+          "path": "src/quant/format/index.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/quant/format/index.ts"
+        },
+        {
+          "path": "src/quant/format/price.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/quant/format/price.ts"
+        },
+        {
+          "path": "src/quant/format/quantity.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/quant/format/quantity.ts"
+        }
+      ]
     }
   ]
 }

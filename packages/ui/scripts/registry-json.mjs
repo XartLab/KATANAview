@@ -40,6 +40,11 @@ const DESCRIPTIONS = {
   tabs: 'Tabs with a sliding selection block; default and line variants.',
   'toggle-group': 'Segmented single-choice group; default and compact (sm) variants.',
   tooltip: 'Tooltip.',
+  'change-text':
+    'Percent change text: signed, coloured by --pnl-up / --pnl-down (follows data-updown), optional arrow.',
+  'pnl-text': 'P&L text: caller-formatted children, direction from the value, colours follow data-updown.',
+  'tone-text': 'Shared base of ChangeText and PnlText: tone to colour and arrow.',
+  format: 'Pure quant formatters: price by precision or tick, signed percent change, tone, compact quantity.',
   'multi-select': 'Multi-select dropdown: popover plus checkmarks; all copy is passed by the caller.',
 }
 
@@ -79,7 +84,7 @@ function collectItems() {
   byFile('src/primitives', 'registry:ui')
   byFile('src/patterns', 'registry:component')
   if (existsSync(join(pkgDir, 'src/quant'))) {
-    byFile('src/quant', 'registry:component')
+    byFile('src/quant', 'registry:component', (f) => isCode(f) && f !== 'index.ts')
     // 格式化函数：src/quant/format/*.ts 合成一项，件依赖它。
     const format = listDir('src/quant/format').filter((f) => f.endsWith('.ts') && !/\.test\./.test(f))
     if (format.length)
@@ -112,7 +117,7 @@ export function buildRegistry() {
           const base = relative(pkgDir, resolve(pkgDir, dirname(file), spec))
             .split('\\')
             .join('/')
-          const hit = [base, `${base}.ts`, `${base}.tsx`, `${base}.json`].find((c) => owner.has(c))
+          const hit = [base, `${base}.ts`, `${base}.tsx`, `${base}.json`, `${base}/index.ts`].find((c) => owner.has(c))
           if (!hit) throw new Error(`registry：${file} 引入 ${spec}，找不到属于哪个 item`)
           if (owner.get(hit) !== item.name) deps.add(owner.get(hit))
         } else if (!spec.startsWith('node:')) {

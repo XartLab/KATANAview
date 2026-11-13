@@ -44,6 +44,7 @@ import {
   menuSeparatorClass,
   tooltipContentClass,
 } from '../src/index'
+import { ChangeText, PnlText } from '../src/quant'
 
 // 设计系统包（packages/ui/design-system/，design-pipeline 的格式）里每个件的说明与静态预览的数据源，由 ds-build.mjs 经 vite 的 ssrLoadModule 载入。
 // 预览是 react-dom/server 把真实的件渲染成静态 HTML：状态靠属性摆（禁用、已勾、错误），悬停、按下、焦点这些瞬时状态不静态摆，
@@ -542,6 +543,74 @@ export const specs: readonly DsSpec[] = [
               <div className={menuSeparatorClass} />
               <div className={menuRowClass}>删除</div>
             </div>
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'ChangeText',
+    group: 'Quant',
+    height: 150,
+    summary: '涨跌幅文字：写成「+1.50%」，涨红跌绿（或涨绿跌红）跟根上的 data-updown，方向不只靠颜色。',
+    provide: 'value（已经是百分数，1.5 就是 1.5%）与 digits（小数位，默认 2）；arrow 要不要加 ▲ ▼。',
+    use: '行情列表、品种搜索、工具条里的当日涨跌。盈亏金额用 PnlText。',
+    states: [
+      '涨：带 + 号，颜色取 pnl-up；跌：带 - 号，颜色取 pnl-down。',
+      '平：舍入到 digits 位后是 0 就不带号、不着色，继承周围的字色。',
+      '根元素设 data-updown="cn" 时 pnl-up 与 pnl-down 互换（红涨绿跌），件不用改。',
+    ],
+    dont: ['不要自己写 is-up、is-down 类去着色。', '不要把已经乘过 100 的值再乘一次。', '没有行情时不要传 0，写 — 。'],
+    owns: ['ChangeText'],
+    preview: [
+      {
+        label: '涨 · 跌 · 平（数值是示例）',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
+            <ChangeText value={1.234} />
+            <ChangeText value={-0.5} />
+            <ChangeText value={0} />
+            <ChangeText value={0.004} />
+          </div>
+        ),
+      },
+      {
+        label: '带箭头 · 三位小数',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
+            <ChangeText value={3.2} arrow />
+            <ChangeText value={-1.1} arrow />
+            <ChangeText value={1.23456} digits={3} />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'PnlText',
+    group: 'Quant',
+    height: 150,
+    summary: '盈亏文字：文字由调用方格式化好，方向由数值的符号定，涨跌色跟 data-updown。',
+    provide:
+      'value（数字或字符串，只用来定方向）与 children（格式化好的字：币种、位数、符号由调用方定）；tone 可以盖掉方向；as 可换成 strong。',
+    use: '持仓盈亏、统计卡里的盈利与亏损额。涨跌幅用 ChangeText。',
+    states: ['盈：pnl-up；亏：pnl-down；零或没有值：不着色。', '亏损额写成正数时传 tone="down"。'],
+    dont: ['不要在件里拼币种与位数，由调用方传。', '不要用颜色以外没有符号或箭头的写法表达盈亏。'],
+    owns: ['PnlText'],
+    preview: [
+      {
+        label: '盈 · 亏 · 零 · 带箭头（数值是示例）',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
+            <PnlText value="12.5">+12.5 USDT</PnlText>
+            <PnlText value="-3">{'\u22123 USDT'}</PnlText>
+            <PnlText value="0">0 USDT</PnlText>
+            <PnlText value="8" arrow>
+              +8.00
+            </PnlText>
+            <PnlText value="-8" arrow>
+              {'\u22128.00'}
+            </PnlText>
           </div>
         ),
       },

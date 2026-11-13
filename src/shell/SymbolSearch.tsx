@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@katanaview/ui'
+import { ChangeText, formatPrice } from '@katanaview/ui/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../i18n/translate-message'
@@ -570,9 +571,7 @@ function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote:
   )
 }
 
-const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
-const priceText = (value: number, precision: number) =>
-  value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
+const priceText = (value: number, precision: number) => formatPrice(value, { precision })
 
 function AssetList({
   directory,
@@ -680,9 +679,7 @@ function AssetList({
               {lead.quote && (
                 <span className="kc-ss-asset-price">
                   <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
-                  <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                    {signed(lead.quote.changePercent)}
-                  </span>
+                  <ChangeText value={lead.quote.changePercent} />
                 </span>
               )}
               {picked && (
@@ -735,7 +732,7 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
       {row.quote && (
         <span className="kc-ss-asset-price">
           <b>{priceText(row.quote.last, row.instrument.precision)}</b>
-          <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
+          <ChangeText value={row.quote.changePercent} />
         </span>
       )}
       {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}

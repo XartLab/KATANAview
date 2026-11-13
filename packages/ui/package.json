@@ -19,7 +19,9 @@
     ".": "./src/index.ts",
     "./ui.css": "./src/ui.css",
     "./tokens.css": "./src/tokens/tokens.css",
-    "./motion": "./src/lib/motion.ts"
+    "./motion": "./src/lib/motion.ts",
+    "./quant": "./src/quant/index.ts",
+    "./quant/format": "./src/quant/format/index.ts"
   },
   "scripts": {
     "test": "vp test run",
