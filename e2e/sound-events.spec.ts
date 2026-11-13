@@ -10,8 +10,13 @@ test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
 async function openSoundPage(page: Page) {
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '声音' }).click()
+  // 主菜单只有一项「设置…」（#1832），页在对话框左边的页列表里
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await page
+    .getByRole('dialog', { name: '设置' })
+    .getByRole('navigation', { name: '设置页' })
+    .getByRole('button', { name: '声音' })
+    .click()
   const events = page.getByRole('dialog', { name: '设置' }).getByRole('region', { name: '按事件' })
   await expect(events).toBeVisible()
   return events

@@ -192,8 +192,13 @@ test('translations-scale: 一万多条的语言，只画看得见的行，滚得
   })
   await page.reload() // 地址里已经是工作区，不再经开屏页
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '翻译' }).click()
+  // 主菜单只有一项「设置…」（#1832），页在对话框左边的页列表里
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await page
+    .getByRole('dialog', { name: '设置' })
+    .getByRole('navigation', { name: '设置页' })
+    .getByRole('button', { name: '翻译' })
+    .click()
   const dialog = await settingsDialog(page)
   await dialog.getByRole('combobox', { name: '语言' }).click()
   await page.getByRole('option', { name: 'xx' }).click()
