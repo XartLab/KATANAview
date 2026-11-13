@@ -1229,7 +1229,7 @@ const tools: ToolSpec[] = [
       type: 'submenu',
       label: t`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
       icon: <ChartTypeIcon id={String(ctx.settings.chartType)} />,
-      entries: chartTypeEntries(ctx),
+      entries: chartTypeEntries(ctx, { flat: true }),
     }),
   },
   {
