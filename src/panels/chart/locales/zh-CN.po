@@ -2303,10 +2303,6 @@ msgstr "克林格成交量震荡指标 KVO"
 msgid "克隆"
 msgstr "克隆"
 
-#: src/panels/chart/context-menu.ts
-msgid "克隆图表"
-msgstr "克隆图表"
-
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "入场价"
 msgstr "入场价"
@@ -3719,8 +3715,12 @@ msgid "合并（同一毫秒同方向）"
 msgstr "合并（同一毫秒同方向）"
 
 #: src/panels/chart/price-scale.ts
-msgid "合并所有价格轴"
-msgstr "合并所有价格轴"
+msgid "合并价格轴到右边"
+msgstr "合并价格轴到右边"
+
+#: src/panels/chart/price-scale.ts
+msgid "合并价格轴到左边"
+msgstr "合并价格轴到左边"
 
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
@@ -3747,10 +3747,6 @@ msgstr "同一颜色"
 #: src/panels/chart/pine-titles.ts
 msgid "study.relative-volume-at-time.title"
 msgstr "同期相对成交量 RelVol"
-
-#: src/panels/chart/context-menu.ts
-msgid "同步十字线"
-msgstr "同步十字线"
 
 #. placeholder {0}: t(DRAWING_SYNC_LABELS[ctx.drawingSync])
 #: src/panels/chart/ChartBody.tsx
@@ -4014,10 +4010,6 @@ msgctxt "tooltip"
 msgid "品种信息"
 msgstr "品种信息"
 
-#: src/panels/chart/context-menu.ts
-msgid "品种信息…"
-msgstr "品种信息…"
-
 #: src/panels/chart/price-scale.ts
 msgid "品种名"
 msgstr "品种名"
@@ -4240,10 +4232,6 @@ msgstr "图例里「开 高 低 收」四个读数的字色；留空用主题的
 msgctxt "tooltip"
 msgid "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
 msgstr "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
-
-#: src/panels/chart/context-menu.ts
-msgid "图型"
-msgstr "图型"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "图标"
@@ -4846,10 +4834,6 @@ msgstr "存下一段回放的品种、周期、起点、回放周期与速度，
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "存为默认"
 msgstr "存为默认"
-
-#: src/panels/chart/context-menu.ts
-msgid "存成回放模板…"
-msgstr "存成回放模板…"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -6511,14 +6495,6 @@ msgstr "改良希夫干草叉"
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
 msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
 
-#: src/panels/chart/price-scale.ts
-msgid "放在右边"
-msgstr "放在右边"
-
-#: src/panels/chart/price-scale.ts
-msgid "放在左边"
-msgstr "放在左边"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
@@ -7725,10 +7701,6 @@ msgstr "根数"
 msgid "格子"
 msgstr "格子"
 
-#: src/panels/chart/context-menu.ts
-msgid "格子已满"
-msgstr "格子已满"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.spread-volumes.input.width"
@@ -8353,10 +8325,6 @@ msgstr "渐变时是上端的颜色"
 #: src/panels/chart/pine-titles.ts
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
-
-#: src/panels/chart/context-menu.ts
-msgid "滚轮缩放"
-msgstr "滚轮缩放"
 
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
@@ -10198,10 +10166,6 @@ msgstr "要 L2 订单簿，下一步做"
 msgid "要{need}数据，下一步做"
 msgstr "要{need}数据，下一步做"
 
-#: src/panels/chart/context-menu.ts
-msgid "要先加入联动组"
-msgstr "要先加入联动组"
-
 #: src/panels/chart/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "要早于最新一根 K 线"
@@ -10277,6 +10241,7 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/chart/context-menu.ts
+#: src/panels/chart/spec.tsx
 msgid "设置…"
 msgstr "设置…"
 
@@ -10623,10 +10588,6 @@ msgstr "转到日期"
 msgctxt "tooltip"
 msgid "转到日期 {0}"
 msgstr "转到日期 {0}"
-
-#: src/panels/chart/context-menu.ts
-msgid "转到日期…"
-msgstr "转到日期…"
 
 #. placeholder {0}: noData()
 #: src/panels/chart/spec.tsx
@@ -11671,7 +11632,6 @@ msgstr "黑色纺锤线"
 msgid "默认"
 msgstr "默认"
 
-#: src/panels/chart/context-menu.ts
 #: src/panels/chart/spec.tsx
 msgid "鼠标"
 msgstr "鼠标"

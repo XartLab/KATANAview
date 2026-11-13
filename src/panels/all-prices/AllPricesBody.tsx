@@ -188,12 +188,12 @@ function AllPricesTable({
   const entries: MenuEntry[] = [
     {
       type: 'item',
-      label: t`导出 CSV`,
+      label: t`导出 CSV…`,
       disabled: status.state !== 'ready',
       onSelect: () => handle.current?.input({ type: 'command', name: ALL_PRICES_EXPORT }),
     },
     { type: 'item', label: t`重置`, onSelect: () => ctx.dispatch({ type: 'template', op: 'reset' }) },
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
     { type: 'item', label: t`换品种…`, onSelect: () => ctx.openDialog({ type: 'instruments' }) },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },

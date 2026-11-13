@@ -137,7 +137,6 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
   await page.getByRole('button', { name: /^BTCUSDT OKX 永续/ }).click()
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: /^终端/ }).hover()
   await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await expect(ticket).toContainText('OKX 模拟盘')

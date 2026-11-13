@@ -33,8 +33,8 @@ test('inspect-mode-menu: 主菜单里的「我的」在「文案 id」下显示�
   await expect(page.getByRole('menuitem', { name: '我的', exact: true })).toHaveCount(0) // 检查模式下它只剩 id
 
   // 切回简体中文：「我的」恢复。语言按钮的名字不随界面语言变，照原路回去（菜单还开着）。
-  await page.getByRole('menuitem', { name: await namesOf('设置', 'Settings') }).click()
-  await page.getByRole('menuitem', { name: await namesOf('外观', 'Appearance') }).click()
+  await page.getByRole('menuitem', { name: await namesOf('设置…', 'Settings…') }).click()
+  await page.getByRole('button', { name: await namesOf('外观', 'Appearance') }).click()
   await interfaceLanguageGroup(dialog).getByRole('button', { name: '简体中文' }).click()
   await closeSettings(page) // 关闭按钮的名字也是文案，会变成 id，用 Esc 关
   await menuButton.click()

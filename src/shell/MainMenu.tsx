@@ -5,11 +5,12 @@ import { useState, useSyncExternalStore } from 'react'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../ui/submenu'
+import { SubmenuArrow } from '../ui/SubmenuArrow'
 import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
-import { SETTINGS_PAGES } from './settings-pages'
 import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
 
@@ -20,7 +21,7 @@ const TRAINING_PAGE = 'training/quickread.html'
 const openTraining = () => window.location.assign(new URL(TRAINING_PAGE, window.location.href))
 
 // 「菜单」照 ATAS X 8.0.15 的主菜单顺序（2026-10-19 实测，#397；Help › Logs 是 2026-10-11 实测，#232）：
-//   连接 · 工作区 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
+//   连接 · 工作区 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。学习 › 的两项（快速上手、训练场）并进了帮助 ›（#1832：菜单最多两层，1～2 项的二级菜单拆平）。
 // 没有内容的项不放入口（#155）：ATAS 的 Language（#382 没做完）、Settings 里的快捷键 / 时区 / 通用设置（还没有）先不放。
 // 我们没有浮动窗口，「告警」「日志」都在当前格子里开成普通面板（#235）。
 
@@ -57,7 +58,7 @@ export function MainMenu({
   const [managerSession, setManagerSession] = useState(0)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
   return (
     <>
       <Menu.Root modal={false}>
@@ -99,64 +100,34 @@ export function MainMenu({
               >
                 {t`我的`}
               </Menu.Item>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
-                  {t`学习`}
-                  <span aria-hidden="true">›</span>
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`学习`}>
-                      <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:getting-started')}>
-                        {t`快速上手`}
-                      </Menu.Item>
-                      <Menu.Item className="k-pop-item" onClick={openTraining}>
-                        {t`训练场 · 看盘快问（demo）`}
-                      </Menu.Item>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
               <Menu.Separator className="k-pop-sep" />
               <MenuVersionInfo />
               <Menu.Separator className="k-pop-sep" />
               <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('alerts')}>
                 {t`提醒`}
               </Menu.Item>
+              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'settings' })}>
+                {t`设置…`}
+              </Menu.Item>
               <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
-                  {t`设置`}
-                  <span aria-hidden="true">›</span>
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`设置`}>
-                      {SETTINGS_PAGES.map((page) => (
-                        <Menu.Item
-                          key={page.id}
-                          className="k-pop-item"
-                          onClick={() => openDialog({ type: 'settings', page: page.id })}
-                        >
-                          {i18n._(page.title)}
-                        </Menu.Item>
-                      ))}
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
+                <Menu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
                   {t`帮助`}
-                  <span aria-hidden="true">›</span>
+                  <SubmenuArrow />
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
+                  <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
                     <Menu.Popup className="k-pop" aria-label={t`帮助`}>
-                      <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
-                        {t`日志`}
+                      <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:getting-started')}>
+                        {t`快速上手`}
                       </Menu.Item>
                       <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:')}>
                         {t`帮助文档`}
+                      </Menu.Item>
+                      <Menu.Item className="k-pop-item" onClick={openTraining}>
+                        {t`训练场 · 看盘快问（demo）`}
+                      </Menu.Item>
+                      <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
+                        {t`日志`}
                       </Menu.Item>
                       <ExternalMenuItem href={CHANGELOG_URL}>{t`新功能`}</ExternalMenuItem>
                       <ExternalMenuItem href={NEW_ISSUE_URL}>{t`反馈问题`}</ExternalMenuItem>

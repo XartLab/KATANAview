@@ -74,7 +74,6 @@ test.describe('完整界面', () => {
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: '新建' }).click()
       await page.getByRole('menuitem', { name: /^新面板/ }).click()
-      await page.getByRole('menuitem', { name: /^终端/ }).click()
       await expect(page.getByRole('menuitem', { name: '下单面板' })).toBeVisible()
       await expectReadable(page, 'body', '新建菜单')
     })

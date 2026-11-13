@@ -75,7 +75,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
       let next = new Set<string>()
       for (let round = 0; round < 2; round++) {
         next = foldTools(all, width, element.clientWidth - MORE_WIDTH * (1 + chevrons))
-        const needed = all.some((tool) => next.has(tool.id) && tool.menu) ? 1 : 0
+        const needed = all.some((tool) => (next.has(tool.id) && tool.menu) || tool.menuItems) ? 1 : 0
         if (needed === chevrons) break
         chevrons = needed
       }

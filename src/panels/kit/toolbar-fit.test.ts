@@ -95,4 +95,16 @@ describe('⋮ 里的项', () => {
     const entries = overflowEntries(ctx, [tool('a', { cluster: 'x' }), info, tool('c', { cluster: 'y' })])
     expect(entries.map(labelOf)).toEqual(['a', '—', 'c'])
   })
+
+  it('menuItems 的几项平铺进 ⋮，不套二级菜单（#1832）', () => {
+    const flat = tool('undoRedo', {
+      cluster: 'y',
+      menu: undefined,
+      menuItems: () => [
+        { type: 'item', label: '撤销', onSelect: () => {} },
+        { type: 'item', label: '重做', onSelect: () => {} },
+      ],
+    })
+    expect(overflowEntries(ctx, [tool('a', { cluster: 'x' }), flat]).map(labelOf)).toEqual(['a', '—', '撤销', '重做'])
+  })
 })

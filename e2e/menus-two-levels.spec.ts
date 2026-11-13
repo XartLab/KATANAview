@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
+
+// 菜单最多两层（#1832，用户 2026-11-13 定）：主菜单、新建、格子右键里点开的二级菜单里不再有往下的箭头；
+// 二级箭头在各菜单里画法一致；面板目录是一张带搜索的平铺列表，不是「分组 › 面板」的两层。
+// 走完整界面（同 main-menu.spec.ts），断言用户看到的：箭头的位置与大小、搜索后剩下的行、点一行开出的面板。
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
+
+test.beforeEach(async ({ page }) => {
+  await openApp(page)
+  await expect(page).toHaveURL(/#\/w\//)
+})
+
+const openMainMenu = (page: Page) => page.getByRole('button', { name: '打开菜单' }).click()
+
+/** 一个二级触发器上的箭头：在右端、有宽高、可见。 */
+async function arrowBox(trigger: Locator) {
+  const arrow = trigger.locator('.k-pop-more')
+  await expect(arrow).toBeVisible()
+  // 量布局尺寸（offset*），不量 boundingBox：弹层打开时有 scale(0.97) 的升起动画，动画中途量的位置会差几个像素。
+  const box = await trigger.evaluate((item) => {
+    const mark = item.querySelector<HTMLElement>('.k-pop-more')!
+    const itemRect = item.getBoundingClientRect()
+    const markRect = mark.getBoundingClientRect()
+    const scale = itemRect.width / (item as HTMLElement).offsetWidth
+    return {
+      right: ((item as HTMLElement).offsetWidth - (markRect.right - itemRect.left) / scale) | 0,
+      width: Math.round(markRect.width / scale),
+      height: Math.round(markRect.height / scale),
+    }
+  })
+  expect(box.width).toBeGreaterThan(0)
+  expect(box.height).toBeGreaterThan(0)
+  // 箭头右缘离触发器右缘的距离，各菜单要一样（统一的 SubmenuArrow）。
+  return { right: box.right, width: box.width }
+}
+
+test('主菜单的二级菜单：箭头统一，点开的二级菜单里没有再往下的箭头（学习并进了帮助）', async ({ page }) => {
+  const main = page.getByRole('menu', { name: '主菜单' })
+  const arrows = []
+  // 「设置…」是一项、点了开设置窗（#1832 第 8 条），不是二级菜单，不带箭头。
+  await openMainMenu(page)
+  await expect(main.getByRole('menuitem', { name: '设置…', exact: true }).locator('.k-pop-more')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  for (const name of ['工作区', '帮助']) {
+    // 每次重开主菜单：上一个二级菜单的弹层盖在主菜单上，悬停不到下一个触发器。
+    await openMainMenu(page)
+    await expect(main.getByRole('menuitem', { name: '学习' })).toHaveCount(0)
+    const trigger = main.getByRole('menuitem', { name, exact: true })
+    arrows.push(await arrowBox(trigger))
+    await trigger.hover()
+    const sub = page.getByRole('menu', { name, exact: true })
+    await expect(sub).toBeVisible()
+    await expect(sub.locator('.k-pop-more')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(main).toHaveCount(0)
+  }
+  // 位置差在 1 像素内算一致（取整），宽度相同。
+  const rights = arrows.map((a) => a.right)
+  expect(Math.max(...rights) - Math.min(...rights), '各二级箭头离右缘的距离一致').toBeLessThanOrEqual(1)
+  expect(new Set(arrows.map((a) => a.width)).size, '各二级箭头一样宽').toBe(1)
+})
+
+test('新建 › 新面板：一张带搜索的平铺列表，输入过滤，没有匹配时写出来，回车开出第一项', async ({ page }) => {
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  const list = page.getByRole('menu', { name: '新面板' })
+  await expect(list).toBeVisible()
+  // 平铺：列表里没有往下一层的箭头；搜索框一打开就有焦点（悬停打开时不用再点一下）。
+  await expect(list.locator('.k-pop-more')).toHaveCount(0)
+  const search = page.getByRole('combobox', { name: '搜索面板' }).or(page.getByLabel('搜索面板'))
+  await expect(search).toBeFocused()
+  const all = await list.getByRole('menuitem').count()
+  expect(all).toBeGreaterThan(10)
+
+  await page.keyboard.type('市场深度')
+  await expect(list.getByRole('menuitem', { name: /^市场深度/ })).toBeVisible()
+  expect(await list.getByRole('menuitem').count()).toBeLessThan(all)
+
+  await search.fill('不存在的面板名')
+  await expect(page.getByText('没有匹配的面板')).toBeVisible()
+  await expect(list.getByRole('menuitem')).toHaveCount(0)
+
+  await search.fill('提醒')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('region', { name: /^提醒（窗格/ })).toBeVisible()
+})
+
+test('格子右键 › 替换面板：同一张平铺目录；点一项把这一格换成它', async ({ page }) => {
+  const pane = page.locator('.kc-pane-actions').first()
+  await pane.click({ button: 'right' })
+  const ctx = page.getByRole('menu', { name: '窗口菜单' })
+  await expect(ctx).toBeVisible()
+  await expect(ctx.getByRole('menuitem', { name: '克隆面板' })).toBeVisible()
+  const replace = ctx.getByRole('menuitem', { name: /^替换面板/ })
+  await arrowBox(replace)
+  await replace.hover()
+  const list = page.getByRole('menu', { name: '替换面板' })
+  await expect(list).toBeVisible()
+  await expect(list.locator('.k-pop-more')).toHaveCount(0)
+  await expect(page.getByLabel('搜索面板')).toBeFocused()
+  await page.keyboard.type('提醒')
+  await list
+    .getByRole('menuitem', { name: /^提醒/ })
+    .first()
+    .click()
+  await expect(page.getByRole('region', { name: /^提醒（窗格/ })).toBeVisible()
+})
+
+test('新建里「新面板 ›」的箭头跟主菜单的一样', async ({ page }) => {
+  await openMainMenu(page)
+  const main = await arrowBox(page.getByRole('menu', { name: '主菜单' }).getByRole('menuitem', { name: '帮助' }))
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '新建' }).click()
+  const add = await arrowBox(page.getByRole('menuitem', { name: /^新面板/ }))
+  expect(Math.abs(add.right - main.right)).toBeLessThanOrEqual(1)
+  expect(add.width).toBe(main.width)
+})

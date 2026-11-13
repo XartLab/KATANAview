@@ -58,6 +58,10 @@ msgid "价差外"
 msgstr "价差外"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "克隆面板"
+msgstr "克隆面板"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "分不出打在买一、价差内还是卖一。"
 msgstr "分不出打在买一、价差内还是卖一。"
 
@@ -66,12 +70,8 @@ msgid "卖"
 msgstr "卖"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
-
-#: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "导出 CSV"
-msgstr "导出 CSV"
+msgid "导出 CSV…"
+msgstr "导出 CSV…"
 
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "成交与累计 Delta"
@@ -134,6 +134,7 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "设置…"
 msgstr "设置…"
 

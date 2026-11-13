@@ -3653,7 +3653,6 @@ msgid "先问"
 msgstr "Ask first"
 
 #: src/shell/App.tsx
-#: src/workspace/PaneFrame.tsx
 msgid "克隆"
 msgstr "Clone"
 
@@ -3661,6 +3660,10 @@ msgstr "Clone"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.cloneDrawing.name"
 msgstr "Clone selected drawings"
+
+#: src/workspace/PaneFrame.tsx
+msgid "克隆面板"
+msgstr "Clone panel"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
@@ -5467,10 +5470,7 @@ msgstr "Fields"
 msgid "存下的工具定义不合规"
 msgstr "Saved tool definition is invalid"
 
-#: src/shell/MainMenu.tsx
-msgid "学习"
-msgstr "Learn"
-
+#: src/shell/AppSettingsDialog.tsx
 #: src/shell/MyStuffDialog.tsx
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/SymbolSearch.tsx
@@ -7005,6 +7005,10 @@ msgstr "Search results"
 msgid "搜索设置"
 msgstr "Search settings"
 
+#: src/panels/CatalogItems.tsx
+msgid "搜索面板"
+msgstr "Search panels"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
@@ -8359,6 +8363,10 @@ msgstr "No matching instruments"
 #: src/shell/AppSettingsDialog.tsx
 msgid "没有匹配的设置"
 msgstr "No matching settings"
+
+#: src/panels/CatalogItems.tsx
+msgid "没有匹配的面板"
+msgstr "No matching panels"
 
 #: src/shell/QuickSearch.tsx
 msgid "没有匹配的项"
@@ -10074,7 +10082,6 @@ msgid "ledger.delete.accountMissing"
 msgstr "The account of the record does not exist"
 
 #: src/shell/AppSettingsDialog.tsx
-#: src/shell/MainMenu.tsx
 #: src/shell/QuickSearch.tsx
 msgid "设置"
 msgstr "Settings"
@@ -10097,9 +10104,17 @@ msgstr "Set {key} = {value}"
 msgid "设置 {name}"
 msgstr "Settings: {name}"
 
+#: src/shell/MainMenu.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/workspace/PaneFrame.tsx
 msgid "设置您的工作区"
 msgstr "Set up your workspace"
+
+#: src/workspace/store.ts
+msgid "设置栏没开着，没有可撤销的修改"
+msgstr "The settings dock is not open, so there is nothing to undo"
 
 #: src/shell/AppSettingsDialog.tsx
 msgid "设置页"

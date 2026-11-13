@@ -51,10 +51,10 @@ export function overflowEntries(ctx: PanelContext, overflow: readonly ToolSpec[]
   const entries: MenuEntry[] = []
   let cluster: string | undefined
   for (const tool of overflow) {
-    const entry = tool.menu?.(ctx)
-    if (!entry) continue
+    const made = tool.menuItems?.(ctx) ?? (tool.menu ? [tool.menu(ctx)] : [])
+    if (made.length === 0) continue
     if (entries.length && cluster && tool.cluster && cluster !== tool.cluster) entries.push({ type: 'separator' })
-    entries.push(entry)
+    entries.push(...made)
     cluster = tool.cluster ?? cluster
   }
   return entries

@@ -48,7 +48,6 @@ const ZONE = String.raw`UTC(?:[+-]\d{1,2}(?::\d{2})?)?`
 async function addPanel(page: Page, group: string, name: string) {
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: new RegExp(`^${group}`) }).hover()
   await page.getByRole('menuitem', { name, exact: true }).click()
 }
 

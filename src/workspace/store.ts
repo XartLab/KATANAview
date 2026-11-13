@@ -187,8 +187,11 @@ export type ConsoleState = {
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
-  /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
-  settingsDock: { widgetId: string; target: string } | null
+  /**
+   * 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。snapshot 是打开设置栏那一刻这个面板的设置，
+   * 「撤销本次修改」（settingsRevert）把它整份换回来；在栏里换页、换对象不重记。
+   */
+  settingsDock: { widgetId: string; target: string; snapshot: PanelConfig } | null
   /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
   trial: Trial | null
   /** 每个面板还能撤销、重做几步（#696；历史本身在控制器里，不存档）。 */
@@ -925,9 +928,16 @@ export function createConsoleController(
         const target = nextSettingsTarget(objects, open?.widgetId === widgetId ? open.target : null, action)
         if (target === null) {
           if (open?.widgetId === widgetId) store.setState((current) => ({ ...current, settingsDock: null }))
-        } else if (open?.widgetId !== widgetId || open.target !== target)
-          store.setState((current) => ({ ...current, settingsDock: { widgetId, target } }))
+        } else if (open?.widgetId !== widgetId)
+          store.setState((current) => ({ ...current, settingsDock: { widgetId, target, snapshot: widget.config } }))
+        else if (open.target !== target)
+          store.setState((current) => ({ ...current, settingsDock: { ...open, target } }))
         return ok()
+      }
+      case 'settingsRevert': {
+        const open = store.state.settingsDock
+        if (open?.widgetId !== widgetId) return fail(t`设置栏没开着，没有可撤销的修改`)
+        return withConfig(open.snapshot)
       }
       case 'settingsWidth': {
         if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)

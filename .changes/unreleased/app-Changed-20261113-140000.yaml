@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Menus are at most two levels deep and look the same everywhere.** Submenu arrows, positions and hover delay are now identical across the main menu, the New menu and pane menus; Learn moved into Help; and the panel catalog is one flat list with a search box instead of groups that open to more lists. The chart right-click menu keeps only the common items (reset view, copy price, alerts and orders, Ask Agent, lock cursor, objects, templates, export, delete indicators, settings); chart type, mouse, go to date, clone and symbol info are in the toolbar, the legend and the pane title menu."
+time: 2026-11-13T14:00:00Z

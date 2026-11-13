@@ -159,7 +159,18 @@
 }
 .kc-settings-nav button[data-hit='true'] {
   color: var(--ink-100);
-  box-shadow: inset 2px 0 0 var(--signal-orange);
+}
+/* 搜索命中的页：右端一个小橙点（左边的 2px 橙条留给当前页，#1832） */
+.kc-app-settings .kc-settings-nav button[data-hit='true']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--signal-orange);
 }
 .kc-settings-page-head {
   flex: none;

@@ -23,7 +23,7 @@ export type KnownViolation = {
 
 export const KNOWN: readonly KnownViolation[] = [
   {
-    scenes: ['main-menu', 'new-widget'],
+    scenes: ['main-menu'],
     rule: 'aria-hidden-focus',
     target: /data-base-ui-focus-guard/,
     issue: '#470 R-04',

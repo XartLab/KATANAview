@@ -146,14 +146,41 @@ textarea {
 .kc-menu-positioner {
   z-index: 50;
 }
+/* 同一个弹层里有任一项带勾选或图标时，别的项的文字跟着对齐到同一列（#1832）：两条规则各出一个缩进量，label 把它们加起来。 */
 .k-pop:has(.k-pop-check) .k-pop-item:not(:has(.k-pop-check)) .k-pop-label {
-  padding-left: calc(var(--k-pop-check-w) + var(--k-pop-item-gap));
+  --k-pop-pad-check: calc(var(--k-pop-check-w) + var(--k-pop-item-gap));
+}
+.k-pop:has(.k-pop-icon) .k-pop-item:not(:has(.k-pop-icon)) .k-pop-label {
+  --k-pop-pad-icon: calc(var(--k-pop-icon-w) + var(--k-pop-label-gap));
+}
+.k-pop .k-pop-item .k-pop-label {
+  padding-left: calc(var(--k-pop-pad-check, 0px) + var(--k-pop-pad-icon, 0px));
 }
 .kc-menu-row {
   display: flex;
 }
 .kc-menu-row > .k-pop-item {
   flex: 1;
+}
+/* 面板目录（CatalogItems）：搜索框钉在弹层顶上，列表在它下面滚；搜索时分隔线和空行收起。 */
+.kc-catalog-search {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  margin: -6px -6px 4px;
+  padding: 6px;
+  background: var(--bg-400);
+}
+.kc-catalog:has(.kc-catalog-search input:not(:placeholder-shown)) .k-pop-sep,
+.kc-catalog .kc-tool-menu-row:empty {
+  display: none;
+}
+.kc-catalog-empty {
+  padding: 8px 12px;
+  color: var(--ink-300);
+}
+.kc-catalog-empty:empty {
+  display: none;
 }
 .kc-tool-menu-row {
   display: flex;

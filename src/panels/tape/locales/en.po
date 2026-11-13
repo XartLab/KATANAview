@@ -120,6 +120,10 @@ msgstr "Outside spread"
 msgid "价格"
 msgstr "Price"
 
+#: src/panels/tape/TapeBody.tsx
+msgid "克隆面板"
+msgstr "Clone panel"
+
 #: src/panels/tape/spec.tsx
 msgid "全部"
 msgstr "All"
@@ -180,10 +184,6 @@ msgstr "Consecutive trades in the same millisecond and direction are merged into
 #: src/panels/tape/spec.tsx
 msgid "启用这条提醒"
 msgstr "Enable this alert"
-
-#: src/panels/tape/TapeBody.tsx
-msgid "复制面板"
-msgstr "Clone panel"
 
 #: src/panels/tape/spec.tsx
 msgid "币"
@@ -362,6 +362,7 @@ msgstr "Custom…"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/tape/spec.tsx
 #: src/panels/tape/TapeBody.tsx
 msgid "设置…"
 msgstr "Settings…"

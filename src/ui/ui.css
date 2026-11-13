@@ -931,6 +931,9 @@
   /* 勾选列的宽度与行内间距；没有勾的行靠它把文字对齐到勾选行的文字（base.css 的 .k-pop:has(.k-pop-check)）。 */
   --k-pop-check-w: 10px;
   --k-pop-item-gap: 12px;
+  /* 图标列：图标占固定宽，没有图标的行文字缩进同样的量（base.css）；label 内图标与文字的间距 */
+  --k-pop-icon-w: 16px;
+  --k-pop-label-gap: 8px;
 }
 .k-pop[data-starting-style],
 .k-pop[data-ending-style] {
@@ -985,7 +988,13 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--k-pop-label-gap);
+}
+.k-pop-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--k-pop-icon-w);
 }
 .k-pop-item small {
   color: var(--ink-300);
@@ -1020,9 +1029,10 @@
   margin: 4px -6px;
   background: rgba(255, 255, 255, 0.07);
 }
+/* 分组小标题是文字，用 ink-200：10px 的 ink-300 落在弹层底 bg-400 上是 4.45:1，过不了 axe 的 4.5（#1832 目录平铺后进了扫描） */
 .k-pop-group {
-  padding: 8px 12px 4px;
-  color: var(--ink-300);
+  padding: 8px 8px 4px;
+  color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
   line-height: 1.5;
   letter-spacing: var(--text-micro-tracking);

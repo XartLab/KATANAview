@@ -108,7 +108,7 @@ function TapeList({
   // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
   const entries: MenuEntry[] = [
     ...freezeClearEntries(instance.id, frozen),
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
