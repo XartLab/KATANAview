@@ -18,7 +18,7 @@ function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitive.Root>
 const tabsListVariants = cva('group/tabs-list relative inline-flex w-fit items-center justify-center', {
   variants: {
     variant: {
-      default: 'h-8 gap-0.5 rounded-lg bg-white/4 p-0.5',
+      default: 'h-8 gap-0.5 rounded-[var(--radius-control)] bg-white/4 p-0.5',
       line: 'h-8 gap-1 border-b border-white/7',
     },
   },

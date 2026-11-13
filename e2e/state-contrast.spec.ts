@@ -43,7 +43,7 @@ for (const theme of ['Console', 'Graphite'] as const) {
     // 轨道换色有 0.18s 的过渡，等它走完再量。
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
     // 开关是新组件层的件（#1774）：轨道就是开关这个元素自己的底色，圆钮是它里面的子元素。
-    const track = { selector: '.k-dlg [data-slot="switch"][data-state="checked"]' } as const
+    const track = { selector: '.k-dlg [data-slot="switch"][data-state="checked"] [data-slot="switch-track"]' } as const
     expect(await fillContrast(page, track), '开关「开」的轨道对面板底（悬停）').toBeGreaterThanOrEqual(MIN)
     await page.mouse.move(0, 0)
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
@@ -52,7 +52,7 @@ for (const theme of ['Console', 'Graphite'] as const) {
     const thumb = await page.evaluate(() => {
       const switchEl = document.querySelector('.k-dlg [data-slot="switch"][data-state="checked"]')!
       return {
-        track: getComputedStyle(switchEl).backgroundColor,
+        track: getComputedStyle(switchEl.querySelector('[data-slot="switch-track"]')!).backgroundColor,
         thumb: getComputedStyle(switchEl.querySelector('[data-slot="switch-thumb"]')!).backgroundColor,
       }
     })

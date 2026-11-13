@@ -26,13 +26,13 @@ const buttonVariants = cva(
         primary:
           'border-transparent bg-ink font-bold text-surface-1 enabled:hover:bg-white enabled:hover:text-surface-0 enabled:active:bg-ink-2',
         danger:
-          'border-[rgba(255,90,90,0.3)] text-danger enabled:hover:bg-[rgba(255,90,90,0.08)] enabled:hover:text-danger enabled:active:bg-[rgba(255,90,90,0.14)]',
+          'border-[color-mix(in_srgb,var(--signal-red)_30%,transparent)] text-danger enabled:hover:bg-[color-mix(in_srgb,var(--signal-red)_8%,transparent)] enabled:hover:text-danger enabled:active:bg-[color-mix(in_srgb,var(--signal-red)_14%,transparent)]',
         ghost: 'border-transparent bg-transparent enabled:hover:bg-white/7',
         link: 'h-auto border-transparent bg-transparent px-1 py-0.5 font-normal text-ink-3 underline decoration-white/25 underline-offset-[3px] enabled:hover:bg-transparent enabled:hover:text-ink enabled:active:bg-transparent',
       },
       size: {
         default: 'h-[30px] px-3',
-        sm: 'k-text-caption h-[26px] rounded-lg px-2 font-semibold',
+        sm: 'k-text-caption h-[26px] rounded-[var(--radius-control)] px-2 font-semibold',
         icon: 'size-7 p-0',
       },
     },

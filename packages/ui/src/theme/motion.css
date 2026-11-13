@@ -59,15 +59,6 @@
     height: 0;
   }
 }
-/* 勾是描出来的（lucide 的 Check 一笔约 22px 长）。 */
-@keyframes kc-draw {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 
 /* 菜单、弹层、提示：从触发它的那一边长出来（Radix 给了 transform-origin）。入场走 snappy 弹簧，退场 120ms 直线淡出。 */
 [data-slot='dropdown-menu-content'],
@@ -122,10 +113,6 @@
 }
 [data-slot='switch']:active:not(:disabled) [data-slot='switch-thumb'] {
   scale: 1.18 0.9;
-}
-[data-slot='checkbox-indicator'][data-state='checked'] svg path {
-  stroke-dasharray: 24;
-  animation: kc-draw 220ms var(--ease-snappy) both;
 }
 /* 页签的底块：一块跟着当前页签滑的底（位置由 tabs.tsx 量出来写在行内）。 */
 [data-slot='tabs-pill'] {
