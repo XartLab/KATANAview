@@ -18,11 +18,12 @@ import { chartZone, decodeDisplayZone, zoneLabel, zoneShort } from './zone'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
-const savedTz = process.env.TZ
+// 还原 TZ 不能用 delete：Node 只在给 TZ 赋值时重置时区，delete 之后进程仍停在上一个时区（2026-11-13 本机 Node v26.12.1 实测）。
+// 单测共用 worker（isolate: false），停在 America/New_York 会让后跑的文件按纽约时间断言失败（#1829）。所以没设 TZ 时还原成开跑前的系统时区名。
+const savedTz = process.env.TZ ?? new Intl.DateTimeFormat().resolvedOptions().timeZone
 afterEach(() => {
   setDisplayZone('local')
-  if (savedTz === undefined) delete process.env.TZ
-  else process.env.TZ = savedTz
+  process.env.TZ = savedTz
 })
 
 describe('时间的写法：同一刻按显示时区写', () => {
