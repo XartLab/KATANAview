@@ -2,7 +2,7 @@
 // 生成 packages/ui/registry.json（shadcn registry 的清单，shadcn 4.22.2 的 schema；`pnpm --filter @katanaview/ui registry:build` 先跑它再跑 `shadcn build`）。
 // 清单由脚本从源码生成，不手写：每个源文件一项（文件名短横线小写就是 item 名），registryDependencies 与 npm dependencies 从 import 扫出来，不会漏。
 // 约定（#1862 定）：
-//   type：primitives/ → registry:ui；lib/、quant/format/ → registry:lib；patterns/、quant/ 的件 → registry:component；`style`（token、主题、动效）→ registry:style。
+//   type：primitives/ → registry:ui；lib/、quant/format/ → registry:lib；katana/、patterns/、quant/ 的件 → registry:component；`style`（token、主题、动效）→ registry:style。
 //   命名：`@katana/<文件名>`；同名冲突在源码里就不许有（每层文件名唯一，单测查）。
 //   落点：每个文件的 target 保持包内的相对结构（~/src/katana/ui/<层>/<文件>），所以件之间的相对 import 与 theme.css 里的 @source 路径在别的项目里原样有效。
 // 用法：node scripts/registry-json.mjs           写 registry.json
@@ -45,6 +45,21 @@ const DESCRIPTIONS = {
   'pnl-text': 'P&L text: caller-formatted children, direction from the value, colours follow data-updown.',
   'tone-text': 'Shared base of ChangeText and PnlText: tone to colour and arrow.',
   format: 'Pure quant formatters: price by precision or tick, signed percent change, tone, compact quantity.',
+  badge: 'Superscript badges after a symbol name; hover shows the full name.',
+  'date-time-input': 'Date and time fields with a calendar popover; all copy is passed by the caller.',
+  'date-time-model': 'Parsing and formatting helpers for DateTimeInput.',
+  'dot-matrix': 'SVG dot-matrix pattern for fills and bar textures.',
+  kbd: 'Keyboard shortcut blocks, one per key.',
+  lcd: 'LCD readout: dot-matrix label, LCD digits, tone colours.',
+  led: 'Status LED: five states, four link-group colours, three shapes.',
+  loading: 'Loading state machine: nothing under 500 ms, skeleton, slow note, timeout bar with retry.',
+  'loading-gate': 'Timing for Loading phases.',
+  'loading-view': 'The waiting block of Loading: skeleton, caption, retry bar.',
+  'loading-wait': 'Timer wrapper that feeds LoadingView.',
+  'number-field-model': 'Parsing, clamping and stepping helpers for NumberInput.',
+  'number-input': 'Number field: type, arrow keys or drag to change; Shift coarse, Alt fine.',
+  'rolling-text': 'Rolling digits: changed digits roll out and in, flash up or down.',
+  skeleton: 'Dot-matrix loading skeleton.',
   'multi-select': 'Multi-select dropdown: popover plus checkmarks; all copy is passed by the caller.',
 }
 
@@ -67,14 +82,7 @@ function collectItems() {
   add(
     'style',
     'registry:style',
-    [
-      'src/ui.css',
-      'src/tokens/tokens.css',
-      'src/theme/theme.css',
-      'src/theme/motion.css',
-      'src/theme/menu.css',
-      'src/theme/dialog.css',
-    ],
+    ['src/ui.css', 'src/tokens/tokens.css', ...listDir('src/theme').map((f) => `src/theme/${f}`)],
     { fileType: 'registry:file', extraDependencies: [`tailwindcss@${pkg.dependencies.tailwindcss}`] },
   )
   for (const f of listDir('src/lib').filter((f) => f.endsWith('.ts') && !/\.test\./.test(f))) {
@@ -82,6 +90,7 @@ function collectItems() {
     add(name, 'registry:lib', [`src/lib/${f}`, ...(name === 'motion' ? ['src/tokens/motion.tokens.json'] : [])])
   }
   byFile('src/primitives', 'registry:ui')
+  byFile('src/katana', 'registry:component')
   byFile('src/patterns', 'registry:component')
   if (existsSync(join(pkgDir, 'src/quant'))) {
     byFile('src/quant', 'registry:component', (f) => isCode(f) && f !== 'index.ts')

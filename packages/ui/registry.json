@@ -23,14 +23,39 @@
           "target": "~/src/katana/ui/tokens/tokens.css"
         },
         {
-          "path": "src/theme/theme.css",
+          "path": "src/theme/badge.css",
           "type": "registry:file",
-          "target": "~/src/katana/ui/theme/theme.css"
+          "target": "~/src/katana/ui/theme/badge.css"
         },
         {
-          "path": "src/theme/motion.css",
+          "path": "src/theme/date-time.css",
           "type": "registry:file",
-          "target": "~/src/katana/ui/theme/motion.css"
+          "target": "~/src/katana/ui/theme/date-time.css"
+        },
+        {
+          "path": "src/theme/dialog.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/dialog.css"
+        },
+        {
+          "path": "src/theme/kbd.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/kbd.css"
+        },
+        {
+          "path": "src/theme/lcd.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/lcd.css"
+        },
+        {
+          "path": "src/theme/led.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/led.css"
+        },
+        {
+          "path": "src/theme/loading.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/loading.css"
         },
         {
           "path": "src/theme/menu.css",
@@ -38,9 +63,24 @@
           "target": "~/src/katana/ui/theme/menu.css"
         },
         {
-          "path": "src/theme/dialog.css",
+          "path": "src/theme/motion.css",
           "type": "registry:file",
-          "target": "~/src/katana/ui/theme/dialog.css"
+          "target": "~/src/katana/ui/theme/motion.css"
+        },
+        {
+          "path": "src/theme/number-input.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/number-input.css"
+        },
+        {
+          "path": "src/theme/rolling-text.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/rolling-text.css"
+        },
+        {
+          "path": "src/theme/theme.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/theme.css"
         }
       ]
     },
@@ -443,6 +483,232 @@
           "path": "src/primitives/tooltip.tsx",
           "type": "registry:ui",
           "target": "~/src/katana/ui/primitives/tooltip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:component",
+      "title": "Badge",
+      "description": "Superscript badges after a symbol name; hover shows the full name.",
+      "files": [
+        {
+          "path": "src/katana/badge.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "date-time-input",
+      "type": "registry:component",
+      "title": "Date Time Input",
+      "description": "Date and time fields with a calendar popover; all copy is passed by the caller.",
+      "dependencies": [
+        "lucide-react@1.67.0",
+        "react-aria-components@1.22.1"
+      ],
+      "registryDependencies": [
+        "@katana/date-time-model",
+        "@katana/popover"
+      ],
+      "files": [
+        {
+          "path": "src/katana/date-time-input.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/date-time-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "date-time-model",
+      "type": "registry:component",
+      "title": "Date Time Model",
+      "description": "Parsing and formatting helpers for DateTimeInput.",
+      "dependencies": [
+        "@internationalized/date@3.12.4"
+      ],
+      "files": [
+        {
+          "path": "src/katana/date-time-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/date-time-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "dot-matrix",
+      "type": "registry:component",
+      "title": "Dot Matrix",
+      "description": "SVG dot-matrix pattern for fills and bar textures.",
+      "files": [
+        {
+          "path": "src/katana/dot-matrix.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/dot-matrix.tsx"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:component",
+      "title": "Kbd",
+      "description": "Keyboard shortcut blocks, one per key.",
+      "files": [
+        {
+          "path": "src/katana/kbd.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/kbd.tsx"
+        }
+      ]
+    },
+    {
+      "name": "lcd",
+      "type": "registry:component",
+      "title": "Lcd",
+      "description": "LCD readout: dot-matrix label, LCD digits, tone colours.",
+      "files": [
+        {
+          "path": "src/katana/lcd.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/lcd.tsx"
+        }
+      ]
+    },
+    {
+      "name": "led",
+      "type": "registry:component",
+      "title": "Led",
+      "description": "Status LED: five states, four link-group colours, three shapes.",
+      "files": [
+        {
+          "path": "src/katana/led.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/led.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading-gate",
+      "type": "registry:component",
+      "title": "Loading Gate",
+      "description": "Timing for Loading phases.",
+      "files": [
+        {
+          "path": "src/katana/loading-gate.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading-gate.ts"
+        }
+      ]
+    },
+    {
+      "name": "loading-view",
+      "type": "registry:component",
+      "title": "Loading View",
+      "description": "The waiting block of Loading: skeleton, caption, retry bar.",
+      "registryDependencies": [
+        "@katana/button",
+        "@katana/led",
+        "@katana/loading-gate",
+        "@katana/skeleton"
+      ],
+      "files": [
+        {
+          "path": "src/katana/loading-view.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading-wait",
+      "type": "registry:component",
+      "title": "Loading Wait",
+      "description": "Timer wrapper that feeds LoadingView.",
+      "registryDependencies": [
+        "@katana/loading-gate",
+        "@katana/loading-view"
+      ],
+      "files": [
+        {
+          "path": "src/katana/loading-wait.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading-wait.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading",
+      "type": "registry:component",
+      "title": "Loading",
+      "description": "Loading state machine: nothing under 500 ms, skeleton, slow note, timeout bar with retry.",
+      "registryDependencies": [
+        "@katana/loading-view",
+        "@katana/loading-wait"
+      ],
+      "files": [
+        {
+          "path": "src/katana/loading.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading.tsx"
+        }
+      ]
+    },
+    {
+      "name": "number-field-model",
+      "type": "registry:component",
+      "title": "Number Field Model",
+      "description": "Parsing, clamping and stepping helpers for NumberInput.",
+      "files": [
+        {
+          "path": "src/katana/number-field-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/number-field-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "number-input",
+      "type": "registry:component",
+      "title": "Number Input",
+      "description": "Number field: type, arrow keys or drag to change; Shift coarse, Alt fine.",
+      "registryDependencies": [
+        "@katana/number-field-model"
+      ],
+      "files": [
+        {
+          "path": "src/katana/number-input.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/number-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "rolling-text",
+      "type": "registry:component",
+      "title": "Rolling Text",
+      "description": "Rolling digits: changed digits roll out and in, flash up or down.",
+      "files": [
+        {
+          "path": "src/katana/rolling-text.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/rolling-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:component",
+      "title": "Skeleton",
+      "description": "Dot-matrix loading skeleton.",
+      "registryDependencies": [
+        "@katana/loading-gate"
+      ],
+      "files": [
+        {
+          "path": "src/katana/skeleton.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/skeleton.tsx"
         }
       ]
     },

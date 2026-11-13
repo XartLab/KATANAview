@@ -7,8 +7,10 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
+  BadgeGroup,
   Button,
   Checkbox,
+  DateTimeInput,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -17,16 +19,24 @@ import {
   DialogTrigger,
   DropdownMenu,
   DropdownMenuTrigger,
+  DotMatrix,
   Input,
+  Kbd,
+  Lcd,
+  Led,
+  LoadingView,
   MultiSelect,
+  NumberInput,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  RollingText,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Slider,
   Switch,
   Tabs,
@@ -43,6 +53,7 @@ import {
   menuRowClass,
   menuSeparatorClass,
   tooltipContentClass,
+  type LoadingTexts,
 } from '../src/index'
 import { ChangeText, PnlText } from '../src/quant'
 
@@ -60,7 +71,7 @@ export interface DsSpec {
   /** 文件夹名，也是预览的标题：大驼峰。 */
   name: string
   /** 预览卡的分组（@dsCard group）。 */
-  group: 'Controls' | 'Overlays' | 'Navigation' | 'Quant'
+  group: 'Controls' | 'Overlays' | 'Navigation' | 'Katana' | 'Quant'
   /** 预览卡的高度（px）：按各状态摆出来的实际高度留，不留空白。 */
   height: number
   /** 一句话：它是什么。README 的第一句。 */
@@ -87,6 +98,17 @@ const FIELD_OPTIONS = [
 const TIMEFRAMES = ['1m', '5m', '1h', '1D'] as const
 
 const noop = () => {}
+
+const LOADING_TEXTS: LoadingTexts = {
+  skeleton: '加载骨架',
+  content: '内容',
+  noResponse: '没有响应',
+  loadingLed: '加载中',
+  retry: '重试',
+  loading: (name, source) => (source ? `加载 ${name} · ${source}` : `加载 ${name}`),
+  slow: (source) => (source ? `仍在加载 · ${source}` : '仍在加载'),
+  timeout: (source) => (source ? `${source} 没有响应` : '没有响应'),
+}
 
 export const specs: readonly DsSpec[] = [
   {
@@ -543,6 +565,290 @@ export const specs: readonly DsSpec[] = [
               <div className={menuSeparatorClass} />
               <div className={menuRowClass}>删除</div>
             </div>
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'Led',
+    group: 'Katana',
+    height: 150,
+    summary: '状态灯：8 见方的圆点，五个状态与四个联动组颜色；小灯、空心灯、旁边没有文字的熄灭灯是三种形态。',
+    provide: 'label（读屏读的话，必填）；state 或 group 二选一决定颜色；hollow、bare、small 改形态。',
+    use: '连接状态、告警、联动组标记。状态只靠颜色说不清时旁边要有字。',
+    states: [
+      'off 暗灰；on 橙色带发光；ok 绿；warn 琥珀；danger 红。',
+      '联动组 A 到 D 各用自己的颜色；空心灯画 1px 边；bare 的熄灯画一圈环。',
+    ],
+    dont: ['不要省 label。', '不要用灯色单独表达涨跌：涨跌用 ChangeText、PnlText。'],
+    owns: ['Led', 'LINK_GROUPS'],
+    preview: [
+      {
+        label: 'off · on · ok · warn · danger',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <Led state="off" label="off" />
+            <Led state="on" label="on" />
+            <Led state="ok" label="ok" />
+            <Led state="warn" label="warn" />
+            <Led state="danger" label="danger" />
+          </div>
+        ),
+      },
+      {
+        label: '联动组 · hollow · small',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <Led group="A" label="组 A" />
+            <Led group="B" label="组 B" />
+            <Led group="C" label="组 C" />
+            <Led group="D" label="组 D" />
+            <Led hollow state="ok" label="空心" />
+            <Led small state="on" label="小灯" />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'Lcd',
+    group: 'Katana',
+    height: 190,
+    summary: 'LCD 读数窗：标签用点阵字，数字用 LCD 字；涨、跌、强调、警告四种数字色，没有数据写「—」。',
+    provide: 'label 与 value（字符串，已经格式化好；null 表示没有数据）；tone、note、inline、fill 可选。',
+    use: '工具条与面板头里的关键读数：最新价、盈亏、回撤。',
+    states: ['neutral 默认；up、down 跟涨跌色；accent 橙；warn 琥珀。', 'value 为 null：灰色的「—」。'],
+    dont: ['不要把整张表塞进 Lcd：它是单个读数。', '没有数据不要传 0。'],
+    owns: ['Lcd'],
+    preview: [
+      {
+        label: '色调（数值是示例）',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <Lcd label="PNL" value="+1,284.50" tone="up" />
+            <Lcd label="DD" value="-3.2%" tone="down" />
+            <Lcd label="LAST" value="106,977.4" />
+            <Lcd label="WARN" value="0.82" tone="warn" />
+            <Lcd label="LAST" value={null} />
+          </div>
+        ),
+      },
+      {
+        label: 'inline · 带小字',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <Lcd label="BID" value="106,969.4" inline />
+            <Lcd label="PNL" value="+1,284.50" tone="up" note="USDT" />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'DotMatrix',
+    group: 'Katana',
+    height: 150,
+    summary: '点阵纹理：SVG 的 pattern，4 实 2 空的方点，点距 6；用来填面、做条形的底纹。',
+    provide: 'id（pattern 的 id，页上唯一）与 color（默认顺序色 seq-300）。放进 svg 的 defs，再用 fill="url(#id)"。',
+    use: '回撤面、点阵条、不占色的纹理。',
+    states: ['默认顺序色；color 可换成任一 token。'],
+    dont: ['不要写色值，传 var(--token)。', '同一页上不要重复同一个 id。'],
+    owns: ['DotMatrix', 'DOT_SIZE', 'DOT_PITCH'],
+    preview: [
+      {
+        label: '默认 · 橙色',
+        node: (
+          <svg width="220" height="72" role="img" aria-label="点阵纹理">
+            <defs>
+              <DotMatrix id="ds-dots-default" />
+              <DotMatrix id="ds-dots-orange" color="var(--signal-orange)" />
+            </defs>
+            <rect x="0" y="0" width="100" height="72" fill="url(#ds-dots-default)" />
+            <rect x="120" y="0" width="100" height="72" fill="url(#ds-dots-orange)" />
+          </svg>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'RollingText',
+    group: 'Katana',
+    height: 110,
+    summary: '滚动数字：值变了，变的那几位旧字滚出、新字滚入，涨往上、跌往下，整串闪一下涨色或跌色。',
+    provide: 'text（格式化好的字）、value（数值，用来判涨跌）、animate。距上次滚动不到 1 秒直接换字。',
+    use: '低频变化的读数（最新价、净值）。逐笔刷新的表格不用。',
+    states: ['animate 为假：直接显示 text。', '涨：k-flash-up；跌：k-flash-down。'],
+    dont: ['不要用在每秒几十次刷新的格子里。'],
+    owns: ['RollingText'],
+    preview: [
+      {
+        label: '静态（示例数值）',
+        node: <RollingText text="106,977.4" value={106977.4} animate={false} />,
+      },
+    ],
+  },
+  {
+    name: 'BadgeGroup',
+    group: 'Katana',
+    height: 120,
+    summary: '徽标：品种名后面的上标小字，次要文字色，悬停写全称，读屏读全称。',
+    provide: 'items：每项 id、label（上标小字）、text（全称）；items 为空什么都不画。',
+    use: '板块、风险警示、退市整理这类品种属性。',
+    states: ['一个或多个徽标并排；没有徽标不占位。'],
+    dont: ['不要用徽标表达涨跌。'],
+    owns: ['BadgeGroup'],
+    preview: [
+      {
+        label: '单个 · 多个',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
+            <span>
+              科创正股
+              <BadgeGroup items={[{ id: 'star', label: '科', text: '科创板：涨跌幅 20%' }]} />
+            </span>
+            <span>
+              某某退市
+              <BadgeGroup
+                items={[
+                  { id: 'st', label: 'ST', text: '风险警示：涨跌幅 5%' },
+                  { id: 'delist', label: '退', text: '退市整理期' },
+                ]}
+              />
+            </span>
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'Kbd',
+    group: 'Katana',
+    height: 110,
+    summary: '快捷键方块：一个键一块，组合键并排；读屏读完整写法。',
+    provide: 'parts（拆好的键名）与 label（读屏读的整串）。按平台拆键由调用方做。',
+    use: '菜单项、命令提示、帮助里的快捷键。',
+    states: ['单键、组合键。'],
+    dont: ['不要自己拼 Ctrl 或 ⌘：由调用方按平台给。'],
+    owns: ['Kbd'],
+    preview: [
+      {
+        label: '组合 · 单键',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <Kbd parts={['Ctrl', 'Shift', 'H']} label="Ctrl+Shift+H" />
+            <Kbd parts={['Esc']} label="Esc" />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'NumberInput',
+    group: 'Katana',
+    height: 190,
+    summary: '数字框：打字、上下键、按住左右拖都能改值（Shift 粗调、Alt 精调），越界夹进范围；可带单位与「自动」值。',
+    provide: 'value 与 onValue；min、max、step、unit；autoValue 与 autoText 做「自动」；label 是读屏名。',
+    use: '价格、数量、线宽这类要精确也要快调的数。',
+    states: ['默认、sm；禁用；非法（invalid）；自动。'],
+    dont: ['不要用 type=number 的原生输入代替它。', '单位与「自动」的字由调用方传。'],
+    owns: ['NumberInput'],
+    preview: [
+      {
+        label: '默认 · sm · 禁用 · 非法',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <NumberInput label="线宽" value={14} onValue={noop} min={1} max={40} unit="px" />
+            <NumberInput label="步长" value={0.5} onValue={noop} step={0.1} size="sm" width={80} />
+            <NumberInput label="禁用" value={3} onValue={noop} disabled />
+            <NumberInput label="非法" value={3} onValue={noop} invalid />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'DateTimeInput',
+    group: 'Katana',
+    height: 150,
+    summary: '日期时间框：日期与时刻两段输入加日历弹层；可只要日期、可带秒、可限范围。',
+    provide: 'date 与 onDate（YYYY-MM-DD）；time 与 onTime（可选）；label、labels（全部文字）、locale。',
+    use: '回放起点、查询区间、成交时间。',
+    states: ['日期加时刻；只有日期；带秒；sm。'],
+    dont: ['文字不写死在包里：labels 由调用方按界面语言给。'],
+    owns: ['DateTimeInput'],
+    preview: [
+      {
+        label: '日期加时刻 · 只有日期',
+        node: (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+            <DateTimeInput
+              label="起点"
+              labels={{
+                date: (label) => `${label}的日期`,
+                pickDate: (label) => `选${label}的日期`,
+                calendar: (label) => `${label}的日历`,
+                time: (label) => `${label}的时刻`,
+                previousMonth: '上个月',
+                nextMonth: '下个月',
+              }}
+              locale="zh-CN"
+              date="2026-11-14"
+              onDate={noop}
+              time="09:30"
+              onTime={noop}
+            />
+          </div>
+        ),
+      },
+    ],
+  },
+  {
+    name: 'Skeleton',
+    group: 'Katana',
+    height: 180,
+    summary: '加载骨架：等数据的那一块用点阵画几行，不脉冲、不转圈。',
+    provide: 'label（读屏读的话）与 lines；rows 为真时每行占一个表格行高。',
+    use: '数据没到之前占位。要自动计时与换内容用 Loading。',
+    states: ['几行；撑满面板主体的表格行高。'],
+    dont: ['不要加脉冲或旋转的动效。'],
+    owns: ['Skeleton'],
+    preview: [{ label: '三行', node: <Skeleton label="加载中" lines={3} /> }],
+  },
+  {
+    name: 'Loading',
+    group: 'Katana',
+    height: 260,
+    summary: '加载状态机：500ms 内到了什么也不画；超过了出骨架，2s 说「仍在加载」，10s 转琥珀条加重试。',
+    provide: 'texts（全部文字）与 pending；LoadingBoundary 管 Suspense；LoadingView 只画「在等」这一块。',
+    use: '面板、对话框里等数据的任何一块。',
+    states: ['loading：骨架加说明；slow：仍在加载；timeout：琥珀条加重试。'],
+    dont: ['不要自己写计时；不要把取数写进它里面。'],
+    owns: ['Loading', 'LoadingBoundary', 'LoadingView'],
+    preview: [
+      {
+        label: 'loading · timeout',
+        node: (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            <LoadingView
+              phase="loading"
+              texts={LOADING_TEXTS}
+              what="行情"
+              source="本机"
+              rows={2}
+              measured={false}
+              fill={false}
+            />
+            <LoadingView
+              phase="timeout"
+              texts={LOADING_TEXTS}
+              what="行情"
+              source="本机"
+              rows={2}
+              measured={false}
+              fill={false}
+              onRetry={noop}
+            />
           </div>
         ),
       },
