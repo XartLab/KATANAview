@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import type { ComponentProps, ElementType, ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import type { Tone } from './format'

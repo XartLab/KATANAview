@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 从代码生成 design-pipeline 的设计系统包 packages/ui/design-system/（`pnpm --filter @katanaview/ui ds:build`）。
 // 包里的文件都不手写，跟代码不会有两份：
 //   tokens.json          ← design/tokens.json（ds-tokens.mjs：只留 Console 与 Graphite，补 contrast，过不了线的把比值写进 usage）
@@ -24,7 +24,7 @@ const pkg = resolve(here, '..')
 const repo = resolve(pkg, '../..')
 const target = join(pkg, 'design-system')
 
-const SPDX = 'SPDX-License-Identifier: AGPL-3.0-only'
+const SPDX = 'SPDX-License-Identifier: MIT'
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 
 /** Tailwind 编出 ui.css：不压缩（包里的文件要能读、能 diff），不写盘。 */

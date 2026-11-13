@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { ChangeText, PnlText, formatCompact, formatPercentChange, formatPrice, formatQuantity } from '../../src/quant'
 import { Cell, Row } from './parts'
 

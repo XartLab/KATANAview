@@ -15,9 +15,9 @@
 | 基础件 | 3 | 1 | 0 | 4 | 3 / 4 |
 | 自有件 | 4 | 0 | 0 | 4 | 4 / 4 |
 | 量化 | 2 | 0 | 5 | 7 | 2 / 7 |
-| 积木 | 1 | 3 | 1 | 5 | 1 / 5 |
+| 积木 | 2 | 2 | 1 | 5 | 2 / 5 |
 | 面板 | 19 | 13 | 53 | 85 | 19 / 85 |
-| 合计 | | | | 105 | 29 / 105 |
+| 合计 | | | | 105 | 30 / 105 |
 
 ## 每张卡
 
@@ -43,7 +43,7 @@
 | Cover | — | 自有件 | `packages/ui/design-system/components/Cover` | 已做 | 封面页，随设计系统带出 |
 | DOMHeatmap | 订单流 | 面板 | `src/panels/heatmap` | 部分 | 有热力图面板，盘口历史（时间 × 价格）一层没有 |
 | DOMLadder | 订单流 | 面板 | `src/panels/dom` | 已做 |  |
-| DataGrid | 数据 | 积木 | `src/panels/kit/DataTable.tsx`、计划：`DataGrid` | 部分 | #1869 把 DataTable 抽成积木 DataGrid |
+| DataGrid | 数据 | 积木 | `DataGrid` | 已做 | #1869 把 DataTable 抽成积木 DataGrid；应用里 panels/kit/DataTable.tsx 是薄适配层 |
 | DataQuality | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | DataSources | 运行中心 | 面板 | `src/shell/ConnectionList.tsx` | 部分 | 连接列表有，延迟 LCD 与今日拉取量没有 |
 | DatasetCatalog | 研究 | 面板 | `src/shell/DatasetSourcesPane.tsx` | 部分 | 数据集来源有，字段数、频率、覆盖区间没有 |
@@ -85,7 +85,7 @@
 | OrderBlotter | 组合 | 面板 | `src/panels/orders` | 已做 |  |
 | OrderTicket | 交易 | 面板 | `src/panels/order-ticket` | 已做 |  |
 | Overlays | 基元 | 基础件 | `Dialog`、`Sheet`、`Popover`、`Tooltip`、`HoverCard`、`DropdownMenu`、`ContextMenu`、`Toast` | 已做 |  |
-| PanelFrame | 工作台 | 积木 | `src/workspace/PaneFrame.tsx`、`src/panels/kit/PanelState.tsx`、计划：`PanelFrame` | 部分 | #1869 的积木层 |
+| PanelFrame | 工作台 | 积木 | `src/workspace/PaneFrame.tsx`、`EmptyState`、`Toolbar`、计划：`PanelFrame` | 部分 | #1869 做了空态 EmptyState 与工具条 Toolbar；面板壳本身还在应用里 |
 | ParamScatter | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | PerformanceReport | 资产管理 | 面板 | — | 没做 | 资产管理，还没有对应面板 |
 | PnLAttribution | 组合 | 面板 | — | 没做 | 组合，还没有对应面板 |

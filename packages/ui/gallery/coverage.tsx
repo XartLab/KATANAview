@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { KINDS, STATUSES, summarize, type CoverageMap } from '../docs/coverage-core'
 import map from '../docs/coverage-map.json'
 

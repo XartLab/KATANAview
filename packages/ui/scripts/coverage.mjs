@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 设计稿覆盖表（#1870）：design/katana-console/project/components/ 的每张组件卡落到了哪里、做没做。
 // 手写的只有 packages/ui/docs/coverage-map.json（每张卡的归属、落点、状态）；这个脚本只对账并生成 packages/ui/docs/coverage.md：
 //   - 目录里有、映射里没有的卡 → 红；映射里有、目录里没有的 → 红（卡改名删除了映射要跟着改）；
@@ -49,7 +49,10 @@ export function packageExports() {
       if (next) scan(next)
     }
   }
-  for (const entry of ['src/index.ts', 'src/quant/index.ts']) scan(join(pkg, entry))
+  // 出口取自 package.json 的 exports（.ts 的那些），新加一层的出口（如 #1869 的 ./blocks）不用再改这里。
+  const { exports } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'))
+  for (const target of Object.values(exports))
+    if (typeof target === 'string' && target.endsWith('.ts')) scan(join(pkg, target))
   return names
 }
 

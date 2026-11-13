@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 设计稿覆盖表的纯逻辑（#1870）：手写映射 coverage-map.json 的类型、汇总、落点文字。
 // 脚本（scripts/coverage.mjs，用 Node 直接跑 .ts，所以只用可擦除的类型写法）与文档站的「覆盖」页（gallery）共用这一份，两边的数字不会各算各的。
 

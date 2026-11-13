@@ -118,10 +118,9 @@
     },
     "DataGrid": {
       "kind": "积木",
-      "status": "部分",
-      "at": ["src/panels/kit/DataTable.tsx"],
-      "planned": ["DataGrid"],
-      "note": "#1869 把 DataTable 抽成积木 DataGrid"
+      "status": "已做",
+      "at": ["DataGrid"],
+      "note": "#1869 把 DataTable 抽成积木 DataGrid；应用里 panels/kit/DataTable.tsx 是薄适配层"
     },
     "DataQuality": {
       "kind": "面板",
@@ -363,9 +362,9 @@
     "PanelFrame": {
       "kind": "积木",
       "status": "部分",
-      "at": ["src/workspace/PaneFrame.tsx", "src/panels/kit/PanelState.tsx"],
+      "at": ["src/workspace/PaneFrame.tsx", "EmptyState", "Toolbar"],
       "planned": ["PanelFrame"],
-      "note": "#1869 的积木层"
+      "note": "#1869 做了空态 EmptyState 与工具条 Toolbar；面板壳本身还在应用里"
     },
     "ParamScatter": {
       "kind": "面板",

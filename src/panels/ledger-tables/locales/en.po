@@ -839,6 +839,10 @@ msgstr "Entry time"
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
 
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "待接受的成交"
+msgstr "Trades awaiting acceptance"
+
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "待核实"
 msgstr "Unverified"
