@@ -115,7 +115,7 @@ export function TripsPage({
       menu={(picked) => [
         {
           type: 'item',
-          label: t`在图上看`,
+          label: t`在图上打开`,
           hint: ctx.instance.group === null ? t`先联动` : undefined,
           disabled: picked.length !== 1 || !tripById.has(picked[0].id),
           onSelect: () => {

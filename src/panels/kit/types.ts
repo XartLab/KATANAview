@@ -339,6 +339,8 @@ export type ToolSpec = {
   render: (ctx: PanelContext) => ReactNode
   /** 放不下时进 ⋮ 菜单的样子。只读的信息块（价格、统计）不给：放不下就隐藏，⋮ 里放的是能点的东西。 */
   menu?: (ctx: PanelContext) => MenuEntry
+  /** 同 menu，但那几项平铺进 ⋮（#1832：1～2 项的二级菜单拆回上一级，如撤销 / 重做）；给了 menuItems 就不用 menu。 */
+  menuItems?: (ctx: PanelContext) => MenuEntry[]
 }
 
 export type PanelSpec = {
