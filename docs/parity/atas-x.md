@@ -1046,7 +1046,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 6 | Layouts (Add / Clone / switch via Select Layouts panel) | 布局（8.0.15 窗口更紧凑） | 部分 | 工作区标签相当于布局：添加、克隆、⌘1–9 / Ctrl+Tab 切换、拖动排序；没有工作区里的多套布局 | [#883] | [KB-layout]; [CL-15] |
 | 7 | Working layers (Load / Add / Delete / Rename / Clone / Up / Down) | 工作层 | 没有 | 没有 | [#883] | [KB-layout] |
 | 8 | Universal layer | 通用层（跨所有层可见） | 没有 | 没有 | [#883] | [KB-layout] |
-| 9 | Windows arranging (merge / dock left-right-top-bottom / tabs) | 窗口合并停靠（Classic） | 有 | 分格可拖分隔条；拖面板标签停靠到格子上下左右或并成标签（`WorkspaceCanvas.tsx` 的 dock）；最大化、关闭其他 | — | [KB-arrange] |
+| 9 | Windows arranging (merge / dock left-right-top-bottom / tabs) | 窗口合并停靠（Classic） | 有 | 分格可拖分隔条；按住面板标题或格子底部的标签拖到别的格子：边上（离边 ≤25%）拆成两格各一半，中间并成标签，落点有预览块、Esc 取消、松手后格子弹簧滑到位（`pane-drag.ts`、`movePanel` 动作，Agent 也能调）；最大化、关闭其他 | — | [KB-arrange] |
 | 10 | Tab architecture (ATAS X) | 标签页架构（任意数量图表与 widget） | 有 | 最多 8 个工作区标签、每个 16 格，格子里可叠多个面板标签；有上限 | — | [ATAS-X] |
 | 11 | Windows Linking (color groups) | 颜色联动组（同步品种；Chart、Smart DOM、Smart Tape、Bid/Ask Tape、All Prices、Heatmap、Forward Curve、Options Board） | 有 | 每个面板工具条 Group：A–D 四组，组内同步品种，可选同步周期 | — | [KB-link] |
 | 12 | Link Price Axis | 价格轴联动（见 2.114） | 部分 | 图表之间已联（见 2.114）；热力图、SmartDOM 不参与，没有 Display Price Panel | [#881] | [KB-lpa] |
