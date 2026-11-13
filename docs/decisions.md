@@ -2,6 +2,14 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-14 · 组件库 `@katanaview/ui` 从 AGPL-3.0-only 改成 MIT（用户定，#1876）
+
+- 用户：「跟 rareui 一样 MIT 吧」，接着问「那么晚继续写 AGPL？」。后一句的意思是现在就改，不等在途的 PR 合完；所以 #1876 从 main 起，在途的 #1864、#1873、#1874 合了它之后跑一次 `node scripts/check-license.mjs --fix` 换掉新文件的 AGPL 头。
+- 说明：rare-ui 实际是 MIT 加 Commons Clause 加署名（Commons Clause 禁止售卖，不算 OSI 开源许可证）；用户说的是 MIT，这里按**纯 MIT**，要加 Commons Clause 用户再说。
+- 范围：只有 `packages/ui` 是 MIT；应用（KatanaConsole）与别的包（chart、market、ledger、execution、alerts、service、desktop）仍是 AGPL-3.0-only。改的是 `package.json` 的 `license`、`LICENSE`（MIT 全文，版权行 `Copyright (c) 2026 Curry`，署名待用户确认）、`NOTICE`、包里 77 个源文件的 SPDX 头；`primitives/` 里 shadcn 衍生的 17 个文件保留原 MIT 与出处。
+- 能改的依据（主会话 2026-11-14 查，实现时又核）：`packages/ui` 与它的前身 `src/ui/` 的提交作者只有 2233admin 与 Claude，版权在用户手里；包里没有 GPL / AGPL 第三方代码，rare-ui 与 kobra 只参照、没搬代码；包不依赖应用与别的 `@katanaview/*` 包（`ui-standalone`，现在也是许可证的边界）。
+- 守着的办法：`scripts/check-license.mjs` 按包认许可证，包里写 AGPL 头、包外写 MIT 头都红，`--fix` 能把写错的头改过来；`docs/contributing/packages.md` 写了两种许可证各管哪。
+
 ## 2026-11-14 · 先做中文，双语不急：英文缺译移出门禁（用户定）
 
 - 用户：「不着急做双语，优先先中文做」。新文案不用再在 `en.po` 里填英文；`pnpm lint:i18n` 去掉 `lingui check missing`，只留目录与源码同步（`lingui check sync`）和多份目录不打架（`scripts/check-i18n-catalogs.mjs`）。英文界面里没译的显示中文源文（Lingui 缺译回退到源语言）。
