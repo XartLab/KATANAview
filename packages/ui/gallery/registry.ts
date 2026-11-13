@@ -3,7 +3,7 @@
 // 版式照 kobra.systems/components/<件名> 的结构（2026-11-14 读）：左侧目录按类分组，右侧一个组件一页，页上依次是预览、属性、组成、键盘。
 // 属性表手写，跟组件的 TS 类型对：改了组件的属性要同步改这里（Radix 底座透传的属性不逐条列，每张表的说明里写透传给谁）。
 
-export type GroupId = 'forms' | 'overlays' | 'layout' | 'readouts' | 'feedback'
+export type GroupId = 'forms' | 'overlays' | 'layout' | 'readouts' | 'feedback' | 'quant'
 
 export const GROUPS: readonly { id: GroupId; title: string }[] = [
   { id: 'forms', title: '表单控件' },
@@ -11,6 +11,7 @@ export const GROUPS: readonly { id: GroupId; title: string }[] = [
   { id: 'layout', title: '布局与导航' },
   { id: 'readouts', title: '读数与状态' },
   { id: 'feedback', title: '反馈' },
+  { id: 'quant', title: '量化' },
 ]
 
 export type PropRow = { name: string; type: string; default?: string; desc: string }
@@ -986,6 +987,101 @@ export const PAGES: readonly DocPage[] = [
     ],
     composition: 'Loading\n  LoadingWait（计时）\n    LoadingView\n      Led\n      Button（重试）\n      Skeleton',
     keys: [['Tab', '10 秒后的重试按钮可聚焦；Enter / Space 触发']],
+  },
+  {
+    id: 'change-text',
+    group: 'quant',
+    title: 'ChangeText 涨跌幅',
+    summary: '涨跌幅文字：写成「+1.50%」，涨跌色取 pnl-up、pnl-down 跟根上的 data-updown；方向不只靠颜色，零不着色。',
+    exports: ['ChangeText'],
+    props: [
+      {
+        part: 'ChangeText',
+        note: '其余属性透传给 span（从 @katanaview/ui/quant 引）。',
+        rows: [
+          { name: 'value', type: 'number', desc: '已经是百分数：1.5 就是 1.5%。' },
+          { name: 'digits', type: 'number', default: '2', desc: '小数位；舍入到这一位是 0 就不着色、不带号。' },
+          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前面加 ▲ 或 ▼（平不加）。' },
+        ],
+      },
+    ],
+    composition: 'ChangeText\n  ToneText（内部）',
+    keys: [],
+  },
+  {
+    id: 'pnl-text',
+    group: 'quant',
+    title: 'PnlText 盈亏',
+    summary: '盈亏文字：文字由调用方格式化好，方向由 value 的符号定，颜色跟 data-updown。',
+    exports: ['PnlText'],
+    props: [
+      {
+        part: 'PnlText',
+        note: '其余属性透传给 span 或 strong（从 @katanaview/ui/quant 引）。',
+        rows: [
+          { name: 'value', type: 'number | string | null', desc: '只用来定方向；null、零、非数不着色。' },
+          { name: 'children', type: 'ReactNode', desc: '格式化好的字：币种、位数、符号由调用方定。' },
+          {
+            name: 'tone',
+            type: "'up' | 'down' | 'flat'",
+            desc: '盖掉由 value 推出的方向（亏损额写成正数时传 down）。',
+          },
+          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前面加 ▲ 或 ▼。' },
+          { name: 'as', type: "'span' | 'strong'", default: "'span'", desc: '渲染成哪个元素。' },
+        ],
+      },
+    ],
+    composition: 'PnlText\n  ToneText（内部）',
+    keys: [],
+  },
+  {
+    id: 'format',
+    group: 'quant',
+    title: 'format 格式化函数',
+    summary:
+      '纯函数：价格按精度或 tick、涨跌幅、方向、数量缩写。不带 React，画布与 Worker 从 @katanaview/ui/quant/format 引。',
+    exports: [
+      'AUTO_SIZE',
+      'compactParts',
+      'decimalsOfTick',
+      'formatCompact',
+      'formatCount',
+      'formatPercentChange',
+      'formatPrice',
+      'formatQuantity',
+      'toneOf',
+    ],
+    props: [
+      {
+        part: 'formatPrice(value, { precision, tick, fallback })',
+        note: '定了小数位就恒写这么多位；没定按 fallback；不是有限数写 —。',
+        rows: [
+          { name: 'precision', type: 'number | null', desc: '品种的价格精度，优先。' },
+          {
+            name: 'tick',
+            type: 'number',
+            desc: '最小变动价位（A 股 0.01、期货 0.25、加密 1e-8），没给 precision 时由它定小数位。',
+          },
+          { name: 'fallback', type: '{ maxFraction } | { significant }', desc: '两者都没有时的写法。' },
+        ],
+      },
+      {
+        part: 'formatQuantity(value, units, size) 与 formatCount、compactParts、formatCompact',
+        note: '数量与统计大字：币量或美元，K / M / B 缩写。',
+        rows: [
+          { name: 'units', type: "'base' | 'usd'", desc: '美元带 $。' },
+          { name: 'size', type: 'SizeFormat', default: 'AUTO_SIZE', desc: '是否缩写与小数位。' },
+        ],
+      },
+      {
+        part: 'formatPercentChange(value, digits) 与 toneOf(value, digits)',
+        note: '涨跌幅的写法与方向；方向按显示的位数舍入后判，文字与颜色不会一个说涨一个说平。',
+        rows: [],
+      },
+    ],
+    composition:
+      'formatPrice · formatQuantity · formatCount · compactParts · formatCompact · formatPercentChange · toneOf',
+    keys: [],
   },
 ]
 
