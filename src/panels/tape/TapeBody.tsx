@@ -8,7 +8,7 @@ import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
 import { playEvent } from '../kit/sound-events'
-import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
+import { useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -105,13 +105,8 @@ function TapeList({
     // 同一个音高 0.4 秒内只响一次（提示音那边管），一阵密集成交不会连成一片。设置 › 声音里「磁带提醒」关了不响、选了别的音就响那个。
     playEvent('tape', `tick-${message.tone}`)
   }
-  // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
-  const entries: MenuEntry[] = [
-    ...freezeClearEntries(instance.id, frozen),
-    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
-    { type: 'separator' },
-    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
-  ]
+  // 面板级的项（冻结、清空在工具条，克隆面板在 ⋮）不放内容区右键，这里只剩设置（#1839）。
+  const entries: MenuEntry[] = [{ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }]
 
   const layout = layoutTapeColumns(view.columns, 100)
   const rate = status.rate === null ? null : status.rate.toFixed(1)

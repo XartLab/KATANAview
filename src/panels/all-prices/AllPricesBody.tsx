@@ -184,7 +184,7 @@ function AllPricesTable({
     event.preventDefault()
     handle.current?.input({ type: 'wheel', deltaY })
   }
-  // 右键菜单照 ATAS 的 All Prices：Save to File、Reset、Clone Window、Change Instrument、Settings。
+  // 右键菜单照 ATAS 的 All Prices 的 Save to File 与 Settings；Reset、Clone Window、Change Instrument 是面板级的，在 ⋮ 的模板 › 恢复出厂设置、克隆面板与工具条的品种块（#1839）。
   const entries: MenuEntry[] = [
     {
       type: 'item',
@@ -192,10 +192,7 @@ function AllPricesTable({
       disabled: status.state !== 'ready',
       onSelect: () => handle.current?.input({ type: 'command', name: ALL_PRICES_EXPORT }),
     },
-    { type: 'item', label: t`重置`, onSelect: () => ctx.dispatch({ type: 'template', op: 'reset' }) },
-    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: t`换品种…`, onSelect: () => ctx.openDialog({ type: 'instruments' }) },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
