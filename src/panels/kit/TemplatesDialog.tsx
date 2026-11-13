@@ -4,7 +4,7 @@ import { i18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Check, Download, Pencil, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react'
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { Button } from '../../ui/Button'
+import { Button, buttonClass } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -294,7 +294,7 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
         })}
       </div>
       <div className="kc-tm-foot">
-        <label className="k-btn sm kc-file-button">
+        <label className={buttonClass({ size: 'sm', className: 'kc-file-button' })}>
           <Upload />
           {t`导入…`}
           <input

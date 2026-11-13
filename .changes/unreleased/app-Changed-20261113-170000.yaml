@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Sliders feel like the design card.** Drawing-setting sliders now have a recessed groove with a dotted orange fill and a glowing round handle. The handle follows your hand while you drag and springs onto the nearest step when you let go, and the left and right arrow keys move one step."
+time: 2026-11-13T17:00:00Z

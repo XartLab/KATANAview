@@ -351,7 +351,7 @@
   margin: 0;
   color: var(--ink-300);
 }
-.kc-jr-icon-input {
+.k-in.kc-jr-icon-input {
   width: 72px;
 }
 .kc-jr-textarea {
@@ -449,7 +449,7 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-jr-trip-note {
+.k-in.kc-jr-trip-note {
   width: 100%;
   max-width: 720px;
 }

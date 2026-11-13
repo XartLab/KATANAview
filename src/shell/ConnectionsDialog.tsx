@@ -8,6 +8,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import type { AgentPref } from '../connections/agents'
 import type { ConnectionsPage } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
+import { iconButtonClass } from '../ui/IconButton'
 import { AgentsPane } from './AgentsPane'
 import { ConnectionList } from './ConnectionList'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
@@ -129,7 +130,7 @@ function ConnectionsBody({
       <section className="kc-settings-panel" aria-label={title}>
         <header className="k-dlg-head">
           <h3 className="kc-conn-title">{title}</h3>
-          <Dialog.Close className="k-icon-btn" aria-label={t`关闭连接`}>
+          <Dialog.Close className={iconButtonClass()} aria-label={t`关闭连接`}>
             <X />
           </Dialog.Close>
         </header>

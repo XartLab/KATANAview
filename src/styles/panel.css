@@ -1830,7 +1830,7 @@
   border-radius: 3px;
 }
 /* 线端选择的触发件：方形、画 28 × 28 的线端图形 */
-.kc-end-btn {
+.k-icon-btn.kc-end-btn {
   width: 36px;
   height: 32px;
 }
@@ -2502,7 +2502,7 @@ button.kc-object-name:hover {
 .kc-dom-trade-qty .k-btn[aria-pressed='true'] {
   border-color: var(--ink-300);
 }
-.kc-dom-trade-input {
+.k-in.kc-dom-trade-input {
   width: 84px;
 }
 .kc-dom-trade-position {
@@ -3658,7 +3658,7 @@ button.kc-object-name:hover {
 .is-flag-pink {
   color: var(--series-7);
 }
-.kc-note-text {
+.k-in.kc-note-text {
   width: 100%;
   min-height: 160px;
   resize: vertical;
@@ -3945,7 +3945,7 @@ button.kc-object-name:hover {
 .kc-logs-level .kc-tool-count {
   margin-left: 4px;
 }
-.kc-logs-search {
+.k-in.kc-logs-search {
   width: 160px;
 }
 .kc-logs-settings {

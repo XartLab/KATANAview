@@ -381,16 +381,16 @@
   height: 30px;
   font-weight: 500;
 }
-.kc-chat-request-choice {
+.k-btn.kc-chat-request-choice {
   gap: 8px;
 }
 /* 选中态（键盘选了、还没按回车）：键位标实心 signal-orange，行底提亮、边加深；点一下就直接回答，所以选中只在键盘上出现。 */
-.kc-chat-request-choice[aria-pressed='true'] {
+.k-btn.kc-chat-request-choice[aria-pressed='true'] {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.28);
   color: var(--ink-100);
 }
-.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
+.k-btn.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
   border-color: var(--signal-orange);
   background: var(--signal-orange);
   color: var(--bg-000);
