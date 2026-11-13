@@ -1029,9 +1029,10 @@
   margin: 4px -6px;
   background: rgba(255, 255, 255, 0.07);
 }
+/* 分组小标题是文字，用 ink-200：10px 的 ink-300 落在弹层底 bg-400 上是 4.45:1，过不了 axe 的 4.5（#1832 目录平铺后进了扫描） */
 .k-pop-group {
   padding: 8px 8px 4px;
-  color: var(--ink-300);
+  color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
   line-height: 1.5;
   letter-spacing: var(--text-micro-tracking);
