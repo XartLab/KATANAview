@@ -3,7 +3,7 @@
 ## 需要
 
 - Node.js 22.13 或更高（LTS）。
-- pnpm 11.20.0（`package.json` 的 `packageManager` 固定了版本）。
+- pnpm 12.18.0（`package.json` 的 `packageManager` 固定了版本）。
 - 浏览器测试要 Chromium：`pnpm --filter @katanaview/chart exec playwright install chromium`（只装一次）。
 - 浏览器里验证用 agent-browser（开发依赖，装依赖时就有）；它找本机的 Chrome，找不到时加 `--executable-path <chrome>`。见 [测试](testing.md#浏览器里验证用什么)。
 
@@ -54,7 +54,7 @@ OKX 与 Binance 的 REST 和 WebSocket 共用一个全局代理设置（#1609）
 
 ## 依赖与安装脚本
 
-pnpm 11 默认不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `allowBuilds` 里逐个表态。`agent-browser` 设为 `false`：
+pnpm 默认（11 起）不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `allowBuilds` 里逐个表态。`agent-browser` 设为 `false`：
 原生二进制随包发布，安装脚本只补执行位，包装脚本 `bin/agent-browser.js` 运行时自己会补。加新依赖遇到 `ERR_PNPM_IGNORED_BUILDS`
 时照此处理，写明理由。
 
