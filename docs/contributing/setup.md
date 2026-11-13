@@ -25,8 +25,8 @@
 | `pnpm lint:packs` | 打包检查：chart、market 各自构建，`pnpm pack` 出 tarball，对它跑 `publint --strict` 与 `attw --profile esm-only`；`pnpm test` 的最后一步。单个包用 `pnpm --filter <包> pack:check`。规范见[包规范](packages.md)。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查、文档链接检查、死代码检查与许可证检查，再跑应用、图表、市场包的单测，最后是 chart、market 的打包检查（`pnpm lint:packs`）。 |
 | `pnpm exec vp check --fix` | 按 `vite.config.ts` 的 `fmt` 格式化，能自动修的代码检查提示一并修掉。 |
-| `pnpm typecheck` | 应用与图表的类型检查。 |
-| `pnpm typecheck:tsrs` | 同样的类型检查换 tsrs（Rust 实现）跑，CI 里当不拦合并的影子检查（#532）；只有 Linux 与 Apple 芯片 macOS 的版本，Windows 与 Intel Mac 跑不了。 |
+| `pnpm typecheck` | 应用与各包的类型检查，用 tsrs（TypeScript 7 类型检查器的 Rust 实现，oxc-project/tsrs）跑：本机全量约 3 秒，tsc 约 12 秒，报错逐条一致（2026-11-14 实测，#532）。 |
+| `pnpm typecheck:tsc` | 同样的范围用官方 tsc 跑，tsrs 报得可疑时拿它对照。`pnpm typecheck:tsrs` 是 CI 影子步骤还在用的旧名字，内容同 `pnpm typecheck`。 |
 | `pnpm test:e2e` | 浏览器测试：图表的，加上面板的画布像素断言（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 

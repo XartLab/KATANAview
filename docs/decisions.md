@@ -2,6 +2,12 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-14 · 类型检查门禁换成 tsrs（用户定，#532）
+
+- 用户问「tsrs 用上了吗」「换好了吗」：之前只在 CI 里当不拦合并的影子检查（#602），版本 0.20.1，没有 Windows 版。0.25.0（`0.25.0-ts7.1.0-beta`）起有 `win32-x64`，升上去换成正式门禁。
+- 实测（2026-11-14，本机 Windows、main c1b1ae11）：`pnpm typecheck` 全量 tsc 12 秒、tsrs 3 秒（`TSRS_FAST=1` 2 秒），都 0 报错；故意埋 6 处类型错误（TS2322、TS2540、TS2339，含 JSX），两边报的文件、行列、错误码逐条一致，都非零退出。
+- `pnpm typecheck` 用 tsrs 默认模式（不开 `--fast`：fast 会改检查器个数与顺序，诊断可能跟官方不同）；官方 tsc 留成 `pnpm typecheck:tsc` 对照。tsrs 还是跟着 TypeScript 7.1 beta 的预发布，报得可疑时用 tsc 复核，并给上游报 issue。
+
 ## 2026-11-14 · 组件库 `@katanaview/ui` 从 AGPL-3.0-only 改成 MIT（用户定，#1876）
 
 - 用户：「跟 rareui 一样 MIT 吧」，接着问「那么晚继续写 AGPL？」。后一句的意思是现在就改，不等在途的 PR 合完；所以 #1876 从 main 起，在途的 #1864、#1873、#1874 合了它之后跑一次 `node scripts/check-license.mjs --fix` 换掉新文件的 AGPL 头。
