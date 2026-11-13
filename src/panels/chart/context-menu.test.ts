@@ -5,6 +5,7 @@ import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { COMPARE_REF } from './compare'
 import { contextEntries, goToDateEntry, type ContextEnv } from './context-menu'
+import { overflowEntries } from '../kit/toolbar-fit'
 import { cursorEntries } from './shared'
 import { chartSpec } from './spec'
 
@@ -57,6 +58,7 @@ function setup(
     },
     openPanelDialog: (name: string) => dialogs.push(name),
     openSettings: () => {},
+    history: { undo: null, redo: null },
     clone:
       options.clone === undefined
         ? () => {
@@ -276,5 +278,22 @@ describe('删除、导出、重置', () => {
     find(contextEntries(setup().ctx, env({ chart: { resetView: () => (reset += 1) } })), '重置图表视图').onSelect()
     expect(reset).toBe(1)
     expect(find(contextEntries(setup().ctx, env({ chart: null })), '重置图表视图').disabled).toBe(true)
+  })
+})
+
+describe('菜单最多两层（#1832）', () => {
+  // 一层二级菜单 = 深度 1：二级菜单里不许再有二级菜单。
+  const depth = (entries: readonly MenuEntry[]): number =>
+    Math.max(0, ...entries.map((entry) => (entry.type === 'submenu' ? 1 + depth(entry.entries) : 0)))
+
+  it('图上右键最多一层二级菜单；⋮ 里的撤销 / 重做、覆盖层是平铺的项，不再是二级菜单', () => {
+    const { ctx } = setup({ layers: [indicator('a')] })
+    expect(depth(contextEntries(ctx, env()))).toBeLessThanOrEqual(1)
+    const flat = overflowEntries(
+      ctx,
+      chartSpec.tools?.filter((tool) => tool.id === 'undoRedo' || tool.id === 'overlays') ?? [],
+    )
+    expect(outline(flat)).toEqual(['叠加品种…', '订单簿热力', '——', '撤销', '重做'])
+    expect(depth(flat)).toBe(0)
   })
 })
