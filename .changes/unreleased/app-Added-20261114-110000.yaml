@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**New quote and market building blocks in the component library.** Sparkline, inline price tag, quote card (single and a scrolling row), day-range bar, rating gauge, market treemap and a tabbed quote table are now part of the built-in component set, with a live example page for each. They are the first native replacements for the embedded TradingView widgets; nothing in the app uses the new ones yet."
+time: 2026-11-14T11:00:00Z
