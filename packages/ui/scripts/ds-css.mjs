@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 设计系统包 bundle.css 的两步后处理（纯函数，单测在 ds-css.test.ts）。
 // design-pipeline 的 check 对 bundle.css 有两条要求：声明里不许有色值（衍生色要放进自定义属性）；`var(--x)` 必须是 token 或在 bundle.css 里声明过。
 

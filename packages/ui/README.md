@@ -97,10 +97,9 @@ npx shadcn add @katana/style @katana/button @katana/change-text
 
 然后在入口样式里先引 `katana/ui/tokens/tokens.css`、最后引 `katana/ui/ui.css`（次序见上面「应用怎么用」）。换皮只覆盖哪些变量见 [theming.md](docs/theming.md)。
 
-## 许可证现状
+## 许可证
 
-`@katanaview/ui` 是 AGPL-3.0-only（`primitives/` 里的文件是 shadcn/ui 的衍生，MIT，文件头写着）。版权在项目所有人手里，所以他自己的项目可以直接用。
-要给外人用、或放进非 AGPL 的项目，得改许可证（例如 MIT；`primitives/` 本来就是 MIT 衍生），那是项目所有人的决定，这里不改。
+MIT（用户 2026-11-14 定，#1876），见本文开头。别的项目经注册表装进去的文件，文件头也是 MIT。
 
 ## 设计系统包
 

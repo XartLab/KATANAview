@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react'
 
 // 浮层默认进 Portal（挂到 body 上）。服务端渲染没有 Portal，静态预览里浮层就看不见：

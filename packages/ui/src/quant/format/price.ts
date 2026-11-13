@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 价格的写法：小数位由调用方传（品种的价格精度，或最小变动价位 tick），不在这里猜；千分位固定 en-US（逗号千分、点小数，跟应用里别处一致）。
 
 /** 品种不知道价格精度时怎么写：最多几位小数，或几位有效数字。 */

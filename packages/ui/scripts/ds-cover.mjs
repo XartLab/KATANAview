@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 设计系统包的封面（components/Cover/preview.html）：规矩见 design-pipeline `design-system-package.md` 的 Cover 一节（2026-11-14 读）。
 // 一个固定 960px 的版面：左下是名字与一行说明，右边（x ≥ 480）是三到五块取自色板的色块与一种从自己刻度里来的纹理。
 // 色块与纹理的每个尺寸都取自 token（space-8 = 32px、space-2 = 8px 的倍数），颜色全是 token，没有渐变与动画。

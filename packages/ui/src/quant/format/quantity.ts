@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 量化界面共用的数量写法（原 src/panels/kit/quantity-format.ts，#1862 搬进量化层），照 ATAS Smart Tape 的「数量缩写」与「数量小数位」（2026-10-07 读自 help.atas.net）。
 
 /** 数量的单位：币（合约）或美元金额。 */
