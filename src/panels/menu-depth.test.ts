@@ -9,6 +9,7 @@ import { contextEntries, type ContextEnv } from './chart/context-menu'
 import { drawingEntries } from './chart/drawing-context-menu'
 import { priceAxisEntries, secondaryAxisEntries } from './chart/price-scale'
 import { timeAxisEntries } from './chart/time-axis-menu'
+import { panelMenuEntries, type PanelWindow } from './panel-menu'
 import { isBuilt, specFor } from './registry'
 
 // 菜单最多两层的数据层断言（#1832）：scripts/menu-structure.test.ts 只数 JSX 的 SubmenuRoot，看不到 MenuEntries 递归的 entry.entries。
@@ -49,7 +50,6 @@ const fakeCtx = (spec: PanelSpec): PanelContext =>
     openPanelDialog: () => {},
     openSettings: () => {},
     history: { undo: null, redo: null },
-    clone: () => {},
   }) as unknown as PanelContext
 
 describe('submenuNesting 认得出嵌套', () => {
@@ -82,6 +82,74 @@ describe('面板 ⋮ 里的工具项最多一层 submenu', () => {
       expect(tooDeep).toEqual([])
     })
   }
+})
+
+const noop = () => {}
+const win: PanelWindow = {
+  catalog: [],
+  hasPanel: true,
+  rename: noop,
+  replace: noop,
+  clone: noop,
+  canClone: true,
+  move: noop,
+  canMoveLeft: true,
+  canMoveRight: true,
+  open: noop,
+  canOpen: true,
+  close: noop,
+  canClose: true,
+  closeOthers: noop,
+  hasOtherPanes: true,
+  closeAll: noop,
+}
+
+describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五组齐全', () => {
+  const specs = [...new Set(CATALOG_ITEMS.map((item) => item.kind))].filter(isBuilt).map(specFor)
+  /** 按分隔线切成组，每组只留项的名字。 */
+  const groups = (entries: readonly MenuEntry[]) =>
+    entries
+      .reduce<string[][]>(
+        (all, entry) => {
+          if (entry.type === 'separator') all.push([])
+          else all[all.length - 1].push(entry.label)
+          return all
+        },
+        [[]],
+      )
+      .filter((group) => group.length)
+  for (const spec of specs) {
+    it(`${spec.kind}`, () => {
+      const entries = panelMenuEntries(fakeCtx(spec), win)
+      expect(deepestPath(entries).length).toBeLessThanOrEqual(1)
+      const names = groups(entries)
+      expect(names).toHaveLength(5)
+      expect(names[0][0]).toBe('设置…')
+      expect(names[1]).toEqual(['联动组'])
+      expect(names[2]).toEqual(['重命名…', '替换面板', '克隆面板', '移到左边', '移到右边'])
+      expect(names[3]).toEqual(['在新窗口中打开', '在新标签页中打开'])
+      expect(names[4]).toEqual(['关闭', '关闭其他', '关闭所有'])
+      // 有模板的面板第一组里有「模板」，没有的不放
+      expect(names[0].includes('模板')).toBe((spec.tools ?? []).some((tool) => tool.id === 'templates'))
+    })
+  }
+  it('不可用的项照窗口的状态置灰', () => {
+    const off = panelMenuEntries(fakeCtx(specFor('chart')), {
+      ...win,
+      canClone: false,
+      canOpen: false,
+      canClose: false,
+      hasOtherPanes: false,
+    })
+    const disabled = off.flatMap((entry) => (entry.type === 'item' && entry.disabled ? [entry.label] : []))
+    expect(disabled).toEqual(['克隆面板', '在新窗口中打开', '在新标签页中打开', '关闭', '关闭其他'])
+  })
+  it('空格子只剩窗口级的三组，重命名置灰', () => {
+    const entries = panelMenuEntries(null, { ...win, hasPanel: false, hasOtherPanes: false })
+    expect(groups(entries).map((group) => group.length)).toEqual([5, 2, 3])
+    const rename = entries.find((entry) => entry.type === 'item' && entry.label === '重命名…')
+    expect(rename).toMatchObject({ disabled: true })
+  })
 })
 
 describe('图表的右键菜单、价格轴、时间轴最多一层 submenu', () => {

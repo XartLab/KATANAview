@@ -253,6 +253,7 @@ export function DataTable<Row extends object>({
   )
   const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
   const keyboardMenu = useRef(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowDomId = (rowKey: string) => `${id}-${order.indexOf(rowKey)}`
@@ -372,7 +373,8 @@ export function DataTable<Row extends object>({
       )
       return
     }
-    if (event.key === 'Escape' && selection.selected.size > 0) {
+    // 右键菜单开着时 Esc 归菜单：弹层拿到焦点比弹层出现晚一拍，这一拍里的 Esc 落在表上，不能被「清选择」截走（#1839）。
+    if (event.key === 'Escape' && selection.selected.size > 0 && !menuOpen) {
       event.stopPropagation()
       setSelection({ ...selection, selected: new Set() })
     }
@@ -468,7 +470,7 @@ export function DataTable<Row extends object>({
   }, [cursor])
 
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root onOpenChange={setMenuOpen}>
       <div className="kc-dt">
         <ContextMenu.Trigger
           render={

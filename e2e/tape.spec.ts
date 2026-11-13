@@ -79,13 +79,12 @@ test('tape-cumulative', async ({ page }) => {
 })
 
 test('tape-freeze-and-clear', async ({ page }) => {
-  await openPanel(page, { kind: 'smartTape', time: AT })
+  await openPanel(page, { kind: 'smartTape', time: AT, toolbar: true })
   const status = page.locator('.kc-canvas-table-status')
   const canvas = page.locator('#pane canvas')
   await expect(status).toContainText('笔/秒')
-  // 冻结（右键菜单）：时间往前走五秒、成交照收，画面不动。
-  await page.locator('.kc-canvas-table-rows').click({ button: 'right', position: { x: 100, y: 40 } })
-  await page.getByRole('menuitemcheckbox', { name: '冻结' }).click()
+  // 冻结（工具条）：时间往前走五秒、成交照收，画面不动。
+  await page.getByRole('button', { name: '冻结', exact: true }).click()
   await expect(status).toContainText('已冻结')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await page.mouse.move(0, 0)
@@ -95,8 +94,7 @@ test('tape-freeze-and-clear', async ({ page }) => {
   await page.waitForTimeout(500)
   expect((await canvas.screenshot()).equals(frozen)).toBe(true)
   // 解冻：接上这五秒里的成交。
-  await page.locator('.kc-canvas-table-rows').click({ button: 'right', position: { x: 100, y: 40 } })
-  await page.getByRole('menuitemcheckbox', { name: '冻结' }).click()
+  await page.getByRole('button', { name: '冻结', exact: true }).click()
   await expect(status).not.toContainText('已冻结')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await page.evaluate(() => window.panelHarness.settle())

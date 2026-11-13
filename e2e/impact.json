@@ -32,6 +32,7 @@
     "e2e/panel-boundary.spec.ts",
     "e2e/panel-stale-on-error.spec.ts",
     "e2e/keyboard-basics.spec.ts",
+    "e2e/panel-menu.spec.ts",
     "e2e/tooltips.spec.ts",
     "e2e/data-table-fixed.spec.ts"
   ],
@@ -65,6 +66,7 @@
     "e2e/connection-list.spec.ts",
     "e2e/first-screen.spec.ts",
     "e2e/close-confirm.spec.ts",
+    "e2e/panel-menu.spec.ts",
     "e2e/my-stuff.spec.ts"
   ],
   "src/i18n/**": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
@@ -74,6 +76,7 @@
     "e2e/multi-window.spec.ts",
     "e2e/layout-*.spec.ts",
     "e2e/close-confirm.spec.ts",
+    "e2e/panel-menu.spec.ts",
     "e2e/object-tree.spec.ts"
   ],
   "src/agent/**": ["e2e/agent-*.spec.ts", "e2e/ask-agent.spec.ts", "e2e/alice-*.spec.ts", "e2e/cite.spec.ts"],

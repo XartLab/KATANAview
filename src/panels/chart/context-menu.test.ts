@@ -26,7 +26,6 @@ function setup(
   options: {
     layers?: Layer[]
     settings?: Record<string, unknown>
-    clone?: (() => void) | null
     group?: 'A' | null
     crosshair?: boolean
     symbol?: string | null
@@ -34,7 +33,6 @@ function setup(
 ) {
   const actions: PanelAction[] = []
   const dialogs: string[] = []
-  let cloned = 0
   const ctx = {
     settings: resolveSettings(chartSpec, (options.settings ?? {}) as never),
     spec: chartSpec,
@@ -59,14 +57,8 @@ function setup(
     openPanelDialog: (name: string) => dialogs.push(name),
     openSettings: () => {},
     history: { undo: null, redo: null },
-    clone:
-      options.clone === undefined
-        ? () => {
-            cloned += 1
-          }
-        : options.clone,
   } as unknown as PanelContext
-  return { ctx, actions, dialogs, cloned: () => cloned }
+  return { ctx, actions, dialogs }
 }
 
 const env = (over: Partial<ContextEnv> = {}): ContextEnv => ({

@@ -77,7 +77,9 @@ import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/ki
 import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
+import { PanelMenuContext } from '../../src/panels/kit/panel-menu-context'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
+import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/flow-host'
@@ -744,7 +746,7 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
-/** 面板请求克隆自己（ctx.clone）时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
+/** 面板菜单点「克隆面板」时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
 const clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[] = []
 /** 运行中加的图层的编号（图层 id 要唯一）。 */
 let addedLayers = 0
@@ -975,6 +977,14 @@ function Harness({ init }: { init: PanelInit }) {
       if (showSearch && next.type === 'instruments') setSearch(next)
     },
     openPanelDialog: (name, params) => setDialog({ name, params }),
+  }
+  // 测试台没有真的格子：面板菜单的窗口级项（克隆……）只记克隆，别的不做。
+  const noop = () => {}
+  const menu = panelMenuEntries(ctx, {
+    catalog: [],
+    hasPanel: true,
+    rename: noop,
+    replace: noop,
     clone: () => {
       clones.push({
         kind: init.kind,
@@ -983,7 +993,18 @@ function Harness({ init }: { init: PanelInit }) {
         layers: structuredClone(state.layers),
       })
     },
-  }
+    canClone: true,
+    move: noop,
+    canMoveLeft: false,
+    canMoveRight: false,
+    open: noop,
+    canOpen: false,
+    close: noop,
+    canClose: false,
+    closeOthers: noop,
+    hasOtherPanes: false,
+    closeAll: noop,
+  })
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
@@ -997,7 +1018,9 @@ function Harness({ init }: { init: PanelInit }) {
     <>
       {showToolbar && (
         <header className="kc-panel-header has-toolbar">
-          <PanelToolbar ctx={ctx} />
+          <PanelMenuContext.Provider value={menu}>
+            <PanelToolbar ctx={ctx} />
+          </PanelMenuContext.Provider>
         </header>
       )}
       {docked ? (
@@ -1121,7 +1144,7 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
-  /** 面板请求克隆自己（ctx.clone）时的品种、设置与图层。 */
+  /** 面板菜单点「克隆面板」时的品种、设置与图层。 */
   clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[]
   /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。id 不给是第一个面板，第二个是 harness2。 */
   chart(id?: string): ChartApi | undefined

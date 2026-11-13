@@ -31,7 +31,7 @@ describe('Agent 的唯一关口', () => {
 
   it('控制器的写入口只出现在 agent/ops.ts（run 里），其余 agent/ 文件不碰', () => {
     const writes =
-      /controller\.(panelAction|watchlistAction|symbolFavoriteAction|alertAction|ledgerAction|addWidget|setWorkspaceLayout)\(|execution\.submitPending\(/
+      /controller\.(panelAction|watchlistAction|symbolFavoriteAction|alertAction|ledgerAction|addWidget|setWorkspaceLayout|movePanel)\(|execution\.submitPending\(/
     expect(filesWith(agentFiles, writes)).toEqual(['agent/ops.ts'])
   })
 

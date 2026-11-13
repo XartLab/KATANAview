@@ -27,7 +27,7 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     await expect(symbolOf(page)).toHaveAccessibleName(/SIM1USDT-PERP\.SIM/)
     const opened = page.context().waitForEvent('page')
     await chart(page).locator('.kc-pane-actions').click({ button: 'right' })
-    await page.getByRole('menu', { name: '窗口菜单' }).getByRole('menuitem', { name: '在新窗口中打开' }).click()
+    await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '在新窗口中打开' }).click()
     popup = await opened
     await popup.waitForLoadState()
     await popup.bringToFront()

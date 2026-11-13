@@ -72,7 +72,6 @@ function setup(panel: string, list: Drawing[]) {
     dispatch: () => ({ ok: true }),
     openPanelDialog: (name: string) => dialogs.push(name),
     openSettings: () => {},
-    clone: null,
   } as unknown as PanelContext
   return { ctx, layer, dialogs }
 }

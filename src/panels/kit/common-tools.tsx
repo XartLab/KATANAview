@@ -23,7 +23,7 @@ const SYNC_FLAGS: readonly (readonly [SyncFlag, Text])[] = [
   ['time', msg`时间`],
 ]
 
-const groupEntries = (ctx: PanelContext): MenuEntry[] => [
+export const groupEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
     label: t`不联动`,

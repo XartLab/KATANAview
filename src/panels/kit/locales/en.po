@@ -897,10 +897,6 @@ msgstr "Tool"
 msgid "settings.toolbar"
 msgstr "Toolbar"
 
-#: src/panels/kit/PanelToolbar.tsx
-msgid "工具条菜单"
-msgstr "Toolbar menu"
-
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "工具调用"
 msgstr "Tool call"
@@ -1714,10 +1710,6 @@ msgctxt "tooltip"
 msgid "自动 = 按大小（K 留 1 位、M 留 2 位）"
 msgstr "Auto = by size (K: 1 decimal, M: 2 decimals)"
 
-#: src/panels/kit/PanelToolbar.tsx
-msgid "自定义工具条…"
-msgstr "Customize toolbar…"
-
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "自选"
@@ -1776,10 +1768,6 @@ msgstr "Set as default for new panels: {name}"
 #: src/panels/kit/SettingsDock.tsx
 msgid "设置"
 msgstr "Settings"
-
-#: src/panels/kit/PanelToolbar.tsx
-msgid "设置…"
-msgstr "Settings…"
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "设置对象"

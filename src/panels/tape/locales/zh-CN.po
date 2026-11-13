@@ -120,10 +120,6 @@ msgstr "价差外"
 msgid "价格"
 msgstr "价格"
 
-#: src/panels/tape/TapeBody.tsx
-msgid "克隆面板"
-msgstr "克隆面板"
-
 #: src/panels/tape/spec.tsx
 msgid "全部"
 msgstr "全部"
