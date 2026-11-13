@@ -2,7 +2,7 @@
 // 文案目录检查（`pnpm lint:i18n` 的一项，#1320）。文案目录按面板拆成多份（lingui.config.ts），同一条文案（同上下文、同源文）
 // 被不同面板的代码各写一次时，会出现在多份目录里；运行时合并时后面的盖前面的（src/i18n/builtin-catalogs.ts），
 // 所以几份里的译文必须一样，否则显示哪个要看文件名排序。这里查出同一语言里「同一条文案、不同译文」并失败。
-// `lingui check sync` 管目录与源码同步，`lingui check missing` 管英文缺译，这里管多份目录之间不打架。
+// `lingui check sync` 管目录与源码同步，这里管多份目录之间不打架；英文缺译不在门禁里（2026-11-14 先做中文，`pnpm i18n:missing` 单独查）。
 // 用法：node scripts/check-i18n-catalogs.mjs   检查（有问题 exit 1，逐条打出 语言、文案、两份目录各自的译文）
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
