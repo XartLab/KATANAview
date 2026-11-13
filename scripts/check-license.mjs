@@ -21,7 +21,7 @@ const HASH_EXTENSIONS = new Set(['.py', '.sh'])
 const HTML_EXTENSIONS = new Set(['.html'])
 
 // 脚本每次重写的生成文件：头会被冲掉，不要求。
-const GENERATED = new Set(['src/styles/tokens.css'])
+const GENERATED = new Set(['packages/ui/src/tokens/tokens.css'])
 
 // 从 XartLab/Agentskills 整目录复制来的 Agent 技能：许可证在每个技能目录的 LICENSE 里，文件按哈希核对（.agentskills），不加头。
 const SKILL_COPIES = '.claude/skills/'

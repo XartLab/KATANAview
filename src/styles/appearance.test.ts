@@ -107,8 +107,8 @@ describe('applyAppearance', () => {
   })
 })
 
-describe('红涨绿跌的 token（src/styles/tokens.css 由 sync-tokens 生成）', () => {
-  const css = readFileSync('src/styles/tokens.css', 'utf8')
+describe('红涨绿跌的 token（packages/ui/src/tokens/tokens.css 由 sync-tokens 生成）', () => {
+  const css = readFileSync('packages/ui/src/tokens/tokens.css', 'utf8')
   const block = (selector: string) => {
     const start = css.indexOf(`${selector} {`)
     expect(start, `${selector} 这一块不在 tokens.css 里`).toBeGreaterThan(-1)

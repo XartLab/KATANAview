@@ -82,7 +82,7 @@ export default defineConfig({
     printWidth: 120,
     ignorePatterns: [
       '**/*.md',
-      'src/styles/tokens.css',
+      'packages/ui/src/tokens/tokens.css',
       'design/**',
       'public/training/**',
       '.changes/**',

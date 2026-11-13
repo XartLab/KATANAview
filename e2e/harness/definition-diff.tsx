@@ -5,7 +5,7 @@ import { i18n } from '../../src/i18n/i18n'
 import { DefinitionDiff } from '../../src/ui/DefinitionDiff'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
-import '../../src/styles/tokens.css'
+import '@katanaview/ui/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/ui/ui.css'
 
