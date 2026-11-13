@@ -43,7 +43,10 @@ test('主菜单的二级菜单：箭头统一，点开的二级菜单里没有�
   // 「设置…」是一项、点了开设置窗（#1832 第 8 条），不是二级菜单，不带箭头。
   await openMainMenu(page)
   await expect(main.getByRole('menuitem', { name: '设置…', exact: true }).locator('.k-pop-more')).toHaveCount(0)
-  await page.keyboard.press('Escape')
+  // 对着菜单按 Esc：刚打开时焦点可能还没进菜单，按在 body 上不会关。
+  await main.press('Escape')
+  // 等主菜单收完再开下一次：收起动画中途点触发器会把它当成「关」。
+  await expect(main).toHaveCount(0)
   for (const name of ['工作区', '帮助']) {
     // 每次重开主菜单：上一个二级菜单的弹层盖在主菜单上，悬停不到下一个触发器。
     await openMainMenu(page)
