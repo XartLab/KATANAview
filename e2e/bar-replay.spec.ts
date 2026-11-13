@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { near, scan } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 import { dateTimeField, fillDateTime } from './date-time-input'
+import { stable, waitFrames } from './settle'
 
 // 行情回放（#251，照 TradingView 的 Bar Replay）：固定时刻 2026-10-08 03:00 UTC，模拟行情是时间的纯函数。
 // 回放时钟按墙上时间走，setTime 往前拨墙上时间（服务的车道时钟和浏览器的一起）就是让回放往前走。
@@ -73,7 +74,7 @@ async function settledPointOf(page: Page, time: number) {
   await expect
     .poll(
       async () => {
-        await page.waitForTimeout(150)
+        await waitFrames(page, 9)
         const next = await pointOf(page, time)
         same = next.x === last.x && next.y === last.y ? same + 1 : 0
         last = next
@@ -210,6 +211,7 @@ test('播放：K 线随时间一根根长出来；暂停就停；前进一根正
   await bar(page).getByRole('button', { name: '暂停' }).click()
   await expect(state(page)).toHaveText('已暂停')
   await wall(page, 10_000)
+  // browser-practice-allow fixed-wait: 证明暂停后墙钟再走一阵最后一根也不动（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect(await lastTime(page)).toBe(start + 14 * MINUTE)
   await expect(readout(page)).toHaveText(new Date(start + 14 * MINUTE).toISOString().slice(0, 19).replace('T', ' '))
@@ -424,12 +426,10 @@ test('重选起点处于选取态时，鼠标悬停上去仍是选中色（不�
     })
   // 选中态：18% 蓝底、signal-blue 字（symbol.css .kc-replay-bar .k-icon-btn.is-on）；先等颜色过渡走完，浏览器可能把 rgba 换算成 oklab。
   await page.mouse.move(0, 0)
-  await page.waitForTimeout(400)
-  const rest = await look()
+  const rest = await stable(page, look)
   expect(rest[0]).not.toMatch(/\/ 0\)$/)
   await picking.hover()
-  await page.waitForTimeout(400)
-  expect(await look()).toEqual(rest)
+  expect(await stable(page, look)).toEqual(rest)
 })
 
 test('跳回实时：回放结束，图回到最新一根，不留会话', async ({ page }) => {

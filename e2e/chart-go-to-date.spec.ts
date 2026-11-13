@@ -348,6 +348,7 @@ test('go-to-date：窄面板下拉选一个新区间只应用一次（鼠标选�
   await select.click()
   await page.getByRole('option', { name: /^YTD/ }).click()
   await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
+  // browser-practice-allow fixed-wait: 证明跳转之后 500 ms 内没有再发第二次 setVisibleRange（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect(await page.evaluate(() => (window as unknown as { rangeCalls: number }).rangeCalls)).toBe(1)
 })
