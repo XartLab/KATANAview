@@ -27,7 +27,7 @@ function referenced(text: string): string[] {
   return [...text.matchAll(/(?:var\(|[\w-]\()\s*(--[\w-]+)/g)].map((m) => m[1]).filter((name) => !own.has(name))
 }
 
-const files = ['primitives', 'katana', 'patterns', 'lib', 'quant']
+const files = ['primitives', 'katana', 'patterns', 'lib', 'quant', 'blocks']
   .flatMap((dir) => walk(join(SRC, dir)))
   .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
 

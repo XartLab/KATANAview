@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// 原在应用的 src/ui/use-roving-toolbar.ts（#1869 搬进 blocks 的工具条）。
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 
 // 工具条的方向键：照 WAI-ARIA APG 的 Toolbar 模式做 roving tabindex。

@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
+import { DataGridDemo, EmptyStateDemo, EstimateBadgeDemo, ToolbarDemo } from './pages/blocks'
 import { AccordionDemo, TabsDemo } from './pages/layout'
 import { ContextMenuDemo, DialogDemo, DropdownMenuDemo, PopoverDemo, TooltipDemo } from './pages/overlays'
 import {
@@ -45,4 +46,8 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'change-text': ChangeTextDemo,
   'pnl-text': PnlTextDemo,
   'quant-format': QuantFormatDemo,
+  'data-grid': DataGridDemo,
+  'empty-state': EmptyStateDemo,
+  toolbar: ToolbarDemo,
+  'estimate-badge': EstimateBadgeDemo,
 }

@@ -88,24 +88,24 @@ module.exports = {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/quant/index.ts、src/quant/format/index.ts、src/lib/motion.ts、src/ui.css、src/tokens/tokens.css），' +
+        '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/quant/index.ts、src/quant/format/index.ts、src/blocks/index.ts、src/lib/motion.ts、src/ui.css、src/tokens/tokens.css），' +
         '不伸手进 primitives、theme 里拿内部文件，内部怎么分层是包自己的事。' +
         '浏览器测试台（e2e/harness）要把展示页挂成一页，脚本（scripts/）要读包里的文件，这两处不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
       from: { path: '^(src|packages/(?!ui/))' },
       to: {
         path: '^packages/ui/',
         pathNot:
-          '^packages/ui/src/(index\\.ts|quant/index\\.ts|quant/format/index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
+          '^packages/ui/src/(index\\.ts|quant/index\\.ts|quant/format/index\\.ts|blocks/index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
       },
     },
-    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ katana（KATANA 自有的件：读数、状态灯、数字框、加载骨架，#1860）→ patterns（数据驱动的组合件）→ quant（量化领域的件与格式化，#1862）。
+    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ katana（KATANA 自有的件：读数、状态灯、数字框、加载骨架，#1860）→ patterns（数据驱动的组合件）→ quant（量化领域的件与格式化，#1862）→ blocks（拼面板用的积木：数据表、空态、工具条，#1869）。
     // 只许往下依赖；gallery（展示页）在最上面，什么都能用；测试文件可以跨层拿夹具。
     {
       name: 'ui-lib-below-primitives',
       severity: 'error',
       comment: 'lib（cn、motion）是基础工具：不依赖 primitives、katana 与 patterns。',
       from: { path: '^packages/ui/src/lib/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(primitives|katana|patterns|quant)/|gallery/)' },
+      to: { path: '^packages/ui/(src/(primitives|katana|patterns|quant|blocks)/|gallery/)' },
     },
     {
       name: 'ui-primitives-below-patterns',
@@ -113,14 +113,14 @@ module.exports = {
       comment:
         'primitives（Radix 底座的件）只依赖 lib，不依赖 katana 与 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
       from: { path: '^packages/ui/src/primitives/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(katana|patterns|quant)/|gallery/)' },
+      to: { path: '^packages/ui/(src/(katana|patterns|quant|blocks)/|gallery/)' },
     },
     {
       name: 'ui-katana-below-patterns',
       severity: 'error',
       comment: 'katana（KATANA 自有的件）只依赖 lib 与 primitives，不依赖 patterns 与 quant。',
       from: { path: '^packages/ui/src/katana/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(patterns|quant)/|gallery/)' },
+      to: { path: '^packages/ui/(src/(patterns|quant|blocks)/|gallery/)' },
     },
     {
       name: 'ui-patterns-below-quant',
@@ -129,7 +129,16 @@ module.exports = {
         'patterns（数据驱动的组合件）不依赖 quant（量化领域的件）：quant 在最上面，只依赖 lib、primitives、katana、patterns；' +
         '它不依赖行情、图表包与应用（ui-standalone 已管），品种、精度、单位由调用方传最小的普通类型。',
       from: { path: '^packages/ui/src/patterns/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/quant/|gallery/)' },
+      to: { path: '^packages/ui/(src/(quant|blocks)/|gallery/)' },
+    },
+    {
+      name: 'ui-quant-below-blocks',
+      severity: 'error',
+      comment:
+        'quant（量化领域的件与格式化）不依赖 blocks（拼面板用的积木，#1869）：blocks 在包里最上面，可以用下面所有层，' +
+        '它也不依赖应用（ui-standalone 已管），应用才有的能力经 DataGridHost 这类 context 或 props 传进来，没提供时件照常能用。',
+      from: { path: '^packages/ui/src/quant/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^packages/ui/(src/blocks/|gallery/)' },
     },
     {
       name: 'ui-src-not-gallery',
