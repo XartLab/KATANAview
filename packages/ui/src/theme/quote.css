@@ -59,7 +59,7 @@
   position: relative;
   height: 6px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   overflow: hidden;
 }
 .k-gauge-fill {
@@ -320,7 +320,7 @@ button.k-quote-card.is-link:focus-visible {
   flex: 1 1 auto;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
 }
 .k-range-fill {
   position: absolute;
