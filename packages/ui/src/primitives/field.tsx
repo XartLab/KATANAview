@@ -2,7 +2,16 @@
 // 起步代码取自 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn），2026-11-14 用 `shadcn add` 生成（#1870）；
 // 拷进来以后归我们改：尺寸、颜色按我们的 token 重写，并补上标签、说明、错误与控件的 ARIA 关联（决策记录 0049）。
 import { cva, type VariantProps } from 'class-variance-authority'
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ComponentProps } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from 'react'
 import { cn } from '../lib/cn'
 import { Label } from './label'
 import { Separator } from './separator'
@@ -132,7 +141,7 @@ function FieldLabel({ className, ...props }: ComponentProps<typeof Label>) {
 function FieldDescription({ className, id, ...props }: ComponentProps<'p'>) {
   const field = useContext(FieldContext)
   const register = field?.register
-  useEffect(() => register?.('description'), [register])
+  useLayoutEffect(() => register?.('description'), [register])
   return (
     <p
       data-slot="field-description"
@@ -148,7 +157,7 @@ function FieldError({ className, id, children, ...props }: ComponentProps<'div'>
   const field = useContext(FieldContext)
   const register = field?.register
   const shown = field ? field.invalid : true
-  useEffect(() => (shown ? register?.('error') : undefined), [register, shown])
+  useLayoutEffect(() => (shown ? register?.('error') : undefined), [register, shown])
   if (!shown || !children) return null
   return (
     <div

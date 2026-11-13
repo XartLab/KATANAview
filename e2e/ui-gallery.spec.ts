@@ -1864,9 +1864,11 @@ for (const theme of THEMES) {
       const error = field.getByRole('alert')
       await expect(error).toHaveText('请输入数字。')
       await expect(input).toHaveAttribute('aria-invalid', 'true')
-      const ids = (await input.getAttribute('aria-describedby'))!.split(' ')
-      expect(ids).toContain(await error.getAttribute('id'))
-      expect(ids).toContain(await description.getAttribute('id'))
+      await expect(input).toHaveAttribute('aria-describedby', new RegExp(`(^| )${await error.getAttribute('id')}( |$)`))
+      await expect(input).toHaveAttribute(
+        'aria-describedby',
+        new RegExp(`(^| )${await description.getAttribute('id')}( |$)`),
+      )
       await expect(label).toHaveCSS('color', await token(page, '--signal-red'))
       expect(normal).not.toBe(await label.evaluate((el) => getComputedStyle(el).color))
       // 横向的字段：点标签勾上/取消勾选框。
