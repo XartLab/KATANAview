@@ -26,10 +26,12 @@ import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
-import { MAX_WORKSPACES } from '../workspace/model'
+import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
+import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
+import { WorkspaceQuickMenu } from './WorkspaceQuickMenu'
 import { AlertToasts } from './AlertToasts'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
@@ -66,6 +68,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
+  // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
+  const [quickMenu, setQuickMenu] = useState(false)
+  const [managerOpen, setManagerOpen] = useState(false)
+  const [managerSession, setManagerSession] = useState(0)
+  const openManager = () => {
+    setManagerSession((value) => value + 1)
+    setManagerOpen(true)
+  }
   // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
@@ -117,6 +127,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         if (!quickSearch) dialogOpener.current = activeOpener()
         setQuickSearch(!quickSearch)
+        return
+      }
+      if (action === 'workspace.menu') {
+        // 裸 `.` 是打字用的键：文字输入框、菜单、对话框里，和别处已经办过的（defaultPrevented）都不触发。
+        const target = event.target as Element | null
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          target?.closest?.('input,textarea,select,[contenteditable],[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        setQuickMenu(true)
         return
       }
       if (action === 'app.shortcuts') {
@@ -175,6 +201,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (id) go(id)
   }
   const focusedPane = workspace.layout.focusedPaneId
+  const startRename = (item: ConsoleWorkspace) => {
+    setDraftName(nameOf(item))
+    setEditingId(item.id)
+  }
+  const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
   const openWorkspace = (id: string, newWindow: boolean) => {
     if (newWindow && controller.saveArchive()) openWindow(id)
@@ -191,8 +222,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           workspaceId={workspaceId}
           workspaces={state.workspaces}
           archiveStatus={archiveStatus}
-          onCreate={createTab}
           onLoad={go}
+          onManage={openManager}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -257,6 +288,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                       className="kc-tab"
                       aria-current={item.id === workspaceId ? 'page' : undefined}
                       title={nameOf(item)}
+                      onDoubleClick={() => startRename(item)}
                     >
                       {nameOf(item)}
                       {item.market !== 'all' && (
@@ -288,14 +320,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                 )}
               </ContextMenuTrigger>
               <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
-                <ContextMenuItem
-                  onSelect={() => {
-                    setDraftName(nameOf(item))
-                    setEditingId(item.id)
-                  }}
-                >
-                  {t`重命名标签`}
-                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
                 <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
                   {t`关闭`}
                 </ContextMenuItem>
@@ -326,6 +351,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           <AddMenu
             catalog={catalog}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
+            panelCount={panelCount}
             pinned={workspace.pinned}
             onWidget={(kind, settings) => controller.addWidget(workspaceId, focusedPane, kind, settings)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
@@ -333,6 +359,18 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               createTab()
             }}
             onNewWindow={() => openWindow()}
+          />
+          <WorkspaceQuickMenu
+            open={quickMenu}
+            onOpenChange={setQuickMenu}
+            workspaces={state.workspaces}
+            workspaceId={workspaceId}
+            canCreate={state.workspaces.length < MAX_WORKSPACES}
+            onCreate={() => {
+              createTab()
+            }}
+            onLoad={go}
+            onManage={openManager}
           />
         </nav>
         {workspace.pinned.length > 0 && (
@@ -389,6 +427,17 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           openDialog={setDialog}
         />
       </FocusReturnContext.Provider>
+      <WorkspaceManagerDialog
+        key={managerSession}
+        open={managerOpen}
+        onOpenChange={setManagerOpen}
+        controller={controller}
+        workspaceId={workspaceId}
+        workspaces={state.workspaces}
+        archiveStatus={archiveStatus}
+        onCreate={createTab}
+        onLoad={go}
+      />
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <AlertToasts controller={controller} />
       <ReplayResultDialog

@@ -1125,6 +1125,60 @@ html.is-pane-dragging * {
   outline: 0;
   cursor: default;
 }
+/* 工作区管理的搜索框与收藏星（#726）：星平时淡，收藏了亮琥珀色，悬停或聚焦时也亮。 */
+.kc-manager-search {
+  margin: 8px 12px 0;
+}
+.kc-manager-empty {
+  margin: 0;
+  padding: 12px 8px;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-manager-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-manager-star {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-400, var(--ink-300));
+}
+.kc-manager-star svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-manager-star:hover,
+.kc-manager-star:focus-visible {
+  color: var(--ink-100);
+}
+.kc-manager-star[aria-pressed='true'] {
+  color: var(--signal-amber);
+}
+.kc-manager-star[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+/* 「+ › 新面板」菜单头：本工作区的面板数（#726）。 */
+.kc-add-menu-head {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
+/* 「.」快捷菜单的定位锚：零宽，贴在「+」左边，只给弹层找位置（#726）。 */
+.kc-quick-anchor {
+  flex: 0 0 0;
+  width: 0;
+  height: 28px;
+  outline: 0;
+}
 .kc-manager-row.is-head {
   min-height: 26px;
   color: var(--ink-300);

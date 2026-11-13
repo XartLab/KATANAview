@@ -3974,6 +3974,7 @@ msgstr "最新价"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "最近"
 msgstr "最近"
 
@@ -4567,6 +4568,11 @@ msgstr "取消固定"
 #: src/panels/CatalogItems.tsx
 msgid "取消固定：{0}"
 msgstr "取消固定：{0}"
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgctxt "tooltip"
+msgid "取消收藏"
+msgstr "取消收藏"
 
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
@@ -5675,7 +5681,17 @@ msgstr "工作区区域"
 msgid "工作区市场"
 msgstr "工作区市场"
 
+#: src/shell/WorkspaceQuickMenu.tsx
+msgid "工作区快捷菜单"
+msgstr "工作区快捷菜单"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.menu.name"
+msgstr "工作区快捷菜单"
+
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "工作区管理…"
 msgstr "工作区管理…"
 
@@ -6802,6 +6818,11 @@ msgctxt "tooltip"
 msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 msgstr "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgctxt "tooltip"
+msgid "按名称搜索"
+msgstr "按名称搜索"
+
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
@@ -6969,6 +6990,10 @@ msgstr "搜索：纽约、new york、北美东部、UTC+8"
 msgid "搜索品种"
 msgstr "搜索品种"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "搜索工作区"
+msgstr "搜索工作区"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。"
@@ -7057,10 +7082,24 @@ msgstr "收盘价"
 msgid "execution.risk.tightenApplied"
 msgstr "收紧的限额已生效"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgctxt "tooltip"
+msgid "收藏"
+msgstr "收藏"
+
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
 msgid "收藏：{0}"
 msgstr "收藏：{0}"
+
+#. placeholder {0}: nameOf(item)
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "收藏{0}"
+msgstr "收藏{0}"
+
+#: src/shell/WorkspaceQuickMenu.tsx
+msgid "收藏的工作区"
+msgstr "收藏的工作区"
 
 #: src/shell/SymbolSearch.tsx
 msgid "收藏里没有匹配的品种"
@@ -7329,6 +7368,10 @@ msgstr "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "新增 {added} 行，删除 {removed} 行"
+
+#: src/shell/WorkspaceQuickMenu.tsx
+msgid "新工作区"
+msgstr "新工作区"
 
 #: src/analysis/tools.ts
 msgid "新工具的编号不合法"
@@ -7662,6 +7705,10 @@ msgstr "本地历史数据"
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "本地脚本"
+
+#: src/shell/AddMenu.tsx
+msgid "本工作区 {panelCount} 个面板"
+msgstr "本工作区 {panelCount} 个面板"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -8353,6 +8400,10 @@ msgstr "没有匹配的交易所"
 #: src/shell/SymbolSearch.tsx
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "没有匹配的工作区"
+msgstr "没有匹配的工作区"
 
 #: src/shell/AppSettingsDialog.tsx
 msgid "没有匹配的设置"
