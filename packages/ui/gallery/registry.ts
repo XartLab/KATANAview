@@ -21,9 +21,11 @@ export type DocPage = {
   /** 地址 `#/<id>`，也是预览容器的 data-gallery。 */
   id: string
   group: GroupId
+  /** 设计系统包里预览卡的高度（px）：按预览摆出来的实际高度留，不留空白（ds-build 读；用 pnpm ds:build 后在卡里量）。 */
+  cardHeight: number
   title: string
   summary: string
-  /** 这一页覆盖的 `@katanaview/ui` 出口名（部件、变体函数、类名常量、钩子）。registry.test.ts 要求：出口与页一一对应。 */
+  /** 这一页覆盖的 `@katanaview/ui` 出口名（量化组的页是 `@katanaview/ui/quant` 的出口）（部件、变体函数、类名常量、钩子）。registry.test.ts 要求：出口与页一一对应。 */
   exports: readonly string[]
   props: readonly PropTable[]
   /** 组成：由哪几个导出的部件拼出来，缩进表示嵌套。 */
@@ -41,6 +43,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'button',
     group: 'forms',
+    cardHeight: 270,
     title: 'Button 按钮',
     summary: '30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。',
     exports: ['Button', 'buttonVariants'],
@@ -87,6 +90,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'input',
     group: 'forms',
+    cardHeight: 62,
     title: 'Input 输入框',
     summary: '单行文本框：30 高（sm 26 高），4% 白底 8% 白边；聚焦边变亮，禁用降到 45%。',
     exports: ['Input', 'inputVariants'],
@@ -118,6 +122,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'select',
     group: 'forms',
+    cardHeight: 62,
     title: 'Select 下拉',
     summary: '单选下拉：触发器 30 高，列表贴在触发器下面（不盖住当前项），当前项加粗。',
     exports: [
@@ -178,6 +183,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'multi-select',
     group: 'forms',
+    cardHeight: 62,
     title: 'MultiSelect 多选下拉',
     summary: '触发器写已选项的名字，列表项前面一列勾；点一项只切这一项，列表不收。由 Popover 加勾选组出来。',
     exports: ['MultiSelect'],
@@ -217,6 +223,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'checkbox',
     group: 'forms',
+    cardHeight: 48,
     title: 'Checkbox 勾选',
     summary: '14px 凹陷方框；选中后中心一块 6px 橙色发光方块（像一颗 LED），框换暗橙边、暗橙底，不画勾。',
     exports: ['Checkbox'],
@@ -242,6 +249,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'switch',
     group: 'forms',
+    cardHeight: 60,
     title: 'Switch 开关',
     summary: '34 × 18 的轨道画在 40 × 28 的布局盒里；开时轨道换强调色，圆钮挪过去。',
     exports: ['Switch'],
@@ -266,6 +274,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'toggle-group',
     group: 'forms',
+    cardHeight: 66,
     title: 'ToggleGroup 分段',
     summary: '一组互斥的按钮，选中块是一块跟着滑的底（弹簧）。default 是设置页样式，sm 是工具条样式。',
     exports: ['ToggleGroup', 'ToggleGroupItem', 'toggleGroupVariants', 'toggleItemVariants'],
@@ -304,6 +313,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'slider',
     group: 'forms',
+    cardHeight: 60,
     title: 'Slider 滑块',
     summary: '凹槽轨 + 点阵填充 + 发光圆把手；拖动跟手，松手 settle 弹簧吸附到步进；一个值或一段范围。',
     exports: ['Slider'],
@@ -339,6 +349,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'tooltip',
     group: 'overlays',
+    cardHeight: 60,
     title: 'Tooltip 提示',
     summary: '悬停或聚焦时出现的短说明，从触发处轻升；默认没有延迟。',
     exports: ['Tooltip', 'TooltipContent', 'TooltipProvider', 'TooltipTrigger', 'tooltipContentClass'],
@@ -370,6 +381,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'popover',
     group: 'overlays',
+    cardHeight: 62,
     title: 'Popover 弹层',
     summary:
       '点触发器打开的一块浮层，跟菜单同一块材质；三种皮肤：panel（带内边的面板）、menu（菜单容器）、bare（只给定位）。',
@@ -425,6 +437,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dialog',
     group: 'overlays',
+    cardHeight: 62,
     title: 'Dialog 对话框',
     summary: '模态对话框，560 宽，从下方升起。由代码打开（没有触发器）的对话框，关闭后焦点回到打开前的元素。',
     exports: [
@@ -487,6 +500,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dropdown-menu',
     group: 'overlays',
+    cardHeight: 62,
     title: 'DropdownMenu 下拉菜单',
     summary: '点触发器打开的菜单：普通项、勾选项、单选项、分组标题、分隔线、快捷键提示，二级菜单最多一层。',
     exports: [
@@ -569,6 +583,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'context-menu',
     group: 'overlays',
+    cardHeight: 90,
     title: 'ContextMenu 右键菜单',
     summary: '在区域上右键打开，行与皮肤同下拉菜单；Esc 只关最里面一层。',
     exports: [
@@ -616,6 +631,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'tabs',
     group: 'layout',
+    cardHeight: 90,
     title: 'Tabs 页签',
     summary: '页签的选中块是一块跟着滑的底（弹簧）；default 是药丸底，line 是下划线。',
     exports: ['Tabs', 'TabsContent', 'TabsList', 'TabsTrigger', 'tabsListVariants'],
@@ -669,6 +685,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'accordion',
     group: 'layout',
+    cardHeight: 135,
     title: 'Accordion 折叠',
     summary: '一组可展开收起的标题与内容；展开时高度从 0 长出来。',
     exports: ['Accordion', 'AccordionContent', 'AccordionItem', 'AccordionTrigger'],
@@ -703,6 +720,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'led',
     group: 'readouts',
+    cardHeight: 142,
     title: 'Led 状态灯',
     summary: '8px 的 StatusLED：默认熄灭，只表达真实状态；必须配文字或读屏名，不单靠颜色说话。',
     exports: ['Led', 'LINK_GROUPS'],
@@ -744,6 +762,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'lcd',
     group: 'readouts',
+    cardHeight: 270,
     title: 'Lcd 读数窗',
     summary: '点阵小标签在上、LCD 数字在中、一行灰色小字在下的读数窗；没有数据显示「—」。',
     exports: ['Lcd'],
@@ -771,6 +790,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'dot-matrix',
     group: 'readouts',
+    cardHeight: 104,
     title: 'DotMatrix 点阵纹理',
     summary: '4px 实、2px 空的方点，铺满一个面：本系统图表的签名，回撤面用它而不用实色。',
     exports: ['DotMatrix', 'DOT_PITCH', 'DOT_SIZE'],
@@ -795,6 +815,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'rolling-text',
     group: 'readouts',
+    cardHeight: 116,
     title: 'RollingText 滚动数字',
     summary: '数字逐位滚动：变了的那几位旧字滚出、新字滚入，涨往上、跌往下，整串闪一下涨色或跌色。',
     exports: ['RollingText', 'rollSlots'],
@@ -824,6 +845,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'badge',
     group: 'readouts',
+    cardHeight: 110,
     title: 'BadgeGroup 上标徽标',
     summary: '品种名后的上标小字（板块、风险标记）：次要文字色，不抢品种名；悬停写全称。',
     exports: ['BadgeGroup'],
@@ -846,6 +868,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'kbd',
     group: 'readouts',
+    cardHeight: 88,
     title: 'Kbd 快捷键方块',
     summary: '把一个快捷键组合画成一串小方块：20 高、圆角 4、6% 白底 12% 白边。',
     exports: ['Kbd'],
@@ -865,6 +888,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'number-input',
     group: 'forms',
+    cardHeight: 221,
     title: 'NumberInput 数字框',
     summary: '一个框：值加可选的单位后缀，没有 −/+ 按钮；打字、方向键、按住左右拖三种改法。',
     exports: ['NumberInput'],
@@ -903,6 +927,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'date-time-input',
     group: 'forms',
+    cardHeight: 148,
     title: 'DateTimeInput 日期时间框',
     summary: '可以逐段打字的「年-月-日」与「时:分」，日期框右边的日历按钮打开日历；不随浏览器语言变格式。',
     exports: ['DateTimeInput'],
@@ -939,6 +964,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'skeleton',
     group: 'feedback',
+    cardHeight: 554,
     title: 'Skeleton 加载骨架',
     summary:
       '等数据的那一块：500ms 内到了什么也不画；超过了出点阵骨架，2s 说「仍在加载」，10s 转琥珀条加重试。不脉冲、不转圈。',
@@ -991,55 +1017,62 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'change-text',
     group: 'quant',
+    cardHeight: 122,
     title: 'ChangeText 涨跌幅',
-    summary: '涨跌幅文字：写成「+1.50%」，涨跌色取 pnl-up、pnl-down 跟根上的 data-updown；方向不只靠颜色，零不着色。',
+    summary:
+      '百分数的涨跌幅文字，写成「+1.23%」；颜色只读 --pnl-up / --pnl-down，根上设 data-updown="cn" 就互换成红涨绿跌；零不着色。',
     exports: ['ChangeText'],
     props: [
       {
         part: 'ChangeText',
-        note: '其余属性透传给 span（从 @katanaview/ui/quant 引）。',
+        note: '其余属性透传给 span。四舍五入成 0 的小负数也按「平」处理，不带正负号。',
         rows: [
-          { name: 'value', type: 'number', desc: '已经是百分数：1.5 就是 1.5%。' },
-          { name: 'digits', type: 'number', default: '2', desc: '小数位；舍入到这一位是 0 就不着色、不带号。' },
-          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前面加 ▲ 或 ▼（平不加）。' },
+          { name: 'value', type: 'number', desc: '已经是百分数（1.5 就是 1.5%）。' },
+          { name: 'digits', type: 'number', default: '2', desc: '小数位。' },
+          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前加 ▲ / ▼（平不加）：方向不只靠颜色。' },
         ],
       },
     ],
-    composition: 'ChangeText\n  ToneText（内部）',
+    composition: 'ChangeText（内部：ToneText）',
     keys: [],
   },
   {
     id: 'pnl-text',
     group: 'quant',
+    cardHeight: 70,
     title: 'PnlText 盈亏',
-    summary: '盈亏文字：文字由调用方格式化好，方向由 value 的符号定，颜色跟 data-updown。',
+    summary: '盈亏文字：字由调用方格式化好（币种、位数、符号都由调用方定），本件只按方向着色，颜色规则同 ChangeText。',
     exports: ['PnlText'],
     props: [
       {
         part: 'PnlText',
-        note: '其余属性透传给 span 或 strong（从 @katanaview/ui/quant 引）。',
+        note: '其余属性透传给 span。',
         rows: [
-          { name: 'value', type: 'number | string | null', desc: '只用来定方向；null、零、非数不着色。' },
-          { name: 'children', type: 'ReactNode', desc: '格式化好的字：币种、位数、符号由调用方定。' },
+          {
+            name: 'value',
+            type: 'number | string | null | undefined',
+            desc: '只用来定方向；0、空、解析不了的算「平」。',
+          },
           {
             name: 'tone',
             type: "'up' | 'down' | 'flat'",
-            desc: '盖掉由 value 推出的方向（亏损额写成正数时传 down）。',
+            desc: '方向不是由 value 的符号推出来时（例：亏损额写成正数）盖掉。',
           },
-          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前面加 ▲ 或 ▼。' },
+          { name: 'arrow', type: 'boolean', default: 'false', desc: '文字前加 ▲ / ▼。' },
           { name: 'as', type: "'span' | 'strong'", default: "'span'", desc: '渲染成哪个元素。' },
         ],
       },
     ],
-    composition: 'PnlText\n  ToneText（内部）',
+    composition: 'PnlText（内部：ToneText）',
     keys: [],
   },
   {
-    id: 'format',
+    id: 'quant-format',
     group: 'quant',
+    cardHeight: 120,
     title: 'format 格式化函数',
     summary:
-      '纯函数：价格按精度或 tick、涨跌幅、方向、数量缩写。不带 React，画布与 Worker 从 @katanaview/ui/quant/format 引。',
+      '价格、涨跌幅、数量的写法（纯函数，不带 React；另有 @katanaview/ui/quant/format 出口给画布与 Worker）。小数位由调用方传，不在这里猜。',
     exports: [
       'AUTO_SIZE',
       'compactParts',
@@ -1054,33 +1087,35 @@ export const PAGES: readonly DocPage[] = [
     props: [
       {
         part: 'formatPrice(value, { precision, tick, fallback })',
-        note: '定了小数位就恒写这么多位；没定按 fallback；不是有限数写 —。',
+        note: '千分位固定 en-US；不是有限数写 —。',
         rows: [
-          { name: 'precision', type: 'number | null', desc: '品种的价格精度，优先。' },
+          { name: 'precision', type: 'number | null', desc: '品种的价格精度；给了就恒写这么多位。' },
           {
             name: 'tick',
             type: 'number',
-            desc: '最小变动价位（A 股 0.01、期货 0.25、加密 1e-8），没给 precision 时由它定小数位。',
+            desc: '最小变动价位（A 股 0.01、期货 0.25、加密 1e-8）；没给 precision 时由它定小数位。',
           },
-          { name: 'fallback', type: '{ maxFraction } | { significant }', desc: '两者都没有时的写法。' },
+          { name: 'fallback', type: '{ maxFraction } | { significant }', desc: '两个都没有时怎么写。' },
         ],
       },
       {
-        part: 'formatQuantity(value, units, size) 与 formatCount、compactParts、formatCompact',
-        note: '数量与统计大字：币量或美元，K / M / B 缩写。',
-        rows: [
-          { name: 'units', type: "'base' | 'usd'", desc: '美元带 $。' },
-          { name: 'size', type: 'SizeFormat', default: 'AUTO_SIZE', desc: '是否缩写与小数位。' },
-        ],
+        part: 'decimalsOfTick(tick)',
+        note: '1e-8 在 String() 里是科学计数，拆开尾数与指数数位。',
+        rows: [{ name: 'tick', type: 'number', desc: '正数；否则抛 RangeError。' }],
       },
       {
-        part: 'formatPercentChange(value, digits) 与 toneOf(value, digits)',
-        note: '涨跌幅的写法与方向；方向按显示的位数舍入后判，文字与颜色不会一个说涨一个说平。',
+        part: 'formatPercentChange(value, digits) / toneOf(value, digits)',
+        note: '都先四舍五入再定符号与方向。',
+        rows: [{ name: 'digits', type: 'number', default: '2 / 8', desc: '小数位。' }],
+      },
+      {
+        part: 'formatQuantity / formatCount / formatCompact / compactParts / AUTO_SIZE',
+        note: '数量的缩写（K / M / B）与千分位；单位 base 是币量、usd 带 $。',
         rows: [],
       },
     ],
     composition:
-      'formatPrice · formatQuantity · formatCount · compactParts · formatCompact · formatPercentChange · toneOf',
+      'formatPrice\n  decimalsOfTick\nformatPercentChange\ntoneOf\nformatQuantity\n  formatCount\nformatCompact\n  compactParts',
     keys: [],
   },
 ]

@@ -1,23 +1,35 @@
 # Button
 
-按钮：一个动作一个按钮，有默认、主要、危险、幽灵、图标、链接六种。
+30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。
 
 ## Provide
 
-按钮上的字（或带 aria-label 的图标）和点击处理；要当链接用时 asChild 包一个 a。
+### Button
 
-## Use
+其余属性透传给原生 button；type 默认 button，放进表单不会误提交。
 
-主要按钮每个区域最多一个，放在最该做的那个动作上；删除、平仓这类动作用危险；工具条里的小动作用图标或幽灵。
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `variant` | `'default' \| 'primary' \| 'danger' \| 'ghost' \| 'icon' \| 'link'` | `'default'` | primary 是实心浅色主按钮；danger 字色走危险色；icon 是 28 见方无边的图标钮。 |
+| `size` | `'default' \| 'sm' \| 'icon'` | `'default'` | default 30 高；sm 26 高圆角 8；icon 28 见方。 |
+| `asChild` | `boolean` | `false` | 渲染成子元素自己（链接、菜单触发器），不套一层 button。 |
 
-## States
+### buttonVariants
 
-- 默认：4% 白底 8% 白边，悬停提亮，按下缩到 0.97。
-- 禁用：45% 不透明度，不响应指针。
-- 焦点：键盘 Tab 到时画 focus-ring 的外框。
+返回类名的函数，给不是 button 的元素画成按钮（包着文件输入的 label 之类）。
 
-## Don't
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `variant` | `同 Button` | — | 同上。 |
+| `size` | `同 Button` | — | 同上。 |
 
-- 不要在一个区域放两个主要按钮。
-- 图标按钮必须带 aria-label。
-- 不要用颜色以外没有字的危险按钮。
+## Composition
+
+```
+Button
+```
+
+## Keyboard
+
+- `Tab`：聚焦，焦点环 2px
+- `Enter / Space`：触发点击

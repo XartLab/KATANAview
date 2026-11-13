@@ -71,8 +71,8 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 `registry.json` 是 shadcn registry 的清单（shadcn 4.22.2 的 schema），由 `scripts/registry-json.mjs` 从源码生成，不手写；每个源文件一项，`registryDependencies` 与 npm 依赖从 import 里扫出来。
 `pnpm --filter @katanaview/ui registry:build` 先生成清单，再 `shadcn build` 出到 `packages/ui/r/`（在 `.gitignore` 里，发版时生成）。
 
-- **type 的分法：** `primitives/` 的件是 `registry:ui`；`lib/` 与 `quant/format/` 是 `registry:lib`；`katana/`、`patterns/` 与 `quant/` 的件是 `registry:component`；`style`（token、Tailwind 主题、动效与各件的皮肤，`theme/` 下的 CSS 全带上）是 `registry:style`。
-- **命名：** `@katana/<文件名>`（`button`、`multi-select`、`price-text`）。每层的文件名要唯一，生成时查。
+- **type 的分法：** `primitives/` 的件是 `registry:ui`；`lib/` 与 `quant/format/` 是 `registry:lib`；`patterns/` 与 `quant/` 的件是 `registry:component`；`style`（token、Tailwind 主题、动效，共六个 CSS）是 `registry:style`。
+- **命名：** `@katana/<文件名>`（`button`、`multi-select`、`change-text`）。每层的文件名要唯一，生成时查。
 - **落点：** 每个文件装到 `src/katana/ui/<层>/<文件>`，保持包内的相对结构，所以件之间的相对 import 与 `theme.css` 里 `@source` 的相对路径在别的项目里原样有效。
 
 别的项目的 `components.json` 加命名空间注册表（仓库是私有的，`Authorization` 头读环境变量 `GITHUB_TOKEN`；`r/` 要放在这个项目能访问的地址，下面的地址是占位，换成实际托管处）：
@@ -91,7 +91,7 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 装法（项目要用 Tailwind v4）：
 
 ```
-npx shadcn add @katana/style @katana/button @katana/price-text
+npx shadcn add @katana/style @katana/button @katana/change-text
 ```
 
 然后在入口样式里先引 `katana/ui/tokens/tokens.css`、最后引 `katana/ui/ui.css`（次序见上面「应用怎么用」）。换皮只覆盖哪些变量见 [theming.md](docs/theming.md)。
@@ -106,7 +106,7 @@ npx shadcn add @katana/style @katana/button @katana/price-text
 `design-system/` 是 design-pipeline（0.15.0-beta.1）格式的设计系统包，**由脚本从代码生成，不手写**：`pnpm --filter @katanaview/ui ds:build`。
 `tokens.json` 来自 `design/tokens.json`（只带实装了的 Console 与 Graphite，补 `contrast`；对不上比例的 token 保留原值，比值写在它的 usage 里），
 `README.md` 来自手写的 `ds/guidelines.md`，`components/bundle.css` 是 `tokens.css` 加 Tailwind 编出的 `ui.css`，
-每个件的 `README.md` 与 `preview.html` 来自 `ds/specs.tsx`（说明加 `react-dom/server` 渲染的静态预览）。加了件要在 `ds/specs.tsx` 加一条（单测会查出口里有没有漏的）。
+每个件的 `README.md` 与 `preview.html` 读文档站的页数据（`gallery/registry.ts` 的 `PAGES`：说明、属性、组成、键盘；预览是 `gallery/demos.tsx` 经 `react-dom/server` 渲染的静态 HTML，预览里摆件的版面类在 `gallery/preview.css`），经 `ds/render.tsx` 生成，不另写一份。页就是件：加一页（含自有件、量化件）设计系统包就多一个件，注册表的 item 说明也读同一页；每页的 `cardHeight` 是预览卡的高度（生成后在卡里量）。
 门禁是 `pnpm lint:ds`，用法见 [测试](../../docs/contributing/testing.md)。
 
 ## 测试

@@ -5,5 +5,5 @@
     "verbatimModuleSyntax": true
   },
   "include": ["src", "gallery", "ds"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "ds/**/*.test.ts", "ds/**/*.test.tsx", "gallery/**/*.test.tsx"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "gallery/**/*.test.tsx", "ds/**/*.test.ts", "ds/**/*.test.tsx"]
 }

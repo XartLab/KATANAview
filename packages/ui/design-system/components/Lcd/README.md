@@ -1,21 +1,22 @@
 # Lcd
 
-LCD 读数窗：标签用点阵字，数字用 LCD 字；涨、跌、强调、警告四种数字色，没有数据写「—」。
+点阵小标签在上、LCD 数字在中、一行灰色小字在下的读数窗；没有数据显示「—」。
 
 ## Provide
 
-label 与 value（字符串，已经格式化好；null 表示没有数据）；tone、note、inline、fill 可选。
+### Lcd
 
-## Use
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `label` | `string` | — | 点阵小标签。 |
+| `value` | `string \| null` | — | 读数；没有数据传 null，显示「—」。 |
+| `tone` | `'neutral' \| 'up' \| 'down' \| 'accent' \| 'warn'` | `'neutral'` | 数值颜色：中性、涨、跌、当前关注（橙）、警告（琥珀）。 |
+| `note` | `string` | — | 数字下面一行 10px 小字（单位、口径）；不放第二个数值。 |
+| `inline` | `boolean` | — | 标签与数字排成一行。 |
+| `fill` | `boolean` | — | 撑满所在的格子（KPI 行里每格一个）；默认按内容收缩。 |
 
-工具条与面板头里的关键读数：最新价、盈亏、回撤。
+## Composition
 
-## States
-
-- neutral 默认；up、down 跟涨跌色；accent 橙；warn 琥珀。
-- value 为 null：灰色的「—」。
-
-## Don't
-
-- 不要把整张表塞进 Lcd：它是单个读数。
-- 没有数据不要传 0。
+```
+Lcd
+```

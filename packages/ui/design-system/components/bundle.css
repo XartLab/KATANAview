@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 生成文件（pnpm --filter @katanaview/ui ds:build）：src/tokens/tokens.css、Tailwind 编出的 src/ui.css，以及两段补充（见各段的注释）。预览与产品共用这一份。 */
+/* 生成文件（pnpm --filter @katanaview/ui ds:build）：src/tokens/tokens.css、Tailwind 编出的 src/ui.css、预览的版面类（gallery/preview.css），以及两段补充（见各段的注释）。预览与产品共用这一份。 */
 /* Generated from design/tokens.json + packages/ui/src/tokens/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */
 :root {
   --bg-000: #0b0b09;
@@ -82,6 +82,20 @@
   --glass-edge: var(--line-100);
   --glass-highlight: rgba(255,255,255,0);
   --group-bg: rgba(255,255,255,0);
+  --alpha-white-1: rgba(255, 255, 255, 0.024);
+  --alpha-white-2: rgba(255, 255, 255, 0.03);
+  --alpha-white-3: rgba(255, 255, 255, 0.04);
+  --alpha-white-4: rgba(255, 255, 255, 0.05);
+  --alpha-white-5: rgba(255, 255, 255, 0.06);
+  --alpha-white-6: rgba(255, 255, 255, 0.07);
+  --alpha-white-7: rgba(255, 255, 255, 0.08);
+  --alpha-white-8: rgba(255, 255, 255, 0.09);
+  --alpha-white-9: rgba(255, 255, 255, 0.1);
+  --alpha-white-10: rgba(255, 255, 255, 0.12);
+  --alpha-white-11: rgba(255, 255, 255, 0.18);
+  --alpha-white-12: rgba(255, 255, 255, 0.22);
+  --alpha-white-13: rgba(255, 255, 255, 0.25);
+  --alpha-white-14: rgba(255, 255, 255, 0.3);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -784,6 +798,30 @@
   }
 }
 
+.border-alpha-white-5 {
+  border-color: var(--alpha-white-5);
+}
+
+.border-alpha-white-6 {
+  border-color: var(--alpha-white-6);
+}
+
+.border-alpha-white-7 {
+  border-color: var(--alpha-white-7);
+}
+
+.border-alpha-white-8 {
+  border-color: var(--alpha-white-8);
+}
+
+.border-alpha-white-9 {
+  border-color: var(--alpha-white-9);
+}
+
+.border-alpha-white-10 {
+  border-color: var(--alpha-white-10);
+}
+
 .border-line {
   border-color: var(--line-100);
 }
@@ -800,72 +838,36 @@
   border-color: var(--ds-c-2xn4aw);
 }
 
-.border-white\/6 {
-  border-color: var(--ds-c-192esqq);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/6 {
-    border-color: var(--ds-c-14gludy);
-  }
-}
-
-.border-white\/7 {
-  border-color: var(--ds-c-192esq7);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/7 {
-    border-color: var(--ds-c-17ujmk7);
-  }
-}
-
-.border-white\/8 {
-  border-color: var(--ds-c-192esq9);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/8 {
-    border-color: var(--ds-c-1b8heqg);
-  }
-}
-
-.border-white\/9 {
-  border-color: var(--ds-c-192esqc);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/9 {
-    border-color: var(--ds-c-1emf6wp);
-  }
-}
-
-.border-white\/10 {
-  border-color: var(--ds-c-192esri);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/10 {
-    border-color: var(--ds-c-1798sch);
-  }
-}
-
-.border-white\/12 {
-  border-color: var(--ds-c-192esrn);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .border-white\/12 {
-    border-color: var(--ds-c-1e14coz);
-  }
-}
-
 .bg-\(--seg-on-bg\) {
   background-color: var(--seg-on-bg);
 }
 
 .bg-\(--signal-orange\) {
   background-color: var(--signal-orange);
+}
+
+.bg-alpha-white-1 {
+  background-color: var(--alpha-white-1);
+}
+
+.bg-alpha-white-3 {
+  background-color: var(--alpha-white-3);
+}
+
+.bg-alpha-white-4 {
+  background-color: var(--alpha-white-4);
+}
+
+.bg-alpha-white-5 {
+  background-color: var(--alpha-white-5);
+}
+
+.bg-alpha-white-6 {
+  background-color: var(--alpha-white-6);
+}
+
+.bg-alpha-white-10 {
+  background-color: var(--alpha-white-10);
 }
 
 .bg-black\/45 {
@@ -900,66 +902,6 @@
 
 .bg-transparent {
   background-color: var(--ds-c-2xn4aw);
-}
-
-.bg-white\/4 {
-  background-color: var(--ds-c-192esql);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/4 {
-    background-color: var(--ds-c-xoqa1g);
-  }
-}
-
-.bg-white\/5 {
-  background-color: var(--ds-c-192esqo);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/5 {
-    background-color: var(--ds-c-112o27p);
-  }
-}
-
-.bg-white\/6 {
-  background-color: var(--ds-c-192esqq);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/6 {
-    background-color: var(--ds-c-14gludy);
-  }
-}
-
-.bg-white\/7 {
-  background-color: var(--ds-c-192esq7);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/7 {
-    background-color: var(--ds-c-17ujmk7);
-  }
-}
-
-.bg-white\/12 {
-  background-color: var(--ds-c-192esrn);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/12 {
-    background-color: var(--ds-c-1e14coz);
-  }
-}
-
-.bg-white\/\[0\.024\] {
-  background-color: var(--ds-c-192espe);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .bg-white\/\[0\.024\] {
-    background-color: var(--ds-c-1h8bldg);
-  }
 }
 
 .bg-\[repeating-linear-gradient\(90deg\,var\(--signal-orange\)_0_3px\,transparent_3px_5px\)\] {
@@ -1219,16 +1161,10 @@
   text-decoration-line: underline;
 }
 
-.decoration-white\/25 {
-  text-decoration-color: var(--ds-c-192essw);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .decoration-white\/25 {
-    -webkit-text-decoration-color: var(--ds-c-twoezr);
-    -webkit-text-decoration-color: var(--ds-c-twoezr);
-    text-decoration-color: var(--ds-c-twoezr);
-  }
+.decoration-alpha-white-13 {
+  -webkit-text-decoration-color: var(--alpha-white-13);
+  -webkit-text-decoration-color: var(--alpha-white-13);
+  text-decoration-color: var(--alpha-white-13);
 }
 
 .underline-offset-\[3px\] {
@@ -1260,8 +1196,8 @@
   box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 
-.shadow-\[inset_0_0_0_1px_rgba\(255\,255\,255\,0\.1\)\] {
-  --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, #ffffff1a);
+.shadow-\[inset_0_0_0_1px_var\(--alpha-white-9\)\] {
+  --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--alpha-white-9));
   box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 
@@ -1386,14 +1322,8 @@
 }
 
 @media (hover: hover) {
-  :is(:where(.group):hover :is(:where(.group):enabled .group-enabled\:group-hover\:bg-white\/18)) {
-    background-color: var(--ds-c-192essj);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    :is(:where(.group):hover :is(:where(.group):enabled .group-enabled\:group-hover\:bg-white\/18)) {
-      background-color: var(--ds-c-1ycr1qh);
-    }
+  :is(:where(.group):hover :is(:where(.group):enabled .group-enabled\:group-hover\:bg-alpha-white-11)) {
+    background-color: var(--alpha-white-11);
   }
 }
 
@@ -1475,32 +1405,20 @@
     }
   }
 
+  .not-disabled\:hover\:bg-alpha-white-4:not(:disabled):hover {
+    background-color: var(--alpha-white-4);
+  }
+
+  .not-disabled\:hover\:bg-alpha-white-6:not(:disabled):hover {
+    background-color: var(--alpha-white-6);
+  }
+
   .not-disabled\:hover\:bg-transparent:not(:disabled):hover {
     background-color: var(--ds-c-2xn4aw);
   }
 
   .not-disabled\:hover\:bg-white:not(:disabled):hover {
     background-color: var(--color-white);
-  }
-
-  .not-disabled\:hover\:bg-white\/5:not(:disabled):hover {
-    background-color: var(--ds-c-192esqo);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .not-disabled\:hover\:bg-white\/5:not(:disabled):hover {
-      background-color: var(--ds-c-112o27p);
-    }
-  }
-
-  .not-disabled\:hover\:bg-white\/7:not(:disabled):hover {
-    background-color: var(--ds-c-192esq7);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .not-disabled\:hover\:bg-white\/7:not(:disabled):hover {
-      background-color: var(--ds-c-17ujmk7);
-    }
   }
 
   .not-disabled\:hover\:text-danger:not(:disabled):hover {
@@ -1516,24 +1434,12 @@
   }
 }
 
-.focus\:border-white\/22:focus {
-  border-color: var(--ds-c-192ess7);
+.focus\:border-alpha-white-12:focus {
+  border-color: var(--alpha-white-12);
 }
 
-@supports (color: color-mix(in lab, red, red)) {
-  .focus\:border-white\/22:focus {
-    border-color: var(--ds-c-jqv2h0);
-  }
-}
-
-.focus-visible\:bg-white\/5:focus-visible {
-  background-color: var(--ds-c-192esqo);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .focus-visible\:bg-white\/5:focus-visible {
-    background-color: var(--ds-c-112o27p);
-  }
+.focus-visible\:bg-alpha-white-4:focus-visible {
+  background-color: var(--alpha-white-4);
 }
 
 .focus-visible\:outline-2:focus-visible {
@@ -1578,32 +1484,20 @@
   }
 }
 
+.not-disabled\:active\:bg-alpha-white-4:not(:disabled):active {
+  background-color: var(--alpha-white-4);
+}
+
+.not-disabled\:active\:bg-alpha-white-9:not(:disabled):active {
+  background-color: var(--alpha-white-9);
+}
+
 .not-disabled\:active\:bg-ink-2:not(:disabled):active {
   background-color: var(--ink-200);
 }
 
 .not-disabled\:active\:bg-transparent:not(:disabled):active {
   background-color: var(--ds-c-2xn4aw);
-}
-
-.not-disabled\:active\:bg-white\/5:not(:disabled):active {
-  background-color: var(--ds-c-192esqo);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .not-disabled\:active\:bg-white\/5:not(:disabled):active {
-    background-color: var(--ds-c-112o27p);
-  }
-}
-
-.not-disabled\:active\:bg-white\/10:not(:disabled):active {
-  background-color: var(--ds-c-192esri);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .not-disabled\:active\:bg-white\/10:not(:disabled):active {
-    background-color: var(--ds-c-1798sch);
-  }
 }
 
 @media (hover: hover) {
@@ -1668,14 +1562,8 @@
   opacity: .6;
 }
 
-.data-\[highlighted\]\:bg-white\/4[data-highlighted] {
-  background-color: var(--ds-c-192esql);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .data-\[highlighted\]\:bg-white\/4[data-highlighted] {
-    background-color: var(--ds-c-xoqa1g);
-  }
+.data-\[highlighted\]\:bg-alpha-white-3[data-highlighted] {
+  background-color: var(--alpha-white-3);
 }
 
 .data-\[highlighted\]\:text-ink[data-highlighted] {
@@ -1719,18 +1607,12 @@
   }
 }
 
+.data-\[state\=checked\]\:bg-alpha-white-8[data-state="checked"] {
+  background-color: var(--alpha-white-8);
+}
+
 .data-\[state\=checked\]\:bg-surface-0[data-state="checked"] {
   background-color: var(--bg-000);
-}
-
-.data-\[state\=checked\]\:bg-white\/9[data-state="checked"] {
-  background-color: var(--ds-c-192esqc);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .data-\[state\=checked\]\:bg-white\/9[data-state="checked"] {
-    background-color: var(--ds-c-1emf6wp);
-  }
 }
 
 .data-\[state\=checked\]\:font-medium[data-state="checked"] {
@@ -1771,14 +1653,8 @@
   }
 }
 
-.data-\[state\=open\]\:bg-white\/7[data-state="open"] {
-  background-color: var(--ds-c-192esq7);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .data-\[state\=open\]\:bg-white\/7[data-state="open"] {
-    background-color: var(--ds-c-17ujmk7);
-  }
+.data-\[state\=open\]\:bg-alpha-white-6[data-state="open"] {
+  background-color: var(--alpha-white-6);
 }
 
 .data-\[state\=open\]\:text-ink[data-state="open"] {
@@ -1786,25 +1662,13 @@
 }
 
 @media (hover: hover) {
-  .hover\:data-\[state\=unchecked\]\:bg-white\/5:hover[data-state="unchecked"] {
-    background-color: var(--ds-c-192esqo);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .hover\:data-\[state\=unchecked\]\:bg-white\/5:hover[data-state="unchecked"] {
-      background-color: var(--ds-c-112o27p);
-    }
+  .hover\:data-\[state\=unchecked\]\:bg-alpha-white-4:hover[data-state="unchecked"] {
+    background-color: var(--alpha-white-4);
   }
 }
 
-.data-\[highlighted\]\:data-\[state\=unchecked\]\:bg-white\/5[data-highlighted][data-state="unchecked"] {
-  background-color: var(--ds-c-192esqo);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .data-\[highlighted\]\:data-\[state\=unchecked\]\:bg-white\/5[data-highlighted][data-state="unchecked"] {
-    background-color: var(--ds-c-112o27p);
-  }
+.data-\[highlighted\]\:data-\[state\=unchecked\]\:bg-alpha-white-4[data-highlighted][data-state="unchecked"] {
+  background-color: var(--alpha-white-4);
 }
 
 .data-\[tone\=down\]\:text-\(--pnl-down\)[data-tone="down"] {
@@ -1928,7 +1792,7 @@
 }
 
 :where(.k-dlg-head) {
-  border-bottom: 1px solid var(--ds-c-192esqq);
+  border-bottom: 1px solid var(--alpha-white-5);
   flex: 0 0 50px;
   align-items: center;
   gap: 12px;
@@ -1966,7 +1830,7 @@
 }
 
 :where(.k-dlg-foot) {
-  border-top: 1px solid var(--ds-c-192esqq);
+  border-top: 1px solid var(--alpha-white-5);
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
@@ -2292,12 +2156,12 @@
 }
 
 .k-kbd {
+  background: var(--alpha-white-5);
+  border: 1px solid var(--alpha-white-10);
   min-width: 20px;
   height: 20px;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
-  background: var(--ds-c-192esqq);
-  border: 1px solid var(--ds-c-192esrn);
   border-radius: 4px;
   justify-content: center;
   align-items: center;
@@ -2435,11 +2299,11 @@
 }
 
 .k-num {
+  background: var(--alpha-white-2);
+  border: 1px solid var(--alpha-white-10);
   border-radius: var(--radius-control);
   cursor: ew-resize;
   touch-action: pan-y;
-  background: var(--ds-c-192espg);
-  border: 1px solid var(--ds-c-192esrn);
   align-items: stretch;
   height: 30px;
   transition: border-color .12s, background-color .12s;
@@ -2448,19 +2312,19 @@
 }
 
 .k-num:hover {
-  background: var(--ds-c-192esqo);
+  background: var(--alpha-white-4);
 }
 
 .k-num:focus-within {
+  border-color: var(--alpha-white-12);
   cursor: text;
-  border-color: var(--ds-c-192ess7);
 }
 
 .k-num.scrubbing {
+  border-color: var(--alpha-white-14);
+  background: var(--alpha-white-6);
   -webkit-user-select: none;
   user-select: none;
-  background: var(--ds-c-192esq7);
-  border-color: var(--ds-c-192esuc);
 }
 
 .k-num.dis {
@@ -2469,7 +2333,7 @@
 }
 
 .k-num.dis:hover {
-  background: var(--ds-c-192espg);
+  background: var(--alpha-white-2);
 }
 
 .k-num.err {
@@ -2507,12 +2371,12 @@
 }
 
 .k-num button {
+  border: 0;
+  border-left: 1px solid var(--alpha-white-9);
   width: 30px;
   color: var(--ink-300);
   cursor: pointer;
   background: none;
-  border: 0;
-  border-left: 1px solid var(--ds-c-192esri);
   flex: none;
   justify-content: center;
   align-items: center;
@@ -2522,8 +2386,8 @@
 }
 
 .k-num button:hover:not(:disabled) {
+  background: var(--alpha-white-5);
   color: var(--ink-100);
-  background: var(--ds-c-192esqq);
 }
 
 .k-num button:disabled {
@@ -2556,13 +2420,13 @@
 }
 
 .k-dt-input {
+  background: var(--alpha-white-3);
+  border: 1px solid var(--alpha-white-7);
   height: 30px;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  background: var(--ds-c-192esql);
-  border: 1px solid var(--ds-c-192esq9);
   border-radius: 6px;
   align-items: center;
   padding: 0 8px;
@@ -2571,7 +2435,7 @@
 }
 
 .k-dt-input[data-focus-within] {
-  border-color: var(--ds-c-192ess7);
+  border-color: var(--alpha-white-12);
 }
 
 .k-dt-input[data-invalid] {
@@ -2627,8 +2491,8 @@
 }
 
 .k-dt-pick:hover, .k-dt-pick[aria-expanded="true"] {
+  background: var(--alpha-white-5);
   color: var(--ink-100);
-  background: var(--ds-c-192esqq);
 }
 
 .k-pop.k-dt-pop {
@@ -2665,8 +2529,8 @@
 }
 
 .k-cal-nav[data-hovered] {
+  background: var(--alpha-white-5);
   color: var(--ink-100);
-  background: var(--ds-c-192esqq);
 }
 
 .k-cal-grid {
@@ -2701,7 +2565,7 @@
 }
 
 .k-cal-cell[data-hovered]:not([data-disabled]) {
-  background: var(--ds-c-192esqq);
+  background: var(--alpha-white-5);
 }
 
 .k-cal-cell[data-focus-visible] {
@@ -3033,43 +2897,74 @@
   initial-value: 1;
 }
 
+/* 页上预览里摆件用的几个小版面类（行、格、小标、说明）：文档站（gallery.css 引入）与设计系统包的预览（ds-build.mjs 并进 bundle.css）共用，只用 token。 */
+.gal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.gal-cap {
+  flex: none;
+  width: 84px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+}
+.gal-cell {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+}
+.gal-cell > small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.gal-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-data) var(--font-sans);
+  color: var(--ink-200);
+}
+.gal-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.5;
+}
+.gal-wide {
+  width: 100%;
+  max-width: 480px;
+}
+.gal-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 220px;
+}
+.gal-ctx {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 56px;
+  border: 1px dashed var(--ink-400);
+  border-radius: 8px;
+  color: var(--ink-200);
+  user-select: none;
+}
+
 /* 组件里白色、黑色的透明度层：ui.css 的类里原来是裸色值，这里提成变量（值不变），换主题时从这里改。 */
 :root {
   --ds-c-1o9zdt: color-mix(in srgb,var(--signal-red) 30%,transparent);
   --ds-c-2xn4aw: #0000;
-  --ds-c-192esqq: #ffffff0f;
-  --ds-c-14gludy: color-mix(in oklab, var(--color-white) 6%, transparent);
-  --ds-c-192esq7: #ffffff12;
-  --ds-c-17ujmk7: color-mix(in oklab, var(--color-white) 7%, transparent);
-  --ds-c-192esq9: #ffffff14;
-  --ds-c-1b8heqg: color-mix(in oklab, var(--color-white) 8%, transparent);
-  --ds-c-192esqc: #ffffff17;
-  --ds-c-1emf6wp: color-mix(in oklab, var(--color-white) 9%, transparent);
-  --ds-c-192esri: #ffffff1a;
-  --ds-c-1798sch: color-mix(in oklab, var(--color-white) 10%, transparent);
-  --ds-c-192esrn: #ffffff1f;
-  --ds-c-1e14coz: color-mix(in oklab, var(--color-white) 12%, transparent);
   --ds-c-3udv02: #00000073;
   --ds-c-12ixrfp: color-mix(in oklab, var(--color-black) 45%, transparent);
-  --ds-c-192esql: #ffffff0a;
-  --ds-c-xoqa1g: color-mix(in oklab, var(--color-white) 4%, transparent);
-  --ds-c-192esqo: #ffffff0d;
-  --ds-c-112o27p: color-mix(in oklab, var(--color-white) 5%, transparent);
-  --ds-c-192espe: #ffffff06;
-  --ds-c-1h8bldg: color-mix(in oklab, var(--color-white) 2.4%, transparent);
-  --ds-c-192essw: #ffffff40;
-  --ds-c-twoezr: color-mix(in oklab, var(--color-white) 25%, transparent);
-  --ds-c-192essj: #ffffff2e;
-  --ds-c-1ycr1qh: color-mix(in oklab, var(--color-white) 18%, transparent);
   --ds-c-1fmpdzv: color-mix(in srgb,var(--signal-orange) 85%,white);
   --ds-c-1igqc0m: color-mix(in srgb,var(--signal-red) 8%,transparent);
-  --ds-c-192ess7: #ffffff38;
-  --ds-c-jqv2h0: color-mix(in oklab, var(--color-white) 22%, transparent);
   --ds-c-y1ywmb: color-mix(in srgb,var(--signal-red) 14%,transparent);
   --ds-c-muqw4p: color-mix(in srgb,var(--signal-orange) 20%,var(--bg-000));
   --ds-c-2xn4cb: #000c;
-  --ds-c-192espg: #ffffff08;
-  --ds-c-192esuc: #ffffff4d;
   --ds-c-d84amz: #ff5a5a8c;
   --ds-c-1ijpx6x: color-mix(in srgb, var(--signal-orange) 28%, transparent);
   --ds-c-yj0hg8: #000;

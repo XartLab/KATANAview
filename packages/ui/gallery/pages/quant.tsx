@@ -1,98 +1,75 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  AUTO_SIZE,
-  ChangeText,
-  PnlText,
-  compactParts,
-  formatCompact,
-  formatCount,
-  formatPercentChange,
-  formatPrice,
-  formatQuantity,
-} from '../../src/quant'
+import { ChangeText, PnlText, formatCompact, formatPercentChange, formatPrice, formatQuantity } from '../../src/quant'
 import { Cell, Row } from './parts'
 
-// 量化层（@katanaview/ui/quant）的演示：涨跌色跟根上的 data-updown，方向不只靠颜色。数值都是演示用的示例，不是行情。
+// 量化层（@katanaview/ui/quant，#1862）的演示。数值都是示例，不是行情。根元素设 data-updown="cn" 时涨跌色互换（红涨绿跌）。
 
 export function ChangeTextDemo() {
   return (
     <>
-      <Row name="涨 · 跌 · 平">
-        <ChangeText data-testid="quant-up" value={1.234} />
-        <ChangeText data-testid="quant-down" value={-0.5} />
-        <ChangeText data-testid="quant-flat" value={0} />
+      <Row name="涨跌幅">
+        <Cell name="涨">
+          <ChangeText data-testid="quant-up" value={1.234} />
+        </Cell>
+        <Cell name="跌">
+          <ChangeText data-testid="quant-down" value={-0.5} />
+        </Cell>
+        <Cell name="平">
+          <ChangeText data-testid="quant-flat" value={0} />
+        </Cell>
       </Row>
       <Row name="带箭头">
-        <ChangeText data-testid="quant-arrow-up" value={3.2} arrow />
-        <ChangeText data-testid="quant-arrow-down" value={-1.1} arrow />
+        <Cell name="涨">
+          <ChangeText data-testid="quant-arrow-up" value={3.2} arrow />
+        </Cell>
+        <Cell name="跌">
+          <ChangeText data-testid="quant-arrow-down" value={-1.1} arrow />
+        </Cell>
       </Row>
-      <p className="gal-note">
-        根元素设 data-updown=&quot;cn&quot; 时涨跌色互换（红涨绿跌）；文字自带符号，可选再加箭头。
-      </p>
     </>
   )
 }
 
 export function PnlTextDemo() {
   return (
-    <>
-      <Row name="盈 · 亏 · 零">
+    <Row name="盈亏">
+      <Cell name="盈">
         <PnlText data-testid="quant-pnl-up" value="12.5">
           +12.5 USDT
         </PnlText>
+      </Cell>
+      <Cell name="亏">
         <PnlText data-testid="quant-pnl-down" value="-3">
           {'−3 USDT'}
         </PnlText>
-        <PnlText data-testid="quant-pnl-flat" value="0">
-          0 USDT
-        </PnlText>
-      </Row>
-      <Row name="带箭头">
-        <PnlText value="8" arrow>
-          +8.00
-        </PnlText>
-        <PnlText value="-8" arrow>
-          {'−8.00'}
-        </PnlText>
-      </Row>
-    </>
+      </Cell>
+    </Row>
   )
 }
 
-export function FormatDemo() {
+export function QuantFormatDemo() {
   return (
     <>
-      <Row name="价格">
-        <Cell name="A 股 tick 0.01">
+      <Row name="价格（按 tick）">
+        <Cell name="A 股 0.01">
           <span data-testid="quant-price-ashare">{formatPrice(1688, { tick: 0.01 })}</span>
         </Cell>
-        <Cell name="期货 tick 0.25">
+        <Cell name="期货 0.25">
           <span data-testid="quant-price-future">{formatPrice(4500.25, { tick: 0.25 })}</span>
         </Cell>
-        <Cell name="加密 tick 1e-8">
+        <Cell name="加密 1e-8">
           <span data-testid="quant-price-crypto">{formatPrice(0.00000123, { tick: 1e-8 })}</span>
         </Cell>
       </Row>
-      <Row name="数量">
-        <Cell name="币量缩写">
-          <span data-testid="quant-qty-base">{formatQuantity(1_234_567, 'base', AUTO_SIZE)}</span>
-        </Cell>
-        <Cell name="美元缩写">
-          <span data-testid="quant-qty-usd">{formatQuantity(865_100_000, 'usd', AUTO_SIZE)}</span>
-        </Cell>
-        <Cell name="个数">
-          <span>{formatCount(12_345, true)}</span>
-        </Cell>
-      </Row>
-      <Row name="统计大字">
-        <Cell name="compactParts">
-          <span>{`${compactParts(13_200_000_000).number}${compactParts(13_200_000_000).suffix}`}</span>
+      <Row name="涨跌幅与数量">
+        <Cell name="formatPercentChange">
+          <span>{formatPercentChange(1.234)}</span>
         </Cell>
         <Cell name="formatCompact">
-          <span>{formatCompact(865_100_000)}</span>
+          <span>{formatCompact(1_250_000)}</span>
         </Cell>
-        <Cell name="涨跌幅">
-          <span>{formatPercentChange(1.234)}</span>
+        <Cell name="formatQuantity">
+          <span>{formatQuantity(1.5, 'base', { abbreviate: false, digits: 2 })}</span>
         </Cell>
       </Row>
     </>

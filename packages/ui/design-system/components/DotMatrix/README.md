@@ -1,20 +1,27 @@
 # DotMatrix
 
-点阵纹理：SVG 的 pattern，4 实 2 空的方点，点距 6；用来填面、做条形的底纹。
+4px 实、2px 空的方点，铺满一个面：本系统图表的签名，回撤面用它而不用实色。
 
 ## Provide
 
-id（pattern 的 id，页上唯一）与 color（默认顺序色 seq-300）。放进 svg 的 defs，再用 fill="url(#id)"。
+### DotMatrix
 
-## Use
+返回一个 SVG pattern，放进 <svg><defs>，用 fill="url(#id)" 引用。
 
-回撤面、点阵条、不占色的纹理。
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `id` | `string` | — | pattern 的 id；同一页面里每张图要不同。 |
+| `color` | `string` | `'var(--seq-300)'` | 点的填充色。 |
 
-## States
+### DOT_SIZE / DOT_PITCH
 
-- 默认顺序色；color 可换成任一 token。
+点的边长 4 与点距 6（像素），给要自己算对齐的图表用。
 
-## Don't
+## Composition
 
-- 不要写色值，传 var(--token)。
-- 同一页上不要重复同一个 id。
+```
+svg
+  defs
+    DotMatrix
+  rect (fill="url(#id)")
+```

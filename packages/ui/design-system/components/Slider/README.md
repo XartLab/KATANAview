@@ -1,20 +1,30 @@
 # Slider
 
-滑块：在一段数值里选一个值或一个区间，拖动跟手，松手吸附到步进。
+凹槽轨 + 点阵填充 + 发光圆把手；拖动跟手，松手 settle 弹簧吸附到步进；一个值或一段范围。
 
 ## Provide
 
-value（数组：一个值或两个端点）、min、max、step、onValueChange，每个滑钮的 thumbLabels。
+### Slider
 
-## Use
+其余属性透传给 Radix Slider.Root。只做横向，受控。
 
-数值有范围而且大概就行时用；要精确数字用 Input。
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `readonly number[]` | — | 每个把手一个值；两个值是范围。 |
+| `onValueChange` | `(value: number[]) => void` | — | 拖动时每一步都调。 |
+| `onValueCommit` | `(value: number[]) => void` | — | 松手或键盘改完一步时调，存东西放这里。 |
+| `min / max / step` | `number` | `0 / 100 / 1` | 范围与步进。 |
+| `thumbLabels` | `readonly string[]` | — | 每个把手的读屏名字（名字只放在真正的 slider 上）。 |
+| `disabled` | `boolean` | — | 灰掉，不能拖。 |
 
-## States
+## Composition
 
-- 单值、区间、禁用。
-- 键盘 ← → 走一格。
+```
+Slider
+```
 
-## Don't
+## Keyboard
 
-- 滑钮必须有 thumbLabels。
+- `← →`：走一个步进
+- `Home / End`：跳到最小、最大
+- `PageUp / PageDown`：走十个步进

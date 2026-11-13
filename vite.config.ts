@@ -146,7 +146,7 @@ export default defineConfig({
           'packages/*/bench/**',
           // 组件框架的展示页是开发者看的演示，文案是演示数据（#1838）。
           'packages/ui/gallery/**',
-          // 设计系统包的预览数据（ds/specs.tsx）同理，是给设计稿看的演示文案。
+          // 设计系统包的预览（ds/render.tsx，读文档站的页数据）同理，是给设计稿看的演示文案。
           'packages/ui/ds/**',
           '*.config.ts',
           '*.cjs',

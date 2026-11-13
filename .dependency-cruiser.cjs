@@ -116,12 +116,19 @@ module.exports = {
       to: { path: '^packages/ui/(src/(katana|patterns|quant)/|gallery/)' },
     },
     {
+      name: 'ui-katana-below-patterns',
+      severity: 'error',
+      comment: 'katana（KATANA 自有的件）只依赖 lib 与 primitives，不依赖 patterns 与 quant。',
+      from: { path: '^packages/ui/src/katana/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^packages/ui/(src/(patterns|quant)/|gallery/)' },
+    },
+    {
       name: 'ui-patterns-below-quant',
       severity: 'error',
       comment:
-        'katana 与 patterns 不依赖 quant（量化领域的件）：quant 在最上面，只依赖 lib、primitives、katana、patterns；' +
+        'patterns（数据驱动的组合件）不依赖 quant（量化领域的件）：quant 在最上面，只依赖 lib、primitives、katana、patterns；' +
         '它不依赖行情、图表包与应用（ui-standalone 已管），品种、精度、单位由调用方传最小的普通类型。',
-      from: { path: '^packages/ui/src/(katana|patterns)/', pathNot: '\\.test\\.tsx?$' },
+      from: { path: '^packages/ui/src/patterns/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^packages/ui/(src/quant/|gallery/)' },
     },
     {

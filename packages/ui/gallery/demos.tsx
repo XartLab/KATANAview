@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
-import { ChangeTextDemo, FormatDemo, PnlTextDemo } from './pages/quant'
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
+import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
 import { AccordionDemo, TabsDemo } from './pages/layout'
 import { ContextMenuDemo, DialogDemo, DropdownMenuDemo, PopoverDemo, TooltipDemo } from './pages/overlays'
 import {
@@ -44,5 +44,5 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   skeleton: SkeletonDemo,
   'change-text': ChangeTextDemo,
   'pnl-text': PnlTextDemo,
-  format: FormatDemo,
+  'quant-format': QuantFormatDemo,
 }

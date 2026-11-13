@@ -27,7 +27,7 @@ function referenced(text: string): string[] {
   return [...text.matchAll(/(?:var\(|[\w-]\()\s*(--[\w-]+)/g)].map((m) => m[1]).filter((name) => !own.has(name))
 }
 
-const files = ['primitives', 'patterns', 'lib', 'quant']
+const files = ['primitives', 'katana', 'patterns', 'lib', 'quant']
   .flatMap((dir) => walk(join(SRC, dir)))
   .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
 
@@ -44,5 +44,26 @@ describe('组件只读 tokens.css 里的变量', () => {
         .map((name) => `${file.slice(SRC.length)}：${name}`),
     )
     expect(bad).toEqual([])
+  })
+})
+
+// 白色透明度层是一把刻度（--alpha-white-1…14，design/tokens.json），件与主题样式只读它：不写 bg-white/5、border-white/8，也不写 rgba(255, 255, 255, x)。
+const RAW_WHITE_ALPHA = /-white\/(?:\d|\[)|rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/
+const themeCss = walk(join(SRC, 'theme')).filter((f) => f.endsWith('.css'))
+
+describe('白色透明度只读刻度', () => {
+  it('件与主题 CSS 里没有裸的白色透明度', () => {
+    const bad = [...files, ...themeCss]
+      .filter((file) => RAW_WHITE_ALPHA.test(readFileSync(file, 'utf8')))
+      .map((file) => file.slice(SRC.length))
+    expect(bad).toEqual([])
+  })
+
+  it('刻度 14 档都在 tokens.css 里，并接成了 Tailwind 的颜色（bg-alpha-white-N）', () => {
+    const theme = readFileSync(join(SRC, 'theme/theme.css'), 'utf8')
+    for (let step = 1; step <= 14; step++) {
+      expect(tokens.has(`--alpha-white-${step}`), `--alpha-white-${step}`).toBe(true)
+      expect(theme).toContain(`--color-alpha-white-${step}: var(--alpha-white-${step});`)
+    }
   })
 })
