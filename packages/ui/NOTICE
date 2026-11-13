@@ -31,8 +31,8 @@ are AGPL-3.0-only and are not covered by it.
    IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
    USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-2. Radix UI（https://www.radix-ui.com ，MIT）
+2. Radix UI（https://www.radix-ui.com ，MIT，Copyright (c) 2022 WorkOS，出处同 THIRD_PARTY_NOTICES.md）
    `src/primitives/` 的行为底座，是运行时依赖（`radix-ui`），代码不随本包分发，由使用者的包管理器安装；
-   它的版权声明随它自己的包走（版权行待核对）。
+   它的版权声明随它自己的包走。
    Radix UI is the behavioural base of `src/primitives/`; it is a runtime dependency installed from npm and is not
    redistributed in this package.
