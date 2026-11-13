@@ -59,6 +59,10 @@ msgstr "Watchlist"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/ticker-tape/spec.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "跑马灯：{name}"
 msgstr "Ticker tape: {name}"

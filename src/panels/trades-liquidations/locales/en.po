@@ -209,6 +209,10 @@ msgstr "Waiting"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/trades-liquidations/spec.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
 msgid "调低门槛或倍数。"
 msgstr "Lower the thresholds or the multiplier."

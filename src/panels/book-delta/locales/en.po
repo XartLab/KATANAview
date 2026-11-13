@@ -193,6 +193,10 @@ msgstr "Order book history is incomplete: requested {BUCKETS} snapshots, got {0}
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/book-delta/spec.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "这个数据源不提供订单簿历史"
 msgstr "This data source does not provide order book history"

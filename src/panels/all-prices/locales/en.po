@@ -109,6 +109,10 @@ msgid "价格：档位的下沿"
 msgstr "Price: the lower edge of the level"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+msgid "克隆面板"
+msgstr "Clone panel"
+
+#: src/panels/all-prices/AllPricesBody.tsx
 msgid "出错"
 msgstr "Faulted"
 
@@ -121,12 +125,8 @@ msgid "填写起止…"
 msgstr "Set start/end…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "复制面板"
-msgstr "Clone panel"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "导出 CSV"
-msgstr "Export CSV"
+msgid "导出 CSV…"
+msgstr "Export CSV…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "待改"
@@ -280,6 +280,7 @@ msgid "设置"
 msgstr "Settings"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+#: src/panels/all-prices/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
 

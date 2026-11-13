@@ -186,8 +186,8 @@ msgid "先联动"
 msgstr "先联动"
 
 #: src/panels/journal/trip-focus.ts
-msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
-msgstr "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
+msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
+msgstr "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -418,8 +418,8 @@ msgstr "图标"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
-msgid "在图上看"
-msgstr "在图上看"
+msgid "在图上打开"
+msgstr "在图上打开"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
