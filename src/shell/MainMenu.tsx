@@ -11,7 +11,6 @@ import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
-import { SETTINGS_PAGES } from './settings-pages'
 import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
 
@@ -59,7 +58,7 @@ export function MainMenu({
   const [managerSession, setManagerSession] = useState(0)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
   return (
     <>
       <Menu.Root modal={false}>
@@ -107,27 +106,9 @@ export function MainMenu({
               <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('alerts')}>
                 {t`提醒`}
               </Menu.Item>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
-                  {t`设置`}
-                  <SubmenuArrow />
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
-                    <Menu.Popup className="k-pop" aria-label={t`设置`}>
-                      {SETTINGS_PAGES.map((page) => (
-                        <Menu.Item
-                          key={page.id}
-                          className="k-pop-item"
-                          onClick={() => openDialog({ type: 'settings', page: page.id })}
-                        >
-                          {i18n._(page.title)}
-                        </Menu.Item>
-                      ))}
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
+              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'settings' })}>
+                {t`设置…`}
+              </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
                   {t`帮助`}

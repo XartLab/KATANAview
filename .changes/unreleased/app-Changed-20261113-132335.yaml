@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Settings panel and settings window get a vertical page rail and a footer.** The chart settings dock now lists its pages in a column on the left instead of a row with an overflow menu, and has a footer with Templates, Restore defaults (current page), Undo changes (reverts everything changed since you opened the dock) and Done. The main menu''s Settings submenu is now a single Settings… item that reopens the app settings window on the page you looked at last.'
+time: 2026-11-13T13:23:35.5500946+08:00

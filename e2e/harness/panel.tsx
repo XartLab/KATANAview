@@ -112,7 +112,7 @@ import { knownInstrument, loadDirectory, useDirectory } from '../../src/connecti
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { AlertToasts } from '../../src/shell/AlertToasts'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
+import { clampDockWidth, nextSettingsTarget, sameConfig, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
@@ -765,6 +765,8 @@ function Harness({ init }: { init: PanelInit }) {
   /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
   const [dockTarget, setDockTarget] = useState<string | null>(null)
   const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
+  /** 设置栏打开那一刻的设置与图层（store 里 settingsDock.snapshot 的对应物，「撤销本次修改」换回它）。 */
+  const [dockSnapshot, setDockSnapshot] = useState<{ settings: Settings; layers: Layer[] } | null>(null)
   const sync = useSelector(syncStore)
   const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
   const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
@@ -856,12 +858,19 @@ function Harness({ init }: { init: PanelInit }) {
   const docked = showSettings && init.id === 'harness'
   const dispatch: PanelContext['dispatch'] = (action) => {
     // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
+    if (action.type === 'settingsRevert') {
+      if (!docked || !dockSnapshot) return { ok: false, message: '设置栏没开着' }
+      setState((current) => ({ ...current, settings: dockSnapshot.settings, layers: dockSnapshot.layers }))
+      return { ok: true }
+    }
     if (action.type === 'settings' || action.type === 'settingsWidth') {
       if (!docked) return { ok: true }
       if (action.type === 'settingsWidth') setDockWidth(clampDockWidth(action.width))
       else {
         const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
-        setDockTarget((current) => nextSettingsTarget(objects, current, action))
+        const next = nextSettingsTarget(objects, dockTarget, action)
+        if (dockTarget === null && next !== null) setDockSnapshot({ settings: state.settings, layers: state.layers })
+        setDockTarget(next)
       }
       return { ok: true }
     }
@@ -949,7 +958,15 @@ function Harness({ init }: { init: PanelInit }) {
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
+    settingsDock:
+      docked && dockTarget !== null
+        ? {
+            target: dockTarget,
+            changed:
+              dockSnapshot !== null &&
+              !(sameConfig(dockSnapshot.settings, state.settings) && sameConfig(dockSnapshot.layers, state.layers)),
+          }
+        : null,
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {

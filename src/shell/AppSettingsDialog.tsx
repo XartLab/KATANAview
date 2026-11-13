@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleController } from '../workspace/store'
 import { SETTINGS_PAGES, settingsSearchable } from './settings-pages'
+import { lastSettingsPage, rememberSettingsPage } from './settings-memory'
 import { searchPages } from './settings-search'
 
-// 「菜单 › 设置」：一个大窗口，左栏分页、左栏顶上搜索（#397、#398）。结构照 macOS 系统设置（搜索框在侧栏顶上，搜的是所有页）：菜单点哪一项就直达哪一页。
-// 页登记在 settings-pages.ts；搜索按设置项的标题与说明过滤，
-// 命中的页在左栏标出，右边只留命中的项；当前页没有命中就跳到第一个有命中的页。窗口每次打开都从头来（父组件关了就卸载）。
+// 「菜单 › 设置…」：一个大窗口，左栏分页、左栏顶上搜索（#397、#398）。结构照 macOS 系统设置（搜索框在侧栏顶上，搜的是所有页）。
+// 左栏的页按钮跟面板设置栏的竖排页签栏同一套皮肤，底栏右边一个「完成」（#1832）。
+// 页登记在 settings-pages.ts；搜索按设置项的标题与说明过滤，命中的页在左栏标出，右边只留命中的项；当前页没有命中就跳到第一个有命中的页。
+// 打开时落在指定的页（initialPage），没指定就是上次看的那一页（settings-memory.ts，会话内记住，第一次是「通用」）；搜索框与命中每次从头来（父组件关了就卸载）。
 export function AppSettingsDialog({
   controller,
   initialPage,
@@ -24,13 +27,14 @@ export function AppSettingsDialog({
   onClose: () => void
 }) {
   const { t, i18n } = useLingui()
-  const [selected, setSelected] = useState(initialPage ?? '')
+  const [selected, setSelected] = useState(initialPage ?? lastSettingsPage())
   const [query, setQuery] = useState('')
   const searching = query.trim() !== ''
   const hits = searchPages(settingsSearchable(i18n), query)
   const picked = SETTINGS_PAGES.find((page) => page.id === selected) ?? SETTINGS_PAGES[0]
   const current = searching && !hits.has(picked.id) ? SETTINGS_PAGES.find((page) => hits.has(page.id)) : picked
   const visible = current ? hits.get(current.id) : undefined
+  useEffect(() => rememberSettingsPage(picked.id), [picked.id])
   return (
     <ConsoleDialog
       open
@@ -46,6 +50,7 @@ export function AppSettingsDialog({
       width={current?.wide ? 1100 : 760}
       height={current?.wide ? 680 : 540}
       className="kc-settings kc-app-settings"
+      footer={<Button onClick={onClose}>{t`完成`}</Button>}
     >
       <div className="kc-settings-body">
         <nav className="kc-settings-nav" aria-label={t`设置页`}>
@@ -62,6 +67,7 @@ export function AppSettingsDialog({
             <button
               type="button"
               key={page.id}
+              className="k-rail-item"
               aria-current={page.id === current?.id ? 'true' : undefined}
               data-hit={searching && hits.has(page.id) ? 'true' : undefined}
               onClick={() => setSelected(page.id)}

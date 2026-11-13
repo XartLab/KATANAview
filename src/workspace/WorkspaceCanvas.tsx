@@ -8,6 +8,7 @@ import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
 import { DockLayout } from '../panels/kit/DockLayout'
 import { settingsOpeners } from '../panels/kit/settings-opener'
+import { sameConfig } from '../panels/kit/settings-model'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
 import { PanelToolbar } from '../panels/kit/PanelToolbar'
@@ -219,8 +220,8 @@ function ActivePanel({
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const history = useSelector(controller.store, (state) => state.history[widget.id])
   // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
-  const dockTarget = useSelector(controller.store, (state) =>
-    state.settingsDock?.widgetId === widget.id ? state.settingsDock.target : null,
+  const dock = useSelector(controller.store, (state) =>
+    state.settingsDock?.widgetId === widget.id ? state.settingsDock : null,
   )
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
@@ -239,7 +240,7 @@ function ActivePanel({
     history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: dockTarget === null ? null : { target: dockTarget },
+    settingsDock: dock === null ? null : { target: dock.target, changed: !sameConfig(dock.snapshot, widget.config) },
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) =>

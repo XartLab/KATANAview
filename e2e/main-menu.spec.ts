@@ -30,7 +30,7 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
     '工作区',
     '我的',
     '提醒',
-    '设置',
+    '设置…',
     '帮助',
     '关于',
   ])
@@ -84,10 +84,10 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   page,
 }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '声音' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
 
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '声音' }).click()
   await expect(dialog).toBeVisible()
   const nav = dialog.getByRole('navigation', { name: '设置页' })
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('aria-current', 'true')
@@ -124,10 +124,10 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
 
 test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜「上海」点它打勾，存进偏好', async ({ page }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '时区' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
 
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }).click()
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }),
   ).toHaveAttribute('aria-current', 'true')
@@ -141,6 +141,40 @@ test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜�
   await expect(list.getByRole('option', { selected: true })).toHaveCount(1)
   // 选择存进个人偏好（跨标签页、刷新都还在）。
   await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Asia/Shanghai')
+})
+
+test('settings-last-page: 「设置…」打开设置窗，第一次停在「通用」；切到「时区」关掉再开仍在「时区」；底栏「完成」关窗', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  const nav = dialog.getByRole('navigation', { name: '设置页' })
+  await expect(nav.getByRole('button', { name: '通用' })).toHaveAttribute('aria-current', 'true')
+  // 左栏的当前页：bg-000 底、左边 2px 橙。
+  const current = await nav.getByRole('button', { name: '通用' }).evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { bg: style.backgroundColor, shadow: style.boxShadow }
+  })
+  expect(current.bg).toBe('rgb(11, 11, 9)')
+  expect(current.shadow).toContain('rgb(255, 106, 31)')
+  await nav.getByRole('button', { name: '时区' }).click()
+  await expect(nav.getByRole('button', { name: '时区' })).toHaveAttribute('aria-current', 'true')
+  await dialog.getByRole('button', { name: '完成' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await expect(
+    page
+      .getByRole('dialog', { name: '设置' })
+      .getByRole('navigation', { name: '设置页' })
+      .getByRole('button', { name: '时区' }),
+  ).toHaveAttribute('aria-current', 'true')
+  // 主菜单里不再把设置窗的页又列一遍。
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await expect(page.getByRole('menu', { name: '设置' })).toHaveCount(0)
 })
 
 test('settings-sound-toggle: 顶栏喇叭右键打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {
@@ -217,9 +251,9 @@ test('settings-replay: 设置 › 回放 有本地历史的占用与清空；没
   page,
 }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }).click()
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }),
   ).toHaveAttribute('aria-current', 'true')

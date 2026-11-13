@@ -74,8 +74,7 @@ test('连接窗口', async ({ page }) => {
 test('设置窗口', async ({ page }) => {
   await openWorkspace(page)
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: /^设置/ }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem').first().click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expectNoProblems(page, 'settings')
 })
