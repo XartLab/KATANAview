@@ -4578,32 +4578,6 @@ button.kc-object-name:hover {
   border: 1px solid var(--line-100);
   border-radius: 4px;
 }
-.kc-lt-sample table {
-  border-collapse: collapse;
-  width: 100%;
-  font: var(--text-caption) var(--font-mono);
-  line-height: 18px;
-  white-space: nowrap;
-}
-.kc-lt-sample th,
-.kc-lt-sample td {
-  padding: 2px 8px;
-  text-align: left;
-}
-.kc-lt-sample th {
-  border-bottom: 1px solid var(--line-100);
-  color: var(--ink-300);
-  font-weight: 500;
-}
-.kc-lt-sample td {
-  color: var(--ink-200);
-}
-.kc-lt-sample td.is-up {
-  color: var(--pnl-up);
-}
-.kc-lt-sample td.is-down {
-  color: var(--pnl-down);
-}
 .kc-lt-batch header {
   display: flex;
   align-items: center;
