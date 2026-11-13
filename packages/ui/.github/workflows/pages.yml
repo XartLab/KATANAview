@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MIT
+# KatanaUI 的文档站与 shadcn 注册表发布到 GitHub Pages（#1881）。
+# 这份文件放在 KATANAview 的 packages/ui/.github/ 里：GitHub 不读子目录的 .github，所以在 KATANAview 里不生效；
+# main 上 packages/ui 同步到 XartLab/KatanaUI（#1866）后它成了那个仓库的 .github/workflows/pages.yml，才开始跑。
+# 前提：KatanaUI 仓库的 Settings → Pages → Source 选 GitHub Actions。
+# 站点地址 https://xartlab.github.io/KatanaUI/，注册表 https://xartlab.github.io/KatanaUI/r/{name}.json。
+# 三个 Pages 动作的版本号待核对（写文件时读不到它们的最新发布）；Node、pnpm 的写法照 KATANAview 的 CI。
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同时只发一个；正在发的不取消，让它发完，后面的排队（Pages 官方写法）。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      # 镜像仓库没有提交锁文件：顶层依赖都写死了版本，间接依赖按当天的解析走。
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm test
+      - run: pnpm typecheck
+      # 站点在 /KatanaUI/ 下；build:site 同时出文档站与 r/（shadcn 注册表）。
+      - run: pnpm build:site
+        env:
+          SITE_BASE: /KatanaUI/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
