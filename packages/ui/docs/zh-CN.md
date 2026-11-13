@@ -113,7 +113,7 @@ pnpm --filter @katanaview/ui exec shadcn add <component>
 npx shadcn add @katana/style @katana/button @katana/change-text
 ```
 
-然后在入口样式里先引 `katana/ui/tokens/tokens.css`、最后引 `katana/ui/ui.css`（次序见上面「应用怎么用」）。换皮只覆盖哪些变量见 [theming.md](docs/theming.md)。
+然后在入口样式里先引 `katana/ui/tokens/tokens.css`、最后引 `katana/ui/ui.css`（次序见上面「应用怎么用」）。换皮只覆盖哪些变量见 [theming.md](theming.md)。
 
 ## 许可证
 
