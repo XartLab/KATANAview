@@ -34,7 +34,8 @@ const batch = (prs: number[]) =>
   mergeBatch({
     cwd: work,
     prs,
-    gate: `node ${gate}`,
+    // 门禁经 sh -c 跑：路径加单引号，Windows 的反斜杠路径才不被 sh 当转义吃掉。
+    gate: `node '${gate}'`,
     install: '',
     extract: '',
     outDir: join(root, 'out'),

@@ -68,10 +68,12 @@ describe('浏览器测试在 Node 里加载的源码不带 Lingui 宏', () => {
       '/r/c.ts': "import { t } from '@lingui/core/macro'",
       '/r/d.ts': "import { t } from '@lingui/core/macro'",
     }
+    // macroChains 用 path.resolve 拼路径：Windows 上 '/r/b' 会变成 'D:\r\b'，查假文件表前去掉盘符、统一成正斜杠。
+    const key = (path: string) => path.replaceAll('\\', '/').replace(/^[A-Za-z]:/, '')
     const chains = macroChains(
       ['/r/a.spec.ts'],
-      (path) => files[path] ?? '',
-      (path) => path in files,
+      (path) => files[key(path)] ?? '',
+      (path) => key(path) in files,
     )
     expect(chains).toHaveLength(1)
     expect(chains[0]).toMatch(/a\.spec\.ts -> .*b\.ts -> .*d\.ts -> @lingui\/core\/macro$/)
