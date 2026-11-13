@@ -17,6 +17,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  ContextMenu,
+  ContextMenuCheckboxItem,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -271,10 +282,14 @@ function Boxes() {
 function Overlays() {
   const [grid, setGrid] = useState(true)
   const [mode, setMode] = useState('normal')
+  const [ctxGrid, setCtxGrid] = useState(true)
+  // 每个菜单项的 onSelect 被调了几次：浏览器测试断言「选一次就是一次」（Radix 的 pointerup 选中加后到的 click 曾经会叫两次）。
+  const [calls, setCalls] = useState<Record<string, number>>({})
+  const called = (name: string) => () => setCalls((all) => ({ ...all, [name]: (all[name] ?? 0) + 1 }))
   return (
     <Section
       id="overlays"
-      title="Tooltip 提示 · Popover 弹层 · Dialog 对话框 · DropdownMenu 菜单"
+      title="Tooltip 提示 · Popover 弹层 · Dialog 对话框 · DropdownMenu 菜单 · ContextMenu 右键菜单"
       note="菜单：↓ 走到「更多」按 → 开二级菜单、← 关；二级菜单最多一层。"
     >
       <TooltipProvider>
@@ -328,7 +343,7 @@ function Overlays() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuLabel>看板</DropdownMenuLabel>
-              <DropdownMenuItem>
+              <DropdownMenuItem onSelect={called('添加组件')}>
                 添加组件 <DropdownMenuShortcut>A</DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuItem>编辑布局</DropdownMenuItem>
@@ -352,6 +367,33 @@ function Overlays() {
               <DropdownMenuItem variant="danger">删除看板</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <ContextMenu>
+            <ContextMenuTrigger asChild>
+              <div className="gal-ctx" data-gallery-ctx>
+                右键这里
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent aria-label="面板菜单">
+              <ContextMenuLabel>面板</ContextMenuLabel>
+              <ContextMenuItem onSelect={called('克隆面板')}>
+                克隆面板 <ContextMenuShortcut>C</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuItem disabled>已禁用的一项</ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuCheckboxItem checked={ctxGrid} onCheckedChange={setCtxGrid}>
+                显示网格
+              </ContextMenuCheckboxItem>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>更多</ContextMenuSubTrigger>
+                <ContextMenuSubContent aria-label="更多">
+                  <ContextMenuItem onSelect={called('导出为图片（右键）')}>导出为图片</ContextMenuItem>
+                  <ContextMenuItem>导出为 CSV</ContextMenuItem>
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            </ContextMenuContent>
+          </ContextMenu>
+          <output data-gallery-calls>{JSON.stringify(calls)}</output>
         </div>
       </TooltipProvider>
     </Section>

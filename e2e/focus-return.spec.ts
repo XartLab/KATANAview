@@ -160,10 +160,14 @@ test.describe('焦点环', () => {
     await page.keyboard.press('ArrowDown')
     const item = page.locator('.k-pop-item[data-highlighted]').first()
     await expect(item).toBeVisible()
-    const style = await item.evaluate((element) => {
-      const css = getComputedStyle(element)
-      return { color: css.outlineColor, width: css.outlineWidth, style: css.outlineStyle }
-    })
-    expect(style).toEqual({ color: await focusRing(page), width: '2px', style: 'solid' })
+    // Radix 的高亮项在 setTimeout 里才拿到焦点，焦点环要等它到了才画：轮询到画出来为止。
+    await expect
+      .poll(() =>
+        item.evaluate((element) => {
+          const css = getComputedStyle(element)
+          return { color: css.outlineColor, width: css.outlineWidth, style: css.outlineStyle }
+        }),
+      )
+      .toEqual({ color: await focusRing(page), width: '2px', style: 'solid' })
   })
 })

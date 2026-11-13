@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover } from '@base-ui/react/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
@@ -93,41 +93,44 @@ export function DateTimeInput({
         >
           <DateInput className="k-dt-input">{(segment) => <Segments segment={segment} />}</DateInput>
         </DateField>
-        <Popover.Root open={open} onOpenChange={setOpen}>
-          <Popover.Trigger className="k-dt-pick" aria-label={t`选${label}的日期`}>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger className="k-dt-pick" aria-label={t`选${label}的日期`}>
             <CalendarDays size={14} aria-hidden />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-              <Popover.Popup className="k-pop k-dt-pop" aria-label={t`${label}的日历`}>
-                <Calendar
-                  className="k-cal"
-                  value={day}
-                  minValue={minValue}
-                  maxValue={maxValue}
-                  autoFocus
-                  onChange={(value) => {
-                    onDate(fromCalendarDate(value))
-                    setOpen(false)
-                  }}
-                >
-                  <header className="k-cal-head">
-                    <AriaButton slot="previous" className="k-cal-nav" aria-label={t`上个月`}>
-                      <ChevronLeft size={14} aria-hidden />
-                    </AriaButton>
-                    <Heading className="k-cal-title" />
-                    <AriaButton slot="next" className="k-cal-nav" aria-label={t`下个月`}>
-                      <ChevronRight size={14} aria-hidden />
-                    </AriaButton>
-                  </header>
-                  <CalendarGrid className="k-cal-grid">
-                    {(value) => <CalendarCell date={value} className="k-cal-cell" />}
-                  </CalendarGrid>
-                </Calendar>
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+          </PopoverTrigger>
+          <PopoverContent
+            variant="menu"
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            className="k-dt-pop"
+            aria-label={t`${label}的日历`}
+          >
+            <Calendar
+              className="k-cal"
+              value={day}
+              minValue={minValue}
+              maxValue={maxValue}
+              autoFocus
+              onChange={(value) => {
+                onDate(fromCalendarDate(value))
+                setOpen(false)
+              }}
+            >
+              <header className="k-cal-head">
+                <AriaButton slot="previous" className="k-cal-nav" aria-label={t`上个月`}>
+                  <ChevronLeft size={14} aria-hidden />
+                </AriaButton>
+                <Heading className="k-cal-title" />
+                <AriaButton slot="next" className="k-cal-nav" aria-label={t`下个月`}>
+                  <ChevronRight size={14} aria-hidden />
+                </AriaButton>
+              </header>
+              <CalendarGrid className="k-cal-grid">
+                {(value) => <CalendarCell date={value} className="k-cal-cell" />}
+              </CalendarGrid>
+            </Calendar>
+          </PopoverContent>
+        </Popover>
         {onTime && (
           <TimeField
             aria-label={t`${label}的时刻`}

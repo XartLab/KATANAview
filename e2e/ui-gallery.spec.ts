@@ -35,6 +35,17 @@ const radius = (page: Page, name: string) =>
     probe.remove()
     return value
   }, name)
+/** 任何 CSS 颜色写法（rgb、oklab、color-mix 的结果）统一画到一个像素上读出 [r, g, b, a]：Tailwind 的 border-white/7 算出来是 oklab，旧 CSS 写的是 rgba，同一个颜色。 */
+const rgba = (page: Page, color: string) =>
+  page.evaluate((value) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const context = canvas.getContext('2d', { willReadFrequently: true })!
+    context.fillStyle = value
+    context.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
+    return [r, g, b, Math.round((a! / 255) * 100) / 100]
+  }, color)
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 
@@ -269,6 +280,233 @@ for (const theme of THEMES) {
       await expect(menu).toHaveCount(0)
     })
 
+    test('菜单皮肤：每个数一项项对旧皮肤（旧值取自 main 的 src/ui/ui.css，行号为 2026-11-13 的 ca7ef061）', async ({
+      page,
+    }) => {
+      await open(page, theme)
+      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      const menu = page.getByRole('menu')
+      await expect(menu).toBeVisible()
+      await settled(page)
+      const css = (target: Locator, props: string[]) =>
+        target.evaluate((element, names) => {
+          const style = getComputedStyle(element)
+          return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]))
+        }, props)
+      // 弹层：.k-pop（ui.css:453）。min-width 180（:454）· padding 6（:458）· 圆角 --radius-overlay（:461）· 底 --bg-400（:459）· 字色 --ink-200（:466）·
+      // 边框 1px 7% 白（:460）· 阴影 0 16 48 + 0 2 8（:462-464）· 字号 body 13（:467）· line-height 1（:468）。
+      const pop = await css(menu, [
+        'min-width',
+        'padding-top',
+        'padding-left',
+        'border-top-left-radius',
+        'background-color',
+        'color',
+        'border-top-width',
+        'border-top-color',
+        'box-shadow',
+        'font-size',
+        'line-height',
+      ])
+      expect(pop['min-width']).toBe('180px')
+      expect([pop['padding-top'], pop['padding-left']]).toEqual(['6px', '6px'])
+      expect(pop['border-top-left-radius']).toBe(await radius(page, '--radius-overlay'))
+      expect(pop['background-color']).toBe(await token(page, '--bg-400'))
+      expect(pop.color).toBe(await token(page, '--ink-200'))
+      expect(pop['border-top-width']).toBe('1px')
+      expect(await rgba(page, pop['border-top-color']!)).toEqual(await rgba(page, 'rgba(255, 255, 255, 0.07)'))
+      expect(pop['box-shadow']).toContain('rgba(0, 0, 0, 0.55) 0px 16px 48px 0px')
+      expect(pop['box-shadow']).toContain('rgba(0, 0, 0, 0.3) 0px 2px 8px 0px')
+      expect(pop['font-size']).toBe('13px')
+      expect(pop['line-height']).toBe('13px')
+
+      // 行：.k-pop-item（ui.css:487）。高 30（:493）· padding 0 8（:494）· 圆角 6（:495）· 间距 12（:491）· 不换行 · 指针手形 · 过渡 background-color、color 0.1s（:500-502）。
+      const row = menu.getByRole('menuitem', { name: '编辑布局' })
+      const item = await css(row, [
+        'height',
+        'padding-left',
+        'padding-top',
+        'border-top-left-radius',
+        'column-gap',
+        'white-space',
+        'cursor',
+        'display',
+        'justify-content',
+        'transition-property',
+        'transition-duration',
+        'color',
+      ])
+      expect(item.height).toBe('30px')
+      expect([item['padding-left'], item['padding-top']]).toEqual(['8px', '0px'])
+      expect(item['border-top-left-radius']).toBe('6px')
+      expect(item['column-gap']).toBe('12px')
+      expect([item['white-space'], item.cursor, item.display, item['justify-content']]).toEqual([
+        'nowrap',
+        'pointer',
+        'flex',
+        'space-between',
+      ])
+      expect(item['transition-property']).toBe('background-color, color')
+      expect(item['transition-duration']).toBe('0.1s')
+      expect(item.color).toBe(await token(page, '--ink-200'))
+
+      // 悬停：[data-highlighted]（:503）4% 白底、字色 --ink-100（:504-505）。
+      await row.hover()
+      await expect(row).toHaveAttribute('data-highlighted', '')
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      expect(await rgba(page, await bg(row))).toEqual(await rgba(page, 'rgba(255, 255, 255, 0.04)'))
+      await expect(row).toHaveCSS('color', await token(page, '--ink-100'))
+
+      // 禁用：[data-disabled]（:522）opacity .6 · 字色 --ink-300 · 手形 default（:523-526）。
+      const disabled = await css(menu.getByRole('menuitem', { name: '已禁用的一项' }), ['opacity', 'color', 'cursor'])
+      expect(disabled).toEqual({ opacity: '0.6', color: await token(page, '--ink-300'), cursor: 'default' })
+
+      // 勾选行选中：[data-checked]（:518）字色 --ink-100 · 500（:519-520）；勾选列 .k-pop-check（:562）宽 10 · 字号 caption · 色 --signal-orange（:564-566）。
+      const grid = menu.getByRole('menuitemcheckbox', { name: '显示网格' })
+      const checked = await css(grid, ['color', 'font-weight'])
+      expect(checked).toEqual({ color: await token(page, '--ink-100'), 'font-weight': '500' })
+      const check = await css(grid.locator('.k-pop-check'), ['width', 'color', 'font-size'])
+      expect(check.width).toBe('10px')
+      expect(check.color).toBe(await token(page, '--signal-orange'))
+      expect(check['font-size']).toBe('11px')
+
+      // 分隔线：.k-pop-sep（:568）高 1 · 上下外边距 4、左右 -6 · 7% 白（:569-571）。
+      const sep = await css(menu.locator('.k-pop-sep').first(), [
+        'height',
+        'margin-top',
+        'margin-left',
+        'background-color',
+      ])
+      expect({ ...sep, 'background-color': await rgba(page, sep['background-color']!) }).toEqual({
+        height: '1px',
+        'margin-top': '4px',
+        'margin-left': '-6px',
+        'background-color': await rgba(page, 'rgba(255, 255, 255, 0.07)'),
+      })
+
+      // 分组小标题：.k-pop-group（:574）padding 8 8 4 · --ink-200 · micro 10 · 大写（:575-580）。
+      const group = await css(menu.locator('.k-pop-group'), [
+        'padding-top',
+        'padding-left',
+        'padding-bottom',
+        'color',
+        'font-size',
+        'text-transform',
+      ])
+      expect(group).toEqual({
+        'padding-top': '8px',
+        'padding-left': '8px',
+        'padding-bottom': '4px',
+        color: await token(page, '--ink-200'),
+        'font-size': '10px',
+        'text-transform': 'uppercase',
+      })
+
+      // 快捷键方块：.k-kbd（:586）min 宽 20 · 高 20 · padding 0 4 · 圆角 4 · 6% 白底 · 12% 白边 · 500。
+      const kbd = await css(menu.locator('.k-kbd'), [
+        'min-width',
+        'height',
+        'padding-left',
+        'border-top-left-radius',
+        'background-color',
+        'border-top-color',
+        'font-weight',
+      ])
+      expect({
+        ...kbd,
+        'background-color': await rgba(page, kbd['background-color']!),
+        'border-top-color': await rgba(page, kbd['border-top-color']!),
+      }).toEqual({
+        'min-width': '20px',
+        height: '20px',
+        'padding-left': '4px',
+        'border-top-left-radius': '4px',
+        'background-color': await rgba(page, 'rgba(255, 255, 255, 0.06)'),
+        'border-top-color': await rgba(page, 'rgba(255, 255, 255, 0.12)'),
+        'font-weight': '500',
+      })
+
+      // 二级触发器行尾的箭头：.k-pop-more（:549）--ink-300 · 13px（:558）。
+      const arrow = menu.getByRole('menuitem', { name: '更多' }).locator('.k-pop-more')
+      expect(await css(arrow, ['color'])).toEqual({ color: await token(page, '--ink-300') })
+      const svg = (await arrow.locator('svg').boundingBox())!
+      expect([Math.round(svg.width), Math.round(svg.height)]).toEqual([13, 13])
+    })
+
+    test('菜单入场：从触发处轻升（淡入加上移的弹簧），不是从中心长出来', async ({ page }) => {
+      await open(page, theme)
+      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      const menu = page.getByRole('menu')
+      await expect(menu).toBeVisible()
+      await expect(menu).toHaveCSS('animation-name', 'kc-pop-in')
+      // 起点在触发处那一侧（Radix 的 --radix-popper-transform-origin），不是元素中心。
+      expect(await menu.evaluate((el) => getComputedStyle(el).transformOrigin)).not.toBe('50% 50%')
+      await settled(page)
+      await expect(menu).toHaveCSS('opacity', '1')
+      await expect(menu).toHaveCSS('scale', /^(none|1)$/)
+    })
+
+    test('右键菜单：右键开、行与皮肤同下拉菜单；→ 开二级、Esc 只关二级、再 Esc 关整个菜单', async ({ page }) => {
+      await open(page, theme)
+      const area = page.locator('[data-gallery-ctx]')
+      await area.click({ button: 'right' })
+      const menu = page.getByRole('menu', { name: '面板菜单' })
+      await expect(menu).toBeVisible()
+      await settled(page)
+      // 行 30 高，皮肤与下拉菜单一样（取同一份样式）。
+      const row = menu.getByRole('menuitem', { name: '克隆面板' })
+      expect(Math.round((await row.boundingBox())!.height)).toBe(30)
+      await expect(menu).toHaveCSS('padding-top', '6px')
+      expect(await menu.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('rgba(0, 0, 0, 0.55) 0px 16px 48px')
+      // 键盘：↓ 走到「更多」，→ 开二级（开在右边 2px），Esc 只关二级、焦点回到「更多」。
+      await page.keyboard.press('ArrowDown')
+      await expect(row).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(menu.getByRole('menuitemcheckbox', { name: '显示网格' })).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      const parent = menu.getByRole('menuitem', { name: '更多' })
+      await expect(parent).toBeFocused()
+      await page.keyboard.press('ArrowRight')
+      const sub = page.getByRole('menuitem', { name: '导出为图片' })
+      await expect(sub).toBeFocused()
+      await settled(page)
+      const parentBox = (await parent.boundingBox())!
+      const subMenu = page.getByRole('menu', { name: '更多' })
+      expect(Math.round((await subMenu.boundingBox())!.x - (parentBox.x + parentBox.width))).toBe(2)
+      expect(Math.abs((await sub.boundingBox())!.y - parentBox.y)).toBeLessThanOrEqual(1.5)
+      await page.keyboard.press('Escape')
+      await expect(subMenu).toHaveCount(0)
+      await expect(menu).toBeVisible()
+      await expect(parent).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(menu).toHaveCount(0)
+    })
+
+    test('菜单项的 onSelect 一次点击只叫一次（下拉、右键、二级里的项）', async ({ page }) => {
+      await open(page, theme)
+      const calls = async () => JSON.parse((await page.locator('[data-gallery-calls]').textContent()) ?? '{}')
+      // 下拉：鼠标点。Radix 在 pointerup 上选中，后到的 click 不该再叫一次。
+      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).click()
+      await page.getByRole('menuitem', { name: '添加组件' }).click()
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      expect(await calls()).toEqual({ 添加组件: 1 })
+      // 下拉：键盘 Enter。
+      await section(page, 'overlays').getByRole('button', { name: '菜单', exact: true }).focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      expect(await calls()).toEqual({ 添加组件: 2 })
+      // 右键菜单的一项、二级里的一项。
+      await page.locator('[data-gallery-ctx]').click({ button: 'right' })
+      await page.getByRole('menuitem', { name: '克隆面板' }).click()
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await page.locator('[data-gallery-ctx]').click({ button: 'right' })
+      await page.getByRole('menuitem', { name: '更多' }).hover()
+      await page.getByRole('menuitem', { name: '导出为图片' }).click()
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      expect(await calls()).toEqual({ 添加组件: 2, 克隆面板: 1, '导出为图片（右键）': 1 })
+    })
+
     test('对话框：升起、居中；Esc 关；焦点回到触发处', async ({ page }) => {
       await open(page, theme)
       const trigger = section(page, 'overlays').getByRole('button', { name: '对话框', exact: true })
@@ -290,6 +528,82 @@ for (const theme of THEMES) {
       await trigger.click()
       await page.getByRole('dialog').getByRole('button', { name: '取消' }).click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
+    })
+
+    test('对话框皮肤：逐项对旧皮肤（旧值取自 main 的 src/ui/ui.css，ca7ef061）', async ({ page }) => {
+      await open(page, theme)
+      await section(page, 'overlays').getByRole('button', { name: '对话框', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: '恢复默认布局' })
+      await expect(dialog).toBeVisible()
+      await settled(page)
+      const css = (target: Locator, props: string[]) =>
+        target.evaluate((element, names) => {
+          const style = getComputedStyle(element)
+          return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]))
+        }, props)
+      // .k-dlg（ui.css:611）：宽 min(560, 100vw-24)（:619）· 圆角 14（:624）· 底 --bg-300（:622）· 9% 白边（:623）· 阴影 0 2 4 + 0 24 70（:625-627）· 字色 --ink-100（:629）· line-height 1.45（:631）· z-index 41（:613）。
+      const box = await css(dialog, [
+        'width',
+        'border-top-left-radius',
+        'background-color',
+        'border-top-color',
+        'border-top-width',
+        'box-shadow',
+        'color',
+        'line-height',
+        'z-index',
+        'overflow',
+      ])
+      expect(box.width).toBe('560px')
+      expect(box['border-top-left-radius']).toBe('14px')
+      expect(box['background-color']).toBe(await token(page, '--bg-300'))
+      expect(await rgba(page, box['border-top-color']!)).toEqual(await rgba(page, 'rgba(255, 255, 255, 0.09)'))
+      expect(box['border-top-width']).toBe('1px')
+      expect(box['box-shadow']).toContain('rgba(0, 0, 0, 0.5) 0px 2px 4px 0px')
+      expect(box['box-shadow']).toContain('rgba(0, 0, 0, 0.45) 0px 24px 70px 0px')
+      expect(box.color).toBe(await token(page, '--ink-100'))
+      expect(box['z-index']).toBe('41')
+      expect(box.overflow).toBe('hidden')
+      // 背板 .k-dlg-backdrop（:600）：45% 黑 · z-index 40（:603-604）。
+      const backdrop = await css(page.locator('[data-slot="dialog-overlay"]'), ['background-color', 'z-index'])
+      expect(await rgba(page, backdrop['background-color']!)).toEqual(await rgba(page, 'rgba(0, 0, 0, 0.45)'))
+      expect(backdrop['z-index']).toBe('40')
+      // 标题栏 .k-dlg-head（:647）：高 50 · padding 0 12 0 16（含关闭钮留的位置：旧值右 12，新的右 48 给关闭钮绝对定位）· 下边线 6% 白（:654）。
+      const head = await css(dialog.locator('[data-slot="dialog-header"]'), [
+        'height',
+        'padding-left',
+        'column-gap',
+        'border-bottom-color',
+      ])
+      expect([head.height, head['padding-left'], head['column-gap']]).toEqual(['50px', '16px', '12px'])
+      expect(await rgba(page, head['border-bottom-color']!)).toEqual(await rgba(page, 'rgba(255, 255, 255, 0.06)'))
+      // 正文 .k-dlg-body（:672）padding 16 24 24 · gap 8；脚 .k-dlg-foot（:681）padding 12 16 · gap 8 · 右对齐 · 上边线 6% 白。
+      const body = await css(dialog.locator('[data-slot="dialog-body"]'), [
+        'padding-top',
+        'padding-left',
+        'padding-bottom',
+        'row-gap',
+      ])
+      expect(body).toEqual({
+        'padding-top': '16px',
+        'padding-left': '24px',
+        'padding-bottom': '24px',
+        'row-gap': '8px',
+      })
+      const foot = await css(dialog.locator('[data-slot="dialog-footer"]'), [
+        'padding-top',
+        'padding-left',
+        'column-gap',
+        'justify-content',
+        'border-top-color',
+      ])
+      expect({ ...foot, 'border-top-color': await rgba(page, foot['border-top-color']!) }).toEqual({
+        'padding-top': '12px',
+        'padding-left': '16px',
+        'column-gap': '8px',
+        'justify-content': 'flex-end',
+        'border-top-color': await rgba(page, 'rgba(255, 255, 255, 0.06)'),
+      })
     })
 
     test('弹层与提示：入场用我们的弹簧动画，从触发处长出来，放完是清楚的原大小', async ({ page }) => {

@@ -14,13 +14,16 @@ async function addProbes(page: Page) {
     document.getElementById('probe')?.remove()
     const probe = document.createElement('div')
     probe.id = 'probe'
-    probe.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;width:240px;padding:8px'
+    // 开着模态对话框时 Radix 给 body 设 pointer-events:none（只有对话框自己恢复），探针放在 body 下，要自己恢复才点得到。
+    probe.style.cssText =
+      'position:fixed;left:8px;bottom:8px;z-index:2147483647;width:240px;padding:8px;pointer-events:auto'
     probe.innerHTML = `
       <span class="k-led bare" id="probe-led" role="img" aria-label="探针"></span>
       <div class="kc-split-row" style="height:40px;margin-top:8px">
         <div class="kc-splitter" id="probe-splitter" tabindex="0" role="separator"><span class="kc-splitter-grip"></span></div>
       </div>`
-    document.body.append(probe)
+    // 开着模态对话框时（Radix）body 是 pointer-events:none、焦点锁在对话框里：探针放进对话框，点得到也聚焦得了。
+    ;(document.querySelector('[role="dialog"]') ?? document.body).append(probe)
   })
 }
 

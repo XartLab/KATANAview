@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover } from '@base-ui/react/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@katanaview/ui'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatDateTime } from '../time/format'
@@ -43,32 +43,35 @@ export function Cite<S extends Source>({ sources, onOpen }: { sources: readonly 
   const label = sources.map((source) => source.name).join(t({ message: '、', context: '清单分隔符' }))
   const external = sources.every((source) => source.kind === 'external')
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         className={`k-cite${external ? ' is-external' : ''}`}
         aria-label={external ? t`外部来源：${label}` : t`来源：${label}`}
       >
         <CiteMark source={first} />
         <span className="k-cite-name">{first.name}</span>
         {more > 0 && <span className="k-cite-more">{`+${more}`}</span>}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="k-pop k-cite-pop" aria-label={label}>
-            <CitePanel
-              sources={sources}
-              onOpen={
-                onOpen &&
-                ((source: S) => {
-                  setOpen(false)
-                  onOpen(source)
-                })
-              }
-            />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="k-cite-pop"
+        aria-label={label}
+      >
+        <CitePanel
+          sources={sources}
+          onOpen={
+            onOpen &&
+            ((source: S) => {
+              setOpen(false)
+              onOpen(source)
+            })
+          }
+        />
+      </PopoverContent>
+    </Popover>
   )
 }
 
