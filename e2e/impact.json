@@ -67,7 +67,8 @@
     "e2e/first-screen.spec.ts",
     "e2e/close-confirm.spec.ts",
     "e2e/panel-menu.spec.ts",
-    "e2e/my-stuff.spec.ts"
+    "e2e/my-stuff.spec.ts",
+    "e2e/workspace*.spec.ts"
   ],
   "src/i18n/**": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
   "=**/locales/*.po": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],

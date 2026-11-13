@@ -5195,6 +5195,7 @@ msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "在上面挑一条，在这里编辑它的译文。"
 
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
 msgstr "在其他窗口"
 
@@ -10847,6 +10848,7 @@ msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没�
 
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "这个工作区已在另一个窗口打开"
 msgstr "这个工作区已在另一个窗口打开"
 

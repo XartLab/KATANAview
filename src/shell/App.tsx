@@ -15,7 +15,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
@@ -70,9 +70,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
   const [quickMenu, setQuickMenu] = useState(false)
+  const quickOpener = useRef<HTMLElement | null>(null)
+  const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [managerOpen, setManagerOpen] = useState(false)
   const [managerSession, setManagerSession] = useState(0)
-  const openManager = () => {
+  // 管理窗口关上后焦点回到打开它的地方：从 . 菜单开的是按 . 前拿着焦点的控件，从主菜单开的是主菜单的按钮。
+  const managerOpener = useRef<HTMLElement | null>(null)
+  const openManager = (opener: HTMLElement | null) => {
+    managerOpener.current = opener
     setManagerSession((value) => value + 1)
     setManagerOpen(true)
   }
@@ -142,6 +147,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         )
           return
         event.preventDefault()
+        quickOpener.current = document.activeElement as HTMLElement | null
+        void controller.locks.refresh()
         setQuickMenu(true)
         return
       }
@@ -223,7 +230,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           workspaces={state.workspaces}
           archiveStatus={archiveStatus}
           onLoad={go}
-          onManage={openManager}
+          onManage={() => openManager(activeOpener())}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -370,7 +377,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               createTab()
             }}
             onLoad={go}
-            onManage={openManager}
+            onManage={() => openManager(quickOpener.current)}
+            elsewhere={elsewhere}
+            opener={quickOpener}
           />
         </nav>
         {workspace.pinned.length > 0 && (
@@ -427,17 +436,19 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           openDialog={setDialog}
         />
       </FocusReturnContext.Provider>
-      <WorkspaceManagerDialog
-        key={managerSession}
-        open={managerOpen}
-        onOpenChange={setManagerOpen}
-        controller={controller}
-        workspaceId={workspaceId}
-        workspaces={state.workspaces}
-        archiveStatus={archiveStatus}
-        onCreate={createTab}
-        onLoad={go}
-      />
+      <FocusReturnContext.Provider value={() => managerOpener.current}>
+        <WorkspaceManagerDialog
+          key={managerSession}
+          open={managerOpen}
+          onOpenChange={setManagerOpen}
+          controller={controller}
+          workspaceId={workspaceId}
+          workspaces={state.workspaces}
+          archiveStatus={archiveStatus}
+          onCreate={createTab}
+          onLoad={go}
+        />
+      </FocusReturnContext.Provider>
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <AlertToasts controller={controller} />
       <ReplayResultDialog

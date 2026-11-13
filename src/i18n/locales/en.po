@@ -5195,6 +5195,7 @@ msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "Pick an entry above to edit its translation here."
 
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
 msgstr "In another window"
 
@@ -10847,6 +10848,7 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "这个工作区已在另一个窗口打开"
 msgstr "This workspace is already open in another window"
 

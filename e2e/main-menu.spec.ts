@@ -55,6 +55,13 @@ test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切�
   await expect(first).toHaveAttribute('aria-checked', 'false')
   await expect(second).toHaveAttribute('aria-checked', 'true')
   await expect(submenu.getByRole('menuitem', { name: '工作区管理…' })).toBeVisible()
+  // 「工作区管理…」打开管理窗口（窗口由外壳挂着，主菜单与 . 快捷菜单共用，#726）。
+  await submenu.getByRole('menuitem', { name: '工作区管理…' }).click()
+  await expect(page.getByRole('dialog', { name: '工作区' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '工作区' })).toBeHidden()
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '工作区', exact: true }).click()
 
   // 每行右端的「在新窗口打开」：悬停那一行才看得见；点它开一个只看这个工作区的新窗口。
   await first.hover()

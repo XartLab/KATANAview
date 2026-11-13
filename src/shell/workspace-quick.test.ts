@@ -14,4 +14,17 @@ describe('快捷菜单的最近', () => {
     expect(recents.map((item) => item.id)).toEqual(['ws-7', 'ws-6', 'ws-5', 'ws-4', 'ws-3'])
     expect(recents.some((item) => item.id === 'ws-8')).toBe(false)
   })
+
+  it('已收藏的不再出现在最近里', () => {
+    let state = emptyWorkspaceState()
+    for (let n = 2; n <= 4; n++) state = addWorkspace(state, `ws-${n}`)
+    const workspaces = state.workspaces.map((item, index) => ({
+      ...item,
+      openedAt: 1000 + index,
+      ...(item.id === 'ws-3' ? { favorite: true as const } : {}),
+    }))
+    const ids = recentWorkspaces(workspaces, 'ws-4').map((item) => item.id)
+    expect(ids).not.toContain('ws-3')
+    expect(ids).toContain('ws-2')
+  })
 })

@@ -68,7 +68,8 @@ export function WorkspaceManagerDialog({
   const shown = workspaces
     .filter((item) => nameOf(item).toLowerCase().includes(needle))
     .sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)))
-  const selected = workspaces.find((item) => item.id === selectedId) ?? workspaces[0]
+  // 选中的行被搜索筛掉时，换成结果里的第一行；没有结果就没有选中，导出与加载置灰。
+  const selected = shown.find((item) => item.id === selectedId) ?? shown[0]
 
   const exportWorkspace = () => {
     if (!selected) return
@@ -192,11 +193,6 @@ export function WorkspaceManagerDialog({
           <span role="columnheader">{t`最近`}</span>
           <span role="columnheader">{t`状态`}</span>
         </div>
-        {shown.length === 0 && (
-          <p className="kc-manager-empty" role="status">
-            {t`没有匹配的工作区`}
-          </p>
-        )}
         {shown.map((item) => {
           const widgets = item.layout.panes.flatMap((pane) => pane.widgets)
           const used = new Set(widgets.map((widget) => widget.group))
@@ -224,7 +220,7 @@ export function WorkspaceManagerDialog({
               <span role="gridcell" className="kc-manager-name">
                 <button
                   type="button"
-                  className="kc-manager-star"
+                  className={`kc-ss-fav kc-manager-star${item.favorite ? ' is-on' : ''}`}
                   aria-pressed={Boolean(item.favorite)}
                   aria-label={t`收藏${nameOf(item)}`}
                   title={
@@ -256,6 +252,11 @@ export function WorkspaceManagerDialog({
           )
         })}
       </div>
+      {shown.length === 0 && (
+        <p className="kc-manager-empty" role="status">
+          {t`没有匹配的工作区`}
+        </p>
+      )}
     </ConsoleDialog>
   )
 }
