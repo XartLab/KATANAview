@@ -12,8 +12,7 @@
     "one-shot-read": 1
   },
   "e2e/alerts.spec.ts": {
-    "one-shot-read": 8,
-    "fixed-wait": 1
+    "one-shot-read": 8
   },
   "e2e/alice-reports.spec.ts": {
     "one-shot-read": 1
@@ -23,40 +22,30 @@
   },
   "e2e/analysis.spec.ts": {
     "brittle-locator": 1,
-    "fixed-wait": 1,
     "one-shot-read": 7
   },
   "e2e/ask-agent.spec.ts": {
-    "fixed-wait": 1,
     "one-shot-read": 2
   },
   "e2e/bar-replay.spec.ts": {
-    "fixed-wait": 4,
     "one-shot-read": 8
   },
   "e2e/bid-ask-tape.spec.ts": {
-    "fixed-wait": 1,
     "one-shot-read": 1
   },
   "e2e/binance.spec.ts": {
-    "one-shot-read": 1,
-    "fixed-wait": 1
+    "one-shot-read": 1
   },
   "e2e/canvas-summaries.spec.ts": {
-    "one-shot-read": 1,
-    "fixed-wait": 1
+    "one-shot-read": 1
   },
   "e2e/chart-adjust.spec.ts": {
     "one-shot-read": 2
-  },
-  "e2e/chart-ashare-session.spec.ts": {
-    "fixed-wait": 1
   },
   "e2e/chart-bar-progress.spec.ts": {
     "one-shot-read": 1
   },
   "e2e/chart-buttons.spec.ts": {
-    "fixed-wait": 2,
     "one-shot-read": 2
   },
   "e2e/chart-canvas.spec.ts": {
@@ -69,7 +58,6 @@
     "one-shot-read": 1
   },
   "e2e/chart-cursors.spec.ts": {
-    "fixed-wait": 1,
     "one-shot-read": 1
   },
   "e2e/chart-data-window.spec.ts": {
@@ -82,11 +70,9 @@
     "one-shot-read": 1
   },
   "e2e/chart-go-to-date.spec.ts": {
-    "one-shot-read": 2,
-    "fixed-wait": 1
+    "one-shot-read": 2
   },
   "e2e/chart-group-sync.spec.ts": {
-    "fixed-wait": 10,
     "one-shot-read": 2
   },
   "e2e/chart-hud.spec.ts": {
@@ -102,27 +88,13 @@
     "one-shot-read": 3
   },
   "e2e/chart-legend-render.spec.ts": {
-    "fixed-wait": 2,
     "one-shot-read": 1
   },
-  "e2e/chart-link-price-axis.spec.ts": {
-    "fixed-wait": 2
-  },
   "e2e/chart-navigation.spec.ts": {
-    "fixed-wait": 1,
     "one-shot-read": 2
-  },
-  "e2e/chart-pixels.ts": {
-    "fixed-wait": 1
   },
   "e2e/chart-price-scale.spec.ts": {
     "one-shot-read": 1
-  },
-  "e2e/chart-rail-expand.spec.ts": {
-    "fixed-wait": 1
-  },
-  "e2e/chart-readout-mode.spec.ts": {
-    "fixed-wait": 1
   },
   "e2e/chart-script.spec.ts": {
     "one-shot-read": 1
@@ -143,8 +115,7 @@
     "one-shot-read": 1
   },
   "e2e/chart-trading.spec.ts": {
-    "one-shot-read": 2,
-    "fixed-wait": 2
+    "one-shot-read": 2
   },
   "e2e/chart-type-interval.spec.ts": {
     "one-shot-read": 2
@@ -156,7 +127,6 @@
     "one-shot-read": 2
   },
   "e2e/connection-list.spec.ts": {
-    "fixed-wait": 2,
     "one-shot-read": 4
   },
   "e2e/connections.spec.ts": {
@@ -171,21 +141,13 @@
   "e2e/display-zone.spec.ts": {
     "one-shot-read": 2
   },
-  "e2e/dom-profile-restore.spec.ts": {
-    "fixed-wait": 1
-  },
-  "e2e/dom-trading.spec.ts": {
-    "fixed-wait": 2
-  },
   "e2e/exchange-accounts.spec.ts": {
-    "one-shot-read": 1,
-    "fixed-wait": 1
+    "one-shot-read": 1
   },
   "e2e/execution.spec.ts": {
     "one-shot-read": 9
   },
   "e2e/floating-data-window.spec.ts": {
-    "fixed-wait": 4,
     "one-shot-read": 5
   },
   "e2e/help.spec.ts": {
@@ -196,9 +158,6 @@
   },
   "e2e/journeys/j01-first-open.spec.ts": {
     "one-shot-read": 1
-  },
-  "e2e/journeys/j05-alerts.spec.ts": {
-    "fixed-wait": 1
   },
   "e2e/keyboard-narrow.spec.ts": {
     "one-shot-read": 4
@@ -219,8 +178,7 @@
     "one-shot-read": 3
   },
   "e2e/logs.spec.ts": {
-    "one-shot-read": 6,
-    "fixed-wait": 1
+    "one-shot-read": 6
   },
   "e2e/main-menu.spec.ts": {
     "one-shot-read": 1
@@ -232,14 +190,10 @@
   "e2e/network-settings.spec.ts": {
     "one-shot-read": 1
   },
-  "e2e/okx-trading-ui.spec.ts": {
-    "fixed-wait": 1
-  },
   "e2e/order-ticket.spec.ts": {
     "one-shot-read": 1
   },
   "e2e/pane-dock.spec.ts": {
-    "fixed-wait": 6,
     "one-shot-read": 1
   },
   "e2e/pending-queue.spec.ts": {
@@ -251,17 +205,11 @@
   "e2e/position-close.spec.ts": {
     "one-shot-read": 4
   },
-  "e2e/quick-search.spec.ts": {
-    "fixed-wait": 1
-  },
   "e2e/rebalance-desk.spec.ts": {
     "one-shot-read": 3
   },
   "e2e/replay-trading.spec.ts": {
     "one-shot-read": 7
-  },
-  "e2e/replay-zone.spec.ts": {
-    "fixed-wait": 1
   },
   "e2e/risk-board.spec.ts": {
     "one-shot-read": 1
@@ -270,14 +218,9 @@
     "one-shot-read": 1
   },
   "e2e/screen-reader.spec.ts": {
-    "fixed-wait": 1,
     "one-shot-read": 1
   },
-  "e2e/settings-dock-rail.spec.ts": {
-    "fixed-wait": 1
-  },
   "e2e/settings-dock.spec.ts": {
-    "fixed-wait": 1,
     "one-shot-read": 1
   },
   "e2e/sound-events.spec.ts": {
@@ -286,14 +229,10 @@
   "e2e/state-contrast.spec.ts": {
     "one-shot-read": 1
   },
-  "e2e/status-pill.spec.ts": {
-    "fixed-wait": 1
-  },
   "e2e/symbol-favorites.spec.ts": {
     "one-shot-read": 2
   },
   "e2e/tape.spec.ts": {
-    "fixed-wait": 2,
     "one-shot-read": 1
   },
   "e2e/text-spacing.spec.ts": {
@@ -301,9 +240,6 @@
   },
   "e2e/theme.spec.ts": {
     "one-shot-read": 16
-  },
-  "e2e/ticker-tape.spec.ts": {
-    "fixed-wait": 2
   },
   "e2e/tooltips.spec.ts": {
     "one-shot-read": 1
@@ -318,8 +254,7 @@
     "one-shot-read": 1
   },
   "e2e/ui-gallery.spec.ts": {
-    "one-shot-read": 11,
-    "fixed-wait": 3
+    "one-shot-read": 11
   },
   "e2e/unknown-symbol.spec.ts": {
     "one-shot-read": 1
@@ -339,8 +274,7 @@
   },
   "e2e/watchlist.spec.ts": {
     "brittle-locator": 1,
-    "one-shot-read": 3,
-    "fixed-wait": 1
+    "one-shot-read": 3
   },
   "packages/chart/e2e/api.spec.ts": {
     "one-shot-read": 7
@@ -349,7 +283,6 @@
     "one-shot-read": 6
   },
   "packages/chart/e2e/buttons.spec.ts": {
-    "fixed-wait": 16,
     "one-shot-read": 3
   },
   "packages/chart/e2e/cursors.spec.ts": {
@@ -359,11 +292,9 @@
     "one-shot-read": 1
   },
   "packages/chart/e2e/interaction.spec.ts": {
-    "fixed-wait": 19,
-    "one-shot-read": 4
+    "one-shot-read": 3
   },
   "packages/chart/e2e/visual.spec.ts": {
-    "one-shot-read": 4,
-    "fixed-wait": 1
+    "one-shot-read": 4
   }
 }
