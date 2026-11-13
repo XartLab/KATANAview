@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -9,6 +8,7 @@ import { Tooltip } from '../../ui/Tooltip'
 import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
+import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
 import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
@@ -23,11 +23,8 @@ const FALLBACK_WIDTH = 28
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  // 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。
-  const panelEntries: MenuEntry[] = [
-    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
-    { type: 'item', label: t`自定义工具条…`, onSelect: () => ctx.openSettings('toolbar') },
-  ]
+  // 面板自己的 ⋮ 菜单，跟格子标题右键是同一个（panels/panel-menu.tsx，由格子外壳算好递进来）。
+  const panelEntries = usePanelMenu()
   const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
     .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
     .map((entry) => entry.tool)
@@ -111,30 +108,12 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     )
   }
 
+  // 工具条上右键不拦：冒泡到头部，是同一个面板菜单。
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={<div ref={ref} />}
-        className="kc-toolbar"
-        role="toolbar"
-        aria-label={t`面板工具条`}
-        // 头部整条有自己的窗口菜单（重命名、克隆……）；在工具条上右键是工具条的菜单，不再往上冒。
-        onContextMenu={(event) => event.stopPropagation()}
-        onKeyDown={roving.onKeyDown}
-      >
-        {group(left, 'left')}
-        {group(right, 'right')}
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`工具条菜单`}>
-            <ContextMenu.Item className="k-pop-item" onClick={() => ctx.openSettings('toolbar')}>
-              {t`自定义工具条…`}
-            </ContextMenu.Item>
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+    <div ref={ref} className="kc-toolbar" role="toolbar" aria-label={t`面板工具条`} onKeyDown={roving.onKeyDown}>
+      {group(left, 'left')}
+      {group(right, 'right')}
+    </div>
   )
 }
 

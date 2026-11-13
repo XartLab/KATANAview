@@ -215,7 +215,7 @@ function ActivePanel({
   widget: PanelInstance
   controller: ConsoleController
   openDialog: (dialog: ShellDialog) => void
-  frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children'>
+  frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children' | 'ctx'>
 }) {
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const history = useSelector(controller.store, (state) => state.history[widget.id])
@@ -251,12 +251,11 @@ function ActivePanel({
       if (panelDialog === null) dialogOpener.current = activeOpener()
       setPanelDialog({ name, params })
     },
-    clone: frame.canClone ? frame.actions.onClone : null,
   }
   const Body = spec.Body
   return (
     <>
-      <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
+      <PaneFrame {...frame} ctx={ctx} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <Body ctx={ctx} />
