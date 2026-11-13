@@ -1422,11 +1422,7 @@ export const PAGES: readonly DocPage[] = [
         rows: [],
       },
     ],
-    states: [
-      '按下：pressed 为真时底色常亮。',
-      '禁用：不可点。',
-      '折叠：folded 的按钮收进溢出菜单。',
-    ],
+    states: ['按下：pressed 为真时底色常亮。', '禁用：不可点。', '折叠：folded 的按钮收进溢出菜单。'],
     donts: ['不要在工具条里放表单输入。', '图标按钮必须带 label。'],
     composition: 'Toolbar\n  ToolbarGroup\n    ToolSlot\n      ToolButton',
     keys: [
@@ -1459,7 +1455,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'password-input',
     group: 'forms',
-    cardHeight: 120,
     title: 'PasswordInput 密钥输入',
     summary:
       '带眼睛按钮的输入框：默认遮住，点一下显示或遮住；上下眼睑用弹簧开合，输入框不丢焦点与选区。学自 rare-ui（不要强度条）。',
@@ -1489,7 +1484,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'delete-button',
     group: 'forms',
-    cardHeight: 120,
     title: 'DeleteButton 原地确认',
     summary:
       '危险操作不弹对话框：点一下按钮在原地展开出「确认」「取消」，垃圾桶的盖子掀开。Esc、点外面、Tab 走开都是取消。学自 rare-ui。',
@@ -1517,7 +1511,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'notification-bell',
     group: 'readouts',
-    cardHeight: 120,
     title: 'NotificationBell 提醒铃',
     summary: '带未读数的铃：数变多时铃从顶端摆一下，角标弹出，数字按增减方向滚；0 时角标收起。学自 rare-ui。',
     exports: ['NotificationBell'],
@@ -1539,7 +1532,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'status-icon',
     group: 'feedback',
-    cardHeight: 120,
     title: 'StatusIcon 状态图标',
     summary:
       '提示条里的成功、失败、警告、说明、进行中：换状态时旧的缩小退出、新的弹入，对勾与叉一笔一笔画出来。学自 rare-ui 的 toast。',
@@ -1564,7 +1556,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'ai-status',
     group: 'feedback',
-    cardHeight: 120,
     title: 'AiStatus 行内 AI 状态',
     summary:
       '一行：随状态变的小图标加状态文字（进行中带流光），可带细节与耗时。换状态时图标缩放着换、文字上下滑着换、整行宽度弹簧伸缩。学自 rare-ui。',
@@ -1591,7 +1582,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'matrix-orb',
     group: 'readouts',
-    cardHeight: 120,
     title: 'MatrixOrb 点阵状态球',
     summary:
       '一盘方点排成圆：待命慢呼吸，聆听同心波跟音量走，思考几个热点绕着转。点阵签名件的动态版，用来表达 Agent 在做什么。学自 rare-ui。',
@@ -1625,7 +1615,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'step-player',
     group: 'readouts',
-    cardHeight: 120,
     title: 'StepPlayer 分步进度条',
     summary:
       '左边一个播放 / 暂停 / 重放钮，右边一排圆点：当前一步撑成长条、里面的填充随时间走，走完去下一步。可循环，可点圆点跳步。学自 rare-ui。',
@@ -1666,7 +1655,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'theme-selector',
     group: 'forms',
-    cardHeight: 120,
     title: 'ThemeSelector 主题选择',
     summary:
       '每个主题一张缩略预览（迷你控制台），选中的那张加一圈环，环在选项之间用弹簧滑过去。缩略颜色由调用方传，所以能同时预览别的主题。学自 rare-ui。',
@@ -1698,7 +1686,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'code-block',
     group: 'readouts',
-    cardHeight: 120,
     title: 'CodeBlock 代码块',
     summary:
       '带文件名头、行号、一键复制的代码块；配色由一个强调色混出来（关键字取强调色，字符串、数字、函数是它与正文色的不同比例，注释灰），两个主题自动跟着换。词法切分是自己写的，不加依赖。学自 rare-ui。',
@@ -1734,7 +1721,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'web-search',
     group: 'feedback',
-    cardHeight: 120,
     title: 'WebSearch 检索来源',
     summary:
       '联网检索的来源：一枚药丸（带进度环的地球、状态文字、叠起来的来源小标）点开是一排来源卡片；WebSearchCitation 是回答正文里的行内引用，悬停或键盘聚焦弹出预览。不存也不开 URL，来源小标是站名首字母。学自 rare-ui。',
@@ -1785,7 +1771,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'task-list',
     group: 'forms',
-    cardHeight: 120,
     title: 'TaskList 任务清单',
     summary:
       '点一行打勾：圆圈填上强调色、对勾一笔画出来、文字被一道线划掉，划完这一行沉到底部，其余行弹簧补位；再点取消，回到原位。学自 rare-ui。',
@@ -1815,7 +1800,6 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'duration-picker',
     group: 'forms',
-    cardHeight: 120,
     title: 'DurationPicker 时长选择',
     summary:
       '平时是连成一整条的药丸「2 时 30 分」加笔钮；点笔钮三段用弹簧分开、内侧圆角长出来，数字变成可输入的框，笔变对勾；点对勾确认。输入超上限夹住并抖一下。学自 rare-ui。',

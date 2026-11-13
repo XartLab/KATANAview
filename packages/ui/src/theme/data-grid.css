@@ -138,11 +138,11 @@
   cursor: pointer;
 }
 .k-grid-row.is-interactive:hover {
-  --dt-tint: var(--alpha-white-3);
+  --dt-tint: var(--alpha-white-2_5);
   background: var(--dt-tint);
 }
 .k-grid-row.is-selected {
-  --dt-tint: var(--alpha-white-7);
+  --dt-tint: var(--alpha-white-6_5);
   background: var(--dt-tint);
 }
 .k-grid-row.is-opened {
