@@ -11,7 +11,7 @@ import { focusRingInset } from '../lib/focus'
 // multiline：给 textarea 用，高度由 rows、min-height 与调用方的类定；竖向内边距为 0 是改前的样子（调用方各自按需要加）。
 const inputVariants = cva(
   [
-    'k-text-body box-border w-full rounded-[6px] border border-white/8 bg-white/4 text-ink tabular-nums',
+    'k-text-body box-border w-full py-0 rounded-[6px] border border-white/8 bg-white/4 text-ink tabular-nums',
     'transition-[border-color] duration-[120ms] placeholder:text-ink-3 focus:border-white/22',
     'disabled:cursor-not-allowed disabled:opacity-45',
     focusRingInset,
@@ -20,9 +20,9 @@ const inputVariants = cva(
     variants: {
       size: {
         default: 'h-[30px] px-2',
-        sm: 'h-[26px] px-1.5 text-[length:var(--text-data-size)]',
+        sm: 'h-[26px] px-1.5 [font-size:var(--text-data-size)]',
       },
-      multiline: { true: 'h-auto px-2 py-0', false: '' },
+      multiline: { true: 'h-auto px-2', false: '' },
     },
     defaultVariants: { size: 'default', multiline: false },
   },

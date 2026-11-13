@@ -81,6 +81,7 @@ const COLUMNS = [
   ['name', '名称'],
   ['value', '值'],
   ['line', '线形图'],
+  ['volume', 'Volume'],
 ] as const
 
 function Buttons() {

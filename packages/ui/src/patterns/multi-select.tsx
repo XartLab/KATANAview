@@ -8,7 +8,7 @@ import { SelectArrow, selectItemClass, selectTriggerVariants } from '../primitiv
 // 列表项前面留一列勾（没选的也占位，文字才对得齐），点一项只切这一项、列表不收。
 // 读屏与测试按 ARIA 的多选下拉认它：触发器 combobox（aria-expanded），弹层 listbox（aria-multiselectable），每项 option（aria-selected）。
 // Radix 没有多选的 Select，所以列表项的键盘自己管：触发器 Enter / Space / ↓ 开；开时焦点落在第一个已选项（没有就第一项）；
-// ↑ ↓ 在项之间走（首尾相接），Home / End 跳首尾，Space / Enter 切换，Esc 收（Radix 的 Popover 管焦点圈住与归还）。
+// ↑ ↓ 在项之间走（首尾相接），Home / End 跳首尾，打字跳到以它开头的项，Space / Enter 切换，Esc 收（Radix 的 Popover 管焦点圈住与归还）。
 // 文案（separator、empty、label）都由调用方传，包里不写中文。
 export function MultiSelect({
   values,
@@ -45,7 +45,23 @@ export function MultiSelect({
         .map(([other]) => other)
         .filter((other) => (other === key ? !values.includes(key) : values.includes(other))),
     )
+  // 打字跳项（typeahead）：连着打的字拼成前缀，焦点跳到第一个以它开头的项；停 500ms 重来。
+  const typed = useRef({ text: '', at: 0 })
+  const jump = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return false
+    const now = Date.now()
+    typed.current = {
+      text: (now - typed.current.at > 500 ? '' : typed.current.text) + event.key.toLowerCase(),
+      at: now,
+    }
+    const hit = rows().find((row) =>
+      row.lastElementChild?.textContent?.trim().toLowerCase().startsWith(typed.current.text),
+    )
+    hit?.focus()
+    return true
+  }
   const move = (event: KeyboardEvent<HTMLElement>) => {
+    if (jump(event)) return
     const all = rows()
     const at = all.indexOf(document.activeElement as HTMLElement)
     const target =
@@ -92,7 +108,7 @@ export function MultiSelect({
           ;(all.find((row) => row.getAttribute('aria-selected') === 'true') ?? all[0])?.focus()
         }}
         className={cn(
-          'w-auto min-w-[var(--radix-popover-trigger-width)] rounded-[7px] border-white/9 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.4)]',
+          'w-auto min-w-[var(--radix-popover-trigger-width)] max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-16px))] overflow-auto rounded-[7px] border-white/9 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.4)]',
           contentClassName,
         )}
       >

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useRef } from 'react'
 import {
   cn,
   Select as SelectRoot,
@@ -34,10 +35,19 @@ export function Select({
   /** 灰着、打不开（原因由调用方写在旁边）。 */
   disabled?: boolean
 }) {
+  // 打开时的值：选中的就是它才补报。鼠标选新项时 Radix 在 pointerup 上已经上报，随后的 click 落在项上，此时 value 已是新值，不能拿 value 比（会报两次）。
+  const openedWith = useRef<string | null>(null)
   return (
     // 再选当前这一项也上报（改前的 Base UI 如此，区间条靠它「再点一次回到那一段」）：Radix 只在值变了才触发 onValueChange，所以选项上补一份。
     // Radix 的「没选」是空串（value 给 undefined 会变成非受控）。
-    <SelectRoot value={value ?? ''} disabled={disabled} onValueChange={onValue}>
+    <SelectRoot
+      value={value ?? ''}
+      disabled={disabled}
+      onValueChange={onValue}
+      onOpenChange={(open) => {
+        if (open) openedWith.current = value
+      }}
+    >
       <SelectTrigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
         {/* 触发器上的字直接写：Radix 靠选项挂载后搬过来，服务端渲染和选项还没挂上时是空的。 */}
         <SelectValue placeholder={placeholder}>{options.find(([id]) => id === value)?.[1]}</SelectValue>
@@ -48,8 +58,10 @@ export function Select({
             key={id}
             value={id}
             className="k-sel-opt"
-            onClick={() => id === value && onValue(id)}
-            onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && id === value && onValue(id)}
+            onClick={() => id === openedWith.current && onValue(id)}
+            onKeyDown={(event) =>
+              (event.key === 'Enter' || event.key === ' ') && id === openedWith.current && onValue(id)
+            }
             leading={
               swatches?.[id] ? (
                 <span

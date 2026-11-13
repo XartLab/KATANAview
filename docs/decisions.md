@@ -1758,3 +1758,4 @@
 
 - 主会话定：底座 Radix（`radix-ui`），样子不变（按钮、图标按钮、输入、下拉、分段、多选、提示照改前的皮肤），滑块照组件卡 Controls；`src/ui/<件>.tsx` 留作适配层，`.k-btn` `.k-in` `.k-sel` `.k-seg` `.k-sl` `.k-tip` 只留作钩子类，皮肤规则从 `ui.css` 整块删掉。
 - 实现者定的（用户未逐条确认）：约 22 个文件直接拿皮肤类名当样式用（原生 `<button class="k-btn">`、`<input class="k-in">`、`vega` 的提示等），无法「调用方不动」，改用适配层导出的 `buttonClass` `iconButtonClass` `inputClass` `selectClass` 和包里的 `tooltipContentClass`；分段用 Radix ToggleGroup 的 `type="multiple"`（保住 `aria-pressed`），单选语义由 `onValueChange` 保证；多选弹层照改前的样子（行前一列 ✓），语义保持 combobox / listbox（multiselectable）/ option（aria-selected），因为现有浏览器测试按这些角色找，所以没有改成勾选方块；危险按钮的色跟主题的 `--signal-red`（Graphite 是 `#ff4d70`），改前写死 `rgba(255,90,90,…)`；提示的焦点出现只认键盘（Radix 默认任何聚焦都开，菜单关闭后还焦点会冒出来）。
+- 独立审后补的（同日）：图标按钮按下不缩放、不换底色（改前没有按下态）；下拉的「重选同一项」补报只在列表打开时的值等于被点项时才发，避免鼠标选中新项时报两次；多选弹层恢复最大高与滚动，并支持打字跳项；输入的 `sm` 只改字号（用任意属性 `[font-size:…]`，用 `text-[…]` 会让 `cn` 把 `k-text-body` 整体丢掉）。

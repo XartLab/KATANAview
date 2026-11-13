@@ -57,6 +57,9 @@ function Slider({
 
   const stepped = ((value[0] ?? min) - min) / (max - min || 1)
   const fraction = hand ? hand.fraction : stepped
+  const at = value.map((v) => (v - min) / (max - min || 1))
+  const low = Math.min(...at)
+  const high = Math.max(...at)
   return (
     <SliderPrimitive.Root
       ref={root}
@@ -106,9 +109,14 @@ function Slider({
             style={{ width: `calc(${fraction} * (100% - ${THUMB}px) + ${THUMB / 2}px)` }}
           />
         ) : (
-          <SliderPrimitive.Range
+          // 多把手：填充从最小那个把手的中心到最大那个的中心（Radix 的 Range 按百分比摆，两端对不到把手中心，差最多 7px）。
+          <span
             data-slot="slider-fill"
             className="absolute inset-y-0 bg-[repeating-linear-gradient(90deg,var(--signal-orange)_0_3px,transparent_3px_5px)]"
+            style={{
+              left: `calc(${low} * (100% - ${THUMB}px) + ${THUMB / 2}px)`,
+              width: `calc(${high - low} * (100% - ${THUMB}px))`,
+            }}
           />
         )}
       </SliderPrimitive.Track>
