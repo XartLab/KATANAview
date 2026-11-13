@@ -71,7 +71,7 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
-.kc-tool[data-popup-open] {
+.kc-tool[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.08);
   color: var(--ink-100);
 }
@@ -191,7 +191,7 @@
   flex-direction: column;
   width: 216px;
   min-width: 0;
-  max-height: min(var(--available-height, 100dvh), 480px);
+  max-height: min(var(--radix-popper-available-height, 100dvh), 480px);
   padding: 0;
   overflow: hidden;
 }
@@ -627,7 +627,7 @@
     color 0.1s;
 }
 .kc-dock-object.is-menu:hover,
-.kc-dock-object.is-menu[data-popup-open] {
+.kc-dock-object.is-menu[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.08);
   color: var(--ink-100);
 }
@@ -1028,6 +1028,8 @@
 }
 .kc-tm-check {
   width: 12px;
+  color: var(--signal-orange);
+  font-size: var(--text-caption-size);
 }
 .kc-tm-actions {
   display: flex;
@@ -1161,7 +1163,7 @@
     color 0.12s;
 }
 .kc-rail-tool:hover,
-.kc-rail-tool[data-popup-open] {
+.kc-rail-tool[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
@@ -1221,11 +1223,6 @@
 .kc-rail-restore svg.lucide {
   width: 10px;
   height: 10px;
-}
-.k-pop-label svg.lucide {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-300);
 }
 .kc-chart-main {
   display: grid;
@@ -1388,7 +1385,7 @@
   cursor: pointer;
 }
 .kc-legend-interval:hover,
-.kc-legend-interval[data-popup-open] {
+.kc-legend-interval[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
@@ -1663,7 +1660,7 @@
 }
 /* 颜色面板（ColorPanel，编辑条、设置窗、右键菜单共用）：色块 17 × 17、步距 23，行与行之间第 2 行（基色）前空一格，
    尺寸与排法照 OpenTrader 的颜色面板（取自 28b5ede），颜色、边框、焦点环用我们的 token。 */
-.kc-cp-pop {
+.k-pop.kc-cp-pop {
   padding: 12px;
 }
 .kc-cp {
@@ -1936,12 +1933,14 @@
 
 /* 指标库：照 OpenMarket 浮层搜索（idv2）。遮罩 72%；工具小条 · 58 高搜索卡 圆角 16 · 来源胶囊 · 分类小标签 · 内容卡 圆角 16；
    行 50 高 · 圆角 8，悬停 / 键盘当前行出现「+ 添加」。KATANA 的部分：图上 LED、常用组合卡的点阵编号与数据需求灯 */
-.kc-ib-backdrop {
+.k-dlg-backdrop.kc-ib-backdrop {
   background: rgba(0, 0, 0, 0.72);
 }
 .kc-ib {
+  /* 入场动效的起点（包的 kc-bare-in 读这几个变量，theme/motion.css） */
+  --k-in-scale: 0.98;
+  --k-in-y: -6px;
   position: fixed;
-  z-index: 41;
   top: 10vh;
   left: 50%;
   translate: -50% 0;
@@ -1952,14 +1951,6 @@
   width: min(640px, calc(100vw - 24px));
   max-height: 84dvh;
   outline: 0;
-  transition:
-    transform var(--dur-gentle) var(--ease-gentle),
-    opacity 120ms linear;
-}
-.kc-ib[data-starting-style],
-.kc-ib[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.98) translateY(-6px);
 }
 .kc-ib-tools {
   display: flex;
@@ -4998,7 +4989,7 @@ button.kc-object-name:hover {
 .kc-glyph-tab:hover {
   color: var(--ink-100);
 }
-.kc-glyph-tab[data-active] {
+.kc-glyph-tab[data-state='active'] {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
 }

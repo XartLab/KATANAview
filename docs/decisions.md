@@ -1759,3 +1759,14 @@
 - 主会话定：底座 Radix（`radix-ui`），样子不变（按钮、图标按钮、输入、下拉、分段、多选、提示照改前的皮肤），滑块照组件卡 Controls；`src/ui/<件>.tsx` 留作适配层，`.k-btn` `.k-in` `.k-sel` `.k-seg` `.k-sl` `.k-tip` 只留作钩子类，皮肤规则从 `ui.css` 整块删掉。
 - 实现者定的（用户未逐条确认）：约 22 个文件直接拿皮肤类名当样式用（原生 `<button class="k-btn">`、`<input class="k-in">`、`vega` 的提示等），无法「调用方不动」，改用适配层导出的 `buttonClass` `iconButtonClass` `inputClass` `selectClass` 和包里的 `tooltipContentClass`；分段用 Radix ToggleGroup 的 `type="multiple"`（保住 `aria-pressed`），单选语义由 `onValueChange` 保证；多选弹层照改前的样子（行前一列 ✓），语义保持 combobox / listbox（multiselectable）/ option（aria-selected），因为现有浏览器测试按这些角色找，所以没有改成勾选方块；危险按钮的色跟主题的 `--signal-red`（Graphite 是 `#ff4d70`），改前写死 `rgba(255,90,90,…)`；提示的焦点出现只认键盘（Radix 默认任何聚焦都开，菜单关闭后还焦点会冒出来）。
 - 独立审后补的（同日）：图标按钮按下不缩放、不换底色（改前没有按下态）；下拉的「重选同一项」补报只在列表打开时的值等于被点项时才发，避免鼠标选中新项时报两次；多选弹层恢复最大高与滚动，并支持打字跳项；输入的 `sm` 只改字号（用任意属性 `[font-size:…]`，用 `text-[…]` 会让 `cn` 把 `k-text-body` 整体丢掉）。
+
+## 2026-11-13 · 菜单、右键菜单、弹层、对话框换成 @katanaview/ui，删掉 @base-ui/react（#1797）
+
+- 主会话定：底座 Radix；`DropdownMenu`、`ContextMenu`、`Popover`、`Dialog` 都从 `@katanaview/ui` 引；二级菜单的规矩（#1832：最多两层、开在右边 2px、alignOffset -7、悬停 100ms 开）和箭头内建在包里，`src/ui/submenu.ts` 与 `SubmenuArrow.tsx` 删除；样子不变（行 30 高、`.k-pop*` 的数、对话框 560 宽），入场动画保留。
+- 实现者定的（用户未逐条确认）：
+  - Toast 没在实现决定里：`@base-ui/react` 的 Toast 没有 Radix 的对应件（Radix Toast 的叠放与暂停规则不同），`AlertToasts` 自己管条目表（新的在上、入场带 `data-starting-style`、收起带 `data-ending-style`、过渡放完才摘），时长、条数、暂停仍走原来的 `toast-queue.ts`。
+  - Tabs 的 `bare` 变体：`MyStuff`、`FontIconPicker` 的页签有自己的皮肤，包里的 Tabs 加 `bare`（不带包的皮肤，只留 Radix 的行为与 `data-state`）。
+  - Radix 没有悬停打开：包里补 `useHoverOpen`（数据：开 100ms、收 0，沿用各处原来的值），悬停打开的菜单收起时把焦点还给打开前的元素（Radix 的下拉菜单没有 `onOpenAutoFocus`）。
+  - 二级菜单里按 Esc 只关这一级（#1832 的规矩）：Radix 的 SubContent 在 Esc 上关整串菜单，没有选项改；包里把 Esc 改成发一个 ArrowLeft，走 Radix 自己的「← 关闭并回到父项」路径。
+  - Radix 按菜单种类分上下文（`DropdownMenu.Item` 放进 `ContextMenu.Content` 会报错），共用的数据驱动渲染（`MenuEntries`、面板目录）用 `useMenuParts()` 按当前菜单种类取对应的零件。
+  - 改了的行为（用户会碰到）：行尾的固定钮也在方向键顺序里（第一项 → 它的固定钮 → 下一项）；二级菜单靠 Radix 的安全三角（300ms）不误收，从一项斜着移向二级时那 300ms 里旁边的项不收二级（Base UI 是离开即收）；空格子「选择一个面板」菜单不再是「只平移、不翻转」的定位（Radix 没有这个选项），改成它默认的翻转加平移；勾选列对读屏隐藏（状态由 aria-checked 报）；没有触发器的模态对话框关闭后，焦点回到打开前拿着焦点的元素（包里补，Radix 只还给 DialogTrigger）。
