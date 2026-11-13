@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { animate } from 'motion/react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { gentle } from '../styles/motion'
+import type { WorkspaceLayout } from './model'
+
+// 松手后各格子的位置过渡（#1840）：FLIP（First, Last, Invert, Play）。落下去之前先量一遍每格的位置，
+// 布局换完、浏览器画出来之前（layout effect）再量一遍，把每格从旧位置「倒回去」，再用 gentle 弹簧放开。
+// 切出来的新格子没有旧位置，借它里面那个面板原来所在格子的位置出发；量不到的格子不动画。
+// 只在落下去那一次做：分隔线拖动、窗口缩放改变的位置不走这里。
+
+type Box = { left: number; top: number; width: number; height: number }
+type Snapshot = { panes: Map<string, Box>; widgets: Map<string, Box> }
+
+const boxOf = (element: Element): Box => {
+  const { left, top, width, height } = element.getBoundingClientRect()
+  return { left, top, width, height }
+}
+const activeWidgetId = (layout: WorkspaceLayout, paneId: string) => {
+  const pane = layout.panes.find((item) => item.id === paneId)
+  return pane?.widgets[pane.activeWidgetIndex]?.id
+}
+
+/** 返回 flip(move)：先量旧位置再执行 move（改布局，返回动没动成）；布局换完后这个钩子就让各格子从旧位置滑到新位置。 */
+export function usePaneFlip(
+  root: RefObject<HTMLElement | null>,
+  layout: WorkspaceLayout,
+): (move: () => boolean) => void {
+  const before = useRef<Snapshot | null>(null)
+  const layoutRef = useRef(layout)
+  useLayoutEffect(() => {
+    layoutRef.current = layout
+    const snapshot = before.current
+    const host = root.current
+    before.current = null
+    if (!snapshot || !host) return
+    for (const slot of host.querySelectorAll<HTMLElement>('[data-pane-id]')) {
+      const id = slot.dataset.paneId!
+      const widgetId = activeWidgetId(layout, id)
+      const from = snapshot.panes.get(id) ?? (widgetId ? snapshot.widgets.get(widgetId) : undefined)
+      const to = boxOf(slot)
+      if (!from || to.width <= 0 || to.height <= 0) continue
+      const dx = from.left - to.left
+      const dy = from.top - to.top
+      const sx = from.width / to.width
+      const sy = from.height / to.height
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) continue
+      slot.style.transformOrigin = '0 0'
+      void animate(slot, { x: [dx, 0], y: [dy, 0], scaleX: [sx, 1], scaleY: [sy, 1] }, gentle).then(() => {
+        slot.style.transform = ''
+        slot.style.transformOrigin = ''
+      })
+    }
+  }, [layout, root])
+  return (move) => {
+    const host = root.current
+    if (!host) {
+      move()
+      return
+    }
+    const panes = new Map<string, Box>()
+    const widgets = new Map<string, Box>()
+    for (const slot of host.querySelectorAll<HTMLElement>('[data-pane-id]')) {
+      const id = slot.dataset.paneId!
+      const box = boxOf(slot)
+      panes.set(id, box)
+      for (const widget of layoutRef.current.panes.find((pane) => pane.id === id)?.widgets ?? [])
+        widgets.set(widget.id, box)
+    }
+    before.current = { panes, widgets }
+    // 没动成（放不下、拖在原地）就不留着旧位置，免得下一次别的布局变化被当成这次的过渡。
+    if (!move()) before.current = null
+  }
+}

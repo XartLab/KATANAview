@@ -38,6 +38,7 @@ import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
+import { usePaneFlip } from './use-pane-flip'
 import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
@@ -314,6 +315,7 @@ export function WorkspaceCanvas({
   useEffect(() => () => stopDrag.current?.(), [workspace.id])
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
+  const flip = usePaneFlip(mainRef, layout)
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (visiblePaneId !== null) return
@@ -335,9 +337,11 @@ export function WorkspaceCanvas({
         paneId: pane.id,
         index,
       },
-      onDrop: (target) => {
-        controller.movePanel(widget.id, target.paneId, target.zone, { size: target.size, index: target.index })
-      },
+      onDrop: (target) =>
+        flip(
+          () =>
+            controller.movePanel(widget.id, target.paneId, target.zone, { size: target.size, index: target.index }).ok,
+        ),
     })
   }
 
