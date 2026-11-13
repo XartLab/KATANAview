@@ -2822,7 +2822,7 @@
   right: 0;
 }
 
-.k-grid-col button {
+.k-grid-col button, .k-grid-head-text {
   min-width: 0;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -2840,7 +2840,7 @@
   overflow: hidden;
 }
 
-.k-grid-col.is-end button {
+.k-grid-col.is-end button, .k-grid-col.is-end .k-grid-head-text {
   justify-content: flex-end;
 }
 
