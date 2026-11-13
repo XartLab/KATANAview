@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**One panel menu, and a smaller logo.** The ⋮ button on a panel header and a right-click on the header now open the same menu: settings, templates, toolbar, link group, rename, replace, clone, move, open in a new window or tab, and close. Right-clicking inside a panel now lists only what you pointed at, plus Settings…; clone, change-symbol, freeze and clear live in the panel menu and the toolbar. The top bar keeps just the K/ logo: the slash lights up orange on hover and the whole mark springs in when you press it.'
+time: 2026-11-13T15:01:16.1166121+08:00
