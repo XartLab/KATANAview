@@ -111,16 +111,18 @@ test('填了原因：引擎收到带原因的停止，干预记录多一行写�
   await stopWith(page, '  核对仓位 ')
   expect(fake.commands).toEqual([{ type: 'stop', reason: '核对仓位' }])
   // 表里的这一行来自引擎发回的快照：用户看得见的四列。
-  const rows = interventions(page).locator('tbody tr')
+  const rows = interventions(page)
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell') })
   await expect(rows).toHaveCount(1)
-  await expect(rows.first().locator('td')).toHaveText([/\d/, '停止', '面板', '核对仓位'])
+  await expect(rows.first().getByRole('cell')).toHaveText([/\d/, '停止', '面板', '核对仓位'])
 
   // 不填：照样能停，指令里没有 reason 键；引擎记「未填」，最近的在前。
   await stopWith(page, null)
   expect(fake.commands.at(-1)).toEqual({ type: 'stop' })
   await expect(rows).toHaveCount(2)
-  await expect(rows.first().locator('td').nth(3)).toHaveText('panel stop (未填)')
-  await expect(rows.nth(1).locator('td').nth(3)).toHaveText('核对仓位')
+  await expect(rows.first().getByRole('cell').nth(3)).toHaveText('panel stop (未填)')
+  await expect(rows.nth(1).getByRole('cell').nth(3)).toHaveText('核对仓位')
   expect(errors).toEqual([])
 })
 
@@ -134,7 +136,7 @@ test('引擎不带干预记录：表写「引擎未提供」；停了以后也�
   await stopWith(page, '收盘前减仓')
   expect(fake.commands).toEqual([{ type: 'stop', reason: '收盘前减仓' }])
   await expect(interventions(page)).toContainText('引擎未提供')
-  await expect(interventions(page).locator('tbody tr')).toHaveCount(0)
+  await expect(interventions(page).getByRole('row')).toHaveCount(0)
 })
 
 test('引擎没在运行：写「引擎没在运行」和怎么启动、给「重试」，原始报错折在「详情」里，展开才看得到', async ({
@@ -444,7 +446,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
     client_order_id: 'over-1',
     check: 'max_position',
   })
-  const rejected = page.getByRole('region', { name: '被拒的下单' }).or(page.locator('[aria-label="被拒的下单"]'))
+  const rejected = page.getByRole('table', { name: '被拒的下单' })
   await expect(rejected).toContainText('trend-btc')
   await expect(rejected).toContainText('最大仓位')
   await expect(rejected).toContainText('超过实例的最大仓位')

@@ -4,6 +4,7 @@ import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
+import { ListTable } from '../kit/ListTable'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { usePanelHost } from '../kit/host'
@@ -99,30 +100,44 @@ function PendingBatchCard({
         </Button>
       </header>
       <div className="kc-lt-sample">
-        <table>
-          <thead>
-            <tr>
-              <th>{t`品种`}</th>
-              <th>{t`方向`}</th>
-              <th>{t`数量`}</th>
-              <th>{t`价格`}</th>
-              <th>{t`手续费`}</th>
-              <th>{t`时间`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trades.slice(0, SHOWN).map((trade) => (
-              <tr key={trade.id}>
-                <td title={trade.instrument}>{instrumentCode(trade.instrument)}</td>
-                <td className={trade.side === 'buy' ? 'is-up' : 'is-down'}>{i18n._(SIDE_NAMES[trade.side])}</td>
-                <td>{formatQty(trade.qty, places(trade.instrument).qty)}</td>
-                <td>{formatPrice(trade.price, places(trade.instrument).price)}</td>
-                <td>{feeText(trade.fees)}</td>
-                <td>{formatDateTime(trade.time)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ListTable
+          label={t`待接受的成交`}
+          rows={trades.slice(0, SHOWN)}
+          rowId={(trade) => trade.id}
+          columns={[
+            {
+              id: 'instrument',
+              label: t`品种`,
+              width: 120,
+              text: (trade) => instrumentCode(trade.instrument),
+              title: (trade) => trade.instrument,
+            },
+            {
+              id: 'side',
+              label: t`方向`,
+              width: 70,
+              type: 'side',
+              value: (trade) => trade.side,
+              format: { labels: { buy: i18n._(SIDE_NAMES.buy), sell: i18n._(SIDE_NAMES.sell) } },
+            },
+            {
+              id: 'qty',
+              label: t`数量`,
+              width: 100,
+              align: 'end',
+              text: (trade) => formatQty(trade.qty, places(trade.instrument).qty),
+            },
+            {
+              id: 'price',
+              label: t`价格`,
+              width: 110,
+              align: 'end',
+              text: (trade) => formatPrice(trade.price, places(trade.instrument).price),
+            },
+            { id: 'fees', label: t`手续费`, width: 100, align: 'end', text: (trade) => feeText(trade.fees) },
+            { id: 'time', label: t`时间`, width: 150, type: 'time', value: (trade) => trade.time },
+          ]}
+        />
       </div>
       {trades.length > SHOWN && (
         <p className="kc-lt-hint">{t`还有 ${plural(trades.length - SHOWN, { other: '# 笔没列出' })}。`}</p>
