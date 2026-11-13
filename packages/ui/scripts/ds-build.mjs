@@ -4,7 +4,8 @@
 //   tokens.json          ← design/tokens.json（ds-tokens.mjs：只留 Console 与 Graphite，补 contrast，过不了线的把比值写进 usage）
 //   README.md            ← ds/guidelines.md（手写的三节规则，原样复制，去掉开头的出处注释）
 //   components/bundle.css ← src/tokens/tokens.css 加上 Tailwind 编出来的 ui.css（预览与产品共用的同一份样式）
-//   components/<Comp>/   ← ds/specs.tsx 的说明（README.md）与 react-dom/server 渲染出的静态预览（preview.html）
+//   components/<Comp>/   ← 文档站的页数据（gallery/registry.ts 的 PAGES：说明、属性、组成、键盘）与页上的预览（gallery/demos.tsx）经 ds/render.tsx 渲染出的 README.md 与静态 preview.html；
+//                          每个页一个件，自有件（katana/）与量化件（quant/）都在里面，不再另写一份
 // 格式见 design-pipeline `skill/references/design-system-package.md`（2026-11-14 读，0.15.0-beta.1）。
 // 用法：node packages/ui/scripts/ds-build.mjs            重新生成
 //       node packages/ui/scripts/ds-build.mjs --check    只比对：生成的与已提交的不一样就退出 1（pnpm lint:ds 先跑它）
@@ -45,8 +46,8 @@ async function compileUiCss() {
   return String(css.source)
 }
 
-/** 载入 ds/specs.tsx（TSX、不带扩展名的引入，交给 vite 的 SSR 载入）。 */
-async function loadSpecs() {
+/** 载入 ds/render.tsx（TSX、不带扩展名的引入，交给 vite 的 SSR 载入）。 */
+async function loadRender() {
   const server = await createServer({
     root: repo,
     configFile: false,
@@ -56,37 +57,13 @@ async function loadSpecs() {
     plugins: [react()],
   })
   try {
-    return await server.ssrLoadModule('/packages/ui/ds/specs.tsx')
+    return await server.ssrLoadModule('/packages/ui/ds/render.tsx')
   } finally {
     await server.close()
   }
 }
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
-const list = (items) => items.map((item) => `- ${item}`).join('\n')
-
-function componentReadme(spec) {
-  return `# ${spec.name}
-
-${spec.summary}
-
-## Provide
-
-${spec.provide}
-
-## Use
-
-${spec.use}
-
-## States
-
-${list(spec.states)}
-
-## Don't
-
-${list(spec.dont)}
-`
-}
 
 export async function generate() {
   const source = JSON.parse(readFileSync(join(repo, 'design/tokens.json'), 'utf8'))
@@ -97,17 +74,19 @@ export async function generate() {
   files.set('README.md', guidelines)
 
   const tokensCss = readFileSync(join(pkg, 'src/tokens/tokens.css'), 'utf8')
-  const { css: uiCss, hoisted } = hoistRawColours(await compileUiCss())
+  // 预览里摆件用的版面类（gallery/preview.css，文档站也引它）并在 ui.css 后面，一起提色值。
+  const previewCss = readFileSync(join(pkg, 'gallery/preview.css'), 'utf8').replace(/^\/\*[\s\S]*?\*\/\n/, '')
+  const { css: uiCss, hoisted } = hoistRawColours(`${await compileUiCss()}\n${previewCss}`)
   const hoistedBlock = `:root {\n${[...hoisted].map(([name, raw]) => `  ${name}: ${raw};`).join('\n')}\n}\n`
 
-  const { specs, renderPreviewBody } = await loadSpecs()
+  const { pages, folderName, cardGroup, componentReadme, renderPreviewBody } = await loadRender()
   const previews = new Map()
-  for (const spec of specs) {
-    files.set(`components/${spec.name}/README.md`, componentReadme(spec))
-    const body = renderPreviewBody(spec)
+  for (const page of pages) {
+    const name = folderName(page.id)
+    files.set(`components/${name}/README.md`, componentReadme(page))
     previews.set(
-      `components/${spec.name}/preview.html`,
-      `<!-- @dsCard group="${spec.group}" height=${spec.height} -->\n<!-- ${SPDX} -->\n${body}`,
+      `components/${name}/preview.html`,
+      `<!-- @dsCard group="${cardGroup(page)}" height=${page.cardHeight} -->\n<!-- ${SPDX} -->\n${renderPreviewBody(page)}`,
     )
   }
   previews.set(
@@ -115,7 +94,7 @@ export async function generate() {
     `<!-- @dsCard group="Cover" height=540 -->\n<!-- ${SPDX} -->\n${renderCover({ name: source.name, tagline: 'Console-style components for quant and trading UIs' })}`,
   )
 
-  const head = `/* ${SPDX} */\n/* 生成文件（pnpm --filter @katanaview/ui ds:build）：src/tokens/tokens.css、Tailwind 编出的 src/ui.css，以及两段补充（见各段的注释）。预览与产品共用这一份。 */\n`
+  const head = `/* ${SPDX} */\n/* 生成文件（pnpm --filter @katanaview/ui ds:build）：src/tokens/tokens.css、Tailwind 编出的 src/ui.css、预览的版面类（gallery/preview.css），以及两段补充（见各段的注释）。预览与产品共用这一份。 */\n`
   const base = `${head}${tokensCss}${uiCss}\n/* 组件里白色、黑色的透明度层：ui.css 的类里原来是裸色值，这里提成变量（值不变），换主题时从这里改。 */\n${hoistedBlock}`
   // 运行时才有值的变量：Radix 在打开的弹层上量好写进来，动效的 --k-in-* 由调用方覆盖。
   const known = declaredVars(base)

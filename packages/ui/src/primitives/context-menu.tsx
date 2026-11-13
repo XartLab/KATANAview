@@ -176,7 +176,7 @@ function ContextMenuSubTrigger({
   return (
     <ContextMenuPrimitive.SubTrigger
       data-slot="context-menu-sub-trigger"
-      className={cn(menuRowClass, 'data-[state=open]:bg-white/7 data-[state=open]:text-ink', className)}
+      className={cn(menuRowClass, 'data-[state=open]:bg-alpha-white-6 data-[state=open]:text-ink', className)}
       {...props}
       ref={sub?.setTrigger}
     >

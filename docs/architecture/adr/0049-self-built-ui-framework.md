@@ -11,7 +11,7 @@
 
 1. **独立成包。** `packages/ui`，名字 `@katanaview/ui`，私有，AGPL-3.0-only。不依赖应用代码，也不依赖别的 `@katanaview/*` 包（`ui-standalone`、`chart-standalone`）。
    应用只从三个出口引：`@katanaview/ui`（组件）、`@katanaview/ui/ui.css`（主题与动效）、`@katanaview/ui/motion`（弹簧参数）；另有 `@katanaview/ui/tokens.css` 给 token（`ui-only-via-entry` 守着）。
-2. **分层只往下依赖。** tokens → theme → lib → primitives → patterns → quant（`ui-lib-below-primitives`、`ui-primitives-below-patterns`、`ui-patterns-below-quant`），展示页不被 `src/` 引（`ui-src-not-gallery`）。`patterns/` 目前只有说明。2026-11-14（#1862）加最上面的 `quant/`（出口 `@katanaview/ui/quant`，纯函数另有 `@katanaview/ui/quant/format`）：量化领域的展示件与格式化，只依赖包里下层，不依赖行情、图表包与应用，品种、精度、单位由调用方传最小的普通类型；有两个及以上调用方的才进，不另开包（一个版本、一个文档站，等真有不同发布节奏再拆）。
+2. **分层只往下依赖。** tokens → theme → lib → primitives → katana → patterns → quant（`ui-lib-below-primitives`、`ui-primitives-below-patterns`、`ui-katana-below-patterns`、`ui-patterns-below-quant`；`quant/` 不依赖 `katana/`，但按引用只许放在 `patterns/` 之上，以后要用 `katana/` 的件也不用动规则），展示页不被 `src/` 引（`ui-src-not-gallery`）。`patterns/` 目前只有说明。2026-11-14（#1862）加最上面的 `quant/`（出口 `@katanaview/ui/quant`，纯函数另有 `@katanaview/ui/quant/format`）：量化领域的展示件与格式化，只依赖包里下层，不依赖行情、图表包与应用，品种、精度、单位由调用方传最小的普通类型；有两个及以上调用方的才进，不另开包（一个版本、一个文档站，等真有不同发布节奏再拆）。
 3. **行为用 Radix（`radix-ui`），起步代码用 shadcn。** 用 `shadcn add` 生成，拷进来以后归我们改：尺寸、颜色、动效按 token 与 OpenMarket 实测样式重写。起步代码文件头保留 MIT 与出处，目录进 `VENDORED`，`THIRD_PARTY_NOTICES.md` 记 shadcn/ui 与 Radix。命令行钉 4.22.2，`components.json` 在包里。
    不引整套现成组件库：换它们的皮肤比自己写还贵，行为（焦点管理、无障碍、键盘）才是该借的部分。
 4. **token 搬进包。** `design/tokens.json` 仍是源，`scripts/sync-tokens.mjs` 的输出改到 `packages/ui/src/tokens/tokens.css`；三条弹簧（snappy、gentle、settle）只在 `packages/ui/src/tokens/motion.tokens.json` 定义一次，同时生成 CSS 的 `linear()` 缓动与 motion/react 的参数。
@@ -19,7 +19,7 @@
    Tailwind 的 `outline-none` 会写 `--tw-outline-style: none` 弄坏后面的 `outline-2`，所以焦点环用 `outline-0` 打底（`lib/focus.ts`）。
 6. **动效一份。** 关键帧与 `data-state` 动效在 `theme/motion.css`，缓动与时长取 `--ease-*`、`--dur-*`；不跟 `prefers-reduced-motion`（用户 2026-10 定）。
 7. **文案不写进包。** 组件需要的文字由调用方传（如 Dialog 的 `closeLabel`），包里没有中文；展示页的演示文案可以有，lint 单独豁免。
-8. **展示页。** `packages/ui/gallery`：每个件的各个状态 × Console 与 Graphite，`/ui-gallery.html`。只有开发服务器（`scripts/ui-gallery-plugin.ts`）和 e2e 测试台（开发与打包预览）有；根目录的 `vp preview` 没有，正式构建里也没有。
+8. **文档站。** `packages/ui/gallery`：左侧目录按类分组、右侧一个组件一页（`#/<件名>`），每页有实时预览（Console，页头切 Graphite）、属性表、组成、键盘，`/ui-gallery.html`（#1860 由并排的展示页改成文档站，版式照 kobra.systems/components，2026-11-14 读）。只有开发服务器（`scripts/ui-gallery-plugin.ts`）和 e2e 测试台（开发与打包预览）有；根目录的 `vp preview` 没有，正式构建里也没有。
 9. **字号档类是 `font` 简写。** `cn` 里 `k-text-*` 盖掉它前面的字号、字重、行高、字距；档类之后写的 `leading-*`、`font-*` 是微调，不删档类，只有档类之后又写 `text-sm` 这样的字号才让档类整个让位（`lib/cn.ts`，单测守着）。
 10. **勾选照组件卡。** 14px 凹陷方框，选中后中心 6px 强调色发光方块（LED），框换暗橙边、暗橙底（`design/katana-console/project/components/Controls/README.md`）；数值沿用 #1777 之前的皮肤，颜色取 token。
 11. **开关的布局盒不变。** 外层盒 40 × 28（`--target-min`），可见轨道 34 × 18 画在里面，行高、右对齐位置、焦点环都不因迁移而变。
@@ -27,6 +27,8 @@
     - 推翻的：这九个件（button、checkbox、switch、tooltip、popover、dialog、dropdown-menu、tabs、accordion）不再是「各处手写 CSS + Base UI 行为」，改成本包的 Radix 底座 + shadcn 起步代码 + Tailwind 类，样式落在本包的 token 与主题上；外观权威从「OpenMarket 实测」换成「组件卡优先，没有卡才照 OpenMarket」，所以勾选回到组件卡的 LED 方块，而不是 OpenMarket 的勾。
     - 保留的：没有组件卡的尺寸、圆角、透明度层级、阴影仍以 OpenMarket 实测为起点（按钮 30 高、菜单行 30 高、对话框 560 宽等），只是改写成 token 与 Tailwind 类。
     - 没动的：本包还没有的件（输入框、数字框、下拉选择、分段、工具条）仍按 2026-10-26 的规矩；`AGENTS.md` 里那一句的措辞等这些件都迁完再改。
+
+13. **KATANA 自有件也进包（#1860）。** 状态灯、LCD 读数窗、点阵、滚动数字、徽标、快捷键方块、数字框、日期时间框、加载骨架从 `src/ui/` 搬进 `packages/ui/src/katana/`（不放 `primitives/`：那里按许可证检查整个是 shadcn 的 MIT 衍生，这些是我们写的 AGPL；分层上在 primitives 之上、patterns 之下），样子与行为不变，皮肤是 `theme/*.css` 里原样搬来的普通 CSS（类名 `k-*` 保留）；`src/ui/<件>.tsx` 留作适配层，补上应用的耦合（市场包的徽标、热键表、界面语言的文字），调用处不改。包里没有中文，文字由调用方传。
 
 ## 取舍
 

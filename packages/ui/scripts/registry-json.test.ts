@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { PAGES } from '../gallery/registry'
 import { buildRegistry, registryText } from './registry-json.mjs'
 
 const pkgDir = new URL('..', import.meta.url).pathname
@@ -14,11 +15,12 @@ interface Item {
   files: { path: string; target: string; type: string }[]
 }
 
-describe('shadcn 注册表清单', () => {
-  const registry = buildRegistry() as { items: Item[] }
+const registry = (await buildRegistry()) as { items: Item[] }
 
-  it('已提交的 registry.json 与源码一致（加了件没重新生成就红）', () => {
-    expect(readFileSync(`${pkgDir}registry.json`, 'utf8')).toBe(registryText())
+describe('shadcn 注册表清单', () => {
+
+  it('已提交的 registry.json 与源码一致（加了件没重新生成就红）', async () => {
+    expect(readFileSync(`${pkgDir}registry.json`, 'utf8')).toBe(await registryText())
   })
 
   it('item 名唯一，文件都在，落点不撞', () => {
@@ -51,5 +53,18 @@ describe('shadcn 注册表清单', () => {
     for (const rel of ['ui.css', 'tokens/tokens.css', 'theme/theme.css', 'theme/motion.css']) {
       expect(targets).toContain(`~/src/katana/ui/${rel}`)
     }
+  })
+
+  it('katana/ 的件都进注册表：带 JSX 的是 component，纯函数是 lib；样式入口带齐它们的 css', () => {
+    const typeOf = (name: string) => registry.items.find((i) => i.name === name)?.type
+    expect(typeOf('led')).toBe('registry:component')
+    expect(typeOf('number-field-model')).toBe('registry:lib')
+    const style = registry.items.find((i) => i.name === 'style')!
+    expect(style.files.map((f) => f.path)).toContain('src/theme/led.css')
+  })
+
+  it('说明读文档站的页数据：每页的说明就是它声明第一个出口的那个 item 的说明', () => {
+    const descriptions = new Set(registry.items.map((i) => i.description))
+    for (const page of PAGES) expect(descriptions.has(page.summary), `${page.id} 的说明没进注册表`).toBe(true)
   })
 })

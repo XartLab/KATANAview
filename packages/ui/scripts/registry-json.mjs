@@ -1,51 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 生成 packages/ui/registry.json（shadcn registry 的清单，shadcn 4.22.2 的 schema；`pnpm --filter @katanaview/ui registry:build` 先跑它再跑 `shadcn build`）。
-// 清单由脚本从源码生成，不手写：每个源文件一项（文件名短横线小写就是 item 名），registryDependencies 与 npm dependencies 从 import 扫出来，不会漏。
+// 清单由脚本从源码与文档站的页数据（gallery/registry.ts：每个 item 的说明读它的页）生成，不手写：每个源文件一项（文件名短横线小写就是 item 名），registryDependencies 与 npm dependencies 从 import 扫出来，不会漏。
 // 约定（#1862 定）：
-//   type：primitives/ → registry:ui；lib/、quant/format/ → registry:lib；patterns/、quant/ 的件 → registry:component；`style`（token、主题、动效）→ registry:style。
+//   type：primitives/ → registry:ui；lib/、quant/format/、katana/ 的纯函数 → registry:lib；patterns/、quant/、katana/ 的件 → registry:component；`style`（token、主题、动效）→ registry:style。
 //   命名：`@katana/<文件名>`；同名冲突在源码里就不许有（每层文件名唯一，单测查）。
 //   落点：每个文件的 target 保持包内的相对结构（~/src/katana/ui/<层>/<文件>），所以件之间的相对 import 与 theme.css 里的 @source 路径在别的项目里原样有效。
 // 用法：node scripts/registry-json.mjs           写 registry.json
 //       node scripts/registry-json.mjs --check   与已提交的比对，不一样退出 1
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const pkgDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'))
 const TARGET_ROOT = '~/src/katana/ui'
 
-/** 说明（英文：别的项目的人读）。每个 item 都要有，缺了生成时报错。 */
-const DESCRIPTIONS = {
-  style:
-    'Design tokens (Console and Graphite themes, red-up/green-up switch), Tailwind v4 theme and motion CSS. Import ui.css last.',
-  cn: 'clsx + tailwind-merge helper that understands the k-text-* type scale.',
-  focus: 'Focus ring class strings shared by the controls.',
-  motion: 'Spring parameters (snappy, gentle, settle) for motion/react.',
-  'hover-open': 'Hook that opens a popover on hover with a close delay.',
-  accordion: 'Collapsible sections with a height spring.',
-  button: 'Button: default, primary, danger, ghost, icon and link variants.',
-  checkbox: 'Checkbox with indeterminate and invalid states.',
-  'context-menu': 'Right-click menu on the shared menu row styles.',
-  dialog: 'Dialog that rises from the trigger; close label is passed by the caller.',
-  'dropdown-menu': 'Dropdown menu on the shared menu row styles.',
-  input: 'Single-line input, default and small sizes.',
-  'menu-any': 'Picks the dropdown or context-menu parts for a menu that can be opened either way.',
-  'menu-kind': 'Context that tells menu parts which kind of menu they sit in.',
-  'menu-parts': 'Shared menu container, row, separator and check-column styles.',
-  popover: 'Popover with focus return.',
-  select: 'Select dropdown built on Radix Select.',
-  slider: 'Single or range slider with spring snap.',
-  switch: 'Toggle switch.',
-  tabs: 'Tabs with a sliding selection block; default and line variants.',
-  'toggle-group': 'Segmented single-choice group; default and compact (sm) variants.',
-  tooltip: 'Tooltip.',
-  'change-text':
-    'Percent change text: signed, coloured by --pnl-up / --pnl-down (follows data-updown), optional arrow.',
-  'pnl-text': 'P&L text: caller-formatted children, direction from the value, colours follow data-updown.',
-  'tone-text': 'Shared base of ChangeText and PnlText: tone to colour and arrow.',
-  format: 'Pure quant formatters: price by precision or tick, signed percent change, tone, compact quantity.',
-  'multi-select': 'Multi-select dropdown: popover plus checkmarks; all copy is passed by the caller.',
+/**
+ * 不是组件的 item（样式入口、工具、内部拼件用的零件）的说明：文档站没有它们的页。
+ * 有页的件，说明读页数据（gallery/registry.ts 的 PAGES.summary），这里不写第二份。
+ */
+const INTERNAL = {
+  style: '设计 token（Console 与 Graphite 两个主题、红涨绿跌切换）、Tailwind v4 主题与动效 CSS。ui.css 最后引。',
+  cn: 'clsx 加 tailwind-merge，认得 k-text-* 字号档。',
+  focus: '各控件共用的焦点环类名。',
+  motion: '三条弹簧参数（snappy、gentle、settle），给 motion/react 用。',
+  'hover-open': '悬停打开弹层、延迟关闭的钩子。',
+  'menu-any': '同一份菜单内容既能下拉又能右键时，按种类挑对应的零件。',
+  'menu-kind': '告诉菜单零件自己在哪一种菜单里的上下文。',
+  'menu-parts': '菜单共用的容器、行、分隔线与勾选列样式。',
+  'tone-text': 'ChangeText 与 PnlText 共用的底：方向到颜色与箭头。',
+  'date-time-model': 'DateTimeInput 的解析与格式化（纯函数）。',
+  'number-field-model': 'NumberInput 的解析与取整（纯函数）。',
+  'loading-gate': 'Loading 的计时与行数量取（纯函数）。',
+  'loading-wait': 'Loading 的计时外壳：500ms、2s、10s 三个阶段。',
 }
 
 const read = (rel) => readFileSync(join(pkgDir, rel), 'utf8')
@@ -71,9 +58,9 @@ function collectItems() {
       'src/ui.css',
       'src/tokens/tokens.css',
       'src/theme/theme.css',
-      'src/theme/motion.css',
-      'src/theme/menu.css',
-      'src/theme/dialog.css',
+      ...listDir('src/theme')
+        .filter((f) => f.endsWith('.css') && f !== 'theme.css')
+        .map((f) => `src/theme/${f}`),
     ],
     { fileType: 'registry:file', extraDependencies: [`tailwindcss@${pkg.dependencies.tailwindcss}`] },
   )
@@ -82,6 +69,10 @@ function collectItems() {
     add(name, 'registry:lib', [`src/lib/${f}`, ...(name === 'motion' ? ['src/tokens/motion.tokens.json'] : [])])
   }
   byFile('src/primitives', 'registry:ui')
+  // katana/ 自有的件：带 JSX 的是 component，纯函数（解析、计时）是 lib。
+  for (const f of listDir('src/katana').filter(isCode)) {
+    add(f.replace(/\.[^.]+$/, ''), f.endsWith('.tsx') ? 'registry:component' : 'registry:lib', [`src/katana/${f}`])
+  }
   byFile('src/patterns', 'registry:component')
   if (existsSync(join(pkgDir, 'src/quant'))) {
     byFile('src/quant', 'registry:component', (f) => isCode(f) && f !== 'index.ts')
@@ -97,15 +88,37 @@ function collectItems() {
   return items
 }
 
+/** 页数据（文档站的 PAGES）：说明与「哪一页覆盖哪些出口」只写在那里。node 直接载入 .ts（registry.ts 只有类型与常量，没有引入）。 */
+async function loadPages() {
+  const { PAGES } = await import(pathToFileURL(join(pkgDir, 'gallery/registry.ts')).href)
+  return PAGES
+}
+
+/** 某个源文件里声明了（或转出了）这个名字吗。 */
+const declares = (source, name) =>
+  new RegExp(`export\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|class|type|interface|let)\\s+${name}\\b`).test(source) ||
+  new RegExp(`export\\s*(?:type\\s*)?\\{[^}]*\\b${name}\\b[^}]*\\}`).test(source)
+
 const IMPORT = /(?:from|import)\s+['"]([^'"]+)['"]/g
 
-export function buildRegistry() {
+export async function buildRegistry() {
   const items = collectItems()
+  const pages = await loadPages()
   const owner = new Map() // 文件 → item 名
   for (const item of items) for (const f of item.files) owner.set(f, item.name)
   const names = items.map((i) => i.name)
   const dup = names.filter((n, i) => names.indexOf(n) !== i)
   if (dup.length) throw new Error(`registry：item 名重复 ${dup.join('、')}（每层文件名要唯一）`)
+
+  // 每页归到声明它第一个出口的那个 item；每页都要有归属，页上写的出口都要找得到。
+  const pageOf = new Map() // item 名 → 页
+  for (const page of pages) {
+    for (const name of page.exports) {
+      const hit = items.find((item) => item.files.some((f) => /\.tsx?$/.test(f) && !f.endsWith('/index.ts') && declares(read(f), name)))
+      if (!hit) throw new Error(`registry：文档页 ${page.id} 的出口 ${name} 在源码里找不到声明`)
+      if (!pageOf.has(hit.name)) pageOf.set(hit.name, page)
+    }
+  }
 
   const out = items.map((item) => {
     const npm = new Set(item.extraDependencies ?? [])
@@ -129,8 +142,8 @@ export function buildRegistry() {
         }
       }
     }
-    const description = DESCRIPTIONS[item.name] ?? DESCRIPTIONS[item.name.replace(/^quant-/, '')]
-    if (!description) throw new Error(`registry：${item.name} 没有说明（scripts/registry-json.mjs 的 DESCRIPTIONS）`)
+    const description = pageOf.get(item.name)?.summary ?? INTERNAL[item.name]
+    if (!description) throw new Error(`registry：${item.name} 没有说明：文档站没有覆盖它的页，也不在 scripts/registry-json.mjs 的 INTERNAL 里`)
     return {
       name: item.name,
       type: item.type,
@@ -156,10 +169,10 @@ export function buildRegistry() {
   }
 }
 
-export const registryText = () => `${JSON.stringify(buildRegistry(), null, 2)}\n`
+export const registryText = async () => `${JSON.stringify(await buildRegistry(), null, 2)}\n`
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = registryText()
+  const text = await registryText()
   const file = join(pkgDir, 'registry.json')
   if (process.argv.includes('--check')) {
     if (!existsSync(file) || readFileSync(file, 'utf8') !== text) {

@@ -59,6 +59,5 @@
 
 ## 现状里已知的限制（不替它们说好话）
 
-- 件里有一批「白色透明度层」的类（`bg-white/4`、`border-white/8` 这类，照 OpenMarket 实测写的），它们假定底是深色；换成浅底的皮，这些层要另处理。
-  design-pipeline 的 bundle 里这些裸色值被提成 `--ds-c-*` 变量（见设计系统包的 `bundle.css`）。给它们做成正经的 token 是下一步的事，这一票没做。
+- 件里的白色透明度层（边、悬停底、分隔线，照 OpenMarket 实测）现在是一把 14 档的刻度 `--alpha-white-1` … `--alpha-white-14`（2.4%、3%、4% … 30%；定义在 `design/tokens.json`，带 usage），Tailwind 里写 `bg-alpha-white-3`、`border-alpha-white-7`，CSS 里写 `var(--alpha-white-3)`；件里不写裸的白色透明度。它们仍假定底是深色：换成浅底的皮，覆盖这 14 个变量就行（例如换成黑色的透明度）。
 - Paper（浅色主题）在 `design/tokens.json` 里有值，但 `tokens.css` 没出，也没验过，所以包里只有 Console 与 Graphite 两个主题。

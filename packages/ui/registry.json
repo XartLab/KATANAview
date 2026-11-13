@@ -7,7 +7,7 @@
       "name": "style",
       "type": "registry:style",
       "title": "Style",
-      "description": "Design tokens (Console and Graphite themes, red-up/green-up switch), Tailwind v4 theme and motion CSS. Import ui.css last.",
+      "description": "设计 token（Console 与 Graphite 两个主题、红涨绿跌切换）、Tailwind v4 主题与动效 CSS。ui.css 最后引。",
       "dependencies": [
         "tailwindcss@4.3.5"
       ],
@@ -28,9 +28,39 @@
           "target": "~/src/katana/ui/theme/theme.css"
         },
         {
-          "path": "src/theme/motion.css",
+          "path": "src/theme/badge.css",
           "type": "registry:file",
-          "target": "~/src/katana/ui/theme/motion.css"
+          "target": "~/src/katana/ui/theme/badge.css"
+        },
+        {
+          "path": "src/theme/date-time.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/date-time.css"
+        },
+        {
+          "path": "src/theme/dialog.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/dialog.css"
+        },
+        {
+          "path": "src/theme/kbd.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/kbd.css"
+        },
+        {
+          "path": "src/theme/lcd.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/lcd.css"
+        },
+        {
+          "path": "src/theme/led.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/led.css"
+        },
+        {
+          "path": "src/theme/loading.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/loading.css"
         },
         {
           "path": "src/theme/menu.css",
@@ -38,9 +68,19 @@
           "target": "~/src/katana/ui/theme/menu.css"
         },
         {
-          "path": "src/theme/dialog.css",
+          "path": "src/theme/motion.css",
           "type": "registry:file",
-          "target": "~/src/katana/ui/theme/dialog.css"
+          "target": "~/src/katana/ui/theme/motion.css"
+        },
+        {
+          "path": "src/theme/number-input.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/number-input.css"
+        },
+        {
+          "path": "src/theme/rolling-text.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/rolling-text.css"
         }
       ]
     },
@@ -48,7 +88,7 @@
       "name": "cn",
       "type": "registry:lib",
       "title": "Cn",
-      "description": "clsx + tailwind-merge helper that understands the k-text-* type scale.",
+      "description": "clsx 加 tailwind-merge，认得 k-text-* 字号档。",
       "dependencies": [
         "clsx@2.1.1",
         "tailwind-merge@3.7.0"
@@ -65,7 +105,7 @@
       "name": "focus",
       "type": "registry:lib",
       "title": "Focus",
-      "description": "Focus ring class strings shared by the controls.",
+      "description": "各控件共用的焦点环类名。",
       "files": [
         {
           "path": "src/lib/focus.ts",
@@ -78,7 +118,7 @@
       "name": "hover-open",
       "type": "registry:lib",
       "title": "Hover Open",
-      "description": "Hook that opens a popover on hover with a close delay.",
+      "description": "点触发器打开的一块浮层，跟菜单同一块材质；三种皮肤：panel（带内边的面板）、menu（菜单容器）、bare（只给定位）。",
       "files": [
         {
           "path": "src/lib/hover-open.ts",
@@ -91,7 +131,7 @@
       "name": "motion",
       "type": "registry:lib",
       "title": "Motion",
-      "description": "Spring parameters (snappy, gentle, settle) for motion/react.",
+      "description": "三条弹簧参数（snappy、gentle、settle），给 motion/react 用。",
       "files": [
         {
           "path": "src/lib/motion.ts",
@@ -109,7 +149,7 @@
       "name": "accordion",
       "type": "registry:ui",
       "title": "Accordion",
-      "description": "Collapsible sections with a height spring.",
+      "description": "一组可展开收起的标题与内容；展开时高度从 0 长出来。",
       "dependencies": [
         "lucide-react@1.67.0",
         "radix-ui@1.8.1"
@@ -130,7 +170,7 @@
       "name": "button",
       "type": "registry:ui",
       "title": "Button",
-      "description": "Button: default, primary, danger, ghost, icon and link variants.",
+      "description": "30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。",
       "dependencies": [
         "class-variance-authority@0.7.1",
         "radix-ui@1.8.1"
@@ -151,7 +191,7 @@
       "name": "checkbox",
       "type": "registry:ui",
       "title": "Checkbox",
-      "description": "Checkbox with indeterminate and invalid states.",
+      "description": "14px 凹陷方框；选中后中心一块 6px 橙色发光方块（像一颗 LED），框换暗橙边、暗橙底，不画勾。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -171,7 +211,7 @@
       "name": "context-menu",
       "type": "registry:ui",
       "title": "Context Menu",
-      "description": "Right-click menu on the shared menu row styles.",
+      "description": "在区域上右键打开，行与皮肤同下拉菜单；Esc 只关最里面一层。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -192,7 +232,7 @@
       "name": "dialog",
       "type": "registry:ui",
       "title": "Dialog",
-      "description": "Dialog that rises from the trigger; close label is passed by the caller.",
+      "description": "模态对话框，560 宽，从下方升起。由代码打开（没有触发器）的对话框，关闭后焦点回到打开前的元素。",
       "dependencies": [
         "lucide-react@1.67.0",
         "radix-ui@1.8.1"
@@ -213,7 +253,7 @@
       "name": "dropdown-menu",
       "type": "registry:ui",
       "title": "Dropdown Menu",
-      "description": "Dropdown menu on the shared menu row styles.",
+      "description": "点触发器打开的菜单：普通项、勾选项、单选项、分组标题、分隔线、快捷键提示，二级菜单最多一层。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -234,7 +274,7 @@
       "name": "input",
       "type": "registry:ui",
       "title": "Input",
-      "description": "Single-line input, default and small sizes.",
+      "description": "单行文本框：30 高（sm 26 高），4% 白底 8% 白边；聚焦边变亮，禁用降到 45%。",
       "dependencies": [
         "class-variance-authority@0.7.1"
       ],
@@ -254,7 +294,7 @@
       "name": "menu-any",
       "type": "registry:ui",
       "title": "Menu Any",
-      "description": "Picks the dropdown or context-menu parts for a menu that can be opened either way.",
+      "description": "点触发器打开的菜单：普通项、勾选项、单选项、分组标题、分隔线、快捷键提示，二级菜单最多一层。",
       "registryDependencies": [
         "@katana/context-menu",
         "@katana/dropdown-menu",
@@ -272,7 +312,7 @@
       "name": "menu-kind",
       "type": "registry:ui",
       "title": "Menu Kind",
-      "description": "Context that tells menu parts which kind of menu they sit in.",
+      "description": "告诉菜单零件自己在哪一种菜单里的上下文。",
       "files": [
         {
           "path": "src/primitives/menu-kind.ts",
@@ -285,7 +325,7 @@
       "name": "menu-parts",
       "type": "registry:ui",
       "title": "Menu Parts",
-      "description": "Shared menu container, row, separator and check-column styles.",
+      "description": "点触发器打开的菜单：普通项、勾选项、单选项、分组标题、分隔线、快捷键提示，二级菜单最多一层。",
       "dependencies": [
         "lucide-react@1.67.0"
       ],
@@ -305,7 +345,7 @@
       "name": "popover",
       "type": "registry:ui",
       "title": "Popover",
-      "description": "Popover with focus return.",
+      "description": "点触发器打开的一块浮层，跟菜单同一块材质；三种皮肤：panel（带内边的面板）、menu（菜单容器）、bare（只给定位）。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -325,7 +365,7 @@
       "name": "select",
       "type": "registry:ui",
       "title": "Select",
-      "description": "Select dropdown built on Radix Select.",
+      "description": "单选下拉：触发器 30 高，列表贴在触发器下面（不盖住当前项），当前项加粗。",
       "dependencies": [
         "class-variance-authority@0.7.1",
         "lucide-react@1.67.0",
@@ -347,7 +387,7 @@
       "name": "slider",
       "type": "registry:ui",
       "title": "Slider",
-      "description": "Single or range slider with spring snap.",
+      "description": "凹槽轨 + 点阵填充 + 发光圆把手；拖动跟手，松手 settle 弹簧吸附到步进；一个值或一段范围。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -367,7 +407,7 @@
       "name": "switch",
       "type": "registry:ui",
       "title": "Switch",
-      "description": "Toggle switch.",
+      "description": "34 × 18 的轨道画在 40 × 28 的布局盒里；开时轨道换强调色，圆钮挪过去。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -387,7 +427,7 @@
       "name": "tabs",
       "type": "registry:ui",
       "title": "Tabs",
-      "description": "Tabs with a sliding selection block; default and line variants.",
+      "description": "页签的选中块是一块跟着滑的底（弹簧）；default 是药丸底，line 是下划线。",
       "dependencies": [
         "class-variance-authority@0.7.1",
         "radix-ui@1.8.1"
@@ -408,7 +448,7 @@
       "name": "toggle-group",
       "type": "registry:ui",
       "title": "Toggle Group",
-      "description": "Segmented single-choice group; default and compact (sm) variants.",
+      "description": "一组互斥的按钮，选中块是一块跟着滑的底（弹簧）。default 是设置页样式，sm 是工具条样式。",
       "dependencies": [
         "class-variance-authority@0.7.1",
         "motion@14.9.0",
@@ -431,7 +471,7 @@
       "name": "tooltip",
       "type": "registry:ui",
       "title": "Tooltip",
-      "description": "Tooltip.",
+      "description": "悬停或聚焦时出现的短说明，从触发处轻升；默认没有延迟。",
       "dependencies": [
         "radix-ui@1.8.1"
       ],
@@ -447,10 +487,236 @@
       ]
     },
     {
+      "name": "badge",
+      "type": "registry:component",
+      "title": "Badge",
+      "description": "品种名后的上标小字（板块、风险标记）：次要文字色，不抢品种名；悬停写全称。",
+      "files": [
+        {
+          "path": "src/katana/badge.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "date-time-input",
+      "type": "registry:component",
+      "title": "Date Time Input",
+      "description": "可以逐段打字的「年-月-日」与「时:分」，日期框右边的日历按钮打开日历；不随浏览器语言变格式。",
+      "dependencies": [
+        "lucide-react@1.67.0",
+        "react-aria-components@1.22.1"
+      ],
+      "registryDependencies": [
+        "@katana/date-time-model",
+        "@katana/popover"
+      ],
+      "files": [
+        {
+          "path": "src/katana/date-time-input.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/date-time-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "date-time-model",
+      "type": "registry:lib",
+      "title": "Date Time Model",
+      "description": "DateTimeInput 的解析与格式化（纯函数）。",
+      "dependencies": [
+        "@internationalized/date@3.12.4"
+      ],
+      "files": [
+        {
+          "path": "src/katana/date-time-model.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/katana/date-time-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "dot-matrix",
+      "type": "registry:component",
+      "title": "Dot Matrix",
+      "description": "4px 实、2px 空的方点，铺满一个面：本系统图表的签名，回撤面用它而不用实色。",
+      "files": [
+        {
+          "path": "src/katana/dot-matrix.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/dot-matrix.tsx"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:component",
+      "title": "Kbd",
+      "description": "把一个快捷键组合画成一串小方块：20 高、圆角 4、6% 白底 12% 白边。",
+      "files": [
+        {
+          "path": "src/katana/kbd.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/kbd.tsx"
+        }
+      ]
+    },
+    {
+      "name": "lcd",
+      "type": "registry:component",
+      "title": "Lcd",
+      "description": "点阵小标签在上、LCD 数字在中、一行灰色小字在下的读数窗；没有数据显示「—」。",
+      "files": [
+        {
+          "path": "src/katana/lcd.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/lcd.tsx"
+        }
+      ]
+    },
+    {
+      "name": "led",
+      "type": "registry:component",
+      "title": "Led",
+      "description": "8px 的 StatusLED：默认熄灭，只表达真实状态；必须配文字或读屏名，不单靠颜色说话。",
+      "files": [
+        {
+          "path": "src/katana/led.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/led.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading-gate",
+      "type": "registry:lib",
+      "title": "Loading Gate",
+      "description": "Loading 的计时与行数量取（纯函数）。",
+      "files": [
+        {
+          "path": "src/katana/loading-gate.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/katana/loading-gate.ts"
+        }
+      ]
+    },
+    {
+      "name": "loading-view",
+      "type": "registry:component",
+      "title": "Loading View",
+      "description": "等数据的那一块：500ms 内到了什么也不画；超过了出点阵骨架，2s 说「仍在加载」，10s 转琥珀条加重试。不脉冲、不转圈。",
+      "registryDependencies": [
+        "@katana/button",
+        "@katana/led",
+        "@katana/loading-gate",
+        "@katana/skeleton"
+      ],
+      "files": [
+        {
+          "path": "src/katana/loading-view.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading-wait",
+      "type": "registry:component",
+      "title": "Loading Wait",
+      "description": "Loading 的计时外壳：500ms、2s、10s 三个阶段。",
+      "registryDependencies": [
+        "@katana/loading-gate",
+        "@katana/loading-view"
+      ],
+      "files": [
+        {
+          "path": "src/katana/loading-wait.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading-wait.tsx"
+        }
+      ]
+    },
+    {
+      "name": "loading",
+      "type": "registry:component",
+      "title": "Loading",
+      "description": "等数据的那一块：500ms 内到了什么也不画；超过了出点阵骨架，2s 说「仍在加载」，10s 转琥珀条加重试。不脉冲、不转圈。",
+      "registryDependencies": [
+        "@katana/loading-view",
+        "@katana/loading-wait"
+      ],
+      "files": [
+        {
+          "path": "src/katana/loading.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/loading.tsx"
+        }
+      ]
+    },
+    {
+      "name": "number-field-model",
+      "type": "registry:lib",
+      "title": "Number Field Model",
+      "description": "NumberInput 的解析与取整（纯函数）。",
+      "files": [
+        {
+          "path": "src/katana/number-field-model.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/katana/number-field-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "number-input",
+      "type": "registry:component",
+      "title": "Number Input",
+      "description": "一个框：值加可选的单位后缀，没有 −/+ 按钮；打字、方向键、按住左右拖三种改法。",
+      "registryDependencies": [
+        "@katana/number-field-model"
+      ],
+      "files": [
+        {
+          "path": "src/katana/number-input.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/number-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "rolling-text",
+      "type": "registry:component",
+      "title": "Rolling Text",
+      "description": "数字逐位滚动：变了的那几位旧字滚出、新字滚入，涨往上、跌往下，整串闪一下涨色或跌色。",
+      "files": [
+        {
+          "path": "src/katana/rolling-text.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/rolling-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:component",
+      "title": "Skeleton",
+      "description": "等数据的那一块：500ms 内到了什么也不画；超过了出点阵骨架，2s 说「仍在加载」，10s 转琥珀条加重试。不脉冲、不转圈。",
+      "registryDependencies": [
+        "@katana/loading-gate"
+      ],
+      "files": [
+        {
+          "path": "src/katana/skeleton.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/skeleton.tsx"
+        }
+      ]
+    },
+    {
       "name": "multi-select",
       "type": "registry:component",
       "title": "Multi Select",
-      "description": "Multi-select dropdown: popover plus checkmarks; all copy is passed by the caller.",
+      "description": "触发器写已选项的名字，列表项前面一列勾；点一项只切这一项，列表不收。由 Popover 加勾选组出来。",
       "registryDependencies": [
         "@katana/cn",
         "@katana/popover",
@@ -468,7 +734,7 @@
       "name": "change-text",
       "type": "registry:component",
       "title": "Change Text",
-      "description": "Percent change text: signed, coloured by --pnl-up / --pnl-down (follows data-updown), optional arrow.",
+      "description": "百分数的涨跌幅文字，写成「+1.23%」；颜色只读 --pnl-up / --pnl-down，根上设 data-updown=\"cn\" 就互换成红涨绿跌；零不着色。",
       "registryDependencies": [
         "@katana/quant-format",
         "@katana/tone-text"
@@ -485,7 +751,7 @@
       "name": "pnl-text",
       "type": "registry:component",
       "title": "Pnl Text",
-      "description": "P&L text: caller-formatted children, direction from the value, colours follow data-updown.",
+      "description": "盈亏文字：字由调用方格式化好（币种、位数、符号都由调用方定），本件只按方向着色，颜色规则同 ChangeText。",
       "registryDependencies": [
         "@katana/quant-format",
         "@katana/tone-text"
@@ -502,7 +768,7 @@
       "name": "tone-text",
       "type": "registry:component",
       "title": "Tone Text",
-      "description": "Shared base of ChangeText and PnlText: tone to colour and arrow.",
+      "description": "ChangeText 与 PnlText 共用的底：方向到颜色与箭头。",
       "registryDependencies": [
         "@katana/cn",
         "@katana/quant-format"
@@ -519,7 +785,7 @@
       "name": "quant-format",
       "type": "registry:lib",
       "title": "Quant Format",
-      "description": "Pure quant formatters: price by precision or tick, signed percent change, tone, compact quantity.",
+      "description": "价格、涨跌幅、数量的写法（纯函数，不带 React；另有 @katanaview/ui/quant/format 出口给画布与 Worker）。小数位由调用方传，不在这里猜。",
       "files": [
         {
           "path": "src/quant/format/change.ts",

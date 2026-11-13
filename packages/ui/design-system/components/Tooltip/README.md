@@ -1,20 +1,51 @@
 # Tooltip
 
-提示：悬停或聚焦一个控件时浮出来的一句说明。
+悬停或聚焦时出现的短说明，从触发处轻升；默认没有延迟。
 
 ## Provide
 
-外层一个 TooltipProvider；TooltipTrigger 包住触发的控件，TooltipContent 里写一句话。
+### TooltipProvider
 
-## Use
+其余属性透传给 Radix Tooltip.Provider。
 
-给图标按钮、被截断的文字补一句说明。
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `delayDuration` | `number` | `0` | 悬停多少毫秒后出现。 |
 
-## States
+### Tooltip
 
-- 触发器静止；悬停或聚焦后浮出提示。预览里下面一行是提示打开后的样子。
+其余属性透传给 Radix Tooltip.Root。
 
-## Don't
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `defaultOpen / open` | `boolean` | — | 初始或受控的开合。 |
 
-- 提示里不放可点的东西，要放用 Popover。
-- 重要的信息不要只放在提示里。
+### TooltipTrigger
+
+其余属性透传给 Radix Tooltip.Trigger。用 asChild 套在按钮上。
+
+### TooltipContent
+
+其余属性透传给 Radix Tooltip.Content。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `sideOffset` | `number` | `6` | 离触发器的距离。 |
+
+### tooltipContentClass
+
+提示的皮肤类名，应用里自己定位的提示（图表悬停）借它长一个样。
+
+## Composition
+
+```
+TooltipProvider
+  Tooltip
+    TooltipTrigger
+    TooltipContent
+```
+
+## Keyboard
+
+- `Tab`：聚焦触发器时出现
+- `Esc`：收起

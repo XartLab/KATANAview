@@ -26,7 +26,7 @@
       "entry": ["src/web-main.ts"]
     },
     "packages/ui": {
-      "entry": ["gallery/main.tsx", "ds/specs.tsx"],
+      "entry": ["gallery/main.tsx", "ds/render.tsx"],
       "ignore": ["design-system/**"]
     },
     "packages/market": {

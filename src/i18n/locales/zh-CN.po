@@ -3265,11 +3265,11 @@ msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "仍在加载"
 msgstr "仍在加载"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "仍在加载 · {source}"
 msgstr "仍在加载 · {source}"
 
@@ -3875,7 +3875,7 @@ msgstr "关闭面板前确认"
 msgid "其他"
 msgstr "其他"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "内容"
 msgstr "内容"
 
@@ -4325,16 +4325,16 @@ msgstr "加密货币"
 msgid "加载"
 msgstr "加载"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载 {name}"
 msgstr "加载 {name}"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载 {name} · {source}"
 msgstr "加载 {name} · {source}"
 
 #: src/shell/SymbolSearch.tsx
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载中"
 msgstr "加载中"
 
@@ -8168,6 +8168,7 @@ msgstr "正在等待你的 Agent"
 msgid "正在读…"
 msgstr "正在读…"
 
+#: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "正在载入"
@@ -8382,7 +8383,7 @@ msgstr "没有可用的品种"
 msgid "没有可重做的"
 msgstr "没有可重做的"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "没有回应"
 msgstr "没有回应"
 
@@ -8903,11 +8904,11 @@ msgstr "点对话里这一轮下面的「这一轮」展开时间线，看每一
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "点重试 · {source} 10 秒无回应"
 msgstr "点重试 · {source} 10 秒无回应"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "点重试 · 10 秒无回应"
 msgstr "点重试 · 10 秒无回应"
 
@@ -11438,7 +11439,7 @@ msgid "重要度"
 msgstr "重要度"
 
 #: src/shell/Gate.tsx
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "重试"
 
