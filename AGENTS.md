@@ -78,7 +78,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
   - **产出：** 门禁全过，每个功能有正面证明。
   - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
-  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。
+  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。组件库（`packages/ui`、`src/ui/`、展示页）的改动例外：门禁过了就合，不要独立审（2026-11-14 用户定，见 [decisions.md](docs/decisions.md)）。
 - **尽责（Diligence）。**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
