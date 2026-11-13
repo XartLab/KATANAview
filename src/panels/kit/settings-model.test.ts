@@ -7,7 +7,6 @@ import {
   DOCK_WIDTH_MIN,
   PANEL_OBJECT,
   clampDockWidth,
-  fitTabs,
   dockMode,
   locateSettings,
   nextSettingsTarget,
@@ -170,25 +169,5 @@ describe('settings 动作之后看哪一页', () => {
   it('target 为 null 是关', () => {
     expect(nextSettingsTarget(objects, 'style', { target: null })).toBeNull()
     expect(nextSettingsTarget(objects, null, { target: null })).toBeNull()
-  })
-})
-
-describe('fitTabs', () => {
-  const widths = [30, 30, 30, 30, 30]
-  it('全放得下就全放，不留 ⌄ 的位置', () => {
-    expect(fitTabs(widths, 5 * 30 + 4 * 10, 10, 0, 30)).toEqual([0, 1, 2, 3, 4])
-  })
-  it('放不下：从头往后放，放不下的整个收起，宽度不超过可用宽度（扣掉 ⌄）', () => {
-    const shown = fitTabs(widths, 150, 10, 0, 30)
-    expect(shown).toEqual([0, 1, 2])
-    expect(shown.length * 30 + (shown.length - 1) * 10 + 30).toBeLessThanOrEqual(150)
-  })
-  it('当前页签在后面：它先占位，前面的少放几个，它永远在里面', () => {
-    expect(fitTabs(widths, 150, 10, 4, 30)).toEqual([0, 1, 4])
-    expect(fitTabs(widths, 150, 10, 3, 30)).toEqual([0, 1, 3])
-  })
-  it('一个页签就比条还宽：只留当前这个', () => {
-    expect(fitTabs([200, 30], 100, 10, 1, 30)).toEqual([1])
-    expect(fitTabs([200, 30], 100, 10, 0, 30)).toEqual([0])
   })
 })

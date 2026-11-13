@@ -62,6 +62,7 @@ export function AppSettingsDialog({
             <button
               type="button"
               key={page.id}
+              className="k-rail-item"
               aria-current={page.id === current?.id ? 'true' : undefined}
               data-hit={searching && hits.has(page.id) ? 'true' : undefined}
               onClick={() => setSelected(page.id)}

@@ -640,103 +640,73 @@
   width: 13px;
   height: 13px;
 }
-/* 页签：一排文字，当前的下面一条线；放不下的整个收进右端的 ⌄ 菜单，不画被切掉一半的页签 */
-.kc-dock-tabs {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: stretch;
-  gap: 4px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-.kc-dock-tablist {
+/* 栏的身子：左边竖排页签栏（#1832），右边这一页。图层没有页签，内容占满。 */
+.kc-dock-body {
   display: flex;
   flex: 1;
-  gap: 16px;
-  min-width: 0;
-  overflow: hidden;
+  min-height: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-/* 量页签宽度用的影子（SettingsDock 的 Tabs）：字样跟页签一样，看不见、点不到 */
-.kc-dock-ghosts {
-  position: absolute;
-  top: 0;
-  left: 0;
+/* 竖排页签栏：宽 80 = 页签名最长 4 个汉字 × 13px（52）+ 左右各 12px 内边（#1832，2026-11-13 算的）。
+   底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
+   应用设置窗的左栏也用 .k-rail-item 这组皮肤（shell.css 的 .kc-app-settings 一节）。 */
+.k-rail {
   display: flex;
-  gap: 16px;
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
+  flex: 0 0 80px;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg-300);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
-.kc-dock-ghost {
-  flex: none;
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-  white-space: nowrap;
-}
-.kc-dock-tab {
+.k-rail-item,
+.kc-app-settings .kc-settings-nav button {
   position: relative;
+  display: flex;
+  align-items: center;
   flex: none;
   height: 34px;
-  padding: 0;
+  margin: 0;
+  padding: 0 12px;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-300);
+  text-align: left;
   font: var(--text-data) var(--font-sans);
+  font-weight: 400;
   line-height: 1;
+  letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.1s;
+  transition:
+    background-color 0.1s,
+    color 0.1s;
 }
-.kc-dock-tab:hover,
-.kc-dock-tab[aria-selected='true'] {
+.k-rail-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.k-rail-item:hover,
+.kc-app-settings .kc-settings-nav button:hover {
+  background: var(--bg-400);
   color: var(--ink-100);
 }
-.kc-dock-tab[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: var(--ink-100);
-}
-.kc-dock-tab:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: 3px;
-}
-.kc-dock-more {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-300);
-  cursor: pointer;
-}
-.kc-dock-more:hover,
-.kc-dock-more[data-popup-open] {
-  background: rgba(255, 255, 255, 0.06);
+.k-rail-item[aria-selected='true'],
+.kc-app-settings .kc-settings-nav button[aria-current='true'] {
+  background: var(--bg-000);
   color: var(--ink-100);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--signal-orange);
 }
-.kc-dock-more:focus-visible {
+.k-rail-item:focus-visible,
+.kc-app-settings .kc-settings-nav button:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
-.kc-dock-more svg.lucide {
-  width: 14px;
-  height: 14px;
-}
 .kc-dock-content {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
