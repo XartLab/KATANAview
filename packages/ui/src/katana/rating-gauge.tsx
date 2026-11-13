@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 评级仪表：半圆分五段（强烈卖出、卖出、中性、买入、强烈买入），一根指针按分数转到那一段，圆心下面写档位词。
 // 功能参照 TradingView 小组件 Technical Analysis（tradingview.com/widget-docs/widgets/symbol-details/technical-analysis，2026-11-14 读：
 // 「便于查看的评级」，一个仪表盘，另有一个显示信号个数的统计视图；页面没写交互）。我们做的：五段颜色走涨跌 token，指针用 gentle 弹簧

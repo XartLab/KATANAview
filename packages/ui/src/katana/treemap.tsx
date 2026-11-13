@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 矩形树图：一格一项，颜色按涨跌分七档（跟涨跌配色走），格子够大写名字和数，点组头下钻，底部色例。
 // 画法从应用的分析视图 TreemapView 提来（#1884，调用方零改动；原来照 TradingView 股票市场热图，#443）。
 // 工具条（大小、颜色、分组的下拉、返回钮）是应用的事，从 toolbar 传进来；排布在 treemap-model.ts，调用方先排好再传 blocks。

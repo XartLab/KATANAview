@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 进度条加一句解释：上面一行名字、数和档位词，中间一条进度条（标出数的位置），下面一句说明这个数是怎么来的。
 // 从应用的分析视图 GaugeView 提来（#1884，调用方零改动；原来照 TradingView 的进度条与长桥的「情绪」，#443）。
 import type { ReactNode } from 'react'

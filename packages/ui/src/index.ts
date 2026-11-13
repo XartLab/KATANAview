@@ -1,10 +1,11 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // @katanaview/ui 的出口：应用只从这里引（dependency-cruiser 的 ui-only-via-entry）。样式走 `@katanaview/ui/tokens.css` 与 `@katanaview/ui/ui.css`，
 // 动效参数走 `@katanaview/ui/motion`。
 
 export { cn } from './lib/cn'
 export { focusRing, focusRingInset } from './lib/focus'
 export { useHoverOpen } from './lib/hover-open'
+export { InlineOverlays } from './lib/overlay'
 
 export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './primitives/accordion'
 export { Button, buttonVariants } from './primitives/button'
@@ -151,4 +152,4 @@ export { QuoteCard, QuoteStrip, type QuoteCardProps, type QuoteStripProps } from
 export { RangeBar, rangeShare, type RangeBarProps } from './katana/range-bar'
 export { RatingGauge, type RatingGaugeProps } from './katana/rating-gauge'
 export { ratingAngle, ratingZone } from './katana/rating-gauge-model'
-export { toneOf, type QuoteTone } from './katana/quote-tone'
+export { quoteTone, type QuoteTone } from './katana/quote-tone'

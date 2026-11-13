@@ -6,6 +6,7 @@ import { LIMIT_INFO, limitName, type HistoryEntry } from '../../execution/risk'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { formatDateTime } from '../../time/format'
+import { ListTable } from '../kit/ListTable'
 import { ACTION_NAMES } from '../ledger-tables/loss-limits-model'
 import { useDisplayZone } from '../../time/use-display-zone'
 
@@ -32,6 +33,7 @@ export function HistoryDialog({
   useDisplayZone()
   const byId = new Map(accounts.map((account) => [account.id, account]))
   const rows = [...history].sort((a, b) => b.time - a.time)
+  const accountName = (entry: HistoryEntry) => byId.get(entry.accountId)?.name ?? entry.accountId
   return (
     <ConsoleDialog
       open
@@ -47,41 +49,42 @@ export function HistoryDialog({
         {rows.length === 0 ? (
           <p className="kc-lt-hint">{t`还没有触发过。`}</p>
         ) : (
-          <table className="kc-ll-table">
-            <thead>
-              <tr>
-                <th scope="col">{t`时间`}</th>
-                <th scope="col">{t`账户`}</th>
-                <th scope="col">{t`限额`}</th>
-                <th scope="col">{t`限额值`}</th>
-                <th scope="col">{t`当时（估算）`}</th>
-                <th scope="col">{t`动作`}</th>
-                <th scope="col">{t`解除`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((entry) => {
-                const account = byId.get(entry.accountId)
-                return (
-                  <tr key={entry.id}>
-                    <td>{formatDateTime(entry.time)}</td>
-                    <td>{account?.name ?? entry.accountId}</td>
-                    <td>{limitName(entry.kind)}</td>
-                    <td>{valueText(entry, account, entry.limit)}</td>
-                    <td>{valueText(entry, account, entry.current)}</td>
-                    <td>{i18n._(ACTION_NAMES[entry.action])}</td>
-                    <td>
-                      {entry.action === 'notify'
-                        ? t`无需解除`
-                        : entry.releasedAt === null
-                          ? t`未解除`
-                          : formatDateTime(entry.releasedAt)}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <ListTable
+            label={t`触发历史`}
+            rows={rows}
+            rowId={(entry) => entry.id}
+            columns={[
+              { id: 'time', label: t`时间`, width: 150, type: 'time', value: (entry) => entry.time },
+              { id: 'account', label: t`账户`, width: 110, text: (entry) => accountName(entry) },
+              { id: 'limit', label: t`限额`, width: 110, text: (entry) => limitName(entry.kind) },
+              {
+                id: 'limitValue',
+                label: t`限额值`,
+                width: 100,
+                align: 'end',
+                text: (entry) => valueText(entry, byId.get(entry.accountId), entry.limit),
+              },
+              {
+                id: 'current',
+                label: t`当时（估算）`,
+                width: 110,
+                align: 'end',
+                text: (entry) => valueText(entry, byId.get(entry.accountId), entry.current),
+              },
+              { id: 'action', label: t`动作`, width: 90, text: (entry) => i18n._(ACTION_NAMES[entry.action]) },
+              {
+                id: 'released',
+                label: t`解除`,
+                width: 150,
+                text: (entry) =>
+                  entry.action === 'notify'
+                    ? t`无需解除`
+                    : entry.releasedAt === null
+                      ? t`未解除`
+                      : formatDateTime(entry.releasedAt),
+              },
+            ]}
+          />
         )}
       </div>
     </ConsoleDialog>

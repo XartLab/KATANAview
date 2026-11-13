@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 矩形树图的排布：一格一项，面积按 size，按分组先分块、块头留一条写组名。排布用 d3-hierarchy 的 squarify（ISC），不自己写。纯函数。
 // 从应用的 src/analysis/treemap.ts 提来（#1884；原来照 TradingView 股票市场热图，#443）。
 import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy'

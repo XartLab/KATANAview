@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "KATANAview 自己的组件框架：设计 token、Tailwind 主题、动效，以及 Radix 底座的基础件（起步代码取自 shadcn/ui）。不依赖应用与其他 @katanaview 包（决策记录 0049）。",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "files": [
     "src",
     "LICENSE",
@@ -19,14 +19,21 @@
     ".": "./src/index.ts",
     "./ui.css": "./src/ui.css",
     "./tokens.css": "./src/tokens/tokens.css",
-    "./motion": "./src/lib/motion.ts"
+    "./motion": "./src/lib/motion.ts",
+    "./quant": "./src/quant/index.ts",
+    "./quant/format": "./src/quant/format/index.ts",
+    "./blocks": "./src/blocks/index.ts"
   },
   "scripts": {
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "ds:build": "node scripts/ds-build.mjs",
+    "registry:build": "node scripts/registry-json.mjs && shadcn build -o r"
   },
   "dependencies": {
     "@internationalized/date": "3.12.4",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "3.14.25",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "d3-hierarchy": "3.1.3",

@@ -1281,7 +1281,8 @@ for (const theme of THEMES) {
       expect(
         (await trail).some((c) => Math.abs(c - finalX) > 1 && Math.abs(c - finalX) < Math.abs(released - finalX) - 1),
       ).toBe(true)
-      await expect.poll(async () => Math.round((await center()) - x(0.3))).toBe(0)
+      // 松手后把手中心与目标差约 -0.009px，取整得 -0；toBe 用 Object.is 判 -0 与 0 不等，所以先取绝对值。
+      await expect.poll(async () => Math.abs(Math.round((await center()) - x(0.3)))).toBe(0)
       // 键盘：← 减一格，→ 加一格。
       await root.getByRole('slider', { name: '音量' }).focus()
       await page.keyboard.press('ArrowLeft')
@@ -1640,6 +1641,97 @@ for (const theme of THEMES) {
       await expect(area.locator('.k-loading-wait').last().locator('.k-loading-line').first()).toBeVisible()
       await wait.click()
       await expect(area.locator('[data-gallery-loaded]')).toBeVisible()
+    })
+
+    test('量化：涨跌色读 pnl-up / pnl-down；根上设 data-updown="cn" 互换；方向不只靠颜色；三类市场的价格写法', async ({
+      page,
+    }) => {
+      await open(page, theme, 'change-text')
+      const change = section(page, 'change-text')
+      const up = change.getByTestId('quant-up')
+      const down = change.getByTestId('quant-down')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      // 默认绿涨红跌：算出来的颜色就是 token 的值，两个不一样。
+      await expect.poll(() => color(up)).toBe(await token(page, '--pnl-up'))
+      await expect.poll(() => color(down)).toBe(await token(page, '--pnl-down'))
+      const before = { up: await color(up), down: await color(down) }
+      expect(before.up).not.toBe(before.down)
+      // 零不着色：继承周围的字色，不是涨也不是跌的颜色。
+      const flat = await color(change.getByTestId('quant-flat'))
+      expect(flat).not.toBe(before.up)
+      expect(flat).not.toBe(before.down)
+      // 文字自带符号，箭头是另加的。
+      await expect(up).toHaveText('+1.23%')
+      await expect(down).toHaveText('-0.50%')
+      await expect(change.getByTestId('quant-arrow-up')).toContainText('\u25B2')
+      await expect(change.getByTestId('quant-arrow-down')).toContainText('\u25BC')
+      await show(page, 'pnl-text')
+      const pnl = section(page, 'pnl-text')
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-up'))).toBe(before.up)
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-down'))).toBe(before.down)
+      // 红涨绿跌：涨的颜色变成原来跌的，跌的变成原来涨的，件没改。
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-up'))).toBe(before.down)
+      await expect.poll(() => color(pnl.getByTestId('quant-pnl-down'))).toBe(before.up)
+      await show(page, 'quant-format')
+      const format = section(page, 'quant-format')
+      await expect(format.getByTestId('quant-price-ashare')).toHaveText('1,688.00')
+      await expect(format.getByTestId('quant-price-future')).toHaveText('4,500.25')
+      await expect(format.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
+    })
+
+    test('积木：数据表每种列类型一列，数字右对齐，盈亏与涨跌幅的颜色读 pnl-up / pnl-down 并在 data-updown="cn" 下互换，点表头排序', async ({
+      page,
+    }) => {
+      await open(page, theme, 'data-grid')
+      const grid = section(page, 'data-grid').getByTestId('grid-demo')
+      const first = grid.getByRole('row').nth(1)
+      const cell = (name: string) => first.locator(`[data-col="${name}"]`)
+      await expect(cell('symbol')).toContainText('BTCUSDT')
+      await expect(cell('symbol')).toContainText('BINANCE')
+      await expect(cell('side')).toHaveText('Buy')
+      await expect(cell('price')).toHaveText('64,250.50')
+      await expect(cell('qty')).toHaveText('0.250')
+      await expect(cell('pnl')).toHaveText('+125.40 USDT')
+      await expect(cell('change')).toHaveText('+1.23%')
+      await expect(cell('at')).toHaveText('2026-11-14 01:02:03')
+      // 数字列靠右、等宽数字；文字列靠左。
+      await expect(cell('price')).toHaveCSS('justify-content', 'flex-end')
+      await expect(cell('price')).toHaveCSS('font-variant-numeric', 'tabular-nums')
+      await expect(cell('note')).toHaveCSS('justify-content', 'normal')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      const gain = cell('pnl').locator('[data-tone]')
+      const loss = grid.getByRole('row').nth(2).locator('[data-col="pnl"] [data-tone]')
+      const [upColor, downColor] = [await token(page, '--pnl-up'), await token(page, '--pnl-down')]
+      expect(upColor).not.toBe(downColor)
+      await expect.poll(() => color(gain)).toBe(upColor)
+      await expect.poll(() => color(loss)).toBe(downColor)
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => color(gain)).toBe(downColor)
+      await expect.poll(() => color(loss)).toBe(upColor)
+      // 点表头排序：盈亏升序，亏的那行排到最前。
+      await grid.getByRole('columnheader', { name: 'PnL' }).getByRole('button').click()
+      await expect(grid.getByRole('columnheader', { name: 'PnL' })).toHaveAttribute('aria-sort', 'ascending')
+      await expect(grid.getByRole('row').nth(1).locator('[data-col="symbol"]')).toContainText('600519')
+    })
+
+    test('积木：空态、工具条按钮与估算标记', async ({ page }) => {
+      await open(page, theme, 'empty-state')
+      await expect(section(page, 'empty-state').getByRole('status')).toContainText('Nothing selected')
+      await expect(section(page, 'empty-state').getByRole('heading', { name: 'Nothing selected' })).toBeVisible()
+      await show(page, 'toolbar')
+      const bar = section(page, 'toolbar').getByRole('toolbar', { name: 'Example toolbar' })
+      const draw = bar.getByRole('button', { name: 'Draw' })
+      await expect(draw).toHaveAttribute('aria-pressed', 'false')
+      await draw.click()
+      await expect(draw).toHaveAttribute('aria-pressed', 'true')
+      // 悬停时按钮是亮白字（跟别的工具一样），挪开才看得到「开着」的橙色。
+      await page.mouse.move(0, 0)
+      await expect
+        .poll(() => draw.evaluate((node) => getComputedStyle(node).color))
+        .toBe(await token(page, '--signal-orange'))
+      await show(page, 'estimate-badge')
+      await expect(section(page, 'estimate-badge').getByText('Estimated from bars')).toBeVisible()
     })
 
     // —— #1861：学 rare-ui 的交互、本仓库重写的六件。动效用逐帧采样验：点之前在页面里开一个 rAF 采样，点完取回每一帧读到的值，断言中途的样子（不是起点与终点）。
@@ -2010,8 +2102,14 @@ for (const theme of THEMES) {
       const items = group.getByRole('radio')
       await expect(items).toHaveCount(2)
       await expect(items.nth(0)).toBeChecked()
-      await expect(items.nth(0).locator('svg rect').first()).toHaveAttribute('fill', '#141311')
-      await expect(items.nth(1).locator('svg rect').first()).toHaveAttribute('fill', '#070707')
+      // 缩略色演示里是自定义属性（var(--demo-console-rail)，预览与设计系统包不写裸色值），算出来的是调色板的颜色。
+      const fillOf = (item: Locator) =>
+        item
+          .locator('svg rect')
+          .first()
+          .evaluate((el) => getComputedStyle(el).fill)
+      await expect.poll(() => fillOf(items.nth(0))).toBe('rgb(20, 19, 17)')
+      await expect.poll(() => fillOf(items.nth(1))).toBe('rgb(7, 7, 7)')
       await expect(items.nth(0)).toHaveAttribute('tabindex', '0')
       await expect(items.nth(1)).toHaveAttribute('tabindex', '-1')
       const ring = '[data-gallery-themes] [data-slot="theme-selector-ring"]'
@@ -2516,5 +2614,8 @@ test('每一页写着属性表、组成，有键盘操作的写键盘', async ({
     await expect(page.getByRole('heading', { name: '属性' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '组成' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '键盘' })).toHaveCount(doc.keys.length > 0 ? 1 : 0)
+    await expect(page.getByRole('heading', { name: '状态', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '不要', exact: true })).toBeVisible()
+    await expect(page.locator('.gal-list li')).toHaveCount(doc.states.length + doc.donts.length)
   }
 })

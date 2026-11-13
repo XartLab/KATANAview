@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 原地确认的危险按钮：点一下不直接执行，按钮在原地向右展开出「确认」「取消」两个小钮，不弹对话框。用于删工作区、删自选列表、删画线、全部撤单。
 // 交互学自 rare-ui 的 delete-button（2026-11-14 读），实现为本仓库原创，未复制其代码。
 // 学到的事实（只取行为）：① 展开时垃圾桶的盖子掀开，宽度用弹簧撑开；② Esc 取消并把焦点还给原按钮；③ 确认或取消后按钮上留一个结果状态
@@ -20,7 +20,7 @@ type Phase = 'idle' | 'armed' | 'done' | 'kept'
 
 const iconButton = cn(
   'grid size-7 flex-none cursor-pointer place-items-center rounded-[var(--radius-control)] text-ink-3',
-  'transition-colors duration-[120ms] hover:bg-white/7 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45',
+  'transition-colors duration-[120ms] hover:bg-alpha-white-6 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45',
   '[&_svg]:size-[15px]',
   focusRingInset,
 )
@@ -151,7 +151,7 @@ export function DeleteButton({
         if (event.key === 'Tab' && leaving) resolve('kept', false)
       }}
       className={cn(
-        'box-border inline-flex h-[30px] flex-none items-center overflow-hidden rounded-[var(--radius-control)] border border-white/8 bg-white/4',
+        'box-border inline-flex h-[30px] flex-none items-center overflow-hidden rounded-[var(--radius-control)] border border-alpha-white-7 bg-alpha-white-3',
         phase === 'done' && 'text-danger',
         className,
       )}

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { useEffect, useSyncExternalStore } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '../src/index'
 import { DEMOS } from './demos'
@@ -84,6 +84,22 @@ function DocBody({ page }: { page: DocPage }) {
         {page.props.map((table) => (
           <PropsTable key={table.part} table={table} />
         ))}
+      </section>
+      <section aria-labelledby="gal-h-states">
+        <h2 id="gal-h-states">状态</h2>
+        <ul className="gal-list">
+          {page.states.map((state) => (
+            <li key={state}>{state}</li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="gal-h-donts">
+        <h2 id="gal-h-donts">不要</h2>
+        <ul className="gal-list">
+          {page.donts.map((dont) => (
+            <li key={dont}>{dont}</li>
+          ))}
+        </ul>
       </section>
       <section aria-labelledby="gal-h-parts">
         <h2 id="gal-h-parts">组成</h2>

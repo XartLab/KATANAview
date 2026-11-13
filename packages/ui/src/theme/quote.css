@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-only */
+/* SPDX-License-Identifier: MIT */
 /* 报价与行情类的件（#1884）。迷你图、进度条、矩形树图的规则从应用的 src/styles/analysis.css 原样搬来（kc-an-* 改名 k-*，数值没动）；
    其余是新做的。颜色只用 token（--pnl-up / --pnl-down 跟涨跌配色走）；数字一律等宽（tabular-nums）；动效只用三条弹簧的 CSS 形式（--dur-* / --ease-*）。 */
 

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 
 const CODE = /\.(?:[cm]?[jt]sx?|json)$/
-const TESTED = /^(?:src|packages\/[^/]+\/src|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
+const TESTED = /^(?:src|packages\/[^/]+\/(?:src|scripts|ds)|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
 
 const out = (cmd, args) => {
   const r = spawnSync(cmd, args, { encoding: 'utf8' })

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 评级仪表的几何与分档（纯函数）：半圆从左（−1，强烈卖出）到右（+1，强烈买入）分五段，指针按分数转。
 
 export const RATING_ZONES = 5

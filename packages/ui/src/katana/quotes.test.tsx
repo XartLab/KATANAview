@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -15,7 +15,7 @@ import {
 import { rangeShare } from './range-bar'
 import { ratingAngle, ratingZone, zoneArc } from './rating-gauge-model'
 import { sparkPoints, sparkTone } from './sparkline'
-import { toneOf } from './quote-tone'
+import { quoteTone } from './quote-tone'
 import { colorStep, layoutTreemap, TREEMAP_H, TREEMAP_W } from './treemap-model'
 
 // #1884：报价与行情类的件的纯逻辑与结构。动效、悬停、键盘在 e2e/ui-gallery.spec.ts 里用真浏览器验。
@@ -32,7 +32,7 @@ describe('迷你图', () => {
     expect(sparkTone([2, 9, 1])).toBe('down')
     expect(sparkTone([2, 9, 2])).toBe('flat')
     expect(sparkTone([2])).toBe('flat')
-    expect(toneOf(Number.NaN)).toBe('flat')
+    expect(quoteTone(Number.NaN)).toBe('flat')
   })
 
   it('渲染：有折线与读屏名；没数据没有 svg、读屏名说清', () => {
