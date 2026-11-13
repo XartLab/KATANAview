@@ -18,6 +18,9 @@
 /* 名字不能跟 tokens.css 里的变量同名（--radius-control、--font-sans 这些）：@theme 里写 `--x: var(--x)` 会自己引用自己，变量就空了（#1774 试过）。
    所以圆角、字体、阴影在件里直接写 rounded-[var(--radius-control)] 这样的任意值，下面只接颜色。 */
 @theme inline {
+  /* Tailwind 的间距刻度默认是 0.25rem，而应用的根字号是 13px（tokens.css），px-2 会变成 6.5px、size-7 变成 22.75px。
+     件里的数字都是按 4px 一格写的（shadcn 的原值，OpenMarket 实测的 px 值也一样），所以钉死成 4px。 */
+  --spacing: 4px;
   --color-surface-0: var(--bg-000);
   --color-surface-1: var(--bg-100);
   --color-surface-2: var(--bg-200);
@@ -56,30 +59,85 @@
 }
 
 /* 字号档：`font` 简写（字重 字号/行高 字体族），档位表在 design/tokens.json 的 type.scale，生成的变量在 tokens.css。
-   件里不写数字字号，写 k-text-data 这样的档名。 */
+   件里不写数字字号，写 k-text-data 这样的档名。
+   每档第一行先写 font-family：Tailwind 按「用到的属性在固定次序里的位置」给工具类排输出先后，只有 `font` 简写的工具类会排到所有 font-weight / leading 的后面，
+   把 `k-text-caption font-semibold` 里的 font-semibold 盖掉（sm 按钮退回 400，2026-11-13 实测）；带上 font-family 就排在它们前面，之后写的 font-* / leading-* 能微调档类。 */
 @utility k-text-title {
+  font-family: var(--font-sans);
   font: var(--text-title) var(--font-sans);
 }
 @utility k-text-body {
+  font-family: var(--font-sans);
   font: var(--text-body) var(--font-sans);
 }
 @utility k-text-data {
+  font-family: var(--font-sans);
   font: var(--text-data) var(--font-sans);
 }
 @utility k-text-caption {
+  font-family: var(--font-sans);
   font: var(--text-caption) var(--font-sans);
 }
 @utility k-text-micro {
+  font-family: var(--font-sans);
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
 }
 
 /* shadcn 的组件是按 Tailwind 的全局重置（preflight）写的：按钮没有底色与边框、盒子按 border-box 算。
-   我们不引 preflight（会动到全站），所以在组件自己带 data-slot 的元素里补上它们要的那几条，写成 :where 不占优先级，类照样能盖。 */
-:where([data-slot], [data-slot] *) {
+   我们不引 preflight（会动到全站），所以在组件自己带 data-slot 的元素里（按 slot 名的前缀认，只认本包件的名字，应用里别处的 data-slot 如 Markdown 的 k-md-slot 不受影响）补上它们要的那几条，写成 :where 不占优先级，类照样能盖。 */
+:where(
+  :is(
+    [data-slot^='accordion'],
+    [data-slot^='button'],
+    [data-slot^='checkbox'],
+    [data-slot^='dialog'],
+    [data-slot^='dropdown-menu'],
+    [data-slot^='popover'],
+    [data-slot^='switch'],
+    [data-slot^='tabs'],
+    [data-slot^='tooltip']
+  ),
+  :is(
+      [data-slot^='accordion'],
+      [data-slot^='button'],
+      [data-slot^='checkbox'],
+      [data-slot^='dialog'],
+      [data-slot^='dropdown-menu'],
+      [data-slot^='popover'],
+      [data-slot^='switch'],
+      [data-slot^='tabs'],
+      [data-slot^='tooltip']
+    )
+    *
+) {
   box-sizing: border-box;
 }
-:where(button[data-slot], [data-slot] button) {
+:where(
+  button:is(
+    [data-slot^='accordion'],
+    [data-slot^='button'],
+    [data-slot^='checkbox'],
+    [data-slot^='dialog'],
+    [data-slot^='dropdown-menu'],
+    [data-slot^='popover'],
+    [data-slot^='switch'],
+    [data-slot^='tabs'],
+    [data-slot^='tooltip']
+  ),
+  :is(
+      [data-slot^='accordion'],
+      [data-slot^='button'],
+      [data-slot^='checkbox'],
+      [data-slot^='dialog'],
+      [data-slot^='dropdown-menu'],
+      [data-slot^='popover'],
+      [data-slot^='switch'],
+      [data-slot^='tabs'],
+      [data-slot^='tooltip']
+    )
+    button
+) {
   margin: 0;
   padding: 0;
   border: 0 solid;
@@ -88,6 +146,31 @@
   font: inherit;
   cursor: pointer;
 }
-:where([data-slot] h2, [data-slot] p) {
+:where(
+  :is(
+      [data-slot^='accordion'],
+      [data-slot^='button'],
+      [data-slot^='checkbox'],
+      [data-slot^='dialog'],
+      [data-slot^='dropdown-menu'],
+      [data-slot^='popover'],
+      [data-slot^='switch'],
+      [data-slot^='tabs'],
+      [data-slot^='tooltip']
+    )
+    h2,
+  :is(
+      [data-slot^='accordion'],
+      [data-slot^='button'],
+      [data-slot^='checkbox'],
+      [data-slot^='dialog'],
+      [data-slot^='dropdown-menu'],
+      [data-slot^='popover'],
+      [data-slot^='switch'],
+      [data-slot^='tabs'],
+      [data-slot^='tooltip']
+    )
+    p
+) {
   margin: 0;
 }

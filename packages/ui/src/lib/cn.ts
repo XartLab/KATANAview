@@ -9,12 +9,13 @@ const TEXT_TIERS = ['title', 'body', 'data', 'caption', 'micro']
 const merge = extendTailwindMerge<'text-tier'>({
   extend: {
     classGroups: { 'text-tier': [{ 'k-text': TEXT_TIERS }] },
-    // 档类和 Tailwind 自己的字号、字重、行高、字距互相盖：后写的赢。
+    // 档类是 font 简写：后写的档类盖掉前面的字号、字重、行高、字距（tailwind-merge 从右往左处理，冲突只对「前面的」生效）。
+    // 反过来只有字号：档类后面又写 text-sm 是在换字号，档类整个让位。字重与行高不互斥：档类后面写 leading-none、font-semibold
+    // 是在档类的基础上微调（按钮 k-text-data leading-none、sm 按钮 k-text-caption font-semibold），不该把档类删掉
+    // （删了就退回从祖先继承的 13px/400，2026-11-13 独立审实测）。
     conflictingClassGroups: {
       'text-tier': ['font-size', 'font-weight', 'leading', 'tracking'],
       'font-size': ['text-tier'],
-      'font-weight': ['text-tier'],
-      leading: ['text-tier'],
     },
   },
 })

@@ -20,4 +20,18 @@ describe('cn', () => {
     expect(cn('text-sm font-bold', 'k-text-body')).toBe('k-text-body')
     expect(cn('k-text-data', 'text-ink-2')).toBe('k-text-data text-ink-2')
   })
+
+  it('档类之后写的行高、字重微调不删档类（按钮、页签、分组标题都这样写）', () => {
+    expect(cn('k-text-data leading-none')).toBe('k-text-data leading-none')
+    expect(cn('k-text-caption h-[26px] font-semibold')).toBe('k-text-caption h-[26px] font-semibold')
+    expect(cn('k-text-micro px-2 leading-normal text-ink-2 uppercase', 'pt-1')).toBe(
+      'k-text-micro px-2 leading-normal text-ink-2 uppercase pt-1',
+    )
+    expect(cn('k-text-data leading-none', 'font-medium')).toBe('k-text-data leading-none font-medium')
+  })
+
+  it('档类盖掉它前面的字重与行高，调用方换档时旧的微调不留', () => {
+    expect(cn('font-bold leading-none', 'k-text-body')).toBe('k-text-body')
+    expect(cn('k-text-data leading-none', 'k-text-body')).toBe('k-text-body')
+  })
 })
