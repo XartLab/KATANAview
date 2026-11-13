@@ -8,6 +8,7 @@ import '@fontsource/jetbrains-mono/500.css'
 import '@katanaview/ui/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/ui/ui.css'
+import '@katanaview/ui/ui.css'
 
 // 差异视图 DefinitionDiff（#1070）的浏览器测试页：只画夹具，不接数据、不接面板。
 // 第一块：一份工具定义改了两行（描述与 limit 的上限），期望 +2 −2；

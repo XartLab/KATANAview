@@ -27,6 +27,7 @@ import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/connections.css'
 import '../../src/styles/graphite.css'
+import '@katanaview/ui/ui.css'
 
 // Agent 与连接窗的浏览器测试页：真的「连接」窗（加 ?connections 才打开，&page=connections|agent 选先开哪一块）、顶栏的本机服务状态
 // 与「待确认」入口、真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
