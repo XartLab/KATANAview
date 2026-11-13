@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
+import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katanaview/ui/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { Tooltip } from '../../ui/Tooltip'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
@@ -31,7 +31,6 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
   const ref = useRef<HTMLDivElement>(null)
-  const roving = useRovingToolbar(ref)
   const widths = useRef(new Map<string, number>())
   // 收起来的工具 id（逗号连起来，好比较）。
   const [foldedKey, setFoldedKey] = useState('')
@@ -83,16 +82,17 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const group = (tools: readonly ToolSpec[], side: 'left' | 'right') => {
     const separators = separatorIds(tools, folded)
     return (
-      <div className={`kc-toolbar-group is-${side}`}>
+      <ToolbarGroup side={side} className="kc-toolbar-group">
         {tools.map((tool) => (
-          <span
+          <ToolSlot
             key={tool.id}
-            data-tool={tool.id}
-            data-sep={separators.has(tool.id) ? '' : undefined}
-            className={`kc-tool-slot${folded.has(tool.id) ? ' is-folded' : ''}`}
+            tool={tool.id}
+            separator={separators.has(tool.id)}
+            folded={folded.has(tool.id)}
+            className="kc-tool-slot"
           >
             {tool.render(ctx)}
-          </span>
+          </ToolSlot>
         ))}
         {side === 'right' && overflow.length > 0 && (
           <MoreMenu label={t`更多工具`} entries={overflow} className="kc-tool-overflow">
@@ -104,7 +104,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
             ⋮
           </MoreMenu>
         )}
-      </div>
+      </ToolbarGroup>
     )
   }
 
@@ -113,17 +113,10 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     if (!(event.target as Element).matches('.kc-toolbar, .kc-toolbar-group, .kc-tool-slot')) event.stopPropagation()
   }
   return (
-    <div
-      ref={ref}
-      className="kc-toolbar"
-      role="toolbar"
-      aria-label={t`面板工具条`}
-      onContextMenu={onContextMenu}
-      onKeyDown={roving.onKeyDown}
-    >
+    <Toolbar ref={ref} className="kc-toolbar" label={t`面板工具条`} onContextMenu={onContextMenu}>
       {group(left, 'left')}
       {group(right, 'right')}
-    </div>
+    </Toolbar>
   )
 }
 
@@ -175,17 +168,19 @@ export function ToolButton({
   children: ReactNode
 }) {
   return (
-    <Tooltip label={title ?? label} hotkey={hotkey}>
-      <button
-        type="button"
-        className={`kc-tool${pressed ? ' is-on' : ''}`}
-        aria-label={label}
-        aria-pressed={pressed}
-        disabled={disabled}
-        onClick={onClick}
-      >
-        {children}
-      </button>
-    </Tooltip>
+    <ToolButtonBlock
+      label={label}
+      pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className="kc-tool"
+      renderTooltip={(button) => (
+        <Tooltip label={title ?? label} hotkey={hotkey}>
+          {button}
+        </Tooltip>
+      )}
+    >
+      {children}
+    </ToolButtonBlock>
   )
 }

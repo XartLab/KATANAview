@@ -32,7 +32,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
+import { useRovingToolbar } from '@katanaview/ui/blocks'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
