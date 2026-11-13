@@ -3645,7 +3645,7 @@ msgstr "克隆"
 msgid "hotkey.chart.cloneDrawing.name"
 msgstr "克隆选中的绘图"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "克隆面板"
 msgstr "克隆面板"
 
@@ -3814,6 +3814,7 @@ msgctxt "tooltip"
 msgid "关着时不响"
 msgstr "关着时不响"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/AboutDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/SymbolSearch.tsx
@@ -3836,7 +3837,7 @@ msgstr "关闭{0}"
 msgid "关闭{title}"
 msgstr "关闭{title}"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "关闭其他"
 msgstr "关闭其他"
 
@@ -3844,7 +3845,7 @@ msgstr "关闭其他"
 msgid "关闭工作区"
 msgstr "关闭工作区"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "关闭所有"
 msgstr "关闭所有"
 
@@ -5195,11 +5196,11 @@ msgstr "在其他窗口"
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "在工作区「{workspace}」加一个 {kind}"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "在新标签页中打开"
 msgstr "在新标签页中打开"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "在新窗口中打开"
 msgstr "在新窗口中打开"
 
@@ -7534,7 +7535,7 @@ msgstr "更新 {size} 条{label}"
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "替换面板"
 msgstr "替换面板"
 
@@ -8075,6 +8076,10 @@ msgstr "模拟行情"
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
+
+#: src/panels/panel-menu.tsx
+msgid "模板"
+msgstr "模板"
 
 #: src/agent/ops.ts
 msgid "模板 {op}"
@@ -9201,11 +9206,11 @@ msgstr "秒"
 msgid "秒"
 msgstr "秒"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "移到右边"
 msgstr "移到右边"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "移到左边"
 
@@ -9241,10 +9246,6 @@ msgstr "窗口内比最高跌了这么多"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
-
-#: src/workspace/PaneFrame.tsx
-msgid "窗口菜单"
-msgstr "窗口菜单"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "端口"
@@ -9643,6 +9644,10 @@ msgstr "联动品种每根收益的分布：涨跌分色，标出 0、最近收�
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 
+#: src/panels/panel-menu.tsx
+msgid "联动组"
+msgstr "联动组"
+
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
 msgstr "联动组改为 {group}"
@@ -9728,6 +9733,10 @@ msgstr "自定义 API…"
 msgid "自定义代理 {via}"
 msgstr "自定义代理 {via}"
 
+#: src/panels/panel-menu.tsx
+msgid "自定义工具条…"
+msgstr "自定义工具条…"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.watchlist.title"
@@ -9810,10 +9819,6 @@ msgstr "芝商所 CME"
 msgctxt "scope"
 msgid "范围"
 msgstr "范围"
-
-#: src/shell/MainMenu.tsx
-msgid "菜单"
-msgstr "菜单"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -10092,6 +10097,7 @@ msgstr "设置 {key} = {value}"
 msgid "设置 {name}"
 msgstr "设置 {name}"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/MainMenu.tsx
 msgid "设置…"
 msgstr "设置…"
@@ -11378,6 +11384,10 @@ msgstr "重启本机服务"
 msgid "重命名"
 msgstr "重命名"
 
+#: src/panels/panel-menu.tsx
+msgid "重命名…"
+msgstr "重命名…"
+
 #: src/shell/App.tsx
 msgid "重命名标签"
 msgstr "重命名标签"
@@ -11534,6 +11544,10 @@ msgstr "面板不存在"
 #: src/workspace/PaneFrame.tsx
 msgid "面板名称"
 msgstr "面板名称"
+
+#: src/workspace/PaneFrame.tsx
+msgid "面板菜单"
+msgstr "面板菜单"
 
 #: src/shell/settings-pages.ts
 #: src/shell/SoundSettingsPage.tsx

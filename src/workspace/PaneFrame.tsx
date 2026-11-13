@@ -2,18 +2,19 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
-import type { PanelInstance, Settings } from '../panels/kit/types'
+import { MenuEntries } from '../panels/kit/MenuEntries'
+import { PanelMenuContext } from '../panels/kit/panel-menu-context'
+import type { PanelContext, PanelInstance, Settings } from '../panels/kit/types'
+import { panelMenuEntries } from '../panels/panel-menu'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
 import { AgentMark } from '../ui/AgentMark'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
-import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../ui/submenu'
-import { SubmenuArrow } from '../ui/SubmenuArrow'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { tabKeyAction } from './pane-tabs'
@@ -99,6 +100,7 @@ export function PaneFrame({
   canOpen,
   hasOtherPanes,
   trial = false,
+  ctx = null,
   actions,
   children,
 }: {
@@ -120,6 +122,8 @@ export function PaneFrame({
   hasOtherPanes: boolean
   /** 试穿中 Agent 新加或改过这一格（决策记录 0037）。 */
   trial?: boolean
+  /** 活动面板的上下文：面板菜单的设置、模板、联动组要用它；空格子没有。 */
+  ctx?: PanelContext | null
   actions: PaneFrameActions
   children?: ReactNode
 }) {
@@ -149,6 +153,27 @@ export function PaneFrame({
     if (closed && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
+  const menu = panelMenuEntries(ctx, {
+    catalog,
+    hasPanel: widget !== null,
+    rename: () => {
+      setDraftName(widget?.title ?? title)
+      setRenaming(true)
+    },
+    replace: actions.onReplace,
+    clone: actions.onClone,
+    canClone,
+    move: actions.onMove,
+    canMoveLeft,
+    canMoveRight,
+    open: actions.onOpen,
+    canOpen,
+    close: () => actions.onClose(),
+    canClose,
+    closeOthers: actions.onCloseOthers,
+    hasOtherPanes,
+    closeAll: actions.onCloseAll,
+  })
 
   return (
     <section
@@ -156,93 +181,41 @@ export function PaneFrame({
       aria-label={t`${title}（窗格 ${position}）`}
       onPointerDown={actions.onFocus}
     >
-      <ContextMenu.Root>
-        <ContextMenu.Trigger
-          render={<header />}
-          className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`}
-          title={title}
-          onDoubleClick={(event) => {
-            if (canMaximize && !isControl(event.target)) actions.onMaximize()
-          }}
-        >
-          {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
-          {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
-          {toolbar}
-          {trial && <TrialMark />}
-          {widget?.origin && widget.verified === false && (
-            <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
-          )}
-          <div className="kc-pane-actions">
-            <IconButton label={maximized ? t`还原` : t`最大化`} onClick={actions.onMaximize} disabled={!canMaximize}>
-              {maximized ? <Minimize2 /> : <Maximize2 />}
-            </IconButton>
-            <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
-              <X />
-            </IconButton>
-          </div>
-        </ContextMenu.Trigger>
-        <ContextMenu.Portal>
-          <ContextMenu.Positioner className="kc-menu-positioner">
-            <ContextMenu.Popup className="k-pop" aria-label={t`窗口菜单`}>
-              <ContextMenu.Item
-                className="k-pop-item"
-                disabled={!widget}
-                onClick={() => {
-                  setDraftName(widget?.title ?? title)
-                  setRenaming(true)
-                }}
-              >
-                <Trans>重命名</Trans>
-              </ContextMenu.Item>
-              <Menu.FilterProvider autoHighlight>
-                <ContextMenu.SubmenuRoot>
-                  <ContextMenu.SubmenuTrigger className="k-pop-item" {...SUBMENU_TRIGGER}>
-                    <Trans>替换面板</Trans>
-                    <SubmenuArrow />
-                  </ContextMenu.SubmenuTrigger>
-                  <ContextMenu.Portal>
-                    <ContextMenu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
-                      <ContextMenu.Popup className="k-pop" aria-label={t`替换面板`}>
-                        <CatalogItems entries={catalog} onPick={actions.onReplace} />
-                      </ContextMenu.Popup>
-                    </ContextMenu.Positioner>
-                  </ContextMenu.Portal>
-                </ContextMenu.SubmenuRoot>
-              </Menu.FilterProvider>
-              <ContextMenu.Item className="k-pop-item" onClick={actions.onClone} disabled={!canClone}>
-                <Trans>克隆面板</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('left')} disabled={!canMoveLeft}>
-                <Trans>移到左边</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('right')} disabled={!canMoveRight}>
-                <Trans>移到右边</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Separator className="k-pop-sep" />
-              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onOpen(true)} disabled={!canOpen}>
-                <Trans>在新窗口中打开</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onOpen(false)} disabled={!canOpen}>
-                <Trans>在新标签页中打开</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Separator className="k-pop-sep" />
-              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onClose()} disabled={!canClose}>
-                <Trans>关闭</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Item className="k-pop-item" onClick={actions.onCloseOthers} disabled={!hasOtherPanes}>
-                <Trans>关闭其他</Trans>
-              </ContextMenu.Item>
-              <ContextMenu.Item
-                className="k-pop-item"
-                onClick={actions.onCloseAll}
-                disabled={!widget && !hasOtherPanes}
-              >
-                <Trans>关闭所有</Trans>
-              </ContextMenu.Item>
-            </ContextMenu.Popup>
-          </ContextMenu.Positioner>
-        </ContextMenu.Portal>
-      </ContextMenu.Root>
+      <PanelMenuContext.Provider value={menu}>
+        <ContextMenu.Root>
+          <ContextMenu.Trigger
+            render={<header />}
+            className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`}
+            title={title}
+            onDoubleClick={(event) => {
+              if (canMaximize && !isControl(event.target)) actions.onMaximize()
+            }}
+          >
+            {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
+            {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
+            {toolbar}
+            {trial && <TrialMark />}
+            {widget?.origin && widget.verified === false && (
+              <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
+            )}
+            <div className="kc-pane-actions">
+              <IconButton label={maximized ? t`还原` : t`最大化`} onClick={actions.onMaximize} disabled={!canMaximize}>
+                {maximized ? <Minimize2 /> : <Maximize2 />}
+              </IconButton>
+              <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
+                <X />
+              </IconButton>
+            </div>
+          </ContextMenu.Trigger>
+          <ContextMenu.Portal>
+            <ContextMenu.Positioner className="kc-menu-positioner">
+              <ContextMenu.Popup className="k-pop" aria-label={t`面板菜单`}>
+                <MenuEntries entries={menu} />
+              </ContextMenu.Popup>
+            </ContextMenu.Positioner>
+          </ContextMenu.Portal>
+        </ContextMenu.Root>
+      </PanelMenuContext.Provider>
 
       {widget ? (
         <div

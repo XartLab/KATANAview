@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
-import { hotkeyKeys, matchHotkey } from '../../hotkeys/match'
+import { matchHotkey } from '../../hotkeys/match'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useEffect, type KeyboardEvent } from 'react'
 import type { PaintHandle } from './paint-client'
-import type { MenuEntry } from './types'
 import { CLEAR_COMMAND } from './clear-command'
 
 // 成交带类面板（智能磁带、Bid/Ask Tape）的冻结与清空，照 ATAS 的 Freeze 与 Reset（8.0.15 起 Reset / Ctrl+R 清空成交，设置不动）。
@@ -20,12 +18,6 @@ export const toggleFreeze = (id: string) => {
   if (clearers.has(id)) frozenPanels.setState((state) => ({ ...state, [id]: !state[id] }))
 }
 export const clearPanel = (id: string) => clearers.get(id)?.()
-
-/** 右键菜单里的两项：冻结（打勾）、清空（Mod+R）。 */
-export const freezeClearEntries = (id: string, frozen: boolean): MenuEntry[] => [
-  { type: 'item', label: t`冻结`, checked: frozen, onSelect: () => toggleFreeze(id) },
-  { type: 'item', label: t`清空`, keys: hotkeyKeys('tape.clear'), onSelect: () => clearPanel(id) },
-]
 
 /**
  * 主体用：读冻结状态；register 交给 PaintSurface 的 onHandle，清空才找得到画家；onKeyDown 挂在表与右键菜单上，

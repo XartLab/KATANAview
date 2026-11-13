@@ -7,6 +7,7 @@ import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../ui/submenu'
 import { SubmenuArrow } from '../ui/SubmenuArrow'
+import { Tooltip } from '../ui/Tooltip'
 import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
@@ -58,21 +59,22 @@ export function MainMenu({
   const [managerSession, setManagerSession] = useState(0)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
+  const [menuOpen, setMenuOpen] = useState(false)
   const { t } = useLingui()
   return (
     <>
-      <Menu.Root modal={false}>
-        <Menu.Trigger
-          className="kc-menu-trigger"
-          aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
-          title={t({ message: '菜单', context: 'tooltip' })}
-        >
-          <span className="kc-menu-mark" aria-hidden="true">
-            K/
-          </span>
-          <span>{t`菜单`}</span>
-          {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
-        </Menu.Trigger>
+      <Menu.Root modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+        <Tooltip label={t({ message: '菜单', context: 'tooltip' })} disabled={menuOpen}>
+          <Menu.Trigger
+            className="kc-menu-trigger"
+            aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
+          >
+            <span className="kc-menu-mark" aria-hidden="true">
+              K<span className="kc-menu-slash">/</span>
+            </span>
+            {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
+          </Menu.Trigger>
+        </Tooltip>
         <Menu.Portal>
           <Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
             <Menu.Popup className="k-pop kc-main-menu" aria-label={t`主菜单`}>

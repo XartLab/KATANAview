@@ -191,15 +191,8 @@ function DomLadder({
     return () => element.removeEventListener('wheel', onWheel, { capture: true })
   }, [])
   const entries: MenuEntry[] = [
-    { type: 'item', label: t`回到中间`, keys: hotkeyKeys('dom.center'), onSelect: () => commands.current?.center() },
     { type: 'item', label: t`全部回到中间`, keys: hotkeyKeys('dom.centerAll'), onSelect: centerAllDoms },
     { type: 'separator' },
-    {
-      type: 'item',
-      label: t`清空主动买卖`,
-      keys: hotkeyKeys('dom.clearTrades'),
-      onSelect: () => commands.current?.clearTrades(),
-    },
     {
       type: 'item',
       label: t`恢复主动买卖`,
@@ -219,7 +212,6 @@ function DomLadder({
       onSelect: () => commands.current?.clearChanges(),
     },
     { type: 'separator' },
-    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 

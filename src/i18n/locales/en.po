@@ -3645,7 +3645,7 @@ msgstr "Clone"
 msgid "hotkey.chart.cloneDrawing.name"
 msgstr "Clone selected drawings"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "克隆面板"
 msgstr "Clone panel"
 
@@ -3814,6 +3814,7 @@ msgctxt "tooltip"
 msgid "关着时不响"
 msgstr "Silent while off"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/AboutDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/SymbolSearch.tsx
@@ -3836,7 +3837,7 @@ msgstr "Close {0}"
 msgid "关闭{title}"
 msgstr "Close {title}"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "关闭其他"
 msgstr "Close others"
 
@@ -3844,7 +3845,7 @@ msgstr "Close others"
 msgid "关闭工作区"
 msgstr "Close workspace"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "关闭所有"
 msgstr "Close all"
 
@@ -5195,11 +5196,11 @@ msgstr "In another window"
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "Add a {kind} to workspace \"{workspace}\""
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "在新标签页中打开"
 msgstr "Open in new tab"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "在新窗口中打开"
 msgstr "Open in new window"
 
@@ -7534,7 +7535,7 @@ msgstr "Updated {size} {label} records"
 msgid "ledger.update.needsIdAndPatch"
 msgstr "An update needs id and patch"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "替换面板"
 msgstr "Replace panel"
 
@@ -8075,6 +8076,10 @@ msgstr "Simulated market"
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
+
+#: src/panels/panel-menu.tsx
+msgid "模板"
+msgstr "Templates"
 
 #: src/agent/ops.ts
 msgid "模板 {op}"
@@ -9201,11 +9206,11 @@ msgstr "seconds"
 msgid "秒"
 msgstr "Seconds"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "移到右边"
 msgstr "Move to the right"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "Move to the left"
 
@@ -9241,10 +9246,6 @@ msgstr "Down this much from the window high"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
-
-#: src/workspace/PaneFrame.tsx
-msgid "窗口菜单"
-msgstr "Pane menu"
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "端口"
@@ -9643,6 +9644,10 @@ msgstr "Per-bar return distribution for the linked instrument: up and down color
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "The linked instrument's last price, change, volatility, max drawdown, close trend and return distribution"
 
+#: src/panels/panel-menu.tsx
+msgid "联动组"
+msgstr "Link group"
+
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
 msgstr "Link group set to {group}"
@@ -9728,6 +9733,10 @@ msgstr "Custom API…"
 msgid "自定义代理 {via}"
 msgstr "Custom proxy {via}"
 
+#: src/panels/panel-menu.tsx
+msgid "自定义工具条…"
+msgstr "Customize toolbar…"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.watchlist.title"
@@ -9810,10 +9819,6 @@ msgstr "CME Group"
 msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
-
-#: src/shell/MainMenu.tsx
-msgid "菜单"
-msgstr "Menu"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -10092,6 +10097,7 @@ msgstr "Set {key} = {value}"
 msgid "设置 {name}"
 msgstr "Settings: {name}"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/MainMenu.tsx
 msgid "设置…"
 msgstr "Settings…"
@@ -11378,6 +11384,10 @@ msgstr "Restart local service"
 msgid "重命名"
 msgstr "Rename"
 
+#: src/panels/panel-menu.tsx
+msgid "重命名…"
+msgstr "Rename…"
+
 #: src/shell/App.tsx
 msgid "重命名标签"
 msgstr "Rename tab"
@@ -11534,6 +11544,10 @@ msgstr "Panel does not exist"
 #: src/workspace/PaneFrame.tsx
 msgid "面板名称"
 msgstr "Panel name"
+
+#: src/workspace/PaneFrame.tsx
+msgid "面板菜单"
+msgstr "Panel menu"
 
 #: src/shell/settings-pages.ts
 #: src/shell/SoundSettingsPage.tsx

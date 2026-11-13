@@ -8,7 +8,7 @@ import { canvasFont } from '../kit/canvas-font'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
-import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
+import { useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -93,18 +93,14 @@ function SpreadList({
     if (message.type === 'status') return setStatus(message)
     downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-bid-ask-tape-${formatFileStamp(Date.now())}.csv`)
   }
-  // 右键菜单照 ATAS 的 Bid/Ask Tape：Freeze、Save to file、Settings、Clone window、Reset。
-  const [freeze, clear] = freezeClearEntries(instance.id, frozen)
+  // 右键菜单照 ATAS 的 Bid/Ask Tape 的 Save to file 与 Settings；Freeze、Reset 在工具条，Clone window 在 ⋮ 的克隆面板（#1839）。
   const entries: MenuEntry[] = [
-    freeze,
     {
       type: 'item',
       label: t`导出 CSV…`,
       disabled: status.rows === 0,
       onSelect: () => handle.current?.input({ type: 'command', name: BID_ASK_EXPORT }),
     },
-    clear,
-    { type: 'item', label: t`克隆面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]

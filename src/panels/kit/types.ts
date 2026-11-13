@@ -253,8 +253,6 @@ export type PanelContext = {
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
   openPanelDialog: (name: string, params?: unknown) => void
-  /** 复制这个面板（跟窗口菜单的「克隆」一样，照 ATAS 的 Clone Window）；格子满了是 null。 */
-  clone: (() => void) | null
 }
 
 /** 「连接」窗的三块。 */
@@ -311,6 +309,8 @@ export type MenuEntry =
       label: string
       icon?: ReactNode
       entries: MenuEntry[]
+      /** 弹层里画别的内容而不是 entries（替换面板的带搜索目录）：此时 entries 留空，弹层外包 Menu.FilterProvider。 */
+      content?: ReactNode
       /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
       onSelect?: () => void
       checked?: boolean

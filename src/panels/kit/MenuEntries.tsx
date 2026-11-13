@@ -34,9 +34,9 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
             </div>
           )
         }
-        if (entry.type === 'submenu')
-          return (
-            <Menu.SubmenuRoot key={index}>
+        if (entry.type === 'submenu') {
+          const submenu = (
+            <Menu.SubmenuRoot key={entry.content === undefined ? index : undefined}>
               <Menu.SubmenuTrigger className="k-pop-item" onClick={entry.onSelect} {...SUBMENU_TRIGGER}>
                 {entry.checked !== undefined && <span className="k-pop-check">{entry.checked ? '✓' : ''}</span>}
                 <span className="k-pop-label">
@@ -49,12 +49,20 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
               <Menu.Portal>
                 <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
                   <Menu.Popup className="k-pop" aria-label={entry.label}>
-                    <MenuEntries entries={entry.entries} />
+                    {entry.content ?? <MenuEntries entries={entry.entries} />}
                   </Menu.Popup>
                 </Menu.Positioner>
               </Menu.Portal>
             </Menu.SubmenuRoot>
           )
+          return entry.content === undefined ? (
+            submenu
+          ) : (
+            <Menu.FilterProvider key={index} autoHighlight>
+              {submenu}
+            </Menu.FilterProvider>
+          )
+        }
         if (entry.checked !== undefined)
           return (
             <Menu.CheckboxItem
