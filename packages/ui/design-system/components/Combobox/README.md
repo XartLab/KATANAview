@@ -27,6 +27,19 @@ Popover 加 Command 拼出来：触发器跟单选下拉一个样，打开后焦
 
 ### ComboboxTrigger / ComboboxInput / ComboboxList / ComboboxEmpty / ComboboxGroup
 
+## States
+
+- 关闭：触发器 role=combobox，aria-expanded=false。
+- 打开：焦点在搜索框，列表可过滤。
+- 单选：选中后收起；多选：点一项不收，触发器写已选个数。
+- 已选的行 data-checked 且前面有勾。
+
+## Don't
+
+- 不要少于十来项就用它，少的用 Select。
+- 不要忘了给搜索框与列表传 label。
+- 行的 aria-selected 是高亮不是已选，已选用 selected。
+
 ## Composition
 
 ```

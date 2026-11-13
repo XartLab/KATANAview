@@ -489,7 +489,6 @@ msgid "最小量"
 msgstr "最小量"
 
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
 msgstr "冻结"
@@ -1510,7 +1509,6 @@ msgid "添加连接"
 msgstr "添加连接"
 
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/SymbolBlock.tsx
 msgid "清空"
 msgstr "清空"

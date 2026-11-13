@@ -17,6 +17,17 @@
 
 都是 div。
 
+## States
+
+- default、ok：role=status；warn、danger：role=alert。
+- 左边 2px 色条取语气的颜色。
+
+## Don't
+
+- 不要用它代替弹出提示：Alert 是页面里一直在的说明。
+- 不要给一直在页面里的 Alert 保留 role=alert，传 role=note。
+- 不要只靠颜色区分语气，标题要写明。
+
 ## Composition
 
 ```

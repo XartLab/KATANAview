@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Source badges preview on hover.** Resting the pointer on a source badge for a moment now opens its source card without taking keyboard focus, and it closes shortly after the pointer leaves. Clicking the badge still pins the card open."
+time: 2026-11-14T10:00:01Z

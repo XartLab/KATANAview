@@ -24,6 +24,12 @@ const INTERNAL = {
   cn: 'clsx 加 tailwind-merge，认得 k-text-* 字号档。',
   focus: '各控件共用的焦点环类名。',
   motion: '三条弹簧参数（snappy、gentle、settle），给 motion/react 用。',
+  spring: '把三条弹簧的停止阈值收到 0.001，给 scale、opacity、pathLength 这类 0 到 1 的量用。',
+  'hover-intent': '悬停意图：停一会儿才开、离开等一会儿再收、键盘聚焦立即开的钩子。',
+  'code-highlight': 'CodeBlock 用的小型词法切分：注释、字符串、数字、关键字、函数、标点（纯函数，不加依赖）。',
+  'matrix-orb-model': 'MatrixOrb 的纯数学：某状态下圆盘上一点在某一时刻的亮度。',
+  'step-player-model': 'StepPlayer 的纯逻辑：一步放完后是前进、循环还是结束。',
+  overlay: '浮层内容的 Portal 包装：平时挂到 body，包在 InlineOverlays 里时原地渲染（静态预览用）。',
   'hover-open': '悬停打开弹层、延迟关闭的钩子。',
   'menu-any': '同一份菜单内容既能下拉又能右键时，按种类挑对应的零件。',
   'menu-kind': '告诉菜单零件自己在哪一种菜单里的上下文。',
@@ -66,8 +72,8 @@ function collectItems() {
     ],
     { fileType: 'registry:file', extraDependencies: [`tailwindcss@${pkg.dependencies.tailwindcss}`] },
   )
-  for (const f of listDir('src/lib').filter((f) => f.endsWith('.ts') && !/\.test\./.test(f))) {
-    const name = f.replace(/\.ts$/, '')
+  for (const f of listDir('src/lib').filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))) {
+    const name = f.replace(/\.tsx?$/, '')
     add(name, 'registry:lib', [`src/lib/${f}`, ...(name === 'motion' ? ['src/tokens/motion.tokens.json'] : [])])
   }
   byFile('src/primitives', 'registry:ui')

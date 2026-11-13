@@ -30,6 +30,18 @@
 
 ### ToastClear / ToastIcon / ToastText / ToastTitle / ToastDescription / ToastContent
 
+## States
+
+- 进入：从边上平移加淡入（phase=entering 画一帧再切 open）。
+- 收起：反向平移淡出，播完（TOAST_EXIT_MS）调用方再摘节点。
+- 多条：按位置叠，两条以上出「全部关掉」。
+
+## Don't
+
+- 不要把需要用户处理的事只放在弹出提示里，它会自己消失。
+- 不要在包里写死文案，关闭名与「全部关掉」都由调用方传。
+- 不要自己再做一套计时与队列放进 Toast，那是调用方的事。
+
 ## Composition
 
 ```

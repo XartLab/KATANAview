@@ -34,6 +34,16 @@
 
 数量的缩写（K / M / B）与千分位；单位 base 是币量、usd 带 $。
 
+## States
+
+- formatPrice：定了小数位就恒写这么多位；不是有限数写 —。
+- formatPercentChange 与 toneOf 先舍入再定符号与方向：舍入成 0 的小负数是「平」。
+
+## Don't
+
+- 不要在格式化函数里猜品种的精度，由调用方传 precision 或 tick。
+- 不要自己拼千分位。
+
 ## Composition
 
 ```

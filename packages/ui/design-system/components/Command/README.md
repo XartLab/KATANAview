@@ -31,6 +31,18 @@
 
 ### CommandInput / CommandList / CommandEmpty / CommandGroup / CommandSeparator / CommandShortcut
 
+## States
+
+- 有输入：按行的 value 与 keywords 过滤；没有匹配显示 CommandEmpty。
+- 高亮行 data-selected，aria-selected 说的是高亮不是已选。
+- shouldFilter=false：由调用方自己排名，行序照传入的。
+
+## Don't
+
+- 不要不传 label 或标题，输入框需要可访问名。
+- 不要拿它当长表单的下拉，用 Combobox 或 Select。
+- 不要在包里写占位与空态文字，由调用方传。
+
 ## Composition
 
 ```

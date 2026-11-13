@@ -22,6 +22,16 @@
 | `disabled` | `boolean` | — | 灰掉：不能打字、不能拖、方向键不动它。 |
 | `autoValue / autoText` | `number / string` | — | 哨兵值：值等于 autoValue 又没在打字时，框里写 autoText，不把内部的数露给用户。 |
 
+## States
+
+- 默认、聚焦、悬停、禁用、错误。
+- 可带单位后缀；打字、方向键、按住左右拖都能改值。
+
+## Don't
+
+- 不要加 −/+ 按钮：这个框没有。
+- 单位、小数位由调用方传，件里不猜。
+
 ## Composition
 
 ```

@@ -7,6 +7,7 @@ import { Dialog as SheetPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { cn } from '../lib/cn'
 import { useOpenerFocus } from '../lib/opener-focus'
+import { OverlayPortal } from '../lib/overlay'
 import { Button } from './button'
 
 // 抽屉：贴着窗口一边滑出来的面板，行为同对话框（Radix Dialog：Esc 关、焦点锁在里面、背板点一下关、关了焦点回打开前拿着它的元素）。
@@ -66,7 +67,7 @@ function SheetContent({
 }: ComponentProps<typeof SheetPrimitive.Content> & VariantProps<typeof sheetVariants> & { closeLabel?: string }) {
   const focus = useOpenerFocus(props)
   return (
-    <SheetPortal>
+    <OverlayPortal portal={SheetPrimitive.Portal}>
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
@@ -85,7 +86,7 @@ function SheetContent({
           </SheetPrimitive.Close>
         ) : null}
       </SheetPrimitive.Content>
-    </SheetPortal>
+    </OverlayPortal>
   )
 }
 

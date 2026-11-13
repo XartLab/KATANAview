@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { cn } from '../lib/cn'
 import { useOpenerFocus } from '../lib/opener-focus'
+import { OverlayPortal } from '../lib/overlay'
 import { Button } from './button'
 
 // 对话框：照 OpenMarket 高级设置。宽 560（窄屏留 12 边）· 圆角 14 · 9% 白边 · 0 2 4 + 0 24 70 阴影；
@@ -57,7 +58,7 @@ function DialogContent({
   // Radix 的模态对话框关闭后只会聚焦 DialogTrigger；由代码打开的没有触发器，焦点还给打开前拿着它的元素（lib/opener-focus.ts）。
   const focus = useOpenerFocus(props)
   return (
-    <DialogPortal>
+    <OverlayPortal portal={DialogPrimitive.Portal}>
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
@@ -85,7 +86,7 @@ function DialogContent({
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>
-    </DialogPortal>
+    </OverlayPortal>
   )
 }
 

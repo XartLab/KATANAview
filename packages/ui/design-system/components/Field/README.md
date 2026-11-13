@@ -24,6 +24,18 @@ Field 的 invalid 为真才渲染；children 是调用方写的话。
 
 ### FieldLabel / FieldDescription / FieldContent / FieldGroup / FieldSet / FieldLegend / FieldSeparator
 
+## States
+
+- 默认：标签、控件、说明。
+- invalid：标签变危险色、控件 aria-invalid、FieldError 显示并进 aria-describedby。
+- disabled：控件禁用，标签降到禁用样式。
+
+## Don't
+
+- 不要在 Field 外面调用 useFieldControl 还指望有关联。
+- 不要只靠红色表示出错，要写错误文字。
+- 不要把标签藏起来，要隐藏用 sr-only。
+
 ## Composition
 
 ```

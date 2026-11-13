@@ -19,6 +19,18 @@
 
 ### SheetHeader / SheetBody / SheetFooter / SheetTitle / SheetDescription
 
+## States
+
+- 关闭、打开：从所在边滑入滑出，遮罩淡入淡出。
+- side：right、left 宽 360，top、bottom 最高半屏。
+- 焦点锁在里面，关了回到打开前拿着焦点的元素。
+
+## Don't
+
+- 不要拿它当确认框，要用户裁决的事用 Dialog。
+- 不要不带标题与说明，读屏要用。
+- 不要在抽屉里再开抽屉。
+
 ## Composition
 
 ```

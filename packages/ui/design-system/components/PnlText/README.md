@@ -15,6 +15,16 @@
 | `arrow` | `boolean` | `false` | 文字前加 ▲ / ▼。 |
 | `as` | `'span' \| 'strong'` | `'span'` | 渲染成哪个元素。 |
 
+## States
+
+- 盈：pnl-up；亏：pnl-down；零或没有值：不着色。
+- 亏损额写成正数时传 tone="down"。
+
+## Don't
+
+- 不要在件里拼币种与位数，由调用方传。
+- 不要用颜色以外没有符号或箭头的写法表达盈亏。
+
 ## Composition
 
 ```

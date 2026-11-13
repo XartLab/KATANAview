@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  StatusIcon,
   TOAST_EXIT_MS,
   Toast,
   ToastClear,
@@ -10,6 +11,7 @@ import {
   ToastText,
   ToastTitle,
   ToastViewport,
+  type StatusIconStatus,
 } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -32,13 +34,15 @@ import { useOkxAccount } from './use-okx-account'
 /** 多久看一次有没有到时的提示。 */
 const SWEEP_MS = 250
 
-type Show = (options: { title: string; description: string }, sticky: boolean) => void
+/** status：提示条图标的状态；不给就是告警的铃。 */
+type ToastContent = { title: string; description: string; status?: StatusIconStatus }
+type Show = (options: ToastContent, sticky: boolean) => void
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
   return <ToastHost controller={controller} />
 }
 
-type ToastItem = { id: string; title: string; description: string; entered: boolean; closing: boolean }
+type ToastItem = ToastContent & { id: string; entered: boolean; closing: boolean }
 
 /** 提示的条目表：新的进来先是 entering 画一帧再改成 open，让包里 Toast 的过渡有起点；收起时先是 closing，过渡播完（TOAST_EXIT_MS）才摘。 */
 function useToastList() {
@@ -56,7 +60,7 @@ function useToastList() {
     }, ms)
     timers.current.add(timer)
   }
-  const add = (options: { title: string; description: string }) => {
+  const add = (options: ToastContent) => {
     const id = `toast-${next.current++}`
     setToasts((list) => [{ id, ...options, entered: false, closing: false }, ...list])
     requestAnimationFrame(() =>
@@ -188,7 +192,7 @@ function ExternalOrderFeed({ show }: { show: Show }) {
   const alerts = useOkxAccount().state?.alerts
   const seen = useRef<Set<string> | null>(null)
   const announce = useEffectEvent((message: string) => {
-    show({ title: t`外部下单`, description: message }, false)
+    show({ title: t`外部下单`, description: message, status: 'warning' }, false)
   })
   useEffect(() => {
     if (!alerts) return
@@ -207,7 +211,7 @@ function ExternalOrderFeed({ show }: { show: Show }) {
 
 // 从空态入口连上交易所以后连接窗自己关了，用这条提示说一声（#1671）；ConnectionList 经 connected-notice.ts 发。
 function ConnectedFeed({ show }: { show: Show }) {
-  const announce = useEffectEvent((text: string) => show({ title: text, description: '' }, false))
+  const announce = useEffectEvent((text: string) => show({ title: text, description: '', status: 'success' }, false))
   useEffect(() => onConnected(announce), [])
   return null
 }
@@ -217,7 +221,14 @@ function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id
   const items = toasts.map((toast) => (
     <Toast key={toast.id} className="kc-toast" phase={toast.closing ? 'closing' : toast.entered ? 'open' : 'entering'}>
       <ToastContent>
-        <ToastIcon />
+        {toast.status ? (
+          // 标题已经写明了是什么，图标是装饰（label 传空串），不重复播报。
+          <ToastIcon>
+            <StatusIcon status={toast.status} label="" />
+          </ToastIcon>
+        ) : (
+          <ToastIcon />
+        )}
         <ToastText>
           <ToastTitle className="kc-toast-title">{toast.title}</ToastTitle>
           {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
