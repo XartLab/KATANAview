@@ -29,7 +29,7 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await openAndConnect(page)
     // 克隆一张图留作实时图（同一格子里多一个标签，回放只开在第一张上）。
     await chart(page).locator('.kc-pane-actions').click({ button: 'right' })
-    await page.getByRole('menu', { name: '窗口菜单' }).getByRole('menuitem', { name: '克隆面板' }).click()
+    await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '克隆面板' }).click()
     await expect(charts(page)).toHaveCount(2)
     await chart(page).getByRole('button', { name: '回放', exact: true }).click()
     await expect(replayBar(page)).toBeVisible()

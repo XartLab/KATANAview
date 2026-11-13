@@ -153,7 +153,7 @@ test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级
 test('格子右键 › 替换面板：同一张平铺目录；点一项把这一格换成它', async ({ page }) => {
   const pane = page.locator('.kc-pane-actions').first()
   await pane.click({ button: 'right' })
-  const ctx = page.getByRole('menu', { name: '窗口菜单' })
+  const ctx = page.getByRole('menu', { name: '面板菜单' })
   await expect(ctx).toBeVisible()
   await expect(ctx.getByRole('menuitem', { name: '克隆面板' })).toBeVisible()
   const replace = ctx.getByRole('menuitem', { name: /^替换面板/ })
