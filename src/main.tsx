@@ -45,6 +45,8 @@ import './styles/connections.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
+// @katanaview/ui 的 Tailwind 类不分层，要压得过上面没分层的旧样式，所以排在最后（packages/ui/src/ui.css 开头写了为什么）。
+import '@katanaview/ui/ui.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')

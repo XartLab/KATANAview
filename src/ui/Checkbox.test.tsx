@@ -12,7 +12,7 @@ describe('Checkbox 的名字', () => {
     expect(html).not.toContain('<label')
   })
 
-  it('带文字的：文字是个 label，role=checkbox 的元素用 aria-labelledby 指向它（<label for> 标不到 span）', () => {
+  it('带文字的：文字是个 label，role=checkbox 的元素用 aria-labelledby 指向它', () => {
     const html = renderToStaticMarkup(
       <Checkbox checked={false} onChange={noop}>
         成交量
