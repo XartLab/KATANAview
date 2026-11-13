@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { foldTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { MORE_WIDTH, fitTools, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 const tool = (id: string, patch: Partial<ToolSpec> = {}): ToolSpec => ({
@@ -47,6 +47,27 @@ describe('工具条放不下时收哪些', () => {
     expect(foldTools(tools, width, 30).size).toBe(0)
     const withData = [tool('a', { fold: 1 }), tool('stats', { fold: 9 })]
     expect([...foldTools(withData, width, 30)]).toEqual(['stats'])
+  })
+})
+
+describe('fitTools：「»」那一格只在真有东西收起时才扣', () => {
+  const items = () => [{ type: 'item' as const, label: 'x', onSelect: () => {} }]
+  const three = () => [
+    tool('a', { menu: undefined, menuItems: items }),
+    tool('b', { menu: undefined, menuItems: items }),
+    tool('c', { menu: undefined, menuItems: items }),
+  ]
+  it('宽度刚好放得下、没有工具被收起：不多扣一格（有 menuItems 的工具不该提前折）', () => {
+    expect(fitTools(three(), () => 20, 60 + MORE_WIDTH).size).toBe(0)
+  })
+  it('少 1 像素就放不下：收起来以后「»」那一格也要扣，所以收两个', () => {
+    const folded = fitTools(three(), () => 20, 60 + MORE_WIDTH - 1)
+    expect(folded.size).toBe(2)
+  })
+  it('收起来的工具在 ⋮ 里没有项（只读的信息块）：不扣「»」', () => {
+    const tools = ['a', 'b', 'c'].map((id) => tool(id, { menu: undefined }))
+    expect(fitTools(tools, () => 20, 40 + MORE_WIDTH).size).toBe(1)
+    expect(fitTools(tools, () => 20, 60 + MORE_WIDTH - 1).size).toBe(1)
   })
 })
 
