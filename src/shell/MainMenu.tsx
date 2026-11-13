@@ -19,7 +19,6 @@ import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
-import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
 
 // 训练场 demo（#395，决策记录 0009 的例外）：一个独立的静态页（public/training/），在同一个窗口里打开，页内「返回工作台」跳回来。
@@ -38,8 +37,8 @@ export function MainMenu({
   workspaceId,
   workspaces,
   archiveStatus,
-  onCreate,
   onLoad,
+  onManage,
   onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
@@ -50,8 +49,9 @@ export function MainMenu({
   workspaceId: string
   workspaces: readonly ConsoleWorkspace[]
   archiveStatus: 'saved' | 'unsaved' | 'invalid'
-  onCreate: () => string | null
   onLoad: (id: string) => void
+  /** 打开「工作区管理」窗口（窗口由外壳挂着，快捷菜单也开它）。 */
+  onManage: () => void
   /** 删掉一个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因；删正在看的那个时先切走再删。「我的」里删工作区用。 */
   onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
@@ -62,8 +62,6 @@ export function MainMenu({
   onOpenHelp: (address: string) => void
 }) {
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
-  const [managerOpen, setManagerOpen] = useState(false)
-  const [managerSession, setManagerSession] = useState(0)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -91,10 +89,7 @@ export function MainMenu({
             onRefresh={() => void controller.locks.refresh()}
             onLoad={onLoad}
             onOpenInNewWindow={onOpenInNewWindow}
-            onManage={() => {
-              setManagerSession((value) => value + 1)
-              setManagerOpen(true)
-            }}
+            onManage={onManage}
           />
           <DropdownMenuItem
             onSelect={() => {
@@ -124,17 +119,6 @@ export function MainMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <WorkspaceManagerDialog
-        key={managerSession}
-        open={managerOpen}
-        onOpenChange={setManagerOpen}
-        controller={controller}
-        workspaceId={workspaceId}
-        workspaces={workspaces}
-        archiveStatus={archiveStatus}
-        onCreate={onCreate}
-        onLoad={onLoad}
-      />
       <MyStuffDialog
         key={`mine-${mineSession}`}
         open={mineOpen}

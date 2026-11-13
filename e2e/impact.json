@@ -67,7 +67,8 @@
     "e2e/first-screen.spec.ts",
     "e2e/close-confirm.spec.ts",
     "e2e/panel-menu.spec.ts",
-    "e2e/my-stuff.spec.ts"
+    "e2e/my-stuff.spec.ts",
+    "e2e/workspace*.spec.ts"
   ],
   "src/i18n/**": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
   "=**/locales/*.po": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
@@ -104,6 +105,16 @@
   "src/logging/**": ["e2e/logs.spec.ts"],
   "src/time/**": ["e2e/display-zone.spec.ts", "e2e/replay-zone.spec.ts", "e2e/chart-go-to-date.spec.ts"],
   "src/ui/**": [
+    "e2e/a11y-regression.spec.ts",
+    "e2e/text-contrast.spec.ts",
+    "e2e/state-contrast.spec.ts",
+    "e2e/text-spacing.spec.ts",
+    "e2e/tooltips.spec.ts",
+    "e2e/focus-return.spec.ts",
+    "e2e/theme.spec.ts"
+  ],
+  "packages/ui/**": [
+    "e2e/ui-gallery.spec.ts",
     "e2e/a11y-regression.spec.ts",
     "e2e/text-contrast.spec.ts",
     "e2e/state-contrast.spec.ts",

@@ -1,14 +1,27 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // @katanaview/ui 的出口：应用只从这里引（dependency-cruiser 的 ui-only-via-entry）。样式走 `@katanaview/ui/tokens.css` 与 `@katanaview/ui/ui.css`，
 // 动效参数走 `@katanaview/ui/motion`。
 
 export { cn } from './lib/cn'
 export { focusRing, focusRingInset } from './lib/focus'
 export { useHoverOpen } from './lib/hover-open'
+export { InlineOverlays } from './lib/overlay'
 
 export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './primitives/accordion'
+export { Alert, AlertDescription, AlertTitle, alertVariants } from './primitives/alert'
 export { Button, buttonVariants } from './primitives/button'
 export { Checkbox } from './primitives/checkbox'
+export {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from './primitives/command'
 export { menuContainerClass, menuRowClass, menuSeparatorClass } from './primitives/menu-parts'
 export {
   ContextMenu,
@@ -57,6 +70,20 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from './primitives/dropdown-menu'
+export {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  useFieldControl,
+} from './primitives/field'
+export { HoverCard, HoverCardContent, HoverCardTrigger } from './primitives/hover-card'
+export { Label } from './primitives/label'
 export { useMenuParts } from './primitives/menu-any'
 export { MenuCheckColumn, MenuItemHint, MenuItemIcon, MenuItemLabel } from './primitives/menu-parts'
 export {
@@ -70,6 +97,23 @@ export {
   PopoverTrigger,
 } from './primitives/popover'
 export { Input, inputVariants } from './primitives/input'
+export { Progress } from './primitives/progress'
+export { ScrollArea, ScrollBar } from './primitives/scroll-area'
+export { Separator } from './primitives/separator'
+export {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetOverlay,
+  SheetPortal,
+  SheetTitle,
+  SheetTrigger,
+  sheetVariants,
+} from './primitives/sheet'
 export {
   Select,
   SelectArrow,
@@ -86,6 +130,17 @@ export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from './pr
 export { ToggleGroup, ToggleGroupItem, toggleGroupVariants, toggleItemVariants } from './primitives/toggle-group'
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, tooltipContentClass } from './primitives/tooltip'
 export { MultiSelect } from './patterns/multi-select'
+export { QuoteTable, type QuoteGroup, type QuoteRow, type QuoteTableProps } from './patterns/quote-table'
+export {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from './patterns/combobox'
 
 // KATANA 自有件（#1860 从 src/ui 搬来）：读数、状态灯、点阵、快捷键方块、徽标、滚动数字、数字框、日期时间框、加载骨架。
 export { DotMatrix, DOT_PITCH, DOT_SIZE } from './katana/dot-matrix'
@@ -97,6 +152,20 @@ export { RollingText, rollSlots, rollStrip } from './katana/rolling-text'
 export { NumberInput } from './katana/number-input'
 export { DateTimeInput, type DateTimeLabels } from './katana/date-time-input'
 export { Skeleton } from './katana/skeleton'
+export {
+  TOAST_EXIT_MS,
+  Toast,
+  ToastClear,
+  ToastClose,
+  ToastContent,
+  ToastDescription,
+  ToastIcon,
+  ToastText,
+  ToastTitle,
+  ToastViewport,
+  type ToastPhase,
+  type ToastPosition,
+} from './katana/toast'
 export { Loading, LoadingBoundary } from './katana/loading'
 export { LoadingView, type LoadingTexts } from './katana/loading-view'
 export type { LoadingPhase } from './katana/loading-gate'
@@ -130,3 +199,24 @@ export {
   type DurationValue,
 } from './katana/duration-picker'
 export { useHoverIntent } from './lib/hover-intent'
+
+// 报价与行情类的件（#1884）：迷你图、进度条、矩形树图（后三件从应用的分析视图提来）；行内价格标签、报价卡与一排、区间条、评级仪表是新做的。
+// 功能参照 TradingView 小组件，只取「给用户看什么、怎么交互」，不嵌、不抄（用户 2026-11-14 定：我们做自己的）。分组页签行情表在 patterns/。
+export { Sparkline, sparkPoints, sparkTone, type SparklineProps } from './katana/sparkline'
+export { GaugeBar, type GaugeBarClasses, type GaugeBarProps } from './katana/gauge-bar'
+export { Treemap, type TreemapClasses, type TreemapProps } from './katana/treemap'
+export {
+  colorStep,
+  layoutTreemap,
+  TREEMAP_H,
+  TREEMAP_W,
+  type TreemapBlock,
+  type TreemapCell,
+  type TreemapItem,
+} from './katana/treemap-model'
+export { PriceTag, type PriceTagProps } from './katana/price-tag'
+export { QuoteCard, QuoteStrip, type QuoteCardProps, type QuoteStripProps } from './katana/quote-card'
+export { RangeBar, rangeShare, type RangeBarProps } from './katana/range-bar'
+export { RatingGauge, type RatingGaugeProps } from './katana/rating-gauge'
+export { ratingAngle, ratingZone } from './katana/rating-gauge-model'
+export { quoteTone, type QuoteTone } from './katana/quote-tone'

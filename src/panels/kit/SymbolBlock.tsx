@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Popover, PopoverAnchor, PopoverContent, useHoverOpen } from '@katanaview/ui'
+import { ChangeText } from '@katanaview/ui/quant'
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
@@ -285,8 +286,6 @@ function QuickSymbolSearch({
   )
 }
 
-const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
-
 /** 结果照 OpenMarket：按资产类别分组，每行「N 个市场 ›」，点开原地列前 5 个合约 + 「查看全部」。 */
 function QuickRows({
   rows,
@@ -336,11 +335,7 @@ function QuickRows({
                       </span>
                       <span>{assetName(row.base) ?? row.base}</span>
                     </span>
-                    {lead.quote && (
-                      <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                        {signed(lead.quote.changePercent)}
-                      </span>
-                    )}
+                    {lead.quote && <ChangeText value={lead.quote.changePercent} />}
                     <button
                       type="button"
                       className="kc-qs-count"
@@ -371,11 +366,7 @@ function QuickRows({
                               {translateText(productName(item.instrument.product))}
                               <small>{item.instrument.code}</small>
                             </span>
-                            {item.quote && (
-                              <em className={item.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                                {signed(item.quote.changePercent)}
-                              </em>
-                            )}
+                            {item.quote && <ChangeText value={item.quote.changePercent} />}
                           </button>
                         )
                       })}

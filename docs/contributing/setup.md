@@ -20,12 +20,13 @@
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm lint:dead` | 死代码检查（knip）：没人用的文件、导出、依赖都报错；入口与例外写在 `knip.json`。 |
 | `pnpm lint:license` | 许可证检查：每个 package.json 的 `license` 是 AGPL-3.0-only，每个包有跟根目录相同的 LICENSE，每个源码文件开头有 SPDX 头；缺头的文件用 `node scripts/check-license.mjs --fix` 补上。 |
+| `pnpm lint:ds` | 设计系统包：`packages/ui/design-system/` 要和代码对得上（改了 token、组件、预览数据后跑 `pnpm --filter @katanaview/ui ds:build` 重新生成）；设了 `DESIGN_PIPELINE` 时再跑 design-pipeline 的 `design-system check`，要 0 条。 |
 | `pnpm lint:browser-practice` | 浏览器测试写法检查（`scripts/check-browser-practice.mjs`，规则照搬自 design-pipeline 的 browser-practice lint）：静态扫 `e2e/` 与 `packages/chart/e2e/` 里的固定等待（`waitForTimeout`）、一次性读值放进 `expect`（不重试）、按结构位置定位（`:nth-child`、`xpath=`），以及截图基线断言。已有的按「文件 × 规则」记个数在 `scripts/browser-practice-known.json`，只许减不许增：新写的不许有；改好了旧的跑 `node scripts/check-browser-practice.mjs --update` 把记录降下来一起提交。确需保留时同一行或上一行写 `// browser-practice-allow <规则 id>: <理由>`。`pnpm test` 与 `pnpm test:quick` 都跑。 |
 | `pnpm lint:packs` | 打包检查：chart、market 各自构建，`pnpm pack` 出 tarball，对它跑 `publint --strict` 与 `attw --profile esm-only`；`pnpm test` 的最后一步。单个包用 `pnpm --filter <包> pack:check`。规范见[包规范](packages.md)。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查、文档链接检查、死代码检查与许可证检查，再跑应用、图表、市场包的单测，最后是 chart、market 的打包检查（`pnpm lint:packs`）。 |
 | `pnpm exec vp check --fix` | 按 `vite.config.ts` 的 `fmt` 格式化，能自动修的代码检查提示一并修掉。 |
-| `pnpm typecheck` | 应用与图表的类型检查。 |
-| `pnpm typecheck:tsrs` | 同样的类型检查换 tsrs（Rust 实现）跑，CI 里当不拦合并的影子检查（#532）；只有 Linux 与 Apple 芯片 macOS 的版本，Windows 与 Intel Mac 跑不了。 |
+| `pnpm typecheck` | 应用与各包的类型检查，用 tsrs（TypeScript 7 类型检查器的 Rust 实现，oxc-project/tsrs）跑：本机全量约 3 秒，tsc 约 12 秒，报错逐条一致（2026-11-14 实测，#532）。 |
+| `pnpm typecheck:tsc` | 同样的范围用官方 tsc 跑，tsrs 报得可疑时拿它对照。`pnpm typecheck:tsrs` 是 CI 影子步骤还在用的旧名字，内容同 `pnpm typecheck`。 |
 | `pnpm test:e2e` | 浏览器测试：图表的，加上面板的画布像素断言（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 

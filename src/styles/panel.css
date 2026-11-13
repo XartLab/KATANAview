@@ -1,50 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 面板 kit 与图表面板。基元（按钮、输入、开关、菜单、对话框、LED、LCD）的外观在 ui/ui.css，照组件卡。 */
 
-/* 工具条：ATAS X 图表头一行，左组 + 右组，各带 ⋮ */
-.kc-toolbar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  overflow: hidden;
-}
-.kc-toolbar-group {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  height: 100%;
-}
-.kc-tool-slot {
-  display: flex;
-  align-items: center;
-  flex: none;
-  height: 100%;
-}
-/* 工具没有内容（行情块还没有数据）：不占位，连前面的分隔线也不画 */
-.kc-tool-slot:empty {
-  display: none;
-}
-/* 放不下收进 ⋮ 的：藏起来但还在，宽度才量得到（脱离排版，不占位） */
-.kc-tool-slot.is-folded {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-}
-/* 用途分组之间的分隔线：1 像素线 + 两侧留白共 11 像素（toolbar-fit.ts 的 SEP_WIDTH 要同步） */
-.kc-tool-slot[data-sep]::before {
-  content: '';
-  flex: none;
-  width: 1px;
-  height: 16px;
-  margin: 0 6px 0 4px;
-  background: rgba(255, 255, 255, 0.1);
-}
 /* 工具按钮照 OpenMarket tb-rung：28 高 · 圆角 6 · 透明，悬停 5% 白，展开 8% 白，按下缩 .96；品种照 tb-symbol 胶囊 */
 .kc-tool {
   display: inline-flex;
@@ -393,39 +349,7 @@
   color: var(--signal-amber);
 }
 
-/* states.md「空」：点阵标签 + 一行说明 + 一个动作 */
-.kc-panel-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin: auto;
-  padding: var(--space-6);
-  max-width: 440px;
-  text-align: center;
-}
-.kc-state-tag {
-  font: var(--text-tag-md) var(--font-dot);
-  font-weight: 400;
-  letter-spacing: var(--text-tag-md-tracking);
-  color: var(--ink-300);
-  text-transform: uppercase;
-}
-.kc-panel-state h3 {
-  margin: 0;
-  font: var(--text-body) var(--font-sans);
-  font-weight: 600;
-  line-height: 1.4;
-  text-wrap: balance;
-}
-.kc-panel-state-text {
-  color: var(--ink-300);
-  font-size: var(--text-data-size);
-}
-.kc-panel-state-text p {
-  margin: 0 0 var(--space-2);
-}
+/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katanaview/ui/blocks 的 EmptyState（皮肤 .k-empty-*） */
 .kc-panel-state-actions {
   display: flex;
   justify-content: center;
@@ -4080,188 +4004,12 @@ button.kc-object-name:hover {
   background: var(--bg-300);
   color: var(--ink-100);
 }
-.kc-dt {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.kc-dt-grid {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  outline: none;
-}
-.kc-dt-grid:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--line-200);
-}
-.kc-dt-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-.kc-dt-inner {
-  position: relative;
-}
-.kc-dt-head,
-.kc-dt-row {
-  display: grid;
-  align-items: center;
-}
-.kc-dt-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  height: 26px;
-  border-bottom: 1px solid var(--line-100);
-  background: var(--bg-100);
-}
-.kc-dt-col {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  align-self: stretch;
-  min-width: 0;
-}
-/* 固定列（ColumnSpec.fixed）横向滚动时粘在左边，left 由 DataTable 按前面固定列的宽度给。
-   滚开以后（.kc-dt-scroll[data-scrolled]）粘住的格子要不透明，不然滚过去的列从后面透出来：数据格用面板底色（--bg-300，
-   跟 .kc-panel 一致）再叠一层行的悬停 / 选中色（--dt-tint），最后一列右边画一道分隔线。没滚开时跟别的格子一样透明，外观不变。
-   表头本来就是不透明的底，始终粘住。 */
-.kc-dt-col.is-fixed,
-.kc-dt-cell.is-fixed {
-  position: sticky;
-  z-index: 1;
-}
-.kc-dt-col.is-fixed {
-  background: var(--bg-100);
-}
-.kc-dt-scroll[data-scrolled] .kc-dt-cell.is-fixed {
-  background-color: var(--bg-300);
-  background-image: linear-gradient(var(--dt-tint), var(--dt-tint));
-}
-.kc-dt-scroll[data-scrolled] .is-fixed-last::after {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--line-100);
-  content: '';
-}
-.kc-dt-col button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 0 8px;
-  overflow: hidden;
-  border: 0;
-  background: none;
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.kc-dt-col.is-end button {
-  justify-content: flex-end;
-}
-.kc-dt-col button:hover,
-.kc-dt-col button.is-sorted {
-  color: var(--ink-100);
-}
-.kc-dt-col button.is-sorted {
-  font-weight: 600;
-}
-/* 列头右缘的拖动把手：窄而可抓，悬停时亮出一道线。 */
-.kc-dt-resize {
-  position: absolute;
-  top: 0;
-  right: -3px;
-  bottom: 0;
-  z-index: 1;
-  width: 7px;
-  cursor: col-resize;
-  touch-action: none;
-}
-.kc-dt-resize:hover,
-.kc-dt-resize:active {
-  background: linear-gradient(90deg, transparent 3px, var(--signal-orange) 3px 4px, transparent 4px);
-}
-.kc-dt-rows {
-  position: relative;
-}
-.kc-dt-row {
-  position: absolute;
-  inset-inline: 0;
-  color: var(--ink-100);
-  cursor: pointer;
-  box-shadow: inset 2px 0 0 transparent;
-  scroll-margin-top: 27px;
-  --dt-tint: transparent;
-}
-.kc-dt-row:hover {
-  --dt-tint: rgba(255, 255, 255, 0.035);
-  background: var(--dt-tint);
-}
-.kc-dt-row.is-selected {
-  --dt-tint: rgba(255, 255, 255, 0.075);
-  background: var(--dt-tint);
-}
-.kc-dt-row.is-opened {
-  box-shadow: inset 2px 0 0 var(--signal-orange);
-}
-/* 粘住的第一列盖住了行左边的强调色，自己再画一道。 */
-.kc-dt-row.is-opened .kc-dt-cell.is-fixed-first {
-  box-shadow: inset 2px 0 0 var(--signal-orange);
-}
-.kc-dt-grid:focus-visible .kc-dt-row.is-cursor {
-  outline: 1px solid var(--line-200);
-  outline-offset: -1px;
-}
 /* 已结束的订单、已归档的账户整行变灰（ATAS 的 Done / Canceled 行）。 */
 .kc-dt-row.is-ended {
   color: var(--ink-300);
 }
 .kc-dt-row.is-ended .kc-dt-cell {
   color: inherit;
-}
-.kc-dt-cell {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  align-self: stretch;
-  min-width: 0;
-  padding: 0 8px;
-  overflow: hidden;
-  font: var(--text-data) var(--font-sans);
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-dt-cell.is-end {
-  justify-content: flex-end;
-}
-.kc-dt-cell.is-up {
-  color: var(--pnl-up);
-}
-.kc-dt-cell.is-down {
-  color: var(--pnl-down);
-}
-.kc-dt-cell.is-muted {
-  color: var(--ink-300);
-}
-.kc-dt-cell.fill-up {
-  background: color-mix(in srgb, var(--pnl-up) 22%, transparent);
-  color: var(--pnl-up);
-}
-.kc-dt-cell.fill-down {
-  background: color-mix(in srgb, var(--pnl-down) 22%, transparent);
-  color: var(--pnl-down);
 }
 .kc-dt-name {
   overflow: hidden;
@@ -4315,14 +4063,6 @@ button.kc-object-name:hover {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--signal-amber);
 }
-.kc-dt-foot {
-  flex: none;
-  padding: 4px var(--inset-x);
-  border-top: 1px solid var(--line-100);
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-
 /* 筛选器（#705）：上面一条筛选条（条件标签、加条件、重置，右边结果数、导出、送进自选），一行数据时刻与来源，下面是数据表。
    条件标签照 TradingView 筛选条的 pill：点字改、× 删。 */
 .kc-scr {
@@ -4902,32 +4642,6 @@ button.kc-object-name:hover {
   border: 1px solid var(--line-100);
   border-radius: 4px;
 }
-.kc-lt-sample table {
-  border-collapse: collapse;
-  width: 100%;
-  font: var(--text-caption) var(--font-mono);
-  line-height: 18px;
-  white-space: nowrap;
-}
-.kc-lt-sample th,
-.kc-lt-sample td {
-  padding: 2px 8px;
-  text-align: left;
-}
-.kc-lt-sample th {
-  border-bottom: 1px solid var(--line-100);
-  color: var(--ink-300);
-  font-weight: 500;
-}
-.kc-lt-sample td {
-  color: var(--ink-200);
-}
-.kc-lt-sample td.is-up {
-  color: var(--pnl-up);
-}
-.kc-lt-sample td.is-down {
-  color: var(--pnl-down);
-}
 .kc-lt-batch header {
   display: flex;
   align-items: center;
@@ -4945,18 +4659,6 @@ button.kc-object-name:hover {
 /* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */
 .kc-tool-overflow {
   color: var(--ink-200);
-}
-
-/* 「按 K 线估算」标记（#394，panels/kit/EstimateBadge；回放交易面板、下单面板、回放控制条共用）：琥珀色描边的小字，和警示文字同一种颜色 */
-.kc-rt-estimate {
-  display: inline-block;
-  padding: 0 6px;
-  color: var(--signal-amber);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-sm);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 /* 图标与表情的字形面板（FontIconPicker）：浮在绘图区左上，三层——类别条、分节的字形格、底部页签。浮层外壳同收藏条，

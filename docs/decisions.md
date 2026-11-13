@@ -2,6 +2,27 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-14 · 类型检查门禁换成 tsrs（用户定，#532）
+
+- 用户问「tsrs 用上了吗」「换好了吗」：之前只在 CI 里当不拦合并的影子检查（#602），版本 0.20.1，没有 Windows 版。0.25.0（`0.25.0-ts7.1.0-beta`）起有 `win32-x64`，升上去换成正式门禁。
+- 实测（2026-11-14，本机 Windows、main c1b1ae11）：`pnpm typecheck` 全量 tsc 12 秒、tsrs 3 秒（`TSRS_FAST=1` 2 秒），都 0 报错；故意埋 6 处类型错误（TS2322、TS2540、TS2339，含 JSX），两边报的文件、行列、错误码逐条一致，都非零退出。
+- `pnpm typecheck` 用 tsrs 默认模式（不开 `--fast`：fast 会改检查器个数与顺序，诊断可能跟官方不同）；官方 tsc 留成 `pnpm typecheck:tsc` 对照。tsrs 还是跟着 TypeScript 7.1 beta 的预发布，报得可疑时用 tsc 复核，并给上游报 issue。
+
+## 2026-11-14 · 不嵌 TradingView 小组件，做自己的（用户定，#1884）
+
+- 用户：「我们不嵌入，我们做自己的」。外部小组件里那些东西（迷你图、价格标签、报价、区间、评级、热图、行情表等），都用我们自己的数据源和组件库原生做，不嵌 TradingView。TradingView 小组件只当功能参照：学它给用户看什么、怎么交互；不嵌、不抄其代码与样式；出处与读取日期写进注释。
+- 「外部小组件」面板（#727，决策记录 0040）先留作参考；每做完一种原生实现，就从它的 13 种里删掉对应的那种；全部替换完后删掉整个面板，撤销 0040。
+- 第一批：组件库 1 到 7 件（迷你图、行内价格标签、报价卡与一排、区间条、评级仪表、矩形树图、分组页签行情表），在 `@katanaview/ui`（文档站「报价与行情」一组）。分析组件里已有的迷你图、进度条、热图视图把核心画法提进包里，调用方零改动。
+- 这一批不碰「外部小组件」面板，也不接面板；每种的删除与接面板留给后续的票。
+
+## 2026-11-14 · 组件库 `@katanaview/ui` 从 AGPL-3.0-only 改成 MIT（用户定，#1876）
+
+- 用户：「跟 rareui 一样 MIT 吧」，接着问「那么晚继续写 AGPL？」。后一句的意思是现在就改，不等在途的 PR 合完；所以 #1876 从 main 起，在途的 #1864、#1873、#1874 合了它之后跑一次 `node scripts/check-license.mjs --fix` 换掉新文件的 AGPL 头。
+- 说明：rare-ui 实际是 MIT 加 Commons Clause 加署名（Commons Clause 禁止售卖，不算 OSI 开源许可证）；用户说的是 MIT，这里按**纯 MIT**，要加 Commons Clause 用户再说。
+- 范围：只有 `packages/ui` 是 MIT；应用（KatanaConsole）与别的包（chart、market、ledger、execution、alerts、service、desktop）仍是 AGPL-3.0-only。改的是 `package.json` 的 `license`、`LICENSE`（MIT 全文，版权行 `Copyright (c) 2026 Curry`，署名待用户确认）、`NOTICE`、包里 77 个源文件的 SPDX 头；`primitives/` 里 shadcn 衍生的 17 个文件保留原 MIT 与出处。
+- 能改的依据（主会话 2026-11-14 查，实现时又核）：`packages/ui` 与它的前身 `src/ui/` 的提交作者只有 2233admin 与 Claude，版权在用户手里；包里没有 GPL / AGPL 第三方代码，rare-ui 与 kobra 只参照、没搬代码；包不依赖应用与别的 `@katanaview/*` 包（`ui-standalone`，现在也是许可证的边界）。
+- 守着的办法：`scripts/check-license.mjs` 按包认许可证，包里写 AGPL 头、包外写 MIT 头都红，`--fix` 能把写错的头改过来；`docs/contributing/packages.md` 写了两种许可证各管哪。
+
 ## 2026-11-14 · 先做中文，双语不急：英文缺译移出门禁（用户定）
 
 - 用户：「不着急做双语，优先先中文做」。新文案不用再在 `en.po` 里填英文；`pnpm lint:i18n` 去掉 `lingui check missing`，只留目录与源码同步（`lingui check sync`）和多份目录不打架（`scripts/check-i18n-catalogs.mjs`）。英文界面里没译的显示中文源文（Lingui 缺译回退到源语言）。

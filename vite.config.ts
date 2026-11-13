@@ -15,6 +15,10 @@ const TEST_FILES = [
   'packages/*/src/**/*.test.ts',
   // 组件框架包的件用 react-dom/server 渲染成字符串测结构。
   'packages/ui/src/**/*.test.tsx',
+  // 设计系统包的生成器（packages/ui/scripts、packages/ui/ds）。
+  'packages/ui/scripts/**/*.test.ts',
+  'packages/ui/ds/**/*.test.ts',
+  'packages/ui/ds/**/*.test.tsx',
   'scripts/**/*.test.ts',
 ]
 const ISOLATED = [
@@ -96,6 +100,10 @@ export default defineConfig({
     ignorePatterns: [
       '**/*.md',
       'packages/ui/src/tokens/tokens.css',
+      // 设计系统包由 ds-build.mjs 生成，格式归生成器管。
+      'packages/ui/design-system/**',
+      // shadcn 注册表清单由 registry-json.mjs 生成。
+      'packages/ui/registry.json',
       'design/**',
       'public/training/**',
       '.changes/**',
@@ -138,6 +146,10 @@ export default defineConfig({
           'packages/*/bench/**',
           // 组件框架的展示页是开发者看的演示，文案是演示数据（#1838）。
           'packages/ui/gallery/**',
+          // 设计系统包的预览（ds/render.tsx，读文档站的页数据）同理，是给设计稿看的演示文案。
+          'packages/ui/ds/**',
+          // 设计稿覆盖表的汇总逻辑（docs/coverage-core.ts，#1870）：文档站与脚本共用，字面量是给开发者看的归属与状态名。
+          'packages/ui/docs/**',
           '*.config.ts',
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。

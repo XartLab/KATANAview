@@ -448,6 +448,18 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
+/* 「.」快捷菜单的定位锚（#726）：零宽，紧贴在「+」前面，只给弹层找位置，不聚焦、不读屏。 */
+.kc-quick-anchor {
+  flex: 0 0 0;
+  width: 0;
+  height: 28px;
+  outline: 0;
+}
+/* 「+ › 新面板」菜单头（#726）：本工作区的面板数。 */
+.kc-add-menu-head {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+}
 /* 顶栏「布局」（#706）：按钮跟「新建」同一个样子；菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
 .kc-layout-trigger {
   margin-left: 2px;
@@ -1125,6 +1137,30 @@ html.is-pane-dragging * {
   outline: 0;
   cursor: default;
 }
+/* 工作区管理的搜索框与收藏星（#726）：星的样子共用符号搜索的 kc-ss-fav（symbol.css），这里只改它的位置：贴在名字前面，不推到行尾。 */
+.kc-manager-search {
+  margin: 8px 12px 0;
+}
+.kc-manager-empty {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-manager-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-manager-star {
+  flex: 0 0 24px;
+  margin-left: 0;
+}
+.kc-manager-star svg {
+  width: 14px;
+  height: 14px;
+}
 .kc-manager-row.is-head {
   min-height: 26px;
   color: var(--ink-300);
@@ -1268,106 +1304,6 @@ html.is-pane-dragging * {
     flex-basis: 104px;
     width: 104px;
   }
-}
-
-/* 告警的弹出提示（AlertToasts）：右下角往上叠，跟弹出菜单同一层皮（k-pop 的底色、边、阴影），从下面轻升进来。 */
-.kc-toasts {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 60;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 8px;
-  width: min(340px, calc(100vw - 32px));
-  outline: 0;
-}
-/* 位置（设置 › 告警，#747）：在上面时从上往下叠，新的贴着顶；在左边时「全部关掉」也靠左。 */
-.kc-toasts[data-position^='top'] {
-  top: 16px;
-  bottom: auto;
-  flex-direction: column;
-}
-.kc-toasts[data-position$='left'] {
-  right: auto;
-  left: 16px;
-}
-.kc-toast {
-  padding: 12px 12px 12px 12px;
-  background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-left: 2px solid var(--signal-orange);
-  border-radius: var(--radius-overlay);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  color: var(--ink-200);
-  transition:
-    transform var(--dur-snappy) var(--ease-snappy),
-    opacity 120ms linear;
-}
-.kc-toast[data-starting-style],
-.kc-toast[data-ending-style] {
-  opacity: 0;
-  transform: translateY(8px);
-}
-/* 在上面时从上方落下、往上收。 */
-.kc-toasts[data-position^='top'] .kc-toast:is([data-starting-style], [data-ending-style]) {
-  transform: translateY(-8px);
-}
-.kc-toast-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.kc-toast-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  color: var(--signal-orange);
-}
-.kc-toast-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.kc-toast-title {
-  margin: 0;
-  color: var(--ink-100);
-  font: var(--text-body) var(--font-sans);
-  font-weight: 600;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.kc-toast-description {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 15px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.kc-toast-close {
-  flex: none;
-}
-.kc-toasts-clear {
-  align-self: flex-end;
-  padding: 4px 12px;
-  background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--radius-overlay);
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  cursor: pointer;
-}
-.kc-toasts[data-position$='left'] .kc-toasts-clear {
-  align-self: flex-start;
-}
-.kc-toasts-clear:hover {
-  color: var(--ink-100);
 }
 
 /* 建 / 改告警窗：一行一项，名字在左、控件在右（跟设置窗的行一样高）。 */

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Flat moves are shown neutral.** In symbol search and the quick symbol switcher, a change that rounds to 0.00% is now written without a sign and is no longer coloured as a gain or a loss.'
+time: 2026-11-14T02:45:41.29351426+08:00

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // 联网检索的来源：一枚药丸（地球图标带进度环、状态文字、叠起来的来源小标、箭头）点开展开一排来源卡片；回答正文里用行内引用小标，悬停或键盘聚焦弹出那条来源的预览。
 // 用于 Agent 回答的来源展示。交互学自 rare-ui 的 web-search（2026-11-14 读），实现为本仓库原创，未复制其代码。
 // 学到的事实（只取行为）：① 检索中图标外有一圈进度环，每来一条结果补上剩下的 30%，所以先快后慢、不会自己走满，检索完才满，满了再淡出；
@@ -397,7 +397,7 @@ export function WebSearchCitation({ source, index, className }: WebSearchCitatio
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={unit(snappy)}
           >
-            <span className="block rounded-[var(--radius-overlay)] border border-white/7 bg-surface-4 p-3 text-left shadow-[0_16px_48px_rgba(0,0,0,0.55),0_2px_8px_rgba(0,0,0,0.3)]">
+            <span className="block rounded-[var(--radius-overlay)] border border-alpha-white-6 bg-surface-4 p-3 text-left shadow-[0_16px_48px_rgba(0,0,0,0.55),0_2px_8px_rgba(0,0,0,0.3)]">
               <span className="flex items-center gap-1.5">
                 <SiteTile site={source.site} size={18} />
                 <span className="k-text-caption truncate text-ink-3">{source.site}</span>

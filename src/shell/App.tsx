@@ -15,7 +15,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
@@ -26,10 +26,12 @@ import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
-import { MAX_WORKSPACES } from '../workspace/model'
+import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
+import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
+import { WorkspaceQuickMenu } from './WorkspaceQuickMenu'
 import { AlertToasts } from './AlertToasts'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
@@ -66,6 +68,19 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
+  // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
+  const [quickMenu, setQuickMenu] = useState(false)
+  const quickOpener = useRef<HTMLElement | null>(null)
+  const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
+  const [managerOpen, setManagerOpen] = useState(false)
+  const [managerSession, setManagerSession] = useState(0)
+  // 管理窗口关上后焦点回到打开它的地方：从 . 菜单开的是按 . 前拿着焦点的控件，从主菜单开的是主菜单的按钮。
+  const managerOpener = useRef<HTMLElement | null>(null)
+  const openManager = (opener: HTMLElement | null) => {
+    managerOpener.current = opener
+    setManagerSession((value) => value + 1)
+    setManagerOpen(true)
+  }
   // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
@@ -117,6 +132,24 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         if (!quickSearch) dialogOpener.current = activeOpener()
         setQuickSearch(!quickSearch)
+        return
+      }
+      if (action === 'workspace.menu') {
+        // 裸 `.` 是打字用的键：文字输入框、菜单、对话框里，和别处已经办过的（defaultPrevented）都不触发。
+        const target = event.target as Element | null
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          target?.closest?.('input,textarea,select,[contenteditable],[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        quickOpener.current = document.activeElement as HTMLElement | null
+        void controller.locks.refresh()
+        setQuickMenu(true)
         return
       }
       if (action === 'app.shortcuts') {
@@ -175,6 +208,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (id) go(id)
   }
   const focusedPane = workspace.layout.focusedPaneId
+  const startRename = (item: ConsoleWorkspace) => {
+    setDraftName(nameOf(item))
+    setEditingId(item.id)
+  }
+  const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
   const openWorkspace = (id: string, newWindow: boolean) => {
     if (newWindow && controller.saveArchive()) openWindow(id)
@@ -191,8 +229,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           workspaceId={workspaceId}
           workspaces={state.workspaces}
           archiveStatus={archiveStatus}
-          onCreate={createTab}
           onLoad={go}
+          onManage={() => openManager(activeOpener())}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -257,6 +295,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                       className="kc-tab"
                       aria-current={item.id === workspaceId ? 'page' : undefined}
                       title={nameOf(item)}
+                      onDoubleClick={() => startRename(item)}
                     >
                       {nameOf(item)}
                       {item.market !== 'all' && (
@@ -288,14 +327,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                 )}
               </ContextMenuTrigger>
               <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
-                <ContextMenuItem
-                  onSelect={() => {
-                    setDraftName(nameOf(item))
-                    setEditingId(item.id)
-                  }}
-                >
-                  {t`重命名标签`}
-                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
                 <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
                   {t`关闭`}
                 </ContextMenuItem>
@@ -326,6 +358,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           <AddMenu
             catalog={catalog}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
+            panelCount={panelCount}
             pinned={workspace.pinned}
             onWidget={(kind, settings) => controller.addWidget(workspaceId, focusedPane, kind, settings)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
@@ -333,6 +366,20 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               createTab()
             }}
             onNewWindow={() => openWindow()}
+          />
+          <WorkspaceQuickMenu
+            open={quickMenu}
+            onOpenChange={setQuickMenu}
+            workspaces={state.workspaces}
+            workspaceId={workspaceId}
+            canCreate={state.workspaces.length < MAX_WORKSPACES}
+            onCreate={() => {
+              createTab()
+            }}
+            onLoad={go}
+            onManage={() => openManager(quickOpener.current)}
+            elsewhere={elsewhere}
+            opener={quickOpener}
           />
         </nav>
         {workspace.pinned.length > 0 && (
@@ -387,6 +434,19 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           controller={controller}
           workspace={workspace}
           openDialog={setDialog}
+        />
+      </FocusReturnContext.Provider>
+      <FocusReturnContext.Provider value={() => managerOpener.current}>
+        <WorkspaceManagerDialog
+          key={managerSession}
+          open={managerOpen}
+          onOpenChange={setManagerOpen}
+          controller={controller}
+          workspaceId={workspaceId}
+          workspaces={state.workspaces}
+          archiveStatus={archiveStatus}
+          onCreate={createTab}
+          onLoad={go}
         />
       </FocusReturnContext.Provider>
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />

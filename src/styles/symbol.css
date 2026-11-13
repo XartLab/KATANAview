@@ -1211,8 +1211,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-qs-row > .is-up,
-.kc-qs-row > .is-down {
+.kc-qs-row > [data-slot='change-text'] {
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1269,8 +1268,7 @@
   color: var(--ink-300);
   font-size: var(--text-micro-size);
 }
-.kc-qs-venue em {
-  font-style: normal;
+.kc-qs-venue [data-slot='change-text'] {
   font-size: var(--text-caption-size);
   font-variant-numeric: tabular-nums;
 }

@@ -153,6 +153,7 @@ import {
   setWidgetGroup,
   setWidgetSymbol,
   setWorkspaceMarket,
+  toggleWorkspaceFavorite,
   togglePaneMaximize,
   togglePinned,
   updateWidget,
@@ -1330,6 +1331,7 @@ export function createConsoleController(
       return restored
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
+    toggleWorkspaceFavorite: (id: string) => update((current) => toggleWorkspaceFavorite(current, id)),
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
     reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
       update((current) => reorderWorkspaces(current, sourceId, targetId)),

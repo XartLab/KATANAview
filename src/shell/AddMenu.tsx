@@ -3,6 +3,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -18,6 +19,7 @@ import { CatalogItems } from '../panels/CatalogItems'
 export function AddMenu({
   catalog,
   canCreate,
+  panelCount,
   pinned,
   onWidget,
   onPin,
@@ -26,6 +28,8 @@ export function AddMenu({
 }: {
   catalog: readonly CatalogEntry[]
   canCreate: boolean
+  /** 本工作区现有的面板数，写在「新面板」菜单头。 */
+  panelCount: number
   pinned: readonly PanelKind[]
   onWidget: (kind: PanelKind, settings?: Settings) => void
   onPin: (kind: PanelKind) => void
@@ -46,6 +50,7 @@ export function AddMenu({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>{t`新面板`}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent role="presentation">
+            <DropdownMenuLabel className="kc-add-menu-head">{t`本工作区 ${panelCount} 个面板`}</DropdownMenuLabel>
             <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} label={t`新面板`} />
           </DropdownMenuSubContent>
         </DropdownMenuSub>

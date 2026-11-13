@@ -65,6 +65,8 @@ export type ConsoleWorkspace = {
   /** 画图同步方式（#694）；不写是 off。 */
   drawingSync?: Exclude<DrawingSync, 'off'>
   openedAt?: number
+  /** 收藏（#726）：收藏的工作区在「工作区管理」里排前面，也列在「.」快捷菜单里；不写是没收藏。 */
+  favorite?: true
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
 }
@@ -217,6 +219,13 @@ export function renameWorkspace(state: WorkspaceState, id: string, name: string)
   })
 }
 
+export function toggleWorkspaceFavorite(state: WorkspaceState, id: string): WorkspaceState {
+  return updateWorkspace(state, id, (workspace) => {
+    const { favorite: _was, ...rest } = workspace
+    return workspace.favorite ? rest : { ...rest, favorite: true }
+  })
+}
+
 export function setWorkspaceMarket(state: WorkspaceState, id: string, market: MarketScope): WorkspaceState {
   if (!MARKETS.includes(market)) return state
   return updateWorkspace(state, id, (workspace) => (workspace.market === market ? workspace : { ...workspace, market }))
@@ -233,7 +242,7 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
     return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const { autoName: _inherited, ...rest } = source
+  const { autoName: _inherited, favorite: _starred, ...rest } = source
   const copy: ConsoleWorkspace = {
     ...rest,
     id,
@@ -252,7 +261,7 @@ export function importWorkspace(state: WorkspaceState, id: string, source: Conso
     return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const { autoName: _inherited, ...rest } = structuredClone(source)
+  const { autoName: _inherited, favorite: _starred, ...rest } = structuredClone(source)
   const imported: ConsoleWorkspace = {
     ...rest,
     id,
@@ -1265,6 +1274,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     const flags = Object.keys(DEFAULT_SYNC) as SyncFlag[]
     if (!flags.every((flag) => typeof raw[flag] === 'boolean')) return null
     const sync = Object.fromEntries(flags.map((flag) => [flag, raw[flag]])) as SyncFlags
+    if (item.favorite !== undefined && item.favorite !== true) return null
     if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
@@ -1279,6 +1289,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       sync,
       ...(item.drawingSync !== undefined ? { drawingSync: item.drawingSync as 'layout' | 'global' } : {}),
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
+      ...(item.favorite ? { favorite: true as const } : {}),
       ...(replay ? { replay } : {}),
     })
   }

@@ -9,9 +9,10 @@
 
 ## 决定
 
-1. **独立成包。** `packages/ui`，名字 `@katanaview/ui`，私有，AGPL-3.0-only。不依赖应用代码，也不依赖别的 `@katanaview/*` 包（`ui-standalone`、`chart-standalone`）。
+1. **独立成包。** `packages/ui`，名字 `@katanaview/ui`，私有，**MIT**（用户 2026-11-14 定「跟 rareui 一样 MIT 吧」，#1876；应用与别的包仍是 AGPL-3.0-only）。不依赖应用代码，也不依赖别的 `@katanaview/*` 包（`ui-standalone`、`chart-standalone`）。
+   改 MIT 的理由：组件库要复用到别的量化项目（包括不是 AGPL 的项目），也要能给外人用；包里的代码都是我们自己写的或 shadcn/ui 的 MIT 衍生，没有 GPL / AGPL 第三方代码，版权在用户手里，可以改；包不依赖应用与别的 AGPL 的包，MIT 的包里不会混进 AGPL 的代码，`ui-standalone` 因此也是许可证的边界。rare-ui 实际是 MIT 加 Commons Clause（禁止售卖，不算 OSI 开源许可证）加署名，这里按纯 MIT，要加 Commons Clause 用户再说。`scripts/check-license.mjs` 按包认许可证（包里写 AGPL 头、包外写 MIT 头都红，`--fix` 能改写）。
    应用只从三个出口引：`@katanaview/ui`（组件）、`@katanaview/ui/ui.css`（主题与动效）、`@katanaview/ui/motion`（弹簧参数）；另有 `@katanaview/ui/tokens.css` 给 token（`ui-only-via-entry` 守着）。
-2. **分层只往下依赖。** tokens → theme → lib → primitives → katana → patterns（`ui-lib-below-primitives`、`ui-primitives-below-patterns`），展示页不被 `src/` 引（`ui-src-not-gallery`）。`patterns/` 目前只有说明。
+2. **分层只往下依赖。** tokens → theme → lib → primitives → katana → patterns → quant → blocks（`ui-lib-below-primitives`、`ui-primitives-below-patterns`、`ui-katana-below-patterns`、`ui-patterns-below-quant`、`ui-quant-below-blocks`；`quant/` 不依赖 `katana/`，但按引用只许放在 `patterns/` 之上，以后要用 `katana/` 的件也不用动规则），展示页不被 `src/` 引（`ui-src-not-gallery`）。`patterns/` 目前只有说明。2026-11-14（#1862）加最上面的 `quant/`（出口 `@katanaview/ui/quant`，纯函数另有 `@katanaview/ui/quant/format`）：量化领域的展示件与格式化，只依赖包里下层，不依赖行情、图表包与应用，品种、精度、单位由调用方传最小的普通类型；有两个及以上调用方的才进，不另开包（一个版本、一个文档站，等真有不同发布节奏再拆）。2026-11-14（#1869）再加最上面的 `blocks/`（出口 `@katanaview/ui/blocks`）：拼面板用的积木（数据表 `DataGrid`、空态、工具条零件、估算标记），可以用下面所有层，不依赖应用；应用才有的能力（快捷键表、文案、右键菜单怎么画、问 Agent）经 `DataGridHost` 这类 context 或 props 传进来，没提供时件照常能用。应用里 `panels/kit/` 的同名件是薄适配层，提供 context 并挂旧类名钩子。
 3. **行为用 Radix（`radix-ui`），起步代码用 shadcn。** 用 `shadcn add` 生成，拷进来以后归我们改：尺寸、颜色、动效按 token 与 OpenMarket 实测样式重写。起步代码文件头保留 MIT 与出处，目录进 `VENDORED`，`THIRD_PARTY_NOTICES.md` 记 shadcn/ui 与 Radix。命令行钉 4.22.2，`components.json` 在包里。
    不引整套现成组件库：换它们的皮肤比自己写还贵，行为（焦点管理、无障碍、键盘）才是该借的部分。
 4. **token 搬进包。** `design/tokens.json` 仍是源，`scripts/sync-tokens.mjs` 的输出改到 `packages/ui/src/tokens/tokens.css`；三条弹簧（snappy、gentle、settle）只在 `packages/ui/src/tokens/motion.tokens.json` 定义一次，同时生成 CSS 的 `linear()` 缓动与 motion/react 的参数。
@@ -28,7 +29,7 @@
     - 保留的：没有组件卡的尺寸、圆角、透明度层级、阴影仍以 OpenMarket 实测为起点（按钮 30 高、菜单行 30 高、对话框 560 宽等），只是改写成 token 与 Tailwind 类。
     - 没动的：本包还没有的件（输入框、数字框、下拉选择、分段、工具条）仍按 2026-10-26 的规矩；`AGENTS.md` 里那一句的措辞等这些件都迁完再改。
 
-13. **KATANA 自有件也进包（#1860）。** 状态灯、LCD 读数窗、点阵、滚动数字、徽标、快捷键方块、数字框、日期时间框、加载骨架从 `src/ui/` 搬进 `packages/ui/src/katana/`（不放 `primitives/`：那里按许可证检查整个是 shadcn 的 MIT 衍生，这些是我们写的 AGPL；分层上在 primitives 之上、patterns 之下），样子与行为不变，皮肤是 `theme/*.css` 里原样搬来的普通 CSS（类名 `k-*` 保留）；`src/ui/<件>.tsx` 留作适配层，补上应用的耦合（市场包的徽标、热键表、界面语言的文字），调用处不改。包里没有中文，文字由调用方传。
+13. **KATANA 自有件也进包（#1860）。** 状态灯、LCD 读数窗、点阵、滚动数字、徽标、快捷键方块、数字框、日期时间框、加载骨架从 `src/ui/` 搬进 `packages/ui/src/katana/`（不放 `primitives/`：那里按许可证检查整个是 shadcn 的 MIT 衍生，这些是我们写的，也是 MIT，但要和 shadcn 的衍生分开放；分层上在 primitives 之上、patterns 之下），样子与行为不变，皮肤是 `theme/*.css` 里原样搬来的普通 CSS（类名 `k-*` 保留）；`src/ui/<件>.tsx` 留作适配层，补上应用的耦合（市场包的徽标、热键表、界面语言的文字），调用处不改。包里没有中文，文字由调用方传。
 
 ## 取舍
 
