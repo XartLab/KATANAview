@@ -1,21 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Menu } from '@base-ui/react/menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  MenuCheckColumn,
+  MenuItemHint,
+  MenuItemIcon,
+  MenuItemLabel,
+  useMenuParts,
+} from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 import { Star } from 'lucide-react'
 import { Keys } from '../../ui/Keys'
-import { SUBMENU_POSITIONER, SUBMENU_TRIGGER } from '../../ui/submenu'
-import { SubmenuArrow } from '../../ui/SubmenuArrow'
 import { Tooltip } from '../../ui/Tooltip'
 import type { MenuEntry } from './types'
 
-/** MenuEntry 数据 → Base UI 菜单项。工具条下拉、⋮ 溢出菜单共用。 */
+/** MenuEntry 数据 → 菜单项（@katanaview/ui 的下拉菜单）。工具条下拉、⋮ 溢出菜单共用。 */
 export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
   const { t } = useLingui()
+  const Menu = useMenuParts()
   return (
     <>
       {entries.map((entry, index) => {
-        if (entry.type === 'separator') return <Menu.Separator key={index} className="k-pop-sep" />
+        if (entry.type === 'separator') return <Menu.Separator key={index} />
         // 带收藏星的行：行本身照常画（去掉星再走一遍），右边加一颗星；点星不选这一行、不关菜单。
         if (entry.favorite) {
           const { favorite, ...row } = entry
@@ -23,9 +31,10 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
             <div key={index} className="kc-menu-row">
               <MenuEntries entries={[row]} />
               <Menu.CheckboxItem
+                bare
                 className="kc-pin-item"
                 checked={favorite.on}
-                closeOnClick={false}
+                onSelect={(event) => event.preventDefault()}
                 aria-label={favorite.on ? t`取消收藏：${entry.label}` : t`收藏：${entry.label}`}
                 onCheckedChange={() => favorite.onToggle()}
               >
@@ -35,62 +44,45 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
           )
         }
         if (entry.type === 'submenu') {
-          const submenu = (
-            <Menu.SubmenuRoot key={entry.content === undefined ? index : undefined}>
-              <Menu.SubmenuTrigger className="k-pop-item" onClick={entry.onSelect} {...SUBMENU_TRIGGER}>
-                {entry.checked !== undefined && <span className="k-pop-check">{entry.checked ? '✓' : ''}</span>}
-                <span className="k-pop-label">
-                  {entry.icon && <span className="k-pop-icon">{entry.icon}</span>}
+          return (
+            <Menu.Sub key={entry.content === undefined ? index : undefined}>
+              <Menu.SubTrigger onClick={entry.onSelect}>
+                {entry.checked !== undefined && <MenuCheckColumn>{entry.checked ? '✓' : ''}</MenuCheckColumn>}
+                <MenuItemLabel>
+                  {entry.icon && <MenuItemIcon>{entry.icon}</MenuItemIcon>}
                   {entry.label}
-                </span>
+                </MenuItemLabel>
                 {entry.keys && <Keys combo={entry.keys} />}
-                <SubmenuArrow />
-              </Menu.SubmenuTrigger>
-              <Menu.Portal>
-                <Menu.Positioner className="kc-menu-positioner" {...SUBMENU_POSITIONER}>
-                  <Menu.Popup className="k-pop" aria-label={entry.label}>
-                    {entry.content ?? <MenuEntries entries={entry.entries} />}
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.SubmenuRoot>
-          )
-          return entry.content === undefined ? (
-            submenu
-          ) : (
-            <Menu.FilterProvider key={index} autoHighlight>
-              {submenu}
-            </Menu.FilterProvider>
+              </Menu.SubTrigger>
+              <Menu.SubContent aria-label={entry.label}>
+                {entry.content ?? <MenuEntries entries={entry.entries} />}
+              </Menu.SubContent>
+            </Menu.Sub>
           )
         }
         if (entry.checked !== undefined)
           return (
             <Menu.CheckboxItem
               key={index}
-              className="k-pop-item"
               checked={entry.checked}
-              closeOnClick
               disabled={entry.disabled}
               onCheckedChange={() => entry.onSelect()}
             >
-              <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
-                {entry.checked ? '✓' : ''}
-              </Menu.CheckboxItemIndicator>
-              <span className="k-pop-label">
-                {entry.icon && <span className="k-pop-icon">{entry.icon}</span>}
+              <MenuItemLabel>
+                {entry.icon && <MenuItemIcon>{entry.icon}</MenuItemIcon>}
                 {entry.label}
-              </span>
-              {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
+              </MenuItemLabel>
+              {entry.hint && <MenuItemHint>{entry.hint}</MenuItemHint>}
               {entry.keys && <Keys combo={entry.keys} />}
             </Menu.CheckboxItem>
           )
         return (
-          <Menu.Item key={index} className="k-pop-item" disabled={entry.disabled} onClick={entry.onSelect}>
-            <span className="k-pop-label">
-              {entry.icon && <span className="k-pop-icon">{entry.icon}</span>}
+          <Menu.Item key={index} disabled={entry.disabled} onSelect={entry.onSelect}>
+            <MenuItemLabel>
+              {entry.icon && <MenuItemIcon>{entry.icon}</MenuItemIcon>}
               {entry.label}
-            </span>
-            {entry.hint && <span className="k-pop-hint">{entry.hint}</span>}
+            </MenuItemLabel>
+            {entry.hint && <MenuItemHint>{entry.hint}</MenuItemHint>}
             {entry.keys && <Keys combo={entry.keys} />}
           </Menu.Item>
         )
@@ -113,20 +105,16 @@ export function DropdownTool({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       {/* 悬停出提示（#720），菜单开着时不出 */}
       <Tooltip label={title} disabled={open}>
-        <Menu.Trigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title}>
+        <DropdownMenuTrigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title}>
           {label}
-        </Menu.Trigger>
+        </DropdownMenuTrigger>
       </Tooltip>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
-          <Menu.Popup className="k-pop" aria-label={title}>
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={title}>
+        <MenuEntries entries={entries} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

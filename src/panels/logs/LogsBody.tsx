@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu } from '@base-ui/react/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -96,64 +96,65 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
   }, [rows, autoScroll])
 
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={<div role="table" tabIndex={0} aria-label={t`日志`} aria-rowcount={rows.length + 1} />}
-        className="kc-logs"
-        onKeyDown={onKeyDown}
-        onContextMenu={(event) => {
-          const id = rowAt(event)
-          if (id !== null) setSelected(id)
-        }}
-        onClick={(event) => {
-          const id = rowAt(event)
-          if (id !== null) setSelected(id)
-        }}
-      >
-        <div className="kc-logs-head" role="row" aria-rowindex={1}>
-          <span role="columnheader">{t`时间`}</span>
-          <span role="columnheader">{t`来源`}</span>
-          <span role="columnheader">{t`消息`}</span>
-        </div>
-        <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
-          <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((item) => {
-              const row = rows[item.index]
-              return (
-                <div
-                  key={row.id}
-                  role="row"
-                  aria-rowindex={item.index + 2}
-                  className={`kc-logs-row is-${row.level}${row.id === selectedRow?.id ? ' is-selected' : ''}`}
-                  data-level={row.level}
-                  data-log={row.id}
-                  aria-selected={row.id === selectedRow?.id}
-                  title={row.message}
-                  style={{ top: item.start, height: ROW_HEIGHT }}
-                >
-                  <span role="cell" className="kc-logs-time">
-                    {formatTime(row.at, true)}
-                  </span>
-                  <span role="cell" className="kc-logs-source">
-                    {sourceLabel(row.source)}
-                  </span>
-                  <span role="cell" className="kc-logs-message">
-                    <span className="kc-visually-hidden">{t`${LEVEL_NAMES[row.level as LogLevel]}：`}</span>
-                    {row.message}
-                  </span>
-                </div>
-              )
-            })}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          role="table"
+          tabIndex={0}
+          aria-label={t`日志`}
+          aria-rowcount={rows.length + 1}
+          className="kc-logs"
+          onKeyDown={onKeyDown}
+          onContextMenu={(event) => {
+            const id = rowAt(event)
+            if (id !== null) setSelected(id)
+          }}
+          onClick={(event) => {
+            const id = rowAt(event)
+            if (id !== null) setSelected(id)
+          }}
+        >
+          <div className="kc-logs-head" role="row" aria-rowindex={1}>
+            <span role="columnheader">{t`时间`}</span>
+            <span role="columnheader">{t`来源`}</span>
+            <span role="columnheader">{t`消息`}</span>
+          </div>
+          <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
+            <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
+              {virtualizer.getVirtualItems().map((item) => {
+                const row = rows[item.index]
+                return (
+                  <div
+                    key={row.id}
+                    role="row"
+                    aria-rowindex={item.index + 2}
+                    className={`kc-logs-row is-${row.level}${row.id === selectedRow?.id ? ' is-selected' : ''}`}
+                    data-level={row.level}
+                    data-log={row.id}
+                    aria-selected={row.id === selectedRow?.id}
+                    title={row.message}
+                    style={{ top: item.start, height: ROW_HEIGHT }}
+                  >
+                    <span role="cell" className="kc-logs-time">
+                      {formatTime(row.at, true)}
+                    </span>
+                    <span role="cell" className="kc-logs-source">
+                      {sourceLabel(row.source)}
+                    </span>
+                    <span role="cell" className="kc-logs-message">
+                      <span className="kc-visually-hidden">{t`${LEVEL_NAMES[row.level as LogLevel]}：`}</span>
+                      {row.message}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`日志菜单`}>
-            <MenuEntries entries={[askAgentEntry(() => ask(selectedRow))]} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label={t`日志菜单`}>
+        <MenuEntries entries={[askAgentEntry(() => ask(selectedRow))]} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

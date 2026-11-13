@@ -6865,6 +6865,10 @@ msgstr "Submit order"
 msgid "提供方"
 msgstr "Provider"
 
+#: src/shell/AlertToasts.tsx
+msgid "提示"
+msgstr "Notifications"
+
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "提示位置"

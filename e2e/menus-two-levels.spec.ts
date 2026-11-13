@@ -118,14 +118,17 @@ test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级
   await expect(list.getByRole('menuitem').first()).toBeVisible()
   // 清空后列表回到全部；↓ 把高亮移到下一行，↑ 移回来。
   await search.fill('')
-  const active = () => list.locator('[data-highlighted]')
+  // Radix 的高亮移动是异步的（焦点在 setTimeout 里落下），所以轮询；行尾的固定钮也在方向键顺序里（第一项 → 它的固定钮 → 下一项）。
+  const active = () => list.locator('[role="menuitem"][data-highlighted], [role="menuitemcheckbox"][data-highlighted]')
+  const label = async () =>
+    (await active().first().getAttribute('aria-label')) ?? (await active().first().textContent())
   await page.keyboard.press('ArrowDown')
-  const first = await active().first().textContent()
+  await expect(active()).toHaveCount(1)
+  const first = await label()
   await page.keyboard.press('ArrowDown')
-  const second = await active().first().textContent()
-  expect(second).not.toBe(first)
+  await expect.poll(label).not.toBe(first)
   await page.keyboard.press('ArrowUp')
-  expect(await active().first().textContent()).toBe(first)
+  await expect.poll(label).toBe(first)
 
   // Esc 只收二级目录，上一级「新建」菜单还开着。
   await page.keyboard.press('Escape')
@@ -136,6 +139,9 @@ test('新面板目录的键盘与重开：↑↓ 移动高亮，Esc 只关二级
     // 二级弹层可能盖住「新标签」那一行的中心：指针移到它的左端。
     const box = (await parent.getByRole('menuitem', { name: '新标签' }).boundingBox())!
     await page.mouse.move(box.x + 6, box.y + box.height / 2)
+    // Radix 斜着移向二级时有 300ms 的安全三角（pointer grace），期间不收；真人的手不会停在原地，过了这段再动一点就收（Base UI 是离开即收）。
+    await page.waitForTimeout(350)
+    await page.mouse.move(box.x + 8, box.y + box.height / 2)
   }
   // 打了字再移开、悬停回来：搜索框是空的，不留上一次的字。（指针还停在触发器上，先移开一下才会再触发悬停打开。）
   await hoverOther()
