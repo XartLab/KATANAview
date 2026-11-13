@@ -116,3 +116,15 @@ try {
   /* first run */
 }
 if (current !== generated) writeFileSync(target, generated)
+
+// design/tokens.json 原样拷一份进包：packages/ui 单独成仓库（镜像 KatanaUI）后没有 design/，包里的脚本与测试只读这份副本（#1881）。
+// 副本与源不一致 pnpm lint:ds 会红。
+const copy = resolve(root, 'packages/ui/src/tokens/tokens.json')
+const source = readFileSync(resolve(root, 'design/tokens.json'), 'utf8')
+let currentCopy = ''
+try {
+  currentCopy = readFileSync(copy, 'utf8')
+} catch {
+  /* first run */
+}
+if (currentCopy !== source) writeFileSync(copy, source)

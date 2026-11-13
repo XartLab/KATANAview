@@ -1,20 +1,21 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // 设计稿覆盖表（#1870）：design/katana-console/project/components/ 的每张组件卡落到了哪里、做没做。
+// 这个脚本在根目录，不在 packages/ui 里：它读仓库根的设计稿目录，而 packages/ui 要能单独成仓库（#1881），包里不许有越出包的路径。
 // 手写的只有 packages/ui/docs/coverage-map.json（每张卡的归属、落点、状态）；这个脚本只对账并生成 packages/ui/docs/coverage.md：
 //   - 目录里有、映射里没有的卡 → 红；映射里有、目录里没有的 → 红（卡改名删除了映射要跟着改）；
 //   - 归属或状态不在规定的五类、三态里 → 红；已做与部分没有落点 → 红；没做反而写了现有落点 → 红；
 //   - 落点是包的出口名的，要真的从 @katanaview/ui 或 @katanaview/ui/quant 导出；是路径的，文件或目录要真的存在。
 // 卡的分组取 preview.html 第 1 行的 `@dsCard group`。
-// 用法：pnpm --filter @katanaview/ui coverage            重新生成 coverage.md
-//       pnpm --filter @katanaview/ui coverage --check    只对账与比对已提交的 coverage.md（pnpm lint:ds 先跑它）
+// 用法：pnpm ui:coverage            重新生成 coverage.md
+//       pnpm ui:coverage --check    只对账与比对已提交的 coverage.md（pnpm lint:ds 先跑它）
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { KINDS, STATUSES, summarize, whereText } from '../docs/coverage-core.ts'
+import { KINDS, STATUSES, summarize, whereText } from '../packages/ui/docs/coverage-core.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const pkg = resolve(here, '..')
-const repo = resolve(pkg, '../..')
+const repo = resolve(here, '..')
+const pkg = join(repo, 'packages/ui')
 const CARDS = join(repo, 'design/katana-console/project/components')
 const MAP = join(pkg, 'docs/coverage-map.json')
 const OUT = join(pkg, 'docs/coverage.md')
@@ -98,7 +99,7 @@ export function render(map, cards) {
     all: 0,
   })
   return `<!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- 生成文件：pnpm --filter @katanaview/ui coverage。手写的是 coverage-map.json，不要改这份。 -->
+<!-- 生成文件：pnpm ui:coverage。手写的是 coverage-map.json，不要改这份。 -->
 
 # 设计稿覆盖表
 
@@ -133,7 +134,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const text = render(map, cards)
   if (process.argv.includes('--check')) {
     if (!existsSync(OUT) || readFileSync(OUT, 'utf8') !== text) {
-      console.error('coverage.md 与映射对不上，跑 pnpm --filter @katanaview/ui coverage 重新生成')
+      console.error('coverage.md 与映射对不上，跑 pnpm ui:coverage 重新生成')
       process.exit(1)
     }
     console.log(`coverage.md 与映射一致（${cards.size} 张卡）`)

@@ -100,6 +100,8 @@ export default defineConfig({
     ignorePatterns: [
       '**/*.md',
       'packages/ui/src/tokens/tokens.css',
+      // design/tokens.json 的原样副本（sync-tokens 写），格式化会让它与源不一致
+      'packages/ui/src/tokens/tokens.json',
       // 设计系统包由 ds-build.mjs 生成，格式归生成器管。
       'packages/ui/design-system/**',
       // shadcn 注册表清单由 registry-json.mjs 生成。

@@ -20,7 +20,7 @@
 ls:
   # ---- 全仓默认 ----
   .dir: kebab-case | regex:^\.[a-z0-9]+(-[a-z0-9]+)*$ | regex:^ISSUE_TEMPLATE$
-  .md: kebab-case | regex:^(README|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT|GLOSSARY|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
+  .md: kebab-case | regex:^(README|zh-CN|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT|GLOSSARY|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
   .*.md: kebab-case | regex:^README$
   .yml: kebab-case
   .*.yml: kebab-case

@@ -1,14 +1,16 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
-import * as base from '../src/index'
-import * as quant from '../src/quant'
-import { summarize, type CoverageMap } from '../docs/coverage-core'
-import { packageExports, problems, readCards, render } from './coverage.mjs'
+import * as base from '../packages/ui/src/index'
+import * as quant from '../packages/ui/src/quant'
+import { summarize, type CoverageMap } from '../packages/ui/docs/coverage-core'
+import { packageExports, problems, readCards, render } from './ui-coverage.mjs'
 
 // 设计稿覆盖表的对账脚本（#1870）：每种红法都要真的红，真实映射要真的过。
 
-const real = JSON.parse(readFileSync(new URL('../docs/coverage-map.json', import.meta.url), 'utf8')) as CoverageMap
+const real = JSON.parse(
+  readFileSync(new URL('../packages/ui/docs/coverage-map.json', import.meta.url), 'utf8'),
+) as CoverageMap
 const cards = new Map([
   ['Alpha', '甲'],
   ['Beta', '乙'],
