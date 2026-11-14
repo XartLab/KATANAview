@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Steadier live numbers.** New automated checks keep the watchlist, order book ladder and trade tape from shifting columns or misaligning digits while quotes update.'
+time: 2026-11-14T16:02:21.846906073+08:00
