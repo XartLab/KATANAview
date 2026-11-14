@@ -3117,7 +3117,7 @@ for (const theme of THEMES) {
       await expect(cross).toHaveCount(0)
     })
 
-    test('盈亏归因（工作台语言）：Toolbar 顶行、点阵只给装饰标签、编号强调色、已平仓整行删除线加脚注、右侧读数左 2px 强调条；正负分组降序、超 7 项折「其他」、费用在底；条按 ±max 刻度，切维度条长过渡；悬停出 LCD 窗，表格视图可切', async ({
+    test('盈亏归因（工作台语言）：Toolbar 顶行、点阵只给装饰标签、编号强调色、已平仓整行删除线加行内小标签、汇总行合计左 2px 强调条、页脚一行；正负分组降序、超 7 项折「其他」、费用在底；条按 ±max 刻度，切维度条长过渡；悬停出 LCD 窗，表格视图可切', async ({
       page,
     }) => {
       await open(page, theme, 'attribution-bars')
@@ -3128,7 +3128,7 @@ for (const theme of THEMES) {
         .poll(() => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key'))))
         .toEqual(['300750', '00700', '002475', '601012', '__other', 'IF2510', '600519', 'fee'])
       await expect(rows.nth(4)).toContainText('其他 ×3')
-      await expect(root.locator('[data-slot="attribution-scale"]')).toHaveText('刻度 ±80,000')
+      await expect(root.locator('[data-slot="attribution-meta"]')).toContainText('刻度 ±80,000')
       // 顶行：宽体大写英文标题；工作台 Toolbar 里的维度与区间分段、表格与导出按钮。
       await expect(root.locator('[data-slot="attribution-title"]')).toHaveCSS('font-family', /Michroma/)
       await expect(root.locator('[data-slot="attribution-title"]')).toHaveCSS('text-transform', 'uppercase')
@@ -3139,7 +3139,7 @@ for (const theme of THEMES) {
         root.locator('[data-slot="attribution-meta"]'),
         root.locator('[data-slot="attribution-heads"]'),
         rows.nth(0).locator('[data-slot="attribution-index"]'),
-        root.locator('[data-slot="attribution-closed-note"]'),
+        root.locator('[data-slot="attribution-closed"]'),
         root.locator('.k-attr-readout-label').first(),
         root.locator('[data-slot="attribution-source"]'),
       ]) {
@@ -3158,7 +3158,7 @@ for (const theme of THEMES) {
         .poll(() => colorAt(page, rows.nth(0).locator('[data-slot="attribution-index"]'), 'color'))
         .toEqual(await rgba(page, await token(page, '--signal-orange')))
       await expect(rows.nth(0).locator('[data-slot="attribution-index"]')).toHaveText('01')
-      // 已平仓（601012）：整行删除线、降墨色；下面一行点阵脚注带编号；别的行没有删除线。
+      // 已平仓（601012）：整行删除线、降墨色；名称后一个点阵小标签「已平 09-18」（不带删除线），表下没有脚注。
       const closed = rows.nth(3)
       await expect(closed).toHaveAttribute('data-closed', 'true')
       await expect(closed.locator('.k-attr-label')).toHaveCSS('text-decoration-line', 'line-through')
@@ -3166,8 +3166,20 @@ for (const theme of THEMES) {
       await expect
         .poll(() => colorAt(page, closed.locator('.k-attr-label'), 'color'))
         .toEqual(await rgba(page, await token(page, '--ink-300')))
+      await expect(closed.locator('[data-slot="attribution-closed"]')).toHaveText('已平 09-18')
       await expect(rows.nth(0).locator('.k-attr-label')).toHaveCSS('text-decoration-line', 'none')
-      await expect(root.locator('[data-slot="attribution-closed-note"]')).toHaveText('04 601012 于 09-18 平仓')
+      await expect(root.locator('[data-slot="attribution-closed"]')).toHaveCount(1)
+      // 横条列约占清单宽度的 1/3，零轴在列中间；条高 10px。
+      const listBox = (await root.locator('.k-attr-rows').boundingBox())!
+      const axisBox = (await rows.nth(0).locator('.k-attr-axis').boundingBox())!
+      expect(axisBox.width / listBox.width).toBeGreaterThan(0.3)
+      expect(axisBox.width / listBox.width).toBeLessThan(0.37)
+      expect((await rows.nth(0).locator('[data-slot="attribution-bar"]').boundingBox())!.height).toBeCloseTo(10, 0)
+      // 占比列头写明分母。
+      await expect(root.locator('[data-slot="attribution-heads"] span[title]')).toHaveAttribute(
+        'title',
+        '占总贡献绝对值之和',
+      )
       // 费用行永远在最底、不着色。
       await expect
         .poll(() => colorAt(page, rows.nth(7).locator('[data-slot="attribution-value"]'), 'color'))
@@ -3197,19 +3209,36 @@ for (const theme of THEMES) {
       const value = (i: number) => colorAt(page, rows.nth(i).locator('[data-slot="attribution-value"]'), 'color')
       await expect.poll(() => value(0)).toEqual(await rgba(page, await token(page, '--pnl-up')))
       await expect.poll(() => value(5)).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      // 右侧读数：左边 2px 强调色竖条，合计数字按正负着涨跌色。
-      const readout = root.locator('[data-slot="attribution-readout"]').first()
-      await expect(readout).toHaveCSS('border-left-width', '2px')
+      // 汇总行在元信息下面、清单上面：合计大号带左 2px 强调色竖条；正负贡献小一号；没有右侧读数栏。
+      const readouts = root.locator('[data-slot="attribution-readout"]')
+      await expect(readouts).toHaveCount(3)
+      const main = readouts.nth(0)
+      await expect(main).toHaveCSS('border-left-width', '2px')
       await expect
-        .poll(() => colorAt(page, readout, 'border-left-color'))
+        .poll(() => colorAt(page, main, 'border-left-color'))
         .toEqual(await rgba(page, await token(page, '--signal-orange')))
-      await expect(readout).toContainText('今日合计')
-      await expect(readout).toContainText('+54,440')
+      await expect(main).toContainText('今日合计')
+      await expect(main).toContainText('+54,440')
+      await expect(readouts.nth(1)).toContainText('+100,220')
+      await expect(readouts.nth(2)).toContainText('-45,780')
+      await expect(readouts.nth(1)).toHaveCSS('border-left-width', '0px')
+      const fontSize = (i: number) =>
+        readouts
+          .nth(i)
+          .locator('.k-attr-readout-value')
+          .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+      expect(await fontSize(0)).toBeGreaterThan(await fontSize(1))
       await expect
-        .poll(() => colorAt(page, readout.locator('.k-attr-readout-value'), 'color'))
+        .poll(() => colorAt(page, main.locator('.k-attr-readout-value'), 'color'))
         .toEqual(await rgba(page, await token(page, '--pnl-up')))
+      expect((await main.boundingBox())!.y).toBeLessThan((await rows.nth(0).boundingBox())!.y)
+      expect((await root.locator('[data-slot="attribution-meta"]').boundingBox())!.y).toBeLessThan(
+        (await main.boundingBox())!.y,
+      )
+      // 页脚只一行：左 SOURCE，右端「项数 · 声明」；不再重复刻度。
       await expect(root.locator('[data-slot="attribution-source"]')).toContainText('SOURCE')
-      await expect(root).toContainText('研究账本不计入')
+      await expect(root.locator('[data-slot="attribution-note"]')).toHaveText('10 项 · 研究账本不计入')
+      await expect(root.locator('.k-attr-foot')).not.toContainText('刻度')
       // 悬停一行：LCD 窗写占比与明细。
       await rows.nth(0).hover()
       const tip = root.locator('[data-slot="lcd-tooltip"]')
@@ -3225,7 +3254,7 @@ for (const theme of THEMES) {
       await expect
         .poll(() => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key'))))
         .toEqual(['A', 'B', 'F', 'fee'])
-      await expect(root.locator('[data-slot="attribution-scale"]')).toHaveText('刻度 ±40,000')
+      await expect(root.locator('[data-slot="attribution-meta"]')).toContainText('刻度 ±40,000')
       await expect(rows.nth(0).locator('[data-slot="attribution-bar"]')).toHaveCSS('transition-property', /width/)
       // 表格视图（无障碍兜底）：切过去条没了、表里每行一项。
       await root.getByRole('button', { name: '表格视图' }).click()
