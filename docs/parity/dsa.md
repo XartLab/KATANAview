@@ -215,7 +215,7 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 | Y06 | 云服务器网页 | 云服务器上开网页、Zeabur、反向代理路径前缀 | 没有 | 【M16 K】引擎后端可以常驻在用户自己的主机；面板「不做服务器部署」（产品设计）没变，远程看用桌面端连远端的后端 | [#1642] | `docs/deploy-webui-cloud.md`；`docs/docker/zeabur-deployment.md` |
 | Y07 | 管理员登录 | 网页与 API 的管理员会话 | 没有 | 【M16 V】登录页先搁置（2026-10-28），对外开放时随 #451 一起定 | [#1642] | `src/auth.py`；`api/middlewares/` |
 | Y08 | 运行诊断 | 每次运行的阶段预算、超时、失败点 | 没有 | 【M1 K】内部 k-atana 的 `status`、`doctor`、日回执可参考；产品里没有 | [#1642] | `src/services/run_diagnostics.py`；`docs/run-diagnostics-p0.md` |
-| Y09 | 数据库写入稳态 | SQLite 写入参数 | 没有 | 【M1 K】默认后端用 DuckDB 与 Parquet（跟 TSP 同一套选型），不用 SQLite；这一行按同等的写入可靠性验收 | [#1642] | `docs/full-guide.md`（SQLite 写入稳态配置） |
+| Y09 | 数据库写入稳态 | SQLite 写入参数 | 没有 | 【M1 K】默认后端的热数据是常驻内存的 Arrow，归档是 Parquet，不用 SQLite（超集规格「性能怎么做」）；这一行按同等的写入可靠性验收 | [#1642] | `docs/full-guide.md`（SQLite 写入稳态配置） |
 | Y10 | 赞助渠道默认推荐 | README 与配置里推荐赞助方的模型网关与数据源 | 不做 | 是 DSA 的商业安排，不是功能 | — | `README.md`（赞助商） |
 
 ## 14. 网页工作台
