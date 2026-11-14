@@ -2975,6 +2975,78 @@ for (const theme of THEMES) {
         (await hourly.nth(5).getAttribute('aria-label'))!,
       )
     })
+
+    test('直方图区间滑块：拖把手改区间，区间内的柱子亮、区间外的暗，读数跟着；键盘与叠在一起的把手都能拖开', async ({
+      page,
+    }) => {
+      await open(page, theme, 'range-histogram-slider')
+      const root = page.locator('[data-gallery-range="controlled"]')
+      const body = root.locator('.k-range-hist-body')
+      const low = root.getByRole('slider', { name: '涨跌幅下限' })
+      const high = root.getByRole('slider', { name: '涨跌幅上限' })
+      const box = (await body.boundingBox())!
+      const centerX = async (thumb: Locator) => {
+        const rect = (await thumb.boundingBox())!
+        return rect.x + rect.width / 2
+      }
+      // 区间 -2 到 3 在 -10 到 10 里：位置 0.4 与 0.65。
+      expect(await centerX(low)).toBeCloseTo(box.x + box.width * 0.4, 0)
+      expect(await centerX(high)).toBeCloseTo(box.x + box.width * 0.65, 0)
+      const orange = await rgba(page, await token(page, '--signal-orange'))
+      const muted = await rgba(page, await token(page, '--ink-400'))
+      const bars = root.locator('.k-range-hist-bar')
+      await expect(bars).toHaveCount(40)
+      const lit = async () => {
+        const out: boolean[] = []
+        for (let i = 0; i < 40; i++)
+          out.push(JSON.stringify(await colorAt(page, bars.nth(i), 'background-color')) === JSON.stringify(orange))
+        return out
+      }
+      // 40 箱，中心 (i + 0.5) / 40 落在 [0.4, 0.65] 里的是第 16 到 25 箱（共 10 根）。
+      let flags = await lit()
+      expect(flags.filter(Boolean)).toHaveLength(10)
+      expect(flags.slice(16, 26).every(Boolean)).toBe(true)
+      expect(await colorAt(page, bars.nth(0), 'background-color')).toEqual(muted)
+      // 拖下限到位置 0.25（-5）：把手落在那里，柱子亮的范围跟着变，读数写 -5.0%。
+      const y = box.y + box.height - 10
+      await page.mouse.move(await centerX(low), y)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * 0.25, y, { steps: 6 })
+      await page.mouse.up()
+      await expect(low).toHaveAttribute('aria-valuenow', '-5')
+      expect(await centerX(low)).toBeCloseTo(box.x + box.width * 0.25, 0)
+      flags = await lit()
+      expect(flags.filter(Boolean)).toHaveLength(16)
+      await expect(root.locator('output')).toContainText('-5.0% 到 3.0%')
+      // 键盘：上限 ← 一步（0.5）、PageDown 十步（5）、Home 去下限（不越过）。
+      await high.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(high).toHaveAttribute('aria-valuenow', '2.5')
+      await page.keyboard.press('PageDown')
+      await expect(high).toHaveAttribute('aria-valuenow', '-2.5')
+      await page.keyboard.press('Home')
+      await expect(high).toHaveAttribute('aria-valuenow', '-5')
+      await expect(low).toHaveAttribute('aria-valuemax', '-5')
+      // 两个把手叠在一起（都在 -5）：从那里向左拖，动的是下限（去 -6），上限不动；不然两个把手互相夹死、拖不开。
+      const x = await centerX(high)
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * 0.2, y, { steps: 6 })
+      await page.mouse.up()
+      await expect(low).toHaveAttribute('aria-valuenow', '-6')
+      await expect(high).toHaveAttribute('aria-valuenow', '-5')
+      // 再把上限向右拖到位置 0.6（2）。
+      await page.mouse.move(await centerX(high), y)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 })
+      await page.mouse.up()
+      await expect(low).toHaveAttribute('aria-valuenow', '-6')
+      await expect(high).toHaveAttribute('aria-valuenow', '2')
+      // 点轨道：最近的把手跳过去（点在 0.9 的位置，上限去 8）。
+      await page.mouse.click(box.x + box.width * 0.9, y)
+      await expect(high).toHaveAttribute('aria-valuenow', '8')
+      await expect(low).toHaveAttribute('aria-valuenow', '-6')
+    })
   })
 }
 
