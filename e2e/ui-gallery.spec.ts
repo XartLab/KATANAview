@@ -3275,6 +3275,69 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape')
       await expect(shared.locator('[data-slot="horizon-readout"]')).toHaveText('')
     })
+
+    test('小图阵列：每品种一张、线色按头尾涨跌平，指针在任一张上移动所有张同一根竖线、标题读出那一格，键盘同步；各自范围线上下贴边、共用范围不贴边', async ({
+      page,
+    }) => {
+      await open(page, theme, 'small-multiples')
+      const each = section(page, 'small-multiples').locator('[data-gallery-multiples="each"]')
+      const shared = section(page, 'small-multiples').locator('[data-gallery-multiples="shared"]')
+      const cell = (root: Locator, key: string) => root.locator(`[data-slot="small-multiple"][data-key="${key}"]`)
+      await expect(each.locator('[data-slot="small-multiple"]')).toHaveCount(6)
+      await expect(cell(each, 'AAA')).toHaveAttribute('data-tone', 'up')
+      await expect(cell(each, 'BBB')).toHaveAttribute('data-tone', 'down')
+      await expect(cell(each, 'CCC')).toHaveAttribute('data-tone', 'flat')
+      const stroke = (root: Locator, key: string) =>
+        colorAt(page, cell(root, key).locator('[data-slot="small-multiple-line"]'), 'stroke')
+      expect(await stroke(each, 'AAA')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      expect(await stroke(each, 'BBB')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      expect(await stroke(each, 'CCC')).toEqual(await rgba(page, await token(page, '--ink-200')))
+      // 范围：each 每条线上下贴边（4 与 52），shared 里 CCC（99 到 105）只占整个范围的一小段。
+      const ys = async (root: Locator, key: string) => {
+        const d = (await cell(root, key).locator('[data-slot="small-multiple-line"]').getAttribute('d'))!
+        const all = [...d.matchAll(/,([\d.]+)/g)].map((m) => Number(m[1]))
+        return [Math.min(...all), Math.max(...all)]
+      }
+      expect(await ys(each, 'CCC')).toEqual([4, 52])
+      const narrow = await ys(shared, 'CCC')
+      expect(narrow[1]! - narrow[0]!).toBeLessThan(10)
+      // 指针在 BBB 那张的 25% 处：40 个点里取第 10 格（从 0 数），六张同一根竖线，标题的值是各自第 10 格。
+      const plot = (await cell(each, 'BBB').locator('.k-sm-plot').boundingBox())!
+      await page.mouse.move(plot.x + plot.width * 0.25, plot.y + plot.height / 2)
+      const crosses = each.locator('[data-slot="small-multiple-cross"]')
+      await expect(crosses).toHaveCount(6)
+      for (const key of ['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF']) {
+        const own = (await cell(each, key).locator('.k-sm-plot').boundingBox())!
+        const line = (await cell(each, key).locator('[data-slot="small-multiple-cross"]').boundingBox())!
+        expect(Math.abs(line.x - (own.x + (10 / 39) * own.width)), key).toBeLessThan(1.5)
+      }
+      const at = (f: (i: number) => number) => f(10).toFixed(2)
+      await expect(cell(each, 'AAA').locator('[data-slot="small-multiple-value"]')).toHaveText(at((i) => 100 + i * 0.5))
+      await expect(cell(each, 'BBB').locator('[data-slot="small-multiple-value"]')).toHaveText(at((i) => 100 - i * 0.3))
+      await expect(cell(each, 'DDD').locator('[data-slot="small-multiple-value"]')).toHaveText(
+        at((i) => 50 + 20 * Math.cos(i / 6)),
+      )
+      await expect(each.locator('[data-slot="small-multiples-readout"]')).toHaveText('第 11 点')
+      // 圆点落在线上：AAA 在第 10 格的 y 等于它的路径上那个点的 y。
+      const d = (await cell(each, 'AAA').locator('[data-slot="small-multiple-line"]').getAttribute('d'))!
+      const y = Number(d.split(/[ML]/).filter(Boolean)[10]!.split(',')[1])
+      const own = (await cell(each, 'AAA').locator('.k-sm-plot').boundingBox())!
+      const dot = (await cell(each, 'AAA').locator('.k-sm-dot').boundingBox())!
+      expect(Math.abs(dot.y + dot.height / 2 - own.y - y)).toBeLessThan(1.5)
+      // 键盘。
+      await page.mouse.move(plot.x - 60, plot.y - 60)
+      await expect(crosses).toHaveCount(0)
+      await each.getByRole('group').focus()
+      await page.keyboard.press('End')
+      await expect(each.locator('[data-slot="small-multiples-readout"]')).toHaveText('第 40 点')
+      await page.keyboard.press('Shift+ArrowLeft')
+      await expect(each.locator('[data-slot="small-multiples-readout"]')).toHaveText('第 37 点')
+      await page.keyboard.press('Escape')
+      await expect(crosses).toHaveCount(0)
+      // 标题是按钮：点了拿到 key。
+      await cell(each, 'DDD').getByRole('button').click()
+      await expect(section(page, 'small-multiples').locator('[data-gallery-multiples-picked]')).toHaveText('点了 DDD')
+    })
   })
 }
 
