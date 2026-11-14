@@ -3078,17 +3078,35 @@ for (const theme of THEMES) {
         await box('funding'),
         await box('close'),
       ]
-      // 同一把尺：像素高之比等于数之比（1250 : 180 : 95 : 10000）。
+      // 同一把尺：增减柱的像素高之比等于数之比（1250 : 180 : 95）。
       expect(real.height / fee.height).toBeCloseTo(1250 / 180, 0)
-      expect(open_.height / real.height).toBeCloseTo(10000 / 1250, 0)
       expect(Math.abs(fee.height / fund.height - 180 / 95)).toBeLessThan(0.1)
+      // 纵轴不从 0 起：期初 10000 的柱只比 1250 的增减柱高一点点（从 0 起会是 8 倍），增减看得清。
+      expect(open_.height / real.height).toBeLessThan(4)
+      expect(real.height).toBeGreaterThan(20)
       // 接着累计走：已实现从期初的顶往上长；手续费从已实现的顶往下掉；资金费接着手续费的底。
       expect(Math.abs(real.y + real.height - open_.y)).toBeLessThan(0.6)
       expect(Math.abs(fee.y - real.y)).toBeLessThan(0.6)
       expect(Math.abs(fund.y - (fee.y + fee.height))).toBeLessThan(0.6)
-      // 期末总计柱从 0 起：底与期初柱齐，高等于 10975 / 10000 个期初。
+      // 期末总计柱与期初柱同一个轴底；两根柱高之差等于 975 个单位的像素（1250 的高 / 1250 × 975）。
       expect(Math.abs(close.y + close.height - (open_.y + open_.height))).toBeLessThan(0.6)
-      expect(close.height / open_.height).toBeCloseTo(10975 / 10000, 2)
+      expect(Math.abs(close.height - open_.height - (real.height / 1250) * 975)).toBeLessThan(0.8)
+      // 纵轴刻度字在绘图区左侧的留白里，不跟任何一根柱重叠。
+      const plotBox = (await ok.getByRole('group').boundingBox())!
+      const tickBoxes = await ok.locator('.k-plot-ytick').evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect()
+          return { x: r.x, right: r.right }
+        }),
+      )
+      expect(tickBoxes.length).toBeGreaterThan(1)
+      for (const tick of tickBoxes) expect(tick.right).toBeLessThanOrEqual(plotBox.x + 0.5)
+      for (const b of [open_, real, fee, fund, close]) expect(b.x).toBeGreaterThanOrEqual(plotBox.x)
+      // zeroBaseline 属性：从 0 起，期初柱是已实现的 8 倍高。
+      const zero = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="zero"]')
+      const zOpen = (await zero.locator('[data-key="open"]').boundingBox())!
+      const zReal = (await zero.locator('[data-key="realized"]').boundingBox())!
+      expect(zOpen.height / zReal.height).toBeCloseTo(10000 / 1250, 0)
       const fill = (key: string) => colorAt(page, bar(key), 'fill')
       await expect.poll(() => fill('realized')).toEqual(await rgba(page, await token(page, '--pnl-up')))
       await expect.poll(() => fill('fee')).toEqual(await rgba(page, await token(page, '--pnl-down')))
@@ -3377,6 +3395,13 @@ for (const theme of THEMES) {
         }
         await expect(root.locator('[data-slot="series-bar"][data-series="realized"]')).toHaveCount(count)
       }
+      // 纵轴贴着数据：最低刻度比窗口里最低的值低不过一个刻度步长（不撑成对称的区间让下半张图空着）。
+      await range('全部').click()
+      const tickValues = (await root.locator('.k-plot-ytick').allTextContents()).map(num)
+      const step = tickValues[1]! - tickValues[0]!
+      const dataLow = Math.min(0, ...(await column(2)), ...(await column(4)))
+      expect(tickValues[0]!).toBeLessThanOrEqual(dataLow)
+      expect(dataLow - tickValues[0]!).toBeLessThan(step)
       // 3M：前面有足够的点，KPI 有变化，涨的着涨色、跌的着跌色。
       await range('3M').click()
       const change = kpi('net').locator('[data-slot="series-kpi-change"]')
