@@ -1842,7 +1842,7 @@ for (const theme of THEMES) {
         .poll(() =>
           lacking
             .nth(1)
-            .locator('.k-flow-value')
+            .locator('.k-flow-zero')
             .evaluate((element) => getComputedStyle(element).opacity),
         )
         .toBe('0.55')
