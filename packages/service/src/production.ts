@@ -22,6 +22,8 @@ import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
+import { chatModelFromEnv } from './chat/config.ts'
+import { createChatService, type ChatService } from './chat/route.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
@@ -45,6 +47,8 @@ export type ProductionSources = {
   dataSources: DataSourceAdmin
   /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
   network: Network
+  /** 自带对话（#1915）：模型只看服务进程的环境变量，没配就报不可用。 */
+  chat: ChatService
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -121,5 +125,6 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
+    chat: createChatService(chatModelFromEnv(process.env)),
   }
 }

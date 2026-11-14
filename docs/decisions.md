@@ -12,6 +12,13 @@
 - 题材轮动（#448 第 3 条）：新数据集 `cn.themeMatrix`（题材 × 最近 5 个交易日的涨停只数），某天没取到的格子留空，不写 0。
 - 模块验收是一条浏览器测试 `e2e/ashare-board.spec.ts`（进冒烟集），取代旧的 `ashare-first-screen`。
 
+## 2026-11-14 · 足迹改走 GPU 层（推翻 0012，用户定，#1944）
+
+- #1944 的 spike 量了带字缩放：500 根 × 20 行 Canvas2D JS p50 55ms，2000 根 × 40 行 587～721ms（p95 742～910ms）；GPU（实例化矩形加字形图集，WebGL2 与 WebGPU 一样）JS p50 0.1ms、p95 0.2ms，帧间隔 p95 16.8ms，0/100 帧超 16.7ms。
+- 用户看了结果定「走第 2 条」：足迹的 GPU 层开在主线程里（不等图表搬进 Worker），three.js 只在要画足迹时动态引入、首屏不带，画完 `drawImage` 贴进主层，层序不变；放宽依赖规则 `app-gpu-in-paint-worker-only` 到足迹那两个文件。
+- 新图表决策记录 [0016](../packages/chart/docs/architecture/adr/0016-footprint-on-gpu-layer-main-thread.md) 取代 0012，修订 0006 的「GPU 只在 Worker 里」（只对足迹）。没有 WebGL2、上下文丢了、对数轴时回 Canvas2D 与位图缓存（运行时回退，不是兼容层）。
+- 代价：主线程上贴图要等 GPU 完成（spike 里 2000 × 40 · dpr 1.75 约 8.6ms）；行高跨档时整窗重建，2000 × 40 在产品路径上实测一帧 150～250ms（真 GPU，#1944 评审评论；spike 里的构建是 120～130ms），会掉几帧，还没分帧。
+
 ## 2026-11-14 · 分析视图的大散点用 ChartGPU（用户定，#1900）
 
 - 用户先问 ChartGPU「用不上吗」，又说「我觉得用得上」，看过基准与消融后定「采用」。

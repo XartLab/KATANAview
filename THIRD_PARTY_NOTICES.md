@@ -116,6 +116,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 | Python-2.0 | 1 | `argparse` |
 | Unlicense | 1 | `isbot` |
 
+本机服务包（`packages/service`）的自带对话后端（#1915）依赖 `@tanstack/ai`、`@tanstack/ai-anthropic`、`@tanstack/ai-ollama`（均为 MIT，TanStack；2026-11-14 读自 npm，版本 1.0.1 / 1.0.0 / 1.0.1，发布日在 2026-10-22 至 10-29），只在服务进程里用，不进前端。
+
 图表包依赖 `three`（MIT，Copyright 2010-2026 three.js authors）、`@ixjb94/indicators`（MIT，Copyright 2022 IX JB）和 `oakscriptjs`（MIT，Copyright (c) 2025-2026 Odyssée；为收录指标的运行时），均列于 [`packages/chart/NOTICE`](packages/chart/NOTICE)。聊天面板使用 `@assistant-ui/react`（MIT，Copyright 2026 AgentbaseAI Inc.）绘制，该依赖带入了大部分额外 MIT 软件包（Radix UI、zustand 等）。日期与时间输入使用 `react-aria-components` 和 `@internationalized/date`（Apache-2.0，Copyright Adobe），并带入 `react-aria`、`react-stately`、`@react-types/shared`、其他 `@internationalized` 软件包及 `@swc/helpers`。
 
 分析组件使用 `vega` 6.4.0、`vega-lite` 6.5.0 和 `vega-interpreter` 2.3.2（BSD-3-Clause，Copyright (c) 2015-2026 University of Washington Interactive Data Lab 与 Vega 贡献者）绘图并转换数据；这些依赖带入其他 `vega-*` 软件包（BSD-3-Clause）和 `d3-*` 软件包（ISC，`d3-ease` 为 BSD-3-Clause）。只有打开分析面板时才会加载这些依赖。表达式由 `vega-interpreter` 求值，不使用 `eval`。
