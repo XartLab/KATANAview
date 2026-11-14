@@ -1,0 +1,216 @@
+{
+  "src/panels/accounts/accounts-columns.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/chart/CustomIntervalDialog.tsx": {
+    "adhoc-number-format": 2,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/chart/LiveChart.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1,
+    "raw-color": 16
+  },
+  "src/panels/chart/TradeOverlay.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/chart/TradePlus.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/chart/drawing-settings/DecimalInput.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/chart/drawing-settings/ForecastRows.tsx": {
+    "raw-color": 10
+  },
+  "src/panels/chart/drawing-settings/GannBoxStyleRows.tsx": {
+    "raw-color": 2
+  },
+  "src/panels/chart/drawing-settings/GannStyleRows.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/chart/drawing-settings/InputsTab.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/chart/drawing-settings/LevelGridRows.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/chart/drawing-settings/PositionStyleRows.tsx": {
+    "raw-color": 3
+  },
+  "src/panels/chart/drawing-settings/RangeStyleRows.tsx": {
+    "raw-color": 2
+  },
+  "src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/chart/drawing-settings/StyleRow.tsx": {
+    "raw-color": 12
+  },
+  "src/panels/chart/drawing-settings/TextBoxRows.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/chart/drawing-settings/TextTab.tsx": {
+    "raw-color": 2
+  },
+  "src/panels/chart/drawing-settings/VwapBandRows.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/chart/spec.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/dom/DomTradeBar.tsx": {
+    "adhoc-number-format": 2,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/heatmap/HeatmapBody.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/journal/AdvancedStats.tsx": {
+    "adhoc-number-format": 1
+  },
+  "src/panels/journal/StatsPage.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/kit/EquityCurve.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/kit/GroupingTool.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/kit/SettingsContent.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1,
+    "raw-color": 1
+  },
+  "src/panels/kit/StatsHeader.tsx": {
+    "adhoc-number-format": 1
+  },
+  "src/panels/ledger-tables/CloseDialog.tsx": {
+    "adhoc-number-format": 3,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/ledger-tables/journal-columns.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/loss-limits/HistoryDialog.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/market-stats/MarketStatsBody.tsx": {
+    "adhoc-number-format": 2
+  },
+  "src/panels/order-ticket/OrderTicketBody.tsx": {
+    "adhoc-number-format": 7
+  },
+  "src/panels/positions/positions-columns.tsx": {
+    "adhoc-number-format": 3,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/rebalance/RebalanceBody.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/replay-trading/OverviewPage.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/replay-trading/ReplayResultDialog.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/replay-trading/SessionView.tsx": {
+    "adhoc-number-format": 1
+  },
+  "src/panels/run-center/RunCenterBody.tsx": {
+    "raw-color": 1
+  },
+  "src/panels/tape/TapeBody.tsx": {
+    "adhoc-number-format": 1
+  },
+  "src/panels/tape/spec.tsx": {
+    "adhoc-number-format": 1,
+    "numeric-without-tabular": 1
+  },
+  "src/panels/watchlist/HotListTable.tsx": {
+    "adhoc-number-format": 1
+  },
+  "src/shell/AlertSettingsPage.tsx": {
+    "raw-color": 1
+  },
+  "src/shell/AppearanceSettingsPage.tsx": {
+    "raw-color": 1
+  },
+  "src/styles/alice-reports.css": {
+    "raw-color": 2
+  },
+  "src/styles/analysis.css": {
+    "raw-color": 11
+  },
+  "src/styles/chat.css": {
+    "raw-color": 16
+  },
+  "src/styles/connections.css": {
+    "raw-color": 19
+  },
+  "src/styles/drawing-settings.css": {
+    "raw-color": 7
+  },
+  "src/styles/help.css": {
+    "raw-color": 1
+  },
+  "src/styles/panel.css": {
+    "raw-color": 109
+  },
+  "src/styles/replay-trading.css": {
+    "raw-color": 8
+  },
+  "src/styles/risk-board.css": {
+    "raw-color": 2
+  },
+  "src/styles/shell.css": {
+    "raw-color": 33
+  },
+  "src/styles/symbol.css": {
+    "raw-color": 74
+  },
+  "src/styles/trace.css": {
+    "raw-color": 1
+  },
+  "src/ui/ui.css": {
+    "raw-color": 2
+  },
+  "packages/ui/src/katana/arcade-pixel.tsx": {
+    "raw-color": 2
+  },
+  "packages/ui/src/katana/range-bar.tsx": {
+    "adhoc-number-format": 1
+  },
+  "packages/ui/src/katana/sparkline.tsx": {
+    "adhoc-number-format": 2,
+    "numeric-without-tabular": 1
+  },
+  "packages/ui/src/theme/arcade-pixel.css": {
+    "raw-color": 9
+  },
+  "packages/ui/src/theme/date-time.css": {
+    "raw-color": 1
+  },
+  "packages/ui/src/theme/led.css": {
+    "raw-color": 1
+  },
+  "packages/ui/src/theme/loading.css": {
+    "raw-color": 4
+  },
+  "packages/ui/src/theme/number-input.css": {
+    "raw-color": 1
+  }
+}
