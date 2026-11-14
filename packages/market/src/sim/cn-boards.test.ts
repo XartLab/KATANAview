@@ -32,7 +32,9 @@ describe('模拟板块行情与涨跌分布（#629）', () => {
     const concept = await querySimCnBoards(clock, 'cn.boards', { type: 'concept' })
     const industry = await querySimCnBoards(clock, 'cn.boards', { type: 'industry' })
     expect(concept.rows.every((row) => String(row.name).includes('concept'))).toBe(true)
-    expect(industry.rows.every((row) => String(row.name).includes('industry'))).toBe(true)
+    expect(new Set(industry.rows.map((row) => row.name))).toEqual(
+      new Set(['Robotics', 'Semiconductors', 'Simulated industry C']),
+    )
     expect(await reasonOf(querySimCnBoards(clock, 'cn.boards', {}))).toBe('invalid_request')
   })
 
