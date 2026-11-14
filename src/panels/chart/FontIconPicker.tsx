@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
-import { Tabs, TabsList, TabsTrigger } from '@katanaview/ui'
+import { Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/FontIconPicker.tsx 改写，取自 28b5ede（2026-10-22）。
 // 照抄的：贴着绘图栏右边的一块面板，从上到下三层——类别条、分节的字形格、底部的页签（表情 / 贴图 / 图标）；

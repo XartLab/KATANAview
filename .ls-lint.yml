@@ -121,8 +121,6 @@ ignore:
   - '**/node_modules'
   - .git
   - design
-  # 设计系统包（packages/ui/design-system，ds-build.mjs 生成）：components/<Comp>/ 的文件夹名是组件名，格式由 design-pipeline 定（大驼峰）。
-  - packages/ui/design-system/components/*
   - .scratchpad
   # 本机 Agent 的 git worktree（.gitignore 已排除），里面是整份仓库副本
   - .claude/worktrees

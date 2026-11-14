@@ -9,6 +9,7 @@ import { bidAskSpec } from './bid-ask-tape/spec'
 import { bookDeltaSpec } from './book-delta/spec'
 import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
+import { depthChartSpec } from './depth-chart/spec'
 import { domSpec } from './dom/spec'
 import { externalWidgetSpec } from './external-widget/spec'
 import { heatmapSpec } from './heatmap/spec'
@@ -27,6 +28,7 @@ import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { runCenterSpec } from './run-center/spec'
 import { screenerSpec } from './screener/spec'
+import { symbolDetailsSpec } from './symbol-details/spec'
 import { tapeSpec } from './tape/spec'
 import { tickerTapeSpec } from './ticker-tape/spec'
 import { tradesSpec } from './trades/spec'
@@ -48,8 +50,10 @@ const BUILT: readonly PanelSpec[] = [
   tradesLiquidationsSpec,
   volumeStatsSpec,
   liquidityStatsSpec,
+  depthChartSpec,
   marketStatsSpec,
   watchlistSpec,
+  symbolDetailsSpec,
   tickerTapeSpec,
   alertsSpec,
   logsSpec,

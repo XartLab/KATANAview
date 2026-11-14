@@ -14,6 +14,7 @@
 ┌ 顶栏：主菜单 · 工作区标签 · 工作区管理 · 连接状态 · 声音 · 交易锁 ┐
 ├ 画布（分格，最多 16 格，格里叠面板页签）──────────────────────────┤
 │  左：图表                    右上：自选                          │
+│                              右中：详情（品种摘要）                │
 │                              右下：页签（仓位 · 订单 · 账户 · 会话） │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -34,7 +35,7 @@
 
 | # | 模块 | 面板（`src/panels/`） | 对应的 OpenMarket 区 |
 | --- | --- | --- | --- |
-| 1 | 看盘 | `chart`、`watchlist`、`all-prices`、`ticker-tape`、`object-tree`、`external-widget` | Charting、Watchlist |
+| 1 | 看盘 | `chart`、`watchlist`、`symbol-details`、`all-prices`、`ticker-tape`、`object-tree`、`external-widget` | Charting、Watchlist |
 | 2 | 订单流与盘口 | `dom`、`book-delta`、`tape`、`bid-ask-tape`、`heatmap`、`liquidity-stats`、`market-stats`、`volume-stats`、`trades-liquidations` | Orderbook、DOM、Tape、统计 |
 | 3 | 交易 | `order-ticket`、`orders`、`positions`、`accounts`、`trades`、`loss-limits`、`risk-board`、`replay-trading` | Trading |
 | 4 | 告警 | `alerts` | Alerts |
@@ -54,7 +55,7 @@
 | 默认位置 | 页签 | 功能 | 面板 | 状态 |
 | --- | --- | --- | --- | --- |
 | 右上 | 自选 | 列表、分组、排序、列、旗标、热门榜 | `watchlist` | 表格粒度与 TradingView 对不上，规格挂 #1098 |
-| 右上（自选下方） | 详情 | 品种头、现价、市场状态、成交量条、绩效、新闻 | 新面板 `symbol-details` | 规格 #1730 |
+| 右上（自选下方） | 详情 | 品种头、现价、市场状态、成交量条、绩效、新闻 | `symbol-details` | 规格 #1730 |
 | 右下 | 持仓 | 持仓列表、平仓、右键菜单 | `positions` | 待读 TradingView 持仓页签 |
 | 右下 | 订单、账户 | 挂单与历史；账户摘要与风控 | `orders`、`accounts`、`risk-board` | 待核对 |
 | 右下 | 下单 | 下单面板 | `order-ticket` | PR #1729 |
@@ -68,7 +69,7 @@
 
 | 模块 | 改动范围 | 要跑的 spec |
 | --- | --- | --- |
-| 看盘 | `src/panels/{chart,watchlist,all-prices,ticker-tape,object-tree,external-widget}`、`packages/chart`、`packages/market` | `chart-*`、`indicator-*`、`drawing-markers`、`watchlist*`、`symbol-favorites`、`ticker-tape`、`object-tree`、`bar-replay`、`price-axis-plus`；改 `packages/market` 另跑 `service-feed`、`ashare*`、`binance` |
+| 看盘 | `src/panels/{chart,watchlist,symbol-details,all-prices,ticker-tape,object-tree,external-widget}`、`packages/chart`、`packages/market` | `chart-*`、`indicator-*`、`drawing-markers`、`watchlist*`、`symbol-details`、`symbol-favorites`、`ticker-tape`、`object-tree`、`bar-replay`、`price-axis-plus`；改 `packages/market` 另跑 `service-feed`、`ashare*`、`binance` |
 | 订单流与盘口 | `src/panels/{dom,book-delta,tape,bid-ask-tape,heatmap,*-stats,trades-liquidations}` | `dom-*`、`book-delta`、`tape`、`bid-ask-tape`、`liquidity-stats`、`market-stats`、`volume-stats`、`trades-liquidations`；改 `dom` 另跑 `order-ticket`、`chart-trading` |
 | 交易 | `src/panels/{order-ticket,orders,positions,accounts,trades,loss-limits,risk-board,replay-trading,ledger-tables}`、`packages/{execution,ledger}` | `order-ticket`、`execution`、`gate`、`loss-limits`、`position-*`、`trade-tables`、`ledger`、`okx-trading-ui`、`qmt-trading-ui`、`trading-service`、`replay-trading`、`risk-board`、`pending-queue`、`exchange-accounts` |
 | 告警 | `src/panels/alerts`、`packages/alerts` | `alerts`、`chart-alerts` |

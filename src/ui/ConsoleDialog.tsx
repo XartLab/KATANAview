@@ -7,7 +7,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -15,7 +15,7 @@ import { closeAutoFocus, useFinalFocus, type FinalFocus } from './focus-return'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
-// 外壳是 @katanaview/ui 的 Dialog（Radix 底座，#1797）：宽 560、圆角 14、标题栏 50 高（照 OpenMarket 高级设置）、升起的入场都在包里；
+// 外壳是 @katana-ui/react 的 Dialog（Radix 底座，#1797）：宽 560、圆角 14、标题栏 50 高（照 OpenMarket 高级设置）、升起的入场都在包里；
 // 这里加的是 KATANA 自有的：标题前的状态 LED、标题后的 meta、关闭钮的名字、关闭后焦点回到打开它的控件。
 
 export function ConsoleDialog({

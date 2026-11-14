@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import type { FetchSummary } from '../../analysis/fetching'
-import { LOADING_TIMEOUT_MS } from '@katanaview/ui'
+import { LOADING_TIMEOUT_MS } from '@katana-ui/react'
 
 // 看板一格整格没数时是哪一种空（#1801，工业文档的终端方言）：从数据层取，不读画出来的字。
 // 分析组件的 surface 把取数状况（analysis/fetching.ts 的 summary：在不在取、取完过几个数据集、取到几行、出错原因）交上来，
-// 这里分成一张看板上唯一的那一种空态要写的原因：在取、超时、返回为空、报错。超时照加载态的 10 秒（@katanaview/ui 的 loading-gate）。
+// 这里分成一张看板上唯一的那一种空态要写的原因：在取、超时、返回为空、报错。超时照加载态的 10 秒（@katana-ui/react 的 loading-gate）。
 
 /**
  * none：这一格不经数据集取数（按行情现算、没有 query），或者还没开始取——不盖铭牌；

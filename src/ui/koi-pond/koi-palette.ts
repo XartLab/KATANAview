@@ -3,7 +3,7 @@ import type { Palette, Rgb } from './vendor/renderer'
 
 // 锦鲤池的配色全部取主题 token（Console 与 Graphite 各一套，docs/design/themes.md）：鱼身白取 ink-100，鳍取 ink-200，
 // 红斑与金鲤的渐变从 signal-red / signal-orange / signal-amber 按线性插值（sRGB 分量直接混合）与按比例压暗推出，水取 ink-100，
-// 阴影与眼取 bg-000，背景取 bg-100。不新增 token（要新增改 design/tokens.json，留给以后）。
+// 阴影与眼取 bg-000，背景取 bg-100。不新增 token（要新增改 @katana-ui/tokens 的 tokens.json，留给以后）。
 // 上游的深色调色板（DARK_PALETTE）是写死的 RGB 数值，这里没有沿用；浅色那套没有对应的主题，没搬。
 
 /** 调色板用到的 token，取值都是 sRGB。 */

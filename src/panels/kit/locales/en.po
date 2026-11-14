@@ -395,6 +395,10 @@ msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "When a price alert fires"
 
+#: src/panels/kit/market-status.ts
+msgid "休市"
+msgstr "Market closed"
+
 #: src/panels/kit/SettingsContent.tsx
 msgctxt "side"
 msgid "位置"
@@ -584,6 +588,10 @@ msgstr "Loading"
 #: src/panels/kit/common-tools.tsx
 msgid "十字线"
 msgstr "Crosshair"
+
+#: src/panels/kit/market-status.ts
+msgid "午休"
+msgstr "Lunch break"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
@@ -1077,6 +1085,16 @@ msgstr "Coin"
 msgid "市价"
 msgstr "Market"
 
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（7×24 交易）"
+msgstr "Market status: {0} (trades 24/7)"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
+msgstr "Market status: {0} (from the exchange's sessions and holidays)"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "常驻"
 msgstr "Pinned"
@@ -1089,6 +1107,18 @@ msgstr "Apply \"{name}\""
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
 msgstr "Background color"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {minutes} 分钟"
+msgstr "Delayed {minutes} min"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {seconds} 秒"
+msgstr "Delayed {seconds} s"
+
+#: src/panels/kit/market-status.ts
+msgid "开盘"
+msgstr "Market open"
 
 #: src/panels/kit/order-ticket-qty.ts
 msgctxt "qty unit"
@@ -1564,6 +1594,10 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "Leave empty to use the theme color"
 
+#: src/panels/kit/market-status.ts
+msgid "盘后"
+msgstr "Post-market"
+
 #: src/panels/kit/targets.ts
 msgid "目标不能是负数（这一版只做多头目标）"
 msgstr "Targets can't be negative (long only in this version)"
@@ -2007,6 +2041,10 @@ msgstr "Hide"
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"
 msgstr "Alternate row background"
+
+#: src/panels/kit/market-status.ts
+msgid "集合竞价"
+msgstr "Auction"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"

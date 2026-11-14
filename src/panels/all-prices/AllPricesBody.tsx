@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useRef, useState, type KeyboardEvent } from 'react'

@@ -10,8 +10,8 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@katanaview/ui'
-import { ChangeText, formatPrice } from '@katanaview/ui/quant'
+} from '@katana-ui/react'
+import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../i18n/translate-message'

@@ -469,8 +469,18 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     amend: (order: string, patch: { qty?: string; price?: string; stopPrice?: string }) =>
       command('order.amend', { order, patch }),
     cancel: (order: string) => command('order.cancel', { order }),
-    cancelAll: (account: string, instrument?: string) =>
-      command('order.cancelAll', { account, ...(instrument !== undefined ? { instrument } : {}) }),
+    /** 撤挂单：filter 只撤买单 / 卖单（side）或限价 / 止损单（kind，#1732 F7）；不给是这个账户（这个品种）全撤。 */
+    cancelAll: (
+      account: string,
+      instrument?: string,
+      filter: { side?: 'buy' | 'sell'; kind?: 'limit' | 'stop' } = {},
+    ) =>
+      command('order.cancelAll', {
+        account,
+        ...(instrument !== undefined ? { instrument } : {}),
+        ...(filter.side ? { side: filter.side } : {}),
+        ...(filter.kind ? { kind: filter.kind } : {}),
+      }),
     close: (account: string, instrument: string) => command('position.close', { account, instrument }),
     reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
     flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>

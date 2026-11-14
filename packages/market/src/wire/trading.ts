@@ -173,7 +173,16 @@ export const TRADING_OPS = {
   'order.cancelAll': {
     kind: 'request',
     roles: UI,
-    params: z.object({ cid, account, instrument: instrument.optional() }).strict(),
+    // side / kind：只撤买单或卖单、只撤限价或止损（含止损限价）单（#1732 F7）；不给是全撤
+    params: z
+      .object({
+        cid,
+        account,
+        instrument: instrument.optional(),
+        side: z.enum(['buy', 'sell']).optional(),
+        kind: z.enum(['limit', 'stop']).optional(),
+      })
+      .strict(),
   },
   'position.close': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },
   'position.reverse': { kind: 'request', roles: UI, params: z.object({ cid, account, instrument }).strict() },

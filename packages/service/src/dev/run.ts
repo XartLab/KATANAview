@@ -25,6 +25,7 @@ import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
 import { createInboxService } from '../inbox/route.ts'
+import { createTasksService, type TasksService } from '../tasks/route.ts'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
 import { createCredentialStore } from '../chat/credentials.ts'
@@ -144,10 +145,17 @@ async function main() {
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
   const inbox = createInboxService(dataDir ? { dataDir } : {})
+  // 事件任务（回补跑完）要等对话服务造好，先占个位。
+  let tasks: TasksService | null = null
   const history = createServiceHistoryCache(
     dataDir,
     (message, error) => console.error(`[history] ${message}`, error ?? ''),
-    { onBackfill: (report) => inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now())) },
+    {
+      onBackfill: (report) => {
+        inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
+        tasks?.emit(MAIN_PRINCIPAL, 'backfillDone')
+      },
+    },
   )
   const { cache: historyCache, control: historyControl } = history
   // 出网代理（#1609）：没有外壳，「跟随系统」就是读环境变量；凭据存内存保险箱，偏好在给了 KATANA_DATA_DIR 时落盘。
@@ -285,6 +293,12 @@ async function main() {
     relax: RELAX_RULES,
   })
   // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
+  // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
+  const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
+    credentials: createCredentialStore(createMemoryVault()),
+  })
+  const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  tasks = tasksService
   const lanes = adminToken
     ? createLanes({
         adapters,
@@ -293,6 +307,7 @@ async function main() {
         trading: { replayVenues, paperVenues, decorateVenue },
         engine,
         inbox,
+        tasks: tasksService,
       })
     : null
   const service = createService({
@@ -316,11 +331,9 @@ async function main() {
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
-    // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
-    chat: createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
-      credentials: createCredentialStore(createMemoryVault()),
-    }),
+    chat,
     inbox,
+    tasks: tasksService,
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })
@@ -333,6 +346,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    tasksService.close()
     await fakeOkx?.close()
     qmt?.close()
     await fakeQmt?.close()

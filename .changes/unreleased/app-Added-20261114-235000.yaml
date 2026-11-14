@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Scheduled and unattended runs for the built-in assistant.** In the Run Center you can now create tasks that the local service runs on its own: pick a prompt, a model, a schedule (a cron expression, after the close, after a backfill finishes, or manual) and what to do when the service was off at the scheduled time (catch up once or skip). Every task has three required limits (steps, tokens, seconds); a run stops with the reason written down when one is exceeded, and you can stop it yourself or re-run it. Tasks only read by default; write tools only ever leave pending proposals for you to accept. The finished report lands in the Inbox with dataset footnotes, and each run's tool calls, durations and tokens are listed in the Run Center. Tools execute in an open page; with the service off nothing runs."
+time: 2026-11-14T23:50:00Z

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Switch } from '@katanaview/ui'
+import { Switch } from '@katana-ui/react'
 
-// 开关。外面的用法不变（checked / onChange / disabled / label），里面换成 @katanaview/ui 的 Switch（Radix 底座，#1774 试做、#1838 并入包）：
+// 开关。外面的用法不变（checked / onChange / disabled / label），里面换成 @katana-ui/react 的 Switch（Radix 底座，#1774 试做、#1838 并入包）：
 // 样式是包里的 Tailwind 类，颜色走 token；圆钮滑过去走 snappy 弹簧，按住时压扁一点（动效在包的 theme/motion.css）。
 // 原来是 Base UI 的 Switch 加 ui.css 里的 .k-sw 皮肤。
 

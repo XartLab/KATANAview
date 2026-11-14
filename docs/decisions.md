@@ -12,6 +12,19 @@
 - 题材轮动（#448 第 3 条）：新数据集 `cn.themeMatrix`（题材 × 最近 5 个交易日的涨停只数），某天没取到的格子留空，不写 0。
 - 模块验收是一条浏览器测试 `e2e/ashare-board.spec.ts`（进冒烟集），取代旧的 `ashare-first-screen`。
 
+
+## 2026-11-15 · 组件库切到 KatanaUI 时，同一个组件两边都有的以 main 为准（用户定，KatanaUI#2）
+
+- 用户：「以 main 为准」。PanelFrame、Meter、SparkTile 在 KatanaUI（#8、#10）和这个仓库的 `packages/ui` 里各有一版，两版接口与样子都不同，类名也撞（`.k-panel`、`.k-meter`、`.k-spark-tile`）。
+- 切换前先把 main 的 `packages/ui` 与 `design/tokens.json` 整个同步进 KatanaUI（XartLab/KatanaUI#26，标签 v0.2.0），这三个组件用 main 的版本替换 KatanaUI 的；KatanaUI 自己的演示、覆盖表、单测随之改写。
+- 应用自己的 PaneFrame 与 WorkspaceCanvas 不动，它们是 main 的 PanelFrame、Splitter 的使用方，不进组件库。
+- 本 PR 的依赖钉在 v0.2.0（pnpm 解析成提交 8a5b1d8）。
+
+## 2026-11-10 · 保本照 ATAS 一键生效（用户定）
+
+- 用户：「照 ATAS 一键生效」（#1740 审查第 1 条）。
+- 仓位簿右键与图上仓位线的「保本（止损移到开仓价）」直接经网关设止损，一键交易关着也不弹确认；平仓、反手仍按一键交易开关决定要不要确认。
+- 同批（#1732 F8）的热键 E / Z / X 撤单也不确认，照 ATAS 直接撤；回放交易的图上 Q / R / E / Z / X 是交易热键，不再开品种搜索（#349 定的照 ATAS 默认键）。
 ## 2026-11-14 · 足迹改走 GPU 层（推翻 0012，用户定，#1944）
 
 - #1944 的 spike 量了带字缩放：500 根 × 20 行 Canvas2D JS p50 55ms，2000 根 × 40 行 587～721ms（p95 742～910ms）；GPU（实例化矩形加字形图集，WebGL2 与 WebGPU 一样）JS p50 0.1ms、p95 0.2ms，帧间隔 p95 16.8ms，0/100 帧超 16.7ms。

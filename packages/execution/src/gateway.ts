@@ -2079,10 +2079,24 @@ export function createGateway(deps: GatewayDeps) {
     return { ok: true, id: order.id }
   }
 
-  function cancelAll(accountId: string, instrument: string | undefined, by: By): GatewayResult {
+  /**
+   * 撤这个账户（这个品种）的挂单。filter 照 ATAS Chart Trader 的 Cancel Bids / Cancel Asks（按方向）与热键 Cancel limit / Cancel stop
+   * （按类型；stop 含止损限价），help.atas.net chart-trader-for-classical-markets 与 Trading with Hotkeys（#1732 调研第 36、38 行）；不给是全撤。
+   */
+  function cancelAll(
+    accountId: string,
+    instrument: string | undefined,
+    by: By,
+    filter: CancelFilter = {},
+  ): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     const live = ordersOf(accountId).filter(
-      (order) => isLiveOrder(order) && (!instrument || order.instrument === instrument),
+      (order) =>
+        isLiveOrder(order) &&
+        (!instrument || order.instrument === instrument) &&
+        (!filter.side || order.side === filter.side) &&
+        (!filter.kind ||
+          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')),
     )
     let canceled = 0
     let kept = 0
@@ -3347,4 +3361,7 @@ export function createGateway(deps: GatewayDeps) {
 }
 
 export type ExecutionGateway = ReturnType<typeof createGateway>
+
+/** 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单）；不给是不限。 */
+export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop' }
 export type { AccountRiskView, MaintenanceBracket, MarginRules }

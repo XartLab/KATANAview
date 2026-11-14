@@ -2164,8 +2164,18 @@ msgstr "intents 里有不合法的意图：{id}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.depthChart.reference"
+msgstr "KATANA · order-flow-screener Market Depth（买卖两侧的累计挂单量）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.tickerTape.reference"
 msgstr "KATANA · TradingView Ticker Tape 小组件"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.symbolDetails.reference"
+msgstr "KATANA · TradingView Watchlist 下方的品种详情区"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2526,6 +2536,11 @@ msgstr "OKX 没有按价格汇总的成交接口，不拿 K 线凑"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.other"
 msgstr "OKX 没有通过验证：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/liquidations.ts
+msgid "service.okx.noSpotLiquidations"
+msgstr "OKX 现货没有强平推送，只有永续有"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -3507,6 +3522,11 @@ msgstr "亏损阈值要是不小于 0 的十进制数"
 
 #: src/logging/log.ts
 msgid "交易"
+msgstr "交易"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.trading"
 msgstr "交易"
 
 #. js-lingui-explicit-id
@@ -5159,6 +5179,11 @@ msgstr "双向持仓"
 msgid "execution.position.hedgeNoReverse"
 msgstr "双向持仓账户没有反手：先平掉这一边，再另开另一边"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.reverse.name"
+msgstr "反手"
+
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "反馈问题"
@@ -5630,6 +5655,11 @@ msgstr "品种目录没取到"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.spec"
 msgstr "品种规格"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.symbolDetails.title"
+msgstr "品种详情"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7122,6 +7152,11 @@ msgstr "平了 {done} 条"
 msgid "execution.position.closePartial"
 msgstr "平了 {done} 条，{failed} 条没平：{message}"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.close.name"
+msgstr "平仓"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "平台函数出错"
@@ -7971,6 +8006,21 @@ msgstr "搜索面板"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "撤了 {canceled} 张{kept}"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelAll.name"
+msgstr "撤全部挂单"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelStops.name"
+msgstr "撤全部止损单"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelLimits.name"
+msgstr "撤全部限价单"
 
 #: src/shell/PaperAccountsPane.tsx
 msgctxt "tooltip"
@@ -10074,6 +10124,11 @@ msgstr "深"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "深交所"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.depthChart.title"
+msgstr "深度曲线"
 
 #: src/analysis/ashare-tools.ts
 msgid "深成"
@@ -12421,11 +12476,6 @@ msgstr "这一天这个池子是空的"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/adapter.ts
-msgid "service.okx.noLiquidations"
-msgstr "这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts

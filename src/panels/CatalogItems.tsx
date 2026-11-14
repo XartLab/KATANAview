@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { MenuItemHint, MenuItemLabel, useMenuParts } from '@katanaview/ui'
+import { MenuItemHint, MenuItemLabel, useMenuParts } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { inputClass } from '../ui/TextInput'
 import { Pin } from 'lucide-react'

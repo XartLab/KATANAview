@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
-import { formatQuantity, type SizeFormat } from '@katanaview/ui/quant/format'
+import { formatQuantity, type SizeFormat } from '@katana-ui/react/quant/format'
 import { formatTime } from '../../time/format'
 import type { ColumnState } from '../kit/types'
 import type { SpreadRow } from './bid-ask-model'

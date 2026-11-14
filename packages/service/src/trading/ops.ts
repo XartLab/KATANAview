@@ -597,7 +597,11 @@ export function createTrading(options: TradingOptions): Trading {
     'order.place': (p) => gate().place(p.request, 'ui'),
     'order.amend': (p) => gate().amend(p.order, p.patch, 'ui'),
     'order.cancel': (p) => gate().cancel(p.order, 'ui'),
-    'order.cancelAll': (p) => gate().cancelAll(p.account, p.instrument, 'ui'),
+    'order.cancelAll': (p) =>
+      gate().cancelAll(p.account, p.instrument, 'ui', {
+        ...(p.side ? { side: p.side } : {}),
+        ...(p.kind ? { kind: p.kind } : {}),
+      }),
     'position.close': (p) => gate().close(p.account, p.instrument, 'ui'),
     'position.reverse': (p) => gate().reverse(p.account, p.instrument, 'ui'),
     'position.flatten': (p) => gate().flatten(p.targets, 'ui'),

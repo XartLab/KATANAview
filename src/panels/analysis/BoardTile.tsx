@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { LOADING_TIMEOUT_MS } from '@katanaview/ui'
+import { LOADING_TIMEOUT_MS } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'

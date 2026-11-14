@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { LoadingTexts } from '@katanaview/ui'
+import type { LoadingTexts } from '@katana-ui/react'
 
-/** 加载态的文字（@katanaview/ui 的包里不带文字）：按界面语言翻，带来源的几句来源没有就省那一段。 */
+/** 加载态的文字（@katana-ui/react 的包里不带文字）：按界面语言翻，带来源的几句来源没有就省那一段。 */
 export function useLoadingTexts(): LoadingTexts {
   const { t } = useLingui()
   return {

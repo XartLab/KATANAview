@@ -2164,13 +2164,23 @@ msgstr "intents has an invalid intent: {id}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.depthChart.reference"
+msgstr "KATANA · order-flow-screener Market Depth (cumulative resting orders on each side)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.tickerTape.reference"
 msgstr "KATANA · TradingView Ticker Tape widget"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.symbolDetails.reference"
+msgstr "KATANA · the symbol details under the TradingView watchlist"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.inbox.reference"
-msgstr "KATANA · modelled on the OpenAlice inbox (#1915)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2526,6 +2536,11 @@ msgstr "OKX has no volume-by-price endpoint, and candles are not used as a subst
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.other"
 msgstr "OKX did not accept this key: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/liquidations.ts
+msgid "service.okx.noSpotLiquidations"
+msgstr "OKX has no liquidation feed for spot; only perpetuals do"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -3508,6 +3523,11 @@ msgstr "The loss threshold must be a decimal number not less than 0"
 #: src/logging/log.ts
 msgid "交易"
 msgstr "Trades"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.trading"
+msgstr "Trading"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5159,6 +5179,11 @@ msgstr "Long/short"
 msgid "execution.position.hedgeNoReverse"
 msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.reverse.name"
+msgstr "Reverse position"
+
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "Report an issue"
@@ -5630,6 +5655,11 @@ msgstr "Instrument list could not be loaded"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.spec"
 msgstr "Instrument spec"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.symbolDetails.title"
+msgstr "Symbol Details"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7122,6 +7152,11 @@ msgstr "Closed {done}"
 msgid "execution.position.closePartial"
 msgstr "Closed {done}, {failed} not closed: {message}"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.close.name"
+msgstr "Close position"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
@@ -7971,6 +8006,21 @@ msgstr "Search panels"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{kept}"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelAll.name"
+msgstr "Cancel all orders"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelStops.name"
+msgstr "Cancel all stop orders"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelLimits.name"
+msgstr "Cancel all limit orders"
 
 #: src/shell/PaperAccountsPane.tsx
 msgctxt "tooltip"
@@ -10074,6 +10124,11 @@ msgstr "SZSE"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.depthChart.title"
+msgstr "Depth Chart"
 
 #: src/analysis/ashare-tools.ts
 msgid "深成"
@@ -12421,11 +12476,6 @@ msgstr "This pool is empty on this day"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "This replay segment already has a replay account"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/adapter.ts
-msgid "service.okx.noLiquidations"
-msgstr "OKX liquidation feed is not connected in this version (fields and historical depth of the liquidation-orders channel still to be verified)"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
