@@ -1208,6 +1208,8 @@ export type PanelHarness = {
   agentWorkspace(): string[]
   /** 登记一个自带助手（builtin:<名字>）并设它的权限档（界面上在连接 › Agent 权限）。 */
   agentGrant(agent: string, levels: Partial<Record<Resource, Level>>): void
+  /** Agent 的待确认队列（Agent 的写进「先问」档就排在这里，人接受才执行）：谁提的、哪个操作、现在的状态。 */
+  agentProposals(): { agent: string; op: string; state: string }[]
   /** 执行客户端（人的入口，命令都发给服务）：开回放账户、接受待确认订单、开关交易锁、下单，都返回 Promise。Agent 走 window.katana.execution。 */
   execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
@@ -1340,6 +1342,8 @@ const harness: PanelHarness = {
     agentController.store.state.workspace.workspaces.flatMap((item) =>
       item.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.kind)),
     ),
+  agentProposals: () =>
+    agentController.proposals.store.state.items.map(({ agent, op, state }) => ({ agent, op, state })),
   agentGrant(agent, levels) {
     const key = `builtin:${agent}`
     agentController.registerAgent({ kind: 'builtin', name: agent })

@@ -27,6 +27,7 @@ import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { backfillInbox } from './inbox/backfill.ts'
 import { createInboxService, type InboxService } from './inbox/route.ts'
+import { createTasksService, type TasksService } from './tasks/route.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
@@ -55,6 +56,8 @@ export type ProductionSources = {
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
   inbox: InboxService
+  /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
+  tasks: TasksService
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -65,10 +68,13 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     log,
   })
   const inbox = createInboxService(dataDir ? { dataDir } : {})
+  // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
+  let tasks: TasksService | null = null
   const history = createServiceHistoryCache(dataDir, log, {
     onBackfill: (report) => {
       try {
         inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
+        tasks?.emit(MAIN_PRINCIPAL, 'backfillDone')
       } catch (error) {
         log('回补的结果没能放进收件箱', error)
       }
@@ -123,6 +129,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     closeSources()
   }
   const account = sources.account
+  const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
+  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
   return {
     sources,
     historyControl,
@@ -142,7 +150,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
-    chat: createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) }),
+    chat,
     inbox,
+    tasks,
   }
 }

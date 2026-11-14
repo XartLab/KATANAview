@@ -48,6 +48,10 @@ msgstr ""
 msgid "收件箱是空的"
 msgstr ""
 
+#: src/panels/inbox/inbox-view.ts
+msgid "无人值守任务"
+msgstr ""
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "更多"
 msgstr "More"

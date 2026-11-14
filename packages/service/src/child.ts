@@ -8,6 +8,7 @@
 import type { LiveSources } from './exchanges/okx/live.ts'
 import type { Network } from './network/network.ts'
 import { createProductionSources } from './production.ts'
+import type { TasksService } from './tasks/route.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
@@ -31,6 +32,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   let starting: Promise<Service> | null = null
   let sources: LiveSources | null = null
   let network: Network | null = null
+  let tasks: TasksService | null = null
 
   const handle = async (data: unknown) => {
     const message = parseHostMessage(data)
@@ -49,6 +51,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       })
       sources = production.sources
       network = production.network
+      tasks = production.tasks
       const service = createService({
         ...options,
         hub: sources.hub,
@@ -59,6 +62,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         network: production.network,
         chat: production.chat,
         inbox: production.inbox,
+        tasks: production.tasks,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)
@@ -72,6 +76,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     await service?.close()
     sources?.close()
     network?.close()
+    tasks?.close()
     exit(0)
   }
 
