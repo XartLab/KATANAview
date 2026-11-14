@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Distribution and relationship charts in the component library.** The UI component library gains six pieces for the research views: a symbol galaxy that clusters positions or screener results by sector, market, factor quantile or status (switching the grouping glides the dots to their new clusters), ridgeline distributions, slope charts for before-and-after weights or rank changes, connected scatter paths of volatility against return, a draggable range slider on top of a distribution histogram, and a per-day or per-hour uptime bar.'
+time: 2026-11-14T09:45:08.016059945+08:00

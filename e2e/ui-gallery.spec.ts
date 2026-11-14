@@ -3083,17 +3083,17 @@ for (const theme of THEMES) {
       const stroke = (i: number) => colorAt(page, rows.nth(i).locator('.k-ridge-line'), 'stroke')
       await expect(rows.nth(0)).toHaveAttribute('data-tone', 'down')
       await expect(rows.nth(4)).toHaveAttribute('data-tone', 'up')
-      expect(await stroke(0)).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      expect(await stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => stroke(0)).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
       await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
-      expect(await stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      expect(await stroke(4)).toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--signal-red')))
       await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
       // 悬停第 2 层：别的层降到 0.35 不透明度，它自己不变，读数行写它的整句；移开后恢复。
       const opacity = (i: number) => rows.nth(i).evaluate((el) => Number(getComputedStyle(el).opacity))
       await rows.nth(1).locator('.k-ridge-fill').hover({ force: true })
       await expect.poll(() => opacity(0)).toBeCloseTo(0.35, 1)
-      expect(await opacity(1)).toBe(1)
+      await expect.poll(() => opacity(1)).toBe(1)
       await expect(root.locator('output')).toHaveText((await rows.nth(1).getAttribute('aria-label'))!)
       await page.mouse.move(0, 0)
       await expect.poll(() => opacity(0)).toBe(1)
@@ -3162,11 +3162,11 @@ for (const theme of THEMES) {
         root.locator(`[data-id="${id}"]`).evaluate((el) => Number(getComputedStyle(el).opacity))
       await root.locator('[data-id="b"] .k-slope-line').hover({ force: true })
       await expect.poll(() => opacity('a')).toBeCloseTo(0.3, 1)
-      expect(await opacity('b')).toBe(1)
+      await expect.poll(() => opacity('b')).toBe(1)
       await expect(root.locator('.k-slope-over')).toHaveCount(1)
-      expect(
-        await root.locator('svg').evaluate((svg) => svg.lastElementChild!.classList.contains('k-slope-over')),
-      ).toBe(true)
+      await expect
+        .poll(() => root.locator('svg').evaluate((svg) => svg.lastElementChild!.classList.contains('k-slope-over')))
+        .toBe(true)
       await expect(root.locator('output')).toHaveText((await root.locator('[data-id="b"]').getAttribute('aria-label'))!)
       await page.mouse.move(0, 0)
       await expect(root.locator('.k-slope-over')).toHaveCount(0)
@@ -3186,7 +3186,7 @@ for (const theme of THEMES) {
       expect(await rankY('a', 0)).toBeLessThan(await rankY('c', 0))
       const ys: number[] = []
       for (const id of 'abcdefgh') ys.push(await rankY(id, 0))
-      const sorted = ys.toSorted((p, q) => p - q)
+      const sorted = [...ys].sort((p, q) => p - q)
       for (let i = 2; i < sorted.length; i++)
         expect(sorted[i]! - sorted[i - 1]!).toBeCloseTo(sorted[1]! - sorted[0]!, 0)
       await expect(rank.locator('[data-id="a"]')).toHaveAttribute('data-tone', 'down')
@@ -3239,15 +3239,15 @@ for (const theme of THEMES) {
       const series1 = await rgba(page, await token(page, '--series-1'))
       const series2 = await rgba(page, await token(page, '--series-2'))
       expect(await colorAt(page, dots('a').nth(0), 'fill')).toEqual(await rgba(page, await token(page, '--bg-000')))
-      expect(await colorAt(page, dots('a').nth(7), 'fill')).toEqual(series1)
-      expect(await colorAt(page, dots('b').nth(7), 'fill')).toEqual(series2)
+      await expect.poll(() => colorAt(page, dots('a').nth(7), 'fill')).toEqual(series1)
+      await expect.poll(() => colorAt(page, dots('b').nth(7), 'fill')).toEqual(series2)
       expect(a7.width).toBeGreaterThan((await rect(dots('a').nth(3))).width + 1)
       const opacity = (locator: Locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
       expect(await opacity(dots('a').nth(1))).toBeLessThan(await opacity(dots('a').nth(6)))
       expect(await opacity(dots('a').nth(7))).toBe(1)
       // 轨迹线用色板色；终点箭头的尖对着终点、箭身在终点之前（最后一段向右上，箭头的另两个顶点在尖的左下方）。
-      expect(await colorAt(page, root.locator('[data-id="a"] .k-scatter-path'), 'stroke')).toEqual(series1)
-      expect(await colorAt(page, root.locator('[data-id="b"] .k-scatter-path'), 'stroke')).toEqual(series2)
+      await expect.poll(() => colorAt(page, root.locator('[data-id="a"] .k-scatter-path'), 'stroke')).toEqual(series1)
+      await expect.poll(() => colorAt(page, root.locator('[data-id="b"] .k-scatter-path'), 'stroke')).toEqual(series2)
       const arrow = await root.locator('[data-id="a"] .k-scatter-arrow').evaluate((el) => {
         const poly = el as unknown as SVGPolygonElement
         const ctm = poly.getScreenCTM()!
@@ -3372,8 +3372,8 @@ for (const theme of THEMES) {
       expect(done, '拨到 80ms：已经离开起点').toBeGreaterThan(1)
       expect(done, '拨到 80ms：还没到终点').toBeLessThan(travelled - 1)
       await expect(root.locator('.k-galaxy-group')).toHaveCount(3)
-      expect((await root.locator('.k-galaxy-name').allTextContents()).toSorted()).toEqual(
-        ['主板', '创业板', '科创板'].toSorted(),
+      expect((await root.locator('.k-galaxy-name').allTextContents()).sort()).toEqual(
+        ['主板', '创业板', '科创板'].sort(),
       )
       await contained()
       // 键盘：Tab 序里每团一个；聚焦一团，团里最大的点描一圈、读数行写它；方向键换一个点；Enter 选中、页上记下名字。
@@ -3399,8 +3399,12 @@ for (const theme of THEMES) {
       await expect(root.locator('.k-galaxy-mark.is-selected')).toHaveCount(1)
       const firstGroup = await groups.first().getAttribute('data-group')
       await page.keyboard.press('Tab')
-      expect(await page.evaluate(() => document.activeElement?.getAttribute('data-group'))).not.toBe(firstGroup)
-      expect(await page.evaluate(() => document.activeElement?.classList.contains('k-galaxy-group'))).toBe(true)
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-group')))
+        .not.toBe(firstGroup)
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.classList.contains('k-galaxy-group')))
+        .toBe(true)
       // 点击：点中一个点，选中标记落在它的圆心上，页上记下它的名字。
       const target = await rect(nodes.nth(widths[1]!.i))
       await page.mouse.click(target.cx, target.cy)
