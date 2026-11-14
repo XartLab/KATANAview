@@ -1609,7 +1609,7 @@ for (const theme of THEMES) {
       const area = section(page, 'skeleton')
       const line = area.locator('.k-loading-line').first()
       // .k-loading-line（ui.css 757-767）：12 高 · bg-200 · 1px line-200 边 · 圆角 control；.k-loading（:747-752）纵向 gap 8 · 内边 space-3。
-      await expect(line).toHaveCSS('height', '12px')
+      await expect(line).toHaveCSS('height', '10px')
       await expect(line).toHaveCSS('background-color', await token(page, '--bg-200'))
       await expect(line).toHaveCSS('border-top-color', await token(page, '--line-200'))
       await expect(line).toHaveCSS('border-top-left-radius', await radius(page, '--radius-control'))
@@ -3187,40 +3187,102 @@ for (const theme of THEMES) {
       await expect(gap.locator('[data-slot="waterfall-readout"]')).toHaveText('期末权益  11,100  未解释 +125')
     })
 
-    test('子弹图仪表：条长与刻度位置按满刻度，达到软限变琥珀、达到硬限变红，超出满刻度画满；读屏拿到 meter 与整句', async ({
+    test('Meter：条的填充是点阵纹理（4px 实 2px 空、60% 透明）、颜色随 tone，槽 10px；软限与硬限刻度按满刻度定位，达到软限转琥珀、达到硬限状态词转红；刻度盘指针按读数定位、弱势转红；同步率齿条按比例点亮', async ({
       page,
     }) => {
-      await open(page, theme, 'bullet-meter')
-      const root = section(page, 'bullet-meter').locator('[data-gallery-bullet]')
-      const meters = root.locator('[data-slot="bullet-meter"]')
-      await expect(meters).toHaveCount(3)
-      const fracs = async (index: number) => {
-        const meter = meters.nth(index)
-        const track = (await meter.getByRole('meter').boundingBox())!
-        const fill = (await meter.locator('[data-slot="bullet-fill"]').boundingBox())!
-        const soft = (await meter.locator('[data-slot="bullet-soft"]').boundingBox())!
-        const hard = (await meter.locator('[data-slot="bullet-hard"]').boundingBox())!
-        const at = (box: { x: number; width: number }) => (box.x + box.width / 2 - track.x) / track.width
-        return { fill: fill.width / track.width, soft: at(soft), hard: at(hard) }
+      await open(page, theme, 'meter')
+      const bars = section(page, 'meter').locator('[data-gallery-meter="bar"] [data-slot="meter"]')
+      await expect(bars).toHaveCount(4)
+      const track = (i: number) => bars.nth(i).getByRole('meter')
+      const fillBox = async (i: number) => (await bars.nth(i).locator('[data-slot="meter-fill"]').boundingBox())!
+      // 槽 10px 高、bg-000 底；填充长度 = 读数占比。
+      await expect(track(0)).toHaveCSS('height', '10px')
+      await expect
+        .poll(() => colorAt(page, track(0), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-000')))
+      expect((await fillBox(0)).width / (await track(0).boundingBox())!.width).toBeCloseTo(0.72, 1)
+      // 点阵纹理：背景是重复渐变（实 4px 空 2px），含 tone 的颜色，整体 60% 透明；不是实色。
+      const gradient = (i: number) =>
+        bars
+          .nth(i)
+          .locator('[data-slot="meter-fill"]')
+          .evaluate((el) => getComputedStyle(el).backgroundImage)
+      for (const [i, name] of [
+        [0, '--signal-green'],
+        [1, '--signal-amber'],
+        [2, '--signal-orange'],
+        [3, '--line-200'],
+      ] as const) {
+        const image = await gradient(i)
+        expect(image, name).toContain('repeating-linear-gradient')
+        expect(image, name).toContain(await token(page, name))
+        expect(image, name).toContain('4px')
+        expect(image, name).toContain('6px')
       }
-      const first = await fracs(0)
-      expect(first.fill).toBeCloseTo(40 / 120, 2)
-      expect(first.soft).toBeCloseTo(80 / 120, 2)
-      expect(first.hard).toBeCloseTo(100 / 120, 2)
-      expect((await fracs(1)).fill).toBeCloseTo(85 / 120, 2)
-      expect((await fracs(2)).fill).toBeCloseTo(1, 2)
-      const fill = (index: number) =>
-        colorAt(page, meters.nth(index).locator('[data-slot="bullet-fill"]'), 'background-color')
-      await expect.poll(() => fill(0)).toEqual(await rgba(page, await token(page, '--ink-100')))
-      await expect.poll(() => fill(1)).toEqual(await rgba(page, await token(page, '--signal-amber')))
-      await expect.poll(() => fill(2)).toEqual(await rgba(page, await token(page, '--signal-red')))
-      await expect(meters.nth(0)).toHaveAttribute('data-state', 'ok')
-      await expect(meters.nth(1)).toHaveAttribute('data-state', 'warn')
-      await expect(meters.nth(2)).toHaveAttribute('data-state', 'breach')
-      await expect(meters.nth(1)).toContainText('接近')
-      const meter = root.getByRole('meter', { name: '单日亏损（示例）' })
+      await expect(bars.nth(0).locator('[data-slot="meter-fill"]')).toHaveCSS('opacity', '0.6')
+      // 限额：软限、硬限按满刻度 120 定位；状态按「达到」算。
+      const limits = section(page, 'meter').locator('[data-gallery-meter="limits"] [data-slot="meter"]')
+      const lt = (await limits.nth(0).getByRole('meter').boundingBox())!
+      const at = async (i: number, slot: string) => {
+        const box = (await limits.nth(i).locator(`[data-slot="${slot}"]`).boundingBox())!
+        return (box.x + box.width / 2 - lt.x) / lt.width
+      }
+      expect(await at(0, 'meter-soft')).toBeCloseTo(80 / 120, 2)
+      expect(await at(0, 'meter-hard')).toBeCloseTo(100 / 120, 2)
+      await expect(limits.nth(0)).toHaveAttribute('data-state', 'ok')
+      await expect(limits.nth(1)).toHaveAttribute('data-state', 'warn')
+      await expect(limits.nth(2)).toHaveAttribute('data-state', 'breach')
+      await expect(limits.nth(1)).toContainText('接近')
+      expect((await limits.nth(2).locator('[data-slot="meter-fill"]').boundingBox())!.width / lt.width).toBeCloseTo(
+        1,
+        1,
+      )
+      // 刻度颜色：软限琥珀、硬限红；状态词随状态；条在警示后换成 warn 的点阵色。
+      await expect
+        .poll(() => colorAt(page, limits.nth(0).locator('[data-slot="meter-soft"]'), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-amber')))
+      await expect
+        .poll(() => colorAt(page, limits.nth(0).locator('[data-slot="meter-hard"]'), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect
+        .poll(() => colorAt(page, limits.nth(2).locator('.k-meter-state'), 'color'))
+        .toEqual(await rgba(page, await token(page, '--signal-red')))
+      expect(
+        await limits
+          .nth(1)
+          .locator('[data-slot="meter-fill"]')
+          .evaluate((el) => getComputedStyle(el).backgroundImage),
+      ).toContain(await token(page, '--signal-amber'))
+      const meter = section(page, 'meter').getByRole('meter', { name: '单日亏损' })
       await expect(meter).toHaveAttribute('aria-valuenow', '85')
       await expect(meter).toHaveAttribute('aria-valuetext', '已用 85，软限 80，硬限 100，满刻度 120')
+      // 刻度盘：指针位置 = 6px + 读数 * (槽宽 - 12px)；27 < 30 转红，受锁转琥珀，其余是强调色。
+      const gauges = section(page, 'meter').locator('[data-gallery-meter="gauge"] [data-slot="meter"]')
+      await expect(gauges).toHaveCount(3)
+      for (const [i, v] of [
+        [0, 94],
+        [1, 27],
+        [2, 60],
+      ] as const) {
+        const box = (await gauges.nth(i).getByRole('meter').boundingBox())!
+        const pin = (await gauges.nth(i).locator('[data-slot="meter-pin"]').boundingBox())!
+        expect(Math.abs(pin.x + pin.width / 2 - (box.x + 1 + 6 + (v / 100) * (box.width - 2 - 12)))).toBeLessThan(2)
+      }
+      const pinColor = (i: number) =>
+        colorAt(page, gauges.nth(i).locator('[data-slot="meter-pin"]'), 'background-color')
+      await expect.poll(() => pinColor(0)).toEqual(await rgba(page, await token(page, '--signal-orange')))
+      await expect.poll(() => pinColor(1)).toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect.poll(() => pinColor(2)).toEqual(await rgba(page, await token(page, '--signal-amber')))
+      // 同步率：20 齿点亮 64% 取整 = 13 齿；评估点在 80%，琥珀；右侧大百分比。
+      const sync = section(page, 'meter').locator('[data-gallery-meter="sync"] [data-slot="meter"]')
+      await expect(sync.locator('.k-meter-tooth[data-on="true"]')).toHaveCount(13)
+      const teeth = (await sync.getByRole('meter').boundingBox())!
+      const mark = (await sync.locator('[data-slot="meter-mark"]').boundingBox())!
+      expect((mark.x + mark.width / 2 - teeth.x) / teeth.width).toBeCloseTo(0.8, 2)
+      await expect
+        .poll(() => colorAt(page, sync.locator('[data-slot="meter-mark"]'), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-amber')))
+      await expect(sync.locator('[data-slot="meter-big"]')).toHaveText('64%')
     })
 
     test('日历热力图：一天一格、周末休市画成没数据，一周一列周一在第一行，涨跌最深一档就是涨跌 token 色；键盘与悬停读出这一天', async ({
