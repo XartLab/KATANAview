@@ -2960,12 +2960,12 @@ for (const theme of THEMES) {
       const fifth = (await bars.nth(4).boundingBox())!
       await page.mouse.move(fifth.x + fifth.width / 2, box.y + box.height / 2)
       await expect(readout).toHaveText('第 5 格 · 值 12')
-      expect(await colorAt(page, bars.nth(4), 'background-color')).toEqual(
-        await rgba(page, await token(page, '--series-1')),
-      )
-      expect(await colorAt(page, bars.nth(3), 'background-color')).toEqual(
-        await rgba(page, await token(page, '--ink-400')),
-      )
+      await expect
+        .poll(() => colorAt(page, bars.nth(4), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--series-1')))
+      await expect
+        .poll(() => colorAt(page, bars.nth(3), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--ink-400')))
       await page.mouse.move(box.x - 40, box.y - 40)
       await expect(readout).toHaveText('未选中')
       await group.focus()
@@ -2998,12 +2998,12 @@ for (const theme of THEMES) {
       expect(stripBox.width).toBeGreaterThan(300)
       const first = (await win.boundingBox())!
       expect(first.width / stripBox.width).toBeCloseTo(0.5, 1)
-      expect(await points()).toBe(60)
+      await expect.poll(() => points()).toBe(60)
       await expect(root.locator('.k-plot-xaxis > span').first()).toHaveText('2026-03-02')
       // 概览条上的窗口：线色是序列色（算出来的值，不是只看类名）。
-      expect(await colorAt(page, root.locator('[data-slot="brush-line"]'), 'stroke')).toEqual(
-        await rgba(page, await token(page, '--series-1')),
-      )
+      await expect
+        .poll(() => colorAt(page, root.locator('[data-slot="brush-line"]'), 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--series-1')))
       // 拖中间往左 25% 的概览条宽：120 点 * 0.25 = 30 点。
       const grab = { x: first.x + first.width / 2, y: first.y + first.height / 2 }
       await page.mouse.move(grab.x, grab.y)
@@ -3012,7 +3012,7 @@ for (const theme of THEMES) {
       await page.mouse.up()
       await expect(win).toHaveAttribute('aria-valuenow', '30')
       await expect(root.locator('.k-plot-xaxis > span').first()).toHaveText('2026-01-31')
-      expect(await points()).toBe(60)
+      await expect.poll(() => points()).toBe(60)
       // 拖右端往左 25%：终点从 89 变 59，窗口 [30, 60)，主图 30 个点。
       const edge = (await endHandle.boundingBox())!
       await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2)
@@ -3021,19 +3021,19 @@ for (const theme of THEMES) {
       await page.mouse.up()
       await expect(endHandle).toHaveAttribute('aria-valuenow', '59')
       await expect(startHandle).toHaveAttribute('aria-valuenow', '30')
-      expect(await points()).toBe(30)
+      await expect.poll(() => points()).toBe(30)
       // 键盘：起点手柄 → 一点，Shift+→ 三点。
       await startHandle.focus()
       await page.keyboard.press('ArrowRight')
       await expect(startHandle).toHaveAttribute('aria-valuenow', '31')
       await page.keyboard.press('Shift+ArrowRight')
       await expect(startHandle).toHaveAttribute('aria-valuenow', '34')
-      expect(await points()).toBe(26)
+      await expect.poll(() => points()).toBe(26)
       // 点窗口外的地方：窗口移到那里居中（点在 90% 处 -> 点 107 左右，窗口长 26）。
       await page.mouse.click(stripBox.x + stripBox.width * 0.9, stripBox.y + stripBox.height / 2)
       const centered = Number(await startHandle.getAttribute('aria-valuenow')) + 13
       expect(Math.abs(centered - 107)).toBeLessThanOrEqual(2)
-      expect(await points()).toBe(26)
+      await expect.poll(() => points()).toBe(26)
     })
 
     test('刷选条：主图扫读，十字线跟着指针、圆点落在折线上，读数写时间与值；Esc 清掉', async ({ page }) => {
@@ -3090,9 +3090,9 @@ for (const theme of THEMES) {
       expect(Math.abs(close.y + close.height - (open_.y + open_.height))).toBeLessThan(0.6)
       expect(close.height / open_.height).toBeCloseTo(10975 / 10000, 2)
       const fill = (key: string) => colorAt(page, bar(key), 'fill')
-      expect(await fill('realized')).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      expect(await fill('fee')).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      expect(await fill('open')).toEqual(await rgba(page, await token(page, '--ink-300')))
+      await expect.poll(() => fill('realized')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => fill('fee')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      await expect.poll(() => fill('open')).toEqual(await rgba(page, await token(page, '--ink-300')))
       await expect(ok.locator('[data-gap="true"]')).toHaveCount(0)
       const readout = ok.locator('[data-slot="waterfall-readout"]')
       await ok.getByRole('group').focus()
@@ -3135,9 +3135,9 @@ for (const theme of THEMES) {
       expect((await fracs(2)).fill).toBeCloseTo(1, 2)
       const fill = (index: number) =>
         colorAt(page, meters.nth(index).locator('[data-slot="bullet-fill"]'), 'background-color')
-      expect(await fill(0)).toEqual(await rgba(page, await token(page, '--ink-100')))
-      expect(await fill(1)).toEqual(await rgba(page, await token(page, '--signal-amber')))
-      expect(await fill(2)).toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect.poll(() => fill(0)).toEqual(await rgba(page, await token(page, '--ink-100')))
+      await expect.poll(() => fill(1)).toEqual(await rgba(page, await token(page, '--signal-amber')))
+      await expect.poll(() => fill(2)).toEqual(await rgba(page, await token(page, '--signal-red')))
       await expect(meters.nth(0)).toHaveAttribute('data-state', 'ok')
       await expect(meters.nth(1)).toHaveAttribute('data-state', 'warn')
       await expect(meters.nth(2)).toHaveAttribute('data-state', 'breach')
@@ -3185,8 +3185,8 @@ for (const theme of THEMES) {
       // 最深一档：涨 4 档是 --pnl-up，跌 -4 档是 --pnl-down；1 档比它淡。
       const up = root.locator('[data-slot="calendar-cell"][data-level="4"]').first()
       const down = root.locator('[data-slot="calendar-cell"][data-level="-4"]').first()
-      expect(await colorAt(page, up, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      expect(await colorAt(page, down, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      await expect.poll(() => colorAt(page, up, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => colorAt(page, down, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-down')))
       const faint = (await colorAt(
         page,
         root.locator('[data-slot="calendar-cell"][data-level="1"]').first(),
@@ -3229,24 +3229,24 @@ for (const theme of THEMES) {
       const minY = async (locator: Locator) =>
         Math.min(...[...(await d(locator)).matchAll(/[ML][\d.]+,([\d.]+)/g)].map((m) => Number(m[1])))
       // 共用刻度：AAA 的 3 * sin 顶到满刻度，第三条带顶到行顶；BBB 最高 1.2，第三条带（2 以上）没有东西。
-      expect(await minY(band(shared, 'AAA', 'up', 2))).toBeLessThan(0.5)
-      expect(await d(band(shared, 'BBB', 'up', 2))).toBe('')
-      expect(await d(band(shared, 'BBB', 'down', 2))).toBe('')
-      expect(await d(band(shared, 'BBB', 'up', 1))).not.toBe('')
+      await expect.poll(() => minY(band(shared, 'AAA', 'up', 2))).toBeLessThan(0.5)
+      await expect.poll(() => d(band(shared, 'BBB', 'up', 2))).toBe('')
+      await expect.poll(() => d(band(shared, 'BBB', 'down', 2))).toBe('')
+      await expect.poll(() => d(band(shared, 'BBB', 'up', 1))).not.toBe('')
       // 各自刻度：BBB 自己的最大值也能顶到行顶。
-      expect(await minY(band(own, 'BBB', 'up', 2))).toBeLessThan(0.5)
+      await expect.poll(() => minY(band(own, 'BBB', 'up', 2))).toBeLessThan(0.5)
       // 颜色与深浅。
-      expect(await colorAt(page, band(shared, 'AAA', 'up', 0), 'fill')).toEqual(
-        await rgba(page, await token(page, '--pnl-up')),
-      )
-      expect(await colorAt(page, band(shared, 'AAA', 'down', 0), 'fill')).toEqual(
-        await rgba(page, await token(page, '--pnl-down')),
-      )
+      await expect
+        .poll(() => colorAt(page, band(shared, 'AAA', 'up', 0), 'fill'))
+        .toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect
+        .poll(() => colorAt(page, band(shared, 'AAA', 'down', 0), 'fill'))
+        .toEqual(await rgba(page, await token(page, '--pnl-down')))
       const opacity = (k: number) =>
         band(shared, 'AAA', 'up', k).evaluate((el) => Number(getComputedStyle(el).fillOpacity))
-      expect(await opacity(0)).toBeCloseTo(1 / 3, 2)
-      expect(await opacity(1)).toBeCloseTo(2 / 3, 2)
-      expect(await opacity(2)).toBe(1)
+      await expect.poll(() => opacity(0)).toBeCloseTo(1 / 3, 2)
+      await expect.poll(() => opacity(1)).toBeCloseTo(2 / 3, 2)
+      await expect.poll(() => opacity(2)).toBe(1)
       // 扫读：指针在 BBB 行上、横向 50%，所有行同一根线，值是第 24 个点（从 0 数）。
       const plot = (await shared.locator('[data-row="BBB"] .k-hz-plot').boundingBox())!
       await page.mouse.move(plot.x + plot.width * 0.5, plot.y + plot.height / 2)
@@ -3289,16 +3289,16 @@ for (const theme of THEMES) {
       await expect(cell(each, 'CCC')).toHaveAttribute('data-tone', 'flat')
       const stroke = (root: Locator, key: string) =>
         colorAt(page, cell(root, key).locator('[data-slot="small-multiple-line"]'), 'stroke')
-      expect(await stroke(each, 'AAA')).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      expect(await stroke(each, 'BBB')).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      expect(await stroke(each, 'CCC')).toEqual(await rgba(page, await token(page, '--ink-200')))
+      await expect.poll(() => stroke(each, 'AAA')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => stroke(each, 'BBB')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      await expect.poll(() => stroke(each, 'CCC')).toEqual(await rgba(page, await token(page, '--ink-200')))
       // 范围：each 每条线上下贴边（4 与 52），shared 里 CCC（99 到 105）只占整个范围的一小段。
       const ys = async (root: Locator, key: string) => {
         const d = (await cell(root, key).locator('[data-slot="small-multiple-line"]').getAttribute('d'))!
         const all = [...d.matchAll(/,([\d.]+)/g)].map((m) => Number(m[1]))
         return [Math.min(...all), Math.max(...all)]
       }
-      expect(await ys(each, 'CCC')).toEqual([4, 52])
+      await expect.poll(() => ys(each, 'CCC')).toEqual([4, 52])
       const narrow = await ys(shared, 'CCC')
       expect(narrow[1]! - narrow[0]!).toBeLessThan(10)
       // 指针在 BBB 那张的 25% 处：40 个点里取第 10 格（从 0 数），六张同一根竖线，标题的值是各自第 10 格。
@@ -3382,7 +3382,7 @@ for (const theme of THEMES) {
       const change = kpi('net').locator('[data-slot="series-kpi-change"]')
       await expect(change).toHaveText(/^[+-]\d+\.\d%$/)
       const sign = (await change.textContent())!.startsWith('+') ? '--pnl-up' : '--pnl-down'
-      expect(await colorAt(page, change, 'color')).toEqual(await rgba(page, await token(page, sign)))
+      await expect.poll(() => colorAt(page, change, 'color')).toEqual(await rgba(page, await token(page, sign)))
       // 堆叠：最新一个月，已实现为正从零线往上，手续费为负从零线往下，资金费为正叠在已实现上面；柱高与数成比例。
       const zero = (await root.locator('.k-wf-zero').boundingBox())!
       const bar = async (series: string) =>
@@ -3413,7 +3413,7 @@ for (const theme of THEMES) {
       const ghost = root.locator('[data-slot="series-compare"]')
       await expect(ghost).toHaveCount(1)
       expect(((await ghost.getAttribute('d')) ?? '').split(/[ML]/).length - 1).toBe(3)
-      expect(await ghost.evaluate((el) => getComputedStyle(el).strokeDasharray)).not.toBe('none')
+      await expect(ghost).not.toHaveCSS('stroke-dasharray', 'none')
       await compare.click()
       await expect(ghost).toHaveCount(0)
     })
@@ -3435,10 +3435,10 @@ for (const theme of THEMES) {
       await expect(tip).toBeVisible()
       await expect(tip.locator('strong')).toHaveText('2026-12')
       await expect(tip.locator('.k-sx-tip-row')).toHaveCount(4)
-      await expect(rows.locator('xpath=self::tr[@data-active="true"]/th')).toHaveText('2026-12')
+      await expect(root.locator('[data-slot="series-table"] tr[data-active="true"] th')).toHaveText('2026-12')
       await page.keyboard.press('Shift+ArrowLeft')
       await expect(tip.locator('strong')).toHaveText('2026-09')
-      await expect(rows.locator('xpath=self::tr[@data-active="true"]/th')).toHaveText('2026-09')
+      await expect(root.locator('[data-slot="series-table"] tr[data-active="true"] th')).toHaveText('2026-09')
       await page.keyboard.press('Home')
       await expect(tip.locator('strong')).toHaveText('2026-07')
       // 竖线在图的第一格中心：窗口 6 个点，每格 1/6 宽，中心在 1/12 处。
