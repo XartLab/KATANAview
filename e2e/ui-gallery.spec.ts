@@ -3286,11 +3286,118 @@ for (const theme of THEMES) {
       await expect(sync.locator('[data-slot="meter-big"]')).toHaveText('64%')
     })
 
-    test('日历热力图：一天一格、周末休市画成没数据，一周一列周一在第一行，涨跌最深一档就是涨跌 token 色；键盘与悬停读出这一天', async ({
+    test('日历（月历）：格 34px、周一起头、周标 W40，休市日灰底写「休」，今天强调色描边，事件点最多 3 个更多写 +n；收益色是发散色浅档、深档只给超 80 分位的格、涨跌色不上面；换手用序数色，事件视图不着色；悬停出 LCD 窗，键盘与表格视图可用', async ({
       page,
     }) => {
       await open(page, theme, 'calendar-heatmap')
-      const root = section(page, 'calendar-heatmap').locator('[data-gallery-calendar]')
+      const root = section(page, 'calendar-heatmap').locator('[data-gallery-calendar="month"]')
+      const cells = root.locator('[data-slot="calendar-cell"]')
+      await expect(cells).toHaveCount(31)
+      const cell = (date: string) => root.locator(`[data-date="${date}"]`)
+      await expect(cell('2026-10-05')).toHaveCSS('height', '34px')
+      // 周一在第一列：10-05（周一）在 10-06（周二）左边、同一行；10-12 在它正下方；周标是 ISO 周序号。
+      const box = async (date: string) => (await cell(date).boundingBox())!
+      const [mon, tue, nextMon] = [await box('2026-10-05'), await box('2026-10-06'), await box('2026-10-12')]
+      expect(tue.x).toBeGreaterThan(mon.x + mon.width)
+      expect(Math.abs(tue.y - mon.y)).toBeLessThan(1)
+      expect(Math.abs(nextMon.x - mon.x)).toBeLessThan(1)
+      expect(nextMon.y).toBeGreaterThan(mon.y + mon.height)
+      await expect(root.locator('.k-heat-wk').first()).toHaveText('W40')
+      // 休市日：灰底（bg-100）写「休」；今天描边是强调色。
+      await expect(cell('2026-10-03')).toContainText('休')
+      await expect
+        .poll(() => colorAt(page, cell('2026-10-03'), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-100')))
+      await expect(cell('2026-10-19')).toHaveAttribute('data-today', 'true')
+      expect(await cell('2026-10-19').evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
+        await token(page, '--signal-orange'),
+      )
+      // 事件点：10-19 三个点、10-27 五个事件只画 3 个点并写 +2；10-09 两个事件两个点。
+      await expect(cell('2026-10-19').locator('.k-heat-dots i')).toHaveCount(3)
+      await expect(cell('2026-10-27').locator('.k-heat-dots i')).toHaveCount(3)
+      await expect(cell('2026-10-27').locator('.k-heat-dots b')).toHaveText('+2')
+      await expect(cell('2026-10-09').locator('.k-heat-dots i')).toHaveCount(2)
+      await expect
+        .poll(() => colorAt(page, cell('2026-10-13').locator('.k-heat-dots i'), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-amber')))
+      // 晚于今天：不着色，只有事件点。
+      await expect(cell('2026-10-20')).toHaveAttribute('data-tone', 'none')
+      // 收益色：浅档 -100 是大多数，深档 -200 只给超月内 80 分位的格（不多于开市日的 20%）；没有任何格的底是涨跌色。
+      const tones = await cells.evaluateAll((els) =>
+        els.map((el) => ({ tone: el.getAttribute('data-tone')!, bg: getComputedStyle(el).backgroundColor })),
+      )
+      const hot = tones.filter((t) => t.tone === 'pos2' || t.tone === 'neg2').length
+      const tinted = tones.filter((t) => ['pos1', 'pos2', 'neg1', 'neg2'].includes(t.tone)).length
+      expect(hot).toBeGreaterThan(0)
+      expect(hot).toBeLessThanOrEqual(Math.ceil(tinted * 0.2) + 1)
+      const rgbOf = async (name: string) => await token(page, name)
+      const [pos1, pos2, neg1, neg2, pnlUp, pnlDown] = await Promise.all(
+        ['--div-pos-100', '--div-pos-200', '--div-neg-100', '--div-neg-200', '--pnl-up', '--pnl-down'].map(rgbOf),
+      )
+      const want: Record<string, string> = { pos1: pos1!, pos2: pos2!, neg1: neg1!, neg2: neg2! }
+      for (const t of tones) {
+        if (want[t.tone]) expect(t.bg, t.tone).toBe(want[t.tone])
+        expect(t.bg).not.toBe(pnlUp)
+        expect(t.bg).not.toBe(pnlDown)
+      }
+      await expect
+        .poll(() => colorAt(page, root.locator('[data-slot="calendar-total"]'), 'color'))
+        .toEqual(
+          await rgba(
+            page,
+            await token(
+              page,
+              (await root.locator('[data-slot="calendar-total"]').getAttribute('data-tone')) === 'up'
+                ? '--pnl-up'
+                : '--pnl-down',
+            ),
+          ),
+        )
+      // 视图：换手用序数色（seq），事件视图格子不着色。
+      await root.locator('[data-view="turnover"]').click()
+      await expect(root.locator('[data-slot="calendar-cell"][data-seq]').first()).toBeVisible()
+      await expect
+        .poll(() => colorAt(page, root.locator('[data-seq="4"]').first(), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--seq-600')))
+      await root.locator('[data-view="events"]').click()
+      await expect(
+        root.locator('[data-slot="calendar-cell"][data-tone="pos1"], [data-slot="calendar-cell"][data-tone="neg1"]'),
+      ).toHaveCount(0)
+      await expect(cell('2026-10-13')).toContainText('002475 解禁')
+      await root.locator('[data-view="pnl"]').click()
+      // 悬停：LCD 窗写日期与事件；点一天拿到日期；键盘 ←→ 一天、↑↓ 一周。
+      await cell('2026-10-09').hover()
+      const tip = root.locator('[data-slot="lcd-tooltip"]')
+      await expect(tip).toContainText('2026-10-09')
+      await expect(tip).toContainText('00700 财报')
+      await expect
+        .poll(() => colorAt(page, tip, 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-000')))
+      await cell('2026-10-14').click()
+      await expect(root.locator('[data-gallery-calendar-picked]')).toHaveText('点了 2026-10-14')
+      const readout = root.locator('[data-slot="calendar-readout"]')
+      await page.mouse.move(0, 0)
+      await expect(readout).toHaveText('')
+      await root.getByRole('grid').focus()
+      await page.keyboard.press('End')
+      await expect(readout).toHaveText(/^2026-10-31 /)
+      await page.keyboard.press('ArrowLeft')
+      await expect(readout).toHaveText(/^2026-10-30 /)
+      await page.keyboard.press('ArrowUp')
+      await expect(readout).toHaveText(/^2026-10-23 /)
+      await page.keyboard.press('Escape')
+      await expect(readout).toHaveText('')
+      // 表格视图（无障碍兜底）。
+      await root.locator('[data-action="table"]').click()
+      await expect(root.locator('[data-slot="calendar-table"] tbody tr')).toHaveCount(31)
+      await expect(cells).toHaveCount(0)
+    })
+
+    test('日历（年视图）：一天一格、周末休市不着色，一周一列周一在第一行，涨跌格是发散色浅档（不是涨跌色）；键盘与悬停读出这一天', async ({
+      page,
+    }) => {
+      await open(page, theme, 'calendar-heatmap')
+      const root = section(page, 'calendar-heatmap').locator('[data-gallery-calendar="year"]')
       const cells = root.locator('[data-slot="calendar-cell"]')
       await expect(cells).toHaveCount(365)
       const info = await cells.evaluateAll((els) =>
@@ -3298,7 +3405,7 @@ for (const theme of THEMES) {
           const box = el.getBoundingClientRect()
           return {
             date: el.getAttribute('data-date')!,
-            level: el.getAttribute('data-level')!,
+            tone: el.getAttribute('data-tone')!,
             x: box.x,
             y: box.y,
             w: box.width,
@@ -3308,10 +3415,9 @@ for (const theme of THEMES) {
       const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
       for (const cell of info) {
         const weekend = weekday(cell.date) === 0 || weekday(cell.date) === 6
-        expect(cell.level === 'none', cell.date).toBe(weekend)
+        expect(cell.tone === 'none', cell.date).toBe(weekend)
       }
       await expect(cells.first()).toHaveAttribute('data-date', '2025-11-15')
-      // 周一起头：同一周里周一到周日自上而下，同一天隔一周正好差一列（15 个 viewBox 单位按缩放换成像素）。
       const byDate = new Map(info.map((cell) => [cell.date, cell]))
       const scale = info[0]!.w / 12
       const mon = byDate.get('2026-11-02')!
@@ -3321,34 +3427,25 @@ for (const theme of THEMES) {
       expect(Math.abs(tue.x - mon.x)).toBeLessThan(0.5)
       expect(nextMon.x - mon.x).toBeCloseTo(15 * scale, 0)
       expect(Math.abs(nextMon.y - mon.y)).toBeLessThan(0.5)
-      // 最深一档：涨 4 档是 --pnl-up，跌 -4 档是 --pnl-down；1 档比它淡。
-      const up = root.locator('[data-slot="calendar-cell"][data-level="4"]').first()
-      const down = root.locator('[data-slot="calendar-cell"][data-level="-4"]').first()
-      await expect.poll(() => colorAt(page, up, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      await expect.poll(() => colorAt(page, down, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      const faint = (await colorAt(
-        page,
-        root.locator('[data-slot="calendar-cell"][data-level="1"]').first(),
-        'fill',
-      )) as number[]
-      const strong = (await rgba(page, await token(page, '--pnl-up'))) as number[]
-      expect(faint[1]!).not.toBe(strong[1])
-      // 键盘。
+      const fill = (tone: string) => colorAt(page, root.locator(`[data-tone="${tone}"]`).first(), 'fill')
+      await expect.poll(() => fill('pos1')).toEqual(await rgba(page, await token(page, '--div-pos-100')))
+      await expect.poll(() => fill('neg1')).toEqual(await rgba(page, await token(page, '--div-neg-100')))
+      await expect.poll(() => fill('pos2')).toEqual(await rgba(page, await token(page, '--div-pos-200')))
+      await expect.poll(() => fill('neg2')).toEqual(await rgba(page, await token(page, '--div-neg-200')))
       const readout = root.locator('[data-slot="calendar-readout"]')
       await expect(readout).toHaveText('')
       await root.getByRole('group', { name: '示例：一年的每日盈亏' }).focus()
       await page.keyboard.press('End')
-      await expect(readout).toHaveText(/^2026-11-14 {2}休市$/)
+      await expect(readout).toHaveText(/^2026-11-14 {2}休市/)
       await page.keyboard.press('ArrowLeft')
-      await expect(readout).toHaveText(/^2026-11-07 {2}休市$/)
+      await expect(readout).toHaveText(/^2026-11-13 {2}[+-]?\d+$/)
       await page.keyboard.press('ArrowUp')
       await expect(readout).toHaveText(/^2026-11-06 {2}[+-]?\d+$/)
       await expect(root.locator('[data-date="2026-11-06"]')).toHaveAttribute('data-active', 'true')
       await page.keyboard.press('Home')
-      await expect(readout).toHaveText(/^2025-11-15 {2}休市$/)
+      await expect(readout).toHaveText(/^2025-11-15 {2}休市/)
       await page.keyboard.press('Escape')
       await expect(readout).toHaveText('')
-      // 悬停。
       const box = (await root.locator('[data-date="2026-03-04"]').boundingBox())!
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await expect(readout).toHaveText(/^2026-03-04 {2}[+-]?\d+$/)
