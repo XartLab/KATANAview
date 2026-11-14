@@ -29,6 +29,7 @@ import {
   BrushChartDemo,
   BulletMeterDemo,
   CalendarHeatmapDemo,
+  HorizonChartDemo,
   UseScrubberDemo,
   WaterfallChartDemo,
 } from './pages/series'
@@ -116,6 +117,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'waterfall-chart': WaterfallChartDemo,
   'bullet-meter': BulletMeterDemo,
   'calendar-heatmap': CalendarHeatmapDemo,
+  'horizon-chart': HorizonChartDemo,
   sparkline: SparklineDemo,
   'gauge-bar': GaugeBarDemo,
   treemap: TreemapDemo,

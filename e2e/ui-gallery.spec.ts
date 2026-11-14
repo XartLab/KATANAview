@@ -3214,6 +3214,67 @@ for (const theme of THEMES) {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await expect(readout).toHaveText(/^2026-03-04 {2}[+-]?\d+$/)
     })
+
+    test('地平线图：共用刻度时小行的高带是空的、大行的高带顶到行顶，涨跌带用各自 token 色、越高的带越实；所有行共用一根扫读线，右边读出各行的值', async ({
+      page,
+    }) => {
+      await open(page, theme, 'horizon-chart')
+      const shared = section(page, 'horizon-chart').locator('[data-gallery-horizon="shared"]')
+      const own = section(page, 'horizon-chart').locator('[data-gallery-horizon="row"]')
+      await expect(shared.locator('[data-slot="horizon-row"]')).toHaveCount(4)
+      await expect(shared.locator('[data-slot="horizon-band"]')).toHaveCount(24)
+      const band = (root: Locator, row: string, sign: 'up' | 'down', k: number) =>
+        root.locator(`[data-row="${row}"] [data-slot="horizon-band"][data-sign="${sign}"][data-band="${k}"]`)
+      const d = async (locator: Locator) => (await locator.getAttribute('d')) ?? ''
+      const minY = async (locator: Locator) =>
+        Math.min(...[...(await d(locator)).matchAll(/[ML][\d.]+,([\d.]+)/g)].map((m) => Number(m[1])))
+      // 共用刻度：AAA 的 3 * sin 顶到满刻度，第三条带顶到行顶；BBB 最高 1.2，第三条带（2 以上）没有东西。
+      expect(await minY(band(shared, 'AAA', 'up', 2))).toBeLessThan(0.5)
+      expect(await d(band(shared, 'BBB', 'up', 2))).toBe('')
+      expect(await d(band(shared, 'BBB', 'down', 2))).toBe('')
+      expect(await d(band(shared, 'BBB', 'up', 1))).not.toBe('')
+      // 各自刻度：BBB 自己的最大值也能顶到行顶。
+      expect(await minY(band(own, 'BBB', 'up', 2))).toBeLessThan(0.5)
+      // 颜色与深浅。
+      expect(await colorAt(page, band(shared, 'AAA', 'up', 0), 'fill')).toEqual(
+        await rgba(page, await token(page, '--pnl-up')),
+      )
+      expect(await colorAt(page, band(shared, 'AAA', 'down', 0), 'fill')).toEqual(
+        await rgba(page, await token(page, '--pnl-down')),
+      )
+      const opacity = (k: number) =>
+        band(shared, 'AAA', 'up', k).evaluate((el) => Number(getComputedStyle(el).fillOpacity))
+      expect(await opacity(0)).toBeCloseTo(1 / 3, 2)
+      expect(await opacity(1)).toBeCloseTo(2 / 3, 2)
+      expect(await opacity(2)).toBe(1)
+      // 扫读：指针在 BBB 行上、横向 50%，所有行同一根线，值是第 24 个点（从 0 数）。
+      const plot = (await shared.locator('[data-row="BBB"] .k-hz-plot').boundingBox())!
+      await page.mouse.move(plot.x + plot.width * 0.5, plot.y + plot.height / 2)
+      const crosses = shared.locator('[data-slot="horizon-cross"]')
+      await expect(crosses).toHaveCount(4)
+      for (const cross of await crosses.all()) {
+        const box = (await cross.boundingBox())!
+        expect(Math.abs(box.x - (plot.x + (24 / 47) * plot.width))).toBeLessThan(1.5)
+      }
+      const f = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+      const at = (fn: (i: number) => number) => f(+fn(24).toFixed(3))
+      const values = shared.locator('[data-slot="horizon-value"]')
+      await expect(values.nth(0)).toHaveText(at((i) => 3 * Math.sin(i / 3.8)))
+      await expect(values.nth(1)).toHaveText(at((i) => 1.2 * Math.sin(i / 3.8 + 1)))
+      await expect(values.nth(2)).toHaveText(at((i) => (i < 24 ? 0.9 : -0.9)))
+      await expect(values.nth(3)).toHaveText(at((i) => -2 * Math.cos(i / 5)))
+      await expect(shared.locator('[data-slot="horizon-readout"]')).toHaveText('第 25 点')
+      // 键盘。
+      await page.mouse.move(plot.x - 50, plot.y - 50)
+      await expect(crosses).toHaveCount(0)
+      await shared.getByRole('group').focus()
+      await page.keyboard.press('End')
+      await expect(shared.locator('[data-slot="horizon-readout"]')).toHaveText('第 48 点')
+      await page.keyboard.press('Shift+ArrowLeft')
+      await expect(shared.locator('[data-slot="horizon-readout"]')).toHaveText('第 45 点')
+      await page.keyboard.press('Escape')
+      await expect(shared.locator('[data-slot="horizon-readout"]')).toHaveText('')
+    })
   })
 }
 
