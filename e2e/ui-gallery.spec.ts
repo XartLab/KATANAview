@@ -3206,6 +3206,20 @@ for (const theme of THEMES) {
       await expect(mark(3).locator('img')).toBeVisible()
       await expect(mark(4)).toHaveCount(0)
       await expect(mark(7)).toHaveCount(0)
+      // 没有徽标的行（其他、费用）也留出同宽的位置：文字的左边缘与 300750 行相同。
+      const textLeft = (i: number) =>
+        rows
+          .nth(i)
+          .locator('.k-attr-label')
+          .evaluate((el) => {
+            const node = Array.from(el.childNodes).find((n) => n.nodeType === Node.TEXT_NODE)!
+            const range = document.createRange()
+            range.selectNodeContents(node)
+            return range.getBoundingClientRect().left
+          })
+      const firstLeft = await textLeft(0)
+      expect(Math.abs((await textLeft(4)) - firstLeft)).toBeLessThan(0.5)
+      expect(Math.abs((await textLeft(7)) - firstLeft)).toBeLessThan(0.5)
       expect((await mark(0).boundingBox())!.x).toBeGreaterThan(
         (await rows.nth(0).locator('[data-slot="attribution-index"]').boundingBox())!.x,
       )
