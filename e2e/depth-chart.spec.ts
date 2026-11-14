@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed } from '@katanaview/market/sim'
 import { expect, test, type Page } from '@playwright/test'
-import { formatQuantity } from '../src/panels/kit/quantity-format'
+import { formatQuantity } from '@katanaview/ui/quant'
 import { paneChange, paneShot } from './pane-pixels'
 import { SIM1, openPanel } from './support'
 
