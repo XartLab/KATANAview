@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf } from '../i18n/text'
-import { Dialog } from '@base-ui/react/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katanaview/ui'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -25,7 +25,7 @@ import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
 import { timeframes } from '../panels/kit/timeframe-presets'
 import type { ShellDialog } from '../panels/kit/types'
-import { useFinalFocus } from '../ui/focus-return'
+import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Keys } from '../ui/Keys'
 import type { ConsoleWorkspace } from '../workspace/model'
 import { MAIN_ID, NARROW_WIDTH } from '../workspace/WorkspaceCanvas'
@@ -181,96 +181,100 @@ export function QuickSearch({
 
   let index = -1
   return (
-    <Dialog.Root
+    <Dialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      onOpenChangeComplete={(next) => {
-        if (next) return
-        reset()
-        keepFocus.current = false
-      }}
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="k-dlg-backdrop kc-ib-backdrop" />
-        <Dialog.Popup className="kc-ib kc-qs" finalFocus={() => (keepFocus.current ? false : returnFocus())}>
-          <Dialog.Title className="kc-visually-hidden">{t`命令搜索`}</Dialog.Title>
-          <Dialog.Description className="kc-visually-hidden">
-            {t`查画图工具、指标、命令、周期、设置和面板，回车执行。`}
-          </Dialog.Description>
-          <label className="kc-ib-search">
-            <Search />
-            <input
-              autoFocus
-              role="combobox"
-              aria-label={t`命令搜索`}
-              aria-expanded={flat.length > 0}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
-              placeholder={t`搜画图工具、指标、命令、设置…`}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                setActive(0)
-                setMessage(null)
-              }}
-              onKeyDown={onKeyDown}
-            />
-            {query && (
-              <button type="button" className="kc-ib-clear" aria-label={t`清空搜索`} onClick={reset}>
-                <X />
-              </button>
-            )}
-          </label>
-          <section className="kc-ib-card" aria-label={t`搜索结果`}>
-            <div className="kc-ib-scroll" id={listId} role="listbox" aria-label={t`命令`}>
-              {flat.length === 0 && (
-                <p className="kc-ib-empty">{query.trim() ? t`没有匹配的项` : t`打字搜画图工具、指标、命令、设置`}</p>
-              )}
-              {sections.map((section) => (
-                <div role="group" aria-label={section.title} key={section.title}>
-                  <div className="k-label kc-ib-head" aria-hidden="true">
-                    {section.title}
-                  </div>
-                  {section.hits.map(({ entry, alias }) => {
-                    index += 1
-                    const at = index
-                    const Icon = iconOf(entry)
-                    return (
-                      <div
-                        key={entry.id}
-                        id={`${listId}-${at}`}
-                        role="option"
-                        aria-selected={at === current}
-                        className="kc-qs-row"
-                        onMouseMove={() => {
-                          if (at !== current) setActive(at)
-                        }}
-                        onClick={() => choose(entry)}
-                      >
-                        <Icon aria-hidden="true" />
-                        <span className="kc-qs-main">
-                          <b>{entry.title}</b>
-                          {alias ? <small>{t`匹配 ${alias}`}</small> : entry.detail && <small>{entry.detail}</small>}
-                        </span>
-                        {entry.keys && <Keys combo={entry.keys} />}
-                        <span className="kc-qs-kind">{i18n._(KIND_NAMES[entry.kind])}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              ))}
-            </div>
-          </section>
-          {message && (
-            <p role="status" className="kc-ib-status is-bad">
-              {message}
-            </p>
+      <DialogContent
+        bare
+        overlayClassName="kc-ib-backdrop"
+        className="kc-ib kc-qs"
+        // 关了以后才把输入清空（Radix 在退场动画放完、内容拆掉后才调这里，原来是 Base UI 的 onOpenChangeComplete）。
+        onCloseAutoFocus={(event) => {
+          closeAutoFocus(() => (keepFocus.current ? false : returnFocus()))(event)
+          reset()
+          keepFocus.current = false
+        }}
+      >
+        <DialogTitle bare className="kc-visually-hidden">
+          {t`命令搜索`}
+        </DialogTitle>
+        <DialogDescription bare className="kc-visually-hidden">
+          {t`查画图工具、指标、命令、周期、设置和面板，回车执行。`}
+        </DialogDescription>
+        <label className="kc-ib-search">
+          <Search />
+          <input
+            autoFocus
+            role="combobox"
+            aria-label={t`命令搜索`}
+            aria-expanded={flat.length > 0}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
+            placeholder={t`搜画图工具、指标、命令、设置…`}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActive(0)
+              setMessage(null)
+            }}
+            onKeyDown={onKeyDown}
+          />
+          {query && (
+            <button type="button" className="kc-ib-clear" aria-label={t`清空搜索`} onClick={reset}>
+              <X />
+            </button>
           )}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </label>
+        <section className="kc-ib-card" aria-label={t`搜索结果`}>
+          <div className="kc-ib-scroll" id={listId} role="listbox" aria-label={t`命令`}>
+            {flat.length === 0 && (
+              <p className="kc-ib-empty">{query.trim() ? t`没有匹配的项` : t`打字搜画图工具、指标、命令、设置`}</p>
+            )}
+            {sections.map((section) => (
+              <div role="group" aria-label={section.title} key={section.title}>
+                <div className="k-label kc-ib-head" aria-hidden="true">
+                  {section.title}
+                </div>
+                {section.hits.map(({ entry, alias }) => {
+                  index += 1
+                  const at = index
+                  const Icon = iconOf(entry)
+                  return (
+                    <div
+                      key={entry.id}
+                      id={`${listId}-${at}`}
+                      role="option"
+                      aria-selected={at === current}
+                      className="kc-qs-row"
+                      onMouseMove={() => {
+                        if (at !== current) setActive(at)
+                      }}
+                      onClick={() => choose(entry)}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span className="kc-qs-main">
+                        <b>{entry.title}</b>
+                        {alias ? <small>{t`匹配 ${alias}`}</small> : entry.detail && <small>{entry.detail}</small>}
+                      </span>
+                      {entry.keys && <Keys combo={entry.keys} />}
+                      <span className="kc-qs-kind">{i18n._(KIND_NAMES[entry.kind])}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+        </section>
+        {message && (
+          <p role="status" className="kc-ib-status is-bad">
+            {message}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }

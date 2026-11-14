@@ -35,6 +35,9 @@ import {
 
 beforeAll(() => activateLocale('zh-CN'))
 
+// 按钮、输入框的类名里有 Tailwind 的 disabled: 变体，只认 disabled 属性（#1795）。
+const DISABLED_ATTR = /\sdisabled(?=[\s=>])/
+
 const SCHEMA: ParamsSchema = {
   type: 'object',
   properties: {
@@ -173,13 +176,13 @@ describe('实例列表', () => {
     const snap = snapshot([instance({ id: 'b', state: 'paused' })])
     const locked = render(snap, true)
     const resume = /<span title="交易锁锁着"><button[^>]*aria-label="恢复 b"[^>]*>/.exec(locked)
-    expect(resume?.[0]).toContain('disabled')
+    expect(resume?.[0]).toMatch(DISABLED_ATTR)
     const free = /<button[^>]*aria-label="恢复 b"[^>]*>/.exec(render(snap, false))
-    expect(free?.[0]).not.toContain('disabled')
+    expect(free?.[0]).not.toMatch(DISABLED_ATTR)
     expect(render(snap, false)).not.toContain('交易锁锁着')
     // 暂停、停止这些减风险的，锁着也照样能发
     const stop = /<button[^>]*aria-label="停止 b"[^>]*>/.exec(locked)
-    expect(stop?.[0]).not.toContain('disabled')
+    expect(stop?.[0]).not.toMatch(DISABLED_ATTR)
   })
 
   it('引擎里没有实例：写明', () => {
@@ -219,11 +222,11 @@ describe('参数表单', () => {
 
   it('暂停时可改；不在暂停时只读，写明「暂停后才能改」', () => {
     expect(formOf('paused')).not.toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(formOf('paused'))?.[0]).not.toContain('disabled')
+    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(formOf('paused'))?.[0]).not.toMatch(DISABLED_ATTR)
     const running = formOf('running')
     expect(running).toContain('暂停后才能改')
-    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(running)?.[0]).toContain('disabled')
-    expect(/<button[^>]*type="submit"[^>]*>/.exec(running)?.[0]).toContain('disabled')
+    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
+    expect(/<button[^>]*type="submit"[^>]*>/.exec(running)?.[0]).toMatch(DISABLED_ATTR)
   })
 
   it('没改的不发，改了的才进 changedParams；不是数的当场报错', () => {

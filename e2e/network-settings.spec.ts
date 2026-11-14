@@ -43,8 +43,9 @@ test('设置 › 网络：自定义代理填好、测试通、保存；用户名
   const panel = () => page.getByRole('dialog')
   const openNetwork = async () => {
     await page.getByRole('button', { name: /^打开菜单/ }).click()
-    await page.getByRole('menuitem', { name: '设置' }).click()
-    await page.getByRole('menuitem', { name: '网络', exact: true }).click()
+    // #1837 把主菜单的「设置 ›」并成「设置…」，各页在设置对话框的「设置页」列表里。
+    await page.getByRole('menuitem', { name: '设置…' }).click()
+    await panel().getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '网络' }).click()
     await expect(panel().getByRole('heading', { name: '网络' })).toBeVisible()
   }
   const mode = (name: string) => panel().getByRole('button', { name, exact: true })

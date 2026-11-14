@@ -59,6 +59,10 @@ msgstr "自选列表"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/ticker-tape/spec.tsx
+msgid "设置…"
+msgstr "设置…"
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "跑马灯：{name}"
 msgstr "跑马灯：{name}"

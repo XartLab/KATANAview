@@ -172,10 +172,6 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-run-table .kc-run-reason-cell {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 /* 策略库（k-atana #197）：一行一个策略，点开看参数、出处、代码目录。状态色：模拟盘蓝、实盘红（真钱）、退役划掉。 */
 .kc-run-catalog {
   display: flex;

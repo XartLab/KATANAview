@@ -84,18 +84,16 @@ export function mergeScales(ctx: PanelContext, side: ScaleSide) {
       })
 }
 
-const mergeEntry = (ctx: PanelContext): MenuEntry => {
+// 合并所有价格轴：左右两项平铺（#1832：1～2 项的二级菜单拆回上一级），已经合在那一边就置灰。
+const mergeEntries = (ctx: PanelContext): MenuEntry[] => {
   const split = ctx.instance.config.layers.some(onNewAxis)
-  return {
-    type: 'submenu',
-    label: t`合并所有价格轴`,
-    entries: PRICE_SIDES.map(([side]): MenuEntry => ({
-      type: 'item',
-      label: side === 'left' ? t`放在左边` : t`放在右边`,
-      disabled: !split && priceScaleSide(ctx.settings) === side,
-      onSelect: () => mergeScales(ctx, side),
-    })),
-  }
+  // 先左后右，照 TradingView 的 Merge All Scales Into One → On The Left / On The Right。
+  return (['left', 'right'] as const).map((side): MenuEntry => ({
+    type: 'item',
+    label: side === 'left' ? t`合并价格轴到左边` : t`合并价格轴到右边`,
+    disabled: !split && priceScaleSide(ctx.settings) === side,
+    onSelect: () => mergeScales(ctx, side),
+  }))
 }
 
 /**
@@ -167,7 +165,7 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
       label: side === 'left' ? t`移到右边` : t`移到左边`,
       onSelect: () => set(ctx, 'priceScaleSide', side === 'left' ? 'right' : 'left'),
     },
-    mergeEntry(ctx),
+    ...mergeEntries(ctx),
   ]
 }
 
@@ -260,4 +258,4 @@ export function priceAxisEntries(ctx: PanelContext, chart: ChartApi | undefined)
 }
 
 /** 副价格轴（新价格坐标轴）上右键：它是常规坐标、自己缩放，设置都在主价格轴上，这里只有合并。 */
-export const secondaryAxisEntries = (ctx: PanelContext): MenuEntry[] => [mergeEntry(ctx)]
+export const secondaryAxisEntries = (ctx: PanelContext): MenuEntry[] => mergeEntries(ctx)

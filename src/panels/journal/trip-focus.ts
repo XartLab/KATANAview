@@ -19,7 +19,7 @@ export function showTripOnChart(
   now: number,
 ): ActionResult {
   if (ctx.instance.group === null)
-    return { ok: false, message: t`先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。` }
+    return { ok: false, message: t`先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。` }
   const target = tripShowRange(trip, now)
   if (ctx.instance.symbol !== target.symbol) {
     const changed = ctx.dispatch({ type: 'symbol', symbol: target.symbol })

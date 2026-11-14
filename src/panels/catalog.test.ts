@@ -116,4 +116,11 @@ describe('新面板目录', () => {
     expect(names(dev)).toEqual(names(CATALOG))
     expect(items(dev).some((item) => !isBuilt(item.kind))).toBe(true)
   })
+
+  it('分组只有一层：目录渲染成带小标题的平铺列表（#1832），组里不再套组', () => {
+    const nested = (entries: readonly CatalogEntry[]): boolean =>
+      entries.some((entry) => entry.type === 'group' && entry.entries.some((inner) => inner.type === 'group'))
+    expect(nested(CATALOG)).toBe(false)
+    expect(nested(catalogFor('cn'))).toBe(false)
+  })
 })

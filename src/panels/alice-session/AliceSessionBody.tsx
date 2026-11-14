@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
 import { agentClient, type AgentId } from '../../connections/agents'
-import { withBrief, type AliceClient, type AliceSession } from '../../connections/alice'
+import { withBrief, type ChatBackend, type ChatSession } from '../../connections/chat-backend'
 import { textOf, type Text } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -94,8 +94,8 @@ function LiveChat({
   onStart,
   onNew,
 }: {
-  client: AliceClient
-  session: AliceSession | null
+  client: ChatBackend
+  session: ChatSession | null
   panelId: string
   name: string
   opening: string | null

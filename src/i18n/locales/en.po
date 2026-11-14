@@ -1711,13 +1711,13 @@ msgid "9 行"
 msgstr "9 rows"
 
 #. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.view.ashare"
+#: src/panels/catalog.ts
+msgid "market.scope.cn.name"
 msgstr "China A-shares"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "market.scope.cn.name"
+#: packages/market/src/catalog.ts
+msgid "market.view.ashare"
 msgstr "China A-shares"
 
 #. js-lingui-explicit-id
@@ -1791,13 +1791,13 @@ msgstr "accounts has an invalid account"
 msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots has an invalid snapshot: {id}"
 
-#: src/shell/ConnectionsDialog.tsx
-msgid "Agent"
-msgstr "Agent"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.agent"
+msgstr "Agent"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "Agent"
 msgstr "Agent"
 
 #: src/ui/AgentMark.tsx
@@ -3188,13 +3188,13 @@ msgstr "Event"
 msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
 
+#: src/logging/log.ts
+msgid "交易"
+msgstr "Trades"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.trades.title"
-msgstr "Trades"
-
-#: src/logging/log.ts
-msgid "交易"
 msgstr "Trades"
 
 #: src/shell/SymbolSearch.tsx
@@ -3239,15 +3239,15 @@ msgstr "The trading store cannot be read, so orders cannot be placed: {reasons}"
 msgid "service.trading.store.unreadable"
 msgstr "The trading store cannot be read: {detail}"
 
-#. js-lingui-explicit-id
-#: packages/market/src/query.ts
-msgid "market.query.legend.venue"
-msgstr "Exchange"
-
 #: src/connections/connection-view.ts
 #: src/shell/SymbolSearch.tsx
 #: src/time/zone.ts
 msgid "交易所"
+msgstr "Exchange"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.venue"
 msgstr "Exchange"
 
 #. placeholder {0}: cityOf(exchange)
@@ -3371,11 +3371,11 @@ msgstr "Opening orders filled today, plus opening orders still resting"
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "Number of consecutive losing closes today; a loss counts only when it reaches the \"loss threshold\", and a small loss, a win or a break-even breaks the streak"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "仍在加载"
 msgstr "Still loading"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "仍在加载 · {source}"
 msgstr "Still loading · {source}"
 
@@ -3424,13 +3424,13 @@ msgstr "Position size = account equity × risk % ÷ |entry − stop|. Entry abov
 msgid "仓位方向"
 msgstr "Position side"
 
+#: src/analysis/tools.ts
+msgid "仓位计算器"
+msgstr "Position calculator"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.title"
-msgstr "Position calculator"
-
-#: src/analysis/tools.ts
-msgid "仓位计算器"
 msgstr "Position calculator"
 
 #: src/shell/NetworkSettingsPage.tsx
@@ -3725,22 +3725,6 @@ msgstr "Stopped at {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
 
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到上方"
-msgstr "Dock to the top"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到下方"
-msgstr "Dock to the bottom"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到右侧"
-msgstr "Dock to the right"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "停靠到左侧"
-msgstr "Dock to the left"
-
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
 msgid "允许"
@@ -3771,7 +3755,6 @@ msgid "先问"
 msgstr "Ask first"
 
 #: src/shell/App.tsx
-#: src/workspace/PaneFrame.tsx
 msgid "克隆"
 msgstr "Clone"
 
@@ -3779,6 +3762,10 @@ msgstr "Clone"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.cloneDrawing.name"
 msgstr "Clone selected drawings"
+
+#: src/panels/panel-menu.tsx
+msgid "克隆面板"
+msgstr "Clone panel"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
@@ -3798,18 +3785,14 @@ msgstr "Entry"
 msgid "入场价"
 msgstr "Entry price"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.margin.cross"
-msgstr "Cross"
-
 #: src/workspace/proposals.ts
 msgid "全仓"
 msgstr "Cross"
 
-#: src/logging/log.ts
-msgid "全局"
-msgstr "Global"
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.cross"
+msgstr "Cross"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -3819,6 +3802,10 @@ msgstr "Global"
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.global"
+msgstr "Global"
+
+#: src/logging/log.ts
+msgid "全局"
 msgstr "Global"
 
 #: src/shell/hotkey-settings-model.ts
@@ -3834,14 +3821,11 @@ msgstr "Global"
 msgid "全选"
 msgstr "Select all"
 
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.category.all"
-msgstr "All"
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.view.all"
+#: src/analysis/ashare-tools.ts
+#: src/analysis/economic-calendar.ts
+#: src/shell/AgentRow.tsx
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "全部"
 msgstr "All"
 
 #. js-lingui-explicit-id
@@ -3850,11 +3834,14 @@ msgstr "All"
 msgid "ledger.filter.all"
 msgstr "All"
 
-#: src/analysis/ashare-tools.ts
-#: src/analysis/economic-calendar.ts
-#: src/shell/AgentRow.tsx
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "全部"
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.all"
 msgstr "All"
 
 #. placeholder {0}: toasts.length
@@ -3950,6 +3937,7 @@ msgctxt "tooltip"
 msgid "关着时不响"
 msgstr "Silent while off"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/AboutDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/SymbolSearch.tsx
@@ -3972,7 +3960,7 @@ msgstr "Close {0}"
 msgid "关闭{title}"
 msgstr "Close {title}"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "关闭其他"
 msgstr "Close others"
 
@@ -3980,7 +3968,7 @@ msgstr "Close others"
 msgid "关闭工作区"
 msgstr "Close workspace"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "关闭所有"
 msgstr "Close all"
 
@@ -4010,7 +3998,7 @@ msgstr "Confirm before closing panels"
 msgid "其他"
 msgstr "Other"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "内容"
 msgstr "content"
 
@@ -4109,6 +4097,7 @@ msgstr "Last"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "最近"
 msgstr "Recent"
 
@@ -4480,16 +4469,16 @@ msgstr "Crypto"
 msgid "加载"
 msgstr "Load"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载 {name}"
 msgstr "Loading {name}"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载 {name} · {source}"
 msgstr "Loading {name} · {source}"
 
 #: src/shell/SymbolSearch.tsx
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "加载中"
 msgstr "Loading"
 
@@ -4511,19 +4500,14 @@ msgstr "Add panels; change settings / instruments / columns / layers"
 msgid "动作"
 msgstr "Action"
 
-#. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
-msgid "ledger.fail.badAction"
-msgstr "Invalid action"
-
 #: src/analysis/tools.ts
 msgid "动作不合法"
 msgstr "Invalid action"
 
 #. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.bse.mark"
-msgstr "BSE"
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.badAction"
+msgstr "Invalid action"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -4532,12 +4516,17 @@ msgstr "B"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
-msgid "market.venue.bse.name"
-msgstr "Beijing Stock Exchange"
+msgid "market.venue.bse.mark"
+msgstr "BSE"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.bse.name"
+msgstr "Beijing Stock Exchange"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.bse.name"
 msgstr "Beijing Stock Exchange"
 
 #: src/shell/QuickSearch.tsx
@@ -4735,6 +4724,11 @@ msgstr "Unpin"
 msgid "取消固定：{0}"
 msgstr "Unpin: {0}"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgctxt "tooltip"
+msgid "取消收藏"
+msgstr "Unstar"
+
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
 msgid "取消收藏：{0}"
@@ -4882,14 +4876,14 @@ msgid "ledger.store.cleared"
 msgstr "Ledger cleared"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.ledgerLockedShort"
-msgstr "The ledger is in an old format and is read-only"
-
-#. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.oldFormatShort"
 msgstr "The ledger is in an old format and read-only"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerLockedShort"
+msgstr "The ledger is in an old format and is read-only"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -4956,10 +4950,6 @@ msgstr "Top right"
 #: src/shell/AlertSettingsPage.tsx
 msgid "右下"
 msgstr "Bottom right"
-
-#: src/workspace/WorkspaceCanvas.tsx
-msgid "合并为标签"
-msgstr "Merge as tab"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
@@ -5100,13 +5090,13 @@ msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
 msgid "命令"
 msgstr "Commands"
 
-#: src/shell/QuickSearch.tsx
-msgid "命令搜索"
-msgstr "Quick search"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.quickSearch.open.name"
+msgstr "Quick search"
+
+#: src/shell/QuickSearch.tsx
+msgid "命令搜索"
 msgstr "Quick search"
 
 #. js-lingui-explicit-id
@@ -5333,9 +5323,9 @@ msgstr "Image"
 msgid "图片：{alt}"
 msgstr "Image: {alt}"
 
-#: src/analysis/views/PlotView.tsx
-#: src/shell/my-stuff.ts
-msgid "图表"
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.chart"
 msgstr "Chart"
 
 #. js-lingui-explicit-id
@@ -5343,9 +5333,9 @@ msgstr "Chart"
 msgid "panel.chart.title"
 msgstr "Chart"
 
-#. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.chart"
+#: src/analysis/views/PlotView.tsx
+#: src/shell/my-stuff.ts
+msgid "图表"
 msgstr "Chart"
 
 #: src/shell/my-stuff.ts
@@ -5393,6 +5383,7 @@ msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "Pick an entry above to edit its translation here."
 
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
 msgstr "In another window"
 
@@ -5400,11 +5391,11 @@ msgstr "In another window"
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "Add a {kind} to workspace \"{workspace}\""
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "在新标签页中打开"
 msgstr "Open in new tab"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "在新窗口中打开"
 msgstr "Open in new window"
 
@@ -5667,10 +5658,7 @@ msgstr "Fields"
 msgid "存下的工具定义不合规"
 msgstr "Saved tool definition is invalid"
 
-#: src/shell/MainMenu.tsx
-msgid "学习"
-msgstr "Learn"
-
+#: src/shell/AppSettingsDialog.tsx
 #: src/shell/MyStuffDialog.tsx
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/SymbolSearch.tsx
@@ -5720,13 +5708,13 @@ msgstr "Scheduled task failed: {detail}"
 msgid "execution.engine.stateBlocked"
 msgstr "The instance is {state}; only reduce-only orders are allowed and this order would add exposure"
 
+#: src/connections/connection.ts
+msgid "实盘"
+msgstr "Live"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.live"
-msgstr "Live"
-
-#: src/connections/connection.ts
-msgid "实盘"
 msgstr "Live"
 
 #. js-lingui-explicit-id
@@ -5780,13 +5768,13 @@ msgid "对话面板的 Agent"
 msgstr "Agents in the chat panel"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.objects.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.objects.name"
 msgstr "Object Tree"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.chart.objects.name"
+#: src/panels/catalog.ts
+msgid "panel.objects.title"
 msgstr "Object Tree"
 
 #. js-lingui-explicit-id
@@ -5918,7 +5906,17 @@ msgstr "Workspace panes"
 msgid "工作区市场"
 msgstr "Workspace market"
 
+#: src/shell/WorkspaceQuickMenu.tsx
+msgid "工作区快捷菜单"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.workspace.menu.name"
+msgstr "Workspace quick menu"
+
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "工作区管理…"
 msgstr "Manage workspaces…"
 
@@ -6363,13 +6361,13 @@ msgstr "Local service connected"
 msgid "已连的数据源都没取到，原因在上面。修好连接后点「重试」。"
 msgstr "None of the connected data sources responded. The reasons are above; fix the connection, then press Retry."
 
+#: src/connections/connection.ts
+msgid "币安"
+msgstr "Binance"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.name"
-msgstr "Binance"
-
-#: src/connections/connection.ts
-msgid "币安"
 msgstr "Binance"
 
 #: src/ledger/csv.ts
@@ -6474,13 +6472,13 @@ msgid "市场情绪"
 msgstr "Market sentiment"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.dom.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.dom"
 msgstr "Depth of Market"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.dom"
+#: src/panels/catalog.ts
+msgid "panel.dom.title"
 msgstr "Depth of Market"
 
 #. js-lingui-explicit-id
@@ -6506,13 +6504,13 @@ msgstr "Layout: multi-chart arrangements"
 msgid "席位"
 msgstr "Seat"
 
-#: src/shell/MainMenu.tsx
-msgid "帮助"
-msgstr "Help"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.help.title"
+msgstr "Help"
+
+#: src/shell/MainMenu.tsx
+msgid "帮助"
 msgstr "Help"
 
 #: src/workspace/store.ts
@@ -6673,13 +6671,13 @@ msgstr "Strong, low volatility"
 msgid "强势高波动"
 msgstr "Strong, high volatility"
 
+#: src/analysis/tools.ts
+msgid "强弱象限"
+msgstr "Strength quadrants"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
-msgstr "Strength quadrants"
-
-#: src/analysis/tools.ts
-msgid "强弱象限"
 msgstr "Strength quadrants"
 
 #: src/shell/SymbolSearch.tsx
@@ -6962,12 +6960,12 @@ msgstr "Open menu; the save needs recovery"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
-msgid "hotkey.watchlist.contextMenu.name"
+msgid "hotkey.table.contextMenu.name"
 msgstr "Open row menu"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
-msgid "hotkey.table.contextMenu.name"
+msgid "hotkey.watchlist.contextMenu.name"
 msgstr "Open row menu"
 
 #: src/shell/quick-search-model.ts
@@ -7002,6 +7000,10 @@ msgstr "Child component not found"
 #: src/connections/local-service.ts
 msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
+
+#: src/agent/ops.ts
+msgid "把{where}挪到另一格的 {zone}"
+msgstr "Move {where} to another cell: {zone}"
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
@@ -7059,14 +7061,14 @@ msgstr "Position mode"
 msgid "指定"
 msgstr "Custom"
 
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.category.indices"
-msgstr "Indices"
-
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "指数"
+msgstr "Indices"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.indices"
 msgstr "Indices"
 
 #: src/shell/my-stuff.ts
@@ -7104,6 +7106,11 @@ msgstr "By offset"
 msgctxt "tooltip"
 msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 msgstr "All shortcuts, grouped by category. Rebind, clear or restore defaults. A clash with another action is not saved. Changed keys apply to all workspaces"
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgctxt "tooltip"
+msgid "按名称搜索"
+msgstr ""
 
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
@@ -7175,6 +7182,10 @@ msgstr "Submit order"
 #: src/shell/ConnectionForm.tsx
 msgid "提供方"
 msgstr "Provider"
+
+#: src/shell/AlertToasts.tsx
+msgid "提示"
+msgstr "Notifications"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -7276,6 +7287,10 @@ msgstr "Search: New York, new york, US Eastern, UTC+8"
 msgid "搜索品种"
 msgstr "Search instruments"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "搜索工作区"
+msgstr ""
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。"
@@ -7301,18 +7316,22 @@ msgstr "Search results"
 msgid "搜索设置"
 msgstr "Search settings"
 
+#: src/panels/CatalogItems.tsx
+msgid "搜索面板"
+msgstr "Search panels"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{kept}"
 
-#: src/shell/MyStuff.tsx
-msgid "撤销"
-msgstr "Undo"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.undo.name"
+msgstr "Undo"
+
+#: src/shell/MyStuff.tsx
+msgid "撤销"
 msgstr "Undo"
 
 #: src/shell/MyStuff.tsx
@@ -7328,26 +7347,26 @@ msgstr "The operation was rejected"
 msgid "收到，你的回答："
 msgstr "Got it, your answer:"
 
+#: src/analysis/tools.ts
+msgid "收益与波动"
+msgstr "Returns and volatility"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.returns-volatility.title"
 msgstr "Returns & volatility"
 
 #: src/analysis/tools.ts
-msgid "收益与波动"
-msgstr "Returns and volatility"
-
-#: src/analysis/tools.ts
 msgid "收益从"
 msgstr "Return from"
+
+#: src/analysis/tools.ts
+msgid "收益分布：当前在哪"
+msgstr "Return distribution: where the latest bar sits"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
-msgstr "Return distribution: where the latest bar sits"
-
-#: src/analysis/tools.ts
-msgid "收益分布：当前在哪"
 msgstr "Return distribution: where the latest bar sits"
 
 #: src/analysis/tools.ts
@@ -7360,10 +7379,24 @@ msgstr "Close"
 msgid "execution.risk.tightenApplied"
 msgstr "Tightened limit applied"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgctxt "tooltip"
+msgid "收藏"
+msgstr "Favorites"
+
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
 msgid "收藏：{0}"
 msgstr "Add to favorites: {0}"
+
+#. placeholder {0}: nameOf(item)
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "收藏{0}"
+msgstr ""
+
+#: src/shell/WorkspaceQuickMenu.tsx
+msgid "收藏的工作区"
+msgstr ""
 
 #: src/shell/SymbolSearch.tsx
 msgid "收藏里没有匹配的品种"
@@ -7633,6 +7666,10 @@ msgstr "Adds {0, plural, one {# entry} other {# entries}}, overwrites {1, plural
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "{added} lines added, {removed} removed"
 
+#: src/shell/WorkspaceQuickMenu.tsx
+msgid "新工作区"
+msgstr ""
+
 #: src/analysis/tools.ts
 msgid "新工具的编号不合法"
 msgstr "Invalid new tool ID"
@@ -7680,13 +7717,13 @@ msgstr "New tab"
 msgid "新窗口"
 msgstr "New window"
 
+#: src/connections/agent-trust.ts
+msgid "新闻"
+msgstr "News"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.news.title"
-msgstr "News"
-
-#: src/connections/agent-trust.ts
-msgid "新闻"
 msgstr "News"
 
 #: src/shell/AddMenu.tsx
@@ -7738,14 +7775,14 @@ msgstr "days"
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "Daily loss limit"
 
-#: src/shell/MainMenu.tsx
-msgid "日志"
-msgstr "Log"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.logs.title"
 msgstr "Logs"
+
+#: src/shell/MainMenu.tsx
+msgid "日志"
+msgstr "Log"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -7848,7 +7885,7 @@ msgstr "Updated {size} {label} records"
 msgid "ledger.update.needsIdAndPatch"
 msgstr "An update needs id and patch"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "替换面板"
 msgstr "Replace panel"
 
@@ -7979,6 +8016,10 @@ msgstr "Local history data"
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "Local script"
+
+#: src/shell/AddMenu.tsx
+msgid "本工作区 {panelCount} 个面板"
+msgstr ""
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -8334,14 +8375,14 @@ msgid "market.venue.sim.mark"
 msgstr "SIM"
 
 #. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.sim.name"
-msgstr "Simulated"
-
-#. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.sim"
 msgstr "Sim"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sim.name"
+msgstr "Simulated"
 
 #: src/connections/alice-sim.ts
 #: src/connections/connection.ts
@@ -8418,6 +8459,10 @@ msgstr "Simulated market"
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
+
+#: src/panels/panel-menu.tsx
+msgid "模板"
+msgstr "Templates"
 
 #: src/agent/ops.ts
 msgid "模板 {op}"
@@ -8502,6 +8547,7 @@ msgstr "Waiting for your Agent"
 msgid "正在读…"
 msgstr "Loading…"
 
+#: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "Loading"
@@ -8695,9 +8741,17 @@ msgstr "No matching exchanges"
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "没有匹配的工作区"
+msgstr ""
+
 #: src/shell/AppSettingsDialog.tsx
 msgid "没有匹配的设置"
 msgstr "No matching settings"
+
+#: src/panels/CatalogItems.tsx
+msgid "没有匹配的面板"
+msgstr "No matching panels"
 
 #: src/shell/QuickSearch.tsx
 msgid "没有匹配的项"
@@ -8720,7 +8774,7 @@ msgstr "No instruments available"
 msgid "没有可重做的"
 msgstr "Nothing to redo"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "没有回应"
 msgstr "No response"
 
@@ -8818,6 +8872,10 @@ msgstr "No root component (the one with id root)"
 msgid "没有版本行"
 msgstr "no version line"
 
+#: src/workspace/store.ts
+msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
+msgstr "Not moved: the panel or cell does not exist, it is already there, it does not fit, or the cell is full"
+
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.noKeychain"
@@ -8903,11 +8961,6 @@ msgid "没有这个脚本"
 msgstr "No such script"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.noAccount"
-msgstr "No such account"
-
-#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.account.notFound"
 msgstr "No such account"
@@ -8915,6 +8968,11 @@ msgstr "No such account"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.noAccount"
+msgstr "No such account"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.noAccount"
 msgstr "No such account"
 
 #. js-lingui-explicit-id
@@ -8946,13 +9004,13 @@ msgid "execution.pending.notFound"
 msgstr "No such pending order"
 
 #. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.noOrder"
+#: packages/execution/src/gateway.ts
+msgid "execution.unknown.order"
 msgstr "No such order"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
-msgid "execution.unknown.order"
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noOrder"
 msgstr "No such order"
 
 #. js-lingui-explicit-id
@@ -9105,25 +9163,25 @@ msgstr "Limit-up reasons"
 msgid "涨停家数"
 msgstr "Limit-ups"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-ladder.title"
-msgstr "Limit-up ladder"
-
 #: src/analysis/ashare-tools.ts
 msgid "涨停梯队"
 msgstr "Limit-up ladder"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-pools.title"
-msgstr "Limit-up pools"
+msgid "panel.analysis-tool.cn-limit-ladder.title"
+msgstr "Limit-up ladder"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停池"
 msgstr "Limit-up pool"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-limit-pools.title"
+msgstr "Limit-up pools"
 
 #: src/connections/alice-sim.ts
 msgid "涨跌与成交额"
@@ -9300,22 +9358,22 @@ msgstr "Click \"This turn\" under a turn in the conversation to expand its timel
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "Click the star to the left of an asset to favorite it. Then \"Favorites only\" lists just favorite instruments."
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "点重试 · {source} 10 秒无回应"
 msgstr "Retry · {source} gave no response in 10 s"
 
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "点重试 · 10 秒无回应"
 msgstr "Retry · no response in 10 s"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.heatmap.title"
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.heatmap"
 msgstr "Heatmap"
 
 #. js-lingui-explicit-id
-#: src/hotkeys/hotkey-table.ts
-msgid "hotkey.category.heatmap"
+#: src/panels/catalog.ts
+msgid "panel.heatmap.title"
 msgstr "Heatmap"
 
 #. js-lingui-explicit-id
@@ -9514,15 +9572,15 @@ msgstr "Percentage must be less than 100"
 msgid "的副本"
 msgstr "copy"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-changes.title"
-msgstr "Intraday movers"
-
 #: src/analysis/ashare-tools.ts
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "Market changes"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.title"
+msgstr "Intraday movers"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -9635,11 +9693,11 @@ msgstr "seconds"
 msgid "秒"
 msgstr "Seconds"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "移到右边"
 msgstr "Move to the right"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "Move to the left"
 
@@ -9675,10 +9733,6 @@ msgstr "Down this much from the window high"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
-
-#: src/workspace/PaneFrame.tsx
-msgid "窗口菜单"
-msgstr "Pane menu"
 
 #: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
@@ -9777,14 +9831,14 @@ msgstr "Manage connections (market data and trading accounts) and the agents con
 msgid "类别"
 msgstr "Kind"
 
-#. js-lingui-explicit-id
-#: packages/market/src/query.ts
-msgid "market.query.legend.type"
-msgstr "Type"
-
 #: src/shell/MyStuff.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "类型"
+msgstr "Type"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.type"
 msgstr "Type"
 
 #: src/shell/ConnectionForm.tsx
@@ -9910,14 +9964,14 @@ msgstr "Terminal"
 msgid "market.category.economy"
 msgstr "Economy"
 
+#: src/analysis/economic-calendar.ts
+msgid "经济日历"
+msgstr "Economic calendar"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.economic-calendar.title"
 msgstr "Economic Calendar"
-
-#: src/analysis/economic-calendar.ts
-msgid "经济日历"
-msgstr "Economic calendar"
 
 #: src/shell/QuickSearch.tsx
 msgid "结果"
@@ -10089,6 +10143,10 @@ msgstr "Per-bar return distribution for the linked instrument: up and down color
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "The linked instrument's last price, change, volatility, max drawdown, close trend and return distribution"
 
+#: src/panels/panel-menu.tsx
+msgid "联动组"
+msgstr "Link group"
+
 #: src/agent/ops.ts
 msgid "联动组改为 {group}"
 msgstr "Link group set to {group}"
@@ -10174,14 +10232,18 @@ msgstr "Custom API…"
 msgid "自定义代理 {via}"
 msgstr "Custom proxy {via}"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.watchlist.title"
-msgstr "Watchlist"
+#: src/panels/panel-menu.tsx
+msgid "自定义工具条…"
+msgstr "Customize toolbar…"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.watchlist"
+msgstr "Watchlist"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.watchlist.title"
 msgstr "Watchlist"
 
 #: src/connections/agent-permissions.ts
@@ -10216,14 +10278,14 @@ msgstr "Watchlist change vs volatility scatter"
 msgid "自选涨跌对波动的散点"
 msgstr "Scatter of watchlist change against volatility"
 
+#: src/analysis/tools.ts
+msgid "自选的波动与回撤"
+msgstr "Watchlist volatility and drawdown"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "Watchlist volatility & drawdown"
-
-#: src/analysis/tools.ts
-msgid "自选的波动与回撤"
-msgstr "Watchlist volatility and drawdown"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -10256,10 +10318,6 @@ msgstr "CME Group"
 msgctxt "scope"
 msgid "范围"
 msgstr "Scope"
-
-#: src/shell/MainMenu.tsx
-msgid "菜单"
-msgstr "Menu"
 
 #: src/shell/MainMenu.tsx
 msgctxt "tooltip"
@@ -10357,14 +10415,14 @@ msgid "补录资金流水"
 msgstr "Add cash flows"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.group.tables.title"
-msgstr "Tables"
-
-#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.table"
 msgstr "Table"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.group.tables.title"
+msgstr "Tables"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10427,27 +10485,27 @@ msgstr "Also show a system notification when an alert fires, even when the page 
 msgid "触发时写在提示里"
 msgstr "Shown in the notice when it fires"
 
+#: src/shell/SymbolSearch.tsx
+msgid "计价货币"
+msgstr "Quote currency"
+
 #. js-lingui-explicit-id
 #: packages/market/src/query.ts
 msgid "market.query.legend.quote"
 msgstr "Quote currency"
 
 #: src/shell/SymbolSearch.tsx
-msgid "计价货币"
-msgstr "Quote currency"
-
-#: src/shell/SymbolSearch.tsx
 msgid "计价货币：{label}"
 msgstr "Quote currency: {label}"
-
-#: src/shell/PendingQueueDialog.tsx
-msgid "订单"
-msgstr "Order"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orders.title"
 msgstr "Orders"
+
+#: src/shell/PendingQueueDialog.tsx
+msgid "订单"
+msgstr "Order"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10520,7 +10578,6 @@ msgid "ledger.delete.accountMissing"
 msgstr "The account of the record does not exist"
 
 #: src/shell/AppSettingsDialog.tsx
-#: src/shell/MainMenu.tsx
 #: src/shell/QuickSearch.tsx
 msgid "设置"
 msgstr "Settings"
@@ -10543,9 +10600,18 @@ msgstr "Set {key} = {value}"
 msgid "设置 {name}"
 msgstr "Settings: {name}"
 
+#: src/panels/panel-menu.tsx
+#: src/shell/MainMenu.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/workspace/PaneFrame.tsx
 msgid "设置您的工作区"
 msgstr "Set up your workspace"
+
+#: src/workspace/store.ts
+msgid "设置栏没开着，没有可撤销的修改"
+msgstr "The settings dock is not open, so there is nothing to undo"
 
 #: src/shell/AppSettingsDialog.tsx
 msgid "设置页"
@@ -10708,14 +10774,14 @@ msgstr "Debug"
 msgid "警告"
 msgstr "Warning"
 
+#: src/connections/connection-list.ts
+msgid "账户"
+msgstr "Account"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.accounts.title"
 msgstr "Accounts"
-
-#: src/connections/connection-list.ts
-msgid "账户"
-msgstr "Account"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11260,6 +11326,7 @@ msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has
 
 #: src/shell/WorkspaceInUse.tsx
 #: src/shell/WorkspaceMenu.tsx
+#: src/shell/WorkspaceQuickMenu.tsx
 msgid "这个工作区已在另一个窗口打开"
 msgstr "This workspace is already open in another window"
 
@@ -11861,6 +11928,10 @@ msgstr "Restart local service"
 msgid "重命名"
 msgstr "Rename"
 
+#: src/panels/panel-menu.tsx
+msgid "重命名…"
+msgstr "Rename…"
+
 #: src/shell/App.tsx
 msgid "重命名标签"
 msgstr "Rename tab"
@@ -11907,7 +11978,7 @@ msgid "重要度"
 msgstr "Importance"
 
 #: src/shell/Gate.tsx
-#: src/ui/LoadingView.tsx
+#: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "Retry"
 
@@ -12021,6 +12092,10 @@ msgstr "Panel does not exist"
 #: src/workspace/PaneFrame.tsx
 msgid "面板名称"
 msgstr "Panel name"
+
+#: src/workspace/PaneFrame.tsx
+msgid "面板菜单"
+msgstr "Panel menu"
 
 #: src/shell/settings-pages.ts
 #: src/shell/SoundSettingsPage.tsx
@@ -12142,11 +12217,6 @@ msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-dragon-tiger.title"
-msgstr "Dragon-tiger board"
-
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
@@ -12155,11 +12225,16 @@ msgstr "Dragon-tiger board"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
-msgstr "Dragon-tiger seats"
+msgid "panel.analysis-tool.cn-dragon-tiger.title"
+msgstr "Dragon-tiger board"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
+msgstr "Dragon-tiger seats"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dragon-tiger-seats.title"
 msgstr "Dragon-tiger seats"

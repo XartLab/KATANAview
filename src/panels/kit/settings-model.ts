@@ -2,7 +2,7 @@
 import { i18n } from '@lingui/core'
 import { sourceText } from './label-text'
 import { textOf } from '../../i18n/text'
-import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
+import type { FieldSpec, Layer, LayerInput, LayerParams, PanelAction, PanelConfig, PanelSpec } from './types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；
 // 页里按字段 group 分小节。纯函数，UI、store 与测试共用。
@@ -153,8 +153,9 @@ export function resetLayerParams(params: LayerParams, inputs: readonly LayerInpu
 }
 
 /** 设置栏的宽度：默认值、范围与「放不下就改浮层」的阈值。出处与理由见 DockLayout.tsx 开头的注释。 */
-export const DOCK_WIDTH_DEFAULT = 280
-export const DOCK_WIDTH_MIN = 240
+export const DOCK_WIDTH_DEFAULT = 360
+/** 80 的竖排页签栏 + 原来内容区的最小宽 240（#1832）。 */
+export const DOCK_WIDTH_MIN = 320
 export const DOCK_WIDTH_MAX = 480
 /** 面板内容区宽度减去栏宽，剩下的图表区域不到这个数就把栏改成浮在图上的抽屉。 */
 export const DOCK_MIN_MAIN = 360
@@ -165,29 +166,39 @@ export const clampDockWidth = (width: number) => Math.round(Math.min(DOCK_WIDTH_
 export const dockMode = (contentWidth: number, dockWidth: number): 'docked' | 'drawer' =>
   contentWidth > 0 && contentWidth - dockWidth < DOCK_MIN_MAIN ? 'drawer' : 'docked'
 
+/** 键序无关的深比较：设置改了又改回去，对象里键的次序可能变，仍算没改（「撤销本次修改」是否置灰靠它）。 */
+export function sameConfig(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every(
+    (key) => key in b && sameConfig((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  )
+}
+
 /**
- * 页签条放得下哪几个（返回下标，保持原顺序）。widths 是每个页签的宽度，room 是页签条的可用宽度，gap 是页签之间的间距，
- * moreSpace 是放不下时「全部页签」按钮要占的宽度。全放得下就全放；放不下时当前页签（current）先占好位置，其余的从头往后放——
- * 被收起的整个不画，不出现被切掉一半的页签，当前页签永远完整可见。
+ * 底栏「恢复默认」对当前页做什么（#1832；没有可恢复的是 null，按钮置灰）：
+ * 字段页是去掉这一页字段的覆盖项（resetTab，跟每组的「重置」同一条）；图层页是清掉它的参数；「列」「工具条」两页没有默认可恢复。
  */
-export function fitTabs(
-  widths: readonly number[],
-  room: number,
-  gap: number,
-  current: number,
-  moreSpace: number,
-): number[] {
-  const all = widths.map((_, index) => index)
-  const span = (indexes: readonly number[]) =>
-    indexes.reduce((sum, index) => sum + widths[index], 0) + gap * Math.max(0, indexes.length - 1)
-  if (span(all) <= room) return all
-  const limit = room - moreSpace
-  // 当前页签先占好位置，其余的从头往后放，放到放不下为止（前缀，不跳着放，页签顺序跟菜单里一致）。
-  const kept = new Set(current >= 0 ? [current] : [])
-  for (const index of all) {
-    if (kept.has(index)) continue
-    if (span([...kept, index].sort((x, y) => x - y)) > limit) break
-    kept.add(index)
+export function pageReset(
+  spec: PanelSpec,
+  config: PanelConfig,
+  object: SettingsObject,
+  tab: SettingsTab | null,
+): PanelAction | null {
+  if (object.kind === 'layer') {
+    const layer = object.layer
+    const inputs = layer && spec.layerInputs?.(layer)
+    if (!layer || inputs === undefined || typeof inputs === 'string') return null
+    const params = layer.params ?? {}
+    const kept = resetLayerParams(params, inputs)
+    return Object.keys(kept).length === Object.keys(params).length
+      ? null
+      : { type: 'layer', id: layer.id, params: kept }
   }
-  return [...kept].sort((x, y) => x - y)
+  if (!tab || tab.kind !== 'fields') return null
+  const overridden = tab.groups.some((group) => group.fields.some((field) => field.key in config.settings))
+  return overridden ? { type: 'resetTab', tab: tab.id } : null
 }

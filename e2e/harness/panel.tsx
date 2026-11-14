@@ -77,7 +77,9 @@ import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/ki
 import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
+import { PanelMenuContext } from '../../src/panels/kit/panel-menu-context'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
+import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/flow-host'
@@ -106,13 +108,14 @@ import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
+import { recordSymbolChange } from '../../src/panels/kit/recent-symbols'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { AlertToasts } from '../../src/shell/AlertToasts'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
+import { clampDockWidth, nextSettingsTarget, sameConfig, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
@@ -124,7 +127,7 @@ import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
-import '../../src/styles/tokens.css'
+import '@katanaview/ui/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/ui/ui.css'
 import '../../src/styles/shell.css'
@@ -133,6 +136,7 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
+import '@katanaview/ui/ui.css'
 import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
@@ -413,6 +417,7 @@ const store = createStore({
     indicatorFavorites: [] as string[],
     symbolFavorites: [] as string[],
     indicatorRecents: [] as string[],
+    recentSymbols: [] as string[],
     quickSearchRecents: [] as string[],
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
@@ -743,7 +748,7 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
-/** 面板请求克隆自己（ctx.clone）时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
+/** 面板菜单点「克隆面板」时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
 const clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[] = []
 /** 运行中加的图层的编号（图层 id 要唯一）。 */
 let addedLayers = 0
@@ -765,6 +770,8 @@ function Harness({ init }: { init: PanelInit }) {
   /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
   const [dockTarget, setDockTarget] = useState<string | null>(null)
   const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
+  /** 设置栏打开那一刻的设置与图层（store 里 settingsDock.snapshot 的对应物，「撤销本次修改」换回它）。 */
+  const [dockSnapshot, setDockSnapshot] = useState<{ settings: Settings; layers: Layer[] } | null>(null)
   const sync = useSelector(syncStore)
   const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
   const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
@@ -856,16 +863,26 @@ function Harness({ init }: { init: PanelInit }) {
   const docked = showSettings && init.id === 'harness'
   const dispatch: PanelContext['dispatch'] = (action) => {
     // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
+    if (action.type === 'settingsRevert') {
+      if (!docked || !dockSnapshot) return { ok: false, message: '设置栏没开着' }
+      setState((current) => ({ ...current, settings: dockSnapshot.settings, layers: dockSnapshot.layers }))
+      return { ok: true }
+    }
     if (action.type === 'settings' || action.type === 'settingsWidth') {
       if (!docked) return { ok: true }
       if (action.type === 'settingsWidth') setDockWidth(clampDockWidth(action.width))
       else {
         const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
-        setDockTarget((current) => nextSettingsTarget(objects, current, action))
+        const next = nextSettingsTarget(objects, dockTarget, action)
+        if (dockTarget === null && next !== null) setDockSnapshot({ settings: state.settings, layers: state.layers })
+        setDockTarget(next)
       }
       return { ok: true }
     }
     actions.push(action)
+    // 跟应用的控制器一样：换品种记进个人偏好的「最近品种」。
+    if (action.type === 'symbol')
+      setPrefs({ recentSymbols: recordSymbolChange(store.state.prefs.recentSymbols, action.symbol) })
     if (action.type === 'undo' || action.type === 'redo') {
       const stepped = step(histories.get(init.id) ?? EMPTY_HISTORY, action.type, instance)
       if (!stepped) return { ok: false, message: '没有可撤销的' }
@@ -949,7 +966,15 @@ function Harness({ init }: { init: PanelInit }) {
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
+    settingsDock:
+      docked && dockTarget !== null
+        ? {
+            target: dockTarget,
+            changed:
+              dockSnapshot !== null &&
+              !(sameConfig(dockSnapshot.settings, state.settings) && sameConfig(dockSnapshot.layers, state.layers)),
+          }
+        : null,
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {
@@ -957,6 +982,14 @@ function Harness({ init }: { init: PanelInit }) {
       if (showSearch && next.type === 'instruments') setSearch(next)
     },
     openPanelDialog: (name, params) => setDialog({ name, params }),
+  }
+  // 测试台没有真的格子：面板菜单的窗口级项（克隆……）只记克隆，别的不做。
+  const noop = () => {}
+  const menu = panelMenuEntries(ctx, {
+    catalog: [],
+    hasPanel: true,
+    rename: noop,
+    replace: noop,
     clone: () => {
       clones.push({
         kind: init.kind,
@@ -965,7 +998,18 @@ function Harness({ init }: { init: PanelInit }) {
         layers: structuredClone(state.layers),
       })
     },
-  }
+    canClone: true,
+    move: noop,
+    canMoveLeft: false,
+    canMoveRight: false,
+    open: noop,
+    canOpen: false,
+    close: noop,
+    canClose: false,
+    closeOthers: noop,
+    hasOtherPanes: false,
+    closeAll: noop,
+  })
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
@@ -979,7 +1023,9 @@ function Harness({ init }: { init: PanelInit }) {
     <>
       {showToolbar && (
         <header className="kc-panel-header has-toolbar">
-          <PanelToolbar ctx={ctx} />
+          <PanelMenuContext.Provider value={menu}>
+            <PanelToolbar ctx={ctx} />
+          </PanelMenuContext.Provider>
         </header>
       )}
       {docked ? (
@@ -1103,7 +1149,7 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
-  /** 面板请求克隆自己（ctx.clone）时的品种、设置与图层。 */
+  /** 面板菜单点「克隆面板」时的品种、设置与图层。 */
   clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[]
   /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。id 不给是第一个面板，第二个是 harness2。 */
   chart(id?: string): ChartApi | undefined

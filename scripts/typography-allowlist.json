@@ -6,12 +6,6 @@
       "file": "src/styles/base.css",
       "match": "margin: -1px",
       "reason": "视觉隐藏的标准写法（1px 盒子 + -1px 外边距），不是版面间距，不属于刻度。"
-    },
-    {
-      "rule": "spacing",
-      "file": "src/ui/ui.css",
-      "match": "margin-left: 5px",
-      "reason": "拨动开关圆钮的几何，沿用 main 上的标准开关（14px 圆钮离轨道左边 5px、勾上右移 16px）。这是控件几何，不是版面间距，挪到刻度上圆钮会偏位。"
     }
   ]
 }

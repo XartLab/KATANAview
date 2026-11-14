@@ -71,7 +71,6 @@ const scenes: [string, string, (page: Page) => Promise<void>][] = [
     async (page) => {
       await page.getByRole('button', { name: '打开菜单' }).click()
       await page.getByRole('menuitem', { name: /^设置/ }).click()
-      await page.getByRole('menu', { name: '设置' }).getByRole('menuitem').first().click()
       await expect(page.getByRole('dialog')).toBeVisible()
     },
   ],

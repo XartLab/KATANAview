@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '../connections/agents'
-import type { AliceClient } from '../connections/alice'
+import type { ChatBackend } from '../connections/chat-backend'
 import type { Tone } from '../connections/connection-view'
 import { Button } from '../ui/Button'
 import { Led } from '../ui/Led'
@@ -17,7 +17,7 @@ type Probe = { state: 'checking' } | { state: 'ok'; version: string } | { state:
 function useProbe(agent: AgentPref, open: boolean): Probe | null {
   const client = open && agent.connected === 'openalice' ? agentClient(agent) : null
   // 结果记着是探哪个客户端的：换了地址先算「正在连接」；关了窗就清掉，下次打开重新探。
-  const [result, setResult] = useState<{ client: AliceClient; probe: Probe } | null>(null)
+  const [result, setResult] = useState<{ client: ChatBackend; probe: Probe } | null>(null)
   if (client === null && result !== null) setResult(null)
   useEffect(() => {
     if (!client) return

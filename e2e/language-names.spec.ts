@@ -96,6 +96,16 @@ test('names-english-hotkeys: 设置 › 快捷键页里动作名是英文', asyn
   await expect(dialog.getByText('转到日期', { exact: true })).toHaveCount(0)
 })
 
+test('indicators-escape: 中文界面里在搜索框按一次 Esc 就关指标窗', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  const dialog = await openIndicators(page)
+  await dialog.getByRole('textbox', { name: '搜索指标' }).fill('volume-profile-tpo')
+  await expect(dialog.getByRole('option').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test('names-ids: 检查模式的「文案 id」下，名字显示成显式 id', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)

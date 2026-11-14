@@ -47,7 +47,7 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
 
   await test.step('4. 能主动进训练场，页面标着「合成行情」。', async () => {
     await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '学习' }).click()
+    await page.getByRole('menuitem', { name: '帮助' }).click()
     await page.getByRole('menuitem', { name: /^训练场/ }).click()
     await expect(page).toHaveURL(/\/training\//)
     await expect(page.getByRole('note')).toContainText('合成行情')

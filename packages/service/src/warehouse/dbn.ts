@@ -472,7 +472,10 @@ export function encodeFileHead(schema: OhlcvSchemaName, dataset: string, instrum
 
 /** 解一个数据帧成列。zstd 校验不对、长度不是整条记录、行数对不上索引帧都抛错，调用方丢这一帧。 */
 export function decodeFrame(schema: OhlcvSchemaName, data: Buffer, index: FrameIndex, ext?: Buffer): OhlcvColumns {
-  const columns = unpackOhlcvColumns(schema, zstdDecompressSync(data), index.qtyDecimals)
+  // 0 行的覆盖帧没有数据字节（encodeFrame）。不拿空字节去解压：Node 22 解空输入回空，Node 26 抛「unexpected end of file」
+  // （2026-11-13 本机实测 v26.12.1），仓库体检会把正常的空覆盖帧报成解不开。
+  const raw = data.length === 0 ? Buffer.alloc(0) : zstdDecompressSync(data)
+  const columns = unpackOhlcvColumns(schema, raw, index.qtyDecimals)
   if (columns.rows !== index.rows) throw new WarehouseFormatError('row count does not match the index frame')
   if (index.extLen) {
     if (!ext || ext.length !== index.extLen)
