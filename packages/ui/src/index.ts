@@ -148,6 +148,7 @@ export { ARCADE_SPRITES, ArcadePixel, type ArcadePixelAnimate, type ArcadePixelP
 export { Lcd, type LcdTone } from './katana/lcd'
 export { Led, LINK_GROUPS, type LedState, type LinkGroup } from './katana/led'
 export { Kbd } from './katana/kbd'
+export { SymbolMark, symbolMarkLetters, type SymbolMarkProps } from './katana/symbol-mark'
 export { BadgeGroup, type BadgeItem } from './katana/badge'
 export { RollingText, rollSlots, rollStrip } from './katana/rolling-text'
 export { NumberInput } from './katana/number-input'

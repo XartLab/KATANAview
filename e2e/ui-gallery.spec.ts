@@ -1691,6 +1691,13 @@ for (const theme of THEMES) {
       const cell = (name: string) => first.locator(`[data-col="${name}"]`)
       await expect(cell('symbol')).toContainText('BTCUSDT')
       await expect(cell('symbol')).toContainText('BINANCE')
+      // 品种前的徽标：BTCUSDT 有图（img），600519 无图是字母圆标，ES 没给 icon 就没有。
+      await expect(cell('symbol').locator('[data-slot="symbol-mark"]')).toHaveAttribute('data-kind', 'image')
+      await expect(cell('symbol').locator('img')).toBeVisible()
+      const second = grid.getByRole('row').nth(2).locator('[data-col="symbol"] [data-slot="symbol-mark"]')
+      await expect(second).toHaveAttribute('data-kind', 'letters')
+      await expect(second).toHaveText('贵')
+      await expect(grid.getByRole('row').nth(3).locator('[data-col="symbol"] [data-slot="symbol-mark"]')).toHaveCount(0)
       await expect(cell('side')).toHaveText('Buy')
       await expect(cell('price')).toHaveText('64,250.50')
       await expect(cell('qty')).toHaveText('0.250')
@@ -3126,7 +3133,7 @@ for (const theme of THEMES) {
       await expect(rows).toHaveCount(8)
       await expect
         .poll(() => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key'))))
-        .toEqual(['300750', '00700', '002475', '601012', '__other', 'IF2510', '600519', 'fee'])
+        .toEqual(['300750', '00700', '002475', 'BTC', '__other', 'IF2510', '600519', 'fee'])
       await expect(rows.nth(4)).toContainText('其他 ×3')
       await expect(root.locator('[data-slot="attribution-meta"]')).toContainText('刻度 ±80,000')
       // 顶行：宽体大写英文标题；工作台 Toolbar 里的维度与区间分段、表格与导出按钮。
@@ -3158,8 +3165,8 @@ for (const theme of THEMES) {
         .poll(() => colorAt(page, rows.nth(0).locator('[data-slot="attribution-index"]'), 'color'))
         .toEqual(await rgba(page, await token(page, '--signal-orange')))
       await expect(rows.nth(0).locator('[data-slot="attribution-index"]')).toHaveText('01')
-      // 已平仓（601012）：整行删除线、降墨色；名称后一个点阵小标签「已平 09-18」（不带删除线），表下没有脚注。
-      const closed = rows.nth(3)
+      // 已平仓（002475）：整行删除线、降墨色；名称后一个点阵小标签「已平 09-18」（不带删除线），表下没有脚注。
+      const closed = rows.nth(2)
       await expect(closed).toHaveAttribute('data-closed', 'true')
       await expect(closed.locator('.k-attr-label')).toHaveCSS('text-decoration-line', 'line-through')
       await expect(closed.locator('[data-slot="attribution-value"]')).toHaveCSS('text-decoration-line', 'line-through')
@@ -3184,6 +3191,24 @@ for (const theme of THEMES) {
       await expect
         .poll(() => colorAt(page, rows.nth(7).locator('[data-slot="attribution-value"]'), 'color'))
         .toEqual(await rgba(page, await token(page, '--ink-300')))
+      // 品种徽标：编号与代码之间一个 18px 圆标；股票是点阵字母圆标（中性底，无图），BTC 是自绘示意图（img，圆形裁切）；其他行（其他、费用）没有。
+      const mark = (i: number) => rows.nth(i).locator('[data-slot="symbol-mark"]')
+      await expect(mark(0)).toHaveAttribute('data-kind', 'letters')
+      await expect(mark(0)).toHaveText('宁')
+      await expect(mark(0)).toHaveCSS('width', '18px')
+      await expect(mark(0)).toHaveCSS('border-top-left-radius', '50%')
+      await expect(mark(0)).toHaveCSS('font-family', /Doto/)
+      await expect
+        .poll(() => colorAt(page, mark(0), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-400')))
+      await expect(mark(0)).toHaveAccessibleName('宁德时代')
+      await expect(mark(3)).toHaveAttribute('data-kind', 'image')
+      await expect(mark(3).locator('img')).toBeVisible()
+      await expect(mark(4)).toHaveCount(0)
+      await expect(mark(7)).toHaveCount(0)
+      expect((await mark(0).boundingBox())!.x).toBeGreaterThan(
+        (await rows.nth(0).locator('[data-slot="attribution-index"]').boundingBox())!.x,
+      )
       // 条的几何：零轴在轴的正中；300750 向右，宽 = 73920 / 80000 的一半；IF2510 向左，右缘贴零轴。
       const axis = (await rows.nth(0).locator('.k-attr-axis').boundingBox())!
       const bar = async (i: number) => (await rows.nth(i).locator('[data-slot="attribution-bar"]').boundingBox())!
@@ -3218,8 +3243,8 @@ for (const theme of THEMES) {
         .poll(() => colorAt(page, main, 'border-left-color'))
         .toEqual(await rgba(page, await token(page, '--signal-orange')))
       await expect(main).toContainText('今日合计')
-      await expect(main).toContainText('+54,440')
-      await expect(readouts.nth(1)).toContainText('+100,220')
+      await expect(main).toContainText('+56,620')
+      await expect(readouts.nth(1)).toContainText('+102,400')
       await expect(readouts.nth(2)).toContainText('-45,780')
       await expect(readouts.nth(1)).toHaveCSS('border-left-width', '0px')
       const fontSize = (i: number) =>
@@ -3260,6 +3285,39 @@ for (const theme of THEMES) {
       await root.getByRole('button', { name: '表格视图' }).click()
       await expect(root.locator('[data-slot="attribution-table"] tbody tr')).toHaveCount(4)
       await expect(root.locator('[data-slot="attribution-bar"]')).toHaveCount(0)
+    })
+
+    test('品种徽标：无图是点阵字母圆标（中性底、不按代码上色），有图是 img、圆形裁切，图加载失败退回字母', async ({
+      page,
+    }) => {
+      await open(page, theme, 'symbol-mark')
+      const marks = section(page, 'symbol-mark').locator('[data-slot="symbol-mark"]')
+      await expect(marks).toHaveCount(7)
+      await expect(marks.nth(0)).toHaveText('AA')
+      await expect(marks.nth(1)).toHaveText('贵')
+      await expect(marks.nth(2)).toHaveText('腾')
+      await expect(marks.nth(3)).toHaveText('BT')
+      for (const i of [0, 1, 2, 3]) {
+        await expect(marks.nth(i)).toHaveAttribute('data-kind', 'letters')
+        await expect(marks.nth(i)).toHaveCSS('font-family', /Doto/)
+        await expect(marks.nth(i)).toHaveCSS('letter-spacing', /^(0px|normal)$/)
+        await expect(marks.nth(i)).toHaveCSS('width', '18px')
+      }
+      // 字母圆标的底色相同（不按代码随机上色）。
+      await expect
+        .poll(() => colorAt(page, marks.nth(0), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-400')))
+      await expect
+        .poll(() => colorAt(page, marks.nth(3), 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-400')))
+      await expect(marks.nth(4)).toHaveAttribute('data-kind', 'image')
+      await expect(marks.nth(4).locator('img')).toBeVisible()
+      await expect(marks.nth(5)).toHaveCSS('width', '28px')
+      await expect(marks.nth(4)).toHaveAccessibleName('Bitcoin')
+      // 加载失败：退回字母（ETH → ET），没有 img。
+      await expect(marks.nth(6)).toHaveAttribute('data-kind', 'letters')
+      await expect(marks.nth(6)).toHaveText('ET')
+      await expect(marks.nth(6).locator('img')).toHaveCount(0)
     })
 
     test('Meter：条的填充是点阵纹理（4px 实 2px 空、60% 透明）、颜色随 tone，槽 10px；软限与硬限刻度按满刻度定位，达到软限转琥珀、达到硬限状态词转红；刻度盘指针按读数定位、弱势转红；同步率齿条按比例点亮', async ({

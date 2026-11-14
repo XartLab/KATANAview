@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
-import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
+import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo, SymbolMarkDemo } from './pages/readouts'
 import { ContextMenuOpen, DialogOpen, DropdownMenuOpen, PopoverOpen, SelectOpen, TooltipOpen } from './pages/open'
 import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
 import { DataGridDemo, EmptyStateDemo, EstimateBadgeDemo, ToolbarDemo } from './pages/blocks'
@@ -83,6 +83,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'rolling-text': RollingTextDemo,
   badge: BadgeDemo,
   kbd: KbdDemo,
+  'symbol-mark': SymbolMarkDemo,
   'number-input': NumberInputDemo,
   'date-time-input': DateTimeInputDemo,
   skeleton: SkeletonDemo,
