@@ -1,61 +1,18 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 面板 kit 与图表面板。基元（按钮、输入、开关、菜单、对话框、LED、LCD）的外观在 ui/ui.css，照组件卡。 */
 
-/* 工具按钮照 OpenMarket tb-rung：28 高 · 圆角 6 · 透明，悬停 5% 白，展开 8% 白，按下缩 .96；品种照 tb-symbol 胶囊 */
-.kc-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    background-color 0.15s,
-    transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
-}
-.kc-tool:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--ink-100);
-}
-.kc-tool[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--ink-100);
-}
-.kc-tool:active:not(:disabled) {
-  transform: scale(0.96);
-}
-.kc-tool:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.kc-tool.is-on,
-.kc-tool[aria-pressed='true'] {
-  color: var(--signal-orange);
-}
-.kc-tool svg.lucide {
-  width: 16px;
-  height: 16px;
-}
-.kc-tool-text {
+/* 工具按钮的皮肤在 @katana-ui/react 的 .k-tool（照 OpenMarket tb-rung：28 高 · 圆角 6）；下面是应用里几种工具钮的变体，
+   写成 .k-tool.kc-… 的两个类，才压得过排在最后引入的包样式（main.tsx）。品种照 tb-symbol 胶囊。 */
+.k-tool.kc-tool-text {
   padding: 0 8px;
 }
-.kc-tool-more {
+.k-tool.kc-tool-more {
   width: 24px;
   min-width: 24px;
   color: var(--ink-300);
   font-size: var(--text-title-size);
 }
-.kc-tool-group {
+.k-tool.kc-tool-group {
   min-width: 28px;
 }
 .kc-tool-count {
@@ -130,7 +87,7 @@
   gap: 2px;
 }
 /* 收藏图型后面只有 ▾ 的下拉按钮：比普通工具钮窄（TradingView 的 Bar's style 下拉也是窄的） */
-.kc-tool.kc-tool-caret {
+.k-tool.kc-tool-caret {
   min-width: 20px;
   padding: 0 4px;
 }
@@ -349,7 +306,7 @@
   color: var(--signal-amber);
 }
 
-/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katanaview/ui/blocks 的 EmptyState（皮肤 .k-empty-*） */
+/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katana-ui/react/blocks 的 EmptyState（皮肤 .k-empty-*） */
 .kc-panel-state-actions {
   display: flex;
   justify-content: center;
@@ -2713,6 +2670,86 @@ button.kc-object-name:hover {
   cursor: default;
 }
 
+/* 深度曲线：头上一行是 DOM（中间价，指着图时换成指针处的读数），曲线画在画布上，底部一行是 bp 档位里的买量、卖量、买卖比。 */
+.kc-depth {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-100);
+}
+.kc-depth-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px var(--inset-x);
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-depth-hover {
+  display: inline-flex;
+  gap: var(--space-3);
+}
+.kc-depth-value {
+  color: var(--ink-100);
+}
+.kc-depth-hover .is-bid,
+.kc-depth-band dd.is-bid {
+  color: var(--bid);
+}
+.kc-depth-hover .is-ask,
+.kc-depth-band dd.is-ask {
+  color: var(--ask);
+}
+.kc-depth-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 var(--inset-x);
+  cursor: crosshair;
+}
+.kc-depth-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.kc-depth-plot > .kc-panel-state {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+.kc-depth-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  margin: 0;
+  padding: 6px var(--inset-x) 8px;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-depth-band {
+  display: flex;
+  gap: var(--space-3);
+}
+.kc-depth-band dt {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-depth-band dd {
+  margin: 0;
+  color: var(--ink-100);
+}
+.kc-depth-label {
+  color: var(--ink-300);
+}
+
 /* 市场统计：头部（品种、交易所、最新价、TPS）与两段的标题、比例条是 DOM，三条小折线画在画布上；标题行叠在画布上，
    网格的行高跟画布的分段一样（market-stats-draw.ts）。照 OpenMarket 的截图。 */
 .kc-market {
@@ -3589,7 +3626,7 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-tool.kc-wl-list-tool b {
+.k-tool.kc-wl-list-tool b {
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -4026,6 +4063,20 @@ button.kc-object-name:hover {
 .kc-acc-stale {
   color: var(--signal-amber);
 }
+/* 模拟盘（#1108）：账户牌与「连接」里的模拟盘块 */
+.kc-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.kc-paper-row,
+.kc-paper-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 /* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;
@@ -4273,6 +4324,19 @@ button.kc-object-name:hover {
   align-items: center;
   gap: 12px;
   margin-top: 8px;
+}
+.kc-pb-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.kc-pb-protect-row {
+  display: grid;
+  grid-template-columns: 72px 120px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.kc-pb-protect-ticks {
+  white-space: nowrap;
 }
 .kc-pb-close {
   display: inline-flex;
@@ -4657,7 +4721,7 @@ button.kc-object-name:hover {
 }
 
 /* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */
-.kc-tool-overflow {
+.k-tool.kc-tool-overflow {
   color: var(--ink-200);
 }
 

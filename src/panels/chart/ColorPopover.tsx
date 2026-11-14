@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
-import { Popover, PopoverContent, PopoverTrigger } from '@katanaview/ui'
+import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）src/window/drawings/DrawingStylePopovers.tsx，取自 28b5ede（2026-10-22）。
 // 改写（ColorPopover）：颜色弹层，触发件由调用方给（编辑条的颜色按钮、T5 设置窗的颜色格），点了色块就关。
 // 设置窗的「颜色 + 粗细 + 线型」那种格子（OpenTrader 的 color-with-thickness-select）也走它：给了 onThickness、onLineStyle，面板多出这两节，选了就关。

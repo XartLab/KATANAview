@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 
 // 菜单结构的规矩（#1832，用户 2026-11-13 定，见 decisions.md）：菜单最多两层（一层二级菜单）。二级箭头、位置、悬停延时内建在
-// @katanaview/ui 的下拉菜单与右键菜单里（#1797），调用方不再传。这里扫源码：手写菜单里 DropdownMenuSub / ContextMenuSub 不嵌套；
+// @katana-ui/react 的下拉菜单与右键菜单里（#1797），调用方不再传。这里扫源码：手写菜单里 DropdownMenuSub / ContextMenuSub 不嵌套；
 // 不再有手写的文字 › 箭头；二级菜单的位置不在调用方改。数据驱动的菜单（MenuEntries 的 submenu 项）的层数在各自的单测里按数据断言
 // （chart/context-menu.test.ts），面板目录平铺的结构在 catalog.test.ts。
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url))
-const PRIMITIVES = fileURLToPath(new URL('../packages/ui/src/primitives/', import.meta.url))
+// 包的件源码：从它的主出口（lib/index.js）旁边的 src/ 找（git 依赖装进 node_modules，路径不能写死）。
+const PRIMITIVES = join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), '../src/primitives')
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

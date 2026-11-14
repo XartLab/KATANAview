@@ -1,7 +1,7 @@
 # 字号、字体与间距
 
 三张表：**字号表**（9 档）、**字体角色表**（7 个字体变量各管什么）、**间距刻度**（含左右对齐线）。
-表的权威在 `design/tokens.json`（`type.scale`、`type.families`、`spacing`），经 `scripts/sync-tokens.mjs` 生成到 `packages/ui/src/tokens/tokens.css`；本页是读者版。
+表的权威在 `@katana-ui/tokens` 的 `tokens.json`（`type.scale`、`type.families`、`spacing`；源头在 XartLab/KatanaUI 的 `packages/tokens/src/`），由包里的脚本生成 `tokens.css`；本页是读者版。
 `pnpm lint:structure` 里的 `scripts/check-typography.mjs` 守这三张表：CSS 与组件里写数字字号、字面字体族、不在刻度上的 padding / margin / gap 都不过（规则见文末）。
 
 两个主题共用同一张字号表。Graphite 只在 `src/styles/graphite.css` 里调整「哪里用哪一档、字重与留白放松多少」，不另立字号。

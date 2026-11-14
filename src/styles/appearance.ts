@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
 
-// 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（design/tokens.json 生成的 tokens.css），
+// 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（@katana-ui/tokens 的 tokens.json 生成的 tokens.css），
 // 组件、画布的元素都不重建。画在画布上的面板读不到变量的变化，订阅 useThemeRevision()，变了再读一遍、applyOptions / 重发画法参数。
 // 出处（2026-10-17 读取）：Apple「Adopting Liquid Glass」说「减少透明度」「增强对比」下玻璃要退化
 // https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass ；

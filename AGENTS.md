@@ -22,13 +22,20 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 跟用户说中文。先说结论，再说依据；句子短、具体；只说做了什么、看到什么，不复述过程。
 
+## 组件库已搬出（2026-11-14 用户定）
+
+设计系统（token、组件、文档站）的源头改成独立仓库 **XartLab/KatanaUI**（包名 `@katana-ui/react`、`@katana-ui/tokens`），方案见 XartLab/KatanaUI#2。
+- `packages/ui` 与 `design/tokens.json` 已删：新的组件、token、文档站改动一律去 KatanaUI 做，这里只改应用自己的适配层（`src/ui/`）。
+- 本仓库按 git 提交号依赖 KatanaUI（根目录 `package.json` 的 `@katana-ui/react`、`@katana-ui/tokens`，两条写同一个提交号，升级时一起改）；画布与测试读 token 走 `@katana-ui/tokens/tokens.json` 与 `tokens.css`。
+- 切换之前开着、碰了 `packages/ui` 的 PR：组件库那部分用 `git format-patch --relative=packages/ui` 加 `git am --directory=packages/react` 搬到 KatanaUI，应用那部分留在这边。
+
 ## 产品底线
 
 - 功能以 ATAS 为底账；TradingView / OpenMarket 是功能设计与交互的参照（有哪些功能、交互怎么走），不是必须遵守的样子：
   能做得比它好就用我们的方案（decisions.md 2026-10-26）。怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
 - 外观与手感以组件卡与设计稿为准，不为对齐而照抄：**盯**的模块（面板壳、自选、盘口梯、下单面板、状态栏与命令行、通用表格皮）与 KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）先做；
   还没有卡的**操作**基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）暂时照 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影），有更好的方案就换并记决定（decisions.md 2026-10-26）
-  （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
+  （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `@katana-ui/tokens` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
 - 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），

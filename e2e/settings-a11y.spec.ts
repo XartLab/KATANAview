@@ -15,7 +15,7 @@ const LAYERS = [
 async function openSettings(page: Page, kind: string, layers?: typeof LAYERS) {
   await openPanel(page, { kind, symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true, layers })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await expect(page.locator('.kc-dock')).toBeVisible()
 }
 

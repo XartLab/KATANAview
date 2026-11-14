@@ -52,7 +52,7 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 20 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 21 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
     expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 21])
     // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。

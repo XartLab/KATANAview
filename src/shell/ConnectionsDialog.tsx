@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@katanaview/ui'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Bot, Cable, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import type { ConnectionsPage } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
 import { iconButtonClass } from '../ui/IconButton'
 import { AgentsPane } from './AgentsPane'
+import { PaperAccountsPane } from './PaperAccountsPane'
 import { ConnectionList } from './ConnectionList'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 
@@ -135,6 +136,7 @@ function ConnectionsBody({
           {current === 'connections' && (
             <>
               <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
+              <PaperAccountsPane controller={controller} />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>
           )}

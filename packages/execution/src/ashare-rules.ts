@@ -42,7 +42,7 @@ export function checkAshareOrder(
         message: '现在不是交易时间，不收单：交易日 09:15–11:30、13:00–15:00 才能下',
       },
     )
-  if (order.type !== 'limit')
+  if (order.type !== 'limit' && !context.localOrders)
     return refuse(
       'ashare.type',
       /*i18n*/ {
@@ -90,34 +90,35 @@ export function checkAshareOrder(
             values: { qty: order.qty, min: lot.min, step: lot.step },
           },
     )
-  if (order.price === null)
+  if (order.price === null && order.type === 'limit')
     return refuse('ashare.price', /*i18n*/ { id: 'execution.ashare.needPrice', message: '限价单要写价格' })
-  const price = dec(order.price)
-  if (!isMultiple(price, dec(context.tickSize)))
+  // 市价单、止损单没有价（模拟盘自己撮合才收，localOrders）：价位与涨跌停只判有价的
+  const price = order.price === null ? null : dec(order.price)
+  if (price !== null && !isMultiple(price, dec(context.tickSize)))
     return refuse(
       'ashare.tick',
       /*i18n*/ {
         id: 'execution.ashare.tick',
         message: '价格 {price} 不是最小变动价位 {tick} 的整数倍',
-        values: { price: order.price, tick: context.tickSize },
+        values: { price: order.price ?? '', tick: context.tickSize },
       },
     )
-  if (price.gt(context.limits.up))
+  if (price !== null && price.gt(context.limits.up))
     return refuse(
       'ashare.limitUp',
       /*i18n*/ {
         id: 'execution.ashare.limitUp',
         message: '价格 {price} 高于今天的涨停价 {limit}，会被交易所拒',
-        values: { price: order.price, limit: context.limits.up },
+        values: { price: order.price ?? '', limit: context.limits.up },
       },
     )
-  if (price.lt(context.limits.down))
+  if (price !== null && price.lt(context.limits.down))
     return refuse(
       'ashare.limitDown',
       /*i18n*/ {
         id: 'execution.ashare.limitDown',
         message: '价格 {price} 低于今天的跌停价 {limit}，会被交易所拒',
-        values: { price: order.price, limit: context.limits.down },
+        values: { price: order.price ?? '', limit: context.limits.down },
       },
     )
   if (order.side === 'sell' && context.settlement === 'T+1' && qty.gt(context.sellable))

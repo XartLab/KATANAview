@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 许可证检查（`pnpm lint:license`）。整仓是 AGPL-3.0-only，只有组件库 packages/ui（@katanaview/ui）是 MIT（用户 2026-11-14 定，#1876；决策记录见 docs/decisions.md，包规范见 docs/contributing/packages.md）：
+// 许可证检查（`pnpm lint:license`）。整仓是 AGPL-3.0-only，组件库 packages/ui（@katana-ui/react）曾是仓库里唯一的 MIT 包，现在搬到 XartLab/KatanaUI 了（#2），这里的「按包定许可证」机制留着（PACKAGE_LICENSES 里的 ui 是历史条目，没有对应目录，不起作用；用户 2026-11-14 定 MIT，#1876；决策记录见 docs/decisions.md，包规范见 docs/contributing/packages.md）：
 // 1. 根目录和每个包的 package.json 的 license 字段，是这个包该有的许可证（PACKAGE_LICENSES 里的包 MIT，其余 AGPL-3.0-only）；
 // 2. 每个包目录里有一份 LICENSE（npm 只收包目录里的真实文件，符号链接会被丢掉）：AGPL 的包跟根目录的逐字节相同，MIT 的包是下面的 MIT_TEXT 全文；
 // 3. 每个源码文件（ts、tsx、js、mjs、cjs、css、html、py、sh）开头有一行 SPDX-License-Identifier，写这个文件该有的许可证：
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 export const LICENSE_ID = 'AGPL-3.0-only'
 export const MIT_ID = 'MIT'
 
-// 按包定许可证：这里没有的包都是 LICENSE_ID。@katanaview/ui 要给别的量化项目（包括不是 AGPL 的）和外人用，所以是 MIT（#1876）。
+// 按包定许可证：这里没有的包都是 LICENSE_ID。@katana-ui/react 要给别的量化项目（包括不是 AGPL 的）和外人用，所以是 MIT（#1876）。
 // MIT 的包不许依赖 AGPL 的包：.dependency-cruiser.cjs 的 ui-standalone 守着。
 export const PACKAGE_LICENSES = { ui: MIT_ID }
 const MIT_TEXT = `MIT License
@@ -46,9 +46,6 @@ const CSS_EXTENSIONS = new Set(['.css'])
 const HASH_EXTENSIONS = new Set(['.py', '.sh'])
 const HTML_EXTENSIONS = new Set(['.html'])
 
-// 脚本每次重写的生成文件：头会被冲掉，不要求。
-const GENERATED = new Set(['packages/ui/src/tokens/tokens.css'])
-
 // 从 XartLab/Agentskills 整目录复制来的 Agent 技能：许可证在每个技能目录的 LICENSE 里，文件按哈希核对（.agentskills），不加头。
 const SKILL_COPIES = '.claude/skills/'
 
@@ -59,8 +56,6 @@ export const VENDORED = [
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],
-  // shadcn/ui 起步代码（MIT，Copyright (c) 2023 shadcn），拷进来后归我们改，头仍写原许可证（决策记录 0049）。
-  ['packages/ui/src/primitives/', 'MIT'],
 ]
 
 /** 这个文件头上该写哪个许可证。 */
@@ -151,14 +146,7 @@ function sourceFiles() {
   })
   return output
     .split('\0')
-    .filter(
-      (file) =>
-        file !== '' &&
-        headerFor(file) !== null &&
-        !GENERATED.has(file) &&
-        !file.startsWith(SKILL_COPIES) &&
-        existsSync(file),
-    )
+    .filter((file) => file !== '' && headerFor(file) !== null && !file.startsWith(SKILL_COPIES) && existsSync(file))
 }
 
 export function check(root = '.') {

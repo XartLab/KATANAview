@@ -6,21 +6,8 @@ import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
-import { tokensSyncPlugin } from './scripts/tokens-sync-plugin.ts'
-import { uiGalleryPlugin } from './scripts/ui-gallery-plugin.ts'
 
-const TEST_FILES = [
-  'src/**/*.test.ts',
-  'src/**/*.test.tsx',
-  'packages/*/src/**/*.test.ts',
-  // 组件框架包的件用 react-dom/server 渲染成字符串测结构。
-  'packages/ui/src/**/*.test.tsx',
-  // 设计系统包的生成器（packages/ui/scripts、packages/ui/ds）。
-  'packages/ui/scripts/**/*.test.ts',
-  'packages/ui/ds/**/*.test.ts',
-  'packages/ui/ds/**/*.test.tsx',
-  'scripts/**/*.test.ts',
-]
+const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
   ...[
     'packages/service',
@@ -50,19 +37,15 @@ export default defineConfig({
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
-  // design/tokens.json 改了就重新生成 tokens.css 并热更新（scripts/tokens-sync-plugin.ts），调样式不用重启。
   // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
   plugins: [
     react(),
-    // @katanaview/ui 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
+    // @katana-ui/react 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
     tailwindcss(),
     lingui({ macroTransform: true }),
     messageClassesPlugin(),
     serviceHandoffPlugin(),
-    tokensSyncPlugin(),
-    // @katanaview/ui 的展示页，开发服务器的 /ui-gallery.html；正式构建里没有。
-    uiGalleryPlugin(),
   ],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
@@ -87,8 +70,7 @@ export default defineConfig({
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
   },
-  // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；脚本生成的 tokens.css
-  // （sync-tokens 每次按自己的写法重写）；design/（设计源文件与设计稿存档）；
+  // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；design/（设计源文件与设计稿存档）；
   // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）、
   // .changes/（CHANGELOG 片段与版本节，changie 写、changie 读，格式归它管）。
   // factory/ 是第三方代码（issue-factory，GPL-3.0），保持上游原样，不格式化（#1496）。
@@ -99,13 +81,6 @@ export default defineConfig({
     printWidth: 120,
     ignorePatterns: [
       '**/*.md',
-      'packages/ui/src/tokens/tokens.css',
-      // design/tokens.json 的原样副本（sync-tokens 写），格式化会让它与源不一致
-      'packages/ui/src/tokens/tokens.json',
-      // 设计系统包由 ds-build.mjs 生成，格式归生成器管。
-      'packages/ui/design-system/**',
-      // shadcn 注册表清单由 registry-json.mjs 生成。
-      'packages/ui/registry.json',
       'design/**',
       'public/training/**',
       '.changes/**',
@@ -146,12 +121,6 @@ export default defineConfig({
           'e2e/**',
           'packages/*/e2e/**',
           'packages/*/bench/**',
-          // 组件框架的展示页是开发者看的演示，文案是演示数据（#1838）。
-          'packages/ui/gallery/**',
-          // 设计系统包的预览（ds/render.tsx，读文档站的页数据）同理，是给设计稿看的演示文案。
-          'packages/ui/ds/**',
-          // 设计稿覆盖表的汇总逻辑（docs/coverage-core.ts，#1870）：文档站与脚本共用，字面量是给开发者看的归属与状态名。
-          'packages/ui/docs/**',
           '*.config.ts',
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。

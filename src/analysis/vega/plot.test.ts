@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { openPlot } from './plot'
 import { isSolidRow } from './plot-dots'
 import { plotConfig } from './plot-theme'
 import { tooltipRows } from './plot-tooltip'
+
+const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 
 type Mark = { marktype: string; items: (Record<string, unknown> & { items?: Mark[] })[] }
 
@@ -94,7 +97,7 @@ describe('Plot 的数据流（renderer none，看场景图）', () => {
 })
 
 describe('Plot 的主题（取自 tokens.css 的两套主题）', () => {
-  const css = readFileSync(new URL('../../../packages/ui/src/tokens/tokens.css', import.meta.url), 'utf8')
+  const css = tokensCss
   /** 一套主题的变量：默认主题是 :root，graphite 在 :root[data-theme='graphite'] 里覆盖；var(--x) 引用跟着解析。 */
   function theme(name: 'console' | 'graphite') {
     const vars = new Map<string, string>()

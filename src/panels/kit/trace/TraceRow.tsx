@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover, PopoverContent, PopoverTrigger } from '@katanaview/ui'
+import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import type { CSSProperties } from 'react'

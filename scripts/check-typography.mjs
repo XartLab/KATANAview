@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 排版检查（`pnpm lint:structure`，#372）：字号、字体、间距只许走 design/tokens.json 里的表。
+// 排版检查（`pnpm lint:structure`，#372）：字号、字体、间距只许走 @katana-ui/tokens 的 tokens.json 里的表。
 //   1. 字号：CSS 里不许写数字的 font-size，也不许 font 简写里夹数字字号 / 字面字体族；组件（.tsx）里不许写数字的 fontSize。
 //      要字号就引用档位：font: var(--text-档) var(--font-角色)，只要字号用 font-size: var(--text-档-size)。
 //   2. 字体：CSS 与组件里不许写字面字体族（@font-face 里声明字体文件的那处除外）；var(--font-角色) 必须是 tokens.json 里登记过的角色，
@@ -11,6 +11,7 @@
 // 用法：node scripts/check-typography.mjs
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -135,7 +136,7 @@ export function checkFamilies(families, usages) {
   for (const [name, family] of Object.entries(families)) {
     if (!family.role || !Array.isArray(family.where) || family.where.length === 0)
       problems.push({
-        file: 'design/tokens.json',
+        file: '@katana-ui/tokens/tokens.json',
         text: `font-${name}`,
         hint: '字体角色要写 role（用在哪类文字）和 where（允许出现的文件）',
       })
@@ -163,12 +164,16 @@ export function checkFamilies(families, usages) {
   for (const [name, family] of Object.entries(families)) {
     if (!used.has(name) && !family.reserved)
       problems.push({
-        file: 'design/tokens.json',
+        file: '@katana-ui/tokens/tokens.json',
         text: `font-${name}`,
         hint: '没有任何地方引用：要么删掉，要么标 reserved 写明预留的原因',
       })
     if (used.has(name) && family.reserved)
-      problems.push({ file: 'design/tokens.json', text: `font-${name}`, hint: '已经有地方在用了：去掉 reserved' })
+      problems.push({
+        file: '@katana-ui/tokens/tokens.json',
+        text: `font-${name}`,
+        hint: '已经有地方在用了：去掉 reserved',
+      })
   }
   return problems
 }
@@ -213,7 +218,9 @@ export function applyAllowlist(problems, allowlist) {
 }
 
 export function run(rootDir = root) {
-  const tokens = JSON.parse(readFileSync(join(rootDir, 'design/tokens.json'), 'utf8'))
+  const tokens = JSON.parse(
+    readFileSync(createRequire(join(rootDir, 'package.json')).resolve('@katana-ui/tokens/tokens.json'), 'utf8'),
+  )
   const allowlist = JSON.parse(readFileSync(join(rootDir, 'scripts/typography-allowlist.json'), 'utf8')).allow
   const scale = spacingScale(tokens)
   const rel = (path) => relative(rootDir, path).split(sep).join('/')
