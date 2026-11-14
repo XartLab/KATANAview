@@ -1832,7 +1832,7 @@
 - 用户否决：示波器辉光与扫描线、构成主义斜色块（「过头了」「老旧的感觉」）；暖白底配高明度黄（「太伤眼睛」）。
 - 主会话定的（依据上面几条）：把原则写成可检查的规则与落地次序，见 `design/katana-console/project/precision-instrument.md`；它高于设计稿 README 的「原则」，旧规则里不承担信息职责的（铆钉、面板厚度阴影、读数与末点的辉光、警示条纹、斜切、扫描线）按该页 §9 删或降级。
 
-## 2026-11-14 · 组件的样子照参照图与 TradingView 组件，强调色用 TradingView 蓝（用户定）
+## 2026-11-14 · 组件形态照参照图与 TradingView 组件；配色用现有的，默认深色（用户定）
 
-- 用户定：「按照参考图还有 TradingView 的组件去做」——信息语法照用户给的参照图（工程文档），组件的样子（配色、尺寸、密度、控件形态）照 TradingView 的组件。
-- 主会话定的（依据上一条）：强调色用 TradingView 蓝 `#2962FF`（也是图表包画线工具的默认色），涨 `#089981`、跌 `#F23645`、次级灰 `#787B86` 对齐 TradingView 与图表包已有默认色；深色主题底 `#131722`；橙色不再是强调色。出处与待实测项见 `design/katana-console/project/precision-instrument.md` §6。默认主题深色（盯盘），浅色冷灰给研究与报告——用户没表态，按主会话建议先定，可改。
+- 用户定：「按照参考图还有 TradingView 的组件去做」——信息语法照用户给的参照图（工程文档），组件的形态（控件尺寸、密度、交互形态）参照 TradingView 的组件。
+- 用户定：「TradingView 蓝不要，我们之前配色都搞定了，我们默认是深色」——颜色一律用现有 token（Console / Graphite），强调色仍是 `signal-orange`，不引入 TradingView 色值；默认深色。见 `design/katana-console/project/precision-instrument.md` §6、§7。
