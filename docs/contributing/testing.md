@@ -36,6 +36,8 @@
   打包产物里没有开发服务器的 `/@fs/…` 路径，页面里不能动态引源码：要在页面里用的源码模块，在测试台（`e2e/harness/panel.tsx`）里静态引入、挂到 `window` 上（例：`harnessDomDraw`）。
 - 开发服务器（`E2E_DEV=1`）下，测试台不给浏览器发 source map（一页少传约 40 MB，指标脚本的编译器那一个文件从 123 MB 降到 13.6 MB，#1401）：测试读画布像素和界面，用不到。打包产物本来就没有 source map。
   要在浏览器里调试，起测试前设 `E2E_DEV=1 E2E_SOURCEMAPS=1`。
+- **WebGPU（#1900）**：默认的 Playwright Chromium 拿不到 WebGPU 适配器，分析组件里 ChartGPU 画散点的用例（`e2e/analysis-scatter-gpu.spec.ts`）按适配器有没有跳过，回落到 Vega 的用例照跑。
+  本地要跑 ChartGPU 的那条：`E2E_WEBGPU=1`，改用本机装的 Chrome 并带 `--enable-unsafe-webgpu`。
 - **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
   一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
   把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
