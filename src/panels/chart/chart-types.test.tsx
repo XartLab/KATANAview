@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { CHART_TYPE_GROUPS, CHART_TYPE_HOTKEYS, CHART_TYPES, FOOTPRINT_PRESETS } from './shared'
+import { chartTypeEntries } from './chart-type-menu'
 import { chartSpec } from './spec'
 import { CHART_TYPE_ICONS, chartTypeIcon } from './chart-type-icons'
 
@@ -26,7 +27,8 @@ function fakeCtx(settings: Record<string, string | string[]> = {}) {
 }
 
 const tool = (id: string) => chartSpec.tools!.find((item) => item.id === id)!
-const menuOf = (id: string, ctx: PanelContext) => tool(id).menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
+// 工具条上的图型下拉（Footprint 是它里面的一层子菜单）；⋮ 里的是 tool.menu，下面单独测。
+const menuOf = (_id: string, ctx: PanelContext) => ({ entries: chartTypeEntries(ctx) })
 type Item = Extract<MenuEntry, { type: 'item' }>
 type Submenu = Extract<MenuEntry, { type: 'submenu' }>
 const PRESET = '分时（昨收为基准）'
@@ -42,6 +44,25 @@ describe('图型表', () => {
   it('新增「隐藏」图型；快捷键表里的图型都是真的图型', () => {
     expect(CHART_TYPES).toContainEqual(['hidden', expect.objectContaining({ message: '隐藏' })])
     for (const id of Object.keys(CHART_TYPE_HOTKEYS)) expect(CHART_TYPES.map(([item]) => item)).toContain(id)
+  })
+})
+
+describe('⋮ 里的图表类型', () => {
+  it('本身是二级菜单，里面不再有子菜单：成交量轨迹的几项内联在「足迹图」下面', () => {
+    const entry = tool('chartType').menu!(fakeCtx().ctx) as Extract<MenuEntry, { type: 'submenu' }>
+    expect(entry.type).toBe('submenu')
+    expect(entry.entries.some((item) => item.type === 'submenu')).toBe(false)
+    const labels = entry.entries.map((item) => (item.type === 'separator' ? '——' : item.label))
+    const at = labels.indexOf('足迹图')
+    expect(labels.slice(at, at + 6)).toEqual([
+      '足迹图',
+      '成交量',
+      '成交笔数',
+      'Bid × Ask',
+      'Delta 分布',
+      '成交量与 Delta',
+    ])
+    expect(labels).toContain('足迹图设置…')
   })
 })
 
@@ -225,7 +246,7 @@ describe('工具条上的图型按钮', () => {
   it('收藏与下拉是同一个工具槽：没有单独的收藏工具；放不下时一起进 ⋮，里面是图型子菜单（行带星）', () => {
     expect(chartSpec.tools!.map((item) => item.id)).not.toContain('quickChartTypes')
     const { ctx, actions } = fakeCtx({ chartType: 'candles', favoriteChartTypes: ['line', 'hidden'] })
-    const menu = menuOf('chartType', ctx)
+    const menu = tool('chartType').menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
     expect(menu.label).toBe('图表类型：蜡烛')
     expect(menu.icon).toBeTruthy()
     const row = rows(menu.entries).find((entry) => entry.label === '隐藏')!

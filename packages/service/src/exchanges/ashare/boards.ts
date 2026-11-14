@@ -31,7 +31,7 @@ import {
 } from '@katanaview/market/wire'
 import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
-import { EASTMONEY_TOPIC_URL, closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
+import { EASTMONEY_TOPIC_URL, EM_PUSH_TOKEN, closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
 import { beijingDate } from './periods.ts'
 
 /** 板块列表（stock-sdk core/constants.ts 的 EM_CLIST_URL；它的板块列表用 17.push2 / 79.push2，同一个接口）。 */
@@ -41,8 +41,6 @@ export const EASTMONEY_ULIST_URL = 'https://push2delay.eastmoney.com/api/qt/ulis
 
 /** 东方财富网页里写死的公开令牌（stock-sdk boardCommon.ts 的 ut），不是账户凭据。 */
 const CLIST_TOKEN = 'bd1d9ddb04089700cf9c27f6f7426281'
-/** 涨停池那一组接口的公开令牌（同 pools.ts）。 */
-const TOPIC_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
 const PAGE_SIZE = 100
 const HEADERS = { Referer: 'https://quote.eastmoney.com/' }
 
@@ -256,7 +254,7 @@ export function createBoards(provider: Provider, options: BoardsOptions = {}) {
       if (requested !== undefined && requested < today)
         throw new PoolUnavailableError('source_unsupported', `东方财富的涨跌分布只有当天的，没有 ${requested} 的`)
       const date = tradeDate(today, now())
-      const query = new URLSearchParams({ ut: TOPIC_TOKEN, dpt: 'wz.ztzt' })
+      const query = new URLSearchParams({ ut: EM_PUSH_TOKEN, dpt: 'wz.ztzt' })
       const fenbu = await get(
         `${topicUrl}/getTopicZDFenBu?${query.toString()}`,
         (payload) => parseFenbu(date, payload),

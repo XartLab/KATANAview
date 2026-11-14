@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './journeys/app'
+import { menuSettled } from './menu-settled'
+import { waitFrames } from './settle'
 
 // 问 Agent（#786）：图表、交易表、日志的右键与 Ctrl+I 把选中的东西写成一段话放进 Agent 对话的输入框，不自动发送。
 // 走完整界面（根目录的开发服务器），接开发版里的模拟 Agent；断言用户看到的：对话面板、输入框里的字、有没有发出去、焦点和光标在哪。
@@ -27,7 +29,7 @@ async function askFromChart(page: Page) {
   await page.mouse.move(x, y)
   await page.mouse.move(x + 2, y)
   await page.mouse.click(x + 2, y, { button: 'right' })
-  await expect(chartMenu(page)).toBeVisible()
+  await menuSettled(chartMenu(page))
   await chartMenu(page).getByRole('menuitem', { name: '问 Agent' }).click()
 }
 
@@ -41,20 +43,12 @@ async function connectSimAgent(page: Page) {
   await expect(connections(page)).toHaveCount(0)
 }
 
-/** 菜单的淡入升起动画放完再拍：不透明、动画都结束了。 */
-const settled = (menu: Locator) =>
-  menu.evaluate(async (element) => {
-    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})))
-    if (getComputedStyle(element).opacity !== '1') throw new Error('菜单还不是不透明的')
-  })
-
 /** 时区尾巴：本地时区在 UTC 时写「UTC」，别处写「UTC+8」。 */
 const ZONE = String.raw`UTC(?:[+-]\d{1,2}(?::\d{2})?)?`
 
 async function addPanel(page: Page, group: string, name: string) {
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: new RegExp(`^${group}`) }).hover()
   await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
@@ -111,7 +105,7 @@ test.describe('图表', () => {
     let before = await legendNow()
     await expect
       .poll(async () => {
-        await page.waitForTimeout(100)
+        await waitFrames(page, 6)
         const now = await legendNow()
         const same = now.join('|') === before.join('|')
         before = now
@@ -121,7 +115,7 @@ test.describe('图表', () => {
     const [open, high, low, close] = before
     await page.mouse.click(x + 2, y, { button: 'right' })
     await expect(chartMenu(page)).toBeVisible()
-    await settled(chartMenu(page))
+    await menuSettled(chartMenu(page))
     await testInfo.attach('图表右键菜单里的问 Agent', {
       body: await page.screenshot(),
       contentType: 'image/png',
@@ -364,7 +358,7 @@ test.describe('日志', () => {
     const message = (await row.getByRole('cell').nth(2).innerText()).replace(/^[^：]*：\s*/, '').trim()
     await row.click({ button: 'right' })
     await expect(page.getByRole('menu', { name: '日志菜单' })).toBeVisible()
-    await settled(page.getByRole('menu', { name: '日志菜单' }))
+    await menuSettled(page.getByRole('menu', { name: '日志菜单' }))
     await testInfo.attach('日志右键菜单里的问 Agent', { body: await page.screenshot(), contentType: 'image/png' })
     await page.getByRole('menu', { name: '日志菜单' }).getByRole('menuitem', { name: '问 Agent' }).click()
     const input = chatInput(page)

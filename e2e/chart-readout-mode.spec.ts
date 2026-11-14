@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { a11yProblems } from './a11y'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
+import { waitFrames } from './settle'
 
 // 图表的键盘读数模式（#474 第 4 步）：绘图区聚焦后 Enter 进入，←/→ 十字线逐根走，Home / End / PageUp / PageDown 跳，Esc 退出。
 // 读出在专用的视觉隐藏 role=status 区域里，只在用户按键后写。测试台里模拟行情，时间固定在 03:03:30 UTC（M5，最新一根走了几分钟，
@@ -189,7 +190,7 @@ test('读出区只在按键后变：行情一直推，文字一个字也不动',
   const stop = Date.now() + 2700
   for (let at = FIXED_TIME + 210_000; Date.now() < stop; at += 400) {
     await setTime(page, at)
-    await page.waitForTimeout(100)
+    await waitFrames(page, 6)
   }
   expect(await watching).toBe(0)
   await expect(status(page)).toContainText(`收 ${text}`)

@@ -61,6 +61,7 @@ test('chart-ashare-after-close', async ({ page }) => {
   await expect.poll(async () => (await barTimes(page)).at(-1), { timeout: 10_000 }).toBe(sh('14:59'))
   // 收盘后再走一阵，也没有新柱。
   await setTime(page, sh('18:00'))
+  // browser-practice-allow fixed-wait: 证明收盘后再走两个小时、1.5 秒内也没有新柱（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(1500)
   expect((await barTimes(page)).at(-1)).toBe(sh('14:59'))
 })

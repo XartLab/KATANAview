@@ -23,6 +23,12 @@ msgstr "{0} 个策略"
 msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 
+#. placeholder {0}: run.stepCount
+#. placeholder {1}: run.tokens
+#: src/panels/run-center/TaskRuns.tsx
+msgid "{0} 步 / {1} token"
+msgstr "{0} 步 / {1} token"
+
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 的参数"
@@ -50,6 +56,18 @@ msgstr "{name} {id} 没成功：{message}"
 msgid "{name}实例"
 msgstr "{name}实例"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "cron 表达式"
+msgstr "cron 表达式"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "cron 表达式（分 时 日 月 周）"
+msgstr "cron 表达式（分 时 日 月 周）"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "上限（必填，超过就停并写明原因）"
+msgstr "上限（必填，超过就停并写明原因）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "下单前拦：超额的单进不了网关"
 msgstr "下单前拦：超额的单进不了网关"
@@ -71,6 +89,10 @@ msgstr "不能小于 {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
 msgstr "买"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "事件"
+msgstr "事件"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
@@ -105,10 +127,38 @@ msgstr "代码：<0>{0}</0>"
 msgid "价格"
 msgstr "价格"
 
+#: src/panels/run-center/TaskRuns.tsx
+msgid "任务"
+msgstr "任务"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "任务名称"
+msgstr "任务名称"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "任务提示词"
+msgstr "任务提示词"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "任务用的模型"
+msgstr "任务用的模型"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "任务运行"
+msgstr "任务运行"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "你停下了这次运行"
+msgstr "你停下了这次运行"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "例：核对仓位"
 msgstr "例：核对仓位"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "保存"
+msgstr "保存"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "保存参数"
@@ -124,8 +174,14 @@ msgstr "保证金"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/TaskRuns.tsx
 msgid "停止"
 msgstr "停止"
+
+#. placeholder {0}: run.taskName
+#: src/panels/run-center/TaskRuns.tsx
+msgid "停止 {0}"
+msgstr "停止 {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止原因"
@@ -148,6 +204,21 @@ msgstr "其他"
 msgid "最低"
 msgstr "最低"
 
+#. placeholder {0}: task.caps.maxSteps
+#. placeholder {1}: task.caps.maxTokens
+#. placeholder {2}: task.caps.maxDurationSec
+#: src/panels/run-center/TaskRuns.tsx
+msgid "最多 {0} 步 / {1} token / {2} 秒"
+msgstr "最多 {0} 步 / {1} token / {2} 秒"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最多几步（工具调用）"
+msgstr "最多几步（工具调用）"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最多多少 token"
+msgstr "最多多少 token"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "最大仓位"
 msgstr "最大仓位"
@@ -160,6 +231,10 @@ msgstr "最近 {0} 条"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "最近下单 {lastText}"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最长几秒"
+msgstr "最长几秒"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
@@ -183,8 +258,23 @@ msgid "出处：{0}"
 msgstr "出处：{0}"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/RunLog.tsx
+#: src/panels/run-center/task-runs-model.ts
 msgid "出错"
 msgstr "出错"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "出错：{said}"
+msgstr "出错：{said}"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "删除"
+msgstr "删除"
+
+#. placeholder {0}: task.name
+#: src/panels/run-center/TaskRuns.tsx
+msgid "删除 {0}"
+msgstr "删除 {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
@@ -214,6 +304,7 @@ msgid "原因（可不填）"
 msgstr "原因（可不填）"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RunLog.tsx
 msgid "参数"
 msgstr "参数"
 
@@ -230,6 +321,7 @@ msgstr "参数已保存"
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/TaskForm.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -245,9 +337,21 @@ msgstr "只减仓"
 msgid "叫引擎节点停下"
 msgstr "叫引擎节点停下"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "可以用写工具（只进待确认，人不点不生效）"
+msgstr "可以用写工具（只进待确认，人不点不生效）"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "可用"
 msgstr "可用"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "可用写工具（只进待确认）"
+msgstr "可用写工具（只进待确认）"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "名称"
+msgstr "名称"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
@@ -262,6 +366,10 @@ msgstr "品种"
 msgid "回撤线"
 msgstr "回撤线"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "回补完成后"
+msgstr "回补完成后"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
 msgstr "场所"
@@ -269,6 +377,24 @@ msgstr "场所"
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "多"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "失败"
+msgstr "失败"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "完成"
+msgstr "完成"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时"
+msgstr "定时"
+
+#. placeholder {0}: trigger.cron
+#. placeholder {1}: trigger.timezone ? `（${trigger.timezone}）` : ''
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时 {0}{1}"
+msgstr "定时 {0}{1}"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
@@ -313,11 +439,16 @@ msgstr "对实例 {id} 发出{name}"
 msgid "就绪"
 msgstr "就绪"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "工具"
+msgstr "工具"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "已了结"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/task-runs-model.ts
 msgid "已停"
 msgstr "已停"
 
@@ -356,6 +487,10 @@ msgstr "平仓"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "开仓均价"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "开服务后补跑一次"
+msgstr "开服务后补跑一次"
 
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
@@ -411,6 +546,14 @@ msgstr "恢复"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "成功"
+msgstr "成功"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "手动"
+msgstr "手动"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "手续费"
@@ -431,6 +574,10 @@ msgstr "挂单"
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "提示词"
+msgstr "提示词"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
 msgstr "撤回放宽申请"
@@ -439,9 +586,26 @@ msgstr "撤回放宽申请"
 msgid "操作"
 msgstr "操作"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "收盘后（工作日 15:05 上海）"
+msgstr "收盘后（工作日 15:05 上海）"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "收紧限额"
 msgstr "收紧限额"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "改"
+msgstr "改"
+
+#. placeholder {0}: task.name
+#: src/panels/run-center/TaskRuns.tsx
+msgid "改 {0}"
+msgstr "改 {0}"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "改任务"
+msgstr "改任务"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "改参数"
@@ -489,12 +653,30 @@ msgstr "放宽额度"
 msgid "数量"
 msgstr "数量"
 
+#: src/panels/run-center/TaskForm.tsx
+#: src/panels/run-center/TaskRuns.tsx
+msgid "新建任务"
+msgstr "新建任务"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "方向"
 
+#: src/panels/run-center/TaskRuns.tsx
+msgid "无人值守任务"
+msgstr "无人值守任务"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
+msgstr "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "时区"
+msgstr "时区"
+
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/RunLog.tsx
 msgid "时间"
 msgstr "时间"
 
@@ -505,6 +687,23 @@ msgstr "暂停"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "暂停后才能改"
 msgstr "暂停后才能改"
+
+#. placeholder {0}: result.field ?? result.status
+#: src/panels/run-center/TaskForm.tsx
+msgid "服务不收这个任务（{0}）"
+msgstr "服务不收这个任务（{0}）"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "服务没开、错过了一次"
+msgstr "服务没开、错过了一次"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "服务环境变量里的模型"
+msgstr "服务环境变量里的模型"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "服务重启时被打断"
+msgstr "服务重启时被打断"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "未设额度"
@@ -521,6 +720,10 @@ msgstr "本机服务没有配外部引擎"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "来源"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "模型"
+msgstr "模型"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "模拟"
@@ -560,6 +763,10 @@ msgstr "正在停…"
 msgid "正在启动"
 msgstr "正在启动"
 
+#: src/panels/run-center/TaskRuns.tsx
+msgid "正在读任务"
+msgstr "正在读任务"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "没有仓位"
@@ -568,6 +775,14 @@ msgstr "没有仓位"
 msgid "没有余额"
 msgstr "没有余额"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "没有可用的模型"
+msgstr "没有可用的模型"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "没有可用的模型：{said}"
+msgstr "没有可用的模型：{said}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
@@ -575,6 +790,14 @@ msgstr "没有引擎的数据"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "没有连上本机服务：无人值守任务跑在本机服务里"
+msgstr "没有连上本机服务：无人值守任务跑在本机服务里"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
@@ -649,6 +872,14 @@ msgstr "策略错误"
 msgid "类型"
 msgstr "类型"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "结果"
+msgstr "结果"
+
+#: src/panels/run-center/RunLog.tsx
+msgid "耗时"
+msgstr "耗时"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
@@ -689,9 +920,22 @@ msgstr "解除停止"
 msgid "触发价"
 msgstr "触发价"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "触发方式"
+msgstr "触发方式"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "记录"
+msgstr "记录"
+
+#. placeholder {0}: run.taskName
+#: src/panels/run-center/TaskRuns.tsx
+msgid "记录 {0}"
+msgstr "记录 {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
@@ -710,17 +954,51 @@ msgstr "账户 {account}（{mode}）：恢复后策略会按规则重新下单�
 msgid "账户限制"
 msgstr "账户限制"
 
+#. placeholder {0}: run.caps.maxTokens
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过 token 上限（{0}），已停下"
+msgstr "超过 token 上限（{0}），已停下"
+
+#. placeholder {0}: run.caps.maxDurationSec
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
+msgstr "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
+
+#. placeholder {0}: run.caps.maxSteps
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过步数上限（{0} 步），已停下"
+msgstr "超过步数上限（{0} 步），已停下"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "跳过"
+msgstr "跳过"
+
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/TaskRuns.tsx
 msgid "运行"
 msgstr "运行"
 
+#. placeholder {0}: task.name
+#: src/panels/run-center/TaskRuns.tsx
+msgid "运行 {0}"
+msgstr "运行 {0}"
+
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/task-runs-model.ts
 msgid "运行中"
 msgstr "运行中"
 
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "运行中心"
+
+#: src/panels/run-center/RunLog.tsx
+msgid "运行记录"
+msgstr "运行记录"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
@@ -730,6 +1008,14 @@ msgstr "还没有干预"
 msgid "还没有成交"
 msgstr "还没有成交"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "这一轮 token"
+msgstr "这一轮 token"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "这一项还没填对"
+msgstr "这一项还没填对"
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
 msgstr "这个实例对应的策略库条目没有参数说明，改不了参数。"
@@ -738,6 +1024,10 @@ msgstr "这个实例对应的策略库条目没有参数说明，改不了参数
 msgid "这个策略没有这项参数"
 msgstr "这个策略没有这项参数"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "这次运行没有调用工具"
+msgstr "这次运行没有调用工具"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "退役"
@@ -745,6 +1035,20 @@ msgstr "退役"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
 msgstr "重试"
+
+#: src/panels/run-center/task-runs-model.ts
+#: src/panels/run-center/TaskRuns.tsx
+msgid "重跑"
+msgstr "重跑"
+
+#. placeholder {0}: run.taskName
+#: src/panels/run-center/TaskRuns.tsx
+msgid "重跑 {0}"
+msgstr "重跑 {0}"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "错过了怎么办"
+msgstr "错过了怎么办"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

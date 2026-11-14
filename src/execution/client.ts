@@ -14,6 +14,7 @@ import {
   type OrderRequestInput,
   type PendingExecution,
   type RejectCode,
+  type PaperAccountInput,
   type ReplayAccountInput,
   type RiskActionInput,
   type RiskProbeResult as WireRiskProbeResult,
@@ -56,7 +57,9 @@ export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
 export type OrderRequest = OrderRequestInput
-export type { PendingExecution, ReplayAccountInput }
+/** 有效期（网关校验账户的场所支不支持）。 */
+export type Tif = NonNullable<OrderRequestInput['tif']>
+export type { PaperAccountInput, PendingExecution, ReplayAccountInput }
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
@@ -451,6 +454,14 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         }
       })
 
+  /** 账户在服务里对应的场所；找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
+  const venueOf = (account: Account) => {
+    const qmt = account.external?.provider === 'qmt'
+    return store.state.venues.find(
+      (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
+    )
+  }
+
   return {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
@@ -484,6 +495,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
+    /** 开模拟盘账户（#1108）。 */
+    openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
+    /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
+    resetPaperAccount: (account: string) => command('account.paper.reset', { account }),
     resumeReplayAccount: (account: string) => command('account.replay.resume', { account }),
     finishReplayAccount: (account: string) => command('account.replay.finish', { account }),
     deleteReplayRecord: (account: string) => command('account.replay.delete', { account }),
@@ -517,17 +532,15 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     tradable: (account: Account): boolean => {
       if (account.archivedAt !== null) return false
       if (account.source === 'replay') return store.state.replayAccount === account.id
+      // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
+      if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')
       if (account.external === null || account.external.provider === 'replay') return false
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },
     /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
-    canAmend: (account: Account): boolean => {
-      const qmt = account.external?.provider === 'qmt'
-      const venue = store.state.venues.find(
-        (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
-      )
-      return venue?.amend ?? false
-    },
+    canAmend: (account: Account): boolean => venueOf(account)?.amend ?? false,
+    /** 这个账户下单能选的有效期（网关报的场所能力，#1046，面板不写死列表）；没有场所只有 GTC。 */
+    tifsOf: (account: Account): readonly Tif[] => venueOf(account)?.tifs ?? ['GTC'],
     /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
     isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */

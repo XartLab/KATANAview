@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useRef, useState } from 'react'
+import { use, useEffect, useMemo, useRef, useState } from 'react'
 import { useThemeRevision } from '../../styles/appearance'
+import { scatterPlan, vegaRowsProblem } from '../gpu/scatter-plan'
+import { webGpuAvailable } from '../gpu/webgpu'
 import type { Row } from '../tables'
 import { canvasDots } from '../vega/plot-dots'
 import { openPlot, type PlotHandle } from '../vega/plot'
@@ -9,12 +11,15 @@ import { plotConfig, readTokens } from '../vega/plot-theme'
 import { createTooltip } from '../vega/plot-tooltip'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
+import { ScatterGpuView } from './ScatterGpuView'
 
 // 图形语法视图（决策记录 0039）：一份 Vega-Lite 规格画在 canvas 上，数据来自平台函数（tables，规格里 data.name → 行）。
 // - 数据没到：占位；取不到：照原样写原因，不画空图（决策记录 0005）；换参数时新数据还没到，先留着旧图，不闪。
 // - 主题：颜色读 CSS 变量，换主题（useThemeRevision）重建图。
 // - 数据与参数变了只往同一个 View 里推变更，不重建；规格变了才重建。
 // - 宽度跟面板（ResizeObserver）。
+// - 单层散点（gpu/scatter-plan.ts 认得的那一类）在 WebGPU 可用时改用 ChartGPU 画（#1900）；`navigator.gpu` 不在、拿不到适配器、
+//   建图失败都回落到 Vega，不报错、不加界面文案。别的规格一律走 Vega，不探测 WebGPU。
 // 这个文件连同 vega 一起按需加载（katana-catalog 里 lazy），不进首屏。
 
 export type PlotState =
@@ -53,7 +58,33 @@ export function PlotView({
         </span>
       </figure>
     )
-  return <PlotCanvas spec={spec} tables={shown.tables} params={params} label={label || t`图表`} />
+  return <PlotChoice spec={spec} tables={shown.tables} params={params} label={label || t`图表`} />
+}
+
+function PlotChoice(props: {
+  spec: Record<string, unknown>
+  tables: Readonly<Record<string, readonly Row[]>>
+  params: Readonly<Record<string, unknown>>
+  label: string
+}) {
+  const specJson = JSON.stringify(props.spec)
+  const plan = useMemo(() => scatterPlan(JSON.parse(specJson) as Record<string, unknown>), [specJson])
+  // 探测一次就缓存；只有认得的散点才探测（Suspense 在 katana-catalog 里）。
+  const gpu = plan ? use(webGpuAvailable()) : false
+  const [failed, setFailed] = useState(false)
+  const rows = plan ? props.tables[plan.table] : undefined
+  if (plan && gpu && !failed && rows)
+    return <ScatterGpuView plan={plan} rows={rows} label={props.label} onFail={() => setFailed(true)} />
+  const tooMany = plan && failed ? vegaRowsProblem(rows) : null
+  if (tooMany)
+    return (
+      <figure className="kc-an-chart">
+        <span className="kc-an-chart-empty kc-an-plot-empty" role="img" aria-label={props.label}>
+          <ReasonText reason={tooMany.unavailable} />
+        </span>
+      </figure>
+    )
+  return <PlotCanvas {...props} />
 }
 
 function PlotCanvas({

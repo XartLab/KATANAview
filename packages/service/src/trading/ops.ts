@@ -59,6 +59,7 @@ import {
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
+import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
@@ -71,6 +72,8 @@ export type TradingOptions = {
   path: string
   /** 允许做回放交易的数据源号（开发入口是 sim，正式入口现在是空）。 */
   replayVenues: readonly string[]
+  /** 模拟盘取实时行情的数据源（#1108），顺序有用：同一个交易所代码先找到谁用谁（开发入口模拟行情在前）；不给用 replayVenues。 */
+  paperVenues?: readonly string[]
   /** 包一层场所（测试里换成间谍）；产品入口不传。 */
   decorateVenue?: (venue: Venue) => Venue
   /** 交易所场所的装配口（OKX，#407）：交给网关，由网关造、只有网关调。 */
@@ -233,6 +236,7 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
+      paper: createPaper(scope, options.paperVenues ?? options.replayVenues, (instrument) => specs.has(instrument)),
       // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
       specFor: (instrument) => specs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
@@ -615,6 +619,8 @@ export function createTrading(options: TradingOptions): Trading {
       p.change.kind === 'leverage'
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
+    'account.paper.open': (p) => gate().openPaperAccount(p.input),
+    'account.paper.reset': (p) => gate().resetPaperAccount(p.account),
     'account.replay.open': (p) => gate().openReplayAccount(p.input),
     'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
     'account.replay.finish': (p) => gate().finishReplayAccount(p.account),

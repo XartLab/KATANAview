@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { frames, matches, near, remember, scan } from './chart-pixels'
 import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
+import { waitFrames } from './settle'
 
 // 图上的回放交易（#253）：回放跟着这张图走、开一个回放账户后，图上画委托线与持仓线（标签条、✕）、成交箭头；拖线改价、
 // 点 ✕ 撤单、从持仓线拖出止盈、右键平仓、左上角买卖条与「+」菜单下单，都经 Execution Gateway，断言落在台账与图上用户看到的东西
@@ -225,7 +226,7 @@ test.describe('图上的回放交易', () => {
       .poll(
         async () => {
           await remember(page, 'with-markers')
-          await page.waitForTimeout(150)
+          await waitFrames(page, 9)
           return matches(page, 'with-markers', [0])
         },
         { message: '画布先要静下来（价格轴的范围在缓动）' },
@@ -459,7 +460,7 @@ test.describe('图上的回放交易', () => {
       const rows = await readLegend()
       expect(rows['收']).toMatch(/^[\d,]+\.\d+$/)
       expect(rows['涨跌']).toMatch(/^[+\-−]?[\d,]+(\.\d+)?\([+\-−]?[\d.]+%\)$/)
-      await page.waitForTimeout(40)
+      await waitFrames(page, 2)
     }
     // 只读：线上点不出 ✕ 和 ⇅，拖不动
     const y = await yOf(page, entry)

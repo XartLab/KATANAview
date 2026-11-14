@@ -20,6 +20,10 @@ const UNITS: readonly (readonly [string, Text])[] = [
   ['usd', '$'],
   ['base', msg`币`],
 ]
+const DEPTHS: readonly (readonly [string, Text])[] = [
+  ['single', msg`单档`],
+  ['cumulative', msg`累计`],
+]
 const THEMES = [
   ['ocean', 'Ocean'],
   ['katana', 'KATANA'],
@@ -37,6 +41,18 @@ const fields: FieldSpec[] = [
       ['usd', msg`美元`],
     ],
     tip: msg({ message: '数量按币，或按价位折成美元', context: 'tooltip' }),
+  },
+  {
+    key: 'depth',
+    label: msg`买卖单深度`,
+    tab: 'display',
+    type: 'enum',
+    default: 'single',
+    options: DEPTHS,
+    tip: msg({
+      message: '单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'grouping',
@@ -268,6 +284,7 @@ const tools: ToolSpec[] = [
     }),
   },
   segmentTool('units', msg`单位`, UNITS, { usd: msg`美元` }),
+  segmentTool('depth', msg`买卖单深度`, DEPTHS),
   {
     id: 'grouping',
     label: msg`价位合并`,
@@ -307,7 +324,7 @@ const tools: ToolSpec[] = [
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 

@@ -48,6 +48,7 @@ export const SOURCE_NAMES: Readonly<Record<AccountSource, Message>> = {
   import: /*i18n*/ { id: 'ledger.source.import', message: '导入' },
   sim: /*i18n*/ { id: 'ledger.source.sim', message: '模拟' },
   replay: /*i18n*/ { id: 'ledger.source.replay', message: '回放' },
+  paper: /*i18n*/ { id: 'ledger.source.paper', message: '模拟盘' },
   live: /*i18n*/ { id: 'ledger.source.live', message: '实盘' },
 }
 export const isSource = (value: unknown): value is AccountSource => ACCOUNT_SOURCES.includes(value as AccountSource)

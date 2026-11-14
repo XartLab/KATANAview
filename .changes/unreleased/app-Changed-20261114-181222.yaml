@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Large scatter plots in Analysis.** When the browser supports WebGPU, a scatter chart can now draw up to 1,000,000 rows (previously 50,000). Without WebGPU, or for other chart types, the 50,000-row limit and its message stay.'
+time: 2026-11-14T18:12:22.0773637+08:00

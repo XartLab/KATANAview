@@ -127,6 +127,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         symbol,
         {
           ...options,
+          badge: accounts.find((item) => item.id === scope.accountId)?.source === 'paper' ? t`模拟` : undefined,
           // 止盈止损线上写成交在那个价上的盈亏
           project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
           draft: liveDraft !== null,
@@ -141,6 +142,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
             look,
+            badge: accounts.find((item) => item.id === row.accountId)?.source === 'paper' ? t`模拟` : undefined,
           })
           return line ? [line] : []
         }),

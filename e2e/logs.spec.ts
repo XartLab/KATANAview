@@ -236,6 +236,7 @@ test('logs-worker-error', async ({ page }) => {
   await expect(rows(page).first().locator('.kc-logs-source')).toHaveText('画图 Worker')
   await expect(rows(page).first().locator('.kc-logs-message')).toContainText('错误：未捕获的异常：画图 Worker 测试错')
   // 只记一遍：Worker 里取消了这个错，它不会再冒到主线程的 Worker 对象上。
+  // browser-practice-allow fixed-wait: 证明 Worker 的错只记一遍、之后不会再冒一条（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   await expect(rows(page)).toHaveCount(1)
 })

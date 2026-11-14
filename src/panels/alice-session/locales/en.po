@@ -295,6 +295,10 @@ msgstr "Message to Agent"
 msgid "脚本"
 msgstr "Script"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "自带助手"
+msgstr ""
+
 #: src/panels/alice-session/ChatThread.tsx
 msgid "认不出的记录"
 msgstr "Unrecognized record"

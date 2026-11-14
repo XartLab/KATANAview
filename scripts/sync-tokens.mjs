@@ -3,15 +3,15 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
-// design/tokens.json + src/styles/motion.tokens.json → src/styles/tokens.css
+// design/tokens.json + packages/ui/src/tokens/motion.tokens.json → packages/ui/src/tokens/tokens.css（@katanaview/ui 的 token 层，应用从包里引）
 // token 名与组件卡、原型（prototypes/chart-engine/tokens.css）完全一致，卡里的 CSS 可以原样搬进来。
 // 主题：:root 是 Console（默认）；其余已实装的主题各出一块 :root[data-theme='…']，只写与 Console 不同的值（引用型 token 随被引用的值走，不用重写）。
 // 有 reduced 的 token（玻璃）在「减少透明度」时另出一块 :root[data-theme='…'][data-transparency='reduced']。Paper 这一版没有实装，不出。
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tokens = JSON.parse(readFileSync(resolve(root, 'design/tokens.json'), 'utf8'))
-const motion = JSON.parse(readFileSync(resolve(root, 'src/styles/motion.tokens.json'), 'utf8'))
-const target = resolve(root, 'src/styles/tokens.css')
+const motion = JSON.parse(readFileSync(resolve(root, 'packages/ui/src/tokens/motion.tokens.json'), 'utf8'))
+const target = resolve(root, 'packages/ui/src/tokens/tokens.css')
 
 const cssValue = (value) => String(value).replace(/\{([^}]+)\}/g, (_, name) => `var(--${name})`)
 
@@ -108,7 +108,7 @@ for (const theme of THEMES) {
 blocks.push(`:root[data-updown='cn'] {\n${updown.console.join('\n')}\n}`)
 for (const theme of THEMES)
   blocks.push(`:root[data-theme='${theme}'][data-updown='cn'] {\n${updown[theme].join('\n')}\n}`)
-const generated = `/* Generated from design/tokens.json + src/styles/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */\n${blocks.join('\n')}\n`
+const generated = `/* Generated from design/tokens.json + packages/ui/src/tokens/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */\n${blocks.join('\n')}\n`
 let current = ''
 try {
   current = readFileSync(target, 'utf8')
@@ -116,3 +116,15 @@ try {
   /* first run */
 }
 if (current !== generated) writeFileSync(target, generated)
+
+// design/tokens.json 原样拷一份进包：packages/ui 单独成仓库（镜像 KatanaUI）后没有 design/，包里的脚本与测试只读这份副本（#1881）。
+// 副本与源不一致 pnpm lint:ds 会红。
+const copy = resolve(root, 'packages/ui/src/tokens/tokens.json')
+const source = readFileSync(resolve(root, 'design/tokens.json'), 'utf8')
+let currentCopy = ''
+try {
+  currentCopy = readFileSync(copy, 'utf8')
+} catch {
+  /* first run */
+}
+if (currentCopy !== source) writeFileSync(copy, source)

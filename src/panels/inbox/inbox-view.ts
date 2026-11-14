@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import type { ChatSession } from '../../connections/chat-backend'
+import { SOURCE_ALERTS, SOURCE_OPENALICE, SOURCE_SERVICE, SOURCE_TASKS, type InboxEntry } from '../../connections/inbox'
+import { reportTitle } from '../../connections/inbox-alice'
+import type { AgentId } from '../../connections/agents'
+
+// 收件箱格子里不碰 React 的事：来源的名字、列表上写的标题、「回到会话」回哪个会话、翻页的合并。
+
+/** 来源的名字：内置的有中文名，别的（以后接的来源）直接写它的 id。 */
+export function sourceLabel(source: string): string {
+  switch (source) {
+    case SOURCE_OPENALICE:
+      return 'OpenAlice'
+    case SOURCE_SERVICE:
+      return t`本机服务`
+    case SOURCE_ALERTS:
+      return t`价格告警`
+    case SOURCE_TASKS:
+      return t`无人值守任务`
+    default:
+      return source
+  }
+}
+
+/** 列表上的标题：条目自己的标题，没有就取正文第一行；都没有是空串。 */
+export const entryTitle = (entry: InboxEntry): string => entry.title ?? reportTitle(entry.body)
+
+/**
+ * 「回到会话」回哪个会话：有人看着的会话（interactive）带会话 id 与它所在的工作区；OpenAlice 的会话只在连着 OpenAlice（或模拟）时回得去。
+ * 无人值守的运行（headless）与手动放的（manual）没有会话可回，是 null。
+ */
+export function jumpSession(entry: InboxEntry, connected: AgentId | null): ChatSession | null {
+  const { kind, sessionId, workspaceId } = entry.origin
+  if (kind !== 'interactive' || !sessionId || !workspaceId || connected === null) return null
+  if (entry.source === SOURCE_OPENALICE && connected === 'builtin') return null
+  return { wsId: workspaceId, sessionId }
+}
+
+/** 第一页（每次拉新的）接上已经往旧翻出来的那几页，同一条只留一份。 */
+export function mergePages(first: readonly InboxEntry[], older: readonly InboxEntry[]): InboxEntry[] {
+  const seen = new Set(first.map((entry) => entry.id))
+  return [...first, ...older.filter((entry) => !seen.has(entry.id))]
+}

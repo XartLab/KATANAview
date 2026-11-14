@@ -137,7 +137,6 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
   await page.getByRole('button', { name: /^BTCUSDT OKX 永续/ }).click()
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: /^终端/ }).hover()
   await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await expect(ticket).toContainText('OKX 模拟盘')
@@ -152,10 +151,13 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
       .click()
   }
 
-  // 3. 限价买入 0.03，价格 50,000（远离 60,010 的市价）：下单面板回话、订单表出现这张挂单
+  // 3. 限价买入 3 张（一张 0.01 BTC，即 0.03），价格 50,000（远离 60,010 的市价）：下单面板回话、订单表出现这张挂单；
+  //    交易所收到的是 3 张，不是 300 张（#1757 审查：「张」要乘面值才是请求里的基础币数量）
   await ticket.getByRole('button', { name: '限价', exact: true }).click()
   await ticket.getByLabel('限价', { exact: true }).fill('50000')
-  await ticket.getByLabel('数量', { exact: true }).fill('0.03')
+  await ticket.getByRole('combobox', { name: '数量单位' }).click()
+  await page.getByRole('option', { name: '张', exact: true }).click()
+  await ticket.getByLabel('数量', { exact: true }).fill('3')
   await submit(/^买入 BTCUSDT\.P/)
   await expect(ticket).toContainText('已提交：买 0.03', { timeout: 20_000 })
   await page.getByRole('tab', { name: /^订单/ }).click()
@@ -171,7 +173,7 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
 
   // 5. 市价买入 0.02 带止损 58,000：仓位表有 0.02；订单表有止损子单
   await ticket.getByRole('button', { name: '市价', exact: true }).click()
-  await ticket.getByLabel('数量', { exact: true }).fill('0.02')
+  await ticket.getByLabel('数量', { exact: true }).fill('2')
   await ticket.getByRole('switch', { name: '设止损' }).click()
   await ticket.getByLabel('止损', { exact: true }).fill('58000')
   await submit(/^买入 BTCUSDT\.P/)
@@ -221,6 +223,7 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
   await expect(row2.getByRole('img', { name: '能否下单：可以下单', exact: true })).toBeVisible({ timeout: 20_000 })
   await again.keyboard.press('Escape')
   await again.getByRole('tab', { name: /^订单/ }).click()
+  // browser-practice-allow fixed-wait: 证明切到订单页 3 秒内列表不变（负向断言，要覆盖账户通道的一轮同步），没有「没发生」的状态可等
   await again.waitForTimeout(3000)
   expect(await rowsOf(again.getByRole('region', { name: /^订单/ }))).toEqual(before)
   await again.getByRole('tab', { name: /^仓位/ }).click()

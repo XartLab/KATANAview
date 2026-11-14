@@ -2,9 +2,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 图上右键菜单（#224）：结构照 TradingView，ATAS 有的图型 / 鼠标 / 转到日期 / 克隆 / 导出补进来。真实右键点开的菜单，
-// 断言用户看到的：从上到下每一行的字与分隔线、复制价格后剪贴板里的字、图型换了图真的变、克隆请求带着同品种同周期、删除后指标没了。
-// 测试台里的格子是假的（没有第二个面板），克隆只记下请求（panelHarness.clones）；真的克隆在 workspace 的单测里。
+// 图上右键菜单（#224，#1832 收拢）：结构照 TradingView。真实右键点开的菜单，断言用户看到的：从上到下每一行的字与分隔线、
+// 复制价格后剪贴板里的字、低频项（图型 / 鼠标 / 转到日期 / 克隆 / 回放模板 / 品种信息）不在右键里、删除后指标没了。
 
 const layers = [
   { id: 'r1', ref: 'rsi', hidden: false },
@@ -54,15 +53,6 @@ const outline = async (page: Page) =>
     )
   ).map((text) => text.replace(/\d[\d,]*\.\d+|\d{3,}[\d,]*/g, '‹价›'))
 
-/** 子菜单是另一个弹层（不在图表菜单里面），按它的名字找。 */
-const submenuEntry = (page: Page, parent: string, name: string | RegExp) =>
-  page
-    .getByRole('menu', { name: parent })
-    .getByRole('menuitem', { name })
-    .or(page.getByRole('menu', { name: parent }).getByRole('menuitemcheckbox', { name }))
-
-const seriesType = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.options().seriesType)
-
 test('chart-context-menu: 从上到下的项与分组（指标有两个、没有账户）', async ({ page }) => {
   await openChart(page, { withLayers: true })
   // 现价上方（指标的副图把主图压矮了，下方可能已经出了主图）：卖出限价、买入止损。
@@ -81,24 +71,29 @@ test('chart-context-menu: 从上到下的项与分组（指标有两个、没有
     '——',
     '锁定纵向光标',
     '——',
+    '对象树…',
+    '模板',
+    '导出图表数据',
+    '——',
+    '删除 2 个指标',
+    '——',
+    '设置…',
+  ])
+  // 照 TradingView 拿掉的项（#1832 又拿掉六项）：工具条、⋮、图例与格子标题右键里还有，右键菜单里没有。
+  for (const gone of [
+    '添加指标…',
+    '数据窗口',
+    '隐藏',
+    '比例',
+    '交易',
     '图型',
     '鼠标',
     '转到日期…',
     '存成回放模板…',
-    '——',
     '品种信息…',
-    '对象树…',
-    '模板',
-    '——',
-    '删除 2 个指标',
-    '——',
     '克隆图表',
-    '导出图表数据',
-    '——',
-    '设置…',
   ])
-  // 照 TradingView 拿掉的四项：工具条与快捷键里还有，菜单里没有。
-  for (const gone of ['添加指标…', '数据窗口', '隐藏', '比例', '交易']) await expect(entry(page, gone)).toHaveCount(0)
+    await expect(entry(page, gone)).toHaveCount(0)
   // 交易项一律灰着，写原因：没有账户。
   for (const name of [/^卖出 1 @ .* 限价/, /^买入 1 @ .* 止损/, /^在 .* 下单…/]) {
     await expect(entry(page, name)).toHaveAttribute('aria-disabled', 'true')
@@ -136,7 +131,8 @@ test('chart-context-menu: 勾选项（锁定纵向光标）的文字与普通项
     await openMenu(page)
     await expect(entry(page, '锁定纵向光标')).toHaveAttribute('aria-checked', String(checked))
     const plain = await labelLeft('重置图表视图')
-    expect(await labelLeft('锁定纵向光标')).toBeCloseTo(plain, 0)
+    // 差在 1 像素内算对齐：dpr 1.75 下两条文字的左缘差过 0.51（toBeCloseTo(.., 0) 的容差是 0.5）。
+    expect(Math.abs((await labelLeft('锁定纵向光标')) - plain)).toBeLessThan(1)
     // 勾本身在文字左边，没有压到文字。
     const mark = await entry(page, '锁定纵向光标').evaluate((item) => {
       const box = item.querySelector('.k-pop-check')!.getBoundingClientRect()
@@ -201,68 +197,17 @@ test('chart-context-menu: 剪贴板拒绝时图上写原因，不静默失败', 
   await expect(page.locator('.kc-chart-badges')).toContainText('价格没复制：浏览器没有给剪贴板权限')
 })
 
-test('chart-context-menu: 图型 ▸ 线——图换成线；子菜单里带 Shift 键', async ({ page }) => {
-  await openChart(page)
-  expect(await seriesType(page)).toBe('candles')
-  await openMenu(page)
-  await entry(page, '图型').hover()
-  const line = submenuEntry(page, '图型', /^线(\s|$)/)
-  await expect(line).toBeVisible()
-  await expect(line).toContainText('Shift')
-  await line.click()
-  await expect.poll(() => seriesType(page)).toBe('line')
-  expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
-    type: 'set',
-    key: 'chartType',
-    value: 'line',
-  })
-})
-
-test('chart-context-menu: 鼠标 ▸——指针三项，圆点真的换了指针；同步十字线打开联动组的同步；滚轮只有缩放', async ({
+test('chart-context-menu: 低频项不在右键里（图型 / 鼠标 / 转到日期 / 克隆 / 回放模板 / 品种信息），菜单最多一层子菜单', async ({
   page,
 }) => {
   await openChart(page)
   await openMenu(page)
-  await entry(page, '鼠标').hover()
-  const mouse = (name: string | RegExp) => submenuEntry(page, '鼠标', name)
-  for (const name of [/^十字线$/, '圆点', '箭头', /^同步十字线/, '滚轮缩放']) await expect(mouse(name)).toBeVisible()
-  await expect(mouse(/^十字线$/)).toHaveAttribute('aria-checked', 'true')
-  await expect(mouse(/^同步十字线/)).toHaveAttribute('aria-checked', 'false')
-  await expect(mouse('滚轮缩放')).toHaveAttribute('aria-checked', 'true')
-  await mouse('圆点').click()
-  await expect.poll(() => page.evaluate(() => window.panelHarness.chart()!.options().crosshair.mode)).toBe('dot')
-
-  await openMenu(page)
-  await entry(page, '鼠标').hover()
-  await expect(mouse('圆点')).toHaveAttribute('aria-checked', 'true')
-  await mouse(/^同步十字线/).click()
-  expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
-    type: 'sync',
-    flag: 'crosshair',
-    value: true,
-  })
-  await openMenu(page)
-  await entry(page, '鼠标').hover()
-  await expect(mouse(/^同步十字线/)).toHaveAttribute('aria-checked', 'true')
-})
-
-test('chart-context-menu: 转到日期… 打开转到日期窗', async ({ page }) => {
-  await openChart(page)
-  await openMenu(page)
-  await expect(entry(page, '转到日期…')).toContainText('Alt')
-  await entry(page, '转到日期…').click()
-  await expect(page.getByRole('dialog', { name: '转到日期' })).toBeVisible()
-})
-
-test('chart-context-menu: 克隆图表——请求带着同品种、同周期、同图层', async ({ page }) => {
-  await openChart(page, { settings: { timeframe: 'H1' }, withLayers: true })
-  expect(await page.evaluate(() => window.panelHarness.clones)).toEqual([])
-  await openMenu(page)
-  await entry(page, '克隆图表').click()
-  const clones = await page.evaluate(() => window.panelHarness.clones)
-  expect(clones).toHaveLength(1)
-  expect(clones[0]).toMatchObject({ kind: 'chart', symbol: SIM1, settings: { timeframe: 'H1' } })
-  expect(clones[0].layers.map((layer) => layer.ref)).toEqual(['rsi', 'bollinger'])
+  for (const gone of ['图型', '鼠标', '转到日期…', '克隆图表', '存成回放模板…', '品种信息…'])
+    await expect(entry(page, gone)).toHaveCount(0)
+  // 只剩「模板」一个子菜单项：悬停后的子菜单里没有再往下一层的箭头。
+  await entry(page, '模板').hover()
+  await expect(page.getByRole('menu', { name: '模板' })).toBeVisible()
+  await expect(page.getByRole('menu', { name: '模板' }).locator('.k-pop-more')).toHaveCount(0)
 })
 
 test('chart-context-menu: 删除 N 个指标——指标都没了，菜单里这一项也没了', async ({ page }) => {

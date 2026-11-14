@@ -194,6 +194,8 @@ export type PositionLineOptions = {
   look?: PositionLook
   /** 有拖出来、还没确认的止盈止损草稿（#1732 F6）：占位块换成「确认」「放弃」。 */
   draft?: boolean
+  /** 账户牌（模拟盘写「模拟」，#1108）：写在标签条最前面，让人一眼知道这条线不是真钱。 */
+  badge?: string
 }
 
 /**
@@ -222,9 +224,11 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     target: { kind: 'position' },
     price,
     tone: 'position',
-    title: qty.gt(0)
-      ? t`多 ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`
-      : t`空 ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`,
+    title:
+      (options.badge ? `${options.badge} ` : '') +
+      (qty.gt(0)
+        ? t`多 ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`
+        : t`空 ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`),
     body: pnl?.text ?? '—',
     bodyTone: pnl?.tone ?? null,
     protection: false,

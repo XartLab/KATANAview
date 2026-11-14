@@ -185,6 +185,15 @@ const ENTRIES = [
     scope: 'global',
     keys: ['Mod+K'],
   },
+  // 工作区快捷菜单（#726）：开在标签栏「+」处，新工作区 · 最近 · 收藏 · 工作区管理…。OpenMarket 用 Shift+T，在我们这里是「图型：空心蜡烛」（跟 TradingView 一致），不让，用裸 `.`（表里没人占）。
+  // 焦点在文字输入框、菜单或对话框里时不触发（App 的监听里判断），不打断打字。
+  {
+    id: 'workspace.menu',
+    title: () => i18n._({ id: 'hotkey.workspace.menu.name', message: '工作区快捷菜单' }),
+    category: 'global',
+    scope: 'global',
+    keys: ['.'],
+  },
   // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
   // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
   {

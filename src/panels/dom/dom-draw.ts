@@ -155,6 +155,8 @@ export type DrawOptions = {
   format?: AmountFormat
   /** 中心线：画在第 row 行的上沿；不给不画。 */
   center?: (CenterLine & { row: number }) | null
+  /** 指针停着的那一档（序号）：整行淡淡提亮，让悬停读数指的是哪一档看得见；能点价下单时由 trade.hover 画，这里是 null。 */
+  hoverRow?: number | null
   /** 点价下单（#1700）：指针停在哪一档（整行淡淡提亮）、正在拖的委托（原位变淡）与拖到的那一档（画一个虚边的影子）。 */
   trade?: {
     hover: number | null
@@ -184,11 +186,14 @@ export function drawDom(
       ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 }
       : amountFormat
   g.clearRect(0, 0, width, height)
+  // 量条的长度按 bid / ask（累计模式下是累计值）；热度色按单档量，累计模式里也是。
   let depth = 0
+  let levelMax = 0
   let flow = 0
   let volume = 0
   for (const row of rows) {
     depth = Math.max(depth, row.bid ?? 0, row.ask ?? 0)
+    levelMax = Math.max(levelMax, row.bidLevel ?? 0, row.askLevel ?? 0)
     flow = Math.max(flow, row.buys ?? 0, row.sells ?? 0)
     volume = Math.max(volume, row.volume ?? 0)
   }
@@ -199,7 +204,7 @@ export function drawDom(
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
-    if (options.trade && options.trade.hover === row.index) {
+    if ((options.trade && options.trade.hover === row.index) || options.hoverRow === row.index) {
       g.globalAlpha = 0.1
       g.fillStyle = palette.text
       g.fillRect(0, y, width, rowHeight)
@@ -215,7 +220,7 @@ export function drawDom(
           if (value === null) break
           const bar = depth > 0 ? (value / depth) * span : 0
           const ramp = column.id === 'bids' ? palette.bidRamp : palette.askRamp
-          const heated = heat(value, depth, sensitivity)
+          const heated = heat(column.id === 'bids' ? (row.bidLevel ?? 0) : (row.askLevel ?? 0), levelMax, sensitivity)
           g.fillStyle = rampColor(ramp, heated, palette.barAlpha)
           const left = column.id === 'bids' ? x + span - bar : x
           g.fillRect(left, y + 1, bar, rowHeight - 2)

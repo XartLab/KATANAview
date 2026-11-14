@@ -143,11 +143,8 @@ test.describe('焦点环', () => {
     await tabTo(page, page.getByRole('button', { name: '打开菜单' }))
     await page.keyboard.press('Enter')
     const settings = page.getByRole('menuitem', { name: /^设置/ })
-    for (let i = 0; i < 12 && !(await settings.evaluate((element) => element === document.activeElement)); i += 1)
-      await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowRight')
-    await expect(page.getByRole('menu', { name: '设置' }).getByRole('menuitem').first()).toBeFocused()
-    await page.keyboard.press('Enter')
+    // 这条证明的是搜索框的焦点环，菜单只是前置：直接在「设置…」上按 Enter（原来用方向键循环找它，Radix 下偶尔没走到就按了 Enter）
+    await settings.press('Enter')
     const search = page.getByRole('textbox', { name: '搜索设置' })
     await expect(search).toBeVisible()
     if (!(await search.evaluate((element) => element === document.activeElement))) await tabTo(page, search, 10)
@@ -162,10 +159,14 @@ test.describe('焦点环', () => {
     await page.keyboard.press('ArrowDown')
     const item = page.locator('.k-pop-item[data-highlighted]').first()
     await expect(item).toBeVisible()
-    const style = await item.evaluate((element) => {
-      const css = getComputedStyle(element)
-      return { color: css.outlineColor, width: css.outlineWidth, style: css.outlineStyle }
-    })
-    expect(style).toEqual({ color: await focusRing(page), width: '2px', style: 'solid' })
+    // Radix 的高亮项在 setTimeout 里才拿到焦点，焦点环要等它到了才画：轮询到画出来为止。
+    await expect
+      .poll(() =>
+        item.evaluate((element) => {
+          const css = getComputedStyle(element)
+          return { color: css.outlineColor, width: css.outlineWidth, style: css.outlineStyle }
+        }),
+      )
+      .toEqual({ color: await focusRing(page), width: '2px', style: 'solid' })
   })
 })
