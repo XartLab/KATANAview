@@ -8,6 +8,7 @@ import type { AxisLabelMode, Bar, ChartOptions } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
 import type { StudyOutput, StudyTable } from '../studies/types'
 import { CANDLE, candleWidth, wickWidth } from './candle-geometry'
+import type { CandleGpuHost } from './candle-gpu'
 import type { FootprintCache } from './footprint'
 import { px } from './canvas'
 
@@ -103,6 +104,8 @@ export type Frame = {
   marks?: TimeMarks
   /** 足迹画完的柱的位图（引擎持有一份，跨帧复用）；省略时每帧现画。 */
   footprints?: FootprintCache
+  /** K 线的 GPU 画法的宿主（图表包决策记录 0017）；省略时（单测、基准）照旧 Canvas2D。 */
+  candleGpu?: CandleGpuHost
   /** 挂在图上的可画层（含内置的），按挂上的先后画。 */
   primitives?: readonly ChartPrimitive[]
   /** 动画时钟（performance.now）；省略时用 now。 */

@@ -11,6 +11,7 @@ import {
   type PaneLayout,
 } from '../model/panes'
 import { TimeMarks } from '../model/time-ticks'
+import { CandleGpuHost } from '../render/candle-gpu'
 import { FootprintCache } from '../render/footprint'
 import type {
   Bar,
@@ -194,6 +195,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const secondaryFader = new Fader<number>()
   const marks = new TimeMarks()
   const footprints = new FootprintCache(() => invalidate())
+  const candleGpu = new CandleGpuHost(() => invalidate())
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const priceRangeListeners = new Set<(range: PriceRange) => void>()
@@ -444,6 +446,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       series: seriesViews(),
       marks,
       footprints,
+      candleGpu,
       primitives,
       secondaryAxis: secondaryAxis(),
       last: model.last(),
@@ -1064,6 +1067,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       window.clearInterval(ticker)
       if (frameRequest) cancelAnimationFrame(frameRequest)
       footprints.dispose()
+      candleGpu.dispose()
       surface.dispose()
     },
   }

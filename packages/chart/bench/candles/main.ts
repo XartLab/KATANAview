@@ -148,6 +148,8 @@ export type Opts = {
   width?: number
   height?: number
   frames?: number
+  /** K 线走 GPU 画法（#1966）；默认关，量 Canvas2D。 */
+  gpu?: boolean
 }
 const CANDLE_DEFAULT = { wicksBelow: CANDLE.wicksBelow, columnsBelow: CANDLE.columnsBelow }
 const setDense = (dense: boolean) => {
@@ -182,6 +184,7 @@ let session: {
 async function setup(size: number, kind: Kind, opts: Opts = {}) {
   teardown()
   setDense(opts.dense ?? true)
+  globalThis.katanaCandleGpuOff = !opts.gpu
   const stage = document.getElementById('stage')!
   FRAMES = opts.frames ?? (kind === 'heatmap' ? HEAT_FRAMES : 300)
   if (kind === 'fp-draw') {

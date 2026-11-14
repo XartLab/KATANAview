@@ -42,7 +42,7 @@ const rgba = new Map<string, readonly [number, number, number, number]>()
 let probe: CanvasRenderingContext2D | null = null
 
 /** 颜色串（#rrggbb、rgb()、rgba()、其他 CSS 颜色）换成 0..1 的 rgba（sRGB 编码值，不转线性：GPU 舞台的输出不再编码，叠色跟 Canvas2D 一样在编码值上混）；按串缓存。 */
-function parse(color: string): readonly [number, number, number, number] {
+export function parse(color: string): readonly [number, number, number, number] {
   const hit = rgba.get(color)
   if (hit) return hit
   const [r, g, b, a] = parseSrgb(color)

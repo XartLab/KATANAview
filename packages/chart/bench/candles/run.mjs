@@ -59,6 +59,7 @@ function armOf(name) {
   const heat = { width: heatWidth, height: heatHeight, ...(args.frames ? { frames: Number(args.frames) } : {}) }
   const table = {
     canvas2d: { kind: 'candles', opts: { dense: true } },
+    'gpu-candles': { kind: 'candles', opts: { dense: true, gpu: true } },
     'canvas2d-nodense': { kind: 'candles', opts: { dense: false }, only: ['zoom'] },
     chartgpu: { kind: 'chartgpu-candles', opts: { sampling: 'none' } },
     'chartgpu-ohlc': { kind: 'chartgpu-candles', opts: { sampling: 'ohlc' } },
@@ -164,6 +165,8 @@ async function runCell(arm, dpr, size, round) {
         script: ((after.script - before.script) * 1000) / js.frames,
       })
     }
+    record.gpuStats = await page.evaluate(() => globalThis.katanaCandleGpu ?? null)
+    if (arm.opts.gpu) console.log('GPU stats', JSON.stringify(record.gpuStats))
   } catch (error) {
     record.error = String(error.message ?? error).slice(0, 400)
     console.error(`[${arm.name} dpr${dpr} ${size} 轮${round}]`, record.error)

@@ -33,6 +33,8 @@ export function drawCandles(
   const { dpr } = frame.layout
   const colors = frame.options.colors
   const spacing = frame.time.barSpacing
+  // 实心蜡烛、没有指标涂色、不按量变宽：GPU 画得了就交给 GPU 层（决策记录 0017）。
+  if (!hollow && !byVolume && !paint && frame.candleGpu?.draw(ctx, frame, extent)) return
   const detail = candleDetail(spacing)
   if (detail !== 'full') return drawCandlesLod(ctx, frame, extent, detail, hollow, paint)
   const full = barWidth(frame)
