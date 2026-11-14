@@ -131,6 +131,22 @@ export const replayAccountInputSchema = z
 
 export type ReplayAccountInput = z.input<typeof replayAccountInputSchema>
 
+/** 开模拟盘账户（#1108）：费率不给用默认（execution 的 PAPER_DEFAULTS）。 */
+export const paperAccountInputSchema = z
+  .object({
+    name: text(100),
+    market: z.enum(['ashare', 'crypto']),
+    initialCash: decimal,
+    currency: text(16).optional(),
+    commissionRate: decimal.optional(),
+    commissionMin: decimal.optional(),
+    stampRate: decimal.optional(),
+    transferRate: decimal.optional(),
+  })
+  .strict()
+
+export type PaperAccountInput = z.input<typeof paperAccountInputSchema>
+
 const amendPatch = z
   .object({ qty: decimal.optional(), price: decimal.optional(), stopPrice: decimal.optional() })
   .strict()
@@ -172,6 +188,12 @@ export const TRADING_OPS = {
     params: z.object({ cid, account, instrument, takeProfit: optionalDecimal, stopLoss: optionalDecimal }).strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'account.paper.open': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, input: paperAccountInputSchema }).strict(),
+  },
+  'account.paper.reset': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
   'account.replay.open': {
     kind: 'request',
     roles: UI,

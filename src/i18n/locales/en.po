@@ -931,6 +931,11 @@ msgid "execution.margin.notPerp"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no leverage or margin mode"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper.ts
+msgid "service.paper.noRules"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
 msgid "service.qmt.noRules"
 msgstr "{ref} is not a stock or ETF on the Shanghai, Shenzhen or Beijing exchanges; the A-share channel does not know its rules"
@@ -1682,6 +1687,10 @@ msgstr "9 columns"
 msgid "9 行"
 msgstr "9 rows"
 
+#: src/shell/PaperAccountsPane.tsx
+msgid "A 股"
+msgstr "China A-shares"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "market.scope.cn.name"
@@ -2366,6 +2375,11 @@ msgstr "outputs must have 1 to {MAX_OUTPUTS} entries"
 #: src/analysis/script/definition.ts
 msgid "overlay 要是 true 或 false"
 msgstr "overlay must be true or false"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.paper.badSetup"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4213,6 +4227,10 @@ msgstr "Create"
 msgid "创建提醒"
 msgstr "Create alert"
 
+#: src/shell/PaperAccountsPane.tsx
+msgid "初始资金"
+msgstr "Initial capital"
+
 #: src/agent/ops.ts
 msgid "删图层 {id}"
 msgstr "Remove layer {id}"
@@ -4322,6 +4340,10 @@ msgstr "Add instrument spec {ref}"
 #: src/agent/ops.ts
 msgid "加图层 {ref}"
 msgstr "Add layer {ref}"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "加密"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6262,6 +6284,11 @@ msgid "市场情绪"
 msgstr "Market sentiment"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.badMarket"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.dom"
 msgstr "Depth of Market"
@@ -6381,6 +6408,10 @@ msgstr "Development and testing"
 msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "A demo in the dev build: replies follow a script, not a real model"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "开模拟盘账户"
+msgstr ""
 
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
@@ -7048,6 +7079,11 @@ msgstr "Search panels"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{kept}"
+
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "撤掉挂单，清空持仓与成交，资金回到初始"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8087,6 +8123,11 @@ msgstr "Simulated"
 msgid "模拟"
 msgstr "Simulated"
 
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "paper"
+msgid "模拟"
+msgstr ""
+
 #: src/shell/ChatAgents.tsx
 msgid "模拟 Agent"
 msgstr "Simulated Agent"
@@ -8144,9 +8185,48 @@ msgstr "Simulated tool result: the workspace has a chart and a watchlist panel."
 msgid "模拟的统计结果。"
 msgstr "Simulated statistics result."
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.paper"
+msgstr ""
+
 #: src/connections/connection.ts
+#: src/shell/PaperAccountsPane.tsx
 msgid "模拟盘"
 msgstr "Paper"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.reset"
+msgstr ""
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "模拟盘市场"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.paperByAdapter"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.wrongMarketAshare"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.wrongMarketCrypto"
+msgstr ""
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "模拟盘账户名"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.resetByAdapter"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
@@ -8408,6 +8488,10 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "Not created: the browser storage could not be written (full or disabled). You can try again."
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "没成功"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8749,6 +8833,11 @@ msgstr "No such help document: {doc}"
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "Could not connect"
+
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "没有连上本机服务"
+msgstr ""
 
 #: src/connections/builtin-chat.ts
 msgid "没有连上本机服务：自带助手跑在本机服务里"
@@ -9138,6 +9227,10 @@ msgstr "The reason is at most {MAX_COMMENT} characters"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
+msgstr ""
 
 #: src/shell/TranslationTable.tsx
 msgid "用户"
@@ -10400,6 +10493,11 @@ msgid "execution.venue.notReplayAccount"
 msgstr "Account \"{name}\" is not a replay account; the replay venue does not accept it"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.notPaperAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.account.archived"
 msgstr "Account \"{name}\" is archived"
@@ -10439,6 +10537,10 @@ msgstr "The replay bound to account \"{name}\" has ended, so no more orders can 
 #: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "Sum of the absolute market values of all instruments in the account (futures and perpetuals at notional), counting opening orders in flight at the worst case"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "账户名"
+msgstr "Account name"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10506,6 +10608,11 @@ msgstr "The account channel is not open yet: click \"Connect\" in the connection
 msgid "ledger.account.hasRecords"
 msgstr "The account still has records; to delete them together, pass withRecords: true"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.badFees"
+msgstr ""
+
 #: src/shell/SymbolSearch.tsx
 msgid "资产"
 msgstr "Assets"
@@ -10514,6 +10621,11 @@ msgstr "Assets"
 #: packages/market/src/query.ts
 msgid "market.query.legend.class"
 msgstr "Asset class"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.insufficientCash"
+msgstr ""
 
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -10797,6 +10909,11 @@ msgstr "Today's limit prices for {ref} have not arrived yet and are being fetche
 msgid "service.okx.notConfigured"
 msgstr "No OKX demo-trading key entered yet"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper.ts
+msgid "service.paper.quoteLoading"
+msgstr ""
+
 #: src/shell/AgentsPane.tsx
 msgctxt "tooltip"
 msgid "还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。"
@@ -10813,6 +10930,10 @@ msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "No favorite instruments yet"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "还没有模拟盘账户。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -10866,6 +10987,16 @@ msgstr "This is not a QMT account; the QMT venue cannot place orders for it"
 msgid "execution.account.notReplay"
 msgstr "This is not a replay trading account"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.notPaper"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.notPaper"
+msgstr ""
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "Not a language tag; write it like fr, pt-BR or ja (BCP 47)"
@@ -10903,6 +11034,11 @@ msgstr "{count} panels in this workspace have changed settings, indicators or dr
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.noVenue"
+msgstr ""
 
 #: src/shell/quick-search-model.ts
 msgid "这个格子放不下了"
@@ -11515,6 +11651,10 @@ msgstr "Reload"
 #: src/shell/LocalServiceStatus.tsx
 msgid "重新检查"
 msgstr "Recheck"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "重置"
+msgstr "Reset"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

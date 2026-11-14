@@ -931,6 +931,11 @@ msgid "execution.margin.notPerp"
 msgstr "{ref} 不是 U 本位永续合约，没有杠杆和保证金模式"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper.ts
+msgid "service.paper.noRules"
+msgstr "{ref} 不是沪深北的股票，A 股规则认不得它"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/venue.ts
 msgid "service.qmt.noRules"
 msgstr "{ref} 不是沪深北的股票或 ETF，A 股通道认不得它的规则"
@@ -1682,6 +1687,10 @@ msgstr "9 列"
 msgid "9 行"
 msgstr "9 行"
 
+#: src/shell/PaperAccountsPane.tsx
+msgid "A 股"
+msgstr "A 股"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "market.scope.cn.name"
@@ -2366,6 +2375,11 @@ msgstr "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
 #: src/analysis/script/definition.ts
 msgid "overlay 要是 true 或 false"
 msgstr "overlay 要是 true 或 false"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.paper.badSetup"
+msgstr "paper 的市场、初始资金、费率不合法"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4213,6 +4227,10 @@ msgstr "创建"
 msgid "创建提醒"
 msgstr "创建提醒"
 
+#: src/shell/PaperAccountsPane.tsx
+msgid "初始资金"
+msgstr "初始资金"
+
 #: src/agent/ops.ts
 msgid "删图层 {id}"
 msgstr "删图层 {id}"
@@ -4322,6 +4340,10 @@ msgstr "加品种规格 {ref}"
 #: src/agent/ops.ts
 msgid "加图层 {ref}"
 msgstr "加图层 {ref}"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "加密"
+msgstr "加密"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6262,6 +6284,11 @@ msgid "市场情绪"
 msgstr "市场情绪"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.badMarket"
+msgstr "市场是 A 股或加密"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.dom"
 msgstr "市场深度"
@@ -6381,6 +6408,10 @@ msgstr "开发与测试"
 msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "开发版里的演示：按脚本回话，不是真的模型"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "开模拟盘账户"
+msgstr "开模拟盘账户"
 
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
@@ -7048,6 +7079,11 @@ msgstr "搜索面板"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "撤了 {canceled} 张{kept}"
+
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "撤掉挂单，清空持仓与成交，资金回到初始"
+msgstr "撤掉挂单，清空持仓与成交，资金回到初始"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -8087,6 +8123,11 @@ msgstr "模拟"
 msgid "模拟"
 msgstr "模拟"
 
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "paper"
+msgid "模拟"
+msgstr "模拟"
+
 #: src/shell/ChatAgents.tsx
 msgid "模拟 Agent"
 msgstr "模拟 Agent"
@@ -8144,9 +8185,48 @@ msgstr "模拟的工具结果：工作区里有图表与自选面板。"
 msgid "模拟的统计结果。"
 msgstr "模拟的统计结果。"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.paper"
+msgstr "模拟盘"
+
 #: src/connections/connection.ts
+#: src/shell/PaperAccountsPane.tsx
 msgid "模拟盘"
 msgstr "模拟盘"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.reset"
+msgstr "模拟盘「{name}」已重置"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "模拟盘市场"
+msgstr "模拟盘市场"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.paperByAdapter"
+msgstr "模拟盘的设置只由适配器记在模拟盘账户上"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.wrongMarketAshare"
+msgstr "模拟盘账户「{name}」是 A 股账户，不能交易 {instrument}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.paper.wrongMarketCrypto"
+msgstr "模拟盘账户「{name}」是加密账户，不能交易 {instrument}"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "模拟盘账户名"
+msgstr "模拟盘账户名"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.resetByAdapter"
+msgstr "模拟盘重置只由适配器做"
 
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
@@ -8408,6 +8488,10 @@ msgstr "没存下来：浏览器的存储写不进去（空间满了或被禁用
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "没成功"
+msgstr "没成功"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8749,6 +8833,11 @@ msgstr "没有这篇帮助文档：{doc}"
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "没有连上"
+
+#: src/shell/PaperAccountsPane.tsx
+msgctxt "tooltip"
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
 
 #: src/connections/builtin-chat.ts
 msgid "没有连上本机服务：自带助手跑在本机服务里"
@@ -9138,6 +9227,10 @@ msgstr "理由不超过 {MAX_COMMENT} 字"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
+msgstr "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
 
 #: src/shell/TranslationTable.tsx
 msgid "用户"
@@ -10400,6 +10493,11 @@ msgid "execution.venue.notReplayAccount"
 msgstr "账户「{name}」不是回放账户，回放场所不接"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.notPaperAccount"
+msgstr "账户「{name}」不是模拟盘账户，模拟盘场所不接"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.account.archived"
 msgstr "账户「{name}」已归档"
@@ -10439,6 +10537,10 @@ msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单
 #: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "账户名"
+msgstr "账户名"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10506,6 +10608,11 @@ msgstr "账户通道还没打开：在连接列表里点「连接」"
 msgid "ledger.account.hasRecords"
 msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.badFees"
+msgstr "费率要是不小于 0 的十进制字符串，比例小于 1"
+
 #: src/shell/SymbolSearch.tsx
 msgid "资产"
 msgstr "资产"
@@ -10514,6 +10621,11 @@ msgstr "资产"
 #: packages/market/src/query.ts
 msgid "market.query.legend.class"
 msgstr "资产类别"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.insufficientCash"
+msgstr "资金不够：这张单要 {need} {currency}（含佣金），可用资金只有 {available} {currency}"
 
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -10797,6 +10909,11 @@ msgstr "还没取到 {ref} 今天的涨跌停价，已经去取了：稍等一�
 msgid "service.okx.notConfigured"
 msgstr "还没填 OKX 模拟盘密钥"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper.ts
+msgid "service.paper.quoteLoading"
+msgstr "还没收到 {ref} 的实时行情（算涨跌停价要昨收）：稍等一下再下"
+
 #: src/shell/AgentsPane.tsx
 msgctxt "tooltip"
 msgid "还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。"
@@ -10813,6 +10930,10 @@ msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存�
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "还没有模拟盘账户。"
+msgstr "还没有模拟盘账户。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -10866,6 +10987,16 @@ msgstr "这不是 QMT 账户，QMT 场所不能用它下单"
 msgid "execution.account.notReplay"
 msgstr "这不是回放交易的账户"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.notPaper"
+msgstr "这不是模拟盘账户"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.notPaper"
+msgstr "这不是模拟盘账户，不能重置"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
@@ -10903,6 +11034,11 @@ msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.paper.noVenue"
+msgstr "这个服务没有装模拟盘场所"
 
 #: src/shell/quick-search-model.ts
 msgid "这个格子放不下了"
@@ -11515,6 +11651,10 @@ msgstr "重新加载"
 #: src/shell/LocalServiceStatus.tsx
 msgid "重新检查"
 msgstr "重新检查"
+
+#: src/shell/PaperAccountsPane.tsx
+msgid "重置"
+msgstr "重置"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

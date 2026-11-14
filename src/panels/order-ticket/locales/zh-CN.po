@@ -132,7 +132,7 @@ msgstr "名义价值约 {0} {currency}（估算）"
 msgid "品种还没就绪"
 msgstr "品种还没就绪"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
 
@@ -255,9 +255,18 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上仓
 msgid "条件单类型"
 msgstr "条件单类型"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgctxt "paper"
+msgid "模拟"
+msgstr "模拟"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 msgstr "模拟盘账户：下在交易所的模拟盘上，不是实盘"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
+msgstr "模拟盘账户：用实时行情在本机撮合，不是实盘"
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止损"

@@ -93,6 +93,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
             venues: [...venues, ...qmtVenueFactories(qmt)],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
+            // 模拟盘（#1108）：币安、OKX 的逐笔与 A 股腾讯行情
+            paperVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID, ASHARE_SOURCE_ID],
             log,
           })
           qmt.attachLedger(made.reports)

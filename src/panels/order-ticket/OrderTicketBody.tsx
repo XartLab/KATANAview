@@ -27,6 +27,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
+import { AccountModeTag } from './AccountModeTag'
 import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
 import { useTrading, type TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
@@ -491,15 +492,7 @@ function OrderTicketForm({
             )}
           </span>
         </div>
-        {account.source === 'replay' ? (
-          <span className="kc-ot-mode" title={t`回放账户：用历史行情撮合，不是实盘`}>
-            REPLAY
-          </span>
-        ) : (
-          <span className="kc-ot-mode" title={t`模拟盘账户：下在交易所的模拟盘上，不是实盘`}>
-            DEMO
-          </span>
-        )}
+        <AccountModeTag source={account.source} />
         {setting && (
           <span className="kc-ot-leverage">
             <button type="button" title={t`改保证金模式`} onClick={() => setLevering(true)}>
