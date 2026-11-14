@@ -111,7 +111,7 @@ test('有差异：状态行写差额与笔数，「没对上」是斜纹柱，�
   expect(box!.width).toBeGreaterThan(8)
   expect(box!.height).toBeGreaterThan(4)
   // 斜纹：背景是重复的斜线渐变，不是纯色
-  expect(await hatch.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('repeating-linear-gradient')
+  await expect(hatch).toHaveCSS('background-image', /repeating-linear-gradient/)
   // 资金费、账户实际两层没实装，写明，不画假数
   await expect(panel.locator('[data-column="funding"]')).toContainText('未实装')
   await expect(panel.locator('[data-column="actual"]')).toContainText('未实装')
