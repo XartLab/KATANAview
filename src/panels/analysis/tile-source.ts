@@ -2,6 +2,7 @@
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import type { DatasetSpec } from '@katanaview/market/wire'
+import { datasetProvider, type DatasetChoices } from '../../connections/sources'
 
 // 看板格底下的来源行（精密仪器式的一行点阵小字，照盈亏归因的写法）：「SOURCE · 东方财富 · 30 秒刷新 · 非官方 API」。
 // 只写这一格取的数据集声明的事：提供方、刷新方式、是不是官方接口；长说明收在格头的信息按钮里。
@@ -26,4 +27,14 @@ export function sourceLine(i18n: I18n, specs: readonly DatasetSpec[]): string | 
   else if (specs.some((spec) => spec.refresh.kind === 'push')) parts.push(i18n._(msg`推送`))
   parts.push(specs.every((spec) => spec.origin.official) ? i18n._(msg`官方接口`) : i18n._(msg`非官方 API`))
   return parts.join(' · ')
+}
+
+/** 这些数据集现在各由哪个来源提供、它们的说明；有一个没有来源提供就是 null（格子写缺什么，不写来源）。 */
+export function providedSpecs(
+  datasets: readonly string[],
+  connections: readonly string[],
+  choices: DatasetChoices = {},
+): DatasetSpec[] | null {
+  const providers = datasets.map((id) => datasetProvider(id, connections, choices))
+  return providers.every((provider) => provider !== null) ? providers.map((provider) => provider.spec) : null
 }
