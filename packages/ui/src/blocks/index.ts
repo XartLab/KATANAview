@@ -14,5 +14,7 @@ export {
 export { tableCsv, type SortSpec } from './data-grid/model'
 export { EmptyState, type EmptyStateSlot } from './empty-state'
 export { EstimateBadge } from './estimate-badge'
+export { EventTimeline, type EventTimelineProps } from './event-timeline'
+export type { DayGroup, TimelineEvent, TimelineTone } from './event-timeline-model'
 export { Toolbar, ToolbarGroup, ToolButton, ToolSlot } from './toolbar/toolbar'
 export { useRovingToolbar } from './toolbar/use-roving-toolbar'

@@ -2411,6 +2411,49 @@ for (const theme of THEMES) {
       await expect(long.getByRole('row')).toHaveCount(2 + 4 + 1)
     })
 
+    test('事件时间线：按显示时区分天、新的在前；同一天钟点倒序；圆点按类型上色且竖直对齐；可点的回调；空态写字', async ({
+      page,
+    }) => {
+      await open(page, theme, 'event-timeline')
+      const area = section(page, 'event-timeline')
+      const timeline = area.getByRole('region', { name: '事件流', exact: true })
+      const heads = timeline.getByRole('heading', { level: 3 })
+      // 三天、新的在前；UTC 11-13 17:30 的事件在上海是 11-14 01:30，所以归在 11-14 那天（共 3 条）。
+      await expect(heads).toHaveText(['2026-11-14 · 3 条', '2026-11-13 · 2 条', '2026-11-11 · 1 条'])
+      const firstDay = timeline.locator('section').first()
+      await expect(firstDay.locator('time')).toHaveText(['09:20:05', '09:20:05', '01:30:00'])
+      await expect(firstDay.locator('.k-tl-item').nth(2)).toContainText('数据源重连')
+      const second = timeline.locator('section').nth(1)
+      await expect(second.locator('time')).toHaveText(['14:02:31', '10:00:00'])
+      // time 元素带机器可读的时刻。
+      await expect(timeline.locator('time').nth(2)).toHaveAttribute('datetime', '2026-11-13T17:30:00.000Z')
+      // 圆点：颜色跟 tone（警示琥珀、涨、信息蓝、跌），同一列竖直对齐，钟点在圆点左边、正文在右边。
+      const dots = timeline.locator('.k-tl-dot')
+      await expect(dots.nth(0)).toHaveCSS('background-color', await token(page, '--signal-amber'))
+      await expect(dots.nth(1)).toHaveCSS('background-color', await token(page, '--pnl-up'))
+      await expect(dots.nth(2)).toHaveCSS('background-color', await token(page, '--signal-blue'))
+      await expect(dots.nth(3)).toHaveCSS('background-color', await token(page, '--pnl-down'))
+      const xs: number[] = []
+      for (let i = 0; i < 6; i++) xs.push((await dots.nth(i).boundingBox())!.x)
+      expect(new Set(xs.map((x) => Math.round(x))).size).toBe(1)
+      const item = timeline.locator('.k-tl-item').first()
+      const [t, d, b] = [
+        (await item.locator('time').boundingBox())!,
+        (await item.locator('.k-tl-dot').boundingBox())!,
+        (await item.locator('.k-tl-body').boundingBox())!,
+      ]
+      expect(t.x + t.width).toBeLessThanOrEqual(d.x)
+      expect(d.x + d.width).toBeLessThanOrEqual(b.x)
+      // 来源标签在标题右边。
+      await expect(item.locator('.k-tl-source')).toHaveText('告警')
+      // 可点：点第二条（成交）回调它的 id；空事件流只写字。
+      const clickable = area.getByRole('region', { name: '可点的事件流' })
+      await clickable.getByRole('button', { name: /成交 2 手/ }).click()
+      await expect(area.locator('[data-gallery-timeline]')).toHaveText('e2')
+      await expect(area.locator('.k-tl-empty')).toHaveText('还没有事件')
+      await expect(area.getByRole('region', { name: '空事件流' })).toHaveCount(0)
+    })
+
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
       page,
     }) => {
