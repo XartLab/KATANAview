@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Alert toasts now show a status icon.** The toast for a filled external order and the one for a restored connection each draw a small animated icon (a warning triangle or a check mark) instead of the generic bell."
+time: 2026-11-14T12:00:00Z

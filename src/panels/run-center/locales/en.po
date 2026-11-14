@@ -23,6 +23,12 @@ msgstr "{0} strategies"
 msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 msgstr "{0} runs on live account {1}; the changed parameters will trade real money from the next bar:"
 
+#. placeholder {0}: run.stepCount
+#. placeholder {1}: run.tokens
+#: src/panels/run-center/TaskRuns.tsx
+msgid "{0} 步 / {1} token"
+msgstr ""
+
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 的参数"
@@ -50,6 +56,18 @@ msgstr "{name} {id} did not go through: {message}"
 msgid "{name}实例"
 msgstr "{name} instance"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "cron 表达式"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "cron 表达式（分 时 日 月 周）"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "上限（必填，超过就停并写明原因）"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "下单前拦：超额的单进不了网关"
 msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
@@ -71,6 +89,10 @@ msgstr "Must not be below {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
 msgstr "Buy"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "事件"
+msgstr "Event"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
@@ -105,10 +127,38 @@ msgstr "Symbol: <0>{0}</0>"
 msgid "价格"
 msgstr "Price"
 
+#: src/panels/run-center/TaskRuns.tsx
+msgid "任务"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "任务名称"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "任务提示词"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "任务用的模型"
+msgstr ""
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "任务运行"
+msgstr ""
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "你停下了这次运行"
+msgstr ""
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "例：核对仓位"
 msgstr "e.g. checking positions"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "保存"
+msgstr "Save"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "保存参数"
@@ -124,8 +174,14 @@ msgstr "Margin"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/TaskRuns.tsx
 msgid "停止"
 msgstr "Stop"
+
+#. placeholder {0}: run.taskName
+#: src/panels/run-center/TaskRuns.tsx
+msgid "停止 {0}"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止原因"
@@ -148,6 +204,21 @@ msgstr "Other"
 msgid "最低"
 msgstr "Low"
 
+#. placeholder {0}: task.caps.maxSteps
+#. placeholder {1}: task.caps.maxTokens
+#. placeholder {2}: task.caps.maxDurationSec
+#: src/panels/run-center/TaskRuns.tsx
+msgid "最多 {0} 步 / {1} token / {2} 秒"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最多几步（工具调用）"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最多多少 token"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "最大仓位"
 msgstr "Max position"
@@ -160,6 +231,10 @@ msgstr "Latest {0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "Last order {lastText}"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最长几秒"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
@@ -183,8 +258,23 @@ msgid "出处：{0}"
 msgstr "Sources: {0}"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/RunLog.tsx
+#: src/panels/run-center/task-runs-model.ts
 msgid "出错"
 msgstr "Faulted"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "出错：{said}"
+msgstr ""
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "删除"
+msgstr "Delete"
+
+#. placeholder {0}: task.name
+#: src/panels/run-center/TaskRuns.tsx
+msgid "删除 {0}"
+msgstr "Delete {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
@@ -214,6 +304,7 @@ msgid "原因（可不填）"
 msgstr "Reason (optional)"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RunLog.tsx
 msgid "参数"
 msgstr "Parameters"
 
@@ -230,6 +321,7 @@ msgstr "Parameters saved"
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/TaskForm.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -245,9 +337,21 @@ msgstr "Reduce only"
 msgid "叫引擎节点停下"
 msgstr "Ask the engine node to stop"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "可以用写工具（只进待确认，人不点不生效）"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "可用"
 msgstr "Free"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "可用写工具（只进待确认）"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "名称"
+msgstr "Description"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
@@ -262,6 +366,10 @@ msgstr "Instrument"
 msgid "回撤线"
 msgstr "Drawdown line"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "回补完成后"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
 msgstr "Exchange"
@@ -269,6 +377,24 @@ msgstr "Exchange"
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "Long"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "失败"
+msgstr "Failed"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "完成"
+msgstr "Done"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时"
+msgstr ""
+
+#. placeholder {0}: trigger.cron
+#. placeholder {1}: trigger.timezone ? `（${trigger.timezone}）` : ''
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时 {0}{1}"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
@@ -313,11 +439,16 @@ msgstr "Send {name} to instance {id}"
 msgid "就绪"
 msgstr "Ready"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "工具"
+msgstr "Tool"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "Closed"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/task-runs-model.ts
 msgid "已停"
 msgstr "Stopped"
 
@@ -356,6 +487,10 @@ msgstr "Close"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "Avg open price"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "开服务后补跑一次"
+msgstr ""
 
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
@@ -411,6 +546,14 @@ msgstr "Resume"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "成功"
+msgstr ""
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "手动"
+msgstr "Manual"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "手续费"
 msgstr "Fee"
@@ -431,6 +574,10 @@ msgstr "Working orders"
 msgid "挂单 {working}"
 msgstr "{working} working"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "提示词"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
 msgstr "Loosen request withdrawn"
@@ -439,9 +586,26 @@ msgstr "Loosen request withdrawn"
 msgid "操作"
 msgstr "Actions"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "收盘后（工作日 15:05 上海）"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "收紧限额"
 msgstr "Limits tightened"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "改"
+msgstr "Edit"
+
+#. placeholder {0}: task.name
+#: src/panels/run-center/TaskRuns.tsx
+msgid "改 {0}"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "改任务"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "改参数"
@@ -489,12 +653,30 @@ msgstr "Loosen budget"
 msgid "数量"
 msgstr "Qty"
 
+#: src/panels/run-center/TaskForm.tsx
+#: src/panels/run-center/TaskRuns.tsx
+msgid "新建任务"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "方向"
 msgstr "Side"
 
+#: src/panels/run-center/TaskRuns.tsx
+msgid "无人值守任务"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "时区"
+msgstr "Time zone"
+
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/RunLog.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -505,6 +687,23 @@ msgstr "Pause"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "暂停后才能改"
 msgstr "Pause first to edit"
+
+#. placeholder {0}: result.field ?? result.status
+#: src/panels/run-center/TaskForm.tsx
+msgid "服务不收这个任务（{0}）"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "服务没开、错过了一次"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "服务环境变量里的模型"
+msgstr ""
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "服务重启时被打断"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "未设额度"
@@ -521,6 +720,10 @@ msgstr "The local service has no external engine configured"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "来源"
 msgstr "Source"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "模型"
+msgstr "Model"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "模拟"
@@ -560,6 +763,10 @@ msgstr "Stopping…"
 msgid "正在启动"
 msgstr "Starting"
 
+#: src/panels/run-center/TaskRuns.tsx
+msgid "正在读任务"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "No positions"
@@ -568,6 +775,14 @@ msgstr "No positions"
 msgid "没有余额"
 msgstr "No balances"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "没有可用的模型"
+msgstr ""
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "没有可用的模型：{said}"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "No engine data"
@@ -575,6 +790,14 @@ msgstr "No engine data"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "No working orders"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "没有连上本机服务"
+msgstr ""
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "没有连上本机服务：无人值守任务跑在本机服务里"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
@@ -649,6 +872,14 @@ msgstr "Strategy errors"
 msgid "类型"
 msgstr "Type"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "结果"
+msgstr "Results"
+
+#: src/panels/run-center/RunLog.tsx
+msgid "耗时"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
@@ -689,9 +920,22 @@ msgstr "Resumed"
 msgid "触发价"
 msgstr "Trigger"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "触发方式"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "记录"
+msgstr ""
+
+#. placeholder {0}: run.taskName
+#: src/panels/run-center/TaskRuns.tsx
+msgid "记录 {0}"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
@@ -710,17 +954,51 @@ msgstr "Account {account} ({mode}): after resuming, the strategy places orders a
 msgid "账户限制"
 msgstr "Account limits"
 
+#. placeholder {0}: run.caps.maxTokens
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过 token 上限（{0}），已停下"
+msgstr ""
+
+#. placeholder {0}: run.caps.maxDurationSec
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
+msgstr ""
+
+#. placeholder {0}: run.caps.maxSteps
+#: src/panels/run-center/task-runs-model.ts
+msgid "超过步数上限（{0} 步），已停下"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "跳过"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/TaskRuns.tsx
 msgid "运行"
 msgstr "Running"
 
+#. placeholder {0}: task.name
+#: src/panels/run-center/TaskRuns.tsx
+msgid "运行 {0}"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/task-runs-model.ts
 msgid "运行中"
 msgstr "Running"
 
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "Run Center"
+
+#: src/panels/run-center/RunLog.tsx
+msgid "运行记录"
+msgstr ""
+
+#: src/panels/run-center/TaskRuns.tsx
+msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
@@ -730,6 +1008,14 @@ msgstr "No interventions yet"
 msgid "还没有成交"
 msgstr "No fills yet"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "这一轮 token"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "这一项还没填对"
+msgstr ""
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
 msgstr "This instance's catalog entry has no parameter schema, so its parameters cannot be edited."
@@ -738,6 +1024,10 @@ msgstr "This instance's catalog entry has no parameter schema, so its parameters
 msgid "这个策略没有这项参数"
 msgstr "This strategy has no such parameter"
 
+#: src/panels/run-center/RunLog.tsx
+msgid "这次运行没有调用工具"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "Retired"
@@ -745,6 +1035,20 @@ msgstr "Retired"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
 msgstr "Retry"
+
+#: src/panels/run-center/task-runs-model.ts
+#: src/panels/run-center/TaskRuns.tsx
+msgid "重跑"
+msgstr ""
+
+#. placeholder {0}: run.taskName
+#: src/panels/run-center/TaskRuns.tsx
+msgid "重跑 {0}"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "错过了怎么办"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"

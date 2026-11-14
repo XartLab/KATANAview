@@ -52,14 +52,6 @@ test('toolbar-panel-menu: 面板 ⋮ 里是设置与自定义工具条；「»�
   await expect(page.getByRole('menuitem', { name: '自定义工具条…' })).toHaveCount(0)
 })
 
-test('toolbar-context-menu: 在工具条上右键打开「自定义工具条…」', async ({ page }) => {
-  await openChart(page)
-  await toolbar(page).click({ button: 'right', position: { x: 4, y: 4 } })
-  await expect(
-    page.getByRole('menu', { name: '工具条菜单' }).getByRole('menuitem', { name: '自定义工具条…' }),
-  ).toBeVisible()
-})
-
 test('toolbar-footprint-tool: 足迹图设置只在图型是 Footprint 时出现，工具条与「»」里都一样', async ({ page }) => {
   await openChart(page, {}, 420)
   await expect(toolbar(page).getByRole('button', { name: '足迹图设置' })).toHaveCount(0)

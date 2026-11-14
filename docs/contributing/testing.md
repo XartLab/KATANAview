@@ -36,6 +36,8 @@
   打包产物里没有开发服务器的 `/@fs/…` 路径，页面里不能动态引源码：要在页面里用的源码模块，在测试台（`e2e/harness/panel.tsx`）里静态引入、挂到 `window` 上（例：`harnessDomDraw`）。
 - 开发服务器（`E2E_DEV=1`）下，测试台不给浏览器发 source map（一页少传约 40 MB，指标脚本的编译器那一个文件从 123 MB 降到 13.6 MB，#1401）：测试读画布像素和界面，用不到。打包产物本来就没有 source map。
   要在浏览器里调试，起测试前设 `E2E_DEV=1 E2E_SOURCEMAPS=1`。
+- **WebGPU（#1900）**：默认的 Playwright Chromium 拿不到 WebGPU 适配器，分析组件里 ChartGPU 画散点的用例（`e2e/analysis-scatter-gpu.spec.ts`）按适配器有没有跳过，回落到 Vega 的用例照跑。
+  本地要跑 ChartGPU 的那条：`E2E_WEBGPU=1`，改用本机装的 Chrome 并带 `--enable-unsafe-webgpu`。
 - **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
   一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
   把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
@@ -70,7 +72,7 @@
   订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
   **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
 - 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的打包产物预览（根目录的 vite 配置加 `e2e/vite.app.config.ts`，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
-  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
+  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 帮助 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
 - **不比截图，读像素**（用户 2026-10-28 定：截图基线让 CI 太慢、带宽不够；审 diff 看画法）。画在画布上的东西要断言用户看得见的：颜色、位置、长度，不断言「元素在」「画布非空」。
@@ -102,6 +104,10 @@ pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不�
 有路径时只跑它所属的那一组（`e2e/` 下的路径按 `e2e/app-specs.ts` 分到面板组或整个应用组；`a11y-regression`、`text-contrast` 和整个 `e2e` 目录两组都跑），几边的路径都给就各跑各的；`--grep`、`--workers`、`--list` 这些其余参数交给要跑的每一套（分派规则在 `scripts/e2e-route.mjs`）。
 路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然每组都跑。
 CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
+
+**不用固定等待（#1858）。** 浏览器测试里不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等的是状态出现或变化，就用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`；
+等动画（弹簧、缓动、颜色渐变）走完再量，用 `e2e/settle.ts` 的 `stable`（隔几帧读一次，连续几次一样才算停稳），要让一拍渲染先走完用 `waitFrames`（图表包用 `packages/chart/e2e/support.ts` 里同内容的一份）。
+证明「X 毫秒内没有发生某事」的负向断言、模拟人手停顿的悬停与长按、组件里写死的定时器，没有状态可等，才保留并在上一行写 `// browser-practice-allow fixed-wait: <理由>`，理由要说清为什么没有状态可等。
 
 ## 无障碍回归（axe）
 
@@ -182,6 +188,10 @@ node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --pr
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
   --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
+
+设计系统包的检查（`pnpm lint:ds`）：环境变量 `DESIGN_PIPELINE` 指向 design-pipeline 仓库（要有 `skill/scripts/designer-pipeline.cjs`），门禁就跑
+`designer-pipeline design-system check --root packages/ui --json`，要 0 条才过；没设就只做「`packages/ui/design-system/` 与代码对得上」这一步，并打印一行跳过的提示。
+CI 机上装好 design-pipeline 并设这个变量后才是完整的门禁（#1862）。
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
 `$AB eval "document.elementFromPoint(x, y).dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: x, clientY: y, bubbles: true, cancelable: true }))"`。

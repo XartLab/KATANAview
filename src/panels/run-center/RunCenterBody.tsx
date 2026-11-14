@@ -18,9 +18,11 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext } from '../kit/host'
+import { ListTable } from '../kit/ListTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { InstancesView } from './InstancesView'
+import { TaskRuns } from './TaskRuns'
 import {
   catalogRows,
   catalogStatusName,
@@ -71,6 +73,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   useDisplayZone()
   const light = describeEngine(state, now)
   const locked = useTradeLocked()
+  const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
@@ -109,6 +112,8 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </Button>
       </header>
       <StopLine state={state.stop} />
+      {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
+      {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
           <summary>{t`详情`}</summary>
@@ -299,30 +304,37 @@ function SnapshotView({
         {snapshot.positions.length === 0 ? (
           <p className="kc-run-empty">{t`没有仓位`}</p>
         ) : (
-          <table className="kc-run-table">
-            <thead>
-              <tr>
-                <th>{t`品种`}</th>
-                <th>{t`方向`}</th>
-                <th>{t`数量`}</th>
-                <th>{t`开仓均价`}</th>
-                <th>{t`浮动盈亏`}</th>
-                <th>{t`已实现`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {snapshot.positions.map((position) => (
-                <tr key={`${position.instrumentId}|${position.strategyId}`}>
-                  <td>{position.instrumentId}</td>
-                  <td>{sideName(position.positionSide)}</td>
-                  <td>{position.quantity}</td>
-                  <td>{position.avgPxOpen ?? DASH}</td>
-                  <td>{position.unrealizedPnl ?? DASH}</td>
-                  <td>{position.realizedPnl ?? DASH}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ListTable
+            label={t`仓位`}
+            rows={snapshot.positions}
+            rowId={(position) => `${position.instrumentId}|${position.strategyId}`}
+            columns={[
+              { id: 'instrument', label: t`品种`, width: 160, text: (position) => position.instrumentId },
+              { id: 'side', label: t`方向`, width: 70, text: (position) => sideName(position.positionSide) },
+              { id: 'quantity', label: t`数量`, width: 100, align: 'end', text: (position) => position.quantity },
+              {
+                id: 'open',
+                label: t`开仓均价`,
+                width: 110,
+                align: 'end',
+                text: (position) => position.avgPxOpen ?? DASH,
+              },
+              {
+                id: 'unrealized',
+                label: t`浮动盈亏`,
+                width: 110,
+                align: 'end',
+                text: (position) => position.unrealizedPnl ?? DASH,
+              },
+              {
+                id: 'realized',
+                label: t`已实现`,
+                width: 110,
+                align: 'end',
+                text: (position) => position.realizedPnl ?? DASH,
+              },
+            ]}
+          />
         )}
       </section>
 
@@ -331,32 +343,26 @@ function SnapshotView({
         {orders.length === 0 ? (
           <p className="kc-run-empty">{t`没有挂单`}</p>
         ) : (
-          <table className="kc-run-table">
-            <thead>
-              <tr>
-                <th>{t`用途`}</th>
-                <th>{t`方向`}</th>
-                <th>{t`类型`}</th>
-                <th>{t`数量`}</th>
-                <th>{t`价格`}</th>
-                <th>{t`触发价`}</th>
-                <th>{t`状态`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order.clientOrderId}>
-                  <td>{order.role ? roleName(order.role) : DASH}</td>
-                  <td>{sideName(order.orderSide)}</td>
-                  <td>{order.orderType}</td>
-                  <td>{order.quantity}</td>
-                  <td>{order.price ?? DASH}</td>
-                  <td>{order.triggerPrice ?? DASH}</td>
-                  <td>{order.orderStatus}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ListTable
+            label={t`挂单`}
+            rows={orders}
+            rowId={(order) => order.clientOrderId}
+            columns={[
+              { id: 'role', label: t`用途`, width: 90, text: (order) => (order.role ? roleName(order.role) : DASH) },
+              { id: 'side', label: t`方向`, width: 70, text: (order) => sideName(order.orderSide) },
+              { id: 'type', label: t`类型`, width: 90, text: (order) => order.orderType },
+              { id: 'quantity', label: t`数量`, width: 90, align: 'end', text: (order) => order.quantity },
+              { id: 'price', label: t`价格`, width: 100, align: 'end', text: (order) => order.price ?? DASH },
+              {
+                id: 'trigger',
+                label: t`触发价`,
+                width: 100,
+                align: 'end',
+                text: (order) => order.triggerPrice ?? DASH,
+              },
+              { id: 'status', label: t`状态`, width: 110, text: (order) => order.orderStatus },
+            ]}
+          />
         )}
       </section>
 
@@ -365,30 +371,33 @@ function SnapshotView({
         {fills.length === 0 ? (
           <p className="kc-run-empty">{t`还没有成交`}</p>
         ) : (
-          <table className="kc-run-table">
-            <thead>
-              <tr>
-                <th>{t`时间`}</th>
-                <th>{t`品种`}</th>
-                <th>{t`方向`}</th>
-                <th>{t`数量`}</th>
-                <th>{t`价格`}</th>
-                <th>{t`手续费`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {fills.map((fill) => (
-                <tr key={fill.tradeId}>
-                  <td>{fill.tsEvent === null ? DASH : formatTime(fill.tsEvent)}</td>
-                  <td>{fill.instrumentId}</td>
-                  <td>{sideName(fill.orderSide)}</td>
-                  <td>{fill.lastQty}</td>
-                  <td>{fill.lastPx}</td>
-                  <td>{fill.commission === null ? DASH : `${fill.commission} ${fill.commissionCurrency ?? ''}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ListTable
+            label={t`成交`}
+            rows={fills}
+            rowId={(fill) => fill.tradeId}
+            columns={[
+              {
+                id: 'time',
+                label: t`时间`,
+                width: 90,
+                type: 'time',
+                value: (fill) => fill.tsEvent ?? undefined,
+                format: { timeStyle: 'time' },
+              },
+              { id: 'instrument', label: t`品种`, width: 150, text: (fill) => fill.instrumentId },
+              { id: 'side', label: t`方向`, width: 70, text: (fill) => sideName(fill.orderSide) },
+              { id: 'quantity', label: t`数量`, width: 90, align: 'end', text: (fill) => fill.lastQty },
+              { id: 'price', label: t`价格`, width: 100, align: 'end', text: (fill) => fill.lastPx },
+              {
+                id: 'commission',
+                label: t`手续费`,
+                width: 130,
+                align: 'end',
+                text: (fill) =>
+                  fill.commission === null ? DASH : `${fill.commission} ${fill.commissionCurrency ?? ''}`,
+              },
+            ]}
+          />
         )}
       </section>
 
@@ -399,26 +408,17 @@ function SnapshotView({
         {snapshot.account.balances.length === 0 ? (
           <p className="kc-run-empty">{t`没有余额`}</p>
         ) : (
-          <table className="kc-run-table">
-            <thead>
-              <tr>
-                <th>{t`币种`}</th>
-                <th>{t`总额`}</th>
-                <th>{t`可用`}</th>
-                <th>{t`占用`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {snapshot.account.balances.map((balance) => (
-                <tr key={balance.currency}>
-                  <td>{balance.currency}</td>
-                  <td>{balance.total}</td>
-                  <td>{balance.free}</td>
-                  <td>{balance.locked}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ListTable
+            label={t`账户`}
+            rows={snapshot.account.balances}
+            rowId={(balance) => balance.currency}
+            columns={[
+              { id: 'currency', label: t`币种`, width: 90, text: (balance) => balance.currency },
+              { id: 'total', label: t`总额`, width: 120, align: 'end', text: (balance) => balance.total },
+              { id: 'free', label: t`可用`, width: 120, align: 'end', text: (balance) => balance.free },
+              { id: 'locked', label: t`占用`, width: 120, align: 'end', text: (balance) => balance.locked },
+            ]}
+          />
         )}
       </section>
     </div>
@@ -438,26 +438,24 @@ function InterventionsView({ snapshot }: { snapshot: EngineSnapshot }) {
       ) : rows.length === 0 ? (
         <p className="kc-run-empty">{t`还没有干预`}</p>
       ) : (
-        <table className="kc-run-table">
-          <thead>
-            <tr>
-              <th>{t`时间`}</th>
-              <th>{t`动作`}</th>
-              <th>{t`来源`}</th>
-              <th>{t`原因`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={index}>
-                <td>{row.recordedAt === null ? DASH : formatTime(row.recordedAt)}</td>
-                <td>{interventionActionName(row.action)}</td>
-                <td>{interventionSourceName(row.source)}</td>
-                <td className="kc-run-reason-cell">{row.reason}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ListTable
+          label={t`干预记录`}
+          rows={rows}
+          rowId={(row, index) => String(index)}
+          columns={[
+            {
+              id: 'time',
+              label: t`时间`,
+              width: 90,
+              type: 'time',
+              value: (row) => row.recordedAt ?? undefined,
+              format: { timeStyle: 'time' },
+            },
+            { id: 'action', label: t`动作`, width: 110, text: (row) => interventionActionName(row.action) },
+            { id: 'source', label: t`来源`, width: 100, text: (row) => interventionSourceName(row.source) },
+            { id: 'reason', label: t`原因`, width: 320, text: (row) => row.reason },
+          ]}
+        />
       )}
     </section>
   )

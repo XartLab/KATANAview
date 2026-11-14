@@ -7,7 +7,12 @@ import {
   DepthChanges,
   TradeTally,
   bestBidIndex,
+  cumulate,
+  depthPressure,
+  distanceFromMid,
   domRows,
+  formatDistance,
+  midPrice,
   formatAmount,
   formatDelta,
   heat,
@@ -82,6 +87,70 @@ describe('DOM 模型', () => {
     expect(rows[1].delta).toBeCloseTo(0.4 / 4.2)
     expect(rows[2]).toMatchObject({ bid: 26.14, buys: null, sells: 2, delta: -1 })
     expect(rows[4]).toMatchObject({ bid: null, ask: null })
+  })
+
+  it('累计：买盘从买一往下加、卖盘从卖一往上加，最优价到最外一档之间没挂单的档沿用里面一档的累计，两头之外是空的；美元按各档自己的价位折再加', () => {
+    const input = {
+      bids: new Map([
+        [100, 3],
+        [99, 1],
+        [97, 5],
+      ]),
+      asks: new Map([
+        [101, 2],
+        [102, 4],
+      ]),
+      tally: new TradeTally(1),
+      tick: 1,
+      step: 1,
+      top: 103,
+      count: 8,
+    }
+    const single = domRows({ ...input, units: 'base' })
+    const cumulative = domRows({ ...input, units: 'base', depth: 'cumulative' })
+    // 103、102、101、100、99、98、97、96
+    expect(single.map((row) => row.ask)).toEqual([null, 4, 2, null, null, null, null, null])
+    expect(single.map((row) => row.bid)).toEqual([null, null, null, 3, 1, null, 5, null])
+    expect(cumulative.map((row) => row.ask)).toEqual([null, 6, 2, null, null, null, null, null])
+    expect(cumulative.map((row) => row.bid)).toEqual([null, null, null, 3, 4, 4, 9, null])
+    // 热度色与净买卖压力吃的是每档自己的量，累计模式下不变。
+    expect(cumulative.map((row) => row.bidLevel)).toEqual(single.map((row) => row.bid))
+    expect(cumulative.map((row) => row.askLevel)).toEqual(single.map((row) => row.ask))
+    const usd = domRows({ ...input, units: 'usd', depth: 'cumulative' })
+    expect(usd[3]!.bid).toBeCloseTo(300)
+    expect(usd[4]!.bid).toBeCloseTo(300 + 99)
+    expect(usd[6]!.bid).toBeCloseTo(300 + 99 + 485)
+    expect(usd[1]!.ask).toBeCloseTo(202 + 408)
+    expect(cumulate(new Map([[5, 1]]), 'bid').get(5)).toBe(1)
+    expect(cumulate(new Map([[5, 1]]), 'bid').get(6)).toBeNull()
+    expect(cumulate(new Map([[5, 1]]), 'bid').get(4)).toBeNull()
+  })
+
+  it('净买卖压力：只算画出来的档，按显示单位，累计模式也按单档量；一边都没有是 null', () => {
+    const bids = new Map([
+      [100, 3],
+      [99, 1],
+      [50, 100],
+    ])
+    const asks = new Map([[101, 2]])
+    const input = { bids, asks, tally: new TradeTally(1), tick: 1, step: 1, top: 102, count: 5 }
+    const pressure = depthPressure(domRows({ ...input, units: 'base' }))
+    expect(pressure).toMatchObject({ buy: 4, sell: 2 })
+    expect(pressure!.share).toBeCloseTo(4 / 6)
+    expect(depthPressure(domRows({ ...input, units: 'base', depth: 'cumulative' }))).toMatchObject({ buy: 4, sell: 2 })
+    expect(depthPressure(domRows({ ...input, units: 'usd' }))).toMatchObject({ buy: 300 + 99, sell: 202 })
+    expect(depthPressure(domRows({ ...input, units: 'base', top: 20 }))).toBeNull()
+  })
+
+  it('距中间价：中间价是买一卖一的平均，缺一边没有；读数带符号两位小数', () => {
+    expect(midPrice(100, 101)).toBe(100.5)
+    expect(midPrice(null, 101)).toBeNull()
+    expect(distanceFromMid(101, 100.5)).toBeCloseTo(0.4975, 4)
+    expect(distanceFromMid(101, null)).toBeNull()
+    expect(formatDistance(0.4975)).toBe('+0.50%')
+    expect(formatDistance(-0.42)).toBe('−0.42%')
+    expect(formatDistance(-0.001)).toBe('0.00%')
+    expect(formatDistance(12.345)).toBe('+12.35%')
   })
 
   it('美元单位：订单簿按价位折算，成交按成交价折算；Delta 不随单位变', () => {

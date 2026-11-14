@@ -220,11 +220,45 @@ export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limi
  */
 export type VenueResult = { ok: true; pending?: true } | { ok: false; code: RejectCode; message: Message }
 
+// ---- 模拟盘（#1108）----
+
+/**
+ * 模拟盘场所要的实时行情：现在几点（服务的时钟）、某品种的逐笔成交（没有逐笔的品种由服务用实时行情的最新价合成）。
+ * 撮合复用回放场所（matching.ts），回放的「段」在这里恒是 1，时间就是服务时钟。
+ */
+export type PaperFeed = {
+  now: () => number
+  /** 按批推，批内升序，从订阅那一刻起不重不漏；返回取消订阅函数。 */
+  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+}
+
+/**
+ * 模拟盘的 A 股规则与品种归属（规则表在市场包，执行包不引它，所以由服务交进来）。
+ * ashare：A 股账户下单前要的情形（held、buys 由场所按台账算好交进来）；拿不到（行情还没到）返回原因。
+ * sealed：这个价上品种是不是封在涨停（买单只排队）或跌停（卖单只排队）；不是 A 股、没有涨跌停是 null。
+ * market：这个品种属于哪个市场，认不得是 null（账户只能交易自己市场的品种）。
+ */
+export type PaperRules = {
+  market: (instrument: string) => 'ashare' | 'crypto' | null
+  ashare: (input: {
+    instrument: string
+    now: number
+    held: number
+    buys: readonly { qty: number; time: number }[]
+    reserved: number
+  }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
+  sealed: (instrument: string, price: number, now: number) => 'up' | 'down' | null
+}
+
 /** 场所读台账的只读句柄（场所不能写台账：写只有网关经适配器写入口）。 */
 export type VenueLookup = {
   /** 台账委托号对应的交易所客户端委托号（clOrdId，`client-order-id.ts`）：算法在网关这边，场所不自己引网关。 */
   clientId: (orderId: string) => string
   order: (orderId: string) => Order | undefined
+  /** 这个账户在这个品种上的净持仓数量（十进制字符串，空仓 "0"）。 */
+  net: (accountId: string, instrument: string) => string
+  /** 这个账户的买入成交（模拟盘算 T+1 可卖用）。 */
+  buys: (accountId: string, instrument: string) => { qty: number; time: number }[]
   account: (accountId: string) => Account | undefined
   /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
   liveOrders: (accountId: string) => Order[]
@@ -250,6 +284,8 @@ export type AshareContext = {
   settlement: 'T+0' | 'T+1'
   /** 当天的涨停价与跌停价（券商柜台给的，不是自己按前收盘算的）。 */
   limits: { up: string; down: string }
+  /** 场所自己撮合（模拟盘）：市价单、止损单也收，不止限价单；QMT 只发限价单所以不设。 */
+  localOrders?: boolean
   /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
   held: string
   sellable: string
@@ -290,7 +326,7 @@ export type Venue = {
   ashare?: (
     account: Account,
     instrument: string,
-  ) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
+  ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult
   amend: (

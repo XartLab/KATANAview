@@ -94,7 +94,7 @@ describe('Plot 的数据流（renderer none，看场景图）', () => {
 })
 
 describe('Plot 的主题（取自 tokens.css 的两套主题）', () => {
-  const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../../../packages/ui/src/tokens/tokens.css', import.meta.url), 'utf8')
   /** 一套主题的变量：默认主题是 :root，graphite 在 :root[data-theme='graphite'] 里覆盖；var(--x) 引用跟着解析。 */
   function theme(name: 'console' | 'graphite') {
     const vars = new Map<string, string>()

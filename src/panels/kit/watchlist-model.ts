@@ -8,7 +8,7 @@ import {
   type ProductType,
   type Quote24h,
 } from '@katanaview/market'
-import { formatCompact } from './quantity-format'
+import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katanaview/ui/quant/format'
 import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
 
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
@@ -176,17 +176,9 @@ export function priceMoves(previous: ReadonlyMap<string, number>, rows: readonly
 const DASH = '—'
 
 export const formatPrice = (value: number | undefined, precision: number | null) =>
-  value === undefined
-    ? DASH
-    : value.toLocaleString(
-        'en-US',
-        precision === null
-          ? { maximumSignificantDigits: 6 }
-          : { minimumFractionDigits: precision, maximumFractionDigits: precision },
-      )
+  value === undefined ? DASH : formatPriceText(value, { precision, fallback: { significant: 6 } })
 
-export const formatChange = (value: number | undefined) =>
-  value === undefined ? DASH : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+export const formatChange = (value: number | undefined) => (value === undefined ? DASH : formatPercentChange(value))
 
 /** 成交额、持仓量：一位小数加 K / M / B，不带货币符号（计价货币不一定是美元）。 */
 export const formatAmount = (value: number | undefined) => (value === undefined ? DASH : formatCompact(value, 'base'))

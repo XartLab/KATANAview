@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/SelectedToolbar.tsx 改写，取自 28b5ede（2026-10-22）。
 // 照抄的：按钮的次序（颜色们、线宽、字号、线型、锁定、删除、更多）、每个按钮按 toolbar-groups 给的组读值写值（颜色不一致读作 mixed）、
@@ -12,7 +13,6 @@
 //    不做的：告警入口、同步模式；克隆、复制、层次、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；
 // 6. 更多菜单只放现有的操作：锁定、隐藏、锚定到窗格（#689，只对文字、图钉、表格出现）、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
 
-import { Menu } from '@base-ui/react/menu'
 import { factoryStyleFor, type Drawing, type DrawingStyle } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -32,7 +32,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
+import { useRovingToolbar } from '@katanaview/ui/blocks'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -394,18 +394,14 @@ function Bar({ ctx, drawings }: { ctx: PanelContext; drawings: readonly Drawing[
       >
         <Trash2 />
       </button>
-      <Menu.Root modal={false}>
-        <Menu.Trigger className="kc-rail-tool" aria-label={t`更多`} title={t`更多`}>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger className="kc-rail-tool" aria-label={t`更多`} title={t`更多`}>
           <Ellipsis />
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={4}>
-            <Menu.Popup className="k-pop" aria-label={t`更多`}>
-              <MenuEntries entries={moreEntries} />
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="bottom" align="end" sideOffset={4} aria-label={t`更多`}>
+          <MenuEntries entries={moreEntries} />
+        </DropdownMenuContent>
+      </DropdownMenu>
       {naming && (
         <TemplateNameDialog
           names={templates.map((template) => template.name)}

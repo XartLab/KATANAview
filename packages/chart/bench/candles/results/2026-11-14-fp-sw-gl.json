@@ -1,0 +1,391 @@
+{
+  "browser": "sw-gl",
+  "rounds": 5,
+  "arms": ["fp:500x20:cache:text", "fp:500x20:nocache:text"],
+  "dprs": [1],
+  "sizes": [10000, 100000, 1000000],
+  "scenarios": ["pan"],
+  "table": [
+    {
+      "画法": "fp:500x20:cache:text",
+      "DPR": 1,
+      "场景": "pan",
+      "根数": 500,
+      "有效轮数": 5,
+      "JS p50 (ms)": 1.4,
+      "JS p95 (ms)": 3.23,
+      "掉帧(>16.7ms JS)": 0,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 16.7,
+      ">20ms 帧数": 0,
+      "Task/帧 (ms)": 6.33
+    },
+    {
+      "画法": "fp:500x20:nocache:text",
+      "DPR": 1,
+      "场景": "pan",
+      "根数": 500,
+      "有效轮数": 5,
+      "JS p50 (ms)": 78.5,
+      "JS p95 (ms)": 100.52,
+      "掉帧(>16.7ms JS)": 100,
+      "帧间隔 p50 (ms)": 83.3,
+      "帧间隔 p95 (ms)": 116.6,
+      ">20ms 帧数": 100,
+      "Task/帧 (ms)": 95.15
+    }
+  ],
+  "growth": [],
+  "results": [
+    {
+      "round": 0,
+      "arm": "fp:500x20:cache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.4000000357627869,
+            "p95": 4.219999989867209,
+            "max": 9.800000011920929,
+            "drops": 0,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "over20": 0,
+            "frames": 100
+          },
+          "task": 6.332740000000001,
+          "script": 0.006729999999999792
+        }
+      ],
+      "setupMs": 15,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 0,
+      "arm": "fp:500x20:nocache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 95.65000000596046,
+            "p95": 117.22000002264976,
+            "max": 141.69999998807907,
+            "drops": 100,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 99.89999999999964,
+            "p95": 133.39999999999972,
+            "over20": 100,
+            "frames": 100
+          },
+          "task": 111.59015,
+          "script": 0.009239999999994808
+        }
+      ],
+      "setupMs": 15,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "fp:500x20:cache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.100000023841858,
+            "p95": 1.6050000220537184,
+            "max": 2.800000011920929,
+            "drops": 0,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.705000000000677,
+            "over20": 0,
+            "frames": 100
+          },
+          "task": 3.8443500000000004,
+          "script": 0.003200000000000147
+        }
+      ],
+      "setupMs": 7,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "fp:500x20:nocache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 65.2000000178814,
+            "p95": 85.24999998807907,
+            "max": 98.39999997615814,
+            "drops": 100,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 66.64999999999964,
+            "p95": 84.23000000000134,
+            "over20": 100,
+            "frames": 100
+          },
+          "task": 78.74259,
+          "script": 0.00814999999999344
+        }
+      ],
+      "setupMs": 10,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "fp:500x20:cache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.5999999642372131,
+            "p95": 4.904999977350235,
+            "max": 6.700000047683716,
+            "drops": 0,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.705000000000222,
+            "over20": 0,
+            "frames": 100
+          },
+          "task": 6.77635,
+          "script": 0.00793000000000016
+        }
+      ],
+      "setupMs": 16,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "fp:500x20:nocache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 81.4500000178814,
+            "p95": 103.47999997735023,
+            "max": 115,
+            "drops": 100,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 83.29999999999927,
+            "p95": 116.699999999999,
+            "over20": 100,
+            "frames": 100
+          },
+          "task": 96.03541999999999,
+          "script": 0.00808000000000142
+        }
+      ],
+      "setupMs": 11,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "fp:500x20:cache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.4000000357627869,
+            "p95": 2.919999974966048,
+            "max": 6.300000011920929,
+            "drops": 0,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.799999999999294,
+            "over20": 0,
+            "frames": 100
+          },
+          "task": 6.348130000000001,
+          "script": 0.008019999999999972
+        }
+      ],
+      "setupMs": 14,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "fp:500x20:nocache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 78.5,
+            "p95": 100.5150000333786,
+            "max": 116.29999995231628,
+            "drops": 100,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 83.29999999999973,
+            "p95": 116.60500000000039,
+            "over20": 100,
+            "frames": 100
+          },
+          "task": 95.15331,
+          "script": 0.008109999999996731
+        }
+      ],
+      "setupMs": 14,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "fp:500x20:cache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.5,
+            "p95": 3.2349999874830226,
+            "max": 5.300000011920929,
+            "drops": 0,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.79999999999975,
+            "over20": 0,
+            "frames": 100
+          },
+          "task": 6.14883,
+          "script": 0.007230000000000014
+        }
+      ],
+      "setupMs": 13,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "fp:500x20:nocache:text",
+      "dpr": 1,
+      "size": 500,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 62.75,
+            "p95": 83.31500001251698,
+            "max": 102.09999996423721,
+            "drops": 100,
+            "frames": 100
+          },
+          "interval": {
+            "p50": 66.70000000000073,
+            "p95": 100.92500000000022,
+            "over20": 100,
+            "frames": 100
+          },
+          "task": 77.36223,
+          "script": 0.006919999999999149
+        }
+      ],
+      "setupMs": 13,
+      "env": {
+        "dpr": 1,
+        "webgpu": null,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "info": null
+      },
+      "loadAfter": 0
+    }
+  ]
+}

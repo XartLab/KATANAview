@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Rolling prices turn like an odometer.** When a price or quantity changes, each digit now rolls through the numbers in between instead of swapping to the new one, and a bigger jump takes slightly longer. The text you copy or hear read out is still just the new number."
+time: 2026-11-14T10:00:00Z

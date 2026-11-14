@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
 import { agentClient, type AgentId } from '../../connections/agents'
-import { withBrief, type AliceClient, type AliceSession } from '../../connections/alice'
+import { withBrief, type ChatBackend, type ChatSession } from '../../connections/chat-backend'
 import { textOf, type Text } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -24,7 +24,7 @@ import { useAliceSession } from './use-alice-session'
 // 在这个面板旁边开一个分析组件面板（#182）；
 // 同样附上指标脚本的说明：Agent 交脚本，人点「加到图上」，工作区里的图表加一个脚本图层（决策记录 0036）。
 
-const AGENT_NAMES: Record<AgentId, Text> = { openalice: 'OpenAlice', sim: msg`模拟 Agent` }
+const AGENT_NAMES: Record<AgentId, Text> = { openalice: 'OpenAlice', sim: msg`模拟 Agent`, builtin: msg`自带助手` }
 
 const PHASE_NOTES: Partial<Record<string, Text>> = {
   starting: msg`正在启动会话…`,
@@ -94,8 +94,8 @@ function LiveChat({
   onStart,
   onNew,
 }: {
-  client: AliceClient
-  session: AliceSession | null
+  client: ChatBackend
+  session: ChatSession | null
   panelId: string
   name: string
   opening: string | null

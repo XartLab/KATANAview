@@ -10,7 +10,8 @@ import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { priceLabel } from './copy-price'
 import { isLive, parseTradeLine } from './trade-overlay'
-import { tradeScopeOf } from './use-trade-scope'
+import { readAccounts } from '../ledger-tables/ledger-view'
+import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 // 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
 // 持仓线上弹的线菜单（取消订单、平仓、反手、取消止盈止损）。菜单在打开那一刻读台账现状（不是组件，不订阅），
@@ -20,13 +21,12 @@ const noAccount = () => t`没有账户`
 
 /** 现在这张图的回放交易（不订阅，读一次）：账户与品种；不在回放交易是 null。 */
 export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | null {
-  const account = host.execution.replayAccount()
-  return tradeScopeOf(
-    account?.id ?? null,
-    account?.replay?.instrument ?? null,
-    replayFollows(currentReplay(), ctx.instance.id),
-    ctx.instance.symbol,
-  )
+  return chartScopeOf({
+    replayAccount: host.execution.replayAccount(),
+    following: replayFollows(currentReplay(), ctx.instance.id),
+    symbol: ctx.instance.symbol,
+    picked: chartPickedAccount(host, readAccounts(host.ledger), host.store.get().prefs.tradeAccount),
+  })
 }
 
 /**

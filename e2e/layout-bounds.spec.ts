@@ -37,7 +37,7 @@ test('连接窗：左栏的标题「连接管理」整个在窗内，左边不�
   expect(t.b, '标题在第一项上面').toBeLessThanOrEqual(f.y)
 })
 
-test('空格子的「选择一个面板」菜单：整个在窗口里，顶端不贴到窗口边缘，条目一项不少地全部露出', async ({
+test('空格子的「选择一个面板」菜单：整个在窗口里，顶端不贴到窗口边缘，搜索框在顶上、滚到底最后一项也看得到', async ({
   page,
   lane,
 }) => {
@@ -49,10 +49,14 @@ test('空格子的「选择一个面板」菜单：整个在窗口里，顶端�
   await page.getByRole('button', { name: '选择一个面板' }).first().click()
   const popup = page.getByRole('menu', { name: '选择一个面板' })
   await expect(popup).toBeVisible()
-  const box = (await popup.boundingBox())!
+  // 弹层（k-pop）是 menu 的外层容器（role=presentation，搜索框与 menu 并列在里面）：整张列表比它高，它封顶在窗口内、自己滚。
+  const pop = page.locator('[data-slot="dropdown-menu-content"]')
+  const box = (await pop.boundingBox())!
   expect(box.y, '菜单顶端在窗口里').toBeGreaterThanOrEqual(0)
   expect(box.y + box.height, '菜单底端在窗口里').toBeLessThanOrEqual(900)
-  // 没有被截断：内容高度不超过可见高度（超过就得滚才看得到最后几项）。
-  const cut = await popup.evaluate((el) => el.scrollHeight - el.clientHeight)
-  expect(cut, '菜单里没有被切掉要滚才看得到的部分').toBeLessThanOrEqual(0)
+  // 平铺的目录有三四十项，高度封顶在窗口内、在弹层里滚（#1832）：搜索框钉在顶上，滚到底最后一项也看得到。
+  await expect(pop.getByLabel('搜索面板')).toBeInViewport()
+  const items = popup.getByRole('menuitem')
+  await items.last().scrollIntoViewIfNeeded()
+  await expect(items.last()).toBeInViewport()
 })

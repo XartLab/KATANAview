@@ -15,7 +15,7 @@ export const SERVICE_URL = `http://127.0.0.1:${SERVICE_PORT}`
 /** 这个服务自己的交接文件（本机服务的另一组用例用上面的 HANDOFF_FILE，不能共用）。 */
 export const LANES_HANDOFF = join(tmpdir(), `katana-e2e-lanes-${PORT}`, 'service.json')
 
-// 整个应用（不是面板测试台）的开发服务器：测「菜单 › 学习 › 训练场」这类要走完整界面的用例（e2e/training.spec.ts）。
+// 整个应用（不是面板测试台）的开发服务器：测「菜单 › 帮助 › 训练场」这类要走完整界面的用例（e2e/training.spec.ts）。
 // 端口默认是页面端口加二（加一是上面的服务）。它不连本机服务，也不用交接文件里的服务。
 export const APP_PORT = Number(process.env.E2E_APP_PORT ?? PORT + 2)
 export const APP_ORIGIN = `http://127.0.0.1:${APP_PORT}`

@@ -89,6 +89,8 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
     tickSize,
     ...(qtyStep === undefined ? {} : { qtyStep }),
     ...(minQty === undefined ? {} : { minQty }),
+    // 一张正向永续折 ctVal 个基础币：下单面板的「张」按它换算（反向合约一张折多少币随价格变，不填）
+    ...(swap && !inverse ? { contractMultiplier: ctVal } : {}),
   }
   return {
     instrument,

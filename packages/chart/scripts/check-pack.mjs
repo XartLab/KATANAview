@@ -10,15 +10,19 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const dir = resolve(process.argv[2] ?? '.')
-const run = (command, args, options = {}) => execFileSync(command, args, { cwd: dir, stdio: 'inherit', ...options })
+// Windows 上 pnpm 是 .cmd 外壳，不经 shell 找不到（spawnSync pnpm ENOENT，#1896）；照 scripts/e2e.mjs 的写法。
+const run = (command, args, options = {}) =>
+  execFileSync(command, args, { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32', ...options })
 
 run('pnpm', ['exec', 'vp', 'pack'])
 
 const out = mkdtempSync(join(tmpdir(), 'pack-check-'))
 try {
   run('pnpm', ['pack', '--pack-destination', out], { stdio: ['ignore', 'ignore', 'inherit'] })
-  const tarball = join(out, readdirSync(out).find((name) => name.endsWith('.tgz')) ?? '')
-  const files = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const tarName = readdirSync(out).find((name) => name.endsWith('.tgz')) ?? ''
+  const tarball = join(out, tarName)
+  // 在 out 里用相对文件名读：Windows 上 PATH 里先找到的常是 Git 自带的 GNU tar，它把绝对路径里的「D:」当成远程主机（#1896）。
+  const files = execFileSync('tar', ['-tzf', tarName], { cwd: out, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\n')
     .filter(Boolean)
     .map((file) => file.replace(/^package\//, ''))
