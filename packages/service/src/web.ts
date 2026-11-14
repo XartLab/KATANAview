@@ -119,7 +119,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
   const token = generateToken()
   const log = (text: string, error?: unknown) =>
     console.error(error instanceof Error ? `${text}：${error.message}` : text)
-  const { sources, historyControl, credentials, connections, connectionList, dataSources, network } =
+  const { sources, historyControl, credentials, connections, connectionList, dataSources, network, chat } =
     createProductionSources({
       // 没有外壳交来的主密钥：保险箱不可用（原因写的是「只有桌面版能保存密钥」）。
       vault: createVaultFromInit(undefined),
@@ -137,6 +137,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
     connectionList,
     dataSources,
     network,
+    chat,
     historyCache: historyControl,
     site,
   })

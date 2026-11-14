@@ -15,7 +15,7 @@ import { TextInput } from '../ui/TextInput'
 type Probe = { state: 'checking' } | { state: 'ok'; version: string } | { state: 'down'; message: string }
 
 function useProbe(agent: AgentPref, open: boolean): Probe | null {
-  const client = open && agent.connected === 'openalice' ? agentClient(agent) : null
+  const client = open && (agent.connected === 'openalice' || agent.connected === 'builtin') ? agentClient(agent) : null
   // 结果记着是探哪个客户端的：换了地址先算「正在连接」；关了窗就清掉，下次打开重新探。
   const [result, setResult] = useState<{ client: ChatBackend; probe: Probe } | null>(null)
   if (client === null && result !== null) setResult(null)
@@ -109,6 +109,15 @@ export function ChatAgents({
         ? { tone: 'warn', status: t`连不上（${probe.message}）：确认 OpenAlice 在本机运行、地址没写错` }
         : { tone: 'on', status: t`正在连接…` }
 
+  const builtinOn = agent.connected === 'builtin'
+  const builtin: { tone: Tone; status: string } = !builtinOn
+    ? { tone: 'off', status: t`未连接` }
+    : probe?.state === 'ok'
+      ? { tone: 'ok', status: t`已连接，模型 ${probe.version}` }
+      : probe?.state === 'down'
+        ? { tone: 'warn', status: t`不能用（${probe.message}）` }
+        : { tone: 'on', status: t`正在连接…` }
+
   return (
     <ul className="kc-chat-agents" aria-label={t`对话面板的 Agent`}>
       <Row
@@ -134,6 +143,16 @@ export function ChatAgents({
           />
         </label>
       </Row>
+      <Row
+        name={t`自带助手`}
+        note={t({
+          message: 'KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 只在服务的环境变量里',
+          context: 'tooltip',
+        })}
+        {...builtin}
+        on={builtinOn}
+        onToggle={() => toggle('builtin', !builtinOn)}
+      />
       {SIM_AGENT_AVAILABLE && (
         <Row
           name={t`模拟 Agent`}

@@ -5,6 +5,7 @@
 
 > 2026-10-08：足迹改用 Canvas2D 画在主层、画完的柱缓存成位图（量过达标），见 [0012](0012-footprint-on-canvas2d-with-bitmap-cache.md)。
 > 热力图、3D 仍照这里。
+> 2026-11-14：足迹的 GPU 层开在主线程里（取代 0012；修订「GPU 只在画图 Worker 里」这一条，只对足迹），见 [0016](0016-footprint-on-gpu-layer-main-thread.md)。
 
 ## 背景
 
