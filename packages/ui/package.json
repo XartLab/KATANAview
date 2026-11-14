@@ -30,6 +30,7 @@
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "check": "vp check",
+    "docs:props": "node scripts/docs-props.mjs",
     "ds:build": "node scripts/ds-build.mjs",
     "registry:build": "node scripts/registry-json.mjs && shadcn build -o r"
   },
@@ -58,6 +59,7 @@
     "react-dom": "19.3.1",
     "shadcn": "4.22.2",
     "typescript": "7.0.2",
+    "typescript-classic": "npm:typescript@6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vite-plus": "1.4.0"
   },

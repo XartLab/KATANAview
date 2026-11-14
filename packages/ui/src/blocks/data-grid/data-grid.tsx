@@ -71,67 +71,151 @@ const features = tableFeatures({
 })
 
 export type DataGridProps<Row extends object> = {
-  /** 列的定义，模块级常量（表里的列对象要稳定）。 */
+  /**
+   * Column definitions, a module-level constant (column objects must be stable).
+   * 列的定义，模块级常量（表里的列对象要稳定）。
+   */
   columns: readonly GridColumn<Row>[]
-  /** 列怎么摆：次序、显隐、宽度、表头的字。调用方存。 */
+  /**
+   * How the columns are laid out: order, visibility, width and header text; stored by the caller.
+   * 列怎么摆：次序、显隐、宽度、表头的字。调用方存。
+   */
   layout: readonly GridColumnLayout[]
+  /** The rows. */
   rows: readonly Row[]
+  /** Returns the stable id of a row. */
   rowId: (row: Row) => string
-  /** 屏幕阅读器念的表名。 */
+  /**
+   * Table name read by screen readers.
+   * 屏幕阅读器念的表名。
+   */
   label: string
+  /** Controlled sort; clicking a header cycles through ascending, descending and none. */
   sort: SortSpec | null
+  /** Called with the next sort, or null for none. */
   onSortChange: (next: SortSpec | null) => void
-  /** 点到第三下回到不排；false 时回到正序（有默认排序的表不允许「不排」）。 */
+  /**
+   * When false the third click goes back to ascending (a table with a default sort cannot be unsorted).
+   * 点到第三下回到不排；false 时回到正序（有默认排序的表不允许「不排」）。
+   */
   sortRemovable?: boolean
-  /** 拖完列宽。 */
+  /**
+   * Called after a column width drag; without it there are no drag handles and no reset-columns item.
+   * 拖完列宽。
+   */
   onResize?: (id: string, width: number) => void
-  /** 重置列（菜单项与快捷键）：调用方把次序、显隐、宽度、排序放回默认。 */
+  /**
+   * Reset columns (menu item and shortcut): the caller puts order, visibility, width and sort back to defaults.
+   * 重置列（菜单项与快捷键）：调用方把次序、显隐、宽度、排序放回默认。
+   */
   onResetColumns?: () => void
-  /** 点一行（不带修饰键）做的事。 */
+  /**
+   * What a plain click on a row does.
+   * 点一行（不带修饰键）做的事。
+   */
   onOpen?: (row: Row) => void
-  /** 从详情返回时把键盘所在的行放回它（WCAG 2.4.3）；只在挂上来那一刻管用。 */
+  /**
+   * Row to put keyboard focus back on when returning from a detail view (WCAG 2.4.3); only works at mount.
+   * 从详情返回时把键盘所在的行放回它（WCAG 2.4.3）；只在挂上来那一刻管用。
+   */
   restoreRow?: string | null
-  /** 正开着的那一行（左边一道强调色）。 */
+  /**
+   * Whether a row is the one currently open (an accent stripe on its left).
+   * 正开着的那一行（左边一道强调色）。
+   */
   isOpened?: (row: Row) => boolean
+  /** Extra class name for a row. */
   rowClass?: (row: Row) => string | undefined
-  /** 右键菜单里标准项之后追加的项，对选中的行生效。 */
+  /**
+   * Items appended after the standard ones in the context menu, acting on the selected rows.
+   * 右键菜单里标准项之后追加的项，对选中的行生效。
+   */
   menu?: (rows: Row[]) => readonly GridMenuEntry[]
-  /** 默认标准项（复制、导出、重置列）在前，menu 的项在后；设 true 反过来（照 TradingView：表自己的操作在前、表格工具垫底）。 */
+  /**
+   * Put the items from menu before the standard ones (copy, export, reset columns) instead of after.
+   * 默认标准项（复制、导出、重置列）在前，menu 的项在后；设 true 反过来（照 TradingView：表自己的操作在前、表格工具垫底）。
+   */
   extrasFirst?: boolean
-  /** extrasFirst 时垫在标准项后面的项。 */
+  /**
+   * Items placed after the standard ones when extrasFirst is set.
+   * extrasFirst 时垫在标准项后面的项。
+   */
   menuTail?: () => readonly GridMenuEntry[]
-  /** 点在空白处时菜单里追加的项。 */
+  /**
+   * Items added to the menu when the click lands on empty space.
+   * 点在空白处时菜单里追加的项。
+   */
   panelMenu?: () => readonly GridMenuEntry[]
-  /** 右键菜单底部的灰字（交易表的 Id、Exec id）。 */
+  /**
+   * Gray text at the bottom of the context menu for a row (an id, say).
+   * 右键菜单底部的灰字（交易表的 Id、Exec id）。
+   */
   rowInfo?: (row: Row) => string
-  /** 「问 Agent」：把选中的行写成摘要文字（没有可写的返回 null）。要宿主提供 askAgent 才有这一项。 */
+  /**
+   * Summary text of the selected rows for "Ask the agent" (null when there is nothing to write); needs askAgent from the host.
+   * 「问 Agent」：把选中的行写成摘要文字（没有可写的返回 null）。要宿主提供 askAgent 才有这一项。
+   */
   askText?: (rows: Row[]) => string | null
-  /** 导出的文件名（不含扩展名）；宿主的 download 能力不在包里，导出由 onExport 接手。 */
+  /**
+   * File name for the export, without extension.
+   * 导出的文件名（不含扩展名）；宿主的 download 能力不在包里，导出由 onExport 接手。
+   */
   exportName?: string
-  /** 导出 CSV：包里算好文字与文件名，交给宿主存。没给就没有导出。 */
+  /**
+   * Called with the CSV text and file name; without it there is no export item.
+   * 导出 CSV：包里算好文字与文件名，交给宿主存。没给就没有导出。
+   */
   onExport?: (csv: string, fileName: string) => void
-  /** 表下面的一行说明。 */
+  /**
+   * A line of text under the table.
+   * 表下面的一行说明。
+   */
   foot?: ReactNode
-  /** 行已经由调用方排好（分组行带子行）：表照样画表头的标记，但不再自己排。 */
+  /**
+   * Rows are already sorted by the caller (group rows with children): the header still shows the sort marker but the table does not sort.
+   * 行已经由调用方排好（分组行带子行）：表照样画表头的标记，但不再自己排。
+   */
   presorted?: boolean
-  /** 树形行：表按 ARIA treegrid 读，行带 aria-level 与 aria-expanded。 */
+  /**
+   * Tree rows: the table reads as an ARIA treegrid and rows carry aria-level and aria-expanded.
+   * 树形行：表按 ARIA treegrid 读，行带 aria-level 与 aria-expanded。
+   */
   rowTree?: (row: Row) => { level: number; expanded?: boolean }
-  /** time 列的时区：'local'（默认）、'utc'、IANA 名。 */
+  /**
+   * Time zone of time columns: 'local' (default), 'utc' or an IANA name.
+   * time 列的时区：'local'（默认）、'utc'、IANA 名。
+   */
   timeZone?: string
-  /** 文字列排序的语言（Intl.Collator）；省略跟运行环境。 */
+  /**
+   * Locale for sorting text columns (Intl.Collator); follows the runtime when omitted.
+   * 文字列排序的语言（Intl.Collator）；省略跟运行环境。
+   */
   sortLocale?: string
+  /** Row height tier. */
   density?: GridDensity
-  /** 不画表头（两列的指标表之类）。 */
+  /**
+   * Do not draw the header (a two-column metrics table, say).
+   * 不画表头（两列的指标表之类）。
+   */
   hideHeader?: boolean
   /**
+   * Interactive (default true): rows can be clicked, selected and moved with the keyboard, with a context menu. false is a read-only ARIA table.
    * 可交互（默认 true）：能点行、选行、键盘移动、右键菜单。false 是只读的展示表：语义是 ARIA table，行不响应点击。
    */
   interactive?: boolean
-  /** 列宽当比例：容器比列宽之和宽时按 width 的比例把多出来的撑给各列（对话框里的小表）；默认列宽是定死的像素。 */
+  /**
+   * Treat column widths as proportions: when the container is wider than the sum, the extra space is shared by width ratio; by default widths are fixed pixels.
+   * 列宽当比例：容器比列宽之和宽时按 width 的比例把多出来的撑给各列（对话框里的小表）；默认列宽是定死的像素。
+   */
   stretch?: boolean
-  /** 高度跟着内容走（对话框里的小表）：不撑满父级；maxHeight（像素）以内不出滚动条。省略时撑满父级。 */
+  /**
+   * Height follows the content (a small table in a dialog): no scrollbar up to maxHeight px. Fills the parent when omitted.
+   * 高度跟着内容走（对话框里的小表）：不撑满父级；maxHeight（像素）以内不出滚动条。省略时撑满父级。
+   */
   fit?: boolean
+  /** Largest height in px when fit is set. */
   maxHeight?: number
+  /** Extra class names per part. */
   classNames?: Partial<Record<GridSlot, string>>
 }
 

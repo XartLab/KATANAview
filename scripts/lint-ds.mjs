@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 设计系统包的门禁（`pnpm lint:ds`，#1862）：
+// 0. 文档站的属性表数据 gallery/props.generated.json 要是最新的（`docs-props.mjs --check`，#1902）：改了组件的 props 类型或 JSDoc 没重新生成就红。
 // 1. packages/ui/design-system/ 要和代码对得上（`ds-build.mjs --check`：重新生成到内存里比对，不一样就红）。这一步不依赖外部工具，永远跑。
 // 2. 覆盖表（ui-coverage.mjs --check，#1870）：设计稿每张卡有映射、落点存在、coverage.md 是最新的。
 // 3. design-pipeline 的 `design-system check` 要 0 条：环境变量 DESIGN_PIPELINE 指向 design-pipeline 仓库（用法见 docs/contributing/testing.md）。
@@ -17,6 +18,9 @@ if (readFileSync('design/tokens.json', 'utf8') !== readFileSync('packages/ui/src
   )
   process.exit(1)
 }
+
+const props = spawnSync(process.execPath, ['packages/ui/scripts/docs-props.mjs', '--check'], { stdio: 'inherit' })
+if (props.status !== 0) process.exit(1)
 
 const built = spawnSync(process.execPath, ['packages/ui/scripts/ds-build.mjs', '--check'], { stdio: 'inherit' })
 if (built.status !== 0) process.exit(1)

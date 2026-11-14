@@ -1,0 +1,5793 @@
+{
+  "$comment": "生成文件（pnpm --filter @katanaview/ui docs:props）：各导出的自有 props，取自 TS 类型与 JSDoc，不手改。继承来的 DOM / Radix 属性不列。",
+  "exports": {
+    "AUTO_SIZE": {
+      "kind": "value",
+      "source": "src/quant/format/quantity.ts",
+      "props": []
+    },
+    "Accordion": {
+      "kind": "component",
+      "source": "src/primitives/accordion.tsx",
+      "props": []
+    },
+    "AccordionContent": {
+      "kind": "component",
+      "source": "src/primitives/accordion.tsx",
+      "props": []
+    },
+    "AccordionItem": {
+      "kind": "component",
+      "source": "src/primitives/accordion.tsx",
+      "props": []
+    },
+    "AccordionTrigger": {
+      "kind": "component",
+      "source": "src/primitives/accordion.tsx",
+      "props": []
+    },
+    "AiStatus": {
+      "kind": "component",
+      "source": "src/katana/ai-status.tsx",
+      "props": [
+        {
+          "name": "state",
+          "type": "AiStatusState",
+          "required": true,
+          "description": "The state; the first three are in progress."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Status text (required, in the UI language); change the string when the state changes."
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "required": false,
+          "description": "Gray detail after the text, such as which source is being read."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "required": false,
+          "description": "Elapsed seconds; shown only for in-progress states, written like \"12s\" or \"1m 05s\"."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "AiStatusProps": {
+      "kind": "type",
+      "source": "src/katana/ai-status.tsx",
+      "props": [
+        {
+          "name": "state",
+          "type": "AiStatusState",
+          "required": true,
+          "description": "The state; the first three are in progress."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Status text (required, in the UI language); change the string when the state changes."
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "required": false,
+          "description": "Gray detail after the text, such as which source is being read."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "required": false,
+          "description": "Elapsed seconds; shown only for in-progress states, written like \"12s\" or \"1m 05s\"."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "AiStatusState": {
+      "kind": "type",
+      "source": "src/katana/ai-status.tsx",
+      "props": []
+    },
+    "Alert": {
+      "kind": "component",
+      "source": "src/primitives/alert.tsx",
+      "props": [
+        {
+          "name": "tone",
+          "type": "\"default\" | \"ok\" | \"warn\" | \"danger\"",
+          "required": false,
+          "description": "Color of the stripe and the icon."
+        }
+      ]
+    },
+    "AlertDescription": {
+      "kind": "component",
+      "source": "src/primitives/alert.tsx",
+      "props": []
+    },
+    "AlertTitle": {
+      "kind": "component",
+      "source": "src/primitives/alert.tsx",
+      "props": []
+    },
+    "BadgeGroup": {
+      "kind": "component",
+      "source": "src/katana/badge.tsx",
+      "props": [
+        {
+          "name": "items",
+          "type": "readonly BadgeItem[]",
+          "required": true,
+          "description": "The badges: label is the one-character mark, text is the full name (accessible name and hover hint)."
+        }
+      ]
+    },
+    "BadgeItem": {
+      "kind": "type",
+      "source": "src/katana/badge.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "上标上的字（单字）。"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "description": "全称：读屏名，也是悬停提示。"
+        }
+      ]
+    },
+    "Button": {
+      "kind": "component",
+      "source": "src/primitives/button.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"link\" | \"default\" | \"danger\" | \"primary\" | \"ghost\" | \"icon\"",
+          "required": false,
+          "default": "'default'",
+          "description": "Visual style: primary is the solid light button, danger uses the danger text color, icon is a borderless 28px icon button."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"icon\" | \"sm\"",
+          "required": false,
+          "default": "'default'",
+          "description": "Height: default is 30px, sm is 26px with an 8px radius, icon is a 28px square."
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Render the child element itself (a link, a menu trigger) instead of wrapping it in a button."
+        }
+      ]
+    },
+    "ChangeText": {
+      "kind": "component",
+      "source": "src/quant/change-text.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "A percentage already (1.5 means 1.5%)."
+        },
+        {
+          "name": "digits",
+          "type": "number",
+          "required": false,
+          "default": "2",
+          "description": "Number of decimal places."
+        },
+        {
+          "name": "arrow",
+          "type": "boolean",
+          "required": false,
+          "description": "Put an up or down triangle before the text (none for flat) so direction does not rely on color alone."
+        }
+      ]
+    },
+    "Checkbox": {
+      "kind": "component",
+      "source": "src/primitives/checkbox.tsx",
+      "props": []
+    },
+    "CodeBlock": {
+      "kind": "component",
+      "source": "src/katana/code-block.tsx",
+      "props": [
+        {
+          "name": "code",
+          "type": "string",
+          "required": true,
+          "description": "The source code (required)."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": false,
+          "default": "'plain'",
+          "description": "Language: ts, tsx, js, json, py, sh, css and so on; unknown ones are plain text."
+        },
+        {
+          "name": "accent",
+          "type": "string",
+          "required": false,
+          "default": "'var(--signal-orange)'",
+          "description": "Accent color, any CSS color; the whole palette is mixed from it."
+        },
+        {
+          "name": "filename",
+          "type": "string",
+          "required": false,
+          "description": "Name written in the header; the language is written when omitted."
+        },
+        {
+          "name": "showHeader",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Whether to draw the header; without it the copy button floats at the top right."
+        },
+        {
+          "name": "showLineNumbers",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Whether to draw line numbers."
+        },
+        {
+          "name": "showCopyButton",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Whether to draw the copy button."
+        },
+        {
+          "name": "highlightLines",
+          "type": "readonly number[]",
+          "required": false,
+          "description": "Lines to highlight (1-based)."
+        },
+        {
+          "name": "copyLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the copy button (required)."
+        },
+        {
+          "name": "copiedLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the copy button after a successful copy (required)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "CodeBlockProps": {
+      "kind": "type",
+      "source": "src/katana/code-block.tsx",
+      "props": [
+        {
+          "name": "code",
+          "type": "string",
+          "required": true,
+          "description": "The source code (required)."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": false,
+          "description": "Language: ts, tsx, js, json, py, sh, css and so on; unknown ones are plain text."
+        },
+        {
+          "name": "accent",
+          "type": "string",
+          "required": false,
+          "description": "Accent color, any CSS color; the whole palette is mixed from it."
+        },
+        {
+          "name": "filename",
+          "type": "string",
+          "required": false,
+          "description": "Name written in the header; the language is written when omitted."
+        },
+        {
+          "name": "showHeader",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to draw the header; without it the copy button floats at the top right."
+        },
+        {
+          "name": "showLineNumbers",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to draw line numbers."
+        },
+        {
+          "name": "showCopyButton",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to draw the copy button."
+        },
+        {
+          "name": "highlightLines",
+          "type": "readonly number[]",
+          "required": false,
+          "description": "Lines to highlight (1-based)."
+        },
+        {
+          "name": "copyLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the copy button (required)."
+        },
+        {
+          "name": "copiedLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the copy button after a successful copy (required)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "ColumnFormat": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/columns.ts",
+      "props": [
+        {
+          "name": "precision",
+          "type": "number | null",
+          "required": false,
+          "description": "price：小数位 / tick / 没有精度时的写法（同 `formatPrice`）。"
+        },
+        {
+          "name": "tick",
+          "type": "number",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "fallback",
+          "type": "PriceFallback",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "units",
+          "type": "QuantityUnits",
+          "required": false,
+          "description": "quantity：单位与缩写写法（同 `formatQuantity`）。"
+        },
+        {
+          "name": "size",
+          "type": "SizeFormat",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "digits",
+          "type": "number",
+          "required": false,
+          "description": "number、pnl、change：小数位（number 不给就照原样写；pnl 默认 2，change 默认 2）。"
+        },
+        {
+          "name": "suffix",
+          "type": "string",
+          "required": false,
+          "description": "pnl：写在数字后面的单位（USDT）。"
+        },
+        {
+          "name": "labels",
+          "type": "{ buy: string; sell: string }",
+          "required": false,
+          "description": "side：买卖两个字（文案由调用方传，包里不带语言）；默认 Buy / Sell。"
+        },
+        {
+          "name": "timeStyle",
+          "type": "'datetime' | 'time' | 'date'",
+          "required": false,
+          "description": "time：写到哪一级。默认 datetime（YYYY-MM-DD HH:MM:SS）。"
+        }
+      ]
+    },
+    "ColumnType": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/columns.ts",
+      "props": []
+    },
+    "Combobox": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": []
+    },
+    "ComboboxContent": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "keyof typeof skin",
+          "required": false,
+          "description": "Skin of the popup."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the search box and the list (required: cmdk names the combobox and the listbox with it)."
+        },
+        {
+          "name": "commandProps",
+          "type": "ComponentProps<typeof Command>",
+          "required": false,
+          "description": "Props passed to the Command inside (for example shouldFilter: false to rank on your own)."
+        }
+      ]
+    },
+    "ComboboxEmpty": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": []
+    },
+    "ComboboxGroup": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": []
+    },
+    "ComboboxInput": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": []
+    },
+    "ComboboxItem": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": [
+        {
+          "name": "selected",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Selected: draws a check mark on the left and sets data-checked."
+        }
+      ]
+    },
+    "ComboboxList": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": []
+    },
+    "ComboboxTrigger": {
+      "kind": "component",
+      "source": "src/patterns/combobox.tsx",
+      "props": []
+    },
+    "Command": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandDialog": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Title for screen readers (not shown, required)."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": true,
+          "description": "Description for screen readers (not shown, required)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the dialog content."
+        },
+        {
+          "name": "commandProps",
+          "type": "ComponentProps<typeof CommandPrimitive>",
+          "required": false,
+          "description": "Props passed to the Command inside."
+        }
+      ]
+    },
+    "CommandEmpty": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandGroup": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandInput": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandItem": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandList": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandSeparator": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "CommandShortcut": {
+      "kind": "component",
+      "source": "src/primitives/command.tsx",
+      "props": []
+    },
+    "ContextMenu": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuCheckboxItem": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": [
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    "ContextMenuContent": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuGroup": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuItem": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "'default' | 'danger'",
+          "required": false,
+          "default": "'default'",
+          "description": "Style of the row: danger uses the danger text color."
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the row skin."
+        }
+      ]
+    },
+    "ContextMenuLabel": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuPortal": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuRadioGroup": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuRadioItem": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuSeparator": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuShortcut": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuSub": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuSubContent": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuSubTrigger": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "ContextMenuTrigger": {
+      "kind": "component",
+      "source": "src/primitives/context-menu.tsx",
+      "props": []
+    },
+    "DOT_PITCH": {
+      "kind": "value",
+      "source": "src/katana/dot-matrix.tsx",
+      "props": []
+    },
+    "DOT_SIZE": {
+      "kind": "value",
+      "source": "src/katana/dot-matrix.tsx",
+      "props": []
+    },
+    "DataGrid": {
+      "kind": "component",
+      "source": "src/blocks/data-grid/data-grid.tsx",
+      "props": [
+        {
+          "name": "columns",
+          "type": "readonly GridColumn<Row>[]",
+          "required": true,
+          "description": "Column definitions, a module-level constant (column objects must be stable)."
+        },
+        {
+          "name": "layout",
+          "type": "readonly GridColumnLayout[]",
+          "required": true,
+          "description": "How the columns are laid out: order, visibility, width and header text; stored by the caller."
+        },
+        {
+          "name": "rows",
+          "type": "readonly Row[]",
+          "required": true,
+          "description": "The rows."
+        },
+        {
+          "name": "rowId",
+          "type": "(row: Row) => string",
+          "required": true,
+          "description": "Returns the stable id of a row."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Table name read by screen readers."
+        },
+        {
+          "name": "sort",
+          "type": "SortSpec | null",
+          "required": true,
+          "description": "Controlled sort; clicking a header cycles through ascending, descending and none."
+        },
+        {
+          "name": "onSortChange",
+          "type": "(next: SortSpec | null) => void",
+          "required": true,
+          "description": "Called with the next sort, or null for none."
+        },
+        {
+          "name": "sortRemovable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "When false the third click goes back to ascending (a table with a default sort cannot be unsorted)."
+        },
+        {
+          "name": "onResize",
+          "type": "(id: string, width: number) => void",
+          "required": false,
+          "description": "Called after a column width drag; without it there are no drag handles and no reset-columns item."
+        },
+        {
+          "name": "onResetColumns",
+          "type": "() => void",
+          "required": false,
+          "description": "Reset columns (menu item and shortcut): the caller puts order, visibility, width and sort back to defaults."
+        },
+        {
+          "name": "onOpen",
+          "type": "(row: Row) => void",
+          "required": false,
+          "description": "What a plain click on a row does."
+        },
+        {
+          "name": "restoreRow",
+          "type": "string | null",
+          "required": false,
+          "description": "Row to put keyboard focus back on when returning from a detail view (WCAG 2.4.3); only works at mount."
+        },
+        {
+          "name": "isOpened",
+          "type": "(row: Row) => boolean",
+          "required": false,
+          "description": "Whether a row is the one currently open (an accent stripe on its left)."
+        },
+        {
+          "name": "rowClass",
+          "type": "(row: Row) => string | undefined",
+          "required": false,
+          "description": "Extra class name for a row."
+        },
+        {
+          "name": "menu",
+          "type": "(rows: Row[]) => readonly GridMenuEntry[]",
+          "required": false,
+          "description": "Items appended after the standard ones in the context menu, acting on the selected rows."
+        },
+        {
+          "name": "extrasFirst",
+          "type": "boolean",
+          "required": false,
+          "description": "Put the items from menu before the standard ones (copy, export, reset columns) instead of after."
+        },
+        {
+          "name": "menuTail",
+          "type": "() => readonly GridMenuEntry[]",
+          "required": false,
+          "description": "Items placed after the standard ones when extrasFirst is set."
+        },
+        {
+          "name": "panelMenu",
+          "type": "() => readonly GridMenuEntry[]",
+          "required": false,
+          "description": "Items added to the menu when the click lands on empty space."
+        },
+        {
+          "name": "rowInfo",
+          "type": "(row: Row) => string",
+          "required": false,
+          "description": "Gray text at the bottom of the context menu for a row (an id, say)."
+        },
+        {
+          "name": "askText",
+          "type": "(rows: Row[]) => string | null",
+          "required": false,
+          "description": "Summary text of the selected rows for \"Ask the agent\" (null when there is nothing to write); needs askAgent from the host."
+        },
+        {
+          "name": "exportName",
+          "type": "string",
+          "required": false,
+          "default": "'table'",
+          "description": "File name for the export, without extension."
+        },
+        {
+          "name": "onExport",
+          "type": "(csv: string, fileName: string) => void",
+          "required": false,
+          "description": "Called with the CSV text and file name; without it there is no export item."
+        },
+        {
+          "name": "foot",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line of text under the table."
+        },
+        {
+          "name": "presorted",
+          "type": "boolean",
+          "required": false,
+          "description": "Rows are already sorted by the caller (group rows with children): the header still shows the sort marker but the table does not sort."
+        },
+        {
+          "name": "rowTree",
+          "type": "(row: Row) => { level: number; expanded?: boolean }",
+          "required": false,
+          "description": "Tree rows: the table reads as an ARIA treegrid and rows carry aria-level and aria-expanded."
+        },
+        {
+          "name": "timeZone",
+          "type": "string",
+          "required": false,
+          "description": "Time zone of time columns: 'local' (default), 'utc' or an IANA name."
+        },
+        {
+          "name": "sortLocale",
+          "type": "string",
+          "required": false,
+          "description": "Locale for sorting text columns (Intl.Collator); follows the runtime when omitted."
+        },
+        {
+          "name": "density",
+          "type": "GridDensity",
+          "required": false,
+          "default": "'default'",
+          "description": "Row height tier."
+        },
+        {
+          "name": "hideHeader",
+          "type": "boolean",
+          "required": false,
+          "description": "Do not draw the header (a two-column metrics table, say)."
+        },
+        {
+          "name": "interactive",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Interactive (default true): rows can be clicked, selected and moved with the keyboard, with a context menu."
+        },
+        {
+          "name": "stretch",
+          "type": "boolean",
+          "required": false,
+          "description": "Treat column widths as proportions: when the container is wider than the sum, the extra space is shared by width ratio; by default widths are fixed pixels."
+        },
+        {
+          "name": "fit",
+          "type": "boolean",
+          "required": false,
+          "description": "Height follows the content (a small table in a dialog): no scrollbar up to maxHeight px."
+        },
+        {
+          "name": "maxHeight",
+          "type": "number",
+          "required": false,
+          "description": "Largest height in px when fit is set."
+        },
+        {
+          "name": "classNames",
+          "type": "Partial<Record<GridSlot, string>>",
+          "required": false,
+          "default": "{}",
+          "description": "Extra class names per part."
+        }
+      ]
+    },
+    "DataGridHost": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/host.tsx",
+      "props": [
+        {
+          "name": "matchKey",
+          "type": "(event: KeyboardEvent<HTMLElement>) => GridAction | null",
+          "required": false,
+          "description": "Which table action a key press stands for; null if none."
+        },
+        {
+          "name": "keysOf",
+          "type": "(action: GridAction) => string | undefined",
+          "required": false,
+          "description": "How an action's shortcut is written (shown at the right of menu items and in the table name)."
+        },
+        {
+          "name": "texts",
+          "type": "Partial<DataGridTexts>",
+          "required": false,
+          "description": "Texts of the menu items and accessible names; the standard menu items appear only when copy, save and resetColumns are all given."
+        },
+        {
+          "name": "renderMenu",
+          "type": "(entries: readonly GridMenuEntry[]) => ReactNode",
+          "required": false,
+          "description": "What to draw in the menu: use it when the host's items go beyond GridMenuEntry; by default the package draws item, submenu and separator."
+        },
+        {
+          "name": "askAgent",
+          "type": "(text: string | null) => void",
+          "required": false,
+          "description": "Ask the agent: when given together with askText, rows get a context menu item and the key works while the table is focused."
+        }
+      ]
+    },
+    "DataGridHostProvider": {
+      "kind": "component",
+      "source": "src/blocks/data-grid/host.tsx",
+      "props": []
+    },
+    "DataGridProps": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/data-grid.tsx",
+      "props": [
+        {
+          "name": "columns",
+          "type": "readonly GridColumn<Row>[]",
+          "required": true,
+          "description": "Column definitions, a module-level constant (column objects must be stable)."
+        },
+        {
+          "name": "layout",
+          "type": "readonly GridColumnLayout[]",
+          "required": true,
+          "description": "How the columns are laid out: order, visibility, width and header text; stored by the caller."
+        },
+        {
+          "name": "rows",
+          "type": "readonly Row[]",
+          "required": true,
+          "description": "The rows."
+        },
+        {
+          "name": "rowId",
+          "type": "(row: Row) => string",
+          "required": true,
+          "description": "Returns the stable id of a row."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Table name read by screen readers."
+        },
+        {
+          "name": "sort",
+          "type": "SortSpec | null",
+          "required": true,
+          "description": "Controlled sort; clicking a header cycles through ascending, descending and none."
+        },
+        {
+          "name": "onSortChange",
+          "type": "(next: SortSpec | null) => void",
+          "required": true,
+          "description": "Called with the next sort, or null for none."
+        },
+        {
+          "name": "sortRemovable",
+          "type": "boolean",
+          "required": false,
+          "description": "When false the third click goes back to ascending (a table with a default sort cannot be unsorted)."
+        },
+        {
+          "name": "onResize",
+          "type": "(id: string, width: number) => void",
+          "required": false,
+          "description": "Called after a column width drag; without it there are no drag handles and no reset-columns item."
+        },
+        {
+          "name": "onResetColumns",
+          "type": "() => void",
+          "required": false,
+          "description": "Reset columns (menu item and shortcut): the caller puts order, visibility, width and sort back to defaults."
+        },
+        {
+          "name": "onOpen",
+          "type": "(row: Row) => void",
+          "required": false,
+          "description": "What a plain click on a row does."
+        },
+        {
+          "name": "restoreRow",
+          "type": "string | null",
+          "required": false,
+          "description": "Row to put keyboard focus back on when returning from a detail view (WCAG 2.4.3); only works at mount."
+        },
+        {
+          "name": "isOpened",
+          "type": "(row: Row) => boolean",
+          "required": false,
+          "description": "Whether a row is the one currently open (an accent stripe on its left)."
+        },
+        {
+          "name": "rowClass",
+          "type": "(row: Row) => string | undefined",
+          "required": false,
+          "description": "Extra class name for a row."
+        },
+        {
+          "name": "menu",
+          "type": "(rows: Row[]) => readonly GridMenuEntry[]",
+          "required": false,
+          "description": "Items appended after the standard ones in the context menu, acting on the selected rows."
+        },
+        {
+          "name": "extrasFirst",
+          "type": "boolean",
+          "required": false,
+          "description": "Put the items from menu before the standard ones (copy, export, reset columns) instead of after."
+        },
+        {
+          "name": "menuTail",
+          "type": "() => readonly GridMenuEntry[]",
+          "required": false,
+          "description": "Items placed after the standard ones when extrasFirst is set."
+        },
+        {
+          "name": "panelMenu",
+          "type": "() => readonly GridMenuEntry[]",
+          "required": false,
+          "description": "Items added to the menu when the click lands on empty space."
+        },
+        {
+          "name": "rowInfo",
+          "type": "(row: Row) => string",
+          "required": false,
+          "description": "Gray text at the bottom of the context menu for a row (an id, say)."
+        },
+        {
+          "name": "askText",
+          "type": "(rows: Row[]) => string | null",
+          "required": false,
+          "description": "Summary text of the selected rows for \"Ask the agent\" (null when there is nothing to write); needs askAgent from the host."
+        },
+        {
+          "name": "exportName",
+          "type": "string",
+          "required": false,
+          "description": "File name for the export, without extension."
+        },
+        {
+          "name": "onExport",
+          "type": "(csv: string, fileName: string) => void",
+          "required": false,
+          "description": "Called with the CSV text and file name; without it there is no export item."
+        },
+        {
+          "name": "foot",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line of text under the table."
+        },
+        {
+          "name": "presorted",
+          "type": "boolean",
+          "required": false,
+          "description": "Rows are already sorted by the caller (group rows with children): the header still shows the sort marker but the table does not sort."
+        },
+        {
+          "name": "rowTree",
+          "type": "(row: Row) => { level: number; expanded?: boolean }",
+          "required": false,
+          "description": "Tree rows: the table reads as an ARIA treegrid and rows carry aria-level and aria-expanded."
+        },
+        {
+          "name": "timeZone",
+          "type": "string",
+          "required": false,
+          "description": "Time zone of time columns: 'local' (default), 'utc' or an IANA name."
+        },
+        {
+          "name": "sortLocale",
+          "type": "string",
+          "required": false,
+          "description": "Locale for sorting text columns (Intl.Collator); follows the runtime when omitted."
+        },
+        {
+          "name": "density",
+          "type": "GridDensity",
+          "required": false,
+          "description": "Row height tier."
+        },
+        {
+          "name": "hideHeader",
+          "type": "boolean",
+          "required": false,
+          "description": "Do not draw the header (a two-column metrics table, say)."
+        },
+        {
+          "name": "interactive",
+          "type": "boolean",
+          "required": false,
+          "description": "Interactive (default true): rows can be clicked, selected and moved with the keyboard, with a context menu."
+        },
+        {
+          "name": "stretch",
+          "type": "boolean",
+          "required": false,
+          "description": "Treat column widths as proportions: when the container is wider than the sum, the extra space is shared by width ratio; by default widths are fixed pixels."
+        },
+        {
+          "name": "fit",
+          "type": "boolean",
+          "required": false,
+          "description": "Height follows the content (a small table in a dialog): no scrollbar up to maxHeight px."
+        },
+        {
+          "name": "maxHeight",
+          "type": "number",
+          "required": false,
+          "description": "Largest height in px when fit is set."
+        },
+        {
+          "name": "classNames",
+          "type": "Partial<Record<GridSlot, string>>",
+          "required": false,
+          "description": "Extra class names per part."
+        }
+      ]
+    },
+    "DataGridTexts": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/host.tsx",
+      "props": [
+        {
+          "name": "copy",
+          "type": "string",
+          "required": true,
+          "description": "菜单项。三项都给了，菜单里才有标准项。"
+        },
+        {
+          "name": "save",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "resetColumns",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "askAgent",
+          "type": "string",
+          "required": false,
+          "description": "「问 Agent」菜单项；没给就没有这一项。"
+        },
+        {
+          "name": "gridLabel",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": "屏幕阅读器念的表名：label 是调用方给的表名；宿主可以在后面接上操作提示（上下键挑一行、快捷键）。"
+        },
+        {
+          "name": "menuLabel",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "sortTitle",
+          "type": "(column: { id: string; label: string }) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "resizeLabel",
+          "type": "(column: { id: string; label: string }) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "selectedRows",
+          "type": "(selected: { size: number }) => string",
+          "required": true,
+          "description": "选了几行（多于一行时读出来）；给对象而不是数，宿主的复数写法好跟原来的文案对上。"
+        }
+      ]
+    },
+    "DateTimeInput": {
+      "kind": "component",
+      "source": "src/katana/date-time-input.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Field name used to build the accessible names: the date is read as \"<label> date\", the time as \"<label> time\"."
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "required": true,
+          "description": "The date as YYYY-MM-DD."
+        },
+        {
+          "name": "onDate",
+          "type": "(value: string) => void",
+          "required": true,
+          "description": "Called with the new date."
+        },
+        {
+          "name": "time",
+          "type": "string",
+          "required": false,
+          "description": "The time as HH:mm or HH:mm:ss; omit it (and onTime) for a date-only field."
+        },
+        {
+          "name": "onTime",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Called with the new time."
+        },
+        {
+          "name": "seconds",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Include seconds in the time."
+        },
+        {
+          "name": "min",
+          "type": "string",
+          "required": false,
+          "description": "Earliest selectable date (YYYY-MM-DD); days outside the range are disabled and typed dates outside it are marked invalid."
+        },
+        {
+          "name": "max",
+          "type": "string",
+          "required": false,
+          "description": "Latest selectable date (YYYY-MM-DD)."
+        },
+        {
+          "name": "size",
+          "type": "'sm'",
+          "required": false,
+          "description": "sm is 26px high."
+        },
+        {
+          "name": "autoFocus",
+          "type": "boolean",
+          "required": false,
+          "description": "Focus the field on mount, like the native attribute."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        },
+        {
+          "name": "labels",
+          "type": "DateTimeLabels",
+          "required": true,
+          "description": "Accessible names and button names (the package ships no text; the caller passes them in the UI language)."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": true,
+          "description": "Locale for react-aria: zh-CN or en-CA, both year-month-day."
+        }
+      ]
+    },
+    "DateTimeLabels": {
+      "kind": "type",
+      "source": "src/katana/date-time-input.tsx",
+      "props": [
+        {
+          "name": "date",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "pickDate",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "calendar",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "time",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "previousMonth",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "nextMonth",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "DeleteButton": {
+      "kind": "component",
+      "source": "src/katana/delete-button.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the original button, for example \"Delete workspace\" (required)."
+        },
+        {
+          "name": "confirmLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the confirm button after it expands (required)."
+        },
+        {
+          "name": "cancelLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the cancel button after it expands (required)."
+        },
+        {
+          "name": "doneLabel",
+          "type": "string",
+          "required": false,
+          "description": "Announced to screen readers after confirming or cancelling; nothing is announced when omitted."
+        },
+        {
+          "name": "keptLabel",
+          "type": "string",
+          "required": false,
+          "description": "Announced to screen readers after cancelling."
+        },
+        {
+          "name": "onConfirm",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the confirm button is clicked; the first click on the original button does not call it."
+        },
+        {
+          "name": "onCancel",
+          "type": "() => void",
+          "required": false,
+          "description": "Called on cancel (including Esc, a click outside, and tabbing away)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the original button."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "DeleteButtonProps": {
+      "kind": "type",
+      "source": "src/katana/delete-button.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the original button, for example \"Delete workspace\" (required)."
+        },
+        {
+          "name": "confirmLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the confirm button after it expands (required)."
+        },
+        {
+          "name": "cancelLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the cancel button after it expands (required)."
+        },
+        {
+          "name": "doneLabel",
+          "type": "string",
+          "required": false,
+          "description": "Announced to screen readers after confirming or cancelling; nothing is announced when omitted."
+        },
+        {
+          "name": "keptLabel",
+          "type": "string",
+          "required": false,
+          "description": "Announced to screen readers after cancelling."
+        },
+        {
+          "name": "onConfirm",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the confirm button is clicked; the first click on the original button does not call it."
+        },
+        {
+          "name": "onCancel",
+          "type": "() => void",
+          "required": false,
+          "description": "Called on cancel (including Esc, a click outside, and tabbing away)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the original button."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "Dialog": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogBody": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogClose": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogContent": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": [
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "description": "When given, draws a close button at the top right of the title bar and uses this as its accessible name."
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the skin and the position; the caller's class names style the content."
+        },
+        {
+          "name": "overlayClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the backdrop."
+        }
+      ]
+    },
+    "DialogDescription": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": [
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    "DialogFooter": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogHeader": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogOverlay": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogPortal": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DialogTitle": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": [
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the title style."
+        }
+      ]
+    },
+    "DialogTrigger": {
+      "kind": "component",
+      "source": "src/primitives/dialog.tsx",
+      "props": []
+    },
+    "DotMatrix": {
+      "kind": "component",
+      "source": "src/katana/dot-matrix.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Id of the pattern; it must differ for every chart on the same page."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "default": "'var(--seq-300)'",
+          "description": "Fill color of the dots."
+        }
+      ]
+    },
+    "DropdownMenu": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuCheckboxItem": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": [
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the row skin."
+        }
+      ]
+    },
+    "DropdownMenuContent": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuGroup": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuItem": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "'default' | 'danger'",
+          "required": false,
+          "default": "'default'",
+          "description": "Style of the row: danger uses the danger text color."
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the row skin."
+        }
+      ]
+    },
+    "DropdownMenuLabel": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuPortal": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuRadioGroup": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuRadioItem": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuSeparator": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuShortcut": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuSub": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuSubContent": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuSubTrigger": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DropdownMenuTrigger": {
+      "kind": "component",
+      "source": "src/primitives/dropdown-menu.tsx",
+      "props": []
+    },
+    "DurationPicker": {
+      "kind": "component",
+      "source": "src/katana/duration-picker.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "DurationValue",
+          "required": false,
+          "description": "The current duration; typing calls back immediately, already clamped."
+        },
+        {
+          "name": "defaultValue",
+          "type": "DurationValue",
+          "required": false,
+          "description": "Initial duration when uncontrolled."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: DurationValue) => void",
+          "required": false,
+          "description": "Called with the new duration."
+        },
+        {
+          "name": "onConfirm",
+          "type": "(value: DurationValue) => void",
+          "required": false,
+          "description": "Called with the confirmed value when the check mark is clicked or Enter is pressed."
+        },
+        {
+          "name": "onEditingChange",
+          "type": "(editing: boolean) => void",
+          "required": false,
+          "description": "Called when the editing state changes."
+        },
+        {
+          "name": "defaultEditing",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Start in the editing state."
+        },
+        {
+          "name": "maxHours",
+          "type": "number",
+          "required": false,
+          "default": "24",
+          "description": "Upper bound for hours; larger input is clamped."
+        },
+        {
+          "name": "maxMinutes",
+          "type": "number",
+          "required": false,
+          "default": "59",
+          "description": "Upper bound for minutes; larger input is clamped."
+        },
+        {
+          "name": "labels",
+          "type": "DurationPickerLabels",
+          "required": true,
+          "description": "Texts for the controls: hours, minutes, edit, save, hoursInput and minutesInput (required)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the picker."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "DurationPickerLabels": {
+      "kind": "type",
+      "source": "src/katana/duration-picker.tsx",
+      "props": [
+        {
+          "name": "hours",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "minutes",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "edit",
+          "type": "string",
+          "required": true,
+          "description": "笔钮（进入编辑）的读屏名。"
+        },
+        {
+          "name": "save",
+          "type": "string",
+          "required": true,
+          "description": "对勾钮（确认）的读屏名。"
+        },
+        {
+          "name": "hoursInput",
+          "type": "string",
+          "required": true,
+          "description": "两个数字框的读屏名。"
+        },
+        {
+          "name": "minutesInput",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "DurationPickerProps": {
+      "kind": "type",
+      "source": "src/katana/duration-picker.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "DurationValue",
+          "required": false,
+          "description": "The current duration; typing calls back immediately, already clamped."
+        },
+        {
+          "name": "defaultValue",
+          "type": "DurationValue",
+          "required": false,
+          "description": "Initial duration when uncontrolled."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: DurationValue) => void",
+          "required": false,
+          "description": "Called with the new duration."
+        },
+        {
+          "name": "onConfirm",
+          "type": "(value: DurationValue) => void",
+          "required": false,
+          "description": "Called with the confirmed value when the check mark is clicked or Enter is pressed."
+        },
+        {
+          "name": "onEditingChange",
+          "type": "(editing: boolean) => void",
+          "required": false,
+          "description": "Called when the editing state changes."
+        },
+        {
+          "name": "defaultEditing",
+          "type": "boolean",
+          "required": false,
+          "description": "Start in the editing state."
+        },
+        {
+          "name": "maxHours",
+          "type": "number",
+          "required": false,
+          "description": "Upper bound for hours; larger input is clamped."
+        },
+        {
+          "name": "maxMinutes",
+          "type": "number",
+          "required": false,
+          "description": "Upper bound for minutes; larger input is clamped."
+        },
+        {
+          "name": "labels",
+          "type": "DurationPickerLabels",
+          "required": true,
+          "description": "Texts for the controls: hours, minutes, edit, save, hoursInput and minutesInput (required)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the picker."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "DurationValue": {
+      "kind": "type",
+      "source": "src/katana/duration-picker.tsx",
+      "props": [
+        {
+          "name": "hours",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "minutes",
+          "type": "number",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "EmptyState": {
+      "kind": "component",
+      "source": "src/blocks/empty-state.tsx",
+      "props": [
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "description": "Small dot-matrix tag such as NO DATA (the caller writes the text)."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "The title."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The description under the title."
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The action area (buttons)."
+        },
+        {
+          "name": "classNames",
+          "type": "Partial<Record<EmptyStateSlot, string>>",
+          "required": false,
+          "default": "{}",
+          "description": "Extra class names per part."
+        }
+      ]
+    },
+    "EmptyStateSlot": {
+      "kind": "type",
+      "source": "src/blocks/empty-state.tsx",
+      "props": []
+    },
+    "EstimateBadge": {
+      "kind": "component",
+      "source": "src/blocks/estimate-badge.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Text on the badge."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Hover hint."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the badge."
+        }
+      ]
+    },
+    "Field": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": [
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "description": "Label above the control, or label and description on the left with the control on the right."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Turns the label to the danger color, marks the control aria-invalid and shows FieldError."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Dims the label to 45% and disables the control."
+        }
+      ]
+    },
+    "FieldContent": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldDescription": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldError": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldGroup": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldLabel": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldLegend": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldSeparator": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "FieldSet": {
+      "kind": "component",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "GaugeBar": {
+      "kind": "component",
+      "source": "src/katana/gauge-bar.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The name."
+        },
+        {
+          "name": "value",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The already formatted number."
+        },
+        {
+          "name": "unavailable",
+          "type": "boolean",
+          "required": false,
+          "description": "The number could not be fetched: write the reason where the number goes, in a muted color."
+        },
+        {
+          "name": "share",
+          "type": "number | null",
+          "required": true,
+          "description": "Position of the number between the minimum and maximum (0 to 1, clamped to the ends); null draws no fill."
+        },
+        {
+          "name": "level",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The level word (a whole node supplied by the caller, often a badge)."
+        },
+        {
+          "name": "note",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line of explanation underneath."
+        },
+        {
+          "name": "classes",
+          "type": "GaugeBarClasses",
+          "required": false,
+          "default": "{}",
+          "description": "Extra class names per part, written after the package ones."
+        }
+      ]
+    },
+    "GaugeBarClasses": {
+      "kind": "type",
+      "source": "src/katana/gauge-bar.tsx",
+      "props": []
+    },
+    "GaugeBarProps": {
+      "kind": "type",
+      "source": "src/katana/gauge-bar.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The name."
+        },
+        {
+          "name": "value",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The already formatted number."
+        },
+        {
+          "name": "unavailable",
+          "type": "boolean",
+          "required": false,
+          "description": "The number could not be fetched: write the reason where the number goes, in a muted color."
+        },
+        {
+          "name": "share",
+          "type": "number | null",
+          "required": true,
+          "description": "Position of the number between the minimum and maximum (0 to 1, clamped to the ends); null draws no fill."
+        },
+        {
+          "name": "level",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The level word (a whole node supplied by the caller, often a badge)."
+        },
+        {
+          "name": "note",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line of explanation underneath."
+        },
+        {
+          "name": "classes",
+          "type": "GaugeBarClasses",
+          "required": false,
+          "description": "Extra class names per part, written after the package ones."
+        }
+      ]
+    },
+    "GridAction": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/host.tsx",
+      "props": []
+    },
+    "GridColumn": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/columns.ts",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "type",
+          "type": "ColumnType",
+          "required": false,
+          "description": "列类型；省略是 text。"
+        },
+        {
+          "name": "value",
+          "type": "(row: Row) => unknown",
+          "required": false,
+          "description": "原始值，由类型决定怎么读：price / quantity / pnl / change / number 是数字或十进制字符串（空、不是数写 —）； time 是毫秒时间戳；side 是 'buy' | 'sell'；symbol 是 SymbolValue；text 是字符串。"
+        },
+        {
+          "name": "format",
+          "type": "ColumnFormat | ((row: Row) => ColumnFormat)",
+          "required": false,
+          "description": "格式选项，可以随行变（价格精度是品种的）。"
+        },
+        {
+          "name": "text",
+          "type": "(row: Row) => string",
+          "required": false,
+          "description": "屏幕上的字；给了它就盖掉类型的写法（复制与导出的也是它）。"
+        },
+        {
+          "name": "sort",
+          "type": "(row: Row) => string | number | undefined",
+          "required": false,
+          "description": "排序用的值：数字、十进制字符串或毫秒数；没有值给 undefined，排在最后。省略时用类型的原始值，再没有就用屏幕上的字。"
+        },
+        {
+          "name": "tone",
+          "type": "(row: Row) => GridTone | undefined",
+          "required": false,
+          "description": "字的颜色，盖掉类型的（pnl / change / side 默认按方向着色）。"
+        },
+        {
+          "name": "fill",
+          "type": "(row: Row) => 'up' | 'down' | undefined",
+          "required": false,
+          "description": "整格的底色（ATAS 的盈亏是整格绿底 / 红底）。"
+        },
+        {
+          "name": "title",
+          "type": "(row: Row) => string | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "render",
+          "type": "(row: Row) => ReactNode",
+          "required": false,
+          "description": "代替文字的内容（状态灯、置灰的入口）；复制与导出仍用屏幕上的字。"
+        },
+        {
+          "name": "csv",
+          "type": "(row: Row) => string",
+          "required": false,
+          "description": "导出 CSV 用的格与表头（原始数值、带单位的表头）；省略时导出屏幕上的字与列名。复制仍是屏幕上的字。"
+        },
+        {
+          "name": "csvHeader",
+          "type": "() => string",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    "GridColumnLayout": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/data-grid.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "表头上的字（宿主按界面语言翻好的）。"
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "align",
+          "type": "'start' | 'end'",
+          "required": false,
+          "description": "省略时按列类型：数字类靠右，别的靠左。"
+        },
+        {
+          "name": "fixed",
+          "type": "boolean",
+          "required": false,
+          "description": "横向滚动时粘在左边（#248）。"
+        }
+      ]
+    },
+    "GridDensity": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/data-grid.tsx",
+      "props": []
+    },
+    "GridMenuEntry": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/host.tsx",
+      "props": []
+    },
+    "GridSide": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/columns.ts",
+      "props": []
+    },
+    "GridSlot": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/data-grid.tsx",
+      "props": []
+    },
+    "GridTone": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/columns.ts",
+      "props": []
+    },
+    "HoverCard": {
+      "kind": "component",
+      "source": "src/primitives/hover-card.tsx",
+      "props": []
+    },
+    "HoverCardContent": {
+      "kind": "component",
+      "source": "src/primitives/hover-card.tsx",
+      "props": []
+    },
+    "HoverCardTrigger": {
+      "kind": "component",
+      "source": "src/primitives/hover-card.tsx",
+      "props": []
+    },
+    "InlineOverlays": {
+      "kind": "component",
+      "source": "src/lib/overlay.tsx",
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "Input": {
+      "kind": "component",
+      "source": "src/primitives/input.tsx",
+      "props": [
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\"",
+          "required": false,
+          "description": "Height: default is 30px, sm is 26px with the data type size."
+        }
+      ]
+    },
+    "Kbd": {
+      "kind": "component",
+      "source": "src/katana/kbd.tsx",
+      "props": [
+        {
+          "name": "parts",
+          "type": "readonly string[]",
+          "required": true,
+          "description": "The text on each key cap."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The whole shortcut as read by screen readers (required)."
+        }
+      ]
+    },
+    "LINK_GROUPS": {
+      "kind": "value",
+      "source": "src/katana/led.tsx",
+      "props": []
+    },
+    "Label": {
+      "kind": "component",
+      "source": "src/primitives/label.tsx",
+      "props": []
+    },
+    "Lcd": {
+      "kind": "component",
+      "source": "src/katana/lcd.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Small dot-matrix label."
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": true,
+          "description": "The reading; pass null when there is no data and it shows a dash."
+        },
+        {
+          "name": "inline",
+          "type": "boolean",
+          "required": false,
+          "description": "Put the label and the number on one line."
+        },
+        {
+          "name": "fill",
+          "type": "boolean",
+          "required": false,
+          "description": "Fill the cell it sits in (one per cell in a KPI row); by default it shrinks to its content."
+        },
+        {
+          "name": "tone",
+          "type": "LcdTone",
+          "required": false,
+          "default": "'neutral'",
+          "description": "Number color: neutral, up, down, focus (orange) or warning (amber)."
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "description": "A 10px line under the number (unit, basis); do not put a second value here."
+        }
+      ]
+    },
+    "LcdTone": {
+      "kind": "type",
+      "source": "src/katana/lcd.tsx",
+      "props": []
+    },
+    "Led": {
+      "kind": "component",
+      "source": "src/katana/led.tsx",
+      "props": [
+        {
+          "name": "state",
+          "type": "LedState",
+          "required": false,
+          "default": "'off'",
+          "description": "on glows orange; ok, warn and danger are green, amber and red."
+        },
+        {
+          "name": "group",
+          "type": "LinkGroup | null",
+          "required": false,
+          "description": "Link group: panels in the same group follow the same symbol; the group color overrides state."
+        },
+        {
+          "name": "hollow",
+          "type": "boolean",
+          "required": false,
+          "description": "Hollow: transparent fill with a 1px border, no glow."
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Set when no text next to the light names the state: the off state draws a 3:1 ring instead of a barely visible dark dot."
+        },
+        {
+          "name": "small",
+          "type": "boolean",
+          "required": false,
+          "description": "A 6px light for inline pieces such as pills."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required)."
+        }
+      ]
+    },
+    "LedState": {
+      "kind": "type",
+      "source": "src/katana/led.tsx",
+      "props": []
+    },
+    "LinkGroup": {
+      "kind": "type",
+      "source": "src/katana/led.tsx",
+      "props": []
+    },
+    "Loading": {
+      "kind": "component",
+      "source": "src/katana/loading.tsx",
+      "props": [
+        {
+          "name": "texts",
+          "type": "LoadingTexts",
+          "required": true,
+          "description": "All the text (the package ships none)."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "required": true,
+          "description": "Whether we are waiting."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the skeleton; defaults to texts.skeleton."
+        },
+        {
+          "name": "what",
+          "type": "string",
+          "required": false,
+          "description": "What is loading, shown in the caption \"loading <what> · <source>\"."
+        },
+        {
+          "name": "source",
+          "type": "string | null",
+          "required": false,
+          "description": "Where it loads from, the second part of the caption; omitted when absent."
+        },
+        {
+          "name": "lines",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "How many lines to draw when the visible height is unknown."
+        },
+        {
+          "name": "fill",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fill the parent; the line count is measured from the container height."
+        },
+        {
+          "name": "header",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The real header when it is already known; the skeleton only covers what is below it."
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false,
+          "description": "When given, the amber bar after 10 seconds offers a retry button."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The content shown once loading is done."
+        }
+      ]
+    },
+    "LoadingBoundary": {
+      "kind": "component",
+      "source": "src/katana/loading.tsx",
+      "props": [
+        {
+          "name": "texts",
+          "type": "LoadingTexts",
+          "required": true,
+          "description": "All the text (the package ships none)."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the skeleton."
+        },
+        {
+          "name": "what",
+          "type": "string",
+          "required": false,
+          "description": "What is loading, shown in the caption."
+        },
+        {
+          "name": "lines",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "How many lines to draw when the visible height is unknown."
+        },
+        {
+          "name": "fill",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fill the parent; the line count is measured from the container height."
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false,
+          "description": "When given, the amber bar after 10 seconds offers a retry button."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The content that suspends."
+        }
+      ]
+    },
+    "LoadingPhase": {
+      "kind": "type",
+      "source": "src/katana/loading-gate.ts",
+      "props": []
+    },
+    "LoadingTexts": {
+      "kind": "type",
+      "source": "src/katana/loading-view.tsx",
+      "props": [
+        {
+          "name": "skeleton",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "noResponse",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "loadingLed",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "retry",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "loading",
+          "type": "(name: string, source: string | null) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "slow",
+          "type": "(source: string | null) => string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "timeout",
+          "type": "(source: string | null) => string",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "LoadingView": {
+      "kind": "component",
+      "source": "src/katana/loading-view.tsx",
+      "props": [
+        {
+          "name": "phase",
+          "type": "LoadingPhase | null",
+          "required": true,
+          "description": "The current phase; null draws nothing."
+        },
+        {
+          "name": "texts",
+          "type": "LoadingTexts",
+          "required": true,
+          "description": "All the text."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the skeleton."
+        },
+        {
+          "name": "what",
+          "type": "string",
+          "required": false,
+          "description": "What is loading, shown in the caption."
+        },
+        {
+          "name": "source",
+          "type": "string | null",
+          "required": false,
+          "description": "Where it loads from; omitted when absent."
+        },
+        {
+          "name": "rows",
+          "type": "number",
+          "required": true,
+          "description": "Number of skeleton rows."
+        },
+        {
+          "name": "measured",
+          "type": "boolean",
+          "required": true,
+          "description": "The row count was measured (fill mode): each row takes one table row height."
+        },
+        {
+          "name": "fill",
+          "type": "boolean",
+          "required": true,
+          "description": "Fill the parent."
+        },
+        {
+          "name": "header",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The real header when it is already known."
+        },
+        {
+          "name": "areaRef",
+          "type": "Ref<HTMLDivElement>",
+          "required": false,
+          "description": "Ref to the area whose height is measured."
+        },
+        {
+          "name": "onRetry",
+          "type": "() => void",
+          "required": false,
+          "description": "When given, the amber bar offers a retry button."
+        }
+      ]
+    },
+    "MatrixOrb": {
+      "kind": "component",
+      "source": "src/katana/matrix-orb.tsx",
+      "props": [
+        {
+          "name": "state",
+          "type": "OrbState",
+          "required": false,
+          "default": "'idle'",
+          "description": "The state; when it changes the weights of the three patterns interpolate, with no jump."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "required": false,
+          "description": "Volume of the listening state from 0 to 1; a simulated envelope is used when omitted."
+        },
+        {
+          "name": "cells",
+          "type": "number",
+          "required": false,
+          "default": "16",
+          "description": "Dots per side; the pitch is 6px, so 16 is 96px square."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required)."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "default": "'var(--signal-orange)'",
+          "description": "Color of the dots, a CSS color or a CSS variable reference; defaults to the theme accent."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "MatrixOrbProps": {
+      "kind": "type",
+      "source": "src/katana/matrix-orb.tsx",
+      "props": [
+        {
+          "name": "state",
+          "type": "OrbState",
+          "required": false,
+          "description": "The state; when it changes the weights of the three patterns interpolate, with no jump."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "required": false,
+          "description": "Volume of the listening state from 0 to 1; a simulated envelope is used when omitted."
+        },
+        {
+          "name": "cells",
+          "type": "number",
+          "required": false,
+          "description": "Dots per side; the pitch is 6px, so 16 is 96px square."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required)."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "description": "Color of the dots, a CSS color or a CSS variable reference; defaults to the theme accent."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "MenuCheckColumn": {
+      "kind": "component",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "MenuItemHint": {
+      "kind": "component",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": []
+    },
+    "MenuItemIcon": {
+      "kind": "component",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": []
+    },
+    "MenuItemLabel": {
+      "kind": "component",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": []
+    },
+    "MultiSelect": {
+      "kind": "component",
+      "source": "src/patterns/multi-select.tsx",
+      "props": [
+        {
+          "name": "values",
+          "type": "readonly string[]",
+          "required": true,
+          "description": "Ids of the selected options."
+        },
+        {
+          "name": "options",
+          "type": "readonly (readonly [string, string])[]",
+          "required": true,
+          "description": "Options as [id, label] pairs, shown and reported in this order."
+        },
+        {
+          "name": "onValuesChange",
+          "type": "(values: string[]) => void",
+          "required": true,
+          "description": "Called with the full list of selected ids after one option toggles."
+        },
+        {
+          "name": "empty",
+          "type": "string",
+          "required": true,
+          "description": "Text on the trigger when nothing is selected."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the trigger."
+        },
+        {
+          "name": "separator",
+          "type": "string",
+          "required": true,
+          "description": "Text placed between the selected option names."
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "required": false,
+          "description": "Trigger width in px."
+        },
+        {
+          "name": "triggerClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the trigger, for app styles and tests to find it."
+        },
+        {
+          "name": "contentClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the popup, for app styles and tests to find it."
+        }
+      ]
+    },
+    "NotificationBell": {
+      "kind": "component",
+      "source": "src/katana/notification-bell.tsx",
+      "props": [
+        {
+          "name": "count",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Unread count; a non-finite number counts as 0."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "99",
+          "description": "Highest number the badge shows; above it writes \"<max>+\"."
+        },
+        {
+          "name": "variant",
+          "type": "'count' | 'dot'",
+          "required": false,
+          "default": "'count'",
+          "description": "count draws the number, dot draws only a dot."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required); include the unread count, for example \"Alerts, 3 unread\", and change the string when the count changes."
+        }
+      ]
+    },
+    "NotificationBellProps": {
+      "kind": "type",
+      "source": "src/katana/notification-bell.tsx",
+      "props": [
+        {
+          "name": "count",
+          "type": "number",
+          "required": false,
+          "description": "Unread count; a non-finite number counts as 0."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "description": "Highest number the badge shows; above it writes \"<max>+\"."
+        },
+        {
+          "name": "variant",
+          "type": "'count' | 'dot'",
+          "required": false,
+          "description": "count draws the number, dot draws only a dot."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required); include the unread count, for example \"Alerts, 3 unread\", and change the string when the count changes."
+        }
+      ]
+    },
+    "NumberInput": {
+      "kind": "component",
+      "source": "src/katana/number-input.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "The current value."
+        },
+        {
+          "name": "onValue",
+          "type": "(value: number) => void",
+          "required": true,
+          "description": "Called when the value changes; empty or non-numeric input does not call it."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "required": false,
+          "description": "Unit suffix; when given, screen readers read the value together with the unit."
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "required": false,
+          "description": "Lower bound; values below it are clamped."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "description": "Upper bound; values above it are clamped."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "Step size."
+        },
+        {
+          "name": "size",
+          "type": "'sm'",
+          "required": false,
+          "description": "sm is 26px high; the default is 30px."
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "required": false,
+          "default": "96",
+          "description": "Width of the box in px."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "required": false,
+          "description": "Show the red border."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Greyed out: cannot type, drag, or step with the arrow keys."
+        },
+        {
+          "name": "autoValue",
+          "type": "number",
+          "required": false,
+          "description": "Sentinel value (for example -1 or 0 meaning automatic): while the value equals it and the user is not typing, the box shows autoText."
+        },
+        {
+          "name": "autoText",
+          "type": "string",
+          "required": false,
+          "description": "Text shown in place of the sentinel value."
+        }
+      ]
+    },
+    "OrbState": {
+      "kind": "type",
+      "source": "src/katana/matrix-orb-model.ts",
+      "props": []
+    },
+    "PasswordInput": {
+      "kind": "component",
+      "source": "src/katana/password-input.tsx",
+      "props": [
+        {
+          "name": "toggleLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the show/hide button (required)."
+        },
+        {
+          "name": "defaultVisible",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Show the plain text from the start."
+        },
+        {
+          "name": "onVisibleChange",
+          "type": "(visible: boolean) => void",
+          "required": false,
+          "description": "Called when the visibility is toggled."
+        },
+        {
+          "name": "size",
+          "type": "'default' | 'sm'",
+          "required": false,
+          "description": "Same as Input: 30px and 26px."
+        }
+      ]
+    },
+    "PasswordInputProps": {
+      "kind": "type",
+      "source": "src/katana/password-input.tsx",
+      "props": [
+        {
+          "name": "toggleLabel",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the show/hide button (required)."
+        },
+        {
+          "name": "defaultVisible",
+          "type": "boolean",
+          "required": false,
+          "description": "Show the plain text from the start."
+        },
+        {
+          "name": "onVisibleChange",
+          "type": "(visible: boolean) => void",
+          "required": false,
+          "description": "Called when the visibility is toggled."
+        },
+        {
+          "name": "size",
+          "type": "'default' | 'sm'",
+          "required": false,
+          "description": "Same as Input: 30px and 26px."
+        }
+      ]
+    },
+    "PnlText": {
+      "kind": "component",
+      "source": "src/quant/pnl-text.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "number | string | null | undefined",
+          "required": true,
+          "description": "Only decides the direction; 0, empty and unparseable values count as flat."
+        },
+        {
+          "name": "tone",
+          "type": "Tone",
+          "required": false,
+          "description": "Overrides the direction when it is not given by the sign of value (a loss written as a positive number, say)."
+        },
+        {
+          "name": "arrow",
+          "type": "boolean",
+          "required": false,
+          "description": "Put an up or down triangle before the text."
+        },
+        {
+          "name": "as",
+          "type": "'span' | 'strong'",
+          "required": false,
+          "description": "Which element to render."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The text to show."
+        }
+      ]
+    },
+    "Popover": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PopoverAnchor": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PopoverClose": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PopoverContent": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "keyof typeof skin",
+          "required": false,
+          "default": "'panel'",
+          "description": "Skin of the popup."
+        }
+      ]
+    },
+    "PopoverDescription": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PopoverHeader": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PopoverTitle": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PopoverTrigger": {
+      "kind": "component",
+      "source": "src/primitives/popover.tsx",
+      "props": []
+    },
+    "PriceFallback": {
+      "kind": "type",
+      "source": "src/quant/format/price.ts",
+      "props": []
+    },
+    "PriceFormat": {
+      "kind": "type",
+      "source": "src/quant/format/price.ts",
+      "props": [
+        {
+          "name": "precision",
+          "type": "number | null",
+          "required": false,
+          "description": "Decimal places (the symbol's price precision); null or omitted falls back to tick, then to fallback."
+        },
+        {
+          "name": "tick",
+          "type": "number",
+          "required": false,
+          "description": "Minimum price increment (0.01 for A-shares, 1e-8 for crypto); sets the decimals when precision is missing."
+        },
+        {
+          "name": "fallback",
+          "type": "PriceFallback",
+          "required": false,
+          "description": "What to write when neither precision nor tick is given."
+        }
+      ]
+    },
+    "PriceTag": {
+      "kind": "component",
+      "source": "src/katana/price-tag.tsx",
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "Symbol name or code; only price and change are shown when omitted."
+        },
+        {
+          "name": "price",
+          "type": "string",
+          "required": true,
+          "description": "The already formatted price."
+        },
+        {
+          "name": "change",
+          "type": "string",
+          "required": false,
+          "description": "The already formatted change, signed (for example \"+1.20%\")."
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "default": "'flat'",
+          "description": "Up, down or flat: sets the color and the triangle (none for flat)."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The whole sentence read by screen readers, including the direction; the visible text is read when omitted."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "PriceTagProps": {
+      "kind": "type",
+      "source": "src/katana/price-tag.tsx",
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "Symbol name or code; only price and change are shown when omitted."
+        },
+        {
+          "name": "price",
+          "type": "string",
+          "required": true,
+          "description": "The already formatted price."
+        },
+        {
+          "name": "change",
+          "type": "string",
+          "required": false,
+          "description": "The already formatted change, signed (for example \"+1.20%\")."
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "description": "Up, down or flat: sets the color and the triangle (none for flat)."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The whole sentence read by screen readers, including the direction; the visible text is read when omitted."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "Progress": {
+      "kind": "component",
+      "source": "src/primitives/progress.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "number | null",
+          "required": false,
+          "description": "From 0 to max; omitted or null is the indeterminate state."
+        },
+        {
+          "name": "tone",
+          "type": "\"default\" | \"ok\" | \"warn\" | \"danger\"",
+          "required": false,
+          "description": "Only changes the fill color; do not rely on color alone for status, write text beside it."
+        }
+      ]
+    },
+    "QuantityUnits": {
+      "kind": "type",
+      "source": "src/quant/format/quantity.ts",
+      "props": []
+    },
+    "QuoteCard": {
+      "kind": "component",
+      "source": "src/katana/quote-card.tsx",
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the symbol."
+        },
+        {
+          "name": "symbol",
+          "type": "string",
+          "required": false,
+          "description": "Code, small and muted beside the name."
+        },
+        {
+          "name": "price",
+          "type": "string",
+          "required": true,
+          "description": "The already formatted price."
+        },
+        {
+          "name": "change",
+          "type": "string",
+          "required": false,
+          "description": "The already formatted change amount, signed."
+        },
+        {
+          "name": "percent",
+          "type": "string",
+          "required": false,
+          "description": "The already formatted change percentage, signed."
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "default": "'flat'",
+          "description": "Up, down or flat."
+        },
+        {
+          "name": "spark",
+          "type": "readonly number[]",
+          "required": false,
+          "description": "Values of the mini chart, oldest to newest; no chart is drawn when omitted."
+        },
+        {
+          "name": "sparkLabel",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the mini chart."
+        },
+        {
+          "name": "footer",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line under the card, often a RangeBar."
+        },
+        {
+          "name": "size",
+          "type": "'md' | 'sm'",
+          "required": false,
+          "default": "'md'",
+          "description": "sm is a narrow horizontal card used inside QuoteStrip."
+        },
+        {
+          "name": "onSelect",
+          "type": "() => void",
+          "required": false,
+          "description": "When given the whole card renders as a button."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "QuoteCardProps": {
+      "kind": "type",
+      "source": "src/katana/quote-card.tsx",
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the symbol."
+        },
+        {
+          "name": "symbol",
+          "type": "string",
+          "required": false,
+          "description": "Code, small and muted beside the name."
+        },
+        {
+          "name": "price",
+          "type": "string",
+          "required": true,
+          "description": "The already formatted price."
+        },
+        {
+          "name": "change",
+          "type": "string",
+          "required": false,
+          "description": "The already formatted change amount, signed."
+        },
+        {
+          "name": "percent",
+          "type": "string",
+          "required": false,
+          "description": "The already formatted change percentage, signed."
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "description": "Up, down or flat."
+        },
+        {
+          "name": "spark",
+          "type": "readonly number[]",
+          "required": false,
+          "description": "Values of the mini chart, oldest to newest; no chart is drawn when omitted."
+        },
+        {
+          "name": "sparkLabel",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the mini chart."
+        },
+        {
+          "name": "footer",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A line under the card, often a RangeBar."
+        },
+        {
+          "name": "size",
+          "type": "'md' | 'sm'",
+          "required": false,
+          "description": "sm is a narrow horizontal card used inside QuoteStrip."
+        },
+        {
+          "name": "onSelect",
+          "type": "() => void",
+          "required": false,
+          "description": "When given the whole card renders as a button."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "QuoteGroup": {
+      "kind": "type",
+      "source": "src/patterns/quote-table.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "rows",
+          "type": "readonly QuoteRow[]",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "QuoteRow": {
+      "kind": "type",
+      "source": "src/patterns/quote-table.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "symbol",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "price",
+          "type": "string",
+          "required": true,
+          "description": "已经格式化好的价与涨跌幅。"
+        },
+        {
+          "name": "percent",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "spark",
+          "type": "readonly number[]",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "sparkLabel",
+          "type": "string",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    "QuoteStrip": {
+      "kind": "component",
+      "source": "src/katana/quote-card.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required)."
+        },
+        {
+          "name": "items",
+          "type": "readonly (QuoteCardProps & { id: string })[]",
+          "required": true,
+          "description": "The cards: the props of each QuoteCard plus an id."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "QuoteStripProps": {
+      "kind": "type",
+      "source": "src/katana/quote-card.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required)."
+        },
+        {
+          "name": "items",
+          "type": "readonly (QuoteCardProps & { id: string })[]",
+          "required": true,
+          "description": "The cards: the props of each QuoteCard plus an id."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "QuoteTable": {
+      "kind": "component",
+      "source": "src/patterns/quote-table.tsx",
+      "props": [
+        {
+          "name": "groups",
+          "type": "readonly QuoteGroup[]",
+          "required": true,
+          "description": "The groups, one tab each; a QuoteRow is { id, name, symbol?, price, percent?, tone?, spark?, sparkLabel?"
+        },
+        {
+          "name": "columns",
+          "type": "{ name: string; trend: string; price: string; change: string }",
+          "required": true,
+          "description": "Text of the four header columns (name, trend, price, change)."
+        },
+        {
+          "name": "empty",
+          "type": "string",
+          "required": true,
+          "description": "Text written when a group has no rows."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the tab strip."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The selected group id when controlled."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "The initially selected group id when uncontrolled."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(id: string) => void",
+          "required": false,
+          "description": "Called with the group id when the tab changes."
+        },
+        {
+          "name": "onRow",
+          "type": "(row: QuoteRow) => void",
+          "required": false,
+          "description": "When given, rows are clickable and focusable and trigger on Enter."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "QuoteTableProps": {
+      "kind": "type",
+      "source": "src/patterns/quote-table.tsx",
+      "props": [
+        {
+          "name": "groups",
+          "type": "readonly QuoteGroup[]",
+          "required": true,
+          "description": "The groups, one tab each; a QuoteRow is { id, name, symbol?, price, percent?, tone?, spark?, sparkLabel?"
+        },
+        {
+          "name": "columns",
+          "type": "{ name: string; trend: string; price: string; change: string }",
+          "required": true,
+          "description": "Text of the four header columns (name, trend, price, change)."
+        },
+        {
+          "name": "empty",
+          "type": "string",
+          "required": true,
+          "description": "Text written when a group has no rows."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the tab strip."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The selected group id when controlled."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "The initially selected group id when uncontrolled."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(id: string) => void",
+          "required": false,
+          "description": "Called with the group id when the tab changes."
+        },
+        {
+          "name": "onRow",
+          "type": "(row: QuoteRow) => void",
+          "required": false,
+          "description": "When given, rows are clickable and focusable and trigger on Enter."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "QuoteTone": {
+      "kind": "type",
+      "source": "src/katana/quote-tone.ts",
+      "props": []
+    },
+    "RangeBar": {
+      "kind": "component",
+      "source": "src/katana/range-bar.tsx",
+      "props": [
+        {
+          "name": "low",
+          "type": "number",
+          "required": true,
+          "description": "Lowest value; no marker is drawn when high is not greater than low."
+        },
+        {
+          "name": "high",
+          "type": "number",
+          "required": true,
+          "description": "Highest value."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "Current value; it sticks to the edge when outside the range."
+        },
+        {
+          "name": "format",
+          "type": "(value: number) => string",
+          "required": false,
+          "default": "plain.format",
+          "description": "How to write a number; at most two decimals when omitted."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (role=meter), required, for example \"Day range\"."
+        },
+        {
+          "name": "lowLabel",
+          "type": "string",
+          "required": false,
+          "description": "Small caption above the low end, such as \"Low\"; nothing when omitted."
+        },
+        {
+          "name": "highLabel",
+          "type": "string",
+          "required": false,
+          "description": "Small caption above the high end, such as \"High\"."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "RangeBarProps": {
+      "kind": "type",
+      "source": "src/katana/range-bar.tsx",
+      "props": [
+        {
+          "name": "low",
+          "type": "number",
+          "required": true,
+          "description": "Lowest value; no marker is drawn when high is not greater than low."
+        },
+        {
+          "name": "high",
+          "type": "number",
+          "required": true,
+          "description": "Highest value."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "Current value; it sticks to the edge when outside the range."
+        },
+        {
+          "name": "format",
+          "type": "(value: number) => string",
+          "required": false,
+          "description": "How to write a number; at most two decimals when omitted."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (role=meter), required, for example \"Day range\"."
+        },
+        {
+          "name": "lowLabel",
+          "type": "string",
+          "required": false,
+          "description": "Small caption above the low end, such as \"Low\"; nothing when omitted."
+        },
+        {
+          "name": "highLabel",
+          "type": "string",
+          "required": false,
+          "description": "Small caption above the high end, such as \"High\"."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "RatingGauge": {
+      "kind": "component",
+      "source": "src/katana/rating-gauge.tsx",
+      "props": [
+        {
+          "name": "score",
+          "type": "number",
+          "required": true,
+          "description": "From -1 (strong sell) to +1 (strong buy), split into five equal zones; out of range is clamped and a non-finite number counts as 0."
+        },
+        {
+          "name": "zones",
+          "type": "readonly [string, string, string, string, string]",
+          "required": true,
+          "description": "Names of the five zones from sell to buy; the level word is taken from here too."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name, required, for example \"Technical rating\"."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Extra content under the level word (the counts of sell, neutral and buy)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "RatingGaugeProps": {
+      "kind": "type",
+      "source": "src/katana/rating-gauge.tsx",
+      "props": [
+        {
+          "name": "score",
+          "type": "number",
+          "required": true,
+          "description": "From -1 (strong sell) to +1 (strong buy), split into five equal zones; out of range is clamped and a non-finite number counts as 0."
+        },
+        {
+          "name": "zones",
+          "type": "readonly [string, string, string, string, string]",
+          "required": true,
+          "description": "Names of the five zones from sell to buy; the level word is taken from here too."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name, required, for example \"Technical rating\"."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Extra content under the level word (the counts of sell, neutral and buy)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "RollingText": {
+      "kind": "component",
+      "source": "src/katana/rolling-text.tsx",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "description": "The whole string to show, including thousands separators and the decimal point."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "The same number as a value, used to decide the direction of the change."
+        },
+        {
+          "name": "animate",
+          "type": "boolean",
+          "required": true,
+          "description": "When false the text is replaced without rolling."
+        }
+      ]
+    },
+    "ScrollArea": {
+      "kind": "component",
+      "source": "src/primitives/scroll-area.tsx",
+      "props": [
+        {
+          "name": "viewportClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the scrolling viewport inside."
+        }
+      ]
+    },
+    "ScrollBar": {
+      "kind": "component",
+      "source": "src/primitives/scroll-area.tsx",
+      "props": []
+    },
+    "Select": {
+      "kind": "component",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "SelectArrow": {
+      "kind": "component",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "SelectContent": {
+      "kind": "component",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "SelectItem": {
+      "kind": "component",
+      "source": "src/primitives/select.tsx",
+      "props": [
+        {
+          "name": "leading",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Content before the label (a color swatch, say); it is not shown in the trigger value."
+        }
+      ]
+    },
+    "SelectTrigger": {
+      "kind": "component",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "SelectValue": {
+      "kind": "component",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "Separator": {
+      "kind": "component",
+      "source": "src/primitives/separator.tsx",
+      "props": []
+    },
+    "Sheet": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetBody": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetClose": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetContent": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": [
+        {
+          "name": "side",
+          "type": "\"right\" | \"left\" | \"top\" | \"bottom\"",
+          "required": false,
+          "default": "'right'",
+          "description": "Which edge the sheet sticks to; it slides in from that edge."
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "description": "When given, draws a close button at the top right and uses this as its accessible name."
+        }
+      ]
+    },
+    "SheetDescription": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetFooter": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetHeader": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetOverlay": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetPortal": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetTitle": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SheetTrigger": {
+      "kind": "component",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "SizeFormat": {
+      "kind": "type",
+      "source": "src/quant/format/quantity.ts",
+      "props": [
+        {
+          "name": "abbreviate",
+          "type": "boolean",
+          "required": true,
+          "description": "Abbreviate large numbers with K, M or B."
+        },
+        {
+          "name": "digits",
+          "type": "number | null",
+          "required": true,
+          "description": "Decimal places of the abbreviated number."
+        }
+      ]
+    },
+    "Skeleton": {
+      "kind": "component",
+      "source": "src/katana/skeleton.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What screen readers read (required)."
+        },
+        {
+          "name": "lines",
+          "type": "number",
+          "required": true,
+          "description": "How many lines to draw."
+        },
+        {
+          "name": "rows",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fill the panel body with one table row height per line."
+        }
+      ]
+    },
+    "Slider": {
+      "kind": "component",
+      "source": "src/primitives/slider.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "One value per thumb; two values make a range."
+        },
+        {
+          "name": "thumbLabels",
+          "type": "readonly string[]",
+          "required": false,
+          "description": "Accessible name of each thumb (the name goes on the real slider element, not on the Root)."
+        }
+      ]
+    },
+    "SortSpec": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/model.ts",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "desc",
+          "type": "boolean",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "Sparkline": {
+      "kind": "component",
+      "source": "src/katana/sparkline.tsx",
+      "props": [
+        {
+          "name": "values",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "The values from oldest to newest; fewer than two draws a dash."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name as a whole sentence, including how \"no data\" is said; written by the caller in the UI language (required)."
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "description": "Color tone; follows the first-to-last change when omitted."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the svg, written before is-<tone>."
+        },
+        {
+          "name": "emptyClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the dash shown when there is no data."
+        }
+      ]
+    },
+    "SparklineProps": {
+      "kind": "type",
+      "source": "src/katana/sparkline.tsx",
+      "props": [
+        {
+          "name": "values",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "The values from oldest to newest; fewer than two draws a dash."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name as a whole sentence, including how \"no data\" is said; written by the caller in the UI language (required)."
+        },
+        {
+          "name": "tone",
+          "type": "QuoteTone",
+          "required": false,
+          "description": "Color tone; follows the first-to-last change when omitted."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the svg, written before is-<tone>."
+        },
+        {
+          "name": "emptyClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the dash shown when there is no data."
+        }
+      ]
+    },
+    "StatusIcon": {
+      "kind": "component",
+      "source": "src/katana/status-icon.tsx",
+      "props": [
+        {
+          "name": "status",
+          "type": "StatusIconStatus",
+          "required": true,
+          "description": "The status; pending is a spinning arc."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required): color and shape alone are not enough."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the icon."
+        }
+      ]
+    },
+    "StatusIconStatus": {
+      "kind": "type",
+      "source": "src/katana/status-icon.tsx",
+      "props": []
+    },
+    "StepPlayer": {
+      "kind": "component",
+      "source": "src/katana/step-player.tsx",
+      "props": [
+        {
+          "name": "steps",
+          "type": "number | readonly StepPlayerStep[]",
+          "required": false,
+          "default": "4",
+          "description": "Number of steps, or a description of each step (which may carry its own duration)."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": false,
+          "description": "Current step (0-based)."
+        },
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Initial step when uncontrolled."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Called with the new step index."
+        },
+        {
+          "name": "playing",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it is playing."
+        },
+        {
+          "name": "defaultPlaying",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Initial playing state when uncontrolled."
+        },
+        {
+          "name": "onPlayingChange",
+          "type": "(playing: boolean) => void",
+          "required": false,
+          "description": "Called when the playing state changes."
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": "4000",
+          "description": "Default duration of each step in milliseconds."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Go back to the first step after the last one finishes and keep playing."
+        },
+        {
+          "name": "onComplete",
+          "type": "() => void",
+          "required": false,
+          "description": "Called once when the last step finishes (also when looping)."
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "required": false,
+          "default": "32",
+          "description": "Height of the button and the bar in px."
+        },
+        {
+          "name": "seekable",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Click a dot to jump to that step; the hit area is at least 44px high."
+        },
+        {
+          "name": "labels",
+          "type": "StepPlayerLabels",
+          "required": true,
+          "description": "Texts for the buttons and announcements: play, pause, replay, group and step (required)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "StepPlayerLabels": {
+      "kind": "type",
+      "source": "src/katana/step-player.tsx",
+      "props": [
+        {
+          "name": "play",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "pause",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "replay",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "group",
+          "type": "(index: number, count: number) => string",
+          "required": true,
+          "description": "整条的读屏名，如「第 2 步，共 4 步」。"
+        },
+        {
+          "name": "step",
+          "type": "(index: number, count: number) => string",
+          "required": true,
+          "description": "可跳时每个圆点的读屏名（步上没写 label 时用）。"
+        }
+      ]
+    },
+    "StepPlayerProps": {
+      "kind": "type",
+      "source": "src/katana/step-player.tsx",
+      "props": [
+        {
+          "name": "steps",
+          "type": "number | readonly StepPlayerStep[]",
+          "required": false,
+          "description": "Number of steps, or a description of each step (which may carry its own duration)."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": false,
+          "description": "Current step (0-based)."
+        },
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "required": false,
+          "description": "Initial step when uncontrolled."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Called with the new step index."
+        },
+        {
+          "name": "playing",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it is playing."
+        },
+        {
+          "name": "defaultPlaying",
+          "type": "boolean",
+          "required": false,
+          "description": "Initial playing state when uncontrolled."
+        },
+        {
+          "name": "onPlayingChange",
+          "type": "(playing: boolean) => void",
+          "required": false,
+          "description": "Called when the playing state changes."
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description": "Default duration of each step in milliseconds."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "required": false,
+          "description": "Go back to the first step after the last one finishes and keep playing."
+        },
+        {
+          "name": "onComplete",
+          "type": "() => void",
+          "required": false,
+          "description": "Called once when the last step finishes (also when looping)."
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "required": false,
+          "description": "Height of the button and the bar in px."
+        },
+        {
+          "name": "seekable",
+          "type": "boolean",
+          "required": false,
+          "description": "Click a dot to jump to that step; the hit area is at least 44px high."
+        },
+        {
+          "name": "labels",
+          "type": "StepPlayerLabels",
+          "required": true,
+          "description": "Texts for the buttons and announcements: play, pause, replay, group and step (required)."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "StepPlayerStep": {
+      "kind": "type",
+      "source": "src/katana/step-player.tsx",
+      "props": [
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description": "这一步放多久（毫秒）；不写用整体的 duration。"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "可跳时这一步圆点的读屏名；不写用 labels.step。"
+        }
+      ]
+    },
+    "Switch": {
+      "kind": "component",
+      "source": "src/primitives/switch.tsx",
+      "props": []
+    },
+    "SymbolValue": {
+      "kind": "type",
+      "source": "src/blocks/data-grid/columns.ts",
+      "props": []
+    },
+    "TOAST_EXIT_MS": {
+      "kind": "value",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "TREEMAP_H": {
+      "kind": "value",
+      "source": "src/katana/treemap-model.ts",
+      "props": []
+    },
+    "TREEMAP_W": {
+      "kind": "value",
+      "source": "src/katana/treemap-model.ts",
+      "props": []
+    },
+    "Tabs": {
+      "kind": "component",
+      "source": "src/primitives/tabs.tsx",
+      "props": [
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the skin."
+        }
+      ]
+    },
+    "TabsContent": {
+      "kind": "component",
+      "source": "src/primitives/tabs.tsx",
+      "props": []
+    },
+    "TabsList": {
+      "kind": "component",
+      "source": "src/primitives/tabs.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"line\" | \"default\" | \"bare\"",
+          "required": false,
+          "default": "'default'",
+          "description": "Skin: line, default, or bare (no skin, the caller's class names style it)."
+        }
+      ]
+    },
+    "TabsTrigger": {
+      "kind": "component",
+      "source": "src/primitives/tabs.tsx",
+      "props": [
+        {
+          "name": "bare",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip the skin."
+        }
+      ]
+    },
+    "Task": {
+      "kind": "type",
+      "source": "src/katana/task-list.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "done",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    "TaskList": {
+      "kind": "component",
+      "source": "src/katana/task-list.tsx",
+      "props": [
+        {
+          "name": "tasks",
+          "type": "readonly Task[]",
+          "required": false,
+          "description": "The tasks, each with id, label and optional done; controlled."
+        },
+        {
+          "name": "defaultTasks",
+          "type": "readonly Task[]",
+          "required": false,
+          "default": "[]",
+          "description": "Initial tasks when uncontrolled."
+        },
+        {
+          "name": "onTasksChange",
+          "type": "(tasks: Task[]) => void",
+          "required": false,
+          "description": "Called with the new task list."
+        },
+        {
+          "name": "labels",
+          "type": "TaskListLabels",
+          "required": true,
+          "description": "Announcement texts: completed(label) and reopened(label) (required)."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the list."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "TaskListLabels": {
+      "kind": "type",
+      "source": "src/katana/task-list.tsx",
+      "props": [
+        {
+          "name": "completed",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": "勾上后读屏播报，如「<label> 已完成」。"
+        },
+        {
+          "name": "reopened",
+          "type": "(label: string) => string",
+          "required": true,
+          "description": "取消勾后读屏播报。"
+        }
+      ]
+    },
+    "TaskListProps": {
+      "kind": "type",
+      "source": "src/katana/task-list.tsx",
+      "props": [
+        {
+          "name": "tasks",
+          "type": "readonly Task[]",
+          "required": false,
+          "description": "The tasks, each with id, label and optional done; controlled."
+        },
+        {
+          "name": "defaultTasks",
+          "type": "readonly Task[]",
+          "required": false,
+          "description": "Initial tasks when uncontrolled."
+        },
+        {
+          "name": "onTasksChange",
+          "type": "(tasks: Task[]) => void",
+          "required": false,
+          "description": "Called with the new task list."
+        },
+        {
+          "name": "labels",
+          "type": "TaskListLabels",
+          "required": true,
+          "description": "Announcement texts: completed(label) and reopened(label) (required)."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Accessible name of the list."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "ThemeOption": {
+      "kind": "type",
+      "source": "src/katana/theme-selector.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "名字（调用方按界面语言给）：读屏名，也是缩略下面的字。"
+        },
+        {
+          "name": "colors",
+          "type": "ThemePalette",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "ThemePalette": {
+      "kind": "type",
+      "source": "src/katana/theme-selector.tsx",
+      "props": [
+        {
+          "name": "rail",
+          "type": "string",
+          "required": true,
+          "description": "整块的底，也是侧栏的底。"
+        },
+        {
+          "name": "panel",
+          "type": "string",
+          "required": true,
+          "description": "面板的底。"
+        },
+        {
+          "name": "line",
+          "type": "string",
+          "required": true,
+          "description": "面板的描边。"
+        },
+        {
+          "name": "strong",
+          "type": "string",
+          "required": true,
+          "description": "最亮的内容色：标题条、强调。"
+        },
+        {
+          "name": "muted",
+          "type": "string",
+          "required": true,
+          "description": "次要的内容色：文字条、点。"
+        },
+        {
+          "name": "tile",
+          "type": "string",
+          "required": true,
+          "description": "卡片的底。"
+        }
+      ]
+    },
+    "ThemeSelector": {
+      "kind": "component",
+      "source": "src/katana/theme-selector.tsx",
+      "props": [
+        {
+          "name": "themes",
+          "type": "readonly ThemeOption[]",
+          "required": true,
+          "description": "The themes to choose from, each with value, label and preview colors (required)."
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": false,
+          "description": "The current theme; null means controlled but nothing selected."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "Initial theme when uncontrolled."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Called with the chosen theme value."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the whole group (required)."
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Whether to write the name under each thumbnail (accessible names are not affected)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the whole group."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "ThemeSelectorProps": {
+      "kind": "type",
+      "source": "src/katana/theme-selector.tsx",
+      "props": [
+        {
+          "name": "themes",
+          "type": "readonly ThemeOption[]",
+          "required": true,
+          "description": "The themes to choose from, each with value, label and preview colors (required)."
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": false,
+          "description": "The current theme; null means controlled but nothing selected."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "Initial theme when uncontrolled."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Called with the chosen theme value."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name of the whole group (required)."
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to write the name under each thumbnail (accessible names are not affected)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the whole group."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "Toast": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": [
+        {
+          "name": "phase",
+          "type": "ToastPhase",
+          "required": false,
+          "default": "'open'",
+          "description": "entering is just inserted (draw one frame, then switch to open so the transition has a start); closing is leaving, and the caller removes the node after TOAST_EXIT_MS."
+        }
+      ]
+    },
+    "ToastClear": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastClose": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Render the child element itself (a link, a menu trigger) instead of wrapping it in a button."
+        },
+        {
+          "name": "variant",
+          "type": "\"link\" | \"default\" | \"danger\" | \"primary\" | \"ghost\" | \"icon\"",
+          "required": false,
+          "description": "Visual style: primary is the solid light button, danger uses the danger text color, icon is a borderless 28px icon button."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"icon\" | \"sm\"",
+          "required": false,
+          "description": "Height: default is 30px, sm is 26px with an 8px radius, icon is a 28px square."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Accessible name (required; the package ships no text)."
+        }
+      ]
+    },
+    "ToastContent": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastDescription": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastIcon": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastPhase": {
+      "kind": "type",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastPosition": {
+      "kind": "type",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastText": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastTitle": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": []
+    },
+    "ToastViewport": {
+      "kind": "component",
+      "source": "src/katana/toast.tsx",
+      "props": [
+        {
+          "name": "position",
+          "type": "ToastPosition",
+          "required": false,
+          "default": "'bottom-right'",
+          "description": "Which corner: at the bottom corners new toasts stack upward from the window edge, at the top corners downward."
+        }
+      ]
+    },
+    "ToggleGroup": {
+      "kind": "component",
+      "source": "src/primitives/toggle-group.tsx",
+      "props": [
+        {
+          "name": "variant",
+          "type": "Variant",
+          "required": false,
+          "default": "'default'",
+          "description": "Skin: default is the bordered settings style, sm is the 26px toolbar style."
+        },
+        {
+          "name": "pillClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the selected pill."
+        },
+        {
+          "name": "textClassName",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the text wrapper."
+        },
+        {
+          "name": "value",
+          "type": "string | null",
+          "required": true,
+          "description": "The selected item; null means none is selected."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: string) => void",
+          "required": true,
+          "description": "Called with the newly selected value."
+        }
+      ]
+    },
+    "ToggleGroupItem": {
+      "kind": "component",
+      "source": "src/primitives/toggle-group.tsx",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The value of this item."
+        }
+      ]
+    },
+    "Tone": {
+      "kind": "type",
+      "source": "src/quant/format/change.ts",
+      "props": []
+    },
+    "ToolButton": {
+      "kind": "component",
+      "source": "src/blocks/toolbar/toolbar.tsx",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Name of the button: read by screen readers, and the hover hint when there is no title."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Hover hint (one more sentence than the name)."
+        },
+        {
+          "name": "keys",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Shortcut written after the hint (the host writes it from its key map)."
+        },
+        {
+          "name": "pressed",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether a toggle tool is on (aria-pressed, orange)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Disable the button."
+        },
+        {
+          "name": "onClick",
+          "type": "() => void",
+          "required": true,
+          "description": "Called when clicked."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the button."
+        },
+        {
+          "name": "renderTooltip",
+          "type": "(button: ReactElement) => ReactElement",
+          "required": false,
+          "description": "Wrap the button in the host's own tooltip component; the package tooltip is used when omitted."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The icon."
+        }
+      ]
+    },
+    "ToolSlot": {
+      "kind": "component",
+      "source": "src/blocks/toolbar/toolbar.tsx",
+      "props": [
+        {
+          "name": "tool",
+          "type": "string",
+          "required": true,
+          "description": "Tool id, written as data-tool so the host can measure widths."
+        },
+        {
+          "name": "folded",
+          "type": "boolean",
+          "required": false,
+          "description": "Folded: hidden but not removed (it is still measured)."
+        },
+        {
+          "name": "separator",
+          "type": "boolean",
+          "required": false,
+          "description": "Draw a divider before it (neighbouring tools belong to different groups)."
+        }
+      ]
+    },
+    "Toolbar": {
+      "kind": "component",
+      "source": "src/blocks/toolbar/toolbar.tsx",
+      "props": [
+        {
+          "name": "ref",
+          "type": "Ref<T> | undefined",
+          "required": false,
+          "description": "Allows getting a ref to the component instance."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Name of the toolbar (read by screen readers)."
+        }
+      ]
+    },
+    "ToolbarGroup": {
+      "kind": "component",
+      "source": "src/blocks/toolbar/toolbar.tsx",
+      "props": [
+        {
+          "name": "side",
+          "type": "'left' | 'right'",
+          "required": true,
+          "description": "Left group or right group."
+        }
+      ]
+    },
+    "Tooltip": {
+      "kind": "component",
+      "source": "src/primitives/tooltip.tsx",
+      "props": []
+    },
+    "TooltipContent": {
+      "kind": "component",
+      "source": "src/primitives/tooltip.tsx",
+      "props": []
+    },
+    "TooltipProvider": {
+      "kind": "component",
+      "source": "src/primitives/tooltip.tsx",
+      "props": []
+    },
+    "TooltipTrigger": {
+      "kind": "component",
+      "source": "src/primitives/tooltip.tsx",
+      "props": []
+    },
+    "Treemap": {
+      "kind": "component",
+      "source": "src/katana/treemap.tsx",
+      "props": [
+        {
+          "name": "blocks",
+          "type": "readonly TreemapBlock<T>[]",
+          "required": true,
+          "description": "The result of layoutTreemap."
+        },
+        {
+          "name": "heads",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Draw group headers (clickable to drill down); pass false after drilling down."
+        },
+        {
+          "name": "describe",
+          "type": "(data: T) => { name: string; text: string; change: number | null }",
+          "required": true,
+          "description": "What to write on a cell: the name, the text of the number, and the change used for color (null means none)."
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "default": "0.03",
+          "description": "Where the color scale ends (as a decimal); changes are cut at plus or minus limit into seven steps from -3 to +3."
+        },
+        {
+          "name": "legendText",
+          "type": "(step: number) => string",
+          "required": true,
+          "description": "Text for each step of the color scale (-3 to +3)."
+        },
+        {
+          "name": "toolbar",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A row above the cells."
+        },
+        {
+          "name": "onGroup",
+          "type": "(name: string) => void",
+          "required": false,
+          "description": "Called when a group header is clicked."
+        },
+        {
+          "name": "onItem",
+          "type": "(data: T) => void",
+          "required": false,
+          "description": "Called when a cell is clicked; when given, cells are focusable buttons that trigger on Enter."
+        },
+        {
+          "name": "classes",
+          "type": "TreemapClasses",
+          "required": false,
+          "default": "{}",
+          "description": "Extra class names per part."
+        }
+      ]
+    },
+    "TreemapBlock": {
+      "kind": "type",
+      "source": "src/katana/treemap-model.ts",
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "x0",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "y0",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "x1",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "y1",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "cells",
+          "type": "TreemapCell<T>[]",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "TreemapCell": {
+      "kind": "type",
+      "source": "src/katana/treemap-model.ts",
+      "props": [
+        {
+          "name": "data",
+          "type": "T",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "x0",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "y0",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "x1",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "y1",
+          "type": "number",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "TreemapClasses": {
+      "kind": "type",
+      "source": "src/katana/treemap.tsx",
+      "props": []
+    },
+    "TreemapItem": {
+      "kind": "type",
+      "source": "src/katana/treemap-model.ts",
+      "props": [
+        {
+          "name": "data",
+          "type": "T",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    "TreemapProps": {
+      "kind": "type",
+      "source": "src/katana/treemap.tsx",
+      "props": [
+        {
+          "name": "blocks",
+          "type": "readonly TreemapBlock<T>[]",
+          "required": true,
+          "description": "The result of layoutTreemap."
+        },
+        {
+          "name": "heads",
+          "type": "boolean",
+          "required": false,
+          "description": "Draw group headers (clickable to drill down); pass false after drilling down."
+        },
+        {
+          "name": "describe",
+          "type": "(data: T) => { name: string; text: string; change: number | null }",
+          "required": true,
+          "description": "What to write on a cell: the name, the text of the number, and the change used for color (null means none)."
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "Where the color scale ends (as a decimal); changes are cut at plus or minus limit into seven steps from -3 to +3."
+        },
+        {
+          "name": "legendText",
+          "type": "(step: number) => string",
+          "required": true,
+          "description": "Text for each step of the color scale (-3 to +3)."
+        },
+        {
+          "name": "toolbar",
+          "type": "ReactNode",
+          "required": false,
+          "description": "A row above the cells."
+        },
+        {
+          "name": "onGroup",
+          "type": "(name: string) => void",
+          "required": false,
+          "description": "Called when a group header is clicked."
+        },
+        {
+          "name": "onItem",
+          "type": "(data: T) => void",
+          "required": false,
+          "description": "Called when a cell is clicked; when given, cells are focusable buttons that trigger on Enter."
+        },
+        {
+          "name": "classes",
+          "type": "TreemapClasses",
+          "required": false,
+          "description": "Extra class names per part."
+        }
+      ]
+    },
+    "WebSearch": {
+      "kind": "component",
+      "source": "src/katana/web-search.tsx",
+      "props": [
+        {
+          "name": "sources",
+          "type": "readonly WebSource[]",
+          "required": true,
+          "description": "The sources, each with id, site, title and an optional snippet (required)."
+        },
+        {
+          "name": "status",
+          "type": "WebSearchStatus",
+          "required": false,
+          "default": "'done'",
+          "description": "Searching shows a shimmer and a progress ring, with empty skeletons where results have not arrived."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Status text inside the pill (required), for example \"Searching\" or \"Searched 3 sites\"; the text slides when the string changes."
+        },
+        {
+          "name": "progress",
+          "type": "number",
+          "required": false,
+          "description": "Progress ring from 0 to 1; computed from the number of sources when omitted."
+        },
+        {
+          "name": "moreLabel",
+          "type": "(count: number) => string",
+          "required": true,
+          "description": "Text of the \"N more\" card (required)."
+        },
+        {
+          "name": "lessLabel",
+          "type": "string",
+          "required": true,
+          "description": "Text of the \"collapse\" card (required)."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether the source area is expanded."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Initial expanded state when uncontrolled."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when the source area expands or collapses."
+        },
+        {
+          "name": "onOpen",
+          "type": "(source: WebSource) => void",
+          "required": false,
+          "description": "When given, source cards become clickable and call it."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "WebSearchCitation": {
+      "kind": "component",
+      "source": "src/katana/web-search.tsx",
+      "props": [
+        {
+          "name": "source",
+          "type": "WebSource",
+          "required": true,
+          "description": "The source this citation points to."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "required": false,
+          "description": "Inline number (1-based); nothing is written when omitted."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "WebSearchCitationProps": {
+      "kind": "type",
+      "source": "src/katana/web-search.tsx",
+      "props": [
+        {
+          "name": "source",
+          "type": "WebSource",
+          "required": true,
+          "description": "The source this citation points to."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "required": false,
+          "description": "Inline number (1-based); nothing is written when omitted."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "WebSearchProps": {
+      "kind": "type",
+      "source": "src/katana/web-search.tsx",
+      "props": [
+        {
+          "name": "sources",
+          "type": "readonly WebSource[]",
+          "required": true,
+          "description": "The sources, each with id, site, title and an optional snippet (required)."
+        },
+        {
+          "name": "status",
+          "type": "WebSearchStatus",
+          "required": false,
+          "description": "Searching shows a shimmer and a progress ring, with empty skeletons where results have not arrived."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Status text inside the pill (required), for example \"Searching\" or \"Searched 3 sites\"; the text slides when the string changes."
+        },
+        {
+          "name": "progress",
+          "type": "number",
+          "required": false,
+          "description": "Progress ring from 0 to 1; computed from the number of sources when omitted."
+        },
+        {
+          "name": "moreLabel",
+          "type": "(count: number) => string",
+          "required": true,
+          "description": "Text of the \"N more\" card (required)."
+        },
+        {
+          "name": "lessLabel",
+          "type": "string",
+          "required": true,
+          "description": "Text of the \"collapse\" card (required)."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether the source area is expanded."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Initial expanded state when uncontrolled."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when the source area expands or collapses."
+        },
+        {
+          "name": "onOpen",
+          "type": "(source: WebSource) => void",
+          "required": false,
+          "description": "When given, source cards become clickable and call it."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Extra class name on the root."
+        }
+      ]
+    },
+    "WebSearchStatus": {
+      "kind": "type",
+      "source": "src/katana/web-search.tsx",
+      "props": []
+    },
+    "WebSource": {
+      "kind": "type",
+      "source": "src/katana/web-search.tsx",
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "site",
+          "type": "string",
+          "required": true,
+          "description": "站名，如 Reuters。"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "snippet",
+          "type": "string",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    "alertVariants": {
+      "kind": "function",
+      "source": "src/primitives/alert.tsx",
+      "props": []
+    },
+    "buttonVariants": {
+      "kind": "function",
+      "source": "src/primitives/button.tsx",
+      "props": []
+    },
+    "cn": {
+      "kind": "function",
+      "source": "src/lib/cn.ts",
+      "props": []
+    },
+    "colorStep": {
+      "kind": "function",
+      "source": "src/katana/treemap-model.ts",
+      "props": []
+    },
+    "compactParts": {
+      "kind": "function",
+      "source": "src/quant/format/quantity.ts",
+      "props": []
+    },
+    "decimalsOfTick": {
+      "kind": "function",
+      "source": "src/quant/format/price.ts",
+      "props": []
+    },
+    "focusRing": {
+      "kind": "value",
+      "source": "src/lib/focus.ts",
+      "props": []
+    },
+    "focusRingInset": {
+      "kind": "value",
+      "source": "src/lib/focus.ts",
+      "props": []
+    },
+    "formatCompact": {
+      "kind": "function",
+      "source": "src/quant/format/quantity.ts",
+      "props": []
+    },
+    "formatCount": {
+      "kind": "function",
+      "source": "src/quant/format/quantity.ts",
+      "props": []
+    },
+    "formatPercentChange": {
+      "kind": "function",
+      "source": "src/quant/format/change.ts",
+      "props": []
+    },
+    "formatPrice": {
+      "kind": "function",
+      "source": "src/quant/format/price.ts",
+      "props": [
+        {
+          "name": "precision",
+          "type": "number | null",
+          "required": false,
+          "description": "Decimal places (the symbol's price precision); null or omitted falls back to tick, then to fallback."
+        },
+        {
+          "name": "tick",
+          "type": "number",
+          "required": false,
+          "description": "Minimum price increment (0.01 for A-shares, 1e-8 for crypto); sets the decimals when precision is missing."
+        },
+        {
+          "name": "fallback",
+          "type": "PriceFallback",
+          "required": false,
+          "description": "What to write when neither precision nor tick is given."
+        }
+      ]
+    },
+    "formatQuantity": {
+      "kind": "function",
+      "source": "src/quant/format/quantity.ts",
+      "props": [
+        {
+          "name": "abbreviate",
+          "type": "boolean",
+          "required": true,
+          "description": "Abbreviate large numbers with K, M or B."
+        },
+        {
+          "name": "digits",
+          "type": "number | null",
+          "required": true,
+          "description": "Decimal places of the abbreviated number."
+        }
+      ]
+    },
+    "inputVariants": {
+      "kind": "function",
+      "source": "src/primitives/input.tsx",
+      "props": []
+    },
+    "layoutTreemap": {
+      "kind": "function",
+      "source": "src/katana/treemap-model.ts",
+      "props": []
+    },
+    "menuContainerClass": {
+      "kind": "value",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": []
+    },
+    "menuRowClass": {
+      "kind": "value",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": []
+    },
+    "menuSeparatorClass": {
+      "kind": "value",
+      "source": "src/primitives/menu-parts.tsx",
+      "props": []
+    },
+    "quoteTone": {
+      "kind": "function",
+      "source": "src/katana/quote-tone.ts",
+      "props": []
+    },
+    "rangeShare": {
+      "kind": "function",
+      "source": "src/katana/range-bar.tsx",
+      "props": []
+    },
+    "ratingAngle": {
+      "kind": "function",
+      "source": "src/katana/rating-gauge-model.ts",
+      "props": []
+    },
+    "ratingZone": {
+      "kind": "function",
+      "source": "src/katana/rating-gauge-model.ts",
+      "props": []
+    },
+    "rollSlots": {
+      "kind": "function",
+      "source": "src/katana/rolling-text.tsx",
+      "props": []
+    },
+    "rollStrip": {
+      "kind": "function",
+      "source": "src/katana/rolling-text.tsx",
+      "props": []
+    },
+    "selectItemClass": {
+      "kind": "value",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "selectTriggerVariants": {
+      "kind": "function",
+      "source": "src/primitives/select.tsx",
+      "props": []
+    },
+    "sheetVariants": {
+      "kind": "function",
+      "source": "src/primitives/sheet.tsx",
+      "props": []
+    },
+    "sparkPoints": {
+      "kind": "function",
+      "source": "src/katana/sparkline.tsx",
+      "props": []
+    },
+    "sparkTone": {
+      "kind": "function",
+      "source": "src/katana/sparkline.tsx",
+      "props": []
+    },
+    "tableCsv": {
+      "kind": "function",
+      "source": "src/blocks/data-grid/model.ts",
+      "props": []
+    },
+    "tabsListVariants": {
+      "kind": "function",
+      "source": "src/primitives/tabs.tsx",
+      "props": []
+    },
+    "toggleGroupVariants": {
+      "kind": "function",
+      "source": "src/primitives/toggle-group.tsx",
+      "props": []
+    },
+    "toggleItemVariants": {
+      "kind": "function",
+      "source": "src/primitives/toggle-group.tsx",
+      "props": []
+    },
+    "toneOf": {
+      "kind": "function",
+      "source": "src/quant/format/change.ts",
+      "props": []
+    },
+    "tooltipContentClass": {
+      "kind": "value",
+      "source": "src/primitives/tooltip.tsx",
+      "props": []
+    },
+    "useFieldControl": {
+      "kind": "function",
+      "source": "src/primitives/field.tsx",
+      "props": []
+    },
+    "useHoverIntent": {
+      "kind": "function",
+      "source": "src/lib/hover-intent.ts",
+      "props": []
+    },
+    "useHoverOpen": {
+      "kind": "function",
+      "source": "src/lib/hover-open.ts",
+      "props": [
+        {
+          "name": "openDelay",
+          "type": "number",
+          "required": true,
+          "description": "Milliseconds the pointer must rest on the trigger before it opens."
+        },
+        {
+          "name": "closeDelay",
+          "type": "number",
+          "required": true,
+          "description": "Milliseconds after the pointer leaves the trigger and content before it closes."
+        }
+      ]
+    },
+    "useMenuParts": {
+      "kind": "function",
+      "source": "src/primitives/menu-any.tsx",
+      "props": []
+    },
+    "useRovingToolbar": {
+      "kind": "function",
+      "source": "src/blocks/toolbar/use-roving-toolbar.ts",
+      "props": []
+    }
+  }
+}
