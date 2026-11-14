@@ -2331,11 +2331,10 @@ for (const theme of THEMES) {
       await row('科创板').click()
       await expect(selected).toHaveText('cn-star')
       await expect(row('沪市')).toHaveAttribute('aria-selected', 'false')
-      // 选中行有底色。
-      await expect(row('科创板').locator('.k-tree-row')).toHaveCSS(
-        'background-color',
-        await token(page, '--alpha-white-8'),
-      )
+      // 选中行：--bg-000 底加左 2px 橙边（DataGrid 卡）；行高 --row-base 28。
+      await expect(row('科创板').locator('.k-tree-row')).toHaveCSS('background-color', await token(page, '--bg-000'))
+      await expect(row('科创板').locator('.k-tree-row')).toHaveCSS('box-shadow', /inset/)
+      expect((await row('科创板').locator('.k-tree-row').boundingBox())!.height).toBeCloseTo(29, 0)
       // 键盘：↑ 到深市，← 回父级主板，再 ← 收起主板（沪市、深市消失），→ 展开回来。
       await page.keyboard.press('ArrowUp')
       await expect(row('深市')).toBeFocused()
@@ -2356,7 +2355,7 @@ for (const theme of THEMES) {
       await expect(row('永续')).toHaveAttribute('aria-disabled', 'true')
     })
 
-    test('JSON 查看器：默认只开根、叶子按类型上色；点箭头与 ← → 折叠展开；查找高亮命中、展开祖先、清空后回到原样；超长数组截成「还有 N 项」', async ({
+    test('JSON 查看器：默认只开根、字体角色照 DataGrid 卡（数值 ink-100 文字 ink-200）；点箭头与 ← → 折叠展开；查找高亮命中、展开祖先、清空后回到原样；超长数组截成「还有 N 项」', async ({
       page,
     }) => {
       await open(page, theme, 'json-viewer')
@@ -2368,11 +2367,13 @@ for (const theme of THEMES) {
       await expect(rows).toHaveCount(9)
       await expect(rows.first()).toContainText('{8}')
       await expect(row('orders')).toContainText('[2]')
-      // 按类型上色：字符串琥珀、数字蓝、布尔与 null 橙，键名是主文字色。
-      await expect(row('symbol').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-amber'))
-      await expect(row('price').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-blue'))
-      await expect(row('filled').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-orange'))
-      await expect(row('error').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-orange'))
+      // 字体角色照 DataGrid 卡：数值 --ink-100、文字 --ink-200、布尔与 null --ink-300；不用状态色；等宽字、行高 --row-tight 24（含 1px 行线）。
+      await expect(row('symbol').locator('.k-json-value')).toHaveCSS('color', await token(page, '--ink-200'))
+      await expect(row('price').locator('.k-json-value')).toHaveCSS('color', await token(page, '--ink-100'))
+      await expect(row('filled').locator('.k-json-value')).toHaveCSS('color', await token(page, '--ink-300'))
+      await expect(row('error').locator('.k-json-value')).toHaveCSS('color', await token(page, '--ink-300'))
+      await expect(row('price').locator('.k-json-value')).toHaveCSS('font-family', /Mono|mono/)
+      expect((await row('price').locator('.k-json-row').boundingBox())!.height).toBeCloseTo(25, 0)
       // 查找：「sell」命中 orders 里第二条的 side；祖先自动展开（orders 与第二条），命中字高亮。
       const search = area.getByRole('searchbox', { name: '在 JSON 里查找' }).first()
       await search.fill('sell')
@@ -2443,7 +2444,12 @@ for (const theme of THEMES) {
         const box = (await timeline.getByRole('button', { name }).boundingBox())!
         return box.x + box.width / 2
       }
-      const [x0925, x0941, x1308, x1442] = [await xOf(/^公告 09:25/), await xOf(/^异动 09:41/), await xOf(/^异动 13:08/), await xOf(/^警报 14:42/)]
+      const [x0925, x0941, x1308, x1442] = [
+        await xOf(/^公告 09:25/),
+        await xOf(/^异动 09:41/),
+        await xOf(/^异动 13:08/),
+        await xOf(/^警报 14:42/),
+      ]
       expect(x0925).toBeLessThan(x0941)
       expect(x0941).toBeLessThan(x1308)
       expect(x1308).toBeLessThan(x1442)
