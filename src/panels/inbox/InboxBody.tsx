@@ -10,11 +10,11 @@ import { aliceInboxSource } from '../../connections/inbox-alice'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
-import { Markdown } from '../../ui/Markdown'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { entryTitle, jumpSession, sourceLabel } from './inbox-view'
+import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
 
 // 收件箱（#1915 第四刀，取代 #662 的「Agent 报告」）：KATANA 自己的收件箱。左边条目列表（未读点、标题、时间与来源，新的在前，可按来源筛选，往旧翻页），
@@ -138,7 +138,7 @@ export function InboxBody() {
                   </Button>
                 )}
               </header>
-              <Markdown text={current.body} className="kc-inbox-body" />
+              <ReportText text={current.body} className="kc-inbox-body" />
               {current.files.length > 0 && (
                 <section className="kc-inbox-files" aria-label={t`引用的文件`}>
                   <h4>{t`引用的文件`}</h4>

@@ -19,6 +19,7 @@ import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
+import type { TasksService } from '../tasks/route.ts'
 import { createTrading } from '../trading/ops.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
@@ -84,12 +85,15 @@ export function createLanes({
   trading,
   engine,
   inbox,
+  tasks,
 }: {
   adapters: readonly SourceAdapter[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
   inbox?: InboxService
+  /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
+  tasks?: TasksService
   /** 不给车道就没有交易模块。 */
   trading?: LaneTrading
   /** 不带车道的 token（运行的 token）看到的范围：开发时手动用服务，用墙钟。 */
@@ -127,6 +131,7 @@ export function createLanes({
       connected: (connection) => void connections.add(connection),
       disconnected: (connection) => void connections.delete(connection),
     }
+    tasks?.attach(id, clock)
     const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections, fault }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
@@ -135,6 +140,7 @@ export function createLanes({
   }
 
   function remove(lane: Lane) {
+    tasks?.detach(lane.id)
     lanes.delete(lane.id)
     byToken.delete(digest(lane.token).toString('base64url'))
     byToken.delete(digest(lane.agentToken).toString('base64url'))
@@ -232,6 +238,7 @@ export function createLanes({
           skipped: Array.from({ length: skipped }, () => ({ series, reason: 'fixture' })),
         }
         inbox.of(lane.id).publish(backfillInbox(report, lane.clock.now()))
+        tasks?.emit(lane.id, 'backfillDone')
         reply(response, 200, { ok: true })
         return true
       }

@@ -20,10 +20,17 @@ export type BuiltinToolSpec = { name: string; description: string; inputSchema: 
 export type BuiltinToolHost = {
   /** agent 是 <供应商>/<模型>（服务报的）：写工具只列这个 Agent 被允许的；不给就只有读。 */
   specs(agent?: string): readonly BuiltinToolSpec[]
-  run(agent: string, tool: string, args: unknown[]): Promise<{ text: string; isError: boolean }>
+  /** unattended：无人值守的运行：写一律先问（agent/gate.ts）。 */
+  run(
+    agent: string,
+    tool: string,
+    args: unknown[],
+    options?: { unattended?: boolean },
+  ): Promise<{ text: string; isError: boolean }>
 }
 
 let toolHost: BuiltinToolHost | null = null
+export const getBuiltinToolHost = (): BuiltinToolHost | null => toolHost
 export const setBuiltinToolHost = (host: BuiltinToolHost | null) => {
   toolHost = host
 }

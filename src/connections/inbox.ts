@@ -57,6 +57,8 @@ export type InboxSource = {
 export const SOURCE_OPENALICE = 'openalice'
 export const SOURCE_SERVICE = 'service'
 export const SOURCE_ALERTS = 'alerts'
+/** 无人值守任务（#1915 第五刀）的报告。 */
+export const SOURCE_TASKS = 'tasks'
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
