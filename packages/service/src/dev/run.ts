@@ -21,7 +21,10 @@ import {
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
 import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
+import { chatModelFromEnv } from '../chat/config.ts'
+import { createChatService } from '../chat/route.ts'
 import { createNetwork, type Network } from '../network/network.ts'
+import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
 import { createConnectionList } from '../connection-list.ts'
@@ -302,6 +305,8 @@ async function main() {
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
+    // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
+    chat: createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env)),
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })

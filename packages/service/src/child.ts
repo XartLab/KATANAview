@@ -57,6 +57,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         connectionList: production.connectionList,
         dataSources: production.dataSources,
         network: production.network,
+        chat: production.chat,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)

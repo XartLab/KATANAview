@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createAliceClient, DEFAULT_ALICE_URL, normalizeAliceUrl, type AliceClient } from './alice'
 import { createSimAlice, withSimQuestions } from './alice-sim'
+import { createBuiltinChat } from './builtin-chat'
+import type { ChatBackend } from './chat-backend'
 
 // Agent 连接（#181）：对话里的 Agent 接 OpenAlice（决策记录 0011 的方向）。跟账户走，存在个人偏好里（同决策记录 0010），
 // 同一时间只连一个。开发服务器里多一个模拟 Agent（alice-sim.ts），打包出来的构建里没有（决策记录 0009）。
 
-export type AgentId = 'openalice' | 'sim'
+export type AgentId = 'openalice' | 'sim' | 'builtin'
 
 /** 连着哪一个 Agent，和 OpenAlice 的地址（断开时也记着，下次不用再填）。 */
 export type AgentPref = { connected: AgentId | null; url: string }
@@ -19,15 +21,21 @@ export function decodeAgentPref(value: unknown): AgentPref {
   const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
   const url = typeof record.url === 'string' ? (normalizeAliceUrl(record.url) ?? DEFAULT_ALICE_URL) : DEFAULT_ALICE_URL
   const connected =
-    record.connected === 'openalice' || (record.connected === 'sim' && SIM_AGENT_AVAILABLE) ? record.connected : null
+    record.connected === 'openalice' ||
+    record.connected === 'builtin' ||
+    (record.connected === 'sim' && SIM_AGENT_AVAILABLE)
+      ? record.connected
+      : null
   return { connected, url }
 }
 
 let sim: AliceClient | null = null
+let builtin: ChatBackend | null = null
 const clients = new Map<string, AliceClient>()
 
-/** 连着的 Agent 的客户端；没连是 null。同一个地址总是同一个对象（面板拿它做依赖）。 */
-export function agentClient(pref: AgentPref): AliceClient | null {
+/** 连着的 Agent 的对话后端；没连是 null。同一个地址总是同一个对象（面板拿它做依赖）。 */
+export function agentClient(pref: AgentPref): ChatBackend | AliceClient | null {
+  if (pref.connected === 'builtin') return (builtin ??= createBuiltinChat())
   if (pref.connected === 'sim') return SIM_AGENT_AVAILABLE ? (sim ??= withSimQuestions(createSimAlice())) : null
   if (pref.connected !== 'openalice') return null
   let client = clients.get(pref.url)
@@ -37,3 +45,6 @@ export function agentClient(pref: AgentPref): AliceClient | null {
   }
   return client
 }
+
+/** 有收件箱的后端（OpenAlice 与模拟）；自带后端没有收件箱（第四刀做 KATANA 自己的）。 */
+export const hasInbox = (client: ChatBackend): client is AliceClient => 'inbox' in client

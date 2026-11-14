@@ -102,8 +102,8 @@ export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
 
 export type Levels = Record<Resource, Level>
 
-export type AgentKind = 'openalice' | 'script' | 'other'
-export const AGENT_KINDS: readonly AgentKind[] = ['openalice', 'script', 'other']
+export type AgentKind = 'openalice' | 'script' | 'other' | 'builtin'
+export const AGENT_KINDS: readonly AgentKind[] = ['openalice', 'script', 'other', 'builtin']
 export const AGENT_KIND_NAMES: Record<AgentKind, string> = {
   openalice: 'OpenAlice',
   get script() {
@@ -111,6 +111,9 @@ export const AGENT_KIND_NAMES: Record<AgentKind, string> = {
   },
   get other() {
     return t`其他`
+  },
+  get builtin() {
+    return t`自带助手`
   },
 }
 
