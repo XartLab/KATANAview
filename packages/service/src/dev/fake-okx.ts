@@ -63,8 +63,10 @@ export type FakeOkx = {
   updateBook(instId: string, change: FakeBookChange, options?: FakeBookOptions): void
   /** 假 OKX 现在的 books 序号。 */
   bookSeq(instId: string): number
-  /** 断开所有 WebSocket（okx-api 会自己重连）。 */
-  dropSockets(): void
+  /** 断开 WebSocket（okx-api 会自己重连）。给了 channel 就只断订了这个频道的连接（私有或公共），其余连接不动。 */
+  dropSockets(channel?: string): void
+  /** 接下来 count 次 WebSocket 握手直接拒掉（HTTP 503），okx-api 会按重连间隔再试。 */
+  refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
   account: FakeAccount
   /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
@@ -130,7 +132,15 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   let logins = 0
 
   const server: Server = createServer((req, res) => handle(req, res))
-  const wss = new WebSocketServer({ server })
+  let refusals = 0
+  const wss = new WebSocketServer({
+    server,
+    verifyClient: (_info, done) => {
+      if (refusals <= 0) return done(true)
+      refusals -= 1
+      done(false, 503)
+    },
+  })
 
   function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://fake')
@@ -361,8 +371,17 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       push('books', instId, bookFrame(current, previous, 'update', change, options.badChecksum === true))
     },
     bookSeq: (instId) => book(instId).seq,
-    dropSockets() {
-      for (const socket of sockets.keys()) socket.terminate()
+    dropSockets(channel) {
+      for (const [socket, topics] of sockets) {
+        const hit =
+          channel === undefined ||
+          topics.has(privateKey(channel)) ||
+          [...topics].some((topic) => topic.startsWith(`${channel}:`))
+        if (hit) socket.terminate()
+      }
+    },
+    refuseConnections(count) {
+      refusals = count
     },
     failNext(path, times = 1) {
       failures.set(path, times)
