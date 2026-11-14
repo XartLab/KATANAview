@@ -1558,6 +1558,49 @@ for (const theme of THEMES) {
       await expect(shown).toHaveText('35')
     })
 
+    test('数字框：框内标签也是拖动区；写算式回车才算（+10%、*2），写不成的标红，Esc 放弃', async ({ page }) => {
+      await open(page, theme, 'number-input')
+      const area = section(page, 'number-input')
+      const field = area.getByRole('spinbutton', { name: '数量' })
+      const box = field.locator('..')
+      const shown = area.locator('[data-gallery-qty]')
+      // 标签画在框内左边，并且在值的左边。
+      const caption = box.locator('.k-cap')
+      await expect(caption).toHaveText('数量')
+      const cap = (await caption.boundingBox())!
+      const inputBox = (await field.boundingBox())!
+      expect(cap.x + cap.width).toBeLessThanOrEqual(inputBox.x + 1)
+      // 按住标签往右拖 40px：每 4px 一档、步长 10，加 100（100 → 200）。
+      await page.mouse.move(cap.x + cap.width / 2, cap.y + cap.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(cap.x + cap.width / 2 + 40, cap.y + cap.height / 2, { steps: 8 })
+      await page.mouse.up()
+      await expect(shown).toHaveText('200')
+      // +10%：打的过程中不生效（+1 不会先变成 1），回车才算：200 → 220。
+      await field.focus()
+      await field.fill('+10')
+      await expect(shown).toHaveText('200')
+      await field.fill('+10%')
+      await expect(shown).toHaveText('200')
+      await page.keyboard.press('Enter')
+      await expect(shown).toHaveText('220')
+      await field.fill('*2')
+      await page.keyboard.press('Enter')
+      await expect(shown).toHaveText('440')
+      // 写不成算式：红边，回车不改值；Esc 放弃草稿。
+      await field.fill('abc')
+      await expect(box).toHaveCSS('border-top-color', 'rgba(255, 90, 90, 0.55)')
+      await page.keyboard.press('Enter')
+      await expect(shown).toHaveText('440')
+      await field.fill('+5')
+      await page.keyboard.press('Escape')
+      await expect(field).toHaveValue('440')
+      // 离开输入框也算：440 / 4 = 110。
+      await field.fill('/4')
+      await field.blur()
+      await expect(shown).toHaveText('110')
+    })
+
     test('日期时间框：分段打字、日历按钮打开日历选日、范围外的日子点不了（外框等于改前 .k-dt-input）', async ({
       page,
     }) => {
