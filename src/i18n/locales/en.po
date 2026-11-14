@@ -1694,6 +1694,10 @@ msgstr "7 days"
 msgid "7 天前"
 msgstr "7 days ago"
 
+#: src/analysis/ashare-tools.ts
+msgid "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
+msgstr "24/7 financial flash news, newest on top, body text on the second line, key items marked Important"
+
 #: src/shell/LayoutMenu.tsx
 msgid "8 列"
 msgstr "8 columns"
@@ -2100,13 +2104,38 @@ msgstr "KATANA Console version, copyright and source address."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-news.reference"
+msgstr "KATANA built-in analysis tool · 24/7 market flash news, newest on top (modeled on the fupanba Market Live, data from Eastmoney flash news)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-popularity.reference"
+msgstr "KATANA built-in analysis tool · top 100 by one-hour heat, with streak tags and concepts (modeled on the fupanba Popularity list, data from the Tonghuashun hot list)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-soaring.reference"
+msgstr "KATANA built-in analysis tool · stocks whose heat rose fastest in the last hour (modeled on the fupanba Soaring list, data from the Tonghuashun hot list)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger.reference"
 msgstr "KATANA built-in analysis tool · listed stocks ranked by net buying (features after tick-stock-panel Review)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-stock-flow.reference"
+msgstr "KATANA built-in analysis tool · stocks ranked by main-force net inflow and outflow (modeled on the fupanba Stock Flow, data from Sina fund flow)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
 msgstr "KATANA built-in analysis tool · major indices, advancers and decliners, change distribution, sentiment score (features after tick-stock-panel Dashboard)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-intraday.reference"
+msgstr "KATANA built-in analysis tool · four index intraday lines and today vs yesterday turnover (modeled on the fupanba Intraday, data from Tencent intraday)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2157,6 +2186,11 @@ msgstr "KATANA built-in analysis tool · Each watchlist instrument's range chang
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.reference"
 msgstr "KATANA built-in analysis tool · Change, volatility and max drawdown of each instrument in the watchlist"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-fund-flow.reference"
+msgstr "KATANA built-in analysis tool · net inflow ranking of industry and concept boards (modeled on the fupanba Fund Flow, data from Sina fund flow)"
 
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
@@ -2771,6 +2805,14 @@ msgstr "At most {MAX_WORKING} working orders per account"
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
 
+#: src/analysis/ashare-tools.ts
+msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
+msgstr "Top 100 stocks by one-hour heat, with streak tag, concepts and change; click a row to link"
+
+#: src/analysis/ashare-tools.ts
+msgid "一小时里热度升得最快的票，带标签、概念与涨跌幅，点一行联动"
+msgstr "Stocks whose heat rose fastest in the last hour, with tag, concepts and change; click a row to link"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.maxStreams"
@@ -2888,6 +2930,14 @@ msgstr "Advancers"
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
+
+#: src/analysis/ashare-tools.ts
+msgid "上证"
+msgstr "SSE"
+
+#: src/analysis/ashare-tools.ts
+msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
+msgstr "Intraday change of SSE, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover today vs the same time yesterday below"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -3121,6 +3171,28 @@ msgstr "Tokyo"
 msgid "两市成交额（元）"
 msgstr "Market turnover (CNY)"
 
+#: src/analysis/ashare-tools.ts
+msgid "两市累计成交额：今天对昨天"
+msgstr "Cumulative turnover of both markets: today vs yesterday"
+
+#: src/connections/dataset-names.ts
+msgid "个股人气排行"
+msgstr "Stock popularity ranking"
+
+#: src/analysis/ashare-tools.ts
+msgid "个股资金"
+msgstr "Stock Flow"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-stock-flow.title"
+msgstr "Stock Flow"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "个股资金流向"
+msgstr "Stock fund flow"
+
 #: src/analysis/economic-calendar.ts
 msgctxt "重要度"
 msgid "中"
@@ -3129,6 +3201,22 @@ msgstr "Medium"
 #: src/analysis/economic-calendar.ts
 msgid "中及以上"
 msgstr "Medium and above"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力净流入"
+msgstr "Main-force net inflow"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力净流出"
+msgstr "Main-force net outflow"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力占比"
+msgstr "Main-force share"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力资金净流入或净流出最多的票，带主力占比、涨跌幅与成交额，点一行联动"
+msgstr "Stocks with the largest main-force net inflow or outflow, with share, change and turnover; click a row to link"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -3327,6 +3415,16 @@ msgstr "Product type"
 msgid "人拒绝了"
 msgstr "Rejected by the user"
 
+#: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
+msgid "人气榜"
+msgstr "Popularity"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-popularity.title"
+msgstr "Popularity"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
@@ -3341,6 +3439,7 @@ msgstr "High only"
 msgid "ledger.filter.today"
 msgstr "Today"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/economic-calendar.ts
 msgid "今天"
 msgstr "Today"
@@ -4146,6 +4245,10 @@ msgid "service.okx.positionMode.net"
 msgstr "Net"
 
 #: src/analysis/ashare-tools.ts
+msgid "净流入"
+msgstr "Net inflow"
+
+#: src/analysis/ashare-tools.ts
 msgid "净额"
 msgstr "Net"
 
@@ -4172,6 +4275,24 @@ msgstr "Error: {0}"
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-intraday.title"
+msgstr "Intraday"
+
+#: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
+msgid "分时"
+msgstr "Intraday"
+
+#: src/connections/dataset-names.ts
+msgid "分时数据"
+msgstr "Intraday data"
+
+#: src/analysis/ashare-tools.ts
+msgid "分时涨跌"
+msgstr "Intraday change"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4327,6 +4448,10 @@ msgstr "Just now"
 #: packages/market/src/rules.ts
 msgid "market.badge.chinext.label"
 msgstr "C"
+
+#: src/analysis/ashare-tools.ts
+msgid "创业板"
+msgstr "ChiNext"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -5624,6 +5749,15 @@ msgstr "Commodities"
 #: src/analysis/katana-catalog.tsx
 msgid "大小来自"
 msgstr "Size by"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-news.title"
+msgstr "Market Live"
+
+#: src/analysis/ashare-tools.ts
+msgid "大盘直播"
+msgstr "Market Live"
 
 #: src/analysis/ashare-tools.ts
 msgid "大笔买入"
@@ -7825,6 +7959,7 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 msgstr "Times follow the display time zone. An actual above the forecast is colored up and below it down: the color shows direction, not good or bad news. Importance is KATANA's own tier by event name, not a data provider's rating. Data comes from Nasdaq's public web endpoint, not an official API."
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
 msgstr "Yesterday"
@@ -8271,6 +8406,11 @@ msgstr "Sector boards"
 msgid "板块类型"
 msgstr "Sector type"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块资金流向"
+msgstr "Board fund flow"
+
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
 msgstr "Stocks listed on a trading day ranked by net buying: buy value, sell value, net buy over turnover and the listing reason; click a row to link"
@@ -8286,6 +8426,10 @@ msgstr "Review…"
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
 msgstr "Mark as checked"
+
+#: src/analysis/ashare-tools.ts
+msgid "标签"
+msgstr "Label"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9218,6 +9362,10 @@ msgstr "SZSE"
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
 
+#: src/analysis/ashare-tools.ts
+msgid "深成"
+msgstr "SZSE"
+
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "添加"
@@ -9678,6 +9826,10 @@ msgstr "From entry"
 #: packages/market/src/rules.ts
 msgid "market.badge.star.label"
 msgstr "S"
+
+#: src/analysis/ashare-tools.ts
+msgid "科创 50"
+msgstr "STAR 50"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -10343,6 +10495,10 @@ msgstr "Saving failed; this change did not take effect ({error})"
 msgid "行业"
 msgstr "Industry"
 
+#: src/analysis/ashare-tools.ts
+msgid "行业与概念板块的资金净流入排行，净流入最多的在上、净流出最多的在下，带领涨股，点一行联动到领涨股"
+msgstr "Net inflow ranking of industry and concept boards, largest inflow on top and largest outflow at the bottom, with the leading stock; click a row to link the leader"
+
 #: src/connections/connection-list.ts
 msgid "行情"
 msgstr "Market data"
@@ -10774,6 +10930,11 @@ msgstr "Debug"
 msgid "警告"
 msgstr "Warning"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "财经快讯"
+msgstr "Financial flash news"
+
 #: src/connections/connection-list.ts
 msgid "账户"
 msgstr "Account"
@@ -10922,6 +11083,15 @@ msgstr "Asset class"
 #: src/analysis/ashare-tools.ts
 msgid "资金"
 msgstr "Money"
+
+#: src/analysis/ashare-tools.ts
+msgid "资金流向"
+msgstr "Fund Flow"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-fund-flow.title"
+msgstr "Fund Flow"
 
 #: src/analysis/ashare-tools.ts
 msgid "赚钱"
@@ -11973,6 +12143,10 @@ msgstr "Reset time scale"
 msgid "hotkey.dom.resetProfile.name"
 msgstr "Reset profile"
 
+#: src/analysis/ashare-tools.ts
+msgid "重要"
+msgstr "Important"
+
 #: src/analysis/economic-calendar.ts
 msgid "重要度"
 msgstr "Importance"
@@ -12130,6 +12304,11 @@ msgstr "Leader"
 msgid "领涨股涨跌幅"
 msgstr "Leader change"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "题材热点"
+msgstr "Theme heat"
+
 #: src/analysis/katana-catalog.tsx
 msgid "颜色来自"
 msgstr "Color by"
@@ -12181,6 +12360,15 @@ msgstr "Risk amount (USDT)"
 #: packages/execution/src/gateway.ts
 msgid "execution.risk.storageUnreadable"
 msgstr "The risk limit storage cannot be read"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-soaring.title"
+msgstr "Soaring"
+
+#: src/analysis/ashare-tools.ts
+msgid "飙升榜"
+msgstr "Soaring"
 
 #: src/analysis/ashare-tools.ts
 msgid "首封"

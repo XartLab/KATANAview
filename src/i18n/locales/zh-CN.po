@@ -1694,6 +1694,10 @@ msgstr "7 天"
 msgid "7 天前"
 msgstr "7 天前"
 
+#: src/analysis/ashare-tools.ts
+msgid "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
+msgstr "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
+
 #: src/shell/LayoutMenu.tsx
 msgid "8 列"
 msgstr "8 列"
@@ -2100,13 +2104,38 @@ msgstr "KATANA Console 的版本、版权与源码地址。"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-news.reference"
+msgstr "KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自东方财富快讯）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-popularity.reference"
+msgstr "KATANA 内置分析工具 · 一小时热度前 100，带几天几板与概念（照复盘吧人气榜，数据来自同花顺热榜）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-soaring.reference"
+msgstr "KATANA 内置分析工具 · 一小时里热度升得最快的票（照复盘吧飙升榜，数据来自同花顺热榜）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger.reference"
 msgstr "KATANA 内置分析工具 · 上榜股票按净买入排（功能参照 tick-stock-panel 复盘）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-stock-flow.reference"
+msgstr "KATANA 内置分析工具 · 个股主力资金净流入与净流出排行（照复盘吧个股资金，数据来自新浪资金流向）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-breadth.reference"
 msgstr "KATANA 内置分析工具 · 主要指数、涨跌家数、涨跌幅分布、情绪分（功能参照 tick-stock-panel 看板）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-intraday.reference"
+msgstr "KATANA 内置分析工具 · 四个指数的分时与两市成交今昨对比（照复盘吧分时，数据来自腾讯分时）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2157,6 +2186,11 @@ msgstr "KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.reference"
 msgstr "KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-fund-flow.reference"
+msgstr "KATANA 内置分析工具 · 行业与概念板块的资金净流入排行（照复盘吧资金流向，数据来自新浪资金流向）"
 
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
@@ -2771,6 +2805,14 @@ msgstr "一个账户最多 {MAX_WORKING} 张挂单"
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 
+#: src/analysis/ashare-tools.ts
+msgid "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
+msgstr "一小时热度前 100 的票，带几天几板标签、概念与涨跌幅，点一行联动"
+
+#: src/analysis/ashare-tools.ts
+msgid "一小时里热度升得最快的票，带标签、概念与涨跌幅，点一行联动"
+msgstr "一小时里热度升得最快的票，带标签、概念与涨跌幅，点一行联动"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.maxStreams"
@@ -2888,6 +2930,14 @@ msgstr "上涨家数"
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "上游没取到"
+
+#: src/analysis/ashare-tools.ts
+msgid "上证"
+msgstr "上证"
+
+#: src/analysis/ashare-tools.ts
+msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
+msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -3121,6 +3171,28 @@ msgstr "东京"
 msgid "两市成交额（元）"
 msgstr "两市成交额（元）"
 
+#: src/analysis/ashare-tools.ts
+msgid "两市累计成交额：今天对昨天"
+msgstr "两市累计成交额：今天对昨天"
+
+#: src/connections/dataset-names.ts
+msgid "个股人气排行"
+msgstr "个股人气排行"
+
+#: src/analysis/ashare-tools.ts
+msgid "个股资金"
+msgstr "个股资金"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-stock-flow.title"
+msgstr "个股资金"
+
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "个股资金流向"
+msgstr "个股资金流向"
+
 #: src/analysis/economic-calendar.ts
 msgctxt "重要度"
 msgid "中"
@@ -3129,6 +3201,22 @@ msgstr "中"
 #: src/analysis/economic-calendar.ts
 msgid "中及以上"
 msgstr "中及以上"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力净流入"
+msgstr "主力净流入"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力净流出"
+msgstr "主力净流出"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力占比"
+msgstr "主力占比"
+
+#: src/analysis/ashare-tools.ts
+msgid "主力资金净流入或净流出最多的票，带主力占比、涨跌幅与成交额，点一行联动"
+msgstr "主力资金净流入或净流出最多的票，带主力占比、涨跌幅与成交额，点一行联动"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -3327,6 +3415,16 @@ msgstr "产品类型"
 msgid "人拒绝了"
 msgstr "人拒绝了"
 
+#: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
+msgid "人气榜"
+msgstr "人气榜"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-popularity.title"
+msgstr "人气榜"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
@@ -3341,6 +3439,7 @@ msgstr "仅高"
 msgid "ledger.filter.today"
 msgstr "今天"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/economic-calendar.ts
 msgid "今天"
 msgstr "今天"
@@ -4146,6 +4245,10 @@ msgid "service.okx.positionMode.net"
 msgstr "净仓位"
 
 #: src/analysis/ashare-tools.ts
+msgid "净流入"
+msgstr "净流入"
+
+#: src/analysis/ashare-tools.ts
 msgid "净额"
 msgstr "净额"
 
@@ -4172,6 +4275,24 @@ msgstr "出错：{0}"
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-intraday.title"
+msgstr "分时"
+
+#: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
+msgid "分时"
+msgstr "分时"
+
+#: src/connections/dataset-names.ts
+msgid "分时数据"
+msgstr "分时数据"
+
+#: src/analysis/ashare-tools.ts
+msgid "分时涨跌"
+msgstr "分时涨跌"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4327,6 +4448,10 @@ msgstr "刚才"
 #: packages/market/src/rules.ts
 msgid "market.badge.chinext.label"
 msgstr "创"
+
+#: src/analysis/ashare-tools.ts
+msgid "创业板"
+msgstr "创业板"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -5624,6 +5749,15 @@ msgstr "大宗商品"
 #: src/analysis/katana-catalog.tsx
 msgid "大小来自"
 msgstr "大小来自"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-news.title"
+msgstr "大盘直播"
+
+#: src/analysis/ashare-tools.ts
+msgid "大盘直播"
+msgstr "大盘直播"
 
 #: src/analysis/ashare-tools.ts
 msgid "大笔买入"
@@ -7825,6 +7959,7 @@ msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请�
 msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 msgstr "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 
+#: src/analysis/ashare-tools.ts
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
 msgstr "昨天"
@@ -8271,6 +8406,11 @@ msgstr "板块"
 msgid "板块类型"
 msgstr "板块类型"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "板块资金流向"
+msgstr "板块资金流向"
+
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
 msgstr "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
@@ -8286,6 +8426,10 @@ msgstr "查看并处理…"
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
 msgstr "标为已核对"
+
+#: src/analysis/ashare-tools.ts
+msgid "标签"
+msgstr "标签"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9218,6 +9362,10 @@ msgstr "深"
 msgid "market.venue.szse.name"
 msgstr "深交所"
 
+#: src/analysis/ashare-tools.ts
+msgid "深成"
+msgstr "深成"
+
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "添加"
@@ -9678,6 +9826,10 @@ msgstr "离入场价"
 #: packages/market/src/rules.ts
 msgid "market.badge.star.label"
 msgstr "科"
+
+#: src/analysis/ashare-tools.ts
+msgid "科创 50"
+msgstr "科创 50"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -10343,6 +10495,10 @@ msgstr "落盘失败，这次改动没有生效（{error}）"
 msgid "行业"
 msgstr "行业"
 
+#: src/analysis/ashare-tools.ts
+msgid "行业与概念板块的资金净流入排行，净流入最多的在上、净流出最多的在下，带领涨股，点一行联动到领涨股"
+msgstr "行业与概念板块的资金净流入排行，净流入最多的在上、净流出最多的在下，带领涨股，点一行联动到领涨股"
+
 #: src/connections/connection-list.ts
 msgid "行情"
 msgstr "行情"
@@ -10774,6 +10930,11 @@ msgstr "调试"
 msgid "警告"
 msgstr "警告"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "财经快讯"
+msgstr "财经快讯"
+
 #: src/connections/connection-list.ts
 msgid "账户"
 msgstr "账户"
@@ -10922,6 +11083,15 @@ msgstr "资产类别"
 #: src/analysis/ashare-tools.ts
 msgid "资金"
 msgstr "资金"
+
+#: src/analysis/ashare-tools.ts
+msgid "资金流向"
+msgstr "资金流向"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-fund-flow.title"
+msgstr "资金流向"
 
 #: src/analysis/ashare-tools.ts
 msgid "赚钱"
@@ -11973,6 +12143,10 @@ msgstr "重置时间坐标"
 msgid "hotkey.dom.resetProfile.name"
 msgstr "重置轮廓"
 
+#: src/analysis/ashare-tools.ts
+msgid "重要"
+msgstr "重要"
+
 #: src/analysis/economic-calendar.ts
 msgid "重要度"
 msgstr "重要度"
@@ -12130,6 +12304,11 @@ msgstr "领涨股"
 msgid "领涨股涨跌幅"
 msgstr "领涨股涨跌幅"
 
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "题材热点"
+msgstr "题材热点"
+
 #: src/analysis/katana-catalog.tsx
 msgid "颜色来自"
 msgstr "颜色来自"
@@ -12181,6 +12360,15 @@ msgstr "风险金额（USDT）"
 #: packages/execution/src/gateway.ts
 msgid "execution.risk.storageUnreadable"
 msgstr "风险限额的存储读不出来"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-soaring.title"
+msgstr "飙升榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "飙升榜"
+msgstr "飙升榜"
 
 #: src/analysis/ashare-tools.ts
 msgid "首封"
