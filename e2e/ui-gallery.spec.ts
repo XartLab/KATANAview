@@ -2999,6 +2999,18 @@ for (const theme of THEMES) {
       }
       await expect(bars.locator('.k-uptime-range span')).toHaveText(['2026-10-16', '2026-11-14'])
       await expect(bars.locator('.k-uptime-avail')).toHaveText(/^\d+\.\d %$/)
+      // 单位用次一级墨色、小一档（precision-instrument §2.2）：% 比数字暗、字号小。
+      const unit = bars.locator('.k-uptime-avail .k-ck-unit')
+      await expect.poll(() => colorAt(page, unit, 'color')).toEqual(await rgba(page, await token(page, '--ink-300')))
+      await expect
+        .poll(async () => {
+          const [u, v] = await Promise.all([
+            unit.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+            bars.locator('.k-uptime-avail').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+          ])
+          return u < v
+        })
+        .toBe(true)
       const readout = bars.locator('output')
       await expect(readout).toContainText('可用率')
       const cells = bars.locator('[role="img"]')

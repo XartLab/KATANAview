@@ -6016,6 +6016,11 @@ button.k-spark-tile:focus-visible {
   stroke-width: 1px;
 }
 
+.k-ck-unit {
+  color: var(--ink-300);
+  font-size: .85em;
+}
+
 .k-brush {
   min-width: 0;
   color: var(--ink-200);

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { SparkTile } from '../spark-tile'
 import { DotFill } from './dot-fill'
 import { ChartActions } from './chart-actions'
+import { ChartValue } from './chart-value'
 import { EndMarker } from './end-marker'
 import { LcdTooltip } from './lcd-tooltip'
 import { assignSeries, divColor, divHotThreshold, quantile, seqColor } from './series-colors'
@@ -104,5 +105,14 @@ describe('图表底座的结构', () => {
     const empty = renderToStaticMarkup(<SparkTile label="X" text={null} value={null} seriesLabel="无" />)
     expect(empty).toContain('—')
     expect(empty).not.toContain('k-spark-tile-line')
+  })
+})
+
+describe('ChartValue', () => {
+  it('字符串原样写；{ value, unit } 把单位放进次一级墨色的 span，中间一个空格', () => {
+    expect(renderToStaticMarkup(<ChartValue text="12.0 %" />)).toBe('12.0 %')
+    expect(renderToStaticMarkup(<ChartValue text={{ value: '12.0', unit: '%' }} />)).toBe(
+      '12.0 <span class="k-ck-unit">%</span>',
+    )
   })
 })

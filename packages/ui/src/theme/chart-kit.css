@@ -240,3 +240,9 @@ button.k-spark-tile:focus-visible {
   display: var(--chart-fill-hatch, none);
   stroke-width: 1;
 }
+
+/* 数值后的单位：小一档、次一级墨色（precision-instrument §2.2）。 */
+.k-ck-unit {
+  color: var(--ink-300);
+  font-size: 0.85em;
+}
