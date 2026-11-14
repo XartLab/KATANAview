@@ -67,7 +67,10 @@ describe('扫描器', () => {
       now: clock.now,
       tasks: () => [task()],
       markers,
-      start: (item) => started.push(item.id),
+      start: (item) => {
+        started.push(item.id)
+        return true
+      },
     })
     scanner.scan()
     expect(started).toEqual([])
@@ -79,7 +82,10 @@ describe('扫描器', () => {
       now: clock.now,
       tasks: () => [task()],
       markers,
-      start: (item) => started.push(item.id),
+      start: (item) => {
+        started.push(item.id)
+        return true
+      },
     })
     again.scan()
     expect(started).toEqual(['t1'])
@@ -95,11 +101,37 @@ describe('扫描器', () => {
       now: clock.now,
       tasks: () => [task({ id: 'skip', missed: 'skip' }), task({ id: 'catch', missed: 'catchUp' })],
       markers: createFiredMarkers(),
-      start: (item) => started.push(item.id),
+      start: (item) => {
+        started.push(item.id)
+        return true
+      },
     })
     scanner.scan()
     scanner.scan()
     expect(started).toEqual(['catch'])
+  })
+
+  it('没起来（并发满）：不记已处理，空出来后下一遍补上，不悄悄丢', () => {
+    const clock = createManualClock(AT_1530)
+    const started: string[] = []
+    let full = true
+    const markers = createFiredMarkers()
+    const scanner = createScanner({
+      now: clock.now,
+      tasks: () => [task()],
+      markers,
+      start: (item) => {
+        if (full) return false
+        started.push(item.id)
+        return true
+      },
+    })
+    expect(scanner.scan()).toEqual([])
+    expect(markers.get('t1')).toBeUndefined()
+    full = false
+    clock.set(AT_1530 + 5_000)
+    expect(scanner.scan().map((item) => item.id)).toEqual(['t1'])
+    expect(started).toEqual(['t1'])
   })
 
   it('停用的任务不触发', () => {
@@ -109,7 +141,10 @@ describe('扫描器', () => {
       now: clock.now,
       tasks: () => [task({ enabled: false })],
       markers: createFiredMarkers(),
-      start: (item) => started.push(item.id),
+      start: (item) => {
+        started.push(item.id)
+        return true
+      },
     }).scan()
     expect(started).toEqual([])
   })

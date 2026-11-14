@@ -7,7 +7,7 @@ import type { FiredMarkers } from './fired-marker.ts'
 import { computeNextRun, scheduleCatchesUp } from './schedule-expr.ts'
 import { scheduleOf, type Task } from './task.ts'
 
-/** 到点之后多久内还算「按时」（扫描每秒一次，留一分钟的余量）；超过算错过（开服务前就该跑了）：起步值，待定，没有实测。 */
+/** 到点之后多久内还算「按时」（扫描每秒一次，留一分钟的余量）；超过算错过（开服务前就该跑了）：起步值，待定（#1981），没有实测。 */
 export const ON_TIME_MS = 60_000
 
 export type Due = 'fire' | 'skip' | 'wait'
@@ -26,8 +26,8 @@ export type SchedulerOptions = {
   now: () => number
   tasks: () => readonly Task[]
   markers: FiredMarkers
-  /** 触发一次运行；已经有这个任务的运行在跑时可以不理它。 */
-  start: (task: Task) => void
+  /** 触发一次运行；没起来（这个任务已经在跑、并发满了）回 false：窗口不记成已处理，下一遍再试，直到按时窗口过去由错过策略定。 */
+  start: (task: Task) => boolean
 }
 
 export function createScanner({ now, tasks, markers, start }: SchedulerOptions) {
@@ -42,12 +42,12 @@ export function createScanner({ now, tasks, markers, start }: SchedulerOptions) 
         if (!task.enabled) continue
         const decision = dueDecision(task, markers.get(task.id) ?? task.createdAt, at)
         if (decision === 'wait') continue
-        // 触发与跳过都把这个窗口记成已处理：同一个到点不会触发两次，错过的也不会一直欠着。
-        markers.set(task.id, at)
+        // 触发成功与跳过都把这个窗口记成已处理：同一个到点不会触发两次，错过的也不会一直欠着；没起来的不记，不悄悄丢。
         if (decision === 'fire') {
+          if (!start(task)) continue
           fired.push(task)
-          start(task)
         }
+        markers.set(task.id, at)
       }
       return fired
     },

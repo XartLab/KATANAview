@@ -114,7 +114,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 收件箱（#1915 第四刀）的存储与接口形状移植自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/core/inbox-store.ts`（定稿的 Markdown 条目、已读状态单独存、按 before 翻页、未读数）与 `src/webui/routes/inbox.ts`（接口）；收件箱面板的信息架构（列表、未读点、出处跳回会话）参照它的 `ui/src/pages/InboxPage.tsx` 与 `components/InboxSidebar.tsx`，界面是我们自己写的。落在 `packages/service/src/inbox/store.ts`、`route.ts` 与 `src/panels/inbox/`，文件头写明出处。
 
-无人值守任务（#1915 第五刀）的日程解析与触发记录移植、扫描器与运行日志重写自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/workspaces/schedule/schedule-expr.ts`、`duration.ts`、`marker-store.ts`（直接移植）；`scanner.ts` 与 `ui/src/pages/AutomationRunsSection.tsx`（照其骨架重写）。落在 `packages/service/src/tasks/` 与 `src/panels/run-center/`，文件头写明出处。
+无人值守任务（#1915 第五刀）的日程解析与触发记录移植、扫描器与运行日志重写自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/core/schedule-expr.ts`、`src/core/duration.ts`、`src/workspaces/schedule/marker-store.ts`（直接移植）；`scanner.ts` 与 `ui/src/pages/AutomationRunsSection.tsx`（照其骨架重写）。落在 `packages/service/src/tasks/` 与 `src/panels/run-center/`，文件头写明出处。
 
 图表包依赖 `three`（MIT，Copyright 2010-2026 three.js authors）、`@ixjb94/indicators`（MIT，Copyright 2022 IX JB）和 `oakscriptjs`（MIT，Copyright (c) 2025-2026 Odyssée；为收录指标的运行时），均列于 [`packages/chart/NOTICE`](packages/chart/NOTICE)。聊天面板使用 `@assistant-ui/react`（MIT，Copyright 2026 AgentbaseAI Inc.）绘制，该依赖带入了大部分额外 MIT 软件包（Radix UI、zustand 等）。日期与时间输入使用 `react-aria-components` 和 `@internationalized/date`（Apache-2.0，Copyright Adobe），并带入 `react-aria`、`react-stately`、`@react-types/shared`、其他 `@internationalized` 软件包及 `@swc/helpers`。
 

@@ -2,7 +2,7 @@
 // 无人值守任务的定义（#1915 第五刀）：存在本机服务里（不是工作区文件里，OpenAlice 的 schedule/declaration.ts 那套不要）。
 // 一个任务 = 名称、提示词、用哪条模型凭据、能用哪些工具（默认只读）、触发方式、错过了怎么办、三个上限。
 // 上限（最多几步、最多多少 token、最长多久）是必填项，没有默认值（用户 2026-11-14 在 #1915 第五刀定：数字由用户填，不替他猜）；
-// 下面各个 MAX_* 只是挡明显写错的数（起步值，待定，没有实测）。
+// 下面各个 MAX_* 只是挡明显写错的数（起步值，待定，#1981，没有实测）。
 
 import type { ChatToolSpec } from '../chat/engine.ts'
 import { scheduleValidationError, type Schedule } from './schedule-expr.ts'

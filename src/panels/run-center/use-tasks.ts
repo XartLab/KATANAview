@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tasksClient, type Run, type TasksView } from '../../connections/tasks'
 
-/** 多久读一次任务与运行：起步值（待定，没有实测），本机往返很快；有运行在跑时看得到步数一步步涨。 */
+/** 多久读一次任务与运行：起步值（待定，#1981，没有实测），本机往返很快；有运行在跑时看得到步数一步步涨。 */
 export const TASKS_POLL_MS = 1000
 
 export type UseTasks = {

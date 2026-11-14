@@ -28,9 +28,9 @@ import { createScanner } from './scheduler.ts'
 import { MAX_PROMPT, MAX_TASKS, MAX_TOOLS, parseTask, type Task } from './task.ts'
 
 export const TASKS_PATH = '/tasks'
-/** 请求体上限：提示词与工具声明，起步值（待定）。 */
+/** 请求体上限：提示词与工具声明，起步值（待定，#1981）。 */
 const MAX_REQUEST = MAX_PROMPT + MAX_TOOLS * 8192 + 16 * 1024
-/** 扫描间隔：每秒一次（起步值，待定；比一分钟的「按时」窗口小得多）。 */
+/** 扫描间隔：每秒一次（起步值，待定，#1981；比一分钟的「按时」窗口小得多）。 */
 export const SCAN_MS = 1000
 
 /** 事件触发：来自服务里别的东西（仓库回补跑完）。 */
@@ -94,7 +94,7 @@ export function createTasksService(options: {
       now: () => clock.now(),
       tasks: () => tasks,
       markers: createFiredMarkers(dir ? join(dir, 'fired.json') : undefined),
-      start: (task) => void start(task, 'schedule'),
+      start: (task) => start(task, 'schedule') !== null,
     })
     const stopScan = clock.every(SCAN_MS, () => scanner.scan())
     const scope: Scope = {

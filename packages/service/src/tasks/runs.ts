@@ -55,9 +55,9 @@ export type Run = {
 
 export type PendingCall = { runId: string; callId: string; agent: string; name: string; arguments: unknown }
 
-/** 留多少条运行记录：起步值（待定，没有实测）。 */
+/** 留多少条运行记录：起步值（待定，#1981，没有实测）。 */
 export const MAX_RUNS = 100
-/** 同时最多几个运行：起步值（待定，没有实测），每个都占着一条模型流。 */
+/** 同时最多几个运行：起步值（待定，#1981，没有实测），每个都占着一条模型流。 */
 export const MAX_CONCURRENT = 4
 
 // 给模型的话，不给用户看，所以不进翻译。

@@ -228,7 +228,7 @@ export function createTasksClient(
 
 export const tasksClient = createTasksClient()
 
-/** 运行宿主每隔多久问一次服务有没有等着的工具调用：起步值（待定，没有实测），本机往返一两毫秒。 */
+/** 运行宿主每隔多久问一次服务有没有等着的工具调用：起步值（待定，#1981，没有实测），本机往返一两毫秒。 */
 export const HOST_POLL_MS = 1000
 
 /**
