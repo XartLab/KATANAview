@@ -100,8 +100,8 @@ export function emptyLayout(): WorkspaceLayout {
 
 /**
  * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以行情为主，没连交易账户也有东西可看（决策记录 2026-10-30，推翻 #492）。
- * 左边图表（约 62%）；右上自选；右下一格做成页签：市场深度、持仓、订单、账户，默认停在市场深度。运行中心不进首屏，用户从目录里加。
- * 六个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ * 左边图表（约 62%）；右上自选；右中品种详情（#1730）；右下一格做成页签：市场深度、持仓、订单、账户，默认停在市场深度。运行中心不进首屏，用户从目录里加。
+ * 七个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
  * 默认值只管新建；已经存过的工作区不动、不迁移。
  */
 export function defaultLayout(): WorkspaceLayout {
@@ -116,13 +116,14 @@ export function defaultLayout(): WorkspaceLayout {
     panes: [
       { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
       { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
+      { id: 'p3', widgets: [widget('symbolDetails')], activeWidgetIndex: 0 },
       {
-        id: 'p3',
+        id: 'p4',
         widgets: [widget('dom'), widget('positions'), widget('orders'), widget('accounts')],
         activeWidgetIndex: 0,
       },
     ],
-    tree: createMarketHomeTree(['p1', 'p2', 'p3']),
+    tree: createMarketHomeTree(['p1', 'p2', 'p3', 'p4']),
     focusedPaneId: 'p1',
     maximizedPaneId: null,
   }

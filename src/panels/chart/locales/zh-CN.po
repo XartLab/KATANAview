@@ -2048,7 +2048,6 @@ msgstr "任意"
 msgid "study.woodies-cci.title"
 msgstr "伍迪 CCI WCCI"
 
-#: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
 msgid "休市"
 msgstr "休市"
@@ -3311,7 +3310,6 @@ msgstr "十年"
 msgid "千年"
 msgstr "千年"
 
-#: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
 msgid "午休"
 msgstr "午休"
@@ -5172,16 +5170,6 @@ msgstr "市场深度压力"
 msgid "study.dom-strength.title"
 msgstr "市场深度强度"
 
-#. placeholder {0}: marketStatusName(status)
-#: src/panels/chart/market-status.ts
-msgid "市场状态：{0}（7×24 交易）"
-msgstr "市场状态：{0}（7×24 交易）"
-
-#. placeholder {0}: marketStatusName(status)
-#: src/panels/chart/market-status.ts
-msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
-msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
-
 #: src/panels/chart/ChartStats.tsx
 #: src/panels/chart/spec.tsx
 msgid "市场统计"
@@ -5521,14 +5509,6 @@ msgstr "延伸到最后一根"
 msgid "study.initial-balance.input.extensions"
 msgstr "延伸线"
 
-#: src/panels/chart/market-status.ts
-msgid "延迟 {minutes} 分钟"
-msgstr "延迟 {minutes} 分钟"
-
-#: src/panels/chart/market-status.ts
-msgid "延迟 {seconds} 秒"
-msgstr "延迟 {seconds} 秒"
-
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "延长"
@@ -5578,7 +5558,6 @@ msgid "开收柱"
 msgstr "开收柱"
 
 #: src/panels/chart/data-window.ts
-#: src/panels/chart/market-status.ts
 msgid "开盘"
 msgstr "开盘"
 
@@ -8710,10 +8689,6 @@ msgstr "百年"
 msgid "皮尔逊 R"
 msgstr "皮尔逊 R"
 
-#: src/panels/chart/market-status.ts
-msgid "盘后"
-msgstr "盘后"
-
 #: src/panels/chart/symbol-info.ts
 msgid "盘后固定价格交易"
 msgstr "盘后固定价格交易"
@@ -11417,10 +11392,6 @@ msgstr "随机指标 STOCH"
 #: src/panels/chart/pine-titles.ts
 msgid "study.stoch-rsi.title"
 msgstr "随机相对强弱指数 StochRSI"
-
-#: src/panels/chart/market-status.ts
-msgid "集合竞价"
-msgstr "集合竞价"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

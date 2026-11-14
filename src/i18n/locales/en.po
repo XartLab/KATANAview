@@ -2069,8 +2069,13 @@ msgstr "KATANA · TradingView Ticker Tape widget"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.symbolDetails.reference"
+msgstr "KATANA · the symbol details under the TradingView watchlist"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.inbox.reference"
-msgstr "KATANA · modelled on the OpenAlice inbox (#1915)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5039,6 +5044,11 @@ msgstr "Instrument list could not be loaded"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.spec"
 msgstr "Instrument spec"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.symbolDetails.title"
+msgstr "Symbol Details"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
