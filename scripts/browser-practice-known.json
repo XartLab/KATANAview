@@ -14,9 +14,6 @@
   "e2e/alerts.spec.ts": {
     "one-shot-read": 8
   },
-  "e2e/alice-reports.spec.ts": {
-    "one-shot-read": 1
-  },
   "e2e/alice-session.spec.ts": {
     "one-shot-read": 3
   },

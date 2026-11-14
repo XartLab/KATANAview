@@ -5,6 +5,7 @@ import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from './dom-model'
 import { CANCEL_ZONE } from './dom-orders'
+import { levelPnl, positionIndex, type DomPosition } from './dom-position'
 
 // 市场深度的画法：Canvas2D，一次把看得见的行画完。版式照 OpenMarket 的 Order Book DOM 截图（2026-10-06 读自其用户指南）：
 // - 六列等宽；卖单在买一上方、条贴着 Asks 列左边往右长；买单在下方、条贴着 Bids 列右边往左长；数字压在条上、右对齐到列宽 60% 处。
@@ -37,6 +38,7 @@ export type DomColumnId =
   | 'inside'
   | 'above'
   | 'below'
+  | 'pnl'
 export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'bids',
   'buys',
@@ -52,6 +54,7 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'inside',
   'above',
   'below',
+  'pnl',
 ]
 
 /** 成交列（主动买、主动卖、成交量）画什么：直方加数字、只画直方、只写数字（ATAS 直方轮廓的 histogram / numbers）。 */
@@ -78,6 +81,10 @@ export type DomPalette = {
   askRamp: string[]
   /** 热力条的不透明度。 */
   barAlpha: number
+  /** 持仓标记的颜色、盈亏列的涨跌色（#1732 F8）；不给用正文色与买卖色。 */
+  position?: string
+  up?: string
+  down?: string
 }
 
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
@@ -91,6 +98,10 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
     muted: css(style, '--ink-300'),
     background: css(style, '--bg-100'),
     bestLine: css(style, '--ink-200'),
+    // 持仓用图上持仓线同一个色（--signal-blue），盈亏用涨跌色（不是买卖色）
+    position: css(style, '--signal-blue'),
+    up: css(style, '--pnl-up'),
+    down: css(style, '--pnl-down'),
   }
   if (theme === 'ocean') {
     const ramp = ['100', '200', '300', '400', '500'].map((step) => css(style, `--dom-ocean-${step}`))
@@ -152,6 +163,8 @@ export type DrawOptions = {
     dragging: ReadonlySet<string>
     ghost: { index: number; qty: number; buy: boolean } | null
   } | null
+  /** 盘口这个品种上的持仓（#1732 F8）：价格列标开仓均价那一档，「盈亏」列写每一档平仓的浮盈；没有是 null。 */
+  position?: (DomPosition & { tick: number; step: number }) | null
 }
 
 /** 中心线（ATAS 的 Center Line：Show / Width / Color）；颜色空串用主题的次要文字色。 */
@@ -186,6 +199,8 @@ export function drawDom(
   }
   g.textBaseline = 'middle'
   const below: Rgb = parseColor(palette.background) ?? [0, 0, 0]
+  const position = options.position ?? null
+  const held = position ? positionIndex(position, position.tick, position.step) : null
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
@@ -337,7 +352,33 @@ export function drawDom(
             row.best ? palette.text : palette.price,
             row.best ? `600 ${scaleFont(font, 1.17)}` : font,
           )
+          // 开仓均价那一档：价格格描一圈持仓色的框，左边写「多 3」（ATAS Price 列的持仓标记）
+          if (position && held === row.index) {
+            const color = palette.position ?? palette.text
+            g.strokeStyle = color
+            g.lineWidth = 2
+            g.strokeRect(x + 1, y + 1, span - 2, rowHeight - 2)
+            text(g, position.label, x + LAST_MARK_WIDTH + 4, mid, 'left', color, `600 ${font}`)
+          }
           break
+        case 'pnl': {
+          // 在这一档平仓的浮盈（量 ×（价 − 均价）× 乘数），涨跌色；没有持仓空着
+          const value = position ? levelPnl(position, row.price) : null
+          if (value === null) break
+          const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+          barredText(
+            g,
+            `${sign}${formatAmount(Math.abs(value), amountFormat)}`,
+            x + span / 2,
+            mid,
+            'center',
+            value > 0 ? (palette.up ?? palette.buys) : value < 0 ? (palette.down ?? palette.sells) : palette.muted,
+            font,
+            below,
+            null,
+          )
+          break
+        }
         case 'delta': {
           if (row.delta === null) barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
           else

@@ -202,4 +202,29 @@ describe('图上的交易线', () => {
     drag(id, { phase: 'end', price: 94 } as PriceLineDragEvent)
     expect(seen).toEqual(['1/2'])
   })
+  it('持仓线的外观设置（#1732 F5）：线色、底色、盈亏色、偏移盖过主题；能点的线才开标签点击；改了只改那几项', () => {
+    const { chart, created, applied } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    const held = (offset: number) =>
+      spec('p', {
+        id: 'trade:position',
+        tone: 'position',
+        align: 'right',
+        bodyTone: 'up',
+        look: { line: '#f0f', background: '#00f', up: '#0ff', offset, clickable: true },
+      })
+    syncTradeLines(entries, [held(0)], chart, COLORS, LOOK, () => {})
+    expect(created[0]).toMatchObject({
+      color: '#f0f',
+      bodyColor: '#0ff',
+      tagBackground: '#00f',
+      tagOffset: 0,
+      tagClickable: true,
+    })
+    syncTradeLines(entries, [held(40)], chart, COLORS, LOOK, () => {})
+    expect(applied).toEqual([{ tagOffset: 40 }])
+    const readOnly = fakeChart()
+    syncTradeLines(new Map(), [{ ...held(0), interactive: false }], readOnly.chart, COLORS, LOOK, () => {})
+    expect(readOnly.created[0].tagClickable).toBe(false)
+  })
 })

@@ -412,3 +412,10 @@
   height: 100%;
   pointer-events: none;
 }
+
+/* 滑块的实色填充（下单面板：点阵进度条在组件卡里没有说明它表示什么，主会话评审第二版第 3 条）。
+   @katana-ui/react 已冻结（#1968），所以在应用侧覆盖它填充的点阵背景。 */
+.k-sl.plain [data-slot='slider-fill'] {
+  background-image: none;
+  background-color: var(--signal-orange);
+}

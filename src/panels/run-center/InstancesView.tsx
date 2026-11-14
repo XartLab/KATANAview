@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ENGINE_STOP_REASON_MAX,
@@ -8,7 +9,7 @@ import {
   type EngineInstanceCommand,
   type EngineSnapshot,
 } from '@katanaview/market/wire'
-import { Fragment, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -65,6 +66,130 @@ export function InstancesView({
   const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const expanded = useMemo(() => new Set(open ? [open.id] : []), [open])
+  const toggle = (id: string, kind: 'params' | 'budget') =>
+    setOpen(open?.id === id && open.kind === kind ? null : { id, kind })
+  const columns: GridColumn<InstanceRow>[] = [
+    {
+      id: 'strategy',
+      type: 'custom',
+      text: (row) => `${row.name} ${row.version} ${row.instance.id}`,
+      cell: (row) => (
+        <div>
+          <strong>{row.name}</strong> <span className="kc-run-strategy-id">{row.version}</span>
+          <div className="kc-run-strategy-id">{row.instance.id}</div>
+        </div>
+      ),
+    },
+    {
+      id: 'account',
+      type: 'custom',
+      text: (row) => row.instance.account,
+      cell: (row) => (
+        <div>
+          {row.instance.account}{' '}
+          <span className={`kc-run-exec${live ? ' is-live' : ''}`}>{live ? t`实盘` : t`模拟`}</span>
+        </div>
+      ),
+    },
+    { id: 'symbols', text: (row) => row.instance.symbols.join(' / ') },
+    {
+      id: 'state',
+      type: 'custom',
+      text: (row) => instanceStateName(effectiveState(row.instance, budgets[row.instance.id])),
+      cell: (row) => {
+        const stateText = instanceStateName(effectiveState(row.instance, budgets[row.instance.id]))
+        return (
+          <span className="kc-run-instance-state">
+            <Led
+              state={instanceLed(effectiveState(row.instance, budgets[row.instance.id]))}
+              label={t`状态：${stateText}`}
+            />
+            {stateText}
+          </span>
+        )
+      },
+    },
+    {
+      id: 'budget',
+      type: 'custom',
+      text: (row) => budgetSummary(budgets[row.instance.id]?.budget ?? null),
+      cell: (row) => {
+        const { instance } = row
+        const budget = budgets[instance.id]
+        return (
+          <div className="kc-run-budget-cell">
+            <div>{budgetSummary(budget?.budget ?? null)}</div>
+            {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
+            {budget?.pending && (
+              <div className="kc-run-note-inline is-warn">
+                {now < budget.pending.confirmableAt
+                  ? t`放宽待生效：${minutesUntil(budget.pending.confirmableAt, now)} 分钟后生效`
+                  : t`放宽冷却已到，等你确认`}
+              </div>
+            )}
+            <div className="kc-run-budget-hint">{guardHint(guards[instance.account])}</div>
+          </div>
+        )
+      },
+    },
+    {
+      id: 'actions',
+      type: 'custom',
+      cell: (row) => {
+        const { instance } = row
+        const state = effectiveState(instance, budgets[instance.id])
+        return (
+          <span className="kc-run-actions">
+            {instanceActions(state).map((command) => {
+              const blocked = command === 'resume' && locked
+              const name = instanceActionName(command)
+              return (
+                <span key={command} title={blocked ? t`交易锁锁着` : undefined}>
+                  <Button
+                    size="sm"
+                    variant={command === 'stop' ? 'danger' : undefined}
+                    disabled={blocked}
+                    aria-label={t`${name} ${instance.id}`}
+                    onClick={() => {
+                      setNotice(null)
+                      setDialog({ command, row })
+                    }}
+                  >
+                    {name}
+                  </Button>
+                </span>
+              )
+            })}
+            <Button
+              size="sm"
+              aria-expanded={open?.id === instance.id && open.kind === 'params'}
+              aria-label={t`参数 ${instance.id}`}
+              onClick={() => toggle(instance.id, 'params')}
+            >
+              {t`参数`}
+            </Button>
+            <Button
+              size="sm"
+              aria-expanded={open?.id === instance.id && open.kind === 'budget'}
+              aria-label={t`额度 ${instance.id}`}
+              onClick={() => toggle(instance.id, 'budget')}
+            >
+              {t`额度`}
+            </Button>
+          </span>
+        )
+      },
+    },
+  ]
+  const layout: GridColumnLayout[] = [
+    { id: 'strategy', label: t`策略`, width: 200, visible: true },
+    { id: 'account', label: t`账户`, width: 130, visible: true },
+    { id: 'symbols', label: t`品种`, width: 130, visible: true },
+    { id: 'state', label: t`状态`, width: 90, visible: true },
+    { id: 'budget', label: t`额度`, width: 240, visible: true },
+    { id: 'actions', label: t`操作`, width: 260, visible: true },
+  ]
 
   return (
     <section aria-label={t`实例`}>
@@ -74,128 +199,38 @@ export function InstancesView({
       {rows.length === 0 ? (
         <p className="kc-run-empty">{t`引擎里没有实例`}</p>
       ) : (
-        <table className="kc-run-table kc-run-instances">
-          <thead>
-            <tr>
-              <th>{t`策略`}</th>
-              <th>{t`账户`}</th>
-              <th>{t`品种`}</th>
-              <th>{t`状态`}</th>
-              <th>{t`额度`}</th>
-              <th>{t`操作`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const { instance } = row
-              const budget = budgets[instance.id]
-              const state = effectiveState(instance, budget)
-              const stateText = instanceStateName(state)
-              return (
-                <Fragment key={instance.id}>
-                  <tr data-instance={instance.id}>
-                    <td>
-                      <strong>{row.name}</strong> <span className="kc-run-strategy-id">{row.version}</span>
-                      <div className="kc-run-strategy-id">{instance.id}</div>
-                    </td>
-                    <td>
-                      {instance.account}{' '}
-                      <span className={`kc-run-exec${live ? ' is-live' : ''}`}>{live ? t`实盘` : t`模拟`}</span>
-                    </td>
-                    <td>{instance.symbols.join(' / ')}</td>
-                    <td>
-                      <span className="kc-run-instance-state">
-                        <Led state={instanceLed(state)} label={t`状态：${stateText}`} />
-                        {stateText}
-                      </span>
-                    </td>
-                    <td className="kc-run-budget-cell">
-                      <div>{budgetSummary(budget?.budget ?? null)}</div>
-                      {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
-                      {budget?.pending && (
-                        <div className="kc-run-note-inline is-warn">
-                          {now < budget.pending.confirmableAt
-                            ? t`放宽待生效：${minutesUntil(budget.pending.confirmableAt, now)} 分钟后生效`
-                            : t`放宽冷却已到，等你确认`}
-                        </div>
-                      )}
-                      <div className="kc-run-budget-hint">{guardHint(guards[instance.account])}</div>
-                    </td>
-                    <td>
-                      <span className="kc-run-actions">
-                        {instanceActions(state).map((command) => {
-                          const blocked = command === 'resume' && locked
-                          const name = instanceActionName(command)
-                          return (
-                            <span key={command} title={blocked ? t`交易锁锁着` : undefined}>
-                              <Button
-                                size="sm"
-                                variant={command === 'stop' ? 'danger' : undefined}
-                                disabled={blocked}
-                                aria-label={t`${name} ${instance.id}`}
-                                onClick={() => {
-                                  setNotice(null)
-                                  setDialog({ command, row })
-                                }}
-                              >
-                                {name}
-                              </Button>
-                            </span>
-                          )
-                        })}
-                        <Button
-                          size="sm"
-                          aria-expanded={open?.id === instance.id && open.kind === 'params'}
-                          aria-label={t`参数 ${instance.id}`}
-                          onClick={() =>
-                            setOpen(
-                              open?.id === instance.id && open.kind === 'params'
-                                ? null
-                                : { id: instance.id, kind: 'params' },
-                            )
-                          }
-                        >
-                          {t`参数`}
-                        </Button>
-                        <Button
-                          size="sm"
-                          aria-expanded={open?.id === instance.id && open.kind === 'budget'}
-                          aria-label={t`额度 ${instance.id}`}
-                          onClick={() =>
-                            setOpen(
-                              open?.id === instance.id && open.kind === 'budget'
-                                ? null
-                                : { id: instance.id, kind: 'budget' },
-                            )
-                          }
-                        >
-                          {t`额度`}
-                        </Button>
-                      </span>
-                    </td>
-                  </tr>
-                  {open?.id === instance.id && (
-                    <tr className="kc-run-params-row">
-                      <td colSpan={6}>
-                        {open.kind === 'params' ? (
-                          <InstanceParamsForm row={row} live={live} store={store} />
-                        ) : (
-                          <InstanceBudgetForm
-                            row={row}
-                            state={budget}
-                            now={now}
-                            store={store}
-                            guard={guards[instance.account]}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              )
-            })}
-          </tbody>
-        </table>
+        <DataGrid
+          columns={columns}
+          layout={layout}
+          rows={rows}
+          rowId={(row) => row.instance.id}
+          label={t`实例`}
+          rowProps={(row) => ({ 'data-instance': row.instance.id })}
+          renderSubRow={(row) => (
+            <div className="kc-run-params-pane">
+              {open?.id === row.instance.id && open.kind === 'budget' ? (
+                <InstanceBudgetForm
+                  row={row}
+                  state={budgets[row.instance.id]}
+                  now={now}
+                  store={store}
+                  guard={guards[row.instance.account]}
+                />
+              ) : (
+                <InstanceParamsForm row={row} live={live} store={store} />
+              )}
+            </div>
+          )}
+          expanded={expanded}
+          onExpandedChange={(id, next) => setOpen(next ? { id, kind: open?.id === id ? open.kind : 'params' } : null)}
+          density="relaxed"
+          selectable={false}
+          autoRowHeight
+          ruled
+          stretch
+          fit
+          classNames={{ root: 'kc-run-grid', cell: 'kc-run-cell', subrow: 'kc-run-params-row' }}
+        />
       )}
       <RejectedOrders rejects={rejects} />
       {notice && (

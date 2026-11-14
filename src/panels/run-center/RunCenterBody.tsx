@@ -22,6 +22,7 @@ import { ListTable } from '../kit/ListTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { InstancesView } from './InstancesView'
+import { TaskRuns } from './TaskRuns'
 import {
   catalogRows,
   catalogStatusName,
@@ -72,6 +73,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   useDisplayZone()
   const light = describeEngine(state, now)
   const locked = useTradeLocked()
+  const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
@@ -110,6 +112,8 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </Button>
       </header>
       <StopLine state={state.stop} />
+      {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
+      {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
           <summary>{t`详情`}</summary>

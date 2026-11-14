@@ -959,6 +959,39 @@ const fields: FieldSpec[] = [
     default: true,
     tip: msg({ message: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。', context: 'tooltip' }),
   },
+  // 仓位线的显隐、偏移、颜色（#1732 F5，照 ATAS Trading settings › Position：Visibility、Offset、Text Color、Background、
+  // Positive / Negative PnL，help.atas.net trading-settings，2026-11-10 读自 #1732 调研第 28 行）
+  {
+    key: 'positionVisible',
+    label: msg`仓位线`,
+    tab: 'trading',
+    type: 'enum',
+    default: 'show',
+    options: [
+      ['show', msg`显示`],
+      ['hide', msg`隐藏`],
+      ['panel', msg`开着交易面板时显示`],
+    ],
+    tip: msg({
+      message: '图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'positionOffset',
+    label: msg`仓位标签偏移`,
+    tab: 'trading',
+    type: 'number',
+    default: 0,
+    min: 0,
+    // 上限 400 像素：常见图宽下绘图区的一半左右，再远就看不出标签属于哪条线；属手感，用户可再提
+    max: 400,
+    tip: msg({ message: '仓位线的标签条离价格轴再挪开多少像素。', context: 'tooltip' }),
+  },
+  { key: 'positionColor', label: msg`仓位线颜色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'positionBackground', label: msg`仓位标签底色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'positionUp', label: msg`仓位盈利色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'positionDown', label: msg`仓位亏损色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
   {
     key: 'showExecutions',
     label: msg`成交标记`,
@@ -1006,7 +1039,8 @@ const fields: FieldSpec[] = [
     default: 'money',
     options: PNL_UNITS,
     tip: msg({
-      message: '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+      message:
+        '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。',
       context: 'tooltip',
     }),
   },
@@ -1293,7 +1327,7 @@ const tools: ToolSpec[] = [
     fold: 2,
     render: (ctx) => (
       <Tooltip label={t`指标`} hotkey="chart.indicators">
-        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+        <button type="button" className="k-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
           <Trans>指标</Trans>
           {indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
         </button>

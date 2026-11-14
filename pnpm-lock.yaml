@@ -201,11 +201,11 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@katana-ui/react':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#66fa9510de3d7eff8bb41cf50106b9deb2eb29ae&path:packages/react
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/react(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#v0.2.0&path:packages/react
+        version: git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/react(@katana-ui/tokens@git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@katana-ui/tokens':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#66fa9510de3d7eff8bb41cf50106b9deb2eb29ae&path:packages/tokens
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/tokens
+        specifier: git+https://github.com/XartLab/KatanaUI.git#v0.2.0&path:packages/tokens
+        version: git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/tokens
       '@katanaview/alerts':
         specifier: workspace:*
         version: link:packages/alerts
@@ -490,6 +490,12 @@ importers:
       '@tanstack/ai-ollama':
         specifier: 1.0.1
         version: 1.0.1(@tanstack/ai@1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7))
+      '@tanstack/ai-openai':
+        specifier: 1.0.1
+        version: 1.0.1(@tanstack/ai@1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.1)(ws@8.22.1)(zod@4.6.7)
+      cron-parser:
+        specifier: 5.6.1
+        version: 5.6.1
       fflate:
         specifier: 0.8.3
         version: 0.8.3
@@ -863,18 +869,18 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/react':
-    resolution: {gitHosted: true, integrity: sha512-SyPa78wnjNwMQCzo0FtX4fyAgZAQVtOinZGL19QA2WiEzAn8AX528o2UNZ7xsxzGQ07xCS/x1tOPgiFhWuC8PA==, path: packages/react, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae}
-    version: 0.1.0
+  '@katana-ui/react@git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/react':
+    resolution: {commit: 8a5b1d8b06db7af3af0803df1c8c0d76912231ba, path: packages/react, repo: https://github.com/XartLab/KatanaUI.git, type: git}
+    version: 0.2.0
     engines: {node: '>=22.13'}
     peerDependencies:
-      '@katana-ui/tokens': 0.1.0
+      '@katana-ui/tokens': 0.2.0
       react: ^19.3.1
       react-dom: ^19.3.1
 
-  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/tokens':
-    resolution: {gitHosted: true, integrity: sha512-SyPa78wnjNwMQCzo0FtX4fyAgZAQVtOinZGL19QA2WiEzAn8AX528o2UNZ7xsxzGQ07xCS/x1tOPgiFhWuC8PA==, path: packages/tokens, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae}
-    version: 0.1.0
+  '@katana-ui/tokens@git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/tokens':
+    resolution: {commit: 8a5b1d8b06db7af3af0803df1c8c0d76912231ba, path: packages/tokens, repo: https://github.com/XartLab/KatanaUI.git, type: git}
+    version: 0.2.0
     engines: {node: '>=22.13'}
 
   '@lingui/babel-plugin-extract-messages@6.11.0':
@@ -2470,6 +2476,11 @@ packages:
     peerDependencies:
       '@tanstack/ai': ^1.0.1
 
+  '@tanstack/ai-openai@1.0.1':
+    resolution: {integrity: sha512-yfchwr7yvAokTzph5QJhH+iePeS5S6VNfT14KlxAcD2VD/a4i2vZUMGUIq5qykWXmOunixaXReQR4lh+NxMjrw==}
+    peerDependencies:
+      '@tanstack/ai': ^1.0.1
+
   '@tanstack/ai-utils@1.1.0':
     resolution: {integrity: sha512-li47v/794azVLourgteS/+jjH/ZF+cIp/3RMVA1VybtKAFiMy3ZGxREU10OzfUghMzYLdfpK2l6ahvlWxNVHug==}
 
@@ -2494,6 +2505,11 @@ packages:
   '@tanstack/hotkeys@0.24.0':
     resolution: {integrity: sha512-w8J7neUNPTDTwHh3WlpgFnER+B0au5WRr9lCFvmWJDq9S1KuaktdQpJYxs1IkL3arQLrgTcIi81BFkY05Zrv0Q==}
     engines: {node: '>=20'}
+
+  '@tanstack/openai-base@1.0.4':
+    resolution: {integrity: sha512-PjWt6NJzFhnNfxPKJgigyuM1ADWMEMp+11MyA6UTVpc9EtoyGDeM156KMZ68gX2y3Vhmxkb4Gmw/+B6TQpblRQ==}
+    peerDependencies:
+      '@tanstack/ai': ^1.4.0
 
   '@tanstack/react-router@1.170.46':
     resolution: {integrity: sha512-ez1iNIhsPjGlaDHg3BXWs67EWVIYzB2tbopEHYDESdkO7owgkGb5de52+5Kv2v1fxdkggcNzo35bdk4arTVGQw==}
@@ -3519,6 +3535,10 @@ packages:
   core-util-is@1.0.3:
     resolution: {integrity: sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ==}
 
+  cron-parser@5.6.1:
+    resolution: {integrity: sha512-QBm4o1PwZiuY7KFbVvW7FLC8bozy7YWzv+Fz6KRS7sQghzcbDZCGxr/Bc5b6TQreAoSwuWVP491dIcK0THCX6A==}
+    engines: {node: '>=18'}
+
   cross-dirname@0.1.0:
     resolution: {integrity: sha512-+R08/oI0nl3vfPcqftZRpytksBXDzOUveBq/NBVx0sUp1axwzPQrKinNx5yd5sxPu8j1wIy8AfnVQ+5eFdha6Q==}
 
@@ -4460,6 +4480,10 @@ packages:
       '@types/react':
         optional: true
 
+  luxon@3.7.2:
+    resolution: {integrity: sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==}
+    engines: {node: '>=12'}
+
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
@@ -4797,6 +4821,33 @@ packages:
   onetime@7.0.0:
     resolution: {integrity: sha512-VXJjc87FScF88uafS3JllDgvAm+c/Slfz06lorj2uAY34rlUu0Nt+v8wreiImcrgAjjIHp1rXpTDlLOGw29WwQ==}
     engines: {node: '>=18'}
+
+  openai@7.57.0:
+    resolution: {integrity: sha512-RbmrdE5NdfW6nGq/FaCJ3KFCZpotoExPzruQUSMCTw/ouUFO08vpvVdSmgmPxQMFAiv9EXZCEXvcWYU+n6NzsQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
+      '@smithy/hash-node': '>=4.3.0 <5'
+      '@smithy/signature-v4': '>=5.4.0 <6'
+      google-auth-library: '>=9.15.1 <12'
+      undici: '>=5 <9'
+      ws: ^8.21.0
+      zod: ^3.25 || ^4.0
+    peerDependenciesMeta:
+      '@aws-sdk/credential-provider-node':
+        optional: true
+      '@smithy/hash-node':
+        optional: true
+      '@smithy/signature-v4':
+        optional: true
+      google-auth-library:
+        optional: true
+      undici:
+        optional: true
+      ws:
+        optional: true
+      zod:
+        optional: true
 
   ora@9.4.1:
     resolution: {integrity: sha512-6VlU9MLXbjVQD04AZCMX28hVtA5bUoadvUqO76MUCVA0ilwJbMiHsITRPfyVm6p/BC0Av/BXMujx39WCe1LEqw==}
@@ -6519,12 +6570,13 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/react(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@katana-ui/react@git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/react(@katana-ui/tokens@git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@internationalized/date': 3.12.4
-      '@katana-ui/tokens': https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/tokens
+      '@katana-ui/tokens': git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/tokens
       '@tanstack/react-table': 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual': 3.14.25(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      bignumber.js: 11.1.5
       class-variance-authority: 0.7.1
       cmdk: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       cn: 0.5.1
@@ -6541,7 +6593,7 @@ snapshots:
       - '@types/react-dom'
       - remix
 
-  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/66fa9510de3d7eff8bb41cf50106b9deb2eb29ae#path:packages/tokens': {}
+  '@katana-ui/tokens@git+https://github.com/XartLab/KatanaUI.git#8a5b1d8b06db7af3af0803df1c8c0d76912231ba&path:packages/tokens': {}
 
   '@lingui/babel-plugin-extract-messages@6.11.0':
     dependencies:
@@ -7932,6 +7984,21 @@ snapshots:
       '@tanstack/ai-utils': 1.1.0
       ollama: 0.6.4
 
+  '@tanstack/ai-openai@1.0.1(@tanstack/ai@1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.1)(ws@8.22.1)(zod@4.6.7)':
+    dependencies:
+      '@tanstack/ai': 1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7)
+      '@tanstack/ai-utils': 1.1.0
+      '@tanstack/openai-base': 1.0.4(@tanstack/ai@1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.1)(ws@8.22.1)(zod@4.6.7)
+      openai: 7.57.0(undici@7.30.1)(ws@8.22.1)(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-node'
+      - '@smithy/hash-node'
+      - '@smithy/signature-v4'
+      - google-auth-library
+      - undici
+      - ws
+      - zod
+
   '@tanstack/ai-utils@1.1.0': {}
 
   '@tanstack/ai@1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7)':
@@ -7953,6 +8020,20 @@ snapshots:
   '@tanstack/history@1.162.5': {}
 
   '@tanstack/hotkeys@0.24.0': {}
+
+  '@tanstack/openai-base@1.0.4(@tanstack/ai@1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.1)(ws@8.22.1)(zod@4.6.7)':
+    dependencies:
+      '@tanstack/ai': 1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7)
+      '@tanstack/ai-utils': 1.1.0
+      openai: 7.57.0(undici@7.30.1)(ws@8.22.1)(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-node'
+      - '@smithy/hash-node'
+      - '@smithy/signature-v4'
+      - google-auth-library
+      - undici
+      - ws
+      - zod
 
   '@tanstack/react-router@1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -8813,6 +8894,10 @@ snapshots:
   cookie-es@3.1.1: {}
 
   core-util-is@1.0.3: {}
+
+  cron-parser@5.6.1:
+    dependencies:
+      luxon: 3.7.2
 
   cross-dirname@0.1.0:
     optional: true
@@ -9757,6 +9842,8 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
+  luxon@3.7.2: {}
+
   lz-string@1.5.0: {}
 
   magic-string@1.4.5:
@@ -10187,6 +10274,12 @@ snapshots:
   onetime@7.0.0:
     dependencies:
       mimic-function: 5.0.1
+
+  openai@7.57.0(undici@7.30.1)(ws@8.22.1)(zod@4.6.7):
+    optionalDependencies:
+      undici: 7.30.1
+      ws: 8.22.1
+      zod: 4.6.7
 
   ora@9.4.1:
     dependencies:

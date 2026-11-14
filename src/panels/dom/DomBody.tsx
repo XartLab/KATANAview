@@ -19,6 +19,7 @@ import { layoutDomColumns, readPalette } from './dom-draw'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomTradeBar } from './DomTradeBar'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
+import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
 import {
   DOM_CENTER,
@@ -115,6 +116,7 @@ function DomLadder({
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
   const trading = useDomTrading(ctx, symbol, trade)
+  const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
   const onStatus = (next: DomStatus) => {
@@ -151,6 +153,7 @@ function DomLadder({
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
     trade: trading.account ? { orders: trading.marks, interactive: trading.ready, placeable: trading.placeable } : null,
+    position,
   })
   const commands = useRef<DomCommands | null>(null)
   // 换档：step 在可选档位里挪 by 档；0 是自动。

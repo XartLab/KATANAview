@@ -5,6 +5,7 @@
 //   POST   /__test/lanes              {now?, barsOnly?}   新建车道（barsOnly：模拟行情只给 K 线，能力声明如实写缺逐笔与盘口，#970），回 { lane, token, agentToken }；agentToken 是 agent 角色的凭据（0029 第 3 节，只有这里造得出）
 //   POST   /__test/lanes/<lane>/clock {now}    设车道时间；等这条车道上所有连接的出站帧都写出去才回
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
+//   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
 // 管理接口要求 Host 是 127.0.0.1:端口、没有 Origin（页面里的脚本带着 Origin，够不着），再验管理 token。
 
@@ -16,6 +17,9 @@ import { REASON_CODES, type EngineHost, type ReasonCode } from '@katanaview/mark
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
+import { backfillInbox } from '../inbox/backfill.ts'
+import type { InboxService } from '../inbox/route.ts'
+import type { TasksService } from '../tasks/route.ts'
 import { createTrading } from '../trading/ops.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
@@ -40,6 +44,7 @@ type Lane = {
 export type LaneTrading = {
   dataDir?: string
   replayVenues: readonly string[]
+  paperVenues?: readonly string[]
   decorateVenue?: (venue: Venue) => Venue
 }
 
@@ -79,10 +84,16 @@ export function createLanes({
   adminToken,
   trading,
   engine,
+  inbox,
+  tasks,
 }: {
   adapters: readonly SourceAdapter[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
+  /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
+  inbox?: InboxService
+  /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
+  tasks?: TasksService
   /** 不给车道就没有交易模块。 */
   trading?: LaneTrading
   /** 不带车道的 token（运行的 token）看到的范围：开发时手动用服务，用墙钟。 */
@@ -110,6 +121,7 @@ export function createLanes({
                 scope,
                 path: trading.dataDir ? join(trading.dataDir, `${id}.sqlite`) : ':memory:',
                 replayVenues: trading.replayVenues,
+                ...(trading.paperVenues ? { paperVenues: trading.paperVenues } : {}),
                 decorateVenue: trading.decorateVenue,
                 testing: true,
               })
@@ -119,6 +131,7 @@ export function createLanes({
       connected: (connection) => void connections.add(connection),
       disconnected: (connection) => void connections.delete(connection),
     }
+    tasks?.attach(id, clock)
     const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections, fault }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
@@ -127,6 +140,7 @@ export function createLanes({
   }
 
   function remove(lane: Lane) {
+    tasks?.detach(lane.id)
     lanes.delete(lane.id)
     byToken.delete(digest(lane.token).toString('base64url'))
     byToken.delete(digest(lane.agentToken).toString('base64url'))
@@ -201,6 +215,30 @@ export function createLanes({
           return true
         }
         lane.fault.reason = code === undefined ? null : { code: code as ReasonCode, text: text as string }
+        reply(response, 200, { ok: true })
+        return true
+      }
+      if (lane && inbox && request.method === 'POST' && parts.length === 4 && parts[3] === 'backfill-report') {
+        const body = await readJson(request)
+        const filled = body?.filled
+        const skipped = body?.skipped
+        if (typeof filled !== 'number' || typeof skipped !== 'number' || filled < 0 || skipped < 0) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        const series = { schema: 'ohlcv-1m' as const, instrument: 'BTC-USDT' }
+        const report = {
+          filled: Array.from({ length: filled }, (_, at) => ({
+            series,
+            from: BigInt(at),
+            to: BigInt(at + 1),
+            rows: 100,
+          })),
+          empty: [],
+          skipped: Array.from({ length: skipped }, () => ({ series, reason: 'fixture' })),
+        }
+        inbox.of(lane.id).publish(backfillInbox(report, lane.clock.now()))
+        tasks?.emit(lane.id, 'backfillDone')
         reply(response, 200, { ok: true })
         return true
       }
