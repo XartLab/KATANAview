@@ -95,7 +95,7 @@
 |---|:-:|:-:|---|
 | `order.check` | ✓ | ✓ | 预检，不写任何东西：校验、锁（按风险变化）、风控；回答会不会被拦及原因（取代前端同步的 `gateway.check`） |
 | `order.place` | ✓ | | 下单。参数是 `OrderRequest`（0016），含括号单 |
-| `order.amend` / `order.cancel` / `order.cancelAll` | ✓ | | 改单、撤单、撤一个账户（品种）的全部可撤单 |
+| `order.amend` / `order.cancel` / `order.cancelAll` | ✓ | | 改单、撤单、撤一个账户（品种）的全部可撤单（`order.cancelAll` 可按方向 `side`、类型 `kind` 只撤一部分，#1732） |
 | `position.close` / `position.reverse` / `position.flatten` | ✓ | | 平仓、反手、全平一批（账户，品种） |
 | `protection.set` | ✓ | | 持仓上的止盈止损（0016 的保护单） |
 | `account.replay.open` / `.resume` / `.finish` / `.delete` | ✓ | | 回放账户的开、续、结束、删记录（0017） |

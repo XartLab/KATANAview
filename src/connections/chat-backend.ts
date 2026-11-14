@@ -74,9 +74,9 @@ export class ChatGone extends Error {}
 export class ChatMissing extends Error {}
 
 export type ChatBackend = {
-  /** 哪一种后端；以后「自带」后端加 'builtin'。 */
-  readonly kind: 'openalice' | 'sim'
-  /** 这个后端实例的标识：OpenAlice 是它的地址，模拟是 'sim'。 */
+  /** 哪一种后端：OpenAlice、开发版的模拟、本机服务里的「自带」（builtin-chat.ts）。 */
+  readonly kind: 'openalice' | 'sim' | 'builtin'
+  /** 这个后端实例的标识：OpenAlice 是它的地址，模拟是 'sim'，自带是 'builtin'。 */
   readonly id: string
   /** 连得上吗。 */
   probe(signal?: AbortSignal): Promise<{ ok: true; version: string } | { ok: false; message: string }>

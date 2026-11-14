@@ -49,9 +49,10 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'button',
     group: 'forms',
-    cardHeight: 270,
+    cardHeight: 350,
     title: 'Button 按钮',
-    summary: '30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。',
+    summary:
+      '30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。颜色只读 actionable（bold = primary、subtle = icon、negative = danger）、content、separable、focused 这几类 characteristic，高度与内距读密度（data-density 的 size-base、size-row、spacing-*）；「主题 × 密度」那三行在 high、medium、low 下各摆一遍。',
     exports: ['Button', 'buttonVariants'],
     props: [
       {
@@ -1151,6 +1152,72 @@ export const PAGES: readonly DocPage[] = [
     keys: [],
   },
   {
+    id: 'decimal-field',
+    group: 'quant',
+    cardHeight: 300,
+    title: 'DecimalField 十进制框',
+    summary:
+      '价格、数量的输入框：值是十进制字符串（不经浮点），按品种的最小变动价位或最小下单量走一格；右边可选 − / + 两个图标按钮，↑ / ↓ 走一格、Shift 十格。',
+    exports: ['DecimalField'],
+    props: [
+      {
+        part: 'DecimalField',
+        note: '其余属性透传给里面的 input（不含 type、step、size）；className 落在最外层。',
+        rows: [
+          { name: 'value', type: 'string', desc: '框里的字，十进制写法；打字自由，合不合法由调用方与 Gateway 判。' },
+          {
+            name: 'onValue',
+            type: '(value: string) => void',
+            desc: '打字与走格都回调；走格给的是 toFixed() 的规范字符串。',
+          },
+          {
+            name: 'step',
+            type: 'string',
+            desc: '一格有多大（最小变动价位或最小下单量）；"0" 按 1 走。不给用户设步长。',
+          },
+          {
+            name: 'base',
+            type: 'string | null',
+            default: 'null',
+            desc: '空框走格从哪起（例：最新价）；没有就空框不动。',
+          },
+          { name: 'label', type: 'string', desc: '读屏名（必填：包里没有文字）。' },
+          { name: 'unit', type: 'string', desc: '框里右侧的单位后缀，不可点。' },
+          { name: 'placeholder', type: 'string', desc: '空框时的占位字。' },
+          { name: 'disabled', type: 'boolean', default: 'false', desc: '灰掉：不能打字，方向键与按钮都不动它。' },
+          { name: 'readOnly', type: 'boolean', default: 'false', desc: '能选能复制，方向键与按钮都不改值。' },
+          {
+            name: 'status',
+            type: "'error' | 'warning'",
+            desc: 'error：aria-invalid 并换危险色边；warning：只换琥珀色边，不设 aria-invalid。',
+          },
+          {
+            name: 'buttons',
+            type: '{ decrease: string; increase: string }',
+            desc: '给了才显示 − / + 按钮；两个字符串是读屏名，也是悬停提示。包里不带语言。',
+          },
+        ],
+      },
+    ],
+    states: [
+      '默认：打字自由；↑ / ↓ 走一格，Shift 十格；空框从 base 起，不在格子上的第一格先往走的方向对齐。',
+      '走到 0 或以下、框里不是十进制写法：不动。',
+      '只读、禁用：方向键与 − / + 都不改值；禁用还不能打字。',
+      'error：aria-invalid=true；warning：只换边色，读屏不报无效。',
+    ],
+    donts: [
+      '不要把值转成 number 再传：价格与数量不经浮点。',
+      '不要在包里写按钮文字，buttons 由调用方传。',
+      '不要在这里校验价位：在不在格子上由调用方与 Gateway 判。',
+    ],
+    composition: 'DecimalField\n  Input\n  Button（icon，− / +，带悬停提示）\n  stepDecimal（format 子出口）',
+    keys: [
+      ['↑ / ↓', '加或减一格'],
+      ['Shift + ↑ / ↓', '十格'],
+      ['Tab', '从输入框到 − 再到 +；Enter / Space 触发按钮'],
+    ],
+  },
+  {
     id: 'quant-format',
     group: 'quant',
     cardHeight: 120,
@@ -1166,6 +1233,7 @@ export const PAGES: readonly DocPage[] = [
       'formatPercentChange',
       'formatPrice',
       'formatQuantity',
+      'stepDecimal',
       'toneOf',
     ],
     props: [
@@ -1191,6 +1259,15 @@ export const PAGES: readonly DocPage[] = [
         part: 'formatPercentChange(value, digits) / toneOf(value, digits)',
         note: '都先四舍五入再定符号与方向。',
         rows: [{ name: 'digits', type: 'number', default: '2 / 8', desc: '小数位。' }],
+      },
+      {
+        part: 'stepDecimal(value, base, step, direction, multiplier)',
+        note: '十进制字符串走一格（bignumber.js，不经浮点）：空框从 base 起，不在格子上的先往走的方向对齐；结果小于等于 0、或不是十进制写法返回 null。',
+        rows: [
+          { name: 'step', type: 'string', desc: '一格有多大（最小变动价位或最小下单量）；0 按 1 走。' },
+          { name: 'direction', type: '1 | -1', desc: '加或减。' },
+          { name: 'multiplier', type: 'number', default: '1', desc: '走几格（Shift 传 10）。' },
+        ],
       },
       {
         part: 'formatQuantity / formatCount / formatCompact / compactParts / AUTO_SIZE',
@@ -2480,7 +2557,7 @@ export const PAGES: readonly DocPage[] = [
   {
     id: 'data-grid',
     group: 'blocks',
-    cardHeight: 330,
+    cardHeight: 520,
     title: 'DataGrid 数据表',
     summary:
       '拼面板用的数据表：TanStack Table 管排序、列宽、顺序、显隐，虚拟滚动只画看得见的行；列声明一个类型（价格、数量、盈亏、涨跌幅、方向、时间、品种……），格式化、对齐、着色、排序由类型给。列的状态受控（调用方存）；应用的能力经 DataGridHost 注入。',
@@ -2493,7 +2570,7 @@ export const PAGES: readonly DocPage[] = [
           {
             name: 'columns',
             type: 'GridColumn<Row>[]',
-            desc: '列的定义，模块级常量：id、type、value、format、text、sort、tone、fill、render、csv。',
+            desc: '列的定义：id、type、value、format、text、sort、tone、fill、cell（custom 列的内容）、render、csv、rowHeader。列对象要稳定，别每次渲染新建。',
           },
           {
             name: 'layout',
@@ -2505,7 +2582,7 @@ export const PAGES: readonly DocPage[] = [
           {
             name: 'sort / onSortChange',
             type: 'SortSpec | null / (next) => void',
-            desc: '排序受控；点表头在升序、倒序、不排之间转。',
+            desc: '排序受控；点表头在升序、倒序、不排之间转。没给 onSortChange 就不能排序，表头是普通的字。',
           },
           { name: 'sortRemovable', type: 'boolean', default: 'true', desc: 'false 时第三下回到升序。' },
           {
@@ -2517,6 +2594,21 @@ export const PAGES: readonly DocPage[] = [
             name: 'onOpen / restoreRow / isOpened',
             type: 'function',
             desc: '点一行、从详情返回时放回键盘所在行、正开着的行（左边强调色）。',
+          },
+          {
+            name: 'rowProps',
+            type: '(row) => GridRowProps | undefined',
+            desc: '给一行加属性：className（并进行的类名）、title、data-*、aria-*。状态、测试钩子从这里来，不用在外面再包一层。',
+          },
+          {
+            name: 'renderSubRow',
+            type: '(row) => ReactNode',
+            desc: '可展开的子行，跨满整行宽、高度跟着内容走；返回 null / undefined / false 是这一行没有子行。表按 treegrid 读，有子行的行带 aria-expanded。',
+          },
+          {
+            name: 'expanded / onExpandedChange / defaultExpanded',
+            type: 'Set<string> / (id, expanded) => void / (row) => boolean',
+            desc: '展开状态：给了 expanded 就受控（展开收起只通知 onExpandedChange）；不给时表自己记，没动过的行看 defaultExpanded（省略是收起）。',
           },
           {
             name: 'menu / panelMenu / menuTail / rowInfo / extrasFirst',
@@ -2532,6 +2624,19 @@ export const PAGES: readonly DocPage[] = [
           { name: 'density', type: "'compact' | 'default' | 'relaxed'", default: "'default'", desc: '行高档。' },
           { name: 'hideHeader', type: 'boolean', default: 'false', desc: '不画表头。' },
           {
+            name: 'autoRowHeight',
+            type: 'boolean',
+            default: 'false',
+            desc: '行高跟着内容走：多行的格子、行里有按钮的表。density 的行高是最小高度，格子里的字可以折行。',
+          },
+          { name: 'ruled', type: 'boolean', default: 'false', desc: '行与行之间画一道细线。' },
+          {
+            name: 'selectable',
+            type: 'boolean',
+            default: 'true',
+            desc: 'false：点行不选、不打开，没有悬停底色，只留键盘移动与展开（行里主要是按钮的表）。',
+          },
+          {
             name: 'interactive',
             type: 'boolean',
             default: 'true',
@@ -2545,7 +2650,7 @@ export const PAGES: readonly DocPage[] = [
           {
             name: 'foot / presorted / rowTree / classNames',
             type: 'various',
-            desc: '表下说明、调用方已排好、树形行、各部分额外类名。',
+            desc: '表下说明、调用方已排好、树形行、各部分额外类名（含 subrow）。',
           },
         ],
       },
@@ -2570,6 +2675,11 @@ export const PAGES: readonly DocPage[] = [
             desc: 'YYYY-MM-DD HH:MM:SS，时区取 timeZone；format.timeStyle 可只写时间或日期。',
           },
           { name: 'symbol', type: 'string | { code, venue? }', desc: '代码加场所两段，场所写淡。' },
+          {
+            name: 'custom',
+            type: 'cell(row) => ReactNode',
+            desc: '格子里画什么都行（多行的字、使用度条、按钮）；复制、导出与排序用 text 与 sort。放在里面的按钮自己管点击。',
+          },
         ],
       },
       {
@@ -2609,17 +2719,22 @@ export const PAGES: readonly DocPage[] = [
       '有选中行：一整行底色，Esc 清掉。',
       '键盘所在行：焦点环；排序列：表头带升降箭头。',
       '只读（interactive=false）：table 语义，表头不是按钮。',
+      '子行：有子行的行带 aria-expanded（true 摊开、false 收起）；没有子行的行没有这个属性，按 → 没反应。',
+      'custom 列没有 text 时复制与导出是空字；有按钮的格子别指望整行点击。',
     ],
     donts: [
       '不要把例子里的数据当真实行情；调用方要传真实行。',
       '不要给数值列自己写 text-align；列类型决定对齐。',
       '不要靠颜色以外没有符号的方式表达涨跌。',
+      '不要在 custom 列里重画 price、pnl 这类有类型的格子；有类型的用类型，custom 留给类型表达不了的。',
+      '不要把整张子表塞进子行；子行放一两段说明或一个表单，更多的另开页面。',
     ],
     composition:
-      'DataGrid\n  ContextMenu（行与空白处的右键菜单）\n  表头行（列头按钮、拖动把手）\n  虚拟滚动的行（单元格：文字 | ToneText | 品种两段 | 调用方 render）\n  foot',
+      'DataGrid\n  ContextMenu（行与空白处的右键菜单）\n  表头行（列头按钮、拖动把手）\n  虚拟滚动的行（单元格：文字 | ToneText | 品种两段 | 调用方 render / cell）\n  子行（renderSubRow，展开的行后面）\n  foot',
     keys: [
       ['↑ / ↓', '移一行；Home / End 到头尾'],
       ['Enter', '打开键盘所在的行（onOpen）'],
+      ['→ / ←', '展开 / 收起键盘所在行的子行（renderSubRow）'],
       ['Shift / Ctrl 点击', '选一段 / 点选加减'],
       ['Esc', '清掉选择（右键菜单开着时归菜单）'],
       ['菜单键 / Shift+F10', '开右键菜单（宿主的 matchKey 提供）'],

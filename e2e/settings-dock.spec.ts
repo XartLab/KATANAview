@@ -6,7 +6,7 @@ import { SIM1, openPanel } from './support'
 // 设置栏（#352）：停靠在面板右边，图表相应变窄而不是被盖住；改动实时看得见。每一项断言用户看得到的：量出来的盒子（boundingBox）、
 // 图表接口读回来的选项、焦点落在哪、开关的 aria-checked 与它画出来的槽和旋钮。没有截图基线（这台机器生成不了官方镜像里的基线）。
 
-const gear = (page: Page) => page.locator('.kc-tool[aria-label="设置"]')
+const gear = (page: Page) => page.locator('.k-tool[aria-label="设置"]')
 const dock = (page: Page) => page.locator('.kc-dock')
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
 /** 竖排页签栏里的全部页签。 */

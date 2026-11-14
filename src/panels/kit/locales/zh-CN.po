@@ -395,6 +395,10 @@ msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
+#: src/panels/kit/market-status.ts
+msgid "休市"
+msgstr "休市"
+
 #: src/panels/kit/SettingsContent.tsx
 msgctxt "side"
 msgid "位置"
@@ -436,6 +440,11 @@ msgstr "保存到当前模板"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "保存更改"
 msgstr "保存更改"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "保证金"
+msgstr "保证金"
 
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
@@ -580,6 +589,10 @@ msgstr "加载中"
 msgid "十字线"
 msgstr "十字线"
 
+#: src/panels/kit/market-status.ts
+msgid "午休"
+msgstr "午休"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
 msgstr "卖"
@@ -673,6 +686,11 @@ msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "同一联动组的图表一起改（工作区同步开关里的「周期」）"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "名义价值"
+msgstr "名义价值"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -1058,9 +1076,24 @@ msgstr "已隐藏"
 msgid "币"
 msgstr "币"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "币"
+msgstr "币"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
 msgstr "市价"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（7×24 交易）"
+msgstr "市场状态：{0}（7×24 交易）"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
+msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "常驻"
@@ -1074,6 +1107,23 @@ msgstr "应用「{name}」"
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
 msgstr "底色"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {minutes} 分钟"
+msgstr "延迟 {minutes} 分钟"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {seconds} 秒"
+msgstr "延迟 {seconds} 秒"
+
+#: src/panels/kit/market-status.ts
+msgid "开盘"
+msgstr "开盘"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "张"
+msgstr "张"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
@@ -1544,6 +1594,10 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "留空用主题色"
 
+#: src/panels/kit/market-status.ts
+msgid "盘后"
+msgstr "盘后"
+
 #: src/panels/kit/targets.ts
 msgid "目标不能是负数（这一版只做多头目标）"
 msgstr "目标不能是负数（这一版只做多头目标）"
@@ -1987,6 +2041,10 @@ msgstr "隐藏"
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"
 msgstr "隔行背景"
+
+#: src/panels/kit/market-status.ts
+msgid "集合竞价"
+msgstr "集合竞价"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"

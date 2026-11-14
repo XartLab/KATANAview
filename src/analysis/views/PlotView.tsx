@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { use, useEffect, useMemo, useRef, useState } from 'react'
 import { useThemeRevision } from '../../styles/appearance'
-import { scatterPlan } from '../gpu/scatter-plan'
+import { scatterPlan, vegaRowsProblem } from '../gpu/scatter-plan'
 import { webGpuAvailable } from '../gpu/webgpu'
 import type { Row } from '../tables'
 import { canvasDots } from '../vega/plot-dots'
@@ -75,6 +75,15 @@ function PlotChoice(props: {
   const rows = plan ? props.tables[plan.table] : undefined
   if (plan && gpu && !failed && rows)
     return <ScatterGpuView plan={plan} rows={rows} label={props.label} onFail={() => setFailed(true)} />
+  const tooMany = plan && failed ? vegaRowsProblem(rows) : null
+  if (tooMany)
+    return (
+      <figure className="kc-an-chart">
+        <span className="kc-an-chart-empty kc-an-plot-empty" role="img" aria-label={props.label}>
+          <ReasonText reason={tooMany.unavailable} />
+        </span>
+      </figure>
+    )
   return <PlotCanvas {...props} />
 }
 

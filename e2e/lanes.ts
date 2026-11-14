@@ -15,6 +15,8 @@ export type LaneClient = {
   setDatasetFault(lane: Lane, reason: { code: string; text: string } | null): Promise<void>
   /** 把这条车道服务里的风控存储写成这段文本（测「风控设置读不出来」）。 */
   corruptRiskStorage(lane: Lane, text: string): Promise<void>
+  /** 这条车道的收件箱收到一次仓库回补的结果（补了几段、跳过几个序列）。 */
+  backfillReport(lane: Lane, report: { filled: number; skipped: number }): Promise<void>
   remove(lane: Lane): Promise<void>
 }
 
@@ -41,6 +43,9 @@ export function laneClient(url: string, admin: string): LaneClient {
     },
     async corruptRiskStorage(lane, text) {
       await control(`/${lane.lane}/risk-storage`, { method: 'POST', body: JSON.stringify({ text }) })
+    },
+    async backfillReport(lane, report) {
+      await control(`/${lane.lane}/backfill-report`, { method: 'POST', body: JSON.stringify(report) })
     },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })

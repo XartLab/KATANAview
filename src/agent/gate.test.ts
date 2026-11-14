@@ -738,3 +738,30 @@ describe('Agent 碰不到权限设置', () => {
     expect(Object.keys(agent).filter((key) => /grant|accept|reject|permission/i.test(key))).toEqual(['permissions'])
   })
 })
+
+describe('无人值守的运行（#1915 第五刀）', () => {
+  // 「功能不在就会失败」：去掉 gate.ts 里 options.unattended 的压档，下面第一条立刻红（直接执行了）。
+  it('「允许」压成先问：写操作进待确认，人不接受就不生效；读不受影响', async () => {
+    const { api, controller } = await setup()
+    const identity = { kind: 'script', name: 'u' } as const
+    const agent = api.connect(identity, { unattended: true })
+    controller.setAgentGrant(agentKey(identity), { levels: { watch: 'allow' }, scope: 'all' })
+    expect(agent.watchlists()).toBeTruthy()
+    const queued = agent.watchlist({ type: 'create', name: '主力' })
+    expect(queued).toMatchObject({ ok: true, status: 'pending' })
+    expect((queued as { message: string }).message).toContain('无人值守')
+    expect(controller.store.state.prefs.watchlists.map((list) => list.name)).not.toContain('主力')
+    expect(agent.pending()).toMatchObject([{ kind: 'action', resource: 'watch' }])
+  })
+
+  it('不放宽：没开权限的仍然拒绝；有人值守的连接照原来', async () => {
+    const { api, controller } = await setup()
+    const identity = { kind: 'script', name: 'u' } as const
+    const plain = api.connect(identity)
+    const unattended = api.connect(identity, { unattended: true })
+    controller.setAgentGrant(agentKey(identity), { levels: { watch: 'allow' }, scope: 'all' })
+    expect(kindOf(plain.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+    controller.setAgentGrant(agentKey(identity), { levels: { watch: 'deny' }, scope: 'all' })
+    expect(kindOf(unattended.watchlist({ type: 'create', name: '乙' }))).toBe('denied')
+  })
+})
