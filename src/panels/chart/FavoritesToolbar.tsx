@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/FavoritesToolbar.tsx 与 favorite-tools.ts 改写，取自 28b5ede（2026-10-22）。
 // 照抄的：浮在图上的一条收藏工具，左边一个拖手，一个工具一个按钮，点了拿起这个工具；拖到哪里记下来，下次还在那里；
@@ -7,12 +8,11 @@
 // drawingFavorites、showFavoritesStrip；2. 加了竖放（#912，OpenTrader 没有），右键菜单里切；
 // 3. 外观用 src/ui 与 token（panel.css 的 kc-favorites-strip），不搬 OpenTrader 的 CSS；工具图标沿用绘图栏的。
 
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { GripHorizontal, GripVertical } from 'lucide-react'
 import { useRef, useState, type PointerEvent } from 'react'
-import { useRovingToolbar } from '../../ui/use-roving-toolbar'
+import { useRovingToolbar } from '@katanaview/ui/blocks'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PanelContext } from '../kit/types'
@@ -88,62 +88,56 @@ export function FavoritesToolbar({
   const Grip = vertical ? GripHorizontal : GripVertical
 
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <div
-            ref={root}
-            className={`kc-favorites-strip${vertical ? ' is-vertical' : ''}`}
-            role="toolbar"
-            aria-label={t`收藏的绘图工具`}
-            aria-orientation={vertical ? 'vertical' : 'horizontal'}
-            style={style}
-            onKeyDown={roving.onKeyDown}
-            // 图表自己的右键菜单挂在外面这层：收藏条上右键只弹收藏条的菜单。
-            onContextMenu={(event) => event.stopPropagation()}
-          />
-        }
-      >
-        <span
-          className="kc-edit-grip"
-          title={t`拖动`}
-          aria-hidden="true"
-          onPointerDown={onGripDown}
-          onPointerMove={onGripMove}
-          onPointerUp={onGripUp}
-          onPointerCancel={onGripUp}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          ref={root}
+          className={`kc-favorites-strip${vertical ? ' is-vertical' : ''}`}
+          role="toolbar"
+          aria-label={t`收藏的绘图工具`}
+          aria-orientation={vertical ? 'vertical' : 'horizontal'}
+          style={style}
+          onKeyDown={roving.onKeyDown}
+          // 图表自己的右键菜单挂在外面这层：收藏条上右键只弹收藏条的菜单。
+          onContextMenu={(event) => event.stopPropagation()}
         >
-          <Grip />
-        </span>
-        {tools.map((tool) => (
-          <button
-            type="button"
-            key={tool.id}
-            className={`kc-rail-tool${armed?.tool === tool.id ? ' is-on' : ''}`}
-            aria-label={tool.name}
-            title={tool.name}
-            onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}
+          <span
+            className="kc-edit-grip"
+            title={t`拖动`}
+            aria-hidden="true"
+            onPointerDown={onGripDown}
+            onPointerMove={onGripMove}
+            onPointerUp={onGripUp}
+            onPointerCancel={onGripUp}
           >
-            <ToolIcon id={tool.id} />
-          </button>
-        ))}
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`收藏条菜单`}>
-            <MenuEntries
-              entries={[
-                {
-                  type: 'item',
-                  label: vertical ? t`横着放` : t`竖着放`,
-                  onSelect: () => host.drawingToolsAction({ type: 'setFavoritesVertical', vertical: !vertical }),
-                },
-                { type: 'item', label: t`隐藏收藏条`, onSelect: () => set(ctx, 'showFavoritesStrip', false) },
-              ]}
-            />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+            <Grip />
+          </span>
+          {tools.map((tool) => (
+            <button
+              type="button"
+              key={tool.id}
+              className={`kc-rail-tool${armed?.tool === tool.id ? ' is-on' : ''}`}
+              aria-label={tool.name}
+              title={tool.name}
+              onClick={() => onArm(armed?.tool === tool.id ? null : { tool: tool.id, sticky: false })}
+            >
+              <ToolIcon id={tool.id} />
+            </button>
+          ))}
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label={t`收藏条菜单`}>
+        <MenuEntries
+          entries={[
+            {
+              type: 'item',
+              label: vertical ? t`横着放` : t`竖着放`,
+              onSelect: () => host.drawingToolsAction({ type: 'setFavoritesVertical', vertical: !vertical }),
+            },
+            { type: 'item', label: t`隐藏收藏条`, onSelect: () => set(ctx, 'showFavoritesStrip', false) },
+          ]}
+        />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

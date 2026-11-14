@@ -88,6 +88,36 @@ test('cite-analysis', async ({ page }) => {
   await expect(page.locator('.kc-an-table thead th')).toHaveText(['Symbol', 'Name', 'Last', 'Change'])
 })
 
+test('cite-hover-preview', async ({ page }) => {
+  // 悬停预览（#1861）：指针停在药丸上约 300 毫秒弹出来源卡，不抢焦点；移开约 150 毫秒后收；点一下钉住，移开也不收。
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 560,
+    height: 260,
+    settings: { definition: JSON.stringify(cited) },
+  })
+  const pill = page.locator('.kc-an .k-cite').nth(1)
+  const pop = page.locator('.k-cite-pop')
+  await expect(pop).toHaveCount(0)
+  const started = Date.now()
+  await pill.hover()
+  await expect(pop).toBeVisible()
+  expect(Date.now() - started, '悬停到弹出约 300 毫秒').toBeGreaterThanOrEqual(280)
+  await expect(pop).toContainText('Simulated movers')
+  await expect(pill, '悬停开的不抢焦点').not.toBeFocused()
+  await page.mouse.move(2, 2)
+  await expect(pop).toHaveCount(0, { timeout: 3000 })
+  // 点一下：悬停开着时点钉住，之后移开不收；再点一下才收。
+  await pill.hover()
+  await expect(pop).toBeVisible()
+  await pill.click()
+  await page.mouse.move(2, 2)
+  // 关闭延迟 150 毫秒：等过它再看，钉住的还开着。
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)))
+  await expect(pop).toBeVisible()
+})
+
 test('cite-analysis-follows-refresh', async ({ page }) => {
   // 数据集定时刷新（5 秒）：时间往后拨一分钟，读数换了，角标里的数据时点跟着换成同一次取数的时刻。
   await openPanel(page, {
@@ -138,7 +168,7 @@ test('cite-reply-footnotes', async ({ page }) => {
   const external = text.locator('.k-cite.is-external')
   await expect(external).toContainText('某财经早报')
   await external.click()
-  await expect(page.locator('.k-cite-pop[data-open]')).toContainText('不是平台数据')
-  await expect(page.locator('.k-cite-pop[data-open]').getByRole('button', { name: '打开原表' })).toHaveCount(0)
+  await expect(page.locator('.k-cite-pop[data-state="open"]')).toContainText('不是平台数据')
+  await expect(page.locator('.k-cite-pop[data-state="open"]').getByRole('button', { name: '打开原表' })).toHaveCount(0)
   await expect(page.locator('.k-cite-pop a')).toHaveCount(0)
 })

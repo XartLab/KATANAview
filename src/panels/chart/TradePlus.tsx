@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
-import { Menu } from '@base-ui/react/menu'
 import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -89,7 +89,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
     },
   ]
   return (
-    <Menu.Root
+    <DropdownMenu
       open={open}
       onOpenChange={(next) => {
         live.current.open = next
@@ -101,7 +101,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
         setSpot(null)
       }}
     >
-      <Menu.Trigger
+      <DropdownMenuTrigger
         className="kc-trade-plus"
         aria-label={scope ? t`在 ${priceText(spot.price)} 下单` : t`在 ${priceText(spot.price)} 加提醒`}
         style={{ top: spot.y - SIZE / 2, left: spot.left }}
@@ -117,14 +117,10 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
         }}
       >
         +
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="left" align="center" sideOffset={4}>
-          <Menu.Popup className="k-pop">
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="left" align="center" sideOffset={4}>
+        <MenuEntries entries={entries} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

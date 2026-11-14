@@ -32,6 +32,8 @@ for (const theme of ['console', 'graphite'] as const) {
             price: index,
             bid: amount,
             ask: amount,
+            bidLevel: amount,
+            askLevel: amount,
             buys: null,
             sells: null,
             volume: null,

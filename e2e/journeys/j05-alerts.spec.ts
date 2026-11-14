@@ -100,8 +100,15 @@ test('J05 提醒', async ({ page, lane }) => {
     // 每次往前拨一刻钟，行情在服务那头按时间走；穿过之后弹出提示。
     for (let step = 1; step <= 48; step++) {
       await setTime(page, lane, FIXED_TIME + step * 15 * 60_000)
-      if ((await page.locator('.kc-toasts').innerText()).includes('SIM1USDT.P')) break
-      await page.waitForTimeout(300)
+      const toast = page.locator('.kc-toasts').filter({ hasText: 'SIM1USDT.P' })
+      // 提示一出现就停；没出现就再往前拨一刻钟
+      if (
+        await toast.waitFor({ timeout: 300 }).then(
+          () => true,
+          () => false,
+        )
+      )
+        break
     }
     await expect(page.locator('.kc-toasts')).toContainText(`SIM1USDT.P 上穿 ${level}`)
     await expect.poll(tones).toBeGreaterThan(0)

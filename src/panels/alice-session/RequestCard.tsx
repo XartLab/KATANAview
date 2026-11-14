@@ -2,9 +2,10 @@
 import { useLingui } from '@lingui/react/macro'
 import { CircleHelp, ShieldQuestion } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import type { AliceRequest } from '../../connections/alice'
+import type { ChatRequest } from '../../connections/chat-backend'
 import { hotkeyText } from '../../hotkeys/match'
 import { Button } from '../../ui/Button'
+import { inputClass } from '../../ui/TextInput'
 import {
   canSkip,
   cardKey,
@@ -34,7 +35,7 @@ export function RequestCard({
   onRespond,
 }: {
   /** 快照里排着的全部请求（答完的会从里面消失）。 */
-  requests: readonly AliceRequest[]
+  requests: readonly ChatRequest[]
   onRespond: (requestId: string, optionId: string, text?: string) => Promise<void>
 }) {
   const { t } = useLingui()
@@ -119,7 +120,7 @@ function RequestStep({
   onSend,
   onSkip,
 }: {
-  request: AliceRequest
+  request: ChatRequest
   moved: boolean
   selected: string | null
   inputRef: RefObject<HTMLInputElement | null>
@@ -195,7 +196,7 @@ function RequestStep({
         >
           <input
             ref={inputRef}
-            className="k-in"
+            className={inputClass()}
             type={request.secret ? 'password' : 'text'}
             autoComplete="off"
             aria-label={request.options.length ? t`其他回答` : t`你的回答`}

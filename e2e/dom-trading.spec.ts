@@ -10,6 +10,7 @@ import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
+import { waitFrames } from './settle'
 
 let fake: FakeOkx | null = null
 let service: ChildProcess | null = null
@@ -339,6 +340,7 @@ test('盘口点价下单：点价挂单、拖动改价、撤单、止损（条�
   const before = fake!.account.writes().length
   await click('买单', 59985)
   await click('卖单', 60040)
+  // browser-practice-allow fixed-wait: 证明锁着时点单 1.5 秒内没有弹确认框也没有写请求（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(1500)
   await expect(page.getByRole('dialog', { name: /^确认/ })).toHaveCount(0)
   expect(fake!.account.writes()).toHaveLength(before)
@@ -374,7 +376,6 @@ test('图上交易：交易所账户的挂单线拖动改价、点叉撤单', as
   // 图上的行情（假 OKX 的 K 线）在 1000 上下：用下单面板挂一张 1020 的买单，线才落在图的可见范围里
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: /^终端/ }).hover()
   await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await ticket.getByRole('button', { name: '限价', exact: true }).click()
@@ -437,7 +438,7 @@ test('图上交易：交易所账户的挂单线拖动改价、点叉撤单', as
   // 点线上标签条的 ✕ 撤单
   const [, movedY] = await lineY()
   await page.mouse.move(plot.x + 137, movedY!, { steps: 3 })
-  await page.waitForTimeout(300)
+  await waitFrames(page, 6)
   await page.mouse.click(plot.x + 137, movedY!)
   await expect.poll(() => writes('/api/v5/trade/cancel-order').length, { timeout: 20_000 }).toBe(1)
   await expect(lines).toHaveCount(0, { timeout: 20_000 })

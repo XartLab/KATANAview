@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import { isHashId } from '../i18n/inspect'
 import type { TranslationRow } from '../i18n/translation-rows'
 
-// 翻译页的条目表（#1513）：照 Poedit 的条目表（源文、译文），多一列「来源」标明现在显示的是哪一层。皮肤用通用表格皮（panel.css 的 kc-dt-*），
+// 翻译页的条目表（#1513）：照 Poedit 的条目表（源文、译文），多一列「来源」标明现在显示的是哪一层。皮肤用包里 DataGrid 的皮（.k-grid-*，#1869；kc-dt-* 留作钩子），
 // 行高固定、只画看得见的一段（@tanstack/react-virtual，同 panels/kit/DataTable.tsx），条目上万也不卡。
 // 通用的 DataTable 绑着面板的设置与列配置，这里没有面板，所以只借皮肤，不借组件。
 // 语义是 ARIA grid：焦点停在表上，aria-activedescendant 指着选中的行；↑↓ Home End 移动。
@@ -64,9 +64,9 @@ export function TranslationTable({
   }
 
   return (
-    <div className="kc-dt kc-tr-table">
+    <div className="k-grid kc-dt kc-tr-table">
       <div
-        className="kc-dt-grid"
+        className="k-grid-body kc-dt-grid"
         tabIndex={0}
         role="grid"
         aria-label={t`翻译条目：上下键挑一条`}
@@ -74,16 +74,21 @@ export function TranslationTable({
         aria-activedescendant={at >= 0 ? `${prefix}-${at}` : undefined}
         onKeyDown={onKeyDown}
       >
-        <div ref={scroller} className="kc-dt-scroll">
-          <div className="kc-dt-inner">
-            <div role="row" aria-rowindex={1} className="kc-dt-head" style={{ gridTemplateColumns: TEMPLATE }}>
+        <div ref={scroller} className="k-grid-scroll kc-dt-scroll">
+          <div className="k-grid-inner kc-dt-inner">
+            <div
+              role="row"
+              aria-rowindex={1}
+              className="k-grid-head kc-dt-head"
+              style={{ gridTemplateColumns: TEMPLATE }}
+            >
               {[t`id`, t`源文`, t`译文`, t`来源`].map((title, index) => (
-                <div key={index} role="columnheader" className="kc-dt-col">
+                <div key={index} role="columnheader" className="k-grid-col kc-dt-col">
                   <span className="kc-tr-head">{title}</span>
                 </div>
               ))}
             </div>
-            <div className="kc-dt-rows" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
+            <div className="k-grid-rows kc-dt-rows" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
               {virtualizer.getVirtualItems().map((item) => {
                 const row = rows[item.index]
                 const isSelected = row.id === selected
@@ -95,22 +100,22 @@ export function TranslationTable({
                     aria-rowindex={item.index + 2}
                     aria-selected={isSelected}
                     data-row={row.id}
-                    className={`kc-dt-row${isSelected ? ' is-selected is-cursor' : ''}${row.problem ? ' has-problem' : ''}`}
+                    className={`k-grid-row is-interactive kc-dt-row${isSelected ? ' is-selected is-cursor' : ''}${row.problem ? ' has-problem' : ''}`}
                     style={{ top: item.start, height: ROW_HEIGHT, gridTemplateColumns: TEMPLATE }}
                     onClick={() => onSelect(row.id)}
                   >
-                    <div role="gridcell" className="kc-dt-cell is-muted" title={row.id}>
+                    <div role="gridcell" className="k-grid-cell kc-dt-cell is-muted" title={row.id}>
                       {idLabel(row.id)}
                     </div>
-                    <div role="gridcell" className="kc-dt-cell" title={row.source ?? undefined}>
+                    <div role="gridcell" className="k-grid-cell kc-dt-cell" title={row.source ?? undefined}>
                       {row.source ?? ''}
                     </div>
-                    <div role="gridcell" className="kc-dt-cell" title={row.current}>
+                    <div role="gridcell" className="k-grid-cell kc-dt-cell" title={row.current}>
                       {row.current}
                     </div>
                     <div
                       role="gridcell"
-                      className={`kc-dt-cell kc-tr-origin${row.origin === 'user' ? ' is-user' : ''}`}
+                      className={`k-grid-cell kc-dt-cell kc-tr-origin${row.origin === 'user' ? ' is-user' : ''}`}
                       data-origin={row.origin}
                     >
                       {originLabel(row)}

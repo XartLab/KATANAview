@@ -78,7 +78,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
   - **产出：** 门禁全过，每个功能有正面证明。
   - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
-  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。
+  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。组件库（`packages/ui`、`src/ui/`、展示页）的改动例外：门禁过了就合，不要独立审（2026-11-14 用户定，见 [decisions.md](docs/decisions.md)）。
 - **尽责（Diligence）。**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
@@ -93,7 +93,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
 
 - `pnpm test`：格式与代码检查（`vp check`：Oxfmt + Oxlint，有一条提示就不过）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
-  文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、全部单测。结构检查失败是真的设计违规，不是格式小事。
+  文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、浏览器测试写法检查（固定等待、一次性读、按位置定位，旧账只许减，见 [设置](docs/contributing/setup.md)）、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
 - `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板测试）。面板与整个应用的浏览器测试默认跑在打包产物上（先打包一次、源码没变就跳过，再 `vp preview` 给页面）；

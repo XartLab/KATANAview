@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
 
-// 训练场 demo 的入口（#395）：整个应用里「菜单 › 学习 › 训练场」打开独立的静态页，页内能开始一轮，「返回工作台」回到原来的工作区。
+// 训练场 demo 的入口（#395）：整个应用里「菜单 › 帮助 › 训练场」打开独立的静态页，页内能开始一轮，「返回工作台」回到原来的工作区。
 // 走的是完整界面（playwright.config.ts 的第三个 webServer），不是面板测试台；没有截图，只断言用户看到的。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
@@ -23,7 +23,7 @@ test('training-entry', async ({ page }) => {
   const workspaceHash = new URL(page.url()).hash
 
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '学习' }).click()
+  await page.getByRole('menuitem', { name: '帮助' }).click()
   await page.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' }).click()
 
   await expect(page).toHaveURL(/\/training\/quickread\.html$/)

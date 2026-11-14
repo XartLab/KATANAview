@@ -332,3 +332,23 @@ test('go-to-date：窄面板区间收成下拉，「转到」始终看得见、�
   await expect.poll(() => timeframe(page)).toMatchObject({ value: 'W' })
   await expect(select).toHaveText(/^5Y/)
 })
+
+test('go-to-date：窄面板下拉选一个新区间只应用一次（鼠标选中后的 click 不再补报一次）', async ({ page }) => {
+  await openChart(page, { timeframe: 'D' }, 320)
+  const select = page.getByRole('group', { name: '区间' }).getByRole('combobox', { name: '区间' })
+  await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const original = chart.setVisibleLogicalRange.bind(chart)
+    ;(window as unknown as { rangeCalls: number }).rangeCalls = 0
+    chart.setVisibleLogicalRange = (range) => {
+      ;(window as unknown as { rangeCalls: number }).rangeCalls++
+      return original(range)
+    }
+  })
+  await select.click()
+  await page.getByRole('option', { name: /^YTD/ }).click()
+  await expect.poll(async () => (await visible(page))?.from, { timeout: 15_000 }).toBe(Date.UTC(2026, 0, 1))
+  // browser-practice-allow fixed-wait: 证明跳转之后 500 ms 内没有再发第二次 setVisibleRange（负向断言），没有「没发生」的状态可等
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => (window as unknown as { rangeCalls: number }).rangeCalls)).toBe(1)
+})

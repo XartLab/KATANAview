@@ -344,6 +344,10 @@ msgstr "色板（Heat Map color）"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/heatmap/spec.tsx
+msgid "设置…"
+msgstr "设置…"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个数据源不提供订单簿"
 msgstr "这个数据源不提供订单簿"

@@ -155,7 +155,7 @@ describe('运行中心', () => {
     expect(html).toContain('没有引擎的数据')
     expect(html).toContain('katana.py engine')
     expect(html).not.toContain('kc-run-plan')
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>停止引擎/)
+    expect(html).toMatch(/<button[^>]*\sdisabled(?=[\s=>])[^>]*>停止引擎/)
   })
 
   it('引擎桥连不上：写「引擎没在运行」、给「重试」，原始报错只在折起的「详情」里，不进灯旁的说明', () => {
@@ -185,7 +185,7 @@ describe('运行中心', () => {
     expect(html).toContain('70721.2')
     expect(html).toContain('2721.2')
     expect(html).toContain('止损')
-    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>停止引擎/)
+    expect(html).not.toMatch(/<button[^>]*\sdisabled(?=[\s=>])[^>]*>停止引擎/)
     const rows = planRows(SNAPSHOT)
     expect(rows[0]).toMatchObject({ locked: '2721.2', working: 1 })
     expect(rows[0]!.stopOrder?.clientOrderId).toBe('O-2')
@@ -246,10 +246,12 @@ describe('运行中心', () => {
       '核对仓位',
     ])
     const html = render(connected(snapshot))
-    for (const head of ['时间', '动作', '来源', '原因']) expect(html).toContain(`<th>${head}</th>`)
-    expect(html).toMatch(/<td>停止<\/td><td>面板<\/td><td class="kc-run-reason-cell">核对仓位<\/td>/)
-    expect(html).toMatch(/<td>解除停止<\/td><td>命令行<\/td><td class="kc-run-reason-cell">核对完成<\/td>/)
-    expect(html).toContain('<td>something_new</td>')
+    for (const head of ['时间', '动作', '来源', '原因'])
+      expect(html).toContain(`<span class="k-grid-head-text">${head}</span>`)
+    const cells = (needle: string) => html.match(new RegExp(`role="cell"[^>]*>${needle}</div>`, 'g'))?.length ?? 0
+    expect(html).toMatch(/>停止<\/div><div[^>]*>面板<\/div><div[^>]*>核对仓位<\/div>/)
+    expect(html).toMatch(/>解除停止<\/div><div[^>]*>命令行<\/div><div[^>]*>核对完成<\/div>/)
+    expect(cells('something_new')).toBe(1)
     expect(html).not.toContain('引擎未提供')
   })
 

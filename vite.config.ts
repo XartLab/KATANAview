@@ -1,12 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { lingui } from '@lingui/vite-plugin'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
+import { tokensSyncPlugin } from './scripts/tokens-sync-plugin.ts'
+import { uiGalleryPlugin } from './scripts/ui-gallery-plugin.ts'
 
-const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
+const TEST_FILES = [
+  'src/**/*.test.ts',
+  'src/**/*.test.tsx',
+  'packages/*/src/**/*.test.ts',
+  // 组件框架包的件用 react-dom/server 渲染成字符串测结构。
+  'packages/ui/src/**/*.test.tsx',
+  // 设计系统包的生成器（packages/ui/scripts、packages/ui/ds）。
+  'packages/ui/scripts/**/*.test.ts',
+  'packages/ui/ds/**/*.test.ts',
+  'packages/ui/ds/**/*.test.tsx',
+  'scripts/**/*.test.ts',
+]
 const ISOLATED = [
   ...[
     'packages/service',
@@ -25,6 +39,10 @@ const ISOLATED = [
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
 ]
+// 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
+// 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
+// 所以单开一个 project，排在最后一组（sequence.groupOrder），等其余测试跑完再单独跑。
+const PERF = ['packages/service/src/warehouse/read-perf.test.ts']
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -32,9 +50,20 @@ export default defineConfig({
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   // 开发服务器把独立起的本机服务（pnpm dev:service）的地址与 token 交给同源页面（决策记录 0020）；正式构建里没有。
+  // design/tokens.json 改了就重新生成 tokens.css 并热更新（scripts/tokens-sync-plugin.ts），调样式不用重启。
   // 国际化（#382）：lingui 插件在导入时编译 PO 目录，并用原生的宏转换展开 t / <Trans>（不经 Babel）。
   // 两个 Worker 是单独打的包，插件要另给一份（不给会在 Worker 引到文案时报 .po 解析失败）。
-  plugins: [react(), lingui({ macroTransform: true }), messageClassesPlugin(), serviceHandoffPlugin()],
+  plugins: [
+    react(),
+    // @katanaview/ui 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
+    tailwindcss(),
+    lingui({ macroTransform: true }),
+    messageClassesPlugin(),
+    serviceHandoffPlugin(),
+    tokensSyncPlugin(),
+    // @katanaview/ui 的展示页，开发服务器的 /ui-gallery.html；正式构建里没有。
+    uiGalleryPlugin(),
+  ],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
   // zod 不预构建：应用（A2UI 目录）用 zod 3、market/service 用 zod 4，预构建按裸名 `zod` 只留一份，会把两边混成一个版本
@@ -42,14 +71,17 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
+    setupFiles: ['src/i18n/test-locale.ts'],
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
       {
         extends: true,
-        test: { name: 'shared', isolate: false, include: TEST_FILES, exclude: ISOLATED },
+        test: { name: 'shared', isolate: false, include: TEST_FILES, exclude: [...ISOLATED, ...PERF] },
       },
-      { extends: true, test: { name: 'isolated', include: ISOLATED } },
+      { extends: true, test: { name: 'isolated', include: ISOLATED, exclude: ['**/node_modules/**', ...PERF] } },
+      { extends: true, test: { name: 'perf', include: PERF, sequence: { groupOrder: 1 } } },
     ],
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
@@ -67,7 +99,13 @@ export default defineConfig({
     printWidth: 120,
     ignorePatterns: [
       '**/*.md',
-      'src/styles/tokens.css',
+      'packages/ui/src/tokens/tokens.css',
+      // design/tokens.json 的原样副本（sync-tokens 写），格式化会让它与源不一致
+      'packages/ui/src/tokens/tokens.json',
+      // 设计系统包由 ds-build.mjs 生成，格式归生成器管。
+      'packages/ui/design-system/**',
+      // shadcn 注册表清单由 registry-json.mjs 生成。
+      'packages/ui/registry.json',
       'design/**',
       'public/training/**',
       '.changes/**',
@@ -108,6 +146,12 @@ export default defineConfig({
           'e2e/**',
           'packages/*/e2e/**',
           'packages/*/bench/**',
+          // 组件框架的展示页是开发者看的演示，文案是演示数据（#1838）。
+          'packages/ui/gallery/**',
+          // 设计系统包的预览（ds/render.tsx，读文档站的页数据）同理，是给设计稿看的演示文案。
+          'packages/ui/ds/**',
+          // 设计稿覆盖表的汇总逻辑（docs/coverage-core.ts，#1870）：文档站与脚本共用，字面量是给开发者看的归属与状态名。
+          'packages/ui/docs/**',
           '*.config.ts',
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。

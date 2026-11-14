@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
+import { stable } from './settle'
 import { startServiceFor, type TestService } from './service-feed-support'
 import { FIXED_TIME } from './support'
 
@@ -54,15 +55,8 @@ const pillColor = (page: Page) =>
     .locator('.k-led')
     .evaluate((el) => getComputedStyle(el).backgroundColor)
 /** 一个状态灯的颜色：灯是渐变的，读到连续两次一样才算走完。 */
-async function settledPillColor(page: Page): Promise<string> {
-  let last = await pillColor(page)
-  for (let i = 0; i < 40; i++) {
-    await page.waitForTimeout(100)
-    const next = await pillColor(page)
-    if (next === last) return next
-    last = next
-  }
-  return last
+function settledPillColor(page: Page): Promise<string> {
+  return stable(page, () => pillColor(page), { same: 1, every: 6, limit: 40 })
 }
 const colorOf = (page: Page, variable: string) =>
   page.evaluate((name) => {

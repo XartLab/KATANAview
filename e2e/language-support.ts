@@ -33,10 +33,10 @@ const SETTINGS_PAGE_EN = { 外观: 'Appearance', 翻译: 'Translation' } as cons
 /** 主菜单 › 设置 › 页，返回设置窗口（已等它出现）。页名取中文（SETTINGS_PAGE_EN 里有英文），三种语言都能点。 */
 export async function openSettingsPage(page: Page, pageZh: keyof typeof SETTINGS_PAGE_EN): Promise<Locator> {
   await page.getByRole('button', { name: await namesOf('打开菜单', 'Open menu') }).click()
-  await page.getByRole('menuitem', { name: await namesOf('设置', 'Settings') }).click()
-  await page.getByRole('menuitem', { name: await namesOf(pageZh, SETTINGS_PAGE_EN[pageZh]) }).click()
+  await page.getByRole('menuitem', { name: await namesOf('设置…', 'Settings…') }).click()
   const dialog = await settingsDialog(page)
   await dialog.waitFor({ state: 'visible' })
+  await dialog.getByRole('button', { name: await namesOf(pageZh, SETTINGS_PAGE_EN[pageZh]) }).click()
   return dialog
 }
 

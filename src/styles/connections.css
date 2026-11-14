@@ -653,11 +653,11 @@
 }
 
 /* ── 顶栏的本机服务弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
-.kc-service-status[data-popup-open] {
+.kc-service-status[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.07);
   color: var(--ink-100);
 }
-.kc-service-pop {
+.k-pop.kc-service-pop {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -889,7 +889,7 @@
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
-.kc-custom-config {
+.k-in.kc-custom-config {
   min-height: 180px;
   font-family: var(--font-mono);
   resize: vertical;

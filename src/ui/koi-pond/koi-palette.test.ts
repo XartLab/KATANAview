@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { paletteFrom, parseColor, type PondTokens } from './koi-palette'
 
-const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../../../packages/ui/src/tokens/tokens.css', import.meta.url), 'utf8')
 
 /** 从生成的 tokens.css 里取某个主题的变量：Console 在 `:root`，Graphite 在 `:root[data-theme='graphite']`。 */
 function themeVars(selector: string) {

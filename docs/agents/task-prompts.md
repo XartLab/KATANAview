@@ -101,6 +101,7 @@
 - 用户文档（docs/user/，中文）、对齐表（只改行、不提交 `pnpm parity:fix` 算出的统计，改完跑 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
 - 一次提交一件事；`feat:` / `fix:` / `test:` / `docs:` / `refactor:` 前缀 + 中文主题，主题和正文之间空一行；带 AI 署名行。
 - 推送不许 force push；PR 正文中文，写做了什么、取舍、测了什么、没测什么；做完整单写 `Closes #<N>`，只做一部分写 `Refs #<N>`。
+- PR 正文、issue 评论这类要 `-F body=@文件` 传的文本，写到自己工作副本的草稿目录（AGENTS.md「开工前」第 1 条那个目录，下面记作 `<草稿目录>`）下，文件名带 PR 或票号（如 `<草稿目录>/pr-1873-body.md`），不用 `/tmp` 下的通用文件名（多个 worker 同时写会互相覆盖）；PATCH 之后读回来，核对 `Closes #N` 是这张票。（2026-11-14 #1873 正文被 #1881 的覆盖，合并时会关错 issue。）
 - 不合并、不碰 main、不动别的工作副本。
 
 ## 遇到问题

@@ -62,7 +62,7 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
                   className="kc-tm-main"
                   onClick={() => controller.setDisplayZone(row.zone)}
                 >
-                  <span className="k-pop-check kc-tm-check" aria-hidden>
+                  <span className="kc-tm-check" aria-hidden>
                     {current ? '✓' : ''}
                   </span>
                   <b>{row.name}</b>

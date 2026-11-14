@@ -14,7 +14,7 @@ import { PERIODS } from './all-prices-model'
 
 // 所有价格：目录里的「所有价格」（ATAS All Prices，2026-10-08 读自 help.atas.net 与 atas.net/blog/all-prices-module）。
 // 照 ATAS：六列（价格、成交量、笔数、Bid、Ask、Delta）、时段（当前与上一个日、周、月，自定义起止）、Price Scale（我们叫价位合并，
-// 跟市场深度、热力图用同一个档位下拉）、点列头排序、三种高亮、右键菜单（导出 CSV、重置、复制面板、换品种、设置）。
+// 跟市场深度、热力图用同一个档位下拉）、点列头排序、三种高亮、右键菜单（导出 CSV、设置；重置、克隆面板、换品种在 ⋮ 与工具条，#1839）。
 // 外观设置是表格面板共用的那一套（kit/table-appearance.ts，#34 决定 2）。OpenMarket 没有这个面板，表格的样子照我们的磁带。
 
 const fields: FieldSpec[] = [
@@ -182,7 +182,7 @@ const tools: ToolSpec[] = [
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 

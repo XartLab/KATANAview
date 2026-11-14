@@ -95,6 +95,10 @@ msgstr "Stock heatmap"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/external-widget/spec.tsx
+msgid "设置…"
+msgstr "Settings…"
+
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 msgid "连不上 TradingView"
 msgstr "Can't reach TradingView"

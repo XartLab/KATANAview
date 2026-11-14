@@ -20,7 +20,7 @@
 ls:
   # ---- 全仓默认 ----
   .dir: kebab-case | regex:^\.[a-z0-9]+(-[a-z0-9]+)*$ | regex:^ISSUE_TEMPLATE$
-  .md: kebab-case | regex:^(README|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT|GLOSSARY|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
+  .md: kebab-case | regex:^(README|zh-CN|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT|GLOSSARY|THIRD_PARTY_NOTICES|SKILL|pull_request_template)$
   .*.md: kebab-case | regex:^README$
   .yml: kebab-case
   .*.yml: kebab-case
@@ -121,6 +121,8 @@ ignore:
   - '**/node_modules'
   - .git
   - design
+  # 设计系统包（packages/ui/design-system，ds-build.mjs 生成）：components/<Comp>/ 的文件夹名是组件名，格式由 design-pipeline 定（大驼峰）。
+  - packages/ui/design-system/components/*
   - .scratchpad
   # 本机 Agent 的 git worktree（.gitignore 已排除），里面是整份仓库副本
   - .claude/worktrees

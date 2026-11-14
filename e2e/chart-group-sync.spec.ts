@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
+import { stable, waitFrames } from './settle'
 
 // 联动组内同步十字线与时间（#195）：测试台里并排两张图（harness 是第一张、harness2 是第二张），第一张 1 分钟、第二张 5 分钟，
 // 同组、同品种，时间固定在 03:00 UTC（今天的柱从 0 点起，每分钟一根，没有空档）。断言的都是用户看得到的：
@@ -67,7 +68,7 @@ async function hover(page: Page, id: string, back = 20, drawn = true) {
   )
   await page.mouse.move(at.x, at.y)
   if (drawn) await expect.poll(async () => (await ink(page, id)).total).toBeGreaterThan(0)
-  else await page.waitForTimeout(300)
+  else await waitFrames(page, 18)
   await settle(page)
   return at
 }
@@ -82,7 +83,7 @@ async function leave(page: Page) {
 /** 改工作区的同步开关。开关经 React 的 effect 才落到各张图上（负载高时要好几帧），等它落定再往下做。 */
 async function setSync(page: Page, patch: { crosshair?: boolean; time?: boolean }) {
   await page.evaluate((patch) => window.panelHarness.setSync(patch), patch)
-  await page.waitForTimeout(300)
+  await waitFrames(page, 12)
   await settle(page)
 }
 
@@ -186,9 +187,9 @@ async function gesture(page: Page, id: string, wheel: { deltaX?: number; deltaY?
   await page.mouse.move(box.x, box.y)
   for (let k = 0; k < times; k++) {
     await page.mouse.wheel(wheel.deltaX ?? 0, wheel.deltaY ?? 0)
-    await page.waitForTimeout(100)
+    await waitFrames(page, 6)
   }
-  await page.waitForTimeout(900)
+  await stable(page, () => Promise.all([edges(page, A), edges(page, B)]))
   await settle(page)
 }
 
@@ -248,7 +249,7 @@ test.describe('十字线', () => {
     })
     await expect.poll(async () => Math.abs((await priceY(page, B, await read())) - before)).toBeGreaterThan(8)
     // 价格轴停下以后，第二张的横线在第一张鼠标那一格现在的价格上，原来的位置没有线了。
-    await page.waitForTimeout(1200)
+    await stable(page, async () => priceY(page, B, await read()))
     await settle(page)
     const now = await priceY(page, B, await read())
     expect(Math.abs(now - before)).toBeGreaterThan(8)
@@ -346,7 +347,7 @@ test.describe('时间', () => {
     await expect
       .poll(() => page.evaluate(() => window.panelHarness.chart('harness')!.panes()[0].right))
       .toBeGreaterThan(beforeA)
-    await page.waitForTimeout(300)
+    await waitFrames(page, 12)
     await settle(page)
     expect(await edges(page, B)).toEqual(before)
   })
@@ -375,6 +376,7 @@ test.describe('时间', () => {
     expect(Math.abs(a2.to - b2.to)).toBeLessThan(2000)
 
     // 不互相拨偏：再等一会儿，两张都不动。
+    // browser-practice-allow fixed-wait: 证明两张图各自动过之后再过 800 ms 都不再被对方拨动（负向断言：互相同步的回声是异步消息），没有「没发生」的状态可等
     await page.waitForTimeout(800)
     expect(await edges(page, A)).toEqual(a2)
     expect(await edges(page, B)).toEqual(b2)
@@ -389,6 +391,7 @@ test.describe('时间', () => {
     expect(a.to - a.from).toBeLessThan(10 * MIN)
     expect(b.to - b.from).toBeGreaterThan(15 * MIN)
     // 第二张没跟上的那一部分不会再发回去把第一张拉开。
+    // browser-practice-allow fixed-wait: 证明第二张没跟上的那一部分不会再发回去把第一张拉开（负向断言：回声是异步消息），没有「没发生」的状态可等
     await page.waitForTimeout(800)
     expect(await edges(page, A)).toEqual(a)
   })
@@ -419,10 +422,10 @@ test.describe('时间', () => {
     await page.mouse.down()
     for (let k = 1; k <= 12; k++) {
       await page.mouse.move(box.x + k * 14, box.y)
-      await page.waitForTimeout(16)
+      await waitFrames(page, 1)
     }
     await page.mouse.up()
-    await page.waitForTimeout(1800)
+    await stable(page, () => Promise.all([edges(page, A), edges(page, B)]))
     await settle(page)
     const a = await edges(page, A)
     const b = await edges(page, B)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { FIXED_TIME, openPanel, setTime } from './support'
+import { waitFrames } from './settle'
 
 // 画布面板的读屏名字与摘要（#474，来自 #470 的 P-06）：图表、市场深度、热力图、磁带画在画布上，读屏原本一片空白。
 // 现在画布对读屏隐藏，外层容器有短名字（品种 + 面板）和一段视觉隐藏的摘要（accessible description），里面有现价；
@@ -132,7 +133,7 @@ test.describe('节流', () => {
       const stop = Date.now() + seconds * 1000 - 300
       for (let at = FIXED_TIME; Date.now() < stop; at += 400) {
         await setTime(page, at)
-        await page.waitForTimeout(100)
+        await waitFrames(page, 6)
       }
       const { count, texts } = await watching
       // 行情真的在变：摘要至少写了一次。

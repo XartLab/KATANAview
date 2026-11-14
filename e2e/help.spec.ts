@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
 
-// 帮助面板（#1462）：用户文档随应用打包，菜单 › 学习 › 快速上手 / 菜单 › 帮助 › 帮助文档在应用里打开它，不再是指向私有仓库的外链。
+// 帮助面板（#1462）：用户文档随应用打包，菜单 › 帮助 › 快速上手 / 帮助文档在应用里打开它，不再是指向私有仓库的外链。
 // 走的是完整界面（playwright.config.ts 的第三个 webServer）；只断言用户看到的与网络上发生的，没有截图。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
@@ -13,7 +13,7 @@ const docCount = readdirSync(new URL('../docs/user/', import.meta.url)).filter((
 const helpPanel = (page: Page) => page.getByRole('region', { name: /^帮助（窗格/ })
 const scroller = (page: Page) => helpPanel(page).locator('.kc-help-doc')
 
-async function openFromMenu(page: Page, group: '学习' | '帮助', item: string) {
+async function openFromMenu(page: Page, group: '帮助', item: string) {
   await page.getByRole('button', { name: '打开菜单' }).click()
   await page.getByRole('menuitem', { name: group }).click()
   await page.getByRole('menu', { name: group }).getByRole('menuitem', { name: item }).click()
@@ -34,8 +34,8 @@ test('quick-start: 点「快速上手」在应用里打开帮助、显示上手�
   const pagesBefore = context.pages().length
 
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '学习' }).click()
-  const entry = page.getByRole('menu', { name: '学习' }).getByRole('menuitem', { name: '快速上手' })
+  await page.getByRole('menuitem', { name: '帮助' }).click()
+  const entry = page.getByRole('menu', { name: '帮助' }).getByRole('menuitem', { name: '快速上手' })
   // 不是外链：没有 href，行尾没有 ↗。
   await expect(entry).not.toHaveAttribute('href', /.+/)
   await entry.click()
@@ -62,7 +62,7 @@ test('help-docs: 「帮助文档」打开目录，列出全部用户文档，点
 })
 
 test('reuse: 再点一次不开第二个帮助面板，换到新的那篇', async ({ page }) => {
-  await openFromMenu(page, '学习', '快速上手')
+  await openFromMenu(page, '帮助', '快速上手')
   await expect(helpPanel(page).getByRole('heading', { level: 1, name: '上手' })).toBeVisible()
   await openFromMenu(page, '帮助', '帮助文档')
   await expect(helpPanel(page).locator('.kc-help-directory')).toBeVisible()
@@ -75,13 +75,13 @@ test('links: 文档里指到别的文档的链接在面板里跳，带锚点的�
   page,
   context,
 }) => {
-  await openFromMenu(page, '学习', '快速上手')
+  await openFromMenu(page, '帮助', '快速上手')
   const doc = helpPanel(page)
   await expect(doc.getByRole('heading', { level: 1, name: '上手' })).toBeVisible()
 
   // 外链：https、新标签页，不是在面板里跳。
   const releases = doc.getByRole('link', { name: 'GitHub Releases' })
-  await expect(releases).toHaveAttribute('href', 'https://github.com/XartLab/KatanaConsole/releases')
+  await expect(releases).toHaveAttribute('href', 'https://github.com/XartLab/KATANAview/releases')
   await expect(releases).toHaveAttribute('target', '_blank')
 
   // 到别的文档：点「Agent 权限」跳过去，停在那篇的开头。
@@ -118,13 +118,13 @@ test('unbundled-links: 指到开发者文档的相对链接不留死链，只留
 })
 
 test('reveal: 滚走以后再点菜单「快速上手」，回到那一篇的开头；带锚点的地址回到那一节', async ({ page }) => {
-  await openFromMenu(page, '学习', '快速上手')
+  await openFromMenu(page, '帮助', '快速上手')
   await expect(helpPanel(page).getByRole('heading', { level: 1, name: '上手' })).toBeVisible()
   await scroller(page).evaluate((node) => {
     node.scrollTop = node.scrollHeight
   })
   await expect.poll(() => scroller(page).evaluate((node) => node.scrollTop)).toBeGreaterThan(500)
-  await openFromMenu(page, '学习', '快速上手')
+  await openFromMenu(page, '帮助', '快速上手')
   await expect.poll(() => scroller(page).evaluate((node) => node.scrollTop)).toBe(0)
   await expect(page.getByRole('tab', { name: /^帮助/ })).toHaveCount(1)
 })

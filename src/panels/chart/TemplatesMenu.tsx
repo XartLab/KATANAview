@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/DrawingStylePopovers.tsx 的 TemplatesMenu（编辑条那一种）改写，取自 28b5ede（2026-10-22）。
 // 照抄：「保存绘图模板…」（只有选中一个绘图时）、「恢复默认模板」（出厂样式并清掉存下的默认）、再列这种工具的模板，点一个就套上。
 // 改动：存储走个人偏好；删除放在「删除模板」子菜单里（OpenTrader 是悬停出叉，再弹确认框）；菜单用我们的 k-pop。
 // 设置窗脚注的那一种（OpenTrader 的 variant=dialog）：触发件是写着「模板」的按钮，菜单向上开；多一项「存为默认」（OpenTrader 每次改属性都自动记，这里也留一个手动的）。
 
-import { Menu } from '@base-ui/react/menu'
 import { useLingui } from '@lingui/react/macro'
+import { buttonClass } from '../../ui/Button'
 import { LayoutTemplate } from 'lucide-react'
 import type { DrawingTemplate } from '../kit/drawing-tools'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -54,17 +55,13 @@ export function TemplatesMenu({
     })
   }
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={dialog ? 'k-btn' : 'kc-rail-tool'} aria-label={t`模板`} title={t`模板`}>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger className={dialog ? buttonClass() : 'kc-rail-tool'} aria-label={t`模板`} title={t`模板`}>
         {dialog ? t`模板` : <LayoutTemplate />}
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side={dialog ? 'top' : 'bottom'} align="start" sideOffset={4}>
-          <Menu.Popup className="k-pop" aria-label={t`模板`}>
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side={dialog ? 'top' : 'bottom'} align="start" sideOffset={4} aria-label={t`模板`}>
+        <MenuEntries entries={entries} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

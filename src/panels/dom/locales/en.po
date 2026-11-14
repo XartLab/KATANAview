@@ -82,6 +82,14 @@ msgstr "Theme"
 msgid "买"
 msgstr "Buy"
 
+#: src/panels/dom/DomBody.tsx
+msgid "买 —"
+msgstr ""
+
+#: src/panels/dom/DomBody.tsx
+msgid "买 {pressure}%"
+msgstr ""
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
@@ -93,6 +101,10 @@ msgstr "Buy"
 #: src/panels/dom/spec.tsx
 msgid "买单"
 msgstr "Bids"
+
+#: src/panels/dom/spec.tsx
+msgid "买卖单深度"
+msgstr ""
 
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
@@ -131,6 +143,15 @@ msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and th
 msgid "最新成交"
 msgstr "Last trade"
 
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：买 {pressure}%，卖 {0}%"
+msgstr ""
+
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：没有数据"
+msgstr ""
+
 #: src/panels/dom/DomBody.tsx
 msgid "加载中"
 msgstr "Loading"
@@ -139,9 +160,27 @@ msgstr "Loading"
 msgid "单位"
 msgstr "Unit"
 
+#: src/panels/dom/spec.tsx
+msgid "单档"
+msgstr ""
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
+msgstr ""
+
 #: src/panels/dom/dom-summary.ts
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/dom/DomBody.tsx
+msgid "卖 —"
+msgstr ""
+
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "卖 {0}%"
+msgstr ""
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
@@ -175,7 +214,6 @@ msgstr "Stacking only"
 msgid "只看撤单"
 msgstr "Pulling only"
 
-#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "Re-center"
@@ -201,10 +239,6 @@ msgstr "Changes & trades"
 #: src/panels/dom/spec.tsx
 msgid "增减都算"
 msgstr "Stacking and pulling"
-
-#: src/panels/dom/DomBody.tsx
-msgid "复制面板"
-msgstr "Clone panel"
 
 #: src/panels/dom/DomTradeBar.tsx
 msgid "多"
@@ -247,6 +281,11 @@ msgstr "Close"
 #: src/panels/dom/DomTradeBar.tsx
 msgid "当前持仓"
 msgstr "Current position"
+
+#: src/panels/dom/DomBody.tsx
+msgctxt "tooltip"
+msgid "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
+msgstr ""
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -361,10 +400,6 @@ msgstr "No asks"
 msgid "没有能下单的账户"
 msgstr "No account that can place orders"
 
-#: src/panels/dom/DomBody.tsx
-msgid "清空主动买卖"
-msgstr "Clear buys/sells"
-
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -439,6 +474,10 @@ msgid "穿卖一"
 msgstr "Above Ask"
 
 #: src/panels/dom/spec.tsx
+msgid "累计"
+msgstr "Cumulative"
+
+#: src/panels/dom/spec.tsx
 msgid "美元"
 msgstr "USD"
 
@@ -461,8 +500,14 @@ msgid "设置"
 msgstr "Settings"
 
 #: src/panels/dom/DomBody.tsx
+#: src/panels/dom/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
+
+#. placeholder {0}: formatDistance(hover.percent)
+#: src/panels/dom/DomHoverReadout.tsx
+msgid "距中间价 {0}"
+msgstr ""
 
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"

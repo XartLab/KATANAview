@@ -75,6 +75,9 @@ export type BookLeaf = {
   weight: number | null
   closedPnl: Money[]
   fees: Money[]
+  /** 持仓上还在场上的止盈价、止损价（出场单的价）；没设、没有持仓、账户读不到保护单（手工、导入）是 null。 */
+  takeProfit: string | null
+  stopLoss: string | null
   strategy: string | null
   assetClass: string | null
 }
@@ -97,6 +100,33 @@ export function inflightByPair(orders: readonly Order[]): Map<string, { net: Dec
   return out
 }
 const pairKey = (accountId: string, instrument: string) => `${accountId}\u0000${instrument}`
+
+/**
+ * 持仓上的止盈价、止损价：这个账户这个品种、方向与持仓相反（多头卖、空头买）、还在场上的出场单（保护单、括号单的出场腿）。
+ * 止盈是限价单取价，止损是止损单取触发价；同一边有保护单和括号单时取保护单（用户后设的）。读不到出场单是 null，不猜。
+ */
+export function exitPricesOf(
+  orders: readonly Order[],
+  accountId: string,
+  instrument: string,
+  qty: string,
+): { takeProfit: string | null; stopLoss: string | null } {
+  const side = dec(qty).gt(0) ? 'sell' : 'buy'
+  const found: { takeProfit: string | null; stopLoss: string | null } = { takeProfit: null, stopLoss: null }
+  const rank = { takeProfit: -1, stopLoss: -1 }
+  for (const order of orders) {
+    if (order.accountId !== accountId || order.instrument !== instrument || order.side !== side) continue
+    if (!LIVE_STATES.includes(order.state)) continue
+    const exit = exitLegOf(order)
+    if (!exit) continue
+    const price = exit.leg === 'takeProfit' ? (order.price ?? order.stopPrice) : (order.stopPrice ?? order.price)
+    const score = exit.protection ? 1 : 0
+    if (price === null || score <= rank[exit.leg]) continue
+    rank[exit.leg] = score
+    found[exit.leg] = price
+  }
+  return found
+}
 
 export type BookInput = {
   positions: readonly PositionRow[]
@@ -197,6 +227,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       weight: null,
       closedPnl: position.realizedPnl,
       fees: position.fees,
+      ...exitPricesOf(input.liveOrders, position.accountId, position.instrument, position.qty),
     })
   }
   // 只有在途委托、还没有仓位的品种也要看得见：那是已接受的 Plan
@@ -216,6 +247,8 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       weight: null,
       closedPnl: [],
       fees: [],
+      takeProfit: null,
+      stopLoss: null,
     })
   }
 

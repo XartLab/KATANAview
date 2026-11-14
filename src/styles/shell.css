@@ -12,14 +12,7 @@
 .kc-topbar > * {
   margin-bottom: 4px;
 }
-/* 主菜单（#397）：外链行是真的 <a>，颜色取菜单的；版本信息块是灰字、不可点；工作区行右端的「在新窗口打开」只在悬停或键盘走到这一行时出现。 */
-.k-pop a.k-pop-item {
-  color: inherit;
-  text-decoration: none;
-}
-.k-pop a.k-pop-item[data-highlighted] {
-  color: var(--ink-100);
-}
+/* 主菜单（#397）：版本信息块是灰字、不可点；工作区行右端的「在新窗口打开」只在悬停或键盘走到这一行时出现（外链行的颜色在包的 theme/menu.css）。 */
 .kc-menu-info {
   display: flex;
   flex-direction: column;
@@ -159,7 +152,18 @@
 }
 .kc-settings-nav button[data-hit='true'] {
   color: var(--ink-100);
-  box-shadow: inset 2px 0 0 var(--signal-orange);
+}
+/* 搜索命中的页：右端一个小橙点（左边的 2px 橙条留给当前页，#1832） */
+.kc-app-settings .kc-settings-nav button[data-hit='true']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--signal-orange);
 }
 .kc-settings-page-head {
   flex: none;
@@ -274,39 +278,42 @@
 }
 .kc-menu-trigger {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
   height: 28px;
-  padding: 0 8px;
+  padding: 0;
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
+  color: var(--ink-100);
   line-height: 1;
+  /* 按下整体弹簧缩一下再回（#1839，motion.md 的 snappy；不跟 prefers-reduced-motion，AGENTS.md） */
   transition:
     background-color 0.12s,
-    color 0.12s;
+    transform var(--dur-snappy) var(--ease-snappy);
 }
 .kc-menu-trigger:hover,
-.kc-menu-trigger[data-popup-open] {
+.kc-menu-trigger[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.05);
-  color: var(--ink-100);
 }
+.kc-menu-trigger:active {
+  transform: scale(0.92);
+}
+/* K/ 标志：K 不动，斜杠平时偏灰，悬停或菜单开着时亮到 signal-orange（色变 120ms，gamefeel 里颜色过渡允许用时长）。 */
 .kc-menu-mark {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--signal-orange);
-  border-radius: 5px;
-  color: var(--signal-orange);
   font: var(--text-body) var(--font-display);
   font-weight: 700;
-  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.kc-menu-slash {
+  color: var(--ink-300);
+  transition: color 0.12s;
+}
+.kc-menu-trigger:hover .kc-menu-slash,
+.kc-menu-trigger[aria-expanded='true'] .kc-menu-slash {
+  color: var(--signal-orange);
 }
 .kc-menu-alert-dot {
   position: absolute;
@@ -437,15 +444,27 @@
     color 0.12s;
 }
 .kc-tab-add:hover,
-.kc-tab-add[data-popup-open] {
+.kc-tab-add[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
+}
+/* 「.」快捷菜单的定位锚（#726）：零宽，紧贴在「+」前面，只给弹层找位置，不聚焦、不读屏。 */
+.kc-quick-anchor {
+  flex: 0 0 0;
+  width: 0;
+  height: 28px;
+  outline: 0;
+}
+/* 「+ › 新面板」菜单头（#726）：本工作区的面板数。 */
+.kc-add-menu-head {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
 }
 /* 顶栏「布局」（#706）：按钮跟「新建」同一个样子；菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
 .kc-layout-trigger {
   margin-left: 2px;
 }
-.kc-layout-menu {
+.k-pop.kc-layout-menu {
   padding: 4px;
 }
 .kc-layout-row {
@@ -846,32 +865,44 @@
   width: 16px;
   height: 2px;
 }
-.kc-dock-preview {
-  position: absolute;
-  z-index: 5;
-  inset: 2px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--signal-orange);
-  background: color-mix(in srgb, var(--signal-orange) 14%, transparent);
+/* 拖面板标题重排布局（#1840，PaneDropOverlay）：ghost 跟指针，落点预览块是松手后面板会占的位置与大小。 */
+/* 拖动入口不让浏览器抢去当滚动 / 缩放手势，触屏上才拖得动。 */
+.kc-panel-header,
+.kc-widget-tab {
+  touch-action: none;
+}
+html.is-pane-dragging,
+html.is-pane-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+.kc-drag-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   pointer-events: none;
 }
-.kc-dock-preview span {
-  padding: var(--space-1) var(--space-2);
-  background: var(--bg-300);
-  font-size: var(--text-data-size);
+.kc-drop-preview {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid var(--signal-orange);
+  background: color-mix(in srgb, var(--signal-orange) 20%, transparent);
 }
-.kc-dock-left {
-  right: 50%;
-}
-.kc-dock-right {
-  left: 50%;
-}
-.kc-dock-top {
-  bottom: 50%;
-}
-.kc-dock-bottom {
-  top: 50%;
+.kc-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  max-width: 240px;
+  padding: var(--space-1) var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--line-200);
+  background: var(--bg-400);
+  box-shadow: var(--lift);
+  color: var(--ink-100);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 .kc-mobile-pane-tabs {
   display: flex;
@@ -1106,6 +1137,30 @@
   outline: 0;
   cursor: default;
 }
+/* 工作区管理的搜索框与收藏星（#726）：星的样子共用符号搜索的 kc-ss-fav（symbol.css），这里只改它的位置：贴在名字前面，不推到行尾。 */
+.kc-manager-search {
+  margin: 8px 12px 0;
+}
+.kc-manager-empty {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-manager-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-manager-star {
+  flex: 0 0 24px;
+  margin-left: 0;
+}
+.kc-manager-star svg {
+  width: 14px;
+  height: 14px;
+}
 .kc-manager-row.is-head {
   min-height: 26px;
   color: var(--ink-300);
@@ -1154,7 +1209,7 @@
 .kc-mine-tab:hover {
   color: var(--ink-100);
 }
-.kc-mine-tab[data-active] {
+.kc-mine-tab[data-state='active'] {
   color: var(--ink-100);
   border-bottom-color: var(--signal-orange);
 }
@@ -1249,106 +1304,6 @@
     flex-basis: 104px;
     width: 104px;
   }
-}
-
-/* 告警的弹出提示（AlertToasts）：右下角往上叠，跟弹出菜单同一层皮（k-pop 的底色、边、阴影），从下面轻升进来。 */
-.kc-toasts {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 60;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 8px;
-  width: min(340px, calc(100vw - 32px));
-  outline: 0;
-}
-/* 位置（设置 › 告警，#747）：在上面时从上往下叠，新的贴着顶；在左边时「全部关掉」也靠左。 */
-.kc-toasts[data-position^='top'] {
-  top: 16px;
-  bottom: auto;
-  flex-direction: column;
-}
-.kc-toasts[data-position$='left'] {
-  right: auto;
-  left: 16px;
-}
-.kc-toast {
-  padding: 12px 12px 12px 12px;
-  background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-left: 2px solid var(--signal-orange);
-  border-radius: var(--radius-overlay);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  color: var(--ink-200);
-  transition:
-    transform var(--dur-snappy) var(--ease-snappy),
-    opacity 120ms linear;
-}
-.kc-toast[data-starting-style],
-.kc-toast[data-ending-style] {
-  opacity: 0;
-  transform: translateY(8px);
-}
-/* 在上面时从上方落下、往上收。 */
-.kc-toasts[data-position^='top'] .kc-toast:is([data-starting-style], [data-ending-style]) {
-  transform: translateY(-8px);
-}
-.kc-toast-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.kc-toast-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  color: var(--signal-orange);
-}
-.kc-toast-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.kc-toast-title {
-  margin: 0;
-  color: var(--ink-100);
-  font: var(--text-body) var(--font-sans);
-  font-weight: 600;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.kc-toast-description {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 15px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.kc-toast-close {
-  flex: none;
-}
-.kc-toasts-clear {
-  align-self: flex-end;
-  padding: 4px 12px;
-  background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--radius-overlay);
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  cursor: pointer;
-}
-.kc-toasts[data-position$='left'] .kc-toasts-clear {
-  align-self: flex-start;
-}
-.kc-toasts-clear:hover {
-  color: var(--ink-100);
 }
 
 /* 建 / 改告警窗：一行一项，名字在左、控件在右（跟设置窗的行一样高）。 */

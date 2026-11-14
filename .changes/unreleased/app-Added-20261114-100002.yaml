@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Distance from mid-price on hover.** Hover a row in Market depth and a small readout under it shows how far that price level is from the mid-price (the average of best bid and best ask), as a signed percentage with two decimals. The row is lit up while you point at it, and the readout disappears when the pointer leaves or when one side of the book is empty."
+time: 2026-11-14T10:00:02Z

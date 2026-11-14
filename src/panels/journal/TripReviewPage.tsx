@@ -16,6 +16,7 @@ import {
 } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
+import { inputClass } from '../../ui/TextInput'
 import { DataTable } from '../kit/DataTable'
 import type { PanelContext } from '../kit/types'
 import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
@@ -137,7 +138,7 @@ export function TripReviewPage({
           {formatDateTimeOrDash(row.openTime)}
         </h3>
         <Button onClick={showOnChart}>
-          <Trans>在图上看</Trans>
+          <Trans>在图上打开</Trans>
         </Button>
       </header>
       {chartNote && (
@@ -197,7 +198,7 @@ export function TripReviewPage({
           </span>
           <textarea
             aria-label={t`复盘笔记`}
-            className="k-in kc-jr-textarea kc-jr-trip-note"
+            className={inputClass({ multiline: true, className: 'kc-jr-textarea kc-jr-trip-note' })}
             rows={6}
             value={draft}
             aria-invalid={note.over > 0}

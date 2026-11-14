@@ -77,7 +77,7 @@ const marked = (marks: number[]) =>
 test('市场深度：推成交后清空、恢复，恢复后的直方跟清空前一样；重置后恢复不回来；最新成交那一档有标记', async ({
   page,
 }) => {
-  await openPanel(page, { kind: 'dom', width: 1200, height: 600, settings: { flowDisplay: 'bar' } })
+  await openPanel(page, { kind: 'dom', width: 1200, height: 600, toolbar: true, settings: { flowDisplay: 'bar' } })
   const rows = page.locator('.kc-dom-rows')
   await expect(rows).toHaveAccessibleDescription(/买一 /, { timeout: 10_000 })
   const panel = page.locator('.kc-dom')
@@ -102,9 +102,8 @@ test('市场深度：推成交后清空、恢复，恢复后的直方跟清空�
     .toBe(true)
   expect(marked(before.marks)).toHaveLength(1)
 
-  // 右键菜单清空：直方没了，最新成交标记也没了。
-  await panel.click({ button: 'right', position: { x: 600, y: 300 } })
-  await page.getByRole('menuitem', { name: /^清空主动买卖/ }).click()
+  // 工具条的「清空成交」（#1841 把它从内容区右键挪到了工具条）：直方没了，最新成交标记也没了。
+  await page.getByRole('button', { name: '清空成交' }).click()
   await expect.poll(async () => (await shot(page)).flow).toBe(0)
   expect(marked((await shot(page)).marks)).toEqual([])
 
@@ -123,6 +122,7 @@ test('市场深度：推成交后清空、恢复，恢复后的直方跟清空�
   await expect.poll(async () => (await shot(page)).flow).toBe(0)
   await page.keyboard.press('r')
   // 给 Worker 一拍画的时间，再确认还是空的。
+  // browser-practice-allow fixed-wait: 证明按 r 之后画图 Worker 有时间画也仍是空的（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   expect((await shot(page)).flow).toBe(0)
 })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
+import { waitFrames } from './settle'
 
 // 回放里时刻的时区（#253）：回放控制条的读数与回放交易面板里的时刻，都照图表时间轴的时区设置（本地 / UTC）写，两边对得上。
 // 浏览器时区固定在东八区，本地与 UTC 差 8 小时：用户看到的两处文字必须是同一个时刻、同一个时区，并且等于手算的那个时区里的时刻
@@ -39,7 +40,7 @@ async function startAt(page: Page, timezone: 'local' | 'utc') {
   await expect
     .poll(
       async () => {
-        await page.waitForTimeout(150)
+        await waitFrames(page, 9)
         const next = JSON.stringify(await point())
         same = next === last ? same + 1 : 0
         last = next

@@ -137,7 +137,6 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
   await page.getByRole('button', { name: /^BTCUSDT OKX 永续/ }).click()
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: /^终端/ }).hover()
   await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await expect(ticket).toContainText('OKX 模拟盘')
@@ -221,6 +220,7 @@ test('经界面：绑定 OKX 模拟盘、限价单与撤单、市价开多带止
   await expect(row2.getByRole('img', { name: '能否下单：可以下单', exact: true })).toBeVisible({ timeout: 20_000 })
   await again.keyboard.press('Escape')
   await again.getByRole('tab', { name: /^订单/ }).click()
+  // browser-practice-allow fixed-wait: 证明切到订单页 3 秒内列表不变（负向断言，要覆盖账户通道的一轮同步），没有「没发生」的状态可等
   await again.waitForTimeout(3000)
   expect(await rowsOf(again.getByRole('region', { name: /^订单/ }))).toEqual(before)
   await again.getByRole('tab', { name: /^仓位/ }).click()

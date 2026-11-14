@@ -3,7 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { AliceRequest } from '../../connections/alice'
+import type { ChatRequest } from '../../connections/chat-backend'
 import { i18n } from '../../i18n/i18n'
 import type { KeyEventLike } from '../../hotkeys/match'
 import { RequestCard } from './RequestCard'
@@ -24,7 +24,7 @@ import {
 
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
-const question = (id: string, extra: Partial<AliceRequest> = {}): AliceRequest => ({
+const question = (id: string, extra: Partial<ChatRequest> = {}): ChatRequest => ({
   id,
   kind: 'question',
   title: `问题 ${id}`,
@@ -36,7 +36,7 @@ const question = (id: string, extra: Partial<AliceRequest> = {}): AliceRequest =
   createdAt: 0,
   ...extra,
 })
-const permission: AliceRequest = {
+const permission: ChatRequest = {
   id: 'p',
   kind: 'permission',
   title: '读取自选',
@@ -58,7 +58,7 @@ const key = (name: string, extra: Partial<KeyEventLike> = {}): KeyEventLike => (
 })
 
 /** 一张卡上按一串键：选中的状态自己记，回车产生的回答交给 onRespond，跟组件里一样。 */
-function press(request: AliceRequest, keys: readonly string[], target: KeyTarget, onRespond = vi.fn()) {
+function press(request: ChatRequest, keys: readonly string[], target: KeyTarget, onRespond = vi.fn()) {
   let selected: string | null = null
   const effects: (CardEffect | null)[] = []
   for (const name of keys) {
@@ -70,7 +70,7 @@ function press(request: AliceRequest, keys: readonly string[], target: KeyTarget
   return { selected, effects, onRespond }
 }
 
-const render = (requests: readonly AliceRequest[]) =>
+const render = (requests: readonly ChatRequest[]) =>
   renderToStaticMarkup(<RequestCard requests={requests} onRespond={async () => {}} />)
 
 describe('键位标', () => {
@@ -192,7 +192,7 @@ describe('计数', () => {
 
 describe('焦点：人在输入框里打字时卡不抢焦点', () => {
   /** 卡出现时的焦点决定 + 之后按的键：卡没拿到焦点，按键就到不了卡（键盘处理挂在卡上），所以 onRespond 不会被调用。 */
-  const typeAfterAppear = (request: AliceRequest, nothingFocused: boolean) => {
+  const typeAfterAppear = (request: ChatRequest, nothingFocused: boolean) => {
     const onRespond = vi.fn()
     if (takesFocus(request, nothingFocused)) press(request, ['a', 'Enter'], 'card', onRespond)
     return onRespond

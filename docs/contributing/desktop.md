@@ -28,7 +28,7 @@ pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「�
 - 允许的页面来源默认是 `http://localhost:5173` 与 `http://127.0.0.1:5173`；开发服务器不在 5173 时，起服务前设
   `KATANA_SERVICE_ORIGINS=http://localhost:5174`（逗号分隔），否则浏览器的请求会被拒，界面显示「连不上本机服务」。
 - 服务没起时界面显示「未连接本机服务」，其余功能照旧。
-- 默认只有模拟行情。`KATANA_OKX=live pnpm dev:service` 再装一个 OKX 数据源，连 OKX 官方的公开行情（现货 + 永续，不需要密钥）；
+- 服务自己的默认是只有模拟行情；`pnpm dev:all` 默认给它设 `KATANA_OKX=live`（这样连接窗里的 OKX 才有 `/connections` 可存，不然一保存就 404），只要模拟行情就 `KATANA_OKX= pnpm dev:all`。`KATANA_OKX=live pnpm dev:service` 单独起服务时再装一个 OKX 数据源，连 OKX 官方的公开行情（现货 + 永续，不需要密钥）；
   `KATANA_OKX=fake pnpm dev:service` 连本地的假 OKX（离线、数据是构造的，用来看整条链路）；别的值直接退出。桌面版（`child.ts`）固定只有 OKX。
 - 带 OKX 的开发入口（`live` 和 `fake`）有一个**内存里**的密钥保险箱，服务一停填的密钥就没了。离线看账户：`KATANA_OKX=fake pnpm dev:service`，在连接窗的「添加」里选 OKX、填假 OKX 认的那一组
   （`packages/service/src/dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`：Key `FAKEKEY-aaaa-bbbb-cccc-0123456789`、Secret `FAKESECRET0123456789ABCDEF01234567`、口令 `FakePass-Demo-9`），
@@ -38,7 +38,7 @@ pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「�
 
 CI 和云端沙箱连不上 okx.com，所以「真实行情」只能在本机看（#404 的验收）：
 
-1. `KATANA_OKX=live pnpm dev:all`（或 `pnpm desktop:dev`，桌面版的服务固定是 OKX），打开界面，顶栏应是「已连接本机服务」，连接里有 OKX。
+1. `pnpm dev:all`（默认给服务设 `KATANA_OKX=live`；或 `pnpm desktop:dev`，桌面版的服务固定是 OKX），打开界面，顶栏应是「已连接本机服务」，连接里有 OKX。
 2. 搜索 `BTC-USDT` 现货和 `BTCUSDT.P` 永续各开一个图表：K 线在动、逐笔在滚、盘口（DOM / 热力图）在更新，控制台和网络没有报错，截图留证。
 3. 盘口校验：盘口出不来，或状态一直是「盘口校验和不符，正在重订」，说明校验和的拼接规则（`exchanges/okx/book.ts` 开头，待核对）和 OKX 官方文档对不上，先对着官方文档改规则，不要放宽校验。
 4. 断线：拔网线或关 Wi-Fi 几秒再恢复，图表状态应先掉线再恢复，盘口重新出整本，K 线与逐笔没有缺口。

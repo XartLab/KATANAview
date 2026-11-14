@@ -1,6 +1,6 @@
 # 第三方许可与版权声明
 
-KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
+KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）；唯一的例外是组件库 [`packages/ui`](packages/ui)（`@katanaview/ui`），按 MIT 发布（见 [`packages/ui/LICENSE`](packages/ui/LICENSE)，用户 2026-11-14 定，#1876），它收录的第三方材料（shadcn/ui、Radix 等）见下，出处与全文另见 [`packages/ui/NOTICE`](packages/ui/NOTICE)。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
 
 下列许可证均为宽松许可证，可与 AGPL-3.0-only 组合使用；唯一例外是 `src/ui/koi-pond/vendor/`（见“收录的第三方代码”），其上游没有许可证文件。Apache-2.0、MIT、ISC、BSD 和 OFL 许可证均列于自由软件基金会的自由许可证清单。本文编制时未重新查阅 gnu.org 上的清单，故上述兼容性说明仅代表维护者的理解，不构成法律意见。
 
@@ -80,6 +80,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 本仓库没有其他收录的第三方源代码。仓库不包含 TradingView Charting Library 或其授权供应商包。TradingView、ATAS 和 OpenMarket 仅作为行为与布局参考；仓库规则要求阅读并测量这些产品，不复制其代码或素材。符合 AGPL-3.0 兼容许可证的开源项目代码可以移植；新增时须在本节列明来源与许可证。
 
+浏览器测试写法检查 [`scripts/check-browser-practice.mjs`](scripts/check-browser-practice.mjs) 的规则与检测代码照搬自 [XartLab/design-pipeline](https://github.com/XartLab/design-pipeline) 的 `skill/tools/browser-practice/lint.cjs`（MIT，提交 `688ff010`，2026-11-14 读），改写成 ESM；上游的规则思路取自 [currents-dev/playwright-best-practices-skill](https://github.com/currents-dev/playwright-best-practices-skill)（MIT，Copyright © 2026 Currents Software Inc.），design-pipeline 注明检测代码为其原创、未搬运上游文字。
+
 ## 参照的规范（不含其代码）
 
 - **数据接口标准 v1**（[决策记录 0044](docs/architecture/adr/0044-data-interface-standard-v1.md)，[`packages/market/src/wire/standard/`](packages/market/src/wire/standard)）参照 Databento 的 DBN 规范（[databento/dbn](https://github.com/databento/dbn)，Apache-2.0，Copyright Databento，提交 `a776930`，2026-11-06 读）：记录的字段名与含义、`rtype`、`flags`、`action`、`side`、统计类型、交易状态的枚举数值，以及定点刻度与「未定义」哨兵值（`FIXED_PRICE_SCALE`、`UNDEF_PRICE`、`UNDEF_TIMESTAMP`）。这些是接口规范里的事实，本仓库用 TypeScript 与 zod 重新写出，**没有复制 DBN 的代码**；偏离的地方记在决策记录 0044 的「偏离 DBN」一节。Apache-2.0 可与 AGPL-3.0 组合使用（编制时未重新查阅 gnu.org 的清单，是维护者的理解，不构成法律意见）。 扩展 schema `x-book-delta` 的字段与语义参照 NautilusTrader 的 `OrderBookDelta`（[nautechsystems/nautilus_trader](https://github.com/nautechsystems/nautilus_trader)，LGPL-3.0；只参照字段与语义，没有复制代码，这次没有重读其源码与文档，字段对照待核对）。
@@ -119,3 +121,13 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
 
 构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。
+
+## 组件框架 `@katanaview/ui`（#1838）
+
+这个包本身是 MIT（`packages/ui/LICENSE`，版权行待用户确认），所以下面每一项都只能是 MIT 兼容的许可证。`packages/ui/src/primitives/` 里的基础件（Accordion、Button、Checkbox、ContextMenu、Dialog、DropdownMenu、Input、Popover、Select、Slider、Switch、Tabs、ToggleGroup、Tooltip 与菜单的共用零件）以 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn）用 `shadcn add` 生成的代码为起点，拷进来以后按我们的 token 与 OpenMarket 实测样式重写；文件头保留 MIT 与出处，目录登记在 `scripts/check-license.mjs` 的 `VENDORED`。
+
+行为底座是 Radix UI 的原语（`radix-ui` 1.8.1，MIT，Copyright (c) 2022 WorkOS）。样式用 Tailwind CSS 4.3.5（MIT，Copyright (c) Tailwind Labs, Inc.），变体用 `class-variance-authority` 0.7.1（Apache-2.0）、类名合并用 `clsx` 2.1.1（MIT，Copyright (c) Luke Edwards）与 `tailwind-merge` 3.7.0（MIT，Copyright (c) Dany Castillo）。命令面板与可搜索下拉（Command、Combobox）用 `cmdk` 1.1.1（MIT，Copyright (c) 2022 Paco Coursey；#1870 加，钉死版本）。命令行工具 `shadcn` 4.22.2（MIT）只在添加组件时用，不进构建产物。
+
+2026-11-14 改 MIT 前核了一遍（#1876）：包里没有 GPL / AGPL 第三方代码；`src/lib/cn.ts` 的 `cn` 取自 shadcn/ui 的 lib/utils（MIT，出处在文件头）；rare-ui（MIT 加 Commons Clause 加署名）与 kobra.systems（商业）只参照交互与版式，没有搬代码，文件头都写着「实现为本仓库原创，未复制其代码」（#1860、#1861）。以后往这个包里搬任何第三方代码，许可证必须是 MIT 兼容的、非 copyleft 的、没有 Commons Clause 一类限制的。
+
+2026-11-14 收录 SmoothUI 的 ArcadePixel（#1909）：[`packages/ui/src/katana/arcade-pixel.tsx`](packages/ui/src/katana/arcade-pixel.tsx) 取自 [SmoothUI](https://github.com/educlopez/smoothui) 的 `arcade-pixel`（https://smoothui.dev/r/arcade-pixel.json ，MIT，Copyright (c) Eduardo Calvo，2026-11-14 读取）。改动：cn 换成本包的、去掉 "use client"、默认导出改具名、去掉 prefers-reduced-motion 分支（本项目不跟）、默认色改取本包 token；文件头写明出处与改动。依赖 `motion`（MIT）本包已有。

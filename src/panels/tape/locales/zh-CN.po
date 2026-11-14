@@ -181,10 +181,6 @@ msgstr "同一毫秒、同一方向、连续的几笔合成一笔，看出原来
 msgid "启用这条提醒"
 msgstr "启用这条提醒"
 
-#: src/panels/tape/TapeBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
-
 #: src/panels/tape/spec.tsx
 msgid "币"
 msgstr "币"
@@ -362,6 +358,7 @@ msgstr "自定义…"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/tape/spec.tsx
 #: src/panels/tape/TapeBody.tsx
 msgid "设置…"
 msgstr "设置…"

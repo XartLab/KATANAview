@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog } from '@base-ui/react/dialog'
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
-import { useFinalFocus } from './focus-return'
+import type { ReactNode } from 'react'
+import { closeAutoFocus, useFinalFocus, type FinalFocus } from './focus-return'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
+// 外壳是 @katanaview/ui 的 Dialog（Radix 底座，#1797）：宽 560、圆角 14、标题栏 50 高（照 OpenMarket 高级设置）、升起的入场都在包里；
+// 这里加的是 KATANA 自有的：标题前的状态 LED、标题后的 meta、关闭钮的名字、关闭后焦点回到打开它的控件。
 
 export function ConsoleDialog({
   open,
@@ -35,37 +45,36 @@ export function ConsoleDialog({
   width?: number
   height?: number
   className?: string
-  /** 关上以后焦点回到哪；不给就回到宿主记下的打开它的控件（FocusReturnContext），宿主没记时是 Base UI 的默认（没有触发器时落到页面上）。 */
-  finalFocus?: ComponentProps<typeof Dialog.Popup>['finalFocus']
+  /** 关上以后焦点回到哪；不给就回到宿主记下的打开它的控件（FocusReturnContext），宿主没记时是 Radix 的默认（回到打开前拿着焦点的元素）。 */
+  finalFocus?: FinalFocus
   children: ReactNode
 }) {
   const { t } = useLingui()
   const returnFocus = useFinalFocus()
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="k-dlg-backdrop" />
-        <Dialog.Popup
-          className={`k-dlg${className ? ` ${className}` : ''}`}
-          finalFocus={finalFocus ?? returnFocus}
-          style={{
-            ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}),
-            ...(height ? { height: `min(${height}px, calc(100dvh - 24px))` } : {}),
-          }}
-        >
-          <header className="k-dlg-head">
-            {!plain && <Led state={led} label={led === 'off' ? t`状态：无` : t`状态：${led}`} />}
-            <Dialog.Title>{title}</Dialog.Title>
-            {meta && <span className="k-dlg-meta">{meta}</span>}
-            <Dialog.Close className="k-icon-btn" aria-label={t`关闭${title}`}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={className}
+        onCloseAutoFocus={closeAutoFocus(finalFocus ?? returnFocus)}
+        style={{
+          ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}),
+          ...(height ? { height: `min(${height}px, calc(100dvh - 24px))` } : {}),
+        }}
+      >
+        <DialogHeader className="pr-3">
+          {!plain && <Led state={led} label={led === 'off' ? t`状态：无` : t`状态：${led}`} />}
+          <DialogTitle>{title}</DialogTitle>
+          {meta && <span className="k-dlg-meta">{meta}</span>}
+          <DialogClose asChild>
+            <Button variant="icon" size="icon" className="k-icon-btn" aria-label={t`关闭${title}`}>
               <X />
-            </Dialog.Close>
-          </header>
-          <Dialog.Description className="kc-visually-hidden">{description}</Dialog.Description>
-          {children}
-          {footer && <footer className="k-dlg-foot">{footer}</footer>}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+            </Button>
+          </DialogClose>
+        </DialogHeader>
+        <DialogDescription className="kc-visually-hidden">{description}</DialogDescription>
+        {children}
+        {footer && <footer className="k-dlg-foot">{footer}</footer>}
+      </DialogContent>
+    </Dialog>
   )
 }

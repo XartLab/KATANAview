@@ -2,12 +2,21 @@
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { isHotkey } from '../hotkeys/match'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
 import { DockLayout } from '../panels/kit/DockLayout'
 import { settingsOpeners } from '../panels/kit/settings-opener'
+import { sameConfig } from '../panels/kit/settings-model'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
 import { PanelToolbar } from '../panels/kit/PanelToolbar'
@@ -21,14 +30,16 @@ import {
   MAX_PANES,
   MAX_WORKSPACES,
   type ConsoleWorkspace,
-  type DockSide,
   type WorkspacePane,
 } from './model'
+import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
+import { PaneDropOverlay } from './PaneDropOverlay'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
-import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
+import { usePaneFlip } from './use-pane-flip'
+import { clampSplitRatio, horizontalNeighbour, minimumSpan, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -39,15 +50,6 @@ const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
-type DragSource = { paneId: string; index: number }
-type PointerDrag = { source: DragSource; pointerId: number; x: number; y: number; moved: boolean }
-
-function minimumSpan(node: SplitNode, axis: 'row' | 'column'): number {
-  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
-  const first = minimumSpan(node.children[0], axis)
-  const second = minimumSpan(node.children[1], axis)
-  return node.axis === axis ? first + second + GAP : Math.max(first, second)
-}
 
 /** 读屏读的值：只念数字「50」不知道是哪一边，所以说明第一格占几成（WAI-ARIA 1.2 aria-valuetext，2026-10-22 读）。 */
 const splitText = (row: boolean, value: number) => {
@@ -192,16 +194,6 @@ function SplitBranch({
   )
 }
 
-export function dockSideAt(x: number, y: number, width: number, height: number): DockSide {
-  const edgeX = Math.min(90, width * 0.25)
-  const edgeY = Math.min(90, height * 0.25)
-  if (x < edgeX) return 'left'
-  if (x > width - edgeX) return 'right'
-  if (y < edgeY) return 'top'
-  if (y > height - edgeY) return 'bottom'
-  return 'center'
-}
-
 /** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({
   workspace,
@@ -214,13 +206,13 @@ function ActivePanel({
   widget: PanelInstance
   controller: ConsoleController
   openDialog: (dialog: ShellDialog) => void
-  frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children'>
+  frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children' | 'ctx'>
 }) {
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const history = useSelector(controller.store, (state) => state.history[widget.id])
   // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
-  const dockTarget = useSelector(controller.store, (state) =>
-    state.settingsDock?.widgetId === widget.id ? state.settingsDock.target : null,
+  const dock = useSelector(controller.store, (state) =>
+    state.settingsDock?.widgetId === widget.id ? state.settingsDock : null,
   )
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [panelDialog, setPanelDialog] = useState<{ name: string; params: unknown } | null>(null)
@@ -239,7 +231,7 @@ function ActivePanel({
     history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: dockTarget === null ? null : { target: dockTarget },
+    settingsDock: dock === null ? null : { target: dock.target, changed: !sameConfig(dock.snapshot, widget.config) },
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) =>
@@ -250,12 +242,11 @@ function ActivePanel({
       if (panelDialog === null) dialogOpener.current = activeOpener()
       setPanelDialog({ name, params })
     },
-    clone: frame.canClone ? frame.actions.onClone : null,
   }
   const Body = spec.Body
   return (
     <>
-      <PaneFrame {...frame} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
+      <PaneFrame {...frame} ctx={ctx} toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}>
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <Body ctx={ctx} />
@@ -292,11 +283,11 @@ export function WorkspaceCanvas({
   openDialog: (dialog: ShellDialog) => void
 }) {
   const { t } = useLingui()
-  const pointerDrag = useRef<PointerDrag | null>(null)
+  // 拖面板标题重排布局（#1840）：拖动状态在这个小 store 里，只有 PaneDropOverlay 订阅；落下去后各格子用 FLIP 滑到新位置。
+  const [dragStore] = useState(createDragStore)
+  const stopDrag = useRef<(() => void) | null>(null)
   // 关改过的面板先问一声（#750）；关闭其他、关闭所有只问一次。
   const closing = useCloseConfirm(controller)
-  const suppressClick = useRef(false)
-  const [dropTarget, setDropTarget] = useState<{ paneId: string; side: DockSide } | null>(null)
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_WIDTH)
   const mainRef = useRef<HTMLElement>(null)
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
@@ -312,35 +303,44 @@ export function WorkspaceCanvas({
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  // 换了工作区，拖到一半的落点作废：跟上一次的工作区比，在渲染时调整（拖动本身记在 ref 里，提交之后清）。
-  const [dropFor, setDropFor] = useState(workspace.id)
-  if (workspace.id !== dropFor) {
-    setDropFor(workspace.id)
-    setDropTarget(null)
-  }
-  useEffect(() => {
-    pointerDrag.current = null
-  }, [workspace.id])
+  // 换了工作区或卸载，拖到一半的作废。
+  useEffect(() => () => stopDrag.current?.(), [workspace.id])
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
-  const targetAt = (clientX: number, clientY: number) => {
-    const element = document.elementFromPoint(clientX, clientY)
-    const target = element?.closest<HTMLElement>('[data-pane-id]')
-    if (!target) return null
-    const tab = element?.closest<HTMLElement>('.kc-widget-tab')
-    const rect = target.getBoundingClientRect()
-    return {
-      paneId: target.dataset.paneId!,
-      side: tab ? ('center' as const) : dockSideAt(clientX - rect.left, clientY - rect.top, rect.width, rect.height),
-      index: tab ? Array.from(tab.parentElement!.children).indexOf(tab) : undefined,
-    }
+  const flip = usePaneFlip(mainRef, layout)
+  const onDragStart = (event: PointerEvent<HTMLElement>) => {
+    // 只剩一格看得见（最大化、窄屏）时没处可放。
+    if (visiblePaneId !== null) return
+    const origin = dragOrigin(event.nativeEvent)
+    const pane = layout.panes.find((item) => item.id === origin?.paneId)
+    const index = origin?.index ?? pane?.activeWidgetIndex ?? -1
+    const widget = pane?.widgets[index]
+    if (!origin || !pane || !widget) return
+    stopDrag.current?.()
+    stopDrag.current = trackPaneDrag({
+      start: { event: event.nativeEvent, host: event.currentTarget },
+      store: dragStore,
+      controller,
+      workspaceId: workspace.id,
+      source: {
+        widgetId: widget.id,
+        label: widgetLabel(widget),
+        fromTab: origin.index !== null,
+        paneId: pane.id,
+        index,
+      },
+      onDrop: (target) =>
+        flip(
+          () =>
+            controller.movePanel(widget.id, target.paneId, target.zone, { size: target.size, index: target.index }).ok,
+        ),
+    })
   }
 
   const renderPane = (id: string) => {
     const pane = layout.panes.find((item) => item.id === id)
     if (!pane) return null
     const widget = pane.widgets[pane.activeWidgetIndex] ?? null
-    const dock = dropTarget?.paneId === id ? dropTarget.side : null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
       onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
@@ -406,81 +406,7 @@ export function WorkspaceCanvas({
       actions,
     }
     return (
-      <div
-        key={id}
-        className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
-        data-pane-id={id}
-        onPointerDownCapture={(event) => {
-          // 拖动面板头的空白处或格子底部的 Tab，可以把面板合并进别的格子或停靠到边上。
-          if (event.button !== 0 || !pane.widgets.length) return
-          const element = event.target as HTMLElement
-          const tab = element.closest<HTMLElement>('.kc-widget-tab')
-          const header = element.closest('.kc-panel-header')
-          if (
-            (!tab && !header) ||
-            element.closest('button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close')
-          )
-            return
-          const index = tab ? Array.from(tab.parentElement!.children).indexOf(tab) : pane.activeWidgetIndex
-          pointerDrag.current = {
-            source: { paneId: id, index },
-            pointerId: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            moved: false,
-          }
-        }}
-        onPointerMove={(event) => {
-          const drag = pointerDrag.current
-          if (!drag || event.pointerId !== drag.pointerId) return
-          if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return
-          if (!drag.moved) event.currentTarget.setPointerCapture(event.pointerId)
-          drag.moved = true
-          const target = targetAt(event.clientX, event.clientY)
-          setDropTarget(target ? { paneId: target.paneId, side: target.side } : null)
-        }}
-        onPointerUp={(event) => {
-          const drag = pointerDrag.current
-          pointerDrag.current = null
-          if (!drag || event.pointerId !== drag.pointerId) return
-          if (event.currentTarget.hasPointerCapture(event.pointerId))
-            event.currentTarget.releasePointerCapture(event.pointerId)
-          setDropTarget(null)
-          if (!drag.moved) {
-            if ((event.target as HTMLElement).closest('.kc-widget-tab'))
-              controller.selectWidgetTab(workspace.id, id, drag.source.index)
-            return
-          }
-          suppressClick.current = true
-          const target = targetAt(event.clientX, event.clientY)
-          if (target)
-            controller.dockWidget(
-              workspace.id,
-              drag.source.paneId,
-              drag.source.index,
-              target.paneId,
-              target.side,
-              target.index,
-            )
-        }}
-        onPointerCancel={() => {
-          pointerDrag.current = null
-          setDropTarget(null)
-        }}
-        onLostPointerCapture={() => {
-          if (pointerDrag.current?.moved) {
-            pointerDrag.current = null
-            setDropTarget(null)
-          }
-        }}
-        onClickCapture={(event) => {
-          if (suppressClick.current) {
-            suppressClick.current = false
-            event.preventDefault()
-            event.stopPropagation()
-          }
-        }}
-      >
+      <div key={id} className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
         {widget ? (
           <ActivePanel
             key={widget.id}
@@ -492,21 +418,6 @@ export function WorkspaceCanvas({
           />
         ) : (
           <PaneFrame {...frame} />
-        )}
-        {dock && (
-          <div className={`kc-dock-preview kc-dock-${dock}`} aria-hidden="true">
-            <span>
-              {dock === 'center'
-                ? t`合并为标签`
-                : dock === 'left'
-                  ? t`停靠到左侧`
-                  : dock === 'right'
-                    ? t`停靠到右侧`
-                    : dock === 'top'
-                      ? t`停靠到上方`
-                      : t`停靠到下方`}
-            </span>
-          </div>
         )}
       </div>
     )
@@ -552,7 +463,10 @@ export function WorkspaceCanvas({
           ))}
         </nav>
       )}
-      <div className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}>
+      <div
+        className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}
+        onPointerDownCapture={onDragStart}
+      >
         {layout.tree.kind === 'pane' ? (
           renderPane(layout.tree.instanceId)
         ) : (
@@ -565,6 +479,7 @@ export function WorkspaceCanvas({
           />
         )}
       </div>
+      <PaneDropOverlay store={dragStore} />
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
     </main>
   )

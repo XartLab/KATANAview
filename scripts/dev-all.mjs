@@ -5,41 +5,13 @@
 // 多出来的参数原样交给界面的开发服务器（pnpm dev:all --port 5174）。
 // 任何一个退出就把另一个也停掉并带着退出码退出；Ctrl+C 两个一起停。每行输出前加来源，免得两边的日志混在一起。
 
-import { spawn, spawnSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { createInterface } from 'node:readline'
+import { devEnv, kill, startChild } from './dev-processes.mjs'
 
-// 交易模块（决策记录 0029）要数据目录才启用：没设就用系统临时目录下的一个固定目录，开发时下单、回放交易才有得用。
-const env = { ...process.env, KATANA_DATA_DIR: process.env.KATANA_DATA_DIR ?? join(tmpdir(), 'katana-dev-data') }
-
+const env = devEnv()
 const children = [
   { name: 'ui', args: ['run', 'dev', ...process.argv.slice(2)] },
   { name: 'service', args: ['run', 'dev:service'] },
-].map(({ name, args }) => {
-  // 各占一个进程组（POSIX）：pnpm 底下还有 sh、vp、node 好几层，只杀 pnpm 会留下占着端口的孙进程。
-  const child = spawn('pnpm', args, {
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    shell: process.platform === 'win32',
-    detached: process.platform !== 'win32',
-  })
-  for (const stream of [child.stdout, child.stderr]) {
-    createInterface({ input: stream }).on('line', (line) => console.log(`[${name}] ${line}`))
-  }
-  return { name, child }
-})
-
-// 连子孙一起停：POSIX 给整个进程组发信号，Windows 用 taskkill /T。
-function kill(child, signal) {
-  if (child.exitCode !== null || child.pid === undefined) return
-  try {
-    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'])
-    else process.kill(-child.pid, signal)
-  } catch {
-    // 已经退出了。
-  }
-}
+].map(({ name, args }) => ({ name, child: startChild(name, args, env) }))
 
 let stopping = false
 function stop(code) {

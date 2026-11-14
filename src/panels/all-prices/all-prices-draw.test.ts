@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { AUTO_SIZE } from '../kit/quantity-format'
+import { AUTO_SIZE } from '@katanaview/ui/quant/format'
 import {
   ALL_PRICES_COLUMN_IDS,
   allPricesPalette,

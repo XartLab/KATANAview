@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Recent symbols in the symbol search.** Hover or click the symbol block on any panel and the last five symbols you picked are listed at the top, newest first. Click one to switch back to it."
+time: 2026-11-14T10:00:01Z
