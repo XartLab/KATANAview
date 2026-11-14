@@ -218,6 +218,31 @@ for (const theme of THEMES) {
       expect(await bg(disabled)).toBe(before)
     })
 
+    test('按钮的密度：default 高 26 / 30 / 36、左内距 8 / 12 / 16，图标按钮 24 / 28 / 36（#1943）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'button')
+      for (const [density, height, left, icon] of [
+        ['high', '26px', '8px', '24px'],
+        ['medium', '30px', '12px', '28px'],
+        ['low', '36px', '16px', '36px'],
+      ] as const) {
+        const row = section(page, 'button').locator(`[data-density="${density}"]`)
+        const plain = row.getByRole('button', { name: `default · ${density}` })
+        await expect(plain).toBeVisible()
+        await expect(plain).toHaveCSS('height', height)
+        await expect(plain).toHaveCSS('padding-left', left)
+        const iconButton = row.getByRole('button', { name: `icon · ${density}` })
+        await expect(iconButton).toHaveCSS('width', icon)
+        await expect(iconButton).toHaveCSS('height', icon)
+      }
+      // 默认密度（不挂 data-density）下的按钮与 medium 一样：30 高。
+      await expect(section(page, 'button').getByRole('button', { name: 'default', exact: true })).toHaveCSS(
+        'height',
+        '30px',
+      )
+    })
+
     test('键盘 Tab 到按钮有焦点环（取 --focus-ring，2px）', async ({ page }) => {
       await open(page, theme)
       // 点一下预览前面的标题（把键盘的起点放在这里），再按 Tab：落到第一个按钮上（键盘到达的焦点才画焦点环）。
@@ -2909,6 +2934,20 @@ test('两个主题下的颜色真的不同：同一个主按钮，底色跟着�
   for (const theme of THEMES) {
     await open(page, theme)
     colors.push(await bg(section(page, 'button').getByRole('button', { name: 'primary', exact: true })))
+  }
+  expect(colors[0]).not.toBe(colors[1])
+})
+
+test('密度演示里的主按钮：Graphite 的底是 Graphite 的 --ink-100，与 Console 不同（#1943）', async ({ page }) => {
+  const colors: string[] = []
+  for (const theme of ['console', 'graphite'] as const) {
+    await open(page, theme)
+    const button = section(page, 'button')
+      .locator('[data-density="medium"]')
+      .getByRole('button', { name: 'primary · medium' })
+    const ink = await token(page, '--ink-100')
+    await expect(button).toHaveCSS('background-color', ink)
+    colors.push(ink)
   }
   expect(colors[0]).not.toBe(colors[1])
 })

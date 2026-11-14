@@ -51,3 +51,23 @@ describe('characteristics 只引用已声明的变量', () => {
     expect(bad).toEqual([])
   })
 })
+
+// 迁过来的件不出现 palette 名：颜色只走 --k-* 语义变量（第 2 步起扫整个 primitives 与 patterns）。
+// 名字列表：palette 的色阶与别名（theme.css 里 --color-* 的那一批），含 Tailwind 的 bg-white。
+const PALETTE_NAMES =
+  /(?:^|[\s'"[:(!-])(?:bg|text|border|ring|outline|decoration|fill|stroke|divide|shadow)-(?:alpha-white-\d+|ink(?:-[1-4])?|surface-\d|danger|brand|signal-[\w-]+|white)(?![\w-])/
+
+describe('Button 只读 characteristics', () => {
+  const source = readFileSync(join(SRC, 'primitives/button.tsx'), 'utf8')
+
+  it('源码里没有 palette 名', () => {
+    expect(source.split('\n').filter((line) => PALETTE_NAMES.test(line))).toEqual([])
+  })
+
+  it('检测本身有效：能抓到 bg-alpha-white-3、text-ink-2、hover:bg-white', () => {
+    for (const bad of ['bg-alpha-white-3', 'text-ink-2', 'not-disabled:hover:bg-white', "'text-danger"])
+      expect(PALETTE_NAMES.test(bad), bad).toBe(true)
+    for (const good of ['bg-(--k-actionable-background)', 'text-(color:--k-actionable-foreground)', 'bg-transparent'])
+      expect(PALETTE_NAMES.test(good), good).toBe(false)
+  })
+})
