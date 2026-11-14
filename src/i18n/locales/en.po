@@ -6789,6 +6789,16 @@ msgstr "Current chart's exchange"
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "No chart in this workspace. Open a chart first"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveRight.name"
+msgstr "Move current tab right one place"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveLeft.name"
+msgstr "Move current tab left one place"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
@@ -8437,6 +8447,11 @@ msgstr "Bar count"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "Panels in this pane"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.paneTabs"
+msgstr "Tabs in a pane"
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"

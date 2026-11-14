@@ -3,6 +3,7 @@ import { createStore } from '@tanstack/react-store'
 import { movePanel } from './model'
 import { splitterTuning } from '../styles/motion'
 import { dropZoneAt, DRAG_START_PX, type DropZone } from './pane-drop'
+import { tabIndexAfterMove, tabInsertGap } from './pane-tabs'
 import { splitRects } from './split-tree'
 import type { ConsoleController } from './store'
 
@@ -16,7 +17,10 @@ export type PreviewRect = { left: number; top: number; width: number; height: nu
 export type DragTarget = {
   paneId: string
   zone: DropZone
+  /** 并成标签时插在第几个（同一格里是调完以后的位置）；不给就排在末尾。 */
   index?: number
+  /** 落在标签条上：预览画的是一条插入线（rect 是那条线），不是一块格子。 */
+  insert?: boolean
   size: { width: number; height: number }
   rect: PreviewRect
 }
@@ -25,6 +29,9 @@ export type DragState = { label: string; x: number; y: number; target: DragTarge
 
 export const createDragStore = () => createStore<DragState | null>(null)
 export type DragStore = ReturnType<typeof createDragStore>
+
+/** 插入线的粗细（px）：2，跟落点预览块的描边同粗（#1840）。 */
+const LINE_PX = 2
 
 /** 开始拖的地方：头部和标签；里面的按钮、输入框、工具条、标签的关闭叉不算。 */
 const CONTROLS = 'button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close'
@@ -67,21 +74,43 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
     const element = document.elementFromPoint(x, y)
     const slot = element?.closest<HTMLElement>('[data-pane-id]')
     if (!slot || !host.contains(slot)) return null
-    const tab = element?.closest<HTMLElement>('.kc-widget-tab')
+    const bar = element?.closest<HTMLElement>('.kc-widget-tabs')
     const box = slot.getBoundingClientRect()
     const paneId = slot.dataset.paneId!
-    // 指在某个标签上 = 并到那个位置（同格里就是调次序）；否则按位置分五区。
-    const index = tab ? Array.from(tab.parentElement!.children).indexOf(tab) : undefined
-    const zone = tab ? 'center' : dropZoneAt(x - box.left, y - box.top, box.width, box.height)
+    // 落在标签条上 = 插进指针所在的那条缝（越过相邻标签的中线才算过它）；别处按位置分五区。
+    const tabRects = bar ? Array.from(bar.children, (child) => child.getBoundingClientRect()) : []
+    const gap = bar
+      ? tabInsertGap(
+          tabRects.map((rect) => rect.left + rect.width / 2),
+          x,
+        )
+      : undefined
+    const index = gap === undefined ? undefined : paneId === source.paneId ? tabIndexAfterMove(source.index, gap) : gap
+    const zone = bar ? 'center' : dropZoneAt(x - box.left, y - box.top, box.width, box.height)
     // 放不放得下、动不动得了，问的就是松手后要执行的那个函数：跟它不一致的预览不会出现。
     const state = controller.store.state.workspace
     const size = { width: box.width, height: box.height }
     const options = { size, ...(index === undefined ? {} : { index }) }
     const next = movePanel(state, source.widgetId, paneId, zone, 'p-preview', options)
     if (next === state) return null
+    if (bar && gap !== undefined) {
+      // 插入线画在那条缝里（两个标签之间、或者首尾），不出标签条。
+      const barBox = bar.getBoundingClientRect()
+      const before = tabRects[gap - 1]
+      const after = tabRects[gap]
+      const seam = before && after ? (before.right + after.left) / 2 : (before?.right ?? after?.left ?? barBox.left)
+      const left = Math.min(Math.max(seam - LINE_PX / 2, barBox.left), barBox.right - LINE_PX)
+      return {
+        paneId,
+        zone,
+        index: index!,
+        insert: true,
+        size,
+        rect: { left, top: barBox.top, width: LINE_PX, height: barBox.height },
+      }
+    }
     // 预览就是松手后的样子：真把这一步走一遍（movePanel 对着当前状态算出新的分格树），再摊进画布的矩形里。
-    // 不能只拿目标格子切一半：被拖的面板原来的格子收掉以后，目标格子常常跟着变大。指在标签上时只框那个标签。
-    const tabBox = tab?.getBoundingClientRect()
+    // 不能只拿目标格子切一半：被拖的面板原来的格子收掉以后，目标格子常常跟着变大。
     const layout = next.workspaces.find((item) => item.id === workspaceId)?.layout
     const landed = layout?.panes.find((pane) => pane.widgets.some((widget) => widget.id === source.widgetId))
     const canvas = host.getBoundingClientRect()
@@ -93,11 +122,13 @@ export function trackPaneDrag({ start, store, controller, workspaceId, source, o
         { x: canvas.left, y: canvas.top, width: canvas.width, height: canvas.height },
         splitterTuning.gapPx,
       ).get(landed.id)
-    if (!tabBox && !place) return null
-    const rect = tabBox
-      ? { left: tabBox.left, top: tabBox.top, width: tabBox.width, height: tabBox.height }
-      : { left: place!.x, top: place!.y, width: place!.width, height: place!.height }
-    return { paneId, zone, ...(index === undefined ? {} : { index }), size, rect }
+    if (!place) return null
+    return {
+      paneId,
+      zone,
+      size,
+      rect: { left: place.x, top: place.y, width: place.width, height: place.height },
+    }
   }
 
   const show = (x: number, y: number) => {
