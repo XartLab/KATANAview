@@ -1835,4 +1835,4 @@
 ## 2026-11-14 · 组件形态照参照图与 TradingView 组件；配色用现有的，默认深色（用户定）
 
 - 用户定：「按照参考图还有 TradingView 的组件去做」——信息语法照用户给的参照图（工程文档），组件的形态（控件尺寸、密度、交互形态）参照 TradingView 的组件。
-- 用户定：「TradingView 蓝不要，我们之前配色都搞定了，我们默认是深色」——颜色一律用现有 token（Console / Graphite），强调色仍是 `signal-orange`，不引入 TradingView 色值；默认深色。见 `design/katana-console/project/precision-instrument.md` §6、§7。
+- 用户定：「TradingView 蓝不要，我们之前配色都搞定了，我们默认是深色」——颜色一律用现有 token（Console / Graphite），强调色仍是 `signal-orange`，不引入 TradingView 色值；默认是已做好的 Graphite 主题（#1776，用户：「实际上我们另一个样式面板都做好了」）。见 `design/katana-console/project/precision-instrument.md` §6、§7。
