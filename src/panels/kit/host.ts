@@ -52,6 +52,8 @@ export type Prefs = {
   /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
   symbolFavorites: string[]
   indicatorRecents: string[]
+  /** 最近选过的品种（品种代码，最新的在前，最多 MAX_RECENT_SYMBOLS 个）：品种块的搜索里顶上列出来。 */
+  recentSymbols: string[]
   /** 命令搜索里最近选过的几项（条目 id，最新的在前，最多 MAX_QUICK_SEARCH_RECENTS 个；#697）。 */
   quickSearchRecents: string[]
   /** 周期面板里折叠着的节（节的 id）。 */

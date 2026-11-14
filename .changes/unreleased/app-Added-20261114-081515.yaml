@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Arcade pixel display in the component library.** The UI component library gains ArcadePixel, a pixel-art display that draws text in a 5x7 pixel font or a sprite, with type, wipe, blink and marquee reveals plus optional scanline, CRT and glow effects.'
+time: 2026-11-14T08:15:15.9472564+08:00

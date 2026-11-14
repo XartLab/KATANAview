@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog } from '@base-ui/react/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katanaview/ui'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -13,7 +13,7 @@ import { SCRIPT_REF } from '../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { MyScripts } from './MyScripts'
 import { Button } from '../../ui/Button'
-import { useFinalFocus } from '../../ui/focus-return'
+import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
 import {
   INDICATOR_CATEGORIES,
@@ -132,211 +132,213 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     ctx.openDialog({ type: 'unbuilt', name: t`脚本编辑器`, reference: t`OpenMarket 构建 · ATAS 自定义指标` })
 
   return (
-    <Dialog.Root
+    <Dialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="k-dlg-backdrop kc-ib-backdrop" />
-        <Dialog.Popup className="kc-ib" finalFocus={returnFocus}>
-          <Dialog.Title className="kc-visually-hidden">
-            <Trans>指标</Trans>
-          </Dialog.Title>
-          <Dialog.Description className="kc-visually-hidden">
-            <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
-          </Dialog.Description>
-          <div className="kc-ib-tools">
+      <DialogContent
+        bare
+        overlayClassName="kc-ib-backdrop"
+        className="kc-ib"
+        onCloseAutoFocus={closeAutoFocus(returnFocus)}
+      >
+        <DialogTitle bare className="kc-visually-hidden">
+          <Trans>指标</Trans>
+        </DialogTitle>
+        <DialogDescription bare className="kc-visually-hidden">
+          <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
+        </DialogDescription>
+        <div className="kc-ib-tools">
+          <button
+            type="button"
+            className="kc-ib-tool"
+            aria-pressed={favoritesOnly}
+            title={t({ message: '收藏', context: 'tooltip' })}
+            aria-label={t`只看收藏`}
+            onClick={() => {
+              setFavoritesOnly((value) => !value)
+              resetActive()
+            }}
+          >
+            <Star />
+          </button>
+          <button
+            type="button"
+            className="kc-ib-tool"
+            title={t({ message: '构建', context: 'tooltip' })}
+            aria-label={t`构建脚本`}
+            onClick={openBuilder}
+          >
+            <Zap />
+          </button>
+        </div>
+        <label className="kc-ib-search">
+          <Search />
+          <input
+            autoFocus
+            aria-label={t`搜索指标`}
+            placeholder={source === 'builtin' ? t`搜索内置指标（中文名或英文原名）` : t`搜索我的脚本`}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              resetActive()
+            }}
+            onKeyDown={onKeyDown}
+          />
+          {query && (
             <button
               type="button"
-              className="kc-ib-tool"
-              aria-pressed={favoritesOnly}
-              title={t({ message: '收藏', context: 'tooltip' })}
-              aria-label={t`只看收藏`}
+              className="kc-ib-clear"
+              aria-label={t`清空搜索`}
               onClick={() => {
-                setFavoritesOnly((value) => !value)
+                setQuery('')
                 resetActive()
               }}
             >
-              <Star />
+              <X />
             </button>
+          )}
+        </label>
+        <div className="kc-ib-source" role="group" aria-label={t`来源`}>
+          {(
+            [
+              ['builtin', t`内置`],
+              ['scripts', t`我的脚本`],
+            ] as const
+          ).map(([id, label]) => (
             <button
               type="button"
-              className="kc-ib-tool"
-              title={t({ message: '构建', context: 'tooltip' })}
-              aria-label={t`构建脚本`}
-              onClick={openBuilder}
-            >
-              <Zap />
-            </button>
-          </div>
-          <label className="kc-ib-search">
-            <Search />
-            <input
-              autoFocus
-              aria-label={t`搜索指标`}
-              placeholder={source === 'builtin' ? t`搜索内置指标（中文名或英文原名）` : t`搜索我的脚本`}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
+              key={id}
+              aria-pressed={source === id}
+              onClick={() => {
+                setSource(id)
                 resetActive()
               }}
-              onKeyDown={onKeyDown}
-            />
-            {query && (
-              <button
-                type="button"
-                className="kc-ib-clear"
-                aria-label={t`清空搜索`}
-                onClick={() => {
-                  setQuery('')
-                  resetActive()
-                }}
-              >
-                <X />
-              </button>
-            )}
-          </label>
-          <div className="kc-ib-source" role="group" aria-label={t`来源`}>
-            {(
-              [
-                ['builtin', t`内置`],
-                ['scripts', t`我的脚本`],
-              ] as const
-            ).map(([id, label]) => (
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {source === 'builtin' && (
+          <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
+            {(['all', ...INDICATOR_CATEGORIES] as const).map((id) => (
               <button
                 type="button"
                 key={id}
-                aria-pressed={source === id}
+                aria-pressed={category === id}
                 onClick={() => {
-                  setSource(id)
+                  setCategory(id)
                   resetActive()
                 }}
               >
-                {label}
+                {id === 'all' ? t`全部` : categoryName(id)}
               </button>
             ))}
           </div>
-          {source === 'builtin' && (
-            <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
-              {(['all', ...INDICATOR_CATEGORIES] as const).map((id) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={category === id}
-                  onClick={() => {
-                    setCategory(id)
-                    resetActive()
-                  }}
+        )}
+        <section className="kc-ib-card" aria-label={t`指标`}>
+          {source === 'scripts' ? (
+            <div className="kc-ib-scroll">
+              {prefs.scripts.length === 0 ? (
+                <PanelState
+                  title={t({ message: '还没有脚本', context: 'tooltip' })}
+                  actions={
+                    <Button size="sm" onClick={openBuilder}>
+                      <Zap />
+                      <Trans>构建</Trans>
+                    </Button>
+                  }
                 >
-                  {id === 'all' ? t`全部` : categoryName(id)}
-                </button>
-              ))}
-            </div>
-          )}
-          <section className="kc-ib-card" aria-label={t`指标`}>
-            {source === 'scripts' ? (
-              <div className="kc-ib-scroll">
-                {prefs.scripts.length === 0 ? (
-                  <PanelState
-                    title={t({ message: '还没有脚本', context: 'tooltip' })}
-                    actions={
-                      <Button size="sm" onClick={openBuilder}>
-                        <Zap />
-                        <Trans>构建</Trans>
-                      </Button>
-                    }
-                  >
-                    <p>
-                      <Trans>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</Trans>
+                  <p>
+                    <Trans>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</Trans>
+                  </p>
+                </PanelState>
+              ) : (
+                <>
+                  <MyScripts
+                    scripts={scripts}
+                    active={Math.min(active, scripts.length - 1)}
+                    onChart={scriptsOnChart}
+                    onActive={setActive}
+                    onAdd={addScript}
+                    onRename={(saved, name) => {
+                      const result = host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
+                      return result.ok ? null : result.message
+                    }}
+                    onRemove={(saved) => {
+                      host.scriptLibraryAction({ type: 'remove', id: saved.id })
+                      setMessage({ text: t`已删除 ${saved.name}`, bad: false })
+                    }}
+                  />
+                  {scripts.length === 0 && (
+                    <p className="kc-ib-empty">
+                      <Trans>没有匹配的脚本</Trans>
                     </p>
-                  </PanelState>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              {!searching && !favoritesOnly && (
+                <nav className="kc-ib-tabs" aria-label={t`视图`}>
+                  <button type="button" aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>
+                    <Trans>发现</Trans>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={tab === 'all'}
+                    onClick={() => {
+                      setTab('all')
+                      resetActive()
+                    }}
+                  >
+                    <Trans>全部</Trans>
+                  </button>
+                </nav>
+              )}
+              <div className="kc-ib-scroll">
+                {listing ? (
+                  <IndicatorList
+                    title={
+                      searching
+                        ? t`结果`
+                        : favoritesOnly
+                          ? t`收藏`
+                          : t`内置指标 · ${category === 'all' ? t`全部` : categoryName(category)}`
+                    }
+                    hits={hits}
+                    active={Math.min(active, hits.length - 1)}
+                    onChart={onChart}
+                    favorites={prefs.indicatorFavorites}
+                    onActive={setActive}
+                    onAdd={add}
+                    onStar={(ref) => host.toggleIndicatorFavorite(ref)}
+                    empty={favoritesOnly ? t`还没有收藏，点指标左边的星加入。` : t`没有匹配的指标`}
+                  />
                 ) : (
-                  <>
-                    <MyScripts
-                      scripts={scripts}
-                      active={Math.min(active, scripts.length - 1)}
-                      onChart={scriptsOnChart}
-                      onActive={setActive}
-                      onAdd={addScript}
-                      onRename={(saved, name) => {
-                        const result = host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
-                        return result.ok ? null : result.message
-                      }}
-                      onRemove={(saved) => {
-                        host.scriptLibraryAction({ type: 'remove', id: saved.id })
-                        setMessage({ text: t`已删除 ${saved.name}`, bad: false })
-                      }}
-                    />
-                    {scripts.length === 0 && (
-                      <p className="kc-ib-empty">
-                        <Trans>没有匹配的脚本</Trans>
-                      </p>
-                    )}
-                  </>
+                  <Discover
+                    category={category}
+                    recents={prefs.indicatorRecents}
+                    favorites={prefs.indicatorFavorites}
+                    onAdd={add}
+                    onAddPreset={addPreset}
+                    onChart={onChart}
+                  />
                 )}
               </div>
-            ) : (
-              <>
-                {!searching && !favoritesOnly && (
-                  <nav className="kc-ib-tabs" aria-label={t`视图`}>
-                    <button type="button" aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>
-                      <Trans>发现</Trans>
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={tab === 'all'}
-                      onClick={() => {
-                        setTab('all')
-                        resetActive()
-                      }}
-                    >
-                      <Trans>全部</Trans>
-                    </button>
-                  </nav>
-                )}
-                <div className="kc-ib-scroll">
-                  {listing ? (
-                    <IndicatorList
-                      title={
-                        searching
-                          ? t`结果`
-                          : favoritesOnly
-                            ? t`收藏`
-                            : t`内置指标 · ${category === 'all' ? t`全部` : categoryName(category)}`
-                      }
-                      hits={hits}
-                      active={Math.min(active, hits.length - 1)}
-                      onChart={onChart}
-                      favorites={prefs.indicatorFavorites}
-                      onActive={setActive}
-                      onAdd={add}
-                      onStar={(ref) => host.toggleIndicatorFavorite(ref)}
-                      empty={favoritesOnly ? t`还没有收藏，点指标左边的星加入。` : t`没有匹配的指标`}
-                    />
-                  ) : (
-                    <Discover
-                      category={category}
-                      recents={prefs.indicatorRecents}
-                      favorites={prefs.indicatorFavorites}
-                      onAdd={add}
-                      onAddPreset={addPreset}
-                      onChart={onChart}
-                    />
-                  )}
-                </div>
-              </>
-            )}
-          </section>
-          {message && (
-            <p role="status" className={`kc-ib-status${message.bad ? ' is-bad' : ''}`}>
-              {message.text}
-            </p>
+            </>
           )}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </section>
+        {message && (
+          <p role="status" className={`kc-ib-status${message.bad ? ' is-bad' : ''}`}>
+            {message.text}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
 

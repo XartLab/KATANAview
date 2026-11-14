@@ -159,7 +159,6 @@ test('经界面：绑定 QMT、限价买入与撤单、再买成交、仓位更�
     .click()
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: /^终端/ }).hover()
   await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await expect(ticket).toContainText('QMT')

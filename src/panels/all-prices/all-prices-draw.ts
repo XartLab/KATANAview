@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
-import { formatCount, formatQuantity, type SizeFormat } from '../kit/quantity-format'
+import { formatCount, formatQuantity, type SizeFormat } from '@katanaview/ui/quant/format'
 import type { ColumnState } from '../kit/types'
 import type { Highlights, PriceRow, SortKey } from './all-prices-model'
 

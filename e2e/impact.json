@@ -7,7 +7,8 @@
     "e2e/journeys/j02-watchlist-chart.spec.ts",
     "e2e/okx-trading-ui.spec.ts",
     "e2e/dom-trading.spec.ts",
-    "e2e/qmt-trading-ui.spec.ts"
+    "e2e/qmt-trading-ui.spec.ts",
+    "e2e/paper-trading.spec.ts"
   ],
   "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],
   "src/panels/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],
@@ -32,6 +33,7 @@
     "e2e/panel-boundary.spec.ts",
     "e2e/panel-stale-on-error.spec.ts",
     "e2e/keyboard-basics.spec.ts",
+    "e2e/panel-menu.spec.ts",
     "e2e/tooltips.spec.ts",
     "e2e/data-table-fixed.spec.ts"
   ],
@@ -65,7 +67,9 @@
     "e2e/connection-list.spec.ts",
     "e2e/first-screen.spec.ts",
     "e2e/close-confirm.spec.ts",
-    "e2e/my-stuff.spec.ts"
+    "e2e/panel-menu.spec.ts",
+    "e2e/my-stuff.spec.ts",
+    "e2e/workspace*.spec.ts"
   ],
   "src/i18n/**": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
   "=**/locales/*.po": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
@@ -74,6 +78,7 @@
     "e2e/multi-window.spec.ts",
     "e2e/layout-*.spec.ts",
     "e2e/close-confirm.spec.ts",
+    "e2e/panel-menu.spec.ts",
     "e2e/object-tree.spec.ts"
   ],
   "src/agent/**": ["e2e/agent-*.spec.ts", "e2e/ask-agent.spec.ts", "e2e/alice-*.spec.ts", "e2e/cite.spec.ts"],
@@ -101,6 +106,17 @@
   "src/logging/**": ["e2e/logs.spec.ts"],
   "src/time/**": ["e2e/display-zone.spec.ts", "e2e/replay-zone.spec.ts", "e2e/chart-go-to-date.spec.ts"],
   "src/ui/**": [
+    "e2e/a11y-regression.spec.ts",
+    "e2e/text-contrast.spec.ts",
+    "e2e/state-contrast.spec.ts",
+    "e2e/text-spacing.spec.ts",
+    "e2e/tooltips.spec.ts",
+    "e2e/focus-return.spec.ts",
+    "e2e/theme.spec.ts"
+  ],
+  "packages/ui/**": [
+    "e2e/ui-gallery.spec.ts",
+    "e2e/ui-gallery-happo.spec.ts",
     "e2e/a11y-regression.spec.ts",
     "e2e/text-contrast.spec.ts",
     "e2e/state-contrast.spec.ts",

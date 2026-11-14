@@ -871,6 +871,7 @@ msgstr "Quote {0}"
 msgid "设置"
 msgstr "Settings"
 
+#: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "设置…"
 msgstr "Settings…"

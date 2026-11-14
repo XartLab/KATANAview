@@ -9,7 +9,7 @@ import { openPanel, setTime } from './support'
 const AT = Date.UTC(2026, 9, 8, 3, 3, 1)
 
 test('bid-ask-tape', async ({ page }) => {
-  await openPanel(page, { kind: 'bidAskTape', time: AT, width: 640 })
+  await openPanel(page, { kind: 'bidAskTape', time: AT, width: 640, toolbar: true })
   await expect(page.locator('.kc-canvas-table-status')).toContainText(' 段')
   await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
   await page.evaluate(() => window.panelHarness.settle())
@@ -26,14 +26,13 @@ test('bid-ask-tape-disconnected', async ({ page }) => {
 })
 
 test('bid-ask-tape-freeze-and-clear', async ({ page }) => {
-  await openPanel(page, { kind: 'bidAskTape', time: AT, width: 640 })
+  await openPanel(page, { kind: 'bidAskTape', time: AT, width: 640, toolbar: true })
   const status = page.locator('.kc-canvas-table-status')
   const canvas = page.locator('#pane canvas')
   await expect(status).toContainText(' 段')
   await page.evaluate(() => window.panelHarness.settle())
-  // 冻结（右键菜单）：时间往前走五秒、成交照收，画面不动。
-  await page.locator('.kc-canvas-table-rows').click({ button: 'right', position: { x: 100, y: 40 } })
-  await page.getByRole('menuitemcheckbox', { name: '冻结' }).click()
+  // 冻结（工具条）：时间往前走五秒、成交照收，画面不动。
+  await page.getByRole('button', { name: '冻结', exact: true }).click()
   await expect(status).toContainText('已冻结')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await page.mouse.move(0, 0)
@@ -41,12 +40,12 @@ test('bid-ask-tape-freeze-and-clear', async ({ page }) => {
   const rows = await status.textContent()
   const frozen = await canvas.screenshot()
   await setTime(page, AT + 5000)
+  // browser-practice-allow fixed-wait: 证明冻结后行情往前走了五秒、画布仍然不变（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect((await canvas.screenshot()).equals(frozen)).toBe(true)
   await expect(status).toHaveText(rows!)
   // 解冻：接上这五秒里的成交。
-  await page.locator('.kc-canvas-table-rows').click({ button: 'right', position: { x: 100, y: 40 } })
-  await page.getByRole('menuitemcheckbox', { name: '冻结' }).click()
+  await page.getByRole('button', { name: '冻结', exact: true }).click()
   await expect(status).not.toContainText('已冻结')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await page.evaluate(() => window.panelHarness.settle())

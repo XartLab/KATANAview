@@ -31,6 +31,7 @@ import { localService } from '../connections/local-service'
 import { parseOkxApiPaste } from '../connections/okx-api-paste'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
+import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleController } from '../workspace/store'
 
@@ -222,7 +223,7 @@ export function ConnectionForm({
           <label htmlFor={`${formId}-paste`}>{t`粘贴 API 信息`}</label>
           <textarea
             id={`${formId}-paste`}
-            className="k-in kc-conn-paste"
+            className={inputClass({ multiline: true, className: 'kc-conn-paste' })}
             rows={3}
             value={pasteText}
             spellCheck={false}

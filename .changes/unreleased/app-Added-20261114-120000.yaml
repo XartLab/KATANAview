@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Faster workspace tabs.** Double-click a workspace tab to rename it in place (Enter confirms, Esc cancels). Press `.` anywhere outside a text field to open a quick menu at the + button: new workspace, your five most recent workspaces, your starred workspaces and Workspace management. Workspace management now has a search box and a star on every row; starred workspaces sort first and show up in the quick menu. The New panel menu also tells you how many panels the workspace holds."
+time: 2026-11-14T12:00:00Z

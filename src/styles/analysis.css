@@ -158,25 +158,6 @@
   font-weight: 400;
   line-height: 36px;
 }
-.kc-an-spark {
-  display: block;
-  width: 100%;
-  height: 36px;
-  overflow: visible;
-}
-.kc-an-spark polyline {
-  fill: none;
-  stroke: var(--ink-200);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.kc-an-spark.is-up polyline {
-  stroke: var(--pnl-up);
-}
-.kc-an-spark.is-down polyline {
-  stroke: var(--pnl-down);
-}
 .kc-an-hist {
   display: block;
   width: 100%;
@@ -511,48 +492,6 @@
 }
 .kc-an-segbar-legend .is-warn .kc-an-segbar-value {
   color: var(--signal-amber);
-}
-
-/* 进度条加一句解释（#443）：照 TradingView 的进度条与长桥的「情绪」。 */
-.kc-an-gauge {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  min-width: 0;
-}
-.kc-an-gauge-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.kc-an-gauge-value {
-  color: var(--ink-100);
-  font: var(--text-title) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.kc-an-gauge-value.is-unavailable {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-an-gauge-track {
-  position: relative;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-.kc-an-gauge-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 3px;
-  background: var(--signal-orange);
-}
-.kc-an-gauge-note {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 16px;
 }
 
 /* 居中条列表（#443）：照 TradingView「板块表现」，一行名称、以中线为零的正负条、涨跌幅；列表模式照长桥「热门板块」再加一行。 */
@@ -917,109 +856,6 @@
   background: var(--series-6);
 }
 
-/* 市场热图（#443）：照 TradingView 股票市场热图，工具条三个下拉，格子按涨跌七档上色（跟涨跌配色走），板块头可点下钻，底部色例。 */
-.kc-an-treemap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  min-width: 0;
-}
-.kc-an-treemap-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.kc-an-treemap-plot {
-  position: relative;
-  height: 320px;
-  overflow: hidden;
-}
-.kc-an-treemap-head {
-  position: absolute;
-  z-index: 1;
-  height: 16px;
-  padding: 0 4px;
-  overflow: hidden;
-  border: 0;
-  color: var(--ink-200);
-  background: transparent;
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 600;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.kc-an-treemap-head:hover {
-  color: var(--ink-100);
-  text-decoration: underline;
-}
-.kc-an-treemap-cell {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  color: var(--ink-100);
-  font: var(--text-caption) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  line-height: 14px;
-  text-align: center;
-}
-.kc-an-treemap-cell.is-link {
-  cursor: pointer;
-}
-.kc-an-treemap-cell.is-link:hover {
-  outline: 1px solid var(--ink-100);
-  outline-offset: -1px;
-}
-.kc-an-treemap-name {
-  max-width: 100%;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kc-an-treemap-legend {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kc-an-treemap-legend li {
-  flex: 1 1 0;
-  height: 16px;
-  color: var(--ink-100);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 16px;
-  text-align: center;
-}
-.kc-an-treemap .is-step-3 {
-  background: color-mix(in srgb, var(--pnl-down) 100%, var(--bg-000));
-}
-.kc-an-treemap .is-step-2 {
-  background: color-mix(in srgb, var(--pnl-down) 70%, var(--bg-000));
-}
-.kc-an-treemap .is-step-1 {
-  background: color-mix(in srgb, var(--pnl-down) 42%, var(--bg-000));
-}
-.kc-an-treemap .is-step0,
-.kc-an-treemap .is-stepna {
-  background: color-mix(in srgb, var(--ink-300) 30%, var(--bg-000));
-}
-.kc-an-treemap .is-step1 {
-  background: color-mix(in srgb, var(--pnl-up) 42%, var(--bg-000));
-}
-.kc-an-treemap .is-step2 {
-  background: color-mix(in srgb, var(--pnl-up) 70%, var(--bg-000));
-}
-.kc-an-treemap .is-step3 {
-  background: color-mix(in srgb, var(--pnl-up) 100%, var(--bg-000));
-}
-
 /* 瀑布（#443）：加的涨色、减的跌色，起点终点中性色，柱顶写数，柱下写名字。 */
 .kc-an-waterfall svg {
   width: 100%;
@@ -1093,6 +929,10 @@
   display: block;
   max-width: 100%;
 }
+/* ChartGPU 的散点（#1900）：它的坐标轴文字是 DOM 叠层，不继承上面给 canvas 用的 line-height: 0。 */
+.kc-an-plot-gpu {
+  line-height: normal;
+}
 .kc-an-plot-empty {
   display: block;
   line-height: 18px;
@@ -1136,9 +976,9 @@
   white-space: normal;
 }
 
-/* Plot 的悬停提示（#1029）：外观是 ui.css 的 .k-tip（照 OpenMarket q-tooltip），这里只管摆法：竖排、跟着指针、不挡鼠标。 */
+/* Plot 的悬停提示（#1029）：外观是 @katanaview/ui 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
 /* 悬停提示是一个 LCD 窗（dataviz.md §4）：bg-000 + recess + 细边，数值用 num（font-mono）。 */
-.kc-an-tip {
+.k-tip.kc-an-tip {
   position: absolute;
   z-index: 5;
   flex-direction: column;

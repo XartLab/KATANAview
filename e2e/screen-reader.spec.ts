@@ -17,6 +17,7 @@ test.describe('面板测试台', () => {
     const status = page.locator('.kc-tape-status')
     await expect(status).toContainText('笔/秒')
     // 接上行情放 10 秒：期间没有一个 role=status / aria-live 区域存在，更不会有内容在变。
+    // browser-practice-allow fixed-wait: 证明行情接上 10 秒里始终没有 role=status / aria-live 区域（负向断言），没有「没发生」的状态可等
     await page.waitForTimeout(10_000)
     await expect(page.locator('#pane [role="status"], #pane [aria-live]')).toHaveCount(0)
     await expect(page.getByRole('group', { name: /逐笔成交/ })).toHaveAccessibleDescription(/笔\/秒/)

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Model credentials for the built-in assistant.** Under Connections > Agent you can now add model credentials for the built-in assistant: pick Anthropic, OpenAI (Responses or Chat Completions), OpenRouter, Ollama or Custom (any OpenAI-compatible or Anthropic-compatible endpoint), enter the model and API key, and choose which credential the assistant uses. The key is stored in the local service vault and is never sent back to the page, which only shows the last four characters. The assistant's identity includes the provider and model, so agent permissions can differ per model."
+time: 2026-11-14T23:15:00Z

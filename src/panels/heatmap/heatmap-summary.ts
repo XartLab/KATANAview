@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { formatQuantity } from '../kit/quantity-format'
+import { formatQuantity } from '@katanaview/ui/quant/format'
 import { joinClauses } from '../kit/summary-text'
 import type { HeatmapStatus } from './heatmap-view'
 

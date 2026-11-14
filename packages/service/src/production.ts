@@ -22,6 +22,13 @@ import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
+import { chatModelFromEnv } from './chat/config.ts'
+import { createCredentialStore } from './chat/credentials.ts'
+import { createChatService, type ChatService } from './chat/route.ts'
+import { backfillInbox } from './inbox/backfill.ts'
+import { createInboxService, type InboxService } from './inbox/route.ts'
+import { createTasksService, type TasksService } from './tasks/route.ts'
+import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
@@ -45,6 +52,12 @@ export type ProductionSources = {
   dataSources: DataSourceAdmin
   /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
   network: Network
+  /** 自带对话（#1915）：模型只看服务进程的环境变量，没配就报不可用。 */
+  chat: ChatService
+  /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
+  inbox: InboxService
+  /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
+  tasks: TasksService
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -54,7 +67,19 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     hostProxy: systemProxy ?? null,
     log,
   })
-  const history = createServiceHistoryCache(dataDir, log)
+  const inbox = createInboxService(dataDir ? { dataDir } : {})
+  // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
+  let tasks: TasksService | null = null
+  const history = createServiceHistoryCache(dataDir, log, {
+    onBackfill: (report) => {
+      try {
+        inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
+        tasks?.emit(MAIN_PRINCIPAL, 'backfillDone')
+      } catch (error) {
+        log('回补的结果没能放进收件箱', error)
+      }
+    },
+  })
   const { cache: historyCache, control: historyControl } = history
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
@@ -89,6 +114,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
             venues: [...venues, ...qmtVenueFactories(qmt)],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
+            // 模拟盘（#1108）：币安、OKX 的逐笔与 A 股腾讯行情
+            paperVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID, ASHARE_SOURCE_ID],
             log,
           })
           qmt.attachLedger(made.reports)
@@ -102,6 +129,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     closeSources()
   }
   const account = sources.account
+  const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
+  tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
   return {
     sources,
     historyControl,
@@ -121,5 +150,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
+    chat,
+    inbox,
+    tasks,
   }
 }

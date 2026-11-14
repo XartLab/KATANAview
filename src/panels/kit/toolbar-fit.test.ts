@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { foldTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { MORE_WIDTH, fitTools, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 const tool = (id: string, patch: Partial<ToolSpec> = {}): ToolSpec => ({
@@ -50,6 +50,27 @@ describe('工具条放不下时收哪些', () => {
   })
 })
 
+describe('fitTools：「»」那一格只在真有东西收起时才扣', () => {
+  const items = () => [{ type: 'item' as const, label: 'x', onSelect: () => {} }]
+  const three = () => [
+    tool('a', { menu: undefined, menuItems: items }),
+    tool('b', { menu: undefined, menuItems: items }),
+    tool('c', { menu: undefined, menuItems: items }),
+  ]
+  it('宽度刚好放得下、没有工具被收起：不多扣一格（有 menuItems 的工具不该提前折）', () => {
+    expect(fitTools(three(), () => 20, 60 + MORE_WIDTH).size).toBe(0)
+  })
+  it('少 1 像素就放不下：收起来以后「»」那一格也要扣，所以收两个', () => {
+    const folded = fitTools(three(), () => 20, 60 + MORE_WIDTH - 1)
+    expect(folded.size).toBe(2)
+  })
+  it('收起来的工具在 ⋮ 里没有项（只读的信息块）：不扣「»」', () => {
+    const tools = ['a', 'b', 'c'].map((id) => tool(id, { menu: undefined }))
+    expect(fitTools(tools, () => 20, 40 + MORE_WIDTH).size).toBe(1)
+    expect(fitTools(tools, () => 20, 60 + MORE_WIDTH - 1).size).toBe(1)
+  })
+})
+
 describe('分隔线', () => {
   const tools = [
     tool('g', { cluster: 'symbol' }),
@@ -94,5 +115,17 @@ describe('⋮ 里的项', () => {
     expect(overflowEntries(ctx, [info])).toEqual([])
     const entries = overflowEntries(ctx, [tool('a', { cluster: 'x' }), info, tool('c', { cluster: 'y' })])
     expect(entries.map(labelOf)).toEqual(['a', '—', 'c'])
+  })
+
+  it('menuItems 的几项平铺进 ⋮，不套二级菜单（#1832）', () => {
+    const flat = tool('undoRedo', {
+      cluster: 'y',
+      menu: undefined,
+      menuItems: () => [
+        { type: 'item', label: '撤销', onSelect: () => {} },
+        { type: 'item', label: '重做', onSelect: () => {} },
+      ],
+    })
+    expect(overflowEntries(ctx, [tool('a', { cluster: 'x' }), flat]).map(labelOf)).toEqual(['a', '—', '撤销', '重做'])
   })
 })
