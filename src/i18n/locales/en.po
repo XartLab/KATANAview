@@ -3177,7 +3177,7 @@ msgstr "Cumulative turnover of both markets: today vs yesterday"
 
 #: src/connections/dataset-names.ts
 msgid "个股人气排行"
-msgstr "Stock popularity ranking"
+msgstr "Hot stocks"
 
 #: src/analysis/ashare-tools.ts
 msgid "个股资金"
@@ -4288,7 +4288,7 @@ msgstr "Intraday"
 
 #: src/connections/dataset-names.ts
 msgid "分时数据"
-msgstr "Intraday data"
+msgstr "Intraday minutes"
 
 #: src/analysis/ashare-tools.ts
 msgid "分时涨跌"
@@ -8409,7 +8409,7 @@ msgstr "Sector type"
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "板块资金流向"
-msgstr "Board fund flow"
+msgstr "Sector fund flow"
 
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票按净买入排：买入额、卖出额、净买占成交、上榜原因，点一行联动"
@@ -10933,7 +10933,7 @@ msgstr "Warning"
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "财经快讯"
-msgstr "Financial flash news"
+msgstr "Market news"
 
 #: src/connections/connection-list.ts
 msgid "账户"
@@ -12307,7 +12307,7 @@ msgstr "Leader change"
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "题材热点"
-msgstr "Theme heat"
+msgstr "Limit-up themes"
 
 #: src/analysis/katana-catalog.tsx
 msgid "颜色来自"

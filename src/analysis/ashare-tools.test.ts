@@ -133,12 +133,27 @@ describe('A 股的内置工具', () => {
       'cn-market-changes',
       'cn-dragon-tiger',
       'cn-dragon-tiger-seats',
+      'cn-fund-flow',
+      'cn-stock-flow',
+      'cn-popularity',
+      'cn-soaring',
+      'cn-intraday',
+      'cn-news',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
       expect(checkDefinition(tool.definition), tool.id).toMatchObject({ ok: true })
       // 同一语言里拿到的是同一个对象（面板按引用判断要不要重建）。
       expect(tool.definition).toBe(tool.definition)
+    }
+  })
+
+  it('英文界面里定义也合法，表达式里拼进去的译文不会写坏它（译文带引号也一样）', () => {
+    activateLocale('en')
+    try {
+      for (const tool of ashareTools) expect(checkDefinition(tool.definition), tool.id).toMatchObject({ ok: true })
+    } finally {
+      activateLocale('zh-CN')
     }
   })
 
