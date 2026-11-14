@@ -154,7 +154,7 @@ describe('解析', () => {
       kind: 'rows',
       rows: [],
     })
-    // 超出保留期（最近一个交易日往前 14 个交易日是 10-26，10-23 已经没有）回空池子：没有这一天的数据，不是「没有涨停」。
+    // 超出保留期（最近一个交易日往前 14 个交易日是 10-26，10-23 已经没有；14 个交易日是单次实测，待核对）回空池子：没有这一天的数据，不是「没有涨停」。
     expect(parsePool('cn.limitUp', '2026-10-26', { rc: 0, data: { qdate: 20261113, pool: [] } }).kind).toBe('rows')
     expect(parsePool('cn.limitUp', '2026-10-23', { rc: 0, data: { qdate: 20261113, pool: [] } })).toEqual({
       kind: 'otherDay',
