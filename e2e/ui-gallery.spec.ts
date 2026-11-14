@@ -2184,6 +2184,61 @@ for (const theme of THEMES) {
       await expect(root).toHaveAttribute('data-phase', 'idle')
     })
 
+    test('按住确认：单击不触发；按住时填充从左往右变宽、松手退回不触发；按满触发一次且填满停住到松手；键盘按住空格同样', async ({
+      page,
+    }) => {
+      await open(page, theme, 'hold-to-confirm')
+      const area = section(page, 'hold-to-confirm')
+      await expect(area.getByRole('button', { name: '全部平仓' })).toBeVisible()
+      // 填满后字会换成「已平仓」，所以不按名字找，按位置取第一个。
+      const button = area.locator('.k-hold').first()
+      const fill = button.locator('.k-hold-fill')
+      const count = area.locator('[data-gallery-hold]')
+      const fraction = async () => {
+        const [f, b] = [(await fill.boundingBox())!, (await button.boundingBox())!]
+        return f.width / b.width
+      }
+      await expect(button).toHaveAccessibleDescription('按住 2 秒，全部平仓')
+      expect(await fraction()).toBeLessThan(0.02)
+      // 单击：不触发，填充没有留下。
+      await button.click()
+      await expect(count).toHaveText('已触发 0 次')
+      expect(await fraction()).toBeLessThan(0.02)
+      // 按住一会儿再松手：途中填充变宽，松手后退回空、不触发。
+      const box = (await button.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await expect.poll(fraction, { timeout: 4000 }).toBeGreaterThan(0.3)
+      expect(await fraction()).toBeLessThan(1)
+      await page.mouse.up()
+      await expect.poll(fraction, { timeout: 2000 }).toBeLessThan(0.02)
+      await expect(count).toHaveText('已触发 0 次')
+      // 按满：触发一次，字换成「已平仓」，手没松填充停在满格；松手后退回。
+      await page.mouse.down()
+      await expect(count).toHaveText('已触发 1 次', { timeout: 5000 })
+      await expect(button).toHaveText('已平仓')
+      await expect.poll(fraction).toBeGreaterThan(0.97)
+      await expect(count).toHaveText('已触发 1 次')
+      expect(await fraction()).toBeGreaterThan(0.97)
+      await page.mouse.up()
+      await expect.poll(fraction, { timeout: 2000 }).toBeLessThan(0.02)
+      await expect(button).toHaveText('全部平仓')
+      await expect(count).toHaveText('已触发 1 次')
+      // 键盘：按住空格填充、按满触发，连发的 keydown 不重复计。
+      await button.focus()
+      await page.keyboard.down('Space')
+      await expect(count).toHaveText('已触发 2 次', { timeout: 5000 })
+      await page.keyboard.up('Space')
+      await expect.poll(fraction, { timeout: 2000 }).toBeLessThan(0.02)
+      await expect(count).toHaveText('已触发 2 次')
+      // 焦点移走当作松手：按到一半 blur，退回不触发。
+      await page.keyboard.down('Enter')
+      await expect.poll(fraction).toBeGreaterThan(0.2)
+      await button.blur()
+      await expect.poll(fraction, { timeout: 2000 }).toBeLessThan(0.02)
+      await expect(count).toHaveText('已触发 2 次')
+    })
+
     test('提醒铃：数变多铃摆一下再回正，变少、清零不摆；角标 0 时没有，超过上限写「+」，数字滚动；圆点不带数字', async ({
       page,
     }) => {
