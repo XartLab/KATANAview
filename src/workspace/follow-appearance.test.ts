@@ -28,24 +28,24 @@ describe('外观跟着个人偏好走', () => {
       removeEventListener: () => void (listener = undefined),
     }
     const stop = followAppearance(controller, root, media, (_root, appearance, os) => applied.push([appearance, os]))
-    controller.setAppearance({ theme: 'graphite' })
+    controller.setAppearance({ theme: 'console' })
     controller.setAppearance({ reduceTransparency: true })
     controller.setAppearance({ updown: 'cn' })
     controller.setConnection('service:sim', true)
-    createConsoleController(storage).setAppearance({ theme: 'console' })
+    createConsoleController(storage).setAppearance({ theme: 'graphite' })
     controller.receivePrefs()
     media.matches = true
     listener?.()
     expect(applied).toEqual([
-      [{ theme: 'console', updown: 'intl', reduceTransparency: false }, false],
       [{ theme: 'graphite', updown: 'intl', reduceTransparency: false }, false],
-      [{ theme: 'graphite', updown: 'intl', reduceTransparency: true }, false],
-      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true }, false],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: false }, false],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: true }, false],
       [{ theme: 'console', updown: 'cn', reduceTransparency: true }, false],
-      [{ theme: 'console', updown: 'cn', reduceTransparency: true }, true],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true }, false],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true }, true],
     ])
     stop()
-    controller.setAppearance({ theme: 'graphite' })
+    controller.setAppearance({ theme: 'console' })
     expect(applied).toHaveLength(6)
     expect(listener).toBeUndefined()
   })
@@ -57,7 +57,7 @@ describe('外观跟着个人偏好走', () => {
       JSON.stringify({ appearance: { theme: 'neon', updown: 'jp', reduceTransparency: 'yes' } }),
     )
     expect(createConsoleController(storage).store.state.prefs.appearance).toEqual({
-      theme: 'console',
+      theme: 'graphite',
       updown: 'intl',
       reduceTransparency: false,
     })

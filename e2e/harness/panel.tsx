@@ -437,7 +437,9 @@ const store = createStore({
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     soundEvents: DEFAULT_SOUND_EVENTS,
-    appearance: DEFAULT_APPEARANCE,
+    // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
+    // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
+    appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
