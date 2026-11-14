@@ -35,9 +35,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | P01 | Terminal / Show Terminal | 终端区，可显示/隐藏（顶栏 Show Terminal；终端标签 Orderbook、Workspace、Alerts、Narratives、Markets） | 部分 | 没有可开合的终端区；同类面板直接放进分格工作区（`src/workspace/`）；Alerts、订单簿类面板有，Narratives、Markets 没有 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 有 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；「新面板」菜单头写「本工作区 N 个面板」（#726）；格子菜单「关闭所有」≈ Clear all；没有底部常驻的 Add widget 条 | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P03 | Widget picker 名单 | 小组件选择器里的 8 个组件（Orderbook、OB Delta、Order DOM、Volume/Liquidity/Market Stats、Tape、Trade & Liquidations） | 部分 | 有 7 个：订单簿 Delta、市场深度（= Order DOM）、成交量 / 流动性 / 市场统计、智能磁带（= Tape）、成交与强平（`panels/catalog.ts`）；缺独立的 Orderbook 组件 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（以行情为主：左边图表，右上自选，右下市场深度、仓位、订单、账户页签（#1452），`workspace/model.ts` 的 `defaultLayout`；不默认带磁带、市场统计、运行中心），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
+| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 按住格子头或底部标签拖到别的格子：边上拆格、中间并成标签，有落点预览与 Esc 取消、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（以行情为主：左边图表，右上自选，右下市场深度、仓位、订单、账户页签（#1452），`workspace/model.ts` 的 `defaultLayout`；不默认带磁带、市场统计、运行中心），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
 | P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 不做 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 「+ › 新面板」目录按 工具 / 面板 / 终端 分组，目录项图钉钉到顶栏（`AddMenu.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | P07 | 侧面板排列 | 图表旁的侧面板（拖标题重排、拖边缘改宽；开合与宽度按工作区保存） | 有 | 分格布局：拖格子头重排停靠、拖分隔条改宽，布局与比例随工作区存（`split-tree.ts`、`workspace/model.ts`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -102,12 +102,12 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | P48 | Aggregated Order Book | 聚合盘口（汇集多家头部交易所流动性；每组件一个币） | 部分 | 没有独立 Orderbook 组件，单数据源盘口在市场深度（DOM）里看；跨交易所聚合要多交易所 L2，等后端 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P49 | 品种 / 最近 5 个 / Link icon | 品种切换与同步（点品种名搜索；最近 5 个品种；Link 与主图同步） | 部分 | 品种块（点击开搜索、悬停快速搜索）与联动组都有（`kit/SymbolBlock.tsx`）；没有最近品种 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
+| P49 | 品种 / 最近 5 个 / Link icon | 品种切换与同步（点品种名搜索；最近 5 个品种；Link 与主图同步） | 有 | 品种块（点击开搜索、悬停快速搜索）与联动组都有（`kit/SymbolBlock.tsx`）；快速搜索顶上列最近 5 个品种（`kit/recent-symbols.ts`） | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
 | P50 | 滚动深度 / Center | 深度浏览（上下滚看远档；Center 回到中间价） | 有 | 市场深度：滚轮看远档，工具条「回到中间」 | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P51 | Base Units / Total Dollar Value；Dynamic Price Grouping | 单位与合并档位（基础币 / USD；按币价动态分组） | 有 | 市场深度：单位 币 / $，价位合并（0 = 按价格自动，工具条按档位选）（`dom/spec.tsx`） | — | https://openmarket.xyz/learn/core/terminal/order-book |
 | P52 | Themes / Sensitivity | 配色与敏感度（Sunset、Ocean 等主题；Sensitivity 滑杆） | 部分 | 主题只有 Ocean 与 KATANA（无 Sunset 等）；热力灵敏度 0–100 有 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P53 | Price Distance from Mid-Market (%) | 悬停显示距中间价百分比 | 没有 | 市场深度没有悬停读数 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
-| P54 | 净买卖压力 / 单档与累计深度 | 2025-07 改版盘口（净买卖压力；单档与累计深度；跨交易所聚合；币/美元切换） | 部分 | 单档深度、币 / 美元有（市场深度）；没有累计深度、净买卖压力；聚合等后端（市场统计有 ±2.5% 买卖占比条，口径不同） | [#882] | https://openmarket.xyz/blog/qol-updates |
+| P53 | Price Distance from Mid-Market (%) | 悬停显示距中间价百分比 | 有 | 市场深度悬停一行，行下面写那一档距中间价（买一卖一的均价）的带符号百分比，两位小数；买卖任一边缺就不显示 | [#882] | https://openmarket.xyz/learn/core/terminal/order-book |
+| P54 | 净买卖压力 / 单档与累计深度 | 2025-07 改版盘口（净买卖压力；单档与累计深度；跨交易所聚合；币/美元切换） | 部分 | 单档深度、币 / 美元有（市场深度）；累计深度（工具条「单档 · 累计」）与净买卖压力条（梯子顶上，当前画出的买卖总量占比）有；跨交易所聚合等后端（市场统计有 ±2.5% 买卖占比条，口径不同） | [#882] | https://openmarket.xyz/blog/qol-updates |
 
 ### 1.6 Order Book Delta（OB Delta）
 
@@ -240,12 +240,12 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W01 | Workspace / Layouts | 工作区（存品种与周期、图表网格、指标与设置、画线、停靠的小组件） | 有 | 工作区存分格布局、各面板品种、设置、指标图层、列与工具条，画图按品种存（`workspace/model.ts` withSymbolDrawings） | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W02 | 自动保存 | 无保存按钮（约 1 秒后写入账号，跨刷新与设备；访客不保存） | 部分 | 每次改动立即写本机存储，跨刷新、多标签页同步（`workspace/store.ts`、`main.tsx` storage 事件）；不跨设备（无账号）；菜单里另有手动「保存」 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W03 | Workspace URL | 每个工作区一个 URL（可在两个浏览器标签页分别打开） | 有 | `#/w/<id>` 路由，「新窗口」在新标签页打开（`shell/App.tsx`） | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W04 | Layouts quick menu | 悬停快捷菜单（New layout、Publish、Recently used、星标；新标签页打开） | 部分 | 「+」菜单有新标签、新窗口；工作区管理有「最近」列；没有悬停快捷菜单、发布、收藏星 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W05 | Recent tabs | 页脚最近工作区标签（点击切换；双击当前标签改名） | 部分 | 工作区标签在顶栏：点击切换、⌘1–9、Ctrl+Tab、拖动排序、右键「重命名标签」；不能双击改名 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W06 | Layouts manager（`Shift+T`） | 完整管理器（搜索、网格/列表、收藏；Open、Rename、Duplicate、Share、Export、Delete） | 部分 | 菜单 › 工作区 › 工作区管理：列表（名称、面板数、组、最近、状态），导入、导出、添加、加载、保存（`MainMenu.tsx`）；缺 Shift+T、搜索、网格视图、收藏、Share；改名、克隆、关闭在标签右键 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W04 | Layouts quick menu | 悬停快捷菜单（New layout、Publish、Recently used、星标；新标签页打开） | 部分 | 按 `.` 在标签栏「+」处弹出快捷菜单：新工作区、最近（最多 5 个）、收藏的工作区、工作区管理…（`shell/WorkspaceQuickMenu.tsx`，#726；键不用 Shift+T，那是图型空心蜡烛）；「+」菜单有新标签、新窗口；没有悬停弹出、发布 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W05 | Recent tabs | 页脚最近工作区标签（点击切换；双击当前标签改名） | 有 | 工作区标签在顶栏：点击切换、⌘1–9、Ctrl+Tab、拖动排序；双击标签或右键「重命名标签」就地改名，Enter 确认、Esc 取消（#726）；最近的工作区在 `.` 快捷菜单里 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W06 | Layouts manager（`Shift+T`） | 完整管理器（搜索、网格/列表、收藏；Open、Rename、Duplicate、Share、Export、Delete） | 部分 | 菜单 › 工作区 › 工作区管理：列表（名称、面板数、组、最近、状态），顶部按名称搜索，每行一颗收藏星、收藏的排前面（收藏存在工作区存档里，#726），导入、导出、添加、加载、保存；缺 Shift+T、网格视图、Share；改名、克隆、关闭在标签右键 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W07 | Export / import | 导出导入（Export 下载 JSON，可导入备份） | 有 | 工作区管理「导出… / 导入…」JSON | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W08 | 工作区数量 | 上限（Free 10，Plus 50） | 部分 | 上限 8 个（`MAX_WORKSPACES`），比 Free 还少；不分级 | [#887] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| W09 | Layout（多图） | 多图网格（Layout 按钮 4×4 点阵选形状；Monitor 网格最多 16 图；每图独立品种周期指标） | 部分 | 拖动停靠最多 16 格，每张图独立品种、周期、指标；没有 Layout 按钮与点阵选形状（`split-tree.ts` 有 7 种模板但界面没有入口） | [#706] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W09 | Layout（多图） | 多图网格（Layout 按钮 4×4 点阵选形状；Monitor 网格最多 16 图；每图独立品种周期指标） | 有 | 拖动停靠最多 16 格，每张图独立品种、周期、指标；顶栏「布局」菜单一行一个图数，选 1–9 图的排法预设（`shell/LayoutMenu.tsx`，#706） | [#706] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W10 | Sync：Symbol / Interval / Crosshair | 多图同步（Layout 下拉三个开关；Monitor 中品种独立、周期同步、十字线可选） | 有 | 联动组同步品种；「组内同步：周期」（`store.ts` sync.interval）、「组内同步：十字线」（`panels/chart/use-group-sync.ts`）能用；另有「组内同步：时间」（可见时间范围）；「绘图」开关只有入口 | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/download |
 | W11 | Watch view | 16 图监控视图（盯资金费率、持仓量或 CVD） | 部分 | 可手动分 16 格放图、加 CVD；没有一键监控视图；资金费率、持仓量历史等后端 | [#887] | https://openmarket.xyz/ |
 | W12 | Community layouts：Browse / Favorites / Layouts | 社区布局（搜索、Top/Newest/Name 排序、标签、网格/列表；Apply、收藏、分享链接） | 没有 | 无；要服务端与账户；导出 / 导入 JSON 可代替分享 | [#921] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
@@ -258,7 +258,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W19 | Footer | 页脚区（左下工作区与布局；右下 chat、时钟、连接健康度；新功能公告） | 部分 | 没有页脚；工作区标签在顶栏，连接在「菜单 › 连接」；没有时钟、聊天、公告 | [#749] | https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | W20 | 面板状态随工作区 | 面板开合与宽度（Watchlist、News 等按工作区保存） | 有 | 分格比例与面板随工作区存 | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/learn/core/terminal/news-feed |
 | W21 | Interface languages | 界面语言（8 种） | 没有 | 只有简体中文 | [#382] | https://openmarket.xyz/ ；https://openmarket.xyz/learn/indicators |
-| W22 | Tabs（Every layout, one tab away） | 标签页（双击改名；+ 菜单重开最近的布局；发布或发链接分享） | 部分 | 顶栏工作区标签：右键「重命名标签」、「+」菜单新标签 / 新窗口、工作区管理「最近」列；不能双击改名（同 W05），「+」菜单没有最近的布局，发布与分享见 W15 | [#726] | https://openmarket.xyz/download |
+| W22 | Tabs（Every layout, one tab away） | 标签页（双击改名；+ 菜单重开最近的布局；发布或发链接分享） | 部分 | 顶栏工作区标签：双击或右键「重命名标签」，「+」菜单新标签 / 新窗口，`.` 快捷菜单列最近的工作区（#726）；发布与分享见 W15 | [#726] | https://openmarket.xyz/download |
 
 ---
 
@@ -376,7 +376,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X06 | Top Callers / My List | 喊单追踪（见 C69） | 不做 | 见 C69 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 不做 | 无。用户 2026-10-26 定不做：社区站点不在应用范围；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
 | X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 建议不做：没有注册表与账户 | [#171] | https://openmarket.xyz/learn/core/hub/k-script-hub |
-| X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 › 训练场（demo，#395）；学院本身没有 | [#918] | https://openmarket.xyz/learn/core/academy |
+| X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 帮助 › 训练场（demo，#395）；学院本身没有 | [#918] | https://openmarket.xyz/learn/core/academy |
 | X10 | Referrals | 推荐（Referral Badge、等级与进度；永久归属） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/referrals/overview |
 | X11 | Leaderboards | 排行榜（analytics leaderboards；Polymarket 排行） | 不做 | 用户 2026-10-26 定不做：要账户与服务端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/privacy ；https://openmarket.xyz/api |
 | X12 | Mobile | 移动端（无原生 App；手机浏览器自适应；看图、指标、工作区；Appearance 与设置抽屉） | 没有 | 只有零星窄屏样式（`styles/shell.css`、`styles/panel.css` 几条 @media），没有手机布局 | [#914] | https://openmarket.xyz/learn/getting-started/faq/is-there-a-mobile-app ；https://openmarket.xyz/learn/charting/themes-and-appearance |

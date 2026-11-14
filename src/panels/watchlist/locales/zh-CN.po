@@ -871,6 +871,7 @@ msgstr "计价 {0}"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "设置…"
 msgstr "设置…"

@@ -11,6 +11,7 @@ import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { a11yProblems } from './a11y'
 import { lowContrast } from './contrast'
 import { PAGE_ORIGIN } from './local-service-support'
+import { stable } from './settle'
 
 // 连接列表（#1458，规格 #1455；#1671 改成保存即连接）的浏览器测试：真的服务进程（KATANA_OKX=fake）连测试进程里的假 OKX，真的连接窗（agents.html），
 // 走一遍「添加 → 点 OKX 卡片 → 连接失败看到错误 → 改对 → 列表多一行、已连接 → 三盏灯变化 → 测试 → 断开 → 删除」，断言用户看到的文字和灯的颜色。
@@ -148,15 +149,8 @@ const lamp = (row: Locator, name: string, text: string) =>
   row.getByRole('img', { name: `${name}：${text}`, exact: true })
 const ledColor = (led: Locator) => led.evaluate((el) => getComputedStyle(el).backgroundColor)
 /** 灯的颜色是渐变的：读到连续两次一样才算走完。 */
-async function settled(led: Locator): Promise<string> {
-  let last = await ledColor(led)
-  for (let i = 0; i < 40; i++) {
-    await led.page().waitForTimeout(100)
-    const next = await ledColor(led)
-    if (next === last) return next
-    last = next
-  }
-  return last
+function settled(led: Locator): Promise<string> {
+  return stable(led.page(), () => ledColor(led), { same: 1, every: 6, limit: 40 })
 }
 const form = (page: Page) => dialog(page).getByRole('form', { name: '添加连接' })
 
@@ -273,6 +267,7 @@ test('添加 → 连接失败看到错误 → 改对 → 列表多一行、已�
     .toMatchObject([{ stored: 'ok', connected: false, active: false }])
   const quiet = { logins: fake!.account.counts.loginOk, requests: fake!.requests.length }
   fake!.dropSockets()
+  // browser-practice-allow fixed-wait: 证明断开 600 ms 内既没有重新登录也没有新请求（负向断言；重连的退避是服务里的定时器），没有「没发生」的状态可等
   await page.waitForTimeout(600)
   expect(fake!.account.counts.loginOk).toBe(quiet.logins)
   expect(fake!.requests.length).toBe(quiet.requests)

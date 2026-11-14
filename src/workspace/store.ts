@@ -104,6 +104,7 @@ import {
   decodeSymbolFavorites,
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol-favorites'
+import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/recent-symbols'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/targets'
 import { applyWatchlistAction, decodeWatchlists, type WatchlistAction } from '../panels/kit/watchlists'
 import type {
@@ -128,7 +129,7 @@ import {
   clonePaneWidget,
   copyPaneToWorkspace,
   decodeWorkspaceState,
-  dockPaneWidget,
+  movePanel,
   duplicateWorkspace,
   findWidget,
   focusPane,
@@ -152,6 +153,7 @@ import {
   setWidgetGroup,
   setWidgetSymbol,
   setWorkspaceMarket,
+  toggleWorkspaceFavorite,
   togglePaneMaximize,
   togglePinned,
   updateWidget,
@@ -187,8 +189,11 @@ export type ConsoleState = {
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
-  /** 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。 */
-  settingsDock: { widgetId: string; target: string } | null
+  /**
+   * 开着设置栏的面板与它看的那一页（一次只有一个，不存档）。snapshot 是打开设置栏那一刻这个面板的设置，
+   * 「撤销本次修改」（settingsRevert）把它整份换回来；在栏里换页、换对象不重记。
+   */
+  settingsDock: { widgetId: string; target: string; snapshot: PanelConfig } | null
   /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
   trial: Trial | null
   /** 每个面板还能撤销、重做几步（#696；历史本身在控制器里，不存档）。 */
@@ -221,6 +226,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     indicatorFavorites: [],
     symbolFavorites: [],
     indicatorRecents: [],
+    recentSymbols: [],
     quickSearchRecents: [],
     timeframeFolds: [],
     customIntervals: [],
@@ -261,6 +267,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       indicatorFavorites: list(value.indicatorFavorites),
       symbolFavorites: decodeSymbolFavorites(value.symbolFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
+      recentSymbols: decodeRecentSymbols(value.recentSymbols),
       quickSearchRecents: list(value.quickSearchRecents).slice(0, MAX_QUICK_SEARCH_RECENTS),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
@@ -925,9 +932,16 @@ export function createConsoleController(
         const target = nextSettingsTarget(objects, open?.widgetId === widgetId ? open.target : null, action)
         if (target === null) {
           if (open?.widgetId === widgetId) store.setState((current) => ({ ...current, settingsDock: null }))
-        } else if (open?.widgetId !== widgetId || open.target !== target)
-          store.setState((current) => ({ ...current, settingsDock: { widgetId, target } }))
+        } else if (open?.widgetId !== widgetId)
+          store.setState((current) => ({ ...current, settingsDock: { widgetId, target, snapshot: widget.config } }))
+        else if (open.target !== target)
+          store.setState((current) => ({ ...current, settingsDock: { ...open, target } }))
         return ok()
+      }
+      case 'settingsRevert': {
+        const open = store.state.settingsDock
+        if (open?.widgetId !== widgetId) return fail(t`设置栏没开着，没有可撤销的修改`)
+        return withConfig(open.snapshot)
       }
       case 'settingsWidth': {
         if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)
@@ -1024,6 +1038,10 @@ export function createConsoleController(
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
+        if (symbol !== null) {
+          const prefs = freshPrefs()
+          commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
+        }
         // 同一联动组在别的窗口里的面板也跟着换品种。
         if (widget.group !== null) broadcast(found.workspace.id, { type: 'symbol', group: widget.group, symbol })
         return ok()
@@ -1313,6 +1331,7 @@ export function createConsoleController(
       return restored
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
+    toggleWorkspaceFavorite: (id: string) => update((current) => toggleWorkspaceFavorite(current, id)),
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
     reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
       update((current) => reorderWorkspaces(current, sourceId, targetId)),
@@ -1854,17 +1873,22 @@ export function createConsoleController(
       update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
     resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) =>
       update((current) => setSplitRatio(current, workspaceId, ratio, path)),
-    dockWidget: (
-      workspaceId: string,
-      sourceId: PaneId,
-      index: number,
-      targetId: PaneId,
-      side: DockSide,
-      targetIndex?: number,
-    ) =>
-      update((current) =>
-        dockPaneWidget(current, workspaceId, sourceId, index, targetId, side, `p-${crypto.randomUUID()}`, targetIndex),
-      ),
+    /**
+     * 把面板拖到别的格子的某个区（#1840）：zone 是上 / 下 / 左 / 右（把目标格子一分为二放进去）或中间（并成标签）。
+     * 界面拖标题与 Agent 的 movePanel 走同一个入口；options.size 是界面给的目标格子像素宽高（放不下就拒绝），options.index 是并成标签时插在哪。
+     * 没动（面板或格子不存在、拖在原地、放不下、窗格或标签满了）返回 { ok: false }。
+     */
+    movePanel: (
+      widgetId: string,
+      targetPaneId: PaneId,
+      zone: DockSide,
+      options?: { size?: { width: number; height: number }; index?: number },
+    ): ActionResult => {
+      const moved = update((current) =>
+        movePanel(current, widgetId, targetPaneId, zone, `p-${crypto.randomUUID()}`, options),
+      )
+      return moved ? { ok: true } : fail(t`没有移动：面板或格子不存在、拖在原地、放不下，或格子已满`)
+    },
     movePane: (workspaceId: string, paneId: PaneId, direction: 'left' | 'right') =>
       update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>

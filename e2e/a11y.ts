@@ -21,17 +21,8 @@ export type KnownViolation = {
   note: string
 }
 
-export const KNOWN: readonly KnownViolation[] = [
-  {
-    scenes: ['main-menu', 'new-widget'],
-    rule: 'aria-hidden-focus',
-    target: /data-base-ui-focus-guard/,
-    issue: '#470 R-04',
-    note:
-      'Base UI 弹层的焦点守卫（aria-hidden 又可聚焦）。审计判断多半是误报，要用真实读屏确认；' +
-      '#470 里没有单独的票，确认是误报后改成在 e2e/a11y.ts 里永久排除焦点守卫，确认有问题则开票修。',
-  },
-]
+// 没有已知项了：原来那条是 Base UI 弹层的焦点守卫（#470 R-04），#1797 换到 Radix 后不再有（Radix 的 modal 菜单用 aria-hidden 隔开外面，不挂这种守卫）。
+export const KNOWN: readonly KnownViolation[] = []
 
 type Found = { rule: string; impact: string; target: string; summary: string }
 

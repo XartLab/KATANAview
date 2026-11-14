@@ -121,12 +121,8 @@ msgid "填写起止…"
 msgstr "填写起止…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "导出 CSV"
-msgstr "导出 CSV"
+msgid "导出 CSV…"
+msgstr "导出 CSV…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "待改"
@@ -153,10 +149,6 @@ msgstr "按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "换个时段试试。"
 msgstr "换个时段试试。"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "换品种…"
-msgstr "换品种…"
 
 #: src/panels/all-prices/spec.tsx
 msgid "排序"
@@ -280,6 +272,7 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+#: src/panels/all-prices/spec.tsx
 msgid "设置…"
 msgstr "设置…"
 
@@ -306,10 +299,6 @@ msgstr "选择一个品种看它各价位的成交"
 #: src/panels/all-prices/spec.tsx
 msgid "配色"
 msgstr "配色"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "重置"
-msgstr "重置"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "重试"

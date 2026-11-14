@@ -454,7 +454,7 @@ describe('控制台状态', () => {
     controller.cloneWidget(workspaceId, 'p1')
     let layout = controller.store.state.workspace.workspaces[0].layout
     expect(layout.panes).toHaveLength(3)
-    controller.dockWidget(workspaceId, layout.panes[2].id, 0, 'p1', 'center')
+    controller.movePanel(layout.panes[2].widgets[0].id, 'p1', 'center')
     layout = controller.store.state.workspace.workspaces[0].layout
     expect(layout.panes).toHaveLength(2)
     expect(layout.panes[0].widgets).toHaveLength(2)
@@ -718,6 +718,27 @@ describe('控制台状态', () => {
     const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
     expect(controller.panelAction(tape, { type: 'drawingTool', tool: 'trend-line' }).ok).toBe(false)
     expect(got).toHaveLength(2)
+  })
+
+  it('最近品种：面板换品种成功就记进个人偏好，最新的在前、不重复、最多 5 个；失败的与清空不记', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const recents = () => controller.store.state.prefs.recentSymbols
+    for (const code of ['A', 'B', 'C', 'D', 'E', 'F'])
+      expect(controller.panelAction(id, { type: 'symbol', symbol: `${code}USDT-PERP.SIM` })).toEqual({ ok: true })
+    controller.panelAction(id, { type: 'symbol', symbol: 'CUSDT-PERP.SIM' })
+    expect(recents()).toEqual([
+      'CUSDT-PERP.SIM',
+      'FUSDT-PERP.SIM',
+      'EUSDT-PERP.SIM',
+      'DUSDT-PERP.SIM',
+      'BUSDT-PERP.SIM',
+    ])
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'bad' }).ok).toBe(false)
+    controller.panelAction(id, { type: 'symbol', symbol: null })
+    expect(recents()).toHaveLength(5)
+    expect(recents()[0]).toBe('CUSDT-PERP.SIM')
+    expect(createConsoleController(storage).store.state.prefs.recentSymbols).toEqual(recents())
   })
 
   it('命令搜索的「最近」：最新的在前、不重复、最多 8 项，跟着个人偏好存（#697）', () => {
@@ -1262,14 +1283,14 @@ describe('控制台状态', () => {
     const dock = () => controller.store.state.settingsDock
     expect(dock()).toBeNull()
     expect(controller.panelAction(a, { type: 'settings', target: '', toggle: true })).toEqual({ ok: true })
-    expect(dock()).toEqual({ widgetId: a, target: '' })
+    expect(dock()).toMatchObject({ widgetId: a, target: '' })
     // 看着「价格轴」时，不带目标的「打开」保持原样；带目标的 toggle 落在别的页就是切过去，落在同一页才是关。
     controller.panelAction(a, { type: 'settings', target: 'priceAxis' })
-    expect(dock()).toEqual({ widgetId: a, target: 'priceAxis' })
+    expect(dock()).toMatchObject({ widgetId: a, target: 'priceAxis' })
     controller.panelAction(a, { type: 'settings', target: '' })
-    expect(dock()).toEqual({ widgetId: a, target: 'priceAxis' })
+    expect(dock()).toMatchObject({ widgetId: a, target: 'priceAxis' })
     controller.panelAction(a, { type: 'settings', target: 'style', toggle: true })
-    expect(dock()).toEqual({ widgetId: a, target: 'style' })
+    expect(dock()).toMatchObject({ widgetId: a, target: 'style' })
     controller.panelAction(a, { type: 'settings', target: 'style', toggle: true })
     expect(dock()).toBeNull()
     // 另一个面板开栏，上一个的就关了；关别人的栏不影响正开着的。
@@ -1284,7 +1305,33 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.settingsDock).toBeNull()
   })
 
-  it('设置栏宽度：夹进范围、存在面板上跟着存档走，存档里越界的宽度整个面板当坏数据', () => {
+  it('设置栏「撤销本次修改」：打开时记快照，改两项加一个指标后一次换回；栏开着；换页不重记；关了再开重记；栏关着失败（#1832）', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const config = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config
+    controller.panelAction(id, { type: 'set', key: 'grid', value: 'both' })
+    expect(controller.panelAction(id, { type: 'settingsRevert' }).ok).toBe(false)
+    controller.panelAction(id, { type: 'settings', target: '' })
+    const opened = config()
+    controller.panelAction(id, { type: 'set', key: 'timezone', value: 'utc' })
+    controller.panelAction(id, { type: 'set', key: 'grid', value: 'vertical' })
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    expect(config().layers).toHaveLength(1)
+    // 换页、换对象不清快照。
+    controller.panelAction(id, { type: 'settings', target: 'style' })
+    expect(controller.panelAction(id, { type: 'settingsRevert' })).toEqual({ ok: true })
+    expect(config()).toEqual(opened)
+    expect(config().settings).toEqual({ grid: 'both' })
+    expect(controller.store.state.settingsDock).toMatchObject({ widgetId: id, target: 'style' })
+    // 关了再开：新的快照，之前的改动退不回了。
+    controller.panelAction(id, { type: 'set', key: 'timezone', value: 'utc' })
+    controller.panelAction(id, { type: 'settings', target: null })
+    controller.panelAction(id, { type: 'settings', target: '' })
+    controller.panelAction(id, { type: 'settingsRevert' })
+    expect(config().settings).toEqual({ grid: 'both', timezone: 'utc' })
+  })
+
+  it('设置栏宽度：夹进范围、存在面板上跟着存档走；存档里旧范围的宽度照收（读时夹），非正数才当坏数据', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
@@ -1300,7 +1347,10 @@ describe('控制台状态', () => {
       createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].dockWidth,
     ).toBe(DOCK_WIDTH_MIN)
     const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
-    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 5000
+    // #1832 前最小是 240：旧存档里拖窄过的面板不能让整个工作区读不出来（显示时由 DockLayout 夹到 320）
+    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 240
+    expect(decodeWorkspaceState(JSON.stringify(saved))).not.toBeNull()
+    saved.workspaces[0].layout.panes[0].widgets[0].dockWidth = 0
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 

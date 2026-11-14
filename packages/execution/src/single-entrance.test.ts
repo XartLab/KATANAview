@@ -96,7 +96,10 @@ describe('下单的唯一入口', () => {
   it('OKX 的写接口（下单、撤单、改单、撤算法单）只在 okx/trade/rest.ts 里出现，只有 OKX 场所（trade/venue.ts）调它，场所只由网关造（#407）', () => {
     const service = join(REPO, 'packages/service/src')
     const files = walk(service)
-      .filter((path) => path.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(path) && !path.includes('/src/dev/'))
+      .filter(
+        (path) =>
+          path.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(path) && !path.replaceAll('\\', '/').includes('/src/dev/'),
+      )
       .map((path) => ({ file: relative(REPO, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }))
     const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
     const withWrite = (pattern: RegExp) => files.filter(({ text }) => pattern.test(code(text))).map(({ file }) => file)

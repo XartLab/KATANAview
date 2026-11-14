@@ -72,6 +72,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   permissions: { args: [] },
   addPanel: { args: ['chart'], ask: 'trial' },
   setWorkspace: { args: [{ layout: { panels: [{ kind: 'chart' }] } }], ask: 'trial' },
+  movePanel: { args: [widgetId, { paneId: 'p2', zone: 'center' }], ask: 'trial' },
   exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },

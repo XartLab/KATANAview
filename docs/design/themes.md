@@ -9,7 +9,7 @@ Paper（浅色）还没做。切换在「设置 › 外观」，跟账户走（�
 
 - 根节点 `data-theme="console|graphite"`；`data-transparency="reduced"` 表示玻璃退成实色（设置里的「减少透明度」或系统的 `prefers-reduced-transparency`，任一开着）。
 - 根节点 `data-updown="intl|cn"`：涨跌颜色（#456，决策记录 0019），`cn` 下 `tokens.css` 互换 `pnl-up/pnl-down`、面积版与发散色阶的深浅档（`scripts/sync-tokens.mjs` 的 `UPDOWN_SWAPS`）；表示涨跌、买卖的 CSS 读 `--pnl-*`，不读 `--signal-green/red`（错误色，不换），`src/styles/appearance.test.ts` 扫。
-- 颜色、圆角、玻璃都是 `design/tokens.json` 生成的 CSS 变量（`src/styles/tokens.css`）。**切换只换变量**：组件不重排、不重建。
+- 颜色、圆角、玻璃都是 `design/tokens.json` 生成的 CSS 变量（`packages/ui/src/tokens/tokens.css`）。**切换只换变量**：组件不重排、不重建。
 - 画在画布上的图表读不到变量的变化：它订阅 `useThemeRevision()`，主题变了再读一遍变量、`applyOptions`，**引擎和画布元素还是原来那个**
   （`e2e/theme.spec.ts` 里 `theme-switch` 给画布元素打记号，切完记号还在）。画在 Worker 里的面板同理，下一帧重读。
 - 组件里不写颜色字面量：颜色一律取 token；Graphite 下「哪个元素用哪个 token、排版怎么放松」在 `src/styles/graphite.css`（样式层），Console 的样式表没有为它改过一行行为。

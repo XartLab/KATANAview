@@ -5,7 +5,7 @@
   "ignoreDependencies": ["agent-browser"],
   "workspaces": {
     ".": {
-      "entry": ["e2e/harness/*.{ts,tsx}", "e2e/vite.config.ts", "e2e/vite.app.config.ts", "lingui.config.ts"],
+      "entry": ["e2e/harness/*.{ts,tsx}", "e2e/vite.config.ts", "e2e/vite.app.config.ts", "lingui.config.ts", "happo.config.ts"],
       "ignore": ["design/**"]
     },
     "packages/chart": {
@@ -24,6 +24,10 @@
     },
     "packages/service": {
       "entry": ["src/web-main.ts"]
+    },
+    "packages/ui": {
+      "entry": ["gallery/main.tsx", "ds/render.tsx"],
+      "ignore": ["design-system/**"]
     },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
