@@ -10,6 +10,9 @@ import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
 import { createBrowserLedger } from './ledger/browser'
+import { RECONCILE_ADAPTER, startReconcileRunner } from './ledger/reconcile-runner'
+import { knownInstrument } from './connections/data-sources'
+import { okxAccount } from './shell/use-okx-account'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
 import { createPaintClient, PaintContext } from './panels/kit/paint-client'
@@ -90,6 +93,18 @@ import.meta.hot?.dispose(stopGlobalLogging)
 const stopTruncationTitles = installTruncationTitles()
 import.meta.hot?.dispose(stopTruncationTitles)
 installAgentBridge(controller)
+// 对账（#1952）：账户连着、快照到了、台账镜像同步完，就把成交层比一遍，结果记进台账。
+const stopReconcile = startReconcileRunner({
+  ledger,
+  write: ledger.claimAdapter(RECONCILE_ADAPTER),
+  account: okxAccount,
+  synced: {
+    get: () => controller.execution.store.state.ledgerSynced,
+    subscribe: (listener) => controller.execution.store.subscribe(listener).unsubscribe,
+  },
+  instrument: knownInstrument,
+})
+import.meta.hot?.dispose(stopReconcile)
 // 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
 const stopAppearance = followAppearance(controller)
 import.meta.hot?.dispose(stopAppearance)
