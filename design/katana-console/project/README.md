@@ -55,7 +55,7 @@ KATANAview 的设计系统：**工业控制台的材质，Apple 式的物理交�
 
 - `shadow.plate`：面板 = 上 1px 高光 + 下 1px 阴影 + 底部 2px 厚度。四角 5px 铆钉（`bg-000` 圆点 + 1px 高光）。
 - `shadow.recess`：所有"窗"和"槽"。
-- `shadow.glow-orange`：只给发光体——LED、拨杆开态滑块、仪表指针。
+- `shadow.glow-orange`：只给「活的」状态灯（LED 亮态、状态点）；读数、勾选、滑块、指针不发光。
 
 ## 3. 组件
 
