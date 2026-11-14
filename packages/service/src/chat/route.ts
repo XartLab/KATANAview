@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 自带对话的 HTTP 接口（#1915 第二刀），只给 ui 角色（agent 角色一律 403：对话是界面的事，不是外部 Agent 的入口）：
-//   GET  /chat/status                      {available: true, provider, model} 或 {available: false, reason}（reason 是消息描述符，页面翻成界面语言）
-//   POST /chat/sessions                    {prompt, tools: [{name, description, inputSchema}]} → {id, snapshot}；没配模型 503
+//   GET  /chat/status[?credential=<slug>]  {available: true, provider, model} 或 {available: false, reason}（reason 是消息描述符，页面翻成界面语言）；不给 credential 是环境变量那条
+//   POST /chat/sessions                    {prompt, tools: [{name, description, inputSchema}], credential?} → {id, snapshot}；没配模型 503；会话用哪条凭据在新建时定下
+//   GET  /chat/presets                     {presets: [{id, label, wires, key, models}]}（供应商预设，没有任何 key）
+//   GET  /chat/credentials                 {vault, credentials: [...], env}：模型凭据库（#1915）。**不含 key，只有末四位**；env 是环境变量那条（没配是 null）
+//   PUT  /chat/credentials/<slug>          {preset, label?, model, wire, endpoint?, apiKey?}：存 / 改（apiKey 不给就沿用已存的）。回 {credential, ...列表} 或 400 {error: 'invalid', field}、409 保险箱不可用
+//   DELETE /chat/credentials/<slug>        删，回列表
 //   GET  /chat/sessions/<id>               {snapshot}；?revision=N 且没变回 {unchanged: true}；没有这个会话 404
 //   GET  /chat/sessions/<id>/events        SSE：先发一个当前快照，之后每次变化发一个（data: 快照 JSON）；页面用 fetch 读流（要带 Authorization，EventSource 带不了）
 //   POST /chat/sessions/<id>/prompt        {message} → {snapshot}
@@ -12,13 +16,18 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Message, Role } from '@katanaview/market/wire'
 import { BodyError, readJson } from '../credential-admin.ts'
-import type { ChatModelChoice } from './config.ts'
+import { VaultError } from '../secrets/vault.ts'
+import { chatModelFromCredential, type ChatModelChoice } from './config.ts'
+import { CREDENTIAL_SLUG, parseCredential, type CredentialStore } from './credentials.ts'
 import { createChatEngine, type ChatEngine, type ChatSnapshot, type ChatToolSpec } from './engine.ts'
+import { PRESETS } from './presets.ts'
 
 export const CHAT_PATH = '/chat'
 
 /** 请求体的上限：起步值（待定，没有实测），够一次工具结果（读账本、读自选）装进去。 */
 export const MAX_CHAT_BODY = 1024 * 1024
+/** 一条凭据的请求体上限：几个短字段加一把 key，起步值（待定）。 */
+const MAX_CREDENTIAL_BODY = 16 * 1024
 /** 工具的个数、名字与说明的长度上限：起步值（待定）。 */
 const MAX_TOOLS = 64
 const MAX_TEXT = 4096
@@ -27,17 +36,61 @@ const TOOL_NAME = /^[A-Za-z0-9_-]{1,64}$/
 export type ChatStatus = { available: true; provider: string; model: string } | { available: false; reason: Message }
 
 export type ChatService = {
-  status(): ChatStatus
-  /** 没配模型是 null。 */
-  engine: ChatEngine | null
+  /** credential 不给（或 null）是环境变量那条。 */
+  status(credential?: string | null): ChatStatus
+  resolve(credential?: string | null): ChatModelChoice
+  engine: ChatEngine
+  credentials: CredentialStore | null
 }
 
-export function createChatService(choice: ChatModelChoice, options: { now?: () => number } = {}): ChatService {
-  if (!choice.ok) return { status: () => ({ available: false, reason: choice.reason }), engine: null }
-  const { provider, model } = choice.model
+export type ChatServiceOptions = {
+  now?: () => number
+  /** 模型凭据库（保险箱里）；没有就只认环境变量。 */
+  credentials?: CredentialStore
+  /** 只给测试注入：凭据换成的适配器用它发请求。 */
+  fetch?: typeof fetch
+}
+
+/** env：环境变量那一条（#1959）；它永远是后备凭据：页面没选凭据就用它。 */
+export function createChatService(env: ChatModelChoice, options: ChatServiceOptions = {}): ChatService {
+  const credentials = options.credentials ?? null
+  const resolve = (credential?: string | null): ChatModelChoice => {
+    // 错误文字里抹掉所有存着的 key，不止当前这一条（第三方库吐出来的东西可能沾到别的）。
+    const secrets = credentials?.keys() ?? []
+    if (!credential)
+      return env.ok ? { ok: true, model: { ...env.model, secrets: [...(env.model.secrets ?? []), ...secrets] } } : env
+    const loaded = credentials?.load(credential) ?? { state: 'none' as const }
+    if (loaded.state === 'none')
+      return {
+        ok: false,
+        reason: /*i18n*/ {
+          id: 'service.chat.noCredential',
+          message: '选的模型凭据不在了：到「连接 → Agent」里重新选一条',
+        },
+      }
+    if (loaded.state === 'unreadable')
+      return {
+        ok: false,
+        reason: /*i18n*/ {
+          id: 'service.chat.credentialUnreadable',
+          message: '选的模型凭据读不出来（主密钥换了或格式不对）：重新填一次',
+        },
+      }
+    return {
+      ok: true,
+      model: chatModelFromCredential(loaded.record, { secrets, ...(options.fetch ? { fetch: options.fetch } : {}) }),
+    }
+  }
   return {
-    status: () => ({ available: true, provider, model }),
-    engine: createChatEngine({ model: choice.model, ...(options.now ? { now: options.now } : {}) }),
+    status(credential) {
+      const choice = resolve(credential)
+      return choice.ok
+        ? { available: true, provider: choice.model.provider, model: choice.model.model }
+        : { available: false, reason: choice.reason }
+    },
+    resolve,
+    engine: createChatEngine(options.now ? { now: options.now } : {}),
+    credentials,
   }
 }
 
@@ -84,27 +137,64 @@ export async function routeChat(
   try {
     if (pathname === `${CHAT_PATH}/status`) {
       if (method !== 'GET') return reply(405, { error: 'method_not_allowed' })
-      return reply(200, service.status())
+      return reply(200, service.status(new URL(request.url ?? '/', 'http://x').searchParams.get('credential')))
+    }
+    if (pathname === `${CHAT_PATH}/presets`) {
+      if (method !== 'GET') return reply(405, { error: 'method_not_allowed' })
+      return reply(200, { presets: PRESETS })
+    }
+    if (pathname === `${CHAT_PATH}/credentials` || pathname.startsWith(`${CHAT_PATH}/credentials/`)) {
+      const store = service.credentials
+      if (!store) return reply(404, { error: 'not_found' })
+      const view = () => {
+        const env = service.resolve(null)
+        return {
+          vault: store.status().state,
+          credentials: store.list(),
+          env: env.ok ? { provider: env.model.provider, model: env.model.model } : null,
+        }
+      }
+      if (pathname === `${CHAT_PATH}/credentials`)
+        return method === 'GET' ? reply(200, view()) : reply(405, { error: 'method_not_allowed' })
+      const slug = decodeURIComponent(pathname.slice(`${CHAT_PATH}/credentials/`.length))
+      if (!CREDENTIAL_SLUG.test(slug)) return reply(400, { error: 'invalid', field: 'slug' })
+      if (method === 'DELETE') {
+        try {
+          store.remove(slug)
+        } catch (error) {
+          if (error instanceof VaultError) return reply(409, { error: 'vault_unavailable' })
+          throw error
+        }
+        return reply(200, view())
+      }
+      if (method !== 'PUT') return reply(405, { error: 'method_not_allowed' })
+      const body = await readJson(request, MAX_CREDENTIAL_BODY)
+      const before = store.load(slug)
+      const parsed = parseCredential(body, before.state === 'ok' ? before.record : null)
+      if (!parsed.ok) return reply(400, { error: 'invalid', field: parsed.field })
+      try {
+        store.save(slug, parsed.record)
+      } catch (error) {
+        if (error instanceof VaultError) return reply(409, { error: 'vault_unavailable' })
+        throw error
+      }
+      return reply(200, { credential: store.list().find((row) => row.slug === slug), ...view() })
     }
     const engine = service.engine
-    const unavailable = () => {
-      const status = service.status()
-      return reply(503, { error: 'unavailable', ...(status.available ? {} : { reason: status.reason }) })
-    }
     if (pathname === `${CHAT_PATH}/sessions`) {
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readJson(request, MAX_CHAT_BODY)
-      if (!engine) return unavailable()
       const tools = isRecord(body) ? parseTools(body.tools) : null
       if (!isRecord(body) || typeof body.prompt !== 'string' || body.prompt === '' || !tools)
         return reply(400, { error: 'invalid' })
-      return reply(200, engine.create(body.prompt, tools))
+      const choice = service.resolve(typeof body.credential === 'string' ? body.credential : null)
+      if (!choice.ok) return reply(503, { error: 'unavailable', reason: choice.reason })
+      return reply(200, engine.create(body.prompt, tools, choice.model))
     }
     const matched = /^\/chat\/sessions\/([^/]+)(?:\/(events|prompt|abort|tool-result))?$/.exec(pathname)
     if (!matched) return reply(404, { error: 'not_found' })
     const id = decodeURIComponent(matched[1]!)
     const action = matched[2]
-    if (!engine) return unavailable()
     const found = (snapshot: ChatSnapshot | null) =>
       snapshot ? reply(200, { snapshot }) : reply(404, { error: 'not_found' })
 

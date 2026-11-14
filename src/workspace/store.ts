@@ -1602,8 +1602,17 @@ export function createConsoleController(
     /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
     setAgent: (next: AgentPref) => {
       const prefs = freshPrefs()
-      const agent = decodeAgentPref({ connected: next.connected, url: normalizeAliceUrl(next.url) ?? prefs.agent.url })
-      if (agent.connected === prefs.agent.connected && agent.url === prefs.agent.url) return
+      const agent = decodeAgentPref({
+        connected: next.connected,
+        url: normalizeAliceUrl(next.url) ?? prefs.agent.url,
+        credential: next.credential,
+      })
+      if (
+        agent.connected === prefs.agent.connected &&
+        agent.url === prefs.agent.url &&
+        agent.credential === prefs.agent.credential
+      )
+        return
       commitPrefs({ ...prefs, agent })
       if (agent.connected !== prefs.agent.connected)
         log.info(

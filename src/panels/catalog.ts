@@ -631,17 +631,17 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
         () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
       ),
+      ours(
+        'inbox',
+        () => i18n._({ id: 'panel.inbox.title', message: '收件箱' }),
+        () => i18n._({ id: 'panel.inbox.reference', message: 'KATANA · 参照 OpenAlice 收件箱（#1915）' }),
+      ),
     ],
   ),
   group(
     () => i18n._({ id: 'panel.group.openalice.title', message: 'OpenAlice' }),
     [
       ours('aliceSession', () => i18n._({ id: 'panel.aliceSession.title', message: '会话' }), 'OpenAlice'),
-      ours(
-        'aliceReports',
-        () => i18n._({ id: 'panel.aliceReports.title', message: 'Agent 报告' }),
-        () => i18n._({ id: 'panel.aliceReports.reference', message: 'OpenAlice · 收件箱（#662）' }),
-      ),
       ours(
         'decisionQueue',
         () => i18n._({ id: 'panel.decisionQueue.title', message: '决策队列' }),

@@ -23,7 +23,11 @@ import {
 import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
+import { backfillInbox } from '../inbox/backfill.ts'
+import { createInboxService } from '../inbox/route.ts'
+import { MAIN_PRINCIPAL } from '../access.ts'
 import { createNetwork, type Network } from '../network/network.ts'
+import { createCredentialStore } from '../chat/credentials.ts'
 import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
@@ -139,8 +143,11 @@ async function main() {
   // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
-  const history = createServiceHistoryCache(dataDir, (message, error) =>
-    console.error(`[history] ${message}`, error ?? ''),
+  const inbox = createInboxService(dataDir ? { dataDir } : {})
+  const history = createServiceHistoryCache(
+    dataDir,
+    (message, error) => console.error(`[history] ${message}`, error ?? ''),
+    { onBackfill: (report) => inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now())) },
   )
   const { cache: historyCache, control: historyControl } = history
   // 出网代理（#1609）：没有外壳，「跟随系统」就是读环境变量；凭据存内存保险箱，偏好在给了 KATANA_DATA_DIR 时落盘。
@@ -247,12 +254,15 @@ async function main() {
   // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
   const decorateVenue = venueSpyFromEnv(process.env)
   const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
+  // 模拟盘（#1108）另加 A 股公开数据（腾讯行情）；同一个交易所代码先找到谁用谁，模拟行情在前
+  const paperVenues = [...replayVenues, ASHARE_SOURCE_ID]
   const mainTrading: TradingFactory | undefined = dataDir
     ? (scope) => {
         const made = createTrading({
           scope,
           path: join(dataDir, 'trading.sqlite'),
           replayVenues,
+          paperVenues,
           decorateVenue,
           ...(okxVenue || qmt
             ? {
@@ -280,8 +290,9 @@ async function main() {
         adapters,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
-        trading: { replayVenues, decorateVenue },
+        trading: { replayVenues, paperVenues, decorateVenue },
         engine,
+        inbox,
       })
     : null
   const service = createService({
@@ -306,7 +317,10 @@ async function main() {
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
     // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
-    chat: createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env)),
+    chat: createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
+      credentials: createCredentialStore(createMemoryVault()),
+    }),
+    inbox,
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })

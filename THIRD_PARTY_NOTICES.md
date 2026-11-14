@@ -116,7 +116,11 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 | Python-2.0 | 1 | `argparse` |
 | Unlicense | 1 | `isbot` |
 
-本机服务包（`packages/service`）的自带对话后端（#1915）依赖 `@tanstack/ai`、`@tanstack/ai-anthropic`、`@tanstack/ai-ollama`（均为 MIT，TanStack；2026-11-14 读自 npm，版本 1.0.1 / 1.0.0 / 1.0.1，发布日在 2026-10-22 至 10-29），只在服务进程里用，不进前端。
+本机服务包（`packages/service`）的自带对话后端（#1915）依赖 `@tanstack/ai`、`@tanstack/ai-anthropic`、`@tanstack/ai-ollama`（均为 MIT，TanStack；2026-11-14 读自 npm，版本 1.0.1 / 1.0.0 / 1.0.1，发布日在 2026-10-22 至 10-29），只在服务进程里用，不进前端。模型凭据库（#1915）另依赖 `@tanstack/ai-openai`（MIT，TanStack；2026-11-14 读自 npm，版本 1.0.1，发布于 2026-10-29），用于 OpenAI 兼容接口（Chat Completions 与 Responses，可带自定义 baseURL）。
+
+模型凭据库的供应商预设与凭据结构、凭据界面的结构移植自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/ai-providers/preset-catalog.ts`、`src/core/config.ts` 的凭据结构、`src/core/credential-inference.ts`、`ui/src/pages/AIProviderPage.tsx` 与 `ui/src/components/credentials/CredentialModal.tsx`。落在 `packages/service/src/chat/presets.ts`、`credentials.ts` 与 `src/shell/BuiltinCredentials.tsx`，文件头写明出处。
+
+收件箱（#1915 第四刀）的存储与接口形状移植自 [OpenAlice](https://github.com/TraderAlice/OpenAlice)（AGPL-3.0，提交 `89f6eed`，2026-11-14 读取）：`src/core/inbox-store.ts`（定稿的 Markdown 条目、已读状态单独存、按 before 翻页、未读数）与 `src/webui/routes/inbox.ts`（接口）；收件箱面板的信息架构（列表、未读点、出处跳回会话）参照它的 `ui/src/pages/InboxPage.tsx` 与 `components/InboxSidebar.tsx`，界面是我们自己写的。落在 `packages/service/src/inbox/store.ts`、`route.ts` 与 `src/panels/inbox/`，文件头写明出处。
 
 图表包依赖 `three`（MIT，Copyright 2010-2026 three.js authors）、`@ixjb94/indicators`（MIT，Copyright 2022 IX JB）和 `oakscriptjs`（MIT，Copyright (c) 2025-2026 Odyssée；为收录指标的运行时），均列于 [`packages/chart/NOTICE`](packages/chart/NOTICE)。聊天面板使用 `@assistant-ui/react`（MIT，Copyright 2026 AgentbaseAI Inc.）绘制，该依赖带入了大部分额外 MIT 软件包（Radix UI、zustand 等）。日期与时间输入使用 `react-aria-components` 和 `@internationalized/date`（Apache-2.0，Copyright Adobe），并带入 `react-aria`、`react-stately`、`@react-types/shared`、其他 `@internationalized` 软件包及 `@swc/helpers`。
 

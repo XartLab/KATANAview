@@ -6,6 +6,7 @@ import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '
 import type { ChatBackend } from '../connections/chat-backend'
 import type { Tone } from '../connections/connection-view'
 import { Button } from '../ui/Button'
+import { BuiltinCredentials } from './BuiltinCredentials'
 import { Led } from '../ui/Led'
 import { TextInput } from '../ui/TextInput'
 
@@ -17,7 +18,7 @@ type Probe = { state: 'checking' } | { state: 'ok'; version: string } | { state:
 function useProbe(agent: AgentPref, open: boolean): Probe | null {
   const client = open && (agent.connected === 'openalice' || agent.connected === 'builtin') ? agentClient(agent) : null
   // 结果记着是探哪个客户端的：换了地址先算「正在连接」；关了窗就清掉，下次打开重新探。
-  const [result, setResult] = useState<{ client: ChatBackend; probe: Probe } | null>(null)
+  const [result, setResult] = useState<{ client: ChatBackend; credential: string | null; probe: Probe } | null>(null)
   if (client === null && result !== null) setResult(null)
   useEffect(() => {
     if (!client) return
@@ -27,13 +28,14 @@ function useProbe(agent: AgentPref, open: boolean): Probe | null {
       if (!controller.signal.aborted)
         setResult({
           client,
+          credential: agent.credential,
           probe: answer.ok ? { state: 'ok', version: answer.version } : { state: 'down', message: answer.message },
         })
     })
     return () => controller.abort()
-  }, [client])
+  }, [client, agent.credential])
   if (client === null) return null
-  return result?.client === client ? result.probe : { state: 'checking' }
+  return result?.client === client && result.credential === agent.credential ? result.probe : { state: 'checking' }
 }
 
 function Row({
@@ -146,13 +148,19 @@ export function ChatAgents({
       <Row
         name={t`自带助手`}
         note={t({
-          message: 'KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 只在服务的环境变量里',
+          message: 'KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 存在本机服务的保险箱里，页面读不回来',
           context: 'tooltip',
         })}
         {...builtin}
         on={builtinOn}
         onToggle={() => toggle('builtin', !builtinOn)}
-      />
+      >
+        <BuiltinCredentials
+          open={open}
+          selected={agent.credential}
+          onSelect={(credential) => onChange({ ...agent, credential })}
+        />
+      </Row>
       {SIM_AGENT_AVAILABLE && (
         <Row
           name={t`模拟 Agent`}

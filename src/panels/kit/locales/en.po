@@ -437,6 +437,11 @@ msgstr "Save to current template"
 msgid "保存更改"
 msgstr "Save changes"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "保证金"
+msgstr "Margin"
+
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
 msgid "偶数行的底色；留空不分隔行"
@@ -673,6 +678,11 @@ msgstr "Parallel calls in the same message share one start time; the protocol gi
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "Charts in the same link group change together (the \"Interval\" sync switch in the workspace)"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "名义价值"
+msgstr "Notional"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -1058,6 +1068,11 @@ msgstr "Hidden"
 msgid "币"
 msgstr "Coin"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "币"
+msgstr "Coin"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
 msgstr "Market"
@@ -1074,6 +1089,11 @@ msgstr "Apply \"{name}\""
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
 msgstr "Background color"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "张"
+msgstr "Contracts"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"

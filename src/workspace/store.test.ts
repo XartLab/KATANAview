@@ -913,16 +913,25 @@ describe('控制台状态', () => {
 
   it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.agent).toEqual({ connected: null, url: 'http://127.0.0.1:47331' })
-    controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app' })
-    expect(controller.store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    expect(controller.store.state.prefs.agent).toEqual({
+      connected: null,
+      url: 'http://127.0.0.1:47331',
+      credential: null,
+    })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app', credential: null })
+    expect(controller.store.state.prefs.agent).toEqual({
+      connected: 'openalice',
+      url: 'http://localhost:47331',
+      credential: null,
+    })
     expect(createConsoleController(storage).store.state.prefs.agent).toEqual({
       connected: 'openalice',
       url: 'http://localhost:47331',
+      credential: null,
     })
-    controller.setAgent({ connected: 'openalice', url: '不是地址' })
+    controller.setAgent({ connected: 'openalice', url: '不是地址', credential: null })
     expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
-    controller.setAgent({ connected: null, url: 'http://localhost:47331' })
+    controller.setAgent({ connected: null, url: 'http://localhost:47331', credential: null })
     expect(controller.store.state.prefs.agent.connected).toBeNull()
   })
 

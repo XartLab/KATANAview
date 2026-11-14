@@ -1172,6 +1172,11 @@ msgctxt "account badge"
 msgid "模拟"
 msgstr "模拟"
 
+#: src/panels/ledger-tables/ledger-view.ts
+msgctxt "paper"
+msgid "模拟"
+msgstr "模拟"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "模拟盘账户没连上，现在不能下单"
 msgstr "模拟盘账户没连上，现在不能下单"
