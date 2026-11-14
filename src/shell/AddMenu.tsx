@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
-import { Menu } from '@base-ui/react/menu'
 import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { Settings } from '../panels/kit/types'
@@ -10,6 +19,7 @@ import { CatalogItems } from '../panels/CatalogItems'
 export function AddMenu({
   catalog,
   canCreate,
+  panelCount,
   pinned,
   onWidget,
   onPin,
@@ -18,6 +28,8 @@ export function AddMenu({
 }: {
   catalog: readonly CatalogEntry[]
   canCreate: boolean
+  /** 本工作区现有的面板数，写在「新面板」菜单头。 */
+  panelCount: number
   pinned: readonly PanelKind[]
   onWidget: (kind: PanelKind, settings?: Settings) => void
   onPin: (kind: PanelKind) => void
@@ -26,35 +38,27 @@ export function AddMenu({
 }) {
   const { t } = useLingui()
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className="kc-tab-add" aria-label={t`新建`} title={t({ message: '新建', context: 'tooltip' })}>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        className="kc-tab-add"
+        aria-label={t`新建`}
+        title={t({ message: '新建', context: 'tooltip' })}
+      >
         <Plus />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
-          <Menu.Popup className="k-pop" aria-label={t`新建`}>
-            <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className="k-pop-item">
-                {t`新面板`}
-                <span aria-hidden="true">›</span>
-              </Menu.SubmenuTrigger>
-              <Menu.Portal>
-                <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                  <Menu.Popup className="k-pop" aria-label={t`新面板`}>
-                    <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} />
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.SubmenuRoot>
-            <Menu.Item className="k-pop-item" onClick={onCreate} disabled={!canCreate}>
-              {t`新标签`}
-            </Menu.Item>
-            <Menu.Item className="k-pop-item" onClick={onNewWindow}>
-              {t`新窗口`}
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`新建`}>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t`新面板`}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent role="presentation">
+            <DropdownMenuLabel className="kc-add-menu-head">{t`本工作区 ${panelCount} 个面板`}</DropdownMenuLabel>
+            <CatalogItems entries={catalog} onPick={onWidget} pinned={pinned} onPin={onPin} label={t`新面板`} />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem onSelect={onCreate} disabled={!canCreate}>
+          {t`新标签`}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onNewWindow}>{t`新窗口`}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

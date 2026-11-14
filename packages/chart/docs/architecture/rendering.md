@@ -100,7 +100,8 @@
 
 ## 足迹（照 ATAS 的 Footprint，Full Row）
 
-Canvas2D 画在主层，跟 K 线、指标同一个坐标系（决策记录 [0012](adr/0012-footprint-on-canvas2d-with-bitmap-cache.md)）。
+主线程里的 GPU 层（three.js，`gpu/footprint-layer.ts`）画好，`drawImage` 贴进主层，跟 K 线、指标同一个坐标系（决策记录 [0016](adr/0016-footprint-on-gpu-layer-main-thread.md)，取代 [0012](adr/0012-footprint-on-canvas2d-with-bitmap-cache.md)）。
+下面「行、底色、数字、POC」的规则两条路一样；「GPU 画法」一段讲实例与回退，「缓存」那条是回退用的 Canvas2D 路。
 
 - 行：价位明细按「几个最小价位并一行」并好（`model/footprint.ts`，行从 0 价位起对齐），一行占 [最低价 − 半档, 最高价 + 半档]，
   跟 K 线的高低对得上；行高过 4 个物理像素时行与行之间留 1 个物理像素的缝。柱与柱之间留 2px。
@@ -109,13 +110,20 @@ Canvas2D 画在主层，跟 K 线、指标同一个坐标系（决策记录 [001
 - 数字：字号取坐标轴字号与「行高 × 0.75」里小的（至少 8px）；行高不到 9px、柱间距不到 `textWidth` 不写。
   Bid × Ask 以柱中线为界，左右各留 3px。
 - POC 描 1 个物理像素的框（`colors.line`）；价值区是柱左边 2 个物理像素宽的竖条（文字色 55%）。
-- 缓存：画完的柱存成位图（`FootprintCache`，引擎持有一份经 Frame 交给画法），价格轴线性（常规、百分比、倒置）时平移只是贴图；
+- GPU 画法（`render/footprint-gpu.ts` 管窗口，`render/footprint-instances.ts` 把一根柱拆成实例，`gpu/footprint-layer.ts` 画）：格子、描边、竖条是实例化矩形，
+  数字是字形图集（`0123456789.-+KM×/`，常规与粗体各一行，按字号与像素比各一张）上的实例化四边形；一根柱的实例按柱对象缓存，拼成看得见的 ±1 屏的窗口，
+  实时那根变了只重写尾部。缩放与平移只改统一变量。每柱的参考价、行取整、行间缝、柱的左边都照下面 Canvas2D 的写法取整到设备像素；
+  颜色是 sRGB 编码值，舞台输出不再编码，叠色在编码值上混。three.js 动态引入，首屏不带；没加载好、没有 WebGL2、上下文丢了、对数轴时走 Canvas2D。
+  `katanaFootprintGpuOff` 关掉它，`katanaFootprintGpu` 给出 `{ backend, frames, builds, lastBuildMs }`（e2e 用）。
+- 缓存（Canvas2D 回退路）：画完的柱存成位图（`FootprintCache`，引擎持有一份经 Frame 交给画法），价格轴线性（常规、百分比、倒置）时平移只是贴图；
   柱对象变了（实时那根）、行高、柱宽、价格轴的缩放、颜色、设置变了才重画那根。这一帧的画法参数跟上一帧不一样（正在缩放价格轴、
   自动缩放还在缓动）时没存上的柱现画、不存。每画一帧只留这一帧用到的位图（看得见的柱）。对数轴每次现画。
   位图最高 8192 个设备像素，再高（价格轴放得很大时）现画：Chromium 贴 65535 以上的位图什么都不画。整根都在画面外的柱不画。
   网页字体载完时位图全部丢掉重画。
 - 实测（测试机，[足迹画法基准](../../bench/footprint/results/2026-10-08-testbox.json)）：500 根 × 20 行、强制写字，平移时每帧 p95 0.9ms；
   同样的画面每帧现画 143ms。真用的时候柱间距到 56px 才写字，一屏二三十根，每帧现画 p95 1.7ms。
+- 实测（GPU 画法，#1944 spike，WebGL2，`bench/footprint-gpu/`）：缩放时 2000 根 × 40 行 JS p95 0.2ms，同画面 Canvas2D 742ms（dpr 1）、910ms（dpr 1.75）；帧间隔 p95 16.8ms。
+  产品路径（e2e，1800×900 的足迹，二十来根，软件 WebGL）缩放 120 帧只重建 1 次（3–5ms），帧间隔 p95 17–18ms，跟 Canvas2D 一样（数据少，两边都贴住垂直同步）。
 
 ## TPO
 

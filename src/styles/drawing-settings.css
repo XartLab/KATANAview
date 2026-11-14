@@ -100,12 +100,12 @@
 }
 
 /* 线宽、线型下拉的触发件（沿用 k-sel 的外形） */
-.kc-ds-glyph {
+.k-sel.kc-ds-glyph {
   min-width: 64px;
 }
 
 /* 粗体、斜体 */
-.kc-ds-toggle {
+.k-icon-btn.kc-ds-toggle {
   width: 30px;
   height: 30px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -150,7 +150,7 @@
 }
 
 /* 文字页 */
-.kc-ds-textarea {
+.k-in.kc-ds-textarea {
   height: 112px;
   min-height: 0;
   margin: 8px 0;

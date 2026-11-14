@@ -295,6 +295,10 @@ msgstr "给 Agent 的话"
 msgid "脚本"
 msgstr "脚本"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "自带助手"
+msgstr "自带助手"
+
 #: src/panels/alice-session/ChatThread.tsx
 msgid "认不出的记录"
 msgstr "认不出的记录"

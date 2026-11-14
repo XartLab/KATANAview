@@ -87,7 +87,6 @@ test('下单面板没在回放：空态给「连接交易账户」和「开始�
   // 下单面板从目录里加（首屏不带）：新建 › 新面板 › 终端 › 下单面板，开在聚焦的格子里。
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name: /^终端/ }).hover()
   await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
   const ticket = main.getByRole('region', { name: /^下单面板/ })
   await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()

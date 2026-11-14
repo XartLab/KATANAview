@@ -12,8 +12,8 @@
 // 2：加了剧本（playbooks）这一类记录（#238）。比当前版本旧的库按「格式对不上」处理（只读，先导出），不迁移。
 export const LEDGER_FORMAT = 4
 
-export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
-export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
+export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'paper' | 'live'
+export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'paper', 'live']
 export type PositionMode = 'netting' | 'hedge'
 export type CostMethod = 'fifo' | 'average'
 export type Side = 'buy' | 'sell'
@@ -45,6 +45,22 @@ export type ReplayMeta = {
   fidelity?: 'bar'
   lastTime: number
   endedAt: number | null
+}
+
+/**
+ * 模拟盘账户（#1108，source 'paper'）的设置：在实时行情上用虚拟资金交易，不连券商。market 定费率与规则（A 股有 T+1、涨跌停、最小单位；加密没有）。
+ * 费率都是十进制字符串：commissionRate 按成交额，commissionMin 是每笔佣金的下限（0 不设），stampRate 只在卖出时收，transferRate 买卖都收。
+ * resets / lastResetAt 记重置了几次、最后一次什么时候（重置清掉持仓、委托、成交，资金回初始；这两项是台账里留的痕迹）。
+ */
+export type PaperMeta = {
+  market: 'ashare' | 'crypto'
+  initialCash: string
+  commissionRate: string
+  commissionMin: string
+  stampRate: string
+  transferRate: string
+  resets: number
+  lastResetAt: number | null
 }
 
 /** 保证金模式：全仓（账户里的可用资金共用）/ 逐仓（每个仓位只押自己那份保证金）。 */
@@ -102,6 +118,8 @@ export type Account = Meta & {
   external: { provider: string; ref: string } | null
   /** 回放账户的回放交易设置与进度；别的账户没有。 */
   replay?: ReplayMeta | null
+  /** 模拟盘账户的设置；别的账户没有。加这个字段不升格式版本（同 replay）。 */
+  paper?: PaperMeta | null
   /**
    * 永续合约的保证金模式与杠杆，一个品种一条；只有改过的才有（没有这个字段的账户读成空）。
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。

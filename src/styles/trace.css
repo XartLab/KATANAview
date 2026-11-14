@@ -196,8 +196,8 @@
   outline-offset: 1px;
 }
 /* 悬停（或键盘聚焦、详情开着）的一条高亮，其余降到 40%（dataviz.md §4）。 */
-.kc-trace-rows:has(.kc-trace-bar:hover, .kc-trace-bar:focus-visible, .kc-trace-bar[data-popup-open])
-  .kc-trace-bar:not(:hover, :focus-visible, [data-popup-open]) {
+.kc-trace-rows:has(.kc-trace-bar:hover, .kc-trace-bar:focus-visible, .kc-trace-bar[aria-expanded='true'])
+  .kc-trace-bar:not(:hover, :focus-visible, [aria-expanded='true']) {
   opacity: 0.4;
 }
 .kc-trace-handoff {
@@ -244,7 +244,7 @@
 }
 
 /* 详情：Base UI Popover 配 LCD 读数窗的皮肤（读数窗在 ui.css 的 .k-lcd）。 */
-.kc-trace-pop {
+.k-pop.kc-trace-pop {
   width: min(380px, calc(100vw - 16px));
   padding: 8px;
 }

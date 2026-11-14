@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog } from '@base-ui/react/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@katanaview/ui'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Bot, Cable, X } from 'lucide-react'
@@ -8,7 +8,9 @@ import type { MessageDescriptor } from '@lingui/core'
 import type { AgentPref } from '../connections/agents'
 import type { ConnectionsPage } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
+import { iconButtonClass } from '../ui/IconButton'
 import { AgentsPane } from './AgentsPane'
+import { PaperAccountsPane } from './PaperAccountsPane'
 import { ConnectionList } from './ConnectionList'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 
@@ -54,30 +56,27 @@ export function ConnectionsDialog({
   controller: ConsoleController
 }) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="k-dlg-backdrop" />
-        <Dialog.Popup
-          className="k-dlg kc-settings kc-conn"
-          style={{ width: 'min(800px, calc(100vw - 24px))', height: 'min(580px, calc(100dvh - 24px))' }}
-        >
-          <Dialog.Description className="kc-visually-hidden">
-            <Trans>管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。</Trans>
-          </Dialog.Description>
-          <ConnectionsBody
-            initial={page ?? 'connections'}
-            connection={connection}
-            add={add}
-            connections={connections}
-            agent={agent}
-            onAgent={onAgent}
-            controller={controller}
-            open={open}
-            onClose={() => onOpenChange(false)}
-          />
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="kc-settings kc-conn"
+        style={{ width: 'min(800px, calc(100vw - 24px))', height: 'min(580px, calc(100dvh - 24px))' }}
+      >
+        <DialogDescription bare className="kc-visually-hidden">
+          <Trans>管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。</Trans>
+        </DialogDescription>
+        <ConnectionsBody
+          initial={page ?? 'connections'}
+          connection={connection}
+          add={add}
+          connections={connections}
+          agent={agent}
+          onAgent={onAgent}
+          controller={controller}
+          open={open}
+          onClose={() => onOpenChange(false)}
+        />
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -113,7 +112,7 @@ function ConnectionsBody({
   return (
     <div className="kc-settings-body">
       <nav className="kc-settings-nav" aria-label={t`连接分类`}>
-        <Dialog.Title className="kc-settings-owner">{t`连接管理`}</Dialog.Title>
+        <DialogTitle bare className="kc-settings-owner">{t`连接管理`}</DialogTitle>
         {PAGES.map(({ id, name, icon: Icon }) => (
           <button
             type="button"
@@ -129,14 +128,15 @@ function ConnectionsBody({
       <section className="kc-settings-panel" aria-label={title}>
         <header className="k-dlg-head">
           <h3 className="kc-conn-title">{title}</h3>
-          <Dialog.Close className="k-icon-btn" aria-label={t`关闭连接`}>
+          <DialogClose className={iconButtonClass()} aria-label={t`关闭连接`}>
             <X />
-          </Dialog.Close>
+          </DialogClose>
         </header>
         <div className="kc-conn-content">
           {current === 'connections' && (
             <>
               <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
+              <PaperAccountsPane controller={controller} />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>
           )}

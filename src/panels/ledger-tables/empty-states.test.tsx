@@ -96,7 +96,7 @@ describe('台账面板的空态：没有账户', () => {
     const html = await mount(kind, body, false)
     expect(html).toContain(HINT)
     // 面板自己的工具条可以有按钮（风险管理的「触发历史」），空态那一块里没有
-    const state = html.match(/<div class="kc-panel-state"[\s\S]*?<\/div>/)?.[0] ?? ''
+    const state = html.match(/<div class="[^"]*kc-panel-state"[\s\S]*?<\/div>/)?.[0] ?? ''
     expect(state).toContain(HINT)
     expect(state).not.toContain('<button')
     expect(html).not.toContain('补录成交…')

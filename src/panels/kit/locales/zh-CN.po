@@ -51,7 +51,7 @@ msgstr "{0, plural, one {# 分钟} other {# 分钟}}"
 msgid "{0, plural, other {# 个市场}}"
 msgstr "{0, plural, other {# 个市场}}"
 
-#. placeholder {0}: selection.selected.size
+#. placeholder {0}: selected.size
 #: src/panels/kit/DataTable.tsx
 msgid "{0, plural, other {选了 # 行}}"
 msgstr "{0, plural, other {选了 # 行}}"
@@ -77,7 +77,7 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} 副本"
 
-#. placeholder {0}: labelOf(column.id)
+#. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
@@ -437,6 +437,11 @@ msgstr "保存到当前模板"
 msgid "保存更改"
 msgstr "保存更改"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "保证金"
+msgstr "保证金"
+
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
 msgid "偶数行的底色；留空不分隔行"
@@ -461,15 +466,6 @@ msgstr "全部显示"
 #: src/panels/kit/SymbolState.tsx
 msgid "全部连接…"
 msgstr "全部连接…"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "全部页签"
-msgstr "全部页签"
-
-#: src/panels/kit/SettingsDock.tsx
-msgctxt "tooltip"
-msgid "全部页签"
-msgstr "全部页签"
 
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
@@ -497,8 +493,15 @@ msgstr "最大量（0 不设上限）"
 msgid "最小量"
 msgstr "最小量"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "最近"
+msgstr "最近"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "最近品种"
+msgstr "最近品种"
+
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
 msgstr "冻结"
@@ -676,6 +679,11 @@ msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "名义价值"
+msgstr "名义价值"
+
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
 msgstr "名字不能为空"
@@ -838,6 +846,7 @@ msgstr "字号"
 msgid "存"
 msgstr "存"
 
+#: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -904,10 +913,6 @@ msgstr "工具"
 #: src/panels/kit/settings-model.ts
 msgid "settings.toolbar"
 msgstr "工具条"
-
-#: src/panels/kit/PanelToolbar.tsx
-msgid "工具条菜单"
-msgstr "工具条菜单"
 
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "工具调用"
@@ -1063,6 +1068,11 @@ msgstr "已隐藏"
 msgid "币"
 msgstr "币"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "币"
+msgstr "币"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
 msgstr "市价"
@@ -1079,6 +1089,11 @@ msgstr "应用「{name}」"
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
 msgstr "底色"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "张"
+msgstr "张"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
@@ -1098,6 +1113,7 @@ msgid "恢复出厂设置"
 msgstr "恢复出厂设置"
 
 #: src/panels/kit/SettingsContent.tsx
+#: src/panels/kit/SettingsFooter.tsx
 msgid "恢复默认"
 msgstr "恢复默认"
 
@@ -1136,6 +1152,10 @@ msgstr "按 K 线估算"
 msgid "按提醒自己的音高"
 msgstr "按提醒自己的音高"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "换成 {item}"
+msgstr "换成 {item}"
+
 #: src/panels/kit/watchlists.ts
 msgid "排序的列不合法"
 msgstr "排序的列不合法"
@@ -1152,6 +1172,10 @@ msgstr "提醒"
 msgctxt "提示音事件"
 msgid "撤单"
 msgstr "撤单"
+
+#: src/panels/kit/SettingsFooter.tsx
+msgid "撤销本次修改"
+msgstr "撤销本次修改"
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/MenuEntries.tsx
@@ -1390,6 +1414,7 @@ msgstr "模型调用"
 msgid "模式不对"
 msgstr "模式不对"
 
+#: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "模板"
@@ -1516,7 +1541,6 @@ msgid "添加连接"
 msgstr "添加连接"
 
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/SymbolBlock.tsx
 msgid "清空"
 msgstr "清空"
@@ -1716,10 +1740,6 @@ msgctxt "tooltip"
 msgid "自动 = 按大小（K 留 1 位、M 留 2 位）"
 msgstr "自动 = 按大小（K 留 1 位、M 留 2 位）"
 
-#: src/panels/kit/PanelToolbar.tsx
-msgid "自定义工具条…"
-msgstr "自定义工具条…"
-
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "自选"
@@ -1779,10 +1799,6 @@ msgstr "设为新建面板默认：{name}"
 msgid "设置"
 msgstr "设置"
 
-#: src/panels/kit/PanelToolbar.tsx
-msgid "设置…"
-msgstr "设置…"
-
 #: src/panels/kit/SettingsDock.tsx
 msgid "设置对象"
 msgstr "设置对象"
@@ -1792,11 +1808,11 @@ msgstr "设置对象"
 msgid "设置对象：{0}"
 msgstr "设置对象：{0}"
 
-#: src/panels/kit/SettingsDock.tsx
+#: src/panels/kit/SettingsRail.tsx
 msgid "设置页签"
 msgstr "设置页签"
 
-#. placeholder {0}: labelOf(column.id)
+#. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgid "调整「{0}」列宽"
 msgstr "调整「{0}」列宽"
@@ -1976,6 +1992,7 @@ msgid "错误"
 msgstr "错误"
 
 #: src/panels/kit/ask-agent.ts
+#: src/panels/kit/DataTable.tsx
 msgid "问 Agent"
 msgstr "问 Agent"
 

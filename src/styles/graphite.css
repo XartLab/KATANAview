@@ -58,6 +58,11 @@
   border-radius: var(--radius-inner);
 }
 
+/* 竖排页签栏（#1832）：整行的底色块，不要圆角 */
+:root[data-theme='graphite'] :is(.k-rail-item, .kc-app-settings .kc-settings-nav button) {
+  border-radius: 0;
+}
+
 /* ── 工具条的「组」：同一组的钮共用一块底（Apple：同组共用背景，不混图标与文字）。
    main 上工具条还没有按用途分的组（#358 在做），这里先把共用的类定下来：#358 合并后给每组加 .kc-tool-cluster 即可。 ── */
 :root[data-theme='graphite'] .kc-tool-cluster {
