@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Reorder pane tabs.** Drag a tab along the tab strip of a pane to move it; an orange line shows where it will land. Drop a panel on another pane''s tab strip to insert it at that spot, or press Alt+Left / Alt+Right on a focused tab to move it one place. Pane title bars are now 32 px tall, matching the component library.'
+time: 2026-11-14T15:25:20.238551631+08:00

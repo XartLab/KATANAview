@@ -6442,6 +6442,16 @@ msgstr "当前图表的交易所"
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "当前工作区里没有图表，先开一张图"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveRight.name"
+msgstr "当前标签右移一位"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveLeft.name"
+msgstr "当前标签左移一位"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
@@ -7995,6 +8005,11 @@ msgstr "根数"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "格子内的面板"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.paneTabs"
+msgstr "格子里的面板标签"
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"

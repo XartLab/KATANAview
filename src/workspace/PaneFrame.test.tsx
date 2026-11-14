@@ -15,6 +15,7 @@ const actions: PaneFrameActions = {
   onChoose: noop,
   onSelectTab: noop,
   onCloseTab: closed,
+  onMoveTab: closed,
   onMaximize: noop,
   onClose: closed,
   onRename: noop,

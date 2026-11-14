@@ -24,6 +24,7 @@ import { Button, buttonClass } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { matchHotkey } from '../hotkeys/match'
 import { tabKeyAction } from './pane-tabs'
 import { TrialMark } from './TrialMark'
 import type { CloseFocus } from './use-close-confirm'
@@ -78,6 +79,8 @@ export type PaneFrameActions = {
    * 等确认框关上以后按 focusAfter 落（给了的话）。
    */
   onCloseTab: (index: number, focusAfter?: CloseFocus) => boolean
+  /** 把第 index 个标签挪到第 to 个位置（Alt+← / Alt+→）。 */
+  onMoveTab: (index: number, to: number) => boolean
   onMaximize: () => void
   onClose: (focusAfter?: CloseFocus) => boolean
   onRename: (name: string) => void
@@ -145,6 +148,14 @@ export function PaneFrame({
   const tabId = (index: number) => `${ids}tab-${index}`
   const panelId = `${ids}panel`
   const onTabKey = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    const move = matchHotkey(event, ['paneTabs'])
+    if (move) {
+      // 浏览器里 Alt+← 是「后退」：标签上按它是挪标签，不往外走。挪到头了也吞掉，免得整页后退。
+      event.preventDefault()
+      const to = index + (move === 'paneTabs.moveLeft' ? -1 : 1)
+      if (to >= 0 && to < widgets.length && actions.onMoveTab(index, to)) focusTabAfter(event.currentTarget, to)
+      return
+    }
     const action = tabKeyAction(event.key, index, widgets.length)
     if (!action) return
     event.preventDefault()
@@ -279,7 +290,7 @@ export function PaneFrame({
                 id={tabId(index)}
                 aria-selected={active}
                 aria-controls={panelId}
-                aria-keyshortcuts="Delete"
+                aria-keyshortcuts="Delete Alt+ArrowLeft Alt+ArrowRight"
                 tabIndex={active ? 0 : -1}
                 title={label}
                 className={`kc-widget-tab${active ? ' active' : ''}`}

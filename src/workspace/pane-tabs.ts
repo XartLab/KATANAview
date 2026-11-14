@@ -20,3 +20,17 @@ export function tabKeyAction(key: string, index: number, count: number): TabKeyA
       return null
   }
 }
+
+/**
+ * 拖标签时指针落在标签条的哪条缝上：返回 0…mids.length，n 表示插在第 n 个标签前面（mids.length 是末尾）。
+ * 指针越过某个标签的中线，就算过了它。照 VS Code、Chrome 的标签条：落点是缝，不是某个标签。
+ */
+export function tabInsertGap(mids: readonly number[], x: number): number {
+  return mids.filter((mid) => x > mid).length
+}
+
+/**
+ * 把第 from 个标签放进第 gap 条缝（缝按移动前的标签数）之后，它排第几：同一条标签条里它自己先被拿走，
+ * 缝在它后面的要少数一个。给 movePanel 的 index 用（同格调次序时 index 是调完以后的位置）。
+ */
+export const tabIndexAfterMove = (from: number, gap: number): number => (gap > from ? gap - 1 : gap)

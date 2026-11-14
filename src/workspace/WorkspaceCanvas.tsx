@@ -285,6 +285,10 @@ export function WorkspaceCanvas({
           () => controller.closeWidgetTab(workspace.id, id, index),
           focusAfter,
         ),
+      onMoveTab: (index, to) => {
+        const moving = pane.widgets[index]
+        return !!moving && controller.movePanel(moving.id, id, 'center', { index: to }).ok
+      },
       onMaximize: () => controller.maximizePane(workspace.id, id),
       onClose: (focusAfter) =>
         pane.widgets.length > 1
