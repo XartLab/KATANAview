@@ -2236,6 +2236,67 @@ for (const theme of THEMES) {
       await expect(single).toHaveText('无')
     })
 
+    test('日期区间：预设点一下选好区间并收起、当前预设高亮；日历是并排两个月、起止之间有底色；点两下选自定义；终点早于起点不上报', async ({
+      page,
+    }) => {
+      await open(page, theme, 'date-range-picker')
+      const area = section(page, 'date-range-picker')
+      const out = area.locator('[data-gallery-range]')
+      const row = area.locator('.k-dr').first()
+      const popover = page.locator('.k-dr-pop')
+      const open1 = row.getByRole('button', { name: '选择区间' })
+      await expect(out).toHaveText('2026-11-09 ~ 2026-11-14')
+      // 框里：六个分段（年月日 × 2），值就是 out 写的。
+      const segments = row.locator('[role="spinbutton"]')
+      await expect(segments).toHaveCount(6)
+      await expect(row.locator('.k-dt-input').first()).toContainText('2026')
+      // 打开：左边预设，当前（本周）高亮，右边并排两个月。
+      await open1.click()
+      await expect(popover).toBeVisible()
+      await expect(popover.getByRole('button', { name: '本周' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(popover.getByRole('button', { name: '本月' })).toHaveAttribute('aria-pressed', 'false')
+      const grids = popover.locator('.k-cal-grid')
+      await expect(grids).toHaveCount(2)
+      const [left, right] = [(await grids.nth(0).boundingBox())!, (await grids.nth(1).boundingBox())!]
+      expect(right.x).toBeGreaterThan(left.x + left.width - 1)
+      expect(Math.abs(right.y - left.y)).toBeLessThan(2)
+      // 起止之间的日子有底色（不是透明），两头是实心强调色。
+      const edge = popover.locator('.k-cal-cell[data-selection-start]')
+      await expect(edge).toHaveCSS('background-color', await token(page, '--signal-orange'))
+      const middle = popover.locator('.k-cal-cell[data-selected]:not([data-selection-start]):not([data-selection-end])')
+      await expect(middle.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      expect(await middle.count()).toBe(4)
+      // 点「本月」：区间换成 11-01 到今天，浮层收起。
+      await popover.getByRole('button', { name: '本月' }).click()
+      await expect(out).toHaveText('2026-11-01 ~ 2026-11-14')
+      await expect(popover).toHaveCount(0)
+      await open1.click()
+      await expect(popover.getByRole('button', { name: '本月' })).toHaveAttribute('aria-pressed', 'true')
+      await popover.getByRole('button', { name: '年初至今' }).click()
+      await expect(out).toHaveText('2026-01-01 ~ 2026-11-14')
+      await expect(popover).toHaveCount(0)
+      // 点两下选自定义：日历此时从 1 月起并排 1、2 月；在 1 月点 6，再点 20。
+      await open1.click()
+      const january = popover.locator('.k-cal-grid').first()
+      await january.locator('.k-cal-cell:not([data-outside-month])', { hasText: /^6$/ }).click()
+      await january.locator('.k-cal-cell:not([data-outside-month])', { hasText: /^20$/ }).click()
+      await expect(out).toHaveText('2026-01-06 ~ 2026-01-20')
+      await expect(popover).toHaveCount(0)
+      await open1.click()
+      await expect(popover.getByRole('button', { pressed: true })).toHaveCount(0)
+      await expect(popover.getByText('自定义')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(popover).toHaveCount(0)
+      await expect(open1).toBeFocused()
+      // 打字：终点日改成 05 早于起点（01-06），不上报；改成 25 才上报。
+      await segments.nth(5).click()
+      await page.keyboard.type('05')
+      await expect(out).toHaveText('2026-01-06 ~ 2026-01-20')
+      await segments.nth(5).click()
+      await page.keyboard.type('25')
+      await expect(out).toHaveText('2026-01-06 ~ 2026-01-25')
+    })
+
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
       page,
     }) => {

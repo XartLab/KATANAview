@@ -131,6 +131,8 @@ export { ToggleGroup, ToggleGroupItem, toggleGroupVariants, toggleItemVariants }
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, tooltipContentClass } from './primitives/tooltip'
 export { MultiSelect } from './patterns/multi-select'
 export { ChipGroup, type ChipGroupProps, type ChipItem } from './patterns/chip-group'
+export { DateRangePicker, type DateRangeLabels, type DateRangePickerProps } from './patterns/date-range-picker'
+export type { DateRange, RangePreset, WeekStart } from './patterns/date-range-model'
 export { QuoteTable, type QuoteGroup, type QuoteRow, type QuoteTableProps } from './patterns/quote-table'
 export {
   Combobox,
