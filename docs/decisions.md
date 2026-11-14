@@ -2,6 +2,13 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-14 · 分析视图的大散点用 ChartGPU（用户定，#1900）
+
+- 用户先问 ChartGPU「用不上吗」，又说「我觉得用得上」，看过基准与消融后定「采用」。
+- 实测（RTX 4070 Ti，Chrome 157，一步平移缩放中位数）：1e4 点 ChartGPU 3.5 ms 对 Vega 73.5 ms，1e5 点 6.8 ms 对 1077 ms，1e6 点 41.8 ms 对 11413 ms。消融：给 Vega 抽稀后 1e5 点仍要 77～332 ms，补不平；软件 GPU 后端 1e5 点 497 ms，仍快过真 GPU 上的 Vega。完整表在 #1900。
+- 只有单层散点在 WebGPU 可用时走 ChartGPU；没有 WebGPU、拿不到适配器、建图失败都回落 Vega。K 线主图不动（0006）。
+- 跟着做：散点放开 `MAX_TABLE_ROWS`（另开票）；自选的强弱象限点少，继续用 Vega。
+
 ## 2026-11-14 · KATANA 自带对话与 Agent，OpenAlice 降为可选后端（用户定，#1915）
 
 - 用户：「模型和 Agent 不在前端跑，它们跑在 OpenAlice 里——只是我们兼容 OpenAlice，我们前端该做的还是做。」推翻决策记录 0038 里「不做 Agent 运行时、不起 Agent CLI、只有一层薄连接」那一条；0038 其余（OpenAlice 原样用、不改不 fork，审批只有 KATANA 一套）不变。
