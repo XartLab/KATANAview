@@ -3082,7 +3082,7 @@ for (const theme of THEMES) {
       await expect(low).toHaveAttribute('aria-valuenow', '-6')
     })
 
-    test('山脊图：中位数竖标从左往右排、山脊叠进上一行；基准线对准 0 的刻度；涨跌色按中位数并跟 data-updown 换；悬停变暗其余、上下键走条', async ({
+    test('山脊图：中位数竖标从左往右排、山脊叠进上一行；基准线对准 0 的刻度；线色是 seq 序数色阶、面是点阵、不随 data-updown 变；悬停变暗其余、上下键走条', async ({
       page,
     }) => {
       await open(page, theme, 'ridgeline')
@@ -3113,15 +3113,14 @@ for (const theme of THEMES) {
       for (let i = 0; i < 5; i++) tallest = Math.max(tallest, (await rect(rows.nth(i).locator('.k-ridge-fill'))).height)
       expect(pitch).toBeGreaterThan(10)
       expect(tallest).toBeGreaterThan(pitch * 1.5)
-      // 涨跌色：第 1 层中位数在 0 以下，线色是 pnl-down；第 5 层是 pnl-up；换成红涨绿跌后两个互换。
+      // 分层是序数：线色取 seq 色阶（第 1 层最暗 seq-200、第 5 层最亮 seq-600），面是点阵纹理（pattern），不用涨跌色，红涨绿跌互换也不变。
       const stroke = (i: number) => colorAt(page, rows.nth(i).locator('.k-ridge-line'), 'stroke')
-      await expect(rows.nth(0)).toHaveAttribute('data-tone', 'down')
-      await expect(rows.nth(4)).toHaveAttribute('data-tone', 'up')
-      await expect.poll(() => stroke(0)).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => stroke(0)).toEqual(await rgba(page, await token(page, '--seq-200')))
+      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--seq-600')))
+      await expect(rows.nth(2).locator('.k-ridge-fill')).toHaveAttribute('style', /fill: url\(["']?#/)
+      await expect(rows.nth(2).locator('pattern .k-fill-dot')).toHaveCount(1)
       await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
-      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect.poll(() => stroke(4)).toEqual(await rgba(page, await token(page, '--seq-600')))
       await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
       // 悬停第 2 层：别的层降到 0.35 不透明度，它自己不变，读数行写它的整句；移开后恢复。
       const opacity = (i: number) => rows.nth(i).evaluate((el) => Number(getComputedStyle(el).opacity))
@@ -3318,6 +3317,83 @@ for (const theme of THEMES) {
       await one.locator('[tabindex="0"]').focus()
       await page.keyboard.press('ArrowDown')
       await expect(one.locator('.k-scatter-dot').nth(7)).toBeFocused()
+    })
+
+    test('因子分层：线色是 seq 序数色阶（最低层最暗、最高层最亮）、多空差是点阵面、不出现涨跌色；悬停一层其余变 40%、点击锁定；扫读出 LCD 提示；结论行灯加词；表格视图', async ({
+      page,
+    }) => {
+      test.setTimeout(60_000)
+      await open(page, theme, 'quantile-layers')
+      const root = page.locator('[data-gallery-quantile="pass"]')
+      const lines = root.locator('.k-ql-line')
+      await expect(lines).toHaveCount(5)
+      await expect
+        .poll(() => colorAt(page, lines.first(), 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--seq-200')))
+      await expect
+        .poll(() => colorAt(page, lines.last(), 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--seq-600')))
+      // 亮度从最低层到最高层递增（序数一眼看出单调）。
+      const lum = async (i: number) => {
+        const c = await colorAt(page, lines.nth(i), 'stroke')
+        return c[0]! + c[1]! + c[2]!
+      }
+      const brightness = [await lum(0), await lum(1), await lum(2), await lum(3), await lum(4)]
+      expect(brightness).toEqual([...brightness].sort((a, b) => a - b))
+      // 没有涨跌色：图里所有线与面的 stroke / fill 都不是 pnl-up / pnl-down。
+      const pnl = [await rgba(page, await token(page, '--pnl-up')), await rgba(page, await token(page, '--pnl-down'))]
+      const used = await root
+        .locator('svg path, svg line')
+        .evaluateAll((els) => els.flatMap((el) => [getComputedStyle(el).stroke, getComputedStyle(el).fill]))
+      for (const css of used) {
+        const rgb = css
+          .match(/\d+(\.\d+)?/g)
+          ?.slice(0, 3)
+          .map(Number)
+        if (rgb?.length === 3) for (const bad of pnl) expect(rgb, '图里没有涨跌色').not.toEqual(bad.slice(0, 3))
+      }
+      // 多空差是点阵面（pattern）。
+      await expect(root.locator('.k-ql-fill')).toHaveAttribute('style', /fill: url\(["']?#/)
+      await expect(root.locator('pattern .k-fill-dot')).toHaveCount(1)
+      // 末点是强调色。
+      await expect.poll(() => bg(root.locator('.k-ck-end-dot'))).toBe(await token(page, '--signal-orange'))
+      // 线尾标最高层与最低层。
+      await expect(root.locator('.k-ql-tail')).toHaveText(['Q1', 'Q5'])
+      // 悬停第 3 层按钮：别的线 0.4，它自己 1；点击锁定，移开仍保持；再点解除。
+      const opacity = (i: number) => lines.nth(i).evaluate((el) => Number(getComputedStyle(el).opacity))
+      const q3 = root.locator('.k-ql-layer[data-rank="3"]')
+      await q3.hover()
+      await expect.poll(() => opacity(0)).toBeCloseTo(0.4, 1)
+      await expect.poll(() => opacity(2)).toBe(1)
+      await q3.click()
+      await expect(q3).toHaveAttribute('aria-pressed', 'true')
+      await page.mouse.move(0, 0)
+      await expect.poll(() => opacity(0)).toBeCloseTo(0.4, 1)
+      await q3.click()
+      await page.mouse.move(0, 0)
+      await expect.poll(() => opacity(0)).toBe(1)
+      // 扫读：指针移到图中间，出 LCD 提示（LCD 底色），6 行（5 层 + 多空差）。
+      const plot = root.locator('.k-ql-plot')
+      const box = (await plot.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      const tip = root.locator('.k-ck-tip')
+      await expect(tip).toBeVisible()
+      await expect(tip.locator('.k-ck-tip-row')).toHaveCount(6)
+      await expect.poll(() => bg(tip)).toBe(await token(page, '--lcd-bg'))
+      await page.mouse.move(0, 0)
+      // 结论行：通过用绿灯加「通过」，不通过用琥珀灯加「未通过」；词始终在。
+      const verdict = root.locator('.k-ql-verdict')
+      await expect(root.locator('figure')).toHaveAttribute('data-monotonic', 'true')
+      await expect(verdict).toHaveText(/单调性\s*通过/)
+      await expect.poll(() => bg(verdict.locator('.k-ql-lamp'))).toBe(await token(page, '--signal-green'))
+      const failed = page.locator('[data-gallery-quantile="fail"] .k-ql-verdict')
+      await expect(failed).toHaveText(/单调性\s*未通过/)
+      await expect.poll(() => bg(failed.locator('.k-ql-lamp'))).toBe(await token(page, '--signal-amber'))
+      // 表格视图：打开后图收起、表格有 60 行加表头，键盘可达。
+      await root.getByRole('button', { name: '表格视图' }).click()
+      await expect(root.locator('.k-ql-plot')).toHaveCount(0)
+      await expect(root.locator('.k-ql-table tbody tr')).toHaveCount(60)
+      await expect(root.locator('.k-ql-table')).toHaveAttribute('tabindex', '0')
     })
 
     test('品种星系：点按团聚在圈里、面积跟大小成正比、圆面是发散色两档（极值才用深档）并跟 data-updown 换；切分组平滑迁移到新团；键盘 Tab 走团、方向键走团内、Enter 选中；点击选中', async ({

@@ -29,3 +29,10 @@ export { BulletMeter, type BulletMeterProps } from './bullet-meter'
 export type { BulletState } from './bullet-model'
 export { CalendarHeatmap, type CalendarDay, type CalendarHeatmapProps } from './calendar-heatmap'
 export { HorizonChart, type HorizonChartProps, type HorizonRow } from './horizon-chart'
+export {
+  QuantileLayers,
+  type QuantileLayersLabels,
+  type QuantileLayersProps,
+  type QuantileStat,
+} from './quantile-layers'
+export { isMonotonic, lastFinite, layerLevel, quantileRange, sortLayers, type QuantileLayer } from './quantile-model'
