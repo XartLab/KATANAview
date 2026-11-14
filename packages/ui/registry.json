@@ -1749,14 +1749,20 @@
       "name": "workspace-tabs",
       "type": "registry:component",
       "title": "Workspace Tabs",
-      "description": "顶层工作区标签条：当前标签凹陷、底部橙线用弹簧滑过去，右侧快捷键提示，最右「+」新建；标签多了横向滚动，拖动或 Alt+方向键排序，双击或 F2 改名。宿主给数据与回调。",
+      "description": "顶层工作区标签条：当前标签凹陷、底部橙线用弹簧滑过去，右侧快捷键提示，最右「+」新建；放不下的标签收进末尾的「…」下拉（当前标签始终可见），拖动或 Alt+方向键排序，双击或 F2 改名。宿主给数据与回调。",
       "dependencies": [
         "lucide-react@1.67.0"
       ],
       "registryDependencies": [
-        "@katana/cn"
+        "@katana/cn",
+        "@katana/dropdown-menu"
       ],
       "files": [
+        {
+          "path": "src/blocks/workspace-tabs/workspace-tabs-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/blocks/workspace-tabs/workspace-tabs-model.ts"
+        },
         {
           "path": "src/blocks/workspace-tabs/workspace-tabs.tsx",
           "type": "registry:component",

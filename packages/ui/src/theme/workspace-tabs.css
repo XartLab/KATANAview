@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: MIT */
 /* WorkspaceTabs 的皮肤（#1901）。组件卡 WorkspaceTabs：条高 48（--rail-h 没有就 48），bg-300；标签 display 14px 600 大写字距 0.06em，
-   右侧 mono 9px 快捷键 ink-400，标签之间 1px 发丝线；当前标签凹陷 bg-000、ink-100，底部 2px signal-orange 的线用 snappy 弹簧滑过去；hover bg-400。 */
+   溢出的标签收进末尾的「…」下拉；右侧 mono 9px 快捷键 ink-400，标签之间 1px 发丝线；当前标签凹陷 bg-000、ink-100，底部 2px signal-orange 的线用 snappy 弹簧滑过去；hover bg-400。 */
 .k-wtabs {
+  position: relative;
   display: flex;
   align-items: stretch;
   min-width: 0;
   height: var(--rail-h, 48px);
+  overflow: hidden;
   background: var(--bg-300);
   box-shadow: inset 0 1px 0 var(--alpha-white-4);
 }
@@ -14,11 +16,7 @@
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.k-wtabs-list::-webkit-scrollbar {
-  display: none;
+  overflow: hidden;
 }
 .k-wtab {
   display: inline-flex;
@@ -69,6 +67,15 @@
     left var(--dur-snappy, 333ms) var(--ease-snappy),
     width var(--dur-snappy, 333ms) var(--ease-snappy);
 }
+.k-wtabs-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+}
+.k-wtabs-more,
 .k-wtabs-create {
   display: inline-flex;
   align-items: center;
@@ -80,10 +87,12 @@
   color: var(--ink-300);
   cursor: pointer;
 }
+.k-wtabs-more:hover,
 .k-wtabs-create:hover {
   background: var(--bg-400);
   color: var(--ink-100);
 }
+.k-wtabs-more svg,
 .k-wtabs-create svg {
   width: 16px;
   height: 16px;

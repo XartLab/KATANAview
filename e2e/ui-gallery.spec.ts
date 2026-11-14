@@ -3067,7 +3067,7 @@ for (const theme of THEMES) {
     await expect.poll(now).toBe(50)
   })
 
-  test(`WorkspaceTabs（${theme}）：点击切换、橙线跟着当前标签、方向键只移焦点、Alt+方向键排序、F2 改名、「+」新建`, async ({
+  test(`WorkspaceTabs（${theme}）：点击切换、橙线跟着当前标签、方向键只移焦点、Alt+方向键排序、F2 改名、放不下的收进「…」且当前标签可见`, async ({
     page,
   }) => {
     await open(page, theme, 'workspace-tabs')
@@ -3087,11 +3087,11 @@ for (const theme of THEMES) {
     await expect(tab('Lab')).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => under('Lab')).toBe(true)
     // 键盘：箭头移焦点不切换，Enter 才切换
-    await page.keyboard.press('ArrowRight')
-    await expect(tab('Portfolio')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(tab('Desk')).toBeFocused()
     await expect(tab('Lab')).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Enter')
-    await expect(tab('Portfolio')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('Desk')).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Home')
     await expect(tab('Overview')).toBeFocused()
     // 排序：Alt+→ 把 Overview 挪到 Desk 后面
@@ -3105,12 +3105,28 @@ for (const theme of THEMES) {
     // 改名入口
     await page.keyboard.press('F2')
     await expect(area.getByTestId('tabs-rename')).toHaveText('Rename requested: overview')
-    // 溢出：名字过长截断，条自己可横向滚动，新建的标签滚进可见
-    await expect(tab('My very long workspace name')).toHaveAttribute('title', 'My very long workspace name')
+    // 溢出：条放不下的标签收进「…」下拉，当前标签始终可见，不横向滚动
+    const more = area.getByRole('button', { name: 'More workspaces' })
+    await expect(more).toBeVisible()
+    await expect.poll(() => bar.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
     const create = area.getByRole('button', { name: 'New workspace' })
-    for (let i = 0; i < 4; i++) await create.click()
-    await tab('Workspace 9').click()
-    await expect(tab('Workspace 9')).toBeInViewport()
-    await expect.poll(() => bar.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true)
+    for (let i = 0; i < 3; i++) await create.click()
+    // 点下拉里的项：它切成当前，并且进到条上（与最后一个可见的换位）
+    await more.click()
+    const item = page.getByRole('menuitem', { name: 'Workspace 8' })
+    await expect(item).toBeVisible()
+    await item.click()
+    await expect(tab('Workspace 8')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('Workspace 8')).toBeInViewport()
+    // 条上的标签不超出条的右边界，「…」与「+」都在条内
+    const box = (await bar.boundingBox())!
+    for (const shown of await bar.getByRole('tab').all()) {
+      const rect = (await shown.boundingBox())!
+      expect(rect.x + rect.width).toBeLessThanOrEqual(box.x + box.width + 1)
+    }
+    // ← → 只在可见标签间走
+    await tab('Workspace 8').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(tab('Workspace 8')).toBeFocused()
   })
 }

@@ -4577,19 +4577,16 @@ button.k-status-item:hover {
   box-shadow: inset 0 1px 0 var(--alpha-white-4);
   align-items: stretch;
   display: flex;
+  position: relative;
+  overflow: hidden;
 }
 
 .k-wtabs-list {
-  scrollbar-width: none;
   flex: 0 auto;
   min-width: 0;
   display: flex;
   position: relative;
-  overflow-x: auto;
-}
-
-.k-wtabs-list::-webkit-scrollbar {
-  display: none;
+  overflow: hidden;
 }
 
 .k-wtab {
@@ -4646,7 +4643,16 @@ button.k-status-item:hover {
   bottom: 0;
 }
 
-.k-wtabs-create {
+.k-wtabs-ruler {
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.k-wtabs-more, .k-wtabs-create {
   color: var(--ink-300);
   cursor: pointer;
   background: none;
@@ -4658,12 +4664,12 @@ button.k-status-item:hover {
   display: inline-flex;
 }
 
-.k-wtabs-create:hover {
+.k-wtabs-more:hover, .k-wtabs-create:hover {
   background: var(--bg-400);
   color: var(--ink-100);
 }
 
-.k-wtabs-create svg {
+.k-wtabs-more svg, .k-wtabs-create svg {
   width: 16px;
   height: 16px;
 }

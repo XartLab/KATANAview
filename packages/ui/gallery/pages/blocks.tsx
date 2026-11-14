@@ -357,13 +357,16 @@ export function WorkspaceTabsDemo() {
   const [renamed, setRenamed] = useState<string | null>(null)
   return (
     <div className="gal-stack" style={{ width: '100%', maxWidth: 640 }}>
-      <p className="gal-note">点切换、拖或 Alt+← / → 排序、双击或 F2 改名、「+」新建；标签多了横向滚动。</p>
+      <p className="gal-note">
+        点切换、拖或 Alt+← / → 排序、双击或 F2 改名、「+」新建；放不下的标签收进「…」下拉，当前标签始终可见。
+      </p>
       <div style={{ width: 520 }} data-testid="tabs-demo">
         <WorkspaceTabs
           workspaces={tabs}
           activeId={active}
           label="Workspaces"
           createLabel="New workspace"
+          moreLabel="More workspaces"
           onSelect={setActive}
           onRename={setRenamed}
           onCreate={() => setTabs((prev) => [...prev, { id: `ws${prev.length}`, name: `Workspace ${prev.length}` }])}
