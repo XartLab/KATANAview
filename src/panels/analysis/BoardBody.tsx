@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
 import {
   applyBoardAction,
@@ -135,6 +135,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 <BoardTile
                   ctx={ctx}
                   tile={tile}
+                  index={numbers.get(tile.id)}
                   edit={ui.edit}
                   maximized={maximized === tile.id}
                   onAct={act}

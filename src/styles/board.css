@@ -137,6 +137,17 @@
 .kc-board.is-edit .kc-board-tile-head {
   cursor: grab;
 }
+/* 格号（01、02，按阅读顺序）：精密仪器式的面板编号（precision-instrument.md §5），强调色的点阵小标签，装饰性的字用点阵、数值不用
+   （pixel.md：整数字号、不加字距、关抗锯齿；同 AttributionBars 的编号列）。 */
+.kc-board-tile-index {
+  flex: none;
+  color: var(--signal-orange);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  font-style: normal;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
 .kc-board-tile-title {
   overflow: hidden;
   font-weight: 500;
@@ -167,6 +178,7 @@
 }
 .kc-board-tab.is-on {
   background: var(--bg-300);
+  box-shadow: inset 2px 0 0 var(--signal-orange);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -542,4 +554,83 @@
 .kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable::before {
   content: '—';
   color: var(--ink-300);
+}
+
+/* 读数（状态条里每一项的数）：左边 2px 强调色竖条，标明这是读数、不是正文（同 AttributionBars 汇总行的合计）。
+   标签是装饰性的小字，用点阵；数值保持无衬线等宽数字。 */
+.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
+  box-shadow: inset 2px 0 0 var(--line-200);
+}
+.kc-board-tile.is-strip .kc-an-text.is-note {
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* 整格没有数时盖一块铭牌，写是哪一种空与原因（取数中、超时、返回为空、报错），不画假数据（#1801）。
+   盖在格子的正文上、不盖格头（格头的控件照常点得到）；左边 2px 竖条的颜色跟着状态走，字永远在，不单靠颜色。 */
+.kc-board-tile {
+  position: relative;
+}
+.kc-board-idle {
+  position: absolute;
+  inset: 24px 0 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px 12px;
+  overflow: auto;
+  background: var(--bg-100);
+  box-shadow: inset 2px 0 0 var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-tile.is-main > .kc-board-idle {
+  inset-block-start: 28px;
+}
+.kc-board-tile.is-strip:not(.is-max) > .kc-board-idle {
+  inset-block-start: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow: hidden;
+}
+.kc-board-tile.is-empty > .kc-board-idle,
+.kc-board-tile.is-timeout > .kc-board-idle {
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+}
+.kc-board-tile.is-error > .kc-board-idle {
+  box-shadow: inset 2px 0 0 var(--signal-red);
+}
+.kc-board-idle b {
+  color: var(--ink-100);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-board-idle-reason {
+  min-width: 0;
+  color: var(--ink-200);
+  overflow-wrap: anywhere;
+}
+.kc-board-idle code {
+  color: var(--ink-300);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.kc-board-idle-retry {
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line-300, var(--ink-300));
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-board-idle-retry:hover {
+  background: var(--bg-300);
 }
