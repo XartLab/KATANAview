@@ -255,7 +255,7 @@ test.describe('磁吸（十字线吸附）', () => {
 test('设置 › 绘图的「磁吸范围」只在磁吸选弱时能改', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '绘图')
   const radius = page.locator('.kc-dock').getByRole('spinbutton', { name: '磁吸范围' })
   await expect(radius).toHaveValue('50')
@@ -274,7 +274,7 @@ test('设置 › 绘图的「磁吸范围」只在磁吸选弱时能改', async 
 test('设置 › 绘图的「吸附到指标」默认关，磁吸关着灰掉，开了磁吸才能开', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '绘图')
   const snap = page.locator('.kc-dock').getByRole('switch', { name: '吸附到指标' })
   await expect(snap).not.toBeChecked()

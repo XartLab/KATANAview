@@ -7,7 +7,8 @@
     "e2e/journeys/j02-watchlist-chart.spec.ts",
     "e2e/okx-trading-ui.spec.ts",
     "e2e/dom-trading.spec.ts",
-    "e2e/qmt-trading-ui.spec.ts"
+    "e2e/qmt-trading-ui.spec.ts",
+    "e2e/paper-trading.spec.ts"
   ],
   "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],
   "src/panels/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],
@@ -58,7 +59,14 @@
   ],
   "src/panels/heatmap/**": ["e2e/market-stats.spec.ts", "e2e/liquidity-stats.spec.ts"],
   "src/panels/dom/**": ["e2e/order-ticket.spec.ts", "e2e/chart-trading.spec.ts"],
-  "src/panels/watchlist/**": ["e2e/symbol-favorites.spec.ts", "e2e/quick-search.spec.ts", "e2e/unknown-symbol.spec.ts"],
+  "src/panels/watchlist/**": [
+    "e2e/symbol-favorites.spec.ts",
+    "e2e/quick-search.spec.ts",
+    "e2e/unknown-symbol.spec.ts",
+    "e2e/symbol-details.spec.ts"
+  ],
+  "src/panels/kit/market-status.ts": ["e2e/chart-market-status.spec.ts", "e2e/symbol-details.spec.ts"],
+  "src/panels/kit/use-market-status.ts": ["e2e/chart-market-status.spec.ts", "e2e/symbol-details.spec.ts"],
   "src/shell/**": [
     "e2e/main-menu.spec.ts",
     "e2e/settings-*.spec.ts",
@@ -74,6 +82,7 @@
   "=**/locales/*.po": ["e2e/language*.spec.ts", "e2e/translate-toggles.spec.ts", "e2e/translations-page.spec.ts"],
   "src/workspace/**": [
     "e2e/workspace*.spec.ts",
+    "e2e/first-screen.spec.ts",
     "e2e/multi-window.spec.ts",
     "e2e/layout-*.spec.ts",
     "e2e/close-confirm.spec.ts",
@@ -115,6 +124,8 @@
   ],
   "packages/ui/**": [
     "e2e/ui-gallery.spec.ts",
+    "e2e/ui-gallery-a11y.spec.ts",
+    "e2e/ui-gallery-happo.spec.ts",
     "e2e/a11y-regression.spec.ts",
     "e2e/text-contrast.spec.ts",
     "e2e/state-contrast.spec.ts",

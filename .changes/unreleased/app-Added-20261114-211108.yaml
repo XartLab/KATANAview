@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Paper trading accounts.** Open a paper account (A-share or crypto) from Connections and trade it on live market data with no real money. It uses the same order ticket, chart Buy/Sell bar, chart lines, positions, orders and trades tables as any other account, tagged Paper wherever an account appears. A-share paper accounts follow the exchange rules (100-share lots, T+1, price limits, limit-up buys queue unfilled) with default commission, stamp duty and transfer fees; crypto accounts fill market, limit and stop orders. Every order still goes through the global trade lock and account risk limits, and Reset clears positions and orders and restores the starting cash."
+time: 2026-11-14T21:00:00Z

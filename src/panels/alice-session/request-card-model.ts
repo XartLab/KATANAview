@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AliceRequest, AliceRequestOption } from '../../connections/alice'
+import type { ChatRequest, ChatRequestOption } from '../../connections/chat-backend'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { matchHotkey, type KeyEventLike } from '../../hotkeys/match'
 
@@ -12,20 +12,20 @@ export const OTHER = '\u0000other'
 export const choiceId = (index: number): HotkeyId | null =>
   index >= 0 && index < 8 ? (`request.choose.${index + 1}` as HotkeyId) : null
 
-export type CardRow = { kind: 'option'; option: AliceRequestOption } | { kind: 'other' }
+export type CardRow = { kind: 'option'; option: ChatRequestOption } | { kind: 'other' }
 
 /**
  * 卡上的选择行：Agent 给的选项原样画；只有提问且 Agent 标了 allowText 时多一行「其他…」。
  * 没有任何选项的自由文本提问不画这一行，输入框直接摆出来。
  */
-export function rowsOf(request: AliceRequest): CardRow[] {
+export function rowsOf(request: ChatRequest): CardRow[] {
   const rows: CardRow[] = request.options.map((option) => ({ kind: 'option', option }))
   if (request.kind === 'question' && request.allowText && request.options.length > 0) rows.push({ kind: 'other' })
   return rows
 }
 
 /** 输入框是不是一直摆着：自由文本的提问没有选项可选时是。 */
-export const textOnly = (request: AliceRequest): boolean =>
+export const textOnly = (request: ChatRequest): boolean =>
   request.kind === 'question' && !!request.allowText && request.options.length === 0
 
 /**
@@ -33,10 +33,10 @@ export const textOnly = (request: AliceRequest): boolean =>
  * 答完的请求会从快照里消失，也可能在快照追上之前还留着，所以按答过的 id 滤掉。
  */
 export function queueOf(
-  requests: readonly AliceRequest[],
+  requests: readonly ChatRequest[],
   answered: readonly string[],
   skipped: readonly string[],
-): AliceRequest[] {
+): ChatRequest[] {
   const left = requests.filter((request) => !answered.includes(request.id))
   const later = skipped.flatMap((id) => left.filter((request) => request.id === id))
   return [...left.filter((request) => !skipped.includes(request.id)), ...later]
@@ -49,7 +49,7 @@ export const skipQueue = (skipped: readonly string[], id: string): string[] => [
 ]
 
 /** 「先跳过」只给提问，且后面还有题可先答；权限必须明确答，协议里也没有撤回一个提问的办法，所以跳过只是本地挪位置。 */
-export const canSkip = (request: AliceRequest, queued: number): boolean => request.kind === 'question' && queued >= 2
+export const canSkip = (request: ChatRequest, queued: number): boolean => request.kind === 'question' && queued >= 2
 
 /** 「第 n 题，共 N 题」：这一批已答几题由卡自己记（答完的请求会从快照里消失，不能用快照的长度）。 */
 export function progressOf(answered: number, queued: number): { n: number; total: number } {
@@ -66,7 +66,7 @@ export type CardEffect = { type: 'select'; id: string } | { type: 'send'; option
 export function cardKey(
   event: KeyEventLike,
   target: KeyTarget,
-  request: AliceRequest,
+  request: ChatRequest,
   selected: string | null,
 ): CardEffect | null {
   if (target === 'text') return null
@@ -86,5 +86,5 @@ export function cardKey(
  * 违背「人明确接受才生效」；人点卡或 Tab 进来才响应键位。提问卡只在什么都没聚焦（焦点在 body）时拿，
  * 焦点在对话输入框里、哪怕是空的，也不抢。
  */
-export const takesFocus = (request: AliceRequest, nothingFocused: boolean): boolean =>
+export const takesFocus = (request: ChatRequest, nothingFocused: boolean): boolean =>
   request.kind === 'question' && nothingFocused

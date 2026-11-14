@@ -218,6 +218,31 @@ for (const theme of THEMES) {
       expect(await bg(disabled)).toBe(before)
     })
 
+    test('按钮的密度：default 高 26 / 30 / 36、左内距 8 / 12 / 16，图标按钮 24 / 28 / 36（#1943）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'button')
+      for (const [density, height, left, icon] of [
+        ['high', '26px', '8px', '24px'],
+        ['medium', '30px', '12px', '28px'],
+        ['low', '36px', '16px', '36px'],
+      ] as const) {
+        const row = section(page, 'button').locator(`[data-density="${density}"]`)
+        const plain = row.getByRole('button', { name: `default · ${density}` })
+        await expect(plain).toBeVisible()
+        await expect(plain).toHaveCSS('height', height)
+        await expect(plain).toHaveCSS('padding-left', left)
+        const iconButton = row.getByRole('button', { name: `icon · ${density}` })
+        await expect(iconButton).toHaveCSS('width', icon)
+        await expect(iconButton).toHaveCSS('height', icon)
+      }
+      // 默认密度（不挂 data-density）下的按钮与 medium 一样：30 高。
+      await expect(section(page, 'button').getByRole('button', { name: 'default', exact: true })).toHaveCSS(
+        'height',
+        '30px',
+      )
+    })
+
     test('键盘 Tab 到按钮有焦点环（取 --focus-ring，2px）', async ({ page }) => {
       await open(page, theme)
       // 点一下预览前面的标题（把键盘的起点放在这里），再按 Tab：落到第一个按钮上（键盘到达的焦点才画焦点环）。
@@ -248,7 +273,7 @@ for (const theme of THEMES) {
       await expect(check).toHaveAttribute('aria-checked', 'true')
       await settled(page)
       expect(await bg(check)).not.toBe(checkRest)
-      // 组件卡的样子：勾上后中心一块 6 × 6 的强调色发光方块（LED），框是暗橙边、暗橙底，不是勾。
+      // 组件卡的样子：勾上后中心一块 6 × 6 的强调色方块，框是暗橙边、暗橙底，不是勾。
       const led = check.locator('[data-slot="checkbox-indicator"]')
       const ledBox = (await led.boundingBox())!
       const checkBox = (await check.boundingBox())!
@@ -257,16 +282,8 @@ for (const theme of THEMES) {
       expect(Math.abs(ledBox.x + 3 - (checkBox.x + 7))).toBeLessThanOrEqual(0.5)
       expect(Math.abs(ledBox.y + 3 - (checkBox.y + 7))).toBeLessThanOrEqual(0.5)
       expect(await bg(led)).toBe(await token(page, '--signal-orange'))
-      const glow = await page.evaluate(() => {
-        const probe = document.createElement('i')
-        probe.style.boxShadow = 'var(--glow-orange)'
-        document.body.append(probe)
-        const shadow = getComputedStyle(probe).boxShadow
-        probe.remove()
-        return shadow
-      })
-      // Tailwind 的 shadow 工具类前面垫着四层透明占位，发光是最后两层。
-      expect((await led.evaluate((el) => getComputedStyle(el).boxShadow)).endsWith(glow)).toBe(true)
+      // 发光只给状态灯（Precision Instrument §9）：勾选的方块是控件的「选中」，不发光。
+      await expect(led).toHaveCSS('box-shadow', 'none')
       expect(await check.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
         await page.evaluate(() => {
           const probe = document.createElement('i')
@@ -1230,8 +1247,9 @@ for (const theme of THEMES) {
       const fields = section(page, 'slider')
       const root = fields.locator('[data-slot="slider"]').first()
       const thumb = root.locator('[data-slot="slider-thumb"]')
-      // 组件卡 Controls「Slider」：把手 14 · 强调色 · glow；轨 6 高 · 凹槽阴影；填充是竖纹点阵。
+      // 组件卡 Controls「Slider」：把手 14 · 强调色（不发光，发光只给状态灯）；轨 6 高 · 凹槽阴影；填充是竖纹点阵。
       expect(await bg(thumb)).toBe(await token(page, '--signal-orange'))
+      await expect(thumb).toHaveCSS('box-shadow', 'none')
       await expect(thumb).toHaveCSS('width', '14px')
       expect(await thumb.evaluate((n) => parseFloat(getComputedStyle(n).borderTopLeftRadius))).toBeGreaterThanOrEqual(7)
       await expect(root.locator('[data-slot="slider-track"]')).toHaveCSS('height', '6px')
@@ -1682,6 +1700,291 @@ for (const theme of THEMES) {
       await expect(format.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
     })
 
+    test('量化第二批：KPI 瓦片的颜色读 token、涨跌随 data-updown、没数据是空态；阈值虚线与接近上限的边框', async ({
+      page,
+    }) => {
+      await open(page, theme, 'spark-tile')
+      const row = section(page, 'spark-tile').getByTestId('spark-row')
+      const tiles = row.locator('.k-spark-tile')
+      await expect(tiles).toHaveCount(5)
+      const first = tiles.nth(0)
+      await expect(first.locator('.k-spark-tile-tag')).toHaveText('NET ASSET')
+      await expect(first.locator('.k-spark-tile-value')).toHaveText('2.42M')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      const delta = first.locator('[data-slot="change-text"]')
+      await expect(delta).toHaveText('▲+1.31%')
+      await expect.poll(() => color(delta)).toBe(await token(page, '--pnl-up'))
+      // 迷你线真的画出来：有尺寸，颜色是 series-1，末点是橙色。
+      const line = first.locator('polyline')
+      const box = await line.boundingBox()
+      expect(box!.width).toBeGreaterThan(40)
+      expect(box!.height).toBeGreaterThan(8)
+      await expect
+        .poll(() => line.evaluate((element) => getComputedStyle(element).stroke))
+        .toBe(await token(page, '--series-1'))
+      await expect.poll(() => bg(first.locator('.k-spark-tile-end'))).toBe(await token(page, '--signal-orange'))
+      // 越低越好的指标：线用 ink-300。
+      await expect
+        .poll(() =>
+          tiles
+            .nth(1)
+            .locator('polyline')
+            .evaluate((element) => getComputedStyle(element).stroke),
+        )
+        .toBe(await token(page, '--ink-300'))
+      // 接近上限：边框是暗橙，说明写着字且转琥珀，阈值虚线在线的上面。
+      const near = tiles.nth(3)
+      await expect
+        .poll(() => near.evaluate((element) => getComputedStyle(element).borderTopColor))
+        .toBe(await token(page, '--signal-orange-dim'))
+      await expect(near.locator('.k-spark-tile-note')).toHaveText('接近上限')
+      await expect.poll(() => color(near.locator('.k-spark-tile-note'))).toBe(await token(page, '--signal-amber'))
+      const limit = await near.locator('.k-spark-tile-limit').boundingBox()
+      const nearLine = await near.locator('polyline').boundingBox()
+      expect(limit!.width).toBeGreaterThan(40)
+      expect(limit!.y).toBeLessThan(nearLine!.y + nearLine!.height)
+      // 没有数据：数值写 —，不画折线、不画样本。
+      const empty = tiles.nth(4)
+      await expect(empty.locator('.k-spark-tile-value')).toHaveText('—')
+      await expect(empty.locator('polyline')).toHaveCount(0)
+      // 红涨绿跌：涨幅的颜色换成原来跌的颜色。
+      const down = await token(page, '--pnl-down')
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => color(delta)).toBe(down)
+      await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
+      // 可点：点一下数值加一。
+      const clickable = section(page, 'spark-tile').locator('button.k-spark-tile')
+      await clickable.click()
+      await expect(clickable.locator('.k-spark-tile-value')).toHaveText('1')
+    })
+
+    test('量化第二批：仪表的填充长度与读数一致、warn 转琥珀、刻度与 sync 大百分比', async ({ page }) => {
+      await open(page, theme, 'meter')
+      const meters = section(page, 'meter')
+      const bars = meters.getByTestId('meter-bars').locator('.k-meter')
+      const fill = async (meter: Locator) => {
+        const track = (await meter.locator('.k-meter-track').boundingBox())!
+        const filled = (await meter.locator('.k-meter-fill').boundingBox())!
+        return filled.width / (track.width - 2)
+      }
+      // 长度编码量：72% 就是约 72% 的槽宽。弹簧还在走时等它停。
+      await expect.poll(async () => Math.round((await fill(bars.nth(0))) * 100)).toBe(72)
+      await expect.poll(async () => Math.round((await fill(bars.nth(1))) * 100)).toBe(38)
+      await expect(bars.nth(0).locator('.k-meter-value')).toHaveText('72%')
+      // warn：数转琥珀、名字里写着原因；上限刻度在 60% 的位置。
+      const warn = bars.nth(1)
+      await expect
+        .poll(() => warn.locator('.k-meter-value').evaluate((element) => getComputedStyle(element).color))
+        .toBe(await token(page, '--signal-amber'))
+      await expect(warn.locator('.k-meter-label')).toContainText('超过 60% 上限')
+      const track = (await warn.locator('.k-meter-track').boundingBox())!
+      const mark = (await warn.locator('.k-meter-mark').boundingBox())!
+      expect((mark.x - track.x) / track.width).toBeGreaterThan(0.55)
+      expect((mark.x - track.x) / track.width).toBeLessThan(0.65)
+      await expect.poll(() => bg(warn.locator('.k-meter-mark'))).toBe(await token(page, '--signal-amber'))
+      // 读屏：role=meter 带当前值。
+      await expect(bars.nth(0).getByRole('meter')).toHaveAttribute('aria-valuenow', '72')
+      // 刻度：五个刻度字，弱势的指针是红色。
+      const gauges = meters.getByTestId('meter-gauges').locator('.k-meter')
+      await expect(gauges.nth(0).locator('.k-meter-ticks span')).toHaveText(['0', '25', '50', '75', '100'])
+      await expect.poll(() => bg(gauges.nth(1).locator('.k-meter-pin'))).toBe(await token(page, '--signal-red'))
+      await expect.poll(() => bg(gauges.nth(0).locator('.k-meter-pin'))).toBe(await token(page, '--signal-orange'))
+      // sync：右侧大百分比，字比条上的数大得多；评估点刻度画在最右。
+      const sync = meters.getByTestId('meter-sync').locator('.k-meter').first()
+      await expect(sync.locator('.k-meter-big')).toHaveText('70%')
+      const big = await sync
+        .locator('.k-meter-big')
+        .evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
+      expect(big).toBeGreaterThan(20)
+      const syncTrack = (await sync.locator('.k-meter-track').boundingBox())!
+      const syncMark = (await sync.locator('.k-meter-mark').boundingBox())!
+      expect(syncMark.x - syncTrack.x).toBeGreaterThan(syncTrack.width - 6)
+    })
+
+    test('量化第二批：订单流仪表的条按读数画在中线两侧、不用涨跌色；N/A 不画条、估算灰显', async ({ page }) => {
+      await open(page, theme, 'flow-gauges')
+      const flow = section(page, 'flow-gauges').locator('.k-flow').first()
+      const boxes = flow.locator('.k-flow-cell-box')
+      await expect(boxes).toHaveCount(4)
+      const pressure = boxes.nth(0)
+      await expect(pressure.locator('.k-flow-value')).toHaveText('+62')
+      const zero = (await pressure.locator('.k-flow-zero').boundingBox())!
+      const bar = (await pressure.locator('.k-flow-zero i').boundingBox())!
+      // +62：从中线往右、占半宽的 62%（31% 的槽宽）。
+      expect(bar.x).toBeGreaterThan(zero.x + zero.width / 2 - 3)
+      expect(bar.width / zero.width).toBeGreaterThan(0.29)
+      expect(bar.width / zero.width).toBeLessThan(0.33)
+      await expect.poll(() => bg(pressure.locator('.k-flow-zero i'))).toBe(await token(page, '--series-1'))
+      // −18：在中线左边，颜色是 series-2，不是跌的红。
+      const change = boxes.nth(1)
+      const negZero = (await change.locator('.k-flow-zero').boundingBox())!
+      const neg = (await change.locator('.k-flow-zero i').boundingBox())!
+      expect(neg.x + neg.width).toBeLessThan(negZero.x + negZero.width / 2 + 3)
+      await expect.poll(() => bg(change.locator('.k-flow-zero i'))).toBe(await token(page, '--series-2'))
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => bg(change.locator('.k-flow-zero i'))).toBe(await token(page, '--series-2'))
+      await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
+      // 挂单柱：十档里最高的一档占满。矩阵：四个周期各一行，最后一行写 N/A、没有 LED。
+      const bars = boxes.nth(2).locator('.k-flow-depth i')
+      await expect(bars).toHaveCount(8)
+      await expect(boxes.nth(2).locator('.k-flow-note')).toHaveText('Bid 71% · Ask 29%')
+      const rows = boxes.nth(3).locator('.k-flow-matrix-row')
+      await expect(rows).toHaveCount(4)
+      await expect(rows.nth(3)).toContainText('N/A')
+      await expect(rows.nth(3).locator('.k-flow-led')).toHaveCount(0)
+      await expect(rows.nth(0).locator('.k-flow-led')).toHaveCount(6)
+      // 窗口不足：写 N/A、不画条；估算：写估算字、整格变淡。
+      const lacking = section(page, 'flow-gauges').locator('.k-flow').nth(1).locator('.k-flow-cell-box')
+      await expect(lacking.nth(0).locator('.k-flow-value')).toHaveText('N/A')
+      await expect(lacking.nth(0).locator('.k-flow-zero i')).toHaveCount(0)
+      await expect(lacking.nth(1).locator('.k-flow-est')).toHaveText('估算')
+      await expect
+        .poll(() =>
+          lacking
+            .nth(1)
+            .locator('.k-flow-value')
+            .evaluate((element) => getComputedStyle(element).opacity),
+        )
+        .toBe('0.55')
+    })
+
+    test('量化第二批：状态带的段色读 series token、宽度按时间；点图例高亮一个状态；估算段带斜纹', async ({ page }) => {
+      await open(page, theme, 'regime-strip')
+      const strip = section(page, 'regime-strip').getByTestId('regime-strip')
+      const band = (await strip.locator('.k-regime-band').boundingBox())!
+      const first = strip.locator('.k-regime-band i').first()
+      await expect.poll(() => bg(first)).toBe(await token(page, '--series-1'))
+      const firstBox = (await first.boundingBox())!
+      // 第一段占 12/100 的带宽，从最左边起。
+      expect(firstBox.x).toBeLessThan(band.x + 2)
+      expect(firstBox.width / band.width).toBeGreaterThan(0.11)
+      expect(firstBox.width / band.width).toBeLessThan(0.13)
+      await expect
+        .poll(() => bg(strip.locator('.k-regime-band i[data-state="crisis"]')))
+        .toBe(await token(page, '--series-7'))
+      // 图例：名字都写着，色块跟带上同色。
+      const legend = strip.locator('.k-regime-legend')
+      await expect(legend).toContainText('趋势上')
+      await expect(legend).toContainText('危机')
+      await expect
+        .poll(() => bg(legend.locator('li[data-state="vol"] .k-regime-swatch')))
+        .toBe(await token(page, '--series-4'))
+      await expect(legend.locator('li[data-current]')).toContainText('当前')
+      // 估算段：斜纹是背景图，不是换色。
+      const estimated = strip.locator('.k-regime-band i[data-estimated]')
+      await expect
+        .poll(() => estimated.evaluate((element) => getComputedStyle(element).backgroundImage))
+        .toContain('repeating-linear-gradient')
+      await expect.poll(() => first.evaluate((element) => getComputedStyle(element).backgroundImage)).toBe('none')
+      await expect(legend).toContainText('估（尚未确认）')
+      // 点「危机」：别的状态变淡，危机还在；再点取消。
+      const crisis = legend.getByRole('button', { name: /危机/ })
+      await crisis.click()
+      await expect(crisis).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => first.evaluate((element) => getComputedStyle(element).opacity)).toBe('0.25')
+      await expect
+        .poll(() =>
+          strip
+            .locator('.k-regime-band i[data-state="crisis"]')
+            .evaluate((element) => getComputedStyle(element).opacity),
+        )
+        .toBe('1')
+      await crisis.click()
+      await expect.poll(() => first.evaluate((element) => getComputedStyle(element).opacity)).toBe('1')
+    })
+
+    test('量化第二批：必要条件块的阻止项有文字、每格有状态字、不可提交的结论是红的、点开看详情', async ({ page }) => {
+      await open(page, theme, 'consensus-block')
+      const doc = section(page, 'consensus-block')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      // 不可推进：未过那一格写着「未过」与原因，结论是红色的「不可推进」，hash 写 —。
+      const blocked = doc.getByTestId('consensus-blocked')
+      const gate = blocked.locator('.k-consensus-party[data-state="blocked"]')
+      await expect(gate).toContainText('未过')
+      await expect(gate).toContainText('偏离门未过 19.4%')
+      await expect(gate.locator('.k-consensus-lamp')).toBeVisible()
+      const verdict = blocked.locator('.k-consensus-verdict')
+      await expect(verdict).toHaveText('不可推进')
+      await expect.poll(() => color(verdict)).toBe(await token(page, '--signal-red'))
+      await expect(blocked.locator('.k-consensus-summary')).toContainText('1 通过 · 0 接近 · 1 未过 · 1 未填')
+      await expect(blocked.locator('.k-consensus-hash')).toHaveText('—')
+      await expect(blocked.locator('.k-consensus-party[data-state="unknown"]')).toContainText('未返回')
+      // 超时、失效、评估中：各有自己的字，没有一格只剩一个灯。
+      const stale = doc.getByTestId('consensus-stale')
+      await expect(stale.locator('.k-consensus-party[data-state="timeout"]')).toContainText('超时')
+      await expect(stale.locator('.k-consensus-party[data-state="stale"]')).toContainText('需重检')
+      await expect(stale.locator('.k-consensus-party[data-state="pending"]')).toContainText('评估中')
+      for (const party of await stale.locator('.k-consensus-party').all()) {
+        expect(((await party.locator('.k-consensus-state').textContent()) ?? '').trim().length).toBeGreaterThan(0)
+      }
+      // 可提交：接近那一格是琥珀字；点开才看到详情；点 hash 是按钮。
+      const ok = doc.getByTestId('consensus-ok')
+      const near = ok.locator('.k-consensus-party[data-state="warn"]')
+      await expect.poll(() => color(near.locator('.k-consensus-msg'))).toBe(await token(page, '--signal-amber'))
+      await expect(ok.locator('.k-consensus-detail')).toHaveCount(0)
+      await near.click()
+      await expect(near).toHaveAttribute('aria-expanded', 'true')
+      await expect(ok.locator('.k-consensus-detail')).toContainText('单票集中度上限 60%')
+      await near.click()
+      await expect(ok.locator('.k-consensus-detail')).toHaveCount(0)
+      await expect(ok.getByRole('button', { name: '7f3a' })).toBeVisible()
+      // 斜切壳：clip-path 是有值的多边形。
+      await expect
+        .poll(() => ok.locator('.k-consensus-shell').evaluate((element) => getComputedStyle(element).clipPath))
+        .toContain('polygon')
+    })
+
+    test('十进制框：↑ 按 tick 走一格（先对齐），Shift 十格，只读与禁用不动；点 − / + 生效；warning 没有 aria-invalid', async ({
+      page,
+    }) => {
+      await open(page, theme, 'decimal-field')
+      const field = section(page, 'decimal-field')
+      const price = field.getByRole('textbox', { name: '价格', exact: true })
+      const priceOut = field.getByTestId('decimal-price-out')
+      // 67000.3 不在 0.5 的格上：↑ 先对齐到 67000.5，再 ↑ 到 67001。
+      await price.focus()
+      await page.keyboard.press('ArrowUp')
+      await expect(price).toHaveValue('67000.5')
+      await expect(priceOut).toHaveText('67000.5')
+      await page.keyboard.press('ArrowUp')
+      await expect(price).toHaveValue('67001')
+      await page.keyboard.press('ArrowDown')
+      await expect(price).toHaveValue('67000.5')
+      await page.keyboard.press('Shift+ArrowUp')
+      await expect(price).toHaveValue('67005.5')
+      // 点 − / +：生效，名字是调用方传的。
+      await field.getByRole('button', { name: '加一格' }).first().click()
+      await expect(price).toHaveValue('67006')
+      await field.getByRole('button', { name: '减一格' }).first().click()
+      await expect(price).toHaveValue('67005.5')
+      // 空框从 base（1）起，步长 0.001；框里右侧有单位。
+      const qty = field.getByRole('textbox', { name: '数量', exact: true })
+      await qty.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(qty).toHaveValue('0.999')
+      await expect(field.locator('[data-slot="decimal-field-unit"]')).toHaveText('BTC')
+      // 只读：方向键不改，按钮禁用，字还在。
+      const readOnly = field.getByRole('textbox', { name: '只读价格' })
+      await readOnly.focus()
+      await page.keyboard.press('ArrowUp')
+      await page.keyboard.press('Shift+ArrowUp')
+      await expect(readOnly).toHaveValue('100.5')
+      await expect(readOnly).toHaveAttribute('readonly', '')
+      const disabled = field.getByRole('textbox', { name: '禁用价格' })
+      await expect(disabled).toBeDisabled()
+      // 按钮依次是：价格、数量、只读、禁用；后两组的 + 都灰掉。
+      await expect(field.getByRole('button', { name: '加一格' }).nth(2)).toBeDisabled()
+      await expect(field.getByRole('button', { name: '加一格' }).nth(3)).toBeDisabled()
+      // error 报无效，warning 不报；两者边色都不是默认边色。
+      const borderOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).borderTopColor)
+      const plain = await borderOf(price)
+      await expect(field.getByRole('textbox', { name: '错误价格' })).toHaveAttribute('aria-invalid', 'true')
+      const warning = field.getByRole('textbox', { name: '警告价格' })
+      await expect(warning).not.toHaveAttribute('aria-invalid')
+      expect(await borderOf(warning)).not.toBe(plain)
+      expect(await borderOf(field.getByRole('textbox', { name: '错误价格' }))).not.toBe(plain)
+    })
+
     test('积木：数据表每种列类型一列，数字右对齐，盈亏与涨跌幅的颜色读 pnl-up / pnl-down 并在 data-updown="cn" 下互换，点表头排序', async ({
       page,
     }) => {
@@ -1715,6 +2018,45 @@ for (const theme of THEMES) {
       await grid.getByRole('columnheader', { name: 'PnL' }).getByRole('button').click()
       await expect(grid.getByRole('columnheader', { name: 'PnL' })).toHaveAttribute('aria-sort', 'ascending')
       await expect(grid.getByRole('row').nth(1).locator('[data-col="symbol"]')).toContainText('600519')
+    })
+
+    test('积木：数据表的子行与自定义列：↓ 选一行、→ 展开、← 收起（aria-expanded 跟着变），没有子行的行按 → 没反应，行属性写到行上', async ({
+      page,
+    }) => {
+      await open(page, theme, 'data-grid')
+      const detail = section(page, 'data-grid').getByTestId('grid-detail')
+      const grid = detail.getByRole('treegrid', { name: 'Example rows with detail' })
+      const btc = detail.locator('[data-example="a"]')
+      const es = detail.locator('[data-example="c"]')
+      // 自定义列画出按钮；行属性：data-example 与悬停提示。
+      await expect(btc.getByRole('button', { name: 'Close BTCUSDT' })).toBeVisible()
+      await expect(btc).toHaveAttribute('title', 'BTCUSDT')
+      await expect(btc).toHaveAttribute('aria-expanded', 'false')
+      await expect(es).not.toHaveAttribute('aria-expanded')
+      await expect(detail.getByText('Fills detail for BTCUSDT')).toHaveCount(0)
+      await grid.focus()
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowRight')
+      await expect(btc).toHaveAttribute('aria-expanded', 'true')
+      const note = detail.getByText('Fills detail for BTCUSDT: 3 fills')
+      await expect(note).toBeVisible()
+      // 子行在这一行下面、跨满整行宽、有高度。
+      const [rowBox, noteBox, nextBox] = await Promise.all([
+        btc.boundingBox(),
+        note.boundingBox(),
+        detail.locator('[data-example="b"]').boundingBox(),
+      ])
+      expect(noteBox!.y).toBeGreaterThanOrEqual(rowBox!.y + rowBox!.height - 1)
+      expect(nextBox!.y).toBeGreaterThanOrEqual(noteBox!.y + noteBox!.height - 1)
+      expect(noteBox!.height).toBeGreaterThan(10)
+      await page.keyboard.press('ArrowLeft')
+      await expect(btc).toHaveAttribute('aria-expanded', 'false')
+      await expect(note).toHaveCount(0)
+      // 没有子行的行（ES）：按 → 没反应。
+      await page.keyboard.press('End')
+      await page.keyboard.press('ArrowRight')
+      await expect(es).not.toHaveAttribute('aria-expanded')
+      await expect(detail.getByText('Fills detail for')).toHaveCount(0)
     })
 
     test('积木：空态、工具条按钮与估算标记', async ({ page }) => {
@@ -2364,6 +2706,31 @@ for (const theme of THEMES) {
       await expect.poll(async () => (await read()).total, { timeout: 4000 }).toBeGreaterThan(quiet * 3)
     })
 
+    test('像素屏：画布缓冲跟缩放走；点亮的像素是主题强调色，满不透明，数量够一行 KATANA', async ({ page }) => {
+      await open(page, theme, 'arcade-pixel')
+      const canvas = section(page, 'arcade-pixel').locator('[data-gallery-arcade] canvas')
+      const ratio = await page.evaluate(() => window.devicePixelRatio)
+      // KATANA：6 个字 * 6 列 - 1 = 35 列，每格 6px 加 1px 间隔，宽 35 * 7 - 1 = 244。
+      await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => el.width)).toBe(Math.round(244 * ratio))
+      const want = await rgba(page, await token(page, '--signal-orange'))
+      const lit = () =>
+        canvas.evaluate((el: HTMLCanvasElement, rgb) => {
+          const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+          let count = 0
+          for (let i = 0; i < data.length; i += 4)
+            if (
+              data[i + 3] === 255 &&
+              Math.abs(data[i]! - rgb[0]!) <= 3 &&
+              Math.abs(data[i + 1]! - rgb[1]!) <= 3 &&
+              Math.abs(data[i + 2]! - rgb[2]!) <= 3
+            )
+              count++
+          return count
+        }, want as number[])
+      // KATANA 约 100 格亮点，每格 36 个 CSS 像素；取一半留余量。
+      await expect.poll(lit).toBeGreaterThan(1800 * ratio * ratio)
+    })
+
     // ---- #1861 第二批 ----
 
     test('步进播放器：播放时当前步的填充随时间变宽，暂停停住、续播不归零，放完变重放、点重放从头来', async ({
@@ -2888,6 +3255,20 @@ test('两个主题下的颜色真的不同：同一个主按钮，底色跟着�
   expect(colors[0]).not.toBe(colors[1])
 })
 
+test('密度演示里的主按钮：Graphite 的底是 Graphite 的 --ink-100，与 Console 不同（#1943）', async ({ page }) => {
+  const colors: string[] = []
+  for (const theme of ['console', 'graphite'] as const) {
+    await open(page, theme)
+    const button = section(page, 'button')
+      .locator('[data-density="medium"]')
+      .getByRole('button', { name: 'primary · medium' })
+    const ink = await token(page, '--ink-100')
+    await expect(button).toHaveCSS('background-color', ink)
+    colors.push(ink)
+  }
+  expect(colors[0]).not.toBe(colors[1])
+})
+
 test('不带 ?theme= 是 Console；页头切到 Graphite，主按钮底色跟着变，地址带上 theme=graphite', async ({ page }) => {
   await page.goto('/ui-gallery.html#/button')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'console')
@@ -2950,9 +3331,11 @@ for (const theme of THEMES) {
     const total = Object.keys(map.cards).length
     await expect(page.locator('[data-card]')).toHaveCount(total)
     // 一张具体的卡：落点、状态、备注都写在行里；部分的卡写着缺什么。
-    const row = page.locator('[data-card="DataGrid"]')
+    // 取映射里第一张「部分」的卡，不写死哪一张：卡做完状态就变，写死的名字会让这条测试跟着过期。
+    const [partialName, partial] = Object.entries(map.cards).find(([, card]) => card.status === '部分' && card.note)!
+    const row = page.locator(`[data-card="${partialName}"]`)
     await expect(row).toHaveAttribute('data-status', '部分')
-    await expect(row).toContainText('DataGrid（计划）')
+    await expect(row).toContainText(partial.note!)
     await expect(row).toBeVisible()
     await page.getByRole('link', { name: 'button', exact: true }).click()
     await expect(section(page, 'button')).toBeVisible()

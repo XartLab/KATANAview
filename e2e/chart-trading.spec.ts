@@ -236,12 +236,23 @@ test.describe('图上的回放交易', () => {
     await frames(page)
     expect(await matches(page, 'with-markers', [0])).toBe(false)
 
-    // 往上拖出止盈：松手在拖到的价，台账里多一张「保护单：止盈」
+    // 往上拖出止盈：松手先是草稿（一键交易关着，#1732 F6），点持仓线上的「确认」后台账里多一张「保护单：止盈」
     await page.mouse.move(box.x + PLOT_X, box.y + y)
     await page.mouse.down()
     await page.mouse.move(box.x + PLOT_X, box.y + y - 20, { steps: 4 })
     await page.mouse.move(box.x + PLOT_X, box.y + y - 50, { steps: 4 })
     await page.mouse.up()
+    const confirmAt = () =>
+      page.evaluate((py) => {
+        const chart = window.panelHarness.chart()!
+        const xs: number[] = []
+        for (let x = 0; x < chart.element.clientWidth; x += 1)
+          if (chart.hitAt(x, py) === 'trade:position:confirm') xs.push(x)
+        return xs.length > 0 ? xs[Math.floor(xs.length / 2)] : null
+      }, y)
+    await expect.poll(confirmAt).not.toBeNull()
+    expect(await working(page, account)).toEqual([])
+    await page.mouse.click(box.x + (await confirmAt())!, box.y + y)
     await expect.poll(() => working(page, account)).toMatchObject([{ comment: '保护单：止盈' }])
     const tp = (await working(page, account))[0]
     expect(Number(tp.price)).toBeGreaterThan(entry)

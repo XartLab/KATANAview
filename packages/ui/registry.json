@@ -33,6 +33,11 @@
           "target": "~/src/katana/ui/theme/ai-status.css"
         },
         {
+          "path": "src/theme/arcade-pixel.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/arcade-pixel.css"
+        },
+        {
           "path": "src/theme/badge.css",
           "type": "registry:file",
           "target": "~/src/katana/ui/theme/badge.css"
@@ -98,6 +103,11 @@
           "target": "~/src/katana/ui/theme/panel-frame.css"
         },
         {
+          "path": "src/theme/quant.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/quant.css"
+        },
+        {
           "path": "src/theme/quote.css",
           "type": "registry:file",
           "target": "~/src/katana/ui/theme/quote.css"
@@ -128,10 +138,9 @@
       "name": "cn",
       "type": "registry:lib",
       "title": "Cn",
-      "description": "clsx 加 tailwind-merge，认得 k-text-* 字号档。",
+      "description": "shadcn-ui/cn 引擎（替 clsx 加 tailwind-merge），认得 k-text-* 字号档。",
       "dependencies": [
-        "clsx@2.1.1",
-        "tailwind-merge@3.7.0"
+        "cn@0.5.1"
       ],
       "files": [
         {
@@ -284,7 +293,7 @@
       "name": "button",
       "type": "registry:ui",
       "title": "Button",
-      "description": "30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。",
+      "description": "30 高的默认按钮，六种变体与三种尺寸；悬停提亮、按下缩到 0.97，禁用降到 45% 不透明度。颜色只读 actionable（bold = primary、subtle = icon、negative = danger）、content、separable、focused 这几类 characteristic，高度与内距读密度（data-density 的 size-base、size-row、spacing-*）；「主题 × 密度」那三行在 high、medium、low 下各摆一遍。",
       "dependencies": [
         "class-variance-authority@0.7.1",
         "radix-ui@1.8.1"
@@ -820,6 +829,25 @@
           "path": "src/katana/ai-status.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/katana/ai-status.tsx"
+        }
+      ]
+    },
+    {
+      "name": "arcade-pixel",
+      "type": "registry:component",
+      "title": "Arcade Pixel",
+      "description": "街机式像素屏：5x7 点阵字体或自带精灵画在 canvas 上，可选打字、擦除、闪烁、跑马灯四种进场，再叠扫描线、CRT 暗角与荧光。取自 SmoothUI（MIT）。",
+      "dependencies": [
+        "motion@14.9.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn"
+      ],
+      "files": [
+        {
+          "path": "src/katana/arcade-pixel.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/katana/arcade-pixel.tsx"
         }
       ]
     },
@@ -1574,6 +1602,68 @@
       ]
     },
     {
+      "name": "consensus-block",
+      "type": "registry:component",
+      "title": "Consensus Block",
+      "description": "写命令提交前的必要条件块：当前意图、各必要条件的满足或阻止、结论与参数 hash；不是投票，任一方未过、未返回、超时、失效都不可提交，裁决永远在执行网关与账户服务。",
+      "files": [
+        {
+          "path": "src/quant/consensus-block.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/consensus-block.tsx"
+        }
+      ]
+    },
+    {
+      "name": "decimal-field",
+      "type": "registry:component",
+      "title": "Decimal Field",
+      "description": "价格、数量的输入框：值是十进制字符串（不经浮点），按品种的最小变动价位或最小下单量走一格；右边可选 − / + 两个图标按钮，↑ / ↓ 走一格、Shift 十格。",
+      "dependencies": [
+        "lucide-react@1.67.0"
+      ],
+      "registryDependencies": [
+        "@katana/button",
+        "@katana/cn",
+        "@katana/input",
+        "@katana/quant-format",
+        "@katana/tooltip"
+      ],
+      "files": [
+        {
+          "path": "src/quant/decimal-field.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/decimal-field.tsx"
+        }
+      ]
+    },
+    {
+      "name": "flow-gauges",
+      "type": "registry:component",
+      "title": "Flow Gauges",
+      "description": "订单流四个仪表一行：Market Pressure、Price Change（零轴居中，−100…+100）、DOM Pressure（前 N 档买卖挂单柱）、Delta Divergence（多周期 LED 矩阵）；只收算好的数，窗口不足写 N/A。",
+      "files": [
+        {
+          "path": "src/quant/flow-gauges.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/flow-gauges.tsx"
+        }
+      ]
+    },
+    {
+      "name": "meter",
+      "type": "registry:component",
+      "title": "Meter",
+      "description": "横向仪表，三种形态：条（进度、负载、敞口）、刻度（0 到 100 的读数带指针）、同步率条（带齿分段加琥珀评估刻度与右侧大百分比）；颜色只传 tone。",
+      "files": [
+        {
+          "path": "src/quant/meter.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/meter.tsx"
+        }
+      ]
+    },
+    {
       "name": "pnl-text",
       "type": "registry:component",
       "title": "Pnl Text",
@@ -1587,6 +1677,37 @@
           "path": "src/quant/pnl-text.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/quant/pnl-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "regime-strip",
+      "type": "registry:component",
+      "title": "Regime Strip",
+      "description": "市场状态带：状态模型把历史分成几种状态，画成无缝色带叠在任何时间轴下，配图例；颜色是类别（series-1…7）不是好坏；RegimeBand 只画带。",
+      "files": [
+        {
+          "path": "src/quant/regime-strip.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/regime-strip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "spark-tile",
+      "type": "registry:component",
+      "title": "Spark Tile",
+      "description": "KPI 瓦片：点阵小标签、LCD 数值、24px 迷你折线（可画阈值虚线）、一行变化说明；数据由调用方给，没有数据是空态，一行最多放 5 个。",
+      "registryDependencies": [
+        "@katana/change-text",
+        "@katana/rolling-text",
+        "@katana/sparkline"
+      ],
+      "files": [
+        {
+          "path": "src/quant/spark-tile.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/spark-tile.tsx"
         }
       ]
     },
@@ -1612,11 +1733,19 @@
       "type": "registry:lib",
       "title": "Quant Format",
       "description": "价格、涨跌幅、数量的写法（纯函数，不带 React；另有 @katanaview/ui/quant/format 出口给画布与 Worker）。小数位由调用方传，不在这里猜。",
+      "dependencies": [
+        "bignumber.js@11.1.5"
+      ],
       "files": [
         {
           "path": "src/quant/format/change.ts",
           "type": "registry:lib",
           "target": "~/src/katana/ui/quant/format/change.ts"
+        },
+        {
+          "path": "src/quant/format/decimal-step.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/quant/format/decimal-step.ts"
         },
         {
           "path": "src/quant/format/index.ts",

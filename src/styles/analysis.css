@@ -929,6 +929,10 @@
   display: block;
   max-width: 100%;
 }
+/* ChartGPU 的散点（#1900）：它的坐标轴文字是 DOM 叠层，不继承上面给 canvas 用的 line-height: 0。 */
+.kc-an-plot-gpu {
+  line-height: normal;
+}
 .kc-an-plot-empty {
   display: block;
   line-height: 18px;

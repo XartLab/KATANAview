@@ -14,10 +14,10 @@
 | --- | --- | --- | --- | --- | --- |
 | 基础件 | 4 | 0 | 0 | 4 | 4 / 4 |
 | 自有件 | 4 | 0 | 0 | 4 | 4 / 4 |
-| 量化 | 2 | 0 | 5 | 7 | 2 / 7 |
+| 量化 | 7 | 0 | 0 | 7 | 7 / 7 |
 | 积木 | 5 | 0 | 0 | 5 | 5 / 5 |
 | 面板 | 19 | 13 | 53 | 85 | 19 / 85 |
-| 合计 | | | | 105 | 34 / 105 |
+| 合计 | | | | 105 | 39 / 105 |
 
 ## 每张卡
 
@@ -37,7 +37,7 @@
 | ChartTrader | 交易 | 面板 | `src/panels/chart/ChartTradeBar.tsx`、`src/panels/chart/TradeOverlay.tsx` | 部分 | 图上看单与下单有，拖动改价与止盈止损线没有 |
 | ClusterSearch | 订单流 | 面板 | — | 没做 | 足迹扫描器，还没有对应面板 |
 | CommandLine | 工作台 | 积木 | `Command`、`src/shell/QuickSearch.tsx` | 已做 | 命令面板用 Command，底栏常驻命令行（GO Bar）不是这一张的范围 |
-| ConsensusBlock | 交易 | 量化 | — | 没做 | 写命令提交前的必要条件块，还没有对应组件 |
+| ConsensusBlock | 交易 | 量化 | `ConsensusBlock` | 已做 |  |
 | Controls | 基元 | 基础件 | `Button`、`Input`、`Select`、`Slider`、`Checkbox`、`Switch`、`Tabs`、`ToggleGroup` | 已做 |  |
 | CorporateActions | 资产管理 | 面板 | — | 没做 | 资产管理，还没有对应面板 |
 | Cover | — | 自有件 | `packages/ui/design-system/components/Cover` | 已做 | 封面页，随设计系统带出 |
@@ -63,7 +63,7 @@
 | FactorIC | 图表 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | FactorLibrary | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | FillLog | 组合 | 面板 | `src/panels/trades` | 已做 |  |
-| FlowGauges | 订单流 | 量化 | — | 没做 | 订单流四个仪表，还没有对应组件 |
+| FlowGauges | 订单流 | 量化 | `FlowGauges` | 已做 |  |
 | Footprint | 图表 | 面板 | `src/panels/chart` | 部分 | 图表有，足迹层没有 |
 | Fundamentals | 资产管理 | 面板 | — | 没做 | 资产管理，还没有对应面板 |
 | GreeksBoard | 衍生品 | 面板 | — | 没做 | 衍生品，还没有对应面板 |
@@ -75,9 +75,9 @@
 | LiveDivergence | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | LossLimits | 盈亏 | 面板 | `src/panels/loss-limits` | 已做 |  |
 | MBOTrackers | 订单流 | 面板 | — | 没做 | 逐单订单簿，还没有对应面板 |
-| Meter | 工作台 | 量化 | — | 没做 | 限额板用的横向仪表，还没有对应组件 |
+| Meter | 工作台 | 量化 | `Meter` | 已做 |  |
 | ModelCard | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
-| NewsFeed | 发现 | 面板 | `src/panels/alice-reports` | 部分 | 有报告流，公告、RSS、数据源事件的统一时间流没有 |
+| NewsFeed | 发现 | 面板 | `src/panels/inbox` | 部分 | 有报告流，公告、RSS、数据源事件的统一时间流没有 |
 | Notes | 工具 | 面板 | — | 没做 | Markdown 笔记，还没有对应面板 |
 | OptionsChain | 衍生品 | 面板 | — | 没做 | 衍生品，还没有对应面板 |
 | OptionsFlow | 衍生品 | 面板 | — | 没做 | 衍生品，还没有对应面板 |
@@ -96,7 +96,7 @@
 | PriceChart | 图表 | 面板 | `src/panels/chart` | 已做 |  |
 | QuantileLayers | 图表 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | RebalanceDesk | 资产管理 | 面板 | `src/panels/rebalance` | 部分 | 有再平衡面板，目标组合与当前组合的差额表没有对齐设计稿 |
-| RegimeStrip | 研究 | 量化 | — | 没做 | 市场状态带，还没有对应组件 |
+| RegimeStrip | 研究 | 量化 | `RegimeStrip` | 已做 |  |
 | ReplayBar | 订单流 | 面板 | `src/panels/chart/ReplayBar.tsx` | 已做 |  |
 | ReportBuilder | 工具 | 面板 | — | 没做 | 报告装配，还没有对应面板 |
 | RiskBoard | 组合 | 面板 | `src/panels/risk-board` | 已做 |  |
@@ -108,7 +108,7 @@
 | SeriesBrowser | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | SignalMonitor | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | SmartTape | 订单流 | 面板 | `src/panels/tape` | 已做 |  |
-| SparkTile | 图表 | 量化 | — | 没做 | 点阵标签 + LCD + 迷你折线的 KPI 瓦片，还没有对应组件 |
+| SparkTile | 图表 | 量化 | `SparkTile` | 已做 |  |
 | Splitter | 工作台 | 基础件 | `Splitter`、`src/workspace/WorkspaceCanvas.tsx` | 已做 | #1901：Splitter 在包的 primitives 里（自写，没用 react-resizable-panels）；工作区的格子分割线用它 |
 | StatusBar | 工作台 | 积木 | `StatusBar` | 已做 | #1901：包里有分段模型的 StatusBar；应用现在没有底部状态栏（顶栏右上的 LocalServiceStatus 另算），还没有调用方 |
 | StatusLED | 工作台 | 自有件 | `Led` | 已做 |  |

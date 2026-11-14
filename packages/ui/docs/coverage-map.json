@@ -84,9 +84,8 @@
     },
     "ConsensusBlock": {
       "kind": "量化",
-      "status": "没做",
-      "at": [],
-      "note": "写命令提交前的必要条件块，还没有对应组件"
+      "status": "已做",
+      "at": ["ConsensusBlock"]
     },
     "Controls": {
       "kind": "基础件",
@@ -235,9 +234,8 @@
     },
     "FlowGauges": {
       "kind": "量化",
-      "status": "没做",
-      "at": [],
-      "note": "订单流四个仪表，还没有对应组件"
+      "status": "已做",
+      "at": ["FlowGauges"]
     },
     "Footprint": {
       "kind": "面板",
@@ -304,9 +302,8 @@
     },
     "Meter": {
       "kind": "量化",
-      "status": "没做",
-      "at": [],
-      "note": "限额板用的横向仪表，还没有对应组件"
+      "status": "已做",
+      "at": ["Meter"]
     },
     "ModelCard": {
       "kind": "面板",
@@ -317,7 +314,7 @@
     "NewsFeed": {
       "kind": "面板",
       "status": "部分",
-      "at": ["src/panels/alice-reports"],
+      "at": ["src/panels/inbox"],
       "note": "有报告流，公告、RSS、数据源事件的统一时间流没有"
     },
     "Notes": {
@@ -424,9 +421,8 @@
     },
     "RegimeStrip": {
       "kind": "量化",
-      "status": "没做",
-      "at": [],
-      "note": "市场状态带，还没有对应组件"
+      "status": "已做",
+      "at": ["RegimeStrip"]
     },
     "ReplayBar": {
       "kind": "面板",
@@ -492,9 +488,8 @@
     },
     "SparkTile": {
       "kind": "量化",
-      "status": "没做",
-      "at": [],
-      "note": "点阵标签 + LCD + 迷你折线的 KPI 瓦片，还没有对应组件"
+      "status": "已做",
+      "at": ["SparkTile"]
     },
     "Splitter": {
       "kind": "基础件",

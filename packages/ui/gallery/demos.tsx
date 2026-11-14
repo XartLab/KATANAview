@@ -3,7 +3,17 @@ import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { ContextMenuOpen, DialogOpen, DropdownMenuOpen, PopoverOpen, SelectOpen, TooltipOpen } from './pages/open'
-import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
+import {
+  ChangeTextDemo,
+  ConsensusBlockDemo,
+  DecimalFieldDemo,
+  FlowGaugesDemo,
+  MeterDemo,
+  PnlTextDemo,
+  QuantFormatDemo,
+  RegimeStripDemo,
+  SparkTileDemo,
+} from './pages/quant'
 import {
   DataGridDemo,
   EmptyStateDemo,
@@ -19,6 +29,7 @@ import { ComboboxDemo, CommandDemo } from './pages/pickers'
 import { FieldDemo, HoverCardDemo, ScrollAreaDemo, SeparatorDemo, SheetDemo } from './pages/structure'
 import {
   AiStatusDemo,
+  ArcadePixelDemo,
   DeleteButtonDemo,
   MatrixOrbDemo,
   NotificationBellDemo,
@@ -94,7 +105,13 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   field: FieldDemo,
   'change-text': ChangeTextDemo,
   'pnl-text': PnlTextDemo,
+  'decimal-field': DecimalFieldDemo,
   'quant-format': QuantFormatDemo,
+  'spark-tile': SparkTileDemo,
+  meter: MeterDemo,
+  'flow-gauges': FlowGaugesDemo,
+  'regime-strip': RegimeStripDemo,
+  'consensus-block': ConsensusBlockDemo,
   'data-grid': DataGridDemo,
   'empty-state': EmptyStateDemo,
   toolbar: ToolbarDemo,
@@ -105,6 +122,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'status-icon': StatusIconDemo,
   'ai-status': AiStatusDemo,
   'matrix-orb': MatrixOrbDemo,
+  'arcade-pixel': ArcadePixelDemo,
   'step-player': StepPlayerDemo,
   'theme-selector': ThemeSelectorDemo,
   'code-block': CodeBlockDemo,

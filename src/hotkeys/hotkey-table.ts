@@ -21,6 +21,9 @@ export const HOTKEY_CATEGORIES = {
   get chart() {
     return i18n._({ id: 'hotkey.category.chart', message: '图表' })
   },
+  get trading() {
+    return i18n._({ id: 'hotkey.category.trading', message: '交易' })
+  },
   get drawing() {
     return i18n._({ id: 'hotkey.category.drawing', message: '绘图' })
   },
@@ -327,6 +330,44 @@ const ENTRIES = [
     category: 'chart',
     scope: 'chart',
     keys: ['Mod+Alt+Q'],
+  },
+  // 图上交易（#1732 F8）：照 ATAS Trading with Hotkeys 的默认键 Close Position = Q、Reverse = R、Cancel all = E、Cancel limit = Z、
+  // Cancel stop = X（help.atas.net trading-with-hotkeys，2026-10-17 读，#349 定照 ATAS 默认、可改）。只在这张图在回放交易里时拦；
+  // 不在时这几个字母照旧开品种搜索。平仓、反手走和按钮同一个确认（一键交易开着直接发）。
+  {
+    id: 'chart.trade.close',
+    title: () => i18n._({ id: 'hotkey.chart.trade.close.name', message: '平仓' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['Q'],
+  },
+  {
+    id: 'chart.trade.reverse',
+    title: () => i18n._({ id: 'hotkey.chart.trade.reverse.name', message: '反手' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['R'],
+  },
+  {
+    id: 'chart.trade.cancelAll',
+    title: () => i18n._({ id: 'hotkey.chart.trade.cancelAll.name', message: '撤全部挂单' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['E'],
+  },
+  {
+    id: 'chart.trade.cancelLimits',
+    title: () => i18n._({ id: 'hotkey.chart.trade.cancelLimits.name', message: '撤全部限价单' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['Z'],
+  },
+  {
+    id: 'chart.trade.cancelStops',
+    title: () => i18n._({ id: 'hotkey.chart.trade.cancelStops.name', message: '撤全部止损单' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['X'],
   },
   {
     id: 'chart.goToDate',
