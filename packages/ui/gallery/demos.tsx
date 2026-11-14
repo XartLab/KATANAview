@@ -25,7 +25,7 @@ import {
   ThemeSelectorDemo,
   WebSearchDemo,
 } from './pages/rare2'
-import { BrushChartDemo, UseScrubberDemo, WaterfallChartDemo } from './pages/series'
+import { BrushChartDemo, BulletMeterDemo, UseScrubberDemo, WaterfallChartDemo } from './pages/series'
 import {
   GaugeBarDemo,
   PriceTagDemo,
@@ -108,6 +108,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'use-scrubber': UseScrubberDemo,
   'brush-chart': BrushChartDemo,
   'waterfall-chart': WaterfallChartDemo,
+  'bullet-meter': BulletMeterDemo,
   sparkline: SparklineDemo,
   'gauge-bar': GaugeBarDemo,
   treemap: TreemapDemo,

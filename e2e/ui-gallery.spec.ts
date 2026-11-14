@@ -3110,6 +3110,42 @@ for (const theme of THEMES) {
       await page.keyboard.press('End')
       await expect(gap.locator('[data-slot="waterfall-readout"]')).toHaveText('期末权益  11,100  未解释 +125')
     })
+
+    test('子弹图仪表：条长与刻度位置按满刻度，达到软限变琥珀、达到硬限变红，超出满刻度画满；读屏拿到 meter 与整句', async ({
+      page,
+    }) => {
+      await open(page, theme, 'bullet-meter')
+      const root = section(page, 'bullet-meter').locator('[data-gallery-bullet]')
+      const meters = root.locator('[data-slot="bullet-meter"]')
+      await expect(meters).toHaveCount(3)
+      const fracs = async (index: number) => {
+        const meter = meters.nth(index)
+        const track = (await meter.getByRole('meter').boundingBox())!
+        const fill = (await meter.locator('[data-slot="bullet-fill"]').boundingBox())!
+        const soft = (await meter.locator('[data-slot="bullet-soft"]').boundingBox())!
+        const hard = (await meter.locator('[data-slot="bullet-hard"]').boundingBox())!
+        const at = (box: { x: number; width: number }) => (box.x + box.width / 2 - track.x) / track.width
+        return { fill: fill.width / track.width, soft: at(soft), hard: at(hard) }
+      }
+      const first = await fracs(0)
+      expect(first.fill).toBeCloseTo(40 / 120, 2)
+      expect(first.soft).toBeCloseTo(80 / 120, 2)
+      expect(first.hard).toBeCloseTo(100 / 120, 2)
+      expect((await fracs(1)).fill).toBeCloseTo(85 / 120, 2)
+      expect((await fracs(2)).fill).toBeCloseTo(1, 2)
+      const fill = (index: number) =>
+        colorAt(page, meters.nth(index).locator('[data-slot="bullet-fill"]'), 'background-color')
+      expect(await fill(0)).toEqual(await rgba(page, await token(page, '--ink-100')))
+      expect(await fill(1)).toEqual(await rgba(page, await token(page, '--signal-amber')))
+      expect(await fill(2)).toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect(meters.nth(0)).toHaveAttribute('data-state', 'ok')
+      await expect(meters.nth(1)).toHaveAttribute('data-state', 'warn')
+      await expect(meters.nth(2)).toHaveAttribute('data-state', 'breach')
+      await expect(meters.nth(1)).toContainText('接近')
+      const meter = root.getByRole('meter', { name: '单日亏损（示例）' })
+      await expect(meter).toHaveAttribute('aria-valuenow', '85')
+      await expect(meter).toHaveAttribute('aria-valuetext', '已用 85，软限 80，硬限 100，满刻度 120')
+    })
   })
 }
 
