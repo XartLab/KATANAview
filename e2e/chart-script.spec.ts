@@ -179,7 +179,7 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
     })
   expect(await followsClose()).toBe(false)
 
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await page.locator('.kc-dock-object.is-menu').click()
   await page
     .getByRole('menu', { name: '设置对象' })

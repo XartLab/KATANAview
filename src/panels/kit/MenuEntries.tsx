@@ -111,7 +111,7 @@ export function DropdownTool({
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       {/* 悬停出提示（#720），菜单开着时不出 */}
       <Tooltip label={title} disabled={open}>
-        <DropdownMenuTrigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title}>
+        <DropdownMenuTrigger className={`k-tool${className ? ` ${className}` : ''}`} aria-label={title}>
           {label}
         </DropdownMenuTrigger>
       </Tooltip>

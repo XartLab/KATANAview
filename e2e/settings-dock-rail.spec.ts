@@ -6,7 +6,7 @@ import { SIM1, openPanel } from './support'
 // 设置栏的竖排页签栏、底栏与「撤销本次修改」（#1832），（主菜单「设置…」记住上次的页在 main-menu.spec.ts，那边走完整应用）。断言用户看到的：量出来的盒子、算出来的颜色、输入框里的值、
 // 按钮是否可点、栏开没开。没有截图基线。
 
-const gear = (page: Page) => page.locator('.kc-tool[aria-label="设置"]')
+const gear = (page: Page) => page.locator('.k-tool[aria-label="设置"]')
 const dock = (page: Page) => page.locator('.kc-dock')
 
 /** 栏升起的动画结束后再量位置：连续几次量到的盒子一样。 */

@@ -99,7 +99,7 @@ test('theme-radius: 圆角是主题里的 token；Graphite 面板仍是方角，
     Promise.all(['panel', 'overlay', 'control', 'inner'].map((tier) => root(page, `--radius-${tier}`)))
   expect(await tiers()).toEqual(['0px', '10px', '7px', '5px'])
   // Console 下元素的真实值没变：工具条上的钮圆角 6px，菜单圆角 10px、菜单项高 30px。
-  const tool = page.locator('.kc-tool').first()
+  const tool = page.locator('.k-tool').first()
   expect(await tool.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('6px')
   let menu = await openMenu(page)
   expect(await menu.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('10px')

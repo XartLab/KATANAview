@@ -65,7 +65,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
-    await chart(page).locator('.kc-tool[aria-label="设置"]').click()
+    await chart(page).locator('.k-tool[aria-label="设置"]').click()
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })

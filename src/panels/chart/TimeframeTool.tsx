@@ -18,7 +18,7 @@ export function TimeframeTool({ ctx }: { ctx: PanelContext }) {
   return (
     <TimeframePopover
       ctx={ctx}
-      className={`kc-tool ${listed ? 'kc-tool-caret' : 'kc-tool-text'}`}
+      className={`k-tool ${listed ? 'kc-tool-caret' : 'kc-tool-text'}`}
       label={t`时间框架：${timeframeLabel(ctx)}`}
       title={t({ message: '时间框架（Alt+1–0 切到收藏，图上直接敲数字改周期）', context: 'tooltip' })}
     >

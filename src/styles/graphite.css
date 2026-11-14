@@ -51,7 +51,7 @@
   border-radius: var(--radius-inner);
 }
 :root[data-theme='graphite']
-  :is(.k-in, .kc-menu-trigger, .kc-tab-add, .kc-sound-toggle, .kc-pinned-tool, .kc-tool, textarea) {
+  :is(.k-in, .kc-menu-trigger, .kc-tab-add, .kc-sound-toggle, .kc-pinned-tool, .k-tool, textarea) {
   border-radius: var(--radius-control);
 }
 :root[data-theme='graphite'] :is(.k-pop-item, .k-seg-pill, .k-seg.sm button, .k-btn.sm, .kc-settings-nav button) {
@@ -73,7 +73,7 @@
   border-radius: var(--radius-control);
   background: var(--group-bg);
 }
-:root[data-theme='graphite'] .kc-tool-cluster > .kc-tool {
+:root[data-theme='graphite'] .kc-tool-cluster > .k-tool {
   border-radius: var(--radius-inner);
 }
 

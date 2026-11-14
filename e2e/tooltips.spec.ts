@@ -26,7 +26,7 @@ async function expectShown(box: Locator, text: string, keys: string[]) {
 test('tooltip-chart-header: 悬停图表头「对象树」一秒内出提示，名字和快捷键', async ({ page }) => {
   // 宽到图表头的工具都摆得下（窄了「对象树」收进 ⋮）
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1600, height: 400, toolbar: true })
-  await page.locator('.kc-tool[aria-label="对象树"]').hover()
+  await page.locator('.k-tool[aria-label="对象树"]').hover()
   await expectShown(tip(page), '对象树', ['Alt', 'Shift', 'O'])
   // 移开就收起
   await page.mouse.move(0, 0)
@@ -61,7 +61,7 @@ test('tooltip-rail-button: 绘图栏的普通按钮（锁定全部绘图）悬�
 
 test('tooltip-disabled: 禁用的按钮也出提示，说明为什么点不了（没选品种时的「转到日期」）', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: null, width: 1600, height: 400, toolbar: true })
-  const button = page.locator('.kc-tool[aria-label="转到日期"]')
+  const button = page.locator('.k-tool[aria-label="转到日期"]')
   await expect(button).toBeDisabled()
   await button.hover({ force: true })
   await expect(tip(page)).toBeVisible({ timeout: 1_000 })
@@ -72,7 +72,7 @@ test('tooltip-after-enable: 先禁用、后来才可点的按钮悬停也出提�
   page,
 }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1600, height: 400, toolbar: true })
-  const button = page.locator('.kc-tool[aria-label="回放"]')
+  const button = page.locator('.k-tool[aria-label="回放"]')
   await expect(button).toBeEnabled()
   await button.hover()
   await expectShown(tip(page), '回放：从过去的某一刻重放行情', [])
