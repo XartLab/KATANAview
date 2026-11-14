@@ -50,6 +50,12 @@ describe('toInstrument', () => {
     )!
     expect(instrument).toMatchObject({ code: 'BTCUSDT.P', product: 'perp', base: 'BTC', quote: 'USDT', qtyStep: 0.01 })
     expect(instrument.minQty).toBe(0.03)
+    // 下单面板的「张」按它换算（#1757 审查：写死 1 会让下单量放大 1 / ctVal 倍）
+    expect(instrument.contractMultiplier).toBe(0.01)
+  })
+
+  it('现货没有合约乘数', () => {
+    expect(toInstrument(raw({}))?.instrument.contractMultiplier).toBeUndefined()
   })
 
   it('不接的：已暂停、没有面值、面值币种对不上、不是现货 / 永续', () => {

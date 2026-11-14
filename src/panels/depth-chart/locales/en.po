@@ -1,0 +1,88 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-12 01:29+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "{symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位"
+msgstr "{symbol} Depth chart: cumulative resting orders on both sides of the mid price, bids on the left and asks on the right; hover the chart for a price level"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "中间价"
+msgstr "Mid price"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "买卖比"
+msgstr "Bid/Ask"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "买盘和卖盘都有挂单时才画深度曲线。"
+msgstr "The depth chart is drawn only when both bids and asks have resting orders."
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "买盘累计"
+msgstr "Cumulative bids"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "买量"
+msgstr "Bids"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "卖盘累计"
+msgstr "Cumulative asks"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "卖量"
+msgstr "Asks"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "实时订单簿未连上"
+msgstr "Live order book not connected"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "已断开"
+msgstr "Disconnected"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "正在等订单簿"
+msgstr "Waiting for the order book"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "深度曲线不显示任何挂单"
+msgstr "The depth chart shows no resting orders"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "深度曲线要实时订单簿。"
+msgstr "The depth chart needs a live order book."
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "画不出来"
+msgstr "Can't draw"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "订单簿只有一边有挂单，算不出中间价"
+msgstr "Only one side of the order book has orders, so there is no mid price"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "距中间价 {bp} bp"
+msgstr "{bp} bp from mid"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "这个数据源不提供实时订单簿"
+msgstr "This data source does not provide a live order book"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "选择一个品种看它的累计挂单量"
+msgstr "Select an instrument to see its cumulative resting orders"

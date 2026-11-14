@@ -331,9 +331,10 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 | `depth.ts` | 一路盘口订阅：订 `books` 通道（400 档，公开），验过序号和校验和才往外推；验不过、断档、断线都是同一件事：丢掉手里的盘口，退订再订拿新的整本，到了才再推 `snapshot: true`；连续失败按指数退避。后来者订同一本盘口时让它重订一次（OKX 的整本只发给订阅那一刻的订阅）。 |
 | `mapping.ts` | OKX 原始数据换成 `Instrument` / `Quote24h` / `Bar` / `Trade`，含数量换算（永续是张：正向 × 面值，反向 × 面值 ÷ 价格）和周期对照。 |
 | `adapter.ts` | `SourceAdapter`：品种目录与 24 小时行情、K 线、逐笔、盘口、行情订阅，能力声明，断线补数。 |
+| `liquidations.ts` | 永续强平（#1778）：订 `liquidation-orders` 通道（订阅参数是 `instType: SWAP`，OKX 只能按产品类型订，推来的是整个 SWAP 市场，按 `instId` 挑品种）；`side` 是强平单方向（`sell` = 多头被强平），张数 × 面值换成基础币；按 id 去重，比现在早 60 秒以上的丢弃（60 秒待定）；没有历史，内存里每个品种留最近 500 笔给断线续传。字段读自 OKX 官方文档（2026-11-12），没有对着真实推送验证过。现货没有强平。 |
 | `live.ts` | 正式运行的装配：真的 okx-api 实现，连 OKX 官方；造出来不联网，第一次有人用才连。 |
 
-**能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth` 开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、`liquidations`（这一版没接强平推送）、
+**能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth`、`liquidations`（永续，见 `liquidations.ts`）开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、
 `depthHistory`、`volumeAtPrice`（OKX 没有对应的公开接口，不拿 K 线凑）、`replay` 都是 `source_unsupported` 并写原因。底层 WebSocket 断了，`bars`、`quotes`、`trades`、`depth`
 变成 `disconnected` 并经 `sources.watch` 通知前端（`directory` 走 REST，不跟着掉），重连上自动恢复；断线期间漏掉的 K 线和逐笔重连后用 REST 补上（逐笔按成交编号去重，已发的不重发）。
 
@@ -341,7 +342,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 对不上我们的桶）；别的周期（`D2`、`D3`、`MN3`、`MN6`、`Y`、`M10`、`M45`……）由 `withResample` 从更小的原生周期合出来。1 秒线本票不接。
 历史：近期走 `candles`（每页 300），翻到它没有了换 `history-candles`（每页 100）；一次调用最多翻 5000 根。逐笔：最近的走 `trades`（500 条），更早的按成交编号走 `history-trades`。
 
-**这一版没有的**：资金费率（`funding-rate` 要逐品种取，永续的 `Quote24h.fundingRate` 先空着）、强平、1 秒线、`books-l2-tbt` 等要登录的深档、逐品种的最早数据时刻（`firstTime` 取保守的 2019-01-01）。
+**这一版没有的**：资金费率（`funding-rate` 要逐品种取，永续的 `Quote24h.fundingRate` 先空着）、1 秒线、`books-l2-tbt` 等要登录的深档、逐品种的最早数据时刻（`firstTime` 取保守的 2019-01-01）。
 行情订阅一次最多推 200 个品种（每个品种一路 WebSocket 订阅），多的只给订阅时的那一次快照。持仓量取 OKX 的美元计 `oiUsd` 当计价币（USDT、USDC、USD 本位近似一比一）。
 
 **待核对（本次开发的网络读不到 okx.com，官方文档一页没打开）**：盘口校验和的拼接规则（取前 25 档、买卖交叉、用原字符串、有符号 CRC32，见 `book.ts` 开头；

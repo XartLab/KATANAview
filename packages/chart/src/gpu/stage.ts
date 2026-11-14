@@ -23,7 +23,7 @@ export class GpuStage {
   backend = ''
 
   /** onReady：渲染器初始化好了（之前的 draw 都返回 false），宿主借此重画一遍。 */
-  constructor(onReady: () => void, onError: (error: unknown) => void) {
+  constructor(onReady: () => void, onError: (error: unknown) => void, encoded = false) {
     this.renderer = new THREE.WebGPURenderer({
       canvas: this.canvas as unknown as HTMLCanvasElement,
       antialias: false,
@@ -31,6 +31,8 @@ export class GpuStage {
       forceWebGL: true,
     })
     this.renderer.autoClear = false
+    // encoded：着色器输出就是画布上的字节（sRGB 编码值），不让渲染器再转一道。否则半透明叠色在线性空间里混，跟 Canvas2D 在编码值上混的结果不一样（实测差 20 级）。
+    if (encoded) this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     // 尺寸、视口一律按设备像素给；层的相机用 CSS 像素，视口把它铺满，两者的比就是像素比。
     this.renderer.setPixelRatio(1)
     this.renderer.init().then(() => {
@@ -42,10 +44,17 @@ export class GpuStage {
   }
 
   /**
-   * 画一层，拷进 target 左上角 width × height（CSS 像素，像素比 ratio）那一块。还没初始化好返回 false。
+   * 画一层，拷进 target 的 origin（设备像素，缺省左上角）处，大小 width × height（CSS 像素，像素比 ratio）。还没初始化好返回 false。
    * 拷贝在同一个任务里紧跟着画：画布的内容这时还在，下一层再画也不影响已经拷走的。
    */
-  draw(layer: StageLayer, target: StageTarget, width: number, height: number, ratio: number): boolean {
+  draw(
+    layer: StageLayer,
+    target: StageTarget,
+    width: number,
+    height: number,
+    ratio: number,
+    origin: { x: number; y: number } = { x: 0, y: 0 },
+  ): boolean {
     if (!this.ready) return false
     const w = Math.round(width * ratio)
     const h = Math.round(height * ratio)
@@ -62,9 +71,14 @@ export class GpuStage {
     layer.render(renderer)
     target.save()
     target.setTransform(1, 0, 0, 1, 0, 0)
-    target.drawImage(this.canvas, 0, 0, w, h, 0, 0, w, h)
+    target.drawImage(this.canvas, 0, 0, w, h, origin.x, origin.y, w, h)
     target.restore()
     return true
+  }
+
+  /** 渲染器的 GPU 上下文丢了（显卡重置、被系统回收）：之后画的都是空的，宿主该换回别的画法。 */
+  onContextLost(listener: () => void): void {
+    this.canvas.addEventListener('webglcontextlost', listener)
   }
 
   dispose(): void {

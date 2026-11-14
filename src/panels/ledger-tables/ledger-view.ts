@@ -65,6 +65,7 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   sim: msg`模拟`,
   replay: msg`回放`,
   live: msg`实盘`,
+  paper: msg({ message: '模拟', context: 'paper' }),
 }
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {

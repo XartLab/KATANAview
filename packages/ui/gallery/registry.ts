@@ -1151,6 +1151,72 @@ export const PAGES: readonly DocPage[] = [
     keys: [],
   },
   {
+    id: 'decimal-field',
+    group: 'quant',
+    cardHeight: 300,
+    title: 'DecimalField 十进制框',
+    summary:
+      '价格、数量的输入框：值是十进制字符串（不经浮点），按品种的最小变动价位或最小下单量走一格；右边可选 − / + 两个图标按钮，↑ / ↓ 走一格、Shift 十格。',
+    exports: ['DecimalField'],
+    props: [
+      {
+        part: 'DecimalField',
+        note: '其余属性透传给里面的 input（不含 type、step、size）；className 落在最外层。',
+        rows: [
+          { name: 'value', type: 'string', desc: '框里的字，十进制写法；打字自由，合不合法由调用方与 Gateway 判。' },
+          {
+            name: 'onValue',
+            type: '(value: string) => void',
+            desc: '打字与走格都回调；走格给的是 toFixed() 的规范字符串。',
+          },
+          {
+            name: 'step',
+            type: 'string',
+            desc: '一格有多大（最小变动价位或最小下单量）；"0" 按 1 走。不给用户设步长。',
+          },
+          {
+            name: 'base',
+            type: 'string | null',
+            default: 'null',
+            desc: '空框走格从哪起（例：最新价）；没有就空框不动。',
+          },
+          { name: 'label', type: 'string', desc: '读屏名（必填：包里没有文字）。' },
+          { name: 'unit', type: 'string', desc: '框里右侧的单位后缀，不可点。' },
+          { name: 'placeholder', type: 'string', desc: '空框时的占位字。' },
+          { name: 'disabled', type: 'boolean', default: 'false', desc: '灰掉：不能打字，方向键与按钮都不动它。' },
+          { name: 'readOnly', type: 'boolean', default: 'false', desc: '能选能复制，方向键与按钮都不改值。' },
+          {
+            name: 'status',
+            type: "'error' | 'warning'",
+            desc: 'error：aria-invalid 并换危险色边；warning：只换琥珀色边，不设 aria-invalid。',
+          },
+          {
+            name: 'buttons',
+            type: '{ decrease: string; increase: string }',
+            desc: '给了才显示 − / + 按钮；两个字符串是读屏名，也是悬停提示。包里不带语言。',
+          },
+        ],
+      },
+    ],
+    states: [
+      '默认：打字自由；↑ / ↓ 走一格，Shift 十格；空框从 base 起，不在格子上的第一格先往走的方向对齐。',
+      '走到 0 或以下、框里不是十进制写法：不动。',
+      '只读、禁用：方向键与 − / + 都不改值；禁用还不能打字。',
+      'error：aria-invalid=true；warning：只换边色，读屏不报无效。',
+    ],
+    donts: [
+      '不要把值转成 number 再传：价格与数量不经浮点。',
+      '不要在包里写按钮文字，buttons 由调用方传。',
+      '不要在这里校验价位：在不在格子上由调用方与 Gateway 判。',
+    ],
+    composition: 'DecimalField\n  Input\n  Button（icon，− / +，带悬停提示）\n  stepDecimal（format 子出口）',
+    keys: [
+      ['↑ / ↓', '加或减一格'],
+      ['Shift + ↑ / ↓', '十格'],
+      ['Tab', '从输入框到 − 再到 +；Enter / Space 触发按钮'],
+    ],
+  },
+  {
     id: 'quant-format',
     group: 'quant',
     cardHeight: 120,
@@ -1166,6 +1232,7 @@ export const PAGES: readonly DocPage[] = [
       'formatPercentChange',
       'formatPrice',
       'formatQuantity',
+      'stepDecimal',
       'toneOf',
     ],
     props: [
@@ -1191,6 +1258,15 @@ export const PAGES: readonly DocPage[] = [
         part: 'formatPercentChange(value, digits) / toneOf(value, digits)',
         note: '都先四舍五入再定符号与方向。',
         rows: [{ name: 'digits', type: 'number', default: '2 / 8', desc: '小数位。' }],
+      },
+      {
+        part: 'stepDecimal(value, base, step, direction, multiplier)',
+        note: '十进制字符串走一格（bignumber.js，不经浮点）：空框从 base 起，不在格子上的先往走的方向对齐；结果小于等于 0、或不是十进制写法返回 null。',
+        rows: [
+          { name: 'step', type: 'string', desc: '一格有多大（最小变动价位或最小下单量）；0 按 1 走。' },
+          { name: 'direction', type: '1 | -1', desc: '加或减。' },
+          { name: 'multiplier', type: 'number', default: '1', desc: '走几格（Shift 传 10）。' },
+        ],
       },
       {
         part: 'formatQuantity / formatCount / formatCompact / compactParts / AUTO_SIZE',
@@ -1873,6 +1949,70 @@ export const PAGES: readonly DocPage[] = [
     states: ['待命：慢呼吸。', '聆听：同心波跟 level 音量走。', '思考：几个热点绕着转。'],
     donts: ['只表达 Agent 真实在做的事，不当装饰。', 'label 要传（读屏名字）。'],
     composition: 'MatrixOrb\n  canvas（requestAnimationFrame 循环）',
+    keys: [],
+  },
+  {
+    id: 'arcade-pixel',
+    group: 'readouts',
+    cardHeight: 520,
+    title: 'ArcadePixel 像素屏',
+    summary:
+      '街机式像素屏：5x7 点阵字体或自带精灵画在 canvas 上，可选打字、擦除、闪烁、跑马灯四种进场，再叠扫描线、CRT 暗角与荧光。取自 SmoothUI（MIT）。',
+    exports: ['ArcadePixel', 'ARCADE_SPRITES'],
+    props: [
+      {
+        part: 'ArcadePixel',
+        note: '画布 aria-hidden，文字另放 sr-only 给读屏；屏外与标签页隐藏时动画暂停。文字与精灵二选一，都给时精灵优先。',
+        rows: [
+          {
+            name: 'text',
+            type: 'string',
+            desc: '用内置 5x7 字体画的文字；只认拉丁字母、数字与 - , : ! ? . * 空格，其余画成空格。',
+          },
+          {
+            name: 'sprite',
+            type: 'number[][]',
+            desc: '二维数组，值是色板下标，0 为空。内置 ARCADE_SPRITES：alien、alienAlt、arrow、heart。',
+          },
+          {
+            name: 'palette',
+            type: 'string[]',
+            default: "['transparent', 'var(--signal-orange)']",
+            desc: '下标对应的颜色，CSS 颜色或 var(--token)；下标 0 是底。',
+          },
+          { name: 'pixelSize', type: 'number', default: '8', desc: '一个像素格的边长（CSS 像素）。' },
+          { name: 'gap', type: 'number', default: '1', desc: '像素格之间的间隔。' },
+          { name: 'columns', type: 'number', desc: '显示窗口的宽（格数），默认等于内容宽；跑马灯用它定窗口。' },
+          {
+            name: 'animate',
+            type: "'none' | 'type' | 'wipe' | 'blink' | 'marquee'",
+            default: "'none'",
+            desc: '进场动画；marquee 一直滚。',
+          },
+          { name: 'loop', type: 'boolean', default: 'false', desc: '进场动画是否反复；blink 在 loop 下一直闪。' },
+          { name: 'speed', type: 'number', default: '1', desc: '动画速度倍数。' },
+          {
+            name: 'glow',
+            type: 'boolean | number',
+            default: 'false',
+            desc: '荧光外溢；数字是强度 0 到 1，true 为 0.65。',
+          },
+          { name: 'scanlines', type: 'boolean', default: 'false', desc: '缓慢上漂的扫描线。' },
+          { name: 'crt', type: 'boolean', default: 'false', desc: '暗角、红蓝边色散、滚动亮带与轻微闪烁。' },
+        ],
+      },
+    ],
+    states: [
+      '静态（animate=none）：画好就停，不占动画帧。',
+      'type / wipe / blink：播完停在整屏；loop 时反复。',
+      'marquee：一直滚；屏外或标签页隐藏时暂停。',
+    ],
+    donts: [
+      '没有中日韩字：5x7 字体只有拉丁字母、数字与几个标点，中文要用别的件。',
+      '不要拿它画行情数字或价格；它是装饰与状态牌，读数用 Lcd。',
+      '它不是可读的文本控件：文字在 sr-only 里，别指望复制画布上的字。',
+    ],
+    composition: 'ArcadePixel\n  canvas（aria-hidden）\n  CRT 叠层（扫描线、暗角、色散、闪烁）\n  span.sr-only',
     keys: [],
   },
   {

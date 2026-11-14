@@ -3,13 +3,14 @@ import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { ContextMenuOpen, DialogOpen, DropdownMenuOpen, PopoverOpen, SelectOpen, TooltipOpen } from './pages/open'
-import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
+import { ChangeTextDemo, DecimalFieldDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
 import { DataGridDemo, EmptyStateDemo, EstimateBadgeDemo, ToolbarDemo } from './pages/blocks'
 import { AlertDemo, ProgressDemo, ToastDemo } from './pages/feedback'
 import { ComboboxDemo, CommandDemo } from './pages/pickers'
 import { FieldDemo, HoverCardDemo, ScrollAreaDemo, SeparatorDemo, SheetDemo } from './pages/structure'
 import {
   AiStatusDemo,
+  ArcadePixelDemo,
   DeleteButtonDemo,
   MatrixOrbDemo,
   NotificationBellDemo,
@@ -85,6 +86,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   field: FieldDemo,
   'change-text': ChangeTextDemo,
   'pnl-text': PnlTextDemo,
+  'decimal-field': DecimalFieldDemo,
   'quant-format': QuantFormatDemo,
   'data-grid': DataGridDemo,
   'empty-state': EmptyStateDemo,
@@ -96,6 +98,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'status-icon': StatusIconDemo,
   'ai-status': AiStatusDemo,
   'matrix-orb': MatrixOrbDemo,
+  'arcade-pixel': ArcadePixelDemo,
   'step-player': StepPlayerDemo,
   'theme-selector': ThemeSelectorDemo,
   'code-block': CodeBlockDemo,

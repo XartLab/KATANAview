@@ -16,9 +16,11 @@ import {
   type RawBar,
   type RawPrint,
   type ReplayFidelity,
+  type PaperRules,
   type ReplayPort,
   type Venue,
   type VenueFill,
+  type VenueLookup,
   type VenueOrderChange,
   type VenueOrderIn,
   type VenueUpdate,
@@ -89,9 +91,14 @@ export type ReplayVenueDeps = {
     side: Side
     qty: string
   }) => string | null
+  /**
+   * 模拟盘（#1108）：同一套撮合接在实时行情上。没有「段」：账户来源是 paper，服务时钟就是时间；规则（A 股的 T+1、涨跌停、封板排队）由服务交进来。
+   * 不给就是回放场所。
+   */
+  paper?: { rules: PaperRules; lookup: VenueLookup }
 }
 
-export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenueDeps): Venue & {
+export function createReplayVenue({ port, specOf, token, fillGuard, paper }: ReplayVenueDeps): Venue & {
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
 } {
@@ -107,6 +114,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
   const tapeKey = (session: number, instrument: string, fidelity: ReplayFidelity) =>
     `${session}|${instrument}|${fidelity}`
   const sessionOf = (account: Account): number | null => {
+    if (paper) return account.source === 'paper' ? 1 : null
     const external = account.external
     if (account.source !== 'replay' || external?.provider !== 'replay') return null
     const prefix = `${token}:`
@@ -266,7 +274,11 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       for (const [accountId, all] of liveByAccount(session, instrument, 'tick')) {
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
-        const mine = guarded(accountId, instrument, all, print.time, touched)
+        // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
+        const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null
+        const open =
+          sealed === null ? all : all.filter((slot) => slot.order.side !== (sealed === 'up' ? 'buy' : 'sell'))
+        const mine = guarded(accountId, instrument, open, print.time, touched)
         if (mine.length === 0) continue
         const hits = matchPrint(
           mine.map((slot) => slot.order),
@@ -342,14 +354,73 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
   }
   const stopWatching = port.subscribe(onReplayChanged)
 
+  const common = paper
+    ? {
+        id: 'paper',
+        source: 'paper' as const,
+        validate: (order: { instrument: string }, account: Account) => {
+          const market = paper.rules.market(order.instrument)
+          if (market !== null && market === account.paper?.market) return { ok: true as const }
+          return {
+            ok: false as const,
+            code: 'invalid' as const,
+            message:
+              account.paper?.market === 'ashare'
+                ? /*i18n*/ {
+                    id: 'execution.paper.wrongMarketAshare',
+                    message: '模拟盘账户「{name}」是 A 股账户，不能交易 {instrument}',
+                    values: { name: account.name, instrument: order.instrument },
+                  }
+                : /*i18n*/ {
+                    id: 'execution.paper.wrongMarketCrypto',
+                    message: '模拟盘账户「{name}」是加密账户，不能交易 {instrument}',
+                    values: { name: account.name, instrument: order.instrument },
+                  },
+          }
+        },
+        ashare: (account: Account, instrument: string) => {
+          if (account.paper?.market !== 'ashare') return { ok: true as const, context: null }
+          const now = port.current()?.time ?? Date.now()
+          const reserved = [...slots.values()]
+            .filter(
+              (slot) =>
+                slot.accountId === account.id &&
+                slot.instrument === instrument &&
+                isLive(slot) &&
+                slot.order.side === 'sell',
+            )
+            .reduce((sum, slot) => sum + Number(canon(remaining(slot.order))), 0)
+          const verdict = paper.rules.ashare({
+            instrument,
+            now,
+            held: Math.max(0, Number(paper.lookup.net(account.id, instrument))),
+            buys: paper.lookup.buys(account.id, instrument),
+            reserved,
+          })
+          return verdict.ok ? { ok: true as const, context: { ...verdict.context, localOrders: true } } : verdict
+        },
+      }
+    : { id: 'replay', source: 'replay' as const }
+
   return {
-    id: 'replay',
-    source: 'replay',
+    ...common,
     bindRef: () => {
       const current = port.current()
       return current ? `${token}:${current.session}` : null
     },
     check(account) {
+      if (paper)
+        return account.source === 'paper'
+          ? { ok: true }
+          : {
+              ok: false,
+              code: 'venue',
+              message: /*i18n*/ {
+                id: 'execution.venue.notPaperAccount',
+                message: '账户「{name}」不是模拟盘账户，模拟盘场所不接',
+                values: { name: account.name },
+              },
+            }
       if (account.source !== 'replay' || account.external?.provider !== 'replay')
         return {
           ok: false,
