@@ -2948,6 +2948,50 @@ test('目录：按类分组；直接打开 #/<件名>；点链接换页、后退
 
 for (const theme of THEMES) {
   test.describe(`时间序列与盈亏 · ${theme}`, () => {
+    test('SparkTile：五张瓦片，末点是 signal-orange 的圆，迷你线 series-1（越低越好的是 ink-300），阈值是琥珀虚线，接近阈值的边框转暗橙，悬停出 LCD tooltip', async ({
+      page,
+    }) => {
+      await open(page, theme, 'spark-tile')
+      const root = section(page, 'spark-tile').locator('[data-gallery-spark]')
+      const tiles = root.locator('[data-slot="spark-tile"]')
+      await expect(tiles).toHaveCount(5)
+      const dot = (i: number) => tiles.nth(i).locator('.k-ck-end-dot')
+      const orange = await rgba(page, await token(page, '--signal-orange'))
+      for (const i of [0, 1, 2, 3, 4])
+        await expect.poll(() => colorAt(page, dot(i), 'background-color')).toEqual(orange)
+      const line = (i: number) => tiles.nth(i).locator('.k-spark-tile-line')
+      await expect
+        .poll(() => colorAt(page, line(0), 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--series-1')))
+      await expect
+        .poll(() => colorAt(page, line(1), 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--ink-300')))
+      await expect
+        .poll(() => colorAt(page, tiles.nth(4).locator('.k-spark-tile-threshold'), 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--signal-amber')))
+      await expect(tiles.nth(0).locator('.k-spark-tile-threshold')).toHaveCount(0)
+      await expect
+        .poll(() => colorAt(page, tiles.nth(4), 'border-top-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-orange-dim')))
+      await expect
+        .poll(() => colorAt(page, tiles.nth(0), 'border-top-color'))
+        .not.toEqual(await rgba(page, await token(page, '--signal-orange-dim')))
+      // 末点落在迷你线的最后一个点上：右端贴着迷你线的右缘。
+      const plot = (await tiles.nth(0).locator('.k-spark-tile-plot').boundingBox())!
+      const end = (await dot(0).boundingBox())!
+      expect(Math.abs(end.x + end.width / 2 - (plot.x + plot.width))).toBeLessThan(1)
+      // 悬停：LCD 窗出现，底是 bg-000，写着那个点的时间标签。
+      await tiles
+        .nth(0)
+        .locator('.k-spark-tile-plot')
+        .hover({ position: { x: 0, y: 12 } })
+      const tip = tiles.nth(0).locator('[data-slot="lcd-tooltip"]')
+      await expect(tip).toHaveText(/D-24/)
+      await expect
+        .poll(() => colorAt(page, tip, 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-000')))
+    })
+
     test('扫读：指针落在哪根柱就选哪根，←→ 一格、Shift 三格、Home / End 到头尾、Esc 清掉，选中的柱换成序列色', async ({
       page,
     }) => {
