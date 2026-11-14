@@ -12,6 +12,12 @@ import type { BuiltInTool } from './tools'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以这里的百分比列一律按小数写。
 // 文案走 Lingui（决策记录 0034）：定义在读的时候才造，名字和说明用当时的语言。
 
+/**
+ * 待定（测量票 #1969）：看板里各表显示几行没有实测，是按 1600×900 一屏放得下的行数估的；定了以后只改这里。
+ * 没有照复盘吧的条数：它的页面读不到逐表的条数（待核对）。
+ */
+const BOARD_ROWS = { rank: 50, boards: 80, feed: 80, intraday: 120, themes: 40, live: 50 } as const
+
 const DATE = { date: { path: '/tradeDate' } }
 const query = (dataset: string | { path: string }, params?: Record<string, unknown>) => ({
   call: 'query',
@@ -573,7 +579,7 @@ function changes(): AnalysisDefinition {
   }
 }
 
-// 看板用的指数表与四个全市场榜单（#782）：同一张全市场快照，各按一列排，取前 50。
+// 看板用的指数表与四个全市场榜单（#782）：同一张全市场快照，各按一列排，取前 BOARD_ROWS.rank 行（待定，见 BOARD_ROWS）。
 /** 主要指数：一行一个，点一行联动到这个指数。 */
 const cnIndices = (): AnalysisDefinition => ({
   title: t`A 股指数`,
@@ -604,7 +610,7 @@ const board = (title: string, sortBy: string, descending: boolean): AnalysisDefi
       rows: snapshot,
       sortBy,
       descending,
-      limit: 50,
+      limit: BOARD_ROWS.rank,
       columns: [
         { key: 'name', label: t`名称`, format: 'text' },
         { key: 'last', label: t`最新`, format: 'price' },
@@ -617,7 +623,7 @@ const board = (title: string, sortBy: string, descending: boolean): AnalysisDefi
   ],
 })
 
-/** 四个榜单：同一张全市场快照，各按一列排，取前 50。 */
+/** 四个榜单：同一张全市场快照，各按一列排，取前 BOARD_ROWS.rank 行（待定，见 BOARD_ROWS）。 */
 const cnGainers = (): AnalysisDefinition => board(t`涨幅榜`, 'changePercent', true)
 const cnLosers = (): AnalysisDefinition => board(t`跌幅榜`, 'changePercent', false)
 const cnByAmount = (): AnalysisDefinition => board(t`成交额榜`, 'amount', true)
@@ -741,7 +747,7 @@ const changesFeed = (title: string, types?: string[]): AnalysisDefinition => ({
       valueField: 'changePercent',
       format: 'percent',
       link: 'symbol',
-      limit: 80,
+      limit: BOARD_ROWS.feed,
     },
   ],
 })
@@ -774,30 +780,7 @@ const cnLimitUpFeed = (): AnalysisDefinition => ({
       format: 'percent',
       keyField: 'symbol',
       link: 'symbol',
-      limit: 120,
-    },
-  ],
-})
-
-/** 炸板：摸过涨停、此刻没封住的票，最近开板的在上面。 */
-const cnBrokenOpen = (): AnalysisDefinition => ({
-  title: t`炸板`,
-  components: [
-    {
-      id: 'root',
-      component: 'Table',
-      link: 'symbol',
-      rows: broken,
-      sortBy: 'firstSealedAt',
-      descending: true,
-      columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
-        { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
-        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
-        { key: 'industry', label: t`行业`, format: 'text' },
-      ],
-      empty: t`此刻没有炸板`,
+      limit: BOARD_ROWS.intraday,
     },
   ],
 })
@@ -821,29 +804,6 @@ const cnResealed = (): AnalysisDefinition => ({
         { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
       ],
       empty: t`此刻没有开板后回封的`,
-    },
-  ],
-})
-
-/** 跌停：跌停池，按连续跌停从多到少。 */
-const cnLimitDown = (): AnalysisDefinition => ({
-  title: t`跌停`,
-  components: [
-    {
-      id: 'root',
-      component: 'Table',
-      link: 'symbol',
-      rows: query('cn.limitDown', DATE),
-      sortBy: 'streak',
-      descending: true,
-      columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
-        { key: 'streak', label: t`连跌停`, format: 'number', digits: 0, signed: false },
-        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
-        { key: 'industry', label: t`行业`, format: 'text' },
-      ],
-      empty: t`此刻没有跌停`,
     },
   ],
 })
@@ -899,7 +859,7 @@ const cnThemeRotation = (): AnalysisDefinition => ({
       id: 'table',
       component: 'Table',
       rows: query('cn.themeMatrix', DATE),
-      limit: 40,
+      limit: BOARD_ROWS.themes,
       columns: [
         { key: 'theme', label: t`题材`, format: 'text' },
         { key: 'day1', label: t`前 4 日`, format: 'number', digits: 0, signed: false },
@@ -942,7 +902,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
       link: 'name',
       linkAs: 'sector',
       rows: query('cn.boards', { type: { path: '/params/type' } }),
-      limit: 80,
+      limit: BOARD_ROWS.boards,
       columns: [
         { key: 'name', label: t`板块`, format: 'text' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
@@ -954,53 +914,6 @@ const cnBoardRank = (): AnalysisDefinition => ({
 })
 
 // ---- 复盘吧其余模板里、现有数据集能出的块（#1801）：模块照 84x.cn「更多」里的页面（2026-11-12 读），画法用已有组件。----
-
-/** 涨停池：当天封住的涨停，按首封从早到晚（复盘吧「涨停时间榜」「涨停个股实时监控」）。 */
-const cnLimitUpPool = (): AnalysisDefinition => ({
-  title: t`涨停池`,
-  components: [
-    {
-      id: 'root',
-      component: 'Table',
-      link: 'symbol',
-      rows: limitUp,
-      sortBy: 'firstSealedAt',
-      descending: false,
-      columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
-        { key: 'streak', label: t`连板`, format: 'number', digits: 0, signed: false },
-        { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
-        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
-        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
-        { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
-        { key: 'industry', label: t`行业`, format: 'text' },
-      ],
-      empty: t`这天还没有涨停`,
-    },
-  ],
-})
-
-/** 昨日涨停今日表现：昨天涨停的票今天涨跌，跌得最多的在上面（复盘吧「昨涨停今表现」）。 */
-const cnPrevLimitUp = (): AnalysisDefinition => ({
-  title: t`昨日涨停今日`,
-  components: [
-    {
-      id: 'root',
-      component: 'Table',
-      link: 'symbol',
-      rows: query('cn.prevLimitUp', DATE),
-      sortBy: 'changePercent',
-      descending: true,
-      columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
-        { key: 'prevStreak', label: t`昨日连板`, format: 'number', digits: 0, signed: false },
-        { key: 'changePercent', label: t`今日涨跌`, format: 'percent', item: 'centerBar' },
-        { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
-      ],
-      empty: t`昨天没有涨停`,
-    },
-  ],
-})
 
 /** 板块云图：行业或概念板块按市值铺开、按涨跌着色（复盘吧「大盘云图」「题材星图」）。 */
 const boardMap = (title: string, type: 'industry' | 'concept'): AnalysisDefinition => ({
@@ -1198,7 +1111,7 @@ const cnNews = (): AnalysisDefinition => ({
       map: { true: t`重要`, false: '' },
       detailField: 'summary',
       keyField: 'id',
-      limit: 50,
+      limit: BOARD_ROWS.live,
     },
   ],
 })
@@ -1317,25 +1230,25 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-gainers',
     () => t`涨幅榜`,
-    () => t`全市场按涨跌幅从高到低的前 50 只，点一行联动`,
+    () => t`全市场按涨跌幅从高到低的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnGainers,
   ),
   tool(
     'cn-losers',
     () => t`跌幅榜`,
-    () => t`全市场按涨跌幅从低到高的前 50 只，点一行联动`,
+    () => t`全市场按涨跌幅从低到高的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnLosers,
   ),
   tool(
     'cn-amount',
     () => t`成交额榜`,
-    () => t`全市场按成交额从高到低的前 50 只，点一行联动`,
+    () => t`全市场按成交额从高到低的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnByAmount,
   ),
   tool(
     'cn-turnover',
     () => t`换手榜`,
-    () => t`全市场按换手率从高到低的前 50 只，点一行联动`,
+    () => t`全市场按换手率从高到低的前 ${BOARD_ROWS.rank} 只，点一行联动`,
     cnByTurnover,
   ),
   tool(
@@ -1369,22 +1282,10 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnLimitUpFeed,
   ),
   tool(
-    'cn-broken-open',
-    () => t`炸板`,
-    () => t`摸过涨停、此刻没封住的票，最近开板的在上面`,
-    cnBrokenOpen,
-  ),
-  tool(
     'cn-resealed',
     () => t`回封`,
     () => t`开过板又封回涨停的票，最近封住的在上面`,
     cnResealed,
-  ),
-  tool(
-    'cn-limit-down',
-    () => t`跌停`,
-    () => t`跌停池，按连续跌停从多到少，带封单额与行业`,
-    cnLimitDown,
   ),
   tool(
     'cn-broken-drop',
@@ -1403,18 +1304,6 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`跌速`,
     () => t`盘口异动里的加速下跌与高台跳水，新的在上面`,
     cnSpeedDown,
-  ),
-  tool(
-    'cn-limit-up-pool',
-    () => t`涨停池`,
-    () => t`当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动`,
-    cnLimitUpPool,
-  ),
-  tool(
-    'cn-prev-limit-up',
-    () => t`昨日涨停今日`,
-    () => t`昨天涨停的票今天的涨跌与振幅，点一行联动`,
-    cnPrevLimitUp,
   ),
   tool(
     'cn-sector-map',

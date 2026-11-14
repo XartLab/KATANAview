@@ -240,7 +240,23 @@ const tile = (
   at: readonly [x: number, y: number, w: number, h: number],
   tools: string[],
   role?: BoardTile['role'],
-): BoardTile => ({ id, x: at[0], y: at[1], w: at[2], h: at[3], tools, active: 0, ...(role ? { role } : {}) })
+  params?: BoardTile['params'],
+): BoardTile => ({
+  id,
+  x: at[0],
+  y: at[1],
+  w: at[2],
+  h: at[3],
+  tools,
+  active: 0,
+  ...(role ? { role } : {}),
+  ...(params ? { params } : {}),
+})
+
+/** 涨停池工具（四个池一个下拉）预选哪个池：炸板、跌停、昨日涨停今日都是它下拉里的一项，不另做工具。 */
+const POOL = (pool: 'cn.limitUp' | 'cn.broken' | 'cn.limitDown' | 'cn.prevLimitUp'): BoardTile['params'] => ({
+  'cn-limit-pools': JSON.stringify({ pool }),
+})
 
 // A 股的内置看板（#782 起头，#1801 照复盘吧补齐）：复盘吧「更多」里的 46 个页面与看盘工作台的三个模板（84x.cn，2026-11-12 读），
 // 按它的分组（盘前准备、盘中盯盘、盘后复盘、题材研究、选股分析、实用工具）归成下面这些看板，一份看板一屏（40 列 × 24 行）。
@@ -297,7 +313,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       tile('brief', [0, 2, 10, 11], ['cn-morning-brief'], 'main'),
       tile('overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
       tile('indices', [20, 2, 10, 11], ['cn-indices']),
-      tile('prev', [30, 2, 10, 11], ['cn-prev-limit-up']),
+      tile('prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
       tile('news', [0, 13, 10, 11], ['cn-news']),
       tile('notices', [10, 13, 10, 11], ['cn-announcements']),
       tile('auction', [20, 13, 10, 11], ['cn-auction']),
@@ -311,7 +327,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`竞价强度明细与统计，旁边是昨日涨停今日与指数`,
     () => [
       tile('auction', [0, 0, 28, 24], ['cn-auction'], 'main'),
-      tile('prev', [28, 0, 12, 12], ['cn-prev-limit-up']),
+      tile('prev', [28, 0, 12, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
       tile('indices', [28, 12, 12, 12], ['cn-indices']),
     ],
   ),
@@ -324,7 +340,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
     () => [
       STRIP(),
-      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-theme-rotation'], 'main'),
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'main'),
       tile('ladder', [13, 2, 17, 13], ['cn-limit-ladder'], 'main'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
@@ -344,8 +360,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       tile('ladder', [23, 2, 9, 11], ['cn-limit-ladder'], 'main'),
       tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news']),
       tile('indices', [0, 13, 7, 11], ['cn-indices', 'cn-intraday']),
-      tile('broken', [7, 13, 7, 11], ['cn-broken-open', 'cn-resealed']),
-      tile('loss', [14, 13, 9, 11], ['cn-limit-down', 'cn-broken-drop']),
+      tile('broken', [7, 13, 7, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
+      tile('loss', [14, 13, 9, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
       tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
     ],
   ),
@@ -359,12 +375,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       tile('breadth', [0, 2, 20, 7], ['cn-market-breadth']),
       tile('flow', [20, 2, 20, 7], ['cn-fund-flow', 'cn-stock-flow']),
       tile('map', [0, 9, 10, 8], ['cn-sector-map', 'cn-concept-map']),
-      tile(
-        'limitUp',
-        [10, 9, 10, 8],
-        ['cn-limit-up-feed', 'cn-resealed', 'cn-broken-open', 'cn-limit-up-pool'],
-        'main',
-      ),
+      tile('limitUp', [10, 9, 10, 8], ['cn-limit-up-feed', 'cn-resealed', 'cn-limit-pools'], 'main'),
       tile('attention', [20, 9, 10, 8], ['cn-popularity', 'cn-soaring', 'cn-themes']),
       tile('news', [30, 9, 10, 15], ['cn-news', 'cn-market-changes']),
       tile('ladder', [0, 17, 10, 7], ['cn-limit-ladder'], 'main'),
@@ -394,9 +405,9 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       STRIP(),
       tile('indices', [0, 2, 10, 11], ['cn-indices']),
       tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
-      tile('pool', [20, 2, 20, 11], ['cn-limit-up-pool'], 'main'),
+      tile('pool', [20, 2, 20, 11], ['cn-limit-pools'], 'main'),
       tile('rank', [0, 13, 20, 11], ['cn-board-rank']),
-      tile('broken', [20, 13, 20, 11], ['cn-broken-open', 'cn-resealed']),
+      tile('broken', [20, 13, 20, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
     ],
   ),
   builtIn(
@@ -481,8 +492,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
       tile('themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'main'),
       tile('ladder', [30, 2, 10, 11], ['cn-limit-ladder']),
-      tile('pool', [0, 13, 10, 11], ['cn-limit-up-pool', 'cn-prev-limit-up']),
-      tile('loss', [10, 13, 10, 11], ['cn-limit-down', 'cn-broken-drop']),
+      tile('pool', [0, 13, 10, 11], ['cn-limit-pools']),
+      tile('loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
       tile('lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
       tile('next', [30, 13, 10, 11], ['cn-next-day', 'cn-futures-oi', 'cn-announcements']),
     ],
@@ -496,7 +507,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       STRIP(),
       tile('ladder', [0, 2, 12, 22], ['cn-limit-ladder'], 'main'),
       tile('themes', [12, 2, 12, 11], ['cn-themes'], 'main'),
-      tile('pool', [12, 13, 12, 11], ['cn-limit-up-pool', 'cn-resealed']),
+      tile('pool', [12, 13, 12, 11], ['cn-limit-pools', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
     ],
   ),
@@ -518,7 +529,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => [
       tile('history', [0, 0, 40, 12], ['cn-sentiment-history'], 'main'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
-      tile('prev', [27, 12, 13, 12], ['cn-prev-limit-up']),
+      tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
     ],
   ),
   builtIn(

@@ -383,9 +383,10 @@ msgstr "Watchlist: widen the panel to pick one on the toolbar"
 msgid "自选列表「{0}」里还没有品种"
 msgstr "Watchlist \"{0}\" has no instruments yet"
 
+#. placeholder {0}: LOADING_TIMEOUT_MS / 1000
 #: src/panels/analysis/BoardTile.tsx
-msgid "超时：10 秒没有回应"
-msgstr "Timed out: no response in 10 s"
+msgid "超时：{0} 秒没有回应"
+msgstr "Timed out: no response in {0} s"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "返回为空"

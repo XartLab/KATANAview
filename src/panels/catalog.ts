@@ -539,30 +539,12 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-broken-open.title', message: '炸板' }),
-        'cn-broken-open',
-        () =>
-          i18n._({
-            id: 'panel.analysis-tool.cn-broken-open.reference',
-            message: 'KATANA 内置分析工具 · 炸板池，最近开板的在上面（照复盘吧看盘工作台）',
-          }),
-      ),
-      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-resealed.title', message: '回封' }),
         'cn-resealed',
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-resealed.reference',
             message: 'KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看盘工作台）',
-          }),
-      ),
-      cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-limit-down.title', message: '跌停' }),
-        'cn-limit-down',
-        () =>
-          i18n._({
-            id: 'panel.analysis-tool.cn-limit-down.reference',
-            message: 'KATANA 内置分析工具 · 跌停池（照复盘吧看盘工作台的亏钱效应）',
           }),
       ),
       cnTool(
@@ -590,24 +572,6 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-speed-down.reference',
             message: 'KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）',
-          }),
-      ),
-      cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-limit-up-pool.title', message: '涨停池' }),
-        'cn-limit-up-pool',
-        () =>
-          i18n._({
-            id: 'panel.analysis-tool.cn-limit-up-pool.reference',
-            message: 'KATANA 内置分析工具 · 涨停按首封排，带连板与封单额（照复盘吧涨停时间榜）',
-          }),
-      ),
-      cnTool(
-        () => i18n._({ id: 'panel.analysis-tool.cn-prev-limit-up.title', message: '昨日涨停今日' }),
-        'cn-prev-limit-up',
-        () =>
-          i18n._({
-            id: 'panel.analysis-tool.cn-prev-limit-up.reference',
-            message: 'KATANA 内置分析工具 · 昨日涨停今天的表现（照复盘吧盘后复盘）',
           }),
       ),
       cnTool(

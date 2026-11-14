@@ -240,7 +240,7 @@
   background: transparent;
 }
 .kc-board :hover::-webkit-scrollbar-thumb {
-  background: rgba(237, 230, 214, 0.16);
+  background: color-mix(in srgb, var(--ink-100) 16%, transparent);
 }
 @supports not selector(::-webkit-scrollbar) {
   .kc-board * {
@@ -248,7 +248,7 @@
     scrollbar-width: thin;
   }
   .kc-board *:hover {
-    scrollbar-color: rgba(237, 230, 214, 0.16) transparent;
+    scrollbar-color: color-mix(in srgb, var(--ink-100) 16%, transparent) transparent;
   }
 }
 /* 组件库：靠右的一条，盖在网格上。 */

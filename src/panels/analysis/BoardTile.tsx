@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { LOADING_TIMEOUT_MS } from '@katanaview/ui'
 import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
@@ -78,7 +79,7 @@ export function BoardTile({
     status === 'fetching'
       ? t`取数中`
       : status === 'timeout'
-        ? t`超时：10 秒没有回应`
+        ? t`超时：${LOADING_TIMEOUT_MS / 1000} 秒没有回应`
         : status === 'empty'
           ? t`返回为空`
           : status === 'error' && fetch.summary?.error

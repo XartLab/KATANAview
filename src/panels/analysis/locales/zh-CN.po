@@ -383,9 +383,10 @@ msgstr "自选列表：放宽面板后在工具条上选"
 msgid "自选列表「{0}」里还没有品种"
 msgstr "自选列表「{0}」里还没有品种"
 
+#. placeholder {0}: LOADING_TIMEOUT_MS / 1000
 #: src/panels/analysis/BoardTile.tsx
-msgid "超时：10 秒没有回应"
-msgstr "超时：10 秒没有回应"
+msgid "超时：{0} 秒没有回应"
+msgstr "超时：{0} 秒没有回应"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "返回为空"

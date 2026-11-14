@@ -2252,11 +2252,6 @@ msgstr "KATANA built-in analysis tool · limit-up stocks grouped by consecutive 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-prev-limit-up.reference"
-msgstr "KATANA built-in tool · Yesterday's limit-up stocks and how they did today (after the 84x.cn after-market review)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-rank.reference"
 msgstr "KATANA built-in tool · sectors by change with the leading stock (after the 84x.cn live desk)"
 
@@ -2282,11 +2277,6 @@ msgstr "KATANA built-in tool · limit-ups counted by theme with the top tier and
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-up-pool.reference"
-msgstr "KATANA built-in tool · Limit-up stocks ranked by first seal time, with consecutive-board count and seal amount (after the 84x.cn limit-up timing board)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.reference"
 msgstr "KATANA built-in tool · a time feed of limit-ups with streak and reason (after the 84x.cn live desk)"
 
@@ -2294,11 +2284,6 @@ msgstr "KATANA built-in tool · a time feed of limit-ups with streak and reason 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-broken-drop.reference"
 msgstr "KATANA built-in tool · broken limit-ups that fell the most (losers on the 84x.cn live desk)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-broken-open.reference"
-msgstr "KATANA built-in tool · the broken limit-up pool, latest open on top (after the 84x.cn live desk)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2349,11 +2334,6 @@ msgstr "KATANA built-in analysis tool · net inflow ranking of industry and conc
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sector-map.reference"
 msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn market cloud)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-down.reference"
-msgstr "KATANA built-in tool · the limit-down pool (losers on the 84x.cn live desk)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3696,10 +3676,6 @@ msgstr "Realized net P&L today (after fees) plus the floating P&L of positions o
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
 
-#: src/analysis/ashare-tools.ts
-msgid "今日涨跌"
-msgstr "Today's moves"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -4151,21 +4127,25 @@ msgstr "Global"
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按成交额从高到低的前 50 只，点一行联动"
-msgstr "Top 50 across the market by turnover value. Click a row to link"
+msgid "全市场按成交额从高到低的前 {0} 只，点一行联动"
+msgstr "The top {0} stocks across the market by turnover, highest first. Click a row to link"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按换手率从高到低的前 50 只，点一行联动"
-msgstr "Top 50 across the market by turnover rate. Click a row to link"
+msgid "全市场按换手率从高到低的前 {0} 只，点一行联动"
+msgstr "The top {0} stocks across the market by turnover rate, highest first. Click a row to link"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按涨跌幅从低到高的前 50 只，点一行联动"
-msgstr "Bottom 50 across the market by change. Click a row to link"
+msgid "全市场按涨跌幅从低到高的前 {0} 只，点一行联动"
+msgstr "The bottom {0} stocks across the market by change, lowest first. Click a row to link"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按涨跌幅从高到低的前 50 只，点一行联动"
-msgstr "Top 50 across the market by change. Click a row to link"
+msgid "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
+msgstr "The top {0} stocks across the market by change, highest first. Click a row to link"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7235,10 +7215,6 @@ msgid "hotkey.scope.panel"
 msgstr "Focused panel"
 
 #: src/analysis/ashare-tools.ts
-msgid "当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动"
-msgstr "Limit-ups sealed today, ordered by first seal time from early to late, with consecutive boards, reopenings, seal amount, turnover and industry. Click a row to link the others."
-
-#: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 msgstr "The day's limit-ups grouped by theme, most limit-ups first, with the top tier and the leader; click a row to link to the leader"
 
@@ -7922,10 +7898,6 @@ msgstr "Search settings"
 msgid "搜索面板"
 msgstr "Search panels"
 
-#: src/analysis/ashare-tools.ts
-msgid "摸过涨停、此刻没封住的票，最近开板的在上面"
-msgstr "Stocks that touched limit up and are not sealed now, latest open on top"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
@@ -8449,34 +8421,13 @@ msgid "昨天"
 msgstr "Yesterday"
 
 #: src/analysis/ashare-tools.ts
-msgid "昨天没有涨停"
-msgstr "No limit-ups yesterday"
-
-#: src/analysis/ashare-tools.ts
-msgid "昨天涨停的票今天的涨跌与振幅，点一行联动"
-msgstr "Yesterday's limit-up stocks, with today's change and amplitude. Click a row to link the others."
-
-#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "Previous limit-ups"
 
-#: src/analysis/ashare-tools.ts
-msgid "昨日涨停今日"
-msgstr "Yesterday's limit-ups today"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-prev-limit-up.title"
-msgstr "Yesterday's limit-ups today"
-
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日表现"
 msgstr "Previous limit-ups today"
-
-#: src/analysis/ashare-tools.ts
-msgid "昨日连板"
-msgstr "Yesterday's consecutive boards"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9322,10 +9273,6 @@ msgstr "Nothing has resealed after opening yet"
 msgid "此刻没有炸板"
 msgstr "No broken limit-ups right now"
 
-#: src/analysis/ashare-tools.ts
-msgid "此刻没有跌停"
-msgstr "No limit-downs right now"
-
 #: src/router.tsx
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
@@ -9931,11 +9878,6 @@ msgstr "Limit-up pool"
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "Limit-up pools"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-up-pool.title"
-msgstr "Limit-up pool"
-
 #: src/analysis/ashare-tools.ts
 msgid "涨幅榜"
 msgstr "Top gainers"
@@ -10106,11 +10048,6 @@ msgstr "Rocket launch"
 
 #: src/analysis/ashare-tools.ts
 msgid "炸板"
-msgstr "Broken"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-broken-open.title"
 msgstr "Broken"
 
 #: src/analysis/ashare-tools.ts
@@ -11961,11 +11898,6 @@ msgstr "Footprint display: Delta profile"
 msgid "跌停"
 msgstr "Limit down"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-down.title"
-msgstr "Limit down"
-
 #: src/analysis/ashare-tools.ts
 msgid "跌停家数"
 msgstr "Limit-downs"
@@ -11974,10 +11906,6 @@ msgstr "Limit-downs"
 #: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "Limit-down pool"
-
-#: src/analysis/ashare-tools.ts
-msgid "跌停池，按连续跌停从多到少，带封单额与行业"
-msgstr "The limit-down pool by down streak, with seal amount and industry"
 
 #: src/analysis/ashare-tools.ts
 msgid "跌幅榜"
@@ -12801,10 +12729,6 @@ msgstr "Limit-up ladder"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
-
-#: src/analysis/ashare-tools.ts
-msgid "连跌停"
-msgstr "Down streak"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts

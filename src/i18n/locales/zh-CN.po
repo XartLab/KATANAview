@@ -2252,11 +2252,6 @@ msgstr "KATANA 内置分析工具 · 按连板数分组的涨停股（功能参�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-prev-limit-up.reference"
-msgstr "KATANA 内置分析工具 · 昨日涨停今天的表现（照复盘吧盘后复盘）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-board-rank.reference"
 msgstr "KATANA 内置分析工具 · 板块按涨跌幅排，带领涨股（照复盘吧看盘工作台）"
 
@@ -2282,11 +2277,6 @@ msgstr "KATANA 内置分析工具 · 涨停按题材归并计数，带最高板�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-up-pool.reference"
-msgstr "KATANA 内置分析工具 · 涨停按首封排，带连板与封单额（照复盘吧涨停时间榜）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-feed.reference"
 msgstr "KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨停原因（照复盘吧看盘工作台）"
 
@@ -2294,11 +2284,6 @@ msgstr "KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-broken-drop.reference"
 msgstr "KATANA 内置分析工具 · 炸板后回落最深的（照复盘吧看盘工作台的亏钱效应）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-broken-open.reference"
-msgstr "KATANA 内置分析工具 · 炸板池，最近开板的在上面（照复盘吧看盘工作台）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2349,11 +2334,6 @@ msgstr "KATANA 内置分析工具 · 行业与概念板块的资金净流入排�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-sector-map.reference"
 msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘云图）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-down.reference"
-msgstr "KATANA 内置分析工具 · 跌停池（照复盘吧看盘工作台的亏钱效应）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3696,10 +3676,6 @@ msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 
-#: src/analysis/ashare-tools.ts
-msgid "今日涨跌"
-msgstr "今日涨跌"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -4151,21 +4127,25 @@ msgstr "全局"
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按成交额从高到低的前 50 只，点一行联动"
-msgstr "全市场按成交额从高到低的前 50 只，点一行联动"
+msgid "全市场按成交额从高到低的前 {0} 只，点一行联动"
+msgstr "全市场按成交额从高到低的前 {0} 只，点一行联动"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按换手率从高到低的前 50 只，点一行联动"
-msgstr "全市场按换手率从高到低的前 50 只，点一行联动"
+msgid "全市场按换手率从高到低的前 {0} 只，点一行联动"
+msgstr "全市场按换手率从高到低的前 {0} 只，点一行联动"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按涨跌幅从低到高的前 50 只，点一行联动"
-msgstr "全市场按涨跌幅从低到高的前 50 只，点一行联动"
+msgid "全市场按涨跌幅从低到高的前 {0} 只，点一行联动"
+msgstr "全市场按涨跌幅从低到高的前 {0} 只，点一行联动"
 
+#. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
-msgid "全市场按涨跌幅从高到低的前 50 只，点一行联动"
-msgstr "全市场按涨跌幅从高到低的前 50 只，点一行联动"
+msgid "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
+msgstr "全市场按涨跌幅从高到低的前 {0} 只，点一行联动"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7235,10 +7215,6 @@ msgid "hotkey.scope.panel"
 msgstr "当前聚焦的面板"
 
 #: src/analysis/ashare-tools.ts
-msgid "当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动"
-msgstr "当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动"
-
-#: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
 
@@ -7922,10 +7898,6 @@ msgstr "搜索设置"
 msgid "搜索面板"
 msgstr "搜索面板"
 
-#: src/analysis/ashare-tools.ts
-msgid "摸过涨停、此刻没封住的票，最近开板的在上面"
-msgstr "摸过涨停、此刻没封住的票，最近开板的在上面"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
@@ -8449,34 +8421,13 @@ msgid "昨天"
 msgstr "昨天"
 
 #: src/analysis/ashare-tools.ts
-msgid "昨天没有涨停"
-msgstr "昨天没有涨停"
-
-#: src/analysis/ashare-tools.ts
-msgid "昨天涨停的票今天的涨跌与振幅，点一行联动"
-msgstr "昨天涨停的票今天的涨跌与振幅，点一行联动"
-
-#: src/analysis/ashare-tools.ts
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "昨日涨停"
 
-#: src/analysis/ashare-tools.ts
-msgid "昨日涨停今日"
-msgstr "昨日涨停今日"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-prev-limit-up.title"
-msgstr "昨日涨停今日"
-
 #: src/connections/dataset-names.ts
 msgid "昨日涨停今日表现"
 msgstr "昨日涨停今日表现"
-
-#: src/analysis/ashare-tools.ts
-msgid "昨日连板"
-msgstr "昨日连板"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9322,10 +9273,6 @@ msgstr "此刻没有开板后回封的"
 msgid "此刻没有炸板"
 msgstr "此刻没有炸板"
 
-#: src/analysis/ashare-tools.ts
-msgid "此刻没有跌停"
-msgstr "此刻没有跌停"
-
 #: src/router.tsx
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
@@ -9931,11 +9878,6 @@ msgstr "涨停池"
 msgid "panel.analysis-tool.cn-limit-pools.title"
 msgstr "涨停池"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-up-pool.title"
-msgstr "涨停池"
-
 #: src/analysis/ashare-tools.ts
 msgid "涨幅榜"
 msgstr "涨幅榜"
@@ -10106,11 +10048,6 @@ msgstr "火箭发射"
 
 #: src/analysis/ashare-tools.ts
 msgid "炸板"
-msgstr "炸板"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-broken-open.title"
 msgstr "炸板"
 
 #: src/analysis/ashare-tools.ts
@@ -11961,11 +11898,6 @@ msgstr "足迹显示：Delta 分布"
 msgid "跌停"
 msgstr "跌停"
 
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-limit-down.title"
-msgstr "跌停"
-
 #: src/analysis/ashare-tools.ts
 msgid "跌停家数"
 msgstr "跌停家数"
@@ -11974,10 +11906,6 @@ msgstr "跌停家数"
 #: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "跌停池"
-
-#: src/analysis/ashare-tools.ts
-msgid "跌停池，按连续跌停从多到少，带封单额与行业"
-msgstr "跌停池，按连续跌停从多到少，带封单额与行业"
 
 #: src/analysis/ashare-tools.ts
 msgid "跌幅榜"
@@ -12801,10 +12729,6 @@ msgstr "连板梯队"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
-
-#: src/analysis/ashare-tools.ts
-msgid "连跌停"
-msgstr "连跌停"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
