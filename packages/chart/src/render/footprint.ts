@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { autoGroup, barFootprint, BUY_IMBALANCE, SELL_IMBALANCE, type BarFootprint } from '../model/footprint'
 import { formatVolume } from '../model/format'
-import type { Bar, FootprintColors, FootprintContent, FootprintMode } from '../model/types'
+import type { Bar, FootprintContent } from '../model/types'
 import type { MarkCell } from '../studies/types'
 import { drawCandles } from './candles'
 import { fontSize, px, withAlpha, type Ctx } from './canvas'
+import { FootprintGpuHost } from './footprint-gpu'
 import type { Frame } from './frame'
-import { paletteColor, type HeatStop } from '../model/heat-color'
+import { cellFill, type Layer } from './footprint-fill'
 
 // 足迹（图型 footprint）：每根柱画成一列按价位排的格子，照 ATAS 的 Footprint。
 // - 行：价位明细按「几个最小价位并一行」并好（model/footprint.ts），一行占 [最低价 − 半档, 最高价 + 半档]，跟 K 线的高低对得上。
@@ -19,9 +20,6 @@ import { paletteColor, type HeatStop } from '../model/heat-color'
 // - 柱间距不到 textWidth 只留色块，不到 candleWidth 整张图画蜡烛（ATAS 的 Auto Transform Candles to Clusters）；没有价位明细的柱画蜡烛。
 // - 画完的柱缓存成位图（FootprintCache，用户 2026-10-08 定的做法）：平移时直接贴，只有变了的柱（实时那根）、换了行高或缩放了价格轴才重画。
 
-const SHADES = 8
-const MIN_ALPHA = 0.12
-const MAX_ALPHA = 0.7
 /** 柱与柱之间留的缝（CSS 像素）。 */
 const GAP = 2
 /** 一行多高（CSS 像素）以上才写字。 */
@@ -50,8 +48,14 @@ type Entry = { key: string; image: OffscreenCanvas }
 export class FootprintCache {
   private kept = new Map<Bar, Entry>()
   private used = new Map<Bar, Entry>()
+  /** GPU 画法的宿主（图表包决策记录 0016）：只有引擎给了 wake 才有；单测与基准里没有，照旧 Canvas2D。 */
+  readonly gpu: FootprintGpuHost | null
   /** 上一帧的画法参数。跟这一帧不一样（正在缩放价格轴、自动缩放还在缓动）时没缓存上的柱现画、不存：存了下一帧也用不上。 */
   last = ''
+
+  constructor(wake?: () => void) {
+    this.gpu = wake ? new FootprintGpuHost(wake) : null
+  }
 
   take(bar: Bar, key: string): OffscreenCanvas | null {
     const entry = this.kept.get(bar)
@@ -75,6 +79,7 @@ export class FootprintCache {
     this.kept = new Map()
     this.used = new Map()
     this.last = ''
+    this.gpu?.reset()
   }
 
   get size() {
@@ -115,6 +120,9 @@ export function drawFootprint(
     text: options.content !== 'none' && spacing >= options.textWidth && rowPx >= TEXT_ROW,
     rowPx,
   }
+  // GPU 画法（图表包决策记录 0016）：画上了就只剩没有价位明细的柱要画成蜡烛；没画上（还没加载好、不可用、对数轴）走下面的 Canvas2D。
+  const plainOnGpu = linear ? cache?.gpu?.draw(ctx, frame, extent, geometry, cells, reference) : null
+  if (plainOnGpu) return drawPlain(ctx, frame, extent, plainOnGpu)
   const key = cache && linear ? signature(frame, geometry) : ''
   const stable = key !== '' && key === cache!.last
   if (cache) cache.last = key
@@ -167,7 +175,11 @@ export function drawFootprint(
       )
   }
   cache?.sweep()
-  // 没有价位明细的柱一段一段画成蜡烛。
+  drawPlain(ctx, frame, extent, plain)
+}
+
+/** 没有价位明细的柱一段一段画成蜡烛。 */
+function drawPlain(ctx: Ctx, frame: Frame, extent: { from: number; to: number; volume: number }, plain: number[]) {
   for (let start = 0; start < plain.length;) {
     let end = start
     while (end + 1 < plain.length && plain[end + 1] === plain[end] + 1) end++
@@ -200,26 +212,6 @@ function edges(footprint: BarFootprint, { group, tick }: Geometry): [number, num
   const { price } = footprint.rows
   return [price[price.length - 1] + (group - 0.5) * tick, price[0] - 0.5 * tick]
 }
-
-/** 一层足迹的画法：内容、显示方式、配色（第一层来自选项本身，叠加的第二层来自 additional）。 */
-export type Layer = { content: FootprintContent; mode: FootprintMode; colors: FootprintColors }
-
-/** 热力色板（Heatmap by Volume / Trades / Delta）：深蓝 → 青 → 黄 → 红，跟热力图的冷热一个方向。 */
-const HEAT: readonly HeatStop[] = [
-  [0, '#14305c'],
-  [0.35, '#1f7fa8'],
-  [0.6, '#3fb68b'],
-  [0.8, '#e0c14a'],
-  [1, '#e8503a'],
-]
-const HEAT_STEPS = 16
-const PROFILES = new Set<FootprintMode>([
-  'bidAskProfile',
-  'volumeProfile',
-  'tradesProfile',
-  'deltaProfile',
-  'posNegDelta',
-])
 
 /** 画一根柱：y 把价格换成画布上的 y（设备像素）。同色同深浅的格子一次填完。selected 是指标的价位格子。 */
 function paintBar(
@@ -302,58 +294,6 @@ function paintSelected(
       cell.side === 'bid' ? [left, half] : cell.side === 'ask' ? [left + half, width - half] : [left, width]
     ctx.fillStyle = cell.color
     ctx.fillRect(x, top, w, height)
-  }
-}
-
-/** 一层的格子颜色（Canvas2D 与 GPU 画法共用）：返回「第 row 行、side 那一边（all 整格 / buy / sell）」的颜色，null 不铺。 */
-export function cellFill(
-  colors: { up: string; down: string; text: string },
-  layer: Layer,
-  footprint: BarFootprint,
-): (row: number, side: 'all' | 'buy' | 'sell') => string | null {
-  const { rows, maxVolume, maxDelta, maxTrades, maxSide } = footprint
-  const profile = PROFILES.has(layer.mode)
-  const share = (value: number, max: number) => (max > 0 ? Math.min(1, Math.abs(value) / max) : 0)
-  // 深浅分 8 档（同色同深浅的一次填完）；长条类的底子更实一点，不然短的看不见。
-  const shade = (color: string, t: number) => {
-    const level = Math.min(SHADES - 1, Math.floor(t * SHADES))
-    const low = profile ? 0.35 : MIN_ALPHA
-    return withAlpha(color, low + ((MAX_ALPHA - low) * level) / (SHADES - 1))
-  }
-  const heat = (t: number) => {
-    const [r, g, b] = paletteColor(HEAT, Math.round(t * (HEAT_STEPS - 1)) / (HEAT_STEPS - 1))
-    return `rgba(${r},${g},${b},0.85)`
-  }
-  return (row, side) => {
-    const buy = rows.buy[row]
-    const sell = rows.sell[row]
-    const delta = buy - sell
-    const own = side === 'buy' ? buy : side === 'sell' ? sell : 0
-    const sided = side === 'buy' ? colors.up : colors.down
-    switch (layer.colors) {
-      case 'none':
-        return profile ? withAlpha(colors.text, 0.35) : null
-      case 'solid':
-        return withAlpha(colors.text, profile ? 0.4 : 0.14)
-      case 'delta':
-        return side === 'all'
-          ? shade(delta >= 0 ? colors.up : colors.down, share(delta, maxDelta))
-          : shade(sided, share(own, maxSide))
-      case 'volumeProportion':
-        return shade(colors.text, side === 'all' ? share(rows.volume[row], maxVolume) : share(own, maxSide))
-      case 'tradesProportion':
-        return shade(colors.text, share(rows.trades[row], maxTrades))
-      case 'bidAskProportion':
-        return side === 'all'
-          ? shade(buy >= sell ? colors.up : colors.down, share(Math.max(buy, sell), maxSide))
-          : shade(sided, share(own, maxSide))
-      case 'heatVolume':
-        return heat(side === 'all' ? share(rows.volume[row], maxVolume) : share(own, maxSide))
-      case 'heatTrades':
-        return heat(share(rows.trades[row], maxTrades))
-      case 'heatDelta':
-        return heat(share(delta, maxDelta))
-    }
   }
 }
 
