@@ -316,6 +316,22 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     ],
   ),
   // ---- 盘中盯盘：看盘工作台的三个模板，与盘中动态明细表、快速涨幅、人气榜、题材库与星图、大盘云图、资金流向、情绪恐贪 ----
+  // 「A 股盘面」（用户 2026-11-11 认可的看板，#782）：七格三层，一屏看全盘；下面的「综合看盘」是照复盘吧看盘工作台补齐的版本。
+  builtIn(
+    'cn-overview',
+    'live',
+    () => t`A 股盘面`,
+    () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
+    () => [
+      STRIP(),
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards'], 'main'),
+      tile('ladder', [13, 2, 17, 13], ['cn-limit-ladder'], 'main'),
+      tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
+      tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
+      tile('movers', [10, 15, 10, 9], ['cn-gainers', 'cn-losers']),
+      tile('active', [20, 15, 10, 9], ['cn-amount', 'cn-turnover']),
+    ],
+  ),
   builtIn(
     'cn-live',
     'live',
@@ -323,15 +339,14 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`,
     () => [
       STRIP(),
-      tile('sentiment', [0, 2, 7, 11], ['cn-sentiment']),
-      tile('breadth', [7, 2, 7, 11], ['cn-breadth']),
+      tile('breadth', [0, 2, 14, 11], ['cn-market-breadth']),
       tile('themes', [14, 2, 9, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'main'),
-      tile('ladder', [23, 2, 9, 11], ['cn-ladder'], 'main'),
+      tile('ladder', [23, 2, 9, 11], ['cn-limit-ladder'], 'main'),
       tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news']),
       tile('indices', [0, 13, 7, 11], ['cn-indices', 'cn-intraday']),
       tile('broken', [7, 13, 7, 11], ['cn-broken-open', 'cn-resealed']),
       tile('loss', [14, 13, 9, 11], ['cn-limit-down', 'cn-broken-drop']),
-      tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-changes']),
+      tile('speed', [23, 13, 9, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
     ],
   ),
   builtIn(
@@ -341,8 +356,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速`,
     () => [
       STRIP(),
-      tile('breadth', [0, 2, 10, 7], ['cn-breadth']),
-      tile('sentiment', [10, 2, 10, 7], ['cn-sentiment']),
+      tile('breadth', [0, 2, 20, 7], ['cn-market-breadth']),
       tile('flow', [20, 2, 20, 7], ['cn-fund-flow', 'cn-stock-flow']),
       tile('map', [0, 9, 10, 8], ['cn-sector-map', 'cn-concept-map']),
       tile(
@@ -352,8 +366,8 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
         'main',
       ),
       tile('attention', [20, 9, 10, 8], ['cn-popularity', 'cn-soaring', 'cn-themes']),
-      tile('news', [30, 9, 10, 15], ['cn-news', 'cn-changes']),
-      tile('ladder', [0, 17, 10, 7], ['cn-ladder'], 'main'),
+      tile('news', [30, 9, 10, 15], ['cn-news', 'cn-market-changes']),
+      tile('ladder', [0, 17, 10, 7], ['cn-limit-ladder'], 'main'),
       tile('rank', [10, 17, 10, 7], ['cn-board-rank']),
       tile('speed', [20, 17, 10, 7], ['cn-speed-up', 'cn-speed-down']),
     ],
@@ -365,8 +379,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`题材梯队与资金承接：涨跌分布、情绪、资金，题材按涨停家数排，涨停一只一行带原因`,
     () => [
       STRIP(),
-      tile('breadth', [0, 2, 13, 8], ['cn-breadth']),
-      tile('sentiment', [13, 2, 13, 8], ['cn-sentiment']),
+      tile('breadth', [0, 2, 26, 8], ['cn-market-breadth']),
       tile('flow', [26, 2, 14, 8], ['cn-fund-flow']),
       tile('themes', [0, 10, 16, 14], ['cn-themes'], 'main'),
       tile('feed', [16, 10, 24, 14], ['cn-limit-up-feed'], 'main'),
@@ -380,10 +393,9 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => [
       STRIP(),
       tile('indices', [0, 2, 10, 11], ['cn-indices']),
-      tile('sentiment', [10, 2, 10, 11], ['cn-sentiment']),
+      tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
       tile('pool', [20, 2, 20, 11], ['cn-limit-up-pool'], 'main'),
-      tile('breadth', [0, 13, 10, 11], ['cn-breadth']),
-      tile('rank', [10, 13, 10, 11], ['cn-board-rank']),
+      tile('rank', [0, 13, 20, 11], ['cn-board-rank']),
       tile('broken', [20, 13, 20, 11], ['cn-broken-open', 'cn-resealed']),
     ],
   ),
@@ -396,7 +408,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       tile('up', [0, 0, 10, 24], ['cn-speed-up'], 'main'),
       tile('down', [10, 0, 10, 24], ['cn-speed-down'], 'main'),
       tile('big', [20, 0, 10, 24], ['cn-big-orders']),
-      tile('all', [30, 0, 10, 24], ['cn-changes']),
+      tile('all', [30, 0, 10, 24], ['cn-market-changes']),
     ],
   ),
   builtIn(
@@ -432,7 +444,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       STRIP(),
       tile('map', [0, 2, 30, 22], ['cn-sector-map', 'cn-concept-map'], 'main'),
       tile('indices', [30, 2, 10, 11], ['cn-indices']),
-      tile('breadth', [30, 13, 10, 11], ['cn-breadth']),
+      tile('breadth', [30, 13, 10, 11], ['cn-market-breadth']),
     ],
   ),
   builtIn(
@@ -452,8 +464,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`恐贪指数、情绪、涨跌结构与情绪走势`,
     () => [
       tile('fear', [0, 0, 14, 12], ['cn-fear-greed'], 'main'),
-      tile('sentiment', [14, 0, 13, 12], ['cn-sentiment']),
-      tile('breadth', [27, 0, 13, 12], ['cn-breadth']),
+      tile('breadth', [14, 0, 26, 12], ['cn-market-breadth']),
       tile('history', [0, 12, 40, 12], ['cn-sentiment-history']),
     ],
   ),
@@ -467,9 +478,9 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => [
       STRIP(),
       tile('recap', [0, 2, 10, 11], ['cn-recap'], 'main'),
-      tile('sentiment', [10, 2, 10, 11], ['cn-sentiment', 'cn-breadth']),
+      tile('breadth', [10, 2, 10, 11], ['cn-market-breadth']),
       tile('themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'main'),
-      tile('ladder', [30, 2, 10, 11], ['cn-ladder']),
+      tile('ladder', [30, 2, 10, 11], ['cn-limit-ladder']),
       tile('pool', [0, 13, 10, 11], ['cn-limit-up-pool', 'cn-prev-limit-up']),
       tile('loss', [10, 13, 10, 11], ['cn-limit-down', 'cn-broken-drop']),
       tile('lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
@@ -483,7 +494,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
     () => [
       STRIP(),
-      tile('ladder', [0, 2, 12, 22], ['cn-ladder'], 'main'),
+      tile('ladder', [0, 2, 12, 22], ['cn-limit-ladder'], 'main'),
       tile('themes', [12, 2, 12, 11], ['cn-themes'], 'main'),
       tile('pool', [12, 13, 12, 11], ['cn-limit-up-pool', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
@@ -506,8 +517,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`情绪走势在上，今天的情绪、涨跌结构与昨日涨停今日在下`,
     () => [
       tile('history', [0, 0, 40, 12], ['cn-sentiment-history'], 'main'),
-      tile('sentiment', [0, 12, 14, 12], ['cn-sentiment']),
-      tile('breadth', [14, 12, 13, 12], ['cn-breadth']),
+      tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-prev-limit-up']),
     ],
   ),
@@ -543,7 +553,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
       STRIP(),
       tile('rank', [0, 2, 14, 22], ['cn-board-rank'], 'main'),
       tile('map', [14, 2, 26, 14], ['cn-sector-map', 'cn-concept-map'], 'main'),
-      tile('heat', [14, 16, 13, 8], ['cn-boards']),
+      tile('heat', [14, 16, 13, 8], ['cn-hot-boards']),
       tile('members', [27, 16, 13, 8], ['cn-board-members']),
     ],
   ),

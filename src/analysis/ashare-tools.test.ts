@@ -144,6 +144,21 @@ describe('A 股的内置工具', () => {
       'cn-losers',
       'cn-amount',
       'cn-turnover',
+      'cn-market-strip',
+      'cn-themes',
+      'cn-board-rank',
+      'cn-limit-up-feed',
+      'cn-broken-open',
+      'cn-resealed',
+      'cn-limit-down',
+      'cn-broken-drop',
+      'cn-speed-up',
+      'cn-speed-down',
+      'cn-limit-up-pool',
+      'cn-prev-limit-up',
+      'cn-sector-map',
+      'cn-concept-map',
+      'cn-big-orders',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)

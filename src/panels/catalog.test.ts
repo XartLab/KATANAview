@@ -52,11 +52,11 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 38 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 53 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 38])
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 53])
     // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(65)
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(80)
     expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(41)
   })
 
@@ -92,9 +92,11 @@ describe('新面板目录', () => {
     }
   })
 
-  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id', () => {
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id；还没接数据源的占位不列', () => {
     const tools = CATALOG_ITEMS.filter((item) => item.tool)
-    expect(tools.map((item) => item.tool)).toEqual(BUILT_IN_TOOLS.map((tool) => tool.id))
+    expect(tools.map((item) => item.tool)).toEqual(
+      BUILT_IN_TOOLS.filter((tool) => !tool.pending).map((tool) => tool.id),
+    )
     for (const item of tools) expect(item.kind).toBe('analysis')
   })
 

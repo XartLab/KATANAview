@@ -73,15 +73,15 @@ describe('applyBoardAction', () => {
   })
 
   it('加一格：放进第一处空位，不压着别的格子', () => {
-    const next = applyBoardAction(board(), { type: 'add', tool: 'cn-changes' })
+    const next = applyBoardAction(board(), { type: 'add', tool: 'cn-market-changes' })
     const added = next.tiles[2]
-    expect(added).toMatchObject({ x: 0, y: 6, w: 8, h: 6, tools: ['cn-changes'], active: 0 })
+    expect(added).toMatchObject({ x: 0, y: 6, w: 8, h: 6, tools: ['cn-market-changes'], active: 0 })
     expect(new Set(next.tiles.map((item) => item.id)).size).toBe(3)
   })
 
   it('现有的行里没有空位就排到最下面另起一行', () => {
     const full: Board = { tiles: [{ id: 'a', x: 0, y: 0, w: BOARD_COLS, h: 6, tools: ['cn-indices'], active: 0 }] }
-    const next = applyBoardAction(full, { type: 'add', tool: 'cn-changes' })
+    const next = applyBoardAction(full, { type: 'add', tool: 'cn-market-changes' })
     expect(next.tiles[1]).toMatchObject({ x: 0, y: 6 })
     expect(boardRows(next)).toBe(12)
   })

@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition } from './definition'
+import { CN_PENDING, pendingDefinition } from './cn-pending'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -603,6 +604,378 @@ const cnLosers = (): AnalysisDefinition => board(t`跌幅榜`, 'changePercent', 
 const cnByAmount = (): AnalysisDefinition => board(t`成交额榜`, 'amount', true)
 const cnByTurnover = (): AnalysisDefinition => board(t`换手榜`, 'turnoverRate', true)
 
+// 看板的状态条与盘中工作台的各格（#1801）
+// 市场状态条（#782）：数取今天的全市场表（cn.breadth、cn.sentiment 都只有当天的，见市场宽度），情绪档位词同市场宽度里的写法。
+const breadthRows = query('cn.breadth')
+const sentimentRows = {
+  call: 'transform',
+  args: { input: sentimentOf(DATE), steps: [{ calculate: levelText(), as: 'levelText' }] },
+}
+/** 一行里取一只指数：按品种编号筛（不靠行号，数据源给的顺序变了也不会张冠李戴）。 */
+const indexRow = (symbol: string) => ({
+  call: 'transform',
+  args: { input: query('cn.indices'), steps: [{ filter: `datum.symbol === '${symbol}'` }] },
+})
+/** 状态条上的一项：上面一行小字的名字，下面一行大号的数。 */
+const metric = (id: string, label: string, parts: unknown[]) => [
+  { id, component: 'Column', gap: 'tight', children: [`${id}Label`, `${id}Value`] },
+  { id: `${id}Label`, component: 'Text', variant: 'note', text: label },
+  { id: `${id}Value`, component: 'Headline', parts },
+]
+const indexMetric = (id: string, label: string, symbol: string) =>
+  metric(id, label, [
+    { value: field(indexRow(symbol), 'last'), format: 'price' },
+    ' ',
+    { value: field(indexRow(symbol), 'changePercent'), format: 'percent', tone: 'auto' },
+  ])
+const count = (table: unknown, column: string, tone?: 'up' | 'down' | 'accent') => ({
+  value: field(table, column),
+  format: 'number',
+  digits: 0,
+  signed: false,
+  ...(tone ? { tone } : {}),
+})
+
+/**
+ * 市场状态条（#782，用户 2026-11-11「先重做总览层级」）：一排大号的数，一眼看出今天的盘面：三大指数、涨平跌家数、
+ * 涨停炸板跌停、封板率、最高连板、两市成交额、情绪。放在看板最上面一整行；别的格子是它的展开。
+ * 取什么照复盘吧看盘工作台顶上那一排概况（84x.cn，2026-11-11 读自页面）；它那里数据没到时也显示 0 与「结构均衡」，
+ * 我们取不到就写取不到的原因，不写 0、不下结论。
+ */
+const cnMarketStrip = (): AnalysisDefinition => ({
+  title: t`市场状态`,
+  components: [
+    {
+      id: 'root',
+      component: 'Row',
+      gap: 'normal',
+      children: ['sh', 'sz', 'cyb', 'breadth', 'pools', 'seal', 'streak', 'amount', 'mood'],
+    },
+    ...indexMetric('sh', t`上证指数`, '000001.XSHG'),
+    ...indexMetric('sz', t`深证成指`, '399001.XSHE'),
+    ...indexMetric('cyb', t`创业板指`, '399006.XSHE'),
+    ...metric('breadth', t`涨 · 平 · 跌`, [
+      count(breadthRows, 'rising', 'up'),
+      ' / ',
+      count(breadthRows, 'unchanged'),
+      ' / ',
+      count(breadthRows, 'falling', 'down'),
+    ]),
+    ...metric('pools', t`涨停 · 炸板 · 跌停`, [
+      count(sentimentRows, 'limitUp', 'up'),
+      ' / ',
+      count(sentimentRows, 'broken', 'accent'),
+      ' / ',
+      count(sentimentRows, 'limitDown', 'down'),
+    ]),
+    ...metric('seal', t`封板率`, [{ value: field(sentimentRows, 'sealRate'), format: 'percent', signed: false }]),
+    ...metric('streak', t`最高连板`, [count(sentimentRows, 'maxStreak')]),
+    ...metric('amount', t`两市成交额`, [{ value: field(breadthRows, 'amount'), format: 'compact', signed: false }]),
+    ...metric('mood', t`情绪`, [
+      count(sentimentRows, 'emotionScore', 'accent'),
+      ' ',
+      { value: field(sentimentRows, 'levelText'), format: 'text' },
+    ]),
+  ],
+})
+
+/**
+ * 异动类型的英文编号 → 显示的字。叫法照东方财富「盘口异动」页上的名字（stock-sdk 2.4.6 的 StockChangeType 注释，ISC，2026-10-26 读），
+ * 编号的全集与顺序在市场包 wire/cn/changes.ts 的 CN_CHANGE_TYPES。
+ */
+const changeTypeLabels = (): Record<string, string> => ({
+  rocket_launch: t`火箭发射`,
+  quick_rebound: t`快速反弹`,
+  large_buy: t`大笔买入`,
+  limit_up_seal: t`封涨停板`,
+  limit_down_open: t`打开跌停板`,
+  big_buy_order: t`有大买盘`,
+  auction_up: t`竞价上涨`,
+  high_open_5d: t`高开 5 日线`,
+  gap_up: t`向上缺口`,
+  high_60d: t`60 日新高`,
+  surge_60d: t`60 日大幅上涨`,
+  accelerate_down: t`加速下跌`,
+  high_dive: t`高台跳水`,
+  large_sell: t`大笔卖出`,
+  limit_down_seal: t`封跌停板`,
+  limit_up_open: t`打开涨停板`,
+  big_sell_order: t`有大卖盘`,
+  auction_down: t`竞价下跌`,
+  low_open_5d: t`低开 5 日线`,
+  gap_down: t`向下缺口`,
+  low_60d: t`60 日新低`,
+  drop_60d: t`60 日大幅下跌`,
+})
+
+const changesFeed = (title: string, types?: string[]): AnalysisDefinition => ({
+  title,
+  components: [
+    {
+      id: 'root',
+      component: 'Feed',
+      rows: query('cn.changes', types ? { types } : undefined),
+      timeField: 'time',
+      nameField: 'name',
+      typeField: 'type',
+      map: changeTypeLabels(),
+      valueField: 'changePercent',
+      format: 'percent',
+      link: 'symbol',
+      limit: 80,
+    },
+  ],
+})
+
+/**
+ * 短时异动（复盘吧看盘工作台「短时异动」的涨速 / 跌速，84x.cn/t/live-desk，2026-11-12 读）。它按 5 分钟涨跌幅排；我们没有逐只的分钟快照，
+ * 先用东方财富盘口异动里口径最接近的两类：涨速 = 火箭发射 + 快速反弹，跌速 = 加速下跌 + 高台跳水。
+ */
+const cnSpeedUp = (): AnalysisDefinition => changesFeed(t`涨速`, ['rocket_launch', 'quick_rebound'])
+const cnSpeedDown = (): AnalysisDefinition => changesFeed(t`跌速`, ['accelerate_down', 'high_dive'])
+
+// ---- 盘中工作台（#1801）：照复盘吧看盘工作台补齐的几格。模块与字段照它（84x.cn/t/live-desk，2026-11-12 读），画法用已有组件。----
+
+const limitUp = query('cn.limitUp', DATE)
+const broken = query('cn.broken', DATE)
+
+/** 最新涨停：涨停原因的时间流，新的在上面；一行时间、名字、几天几板、涨幅，第二行是涨停原因。 */
+const cnLimitUpFeed = (): AnalysisDefinition => ({
+  title: t`最新涨停`,
+  components: [
+    {
+      id: 'root',
+      component: 'Feed',
+      rows: query('cn.limitUpReasons', DATE),
+      timeField: 'firstSealedAt',
+      nameField: 'name',
+      typeField: 'streakLabel',
+      valueField: 'changePercent',
+      detailField: 'reasons',
+      format: 'percent',
+      keyField: 'symbol',
+      link: 'symbol',
+      limit: 120,
+    },
+  ],
+})
+
+/** 炸板：摸过涨停、此刻没封住的票，最近开板的在上面。 */
+const cnBrokenOpen = (): AnalysisDefinition => ({
+  title: t`炸板`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: broken,
+      sortBy: 'firstSealedAt',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+        { key: 'industry', label: t`行业`, format: 'text' },
+      ],
+      empty: t`此刻没有炸板`,
+    },
+  ],
+})
+
+/** 回封：开过板、又封回涨停的票（涨停池里开板次数大于 0 的），最近封住的在上面。 */
+const cnResealed = (): AnalysisDefinition => ({
+  title: t`回封`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: { call: 'transform', args: { input: limitUp, steps: [{ filter: 'datum.breaks > 0' }] } },
+      sortBy: 'lastSealedAt',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'streak', label: t`连板`, format: 'number', digits: 0, signed: false },
+        { key: 'lastSealedAt', label: t`回封`, format: 'clock' },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
+      ],
+      empty: t`此刻没有开板后回封的`,
+    },
+  ],
+})
+
+/** 跌停：跌停池，按连续跌停从多到少。 */
+const cnLimitDown = (): AnalysisDefinition => ({
+  title: t`跌停`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.limitDown', DATE),
+      sortBy: 'streak',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'streak', label: t`连跌停`, format: 'number', digits: 0, signed: false },
+        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
+        { key: 'industry', label: t`行业`, format: 'text' },
+      ],
+      empty: t`此刻没有跌停`,
+    },
+  ],
+})
+
+/** 炸板回落：炸板的票按此刻涨跌幅从低到高，回落最深的在上面（亏钱效应）。 */
+const cnBrokenDrop = (): AnalysisDefinition => ({
+  title: t`炸板回落`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: broken,
+      sortBy: 'changePercent',
+      descending: false,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+      ],
+      empty: t`此刻没有炸板`,
+    },
+  ],
+})
+
+/** 题材热点：当天涨停按题材归并（同花顺涨停原因按「+」拆开），涨停多的在上面；点一行联动到龙头。 */
+const cnThemes = (): AnalysisDefinition => ({
+  title: t`题材热点`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'leaderSymbol',
+      rows: query('cn.themes', DATE),
+      columns: [
+        { key: 'theme', label: t`题材`, format: 'text' },
+        { key: 'count', label: t`涨停`, format: 'number', digits: 0, signed: false },
+        { key: 'maxStreak', label: t`最高板`, format: 'number', digits: 0, signed: false },
+        { key: 'leader', label: t`龙头`, format: 'text' },
+      ],
+      empty: t`这天还没有涨停`,
+    },
+  ],
+})
+
+/** 板块排行：行业与概念切换，按涨跌幅排，带领涨股（复盘吧「板块排行」看龙头）。点一行，同组的面板换到这个板块。 */
+const cnBoardRank = (): AnalysisDefinition => ({
+  title: t`板块排行`,
+  dataModel: { params: { type: 'industry' } },
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['type', 'list'] },
+    {
+      id: 'type',
+      component: 'Select',
+      label: t`板块`,
+      value: { path: '/params/type' },
+      options: [
+        { value: 'industry', label: t`行业` },
+        { value: 'concept', label: t`概念` },
+      ],
+    },
+    {
+      id: 'list',
+      component: 'Table',
+      link: 'name',
+      linkAs: 'sector',
+      rows: query('cn.boards', { type: { path: '/params/type' } }),
+      limit: 80,
+      columns: [
+        { key: 'name', label: t`板块`, format: 'text' },
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
+        { key: 'leader', label: t`领涨股`, format: 'text' },
+        { key: 'leaderChangePercent', label: t`领涨涨幅`, format: 'percent' },
+      ],
+    },
+  ],
+})
+
+// ---- 复盘吧其余模板里、现有数据集能出的块（#1801）：模块照 84x.cn「更多」里的页面（2026-11-12 读），画法用已有组件。----
+
+/** 涨停池：当天封住的涨停，按首封从早到晚（复盘吧「涨停时间榜」「涨停个股实时监控」）。 */
+const cnLimitUpPool = (): AnalysisDefinition => ({
+  title: t`涨停池`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: limitUp,
+      sortBy: 'firstSealedAt',
+      descending: false,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'streak', label: t`连板`, format: 'number', digits: 0, signed: false },
+        { key: 'firstSealedAt', label: t`首封`, format: 'clock' },
+        { key: 'breaks', label: t`开板`, format: 'number', digits: 0, signed: false },
+        { key: 'sealAmount', label: t`封单额`, format: 'compact', signed: false },
+        { key: 'turnoverRate', label: t`换手`, format: 'percent', signed: false },
+        { key: 'industry', label: t`行业`, format: 'text' },
+      ],
+      empty: t`这天还没有涨停`,
+    },
+  ],
+})
+
+/** 昨日涨停今日表现：昨天涨停的票今天涨跌，跌得最多的在上面（复盘吧「昨涨停今表现」）。 */
+const cnPrevLimitUp = (): AnalysisDefinition => ({
+  title: t`昨日涨停今日`,
+  components: [
+    {
+      id: 'root',
+      component: 'Table',
+      link: 'symbol',
+      rows: query('cn.prevLimitUp', DATE),
+      sortBy: 'changePercent',
+      descending: true,
+      columns: [
+        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'prevStreak', label: t`昨日连板`, format: 'number', digits: 0, signed: false },
+        { key: 'changePercent', label: t`今日涨跌`, format: 'percent', item: 'centerBar' },
+        { key: 'amplitude', label: t`振幅`, format: 'percent', signed: false },
+      ],
+      empty: t`昨天没有涨停`,
+    },
+  ],
+})
+
+/** 板块云图：行业或概念板块按市值铺开、按涨跌着色（复盘吧「大盘云图」「题材星图」）。 */
+const boardMap = (title: string, type: 'industry' | 'concept'): AnalysisDefinition => ({
+  title,
+  components: [
+    {
+      id: 'root',
+      component: 'Treemap',
+      rows: query('cn.boards', { type }),
+      nameField: 'name',
+      sizes: [
+        { label: t`市值`, field: 'marketCap' },
+        { label: t`换手`, field: 'turnoverRate' },
+      ],
+      colors: [{ label: t`涨跌幅`, field: 'changePercent' }],
+    },
+  ],
+})
+const cnSectorMap = (): AnalysisDefinition => boardMap(t`行业云图`, 'industry')
+const cnConceptMap = (): AnalysisDefinition => boardMap(t`概念云图`, 'concept')
+
+/** 大单异动：盘口异动里的成交量类（大笔买入卖出、有大买盘大卖盘），新的在上面。 */
+const cnBigOrders = (): AnalysisDefinition =>
+  changesFeed(t`大单异动`, ['large_buy', 'big_buy_order', 'large_sell', 'big_sell_order'])
 
 // 接上数据源的复盘吧模块（#1801）：资金流向、个股资金、人气榜、飙升榜、分时、大盘直播。
 
@@ -782,7 +1155,13 @@ const cnNews = (): AnalysisDefinition => ({
 })
 
 /** 定义里的字随界面语言变：按语言各缓存一份，同一语言里拿到的是同一个对象（同 tools.ts 的 perLocale）。 */
-function tool(id: string, name: () => string, description: () => string, build: () => AnalysisDefinition): BuiltInTool {
+function tool(
+  id: string,
+  name: () => string,
+  description: () => string,
+  build: () => AnalysisDefinition,
+  extra: { pending?: true } = {},
+): BuiltInTool {
   let cached: { locale: string; value: AnalysisDefinition } | null = null
   return {
     id,
@@ -796,6 +1175,7 @@ function tool(id: string, name: () => string, description: () => string, build: 
       if (cached?.locale !== i18n.locale) cached = { locale: i18n.locale, value: build() }
       return cached.value
     },
+    ...extra,
   }
 }
 
@@ -909,4 +1289,108 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`全市场按换手率从高到低的前 50 只，点一行联动`,
     cnByTurnover,
   ),
+  tool(
+    'cn-market-strip',
+    () => t`市场状态`,
+    () => t`一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪`,
+    cnMarketStrip,
+  ),
+  tool(
+    'cn-themes',
+    () => t`题材热点`,
+    () => t`当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头`,
+    cnThemes,
+  ),
+  tool(
+    'cn-board-rank',
+    () => t`板块排行`,
+    () => t`行业与概念板块按涨跌幅排，带领涨股与它的涨幅，点一行联动到这个板块`,
+    cnBoardRank,
+  ),
+  tool(
+    'cn-limit-up-feed',
+    () => t`最新涨停`,
+    () => t`涨停一只一行，新的在上面：首封时刻、几天几板、涨幅，第二行是涨停原因`,
+    cnLimitUpFeed,
+  ),
+  tool(
+    'cn-broken-open',
+    () => t`炸板`,
+    () => t`摸过涨停、此刻没封住的票，最近开板的在上面`,
+    cnBrokenOpen,
+  ),
+  tool(
+    'cn-resealed',
+    () => t`回封`,
+    () => t`开过板又封回涨停的票，最近封住的在上面`,
+    cnResealed,
+  ),
+  tool(
+    'cn-limit-down',
+    () => t`跌停`,
+    () => t`跌停池，按连续跌停从多到少，带封单额与行业`,
+    cnLimitDown,
+  ),
+  tool(
+    'cn-broken-drop',
+    () => t`炸板回落`,
+    () => t`炸板的票按此刻涨跌幅从低到高，看亏钱效应`,
+    cnBrokenDrop,
+  ),
+  tool(
+    'cn-speed-up',
+    () => t`涨速`,
+    () => t`盘口异动里的火箭发射与快速反弹，新的在上面`,
+    cnSpeedUp,
+  ),
+  tool(
+    'cn-speed-down',
+    () => t`跌速`,
+    () => t`盘口异动里的加速下跌与高台跳水，新的在上面`,
+    cnSpeedDown,
+  ),
+  tool(
+    'cn-limit-up-pool',
+    () => t`涨停池`,
+    () => t`当天封住的涨停按首封从早到晚，带连板、开板、封单额、换手与行业，点一行联动`,
+    cnLimitUpPool,
+  ),
+  tool(
+    'cn-prev-limit-up',
+    () => t`昨日涨停今日`,
+    () => t`昨天涨停的票今天的涨跌与振幅，点一行联动`,
+    cnPrevLimitUp,
+  ),
+  tool(
+    'cn-sector-map',
+    () => t`行业云图`,
+    () => t`行业板块按市值铺开、按涨跌着色，一眼看哪片红哪片绿`,
+    cnSectorMap,
+  ),
+  tool(
+    'cn-concept-map',
+    () => t`概念云图`,
+    () => t`概念板块按市值铺开、按涨跌着色`,
+    cnConceptMap,
+  ),
+  tool(
+    'cn-big-orders',
+    () => t`大单异动`,
+    () => t`盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上面`,
+    cnBigOrders,
+  ),
 ]
+
+/**
+ * 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里占位、照实写缺什么，不进组件库与工具下拉（pending）。
+ * 名字与说明按当前语言取，定义按语言各造一份。
+ */
+export const ashareWaitingTools: readonly BuiltInTool[] = CN_PENDING.map((module) =>
+  tool(
+    module.id,
+    () => i18n._(module.name),
+    () => i18n._(module.need),
+    () => pendingDefinition(module),
+    { pending: true },
+  ),
+)

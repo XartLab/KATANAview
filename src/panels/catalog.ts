@@ -492,6 +492,142 @@ export const CATALOG: readonly CatalogEntry[] = [
             message: 'KATANA 内置分析工具 · 全市场换手率前 50（照 tick-stock-panel 的看板）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-strip.title', message: '市场状态' }),
+        'cn-market-strip',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-strip.reference',
+            message:
+              'KATANA 内置分析工具 · 一排大号的数：指数、涨平跌、涨停炸板跌停、封板率、成交额、情绪（照复盘吧看盘工作台顶上的概况）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-themes.title', message: '题材热点' }),
+        'cn-themes',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-themes.reference',
+            message: 'KATANA 内置分析工具 · 涨停按题材归并计数，带最高板与龙头（照复盘吧看盘工作台）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-board-rank.title', message: '板块排行' }),
+        'cn-board-rank',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-board-rank.reference',
+            message: 'KATANA 内置分析工具 · 板块按涨跌幅排，带领涨股（照复盘吧看盘工作台）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-up-feed.title', message: '最新涨停' }),
+        'cn-limit-up-feed',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-up-feed.reference',
+            message: 'KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨停原因（照复盘吧看盘工作台）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-broken-open.title', message: '炸板' }),
+        'cn-broken-open',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-broken-open.reference',
+            message: 'KATANA 内置分析工具 · 炸板池，最近开板的在上面（照复盘吧看盘工作台）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-resealed.title', message: '回封' }),
+        'cn-resealed',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-resealed.reference',
+            message: 'KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看盘工作台）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-down.title', message: '跌停' }),
+        'cn-limit-down',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-down.reference',
+            message: 'KATANA 内置分析工具 · 跌停池（照复盘吧看盘工作台的亏钱效应）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-broken-drop.title', message: '炸板回落' }),
+        'cn-broken-drop',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-broken-drop.reference',
+            message: 'KATANA 内置分析工具 · 炸板后回落最深的（照复盘吧看盘工作台的亏钱效应）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-speed-up.title', message: '涨速' }),
+        'cn-speed-up',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-speed-up.reference',
+            message: 'KATANA 内置分析工具 · 盘中拉升的异动（照复盘吧看盘工作台的短时异动）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-speed-down.title', message: '跌速' }),
+        'cn-speed-down',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-speed-down.reference',
+            message: 'KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-limit-up-pool.title', message: '涨停池' }),
+        'cn-limit-up-pool',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-limit-up-pool.reference',
+            message: 'KATANA 内置分析工具 · 涨停按首封排，带连板与封单额（照复盘吧涨停时间榜）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-prev-limit-up.title', message: '昨日涨停今日' }),
+        'cn-prev-limit-up',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-prev-limit-up.reference',
+            message: 'KATANA 内置分析工具 · 昨日涨停今天的表现（照复盘吧盘后复盘）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-sector-map.title', message: '行业云图' }),
+        'cn-sector-map',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-sector-map.reference',
+            message: 'KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘云图）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-concept-map.title', message: '概念云图' }),
+        'cn-concept-map',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-concept-map.reference',
+            message: 'KATANA 内置分析工具 · 概念板块的云图（照复盘吧题材星图）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-big-orders.title', message: '大单异动' }),
+        'cn-big-orders',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-big-orders.reference',
+            message: 'KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）',
+          }),
+      ),
     ],
   ),
   group(
