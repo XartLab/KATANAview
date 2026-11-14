@@ -65,16 +65,26 @@ export class FootprintGpuHost {
     this.window = null
   }
 
+  /** 图表拆掉时：释放 WebGL 上下文。之后还没回来的 import() 不再建渲染器。 */
+  dispose() {
+    this.state = 'failed'
+    this.gpu?.dispose()
+    this.gpu = null
+    this.reset()
+  }
+
   private load() {
     this.state = 'loading'
     import('../gpu/footprint-layer').then(
       ({ FootprintGpu }) => {
+        if (this.state === 'failed') return
         const fail = () => {
           this.state = 'failed'
           this.wake()
         }
         try {
           this.gpu = new FootprintGpu(() => {
+            if (this.state === 'failed') return
             this.state = 'ready'
             this.stats.backend = this.gpu?.backend ?? ''
             globalThis.katanaFootprintGpu = this.stats

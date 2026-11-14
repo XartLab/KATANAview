@@ -74,6 +74,11 @@ export class FootprintCache {
     this.used = new Map()
   }
 
+  /** 图表拆掉时：释放 GPU 层。 */
+  dispose() {
+    this.gpu?.dispose()
+  }
+
   /** 全部丢掉（网页字体载完时：用后备字体画的位图不能再贴）。 */
   clear() {
     this.kept = new Map()

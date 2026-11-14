@@ -1063,6 +1063,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       paneButtons.dispose()
       window.clearInterval(ticker)
       if (frameRequest) cancelAnimationFrame(frameRequest)
+      footprints.dispose()
       surface.dispose()
     },
   }
