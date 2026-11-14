@@ -3400,6 +3400,46 @@ for (const theme of THEMES) {
         await expect(chart.locator(mark).first()).toBeVisible()
       })
 
+    test('表格视图行多时虚拟滚动：2400 行的表 DOM 里只有几十行，滚到底看得到最后一行；行少时（48 行）照旧全画', async ({
+      page,
+    }) => {
+      await open(page, theme, 'symbol-galaxy')
+      const many = page.locator('[data-gallery-galaxy="canvas"]')
+      await many.locator('[data-action="table"]').click()
+      const table = many.locator('[data-slot="galaxy-table"]')
+      await expect(table).toBeVisible()
+      await expect(table).toHaveAttribute('data-virtual', 'true')
+      await expect(table).toHaveAttribute('data-rows', '2400')
+      const inDom = () => table.locator('tbody tr:not([aria-hidden])').count()
+      await expect.poll(inDom).toBeGreaterThan(5)
+      await expect.poll(inDom).toBeLessThan(100)
+      // 滚到底：最后一行（示例 2400）出现在可见区里，而且 DOM 里的行数仍然很少。
+      await table.evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+      })
+      const last = table.locator('tbody tr', { hasText: '示例 2400' })
+      await expect(last).toBeVisible()
+      await expect
+        .poll(async () => {
+          const box = (await last.boundingBox())!
+          const view = (await table.boundingBox())!
+          return box.y + box.height <= view.y + view.height + 1 && box.y >= view.y
+        })
+        .toBe(true)
+      await expect.poll(inDom).toBeLessThan(100)
+      // 滚回顶：第一行回来。
+      await table.evaluate((el) => {
+        el.scrollTop = 0
+      })
+      await expect(table.locator('tbody tr', { hasText: '示例 0001' })).toBeVisible()
+      // 48 行的小图不虚拟：全画。
+      const small = page.locator('[data-gallery-galaxy="svg"]')
+      await small.locator('[data-action="table"]').click()
+      const smallTable = small.locator('[data-slot="galaxy-table"]')
+      await expect(smallTable).not.toHaveAttribute('data-virtual', 'true')
+      await expect(smallTable.locator('tbody tr')).toHaveCount(48)
+    })
+
     test('因子分层：线色是 seq 序数色阶（最低层最暗、最高层最亮）、多空差是点阵面、不出现涨跌色；悬停一层其余变 40%、点击锁定；扫读出 LCD 提示；结论行灯加词；表格视图', async ({
       page,
     }) => {
