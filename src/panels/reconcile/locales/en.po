@@ -134,10 +134,6 @@ msgid "时间窗"
 msgstr "Period"
 
 #: src/panels/reconcile/StructureChart.tsx
-msgid "暂无"
-msgstr ""
-
-#: src/panels/reconcile/StructureChart.tsx
 msgid "有差异，金额算不出"
 msgstr ""
 
@@ -170,6 +166,10 @@ msgstr "Unmatched"
 #: src/panels/reconcile/StructureChart.tsx
 msgid "没对上，点开看对账列表"
 msgstr "Unmatched. Open the reconciliation list"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没有现价"
+msgstr "No live price"
 
 #: src/panels/reconcile/ReconcileList.tsx
 msgid "没有这一笔"

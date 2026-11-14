@@ -13,6 +13,13 @@
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
+.kc-rc-meta {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: var(--text-tag-tracking);
+  text-transform: uppercase;
+}
 .kc-rc-status {
   margin: 0;
   padding: 6px 12px;
@@ -45,14 +52,17 @@
 }
 .kc-rc-col {
   display: flex;
-  flex: 1 1 0;
+  flex: 3 1 0;
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
   text-align: center;
 }
+.kc-rc-col.is-slot {
+  flex: 1 1 0;
+}
 .kc-rc-no {
-  color: var(--ink-300);
+  color: var(--signal-orange);
   font: var(--text-caption) var(--font-sans);
   letter-spacing: 0.08em;
 }
@@ -87,13 +97,14 @@
 }
 .kc-rc-empty {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed var(--line-200);
+  right: 0;
+  bottom: 4px;
+  left: 0;
   color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
+  font: var(--text-tag) var(--font-dot);
+  line-height: 1.3;
+  letter-spacing: var(--text-tag-tracking);
+  overflow-wrap: anywhere;
 }
 .kc-rc-name {
   padding-top: 4px;

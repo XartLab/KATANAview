@@ -112,6 +112,13 @@ test('有差异：状态行写差额与笔数，「没对上」是斜纹柱，�
   expect(box!.height).toBeGreaterThan(4)
   // 斜纹：背景是重复的斜线渐变，不是纯色
   await expect(hatch).toHaveCSS('background-image', /repeating-linear-gradient/)
+  await expect(panel.locator('.kc-rc-meta')).toHaveText('RECONCILE · OKX 模拟盘 · 今日 · UTC')
+  // 有数的柱占主体：到手那一根比没数的占位槽（资金费）宽得多，占位槽里只有说明、没有柱子
+  const dataBar = await panel.locator('[data-column="take-home"] .kc-rc-bar').boundingBox()
+  const slot = await panel.locator('[data-column="funding"]').boundingBox()
+  expect(dataBar!.width).toBeGreaterThan(slot!.width)
+  await expect(panel.locator('[data-column="funding"] .kc-rc-bar')).toHaveCount(0)
+  await expect(panel.locator('[data-column="floating"]')).toContainText('没有现价')
   // 资金费、账户实际两层没实装，写明，不画假数
   await expect(panel.locator('[data-column="funding"]')).toContainText('未实装')
   await expect(panel.locator('[data-column="actual"]')).toContainText('未实装')

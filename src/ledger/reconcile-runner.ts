@@ -23,15 +23,18 @@ export const RECONCILE_ADAPTER = 'reconcile'
 export const RECONCILE_ENDPOINT = 'okx:fills'
 
 /**
- * 对账窗口长度：OKX 成交历史接口只给最近 3 天（来自记忆，待核对：docs 里「/trade/fills」的说明）。
- * 窗口取这么长，更早的成交交易所不给，没法对。
+ * 对账窗口长度：3 天。依据：OKX 官方文档里 GET /api/v5/trade/fills 的小节标题是「Get transaction details (last 3 days)」
+ * （锚点 order-book-trading-trade-get-transaction-details-last-3-days，经 nautilus-okx 客户端源码里的链接读到，2026-11-14）；
+ * 官方页面本身这次没能打开，保留期的原话、以及 /api/v5/trade/fills-history 的保留期待核对。服务只调 /trade/fills（packages/service 的 loadFills），
+ * 而且最多翻 5 页 × 100 笔、遇到整页都已知就停，所以窗口里交易所给的成交可能不全；账户通道的成交满 500 笔（FILLS_KEEP）时，
+ * coveredFrom 取最早一笔的时间，不把更早的算进去。这是服务的限制，不是 OKX 的。
  */
 export const RECONCILE_WINDOW_MS = 3 * 24 * 3600_000
 const HOUR = 3600_000
 
 /**
  * 快照到手后等多久再比：服务把成交推给前端的账户通道与台账镜像是两条独立的推送，前者先到时台账可能还差几笔。
- * 2 秒是经验值，待定（还没有测量），所以同一个快照只比一次、结果没变的不重复写。
+ * 2 秒是经验值，待定（测量票 #1960），所以同一个快照只比一次、结果没变的不重复写。
  */
 export const SETTLE_MS = 2000
 
@@ -42,7 +45,7 @@ const decimalOf = (value: number): string =>
 /**
  * 交易所的成交换成台账的单位：现货数量是基础币；正向永续的数量是张，乘合约乘数（品种目录给的）；
  * 反向合约、目录里没有的品种换算不了，返回 null（调用方记「没法对」，不猜）。
- * 已知缺口：OKX 的品种目录现在不给合约乘数（给了也过不了数据检查的 Databento 往返，乘数是整数），所以永续现在都算「没法对」，要本机服务把基础币数量带在成交上才能对。
+ * 已知缺口：OKX 的品种目录现在不给合约乘数（给了也过不了数据检查的 Databento 往返，乘数是整数），所以永续现在都算「没法对」，要本机服务把基础币数量带在成交上才能对（#1961）。
  */
 export function toExchangeFill(fill: AccountFill, instrument: Instrument | undefined): ExchangeFill | null {
   if (!fill.ref || !instrument) return null

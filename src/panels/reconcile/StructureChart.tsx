@@ -38,14 +38,18 @@ export function StructureChart({
     }
     if (column.note === 'not-implemented') return t`未实装`
     if (column.note === 'no-arrival') return t`无下单时刻价格`
-    return t`暂无`
+    return t`没有现价`
   }
   const columns = layoutColumns(bars, state)
   const money = (value: string) => formatMoneyAmount(value, currency)
   return (
     <ol className="kc-rc-chart" aria-label={t`盈亏结构`}>
       {columns.map((column, index) => (
-        <li key={column.id} className={`kc-rc-col is-${column.id}`} data-column={column.id}>
+        <li
+          key={column.id}
+          className={`kc-rc-col is-${column.id}${column.box ? '' : ' is-slot'}`}
+          data-column={column.id}
+        >
           <span className="kc-rc-no" aria-hidden="true">
             {String(index + 1).padStart(2, '0')}
           </span>
