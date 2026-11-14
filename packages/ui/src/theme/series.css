@@ -1,0 +1,827 @@
+/* SPDX-License-Identifier: MIT */
+/* 时间序列与盈亏的件（#1917）：BrushChart、WaterfallChart、BulletMeter、CalendarHeatmap、HorizonChart、SmallMultiples、SeriesExplorer。
+   颜色只用 token（涨跌用 --pnl-up / --pnl-down，跟涨跌配色走）；数字一律等宽；图都画在 viewBox 里、文字与十字线是叠在上面的 HTML。 */
+
+/* —— BrushChart —— */
+.k-brush {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-brush-main,
+.k-brush-strip {
+  position: relative;
+  touch-action: pan-y;
+}
+.k-brush-main {
+  outline-offset: 2px;
+}
+.k-brush-main:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.k-brush-main > svg,
+.k-brush-strip > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.k-plot-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.k-brush-line,
+.k-brush-strip-line {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.k-brush-strip-line {
+  stroke-width: 1.5;
+}
+.k-brush-area,
+.k-brush-strip-area {
+  fill: var(--series-1);
+  fill-opacity: 0.12;
+  stroke: none;
+}
+.k-plot-ytick {
+  position: absolute;
+  left: 0;
+  transform: translateY(-100%);
+  color: var(--chart-axis);
+  font: var(--text-caption) var(--font-mono);
+  pointer-events: none;
+}
+.k-plot-cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--chart-crosshair);
+  pointer-events: none;
+}
+.k-plot-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--series-1);
+  box-shadow: 0 0 0 2px var(--bg-100);
+  pointer-events: none;
+}
+.k-plot-xaxis {
+  position: relative;
+  height: 14px;
+  color: var(--chart-axis);
+}
+.k-plot-xaxis > span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.k-plot-xaxis > span[data-align='start'] {
+  transform: none;
+}
+.k-plot-xaxis > span[data-align='end'] {
+  transform: translateX(-100%);
+}
+.k-plot-readout {
+  min-height: 16px;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.k-brush-strip {
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-inner, 6px);
+  background: var(--bg-000);
+  overflow: hidden;
+  cursor: pointer;
+}
+.k-brush-dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--bg-000);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.k-brush-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-block: 1px solid var(--ink-300);
+  background: color-mix(in srgb, var(--ink-100) 8%, transparent);
+  cursor: grab;
+  outline: none;
+}
+.k-brush-strip[data-dragging='move'] .k-brush-window {
+  cursor: grabbing;
+}
+.k-brush-window:focus-visible,
+.k-brush-handle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.k-brush-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 命中区 12px 宽，看得见的是中间 2px 的线（触屏上细线抓不到）。 */
+  width: 12px;
+  margin-left: -6px;
+  cursor: ew-resize;
+  outline: none;
+}
+.k-brush-handle::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ink-200);
+}
+
+/* —— WaterfallChart —— */
+.k-wf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-wf-plot {
+  position: relative;
+  /* 纵轴刻度字放在绘图区左侧的留白里（右对齐、贴着绘图区），不压到柱子上。 */
+  margin-left: var(--k-wf-gutter, 56px);
+  touch-action: pan-y;
+}
+.k-wf-plot:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.k-wf-plot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.k-wf-zero {
+  stroke: var(--line-200);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.k-wf-link {
+  stroke: var(--ink-400);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.k-wf-bar {
+  fill: var(--ink-300);
+  transition: fill-opacity var(--dur-snappy) var(--ease-snappy);
+}
+.k-wf-bar[data-direction='up'] {
+  fill: var(--pnl-up);
+}
+.k-wf-bar[data-direction='down'] {
+  fill: var(--pnl-down);
+}
+.k-wf-bar[data-gap='true'] {
+  stroke: var(--ink-100);
+  stroke-width: 1;
+  stroke-dasharray: 4 2;
+  vector-effect: non-scaling-stroke;
+}
+.k-wf-plot:has([data-active='true']) .k-wf-bar:not([data-active='true']) {
+  fill-opacity: 0.45;
+}
+.k-wf-value {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding-bottom: 2px;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.k-wf-value[data-direction='up'] {
+  color: var(--pnl-up);
+}
+.k-wf-value[data-direction='down'] {
+  color: var(--pnl-down);
+}
+.k-wf-ytick {
+  right: 100%;
+  left: auto;
+  padding-right: 8px;
+  transform: translateY(-50%);
+}
+.k-wf-labels {
+  display: flex;
+  margin-left: var(--k-wf-gutter, 56px);
+}
+.k-wf-labels > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--chart-axis);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* —— BulletMeter —— */
+.k-bullet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-bullet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.k-bullet-label {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.k-bullet-value {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.k-bullet-state {
+  margin-left: 6px;
+  font-style: normal;
+  font-family: var(--font-sans);
+}
+.k-bullet[data-state='warn'] .k-bullet-state {
+  color: var(--signal-amber);
+}
+.k-bullet[data-state='breach'] .k-bullet-state {
+  color: var(--signal-red);
+}
+.k-bullet-track {
+  position: relative;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--bg-300);
+  overflow: hidden;
+}
+.k-bullet-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.k-bullet-zone.is-ok {
+  background: var(--bg-300);
+}
+.k-bullet-zone.is-warn {
+  background: color-mix(in srgb, var(--signal-amber) 24%, var(--bg-300));
+}
+.k-bullet-zone.is-breach {
+  background: color-mix(in srgb, var(--signal-red) 28%, var(--bg-300));
+}
+.k-bullet-fill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 1px;
+  background: var(--ink-100);
+  transition: width var(--dur-snappy) var(--ease-snappy);
+}
+.k-bullet[data-state='warn'] .k-bullet-fill {
+  background: var(--signal-amber);
+}
+.k-bullet[data-state='breach'] .k-bullet-fill {
+  background: var(--signal-red);
+}
+.k-bullet-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink-300);
+}
+.k-bullet-tick.is-hard {
+  background: var(--signal-red);
+}
+.k-bullet-tick.is-soft {
+  background: var(--signal-amber);
+}
+.k-bullet-ticks {
+  position: relative;
+  height: 14px;
+  color: var(--ink-300);
+}
+.k-bullet-ticks > span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.k-bullet-ticks > span[data-align='end'] {
+  transform: translateX(-100%);
+}
+
+/* —— CalendarHeatmap —— */
+.k-heat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.k-heat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  outline-offset: 2px;
+}
+.k-heat-svg:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.k-heat-text {
+  fill: var(--chart-axis);
+  font: var(--text-caption-size) var(--font-sans);
+}
+/* 涨跌两套发散色：第 k 档（1 到 4）是涨跌色占 k / 4 掺进底色；0 档是持平，none 是这天没数据（只画一圈淡边）。 */
+.k-heat-cell {
+  fill: var(--bg-400);
+  stroke: transparent;
+  stroke-width: 1.5;
+  transition: fill var(--dur-snappy) var(--ease-snappy);
+}
+.k-heat-cell[data-level='none'] {
+  fill: transparent;
+  stroke: var(--line-100);
+  stroke-width: 1;
+}
+.k-heat-cell[data-level='1'] {
+  fill: color-mix(in srgb, var(--pnl-up) 25%, var(--bg-300));
+}
+.k-heat-cell[data-level='2'] {
+  fill: color-mix(in srgb, var(--pnl-up) 50%, var(--bg-300));
+}
+.k-heat-cell[data-level='3'] {
+  fill: color-mix(in srgb, var(--pnl-up) 75%, var(--bg-300));
+}
+.k-heat-cell[data-level='4'] {
+  fill: var(--pnl-up);
+}
+.k-heat-cell[data-level='-1'] {
+  fill: color-mix(in srgb, var(--pnl-down) 25%, var(--bg-300));
+}
+.k-heat-cell[data-level='-2'] {
+  fill: color-mix(in srgb, var(--pnl-down) 50%, var(--bg-300));
+}
+.k-heat-cell[data-level='-3'] {
+  fill: color-mix(in srgb, var(--pnl-down) 75%, var(--bg-300));
+}
+.k-heat-cell[data-level='-4'] {
+  fill: var(--pnl-down);
+}
+.k-heat-cell[data-active='true'] {
+  stroke: var(--ink-100);
+}
+.k-heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-300);
+}
+.k-heat-legend > span {
+  margin-inline: 4px;
+}
+.k-heat-legend > i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--bg-400);
+}
+.k-heat-legend > i[data-level='1'] {
+  background: color-mix(in srgb, var(--pnl-up) 25%, var(--bg-300));
+}
+.k-heat-legend > i[data-level='2'] {
+  background: color-mix(in srgb, var(--pnl-up) 50%, var(--bg-300));
+}
+.k-heat-legend > i[data-level='3'] {
+  background: color-mix(in srgb, var(--pnl-up) 75%, var(--bg-300));
+}
+.k-heat-legend > i[data-level='4'] {
+  background: var(--pnl-up);
+}
+.k-heat-legend > i[data-level='-1'] {
+  background: color-mix(in srgb, var(--pnl-down) 25%, var(--bg-300));
+}
+.k-heat-legend > i[data-level='-2'] {
+  background: color-mix(in srgb, var(--pnl-down) 50%, var(--bg-300));
+}
+.k-heat-legend > i[data-level='-3'] {
+  background: color-mix(in srgb, var(--pnl-down) 75%, var(--bg-300));
+}
+.k-heat-legend > i[data-level='-4'] {
+  background: var(--pnl-down);
+}
+
+/* —— HorizonChart —— */
+.k-hz {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-hz-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline-offset: 2px;
+}
+.k-hz-rows:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.k-hz-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+}
+.k-hz-label {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-hz-plot {
+  position: relative;
+  border-radius: 2px;
+  background: var(--bg-000);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.k-hz-plot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.k-hz-band[data-sign='up'] {
+  fill: var(--pnl-up);
+}
+.k-hz-band[data-sign='down'] {
+  fill: var(--pnl-down);
+}
+.k-hz-value {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+  text-align: right;
+}
+.k-hz-value[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.k-hz-value[data-tone='down'] {
+  color: var(--pnl-down);
+}
+
+/* —— SmallMultiples —— */
+.k-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-sm-grid {
+  display: grid;
+  gap: 8px;
+  outline-offset: 2px;
+}
+.k-sm-grid:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.k-sm-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line-100);
+  border-radius: 4px;
+  background: var(--bg-200);
+}
+.k-sm-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.k-sm-head {
+  cursor: pointer;
+}
+button.k-sm-head:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.k-sm-label {
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-sm-value {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.k-sm-value[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.k-sm-value[data-tone='down'] {
+  color: var(--pnl-down);
+}
+.k-sm-plot {
+  position: relative;
+  touch-action: pan-y;
+}
+.k-sm-plot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.k-sm-line {
+  fill: none;
+  stroke: var(--ink-200);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.k-sm-cell[data-tone='up'] .k-sm-line {
+  stroke: var(--pnl-up);
+}
+.k-sm-cell[data-tone='down'] .k-sm-line {
+  stroke: var(--pnl-down);
+}
+.k-sm-cell[data-tone='up'] .k-sm-dot {
+  background: var(--pnl-up);
+}
+.k-sm-cell[data-tone='down'] .k-sm-dot {
+  background: var(--pnl-down);
+}
+.k-sm-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+}
+
+/* —— SeriesExplorer —— */
+.k-sx {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.k-sx-empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--ink-300);
+  text-align: center;
+}
+.k-sx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.k-sx-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.k-sx-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.k-sx-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-100);
+  border-radius: 4px;
+  background: var(--bg-200);
+}
+.k-sx-kpi-label {
+  color: var(--ink-300);
+}
+.k-sx-kpi-value {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-mono);
+}
+.k-sx-kpi-change {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+}
+.k-sx-kpi-change[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.k-sx-kpi-change[data-tone='down'] {
+  color: var(--pnl-down);
+}
+.k-sx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.k-sx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.k-sx-chip > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.k-sx-chip[aria-pressed='false'] {
+  color: var(--ink-400);
+  text-decoration: line-through;
+}
+.k-sx-chip[aria-pressed='false'] > i {
+  opacity: 0.35;
+}
+.k-sx-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.k-sx-chart {
+  position: relative;
+  touch-action: pan-y;
+}
+.k-sx-chart:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.k-sx-chart > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.k-sx-bar-rect {
+  transition: fill-opacity var(--dur-snappy) var(--ease-snappy);
+}
+.k-sx-chart:has([data-active='true']) .k-sx-bar-rect:not([data-active='true']) {
+  fill-opacity: 0.5;
+}
+.k-sx-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.k-sx-ghost {
+  fill: none;
+  stroke: var(--ink-300);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.k-sx-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 4px;
+  background: var(--glass-bg);
+  color: var(--ink-200);
+  pointer-events: none;
+}
+.k-sx-tip[data-side='right'] {
+  margin-left: 10px;
+}
+.k-sx-tip[data-side='left'] {
+  transform: translateX(-100%);
+  margin-left: -10px;
+}
+.k-sx-tip > strong {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.k-sx-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.k-sx-tip-row > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.k-sx-tip-row > b {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.k-sx-table {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line-100);
+  border-radius: 4px;
+}
+.k-sx-table:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.k-sx-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.k-sx-table th,
+.k-sx-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line-100);
+  font: var(--text-data) var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+.k-sx-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-200);
+  color: var(--ink-300);
+  font-family: var(--font-sans);
+}
+.k-sx-table th:first-child {
+  text-align: left;
+}
+.k-sx-table tbody th {
+  color: var(--ink-200);
+  font-weight: 400;
+}
+.k-sx-table td[data-tone='up'] {
+  color: var(--pnl-up);
+}
+.k-sx-table td[data-tone='down'] {
+  color: var(--pnl-down);
+}
+.k-sx-table tr[data-active='true'] > * {
+  background: var(--bg-400);
+}

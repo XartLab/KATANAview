@@ -14,10 +14,10 @@
 | --- | --- | --- | --- | --- | --- |
 | 基础件 | 3 | 1 | 0 | 4 | 3 / 4 |
 | 自有件 | 4 | 0 | 0 | 4 | 4 / 4 |
-| 量化 | 2 | 0 | 5 | 7 | 2 / 7 |
+| 量化 | 3 | 0 | 4 | 7 | 3 / 7 |
 | 积木 | 2 | 2 | 1 | 5 | 2 / 5 |
-| 面板 | 19 | 13 | 53 | 85 | 19 / 85 |
-| 合计 | | | | 105 | 30 / 105 |
+| 面板 | 19 | 16 | 50 | 85 | 19 / 85 |
+| 合计 | | | | 105 | 31 / 105 |
 
 ## 每张卡
 
@@ -32,7 +32,7 @@
 | BondCalc | 固收 | 面板 | — | 没做 | 固收，还没有对应面板 |
 | BreakWorkbench | 对账 | 面板 | — | 没做 | 对账，还没有对应面板 |
 | BrinsonAttribution | 资产管理 | 面板 | — | 没做 | 资产管理，还没有对应面板 |
-| Calendar | 发现 | 面板 | `src/panels/journal/TradingCalendar.tsx` | 部分 | 交易日历有，发散热力底色与换手模式没有 |
+| Calendar | 发现 | 面板 | `src/panels/journal/TradingCalendar.tsx`、`CalendarHeatmap` | 部分 | 交易日历有；发散热力底色在组件库有了（CalendarHeatmap，一年的日盈亏），还没接进交易日历，换手模式没有 |
 | CashLedger | 资产管理 | 面板 | — | 没做 | 资产管理，还没有对应面板 |
 | ChartTrader | 交易 | 面板 | `src/panels/chart/ChartTradeBar.tsx`、`src/panels/chart/TradeOverlay.tsx` | 部分 | 图上看单与下单有，拖动改价与止盈止损线没有 |
 | ClusterSearch | 订单流 | 面板 | — | 没做 | 足迹扫描器，还没有对应面板 |
@@ -53,7 +53,7 @@
 | DotMatrix | 点阵 | 自有件 | `DotMatrix` | 已做 |  |
 | DrawingToolbar | 图表 | 面板 | `src/panels/chart/SelectedToolbar.tsx`、`src/panels/chart/FavoritesToolbar.tsx` | 已做 |  |
 | Entitlements | 运行中心 | 面板 | — | 没做 | 许可与权限，还没有对应面板 |
-| EquityCurve | 图表 | 量化 | `src/panels/kit/EquityCurve.tsx` | 已做 | 应用里有，还没抽进 quant 层 |
+| EquityCurve | 图表 | 量化 | `src/panels/kit/EquityCurve.tsx`、`BrushChart` | 已做 | 应用里有，还没抽进 quant 层；BrushChart（概览刷选条加主图）是它以后的底座，接线另开票 |
 | EventStudy | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | EventTimeline | 发现 | 面板 | — | 没做 | 发现，还没有对应面板 |
 | ExitStrategy | 交易 | 面板 | `src/panels/order-ticket` | 部分 | 下单面板里有止盈止损，自动退出两种模式没有 |
@@ -70,12 +70,12 @@
 | Heatmap | 图表 | 量化 | `src/panels/heatmap` | 已做 | 应用里有，还没抽进 quant 层 |
 | HypothesisLedger | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | IndicatorPanel | 图表 | 面板 | `src/panels/chart/IndicatorDialog.tsx` | 已做 |  |
-| IntradayPnL | 盈亏 | 面板 | — | 没做 | 盈亏，还没有对应面板 |
+| IntradayPnL | 盈亏 | 面板 | `SeriesExplorer`、`HorizonChart` | 部分 | 盈亏探索（区间、KPI、堆叠柱加线、明细）与多品种日内窄带在组件库有了；面板与数据接线还没有 |
 | LCDReadout | 工作台 | 自有件 | `Lcd` | 已做 |  |
 | LiveDivergence | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | LossLimits | 盈亏 | 面板 | `src/panels/loss-limits` | 已做 |  |
 | MBOTrackers | 订单流 | 面板 | — | 没做 | 逐单订单簿，还没有对应面板 |
-| Meter | 工作台 | 量化 | — | 没做 | 限额板用的横向仪表，还没有对应组件 |
+| Meter | 工作台 | 量化 | `BulletMeter` | 已做 | 子弹图：已用条、正常 / 接近 / 越限三段底、软限与硬限刻度；限额板的应用接线另开票 |
 | ModelCard | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | NewsFeed | 发现 | 面板 | `src/panels/alice-reports` | 部分 | 有报告流，公告、RSS、数据源事件的统一时间流没有 |
 | Notes | 工具 | 面板 | — | 没做 | Markdown 笔记，还没有对应面板 |
@@ -88,8 +88,8 @@
 | PanelFrame | 工作台 | 积木 | `src/workspace/PaneFrame.tsx`、`EmptyState`、`Toolbar`、计划：`PanelFrame` | 部分 | #1869 做了空态 EmptyState 与工具条 Toolbar；面板壳本身还在应用里 |
 | ParamScatter | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
 | PerformanceReport | 资产管理 | 面板 | — | 没做 | 资产管理，还没有对应面板 |
-| PnLAttribution | 组合 | 面板 | — | 没做 | 组合，还没有对应面板 |
-| PnLLedger | 盈亏 | 面板 | — | 没做 | 盈亏，还没有对应面板 |
+| PnLAttribution | 组合 | 面板 | `WaterfallChart` | 部分 | 盈亏桥（期初到期末的瀑布）组件库有了；归因的分组与面板接线还没有 |
+| PnLLedger | 盈亏 | 面板 | `SeriesExplorer` | 部分 | 按期明细表与堆叠柱在 SeriesExplorer 里有了；台账数据接线与面板还没有 |
 | PositionBook | 组合 | 面板 | `src/panels/positions` | 已做 |  |
 | PositionHistory | 盈亏 | 面板 | — | 没做 | 盈亏，还没有对应面板 |
 | Preferences | 工作台 | 面板 | `src/shell/AppSettingsDialog.tsx` | 已做 |  |

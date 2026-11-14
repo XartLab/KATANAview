@@ -26,6 +26,17 @@ import {
   WebSearchDemo,
 } from './pages/rare2'
 import {
+  BrushChartDemo,
+  BulletMeterDemo,
+  SparkTileDemo,
+  CalendarHeatmapDemo,
+  HorizonChartDemo,
+  SeriesExplorerDemo,
+  SmallMultiplesDemo,
+  UseScrubberDemo,
+  WaterfallChartDemo,
+} from './pages/series'
+import {
   GaugeBarDemo,
   PriceTagDemo,
   QuoteCardDemo,
@@ -112,6 +123,15 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'web-search': WebSearchDemo,
   'task-list': TaskListDemo,
   'duration-picker': DurationPickerDemo,
+  'use-scrubber': UseScrubberDemo,
+  'brush-chart': BrushChartDemo,
+  'waterfall-chart': WaterfallChartDemo,
+  'bullet-meter': BulletMeterDemo,
+  'spark-tile': SparkTileDemo,
+  'calendar-heatmap': CalendarHeatmapDemo,
+  'horizon-chart': HorizonChartDemo,
+  'small-multiples': SmallMultiplesDemo,
+  'series-explorer': SeriesExplorerDemo,
   sparkline: SparklineDemo,
   'gauge-bar': GaugeBarDemo,
   treemap: TreemapDemo,

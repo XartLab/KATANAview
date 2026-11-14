@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Time-series and P&L charts in the component library.** The component library (used by the docs site, not yet wired into panels) gains a P&L explorer (range buttons, KPI cards with change versus the previous period, stacked bars with a line, a brush strip and a detail table), a brush strip linked to a main chart, a waterfall for the equity bridge, a limit meter with soft and hard limits, a daily-P&L calendar heatmap, a horizon chart for many symbols, a small-multiples grid with one shared crosshair, and a shared scrubber that reads one point by pointer or by arrow keys.'
+time: 2026-11-14T09:48:20.721124514+08:00

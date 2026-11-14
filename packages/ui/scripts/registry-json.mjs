@@ -25,6 +25,15 @@ const INTERNAL = {
   focus: '各控件共用的焦点环类名。',
   motion: '三条弹簧参数（snappy、gentle、settle），给 motion/react 用。',
   spring: '把三条弹簧的停止阈值收到 0.001，给 scale、opacity、pathLength 这类 0 到 1 的量用。',
+  'series-geometry':
+    '序列图共用的几何（纯函数）：好看的刻度、比例尺、折线与面积路径，BrushChart、WaterfallChart、HorizonChart、SmallMultiples、SeriesExplorer 都用。',
+  'brush-model': 'BrushChart 的窗口几何（纯函数）：夹取、平移、缩放、居中。',
+  'waterfall-model': 'WaterfallChart 的累加（纯函数）：增减柱接着累计、总计柱重置累计并给出对不上的差额。',
+  'chart-kit':
+    '图表共用底座：配色分配（series / seq / div）、点阵纹理、LCD tooltip、末点、轴与网格、图右上三件（表格视图、导出、全屏）。',
+  'bullet-model': 'BulletMeter 的几何与状态（纯函数）：位置、达到软限与硬限的判定。',
+  'calendar-model': 'CalendarHeatmap 的格子排布、档位与键盘（纯函数）：日历日按 UTC 算，一周一列。',
+  'horizon-model': 'HorizonChart 的分带（纯函数）：把带正负的一列数折成几条叠起来的窄带。',
   'hover-intent': '悬停意图：停一会儿才开、离开等一会儿再收、键盘聚焦立即开的钩子。',
   'code-highlight': 'CodeBlock 用的小型词法切分：注释、字符串、数字、关键字、函数、标点（纯函数，不加依赖）。',
   'matrix-orb-model': 'MatrixOrb 的纯数学：某状态下圆盘上一点在某一时刻的亮度。',
@@ -85,6 +94,13 @@ function collectItems() {
   }
   byFile('src/patterns', 'registry:component')
   if (existsSync(join(pkgDir, 'src/quant'))) {
+    add(
+      'chart-kit',
+      'registry:component',
+      listDir('src/quant/chart-kit')
+        .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+        .map((f) => `src/quant/chart-kit/${f}`),
+    )
     byFile('src/quant', 'registry:component', (f) => isCode(f) && f !== 'index.ts')
     // 格式化函数：src/quant/format/*.ts 合成一项，件依赖它。
     const format = listDir('src/quant/format').filter((f) => f.endsWith('.ts') && !/\.test\./.test(f))
@@ -112,6 +128,11 @@ function collectItems() {
       'symbol-galaxy',
       'registry:component',
       codeIn('src/blocks/symbol-galaxy').map((f) => `src/blocks/symbol-galaxy/${f}`),
+    )
+    add(
+      'series-explorer',
+      'registry:component',
+      codeIn('src/blocks/series-explorer').map((f) => `src/blocks/series-explorer/${f}`),
     )
     byFile('src/blocks', 'registry:component', (f) => isCode(f) && f !== 'index.ts')
   }

@@ -43,6 +43,11 @@
           "target": "~/src/katana/ui/theme/badge.css"
         },
         {
+          "path": "src/theme/chart-kit.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/chart-kit.css"
+        },
+        {
           "path": "src/theme/data-grid.css",
           "type": "registry:file",
           "target": "~/src/katana/ui/theme/data-grid.css"
@@ -111,6 +116,11 @@
           "path": "src/theme/rolling-text.css",
           "type": "registry:file",
           "target": "~/src/katana/ui/theme/rolling-text.css"
+        },
+        {
+          "path": "src/theme/series.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/series.css"
         }
       ]
     },
@@ -226,6 +236,19 @@
           "path": "src/lib/spring.ts",
           "type": "registry:lib",
           "target": "~/src/katana/ui/lib/spring.ts"
+        }
+      ]
+    },
+    {
+      "name": "use-scrubber",
+      "type": "registry:lib",
+      "title": "Use Scrubber",
+      "description": "序列图共用的扫读钩子：指针在图上移动或键盘走，选中一格。←→ 一格，Shift+←→ 三格，Home / End 到头尾，Esc 清掉。可受控，几张图共用一个选中格。功能参照 Arc 的 Revenue explorer。",
+      "files": [
+        {
+          "path": "src/lib/use-scrubber.ts",
+          "type": "registry:lib",
+          "target": "~/src/katana/ui/lib/use-scrubber.ts"
         }
       ]
     },
@@ -1593,6 +1616,143 @@
       ]
     },
     {
+      "name": "chart-kit",
+      "type": "registry:component",
+      "title": "Chart Kit",
+      "description": "图表共用底座：配色分配（series / seq / div）、点阵纹理、LCD tooltip、末点、轴与网格、图右上三件（表格视图、导出、全屏）。",
+      "dependencies": [
+        "lucide-react@1.67.0"
+      ],
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/series-geometry"
+      ],
+      "files": [
+        {
+          "path": "src/quant/chart-kit/chart-actions.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/chart-actions.tsx"
+        },
+        {
+          "path": "src/quant/chart-kit/dot-fill.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/dot-fill.tsx"
+        },
+        {
+          "path": "src/quant/chart-kit/end-marker.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/end-marker.tsx"
+        },
+        {
+          "path": "src/quant/chart-kit/lcd-tooltip.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/lcd-tooltip.tsx"
+        },
+        {
+          "path": "src/quant/chart-kit/plot-axes.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/plot-axes.tsx"
+        },
+        {
+          "path": "src/quant/chart-kit/series-colors.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/series-colors.ts"
+        }
+      ]
+    },
+    {
+      "name": "brush-chart",
+      "type": "registry:component",
+      "title": "Brush Chart",
+      "description": "一条整段序列的概览条，上面套一个可拖的窗口，主图只画窗口里的那一段：拖中间平移、拖两端缩放、点窗口外的地方把窗口移过去。主图上指针或 ←→ 扫读。可作 EquityCurve 的底座。功能参照 Arc 的 Brush chart。",
+      "registryDependencies": [
+        "@katana/brush-model",
+        "@katana/cn",
+        "@katana/series-geometry",
+        "@katana/use-scrubber"
+      ],
+      "files": [
+        {
+          "path": "src/quant/brush-chart.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/brush-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "brush-model",
+      "type": "registry:component",
+      "title": "Brush Model",
+      "description": "BrushChart 的窗口几何（纯函数）：夹取、平移、缩放、居中。",
+      "files": [
+        {
+          "path": "src/quant/brush-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/brush-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "bullet-meter",
+      "type": "registry:component",
+      "title": "Bullet Meter",
+      "description": "限额板用的横向仪表：一根条是已用，底上三段是正常、接近、越限，两根刻度是软限与硬限，右上角写已用与状态词。对设计稿的 Meter 卡。功能参照 Arc 的 Budget variance。",
+      "registryDependencies": [
+        "@katana/bullet-model",
+        "@katana/cn"
+      ],
+      "files": [
+        {
+          "path": "src/quant/bullet-meter.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/bullet-meter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "bullet-model",
+      "type": "registry:component",
+      "title": "Bullet Model",
+      "description": "BulletMeter 的几何与状态（纯函数）：位置、达到软限与硬限的判定。",
+      "files": [
+        {
+          "path": "src/quant/bullet-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/bullet-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "calendar-heatmap",
+      "type": "registry:component",
+      "title": "Calendar Heatmap",
+      "description": "一年的每日盈亏：一周一列、一天一格，涨跌两套发散色（跟涨跌配色走），深浅按 |值| 占最大 |值| 的比例分四档。补设计稿 Calendar 卡缺的发散热力底色。功能参照 Arc 的 Activity heatmap。",
+      "registryDependencies": [
+        "@katana/calendar-model",
+        "@katana/cn"
+      ],
+      "files": [
+        {
+          "path": "src/quant/calendar-heatmap.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/calendar-heatmap.tsx"
+        }
+      ]
+    },
+    {
+      "name": "calendar-model",
+      "type": "registry:component",
+      "title": "Calendar Model",
+      "description": "CalendarHeatmap 的格子排布、档位与键盘（纯函数）：日历日按 UTC 算，一周一列。",
+      "files": [
+        {
+          "path": "src/quant/calendar-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/calendar-model.ts"
+        }
+      ]
+    },
+    {
       "name": "change-text",
       "type": "registry:component",
       "title": "Change Text",
@@ -1635,6 +1795,38 @@
           "path": "src/quant/connected-scatter.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/quant/connected-scatter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "horizon-chart",
+      "type": "registry:component",
+      "title": "Horizon Chart",
+      "description": "十几个品种的日内收益叠成窄带，一屏看完：每行把正负值折成几条叠起来的带，颜色越深值越大，涨跌色跟涨跌配色走。所有行共用一个扫读位置。功能参照 Arc 的 Horizon chart。",
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/horizon-model",
+        "@katana/series-geometry",
+        "@katana/use-scrubber"
+      ],
+      "files": [
+        {
+          "path": "src/quant/horizon-chart.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/horizon-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "horizon-model",
+      "type": "registry:component",
+      "title": "Horizon Model",
+      "description": "HorizonChart 的分带（纯函数）：把带正负的一列数折成几条叠起来的窄带。",
+      "files": [
+        {
+          "path": "src/quant/horizon-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/horizon-model.ts"
         }
       ]
     },
@@ -1705,6 +1897,19 @@
       ]
     },
     {
+      "name": "series-geometry",
+      "type": "registry:component",
+      "title": "Series Geometry",
+      "description": "序列图共用的几何（纯函数）：好看的刻度、比例尺、折线与面积路径，BrushChart、WaterfallChart、HorizonChart、SmallMultiples、SeriesExplorer 都用。",
+      "files": [
+        {
+          "path": "src/quant/series-geometry.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/series-geometry.ts"
+        }
+      ]
+    },
+    {
       "name": "slope-chart",
       "type": "registry:component",
       "title": "Slope Chart",
@@ -1734,6 +1939,26 @@
       ]
     },
     {
+      "name": "spark-tile",
+      "type": "registry:component",
+      "title": "Spark Tile",
+      "description": "KPI 行的瓦片：点阵标签、LCD 数值、24px 迷你折线（末点橙）、一行变化说明；有阈值画琥珀虚线，接近阈值边框转暗橙并脉冲一次。对设计稿的 SparkTile 卡。",
+      "registryDependencies": [
+        "@katana/chart-kit",
+        "@katana/cn",
+        "@katana/rolling-text",
+        "@katana/series-geometry",
+        "@katana/use-scrubber"
+      ],
+      "files": [
+        {
+          "path": "src/quant/spark-tile.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/spark-tile.tsx"
+        }
+      ]
+    },
+    {
       "name": "tone-text",
       "type": "registry:component",
       "title": "Tone Text",
@@ -1747,6 +1972,38 @@
           "path": "src/quant/tone-text.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/quant/tone-text.tsx"
+        }
+      ]
+    },
+    {
+      "name": "waterfall-chart",
+      "type": "registry:component",
+      "title": "Waterfall Chart",
+      "description": "期初权益到期末权益的桥：起点一根总计柱，中间每一步是一根浮动的增减柱（涨跌色跟涨跌配色走），末尾一根总计柱，相邻柱之间连水平线。指针或 ←→ 扫读。功能参照 Arc 的 MRR waterfall。",
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/series-geometry",
+        "@katana/use-scrubber",
+        "@katana/waterfall-model"
+      ],
+      "files": [
+        {
+          "path": "src/quant/waterfall-chart.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/waterfall-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "waterfall-model",
+      "type": "registry:component",
+      "title": "Waterfall Model",
+      "description": "WaterfallChart 的累加（纯函数）：增减柱接着累计、总计柱重置累计并给出对不上的差额。",
+      "files": [
+        {
+          "path": "src/quant/waterfall-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/waterfall-model.ts"
         }
       ]
     },
@@ -1869,6 +2126,34 @@
       ]
     },
     {
+      "name": "series-explorer",
+      "type": "registry:component",
+      "title": "Series Explorer",
+      "description": "盈亏探索积木：区间按钮（3M / 6M / 12M / 全部）、KPI 卡（值加相对上一期的变化，数字滚动）、序列开关、「对比上一期」开关、堆叠柱加净盈亏线、下面的刷选条、明细表。功能参照 Arc 的 Revenue explorer。",
+      "registryDependencies": [
+        "@katana/brush-chart",
+        "@katana/brush-model",
+        "@katana/cn",
+        "@katana/rolling-text",
+        "@katana/series-geometry",
+        "@katana/switch",
+        "@katana/toggle-group",
+        "@katana/use-scrubber"
+      ],
+      "files": [
+        {
+          "path": "src/blocks/series-explorer/series-explorer-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/blocks/series-explorer/series-explorer-model.ts"
+        },
+        {
+          "path": "src/blocks/series-explorer/series-explorer.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/blocks/series-explorer/series-explorer.tsx"
+        }
+      ]
+    },
+    {
       "name": "empty-state",
       "type": "registry:component",
       "title": "Empty State",
@@ -1897,6 +2182,25 @@
           "path": "src/blocks/estimate-badge.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/blocks/estimate-badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "small-multiples",
+      "type": "registry:component",
+      "title": "Small Multiples",
+      "description": "自选、组合里多个品种并排各一张小折线，同一个十字线：指针在任一张上移动，所有张的竖线与读数一起走；每张标题写名字与那一格的值。功能参照 Arc 的 Small multiples。",
+      "registryDependencies": [
+        "@katana/cn",
+        "@katana/quote-tone",
+        "@katana/series-geometry",
+        "@katana/use-scrubber"
+      ],
+      "files": [
+        {
+          "path": "src/blocks/small-multiples.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/blocks/small-multiples.tsx"
         }
       ]
     }

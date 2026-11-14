@@ -1940,6 +1940,519 @@ export const PAGES: readonly DocPage[] = [
     keys: [],
   },
   {
+    id: 'use-scrubber',
+    group: 'quant',
+    cardHeight: 200,
+    title: 'useScrubber 序列扫读',
+    summary:
+      '序列图共用的扫读钩子：指针在图上移动或键盘走，选中一格。←→ 一格，Shift+←→ 三格，Home / End 到头尾，Esc 清掉。可受控，几张图共用一个选中格。功能参照 Arc 的 Revenue explorer。',
+    exports: ['useScrubber'],
+    props: [
+      {
+        part: 'useScrubber(options)',
+        note: '返回 { index, set, pointer, keys, props }：props 是 pointer 与 keys 的合并，整个摊在图的容器上；几张图共用时把 pointer 摊在每张上、keys 摊在外层。',
+        rows: [
+          { name: 'count', type: 'number', desc: '一共几格。格数变少时越界的选中格当作没选中。' },
+          {
+            name: 'mode',
+            type: "'point' | 'band'",
+            default: "'point'",
+            desc: 'point：格是点（折线），指针落到最近的点；band：格是带（柱），落在哪条带里。',
+          },
+          { name: 'index', type: 'number | null', desc: '受控的选中格；不给就钩子自己管。' },
+          { name: 'onIndexChange', type: '(index: number | null) => void', desc: '选中格变了（含清掉，null）。' },
+        ],
+      },
+    ],
+    states: [
+      '没选中：index 为 null，图上不画十字线。',
+      '没选中时按 ←→：先落到最新一格（最后一格）。',
+      '指针离开或失焦：清掉。',
+      'Esc：清掉；已经没选中时不拦截，Esc 照常往外冒（关对话框）。',
+    ],
+    donts: [
+      '不要把 pointer 摊在比图大的元素上：横坐标按那个元素的宽换成格号。',
+      '不要用它做一段区间的刷选：那是 BrushChart。',
+      '组合键（Ctrl、Alt、Meta）不拦截，留给浏览器与应用快捷键。',
+    ],
+    composition: 'useScrubber\n  scrubKey（键位表，纯函数）\n  scrubIndexAt（横坐标到格号，纯函数）',
+    keys: [
+      ['← →', '选中格前后一格；没选中时先落到最新一格'],
+      ['Shift + ← →', '一次三格（Arc Revenue explorer 页面写明 Shift+arrow 走三个月，2026-11-14 读）'],
+      ['Home / End', '第一格 / 最后一格'],
+      ['Esc', '清掉选中'],
+    ],
+  },
+  {
+    id: 'brush-chart',
+    group: 'quant',
+    cardHeight: 330,
+    title: 'BrushChart 刷选条与主图联动',
+    summary:
+      '一条整段序列的概览条，上面套一个可拖的窗口，主图只画窗口里的那一段：拖中间平移、拖两端缩放、点窗口外的地方把窗口移过去。主图上指针或 ←→ 扫读。可作 EquityCurve 的底座。功能参照 Arc 的 Brush chart。',
+    exports: ['BrushChart', 'BrushStrip'],
+    props: [
+      {
+        part: 'BrushChart',
+        note: '图画在 viewBox 里（竖向就是像素），文字与十字线是叠在上面的 HTML，不用量尺寸。窗口是 [start, end)：含起点、不含终点，单位是点的下标。',
+        rows: [
+          { name: 'values', type: 'number[]', desc: '整段序列，从旧到新。主图画窗口里的，概览条画全部。' },
+          { name: 'label', type: 'string', desc: '整张图的读屏名（必填，包里没有文案）。' },
+          {
+            name: 'formatX',
+            type: '(index: number) => string',
+            desc: '第几个点写成什么：时间轴刻度、读数、手柄的读屏值都用它。',
+          },
+          { name: 'formatValue', type: '(value: number) => string', desc: '数值写成什么：纵轴刻度与读数。' },
+          { name: 'labels', type: '{ start, end, window }', desc: '三个手柄的读屏名（起点、终点、整个窗口）。' },
+          { name: 'window / defaultWindow', type: '[number, number]', desc: '受控 / 不受控的窗口，默认整段。' },
+          {
+            name: 'onWindowChange',
+            type: '(window: [number, number]) => void',
+            desc: '窗口变了（拖、键盘、点概览条）。',
+          },
+          { name: 'minSpan', type: 'number', default: '2', desc: '窗口最少几个点：折线至少两个点才画得出来。' },
+          { name: 'height / brushHeight', type: 'number', default: '160 / 40', desc: '主图与概览条的高（px）。' },
+        ],
+      },
+      {
+        part: 'BrushStrip',
+        note: '只有概览条（SeriesExplorer 这类自己画主图的件用它）。属性是 values、window、onWindowChange、formatX、labels、minSpan、height。',
+        rows: [{ name: 'window / onWindowChange', type: '[number, number]', desc: '必填：窗口由上层持有。' }],
+      },
+    ],
+    states: [
+      '默认：窗口整段（或 defaultWindow），概览条上窗口外变暗。',
+      '拖动中：窗口换成抓取手形，主图同步变。',
+      '扫读：主图上出现竖线与点，下面一行写时间与值。',
+      '窗口到了最小（minSpan）：继续缩小被夹住，不再变。',
+    ],
+    donts: [
+      '不要用它画多条序列：它是单条权益线这类的概览加细看，多条走 SeriesExplorer 或 SmallMultiples。',
+      '不要在包里写时间格式：用 formatX 传，时区与语言是调用方的事。',
+      'values 里不要夹 NaN 想表示断点：窗口与概览条按下标走，断开会让下标对不上；先补好再传。',
+    ],
+    composition:
+      'BrushChart\n  div[role=group]（主图：svg 折线与面积 · 纵轴刻度 · 十字线与点）\n  横轴刻度 · 读数行（aria-live）\n  BrushStrip\n    svg 概览线\n    窗口（slider）· 起点手柄（slider）· 终点手柄（slider）',
+    keys: [
+      ['← →', '主图上：扫读前后一格；手柄上：窗口或该端移一点'],
+      ['Shift + ← →', '一次三点'],
+      ['Home / End', '主图上：第一格 / 最后一格；手柄上：窗口或该端到头尾'],
+      ['Esc', '主图上：清掉选中'],
+    ],
+  },
+  {
+    id: 'waterfall-chart',
+    group: 'quant',
+    cardHeight: 560,
+    title: 'WaterfallChart 瀑布图（盈亏桥）',
+    summary:
+      '期初权益到期末权益的桥：起点一根总计柱，中间每一步是一根浮动的增减柱（涨跌色跟涨跌配色走），末尾一根总计柱，相邻柱之间连水平线。指针或 ←→ 扫读。功能参照 Arc 的 MRR waterfall。',
+    exports: ['WaterfallChart'],
+    props: [
+      {
+        part: 'WaterfallChart',
+        note: '总计柱与前面累计起来的不相等时，柱照它自己的值画、画虚线框，差额在读数里给出：不替调用方把桥抹平。',
+        rows: [
+          {
+            name: 'steps',
+            type: '{ key, label, value, kind?: "delta" | "total" }[]',
+            desc: 'delta（默认）在上一步的累计上加 value；total 的 value 本身是累计（期初、期末），柱从 0 起。',
+          },
+          { name: 'label', type: 'string', desc: '整张图的读屏名（必填）。' },
+          {
+            name: 'formatValue',
+            type: '(value: number, bar: WaterfallBar) => string',
+            desc: '柱上与读数里的数怎么写：增减柱传这一步的值，总计柱传累计，纵轴刻度也走它（当作总计）。正负号与单位由调用方定。',
+          },
+          { name: 'formatGap', type: '(gap: number) => string', desc: '总计柱对不上时读数里补的那句；不给就不提。' },
+          {
+            name: 'zeroBaseline',
+            type: 'boolean',
+            default: 'false',
+            desc: '纵轴从 0 起、总计柱从 0 画。默认不从 0 起：纵轴取累计值的最低到最高再加 10% 余量（待定），总计柱是从轴底起的截断柱，期初是大数时增减才看得清。',
+          },
+          { name: 'height', type: 'number', default: '200', desc: '图高（px）。' },
+        ],
+      },
+    ],
+    states: [
+      '默认：涨跌总计三种颜色，柱顶写数。',
+      '扫读：选中的柱保持原色，其余变淡，下面一行写这一步的名字与值。',
+      '总计柱对不上：画虚线框，读数写差额。',
+      '一步为 0：画一条细线，既不涨也不跌的中性色。',
+    ],
+    donts: [
+      '不要拿它画不连续的几组数：每一步都接着上一步的累计，不相关的数用柱状图。',
+      '不要在包里写「未实现」「手续费」这类词：步骤名与差额的说法都由调用方传。',
+      '不要靠颜色单独传达涨跌：柱顶的数带正负号，读屏列表写满每一步。',
+    ],
+    composition:
+      'WaterfallChart\n  div[role=group]（svg：网格 · 零线 · 连线 · 柱；柱顶数字 · 纵轴刻度）\n  步骤名一行 · 读数行（aria-live）\n  ul.sr-only（每一步一句）',
+    keys: [
+      ['← →', '选中前后一根柱；没选中时先落到最后一根'],
+      ['Shift + ← →', '一次三根'],
+      ['Home / End', '第一根 / 最后一根'],
+      ['Esc', '清掉选中'],
+    ],
+  },
+  {
+    id: 'spark-tile',
+    group: 'quant',
+    cardHeight: 200,
+    title: 'SparkTile KPI 瓦片',
+    summary:
+      'KPI 行的瓦片：点阵标签、LCD 数值、24px 迷你折线（末点橙）、一行变化说明；有阈值画琥珀虚线，接近阈值边框转暗橙并脉冲一次。对设计稿的 SparkTile 卡。',
+    exports: ['SparkTile'],
+    props: [
+      {
+        part: 'SparkTile',
+        note: '一行最多 5 个，由调用方的布局定。迷你线不画轴、不画网格、不标数值；悬停出 LCD tooltip。给 onOpen 就渲染成按钮（点开该指标的完整图）。',
+        rows: [
+          { name: 'label', type: 'string', desc: '点阵标签（大写短码）。' },
+          {
+            name: 'text / value',
+            type: 'string | null / number | null',
+            desc: '数值的显示文字与数；没有数据两个都传 null，显示「—」。数变化时逐位滚动。',
+          },
+          { name: 'unit', type: 'string', desc: '数值后的小字单位。' },
+          { name: 'series', type: 'number[]', desc: '迷你线的数，从旧到新；少于两个数不画。' },
+          {
+            name: 'pointLabels / formatPoint',
+            type: 'string[] / (v) => string',
+            desc: '悬停 tooltip 的时间标签与值的写法。',
+          },
+          {
+            name: 'delta / deltaTone',
+            type: 'string / up | down | muted | warn',
+            desc: '变化行。up、down 用涨跌色（只给这行数字）。',
+          },
+          { name: 'threshold', type: 'number', desc: '上限或下限：画 1px 琥珀虚线，迷你线的范围把它包进来。' },
+          {
+            name: 'near',
+            type: 'boolean',
+            desc: '接近阈值：边框转暗橙、变化行转琥珀、脉冲一次。是否接近由调用方判（比例没有通用的出处）。',
+          },
+          {
+            name: 'trendTone',
+            type: 'series | neutral',
+            default: 'series',
+            desc: 'neutral 用灰线，表示「越低越好」的指标。',
+          },
+          { name: 'seriesLabel', type: 'string', desc: '迷你线的读屏名。' },
+        ],
+      },
+    ],
+    states: [
+      '默认：迷你线 series-1，末点橙。',
+      '越低越好：trendTone 为 neutral，线用 ink-300。',
+      '有阈值：琥珀虚线；near 时边框转暗橙。',
+      '没有数据：数值写「—」，不画迷你线。',
+    ],
+    donts: [
+      '不要用颜色区分瓦片类型：只用标签。',
+      '不要在迷你线上画轴、网格或数值。',
+      '一行不超过 5 个：更多拆两行或进表格。',
+    ],
+    composition:
+      'SparkTile\n  点阵标签\n  LCD 数值（RollingText）\n  迷你线（svg + 末点 + 阈值虚线 + LCD tooltip）\n  变化行',
+    keys: [],
+  },
+  {
+    id: 'bullet-meter',
+    group: 'quant',
+    cardHeight: 330,
+    title: 'BulletMeter 横向仪表（子弹图）',
+    summary:
+      '限额板用的横向仪表：一根条是已用，底上三段是正常、接近、越限，两根刻度是软限与硬限，右上角写已用与状态词。对设计稿的 Meter 卡。功能参照 Arc 的 Budget variance。',
+    exports: ['BulletMeter'],
+    props: [
+      {
+        part: 'BulletMeter',
+        note: '角色是 meter。状态按「达到」算：已用 ≥ 软限是接近，≥ 硬限是越限。',
+        rows: [
+          { name: 'value', type: 'number', desc: '已用。' },
+          { name: 'max', type: 'number', desc: '满刻度；不给取已用、软限、硬限里最大的（不加余量）。超出的条画满。' },
+          { name: 'soft / hard', type: 'number', desc: '软限与硬限；都可以不给（没给的那根刻度与那一段底不画）。' },
+          { name: 'label', type: 'string', desc: '量的是什么：左上角的字，也是读屏名。' },
+          { name: 'valueText', type: 'string', desc: '读屏整句（已用、软限、硬限怎么说），调用方按界面语言写。' },
+          { name: 'formatValue', type: '(value: number) => string', desc: '右上角已用写成什么字。' },
+          { name: 'stateLabels', type: '{ ok?, warn?, breach? }', desc: '三种状态的词，写在已用后面；不给就不写。' },
+          { name: 'tickLabels', type: '{ soft?, hard? }', desc: '刻度下面的小字；不给就不写。' },
+        ],
+      },
+    ],
+    states: [
+      '正常：条用中性色，底上只有一段。',
+      '接近（已用 ≥ 软限）：条与状态词换成琥珀色。',
+      '越限（已用 ≥ 硬限）：条与状态词换成红色，超出满刻度的画满。',
+      '没给软限或硬限：对应那根刻度与那一段底不画，状态只按给了的算。',
+    ],
+    donts: [
+      '不要只靠颜色表示状态：给 stateLabels，或让 valueText 带上状态。',
+      '不要在包里决定软限、硬限是多少：限额由风控设置传进来。',
+      '不要拿它当进度条：进度（不分档）用 Progress，带档位词的用 GaugeBar。',
+    ],
+    composition:
+      'BulletMeter\n  标题行（label · 已用 · 状态词）\n  div[role=meter]（三段底 · 已用条 · 软限刻度 · 硬限刻度）\n  刻度小字',
+    keys: [],
+  },
+  {
+    id: 'calendar-heatmap',
+    group: 'quant',
+    cardHeight: 330,
+    title: 'CalendarHeatmap 日历热力图',
+    summary:
+      '一年的每日盈亏：一周一列、一天一格，涨跌两套发散色（跟涨跌配色走），深浅按 |值| 占最大 |值| 的比例分四档。补设计稿 Calendar 卡缺的发散热力底色。功能参照 Arc 的 Activity heatmap。',
+    exports: ['CalendarHeatmap'],
+    props: [
+      {
+        part: 'CalendarHeatmap',
+        note: '日期是不带时区的日历日 YYYY-MM-DD，按 UTC 零点算，不碰本地时区与夏令时。整张图画在一个 svg 里，按容器宽等比缩放。',
+        rows: [
+          {
+            name: 'days',
+            type: '{ date: string; value: number }[]',
+            desc: '每天一个值；缺的日子画成没数据（只有淡边），与值为 0（持平）分开。',
+          },
+          { name: 'from / to', type: 'string', desc: '起止日（含）；不给取 days 里最早与最晚的。' },
+          { name: 'weekStart', type: '0 | 1', default: '1', desc: '一周从周日（0）还是周一（1）起。' },
+          {
+            name: 'weekdayLabels',
+            type: 'string[7]',
+            desc: '按 JS 星期下标（0 是周日）写；左边隔行显示。文字由调用方传。',
+          },
+          { name: 'monthLabels', type: 'string[12]', desc: '一月到十二月；写在每个月第一天所在的列上方。' },
+          {
+            name: 'describe',
+            type: '(date, value | null) => string',
+            desc: '选中的一天读成一句（下面一行与读屏用）。',
+          },
+          { name: 'label', type: 'string', desc: '整张图的读屏名（必填）。' },
+          { name: 'legend', type: '{ down, up }', desc: '色例两端的字；不给不画色例。' },
+          { name: 'max', type: 'number', desc: '整张图 |值| 的最大值；不给取 days 里的。几张图共用一把色阶时传。' },
+          { name: 'onSelect', type: '(date: string) => void', desc: '点一天或选中后按 Enter。' },
+        ],
+      },
+    ],
+    states: [
+      '默认：每天一格，涨跌各四档，持平是中性底色。',
+      '没数据的日子：透明、只有淡边，与持平不同。',
+      '悬停或键盘选中：这一格描亮边，下面一行读出这一天。',
+      '没有任何数据：最大值为 0，所有格都是 0 档。',
+    ],
+    donts: [
+      '不要拿颜色深浅读精确值：数在选中后的读数里，格子只给「大概多大、哪个方向」。',
+      '四档的比例是照 GitHub 贡献图的惯例定的，不是盈亏数据的分布；用真实数据前先看分布（待定）。',
+      '不要传带时区的时间戳：传日历日字符串，哪天算哪天由调用方（交易日历）决定。',
+    ],
+    composition:
+      'CalendarHeatmap\n  svg[role=group]（月份标签 · 星期标签 · 每天一个 rect）\n  读数行（aria-live）\n  色例',
+    keys: [
+      ['← →', '前后一周（同一行换列）；没选中时先落到最后一天'],
+      ['↑ ↓', '前后一天'],
+      ['Home / End', '区间第一天 / 最后一天'],
+      ['Enter', '触发 onSelect'],
+      ['Esc', '清掉选中'],
+    ],
+  },
+  {
+    id: 'horizon-chart',
+    group: 'quant',
+    cardHeight: 360,
+    title: 'HorizonChart 地平线图',
+    summary:
+      '十几个品种的日内收益叠成窄带，一屏看完：每行把正负值折成几条叠起来的带，颜色越深值越大，涨跌色跟涨跌配色走。所有行共用一个扫读位置。功能参照 Arc 的 Horizon chart。',
+    exports: ['HorizonChart'],
+    props: [
+      {
+        part: 'HorizonChart',
+        note: '每行一个 svg（viewBox，竖向是像素），右边一列写值：没选中写最新值，选中后写那一格。各行点数应当相同，短的行末尾当没有值。',
+        rows: [
+          { name: 'rows', type: '{ key, label, values }[]', desc: '每行一个品种：名字与从旧到新的值（带正负）。' },
+          { name: 'label', type: 'string', desc: '整张图的读屏名（必填）。' },
+          {
+            name: 'formatValue',
+            type: '(value: number) => string',
+            desc: '右边一列的值写成什么字，正负号由调用方定。',
+          },
+          { name: 'formatX', type: '(index: number) => string', desc: '读数行写第几个点是什么时间；不给没有读数行。' },
+          {
+            name: 'bands',
+            type: 'number',
+            default: '3',
+            desc: '几条带（待核对：Heer 等《Sizing the Horizon》比较过 2 到 4 带，没读到原文结论）。',
+          },
+          {
+            name: 'scale',
+            type: "'shared' | 'row'",
+            default: "'shared'",
+            desc: 'shared：所有行同一把满刻度，行与行可比；row：每行各用自己的最大值，只看形状。',
+          },
+          { name: 'max', type: 'number', desc: '固定满刻度；不给按数据算。' },
+          { name: 'rowHeight', type: 'number', default: '24', desc: '一行高（px）。' },
+        ],
+      },
+    ],
+    states: [
+      '默认：每行涨色带在基线上方叠起、跌色带同一基线叠起，右边写最新值。',
+      '扫读：每行同一根竖线，右边一列写那一格的值，读数行写时间。',
+      '共用刻度：小行只有浅带；各自刻度：每行都填满。',
+      '一行全是 0 或没数据：画成空行，值写「—」或 0。',
+    ],
+    donts: [
+      '不要拿它读精确值：颜色深浅只是量级，精确值在右边一列与读数里。',
+      '不要在 scale 为 row 时比较不同行的高低：每行的满刻度不一样。',
+      '不要超过十来行：行高 24px，几十行用 SmallMultiples 或表。',
+    ],
+    composition:
+      'HorizonChart\n  div[role=group]\n    每行：名字 · 窄带 svg（正、负各 bands 条 path）· 值\n  读数行（aria-live）',
+    keys: [
+      ['← →', '选中前后一格；没选中时先落到最新一格'],
+      ['Shift + ← →', '一次三格'],
+      ['Home / End', '第一格 / 最后一格'],
+      ['Esc', '清掉选中'],
+    ],
+  },
+  {
+    id: 'small-multiples',
+    group: 'blocks',
+    cardHeight: 600,
+    title: 'SmallMultiples 小图阵列',
+    summary:
+      '自选、组合里多个品种并排各一张小折线，同一个十字线：指针在任一张上移动，所有张的竖线与读数一起走；每张标题写名字与那一格的值。功能参照 Arc 的 Small multiples。',
+    exports: ['SmallMultiples'],
+    props: [
+      {
+        part: 'SmallMultiples',
+        note: '一行放几张由容器宽与 minWidth 定。各张点数应当相同，短的张在超出的格上不画竖线。',
+        rows: [
+          { name: 'items', type: '{ key, label, values }[]', desc: '每张一个品种：名字与从旧到新的值。' },
+          { name: 'label', type: 'string', desc: '整个阵列的读屏名（必填）。' },
+          {
+            name: 'formatValue',
+            type: '(value: number) => string',
+            desc: '标题右边的值写成什么字：没选中写最新值，选中后写那一格。',
+          },
+          { name: 'formatX', type: '(index: number) => string', desc: '读数行写第几个点是什么时间；不给没有读数行。' },
+          {
+            name: 'yScale',
+            type: "'each' | 'shared'",
+            default: "'each'",
+            desc: 'each：每张用自己的上下范围（看形状）；shared：所有张同一把（可比）。',
+          },
+          { name: 'minWidth', type: 'number', default: '160', desc: '每张的最小宽（px）。' },
+          { name: 'height', type: 'number', default: '56', desc: '折线区高（px）。' },
+          {
+            name: 'onSelect',
+            type: '(key: string) => void',
+            desc: '给了标题就是按钮（可聚焦），点了拿到这一张的 key。',
+          },
+        ],
+      },
+    ],
+    states: [
+      '默认：每张画一条线，线色按头尾比（涨跌色跟涨跌配色走，持平中性色），标题写最新值。',
+      '扫读：所有张同一格画竖线与点，标题的值换成那一格。',
+      '某张没数据：线不画，值写「—」。',
+    ],
+    donts: [
+      '不要在 each 时比较不同张的高低：每张的上下范围不一样，要比用 shared。',
+      '不要放几十张：每张都是一个 svg，量大用 HorizonChart 或表格里的迷你图。',
+      '不要在包里写品种名或单位：名字与值的写法都由调用方传。',
+    ],
+    composition:
+      'SmallMultiples\n  div[role=group]（网格）\n    每张：标题（名字 · 值；可点时是 button）· 折线区（svg 折线 · 竖线与点）\n  读数行（aria-live）',
+    keys: [
+      ['← →', '选中前后一格；没选中时先落到最新一格'],
+      ['Shift + ← →', '一次三格'],
+      ['Home / End', '第一格 / 最后一格'],
+      ['Esc', '清掉选中'],
+      ['Tab / Enter', '可点时到标题、触发 onSelect'],
+    ],
+  },
+  {
+    id: 'series-explorer',
+    group: 'blocks',
+    cardHeight: 1250,
+    title: 'SeriesExplorer 序列探索',
+    summary:
+      '盈亏探索积木：区间按钮（3M / 6M / 12M / 全部）、KPI 卡（值加相对上一期的变化，数字滚动）、序列开关、「对比上一期」开关、堆叠柱加净盈亏线、下面的刷选条、明细表。功能参照 Arc 的 Revenue explorer。',
+    exports: ['SeriesExplorer'],
+    props: [
+      {
+        part: 'SeriesExplorer',
+        note: '序列、区间、KPI、明细表的列都由调用方传，包里没有文案。点按时间从旧到新，at 是毫秒时间戳（UTC）；区间是最近 N 个日历月。',
+        rows: [
+          {
+            name: 'points',
+            type: '{ at: number; values: Record<string, number> }[]',
+            desc: '每个点一个时间戳与各序列的值（KPI 用到的、不画的值也放在这里）。',
+          },
+          {
+            name: 'series',
+            type: '{ key, label, kind: "bar" | "line", color? }[]',
+            desc: 'bar 堆叠柱（正的往上叠、负的往下叠）；line 折线（净盈亏这类和柱同量级的）；color 不给取 --series-N。',
+          },
+          {
+            name: 'ranges / defaultRange',
+            type: '{ key, label, months: number | null }[]',
+            desc: '区间按钮；months 是最近几个日历月，null 是全部；默认选最后一个。',
+          },
+          {
+            name: 'kpis',
+            type: '{ key, label, series, reduce, format }[]',
+            desc: '三张 KPI 卡：reduce 是 sum / last / avg，变化是相对上一期的比例。',
+          },
+          {
+            name: 'columns',
+            type: '{ key, label, text, tone? }[]',
+            desc: '明细表的列（第一列是时间，包里加）；tone 给了就按正负着涨跌色。',
+          },
+          {
+            name: 'labels',
+            type: '{ chart, ranges, series, compare, previous, table, time, empty, brush }',
+            desc: '所有说明文字（读屏名、开关字、表头、空态、刷选条三个手柄名）。',
+          },
+          {
+            name: 'formatAt',
+            type: '(at: number) => string',
+            desc: '时间写成什么：横轴、悬停框、明细表、刷选条读屏值都用它（时区与语言由调用方定）。',
+          },
+          {
+            name: 'formatValue / formatChange',
+            type: '(value) => string',
+            desc: '图上的数怎么写 / 相对上一期的变化（比例）怎么写。',
+          },
+          { name: 'chartHeight', type: 'number', default: '220', desc: '图高（px）。' },
+        ],
+      },
+    ],
+    states: [
+      '默认：最后一个区间，三张 KPI、全部序列、对比关。',
+      '拖刷选条：窗口改了，区间按钮都不亮；点区间按钮回到那个区间。',
+      '对比上一期：窗口前面够长才可开，画第一条折线的上一期（虚线，按下标对齐）；不够长开关禁用。',
+      '序列关掉：柱或线消失，纵向范围重算；KPI 不跟着开关变（它们按区间算）。',
+      '扫读：竖线、悬停框（各序列的值）、明细表里对应的行一起亮。',
+      '没有点：只写空态。',
+    ],
+    donts: [
+      '不要在包里算盈亏：已实现、手续费、净值都由调用方在 points 里给好。',
+      '不要把量级差很多的序列放进同一张图：柱与线共用一根纵轴，累计权益（上万）会把月度盈亏（几千）压成细条；要看权益另画一张。',
+      '不要用它画不按时间排的数据：点必须按时间从旧到新。',
+      '上一期没有或为 0 时变化写破折号，不要自己补一个百分比。',
+    ],
+    composition:
+      'SeriesExplorer\n  ToggleGroup（区间）· Switch（对比上一期）\n  KPI 卡 × n（RollingText）\n  序列开关（aria-pressed 的按钮）\n  图（div[role=group]：svg 堆叠柱 · 折线 · 虚线 · 十字线 · 悬停框）· 横轴\n  BrushStrip\n  明细表（region）',
+    keys: [
+      ['← →', '图上：扫读前后一格；没选中时先落到最新一格'],
+      ['Shift + ← →', '一次三格'],
+      ['Home / End', '第一格 / 最后一格'],
+      ['Esc', '清掉选中'],
+      ['Tab', '区间 · 对比开关 · 序列开关 · 图 · 刷选条三个手柄 · 明细表'],
+    ],
+  },
+  {
     id: 'step-player',
     group: 'readouts',
     cardHeight: 155,
