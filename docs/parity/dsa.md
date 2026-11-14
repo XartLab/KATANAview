@@ -5,6 +5,7 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 - 来源：DSA 仓库 commit ac9c33d（2026-11-14 15:25 +0800），读了 `README.md`、`docs/`（`full-guide.md`、`alerts.md`、`decision-signals.md`、`screening-engine.md`、`notifications.md`、`bot-command.md` 等）与 `src/`、`data_provider/`、`bot/`、`api/`、`apps/dsa-web/` 的目录与入口。没有把 DSA 跑起来；DSA 的行为读自它的文档与代码，「我们这边」读自 KATANAview main f3f2287 与 k-atana master d5a74b8 的代码与文档，没有逐项在浏览器里跑过。
 - 范围：用户 2026-11-14 定「TSP 与 DSA 有的功能我们都要支持，做得比它们好、性能比它们高，KATANA 是两者的超集」（[decisions.md](../decisions.md) 同日条目）。本表的「我们这边」因此不写「建议不做」，只写怎么覆盖、归哪个模块；DSA 的限制或套餐分级本身不是功能，这类行记「不做」并写理由。
 - **跟 TSP、QMT 表不同的一点：「我们这边」同时判 KATANAview（面板与本机服务）和 k-atana（内核）。** 开头的【模块】标记指这一行归哪个超集模块（模块表见 #1642 的规格评论，K = 内核 k-atana，V = KATANAview）。只有内核有、面板还看不到的，记「部分」。
+- **定位约束**（decisions.md 2026-11-14「独立的分析工具」）：我们不给投资建议、不发交易信号。DSA 里模型给买卖点位、数买入 / 卖出的那几行（R01、R02、Q01、Q05、Q06、Q10、B01、K02）改成「模型只写分析与证据，结论来自用户自己的规则」，能力不少，形态照定位。
 - **界面不照 DSA。** DSA 只当功能清单；每一行落进 ATAS、TradingView、OpenBB、OpenMarket 里对应的位置（用户 2026-11-14「方向还是没变」）。面板经「引擎后端」连接拿内核的东西（[0050](../architecture/adr/0050-engines-plug-in-as-backends.md)，提议中），下文「读内核」「调内核」都指经这条连接，不是直接引入 k-atana。
 - 「出处」的路径都在 DSA 仓库根下；`docs/` 是它的文档目录。没写行号的只到文件。
 - 缺口行的 issue 列暂归跟踪票 [#1642]（照 QMT 表的做法）；各模块的父 issue 开出来后，批量换成模块票。
@@ -35,8 +36,8 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| R01 | AI 决策报告 | 单只股票一份报告：核心结论、评分、趋势判断、买卖点位、风险警报、催化因素、操作检查清单 | 没有 | 【M1 K】内核每日分析作业出报告，模型输出只进 `auxiliary_notes`、带来源，不当判定证据（k-atana `docs/ops/PRODUCT_BOUNDARY.md`）；面板只读显示。比 DSA 多：报告里的每个数能点回出处（decisions.md 2026-11-05） | [#1642] | `src/analyzer.py`；`src/stock_analyzer.py`；`README.md` |
-| R02 | 决策仪表盘推送 | 一批股票的汇总：买入 / 观望 / 卖出计数，每只的评分、倾向、舆情、业绩预期、风险点、利好与最新动态 | 部分 | 【M1 K】内核 `desk.digest` 已能把数据可信度、扫描候选与持仓台面合成一份摘要（`contracts/verbs/registry.v1.json`）；没有逐只的 AI 评分与倾向，也没推到通知渠道 | [#1642] | `README.md`；`src/notification.py`；`src/formatters.py` |
+| R01 | AI 决策报告 | 单只股票一份报告：核心结论、评分、趋势判断、买卖点位、风险警报、催化因素、操作检查清单 | 没有 | 【M1 K】照定位改形态（decisions.md 2026-11-14「独立的分析工具」）：报告写数据、证据与出处，模型只写分析（`auxiliary_notes`），不给买卖建议；评分、趋势、关键价位由用户选定的规则算，规则看得见、改得了，报告里写明用的是哪条规则。比 DSA 多：每个数能点回出处（decisions.md 2026-11-05） | [#1642] | `src/analyzer.py`；`src/stock_analyzer.py`；`README.md` |
+| R02 | 决策仪表盘推送 | 一批股票的汇总：买入 / 观望 / 卖出计数，每只的评分、倾向、舆情、业绩预期、风险点、利好与最新动态 | 部分 | 【M1 K】照定位改形态：汇总的是「命中你哪几条规则、各几只」，不是「买入 / 观望 / 卖出」计数。内核 `desk.digest` 已能把数据可信度、扫描候选与持仓台面合成一份摘要（`contracts/verbs/registry.v1.json`）；没推到通知渠道 | [#1642] | `README.md`；`src/notification.py`；`src/formatters.py` |
 | R03 | 大盘复盘 | 主要指数涨跌、涨跌家数、涨停跌停数、领涨领跌板块 | 部分 | 【M1 K / M8 V】内核 `market.environment`（宽度与指数，预览）；面板有 `cn.breadth`、`cn.sentiment`、`cn.boards`、`cn.indices` 数据集（TSP 表 D03–D08）；没有成文的复盘报告 | [#1642] | `src/core/market_review.py`；`src/market_analyzer.py` |
 | R04 | 多市场大盘复盘 | A 股、港股、美股、日股、韩股各自复盘，一次可选单个或多个市场 | 没有 | 【M1 K】跟 R03 同一作业，按市场分；港美日韩数据见 D05–D09 | [#1642] | `src/core/market_review_runtime.py`；`docs/market-support.md` |
 | R05 | 大盘红绿灯 | 每次复盘出一个结构化的红绿灯快照，按市场存，供告警消费 | 没有 | 【M1 K】情绪分已照 TSP 搬（`packages/market/src/emotion-score.ts`）；红绿灯做成同一份快照的派生档位，写进 PIT 湖，告警见 L06 | [#1642] | `src/services/market_light_service.py`；`docs/alerts.md` |
@@ -56,23 +57,23 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| Q01 | 决策信号资产 | 把 AI 建议存成可查的信号：八态动作、置信度、评分、时效、入场区间、止损、目标价、来源报告 | 部分 | 【M2 K】内核有 append-only 决策台账（`decision_ledger.jsonl`，在 k-atana-book）与回执；字段不同，没有 AI 来源的信号。做法：信号就是台账里一种来源为模型的条目，不另开一张表 | [#1642] | `src/services/decision_signal_service.py`；`docs/decision-signals.md` |
+| Q01 | 决策信号资产 | 把 AI 建议存成可查的信号：八态动作、置信度、评分、时效、入场区间、止损、目标价、来源报告 | 部分 | 【M2 K】照定位改形态：信号是台账里的条目，来源只有两种——用户自己的规则与策略的输出、用户自己的决定；模型只给分析，不产出动作。内核已有 append-only 决策台账（`decision_ledger.jsonl`，在 k-atana-book）与回执；没有规则来源的信号 | [#1642] | `src/services/decision_signal_service.py`；`docs/decision-signals.md` |
 | Q02 | 生命周期与去重 | 生效 / 过期、读时懒过期、同源键去重、续期 | 没有 | 【M2 K】台账 append-only，状态由事件推出来；冷却见 `backend/app/posttrade/cooldown.py` | [#1642] | `docs/decision-signals.md`（生命周期、去重与状态） |
 | Q03 | 后验评估 | 按 1 / 3 / 5 / 10 根日线算信号之后的实际表现，出整体统计 | 部分 | 【M2 K】内核有决策复盘与周复盘（`backend/app/posttrade/review/`、`weekly_review.py`）；没有固定窗口的后验统计。比 DSA 好：后验收益按 PIT 湖、含费用与 T+1 算，不用日线收盘直接比 | [#1642] | `src/services/decision_signal_outcome_service.py` |
 | Q04 | 有用 / 没用反馈 | 每条信号记人的反馈与原因 | 没有 | 【M2 K】回执多一种 | [#1642] | `docs/decision-signals.md`（后验评估与反馈） |
-| Q05 | 决策风格与校准 | 保守 / 平衡 / 激进三种风格，按风格、动作、时效、阶段、数据质量分组校准 | 没有 | 【M2 K】同 Q03 的统计按维度分组 | [#1642] | `src/services/decision_profile_policy.py`；`docs/decision-signals.md` |
-| Q06 | 重评预览与确认落库 | 对一条信号重评，先预览，用户确认后才写入 | 没有 | 【M2 K】跟产品底线一致：模型只出建议，人接受才生效 | [#1642] | `src/services/decision_signal_reassess_service.py` |
+| Q05 | 决策风格与校准 | 保守 / 平衡 / 激进三种风格，按风格、动作、时效、阶段、数据质量分组校准 | 没有 | 【M2 K】照定位改形态：「保守 / 平衡 / 激进」做成用户的规则集，后验按规则集、动作、时效、阶段、数据质量分组；不是产品替用户定的风格 | [#1642] | `src/services/decision_profile_policy.py`；`docs/decision-signals.md` |
+| Q06 | 重评预览与确认落库 | 对一条信号重评，先预览，用户确认后才写入 | 没有 | 【M2 K】对一条信号按新数据重算规则、先预览，用户确认才写入；模型只在旁边写分析 | [#1642] | `src/services/decision_signal_reassess_service.py` |
 | Q07 | 单票复盘摘要 | 同一只股票的历次信号与结果汇总 | 部分 | 【M2 K / M9 V】面板有按一笔交易的复盘（决策记录 0027）；内核有决策复盘；没有按标的汇总信号 | [#1642] | `docs/decision-signals.md`（单票复盘摘要） |
 | Q08 | 信号联动 | 告警触发时附上同标的最新信号；持仓页显示每只持仓的最新信号；防御型信号进组合风险旗标 | 没有 | 【M2 K / M6 K】告警与风险板读台账 | [#1642] | `docs/decision-signals.md`（告警、通知与组合风险） |
 | Q09 | 自选的变化与下一步 | 自选每行显示变化、状态、下一步三段 | 没有 | 【M11 V】自选列读引擎后端的信号数据集 | [#1642] | `docs/watchlist-next-action.md` |
-| Q10 | 策略观点的表现与权重 | 每个策略 skill 的观点记样本、算后验表现，按表现调权重 | 没有 | 【M2 K】同 Q03；权重调整只出建议，改权重要人确认 | [#1642] | `src/services/skill_opinion_weight_service.py`；`docs/multi-strategy-contract.md` |
+| Q10 | 策略观点的表现与权重 | 每个策略 skill 的观点记样本、算后验表现，按表现调权重 | 没有 | 【M2 K】照定位：评的是用户的规则与策略的后验表现，调权重只出预览，改要用户确认 | [#1642] | `src/services/skill_opinion_weight_service.py`；`docs/multi-strategy-contract.md` |
 
 ## 3. Agent 问股
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | K01 | 问股对话 | 网页对话页问某只股票 | 部分 | 【M12 V】对话面板（assistant-ui）在；自带后端（TanStack AI，跑在本机服务）按 #1915 在做 | [#1642] | `apps/dsa-web/src/pages/ChatPage.tsx`；`src/agent/` |
-| K02 | 内置策略 | 15 种：均线金叉、缠论、波浪、多头趋势、箱体、缩量回踩、放量突破、底部放量、龙头、情绪周期、热点题材、事件驱动、成长质量、预期重估、一阳三阴 | 没有 | 【M12 V / M3 K】做成 Agent 技能，每个技能能调内核扫描（M3）出确定性结果，模型只解读 | [#1642] | `strategies/*.yaml`；`strategies/README.md` |
+| K02 | 内置策略 | 15 种：均线金叉、缠论、波浪、多头趋势、箱体、缩量回踩、放量突破、底部放量、龙头、情绪周期、热点题材、事件驱动、成长质量、预期重估、一阳三阴 | 没有 | 【M12 V / M3 K】照定位：做成分析技能——技能调内核扫描算出确定性的指标与命中条件，模型解读证据，不给买卖结论；用户能把技能的条件存成自己的规则 | [#1642] | `strategies/*.yaml`；`strategies/README.md` |
 | K03 | 自定义策略文件 | 用户写 YAML 加自己的问股策略 | 没有 | 【M12 V】同 K02，技能目录可加 | [#1642] | `strategies/README.md` |
 | K04 | Agent 工具 | 实时行情、K 线、技术指标、新闻、风险、回测、宏观 | 部分 | 【M12 V / M15 K】工具与 `window.katana` / MCP（#451）同一张表；内核有 10 个 verb（`data.health`、`scan.*`、`desk.*`、`market.environment`、`backtest.*`）；没有新闻与宏观工具 | [#1642] | `src/agent/tools/` |
 | K05 | 多轮与主讨论对象 | 多轮追问；服务端记住当前讨论的股票，明确切股才换 | 部分 | 【M12 V】多轮有；没有主讨论对象。做法：讨论对象就是联动组当前品种，跟图表同一个 | [#1642] | `src/agent/chat_object_decision.py` |
@@ -101,7 +102,7 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| B01 | AI 建议的事后回测 | 过了冷却期（14 天）的分析记录，看之后 10 个交易日：方向准确率、胜率、平均收益、含止盈止损的模拟收益、止盈止损触发率 | 没有 | 【M2 K】这是信号后验（Q03），不是策略回测；策略回测见 TSP 表 B 节（M4）。比 DSA 好：同一套后验既评模型建议，也评人的决策和策略信号 | [#1642] | `src/core/backtest_engine.py`；`docs/full-guide.md`（回测功能） |
+| B01 | AI 建议的事后回测 | 过了冷却期（14 天）的分析记录，看之后 10 个交易日：方向准确率、胜率、平均收益、含止盈止损的模拟收益、止盈止损触发率 | 没有 | 【M2 K】照定位：评的是用户自己的规则信号与决定，不是产品的建议；这是信号后验（Q03），策略回测见 TSP 表 B 节（M4）。比 DSA 好：人的决定、规则信号、策略信号用同一套后验，能放在一起比 | [#1642] | `src/core/backtest_engine.py`；`docs/full-guide.md`（回测功能） |
 | B02 | 整体与单股表现 | 两个维度汇总 | 没有 | 【M2 K】 | [#1642] | `api/v1/endpoints/backtest.py` |
 | B03 | 按日期与强制重跑 | 指定股票、日期范围、强制重跑 | 没有 | 【M2 K】结果可重算（k-atana ADR 2026-10-24 可复现等级） | [#1642] | `docs/full-guide.md`（API 接口） |
 | B04 | ETF 双动量轮动 | 规则化：相对动量排名、绝对动量过滤、换仓缓冲、只在组合变化时交易、按换手扣成本、参数平原，不调模型 | 没有 | 【M4 K】放进策略库（`execution/strategies/<id>/`），用同一个回测引擎和稳健评估 | [#1642] | `src/core/etf_rotation.py`；`docs/etf-rotation.md` |
