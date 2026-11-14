@@ -113,10 +113,9 @@
       "name": "cn",
       "type": "registry:lib",
       "title": "Cn",
-      "description": "clsx 加 tailwind-merge，认得 k-text-* 字号档。",
+      "description": "shadcn-ui/cn 引擎（替 clsx 加 tailwind-merge），认得 k-text-* 字号档。",
       "dependencies": [
-        "clsx@2.1.1",
-        "tailwind-merge@3.7.0"
+        "cn@0.5.1"
       ],
       "files": [
         {
