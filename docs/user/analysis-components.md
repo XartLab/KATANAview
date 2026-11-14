@@ -123,6 +123,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 `bar` 进度条，从 0 填到 `max`（默认 1）；`centerBar` 以 0 为中线的正负条（照 TradingView「板块表现」），正的往右、负的往左，长度按这一列绝对值最大的数。
 条画在数的左边，数照样写出来。表格与分组列表都可以写 `filterField` 和 `filterValues`：只留那个字段的值在 `filterValues` 里的行，
 `filterValues` 绑到筛选药丸写的路径，空的不筛。
+表格与分组列表还可以写 `matchField` 和 `matchValue`：只留 `matchField` 的值等于 `matchValue` 的行，`matchValue` 绑 `{ "path": "/sector" }` 就是「筛到联动组选的板块」，空串不筛。
 
 **分组列表（`GroupedList`）。** 照 TradingView 自选的分组标题行：按 `groupBy` 分组，组按值从大到小；标题行写「组名 · 个数」，
 组名用 `groupLabel` 模板（`{value}` 换成分组的值，如 `"{value}板"`）；`progress` 在标题行右边写一个进度，取组里第一行的两个字段
