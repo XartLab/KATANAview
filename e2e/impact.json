@@ -115,6 +115,7 @@
   ],
   "packages/ui/**": [
     "e2e/ui-gallery.spec.ts",
+    "e2e/ui-gallery-a11y.spec.ts",
     "e2e/ui-gallery-happo.spec.ts",
     "e2e/a11y-regression.spec.ts",
     "e2e/text-contrast.spec.ts",
