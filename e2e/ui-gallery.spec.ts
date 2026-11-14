@@ -2364,6 +2364,31 @@ for (const theme of THEMES) {
       await expect.poll(async () => (await read()).total, { timeout: 4000 }).toBeGreaterThan(quiet * 3)
     })
 
+    test('像素屏：画布缓冲跟缩放走；点亮的像素是主题强调色，满不透明，数量够一行 KATANA', async ({ page }) => {
+      await open(page, theme, 'arcade-pixel')
+      const canvas = section(page, 'arcade-pixel').locator('[data-gallery-arcade] canvas')
+      const ratio = await page.evaluate(() => window.devicePixelRatio)
+      // KATANA：6 个字 * 6 列 - 1 = 35 列，每格 6px 加 1px 间隔，宽 35 * 7 - 1 = 244。
+      await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => el.width)).toBe(Math.round(244 * ratio))
+      const want = await rgba(page, await token(page, '--signal-orange'))
+      const lit = () =>
+        canvas.evaluate((el: HTMLCanvasElement, rgb) => {
+          const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+          let count = 0
+          for (let i = 0; i < data.length; i += 4)
+            if (
+              data[i + 3] === 255 &&
+              Math.abs(data[i]! - rgb[0]!) <= 3 &&
+              Math.abs(data[i + 1]! - rgb[1]!) <= 3 &&
+              Math.abs(data[i + 2]! - rgb[2]!) <= 3
+            )
+              count++
+          return count
+        }, want as number[])
+      // KATANA 约 100 格亮点，每格 36 个 CSS 像素；取一半留余量。
+      await expect.poll(lit).toBeGreaterThan(1800 * ratio * ratio)
+    })
+
     // ---- #1861 第二批 ----
 
     test('步进播放器：播放时当前步的填充随时间变宽，暂停停住、续播不归零，放完变重放、点重放从头来', async ({
