@@ -2447,7 +2447,7 @@ for (const theme of THEMES) {
           }),
         )
         .toEqual({ bad: [], labels: expect.any(Number) })
-      expect(await timeline.locator('.k-tl-label').count()).toBeGreaterThanOrEqual(5)
+      await expect.poll(() => timeline.locator('.k-tl-label').count()).toBeGreaterThanOrEqual(5)
       const glyph = (name: RegExp) => timeline.getByRole('button', { name }).locator('.k-tl-glyph')
       // 颜色：异动橙、公告蓝、买入 --bid、警报琥珀、run 绿；盈亏色不上标记。
       await expect(glyph(/^异动 09:41/)).toHaveCSS('fill', await token(page, '--signal-orange'))
