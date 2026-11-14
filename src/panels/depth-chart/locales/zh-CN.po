@@ -48,6 +48,14 @@ msgid "卖量"
 msgstr "卖量"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "实时订单簿未连上"
+msgstr "实时订单簿未连上"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "已断开"
+msgstr "已断开"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 

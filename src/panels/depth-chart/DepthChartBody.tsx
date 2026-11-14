@@ -63,6 +63,7 @@ function DepthChart({ source, symbol, decimals }: { source: string; symbol: stri
 
   let overlay = null
   if (status.state === 'waiting') overlay = <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
+  else if (status.state === 'offline') overlay = <PanelState tag={t`已断开`} title={t`实时订单簿未连上`} />
   else if (status.state === 'one-sided')
     overlay = (
       <PanelState tag={t`画不出来`} title={t`订单簿只有一边有挂单，算不出中间价`}>

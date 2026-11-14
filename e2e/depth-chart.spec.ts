@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed } from '@katanaview/market/sim'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 import { formatQuantity } from '@katanaview/ui/quant'
 import { paneChange, paneShot } from './pane-pixels'
+import { openViaService, startService } from './service-feed-support'
 import { SIM1, openPanel } from './support'
 
 // 深度曲线：2026-10-08 03:20 UTC 这一刻 SIM1 的盘口（模拟盘口是时间的纯函数，时间固定时不动）。
@@ -206,4 +207,36 @@ test('depth-chart-no-symbol', async ({ page }) => {
   await openPanel(page, { kind: 'depthChart', symbol: null, time: AT })
   await expect(page.getByText('选择一个品种看它的累计挂单量')).toBeVisible()
   await expect(page.locator('.kc-depth-canvas')).toHaveCount(0)
+})
+
+test('depth-chart-link-lost', async ({ page }) => {
+  // 链路断了：旧盘口不再画（买、卖色的线都没了），读数清空，面板写「已断开」。
+  const service = await startService()
+  try {
+    const lane = await service.lane(AT)
+    const sockets: WebSocketRoute[] = []
+    let blocked = false
+    await page.routeWebSocket(/\/ws$/, (route) => {
+      if (blocked) return void route.close({ code: 1013 })
+      route.connectToServer()
+      sockets.push(route)
+    })
+    await openViaService(page, () => lane.endpoint, { kind: 'depthChart', height: 360 })
+    await ready(page)
+    const canvas = (await page.locator('.kc-depth-canvas').boundingBox())!
+    const bid = await token(page, '--bid')
+    const ask = await token(page, '--ask')
+    const box = { x0: 0, x1: canvas.width - AXIS_WIDTH }
+    await expect.poll(async () => (await colorHits(page, bid, box)).hits).toBeGreaterThan(150)
+    await expect.poll(async () => (await colorHits(page, ask, box)).hits).toBeGreaterThan(150)
+
+    blocked = true
+    await sockets[0].close({ code: 1006 })
+    await expect(page.locator('#pane .kc-panel-state')).toContainText('已断开', { timeout: 10_000 })
+    await expect.poll(async () => (await colorHits(page, bid, box)).hits).toBe(0)
+    await expect.poll(async () => (await colorHits(page, ask, box)).hits).toBe(0)
+    await expect(page.locator('.kc-depth-band')).toHaveCount(0)
+  } finally {
+    await service.stop('SIGKILL')
+  }
 })

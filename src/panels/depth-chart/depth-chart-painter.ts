@@ -25,12 +25,12 @@ export const REFRESH_MS = 500
 export type DepthChartView = { palette: DepthPalette; font: string; decimals: number }
 
 /**
- * 回报给主线程。state：waiting 盘口还没到；one-sided 盘口到了但只有一边有挂单（或买卖价倒挂），算不出中间价；ready 画得出来。
+ * 回报给主线程。state：waiting 盘口还没到；offline 订单簿断开了（旧盘口已丢，不画）；one-sided 盘口到了但只有一边有挂单（或买卖价倒挂），算不出中间价；ready 画得出来。
  * mid 是中间价，bands 是底部读数，hover 是指针处的读数（没指着图是 null）。
  */
 export type DepthChartStatus = {
   type: 'status'
-  state: 'waiting' | 'one-sided' | 'ready'
+  state: 'waiting' | 'offline' | 'one-sided' | 'ready'
   mid: number | null
   bands: BandDepth[] | null
   hover: DepthHover | null
@@ -39,7 +39,7 @@ export type DepthChartStatus = {
 export function createDepthChartPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
   let view = initial as DepthChartView
   let size = initialSize
-  const book = new OrderBook()
+  let book = new OrderBook()
   let curve: DepthCurve | null = null
   let hover: number | null = null
   let dirty = false
@@ -65,12 +65,26 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
     env.invalidate()
   }
 
-  const stop = env.feed.subscribeDepth!({ symbol: env.symbol }, (change) => {
-    const first = book.time === null
-    book.apply(change)
-    if (first) refresh()
-    else dirty = true
-  })
+  const stop = env.feed.subscribeDepth!(
+    { symbol: env.symbol },
+    (change) => {
+      const first = book.time === null
+      book.apply(change)
+      if (first) refresh()
+      else dirty = true
+    },
+    (live) => {
+      if (live) return
+      // 断开后不留旧盘口（不画假数据）；重连后服务重发整本盘口，从空本子接着建。
+      book = new OrderBook()
+      curve = null
+      hover = null
+      dirty = false
+      status = { type: 'status', state: 'offline', mid: null, bands: null, hover: null }
+      env.report(status)
+      env.invalidate()
+    },
+  )
   const timer = setInterval(() => {
     if (dirty) refresh()
   }, REFRESH_MS)

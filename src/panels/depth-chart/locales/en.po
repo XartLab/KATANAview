@@ -48,6 +48,14 @@ msgid "卖量"
 msgstr "Asks"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
+msgid "实时订单簿未连上"
+msgstr "Live order book not connected"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
+msgid "已断开"
+msgstr "Disconnected"
+
+#: src/panels/depth-chart/DepthChartBody.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
