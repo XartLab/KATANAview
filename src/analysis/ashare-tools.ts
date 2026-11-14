@@ -479,7 +479,10 @@ function typeNameSteps(): { calculate: string; as: string }[] {
   )
   return [
     ...chunks.map((chunk, index) => ({
-      calculate: chunk.reduceRight((rest, type) => `datum.type === '${type.id}' ? ${literal(type.name)} : ${rest}`, "''"),
+      calculate: chunk.reduceRight(
+        (rest, type) => `datum.type === '${type.id}' ? ${literal(type.name)} : ${rest}`,
+        "''",
+      ),
       as: `n${index}`,
     })),
     { calculate: `${chunks.map((_, index) => `datum.n${index}`).join(' || ')} || datum.type`, as: 'typeName' },

@@ -148,12 +148,12 @@ describe('A 股的内置工具', () => {
     }
   })
 
-  it('英文界面里定义也合法，表达式里拼进去的译文不会写坏它（译文带引号也一样）', () => {
-    activateLocale('en')
+  it('英文界面里定义也合法，表达式里拼进去的译文不会写坏它（译文带引号也一样）', async () => {
+    await activateLocale('en')
     try {
       for (const tool of ashareTools) expect(checkDefinition(tool.definition), tool.id).toMatchObject({ ok: true })
     } finally {
-      activateLocale('zh-CN')
+      await activateLocale('zh-CN')
     }
   })
 
