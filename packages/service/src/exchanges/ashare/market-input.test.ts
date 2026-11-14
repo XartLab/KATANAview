@@ -71,6 +71,33 @@ describe('全市场行情输入', () => {
     expect(loads).toBe(2)
   })
 
+  it('过了缓存时长、重取又失败：不再把旧行情当成完整的，照实说没取到和为什么（#1761 独立审）', async () => {
+    let at = MORNING
+    let fail = false
+    const input = createMarketInput({
+      now: () => at,
+      load: async () => {
+        if (fail) throw new Error('upstream down')
+        return TABLES
+      },
+    })
+    input('2026-10-22')
+    await settle()
+    fail = true
+    at += 60_000
+    // 刚过期、重取还在路上：先给旧的（同上一条）。
+    expect('market' in input('2026-10-22')).toBe(true)
+    await settle()
+    const stale = input('2026-10-22')
+    expect('missing' in stale && stale.missing).toContain('upstream down')
+    // 恢复以后：等上一次失败的重取收尾，再问一次触发重取，成功后又给行情。
+    fail = false
+    await settle()
+    expect('missing' in input('2026-10-22')).toBe(true)
+    await settle()
+    expect('market' in input('2026-10-22')).toBe(true)
+  })
+
   it('问的不是这份行情的那一天：说明行情是哪天的，不拿来顶', async () => {
     const input = createMarketInput({ now: () => MORNING, load: async () => TABLES })
     input('2026-10-21')
