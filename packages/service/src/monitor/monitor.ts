@@ -35,7 +35,8 @@ export const REFRESH_MS = 5000
 /** 账户通道那一侧给的一条连接（okx 管理器的 ConnectionStatus 的子集）。 */
 export type AccountConnectionInfo = {
   id: string
-  link: 'not_configured' | 'connecting' | 'live' | 'down' | 'rejected' | 'failed' | 'idle'
+  /** live 在线、connecting 正在连、idle 通道没接在它上面、not_configured 没配；别的词（down、rejected、failed……）都按断了算。 */
+  link: string
   connected: boolean
   reason?: string
 }
@@ -94,6 +95,8 @@ export type Monitor = {
   latency(componentId: string, ms: number): void
   /** 立刻按现状刷新一遍（测试与入口用；平时由时钟驱动）。 */
   refresh(): void
+  /** 现状变了（引擎来了一帧、连接状态动了、定时刷新过）就通知；规则判定订这个。返回取消订阅。 */
+  subscribe(listener: () => void): () => void
   close(): void
 }
 
@@ -142,6 +145,10 @@ export function createMonitor(
   const health = parts.health ?? createHealthRegistry(clock.now)
   const events = parts.events ?? createEventLog(clock.now)
   const stops: (() => void)[] = []
+  const listeners = new Set<() => void>()
+  const changed = () => {
+    for (const listener of listeners) listener()
+  }
 
   // ---- 状态变化 → 事件 ----
   const linkEvent = (id: string, name: string, from: string, to: string, reason?: string) => {
@@ -239,10 +246,10 @@ export function createMonitor(
     const snapshot = view.snapshot
     if (!snapshot || !fresh) return
     health.beat('engine')
-    observeInstances(snapshot, view)
+    observeInstances(snapshot)
   }
 
-  const observeInstances = (snapshot: EngineSnapshot, current: EngineView) => {
+  const observeInstances = (snapshot: EngineSnapshot) => {
     const ids = new Set<string>()
     const syncs = new Map(checkSync(snapshot).map((item) => [item.instanceId, item]))
     for (const instance of snapshot.instances) {
@@ -319,28 +326,31 @@ export function createMonitor(
     }
     for (const component of health.snapshot())
       if (component.kind === 'instance' && !ids.has(component.id)) health.forget(component.id)
-    void current
   }
 
   if (inputs.engine) {
     stops.push(
       inputs.engine.watch((next) => {
-        const now = clock.now()
         if (next.receivedAt !== null && next.receivedAt !== view?.receivedAt) {
           if (lastFrameAt !== null) health.latency('engine', next.receivedAt - lastFrameAt)
           lastFrameAt = next.receivedAt
         }
         view = next
-        void now
         refreshEngine()
+        changed()
       }),
     )
   }
-  if (inputs.sources) stops.push(inputs.sources.subscribe(refreshSources))
-  if (inputs.accounts) stops.push(inputs.accounts.watch(refreshSources))
+  const refreshAndTell = () => {
+    refreshSources()
+    changed()
+  }
+  if (inputs.sources) stops.push(inputs.sources.subscribe(refreshAndTell))
+  if (inputs.accounts) stops.push(inputs.accounts.watch(refreshAndTell))
   const refresh = () => {
     refreshSources()
     refreshEngine()
+    changed()
   }
   stops.push(clock.every(REFRESH_MS, refresh))
   refresh()
@@ -350,6 +360,10 @@ export function createMonitor(
     events,
     latency: (componentId, ms) => health.latency(componentId, ms),
     refresh,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
     snapshot() {
       const now = clock.now()
       const components = health.snapshot().filter((item) => item.kind !== 'instance')

@@ -472,6 +472,9 @@ importers:
 
   packages/service:
     dependencies:
+      '@katanaview/alerts':
+        specifier: workspace:*
+        version: link:../alerts
       '@katanaview/execution':
         specifier: workspace:*
         version: link:../execution

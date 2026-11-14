@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 测试消息的正文这一版只有中文（同 alerts/webhook.ts 的说明） */
+// 监控与告警服务（#1991 M1）：把监控（monitor.ts）、告警存档（alerts/store.ts）、通知路由（alerts/router.ts）和服务端的判定装在一起，
+// 页面关着照常跑（决策记录 0041：判定在服务里）。判定两种：
+// - 价格告警：盯着生效告警的品种，按逐笔判断（没有逐笔就按 24 小时行情的推送），判定的纯核心是 @katanaview/alerts（前端原来用的那一份）；
+// - 监控规则：目标组件的读数（窗口内错误数、延迟 p95）到了阈值，按规则的级别出事件；读数掉回去就解除。
+// 触发都是事件（带级别），由路由决定进通知中心、推不推手机。只有主范围有这一套（测试车道没有：车道各有手动时钟，用不着）。
+
+import {
+  applyAlertAction,
+  createWatch,
+  dueAlerts,
+  findTriggers,
+  recordAlerts,
+  type AlertAction,
+  type AlertBook,
+  type AlertResult,
+  type AlertTrigger,
+  type Tick,
+  type Watch,
+} from '@katanaview/alerts'
+import type { ServedSource, SourceInfo } from '@katanaview/market/wire'
+import { servesBars } from '@katanaview/market/wire'
+import type { InboxStore } from '../inbox/store.ts'
+import type { SecretVault } from '../secrets/vault.ts'
+import type { SourceScope } from '../sources.ts'
+import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
+import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
+import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
+import type { Silence } from '../alerts/router.ts'
+import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
+
+export type MonitorServiceOptions = {
+  scope: SourceScope
+  inbox: InboxStore
+  vault: SecretVault
+  /** 存档放在 <dataDir>/alerts.json；不给只在内存。 */
+  dataDir?: string
+  accounts?: { list(): readonly AccountConnectionInfo[]; watch(listener: () => void): () => void }
+  /** 测试里换成假的 fetch、短的超时。 */
+  sendOptions?: SendOptions
+  /** 定时器（路由合并窗口用）；默认 setTimeout。 */
+  after?: (ms: number, run: () => void) => () => void
+  groupWaitMs?: number
+  escalateAfterMs?: number
+  log?: (message: string, error?: unknown) => void
+}
+
+export type MonitorView = MonitorSnapshot & {
+  alerts: {
+    prices: AlertBook
+    rules: readonly HealthRule[]
+    silences: readonly Silence[]
+    destinations: DestinationView[]
+    deliveries: Delivery[]
+  }
+}
+
+export type MonitorService = {
+  view(): MonitorView
+  monitor: Monitor
+  /** 价格告警的增删改（和前端的 AlertAction 同一份）。 */
+  act(action: AlertAction): AlertResult
+  rules: Pick<AlertStore, 'addRule' | 'removeRule'>
+  silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
+  destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
+  /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
+  test(id: string): Promise<SendResult | null>
+  /** 等路由里在飞的发送完（测试用）。 */
+  settled(): Promise<void>
+  close(): void
+}
+
+const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
+
+type Subscription = { source: string; stop: () => void; watch: Watch }
+
+export function createMonitorService(options: MonitorServiceOptions): MonitorService {
+  const { scope, inbox } = options
+  const clock = scope.clock
+  const log = options.log ?? (() => {})
+  const store = createAlertStore({
+    ...(options.dataDir ? { file: `${options.dataDir}/alerts.json` } : {}),
+    vault: options.vault,
+    now: clock.now,
+    log,
+  })
+  const monitor = createMonitor({
+    clock,
+    sources: scope.sources,
+    ...(options.accounts ? { accounts: options.accounts } : {}),
+    ...(scope.engine ? { engine: scope.engine } : {}),
+  })
+  const { events } = monitor
+  const newId = () => crypto.randomUUID()
+
+  const router: Router = createRouter({
+    now: clock.now,
+    after:
+      options.after ??
+      ((ms, run) => {
+        const timer = setTimeout(run, ms)
+        timer.unref()
+        return () => clearTimeout(timer)
+      }),
+    destinations: () => store.resolved(),
+    silences: () => store.silences(),
+    publish: (input) => {
+      try {
+        inbox.publish(input)
+      } catch (error) {
+        log('the notification could not be written to the inbox', error)
+      }
+    },
+    isOpen: (key) => events.open(key),
+    sendOptions: options.sendOptions,
+    failed: (destination, reason) =>
+      events.append({ tier: 'notice', code: 'channel.failed', subject: destination, detail: reason }),
+    ...(options.groupWaitMs === undefined ? {} : { groupWaitMs: options.groupWaitMs }),
+    ...(options.escalateAfterMs === undefined ? {} : { escalateAfterMs: options.escalateAfterMs }),
+  })
+  const stops: (() => void)[] = [events.subscribe((event) => router.handle(event))]
+
+  // ---- 价格告警的判定 ----
+  const watches = new Map<string, Subscription>()
+
+  const sourceFor = (symbol: string): { info: SourceInfo; source: ServedSource } | null => {
+    const venue = venueOf(symbol)
+    const info = scope.sources
+      .list()
+      .find(
+        (item) =>
+          item.state === 'ready' && servesBars(item) && item.venues.some((name) => name.toUpperCase() === venue),
+      )
+    if (!info) return null
+    const source = scope.resolve(info.id, scope.clock)
+    return source ? { info, source } : null
+  }
+
+  const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[]) => {
+    if (ticks.length === 0) return
+    const fired = findTriggers(store.prices().alerts, symbol, subscription.watch, ticks)
+    if (fired.length === 0) return
+    const seen = new Set(store.prices().log.map((item) => item.id))
+    store.setPrices(recordAlerts(store.prices(), fired, [], newId))
+    const fresh = store.prices().log.filter((item) => !seen.has(item.id))
+    for (const item of fresh) announce(item)
+  }
+
+  const announce = (trigger: AlertTrigger) =>
+    events.append({
+      tier: 'action',
+      code: 'alert.price',
+      subject: trigger.symbol,
+      detail: noticeText({
+        id: trigger.id,
+        alert: trigger.alert,
+        symbol: trigger.symbol,
+        condition: trigger.condition,
+        price: trigger.price,
+        upper: trigger.upper,
+        last: trigger.last,
+        at: trigger.at,
+      }),
+      at: trigger.at,
+    })
+
+  const syncWatches = () => {
+    const symbols = new Set(
+      store
+        .prices()
+        .alerts.filter((alert) => alert.status === 'active')
+        .map((alert) => alert.symbol),
+    )
+    for (const [symbol, subscription] of watches) {
+      if (!symbols.has(symbol)) {
+        subscription.stop()
+        watches.delete(symbol)
+      }
+    }
+    for (const symbol of symbols) {
+      const found = sourceFor(symbol)
+      const existing = watches.get(symbol)
+      if (existing && existing.source === found?.info.id) continue
+      existing?.stop()
+      watches.delete(symbol)
+      if (!found) continue
+      const subscription: Subscription = { source: found.info.id, stop: () => {}, watch: createWatch() }
+      watches.set(symbol, subscription)
+      const latencyId = `source:${found.info.id}`
+      try {
+        const feed = found.source.feed
+        subscription.stop = feed?.subscribeTrades
+          ? feed.subscribeTrades({ symbol }, (trades) => {
+              // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
+              const last = trades.at(-1)
+              if (last) monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
+              take(
+                symbol,
+                subscription,
+                trades.map((trade) => ({ time: trade.time, price: trade.price })),
+              )
+            })
+          : (found.source.subscribeQuotes?.([symbol], (quotes) => {
+              const quote = quotes.get(symbol)
+              if (quote) take(symbol, subscription, [{ time: clock.now(), price: quote.last }])
+            }) ?? (() => {}))
+      } catch (error) {
+        // 数据源认不得这个品种：不盯它，别的告警照常判断。
+        log(`price alert: cannot watch ${symbol}`, error)
+      }
+    }
+  }
+
+  // 数据源清单变了（连上了、断了、配好了）：之前没盯上的补订，数据源换了的重订。
+  stops.push(scope.sources.subscribe(syncWatches))
+  stops.push(
+    clock.every(1000, () => {
+      const expired = dueAlerts(store.prices().alerts, clock.now())
+      if (expired.length > 0) store.setPrices(recordAlerts(store.prices(), [], expired, newId))
+      router.tick()
+      syncWatches()
+    }),
+  )
+  syncWatches()
+
+  // ---- 监控规则的判定 ----
+  const evaluateRules = () => {
+    const components = monitor.health.snapshot()
+    for (const rule of store.rules()) {
+      for (const component of components) {
+        const matches = rule.target === 'instance:*' ? component.kind === 'instance' : component.id === rule.target
+        if (!matches) continue
+        const value = rule.metric === 'errors' ? component.errors.count : (component.latency?.p95 ?? null)
+        const key = `alert.health:${rule.id}:${component.id}`
+        const hit = value !== null && value >= rule.threshold
+        if (hit && !events.open(key))
+          events.append({
+            tier: rule.tier,
+            code: 'alert.health',
+            subject: component.name,
+            detail: `${rule.name}: ${rule.metric === 'errors' ? 'errors in window' : 'latency p95 ms'} ${value} >= ${rule.threshold}`,
+            key,
+          })
+        else if (!hit && events.open(key)) events.resolve(key)
+      }
+    }
+  }
+  stops.push(monitor.subscribe(evaluateRules))
+
+  return {
+    monitor,
+    view: () => ({
+      ...monitor.snapshot(),
+      alerts: {
+        prices: store.prices(),
+        rules: store.rules(),
+        silences: store.silences(),
+        destinations: store.destinations(),
+        deliveries: router.deliveries(),
+      },
+    }),
+    act(action) {
+      const outcome = applyAlertAction(store.prices(), action, clock.now(), newId)
+      if (outcome.book !== store.prices()) store.setPrices(outcome.book)
+      syncWatches()
+      return outcome.result
+    },
+    rules: {
+      addRule: (rule) => {
+        const added = store.addRule(rule)
+        evaluateRules()
+        return added
+      },
+      removeRule: (id) => store.removeRule(id),
+    },
+    silences: { addSilence: (silence) => store.addSilence(silence), removeSilence: (id) => store.removeSilence(id) },
+    destinations: {
+      addDestination: (input) => store.addDestination(input),
+      removeDestination: (id) => store.removeDestination(id),
+      setEnabled: (id, enabled) => store.setEnabled(id, enabled),
+    },
+    async test(id) {
+      const destination = store.resolve(id)
+      if (!destination) return null
+      return sendWebhookText(
+        destination,
+        '[测试] KATANA 通知渠道连通性测试',
+        { code: 'channel.test', at: clock.now() },
+        options.sendOptions,
+      )
+    },
+    settled: () => router.settled(),
+    close() {
+      for (const stop of stops.splice(0)) stop()
+      for (const subscription of watches.values()) subscription.stop()
+      watches.clear()
+      router.close()
+      monitor.close()
+    },
+  }
+}
