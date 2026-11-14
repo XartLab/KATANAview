@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 自带对话的夹具模型（#1915）：按脚本出 TanStack AI 的流事件，不连网络、不要 key。只给开发 / 测试入口与单测用（依赖规则 no-sim-in-product：产品入口不引它）。
 // 脚本按用户最后一句话：
-//   含 "tool:<名字>"  第一轮调这个工具（参数 {}），拿到工具结果后回一句话把结果原样带出来（"tool result: <结果>"）
+//   含 "tool:<名字>"  第一轮调这个工具（参数 {}；后面接 "args:<JSON 数组>" 就是 { args: 那个数组 }，写操作的测试用），拿到工具结果后回一句话把结果原样带出来（"tool result: <结果>"）
 //   其余              回 "Fixture reply to: <原话>"，分成三段一段段出（流式）；页面附在话后面的说明（<!-- katana:brief --> 起）不回显
 // 段与段之间隔 STEP_MS：e2e 要看得到「写到一半」。
 
@@ -33,7 +33,11 @@ export function fakeChatAdapter(options: { stepMs?: number } = {}): AnyTextAdapt
       yield { type: 'RUN_STARTED', runId, threadId, ...base } as StreamChunk
       const last = call.messages.at(-1)
       const user = [...call.messages].reverse().find((message) => message.role === 'user')
-      const asked = /tool:([A-Za-z0-9_-]+)/.exec(stringOf(user?.content ?? ''))
+      const said = stringOf(user?.content ?? '').split(BRIEF_MARKER)[0]
+      const asked = /tool:([A-Za-z0-9_-]+)/.exec(said)
+      const argv = /args:(\[.*\])/s.exec(said)
+      const input = argv ? { args: JSON.parse(argv[1]) as unknown } : {}
+      const raw = JSON.stringify(input)
       const messageId = `m-${runs}`
       if (asked && last?.role === 'user') {
         const toolCallId = `call-${runs}`
@@ -44,13 +48,13 @@ export function fakeChatAdapter(options: { stepMs?: number } = {}): AnyTextAdapt
           parentMessageId: messageId,
           ...base,
         } as StreamChunk
-        yield { type: 'TOOL_CALL_ARGS', toolCallId, delta: '{}', ...base } as StreamChunk
+        yield { type: 'TOOL_CALL_ARGS', toolCallId, delta: raw, ...base } as StreamChunk
         yield {
           type: 'TOOL_CALL_END',
           toolCallId,
           toolCallName: asked[1],
-          args: '{}',
-          input: {},
+          args: raw,
+          input,
           ...base,
         } as StreamChunk
         yield { type: 'RUN_FINISHED', runId, threadId, finishReason: 'tool_calls', ...base } as StreamChunk

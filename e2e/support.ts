@@ -118,6 +118,8 @@ type Open = {
   settingsDock?: boolean
   /** 挂上外壳的告警弹出提示（默认不挂）。 */
   toasts?: boolean
+  /** 挂上「试穿」条与「待确认」入口（Agent 改动的人这头，#1915 第三刀）。 */
+  agentUi?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -153,6 +155,7 @@ export async function openPanel(
     search,
     settingsDock,
     toasts,
+    agentUi,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -179,6 +182,7 @@ export async function openPanel(
   if (search) params.set('search', 'on')
   if (settingsDock) params.set('settingsDock', 'on')
   if (toasts) params.set('toasts', 'on')
+  if (agentUi) params.set('agentUi', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))

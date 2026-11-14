@@ -10,7 +10,7 @@ import { localService, type ServiceEndpoint } from './local-service'
 // 「自带」对话后端（#1915 第二刀，决策记录 0038 修订）：模型跑在本机服务里（packages/service/src/chat/），页面只经 HTTP 与 SSE 跟它说话。
 // API key 只在服务进程的环境变量里：页面拿不到，没有读它的接口，也不存它；页面发出去的只有服务的 token（跟别的服务接口一样）。
 // 接口形状见 packages/service/src/chat/route.ts 的文件头（服务的包不进前端依赖图，响应的形状在这里自己校验）。
-// 工具：只读的平台函数。服务把模型要调的工具放在快照的 pendingTools 里，这里经 BuiltinToolHost（agent/builtin-tools.ts 装上）
+// 工具：平台函数（读一直有；写按这个 Agent 的权限列，经 guard 试穿或进待确认，第三刀）。服务把模型要调的工具放在快照的 pendingTools 里，这里经 BuiltinToolHost（agent/builtin-tools.ts 装上）
 // 过 0018 的 guard 执行，再把结果交回服务；没装工具宿主（没有 window.katana 的页面）就不交工具，模型只能文字回答。
 
 /** 一个工具的声明：名字、说明、参数的 JSON Schema。 */
@@ -18,7 +18,8 @@ export type BuiltinToolSpec = { name: string; description: string; inputSchema: 
 
 /** 工具宿主：agent/ 装上，connections/ 不引 agent/（依赖方向）。run 不抛：被拒与出错都回 isError 的文字。 */
 export type BuiltinToolHost = {
-  specs(): readonly BuiltinToolSpec[]
+  /** agent 是 <供应商>/<模型>（服务报的）：写工具只列这个 Agent 被允许的；不给就只有读。 */
+  specs(agent?: string): readonly BuiltinToolSpec[]
   run(agent: string, tool: string, args: unknown[]): Promise<{ text: string; isError: boolean }>
 }
 
@@ -174,6 +175,18 @@ export function createBuiltinChat(
     })()
   }
 
+  const currentAgent = async (): Promise<string | undefined> => {
+    try {
+      const res = await request('/chat/status')
+      const data: unknown = res.ok ? await res.json() : null
+      return isRecord(data) && data.available === true && typeof data.provider === 'string'
+        ? `${data.provider}/${String(data.model)}`
+        : undefined
+    } catch {
+      return undefined
+    }
+  }
+
   const mutate = async (session: ChatSession, tail: string, body?: unknown): Promise<ChatSnapshot> => {
     const res = await request(`/chat/sessions/${encodeURIComponent(session.sessionId)}${tail}`, {
       method: 'POST',
@@ -213,9 +226,11 @@ export function createBuiltinChat(
       }
     },
     async start(prompt) {
+      // 写工具按这个 Agent 的权限列：先问服务现在是哪个供应商 / 模型（身份 builtin:<供应商>/<模型>）。
+      const agent = await currentAgent()
       const res = await request('/chat/sessions', {
         method: 'POST',
-        body: JSON.stringify({ prompt, tools: toolHost?.specs() ?? [] }),
+        body: JSON.stringify({ prompt, tools: toolHost?.specs(agent) ?? [] }),
       })
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (!res.ok) throw await failure(res, '新对话')
