@@ -3285,6 +3285,231 @@ for (const theme of THEMES) {
       await page.keyboard.press('ArrowDown')
       await expect(one.locator('.k-scatter-dot').nth(7)).toBeFocused()
     })
+
+    test('品种星系：点按团聚在圈里、面积跟大小成正比、颜色是涨跌七档并跟 data-updown 换；切分组平滑迁移到新团；键盘 Tab 走团、方向键走团内、Enter 选中；点击选中', async ({
+      page,
+    }) => {
+      await open(page, theme, 'symbol-galaxy')
+      const root = page.locator('[data-gallery-galaxy="svg"]')
+      const nodes = root.locator('.k-galaxy-node')
+      await expect(nodes).toHaveCount(48)
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { cx: x + width / 2, cy: y + height / 2, r: width / 2 }
+        })
+      const contained = async () => {
+        const count = await nodes.count()
+        for (let i = 0; i < count; i++) {
+          const node = nodes.nth(i)
+          const group = (await node.getAttribute('data-group'))!
+          const [n, ring] = await Promise.all([
+            rect(node),
+            rect(root.locator(`.k-galaxy-group[data-group="${group}"] .k-galaxy-ring`)),
+          ])
+          expect(
+            Math.hypot(n.cx - ring.cx, n.cy - ring.cy) + n.r,
+            `第 ${i} 个点在「${group}」的圈里`,
+          ).toBeLessThanOrEqual(ring.r + 2)
+        }
+      }
+      await settled(page)
+      // 行业：5 团，每个点都落在自己那一团的圈里。
+      await expect(root.locator('.k-galaxy-group')).toHaveCount(5)
+      await contained()
+      // 面积跟大小成正比：取最大的两个点，读数行写着各自的市值，半径平方之比 = 市值之比。
+      const widths: { i: number; r: number }[] = []
+      for (let i = 0; i < 48; i++) widths.push({ i, r: (await rect(nodes.nth(i))).r })
+      widths.sort((p, q) => q.r - p.r)
+      const sizeOf = async (i: number) => {
+        await nodes.nth(i).hover({ force: true })
+        const text = (await root.locator('output').textContent())!
+        return Number(/市值 ([\d.]+) 亿/.exec(text)![1])
+      }
+      const s0 = await sizeOf(widths[0]!.i)
+      const s1 = await sizeOf(widths[1]!.i)
+      expect((widths[0]!.r / widths[1]!.r) ** 2).toBeCloseTo(s0 / s1, 1)
+      await page.mouse.move(0, 0)
+      // 颜色：涨得多的点（第 3 档）与跌得多的点（第 −3 档）的填充取自色例同一档的颜色；涨是绿、跌是红，换成红涨绿跌后互换。
+      const upNode = root.locator('.k-galaxy-node.is-step3').first()
+      const downNode = root.locator('.k-galaxy-node.is-step-3').first()
+      await expect(upNode).toBeVisible()
+      await expect(downNode).toBeVisible()
+      const upFill = await colorAt(page, upNode, 'fill')
+      const downFill = await colorAt(page, downNode, 'fill')
+      expect(upFill).toEqual(await colorAt(page, root.locator('.k-galaxy-legend .is-step3'), 'background-color'))
+      expect(downFill).toEqual(await colorAt(page, root.locator('.k-galaxy-legend .is-step-3'), 'background-color'))
+      expect(upFill[1]!).toBeGreaterThan(upFill[0]!)
+      expect(downFill[0]!).toBeGreaterThan(downFill[1]!)
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      const upCn = await colorAt(page, upNode, 'fill')
+      expect(upCn[0]!).toBeGreaterThan(upCn[1]!)
+      await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
+      // 切分组：「市场」只有 3 团；点是从原来的位置平滑迁移过去的（把过渡拨到 80ms 处，位置在起点与终点之间）。
+      const mover = nodes.nth(widths[0]!.i)
+      const before = await rect(mover)
+      await root.getByRole('button', { name: '市场', exact: true }).click()
+      await expect(root.getByRole('button', { name: '市场', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      const running = await page.evaluate(
+        () => document.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'transform').length,
+      )
+      expect(running, '点在团间的位移是过渡，不是瞬移').toBeGreaterThan(20)
+      await page.evaluate(() => {
+        for (const a of document.getAnimations()) {
+          a.pause()
+          a.currentTime = 80
+        }
+      })
+      const middle = await rect(mover)
+      await page.evaluate(() => {
+        for (const a of document.getAnimations()) a.finish()
+      })
+      await settled(page)
+      const after = await rect(mover)
+      const travelled = Math.hypot(after.cx - before.cx, after.cy - before.cy)
+      expect(travelled).toBeGreaterThan(10)
+      const done = Math.hypot(middle.cx - before.cx, middle.cy - before.cy)
+      expect(done, '拨到 80ms：已经离开起点').toBeGreaterThan(1)
+      expect(done, '拨到 80ms：还没到终点').toBeLessThan(travelled - 1)
+      await expect(root.locator('.k-galaxy-group')).toHaveCount(3)
+      expect((await root.locator('.k-galaxy-name').allTextContents()).toSorted()).toEqual(
+        ['主板', '创业板', '科创板'].toSorted(),
+      )
+      await contained()
+      // 键盘：Tab 序里每团一个；聚焦一团，团里最大的点描一圈、读数行写它；方向键换一个点；Enter 选中、页上记下名字。
+      await root.getByRole('button', { name: '行业', exact: true }).click()
+      await settled(page)
+      const groups = root.locator('.k-galaxy-group')
+      await groups.first().focus()
+      await expect(root.locator('.k-galaxy-mark.is-active')).toHaveCount(1)
+      const firstRead = await root.locator('output').textContent()
+      expect(firstRead).toContain('市值')
+      let moved = false
+      for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
+        await page.keyboard.press(key)
+        if ((await root.locator('output').textContent()) !== firstRead) {
+          moved = true
+          break
+        }
+      }
+      expect(moved, '方向键在团内换了一个点').toBe(true)
+      const readNow = (await root.locator('output').textContent())!
+      await page.keyboard.press('Enter')
+      await expect(page.locator('[data-gallery-galaxy-picked]')).toHaveText(readNow.split('：')[0]!)
+      await expect(root.locator('.k-galaxy-mark.is-selected')).toHaveCount(1)
+      const firstGroup = await groups.first().getAttribute('data-group')
+      await page.keyboard.press('Tab')
+      expect(await page.evaluate(() => document.activeElement?.getAttribute('data-group'))).not.toBe(firstGroup)
+      expect(await page.evaluate(() => document.activeElement?.classList.contains('k-galaxy-group'))).toBe(true)
+      // 点击：点中一个点，选中标记落在它的圆心上，页上记下它的名字。
+      const target = await rect(nodes.nth(widths[1]!.i))
+      await page.mouse.click(target.cx, target.cy)
+      await expect(page.locator('[data-gallery-galaxy-picked]')).toHaveText(/^示例 \d{4}$/)
+      await settled(page)
+      const mark = await rect(root.locator('.k-galaxy-mark.is-selected'))
+      expect(Math.hypot(mark.cx - target.cx, mark.cy - target.cy)).toBeLessThan(2)
+      await expect(page.locator('[data-gallery-galaxy-picked]')).toHaveText(/^示例 \d{4}$/)
+    })
+
+    test('品种星系（点多，画 canvas）：画布上的像素落在各团的圈里、只用色例的七档颜色、悬停命中画布上的点；切分组后像素换到新团', async ({
+      page,
+    }) => {
+      await open(page, theme, 'symbol-galaxy')
+      const root = page.locator('[data-gallery-galaxy="canvas"]')
+      const fig = root.locator('[data-slot="symbol-galaxy"]')
+      await expect(fig).toHaveAttribute('data-render', 'canvas')
+      await expect(root.locator('.k-galaxy-node')).toHaveCount(0)
+      const canvas = root.locator('canvas')
+      const pixels = () =>
+        page.evaluate(() => {
+          const el = document.querySelector('[data-gallery-galaxy="canvas"] canvas') as HTMLCanvasElement
+          const box = el.getBoundingClientRect()
+          const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+          const legend = [...document.querySelectorAll('[data-gallery-galaxy="canvas"] .k-galaxy-legend li')].map(
+            (li) => {
+              const probe = document.createElement('canvas')
+              probe.width = probe.height = 1
+              const c = probe.getContext('2d', { willReadFrequently: true })!
+              c.fillStyle = getComputedStyle(li).backgroundColor
+              c.fillRect(0, 0, 1, 1)
+              return c.getImageData(0, 0, 1, 1).data.slice(0, 3)
+            },
+          )
+          const rings = [...document.querySelectorAll('[data-gallery-galaxy="canvas"] .k-galaxy-ring')].map((ring) => {
+            const r = ring.getBoundingClientRect()
+            return { cx: r.x + r.width / 2 - box.x, cy: r.y + r.height / 2 - box.y, r: r.width / 2 }
+          })
+          const scale = el.width / box.width
+          // 每个圈里不透明像素占圈面积的比例（隔 2 个像素取一个点）。
+          const fill = rings.map((ring) => {
+            let inside = 0
+            let lit = 0
+            for (let y = Math.floor((ring.cy - ring.r) * scale); y <= (ring.cy + ring.r) * scale; y += 2)
+              for (let x = Math.floor((ring.cx - ring.r) * scale); x <= (ring.cx + ring.r) * scale; x += 2) {
+                if (Math.hypot(x / scale - ring.cx, y / scale - ring.cy) > ring.r - 1) continue
+                inside++
+                if (data[(y * el.width + x) * 4 + 3] === 255) lit++
+              }
+            return inside ? lit / inside : 0
+          })
+          // 全不透明的像素：是否都等于色例的某一档（容差 3），一共出现了几档。
+          const seen = new Set<number>()
+          let stray = 0
+          let opaque = 0
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] !== 255) continue
+            opaque++
+            const hit = legend.findIndex(
+              (c) =>
+                Math.abs(c[0]! - data[i]!) <= 3 &&
+                Math.abs(c[1]! - data[i + 1]!) <= 3 &&
+                Math.abs(c[2]! - data[i + 2]!) <= 3,
+            )
+            if (hit < 0) stray++
+            else seen.add(hit)
+          }
+          const corner = data[3]
+          return { fill, stray, opaque, levels: seen.size, corner, scale, width: el.width }
+        })
+      await expect.poll(async () => (await pixels()).opaque, { timeout: 4000 }).toBeGreaterThan(5000)
+      let state = await pixels()
+      expect(state.fill).toHaveLength(3)
+      for (const share of state.fill) expect(share, '圈里被点盖住的比例').toBeGreaterThan(0.3)
+      expect(state.corner, '画面角落（圈外）没有像素').toBe(0)
+      expect(state.stray, '不在色例里的颜色（相邻圆边缘的混色除外）').toBeLessThan(state.opaque * 0.1)
+      expect(state.levels, '七档颜色大部分出现').toBeGreaterThanOrEqual(5)
+      // 悬停：把鼠标放到画布上一个不透明像素上，命中的是那里的点：读数行写它，标记落在它附近。
+      const spot = await page.evaluate(() => {
+        const el = document.querySelector('[data-gallery-galaxy="canvas"] canvas') as HTMLCanvasElement
+        const box = el.getBoundingClientRect()
+        const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+        const scale = el.width / box.width
+        for (let y = Math.floor(el.height / 2); y < el.height; y++)
+          for (let x = Math.floor(el.width / 3); x < el.width; x++)
+            if (data[(y * el.width + x) * 4 + 3] === 255) return { x: box.x + x / scale, y: box.y + y / scale }
+        return null
+      })
+      expect(spot).not.toBeNull()
+      await page.mouse.move(spot!.x, spot!.y)
+      await expect(root.locator('output')).toContainText('市值')
+      const hit = await root.locator('.k-galaxy-mark.is-hover').evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      })
+      expect(Math.hypot(hit.x - spot!.x, hit.y - spot!.y)).toBeLessThan(25)
+      // 切到「因子分位」：5 团，等动画走完像素落在新的圈里。
+      await page.mouse.move(0, 0)
+      await root.getByRole('button', { name: '因子分位', exact: true }).click()
+      await expect(root.locator('.k-galaxy-group')).toHaveCount(5)
+      await expect
+        .poll(async () => (await pixels()).fill.length === 5 && (await pixels()).fill.every((share) => share > 0.3), {
+          timeout: 4000,
+        })
+        .toBe(true)
+      state = await pixels()
+      expect(state.stray).toBeLessThan(state.opaque * 0.1)
+      await expect(canvas).toBeVisible()
+    })
   })
 }
 

@@ -108,6 +108,11 @@ function collectItems() {
       'registry:component',
       codeIn('src/blocks/toolbar').map((f) => `src/blocks/toolbar/${f}`),
     )
+    add(
+      'symbol-galaxy',
+      'registry:component',
+      codeIn('src/blocks/symbol-galaxy').map((f) => `src/blocks/symbol-galaxy/${f}`),
+    )
     byFile('src/blocks', 'registry:component', (f) => isCode(f) && f !== 'index.ts')
   }
   return items
