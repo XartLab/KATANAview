@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
+import { dec, exitPricesOf, formatAvgPrice, formatQty, type ExitLegName } from '@katanaview/ledger'
+import { Button } from '../../ui/Button'
+import { Checkbox } from '../../ui/Checkbox'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { TextInput } from '../../ui/TextInput'
+import { usePanelHost } from '../kit/host'
+import type { PanelDialogProps } from '../kit/types'
+import { FormMessage } from '../ledger-tables/FormMessage'
+import { instrumentCode, readAccounts, readLiveOrders, readSpecs } from '../ledger-tables/ledger-view'
+import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
+import {
+  asProtectRequest,
+  breakevenPrice,
+  draftFrom,
+  protectAvailability,
+  protectionChange,
+  ticksFromAvg,
+  ticksText,
+  type ProtectDraft,
+  type ProtectRequest,
+} from '../ledger-tables/position-protect'
+
+// 保护仓位（#1732 F3）：仓位簿行尾 ✎ 与右键「保护仓位…」打开。版式照 2026-10-17 TradingView Paper Trading 的 Protect Position 面板（Exits）：
+// 止盈、止损各一行（勾选 + 价格 + 距均价多少跳），止损行旁「设为开仓价」（ATAS 的 Breakeven，只改价格框），右下角放弃 / 确认。
+// 打开时从仓位上现有的保护单起草；确认只把改过的那一边交给网关的 setProtection（取消勾选 = 撤掉那一边）。不走一键交易：这个框本身就是编辑面板。
+
+const NO_EXITS = { takeProfit: null, stopLoss: null } as const
+
+export function ProtectDialog({ onClose, params }: PanelDialogProps) {
+  const request = asProtectRequest(params)
+  return request ? <ProtectForm request={request} onClose={onClose} /> : null
+}
+
+function ProtectForm({ request, onClose }: { request: ProtectRequest; onClose: () => void }) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  const accounts = useLedgerRead(readAccounts)
+  const orders = useLedgerRead(readLiveOrders)
+  const specs = useLedgerRead(readSpecs)
+  const places = useInstrumentPlaces()(request.instrument)
+  const connected = useSelector(host.execution.store, (state) => state.connected)
+  useSelector(host.execution.store, (state) => state.version)
+  useSelector(host.execution.store, (state) => state.quoteVersion)
+  const account = accounts.find((item) => item.id === request.accountId)
+  const position = host.execution.positions(request.accountId).find((row) => row.instrument === request.instrument)
+  const qty = position?.qty ?? '0'
+  // 仓位没了（打开后被平掉）：不读出场单（方向无从谈起），框里只写空态
+  const flat = dec(qty).isZero()
+  const current = flat ? NO_EXITS : exitPricesOf(orders, request.accountId, request.instrument, qty)
+  // 打开那一刻的保护单是草稿的起点；之后台账再变（别处改了）不覆盖用户正在填的
+  const [draft, setDraft] = useState<ProtectDraft>(() => draftFrom(current))
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const state = protectAvailability(
+    [{ accountId: request.accountId, instrument: request.instrument, leg: 'net', qty }],
+    account,
+    host.execution.replayAccount()?.id ?? null,
+  )
+  const tick = specs.get(request.instrument)?.tickSize
+  const avg = position?.avgPrice ?? null
+  const long = dec(qty).gt(0)
+  const planned = protectionChange(current, draft)
+  const unchanged = 'change' in planned && Object.keys(planned.change).length === 0
+
+  const patch = (leg: ExitLegName, next: Partial<ProtectDraft[ExitLegName]>) =>
+    setDraft((prev) => ({ ...prev, [leg]: { ...prev[leg], ...next } }))
+
+  const confirm = async () => {
+    if (!('change' in planned)) return setMessage({ text: planned.error, bad: true })
+    setBusy(true)
+    try {
+      const result = await host.execution.setProtection(request.accountId, request.instrument, planned.change)
+      if (result.ok) onClose()
+      else setMessage({ text: result.message, bad: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const row = (leg: ExitLegName, label: string) => {
+    const value = draft[leg]
+    const bad = 'error' in planned && planned.leg === leg
+    return (
+      <div className="kc-pb-protect-row" role="group" aria-label={label}>
+        <Checkbox checked={value.on} onChange={(on) => patch(leg, { on })} disabled={!state.ok}>
+          {label}
+        </Checkbox>
+        <TextInput
+          size="sm"
+          inputMode="decimal"
+          aria-label={t`${label}价`}
+          aria-invalid={bad}
+          disabled={!state.ok || !value.on}
+          placeholder={t`价格`}
+          value={value.price}
+          onChange={(event) => patch(leg, { price: event.target.value })}
+        />
+        <span className="kc-pb-plan-sub kc-pb-protect-ticks">
+          {value.on && value.price.trim() !== '' ? ticksText(ticksFromAvg(value.price, avg, tick)) : ''}
+        </span>
+        {leg === 'stopLoss' && (
+          <Button
+            size="sm"
+            disabled={!state.ok || avg === null}
+            onClick={() => avg !== null && patch('stopLoss', { on: true, price: breakevenPrice(avg, qty, tick) })}
+          >
+            {t`设为开仓价`}
+          </Button>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <ConsoleDialog
+      open
+      plain
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={t`保护仓位`}
+      description={t({ message: '给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。', context: 'tooltip' })}
+      width={440}
+      className="kc-lt-dialog"
+    >
+      <div className="k-dlg-body kc-pb-confirm">
+        <p className="kc-pb-plan-main">
+          {instrumentCode(request.instrument)} ·{' '}
+          {flat ? (
+            t`没有仓位`
+          ) : (
+            <>
+              {long ? t`多` : t`空`} {formatQty(dec(qty).abs().toFixed(), places.qty)}
+              {avg ? ` @ ${formatAvgPrice(avg, places.price)}` : ''}
+            </>
+          )}
+        </p>
+        <p className="kc-pb-plan-sub">{account?.name ?? request.accountId}</p>
+        {!flat && row('takeProfit', t`止盈`)}
+        {!flat && row('stopLoss', t({ message: '止损', context: '止盈止损腿' }))}
+        {!state.ok && !flat && <p className="kc-pb-plan-sub">{state.why}</p>}
+        {message && <FormMessage text={message.text} bad={message.bad} />}
+      </div>
+      <footer className="k-dlg-foot">
+        <Button onClick={onClose}>{t`放弃`}</Button>
+        <Button variant="primary" disabled={busy || !connected || !state.ok || unchanged} onClick={confirm}>
+          {t`确认`}
+        </Button>
+      </footer>
+    </ConsoleDialog>
+  )
+}

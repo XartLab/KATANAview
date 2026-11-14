@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineChip, PriceLineDragEvent, PriceLineInput } from '@katanaview/chart'
 import type { LineTone, TradeLineSpec } from './trade-overlay'
 
@@ -8,26 +9,36 @@ import type { LineTone, TradeLineSpec } from './trade-overlay'
 export type TradeLineEntry = { line: PriceLine; stop: () => void; spec: TradeLineSpec; dragging: boolean }
 export type TradeLineColors = Record<LineTone, string>
 
-/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框，占位）。 */
+/** 标签条左边的小块：⇅ 用持仓线的颜色，止盈用涨色、止损用跌色（虚线框，占位）；草稿的「确认」用涨色、「放弃」用持仓线的颜色（实线框）。 */
 function chipsOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineChip[] {
   return spec.chips.map((chip) =>
     chip.key === 'reverse'
-      ? { key: 'reverse', icon: 'reverse', color: colors.position, interactive: chip.interactive }
-      : {
-          key: chip.key === 'takeProfit' ? 'tp' : 'sl',
-          text: chip.key === 'takeProfit' ? 'TP' : 'SL',
-          color: chip.key === 'takeProfit' ? up : down,
-          dashed: true,
-          interactive: chip.interactive,
-        },
+      ? { key: 'reverse', icon: 'reverse', color: spec.look?.line ?? colors.position, interactive: chip.interactive }
+      : chip.key === 'confirm' || chip.key === 'discard'
+        ? {
+            key: chip.key,
+            text: chip.key === 'confirm' ? t`确认` : t`放弃`,
+            color: chip.key === 'confirm' ? up : (spec.look?.line ?? colors.position),
+            interactive: chip.interactive,
+          }
+        : {
+            key: chip.key === 'takeProfit' ? 'tp' : 'sl',
+            text: chip.key === 'takeProfit' ? 'TP' : 'SL',
+            color: chip.key === 'takeProfit' ? up : down,
+            dashed: true,
+            interactive: chip.interactive,
+          },
   )
 }
 
 /** 这条线的画法：持仓线实线粗一点，委托线虚线；标签条第二段的涨跌色由调用方按图的涨跌色给。 */
-function inputOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down: string): PriceLineInput {
+function inputOf(spec: TradeLineSpec, colors: TradeLineColors, themeUp: string, themeDown: string): PriceLineInput {
+  // 持仓线的外观设置（#1732 F5）盖过主题色；没设的跟主题
+  const up = spec.look?.up ?? themeUp
+  const down = spec.look?.down ?? themeDown
   return {
     price: spec.price,
-    color: colors[spec.tone],
+    color: spec.look?.line ?? colors[spec.tone],
     lineStyle: spec.tone === 'position' ? 'solid' : 'dashed',
     lineWidth: spec.tone === 'position' ? 2 : 1,
     id: spec.interactive ? spec.id : null,
@@ -38,6 +49,9 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down:
     closable: spec.interactive,
     draggable: spec.draggable,
     tagAlign: spec.align,
+    tagOffset: spec.look?.offset ?? 0,
+    tagBackground: spec.look?.background ?? null,
+    tagClickable: spec.interactive && spec.look?.clickable === true,
     chips: chipsOf(spec, colors, up, down),
   }
 }
@@ -74,6 +88,9 @@ export function syncTradeLines(
       if (now.bodyColor !== next.bodyColor) patch.bodyColor = next.bodyColor
       if (now.color !== next.color) patch.color = next.color
       if (now.tagAlign !== next.tagAlign) patch.tagAlign = next.tagAlign
+      if (now.tagOffset !== next.tagOffset) patch.tagOffset = next.tagOffset
+      if (now.tagBackground !== next.tagBackground) patch.tagBackground = next.tagBackground
+      if (now.tagClickable !== next.tagClickable) patch.tagClickable = next.tagClickable
       // 能不能拖会变（后复权时都不能拖，#460）
       if (now.draggable !== next.draggable) patch.draggable = next.draggable
       if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips

@@ -3138,6 +3138,11 @@ msgid "交易"
 msgstr "交易"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.trading"
+msgstr "交易"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.trades.title"
 msgstr "交易"
@@ -4605,6 +4610,11 @@ msgstr "双向持仓"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.hedgeNoReverse"
 msgstr "双向持仓账户没有反手：先平掉这一边，再另开另一边"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.reverse.name"
+msgstr "反手"
 
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
@@ -6418,6 +6428,11 @@ msgstr "平了 {done} 条"
 msgid "execution.position.closePartial"
 msgstr "平了 {done} 条，{failed} 条没平：{message}"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.close.name"
+msgstr "平仓"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "平台函数出错"
@@ -7132,6 +7147,21 @@ msgstr "搜索面板"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "撤了 {canceled} 张{kept}"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelAll.name"
+msgstr "撤全部挂单"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelStops.name"
+msgstr "撤全部止损单"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelLimits.name"
+msgstr "撤全部限价单"
 
 #: src/shell/PaperAccountsPane.tsx
 msgctxt "tooltip"

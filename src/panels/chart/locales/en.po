@@ -1726,13 +1726,33 @@ msgid "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起�
 msgstr "For bars built from ticks: how many days of ticks to load; today counts from 00:00 (UTC) (the same setting as Days to load in Settings › Source)"
 
 #: src/panels/chart/spec.tsx
+msgid "仓位亏损色"
+msgstr "Position loss color"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位标签偏移"
+msgstr "Position label offset"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位标签底色"
+msgstr "Position label background"
+
+#: src/panels/chart/spec.tsx
 msgid "仓位盈亏显示"
 msgstr "Position PnL display"
 
 #: src/panels/chart/spec.tsx
+msgid "仓位盈利色"
+msgstr "Position profit color"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位线"
+msgstr "Position line"
+
+#: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
-msgstr "PnL on the position line: money, ticks (price difference / tick size) or percentage (price difference / entry price)."
+msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。"
+msgstr "P&L on the position line: money, ticks (price move ÷ tick size) or percent (price move ÷ average entry price). Clicking the position label on the chart also cycles through them."
 
 #: src/panels/chart/trade-actions.ts
 msgid "仓位线不能改价"
@@ -1742,6 +1762,15 @@ msgstr "Position lines cannot be repriced"
 msgctxt "tooltip"
 msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
 msgstr "The ⇅ on the left of the position line reverses the position with one click; with one-click trading off it asks for confirmation first."
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "仓位线的标签条离价格轴再挪开多少像素。"
+msgstr "How many pixels the position line label moves away from the price axis."
+
+#: src/panels/chart/spec.tsx
+msgid "仓位线颜色"
+msgstr "Position line color"
 
 #: src/panels/chart/spec.tsx
 msgid "仓位账户"
@@ -2170,6 +2199,10 @@ msgstr "Save drawing template…"
 #: src/panels/chart/spec.tsx
 msgid "保持绘图模式"
 msgstr "Keep drawing"
+
+#: src/panels/chart/trade-menu.ts
+msgid "保本（止损移到开仓价）"
+msgstr "Breakeven (move stop to entry price)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4191,6 +4224,11 @@ msgstr "Volume On The Chart"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
+msgid "图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。"
+msgstr "Whether the chart draws the position line (with its label, ⇅ and ✕). Take profit, stop loss and order lines are not affected."
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "Draws the ledger executions of this instrument on the chart: buys as blue up arrows, sells as red down arrows (as in TradingView Trading → Executions)."
 
@@ -5579,6 +5617,10 @@ msgstr "Opening range fill"
 msgid "开盘集合竞价"
 msgstr "Opening auction"
 
+#: src/panels/chart/spec.tsx
+msgid "开着交易面板时显示"
+msgstr "Show when the trading panel is on"
+
 #: src/panels/chart/trade-overlay.ts
 msgid "开空"
 msgstr "Open short"
@@ -6345,6 +6387,18 @@ msgstr "Search my scripts"
 msgid "搜索指标"
 msgstr "Search indicators"
 
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部买单"
+msgstr "Cancel all buy orders"
+
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部卖单"
+msgstr "Cancel all sell orders"
+
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部挂单"
+msgstr "Cancel all orders"
+
 #: src/panels/chart/spec.tsx
 msgid "撤销"
 msgstr "Undo"
@@ -6482,6 +6536,10 @@ msgstr "Change the style, text, coordinates and per-interval visibility of this 
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
 msgstr "Zoom in"
+
+#: src/panels/chart/trade-lines.ts
+msgid "放弃"
+msgstr "Discard"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
@@ -8149,6 +8207,10 @@ msgstr "Gann fan"
 msgid "没存上"
 msgstr "Couldn't save"
 
+#: src/panels/chart/trade-menu.ts
+msgid "没有仓位"
+msgstr "No positions"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "没有匹配的指标"
 msgstr "No matching indicators"
@@ -8165,6 +8227,10 @@ msgstr "No data source available for replay"
 #: src/panels/chart/replay-session.ts
 msgid "没有图表数据"
 msgstr "No chart data"
+
+#: src/panels/chart/trade-menu.ts
+msgid "没有挂单"
+msgstr "No working orders"
 
 #: src/panels/chart/trade-menu.ts
 msgid "没有账户"
@@ -8898,6 +8964,10 @@ msgstr "OK"
 #: src/panels/chart/pine-titles.ts
 msgid "study.kst.title"
 msgstr "Know Sure Thing (KST)"
+
+#: src/panels/chart/trade-lines.ts
+msgid "确认"
+msgstr "Confirm"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
@@ -9888,6 +9958,10 @@ msgstr "Range"
 #: src/panels/chart/replay.ts
 msgid "范围图柱不支持回放"
 msgstr "Range bars do not support replay"
+
+#: src/panels/chart/TradeOverlay.tsx
+msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
+msgstr "Draft: {draftText} (click Confirm on the position line to place it)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts

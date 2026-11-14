@@ -3138,6 +3138,11 @@ msgid "交易"
 msgstr "Trades"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.trading"
+msgstr "Trading"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.trades.title"
 msgstr "Trades"
@@ -4605,6 +4610,11 @@ msgstr "Long/short"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.hedgeNoReverse"
 msgstr "Hedge-mode accounts have no reverse: close one side first, then open the other"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.reverse.name"
+msgstr "Reverse position"
 
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
@@ -6418,6 +6428,11 @@ msgstr "Closed {done}"
 msgid "execution.position.closePartial"
 msgstr "Closed {done}, {failed} not closed: {message}"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.close.name"
+msgstr "Close position"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
@@ -7132,6 +7147,21 @@ msgstr "Search panels"
 #: packages/execution/src/gateway.ts
 msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{kept}"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelAll.name"
+msgstr "Cancel all orders"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelStops.name"
+msgstr "Cancel all stop orders"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.cancelLimits.name"
+msgstr "Cancel all limit orders"
 
 #: src/shell/PaperAccountsPane.tsx
 msgctxt "tooltip"

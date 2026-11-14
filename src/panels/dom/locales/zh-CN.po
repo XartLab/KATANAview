@@ -244,6 +244,10 @@ msgstr "增减都算"
 msgid "多"
 msgstr "多"
 
+#: src/panels/dom/use-dom-position.ts
+msgid "多 {amount}"
+msgstr "多 {amount}"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "大数写成 K / M / B"
@@ -436,6 +440,11 @@ msgctxt "tooltip"
 msgid "留空用主题的次要文字色"
 msgstr "留空用主题的次要文字色"
 
+#: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
+msgid "盈亏"
+msgstr "盈亏"
+
 #: src/panels/dom/DomTradeBar.tsx
 msgid "盘口交易"
 msgstr "盘口交易"
@@ -464,6 +473,10 @@ msgstr "秒"
 #: src/panels/dom/DomTradeBar.tsx
 msgid "空"
 msgstr "空"
+
+#: src/panels/dom/use-dom-position.ts
+msgid "空 {amount}"
+msgstr "空 {amount}"
 
 #: src/panels/dom/spec.tsx
 msgid "穿买一"

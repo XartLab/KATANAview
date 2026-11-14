@@ -86,7 +86,11 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     'order.place': (p) => gateway.place(p.request as never, 'ui'),
     'order.amend': (p) => gateway.amend(p.order as string, p.patch as never, 'ui'),
     'order.cancel': (p) => gateway.cancel(p.order as string, 'ui'),
-    'order.cancelAll': (p) => gateway.cancelAll(p.account as string, p.instrument as string | undefined, 'ui'),
+    'order.cancelAll': (p) =>
+      gateway.cancelAll(p.account as string, p.instrument as string | undefined, 'ui', {
+        ...(p.side ? { side: p.side as 'buy' | 'sell' } : {}),
+        ...(p.kind ? { kind: p.kind as 'limit' | 'stop' } : {}),
+      }),
     'position.close': (p) => gateway.close(p.account as string, p.instrument as string, 'ui'),
     'position.reverse': (p) => gateway.reverse(p.account as string, p.instrument as string, 'ui'),
     'position.flatten': (p) => gateway.flatten(p.targets as never, 'ui'),

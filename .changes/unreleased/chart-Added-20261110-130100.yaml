@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Price line label offset, label background and label clicks.** Price lines take `tagOffset` to move the label away from its edge, `tagBackground` for the background of the label's second segment, and `tagClickable` to report clicks on the label as `<id>:tag` while dragging the line still works."
+time: 2026-11-10T13:01:00Z

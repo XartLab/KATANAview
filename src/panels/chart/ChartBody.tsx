@@ -96,7 +96,9 @@ import { noteLastClose } from './last-close'
 import { IntervalInputDialog } from './IntervalInputDialog'
 import { useIntervalInput } from './use-interval-input'
 import { useChartZone } from '../kit/chart-zone'
-import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
+import { orderTicketEntry, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
+import { requestPositionAction } from '../kit/position-action'
+import { noteResult } from '../kit/trade-note'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { translateText } from '../../i18n/translate-message'
@@ -1279,6 +1281,29 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.undo':
         if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
         return
+      // 图上交易的热键（#1732 F8）：这张图在回放交易里才拦；不在时这几个字母照旧开品种搜索（同上面表没命中的兜底）
+      case 'chart.trade.close':
+      case 'chart.trade.reverse':
+      case 'chart.trade.cancelAll':
+      case 'chart.trade.cancelLimits':
+      case 'chart.trade.cancelStops': {
+        const scope = tradeScopeNow(host, ctx)
+        if (!scope) {
+          if (/^[a-zA-Z]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey)
+            run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
+          return
+        }
+        return run(() => {
+          if (action === 'chart.trade.close') return requestPositionAction(host, ctx, scope, 'close')
+          if (action === 'chart.trade.reverse') return requestPositionAction(host, ctx, scope, 'reverse')
+          const kind =
+            action === 'chart.trade.cancelLimits' ? 'limit' : action === 'chart.trade.cancelStops' ? 'stop' : undefined
+          void noteResult(
+            instance.id,
+            host.execution.cancelAll(scope.accountId, scope.instrument, kind ? { kind } : {}),
+          )
+        })
+      }
       case 'chart.redo':
         if (ctx.history.redo) run(() => ctx.dispatch({ type: 'redo' }))
         return

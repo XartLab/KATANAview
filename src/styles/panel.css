@@ -4288,6 +4288,19 @@ button.kc-object-name:hover {
   gap: 12px;
   margin-top: 8px;
 }
+.kc-pb-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.kc-pb-protect-row {
+  display: grid;
+  grid-template-columns: 72px 120px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.kc-pb-protect-ticks {
+  white-space: nowrap;
+}
 .kc-pb-close {
   display: inline-flex;
   align-items: center;
