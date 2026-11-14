@@ -1,4 +1,0 @@
-project: app
-kind: Added
-body: "**A-share market tools.** Seven built-in analysis tools under New panel › A-shares: Market breadth (major indices, advancers and decliners, the distribution of daily changes, turnover and a 0–100 sentiment score with six dimensions), Limit-up ladder (limit-up stocks grouped by consecutive boards with promotion counts, seal rate and filters), Limit-up pools (limit-up, broken, limit-down and yesterday's limit-ups), Hot sectors (concept or industry boards ranked by change), Intraday movers (a live feed of seals, breaks, spikes, dives and block trades, filterable by kind) Dragon-tiger board (the daily list ranked by net buying) and Dragon-tiger seats (the top five buying and selling seats of the linked stock; put it in the same link group as the board and click a row). They need the A-share public data connection."
-time: 2026-11-11T16:00:00Z

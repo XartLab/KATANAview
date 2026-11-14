@@ -1,4 +1,0 @@
-project: app
-kind: Added
-body: "**A-share board.** New > From template > A-share board opens a one-screen board with market status, sector heat, the limit-up ladder, intraday changes, breadth, movers and turnover leaders. Every cell numbers itself and, when its data source is missing, says why instead of showing sample data. Clicking a sector narrows the limit-up ladder to that industry, and a new Theme rotation tab shows limit-ups per theme over the last 5 trading days."
-time: 2026-11-14T12:00:00Z
