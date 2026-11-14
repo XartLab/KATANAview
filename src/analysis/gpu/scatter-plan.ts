@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { MAX_GPU_SCATTER_ROWS, MAX_TABLE_ROWS, type Row } from '../tables'
+import type { Unavailable } from '../format'
+import { MAX_GPU_SCATTER_ROWS, MAX_TABLE_ROWS, tooManyRows, type Row } from '../tables'
 
 // 散点规格 → ChartGPU 画法的计划（#1900）。只认一类规格：单层 point 标记、x / y 都是定量字段、可选一个名义色字段，
 // 其余（多层、transform、params、条件编码、文字层……）一律不认，由调用方回落到 Vega（返回 null）。
@@ -153,3 +154,7 @@ export function groupRows(plan: ScatterPlan, rows: readonly Row[]): Group[] {
 /** Plot 的数据输入最多几行：只有走 ChartGPU 的散点（有计划且 WebGPU 可用）放开，别的一律照旧（#1922）。 */
 export const tableRowLimit = (plan: ScatterPlan | null, gpu: boolean) =>
   plan && gpu ? MAX_GPU_SCATTER_ROWS : MAX_TABLE_ROWS
+
+/** 交给 Vega 画之前的检查：ChartGPU 放开的行数 Vega 画不动，回落时超过 50_000 行照旧写原因、不画（#1922）。 */
+export const vegaRowsProblem = (rows: readonly Row[] | undefined): Unavailable | null =>
+  rows && rows.length > MAX_TABLE_ROWS ? tooManyRows(MAX_TABLE_ROWS) : null

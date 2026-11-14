@@ -26,6 +26,12 @@ export const MAX_GPU_SCATTER_ROWS = 1_000_000
 
 const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** 超过上限的原因（同名遮住导出的常量：占位符名不变，译文 en.po 照用）。 */
+export function tooManyRows(limit: number): Unavailable {
+  const MAX_TABLE_ROWS = limit
+  return unavailable(msg`数据超过 ${MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围`)
+}
+
 /** 函数输出 → 行。undefined（还没到）原样返回；取不到的原因、认不出的形状、超限返回 Unavailable。 */
 export function rowsOf(value: unknown, limit = MAX_TABLE_ROWS): Row[] | Unavailable | undefined {
   if (value === undefined || value === null) return undefined
@@ -33,11 +39,7 @@ export function rowsOf(value: unknown, limit = MAX_TABLE_ROWS): Row[] | Unavaila
   let list: unknown = value
   if (isRow(value) && 'rows' in value) list = value.rows
   if (!Array.isArray(list)) return unavailable(msg`输入不是表：要来自返回表、一列对象或一列数的平台函数`)
-  if (list.length > limit) {
-    // 同名遮住导出的常量：占位符名不变，译文（en.po）照用。
-    const MAX_TABLE_ROWS = limit
-    return unavailable(msg`数据超过 ${MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围`)
-  }
+  if (list.length > limit) return tooManyRows(limit)
   if (list.length > 0 && list.every((item) => typeof item === 'number'))
     return (list as number[]).map((item, i) => ({ i, value: item }))
   if (!list.every(isRow)) return unavailable(msg`输入不是表：一列里既有对象又有别的值`)

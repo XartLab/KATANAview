@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { isUnavailable } from '../format'
 import { rowsOf } from '../tables'
-import { groupRows, scatterPlan, tableRowLimit } from './scatter-plan'
+import { groupRows, scatterPlan, tableRowLimit, vegaRowsProblem } from './scatter-plan'
 
 const point = {
   data: { name: 'rows' },
@@ -127,5 +127,14 @@ describe('行数上限（#1922）', () => {
     expect(isUnavailable(rowsOf(big))).toBe(true)
     expect(isUnavailable(rowsOf(big, tableRowLimit(plan, true)))).toBe(false)
     expect(isUnavailable(rowsOf(big, tableRowLimit(plan, false)))).toBe(true)
+  })
+})
+
+describe('GPU 建图失败回落 Vega（#1922）', () => {
+  it('超过 50_000 行不交给 Vega，写原因；不超过照常画', () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ a: i }))
+    expect(vegaRowsProblem(rows(50_001))?.unavailable).toBeDefined()
+    expect(vegaRowsProblem(rows(50_000))).toBeNull()
+    expect(vegaRowsProblem(undefined)).toBeNull()
   })
 })
