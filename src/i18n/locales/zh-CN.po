@@ -2052,6 +2052,11 @@ msgstr "KATANA · TradingView Ticker Tape 小组件"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.reconcile.reference"
+msgstr "KATANA · 对账与盈亏结构（产品稿，TradingView 策略报告的盈亏结构）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
@@ -5576,6 +5581,11 @@ msgstr "对象树"
 #: src/panels/catalog.ts
 msgid "panel.objects.title"
 msgstr "对象树"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.reconcile.title"
+msgstr "对账"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

@@ -22,6 +22,7 @@ import { objectTreeSpec } from './object-tree/spec'
 import { orderTicketSpec } from './order-ticket/spec'
 import { ordersSpec } from './orders/spec'
 import { positionsSpec } from './positions/spec'
+import { reconcileSpec } from './reconcile/spec'
 import { rebalanceSpec } from './rebalance/spec'
 import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
@@ -61,6 +62,7 @@ const BUILT: readonly PanelSpec[] = [
   aliceReportsSpec,
   accountsSpec,
   positionsSpec,
+  reconcileSpec,
   rebalanceSpec,
   ordersSpec,
   tradesSpec,

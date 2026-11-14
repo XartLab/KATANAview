@@ -178,6 +178,15 @@ export const CATALOG: readonly CatalogEntry[] = [
     [
       om('watchlist', () => i18n._({ id: 'panel.watchlist.title', message: '自选' }), 'OpenMarket Panels › Watchlist'),
       ours(
+        'reconcile',
+        () => i18n._({ id: 'panel.reconcile.title', message: '对账' }),
+        () =>
+          i18n._({
+            id: 'panel.reconcile.reference',
+            message: 'KATANA · 对账与盈亏结构（产品稿，TradingView 策略报告的盈亏结构）',
+          }),
+      ),
+      ours(
         'tickerTape',
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),

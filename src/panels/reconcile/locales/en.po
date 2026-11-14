@@ -1,0 +1,245 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-14 19:11+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: formatFee(leg.fee, currency)
+#: src/panels/reconcile/ReconcileList.tsx
+msgid " · 费 {0}"
+msgstr " · fee {0}"
+
+#. placeholder {0}: state.count
+#: src/panels/reconcile/StatusLine.tsx
+msgid "{0, plural, other {# 笔没对上}}"
+msgstr "{0, plural, one {# trade does not match} other {# trades do not match}}"
+
+#. placeholder {0}: side(leg)
+#. placeholder {1}: leg.qty
+#. placeholder {2}: leg.price
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "{0} {1} @ {2}"
+msgstr "{0} {1} @ {2}"
+
+#. placeholder {0}: view.noArrival
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "{0} 笔成交没有下单时刻价格（外部下单或更早的成交），滑点没算它们，也不估。"
+msgstr "{0} fills have no price from the moment of ordering (external orders or older fills). They are left out of slippage, not estimated."
+
+#. placeholder {0}: view.noOpen
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "{0} 组平仓缺开仓成交，毛盈亏算不出，没算进来。"
+msgstr "{0} closes are missing their opening fills, so gross P&L cannot be computed. They are left out."
+
+#. placeholder {0}: view.otherCurrency
+#. placeholder {1}: view.currency
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "{0} 项盈亏或手续费不是 {1}，没算进来。"
+msgstr "{0} P&L or fee amounts are not in {1}. They are left out."
+
+#. placeholder {0}: fieldName(field.field)
+#. placeholder {1}: field.ours ?? '—'
+#. placeholder {2}: field.theirs ?? '—'
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "{0}：KATANA {1}，{venue} {2}"
+msgstr "{0}: KATANA {1}, {venue} {2}"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "{venue} 没有这一笔"
+msgstr "{venue} does not have this one"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "{venue} 给的成交没覆盖这段时间，或有成交换算不了单位，没法说对没对上"
+msgstr "The fills {venue} returned do not cover this period, or some fills cannot be converted to the same unit, so a match cannot be confirmed"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "✓ 对上了"
+msgstr ""
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "✓ 跟 {venue} 对上了"
+msgstr "✓ Matches {venue}"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "KATANA 少了这一笔"
+msgstr "KATANA is missing this one"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "OKX 账户实际"
+msgstr "OKX account actual"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "买"
+msgstr "Buy"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "今日"
+msgstr "Today"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "到手"
+msgstr "Take-home"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "卖"
+msgstr "Sell"
+
+#: src/panels/reconcile/spec.tsx
+msgid "对账"
+msgstr "Reconcile"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/ReconcileList.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "对账列表"
+msgstr "Reconciliation list"
+
+#. placeholder {0}: formatMoneyAmount(state.amount, currency)
+#: src/panels/reconcile/StatusLine.tsx
+msgid "差 {0} {currency} · {count}"
+msgstr "Off by {0} {currency} · {count}"
+
+#: src/panels/reconcile/ReconcileList.tsx
+#: src/panels/reconcile/StructureChart.tsx
+msgid "手续费"
+msgstr "Fee"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "手续费币种"
+msgstr "Fee currency"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "按下单价"
+msgstr "At order price"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "无下单时刻价格"
+msgstr ""
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "时间窗"
+msgstr "Period"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "暂无"
+msgstr ""
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "有差异，金额算不出"
+msgstr ""
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "未实装"
+msgstr "Not built"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "未连接"
+msgstr "Not connected"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "本周"
+msgstr "This week"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "本月"
+msgstr "This month"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "正在同步账户…"
+msgstr "Syncing accounts…"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没对上"
+msgstr "Unmatched"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没对上，点开看对账列表"
+msgstr "Unmatched. Open the reconciliation list"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "没有这一笔"
+msgstr "No such fill"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没法对"
+msgstr ""
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "浮动盈亏"
+msgstr "Unrealized P&L"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "滑点"
+msgstr "Slippage"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+#: src/panels/reconcile/StructureChart.tsx
+msgid "盈亏结构"
+msgstr "P&L structure"
+
+#: src/panels/reconcile/spec.tsx
+msgctxt "设置页签"
+msgid "视图"
+msgstr "View"
+
+#: src/panels/reconcile/spec.tsx
+msgid "自动（第一个交易所账户）"
+msgstr "Auto (first exchange account)"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "账单（资金费）与余额两层的对账还没实装。"
+msgstr "Reconciliation of bills (funding) and balances is not implemented yet."
+
+#: src/panels/reconcile/spec.tsx
+msgid "账户"
+msgstr "Account"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "资金费"
+msgstr "Funding"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "还没对过"
+msgstr ""
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "还没有连接交易所账户"
+msgstr "No exchange account connected"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "还没跟 {venue} 对过账：连着账户、收到成交快照后会自动对一次"
+msgstr "Not reconciled with {venue} yet: it runs once automatically after the account is connected and a fills snapshot arrives"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "这段时间没有成交。"
+msgstr "No fills in this period."
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "连上 OKX 账户后，这里把 KATANA 的账和交易所逐笔对一遍，并画出钱是怎么从按下单价变成到手的。"
+msgstr "Once an OKX account is connected, this panel checks KATANA's books against the exchange fill by fill and shows how the money goes from the order price to take-home."
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "连接交易账户"
+msgstr "Connect trading account"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "页"
+msgstr "View"

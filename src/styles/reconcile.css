@@ -1,0 +1,147 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 对账与盈亏结构（#1952）：编号、点阵感的小标签、左侧强调条（工业感，见 precision-instrument.md）。颜色只走 token；按需加载。 */
+
+.kc-rc {
+  --hatch: repeating-linear-gradient(135deg, var(--ink-400) 0 2px, transparent 2px 6px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-rc-status {
+  margin: 0;
+  padding: 6px 12px;
+  border-left: 3px solid var(--line-200);
+  font-variant-numeric: tabular-nums;
+}
+.kc-rc-status.is-ok {
+  border-left-color: var(--pnl-up);
+}
+.kc-rc-status.is-diff {
+  border-left-color: var(--pnl-down);
+}
+.kc-rc-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-rc-account {
+  margin-left: auto;
+  color: var(--ink-300);
+}
+
+.kc-rc-chart {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-rc-col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  text-align: center;
+}
+.kc-rc-no {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.kc-rc-value {
+  min-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-rc-plot {
+  position: relative;
+  height: 160px;
+  border-bottom: 1px solid var(--line-200);
+}
+.kc-rc-bar {
+  position: absolute;
+  right: 12%;
+  left: 12%;
+  min-height: 3px;
+  padding: 0;
+  border: 0;
+  background: var(--ink-300);
+}
+.kc-rc-bar.is-gain {
+  background: var(--pnl-up);
+}
+.kc-rc-bar.is-cost {
+  background: var(--pnl-down);
+}
+.kc-rc-bar.is-hatch {
+  border: 1px solid var(--ink-400);
+  background: var(--hatch);
+  cursor: pointer;
+}
+.kc-rc-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-200);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rc-name {
+  padding-top: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rc-notes {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--ink-300);
+}
+
+.kc-rc-list {
+  display: grid;
+  gap: 0;
+}
+.kc-rc-list-head,
+.kc-rc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+  align-items: baseline;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line-200);
+}
+.kc-rc-list-head {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rc-row {
+  border-left: 3px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+.kc-rc-row.is-matched {
+  border-left-color: var(--pnl-up);
+}
+.kc-rc-row:not(.is-matched) {
+  border-left-color: var(--pnl-down);
+}
+.kc-rc-mark {
+  text-align: center;
+}
+.kc-rc-why {
+  grid-column: 1 / -1;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-rc-list-empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--ink-300);
+}

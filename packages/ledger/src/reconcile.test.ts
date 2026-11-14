@@ -56,8 +56,8 @@ describe('成交层对账', () => {
     const result = run([mine('a'), mine('x')], [theirs('a'), theirs('b')])
     expect(result.status).toBe('diff')
     expect(result.diffs).toEqual([
-      { kind: 'extra', ourId: 'x', theirId: null, field: null, ours: null, theirs: null },
-      { kind: 'missing', ourId: null, theirId: 'b', field: null, ours: null, theirs: null },
+      { kind: 'extra', ourId: 'x', theirId: null, field: 'BTCUSDT.OKX', ours: 'buy 0.01 @ 60000', theirs: null },
+      { kind: 'missing', ourId: null, theirId: 'b', field: 'BTCUSDT.OKX', ours: null, theirs: 'buy 0.01 @ 60000' },
     ])
     expect(result.counts).toEqual({ ours: 2, theirs: 2, matched: 1 })
   })
@@ -71,7 +71,7 @@ describe('成交层对账', () => {
         theirs('c', { fee: { kind: 'commission', amount: '0.3', currency: 'USDC' } }),
       ],
     )
-    expect(result.diffs.map((d) => [d.kind, d.ourId, d.field, d.ours, d.theirs])).toEqual([
+    expect(result.diffs!.map((d) => [d.kind, d.ourId, d.field, d.ours, d.theirs])).toEqual([
       ['qty', 'q', 'qty', '0.01', '0.02'],
       ['price', 'p', 'price', '60000', '60001'],
       ['fee', 'f', 'fee.USDT', '0.3', '0.72'],
@@ -84,7 +84,7 @@ describe('成交层对账', () => {
   })
   it('成交号相同但方向不同不是同一笔；没有成交号的台账成交记 extra', () => {
     const result = run([mine('a'), mine('m', { execId: null })], [theirs('a', { side: 'sell' })])
-    expect(result.diffs.map((d) => d.kind).sort()).toEqual(['extra', 'extra', 'missing'])
+    expect(result.diffs!.map((d) => d.kind).sort()).toEqual(['extra', 'extra', 'missing'])
   })
   it('窗口外的、墓碑、期初持仓都不比', () => {
     const result = run(

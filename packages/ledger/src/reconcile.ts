@@ -7,6 +7,7 @@ import type { Fee, ReconcileDiff, Side, Trade } from './types.ts'
 // 差异种类照 ReconcileDiffKind，方向约定（我们自定的，界面据此写「哪边少了哪条」）：
 // - missing：交易所有、KATANA 台账没有（KATANA 这边少了一条）：ourId 是 null，theirId 是交易所成交号。
 // - extra：KATANA 台账有、交易所没有（KATANA 这边多了一条）：ourId 是台账成交 id，theirId 是 null。
+//   这两种的 field 写品种，有这一笔的那一边写 `买卖 数量 @ 价格`（例 `buy 0.01 @ 60000`），界面据此写清哪边少了哪条。
 // - qty / price / fee / currency：两边都有，字段不同；field 写字段名，ours / theirs 写两边的值。
 // 成交号相同但品种或方向不同，不是同一笔：记一条 extra 加一条 missing，不当字段差异。
 // 台账里没有成交号的成交（手工补录）配不上交易所的任何一笔，窗口里有就记 extra。
@@ -47,6 +48,9 @@ export type ReconcileTradesInput = {
   at: number
   endpoint: string
 }
+
+const describe = (fill: { side: Side; qty: string; price: string }): string =>
+  `${fill.side} ${fill.qty} @ ${fill.price}`
 
 const sameNumber = (a: string, b: string): boolean => dec(a).eq(dec(b))
 
@@ -94,7 +98,14 @@ export function reconcileTrades(input: ReconcileTradesInput): ReconcileRunInput 
   for (const trade of ours) {
     const other = trade.execId === null ? undefined : byExec.get(trade.execId)
     if (!other || trade.instrument !== other.instrument || trade.side !== other.side) {
-      diffs.push({ kind: 'extra', ourId: trade.id, theirId: null, field: null, ours: null, theirs: null })
+      diffs.push({
+        kind: 'extra',
+        ourId: trade.id,
+        theirId: null,
+        field: trade.instrument,
+        ours: describe(trade),
+        theirs: null,
+      })
       continue
     }
     used.add(other.execId)
@@ -110,7 +121,14 @@ export function reconcileTrades(input: ReconcileTradesInput): ReconcileRunInput 
   }
   for (const fill of theirs)
     if (!used.has(fill.execId))
-      diffs.push({ kind: 'missing', ourId: null, theirId: fill.execId, field: null, ours: null, theirs: null })
+      diffs.push({
+        kind: 'missing',
+        ourId: null,
+        theirId: fill.execId,
+        field: fill.instrument,
+        ours: null,
+        theirs: describe(fill),
+      })
 
   const covered = input.coveredFrom !== null && input.coveredFrom <= input.from && input.unverifiable === 0
   return {

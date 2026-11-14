@@ -2052,6 +2052,11 @@ msgstr "KATANA · TradingView Ticker Tape widget"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.reconcile.reference"
+msgstr "KATANA · Reconciliation and P&L structure (product spec; TradingView strategy report profit structure)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
 
@@ -5576,6 +5581,11 @@ msgstr "Object Tree"
 #: src/panels/catalog.ts
 msgid "panel.objects.title"
 msgstr "Object Tree"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.reconcile.title"
+msgstr "Reconcile"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

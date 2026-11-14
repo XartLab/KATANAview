@@ -1,0 +1,245 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-14 19:11+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#. placeholder {0}: formatFee(leg.fee, currency)
+#: src/panels/reconcile/ReconcileList.tsx
+msgid " · 费 {0}"
+msgstr " · 费 {0}"
+
+#. placeholder {0}: state.count
+#: src/panels/reconcile/StatusLine.tsx
+msgid "{0, plural, other {# 笔没对上}}"
+msgstr "{0, plural, other {# 笔没对上}}"
+
+#. placeholder {0}: side(leg)
+#. placeholder {1}: leg.qty
+#. placeholder {2}: leg.price
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "{0} {1} @ {2}"
+msgstr "{0} {1} @ {2}"
+
+#. placeholder {0}: view.noArrival
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "{0} 笔成交没有下单时刻价格（外部下单或更早的成交），滑点没算它们，也不估。"
+msgstr "{0} 笔成交没有下单时刻价格（外部下单或更早的成交），滑点没算它们，也不估。"
+
+#. placeholder {0}: view.noOpen
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "{0} 组平仓缺开仓成交，毛盈亏算不出，没算进来。"
+msgstr "{0} 组平仓缺开仓成交，毛盈亏算不出，没算进来。"
+
+#. placeholder {0}: view.otherCurrency
+#. placeholder {1}: view.currency
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "{0} 项盈亏或手续费不是 {1}，没算进来。"
+msgstr "{0} 项盈亏或手续费不是 {1}，没算进来。"
+
+#. placeholder {0}: fieldName(field.field)
+#. placeholder {1}: field.ours ?? '—'
+#. placeholder {2}: field.theirs ?? '—'
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "{0}：KATANA {1}，{venue} {2}"
+msgstr "{0}：KATANA {1}，{venue} {2}"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "{venue} 没有这一笔"
+msgstr "{venue} 没有这一笔"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "{venue} 给的成交没覆盖这段时间，或有成交换算不了单位，没法说对没对上"
+msgstr "{venue} 给的成交没覆盖这段时间，或有成交换算不了单位，没法说对没对上"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "✓ 对上了"
+msgstr "✓ 对上了"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "✓ 跟 {venue} 对上了"
+msgstr "✓ 跟 {venue} 对上了"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "KATANA 少了这一笔"
+msgstr "KATANA 少了这一笔"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "OKX 账户实际"
+msgstr "OKX 账户实际"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "买"
+msgstr "买"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "今日"
+msgstr "今日"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "价格"
+msgstr "价格"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "到手"
+msgstr "到手"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "卖"
+msgstr "卖"
+
+#: src/panels/reconcile/spec.tsx
+msgid "对账"
+msgstr "对账"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/ReconcileList.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "对账列表"
+msgstr "对账列表"
+
+#. placeholder {0}: formatMoneyAmount(state.amount, currency)
+#: src/panels/reconcile/StatusLine.tsx
+msgid "差 {0} {currency} · {count}"
+msgstr "差 {0} {currency} · {count}"
+
+#: src/panels/reconcile/ReconcileList.tsx
+#: src/panels/reconcile/StructureChart.tsx
+msgid "手续费"
+msgstr "手续费"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "手续费币种"
+msgstr "手续费币种"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "按下单价"
+msgstr "按下单价"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "数量"
+msgstr "数量"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "无下单时刻价格"
+msgstr "无下单时刻价格"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "时间窗"
+msgstr "时间窗"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "暂无"
+msgstr "暂无"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "有差异，金额算不出"
+msgstr "有差异，金额算不出"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "未实装"
+msgstr "未实装"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "未连接"
+msgstr "未连接"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "本周"
+msgstr "本周"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "本月"
+msgstr "本月"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "正在同步账户…"
+msgstr "正在同步账户…"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没对上"
+msgstr "没对上"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没对上，点开看对账列表"
+msgstr "没对上，点开看对账列表"
+
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "没有这一笔"
+msgstr "没有这一笔"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "没法对"
+msgstr "没法对"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "浮动盈亏"
+msgstr "浮动盈亏"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "滑点"
+msgstr "滑点"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+#: src/panels/reconcile/StructureChart.tsx
+msgid "盈亏结构"
+msgstr "盈亏结构"
+
+#: src/panels/reconcile/spec.tsx
+msgctxt "设置页签"
+msgid "视图"
+msgstr "视图"
+
+#: src/panels/reconcile/spec.tsx
+msgid "自动（第一个交易所账户）"
+msgstr "自动（第一个交易所账户）"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "账单（资金费）与余额两层的对账还没实装。"
+msgstr "账单（资金费）与余额两层的对账还没实装。"
+
+#: src/panels/reconcile/spec.tsx
+msgid "账户"
+msgstr "账户"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "资金费"
+msgstr "资金费"
+
+#: src/panels/reconcile/StructureChart.tsx
+msgid "还没对过"
+msgstr "还没对过"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "还没有连接交易所账户"
+msgstr "还没有连接交易所账户"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "还没跟 {venue} 对过账：连着账户、收到成交快照后会自动对一次"
+msgstr "还没跟 {venue} 对过账：连着账户、收到成交快照后会自动对一次"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/ReconcileList.tsx
+msgid "这段时间没有成交。"
+msgstr "这段时间没有成交。"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "连上 OKX 账户后，这里把 KATANA 的账和交易所逐笔对一遍，并画出钱是怎么从按下单价变成到手的。"
+msgstr "连上 OKX 账户后，这里把 KATANA 的账和交易所逐笔对一遍，并画出钱是怎么从按下单价变成到手的。"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+msgid "连接交易账户"
+msgstr "连接交易账户"
+
+#: src/panels/reconcile/ReconcileBody.tsx
+#: src/panels/reconcile/spec.tsx
+msgid "页"
+msgstr "页"
