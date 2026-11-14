@@ -2983,6 +2983,22 @@ for (const theme of THEMES) {
       expect(await colorAt(page, bars.locator('[data-status="down"]').first(), 'background-color')).toEqual(
         await rgba(page, await token(page, '--signal-red')),
       )
+      // 状态灯加词：四种状态各一行「灯 词 格数」，灯只用 signal-*，格数等于条上那种状态的格数；条两端是时间，可用率是 LCD 数字。
+      const legend = bars.locator('[data-legend]')
+      await expect(legend).toHaveText([/^正常\s*\d+$/, /^降级\s*\d+$/, /^断开\s*\d+$/, /^无数据\s*\d+$/])
+      for (const [status, name] of [
+        ['up', '--signal-green'],
+        ['degraded', '--signal-amber'],
+        ['down', '--signal-red'],
+      ] as const) {
+        await expect
+          .poll(() => colorAt(page, bars.locator(`[data-legend="${status}"] .k-uptime-lamp`), 'background-color'))
+          .toEqual(await rgba(page, await token(page, name)))
+        const count = await bars.locator(`.k-uptime-cell[data-status="${status}"]`).count()
+        await expect(bars.locator(`[data-legend="${status}"] .k-uptime-count`)).toHaveText(String(count))
+      }
+      await expect(bars.locator('.k-uptime-range span')).toHaveText(['2026-10-16', '2026-11-14'])
+      await expect(bars.locator('.k-uptime-avail')).toHaveText(/^\d+\.\d %$/)
       const readout = bars.locator('output')
       await expect(readout).toContainText('可用率')
       const cells = bars.locator('[role="img"]')
@@ -3038,7 +3054,7 @@ for (const theme of THEMES) {
       let flags = await lit()
       expect(flags.filter(Boolean)).toHaveLength(10)
       expect(flags.slice(16, 26).every(Boolean)).toBe(true)
-      expect(await bars.nth(0).evaluate((el) => Number(getComputedStyle(el).opacity))).toBeCloseTo(0.35, 2)
+      await expect.poll(() => bars.nth(0).evaluate((el) => Number(getComputedStyle(el).opacity))).toBeCloseTo(0.35, 2)
       // 柱色是 seq 顺序色阶：最高的箱 seq-600，空箱或极矮的箱 seq-200；不再是强调色。
       const heights = await bars.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
       const tall = heights.indexOf(Math.max(...heights))
@@ -3291,9 +3307,11 @@ for (const theme of THEMES) {
       const orangeEnd = await rgba(page, await token(page, '--signal-orange'))
       await expect.poll(() => colorAt(page, dots('a').nth(7), 'fill')).toEqual(orangeEnd)
       await expect.poll(() => colorAt(page, dots('b').nth(7), 'fill')).toEqual(orangeEnd)
-      const sum = async (i: number) =>
-        (await colorAt(page, dots('a').nth(i), 'fill')).slice(0, 3).reduce((x, y) => x + y, 0)
-      expect(await sum(1)).toBeLessThan(await sum(6))
+      const sum = async (i: number) => {
+        const color = await colorAt(page, dots('a').nth(i), 'fill')
+        return color[0]! + color[1]! + color[2]!
+      }
+      await expect.poll(async () => (await sum(6)) - (await sum(1))).toBeGreaterThan(0)
       expect(a7.width).toBeGreaterThan((await rect(dots('a').nth(3))).width + 1)
       const opacity = (locator: Locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
       // 轨迹线用色板色；终点箭头的尖对着终点、箭身在终点之前（最后一段向右上，箭头的另两个顶点在尖的左下方）。
