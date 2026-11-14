@@ -3117,74 +3117,75 @@ for (const theme of THEMES) {
       await expect(cross).toHaveCount(0)
     })
 
-    test('瀑布图：柱高与数成比例，增减柱接着上一步的累计，涨跌总计用各自的 token 色；扫读读出每一步，对不上的总计柱画虚线框并写差额', async ({
+    test('盈亏归因：正负分组降序、超 7 项折「其他」、费用在底；条从零轴按 ±max 刻度向右 / 向左，条是点阵纹理（焦点项是强调色），涨跌色只在数字上；悬停出 LCD 窗，表格视图可切', async ({
       page,
     }) => {
-      await open(page, theme, 'waterfall-chart')
-      const ok = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="ok"]')
-      const bar = (key: string) => ok.locator(`[data-slot="waterfall-bar"][data-key="${key}"]`)
-      const box = async (key: string) => (await bar(key).boundingBox())!
-      const [open_, real, fee, fund, close] = [
-        await box('open'),
-        await box('realized'),
-        await box('fee'),
-        await box('funding'),
-        await box('close'),
-      ]
-      // 同一把尺：增减柱的像素高之比等于数之比（1250 : 180 : 95）。
-      expect(real.height / fee.height).toBeCloseTo(1250 / 180, 0)
-      expect(Math.abs(fee.height / fund.height - 180 / 95)).toBeLessThan(0.1)
-      // 纵轴不从 0 起：期初 10000 的柱只比 1250 的增减柱高一点点（从 0 起会是 8 倍），增减看得清。
-      expect(open_.height / real.height).toBeLessThan(4)
-      expect(real.height).toBeGreaterThan(20)
-      // 接着累计走：已实现从期初的顶往上长；手续费从已实现的顶往下掉；资金费接着手续费的底。
-      expect(Math.abs(real.y + real.height - open_.y)).toBeLessThan(0.6)
-      expect(Math.abs(fee.y - real.y)).toBeLessThan(0.6)
-      expect(Math.abs(fund.y - (fee.y + fee.height))).toBeLessThan(0.6)
-      // 期末总计柱与期初柱同一个轴底；两根柱高之差等于 975 个单位的像素（1250 的高 / 1250 × 975）。
-      expect(Math.abs(close.y + close.height - (open_.y + open_.height))).toBeLessThan(0.6)
-      expect(Math.abs(close.height - open_.height - (real.height / 1250) * 975)).toBeLessThan(0.8)
-      // 纵轴刻度字在绘图区左侧的留白里，不跟任何一根柱重叠。
-      const plotBox = (await ok.getByRole('group').boundingBox())!
-      const tickBoxes = await ok.locator('.k-plot-ytick').evaluateAll((els) =>
-        els.map((el) => {
-          const r = el.getBoundingClientRect()
-          return { x: r.x, right: r.right }
-        }),
-      )
-      expect(tickBoxes.length).toBeGreaterThan(1)
-      const figBox = (await ok.locator('figure').or(ok).first().boundingBox())!
-      for (const tick of tickBoxes) {
-        expect(tick.right).toBeLessThanOrEqual(plotBox.x + 0.5)
-        // 留白够宽：字整个落在图的容器里，没被挤到容器外。
-        expect(tick.x).toBeGreaterThanOrEqual(figBox.x - 0.5)
+      await open(page, theme, 'attribution-bars')
+      const root = section(page, 'attribution-bars').locator('[data-gallery-attribution]')
+      const rows = root.locator('[data-slot="attribution-row"]')
+      await expect(rows).toHaveCount(8)
+      expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')))).toEqual([
+        '300750',
+        '00700',
+        '002475',
+        '601012',
+        '__other',
+        'IF2510',
+        '600519',
+        'fee',
+      ])
+      await expect(rows.nth(4)).toContainText('其他 ×3')
+      await expect(root.locator('[data-slot="attribution-scale"]')).toHaveText('刻度 ±80,000')
+      // 条的几何：零轴在轴的正中；300750 向右，宽 = 73920 / 80000 的一半；IF2510 向左，右缘贴零轴。
+      const axis = (await rows.nth(0).locator('.k-attr-axis').boundingBox())!
+      const bar = async (i: number) => (await rows.nth(i).locator('[data-slot="attribution-bar"]').boundingBox())!
+      const top = await bar(0)
+      expect(Math.abs(top.x - (axis.x + axis.width / 2))).toBeLessThan(1)
+      expect(top.width / axis.width).toBeCloseTo((73_920 / 80_000) * 0.5, 2)
+      const neg = await bar(5)
+      expect(Math.abs(neg.x + neg.width - (axis.x + axis.width / 2))).toBeLessThan(1)
+      expect(neg.width / axis.width).toBeCloseTo((32_580 / 80_000) * 0.5, 2)
+      // 条是 ink-200 的点阵纹理（重复渐变），焦点项是强调色纹理；涨跌色不在面上，只在右侧数字上。
+      const image = (i: number) =>
+        rows
+          .nth(i)
+          .locator('[data-slot="attribution-bar"]')
+          .evaluate((el) => getComputedStyle(el).backgroundImage)
+      expect(await image(1)).toContain('repeating-linear-gradient')
+      expect(await image(1)).toContain(await token(page, '--ink-200'))
+      expect(await image(0)).toContain(await token(page, '--signal-orange'))
+      for (const i of [0, 1, 5, 6]) {
+        expect(await image(i)).not.toContain(await token(page, '--pnl-up'))
+        expect(await image(i)).not.toContain(await token(page, '--pnl-down'))
       }
-      for (const b of [open_, real, fee, fund, close]) expect(b.x).toBeGreaterThanOrEqual(plotBox.x)
-      // zeroBaseline 属性：从 0 起，期初柱是已实现的 8 倍高。
-      const zero = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="zero"]')
-      const zOpen = (await zero.locator('[data-key="open"]').boundingBox())!
-      const zReal = (await zero.locator('[data-key="realized"]').boundingBox())!
-      expect(zOpen.height / zReal.height).toBeCloseTo(10000 / 1250, 0)
-      const fill = (key: string) => colorAt(page, bar(key), 'fill')
-      await expect.poll(() => fill('realized')).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      await expect.poll(() => fill('fee')).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      await expect.poll(() => fill('open')).toEqual(await rgba(page, await token(page, '--ink-300')))
-      await expect(ok.locator('[data-gap="true"]')).toHaveCount(0)
-      const readout = ok.locator('[data-slot="waterfall-readout"]')
-      await ok.getByRole('group').focus()
-      await page.keyboard.press('End')
-      await expect(readout).toHaveText('期末权益  10,975')
-      await page.keyboard.press('ArrowLeft')
-      await expect(readout).toHaveText('资金费  -95')
-      await expect(bar('funding')).toHaveCSS('fill-opacity', '1')
-      await expect(bar('fee')).toHaveCSS('fill-opacity', '0.45')
-      await page.keyboard.press('Escape')
-      await expect(readout).toHaveText('')
-      const gap = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="gap"]')
-      await expect(gap.locator('[data-gap="true"]')).toHaveCount(1)
-      await gap.getByRole('group').focus()
-      await page.keyboard.press('End')
-      await expect(gap.locator('[data-slot="waterfall-readout"]')).toHaveText('期末权益  11,100  未解释 +125')
+      const value = (i: number) => colorAt(page, rows.nth(i).locator('[data-slot="attribution-value"]'), 'color')
+      await expect.poll(() => value(0)).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect.poll(() => value(5)).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      await expect
+        .poll(() => colorAt(page, root.locator('[data-slot="attribution-total"]'), 'color'))
+        .toEqual(await rgba(page, await token(page, '--pnl-up')))
+      // 悬停一行：LCD 窗写占比与明细。
+      await rows.nth(0).hover()
+      const tip = root.locator('[data-slot="lcd-tooltip"]')
+      await expect(tip).toContainText('占比')
+      await expect(tip).toContainText('持仓')
+      await expect
+        .poll(() => colorAt(page, tip, 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--bg-000')))
+      // 换维度：行按新排序重排，费用仍在底。
+      await root.locator('[data-dim="account"]').click()
+      await expect(rows).toHaveCount(4)
+      expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')))).toEqual([
+        'A',
+        'B',
+        'F',
+        'fee',
+      ])
+      await expect(root.locator('[data-slot="attribution-scale"]')).toHaveText('刻度 ±40,000')
+      // 表格视图（无障碍兜底）：切过去条没了、表里每行一项。
+      await root.locator('[data-action="table"]').click()
+      await expect(root.locator('[data-slot="attribution-table"] tbody tr')).toHaveCount(4)
+      await expect(root.locator('[data-slot="attribution-bar"]')).toHaveCount(0)
     })
 
     test('Meter：条的填充是点阵纹理（4px 实 2px 空、60% 透明）、颜色随 tone，槽 10px；软限与硬限刻度按满刻度定位，达到软限转琥珀、达到硬限状态词转红；刻度盘指针按读数定位、弱势转红；同步率齿条按比例点亮', async ({
@@ -3548,7 +3549,7 @@ for (const theme of THEMES) {
       const sign = (await change.textContent())!.startsWith('+') ? '--pnl-up' : '--pnl-down'
       await expect.poll(() => colorAt(page, change, 'color')).toEqual(await rgba(page, await token(page, sign)))
       // 堆叠：最新一个月，已实现为正从零线往上，手续费为负从零线往下，资金费为正叠在已实现上面；柱高与数成比例。
-      const zero = (await root.locator('.k-wf-zero').boundingBox())!
+      const zero = (await root.locator('.k-plot-zero').boundingBox())!
       const bar = async (series: string) =>
         (await root.locator(`[data-slot="series-bar"][data-series="${series}"][data-index="2"]`).boundingBox())!
       const [realized, fee, funding] = [await bar('realized'), await bar('fee'), await bar('funding')]
