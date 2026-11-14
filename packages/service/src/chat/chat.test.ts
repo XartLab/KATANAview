@@ -88,6 +88,29 @@ describe('引擎', () => {
     expect(failed.error).toContain('boom')
   })
 
+  it('上游报错带出 key：写进快照的错误里换成 ***', async () => {
+    const adapter = fakeChatModel().adapter
+    const leaky = (where: 'throw' | 'chunk') => ({
+      ...adapter,
+      chatStream: () =>
+        (async function* () {
+          if (where === 'throw') yield await Promise.reject(new Error('401 bad key sk-secret-1 for sk-secret-1'))
+          yield { type: 'RUN_ERROR', message: 'rejected sk-secret-1', timestamp: 1 } as never
+        })(),
+    })
+    for (const where of ['throw', 'chunk'] as const) {
+      const engine = createChatEngine({
+        model: { provider: 'x', model: 'y', adapter: leaky(where) as typeof adapter, secrets: ['sk-secret-1'] },
+      })
+      const { id } = engine.create('hi', [])
+      const failed = await waitFor(engine, id, (s) => s.phase === 'failed')
+      expect(failed.error).toContain('***')
+      expect(JSON.stringify(failed)).not.toContain('sk-secret-1')
+    }
+    const choice = chatModelFromEnv({ ANTHROPIC_API_KEY: 'sk-secret-1' })
+    expect(choice.ok && choice.model.secrets).toEqual(['sk-secret-1'])
+  })
+
   it('不认识的会话：snapshot / prompt / abort / watch 都是 null', () => {
     const engine = createChatEngine({ model: fakeChatModel() })
     expect([engine.snapshot('x'), engine.prompt('x', 'a'), engine.abort('x'), engine.watch('x', () => {})]).toEqual([

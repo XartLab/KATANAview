@@ -12,7 +12,11 @@ import { chat, toolDefinition, type AnyTextAdapter, type ModelMessage } from '@t
 export type ChatToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> }
 
 /** 这个服务配的模型：供应商、模型名（身份 builtin:<供应商>/<模型> 用）和 TanStack AI 的适配器。 */
-export type ChatModel = { provider: string; model: string; adapter: AnyTextAdapter }
+/** secrets：配置里的密钥；上游报错带出来时先抹掉再写进快照（快照经 SSE 发给页面）。 */
+export type ChatModel = { provider: string; model: string; adapter: AnyTextAdapter; secrets?: readonly string[] }
+
+const redact = (text: string, secrets: readonly string[] = []) =>
+  secrets.reduce((out, secret) => (secret ? out.split(secret).join('***') : out), text)
 
 export type ChatPart =
   | { type: 'text'; text: string }
@@ -188,7 +192,7 @@ export function createChatEngine({ model, now = Date.now, newId = randomUUID }: 
             })
             break
           case 'RUN_ERROR':
-            s.error = chunk.message
+            s.error = redact(chunk.message, model.secrets)
             break
           default:
             continue
@@ -202,7 +206,7 @@ export function createChatEngine({ model, now = Date.now, newId = randomUUID }: 
     } catch (cause) {
       if (!live()) return
       settle(s)
-      s.error = cause instanceof Error ? cause.message : String(cause)
+      s.error = redact(cause instanceof Error ? cause.message : String(cause), model.secrets)
       s.phase = 'failed'
     } finally {
       if (live()) {

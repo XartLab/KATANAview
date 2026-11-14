@@ -38,7 +38,12 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
     return {
       ok: true,
       // 模型名来自环境变量，适配器的类型只认它模型表里的字面量；不认的名字由 Anthropic 回错，界面照实显示。
-      model: { provider, model: name, adapter: createAnthropicChat(name as typeof DEFAULT_ANTHROPIC_MODEL, key) },
+      model: {
+        provider,
+        model: name,
+        adapter: createAnthropicChat(name as typeof DEFAULT_ANTHROPIC_MODEL, key),
+        secrets: [key],
+      },
     }
   }
   if (provider === 'ollama') {
