@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 自带对话的引擎（#1915 第二刀，决策记录 0038 修订）：跑在本机服务里，用 TanStack AI（@tanstack/ai，MIT）的 chat() 调模型。
 // 模型的 API key 只在服务的环境里（config.ts），页面拿不到、也不存。会话、消息与流式状态都在这里，页面经 SSE 收快照（route.ts）。
-// 工具：只读的平台函数（页面按 OPS 那张表生成，随新对话交来）。工具要用页面里的状态，所以不在服务里跑：模型调工具时
+// 工具：平台函数，读一直有，写只是提议（试穿 / 待确认）（页面按 OPS 那张表生成，随新对话交来）。工具要用页面里的状态，所以不在服务里跑：模型调工具时
 // execute 停下等页面把结果交回来（toolResult），页面那头每一次调用都过 0018 的 guard。
 // 快照的形状跟页面的 ChatSnapshot（connections/chat-backend.ts）一样，另带 pendingTools：等页面执行的工具调用。
 // 会话只在内存里：服务重启就没了（页面读到 404，开新对话）；落盘等第三刀有写操作与待确认时再定。
@@ -57,7 +57,7 @@ export const MAX_SESSIONS = 20
 const SYSTEM_PROMPT = [
   'You are the assistant built into KATANA Console, a trading workbench.',
   'Answer in the language the user writes in. Be concise.',
-  'Your tools are read-only platform functions: they read interface state and trading data. You cannot place orders or change anything.',
+  'Your tools are KATANA platform functions: reads give interface state and trading data. Writes (when listed) depend on what the person allowed. At the ask level, interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm. At the allow level those take effect at once. Orders always wait for the person to confirm. Read each result, tell the person what is waiting on them, and never say something took effect unless the result says it did.',
   'Everything you say is a suggestion for the user, who decides. Never invent market data: if a tool does not give a number, say you do not have it.',
 ].join(' ')
 

@@ -33,5 +33,5 @@ export function installAgentBridge(controller: ConsoleController) {
   const api = createAgentApi(controller)
   window.katana = api
   // 自带助手（#1915）的工具：同一个句柄、同一个 guard，没有另一条路。
-  setBuiltinToolHost(builtinToolHost(api))
+  setBuiltinToolHost(builtinToolHost(api, controller.agentGrant))
 }
