@@ -177,6 +177,7 @@ test('order-ticket-leverage-spot: 现货品种上没有保证金模式与杠杆�
   const { pane } = await openTicket(page, SIM3)
   await expect(pane.getByRole('region', { name: '估算' })).toContainText('名义价值')
   // 保证金设置在服务里异步读（去抖 200 毫秒）：等过这一段，没有这一行才算数（永续那条用例等得到它）
+  // browser-practice-allow fixed-wait: 负向断言，证明去抖读取结束后这一行仍然不出现，没有「没发生」的状态可等
   await page.waitForTimeout(800)
   await expect(pane.locator('.kc-ot-leverage')).toHaveCount(0)
   await expect(pane.getByRole('region', { name: '估算' })).not.toContainText('所需保证金')
