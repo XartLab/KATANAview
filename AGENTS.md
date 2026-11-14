@@ -22,6 +22,12 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 跟用户说中文。先说结论，再说依据；句子短、具体；只说做了什么、看到什么，不复述过程。
 
+## 组件库已搬出（2026-11-14 用户定）
+
+设计系统（token、组件、文档站）的源头改成独立仓库 **XartLab/KatanaUI**（包名 `@katana-ui/react`、`@katana-ui/tokens`），方案见 XartLab/KatanaUI#2。
+- `packages/ui` 与 `design/tokens.json` **冻结**：新的组件、token、文档站改动一律去 KatanaUI 做，不再往这里加。
+- 已经开着的 PR 照常按门禁合；切换 PR 合进来时，最后同步一次到 KatanaUI，然后删掉 `packages/ui`，改为按 git 版本依赖 KatanaUI。切换之后还开着的 PR，把组件库那部分搬过去，应用那部分留在这边。
+
 ## 产品底线
 
 - 功能以 ATAS 为底账；TradingView / OpenMarket 是功能设计与交互的参照（有哪些功能、交互怎么走），不是必须遵守的样子：

@@ -22,6 +22,9 @@ const port = Number(process.env.E2E_PORT ?? 5330)
 process.env.KATANA_SERVICE_HANDOFF = HANDOFF_FILE
 // 测试车道的管理 token（#324）：只在这里生成一次（先到先得，测试的 worker 继承主进程的环境），服务与测试进程共用，不进仓库。
 process.env.KATANA_TEST_ADMIN_TOKEN ??= randomBytes(24).toString('hex')
+// 自带对话（#1915）的浏览器测试：服务进程的环境里放一个假的 API key，页面里任何地方出现它都是泄露（e2e/builtin-chat.spec.ts 断言）。
+// 测试入口用夹具模型，不读这个 key。
+process.env.ANTHROPIC_API_KEY ??= 'sk-ant-e2e-sentinel-do-not-leak'
 
 // 分组（#1171）：E2E_GROUP=panel 只跑面板组（面板测试页的 vite + 本机服务），=app 只跑整个应用组（整个应用的 vite + 本机服务），
 // 不设就全跑、三个服务都起（单个 spec 的临时跑法；全量别这样，内存装不下）。分组名单在 e2e/app-specs.ts，调用见 scripts/e2e.mjs。

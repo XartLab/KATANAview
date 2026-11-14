@@ -14,13 +14,16 @@ const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, rati
 })
 
 /**
- * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30）：左 62 右 38，图表占左边整列；右列上下分，上面自选、下面一格放页签（盘口深度等），
- * 高度约 0.32:0.68（下面要放得下盘口梯）。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
- * ids 依次是：图表、自选、页签那一格。
+ * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30；#1730 在自选与页签之间加了品种详情）：左 62 右 38，图表占左边整列；
+ * 右列自上而下三格：自选、品种详情、一格放页签（盘口深度等），高度约 0.26 : 0.38 : 0.36。
+ * 照 TradingView 右栏 Watchlist 上、详情在下（2026-11-10 读自 cn.tradingview.com），详情要放得下品种头、现价、成交量条和绩效格（约 300 像素，
+ * 矮了面板自己滚）；页签那一格比原来的 0.68 让出 0.32。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
+ * ids 依次是：图表、自选、品种详情、页签那一格。
  */
-export function createMarketHomeTree(ids: readonly [string, string, string]): SplitNode {
-  const [chart, watchlist, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode]
-  return split('row', chart, split('column', watchlist, tabs, 0.32), 0.62)
+export function createMarketHomeTree(ids: readonly [string, string, string, string]): SplitNode {
+  const [chart, watchlist, details, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
+  // 第二刀分的是自选以下的 0.74：详情占其中 0.514（≈ 0.38 / 0.74）。
+  return split('row', chart, split('column', watchlist, split('column', details, tabs, 0.514), 0.26), 0.62)
 }
 
 /**

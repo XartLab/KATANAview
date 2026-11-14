@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  type Account,
+  type InstrumentInput,
+  type Order,
+  type Trade,
+  createLedger,
+  createMemoryPort,
+} from '@katanaview/ledger'
+import { why } from '@katanaview/ledger/testing'
+import { createGateway } from './gateway.ts'
+import { createFakeReplayPort } from './test-port.ts'
+import type { PaperFeed, PaperRules, RawPrint } from './types.ts'
+
+// 模拟盘（#1108）在网关里的行为：账户建在 paper 来源下，下单经同一条网关、锁与风控，撮合复用回放场所，成交写台账。
+// A 股规则的情形（涨停价 11、跌停价 9、T+1、时段）由测试自己交（真实的由服务按行情与规则表算，见 service/src/trading/paper.ts）。
+
+const DAY = 86_400_000
+const T0 = Date.UTC(2026, 10, 12, 2)
+const STOCK = 'A1.XSHG'
+const COIN = 'C1USDT.X'
+const SPECS: Record<string, InstrumentInput> = {
+  [STOCK]: { ref: STOCK, kind: 'stock', base: 'A1', quote: 'CNY', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
+  [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
+}
+
+async function setup() {
+  let counter = 0
+  let now = T0
+  const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
+  const feed: PaperFeed = {
+    now: () => now,
+    tape: (instrument, onPrints) => {
+      const set = tapes.get(instrument) ?? new Set()
+      set.add(onPrints)
+      tapes.set(instrument, set)
+      return () => void set.delete(onPrints)
+    },
+  }
+  let phase: 'continuous' | 'closed' = 'continuous'
+  const rules: PaperRules = {
+    market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
+    ashare: ({ held, buys, reserved, now: at }) => {
+      const today = buys
+        .filter((buy) => Math.floor(buy.time / DAY) === Math.floor(at / DAY))
+        .reduce((sum, buy) => sum + buy.qty, 0)
+      return {
+        ok: true,
+        context: {
+          lot: { min: 100, step: 100 },
+          tickSize: '0.01',
+          phase,
+          settlement: 'T+1',
+          limits: { up: '11', down: '9' },
+          held: String(held),
+          sellable: String(Math.max(0, held - today - reserved)),
+        },
+      }
+    },
+    sealed: (instrument, price) => (instrument !== STOCK ? null : price >= 11 ? 'up' : price <= 9 ? 'down' : null),
+  }
+  const ledger = createLedger({
+    open: () => Promise.resolve(createMemoryPort()),
+    now: () => now,
+    newId: () => `l${++counter}`,
+  })
+  await ledger.ready
+  const memory = new Map<string, string>()
+  const gateway = createGateway({
+    ledger,
+    storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
+    replay: createFakeReplayPort().port,
+    paper: { feed, rules },
+    specFor: (ref) => SPECS[ref] ?? null,
+    newId: () => `g${++counter}`,
+    wallNow: () => now,
+    riskPollMs: 0,
+  })
+  const print = (instrument: string, price: number, step = 1000) => {
+    now += step
+    const raw: RawPrint = { id: `p${now}`, time: now, price, amount: 1e12, side: 'unknown', bid: price, ask: price }
+    for (const listener of tapes.get(instrument) ?? []) listener([raw])
+  }
+  const open = (market: 'ashare' | 'crypto', cash = '100000') => {
+    const opened = gateway.openPaperAccount({ name: '模拟', market, initialCash: cash })
+    if (!opened.ok) throw new Error(why(opened))
+    return opened.id!
+  }
+  return {
+    ledger,
+    gateway,
+    print,
+    open,
+    setPhase: (next: typeof phase) => {
+      phase = next
+    },
+    nextDay: () => {
+      now += DAY
+    },
+    trades: () => ledger.query({ kind: 'trades' }) as Trade[],
+    orders: () => ledger.query({ kind: 'orders' }) as Order[],
+    account: (id: string) => (ledger.query({ kind: 'accounts' }) as Account[]).find((a) => a.id === id)!,
+  }
+}
+
+const buy = (account: string, instrument: string, qty: string, price?: string) => ({
+  account,
+  instrument,
+  side: 'buy' as const,
+  type: price ? ('limit' as const) : ('market' as const),
+  qty,
+  ...(price ? { price } : {}),
+})
+const sell = (account: string, instrument: string, qty: string, price?: string) => ({
+  ...buy(account, instrument, qty, price),
+  side: 'sell' as const,
+})
+
+describe('模拟盘账户', () => {
+  it('账户来源是 paper，带市场与费率默认值，初始资金记一笔入金', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.account(id)).toMatchObject({
+      source: 'paper',
+      currency: 'CNY',
+      paper: { market: 'ashare', commissionRate: '0.00025', commissionMin: '5', stampRate: '0.0005', resets: 0 },
+    })
+    expect(env.gateway.venues().some((item) => item.source === 'paper')).toBe(true)
+    expect(env.ledger.derive().summary(id)?.balance).toBe('100000')
+  })
+
+  it('买现货、股票要有钱：超过可用资金的买单被拒，已持仓占的成本与挂着的买单也占着', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '1000')
+    env.print(COIN, 100)
+    expect(env.gateway.place(buy(id, COIN, '9', '100'), 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.place(buy(id, COIN, '2', '100'), 'ui')).toMatchObject({ ok: false, code: 'margin' })
+  })
+
+  it('账户只能交易自己市场的品种', async () => {
+    const env = await setup()
+    const id = env.open('crypto')
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+  })
+})
+
+describe('A 股模拟盘', () => {
+  it('市价买 100 股：下一笔行情成交，佣金有 5 元下限、过户费另记；当天卖被 T+1 拒，次日能卖，卖出收印花税', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    {
+      const r = env.gateway.place(buy(id, STOCK, '100'), 'ui')
+      if (!r.ok) throw new Error(JSON.stringify(r))
+    }
+    env.print(STOCK, 10)
+    expect(env.trades()).toHaveLength(1)
+    expect(env.trades()[0]).toMatchObject({ side: 'buy', qty: '100', price: '10' })
+    expect(env.trades()[0].fees).toEqual([
+      { kind: 'commission', amount: '5', currency: 'CNY' },
+      { kind: 'exchange', amount: '0.01', currency: 'CNY' },
+    ])
+    expect(env.ledger.derive().positions(id)[0]).toMatchObject({ qty: '100' })
+
+    expect(env.gateway.place(sell(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'position' })
+
+    env.nextDay()
+    expect(env.gateway.place(sell(id, STOCK, '100'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10.5)
+    expect(env.trades()).toHaveLength(2)
+    expect(env.trades()[1].fees.map((fee) => fee.kind)).toEqual(['commission', 'tax', 'exchange'])
+    expect(env.trades()[1].fees[1]).toMatchObject({ kind: 'tax', amount: '0.525' })
+  })
+
+  it('封在涨停价上，买单排队不成交；价格打开以后到价成交；限价单穿价才成交', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.gateway.place(buy(id, STOCK, '100', '11'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 11)
+    env.print(STOCK, 11)
+    expect(env.trades()).toHaveLength(0)
+    env.print(STOCK, 10.9)
+    expect(env.trades()).toHaveLength(1)
+    expect(env.trades()[0].price).toBe('10.9')
+
+    expect(env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10.2)
+    expect(env.trades()).toHaveLength(1)
+    env.print(STOCK, 9.9)
+    expect(env.trades()).toHaveLength(2)
+  })
+
+  it('不收单的时段、不够一手、超出涨跌停都按 A 股规则拒', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.gateway.place(buy(id, STOCK, '50'), 'ui')).toMatchObject({ ok: false })
+    expect(env.gateway.place(buy(id, STOCK, '100', '11.5'), 'ui')).toMatchObject({ ok: false })
+    env.setPhase('closed')
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+  })
+})
+
+describe('加密模拟盘', () => {
+  it('市价、限价、止损单都能成交，按 taker 0.1% 记佣金；持仓上的止盈止损到价成交', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    {
+      const r = env.gateway.place(buy(id, COIN, '1'), 'ui')
+      if (!r.ok) throw new Error(JSON.stringify(r))
+    }
+    env.print(COIN, 100)
+    expect(env.trades()[0]).toMatchObject({ side: 'buy', qty: '1', price: '100' })
+    expect(env.trades()[0].fees).toEqual([{ kind: 'commission', amount: '0.1', currency: 'USDT' }])
+
+    expect(env.gateway.place(sell(id, COIN, '1', '110'), 'ui')).toMatchObject({ ok: true })
+    env.print(COIN, 105)
+    expect(env.trades()).toHaveLength(1)
+    env.print(COIN, 111)
+    expect(env.trades()).toHaveLength(2)
+    expect(env.trades()[1]).toMatchObject({ side: 'sell', price: '111' })
+
+    expect(
+      env.gateway.place({ account: id, instrument: COIN, side: 'buy', type: 'stop', qty: '1', stopPrice: '120' }, 'ui'),
+    ).toMatchObject({ ok: true })
+    env.print(COIN, 119)
+    expect(env.trades()).toHaveLength(2)
+    env.print(COIN, 121)
+    expect(env.trades()).toHaveLength(3)
+
+    expect(env.gateway.setProtection(id, COIN, { takeProfit: '130', stopLoss: '115' }, 'ui')).toMatchObject({
+      ok: true,
+    })
+    env.print(COIN, 131)
+    expect(env.trades()).toHaveLength(4)
+    expect(env.trades()[3]).toMatchObject({ side: 'sell', price: '131' })
+    expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(0)
+  })
+
+  it('交易锁锁着下单被拒；账户风控超限被拒', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    env.gateway.setLocked(true)
+    expect(env.gateway.place(buy(id, COIN, '1'), 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    env.gateway.setLocked(false)
+
+    const limited = env.gateway.risk.action({
+      type: 'limit.set',
+      limit: { kind: 'maxTrades', accountId: id, value: '1', action: 'reduceOnly', lossThreshold: null },
+      confirmed: true,
+    })
+    expect(limited.ok).toBe(true)
+    {
+      const r = env.gateway.place(buy(id, COIN, '1'), 'ui')
+      if (!r.ok) throw new Error(JSON.stringify(r))
+    }
+    env.print(COIN, 100)
+    expect(env.gateway.place(buy(id, COIN, '1'), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
+
+  it('重置：挂单撤掉，持仓与成交清空，资金回初始，账户上记重置次数', async () => {
+    const env = await setup()
+    const id = env.open('crypto', '10000')
+    expect(env.gateway.place(buy(id, COIN, '2'), 'ui')).toMatchObject({ ok: true })
+    env.print(COIN, 100)
+    expect(env.gateway.place(buy(id, COIN, '1', '50'), 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.resetPaperAccount(id)).toMatchObject({ ok: true })
+    expect(env.trades()).toHaveLength(0)
+    expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(0)
+    expect(
+      env.ledger
+        .derive()
+        .positions(id)
+        .filter((row) => row.qty !== '0'),
+    ).toHaveLength(0)
+    expect(env.ledger.derive().summary(id)?.balance).toBe('10000')
+    expect(env.account(id).paper).toMatchObject({ resets: 1 })
+    expect(env.account(id).paper?.lastResetAt).toBeGreaterThan(0)
+    env.print(COIN, 40)
+    expect(env.trades()).toHaveLength(0)
+  })
+})

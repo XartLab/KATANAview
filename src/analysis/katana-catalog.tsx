@@ -13,7 +13,7 @@ import {
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, use, useMemo, type ReactNode } from 'react'
 import { z } from 'zod'
 import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
@@ -34,6 +34,8 @@ import {
   type TableData,
   type TableRow,
 } from './table-rows'
+import { scatterPlan, tableRowLimit } from './gpu/scatter-plan'
+import { webGpuAvailable } from './gpu/webgpu'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
@@ -495,16 +497,29 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Plot 的 data（名字 → 函数输出）整理成画图要的状态：有一个还没到就是没到；有取不到的写第一个原因。 */
-function plotInputs(data: unknown): { state: PlotState } {
+function plotInputs(data: unknown, limit: number): { state: PlotState } {
   const tables: Record<string, readonly Row[]> = {}
   let pending = false
   for (const [name, value] of Object.entries(isRecord(data) ? data : {})) {
-    const rows = rowsOf(value)
+    const rows = rowsOf(value, limit)
     if (rows === undefined) pending = true
     else if (isUnavailable(rows)) return { state: { kind: 'unavailable', reason: rows.unavailable } }
     else tables[name] = rows
   }
   return { state: pending ? { kind: 'pending' } : { kind: 'ready', tables } }
+}
+
+/** 行数上限随画法定（#1922）：只有走 ChartGPU 的散点放开；探测 WebGPU 只在认得的散点上做，结果缓存。 */
+function PlotWithData(props: {
+  spec: Record<string, unknown>
+  data: unknown
+  params: Record<string, unknown>
+  label: string
+}) {
+  const plan = useMemo(() => scatterPlan(props.spec), [props.spec])
+  const gpu = plan ? use(webGpuAvailable()) : false
+  const { state } = plotInputs(props.data, tableRowLimit(plan, gpu))
+  return <PlotView spec={props.spec} state={state} params={props.params} label={props.label} />
 }
 
 /** A2UI 解析后的子组件：静态写的是 id，模板展开的带数据路径（照它自己 ChildList 的处理）。 */
@@ -886,20 +901,17 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(BadgeApi, ({ props }) => (
       <BadgeView text={plainText(props.text)} tone={props.tone} />
     )),
-    createComponentImplementation(PlotApi, ({ props }) => {
-      const { state } = plotInputs(props.data)
-      const params = isRecord(props.params) ? props.params : {}
-      return (
-        <Suspense fallback={<span className="kc-an-chart-empty">—</span>}>
-          <PlotView
-            spec={props.spec}
-            state={state}
-            params={params}
-            label={props.label === undefined ? '' : plainText(props.label)}
-          />
-        </Suspense>
-      )
-    }),
+    createComponentImplementation(PlotApi, ({ props }) => (
+      <Suspense fallback={<span className="kc-an-chart-empty">—</span>}>
+        <PlotWithData
+          spec={props.spec}
+          data={props.data}
+          params={isRecord(props.params) ? props.params : {}}
+          label={props.label === undefined ? '' : plainText(props.label)}
+        />
+      </Suspense>
+    )),
+
     createComponentImplementation(NumberInputApi, ({ props }) => (
       <NumberInputView
         label={plainText(props.label)}

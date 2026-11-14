@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**KATANA has its own inbox.** The new Inbox panel collects finished reports in one place and keeps them in the local service, so they are still there after you reload the page or switch browsers. Local service tasks (a warehouse backfill finishing or failing) and price alerts land there on their own; when OpenAlice is connected, its reports are mirrored in too, labelled OpenAlice, and a report written in a conversation can jump back to that conversation. Read state is kept on the KATANA side and never written back to OpenAlice. Open an item to mark it read, filter by source, see the unread count, and load older items page by page. It replaces the Agent Reports panel."
+time: 2026-11-14T23:08:00Z

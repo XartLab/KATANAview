@@ -77,7 +77,7 @@
 | MBOTrackers | 订单流 | 面板 | — | 没做 | 逐单订单簿，还没有对应面板 |
 | Meter | 工作台 | 量化 | — | 没做 | 限额板用的横向仪表，还没有对应组件 |
 | ModelCard | 研究 | 面板 | — | 没做 | 研究层，还没有对应面板 |
-| NewsFeed | 发现 | 面板 | `src/panels/alice-reports` | 部分 | 有报告流，公告、RSS、数据源事件的统一时间流没有 |
+| NewsFeed | 发现 | 面板 | `src/panels/inbox` | 部分 | 有报告流，公告、RSS、数据源事件的统一时间流没有 |
 | Notes | 工具 | 面板 | — | 没做 | Markdown 笔记，还没有对应面板 |
 | OptionsChain | 衍生品 | 面板 | — | 没做 | 衍生品，还没有对应面板 |
 | OptionsFlow | 衍生品 | 面板 | — | 没做 | 衍生品，还没有对应面板 |

@@ -24,7 +24,7 @@ import { useAliceSession } from './use-alice-session'
 // 在这个面板旁边开一个分析组件面板（#182）；
 // 同样附上指标脚本的说明：Agent 交脚本，人点「加到图上」，工作区里的图表加一个脚本图层（决策记录 0036）。
 
-const AGENT_NAMES: Record<AgentId, Text> = { openalice: 'OpenAlice', sim: msg`模拟 Agent` }
+const AGENT_NAMES: Record<AgentId, Text> = { openalice: 'OpenAlice', sim: msg`模拟 Agent`, builtin: msg`自带助手` }
 
 const PHASE_NOTES: Partial<Record<string, Text>> = {
   starting: msg`正在启动会话…`,

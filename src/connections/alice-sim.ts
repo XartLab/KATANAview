@@ -236,7 +236,7 @@ const rankReply = () => [
 ]
 
 // 报告（#662）：对话里先回一句，答完往模拟收件箱放一份 Markdown 报告。
-const reportReply = () => [t`这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。`]
+const reportReply = () => [t`这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「收件箱」面板里看。`]
 
 const reportBody = () =>
   [

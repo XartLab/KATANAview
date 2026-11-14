@@ -44,6 +44,8 @@ type PrivateEvent = {
   data?: unknown
   code?: string
   msg?: string
+  /** okx-api 给每个事件标上是哪条连接（private、business 各一条）。 */
+  wsKey?: string
 }
 
 /**
@@ -76,7 +78,9 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   )
 
   const linkListeners = new Set<(state: OkxLinkState) => void>()
-  const confirmed = new Set<Channel>()
+  // 订上的频道 → 订上它的那条连接。orders-algo 走 business 连接，其余三个走 private 连接，两条各断各的、各自重订：
+  // 一条断了只清它自己的频道，否则另一条上的订阅没人重订，link 就一直是 down（#1754）。
+  const confirmed = new Map<Channel, string | undefined>()
   let on: ((push: OkxPrivatePush) => void) | null = null
   let linked: OkxLinkState = 'down'
   let closed = false
@@ -107,12 +111,13 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     const event = raw as PrivateEvent
     const channel = event.arg?.channel as Channel | undefined
     if (event.event !== 'subscribe' || !channel || !CHANNELS.includes(channel)) return
-    confirmed.add(channel)
+    confirmed.set(channel, event.wsKey)
     if (confirmed.size === CHANNELS.length) link('up')
   })
   client.on('exception', (raw: unknown) => refuse(raw as PrivateEvent))
-  const down = () => {
-    confirmed.clear()
+  const down = (raw: unknown) => {
+    const wsKey = (raw as PrivateEvent | undefined)?.wsKey
+    for (const [channel, key] of confirmed) if (wsKey === undefined || key === wsKey) confirmed.delete(channel)
     link('down')
   }
   client.on('close', down)
