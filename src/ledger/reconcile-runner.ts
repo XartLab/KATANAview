@@ -13,7 +13,7 @@ import type { Instrument } from '@katanaview/market'
 
 // 对账的触发与写入（#1952）：账户连着、收到一次 REST 全量快照（syncedAt 变了）、台账镜像也同步完之后，
 // 把窗口里的交易所成交和台账成交比一遍，结果记成一条 trades 层的对账记录。只做成交层；账单、余额两层要本机服务给数据，这里不做。
-// 写入只经传进来的 write（controller.ledgerAction，origin 为 adapter:reconcile），不另开旁路。
+// 写入只经传进来的 write（main.tsx 里是 ledger.claimAdapter 占下的写入口，见下面 RECONCILE_ADAPTER），不另开旁路。
 
 /**
  * 写入口的名字：台账规定交易所账户上的记录只收适配器来源的写入（actions.ts canWrite），适配器只能经 claimAdapter 占写入口（决策记录 0016），
@@ -25,7 +25,7 @@ export const RECONCILE_ENDPOINT = 'okx:fills'
 /**
  * 对账窗口长度：3 天。依据：OKX 官方文档里 GET /api/v5/trade/fills 的小节标题是「Get transaction details (last 3 days)」
  * （锚点 order-book-trading-trade-get-transaction-details-last-3-days，经 nautilus-okx 客户端源码里的链接读到，2026-11-14）；
- * 官方页面本身这次没能打开，保留期的原话、以及 /api/v5/trade/fills-history 的保留期待核对。服务只调 /trade/fills（packages/service 的 loadFills），
+ * 官方页面本身这次没能打开，保留期的原话、以及 /api/v5/trade/fills-history 的保留期待核对（核对票 #1963）。服务只调 /trade/fills（packages/service 的 loadFills），
  * 而且最多翻 5 页 × 100 笔、遇到整页都已知就停，所以窗口里交易所给的成交可能不全；账户通道的成交满 500 笔（FILLS_KEEP）时，
  * coveredFrom 取最早一笔的时间，不把更早的算进去。这是服务的限制，不是 OKX 的。
  */

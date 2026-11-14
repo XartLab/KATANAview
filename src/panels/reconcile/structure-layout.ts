@@ -22,6 +22,8 @@ export function layoutColumns(bars: readonly StructureBar[], state: ReconcileSta
   const levels: number[] = [0]
   const plain: { id: Column['id']; from: number; to: number; value: string | null; tone: Column['tone'] }[] = []
   let level = ZERO
+  // 按下单价画出来才一级接一级；它没有（外部下单没有下单价，不倒推），各步骤各自从 0 起
+  const chained = bars.some((bar) => bar.id === 'arrival' && bar.kind === 'total')
   const mismatch = state.kind === 'diff' ? dec(state.amount ?? '0') : null
   const out: (Column | { pending: (typeof plain)[number] })[] = []
   for (const bar of bars) {
@@ -50,8 +52,8 @@ export function layoutColumns(bars: readonly StructureBar[], state: ReconcileSta
       out.push({ pending: { id: bar.id, from: 0, to: value.toNumber(), value: bar.value, tone } })
     } else {
       const value = dec(bar.value)
-      const from = level
-      level = level.plus(value)
+      const from = chained ? level : ZERO
+      level = from.plus(value)
       levels.push(level.toNumber())
       out.push({
         pending: {

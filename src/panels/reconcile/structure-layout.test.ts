@@ -41,4 +41,12 @@ describe('盈亏结构图的版面', () => {
     expect(cols[6]).toMatchObject({ tone: 'hatch', value: null })
     expect(cols[6].box).not.toBeNull()
   })
+  it('没有按下单价（外部下单）：各步骤各自从 0 起，不接成一串', () => {
+    const cols = layoutColumns([{ id: 'arrival', kind: 'unavailable', reason: 'no-arrival' }, ...bars.slice(1)], {
+      kind: 'ok',
+    })
+    expect(cols[0]).toMatchObject({ id: 'arrival', box: null, note: 'no-arrival' })
+    // 滑点与手续费都从 0 起往下，不是 1000 → 900 → 850
+    expect(cols[1].box!.top).toBe(cols[2].box!.top)
+  })
 })

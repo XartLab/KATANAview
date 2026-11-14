@@ -21,9 +21,9 @@ import {
 // 口径（我们自定的，产品稿没写到的地方取最保守的）：
 // - 到手 = 窗口内平掉的配对的毛盈亏 − 窗口内全部成交的手续费 + 窗口内资金费；只算账户币种，别的币种的笔数单独报。
 // - 滑点 = 窗口内有下单时刻价格的成交的滑点合计（正是成本）；没有的单独计数，不估。反向合约的滑点是基础币，这里当作算不了。
-// - 按下单价 = 到手 + 滑点 + 手续费 − 资金费：倒推出来的「如果每笔都按下单那一刻的价成交」。
+// - 按下单价 = 到手 + 滑点 + 手续费 − 资金费：倒推出来的「如果每笔都按下单那一刻的价成交」。窗口里只要有一笔没有下单价（外部下单），这根就不画、也不倒推（产品稿：外部下单没有下单价），柱子改成各自从 0 起的单项。
 // - 资金费、账单层（bills）和余额层（balance）的对账要本机服务给数据，没实装：台账里窗口内没有资金费流水就写未实装，不写 0。
-// - 「没对上」是成交层对账记录里的差异折成账户币种的金额：手续费差、价差 × 数量、数量差 × 价；交易所多出或少了一整笔不折金额（只计笔数）。
+// - 「没对上」是成交层对账记录里的差异折成账户币种的金额：手续费差、价差 × 数量；数量差和交易所多出或少了一整笔不折金额（只计笔数）。
 
 export type WindowId = 'day' | 'week' | 'month'
 export const WINDOWS: readonly WindowId[] = ['day', 'week', 'month']
@@ -40,7 +40,7 @@ export function windowRange(id: WindowId, now: number): { from: number; to: numb
 export type StructureBar =
   | { id: 'arrival' | 'take-home'; kind: 'total'; value: string }
   | { id: 'slippage' | 'fees' | 'funding'; kind: 'step'; value: string }
-  | { id: 'slippage' | 'funding'; kind: 'unavailable'; reason: 'no-arrival' | 'not-implemented' }
+  | { id: 'arrival' | 'slippage' | 'funding'; kind: 'unavailable'; reason: 'no-arrival' | 'not-implemented' }
   | { id: 'floating'; kind: 'floating'; value: string | null }
 
 export type ReconcileState =
@@ -185,7 +185,9 @@ export function buildReconcileView(
   )
 
   const bars: StructureBar[] = [
-    { id: 'arrival', kind: 'total', value: canon(arrivalValue) },
+    noArrival > 0
+      ? { id: 'arrival', kind: 'unavailable', reason: 'no-arrival' }
+      : { id: 'arrival', kind: 'total', value: canon(arrivalValue) },
     measured === 0 && trades.length > 0
       ? { id: 'slippage', kind: 'unavailable', reason: 'no-arrival' }
       : { id: 'slippage', kind: 'step', value: canon(slippage.negated()) },

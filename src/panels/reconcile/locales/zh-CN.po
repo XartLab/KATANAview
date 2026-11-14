@@ -34,6 +34,12 @@ msgstr "{0} 笔成交没有下单时刻价格（外部下单或更早的成交�
 msgid "{0} 组平仓缺开仓成交，毛盈亏算不出，没算进来。"
 msgstr "{0} 组平仓缺开仓成交，毛盈亏算不出，没算进来。"
 
+#. placeholder {0}: utcDay(run.from)
+#. placeholder {1}: utcDay(run.to)
+#: src/panels/reconcile/StatusLine.tsx
+msgid "{0} 至 {1}"
+msgstr "{0} 至 {1}"
+
 #. placeholder {0}: view.otherCurrency
 #. placeholder {1}: view.currency
 #: src/panels/reconcile/ReconcileBody.tsx
@@ -54,6 +60,10 @@ msgstr "{venue} 没有这一笔"
 #: src/panels/reconcile/StatusLine.tsx
 msgid "{venue} 给的成交没覆盖这段时间，或有成交换算不了单位，没法说对没对上"
 msgstr "{venue} 给的成交没覆盖这段时间，或有成交换算不了单位，没法说对没对上"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "✓ {span} 这段跟 {venue} 对上了"
+msgstr "✓ {span} 这段跟 {venue} 对上了"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "✓ 对上了"
@@ -107,6 +117,14 @@ msgstr "对账列表"
 msgid "差 {0} {currency} · {count}"
 msgstr "差 {0} {currency} · {count}"
 
+#: src/panels/reconcile/StatusLine.tsx
+msgid "差额不含整笔多出或少了的成交"
+msgstr "差额不含整笔多出或少了的成交"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "所选时间窗更长，更早的成交没比"
+msgstr "所选时间窗更长，更早的成交没比"
+
 #: src/panels/reconcile/ReconcileList.tsx
 #: src/panels/reconcile/StructureChart.tsx
 msgid "手续费"
@@ -158,6 +176,10 @@ msgstr "本月"
 #: src/panels/reconcile/ReconcileBody.tsx
 msgid "正在同步账户…"
 msgstr "正在同步账户…"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "比了 {span}（UTC）"
+msgstr "比了 {span}（UTC）"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "没对上"

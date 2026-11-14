@@ -114,7 +114,7 @@ export function ReconcileBody({ ctx }: { ctx: PanelContext }) {
         <p className="kc-rc-meta">
           {`RECONCILE · ${account.name} · ${{ day: t`今日`, week: t`本周`, month: t`本月` }[windowId]} · UTC`}
         </p>
-        <StatusLine state={view.state} currency={view.currency} venue={VENUE} />
+        <StatusLine state={view.state} currency={view.currency} venue={VENUE} run={view.run} windowFrom={range.from} />
         <div className="kc-rc-bar-row">
           <Segmented
             size="sm"

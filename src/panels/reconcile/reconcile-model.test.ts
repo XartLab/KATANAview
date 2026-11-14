@@ -55,8 +55,8 @@ describe('盈亏结构', () => {
     })
     expect(view.bars.find((bar) => bar.id === 'slippage')).toMatchObject({ kind: 'unavailable', reason: 'no-arrival' })
     expect(view).toMatchObject({ noArrival: 2, trades: 2, state: { kind: 'none' } })
-    // 没有滑点可算时，按下单价 = 到手 + 手续费
-    expect(view.bars[0]).toMatchObject({ id: 'arrival', value: '10' })
+    // 有成交没有下单价：按下单价不倒推，不画
+    expect(view.bars[0]).toEqual({ id: 'arrival', kind: 'unavailable', reason: 'no-arrival' })
   })
   it('窗口外的成交不算', async () => {
     const { ledger, id } = await rig()

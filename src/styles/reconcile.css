@@ -20,6 +20,11 @@
   letter-spacing: var(--text-tag-tracking);
   text-transform: uppercase;
 }
+.kc-rc-range {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-rc-status {
   margin: 0;
   padding: 6px 12px;

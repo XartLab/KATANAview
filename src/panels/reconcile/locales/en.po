@@ -34,6 +34,12 @@ msgstr "{0} fills have no price from the moment of ordering (external orders or 
 msgid "{0} 组平仓缺开仓成交，毛盈亏算不出，没算进来。"
 msgstr "{0} closes are missing their opening fills, so gross P&L cannot be computed. They are left out."
 
+#. placeholder {0}: utcDay(run.from)
+#. placeholder {1}: utcDay(run.to)
+#: src/panels/reconcile/StatusLine.tsx
+msgid "{0} 至 {1}"
+msgstr "{0} to {1}"
+
 #. placeholder {0}: view.otherCurrency
 #. placeholder {1}: view.currency
 #: src/panels/reconcile/ReconcileBody.tsx
@@ -55,9 +61,13 @@ msgstr "{venue} does not have this one"
 msgid "{venue} 给的成交没覆盖这段时间，或有成交换算不了单位，没法说对没对上"
 msgstr "The fills {venue} returned do not cover this period, or some fills cannot be converted to the same unit, so a match cannot be confirmed"
 
+#: src/panels/reconcile/StatusLine.tsx
+msgid "✓ {span} 这段跟 {venue} 对上了"
+msgstr "✓ Matches {venue} for {span}"
+
 #: src/panels/reconcile/StructureChart.tsx
 msgid "✓ 对上了"
-msgstr ""
+msgstr "✓ Matched"
 
 #: src/panels/reconcile/StatusLine.tsx
 msgid "✓ 跟 {venue} 对上了"
@@ -107,6 +117,14 @@ msgstr "Reconciliation list"
 msgid "差 {0} {currency} · {count}"
 msgstr "Off by {0} {currency} · {count}"
 
+#: src/panels/reconcile/StatusLine.tsx
+msgid "差额不含整笔多出或少了的成交"
+msgstr "The difference leaves out whole fills that are extra or missing"
+
+#: src/panels/reconcile/StatusLine.tsx
+msgid "所选时间窗更长，更早的成交没比"
+msgstr "The selected period is longer; earlier fills were not compared"
+
 #: src/panels/reconcile/ReconcileList.tsx
 #: src/panels/reconcile/StructureChart.tsx
 msgid "手续费"
@@ -126,7 +144,7 @@ msgstr "Qty"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "无下单时刻价格"
-msgstr ""
+msgstr "No price at order time"
 
 #: src/panels/reconcile/ReconcileBody.tsx
 #: src/panels/reconcile/spec.tsx
@@ -135,7 +153,7 @@ msgstr "Period"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "有差异，金额算不出"
-msgstr ""
+msgstr "Differences, amount unknown"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "未实装"
@@ -159,6 +177,10 @@ msgstr "This month"
 msgid "正在同步账户…"
 msgstr "Syncing accounts…"
 
+#: src/panels/reconcile/StatusLine.tsx
+msgid "比了 {span}（UTC）"
+msgstr "Compared {span} (UTC)"
+
 #: src/panels/reconcile/StructureChart.tsx
 msgid "没对上"
 msgstr "Unmatched"
@@ -177,7 +199,7 @@ msgstr "No such fill"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "没法对"
-msgstr ""
+msgstr "Cannot check"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "浮动盈亏"
@@ -216,7 +238,7 @@ msgstr "Funding"
 
 #: src/panels/reconcile/StructureChart.tsx
 msgid "还没对过"
-msgstr ""
+msgstr "Not reconciled yet"
 
 #: src/panels/reconcile/ReconcileBody.tsx
 msgid "还没有连接交易所账户"
