@@ -190,6 +190,7 @@ export type { OrbState } from './katana/matrix-orb-model'
 export { StepPlayer, type StepPlayerLabels, type StepPlayerProps, type StepPlayerStep } from './katana/step-player'
 export { ThemeSelector, type ThemeOption, type ThemePalette, type ThemeSelectorProps } from './katana/theme-selector'
 export { CodeBlock, type CodeBlockProps } from './katana/code-block'
+export { JsonViewer, type JsonViewerLabels, type JsonViewerProps } from './katana/json-viewer'
 export {
   WebSearch,
   WebSearchCitation,

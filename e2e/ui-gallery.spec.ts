@@ -2356,6 +2356,61 @@ for (const theme of THEMES) {
       await expect(row('永续')).toHaveAttribute('aria-disabled', 'true')
     })
 
+    test('JSON 查看器：默认只开根、叶子按类型上色；点箭头与 ← → 折叠展开；查找高亮命中、展开祖先、清空后回到原样；超长数组截成「还有 N 项」', async ({
+      page,
+    }) => {
+      await open(page, theme, 'json-viewer')
+      const area = section(page, 'json-viewer')
+      const tree = area.getByRole('treegrid', { name: '消息' })
+      const rows = tree.getByRole('row')
+      const row = (text: string | RegExp) => rows.filter({ hasText: text })
+      // 只开根：根一行加八个子项；根概要 {8}，orders 收着写 [2]。
+      await expect(rows).toHaveCount(9)
+      await expect(rows.first()).toContainText('{8}')
+      await expect(row('orders')).toContainText('[2]')
+      // 按类型上色：字符串琥珀、数字蓝、布尔与 null 橙，键名是主文字色。
+      await expect(row('symbol').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-amber'))
+      await expect(row('price').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-blue'))
+      await expect(row('filled').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-orange'))
+      await expect(row('error').locator('.k-json-value')).toHaveCSS('color', await token(page, '--signal-orange'))
+      // 查找：「sell」命中 orders 里第二条的 side；祖先自动展开（orders 与第二条），命中字高亮。
+      const search = area.getByRole('searchbox', { name: '在 JSON 里查找' }).first()
+      await search.fill('sell')
+      await expect(area.getByRole('status').first()).toHaveText('1 处命中')
+      await expect(rows).toHaveCount(15)
+      const hit = tree.locator('.k-json-hit')
+      await expect(hit).toHaveCount(1)
+      await expect(hit).toHaveText('sell')
+      await expect(hit).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      // 缩进：命中行比 orders 行深两层（每层 14px）。
+      const x = async (text: string) => (await row(text).first().locator('.k-json-key').boundingBox())!.x
+      expect((await x('side')) - (await x('orders'))).toBeGreaterThan(27)
+      // 没有命中的词：写「没有命中」。
+      await search.fill('zzz')
+      await expect(area.getByRole('status').first()).toHaveText('没有命中')
+      await expect(rows).toHaveCount(9)
+      // 清空：回到只开根的样子，高亮没了。
+      await search.fill('')
+      await expect(rows).toHaveCount(9)
+      await expect(tree.locator('.k-json-hit')).toHaveCount(0)
+      // 点 orders 的箭头展开：多两行（两条订单，各 {4}）；再点收起。
+      await row('orders').getByRole('button').click()
+      await expect(rows).toHaveCount(11)
+      await expect(row('orders')).toHaveAttribute('aria-expanded', 'true')
+      await row('orders').getByRole('button').click()
+      await expect(rows).toHaveCount(9)
+      // 键盘：焦点到根，← 收起整棵树，→ 再展开。
+      await rows.first().focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(rows).toHaveCount(1)
+      await page.keyboard.press('ArrowRight')
+      await expect(rows).toHaveCount(9)
+      // 超长数组：上限 4，十二项折成前四项加「还有 8 项」。
+      const long = area.getByRole('treegrid', { name: '长数组' })
+      await expect(long.getByRole('row').filter({ hasText: '还有 8 项' })).toHaveCount(1)
+      await expect(long.getByRole('row')).toHaveCount(2 + 4 + 1)
+    })
+
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
       page,
     }) => {
