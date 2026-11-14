@@ -47,6 +47,14 @@ msgstr "未连接"
 msgid "正在读收件箱"
 msgstr "正在读收件箱"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "没有收件箱"
+msgstr "没有收件箱"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "自带助手还没有收件箱，这里只显示 OpenAlice 收件箱里的报告。"
+msgstr "自带助手还没有收件箱，这里只显示 OpenAlice 收件箱里的报告。"
+
 #. placeholder {0}: inbox.error
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "读不到收件箱：{0}"

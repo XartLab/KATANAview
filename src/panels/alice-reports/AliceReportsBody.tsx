@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import '../../styles/alice-reports.css'
 import { writeSession } from '../../connections/agent-session'
-import { agentClient, type AgentId } from '../../connections/agents'
+import { agentClient, hasInbox, type AgentId } from '../../connections/agents'
 import type { AliceClient, AliceReport } from '../../connections/alice'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -36,6 +36,13 @@ export function AliceReportsBody({ ctx }: { ctx: PanelContext }) {
         }
       >
         <p>{t`在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。`}</p>
+      </PanelState>
+    )
+  }
+  if (!hasInbox(client)) {
+    return (
+      <PanelState title={t`没有收件箱`}>
+        <p>{t`自带助手还没有收件箱，这里只显示 OpenAlice 收件箱里的报告。`}</p>
       </PanelState>
     )
   }

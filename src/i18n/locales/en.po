@@ -2124,6 +2124,11 @@ msgstr "KATANA Research · TradingView crypto screener"
 msgid "panel.analysis-tool.economic-calendar.reference"
 msgstr "KATANA Research · Built-in analysis tool (ATAS Economic Calendar, TradingView Economic Calendar)"
 
+#: src/shell/ChatAgents.tsx
+msgctxt "tooltip"
+msgid "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 只在服务的环境变量里"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.factorResearch.reference"
@@ -2148,6 +2153,11 @@ msgstr "KATANA Quant · TradingView Replay Trading"
 #: src/panels/catalog.ts
 msgid "panel.riskBoard.reference"
 msgstr "KATANA Quant · Design card RiskBoard"
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.badProvider"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2976,6 +2986,11 @@ msgstr "data.sequence cannot be used to generate data: data only comes from plat
 #: src/analysis/plot-spec.ts
 msgid "不能用 data.sphere 生成数据"
 msgstr "data.sphere cannot be used to generate data"
+
+#. placeholder {0}: probe.message
+#: src/shell/ChatAgents.tsx
+msgid "不能用（{0}）"
+msgstr ""
 
 #: src/analysis/expression.ts
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
@@ -6122,6 +6137,11 @@ msgstr "Connected, OpenAlice version {0}"
 msgid "已连接，数据可能过期"
 msgstr "Connected, data may be stale"
 
+#. placeholder {0}: probe.version
+#: src/shell/ChatAgents.tsx
+msgid "已连接，模型 {0}"
+msgstr ""
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "已连接数据源里的品种和最新行情。"
@@ -7613,10 +7633,19 @@ msgstr "Service and app versions do not match"
 msgid "服务没有说原因"
 msgstr "The service gave no reason"
 
+#: src/connections/builtin-chat.ts
+msgid "服务没有配模型"
+msgstr ""
+
 #. placeholder {0}: state.version
 #: src/connections/service-link-view.ts
 msgid "服务版本 {0}"
 msgstr "Service version {0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.notConfigured"
+msgstr ""
 
 #: src/connections/connection-state.ts
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
@@ -8721,6 +8750,10 @@ msgstr "No such help document: {doc}"
 msgid "没有连上"
 msgstr "Could not connect"
 
+#: src/connections/builtin-chat.ts
+msgid "没有连上本机服务：自带助手跑在本机服务里"
+msgstr ""
+
 #: src/workspace/store.ts
 msgid "没有连上本机服务：连接存在本机服务里，先启动或连上它"
 msgstr "Not connected to the local service: connections are stored there, so start it or connect to it first"
@@ -9794,6 +9827,15 @@ msgstr "Custom proxy {via}"
 msgid "自定义工具条…"
 msgstr "Customize toolbar…"
 
+#: src/connections/agent-permissions.ts
+#: src/shell/ChatAgents.tsx
+msgid "自带助手"
+msgstr ""
+
+#: src/connections/builtin-chat.ts
+msgid "自带助手里没有这个会话了"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.watchlist"
@@ -10801,6 +10843,7 @@ msgid "service.okx.notInThisVersion"
 msgstr "Not available in this version"
 
 #: src/connections/alice-sim.ts
+#: src/connections/builtin-chat.ts
 msgid "这一轮被你停下了。"
 msgstr "You stopped this turn."
 
@@ -11330,6 +11373,16 @@ msgstr "Pick a provider"
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "Select an asset to list its contracts on every exchange: spot, perpetual and futures, with quote currency and price."
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.noAnthropicKey"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.noOllamaModel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/proxy-config.ts
