@@ -72,11 +72,48 @@ test('paper-crypto: 加密模拟盘市价单成交，交易锁锁着时开仓被
   const account = await openAccount(page, 'crypto', '100000')
   await expect(page.getByRole('group', { name: '模拟盘下单' })).toBeVisible()
   await setQty(page, '2')
+  // 图上持仓线的标签是画在画布上的字：截下画出来的字
+  await page.evaluate(() => {
+    const drawn: string[] = []
+    Object.assign(window, { drawnText: drawn })
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text: string, ...rest: [number, number, number?]) {
+      drawn.push(String(text))
+      return original.call(this, text, ...rest)
+    }
+  })
   await page.getByRole('button', { name: /^买/ }).first().click()
   await setTime(page, FIXED_TIME + 5_000)
   await expect.poll(async () => (await positions(page, account)).find((row) => row.instrument === SIM1)?.qty).toBe('2')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { drawnText: string[] }).drawnText.some((text) => text.startsWith('模拟 多 2')),
+      ),
+    )
+    .toBe(true)
   await page.evaluate(() => window.panelHarness.execution.setLocked(true))
   await page.getByRole('button', { name: /^买/ }).first().click()
   await expect(page.getByRole('status').filter({ hasText: '锁' })).toBeVisible()
   expect((await positions(page, account)).find((row) => row.instrument === SIM1)?.qty).toBe('2')
+})
+
+test('paper-badge-positions: 持仓表里模拟盘账户写「模拟」牌', async ({ page }) => {
+  await openPanel(page, { kind: 'positions', symbol: null, group: 'A', width: 1300, height: 380, time: FIXED_TIME })
+  const account = await openAccount(page, 'crypto', '100000')
+  await page.evaluate(
+    async ([id, instrument]) => {
+      const result = await window.panelHarness.execution.place({
+        account: id,
+        instrument,
+        side: 'buy',
+        type: 'market',
+        qty: '1',
+      })
+      if (!result.ok) throw new Error(result.message)
+    },
+    [account, SIM1] as const,
+  )
+  await setTime(page, FIXED_TIME + 5_000)
+  await expect(page.getByRole('treegrid').getByText('模拟', { exact: true }).first()).toBeVisible()
 })

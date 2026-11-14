@@ -107,7 +107,7 @@ msgstr "Trade value about {0} {currency} (estimate)"
 msgid "品种还没就绪"
 msgstr "Instrument not ready"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "Replay account: filled against historical data, not live"
 
@@ -174,9 +174,18 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 msgid "条件单类型"
 msgstr "Stop order type"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgctxt "paper"
+msgid "模拟"
+msgstr ""
+
+#: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：下在交易所的模拟盘上，不是实盘"
 msgstr "Demo account: orders go to the exchange demo environment, not live"
+
+#: src/panels/order-ticket/AccountModeTag.tsx
+msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
+msgstr ""
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "止损"
