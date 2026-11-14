@@ -189,6 +189,9 @@ const tableProps = {
   ),
   matchField: z.string().optional().describe('另一道筛：只留这个字段等于 matchValue 的行（如行业 = 联动组选的板块）'),
   matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "path": "/sector" }，空串不筛'),
+  matchEmpty: DynamicStringSchema.optional().describe(
+    '按 matchValue 筛完一行不剩时表身写的话（比如板块不是行业、筛不到）',
+  ),
 }
 
 const TableApi = {
@@ -558,6 +561,7 @@ const tableOf = (props: {
   filterValues?: unknown
   matchField?: string
   matchValue?: unknown
+  matchEmpty?: unknown
   sortBy?: string
   descending?: boolean
   absolute?: boolean
@@ -565,9 +569,11 @@ const tableOf = (props: {
 }): TableData => {
   const data = tableData(props.rows, { sortBy: props.sortBy, descending: props.descending, absolute: props.absolute })
   const match = typeof props.matchValue === 'string' ? props.matchValue : ''
-  const rows = filterRows(data.rows, props.filterField, props.filterValues).filter(
-    (row) => !props.matchField || !match || row[props.matchField] === match,
-  )
+  const filtered = filterRows(data.rows, props.filterField, props.filterValues)
+  const rows = filtered.filter((row) => !props.matchField || !match || row[props.matchField] === match)
+  // 有行、被 matchValue 筛光了：说原因，不写「没有数据」（梯队按行业筛，选了概念板块就筛光）。
+  if (rows.length === 0 && filtered.length > 0 && typeof props.matchEmpty === 'string' && props.matchEmpty)
+    return { ...data, rows, reason: props.matchEmpty }
   return { ...data, rows: props.limit === undefined ? rows : rows.slice(0, props.limit) }
 }
 

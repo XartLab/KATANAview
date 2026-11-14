@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: Math.min(...seconds)
+#: src/panels/analysis/tile-source.ts
+msgid "{0} 秒刷新"
+msgstr "{0} 秒刷新"
+
 #. placeholder {0}: tool.description
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "{0}。"
@@ -15,6 +20,14 @@ msgstr "{0}。"
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "「{name}」的说明"
+msgstr "「{name}」的说明"
+
+#: src/panels/analysis/tile-source.ts
+msgid "东方财富"
+msgstr "东方财富"
 
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
@@ -115,6 +128,10 @@ msgstr "取数中"
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/analysis/tile-source.ts
+msgid "同花顺"
+msgstr "同花顺"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
 msgstr "名字"
@@ -149,6 +166,10 @@ msgstr "存着的布局不是看板认得的写法。在工具条的「工具」
 msgctxt "tooltip"
 msgid "完成布局"
 msgstr "完成布局"
+
+#: src/panels/analysis/tile-source.ts
+msgid "官方接口"
+msgstr "官方接口"
 
 #: src/panels/analysis/spec.tsx
 msgid "工具"
@@ -190,6 +211,10 @@ msgctxt "tooltip"
 msgid "换位置、加页签、移除格子"
 msgstr "换位置、加页签、移除格子"
 
+#: src/panels/analysis/tile-source.ts
+msgid "推送"
+msgstr "推送"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
 msgstr "搜索组件"
@@ -214,6 +239,10 @@ msgstr "放大「{name}」"
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 
+#: src/panels/analysis/tile-source.ts
+msgid "新浪"
+msgstr "新浪"
+
 #: src/panels/analysis/spec.tsx
 msgid "显示"
 msgstr "显示"
@@ -221,6 +250,18 @@ msgstr "显示"
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"
 msgstr "未接到数据"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "未连接"
+msgstr "未连接"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "未连接 A 股数据源"
+msgstr "未连接 A 股数据源"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "未连接数据源"
+msgstr "未连接数据源"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "本机服务的连接里没有这个数据集。"
@@ -238,6 +279,10 @@ msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
 #: src/panels/analysis/spec.tsx
 msgid "根数"
 msgstr "根数"
+
+#: src/panels/analysis/tile-source.ts
+msgid "模拟行情"
+msgstr "模拟行情"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "正在载入分析组件"
@@ -321,6 +366,10 @@ msgstr "编辑布局"
 msgid "联动板块"
 msgstr "联动板块"
 
+#: src/panels/analysis/tile-source.ts
+msgid "腾讯"
+msgstr "腾讯"
+
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
 msgstr "自选列表"
@@ -354,12 +403,18 @@ msgstr "还没有：先复制一份内置工具"
 msgid "这一格的组件"
 msgstr "这一格的组件"
 
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这一格要「{0}」，没有数据源提供"
+msgstr "这一格要「{0}」，没有数据源提供"
+
 #. placeholder {0}: known.source
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 
 #: src/panels/analysis/AnalysisBody.tsx
+#: src/panels/analysis/BoardBody.tsx
 msgid "连接…"
 msgstr "连接…"
 
@@ -380,3 +435,7 @@ msgstr "选择品种"
 #: src/panels/analysis/BoardTile.tsx
 msgid "重试"
 msgstr "重试"
+
+#: src/panels/analysis/tile-source.ts
+msgid "非官方 API"
+msgstr "非官方 API"

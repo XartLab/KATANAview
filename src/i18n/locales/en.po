@@ -3130,6 +3130,10 @@ msgid "上证"
 msgstr "SSE"
 
 #: src/analysis/ashare-tools.ts
+msgid "上证 50"
+msgstr "SSE 50"
+
+#: src/analysis/ashare-tools.ts
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "Intraday change of SSE, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover today vs the same time yesterday below"
 
@@ -3412,6 +3416,14 @@ msgstr "Medium"
 #: src/analysis/economic-calendar.ts
 msgid "中及以上"
 msgstr "Medium and above"
+
+#: src/analysis/ashare-tools.ts
+msgid "中证 1000"
+msgstr "CSI 1000"
+
+#: src/analysis/ashare-tools.ts
+msgid "中证 500"
+msgstr "CSI 500"
 
 #: src/analysis/ashare-tools.ts
 msgid "主力净流入"
@@ -4950,6 +4962,10 @@ msgstr "Beijing Stock Exchange"
 #: packages/market/src/catalog.ts
 msgid "market.venue.bse.name"
 msgstr "Beijing Stock Exchange"
+
+#: src/analysis/ashare-tools.ts
+msgid "北证 50"
+msgstr "BSE 50"
 
 #: src/shell/QuickSearch.tsx
 msgid "匹配 {alias}"
@@ -9035,6 +9051,10 @@ msgstr "The bridge is connected, but the QMT client is not: make sure miniQMT is
 msgid "service.qmt.xtOffline"
 msgstr "The bridge is connected, but the QMT client is not (miniQMT is not running or not logged in); orders cannot be placed"
 
+#: src/analysis/ashare-tools.ts
+msgid "梯队只能按行业筛，概念板块筛不了"
+msgstr "The ladder can only be filtered by industry, not by concept board"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -9806,6 +9826,10 @@ msgstr "Couldn't reject: {0}"
 #: packages/market/src/catalog.ts
 msgid "market.venue.sse.mark"
 msgstr "SSE"
+
+#: src/analysis/ashare-tools.ts
+msgid "沪深 300"
+msgstr "CSI 300"
 
 #: src/analysis/ashare-tools.ts
 msgid "沪深京主要指数的最新点位、涨跌幅与成交额，点一行联动"

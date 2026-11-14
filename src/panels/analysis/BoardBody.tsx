@@ -10,7 +10,12 @@ import {
   tileMinSize,
   type BoardAction,
 } from '../../analysis/board'
+import { activeTool } from '../../analysis/tools'
+import { openSourceIds } from '../../connections/connection'
+import { datasetProvider } from '../../connections/sources'
 import { Button } from '../../ui/Button'
+import { usePanelHost } from '../kit/host'
+import { useSelector } from '@tanstack/react-store'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
@@ -35,6 +40,10 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const id = ctx.instance.id
   const ui = useBoardUi(id)
   const board = useMemo(() => parseBoard(ctx.settings.board), [ctx.settings.board])
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
+  const mine = useSelector(host.store, (state) => state.prefs.myTools)
   const [maximized, setMaximized] = useState<string | null>(null)
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true })
   const [height, setHeight] = useState(0)
@@ -86,6 +95,14 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     return new Map(ordered.map((tile, at) => [tile.id, at + 1]))
   }, [board])
 
+  // 有格子要的数据集没有连接提供：看板顶上给一次入口（各格只写一行原因）。
+  const lacking = (board?.tiles ?? []).flatMap((tile) =>
+    [...activeTool(tile.tools[tile.active] ?? tile.tools[0], '', mine).datasets].filter(
+      (id) => !datasetProvider(id, connections, choices),
+    ),
+  )
+  const lackingAshare = lacking.some((id) => id.startsWith('cn.'))
+
   if (!board) {
     return (
       <PanelState title={t`看板的布局读不出来`}>
@@ -100,6 +117,17 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const rowHeight = fit?.rowHeight ?? 0
   return (
     <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
+      {lacking.length > 0 ? (
+        <div className="kc-board-banner" role="status">
+          <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
+          <span className="kc-board-banner-dot" aria-hidden="true">
+            ·
+          </span>
+          <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+            {t`连接…`}
+          </Button>
+        </div>
+      ) : null}
       <div
         className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
         ref={containerRef}

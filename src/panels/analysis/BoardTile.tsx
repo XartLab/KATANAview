@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
+import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo, useState } from 'react'
 import type { BoardAction, BoardTile as Tile } from '../../analysis/board'
+import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
+import { datasetName } from '../../connections/dataset-names'
+import { openSourceIds } from '../../connections/connection'
+import { datasetProvider, knownDataset } from '../../connections/sources'
 import { renderProblem } from '../../i18n/problem'
+import { Tooltip } from '../../ui/Tooltip'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
 import { boardToolName } from './board-tool-name'
+import { sourceLine } from './tile-source'
 import { useTileStatus } from './tile-status'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
@@ -44,7 +50,25 @@ export function BoardTile({
   // 还没接数据源的占位自己写缺什么（cn-pending.ts），不再盖一层「未接到数据」。
   const pending = BUILT_IN_TOOLS.find((item) => item.id === tool)?.pending === true
   const mine = useSelector(usePanelHost().store, (state) => state.prefs.myTools)
-  const datasets = useMemo(() => [...activeTool(tool, '', mine).datasets], [tool, mine])
+  const active = useMemo(
+    () => activeTool(tool, '', mine),
+    // 名字与说明按当前语言取，语言变了重算。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [tool, mine, i18n.locale],
+  )
+  const datasets = useMemo(() => [...active.datasets], [active])
+  // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
+  const note = useMemo(() => noteOf(active.definition), [active])
+  const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
+  const choices = useSelector(usePanelHost().store, (state) => state.prefs.datasetSources)
+  // 来源行只在有数据源提供时写：没接上的格子写缺什么，不再写一条来源。
+  const provided = datasets.every((id) => datasetProvider(id, connections, choices))
+  const source = provided
+    ? sourceLine(
+        i18n,
+        datasets.flatMap((id) => knownDataset(id)?.spec ?? []),
+      )
+    : null
   // 取数状况（analysis/fetching.ts）：整格没数时按它分「取数中、超时、返回为空、报错」写原因，不读画出来的字或类名（#1801，用户 2026-11-12 定）。
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
@@ -109,6 +133,13 @@ export function BoardTile({
         ) : (
           <b className="kc-board-tile-title">{name}</b>
         )}
+        {note ? (
+          <Tooltip label={note} side="bottom">
+            <button type="button" className="kc-board-info" aria-label={t`「${name}」的说明`}>
+              <Info aria-hidden="true" />
+            </button>
+          </Tooltip>
+        ) : null}
         <span className="kc-board-ctls">
           {edit ? (
             <>
@@ -154,13 +185,16 @@ export function BoardTile({
         </span>
       </header>
       <div className="kc-board-tile-body">
-        <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} />
+        <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
       </div>
+      {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
       {empty ? (
         <div className="kc-board-idle" role="status">
           <b>{t`未接到数据`}</b>
           <span className="kc-board-idle-reason">{reason}</span>
-          {datasets.length > 0 ? <code>{datasets.join(' · ')}</code> : null}
+          {datasets.length > 0 ? (
+            <code>{datasets.map((id) => datasetName(i18n, id, knownDataset(id)?.spec.name)).join(' · ')}</code>
+          ) : null}
           {(status === 'timeout' || status === 'error') && fetch.retry ? (
             <button type="button" className="kc-board-idle-retry" onClick={fetch.retry}>
               {t`重试`}
@@ -170,4 +204,13 @@ export function BoardTile({
       ) : null}
     </section>
   )
+}
+
+/** 工具定义里 note 文字（说明，几段用换行连起来）；没有是空。 */
+function noteOf(definition: AnalysisDefinition | null): string {
+  return (definition?.components ?? [])
+    .flatMap((item) =>
+      item.component === 'Text' && item.variant === 'note' && typeof item.text === 'string' ? [item.text] : [],
+    )
+    .join('\n')
 }

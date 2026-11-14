@@ -17,6 +17,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { TileLack } from './TileLack'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
@@ -44,8 +45,11 @@ const parseParams = (text: unknown): Record<string, unknown> => {
 export function AnalysisBody({
   ctx,
   onFetch,
+  compact,
 }: {
   ctx: PanelContext
+  /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
+  compact?: boolean
   /** 取数状况变了报一声（看板的格子用，#1801）；retry 跟加载超时的「重试」是同一个：整块重建、重新取。 */
   onFetch?: (summary: FetchSummary | null, retry: () => void) => void
 }) {
@@ -146,6 +150,8 @@ export function AnalysisBody({
     const name =
       datasetCandidates(missing, connections).find((item) => item.source === chosen)?.name ??
       chosen.slice('service:'.length)
+    if (compact)
+      return <TileLack tag={t`未连接`} text={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`} />
     return (
       <PanelState
         title={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
@@ -157,6 +163,13 @@ export function AnalysisBody({
   }
   if (missing) {
     const known = knownDataset(missing)
+    if (compact)
+      return (
+        <TileLack
+          tag={t`未连接`}
+          text={t`这一格要「${datasetName(i18n, missing, known?.spec.name)}」，没有数据源提供`}
+        />
+      )
     return (
       <PanelState
         title={

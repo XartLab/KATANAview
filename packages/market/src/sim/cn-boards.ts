@@ -42,12 +42,16 @@ const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: n
   ],
 }
 
+// 领涨股用涨停池里的那几只模拟 A 股（cn-pools.ts），不用加密永续的模拟品种。
+const LEADERS = ['605990', '689990', '309790']
+const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)
+
 function boards(type: CnBoardType, date: string): DatasetRow[] {
   // 交易日序号的余数让排名每天转一下，同一天不变。
   const shift = Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3
   const rows = BOARDS[type].map((board, index) => {
     const changePercent = Math.round((board.base + ((index + shift) % 3) - 1) * 100) / 100
-    const leader = SIM_INSTRUMENTS[index % SIM_INSTRUMENTS.length]
+    const leader = byCode(LEADERS[index % LEADERS.length])
     return {
       rank: 0,
       code: board.code,
@@ -59,7 +63,7 @@ function boards(type: CnBoardType, date: string): DatasetRow[] {
       turnoverRate: 2.5,
       rising: 20 + index * 5,
       falling: 10 + index,
-      leader: leader.name ?? leader.code,
+      leader: leader?.name ?? LEADERS[index % LEADERS.length],
       leaderChangePercent: 10,
     }
   })

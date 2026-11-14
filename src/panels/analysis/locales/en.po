@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: Math.min(...seconds)
+#: src/panels/analysis/tile-source.ts
+msgid "{0} 秒刷新"
+msgstr "refreshes every {0} s"
+
 #. placeholder {0}: tool.description
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "{0}。"
@@ -15,6 +20,14 @@ msgstr "{0}."
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "Raw data of \"{name}\""
+
+#: src/panels/analysis/BoardTile.tsx
+msgid "「{name}」的说明"
+msgstr "About \"{name}\""
+
+#: src/panels/analysis/tile-source.ts
+msgid "东方财富"
+msgstr "Eastmoney"
 
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
@@ -115,6 +128,10 @@ msgstr "Loading"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/panels/analysis/tile-source.ts
+msgid "同花顺"
+msgstr "Tonghuashun"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
 msgstr "Name"
@@ -149,6 +166,10 @@ msgstr "The saved layout is not a valid board. Switch to a built-in tool from To
 msgctxt "tooltip"
 msgid "完成布局"
 msgstr "Finish editing"
+
+#: src/panels/analysis/tile-source.ts
+msgid "官方接口"
+msgstr "official API"
 
 #: src/panels/analysis/spec.tsx
 msgid "工具"
@@ -190,6 +211,10 @@ msgctxt "tooltip"
 msgid "换位置、加页签、移除格子"
 msgstr "Move, add tabs, remove tiles"
 
+#: src/panels/analysis/tile-source.ts
+msgid "推送"
+msgstr "push"
+
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "搜索组件"
 msgstr "Search components"
@@ -214,6 +239,10 @@ msgstr "Maximize \"{name}\""
 msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
 msgstr "Dataset {missing} is set to come from \"{name}\", which is not connected now or no longer provides this dataset. Connect it in the Connections window, or set it back to Auto under \"Dataset sources\"."
 
+#: src/panels/analysis/tile-source.ts
+msgid "新浪"
+msgstr "Sina"
+
 #: src/panels/analysis/spec.tsx
 msgid "显示"
 msgstr "Show"
@@ -221,6 +250,18 @@ msgstr "Show"
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"
 msgstr "No data"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "未连接"
+msgstr "Not connected"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "未连接 A 股数据源"
+msgstr "A-share data source not connected"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "未连接数据源"
+msgstr "Data source not connected"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "本机服务的连接里没有这个数据集。"
@@ -238,6 +279,10 @@ msgstr "Sector: click a theme in a table to switch it for the whole group"
 #: src/panels/analysis/spec.tsx
 msgid "根数"
 msgstr "Bar count"
+
+#: src/panels/analysis/tile-source.ts
+msgid "模拟行情"
+msgstr "Simulated feed"
 
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "正在载入分析组件"
@@ -321,6 +366,10 @@ msgstr "Edit layout"
 msgid "联动板块"
 msgstr "Sector"
 
+#: src/panels/analysis/tile-source.ts
+msgid "腾讯"
+msgstr "Tencent"
+
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
 msgstr "Watchlist"
@@ -354,12 +403,18 @@ msgstr "None yet: copy a built-in tool first"
 msgid "这一格的组件"
 msgstr "Components in this tile"
 
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这一格要「{0}」，没有数据源提供"
+msgstr "This cell needs \"{0}\", which no data source provides"
+
 #. placeholder {0}: known.source
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
 msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the Connections window."
 
 #: src/panels/analysis/AnalysisBody.tsx
+#: src/panels/analysis/BoardBody.tsx
 msgid "连接…"
 msgstr "Connections…"
 
@@ -380,3 +435,7 @@ msgstr "Select instrument"
 #: src/panels/analysis/BoardTile.tsx
 msgid "重试"
 msgstr "Retry"
+
+#: src/panels/analysis/tile-source.ts
+msgid "非官方 API"
+msgstr "unofficial API"

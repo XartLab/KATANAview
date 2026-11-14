@@ -3130,6 +3130,10 @@ msgid "上证"
 msgstr "上证"
 
 #: src/analysis/ashare-tools.ts
+msgid "上证 50"
+msgstr "上证 50"
+
+#: src/analysis/ashare-tools.ts
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 
@@ -3412,6 +3416,14 @@ msgstr "中"
 #: src/analysis/economic-calendar.ts
 msgid "中及以上"
 msgstr "中及以上"
+
+#: src/analysis/ashare-tools.ts
+msgid "中证 1000"
+msgstr "中证 1000"
+
+#: src/analysis/ashare-tools.ts
+msgid "中证 500"
+msgstr "中证 500"
 
 #: src/analysis/ashare-tools.ts
 msgid "主力净流入"
@@ -4950,6 +4962,10 @@ msgstr "北交所"
 #: packages/market/src/catalog.ts
 msgid "market.venue.bse.name"
 msgstr "北交所"
+
+#: src/analysis/ashare-tools.ts
+msgid "北证 50"
+msgstr "北证 50"
 
 #: src/shell/QuickSearch.tsx
 msgid "匹配 {alias}"
@@ -9035,6 +9051,10 @@ msgstr "桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登�
 msgid "service.qmt.xtOffline"
 msgstr "桥连着，但 QMT 客户端没连上（miniQMT 没开或没登录），不能下单"
 
+#: src/analysis/ashare-tools.ts
+msgid "梯队只能按行业筛，概念板块筛不了"
+msgstr "梯队只能按行业筛，概念板块筛不了"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -9806,6 +9826,10 @@ msgstr "没能拒绝：{0}"
 #: packages/market/src/catalog.ts
 msgid "market.venue.sse.mark"
 msgstr "沪"
+
+#: src/analysis/ashare-tools.ts
+msgid "沪深 300"
+msgstr "沪深 300"
 
 #: src/analysis/ashare-tools.ts
 msgid "沪深京主要指数的最新点位、涨跌幅与成交额，点一行联动"

@@ -5,6 +5,8 @@
    2026-11-11 量自其文档截图），格头 26px 一行。 */
 .kc-board {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   background: var(--bg-000);
@@ -13,7 +15,8 @@
    线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
 .kc-board-grid {
   position: relative;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   background: var(--bg-100);
 }
@@ -112,13 +115,15 @@
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
 }
-/* 格头分主次：普通格是小一号的灰字；主区（板块、梯队）用正文的字号与字重，名字前面有一道强调色的短线。 */
+/* 格头分主次：普通格是小一号的灰字；主区（板块、梯队）用正文的字号与字重。七格的强调写法统一：编号强调色，
+   标题（或选中的页签）前面一道 2px 的强调色竖条。 */
 .kc-board-tile.is-main > .kc-board-tile-head {
   height: 28px;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
 }
-.kc-board-tile.is-main .kc-board-tile-title::before {
+.kc-board-tile-title::before,
+.kc-board-tab.is-on::before {
   content: '';
   display: inline-block;
   width: 2px;
@@ -177,8 +182,6 @@
   color: var(--ink-100);
 }
 .kc-board-tab.is-on {
-  background: var(--bg-300);
-  box-shadow: inset 2px 0 0 var(--signal-orange);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -528,11 +531,6 @@
 .kc-board-tile.is-strip .kc-an-stack.is-column {
   gap: 0;
 }
-.kc-board-tile.is-strip .kc-an-text.is-note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .kc-board-tile.is-strip .kc-an-headline {
   overflow: hidden;
   color: var(--ink-300);
@@ -560,12 +558,6 @@
    标签是装饰性的小字，用点阵；数值保持无衬线等宽数字。 */
 .kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
   box-shadow: inset 2px 0 0 var(--line-200);
-}
-.kc-board-tile.is-strip .kc-an-text.is-note {
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 
 /* 整格没有数时盖一块铭牌，写是哪一种空与原因（取数中、超时、返回为空、报错），不画假数据（#1801）。
@@ -633,4 +625,110 @@
 }
 .kc-board-idle-retry:hover {
   background: var(--bg-300);
+}
+
+/* 看板顶上的横幅：数据源没接时只在这里给一次「连接…」的入口，各格只写一行原因。2px 左条用琥珀，字永远在，不单靠颜色。 */
+.kc-board-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px 0 12px;
+  background: var(--bg-100);
+  box-shadow:
+    inset 2px 0 0 var(--signal-amber),
+    inset 0 -1px 0 var(--line-200);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-board-banner b {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-board-banner-dot {
+  color: var(--ink-300);
+}
+
+/* 格里缺数据源的一行：点阵小标签加一句话，不给按钮，不写数据集编号。 */
+.kc-board-lack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  white-space: nowrap;
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-lack-tag {
+  flex: none;
+  color: var(--signal-amber);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.kc-board-lack-text {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+}
+.kc-board-tile.is-strip .kc-board-lack {
+  height: 100%;
+  padding-block: 0;
+}
+
+/* 格底的来源行：一行点阵小字（照盈亏归因的写法）；长说明在格头的信息按钮里，不占格子的地方。 */
+.kc-board-source {
+  flex: none;
+  overflow: hidden;
+  padding: 4px 12px;
+  color: var(--ink-300);
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  box-shadow: inset 0 1px 0 var(--line-100);
+}
+.kc-board-tile.is-strip .kc-board-source {
+  display: none;
+}
+/* 长说明收进格头的信息按钮；状态条里的 note 是每一项的小标签，留着，用点阵字。 */
+.kc-board-tile:not(.is-strip) .kc-an-text.is-note {
+  display: none;
+}
+.kc-board-tile.is-strip .kc-an-text.is-note {
+  overflow: hidden;
+  font: var(--text-tag-md) var(--font-dot);
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.kc-board-info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-300);
+  cursor: help;
+}
+.kc-board-info:hover,
+.kc-board-info:focus-visible {
+  color: var(--ink-100);
+}
+.kc-board-info svg {
+  width: 12px;
+  height: 12px;
 }

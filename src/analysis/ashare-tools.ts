@@ -21,6 +21,22 @@ const query = (dataset: string | { path: string }, params?: Record<string, unkno
 const literal = (text: string) => JSON.stringify(text)
 const field = (table: unknown, column: string) => ({ call: 'field', args: { table, column } })
 
+/**
+ * 指数名按界面语言写：模拟源给的是英文名（真实源给中文名，对不上的原样显示），译文在 .po 里，中文界面是中文名。
+ * 键是模拟源的名字（packages/market/src/sim/cn-snapshot.ts 的 SIM_INDICES）。
+ */
+const indexNames = (): Record<string, string> => ({
+  'SSE Composite': t`上证指数`,
+  'SZSE Component': t`深证成指`,
+  ChiNext: t`创业板指`,
+  'STAR 50': t`科创 50`,
+  'CSI 300': t`沪深 300`,
+  'CSI 500': t`中证 500`,
+  'CSI 1000': t`中证 1000`,
+  'SSE 50': t`上证 50`,
+  'BSE 50': t`北证 50`,
+})
+
 const sentimentOf = (params?: Record<string, unknown>) => query('cn.sentiment', params)
 
 /** 涨停 · 炸板 · 跌停三段的比例条（梯队和市场宽度都用）。 */
@@ -118,6 +134,7 @@ function ladder(): AnalysisDefinition {
         filterValues: { path: '/status' },
         matchField: 'industry',
         matchValue: { path: '/sector' },
+        matchEmpty: t`梯队只能按行业筛，概念板块筛不了`,
         link: 'symbol',
         empty: t`这一天没有涨停`,
         columns: [
@@ -348,7 +365,7 @@ function breadth(): AnalysisDefinition {
         rows: query('cn.indices'),
         link: 'symbol',
         columns: [
-          { key: 'name', label: t`指数`, format: 'text' },
+          { key: 'name', label: t`指数`, format: 'text', map: indexNames() },
           { key: 'last', label: t`点位`, format: 'price', signed: false },
           { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
           { key: 'amount', label: t`成交额`, format: 'compact' },
@@ -567,7 +584,7 @@ const cnIndices = (): AnalysisDefinition => ({
       link: 'symbol',
       rows: query('cn.indices'),
       columns: [
-        { key: 'name', label: t`指数`, format: 'text' },
+        { key: 'name', label: t`指数`, format: 'text', map: indexNames() },
         { key: 'last', label: t`最新`, format: 'price' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
         { key: 'amount', label: t`成交额`, format: 'compact', signed: false },

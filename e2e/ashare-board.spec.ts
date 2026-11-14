@@ -61,7 +61,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟沪主板')).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
-  await expect(tile(page, '市场宽度').getByText('SSE Composite')).toBeVisible()
+  await expect(tile(page, '市场宽度').getByText('上证指数', { exact: true })).toBeVisible()
   await expect(tile(page, '涨幅榜').locator('tbody tr').first()).toContainText('模拟')
   await expect(tile(page, '成交额榜').locator('tbody tr').first()).toContainText('模拟创业板')
   await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
@@ -80,6 +80,17 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '题材轮动').locator('tbody tr').first().locator('td').first()).toHaveText('Simulated theme A')
   await tile(page, '题材轮动').getByRole('tab', { name: '热门板块' }).click()
 
+  // 格底一行来源（点阵字），长说明在格头的信息按钮里；模拟源的指数名、领涨股都是 A 股的中文名。
+  await expect(ladder.locator('.kc-board-source')).toHaveText(/^SOURCE · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+  await expect(ladder.getByRole('button', { name: '「涨停梯队」的说明' })).toBeVisible()
+  await expect(tile(page, '热门板块').getByText('模拟沪主板')).toBeVisible()
+  await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
+
+  // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
+  await tile(page, '热门板块').getByRole('cell', { name: 'Simulated concept A' }).click()
+  await expect(ladder.getByText('梯队只能按行业筛，概念板块筛不了')).toBeVisible()
+  await expect(ladder.getByText('这一天没有涨停')).toHaveCount(0)
+
   // 点板块：同组的涨停梯队筛到这个板块（行业）。梯队本来有创业板（Semiconductors）与沪主板（Robotics）。
   await tile(page, '热门板块').getByRole('combobox', { name: '板块类型' }).click()
   await page.getByRole('option', { name: '行业', exact: true }).click()
@@ -97,11 +108,19 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await page.getByRole('button', { name: '管理连接…' }).click()
   await page.getByRole('button', { name: '断开 sim 公开行情' }).click()
   await page.keyboard.press('Escape')
+  // 入口只在看板顶上给一次；各格只写一行原因，不放按钮、不写数据集编号，指数带的提示不被裁掉。
+  await expect(board(page).locator('.kc-board-banner')).toContainText('未连接 A 股数据源')
+  await expect(page.getByRole('button', { name: '连接…', exact: true })).toHaveCount(1)
   for (const name of names) {
-    await expect(tile(page, name).getByText(/^没有连接提供/)).toBeVisible({ timeout: 30_000 })
-    await expect(tile(page, name).getByText(/模拟行情.*提供，在连接窗里打开它/)).toBeVisible()
-    await expect(tile(page, name).getByRole('button', { name: '连接…' })).toBeVisible()
+    const lack = tile(page, name).locator('.kc-board-lack')
+    await expect(lack.locator('.kc-board-lack-text')).toContainText('没有数据源提供', { timeout: 30_000 })
+    await expect(tile(page, name).getByRole('button', { name: '连接…' })).toHaveCount(0)
     await expect(tile(page, name).locator('td')).toHaveCount(0)
   }
+  await expect(board(page).locator('.kc-board-source')).toHaveCount(0)
+  await expect(board(page)).not.toContainText(/cn\.[a-zA-Z]+/)
+  const stripText = tile(page, '市场状态').locator('.kc-board-lack-text')
+  await expect(stripText).toBeVisible()
+  await expect.poll(() => stripText.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   expect(errors).toEqual([])
 })
