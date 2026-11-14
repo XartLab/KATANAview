@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import '../../i18n/test-locale'
+import { describe, expect, it } from 'vite-plus/test'
+import type { InboxEntry } from '../../connections/inbox'
+import { entryTitle, jumpSession, mergePages, sourceLabel } from './inbox-view'
+
+const entry = (patch: Partial<InboxEntry> = {}): InboxEntry => ({
+  id: 'a',
+  ts: 1,
+  source: 'openalice',
+  body: '# 报告\n正文',
+  files: [],
+  readAt: null,
+  origin: { kind: 'interactive', sessionId: 's', workspaceId: 'ws' },
+  ...patch,
+})
+
+describe('收件箱的纯逻辑', () => {
+  it('标题：自己的优先，没有取正文第一行', () => {
+    expect(entryTitle(entry({ title: '自己的' }))).toBe('自己的')
+    expect(entryTitle(entry())).toBe('报告')
+    expect(entryTitle(entry({ body: ' ' }))).toBe('')
+  })
+
+  it('来源的名字：内置的有名字，别的写 id', () => {
+    expect(sourceLabel('openalice')).toBe('OpenAlice')
+    expect(sourceLabel('service')).toBe('本机服务')
+    expect(sourceLabel('alerts')).toBe('价格告警')
+    expect(sourceLabel('agent-x')).toBe('agent-x')
+  })
+
+  it('回到会话：只有带会话的 interactive、连着 Agent；OpenAlice 的条目在自带后端下回不去', () => {
+    expect(jumpSession(entry(), 'openalice')).toEqual({ wsId: 'ws', sessionId: 's' })
+    expect(jumpSession(entry(), null)).toBeNull()
+    expect(jumpSession(entry(), 'builtin')).toBeNull()
+    const own = entry({ source: 'agent', origin: { kind: 'interactive', sessionId: 's', workspaceId: 'builtin' } })
+    expect(jumpSession(own, 'builtin')).toEqual({ wsId: 'builtin', sessionId: 's' })
+    expect(jumpSession(entry({ origin: { kind: 'headless', runId: 'r' } }), 'openalice')).toBeNull()
+    expect(jumpSession(entry({ origin: { kind: 'interactive', sessionId: 's' } }), 'openalice')).toBeNull()
+  })
+
+  it('翻页合并：同一条只留第一页那份', () => {
+    const merged = mergePages(
+      [entry({ id: 'a' }), entry({ id: 'b' })],
+      [entry({ id: 'b', body: 'old' }), entry({ id: 'c' })],
+    )
+    expect(merged.map((item) => item.id)).toEqual(['a', 'b', 'c'])
+    expect(merged[1]!.body).not.toBe('old')
+  })
+})

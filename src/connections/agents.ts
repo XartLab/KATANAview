@@ -52,5 +52,5 @@ export function agentClient(pref: AgentPref): ChatBackend | AliceClient | null {
   return client
 }
 
-/** 有收件箱的后端（OpenAlice 与模拟）；自带后端没有收件箱（第四刀做 KATANA 自己的）。 */
+/** 有自己收件箱的后端（OpenAlice 与模拟）：KATANA 的收件箱把它的报告镜像进来（inbox-alice.ts）；自带后端没有，它的产出走第五刀的无人值守运行。 */
 export const hasInbox = (client: ChatBackend): client is AliceClient => 'inbox' in client

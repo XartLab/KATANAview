@@ -1848,11 +1848,6 @@ msgid "Agent 想做的事，等你确认"
 msgstr "Agent 想做的事，等你确认"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.aliceReports.title"
-msgstr "Agent 报告"
-
-#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.request"
 msgstr "Agent 提问卡"
@@ -2071,6 +2066,11 @@ msgstr "intents 里有不合法的意图：{id}"
 #: src/panels/catalog.ts
 msgid "panel.tickerTape.reference"
 msgstr "KATANA · TradingView Ticker Tape 小组件"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.inbox.reference"
+msgstr "KATANA · 参照 OpenAlice 收件箱（#1915）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2356,11 +2356,6 @@ msgstr "OpenAlice"
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.reference"
 msgstr "OpenAlice · 人工接受后才生效"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.aliceReports.reference"
-msgstr "OpenAlice · 收件箱（#662）"
 
 #: src/shell/ChatAgents.tsx
 msgid "OpenAlice 地址"
@@ -7146,6 +7141,11 @@ msgstr "操作"
 msgid "service.trading.rejected"
 msgstr "操作被拒绝"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.inbox.title"
+msgstr "收件箱"
+
 #: src/connections/alice-sim.ts
 msgid "收到，你的回答："
 msgstr "收到，你的回答："
@@ -11372,8 +11372,8 @@ msgid "这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨�
 msgstr "这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。"
 
 #: src/connections/alice-sim.ts
-msgid "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。"
-msgstr "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。"
+msgid "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「收件箱」面板里看。"
+msgstr "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「收件箱」面板里看。"
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的报告，只在开发与测试里有，用来把报告格子走一遍；里面没有行情数字。"
