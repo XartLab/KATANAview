@@ -37,3 +37,15 @@ describe('模拟的 crypto.tickers（#705）', () => {
     })
   })
 })
+
+describe('sim.movers 的 rows 参数（#1922）', () => {
+  it('补到指定行数，前面还是排行本身，补的行确定且不叠在一起', async () => {
+    const base = await querySimDataset(clock, 'sim.movers', {})
+    const padded = await querySimDataset(clock, 'sim.movers', { rows: 60_000 })
+    const again = await querySimDataset(clock, 'sim.movers', { rows: 60_000 })
+    expect(padded.rows).toHaveLength(60_000)
+    expect(padded.rows.slice(0, base.rows.length)).toEqual(base.rows)
+    expect(padded.rows).toEqual(again.rows)
+    expect(new Set(padded.rows.map((row) => row.changePercent)).size).toBeGreaterThan(1000)
+  })
+})

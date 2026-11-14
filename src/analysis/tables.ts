@@ -16,16 +16,28 @@ export type Table = { fields: DatasetField[]; rows: Row[] }
 /** 每个数据输入最多几行（Plot 与 transform 共用）：再多是在拿分析组件当数据导出，画布也画不动。 */
 export const MAX_TABLE_ROWS = 50_000
 
+/**
+ * 走 ChartGPU 的散点（WebGPU 可用且规格是 gpu/scatter-plan.ts 认得的单层散点）每个数据输入最多几行（#1922）。
+ * 依据：2026-11-14 在本机真 Chrome（WebGPU，开发服务器）里实测 ChartGPU 散点 1e6 行、两个色系列、3 个字段：
+ * 建图到两帧后 144 ms（1e5 行含首次编译着色器 555 ms），JS 堆 +52 MB（行对象）+14 MB（图），
+ * 显存没有读数（浏览器不给）。再往上行对象本身就吃数百 MB 堆，所以取实测过的 1e6。
+ */
+export const MAX_GPU_SCATTER_ROWS = 1_000_000
+
 const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** 函数输出 → 行。undefined（还没到）原样返回；取不到的原因、认不出的形状、超限返回 Unavailable。 */
-export function rowsOf(value: unknown): Row[] | Unavailable | undefined {
+export function rowsOf(value: unknown, limit = MAX_TABLE_ROWS): Row[] | Unavailable | undefined {
   if (value === undefined || value === null) return undefined
   if (isUnavailable(value)) return value
   let list: unknown = value
   if (isRow(value) && 'rows' in value) list = value.rows
   if (!Array.isArray(list)) return unavailable(msg`输入不是表：要来自返回表、一列对象或一列数的平台函数`)
-  if (list.length > MAX_TABLE_ROWS) return unavailable(msg`数据超过 ${MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围`)
+  if (list.length > limit) {
+    // 同名遮住导出的常量：占位符名不变，译文（en.po）照用。
+    const MAX_TABLE_ROWS = limit
+    return unavailable(msg`数据超过 ${MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围`)
+  }
   if (list.length > 0 && list.every((item) => typeof item === 'number'))
     return (list as number[]).map((item, i) => ({ i, value: item }))
   if (!list.every(isRow)) return unavailable(msg`输入不是表：一列里既有对象又有别的值`)

@@ -54,7 +54,31 @@ const tool = {
   ],
 }
 
-const open = (page: Page) =>
+// 超过 50_000 行（#1922）：模拟数据集 sim.movers 的 rows 参数把排行补到 6 万行（点铺成一片）。
+const bigTool = {
+  title: 'Big scatter',
+  dataModel: {},
+  components: [
+    { id: 'root', component: 'Column', children: ['plot'] },
+    {
+      id: 'plot',
+      component: 'Plot',
+      label: 'big scatter',
+      spec: {
+        data: { name: 'rows' },
+        height: 280,
+        mark: { type: 'point', filled: true },
+        encoding: {
+          x: { field: 'changePercent', type: 'quantitative', axis: { title: 'Change' } },
+          y: { field: 'last', type: 'quantitative', axis: { title: 'Last' } },
+        },
+      },
+      data: { rows: { call: 'query', args: { dataset: 'sim.movers', params: { rows: 60_000 } } } },
+    },
+  ],
+}
+
+const open = (page: Page, definition: unknown = tool) =>
   openPanel(page, {
     kind: 'analysis',
     symbol: SIM1,
@@ -62,7 +86,7 @@ const open = (page: Page) =>
     width: 560,
     height: 420,
     watchlists: lists,
-    settings: { definition: JSON.stringify(tool) },
+    settings: { definition: JSON.stringify(definition) },
   })
 
 /** 图的截图里接近某个主题色（CSS 变量）的像素：数量，和一个「点心」（周围一圈都是这个色的像素，CSS 像素坐标，相对图的左上角）。 */
@@ -164,4 +188,25 @@ test('analysis-scatter-gpu：没有 navigator.gpu 时回落到 Vega，图照样�
   await expect.poll(() => count('--div-pos')).toBeGreaterThan(20)
   await expect.poll(() => count('--div-neg')).toBeGreaterThan(20)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('analysis-scatter-gpu：WebGPU 下超过 50_000 行的散点全量画出，点铺满图', async ({ page }) => {
+  await page.goto('/panel.html')
+  test.skip(!(await hasAdapter(page)), '这台机器的浏览器没有 WebGPU 适配器（本地用 E2E_WEBGPU=1 跑）')
+  await open(page, bigTool)
+  await expect(page.locator('.kc-an-plot-gpu canvas').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+  // 6 万个点铺成两大块：每个色的像素远多于几个点能画出的（9px 点约 64 个像素）
+  // 没有色字段时点是强调色；6 万个点铺满图、叠在一起，叠出来的半透明色多不再接近纯强调色，实测 dpr-1 约 950 个像素：
+  // 门槛取 500，多于 4 个点（9px 点约 64 个像素，dpr-1 下）画得出的，也就是不是只画了一点点。
+  await expect.poll(async () => (await near(page, '--signal-orange')).count, { timeout: 30_000 }).toBeGreaterThan(500)
+})
+
+test('analysis-scatter-gpu：没有 WebGPU 时超过 50_000 行照旧不画，写出原因', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true })
+  })
+  await open(page, bigTool)
+  await expect(page.locator('.kc-an-plot-empty')).toContainText('50000')
+  await expect(page.locator('.kc-an-plot canvas')).toHaveCount(0)
 })

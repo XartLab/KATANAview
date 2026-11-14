@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Row } from '../tables'
+import { MAX_GPU_SCATTER_ROWS, MAX_TABLE_ROWS, type Row } from '../tables'
 
 // 散点规格 → ChartGPU 画法的计划（#1900）。只认一类规格：单层 point 标记、x / y 都是定量字段、可选一个名义色字段，
 // 其余（多层、transform、params、条件编码、文字层……）一律不认，由调用方回落到 Vega（返回 null）。
@@ -149,3 +149,7 @@ export function groupRows(plan: ScatterPlan, rows: readonly Row[]): Group[] {
       return { key, rows: list, points }
     })
 }
+
+/** Plot 的数据输入最多几行：只有走 ChartGPU 的散点（有计划且 WebGPU 可用）放开，别的一律照旧（#1922）。 */
+export const tableRowLimit = (plan: ScatterPlan | null, gpu: boolean) =>
+  plan && gpu ? MAX_GPU_SCATTER_ROWS : MAX_TABLE_ROWS
