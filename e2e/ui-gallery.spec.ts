@@ -3054,7 +3054,7 @@ for (const theme of THEMES) {
       const d = (await root.locator('[data-slot="brush-line"]').getAttribute('d'))!
       const index = Math.round(((crossBox.x - box.x) / box.width) * 59)
       const y = Number(d.split(/[ML]/).filter(Boolean)[index]!.split(',')[1])
-      const dot = (await root.locator('.k-brush-dot').boundingBox())!
+      const dot = (await root.locator('.k-plot-dot').boundingBox())!
       expect(Math.abs(dot.y + dot.height / 2 - box.y - y)).toBeLessThan(1.5)
       await main.focus()
       await page.keyboard.press('End')
@@ -3062,6 +3062,53 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape')
       await expect(readout).toHaveText('')
       await expect(cross).toHaveCount(0)
+    })
+
+    test('瀑布图：柱高与数成比例，增减柱接着上一步的累计，涨跌总计用各自的 token 色；扫读读出每一步，对不上的总计柱画虚线框并写差额', async ({
+      page,
+    }) => {
+      await open(page, theme, 'waterfall-chart')
+      const ok = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="ok"]')
+      const bar = (key: string) => ok.locator(`[data-slot="waterfall-bar"][data-key="${key}"]`)
+      const box = async (key: string) => (await bar(key).boundingBox())!
+      const [open_, real, fee, fund, close] = [
+        await box('open'),
+        await box('realized'),
+        await box('fee'),
+        await box('funding'),
+        await box('close'),
+      ]
+      // 同一把尺：像素高之比等于数之比（1250 : 180 : 95 : 10000）。
+      expect(real.height / fee.height).toBeCloseTo(1250 / 180, 0)
+      expect(open_.height / real.height).toBeCloseTo(10000 / 1250, 0)
+      expect(Math.abs(fee.height / fund.height - 180 / 95)).toBeLessThan(0.1)
+      // 接着累计走：已实现从期初的顶往上长；手续费从已实现的顶往下掉；资金费接着手续费的底。
+      expect(Math.abs(real.y + real.height - open_.y)).toBeLessThan(0.6)
+      expect(Math.abs(fee.y - real.y)).toBeLessThan(0.6)
+      expect(Math.abs(fund.y - (fee.y + fee.height))).toBeLessThan(0.6)
+      // 期末总计柱从 0 起：底与期初柱齐，高等于 10975 / 10000 个期初。
+      expect(Math.abs(close.y + close.height - (open_.y + open_.height))).toBeLessThan(0.6)
+      expect(close.height / open_.height).toBeCloseTo(10975 / 10000, 2)
+      const fill = (key: string) => colorAt(page, bar(key), 'fill')
+      expect(await fill('realized')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      expect(await fill('fee')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      expect(await fill('open')).toEqual(await rgba(page, await token(page, '--ink-300')))
+      await expect(ok.locator('[data-gap="true"]')).toHaveCount(0)
+      const readout = ok.locator('[data-slot="waterfall-readout"]')
+      await ok.getByRole('group').focus()
+      await page.keyboard.press('End')
+      await expect(readout).toHaveText('期末权益  10,975')
+      await page.keyboard.press('ArrowLeft')
+      await expect(readout).toHaveText('资金费  -95')
+      await expect(bar('funding')).toHaveCSS('fill-opacity', '1')
+      await expect(bar('fee')).toHaveCSS('fill-opacity', '0.45')
+      await page.keyboard.press('Escape')
+      await expect(readout).toHaveText('')
+      const gap = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="gap"]')
+      await expect(gap.locator('[data-gap="true"]')).toHaveCount(1)
+      await gap.getByRole('group').focus()
+      await page.keyboard.press('End')
+      await expect(gap.locator('[data-slot="waterfall-readout"]')).toHaveText('期末权益  11,100  未解释 +125')
     })
   })
 }
