@@ -127,3 +127,5 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 行为底座是 Radix UI 的原语（`radix-ui` 1.8.1，MIT，Copyright (c) 2022 WorkOS）。样式用 Tailwind CSS 4.3.5（MIT，Copyright (c) Tailwind Labs, Inc.），变体用 `class-variance-authority` 0.7.1（Apache-2.0）、类名合并用 `clsx` 2.1.1（MIT，Copyright (c) Luke Edwards）与 `tailwind-merge` 3.7.0（MIT，Copyright (c) Dany Castillo）。命令面板与可搜索下拉（Command、Combobox）用 `cmdk` 1.1.1（MIT，Copyright (c) 2022 Paco Coursey；#1870 加，钉死版本）。命令行工具 `shadcn` 4.22.2（MIT）只在添加组件时用，不进构建产物。
 
 2026-11-14 改 MIT 前核了一遍（#1876）：包里没有 GPL / AGPL 第三方代码；`src/lib/cn.ts` 的 `cn` 取自 shadcn/ui 的 lib/utils（MIT，出处在文件头）；rare-ui（MIT 加 Commons Clause 加署名）与 kobra.systems（商业）只参照交互与版式，没有搬代码，文件头都写着「实现为本仓库原创，未复制其代码」（#1860、#1861）。以后往这个包里搬任何第三方代码，许可证必须是 MIT 兼容的、非 copyleft 的、没有 Commons Clause 一类限制的。
+
+2026-11-14 收录 SmoothUI 的 ArcadePixel（#1909）：[`packages/ui/src/katana/arcade-pixel.tsx`](packages/ui/src/katana/arcade-pixel.tsx) 取自 [SmoothUI](https://github.com/educlopez/smoothui) 的 `arcade-pixel`（https://smoothui.dev/r/arcade-pixel.json ，MIT，Copyright (c) Eduardo Calvo，2026-11-14 读取）。改动：cn 换成本包的、去掉 "use client"、默认导出改具名、去掉 prefers-reduced-motion 分支（本项目不跟）、默认色改取本包 token；文件头写明出处与改动。依赖 `motion`（MIT）本包已有。
