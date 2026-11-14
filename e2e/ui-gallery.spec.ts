@@ -2419,6 +2419,35 @@ for (const theme of THEMES) {
       const area = section(page, 'event-timeline')
       const timeline = area.getByRole('region', { name: '事件流', exact: true })
       const track = timeline.locator('.k-tl-track')
+      // 没选中、没拖选时，面板外没有多余的读数文字（不渲染占位的「无」）。
+      await expect(area.locator('[data-gallery-timeline]')).toHaveCount(0)
+      await expect(area.locator('[data-gallery-brush]')).toHaveCount(0)
+      await expect(area.getByText('无', { exact: true })).toHaveCount(0)
+      // 标签避让：可见标签的框两两不相交，也不压标记、聚合徽标、「现在」线与它的字；放不下的标签省略（悬停看全文）。
+      await expect
+        .poll(() =>
+          timeline.first().evaluate((root) => {
+            const lane = root.querySelector('.k-tl-lane')!
+            const rect = (el: Element) => el.getBoundingClientRect()
+            const hit = (a: DOMRect, b: DOMRect) =>
+              a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+            const labels = [...lane.querySelectorAll('.k-tl-label')]
+            const others = [
+              ...lane.querySelectorAll('.k-tl-marker'),
+              ...lane.querySelectorAll('.k-tl-count'),
+              ...lane.querySelectorAll('.k-tl-now'),
+              ...lane.querySelectorAll('.k-tl-now span'),
+            ]
+            const bad: string[] = []
+            labels.forEach((l, i) => {
+              labels.slice(i + 1).forEach((m) => hit(rect(l), rect(m)) && bad.push(`${l.textContent}×${m.textContent}`))
+              others.forEach((o) => hit(rect(l), rect(o)) && bad.push(`${l.textContent}×${o.className}`))
+            })
+            return { bad, labels: labels.length }
+          }),
+        )
+        .toEqual({ bad: [], labels: expect.any(Number) })
+      expect(await timeline.locator('.k-tl-label').count()).toBeGreaterThanOrEqual(5)
       const glyph = (name: RegExp) => timeline.getByRole('button', { name }).locator('.k-tl-glyph')
       // 颜色：异动橙、公告蓝、买入 --bid、警报琥珀、run 绿；盈亏色不上标记。
       await expect(glyph(/^异动 09:41/)).toHaveCSS('fill', await token(page, '--signal-orange'))
