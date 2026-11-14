@@ -254,7 +254,7 @@
     "one-shot-read": 1
   },
   "e2e/ui-gallery.spec.ts": {
-    "one-shot-read": 11
+    "one-shot-read": 10
   },
   "e2e/unknown-symbol.spec.ts": {
     "one-shot-read": 1

@@ -258,7 +258,7 @@ for (const theme of THEMES) {
       expect(Math.abs(ledBox.y + 3 - (checkBox.y + 7))).toBeLessThanOrEqual(0.5)
       expect(await bg(led)).toBe(await token(page, '--signal-orange'))
       // 发光只给状态灯（Precision Instrument §9）：勾选的方块是控件的「选中」，不发光。
-      expect(await led.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none')
+      await expect(led).toHaveCSS('box-shadow', 'none')
       expect(await check.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
         await page.evaluate(() => {
           const probe = document.createElement('i')
@@ -1224,7 +1224,7 @@ for (const theme of THEMES) {
       const thumb = root.locator('[data-slot="slider-thumb"]')
       // 组件卡 Controls「Slider」：把手 14 · 强调色（不发光，发光只给状态灯）；轨 6 高 · 凹槽阴影；填充是竖纹点阵。
       expect(await bg(thumb)).toBe(await token(page, '--signal-orange'))
-      expect(await thumb.evaluate((n) => getComputedStyle(n).boxShadow)).toBe('none')
+      await expect(thumb).toHaveCSS('box-shadow', 'none')
       await expect(thumb).toHaveCSS('width', '14px')
       expect(await thumb.evaluate((n) => parseFloat(getComputedStyle(n).borderTopLeftRadius))).toBeGreaterThanOrEqual(7)
       await expect(root.locator('[data-slot="slider-track"]')).toHaveCSS('height', '6px')
