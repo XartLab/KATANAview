@@ -56,10 +56,9 @@ async function defaultTabs(page: Page) {
     spareName: '自选',
   }
 }
-const threeTabs = defaultTabs
 
 test('reorder-in-bar: 同一条标签条里拖：越过中线就换到那条缝，缝上亮一条插入线，松手按落点重排', async ({ page }) => {
-  const { order } = await threeTabs(page)
+  const { order } = await defaultTabs(page)
   const [a, b, c, d] = order
   const bar = await boxOf(page.getByRole('tablist', { name: '格子内的面板' }))
   const last = await boxOf(tabsOf(page).nth(3))
@@ -90,7 +89,7 @@ test('reorder-in-bar: 同一条标签条里拖：越过中线就换到那条缝�
 })
 
 test('cancel: 拖到一半按 Esc：插入线与跟手的标题都消失，标签顺序不变', async ({ page }) => {
-  const { order } = await threeTabs(page)
+  const { order } = await defaultTabs(page)
   const last = await boxOf(tabsOf(page).nth(3))
   await dragTab(page, 0, last.x + last.width - 6, last.y + last.height / 2)
   await expect(line(page)).toBeVisible()
@@ -102,7 +101,7 @@ test('cancel: 拖到一半按 Esc：插入线与跟手的标题都消失，标�
 })
 
 test('in-place: 拖回原来的位置：不出插入线，松手后顺序不变', async ({ page }) => {
-  const { order } = await threeTabs(page)
+  const { order } = await defaultTabs(page)
   const second = await boxOf(tabsOf(page).nth(1))
   await dragTab(page, 1, second.x + second.width / 2 + 14, second.y + second.height / 2)
   await expect(page.locator('.kc-drag-ghost')).toBeVisible()
@@ -132,7 +131,7 @@ test('cross-pane: 把别的格子的标题拖到这条标签条的缝里：插�
 })
 
 test('alt-arrows: 焦点在标签上按 Alt+← / Alt+→ 把它挪一位，焦点跟着它；到头了不动', async ({ page }) => {
-  const { order } = await threeTabs(page)
+  const { order } = await defaultTabs(page)
   const [a, b, c, d] = order
   // 第三个标签（订单）
   await tabsOf(page).nth(2).focus()
@@ -164,5 +163,26 @@ test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟�
       // 外框的 1px 边 + 32 的标题栏 + 标题栏下的 1px 线
       return Math.round(body.y - frame.y)
     })
+    .toBeGreaterThanOrEqual(33)
+  // 上界：外框 1px 边 + 32 的标题栏 + 标题栏下 1px 线 = 34；下界 33 是标题栏的边线算在 32 里（border-box）。标题栏回到 40 时两个界都破。
+  await expect
+    .poll(async () =>
+      Math.round((await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())).y - (await boxOf(pane)).y),
+    )
     .toBeLessThanOrEqual(34)
+})
+
+test('cross-pane-first: 把别的格子的标题拖到标签条最前面（第一个标签的左半）：插到第 0 位', async ({ page }) => {
+  const { order, spare, spareName } = await defaultTabs(page)
+  const first = await boxOf(tabsOf(page).nth(0))
+  const from = await grabPoint(spare!)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 2, from.y, { steps: 1 })
+  await page.mouse.move(first.x + 6, first.y + first.height / 2, { steps: 12 })
+  await expect(line(page)).toBeVisible()
+  await expect.poll(async () => Math.abs((await boxOf(line(page))).x - first.x)).toBeLessThan(3)
+  await page.mouse.up()
+  await expect(labelsOf(page)).toHaveText([spareName, ...order])
+  await expect(tabsOf(page).nth(0)).toHaveAttribute('aria-selected', 'true')
 })
