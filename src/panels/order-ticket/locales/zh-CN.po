@@ -153,7 +153,7 @@ msgstr "多"
 msgid "实际下单 {0} {baseName}"
 msgstr "实际下单 {0} {baseName}"
 
-#. placeholder {0}: formatQty(placed.toFixed(), qtyPlaces)
+#. placeholder {0}: formatQty(contractsPlaced.toFixed(), qtyPlaces)
 #. placeholder {1}: coins.toFixed()
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "实际下单 {0} 张 · {1} {baseName}"

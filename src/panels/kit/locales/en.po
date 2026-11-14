@@ -533,13 +533,13 @@ msgstr "Group {n}"
 msgid "分组不存在"
 msgstr "Group not found"
 
+#: src/panels/kit/SettingsContent.tsx
+msgid "列"
+msgstr "Columns"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/settings-model.ts
 msgid "settings.columns"
-msgstr "Columns"
-
-#: src/panels/kit/SettingsContent.tsx
-msgid "列"
 msgstr "Columns"
 
 #: src/panels/kit/watchlist-name.ts

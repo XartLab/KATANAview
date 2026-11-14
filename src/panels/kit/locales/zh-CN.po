@@ -533,13 +533,13 @@ msgstr "分组 {n}"
 msgid "分组不存在"
 msgstr "分组不存在"
 
+#: src/panels/kit/SettingsContent.tsx
+msgid "列"
+msgstr "列"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/settings-model.ts
 msgid "settings.columns"
-msgstr "列"
-
-#: src/panels/kit/SettingsContent.tsx
-msgid "列"
 msgstr "列"
 
 #: src/panels/kit/watchlist-name.ts
