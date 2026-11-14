@@ -3098,8 +3098,17 @@ for (const theme of THEMES) {
       const d = (await root.locator('[data-slot="brush-line"]').getAttribute('d'))!
       const index = Math.round(((crossBox.x - box.x) / box.width) * 59)
       const y = Number(d.split(/[ML]/).filter(Boolean)[index]!.split(',')[1])
-      const dot = (await root.locator('.k-plot-dot').boundingBox())!
+      const endDot = root.locator('[data-slot="brush-main"] .k-ck-end-dot')
+      const dot = (await endDot.boundingBox())!
       expect(Math.abs(dot.y + dot.height / 2 - box.y - y)).toBeLessThan(1.5)
+      // 当前点是强调色的圆点；LCD 窗写着时间与值；面是点阵纹理（fill 指向 pattern），不是实色；纵轴刻度字在绘图区左边的留白里。
+      await expect
+        .poll(() => colorAt(page, endDot, 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-orange')))
+      await expect(root.locator('[data-slot="lcd-tooltip"]')).toContainText(/2026-\d\d-\d\d/)
+      await expect(root.locator('.k-brush-area')).toHaveAttribute('fill', /^url\(#/)
+      const tick = (await root.locator('[data-slot="brush-main"] .k-ck-ytick').first().boundingBox())!
+      expect(tick.x + tick.width).toBeLessThanOrEqual(box.x + 0.5)
       await main.focus()
       await page.keyboard.press('End')
       await expect(readout).toHaveText(/^2026-04-30 {2}\d+$/)
