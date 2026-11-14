@@ -2297,6 +2297,65 @@ for (const theme of THEMES) {
       await expect(out).toHaveText('2026-01-06 ~ 2026-01-25')
     })
 
+    test('树：按层级缩进、点箭头展开收起（箭头转向）、点行选中、方向键 ← → ↑ 走与展开收起、Enter 激活、禁用的点不动', async ({
+      page,
+    }) => {
+      await open(page, theme, 'tree-view')
+      const area = section(page, 'tree-view')
+      const tree = area.getByRole('treegrid', { name: '品种分类' })
+      const rows = tree.getByRole('row')
+      const row = (name: string) => tree.getByRole('row', { name })
+      const selected = area.locator('[data-gallery-tree]')
+      const acted = area.locator('[data-gallery-tree-open]')
+      // 默认展开 A 股与主板：8 行可见；沪市被选中。
+      await expect(rows).toHaveCount(8)
+      await expect(row('沪市')).toHaveAttribute('aria-selected', 'true')
+      await expect(selected).toHaveText('cn-sh')
+      // 缩进：每深一层字往右挪 16px。
+      const labelX = async (name: string) => (await row(name).locator('.k-tree-label').boundingBox())!.x
+      const [top, mid, leaf] = [await labelX('A 股'), await labelX('主板'), await labelX('沪市')]
+      expect(mid - top).toBeCloseTo(16, 0)
+      expect(leaf - mid).toBeCloseTo(16, 0)
+      // 点箭头展开港股：多一行；箭头转 90 度（过渡完）。
+      const hk = row('港股')
+      const arrow = hk.locator('.k-tree-chevron svg')
+      await expect(hk).toHaveAttribute('aria-expanded', 'false')
+      await hk.getByRole('button').click()
+      await expect(rows).toHaveCount(9)
+      await expect(hk).toHaveAttribute('aria-expanded', 'true')
+      await expect.poll(() => arrow.evaluate((el) => getComputedStyle(el).rotate)).toBe('90deg')
+      await hk.getByRole('button').click()
+      await expect(rows).toHaveCount(8)
+      await expect.poll(() => arrow.evaluate((el) => getComputedStyle(el).rotate)).toBe('none')
+      // 点行选中，换掉原来的。
+      await row('科创板').click()
+      await expect(selected).toHaveText('cn-star')
+      await expect(row('沪市')).toHaveAttribute('aria-selected', 'false')
+      // 选中行有底色。
+      await expect(row('科创板').locator('.k-tree-row')).toHaveCSS(
+        'background-color',
+        await token(page, '--alpha-white-8'),
+      )
+      // 键盘：↑ 到深市，← 回父级主板，再 ← 收起主板（沪市、深市消失），→ 展开回来。
+      await page.keyboard.press('ArrowUp')
+      await expect(row('深市')).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(row('主板').first()).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(rows).toHaveCount(6)
+      await page.keyboard.press('ArrowRight')
+      await expect(rows).toHaveCount(8)
+      // Enter 激活焦点所在的行（主板）。
+      await page.keyboard.press('Enter')
+      await expect(acted).toHaveText('cn-main')
+      // 禁用：展开加密，永续点不动、选中不变。
+      await row('加密').getByRole('button').click()
+      const before = await selected.textContent()
+      await row('永续').click({ force: true })
+      await expect(selected).toHaveText(before!)
+      await expect(row('永续')).toHaveAttribute('aria-disabled', 'true')
+    })
+
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
       page,
     }) => {
