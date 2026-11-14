@@ -1166,6 +1166,7 @@ export const PAGES: readonly DocPage[] = [
       'formatPercentChange',
       'formatPrice',
       'formatQuantity',
+      'stepDecimal',
       'toneOf',
     ],
     props: [
@@ -1191,6 +1192,15 @@ export const PAGES: readonly DocPage[] = [
         part: 'formatPercentChange(value, digits) / toneOf(value, digits)',
         note: '都先四舍五入再定符号与方向。',
         rows: [{ name: 'digits', type: 'number', default: '2 / 8', desc: '小数位。' }],
+      },
+      {
+        part: 'stepDecimal(value, base, step, direction, multiplier)',
+        note: '十进制字符串走一格（bignumber.js，不经浮点）：空框从 base 起，不在格子上的先往走的方向对齐；结果小于等于 0、或不是十进制写法返回 null。',
+        rows: [
+          { name: 'step', type: 'string', desc: '一格有多大（最小变动价位或最小下单量）；0 按 1 走。' },
+          { name: 'direction', type: '1 | -1', desc: '加或减。' },
+          { name: 'multiplier', type: 'number', default: '1', desc: '走几格（Shift 传 10）。' },
+        ],
       },
       {
         part: 'formatQuantity / formatCount / formatCompact / compactParts / AUTO_SIZE',

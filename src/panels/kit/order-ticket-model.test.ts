@@ -2,16 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { defaultQtyFor } from '../../execution/replay-hints'
 import { dec } from '@katanaview/ledger'
-import {
-  describeRequest,
-  entryOf,
-  feeOf,
-  planOf,
-  stepValue,
-  tabOf,
-  ticketRequest,
-  type TicketDraft,
-} from './order-ticket-model'
+import { describeRequest, entryOf, feeOf, planOf, tabOf, ticketRequest, type TicketDraft } from './order-ticket-model'
 
 const draft = (patch: Partial<TicketDraft> = {}): TicketDraft => ({
   side: 'buy',
@@ -73,17 +64,6 @@ describe('下单面板：步进、计划与估算（#387）', () => {
     expect(request).not.toHaveProperty('stopLoss')
     expect(tabOf('stop_limit')).toBe('conditional')
     expect(tabOf('limit')).toBe('limit')
-  })
-  it('− / + 按步长走一格：空框从参考价起，不在格子上的先对齐，走不到 0 以下', () => {
-    expect(stepValue('', '100.05', '0.1', 1)).toBe('100.1')
-    expect(stepValue('', '100.05', '0.1', -1)).toBe('100')
-    expect(stepValue('', '100.1', '0.1', 1)).toBe('100.2')
-    expect(stepValue('100.1', null, '0.1', 1)).toBe('100.2')
-    expect(stepValue('100.13', null, '0.1', 1)).toBe('100.2')
-    expect(stepValue('100.13', null, '0.1', -1)).toBe('100.1')
-    expect(stepValue('0.01', null, '0.01', -1)).toBeNull()
-    expect(stepValue('abc', null, '0.01', 1)).toBeNull()
-    expect(stepValue('5', null, '0', 1)).toBe('6')
   })
   it('入场价：限价单用限价，止损单用触发价，市价单用最新价', () => {
     expect(entryOf('limit', { price: '99', stopPrice: '' }, '100')?.toFixed()).toBe('99')
