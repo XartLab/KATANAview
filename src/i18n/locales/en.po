@@ -1848,11 +1848,6 @@ msgid "Agent 想做的事，等你确认"
 msgstr "Agent wants to act; waiting for your confirmation"
 
 #. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.aliceReports.title"
-msgstr "Agent Reports"
-
-#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.request"
 msgstr "Agent question card"
@@ -2071,6 +2066,11 @@ msgstr "intents has an invalid intent: {id}"
 #: src/panels/catalog.ts
 msgid "panel.tickerTape.reference"
 msgstr "KATANA · TradingView Ticker Tape widget"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.inbox.reference"
+msgstr "KATANA · modelled on the OpenAlice inbox (#1915)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2356,11 +2356,6 @@ msgstr "OpenAlice"
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.reference"
 msgstr "OpenAlice · Takes effect only after manual acceptance"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.aliceReports.reference"
-msgstr "OpenAlice · Inbox (#662)"
 
 #: src/shell/ChatAgents.tsx
 msgid "OpenAlice 地址"
@@ -7146,6 +7141,11 @@ msgstr "Actions"
 msgid "service.trading.rejected"
 msgstr "The operation was rejected"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.inbox.title"
+msgstr "Inbox"
+
 #: src/connections/alice-sim.ts
 msgid "收到，你的回答："
 msgstr "Got it, your answer:"
@@ -11372,8 +11372,8 @@ msgid "这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨�
 msgstr "This is a reply from the **simulated agent**, with source footnotes. The movers ranking comes from the simulated dataset[^dataset:sim.movers]; [^dataset:cn.notReal] has a wrong dataset id, so no badge is drawn; and there is an external message[^external:Morning Finance Brief]."
 
 #: src/connections/alice-sim.ts
-msgid "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。"
-msgstr "This is a reply from the **simulated agent**. The report is in the inbox; see it in the \"Agent Reports\" panel."
+msgid "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「收件箱」面板里看。"
+msgstr ""
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的报告，只在开发与测试里有，用来把报告格子走一遍；里面没有行情数字。"

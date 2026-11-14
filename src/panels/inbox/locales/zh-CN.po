@@ -1,0 +1,83 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "（没有标题）"
+msgstr "（没有标题）"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "价格告警"
+msgstr "价格告警"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "全部"
+msgstr "全部"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "全部标为已读"
+msgstr "全部标为已读"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "回到会话"
+msgstr "回到会话"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "引用的文件"
+msgstr "引用的文件"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "按来源筛选"
+msgstr "按来源筛选"
+
+#: src/panels/inbox/InboxBody.tsx
+#: src/panels/inbox/spec.tsx
+msgid "收件箱"
+msgstr "收件箱"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "收件箱是空的"
+msgstr "收件箱是空的"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "更多"
+msgstr "更多"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "未读"
+msgstr "未读"
+
+#. placeholder {0}: inbox.page.unreadCount
+#: src/panels/inbox/InboxBody.tsx
+msgid "未读 {0}"
+msgstr "未读 {0}"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "本机服务"
+msgstr "本机服务"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "本机服务的任务跑完、价格告警触发、连着的 Agent 写了报告，都会放进这里。"
+msgstr "本机服务的任务跑完、价格告警触发、连着的 Agent 写了报告，都会放进这里。"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "正在读收件箱"
+msgstr "正在读收件箱"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
+
+#. placeholder {0}: formatDateTime(inbox.updatedAt)
+#: src/panels/inbox/InboxBody.tsx
+msgid "读不到本机服务。列表停在 {0}"
+msgstr "读不到本机服务。列表停在 {0}"

@@ -87,6 +87,11 @@ export async function setDatasetFault(page: Page, reason: { code: string; text: 
   await lanes.setDatasetFault(lane, reason)
 }
 
+/** 让这个页面的车道里的服务发生一次仓库回补有结果（收件箱收到「回补完成 / 失败」）。 */
+export async function reportBackfill(page: Page, report: { filled: number; skipped: number }) {
+  await lanes.backfillReport(laneOfPage(page), report)
+}
+
 /** 把这个页面的车道里服务的风控存储写成这段文本（服务那头的库坏了；下一次评估读到就是「读不出来」）。 */
 export async function corruptRiskStorage(page: Page, text: string) {
   const lane = laneOf.get(page)
