@@ -175,7 +175,11 @@ jobs:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # PR 上只跑 1 倍缩放（E2E_DPR，见 playwright.config.ts）：用例数约减半，面板那一段是每片最长的（2026-11-13 的 run 43374399179 里
+      # 分片 3 的面板组 3.8 分钟，占 e2e 的 70%）。推到 main 与手动触发两种缩放都跑；合并机器人整批合并前也跑全套。
       - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          E2E_DPR: ${{ github.event_name == 'pull_request' && '1' || '' }}
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
