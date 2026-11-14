@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: "**The built-in assistant can propose changes.** When you enable a permission for it under Connections › Agent (panels, watchlists and alerts, ledger entries, orders), the assistant can use those write tools. Interface changes show up as a try-on you accept or revert, and watchlist edits, ledger entries and paper orders wait in the pending list until you confirm. Nothing it proposes takes effect before you accept, and anything you have not enabled is refused."
+body: "**The built-in assistant can propose changes.** When you enable a permission for it under Connections › Agent (panels, watchlists and alerts, ledger entries, orders), the assistant can use those write tools. At the Ask level, interface changes show up as a try-on you accept or revert, and watchlist, alert and ledger changes wait in the pending list until you confirm; at Allow they take effect at once. Orders always wait for your confirmation, and anything you have not enabled is refused."
 time: 2026-11-14T23:00:00Z

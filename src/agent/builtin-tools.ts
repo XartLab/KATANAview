@@ -31,7 +31,7 @@ const toolName = (path: readonly string[]) => path.join('_')
 export const MAX_RESULT_CHARS = 200_000
 
 const WRITE_NOTE =
-  'This changes things, so it is only a suggestion: interface changes appear as a trial the person accepts or reverts, orders and ledger entries wait for the person to confirm. The result says which happened; tell the person.'
+  'This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person.'
 
 const specOf = (name: string, { path, spec }: Tool): BuiltinToolSpec => ({
   name,
