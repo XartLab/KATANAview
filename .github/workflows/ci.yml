@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# PR 上新提交取消旧的；main 上不取消正在跑的，只留最新一个排队（GitHub 同组只保留一个待跑），
-# 否则合并一多 main 永远跑不完一次（2026-10-27 实测：main 几小时没跑完一个）。
+# PR 上新提交取消旧的。main 上每个提交各占一组、不取消：同组 GitHub 只留一个待跑，后来的会把排队中的前一个取消，
+# main 每 8 分钟合一个时一次都跑不完（2026-11-14 实测：xart/main 上 CI 连续 12 次 cancelled，#1986、#1891）。
+# 代价是合并一多排队变长，靠 runner 数量（带 katana,docker 标签的 Linux runner）消化。
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）。只按能力标签派活，不写死某台机器或某个 ARC 池的名字：
