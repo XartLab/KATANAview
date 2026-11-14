@@ -4026,6 +4026,20 @@ button.kc-object-name:hover {
 .kc-acc-stale {
   color: var(--signal-amber);
 }
+/* 模拟盘（#1108）：账户牌与「连接」里的模拟盘块 */
+.kc-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.kc-paper-row,
+.kc-paper-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 /* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;

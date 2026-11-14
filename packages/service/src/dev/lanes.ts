@@ -40,6 +40,7 @@ type Lane = {
 export type LaneTrading = {
   dataDir?: string
   replayVenues: readonly string[]
+  paperVenues?: readonly string[]
   decorateVenue?: (venue: Venue) => Venue
 }
 
@@ -110,6 +111,7 @@ export function createLanes({
                 scope,
                 path: trading.dataDir ? join(trading.dataDir, `${id}.sqlite`) : ':memory:',
                 replayVenues: trading.replayVenues,
+                ...(trading.paperVenues ? { paperVenues: trading.paperVenues } : {}),
                 decorateVenue: trading.decorateVenue,
                 testing: true,
               })
