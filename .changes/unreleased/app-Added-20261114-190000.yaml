@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A Reconcile panel checks your books against OKX.** Add it from the panel menu under Panels. With an OKX account connected, KATANA compares the last three days of fills with the exchange fill by fill and the top line says either that everything matches or how far off it is and how many trades do not match. The P&L structure chart walks from the price at order time through slippage, fees and funding to what you took home, with unrealized P&L beside it; a hatched bar shows the amount that does not match and opens the reconciliation list, which puts the exchange on the left and KATANA on the right, ticks what matches and spells out which side is missing which fill or which field differs. Fills without a price from the moment of ordering are counted and left out of slippage rather than estimated. Funding, bills and balance reconciliation are marked as not implemented yet. Pick today, this week or this month."
+time: 2026-11-14T19:00:00Z
