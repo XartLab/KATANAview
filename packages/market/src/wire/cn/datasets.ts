@@ -6,7 +6,7 @@ import { CN_DERIVED } from './derived.ts'
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from './market.ts'
 import { CN_DRAGON_TIGER_DATASETS } from './dragon-tiger.ts'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from './pools.ts'
-import { CN_THEMES } from './themes.ts'
+import { CN_THEME_MATRIX, CN_THEMES } from './themes.ts'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from './flows.ts'
 import { CN_HOT_STOCKS, CN_NEWS } from './attention.ts'
 import { CN_INTRADAY } from './intraday.ts'
@@ -18,6 +18,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   ...CN_DERIVED,
   CN_LIMIT_UP_REASONS,
   CN_THEMES,
+  CN_THEME_MATRIX,
   ...CN_DRAGON_TIGER_DATASETS,
   CN_SNAPSHOT,
   CN_INDICES,

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
-import { CN_THEMES } from '../wire/cn/themes'
+import { CN_THEME_MATRIX, CN_THEMES } from '../wire/cn/themes'
 import { WireError } from '../wire/protocol'
 import { querySimCnPool, simCnPoolSpecs } from './cn-pools'
 
@@ -19,7 +19,7 @@ const reasonOf = (promise: Promise<unknown>) =>
 describe('模拟涨停四池（#627）', () => {
   it('能力声明四个池加连板梯队、市场情绪、涨停原因、题材热点，编号与真实源一样', () => {
     expect(simCnPoolSpecs().map((spec) => spec.id)).toEqual(
-      [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES].map((definition) => definition.id),
+      [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES, CN_THEME_MATRIX].map((definition) => definition.id),
     )
   })
 

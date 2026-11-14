@@ -2355,6 +2355,11 @@ msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn 
 msgid "panel.analysis-tool.cn-limit-down.reference"
 msgstr "KATANA built-in tool · the limit-down pool (losers on the 84x.cn live desk)"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-rotation.reference"
+msgstr "KATANA built-in analysis tool · limit-up counts per theme over the last 5 trading days (#448)"
+
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
 msgstr "KATANA ledger (native format)"
@@ -4803,6 +4808,22 @@ msgstr "Expiry"
 msgid "alerts.draft.expiryPast"
 msgstr "Expiration time must be in the future"
 
+#: src/analysis/ashare-tools.ts
+msgid "前 1 日"
+msgstr "Day -1"
+
+#: src/analysis/ashare-tools.ts
+msgid "前 2 日"
+msgstr "Day -2"
+
+#: src/analysis/ashare-tools.ts
+msgid "前 3 日"
+msgstr "Day -3"
+
+#: src/analysis/ashare-tools.ts
+msgid "前 4 日"
+msgstr "Day -4"
+
 #: src/analysis/economic-calendar.ts
 msgid "前值"
 msgstr "Previous"
@@ -5350,6 +5371,10 @@ msgstr "Full merged catalog"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.baseFailed"
 msgstr "Failed to fill in the base bars within the bucket while building {interval}: {reason}"
+
+#: src/analysis/ashare-tools.ts
+msgid "合计"
+msgstr "Total"
 
 #: src/workspace/store.ts
 msgid "合起来的绘图太多，存不下了"
@@ -7185,6 +7210,10 @@ msgstr "The day's limit-ups grouped by theme, most limit-ups first, with the top
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to see its buy and sell seats."
 
+#: src/analysis/ashare-tools.ts
+msgid "当日"
+msgstr "Day 0"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.pendingCancelled"
@@ -8935,6 +8964,10 @@ msgstr "Bar count"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "Panels in this pane"
+
+#: src/analysis/ashare-tools.ts
+msgid "格子是那天带这个题材的涨停只数，列从旧到新，最右一天是所选交易日；某天没取到数据的格子写「—」，合计只算取到的天。"
+msgstr "Each cell is the number of limit-ups carrying the theme that day. Columns run oldest to newest; the rightmost is the selected trade day. A day without data shows \"—\", and the total counts only the days that loaded."
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
@@ -12158,6 +12191,10 @@ msgid "还没配置"
 msgstr "Not set up yet"
 
 #: src/analysis/ashare-tools.ts
+msgid "这 5 个交易日都没有涨停题材"
+msgstr "No limit-up themes in these 5 trading days"
+
+#: src/analysis/ashare-tools.ts
 msgid "这一天没有涨停"
 msgstr "No limit-ups on this day"
 
@@ -13076,6 +13113,10 @@ msgstr "Leader change"
 msgid "题材"
 msgstr "Theme"
 
+#: src/analysis/ashare-tools.ts
+msgid "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
+msgstr "Themes by the last 5 trading days, with each day's limit-up count in the cell, to see how money rotates between themes"
+
 #: src/analysis/board.ts
 msgid "题材异动"
 msgstr "Theme moves"
@@ -13098,6 +13139,17 @@ msgstr "Limit-up themes"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-themes.title"
 msgstr "Limit-up themes"
+
+#: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "题材轮动"
+msgstr "Theme rotation"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-rotation.title"
+msgstr "Theme rotation"
 
 #: src/analysis/katana-catalog.tsx
 msgid "颜色来自"

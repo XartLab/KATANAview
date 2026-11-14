@@ -146,6 +146,7 @@ describe('A 股的内置工具', () => {
       'cn-turnover',
       'cn-market-strip',
       'cn-themes',
+      'cn-theme-rotation',
       'cn-board-rank',
       'cn-limit-up-feed',
       'cn-broken-open',

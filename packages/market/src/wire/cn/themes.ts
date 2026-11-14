@@ -32,3 +32,22 @@ export const CN_THEMES: DatasetDefinition = {
     field('members', 'Members', 'text', 'label'),
   ],
 }
+
+/**
+ * 题材轮动矩阵：一个题材一行，day1 到 day5 是最近 5 个交易日（旧到新，day5 是 date 那天）里带这个题材的涨停只数，
+ * 那天没有数据的是空；total 是 5 天合计。
+ */
+export const CN_THEME_MATRIX: DatasetDefinition = {
+  id: 'cn.themeMatrix',
+  name: 'Theme rotation',
+  params: cnTradeDateParams,
+  fields: [
+    field('theme', 'Theme', 'text', 'key'),
+    field('day1', 'Limit-ups, day -4', 'number', 'value'),
+    field('day2', 'Limit-ups, day -3', 'number', 'value'),
+    field('day3', 'Limit-ups, day -2', 'number', 'value'),
+    field('day4', 'Limit-ups, day -1', 'number', 'value'),
+    field('day5', 'Limit-ups, day 0', 'number', 'value'),
+    field('total', 'Total', 'number', 'value'),
+  ],
+}

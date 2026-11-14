@@ -512,6 +512,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-theme-rotation.title', message: '题材轮动' }),
+        'cn-theme-rotation',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-theme-rotation.reference',
+            message: 'KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-board-rank.title', message: '板块排行' }),
         'cn-board-rank',
         () =>

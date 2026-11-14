@@ -5,10 +5,10 @@ import { isTradingDay, previousTradingDay } from '../rules'
 import { cnLadderRows, cnSentimentRow, type CnMarket } from '../cn-pools-derived'
 import { querySimCnBoards } from './cn-boards'
 import { querySimCnSnapshot, simCnIndexRows } from './cn-snapshot'
-import { cnThemeRows } from '../cn-themes'
+import { cnThemeMatrixRows, cnThemeRows, themeMatrixDays } from '../cn-themes'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
-import { CN_THEMES } from '../wire/cn/themes'
+import { CN_THEME_MATRIX, CN_THEMES } from '../wire/cn/themes'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -23,7 +23,7 @@ const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
 const PROVIDER = 'sim'
 
-const SIM_DEFINITIONS = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES]
+const SIM_DEFINITIONS = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_THEMES, CN_THEME_MATRIX]
 
 /** 能力声明里的四项。 */
 export const simCnPoolSpecs = (): DatasetSpec[] =>
@@ -223,6 +223,8 @@ export async function querySimCnPool(
         ? [cnSentimentRow(date, pools, { market })]
         : dataset === 'cn.themes'
           ? cnThemeRows(rows('cn.limitUpReasons', date))
-          : rows(dataset, date)
+          : dataset === 'cn.themeMatrix'
+            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => rows('cn.limitUpReasons', day)))
+            : rows(dataset, date)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }

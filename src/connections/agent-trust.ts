@@ -27,6 +27,7 @@ export const DATASET_TRUST = {
   'cn.ladder': { trust: 'platform', name: msg`连板梯队` },
   // 题材名就是同花顺涨停原因拆开的原文，只做了拆分与计数，文字仍是上游写的：跟涨停原因一样算外部内容。
   'cn.themes': { trust: 'external', name: msg`题材热点` },
+  'cn.themeMatrix': { trust: 'external', name: msg`题材轮动` },
   'cn.sentiment': { trust: 'platform', name: msg`市场情绪` },
   'cn.snapshot': { trust: 'platform', name: msg`A 股快照` },
   'cn.indices': { trust: 'platform', name: msg`指数` },

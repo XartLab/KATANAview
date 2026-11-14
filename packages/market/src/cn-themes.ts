@@ -7,6 +7,7 @@
 // - 本机假上游与模拟源：'first' 与 `${streak}/${streak}`（斜杠后面是板数）。
 // 认不出来的（空、别的写法）算 1 板：它在涨停池里，至少封了一板；不给 null，免得 maxStreak 排序与龙头判断出现空值。
 
+import { previousTradingDay } from './rules'
 import type { DatasetCell, DatasetRow } from './wire/dataset'
 
 /**
@@ -87,4 +88,42 @@ export function cnThemeRows(rows: readonly DatasetRow[]): DatasetRow[] {
       .map((member) => member.name)
       .join(MEMBER_SEPARATOR),
   }))
+}
+
+/** 题材矩阵看几个交易日：#448 第 3 条「最近 5 个交易日」。 */
+export const THEME_MATRIX_DAYS = 5
+
+/**
+ * cn.themeMatrix 的行：一个题材一行，day1 到 day5 是最近 5 个交易日（旧到新，day5 是所选那天）里带这个题材的涨停只数，
+ * 那天没取到数据的是 null（不写 0 充数）；total 是取到的几天合计，按它从多到少排，同数看所选那天，再按题材名。
+ * days 按旧到新排，每项是那天的涨停原因行，取不到的是 null。
+ */
+export function cnThemeMatrixRows(days: readonly (readonly DatasetRow[] | null)[]): DatasetRow[] {
+  const counts = new Map<string, (number | null)[]>()
+  days.forEach((rows, index) => {
+    if (!rows) return
+    for (const row of cnThemeRows(rows)) {
+      const theme = textOf(row.theme)
+      const cells = counts.get(theme) ?? days.map((day) => (day ? 0 : null))
+      cells[index] = numberOf(row.count)
+      counts.set(theme, cells)
+    }
+  })
+  const sum = (cells: readonly (number | null)[]) => cells.reduce<number>((total, cell) => total + (cell ?? 0), 0)
+  const last = (cells: readonly (number | null)[]) => cells[cells.length - 1] ?? 0
+  return [...counts]
+    .sort(([a, x], [b, y]) => sum(y) - sum(x) || (last(y) ?? 0) - (last(x) ?? 0) || compareText(a, b))
+    .map(([theme, cells]) => {
+      const row: DatasetRow = { theme }
+      cells.forEach((cell, index) => (row[`day${index + 1}`] = cell))
+      row.total = sum(cells)
+      return row
+    })
+}
+
+/** 矩阵看的 5 个交易日（旧到新，最后一个是 date）：按 A 股休市日历往前数。 */
+export function themeMatrixDays(date: string): string[] {
+  const days = [date]
+  while (days.length < THEME_MATRIX_DAYS) days.unshift(previousTradingDay(days[0], 'cn'))
+  return days
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 题材热点（cn.themes）的金样例：一小份手写的涨停原因，期望值逐项手算。
 import { describe, expect, it } from 'vite-plus/test'
-import { cnThemeRows, streakOfLabel, themesOfReasons } from './cn-themes'
+import { cnThemeMatrixRows, cnThemeRows, streakOfLabel, themeMatrixDays, themesOfReasons } from './cn-themes'
 import { CN_THEMES } from './wire/cn/themes'
 
 const row = (symbol: string, reasons: string | null, streakLabel: string | null, firstSealedAt: number | null) => ({
@@ -101,5 +101,32 @@ describe('cnThemeRows', () => {
     expect(cnThemeRows([])).toEqual([])
     for (const item of cnThemeRows(ROWS))
       expect(Object.keys(item).sort()).toEqual(CN_THEMES.fields.map((field) => field.name).sort())
+  })
+})
+
+describe('cnThemeMatrixRows', () => {
+  const day = (...reasons: string[]) =>
+    reasons.map((text, index) => ({
+      symbol: `00000${index}`,
+      name: `票${index}`,
+      streakLabel: 'first',
+      firstSealedAt: index,
+      reasons: text,
+    }))
+
+  it('一个题材一行，5 天的只数旧到新排，取不到的那天是空', () => {
+    const rows = cnThemeMatrixRows([null, day('A+B', 'A'), day('A'), day('B'), day('A')])
+    expect(rows[0]).toEqual({ theme: 'A', day1: null, day2: 2, day3: 1, day4: 0, day5: 1, total: 4 })
+    expect(rows[1]).toMatchObject({ theme: 'B', day1: null, day2: 1, day3: 0, day4: 1, day5: 0, total: 2 })
+  })
+
+  it('themeMatrixDays 往前数 5 个交易日，跳过周末', () => {
+    expect(themeMatrixDays('2026-09-30')).toEqual([
+      '2026-09-23',
+      '2026-09-24',
+      '2026-09-28',
+      '2026-09-29',
+      '2026-09-30',
+    ])
   })
 })

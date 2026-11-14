@@ -2355,6 +2355,11 @@ msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘�
 msgid "panel.analysis-tool.cn-limit-down.reference"
 msgstr "KATANA 内置分析工具 · 跌停池（照复盘吧看盘工作台的亏钱效应）"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-rotation.reference"
+msgstr "KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）"
+
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
 msgstr "KATANA 台账（自家格式）"
@@ -4803,6 +4808,22 @@ msgstr "到期"
 msgid "alerts.draft.expiryPast"
 msgstr "到期时间要在现在之后"
 
+#: src/analysis/ashare-tools.ts
+msgid "前 1 日"
+msgstr "前 1 日"
+
+#: src/analysis/ashare-tools.ts
+msgid "前 2 日"
+msgstr "前 2 日"
+
+#: src/analysis/ashare-tools.ts
+msgid "前 3 日"
+msgstr "前 3 日"
+
+#: src/analysis/ashare-tools.ts
+msgid "前 4 日"
+msgstr "前 4 日"
+
 #: src/analysis/economic-calendar.ts
 msgid "前值"
 msgstr "前值"
@@ -5350,6 +5371,10 @@ msgstr "合并后的完整目录"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.baseFailed"
 msgstr "合成 {interval} 时补桶内的底柱失败：{reason}"
+
+#: src/analysis/ashare-tools.ts
+msgid "合计"
+msgstr "合计"
 
 #: src/workspace/store.ts
 msgid "合起来的绘图太多，存不下了"
@@ -7185,6 +7210,10 @@ msgstr "当天涨停按题材归并，涨停多的在上面，带最高板与龙
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 
+#: src/analysis/ashare-tools.ts
+msgid "当日"
+msgstr "当日"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.pendingCancelled"
@@ -8935,6 +8964,10 @@ msgstr "根数"
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
 msgstr "格子内的面板"
+
+#: src/analysis/ashare-tools.ts
+msgid "格子是那天带这个题材的涨停只数，列从旧到新，最右一天是所选交易日；某天没取到数据的格子写「—」，合计只算取到的天。"
+msgstr "格子是那天带这个题材的涨停只数，列从旧到新，最右一天是所选交易日；某天没取到数据的格子写「—」，合计只算取到的天。"
 
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
@@ -12158,6 +12191,10 @@ msgid "还没配置"
 msgstr "还没配置"
 
 #: src/analysis/ashare-tools.ts
+msgid "这 5 个交易日都没有涨停题材"
+msgstr "这 5 个交易日都没有涨停题材"
+
+#: src/analysis/ashare-tools.ts
 msgid "这一天没有涨停"
 msgstr "这一天没有涨停"
 
@@ -13076,6 +13113,10 @@ msgstr "领涨股涨跌幅"
 msgid "题材"
 msgstr "题材"
 
+#: src/analysis/ashare-tools.ts
+msgid "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
+msgstr "题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手"
+
 #: src/analysis/board.ts
 msgid "题材异动"
 msgstr "题材异动"
@@ -13098,6 +13139,17 @@ msgstr "题材热点"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-themes.title"
 msgstr "题材热点"
+
+#: src/analysis/ashare-tools.ts
+#: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
+msgid "题材轮动"
+msgstr "题材轮动"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-theme-rotation.title"
+msgstr "题材轮动"
 
 #: src/analysis/katana-catalog.tsx
 msgid "颜色来自"

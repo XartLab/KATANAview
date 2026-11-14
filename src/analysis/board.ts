@@ -324,7 +324,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
     () => [
       STRIP(),
-      tile('boards', [0, 2, 13, 13], ['cn-hot-boards'], 'main'),
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-theme-rotation'], 'main'),
       tile('ladder', [13, 2, 17, 13], ['cn-limit-ladder'], 'main'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),

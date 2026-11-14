@@ -2,9 +2,10 @@
 // 涨停原因数据集 cn.limitUpReasons（#447；标准定义在市场包 wire/cn/pools.ts）：同花顺涨停揭秘（ths.ts），按交易日取，定了的那天走每日存档。
 // 日子的核对同涨停四池（pools.ts 的 tradeDate）；上游拿别的日子顶上时当作这一天没有数据。
 
-import { cnThemeRows } from '@katanaview/market'
+import { cnThemeMatrixRows, cnThemeRows, themeMatrixDays } from '@katanaview/market'
 import {
   CN_LIMIT_UP_REASONS,
+  CN_THEME_MATRIX,
   CN_THEMES,
   describeDataset,
   type DatasetSpec,
@@ -32,6 +33,17 @@ export const themesSpec = (): DatasetSpec =>
       provider: 'ths',
       official: false,
       note: 'Derived from the Tonghuashun limit-up reasons: each reason is split on "+" into themes and the limit-ups are counted per theme (public web data, not an official API); no Beijing Stock Exchange',
+    },
+  })
+
+/** 题材轮动矩阵（cn.themeMatrix）：最近 5 个交易日的题材热点并成一张表；来源标注同题材热点。 */
+export const themeMatrixSpec = (): DatasetSpec =>
+  describeDataset(CN_THEME_MATRIX, {
+    refresh: { kind: 'interval', seconds: 60 },
+    origin: {
+      provider: 'ths',
+      official: false,
+      note: 'Derived from the Tonghuashun limit-up reasons of the last 5 trading days: limit-ups per theme per day (public web data, not an official API); no Beijing Stock Exchange',
     },
   })
 
@@ -66,6 +78,24 @@ export function createLimitUpReasons(options: ReasonsOptions) {
     async themes(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const table = await reasons.query(requested, signal)
       return { ...table, dataset: CN_THEMES.id, rows: cnThemeRows(table.rows) }
+    },
+    /**
+     * 最近 5 个交易日的题材矩阵：每天取同一张涨停原因表（走存档），一天取不到就那天的格子空着（不写 0）；
+     * 5 天一天都没取到才算失败。asOf、availableAt、来源跟所选那天的那张表。
+     */
+    async themeMatrix(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
+      const selected = tradeDate(requested, now())
+      const days = themeMatrixDays(selected)
+      const tables = await Promise.allSettled(days.map((day) => reasons.query(day, signal)))
+      const last = tables[tables.length - 1]
+      if (tables.every((table) => table.status === 'rejected')) throw (last as PromiseRejectedResult).reason
+      const fulfilled = [...tables].reverse().find((table) => table.status === 'fulfilled')
+      const base = (fulfilled as PromiseFulfilledResult<DatasetTable>).value
+      return {
+        ...base,
+        dataset: CN_THEME_MATRIX.id,
+        rows: cnThemeMatrixRows(tables.map((table) => (table.status === 'fulfilled' ? table.value.rows : null))),
+      }
     },
   }
   return reasons

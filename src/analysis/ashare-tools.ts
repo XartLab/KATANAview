@@ -116,6 +116,8 @@ function ladder(): AnalysisDefinition {
         mutedLabel: t`没接上`,
         filterField: 'status',
         filterValues: { path: '/status' },
+        matchField: 'industry',
+        matchValue: { path: '/sector' },
         link: 'symbol',
         empty: t`这一天没有涨停`,
         columns: [
@@ -871,6 +873,36 @@ const cnThemes = (): AnalysisDefinition => ({
   ],
 })
 
+/** 题材轮动（#448 第 3 条）：题材 × 最近 5 个交易日，格子里是那天带这个题材的涨停只数；那天没取到数据的格子空着（—），不写 0。 */
+const cnThemeRotation = (): AnalysisDefinition => ({
+  title: t`题材轮动`,
+  components: [
+    { id: 'root', component: 'Column', gap: 'tight', children: ['table', 'note'] },
+    {
+      id: 'table',
+      component: 'Table',
+      rows: query('cn.themeMatrix', DATE),
+      limit: 40,
+      columns: [
+        { key: 'theme', label: t`题材`, format: 'text' },
+        { key: 'day1', label: t`前 4 日`, format: 'number', digits: 0, signed: false },
+        { key: 'day2', label: t`前 3 日`, format: 'number', digits: 0, signed: false },
+        { key: 'day3', label: t`前 2 日`, format: 'number', digits: 0, signed: false },
+        { key: 'day4', label: t`前 1 日`, format: 'number', digits: 0, signed: false },
+        { key: 'day5', label: t`当日`, format: 'number', digits: 0, signed: false },
+        { key: 'total', label: t`合计`, format: 'number', digits: 0, signed: false },
+      ],
+      empty: t`这 5 个交易日都没有涨停题材`,
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: t`格子是那天带这个题材的涨停只数，列从旧到新，最右一天是所选交易日；某天没取到数据的格子写「—」，合计只算取到的天。`,
+    },
+  ],
+})
+
 /** 板块排行：行业与概念切换，按涨跌幅排，带领涨股（复盘吧「板块排行」看龙头）。点一行，同组的面板换到这个板块。 */
 const cnBoardRank = (): AnalysisDefinition => ({
   title: t`板块排行`,
@@ -1300,6 +1332,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`题材热点`,
     () => t`当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头`,
     cnThemes,
+  ),
+  tool(
+    'cn-theme-rotation',
+    () => t`题材轮动`,
+    () => t`题材 × 最近 5 个交易日，格子里是当天的涨停只数，看资金在题材之间怎么换手`,
+    cnThemeRotation,
   ),
   tool(
     'cn-board-rank',

@@ -36,6 +36,7 @@ import {
   CN_STOCK_FLOW,
   CN_POOLS,
   CN_SNAPSHOT,
+  CN_THEME_MATRIX,
   CN_THEMES,
   describeDataset,
   WireError,
@@ -64,7 +65,7 @@ import { createPools, EASTMONEY_TOPIC_URL, isDerivedId, isPoolId, POOLS_REFRESH_
 import { createIntraday, intradaySpec } from './intraday.ts'
 import { createNews, EASTMONEY_NEWS_URL, newsSpec } from './news.ts'
 import { createQuotes } from './quotes.ts'
-import { createLimitUpReasons, reasonsSpec, themesSpec } from './reasons.ts'
+import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
 import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
@@ -180,6 +181,7 @@ export function ashareInfo(): SourceInfo {
       .concat(
         reasonsSpec(),
         themesSpec(),
+        themeMatrixSpec(),
         dragonTigerSpecs(),
         ashareDatasetSpecs(),
         factorsSpec(),
@@ -375,6 +377,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
         ...CN_DERIVED,
         CN_LIMIT_UP_REASONS,
         CN_THEMES,
+        CN_THEME_MATRIX,
         CN_BREADTH,
         ...CN_DRAGON_TIGER_DATASETS,
       ].find((item) => item.id === dataset)
@@ -387,6 +390,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
         return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
       if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
       if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
+      if (dataset === CN_THEME_MATRIX.id) return withReason(() => reasons.themeMatrix(date, signal))
       if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date))
       if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date))
       if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date))

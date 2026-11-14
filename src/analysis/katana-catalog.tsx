@@ -187,6 +187,8 @@ const tableProps = {
   filterValues: DynamicStringListSchema.optional().describe(
     '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "path": "/status" }），空的不筛',
   ),
+  matchField: z.string().optional().describe('另一道筛：只留这个字段等于 matchValue 的行（如行业 = 联动组选的板块）'),
+  matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "path": "/sector" }，空串不筛'),
 }
 
 const TableApi = {
@@ -554,13 +556,18 @@ const tableOf = (props: {
   rows?: unknown
   filterField?: string
   filterValues?: unknown
+  matchField?: string
+  matchValue?: unknown
   sortBy?: string
   descending?: boolean
   absolute?: boolean
   limit?: number
 }): TableData => {
   const data = tableData(props.rows, { sortBy: props.sortBy, descending: props.descending, absolute: props.absolute })
-  const rows = filterRows(data.rows, props.filterField, props.filterValues)
+  const match = typeof props.matchValue === 'string' ? props.matchValue : ''
+  const rows = filterRows(data.rows, props.filterField, props.filterValues).filter(
+    (row) => !props.matchField || !match || row[props.matchField] === match,
+  )
   return { ...data, rows: props.limit === undefined ? rows : rows.slice(0, props.limit) }
 }
 

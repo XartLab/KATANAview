@@ -294,6 +294,7 @@ describe('数据集', () => {
       'cn.sentiment',
       'cn.limitUpReasons',
       'cn.themes',
+      'cn.themeMatrix',
       'cn.dragonTiger',
       'cn.dragonTigerSeats',
       'cn.snapshot',
