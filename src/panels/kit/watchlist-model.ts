@@ -8,7 +8,7 @@ import {
   type ProductType,
   type Quote24h,
 } from '@katanaview/market'
-import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katanaview/ui/quant/format'
+import { formatCompact, formatPercentChange, formatPrice as formatPriceText } from '@katana-ui/react/quant/format'
 import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
 
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。

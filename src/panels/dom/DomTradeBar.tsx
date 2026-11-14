@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { dec, formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledger'
-import { PnlText } from '@katanaview/ui/quant'
+import { PnlText } from '@katana-ui/react/quant'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'

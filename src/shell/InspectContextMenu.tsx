@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { menuContainerClass, menuRowClass, menuSeparatorClass } from '@katanaview/ui'
+import { menuContainerClass, menuRowClass, menuSeparatorClass } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'

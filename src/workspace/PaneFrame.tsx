@@ -6,7 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { parseSymbolRef } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'

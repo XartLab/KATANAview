@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/DrawingStylePopovers.tsx 的 TemplatesMenu（编辑条那一种）改写，取自 28b5ede（2026-10-22）。
 // 照抄：「保存绘图模板…」（只有选中一个绘图时）、「恢复默认模板」（出厂样式并清掉存下的默认）、再列这种工具的模板，点一个就套上。

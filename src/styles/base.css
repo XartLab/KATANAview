@@ -142,7 +142,7 @@ textarea {
   cursor: pointer;
 }
 
-/* Menus：外观在 @katanaview/ui（菜单皮肤与对齐列）；这里只放目录行的图钉列与行布局。 */
+/* Menus：外观在 @katana-ui/react（菜单皮肤与对齐列）；这里只放目录行的图钉列与行布局。 */
 /* 查看器的右键菜单（InspectContextMenu，手摆位置）盖在面板上。 */
 .kc-inspect-menu {
   z-index: 50;

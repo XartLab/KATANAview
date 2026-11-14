@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DateTimeInput as DateTimeInputBase } from '@katanaview/ui'
+import { DateTimeInput as DateTimeInputBase } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { ComponentProps } from 'react'
 
-// 日期时间输入（#368）：回放起点、转到日期、自定义区间、日志过滤、补录成交共用这一个。件本体与说明在 @katanaview/ui 的 DateTimeInput（#1860）；
+// 日期时间输入（#368）：回放起点、转到日期、自定义区间、日志过滤、补录成交共用这一个。件本体与说明在 @katana-ui/react 的 DateTimeInput（#1860）；
 // 这一层补上界面语言：读屏名与按钮名跟界面语言走，给 react-aria 的语言中文界面用 zh-CN，英文界面用 en-CA（浏览器语言不参与）。
 
 type Props = Omit<ComponentProps<typeof DateTimeInputBase>, 'labels' | 'locale'>

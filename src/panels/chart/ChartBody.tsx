@@ -12,7 +12,7 @@ import {
   MenuItemHint,
   MenuItemLabel,
   useHoverOpen,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { msg, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../../connections/connection'

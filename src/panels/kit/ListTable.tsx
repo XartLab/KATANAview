@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, type GridColumn, type GridColumnLayout } from '@katanaview/ui/blocks'
+import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useMemo } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
 

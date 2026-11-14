@@ -349,7 +349,7 @@
   color: var(--signal-amber);
 }
 
-/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katanaview/ui/blocks 的 EmptyState（皮肤 .k-empty-*） */
+/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katana-ui/react/blocks 的 EmptyState（皮肤 .k-empty-*） */
 .kc-panel-state-actions {
   display: flex;
   justify-content: center;

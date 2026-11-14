@@ -4,10 +4,10 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 
-// 菜单、弹层、对话框的皮肤搬进了 @katanaview/ui（#1797）：k-pop*、k-dlg-backdrop 这些类名现在只是包里的钩子，规则不在 src/ 里。
+// 菜单、弹层、对话框的皮肤搬进了 @katana-ui/react（#1797）：k-pop*、k-dlg-backdrop 这些类名现在只是包里的钩子，规则不在 src/ 里。
 // 应用代码在 className 里手写它们，元素就没有样式（#1849 审查：ChartBody 的 k-pop-group 小标题实测 13px 400、没有内边距）。
 // 要小标题 / 分隔线 / 菜单行，用包里的 DropdownMenuLabel 等件。
-// 白名单：k-dlg-head / -body / -foot / -meta 在 packages/ui/src/theme/dialog.css 里有规则，是手写对话框内容的排版类，应用里几十处在用，允许。
+// 白名单：k-dlg-head / -body / -foot / -meta 在 @katana-ui/react 的 src/theme/dialog.css 里有规则，是手写对话框内容的排版类，应用里几十处在用，允许。
 // 钩子用途（CSS 选择器、e2e 的 locator）不在 className 里，不扫。
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url))

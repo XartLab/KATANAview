@@ -2,7 +2,7 @@
 import type { Trade } from '@katanaview/chart'
 import { CLEAR_COMMAND } from '../kit/clear-command'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
-import type { SizeFormat } from '@katanaview/ui/quant/format'
+import type { SizeFormat } from '@katana-ui/react/quant/format'
 import type { ColumnState } from '../kit/types'
 import { drawSpreadTape, layoutSpreadColumns, type SpreadPalette } from './bid-ask-draw'
 import { addTrades, emptyTape, spreadCsv, type SpreadRow, type SpreadTape } from './bid-ask-model'

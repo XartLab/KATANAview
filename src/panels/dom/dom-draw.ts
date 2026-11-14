@@ -13,7 +13,7 @@ import { CANCEL_ZONE } from './dom-orders'
 // ATAS Smart DOM 多出来的列（2026-10-22 照其知识库的列清单补）：成交量（主动买 + 主动卖）、最新成交、挂单增减；
 // 成交列可以只画直方或只写数字，中间那一行上沿可以画一条中心线。
 // 增减与成交列照 ATAS 7.0.10 的 Combined Changes + Trades（更新日志，对齐表 CL-7010）：左半格挂单净增减（只算撤单），右半格这一价的成交量。
-// 颜色全部来自 CSS 变量（design/tokens.json），换主题、换外观不用改这里。
+// 颜色全部来自 CSS 变量（@katana-ui/tokens 的 tokens.json），换主题、换外观不用改这里。
 // 数字和「-」按它压着的底色选字色，对比度 ≥ 4.5:1（#473，WCAG 1.4.3）：色条的底色是随热度算出来的，没法在 CSS 里定死，见 barredText。
 
 /** 行高（CSS 像素）。 */

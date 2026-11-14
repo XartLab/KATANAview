@@ -7,8 +7,6 @@ import {
   LARGE_MULTIPLE,
   MAX_TRADES,
   filterRows,
-  formatAverage,
-  formatSize,
   formatTick,
   isLarge,
   mergeTrades,
@@ -21,6 +19,7 @@ import {
   MAX_SPEED_WINDOW_MS,
   type TapeFilter,
 } from './tape-model'
+import { formatAverage, formatSize } from './tape-format'
 
 const trade = (
   id: string,

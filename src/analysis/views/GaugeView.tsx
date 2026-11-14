@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { GaugeBar } from '@katanaview/ui'
+import { GaugeBar } from '@katana-ui/react'
 import type { Formatted } from '../format'
 
 /**
  * 进度条加一句解释（#443）：照 TradingView 的进度条与长桥的「情绪」。上面一行名字、数和档位词，中间一条进度条（标出数的位置），
  * 下面一句说明这个数是怎么来的。share 是数在 min 到 max 之间的位置（0 到 1）；取不到时（share 为 null）不画标记，数那里写原因。
- * 画法在 @katanaview/ui 的 GaugeBar（#1884 提进去），这里只接分析视图的数据与既有的类名。
+ * 画法在 @katana-ui/react 的 GaugeBar（#1884 提进去），这里只接分析视图的数据与既有的类名。
  */
 export function GaugeView({
   label,
