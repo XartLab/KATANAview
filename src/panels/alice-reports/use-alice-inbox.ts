@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
-import {
-  ALICE_IDLE_MS,
-  ALICE_RETRY_MS,
-  type AliceClient,
-  type AliceReport,
-  type AliceReportFile,
-} from '../../connections/alice'
+import type { AliceClient, AliceReport, AliceReportFile } from '../../connections/alice'
+import { CHAT_IDLE_MS, CHAT_RETRY_MS } from '../../connections/chat-backend'
 
 // 收件箱的实况（#662）：照对话面板的节奏拉（闲时 1.5 秒，出错 3 秒后再试），不另造推送。
 // 连不上或接口报错时只坏这一格：留着最后一次拉到的列表，写明错在哪、停在什么时候（决策记录 0037 第 4 条）。
@@ -31,7 +26,7 @@ export function useAliceInbox(client: AliceClient): AliceInbox {
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      let wait = ALICE_IDLE_MS
+      let wait = CHAT_IDLE_MS
       try {
         const page = await client.inbox({ limit: LIMIT }, abort.signal)
         if (abort.signal.aborted) return
@@ -40,7 +35,7 @@ export function useAliceInbox(client: AliceClient): AliceInbox {
         if (abort.signal.aborted) return
         const message = error instanceof Error ? error.message : String(error)
         setState((current) => ({ ...current, error: message }))
-        wait = ALICE_RETRY_MS
+        wait = CHAT_RETRY_MS
       }
       timer = setTimeout(() => void poll(), wait)
     }
