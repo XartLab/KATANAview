@@ -21,20 +21,28 @@ export const UNIT_NAMES: readonly (readonly [QtyUnit, Text])[] = [
 const MARGIN_UNITS: readonly QtyUnit[] = ['contract', 'base', 'notional', 'margin']
 const SPOT_UNITS: readonly QtyUnit[] = ['base', 'notional']
 
-/** 这个品种能选的单位：永续 / 期货四个，现货两个。 */
-export const unitsOf = (margin: boolean): readonly QtyUnit[] => (margin ? MARGIN_UNITS : SPOT_UNITS)
+/** 这个品种能选的单位：永续 / 期货四个（不知道一张合约折多少币的，去掉「张」），现货两个。 */
+export const unitsOf = (margin: boolean, faceKnown = true): readonly QtyUnit[] =>
+  margin ? (faceKnown ? MARGIN_UNITS : MARGIN_UNITS.filter((unit) => unit !== 'contract')) : SPOT_UNITS
 
 export const isQtyUnit = (value: unknown): value is QtyUnit => UNIT_NAMES.some(([id]) => id === value)
 
 /** 面板设置里存的单位在这个品种上不能选（换了品种）就回到第一个。 */
-export const unitFor = (saved: unknown, margin: boolean): QtyUnit => {
-  const units = unitsOf(margin)
+export const unitFor = (saved: unknown, margin: boolean, faceKnown = true): QtyUnit => {
+  const units = unitsOf(margin, faceKnown)
   return isQtyUnit(saved) && units.includes(saved) ? saved : units[0]
 }
 
 export type QtyBasis = {
-  /** 一张合约折多少基础币；现货是 1。 */
+  /** 下单请求里的一个数量折多少基础币：回放账户是台账规格的合约面值，交易所账户的请求数量就是基础币，是 1。 */
   contractSize: string
+  /**
+   * 「张」这个单位的一张合约折多少基础币（OKX 的 ctVal，品种目录的合约乘数）；不知道是 null，这时没有「张」可选。
+   * 和 contractSize 分开：交易所账户的请求数量是基础币，用户输入「1 张」要乘上它才是请求数量（#1757 审查：写死 1 会让 ctVal=0.01 的永续下单量放大 100 倍）。
+   */
+  faceValue: string | null
+  /** 这个品种带保证金（永续 / 期货）：杠杆没读到（null）时按保证金算的量换不了，不按 1 倍猜。 */
+  margin: boolean
   /** 换算用的价：限价单是限价，市价单是最新价；没有就换不了名义价值和保证金。 */
   price: string | null
   /** 杠杆倍数；现货没有。 */
@@ -45,16 +53,26 @@ const sizeOf = (basis: QtyBasis): Dec | null => {
   const size = parseDec(basis.contractSize)
   return size && size.gt(0) ? size : null
 }
+/** 一张折多少个请求数量；不知道面值是 null。 */
+const perContract = (basis: QtyBasis): Dec | null => {
+  const size = sizeOf(basis)
+  const face = basis.faceValue === null ? null : parseDec(basis.faceValue)
+  return size && face && face.gt(0) ? face.div(size) : null
+}
+const leverageOf = (basis: QtyBasis): number | null => (basis.margin ? basis.leverage : 1)
 const priceOf = (basis: QtyBasis): Dec | null => {
   const price = basis.price === null ? null : parseDec(basis.price)
   return price && price.gt(0) ? price : null
 }
 
-/** 单位 → 张。名义价值、保证金要价（保证金还要杠杆）；缺了是 null，不猜。 */
+/** 单位 → 请求数量（下面和函数名里的「张」都指下单请求里的数量单位）。名义价值、保证金要价（保证金还要杠杆）；缺了是 null，不猜。 */
 export function toContracts(value: Dec, unit: QtyUnit, basis: QtyBasis): Dec | null {
   const size = sizeOf(basis)
   if (!size) return null
-  if (unit === 'contract') return value
+  if (unit === 'contract') {
+    const ratio = perContract(basis)
+    return ratio ? value.times(ratio) : null
+  }
   if (unit === 'base') return value.div(size)
   const price = priceOf(basis)
   if (!price) return null
@@ -66,7 +84,10 @@ export function toContracts(value: Dec, unit: QtyUnit, basis: QtyBasis): Dec | n
 export function fromContracts(contracts: Dec, unit: QtyUnit, basis: QtyBasis): Dec | null {
   const size = sizeOf(basis)
   if (!size) return null
-  if (unit === 'contract') return contracts
+  if (unit === 'contract') {
+    const ratio = perContract(basis)
+    return ratio ? contracts.div(ratio) : null
+  }
   const coins = contracts.times(size)
   if (unit === 'base') return coins
   const price = priceOf(basis)
@@ -87,7 +108,7 @@ export function orderContracts(typed: string, unit: QtyUnit, basis: QtyBasis, qt
   if (!value) return null
   const contracts = toContracts(value, unit, basis)
   if (!contracts) return null
-  const placed = unit === 'contract' ? contracts : floorToStep(contracts, qtyStep)
+  const placed = unit === 'contract' && perContract(basis)?.eq(1) ? contracts : floorToStep(contracts, qtyStep)
   return placed.gt(0) ? placed : null
 }
 
@@ -112,6 +133,13 @@ export function unitText(
   return value.decimalPlaces(places, round === 'up' ? D.ROUND_CEIL : D.ROUND_HALF_UP).toFixed()
 }
 
+/** 下单请求里的数量（字符串）按某个单位写成输入框里的字；空、读不出、换不了是空串。 */
+export function requestText(request: string, unit: QtyUnit, basis: QtyBasis, qtyStep: string): string {
+  const value = parseDec(request.trim())
+  const shown = value ? fromContracts(value, unit, basis) : null
+  return shown ? unitText(shown, unit, basis, qtyStep) : ''
+}
+
 /** 切单位：已填的数按当前价格和杠杆换成新单位的字；空着或换不了是空串。 */
 export function switchUnit(typed: string, from: QtyUnit, to: QtyUnit, basis: QtyBasis, qtyStep: string): string {
   const value = parseDec(typed.trim())
@@ -134,22 +162,20 @@ export function contractsForPct(pct: number, available: string | null, basis: Qt
   const price = priceOf(basis)
   const size = sizeOf(basis)
   if (!avail || !price || !size) return null
-  const funds = avail
-    .times(pct)
-    .div(100)
-    .times(basis.leverage ?? 1)
+  const leverage = leverageOf(basis)
+  if (leverage === null) return null
+  const funds = avail.times(pct).div(100).times(leverage)
   return floorToStep(funds.div(price).div(size), qtyStep)
 }
 
-/** 现在这个数量占可用额的百分比（滑块的读数，可以落在档位之间）；缺价、缺可用额、没数量是 null。 */
+/** 现在这个数量占可用额的百分比（滑块的读数，可以落在档位之间）；数量空着是 0%（滑块要能从 0 拖起），缺价、缺可用额、缺杠杆是 null。 */
 export function pctOfAvailable(contracts: Dec | null, available: string | null, basis: QtyBasis): number | null {
   const avail = available === null ? null : parseDec(available)
   const price = priceOf(basis)
   const size = sizeOf(basis)
-  if (!contracts || !avail || avail.lte(0) || !price || !size) return null
-  const funds = contracts
-    .times(size)
-    .times(price)
-    .div(basis.leverage ?? 1)
+  const leverage = leverageOf(basis)
+  if (!avail || avail.lte(0) || !price || !size || leverage === null) return null
+  if (!contracts) return 0
+  const funds = contracts.times(size).times(price).div(leverage)
   return funds.div(avail).times(100).toNumber()
 }

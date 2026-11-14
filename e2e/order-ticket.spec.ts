@@ -235,6 +235,28 @@ test('order-ticket-qty-pct: 滑块拖到 50%，下单数量 = 可用保证金 ×
   await expect(pane.getByLabel('百分比读数')).toHaveText('25%')
 })
 
+test('order-ticket-qty-pct-zero: 按币填，滑块拖到 50% 再拖回 0%，不锁死，还能再拖起来（#1757 审查）', async ({
+  page,
+}) => {
+  const { pane } = await openTicket(page)
+  await pane.getByRole('combobox', { name: '数量单位' }).click()
+  await page.getByRole('option', { name: '币', exact: true }).click()
+  const slider = pane.getByRole('slider', { name: '数量占可用额的百分比' })
+  await expect(slider).toBeEnabled({ timeout: 10_000 })
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(pane.getByLabel('百分比读数')).toHaveText('50%')
+  // 0% 时数量换算不出会下的量，请求不成立、估算问不了；可用额不能跟着没了
+  await page.keyboard.press('Home')
+  await expect(pane.getByLabel('百分比读数')).toHaveText('0%')
+  // 估算读数变成「—」说明这张空单的估算已经重问过（有去抖），这时滑块还得是能拖的
+  await expect(pane.getByText('所需保证金').locator('..')).toContainText('—')
+  await expect(slider).toBeEnabled()
+  await page.keyboard.press('ArrowRight')
+  await expect(pane.getByLabel('百分比读数')).toHaveText('25%')
+})
+
 test('order-ticket-qty-unit: 永续的单位有张 / 币 / 名义价值 / 保证金；按名义价值填，小字写实际下单量，下的单就是它', async ({
   page,
 }) => {

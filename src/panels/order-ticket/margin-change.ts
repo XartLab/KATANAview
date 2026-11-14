@@ -8,6 +8,15 @@ import type { ExecutionClient } from '../../execution/client'
 export type MarginTarget = { mode: 'cross' | 'isolated'; leverage: number }
 export type MarginChangeResult = { ok: true } | { ok: false; message: string }
 
+type Listener = (account: string, instrument: string) => void
+const listeners = new Set<Listener>()
+
+/** 某个账户在某个品种上的杠杆或保证金模式刚被改过（成功或被拒都发）：同一账户的别的下单面板据此重读（#1757 审查：共用账户的两个面板不同步）。 */
+export function onMarginChanged(listener: Listener): () => void {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
 export async function applyMarginChange(
   execution: Pick<ExecutionClient, 'setLeverage' | 'setMarginMode'>,
   account: string,
@@ -15,13 +24,17 @@ export async function applyMarginChange(
   current: MarginTarget,
   next: MarginTarget,
 ): Promise<MarginChangeResult> {
-  if (next.mode !== current.mode) {
-    const result = await execution.setMarginMode(account, instrument, next.mode)
-    if (!result.ok) return { ok: false, message: result.message }
+  try {
+    if (next.mode !== current.mode) {
+      const result = await execution.setMarginMode(account, instrument, next.mode)
+      if (!result.ok) return { ok: false, message: result.message }
+    }
+    if (next.leverage !== current.leverage) {
+      const result = await execution.setLeverage(account, instrument, next.leverage)
+      if (!result.ok) return { ok: false, message: result.message }
+    }
+    return { ok: true }
+  } finally {
+    for (const listener of listeners) listener(account, instrument)
   }
-  if (next.leverage !== current.leverage) {
-    const result = await execution.setLeverage(account, instrument, next.leverage)
-    if (!result.ok) return { ok: false, message: result.message }
-  }
-  return { ok: true }
 }

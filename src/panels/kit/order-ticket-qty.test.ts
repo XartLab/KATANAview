@@ -15,7 +15,7 @@ import {
 } from './order-ticket-qty'
 
 // 永续：一张合约 0.01 币、价 60000、杠杆 20、最小下单量 1 张
-const perp: QtyBasis = { contractSize: '0.01', price: '60000', leverage: 20 }
+const perp: QtyBasis = { contractSize: '0.01', faceValue: '0.01', margin: true, price: '60000', leverage: 20 }
 const STEP = '1'
 const UNITS: QtyUnit[] = ['contract', 'base', 'notional', 'margin']
 
@@ -41,7 +41,7 @@ describe('数量单位换算（#1044）', () => {
   })
 
   it('切到保证金/名义价值再切回，张数不丢（价格不凑整也一样）', () => {
-    const odd: QtyBasis = { contractSize: '0.01', price: '60001', leverage: 20 }
+    const odd: QtyBasis = { ...perp, price: '60001' }
     for (const n of ['1', '5', '37']) {
       for (const via of ['margin', 'notional'] as const) {
         const there = switchUnit(n, 'contract', via, odd, STEP)
@@ -94,7 +94,7 @@ describe('百分比滑块', () => {
   })
 
   it('现货没有杠杆：可用余额 × 百分比 ÷ 价', () => {
-    const spot: QtyBasis = { contractSize: '1', price: '150', leverage: null }
+    const spot: QtyBasis = { contractSize: '1', faceValue: null, margin: false, price: '150', leverage: null }
     expect(contractsForPct(50, '1000', spot, '0.001')?.toFixed()).toBe('3.333')
   })
 
@@ -103,7 +103,41 @@ describe('百分比滑块', () => {
     expect(contractsForPct(50, '1000', { ...perp, price: null }, STEP)).toBeNull()
     // 8 张 = 4800 USDT 名义价值 = 240 保证金 = 可用 1000 的 24%
     expect(pctOfAvailable(dec('8'), '1000', perp)).toBeCloseTo(24, 6)
-    expect(pctOfAvailable(null, '1000', perp)).toBeNull()
     expect(pctOfAvailable(dec('8'), '0', perp)).toBeNull()
+  })
+
+  it('数量空着时读数是 0%，滑块能从 0 拖起', () => {
+    expect(pctOfAvailable(null, '1000', perp)).toBe(0)
+    expect(pctOfAvailable(null, null, perp)).toBeNull()
+  })
+
+  it('永续的杠杆还没读到：滑块与按保证金的换算都不按 1 倍猜，是 null', () => {
+    const unread: QtyBasis = { ...perp, leverage: null }
+    expect(contractsForPct(50, '1000', unread, STEP)).toBeNull()
+    expect(pctOfAvailable(dec('8'), '1000', unread)).toBeNull()
+    expect(switchUnit('5', 'contract', 'margin', unread, STEP)).toBe('')
+  })
+})
+
+describe('交易所永续的「张」要乘面值（#1757 审查）', () => {
+  // OKX 永续：请求数量是基础币（contractSize 1），一张 0.01 币；写死 faceValue = 1 时「1 张」会发出 1 币，场所再除 ctVal 变成 100 张
+  const okx: QtyBasis = { contractSize: '1', faceValue: '0.01', margin: true, price: '60000', leverage: 20 }
+
+  it('输入 1 张，请求数量是 0.01 币', () => {
+    expect(orderContracts('1', 'contract', okx, '0.01')?.toFixed()).toBe('0.01')
+    expect(orderContracts('37', 'contract', okx, '0.01')?.toFixed()).toBe('0.37')
+  })
+
+  it('张 ↔ 币来回换：1 张 = 0.01 币，0.05 币 = 5 张', () => {
+    expect(switchUnit('1', 'contract', 'base', okx, '0.01')).toBe('0.01')
+    expect(switchUnit('0.05', 'base', 'contract', okx, '0.01')).toBe('5')
+  })
+
+  it('不知道面值就没有「张」可选，也换不了', () => {
+    const unknown: QtyBasis = { ...okx, faceValue: null }
+    expect(unitsOf(true, false)).not.toContain('contract')
+    expect(unitsOf(true)).toContain('contract')
+    expect(unitFor('contract', true, false)).toBe('base')
+    expect(orderContracts('1', 'contract', unknown, '0.01')).toBeNull()
   })
 })

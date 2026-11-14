@@ -53,6 +53,7 @@ import { textOf, textOptions } from '../../i18n/text'
 import {
   contractsForPct,
   fromContracts,
+  requestText,
   isQtyUnit,
   orderContracts,
   pctOfAvailable,
@@ -103,6 +104,8 @@ const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'> & {
   /** 最小下单量（基础币）：默认数量取它，不是 1。 */
   minQty?: string
+  /** 一张合约折多少基础币（品种目录的合约乘数）；没有就不能按「张」下单。 */
+  faceValue?: string
   /** 永续 / 期货（有杠杆和保证金）：数量单位多「张」和「保证金」两个（交易所账户由品种目录的 product 判，回放账户由台账里的品种类别判）。 */
   margin?: boolean
 }
@@ -198,6 +201,7 @@ function ExchangeTicket({
     base: instrument.base,
     margin: instrument.product !== 'spot',
     ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
+    ...(instrument.contractMultiplier === undefined ? {} : { faceValue: String(instrument.contractMultiplier) }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
   const blocked =
@@ -268,19 +272,26 @@ function OrderTicketForm({
   const lastText = last === null ? '—' : formatPrice(last, pricePlaces)
   const exitsOk = exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
-  const unit = unitFor(ctx.settings.qtyUnit, margin)
+  // 回放账户的请求数量就是张（台账规格的合约面值）；交易所账户的请求数量是基础币，一张折多少看品种目录
+  const faceValue = given ? (given.faceValue ?? null) : (spec?.contractSize ?? null)
+  const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null)
   const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument)
   const entry = entryOf(type, prices, last)
   const qtyStep = parseDec(spec?.qtyStep ?? '0')?.gt(0) ? spec!.qtyStep : (appQtyStep(instrument) ?? '0')
   const basis: QtyBasis = {
     contractSize: spec?.contractSize ?? '1',
+    faceValue,
+    margin,
     price: entry?.toFixed() ?? last,
     leverage: setting?.leverage ?? null,
   }
   // 下单请求里的数量永远是「张」：空着用默认；张直接用（合不合法交给网关）；别的单位换算后向下取整到最小下单量
+  // 「张」就是请求数量（回放账户）时原样用，合不合法交给网关；交易所账户的「张」要乘面值才是基础币（#1757 审查）
+  const contractIsRequestUnit =
+    faceValue !== null && parseDec(faceValue)?.eq(parseDec(basis.contractSize) ?? 0) === true
   const blankQty = typed.trim() === ''
   const placed = blankQty ? null : orderContracts(typed, unit, basis, qtyStep)
-  const qty = blankQty ? fallbackQty : unit === 'contract' ? typed : (placed?.toFixed() ?? '')
+  const qty = blankQty ? fallbackQty : unit === 'contract' && contractIsRequestUnit ? typed : (placed?.toFixed() ?? '')
   // 有效期：选项来自网关报的场所能力；选过的值在换账户后不在选项里就退回 GTC
   const tifs = host.execution.tifsOf(account)
   const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
@@ -309,10 +320,16 @@ function OrderTicketForm({
     stopLoss: exitsOk && exits.stopLoss ? prices.stopLoss : null,
   })
   // 保证金估算在服务里算：异步读，没读到之前先不显示（不猜）
-  const marginOk = useMarginEstimate(host.execution, typeof request === 'string' ? null : request, last, setting)
+  const { estimate: marginOk, availableBefore } = useMarginEstimate(
+    host.execution,
+    typeof request === 'string' ? null : request,
+    last,
+    setting,
+    { account: account.id, instrument },
+  )
   // 百分比滑块的底：永续是可用保证金（估算里的下单前可用额），现货是账户的可用余额
   const summaries = useLedgerRead(readSummaries)
-  const available = margin ? (marginOk?.availableBefore ?? null) : spotAvailable(account, summaries.get(account.id))
+  const available = margin ? availableBefore : spotAvailable(account, summaries.get(account.id))
   const pct = pctOfAvailable(quantity, available, basis)
 
   const money = (value: Dec | null) => (value === null ? null : formatMoneyAmount(value.toFixed(), currency))
@@ -355,24 +372,24 @@ function OrderTicketForm({
   const setPct = (value: number) => {
     const contracts = contractsForPct(value, available, basis, qtyStep)
     const shown = contracts ? fromContracts(contracts, unit, basis) : null
-    if (contracts && shown)
-      setTyped(unit === 'contract' ? contracts.toFixed() : unitText(shown, unit, basis, qtyStep, 'up'))
+    if (contracts && shown) setTyped(unitText(shown, unit, basis, qtyStep, 'up'))
   }
   /** − / + 走一格：一格最小下单量折成当前单位（金额单位走 1）。 */
   const stepIn = (to: typeof unit) => {
-    if (to === 'contract') return qtyStep
-    if (to !== 'base') return '1'
+    if (to !== 'base' && to !== 'contract') return '1'
     const one = parseDec(qtyStep)?.gt(0) ? qtyStep : '1'
     return fromContracts(dec(one), to, basis)?.toFixed() ?? '0'
   }
-  const placeholderQty = unit === 'contract' ? fallbackQty : switchUnit(fallbackQty, 'contract', unit, basis, qtyStep)
+  const placeholderQty = requestText(fallbackQty, unit, basis, qtyStep)
   const coins = placed ? placed.times(dec(basis.contractSize)) : null
+  // 永续把实际会下的张数也写出来；「张」就是请求数量时输入框里已经是它，不重复
+  const contractsPlaced = margin && placed && faceValue !== null ? fromContracts(placed, 'contract', basis) : null
   const qtyHint =
-    unit === 'contract' || blankQty
+    (unit === 'contract' && contractIsRequestUnit) || blankQty
       ? null
       : placed && coins
-        ? margin
-          ? t`实际下单 ${formatQty(placed.toFixed(), qtyPlaces)} 张 · ${coins.toFixed()} ${baseName}`
+        ? contractsPlaced
+          ? t`实际下单 ${formatQty(contractsPlaced.toFixed(), qtyPlaces)} 张 · ${coins.toFixed()} ${baseName}`
           : t`实际下单 ${coins.toFixed()} ${baseName}`
         : t`换算不出数量：缺价格，或不足一个最小下单量`
 
@@ -545,7 +562,7 @@ function OrderTicketForm({
       )}
       <QtyBlock
         unit={unit}
-        units={unitsOf(margin).map((id) => [id, unitName(id)] as const)}
+        units={unitsOf(margin, faceValue !== null).map((id) => [id, unitName(id)] as const)}
         onUnit={changeUnit}
         typed={typed}
         onTyped={setTyped}

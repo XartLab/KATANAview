@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { PERP, tradingEnv, type TradingEnv } from '../../execution/test-env'
-import { applyMarginChange } from './margin-change'
+import { applyMarginChange, onMarginChanged } from './margin-change'
 
 // 面板改杠杆与保证金模式（#1043）：真网关、真执行客户端（内存链路）。面板显示的值是服务里的值（margin.setting），
 // 所以「被拒时面板显示不变」就是被拒以后重读到的设置没变，原因是网关的说明。
@@ -16,6 +16,23 @@ const read = async (account: string) => {
 }
 
 describe('applyMarginChange', () => {
+  it('改完（成功或被拒）通知别的面板重读这个账户这个品种', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '100000' })
+    const before = await read(account)
+    const seen: string[] = []
+    const off = onMarginChanged((changed, ref) => seen.push(`${changed}|${ref}`))
+    await applyMarginChange(
+      env.client,
+      account,
+      PERP,
+      { mode: before.mode, leverage: before.leverage },
+      { mode: before.mode, leverage: before.leverage / 2 },
+    )
+    off()
+    expect(seen).toEqual([`${account}|${PERP}`])
+  })
+
   it('杠杆从默认改到 10x：网关里的设置变了，估算按新杠杆算（所需保证金翻倍）', async () => {
     env = await tradingEnv()
     const account = await env.openReplay({ initialCash: '100000' })

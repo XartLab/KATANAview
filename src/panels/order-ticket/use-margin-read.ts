@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire'
 import type { ExecutionClient, OrderRequest } from '../../execution/client'
+import { onMarginChanged } from './margin-change'
 
 // 下单面板的杠杆行与估算块读的保证金数据（决策记录 0026）：规则、账户余额、强平价都在服务里的网关算，这里隔一小会儿问一次
 // （表单一改、最新价一变就重问，去抖），问到之前显示上一次的，没问到过就是 null（不猜）。
@@ -31,18 +32,33 @@ export function useMarginSetting(
       current = false
     }
   }, [key, nonce])
+  // 同一账户同一品种的另一个面板改了杠杆或模式：这里也重读
+  useEffect(
+    () =>
+      onMarginChanged((changed, ref) => {
+        if (changed === account && ref === instrument) setNonce((count) => count + 1)
+      }),
+    [account, instrument],
+  )
   // 换了品种或账户，上一个品种的设置不能留着
   return { setting: read.key === key ? read.setting : null, reload: () => setNonce((count) => count + 1) }
 }
 
-/** 下单前的保证金估算（所需保证金、可用保证金、预估强平价）；请求、最新价或设置变了就重问。 */
+/**
+ * 下单前的保证金估算（所需保证金、可用保证金、预估强平价）；请求、最新价或设置变了就重问。
+ * availableBefore：下单前可用额，百分比滑块的底。数量空着或是 0 时请求不成立、问不了估算，但可用额不跟数量走，
+ * 所以留着这个账户这个品种上最近读到的一次（#1757 审查：以前拖到 0% 数量写成 0，可用额跟着没了，滑块锁死）。
+ */
 export function useMarginEstimate(
   execution: ExecutionClient,
   request: OrderRequest | null,
   last: string | null,
   setting: MarginSettingView | null,
-): MarginEstimate | null {
+  scope: { account: string; instrument: string },
+): { estimate: MarginEstimate | null; availableBefore: string | null } {
   const [read, setRead] = useState<MarginEstimate | null>(null)
+  const [available, setAvailable] = useState<{ scope: string; value: string } | null>(null)
+  const scopeKey = JSON.stringify([scope.account, scope.instrument])
   const key = JSON.stringify([request, last, setting?.mode, setting?.leverage])
   const fetchEstimate = useEffectEvent(async () => {
     if (!setting || !request) return null
@@ -53,13 +69,18 @@ export function useMarginEstimate(
     let current = true
     const timer = setTimeout(() => {
       void fetchEstimate().then((value) => {
-        if (current) setRead(value)
+        if (!current) return
+        setRead(value)
+        if (value?.availableBefore) setAvailable({ scope: scopeKey, value: value.availableBefore })
       })
     }, DEBOUNCE_MS)
     return () => {
       current = false
       clearTimeout(timer)
     }
-  }, [key])
-  return setting ? read : null
+  }, [key, scopeKey])
+  return {
+    estimate: setting ? read : null,
+    availableBefore: setting && available?.scope === scopeKey ? available.value : null,
+  }
 }
