@@ -2,7 +2,9 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { formatMoneyAmount, type Dec, type ReplayReport } from '@katanaview/ledger'
-import { EquityCurve } from '../kit/EquityCurve'
+import { EquityCurve } from '@katanaview/ui/quant'
+import { formatDateTime } from '../../time/format'
+import { timeTicks } from '../kit/equity-time-ticks'
 import { equityCurve, overviewCards } from './replay-trading-view'
 import { useReplayZone } from './replay-zone'
 import { ReportCards } from './ReportCards'
@@ -41,7 +43,15 @@ export function OverviewPage({ report, floating }: { report: ReplayReport; float
             name={report.cash === null ? t`净盈亏` : t`权益`}
             axis={(value) => formatMoneyAmount(String(value), currency)}
             label={t`权益曲线与回撤`}
-            zone={zone}
+            xTicks={(start, end) => timeTicks(start, end, 480, zone)}
+            formatTime={(time) => formatDateTime(time, zone)}
+            labels={{
+              drawdown: t`回撤`,
+              time: t`时刻`,
+              scale: { group: t`纵轴`, linear: t`线性`, log: t`对数` },
+              brush: { start: t`窗口起点`, end: t`窗口终点`, window: t`窗口位置` },
+              actions: { group: t`图工具`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` },
+            }}
           />
         ) : (
           <>

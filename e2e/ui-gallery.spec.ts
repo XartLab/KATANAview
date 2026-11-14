@@ -3582,6 +3582,56 @@ for (const theme of THEMES) {
       await expect(section(page, 'small-multiples').locator('[data-gallery-multiples-picked]')).toHaveText('点了 DDD')
     })
 
+    test('权益曲线：2px 权益线加灰虚线基准，回撤面是纹理不是实色，末点橙色，线性 / 对数纵轴不同，刷选条改窗口，表格视图 90 行', async ({
+      page,
+    }) => {
+      await open(page, theme, 'equity-curve')
+      const root = section(page, 'equity-curve').locator('[data-slot="equity-curve"]')
+      await expect(root.locator('[data-slot="equity-line"]')).toHaveCSS('stroke-width', '2px')
+      const bench = root.locator('[data-slot="equity-bench"]')
+      await expect(bench).toHaveCSS('stroke-width', '1px')
+      await expect(bench).not.toHaveCSS('stroke-dasharray', 'none')
+      await expect
+        .poll(() => colorAt(page, bench, 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--chart-bench')))
+      // 末点：signal-orange，旁边只标最终值。
+      const dot = root.locator('.k-ck-end-dot')
+      await expect(dot).toHaveCount(1)
+      await expect
+        .poll(() => colorAt(page, dot, 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-orange')))
+      await expect(root.locator('.k-ck-end-value')).toHaveCount(1)
+      // 回撤面：pattern 填充，pattern 里是点（不是整块实色），面和线都没有涨跌色。
+      const area = root.locator('[data-slot="equity-dd-area"]')
+      await expect(area).toHaveAttribute('fill', /^url\(#/)
+      await expect(page.locator('.k-fill-dot').first()).toHaveCount(1)
+      for (const variable of ['--pnl-up', '--pnl-down']) {
+        const color = await rgba(page, await token(page, variable))
+        await expect.poll(() => colorAt(page, root.locator('[data-slot="equity-line"]'), 'stroke')).not.toEqual(color)
+        await expect.poll(() => colorAt(page, root.locator('.k-fill-dot').first(), 'fill')).not.toEqual(color)
+      }
+      // 线性 / 对数：纵轴刻度不同（对数是 1、2、5 × 10ⁿ）。
+      const main = root.locator('[data-slot="equity-main"]')
+      const ticks = main.locator('[data-slot="plot-ytick"]')
+      const linear = await ticks.allTextContents()
+      await root.getByRole('group', { name: '纵轴' }).getByRole('button', { name: '对数' }).click()
+      await expect(root).toHaveAttribute('data-scale', 'log')
+      expect(await ticks.allTextContents()).not.toEqual(linear)
+      await root.getByRole('group', { name: '纵轴' }).getByRole('button', { name: '线性' }).click()
+      await expect(root).toHaveAttribute('data-scale', 'linear')
+      // 扫读：←→ 出十字线与 LCD tooltip，Esc 清掉。
+      await main.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(root.locator('[data-slot="lcd-tooltip"] .k-ck-tip-title')).toContainText('第 90 笔')
+      await page.keyboard.press('Escape')
+      await expect(root.locator('[data-slot="lcd-tooltip"]')).toHaveCount(0)
+      // 刷选条：起点手柄 → 一格，窗口少一点；表格视图的行数跟着窗口。
+      await root.getByRole('slider', { name: '窗口起点' }).focus()
+      await page.keyboard.press('ArrowRight')
+      await root.getByRole('button', { name: '表格视图' }).click()
+      await expect(root.locator('[data-slot="equity-table"] tbody tr')).toHaveCount(89)
+    })
+
     test('序列探索：瓦片点开成图面板（页签、区间、对账），线与柱按指标画，成本柱灰、限额线红，休市竖带，表格视图', async ({
       page,
     }) => {

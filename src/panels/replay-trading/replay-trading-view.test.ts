@@ -20,7 +20,6 @@ import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 import { formatDateTime } from '../../time/format'
 import { formatPercent, formatRatio } from '../ledger-tables/journal-view'
 import { journalColumns, journalColumnSpecs } from '../ledger-tables/journal-columns'
-import { timeX } from '../kit/EquityCurve'
 import { textOf } from '../../i18n/text'
 import { tripRows } from '../journal/trips-view'
 import {
@@ -287,7 +286,7 @@ describe('概览', () => {
     const later = { ...report, equity: [...report.equity, { time: T0 + 5 * 60_000, equity: dec('10020') }] }
     const points = equityCurve(later, 'utc')
     expect(points.map((point) => point.time)).toEqual([T0, T0 + 2 * 60_000, T0 + 4 * 60_000, T0 + 5 * 60_000])
-    const xs = points.map((point) => timeX(point.time, points[0].time, points.at(-1)!.time, 0, 500))
+    const xs = points.map((point) => ((point.time - points[0].time) / (points.at(-1)!.time - points[0].time)) * 500)
     // 前两笔各隔 2 分钟，最后一笔只隔 1 分钟：间距是 2 : 1，不是等距
     expect(xs[1] - xs[0]).toBeCloseTo(200)
     expect(xs[3] - xs[2]).toBeCloseTo(100)

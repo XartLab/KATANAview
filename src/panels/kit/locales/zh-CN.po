@@ -745,10 +745,6 @@ msgstr "品种目录没取到"
 msgid "响一声"
 msgstr "响一声"
 
-#: src/panels/kit/EquityCurve.tsx
-msgid "回撤"
-msgstr "回撤"
-
 #: src/panels/kit/SettingsContent.tsx
 msgid "固定"
 msgstr "固定"

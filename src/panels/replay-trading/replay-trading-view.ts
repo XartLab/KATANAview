@@ -20,7 +20,7 @@ import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-
 import { translateMessage } from '../../i18n/translate-message'
 import { tableCsv } from '@katanaview/ui/blocks'
 import { textOf } from '../../i18n/text'
-import type { EquityCurvePoint } from '../kit/EquityCurve'
+import type { EquityCurvePoint } from '@katanaview/ui/quant'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
 

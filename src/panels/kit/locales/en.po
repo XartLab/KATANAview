@@ -745,10 +745,6 @@ msgstr "Instrument list could not be loaded"
 msgid "响一声"
 msgstr "Play a sound"
 
-#: src/panels/kit/EquityCurve.tsx
-msgid "回撤"
-msgstr "Drawdown"
-
 #: src/panels/kit/SettingsContent.tsx
 msgid "固定"
 msgstr "Fixed"

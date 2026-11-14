@@ -209,7 +209,7 @@
     "one-shot-read": 3
   },
   "e2e/replay-trading.spec.ts": {
-    "one-shot-read": 7
+    "one-shot-read": 6
   },
   "e2e/risk-board.spec.ts": {
     "one-shot-read": 1

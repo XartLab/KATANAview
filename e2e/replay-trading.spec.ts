@@ -192,11 +192,11 @@ test.describe('回放交易面板与下单面板', () => {
       expect(look[1]).toBe('9px')
     }
     // 曲线标题一行：只写名字加图例，口径在悬停提示里
-    const head = pane.locator('.k-eq-legend')
+    const head = pane.locator('.k-eq-head')
     await expect(head.locator('.k-eq-title')).toHaveText('权益曲线')
     await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是回放时间/)
-    expect(await head.innerText()).not.toMatch(/初始资金|横轴/)
-    const rowHeight = await head.evaluate((el) => el.getBoundingClientRect().height)
+    await expect(head).not.toContainText(/初始资金|横轴/)
+    const rowHeight = await head.locator('.k-eq-title').evaluate((el) => el.getBoundingClientRect().height)
     expect(rowHeight).toBeLessThan(24)
     // 标签是 ink-300（辅助层，readability.md §2：对 bg-300 约 5:1），不是装饰色 ink-400；对格子底色的对比度 ≥ 4.5:1
     const contrasts = await cells.evaluateAll((els) => {
@@ -383,58 +383,42 @@ test.describe('回放交易面板与下单面板', () => {
     }
     const curve = pane.locator('.k-eq')
     await expect(curve).toBeVisible()
-    const shape = await curve.evaluate((root) => {
-      const style = (selector: string) => getComputedStyle(root.querySelector(selector)!)
-      const dd = root.querySelector('.k-eq-dd')
-      const fill = dd?.getAttribute('fill') ?? ''
-      const pattern = root.querySelector(fill.replace(/^url\(#(.*)\)$/, '#$1') || 'none')
-      return {
-        ends: root.querySelectorAll('.k-eq-end').length,
-        endFill: style('.k-eq-end').fill,
-        endGlow: style('.k-eq-end').filter,
-        endLabels: [...root.querySelectorAll('.k-eq-end-label')].map((el) => el.textContent),
-        line: { stroke: style('.k-eq-line').stroke, width: style('.k-eq-line').strokeWidth },
-        ddFill: fill,
-        patternTile: pattern?.querySelector('rect') ? getComputedStyle(pattern.querySelector('rect')!).fill : null,
-        tile: pattern ? [pattern.getAttribute('width'), pattern.querySelector('rect')?.getAttribute('width')] : null,
-        ddBox: dd ? (dd as SVGGraphicsElement).getBBox().height : 0,
-        ticks: [...root.querySelectorAll('.k-eq-axis text')].map((el) => el.textContent),
-      }
-    })
     // 末点：signal-orange（#ff6a1f）+ 发光，旁边只标最终值，这是图上唯一的数值标签
-    expect(shape.ends).toBe(1)
-    expect(shape.endFill).toBe('rgb(255, 106, 31)')
-    expect(shape.endGlow).toContain('drop-shadow')
-    expect(shape.endLabels).toHaveLength(1)
-    expect(shape.endLabels[0]).toBe(await pane.locator('[data-card="equity"] .v').innerText())
-    expect(shape.line.width).toBe('2px')
-    expect(shape.line.stroke).not.toBe(shape.endFill)
-    // 回撤面：点阵纹理（4px 实 2px 空），填充是 pattern 不是实色
-    expect(shape.ddFill).toMatch(/^url\(#.+\)$/)
-    expect(shape.tile).toEqual(['6', '4'])
-    expect(shape.patternTile).not.toBe('none')
-    expect(shape.ddBox).toBeGreaterThan(2)
-    // 横轴刻度是回放时间（#725）：钟点（05:00、05:00:30 这样），不是第几笔的整数序号；纵轴的 0 线标签不算
-    const xTicks = shape.ticks.filter((text) => /\d{2}:\d{2}/.test(text ?? ''))
-    expect(xTicks.length).toBeGreaterThan(1)
-    expect(shape.ticks.filter((text) => /^\d+$/.test(text ?? '') && text !== '0')).toEqual([])
+    const dot = curve.locator('.k-ck-end-dot')
+    await expect(dot).toHaveCount(1)
+    await expect(dot).toHaveCSS('background-color', 'rgb(255, 106, 31)')
+    await expect(dot).not.toHaveCSS('box-shadow', 'none')
+    const labels = curve.locator('.k-ck-end-value')
+    await expect(labels).toHaveCount(1)
+    await expect(labels).toHaveText(await pane.locator('[data-card="equity"] .v').innerText())
+    const line = curve.locator('.k-eq-line')
+    await expect(line).toHaveCSS('stroke-width', '2px')
+    await expect(line).not.toHaveCSS('stroke', 'rgb(255, 106, 31)')
+    // 回撤面：纹理（点阵 4px 实 2px 空），填充是 pattern 不是实色
+    const area = curve.locator('.k-eq-dd-area')
+    await expect(area).toHaveAttribute('fill', /^url\(#.+\)$/)
+    const tile = await area.evaluate((el) => {
+      const pattern = document.querySelector(el.getAttribute('fill')!.replace(/^url\(#(.*)\)$/, '#$1'))!
+      return [pattern.getAttribute('width'), pattern.querySelector('.k-fill-dot')?.getAttribute('width')]
+    })
+    expect(tile).toEqual(['6', '4'])
+    expect(await area.evaluate((el) => (el as SVGGraphicsElement).getBBox().height)).toBeGreaterThan(2)
+    // 横轴刻度是回放时间（#725）：钟点（05:00、05:00:30 这样），不是第几笔的整数序号
+    const xTicks = await curve.locator('.k-plot-xaxis span').allTextContents()
+    expect(xTicks.filter((text) => /\d{2}:\d{2}/.test(text)).length).toBeGreaterThan(1)
+    expect(xTicks.filter((text) => /^\d+$/.test(text))).toEqual([])
     // 指针在曲线上走一遍：提示窗写第几笔与带日期的回放时刻、权益、回撤
-    const hit = curve.locator('.k-eq-hit')
+    const hit = curve.locator('[data-slot="equity-main"]')
     const box = (await hit.boundingBox())!
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
-    const tip = curve.locator('.k-eq-tip')
+    const tip = curve.locator('[data-slot="lcd-tooltip"]')
     await expect(tip).toBeVisible()
-    await expect(tip.locator('.k-eq-tip-title')).toHaveText(/^(起点|第 \d+ 笔) · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    await expect(tip.locator('.k-ck-tip-title')).toHaveText(/^(起点|第 \d+ 笔) · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
     await expect(tip).toContainText('权益')
     await expect(tip).toContainText('回撤')
-    expect(
-      await tip
-        .locator('b')
-        .first()
-        .evaluate((el) => getComputedStyle(el).fontFamily),
-    ).toMatch(/DM Mono/)
+    await expect(tip.locator('.k-ck-tip-value').first()).toHaveCSS('font-family', /DM Mono/)
     await page.mouse.move(box.x + box.width * 0.95, box.y + box.height / 2)
-    await expect(tip.locator('.k-eq-tip-title')).toContainText(`第 ${sides.length} 笔`)
+    await expect(tip.locator('.k-ck-tip-title')).toContainText(`第 ${sides.length} 笔`)
     await page.mouse.move(box.x - 40, box.y - 40)
     await expect(tip).toHaveCount(0)
   })

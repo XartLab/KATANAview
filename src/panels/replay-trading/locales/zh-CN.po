@@ -143,6 +143,10 @@ msgstr "先在图表上开始回放，再继续"
 msgid "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
 msgstr "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
 
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "全屏"
+msgstr "全屏"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "全部"
 msgstr "全部"
@@ -300,6 +304,10 @@ msgctxt "tooltip"
 msgid "品种的计价币；没有汇率换算"
 msgstr "品种的计价币；没有汇率换算"
 
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "回撤"
+msgstr "回撤"
+
 #: src/panels/replay-trading/spec.tsx
 msgid "回放交易"
 msgstr "回放交易"
@@ -307,6 +315,10 @@ msgstr "回放交易"
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "回放交易结果"
 msgstr "回放交易结果"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "图工具"
+msgstr "图工具"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "在交易日志里打开"
@@ -357,6 +369,14 @@ msgstr "多头"
 #: src/panels/replay-trading/spec.tsx
 msgid "天"
 msgstr "天"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "对数"
+msgstr "对数"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
 
 #: src/panels/replay-trading/TradesPage.tsx
 msgid "导出交易列表"
@@ -550,6 +570,10 @@ msgctxt "tooltip"
 msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
 msgstr "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
 
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "时刻"
+msgstr "时刻"
+
 #: src/panels/replay-trading/PausedList.tsx
 msgid "暂停着的回放交易"
 msgstr "暂停着的回放交易"
@@ -706,6 +730,18 @@ msgstr "空"
 msgid "空头"
 msgstr "空头"
 
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "窗口位置"
+msgstr "窗口位置"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "窗口终点"
+msgstr "窗口终点"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "窗口起点"
+msgstr "窗口起点"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "笔数：一次平仓对一次开仓算一笔"
@@ -714,6 +750,14 @@ msgstr "笔数：一次平仓对一次开仓算一笔"
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "第 {index} 笔 · {when}"
 msgstr "第 {index} 笔 · {when}"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "纵轴"
+msgstr "纵轴"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "线性"
+msgstr "线性"
 
 #: src/panels/replay-trading/PausedList.tsx
 msgid "结束"
@@ -749,6 +793,10 @@ msgstr "胜率：盈利笔数 ÷ 总笔数"
 msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 msgstr "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
+
+#: src/panels/replay-trading/OverviewPage.tsx
+msgid "表格视图"
+msgstr "表格视图"
 
 #: src/panels/replay-trading/spec.tsx
 msgid "账户（下次开始回放交易时生效）"
