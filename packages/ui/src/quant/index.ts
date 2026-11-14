@@ -4,3 +4,13 @@
 export { ChangeText } from './change-text'
 export { PnlText } from './pnl-text'
 export * from './format'
+// 分布与关系类的图（#1918）：功能参照 Arc（uiarc.dev，2026-11-14 读），实现原创。
+export { Ridgeline, type RidgelineProps } from './ridgeline'
+export {
+  gaussianKde,
+  ridgelines,
+  ridgeStats,
+  silvermanBandwidth,
+  type RidgeGroup,
+  type RidgeStats,
+} from './ridgeline-model'

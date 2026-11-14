@@ -3047,6 +3047,69 @@ for (const theme of THEMES) {
       await expect(high).toHaveAttribute('aria-valuenow', '8')
       await expect(low).toHaveAttribute('aria-valuenow', '-6')
     })
+
+    test('山脊图：中位数竖标从左往右排、山脊叠进上一行；基准线对准 0 的刻度；涨跌色按中位数并跟 data-updown 换；悬停变暗其余、上下键走条', async ({
+      page,
+    }) => {
+      await open(page, theme, 'ridgeline')
+      const root = page.locator('[data-gallery-ridge="layers"]')
+      const rows = root.locator('.k-ridge-row')
+      await expect(rows).toHaveCount(5)
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { x, y, width, height }
+        })
+      // 5 层的均值从 -1.2 升到 +1.5：中位数竖标的位置严格从左往右。
+      const medians: number[] = []
+      for (let i = 0; i < 5; i++) medians.push((await rect(rows.nth(i).locator('.k-ridge-median'))).x)
+      for (let i = 1; i < 5; i++)
+        expect(medians[i]!, `第 ${i + 1} 层在第 ${i} 层右边`).toBeGreaterThan(medians[i - 1]! + 5)
+      // 基准线与刻度「0%」的文字中心对齐（同一个 x）。
+      const base = await rect(root.locator('.k-ridge-baseline'))
+      const zero = await rect(root.locator('.k-ridge-tick text', { hasText: /^0%$/ }))
+      expect(base.x).toBeCloseTo(zero.x + zero.width / 2, 0)
+      // 第 3 层（均值 0.1）的竖标在基准线附近；第 1 层在它左边、第 5 层在它右边。
+      expect(medians[0]!).toBeLessThan(base.x)
+      expect(medians[4]!).toBeGreaterThan(base.x)
+      // 山脊叠进上一行：最高的一条，填充的高度大于相邻两行基线的间距。
+      const pitch =
+        (await rect(rows.nth(1).locator('.k-ridge-base'))).y - (await rect(rows.nth(0).locator('.k-ridge-base'))).y
+      let tallest = 0
+      for (let i = 0; i < 5; i++) tallest = Math.max(tallest, (await rect(rows.nth(i).locator('.k-ridge-fill'))).height)
+      expect(pitch).toBeGreaterThan(10)
+      expect(tallest).toBeGreaterThan(pitch * 1.5)
+      // 涨跌色：第 1 层中位数在 0 以下，线色是 pnl-down；第 5 层是 pnl-up；换成红涨绿跌后两个互换。
+      const stroke = (i: number) => colorAt(page, rows.nth(i).locator('.k-ridge-line'), 'stroke')
+      await expect(rows.nth(0)).toHaveAttribute('data-tone', 'down')
+      await expect(rows.nth(4)).toHaveAttribute('data-tone', 'up')
+      expect(await stroke(0)).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      expect(await stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      expect(await stroke(4)).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      expect(await stroke(4)).toEqual(await rgba(page, await token(page, '--signal-red')))
+      await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
+      // 悬停第 2 层：别的层降到 0.35 不透明度，它自己不变，读数行写它的整句；移开后恢复。
+      const opacity = (i: number) => rows.nth(i).evaluate((el) => Number(getComputedStyle(el).opacity))
+      await rows.nth(1).locator('.k-ridge-fill').hover({ force: true })
+      await expect.poll(() => opacity(0)).toBeCloseTo(0.35, 1)
+      expect(await opacity(1)).toBe(1)
+      await expect(root.locator('output')).toHaveText((await rows.nth(1).getAttribute('aria-label'))!)
+      await page.mouse.move(0, 0)
+      await expect.poll(() => opacity(0)).toBe(1)
+      // 键盘：Tab 序里只有一条；↓ 走到下一条并读出整句，Home 回第一条，到头不绕回。
+      await page.locator('[data-gallery-ridge="layers"] [tabindex="0"]').focus()
+      await expect(rows.nth(0)).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(rows.nth(1)).toBeFocused()
+      await expect(root.locator('output')).toHaveText((await rows.nth(1).getAttribute('aria-label'))!)
+      await page.keyboard.press('End')
+      await expect(rows.nth(4)).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(rows.nth(4)).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(rows.nth(0)).toBeFocused()
+    })
   })
 }
 
