@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
 import { isTradingDay } from '@katanaview/market'
 import type { AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { withinRetention } from '../exchanges/ashare/pools.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -745,16 +746,14 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     if (upstream === 'emtopic' && url.pathname === '/emtopic/getAllStockChanges')
       return send(response, 200, fakeChanges(url.searchParams))
     if (upstream === 'emtopic') {
-      // 照上游：请求的日子没有池子（非交易日、还没到）时回最近一个交易日的，qdate 写那一天。
+      // 照上游（2026-11-14 实测）：qdate 永远是最近一个交易日；池子是请求那天的，非交易日、还没到、超出保留期的回空池子。
       const asked = url.searchParams.get('date') ?? ''
       const latest = lastDay(9 * 60 + 25).replaceAll('-', '')
-      const day =
-        asked <= latest && isTradingDay(`${asked.slice(0, 4)}-${asked.slice(4, 6)}-${asked.slice(6, 8)}`, 'cn')
-          ? asked
-          : latest
+      const askedDay = `${asked.slice(0, 4)}-${asked.slice(4, 6)}-${asked.slice(6, 8)}`
+      const has = asked <= latest && isTradingDay(askedDay, 'cn') && withinRetention(askedDay, latest)
       return send(response, 200, {
         rc: 0,
-        data: { qdate: Number(day), pool: fakePools(url.pathname.slice('/emtopic'.length)) },
+        data: { qdate: Number(latest), pool: has ? fakePools(url.pathname.slice('/emtopic'.length)) : [] },
       })
     }
     if (upstream === 'qt')

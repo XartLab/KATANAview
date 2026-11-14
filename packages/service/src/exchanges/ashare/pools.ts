@@ -16,7 +16,10 @@
 // ZT_POOL_ENDPOINTS、getZTPool、parseZTPoolRow，ISC License，Copyright (c) 2025 chengzuopeng，2026-10-23 读），
 // 但不装它：它把 rc≠0、data 为 null 都吞成空数组，也不核对 qdate（同文件第 296 行）。这里按 #447 调研笔记第 3 节分清：
 //   - rc 不是 0、没有 data、pool 不是数组：失败（参与熔断，原因传到前端）；
-//   - 上游回的 qdate 不是请求的那天：上游拿最近一个交易日的池子顶上了，当作「这一天没有数据」，不拿别的日子的数冒充；
+//   - qdate 是上游「最近一个有池子的交易日」，不是数据的日子（2026-11-14 实测：date=20261112 回 qdate=20261113，但池子是 11-12 的——
+//     北纬科技 11-12 二板、11-13 三板，天普股份三板、四板；date=20261030 同样回 qdate=20261113 与 47 行）。所以 qdate 对不上不等于别的日子的数；
+//     超出上游保留期（同日实测：10-26 有、10-23 没有，即最近一个交易日往前 14 个交易日；单次实测，待核对）的日子回空池子、qdate 照旧，
+//     这种空池子不是「当天没有涨停」，当作「这一天没有数据」；请求的日子晚于 qdate 同样没有数据；
 //   - pool 是空数组才是空表。
 // 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富 push2ex 的请求口（串行、限频、熔断，http.ts），
 // 同一张池子在一个刷新间隔里共用一次（createPools）。
@@ -174,6 +177,15 @@ function toRow(pool: PoolId, date: string, item: Record<string, unknown>): Datas
   }
 }
 
+/** 上游保留几个交易日的池子：最近一个交易日（qdate）往前数，2026-11-14 实测到第 14 个（单次实测，待核对）。 */
+const RETENTION_TRADING_DAYS = 14
+
+export function withinRetention(date: string, qdate: string): boolean {
+  let oldest = `${qdate.slice(0, 4)}-${qdate.slice(4, 6)}-${qdate.slice(6, 8)}`
+  for (let step = 0; step < RETENTION_TRADING_DAYS; step++) oldest = previousTradingDay(oldest, 'cn')
+  return date >= oldest
+}
+
 /** 一个池子的响应 → 行，或者「上游回的是别的日子」。rc 不是 0、形状不对抛 UpstreamError（参与熔断）。 */
 export function parsePool(pool: PoolId, date: string, payload: unknown): PoolResult {
   const { path } = ENDPOINTS[pool]
@@ -183,8 +195,10 @@ export function parsePool(pool: PoolId, date: string, payload: unknown): PoolRes
   if (body.rc !== 0) throw new UpstreamError(`东方财富 ${path} 回了错误码 ${text(body.rc)}`)
   if (!body.data || typeof body.data !== 'object') throw malformed()
   const qdate = text(body.data.qdate)
-  if (qdate !== date.replaceAll('-', '')) return { kind: 'otherDay', qdate }
   if (!Array.isArray(body.data.pool)) throw malformed()
+  const day = date.replaceAll('-', '')
+  if (qdate !== day && (day > qdate || (body.data.pool.length === 0 && !withinRetention(date, qdate))))
+    return { kind: 'otherDay', qdate }
   return {
     kind: 'rows',
     rows: body.data.pool.map((item) => {
@@ -252,7 +266,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
   const shared = createTableCache(now)
   const pools: Pools = {
     async derived(dataset, requested) {
-      const date = requested ?? beijingDate(now())
+      const date = tradeDate(requested, now())
       const [limitUp, broken, limitDown, prevLimitUp] = await Promise.all(
         (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) => pools.query(pool, date)),
       )

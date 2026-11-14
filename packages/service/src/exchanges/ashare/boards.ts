@@ -18,7 +18,7 @@
 //   不装它：它把 rc≠0、data 为 null 都当成空列表（fetchPaginatedData 第 219 行），翻页是并发的；这里 rc≠0、形状不对都是失败，
 //   板块列表为空也当失败（全市场不会一个板块都没有），翻页走东方财富那一个串行请求口（http.ts）。
 // - cn.breadth：push2ex 的 getTopicZDFenBu（涨跌分布）加 ulist.np（沪深京三个综指的上涨 / 下跌 / 平盘家数与成交额），
-//   照 #447 调研笔记第 3 节。分布的 data.qdate 2026-10-26 实测有（20261026）；对不上今天当作「今天没有数据」，不拿别的日子冒充。
+//   照 #447 调研笔记第 3 节。分布的 data.qdate 2026-10-26 实测有（20261026）；对不上要取的那天当作「还没有数据」，不拿别的日子冒充。
 //   clist、ulist.np 在云端访问不到（2026-10-26 回 502），形状照 stock-sdk 与调研笔记，待核对。
 
 import {
@@ -32,7 +32,6 @@ import {
 import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { EASTMONEY_TOPIC_URL, EM_PUSH_TOKEN, closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
-import { beijingDate } from './periods.ts'
 import { createTableCache } from './table-cache.ts'
 
 /** cn.breadth 声明的刷新间隔；也是同一张涨跌分布在服务里共用多久（理由同 pools.ts 的 createPools）。 */
@@ -228,7 +227,7 @@ export function createBoards(providers: BoardsProviders, options: BoardsOptions 
       parseFenbu(date, payload),
     )
     if (fenbu.kind === 'otherDay')
-      throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，今天的还没有`)
+      throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，${date} 的还没有`)
     const counts = await get(
       providers.quote,
       `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
@@ -282,14 +281,19 @@ export function createBoards(providers: BoardsProviders, options: BoardsOptions 
       }
     },
 
-    /** 今天此刻的涨跌分布。别的日子上游没有：没到的回 not_ready，过去的回 source_unsupported。 */
+    /**
+     * 最近一个交易日的涨跌分布：盘中是此刻，收盘后、周末、09:25 前是上一个交易日收盘时的（2026-11-14 周六实测：getTopicZDFenBu 回 qdate 20261113，
+     * 家数也是 11-13 收盘的），跟涨停四池不写日期时同一个口径。别的日子上游没有：没到、非交易日照 tradeDate 的原因，过去的交易日回 source_unsupported。
+     */
     async breadth(requested: string | undefined): Promise<DatasetTable> {
-      const today = beijingDate(now())
-      if (requested !== undefined && requested > today)
-        throw new PoolUnavailableError('not_ready', `${requested} 还没到，没有这一天的数据`)
-      if (requested !== undefined && requested < today)
-        throw new PoolUnavailableError('source_unsupported', `东方财富的涨跌分布只有当天的，没有 ${requested} 的`)
-      const date = tradeDate(today, now())
+      const date = tradeDate(undefined, now())
+      if (requested !== undefined && requested !== date) {
+        tradeDate(requested, now())
+        throw new PoolUnavailableError(
+          'source_unsupported',
+          `东方财富的涨跌分布只有最近一个交易日的，没有 ${requested} 的`,
+        )
+      }
       return shared(`breadth/${date}`, BREADTH_REFRESH_SECONDS * 1000, () => fetchBreadth(date))
     },
   }

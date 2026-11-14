@@ -209,7 +209,7 @@ describe('取数', () => {
     await expect(none.boards('concept', signal)).rejects.toBeInstanceOf(UpstreamError)
   })
 
-  it('涨跌分布只有当天：过去的日子是 source_unsupported，没到的是 not_ready，周末是 non_trading_day，09:25 前是 not_ready', async () => {
+  it('涨跌分布只有最近一个交易日：往日是 source_unsupported，没到的是 not_ready，周末写了日期是 non_trading_day，09:25 前写了当天是 not_ready', async () => {
     const at = (time: number) => ashareAdapter({ now: () => time, fetch: undefined }).open(clock)
     expect(await reasonOf(at(EVENING).query!('cn.breadth', { date: '2026-10-21' }, signal))).toEqual({
       code: 'source_error',
@@ -220,14 +220,18 @@ describe('取数', () => {
       reason: 'not_ready',
     })
     // 2026-10-24 是周六。
-    expect(await reasonOf(at(utc('2026-10-24T04:00:00')).query!('cn.breadth', {}, signal))).toEqual({
-      code: 'source_error',
-      reason: 'non_trading_day',
-    })
-    expect(await reasonOf(at(utc('2026-10-22T01:00:00')).query!('cn.breadth', {}, signal))).toEqual({
-      code: 'source_error',
-      reason: 'not_ready',
-    })
+    expect(await reasonOf(at(utc('2026-10-24T04:00:00')).query!('cn.breadth', { date: '2026-10-24' }, signal))).toEqual(
+      {
+        code: 'source_error',
+        reason: 'non_trading_day',
+      },
+    )
+    expect(await reasonOf(at(utc('2026-10-22T01:00:00')).query!('cn.breadth', { date: '2026-10-22' }, signal))).toEqual(
+      {
+        code: 'source_error',
+        reason: 'not_ready',
+      },
+    )
     expect(await reasonOf(at(EVENING).query!('cn.boards', {}, signal))).toEqual({
       code: 'invalid_request',
       reason: undefined,
@@ -248,6 +252,20 @@ describe('取数', () => {
     expect(concept.asOf).toBe(Math.floor(EVENING / 1000) * 1000)
     const industry = await source.query!('cn.boards', { type: 'industry' }, signal)
     expect(industry.rows.map((row) => row.code)).toEqual(['BK0103', 'BK0102', 'BK0101'])
+  })
+
+  it('周末不写日期：取上一个交易日（周五）收盘的涨跌分布，不报「不是交易日」', async () => {
+    // 真上游验证 2026-11-14（周六）：看板状态条的涨跌家数与成交额报「不是交易日」，而上游回的就是周五的分布。
+    const saturday = utc('2026-10-24T04:00:00') // 2026-10-24 周六，北京时间 12:00
+    fake = await startFakeAshare({ now: () => saturday })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => saturday }).open(clock)
+    const breadth = await source.query!('cn.breadth', {}, signal)
+    expect(breadth.rows[0].date).toBe('2026-10-23')
+    expect(breadth.asOf).toBe(utc('2026-10-23T07:00:00'))
+    expect(await reasonOf(source.query!('cn.breadth', { date: '2026-10-22' }, signal))).toEqual({
+      code: 'source_error',
+      reason: 'source_unsupported',
+    })
   })
 
   it('连接器打在假上游上：涨跌分布一行，十一档和三所家数各自原样', async () => {
