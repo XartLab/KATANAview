@@ -888,6 +888,10 @@ html.is-pane-dragging * {
   border: 2px solid var(--signal-orange);
   background: color-mix(in srgb, var(--signal-orange) 20%, transparent);
 }
+.kc-drop-preview.kc-drop-line {
+  border: 0;
+  background: var(--signal-orange);
+}
 .kc-drag-ghost {
   position: fixed;
   top: 0;
@@ -944,14 +948,12 @@ html.is-pane-dragging * {
   background: var(--bg-300);
   box-shadow: var(--plate);
 }
-/* 面板标题栏照 OpenMarket 图表工具条：40 高，工具 28 高 */
+/* 面板标题栏的高（32）用组件库 PanelFrame 的，不在这里另写（用户 2026-11-14 在 #1928 里定；原来压成 40，照 OpenMarket 图表工具条） */
 .kc-panel-header {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 0 0 40px;
   min-width: 0;
-  height: 40px;
   padding: 0 var(--inset-x);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: var(--bg-300);
