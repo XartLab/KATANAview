@@ -78,9 +78,17 @@ msgstr "{0}（{1}）"
 msgid "{label}：{0}"
 msgstr "{label}：{0}"
 
+#: src/panels/positions/ProtectDialog.tsx
+msgid "{label}价"
+msgstr "{label}价"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "一次只能保护一条仓位"
+msgstr "一次只能保护一条仓位"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "与交易所不符"
@@ -116,10 +124,36 @@ msgstr "仓位簿 · 按{0}"
 msgid "代码 · 名称"
 msgstr "代码 · 名称"
 
+#: src/panels/positions/ProtectDialog.tsx
+msgid "价格"
+msgstr "价格"
+
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "估算"
 msgstr "估算"
+
+#: src/panels/positions/ProtectDialog.tsx
+msgid "保护仓位"
+msgstr "保护仓位"
+
+#. placeholder {0}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "保护仓位：{0}"
+msgstr "保护仓位：{0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "保护仓位…"
+msgstr "保护仓位…"
+
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "保护仓位（止盈、止损）"
+msgstr "保护仓位（止盈、止损）"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "保本（止损移到开仓价）"
+msgstr "保本（止损移到开仓价）"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
@@ -134,6 +168,10 @@ msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的
 msgctxt "tooltip"
 msgid "几个仓位的止盈止损价合计不了：展开看每个仓位的"
 msgstr "几个仓位的止盈止损价合计不了：展开看每个仓位的"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "分组行里有几条仓位，展开后在单条仓位上设"
+msgstr "分组行里有几条仓位，展开后在单条仓位上设"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -198,6 +236,7 @@ msgid "均价"
 msgstr "均价"
 
 #: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/ProtectDialog.tsx
 msgid "多"
 msgstr "多"
 
@@ -247,6 +286,10 @@ msgstr "排序"
 msgid "操作"
 msgstr "操作"
 
+#: src/panels/positions/ProtectDialog.tsx
+msgid "放弃"
+msgstr "放弃"
+
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "数据可能过期"
@@ -266,10 +309,27 @@ msgctxt "仓位簿列"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/positions/ProtectDialog.tsx
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "止损已移到开仓价"
+msgstr "止损已移到开仓价"
+
+#: src/panels/positions/ProtectDialog.tsx
+msgid "止盈"
+msgstr "止盈"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
 msgid "止盈"
 msgstr "止盈"
+
+#: src/panels/positions/ProtectDialog.tsx
+msgid "没有仓位"
+msgstr "没有仓位"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -321,6 +381,10 @@ msgctxt "tooltip"
 msgid "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
 msgstr "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
 
+#: src/panels/positions/ProtectDialog.tsx
+msgid "确认"
+msgstr "确认"
+
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角"
@@ -331,8 +395,14 @@ msgid "视角 {view}"
 msgstr "视角 {view}"
 
 #: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/ProtectDialog.tsx
 msgid "空"
 msgstr "空"
+
+#: src/panels/positions/ProtectDialog.tsx
+msgctxt "tooltip"
+msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
+msgstr "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing
@@ -348,6 +418,10 @@ msgstr "补录成交…"
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "表格"
+
+#: src/panels/positions/ProtectDialog.tsx
+msgid "设为开仓价"
+msgstr "设为开仓价"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"

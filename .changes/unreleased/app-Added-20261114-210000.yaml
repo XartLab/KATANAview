@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A built-in assistant that works without OpenAlice.** In Connections, then Agent, you can now pick the built-in assistant next to OpenAlice. It runs on the local service with the model you set up there (Anthropic with your own API key, or a local Ollama model), streams its replies into the chat panel, and can read your workspace and, if you allow it, your trading data. It cannot place orders. Your API key stays in the local service's environment and never reaches the page."
+time: 2026-11-14T21:00:00Z

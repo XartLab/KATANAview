@@ -1726,13 +1726,33 @@ msgid "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起�
 msgstr "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）"
 
 #: src/panels/chart/spec.tsx
+msgid "仓位亏损色"
+msgstr "仓位亏损色"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位标签偏移"
+msgstr "仓位标签偏移"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位标签底色"
+msgstr "仓位标签底色"
+
+#: src/panels/chart/spec.tsx
 msgid "仓位盈亏显示"
 msgstr "仓位盈亏显示"
 
 #: src/panels/chart/spec.tsx
+msgid "仓位盈利色"
+msgstr "仓位盈利色"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位线"
+msgstr "仓位线"
+
+#: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
-msgstr "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
+msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。"
+msgstr "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。"
 
 #: src/panels/chart/trade-actions.ts
 msgid "仓位线不能改价"
@@ -1742,6 +1762,15 @@ msgstr "仓位线不能改价"
 msgctxt "tooltip"
 msgid "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
 msgstr "仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "仓位线的标签条离价格轴再挪开多少像素。"
+msgstr "仓位线的标签条离价格轴再挪开多少像素。"
+
+#: src/panels/chart/spec.tsx
+msgid "仓位线颜色"
+msgstr "仓位线颜色"
 
 #: src/panels/chart/spec.tsx
 msgid "仓位账户"
@@ -2048,7 +2077,6 @@ msgstr "任意"
 msgid "study.woodies-cci.title"
 msgstr "伍迪 CCI WCCI"
 
-#: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
 msgid "休市"
 msgstr "休市"
@@ -2171,6 +2199,10 @@ msgstr "保存绘图模板…"
 #: src/panels/chart/spec.tsx
 msgid "保持绘图模式"
 msgstr "保持绘图模式"
+
+#: src/panels/chart/trade-menu.ts
+msgid "保本（止损移到开仓价）"
+msgstr "保本（止损移到开仓价）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3311,7 +3343,6 @@ msgstr "十年"
 msgid "千年"
 msgstr "千年"
 
-#: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
 msgid "午休"
 msgstr "午休"
@@ -4193,6 +4224,11 @@ msgstr "图上成交量"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
+msgid "图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。"
+msgstr "图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 
@@ -4204,6 +4240,10 @@ msgstr "图上的交易线"
 msgctxt "tooltip"
 msgid "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
 msgstr "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "图上还没有价格"
+msgstr "图上还没有价格"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "图上还没有指标"
@@ -5168,16 +5208,6 @@ msgstr "市场深度压力"
 msgid "study.dom-strength.title"
 msgstr "市场深度强度"
 
-#. placeholder {0}: marketStatusName(status)
-#: src/panels/chart/market-status.ts
-msgid "市场状态：{0}（7×24 交易）"
-msgstr "市场状态：{0}（7×24 交易）"
-
-#. placeholder {0}: marketStatusName(status)
-#: src/panels/chart/market-status.ts
-msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
-msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
-
 #: src/panels/chart/ChartStats.tsx
 #: src/panels/chart/spec.tsx
 msgid "市场统计"
@@ -5517,14 +5547,6 @@ msgstr "延伸到最后一根"
 msgid "study.initial-balance.input.extensions"
 msgstr "延伸线"
 
-#: src/panels/chart/market-status.ts
-msgid "延迟 {minutes} 分钟"
-msgstr "延迟 {minutes} 分钟"
-
-#: src/panels/chart/market-status.ts
-msgid "延迟 {seconds} 秒"
-msgstr "延迟 {seconds} 秒"
-
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "延长"
@@ -5574,7 +5596,6 @@ msgid "开收柱"
 msgstr "开收柱"
 
 #: src/panels/chart/data-window.ts
-#: src/panels/chart/market-status.ts
 msgid "开盘"
 msgstr "开盘"
 
@@ -5595,6 +5616,10 @@ msgstr "开盘区间底色"
 #: src/panels/chart/symbol-info.ts
 msgid "开盘集合竞价"
 msgstr "开盘集合竞价"
+
+#: src/panels/chart/spec.tsx
+msgid "开着交易面板时显示"
+msgstr "开着交易面板时显示"
 
 #: src/panels/chart/trade-overlay.ts
 msgid "开空"
@@ -6362,6 +6387,18 @@ msgstr "搜索我的脚本"
 msgid "搜索指标"
 msgstr "搜索指标"
 
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部买单"
+msgstr "撤全部买单"
+
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部卖单"
+msgstr "撤全部卖单"
+
+#: src/panels/chart/trade-menu.ts
+msgid "撤全部挂单"
+msgstr "撤全部挂单"
+
 #: src/panels/chart/spec.tsx
 msgid "撤销"
 msgstr "撤销"
@@ -6499,6 +6536,10 @@ msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomIn"
 msgstr "放大"
+
+#: src/panels/chart/trade-lines.ts
+msgid "放弃"
+msgstr "放弃"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
@@ -7765,10 +7806,18 @@ msgstr "椭圆"
 msgid "模式"
 msgstr "模式"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "模拟"
+msgstr "模拟"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.ghost-feed.title"
 msgstr "模拟 K 线"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "模拟盘下单"
+msgstr "模拟盘下单"
 
 #: src/panels/chart/context-menu.ts
 #: src/panels/chart/TemplatesMenu.tsx
@@ -8158,6 +8207,10 @@ msgstr "江恩角度线"
 msgid "没存上"
 msgstr "没存上"
 
+#: src/panels/chart/trade-menu.ts
+msgid "没有仓位"
+msgstr "没有仓位"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "没有匹配的指标"
 msgstr "没有匹配的指标"
@@ -8174,6 +8227,10 @@ msgstr "没有可回放的数据源"
 #: src/panels/chart/replay-session.ts
 msgid "没有图表数据"
 msgstr "没有图表数据"
+
+#: src/panels/chart/trade-menu.ts
+msgid "没有挂单"
+msgstr "没有挂单"
 
 #: src/panels/chart/trade-menu.ts
 msgid "没有账户"
@@ -8698,10 +8755,6 @@ msgstr "百年"
 msgid "皮尔逊 R"
 msgstr "皮尔逊 R"
 
-#: src/panels/chart/market-status.ts
-msgid "盘后"
-msgstr "盘后"
-
 #: src/panels/chart/symbol-info.ts
 msgid "盘后固定价格交易"
 msgstr "盘后固定价格交易"
@@ -8911,6 +8964,10 @@ msgstr "确定"
 #: src/panels/chart/pine-titles.ts
 msgid "study.kst.title"
 msgstr "确定性趋势指标 KST"
+
+#: src/panels/chart/trade-lines.ts
+msgid "确认"
+msgstr "确认"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "确认删除"
@@ -9901,6 +9958,10 @@ msgstr "范围图"
 #: src/panels/chart/replay.ts
 msgid "范围图柱不支持回放"
 msgstr "范围图柱不支持回放"
+
+#: src/panels/chart/TradeOverlay.tsx
+msgid "草稿：{draftText}（点仓位线上的「确认」才挂单）"
+msgstr "草稿：{draftText}（点仓位线上的「确认」才挂单）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11405,10 +11466,6 @@ msgstr "随机指标 STOCH"
 #: src/panels/chart/pine-titles.ts
 msgid "study.stoch-rsi.title"
 msgstr "随机相对强弱指数 StochRSI"
-
-#: src/panels/chart/market-status.ts
-msgid "集合竞价"
-msgstr "集合竞价"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

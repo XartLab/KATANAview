@@ -97,7 +97,7 @@ msgstr "Usage"
 msgid "关闭"
 msgstr "Close"
 
-#. placeholder {0}: Math.max(1, Math.ceil((row.pending.expiresAt - now) / 86_400_000))
+#. placeholder {0}: Math.max(1, Math.ceil((pending.expiresAt - now) / 86_400_000))
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "冷却已过，{0, plural, other {# 天}}内确认有效"
 msgstr "Cooldown over, confirm within {0, plural, one {# day} other {# days}} for it to take effect"
@@ -123,7 +123,7 @@ msgstr "Delete limit · {accountName}"
 msgid "删除限额是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
 msgstr "Deleting a limit is a relaxation: it does not take effect right away. <0>The old limit stays in force</0>; after a 24-hour cooldown, come back and confirm again to switch. It expires if not confirmed within 7 days. Tightening and adding need no cooldown."
 
-#. placeholder {0}: countdown(row.pending.confirmableAt - now)
+#. placeholder {0}: countdown(pending.confirmableAt - now)
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "剩 {0}"
 msgstr "{0} left"

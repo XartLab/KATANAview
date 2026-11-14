@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 无人值守的一次运行（#1915 第五刀）：服务里的 Agent 循环（TanStack AI 多步工具调用），带三个上限（步数、token、时长），超了就停并记原因；
+// 人可以中途停；跑完的定稿 Markdown 报告进收件箱（出处 headless + 运行 id）。
+// 出处：运行的状态机与失败分类借 TraderAlice/OpenAlice master 89f6eed（AGPL-3.0，2026-11-14 读取）的 src/workspaces/headless-task-registry.ts 与 headless-failure.ts 的数据结构；
+// 实现重写：它记的是 CLI 子进程，这里是进程内的流。
+// 工具：跟对话是同一张表、同一道 0018 的 guard，在页面里执行（服务不认识具体工具，见 chat/engine.ts）：模型调工具时 execute 停下，页面经 /tasks/pending 取走、
+// 执行、把结果交回（/tasks/runs/<id>/tool-result）。没有页面开着时工具调用会一直等到时长上限把这次运行停下。写操作在页面那头被压成「待确认」，运行结束前不生效。
+
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import type { Message } from '@katanaview/market/wire'
+import { chat, toolDefinition, type ModelMessage } from '@tanstack/ai'
+import type { ChatService } from '../chat/route.ts'
+import type { InboxStore } from '../inbox/store.ts'
+import type { Task, TaskCaps } from './task.ts'
+
+/** 收件箱里这类条目的来源 id（界面按它筛选、写名字）。 */
+export const TASKS_SOURCE = 'tasks'
+
+export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart'
+export type RunVia = 'schedule' | 'manual' | 'event' | 'rerun'
+
+export type RunStep = {
+  callId: string
+  tool: string
+  args: unknown
+  /** 是模型的第几轮发起的（turns[turn].tokens 是那一轮用的 token）。 */
+  turn: number
+  /** 车道时钟（服务的时钟）读到的开始时刻；耗时用真实时间量，所以测试里拨时钟不影响它。 */
+  startedAt: number
+  ms: number | null
+  isError: boolean | null
+}
+
+export type Run = {
+  id: string
+  taskId: string
+  taskName: string
+  via: RunVia
+  status: 'running' | 'done' | 'stopped' | 'failed'
+  /** stopped 与 failed 的原因；detail 是原因里的细节（模型错误的原话，或没配模型的消息描述符）。 */
+  stop: { code: StopCode; detail?: string | Message } | null
+  startedAt: number
+  endedAt: number | null
+  /** 用的模型身份 <供应商>/<模型>；没解析出模型是 null。 */
+  agent: string | null
+  caps: TaskCaps
+  steps: RunStep[]
+  turns: { tokens: number }[]
+  tokens: number
+  report: string | null
+  inboxId: string | null
+}
+
+export type PendingCall = { runId: string; callId: string; agent: string; name: string; arguments: unknown }
+
+/** 留多少条运行记录：起步值（待定，#1981，没有实测）。 */
+export const MAX_RUNS = 100
+/** 同时最多几个运行：起步值（待定，#1981，没有实测），每个都占着一条模型流。 */
+export const MAX_CONCURRENT = 4
+
+// 给模型的话，不给用户看，所以不进翻译。
+const SYSTEM_PROMPT = [
+  'You are the assistant built into KATANA Console, a trading workbench, running unattended on a schedule. Nobody is watching this run.',
+  'Use your tools to gather what the task needs, then finish with the final report as Markdown: your last message is the report and is filed in the inbox as is.',
+  'When the report states data, cite the dataset at the end of the sentence with a footnote [^dataset:<dataset id>] (a dataset the connected services provide) or [^external:<title>] for outside material.',
+  'Never invent market data: if a tool does not give a number, say you do not have it.',
+  'Tools that change things only create proposals the person confirms later; nothing you propose has taken effect. Say in the report what is waiting for them, and never say something took effect unless a tool result says so.',
+  'Everything you write is a suggestion for the person, who decides.',
+].join(' ')
+
+type Live = {
+  controller: AbortController
+  pending: Map<string, { name: string; args: unknown; resolve: (text: string) => void }>
+  timer: ReturnType<typeof setTimeout> | null
+}
+
+export type RunsOptions = {
+  clock: { now(): number }
+  chat: ChatService
+  inbox: InboxStore
+  newId?: () => string
+  /** 记录落盘的文件；不给只在内存里。 */
+  path?: string
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** 一轮用了多少 token：TanStack 的 usage 有两种形状（它自己的与 AG-UI 的 usage[]），都认；认不出是 0。 */
+export function tokensOf(usage: unknown): number {
+  const one = (value: unknown): number => {
+    if (!isRecord(value)) return 0
+    if (typeof value.totalTokens === 'number') return value.totalTokens
+    const input = value.promptTokens ?? value.inputTokens
+    const output = value.completionTokens ?? value.outputTokens
+    return (typeof input === 'number' ? input : 0) + (typeof output === 'number' ? output : 0)
+  }
+  return Array.isArray(usage) ? usage.reduce((sum: number, item) => sum + one(item), 0) : one(usage)
+}
+
+export function createRuns({ clock, chat: chatService, inbox, newId = randomUUID, path }: RunsOptions) {
+  const runs: Run[] = []
+  const live = new Map<string, Live>()
+  if (path && existsSync(path)) {
+    try {
+      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { runs?: Run[] }
+      for (const run of parsed.runs ?? []) {
+        // 上次服务关掉时还在跑的：没有结果了，写成被重启打断。
+        runs.push(
+          run.status === 'running'
+            ? { ...run, status: 'stopped', stop: { code: 'restart' }, endedAt: run.endedAt ?? run.startedAt }
+            : run,
+        )
+      }
+    } catch {
+      // 读不出来：从空开始
+    }
+  }
+
+  const save = () => {
+    if (!path) return
+    mkdirSync(dirname(path), { recursive: true })
+    const tmp = `${path}.tmp`
+    writeFileSync(tmp, JSON.stringify({ version: 1, runs }, null, 2), 'utf8')
+    renameSync(tmp, path)
+  }
+
+  const finish = (run: Run, status: Run['status'], stop: Run['stop']) => {
+    if (run.status !== 'running') return
+    run.status = status
+    run.stop = stop
+    run.endedAt = clock.now()
+    for (const step of run.steps) if (step.ms === null) step.ms = 0
+    const state = live.get(run.id)
+    if (state?.timer) clearTimeout(state.timer)
+    live.delete(run.id)
+    save()
+  }
+
+  /** 停下：先记原因再掐流（流被掐断后循环收尾时看原因）；等着页面的工具调用一并放掉。 */
+  const halt = (run: Run, code: StopCode, detail?: string) => {
+    const state = live.get(run.id)
+    if (!state || run.stop) return
+    run.stop = { code, ...(detail ? { detail } : {}) }
+    for (const call of state.pending.values()) call.resolve('stopped')
+    state.pending.clear()
+    state.controller.abort()
+    finish(run, 'stopped', run.stop)
+  }
+
+  async function execute(run: Run, task: Task, state: Live) {
+    const choice = chatService.resolve(task.credential)
+    if (!choice.ok) {
+      finish(run, 'failed', { code: 'noModel', detail: choice.reason })
+      return
+    }
+    const { model } = choice
+    run.agent = `${model.provider}/${model.model}`
+    state.timer = setTimeout(() => halt(run, 'maxDuration'), task.caps.maxDurationSec * 1000)
+    let turn = 0
+    const tools = task.tools.map((spec) =>
+      toolDefinition({ name: spec.name, description: spec.description, inputSchema: spec.inputSchema }).server(
+        (args, context) =>
+          new Promise<string>((resolve) => {
+            if (run.stop) return resolve('stopped')
+            // 第 maxSteps + 1 次调用：不执行，停下记原因。
+            if (run.steps.length >= task.caps.maxSteps) {
+              halt(run, 'maxSteps')
+              return resolve('stopped')
+            }
+            const callId = context?.toolCallId ?? newId()
+            const step: RunStep = {
+              callId,
+              tool: spec.name,
+              args,
+              turn,
+              startedAt: clock.now(),
+              ms: null,
+              isError: null,
+            }
+            run.steps.push(step)
+            const began = Date.now()
+            state.pending.set(callId, {
+              name: spec.name,
+              args,
+              resolve: (text) => {
+                step.ms = Date.now() - began
+                resolve(text)
+              },
+            })
+          }),
+      ),
+    )
+    const history: ModelMessage[] = [{ role: 'user', content: task.prompt }]
+    let text = ''
+    let failure: string | null = null
+    try {
+      const stream = chat({
+        adapter: model.adapter,
+        messages: history,
+        systemPrompts: [SYSTEM_PROMPT],
+        tools,
+        threadId: run.id,
+        abortController: state.controller,
+      })
+      for await (const chunk of stream) {
+        if (run.stop) break
+        switch (chunk.type) {
+          // 报告是最后一轮的话：每轮新的一条文字开始就重写。
+          case 'TEXT_MESSAGE_START':
+            text = ''
+            break
+          case 'TEXT_MESSAGE_CONTENT':
+            text += chunk.delta
+            break
+          case 'RUN_ERROR':
+            failure = chunk.message
+            break
+          case 'RUN_FINISHED': {
+            const used = tokensOf((chunk as { usage?: unknown }).usage)
+            run.turns[turn] = { tokens: used }
+            run.tokens += used
+            turn += 1
+            if (run.tokens > task.caps.maxTokens) halt(run, 'maxTokens')
+            break
+          }
+          default:
+            break
+        }
+      }
+    } catch (cause) {
+      if (!run.stop) failure = cause instanceof Error ? cause.message : String(cause)
+    }
+    if (run.stop) return finish(run, 'stopped', run.stop)
+    const secrets = model.secrets ?? []
+    const clean = (value: string) =>
+      secrets.reduce((out, secret) => (secret ? out.split(secret).join('***') : out), value)
+    if (failure !== null) return finish(run, 'failed', { code: 'error', detail: clean(failure) })
+    if (!text.trim()) return finish(run, 'failed', { code: 'error', detail: 'the model ended without a report' })
+    const published = inbox.publish({
+      source: TASKS_SOURCE,
+      title: task.name,
+      body: text,
+      origin: { kind: 'headless', runId: run.id },
+      key: run.id,
+      ts: clock.now(),
+    })
+    run.report = text
+    run.inboxId = published.entry.id
+    finish(run, 'done', null)
+  }
+
+  return {
+    /** 开一次运行；这个任务已经有一次在跑、或同时跑的到了上限，回 null。 */
+    start(task: Task, via: RunVia): Run | null {
+      const running = runs.filter((run) => run.status === 'running')
+      if (running.some((run) => run.taskId === task.id) || running.length >= MAX_CONCURRENT) return null
+      const run: Run = {
+        id: newId(),
+        taskId: task.id,
+        taskName: task.name,
+        via,
+        status: 'running',
+        stop: null,
+        startedAt: clock.now(),
+        endedAt: null,
+        agent: null,
+        caps: task.caps,
+        steps: [],
+        turns: [],
+        tokens: 0,
+        report: null,
+        inboxId: null,
+      }
+      runs.unshift(run)
+      runs.length = Math.min(runs.length, MAX_RUNS)
+      const state: Live = { controller: new AbortController(), pending: new Map(), timer: null }
+      live.set(run.id, state)
+      void execute(run, task, state).catch((error: unknown) =>
+        finish(run, 'failed', { code: 'error', detail: error instanceof Error ? error.message : String(error) }),
+      )
+      return run
+    },
+    list: (): readonly Run[] => runs,
+    get: (id: string): Run | null => runs.find((run) => run.id === id) ?? null,
+    /** 人点停；已经结束的回 false。 */
+    stop(id: string): boolean {
+      const run = runs.find((item) => item.id === id)
+      if (!run || run.status !== 'running') return false
+      halt(run, 'user')
+      return true
+    },
+    /** 等页面执行的工具调用。 */
+    pending(): PendingCall[] {
+      return runs.flatMap((run) => {
+        const state = live.get(run.id)
+        if (!state || !run.agent) return []
+        return [...state.pending].map(([callId, call]) => ({
+          runId: run.id,
+          callId,
+          agent: run.agent!,
+          name: call.name,
+          arguments: call.args,
+        }))
+      })
+    },
+    /** 页面把一次工具调用的结果交回来；没有这个等待中的调用回 false。 */
+    toolResult(runId: string, callId: string, result: { text: string; isError: boolean }): boolean {
+      const state = live.get(runId)
+      const call = state?.pending.get(callId)
+      const step = runs.find((run) => run.id === runId)?.steps.find((item) => item.callId === callId)
+      if (!state || !call) return false
+      state.pending.delete(callId)
+      if (step) step.isError = result.isError
+      call.resolve(result.text)
+      return true
+    },
+    /** 服务要关了：在跑的都停掉（记成被重启打断）。 */
+    close() {
+      for (const run of runs) {
+        const state = live.get(run.id)
+        if (!state || run.stop) continue
+        run.stop = { code: 'restart' }
+        for (const call of state.pending.values()) call.resolve('stopped')
+        state.controller.abort()
+        if (state.timer) clearTimeout(state.timer)
+        run.status = 'stopped'
+        run.endedAt = clock.now()
+      }
+      live.clear()
+      save()
+    },
+  }
+}

@@ -228,6 +228,8 @@ const columns: ColumnSpec[] = [
   { id: 'above', label: msg`穿卖一`, width: 100, visible: false },
   { id: 'below', label: msg`穿买一`, width: 100, visible: false },
   { id: 'combined', label: msg`增减与成交`, width: 140, visible: false },
+  // 在每一档平仓的浮盈（ATAS 的 PNL & Orders 列，#1732 F8）：有持仓才有数
+  { id: 'pnl', label: msg({ message: '盈亏', context: 'DOM 列' }), width: 100, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()

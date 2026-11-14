@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Trading hotkeys on the chart, and your position on the order book.** With the chart focused during replay trading, Q closes the position and R reverses it (with the same confirmation as the buttons, or straight away with one-tap trading), E cancels all orders, Z cancels limit orders and X cancels stop orders; the keys can be changed under Settings › Shortcuts › Trading, and outside replay trading the letters still open symbol search. The order book outlines the average entry price level and labels it Long 3 or Short 3, and a new P&L column (off by default) shows the P&L of closing at each price level."
+time: 2026-11-10T13:04:00Z

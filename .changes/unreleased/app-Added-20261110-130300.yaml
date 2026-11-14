@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Cancel buy or sell orders separately, and move the stop to breakeven.** Right-click an order line or the position line on the chart for Cancel all buy orders, Cancel all sell orders and Cancel all orders for that symbol. The position line menu and the Positions table row menu also have Breakeven, which sets the stop loss at the average entry price, rounded to the tick on the side that does not lose."
+time: 2026-11-10T13:03:00Z

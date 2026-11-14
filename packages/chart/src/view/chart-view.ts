@@ -193,7 +193,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const timeFader = new Fader<{ time: number; label: string }>()
   const secondaryFader = new Fader<number>()
   const marks = new TimeMarks()
-  const footprints = new FootprintCache()
+  const footprints = new FootprintCache(() => invalidate())
   const crosshairListeners = new Set<(event: CrosshairEvent) => void>()
   const rangeListeners = new Set<(event: VisibleRangeEvent) => void>()
   const priceRangeListeners = new Set<(range: PriceRange) => void>()
@@ -1063,6 +1063,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       paneButtons.dispose()
       window.clearInterval(ticker)
       if (frameRequest) cancelAnimationFrame(frameRequest)
+      footprints.dispose()
       surface.dispose()
     },
   }

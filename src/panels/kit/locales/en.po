@@ -395,6 +395,10 @@ msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "When a price alert fires"
 
+#: src/panels/kit/market-status.ts
+msgid "休市"
+msgstr "Market closed"
+
 #: src/panels/kit/SettingsContent.tsx
 msgctxt "side"
 msgid "位置"
@@ -436,6 +440,11 @@ msgstr "Save to current template"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "保存更改"
 msgstr "Save changes"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "保证金"
+msgstr "Margin"
 
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
@@ -580,6 +589,10 @@ msgstr "Loading"
 msgid "十字线"
 msgstr "Crosshair"
 
+#: src/panels/kit/market-status.ts
+msgid "午休"
+msgstr "Lunch break"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "卖"
 msgstr "Sell"
@@ -673,6 +686,11 @@ msgstr "Parallel calls in the same message share one start time; the protocol gi
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "Charts in the same link group change together (the \"Interval\" sync switch in the workspace)"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "名义价值"
+msgstr "Notional"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -1058,9 +1076,24 @@ msgstr "Hidden"
 msgid "币"
 msgstr "Coin"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "币"
+msgstr "Coin"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
 msgstr "Market"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（7×24 交易）"
+msgstr "Market status: {0} (trades 24/7)"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/kit/market-status.ts
+msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
+msgstr "Market status: {0} (from the exchange's sessions and holidays)"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "常驻"
@@ -1074,6 +1107,23 @@ msgstr "Apply \"{name}\""
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
 msgstr "Background color"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {minutes} 分钟"
+msgstr "Delayed {minutes} min"
+
+#: src/panels/kit/market-status.ts
+msgid "延迟 {seconds} 秒"
+msgstr "Delayed {seconds} s"
+
+#: src/panels/kit/market-status.ts
+msgid "开盘"
+msgstr "Market open"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "张"
+msgstr "Contracts"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
@@ -1544,6 +1594,10 @@ msgctxt "tooltip"
 msgid "留空用主题色"
 msgstr "Leave empty to use the theme color"
 
+#: src/panels/kit/market-status.ts
+msgid "盘后"
+msgstr "Post-market"
+
 #: src/panels/kit/targets.ts
 msgid "目标不能是负数（这一版只做多头目标）"
 msgstr "Targets can't be negative (long only in this version)"
@@ -1987,6 +2041,10 @@ msgstr "Hide"
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"
 msgstr "Alternate row background"
+
+#: src/panels/kit/market-status.ts
+msgid "集合竞价"
+msgstr "Auction"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"

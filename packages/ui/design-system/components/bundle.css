@@ -2734,6 +2734,10 @@
   background-color: var(--alpha-white-4);
 }
 
+.data-\[status\=warning\]\:border-\(--signal-amber\)[data-status="warning"] {
+  border-color: var(--signal-amber);
+}
+
 .data-\[tone\=down\]\:text-\(--pnl-down\)[data-tone="down"] {
   color: var(--pnl-down);
 }
@@ -4179,6 +4183,7 @@
   min-width: 0;
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
   align-self: stretch;
@@ -4191,6 +4196,7 @@
 }
 
 .k-grid-cell.is-end {
+  text-align: right;
   justify-content: flex-end;
 }
 
@@ -4252,6 +4258,36 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   flex: none;
+}
+
+.k-grid.is-auto .k-grid-row {
+  align-items: stretch;
+}
+
+.k-grid.is-auto .k-grid-cell {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding-block: 4px;
+  line-height: 1.4;
+  overflow: visible;
+}
+
+.k-grid.is-ruled .k-grid-cell {
+  border-bottom: 1px solid var(--line-100);
+}
+
+.k-grid-subrow {
+  color: var(--ink-100);
+  position: absolute;
+  inset-inline: 0;
+}
+
+.k-grid.is-ruled .k-grid-subrow {
+  border-bottom: 1px solid var(--line-100);
+}
+
+.k-grid-subcell {
+  min-width: 0;
 }
 
 .k-empty {

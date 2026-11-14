@@ -244,6 +244,10 @@ msgstr "Stacking and pulling"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/dom/use-dom-position.ts
+msgid "多 {amount}"
+msgstr "Long {amount}"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "大数写成 K / M / B"
@@ -436,6 +440,11 @@ msgctxt "tooltip"
 msgid "留空用主题的次要文字色"
 msgstr "Leave empty to use the theme's secondary text color"
 
+#: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
+msgid "盈亏"
+msgstr "P&L"
+
 #: src/panels/dom/DomTradeBar.tsx
 msgid "盘口交易"
 msgstr "DOM trading"
@@ -464,6 +473,10 @@ msgstr "seconds"
 #: src/panels/dom/DomTradeBar.tsx
 msgid "空"
 msgstr "Short"
+
+#: src/panels/dom/use-dom-position.ts
+msgid "空 {amount}"
+msgstr "Short {amount}"
 
 #: src/panels/dom/spec.tsx
 msgid "穿买一"

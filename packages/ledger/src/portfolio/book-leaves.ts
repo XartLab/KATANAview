@@ -16,7 +16,7 @@ import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money.
 /** 模拟账户的标：模拟盘（PAPER）与回放账户（SIM）。手工、导入、实盘账户没有。不可皮肤化（portfolio.md §3）。 */
 export type SimTag = 'PAPER' | 'SIM' | 'LIVE'
 /** 账户牌（#1459）：模拟 PAPER、回放 SIM、实盘 LIVE；手工与导入的账户不带牌。 */
-const SIM_TAGS: Partial<Record<AccountSource, SimTag>> = { sim: 'PAPER', replay: 'SIM', live: 'LIVE' }
+const SIM_TAGS: Partial<Record<AccountSource, SimTag>> = { sim: 'PAPER', paper: 'PAPER', replay: 'SIM', live: 'LIVE' }
 
 /** 账户短码：按建立的先后 A、B、C…Z、AA、AB…（不用颜色，颜色留给联动组）。 */
 export function accountCode(index: number): string {

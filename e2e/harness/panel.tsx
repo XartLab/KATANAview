@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { activateLocale, i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
-import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
+import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connections/agent-permissions'
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
@@ -114,6 +114,8 @@ import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../sr
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { AlertToasts } from '../../src/shell/AlertToasts'
+import { PendingQueue } from '../../src/shell/PendingQueue'
+import { TrialBar } from '../../src/shell/TrialBar'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
 import { clampDockWidth, nextSettingsTarget, sameConfig, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
@@ -185,6 +187,7 @@ const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
 const showSettings = params.get('settingsDock') === 'on'
 const showToasts = params.get('toasts') === 'on'
+const showAgentUi = params.get('agentUi') === 'on'
 // 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
 // 运行中用 panelHarness.setDisplayZone。
 const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
@@ -1099,6 +1102,12 @@ createRoot(document.getElementById('root')!).render(
       <FlowContext value={createFlowClient(() => flowPort)}>
         <PanelHostContext value={host}>
           {showToasts && <AlertToasts controller={agentController} />}
+          {showAgentUi && (
+            <>
+              <TrialBar controller={agentController} />
+              <PendingQueue controller={agentController} />
+            </>
+          )}
           <ReplayResultDialog
             execution={execution}
             ledger={ledger}
@@ -1195,6 +1204,12 @@ export type PanelHarness = {
   askedAgent: (string | null)[]
   /** 对话里点「放到工作区」请求开的面板（应用里由控制器的 placePanel 做，测试台只记下）。 */
   placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[]
+  /** Agent 工作区（测试台里 Agent 改的那一个）里现在有的面板种类。 */
+  agentWorkspace(): string[]
+  /** 登记一个自带助手（builtin:<名字>）并设它的权限档（界面上在连接 › Agent 权限）。 */
+  agentGrant(agent: string, levels: Partial<Record<Resource, Level>>): void
+  /** Agent 的待确认队列（Agent 的写进「先问」档就排在这里，人接受才执行）：谁提的、哪个操作、现在的状态。 */
+  agentProposals(): { agent: string; op: string; state: string }[]
   /** 执行客户端（人的入口，命令都发给服务）：开回放账户、接受待确认订单、开关交易锁、下单，都返回 Promise。Agent 走 window.katana.execution。 */
   execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
@@ -1323,6 +1338,17 @@ const harness: PanelHarness = {
   screens: () => store.state.prefs.screens,
   watchlists: () => store.state.prefs.watchlists,
   toastPrefs: (patch) => agentController.setAlertPrefs(patch),
+  agentWorkspace: () =>
+    agentController.store.state.workspace.workspaces.flatMap((item) =>
+      item.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.kind)),
+    ),
+  agentProposals: () =>
+    agentController.proposals.store.state.items.map(({ agent, op, state }) => ({ agent, op, state })),
+  agentGrant(agent, levels) {
+    const key = `builtin:${agent}`
+    agentController.registerAgent({ kind: 'builtin', name: agent })
+    agentController.setAgentGrant(key, { levels })
+  },
   fireAlert(symbol, price) {
     const before = new Set(agentController.store.state.prefs.alerts.alerts.map((item) => item.id))
     agentController.alertAction({ type: 'create', symbol, condition: 'above', price })

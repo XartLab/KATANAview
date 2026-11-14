@@ -185,7 +185,7 @@ describe('落点区几何', () => {
   })
 
   it('摊进挤得放不下的矩形时像画布一样夹在最小宽度之间，预览才和落位一致', () => {
-    const tree = createMarketHomeTree(['chart', 'watch', 'tabs'])
+    const tree = createMarketHomeTree(['chart', 'watch', 'details', 'tabs'])
     // 行：500 - 8 = 492，0.62 会让右列只剩 187，低于最小宽 240，夹成 252 | 240
     const rects = splitRects(tree, { x: 0, y: 0, width: 500, height: 800 }, 8)
     expect(rects.get('chart')?.width).toBe(252)
@@ -193,11 +193,13 @@ describe('落点区几何', () => {
   })
 
   it('分格树摊进像素矩形：孩子之间隔 8px 的缝，余下的按比例分', () => {
-    const tree = createMarketHomeTree(['chart', 'watch', 'tabs'])
+    const tree = createMarketHomeTree(['chart', 'watch', 'details', 'tabs'])
     const rects = splitRects(tree, { x: 10, y: 20, width: 1008, height: 508 }, 8)
-    // 行：1000 × 0.62 = 620 给图表，缝 8，右列 380；右列上下：500 × 0.32 = 160，缝 8，340
+    // 行：1000 × 0.62 = 620 给图表，缝 8，右列 380；右列：自选 500 × 0.26 = 130 低于最小高 160，夹成 160，缝 8，余 340；
+    // 详情与下方页签再分剩下的 332（340 − 缝 8）：0.514 × 332 = 170.648，余 161.352
     expect(rects.get('chart')).toEqual({ x: 10, y: 20, width: 620, height: 508 })
     expect(rects.get('watch')).toEqual({ x: 638, y: 20, width: 380, height: 160 })
-    expect(rects.get('tabs')).toEqual({ x: 638, y: 188, width: 380, height: 340 })
+    expect(rects.get('details')).toEqual({ x: 638, y: 188, width: 380, height: 170.648 })
+    expect(rects.get('tabs')).toEqual({ x: 638, y: 366.648, width: 380, height: 161.352 })
   })
 })
