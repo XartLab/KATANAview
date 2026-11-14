@@ -2265,7 +2265,7 @@ for (const theme of THEMES) {
       await expect(edge).toHaveCSS('background-color', await token(page, '--signal-orange'))
       const middle = popover.locator('.k-cal-cell[data-selected]:not([data-selection-start]):not([data-selection-end])')
       await expect(middle.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      expect(await middle.count()).toBe(4)
+      await expect(middle).toHaveCount(4)
       // 点「本月」：区间换成 11-01 到今天，浮层收起。
       await popover.getByRole('button', { name: '本月' }).click()
       await expect(out).toHaveText('2026-11-01 ~ 2026-11-14')
@@ -2452,6 +2452,70 @@ for (const theme of THEMES) {
       await expect(area.locator('[data-gallery-timeline]')).toHaveText('e2')
       await expect(area.locator('.k-tl-empty')).toHaveText('还没有事件')
       await expect(area.getByRole('region', { name: '空事件流' })).toHaveCount(0)
+    })
+
+    test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
+      page,
+    }) => {
+      await open(page, theme, 'shortcut-recorder')
+      const area = section(page, 'shortcut-recorder')
+      const field = area.getByRole('button', { name: '全部平仓快捷键' })
+      const row = area.locator('.k-rec').first()
+      const blocks = field.locator('.k-kbd')
+      const out = area.locator('[data-gallery-recorder]')
+      await expect(blocks).toHaveText(['Ctrl', 'Shift', 'F'])
+      await expect(field).toHaveAccessibleDescription('Ctrl+Shift+F')
+      // 进录键态：边框换成强调色，框里写提示。
+      await field.click()
+      await expect(row).toHaveAttribute('data-state', 'recording')
+      await expect(field).toContainText('按下新的快捷键')
+      await expect(field.locator('.k-kbd')).toHaveCount(0)
+      await expect(field).toHaveCSS('border-top-color', await token(page, '--signal-orange'))
+      // 按着 Alt：框里实时出现 Alt 方块，松开又回到提示。
+      await page.keyboard.down('Alt')
+      await expect(blocks).toHaveText(['Alt'])
+      await page.keyboard.up('Alt')
+      await expect(blocks).toHaveCount(0)
+      // 冲突：Ctrl+Shift+K 已被「全部撤单」占用，不写入，留在录键态，边框红。
+      await page.keyboard.press('Control+Shift+K')
+      await expect(row).toHaveAttribute('data-state', 'conflict')
+      await expect(area.getByText('已被「全部撤单」使用')).toBeVisible()
+      await expect(field).toHaveCSS('border-top-color', await token(page, '--signal-red'))
+      await expect(out).toHaveText('Ctrl+Shift+F')
+      // 换一个没人占的：写入，退出录键态，方块变成新的。
+      await page.keyboard.press('Control+Shift+Y')
+      await expect(out).toHaveText('Ctrl+Shift+Y')
+      await expect(row).toHaveAttribute('data-state', 'idle')
+      await expect(blocks).toHaveText(['Ctrl', 'Shift', 'Y'])
+      await expect(area.getByText('已被「全部撤单」使用')).toHaveCount(0)
+      // Esc 放弃：值不变。
+      await field.click()
+      await page.keyboard.press('Escape')
+      await expect(out).toHaveText('Ctrl+Shift+Y')
+      await expect(row).toHaveAttribute('data-state', 'idle')
+      // 清除钮与 Backspace。
+      await area.getByRole('button', { name: '清除快捷键' }).first().click()
+      await expect(out).toHaveText('未设置')
+      await field.click()
+      await page.keyboard.press('Alt+B')
+      await expect(row).toHaveAttribute('data-state', 'conflict')
+      await page.keyboard.press('Alt+J')
+      await expect(out).toHaveText('Alt+J')
+      await field.click()
+      await page.keyboard.press('Backspace')
+      await expect(out).toHaveText('未设置')
+      // 要求修饰键：单个 B 提示、不写入；Alt+B 写入（这一行没有占用表）。
+      const strict = area.getByRole('button', { name: '切换品种快捷键' })
+      await strict.click()
+      await page.keyboard.press('B')
+      await expect(area.getByText('要带 Ctrl、Alt、Shift 或 Meta')).toBeVisible()
+      await expect(area.locator('[data-gallery-recorder-mod]')).toHaveText('未设置')
+      await page.keyboard.press('Alt+B')
+      await expect(area.locator('[data-gallery-recorder-mod]')).toHaveText('Alt+B')
+      // Tab 走开退出录键态。
+      await strict.click()
+      await page.keyboard.press('Tab')
+      await expect(area.locator('.k-rec').nth(1)).toHaveAttribute('data-state', 'idle')
     })
 
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
