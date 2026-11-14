@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: MIT */
+/* PanelFrame 的皮肤（#1901）：规则从应用 styles/shell.css 的 .kc-panel*、.kc-pane-* 搬来，换成 .k-panel*。
+   全部包在 :where() 里（优先级 0）：应用给它挂了旧类名（.kc-panel 等），应用自己的规则要能压过这里（应用的标题栏 40 高是照 OpenMarket 的图表工具条量的）；
+   单独用时这里就是全部样子，标题栏 32 高照组件卡 PanelFrame。普通面板只有 1px 高光与阴影，不斜切；四角括号只给焦点面板。 */
+:where(.k-panel) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: var(--hairline);
+  border-radius: var(--radius-panel);
+  background: var(--bg-300);
+  box-shadow: var(--plate);
+}
+:where(.k-panel[data-collapsed]) {
+  height: auto;
+}
+:where(.k-panel-header) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 32px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--inset-x);
+  border-bottom: 1px solid var(--alpha-white-5);
+  background: var(--bg-300);
+  cursor: default;
+}
+:where(.k-panel[data-collapsed] .k-panel-header) {
+  border-bottom: 0;
+}
+:where(.k-panel-header > h2) {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 4px;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  line-height: 1.3;
+}
+:where(.k-panel-header.has-toolbar > h2) {
+  flex: 0 1 120px;
+}
+:where(.k-panel.is-focused .k-panel-header > h2) {
+  color: var(--ink-100);
+}
+:where(.k-panel-object) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 11px/16px var(--font-mono);
+}
+:where(.k-panel-link) {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+:where(.k-panel-actions) {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+:where(.k-panel-collapse) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+:where(.k-panel-collapse:hover) {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+:where(.k-panel-collapse svg) {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-snappy, 333ms) var(--ease-snappy);
+}
+:where(.k-panel[data-collapsed] .k-panel-collapse svg) {
+  transform: rotate(-90deg);
+}
+:where(.k-panel-body) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+:where(.k-panel-body[hidden]) {
+  display: none;
+}
+:where(.k-panel-brackets) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+:where(.k-panel-brackets i) {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--signal-orange);
+  border-style: solid;
+}
+:where(.k-panel-brackets i:nth-child(1)) {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+:where(.k-panel-brackets i:nth-child(2)) {
+  top: -1px;
+  right: -1px;
+  border-width: 1px 1px 0 0;
+}
+:where(.k-panel-brackets i:nth-child(3)) {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+}
+:where(.k-panel-brackets i:nth-child(4)) {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 1px 1px;
+}
