@@ -3644,7 +3644,8 @@ for (const theme of THEMES) {
       const bars = root.locator('[data-slot="series-bar"]')
       const range = (name: string) =>
         root.getByRole('group', { name: '区间' }).getByRole('button', { name, exact: true })
-      const tab = (name: string) => root.getByRole('tab', { name })
+      const tab = (name: string) =>
+        root.locator('[data-slot="series-panel"]').getByRole('button', { name, exact: true })
       const fillIs = async (variable: string) =>
         expect.poll(() => colorAt(page, bars.first(), 'fill')).toEqual(await rgba(page, await token(page, variable)))
       // 默认展开第一张：净盈亏是线，一个末点，限额线在，休市月画竖带。
@@ -3661,47 +3662,55 @@ for (const theme of THEMES) {
         .poll(() => colorAt(page, limit, 'stroke'))
         .toEqual(await rgba(page, await token(page, '--signal-red')))
       await expect(limit).not.toHaveCSS('stroke-dasharray', 'none')
-      // 版式（Precision Instrument UI）：净盈亏线是中性墨色 2px，不是序列色；瓦片没有边框底色，选中的是顶部 2px 强调色线；
-      // 对账行没有凹槽底，下面一条发丝线；页签与区间选中是实色填充，字是宽体。
+      // 版式照工作台（Graphite）：净盈亏线是中性墨色 2px；顶行是工具条（标题 + 区间文字 + 区间分段 + 图标按钮）；
+      // 瓦片平铺没有边框底色，选中的只有顶上一条中性细线；界面字不是宽体；对账是一行普通文字。
       const ink = async (variable: string) => rgba(page, await token(page, variable))
-      const orange = await ink('--signal-orange')
       await expect
         .poll(() => colorAt(page, root.locator('[data-slot="series-line"]'), 'stroke'))
         .toEqual(await ink('--ink-100'))
+      const head = root.locator('[data-slot="series-head"] [role="toolbar"]')
+      await expect(head).toBeVisible()
+      await expect(head.locator('[data-slot="series-title"]')).toHaveText('示例盈亏序列')
+      await expect(head.locator('[data-slot="series-span"]')).toHaveText('2025-01 – 2026-12')
+      await expect(head.locator('[data-slot="tool-button"]')).toHaveCount(2)
       await expect(tile('net')).toHaveCSS('border-top-width', '2px')
-      await expect.poll(() => colorAt(page, tile('net'), 'border-top-color')).toEqual(orange)
+      await expect.poll(() => colorAt(page, tile('net'), 'border-top-color')).toEqual(await ink('--ink-100'))
       await expect(tile('realized')).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
-      await expect(tile('realized')).toHaveCSS('border-left-width', '1px')
+      await expect(tile('net')).toHaveCSS('border-left-width', '0px')
       await expect(tile('net')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('border-bottom-width', '1px')
+      await expect(tile('net').locator('.k-spark-tile-value')).not.toHaveCSS('font-family', /Michroma|DM Mono/)
       await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('box-shadow', 'none')
-      await expect.poll(() => colorAt(page, range('全部'), 'background-color')).toEqual(orange)
-      await expect(range('3M')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(range('3M')).toHaveCSS('font-family', /Michroma/)
-      await expect(tab('净盈亏')).toHaveCSS('font-family', /Michroma/)
-      await expect(root.locator('[data-slot="series-title"]')).toHaveCSS('text-transform', 'uppercase')
+      await expect(range('3M')).toHaveAttribute('aria-pressed', 'false')
+      await expect(range('全部')).toHaveAttribute('aria-pressed', 'true')
+      // 迷你线中性灰，不是序列色；刷选窗口是强调色细边。
+      await expect
+        .poll(() => colorAt(page, tile('net').locator('.k-spark-tile-line'), 'stroke'))
+        .toEqual(await ink('--ink-300'))
       await expect
         .poll(() => colorAt(page, root.locator('.k-brush-strip-line'), 'stroke'))
         .toEqual(await ink('--ink-300'))
-      await expect.poll(() => colorAt(page, root.locator('.k-brush-window'), 'border-top-color')).toEqual(orange)
+      await expect
+        .poll(() => colorAt(page, root.locator('.k-brush-window'), 'border-top-color'))
+        .toEqual(await ink('--signal-orange'))
       // 对账：整个窗口对得上，亮绿灯，差额 0。
       await expect(root.locator('[data-slot="series-reconcile"]')).toHaveAttribute('data-state', 'ok')
       await expect(root.locator('[data-slot="series-reconcile-diff"]')).toContainText('0')
-      // 已实现是柱（休市月没有柱：23 根），用 series-1；线没了。
+      // 已实现是柱（休市月没有柱：23 根），中性灰 ink-200；线没了。
       await tab('已实现').click()
       await expect(tile('realized')).toHaveAttribute('aria-expanded', 'true')
       await expect(bars).toHaveCount(23)
       await expect(root.locator('[data-slot="series-line"]')).toHaveCount(0)
-      await fillIs('--series-1')
-      // 费税是成本：柱是灰（--ink-100），不着序列色。
+      await fillIs('--ink-200')
+      // 费税是成本：柱更暗（--ink-300）。
       await tab('费税').click()
-      await fillIs('--ink-100')
+      await fillIs('--ink-300')
       await range('3M').click()
       await expect(bars).toHaveCount(3)
       await range('全部').click()
       // 表格视图：24 行；再点回图。
       await root.getByRole('button', { name: '表格视图' }).click()
+      await expect(root.getByRole('button', { name: '表格视图' })).toHaveAttribute('aria-pressed', 'true')
       await expect(root.locator('[data-slot="series-table"] tbody tr')).toHaveCount(24)
       await expect(root.locator('[data-slot="series-chart"]')).toHaveCount(0)
       await root.getByRole('button', { name: '表格视图' }).click()
@@ -3749,10 +3758,11 @@ for (const theme of THEMES) {
       await expect(panel).toHaveCount(0)
       // 页签：再点开，←→ 换指标，焦点跟着走。
       await root.locator('[data-slot="spark-tile"][data-key="net"]').click()
-      await root.getByRole('tab', { name: '净盈亏' }).focus()
+      const metricBtn = (name: string) => panel.getByRole('button', { name, exact: true })
+      await metricBtn('净盈亏').focus()
       await page.keyboard.press('ArrowRight')
-      await expect(root.getByRole('tab', { name: '已实现' })).toHaveAttribute('aria-selected', 'true')
-      await expect(root.getByRole('tab', { name: '已实现' })).toBeFocused()
+      await expect(metricBtn('已实现')).toHaveAttribute('aria-pressed', 'true')
+      await expect(metricBtn('已实现')).toBeFocused()
       await page.keyboard.press('End')
       await expect(panel).toHaveAttribute('data-metric', 'fee')
       // 刷选条：起点手柄 → 一格，窗口少一个月，区间按钮都不亮。

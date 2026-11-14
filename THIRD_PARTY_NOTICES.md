@@ -13,7 +13,6 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 | --- | --- | --- | --- |
 | Barlow Condensed (SemiBold, Bold) | `barlow-semibold-full.woff2`, `barlow-bold-full.woff2` | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | [`barlow-OFL.txt`](design/fonts/barlow-OFL.txt) |
 | DM Mono (Regular) | `dm-regular-full.woff2` | Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) | [`dm-OFL.txt`](design/fonts/dm-OFL.txt) |
-| Michroma (Regular, Latin subset) | `packages/ui/src/fonts/michroma-regular.woff` | Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font) | [`michroma-ofl.txt`](packages/ui/src/fonts/michroma-ofl.txt) |
 | Maple Mono NF CN (Medium, Latin subset) | `maple-medium-latin.woff2` | Copyright 2022 The Maple Mono Project Authors (https://github.com/subframe7536/maple-font) | [`maple-OFL.txt`](design/fonts/maple-OFL.txt) |
 
 字体文件已转换为 WOFF2 格式并制作子集。Maple Mono 子集含 1,427 个字形，且没有任何字形位于 Unicode 私用区，因此不包含 Nerd Fonts 补丁添加的图标字形及其单独许可证。
