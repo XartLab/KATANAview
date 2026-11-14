@@ -4,3 +4,7 @@
 export { ChangeText } from './change-text'
 export { PnlText } from './pnl-text'
 export * from './format'
+
+// 时间序列与盈亏的件（#1917）。功能参照 Arc（uiarc.dev，2026-11-14 读），只取功能，实现原创。
+export { BrushChart, BrushStrip, type BrushChartProps, type BrushLabels, type BrushStripProps } from './brush-chart'
+export type { BrushWindow } from './brush-model'

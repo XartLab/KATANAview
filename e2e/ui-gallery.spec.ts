@@ -2982,6 +2982,87 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape')
       await expect(readout).toHaveText('未选中')
     })
+
+    test('刷选条：窗口宽占概览条的一半，拖中间平移、拖右端缩放、键盘走手柄，主图跟着只画窗口里的点', async ({
+      page,
+    }) => {
+      await open(page, theme, 'brush-chart')
+      const root = section(page, 'brush-chart').locator('[data-slot="brush-chart"]')
+      const strip = root.locator('[data-slot="brush-strip"]')
+      const win = root.getByRole('slider', { name: '窗口位置' })
+      const startHandle = root.getByRole('slider', { name: '窗口起点' })
+      const endHandle = root.getByRole('slider', { name: '窗口终点' })
+      const points = async () =>
+        ((await root.locator('[data-slot="brush-line"]').getAttribute('d')) ?? '').split(/[ML]/).length - 1
+      const stripBox = (await strip.boundingBox())!
+      expect(stripBox.width).toBeGreaterThan(300)
+      const first = (await win.boundingBox())!
+      expect(first.width / stripBox.width).toBeCloseTo(0.5, 1)
+      expect(await points()).toBe(60)
+      await expect(root.locator('.k-brush-xaxis > span').first()).toHaveText('2026-03-02')
+      // 概览条上的窗口：线色是序列色（算出来的值，不是只看类名）。
+      expect(await colorAt(page, root.locator('[data-slot="brush-line"]'), 'stroke')).toEqual(
+        await rgba(page, await token(page, '--series-1')),
+      )
+      // 拖中间往左 25% 的概览条宽：120 点 * 0.25 = 30 点。
+      const grab = { x: first.x + first.width / 2, y: first.y + first.height / 2 }
+      await page.mouse.move(grab.x, grab.y)
+      await page.mouse.down()
+      await page.mouse.move(grab.x - stripBox.width * 0.25, grab.y, { steps: 6 })
+      await page.mouse.up()
+      await expect(win).toHaveAttribute('aria-valuenow', '30')
+      await expect(root.locator('.k-brush-xaxis > span').first()).toHaveText('2026-01-31')
+      expect(await points()).toBe(60)
+      // 拖右端往左 25%：终点从 89 变 59，窗口 [30, 60)，主图 30 个点。
+      const edge = (await endHandle.boundingBox())!
+      await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(edge.x + edge.width / 2 - stripBox.width * 0.25, edge.y + edge.height / 2, { steps: 6 })
+      await page.mouse.up()
+      await expect(endHandle).toHaveAttribute('aria-valuenow', '59')
+      await expect(startHandle).toHaveAttribute('aria-valuenow', '30')
+      expect(await points()).toBe(30)
+      // 键盘：起点手柄 → 一点，Shift+→ 三点。
+      await startHandle.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(startHandle).toHaveAttribute('aria-valuenow', '31')
+      await page.keyboard.press('Shift+ArrowRight')
+      await expect(startHandle).toHaveAttribute('aria-valuenow', '34')
+      expect(await points()).toBe(26)
+      // 点窗口外的地方：窗口移到那里居中（点在 90% 处 -> 点 107 左右，窗口长 26）。
+      await page.mouse.click(stripBox.x + stripBox.width * 0.9, stripBox.y + stripBox.height / 2)
+      const centered = Number(await startHandle.getAttribute('aria-valuenow')) + 13
+      expect(Math.abs(centered - 107)).toBeLessThanOrEqual(2)
+      expect(await points()).toBe(26)
+    })
+
+    test('刷选条：主图扫读，十字线跟着指针、圆点落在折线上，读数写时间与值；Esc 清掉', async ({ page }) => {
+      await open(page, theme, 'brush-chart')
+      const root = section(page, 'brush-chart').locator('[data-slot="brush-chart"]')
+      const main = root.locator('[data-slot="brush-main"]')
+      const readout = root.locator('[data-slot="brush-readout"]')
+      await expect(readout).toHaveText('')
+      const box = (await main.boundingBox())!
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
+      const cross = root.locator('[data-slot="brush-cross"]')
+      await expect(cross).toBeVisible()
+      const crossBox = (await cross.boundingBox())!
+      // 60 个点，中间附近的点 x = i/59 * 宽；十字线停在最近的点上，离指针不超过半格。
+      expect(Math.abs(crossBox.x - (box.x + box.width * 0.5))).toBeLessThanOrEqual(box.width / 59 / 2 + 1)
+      await expect(readout).toHaveText(/^2026-\d\d-\d\d {2}\d+$/)
+      // 圆点的纵向位置等于折线在那个点上的 y（图的竖向是 1 比 1 的像素）。
+      const d = (await root.locator('[data-slot="brush-line"]').getAttribute('d'))!
+      const index = Math.round(((crossBox.x - box.x) / box.width) * 59)
+      const y = Number(d.split(/[ML]/).filter(Boolean)[index]!.split(',')[1])
+      const dot = (await root.locator('.k-brush-dot').boundingBox())!
+      expect(Math.abs(dot.y + dot.height / 2 - box.y - y)).toBeLessThan(1.5)
+      await main.focus()
+      await page.keyboard.press('End')
+      await expect(readout).toHaveText(/^2026-04-30 {2}\d+$/)
+      await page.keyboard.press('Escape')
+      await expect(readout).toHaveText('')
+      await expect(cross).toHaveCount(0)
+    })
   })
 }
 
