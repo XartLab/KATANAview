@@ -86,32 +86,13 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.kc-ll-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.kc-ll-table th,
-.kc-ll-table td {
-  padding: 4px 8px 4px 0;
-  border-top: 1px solid var(--line-100);
-  text-align: left;
-  font-weight: 400;
-  vertical-align: middle;
-}
-.kc-ll-table thead th {
-  border-top: 0;
-  color: var(--ink-300);
-  font-size: var(--text-caption-size);
-}
-.kc-ll-table tbody th {
-  color: var(--ink-100);
+.kc-ll-grid .k-grid-cell[data-col='name'] {
   white-space: nowrap;
 }
-.kc-ll-table td.kc-ll-state.is-near {
+.kc-ll-state.is-near {
   color: var(--signal-amber);
 }
-.kc-ll-table td.kc-ll-state.is-breached {
+.kc-ll-state.is-breached {
   color: var(--signal-red);
 }
 .kc-ll-est {
@@ -123,15 +104,13 @@
   gap: 4px;
   white-space: nowrap;
 }
-.kc-ll-table td.kc-ll-ops {
-  display: table-cell;
-  text-align: right;
-}
-.kc-ll-pending .kc-ll-ops {
-  float: right;
-}
-.kc-ll-pending td {
-  padding: 4px 0 6px;
+.kc-ll-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: 4px 8px 6px;
   color: var(--ink-300);
 }
 .kc-ll-pending-text {

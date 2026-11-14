@@ -163,7 +163,7 @@ test('引擎没在运行：写「引擎没在运行」和怎么启动、给「�
 
 // ---- 实例（#1478） ----
 
-const row = (page: Page, id: string) => page.locator(`tr[data-instance="${id}"]`)
+const row = (page: Page, id: string) => page.locator(`[data-instance="${id}"]`)
 /** 这一行当下能点的按钮（名字是「动作 实例号」的前一半）。 */
 const enabledButtons = async (page: Page, id: string) => {
   const buttons = row(page, id).getByRole('button')
@@ -172,7 +172,7 @@ const enabledButtons = async (page: Page, id: string) => {
     if (await button.isEnabled()) names.push(((await button.getAttribute('aria-label')) ?? '').replace(` ${id}`, ''))
   return names
 }
-const stateOf = (page: Page, id: string) => row(page, id).locator('td').nth(3)
+const stateOf = (page: Page, id: string) => row(page, id).locator('[data-col="state"]')
 
 async function send(page: Page, id: string, action: string, reason?: string) {
   await row(page, id)
@@ -184,6 +184,37 @@ async function send(page: Page, id: string, action: string, reason?: string) {
   await dialog.getByRole('button', { name: action, exact: true }).click()
   await expect(dialog).toBeHidden()
 }
+
+test('实例：键盘在表里选一行，→ 展开参数表单、← 收起；点按钮展开的是同一条子行', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { fake, handoff } = await startAll()
+  fake.push(bridgeFrame())
+  await open(page, handoff)
+  const trend = row(page, 'trend-btc')
+  await expect(trend).toHaveAttribute('aria-expanded', 'false')
+  const form = page.getByRole('form', { name: 'trend-btc 的参数' })
+  await expect(form).toHaveCount(0)
+  await page.getByRole('treegrid', { name: '实例' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await expect(trend).toHaveAttribute('aria-expanded', 'true')
+  await expect(form).toBeVisible()
+  // 子行在这一行的下面，不盖住它
+  const [rowBox, formBox] = await Promise.all([trend.boundingBox(), form.boundingBox()])
+  expect(formBox!.y).toBeGreaterThanOrEqual(rowBox!.y + rowBox!.height - 1)
+  await expect(trend.getByRole('button', { name: '参数 trend-btc' })).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(trend).toHaveAttribute('aria-expanded', 'false')
+  await expect(form).toHaveCount(0)
+  // 点「额度」展开额度表单，再点同一个收起
+  await trend.getByRole('button', { name: '额度 trend-btc' }).click()
+  await expect(trend).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('form', { name: 'trend-btc 的额度' })).toBeVisible()
+  await trend.getByRole('button', { name: '额度 trend-btc' }).click()
+  await expect(trend).toHaveAttribute('aria-expanded', 'false')
+  expect(errors).toEqual([])
+})
 
 test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复（要确认）→ 只停开仓 → 停止；交易锁锁着时恢复是灰的', async ({
   page,

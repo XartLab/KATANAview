@@ -266,21 +266,21 @@ test.describe('回放交易面板与下单面板', () => {
 
     // 绩效页：净盈亏三列（全部 / 多头 / 空头），这一笔是多头
     await pane.getByRole('button', { name: '绩效', exact: true }).click()
-    const netRow = pane.locator('tr[data-metric="net"] td')
+    const netRow = pane.locator('[data-metric="net"] [data-type="number"]')
     expectCents(numberOf(await netRow.nth(0).innerText()), net)
     expectCents(numberOf(await netRow.nth(1).innerText()), net)
     expect(numberOf(await netRow.nth(2).innerText())).toBe(0)
     // 表格行照组件卡（PerformanceReport 的月度表、TradeStats）：数字等宽靠右、首列 ink-300 靠左、行间 hairline；
     // 涨跌色只给带正负的金额，胜率这类数字是 ink-100；表格里的数字不是 LCD
-    const look = await pane.locator('table.kc-rt-table').evaluate((table) => {
+    const look = await pane.getByRole('table', { name: '绩效', exact: true }).evaluate((table) => {
       const css = (el: Element) => getComputedStyle(el)
       const cell = (metric: string, column: number) =>
-        table.querySelector(`tr[data-metric="${metric}"] td:nth-of-type(${column})`)!
+        table.querySelectorAll(`[data-metric="${metric}"] [data-type="number"]`)[column - 1]
       return {
         numberFont: css(cell('net', 1)).fontFamily,
         numberAlign: css(cell('net', 1)).textAlign,
-        labelAlign: css(table.querySelector('tr[data-metric="net"] th')!).textAlign,
-        labelColor: css(table.querySelector('tr[data-metric="net"] th')!).color,
+        labelAlign: css(table.querySelector('[data-metric="net"] [role="rowheader"]')!).textAlign,
+        labelColor: css(table.querySelector('[data-metric="net"] [role="rowheader"]')!).color,
         rowBorder: css(cell('net', 1)).borderBottomWidth,
         plain: css(cell('profit-factor', 1)).color,
         signed: css(cell('net', 1)).color,
