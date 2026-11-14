@@ -90,6 +90,10 @@ describe('全市场行情输入', () => {
     await settle()
     const stale = input('2026-10-22')
     expect('missing' in stale && stale.missing).toContain('upstream down')
+    // 问往日：过期又重取失败时，原因是上游只有最近一个交易日的，不是「重取失败」。
+    const past = input('2026-10-21')
+    expect('missing' in past && past.missing).toContain('上游只有最近一个交易日的')
+    expect('missing' in past && past.missing).not.toContain('重取失败')
     // 恢复以后：等上一次失败的重取收尾，再问一次触发重取，成功后又给行情。
     fail = false
     await settle()

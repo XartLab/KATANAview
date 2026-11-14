@@ -68,12 +68,13 @@ export function createMarketInput(options: MarketInputOptions): (date: string) =
     const ttl = marketHours(at) ? LIVE_TTL : IDLE_TTL
     const expired = latest !== null && at - latest.at >= ttl
     if (!pending && (!latest || expired)) refresh()
+    // 问的不是缓存里那一天：不管缓存新旧，原因都是上游只有最近一个交易日的（重取失败不是这一问的原因，#1761 独立审）。
+    if (latest && latest.date !== date)
+      return { missing: new Error(`全市场行情是 ${latest.date} 的，上游只有最近一个交易日的，没有 ${date} 的`).message }
     // 过了缓存时长、上一次重取又失败：旧行情不再当成完整的拿去算总分，重取成功前一直照实说（#1761 独立审）。
     // 过期后第一次重取还在路上、还没失败过时，照旧先给旧的。
     if (expired && failure) return { missing: new Error(`全市场行情过期后重取失败：${failure}`).message }
-    if (latest?.date === date) return { market: latest.market }
-    if (latest)
-      return { missing: new Error(`全市场行情是 ${latest.date} 的，上游只有最近一个交易日的，没有 ${date} 的`).message }
+    if (latest) return { market: latest.market }
     return {
       missing: failure
         ? new Error(`全市场行情没取到：${failure}`).message
