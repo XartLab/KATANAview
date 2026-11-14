@@ -3124,7 +3124,7 @@ for (const theme of THEMES) {
         expect(medians[i]!, `第 ${i + 1} 层在第 ${i} 层右边`).toBeGreaterThan(medians[i - 1]! + 5)
       // 基准线与刻度「0%」的文字中心对齐（同一个 x）。
       const base = await rect(root.locator('.k-ridge-baseline'))
-      const zero = await rect(root.locator('.k-ridge-tick text', { hasText: /^0%$/ }))
+      const zero = await rect(root.locator('.k-ridge-tick text', { hasText: /^0 %$/ }))
       expect(base.x).toBeCloseTo(zero.x + zero.width / 2, 0)
       // 第 3 层（均值 0.1）的竖标在基准线附近；第 1 层在它左边、第 5 层在它右边。
       expect(medians[0]!).toBeLessThan(base.x)
@@ -3179,7 +3179,7 @@ for (const theme of THEMES) {
           const { x, y, width, height } = el.getBoundingClientRect()
           return { x, y, width, height }
         })
-      const scale = (await root.locator('svg').evaluate((el) => el.getBoundingClientRect().width)) / 560
+      const scale = (await root.locator('.k-slope-svg').evaluate((el) => el.getBoundingClientRect().width)) / 560
       // 示例 A：24 到 18，减仓：线向下、跌色；示例 B：12 到 15.5，加仓：线向上、涨色。
       const slope = async (id: string) => {
         const line = root.locator(`[data-id="${id}"] .k-slope-line`)
@@ -3229,7 +3229,9 @@ for (const theme of THEMES) {
       await expect.poll(() => opacity('b')).toBe(1)
       await expect(root.locator('.k-slope-over')).toHaveCount(1)
       await expect
-        .poll(() => root.locator('svg').evaluate((svg) => svg.lastElementChild!.classList.contains('k-slope-over')))
+        .poll(() =>
+          root.locator('.k-slope-svg').evaluate((svg) => svg.lastElementChild!.classList.contains('k-slope-over')),
+        )
         .toBe(true)
       await expect(root.locator('output')).toHaveText((await root.locator('[data-id="b"]').getAttribute('aria-label'))!)
       await page.mouse.move(0, 0)
@@ -3271,7 +3273,7 @@ for (const theme of THEMES) {
       const tick = async (axis: 'x' | 'y', text: string) => {
         const group = root
           .locator(`.k-scatter-tick[data-axis="${axis}"]`)
-          .filter({ has: page.locator('text', { hasText: new RegExp(`^${text}%$`) }) })
+          .filter({ has: page.locator('text', { hasText: new RegExp(`^${text} %$`) }) })
         const box = await group.locator('line').evaluate((el) => {
           const r = el.getBoundingClientRect()
           return { x: r.x, y: r.y }
@@ -3355,6 +3357,37 @@ for (const theme of THEMES) {
       await expect(one.locator('.k-scatter-dot').nth(7)).toBeFocused()
     })
 
+    for (const [id, root, mark, rows, tableSlot] of [
+      ['uptime-bars', '[data-gallery-uptime="daily"]', '[role="img"]', 30, 'uptime-table'],
+      ['ridgeline', '[data-gallery-ridge="layers"]', '.k-ridge-row', 5, 'ridgeline-table'],
+      ['slope-chart', '[data-gallery-slope="value"]', '.k-slope-item', 8, 'slope-table'],
+      ['connected-scatter', '[data-gallery-scatter="two"]', '.k-scatter-dot', 16, 'scatter-table'],
+      ['symbol-galaxy', '[data-gallery-galaxy="svg"]', '.k-galaxy-node', 48, 'galaxy-table'],
+    ] as const)
+      test(`${id}：图右上三件（表格视图 / 导出 / 全屏），表格视图打开后图收起、表格行数等于图上的项数、键盘可达`, async ({
+        page,
+      }) => {
+        await open(page, theme, id)
+        const chart = page.locator(root)
+        const actions = chart.locator('[data-slot="chart-actions"]')
+        await expect(actions.locator('button')).toHaveCount(3)
+        await expect(actions.locator('[data-action="export"]')).toBeVisible()
+        await expect(actions.locator('[data-action="fullscreen"]')).toBeVisible()
+        const count = await chart.locator(mark).count()
+        expect(count).toBe(rows)
+        const table = chart.locator(`[data-slot="${tableSlot}"]`)
+        await expect(table).toHaveCount(0)
+        await actions.locator('[data-action="table"]').click()
+        await expect(table).toBeVisible()
+        await expect(table.locator('tbody tr')).toHaveCount(rows)
+        await expect(chart.locator(mark).first()).toBeHidden()
+        await table.focus()
+        await expect(table).toBeFocused()
+        await actions.locator('[data-action="table"]').click()
+        await expect(table).toHaveCount(0)
+        await expect(chart.locator(mark).first()).toBeVisible()
+      })
+
     test('因子分层：线色是 seq 序数色阶（最低层最暗、最高层最亮）、多空差是点阵面、不出现涨跌色；悬停一层其余变 40%、点击锁定；扫读出 LCD 提示；结论行灯加词；表格视图', async ({
       page,
     }) => {
@@ -3393,8 +3426,13 @@ for (const theme of THEMES) {
       await expect(root.locator('pattern .k-fill-dot')).toHaveCount(1)
       // 末点是强调色。
       await expect.poll(() => bg(root.locator('.k-ck-end-dot'))).toBe(await token(page, '--signal-orange'))
-      // 线尾标最高层与最低层。
-      await expect(root.locator('.k-ql-tail')).toHaveText(['Q1', 'Q5'])
+      // 线尾标「名字 数值」。
+      await expect(root.locator('.k-ql-tail')).toHaveText([
+        /^Q1 -?\d+\.\d %$/,
+        /^Q5 -?\d+\.\d %$/,
+        /^Q5−Q1 -?\d+\.\d %$/,
+      ])
+      await expect(root.locator('.k-ck-end-value')).toHaveCount(0)
       // 悬停第 3 层按钮：别的线 0.4，它自己 1；点击锁定，移开仍保持；再点解除。
       const opacity = (i: number) => lines.nth(i).evaluate((el) => Number(getComputedStyle(el).opacity))
       const q3 = root.locator('.k-ql-layer[data-rank="3"]')
@@ -3428,7 +3466,7 @@ for (const theme of THEMES) {
       // 表格视图：打开后图收起、表格有 60 行加表头，键盘可达。
       await root.getByRole('button', { name: '表格视图' }).click()
       await expect(root.locator('.k-ql-plot')).toHaveCount(0)
-      await expect(root.locator('.k-ql-table tbody tr')).toHaveCount(60)
+      await expect(root.locator('.k-ql-table tbody tr')).toHaveCount(31)
       await expect(root.locator('.k-ql-table')).toHaveAttribute('tabindex', '0')
     })
 

@@ -5598,7 +5598,7 @@ button.k-quote-card.is-link:focus-visible {
 
 .k-ql-plot {
   outline: none;
-  margin: 0 48px 24px 60px;
+  margin: 0 104px 24px 60px;
   position: relative;
 }
 
@@ -5654,6 +5654,11 @@ button.k-quote-card.is-link:focus-visible {
   white-space: nowrap;
   position: absolute;
   transform: translate(8px, -50%);
+}
+
+.k-ql-tail-value {
+  color: var(--ink-100);
+  font-family: var(--chart-font-num, var(--font-lcd));
 }
 
 .k-ql-legend {
@@ -5734,6 +5739,38 @@ button.k-quote-card.is-link:focus-visible {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   margin: 0;
+}
+
+.k-dist-bar {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  display: flex;
+}
+
+.k-ck-table th:not(:first-child), .k-ck-table td {
+  text-align: left;
+  white-space: normal;
+}
+
+.k-ck-table [data-num="true"] {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.k-dist-source {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  margin: 0;
+}
+
+.k-ridge [hidden], .k-scatter [hidden], .k-slope [hidden], .k-uptime [hidden], .k-galaxy [hidden] {
+  display: none !important;
+}
+
+.k-galaxy-bar {
+  justify-content: space-between;
 }
 
 .k-ck-grid {
