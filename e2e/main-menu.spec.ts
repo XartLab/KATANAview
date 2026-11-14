@@ -158,13 +158,13 @@ test('settings-last-page: 「设置…」打开设置窗，第一次停在「通
   const dialog = page.getByRole('dialog', { name: '设置' })
   const nav = dialog.getByRole('navigation', { name: '设置页' })
   await expect(nav.getByRole('button', { name: '通用' })).toHaveAttribute('aria-current', 'true')
-  // 左栏的当前页：bg-000 底、左边 2px 橙。
+  // 左栏的当前页：bg-000 底、左边 2px 橙（默认 Graphite：#000000、#d97757）。
   const current = await nav.getByRole('button', { name: '通用' }).evaluate((element) => {
     const style = getComputedStyle(element)
     return { bg: style.backgroundColor, shadow: style.boxShadow }
   })
-  expect(current.bg).toBe('rgb(11, 11, 9)')
-  expect(current.shadow).toContain('rgb(255, 106, 31)')
+  expect(current.bg).toBe('rgb(0, 0, 0)')
+  expect(current.shadow).toContain('rgb(217, 119, 87)')
   await nav.getByRole('button', { name: '时区' }).click()
   await expect(nav.getByRole('button', { name: '时区' })).toHaveAttribute('aria-current', 'true')
   await dialog.getByRole('button', { name: '完成' }).click()
