@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { createMonitorClient, parseMonitor } from './monitor'
+
+const endpoint = async () => ({ url: 'http://127.0.0.1:1', token: 't' })
+const view = {
+  at: 1,
+  engine: null,
+  components: [],
+  instances: [],
+  events: [],
+  alerts: { prices: { alerts: [], log: [] }, rules: [], silences: [], destinations: [], deliveries: [] },
+}
+const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status })
+
+describe('监控的接口读写', () => {
+  it('形状对才收，缺一个顶层数组就当读不到', () => {
+    expect(parseMonitor(view)).not.toBeNull()
+    expect(parseMonitor({ ...view, events: undefined })).toBeNull()
+    expect(parseMonitor({ ...view, alerts: { ...view.alerts, rules: 1 } })).toBeNull()
+    expect(parseMonitor(null)).toBeNull()
+  })
+
+  it('读：服务没连上（拿不到地址）、返回不是这一版，都是 null', async () => {
+    expect(await createMonitorClient(async () => null).view()).toBeNull()
+    expect(await createMonitorClient(endpoint, reply(404, { error: 'not_found' })).view()).toBeNull()
+    expect(await createMonitorClient(endpoint, reply(200, view)).view()).toMatchObject({ at: 1 })
+  })
+
+  it('写：成功带回内容，失败带回服务给的原因，没连上写 offline', async () => {
+    expect(
+      await createMonitorClient(endpoint, reply(200, { id: 'x' })).addRule({
+        name: 'r',
+        target: 'engine',
+        metric: 'errors',
+        threshold: 1,
+        tier: 'action',
+      }),
+    ).toEqual({
+      ok: true,
+      value: { id: 'x' },
+    })
+    expect(
+      await createMonitorClient(endpoint, reply(503, { error: 'vault_unavailable' })).addDestination({
+        name: 'a',
+        url: 'https://x',
+        preset: 'json',
+      }),
+    ).toEqual({
+      ok: false,
+      error: 'vault_unavailable',
+    })
+    expect(await createMonitorClient(async () => null).removeRule('x')).toEqual({ ok: false, error: 'offline' })
+  })
+})
