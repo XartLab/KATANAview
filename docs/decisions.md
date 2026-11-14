@@ -1829,3 +1829,11 @@
   - 二级菜单里按 Esc 只关这一级（#1832 的规矩）：Radix 的 SubContent 在 Esc 上关整串菜单，没有选项改；包里把 Esc 改成发一个 ArrowLeft，走 Radix 自己的「← 关闭并回到父项」路径。
   - Radix 按菜单种类分上下文（`DropdownMenu.Item` 放进 `ContextMenu.Content` 会报错），共用的数据驱动渲染（`MenuEntries`、面板目录）用 `useMenuParts()` 按当前菜单种类取对应的零件。
   - 改了的行为（用户会碰到）：行尾的固定钮也在方向键顺序里（第一项 → 它的固定钮 → 下一项）；二级菜单靠 Radix 的安全三角（300ms）不误收，从一项斜着移向二级时那 300ms 里旁边的项不收二级（Base UI 是离开即收）；空格子「选择一个面板」菜单不再是「只平移、不翻转」的定位（Radix 没有这个选项），改成它默认的翻转加平移；勾选列对读屏隐藏（状态由 aria-checked 报）；没有触发器的模态对话框关闭后，焦点回到打开前拿着焦点的元素（包里补，Radix 只还给 DialogTrigger）。
+
+## 2026-11-14 · 设计系统独立成 XartLab/KatanaUI，KATANAview 改为依赖它（用户定）
+
+- 用户定（19:57）：「我们单独开个仓库……不应该在 katana view 仓库，得解耦」；19:58 确认整套方案，20:41：「你直接操作就行」。
+- 源头仓库是 XartLab/KatanaUI，不再是 `packages/ui` 的只读镜像，#1866 的镜像同步作废。结构照 salt-ds，仓库根是 pnpm workspace：`@katana-ui/tokens` 放三层 token 与密度三档，`@katana-ui/react` 放组件、主题和文档站。包名不带 katanaview，以后能复用到别的量化项目。
+- 仓库还是私有的，暂时不发 npm：KATANAview 按 git 地址加 `path:` 依赖，版本钉在提交号或标签上，tokens 是 react 包的 peer 依赖，消费方两个包都直接装。仓库公开后再改发 npm。
+- 已完成：KatanaUI#3（改成源头仓库）、KatanaUI#4（拆出 tokens 包，搬入 #1947 的三层 token），都合进了 KatanaUI 的 main（3519035）。
+- 剩下的：KATANAview 切换依赖、删掉 `packages/ui`（第 3 步）；文档站的浏览器测试搬到 KatanaUI（第 4 步）；CI 拿私有仓库的凭据、KatanaUI 接自建 runner（#1964）。
