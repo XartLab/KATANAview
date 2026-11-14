@@ -23,6 +23,7 @@ import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
+import { createCredentialStore } from './chat/credentials.ts'
 import { createChatService, type ChatService } from './chat/route.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
@@ -127,6 +128,6 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     }),
     dataSources: createDataSourceAdmin(custom, tokens),
     network,
-    chat: createChatService(chatModelFromEnv(process.env)),
+    chat: createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) }),
   }
 }

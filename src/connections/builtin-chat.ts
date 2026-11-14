@@ -8,7 +8,7 @@ import { ChatMissing, type ChatBackend, type ChatMessage, type ChatSession, type
 import { localService, type ServiceEndpoint } from './local-service'
 
 // 「自带」对话后端（#1915 第二刀，决策记录 0038 修订）：模型跑在本机服务里（packages/service/src/chat/），页面只经 HTTP 与 SSE 跟它说话。
-// API key 只在服务进程的环境变量里：页面拿不到，没有读它的接口，也不存它；页面发出去的只有服务的 token（跟别的服务接口一样）。
+// API key 只在本机服务里（环境变量，或 #1915 的模型凭据库，见 builtin-credentials.ts）：页面拿不到，没有读它的接口，也不存它；页面发出去的只有服务的 token 与选了哪条凭据的 slug（跟别的服务接口一样）。
 // 接口形状见 packages/service/src/chat/route.ts 的文件头（服务的包不进前端依赖图，响应的形状在这里自己校验）。
 // 工具：平台函数（读一直有；写按这个 Agent 的权限列，经 guard 试穿或进待确认，第三刀）。服务把模型要调的工具放在快照的 pendingTools 里，这里经 BuiltinToolHost（agent/builtin-tools.ts 装上）
 // 过 0018 的 guard 执行，再把结果交回服务；没装工具宿主（没有 window.katana 的页面）就不交工具，模型只能文字回答。
@@ -51,7 +51,7 @@ const said = (value: unknown): string | undefined =>
  * 起步值（待定，没有实测）：服务在本机，健康检查一两个来回就好。 */
 const WAIT_ENDPOINT_MS = 5000
 let watching = false
-async function sharedEndpoint(): Promise<ServiceEndpoint | null> {
+export async function sharedEndpoint(): Promise<ServiceEndpoint | null> {
   if (!watching) {
     watching = true
     localService.subscribe(() => {})
@@ -66,7 +66,13 @@ async function sharedEndpoint(): Promise<ServiceEndpoint | null> {
 export function createBuiltinChat(
   endpoint: () => ServiceEndpoint | null | Promise<ServiceEndpoint | null> = sharedEndpoint,
   fetchImpl: Fetch = (input, init) => fetch(input, init),
+  /** 选的模型凭据（本机服务里的 slug）；null 是服务环境变量那条。 */
+  credential: () => string | null = () => null,
 ): ChatBackend {
+  const statusPath = () => {
+    const slug = credential()
+    return slug ? `/chat/status?credential=${encodeURIComponent(slug)}` : '/chat/status'
+  }
   const snapshots = new Map<string, ChatSnapshot>()
   const handled = new Set<string>()
   const streams = new Map<string, AbortController>()
@@ -177,7 +183,7 @@ export function createBuiltinChat(
 
   const currentAgent = async (): Promise<string | undefined> => {
     try {
-      const res = await request('/chat/status')
+      const res = await request(statusPath())
       const data: unknown = res.ok ? await res.json() : null
       return isRecord(data) && data.available === true && typeof data.provider === 'string'
         ? `${data.provider}/${String(data.model)}`
@@ -215,7 +221,7 @@ export function createBuiltinChat(
     id: 'builtin',
     async probe(signal) {
       try {
-        const res = await request('/chat/status', { signal })
+        const res = await request(statusPath(), { signal })
         if (!res.ok) return { ok: false, message: `HTTP ${res.status}` }
         const data: unknown = await res.json()
         if (isRecord(data) && data.available === true && typeof data.provider === 'string')
@@ -230,7 +236,7 @@ export function createBuiltinChat(
       const agent = await currentAgent()
       const res = await request('/chat/sessions', {
         method: 'POST',
-        body: JSON.stringify({ prompt, tools: toolHost?.specs(agent) ?? [] }),
+        body: JSON.stringify({ prompt, tools: toolHost?.specs(agent) ?? [], credential: credential() }),
       })
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (!res.ok) throw await failure(res, '新对话')

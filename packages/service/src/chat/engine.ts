@@ -83,7 +83,7 @@ type Session = {
 
 export type ChatEngine = {
   /** 新对话，第一句话一起发出去；回会话 id 与第一个快照。 */
-  create(prompt: string, tools: readonly ChatToolSpec[]): { id: string; snapshot: ChatSnapshot }
+  create(prompt: string, tools: readonly ChatToolSpec[], model?: ChatModel): { id: string; snapshot: ChatSnapshot }
   snapshot(id: string): ChatSnapshot | null
   prompt(id: string, text: string): ChatSnapshot | null
   abort(id: string): ChatSnapshot | null
@@ -93,9 +93,10 @@ export type ChatEngine = {
   watch(id: string, listener: (snapshot: ChatSnapshot) => void): (() => void) | null
 }
 
-export type EngineOptions = { model: ChatModel; now?: () => number; newId?: () => string }
+/** model：create 没给模型时用的那个。 */
+export type EngineOptions = { model?: ChatModel; now?: () => number; newId?: () => string }
 
-export function createChatEngine({ model, now = Date.now, newId = randomUUID }: EngineOptions): ChatEngine {
+export function createChatEngine({ model: fallback, now = Date.now, newId = randomUUID }: EngineOptions): ChatEngine {
   const sessions = new Map<string, Session>()
 
   const snapshotOf = (s: Session): ChatSnapshot => ({
@@ -192,7 +193,7 @@ export function createChatEngine({ model, now = Date.now, newId = randomUUID }: 
             })
             break
           case 'RUN_ERROR':
-            s.error = redact(chunk.message, model.secrets)
+            s.error = redact(chunk.message, s.model.secrets)
             break
           default:
             continue
@@ -206,7 +207,7 @@ export function createChatEngine({ model, now = Date.now, newId = randomUUID }: 
     } catch (cause) {
       if (!live()) return
       settle(s)
-      s.error = redact(cause instanceof Error ? cause.message : String(cause), model.secrets)
+      s.error = redact(cause instanceof Error ? cause.message : String(cause), s.model.secrets)
       s.phase = 'failed'
     } finally {
       if (live()) {
@@ -236,7 +237,9 @@ export function createChatEngine({ model, now = Date.now, newId = randomUUID }: 
   }
 
   return {
-    create(prompt, tools) {
+    create(prompt, tools, chosen) {
+      const model = chosen ?? fallback
+      if (!model) throw new Error('no model')
       const s: Session = {
         id: newId(),
         model,

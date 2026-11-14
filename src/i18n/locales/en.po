@@ -321,6 +321,11 @@ msgstr "{0} (unavailable right now)"
 msgid "{0}（还没配置）"
 msgstr "{0} (not set up yet)"
 
+#. placeholder {0}: fieldName(result.field)
+#: src/shell/BuiltinCredentials.tsx
+msgid "{0}填得不对。"
+msgstr "{0} is not valid."
+
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
@@ -1888,9 +1893,17 @@ msgstr "Agent: {0}"
 msgid "panel.allPrices.title"
 msgstr "All Prices"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "API key"
+msgstr "API key"
+
 #: src/connections/exchange-errors.ts
 msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
 msgstr "The API Key is wrong: copy it again from OKX API management, without extra or missing characters."
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "API key（可不填）"
+msgstr "API key (optional)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2135,8 +2148,8 @@ msgstr "KATANA Research · Built-in analysis tool (ATAS Economic Calendar, Tradi
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
-msgid "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 只在服务的环境变量里"
-msgstr ""
+msgid "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 存在本机服务的保险箱里，页面读不回来"
+msgstr "Built into KATANA, no OpenAlice needed: the model runs in the local service, and the API key is kept in the service vault where the page cannot read it back"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2172,6 +2185,10 @@ msgstr ""
 #: src/panels/catalog.ts
 msgid "panel.rebalanceDesk.reference"
 msgstr "KATANAview RebalanceDesk card (target portfolio vs. current portfolio)"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
+msgstr "The key goes only into the local service vault. Once saved the page cannot read it back; the list shows the last four characters only."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3540,7 +3557,12 @@ msgstr "You declined this read; the simulated agent no longer reads the watchlis
 msgid "execution.invalid.badCommission"
 msgstr "Commission must be a decimal string not less than 0"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "供应商"
+msgstr "Provider"
+
 #: src/shell/AlertDialog.tsx
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/NetworkSettingsPage.tsx
@@ -3595,6 +3617,14 @@ msgstr "The margin mode is {list}"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultWriteFailed"
 msgstr "Failed to write to the key vault"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "保险箱现在用不了：存不了新的 key。"
+msgstr "The vault is unavailable, so a new key cannot be saved."
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "保险箱现在用不了（没拿到主密钥），存不了 key。"
+msgstr "The vault is unavailable (no master key), so the key cannot be saved."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -4254,6 +4284,16 @@ msgstr "Remove its record: if it connects again it starts fresh, read-only"
 msgid "ledger.account.deleteUiOnly"
 msgstr "Accounts can only be deleted in the interface"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "删除"
+msgstr "Delete"
+
+#. placeholder {0}: row.label
+#. placeholder {0}: row.slug
+#: src/shell/BuiltinCredentials.tsx
+msgid "删除 {0}"
+msgstr "Delete {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.delete.done"
@@ -4580,6 +4620,7 @@ msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
 #: src/shell/AlertDialog.tsx
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -4874,6 +4915,7 @@ msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
 msgid "名字要是 1 到 64 个字"
 msgstr "Name must be 1 to 64 characters"
 
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
 msgstr "Description"
@@ -5293,6 +5335,7 @@ msgstr "Open orders"
 msgid "service.trading.inflightUnreadable"
 msgstr "In-flight records cannot be read: {detail}"
 
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/ChatAgents.tsx
 #: src/shell/Gate.tsx
 msgid "地址"
@@ -7678,10 +7721,9 @@ msgstr ""
 msgid "服务版本 {0}"
 msgstr "Service version {0}"
 
-#. js-lingui-explicit-id
-#: packages/service/src/chat/config.ts
-msgid "service.chat.notConfigured"
-msgstr ""
+#: src/shell/BuiltinCredentials.tsx
+msgid "服务环境变量"
+msgstr "Service environment variable"
 
 #: src/connections/connection-state.ts
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
@@ -7875,6 +7917,10 @@ msgstr "The local service has no data directory, so history is kept in memory on
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 msgstr "The local service has no data directory: this setting only lasts for this run and goes back to Follow system after a restart"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "本机服务没有答复。"
+msgstr "The local service did not answer."
 
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
@@ -8107,6 +8153,10 @@ msgstr "Inspect mode"
 #: packages/market/src/catalog.ts
 msgid "market.venue.sim.mark"
 msgstr "SIM"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "模型"
+msgstr "Model"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -8859,6 +8909,11 @@ msgstr "No feed for {symbol}"
 msgid "没有连接提供数据集 {dataset}"
 msgstr "No connection provides dataset {dataset}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.notConfigured"
+msgstr "No model is set up: add a model credential under Connections > Agent, or set ANTHROPIC_API_KEY / KATANA_CHAT_MODEL (local Ollama) in the service environment and restart the service"
+
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
 msgstr "No such panel action: {unknownType}"
@@ -8969,6 +9024,10 @@ msgstr "Add indicator"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.indicators.name"
 msgstr "Add indicator"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "添加模型凭据"
+msgstr "Add model credential"
 
 #: src/shell/quick-search-model.ts
 msgid "添加比较品种…"
@@ -9268,6 +9327,10 @@ msgstr "This string no longer exists in the interface"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "This string doesn't exist in the interface"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "留空沿用已存的"
+msgstr "Leave empty to keep the saved one"
 
 #: src/shell/ConnectionForm.tsx
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
@@ -9569,6 +9632,10 @@ msgstr "Red up, green down"
 msgid "纽约"
 msgstr "New York"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "线协议"
+msgstr "Wire protocol"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "组"
 msgstr "Group"
@@ -9702,9 +9769,22 @@ msgstr "Green up, red down (default), or red up, green down (the convention of A
 msgid "service.binance.book.bufferMismatch"
 msgstr "Buffered event U={first} u={last} does not connect to snapshot {snapshot}"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "编辑"
+msgstr "Edit"
+
+#. placeholder {0}: row.label
+#: src/shell/BuiltinCredentials.tsx
+msgid "编辑 {0}"
+msgstr "Edit {0}"
+
 #: src/shell/AlertDialog.tsx
 msgid "编辑提醒"
 msgstr "Edit alert"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "编辑模型凭据"
+msgstr "Edit model credential"
 
 #: src/shell/InspectContextMenu.tsx
 msgid "编辑翻译…"
@@ -9925,6 +10005,10 @@ msgstr "Customize toolbar…"
 msgid "自带助手"
 msgstr ""
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "自带助手的模型凭据"
+msgstr "Built-in assistant model credentials"
+
 #: src/connections/builtin-chat.ts
 msgid "自带助手里没有这个会话了"
 msgstr ""
@@ -10102,6 +10186,10 @@ msgstr "Add trades"
 #: src/workspace/proposals.ts
 msgid "补录资金流水"
 msgstr "Add cash flows"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "表单"
+msgstr "The form"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10403,6 +10491,14 @@ msgstr "The request body must be application/json"
 #: src/connections/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "Make sure the local service is running, then click \"Recheck\"."
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "读不出来（主密钥换了或格式不对）：删掉重填"
+msgstr "Cannot be read (master key changed or bad format): delete and re-enter"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
+msgstr "Cannot read the local service model credentials (not connected, or an older service)."
 
 #: src/connections/agent-permissions.ts
 msgid "读交易数据"
@@ -11536,6 +11632,16 @@ msgstr "Choose a .po file"
 #: src/workspace/PaneFrame.tsx
 msgid "选择一个面板"
 msgstr "Choose a panel"
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/route.ts
+msgid "service.chat.noCredential"
+msgstr "The selected model credential is gone: pick another under Connections > Agent"
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/route.ts
+msgid "service.chat.credentialUnreadable"
+msgstr "The selected model credential cannot be read (master key changed or bad format): enter it again"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
