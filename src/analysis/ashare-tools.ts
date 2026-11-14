@@ -16,6 +16,8 @@ const query = (dataset: string | { path: string }, params?: Record<string, unkno
   call: 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
+/** 译文拼进表达式的字符串字面量：双引号加转义，译文里带引号或反斜杠也不会把表达式写坏（2026-11-14 #1761 独立审）。 */
+const literal = (text: string) => JSON.stringify(text)
 const field = (table: unknown, column: string) => ({ call: 'field', args: { table, column } })
 
 const sentimentOf = (params?: Record<string, unknown>) => query('cn.sentiment', params)
@@ -311,7 +313,7 @@ function boards(): AnalysisDefinition {
 
 /** 情绪档位的英文键 → 界面上的字（transform 的表达式里现拼）。 */
 const levelText = () =>
-  `datum.emotionLabel === 'strong' ? '${t`强势`}' : datum.emotionLabel === 'warm' ? '${t`偏强`}' : datum.emotionLabel === 'neutral' ? '${t`震荡`}' : datum.emotionLabel === 'cold' ? '${t`偏弱`}' : datum.emotionLabel === 'frozen' ? '${t`弱势`}' : ''`
+  `datum.emotionLabel === 'strong' ? ${literal(t`强势`)} : datum.emotionLabel === 'warm' ? ${literal(t`偏强`)} : datum.emotionLabel === 'neutral' ? ${literal(t`震荡`)} : datum.emotionLabel === 'cold' ? ${literal(t`偏弱`)} : datum.emotionLabel === 'frozen' ? ${literal(t`弱势`)} : ''`
 
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {
@@ -477,7 +479,7 @@ function typeNameSteps(): { calculate: string; as: string }[] {
   )
   return [
     ...chunks.map((chunk, index) => ({
-      calculate: chunk.reduceRight((rest, type) => `datum.type === '${type.id}' ? '${type.name}' : ${rest}`, "''"),
+      calculate: chunk.reduceRight((rest, type) => `datum.type === '${type.id}' ? ${literal(type.name)} : ${rest}`, "''"),
       as: `n${index}`,
     })),
     { calculate: `${chunks.map((_, index) => `datum.n${index}`).join(' || ')} || datum.type`, as: 'typeName' },
