@@ -5314,7 +5314,7 @@ button.k-spark-tile:focus-visible {
 }
 
 .k-meter[data-tone="off"] .k-meter-label, .k-meter[data-tone="off"] .k-meter-value {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 .k-meter-track {
@@ -5371,7 +5371,7 @@ button.k-spark-tile:focus-visible {
 }
 
 .k-meter-ticks {
-  color: var(--ink-400);
+  color: var(--ink-300);
   justify-content: space-between;
   font-size: 8px;
   line-height: 10px;
@@ -5461,7 +5461,7 @@ button.k-spark-tile:focus-visible {
   margin-left: 6px;
 }
 
-.k-flow-cell-box[data-estimated] .k-flow-value, .k-flow-cell-box[data-estimated] .k-flow-zero {
+.k-flow-cell-box[data-estimated] .k-flow-zero {
   opacity: .55;
 }
 
@@ -5765,7 +5765,7 @@ button.k-consensus-party:focus-visible {
 }
 
 .k-consensus-party[data-state="unknown"] .k-consensus-msg {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 .k-consensus-party[data-state="timeout"] .k-consensus-lamp {

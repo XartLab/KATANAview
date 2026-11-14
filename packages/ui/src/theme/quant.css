@@ -169,7 +169,7 @@ button.k-spark-tile:focus-visible {
 }
 .k-meter[data-tone='off'] .k-meter-label,
 .k-meter[data-tone='off'] .k-meter-value {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .k-meter-track {
   position: relative;
@@ -226,7 +226,7 @@ button.k-spark-tile:focus-visible {
   bottom: 4px;
   display: flex;
   justify-content: space-between;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-size: 8px;
   line-height: 10px;
 }
@@ -302,7 +302,6 @@ button.k-spark-tile:focus-visible {
   letter-spacing: 0;
   color: var(--signal-amber);
 }
-.k-flow-cell-box[data-estimated] .k-flow-value,
 .k-flow-cell-box[data-estimated] .k-flow-zero {
   opacity: 0.55;
 }
@@ -570,7 +569,7 @@ button.k-consensus-party:focus-visible {
 }
 /* 未返回：暗灯；超时：琥珀实心带暗圈，闪一次；失效：琥珀空心环；评估中：橙环 */
 .k-consensus-party[data-state='unknown'] .k-consensus-msg {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .k-consensus-party[data-state='timeout'] .k-consensus-lamp {
   background: var(--signal-amber);
