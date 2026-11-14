@@ -57,6 +57,8 @@ export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
 export type OrderRequest = OrderRequestInput
+/** 有效期（网关校验账户的场所支不支持）。 */
+export type Tif = NonNullable<OrderRequestInput['tif']>
 export type { PaperAccountInput, PendingExecution, ReplayAccountInput }
 
 /** 全平里每一条（账户，品种）的结果。 */
@@ -452,6 +454,14 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         }
       })
 
+  /** 账户在服务里对应的场所；找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
+  const venueOf = (account: Account) => {
+    const qmt = account.external?.provider === 'qmt'
+    return store.state.venues.find(
+      (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
+    )
+  }
+
   return {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
@@ -518,13 +528,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },
     /** 这个账户的场所能不能原地改单（网关报的能力，#1702）；没有场所是 false。找场所的规则同网关：QMT 账户只认 provider 为 qmt 的场所。 */
-    canAmend: (account: Account): boolean => {
-      const qmt = account.external?.provider === 'qmt'
-      const venue = store.state.venues.find(
-        (item) => item.source === account.source && (qmt ? item.provider === 'qmt' : item.provider === undefined),
-      )
-      return venue?.amend ?? false
-    },
+    canAmend: (account: Account): boolean => venueOf(account)?.amend ?? false,
+    /** 这个账户下单能选的有效期（网关报的场所能力，#1046，面板不写死列表）；没有场所只有 GTC。 */
+    tifsOf: (account: Account): readonly Tif[] => venueOf(account)?.tifs ?? ['GTC'],
     /** 发出后没收到场所回话、还没核实的委托号（#407）。 */
     isUnverified: (orderId: string): boolean => store.state.unverified.some((item) => item.orderId === orderId),
     /** 暂停着、可以接着继续的回放交易。 */

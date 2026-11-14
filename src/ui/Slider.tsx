@@ -14,6 +14,8 @@ export function Slider({
   onValue,
   onCommit,
   label,
+  plain,
+  disabled,
 }: {
   value: number
   min: number
@@ -22,10 +24,14 @@ export function Slider({
   onValue: (value: number) => void
   onCommit?: (value: number) => void
   label: string
+  /** 填充用实色，不用点阵进度条（下单面板：主会话评审第二版第 3 条）。 */
+  plain?: boolean
+  disabled?: boolean
 }) {
   return (
     <RangeInput
-      className="k-sl"
+      className={plain ? 'k-sl plain' : 'k-sl'}
+      disabled={disabled}
       value={[value]}
       min={min}
       max={max}

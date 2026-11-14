@@ -413,8 +413,15 @@ export type TradingState = {
   /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
   risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
-  /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
-  venues: { id: string; source: string; provider?: string; amend: boolean; state: 'ready' }[]
+  /** 装配了哪些场所；amend 是能不能原地改单（false 的由界面撤了重下），tifs 是能选的有效期（回放场所只有 GTC），provider 有值的只服务那种 external.provider 的账户（QMT）。 */
+  venues: {
+    id: string
+    source: string
+    provider?: string
+    amend: boolean
+    tifs: ('GTC' | 'IOC' | 'FOK' | 'post_only')[]
+    state: 'ready'
+  }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
   storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: Text[] }
   version: number

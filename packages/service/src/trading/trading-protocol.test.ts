@@ -289,8 +289,8 @@ describe('四条订阅', () => {
         .map((item) => item.state)
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
     expect(states()[0].venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, state: 'ready' },
-      { id: 'paper', source: 'paper', amend: true, state: 'ready' },
+      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], state: 'ready' },
+      { id: 'paper', source: 'paper', amend: true, tifs: ['GTC'], state: 'ready' },
     ])
     await t.lock(true)
     await watch.until(() => states().at(-1)?.locked.locked === true)

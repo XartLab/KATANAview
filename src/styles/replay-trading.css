@@ -276,12 +276,68 @@
   letter-spacing: var(--text-tag-md-tracking);
 }
 .kc-ot-leverage {
-  padding: 2px 6px;
+  display: flex;
   border: var(--hairline);
   border-radius: var(--radius-inner);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
+}
+.kc-ot-leverage button {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-ot-leverage button + button {
+  border-left: var(--hairline);
+}
+.kc-ot-leverage button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+}
+/* 数量一行：标签是单位下拉；框下小字；5 档滑块 + 百分比读数 */
+.kc-ot-qty-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kc-ot-qty-hint {
+  margin: 0;
+}
+.kc-ot-pct {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-ot-pct > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.kc-ot-pct-read {
+  min-width: 4ch;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-lcd);
+  letter-spacing: var(--text-lcd-tracking);
+  text-align: right;
+}
+/* 调杠杆弹层：滑块（普通填充色）和数字框并排 */
+.kc-ot-lev {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kc-ot-lev-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kc-ot-lev-row > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 .kc-ot-sides {
   display: grid;
@@ -562,4 +618,30 @@
 .kc-trade-plus:hover,
 .kc-trade-plus[aria-expanded='true'] {
   border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* 更多设置（#1046）：折叠区，里面一行一项 */
+.kc-ot-more-toggle {
+  all: unset;
+  cursor: pointer;
+  font-size: var(--text-data-size);
+  color: var(--ink-300);
+  padding: 4px 0;
+}
+.kc-ot-more-toggle::before {
+  content: '▸ ';
+}
+.kc-ot-more-toggle[aria-expanded='true']::before {
+  content: '▾ ';
+}
+.kc-ot-more-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-ot-more-body {
+  padding: 4px 0 8px;
+}
+.kc-ot-tif-fixed {
+  font-size: var(--text-data-size);
+  opacity: 0.7;
 }
