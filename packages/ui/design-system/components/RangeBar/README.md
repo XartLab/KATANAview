@@ -4,18 +4,35 @@
 
 ## Provide
 
+`*` marks a required prop.
+
 ### RangeBar
 
 | 属性 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `low / high / value` | `number` | — | 最低、最高、现价。现价在区间外贴边；最高不大于最低时不画标记。 |
-| `format` | `(value: number) => string` | — | 数怎么写；不给最多两位小数。 |
-| `label` | `string` | — | 读屏名（role=meter），必填。 |
-| `lowLabel / highLabel` | `string` | — | 两端数上面的小标题。 |
+| `low` * | `number` | — | Lowest value; no marker is drawn when high is not greater than low. |
+| `high` * | `number` | — | Highest value. |
+| `value` * | `number` | — | Current value; it sticks to the edge when outside the range. |
+| `format` | `(value: number) => string` | `plain.format` | How to write a number; at most two decimals when omitted. |
+| `label` * | `string` | — | Accessible name (role=meter), required, for example "Day range". |
+| `lowLabel` | `string` | — | Small caption above the low end, such as "Low"; nothing when omitted. |
+| `highLabel` | `string` | — | Small caption above the high end, such as "High". |
+| `className` | `string` | — | Extra class name on the root. |
 
 ### rangeShare(low, high, value)
 
 现价在区间里的位置 0 到 1；算不出是 null。
+
+## Usage
+
+```tsx
+// SPDX-License-Identifier: MIT
+import { RangeBar } from '@katanaview/ui'
+
+export function RangeBarUsage() {
+  return <RangeBar low={9.5} high={12.5} value={11.8} label="Day range" lowLabel="Low" highLabel="High" />
+}
+```
 
 ## States
 

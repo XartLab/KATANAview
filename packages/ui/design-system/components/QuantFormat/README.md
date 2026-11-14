@@ -4,35 +4,49 @@
 
 ## Provide
 
+`*` marks a required prop.
+
 ### formatPrice(value, { precision, tick, fallback })
 
 千分位固定 en-US；不是有限数写 —。
 
 | 属性 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `precision` | `number \| null` | — | 品种的价格精度；给了就恒写这么多位。 |
-| `tick` | `number` | — | 最小变动价位（A 股 0.01、期货 0.25、加密 1e-8）；没给 precision 时由它定小数位。 |
-| `fallback` | `{ maxFraction } \| { significant }` | — | 两个都没有时怎么写。 |
+| `precision` | `number \| null` | — | Decimal places (the symbol's price precision); null or omitted falls back to tick, then to fallback. |
+| `tick` | `number` | — | Minimum price increment (0.01 for A-shares, 1e-8 for crypto); sets the decimals when precision is missing. |
+| `fallback` | `PriceFallback` | — | What to write when neither precision nor tick is given. |
 
 ### decimalsOfTick(tick)
 
 1e-8 在 String() 里是科学计数，拆开尾数与指数数位。
 
-| 属性 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `tick` | `number` | — | 正数；否则抛 RangeError。 |
-
 ### formatPercentChange(value, digits) / toneOf(value, digits)
 
 都先四舍五入再定符号与方向。
 
-| 属性 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `digits` | `number` | `2 / 8` | 小数位。 |
-
 ### formatQuantity / formatCount / formatCompact / compactParts / AUTO_SIZE
 
 数量的缩写（K / M / B）与千分位；单位 base 是币量、usd 带 $。
+
+| 属性 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `abbreviate` * | `boolean` | — | Abbreviate large numbers with K, M or B. |
+| `digits` * | `number \| null` | — | Decimal places of the abbreviated number. |
+
+## Usage
+
+```tsx
+// SPDX-License-Identifier: MIT
+import { formatCompact, formatPercentChange, formatPrice } from '@katanaview/ui/quant/format'
+
+export function QuantFormatUsage() {
+  return (
+    <p>
+      {formatPrice(1688, { tick: 0.01 })} {formatPercentChange(1.234)} {formatCompact(1_250_000)}
+    </p>
+  )
+}
+```
 
 ## States
 

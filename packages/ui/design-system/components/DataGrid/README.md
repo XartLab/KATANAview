@@ -4,44 +4,52 @@
 
 ## Provide
 
+`*` marks a required prop.
+
 ### DataGrid
 
 示例数据写死在页里，不是行情。行高档：compact 20、default 24、relaxed 32。没有 DataGridHost 时能点、能排序、能键盘选行，只是没有快捷键与标准右键项。
 
 | 属性 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `columns` | `GridColumn<Row>[]` | — | 列的定义，模块级常量：id、type、value、format、text、sort、tone、fill、render、csv。 |
-| `layout` | `GridColumnLayout[]` | — | 列怎么摆：次序就是显示次序，每项 id、label、width、visible、align、fixed。 |
-| `rows / rowId` | `Row[] / (row) => string` | — | 行与稳定的行 id。 |
-| `label` | `string` | — | 屏幕阅读器念的表名。 |
-| `sort / onSortChange` | `SortSpec \| null / (next) => void` | — | 排序受控；点表头在升序、倒序、不排之间转。 |
-| `sortRemovable` | `boolean` | `true` | false 时第三下回到升序。 |
-| `onResize / onResetColumns` | `function` | — | 拖完列宽 / 重置列；没给就没有拖动把手与「重置列」。 |
-| `onOpen / restoreRow / isOpened` | `function` | — | 点一行、从详情返回时放回键盘所在行、正开着的行（左边强调色）。 |
-| `menu / panelMenu / menuTail / rowInfo / extrasFirst` | `function` | — | 右键菜单里标准项之外追加的项与次序。 |
-| `askText / onExport` | `function` | — | 问 Agent 的摘要文字（需宿主 askAgent）/ 导出 CSV 交给宿主存。 |
-| `timeZone` | `'local' \| 'utc' \| string` | `'local'` | time 列的时区。 |
-| `density` | `'compact' \| 'default' \| 'relaxed'` | `'default'` | 行高档。 |
-| `hideHeader` | `boolean` | `false` | 不画表头。 |
-| `interactive` | `boolean` | `true` | false 是只读展示表（ARIA table），行不响应点击。 |
-| `fit / maxHeight` | `boolean / number` | — | 高度跟着内容走（对话框里的小表），maxHeight 像素以内不出滚动条。 |
-| `foot / presorted / rowTree / classNames` | `various` | — | 表下说明、调用方已排好、树形行、各部分额外类名。 |
+| `columns` * | `readonly GridColumn<Row>[]` | — | Column definitions, a module-level constant (column objects must be stable). |
+| `layout` * | `readonly GridColumnLayout[]` | — | How the columns are laid out: order, visibility, width and header text; stored by the caller. |
+| `rows` * | `readonly Row[]` | — | The rows. |
+| `rowId` * | `(row: Row) => string` | — | Returns the stable id of a row. |
+| `label` * | `string` | — | Table name read by screen readers. |
+| `sort` * | `SortSpec \| null` | — | Controlled sort; clicking a header cycles through ascending, descending and none. |
+| `onSortChange` * | `(next: SortSpec \| null) => void` | — | Called with the next sort, or null for none. |
+| `sortRemovable` | `boolean` | `true` | When false the third click goes back to ascending (a table with a default sort cannot be unsorted). |
+| `onResize` | `(id: string, width: number) => void` | — | Called after a column width drag; without it there are no drag handles and no reset-columns item. |
+| `onResetColumns` | `() => void` | — | Reset columns (menu item and shortcut): the caller puts order, visibility, width and sort back to defaults. |
+| `onOpen` | `(row: Row) => void` | — | What a plain click on a row does. |
+| `restoreRow` | `string \| null` | — | Row to put keyboard focus back on when returning from a detail view (WCAG 2.4.3); only works at mount. |
+| `isOpened` | `(row: Row) => boolean` | — | Whether a row is the one currently open (an accent stripe on its left). |
+| `rowClass` | `(row: Row) => string \| undefined` | — | Extra class name for a row. |
+| `menu` | `(rows: Row[]) => readonly GridMenuEntry[]` | — | Items appended after the standard ones in the context menu, acting on the selected rows. |
+| `extrasFirst` | `boolean` | — | Put the items from menu before the standard ones (copy, export, reset columns) instead of after. |
+| `menuTail` | `() => readonly GridMenuEntry[]` | — | Items placed after the standard ones when extrasFirst is set. |
+| `panelMenu` | `() => readonly GridMenuEntry[]` | — | Items added to the menu when the click lands on empty space. |
+| `rowInfo` | `(row: Row) => string` | — | Gray text at the bottom of the context menu for a row (an id, say). |
+| `askText` | `(rows: Row[]) => string \| null` | — | Summary text of the selected rows for "Ask the agent" (null when there is nothing to write); needs askAgent from the host. |
+| `exportName` | `string` | `'table'` | File name for the export, without extension. |
+| `onExport` | `(csv: string, fileName: string) => void` | — | Called with the CSV text and file name; without it there is no export item. |
+| `foot` | `ReactNode` | — | A line of text under the table. |
+| `presorted` | `boolean` | — | Rows are already sorted by the caller (group rows with children): the header still shows the sort marker but the table does not sort. |
+| `rowTree` | `(row: Row) => { level: number; expanded?: boolean }` | — | Tree rows: the table reads as an ARIA treegrid and rows carry aria-level and aria-expanded. |
+| `timeZone` | `string` | — | Time zone of time columns: 'local' (default), 'utc' or an IANA name. |
+| `sortLocale` | `string` | — | Locale for sorting text columns (Intl.Collator); follows the runtime when omitted. |
+| `density` | `GridDensity` | `'default'` | Row height tier. |
+| `hideHeader` | `boolean` | — | Do not draw the header (a two-column metrics table, say). |
+| `interactive` | `boolean` | `true` | Interactive (default true): rows can be clicked, selected and moved with the keyboard, with a context menu. |
+| `stretch` | `boolean` | — | Treat column widths as proportions: when the container is wider than the sum, the extra space is shared by width ratio; by default widths are fixed pixels. |
+| `fit` | `boolean` | — | Height follows the content (a small table in a dialog): no scrollbar up to maxHeight px. |
+| `maxHeight` | `number` | — | Largest height in px when fit is set. |
+| `classNames` | `Partial<Record<GridSlot, string>>` | `{}` | Extra class names per part. |
 
 ### 列类型 ColumnType
 
 数字类默认靠右，用等宽数字；pnl、change、side 用 ToneText 跟 data-updown 着色（红涨绿跌时互换）。
-
-| 属性 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `text` | `string` | — | 字符串，按字排序（自然序）。 |
-| `number` | `number \| 十进制字符串` | — | 数值排序（十进制字符串不转双精度）；format.digits 定小数位。 |
-| `price` | `number` | — | formatPrice：format.precision 或 tick 定小数位。 |
-| `quantity` | `number` | — | formatQuantity：format.units（base | usd）与 size 缩写。 |
-| `pnl` | `number` | — | 带符号的盈亏，format.digits（默认 2）、suffix（单位），按方向着色。 |
-| `change` | `number（百分数）` | — | +1.23% 写法，按方向着色。 |
-| `side` | `'buy' \| 'sell'` | — | 买卖文字加方向色；format.labels 传文案。 |
-| `time` | `毫秒时间戳` | — | YYYY-MM-DD HH:MM:SS，时区取 timeZone；format.timeStyle 可只写时间或日期。 |
-| `symbol` | `string \| { code, venue? }` | — | 代码加场所两段，场所写淡。 |
 
 ### DataGridHost（经 DataGridHostProvider 提供）
 
@@ -49,14 +57,53 @@
 
 | 属性 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `matchKey / keysOf` | `function` | — | 按键对应表的哪个动作（copy、save、resetColumns、contextMenu、askAgent）/ 动作的快捷键写法。 |
-| `texts` | `Partial<DataGridTexts>` | — | 菜单项与可访问名称的文案；copy、save、resetColumns 三项都给了菜单里才有标准项。 |
-| `renderMenu` | `(entries) => ReactNode` | — | 宿主的菜单项比包里的多时自己画；省略时包里画 item / 二级 / 分隔线。 |
-| `askAgent` | `(text \| null) => void` | — | 问 Agent：给了它，又给了 askText，菜单多一项、表获得焦点时按键也一样。 |
+| `matchKey` | `(event: KeyboardEvent<HTMLElement>) => GridAction \| null` | — | Which table action a key press stands for; null if none. |
+| `keysOf` | `(action: GridAction) => string \| undefined` | — | How an action's shortcut is written (shown at the right of menu items and in the table name). |
+| `texts` | `Partial<DataGridTexts>` | — | Texts of the menu items and accessible names; the standard menu items appear only when copy, save and resetColumns are all given. |
+| `renderMenu` | `(entries: readonly GridMenuEntry[]) => ReactNode` | — | What to draw in the menu: use it when the host's items go beyond GridMenuEntry; by default the package draws item, submenu and separator. |
+| `askAgent` | `(text: string \| null) => void` | — | Ask the agent: when given together with askText, rows get a context menu item and the key works while the table is focused. |
 
 ### tableCsv(header, rows)
 
 导出的 CSV：含逗号、引号、换行的格子加引号，公式开头的补单引号。
+
+## Usage
+
+```tsx
+// SPDX-License-Identifier: MIT
+import { useState } from 'react'
+import { DataGrid, type GridColumn, type GridColumnLayout, type SortSpec } from '@katanaview/ui/blocks'
+
+type Row = { id: string; symbol: string; pnl: number }
+
+const ROWS: readonly Row[] = [
+  { id: 'a', symbol: 'BTCUSDT', pnl: 125.4 },
+  { id: 'b', symbol: 'ETHUSDT', pnl: -31.75 },
+]
+const COLUMNS: readonly GridColumn<Row>[] = [
+  { id: 'symbol', type: 'text', value: (row) => row.symbol },
+  { id: 'pnl', type: 'pnl', value: (row) => row.pnl },
+]
+const LAYOUT: readonly GridColumnLayout[] = [
+  { id: 'symbol', label: 'Symbol', width: 120, visible: true },
+  { id: 'pnl', label: 'PnL', width: 100, visible: true },
+]
+
+export function DataGridUsage() {
+  const [sort, setSort] = useState<SortSpec | null>(null)
+  return (
+    <DataGrid
+      columns={COLUMNS}
+      layout={LAYOUT}
+      rows={ROWS}
+      rowId={(row) => row.id}
+      label="Positions"
+      sort={sort}
+      onSortChange={setSort}
+    />
+  )
+}
+```
 
 ## States
 
