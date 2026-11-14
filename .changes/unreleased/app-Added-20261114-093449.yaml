@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Seven new controls and building blocks in the component library.** Hold-to-confirm buttons for irreversible actions (press and hold to fill, release to cancel), a shortcut recorder that reports conflicts, filter chip groups, a date range picker with Today, This week, This month and Year to date presets, a grouped-by-day event timeline, a collapsible JSON viewer with search, and a tree view. The number input also accepts expressions such as +10% or *2 and can be dragged by its label.'
+time: 2026-11-14T09:34:49.103221019+08:00
