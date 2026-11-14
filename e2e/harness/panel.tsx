@@ -54,6 +54,7 @@ import {
   type Ledger,
   type LedgerQuery,
   createMemoryPort,
+  reconcileTrades,
 } from '@katanaview/ledger'
 import type { PanelKind } from '../../src/panels/catalog'
 import {
@@ -1173,6 +1174,8 @@ export type PanelHarness = {
   alert(action: AlertAction): ActionResult
   /** 台账（内存里）：交易日志这类读台账的面板，测试往里补录成交、等它就绪用。 */
   ledger: Ledger
+  /** 成交层对账的纯函数（#1952）：对账面板的测试用它从两边的成交算出对账记录，再写进台账。 */
+  reconcileTrades: typeof reconcileTrades
   /** 宿主里别的面板现在的图层（面板改过的也在里面），按面板 id。 */
   layers(): Record<string, Layer[]>
   /** 整个页面共用的日志（应用里是 src/logging 的同一份）：测日志面板时往里写、读出来。 */
@@ -1276,6 +1279,7 @@ const harness: PanelHarness = {
       .find((item) => item.id === id)
     return found ? { symbol: found.symbol, settings: found.config.settings } : null
   },
+  reconcileTrades,
   ledgerAction: async (action, origin = 'ui') => {
     await ledger.ready
     // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。

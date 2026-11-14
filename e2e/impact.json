@@ -6,6 +6,7 @@
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",
     "e2e/okx-trading-ui.spec.ts",
+    "e2e/reconcile.spec.ts",
     "e2e/dom-trading.spec.ts",
     "e2e/qmt-trading-ui.spec.ts"
   ],
