@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { LOADING_TIMEOUT_MS } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
@@ -18,7 +17,7 @@ import type { PanelContext } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
 import { boardToolName } from './board-tool-name'
 import { providedSpecs, sourceLine } from './tile-source'
-import { useTileStatus } from './tile-status'
+import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
