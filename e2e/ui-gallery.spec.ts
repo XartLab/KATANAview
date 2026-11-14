@@ -2411,111 +2411,91 @@ for (const theme of THEMES) {
       await expect(long.getByRole('row')).toHaveCount(2 + 4 + 1)
     })
 
-    test('事件时间线：按显示时区分天、新的在前；同一天钟点倒序；圆点按类型上色且竖直对齐；可点的回调；空态写字', async ({
+    test('事件时间线：形状加状态色区分类别，发光只给异动；同一分钟聚成计数标记；午休压成短带；悬停出 tooltip；点击与拖选回调；类别开关与表格视图', async ({
       page,
     }) => {
       await open(page, theme, 'event-timeline')
       const area = section(page, 'event-timeline')
       const timeline = area.getByRole('region', { name: '事件流', exact: true })
-      const heads = timeline.getByRole('heading', { level: 3 })
-      // 三天、新的在前；UTC 11-13 17:30 的事件在上海是 11-14 01:30，所以归在 11-14 那天（共 3 条）。
-      await expect(heads).toHaveText(['2026-11-14 · 3 条', '2026-11-13 · 2 条', '2026-11-11 · 1 条'])
-      const firstDay = timeline.locator('section').first()
-      await expect(firstDay.locator('time')).toHaveText(['09:20:05', '09:20:05', '01:30:00'])
-      await expect(firstDay.locator('.k-tl-item').nth(2)).toContainText('数据源重连')
-      const second = timeline.locator('section').nth(1)
-      await expect(second.locator('time')).toHaveText(['14:02:31', '10:00:00'])
-      // time 元素带机器可读的时刻。
-      await expect(timeline.locator('time').nth(2)).toHaveAttribute('datetime', '2026-11-13T17:30:00.000Z')
-      // 圆点：颜色跟 tone（警示琥珀、涨、信息蓝、跌），同一列竖直对齐，钟点在圆点左边、正文在右边。
-      const dots = timeline.locator('.k-tl-dot')
-      await expect(dots.nth(0)).toHaveCSS('background-color', await token(page, '--signal-amber'))
-      await expect(dots.nth(1)).toHaveCSS('background-color', await token(page, '--pnl-up'))
-      await expect(dots.nth(2)).toHaveCSS('background-color', await token(page, '--signal-blue'))
-      await expect(dots.nth(3)).toHaveCSS('background-color', await token(page, '--pnl-down'))
-      const xs: number[] = []
-      for (let i = 0; i < 6; i++) xs.push((await dots.nth(i).boundingBox())!.x)
-      expect(new Set(xs.map((x) => Math.round(x))).size).toBe(1)
-      const item = timeline.locator('.k-tl-item').first()
-      const [t, d, b] = [
-        (await item.locator('time').boundingBox())!,
-        (await item.locator('.k-tl-dot').boundingBox())!,
-        (await item.locator('.k-tl-body').boundingBox())!,
-      ]
-      expect(t.x + t.width).toBeLessThanOrEqual(d.x)
-      expect(d.x + d.width).toBeLessThanOrEqual(b.x)
-      // 来源标签在标题右边。
-      await expect(item.locator('.k-tl-source')).toHaveText('告警')
-      // 可点：点第二条（成交）回调它的 id；空事件流只写字。
-      const clickable = area.getByRole('region', { name: '可点的事件流' })
-      await clickable.getByRole('button', { name: /成交 2 手/ }).click()
-      await expect(area.locator('[data-gallery-timeline]')).toHaveText('e2')
-      await expect(area.locator('.k-tl-empty')).toHaveText('还没有事件')
-      await expect(area.getByRole('region', { name: '空事件流' })).toHaveCount(0)
+      const track = timeline.locator('.k-tl-track')
+      const glyph = (name: RegExp) => timeline.getByRole('button', { name }).locator('.k-tl-glyph')
+      // 颜色：异动橙、公告蓝、买入 --bid、警报琥珀、run 绿；盈亏色不上标记。
+      await expect(glyph(/^异动 09:41/)).toHaveCSS('fill', await token(page, '--signal-orange'))
+      await expect(glyph(/^公告 09:25/)).toHaveCSS('fill', await token(page, '--signal-blue'))
+      await expect(glyph(/^成交 13:31/)).toHaveCSS('fill', await token(page, '--ask'))
+      await expect(glyph(/^警报 10:12/)).toHaveCSS('fill', await token(page, '--signal-amber'))
+      await expect(glyph(/^run 10:50/)).toHaveCSS('fill', await token(page, '--signal-green'))
+      // 形状不同（路径 / 元素类型）：异动圆、公告方、成交三角、run 菱形。
+      await expect(glyph(/^异动 09:41/).locator('circle')).toHaveCount(1)
+      await expect(glyph(/^公告 09:25/).locator('rect')).toHaveCount(1)
+      await expect(glyph(/^成交 13:31/).locator('path')).toHaveCount(1)
+      await expect(glyph(/^run 10:50/).locator('path')).toHaveCount(1)
+      // 发光只给异动：异动有 drop-shadow，其余没有。
+      await expect(glyph(/^异动 09:41/)).toHaveCSS('filter', /drop-shadow/)
+      await expect(glyph(/^公告 09:25/)).toHaveCSS('filter', 'none')
+      await expect(glyph(/^成交 13:31/)).toHaveCSS('filter', 'none')
+      // 09:43 三笔成交聚成一个「3 个事件」的标记，类别仍是成交。
+      const cluster = timeline.getByRole('button', { name: /3 个事件/ })
+      await expect(cluster).toHaveCount(1)
+      await expect(cluster.locator('.k-tl-count')).toHaveText('3')
+      // 轴按时序排：09:25 < 09:41 < 13:08 < 14:42；午休带的宽度约为轴宽的 3%。
+      const xOf = async (name: RegExp) => {
+        const box = (await timeline.getByRole('button', { name }).boundingBox())!
+        return box.x + box.width / 2
+      }
+      const [x0925, x0941, x1308, x1442] = [await xOf(/^公告 09:25/), await xOf(/^异动 09:41/), await xOf(/^异动 13:08/), await xOf(/^警报 14:42/)]
+      expect(x0925).toBeLessThan(x0941)
+      expect(x0941).toBeLessThan(x1308)
+      expect(x1308).toBeLessThan(x1442)
+      const trackBox = (await track.boundingBox())!
+      const gapBox = (await timeline.locator('.k-tl-gap').boundingBox())!
+      expect(gapBox.width / trackBox.width).toBeGreaterThan(0.025)
+      expect(gapBox.width / trackBox.width).toBeLessThan(0.035)
+      // 「现在」14:30 的橙线在 13:08 与 14:42 之间。
+      const nowBox = (await timeline.locator('[data-slot="event-timeline-now"]').boundingBox())!
+      expect(nowBox.x).toBeGreaterThan(x1308)
+      expect(nowBox.x).toBeLessThan(x1442)
+      // 悬停出 tooltip：钟点、内容与关联对象。
+      await timeline.getByRole('button', { name: /^警报 10:12/ }).hover()
+      const tip = timeline.getByRole('tooltip')
+      await expect(tip).toContainText('10:12:00')
+      await expect(tip).toContainText('上破 202.00')
+      await expect(tip).toContainText('ALERT-17')
+      await expect(tip).toHaveCSS('background-color', await token(page, '--bg-000'))
+      // 点击：给回调这个事件。
+      await timeline.getByRole('button', { name: /^警报 10:12/ }).click()
+      await expect(area.locator('[data-gallery-timeline]')).toHaveText('l1')
+      // 拖选一段空轴：给出起止时刻（from < to）。
+      await page.mouse.move(trackBox.x + trackBox.width * 0.7, trackBox.y + 8)
+      await page.mouse.down()
+      await page.mouse.move(trackBox.x + trackBox.width * 0.9, trackBox.y + 8, { steps: 4 })
+      await expect(timeline.locator('.k-tl-brush')).toBeVisible()
+      await page.mouse.up()
+      await expect(area.locator('[data-gallery-brush]')).toHaveText(/^\d\d:\d\d–\d\d:\d\d$/)
+      // 类别开关：关掉成交，成交标记消失、事件数少 4 条（成交共 4 条）；再开回来。
+      await expect(timeline.locator('.k-tl-total')).toHaveText('11 条')
+      const fillToggle = timeline.getByRole('button', { name: '成交', exact: true })
+      await fillToggle.click()
+      await expect(fillToggle).toHaveAttribute('aria-pressed', 'false')
+      await expect(timeline.locator('.k-tl-total')).toHaveText('7 条')
+      await expect(cluster).toHaveCount(0)
+      await fillToggle.click()
+      await expect(timeline.locator('.k-tl-total')).toHaveText('11 条')
+      // 表格视图：同样的事件按时间列出。
+      await timeline.getByRole('button', { name: '表格' }).click()
+      await expect(timeline.getByRole('row')).toHaveCount(1 + 11)
+      await expect(timeline.getByRole('row', { name: /FILL-0240/ })).toContainText('卖出 400 @ 203.10')
+      await timeline.getByRole('button', { name: '时间线' }).click()
+      await expect(track).toBeVisible()
     })
 
-    test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
-      page,
-    }) => {
-      await open(page, theme, 'shortcut-recorder')
-      const area = section(page, 'shortcut-recorder')
-      const field = area.getByRole('button', { name: '全部平仓快捷键' })
-      const row = area.locator('.k-rec').first()
-      const blocks = field.locator('.k-kbd')
-      const out = area.locator('[data-gallery-recorder]')
-      await expect(blocks).toHaveText(['Ctrl', 'Shift', 'F'])
-      await expect(field).toHaveAccessibleDescription('Ctrl+Shift+F')
-      // 进录键态：边框换成强调色，框里写提示。
-      await field.click()
-      await expect(row).toHaveAttribute('data-state', 'recording')
-      await expect(field).toContainText('按下新的快捷键')
-      await expect(field.locator('.k-kbd')).toHaveCount(0)
-      await expect(field).toHaveCSS('border-top-color', await token(page, '--signal-orange'))
-      // 按着 Alt：框里实时出现 Alt 方块，松开又回到提示。
-      await page.keyboard.down('Alt')
-      await expect(blocks).toHaveText(['Alt'])
-      await page.keyboard.up('Alt')
-      await expect(blocks).toHaveCount(0)
-      // 冲突：Ctrl+Shift+K 已被「全部撤单」占用，不写入，留在录键态，边框红。
-      await page.keyboard.press('Control+Shift+K')
-      await expect(row).toHaveAttribute('data-state', 'conflict')
-      await expect(area.getByText('已被「全部撤单」使用')).toBeVisible()
-      await expect(field).toHaveCSS('border-top-color', await token(page, '--signal-red'))
-      await expect(out).toHaveText('Ctrl+Shift+F')
-      // 换一个没人占的：写入，退出录键态，方块变成新的。
-      await page.keyboard.press('Control+Shift+Y')
-      await expect(out).toHaveText('Ctrl+Shift+Y')
-      await expect(row).toHaveAttribute('data-state', 'idle')
-      await expect(blocks).toHaveText(['Ctrl', 'Shift', 'Y'])
-      await expect(area.getByText('已被「全部撤单」使用')).toHaveCount(0)
-      // Esc 放弃：值不变。
-      await field.click()
-      await page.keyboard.press('Escape')
-      await expect(out).toHaveText('Ctrl+Shift+Y')
-      await expect(row).toHaveAttribute('data-state', 'idle')
-      // 清除钮与 Backspace。
-      await area.getByRole('button', { name: '清除快捷键' }).first().click()
-      await expect(out).toHaveText('未设置')
-      await field.click()
-      await page.keyboard.press('Alt+B')
-      await expect(row).toHaveAttribute('data-state', 'conflict')
-      await page.keyboard.press('Alt+J')
-      await expect(out).toHaveText('Alt+J')
-      await field.click()
-      await page.keyboard.press('Backspace')
-      await expect(out).toHaveText('未设置')
-      // 要求修饰键：单个 B 提示、不写入；Alt+B 写入（这一行没有占用表）。
-      const strict = area.getByRole('button', { name: '切换品种快捷键' })
-      await strict.click()
-      await page.keyboard.press('B')
-      await expect(area.getByText('要带 Ctrl、Alt、Shift 或 Meta')).toBeVisible()
-      await expect(area.locator('[data-gallery-recorder-mod]')).toHaveText('未设置')
-      await page.keyboard.press('Alt+B')
-      await expect(area.locator('[data-gallery-recorder-mod]')).toHaveText('Alt+B')
-      // Tab 走开退出录键态。
-      await strict.click()
-      await page.keyboard.press('Tab')
-      await expect(area.locator('.k-rec').nth(1)).toHaveAttribute('data-state', 'idle')
+    test('事件时间线：跨日一天一条泳道；空态写字', async ({ page }) => {
+      await open(page, theme, 'event-timeline')
+      const area = section(page, 'event-timeline')
+      const multi = area.getByRole('region', { name: '跨日事件流' })
+      await expect(multi.getByRole('heading', { level: 3 })).toHaveText(['11-12 · 3 条', '11-13 · 6 条'])
+      await expect(multi.locator('.k-tl-lane')).toHaveCount(2)
+      await expect(area.getByRole('region', { name: '空事件流' }).locator('.k-tl-empty')).toHaveText('还没有事件')
     })
 
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
