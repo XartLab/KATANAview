@@ -3192,6 +3192,99 @@ for (const theme of THEMES) {
       await expect(rank.locator('[data-id="a"]')).toHaveAttribute('data-tone', 'down')
       await expect(rank.locator('[data-id="b"]')).toHaveAttribute('data-tone', 'up')
     })
+
+    test('连线散点图：点落在按刻度算出的位置、起点空心终点实心带箭头、越晚越不透明；各轨迹取色板色；悬停变暗别的轨迹；方向键沿时间与跨轨迹走', async ({
+      page,
+    }) => {
+      await open(page, theme, 'connected-scatter')
+      const root = page.locator('[data-gallery-scatter="two"]')
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { cx: x + width / 2, cy: y + height / 2, width, height }
+        })
+      // 用刻度线反推比例尺（x 刻度 8 与 14，y 刻度 4 与 8），再预测每个点该在哪。
+      const tick = async (axis: 'x' | 'y', text: string) => {
+        const group = root
+          .locator(`.k-scatter-tick[data-axis="${axis}"]`)
+          .filter({ has: page.locator('text', { hasText: new RegExp(`^${text}%$`) }) })
+        const box = await group.locator('line').evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return { x: r.x, y: r.y }
+        })
+        return axis === 'x' ? box.x : box.y
+      }
+      const x8 = await tick('x', '8')
+      const x14 = await tick('x', '14')
+      const y4 = await tick('y', '4')
+      const y8 = await tick('y', '8')
+      // 方向：x 向右变大，y 向上变大（屏幕坐标里 y 8 比 y 4 的像素 y 小）。
+      expect(x14).toBeGreaterThan(x8 + 20)
+      expect(y8).toBeLessThan(y4 - 20)
+      const px = (value: number) => x8 + ((value - 8) / 6) * (x14 - x8)
+      const py = (value: number) => y4 + ((value - 4) / 4) * (y8 - y4)
+      const dots = (id: string) => root.locator(`[data-id="${id}"] .k-scatter-dot`)
+      await expect(dots('a')).toHaveCount(8)
+      // 甲的第 4 个月 (11, 6) 与最后一个月 (15, 9)；乙的第 1 个月 (14, 6)。
+      const a3 = await rect(dots('a').nth(3))
+      expect(a3.cx).toBeCloseTo(px(11), 0)
+      expect(a3.cy).toBeCloseTo(py(6), 0)
+      const a7 = await rect(dots('a').nth(7))
+      expect(a7.cx).toBeCloseTo(px(15), 0)
+      expect(a7.cy).toBeCloseTo(py(9), 0)
+      const b0 = await rect(dots('b').nth(0))
+      expect(b0.cx).toBeCloseTo(px(14), 0)
+      expect(b0.cy).toBeCloseTo(py(6), 0)
+      // 起点空心（填充是底色）、终点实心（填充是该轨迹的色）、终点比中间点大；越晚越不透明。
+      const series1 = await rgba(page, await token(page, '--series-1'))
+      const series2 = await rgba(page, await token(page, '--series-2'))
+      expect(await colorAt(page, dots('a').nth(0), 'fill')).toEqual(await rgba(page, await token(page, '--bg-000')))
+      expect(await colorAt(page, dots('a').nth(7), 'fill')).toEqual(series1)
+      expect(await colorAt(page, dots('b').nth(7), 'fill')).toEqual(series2)
+      expect(a7.width).toBeGreaterThan((await rect(dots('a').nth(3))).width + 1)
+      const opacity = (locator: Locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
+      expect(await opacity(dots('a').nth(1))).toBeLessThan(await opacity(dots('a').nth(6)))
+      expect(await opacity(dots('a').nth(7))).toBe(1)
+      // 轨迹线用色板色；终点箭头的尖对着终点、箭身在终点之前（最后一段向右上，箭头的另两个顶点在尖的左下方）。
+      expect(await colorAt(page, root.locator('[data-id="a"] .k-scatter-path'), 'stroke')).toEqual(series1)
+      expect(await colorAt(page, root.locator('[data-id="b"] .k-scatter-path'), 'stroke')).toEqual(series2)
+      const arrow = await root.locator('[data-id="a"] .k-scatter-arrow').evaluate((el) => {
+        const poly = el as unknown as SVGPolygonElement
+        const ctm = poly.getScreenCTM()!
+        return Array.from(poly.points).map((p) => {
+          const q = new DOMPoint(p.x, p.y).matrixTransform(ctm)
+          return [q.x, q.y]
+        })
+      })
+      expect(arrow[0]![0]).toBeCloseTo(a7.cx, 0)
+      expect(arrow[0]![1]).toBeCloseTo(a7.cy, 0)
+      expect(arrow[1]![0]).toBeLessThan(arrow[0]![0]!)
+      expect(arrow[2]![0]).toBeLessThan(arrow[0]![0]!)
+      // 悬停甲的第 3 个月：读数行写它的整句，乙那条降到 0.25，甲不变；移开恢复。
+      await dots('a').nth(2).hover({ force: true })
+      await expect(root.locator('output')).toHaveText((await dots('a').nth(2).getAttribute('aria-label'))!)
+      await expect.poll(() => opacity(root.locator('[data-id="b"]'))).toBeCloseTo(0.25, 1)
+      expect(await opacity(root.locator('[data-id="a"]'))).toBe(1)
+      await page.mouse.move(0, 0)
+      await expect.poll(() => opacity(root.locator('[data-id="b"]'))).toBe(1)
+      // 键盘：Tab 序里只有甲的最后一个点；← 沿时间退一个月；↓ 去乙的同一位置；Home 去乙的第一个点。
+      await root.locator('[tabindex="0"]').focus()
+      await expect(dots('a').nth(7)).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(dots('a').nth(6)).toBeFocused()
+      await expect(root.locator('output')).toHaveText((await dots('a').nth(6).getAttribute('aria-label'))!)
+      await page.keyboard.press('ArrowDown')
+      await expect(dots('b').nth(6)).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(dots('b').nth(0)).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(dots('b').nth(0)).toBeFocused()
+      // 单条轨迹的那张：没有第二条可去，↓ 不动。
+      const one = page.locator('[data-gallery-scatter="one"]')
+      await one.locator('[tabindex="0"]').focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(one.locator('.k-scatter-dot').nth(7)).toBeFocused()
+    })
   })
 }
 
