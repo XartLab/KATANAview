@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Symbol details panel.** A new panel under the watchlist summarises the symbol picked in its link group: name, venue and type, last price with the change in value and percent, the market status (open, lunch break, auction, closed), today's volume against the 30-day average as a bar, and the 1-week to 1-year performance in six cells. News and key statistics show a \"not implemented\" note until a data source exists, and the note button opens the symbol's note. The default workspace now includes it between the watchlist and the depth panel."
+time: 2026-11-10T04:47:00Z

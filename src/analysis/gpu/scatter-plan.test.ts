@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { groupRows, scatterPlan } from './scatter-plan'
+import { isUnavailable } from '../format'
+import { rowsOf } from '../tables'
+import { groupRows, scatterPlan, tableRowLimit, vegaRowsProblem } from './scatter-plan'
 
 const point = {
   data: { name: 'rows' },
@@ -103,5 +105,36 @@ describe('groupRows', () => {
     const flat = scatterPlan({ ...point, encoding })!
     expect(groupRows(flat, rows)).toHaveLength(1)
     expect(groupRows(flat, rows)[0].rows).toHaveLength(3)
+  })
+})
+
+describe('行数上限（#1922）', () => {
+  const plan = scatterPlan({
+    data: { name: 'rows' },
+    mark: 'point',
+    encoding: { x: { field: 'a', type: 'quantitative' }, y: { field: 'b', type: 'quantitative' } },
+  })
+
+  it('只有走 ChartGPU 的散点（有计划且 WebGPU 可用）放开到 1e6，别的一律 50_000', () => {
+    expect(plan).not.toBeNull()
+    expect(tableRowLimit(plan, true)).toBe(1_000_000)
+    expect(tableRowLimit(plan, false)).toBe(50_000)
+    expect(tableRowLimit(null, true)).toBe(50_000)
+  })
+
+  it('rowsOf 按给的上限拒绝，原因照旧写 50000 行那句', () => {
+    const big = Array.from({ length: 60_000 }, (_, i) => ({ a: i, b: i }))
+    expect(isUnavailable(rowsOf(big))).toBe(true)
+    expect(isUnavailable(rowsOf(big, tableRowLimit(plan, true)))).toBe(false)
+    expect(isUnavailable(rowsOf(big, tableRowLimit(plan, false)))).toBe(true)
+  })
+})
+
+describe('GPU 建图失败回落 Vega（#1922）', () => {
+  it('超过 50_000 行不交给 Vega，写原因；不超过照常画', () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ a: i }))
+    expect(vegaRowsProblem(rows(50_001))?.unavailable).toBeDefined()
+    expect(vegaRowsProblem(rows(50_000))).toBeNull()
+    expect(vegaRowsProblem(undefined)).toBeNull()
   })
 })

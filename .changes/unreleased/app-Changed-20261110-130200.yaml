@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Dragging take profit or stop loss out of a position line now makes a draft first.** With one-tap trading off (the default), releasing the drag leaves a dashed draft line with the expected P&L at that price, and the position line shows Confirm and Discard. Nothing is placed until you click Confirm; Discard or Esc throws the draft away. With one-tap trading on, the order is placed as soon as you release, as before."
+time: 2026-11-10T13:02:00Z

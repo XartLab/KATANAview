@@ -56,7 +56,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、交易、日志、剧本、委托、成交六页，数据来自本机台账；「交易」页按一笔（空仓到空仓）列出，点进一笔是单笔复盘页（笔记、剧本、错误类型；#390）；没有券商实时账户，实时统计等后端 | [#902] | [KB-journal]; [KB-stats] |
 | 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 部分 | 目录「表格 › 风险管理」（亏损限额面板）：按账户设日亏、日盈上限、连亏、笔数、敞口、集中度，使用度条，触发历史，放宽有 24 小时冷却；回放账户由执行网关拦下，手工 / 导入账户只显示；另有我们自己的「量化 › 风险看板」格子总览 | [#338] | [KB-risk]; [CL-15] |
 | 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；可用、购买力、占用保证金、杠杆台账算不出，手工和导入账户写「—」；没有券商账户 | [#902] | [CL-7010]; [CL-12] |
-| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖（写「多 3」「空 3」，多空上涨跌色）、在途、均价、现价、浮盈、浮盈 %（默认收起，价差 ÷ 均价）、止盈、止损（只读，读持仓上的保护单，没设写「—」；ATAS 把 SL/TP 合在一列，我们分两列，和 TradingView 一致）、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；行尾 ✕（平仓）、右键平仓 / 反手，回放账户经 Gateway 市价平并撤挂单，手工 / 导入账户打开补录成交；「设置 SL/TP」入口与行尾 ✎ 等保护面板做好再加（#1732） | [#902] | [KB-tradingmain]; [CL-7010] |
+| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖（写「多 3」「空 3」，多空上涨跌色）、在途、均价、现价、浮盈、浮盈 %（默认收起，价差 ÷ 均价）、止盈、止损（只读，读持仓上的保护单，没设写「—」；ATAS 把 SL/TP 合在一列，我们分两列，和 TradingView 一致）、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；行尾 ✕（平仓）、右键平仓 / 反手，回放账户经 Gateway 市价平并撤挂单，手工 / 导入账户打开补录成交；行尾 ✎ 与右键「保护仓位…」打开保护框设止盈止损（回放账户，经 Gateway；对应 ATAS 的 Settings SL/TP，#1732） | [#902] | [KB-tradingmain]; [CL-7010] |
 | 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注，终态灰显；委托只有 Agent 补录与导入的终态记录，没有挂单，撤单置灰 | [#902] | [KB-tradingmain]; [CL-12] |
 | 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#902] | [CL-7010]; [CL-12] |
 | 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；撤单与平仓要下单通道 | [#901] | [CL-12] |
@@ -684,7 +684,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；持仓、均价、盈亏等后端 | [#738] | [KB-cols]; [CL-709] |
+| 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；有持仓时开仓均价那一档描一圈蓝框、写「多 3」（#1732，证据 e2e/dom-position.spec.ts）；按最优价算 PnL 没有 | [#738] | [KB-cols]; [CL-709] |
 | 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
 | 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖单列，同上 | [#164] | [KB-cols] |
 | 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 部分 | 买卖仍分两列，左键点价下单：点买单列 / 卖单列、或点别的列时按价在市价哪一边定买卖，市价另一侧是止损单（买止损在上、卖止损在下）；没有右键卖、单列梯、Show Unavailable Rows；证据 e2e/dom-trading.spec.ts | [#742] | [KB-cols]; [ATAS-domupd] |
@@ -692,7 +692,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 6 | My buy orders | 我的买单（X 钮撤买单） | 有 | 挂单列里买单格最右一截是叉，点它撤这一档的买单；中键或 Ctrl+点某一档撤那一档全部挂单；顶部「撤全部」撤这个品种全部；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols]; [KB-tfdom] |
 | 7 | My sell orders | 我的卖单（X 钮撤卖单） | 有 | 同第 6 行，卖单（挂单列买卖共用一列，按买卖着色） | [#899] | [KB-cols]; [KB-tfdom] |
 | 8 | Queue | 排队量（模拟估算，不保证成交顺序；加密缩写 8.0.12） | 等后端 | 要自己的订单；估算排队位置要逐单（MBO） | [#899] | [KB-cols]; [CL-12] |
-| 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 等后端 | 要账户与持仓 | [#899] | [KB-cols]; [ATAS-domupd] |
+| 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 部分 | 市场深度「盈亏」列（默认收起）：每一档写在那个价平仓的浮盈（金额，涨跌色）；Price / Ticks 等显示方式与订单没有（#1732）；证据 e2e/dom-position.spec.ts | [#899] | [KB-cols]; [ATAS-domupd] |
 | 10 | Latest trade quantity | 最新成交量 | 有 | 「最新成交」列（默认隐藏，设置 › 列打开）：最后一笔成交的量写在它按方向归到的那一档，按买卖着色加粗 | [#164] | [KB-cols] |
 | 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 部分 | 「我的挂单」列加顶部交易条：数量预设（最小量、×2、×5、×10）与数量框（按品种记住）、持仓读数（数量、均价、浮动盈亏）、平仓 / 撤全部 / 反手；拖挂单到另一档改价（OKX 走改单，QMT 撤了重下）；没有 FIFO / LIFO、点最优价市价成交、热键下单；市价另一侧点下止损单，OKX 走条件单（order-algo），挂着可拖动改触发价、可撤（#1702）；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
 | 12 | Histogram profile | 直方轮廓（量/笔数/买卖；直方或数字；X 清空、R 恢复） | 有 | 主动买 / 主动卖两列按价位累计；可按量或笔数，可只画直方或只写数字；清空（Ctrl/Cmd+R）与恢复（R，把清空前的累计加回到清空后新增的上面）都有热键和右键菜单 | [#738] | [KB-cols]; [ATAS-domupd] |
@@ -842,12 +842,12 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Buy Market / Sell Market | 市价买/卖 | 等后端 | 要下单通道 | [#844] | [KB-tpclass] |
 | 23 | Buy Ask / Sell Ask | 挂卖一价（最优 Ask 限价） | 等后端 | 要下单通道 | [#844] | [KB-tpclass] |
 | 24 | Buy Bid / Sell Bid | 挂买一价（最优 Bid 限价） | 等后端 | 要下单通道 | [#844] | [KB-tpclass] |
-| 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 部分 | Gateway 有撤单与按品种全撤；按方向撤（Bids / Asks）与界面入口没有 | [#901] | [KB-tpclass] |
+| 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 有 | 右键图上的委托线或仓位线：撤全部买单、撤全部卖单、撤全部挂单（这个品种）；Gateway 的 cancelAll 可按方向、类型过滤（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts | [#901] | [KB-tpclass] |
 | 26 | Reverse | 反手 | 部分 | Gateway 有反手（平掉再反向开同样多）；仓位簿右键「反手」可用（回放账户，一句确认）；图上、DOM 的入口没有 | [#901] | [KB-tpclass] |
 | 27 | Close | 平仓（可同时撤单） | 部分 | Gateway 有平仓（先撤这个品种的挂单，再市价平）与全平；仓位簿行尾 ✕、右键、分组行都能平（回放账户），确认可用「一键交易」关掉；图上的平仓还没有 | [#901] | [KB-tpclass] |
-| 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 部分 | 图上持仓线的盈亏有「金额 / 跳数 / 百分比 / 隐藏」四个选项（百分比 = 价差 ÷ 开仓均价，空头取反）；点击循环没有 | [#844] | [KB-tpclass] |
+| 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 图上持仓线的盈亏有「金额 / 跳数 / 百分比 / 隐藏」四个选项（百分比 = 价差 ÷ 开仓均价，空头取反）；点仓位标签依次循环（#1732）；证据 e2e/chart-position-settings.spec.ts | [#844] | [KB-tpclass] |
 | 29 | Flat / Position Size / Entry | 持仓与均价 | 等后端 | 仓位表有持仓数量、均价；交易面板里的这一行要下单通道 | [#844] | [KB-tpclass] |
-| 30 | Breakeven button | 保本按钮 | 等后端 | 要持仓 | [#845] | [KB-tpclass] |
+| 30 | Breakeven button | 保本按钮 | 有 | 右键图上仓位线、仓位簿行「保本（止损移到开仓价）」，保护框里止损旁「设为开仓价」；只是手动一次，不是自动保本（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts、e2e/position-protect.spec.ts | [#845] | [KB-tpclass] |
 | 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 等后端 | 要券商连接 | [#844] | [KB-tpclass] |
 | 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 等后端 | 要下单通道 | [#844] | [CL-709] |
 | 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 等后端 | 有入口：图表工具条「交易面板」只显示「连接您的交易账户」 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
@@ -860,7 +860,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 40 | Cursor tooltip (order type preview) | 下单类型提示 | 等后端 | 要下单通道 | [#842] | [KB-tfchart] |
 | 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 等后端 | 要自己的成交 | [#841] | [KB-tradeset] |
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 等后端 | 要订单 | [#841] | [KB-tradeset] |
-| 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 等后端 | 要持仓 | [#841] | [KB-tradeset] |
+| 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 设置 › 交易：仓位线（显示 / 隐藏 / 开着交易面板时显示）、仓位标签偏移（像素）、仓位线颜色、标签底色、盈利色、亏损色（留空跟主题；名字块的字色按底色自动取可读的，不单设 Text Color）（#1732）；证据 e2e/chart-position-settings.spec.ts | [#841] | [KB-tradeset] |
 | 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 等后端 | 要交易面板 | [#842] | [CL-15] |
 | 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；下单面板「出场」里各一个开关按价格填（回放账户）；没有 ticks、百分比 | [#845] | [KB-sltp]; [KB-aes] |
 | 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 等后端 | 要下单通道 | [#845] | [KB-sltp] |
@@ -906,8 +906,8 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 86 | Chart Strategies (C# ChartStrategy) | 图表策略（Strategies 文件夹；参数经 API；策略表启停钮） | 等后端 | 要下单通道；目录「脚本编辑器」「回测」是未实装卡 | [#932] | [KB-strat]; [CL-709] |
 | 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 等后端 | 要下单通道 | [#901] | [KB-thk]; [KB-hotkeys] |
 | 88 | Trading hotkeys: Buy/Sell Ask, Buy/Sell Bid | 热键：挂单（A / D） | 等后端 | 要下单通道 | [#901] | [KB-thk] |
-| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 等后端 | 要订单 | [#901] | [KB-thk] |
-| 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 等后端 | 要持仓 | [#901] | [KB-thk] |
+| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 部分 | 图有焦点、在回放交易里：E 撤全部、Z 撤限价、X 撤止损（含止损限价），快捷键表「交易」组可改（#1732）；Cancel Asks / Bids 没有默认键，没加；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
+| 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 有 | 图有焦点、在回放交易里：Q 平仓、R 反手，走和按钮同一个确认（一键交易开着直接发），可改键（#1732）；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
 | 91 | Trading hotkeys: Volume Presets 1–5 / increase / decrease size | 热键：数量（8.0.13 增减仓位热键） | 等后端 | 要下单通道 | [#901] | [KB-thk]; [CL-13] |
 | 92 | Hotkey: close all positions & cancel all orders across accounts | 热键：全账户清仓（8.0.13） | 等后端 | 要账户 | [#901] | [CL-13] |
 | 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 等后端 | 有入口：图表工具条与设置的「盘口交易」开关，没人读 | [#900] | [KB-domtrader] |

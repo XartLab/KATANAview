@@ -913,16 +913,25 @@ describe('控制台状态', () => {
 
   it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.agent).toEqual({ connected: null, url: 'http://127.0.0.1:47331' })
-    controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app' })
-    expect(controller.store.state.prefs.agent).toEqual({ connected: 'openalice', url: 'http://localhost:47331' })
+    expect(controller.store.state.prefs.agent).toEqual({
+      connected: null,
+      url: 'http://127.0.0.1:47331',
+      credential: null,
+    })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:47331/app', credential: null })
+    expect(controller.store.state.prefs.agent).toEqual({
+      connected: 'openalice',
+      url: 'http://localhost:47331',
+      credential: null,
+    })
     expect(createConsoleController(storage).store.state.prefs.agent).toEqual({
       connected: 'openalice',
       url: 'http://localhost:47331',
+      credential: null,
     })
-    controller.setAgent({ connected: 'openalice', url: '不是地址' })
+    controller.setAgent({ connected: 'openalice', url: '不是地址', credential: null })
     expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
-    controller.setAgent({ connected: null, url: 'http://localhost:47331' })
+    controller.setAgent({ connected: null, url: 'http://localhost:47331', credential: null })
     expect(controller.store.state.prefs.agent.connected).toBeNull()
   })
 
@@ -1616,20 +1625,21 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：左边图表，右上自选，右下一格页签（市场深度、仓位、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
+  it('新用户第一次打开：左边图表，右上自选，右中品种详情，右下一格页签（市场深度、仓位、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
+      ['symbolDetails'],
       ['dom', 'positions', 'orders', 'accounts'],
     ])
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(layout.panes.flatMap((pane) => pane.widgets).some((widget) => widget.kind === 'runCenter')).toBe(false)
   })
 
-  it('分割树的叶子与格子一一对上；左右约 62:38，左边整列是图表，右列上自选下页签', () => {
+  it('分割树的叶子与格子一一对上；左右约 62:38，左边整列是图表，右列自上而下是自选、品种详情、页签', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
@@ -1639,18 +1649,24 @@ describe('首屏默认工作区', () => {
     expect(root.children[0]).toEqual({ kind: 'pane', instanceId: 'p1' })
     const right = root.children[1]
     if (right.kind !== 'split' || right.axis !== 'column') throw new Error('右列应是上下分割')
-    expect(right.children.map((child) => (child.kind === 'pane' ? child.instanceId : ''))).toEqual(['p2', 'p3'])
+    expect(right.ratio).toBeCloseTo(0.26, 3)
+    const lower = right.children[1]
+    if (lower.kind !== 'split' || lower.axis !== 'column') throw new Error('自选以下应是上下分割')
+    expect(lower.ratio).toBeCloseTo(0.514, 3)
+    expect(
+      [right.children[0], ...lower.children].map((child) => (child.kind === 'pane' ? child.instanceId : '')),
+    ).toEqual(['p2', 'p3', 'p4'])
   })
 
-  it('六个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
+  it('七个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
     const controller = fresh()
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(widgets).toHaveLength(6)
+    expect(widgets).toHaveLength(7)
     expect(widgets.every((widget) => widget.group === 'A' && widget.symbol === null)).toBe(true)
     const watchlist = widgets.find((widget) => widget.kind === 'watchlist')!
     expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(after.map((widget) => widget.symbol)).toEqual(Array(6).fill('SIM1USDT-PERP.SIM'))
+    expect(after.map((widget) => widget.symbol)).toEqual(Array(7).fill('SIM1USDT-PERP.SIM'))
   })
 
   it('存档可往返解码；存档读回来就是用户自己的布局，不再套默认', () => {

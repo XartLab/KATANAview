@@ -218,6 +218,31 @@ for (const theme of THEMES) {
       expect(await bg(disabled)).toBe(before)
     })
 
+    test('按钮的密度：default 高 26 / 30 / 36、左内距 8 / 12 / 16，图标按钮 24 / 28 / 36（#1943）', async ({
+      page,
+    }) => {
+      await open(page, theme, 'button')
+      for (const [density, height, left, icon] of [
+        ['high', '26px', '8px', '24px'],
+        ['medium', '30px', '12px', '28px'],
+        ['low', '36px', '16px', '36px'],
+      ] as const) {
+        const row = section(page, 'button').locator(`[data-density="${density}"]`)
+        const plain = row.getByRole('button', { name: `default · ${density}` })
+        await expect(plain).toBeVisible()
+        await expect(plain).toHaveCSS('height', height)
+        await expect(plain).toHaveCSS('padding-left', left)
+        const iconButton = row.getByRole('button', { name: `icon · ${density}` })
+        await expect(iconButton).toHaveCSS('width', icon)
+        await expect(iconButton).toHaveCSS('height', icon)
+      }
+      // 默认密度（不挂 data-density）下的按钮与 medium 一样：30 高。
+      await expect(section(page, 'button').getByRole('button', { name: 'default', exact: true })).toHaveCSS(
+        'height',
+        '30px',
+      )
+    })
+
     test('键盘 Tab 到按钮有焦点环（取 --focus-ring，2px）', async ({ page }) => {
       await open(page, theme)
       // 点一下预览前面的标题（把键盘的起点放在这里），再按 Tab：落到第一个按钮上（键盘到达的焦点才画焦点环）。
@@ -1675,6 +1700,57 @@ for (const theme of THEMES) {
       await expect(format.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
     })
 
+    test('十进制框：↑ 按 tick 走一格（先对齐），Shift 十格，只读与禁用不动；点 − / + 生效；warning 没有 aria-invalid', async ({
+      page,
+    }) => {
+      await open(page, theme, 'decimal-field')
+      const field = section(page, 'decimal-field')
+      const price = field.getByRole('textbox', { name: '价格', exact: true })
+      const priceOut = field.getByTestId('decimal-price-out')
+      // 67000.3 不在 0.5 的格上：↑ 先对齐到 67000.5，再 ↑ 到 67001。
+      await price.focus()
+      await page.keyboard.press('ArrowUp')
+      await expect(price).toHaveValue('67000.5')
+      await expect(priceOut).toHaveText('67000.5')
+      await page.keyboard.press('ArrowUp')
+      await expect(price).toHaveValue('67001')
+      await page.keyboard.press('ArrowDown')
+      await expect(price).toHaveValue('67000.5')
+      await page.keyboard.press('Shift+ArrowUp')
+      await expect(price).toHaveValue('67005.5')
+      // 点 − / +：生效，名字是调用方传的。
+      await field.getByRole('button', { name: '加一格' }).first().click()
+      await expect(price).toHaveValue('67006')
+      await field.getByRole('button', { name: '减一格' }).first().click()
+      await expect(price).toHaveValue('67005.5')
+      // 空框从 base（1）起，步长 0.001；框里右侧有单位。
+      const qty = field.getByRole('textbox', { name: '数量', exact: true })
+      await qty.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(qty).toHaveValue('0.999')
+      await expect(field.locator('[data-slot="decimal-field-unit"]')).toHaveText('BTC')
+      // 只读：方向键不改，按钮禁用，字还在。
+      const readOnly = field.getByRole('textbox', { name: '只读价格' })
+      await readOnly.focus()
+      await page.keyboard.press('ArrowUp')
+      await page.keyboard.press('Shift+ArrowUp')
+      await expect(readOnly).toHaveValue('100.5')
+      await expect(readOnly).toHaveAttribute('readonly', '')
+      const disabled = field.getByRole('textbox', { name: '禁用价格' })
+      await expect(disabled).toBeDisabled()
+      // 按钮依次是：价格、数量、只读、禁用；后两组的 + 都灰掉。
+      await expect(field.getByRole('button', { name: '加一格' }).nth(2)).toBeDisabled()
+      await expect(field.getByRole('button', { name: '加一格' }).nth(3)).toBeDisabled()
+      // error 报无效，warning 不报；两者边色都不是默认边色。
+      const borderOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).borderTopColor)
+      const plain = await borderOf(price)
+      await expect(field.getByRole('textbox', { name: '错误价格' })).toHaveAttribute('aria-invalid', 'true')
+      const warning = field.getByRole('textbox', { name: '警告价格' })
+      await expect(warning).not.toHaveAttribute('aria-invalid')
+      expect(await borderOf(warning)).not.toBe(plain)
+      expect(await borderOf(field.getByRole('textbox', { name: '错误价格' }))).not.toBe(plain)
+    })
+
     test('积木：数据表每种列类型一列，数字右对齐，盈亏与涨跌幅的颜色读 pnl-up / pnl-down 并在 data-updown="cn" 下互换，点表头排序', async ({
       page,
     }) => {
@@ -1708,6 +1784,45 @@ for (const theme of THEMES) {
       await grid.getByRole('columnheader', { name: 'PnL' }).getByRole('button').click()
       await expect(grid.getByRole('columnheader', { name: 'PnL' })).toHaveAttribute('aria-sort', 'ascending')
       await expect(grid.getByRole('row').nth(1).locator('[data-col="symbol"]')).toContainText('600519')
+    })
+
+    test('积木：数据表的子行与自定义列：↓ 选一行、→ 展开、← 收起（aria-expanded 跟着变），没有子行的行按 → 没反应，行属性写到行上', async ({
+      page,
+    }) => {
+      await open(page, theme, 'data-grid')
+      const detail = section(page, 'data-grid').getByTestId('grid-detail')
+      const grid = detail.getByRole('treegrid', { name: 'Example rows with detail' })
+      const btc = detail.locator('[data-example="a"]')
+      const es = detail.locator('[data-example="c"]')
+      // 自定义列画出按钮；行属性：data-example 与悬停提示。
+      await expect(btc.getByRole('button', { name: 'Close BTCUSDT' })).toBeVisible()
+      await expect(btc).toHaveAttribute('title', 'BTCUSDT')
+      await expect(btc).toHaveAttribute('aria-expanded', 'false')
+      await expect(es).not.toHaveAttribute('aria-expanded')
+      await expect(detail.getByText('Fills detail for BTCUSDT')).toHaveCount(0)
+      await grid.focus()
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowRight')
+      await expect(btc).toHaveAttribute('aria-expanded', 'true')
+      const note = detail.getByText('Fills detail for BTCUSDT: 3 fills')
+      await expect(note).toBeVisible()
+      // 子行在这一行下面、跨满整行宽、有高度。
+      const [rowBox, noteBox, nextBox] = await Promise.all([
+        btc.boundingBox(),
+        note.boundingBox(),
+        detail.locator('[data-example="b"]').boundingBox(),
+      ])
+      expect(noteBox!.y).toBeGreaterThanOrEqual(rowBox!.y + rowBox!.height - 1)
+      expect(nextBox!.y).toBeGreaterThanOrEqual(noteBox!.y + noteBox!.height - 1)
+      expect(noteBox!.height).toBeGreaterThan(10)
+      await page.keyboard.press('ArrowLeft')
+      await expect(btc).toHaveAttribute('aria-expanded', 'false')
+      await expect(note).toHaveCount(0)
+      // 没有子行的行（ES）：按 → 没反应。
+      await page.keyboard.press('End')
+      await page.keyboard.press('ArrowRight')
+      await expect(es).not.toHaveAttribute('aria-expanded')
+      await expect(detail.getByText('Fills detail for')).toHaveCount(0)
     })
 
     test('积木：空态、工具条按钮与估算标记', async ({ page }) => {
@@ -2906,6 +3021,20 @@ test('两个主题下的颜色真的不同：同一个主按钮，底色跟着�
   expect(colors[0]).not.toBe(colors[1])
 })
 
+test('密度演示里的主按钮：Graphite 的底是 Graphite 的 --ink-100，与 Console 不同（#1943）', async ({ page }) => {
+  const colors: string[] = []
+  for (const theme of ['console', 'graphite'] as const) {
+    await open(page, theme)
+    const button = section(page, 'button')
+      .locator('[data-density="medium"]')
+      .getByRole('button', { name: 'primary · medium' })
+    const ink = await token(page, '--ink-100')
+    await expect(button).toHaveCSS('background-color', ink)
+    colors.push(ink)
+  }
+  expect(colors[0]).not.toBe(colors[1])
+})
+
 test('不带 ?theme= 是 Console；页头切到 Graphite，主按钮底色跟着变，地址带上 theme=graphite', async ({ page }) => {
   await page.goto('/ui-gallery.html#/button')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'console')
@@ -2968,9 +3097,11 @@ for (const theme of THEMES) {
     const total = Object.keys(map.cards).length
     await expect(page.locator('[data-card]')).toHaveCount(total)
     // 一张具体的卡：落点、状态、备注都写在行里；部分的卡写着缺什么。
-    const row = page.locator('[data-card="DataGrid"]')
+    // 取映射里第一张「部分」的卡，不写死哪一张：卡做完状态就变，写死的名字会让这条测试跟着过期。
+    const [partialName, partial] = Object.entries(map.cards).find(([, card]) => card.status === '部分' && card.note)!
+    const row = page.locator(`[data-card="${partialName}"]`)
     await expect(row).toHaveAttribute('data-status', '部分')
-    await expect(row).toContainText('DataGrid（计划）')
+    await expect(row).toContainText(partial.note!)
     await expect(row).toBeVisible()
     await page.getByRole('link', { name: 'button', exact: true }).click()
     await expect(section(page, 'button')).toBeVisible()

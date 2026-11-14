@@ -18,6 +18,7 @@ import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/curr
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/sound-events'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { publishAlerts } from './shell/alert-inbox'
 import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
@@ -116,6 +117,7 @@ const watchAlerts = () =>
     onFire: (fired) => {
       playEvent('priceAlert')
       notifyDesktop(controller, fired)
+      publishAlerts(controller, fired)
     },
   })
 if ('locks' in navigator) {

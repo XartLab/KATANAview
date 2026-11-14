@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { createHistoryCache, type HistoryCache, type HistoryStore } from '@katanaview/market'
 import type { HistoryCacheControl, HistoryCacheStatus, ServedFeed } from '@katanaview/market/wire'
 import { ASHARE_SOURCE_ID } from '../exchanges/ashare/index.ts'
-import { createBackfill, scheduleAshareSettle, type Backfill } from './backfill.ts'
+import { createBackfill, scheduleAshareSettle, type Backfill, type BackfillReport } from './backfill.ts'
 import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
 
@@ -50,6 +50,8 @@ export type ServiceHistoryCacheOptions = {
   /** 默认开：回补仓库里的缺口。 */
   backfill?: boolean
   now?: () => number
+  /** 回补有结果时（补了、没数据、跳过）：收件箱靠它收到「回补完成 / 失败」（#1915 第四刀）。 */
+  onBackfill?: (report: BackfillReport) => void
 }
 
 export function createServiceHistoryCache(
@@ -78,8 +80,10 @@ export function createServiceHistoryCache(
           sourceOf: (series) => (series.source ? createFeedBackfillSource(feeds, series.source) : undefined),
           now,
           log,
-          onReport: (report) =>
-            log?.(`仓库回补：补了 ${report.filled.length} 段，跳过 ${report.skipped.length} 个序列`),
+          onReport: (report) => {
+            log?.(`仓库回补：补了 ${report.filled.length} 段，跳过 ${report.skipped.length} 个序列`)
+            options.onBackfill?.(report)
+          },
         })
         stopAshare = scheduleAshareSettle(backfill, ASHARE_SOURCE_ID, now)
         backfill.trigger('startup')

@@ -1,0 +1,1213 @@
+{
+  "browser": "sw-webgpu",
+  "rounds": 5,
+  "arms": ["heat-webgpu", "heat-chartgpu"],
+  "dprs": [1],
+  "sizes": [10000, 100000],
+  "scenarios": ["pan", "zoom", "live"],
+  "table": [
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "pan",
+      "根数": 10000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.7,
+      "JS p95 (ms)": 1.37,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 29.35,
+      "完成 p95 (ms)": 36.07,
+      "完成>16.7ms": 40,
+      "帧间隔 p50 (ms)": 33.2,
+      "帧间隔 p95 (ms)": 35.7,
+      ">20ms 帧数": 30,
+      "Task/帧 (ms)": 2.42,
+      "update/帧 (ms)": 0.085
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "pan",
+      "根数": 100000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 1,
+      "JS p95 (ms)": 1.71,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 28.9,
+      "完成 p95 (ms)": 37.41,
+      "完成>16.7ms": 40,
+      "帧间隔 p50 (ms)": 31,
+      "帧间隔 p95 (ms)": 35,
+      ">20ms 帧数": 21,
+      "Task/帧 (ms)": 2.88,
+      "update/帧 (ms)": 0.39
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "zoom",
+      "根数": 10000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.65,
+      "JS p95 (ms)": 1.13,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 29.75,
+      "完成 p95 (ms)": 39.71,
+      "完成>16.7ms": 40,
+      "帧间隔 p50 (ms)": 32.9,
+      "帧间隔 p95 (ms)": 36.2,
+      ">20ms 帧数": 24,
+      "Task/帧 (ms)": 2.36,
+      "update/帧 (ms)": 0.07
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "zoom",
+      "根数": 100000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.9,
+      "JS p95 (ms)": 1.41,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 20.15,
+      "完成 p95 (ms)": 29.81,
+      "完成>16.7ms": 40,
+      "帧间隔 p50 (ms)": 33.3,
+      "帧间隔 p95 (ms)": 34.8,
+      ">20ms 帧数": 30,
+      "Task/帧 (ms)": 1.88,
+      "update/帧 (ms)": 0.41
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "live",
+      "根数": 10000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.6,
+      "JS p95 (ms)": 0.93,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 27.65,
+      "完成 p95 (ms)": 34.72,
+      "完成>16.7ms": 40,
+      "帧间隔 p50 (ms)": 33,
+      "帧间隔 p95 (ms)": 48.7,
+      ">20ms 帧数": 27,
+      "Task/帧 (ms)": 2.01,
+      "update/帧 (ms)": 0.077
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "live",
+      "根数": 100000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.95,
+      "JS p95 (ms)": 2.03,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 30,
+      "完成 p95 (ms)": 36.74,
+      "完成>16.7ms": 40,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 33.4,
+      ">20ms 帧数": 11,
+      "Task/帧 (ms)": 2.74,
+      "update/帧 (ms)": 0.415
+    }
+  ],
+  "growth": [
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "pan",
+      "10000→100000 JS p50": 1.43,
+      "Task/帧": 1.19
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "zoom",
+      "10000→100000 JS p50": 1.38,
+      "Task/帧": 0.8
+    },
+    {
+      "画法": "heat-webgpu",
+      "DPR": 1,
+      "场景": "live",
+      "10000→100000 JS p50": 1.58,
+      "Task/帧": 1.36
+    }
+  ],
+  "results": [
+    {
+      "round": 0,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.699999988079071,
+            "p95": 1.020000001788138,
+            "max": 1.5,
+            "drops": 0,
+            "done": {
+              "p50": 22.05000001192093,
+              "p95": 26.38999995589256,
+              "max": 33.19999998807907,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.057499997317790985
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 33.54499999999998,
+            "over20": 9,
+            "frames": 40
+          },
+          "task": 1.5426499999999996,
+          "script": 0.12254999999999991
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 1.1150000214576712,
+            "max": 1.4999999403953552,
+            "drops": 0,
+            "done": {
+              "p50": 20.350000023841858,
+              "p95": 28.81000001132488,
+              "max": 34.60000002384186,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.06250000149011611
+          },
+          "interval": {
+            "p50": 16.700000000000728,
+            "p95": 33.400000000001455,
+            "over20": 9,
+            "frames": 40
+          },
+          "task": 1.373275,
+          "script": 0.09919999999999998
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 0.8050000131130216,
+            "max": 0.9000000357627869,
+            "drops": 0,
+            "done": {
+              "p50": 22.299999982118607,
+              "p95": 31.1650000244379,
+              "max": 60.69999998807907,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.08500000238418579
+          },
+          "interval": {
+            "p50": 16.75,
+            "p95": 33.94500000000116,
+            "over20": 14,
+            "frames": 40
+          },
+          "task": 1.9419500000000007,
+          "script": 0.1102249999999999
+        }
+      ],
+      "setupMs": 71,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 0,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.0999999642372131,
+            "p95": 1.6350000232458095,
+            "max": 2.800000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 29.250000029802322,
+              "p95": 35.92499997615814,
+              "max": 38.19999998807907,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.39000000059604645
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 33.5,
+            "over20": 10,
+            "frames": 40
+          },
+          "task": 2.8081750000000016,
+          "script": 0.32004999999999983
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.800000011920929,
+            "p95": 1.1050000220537184,
+            "max": 1.699999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 20.150000005960464,
+              "p95": 26.970000010728825,
+              "max": 42.09999996423721,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.39249999076128006
+          },
+          "interval": {
+            "p50": 33.29999999999927,
+            "p95": 35.844999999999345,
+            "over20": 31,
+            "frames": 40
+          },
+          "task": 1.6306000000000043,
+          "script": 0.1132750000000002
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.8999999761581421,
+            "p95": 1.6150000214576712,
+            "max": 1.9999999403953552,
+            "drops": 0,
+            "done": {
+              "p50": 21.649999976158142,
+              "p95": 26.240000045299528,
+              "max": 27.399999976158142,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.4124999940395355
+          },
+          "interval": {
+            "p50": 16.69999999999709,
+            "p95": 33.299999999996,
+            "over20": 4,
+            "frames": 40
+          },
+          "task": 1.789599999999997,
+          "script": 0.11369999999999991
+        }
+      ],
+      "setupMs": 459,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 0,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 10000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 0,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 100000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.699999988079071,
+            "p95": 2.9350000351667385,
+            "max": 4.800000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 30.399999976158142,
+              "p95": 38.425000035762785,
+              "max": 51,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.08250000178813935
+          },
+          "interval": {
+            "p50": 33.19999999999982,
+            "p95": 50,
+            "over20": 30,
+            "frames": 40
+          },
+          "task": 2.7325000000000017,
+          "script": 0.5354999999999999
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 1.8049999535083767,
+            "max": 2.199999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 29.750000029802322,
+              "p95": 39.70999999046326,
+              "max": 65.80000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.08749999850988388
+          },
+          "interval": {
+            "p50": 33.29999999999927,
+            "p95": 46.29499999999861,
+            "over20": 31,
+            "frames": 40
+          },
+          "task": 2.58525,
+          "script": 0.25149999999999967
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 1.0000000059604646,
+            "max": 1.199999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 27.650000005960464,
+              "p95": 33.76500003337858,
+              "max": 54.5,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.06500000208616256
+          },
+          "interval": {
+            "p50": 33.049999999995634,
+            "p95": 48.67499999999854,
+            "over20": 27,
+            "frames": 40
+          },
+          "task": 1.8981499999999982,
+          "script": 0.2480000000000003
+        }
+      ],
+      "setupMs": 70,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1.0000000596046448,
+            "p95": 3.0099999427795403,
+            "max": 4.5,
+            "drops": 0,
+            "done": {
+              "p50": 34.09999996423721,
+              "p95": 39.065000000596044,
+              "max": 56.90000003576279,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.6024999976158142
+          },
+          "interval": {
+            "p50": 33.29999999999927,
+            "p95": 47.72000000000034,
+            "over20": 29,
+            "frames": 40
+          },
+          "task": 3.4887749999999995,
+          "script": 0.29239999999999994
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.9500000178813934,
+            "p95": 2.7050000458955763,
+            "max": 3.5,
+            "drops": 0,
+            "done": {
+              "p50": 32.5,
+              "p95": 41.92500001192092,
+              "max": 57.59999996423721,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.6375000014901161
+          },
+          "interval": {
+            "p50": 33.29999999999927,
+            "p95": 34.844999999999345,
+            "over20": 33,
+            "frames": 40
+          },
+          "task": 3.381200000000001,
+          "script": 0.3224250000000005
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.949999988079071,
+            "p95": 2.264999932050701,
+            "max": 4.000000059604645,
+            "drops": 0,
+            "done": {
+              "p50": 29.999999970197678,
+              "p95": 36.74000002145766,
+              "max": 51.89999997615814,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.4350000023841858
+          },
+          "interval": {
+            "p50": 33.25,
+            "p95": 47.755000000003925,
+            "over20": 31,
+            "frames": 40
+          },
+          "task": 2.7430250000000043,
+          "script": 0.28797500000000004
+        }
+      ],
+      "setupMs": 588,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 10000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 100000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.699999988079071,
+            "p95": 1.8050000101327894,
+            "max": 4.099999964237213,
+            "drops": 0,
+            "done": {
+              "p50": 29.349999994039536,
+              "p95": 35.764999988675115,
+              "max": 51.30000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.08749999850988388
+          },
+          "interval": {
+            "p50": 33.30000000000018,
+            "p95": 35.66000000000031,
+            "over20": 30,
+            "frames": 40
+          },
+          "task": 2.5492750000000006,
+          "script": 0.36422499999999997
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.7000000476837158,
+            "p95": 1.125000080466269,
+            "max": 2.199999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 29.5,
+              "p95": 37.19500002264976,
+              "max": 39.60000002384186,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.08250000178813935
+          },
+          "interval": {
+            "p50": 32.850000000000364,
+            "p95": 36.1800000000021,
+            "over20": 24,
+            "frames": 40
+          },
+          "task": 2.2141749999999987,
+          "script": 0.24154999999999976
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 0.9200000911951054,
+            "max": 1.800000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 27.200000017881393,
+              "p95": 34.72499999999999,
+              "max": 41.200000047683716,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.06999999731779098
+          },
+          "interval": {
+            "p50": 32.39999999999782,
+            "p95": 34.71499999999723,
+            "over20": 27,
+            "frames": 40
+          },
+          "task": 2.0071749999999997,
+          "script": 0.23340000000000027
+        }
+      ],
+      "setupMs": 90,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.9999999701976776,
+            "p95": 1.5150000035762778,
+            "max": 6.100000023841858,
+            "drops": 0,
+            "done": {
+              "p50": 28.19999998807907,
+              "p95": 37.41000004410743,
+              "max": 46.69999998807907,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.3799999952316284
+          },
+          "interval": {
+            "p50": 31,
+            "p95": 35.020000000000024,
+            "over20": 21,
+            "frames": 40
+          },
+          "task": 2.8829750000000014,
+          "script": 0.27389999999999987
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 1.0000000298023224,
+            "p95": 2.719999989867209,
+            "max": 3.9999999403953552,
+            "drops": 0,
+            "done": {
+              "p50": 33.5,
+              "p95": 40.05,
+              "max": 42.09999996423721,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.44749999791383743
+          },
+          "interval": {
+            "p50": 33.25,
+            "p95": 49.90500000000138,
+            "over20": 30,
+            "frames": 40
+          },
+          "task": 3.110550000000001,
+          "script": 0.2507500000000003
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 1.0000000596046448,
+            "p95": 2.0349999994039516,
+            "max": 3.099999964237213,
+            "drops": 0,
+            "done": {
+              "p50": 32.150000005960464,
+              "p95": 39.604999977350225,
+              "max": 55.80000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.4149999976158142
+          },
+          "interval": {
+            "p50": 33.30000000000291,
+            "p95": 48.38499999999585,
+            "over20": 31,
+            "frames": 40
+          },
+          "task": 3.1316500000000027,
+          "script": 0.2935
+        }
+      ],
+      "setupMs": 576,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 10000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 100000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.699999988079071,
+            "p95": 0.9000000357627869,
+            "max": 0.9999999403953552,
+            "drops": 0,
+            "done": {
+              "p50": 29.30000001192093,
+              "p95": 36.074999999999996,
+              "max": 40.5,
+              "drops": 37
+            },
+            "frames": 40,
+            "update": 0.08500000089406967
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 32.91500000000051,
+            "over20": 3,
+            "frames": 40
+          },
+          "task": 2.206649999999999,
+          "script": 0.20982499999999993
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6499999761581421,
+            "p95": 1.829999947547911,
+            "max": 2.600000023841858,
+            "drops": 0,
+            "done": {
+              "p50": 32.20000001788139,
+              "p95": 40.119999966025354,
+              "max": 43.200000047683716,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.07000000625848771
+          },
+          "interval": {
+            "p50": 26.399999999997817,
+            "p95": 33.43000000000138,
+            "over20": 20,
+            "frames": 40
+          },
+          "task": 3.1965749999999984,
+          "script": 0.37034999999999985
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 0.9300000339746458,
+            "max": 3.199999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 31.900000005960464,
+              "p95": 40.724999964237206,
+              "max": 46.30000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.07749999612569809
+          },
+          "interval": {
+            "p50": 33,
+            "p95": 50.004999999999924,
+            "over20": 31,
+            "frames": 40
+          },
+          "task": 2.542175000000002,
+          "script": 0.28582500000000066
+        }
+      ],
+      "setupMs": 106,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.949999988079071,
+            "p95": 2.7000000178813877,
+            "max": 4.999999940395355,
+            "drops": 0,
+            "done": {
+              "p50": 26.149999976158142,
+              "p95": 37.22000000178813,
+              "max": 51.80000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.3874999940395355
+          },
+          "interval": {
+            "p50": 32.850000000000364,
+            "p95": 47.24499999999997,
+            "over20": 28,
+            "frames": 40
+          },
+          "task": 3.442525000000002,
+          "script": 0.22070000000000006
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.8999999761581421,
+            "p95": 1.4100000351667399,
+            "max": 1.899999976158142,
+            "drops": 0,
+            "done": {
+              "p50": 19.30000001192093,
+              "p95": 29.80500001013279,
+              "max": 36.40000003576279,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.4100000038743019
+          },
+          "interval": {
+            "p50": 16.700000000000728,
+            "p95": 18.20000000000141,
+            "over20": 2,
+            "frames": 40
+          },
+          "task": 1.8791999999999978,
+          "script": 0.13452500000000062
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.9999999701976776,
+            "p95": 2.7799999892711593,
+            "max": 4.5,
+            "drops": 0,
+            "done": {
+              "p50": 33.400000005960464,
+              "p95": 40.48000001311301,
+              "max": 44.40000003576279,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.6075000047683716
+          },
+          "interval": {
+            "p50": 16.700000000004366,
+            "p95": 33.400000000001455,
+            "over20": 11,
+            "frames": 40
+          },
+          "task": 3.0891249999999983,
+          "script": 0.2794249999999998
+        }
+      ],
+      "setupMs": 613,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 10000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 100000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.7999999821186066,
+            "p95": 1.3749999552965122,
+            "max": 3.0000000596046448,
+            "drops": 0,
+            "done": {
+              "p50": 32.95000001788139,
+              "p95": 40.040000000596045,
+              "max": 75.39999997615814,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.13499999642372132
+          },
+          "interval": {
+            "p50": 33.30000000000018,
+            "p95": 48.1899999999995,
+            "over20": 30,
+            "frames": 40
+          },
+          "task": 2.4214750000000005,
+          "script": 0.2349249999999997
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6499999761581421,
+            "p95": 0.8999999791383744,
+            "max": 1.100000023841858,
+            "drops": 0,
+            "done": {
+              "p50": 30.450000017881393,
+              "p95": 40.69500002264976,
+              "max": 59.89999997615814,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.0625
+          },
+          "interval": {
+            "p50": 33.30000000000109,
+            "p95": 49.63499999999876,
+            "over20": 29,
+            "frames": 40
+          },
+          "task": 2.3557749999999986,
+          "script": 0.19234999999999947
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.699999988079071,
+            "p95": 1.019999998807906,
+            "max": 4.300000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 33,
+              "p95": 43.11500000059604,
+              "max": 62.39999997615814,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.0775000050663948
+          },
+          "interval": {
+            "p50": 33.349999999998545,
+            "p95": 50,
+            "over20": 34,
+            "frames": 40
+          },
+          "task": 2.594550000000001,
+          "script": 0.23769999999999972
+        }
+      ],
+      "setupMs": 114,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "heat-webgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 1,
+            "p95": 1.7050000458955763,
+            "max": 3.699999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 28.899999976158142,
+              "p95": 42.315000012516975,
+              "max": 42.80000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.4074999988079071
+          },
+          "interval": {
+            "p50": 17.799999999999272,
+            "p95": 33.90999999999963,
+            "over20": 19,
+            "frames": 40
+          },
+          "task": 2.8559000000000028,
+          "script": 0.32507499999999967
+        },
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.8000000715255737,
+            "p95": 1.1999999910593033,
+            "max": 1.2999999523162842,
+            "drops": 0,
+            "done": {
+              "p50": 19.400000035762787,
+              "p95": 21.705000045895577,
+              "max": 27.80000001192093,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.37750000655651095
+          },
+          "interval": {
+            "p50": 16.700000000000728,
+            "p95": 33.400000000001455,
+            "over20": 7,
+            "frames": 40
+          },
+          "task": 1.6406500000000048,
+          "script": 0.10860000000000036
+        },
+        {
+          "scenario": "live",
+          "js": {
+            "p50": 0.8999999761581421,
+            "p95": 1.199999988079071,
+            "max": 1.2000000476837158,
+            "drops": 0,
+            "done": {
+              "p50": 20.099999994039536,
+              "p95": 24.03999997675418,
+              "max": 27.599999964237213,
+              "drops": 40
+            },
+            "frames": 40,
+            "update": 0.3524999976158142
+          },
+          "interval": {
+            "p50": 16.69999999999709,
+            "p95": 33.305000000002835,
+            "over20": 5,
+            "frames": 40
+          },
+          "task": 1.7633500000000022,
+          "script": 0.11354999999999978
+        }
+      ],
+      "setupMs": 552,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "threeBackend": "WebGPU"
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 10000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "heat-chartgpu",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [],
+      "error": "page.evaluate: Error: ChartGPU 热力图画不了 100000 列：纹理单边上限 8192\n    at setupChartGpuHeatmap (http://127.0.0.1:5330/chartgpu.ts:134:9)\n    at async Object.setup (http://127.0.0.1:5330/main.ts:252:15)\n    at async <anonymous>:316:30",
+      "loadAfter": 0
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import {
   type DomPalette,
   type FlowDisplay,
 } from './dom-draw'
+import type { DomPosition } from './dom-position'
 import { CANCEL_ZONE, mineByIndex, type DomAction, type DomOrderMark, type MineCell } from './dom-orders'
 import {
   DepthChanges,
@@ -61,6 +62,8 @@ export type DomView = {
   autoCenter: number
   /** 点价下单（#1700）：有账户时带着我们自己的挂单（画在「我的挂单」列）；interactive 是能撤能拖（没连上时挂单照画、不能动）；placeable 是能点价下新单（交易锁锁着时是 false：撤单与改价照旧，由网关按风险变化放行或拒，#1702）；null 是没有账户，盘口只看。 */
   trade?: { orders: readonly DomOrderMark[]; interactive: boolean; placeable: boolean } | null
+  /** 这个品种上的持仓（#1732 F8，价格列的标记与「盈亏」列）；没有是 null。 */
+  position?: DomPosition | null
 }
 
 /** 最优买卖价与量（读屏摘要用；没有那一侧的挂单是 null）。 */
@@ -359,6 +362,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
           dragging: new Set(drag && drag.to !== drag.from ? drag.ids : []),
           ghost: drag && dragged ? { index: drag.to, qty: dragged.buy + dragged.sell, buy: dragged.buy > 0 } : null,
         },
+        position: view.position ? { ...view.position, tick: view.tick, step: view.step } : null,
       })
     },
     dispose() {

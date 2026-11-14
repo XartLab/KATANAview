@@ -58,6 +58,30 @@
 - `--plate`、`--recess`、`--lift`：阴影，表达结构（哪层在上）；`--glow-orange` 只给状态灯。
 - `--accent`（= `--signal-orange`）、`--side-buy` / `--side-sell`（= `--fill-buy` / `--fill-sell`）：语义别名，新写的样式取别名；换皮改 `--signal-orange` 即可，别名跟着走。`--hatch`：图表面的排线纹理。
 
+## 三层 token 与密度（#1943）
+
+照 Salt Design System（github.com/jpmorganchase/salt-ds，Apache-2.0，2026-11-14 读，只参照分层与命名，没搬代码），token 分三层，源在 `design/tokens.json`，`scripts/sync-tokens.mjs` 生成 `tokens.css`：
+
+| 层 | 对应 Salt | 在 tokens.json 里 | 组件能不能直接读 |
+| --- | --- | --- | --- |
+| Foundation 原值 | Foundation | `foundation`：与主题无关的原值（`--k-color-white`；色阶在后续步骤抽） | 不读 |
+| Palette 调色 | Palette | `color`：现有的 `bg-*`、`ink-*`、`line-*`、`signal-*`、`alpha-white-*` …，原名保留，按主题取值（Console、Graphite 就是两套 palette 值） | 不读 |
+| Characteristics 语义特征 | Characteristics | `characteristics`：`--k-<类>-<emphasis>-<property>-<state>`，只引用 palette 与 foundation，不分主题 | **只读这一层** |
+
+- 换皮还是覆盖上面的 palette 变量；characteristics 引用它们，跟着变。
+- 命名照 Salt：类是 `actionable`（可点的）、`content`（文字）、`separable`（分隔线）、`container`（容器）、`focused`（焦点环）；emphasis 只有 `bold` / `subtle`，不写 default（`--k-actionable-background` 是中间那档，`--k-actionable-bold-background` 是主按钮）。
+- 组件（目前是 Button，后续逐个迁）源码里不写 palette 名：`src/characteristics.test.ts` 扫 `button.tsx`，出现 `bg-alpha-white-3`、`text-ink-2` 这类就红。Tailwind 的 `(--x)` 简写在颜色与长度之间有歧义时写 `border-(color:--x)`、`text-(color:--x)`。
+
+密度三档：`data-density="high|medium|low"` 写在任意容器上，往下继承；不写就是 `:root` 上的 medium（工作台现在的样子）。
+
+| 变量 | high | medium（默认） | low | 管什么 |
+| --- | --- | --- | --- | --- |
+| `--k-size-base` | 26px | 30px | 36px | 表单控件高（按钮、输入、下拉） |
+| `--k-size-row` | 24px | 28px | 36px | 行与工具条件高（图标按钮、表格行） |
+| `--k-spacing-100` / `150` / `200` / `300` | 4 / 6 / 8 / 12px | 6 / 9 / 12 / 18px | 8 / 12 / 16 / 24px | 控件内距与间距（另有 `--k-spacing-50`：2 / 3 / 4px） |
+
+照 Salt 的 density（high 20、medium 28、low 36 的 size-base），但我们的控件高与行高不是一个数，所以多一个 `--k-size-row`；不做 touch；字号不随密度变（数据字固定，Precision Instrument §2.3）。值写死，不用 `calc`：写在 `:root` 上的 `calc` 会在 `:root` 算死，子容器换了密度不会跟着变。
+
 ## 现状里已知的限制（不替它们说好话）
 
 - 件里的白色透明度层（边、悬停底、分隔线，照 OpenMarket 实测）现在是一把 14 档的刻度 `--alpha-white-1` … `--alpha-white-14`（2.4%、3%、4% … 30%；定义在 `design/tokens.json`，带 usage），Tailwind 里写 `bg-alpha-white-3`、`border-alpha-white-7`，CSS 里写 `var(--alpha-white-3)`；件里不写裸的白色透明度。它们仍假定底是深色：换成浅底的皮，覆盖这 14 个变量就行（例如换成黑色的透明度）。

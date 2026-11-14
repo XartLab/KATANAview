@@ -232,6 +232,10 @@ msgctxt "tooltip"
 msgid "CSV，UTF-8 或 GBK"
 msgstr "CSV，UTF-8 或 GBK"
 
+#: src/panels/ledger-tables/position-protect.ts
+msgid "一次只能保护一条仓位"
+msgstr "一次只能保护一条仓位"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
 msgstr "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
@@ -282,6 +286,10 @@ msgstr "交易已锁定：反手会增加敞口，会被拒；先在顶栏解锁
 msgid "交易已锁定：平仓、减仓照常放行。"
 msgstr "交易已锁定：平仓、减仓照常放行。"
 
+#: src/panels/ledger-tables/position-protect.ts
+msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
+msgstr "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
+
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "仅提示 · 拦不住下单"
 msgstr "仅提示 · 拦不住下单"
@@ -324,6 +332,14 @@ msgstr "价格（限价 / 触发价）"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "价格和数量要写成十进制数，例：3262.8"
 msgstr "价格和数量要写成十进制数，例：3262.8"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "价格要填正数"
+msgstr "价格要填正数"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "价格要大于 0"
+msgstr "价格要大于 0"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "佣金"
@@ -584,6 +600,7 @@ msgid "回放"
 msgstr "回放"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "回放已经结束或暂停，这个回放账户不能再下单"
 msgstr "回放已经结束或暂停，这个回放账户不能再下单"
 
@@ -591,6 +608,10 @@ msgstr "回放已经结束或暂停，这个回放账户不能再下单"
 msgctxt "tooltip"
 msgid "回放账户，用历史行情撮合，不是实盘"
 msgstr "回放账户，用历史行情撮合，不是实盘"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "在均价上"
+msgstr "在均价上"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgctxt "tooltip"
@@ -649,12 +670,17 @@ msgid "实盘账户：交易所的真实账户"
 msgstr "实盘账户：交易所的真实账户"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "实盘账户的下单还没接"
 msgstr "实盘账户的下单还没接"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "对冲账户的分腿还不能单独挂止盈止损"
+msgstr "对冲账户的分腿还不能单独挂止盈止损"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "导入"
@@ -896,6 +922,10 @@ msgstr "手动记录："
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "手工"
 msgstr "手工"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "手工 / 导入账户只记成交，没有场所挂止盈止损"
+msgstr "手工 / 导入账户只记成交，没有场所挂止盈止损"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgctxt "tooltip"
@@ -1172,6 +1202,11 @@ msgctxt "account badge"
 msgid "模拟"
 msgstr "模拟"
 
+#: src/panels/ledger-tables/ledger-view.ts
+msgctxt "paper"
+msgid "模拟"
+msgstr "模拟"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "模拟盘账户没连上，现在不能下单"
 msgstr "模拟盘账户没连上，现在不能下单"
@@ -1221,6 +1256,7 @@ msgid "没有"
 msgstr "没有"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "没有仓位"
 msgstr "没有仓位"
 
@@ -1234,6 +1270,7 @@ msgid "没有待确认的批次。"
 msgstr "没有待确认的批次。"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "没有这个账户"
 msgstr "没有这个账户"
 
@@ -1432,6 +1469,7 @@ msgid "账户名"
 msgstr "账户名"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "账户已归档"
 msgstr "账户已归档"
 
@@ -1453,6 +1491,14 @@ msgstr "资产类别"
 msgctxt "count"
 msgid "资金流水"
 msgstr "资金流水"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "距均价 +{body} 跳"
+msgstr "距均价 +{body} 跳"
+
+#: src/panels/ledger-tables/position-protect.ts
+msgid "距均价 −{body} 跳"
+msgstr "距均价 −{body} 跳"
 
 #. placeholder {0}: trades.length - SHOWN
 #: src/panels/ledger-tables/PendingDialog.tsx
