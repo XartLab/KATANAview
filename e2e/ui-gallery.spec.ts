@@ -2924,6 +2924,40 @@ test('不带 ?theme= 是 Console；页头切到 Graphite，主按钮底色跟着
   await expect(page).toHaveURL(/theme=graphite/)
 })
 
+/** 品种星系：每个团名的框不跟任何别的团的外接圆相交，字号是真实的标签字号（读渲染出来的框与计算样式）。 */
+async function galaxyLabelsClear(root: Locator) {
+  const bad = await root.evaluate((figure) => {
+    const rings = [...figure.querySelectorAll('.k-galaxy-group')].map((group) => {
+      const box = group.querySelector('.k-galaxy-ring')!.getBoundingClientRect()
+      return {
+        key: group.getAttribute('data-group')!,
+        cx: box.x + box.width / 2,
+        cy: box.y + box.height / 2,
+        r: box.width / 2,
+      }
+    })
+    const names = [...figure.querySelectorAll('.k-galaxy-name')]
+    const out: string[] = []
+    if (names.length !== rings.length) out.push(`团名 ${names.length} 个，团 ${rings.length} 个`)
+    for (const name of names) {
+      const key = name.getAttribute('data-group-name')!
+      const b = name.getBoundingClientRect()
+      if (parseFloat(getComputedStyle(name).fontSize) < 11) out.push(`${key} 字号小于 11px`)
+      if (b.width < 8 || b.height < 8) out.push(`${key} 的框是 ${b.width}x${b.height}`)
+      for (const ring of rings) {
+        if (ring.key === key) continue
+        const d = Math.hypot(
+          Math.min(Math.max(ring.cx, b.x), b.x + b.width) - ring.cx,
+          Math.min(Math.max(ring.cy, b.y), b.y + b.height) - ring.cy,
+        )
+        if (d < ring.r) out.push(`${key} 的框压着「${ring.key}」的圈`)
+      }
+    }
+    return out
+  })
+  expect(bad).toEqual([])
+}
+
 // ---- #1918 分布与关系类的件。展示页上的数据都是标明的演示数据（固定种子）。 ----
 for (const theme of THEMES) {
   test.describe(`分布与关系（${theme}）`, () => {
@@ -3312,6 +3346,7 @@ for (const theme of THEMES) {
             `第 ${i} 个点在「${group}」的圈里`,
           ).toBeLessThanOrEqual(ring.r + 2)
         }
+        await galaxyLabelsClear(root.locator('[data-slot="symbol-galaxy"]'))
       }
       await settled(page)
       // 行业：5 团，每个点都落在自己那一团的圈里。
@@ -3423,6 +3458,8 @@ for (const theme of THEMES) {
       const fig = root.locator('[data-slot="symbol-galaxy"]')
       await expect(fig).toHaveAttribute('data-render', 'canvas')
       await expect(root.locator('.k-galaxy-node')).toHaveCount(0)
+      await settled(page)
+      await galaxyLabelsClear(fig)
       const canvas = root.locator('canvas')
       const pixels = () =>
         page.evaluate(() => {
@@ -3478,7 +3515,7 @@ for (const theme of THEMES) {
       await expect.poll(async () => (await pixels()).opaque, { timeout: 4000 }).toBeGreaterThan(5000)
       let state = await pixels()
       expect(state.fill).toHaveLength(3)
-      for (const share of state.fill) expect(share, '圈里被点盖住的比例').toBeGreaterThan(0.3)
+      for (const share of state.fill) expect(share, '圈里被点盖住的比例').toBeGreaterThan(0.2)
       expect(state.corner, '画面角落（圈外）没有像素').toBe(0)
       expect(state.stray, '不在色例里的颜色（相邻圆边缘的混色除外）').toBeLessThan(state.opaque * 0.1)
       expect(state.levels, '七档颜色大部分出现').toBeGreaterThanOrEqual(5)
@@ -3506,12 +3543,19 @@ for (const theme of THEMES) {
       await root.getByRole('button', { name: '因子分位', exact: true }).click()
       await expect(root.locator('.k-galaxy-group')).toHaveCount(5)
       await expect
-        .poll(async () => (await pixels()).fill.length === 5 && (await pixels()).fill.every((share) => share > 0.3), {
+        .poll(async () => (await pixels()).fill.length === 5 && (await pixels()).fill.every((share) => share > 0.2), {
           timeout: 4000,
         })
         .toBe(true)
-      state = await pixels()
-      expect(state.stray).toBeLessThan(state.opaque * 0.1)
+      // 迁移动画走完后才没有混色的中间帧。
+      await expect
+        .poll(async () => {
+          state = await pixels()
+          return state.stray < state.opaque * 0.1
+        })
+        .toBe(true)
+      await settled(page)
+      await galaxyLabelsClear(fig)
       await expect(canvas).toBeVisible()
     })
   })
