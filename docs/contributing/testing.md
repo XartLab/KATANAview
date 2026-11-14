@@ -189,10 +189,6 @@ node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --pr
   --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
 
-设计系统包的检查（`pnpm lint:ds`）：环境变量 `DESIGN_PIPELINE` 指向 design-pipeline 仓库（要有 `skill/scripts/designer-pipeline.cjs`），门禁就跑
-`designer-pipeline design-system check --root packages/ui --json`，要 0 条才过；没设就只做「`packages/ui/design-system/` 与代码对得上」这一步，并打印一行跳过的提示。
-CI 机上装好 design-pipeline 并设这个变量后才是完整的门禁（#1862）。
-
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
 `$AB eval "document.elementFromPoint(x, y).dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: x, clientY: y, bubbles: true, cancelable: true }))"`。
 
