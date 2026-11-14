@@ -3,7 +3,16 @@ import type { ComponentType } from 'react'
 import { DateTimeInputDemo, NumberInputDemo, SkeletonDemo } from './pages/fields'
 import { BadgeDemo, DotMatrixDemo, KbdDemo, LcdDemo, LedDemo, RollingTextDemo } from './pages/readouts'
 import { ContextMenuOpen, DialogOpen, DropdownMenuOpen, PopoverOpen, SelectOpen, TooltipOpen } from './pages/open'
-import { ChangeTextDemo, PnlTextDemo, QuantFormatDemo } from './pages/quant'
+import {
+  ChangeTextDemo,
+  ConsensusBlockDemo,
+  FlowGaugesDemo,
+  MeterDemo,
+  PnlTextDemo,
+  QuantFormatDemo,
+  RegimeStripDemo,
+  SparkTileDemo,
+} from './pages/quant'
 import { DataGridDemo, EmptyStateDemo, EstimateBadgeDemo, ToolbarDemo } from './pages/blocks'
 import { AlertDemo, ProgressDemo, ToastDemo } from './pages/feedback'
 import { ComboboxDemo, CommandDemo } from './pages/pickers'
@@ -87,6 +96,11 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'change-text': ChangeTextDemo,
   'pnl-text': PnlTextDemo,
   'quant-format': QuantFormatDemo,
+  'spark-tile': SparkTileDemo,
+  meter: MeterDemo,
+  'flow-gauges': FlowGaugesDemo,
+  'regime-strip': RegimeStripDemo,
+  'consensus-block': ConsensusBlockDemo,
   'data-grid': DataGridDemo,
   'empty-state': EmptyStateDemo,
   toolbar: ToolbarDemo,

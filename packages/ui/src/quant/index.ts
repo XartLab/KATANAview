@@ -4,3 +4,33 @@
 export { ChangeText } from './change-text'
 export { PnlText } from './pnl-text'
 export * from './format'
+
+// 第二批（#1929）：KPI 瓦片、仪表、订单流仪表行、状态带、必要条件块。
+export { SparkTile, type SparkTileProps, type SparkTileState } from './spark-tile'
+export { Meter, type MeterDisplay, type MeterProps, type MeterTone } from './meter'
+export {
+  FlowGauges,
+  type FlowCellState,
+  type FlowDivergenceGauge,
+  type FlowDomGauge,
+  type FlowGaugeData,
+  type FlowGaugesProps,
+  type FlowSignedGauge,
+} from './flow-gauges'
+export {
+  RegimeBand,
+  RegimeStrip,
+  type RegimeBandProps,
+  type RegimeColor,
+  type RegimeSegment,
+  type RegimeState,
+  type RegimeStripProps,
+} from './regime-strip'
+export {
+  ConsensusBlock,
+  countConsensus,
+  type ConsensusBlockProps,
+  type ConsensusParty,
+  type ConsensusState,
+  type ConsensusVerdict,
+} from './consensus-block'
