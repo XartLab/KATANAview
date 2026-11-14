@@ -38,6 +38,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.dependency-cruiser-known-violations.json': '依赖方向的已知违规（只减不增）',
   '.ls-lint.yml': '文件命名规则',
   '.remarkignore': '文档链接检查的忽略路径',
+  'happo.config.ts': 'Happo 视觉回归配置（#1905）',
   'knip.json': '死代码检查配置',
   'renovate.json': '依赖自动更新（Renovate）配置',
   'lingui.config.ts': '国际化提取配置',
