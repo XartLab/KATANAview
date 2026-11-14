@@ -40,14 +40,14 @@ export type TicketDraft = {
   stopPrice: string
   takeProfit: string
   stopLoss: string
-  /** 有效期；不给是 GTC。只有限价和止损限价带（市价单没有有效期，止损市价单网关也不收）。 */
+  /** 有效期；不给是 GTC。只有限价带（市价、止损、止损限价网关都不收：条件单触发后按各自规则走，OKX 的条件单没有有效期入参）。 */
   tif?: Tif
 }
 
 export const needsPrice = (type: OrderType) => type === 'limit' || type === 'stop_limit'
 export const needsStop = (type: OrderType) => type === 'stop' || type === 'stop_limit'
-/** 这种单有有效期可选（#1046）：挂在簿上的限价单类；市价单立即成交，止损市价单触发后按市价走。 */
-export const hasTif = (type: OrderType) => type === 'limit' || type === 'stop_limit'
+/** 这种单有有效期可选（#1046）：只有直接挂在簿上的限价单；市价单立即成交，条件单触发前不在簿上、场所不收有效期（#1757 独立审 B1）。 */
+export const hasTif = (type: OrderType) => type === 'limit'
 
 /** 能不能随入场单带止盈止损：条件单（止损、止损限价）不带，照 TradingView（用户 2026-10-18 定，#387）。 */
 export const exitsAllowed = (type: OrderType) => type === 'market' || type === 'limit'

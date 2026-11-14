@@ -91,6 +91,22 @@ describe('有效期 tif', () => {
       gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1', tif: 'post_only' }, 'ui'),
     ).toMatchObject({ ok: false, code: 'invalid' })
     expect(gateway.place(limit(account, { tif: 'bogus' }), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+    // 止损限价是条件单，场所没有有效期入参，非 GTC 要拒
+    expect(
+      gateway.place(
+        {
+          account,
+          instrument: PERP,
+          side: 'buy',
+          type: 'stop_limit',
+          qty: '1',
+          price: '59000',
+          stopPrice: '59500',
+          tif: 'post_only',
+        },
+        'ui',
+      ),
+    ).toMatchObject({ ok: false, code: 'invalid' })
   })
 })
 

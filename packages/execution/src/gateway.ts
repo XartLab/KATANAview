@@ -1105,7 +1105,8 @@ export function createGateway(deps: GatewayDeps) {
             values: { name: account.name, tif, supported: supported.join(' / ') },
           },
         )
-      if (type === 'market' || type === 'stop')
+      // 止损限价也不收：OKX 的条件单（algo）没有有效期入参，收了会静默按 GTC 下（#1757 独立审 B1）
+      if (type === 'market' || type === 'stop' || type === 'stop_limit')
         return reject(
           'invalid',
           /*i18n*/ {

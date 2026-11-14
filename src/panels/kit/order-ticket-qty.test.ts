@@ -133,6 +133,12 @@ describe('交易所永续的「张」要乘面值（#1757 审查）', () => {
     expect(switchUnit('0.05', 'base', 'contract', okx, '0.01')).toBe('5')
   })
 
+  it('张的回显位数跟张的最小步长走：每张 1000 币、最小 0.1 张时，0.5 张不会被舍成 0 或 1', () => {
+    const big: QtyBasis = { ...okx, faceValue: '1000' }
+    // 请求数量是币，最小下单量 100 币 = 0.1 张
+    expect(switchUnit('500', 'base', 'contract', big, '100')).toBe('0.5')
+  })
+
   it('不知道面值就没有「张」可选，也换不了', () => {
     const unknown: QtyBasis = { ...okx, faceValue: null }
     expect(unitsOf(true, false)).not.toContain('contract')

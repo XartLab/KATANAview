@@ -625,7 +625,7 @@
   all: unset;
   cursor: pointer;
   font-size: var(--text-data-size);
-  color: var(--k-text-dim, inherit);
+  color: var(--ink-300);
   padding: 4px 0;
 }
 .kc-ot-more-toggle::before {
@@ -635,7 +635,8 @@
   content: '▾ ';
 }
 .kc-ot-more-toggle:focus-visible {
-  outline: 1px solid var(--k-accent, currentColor);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 .kc-ot-more-body {
   padding: 4px 0 8px;

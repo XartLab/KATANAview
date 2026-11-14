@@ -127,7 +127,16 @@ export function unitText(
 ): string {
   const step = parseDec(qtyStep)
   const size = sizeOf(basis)
-  const unitStep = step?.gt(0) && size ? (unit === 'base' ? step.times(size) : step) : null
+  const ratio = perContract(basis)
+  // 最小下单量写在请求数量上：币 = × 每个请求数量折多少币，张 = ÷ 每张折多少个请求数量（#1757 独立审 N1）
+  const unitStep =
+    step?.gt(0) && size
+      ? unit === 'base'
+        ? step.times(size)
+        : unit === 'contract' && ratio
+          ? step.div(ratio)
+          : step
+      : null
   const coinPlaces = unitStep ? Math.min(unitStep.decimalPlaces() ?? 0, COIN_PLACES) : COIN_PLACES
   const places = unit === 'notional' || unit === 'margin' ? MONEY_PLACES : coinPlaces
   return value.decimalPlaces(places, round === 'up' ? D.ROUND_CEIL : D.ROUND_HALF_UP).toFixed()

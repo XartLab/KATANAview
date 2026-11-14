@@ -31,6 +31,9 @@ describe('下单面板：有效期进请求', () => {
     expect(ticketRequest('a', 'X', draft({ ...limit, tif: 'post_only' }))).toMatchObject({ tif: 'post_only' })
     expect(ticketRequest('a', 'X', draft({ ...limit, tif: 'GTC' }))).not.toHaveProperty('tif')
     expect(ticketRequest('a', 'X', draft({ tif: 'IOC' }))).not.toHaveProperty('tif')
+    // 条件单场所不收有效期：止损限价选了也不带
+    const stopLimit = { type: 'stop_limit' as const, price: '59000', stopPrice: '59500' }
+    expect(ticketRequest('a', 'X', draft({ ...stopLimit, tif: 'post_only' }))).not.toHaveProperty('tif')
   })
 })
 
