@@ -3124,16 +3124,9 @@ for (const theme of THEMES) {
       const root = section(page, 'attribution-bars').locator('[data-gallery-attribution]')
       const rows = root.locator('[data-slot="attribution-row"]')
       await expect(rows).toHaveCount(8)
-      expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')))).toEqual([
-        '300750',
-        '00700',
-        '002475',
-        '601012',
-        '__other',
-        'IF2510',
-        '600519',
-        'fee',
-      ])
+      await expect
+        .poll(() => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key'))))
+        .toEqual(['300750', '00700', '002475', '601012', '__other', 'IF2510', '600519', 'fee'])
       await expect(rows.nth(4)).toContainText('其他 ×3')
       await expect(root.locator('[data-slot="attribution-scale"]')).toHaveText('刻度 ±80,000')
       // 条的几何：零轴在轴的正中；300750 向右，宽 = 73920 / 80000 的一半；IF2510 向左，右缘贴零轴。
@@ -3175,12 +3168,9 @@ for (const theme of THEMES) {
       // 换维度：行按新排序重排，费用仍在底。
       await root.locator('[data-dim="account"]').click()
       await expect(rows).toHaveCount(4)
-      expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key')))).toEqual([
-        'A',
-        'B',
-        'F',
-        'fee',
-      ])
+      await expect
+        .poll(() => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-key'))))
+        .toEqual(['A', 'B', 'F', 'fee'])
       await expect(root.locator('[data-slot="attribution-scale"]')).toHaveText('刻度 ±40,000')
       // 表格视图（无障碍兜底）：切过去条没了、表里每行一项。
       await root.locator('[data-action="table"]').click()
@@ -3248,12 +3238,15 @@ for (const theme of THEMES) {
       await expect
         .poll(() => colorAt(page, limits.nth(2).locator('.k-meter-state'), 'color'))
         .toEqual(await rgba(page, await token(page, '--signal-red')))
-      expect(
-        await limits
-          .nth(1)
-          .locator('[data-slot="meter-fill"]')
-          .evaluate((el) => getComputedStyle(el).backgroundImage),
-      ).toContain(await token(page, '--signal-amber'))
+      const amber = await token(page, '--signal-amber')
+      await expect
+        .poll(() =>
+          limits
+            .nth(1)
+            .locator('[data-slot="meter-fill"]')
+            .evaluate((el) => getComputedStyle(el).backgroundImage),
+        )
+        .toContain(amber)
       const meter = section(page, 'meter').getByRole('meter', { name: '单日亏损' })
       await expect(meter).toHaveAttribute('aria-valuenow', '85')
       await expect(meter).toHaveAttribute('aria-valuetext', '已用 85，软限 80，硬限 100，满刻度 120')
@@ -3309,9 +3302,8 @@ for (const theme of THEMES) {
         .poll(() => colorAt(page, cell('2026-10-03'), 'background-color'))
         .toEqual(await rgba(page, await token(page, '--bg-100')))
       await expect(cell('2026-10-19')).toHaveAttribute('data-today', 'true')
-      expect(await cell('2026-10-19').evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
-        await token(page, '--signal-orange'),
-      )
+      const orange = await token(page, '--signal-orange')
+      await expect.poll(() => cell('2026-10-19').evaluate((el) => getComputedStyle(el).boxShadow)).toContain(orange)
       // 事件点：10-19 三个点、10-27 五个事件只画 3 个点并写 +2；10-09 两个事件两个点。
       await expect(cell('2026-10-19').locator('.k-heat-dots i')).toHaveCount(3)
       await expect(cell('2026-10-27').locator('.k-heat-dots i')).toHaveCount(3)
@@ -3590,145 +3582,113 @@ for (const theme of THEMES) {
       await expect(section(page, 'small-multiples').locator('[data-gallery-multiples-picked]')).toHaveText('点了 DDD')
     })
 
-    test('序列探索：区间按钮切换窗口（明细表行数、KPI 与表里的数对得上），堆叠柱从零线往上下叠，序列开关与对比上一期各有各的效果', async ({
+    test('序列探索：瓦片点开成图面板（页签、区间、对账），线与柱按指标画，成本柱灰、限额线红，休市竖带，表格视图', async ({
       page,
     }) => {
       await open(page, theme, 'series-explorer')
-      const root = section(page, 'series-explorer').locator('[data-slot="series-explorer"]')
-      const rows = root.locator('[data-slot="series-table"] tbody tr')
+      const root = section(page, 'series-explorer').locator(
+        '[data-gallery-explorer="ok"] [data-slot="series-explorer"]',
+      )
+      const tile = (key: string) => root.locator(`[data-slot="spark-tile"][data-key="${key}"]`)
+      const panel = root.locator('[data-slot="series-panel"]')
+      const bars = root.locator('[data-slot="series-bar"]')
       const range = (name: string) =>
         root.getByRole('group', { name: '区间' }).getByRole('button', { name, exact: true })
-      const num = (text: string) => Number(text.replace(/[+,]/g, ''))
-      const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toLocaleString('en-US')}`
-      const column = async (index: number) =>
-        (await rows.evaluateAll((trs, i) => trs.map((tr) => tr.children[i]!.textContent!), index)).map(num)
-      const kpi = (key: string) => root.locator(`[data-slot="series-kpi"][data-key="${key}"]`)
-      // 默认最后一个区间：全部，24 个月；上一期不够长，变化写破折号，对比开关禁用。
-      await expect(range('全部')).toHaveAttribute('aria-pressed', 'true')
-      await expect(rows).toHaveCount(24)
-      await expect(kpi('net').locator('[data-slot="series-kpi-change"]')).toHaveText('—')
-      await expect(root.getByRole('switch', { name: '对比上一期' })).toBeDisabled()
-      for (const [name, count] of [
-        ['3M', 3],
-        ['6M', 6],
-        ['12M', 12],
-        ['全部', 24],
-      ] as const) {
-        await range(name).click()
-        await expect(rows).toHaveCount(count)
-        await expect(range(name)).toHaveAttribute('aria-pressed', 'true')
-        // KPI 与表里的数是同一批：已实现、手续费、净盈亏的合计。
-        for (const [key, index] of [
-          ['realized', 1],
-          ['fee', 2],
-          ['net', 4],
-        ] as const) {
-          const sum = (await column(index)).reduce((a, b) => a + b, 0)
-          await expect(kpi(key).locator('[data-slot="series-kpi-value"]')).toHaveText(signed(sum))
-        }
-        await expect(root.locator('[data-slot="series-bar"][data-series="realized"]')).toHaveCount(count)
-      }
-      // 纵轴贴着数据：最低刻度比窗口里最低的值低不过一个刻度步长（不撑成对称的区间让下半张图空着）。
-      await range('全部').click()
-      const tickValues = (await root.locator('.k-plot-ytick').allTextContents()).map(num)
-      const dataLow = Math.min(0, ...(await column(2)), ...(await column(4)))
-      const dataHigh = Math.max(0, ...(await column(1)), ...(await column(4)))
-      const axisLow = tickValues[0]!
-      const axisHigh = tickValues[tickValues.length - 1]!
-      expect(axisLow).toBeLessThanOrEqual(dataLow)
-      expect(axisHigh).toBeGreaterThanOrEqual(dataHigh)
-      // 轴的跨度不到数据跨度的两倍：不对称地撑出一大片空白。
-      expect(axisHigh - axisLow).toBeLessThan((dataHigh - dataLow) * 2)
-      // 3M：前面有足够的点，KPI 有变化，涨的着涨色、跌的着跌色。
+      const tab = (name: string) => root.getByRole('tab', { name })
+      const fillIs = async (variable: string) =>
+        expect.poll(() => colorAt(page, bars.first(), 'fill')).toEqual(await rgba(page, await token(page, variable)))
+      // 默认展开第一张：净盈亏是线，一个末点，限额线在，休市月画竖带。
+      await expect(tile('net')).toHaveAttribute('aria-expanded', 'true')
+      await expect(panel).toHaveAttribute('data-metric', 'net')
+      await expect(root.locator('[data-slot="series-line"]')).toHaveCount(1)
+      await expect(bars).toHaveCount(0)
+      await expect(root.locator('.k-sx-chart .k-ck-end-dot')).toHaveCount(1)
+      await expect(root.locator('[data-slot="series-closed"]')).toHaveCount(1)
+      // 限额线：信号红（--signal-red），虚线。
+      const limit = root.locator('[data-slot="series-limit"]')
+      await expect(limit).toHaveCount(1)
+      await expect
+        .poll(() => colorAt(page, limit, 'stroke'))
+        .toEqual(await rgba(page, await token(page, '--signal-red')))
+      await expect(limit).not.toHaveCSS('stroke-dasharray', 'none')
+      // 对账：整个窗口对得上，亮绿灯，差额 0。
+      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveAttribute('data-state', 'ok')
+      await expect(root.locator('[data-slot="series-reconcile-diff"]')).toContainText('0')
+      // 已实现是柱（休市月没有柱：23 根），用 series-1；线没了。
+      await tab('已实现').click()
+      await expect(tile('realized')).toHaveAttribute('aria-expanded', 'true')
+      await expect(bars).toHaveCount(23)
+      await expect(root.locator('[data-slot="series-line"]')).toHaveCount(0)
+      await fillIs('--series-1')
+      // 费税是成本：柱是灰（--ink-100），不着序列色。
+      await tab('费税').click()
+      await fillIs('--ink-100')
       await range('3M').click()
-      const change = kpi('net').locator('[data-slot="series-kpi-change"]')
-      await expect(change).toHaveText(/^[+-]\d+\.\d%$/)
-      const sign = (await change.textContent())!.startsWith('+') ? '--pnl-up' : '--pnl-down'
-      await expect.poll(() => colorAt(page, change, 'color')).toEqual(await rgba(page, await token(page, sign)))
-      // 堆叠：最新一个月，已实现为正从零线往上，手续费为负从零线往下，资金费为正叠在已实现上面；柱高与数成比例。
-      const zero = (await root.locator('.k-plot-zero').boundingBox())!
-      const bar = async (series: string) =>
-        (await root.locator(`[data-slot="series-bar"][data-series="${series}"][data-index="2"]`).boundingBox())!
-      const [realized, fee, funding] = [await bar('realized'), await bar('fee'), await bar('funding')]
-      const last = (await rows.first().locator('td').allTextContents()).map(num)
-      expect(last[0]!).toBeGreaterThan(0)
-      expect(last[1]!).toBeLessThan(0)
-      expect(Math.abs(realized.y + realized.height - zero.y)).toBeLessThan(1)
-      expect(Math.abs(fee.y - zero.y)).toBeLessThan(1)
-      expect(Math.abs(funding.y + funding.height - realized.y)).toBeLessThan(1)
-      expect(realized.height / fee.height).toBeCloseTo(Math.abs(last[0]! / last[1]!), 0)
-      // 序列开关：关掉手续费，它的柱没了，别的还在，KPI 不变；再开回来。
-      const feeSum = (await column(2)).reduce((a, b) => a + b, 0)
-      const chip = root.locator('[data-slot="series-chip"][data-key="fee"]')
-      await chip.click()
-      await expect(chip).toHaveAttribute('aria-pressed', 'false')
-      await expect(root.locator('[data-slot="series-bar"][data-series="fee"]')).toHaveCount(0)
-      await expect(root.locator('[data-slot="series-bar"][data-series="realized"]')).toHaveCount(3)
-      await expect(kpi('fee').locator('[data-slot="series-kpi-value"]')).toHaveText(signed(feeSum))
-      await chip.click()
-      await expect(root.locator('[data-slot="series-bar"][data-series="fee"]')).toHaveCount(3)
-      // 对比上一期：开了画一条虚线折线，点数与窗口一样多；关了没有。
-      const compare = root.getByRole('switch', { name: '对比上一期' })
-      await expect(compare).toBeEnabled()
-      await expect(root.locator('[data-slot="series-compare"]')).toHaveCount(0)
-      await compare.click()
-      const ghost = root.locator('[data-slot="series-compare"]')
-      await expect(ghost).toHaveCount(1)
-      expect(((await ghost.getAttribute('d')) ?? '').split(/[ML]/).length - 1).toBe(3)
-      await expect(ghost).not.toHaveCSS('stroke-dasharray', 'none')
-      await compare.click()
-      await expect(ghost).toHaveCount(0)
+      await expect(bars).toHaveCount(3)
+      await range('全部').click()
+      // 表格视图：24 行；再点回图。
+      await root.getByRole('button', { name: '表格视图' }).click()
+      await expect(root.locator('[data-slot="series-table"] tbody tr')).toHaveCount(24)
+      await expect(root.locator('[data-slot="series-chart"]')).toHaveCount(0)
+      await root.getByRole('button', { name: '表格视图' }).click()
+      await expect(root.locator('[data-slot="series-chart"]')).toHaveCount(1)
+      // 再点已展开的瓦片收起。
+      await tile('fee').click()
+      await expect(panel).toHaveCount(0)
+      // 对不上的例子：差额写出来、亮琥珀灯。
+      const bad = section(page, 'series-explorer').locator(
+        '[data-gallery-explorer="mismatch"] [data-slot="series-explorer"]',
+      )
+      await expect(bad.locator('[data-slot="series-reconcile"]')).toHaveAttribute('data-state', 'warn')
+      await expect(bad.locator('[data-slot="series-reconcile-diff"]')).toContainText('500')
     })
 
-    test('序列探索：图上扫读，竖线、悬停框与明细表的行一起走；拖刷选条改窗口后区间按钮不再亮，再点区间回去', async ({
-      page,
-    }) => {
+    test('序列探索：图是滑块，扫读读出日期与值，页签用方向键换指标，Esc 先清扫读点再收面板', async ({ page }) => {
       await open(page, theme, 'series-explorer')
-      const root = section(page, 'series-explorer').locator('[data-slot="series-explorer"]')
-      const rows = root.locator('[data-slot="series-table"] tbody tr')
-      const range = (name: string) =>
-        root.getByRole('group', { name: '区间' }).getByRole('button', { name, exact: true })
-      await range('6M').click()
-      const chart = root.getByRole('group', { name: '示例盈亏：按月堆叠柱加净盈亏线' })
-      const tip = root.locator('[data-slot="series-tip"]')
+      const root = section(page, 'series-explorer').locator(
+        '[data-gallery-explorer="ok"] [data-slot="series-explorer"]',
+      )
+      const panel = root.locator('[data-slot="series-panel"]')
+      const chart = root.getByRole('slider', { name: '示例盈亏序列' })
+      const tip = root.locator('[data-slot="lcd-tooltip"]')
       await expect(tip).toHaveCount(0)
       await chart.focus()
       await page.keyboard.press('ArrowLeft')
       await expect(tip).toBeVisible()
-      await expect(tip.locator('strong')).toHaveText('2026-12')
-      await expect(tip.locator('.k-sx-tip-row')).toHaveCount(4)
-      await expect(root.locator('[data-slot="series-table"] tr[data-active="true"] th')).toHaveText('2026-12')
+      await expect(tip.locator('.k-ck-tip-title')).toHaveText('2026-12')
+      await expect(chart).toHaveAttribute('aria-valuetext', /^2026-12 /)
       await page.keyboard.press('Shift+ArrowLeft')
-      await expect(tip.locator('strong')).toHaveText('2026-09')
-      await expect(root.locator('[data-slot="series-table"] tr[data-active="true"] th')).toHaveText('2026-09')
+      await expect(tip.locator('.k-ck-tip-title')).toHaveText('2026-09')
       await page.keyboard.press('Home')
-      await expect(tip.locator('strong')).toHaveText('2026-07')
-      // 竖线在图的第一格中心：窗口 6 个点，每格 1/6 宽，中心在 1/12 处。
+      await expect(tip.locator('.k-ck-tip-title')).toHaveText('2025-01')
+      await page.keyboard.press('End')
+      await expect(tip.locator('.k-ck-tip-title')).toHaveText('2026-12')
+      // 竖线跟着点走：最后一格中心。
       const box = (await chart.boundingBox())!
       const cross = (await root.locator('[data-slot="series-cross"]').boundingBox())!
-      expect(Math.abs(cross.x - (box.x + box.width / 12))).toBeLessThan(1.5)
+      expect(cross.x - box.x).toBeGreaterThan(box.width * 0.9)
+      // Esc：第一下清扫读点，面板还在；第二下收面板。
       await page.keyboard.press('Escape')
       await expect(tip).toHaveCount(0)
-      // 指针：落在最后一格，悬停框在左边（靠右的格往左展开，不出图）。
-      await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2)
-      await expect(tip).toBeVisible()
-      await expect(tip).toHaveAttribute('data-side', 'left')
-      const tipBox = (await tip.boundingBox())!
-      expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(box.x + box.width + 1)
-      await page.mouse.move(box.x - 60, box.y - 60)
-      // 刷选条：起点手柄 ← 一格，窗口多一个月，区间按钮都不亮；再点 12M 回到十二个月。
-      await expect(rows).toHaveCount(6)
-      const start = root.getByRole('slider', { name: '窗口起点' })
-      await start.focus()
-      await page.keyboard.press('ArrowLeft')
-      await expect(rows).toHaveCount(7)
-      for (const name of ['3M', '6M', '12M', '全部']) await expect(range(name)).toHaveAttribute('aria-pressed', 'false')
-      await range('12M').click()
-      await expect(rows).toHaveCount(12)
-      await expect(range('12M')).toHaveAttribute('aria-pressed', 'true')
-      const strip = (await root.locator('[data-slot="brush-strip"]').boundingBox())!
-      const win = (await root.getByRole('slider', { name: '窗口位置' }).boundingBox())!
-      expect(win.width / strip.width).toBeCloseTo(12 / 24, 1)
+      await expect(panel).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+      // 页签：再点开，←→ 换指标，焦点跟着走。
+      await root.locator('[data-slot="spark-tile"][data-key="net"]').click()
+      await root.getByRole('tab', { name: '净盈亏' }).focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(root.getByRole('tab', { name: '已实现' })).toHaveAttribute('aria-selected', 'true')
+      await expect(root.getByRole('tab', { name: '已实现' })).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(panel).toHaveAttribute('data-metric', 'fee')
+      // 刷选条：起点手柄 → 一格，窗口少一个月，区间按钮都不亮。
+      await root.getByRole('slider', { name: '窗口起点' }).focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(root.locator('[data-slot="series-bar"]')).toHaveCount(22)
+      for (const name of ['3M', '6M', '12M', '全部'])
+        await expect(
+          root.getByRole('group', { name: '区间' }).getByRole('button', { name, exact: true }),
+        ).toHaveAttribute('aria-pressed', 'false')
     })
   })
 }
