@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Graphite 主题的样式层（#370）：颜色、圆角、玻璃的值都在 design/tokens.json（生成的 tokens.css 里 :root[data-theme='graphite'] 一块），
+/* Graphite 主题的样式层（#370）：颜色、圆角、玻璃的值都在 @katana-ui/tokens 的 tokens.json（生成的 tokens.css 里 :root[data-theme='graphite'] 一块），
    这里只写 Graphite 下「哪些元素用哪个 token」。Console 的样式一行没动；去掉这个文件，Graphite 也只是换了颜色。
    设计规则见 docs/design/themes.md。参照（2026-10-17 读取，只参考行为与外观，不抄代码）：
    - Apple「Adopting Liquid Glass」https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass ：
@@ -78,7 +78,7 @@
 }
 
 /* ── 排版（Apple）：只改样式，不改组件结构。盘口、成交带、表格这类密集数据区不放松（交易终端要密度），只动设置、表单、菜单、对话框、自选列表。
-   字号用的是两套主题共用的字号表（design/tokens.json 的 type.scale，#372）：这里不再写数字字号，只决定哪些元素取哪一档；
+   字号用的是两套主题共用的字号表（@katana-ui/tokens 的 tokens.json 的 type.scale，#372）：这里不再写数字字号，只决定哪些元素取哪一档；
    靠字重与灰度分层，不靠边框；分组标题用标题式写法（不全大写）；标签左齐、数值右齐。 ── */
 :root[data-theme='graphite'] {
   /* 细分隔线的颜色；--hairline 本身在 tokens.css 里是完整的 border 简写（base / panel / shell 里当 border 用），

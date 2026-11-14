@@ -7,7 +7,7 @@ import { createContext, useContext } from 'react'
 
 /**
  * 现在该记下的「入口」：拿着焦点的元素；点的是菜单项时菜单马上拆掉，改记打开这个菜单的按钮。
- * 找按钮的两条路：菜单弹层的 aria-labelledby 指着它；弹层自己带了 aria-label 时（@katanaview/ui 的菜单此时去掉 aria-labelledby，
+ * 找按钮的两条路：菜单弹层的 aria-labelledby 指着它；弹层自己带了 aria-label 时（@katana-ui/react 的菜单此时去掉 aria-labelledby，
  * 不然它压过 aria-label），按钮的 aria-controls 指着弹层（Radix 的触发器开着时写 aria-controls = 弹层的 id）。
  * 找不到入口就是 null。
  */

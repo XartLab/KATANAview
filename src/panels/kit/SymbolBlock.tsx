@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover, PopoverAnchor, PopoverContent, useHoverOpen } from '@katanaview/ui'
-import { ChangeText } from '@katanaview/ui/quant'
+import { Popover, PopoverAnchor, PopoverContent, useHoverOpen } from '@katana-ui/react'
+import { ChangeText } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'

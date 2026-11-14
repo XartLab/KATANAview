@@ -12,7 +12,7 @@
 | 命令 | 做什么 |
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
-| `pnpm dev` | 同步设计 token，起开发服务器（不带服务，没有任何数据源，面板显示空态）。开着时改 `design/tokens.json` 会自动重新生成 `packages/ui/src/tokens/tokens.css` 并热更新，不用重启。 |
+| `pnpm dev` | 起开发服务器（不带服务，没有任何数据源，面板显示空态）。token 来自依赖 `@katana-ui/tokens`，改 token 去 KatanaUI 仓库。 |
 | `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。服务默认给 `KATANA_OKX=live`：连接窗里的 OKX 才有 `/connections` 可存（不然一保存就 404）；只要模拟行情就 `KATANA_OKX= pnpm dev:all`，离线看假 OKX 用 `KATANA_OKX=fake`。 |
 | `pnpm dev:live` | 常驻的开发入口：同 `pnpm dev:all`，另外每 15 秒拉一次远端 main，有新提交就快进过去，浏览器不用关。只动界面与图表的交给热更新；动了本机服务用到的包（service、market、execution、ledger、alerts）只重启服务；动了依赖或开发入口就 `pnpm install` 后两边重启，页面自己重新载入。工作区有没提交的改动、或本地有不在 main 上的提交时不跟，只记一行日志，所以给「一直开着看最新 main」的那份检出用。`DEV_LIVE_REMOTE`（默认 `origin`）、`DEV_LIVE_BRANCH`（默认 `main`）、`DEV_LIVE_INTERVAL`（秒）可改。 |
 | `pnpm dev:service` | 独立起本机服务，开发服务器里的界面连它；`pnpm desktop:*` 是桌面外壳的命令，见[桌面外壳与本机服务](desktop.md)。 |
@@ -20,7 +20,6 @@
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm lint:dead` | 死代码检查（knip）：没人用的文件、导出、依赖都报错；入口与例外写在 `knip.json`。 |
 | `pnpm lint:license` | 许可证检查：每个 package.json 的 `license` 是 AGPL-3.0-only，每个包有跟根目录相同的 LICENSE，每个源码文件开头有 SPDX 头；缺头的文件用 `node scripts/check-license.mjs --fix` 补上。 |
-| `pnpm lint:ds` | 设计系统包：`packages/ui/design-system/` 要和代码对得上（改了 token、组件、预览数据后跑 `pnpm --filter @katanaview/ui ds:build` 重新生成）；设了 `DESIGN_PIPELINE` 时再跑 design-pipeline 的 `design-system check`，要 0 条。 |
 | `pnpm lint:browser-practice` | 浏览器测试写法检查（`scripts/check-browser-practice.mjs`，规则照搬自 design-pipeline 的 browser-practice lint）：静态扫 `e2e/` 与 `packages/chart/e2e/` 里的固定等待（`waitForTimeout`）、一次性读值放进 `expect`（不重试）、按结构位置定位（`:nth-child`、`xpath=`），以及截图基线断言。已有的按「文件 × 规则」记个数在 `scripts/browser-practice-known.json`，只许减不许增：新写的不许有；改好了旧的跑 `node scripts/check-browser-practice.mjs --update` 把记录降下来一起提交。确需保留时同一行或上一行写 `// browser-practice-allow <规则 id>: <理由>`。`pnpm test` 与 `pnpm test:quick` 都跑。 |
 | `pnpm lint:packs` | 打包检查：chart、market 各自构建，`pnpm pack` 出 tarball，对它跑 `publint --strict` 与 `attw --profile esm-only`；`pnpm test` 的最后一步。单个包用 `pnpm --filter <包> pack:check`。规范见[包规范](packages.md)。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查、文档链接检查、死代码检查与许可证检查，再跑应用、图表、市场包的单测，最后是 chart、market 的打包检查（`pnpm lint:packs`）。 |

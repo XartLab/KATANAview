@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { QuantityUnits } from '@katanaview/ui/quant/format'
+import type { QuantityUnits } from '@katana-ui/react/quant/format'
 import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
 import type { ColumnState, Settings } from '../kit/types'
 import type { TapeColors } from './tape-draw'

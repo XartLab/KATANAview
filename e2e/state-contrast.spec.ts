@@ -61,12 +61,12 @@ for (const theme of ['Console', 'Graphite'] as const) {
     })
     expect(seg, '分段选中对未选中').toBeGreaterThanOrEqual(MIN)
 
-    // 分段（工具条样式）选中：选中块对未选中的项。分段是 @katanaview/ui 的件（#1796），样子在包里，到展示页上量真的那一个。
-    await page.goto(`/ui-gallery.html?theme=${theme.toLowerCase()}#/toggle-group`)
-    await page.locator('[data-gallery="toggle-group"]').waitFor()
+    // 分段（工具条样式）选中：选中块对未选中的项。分段是 @katana-ui/react 的件（#1796），样子在包里，到应用里用它的地方（价格告警窗的「触发」）量真的那一个。
+    await page.goto('/agents.html?alert=SIM1USDT-PERP.SIM')
+    await page.locator('.k-seg.sm [data-slot="toggle-group-pill"]').waitFor()
     const pill = await fillContrast(page, {
-      selector: '[data-gallery="toggle-group"] [data-variant="sm"] [data-slot="toggle-group-pill"]',
-      over: '[data-gallery="toggle-group"] [data-variant="sm"] button[aria-pressed="false"]',
+      selector: '.k-seg.sm [data-slot="toggle-group-pill"]',
+      over: '.k-seg.sm button[aria-pressed="false"]',
     })
     expect(pill, '工具条分段选中块对未选中').toBeGreaterThanOrEqual(MIN)
 

@@ -6,7 +6,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
   MenuItemLabel,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）src/window/drawings/DrawingStylePopovers.tsx（WidthPopover、FontSizePopover、StylePopover 的共同结构），取自 28b5ede（2026-10-22）。
 // 改写：OpenTrader 三个弹层都是「一列单选行，点一行就选中并关上」，这里合成一个，外观用我们的菜单（k-pop），触发件由调用方给。
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katanaview/ui/blocks'
+import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { REPLAY_SIDES } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { translateMessage } from '../../i18n/translate-message'
 import type { Cell, MetricRow } from './replay-trading-view'
 
 // 一页指标表：指标 | 全部 | 多头 | 空头（TradingView 的绩效页也是 All / Long / Short 三列）。口径在悬停提示里。
-// 表是 @katanaview/ui 的 DataGrid（只读、不排序）：数字文字已经由 replay-trading-view 按币种写好，列用 text 与 tone 接上。
+// 表是 @katana-ui/react 的 DataGrid（只读、不排序）：数字文字已经由 replay-trading-view 按币种写好，列用 text 与 tone 接上。
 
 const sideCell = (row: MetricRow, index: number): Cell | null => row.cells[index]
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katanaview/ui/blocks'
+import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { AccountRiskView, PendingChange } from '../../execution/risk'

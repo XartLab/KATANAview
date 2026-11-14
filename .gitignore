@@ -17,5 +17,3 @@ blob-report/
 data-check-report.json
 __pycache__/
 
-# @katanaview/ui 的 shadcn 注册表产物（pnpm --filter @katanaview/ui registry:build，发版时生成）
-packages/ui/r/

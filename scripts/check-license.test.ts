@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -65,11 +65,10 @@ describe('源码头', () => {
   })
 })
 
-describe('按包定许可证：packages/ui 是 MIT，其余 AGPL-3.0-only（#1876）', () => {
-  it('组件库里的文件认 MIT，包外与别的包认 AGPL，shadcn 衍生的 primitives 仍是 MIT', () => {
+describe('按包定许可证：PACKAGE_LICENSES 里的包认 MIT（packages/ui 已搬到 KatanaUI，这里用它的旧路径当例子），其余 AGPL-3.0-only（#1876）', () => {
+  it('PACKAGE_LICENSES 里的包认 MIT，包外与别的包认 AGPL', () => {
     expect(licenseOf('packages/ui/src/katana/led.tsx')).toBe('MIT')
     expect(licenseOf('packages/ui/gallery/main.tsx')).toBe('MIT')
-    expect(licenseOf('packages/ui/src/primitives/button.tsx')).toBe('MIT')
     expect(licenseOf('packages/chart/src/index.ts')).toBe('AGPL-3.0-only')
     expect(licenseOf('src/ui/Button.tsx')).toBe('AGPL-3.0-only')
     expect(licenseOf('scripts/check-license.mjs')).toBe('AGPL-3.0-only')
@@ -192,7 +191,6 @@ describe('check：package.json 的 license 与每个包的 LICENSE', () => {
     expect(mit).toContain('MIT License')
     expect(mit).toContain('Copyright (c) 2026 Curry')
     expect(mit).not.toContain('<year>')
-    expect(readFileSync(new URL('../packages/ui/LICENSE', import.meta.url), 'utf8')).toBe(mit)
   })
 
   it('ui 是 MIT 加 MIT 全文，别的包 AGPL 加跟根目录相同的 LICENSE：没有问题', () => {

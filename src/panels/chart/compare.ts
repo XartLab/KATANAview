@@ -33,7 +33,7 @@ export const COMPARE_STYLES = [
 
 /**
  * 比较的品种按加的先后取系列色：主序列的线是第 1 色（橙），比较的从第 2 色起（蓝、绿、紫、赭、青、玫红），
- * 照 design/tokens.json 的系列色固定顺序分配、永不循环，第 7 个起都是「其他」色。
+ * 照 @katana-ui/tokens 的 tokens.json 的系列色固定顺序分配、永不循环，第 7 个起都是「其他」色。
  */
 export const COMPARE_COLORS = [
   '--series-2',

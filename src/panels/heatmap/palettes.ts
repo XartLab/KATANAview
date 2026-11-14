@@ -7,7 +7,7 @@ import type { Text } from '../../i18n/text'
 // 色板是数据配色，跟图表里指标的配色一样写在这里，不进界面皮肤的设计 token；两个界面主题下都一样。
 // - 默认是「冷到热（柔和）」（2026-10-08，用户嫌 ATAS 的黄和红刺）：在 ATAS 的那套上把热的一半压柔。
 // - 「冷到热（ATAS）」：色标从 ATAS Web 设置面板的色板条上取（2026-10-07），我们自己插值，不拷它的资源。
-// - Ocean 跟市场深度的 Ocean 主题同一组锚点（viridis 的五个点，见 design/tokens.json 的 dom-ocean-*）。
+// - Ocean 跟市场深度的 Ocean 主题同一组锚点（viridis 的五个点，见 @katana-ui/tokens 的 tokens.json 的 dom-ocean-*）。
 // - 霓虹、熔岩取 matplotlib 的 plasma、magma 的锚点（CC0）；其余是我们自己定的。
 // - 分叉色板对应 ATAS 的三套：红 → 黑 → 绿、橙 → 暗 → 蓝 → 绿、红 → 白 → 绿。
 

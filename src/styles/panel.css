@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 面板 kit 与图表面板。基元（按钮、输入、开关、菜单、对话框、LED、LCD）的外观在 ui/ui.css，照组件卡。 */
 
-/* 工具按钮的皮肤在 @katanaview/ui 的 .k-tool（照 OpenMarket tb-rung：28 高 · 圆角 6）；下面是应用里几种工具钮的变体，
+/* 工具按钮的皮肤在 @katana-ui/react 的 .k-tool（照 OpenMarket tb-rung：28 高 · 圆角 6）；下面是应用里几种工具钮的变体，
    写成 .k-tool.kc-… 的两个类，才压得过排在最后引入的包样式（main.tsx）。品种照 tb-symbol 胶囊。 */
 .k-tool.kc-tool-text {
   padding: 0 8px;
@@ -306,7 +306,7 @@
   color: var(--signal-amber);
 }
 
-/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katanaview/ui/blocks 的 EmptyState（皮肤 .k-empty-*） */
+/* 空态里应用自己摆的动作行与链接行（NoAccounts）；空态本身是 @katana-ui/react/blocks 的 EmptyState（皮肤 .k-empty-*） */
 .kc-panel-state-actions {
   display: flex;
   justify-content: center;

@@ -2,6 +2,13 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-15 · 组件库切到 KatanaUI 时，同一个组件两边都有的以 main 为准（用户定，KatanaUI#2）
+
+- 用户：「以 main 为准」。PanelFrame、Meter、SparkTile 在 KatanaUI（#8、#10）和这个仓库的 `packages/ui` 里各有一版，两版接口与样子都不同，类名也撞（`.k-panel`、`.k-meter`、`.k-spark-tile`）。
+- 切换前先把 main 的 `packages/ui` 与 `design/tokens.json` 整个同步进 KatanaUI（XartLab/KatanaUI#26，标签 v0.2.0），这三个组件用 main 的版本替换 KatanaUI 的；KatanaUI 自己的演示、覆盖表、单测随之改写。
+- 应用自己的 PaneFrame 与 WorkspaceCanvas 不动，它们是 main 的 PanelFrame、Splitter 的使用方，不进组件库。
+- 本 PR 的依赖钉在 v0.2.0（pnpm 解析成提交 8a5b1d8）。
+
 ## 2026-11-10 · 保本照 ATAS 一键生效（用户定）
 
 - 用户：「照 ATAS 一键生效」（#1740 审查第 1 条）。

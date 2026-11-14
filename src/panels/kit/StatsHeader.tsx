@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Info, TrendingDown, TrendingUp } from 'lucide-react'
-import { compactParts, formatCompact } from '@katanaview/ui/quant'
+import { compactParts, formatCompact } from '@katana-ui/react/quant'
 
 // 统计面板（成交量统计、流动性统计）的头部。照 OpenMarket 的 Volume Stats、Liquidity Stats 截图（2026-10-08 读自其用户指南）：
 // 左上一行小字标题（带说明），下面大字读数（单位写淡），再下面涨跌的百分比牌子；右上两个小标题各带一个读数（买绿卖红）。

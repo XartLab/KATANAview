@@ -11,7 +11,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { Splitter } from '@katanaview/ui'
+import { Splitter } from '@katana-ui/react'
 import { isHotkey } from '../hotkeys/match'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'

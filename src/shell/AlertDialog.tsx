@@ -9,7 +9,7 @@ import {
   type PriceAlert,
 } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market'
-import { formatPrice } from '@katanaview/ui/quant'
+import { formatPrice } from '@katana-ui/react/quant'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type KeyboardEvent } from 'react'

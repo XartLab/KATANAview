@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
-import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katanaview/ui/blocks'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
+import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'

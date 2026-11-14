@@ -976,7 +976,7 @@
   white-space: normal;
 }
 
-/* Plot 的悬停提示（#1029）：外观是 @katanaview/ui 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
+/* Plot 的悬停提示（#1029）：外观是 @katana-ui/react 的 tooltipContentClass（照 OpenMarket q-tooltip），.k-tip 只是钩子，这里只管摆法：竖排、跟着指针、不挡鼠标。 */
 /* 悬停提示是一个 LCD 窗（dataviz.md §4）：bg-000 + recess + 细边，数值用 num（font-mono）。 */
 .k-tip.kc-an-tip {
   position: absolute;

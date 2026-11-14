@@ -1,6 +1,6 @@
 # 第三方许可与版权声明
 
-KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）；唯一的例外是组件库 [`packages/ui`](packages/ui)（`@katanaview/ui`），按 MIT 发布（见 [`packages/ui/LICENSE`](packages/ui/LICENSE)，用户 2026-11-14 定，#1876），它收录的第三方材料（shadcn/ui、Radix 等）见下，出处与全文另见 [`packages/ui/NOTICE`](packages/ui/NOTICE)。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
+KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）；组件库 `@katana-ui/react` 与 `@katana-ui/tokens` 在独立仓库 XartLab/KatanaUI（MIT），本仓库按 git 提交号依赖它们，它收录的第三方材料见文末「组件框架」一节。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
 
 下列许可证均为宽松许可证，可与 AGPL-3.0-only 组合使用；唯一例外是 `src/ui/koi-pond/vendor/`（见“收录的第三方代码”），其上游没有许可证文件。Apache-2.0、MIT、ISC、BSD 和 OFL 许可证均列于自由软件基金会的自由许可证清单。本文编制时未重新查阅 gnu.org 上的清单，故上述兼容性说明仅代表维护者的理解，不构成法律意见。
 
@@ -17,7 +17,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 字体文件已转换为 WOFF2 格式并制作子集。Maple Mono 子集含 1,427 个字形，且没有任何字形位于 Unicode 私用区，因此不包含 Nerd Fonts 补丁添加的图标字形及其单独许可证。
 
-`design/tokens.json` 还列出了当前仓库未收录的字体（Ark Pixel、Doto，以及 Maple Mono 和 DM Mono 的其他字重）。新增字体文件时，应将对应的 OFL 许可证文本一并放置。
+`@katana-ui/tokens` 的 `tokens.json` 还列出了当前仓库未收录的字体（Ark Pixel、Doto，以及 Maple Mono 和 DM Mono 的其他字重）。新增字体文件时，应将对应的 OFL 许可证文本一并放置。
 
 另有两个字体系列通过 npm 引入并打包进应用，采用 OFL 1.1 许可证，许可证文本随包提供：`@fontsource-variable/inter` 5.3.0（Copyright 2016 The Inter Project Authors，https://github.com/rsms/inter）和 `@fontsource/jetbrains-mono` 5.3.0（Copyright 2020 The JetBrains Mono Project Authors，https://github.com/JetBrains/JetBrainsMono）。
 
@@ -133,12 +133,6 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 
 构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。
 
-## 组件框架 `@katanaview/ui`（#1838）
+## 组件框架 `@katana-ui/react` 与 `@katana-ui/tokens`
 
-这个包本身是 MIT（`packages/ui/LICENSE`，版权行待用户确认），所以下面每一项都只能是 MIT 兼容的许可证。`packages/ui/src/primitives/` 里的基础件（Accordion、Button、Checkbox、ContextMenu、Dialog、DropdownMenu、Input、Popover、Select、Slider、Switch、Tabs、ToggleGroup、Tooltip 与菜单的共用零件）以 shadcn/ui（https://ui.shadcn.com ，MIT，Copyright (c) 2023 shadcn）用 `shadcn add` 生成的代码为起点，拷进来以后按我们的 token 与 OpenMarket 实测样式重写；文件头保留 MIT 与出处，目录登记在 `scripts/check-license.mjs` 的 `VENDORED`。
-
-行为底座是 Radix UI 的原语（`radix-ui` 1.8.1，MIT，Copyright (c) 2022 WorkOS）。样式用 Tailwind CSS 4.3.5（MIT，Copyright (c) Tailwind Labs, Inc.），变体用 `class-variance-authority` 0.7.1（Apache-2.0）、类名合并用 `clsx` 2.1.1（MIT，Copyright (c) Luke Edwards）与 `tailwind-merge` 3.7.0（MIT，Copyright (c) Dany Castillo）。命令面板与可搜索下拉（Command、Combobox）用 `cmdk` 1.1.1（MIT，Copyright (c) 2022 Paco Coursey；#1870 加，钉死版本）。命令行工具 `shadcn` 4.22.2（MIT）只在添加组件时用，不进构建产物。
-
-2026-11-14 改 MIT 前核了一遍（#1876）：包里没有 GPL / AGPL 第三方代码；`src/lib/cn.ts` 的 `cn` 取自 shadcn/ui 的 lib/utils（MIT，出处在文件头）；rare-ui（MIT 加 Commons Clause 加署名）与 kobra.systems（商业）只参照交互与版式，没有搬代码，文件头都写着「实现为本仓库原创，未复制其代码」（#1860、#1861）。以后往这个包里搬任何第三方代码，许可证必须是 MIT 兼容的、非 copyleft 的、没有 Commons Clause 一类限制的。
-
-2026-11-14 收录 SmoothUI 的 ArcadePixel（#1909）：[`packages/ui/src/katana/arcade-pixel.tsx`](packages/ui/src/katana/arcade-pixel.tsx) 取自 [SmoothUI](https://github.com/educlopez/smoothui) 的 `arcade-pixel`（https://smoothui.dev/r/arcade-pixel.json ，MIT，Copyright (c) Eduardo Calvo，2026-11-14 读取）。改动：cn 换成本包的、去掉 "use client"、默认导出改具名、去掉 prefers-reduced-motion 分支（本项目不跟）、默认色改取本包 token；文件头写明出处与改动。依赖 `motion`（MIT）本包已有。
+组件库与 token 在独立仓库 [XartLab/KatanaUI](https://github.com/XartLab/KatanaUI)（MIT，KatanaUI#2），本仓库按 git 提交号依赖它们，不再带源码。它收录的第三方材料（shadcn/ui、Radix、SmoothUI 等）的出处、许可证与全文见 KatanaUI 里 `packages/react/NOTICE`；分发本应用的构建产物时，一并附带那份声明。

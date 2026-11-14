@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useId, type ReactNode } from 'react'
-import { Checkbox as BoxCheckbox } from '@katanaview/ui'
+import { Checkbox as BoxCheckbox } from '@katana-ui/react'
 
-// 勾选。外面的用法不变（checked / onChange / children / disabled / label），里面换成 @katanaview/ui 的 Checkbox（Radix 底座，#1774 试做、#1838 并入包）：
+// 勾选。外面的用法不变（checked / onChange / children / disabled / label），里面换成 @katana-ui/react 的 Checkbox（Radix 底座，#1774 试做、#1838 并入包）：
 // 样式是包里的 Tailwind 类，颜色走 token；勾是描出来的（动效在包的 theme/motion.css）。原来是 Base UI 的 Checkbox 加 ui.css 里的 .k-ck-box 皮肤。
 // 外面那层 .k-ck 只管方块与文字怎么排（ui.css），面板里有按它调间距的规则，留着。
 

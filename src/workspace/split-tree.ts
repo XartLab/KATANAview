@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { clampSplitRatio } from '@katanaview/ui'
+import { clampSplitRatio } from '@katana-ui/react'
 import { splitterTuning } from '../styles/motion'
 export type SplitNode =
   | { kind: 'pane'; instanceId: string }

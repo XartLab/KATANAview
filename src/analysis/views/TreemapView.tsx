@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Treemap } from '@katanaview/ui'
+import { Treemap } from '@katana-ui/react'
 import { useState } from 'react'
 import { Select } from '../../ui/Select'
 import { formatValue, plainText } from '../format'
@@ -21,7 +21,7 @@ export type TreemapLabels = {
 /**
  * 市场热图（#443）：照 TradingView 股票市场热图。工具条上「大小来自」「颜色来自」「分组」三个下拉；一格一只票，
  * 颜色按涨跌分七档（跟涨跌配色走），格子够大写名字和数；点板块头下钻到那个板块，再点「返回」回到全部；底部色例。
- * 名字叫市场热图，跟订单簿的热力图不是一个东西。画法在 @katanaview/ui 的 Treemap（#1884 提进去），这里管三个下拉、下钻的状态与表格行。
+ * 名字叫市场热图，跟订单簿的热力图不是一个东西。画法在 @katana-ui/react 的 Treemap（#1884 提进去），这里管三个下拉、下钻的状态与表格行。
  */
 export function TreemapView({
   rows,

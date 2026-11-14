@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Plot 的主题（决策记录 0039）：从 design/tokens.json 生成的 CSS 变量读出颜色，拼成 Vega-Lite 的 config。
+// Plot 的主题（决策记录 0039）：从 @katana-ui/tokens 的 tokens.json 生成的 CSS 变量读出颜色，拼成 Vega-Lite 的 config。
 // 先取四样：前景色（轴、标签）、背景、网格、强调色（默认标记的颜色）；多系列的分类色用 --series-*，色阶用 --seq-*，
 // 这几组也在 tokens.json 里。
 // 语义色（#1029）：config.range.tone = [up, down, accent, muted]，规格里写

@@ -6,8 +6,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from '@katanaview/ui'
-import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katanaview/ui/blocks'
+} from '@katana-ui/react'
+import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
 import { parseSymbolRef } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'

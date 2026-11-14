@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
 import { paletteFrom, parseColor, type PondTokens } from './koi-palette'
 
-const css = readFileSync(new URL('../../../packages/ui/src/tokens/tokens.css', import.meta.url), 'utf8')
+const css = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 
 /** 从生成的 tokens.css 里取某个主题的变量：Console 在 `:root`，Graphite 在 `:root[data-theme='graphite']`。 */
 function themeVars(selector: string) {

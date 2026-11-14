@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { Sparkline } from '@katanaview/ui'
+import { Sparkline } from '@katana-ui/react'
 import { formatValue } from '../format'
 
-/** 迷你线：一列数从旧到新，整宽铺开、上下按这列的高低。线色按头尾涨跌（涨绿跌红），没数据时只留标题与「—」。画法在 @katanaview/ui 的 Sparkline（#1884 提进去）。 */
+/** 迷你线：一列数从旧到新，整宽铺开、上下按这列的高低。线色按头尾涨跌（涨绿跌红），没数据时只留标题与「—」。画法在 @katana-ui/react 的 Sparkline（#1884 提进去）。 */
 export function SparklineView({ values, label }: { values: readonly number[]; label?: string }) {
   const { t } = useLingui()
   const first = values[0]

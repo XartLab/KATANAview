@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed } from '@katanaview/market/sim'
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
-import { formatQuantity } from '@katanaview/ui/quant'
+import { formatQuantity } from '@katana-ui/react/quant'
 import { paneChange, paneShot } from './pane-pixels'
 import { openViaService, startService } from './service-feed-support'
 import { SIM1, openPanel } from './support'
