@@ -539,6 +539,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 停住的读数（上一次的数还在，上面一行「停在 22:36 · 原因」）：状态条里不换行、不撑宽格子，超出 24ch 用省略号，
+   不然一条长原因把后面的格子挤出条外（2026-11-14 真上游：涨跌家数停住时「总成交额」「情绪」被挤到看不见）；全文在放大这一格里看。 */
+.kc-board-tile.is-strip:not(.is-max) .kc-stale-note.is-inline {
+  max-width: 24ch;
+  white-space: nowrap;
+}
+.kc-board-tile.is-strip:not(.is-max) .kc-stale-note.is-inline .kc-stale-note-text {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+}
 /* 取不到的数：一条短横，不写一长段原因把这一排撑乱；原因在放大这一格或单独打开「市场状态」时看。 */
 .kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable {
   display: inline-block;

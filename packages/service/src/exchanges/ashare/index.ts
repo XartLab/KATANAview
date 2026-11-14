@@ -3,7 +3,7 @@
 // 上游都是公开网页接口，不是官方 API，随时会变，只做本机使用（#462 调研笔记第 0 节第 6 条）：
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
-//   东方财富按域名分四个请求口（push2ex、push2 一族、datacenter-web、快讯），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
+//   东方财富按域名分五个请求口（push2ex、push2 一族、push2delay、datacenter-web、快讯），各自排队与熔断：2026-11-12 从境外出口实测，push2 一族
 //   （push2、push2delay、push2his）连接超时、502、回一半断开，push2ex 与 datacenter-web 约 0.4 秒都回；共用一个口时 push2 连败三次的熔断
 //   把涨停四池也一起停了，排在 15 秒超时后面的请求也跟着等（#1801 的超时调查）。每个口仍是 1.2 秒加抖动。
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）和由它按「+」拆题材归并的题材热点 cn.themes（不另存档）；
@@ -222,6 +222,8 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   const eastmoneyQuote = eastmoneyOf('东方财富行情（push2）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const eastmoneyCounts = eastmoneyOf('东方财富行情（push2delay）')
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyTopic = eastmoneyOf('东方财富涨停池（push2ex）')
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   const eastmoneyData = eastmoneyOf('东方财富数据中心')
@@ -252,7 +254,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createBoards(
-    { topic: eastmoneyTopic, quote: eastmoneyQuote },
+    { topic: eastmoneyTopic, quote: eastmoneyQuote, counts: eastmoneyCounts },
     {
       topicUrl: endpoints.eastmoneyTopic,
       clistUrl: endpoints.eastmoneyClist,

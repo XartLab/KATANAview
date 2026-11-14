@@ -196,7 +196,7 @@ describe('取数', () => {
       return new Response(JSON.stringify({ rc: 0, data: diff.length ? { total: 150, diff } : null }))
     }) as typeof globalThis.fetch
     const provider = createProvider({ name: 'test', gapMs: 0, fetch })
-    const boards = createBoards({ topic: provider, quote: provider }, { now: () => EVENING })
+    const boards = createBoards({ topic: provider, quote: provider, counts: provider }, { now: () => EVENING })
     const table = await boards.boards('industry', signal)
     expect(table.rows).toHaveLength(150)
     expect(table.rows[0]).toMatchObject({ rank: 1, code: 'BK1149' })
@@ -205,7 +205,7 @@ describe('取数', () => {
 
     const empty = (async () => new Response(JSON.stringify({ rc: 0, data: null }))) as typeof globalThis.fetch
     const blank = createProvider({ name: 'test', gapMs: 0, fetch: empty })
-    const none = createBoards({ topic: blank, quote: blank }, { now: () => EVENING })
+    const none = createBoards({ topic: blank, quote: blank, counts: blank }, { now: () => EVENING })
     await expect(none.boards('concept', signal)).rejects.toBeInstanceOf(UpstreamError)
   })
 
@@ -317,4 +317,14 @@ describe('取数', () => {
     fake.fail('emulist', null)
     expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
   })
+
+  it('板块列表（clist）连败熔断后，家数（ulist.np）照样取得到：两个接口不共用请求口', async () => {
+    // 真上游验证 2026-11-14：clist 回 502 连败三次、push2 的口熔断，push2delay 的 ulist.np 本来回得好好的，涨跌家数与总成交额却跟着一起取不到。
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    fake.fail('emclist', 502)
+    for (let attempt = 0; attempt < 4; attempt++)
+      await reasonOf(source.query!('cn.boards', { type: 'concept' }, signal))
+    expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
+  }, 30_000)
 })

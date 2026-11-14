@@ -205,10 +205,11 @@ export type BoardsOptions = {
 }
 
 /**
- * 两个请求口（index.ts）：topic 是 push2ex（涨跌分布），quote 是 push2 一族（clist、ulist.np）。两族从同一台机器上表现不同
- * （2026-11-12 境外出口实测：push2ex 约 0.4 秒都回，push2 一族连接超时、502、断开），分开排队与熔断，一族坏了不拖累另一族。
+ * 三个请求口（index.ts）：topic 是 push2ex（涨跌分布），quote 是 push2 一族（clist），counts 是 push2delay（ulist.np）。几族从同一台机器上表现不同
+ * （2026-11-12 境外出口实测：push2ex 约 0.4 秒都回，push2 一族连接超时、502、断开；2026-11-14 云端实测 clist 两个域名都 502，push2delay 的 ulist.np 回得好好的），
+ * 分开排队与熔断，一族坏了不拖累另一族。
  */
-export type BoardsProviders = { topic: Provider; quote: Provider }
+export type BoardsProviders = { topic: Provider; quote: Provider; counts: Provider }
 
 export function createBoards(providers: BoardsProviders, options: BoardsOptions = {}) {
   const now = options.now ?? Date.now
@@ -229,7 +230,7 @@ export function createBoards(providers: BoardsProviders, options: BoardsOptions 
     if (fenbu.kind === 'otherDay')
       throw new PoolUnavailableError('not_ready', `东方财富的涨跌分布还是 ${fenbu.qdate} 的，${date} 的还没有`)
     const counts = await get(
-      providers.quote,
+      providers.counts,
       `${ulistUrl}?${new URLSearchParams({ fltt: '2', secids: BREADTH_SECIDS, fields: 'f12,f104,f105,f106,f6' }).toString()}`,
       parseUlist,
     )
