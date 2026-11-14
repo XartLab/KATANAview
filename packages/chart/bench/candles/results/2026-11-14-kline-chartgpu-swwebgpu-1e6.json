@@ -1,0 +1,432 @@
+{
+  "browser": "sw-webgpu",
+  "rounds": 5,
+  "arms": ["chartgpu"],
+  "dprs": [1],
+  "sizes": [1000000],
+  "scenarios": ["zoom", "pan"],
+  "table": [
+    {
+      "画法": "chartgpu",
+      "DPR": 1,
+      "场景": "zoom",
+      "根数": 1000000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.6,
+      "JS p95 (ms)": 1.12,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 10.85,
+      "完成 p95 (ms)": 22.55,
+      "完成>16.7ms": 2,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 17.8,
+      ">20ms 帧数": 0,
+      "Task/帧 (ms)": 1.42
+    },
+    {
+      "画法": "chartgpu",
+      "DPR": 1,
+      "场景": "pan",
+      "根数": 1000000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 0.6,
+      "JS p95 (ms)": 0.7,
+      "掉帧(>16.7ms JS)": 0,
+      "完成 p50 (ms)": 7.95,
+      "完成 p95 (ms)": 15.69,
+      "完成>16.7ms": 0,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 16.9,
+      ">20ms 帧数": 0,
+      "Task/帧 (ms)": 1.42
+    }
+  ],
+  "growth": [],
+  "results": [
+    {
+      "round": 0,
+      "arm": "chartgpu",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6500000059604645,
+            "p95": 1.1199999958276745,
+            "max": 1.300000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 7.600000023841858,
+              "p95": 22.54999997615814,
+              "max": 23.899999976158142,
+              "drops": 2
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.649999999999977,
+            "p95": 16.91999999999997,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.0755000000000015,
+          "script": 0.06589999999999999
+        },
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.5499999821186066,
+            "p95": 0.7550000011920928,
+            "max": 0.800000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 7.199999988079071,
+              "p95": 10.055000013113021,
+              "max": 10.100000023841858,
+              "drops": 0
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000273,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.1365999999999987,
+          "script": 0.06299999999999986
+        }
+      ],
+      "setupMs": 224,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "adapter": {
+            "vendor": "google",
+            "architecture": "swiftshader"
+          },
+          "zoom": {
+            "start": 0,
+            "end": 100
+          }
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "chartgpu",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.5,
+            "p95": 0.8649999946355816,
+            "max": 1,
+            "drops": 0,
+            "done": {
+              "p50": 6.9000000059604645,
+              "p95": 16.349999999999994,
+              "max": 19.5,
+              "drops": 1
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999932,
+            "p95": 16.700000000000045,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 0.8958000000000022,
+          "script": 0.05509999999999994
+        },
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.5999999642372131,
+            "p95": 0.6550000041723251,
+            "max": 0.699999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 7.75,
+              "p95": 10.040000030398367,
+              "max": 10.400000035762787,
+              "drops": 0
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.700000000000045,
+            "p95": 16.700000000000045,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.2081000000000008,
+          "script": 0.07619999999999988
+        }
+      ],
+      "setupMs": 171,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "adapter": {
+            "vendor": "google",
+            "architecture": "swiftshader"
+          },
+          "zoom": {
+            "start": 0,
+            "end": 100
+          }
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "chartgpu",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6500000059604645,
+            "p95": 0.9650000184774395,
+            "max": 1.100000023841858,
+            "drops": 0,
+            "done": {
+              "p50": 14.150000035762787,
+              "p95": 40.76499999463556,
+              "max": 49,
+              "drops": 3
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 18.99999999999995,
+            "over20": 1,
+            "frames": 10
+          },
+          "task": 1.4234999999999998,
+          "script": 0.0677999999999998
+        },
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.5999999940395355,
+            "p95": 0.699999988079071,
+            "max": 0.699999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 11.599999994039536,
+              "p95": 17.904999965429305,
+              "max": 18.399999976158142,
+              "drops": 2
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 16.910000000000082,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.5876000000000001,
+          "script": 0.08750000000000008
+        }
+      ],
+      "setupMs": 194,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "adapter": {
+            "vendor": "google",
+            "architecture": "swiftshader"
+          },
+          "zoom": {
+            "start": 0,
+            "end": 100
+          }
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "chartgpu",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 1.944999995827673,
+            "max": 2.800000011920929,
+            "drops": 0,
+            "done": {
+              "p50": 11.900000005960464,
+              "p95": 49.21999998688693,
+              "max": 67.39999997615814,
+              "drops": 2
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999932,
+            "p95": 25.159999999999975,
+            "over20": 2,
+            "frames": 10
+          },
+          "task": 1.929799999999998,
+          "script": 0.15969999999999943
+        },
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.6000000238418579,
+            "p95": 0.7000000208616257,
+            "max": 0.7000000476837158,
+            "drops": 0,
+            "done": {
+              "p50": 7.950000017881393,
+              "p95": 21.465000006556505,
+              "max": 24.30000001192093,
+              "drops": 2
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 17.184999999999878,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.4293,
+          "script": 0.0795000000000004
+        }
+      ],
+      "setupMs": 249,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "adapter": {
+            "vendor": "google",
+            "architecture": "swiftshader"
+          },
+          "zoom": {
+            "start": 0,
+            "end": 100
+          }
+        }
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "chartgpu",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 0.5999999642372131,
+            "p95": 1.8149999976158129,
+            "max": 2.399999976158142,
+            "drops": 0,
+            "done": {
+              "p50": 10.850000023841858,
+              "p95": 21.924999991059302,
+              "max": 22.599999964237213,
+              "drops": 2
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.700000000000045,
+            "p95": 17.845000000000002,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.5303999999999984,
+          "script": 0.06670000000000009
+        },
+        {
+          "scenario": "pan",
+          "js": {
+            "p50": 0.5999999940395355,
+            "p95": 0.6550000041723251,
+            "max": 0.699999988079071,
+            "drops": 0,
+            "done": {
+              "p50": 11.199999988079071,
+              "p95": 15.685000005364417,
+              "max": 16,
+              "drops": 0
+            },
+            "frames": 10
+          },
+          "interval": {
+            "p50": 16.699999999999818,
+            "p95": 17.56999999999998,
+            "over20": 0,
+            "frames": 10
+          },
+          "task": 1.4197000000000015,
+          "script": 0.0795000000000004
+        }
+      ],
+      "setupMs": 220,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "google",
+          "architecture": "swiftshader"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": {
+          "adapter": {
+            "vendor": "google",
+            "architecture": "swiftshader"
+          },
+          "zoom": {
+            "start": 0,
+            "end": 100
+          }
+        }
+      },
+      "loadAfter": 0
+    }
+  ]
+}
