@@ -1700,6 +1700,240 @@ for (const theme of THEMES) {
       await expect(format.getByTestId('quant-price-crypto')).toHaveText('0.00000123')
     })
 
+    test('量化第二批：KPI 瓦片的颜色读 token、涨跌随 data-updown、没数据是空态；阈值虚线与接近上限的边框', async ({
+      page,
+    }) => {
+      await open(page, theme, 'spark-tile')
+      const row = section(page, 'spark-tile').getByTestId('spark-row')
+      const tiles = row.locator('.k-spark-tile')
+      await expect(tiles).toHaveCount(5)
+      const first = tiles.nth(0)
+      await expect(first.locator('.k-spark-tile-tag')).toHaveText('NET ASSET')
+      await expect(first.locator('.k-spark-tile-value')).toHaveText('2.42M')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      const delta = first.locator('[data-slot="change-text"]')
+      await expect(delta).toHaveText('▲+1.31%')
+      await expect.poll(() => color(delta)).toBe(await token(page, '--pnl-up'))
+      // 迷你线真的画出来：有尺寸，颜色是 series-1，末点是橙色。
+      const line = first.locator('polyline')
+      const box = await line.boundingBox()
+      expect(box!.width).toBeGreaterThan(40)
+      expect(box!.height).toBeGreaterThan(8)
+      await expect
+        .poll(() => line.evaluate((element) => getComputedStyle(element).stroke))
+        .toBe(await token(page, '--series-1'))
+      await expect.poll(() => bg(first.locator('.k-spark-tile-end'))).toBe(await token(page, '--signal-orange'))
+      // 越低越好的指标：线用 ink-300。
+      await expect
+        .poll(() =>
+          tiles
+            .nth(1)
+            .locator('polyline')
+            .evaluate((element) => getComputedStyle(element).stroke),
+        )
+        .toBe(await token(page, '--ink-300'))
+      // 接近上限：边框是暗橙，说明写着字且转琥珀，阈值虚线在线的上面。
+      const near = tiles.nth(3)
+      await expect
+        .poll(() => near.evaluate((element) => getComputedStyle(element).borderTopColor))
+        .toBe(await token(page, '--signal-orange-dim'))
+      await expect(near.locator('.k-spark-tile-note')).toHaveText('接近上限')
+      await expect.poll(() => color(near.locator('.k-spark-tile-note'))).toBe(await token(page, '--signal-amber'))
+      const limit = await near.locator('.k-spark-tile-limit').boundingBox()
+      const nearLine = await near.locator('polyline').boundingBox()
+      expect(limit!.width).toBeGreaterThan(40)
+      expect(limit!.y).toBeLessThan(nearLine!.y + nearLine!.height)
+      // 没有数据：数值写 —，不画折线、不画样本。
+      const empty = tiles.nth(4)
+      await expect(empty.locator('.k-spark-tile-value')).toHaveText('—')
+      await expect(empty.locator('polyline')).toHaveCount(0)
+      // 红涨绿跌：涨幅的颜色换成原来跌的颜色。
+      const down = await token(page, '--pnl-down')
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => color(delta)).toBe(down)
+      await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
+      // 可点：点一下数值加一。
+      const clickable = section(page, 'spark-tile').locator('button.k-spark-tile')
+      await clickable.click()
+      await expect(clickable.locator('.k-spark-tile-value')).toHaveText('1')
+    })
+
+    test('量化第二批：仪表的填充长度与读数一致、warn 转琥珀、刻度与 sync 大百分比', async ({ page }) => {
+      await open(page, theme, 'meter')
+      const meters = section(page, 'meter')
+      const bars = meters.getByTestId('meter-bars').locator('.k-meter')
+      const fill = async (meter: Locator) => {
+        const track = (await meter.locator('.k-meter-track').boundingBox())!
+        const filled = (await meter.locator('.k-meter-fill').boundingBox())!
+        return filled.width / (track.width - 2)
+      }
+      // 长度编码量：72% 就是约 72% 的槽宽。弹簧还在走时等它停。
+      await expect.poll(async () => Math.round((await fill(bars.nth(0))) * 100)).toBe(72)
+      await expect.poll(async () => Math.round((await fill(bars.nth(1))) * 100)).toBe(38)
+      await expect(bars.nth(0).locator('.k-meter-value')).toHaveText('72%')
+      // warn：数转琥珀、名字里写着原因；上限刻度在 60% 的位置。
+      const warn = bars.nth(1)
+      await expect
+        .poll(() => warn.locator('.k-meter-value').evaluate((element) => getComputedStyle(element).color))
+        .toBe(await token(page, '--signal-amber'))
+      await expect(warn.locator('.k-meter-label')).toContainText('超过 60% 上限')
+      const track = (await warn.locator('.k-meter-track').boundingBox())!
+      const mark = (await warn.locator('.k-meter-mark').boundingBox())!
+      expect((mark.x - track.x) / track.width).toBeGreaterThan(0.55)
+      expect((mark.x - track.x) / track.width).toBeLessThan(0.65)
+      await expect.poll(() => bg(warn.locator('.k-meter-mark'))).toBe(await token(page, '--signal-amber'))
+      // 读屏：role=meter 带当前值。
+      await expect(bars.nth(0).getByRole('meter')).toHaveAttribute('aria-valuenow', '72')
+      // 刻度：五个刻度字，弱势的指针是红色。
+      const gauges = meters.getByTestId('meter-gauges').locator('.k-meter')
+      await expect(gauges.nth(0).locator('.k-meter-ticks span')).toHaveText(['0', '25', '50', '75', '100'])
+      await expect.poll(() => bg(gauges.nth(1).locator('.k-meter-pin'))).toBe(await token(page, '--signal-red'))
+      await expect.poll(() => bg(gauges.nth(0).locator('.k-meter-pin'))).toBe(await token(page, '--signal-orange'))
+      // sync：右侧大百分比，字比条上的数大得多；评估点刻度画在最右。
+      const sync = meters.getByTestId('meter-sync').locator('.k-meter').first()
+      await expect(sync.locator('.k-meter-big')).toHaveText('70%')
+      const big = await sync
+        .locator('.k-meter-big')
+        .evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
+      expect(big).toBeGreaterThan(20)
+      const syncTrack = (await sync.locator('.k-meter-track').boundingBox())!
+      const syncMark = (await sync.locator('.k-meter-mark').boundingBox())!
+      expect(syncMark.x - syncTrack.x).toBeGreaterThan(syncTrack.width - 6)
+    })
+
+    test('量化第二批：订单流仪表的条按读数画在中线两侧、不用涨跌色；N/A 不画条、估算灰显', async ({ page }) => {
+      await open(page, theme, 'flow-gauges')
+      const flow = section(page, 'flow-gauges').locator('.k-flow').first()
+      const boxes = flow.locator('.k-flow-cell-box')
+      await expect(boxes).toHaveCount(4)
+      const pressure = boxes.nth(0)
+      await expect(pressure.locator('.k-flow-value')).toHaveText('+62')
+      const zero = (await pressure.locator('.k-flow-zero').boundingBox())!
+      const bar = (await pressure.locator('.k-flow-zero i').boundingBox())!
+      // +62：从中线往右、占半宽的 62%（31% 的槽宽）。
+      expect(bar.x).toBeGreaterThan(zero.x + zero.width / 2 - 3)
+      expect(bar.width / zero.width).toBeGreaterThan(0.29)
+      expect(bar.width / zero.width).toBeLessThan(0.33)
+      await expect.poll(() => bg(pressure.locator('.k-flow-zero i'))).toBe(await token(page, '--series-1'))
+      // −18：在中线左边，颜色是 series-2，不是跌的红。
+      const change = boxes.nth(1)
+      const negZero = (await change.locator('.k-flow-zero').boundingBox())!
+      const neg = (await change.locator('.k-flow-zero i').boundingBox())!
+      expect(neg.x + neg.width).toBeLessThan(negZero.x + negZero.width / 2 + 3)
+      await expect.poll(() => bg(change.locator('.k-flow-zero i'))).toBe(await token(page, '--series-2'))
+      await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
+      await expect.poll(() => bg(change.locator('.k-flow-zero i'))).toBe(await token(page, '--series-2'))
+      await page.evaluate(() => document.documentElement.removeAttribute('data-updown'))
+      // 挂单柱：十档里最高的一档占满。矩阵：四个周期各一行，最后一行写 N/A、没有 LED。
+      const bars = boxes.nth(2).locator('.k-flow-depth i')
+      await expect(bars).toHaveCount(8)
+      await expect(boxes.nth(2).locator('.k-flow-note')).toHaveText('Bid 71% · Ask 29%')
+      const rows = boxes.nth(3).locator('.k-flow-matrix-row')
+      await expect(rows).toHaveCount(4)
+      await expect(rows.nth(3)).toContainText('N/A')
+      await expect(rows.nth(3).locator('.k-flow-led')).toHaveCount(0)
+      await expect(rows.nth(0).locator('.k-flow-led')).toHaveCount(6)
+      // 窗口不足：写 N/A、不画条；估算：写估算字、整格变淡。
+      const lacking = section(page, 'flow-gauges').locator('.k-flow').nth(1).locator('.k-flow-cell-box')
+      await expect(lacking.nth(0).locator('.k-flow-value')).toHaveText('N/A')
+      await expect(lacking.nth(0).locator('.k-flow-zero i')).toHaveCount(0)
+      await expect(lacking.nth(1).locator('.k-flow-est')).toHaveText('估算')
+      await expect
+        .poll(() =>
+          lacking
+            .nth(1)
+            .locator('.k-flow-value')
+            .evaluate((element) => getComputedStyle(element).opacity),
+        )
+        .toBe('0.55')
+    })
+
+    test('量化第二批：状态带的段色读 series token、宽度按时间；点图例高亮一个状态；估算段带斜纹', async ({ page }) => {
+      await open(page, theme, 'regime-strip')
+      const strip = section(page, 'regime-strip').getByTestId('regime-strip')
+      const band = (await strip.locator('.k-regime-band').boundingBox())!
+      const first = strip.locator('.k-regime-band i').first()
+      await expect.poll(() => bg(first)).toBe(await token(page, '--series-1'))
+      const firstBox = (await first.boundingBox())!
+      // 第一段占 12/100 的带宽，从最左边起。
+      expect(firstBox.x).toBeLessThan(band.x + 2)
+      expect(firstBox.width / band.width).toBeGreaterThan(0.11)
+      expect(firstBox.width / band.width).toBeLessThan(0.13)
+      await expect
+        .poll(() => bg(strip.locator('.k-regime-band i[data-state="crisis"]')))
+        .toBe(await token(page, '--series-7'))
+      // 图例：名字都写着，色块跟带上同色。
+      const legend = strip.locator('.k-regime-legend')
+      await expect(legend).toContainText('趋势上')
+      await expect(legend).toContainText('危机')
+      await expect
+        .poll(() => bg(legend.locator('li[data-state="vol"] .k-regime-swatch')))
+        .toBe(await token(page, '--series-4'))
+      await expect(legend.locator('li[data-current]')).toContainText('当前')
+      // 估算段：斜纹是背景图，不是换色。
+      const estimated = strip.locator('.k-regime-band i[data-estimated]')
+      await expect
+        .poll(() => estimated.evaluate((element) => getComputedStyle(element).backgroundImage))
+        .toContain('repeating-linear-gradient')
+      await expect.poll(() => first.evaluate((element) => getComputedStyle(element).backgroundImage)).toBe('none')
+      await expect(legend).toContainText('估（尚未确认）')
+      // 点「危机」：别的状态变淡，危机还在；再点取消。
+      const crisis = legend.getByRole('button', { name: /危机/ })
+      await crisis.click()
+      await expect(crisis).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => first.evaluate((element) => getComputedStyle(element).opacity)).toBe('0.25')
+      await expect
+        .poll(() =>
+          strip
+            .locator('.k-regime-band i[data-state="crisis"]')
+            .evaluate((element) => getComputedStyle(element).opacity),
+        )
+        .toBe('1')
+      await crisis.click()
+      await expect.poll(() => first.evaluate((element) => getComputedStyle(element).opacity)).toBe('1')
+    })
+
+    test('量化第二批：必要条件块的阻止项有文字、每格有状态字、不可提交的结论是红的、点开看详情', async ({ page }) => {
+      await open(page, theme, 'consensus-block')
+      const doc = section(page, 'consensus-block')
+      const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color)
+      // 不可推进：未过那一格写着「未过」与原因，结论是红色的「不可推进」，hash 写 —。
+      const blocked = doc.getByTestId('consensus-blocked')
+      const gate = blocked.locator('.k-consensus-party[data-state="blocked"]')
+      await expect(gate).toContainText('未过')
+      await expect(gate).toContainText('偏离门未过 19.4%')
+      await expect(gate.locator('.k-consensus-lamp')).toBeVisible()
+      const verdict = blocked.locator('.k-consensus-verdict')
+      await expect(verdict).toHaveText('不可推进')
+      await expect.poll(() => color(verdict)).toBe(await token(page, '--signal-red'))
+      await expect(blocked.locator('.k-consensus-summary')).toContainText('1 通过 · 0 接近 · 1 未过 · 1 未填')
+      await expect(blocked.locator('.k-consensus-hash')).toHaveText('—')
+      await expect(blocked.locator('.k-consensus-party[data-state="unknown"]')).toContainText('未返回')
+      // 超时、失效、评估中：各有自己的字，没有一格只剩一个灯。
+      const stale = doc.getByTestId('consensus-stale')
+      await expect(stale.locator('.k-consensus-party[data-state="timeout"]')).toContainText('超时')
+      await expect(stale.locator('.k-consensus-party[data-state="stale"]')).toContainText('需重检')
+      await expect(stale.locator('.k-consensus-party[data-state="pending"]')).toContainText('评估中')
+      for (const party of await stale.locator('.k-consensus-party').all()) {
+        expect(((await party.locator('.k-consensus-state').textContent()) ?? '').trim().length).toBeGreaterThan(0)
+      }
+      // 可提交：接近那一格是琥珀字；点开才看到详情；点 hash 是按钮。
+      const ok = doc.getByTestId('consensus-ok')
+      const near = ok.locator('.k-consensus-party[data-state="warn"]')
+      await expect.poll(() => color(near.locator('.k-consensus-msg'))).toBe(await token(page, '--signal-amber'))
+      await expect(ok.locator('.k-consensus-detail')).toHaveCount(0)
+      await near.click()
+      await expect(near).toHaveAttribute('aria-expanded', 'true')
+      await expect(ok.locator('.k-consensus-detail')).toContainText('单票集中度上限 60%')
+      await near.click()
+      await expect(ok.locator('.k-consensus-detail')).toHaveCount(0)
+      await expect(ok.getByRole('button', { name: '7f3a' })).toBeVisible()
+      // 斜切壳：clip-path 是有值的多边形。
+      await expect
+        .poll(() => ok.locator('.k-consensus-shell').evaluate((element) => getComputedStyle(element).clipPath))
+        .toContain('polygon')
+    })
+
     test('十进制框：↑ 按 tick 走一格（先对齐），Shift 十格，只读与禁用不动；点 − / + 生效；warning 没有 aria-invalid', async ({
       page,
     }) => {
