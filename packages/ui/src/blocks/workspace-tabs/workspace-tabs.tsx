@@ -75,7 +75,7 @@ export function WorkspaceTabs({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [active, workspaces])
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, index: number, id: string) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>, index: number, id: string) => {
     if (event.key === 'F2' && onRename) {
       event.preventDefault()
       onRename(id)

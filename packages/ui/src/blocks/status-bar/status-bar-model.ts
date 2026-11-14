@@ -25,7 +25,7 @@ export function collapsedItems(items: readonly FitItem[], available: number, gap
   const order = items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => !item.pinned)
-    .toSorted((a, b) => a.item.priority - b.item.priority || b.index - a.index)
+    .sort((a, b) => a.item.priority - b.item.priority || b.index - a.index)
   for (const { item } of order) {
     if (used(hidden) <= available) break
     hidden.add(item.id)
