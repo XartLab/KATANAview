@@ -18,5 +18,6 @@
 @import './theme/loading.css';
 @import './theme/data-grid.css';
 @import './theme/empty-state.css';
+@import './theme/splitter.css';
 @import './theme/ai-status.css';
 @import './theme/quote.css';

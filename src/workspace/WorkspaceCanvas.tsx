@@ -11,6 +11,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
+import { Splitter } from '@katanaview/ui'
 import { isHotkey } from '../hotkeys/match'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
@@ -39,7 +40,7 @@ import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from './CloseConfirmDialog'
 import { useCloseConfirm } from './use-close-confirm'
 import { usePaneFlip } from './use-pane-flip'
-import { clampSplitRatio, horizontalNeighbour, minimumSpan, snapSplitRatio, type SplitNode } from './split-tree'
+import { clampSplitRatio, horizontalNeighbour, minimumSpan, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -70,7 +71,6 @@ function SplitBranch({
 }) {
   const { t } = useLingui()
   const ref = useRef<HTMLDivElement>(null)
-  const dragging = useRef<{ pointerId: number; ratio: number } | null>(null)
   const [span, setSpan] = useState(0)
   const row = node.axis === 'row'
   const firstMinimum = minimumSpan(node.children[0], node.axis)
@@ -90,29 +90,10 @@ function SplitBranch({
     return () => observer.disconnect()
   }, [row])
 
-  const preview = (value: number, divider: HTMLDivElement) => {
+  const preview = (value: number) => {
     if (!ref.current) return
     if (row) ref.current.style.gridTemplateColumns = tracks(value)
     else ref.current.style.gridTemplateRows = tracks(value)
-    divider.setAttribute('aria-valuenow', String(Math.round(value * 100)))
-    divider.setAttribute('aria-valuetext', splitText(row, value))
-  }
-  const fromPointer = (clientX: number, clientY: number) => {
-    const rect = ref.current?.getBoundingClientRect()
-    if (!rect) return ratio
-    const extent = (row ? rect.width : rect.height) - GAP
-    const point = (row ? clientX - rect.left : clientY - rect.top) - GAP / 2
-    return clampSplitRatio(
-      snapSplitRatio(point / extent, extent, splitterTuning.snapThresholdPx),
-      extent,
-      firstMinimum,
-      secondMinimum,
-    )
-  }
-  const stop = (divider: HTMLDivElement, value: number) => {
-    dragging.current = null
-    ref.current?.classList.remove('is-resizing')
-    preview(value, divider)
   }
   const render = (child: SplitNode, index: number) =>
     child.kind === 'pane' ? (
@@ -124,71 +105,23 @@ function SplitBranch({
   return (
     <div ref={ref} className={`kc-split-branch kc-split-${node.axis}`} style={style}>
       <div className="kc-split-child">{render(node.children[0], 0)}</div>
-      <div
-        role="separator"
-        tabIndex={0}
+      <Splitter
+        axis={node.axis}
+        ratio={ratio}
+        defaultRatio={node.defaultRatio}
+        minFirst={firstMinimum}
+        minSecond={secondMinimum}
+        snapThresholdPx={splitterTuning.snapThresholdPx}
+        keyStepPx={splitterTuning.keyboardStepPx}
+        fastStepPx={splitterTuning.keyboardFastStepPx}
+        onPreview={preview}
+        onChange={(value) => onResize(value, path)}
+        onDraggingChange={(dragging) => ref.current?.classList.toggle('is-resizing', dragging)}
+        label={row ? t`调整左右分割线` : t`调整上下分割线`}
+        valueText={(value) => splitText(row, value)}
         className="kc-splitter"
-        aria-label={row ? t`调整左右分割线` : t`调整上下分割线`}
-        aria-orientation={row ? 'vertical' : 'horizontal'}
-        aria-valuemin={Math.round(bound(0) * 100)}
-        aria-valuemax={Math.round(bound(1) * 100)}
-        aria-valuenow={Math.round(ratio * 100)}
-        aria-valuetext={splitText(row, ratio)}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return
-          event.preventDefault()
-          event.currentTarget.focus()
-          event.currentTarget.setPointerCapture(event.pointerId)
-          dragging.current = { pointerId: event.pointerId, ratio }
-          ref.current?.classList.add('is-resizing')
-        }}
-        onPointerMove={(event) => {
-          if (dragging.current?.pointerId !== event.pointerId) return
-          dragging.current.ratio = fromPointer(event.clientX, event.clientY)
-          preview(dragging.current.ratio, event.currentTarget)
-        }}
-        onPointerUp={(event) => {
-          if (dragging.current?.pointerId !== event.pointerId) return
-          const next = fromPointer(event.clientX, event.clientY)
-          event.currentTarget.releasePointerCapture(event.pointerId)
-          stop(event.currentTarget, next)
-          onResize(next, path)
-        }}
-        onLostPointerCapture={(event) => {
-          if (dragging.current) stop(event.currentTarget, ratio)
-        }}
-        onPointerCancel={(event) => stop(event.currentTarget, ratio)}
-        onDoubleClick={() => onResize(bound(node.defaultRatio), path)}
-        onKeyDown={(event) => {
-          // Enter 恢复默认位置，等价于双击。方向键、Home、End 与 role=separator 的 aria-value* 照 WAI-ARIA APG 的 Window Splitter 模式
-          // （2026-10-22 读自 w3.org/WAI/ARIA/apg/patterns/windowsplitter/）；APG 里 Enter 是折叠 / 还原一侧，我们没有折叠，改作恢复默认。
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            onResize(bound(node.defaultRatio), path)
-            return
-          }
-          const sign = row
-            ? event.key === 'ArrowRight'
-              ? 1
-              : event.key === 'ArrowLeft'
-                ? -1
-                : 0
-            : event.key === 'ArrowDown'
-              ? 1
-              : event.key === 'ArrowUp'
-                ? -1
-                : 0
-          if (!sign && event.key !== 'Home' && event.key !== 'End') return
-          event.preventDefault()
-          const step = event.shiftKey ? splitterTuning.keyboardFastStepPx : splitterTuning.keyboardStepPx
-          onResize(
-            bound(event.key === 'Home' ? 0 : event.key === 'End' ? 1 : ratio + (sign * step) / Math.max(span, 1)),
-            path,
-          )
-        }}
-      >
-        <span className="kc-splitter-grip" />
-      </div>
+        gripClassName="kc-splitter-grip"
+      />
       <div className="kc-split-child">{render(node.children[1], 1)}</div>
     </div>
   )
