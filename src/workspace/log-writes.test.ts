@@ -44,9 +44,9 @@ describe('日志：数据源与 Agent 连接', () => {
 
   it('连接、断开 Agent 各记一条；只改地址不记', () => {
     const controller = withServiceConnections(createConsoleController(memory()))
-    controller.setAgent({ connected: 'openalice', url: 'http://localhost:3002' })
-    controller.setAgent({ connected: 'openalice', url: 'http://localhost:3003' })
-    controller.setAgent({ connected: null, url: 'http://localhost:3003' })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:3002', credential: null })
+    controller.setAgent({ connected: 'openalice', url: 'http://localhost:3003', credential: null })
+    controller.setAgent({ connected: null, url: 'http://localhost:3003', credential: null })
     expect(lines()).toEqual([
       ['info', 'connections.agent', '连接 Agent：OpenAlice（http://localhost:3002）'],
       ['info', 'connections.agent', '断开 Agent：OpenAlice'],

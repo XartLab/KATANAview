@@ -321,6 +321,11 @@ msgstr "{0}（现在不可用）"
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
 
+#. placeholder {0}: fieldName(result.field)
+#: src/shell/BuiltinCredentials.tsx
+msgid "{0}填得不对。"
+msgstr "{0}填得不对。"
+
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
@@ -1888,9 +1893,17 @@ msgstr "Agent：{0}"
 msgid "panel.allPrices.title"
 msgstr "All Prices"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "API key"
+msgstr "API key"
+
 #: src/connections/exchange-errors.ts
 msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
 msgstr "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "API key（可不填）"
+msgstr "API key（可不填）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2135,8 +2148,8 @@ msgstr "KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingVi
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
-msgid "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 只在服务的环境变量里"
-msgstr "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 只在服务的环境变量里"
+msgid "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 存在本机服务的保险箱里，页面读不回来"
+msgstr "KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 存在本机服务的保险箱里，页面读不回来"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2172,6 +2185,10 @@ msgstr "KATANA_CHAT_PROVIDER 只认 anthropic 或 ollama"
 #: src/panels/catalog.ts
 msgid "panel.rebalanceDesk.reference"
 msgstr "KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
+msgstr "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3540,7 +3557,12 @@ msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgid "execution.invalid.badCommission"
 msgstr "佣金要是不小于 0 的十进制字符串"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "供应商"
+msgstr "供应商"
+
 #: src/shell/AlertDialog.tsx
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/NetworkSettingsPage.tsx
@@ -3595,6 +3617,14 @@ msgstr "保证金模式是 {list}"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultWriteFailed"
 msgstr "保险箱写入失败"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "保险箱现在用不了：存不了新的 key。"
+msgstr "保险箱现在用不了：存不了新的 key。"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "保险箱现在用不了（没拿到主密钥），存不了 key。"
+msgstr "保险箱现在用不了（没拿到主密钥），存不了 key。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -4254,6 +4284,16 @@ msgstr "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgid "ledger.account.deleteUiOnly"
 msgstr "删账户只能在界面上做"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "删除"
+msgstr "删除"
+
+#. placeholder {0}: row.label
+#. placeholder {0}: row.slug
+#: src/shell/BuiltinCredentials.tsx
+msgid "删除 {0}"
+msgstr "删除 {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.delete.done"
@@ -4580,6 +4620,7 @@ msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
 #: src/shell/AlertDialog.tsx
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -4874,6 +4915,7 @@ msgstr "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgid "名字要是 1 到 64 个字"
 msgstr "名字要是 1 到 64 个字"
 
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "名称"
 msgstr "名称"
@@ -5293,6 +5335,7 @@ msgstr "在途委托"
 msgid "service.trading.inflightUnreadable"
 msgstr "在途记录读不出来：{detail}"
 
+#: src/shell/BuiltinCredentials.tsx
 #: src/shell/ChatAgents.tsx
 #: src/shell/Gate.tsx
 msgid "地址"
@@ -7678,10 +7721,9 @@ msgstr "服务没有配模型"
 msgid "服务版本 {0}"
 msgstr "服务版本 {0}"
 
-#. js-lingui-explicit-id
-#: packages/service/src/chat/config.ts
-msgid "service.chat.notConfigured"
-msgstr "服务的环境里没有配模型：设 ANTHROPIC_API_KEY，或 KATANA_CHAT_MODEL（用本机的 Ollama）后重启服务"
+#: src/shell/BuiltinCredentials.tsx
+msgid "服务环境变量"
+msgstr "服务环境变量"
 
 #: src/connections/connection-state.ts
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
@@ -7875,6 +7917,10 @@ msgstr "本机服务没有数据目录，历史只放在内存里，重启就没
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 msgstr "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "本机服务没有答复。"
+msgstr "本机服务没有答复。"
 
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
@@ -8107,6 +8153,10 @@ msgstr "检查模式"
 #: packages/market/src/catalog.ts
 msgid "market.venue.sim.mark"
 msgstr "模"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "模型"
+msgstr "模型"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -8859,6 +8909,11 @@ msgstr "没有连接提供 {symbol} 的行情"
 msgid "没有连接提供数据集 {dataset}"
 msgstr "没有连接提供数据集 {dataset}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.notConfigured"
+msgstr "服务的环境里没有配模型：设 ANTHROPIC_API_KEY，或 KATANA_CHAT_MODEL（用本机的 Ollama）后重启服务"
+
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
 msgstr "没有面板动作 {unknownType}"
@@ -8969,6 +9024,10 @@ msgstr "添加指标"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.indicators.name"
 msgstr "添加指标"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "添加模型凭据"
+msgstr "添加模型凭据"
 
 #: src/shell/quick-search-model.ts
 msgid "添加比较品种…"
@@ -9268,6 +9327,10 @@ msgstr "界面里已经没有这条文案"
 #: src/i18n/translation-rows.ts
 msgid "界面里没有这条文案"
 msgstr "界面里没有这条文案"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "留空沿用已存的"
+msgstr "留空沿用已存的"
 
 #: src/shell/ConnectionForm.tsx
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
@@ -9569,6 +9632,10 @@ msgstr "红涨绿跌"
 msgid "纽约"
 msgstr "纽约"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "线协议"
+msgstr "线协议"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "组"
 msgstr "组"
@@ -9702,9 +9769,22 @@ msgstr "绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花�
 msgid "service.binance.book.bufferMismatch"
 msgstr "缓冲事件 U={first} u={last} 接不上快照 {snapshot}"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "编辑"
+msgstr "编辑"
+
+#. placeholder {0}: row.label
+#: src/shell/BuiltinCredentials.tsx
+msgid "编辑 {0}"
+msgstr "编辑 {0}"
+
 #: src/shell/AlertDialog.tsx
 msgid "编辑提醒"
 msgstr "编辑提醒"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "编辑模型凭据"
+msgstr "编辑模型凭据"
 
 #: src/shell/InspectContextMenu.tsx
 msgid "编辑翻译…"
@@ -9925,6 +10005,10 @@ msgstr "自定义工具条…"
 msgid "自带助手"
 msgstr "自带助手"
 
+#: src/shell/BuiltinCredentials.tsx
+msgid "自带助手的模型凭据"
+msgstr "自带助手的模型凭据"
+
 #: src/connections/builtin-chat.ts
 msgid "自带助手里没有这个会话了"
 msgstr "自带助手里没有这个会话了"
@@ -10102,6 +10186,10 @@ msgstr "补录成交"
 #: src/workspace/proposals.ts
 msgid "补录资金流水"
 msgstr "补录资金流水"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "表单"
+msgstr "表单"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10403,6 +10491,14 @@ msgstr "请求体要是 application/json"
 #: src/connections/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "请确认本机服务在运行，再点「重新检查」。"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "读不出来（主密钥换了或格式不对）：删掉重填"
+msgstr "读不出来（主密钥换了或格式不对）：删掉重填"
+
+#: src/shell/BuiltinCredentials.tsx
+msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
+msgstr "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
 
 #: src/connections/agent-permissions.ts
 msgid "读交易数据"
@@ -11536,6 +11632,16 @@ msgstr "选择 .po 文件"
 #: src/workspace/PaneFrame.tsx
 msgid "选择一个面板"
 msgstr "选择一个面板"
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/route.ts
+msgid "service.chat.noCredential"
+msgstr "选的模型凭据不在了：到「连接 → Agent」里重新选一条"
+
+#. js-lingui-explicit-id
+#: packages/service/src/chat/route.ts
+msgid "service.chat.credentialUnreadable"
+msgstr "选的模型凭据读不出来（主密钥换了或格式不对）：重新填一次"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
