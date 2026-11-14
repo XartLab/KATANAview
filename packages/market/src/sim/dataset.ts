@@ -22,6 +22,8 @@ export const SIM_MOVERS: DatasetDefinition = {
     .object({
       /** 取前几名；不写是全部。 */
       count: z.number().int().min(1).max(SIM_INSTRUMENTS.length).optional(),
+      /** 总行数（压测用）：排行之后接着按次序循环补行，涨跌与最新价各按行号做确定的小偏移；不写是排行本身。 */
+      rows: z.number().int().min(1).max(1_000_000).optional(),
       /** 哪一天（UTC，YYYY-MM-DD）；不写是今天。模拟只有今天的。 */
       date: z
         .string()
@@ -78,6 +80,20 @@ function simTickers(now: number): DatasetTable {
   }
 }
 
+/** 排行补到 total 行（分析层的大散点测试用）：第 i 行取排行的第 i % n 行，涨跌（单位 %）与最新价按 i 做确定的偏移，点才不叠在一起。 */
+function padRows<Row extends { last: number; changePercent: number }>(base: Row[], total: number): Row[] {
+  if (base.length === 0) return []
+  return Array.from({ length: total }, (_, i) => {
+    const row = base[i % base.length]
+    if (i < base.length) return row
+    return {
+      ...row,
+      changePercent: row.changePercent + (((i * 7919) % 1000) - 500) / 100,
+      last: row.last * (1 + (((i * 104_729) % 1000) - 500) / 5000),
+    }
+  })
+}
+
 /** 按数据集取模拟的表；参数不对抛 invalid_request，没有这个数据集抛 not_found。 */
 export async function querySimDataset(
   clock: Pick<SimClock, 'now'>,
@@ -91,7 +107,7 @@ export async function querySimDataset(
   if (dataset !== SIM_MOVERS.id) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = SIM_MOVERS.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-  const { count, date } = parsed.data as { count?: number; date?: string }
+  const { count, date, rows: total } = parsed.data as { count?: number; date?: string; rows?: number }
   const now = clock.now()
   const today = Math.floor(now / DAY) * DAY
   const day = date === undefined ? today : Date.parse(`${date}T00:00:00Z`)
@@ -121,6 +137,6 @@ export async function querySimDataset(
     asOf: now,
     availableAt: now,
     source: { provider: PROVIDER, fallback: false },
-    rows: count === undefined ? rows : rows.slice(0, count),
+    rows: total === undefined ? (count === undefined ? rows : rows.slice(0, count)) : padRows(rows, total),
   }
 }
