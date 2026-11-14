@@ -20,7 +20,6 @@ function Slider({
   max = 100,
   step = 1,
   thumbLabels,
-  plain,
   disabled,
   onPointerDown,
   onPointerMove,
@@ -32,13 +31,8 @@ function Slider({
   value: readonly number[]
   /** 每个把手的名字（读屏器读它；名字只放在真正的 slider 上，Root 是没有 role 的 span）。 */
   thumbLabels?: readonly string[]
-  /** 填充用实色，不用点阵竖纹（下单面板：点阵进度条在组件卡里没有说明它表示什么，主会话评审第二版第 3 条）。 */
-  plain?: boolean
 }) {
   const single = value.length === 1
-  const fillBg = plain
-    ? 'bg-(--signal-orange)'
-    : 'bg-[repeating-linear-gradient(90deg,var(--signal-orange)_0_3px,transparent_3px_5px)]'
   const root = useRef<HTMLSpanElement>(null)
   // hand：拖动时把手中心跟着手的位置（0..1 的比例，按把手能走的那段轨算）与那段轨的像素长；settling：松手后这一段时间里把手与填充带弹簧过渡。
   const [hand, setHand] = useState<{ fraction: number; span: number } | null>(null)
@@ -111,14 +105,14 @@ function Slider({
           // 填充的右端停在把手中心：宽度 = 比例 × (轨宽 − 把手) + 把手的一半。
           <span
             data-slot="slider-fill"
-            className={cn('absolute inset-y-0 left-0', fillBg)}
+            className="absolute inset-y-0 left-0 bg-[repeating-linear-gradient(90deg,var(--signal-orange)_0_3px,transparent_3px_5px)]"
             style={{ width: `calc(${fraction} * (100% - ${THUMB}px) + ${THUMB / 2}px)` }}
           />
         ) : (
           // 多把手：填充从最小那个把手的中心到最大那个的中心（Radix 的 Range 按百分比摆，两端对不到把手中心，差最多 7px）。
           <span
             data-slot="slider-fill"
-            className={cn('absolute inset-y-0', fillBg)}
+            className="absolute inset-y-0 bg-[repeating-linear-gradient(90deg,var(--signal-orange)_0_3px,transparent_3px_5px)]"
             style={{
               left: `calc(${low} * (100% - ${THUMB}px) + ${THUMB / 2}px)`,
               width: `calc(${high - low} * (100% - ${THUMB}px))`,

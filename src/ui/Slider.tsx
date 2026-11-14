@@ -30,8 +30,7 @@ export function Slider({
 }) {
   return (
     <RangeInput
-      className="k-sl"
-      plain={plain}
+      className={plain ? 'k-sl plain' : 'k-sl'}
       disabled={disabled}
       value={[value]}
       min={min}
