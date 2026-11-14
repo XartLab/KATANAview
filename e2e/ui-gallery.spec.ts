@@ -3110,6 +3110,88 @@ for (const theme of THEMES) {
       await page.keyboard.press('Home')
       await expect(rows.nth(0)).toBeFocused()
     })
+
+    test('斜率图：线按变化涂涨跌色，两侧标签推开不重叠且次序不变，rank 模式按名次，悬停变暗其余并把当前条画在最上，键盘走条、Enter 选中', async ({
+      page,
+    }) => {
+      await open(page, theme, 'slope-chart')
+      const root = page.locator('[data-gallery-slope="value"]')
+      const items = root.locator('.k-slope-item:not(.k-slope-over)')
+      await expect(items).toHaveCount(8)
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { x, y, width, height }
+        })
+      const scale = (await root.locator('svg').evaluate((el) => el.getBoundingClientRect().width)) / 560
+      // 示例 A：24 到 18，减仓：线向下、跌色；示例 B：12 到 15.5，加仓：线向上、涨色。
+      const slope = async (id: string) => {
+        const line = root.locator(`[data-id="${id}"] .k-slope-line`)
+        const [left, right] = await Promise.all([
+          rect(root.locator(`[data-id="${id}"] .k-slope-dot`).nth(0)),
+          rect(root.locator(`[data-id="${id}"] .k-slope-dot`).nth(1)),
+        ])
+        return { dy: right.y - left.y, line }
+      }
+      const a = await slope('a')
+      expect(a.dy).toBeGreaterThan(5)
+      expect(await colorAt(page, a.line, 'stroke')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      const b = await slope('b')
+      expect(b.dy).toBeLessThan(-5)
+      expect(await colorAt(page, b.line, 'stroke')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      await expect(root.locator('[data-id="c"]')).toHaveAttribute('data-tone', 'flat')
+      // 端点高度对着数值：24 是最大、8 是最小，端点 y 之比按线性（8 到 24 铺满）：示例 A 的左端点最高，示例 D 的左端点最低（8）。
+      const leftY = async (id: string) => (await rect(root.locator(`[data-id="${id}"] .k-slope-dot`).nth(0))).y
+      expect(await leftY('a')).toBeLessThan(await leftY('f'))
+      expect(await leftY('f')).toBeLessThan(await leftY('d'))
+      // 左侧标签：按端点从上到下的次序，相邻两条至少隔 18 个单位（挨得近的 12.0 与 12.4、8.0 与 8.3 被推开），次序不变。
+      const labelTops: { id: string; y: number; dot: number }[] = []
+      for (const id of 'abcdefgh') {
+        const text = await rect(root.locator(`[data-id="${id}"] .k-slope-text`).nth(0))
+        labelTops.push({ id, y: text.y + text.height / 2, dot: await leftY(id) })
+      }
+      labelTops.sort((p, q) => p.dot - q.dot)
+      for (let i = 1; i < labelTops.length; i++) {
+        expect(
+          labelTops[i]!.y - labelTops[i - 1]!.y,
+          `${labelTops[i - 1]!.id} 与 ${labelTops[i]!.id} 的标签`,
+        ).toBeGreaterThanOrEqual(18 * scale - 1)
+      }
+      // 悬停示例 B：别的条变暗（0.3），B 不变；多出一个 aria-hidden 的副本画在最上面（svg 里最后一个子节点）；读数行写 B 的整句。
+      const opacity = (id: string) =>
+        root.locator(`[data-id="${id}"]`).evaluate((el) => Number(getComputedStyle(el).opacity))
+      await root.locator('[data-id="b"] .k-slope-line').hover({ force: true })
+      await expect.poll(() => opacity('a')).toBeCloseTo(0.3, 1)
+      expect(await opacity('b')).toBe(1)
+      await expect(root.locator('.k-slope-over')).toHaveCount(1)
+      expect(
+        await root.locator('svg').evaluate((svg) => svg.lastElementChild!.classList.contains('k-slope-over')),
+      ).toBe(true)
+      await expect(root.locator('output')).toHaveText((await root.locator('[data-id="b"]').getAttribute('aria-label'))!)
+      await page.mouse.move(0, 0)
+      await expect(root.locator('.k-slope-over')).toHaveCount(0)
+      // 键盘：Tab 序里只有一条（左端点最高的 A）；↓ 走到下一个（左端点次高的 F）；Enter 选中，页上记下名字。
+      await root.locator('[tabindex="0"]').focus()
+      await expect(root.locator('[data-id="a"]')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(root.locator('[data-id="f"]')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('[data-gallery-slope-picked]')).toHaveText('示例 F')
+      await page.keyboard.press('End')
+      await expect(root.locator('[data-id="g"]')).not.toBeFocused()
+      // rank 模式：第 1 名在最上、名次等距；A 的得分 3.1 涨到 3.2 但被 B（3.3）超过，名次从第 1 降到第 2：线向下、跌色（看名次，不看得分涨跌）。
+      const rank = page.locator('[data-gallery-slope="rank"]')
+      const rankY = async (id: string, which: number) =>
+        (await rect(rank.locator(`[data-id="${id}"] .k-slope-dot`).nth(which))).y
+      expect(await rankY('a', 0)).toBeLessThan(await rankY('c', 0))
+      const ys: number[] = []
+      for (const id of 'abcdefgh') ys.push(await rankY(id, 0))
+      const sorted = ys.toSorted((p, q) => p - q)
+      for (let i = 2; i < sorted.length; i++)
+        expect(sorted[i]! - sorted[i - 1]!).toBeCloseTo(sorted[1]! - sorted[0]!, 0)
+      await expect(rank.locator('[data-id="a"]')).toHaveAttribute('data-tone', 'down')
+      await expect(rank.locator('[data-id="b"]')).toHaveAttribute('data-tone', 'up')
+    })
   })
 }
 
