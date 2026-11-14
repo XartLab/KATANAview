@@ -3661,6 +3661,30 @@ for (const theme of THEMES) {
         .poll(() => colorAt(page, limit, 'stroke'))
         .toEqual(await rgba(page, await token(page, '--signal-red')))
       await expect(limit).not.toHaveCSS('stroke-dasharray', 'none')
+      // 版式（Precision Instrument UI）：净盈亏线是中性墨色 2px，不是序列色；瓦片没有边框底色，选中的是顶部 2px 强调色线；
+      // 对账行没有凹槽底，下面一条发丝线；页签与区间选中是实色填充，字是宽体。
+      const ink = async (variable: string) => rgba(page, await token(page, variable))
+      const orange = await ink('--signal-orange')
+      await expect
+        .poll(() => colorAt(page, root.locator('[data-slot="series-line"]'), 'stroke'))
+        .toEqual(await ink('--ink-100'))
+      await expect(tile('net')).toHaveCSS('border-top-width', '2px')
+      await expect.poll(() => colorAt(page, tile('net'), 'border-top-color')).toEqual(orange)
+      await expect(tile('realized')).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+      await expect(tile('realized')).toHaveCSS('border-left-width', '1px')
+      await expect(tile('net')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('border-bottom-width', '1px')
+      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('box-shadow', 'none')
+      await expect.poll(() => colorAt(page, range('全部'), 'background-color')).toEqual(orange)
+      await expect(range('3M')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(range('3M')).toHaveCSS('font-family', /Michroma/)
+      await expect(tab('净盈亏')).toHaveCSS('font-family', /Michroma/)
+      await expect(root.locator('[data-slot="series-title"]')).toHaveCSS('text-transform', 'uppercase')
+      await expect
+        .poll(() => colorAt(page, root.locator('.k-brush-strip-line'), 'stroke'))
+        .toEqual(await ink('--ink-300'))
+      await expect.poll(() => colorAt(page, root.locator('.k-brush-window'), 'border-top-color')).toEqual(orange)
       // 对账：整个窗口对得上，亮绿灯，差额 0。
       await expect(root.locator('[data-slot="series-reconcile"]')).toHaveAttribute('data-state', 'ok')
       await expect(root.locator('[data-slot="series-reconcile-diff"]')).toContainText('0')

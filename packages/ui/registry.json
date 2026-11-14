@@ -73,6 +73,11 @@
           "target": "~/src/katana/ui/theme/equity-curve.css"
         },
         {
+          "path": "src/theme/fonts.css",
+          "type": "registry:file",
+          "target": "~/src/katana/ui/theme/fonts.css"
+        },
+        {
           "path": "src/theme/kbd.css",
           "type": "registry:file",
           "target": "~/src/katana/ui/theme/kbd.css"
@@ -1576,6 +1581,11 @@
           "target": "~/src/katana/ui/quant/chart-kit/chart-actions.tsx"
         },
         {
+          "path": "src/quant/chart-kit/chart-value.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/chart-kit/chart-value.tsx"
+        },
+        {
           "path": "src/quant/chart-kit/dot-fill.tsx",
           "type": "registry:component",
           "target": "~/src/katana/ui/quant/chart-kit/dot-fill.tsx"
@@ -1987,7 +1997,6 @@
         "@katana/series-geometry",
         "@katana/spark-tile",
         "@katana/switch",
-        "@katana/toggle-group",
         "@katana/use-scrubber"
       ],
       "files": [
