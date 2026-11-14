@@ -33,7 +33,7 @@ import {
   type EngineOrderReply,
   type RelaxRules,
 } from '@katanaview/market/wire'
-import { createLedger, messageText, type InstrumentInput, type Ledger } from '@katanaview/ledger'
+import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
 import {
   roleAllows,
   textOf,
@@ -46,6 +46,9 @@ import {
   type RiskResult,
   type RiskView,
   type RiskWatchItem,
+  type EstopOrder,
+  type EstopPosition,
+  type EstopResult,
   type TradingCall,
   type TradingEventName,
   type TradingHost,
@@ -89,6 +92,8 @@ export type Trading = {
   engineOrders: EngineOrderGateway
   /** 交易所账户的回报入口（#1459）：账户管理器把账户、委托、成交、持仓对齐交到这里，由网关写台账；启动完成前的回报排队，按到达次序写。 */
   reports: ExchangeLedgerSink
+  /** 急停执行了（#1991 M1）：监控订它，往事件流记一条。返回取消订阅。 */
+  onEstop(listener: (result: Extract<EstopResult, { ok: true }>) => void): () => void
   /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
   ready: Promise<void>
   status(): StoreStatus
@@ -591,6 +596,75 @@ export function createTrading(options: TradingOptions): Trading {
     return { ok: true }
   }
 
+  const estopListeners = new Set<(result: Extract<EstopResult, { ok: true }>) => void>()
+
+  /**
+   * 急停：先锁（增加敞口的拒，保护性止损在锁下撤不掉所以留着），再撤每个账户的挂单，最后读剩下的挂单与仓位。
+   * 引擎实例的暂停与整台停止由 setLock 在「从没锁到锁上」时发；已经锁着时这里补发一次（急停要保证引擎也被叫停）。
+   * 不等引擎回执：回执在 engine.watch 的 lockStop 里，界面据此写「引擎未确认停止」。
+   */
+  function estop(): EstopResult {
+    const built = gate()
+    const alreadyLocked = built.isLocked()
+    setLock(true)
+    if (alreadyLocked && scope.engine)
+      void scope.engine.tradeLocked().catch((error: unknown) => log('estop could not reach the engine', error))
+    const live = (order: Order) => order.state === 'working' || order.state === 'partial'
+    const accounts = (ledger.queryAll({ kind: 'accounts' }) as { id: string; archivedAt: number | null }[]).filter(
+      (account) => account.archivedAt === null,
+    )
+    const view = (order: Order): EstopOrder => ({
+      account: order.accountId,
+      id: order.id,
+      instrument: order.instrument,
+      side: order.side,
+      type: order.type,
+      qty: order.qty,
+      price: order.price ?? order.stopPrice,
+    })
+    const canceled: EstopOrder[] = []
+    const kept: EstopOrder[] = []
+    const positions: EstopPosition[] = []
+    for (const account of accounts) {
+      const before = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(live)
+      if (before.length > 0) built.cancelAll(account.id, undefined, 'ui')
+      const after = new Map(
+        (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).map((order) => [order.id, order]),
+      )
+      for (const order of before) {
+        const now = after.get(order.id)
+        if (now && live(now)) kept.push(view(now))
+        else canceled.push(view(order))
+      }
+      for (const row of ledger.queryAll({ kind: 'positions', account: account.id }) as {
+        accountId: string
+        instrument: string
+        leg: string
+        qty: string
+        avgPrice: string | null
+      }[])
+        if (/[1-9]/.test(row.qty))
+          positions.push({
+            account: row.accountId,
+            instrument: row.instrument,
+            leg: row.leg,
+            qty: row.qty,
+            avgPrice: row.avgPrice,
+          })
+    }
+    const result: Extract<EstopResult, { ok: true }> = {
+      ok: true,
+      at: now(),
+      alreadyLocked,
+      engineRequested: scope.engine !== undefined,
+      canceled,
+      kept,
+      positions,
+    }
+    for (const listener of estopListeners) listener(result)
+    return result
+  }
+
   type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
   /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
@@ -636,6 +710,7 @@ export function createTrading(options: TradingOptions): Trading {
     'pending.accept': (p) => gate().acceptPending(p.id),
     'pending.reject': (p) => gate().rejectPending(p.id, p.reason),
     'lock.set': (p) => setLock(p.locked),
+    'risk.estop': () => estop(),
     'risk.action': (p) => asRisk(gate().risk.action(p.action as RiskAction)),
     'risk.reset': () => {
       gate().risk.reset()
@@ -955,6 +1030,10 @@ export function createTrading(options: TradingOptions): Trading {
     host: { request: request as TradingHost['request'], stream },
     engineOrders,
     reports,
+    onEstop(listener) {
+      estopListeners.add(listener)
+      return () => estopListeners.delete(listener)
+    },
     ready,
     status: () => storageStatus(),
     ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),

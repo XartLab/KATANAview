@@ -120,6 +120,19 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     ...(options.escalateAfterMs === undefined ? {} : { escalateAfterMs: options.escalateAfterMs }),
   })
   const stops: (() => void)[] = [events.subscribe((event) => router.handle(event))]
+  // 急停执行了（交易模块的 risk.estop）：记一条 notice——是人自己按的，进事件流与通知中心，不推手机。
+  if (scope.trading)
+    stops.push(
+      scope.trading.onEstop((result) =>
+        events.append({
+          tier: 'notice',
+          code: 'estop.done',
+          subject: 'trading',
+          detail: `canceled ${result.canceled.length}, kept ${result.kept.length}, open positions ${result.positions.length}`,
+          at: result.at,
+        }),
+      ),
+    )
 
   // ---- 价格告警的判定 ----
   const watches = new Map<string, Subscription>()
