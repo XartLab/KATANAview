@@ -3026,21 +3026,28 @@ for (const theme of THEMES) {
       // 区间 -2 到 3 在 -10 到 10 里：位置 0.4 与 0.65。
       expect(await centerX(low)).toBeCloseTo(box.x + box.width * 0.4, 0)
       expect(await centerX(high)).toBeCloseTo(box.x + box.width * 0.65, 0)
-      const orange = await rgba(page, await token(page, '--signal-orange'))
-      const muted = await rgba(page, await token(page, '--ink-400'))
       const bars = root.locator('.k-range-hist-bar')
       await expect(bars).toHaveCount(40)
       const lit = async () => {
         const out: boolean[] = []
         for (let i = 0; i < 40; i++)
-          out.push(JSON.stringify(await colorAt(page, bars.nth(i), 'background-color')) === JSON.stringify(orange))
+          out.push(Number(await bars.nth(i).evaluate((el) => getComputedStyle(el).opacity)) === 1)
         return out
       }
       // 40 箱，中心 (i + 0.5) / 40 落在 [0.4, 0.65] 里的是第 16 到 25 箱（共 10 根）。
       let flags = await lit()
       expect(flags.filter(Boolean)).toHaveLength(10)
       expect(flags.slice(16, 26).every(Boolean)).toBe(true)
-      expect(await colorAt(page, bars.nth(0), 'background-color')).toEqual(muted)
+      expect(await bars.nth(0).evaluate((el) => Number(getComputedStyle(el).opacity))).toBeCloseTo(0.35, 2)
+      // 柱色是 seq 顺序色阶：最高的箱 seq-600，空箱或极矮的箱 seq-200；不再是强调色。
+      const heights = await bars.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
+      const tall = heights.indexOf(Math.max(...heights))
+      expect(await colorAt(page, bars.nth(tall), 'background-color')).toEqual(
+        await rgba(page, await token(page, '--seq-600')),
+      )
+      expect(await colorAt(page, bars.nth(tall), 'background-color')).not.toEqual(
+        await rgba(page, await token(page, '--signal-orange')),
+      )
       // 拖下限到位置 0.25（-5）：把手落在那里，柱子亮的范围跟着变，读数写 -5.0%。
       const y = box.y + box.height - 10
       await page.mouse.move(await centerX(low), y)
@@ -3144,7 +3151,7 @@ for (const theme of THEMES) {
       await expect(rows.nth(0)).toBeFocused()
     })
 
-    test('斜率图：线按变化涂涨跌色，两侧标签推开不重叠且次序不变，rank 模式按名次，悬停变暗其余并把当前条画在最上，键盘走条、Enter 选中', async ({
+    test('斜率图：线是中性墨色、涨跌色只上变化后的数字，两侧标签推开不重叠且次序不变，rank 模式按名次，悬停变暗其余并把当前条画在最上，键盘走条、Enter 选中', async ({
       page,
     }) => {
       await open(page, theme, 'slope-chart')
@@ -3168,10 +3175,18 @@ for (const theme of THEMES) {
       }
       const a = await slope('a')
       expect(a.dy).toBeGreaterThan(5)
-      expect(await colorAt(page, a.line, 'stroke')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      // 涨跌色只上数字：线是中性墨色，变化后的数字按涨跌上色。
+      const ink = await rgba(page, await token(page, '--ink-300'))
+      expect(await colorAt(page, a.line, 'stroke')).toEqual(ink)
+      expect(await colorAt(page, root.locator('[data-id="a"] .k-slope-num'), 'fill')).toEqual(
+        await rgba(page, await token(page, '--pnl-down')),
+      )
       const b = await slope('b')
       expect(b.dy).toBeLessThan(-5)
-      expect(await colorAt(page, b.line, 'stroke')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      expect(await colorAt(page, b.line, 'stroke')).toEqual(ink)
+      expect(await colorAt(page, root.locator('[data-id="b"] .k-slope-num'), 'fill')).toEqual(
+        await rgba(page, await token(page, '--pnl-up')),
+      )
       await expect(root.locator('[data-id="c"]')).toHaveAttribute('data-tone', 'flat')
       // 端点高度对着数值：24 是最大、8 是最小，端点 y 之比按线性（8 到 24 铺满）：示例 A 的左端点最高，示例 D 的左端点最低（8）。
       const leftY = async (id: string) => (await rect(root.locator(`[data-id="${id}"] .k-slope-dot`).nth(0))).y
@@ -3226,7 +3241,7 @@ for (const theme of THEMES) {
       await expect(rank.locator('[data-id="b"]')).toHaveAttribute('data-tone', 'up')
     })
 
-    test('连线散点图：点落在按刻度算出的位置、起点空心终点实心带箭头、越晚越不透明；各轨迹取色板色；悬停变暗别的轨迹；方向键沿时间与跨轨迹走', async ({
+    test('连线散点图：点落在按刻度算出的位置、起点空心、终点是强调色带箭头、中间的点按时间取 seq（越晚越亮）；各轨迹线取色板色；悬停变暗别的轨迹；方向键沿时间与跨轨迹走', async ({
       page,
     }) => {
       await open(page, theme, 'connected-scatter')
@@ -3272,12 +3287,15 @@ for (const theme of THEMES) {
       const series1 = await rgba(page, await token(page, '--series-1'))
       const series2 = await rgba(page, await token(page, '--series-2'))
       expect(await colorAt(page, dots('a').nth(0), 'fill')).toEqual(await rgba(page, await token(page, '--bg-000')))
-      await expect.poll(() => colorAt(page, dots('a').nth(7), 'fill')).toEqual(series1)
-      await expect.poll(() => colorAt(page, dots('b').nth(7), 'fill')).toEqual(series2)
+      // 终点是强调色（橙），中间的点按时间取 seq（越晚越亮），起点空心。
+      const orangeEnd = await rgba(page, await token(page, '--signal-orange'))
+      await expect.poll(() => colorAt(page, dots('a').nth(7), 'fill')).toEqual(orangeEnd)
+      await expect.poll(() => colorAt(page, dots('b').nth(7), 'fill')).toEqual(orangeEnd)
+      const sum = async (i: number) =>
+        (await colorAt(page, dots('a').nth(i), 'fill')).slice(0, 3).reduce((x, y) => x + y, 0)
+      expect(await sum(1)).toBeLessThan(await sum(6))
       expect(a7.width).toBeGreaterThan((await rect(dots('a').nth(3))).width + 1)
       const opacity = (locator: Locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity))
-      expect(await opacity(dots('a').nth(1))).toBeLessThan(await opacity(dots('a').nth(6)))
-      expect(await opacity(dots('a').nth(7))).toBe(1)
       // 轨迹线用色板色；终点箭头的尖对着终点、箭身在终点之前（最后一段向右上，箭头的另两个顶点在尖的左下方）。
       await expect.poll(() => colorAt(page, root.locator('[data-id="a"] .k-scatter-path'), 'stroke')).toEqual(series1)
       await expect.poll(() => colorAt(page, root.locator('[data-id="b"] .k-scatter-path'), 'stroke')).toEqual(series2)
