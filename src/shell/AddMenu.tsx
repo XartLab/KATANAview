@@ -8,7 +8,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'

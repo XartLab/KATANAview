@@ -31,10 +31,6 @@
     "packages/service": {
       "entry": ["src/web-main.ts"]
     },
-    "packages/ui": {
-      "entry": ["gallery/main.tsx", "ds/render.tsx"],
-      "ignore": ["design-system/**"]
-    },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
     }

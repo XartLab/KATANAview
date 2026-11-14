@@ -8,9 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
   selectTriggerVariants,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 
-// 组件卡 Controls · 下拉。里面是 @katanaview/ui 的 Select（Radix 底座，#1796）；外观照 OpenMarket combo-box，在包里。
+// 组件卡 Controls · 下拉。里面是 @katana-ui/react 的 Select（Radix 底座，#1796）；外观照 OpenMarket combo-box，在包里。
 // 原来是 Base UI 的 Select 加 ui.css 里的 .k-sel* 皮肤。.k-sel / .k-sel-pop / .k-sel-opt 留作钩子（面板里有按它们调的规则，深色主题按它们改圆角）。
 
 export function Select({

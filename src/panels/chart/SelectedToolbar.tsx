@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/SelectedToolbar.tsx 改写，取自 28b5ede（2026-10-22）。
 // 照抄的：按钮的次序（颜色们、线宽、字号、线型、锁定、删除、更多）、每个按钮按 toolbar-groups 给的组读值写值（颜色不一致读作 mixed）、
@@ -32,7 +32,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
-import { useRovingToolbar } from '@katanaview/ui/blocks'
+import { useRovingToolbar } from '@katana-ui/react/blocks'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'

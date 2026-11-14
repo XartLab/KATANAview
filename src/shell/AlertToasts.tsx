@@ -12,7 +12,7 @@ import {
   ToastTitle,
   ToastViewport,
   type StatusIconStatus,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'

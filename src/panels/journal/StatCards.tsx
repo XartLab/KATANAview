@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { JournalStats } from '@katanaview/ledger'
-import { PnlText } from '@katanaview/ui/quant'
+import { PnlText } from '@katana-ui/react/quant'
 import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 
 // 统计页顶上五张卡（照 ATAS X，#232 实测）：净盈亏（笔数）、胜率（盈 / 亏笔数）、盈亏比（盈 / 亏合计）、平均盈 / 亏、最大回撤。

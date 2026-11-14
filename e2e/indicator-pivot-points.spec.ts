@@ -97,7 +97,7 @@ test('indicator-pivot-points：P、R1、S1 画在价位上，换算法后挪到�
       .toBeGreaterThanOrEqual(4)
 
   // 在设置栏把算法换成 Camarilla（跟用户一样经图层设置改参数）。
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await page.locator('.kc-dock-object.is-menu').click()
   await page
     .getByRole('menu', { name: /设置对象/ })

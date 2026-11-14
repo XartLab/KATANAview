@@ -7,7 +7,7 @@ import {
   type GridColumn,
   type GridColumnLayout,
   type GridMenuEntry,
-} from '@katanaview/ui/blocks'
+} from '@katana-ui/react/blocks'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, type ReactNode } from 'react'
@@ -22,7 +22,7 @@ import { usePanelHost } from './host'
 import { MenuEntries } from './MenuEntries'
 import type { ColumnSpec, MenuEntry, PanelContext } from './types'
 
-// 数据表：账户、仓位、订单、交易几张表共用的表格（#237）。表本身是 @katanaview/ui/blocks 的 DataGrid（#1869 拆出去），
+// 数据表：账户、仓位、订单、交易几张表共用的表格（#237）。表本身是 @katana-ui/react/blocks 的 DataGrid（#1869 拆出去），
 // 这里是应用侧的薄适配层：把面板的列配置、排序设置、「问 Agent」、快捷键表与 Lingui 文案接给它，调用方不用改。
 // 列的排序、显隐、宽度、顺序由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
 // 行为出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232），见 DataGrid。

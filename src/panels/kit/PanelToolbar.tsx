@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katanaview/ui'
-import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katanaview/ui/blocks'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
+import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
@@ -135,7 +135,7 @@ function MoreMenu({
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <Tooltip label={label} disabled={open}>
-        <DropdownMenuTrigger className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
+        <DropdownMenuTrigger className={`k-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
           {children}
         </DropdownMenuTrigger>
       </Tooltip>
@@ -173,7 +173,6 @@ export function ToolButton({
       pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className="kc-tool"
       renderTooltip={(button) => (
         <Tooltip label={title ?? label} hotkey={hotkey}>
           {button}

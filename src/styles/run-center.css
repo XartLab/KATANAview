@@ -126,24 +126,6 @@
   padding-left: 16px;
   color: var(--signal-red);
 }
-.kc-run-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.kc-run-table th,
-.kc-run-table td {
-  padding: 2px 8px 2px 0;
-  border-bottom: 1px solid var(--line-100);
-  text-align: left;
-  white-space: nowrap;
-}
-.kc-run-table th {
-  color: var(--ink-300);
-  font-weight: 400;
-}
-.kc-run-table td {
-  font-family: var(--font-mono);
-}
 .kc-run-confirm {
   display: flex;
   flex-direction: column;
@@ -255,8 +237,9 @@
 }
 
 /* 实例列表与参数表单（#1478） */
-.kc-run-instances td {
-  vertical-align: top;
+.kc-run-grid .kc-run-cell {
+  align-items: flex-start;
+  font-family: var(--font-mono);
 }
 .kc-run-instance-state {
   display: inline-flex;
@@ -268,9 +251,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.kc-run-params-row > td {
-  padding: 8px 0 12px;
+.kc-run-params-row {
   background: var(--panel-100);
+}
+.kc-run-params-pane {
+  padding: 8px 0 12px;
 }
 .kc-run-params {
   display: flex;

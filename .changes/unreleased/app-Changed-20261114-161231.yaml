@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Selected and focused controls use one accent colour name, and glow is reserved for status lamps.** Panels no longer have a bottom ledge, checkboxes and slider handles no longer glow, and chart surfaces get an engineering-drawing hatch pattern to draw with. Colours are unchanged.'
+time: 2026-11-14T16:12:31.258983023+08:00

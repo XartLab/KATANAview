@@ -122,17 +122,6 @@
     "e2e/focus-return.spec.ts",
     "e2e/theme.spec.ts"
   ],
-  "packages/ui/**": [
-    "e2e/ui-gallery.spec.ts",
-    "e2e/ui-gallery-happo.spec.ts",
-    "e2e/a11y-regression.spec.ts",
-    "e2e/text-contrast.spec.ts",
-    "e2e/state-contrast.spec.ts",
-    "e2e/text-spacing.spec.ts",
-    "e2e/tooltips.spec.ts",
-    "e2e/focus-return.spec.ts",
-    "e2e/theme.spec.ts"
-  ],
   "src/styles/**": [
     "e2e/a11y-regression.spec.ts",
     "e2e/text-contrast.spec.ts",

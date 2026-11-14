@@ -36,7 +36,7 @@ import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
-import '@katanaview/ui/tokens.css'
+import '@katana-ui/tokens/tokens.css'
 import './styles/base.css'
 import './ui/ui.css'
 import './styles/shell.css'
@@ -46,8 +46,8 @@ import './styles/connections.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
-// @katanaview/ui 的 Tailwind 类不分层，要压得过上面没分层的旧样式，所以排在最后（packages/ui/src/ui.css 开头写了为什么）。
-import '@katanaview/ui/ui.css'
+// @katana-ui/react 的 Tailwind 类不分层，要压得过上面没分层的旧样式，所以排在最后（@katana-ui/react 的 src/ui.css 开头写了为什么）。
+import '@katana-ui/react/ui.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')

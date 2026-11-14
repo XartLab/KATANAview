@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenuItem, MenuItemLabel } from '@katanaview/ui'
+import { DropdownMenuItem, MenuItemLabel } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 

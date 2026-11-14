@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katanaview/ui'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'

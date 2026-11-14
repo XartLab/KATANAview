@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createSimFeed } from '@katanaview/market/sim'
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
-import { formatQuantity } from '@katanaview/ui/quant'
+import { formatQuantity } from '@katana-ui/react/quant'
 import { paneChange, paneShot } from './pane-pixels'
 import { openViaService, startService } from './service-feed-support'
 import { SIM1, openPanel } from './support'
@@ -115,7 +115,6 @@ test('depth-chart', async ({ page }) => {
   const yOf = (value: number) => plotTop + (1 - value / scaleTop) * (plotBottom - plotTop)
   expect(Math.abs((await colorHits(page, bid, { x0: 0, x1: 6 })).top - yOf(bidTotal))).toBeLessThan(3)
   expect(Math.abs((await colorHits(page, ask, { x0: right - 6, x1: right })).top - yOf(askTotal))).toBeLessThan(3)
-  await page.screenshot({ path: '.scratchpad/depth-chart.png' })
 })
 
 test('depth-chart-bands', async ({ page }) => {

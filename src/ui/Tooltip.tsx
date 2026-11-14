@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Tooltip as TipRoot, TooltipContent, TooltipProvider, TooltipTrigger } from '@katanaview/ui'
+import { Tooltip as TipRoot, TooltipContent, TooltipProvider, TooltipTrigger } from '@katana-ui/react'
 import { useState, type FocusEvent, type ReactElement } from 'react'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../hotkeys/match'
 import { TooltipText } from './TooltipText'
 
-// 组件卡 Overlays · Tooltip（#720）：图标按钮悬停一会儿出提示，写名字和快捷键。里面是 @katanaview/ui 的 Tooltip（Radix 底座，#1794），
+// 组件卡 Overlays · Tooltip（#720）：图标按钮悬停一会儿出提示，写名字和快捷键。里面是 @katana-ui/react 的 Tooltip（Radix 底座，#1794），
 // 外观（照 OpenMarket q-tooltip）在包里；.k-tip 只留作钩子（测试与深色主题的样式按它找）。原来是 Base UI 的 Tooltip 加 ui.css 里的 .k-tip 皮肤。
 // 出现的延时照 TradingView 工具栏（悬停约 0.5 秒，票 #720 的参照）；OpenMarket 基础件的延时没量到，待核对。
 // 快捷键给动作 ID，开提示时从快捷键表现读（用户改过键就是改过的），不抄死。

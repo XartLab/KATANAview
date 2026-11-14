@@ -7,7 +7,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   MenuItemLabel,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { ExternalLink } from 'lucide-react'

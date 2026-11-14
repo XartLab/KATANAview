@@ -8,7 +8,7 @@ import {
   MenuItemIcon,
   MenuItemLabel,
   useMenuParts,
-} from '@katanaview/ui'
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 import { Star } from 'lucide-react'
@@ -16,7 +16,7 @@ import { Keys } from '../../ui/Keys'
 import { Tooltip } from '../../ui/Tooltip'
 import type { MenuEntry } from './types'
 
-/** MenuEntry 数据 → 菜单项（@katanaview/ui 的下拉菜单）。工具条下拉、⋮ 溢出菜单共用。 */
+/** MenuEntry 数据 → 菜单项（@katana-ui/react 的下拉菜单）。工具条下拉、⋮ 溢出菜单共用。 */
 export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
   const { t } = useLingui()
   const Menu = useMenuParts()
@@ -111,7 +111,7 @@ export function DropdownTool({
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       {/* 悬停出提示（#720），菜单开着时不出 */}
       <Tooltip label={title} disabled={open}>
-        <DropdownMenuTrigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title}>
+        <DropdownMenuTrigger className={`k-tool${className ? ` ${className}` : ''}`} aria-label={title}>
           {label}
         </DropdownMenuTrigger>
       </Tooltip>
