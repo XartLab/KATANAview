@@ -1610,6 +1610,36 @@
       ]
     },
     {
+      "name": "calendar-heatmap",
+      "type": "registry:component",
+      "title": "Calendar Heatmap",
+      "description": "一年的每日盈亏：一周一列、一天一格，涨跌两套发散色（跟涨跌配色走），深浅按 |值| 占最大 |值| 的比例分四档。补设计稿 Calendar 卡缺的发散热力底色。功能参照 Arc 的 Activity heatmap。",
+      "registryDependencies": [
+        "@katana/calendar-model",
+        "@katana/cn"
+      ],
+      "files": [
+        {
+          "path": "src/quant/calendar-heatmap.tsx",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/calendar-heatmap.tsx"
+        }
+      ]
+    },
+    {
+      "name": "calendar-model",
+      "type": "registry:component",
+      "title": "Calendar Model",
+      "description": "CalendarHeatmap 的格子排布、档位与键盘（纯函数）：日历日按 UTC 算，一周一列。",
+      "files": [
+        {
+          "path": "src/quant/calendar-model.ts",
+          "type": "registry:component",
+          "target": "~/src/katana/ui/quant/calendar-model.ts"
+        }
+      ]
+    },
+    {
       "name": "change-text",
       "type": "registry:component",
       "title": "Change Text",

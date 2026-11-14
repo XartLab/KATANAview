@@ -3146,6 +3146,74 @@ for (const theme of THEMES) {
       await expect(meter).toHaveAttribute('aria-valuenow', '85')
       await expect(meter).toHaveAttribute('aria-valuetext', '已用 85，软限 80，硬限 100，满刻度 120')
     })
+
+    test('日历热力图：一天一格、周末休市画成没数据，一周一列周一在第一行，涨跌最深一档就是涨跌 token 色；键盘与悬停读出这一天', async ({
+      page,
+    }) => {
+      await open(page, theme, 'calendar-heatmap')
+      const root = section(page, 'calendar-heatmap').locator('[data-gallery-calendar]')
+      const cells = root.locator('[data-slot="calendar-cell"]')
+      await expect(cells).toHaveCount(365)
+      const info = await cells.evaluateAll((els) =>
+        els.map((el) => {
+          const box = el.getBoundingClientRect()
+          return {
+            date: el.getAttribute('data-date')!,
+            level: el.getAttribute('data-level')!,
+            x: box.x,
+            y: box.y,
+            w: box.width,
+          }
+        }),
+      )
+      const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
+      for (const cell of info) {
+        const weekend = weekday(cell.date) === 0 || weekday(cell.date) === 6
+        expect(cell.level === 'none', cell.date).toBe(weekend)
+      }
+      await expect(cells.first()).toHaveAttribute('data-date', '2025-11-15')
+      // 周一起头：同一周里周一到周日自上而下，同一天隔一周正好差一列（15 个 viewBox 单位按缩放换成像素）。
+      const byDate = new Map(info.map((cell) => [cell.date, cell]))
+      const scale = info[0]!.w / 12
+      const mon = byDate.get('2026-11-02')!
+      const tue = byDate.get('2026-11-03')!
+      const nextMon = byDate.get('2026-11-09')!
+      expect(tue.y - mon.y).toBeCloseTo(15 * scale, 0)
+      expect(Math.abs(tue.x - mon.x)).toBeLessThan(0.5)
+      expect(nextMon.x - mon.x).toBeCloseTo(15 * scale, 0)
+      expect(Math.abs(nextMon.y - mon.y)).toBeLessThan(0.5)
+      // 最深一档：涨 4 档是 --pnl-up，跌 -4 档是 --pnl-down；1 档比它淡。
+      const up = root.locator('[data-slot="calendar-cell"][data-level="4"]').first()
+      const down = root.locator('[data-slot="calendar-cell"][data-level="-4"]').first()
+      expect(await colorAt(page, up, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-up')))
+      expect(await colorAt(page, down, 'fill')).toEqual(await rgba(page, await token(page, '--pnl-down')))
+      const faint = (await colorAt(
+        page,
+        root.locator('[data-slot="calendar-cell"][data-level="1"]').first(),
+        'fill',
+      )) as number[]
+      const strong = (await rgba(page, await token(page, '--pnl-up'))) as number[]
+      expect(faint[1]!).not.toBe(strong[1])
+      // 键盘。
+      const readout = root.locator('[data-slot="calendar-readout"]')
+      await expect(readout).toHaveText('')
+      await root.getByRole('group', { name: '示例：一年的每日盈亏' }).focus()
+      await page.keyboard.press('End')
+      await expect(readout).toHaveText(/^2026-11-14 {2}休市$/)
+      await page.keyboard.press('ArrowLeft')
+      await expect(readout).toHaveText(/^2026-11-07 {2}休市$/)
+      await page.keyboard.press('ArrowUp')
+      await expect(readout).toHaveText(/^2026-11-06 {2}[+-]?\d+$/)
+      await expect(root.locator('[data-date="2026-11-06"]')).toHaveAttribute('data-active', 'true')
+      await page.keyboard.press('Home')
+      await expect(readout).toHaveText(/^2025-11-15 {2}休市$/)
+      await page.keyboard.press('Escape')
+      await expect(readout).toHaveText('')
+      // 悬停。
+      const box = (await root.locator('[data-date="2026-03-04"]').boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(readout).toHaveText(/^2026-03-04 {2}[+-]?\d+$/)
+    })
   })
 }
 
