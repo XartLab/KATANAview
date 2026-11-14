@@ -2944,6 +2944,47 @@ test('目录：按类分组；直接打开 #/<件名>；点链接换页、后退
   await expect(page.getByRole('alert')).toContainText('没有「nope」这一页')
 })
 
+// ---- #1917 时间序列与盈亏 ----
+
+for (const theme of THEMES) {
+  test.describe(`时间序列与盈亏 · ${theme}`, () => {
+    test('扫读：指针落在哪根柱就选哪根，←→ 一格、Shift 三格、Home / End 到头尾、Esc 清掉，选中的柱换成序列色', async ({
+      page,
+    }) => {
+      await open(page, theme, 'use-scrubber')
+      const group = section(page, 'use-scrubber').locator('[data-gallery-scrubber]')
+      const readout = section(page, 'use-scrubber').locator('[data-gallery-scrubber-readout]')
+      await expect(readout).toHaveText('未选中')
+      const box = (await group.boundingBox())!
+      const bars = group.locator('.gal-scrub-bar')
+      const fifth = (await bars.nth(4).boundingBox())!
+      await page.mouse.move(fifth.x + fifth.width / 2, box.y + box.height / 2)
+      await expect(readout).toHaveText('第 5 格 · 值 12')
+      expect(await colorAt(page, bars.nth(4), 'background-color')).toEqual(
+        await rgba(page, await token(page, '--series-1')),
+      )
+      expect(await colorAt(page, bars.nth(3), 'background-color')).toEqual(
+        await rgba(page, await token(page, '--ink-400')),
+      )
+      await page.mouse.move(box.x - 40, box.y - 40)
+      await expect(readout).toHaveText('未选中')
+      await group.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(readout).toHaveText('第 12 格 · 值 9')
+      await page.keyboard.press('Shift+ArrowLeft')
+      await expect(readout).toHaveText('第 9 格 · 值 14')
+      await page.keyboard.press('ArrowRight')
+      await expect(readout).toHaveText('第 10 格 · 值 11')
+      await page.keyboard.press('Home')
+      await expect(readout).toHaveText('第 1 格 · 值 4')
+      await page.keyboard.press('End')
+      await expect(readout).toHaveText('第 12 格 · 值 9')
+      await page.keyboard.press('Escape')
+      await expect(readout).toHaveText('未选中')
+    })
+  })
+}
+
 test('每一页写着属性表、组成，有键盘操作的写键盘', async ({ page }) => {
   for (const doc of PAGES) {
     await page.goto(`/ui-gallery.html#/${doc.id}`)
