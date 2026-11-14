@@ -9,7 +9,8 @@ import type { Fee, ReconcileDiff, Side, Trade } from './types.ts'
 // - extra：KATANA 台账有、交易所没有（KATANA 这边多了一条）：ourId 是台账成交 id，theirId 是 null。
 //   这两种的 field 写品种，有这一笔的那一边写 `买卖 数量 @ 价格`（例 `buy 0.01 @ 60000`），界面据此写清哪边少了哪条。
 // - qty / price / fee / currency：两边都有，字段不同；field 写字段名，ours / theirs 写两边的值。
-// 成交号相同但品种或方向不同，不是同一笔：记一条 extra 加一条 missing，不当字段差异。
+// 配对键是品种加成交号；成交号相同但方向不同，不是同一笔：记一条 extra 加一条 missing，不当字段差异。台账里同一个成交号出现两次，第二笔记 extra。
+// 两边一笔都没比过，记 incomplete，不记 ok。
 // 台账里没有成交号的成交（手工补录）配不上交易所的任何一笔，窗口里有就记 extra。
 // 手续费符号是台账的：扣费为正，返佣为负（交易所给的符号相反，由调用方换好再传进来）。
 
@@ -90,14 +91,18 @@ export function reconcileTrades(input: ReconcileTradesInput): ReconcileRunInput 
   const ours = input.ours.filter((trade) => trade.deletedAt === null && trade.kind === 'fill' && inWindow(trade.time))
   const theirs = input.theirs.filter((fill) => inWindow(fill.time))
 
-  const byExec = new Map(theirs.map((fill) => [fill.execId, fill]))
+  // 配对键是品种加成交号：成交号只保证在品种内唯一（OKX 是否跨品种唯一待核对），不同品种撞号不能互相覆盖
+  const keyOf = (instrument: string, execId: string) => `${instrument}\u0000${execId}`
+  const byExec = new Map(theirs.map((fill) => [keyOf(fill.instrument, fill.execId), fill]))
   const used = new Set<string>()
   const diffs: ReconcileDiff[] = []
   let matched = 0
 
   for (const trade of ours) {
-    const other = trade.execId === null ? undefined : byExec.get(trade.execId)
-    if (!other || trade.instrument !== other.instrument || trade.side !== other.side) {
+    const key = trade.execId === null ? null : keyOf(trade.instrument, trade.execId)
+    const other = key === null ? undefined : byExec.get(key)
+    // 同一个成交号在台账里出现第二次：交易所只有一笔，第二笔算台账多出来的
+    if (!other || used.has(key!) || trade.side !== other.side) {
       diffs.push({
         kind: 'extra',
         ourId: trade.id,
@@ -108,7 +113,7 @@ export function reconcileTrades(input: ReconcileTradesInput): ReconcileRunInput 
       })
       continue
     }
-    used.add(other.execId)
+    used.add(key!)
     const pair = { ourId: trade.id, theirId: other.execId }
     const found: ReconcileDiff[] = []
     if (!sameNumber(trade.qty, other.qty))
@@ -120,7 +125,7 @@ export function reconcileTrades(input: ReconcileTradesInput): ReconcileRunInput 
     diffs.push(...found)
   }
   for (const fill of theirs)
-    if (!used.has(fill.execId))
+    if (!used.has(keyOf(fill.instrument, fill.execId)))
       diffs.push({
         kind: 'missing',
         ourId: null,
@@ -130,7 +135,9 @@ export function reconcileTrades(input: ReconcileTradesInput): ReconcileRunInput 
         theirs: describe(fill),
       })
 
-  const covered = input.coveredFrom !== null && input.coveredFrom <= input.from && input.unverifiable === 0
+  // 两边一笔都没比过（快照拿空了、账户刚连上）不是「对上了」
+  const compared = ours.length + theirs.length > 0
+  const covered = compared && input.coveredFrom !== null && input.coveredFrom <= input.from && input.unverifiable === 0
   return {
     from: input.from,
     to: input.to,

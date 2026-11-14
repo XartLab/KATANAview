@@ -91,7 +91,7 @@ describe('成交层对账', () => {
       [mine('old', { time: 500 }), mine('dead', { deletedAt: 5 }), mine('open', { kind: 'opening' })],
       [theirs('late', { time: TO })],
     )
-    expect(result).toMatchObject({ status: 'ok', counts: { ours: 0, theirs: 0, matched: 0 } })
+    expect(result).toMatchObject({ status: 'incomplete', counts: { ours: 0, theirs: 0, matched: 0 } })
   })
   it('交易所数据没覆盖到窗口开头：没差异记 incomplete，不记 ok；有差异照记 diff，且只比覆盖到的那段', () => {
     const early = mine('e', { time: 1_500 })
@@ -104,5 +104,15 @@ describe('成交层对账', () => {
   })
   it('有换算不了单位的成交，没差异也不记 ok', () => {
     expect(run([mine('a')], [theirs('a')], { unverifiable: 1 }).status).toBe('incomplete')
+  })
+  it('两边一笔都没比过：记 incomplete，不记 ok', () => {
+    expect(run([], [])).toMatchObject({ status: 'incomplete', counts: { ours: 0, theirs: 0, matched: 0 } })
+  })
+  it('配对键是品种加成交号：不同品种撞号各配各的；台账里重复的成交号第二笔记 extra', () => {
+    const other = { instrument: 'ETHUSDT.OKX' }
+    const same = run([mine('a'), mine('e', { ...other, execId: 'a' })], [theirs('a'), theirs('a', other)])
+    expect(same).toMatchObject({ status: 'ok', counts: { ours: 2, theirs: 2, matched: 2 } })
+    const twice = run([mine('a'), mine('a2', { execId: 'a' })], [theirs('a')])
+    expect(twice.diffs).toMatchObject([{ kind: 'extra', ourId: 'a2' }])
   })
 })
