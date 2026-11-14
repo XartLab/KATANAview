@@ -402,15 +402,6 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-ot-field {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: var(--space-1);
-  align-items: center;
-}
-.kc-ot-field .k-in {
-  min-width: 0;
-}
 /* 估算块：组件卡 LCDReadout 的凹陷读数窗，点阵小标签 EST，数字用 LCD 字 */
 .kc-ot-est {
   padding: 8px 12px;
