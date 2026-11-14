@@ -3671,7 +3671,7 @@ for (const theme of THEMES) {
       const orange = await ink('--signal-orange')
       const head = root.locator('[data-slot="series-head"] [role="toolbar"]')
       await expect(head).toBeVisible()
-      await expect(head.locator('[data-slot="series-title"]')).toHaveText('示例盈亏序列')
+      await expect(head.locator('[data-slot="series-title"]')).toHaveText('P&L EXPLORER')
       await expect(head.locator('[data-slot="series-span"]')).toHaveText('2025-01 – 2026-12')
       await expect(head.locator('[data-slot="tool-button"]')).toHaveCount(2)
       // 工业文档的「感觉」：选中的瓦片左侧 2px 强调色竖条（不是顶线），瓦片编号强调色等宽，元信息行等宽大写，标题宽体。
@@ -3683,11 +3683,23 @@ for (const theme of THEMES) {
       await expect(tile('net').locator('.k-spark-tile-index')).toHaveText('01')
       await expect(tile('fee').locator('.k-spark-tile-index')).toHaveText('03')
       await expect.poll(() => colorAt(page, tile('net').locator('.k-spark-tile-index'), 'color')).toEqual(orange)
-      await expect(tile('net').locator('.k-spark-tile-index')).toHaveCSS('font-family', /JetBrains Mono|monospace/)
       const meta = root.locator('[data-slot="series-meta"]')
-      await expect(meta).toHaveText('RUN 2C91 · 2025-01 → 2026-12 · CNY')
+      await expect(meta).toHaveText('盈亏探索（演示）· RUN 2C91 · 2025-01 → 2026-12 · CNY')
       await expect(meta).toHaveCSS('text-transform', 'uppercase')
-      await expect(meta).toHaveCSS('letter-spacing', /^[1-9]/)
+      // 装饰性小标签用点阵字（不加字距）；数值与主标签不用点阵。
+      await expect(meta).toHaveCSS('font-family', /Doto/)
+      await expect(meta).toHaveCSS('letter-spacing', /^(normal|0px)$/)
+      await expect(root.locator('[data-slot="series-source"]')).toHaveCSS('font-family', /Doto/)
+      await expect(tile('net').locator('.k-spark-tile-index')).toHaveCSS('font-family', /Doto/)
+      await expect(root.locator('[data-slot="series-event"] .k-sx-evt-text').first()).toHaveCSS('font-family', /Doto/)
+      await expect(root.locator('.k-sx-dim-label')).toHaveCSS('font-family', /Doto/)
+      for (const value of [
+        tile('net').locator('.k-spark-tile-value'),
+        root.locator('.k-sx-kv b').first(),
+        root.locator('[data-slot="plot-ytick"]').first(),
+        root.locator('.k-ck-end-value'),
+      ])
+        await expect(value).not.toHaveCSS('font-family', /Doto/)
       await expect(root.locator('[data-slot="series-title"]')).toHaveCSS('font-family', /Michroma/)
       await expect(root.locator('[data-slot="series-source"]')).toHaveText(/^SOURCE \//)
       await expect(tile('net').locator('.k-spark-tile-value')).not.toHaveCSS('font-family', /Michroma|DM Mono/)
@@ -3703,6 +3715,15 @@ for (const theme of THEMES) {
       await expect(events).toHaveCount(3)
       await expect(events.nth(1).locator('em')).toHaveText('02')
       await expect(events.nth(0)).toContainText('费率上调')
+      // 事件标签不出绘图区（简单避让：往空间大的一侧、靠右的往左）。
+      const chartBox = (await root.locator('[data-slot="series-chart"]').boundingBox())!
+      for (const n of [0, 1, 2]) {
+        const box = (await events.nth(n).locator('.k-sx-evt-text').boundingBox())!
+        expect(box.x).toBeGreaterThanOrEqual(chartBox.x - 1)
+        expect(box.x + box.width).toBeLessThanOrEqual(chartBox.x + chartBox.width + 1)
+        expect(box.y).toBeGreaterThanOrEqual(chartBox.y - 1)
+        expect(box.y + box.height).toBeLessThanOrEqual(chartBox.y + chartBox.height + 1)
+      }
       await expect.poll(() => colorAt(page, events.first().locator('em'), 'color')).toEqual(orange)
       const dim = root.locator('[data-slot="series-dimension"]')
       await expect(dim).toHaveCount(1)
@@ -3761,7 +3782,7 @@ for (const theme of THEMES) {
         '[data-gallery-explorer="ok"] [data-slot="series-explorer"]',
       )
       const panel = root.locator('[data-slot="series-panel"]')
-      const chart = root.getByRole('slider', { name: '示例盈亏序列' })
+      const chart = root.getByRole('slider', { name: 'P&L EXPLORER' })
       const tip = root.locator('[data-slot="lcd-tooltip"]')
       await expect(tip).toHaveCount(0)
       await chart.focus()
