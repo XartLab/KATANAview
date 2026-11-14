@@ -228,6 +228,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.marketStats.title', message: '市场统计' }),
         'OpenMarket Market Stats',
       ),
+      ours(
+        'depthChart',
+        () => i18n._({ id: 'panel.depthChart.title', message: '深度曲线' }),
+        () =>
+          i18n._({
+            id: 'panel.depthChart.reference',
+            message: 'KATANA · order-flow-screener Market Depth（买卖两侧的累计挂单量）',
+          }),
+      ),
     ],
   ),
   separator,

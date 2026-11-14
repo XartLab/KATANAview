@@ -9,6 +9,7 @@ import { bidAskSpec } from './bid-ask-tape/spec'
 import { bookDeltaSpec } from './book-delta/spec'
 import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
+import { depthChartSpec } from './depth-chart/spec'
 import { domSpec } from './dom/spec'
 import { externalWidgetSpec } from './external-widget/spec'
 import { heatmapSpec } from './heatmap/spec'
@@ -49,6 +50,7 @@ const BUILT: readonly PanelSpec[] = [
   tradesLiquidationsSpec,
   volumeStatsSpec,
   liquidityStatsSpec,
+  depthChartSpec,
   marketStatsSpec,
   watchlistSpec,
   symbolDetailsSpec,

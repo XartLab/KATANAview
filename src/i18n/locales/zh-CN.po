@@ -2064,6 +2064,11 @@ msgstr "intents 里有不合法的意图：{id}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.depthChart.reference"
+msgstr "KATANA · order-flow-screener Market Depth（买卖两侧的累计挂单量）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.tickerTape.reference"
 msgstr "KATANA · TradingView Ticker Tape 小组件"
 
@@ -9049,6 +9054,11 @@ msgstr "深"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "深交所"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.depthChart.title"
+msgstr "深度曲线"
 
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx

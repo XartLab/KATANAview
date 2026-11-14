@@ -2064,6 +2064,11 @@ msgstr "intents has an invalid intent: {id}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.depthChart.reference"
+msgstr "KATANA · order-flow-screener Market Depth (cumulative resting orders on each side)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.tickerTape.reference"
 msgstr "KATANA · TradingView Ticker Tape widget"
 
@@ -9049,6 +9054,11 @@ msgstr "SZSE"
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.depthChart.title"
+msgstr "Depth Chart"
 
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
