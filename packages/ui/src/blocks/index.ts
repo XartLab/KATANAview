@@ -16,3 +16,16 @@ export { EmptyState, type EmptyStateSlot } from './empty-state'
 export { EstimateBadge } from './estimate-badge'
 export { Toolbar, ToolbarGroup, ToolButton, ToolSlot } from './toolbar/toolbar'
 export { useRovingToolbar } from './toolbar/use-roving-toolbar'
+export {
+  PanelFrame,
+  PanelFrameBody,
+  PanelFrameHeader,
+  type PanelFrameBodyProps,
+  type PanelFrameHeaderProps,
+  type PanelFrameProps,
+  type PanelFrameSlot,
+  type PanelFrameState,
+} from './panel-frame/panel-frame'
+export { StatusBar, type StatusBarProps, type StatusItem } from './status-bar/status-bar'
+export { collapsedItems, type FitItem } from './status-bar/status-bar-model'
+export { WorkspaceTabs, type WorkspaceTab, type WorkspaceTabsProps } from './workspace-tabs/workspace-tabs'

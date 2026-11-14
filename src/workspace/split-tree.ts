@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { clampSplitRatio } from '@katanaview/ui'
 import { splitterTuning } from '../styles/motion'
 export type SplitNode =
   | { kind: 'pane'; instanceId: string }
@@ -281,23 +282,8 @@ export function horizontalNeighbour(node: SplitNode, paneId: string, direction: 
   return found
 }
 
-export function snapSplitRatio(ratio: number, span: number, thresholdPx: number): number {
-  if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0 || thresholdPx <= 0) return ratio
-  return [1 / 3, 0.5, 2 / 3].find((point) => Math.abs(point - ratio) * span <= thresholdPx) ?? ratio
-}
-
-/**
- * 把分隔比例夹在两边最小尺寸之间。两边的最小尺寸加起来都放不下时，按两边最小尺寸的比例分（两边一样就是对半）：
- * 一律对半的话，多图预设那种向一边嵌套的树（9 列 = 1 列 | 剩下 8 列）会一层层减半，最后几张图几乎看不见。
- */
-export function clampSplitRatio(ratio: number, span: number, firstMinimum: number, secondMinimum: number): number {
-  if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0) return 0.5
-  if (span < firstMinimum + secondMinimum)
-    return firstMinimum + secondMinimum > 0 ? firstMinimum / (firstMinimum + secondMinimum) : 0.5
-  const minimum = firstMinimum / span
-  const maximum = 1 - secondMinimum / span
-  return Math.max(minimum, Math.min(maximum, ratio))
-}
+// 夹取的实现在组件库的 Splitter（#1901）；工作区的代码与测试仍从这里取。
+export { clampSplitRatio }
 
 export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number): SplitNode {
   if (node.kind !== 'split') return node

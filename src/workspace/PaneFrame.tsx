@@ -7,6 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@katanaview/ui'
+import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katanaview/ui/blocks'
 import { parseSymbolRef } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'
@@ -182,41 +183,51 @@ export function PaneFrame({
   })
 
   return (
-    <section
+    <PanelFrame
       className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
+      focused={focused}
+      brackets={focused}
+      classNames={{ brackets: 'kc-pane-brackets' }}
       aria-label={t`${title}（窗格 ${position}）`}
       onPointerDown={actions.onFocus}
     >
       <PanelMenuContext.Provider value={menu}>
         <ContextMenu>
           <ContextMenuTrigger asChild>
-            <header
-              className={`kc-panel-header${toolbar ? ' has-toolbar' : ''}`}
+            <PanelFrameHeader
+              className="kc-panel-header"
               title={title}
+              heading={widget ? title : undefined}
+              // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。
+              headingHidden={!!toolbar && !widget?.title}
+              classNames={{
+                title: toolbar && !widget?.title ? 'kc-visually-hidden' : 'kc-pane-title',
+                actions: 'kc-pane-actions',
+              }}
+              toolbar={toolbar}
+              actions={
+                <>
+                  <IconButton
+                    label={maximized ? t`还原` : t`最大化`}
+                    onClick={actions.onMaximize}
+                    disabled={!canMaximize}
+                  >
+                    {maximized ? <Minimize2 /> : <Maximize2 />}
+                  </IconButton>
+                  <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
+                    <X />
+                  </IconButton>
+                </>
+              }
               onDoubleClick={(event) => {
                 if (canMaximize && !isControl(event.target)) actions.onMaximize()
               }}
             >
-              {/* 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。 */}
-              {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
-              {toolbar}
               {trial && <TrialMark />}
               {widget?.origin && widget.verified === false && (
                 <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
               )}
-              <div className="kc-pane-actions">
-                <IconButton
-                  label={maximized ? t`还原` : t`最大化`}
-                  onClick={actions.onMaximize}
-                  disabled={!canMaximize}
-                >
-                  {maximized ? <Minimize2 /> : <Maximize2 />}
-                </IconButton>
-                <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
-                  <X />
-                </IconButton>
-              </div>
-            </header>
+            </PanelFrameHeader>
           </ContextMenuTrigger>
           <ContextMenuContent aria-label={t`面板菜单`}>
             <MenuEntries entries={menu} />
@@ -225,14 +236,14 @@ export function PaneFrame({
       </PanelMenuContext.Provider>
 
       {widget ? (
-        <div
+        <PanelFrameBody
           className="kc-pane-content"
           {...(tabbed ? { role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(activeWidgetIndex) } : {})}
         >
           {children}
-        </div>
+        </PanelFrameBody>
       ) : (
-        <div className="kc-pane-empty">
+        <PanelFrameBody className="kc-pane-empty">
           <h2>{t`设置您的工作区`}</h2>
           <p>{t`将图表、订单簿、时间和销售或任何其他面板添加到此区域。`}</p>
           <DropdownMenu modal={false}>
@@ -253,7 +264,7 @@ export function PaneFrame({
               <CatalogItems entries={catalog} onPick={actions.onChoose} label={t`选择一个面板`} />
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </PanelFrameBody>
       )}
 
       {tabbed && (
@@ -291,15 +302,6 @@ export function PaneFrame({
           })}
         </div>
       )}
-      {focused && (
-        <span className="kc-pane-brackets" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
-
       <ConsoleDialog
         open={renaming}
         onOpenChange={setRenaming}
@@ -338,6 +340,6 @@ export function PaneFrame({
           />
         </form>
       </ConsoleDialog>
-    </section>
+    </PanelFrame>
   )
 }

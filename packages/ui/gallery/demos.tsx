@@ -14,7 +14,16 @@ import {
   RegimeStripDemo,
   SparkTileDemo,
 } from './pages/quant'
-import { DataGridDemo, EmptyStateDemo, EstimateBadgeDemo, ToolbarDemo } from './pages/blocks'
+import {
+  DataGridDemo,
+  EmptyStateDemo,
+  EstimateBadgeDemo,
+  PanelFrameDemo,
+  SplitterDemo,
+  StatusBarDemo,
+  ToolbarDemo,
+  WorkspaceTabsDemo,
+} from './pages/blocks'
 import { AlertDemo, ProgressDemo, ToastDemo } from './pages/feedback'
 import { ComboboxDemo, CommandDemo } from './pages/pickers'
 import { FieldDemo, HoverCardDemo, ScrollAreaDemo, SeparatorDemo, SheetDemo } from './pages/structure'
@@ -128,6 +137,10 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'range-bar': RangeBarDemo,
   'rating-gauge': RatingGaugeDemo,
   'quote-table': QuoteTableDemo,
+  'panel-frame': PanelFrameDemo,
+  'status-bar': StatusBarDemo,
+  splitter: SplitterDemo,
+  'workspace-tabs': WorkspaceTabsDemo,
 }
 
 /**
