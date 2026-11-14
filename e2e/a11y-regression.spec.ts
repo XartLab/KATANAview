@@ -58,7 +58,6 @@ test('「+ 新小部件」：新建菜单里展开新面板目录', async ({ pag
   await openWorkspace(page)
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: /^新面板/ }).click()
-  await page.getByRole('menuitem', { name: /^终端/ }).click()
   await expect(page.getByRole('menuitem', { name: '下单面板' })).toBeVisible()
   await expectNoProblems(page, 'new-widget')
 })
@@ -75,8 +74,7 @@ test('连接窗口', async ({ page }) => {
 test('设置窗口', async ({ page }) => {
   await openWorkspace(page)
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: /^设置/ }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem').first().click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expectNoProblems(page, 'settings')
 })

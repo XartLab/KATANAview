@@ -39,7 +39,7 @@
 | 3 | 交易 | `order-ticket`、`orders`、`positions`、`accounts`、`trades`、`loss-limits`、`risk-board`、`replay-trading` | Trading |
 | 4 | 告警 | `alerts` | Alerts |
 | 5 | 分析与研究 | `analysis`、`screener`、`rebalance`、`journal` | Narratives、Markets、wrun |
-| 6 | Agent 与量化 | `alice-session`、`alice-reports`、`run-center` | AI、策略 |
+| 6 | Agent 与量化 | `alice-session`、`inbox`、`run-center` | AI、策略 |
 | 7 | 设置与外壳 | `help`、`logs`，加第 0、1 层 | Workspaces、Settings |
 
 - 图表里的订单流图（足迹、TPO、成交量分布）归「看盘」模块的图表面板，不归模块 2：它们画在图上，由 `packages/chart` 实现。
@@ -73,7 +73,7 @@
 | 交易 | `src/panels/{order-ticket,orders,positions,accounts,trades,loss-limits,risk-board,replay-trading,ledger-tables}`、`packages/{execution,ledger}` | `order-ticket`、`execution`、`gate`、`loss-limits`、`position-*`、`trade-tables`、`ledger`、`okx-trading-ui`、`qmt-trading-ui`、`trading-service`、`replay-trading`、`risk-board`、`pending-queue`、`exchange-accounts` |
 | 告警 | `src/panels/alerts`、`packages/alerts` | `alerts`、`chart-alerts` |
 | 分析与研究 | `src/panels/{analysis,screener,rebalance,journal}`、`src/analysis` | `analysis-*`、`screener`、`rebalance-desk`、`journal`、`economic-calendar` |
-| Agent 与量化 | `src/panels/{alice-session,alice-reports,run-center}`、`src/agent` | `agent-*`、`alice-*`、`ask-agent`、`run-center` |
+| Agent 与量化 | `src/panels/{alice-session,inbox,run-center}`、`src/agent` | `agent-*`、`alice-*`、`ask-agent`、`run-center` |
 | 设置与外壳 | `src/shell`、`src/workspace`、`src/connections`、`src/panels/{help,logs}` | `first-screen`、`main-menu`、`settings-*`、`keyboard-*`、`layout-*`、`multi-window`、`theme`、`language*`、`connections`、`connection-list`、`local-service`、`close-confirm`、`quick-search`、`tooltips` |
 
 改了第 2 层（`src/panels/kit`、`src/ui`、`src/styles`）影响所有模块，跑冒烟集（`e2e/impact.json` 的 `"*smoke*"`）再加改到的那几个 spec。

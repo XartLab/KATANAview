@@ -24,6 +24,19 @@ const draft = (patch: Partial<TicketDraft> = {}): TicketDraft => ({
   ...patch,
 })
 
+describe('下单面板：有效期进请求', () => {
+  it('限价单选 IOC / post_only 会带 tif；GTC 和市价单不带', () => {
+    const limit = { type: 'limit' as const, price: '60000' }
+    expect(ticketRequest('a', 'X', draft({ ...limit, tif: 'IOC' }))).toMatchObject({ tif: 'IOC' })
+    expect(ticketRequest('a', 'X', draft({ ...limit, tif: 'post_only' }))).toMatchObject({ tif: 'post_only' })
+    expect(ticketRequest('a', 'X', draft({ ...limit, tif: 'GTC' }))).not.toHaveProperty('tif')
+    expect(ticketRequest('a', 'X', draft({ tif: 'IOC' }))).not.toHaveProperty('tif')
+    // 条件单场所不收有效期：止损限价选了也不带
+    const stopLimit = { type: 'stop_limit' as const, price: '59000', stopPrice: '59500' }
+    expect(ticketRequest('a', 'X', draft({ ...stopLimit, tif: 'post_only' }))).not.toHaveProperty('tif')
+  })
+})
+
 describe('下单面板：表单变请求', () => {
   it('市价单不带价格；空的止盈止损不带；价格框里残留的价格不会混进市价单', () => {
     expect(ticketRequest('a', 'X', draft({ price: '99', stopPrice: '98' }))).toEqual({

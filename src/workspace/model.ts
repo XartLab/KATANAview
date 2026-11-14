@@ -2,7 +2,6 @@
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
-import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
@@ -23,6 +22,7 @@ import {
   type LayoutPresetId,
   type SplitNode,
 } from './split-tree'
+import { DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -34,7 +34,7 @@ const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
 
 export type PaneId = string
-export type DockSide = 'center' | 'left' | 'right' | 'top' | 'bottom'
+export type DockSide = DropZone
 export type WorkspacePane = { id: PaneId; widgets: PanelInstance[]; activeWidgetIndex: number }
 export type WorkspaceLayout = {
   panes: WorkspacePane[]
@@ -65,6 +65,8 @@ export type ConsoleWorkspace = {
   /** 画图同步方式（#694）；不写是 off。 */
   drawingSync?: Exclude<DrawingSync, 'off'>
   openedAt?: number
+  /** 收藏（#726）：收藏的工作区在「工作区管理」里排前面，也列在「.」快捷菜单里；不写是没收藏。 */
+  favorite?: true
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
 }
@@ -217,6 +219,13 @@ export function renameWorkspace(state: WorkspaceState, id: string, name: string)
   })
 }
 
+export function toggleWorkspaceFavorite(state: WorkspaceState, id: string): WorkspaceState {
+  return updateWorkspace(state, id, (workspace) => {
+    const { favorite: _was, ...rest } = workspace
+    return workspace.favorite ? rest : { ...rest, favorite: true }
+  })
+}
+
 export function setWorkspaceMarket(state: WorkspaceState, id: string, market: MarketScope): WorkspaceState {
   if (!MARKETS.includes(market)) return state
   return updateWorkspace(state, id, (workspace) => (workspace.market === market ? workspace : { ...workspace, market }))
@@ -233,7 +242,7 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
     return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const { autoName: _inherited, ...rest } = source
+  const { autoName: _inherited, favorite: _starred, ...rest } = source
   const copy: ConsoleWorkspace = {
     ...rest,
     id,
@@ -252,7 +261,7 @@ export function importWorkspace(state: WorkspaceState, id: string, source: Conso
     return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
-  const { autoName: _inherited, ...rest } = structuredClone(source)
+  const { autoName: _inherited, favorite: _starred, ...rest } = structuredClone(source)
   const imported: ConsoleWorkspace = {
     ...rest,
     id,
@@ -734,9 +743,10 @@ export function dockPaneWidget(
       }
     }
     if (side === 'center' && target.widgets.length >= MAX_WIDGETS_PER_PANE) return layout
+    const widgetsLeft = source.widgets.length - 1
     if (
       side !== 'center' &&
-      (layout.panes.length >= MAX_PANES ||
+      (layout.panes.length + (widgetsLeft === 0 && sourceId !== targetId ? 0 : 1) > MAX_PANES ||
         !validId(newPaneId) ||
         layout.panes.some((pane) => pane.id === newPaneId) ||
         (sourceId === targetId && source.widgets.length === 1))
@@ -784,6 +794,43 @@ export function dockPaneWidget(
     }
     return { ...layout, panes, tree, focusedPaneId, maximizedPaneId: null }
   })
+}
+
+/**
+ * 把一个面板拖到别的格子（#1840，界面拖标题与 Agent 的 movePanel 共用）：zone 是目标格子的哪个区。
+ * - 上 / 下 / 左 / 右：把目标格子按该方向一分为二（各 50%），面板放进新的那一半；
+ * - 中间：并进目标格子的标签，排在末尾（options.index 给了就插在那个位置）并选中；同一格里拖到中间不动（给了 index 才是调标签次序）；
+ * - 原格子空了就从树里删掉，兄弟补位；
+ * - 不动的情况原样返回：面板或目标格子不存在 / 不在同一个工作区、区不认识、拖在原地（只有它一个面板的格子拖到自己的边上）、
+ *   窗格或标签满了、options.size（目标格子眼下的像素宽高，界面给；Agent 不给就不查）放不下切开后的两半（见 zoneFits）。
+ * newPaneId 是切出来的新格子的 id（只有边区用）。
+ */
+export function movePanel(
+  state: WorkspaceState,
+  widgetId: string,
+  targetPaneId: PaneId,
+  zone: DropZone,
+  newPaneId: PaneId,
+  options: { size?: { width: number; height: number }; index?: number } = {},
+): WorkspaceState {
+  if (!DROP_ZONES.includes(zone)) return state
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  const { layout } = found.workspace
+  const source = layout.panes.find((pane) => pane.widgets.some((widget) => widget.id === widgetId))
+  if (!source || !layout.panes.some((pane) => pane.id === targetPaneId)) return state
+  if (options.size && !zoneFits(zone, options.size)) return state
+  const index = source.widgets.findIndex((widget) => widget.id === widgetId)
+  return dockPaneWidget(
+    state,
+    found.workspace.id,
+    source.id,
+    index,
+    targetPaneId,
+    zone,
+    newPaneId,
+    zone === 'center' ? options.index : undefined,
+  )
 }
 
 /** 窗格「移到左边 / 右边」：跟水平方向紧挨着的邻居窗格换位（内容随窗格走，分割比例不动）；那一侧没有邻居就原样返回。 */
@@ -1121,10 +1168,9 @@ function isInstance(value: unknown): value is PanelInstance {
     (widget.symbol === null ||
       (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
-    (widget.dockWidth === undefined ||
-      (Number.isFinite(widget.dockWidth) &&
-        (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
-        (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
+    // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
+    // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
+    (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
     isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     isAgentMark(widget)
@@ -1228,6 +1274,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     const flags = Object.keys(DEFAULT_SYNC) as SyncFlag[]
     if (!flags.every((flag) => typeof raw[flag] === 'boolean')) return null
     const sync = Object.fromEntries(flags.map((flag) => [flag, raw[flag]])) as SyncFlags
+    if (item.favorite !== undefined && item.favorite !== true) return null
     if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
@@ -1242,6 +1289,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       sync,
       ...(item.drawingSync !== undefined ? { drawingSync: item.drawingSync as 'layout' | 'global' } : {}),
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
+      ...(item.favorite ? { favorite: true as const } : {}),
       ...(replay ? { replay } : {}),
     })
   }

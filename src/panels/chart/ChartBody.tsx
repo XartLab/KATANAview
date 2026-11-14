@@ -1,9 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  MenuItemHint,
+  MenuItemLabel,
+  useHoverOpen,
+} from '@katanaview/ui'
 import { msg, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../../connections/connection'
-import { ContextMenu } from '@base-ui/react/context-menu'
-import { Menu } from '@base-ui/react/menu'
 import {
   ChevronLeft,
   ChevronRight,
@@ -59,6 +71,7 @@ import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/re
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
+import { iconButtonClass } from '../../ui/IconButton'
 import { Keys } from '../../ui/Keys'
 import { Tooltip } from '../../ui/Tooltip'
 import {
@@ -96,7 +109,6 @@ import {
   chartPrecision,
   chartPriceAt,
   chartPricePending,
-  chartTimeAt,
   chartHitAt,
   chartRegionAt,
   exportChartData,
@@ -183,34 +195,50 @@ function GroupButton({
   const favorites = ctx.settings.drawingFavorites as string[]
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
-  const [open, setOpen] = useState(false)
+  // 悬停 250ms 展开组菜单，离开立刻收（#1832：0 关）。触发件到菜单之间 4px 的空隙由 panel.css 里 .kc-rail-tool[aria-expanded] 的透明桥盖住：
+  // 指针穿过空隙时仍在触发件上，进了菜单就取消待收的计时，不靠延时。
+  const { open, onOpenChange, onCloseAutoFocus, hover } = useHoverOpen({ openDelay: 250, closeDelay: 0 })
   // 字形工具一点就开选字形的面板；悬停的延时还没到时展开的菜单会盖在面板上，所以点过之后到鼠标移开前不再悬停展开。
   const pickedByClick = useRef(false)
   return (
     <div className="kc-rail-group">
-      <Menu.Root
+      <DropdownMenu
         modal={false}
         open={open}
         onOpenChange={(next) => {
           if (next && pickedByClick.current) return
-          setOpen(next)
+          onOpenChange(next)
         }}
       >
         {/* 提示（#720）：当前工具的名字与快捷键；悬停先展开的组菜单（每行也有名字与键）开着时不出，键盘移到这里时出 */}
         <Tooltip side="right" label={current.name} hotkey={current.action} disabled={open}>
-          <Menu.Trigger
-            openOnHover
-            delay={250}
+          <DropdownMenuTrigger
             className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
             aria-label={t`${group.title()}：${current.name}`}
-            onPointerLeave={() => {
-              pickedByClick.current = false
+            // 点击和 Enter / 空格是「选这个工具」，不是开关菜单：Radix 的触发器在按下时就切换菜单、Enter / 空格也切换，这里都拦下。
+            onPointerDown={(event) => {
+              if (event.button === 0) event.preventDefault()
             }}
-            onClick={(event) => {
-              event.preventDefault()
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                event.currentTarget.click()
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === ' ') event.preventDefault()
+            }}
+            onPointerEnter={(event) => {
+              if (!pickedByClick.current) hover.onPointerEnter(event)
+            }}
+            onPointerLeave={(event) => {
+              pickedByClick.current = false
+              hover.onPointerLeave(event)
+            }}
+            onClick={() => {
               if (current.id in GLYPH_TOOLS) {
                 pickedByClick.current = true
-                setOpen(false)
+                onOpenChange(false)
               }
               onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
             }}
@@ -218,62 +246,65 @@ function GroupButton({
           >
             <ToolIcon id={current.id} />
             {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-          </Menu.Trigger>
+          </DropdownMenuTrigger>
         </Tooltip>
-        <Menu.Portal>
-          <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
-            <Menu.Popup className="k-pop" aria-label={group.title()}>
-              <div className="k-pop-group">{group.title()}</div>
-              {group.tools.map((tool, at) => {
-                const starred = favorites.includes(tool.id)
-                const heading = tool.section && tool.section !== group.tools[at - 1]?.section ? tool.section : null
-                return (
-                  <Fragment key={tool.id}>
-                    {heading && group.tools.some((item) => item.section !== tool.section) && (
-                      <div className="k-pop-group">{heading()}</div>
+        <DropdownMenuContent
+          side="right"
+          align="start"
+          sideOffset={4}
+          aria-label={group.title()}
+          {...hover}
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+          <DropdownMenuLabel>{group.title()}</DropdownMenuLabel>
+          {group.tools.map((tool, at) => {
+            const starred = favorites.includes(tool.id)
+            const heading = tool.section && tool.section !== group.tools[at - 1]?.section ? tool.section : null
+            return (
+              <Fragment key={tool.id}>
+                {heading && group.tools.some((item) => item.section !== tool.section) && (
+                  <DropdownMenuLabel>{heading()}</DropdownMenuLabel>
+                )}
+                <div className="kc-tool-menu-row">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      onLastUsed(tool.id)
+                      onArm({ tool: tool.id, sticky: false })
+                    }}
+                  >
+                    <MenuItemLabel>
+                      <ToolIcon id={tool.id} />
+                      {tool.name}
+                    </MenuItemLabel>
+                    {!tool.kind && !tool.overlay && (
+                      <MenuItemHint>
+                        <Trans>未实装</Trans>
+                      </MenuItemHint>
                     )}
-                    <div className="kc-tool-menu-row">
-                      <Menu.Item
-                        className="k-pop-item"
-                        onClick={() => {
-                          onLastUsed(tool.id)
-                          onArm({ tool: tool.id, sticky: false })
-                        }}
-                      >
-                        <span className="k-pop-label">
-                          <ToolIcon id={tool.id} />
-                          {tool.name}
-                        </span>
-                        {!tool.kind && !tool.overlay && (
-                          <span className="k-pop-hint">
-                            <Trans>未实装</Trans>
-                          </span>
-                        )}
-                        {tool.hotkey && <Keys combo={tool.hotkey} />}
-                      </Menu.Item>
-                      <Menu.CheckboxItem
-                        className="kc-pin-item"
-                        checked={starred}
-                        closeOnClick={false}
-                        aria-label={starred ? t`取消收藏：${tool.name}` : t`收藏：${tool.name}`}
-                        onCheckedChange={() =>
-                          set(
-                            ctx,
-                            'drawingFavorites',
-                            starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
-                          )
-                        }
-                      >
-                        <Star />
-                      </Menu.CheckboxItem>
-                    </div>
-                  </Fragment>
-                )
-              })}
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+                    {tool.hotkey && <Keys combo={tool.hotkey} />}
+                  </DropdownMenuItem>
+                  <DropdownMenuCheckboxItem
+                    bare
+                    className="kc-pin-item"
+                    checked={starred}
+                    onSelect={(event) => event.preventDefault()}
+                    aria-label={starred ? t`取消收藏：${tool.name}` : t`收藏：${tool.name}`}
+                    onCheckedChange={() =>
+                      set(
+                        ctx,
+                        'drawingFavorites',
+                        starred ? favorites.filter((id) => id !== tool.id) : [...favorites, tool.id],
+                      )
+                    }
+                  >
+                    <Star />
+                  </DropdownMenuCheckboxItem>
+                </div>
+              </Fragment>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {group.tools.length > 1 && (
         <Tooltip side="right" label={t`展开${group.title()}`} disabled={open}>
           <button
@@ -282,7 +313,7 @@ function GroupButton({
             aria-label={t`展开${group.title()}`}
             aria-haspopup="menu"
             aria-expanded={open}
-            onClick={() => setOpen(true)}
+            onClick={() => onOpenChange(true)}
           >
             <ChevronRight />
           </button>
@@ -305,20 +336,16 @@ function RailMenu({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <Tooltip side="right" label={label} disabled={open}>
-        <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label}>
+        <DropdownMenuTrigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label}>
           {icon}
-        </Menu.Trigger>
+        </DropdownMenuTrigger>
       </Tooltip>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
-          <Menu.Popup className="k-pop" aria-label={label}>
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      <DropdownMenuContent side="right" align="end" sideOffset={4} aria-label={label}>
+        <MenuEntries entries={entries} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -590,7 +617,7 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
     <span className="kc-legend-actions">
       <button
         type="button"
-        className="k-icon-btn"
+        className={iconButtonClass()}
         aria-label={settings}
         title={settings}
         onClick={() => ctx.openSettings(layer.id)}
@@ -599,7 +626,7 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
       </button>
       <button
         type="button"
-        className="k-icon-btn"
+        className={iconButtonClass()}
         aria-label={layer.hidden ? t`显示` : t`隐藏`}
         title={layer.hidden ? t({ message: '显示', context: 'tooltip' }) : t({ message: '隐藏', context: 'tooltip' })}
         onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}
@@ -608,7 +635,7 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
       </button>
       <button
         type="button"
-        className="k-icon-btn"
+        className={iconButtonClass()}
         aria-label={t`移除`}
         title={t({ message: '移除', context: 'tooltip' })}
         onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}
@@ -848,7 +875,7 @@ function Legend({
           {instance.symbol !== null && (
             <button
               type="button"
-              className="k-icon-btn"
+              className={iconButtonClass()}
               aria-label={t`品种信息`}
               title={t({ message: '品种信息', context: 'tooltip' })}
               onClick={() => ctx.openPanelDialog('symbolInfo')}
@@ -858,7 +885,7 @@ function Legend({
           )}
           <button
             type="button"
-            className="k-icon-btn"
+            className={iconButtonClass()}
             aria-label={t`图表设置`}
             title={t({ message: '图表设置', context: 'tooltip' })}
             onClick={() => ctx.openSettings()}
@@ -988,7 +1015,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)
   const [menuPrice, setMenuPrice] = useState<number | null>(null)
-  const [menuTime, setMenuTime] = useState<number | null>(null)
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
@@ -1275,230 +1301,222 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       <div className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`} onKeyDown={onKeyDown}>
         {settings.showDrawingRail === true && <DrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
-          <ContextMenu.Root>
-            <ContextMenu.Trigger
-              render={
-                <div
-                  ref={setPlotRoot}
-                  tabIndex={0}
-                  role="group"
-                  aria-label={plotName ? t`${plotName.code} 图表` : t`图表`}
-                  aria-describedby={summaryId}
-                  onBlur={(event: FocusEvent<HTMLDivElement>) => {
-                    // 焦点离开绘图区（Tab 走了、点了别处）就退出读数模式：十字线不留在没人读的图上。
-                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) readout.exit(false)
-                  }}
-                />
-              }
-              className="kc-chart-plot"
-              data-cursor={String(settings.cursor)}
-              onContextMenu={(event) => {
-                setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
-                setMenuTime(live ? chartTimeAt(instance.id, event.clientX) : null)
-                // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
-                const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
-                setAxisMenu(
-                  region?.kind === 'time'
-                    ? 'time'
-                    : region?.kind === 'price' && region.pane === 'main'
-                      ? region.secondary
-                        ? 'secondary'
-                        : 'primary'
-                      : null,
-                )
-                setMenuLoaded(live && chartBarCount(instance.id) > 0)
-                setMenuAsk(live ? askSummary(false) : null)
-                // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
-                const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
-                const drawingId =
-                  hit?.startsWith(DRAWING_HIT) && hit !== `${DRAWING_HIT}place` ? hit.slice(DRAWING_HIT.length) : null
-                if (drawingId !== null && !drawingLayers.get(instance.id)?.selection().includes(drawingId)) {
-                  drawingLayers.get(instance.id)?.select(drawingId)
-                  selectionChanged(instance.id)
-                }
-                setMenuDrawing(drawingId)
-                const price = live ? chartPriceAt(instance.id, event.clientY) : null
-                setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
-                const rescaled = rescaledNow(host, ctx)
-                setMenuRescaled(rescaled)
-                setMenuTrade({
-                  orders: menuTradeOrders(price, rescaled),
-                  line: live
-                    ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
-                    : null,
-                })
-              }}
-            >
-              <ChartSummary
-                id={summaryId}
-                store={legendStore}
-                code={plotName?.code ?? null}
-                timeframe={timeframeLabel(ctx)}
-                live={live}
-              />
-              {/* 读数模式的读出（#474）：只在用户按键后写；每秒变的行情摘要不放在这里（那个走 aria-describedby）。 */}
-              <span className="kc-visually-hidden" role="status">
-                {readout.text}
-              </span>
-              {live && grid && (
-                <LiveChart
-                  key={`${instance.symbol}:${attempt}`}
-                  ctx={ctx}
-                  connect={connect}
-                  symbol={instance.symbol!}
-                  grid={grid}
-                  replay={ready?.source.replay ?? false}
-                  studies={studies}
-                  compares={compares.feeds}
-                  legend={legendRoot}
-                  legendShift={panes[0]?.left ?? 0}
-                  onLegend={onLegend}
-                  onStatus={onStatus}
-                  onCompareStatus={onCompareStatus}
-                  onPanes={onPanes}
-                  armed={armedDrawing}
-                  onToolDone={toolDone}
-                />
-              )}
-              <LegendFeed store={legendStore} live={live} scripts={scripts}>
-                {(values) => (
-                  <>
-                    <Legend
-                      ctx={ctx}
-                      instrument={grid}
-                      values={values}
-                      live={live}
-                      left={panes[0]?.left ?? 0}
-                      right={panes[0]?.right ?? 0}
-                      rootRef={setLegendRoot}
-                      folded={panes[0]?.collapsed === true}
-                      compares={compareInfo}
-                      paneIds={paneIds}
-                      marketStatus={marketStatus}
-                    />
-                    {live && (
-                      <PaneLegends
-                        ctx={ctx}
-                        panes={panes}
-                        values={values}
-                        compares={compareInfo}
-                        hideIndicators={hideIndicators}
-                      />
-                    )}
-                    {live && !hideIndicators && (
-                      <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
-                    )}
-                    <ChartHover
-                      ctx={ctx}
-                      plot={plotRoot}
-                      values={values}
-                      live={live}
-                      panes={panes}
-                      compares={compareInfo}
-                      armed={armed !== null}
-                      code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
-                    />
-                  </>
-                )}
-              </LegendFeed>
-              <FavoritesToolbar ctx={ctx} armed={armed} onArm={arm} />
-              {glyphPick && (
-                <FontIconPicker
-                  initialTab={GLYPH_TOOLS[glyphPick.tool]}
-                  onClose={() => setGlyphPick(null)}
-                  onPick={(glyph) => arm({ tool: glyphPick.tool, sticky: glyphPick.sticky, glyph })}
-                />
-              )}
-              {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
-              {live && armed?.tool === 'zoom-in' && panes[0] && (
-                <ZoomBox panel={instance.id} pane={panes[0]} onDone={toolDone} />
-              )}
-              {resolved.state !== 'ready' ? (
-                <SymbolState
-                  ctx={ctx}
-                  resolved={resolved}
-                  idleTag={null}
-                  idle={t`选择一个品种开始看图`}
-                  hint={t`也可以直接在图上打字搜索。`}
-                  offline={t`图表不显示任何价格`}
-                  quickConnect
-                />
-              ) : status?.state === 'error' ? (
-                <PanelState
-                  tag={t({ message: '出错', context: '状态' })}
-                  title={timeBars ? t`行情没取到` : t`${timeframeLabel(ctx)} 没建出来`}
-                  actions={
-                    <>
-                      <Button onClick={() => setAttempt((value) => value + 1)}>
-                        <Trans>重试</Trans>
-                      </Button>
-                      {!timeBars && (
-                        <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>
-                          <Trans>改回时间柱</Trans>
-                        </Button>
-                      )}
-                    </>
+          <ContextMenu>
+            <ContextMenuTrigger asChild>
+              <div
+                ref={setPlotRoot}
+                tabIndex={0}
+                role="group"
+                aria-label={plotName ? t`${plotName.code} 图表` : t`图表`}
+                aria-describedby={summaryId}
+                onBlur={(event: FocusEvent<HTMLDivElement>) => {
+                  // 焦点离开绘图区（Tab 走了、点了别处）就退出读数模式：十字线不留在没人读的图上。
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) readout.exit(false)
+                }}
+
+                className="kc-chart-plot"
+                data-cursor={String(settings.cursor)}
+                onContextMenu={(event) => {
+                  setMenuPrice(live ? chartPriceAt(instance.id, event.clientY) : null)
+                  // 价格轴、时间轴上右键有自己的菜单（照 TradingView）；指标副图的价格轴没有自己的设置，仍弹图表菜单。
+                  const region = live ? chartRegionAt(instance.id, event.clientX, event.clientY) : null
+                  setAxisMenu(
+                    region?.kind === 'time'
+                      ? 'time'
+                      : region?.kind === 'price' && region.pane === 'main'
+                        ? region.secondary
+                          ? 'secondary'
+                          : 'primary'
+                        : null,
+                  )
+                  setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                  setMenuAsk(live ? askSummary(false) : null)
+                  // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
+                  const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
+                  const drawingId =
+                    hit?.startsWith(DRAWING_HIT) && hit !== `${DRAWING_HIT}place` ? hit.slice(DRAWING_HIT.length) : null
+                  if (drawingId !== null && !drawingLayers.get(instance.id)?.selection().includes(drawingId)) {
+                    drawingLayers.get(instance.id)?.select(drawingId)
+                    selectionChanged(instance.id)
                   }
-                >
-                  <p>{status.message}</p>
-                </PanelState>
-              ) : status?.state === 'empty' ? (
-                <PanelState title={t`这个周期没有数据`}>
-                  <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
-                </PanelState>
-              ) : null}
-              {live && <ChartBadges ctx={ctx} status={status} />}
-              {armedName && (
-                <div className="kc-chart-armed" role="status" ref={setArmedNote}>
-                  {armedName}
-                  {armed?.sticky ? t` · 常驻` : ''} ·{' '}
-                  {armed?.tool === 'zoom-in'
-                    ? t`按住拖一个框放大`
-                    : !armedTool?.kind
-                      ? t`还画不了`
-                      : live
-                        ? placementHint(armedTool.kind)
-                        : t`有图表数据后可绘制`}{' '}
-                  <Trans>· Esc 取消</Trans>
-                </div>
-              )}
-              {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
-            </ContextMenu.Trigger>
-            <ContextMenu.Portal>
-              <ContextMenu.Positioner className="kc-menu-positioner">
-                <ContextMenu.Popup
-                  className="k-pop"
-                  aria-label={axisMenu === 'time' ? t`时间轴菜单` : axisMenu ? t`价格轴菜单` : t`图表菜单`}
-                >
-                  <MenuEntries
-                    entries={
-                      axisMenu === 'time'
-                        ? timeAxisEntries(ctx, chart())
-                        : axisMenu === 'primary'
-                          ? priceAxisEntries(ctx, chart())
-                          : axisMenu === 'secondary'
-                            ? secondaryAxisEntries(ctx)
-                            : (menuTrade.line ??
-                              contextEntries(ctx, {
-                                price: menuPrice,
-                                time: menuTime,
-                                precision: chartPrecision(instance.id),
-                                loaded: menuLoaded,
-                                rescaled: menuRescaled,
-                                trade: menuTrade.orders,
-                                chart: chart() ?? null,
-                                copy: (text) => copyToClipboard(ctx, text),
-                                addAlert: (price) => addAlert(ctx, price),
-                                ask: () => askAgent(host, ctx.openDialog, menuAsk),
-                                exportData: () => exportChartData(ctx),
-                                drawing: clickedDrawing,
-                              }))
-                    }
+                  setMenuDrawing(drawingId)
+                  const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                  setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
+                  const rescaled = rescaledNow(host, ctx)
+                  setMenuRescaled(rescaled)
+                  setMenuTrade({
+                    orders: menuTradeOrders(price, rescaled),
+                    line: live
+                      ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
+                      : null,
+                  })
+                }}
+              >
+                <ChartSummary
+                  id={summaryId}
+                  store={legendStore}
+                  code={plotName?.code ?? null}
+                  timeframe={timeframeLabel(ctx)}
+                  live={live}
+                />
+                {/* 读数模式的读出（#474）：只在用户按键后写；每秒变的行情摘要不放在这里（那个走 aria-describedby）。 */}
+                <span className="kc-visually-hidden" role="status">
+                  {readout.text}
+                </span>
+                {live && grid && (
+                  <LiveChart
+                    key={`${instance.symbol}:${attempt}`}
+                    ctx={ctx}
+                    connect={connect}
+                    symbol={instance.symbol!}
+                    grid={grid}
+                    replay={ready?.source.replay ?? false}
+                    studies={studies}
+                    compares={compares.feeds}
+                    legend={legendRoot}
+                    legendShift={panes[0]?.left ?? 0}
+                    onLegend={onLegend}
+                    onStatus={onStatus}
+                    onCompareStatus={onCompareStatus}
+                    onPanes={onPanes}
+                    armed={armedDrawing}
+                    onToolDone={toolDone}
                   />
-                </ContextMenu.Popup>
-              </ContextMenu.Positioner>
-            </ContextMenu.Portal>
-          </ContextMenu.Root>
+                )}
+                <LegendFeed store={legendStore} live={live} scripts={scripts}>
+                  {(values) => (
+                    <>
+                      <Legend
+                        ctx={ctx}
+                        instrument={grid}
+                        values={values}
+                        live={live}
+                        left={panes[0]?.left ?? 0}
+                        right={panes[0]?.right ?? 0}
+                        rootRef={setLegendRoot}
+                        folded={panes[0]?.collapsed === true}
+                        compares={compareInfo}
+                        paneIds={paneIds}
+                        marketStatus={marketStatus}
+                      />
+                      {live && (
+                        <PaneLegends
+                          ctx={ctx}
+                          panes={panes}
+                          values={values}
+                          compares={compareInfo}
+                          hideIndicators={hideIndicators}
+                        />
+                      )}
+                      {live && !hideIndicators && (
+                        <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
+                      )}
+                      <ChartHover
+                        ctx={ctx}
+                        plot={plotRoot}
+                        values={values}
+                        live={live}
+                        panes={panes}
+                        compares={compareInfo}
+                        armed={armed !== null}
+                        code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
+                      />
+                    </>
+                  )}
+                </LegendFeed>
+                <FavoritesToolbar ctx={ctx} armed={armed} onArm={arm} />
+                {glyphPick && (
+                  <FontIconPicker
+                    initialTab={GLYPH_TOOLS[glyphPick.tool]}
+                    onClose={() => setGlyphPick(null)}
+                    onPick={(glyph) => arm({ tool: glyphPick.tool, sticky: glyphPick.sticky, glyph })}
+                  />
+                )}
+                {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
+                {live && armed?.tool === 'zoom-in' && panes[0] && (
+                  <ZoomBox panel={instance.id} pane={panes[0]} onDone={toolDone} />
+                )}
+                {resolved.state !== 'ready' ? (
+                  <SymbolState
+                    ctx={ctx}
+                    resolved={resolved}
+                    idleTag={null}
+                    idle={t`选择一个品种开始看图`}
+                    hint={t`也可以直接在图上打字搜索。`}
+                    offline={t`图表不显示任何价格`}
+                    quickConnect
+                  />
+                ) : status?.state === 'error' ? (
+                  <PanelState
+                    tag={t({ message: '出错', context: '状态' })}
+                    title={timeBars ? t`行情没取到` : t`${timeframeLabel(ctx)} 没建出来`}
+                    actions={
+                      <>
+                        <Button onClick={() => setAttempt((value) => value + 1)}>
+                          <Trans>重试</Trans>
+                        </Button>
+                        {!timeBars && (
+                          <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>
+                            <Trans>改回时间柱</Trans>
+                          </Button>
+                        )}
+                      </>
+                    }
+                  >
+                    <p>{status.message}</p>
+                  </PanelState>
+                ) : status?.state === 'empty' ? (
+                  <PanelState title={t`这个周期没有数据`}>
+                    <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
+                  </PanelState>
+                ) : null}
+                {live && <ChartBadges ctx={ctx} status={status} />}
+                {armedName && (
+                  <div className="kc-chart-armed" role="status" ref={setArmedNote}>
+                    {armedName}
+                    {armed?.sticky ? t` · 常驻` : ''} ·{' '}
+                    {armed?.tool === 'zoom-in'
+                      ? t`按住拖一个框放大`
+                      : !armedTool?.kind
+                        ? t`还画不了`
+                        : live
+                          ? placementHint(armedTool.kind)
+                          : t`有图表数据后可绘制`}{' '}
+                    <Trans>· Esc 取消</Trans>
+                  </div>
+                )}
+                {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent
+              aria-label={axisMenu === 'time' ? t`时间轴菜单` : axisMenu ? t`价格轴菜单` : t`图表菜单`}
+            >
+              <MenuEntries
+                entries={
+                  axisMenu === 'time'
+                    ? timeAxisEntries(ctx, chart())
+                    : axisMenu === 'primary'
+                      ? priceAxisEntries(ctx, chart())
+                      : axisMenu === 'secondary'
+                        ? secondaryAxisEntries(ctx)
+                        : (menuTrade.line ??
+                          contextEntries(ctx, {
+                            price: menuPrice,
+                            precision: chartPrecision(instance.id),
+                            loaded: menuLoaded,
+                            rescaled: menuRescaled,
+                            trade: menuTrade.orders,
+                            chart: chart() ?? null,
+                            copy: (text) => copyToClipboard(ctx, text),
+                            addAlert: (price) => addAlert(ctx, price),
+                            ask: () => askAgent(host, ctx.openDialog, menuAsk),
+                            exportData: () => exportChartData(ctx),
+                            drawing: clickedDrawing,
+                          }))
+                }
+              />
+            </ContextMenuContent>
+          </ContextMenu>
           {live && grid && <ReplayBar ctx={ctx} />}
           {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
           {!live && (

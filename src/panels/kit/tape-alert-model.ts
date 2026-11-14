@@ -2,7 +2,7 @@
 // 磁带提醒的纯逻辑（匹配、解析图层参数）。磁带的 Worker 会 import 它，所以这里不许碰翻译（t / textOf / i18n._）：
 // 文字（模式的名字、单位、说法）放在 tape-alerts.ts，见 scripts/worker-translation-purity.test.ts。
 import { PITCHES, type Pitch } from './alert-sound'
-import type { QuantityUnits } from './quantity-format'
+import type { QuantityUnits } from '@katanaview/ui/quant/format'
 import type { Layer } from './types'
 import { inRange, quantityOf, type TapeRow } from './tape-model'
 

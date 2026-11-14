@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { withoutBrief, type AliceContentPart, type AliceMessage } from '../../connections/alice'
+import { withoutBrief, type ChatContentPart, type ChatMessage } from '../../connections/chat-backend'
 
 // 对话的画法前一步：把 OpenAlice 的中性消息（决策记录 0011、#181）排成要画的条目。纯函数。
 // 照 OpenAlice 的做法（2026-10-10 读自其 web-presentation.ts，只照行为）：两句用户的话之间，Agent 的几次发言与工具结果算一轮，
@@ -21,7 +21,7 @@ export type ChatBlock =
 
 /** 一轮的运行时间线要用的原料（#1068）：这一轮的消息（前面带上它前一条，model span 从那一条的时间算起）与几个标记。 */
 export type ChatTrace = {
-  messages: AliceMessage[]
+  messages: ChatMessage[]
   /** 最后一条 assistant 消息还在写。 */
   streaming: boolean
   /** 这一轮还没结束：Agent 在忙，而且这是最后一轮。 */
@@ -38,7 +38,7 @@ export type ChatItem =
 
 const json = (value: unknown): string => JSON.stringify(value, null, 2) ?? ''
 
-const plain = (content: readonly AliceContentPart[] | string): string =>
+const plain = (content: readonly ChatContentPart[] | string): string =>
   typeof content === 'string'
     ? content
     : content
@@ -62,7 +62,7 @@ export function summarizeInput(input: unknown): string | null {
   return first === undefined ? null : cut(String(first))
 }
 
-function blocksOf(content: readonly AliceContentPart[]): ChatBlock[] {
+function blocksOf(content: readonly ChatContentPart[]): ChatBlock[] {
   return content.flatMap((part): ChatBlock[] => {
     if (part.type === 'text') return part.text ? [{ kind: 'text', text: part.text }] : []
     if (part.type === 'thinking') return part.thinking ? [{ kind: 'thinking', text: part.thinking }] : []
@@ -90,8 +90,8 @@ export type ChatItemsOptions = {
 }
 
 export function chatItems(
-  messages: readonly AliceMessage[],
-  streaming: AliceMessage | null,
+  messages: readonly ChatMessage[],
+  streaming: ChatMessage | null,
   { busy = false, agent }: ChatItemsOptions = {},
 ): ChatItem[] {
   const items: ChatItem[] = []
