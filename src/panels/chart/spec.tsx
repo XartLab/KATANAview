@@ -1229,7 +1229,7 @@ const tools: ToolSpec[] = [
       type: 'submenu',
       label: t`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
       icon: <ChartTypeIcon id={String(ctx.settings.chartType)} />,
-      entries: chartTypeEntries(ctx),
+      entries: chartTypeEntries(ctx, { flat: true }),
     }),
   },
   {
@@ -1338,7 +1338,7 @@ const tools: ToolSpec[] = [
         className="kc-tool-text"
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: t`覆盖层`, entries: overlayEntries(ctx) }),
+    menuItems: (ctx) => overlayEntries(ctx),
   },
   {
     id: 'replay',
@@ -1394,26 +1394,22 @@ const tools: ToolSpec[] = [
         </ToolButton>
       </>
     ),
-    menu: (ctx) => ({
-      type: 'submenu',
-      label: t`撤销 / 重做`,
-      entries: [
-        {
-          type: 'item',
-          label: t`撤销`,
-          keys: hotkeyKeys('chart.undo'),
-          disabled: !ctx.history.undo,
-          onSelect: () => ctx.dispatch({ type: 'undo' }),
-        },
-        {
-          type: 'item',
-          label: t`重做`,
-          keys: hotkeyKeys('chart.redo'),
-          disabled: !ctx.history.redo,
-          onSelect: () => ctx.dispatch({ type: 'redo' }),
-        },
-      ],
-    }),
+    menuItems: (ctx) => [
+      {
+        type: 'item',
+        label: t`撤销`,
+        keys: hotkeyKeys('chart.undo'),
+        disabled: !ctx.history.undo,
+        onSelect: () => ctx.dispatch({ type: 'undo' }),
+      },
+      {
+        type: 'item',
+        label: t`重做`,
+        keys: hotkeyKeys('chart.redo'),
+        disabled: !ctx.history.redo,
+        onSelect: () => ctx.dispatch({ type: 'redo' }),
+      },
+    ],
   },
   {
     id: 'mouse',
@@ -1627,7 +1623,7 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: t`设置`,
+      label: t`设置…`,
       keys: hotkeyKeys('chart.settings'),
       onSelect: () => ctx.toggleSettings(),
     }),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AliceContentPart, AliceMessage } from '../../../connections/alice'
+import type { ChatContentPart, ChatMessage } from '../../../connections/chat-backend'
 
 // 运行时间线的数据（#1068，规格 #1067 一）：TraceSpan 是组件的输入，spansFromMessages 把一轮对话的消息序列推成 span。纯函数。
 //
@@ -49,7 +49,7 @@ export type SpansOptions = {
   pi?: boolean
 }
 
-const textOf = (content: readonly AliceContentPart[] | string): string =>
+const textOf = (content: readonly ChatContentPart[] | string): string =>
   typeof content === 'string'
     ? content
     : content
@@ -59,17 +59,17 @@ const textOf = (content: readonly AliceContentPart[] | string): string =>
         .join('\n')
 
 /** 一轮消息里最晚的时间戳；一个都没有是 null。 */
-export function latestStamp(messages: readonly AliceMessage[]): number | null {
+export function latestStamp(messages: readonly ChatMessage[]): number | null {
   let latest: number | null = null
   for (const message of messages)
     if (message.timestamp !== undefined && (latest === null || message.timestamp > latest)) latest = message.timestamp
   return latest
 }
 
-export function spansFromMessages(messages: readonly AliceMessage[], options: SpansOptions = {}): TraceSpan[] {
+export function spansFromMessages(messages: readonly ChatMessage[], options: SpansOptions = {}): TraceSpan[] {
   const { turnEndedAt, streaming = false, pi = false } = options
   const ended = turnEndedAt !== undefined
-  const results = new Map<string, Extract<AliceMessage, { role: 'toolResult' }>>()
+  const results = new Map<string, Extract<ChatMessage, { role: 'toolResult' }>>()
   const called = new Set<string>()
   for (const message of messages) {
     if (message.role === 'toolResult') results.set(message.toolCallId, message)
@@ -89,7 +89,7 @@ export function spansFromMessages(messages: readonly AliceMessage[], options: Sp
       const stamp = message.timestamp ?? null
       const writing = streaming && index === messages.length - 1
       const calls = message.content.filter(
-        (part): part is Extract<AliceContentPart, { type: 'toolCall' }> => part.type === 'toolCall',
+        (part): part is Extract<ChatContentPart, { type: 'toolCall' }> => part.type === 'toolCall',
       )
       const said = message.content
         .flatMap((part) => (part.type === 'text' ? [part.text] : part.type === 'thinking' ? [part.thinking] : []))

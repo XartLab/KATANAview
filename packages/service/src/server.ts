@@ -28,6 +28,7 @@ import { routeConnectionList, type ConnectionListAdmin } from './connection-list
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
+import { routeChat, type ChatService } from './chat/route.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
@@ -62,6 +63,8 @@ export type ServiceOptions = {
   connectionList?: ConnectionListAdmin
   /** 出网代理的设置接口（#1609），挂在 /network/proxy；不给就没有这一族路由。 */
   network?: NetworkAdmin
+  /** 自带对话（#1915），挂在 /chat；不给就没有这一族路由。 */
+  chat?: ChatService
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
@@ -214,6 +217,7 @@ export function createService(options: ServiceOptions): Service {
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
+    if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')

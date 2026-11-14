@@ -2,6 +2,100 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-14 · 足迹改走 GPU 层（推翻 0012，用户定，#1944）
+
+- #1944 的 spike 量了带字缩放：500 根 × 20 行 Canvas2D JS p50 55ms，2000 根 × 40 行 587～721ms（p95 742～910ms）；GPU（实例化矩形加字形图集，WebGL2 与 WebGPU 一样）JS p50 0.1ms、p95 0.2ms，帧间隔 p95 16.8ms，0/100 帧超 16.7ms。
+- 用户看了结果定「走第 2 条」：足迹的 GPU 层开在主线程里（不等图表搬进 Worker），three.js 只在要画足迹时动态引入、首屏不带，画完 `drawImage` 贴进主层，层序不变；放宽依赖规则 `app-gpu-in-paint-worker-only` 到足迹那两个文件。
+- 新图表决策记录 [0016](../packages/chart/docs/architecture/adr/0016-footprint-on-gpu-layer-main-thread.md) 取代 0012，修订 0006 的「GPU 只在 Worker 里」（只对足迹）。没有 WebGL2、上下文丢了、对数轴时回 Canvas2D 与位图缓存（运行时回退，不是兼容层）。
+- 代价：主线程上贴图要等 GPU 完成（spike 里 2000 × 40 · dpr 1.75 约 8.6ms）；行高跨档时整窗重建，2000 × 40 在产品路径上实测一帧 150～250ms（真 GPU，#1944 评审评论；spike 里的构建是 120～130ms），会掉几帧，还没分帧。
+
+## 2026-11-14 · 分析视图的大散点用 ChartGPU（用户定，#1900）
+
+- 用户先问 ChartGPU「用不上吗」，又说「我觉得用得上」，看过基准与消融后定「采用」。
+- 实测（RTX 4070 Ti，Chrome 157，一步平移缩放中位数）：1e4 点 ChartGPU 3.5 ms 对 Vega 73.5 ms，1e5 点 6.8 ms 对 1077 ms，1e6 点 41.8 ms 对 11413 ms。消融：给 Vega 抽稀后 1e5 点仍要 77～332 ms，补不平；软件 GPU 后端 1e5 点 497 ms，仍快过真 GPU 上的 Vega。完整表在 #1900。
+- 只有单层散点在 WebGPU 可用时走 ChartGPU；没有 WebGPU、拿不到适配器、建图失败都回落 Vega。K 线主图不动（0006）。
+- 跟着做：散点放开 `MAX_TABLE_ROWS`（另开票）；自选的强弱象限点少，继续用 Vega。
+
+## 2026-11-14 · KATANA 自带对话与 Agent，OpenAlice 降为可选后端（用户定，#1915）
+
+- 用户：「模型和 Agent 不在前端跑，它们跑在 OpenAlice 里——只是我们兼容 OpenAlice，我们前端该做的还是做。」推翻决策记录 0038 里「不做 Agent 运行时、不起 Agent CLI、只有一层薄连接」那一条；0038 其余（OpenAlice 原样用、不改不 fork，审批只有 KATANA 一套）不变。
+- 对话面板的后端可插拔：OpenAlice 与「自带」各一份，用户在「连接 → Agent」里选；不装 OpenAlice 也能对话。
+- 自带后端用 TanStack AI（MIT），跑在本机服务，API key 只在服务里，页面经 SSE 收流；界面仍是 assistant-ui。工具与 `window.katana` / MCP（#451）同一张表，调用一律过 0018 的 guard，模型输出只是建议、人接受才生效。
+- 设计与拆法写在 #1915。
+
+## 2026-11-14 · 试用 Happo 做组件文档站的视觉回归（用户定，#1905）
+
+- 用户贴了 Happo 的接入说明，说「我们试试看」。这是对 2026-10-28「不比截图基线」的试用例外：那条的理由是 CI 慢、带宽不够、截图进仓库；Happo 在它的云端渲染截图，不进仓库，CI 只上传 DOM 与资源。
+- 范围先限组件文档站：新 spec `e2e/ui-gallery-happo.spec.ts` 每页 × Console / Graphite 两主题各交一张；现有 spec 不动，行为断言照旧。不在 `happo --` 下跑时 happo 自己禁用。
+- 凭据只从环境读，GitHub Actions 用 OIDC 登录，不配 secret；CI 任务由 infra 线程加。
+- 两周后看拦到过真问题没有、多花多少 CI 时间、用量，不值就撤（撤时删 spec、配置与依赖）。
+
+## 2026-11-14 · 类型检查门禁换成 tsrs（用户定，#532）
+
+- 用户问「tsrs 用上了吗」「换好了吗」：之前只在 CI 里当不拦合并的影子检查（#602），版本 0.20.1，没有 Windows 版。0.25.0（`0.25.0-ts7.1.0-beta`）起有 `win32-x64`，升上去换成正式门禁。
+- 实测（2026-11-14，本机 Windows、main c1b1ae11）：`pnpm typecheck` 全量 tsc 12 秒、tsrs 3 秒（`TSRS_FAST=1` 2 秒），都 0 报错；故意埋 6 处类型错误（TS2322、TS2540、TS2339，含 JSX），两边报的文件、行列、错误码逐条一致，都非零退出。
+- `pnpm typecheck` 用 tsrs 默认模式（不开 `--fast`：fast 会改检查器个数与顺序，诊断可能跟官方不同）；官方 tsc 留成 `pnpm typecheck:tsc` 对照。tsrs 还是跟着 TypeScript 7.1 beta 的预发布，报得可疑时用 tsc 复核，并给上游报 issue。
+
+## 2026-11-14 · 不嵌 TradingView 小组件，做自己的（用户定，#1884）
+
+- 用户：「我们不嵌入，我们做自己的」。外部小组件里那些东西（迷你图、价格标签、报价、区间、评级、热图、行情表等），都用我们自己的数据源和组件库原生做，不嵌 TradingView。TradingView 小组件只当功能参照：学它给用户看什么、怎么交互；不嵌、不抄其代码与样式；出处与读取日期写进注释。
+- 「外部小组件」面板（#727，决策记录 0040）先留作参考；每做完一种原生实现，就从它的 13 种里删掉对应的那种；全部替换完后删掉整个面板，撤销 0040。
+- 第一批：组件库 1 到 7 件（迷你图、行内价格标签、报价卡与一排、区间条、评级仪表、矩形树图、分组页签行情表），在 `@katanaview/ui`（文档站「报价与行情」一组）。分析组件里已有的迷你图、进度条、热图视图把核心画法提进包里，调用方零改动。
+- 这一批不碰「外部小组件」面板，也不接面板；每种的删除与接面板留给后续的票。
+
+## 2026-11-14 · 组件库 `@katanaview/ui` 从 AGPL-3.0-only 改成 MIT（用户定，#1876）
+
+- 用户：「跟 rareui 一样 MIT 吧」，接着问「那么晚继续写 AGPL？」。后一句的意思是现在就改，不等在途的 PR 合完；所以 #1876 从 main 起，在途的 #1864、#1873、#1874 合了它之后跑一次 `node scripts/check-license.mjs --fix` 换掉新文件的 AGPL 头。
+- 说明：rare-ui 实际是 MIT 加 Commons Clause 加署名（Commons Clause 禁止售卖，不算 OSI 开源许可证）；用户说的是 MIT，这里按**纯 MIT**，要加 Commons Clause 用户再说。
+- 范围：只有 `packages/ui` 是 MIT；应用（KatanaConsole）与别的包（chart、market、ledger、execution、alerts、service、desktop）仍是 AGPL-3.0-only。改的是 `package.json` 的 `license`、`LICENSE`（MIT 全文，版权行 `Copyright (c) 2026 Curry`，署名待用户确认）、`NOTICE`、包里 77 个源文件的 SPDX 头；`primitives/` 里 shadcn 衍生的 17 个文件保留原 MIT 与出处。
+- 能改的依据（主会话 2026-11-14 查，实现时又核）：`packages/ui` 与它的前身 `src/ui/` 的提交作者只有 2233admin 与 Claude，版权在用户手里；包里没有 GPL / AGPL 第三方代码，rare-ui 与 kobra 只参照、没搬代码；包不依赖应用与别的 `@katanaview/*` 包（`ui-standalone`，现在也是许可证的边界）。
+- 守着的办法：`scripts/check-license.mjs` 按包认许可证，包里写 AGPL 头、包外写 MIT 头都红，`--fix` 能把写错的头改过来；`docs/contributing/packages.md` 写了两种许可证各管哪。
+
+## 2026-11-14 · 先做中文，双语不急：英文缺译移出门禁（用户定）
+
+- 用户：「不着急做双语，优先先中文做」。新文案不用再在 `en.po` 里填英文；`pnpm lint:i18n` 去掉 `lingui check missing`，只留目录与源码同步（`lingui check sync`）和多份目录不打架（`scripts/check-i18n-catalogs.mjs`）。英文界面里没译的显示中文源文（Lingui 缺译回退到源语言）。
+- 以后要补英文：`pnpm i18n:missing` 列出缺哪些。决策记录 0034 的国际化框架（宏、按面板拆目录、`katana-i18n/no-cjk-literal`）不变，文案照旧写进宏，补英文时不用再搬代码。
+
+## 2026-11-14 · 组件库的改动不要独立审，照 kobra.systems 整理组件库（用户定）
+
+- 用户：「先把组件库整理出来，不需要另一个审核了，太啰嗦了」。组件库（`packages/ui`、应用里的适配件 `src/ui/`、展示页）的改动不再等另一个 Claude 独立审：主会话或 worker 改完，门禁过了就合。门禁照旧（`pnpm test:quick`、`pnpm typecheck`、相关浏览器测试；组件库单测、展示页浏览器测试）。取代 2026-10-28「看得见的功能合前要独立审」在组件库上的适用；组件库以外看得见的功能照旧。
+- 参照 [kobra.systems](https://kobra.systems/components/input-otp)（2026-11-14 读）：shadcn 注册表式的组件库，100 多个组件，每个组件一页（预览、代码、属性表、组成），动效逐件调。它是商业产品（免费档 11 个组件、仅限个人使用；商用要买 Pro），照仓库规矩只读、量、记出处，不抄代码；组件清单、文档页结构与动效手感照它，实现用我们的 token 与 Radix 重写。
+
+## 2026-11-13 · 自建组件框架 `@katanaview/ui`：Radix 做底座、shadcn 代码做起步、独立成包（用户定，#1838）
+
+- 用户：不再零散地照 OpenMarket 一个个手写基础件，也不引整套现成组件库；自建一套框架，行为用 Radix，起步代码用 shadcn，样子全部是我们的 token。#1777 的试做并进来，一起合。
+- 独立成包 `packages/ui`（`@katanaview/ui`，私有，AGPL-3.0-only）：不依赖应用代码，应用只从出口 `@katanaview/ui`、`@katanaview/ui/ui.css`、`@katanaview/ui/motion` 引。分层 tokens → theme → lib → primitives → patterns，只往下依赖，写进 `.dependency-cruiser.cjs`。
+- token 输出（`tokens.css`）与三条弹簧（snappy、gentle、settle）搬进包里，应用从包里引；样式是 Tailwind v4（`@theme inline` 接 token，不带 preflight，工具类不进 `@layer`，最后引入）。
+- 第一批九个基础件：button、checkbox、switch、tooltip、popover、dialog、dropdown-menu、tabs、accordion。shadcn 起步代码文件头保留 MIT 与出处，登记在 `scripts/check-license.mjs` 的 `VENDORED` 与 `THIRD_PARTY_NOTICES.md`。二级菜单的规矩（箭头、右侧、sideOffset 2、alignOffset -7）内置在 dropdown-menu（#1832）。
+- 只迁 Toggle 与 Checkbox 两个调用方；其余应用里的旧基础件以后一件一件换，不写兼容层。#1774 的任务清单样板没有搬（没有调用方）。
+- 细节与取舍见 [决策记录 0049](architecture/adr/0049-self-built-ui-framework.md)。
+
+## 2026-11-13 · 面板菜单统一，内容区右键只放对象操作，顶栏只留 K/ 标志（用户定，#1839）
+
+- 用户看了 #1837 后：面板的 ⋮ / 右键菜单内容不对；顶栏「菜单」两个字太占地方；标志没有悬停 / 按下的手感。
+- 面板头的 ⋮ 与标题右键（含工具条空白处）是同一个菜单，项只在 `panels/panel-menu.tsx` 定义一处，五组：设置… · 模板 › · 自定义工具条… ／ 联动组 › ／ 重命名… · 替换面板 › · 克隆面板 · 移到左边 · 移到右边 ／ 在新窗口 / 新标签页中打开 ／ 关闭 · 关闭其他 · 关闭所有。最多两层（#1832）；替换面板的目录是平铺的搜索列表。旧的两项 ⋮ 与 PaneFrame 里单独的窗口菜单删掉，不留兼容层。
+- 内容区右键只放指着的对象的操作（行、价位、成交、画线），末尾一组只留「设置…」。面板级的项（克隆面板、换品种…、重置）和工具条上已有的（冻结、清空、回到中间、清空主动买卖）从内容区右键里删掉；图表右键 #1832 已定，不动。`PanelContext.clone` 随之删掉。
+- 顶栏只留 K/ 标志（28×28，tooltip「菜单」，存档需恢复的小点照留）。悬停时斜杠「/」亮到 signal-orange（颜色过渡 120ms，K 不动），按下整体弹簧缩到 0.92 再回（snappy），菜单开着时斜杠保持亮；不跟 prefers-reduced-motion。
+- #1839 规格里的「替换面板…」「移动 ›」与 #1832 冲突（开二级菜单的项不带「…」；1～2 项的二级菜单拆平），以 #1832 为准：叫「替换面板」带箭头，移到左边 / 右边拆成同组里的两项。
+
+## 2026-11-13 · 拖面板标题重排工作区布局，上下左右拆格、中间并成标签（用户定，#1840）
+
+- 用户：「工作区帮你拖动」，选「拖面板标题重排布局」。
+- 按住面板标题（或格子底部的面板标签）拖过 4px 开始（与设置栏同档），Esc 取消。拖动中半透明的标题（`bg-400` + `lift` 阴影）跟着指针；指针下的格子分五区：离边 ≤25% 的上 / 下 / 左 / 右是「拆开放进去」，中间是「并成标签」。
+- 落点预览块用 `signal-orange` 20% 底 + 2px 描边，画的是松手后面板真会占的位置与大小（拖走的面板原来的格子收掉以后，目标格子常常跟着变大，所以不是简单的「目标格子的一半」）；在区之间用 `settle` 弹簧滑。切开后某一半小于分隔线拖动用的最小宽 240 / 高 160 的区不亮。
+- 松手：边区把目标格子一分为二各 50%；中间并进目标格子标签的末尾并选中；原格子空了从树里删掉，兄弟补位；拖回原地不动。格子用 `gentle` 弹簧从旧位置滑到新位置（FLIP）。
+- 一切走工作区动作 `movePanel { widgetId, targetPaneId, zone }`，Agent 经 `window.katana.movePanel` 调同一个（权限属「改面板与工作区」，可试穿）。键盘仍用右键菜单的「移到左边 / 右边」。
+- 取代原来的停靠（6px 起拖、半格预览、无 Esc、无最小尺寸检查）。工作区布局的改动目前不进撤销历史（撤销只管面板内的设置、图层、画图），沿用现状。
+
+## 2026-11-13 · 设置栏改竖排页签 + 底栏 + 撤销本次修改，主菜单设置并成一项（用户定，#1832）
+
+- 用户：「二级菜单跟设置太反人类」，要跟 TradingView 的 UX 对齐；方案同日「照这版做」。
+- 推翻 2026-10-17「设置栏：弹窗改成停靠在面板右边的栏（#352 P0-3）」里的横排页签（放不下的收进 ⌄）：改成栏左边一列竖排页签，宽 80（页签名最长 4 个汉字 × 13px = 52，加左右各 12 = 76，取 80），当前页 bg-000 加左 2px signal-orange，悬停 bg-400，↑↓ 换页；⌄ 溢出菜单与 fitTabs 删掉。停靠、实时生效、对象下拉在标题下都不变。
+- 栏宽默认 360、最小 320、最大 480（最小 = 80 页签栏 + 原来内容区最小宽 240；默认 = 原默认 280 + 80）。并排所需的图表区域最小宽 DOCK_MIN_MAIN 仍是 360，所以默认宽度 360 下，面板内容区不足 720 就变成浮在图上的抽屉（原来默认 280，是 640）。
+- 底栏固定：左「模板 ▾」「恢复默认」（当前页），右「撤销本次修改」「完成」。「撤销本次修改」= TradingView 设置窗的「取消」：打开设置栏时记下这个面板的设置（store 的 settingsDock.snapshot），面板动作 settingsRevert 把它整份换回，栏保持开着，没有改动时置灰；Esc 照旧关栏且不撤销。
+- 应用设置窗（AppSettingsDialog）左栏换同一套页签皮肤，底栏右边一个「完成」。主菜单「设置 ›」的九页子菜单并成一项「设置…」，打开设置窗并停在会话内上次看的那一页（第一次「通用」）。
+- 来由与菜单侧的决定（两层规矩、面板目录平铺等）见 #1832。
+
 ## 2026-11-09 · 采纳状态机审查的 T15 到 T18，跨市场监控不加 J13（用户定）
 
 - 用户：「采纳 T15 到 T18，J13 先不加」。
@@ -1711,3 +1805,35 @@
   - Tauri 官方的 WebDriver 测试只覆盖 Windows 与 Linux，现有的 Electron 冒烟测试要重写。
   - 服务里的 Rust 候选先量后选：订单流聚合（编成 WASM，前端 Worker 与服务共用）、订单簿重建、仓库的重计算；交易所适配不先做。
 - 不变：0008 的不变量「界面只有网页这一套，桌面端是外壳，不是另一个客户端」。
+
+## 2026-11-13 · 菜单最多两层，目录平铺成搜索列表，图表右键收拢（#1832 第一、二部分）
+
+- 用户定：菜单最多两层；二级菜单的箭头、位置、悬停延迟全应用一个样；面板目录不再「分组 › 面板」两层，改成带搜索的平铺列表；图表右键只留 TradingView 右键里有的几组。「学习」并进「帮助」。
+- 做法：`src/ui/SubmenuArrow.tsx` 与 `src/ui/submenu.ts` 是唯一的箭头与位置 / 悬停常量，`scripts/menu-structure.test.ts` 扫源码保证 `SubmenuRoot` 不嵌套、没有手写的 `›`；`CatalogItems` 用 Base UI 的 `Menu.FilterProvider` / `Menu.Input` 做搜索；工具条的 `menuItems` 允许一个工具出多项（撤销 / 重做、覆盖层）。
+- 实现者定的（用户未逐条确认）：「问 Agent」、「删除 N 个指标」留在右键里原来的组位置；搜索框占位「搜索面板」、无匹配「没有匹配的面板」凭记忆照 TradingView 的指标搜索（待核对）；「导出图表数据」没有别的入口，所以留在右键；「存成回放模板…」移到回放栏的「回放模板」后，不再能把右键的那根柱直接当起点（要回放栏里选起点）；只改了这次动到的菜单项的「…」，其他 ⋮ 菜单没有全仓扫。
+
+
+## 2026-11-13 · 按钮、输入、下拉、分段、滑块、多选、提示换成 @katanaview/ui（#1794 #1795 #1796）
+
+- 主会话定：底座 Radix（`radix-ui`），样子不变（按钮、图标按钮、输入、下拉、分段、多选、提示照改前的皮肤），滑块照组件卡 Controls；`src/ui/<件>.tsx` 留作适配层，`.k-btn` `.k-in` `.k-sel` `.k-seg` `.k-sl` `.k-tip` 只留作钩子类，皮肤规则从 `ui.css` 整块删掉。
+- 实现者定的（用户未逐条确认）：约 22 个文件直接拿皮肤类名当样式用（原生 `<button class="k-btn">`、`<input class="k-in">`、`vega` 的提示等），无法「调用方不动」，改用适配层导出的 `buttonClass` `iconButtonClass` `inputClass` `selectClass` 和包里的 `tooltipContentClass`；分段用 Radix ToggleGroup 的 `type="multiple"`（保住 `aria-pressed`），单选语义由 `onValueChange` 保证；多选弹层照改前的样子（行前一列 ✓），语义保持 combobox / listbox（multiselectable）/ option（aria-selected），因为现有浏览器测试按这些角色找，所以没有改成勾选方块；危险按钮的色跟主题的 `--signal-red`（Graphite 是 `#ff4d70`），改前写死 `rgba(255,90,90,…)`；提示的焦点出现只认键盘（Radix 默认任何聚焦都开，菜单关闭后还焦点会冒出来）。
+- 独立审后补的（同日）：图标按钮按下不缩放、不换底色（改前没有按下态）；下拉的「重选同一项」补报只在列表打开时的值等于被点项时才发，避免鼠标选中新项时报两次；多选弹层恢复最大高与滚动，并支持打字跳项；输入的 `sm` 只改字号（用任意属性 `[font-size:…]`，用 `text-[…]` 会让 `cn` 把 `k-text-body` 整体丢掉）。
+
+## 2026-11-13 · 菜单、右键菜单、弹层、对话框换成 @katanaview/ui，删掉 @base-ui/react（#1797）
+
+- 主会话定：底座 Radix；`DropdownMenu`、`ContextMenu`、`Popover`、`Dialog` 都从 `@katanaview/ui` 引；二级菜单的规矩（#1832：最多两层、开在右边 2px、alignOffset -7、悬停 100ms 开）和箭头内建在包里，`src/ui/submenu.ts` 与 `SubmenuArrow.tsx` 删除；样子不变（行 30 高、`.k-pop*` 的数、对话框 560 宽），入场动画保留。
+- 实现者定的（用户未逐条确认）：
+  - Toast 没在实现决定里：`@base-ui/react` 的 Toast 没有 Radix 的对应件（Radix Toast 的叠放与暂停规则不同），`AlertToasts` 自己管条目表（新的在上、入场带 `data-starting-style`、收起带 `data-ending-style`、过渡放完才摘），时长、条数、暂停仍走原来的 `toast-queue.ts`。
+  - Tabs 的 `bare` 变体：`MyStuff`、`FontIconPicker` 的页签有自己的皮肤，包里的 Tabs 加 `bare`（不带包的皮肤，只留 Radix 的行为与 `data-state`）。
+  - Radix 没有悬停打开：包里补 `useHoverOpen`（数据：开 100ms、收 0，沿用各处原来的值），悬停打开的菜单收起时把焦点还给打开前的元素（Radix 的下拉菜单没有 `onOpenAutoFocus`）。
+  - 二级菜单里按 Esc 只关这一级（#1832 的规矩）：Radix 的 SubContent 在 Esc 上关整串菜单，没有选项改；包里把 Esc 改成发一个 ArrowLeft，走 Radix 自己的「← 关闭并回到父项」路径。
+  - Radix 按菜单种类分上下文（`DropdownMenu.Item` 放进 `ContextMenu.Content` 会报错），共用的数据驱动渲染（`MenuEntries`、面板目录）用 `useMenuParts()` 按当前菜单种类取对应的零件。
+  - 改了的行为（用户会碰到）：行尾的固定钮也在方向键顺序里（第一项 → 它的固定钮 → 下一项）；二级菜单靠 Radix 的安全三角（300ms）不误收，从一项斜着移向二级时那 300ms 里旁边的项不收二级（Base UI 是离开即收）；空格子「选择一个面板」菜单不再是「只平移、不翻转」的定位（Radix 没有这个选项），改成它默认的翻转加平移；勾选列对读屏隐藏（状态由 aria-checked 报）；没有触发器的模态对话框关闭后，焦点回到打开前拿着焦点的元素（包里补，Radix 只还给 DialogTrigger）。
+
+## 2026-11-14 · 设计系统独立成 XartLab/KatanaUI，KATANAview 改为依赖它（用户定）
+
+- 用户定（19:57）：「我们单独开个仓库……不应该在 katana view 仓库，得解耦」；19:58 确认整套方案，20:41：「你直接操作就行」。
+- 源头仓库是 XartLab/KatanaUI，不再是 `packages/ui` 的只读镜像，#1866 的镜像同步作废。结构照 salt-ds，仓库根是 pnpm workspace：`@katana-ui/tokens` 放三层 token 与密度三档，`@katana-ui/react` 放组件、主题和文档站。包名不带 katanaview，以后能复用到别的量化项目。
+- 仓库还是私有的，暂时不发 npm：KATANAview 按 git 地址加 `path:` 依赖，版本钉在提交号或标签上，tokens 是 react 包的 peer 依赖，消费方两个包都直接装。仓库公开后再改发 npm。
+- 已完成：KatanaUI#3（改成源头仓库）、KatanaUI#4（拆出 tokens 包，搬入 #1947 的三层 token），都合进了 KatanaUI 的 main（3519035）。
+- 剩下的：KATANAview 切换依赖、删掉 `packages/ui`（第 3 步）；文档站的浏览器测试搬到 KatanaUI（第 4 步）；CI 拿私有仓库的凭据、KatanaUI 接自建 runner（#1964）。

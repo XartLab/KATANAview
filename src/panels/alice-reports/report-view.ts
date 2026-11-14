@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AliceReport, AliceSession } from '../../connections/alice'
+import type { AliceReport } from '../../connections/alice'
+import type { ChatSession } from '../../connections/chat-backend'
 
 // 报告格子（#662）里不碰 React 的两件事：列表上写的标题、「回复」回到哪个会话。
 
@@ -16,5 +17,5 @@ export function reportTitle(body: string): string {
  * 「回复」接着的会话：报告带交互会话的 id 时，就是它所在工作区里的那个会话（OpenAlice 的 InboxPage 也按工作区的会话列表找这个 id）。
  * 只有无人值守运行（runId）或手动推送的报告没有可回的会话，是 null，不出「回复」。
  */
-export const replySession = (report: AliceReport): AliceSession | null =>
+export const replySession = (report: AliceReport): ChatSession | null =>
   report.origin?.sessionId ? { wsId: report.workspaceId, sessionId: report.origin.sessionId } : null

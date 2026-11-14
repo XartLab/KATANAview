@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ConsoleController } from '../workspace/store'
+import type { AgentKind } from '../connections/agent-permissions'
+import { setBuiltinToolHost } from '../connections/builtin-chat'
+import { builtinToolHost } from './builtin-tools'
 import { createGate, type ConnectedAgent } from './gate'
 
 // Agent 接口（window.katana，决策记录 0018）：页面上只有两样东西：`version` 和 `connect({ kind, name, session? })`。
@@ -13,8 +16,7 @@ export function createAgentApi(controller: ConsoleController) {
   return {
     version: 2 as const,
     /** 登记并连上：kind 是 openalice / script / other，name 是 Agent 的名字（OpenAlice 写它的工作区 id）。 */
-    connect: (identity: { kind: 'openalice' | 'script' | 'other'; name: string; session?: string }): ConnectedAgent =>
-      gate.connect(identity),
+    connect: (identity: { kind: AgentKind; name: string; session?: string }): ConnectedAgent => gate.connect(identity),
   }
 }
 
@@ -28,5 +30,8 @@ declare global {
 }
 
 export function installAgentBridge(controller: ConsoleController) {
-  window.katana = createAgentApi(controller)
+  const api = createAgentApi(controller)
+  window.katana = api
+  // 自带助手（#1915）的工具：同一个句柄、同一个 guard，没有另一条路。
+  setBuiltinToolHost(builtinToolHost(api))
 }

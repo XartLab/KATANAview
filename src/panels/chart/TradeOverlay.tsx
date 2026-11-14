@@ -15,7 +15,7 @@ import { closeLine, dropProtection, moveLine, type TradeScope } from './trade-ac
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
-import { isPnlUnit } from './position-pnl'
+import { hasPnl, isPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
@@ -174,7 +174,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const held = heldRow ?? liveRow
       if (event.phase === 'move' && held && entry) {
         const shown = pnlAt(bracketUnit, held, instrumentSpec, String(event.price))
-        if (shown.text !== '—') {
+        if (hasPnl(shown)) {
           const { up, down } = palette(chart).look
           entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
         }

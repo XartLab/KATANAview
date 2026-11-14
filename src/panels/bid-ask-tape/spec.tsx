@@ -10,7 +10,7 @@ import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { BidAskBody } from './BidAskBody'
 
 // Bid/Ask Tape：目录里的「Bid/Ask Tape」（ATAS，KB 2025-06-24 版，2026-10-08 读自 help.atas.net；8.0.15 的 Reset / Ctrl+R
-// 读自 feedback.atas.net）。七列照 ATAS；冻结、清空、导出 CSV、复制面板照 ATAS 的工具条与右键菜单。
+// 读自 feedback.atas.net）。七列照 ATAS；冻结、清空照 ATAS 的工具条，导出 CSV、设置照 ATAS 的右键菜单。
 // 设置：ATAS 只有背景、买、卖、价差内的颜色与字号；我们用表格面板共用的那一套，加买、卖、价差内、价差外四个颜色（#35）。
 
 const fields: FieldSpec[] = [
@@ -102,7 +102,7 @@ const tools: ToolSpec[] = [
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 

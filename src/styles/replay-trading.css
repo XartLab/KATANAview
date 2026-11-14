@@ -616,7 +616,7 @@
   cursor: pointer;
 }
 .kc-trade-plus:hover,
-.kc-trade-plus[data-popup-open] {
+.kc-trade-plus[aria-expanded='true'] {
   border-color: rgba(255, 255, 255, 0.3);
 }
 

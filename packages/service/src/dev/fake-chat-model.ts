@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 自带对话的夹具模型（#1915）：按脚本出 TanStack AI 的流事件，不连网络、不要 key。只给开发 / 测试入口与单测用（依赖规则 no-sim-in-product：产品入口不引它）。
+// 脚本按用户最后一句话：
+//   含 "tool:<名字>"  第一轮调这个工具（参数 {}），拿到工具结果后回一句话把结果原样带出来（"tool result: <结果>"）
+//   其余              回 "Fixture reply to: <原话>"，分成三段一段段出（流式）；页面附在话后面的说明（<!-- katana:brief --> 起）不回显
+// 段与段之间隔 STEP_MS：e2e 要看得到「写到一半」。
+
+import type { AnyTextAdapter, StreamChunk } from '@tanstack/ai'
+import type { ChatModel } from '../chat/engine.ts'
+
+/** 页面附在话后面的说明从这个记号起（connections/chat-backend.ts 的 BRIEF_MARKER）；夹具不回显它。 */
+const BRIEF_MARKER = '\n\n<!-- katana:brief -->'
+
+export const FIXTURE_STEP_MS = 60
+
+type Message = { role: string; content: unknown; toolCallId?: string }
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const stringOf = (content: unknown) => (typeof content === 'string' ? content : JSON.stringify(content))
+
+export function fakeChatAdapter(options: { stepMs?: number } = {}): AnyTextAdapter {
+  const step = options.stepMs ?? FIXTURE_STEP_MS
+  let runs = 0
+  const adapter = {
+    kind: 'text' as const,
+    name: 'fixture',
+    model: 'fixture-1',
+    '~types': {},
+    async *chatStream(call: { messages: readonly Message[]; threadId?: string }): AsyncGenerator<StreamChunk> {
+      runs += 1
+      const base = { model: 'fixture-1', timestamp: Date.now() }
+      const runId = `run-${runs}`
+      const threadId = call.threadId ?? 't'
+      yield { type: 'RUN_STARTED', runId, threadId, ...base } as StreamChunk
+      const last = call.messages.at(-1)
+      const user = [...call.messages].reverse().find((message) => message.role === 'user')
+      const asked = /tool:([A-Za-z0-9_-]+)/.exec(stringOf(user?.content ?? ''))
+      const messageId = `m-${runs}`
+      if (asked && last?.role === 'user') {
+        const toolCallId = `call-${runs}`
+        yield {
+          type: 'TOOL_CALL_START',
+          toolCallId,
+          toolCallName: asked[1],
+          parentMessageId: messageId,
+          ...base,
+        } as StreamChunk
+        yield { type: 'TOOL_CALL_ARGS', toolCallId, delta: '{}', ...base } as StreamChunk
+        yield {
+          type: 'TOOL_CALL_END',
+          toolCallId,
+          toolCallName: asked[1],
+          args: '{}',
+          input: {},
+          ...base,
+        } as StreamChunk
+        yield { type: 'RUN_FINISHED', runId, threadId, finishReason: 'tool_calls', ...base } as StreamChunk
+        return
+      }
+      const text =
+        last?.role === 'tool'
+          ? `tool result: ${stringOf(last.content)}`
+          : `Fixture reply to: ${stringOf(last?.content ?? '').split(BRIEF_MARKER)[0]}`
+      yield { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant', ...base } as StreamChunk
+      const size = Math.ceil(text.length / 3)
+      for (let at = 0; at < text.length; at += size) {
+        if (at > 0) await sleep(step)
+        yield { type: 'TEXT_MESSAGE_CONTENT', messageId, delta: text.slice(at, at + size), ...base } as StreamChunk
+      }
+      yield { type: 'TEXT_MESSAGE_END', messageId, ...base } as StreamChunk
+      yield { type: 'RUN_FINISHED', runId, threadId, finishReason: 'stop', ...base } as StreamChunk
+    },
+    structuredOutput: () => Promise.reject(new Error('fixture: no structured output')),
+  }
+  return adapter as unknown as AnyTextAdapter
+}
+
+export const fakeChatModel = (options: { stepMs?: number } = {}): ChatModel => ({
+  provider: 'fixture',
+  model: 'fixture-1',
+  adapter: fakeChatAdapter(options),
+})

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { menuContainerClass, menuRowClass, menuSeparatorClass } from '@katanaview/ui'
 import { msg } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
@@ -92,19 +93,19 @@ export function InspectContextMenu({
   const origin = menu.host?.getBoundingClientRect()
   const placed = createPortal(
     <div
-      className="kc-menu-positioner kc-inspect-menu"
+      className="kc-inspect-menu"
       style={
         origin
           ? { position: 'absolute', left: menu.x - origin.left, top: menu.y - origin.top }
           : { position: 'fixed', left: menu.x, top: menu.y }
       }
     >
-      <div className="k-pop" role="menu" aria-label={label}>
+      <div className={menuContainerClass} role="menu" aria-label={label}>
         <button
           ref={item}
           type="button"
           role="menuitem"
-          className="k-pop-item"
+          className={menuRowClass}
           onClick={() => {
             onEdit(menu.id)
             setMenu(null)
@@ -112,8 +113,8 @@ export function InspectContextMenu({
         >
           {label}
         </button>
-        <div className="k-pop-sep" role="separator" />
-        <div className="k-pop-item" role="presentation" aria-disabled="true">
+        <div className={menuSeparatorClass} role="separator" />
+        <div className={menuRowClass} role="presentation" aria-disabled="true">
           <code>{menu.id}</code>
         </div>
       </div>

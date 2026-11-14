@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Net buy/sell pressure bar.** Market depth now shows a thin bar above the ladder that splits the visible bid size against the visible ask size, with the buy and sell percentages beside it, so you can see at a glance which side of the book is heavier."
+time: 2026-11-14T10:00:04Z

@@ -15,7 +15,15 @@ import {
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
-import { buildBook, startsExpanded, visibleRows, type BookRow, type BookView } from './position-book'
+import {
+  buildBook,
+  openPnlPercent,
+  sortValue,
+  startsExpanded,
+  visibleRows,
+  type BookRow,
+  type BookView,
+} from './position-book'
 import {
   inflightText,
   moneyText,
@@ -261,7 +269,7 @@ describe('在途', () => {
     expect([first.qty, first.inflight, first.flightOrders]).toEqual(['3', '2', 1])
     expect([second.qty, second.inflight]).toEqual(['1', '-1'])
     expect([inflightText(first), inflightText(second)]).toEqual(['+2', '−1'])
-    expect(sizeText(first)).toBe('3')
+    expect(sizeText(first)).toBe('多 3')
   })
 
   it('只有在途、还没有仓位的品种也有一行：仓位 0，价格与盈亏是空的', () => {
@@ -287,11 +295,87 @@ describe('在途', () => {
   })
 })
 
+describe('止盈止损（读持仓上还在场上的出场单，#1732）', () => {
+  const exit = (
+    accountId: string,
+    side: 'buy' | 'sell',
+    leg: '止盈' | '止损',
+    price: string,
+    extra: Partial<Order> = {},
+  ) =>
+    order(accountId, BTC, side, '3', {
+      comment: `保护单：${leg}`,
+      ...(leg === '止盈' ? { type: 'limit', price } : { type: 'stop', price: null, stopPrice: price }),
+      ...extra,
+    })
+  const rows = (liveOrders: Order[], qty = '3') =>
+    flat(base({ positions: [position('a1', BTC, qty, '100')], liveOrders, prices: new Map([[BTC, '100']]) }), 'symbol')
+
+  it('多头读卖出方向的止盈（限价）与止损（触发价）；没有出场单是 null', () => {
+    const [, leaf] = rows([exit('a1', 'sell', '止盈', '105'), exit('a1', 'sell', '止损', '95')])
+    expect([leaf.takeProfit, leaf.stopLoss]).toEqual(['105', '95'])
+    const [, bare] = rows([])
+    expect([bare.takeProfit, bare.stopLoss]).toEqual([null, null])
+  })
+
+  it('撤掉的、别的账户的、方向不对的出场单不算；空头读买入方向', () => {
+    const [, leaf] = rows([
+      exit('a1', 'sell', '止盈', '105', { state: 'canceled' }),
+      exit('a2', 'sell', '止损', '95'),
+      exit('a1', 'buy', '止损', '94'),
+    ])
+    expect([leaf.takeProfit, leaf.stopLoss]).toEqual([null, null])
+    const [, short] = rows([exit('a1', 'buy', '止盈', '95'), exit('a1', 'buy', '止损', '105')], '-3')
+    expect([short.takeProfit, short.stopLoss]).toEqual(['95', '105'])
+  })
+
+  it('保护单优先于括号单；普通的限价卖单不是止盈；分组行不合计、两列是 null；在途不含出场单', () => {
+    const bracket = exit('a1', 'sell', '止盈', '110', { comment: '括号单：止盈' })
+    const protection = exit('a1', 'sell', '止盈', '105')
+    const plain = order('a1', BTC, 'sell', '1', { price: '120' })
+    const [head, leaf] = rows([bracket, protection, plain])
+    expect(leaf.takeProfit).toBe('105')
+    expect([head.takeProfit, head.stopLoss]).toEqual([null, null])
+    expect(leaf.inflight).toBe('-1')
+  })
+})
+
+describe('浮盈 %（价差 ÷ 开仓均价，#1732 F4）', () => {
+  const pct = (rows: readonly BookRow[]) => rows.map((row) => openPnlPercent(row)?.toFixed(2) ?? null)
+  const at = (positions: ReturnType<typeof position>[], last: string, extra: Partial<BookInput> = {}) =>
+    flat(base({ positions, prices: new Map([[BTC, last]]), ...extra }), 'symbol')
+
+  it('多头价涨为正，空头价涨为负；分组行同向时用加权均价', () => {
+    // (150−100)/100 = 50%，(150−200)/200 = −25%；两条腿都是多头：加权均价 125，(150−125)/125 = 20%
+    expect(pct(at([position('a1', BTC, '3', '100'), position('a2', BTC, '1', '200')], '150'))).toEqual([
+      '20.00',
+      '50.00',
+      '-25.00',
+    ])
+    expect(pct(at([position('a1', BTC, '-2', '100')], '110'))).toEqual(['-10.00', '-10.00'])
+  })
+
+  it('多空腿混在一起的分组行、没有行情、只有在途的行都是 null', () => {
+    expect(pct(at([position('a1', BTC, '3', '100'), position('a2', BTC, '-1', '100')], '110'))).toEqual([
+      null,
+      '10.00',
+      '-10.00',
+    ])
+    expect(pct(flat(base({ positions: [position('a1', BTC, '3', '100')] }), 'symbol'))).toEqual([null, null])
+    expect(pct(flat(base({ liveOrders: [order('a2', ETH, 'buy', '5')] }), 'symbol'))).toEqual([null, null])
+  })
+
+  it('排序值是百分比的十进制字符串', () => {
+    const [, leaf] = at([position('a1', BTC, '3', '100')], '150')
+    expect(sortValue(leaf, 'openPnlPct')).toBe('50')
+  })
+})
+
 describe('可卖量', () => {
   it('没有交收规则时等于仓位，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
     expect(row.avail).toBe('4800')
-    expect(sizeText(row)).toBe('4,800')
+    expect(sizeText(row)).toBe('多 4,800')
   })
 
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
@@ -300,7 +384,11 @@ describe('可卖量', () => {
       sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
     })
     const [head, first, second] = flat(input, 'symbol')
-    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual(['4,800 / 4,000', '3,000', '1,800 / 1,000'])
+    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual([
+      '多 4,800 / 4,000',
+      '多 3,000',
+      '多 1,800 / 1,000',
+    ])
   })
 })
 
@@ -499,7 +587,7 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，后面跟着收起的两列和行尾的平仓钮（SL/TP 两列等止盈止损做好再加）', () => {
+  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是浮盈 %（收起）、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
@@ -507,6 +595,9 @@ describe('列', () => {
       'avgPrice',
       'last',
       'openPnl',
+      'openPnlPct',
+      'takeProfit',
+      'stopLoss',
       'mv',
       'weight',
       'closedPnl',
@@ -653,11 +744,11 @@ describe('位数：价格、均价、数量带千分位，价格照品种精度�
         'symbol',
       )
     const [btc, eth] = stepped('0.001').filter((row) => row.kind === 'group')
-    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['1,234.500', '0.037', '+0.500'])
+    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['多 1,234.500', '多 0.037', '+0.500'])
     const [unknownBtc, unknownEth] = stepped('0').filter((row) => row.kind === 'group')
     expect([sizeText(unknownBtc), sizeText(unknownEth), inflightText(unknownBtc)]).toEqual([
-      '1,234.5',
-      '0.03715228',
+      '多 1,234.5',
+      '多 0.03715228',
       '+0.5',
     ])
   })

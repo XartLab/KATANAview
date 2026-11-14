@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D } from '../kit/paint-protocol'
-import type { QuantityUnits } from '../kit/quantity-format'
+import type { QuantityUnits } from '@katanaview/ui/quant/format'
 import { BUCKETS, bucketLabel, formatChange, type DeltaRow } from './book-delta-model'
 
 // 订单簿 Delta 的画法：Canvas2D。版式照 OpenMarket 演示视频（2026-10-08 逐帧量的；尺寸按我们的行高折算）：

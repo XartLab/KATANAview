@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Switch } from '@base-ui/react/switch'
+import { Switch } from '@katanaview/ui'
 
-// 组件卡 Controls · 开关（交互与无障碍走 Base UI）。外观是卡上的皮肤（ui.css）。
+// 开关。外面的用法不变（checked / onChange / disabled / label），里面换成 @katanaview/ui 的 Switch（Radix 底座，#1774 试做、#1838 并入包）：
+// 样式是包里的 Tailwind 类，颜色走 token；圆钮滑过去走 snappy 弹簧，按住时压扁一点（动效在包的 theme/motion.css）。
+// 原来是 Base UI 的 Switch 加 ui.css 里的 .k-sw 皮肤。
 
 /**
- * 开关：标准拨动开关（圆钮 + 轨道，开时圆钮滑到右边、轨道着色），照 OpenMarket 设置栏里的开关（2026-10-17 读自它的截图）。
+ * 开关：标准拨动开关（圆钮 + 轨道，开时圆钮滑到右边、轨道着色）。
  * 点击 / Space 切换；状态在 aria-checked 上，不靠颜色一个通道传达（圆钮的位置也变）。
  */
 export function Toggle({
@@ -18,15 +20,5 @@ export function Toggle({
   disabled?: boolean
   label?: string
 }) {
-  return (
-    <Switch.Root
-      className="k-sw"
-      checked={checked}
-      disabled={disabled}
-      aria-label={label}
-      onCheckedChange={(next) => onChange(next)}
-    >
-      <Switch.Thumb className="k-sw-thumb" />
-    </Switch.Root>
-  )
+  return <Switch checked={checked} disabled={disabled} aria-label={label} onCheckedChange={(next) => onChange(next)} />
 }

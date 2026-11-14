@@ -48,7 +48,7 @@ test('ashare-sellable-t1: 今天买入的不能卖：仓位 800，可卖 500', a
   const row = rows(page).filter({ hasText: '605990' })
   await expect(row).toHaveCount(1)
   const size = clean(await row.getByRole('gridcell').nth(1).innerText())
-  expect(size).toMatch(/^800\s*\/\s*500$/)
+  expect(size).toMatch(/^多\s*800\s*\/\s*500$/)
 })
 
 test('ashare-rebalance-price-limit: 再平衡台的交易清单带涨停价、跌停价（昨收来自行情）', async ({ page }) => {

@@ -59,6 +59,7 @@ test('ticker-tape-scrolls-and-pauses', async ({ page }) => {
   // 指针停在条上：停住。
   await page.locator('#pane .kc-ticker').hover()
   const paused = await shift(page)
+  // browser-practice-allow fixed-wait: 证明指针停在条上 500 ms 里位置不动（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect(await shift(page)).toBe(paused)
 })
@@ -102,6 +103,7 @@ test('ticker-tape-static-mode', async ({ page }) => {
   await expect(page.locator('#pane .kc-ticker-group')).toHaveCount(1)
   await page.mouse.move(0, 400)
   const start = await shift(page)
+  // browser-practice-allow fixed-wait: 证明固定的那条 500 ms 里不滚（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   expect(await shift(page)).toBe(start)
 })

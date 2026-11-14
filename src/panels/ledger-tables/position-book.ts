@@ -6,11 +6,13 @@ import {
   D,
   dec,
   parseDec,
+  priceMovePercent,
   ZERO,
   bookLeaves,
   type BookAccount,
   type BookInput,
   type BookLeaf,
+  type Dec,
   type SimTag,
   sumMoney,
   type Leg,
@@ -117,6 +119,9 @@ export type BookRow = {
   showCurrency: boolean
   closedPnl: Money[]
   fees: Money[]
+  /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
+  takeProfit: string | null
+  stopLoss: string | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
   legs: CloseLeg[]
   /** 这行排在哪（没有指定排序时）。 */
@@ -219,6 +224,8 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     notional: notionalOf(leaves),
     closedPnl: sumMoney(leaves.flatMap((leaf) => leaf.closedPnl)),
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
+    takeProfit: null,
+    stopLoss: null,
     legs: held.map(closeLegOf),
   }
 }
@@ -264,6 +271,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     showCurrency,
     closedPnl: leaf.closedPnl,
     fees: leaf.fees,
+    takeProfit: leaf.takeProfit,
+    stopLoss: leaf.stopLoss,
     legs: leaf.held ? [closeLegOf(leaf)] : [],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
@@ -371,6 +380,16 @@ const byOrder = (a: { order: string }, b: { order: string }): number =>
 
 // ---- 排序与展开 ----
 
+/**
+ * 浮盈 %：价差 ÷ 开仓均价（#1732 F4，用户 2026-11-10 定；与图上持仓线选「百分比」同一个算式）。叶行直接算；
+ * 分组行只有同一个品种、现价只有一个、底下各条腿方向一致时才有（均价是加权的，多空对冲的净数量算不出有意义的百分比）；没有行情、没有持仓是 null。
+ */
+export function openPnlPercent(row: BookRow): Dec | null {
+  if (row.holdings === 0 || row.qty === null || row.mixedLast) return null
+  if (row.kind === 'group' && new Set(row.legs.map((leg) => dec(leg.qty).gt(0))).size > 1) return null
+  return priceMovePercent(row.qty, row.avgPrice, row.last)
+}
+
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
 export function sortValue(row: BookRow, column: string): string | number | undefined {
   const first = (list: Money[] | null) => list?.[0]?.amount
@@ -391,6 +410,12 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return first(row.mv)
     case 'weight':
       return row.weight ?? undefined
+    case 'openPnlPct':
+      return openPnlPercent(row)?.toFixed()
+    case 'takeProfit':
+      return row.takeProfit ?? undefined
+    case 'stopLoss':
+      return row.stopLoss ?? undefined
     case 'closedPnl':
       return first(row.closedPnl) ?? '0'
     case 'fees':
