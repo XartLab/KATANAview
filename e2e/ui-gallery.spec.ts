@@ -3663,24 +3663,53 @@ for (const theme of THEMES) {
         .toEqual(await rgba(page, await token(page, '--signal-red')))
       await expect(limit).not.toHaveCSS('stroke-dasharray', 'none')
       // 版式照工作台（Graphite）：净盈亏线是中性墨色 2px；顶行是工具条（标题 + 区间文字 + 区间分段 + 图标按钮）；
-      // 瓦片平铺没有边框底色，选中的只有顶上一条中性细线；界面字不是宽体；对账是一行普通文字。
+      // 瓦片平铺没有边框底色；界面字（数值）不是宽体。
       const ink = async (variable: string) => rgba(page, await token(page, variable))
       await expect
         .poll(() => colorAt(page, root.locator('[data-slot="series-line"]'), 'stroke'))
         .toEqual(await ink('--ink-100'))
+      const orange = await ink('--signal-orange')
       const head = root.locator('[data-slot="series-head"] [role="toolbar"]')
       await expect(head).toBeVisible()
       await expect(head.locator('[data-slot="series-title"]')).toHaveText('示例盈亏序列')
       await expect(head.locator('[data-slot="series-span"]')).toHaveText('2025-01 – 2026-12')
       await expect(head.locator('[data-slot="tool-button"]')).toHaveCount(2)
-      await expect(tile('net')).toHaveCSS('border-top-width', '2px')
-      await expect.poll(() => colorAt(page, tile('net'), 'border-top-color')).toEqual(await ink('--ink-100'))
-      await expect(tile('realized')).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
-      await expect(tile('net')).toHaveCSS('border-left-width', '0px')
+      // 工业文档的「感觉」：选中的瓦片左侧 2px 强调色竖条（不是顶线），瓦片编号强调色等宽，元信息行等宽大写，标题宽体。
+      await expect(tile('net')).toHaveCSS('border-left-width', '2px')
+      await expect.poll(() => colorAt(page, tile('net'), 'border-left-color')).toEqual(orange)
+      await expect(tile('realized')).toHaveCSS('border-left-color', 'rgba(0, 0, 0, 0)')
+      await expect(tile('net')).toHaveCSS('border-top-width', '0px')
       await expect(tile('net')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(tile('net').locator('.k-spark-tile-index')).toHaveText('01')
+      await expect(tile('fee').locator('.k-spark-tile-index')).toHaveText('03')
+      await expect.poll(() => colorAt(page, tile('net').locator('.k-spark-tile-index'), 'color')).toEqual(orange)
+      await expect(tile('net').locator('.k-spark-tile-index')).toHaveCSS('font-family', /JetBrains Mono|monospace/)
+      const meta = root.locator('[data-slot="series-meta"]')
+      await expect(meta).toHaveText('RUN 2C91 · 2025-01 → 2026-12 · CNY')
+      await expect(meta).toHaveCSS('text-transform', 'uppercase')
+      await expect(meta).toHaveCSS('letter-spacing', /^[1-9]/)
+      await expect(root.locator('[data-slot="series-title"]')).toHaveCSS('font-family', /Michroma/)
+      await expect(root.locator('[data-slot="series-source"]')).toHaveText(/^SOURCE \//)
       await expect(tile('net').locator('.k-spark-tile-value')).not.toHaveCSS('font-family', /Michroma|DM Mono/)
+      // 对账：键值式，底下一条发丝线，背景透明。
+      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('border-bottom-width', '1px')
       await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(root.locator('[data-slot="series-reconcile"]')).toHaveCSS('box-shadow', 'none')
+      await expect(root.locator('[data-slot="series-reconcile"] small').first()).toHaveCSS(
+        'text-transform',
+        'uppercase',
+      )
+      // 图上标注：事件点三个（编号 01 02 03，强调色），限额线的尺寸标注（竖线 + 数值），很淡的细网格。
+      const events = root.locator('[data-slot="series-event"]')
+      await expect(events).toHaveCount(3)
+      await expect(events.nth(1).locator('em')).toHaveText('02')
+      await expect(events.nth(0)).toContainText('费率上调')
+      await expect.poll(() => colorAt(page, events.first().locator('em'), 'color')).toEqual(orange)
+      const dim = root.locator('[data-slot="series-dimension"]')
+      await expect(dim).toHaveCount(1)
+      await expect(dim.locator('.k-sx-dim-label')).toHaveText('-1,500')
+      expect((await dim.boundingBox())!.height).toBeGreaterThan(10)
+      await expect(root.locator('[data-slot="series-chart"]')).toHaveCSS('background-size', '12px 12px, 12px 12px')
+      await expect(root.locator('[data-slot="series-chart"]')).toHaveCSS('background-image', /linear-gradient/)
       await expect(range('3M')).toHaveAttribute('aria-pressed', 'false')
       await expect(range('全部')).toHaveAttribute('aria-pressed', 'true')
       // 迷你线中性灰，不是序列色；刷选窗口是强调色细边。

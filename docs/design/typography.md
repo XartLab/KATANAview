@@ -70,6 +70,7 @@
 | `font-mono` | 等宽：要按位对齐的数字列、代码、日志与对话里的命令 | JetBrains Mono，汉字回退 Maple Mono NF CN / 更纱 | `src/` 全部 | 随应用打包 |
 | `font-display` | 压缩标题：品牌标记、密排大字与将来的大屏标题；不给正文 | Barlow Condensed，汉字回退得意黑 | `src/styles/shell.css`、`src/styles/analysis.css` | 顶栏的 K/ 标记，和分析组件的密排大字 |
 | `font-lcd` | LCD 读数：回放时刻、延迟、百分比这类硬件读数的数字 | DM Mono | `src/ui/ui.css`、`src/styles/analysis.css`（分析组件的读数与悬停窗）、`src/styles/equity-curve.css`（权益曲线提示窗里的数） | 在用 |
+| `font-wide` | 宽体：只给 SeriesExplorer 面板标题的英文部分（大写小字，#1931；中文标题照常无衬线） | Michroma（SIL OFL 1.1，© 2011 The Michroma Project Authors；2026-11-14 取自 Google Fonts，子集到拉丁后转 woff，许可全文 `packages/ui/src/fonts/michroma-ofl.txt`），汉字回退 Noto Sans SC | `packages/ui/src/theme/series.css` | 暂定义在 `packages/ui/src/theme/fonts.css`，待令牌线程搬进 `design/tokens.json` |
 | `font-dot` | 点阵标签：型号、状态牌、账户短码这类固定位置的短词 | Doto，汉字回退方舟像素 12 | `src/ui/ui.css`、`src/styles/panel.css`、`src/styles/risk-board.css` | 在用；**字体文件还没随应用打包，现在回退到等宽字体** |
 | `font-seg` | 七段数码管：纯数值硬件读数的可选样式；不放金额 | DSEG7 Classic | `src/ui/ui.css` | **预留**：没有组件在用，用户还没定回放控制条要不要换七段；字体未打包 |
 | `font-led` | LED 点阵字：顶栏时钟这类「活的」读数 | Sixtyfour | `src/ui/ui.css`、`src/styles/shell.css` | **预留**：顶栏市场时钟还没做；字体未打包 |
