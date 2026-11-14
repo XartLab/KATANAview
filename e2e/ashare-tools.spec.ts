@@ -105,7 +105,7 @@ test('ashare-tools-pools', async ({ page }) => {
   await expect
     .poll(async () => (await rows.locator('td:first-child').allTextContents()).join())
     .not.toBe(limitUp.join())
-  expect(await rows.count()).toBeGreaterThan(0)
+  await expect(rows.first()).toBeVisible()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -113,9 +113,13 @@ test('ashare-tools-boards', async ({ page }) => {
   await open(page, 'cn-hot-boards')
   const rows = dataRows(page)
   await expect(rows.first()).toBeVisible()
-  // 按涨跌幅从高到低。
-  const changes = (await rows.locator('td:nth-child(2)').allTextContents()).map((text) =>
-    parseFloat(text.replace('−', '-')),
+  // 按涨跌幅从高到低。列按表头的字找，不按位置。
+  const headers = await page.getByRole('columnheader').allTextContents()
+  const column = headers.findIndex((text) => text.includes('涨跌'))
+  expect(column).toBeGreaterThanOrEqual(0)
+  const changes = await rows.evaluateAll(
+    (trs, index) => trs.map((tr) => parseFloat((tr.children[index]?.textContent ?? '').replace('−', '-'))),
+    column,
   )
   expect(changes.length).toBeGreaterThan(1)
   expect(changes).toEqual([...changes].sort((a, b) => b - a))
