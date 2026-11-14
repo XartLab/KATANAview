@@ -202,7 +202,7 @@ function edges(footprint: BarFootprint, { group, tick }: Geometry): [number, num
 }
 
 /** 一层足迹的画法：内容、显示方式、配色（第一层来自选项本身，叠加的第二层来自 additional）。 */
-type Layer = { content: FootprintContent; mode: FootprintMode; colors: FootprintColors }
+export type Layer = { content: FootprintContent; mode: FootprintMode; colors: FootprintColors }
 
 /** 热力色板（Heatmap by Volume / Trades / Delta）：深蓝 → 青 → 黄 → 红，跟热力图的冷热一个方向。 */
 const HEAT: readonly HeatStop[] = [
@@ -305,17 +305,12 @@ function paintSelected(
   }
 }
 
-/** 一层的格子或长条：形状按显示方式，颜色按配色；同一种颜色的进一条路径一次填完。 */
-function paintCells(
-  ctx: Ctx,
-  frame: Frame,
-  footprint: BarFootprint,
-  width: number,
-  left: number,
-  box: (row: number) => [number, number],
+/** 一层的格子颜色（Canvas2D 与 GPU 画法共用）：返回「第 row 行、side 那一边（all 整格 / buy / sell）」的颜色，null 不铺。 */
+export function cellFill(
+  colors: { up: string; down: string; text: string },
   layer: Layer,
-) {
-  const colors = frame.options.colors
+  footprint: BarFootprint,
+): (row: number, side: 'all' | 'buy' | 'sell') => string | null {
   const { rows, maxVolume, maxDelta, maxTrades, maxSide } = footprint
   const profile = PROFILES.has(layer.mode)
   const share = (value: number, max: number) => (max > 0 ? Math.min(1, Math.abs(value) / max) : 0)
@@ -329,8 +324,7 @@ function paintCells(
     const [r, g, b] = paletteColor(HEAT, Math.round(t * (HEAT_STEPS - 1)) / (HEAT_STEPS - 1))
     return `rgba(${r},${g},${b},0.85)`
   }
-  /** 一格（side 是 all）或一边（buy / sell）的颜色；null 不铺。 */
-  const fill = (row: number, side: 'all' | 'buy' | 'sell'): string | null => {
+  return (row, side) => {
     const buy = rows.buy[row]
     const sell = rows.sell[row]
     const delta = buy - sell
@@ -361,6 +355,21 @@ function paintCells(
         return heat(share(delta, maxDelta))
     }
   }
+}
+
+/** 一层的格子或长条：形状按显示方式，颜色按配色；同一种颜色的进一条路径一次填完。 */
+function paintCells(
+  ctx: Ctx,
+  frame: Frame,
+  footprint: BarFootprint,
+  width: number,
+  left: number,
+  box: (row: number) => [number, number],
+  layer: Layer,
+) {
+  const { rows, maxVolume, maxDelta, maxTrades, maxSide } = footprint
+  const share = (value: number, max: number) => (max > 0 ? Math.min(1, Math.abs(value) / max) : 0)
+  const fill = cellFill(frame.options.colors, layer, footprint)
   const shapes = new Map<string, number[]>()
   const add = (color: string | null, x: number, top: number, w: number, h: number) => {
     if (!color || w <= 0) return
