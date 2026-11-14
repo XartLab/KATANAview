@@ -4,7 +4,7 @@
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。
 // 台账与执行网关的纯核心在 @katanaview/ledger 与 @katanaview/execution（决策记录 0029）：execution → ledger，两个包都不带 Node 与 DOM，
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
-// 组件框架在 @katanaview/ui（决策记录 0049）：最底下的一层，应用 → ui，只从包的出口引入；包内部自己分层（下面 ui-* 几条）。
+// 组件框架在 XartLab/KatanaUI 的 @katana-ui/react 与 @katana-ui/tokens（决策记录 0049，#2 起改为外部依赖）：应用 → 它们，只从包的出口引入（ui-only-via-entry）。
 // 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
@@ -76,78 +76,18 @@ module.exports = {
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
     },
     {
-      name: 'ui-standalone',
-      severity: 'error',
-      comment:
-        '组件框架包（packages/ui，决策记录 0049）是最底下的一层：不依赖应用，也不依赖别的 @katanaview 包。应用用它，它不知道应用。' +
-        '包里的件没有业务，文案由调用方传。' +
-        '它同时是许可证的边界：packages/ui 是 MIT（#1876），应用与别的 @katanaview 包是 AGPL-3.0-only，MIT 的包不许引任何 AGPL 的包，免得 AGPL 的代码混进 MIT 的包。' +
-        '下面的 to 写成「packages 里除了 ui 的全部」，新增的包自动算在里面。',
-      from: { path: '^packages/ui/' },
-      to: { path: '^(src|packages/(?!ui/))' },
-    },
-    {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
-        '应用和别的包只从 @katanaview/ui 的出口引入组件框架（package.json 的 exports：src/index.ts、src/quant/index.ts、src/quant/format/index.ts、src/blocks/index.ts、src/lib/motion.ts、src/ui.css、src/tokens/tokens.css），' +
-        '不伸手进 primitives、theme 里拿内部文件，内部怎么分层是包自己的事。' +
-        '浏览器测试台（e2e/harness）要把展示页挂成一页，脚本（scripts/）要读包里的文件，这两处不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
-      from: { path: '^(src|packages/(?!ui/))' },
+        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是 src/index.ts、src/quant/index.ts、src/quant/format/index.ts、src/blocks/index.ts、src/lib/motion.ts、src/tokens-json.ts、src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
+        '不伸手进 primitives、theme 里拿内部文件（裸路径引 @katana-ui/react/src/... 之类），内部怎么分层是包自己的事（#2：组件库在 XartLab/KatanaUI，不在本仓库）。' +
+        '浏览器测试台（e2e/harness）与脚本（scripts/）不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
+      from: { path: '^(src|packages/)' },
       to: {
-        path: '^packages/ui/',
+        path: '/node_modules/@katana-ui/(react|tokens)/',
         pathNot:
-          '^packages/ui/src/(index\\.ts|quant/index\\.ts|quant/format/index\\.ts|blocks/index\\.ts|lib/motion\\.ts|ui\\.css|tokens/tokens\\.css)$',
+          '/node_modules/@katana-ui/react/src/(index\\.ts|quant/index\\.ts|quant/format/index\\.ts|blocks/index\\.ts|lib/motion\\.ts|tokens-json\\.ts|ui\\.css|tokens\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
       },
-    },
-    // 组件框架包内部分层，从下到上：tokens（CSS 变量与动效参数）→ theme（Tailwind 主题，只有样式）→ lib（cn、motion）→ primitives（Radix 底座的件）→ katana（KATANA 自有的件：读数、状态灯、数字框、加载骨架，#1860）→ patterns（数据驱动的组合件）→ quant（量化领域的件与格式化，#1862）→ blocks（拼面板用的积木：数据表、空态、工具条，#1869）。
-    // 只许往下依赖；gallery（展示页）在最上面，什么都能用；测试文件可以跨层拿夹具。
-    {
-      name: 'ui-lib-below-primitives',
-      severity: 'error',
-      comment: 'lib（cn、motion）是基础工具：不依赖 primitives、katana 与 patterns。',
-      from: { path: '^packages/ui/src/lib/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(primitives|katana|patterns|quant|blocks)/|gallery/)' },
-    },
-    {
-      name: 'ui-primitives-below-patterns',
-      severity: 'error',
-      comment:
-        'primitives（Radix 底座的件）只依赖 lib，不依赖 katana 与 patterns；件与件之间只在需要时一对一引用（对话框用按钮）。',
-      from: { path: '^packages/ui/src/primitives/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(katana|patterns|quant|blocks)/|gallery/)' },
-    },
-    {
-      name: 'ui-katana-below-patterns',
-      severity: 'error',
-      comment: 'katana（KATANA 自有的件）只依赖 lib 与 primitives，不依赖 patterns 与 quant。',
-      from: { path: '^packages/ui/src/katana/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(patterns|quant|blocks)/|gallery/)' },
-    },
-    {
-      name: 'ui-patterns-below-quant',
-      severity: 'error',
-      comment:
-        'patterns（数据驱动的组合件）不依赖 quant（量化领域的件）：quant 在最上面，只依赖 lib、primitives、katana、patterns；' +
-        '它不依赖行情、图表包与应用（ui-standalone 已管），品种、精度、单位由调用方传最小的普通类型。',
-      from: { path: '^packages/ui/src/patterns/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/(quant|blocks)/|gallery/)' },
-    },
-    {
-      name: 'ui-quant-below-blocks',
-      severity: 'error',
-      comment:
-        'quant（量化领域的件与格式化）不依赖 blocks（拼面板用的积木，#1869）：blocks 在包里最上面，可以用下面所有层，' +
-        '它也不依赖应用（ui-standalone 已管），应用才有的能力经 DataGridHost 这类 context 或 props 传进来，没提供时件照常能用。',
-      from: { path: '^packages/ui/src/quant/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^packages/ui/(src/blocks/|gallery/)' },
-    },
-    {
-      name: 'ui-src-not-gallery',
-      severity: 'error',
-      comment: '展示页只在开发与测试服务器里有，包的源码不引入它（正式构建里没有展示页）。',
-      from: { path: '^packages/ui/src/' },
-      to: { path: '^packages/ui/gallery/' },
     },
     {
       name: 'execution-standalone',
@@ -263,7 +203,7 @@ module.exports = {
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/ui/',
+          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
       },
     },
     {

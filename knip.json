@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["import"],
-  "ignoreDependencies": ["agent-browser"],
+  "ignoreDependencies": ["agent-browser", "@types/d3-hierarchy"],
   "workspaces": {
     ".": {
       "entry": [
@@ -30,10 +30,6 @@
     },
     "packages/service": {
       "entry": ["src/web-main.ts"]
-    },
-    "packages/ui": {
-      "entry": ["gallery/main.tsx", "ds/render.tsx"],
-      "ignore": ["design-system/**"]
     },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]

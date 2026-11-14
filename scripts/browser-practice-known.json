@@ -253,9 +253,6 @@
   "e2e/translations-page.spec.ts": {
     "one-shot-read": 1
   },
-  "e2e/ui-gallery.spec.ts": {
-    "one-shot-read": 11
-  },
   "e2e/unknown-symbol.spec.ts": {
     "one-shot-read": 1
   },
