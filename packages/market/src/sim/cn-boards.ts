@@ -28,6 +28,7 @@ export const simCnBoardSpecs = (): DatasetSpec[] =>
 
 export const isSimCnBoards = (dataset: string): boolean => DEFINITIONS.some((definition) => definition.id === dataset)
 
+// 行业板块名与模拟涨停池里的「行业」列用同一批名字（Robotics、Semiconductors），点板块筛涨停梯队才对得上。
 const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: number }[]> = {
   concept: [
     { code: 'BK9001', name: 'Simulated concept A', base: 1.5 },
@@ -35,8 +36,8 @@ const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: n
     { code: 'BK9003', name: 'Simulated concept C', base: 0.4 },
   ],
   industry: [
-    { code: 'BK9101', name: 'Simulated industry A', base: 0.9 },
-    { code: 'BK9102', name: 'Simulated industry B', base: -1.1 },
+    { code: 'BK9101', name: 'Robotics', base: 0.9 },
+    { code: 'BK9102', name: 'Semiconductors', base: -1.1 },
     { code: 'BK9103', name: 'Simulated industry C', base: 2.3 },
   ],
 }

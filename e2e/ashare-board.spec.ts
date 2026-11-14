@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { fillDateTime } from './date-time-input'
+import { openApp } from './enter-app'
+import { laneClient, type Lane } from './lanes'
+import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+
+// 「A 股盘面」模板（#1945，#448 的验收）：整个应用连测试车道的模拟 A 股数据（cn.* 数据集，2026-09-30 周三 20:00 北京时间，交易日已收盘）。
+// 走用户的路：新建 › 从模板新建 › A 股盘面；每格有数；换到往日、格子里的数跟着换；点板块、同组的涨停梯队筛到这个板块；断开数据源、每格写原因。
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
+
+const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
+const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
+let lane: Lane | null = null
+
+test.afterEach(async () => {
+  if (lane) await lanes.remove(lane).catch(() => {})
+  lane = null
+})
+
+async function openBoard(page: Page) {
+  lane = await lanes.create(EVENING)
+  await page.addInitScript((endpoint) => {
+    Object.assign(window, {
+      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+    })
+  }, lane.endpoint)
+  await page.clock.setFixedTime(EVENING)
+  await openApp(page)
+  await page.getByRole('button', { name: '连接模拟行情' }).click()
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股盘面' }).click()
+}
+
+const board = (page: Page) => page.locator('.kc-board')
+const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[aria-label="${name}"]`)
+
+test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，点板块梯队筛到它，断开数据源每格写原因', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBoard(page)
+
+  await expect(
+    page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /A 股盘面/ }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('.kc-pane')).toHaveCount(1)
+  const tiles = board(page).locator('.kc-board-tile')
+  await expect(tiles).toHaveCount(7)
+  // 七格：顶上的市场状态，中间板块与涨停梯队，右边盘中异动，下面三格（页签里有第二个工具）。
+  const names = ['市场状态', '热门板块', '涨停梯队', '盘中异动', '市场宽度', '涨幅榜', '成交额榜']
+  for (const name of names) await expect(tile(page, name)).toBeVisible()
+  await expect(tiles.locator('.kc-board-tile-index')).toHaveText(['01', '02', '03', '04', '05', '06'])
+
+  // 每格有数（车道的模拟数据），没有一格停在原因铭牌上。
+  await expect(tile(page, '市场状态').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
+  await expect(tile(page, '市场状态').locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+  await expect(tile(page, '热门板块').getByText('Simulated concept A')).toBeVisible()
+  const ladder = tile(page, '涨停梯队')
+  await expect(ladder.getByText('模拟沪主板')).toBeVisible()
+  await expect(ladder.getByText('模拟创业板')).toBeVisible()
+  await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
+  await expect(tile(page, '市场宽度').getByText('SSE Composite')).toBeVisible()
+  await expect(tile(page, '涨幅榜').locator('tbody tr').first()).toContainText('模拟')
+  await expect(tile(page, '成交额榜').locator('tbody tr').first()).toContainText('模拟创业板')
+  await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
+
+  // 题材轮动：板块格的第二个页签，题材 × 最近 5 个交易日，列头从旧到新。
+  await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
+  await expect(tile(page, '题材轮动').locator('thead th')).toHaveText([
+    '题材',
+    '前 4 日',
+    '前 3 日',
+    '前 2 日',
+    '前 1 日',
+    '当日',
+    '合计',
+  ])
+  await expect(tile(page, '题材轮动').locator('tbody tr').first().locator('td').first()).toHaveText('Simulated theme A')
+  await tile(page, '题材轮动').getByRole('tab', { name: '热门板块' }).click()
+
+  // 点板块：同组的涨停梯队筛到这个板块（行业）。梯队本来有创业板（Semiconductors）与沪主板（Robotics）。
+  await tile(page, '热门板块').getByRole('combobox', { name: '板块类型' }).click()
+  await page.getByRole('option', { name: '行业', exact: true }).click()
+  await tile(page, '热门板块').getByRole('cell', { name: 'Robotics' }).click()
+  await expect(ladder.getByText('模拟沪主板')).toBeVisible()
+  await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
+
+  // 换到往日：梯队与板块的数跟着换（模拟数据里 9 月 29 日没有连板，沪主板掉到首板）。
+  const before = await ladder.innerText()
+  await fillDateTime(page.locator('.kc-pane'), '交易日的日期', '2026-09-29')
+  await expect.poll(async () => ladder.innerText()).not.toBe(before)
+
+  // 断开数据源：每一格写原因，不留旧数、不放样本。
+  await page.getByRole('button', { name: /个连接/ }).click()
+  await page.getByRole('button', { name: '管理连接…' }).click()
+  await page.getByRole('button', { name: '断开 sim 公开行情' }).click()
+  await page.keyboard.press('Escape')
+  for (const name of names) {
+    await expect(tile(page, name).getByText(/^没有连接提供/)).toBeVisible({ timeout: 30_000 })
+    await expect(tile(page, name).getByText(/模拟行情.*提供，在连接窗里打开它/)).toBeVisible()
+    await expect(tile(page, name).getByRole('button', { name: '连接…' })).toBeVisible()
+    await expect(tile(page, name).locator('td')).toHaveCount(0)
+  }
+  expect(errors).toEqual([])
+})
