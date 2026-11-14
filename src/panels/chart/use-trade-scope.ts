@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Account } from '@katanaview/ledger'
 import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { usePanelHost, type PanelHost } from '../kit/host'
@@ -17,16 +18,35 @@ export const tradeScopeOf = (
 ): TradeScope | null =>
   accountId !== null && instrument !== null && instrument === symbol && following ? { accountId, instrument } : null
 
+/**
+ * 这张图下单的账户与品种：回放交易优先（回放账户 + 回放跟着这张图）；不在回放时，用 `picked`（当前交易账户里图上能直接下单的那一种，
+ * 账户不绑品种，交易的就是图上现在的品种）。回放的规则不变，只是把「谁来下单」收成一个入口，别处别各写一份。
+ */
+export const chartScopeOf = (input: {
+  replayAccount: Account | undefined
+  following: boolean
+  symbol: string | null
+  picked: Account | null
+}): TradeScope | null => {
+  const replay = tradeScopeOf(
+    input.replayAccount?.id ?? null,
+    input.replayAccount?.replay?.instrument ?? null,
+    input.following,
+    input.symbol,
+  )
+  if (replay || input.picked === null || input.symbol === null) return replay
+  return { accountId: input.picked.id, instrument: input.symbol }
+}
+
 export function useTradeScope(ctx: PanelContext): { host: PanelHost; trading: TradingState; scope: TradeScope | null } {
   const host = usePanelHost()
   const trading = useTrading(host)
   const replay = useReplay()
-  const account = trading.account
-  const scope = tradeScopeOf(
-    account?.id ?? null,
-    account?.replay?.instrument ?? null,
-    replayFollows(replay, ctx.instance.id),
-    ctx.instance.symbol,
-  )
+  const scope = chartScopeOf({
+    replayAccount: trading.account ?? undefined,
+    following: replayFollows(replay, ctx.instance.id),
+    symbol: ctx.instance.symbol,
+    picked: null,
+  })
   return { host, trading, scope }
 }
