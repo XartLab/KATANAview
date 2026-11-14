@@ -2184,6 +2184,58 @@ for (const theme of THEMES) {
       await expect(root).toHaveAttribute('data-phase', 'idle')
     })
 
+    test('芯片组：多选点一下翻转、命中数写在字后；单选只留一个、点已选的取消；清除钮清空；禁用点不动；方向键换焦点', async ({
+      page,
+    }) => {
+      await open(page, theme, 'chip-group')
+      const area = section(page, 'chip-group')
+      const group = area.getByRole('group', { name: '市场', exact: true })
+      const chip = (name: RegExp) => group.getByRole('button', { name })
+      const out = area.locator('[data-gallery-chips]')
+      await expect(out).toHaveText('cn,crypto')
+      await expect(chip(/^A 股/)).toHaveAttribute('aria-pressed', 'true')
+      await expect(chip(/^港股/)).toHaveAttribute('aria-pressed', 'false')
+      // 外观：24 高；选中是分段切换那一对底与字，未选是 --alpha-white-3 的底；命中数在字右边。
+      const on = chip(/^A 股/)
+      const off = chip(/^港股/)
+      expect((await on.boundingBox())!.height).toBe(24)
+      await expect(on).toHaveCSS('background-color', await token(page, '--seg-on-bg'))
+      await expect(on).toHaveCSS('color', await token(page, '--seg-on-ink'))
+      await expect(off).toHaveCSS('background-color', await token(page, '--alpha-white-3'))
+      const label = (await off.locator('span').first().boundingBox())!
+      const count = (await off.locator('.k-chip-count').boundingBox())!
+      expect(count.x).toBeGreaterThan(label.x + label.width - 1)
+      // 点一下翻转。
+      await off.click()
+      await expect(out).toHaveText('cn,crypto,hk')
+      await expect(off).toHaveAttribute('aria-pressed', 'true')
+      await off.click()
+      await expect(out).toHaveText('cn,crypto')
+      // 禁用的点不动。
+      await chip(/^期货/).click({ force: true })
+      await expect(out).toHaveText('cn,crypto')
+      // 方向键：焦点在芯片间走，Space 切换。
+      await on.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(off).toBeFocused()
+      await page.keyboard.press('Space')
+      await expect(out).toHaveText('cn,crypto,hk')
+      // 清除钮：有选中项才有，点了全清，钮随之消失。
+      const clear = group.getByRole('button', { name: '清除筛选' })
+      await clear.click()
+      await expect(out).toHaveText('无')
+      await expect(clear).toHaveCount(0)
+      // 单选：点另一个换掉，点已选的取消。
+      const one = area.getByRole('group', { name: '市场（单选）' })
+      const single = area.locator('[data-gallery-chips-one]')
+      await expect(single).toHaveText('hk')
+      await one.getByRole('button', { name: /^A 股/ }).click()
+      await expect(single).toHaveText('cn')
+      await expect(one.getByRole('button', { pressed: true })).toHaveCount(1)
+      await one.getByRole('button', { name: /^A 股/ }).click()
+      await expect(single).toHaveText('无')
+    })
+
     test('录键：点进录键态，按着修饰键实时显示；冲突不写入并说占着的是谁；录到新的写入；Esc 放弃、Backspace 清除', async ({
       page,
     }) => {
