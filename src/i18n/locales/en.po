@@ -2278,6 +2278,11 @@ msgid "service.okx.failure.other"
 msgstr "OKX did not accept this key: {detail}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/liquidations.ts
+msgid "service.okx.noSpotLiquidations"
+msgstr "OKX has no liquidation feed for spot; only perpetuals do"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noTradeQuotes"
 msgstr "OKX public trades do not carry the best bid and ask around each trade"
@@ -11048,11 +11053,6 @@ msgstr "Not set up yet"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "This replay segment already has a replay account"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/adapter.ts
-msgid "service.okx.noLiquidations"
-msgstr "OKX liquidation feed is not connected in this version (fields and historical depth of the liquidation-orders channel still to be verified)"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts

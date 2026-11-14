@@ -231,12 +231,15 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       socket.send(typeof payload === 'string' ? payload : JSON.stringify(payload))
   }
   const key = (channel: string, instId: string) => `${channel}:${instId}`
+  /** liquidation-orders 按产品类型订，arg 里是 instType 不是 instId（OKX 官方文档，2026-11-12 读）；instId 参数这时放的是产品类型。 */
+  const argOf = (channel: string, instId: string) =>
+    channel === 'liquidation-orders' ? { channel, instType: instId } : { channel, instId }
 
   const push: FakeOkx['push'] = (channel, instId, frame) => {
     let count = 0
     for (const [socket, topics] of sockets) {
       if (!topics.has(key(channel, instId))) continue
-      send(socket, { arg: { channel, instId }, ...frame })
+      send(socket, { arg: argOf(channel, instId), ...frame })
       count += 1
     }
     return count
@@ -316,10 +319,10 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
           }
           continue
         }
-        const instId = arg.instId ?? ''
+        const instId = arg.instId ?? arg.instType ?? ''
         if (message.op === 'subscribe') {
           topics.add(key(arg.channel, instId))
-          send(socket, { event: 'subscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
+          send(socket, { event: 'subscribe', arg: argOf(arg.channel, instId), connId: 'fake' })
           // 真 OKX 订阅 books 先回一本整本（prevSeqId 是 -1）。
           // mark-price（#407）：订阅后推一帧当前标记价（取同品种行情的最新价，没有就 60000）
           if (arg.channel === 'mark-price') {
@@ -332,7 +335,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
           }
         } else {
           topics.delete(key(arg.channel, instId))
-          send(socket, { event: 'unsubscribe', arg: { channel: arg.channel, instId }, connId: 'fake' })
+          send(socket, { event: 'unsubscribe', arg: argOf(arg.channel, instId), connId: 'fake' })
         }
       }
     })

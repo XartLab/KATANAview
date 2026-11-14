@@ -51,7 +51,7 @@ export function reconnectAll(client: WebsocketClient) {
 export const topicKey = (topic: OkxTopic) => `${topic.channel}:${topic.instId}`
 
 type DataEvent = {
-  arg?: { channel?: string; instId?: string }
+  arg?: { channel?: string; instId?: string; instType?: string }
   action?: string
   data?: unknown
 }
@@ -86,7 +86,11 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   const send = (action: 'subscribe' | 'unsubscribe', topic: OkxTopic) => {
     if (closed) return
     // okx-api 的类型按通道名收窄（几百种），我们的通道名是字符串，所以这里收一道类型。
-    const arg = { channel: topic.channel, instId: topic.instId } as Parameters<WebsocketClient['subscribe']>[0]
+    const arg = (
+      topic.byInstType
+        ? { channel: topic.channel, instType: topic.instId }
+        : { channel: topic.channel, instId: topic.instId }
+    ) as Parameters<WebsocketClient['subscribe']>[0]
     for (const pending of action === 'subscribe' ? client.subscribe(arg) : client.unsubscribe(arg))
       Promise.resolve(pending).catch(failed(topic))
   }
@@ -106,8 +110,11 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
 
   client.on('update', (event: unknown) => {
     const { arg, action, data } = event as DataEvent
-    if (!arg?.channel || !arg.instId || !Array.isArray(data)) return
-    deliver(topicKey({ channel: arg.channel, instId: arg.instId }), {
+    if (!arg?.channel || !Array.isArray(data)) return
+    // 按产品类型订的通道（liquidation-orders）推送的 arg 里没有 instId，只有 instType。
+    const id = arg.instId ?? arg.instType
+    if (!id) return
+    deliver(topicKey({ channel: arg.channel, instId: id }), {
       kind: 'data',
       action: action === 'snapshot' || action === 'update' ? action : undefined,
       data,

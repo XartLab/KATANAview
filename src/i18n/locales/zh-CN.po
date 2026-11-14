@@ -2278,6 +2278,11 @@ msgid "service.okx.failure.other"
 msgstr "OKX 没有通过验证：{detail}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/liquidations.ts
+msgid "service.okx.noSpotLiquidations"
+msgstr "OKX 现货没有强平推送，只有永续有"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noTradeQuotes"
 msgstr "OKX 的公开逐笔不带成交前后的买一卖一"
@@ -11048,11 +11053,6 @@ msgstr "还没配置"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/adapter.ts
-msgid "service.okx.noLiquidations"
-msgstr "这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts

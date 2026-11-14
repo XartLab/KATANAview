@@ -67,7 +67,12 @@ export type OkxBookData = {
   seqId?: number
 }
 
-export type OkxTopic = { channel: string; instId: string }
+/**
+ * 订阅主题。绝大多数通道按品种订（instId）；有的通道只能按产品类型订（liquidation-orders 的订阅参数是 instType，
+ * OKX 官方文档 Public Data › WebSocket › Liquidation orders channel，2026-11-12 读）：这时 byInstType 为 true，
+ * instId 里放的是产品类型（如 'SWAP'），订阅参数与推送里的 arg 都用 instType 这个名字。
+ */
+export type OkxTopic = { channel: string; instId: string; byInstType?: true }
 
 export type OkxPush =
   | { kind: 'data'; action: 'snapshot' | 'update' | undefined; data: unknown[] }
