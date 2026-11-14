@@ -247,12 +247,15 @@ async function main() {
   // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
   const decorateVenue = venueSpyFromEnv(process.env)
   const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
+  // 模拟盘（#1108）另加 A 股公开数据（腾讯行情）；同一个交易所代码先找到谁用谁，模拟行情在前
+  const paperVenues = [...replayVenues, ASHARE_SOURCE_ID]
   const mainTrading: TradingFactory | undefined = dataDir
     ? (scope) => {
         const made = createTrading({
           scope,
           path: join(dataDir, 'trading.sqlite'),
           replayVenues,
+          paperVenues,
           decorateVenue,
           ...(okxVenue || qmt
             ? {
@@ -280,7 +283,7 @@ async function main() {
         adapters,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
-        trading: { replayVenues, decorateVenue },
+        trading: { replayVenues, paperVenues, decorateVenue },
         engine,
       })
     : null

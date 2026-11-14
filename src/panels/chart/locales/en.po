@@ -4205,6 +4205,10 @@ msgctxt "tooltip"
 msgid "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
 msgstr "Shows buy and sell buttons directly on the chart (the strip under the legend during replay trading). Only controls display; orders still go through the order gateway and the trading lock"
 
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "图上还没有价格"
+msgstr ""
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "图上还没有指标"
 msgstr "No indicators on the chart yet"
@@ -7765,10 +7769,18 @@ msgstr "Ellipse"
 msgid "模式"
 msgstr "Mode"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "模拟"
+msgstr "Simulated"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.ghost-feed.title"
 msgstr "Ghost feed"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "模拟盘下单"
+msgstr ""
 
 #: src/panels/chart/context-menu.ts
 #: src/panels/chart/TemplatesMenu.tsx

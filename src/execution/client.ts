@@ -14,6 +14,7 @@ import {
   type OrderRequestInput,
   type PendingExecution,
   type RejectCode,
+  type PaperAccountInput,
   type ReplayAccountInput,
   type RiskActionInput,
   type RiskProbeResult as WireRiskProbeResult,
@@ -56,7 +57,7 @@ export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
 export type OrderRequest = OrderRequestInput
-export type { PendingExecution, ReplayAccountInput }
+export type { PaperAccountInput, PendingExecution, ReplayAccountInput }
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
@@ -474,6 +475,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
+    /** 开模拟盘账户（#1108）。 */
+    openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
+    /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
+    resetPaperAccount: (account: string) => command('account.paper.reset', { account }),
     resumeReplayAccount: (account: string) => command('account.replay.resume', { account }),
     finishReplayAccount: (account: string) => command('account.replay.finish', { account }),
     deleteReplayRecord: (account: string) => command('account.replay.delete', { account }),
@@ -507,6 +512,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     tradable: (account: Account): boolean => {
       if (account.archivedAt !== null) return false
       if (account.source === 'replay') return store.state.replayAccount === account.id
+      // 模拟盘（#1108）：网关装了模拟盘场所就能下单，不依赖账户通道（没有通道，行情用本机服务的实时行情）
+      if (account.source === 'paper') return store.state.venues.some((venue) => venue.source === 'paper')
       if (account.external === null || account.external.provider === 'replay') return false
       return account.venue?.link === 'connected' && store.state.venues.some((venue) => venue.source === account.source)
     },

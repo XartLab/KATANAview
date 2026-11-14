@@ -95,6 +95,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const planned: TradeLineSpec[] = scope
     ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
         ...options,
+        badge: accounts.find((item) => item.id === scope.accountId)?.source === 'paper' ? t`模拟` : undefined,
         // 止盈止损线上写成交在那个价上的盈亏
         project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
       })
@@ -106,6 +107,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
             dragOut: false,
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
+            badge: accounts.find((item) => item.id === row.accountId)?.source === 'paper' ? t`模拟` : undefined,
           })
           return line ? [line] : []
         }),

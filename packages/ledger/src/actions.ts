@@ -51,6 +51,7 @@ import {
   type ReconcileLayer,
   type ReconcileRun,
   type ReconcileStatus,
+  type PaperMeta,
   type ReplayMeta,
   type Side,
   type SnapshotReason,
@@ -232,6 +233,8 @@ export type LedgerAction =
       external?: { provider: string; ref: string } | null
       /** 回放账户的回放交易设置（只由适配器给）。 */
       replay?: ReplayMeta
+      /** 模拟盘账户的设置（只由适配器给）。 */
+      paper?: PaperMeta
     }
   | {
       type: 'account.update'
@@ -251,6 +254,8 @@ export type LedgerAction =
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
+  /** 模拟盘重置（只由适配器做，只在模拟盘账户上）：成交、委托、资金流水清掉，账户设置里的重置次数加一；重新入初始资金由网关紧跟着记（同一个事务）。 */
+  | { type: 'account.reset'; account: string }
   | { type: 'instrument.upsert'; spec: InstrumentInput }
   | { type: 'trade.add'; account: string; trades: TradeInput[] }
   | { type: 'trade.update'; id: string; patch: Partial<Omit<TradeInput, 'instrument'>> }
@@ -463,6 +468,42 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
     ...(value.fidelity === 'bar' ? { fidelity: 'bar' as const } : {}),
     lastTime: value.lastTime,
     endedAt: value.endedAt === null ? null : (value.endedAt as number),
+  }
+}
+
+/** 模拟盘账户的设置：形状不对返回原因。 */
+function paperMetaFrom(value: unknown): PaperMeta | Message {
+  const bad = /*i18n*/ { id: 'ledger.paper.badSetup', message: 'paper 的市场、初始资金、费率不合法' }
+  if (!isRecord(value) || (value.market !== 'ashare' && value.market !== 'crypto')) return bad
+  const dec = (input: unknown) => (typeof input === 'string' ? normalize(input) : null)
+  const initialCash = dec(value.initialCash)
+  const commissionRate = dec(value.commissionRate)
+  const commissionMin = dec(value.commissionMin)
+  const stampRate = dec(value.stampRate)
+  const transferRate = dec(value.transferRate)
+  if (
+    initialCash === null ||
+    commissionRate === null ||
+    commissionMin === null ||
+    stampRate === null ||
+    transferRate === null
+  )
+    return bad
+  if (!(Number(initialCash) > 0) || [commissionRate, commissionMin, stampRate, transferRate].some((x) => Number(x) < 0))
+    return bad
+  const resets = value.resets === undefined ? 0 : value.resets
+  if (typeof resets !== 'number' || !Number.isInteger(resets) || resets < 0) return bad
+  const lastResetAt = value.lastResetAt === undefined || value.lastResetAt === null ? null : value.lastResetAt
+  if (lastResetAt !== null && !isTime(lastResetAt)) return bad
+  return {
+    market: value.market,
+    initialCash,
+    commissionRate,
+    commissionMin,
+    stampRate,
+    transferRate,
+    resets,
+    lastResetAt,
   }
 }
 
@@ -2254,6 +2295,16 @@ export function applyLedgerAction(
         if (isMessage(parsed)) return fail(parsed)
         replay = parsed
       }
+      let paper: PaperMeta | null = null
+      if (action.paper !== undefined) {
+        if (!isAdapter(ctx.origin) || source !== 'paper')
+          return fail(
+            /*i18n*/ { id: 'ledger.account.paperByAdapter', message: '模拟盘的设置只由适配器记在模拟盘账户上' },
+          )
+        const parsed = paperMetaFrom(action.paper)
+        if (isMessage(parsed)) return fail(parsed)
+        paper = parsed
+      }
       const id = `a-${ctx.newId()}`
       const account: Account = {
         id,
@@ -2264,6 +2315,7 @@ export function applyLedgerAction(
         costMethod,
         external,
         ...(replay ? { replay } : {}),
+        ...(paper ? { paper } : {}),
         archivedAt: null,
         createdAt: ctx.now,
         rev: 0,
@@ -2366,6 +2418,34 @@ export function applyLedgerAction(
         next.margin = [...rest, setting]
       }
       return done({ accounts: [next] })
+    }
+    case 'account.reset': {
+      if (!isAdapter(ctx.origin))
+        return fail(/*i18n*/ { id: 'ledger.account.resetByAdapter', message: '模拟盘重置只由适配器做' })
+      const account = data.accounts.get(action.account)
+      if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
+      if (account.source !== 'paper' || !account.paper)
+        return fail(/*i18n*/ { id: 'ledger.account.notPaper', message: '这不是模拟盘账户，不能重置' })
+      const ofAccount = <T extends { accountId: string }>(map: Map<string, T>) =>
+        [...map.values()].filter((r) => r.accountId === account.id)
+      return done(
+        {
+          accounts: [
+            { ...account, paper: { ...account.paper, resets: account.paper.resets + 1, lastResetAt: ctx.now } },
+          ],
+          trades: ofAccount(data.trades).map((t) => ({ ...dead(t, ctx.now), dedupeKey: null })),
+          orders: ofAccount(data.orders).map((o) => dead(o, ctx.now)),
+          cashflows: ofAccount(data.cashflows).map((c) => dead(c, ctx.now)),
+        },
+        {
+          id: account.id,
+          message: /*i18n*/ {
+            id: 'ledger.account.reset',
+            message: '模拟盘「{name}」已重置',
+            values: { name: account.name },
+          },
+        },
+      )
     }
     case 'account.delete': {
       if (ctx.origin !== 'ui')
