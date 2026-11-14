@@ -28,19 +28,21 @@ export const simCnBoardSpecs = (): DatasetSpec[] =>
 
 export const isSimCnBoards = (dataset: string): boolean => DEFINITIONS.some((definition) => definition.id === dataset)
 
-// 行业板块名与模拟涨停池里的「行业」列用同一批名字（Robotics、Semiconductors），点板块筛涨停梯队才对得上。
+// 行业板块名与模拟涨停池里的「行业」列用同一批名字（机器人、半导体），点板块筛涨停梯队才对得上。
+/* oxlint-disable katana-i18n/no-cjk-literal -- 板块、行业、题材名是行情数据（模拟源写中文名，同模拟品种名），不是界面文案 */
 const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: number }[]> = {
   concept: [
-    { code: 'BK9001', name: 'Simulated concept A', base: 1.5 },
-    { code: 'BK9002', name: 'Simulated concept B', base: -0.6 },
-    { code: 'BK9003', name: 'Simulated concept C', base: 0.4 },
+    { code: 'BK9001', name: '模拟概念 A', base: 1.5 },
+    { code: 'BK9002', name: '模拟概念 B', base: -0.6 },
+    { code: 'BK9003', name: '模拟概念 C', base: 0.4 },
   ],
   industry: [
-    { code: 'BK9101', name: 'Robotics', base: 0.9 },
-    { code: 'BK9102', name: 'Semiconductors', base: -1.1 },
-    { code: 'BK9103', name: 'Simulated industry C', base: 2.3 },
+    { code: 'BK9101', name: '机器人', base: 0.9 },
+    { code: 'BK9102', name: '半导体', base: -1.1 },
+    { code: 'BK9103', name: '模拟行业 C', base: 2.3 },
   ],
 }
+/* oxlint-enable katana-i18n/no-cjk-literal */
 
 // 领涨股用涨停池里的那几只模拟 A 股（cn-pools.ts），不用加密永续的模拟品种。
 const LEADERS = ['605990', '689990', '309790']

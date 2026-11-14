@@ -50,12 +50,14 @@ function previousDay(date: string): string {
 }
 
 /** 模拟的行业：两只票一个行业，联动板块（#444）的测试要能点出一个题材。 */
+/* oxlint-disable katana-i18n/no-cjk-literal -- 板块、行业、题材名是行情数据（模拟源写中文名，同模拟品种名），不是界面文案 */
 const INDUSTRY: Readonly<Record<string, string>> = {
-  '605990': 'Robotics',
-  '309790': 'Semiconductors',
-  '689990': 'Robotics',
-  '004997': 'Semiconductors',
+  '605990': '机器人',
+  '309790': '半导体',
+  '689990': '机器人',
+  '004997': '半导体',
 }
+/* oxlint-enable katana-i18n/no-cjk-literal */
 
 function common(code: string, changePercent: number): DatasetRow {
   const instrument = byCode(code)
@@ -147,7 +149,8 @@ function rows(dataset: string, date: string): DatasetRow[] {
       return [
         {
           ...reason('605990', 10),
-          reasons: 'Simulated theme A+Simulated theme B',
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 涨停原因是行情数据，不是界面文案
+          reasons: '模拟题材 A+模拟题材 B',
           boardType: 'turnover',
           streakLabel: `${streak}/${streak}`,
           firstSealedAt: at(date, 9, 30),
@@ -157,7 +160,8 @@ function rows(dataset: string, date: string): DatasetRow[] {
         },
         {
           ...reason('309790', 20),
-          reasons: 'Simulated theme A',
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 涨停原因是行情数据，不是界面文案
+          reasons: '模拟题材 A',
           boardType: 'one-price',
           streakLabel: 'first',
           firstSealedAt: at(date, 9, 25),

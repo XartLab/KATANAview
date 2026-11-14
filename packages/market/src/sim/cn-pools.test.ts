@@ -77,8 +77,8 @@ describe('模拟涨停四池（#627）', () => {
     // 2026-10-21 的连板数是 3：605990 带「A+B」3 板，309790 只带「A」首板。
     const themes = await querySimCnPool(clock, 'cn.themes', { date: '2026-10-21' })
     expect(themes.rows.map((row) => [row.rank, row.theme, row.count, row.maxStreak, row.leaderSymbol])).toEqual([
-      [1, 'Simulated theme A', 2, 3, '605990.XSHG'],
-      [2, 'Simulated theme B', 1, 3, '605990.XSHG'],
+      [1, '模拟题材 A', 2, 3, '605990.XSHG'],
+      [2, '模拟题材 B', 1, 3, '605990.XSHG'],
     ])
     expect(themes.source).toEqual({ provider: 'sim', fallback: false })
   })
