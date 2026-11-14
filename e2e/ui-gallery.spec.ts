@@ -3312,12 +3312,19 @@ for (const theme of THEMES) {
       // 各自刻度：BBB 自己的最大值也能顶到行顶。
       await expect.poll(() => minY(band(own, 'BBB', 'up', 2))).toBeLessThan(0.5)
       // 颜色与深浅。
+      // 正负用发散色：里层 -100，最外一档 -200；不用涨跌色（涨跌色只给右边的数字，不上面）。
       await expect
         .poll(() => colorAt(page, band(shared, 'AAA', 'up', 0), 'fill'))
-        .toEqual(await rgba(page, await token(page, '--pnl-up')))
+        .toEqual(await rgba(page, await token(page, '--div-pos-100')))
       await expect
         .poll(() => colorAt(page, band(shared, 'AAA', 'down', 0), 'fill'))
-        .toEqual(await rgba(page, await token(page, '--pnl-down')))
+        .toEqual(await rgba(page, await token(page, '--div-neg-100')))
+      await expect
+        .poll(() => colorAt(page, band(shared, 'AAA', 'up', 2), 'fill'))
+        .toEqual(await rgba(page, await token(page, '--div-pos-200')))
+      await expect
+        .poll(() => colorAt(page, band(shared, 'AAA', 'down', 2), 'fill'))
+        .toEqual(await rgba(page, await token(page, '--div-neg-200')))
       const opacity = (k: number) =>
         band(shared, 'AAA', 'up', k).evaluate((el) => Number(getComputedStyle(el).fillOpacity))
       await expect.poll(() => opacity(0)).toBeCloseTo(1 / 3, 2)
@@ -3365,9 +3372,12 @@ for (const theme of THEMES) {
       await expect(cell(each, 'CCC')).toHaveAttribute('data-tone', 'flat')
       const stroke = (root: Locator, key: string) =>
         colorAt(page, cell(root, key).locator('[data-slot="small-multiple-line"]'), 'stroke')
-      await expect.poll(() => stroke(each, 'AAA')).toEqual(await rgba(page, await token(page, '--pnl-up')))
-      await expect.poll(() => stroke(each, 'BBB')).toEqual(await rgba(page, await token(page, '--pnl-down')))
-      await expect.poll(() => stroke(each, 'CCC')).toEqual(await rgba(page, await token(page, '--ink-200')))
+      // 线一律 series-1，不按涨跌着色（涨跌只在标题行的数字上）。
+      const series1 = await rgba(page, await token(page, '--series-1'))
+      for (const key of ['AAA', 'BBB', 'CCC']) await expect.poll(() => stroke(each, key)).toEqual(series1)
+      await expect
+        .poll(() => colorAt(page, cell(each, 'AAA').locator('[data-slot="small-multiple-value"]'), 'color'))
+        .toEqual(await rgba(page, await token(page, '--pnl-up')))
       // 范围：each 每条线上下贴边（4 与 52），shared 里 CCC（99 到 105）只占整个范围的一小段。
       const ys = async (root: Locator, key: string) => {
         const d = (await cell(root, key).locator('[data-slot="small-multiple-line"]').getAttribute('d'))!
@@ -3398,7 +3408,12 @@ for (const theme of THEMES) {
       const d = (await cell(each, 'AAA').locator('[data-slot="small-multiple-line"]').getAttribute('d'))!
       const y = Number(d.split(/[ML]/).filter(Boolean)[10]!.split(',')[1])
       const own = (await cell(each, 'AAA').locator('.k-sm-plot').boundingBox())!
-      const dot = (await cell(each, 'AAA').locator('.k-sm-dot').boundingBox())!
+      const endDot = cell(each, 'AAA').locator('.k-ck-end-dot')
+      await expect
+        .poll(() => colorAt(page, endDot, 'background-color'))
+        .toEqual(await rgba(page, await token(page, '--signal-orange')))
+      await expect(each.locator('[data-slot="lcd-tooltip"]')).toHaveCount(6)
+      const dot = (await endDot.boundingBox())!
       expect(Math.abs(dot.y + dot.height / 2 - own.y - y)).toBeLessThan(1.5)
       // 键盘。
       await page.mouse.move(plot.x - 60, plot.y - 60)
