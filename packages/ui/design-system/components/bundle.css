@@ -5472,8 +5472,8 @@ button.k-quote-card.is-link:focus-visible {
   pointer-events: none;
 }
 
-.k-galaxy-mark.is-selected {
-  stroke: var(--signal-orange);
+.k-galaxy-mark.is-selected, .k-galaxy-mark.is-active {
+  stroke: var(--chart-accent, var(--signal-orange));
   stroke-width: 2px;
 }
 
@@ -5497,144 +5497,35 @@ button.k-quote-card.is-link:focus-visible {
   line-height: 16px;
 }
 
-.k-galaxy .is-step-3 {
-  background: var(--pnl-down);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step-3 {
-    background: var(--ds-c-clc5nk);
-  }
-}
-
-.k-galaxy .is-step-3 {
-  fill: var(--pnl-down);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step-3 {
-    fill: var(--ds-c-clc5nk);
-  }
-}
-
 .k-galaxy .is-step-2 {
-  background: var(--pnl-down);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step-2 {
-    background: var(--ds-c-1v6dr3q);
-  }
-}
-
-.k-galaxy .is-step-2 {
-  fill: var(--pnl-down);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step-2 {
-    fill: var(--ds-c-1v6dr3q);
-  }
+  background: var(--div-neg-200);
+  fill: var(--div-neg-200);
 }
 
 .k-galaxy .is-step-1 {
-  background: var(--pnl-down);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step-1 {
-    background: var(--ds-c-1g34po5);
-  }
-}
-
-.k-galaxy .is-step-1 {
-  fill: var(--pnl-down);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step-1 {
-    fill: var(--ds-c-1g34po5);
-  }
+  background: var(--div-neg-100);
+  fill: var(--div-neg-100);
 }
 
 .k-galaxy .is-step0, .k-galaxy .is-stepna {
-  background: var(--ink-300);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step0, .k-galaxy .is-stepna {
-    background: var(--ds-c-1rculs5);
-  }
-}
-
-.k-galaxy .is-step0, .k-galaxy .is-stepna {
-  fill: var(--ink-300);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step0, .k-galaxy .is-stepna {
-    fill: var(--ds-c-1rculs5);
-  }
+  background: var(--div-mid);
+  fill: var(--div-mid);
 }
 
 .k-galaxy .is-step1 {
-  background: var(--pnl-up);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step1 {
-    background: var(--ds-c-bz96bm);
-  }
-}
-
-.k-galaxy .is-step1 {
-  fill: var(--pnl-up);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step1 {
-    fill: var(--ds-c-bz96bm);
-  }
+  background: var(--div-pos-100);
+  fill: var(--div-pos-100);
 }
 
 .k-galaxy .is-step2 {
-  background: var(--pnl-up);
+  background: var(--div-pos-200);
+  fill: var(--div-pos-200);
 }
 
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step2 {
-    background: var(--ds-c-r2i7r7);
-  }
-}
-
-.k-galaxy .is-step2 {
-  fill: var(--pnl-up);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step2 {
-    fill: var(--ds-c-r2i7r7);
-  }
-}
-
-.k-galaxy .is-step3 {
-  background: var(--pnl-up);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step3 {
-    background: var(--ds-c-12mkgp9);
-  }
-}
-
-.k-galaxy .is-step3 {
-  fill: var(--pnl-up);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .k-galaxy .is-step3 {
-    fill: var(--ds-c-12mkgp9);
-  }
+.k-galaxy-tip {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
 }
 
 .k-galaxy-readout {

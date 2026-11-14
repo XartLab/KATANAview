@@ -2109,8 +2109,8 @@
         "@types/d3-hierarchy@3.1.7"
       ],
       "registryDependencies": [
-        "@katana/toggle-group",
-        "@katana/treemap-model"
+        "@katana/chart-kit",
+        "@katana/toggle-group"
       ],
       "files": [
         {

@@ -3320,9 +3320,10 @@ for (const theme of THEMES) {
       await expect(one.locator('.k-scatter-dot').nth(7)).toBeFocused()
     })
 
-    test('品种星系：点按团聚在圈里、面积跟大小成正比、颜色是涨跌七档并跟 data-updown 换；切分组平滑迁移到新团；键盘 Tab 走团、方向键走团内、Enter 选中；点击选中', async ({
+    test('品种星系：点按团聚在圈里、面积跟大小成正比、圆面是发散色两档（极值才用深档）并跟 data-updown 换；切分组平滑迁移到新团；键盘 Tab 走团、方向键走团内、Enter 选中；点击选中', async ({
       page,
     }) => {
+      test.setTimeout(60_000)
       await open(page, theme, 'symbol-galaxy')
       const root = page.locator('[data-gallery-galaxy="svg"]')
       const nodes = root.locator('.k-galaxy-node')
@@ -3365,17 +3366,47 @@ for (const theme of THEMES) {
       const s1 = await sizeOf(widths[1]!.i)
       expect((widths[0]!.r / widths[1]!.r) ** 2).toBeCloseTo(s0 / s1, 1)
       await page.mouse.move(0, 0)
-      // 颜色：涨得多的点（第 3 档）与跌得多的点（第 −3 档）的填充取自色例同一档的颜色；涨是绿、跌是红，换成红涨绿跌后互换。
-      const upNode = root.locator('.k-galaxy-node.is-step3').first()
-      const downNode = root.locator('.k-galaxy-node.is-step-3').first()
+      // 颜色：圆面用发散色两档（±1 是 -100，±2 只给涨跌幅绝对值在前 20% 的点，是 -200）；涨是绿、跌是红，换成红涨绿跌后互换；涨跌色（pnl）不上面积。
+      const upNode = root.locator('.k-galaxy-node.is-step2').first()
+      const downNode = root.locator('.k-galaxy-node.is-step-2').first()
       await expect(upNode).toBeVisible()
       await expect(downNode).toBeVisible()
       const upFill = await colorAt(page, upNode, 'fill')
       const downFill = await colorAt(page, downNode, 'fill')
-      expect(upFill).toEqual(await colorAt(page, root.locator('.k-galaxy-legend .is-step3'), 'background-color'))
-      expect(downFill).toEqual(await colorAt(page, root.locator('.k-galaxy-legend .is-step-3'), 'background-color'))
+      expect(upFill).toEqual(await colorAt(page, root.locator('.k-galaxy-legend .is-step2'), 'background-color'))
+      expect(downFill).toEqual(await colorAt(page, root.locator('.k-galaxy-legend .is-step-2'), 'background-color'))
       expect(upFill[1]!).toBeGreaterThan(upFill[0]!)
       expect(downFill[0]!).toBeGreaterThan(downFill[1]!)
+      const token = (name: string) =>
+        page.evaluate((n) => {
+          const probe = document.createElement('i')
+          probe.style.color = `var(${n})`
+          document.body.append(probe)
+          const color = getComputedStyle(probe).color
+          probe.remove()
+          return color
+        }, name)
+      const fillCss = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).fill)
+      await expect.poll(() => fillCss(upNode)).toBe(await token('--div-pos-200'))
+      await expect
+        .poll(() => fillCss(root.locator('.k-galaxy-node.is-step1').first()))
+        .toBe(await token('--div-pos-100'))
+      await expect.poll(() => fillCss(downNode)).toBe(await token('--div-neg-200'))
+      await expect.poll(() => fillCss(upNode)).not.toBe(await token('--pnl-up'))
+      await expect.poll(() => fillCss(downNode)).not.toBe(await token('--pnl-down'))
+      // 极值只占一小部分：-200 档的点不超过全部的 30%（80 分位以上约 20%）。
+      const hotCount = await root.locator('.k-galaxy-node.is-step2, .k-galaxy-node.is-step-2').count()
+      const hot = hotCount / 48
+      expect(hot).toBeGreaterThan(0.05)
+      expect(hot).toBeLessThan(0.3)
+      // 悬停出 LCD 提示：LCD 底色、有标题与数值行；点上写的涨跌色只在数字上。
+      await nodes.first().hover({ force: true })
+      const tip = root.locator('.k-ck-tip')
+      await expect(tip).toBeVisible()
+      await expect.poll(() => bg(tip)).toBe(await token('--lcd-bg'))
+      await expect(tip.locator('.k-ck-tip-row')).toHaveCount(2)
+      await page.mouse.move(0, 0)
+      await expect(tip).toHaveCount(0)
       await page.evaluate(() => document.documentElement.setAttribute('data-updown', 'cn'))
       const upCn = await colorAt(page, upNode, 'fill')
       expect(upCn[0]!).toBeGreaterThan(upCn[1]!)
@@ -3450,7 +3481,7 @@ for (const theme of THEMES) {
       await expect(page.locator('[data-gallery-galaxy-picked]')).toHaveText(/^示例 \d{4}$/)
     })
 
-    test('品种星系（点多，画 canvas）：画布上的像素落在各团的圈里、只用色例的七档颜色、悬停命中画布上的点；切分组后像素换到新团', async ({
+    test('品种星系（点多，画 canvas）：画布上的像素落在各团的圈里、只用色例的颜色、悬停命中画布上的点；切分组后像素换到新团', async ({
       page,
     }) => {
       await open(page, theme, 'symbol-galaxy')
@@ -3518,7 +3549,7 @@ for (const theme of THEMES) {
       for (const share of state.fill) expect(share, '圈里被点盖住的比例').toBeGreaterThan(0.2)
       expect(state.corner, '画面角落（圈外）没有像素').toBe(0)
       expect(state.stray, '不在色例里的颜色（相邻圆边缘的混色除外）').toBeLessThan(state.opaque * 0.1)
-      expect(state.levels, '七档颜色大部分出现').toBeGreaterThanOrEqual(5)
+      expect(state.levels, '五档颜色里至少四档出现（正好 0 的点没有）').toBeGreaterThanOrEqual(4)
       // 悬停：把鼠标放到画布上一个不透明像素上，命中的是那里的点：读数行写它，标记落在它附近。
       const spot = await page.evaluate(() => {
         const el = document.querySelector('[data-gallery-galaxy="canvas"] canvas') as HTMLCanvasElement
