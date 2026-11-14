@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
@@ -33,6 +33,25 @@ async function openBoard(page: Page) {
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股盘面' }).click()
 }
 
+/**
+ * 格里每个表：要么每个表头的右边缘都在格子里，要么表能在格内横向滚动（overflow-x 是 auto 或 scroll），滚到最右后最后一个表头完整可见；
+ * 被裁掉又不能滚就是「clipped」。返回走的是哪一种；滚过的表滚回原位。
+ */
+const reach = (wrap: Locator) =>
+  wrap.evaluate((el) => {
+    const cell = el.closest('.kc-board-tile')!.getBoundingClientRect()
+    const heads = [...el.querySelectorAll('th')].filter((th) => th.getClientRects().length > 0)
+    const last = heads[heads.length - 1]
+    if (!last) return 'empty'
+    if (last.getBoundingClientRect().right <= cell.right + 0.5) return 'fits'
+    const overflow = getComputedStyle(el).overflowX
+    if (el.scrollWidth <= el.clientWidth || (overflow !== 'auto' && overflow !== 'scroll')) return 'clipped'
+    el.scrollLeft = el.scrollWidth
+    const seen = last.getBoundingClientRect().right <= cell.right + 0.5
+    el.scrollLeft = 0
+    return seen ? 'scrolls' : 'clipped'
+  })
+
 const board = (page: Page) => page.locator('.kc-board')
 const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[aria-label="${name}"]`)
 
@@ -65,6 +84,24 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '涨幅榜').locator('tbody tr').first()).toContainText('模拟')
   await expect(tile(page, '成交额榜').locator('tbody tr').first()).toContainText('模拟创业板')
   await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
+
+  // 表比格子宽就在格内横向滚动，不裁：每一格的表都走得到最后一列；1600 宽下热门板块的表走的是横向滚动，第一列固定不动。
+  for (const name of names) {
+    const wraps = tile(page, name).locator('.kc-an-table-wrap')
+    for (const wrap of await wraps.all()) await expect.poll(() => reach(wrap)).not.toBe('clipped')
+  }
+  const boardsWrap = tile(page, '热门板块').locator('.kc-an-table-wrap')
+  await expect.poll(() => reach(boardsWrap)).toBe('scrolls')
+  await boardsWrap.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  await expect
+    .poll(() =>
+      boardsWrap.evaluate((el) => {
+        const first = el.querySelector('tbody td')!.getBoundingClientRect().left
+        return Math.abs(first - el.getBoundingClientRect().left) < 1
+      }),
+    )
+    .toBe(true)
+  await boardsWrap.evaluate((el) => (el.scrollLeft = 0))
 
   // 题材轮动：板块格的第二个页签，题材 × 最近 5 个交易日，列头从旧到新。
   await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
