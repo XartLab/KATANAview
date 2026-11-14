@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vite-plus/test'
 // （chart/context-menu.test.ts），面板目录平铺的结构在 catalog.test.ts。
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url))
-// 包的件源码：从它的主出口（src/index.ts）旁边找（git 依赖装进 node_modules，路径不能写死）。
-const PRIMITIVES = join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), 'primitives')
+// 包的件源码：从它的主出口（lib/index.js）旁边的 src/ 找（git 依赖装进 node_modules，路径不能写死）。
+const PRIMITIVES = join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), '../src/primitives')
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

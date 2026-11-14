@@ -76,7 +76,7 @@ describe('HUD 读数卡', () => {
   it('tone 类的颜色都是 token', () => {
     // 读数窗的样式搬进了 @katana-ui/react（#1860）：规则原样，只换了文件。
     const css = readFileSync(
-      join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), 'theme/lcd.css'),
+      join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), '../src/theme/lcd.css'),
       'utf8',
     )
     for (const [tone, token] of [

@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["import"],
-  "ignoreDependencies": ["agent-browser", "@types/d3-hierarchy"],
+  "ignoreDependencies": ["agent-browser"],
   "workspaces": {
     ".": {
       "entry": [
