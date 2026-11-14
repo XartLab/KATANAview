@@ -67,9 +67,14 @@ export type EstopResult =
       alreadyLocked: boolean
       /** 配了外部引擎：已请它暂停实例并整台停止（回执在 engine.watch 的 lockStop 里，不在这里等）。 */
       engineRequested: boolean
+      /** 台账里已经撤掉的。 */
       canceled: EstopOrder[]
-      /** 撤不掉、还留着的挂单（保护性止损）。 */
+      /** 撤单已经发给交易所、台账还没看到结果（等交易所确认，不当成撤掉了）。 */
+      requested: EstopOrder[]
+      /** 锁着撤不掉、还留着的挂单（保护性止损）。 */
       kept: EstopOrder[]
+      /** 撤失败了的（别的原因，例如场所拒了），带原因。 */
+      failed: (EstopOrder & { reason: string })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
     }

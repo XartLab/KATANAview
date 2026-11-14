@@ -623,18 +623,20 @@ export function createTrading(options: TradingOptions): Trading {
       price: order.price ?? order.stopPrice,
     })
     const canceled: EstopOrder[] = []
+    const requested: EstopOrder[] = []
     const kept: EstopOrder[] = []
+    const failed: (EstopOrder & { reason: string })[] = []
     const positions: EstopPosition[] = []
     for (const account of accounts) {
-      const before = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(live)
-      if (before.length > 0) built.cancelAll(account.id, undefined, 'ui')
-      const after = new Map(
-        (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).map((order) => [order.id, order]),
-      )
-      for (const order of before) {
-        const now = after.get(order.id)
-        if (now && live(now)) kept.push(view(now))
-        else canceled.push(view(order))
+      // 一张一张撤，才知道每一张的下场：锁着撤不掉的是保护性止损（kept）；发出去了但台账还没变的是等交易所确认（requested）。
+      for (const order of (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(live)) {
+        const outcome = built.cancel(order.id, 'ui')
+        const now = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).find(
+          (item) => item.id === order.id,
+        )
+        if (outcome.ok) (now && live(now) ? requested : canceled).push(view(order))
+        else if (outcome.code === 'locked') kept.push(view(order))
+        else failed.push({ ...view(order), reason: messageText(outcome.message) })
       }
       for (const row of ledger.queryAll({ kind: 'positions', account: account.id }) as {
         accountId: string
@@ -658,7 +660,9 @@ export function createTrading(options: TradingOptions): Trading {
       alreadyLocked,
       engineRequested: scope.engine !== undefined,
       canceled,
+      requested,
       kept,
+      failed,
       positions,
     }
     for (const listener of estopListeners) listener(result)

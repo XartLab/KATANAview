@@ -128,7 +128,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
           tier: 'notice',
           code: 'estop.done',
           subject: 'trading',
-          detail: `canceled ${result.canceled.length}, kept ${result.kept.length}, open positions ${result.positions.length}`,
+          detail: `canceled ${result.canceled.length}, cancel requested ${result.requested.length}, kept ${result.kept.length}, failed ${result.failed.length}, open positions ${result.positions.length}`,
           at: result.at,
         }),
       ),
