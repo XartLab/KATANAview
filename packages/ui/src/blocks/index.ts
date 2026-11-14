@@ -26,3 +26,5 @@ export {
   type PanelFrameSlot,
   type PanelFrameState,
 } from './panel-frame/panel-frame'
+export { StatusBar, type StatusBarProps, type StatusItem } from './status-bar/status-bar'
+export { collapsedItems, type FitItem } from './status-bar/status-bar-model'
