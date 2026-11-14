@@ -24,21 +24,21 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
 
   await test.step('1. 把一块面板拖进新窗口，联动跨窗口生效', async () => {
     await openAndConnect(page)
-    await expect(symbolOf(page)).toHaveAccessibleName(/SIM1USDT\.P/)
+    await expect(symbolOf(page)).toHaveAccessibleName(/SIM1USDT-PERP\.SIM/)
     const opened = page.context().waitForEvent('page')
     await chart(page).locator('.kc-pane-actions').click({ button: 'right' })
-    await page.getByRole('menu', { name: '窗口菜单' }).getByRole('menuitem', { name: '在新窗口中打开' }).click()
+    await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '在新窗口中打开' }).click()
     popup = await opened
     await popup.waitForLoadState()
     await popup.bringToFront()
-    await expect(symbolOf(popup)).toHaveAccessibleName(/SIM1USDT\.P/, { timeout: 20_000 })
+    await expect(symbolOf(popup)).toHaveAccessibleName(/SIM1USDT-PERP\.SIM/, { timeout: 20_000 })
     expect(workspaceOf(popup)).not.toBe(workspaceOf(page))
 
     await page.bringToFront()
     await rows.filter({ hasText: 'SIM2USDT' }).click()
-    await expect(symbolOf(page)).toHaveAccessibleName(/SIM2USDT\.P/)
+    await expect(symbolOf(page)).toHaveAccessibleName(/SIM2USDT-PERP\.SIM/)
     await popup.bringToFront()
-    await expect(symbolOf(popup)).toHaveAccessibleName(/SIM2USDT\.P/)
+    await expect(symbolOf(popup)).toHaveAccessibleName(/SIM2USDT-PERP\.SIM/)
   })
 
   await test.step('2. 关掉这个窗口再从工作区菜单打开，面板和工作区都还是原来那个', async () => {
@@ -56,7 +56,7 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     await popup.waitForLoadState()
     await popup.bringToFront()
     expect(workspaceOf(popup)).toBe(id)
-    await expect(symbolOf(popup)).toHaveAccessibleName(/SIM2USDT\.P/, { timeout: 20_000 })
+    await expect(symbolOf(popup)).toHaveAccessibleName(/SIM2USDT-PERP\.SIM/, { timeout: 20_000 })
   })
 
   await test.step('3. 整页刷新后两个窗口的布局都恢复', async () => {
@@ -65,12 +65,12 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     await popupOf().reload()
     await page.bringToFront()
     expect(workspaceOf(page)).toBe(main)
-    await expect(symbolOf(page)).toHaveAccessibleName(/SIM2USDT\.P/, { timeout: 20_000 })
+    await expect(symbolOf(page)).toHaveAccessibleName(/SIM2USDT-PERP\.SIM/, { timeout: 20_000 })
     await expect(page.getByRole('region', { name: /^自选/ })).toBeVisible()
     await expect(page.getByRole('region', { name: /^市场深度/ })).toBeVisible()
     await popupOf().bringToFront()
     expect(workspaceOf(popupOf())).toBe(second)
-    await expect(symbolOf(popupOf())).toHaveAccessibleName(/SIM2USDT\.P/, { timeout: 20_000 })
+    await expect(symbolOf(popupOf())).toHaveAccessibleName(/SIM2USDT-PERP\.SIM/, { timeout: 20_000 })
     await expect(popupOf().locator('.kc-pane')).toHaveCount(1)
   })
 })

@@ -67,6 +67,12 @@ export function formatSignedMoney(value: string | Dec, currency: string): string
   return (number.isNegative() ? '−' : '+') + body
 }
 
+/** 带正负号的百分数（价差百分比）：+2.50% / −1.00% / 0.00%，固定两位小数；零不带号，负号用真正的减号。 */
+export function formatSignedPercent(value: Dec): string {
+  const text = (value.isZero() ? dec('0') : value).toFormat(2, D.ROUND_HALF_EVEN)
+  return `${text.startsWith('-') ? `−${text.slice(1)}` : value.gt(0) ? `+${text}` : text}%`
+}
+
 /** 最小价位的小数位（"0.01" → 2）；"0" 或没有规格是不知道（null）。 */
 export const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
   if (!spec) return null

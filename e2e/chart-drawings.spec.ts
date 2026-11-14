@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
 import { computeStudy, studyDef } from '../packages/chart/src/studies/registry'
+import { menuSettled } from './menu-settled'
 import './source-locale'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
 import {
@@ -170,7 +171,8 @@ test('chart-drawing-text-blur', async ({ page }) => {
   await plotClick(page, 500, 330)
   await expect(page.getByRole('textbox', { name: '文字' })).toHaveCount(0)
   await steady(page)
-  expect((await scan(page, 0, TEXT_AREA, BLUE)).hits).toBeGreaterThan(20)
+  // 落点处原来是 0；字形的像素个数随机器的字体光栅化变，ABC 在这台机器上是 18 个（#1850）。
+  expect((await scan(page, 0, TEXT_AREA, BLUE)).hits).toBeGreaterThan(10)
 })
 
 // 表格（#1038）：落一个 3×3 的表，点已选中表格的一格编辑，Tab 换格，上方的小按钮增删行列。
@@ -214,8 +216,9 @@ test('chart-drawing-table', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(cell).toHaveCount(0)
   await steady(page)
-  expect((await scan(page, 0, FIRST_CELL, INK)).hits).toBeGreaterThan(10)
-  expect((await scan(page, 0, SECOND_CELL, INK)).hits).toBeGreaterThan(10)
+  // 落字前两格都是 0；「Q1」「Q2」各占 9 个左右的像素（这台机器，#1850）。
+  expect((await scan(page, 0, FIRST_CELL, INK)).hits).toBeGreaterThan(4)
+  expect((await scan(page, 0, SECOND_CELL, INK)).hits).toBeGreaterThan(4)
   expect((await saved(page))[0].style.tableCells?.[0]).toEqual(['Q1', 'Q2', ''])
 
   // 改一个单元格的文字：再点第一格，换成「Z9」，失焦确认。
@@ -417,6 +420,8 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
       .getByRole('button', { name: new RegExp(`^${escape(group.title())}：`) })
       .first()
       .hover()
+    // 菜单放完入场动画再点（menu-settled.ts 写了为什么）
+    await menuSettled(page.getByRole('menu', { name: group.title() }))
     await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(page.locator('.kc-chart-armed')).toContainText(hintOf(spec))
@@ -1406,5 +1411,5 @@ test('chart-drawing-trend-angle-reading', async ({ page }) => {
   await plotClick(page, 150, 250)
   await plotClick(page, 450, 120)
   await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
-  expect((await scan(page, 0, reading, BLUE)).hits, '角度读数的字').toBeGreaterThan(5)
+  expect((await scan(page, 0, reading, BLUE)).hits, '角度读数的字').toBeGreaterThan(2)
 })

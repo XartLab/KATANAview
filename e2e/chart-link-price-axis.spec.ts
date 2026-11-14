@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
+import { waitFrames } from './settle'
 
 // 链接价格轴（#233）：测试台里并排两张图（harness 是第一张、harness2 是第二张），同组。
 // 断言用户看得到的：拖第一张的价格轴（真实鼠标）以后，另一张价格轴上各处的价格（顶、中、底）是不是跟着变成一样。
@@ -55,7 +56,7 @@ async function dragAxis(page: Page, id: string, dy: number) {
   await page.mouse.down()
   await page.mouse.move(box.x, box.y + dy, { steps: 10 })
   await page.mouse.up()
-  await page.waitForTimeout(300)
+  await waitFrames(page, 12)
   await settle(page)
 }
 
@@ -63,7 +64,7 @@ async function dragAxis(page: Page, id: string, dy: number) {
 async function isStill(page: Page, id: string) {
   const first = await axisPrices(page, id)
   for (let k = 0; k < 3; k++) {
-    await page.waitForTimeout(100)
+    await waitFrames(page, 6)
     if (!close(await axisPrices(page, id), first)) return false
   }
   return true

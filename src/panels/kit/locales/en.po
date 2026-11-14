@@ -51,7 +51,7 @@ msgstr "{0, plural, one {# minute} other {# minutes}}"
 msgid "{0, plural, other {# 个市场}}"
 msgstr "{0, plural, one {# market} other {# markets}}"
 
-#. placeholder {0}: selection.selected.size
+#. placeholder {0}: selected.size
 #: src/panels/kit/DataTable.tsx
 msgid "{0, plural, other {选了 # 行}}"
 msgstr "{0, plural, other {# rows selected}}"
@@ -77,7 +77,7 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
-#. placeholder {0}: labelOf(column.id)
+#. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
@@ -441,6 +441,11 @@ msgstr "Save to current template"
 msgid "保存更改"
 msgstr "Save changes"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "保证金"
+msgstr "Margin"
+
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
 msgid "偶数行的底色；留空不分隔行"
@@ -465,15 +470,6 @@ msgstr "Show all"
 #: src/panels/kit/SymbolState.tsx
 msgid "全部连接…"
 msgstr "Connect all…"
-
-#: src/panels/kit/SettingsDock.tsx
-msgid "全部页签"
-msgstr "All tabs"
-
-#: src/panels/kit/SettingsDock.tsx
-msgctxt "tooltip"
-msgid "全部页签"
-msgstr "All tabs"
 
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
@@ -501,8 +497,15 @@ msgstr "Max quantity (0 = no limit)"
 msgid "最小量"
 msgstr "Min quantity"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "最近"
+msgstr "Recent"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgid "最近品种"
+msgstr ""
+
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/FreezeTool.tsx
 msgid "冻结"
 msgstr "Freeze"
@@ -534,13 +537,13 @@ msgstr "Group {n}"
 msgid "分组不存在"
 msgstr "Group not found"
 
+#: src/panels/kit/SettingsContent.tsx
+msgid "列"
+msgstr "Columns"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/settings-model.ts
 msgid "settings.columns"
-msgstr "Columns"
-
-#: src/panels/kit/SettingsContent.tsx
-msgid "列"
 msgstr "Columns"
 
 #: src/panels/kit/watchlist-name.ts
@@ -683,6 +686,11 @@ msgstr "Parallel calls in the same message share one start time; the protocol gi
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "Charts in the same link group change together (the \"Interval\" sync switch in the workspace)"
+
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "名义价值"
+msgstr "Notional"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -846,6 +854,7 @@ msgstr "Font size"
 msgid "存"
 msgstr "Save"
 
+#: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -912,10 +921,6 @@ msgstr "Tool"
 #: src/panels/kit/settings-model.ts
 msgid "settings.toolbar"
 msgstr "Toolbar"
-
-#: src/panels/kit/PanelToolbar.tsx
-msgid "工具条菜单"
-msgstr "Toolbar menu"
 
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "工具调用"
@@ -1071,6 +1076,11 @@ msgstr "Hidden"
 msgid "币"
 msgstr "Coin"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "币"
+msgstr "Coin"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
 msgstr "Market"
@@ -1110,6 +1120,11 @@ msgstr "Delayed {seconds} s"
 msgid "开盘"
 msgstr "Market open"
 
+#: src/panels/kit/order-ticket-qty.ts
+msgctxt "qty unit"
+msgid "张"
+msgstr "Contracts"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "Unsaved changes. Discard and apply \"{name}\"?"
@@ -1128,6 +1143,7 @@ msgid "恢复出厂设置"
 msgstr "Restore factory settings"
 
 #: src/panels/kit/SettingsContent.tsx
+#: src/panels/kit/SettingsFooter.tsx
 msgid "恢复默认"
 msgstr "Reset"
 
@@ -1166,6 +1182,10 @@ msgstr "Estimated from bars"
 msgid "按提醒自己的音高"
 msgstr "The reminder's own pitch"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgid "换成 {item}"
+msgstr ""
+
 #: src/panels/kit/watchlists.ts
 msgid "排序的列不合法"
 msgstr "Invalid sort column"
@@ -1182,6 +1202,10 @@ msgstr "Alert"
 msgctxt "提示音事件"
 msgid "撤单"
 msgstr "Order cancelled"
+
+#: src/panels/kit/SettingsFooter.tsx
+msgid "撤销本次修改"
+msgstr "Undo changes"
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/MenuEntries.tsx
@@ -1420,6 +1444,7 @@ msgstr "Model call"
 msgid "模式不对"
 msgstr "Invalid mode"
 
+#: src/panels/kit/SettingsFooter.tsx
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "模板"
 msgstr "Templates"
@@ -1546,7 +1571,6 @@ msgid "添加连接"
 msgstr "Add connection"
 
 #: src/panels/kit/common-tools.tsx
-#: src/panels/kit/freeze-clear.ts
 #: src/panels/kit/SymbolBlock.tsx
 msgid "清空"
 msgstr "Clear"
@@ -1750,10 +1774,6 @@ msgctxt "tooltip"
 msgid "自动 = 按大小（K 留 1 位、M 留 2 位）"
 msgstr "Auto = by size (K: 1 decimal, M: 2 decimals)"
 
-#: src/panels/kit/PanelToolbar.tsx
-msgid "自定义工具条…"
-msgstr "Customize toolbar…"
-
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
 msgid "自选"
@@ -1813,10 +1833,6 @@ msgstr "Set as default for new panels: {name}"
 msgid "设置"
 msgstr "Settings"
 
-#: src/panels/kit/PanelToolbar.tsx
-msgid "设置…"
-msgstr "Settings…"
-
 #: src/panels/kit/SettingsDock.tsx
 msgid "设置对象"
 msgstr "Settings object"
@@ -1826,11 +1842,11 @@ msgstr "Settings object"
 msgid "设置对象：{0}"
 msgstr "Settings object: {0}"
 
-#: src/panels/kit/SettingsDock.tsx
+#: src/panels/kit/SettingsRail.tsx
 msgid "设置页签"
 msgstr "Settings tabs"
 
-#. placeholder {0}: labelOf(column.id)
+#. placeholder {0}: column.label
 #: src/panels/kit/DataTable.tsx
 msgid "调整「{0}」列宽"
 msgstr "Resize column \"{0}\""
@@ -2010,6 +2026,7 @@ msgid "错误"
 msgstr "Error"
 
 #: src/panels/kit/ask-agent.ts
+#: src/panels/kit/DataTable.tsx
 msgid "问 Agent"
 msgstr "Ask Agent"
 

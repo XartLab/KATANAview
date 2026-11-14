@@ -7,12 +7,14 @@ import {
   formatPrice,
   formatQty,
   formatSignedMoney,
+  formatSignedPercent,
   moneyPlaces,
   placesFor,
   qtyPlaces,
   signedQty,
   tickPlaces,
 } from './format.ts'
+import { dec } from './num.ts'
 import { BTC_PERP } from './test-data.ts'
 import type { InstrumentSpec } from './types.ts'
 
@@ -94,6 +96,16 @@ describe('金额：按计价币种的位数写', () => {
     expect(formatSignedMoney('0', 'USDT')).toBe('0.00')
     expect(formatSignedMoney('-0.001', 'USDT')).toBe('0.00')
     expect(formatSignedMoney('1234.6', 'JPY')).toBe('+1,235')
+  })
+})
+
+describe('带号的百分数', () => {
+  it('两位小数，正号、真正的减号；零不带号', () => {
+    expect(formatSignedPercent(dec('2.5'))).toBe('+2.50%')
+    expect(formatSignedPercent(dec('-1'))).toBe('−1.00%')
+    expect(formatSignedPercent(dec('0'))).toBe('0.00%')
+    expect(formatSignedPercent(dec('0.005'))).toBe('+0.00%')
+    expect(formatSignedPercent(dec('1234.567'))).toBe('+1,234.57%')
   })
 })
 

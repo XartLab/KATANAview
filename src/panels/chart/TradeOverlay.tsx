@@ -15,7 +15,7 @@ import { closeLine, dropProtection, moveLine, type TradeScope } from './trade-ac
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
-import { isPnlUnit } from './position-pnl'
+import { hasPnl, isPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
@@ -95,6 +95,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const planned: TradeLineSpec[] = scope
     ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
         ...options,
+        badge: accounts.find((item) => item.id === scope.accountId)?.source === 'paper' ? t`模拟` : undefined,
         // 止盈止损线上写成交在那个价上的盈亏
         project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
       })
@@ -106,6 +107,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
             dragOut: false,
             reverseButton: options.reverseButton,
             qtyPlaces: places.qty,
+            badge: accounts.find((item) => item.id === row.accountId)?.source === 'paper' ? t`模拟` : undefined,
           })
           return line ? [line] : []
         }),
@@ -174,7 +176,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const held = heldRow ?? liveRow
       if (event.phase === 'move' && held && entry) {
         const shown = pnlAt(bracketUnit, held, instrumentSpec, String(event.price))
-        if (shown.text !== '—') {
+        if (hasPnl(shown)) {
           const { up, down } = palette(chart).look
           entry.line.applyOptions({ body: shown.text, bodyColor: shown.tone === 'up' ? up : down })
         }

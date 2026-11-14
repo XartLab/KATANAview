@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { splitterTuning } from '../styles/motion'
 export type SplitNode =
   | { kind: 'pane'; instanceId: string }
   | { kind: 'split'; axis: 'row' | 'column'; ratio: number; defaultRatio: number; children: [SplitNode, SplitNode] }
@@ -179,6 +180,42 @@ export function splitCells(node: SplitNode, rect: CellRect = { x: 0, y: 0, width
     ...splitCells(first, { x, y, width, height: top }),
     ...splitCells(second, { x, y: y + top, width, height: height - top }),
   ]
+}
+
+/** 一棵子树沿 axis 方向至少要多宽 / 高（像素）：窗格取分隔线拖动用的最小宽高，同方向的分割相加再加缝。WorkspaceCanvas 的夹取与拖放预览共用。 */
+export function minimumSpan(node: SplitNode, axis: 'row' | 'column', gap: number = splitterTuning.gapPx): number {
+  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
+  const first = minimumSpan(node.children[0], axis, gap)
+  const second = minimumSpan(node.children[1], axis, gap)
+  return node.axis === axis ? first + second + gap : Math.max(first, second)
+}
+
+/**
+ * 分格树摊在一块像素矩形里时每个窗格占的矩形（窗格 id → 矩形）：跟 WorkspaceCanvas 的 grid 一样，两个孩子之间隔 gap 像素，
+ * 余下的宽 / 高按 ratio 分，并且像画布那样用 clampSplitRatio 夹在两边的最小尺寸之间。拖面板时拿它算「松手后面板会占多大」。
+ */
+export function splitRects(node: SplitNode, rect: CellRect, gap: number): Map<string, CellRect> {
+  if (node.kind === 'pane') return new Map([[node.instanceId, rect]])
+  const { x, y, width, height } = rect
+  const [first, second] = node.children
+  const row = node.axis === 'row'
+  const extent = Math.max(0, (row ? width : height) - gap)
+  const ratio = clampSplitRatio(
+    node.ratio,
+    extent,
+    minimumSpan(first, node.axis, gap),
+    minimumSpan(second, node.axis, gap),
+  )
+  const head = extent * ratio
+  const tail = extent - head
+  return new Map([
+    ...splitRects(first, row ? { x, y, width: head, height } : { x, y, width, height: head }, gap),
+    ...splitRects(
+      second,
+      row ? { x: x + head + gap, y, width: tail, height } : { x, y: y + head + gap, width, height: tail },
+      gap,
+    ),
+  ])
 }
 
 /** 窗格按阅读顺序（树的先序：左 / 上的在前）。 */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { accountsSpec } from './accounts/spec'
 import { alertsSpec } from './alerts/spec'
-import { aliceReportsSpec } from './alice-reports/spec'
+import { inboxSpec } from './inbox/spec'
 import { aliceSessionSpec } from './alice-session/spec'
 import { analysisSpec } from './analysis/spec'
 import { allPricesSpec } from './all-prices/spec'
@@ -60,7 +60,7 @@ const BUILT: readonly PanelSpec[] = [
   analysisSpec,
   screenerSpec,
   aliceSessionSpec,
-  aliceReportsSpec,
+  inboxSpec,
   accountsSpec,
   positionsSpec,
   rebalanceSpec,

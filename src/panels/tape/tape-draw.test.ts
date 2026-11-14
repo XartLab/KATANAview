@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
-import { AUTO_SIZE } from '../kit/quantity-format'
+import { AUTO_SIZE } from '@katanaview/ui/quant/format'
 import {
   TAPE_COLUMN_IDS,
   drawTape,

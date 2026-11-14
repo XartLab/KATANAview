@@ -86,8 +86,7 @@ test('chart-symbol-info-dialog', async ({ page }) => {
   await dialog.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(dialog).toHaveCount(0)
 
-  // 右键菜单里也有。
+  // 右键菜单里没有了（#1832）：入口只在图例品种行的 i。
   await page.locator('.kc-chart-plot').click({ button: 'right', position: { x: 300, y: 200 } })
-  await page.getByRole('menuitem', { name: '品种信息…' }).click()
-  await expect(page.getByRole('dialog', { name: '品种信息' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: '品种信息…' })).toHaveCount(0)
 })

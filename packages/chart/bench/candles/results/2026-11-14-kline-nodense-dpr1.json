@@ -1,0 +1,633 @@
+{
+  "browser": "gpu",
+  "rounds": 5,
+  "arms": ["canvas2d-nodense"],
+  "dprs": [1],
+  "sizes": [10000, 100000, 1000000],
+  "scenarios": ["zoom"],
+  "table": [
+    {
+      "画法": "canvas2d-nodense",
+      "DPR": 1,
+      "场景": "zoom",
+      "根数": 10000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 6.2,
+      "JS p95 (ms)": 23.24,
+      "掉帧(>16.7ms JS)": 20,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 16.8,
+      ">20ms 帧数": 0,
+      "Task/帧 (ms)": 11.65
+    },
+    {
+      "画法": "canvas2d-nodense",
+      "DPR": 1,
+      "场景": "zoom",
+      "根数": 100000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 5.1,
+      "JS p95 (ms)": 17.6,
+      "掉帧(>16.7ms JS)": 8,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 16.8,
+      ">20ms 帧数": 0,
+      "Task/帧 (ms)": 9.25
+    },
+    {
+      "画法": "canvas2d-nodense",
+      "DPR": 1,
+      "场景": "zoom",
+      "根数": 1000000,
+      "有效轮数": 5,
+      "JS p50 (ms)": 6.1,
+      "JS p95 (ms)": 25.45,
+      "掉帧(>16.7ms JS)": 20,
+      "帧间隔 p50 (ms)": 16.7,
+      "帧间隔 p95 (ms)": 16.9,
+      ">20ms 帧数": 0,
+      "Task/帧 (ms)": 12.06
+    }
+  ],
+  "growth": [
+    {
+      "画法": "canvas2d-nodense",
+      "DPR": 1,
+      "场景": "zoom",
+      "10000→1000000 JS p50": 0.98,
+      "Task/帧": 1.04
+    }
+  ],
+  "results": [
+    {
+      "round": 0,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 6.650000065565109,
+            "p95": 23.96500001251697,
+            "max": 32.500000059604645,
+            "drops": 18,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 11.81278,
+          "script": 9.517446666666668
+        }
+      ],
+      "setupMs": 11,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 0,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 5.25,
+            "p95": 22.44000003337859,
+            "max": 32.699999928474426,
+            "drops": 19,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 11.081553333333334,
+          "script": 8.938106666666668
+        }
+      ],
+      "setupMs": 27,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 0,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 6.299999982118607,
+            "p95": 25.4549999833107,
+            "max": 33.499999940395355,
+            "drops": 20,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.855000000000288,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 12.06203333333333,
+          "script": 9.820013333333334
+        }
+      ],
+      "setupMs": 183,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 6.250000029802322,
+            "p95": 21.710000050067897,
+            "max": 33.500000059604645,
+            "drops": 20,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.900000000000638,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 11.590733333333333,
+          "script": 9.322266666666668
+        }
+      ],
+      "setupMs": 18,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 5.400000095367432,
+            "p95": 21.96499998569488,
+            "max": 26.300000071525574,
+            "drops": 18,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 11.208026666666667,
+          "script": 8.813279999999999
+        }
+      ],
+      "setupMs": 37,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 1,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 6.0999999940395355,
+            "p95": 25.57500001192092,
+            "max": 38.19999998807907,
+            "drops": 23,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.910000000000487,
+            "over20": 1,
+            "frames": 150
+          },
+          "task": 12.645460000000002,
+          "script": 10.234246666666667
+        }
+      ],
+      "setupMs": 152,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 6.200000017881393,
+            "p95": 23.235000011324853,
+            "max": 34.39999997615814,
+            "drops": 23,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.80000000000109,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 11.789553333333334,
+          "script": 9.551873333333335
+        }
+      ],
+      "setupMs": 11,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 5.100000083446503,
+            "p95": 16.600000023841858,
+            "max": 21.30000013113022,
+            "drops": 7,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.700000000000728,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 9.25126,
+          "script": 7.468
+        }
+      ],
+      "setupMs": 30,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 2,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 7.299999952316284,
+            "p95": 28.609999927878377,
+            "max": 41.200000047683716,
+            "drops": 28,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 17.309999999999306,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 13.790133333333333,
+          "script": 11.3036
+        }
+      ],
+      "setupMs": 166,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 5.450000047683716,
+            "p95": 25.974999988079063,
+            "max": 37.80000001192093,
+            "drops": 21,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.80000000000109,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 11.645713333333333,
+          "script": 9.415046666666665
+        }
+      ],
+      "setupMs": 13,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 3.9000000059604645,
+            "p95": 17.60000005960461,
+            "max": 26.69999998807907,
+            "drops": 8,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 7.993966666666667,
+          "script": 6.720593333333333
+        }
+      ],
+      "setupMs": 24,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 3,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 5.050000071525574,
+            "p95": 18.874999991059294,
+            "max": 22.900000035762787,
+            "drops": 13,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.700000000000728,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 8.727546666666667,
+          "script": 7.533486666666666
+        }
+      ],
+      "setupMs": 163,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 10000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 4.800000011920929,
+            "p95": 17.55500007867813,
+            "max": 23.400000035762787,
+            "drops": 9,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.80000000000109,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 8.262613333333334,
+          "script": 7.0414
+        }
+      ],
+      "setupMs": 9,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 100000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 3.899999976158142,
+            "p95": 16.035000017285316,
+            "max": 24.399999976158142,
+            "drops": 8,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 7.409906666666666,
+          "script": 6.243106666666668
+        }
+      ],
+      "setupMs": 22,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    },
+    {
+      "round": 4,
+      "arm": "canvas2d-nodense",
+      "dpr": 1,
+      "size": 1000000,
+      "loadBefore": 0,
+      "rows": [
+        {
+          "scenario": "zoom",
+          "js": {
+            "p50": 4.699999928474426,
+            "p95": 20.075000005960455,
+            "max": 24.399999976158142,
+            "drops": 16,
+            "frames": 150
+          },
+          "interval": {
+            "p50": 16.69999999999891,
+            "p95": 16.800000000000274,
+            "over20": 0,
+            "frames": 150
+          },
+          "task": 8.753760000000002,
+          "script": 7.577006666666666
+        }
+      ],
+      "setupMs": 117,
+      "env": {
+        "dpr": 1,
+        "webgpu": {
+          "vendor": "nvidia",
+          "architecture": "lovelace"
+        },
+        "webgl": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "info": null
+      },
+      "loadAfter": 0
+    }
+  ]
+}

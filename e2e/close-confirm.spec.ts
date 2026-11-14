@@ -98,8 +98,12 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
 
   // 设置 › 通用 里能重新打开
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '通用' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await page
+    .getByRole('dialog', { name: '设置' })
+    .getByRole('navigation', { name: '设置页' })
+    .getByRole('button', { name: '通用' })
+    .click()
   const toggle = page.getByRole('switch', { name: '关闭面板前确认' })
   await expect(toggle).not.toBeChecked()
   await toggle.click()

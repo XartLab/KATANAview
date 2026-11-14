@@ -72,7 +72,8 @@ describe('HUD 读数卡', () => {
   })
 
   it('tone 类的颜色都是 token', () => {
-    const css = readFileSync(new URL('../../ui/ui.css', import.meta.url), 'utf8')
+    // 读数窗的样式搬进了 @katanaview/ui（#1860）：规则原样，只换了文件。
+    const css = readFileSync(new URL('../../../packages/ui/src/theme/lcd.css', import.meta.url), 'utf8')
     for (const [tone, token] of [
       ['up', '--pnl-up'],
       ['down', '--pnl-down'],

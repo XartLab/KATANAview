@@ -113,7 +113,8 @@ describe('LoadingView', () => {
     let retried = 0
     function Probe() {
       // 直接调用 LoadingView 取它返回的元素树（它的 hook 在 Probe 的渲染里跑），再找重试按钮点一下。
-      tree = LoadingView({
+      // 应用里的 LoadingView 只补文字、返回包里的 LoadingView 元素（#1860）：再把那个元素的函数调一次，取到真正画出来的树。
+      const outer = LoadingView({
         phase: 'timeout',
         what: '涨停池',
         source: '本机服务',
@@ -123,7 +124,8 @@ describe('LoadingView', () => {
         onRetry: () => {
           retried += 1
         },
-      }) as ReactElement
+      }) as ReactElement<Record<string, unknown>>
+      tree = (outer.type as (props: Record<string, unknown>) => ReactElement)(outer.props)
       return null
     }
     renderToStaticMarkup(<Probe />)

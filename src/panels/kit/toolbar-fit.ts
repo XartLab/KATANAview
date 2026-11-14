@@ -31,6 +31,29 @@ export function foldTools(tools: readonly ToolSpec[], width: (tool: ToolSpec) =>
   return folded
 }
 
+/** 一格「⋮」/「»」占的宽。 */
+export const MORE_WIDTH = 24
+
+/**
+ * 在容器宽 clientWidth 里放工具：面板的 ⋮ 永远占一格；有东西收起、而且收起的工具在 ⋮ 里有项（menu / menuItems）时再多占一格「»」，
+ * 占了以后可能又要多收，所以算到稳定为止（最多两轮：占的格数只增不减）。
+ */
+export function fitTools(
+  tools: readonly ToolSpec[],
+  width: (tool: ToolSpec) => number,
+  clientWidth: number,
+): Set<string> {
+  let chevrons = 0
+  let next = new Set<string>()
+  for (let round = 0; round < 2; round++) {
+    next = foldTools(tools, width, clientWidth - MORE_WIDTH * (1 + chevrons))
+    const needed = tools.some((tool) => next.has(tool.id) && (tool.menu || tool.menuItems)) ? 1 : 0
+    if (needed === chevrons) break
+    chevrons = needed
+  }
+  return next
+}
+
 /**
  * 哪些工具的前面要画分隔线：同一侧、没被收起的相邻两个工具，都写了 cluster 而且不一样。
  * 被收起的不参与（分组里头一个被收了，下一个顶上去，分隔线跟着它）。
@@ -51,10 +74,10 @@ export function overflowEntries(ctx: PanelContext, overflow: readonly ToolSpec[]
   const entries: MenuEntry[] = []
   let cluster: string | undefined
   for (const tool of overflow) {
-    const entry = tool.menu?.(ctx)
-    if (!entry) continue
+    const made = tool.menuItems?.(ctx) ?? (tool.menu ? [tool.menu(ctx)] : [])
+    if (made.length === 0) continue
     if (entries.length && cluster && tool.cluster && cluster !== tool.cluster) entries.push({ type: 'separator' })
-    entries.push(entry)
+    entries.push(...made)
     cluster = tool.cluster ?? cluster
   }
   return entries

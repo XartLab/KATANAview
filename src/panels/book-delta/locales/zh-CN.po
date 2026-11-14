@@ -193,6 +193,10 @@ msgstr "订单簿历史不全：要 {BUCKETS} 本，回来 {0} 本。"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/book-delta/spec.tsx
+msgid "设置…"
+msgstr "设置…"
+
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "这个数据源不提供订单簿历史"
 msgstr "这个数据源不提供订单簿历史"

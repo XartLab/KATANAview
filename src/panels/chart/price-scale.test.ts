@@ -97,7 +97,8 @@ describe('比例菜单', () => {
       '对数',
       '—',
       '移到左边',
-      '合并所有价格轴',
+      '合并价格轴到左边',
+      '合并价格轴到右边',
     ])
   })
 
@@ -171,25 +172,30 @@ describe('合并所有价格轴', () => {
 
   it('菜单里放在左边 / 右边；没有拆开的价格轴、主价格轴已经在那边时置灰，只有一条轴挪个边仍可用', () => {
     const split = fakeCtx({}, layers)
-    const entries = submenu(scaleEntries(split.ctx), '合并所有价格轴') as Item[]
+    const entries = scaleEntries(split.ctx).filter(
+      (entry): entry is Item => entry.type === 'item' && entry.label.startsWith('合并价格轴到'),
+    )
     expect(entries.map((entry) => [entry.label, entry.disabled])).toEqual([
-      ['放在右边', false],
-      ['放在左边', false],
+      ['合并价格轴到左边', false],
+      ['合并价格轴到右边', false],
     ])
-    entries[1].onSelect()
+    entries[0].onSelect()
     expect(split.actions[0]).toEqual({ type: 'set', key: 'priceScaleSide', value: 'left' })
     const single = fakeCtx({}, [compare('a')])
-    const merged = submenu(scaleEntries(single.ctx), '合并所有价格轴') as Item[]
+    const merged = scaleEntries(single.ctx).filter(
+      (entry): entry is Item => entry.type === 'item' && entry.label.startsWith('合并价格轴到'),
+    )
     expect(merged.map((entry) => [entry.label, entry.disabled])).toEqual([
-      ['放在右边', true],
-      ['放在左边', false],
+      ['合并价格轴到左边', false],
+      ['合并价格轴到右边', true],
     ])
   })
 
   it('副价格轴上右键只有合并', () => {
     const { ctx } = fakeCtx({}, layers)
     expect(secondaryAxisEntries(ctx).map((entry) => (entry.type === 'separator' ? '—' : entry.label))).toEqual([
-      '合并所有价格轴',
+      '合并价格轴到左边',
+      '合并价格轴到右边',
     ])
   })
 })

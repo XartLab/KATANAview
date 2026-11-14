@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katanaview/ui'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { hotkeyText } from '../../hotkeys/match'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { useId, useRef, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
-import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
+import { useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -93,83 +93,74 @@ function SpreadList({
     if (message.type === 'status') return setStatus(message)
     downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-bid-ask-tape-${formatFileStamp(Date.now())}.csv`)
   }
-  // 右键菜单照 ATAS 的 Bid/Ask Tape：Freeze、Save to file、Settings、Clone window、Reset。
-  const [freeze, clear] = freezeClearEntries(instance.id, frozen)
+  // 右键菜单照 ATAS 的 Bid/Ask Tape 的 Save to file 与 Settings；Freeze、Reset 在工具条，Clone window 在 ⋮ 的克隆面板（#1839）。
   const entries: MenuEntry[] = [
-    freeze,
     {
       type: 'item',
-      label: t`导出 CSV`,
+      label: t`导出 CSV…`,
       disabled: status.rows === 0,
       onSelect: () => handle.current?.input({ type: 'command', name: BID_ASK_EXPORT }),
     },
-    clear,
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutSpreadColumns(view.columns, 100)
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <div
-            tabIndex={0}
-            role="group"
-            aria-describedby={statusId}
-            aria-label={t`${symbol} Bid/Ask Tape：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
-          />
-        }
-        className="kc-canvas-table"
-        style={tableStyle(view)}
-        onKeyDown={onKeyDown}
-      >
-        <div className="kc-canvas-table-status" id={statusId}>
-          {status.ready ? t`${plural(status.rows, { other: '# 段' })}` : t`等成交…`}
-          {frozen ? t` · 已冻结` : ''}
-        </div>
-        <div className="kc-canvas-table-head">
-          {layout.map((column) => (
-            <span
-              key={column.id}
-              className={`kc-canvas-table-col${END.has(column.id) ? ' is-end' : ''}`}
-              style={{ width: `${column.width}%` }}
-            >
-              {columnLabel(ctx.spec.columns, column.id)}
-            </span>
-          ))}
-        </div>
-        <PaintSurface
-          kind={BID_ASK_PAINTER}
-          source={source}
-          symbol={symbol}
-          view={paintView}
-          onStatus={onReport}
-          onHandle={(next) => {
-            handle.current = next
-            register(next)
-          }}
-          className="kc-canvas-table-rows"
-          canvasClassName="kc-canvas-table-canvas"
-          label={t`${symbol} 每个价差里的成交：最新的在最上面`}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          tabIndex={0}
+          role="group"
+          aria-describedby={statusId}
+          aria-label={t`${symbol} Bid/Ask Tape：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
+
+          className="kc-canvas-table"
+          style={tableStyle(view)}
+          onKeyDown={onKeyDown}
         >
-          {!status.ready && <PanelState tag={t`等待`} title={t`等成交…`} />}
-          {status.ready && status.unquoted && (
-            <PanelState tag={t`不支持`} title={t`这个数据源的成交不带买一卖一`}>
-              <p>{t`分不出打在买一、价差内还是卖一。`}</p>
-            </PanelState>
-          )}
-        </PaintSurface>
-      </ContextMenu.Trigger>
+          <div className="kc-canvas-table-status" id={statusId}>
+            {status.ready ? t`${plural(status.rows, { other: '# 段' })}` : t`等成交…`}
+            {frozen ? t` · 已冻结` : ''}
+          </div>
+          <div className="kc-canvas-table-head">
+            {layout.map((column) => (
+              <span
+                key={column.id}
+                className={`kc-canvas-table-col${END.has(column.id) ? ' is-end' : ''}`}
+                style={{ width: `${column.width}%` }}
+              >
+                {columnLabel(ctx.spec.columns, column.id)}
+              </span>
+            ))}
+          </div>
+          <PaintSurface
+            kind={BID_ASK_PAINTER}
+            source={source}
+            symbol={symbol}
+            view={paintView}
+            onStatus={onReport}
+            onHandle={(next) => {
+              handle.current = next
+              register(next)
+            }}
+            className="kc-canvas-table-rows"
+            canvasClassName="kc-canvas-table-canvas"
+            label={t`${symbol} 每个价差里的成交：最新的在最上面`}
+          >
+            {!status.ready && <PanelState tag={t`等待`} title={t`等成交…`} />}
+            {status.ready && status.unquoted && (
+              <PanelState tag={t`不支持`} title={t`这个数据源的成交不带买一卖一`}>
+                <p>{t`分不出打在买一、价差内还是卖一。`}</p>
+              </PanelState>
+            )}
+          </PaintSurface>
+        </div>
+      </ContextMenuTrigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着清空的键，也在这里拦下。 */}
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`Bid/Ask Tape 菜单`} onKeyDown={onKeyDown}>
-            <MenuEntries entries={entries} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+      <ContextMenuContent aria-label={t`Bid/Ask Tape 菜单`} onKeyDown={onKeyDown}>
+        <MenuEntries entries={entries} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

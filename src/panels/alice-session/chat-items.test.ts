@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { withBrief, type AliceMessage } from '../../connections/alice'
+import { withBrief, type ChatMessage } from '../../connections/chat-backend'
 import { chatItems, summarizeInput } from './chat-items'
 
-const user = (text: string): AliceMessage => ({ role: 'user', content: text })
+const user = (text: string): ChatMessage => ({ role: 'user', content: text })
 
 describe('对话条目', () => {
   it('第一句话后面附的说明不画出来，只画用户自己写的', () => {
@@ -74,12 +74,12 @@ describe('对话条目', () => {
   })
 
   it('时间线原料：这一轮的消息带上它前面那一条；最后一轮在忙时标 running，pi 会话标 pi', () => {
-    const call: AliceMessage = {
+    const call: ChatMessage = {
       role: 'assistant',
       content: [{ type: 'toolCall', id: 't1', name: 'katana.x', arguments: {} }],
       timestamp: 20,
     }
-    const result: AliceMessage = {
+    const result: ChatMessage = {
       role: 'toolResult',
       toolCallId: 't1',
       toolName: 'katana.x',
@@ -87,8 +87,8 @@ describe('对话条目', () => {
       isError: false,
       timestamp: 30,
     }
-    const first: AliceMessage = { role: 'user', content: '一', timestamp: 10 }
-    const second: AliceMessage = { role: 'user', content: '二', timestamp: 40 }
+    const first: ChatMessage = { role: 'user', content: '一', timestamp: 10 }
+    const second: ChatMessage = { role: 'user', content: '二', timestamp: 40 }
     const idle = chatItems([first, call, result, second], null)
     expect(idle.map((item) => (item.kind === 'assistant' ? item.trace : null))[1]).toEqual({
       messages: [first, call, result],

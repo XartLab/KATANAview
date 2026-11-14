@@ -164,8 +164,12 @@ test.describe('number-spinbutton', () => {
   test('number-spinbutton: ↑ 值加一步、↓ 减一步，valuenow 跟着变，到下限不越界', async ({ page }) => {
     await openApp(page)
     await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '设置' }).click()
-    await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '提醒' }).click()
+    await page.getByRole('menuitem', { name: '设置…' }).click()
+    await page
+      .getByRole('dialog', { name: '设置' })
+      .getByRole('navigation', { name: '设置页' })
+      .getByRole('button', { name: '提醒' })
+      .click()
     const field = page.getByRole('dialog', { name: '设置' }).getByRole('spinbutton', { name: '最多同时显示' })
     await expect(field).toHaveAttribute('aria-valuenow', '4')
     await field.focus()

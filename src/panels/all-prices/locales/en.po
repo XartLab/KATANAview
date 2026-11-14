@@ -121,12 +121,8 @@ msgid "填写起止…"
 msgstr "Set start/end…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "复制面板"
-msgstr "Clone panel"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "导出 CSV"
-msgstr "Export CSV"
+msgid "导出 CSV…"
+msgstr "Export CSV…"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "待改"
@@ -153,10 +149,6 @@ msgstr "In the display time zone (Menu › Settings › Time zone), written as 2
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "换个时段试试。"
 msgstr "Try another period."
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "换品种…"
-msgstr "Change instrument…"
 
 #: src/panels/all-prices/spec.tsx
 msgid "排序"
@@ -280,6 +272,7 @@ msgid "设置"
 msgstr "Settings"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+#: src/panels/all-prices/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
 
@@ -306,10 +299,6 @@ msgstr "Pick an instrument to see its trades by price"
 #: src/panels/all-prices/spec.tsx
 msgid "配色"
 msgstr "Colors"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "重置"
-msgstr "Reset"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "重试"

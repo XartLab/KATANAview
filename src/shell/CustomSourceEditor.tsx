@@ -15,6 +15,7 @@ import {
 } from '../connections/custom-sources'
 import { Button } from '../ui/Button'
 import { Select } from '../ui/Select'
+import { inputClass } from '../ui/TextInput'
 import { TextInput } from '../ui/TextInput'
 
 // 按配置接的数据源（#450）的编辑器：粘贴或导入一份 YAML 配置，挑一个标准数据集「试取一次」看映射出来的前几行，再保存。
@@ -145,7 +146,7 @@ export function CustomSourceEditor({
       </div>
       <textarea
         id="custom-source-config"
-        className="k-in kc-custom-config"
+        className={inputClass({ multiline: true, className: 'kc-custom-config' })}
         spellCheck={false}
         value={text}
         placeholder={t`粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats`}
