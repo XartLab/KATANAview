@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import keywordData from './alice-sim-keywords.json'
 import { t } from '@lingui/core/macro'
-import type {
-  AliceClient,
-  AliceReport,
-  AliceContentPart,
-  AliceMessage,
-  AlicePhase,
-  AliceRequest,
-  AliceSession,
-  AliceSnapshot,
-} from './alice'
-import { AliceMissing, withoutBrief } from './alice'
+import type { AliceClient, AliceReport } from './alice'
+import {
+  ChatMissing,
+  withoutBrief,
+  type ChatContentPart,
+  type ChatMessage,
+  type ChatPhase,
+  type ChatRequest,
+  type ChatSession,
+  type ChatSnapshot,
+} from './chat-backend'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
@@ -255,10 +255,10 @@ const chunks = (text: string, size = 12): string[] => {
 }
 
 type State = {
-  phase: AlicePhase
-  messages: AliceMessage[]
-  streaming: AliceMessage | null
-  requests: AliceRequest[]
+  phase: ChatPhase
+  messages: ChatMessage[]
+  streaming: ChatMessage | null
+  requests: ChatRequest[]
   revision: number
   /** 当前这一轮还没走的步骤（停下等回答时留着）。 */
   pending: (() => void)[]
@@ -273,7 +273,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
   const reports: AliceReport[] = []
   let nextId = 0
 
-  const snapshot = (state: State): AliceSnapshot => ({
+  const snapshot = (state: State): ChatSnapshot => ({
     agent: 'sim',
     phase: state.phase,
     messages: [...state.messages],
@@ -282,11 +282,11 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     error: null,
     revision: state.revision,
   })
-  const get = (session: AliceSession): State => {
+  const get = (session: ChatSession): State => {
     const state = sessions.get(session.sessionId)
-    // 错误文字不翻（docs/contributing/i18n.md「日志、Error 不翻」）：AliceMissing 不叫 …Error，lint 认不出来。
+    // 错误文字不翻（docs/contributing/i18n.md「日志、Error 不翻」）：ChatMissing 不叫 …Error，lint 认不出来。
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 的文字不翻
-    if (!state) throw new AliceMissing('模拟 Agent 里没有这个会话')
+    if (!state) throw new ChatMissing('模拟 Agent 里没有这个会话')
     return state
   }
   const bump = (state: State) => {
@@ -305,7 +305,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     })
   }
 
-  const timelineSteps = (state: State, thinking: AliceContentPart): (() => void)[] => {
+  const timelineSteps = (state: State, thinking: ChatContentPart): (() => void)[] => {
     const steps: (() => void)[] = []
     const turnId = state.revision
     timelineCalls().forEach((item, index) => {
@@ -343,7 +343,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     return steps
   }
 
-  const turn = (state: State, session: AliceSession, prompt: string) => {
+  const turn = (state: State, session: ChatSession, prompt: string) => {
     const at = Date.now()
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
@@ -367,11 +367,11 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
     bump(state)
-    const thinking: AliceContentPart = {
+    const thinking: ChatContentPart = {
       type: 'thinking',
       thinking: t`先看看要什么数据，再决定调哪个工具。`,
     }
-    const call: AliceContentPart = {
+    const call: ChatContentPart = {
       type: 'toolCall',
       id: `call-${state.revision}`,
       name: 'katana.describe',
@@ -460,6 +460,8 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
   }
 
   return {
+    kind: 'sim',
+    id: 'sim',
     async probe() {
       return { ok: true, version: 'sim' }
     },
@@ -531,7 +533,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
 
 // 提问场景（#1071）：话里写「提问」时，模拟 Agent 一口气发两个排队的提问（第二个允许自己写），回答完把选择念一遍。
 // 单独包在默认脚本外面：「一轮」的主流程不动，别的话照旧交给原来的模拟 Agent。
-const questionAsks = (): readonly Omit<AliceRequest, 'id' | 'createdAt'>[] => [
+const questionAsks = (): readonly Omit<ChatRequest, 'id' | 'createdAt'>[] => [
   {
     kind: 'question',
     title: t`先看哪个周期的走势？`,
@@ -553,12 +555,12 @@ const questionAsks = (): readonly Omit<AliceRequest, 'id' | 'createdAt'>[] => [
   },
 ]
 
-type QuestionScene = { messages: AliceMessage[]; requests: AliceRequest[]; answers: string[]; revision: number }
+type QuestionScene = { messages: ChatMessage[]; requests: ChatRequest[]; answers: string[]; revision: number }
 
 export function withSimQuestions(base: AliceClient): AliceClient {
   const scenes = new Map<string, QuestionScene>()
   let nextId = 0
-  const snapshot = (scene: QuestionScene): AliceSnapshot => ({
+  const snapshot = (scene: QuestionScene): ChatSnapshot => ({
     agent: 'sim',
     phase: scene.requests.length > 0 ? 'awaiting-input' : 'idle',
     messages: [...scene.messages],
@@ -567,7 +569,7 @@ export function withSimQuestions(base: AliceClient): AliceClient {
     error: null,
     revision: scene.revision,
   })
-  const sceneOf = (session: AliceSession) => scenes.get(session.sessionId)
+  const sceneOf = (session: ChatSession) => scenes.get(session.sessionId)
   return {
     ...base,
     async start(prompt) {

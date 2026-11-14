@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { renderProblem } from '../i18n/problem'
-import { withBrief } from '../connections/alice'
+import { withBrief } from '../connections/chat-backend'
 import { createSimAlice } from '../connections/alice-sim'
 import { activateLocale, i18n } from '../i18n/i18n'
 import type { CitedSource } from './cite-source'

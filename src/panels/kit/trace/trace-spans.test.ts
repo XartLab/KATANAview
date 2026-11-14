@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { AliceMessage } from '../../../connections/alice'
+import type { ChatMessage } from '../../../connections/chat-backend'
 import { latestStamp, spansFromMessages } from './trace-spans'
 
-const user = (timestamp?: number): AliceMessage => ({
+const user = (timestamp?: number): ChatMessage => ({
   role: 'user',
   content: '看看',
   ...(timestamp === undefined ? {} : { timestamp }),
 })
-const asks = (calls: { id: string; name?: string }[], timestamp?: number, text?: string): AliceMessage => ({
+const asks = (calls: { id: string; name?: string }[], timestamp?: number, text?: string): ChatMessage => ({
   role: 'assistant',
   content: [
     ...(text ? [{ type: 'text' as const, text }] : []),
@@ -21,7 +21,7 @@ const asks = (calls: { id: string; name?: string }[], timestamp?: number, text?:
   ],
   ...(timestamp === undefined ? {} : { timestamp }),
 })
-const answers = (id: string, timestamp?: number, isError = false, content = '结果'): AliceMessage => ({
+const answers = (id: string, timestamp?: number, isError = false, content = '结果'): ChatMessage => ({
   role: 'toolResult',
   toolCallId: id,
   toolName: 'katana.describe',

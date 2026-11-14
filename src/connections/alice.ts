@@ -15,65 +15,7 @@
 // 不碰 React 与 DOM；模拟 Agent（alice-sim.ts）实现同一个接口。
 
 import { log } from '../logging/log'
-
-export type AliceContentPart =
-  | { type: 'text'; text: string }
-  | { type: 'thinking'; thinking: string }
-  | { type: 'toolCall'; id: string; name: string; arguments: unknown }
-  | { type: 'data'; value: unknown }
-
-export type AliceMessage =
-  | { role: 'user'; content: readonly AliceContentPart[] | string; timestamp?: number }
-  | { role: 'assistant'; content: readonly AliceContentPart[]; timestamp?: number }
-  | {
-      role: 'toolResult'
-      toolCallId: string
-      toolName: string
-      content: readonly AliceContentPart[] | string
-      isError: boolean
-      timestamp?: number
-    }
-  | { role: 'notice'; text: string; timestamp?: number }
-  | { role: 'unknown'; value: unknown; timestamp?: number }
-
-export type AliceRequestOption = { id: string; label: string; tone: 'allow' | 'deny' | 'neutral' }
-
-/** Agent 自己答不了、要人回答的：工具权限或提问。选项照它给的原样画，按选项 id 回答，不自己编选项。 */
-export type AliceRequest = {
-  id: string
-  kind: 'permission' | 'question'
-  allowText?: boolean
-  secret?: boolean
-  title: string
-  description?: string
-  tool?: { name: string; input: unknown }
-  options: readonly AliceRequestOption[]
-  createdAt: number
-}
-
-export type AlicePhase =
-  | 'starting'
-  | 'idle'
-  | 'working'
-  | 'awaiting-input'
-  | 'compacting'
-  | 'retrying'
-  | 'stopped'
-  | 'failed'
-
-/** 会话快照。streamingMessage 是正在写的那一条，整条替换，不往上拼；revision 只收更新的。 */
-export type AliceSnapshot = {
-  agent: string
-  phase: AlicePhase
-  messages: readonly AliceMessage[]
-  streamingMessage: AliceMessage | null
-  requests: readonly AliceRequest[]
-  error: string | null
-  revision: number
-}
-
-/** 面板记住的会话：OpenAlice 的工作区 id 与会话 id。 */
-export type AliceSession = { wsId: string; sessionId: string }
+import { ChatGone, ChatMissing, type ChatBackend, type ChatSession, type ChatSnapshot } from './chat-backend'
 
 /** 收件箱的一条报告。origin 只留我们用得上的：哪种来源、交互会话的 id、无人值守运行的 id。 */
 export type AliceReport = {
@@ -91,48 +33,12 @@ export type AliceInboxPage = { reports: readonly AliceReport[]; hasMore: boolean
 /** 报告里引用的一个文件：路径，和它在工作区里还在不在。 */
 export type AliceReportFile = { path: string; available: boolean }
 
-/** 闲时多久拉一次（对话面板的会话与报告格子共用，照 OpenAlice 自己页面的 1.5 秒）。 */
-export const ALICE_IDLE_MS = 1500
-/** 出错（连不上）后隔多久再试。 */
-export const ALICE_RETRY_MS = 3000
-
-export type AliceClient = {
-  /** 连得上吗：探 /api/version（公开接口）。 */
-  probe(signal?: AbortSignal): Promise<{ ok: true; version: string } | { ok: false; message: string }>
-  /** 新对话，第一句话一起发出去。 */
-  start(prompt: string): Promise<AliceSession>
-  /** 快照；给了 revision 且没变时是 null。会话的进程没在跑会抛 AliceGone，会话没了（删掉了）抛 AliceMissing。 */
-  read(session: AliceSession, revision?: number): Promise<AliceSnapshot | null>
-  open(session: AliceSession): Promise<AliceSnapshot>
-  prompt(session: AliceSession, message: string): Promise<AliceSnapshot>
-  abort(session: AliceSession): Promise<AliceSnapshot>
-  /** 回答一个请求：选项 id；允许自己写的提问传空选项与文字。 */
-  respond(session: AliceSession, requestId: string, optionId: string, text?: string): Promise<AliceSnapshot>
+/** OpenAlice 的客户端：对话部分是 ChatBackend，另加只有 OpenAlice 有的收件箱（报告格子用）。 */
+export type AliceClient = ChatBackend & {
   /** 收件箱：最新的 limit 条（新的在前），给了 before 取那一条之前的。 */
   inbox(options?: { limit?: number; before?: string }, signal?: AbortSignal): Promise<AliceInboxPage>
   /** 一条报告引用的文件。 */
   reportFiles(id: string, signal?: AbortSignal): Promise<readonly AliceReportFile[]>
-}
-
-/** 会话的进程没在跑（OpenAlice 重启过、会话被暂停）：调用方 open 一次再读。 */
-export class AliceGone extends Error {}
-/** OpenAlice 里没有这个会话了（删掉了）：只能开新对话。 */
-export class AliceMissing extends Error {}
-
-/** 正在一轮里：等人回答（awaiting-input）也算，这时输入框是「停止」，回答卡才是往下走的路。照 OpenAlice 的 isBusy。 */
-export const aliceBusy = (phase: AlicePhase | undefined): boolean =>
-  phase === 'working' || phase === 'retrying' || phase === 'compacting' || phase === 'awaiting-input'
-
-// 新对话的第一句话后面附一段说明（分析工具的格式，#182）：Agent 读得到，对话里画用户的话时只画说明之前的。
-// OpenAlice 没有给会话加系统提示的接口，这是 #182 定的退路；以后它有了工作区技能，就改成技能，这一段删掉。
-const BRIEF_MARKER = '\n\n<!-- katana:brief -->\n'
-
-export const withBrief = (text: string, brief: string): string => `${text}${BRIEF_MARKER}${brief}`
-
-/** 用户自己写的那部分。 */
-export const withoutBrief = (text: string): string => {
-  const at = text.indexOf(BRIEF_MARKER)
-  return at < 0 ? text : text.slice(0, at)
 }
 
 export const DEFAULT_ALICE_URL = 'http://127.0.0.1:47331'
@@ -178,7 +84,7 @@ export function createAliceClient(
   baseUrl: string,
   fetchImpl: Fetch = (input, init) => fetch(input, init),
 ): AliceClient {
-  const sessionUrl = ({ wsId, sessionId }: AliceSession, tail = '') =>
+  const sessionUrl = ({ wsId, sessionId }: ChatSession, tail = '') =>
     `${baseUrl}/api/workspaces/${encodeURIComponent(wsId)}/sessions/${encodeURIComponent(sessionId)}/web${tail}`
 
   const probeFailed = (message: string) => {
@@ -199,7 +105,7 @@ export function createAliceClient(
     return new Error(said ?? `${action}失败：HTTP ${res.status}`)
   }
 
-  const mutate = async (url: string, action: string, payload?: unknown): Promise<AliceSnapshot> => {
+  const mutate = async (url: string, action: string, payload?: unknown): Promise<ChatSnapshot> => {
     const res = await fetchImpl(
       url,
       payload === undefined
@@ -208,10 +114,12 @@ export function createAliceClient(
     )
     const data = await body(res)
     if (!res.ok || !data?.snapshot) throw failure(res, data, action)
-    return data.snapshot as AliceSnapshot
+    return data.snapshot as ChatSnapshot
   }
 
   return {
+    kind: 'openalice',
+    id: baseUrl,
     async probe(signal) {
       try {
         // currentOnly：不让它顺带去查新版本（那要连外网）。
@@ -242,14 +150,14 @@ export function createAliceClient(
       )
       const data = await body(res)
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
-      if (res.status === 404) throw new AliceMissing('OpenAlice 里没有这个会话了')
+      if (res.status === 404) throw new ChatMissing('OpenAlice 里没有这个会话了')
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
-      if (res.status === 409 && data?.error === 'web_not_running') throw new AliceGone('会话没在运行')
+      if (res.status === 409 && data?.error === 'web_not_running') throw new ChatGone('会话没在运行')
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (!res.ok) throw failure(res, data, '读会话')
       if (data?.unchanged) return null
       if (!data?.snapshot) throw new Error('回来的数据里没有快照')
-      return data.snapshot as AliceSnapshot
+      return data.snapshot as ChatSnapshot
     },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
     open: (session) => mutate(sessionUrl(session, '/open'), '打开会话'),
