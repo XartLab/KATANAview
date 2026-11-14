@@ -3065,9 +3065,11 @@ for (const theme of THEMES) {
     const total = Object.keys(map.cards).length
     await expect(page.locator('[data-card]')).toHaveCount(total)
     // 一张具体的卡：落点、状态、备注都写在行里；部分的卡写着缺什么。
-    const row = page.locator('[data-card="DataGrid"]')
+    // 取映射里第一张「部分」的卡，不写死哪一张：卡做完状态就变，写死的名字会让这条测试跟着过期。
+    const [partialName, partial] = Object.entries(map.cards).find(([, card]) => card.status === '部分' && card.note)!
+    const row = page.locator(`[data-card="${partialName}"]`)
     await expect(row).toHaveAttribute('data-status', '部分')
-    await expect(row).toContainText('DataGrid（计划）')
+    await expect(row).toContainText(partial.note!)
     await expect(row).toBeVisible()
     await page.getByRole('link', { name: 'button', exact: true }).click()
     await expect(section(page, 'button')).toBeVisible()
