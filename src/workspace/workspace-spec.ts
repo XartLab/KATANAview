@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { isPanelKind, type PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
-import { LINK_GROUPS, type LinkGroup } from '../panels/kit/link-groups'
+import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import { DEFAULT_SYNC, MAX_PANES, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
 import type { SplitNode } from './split-tree'
 

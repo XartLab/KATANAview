@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Drawing } from '@katanaview/chart'
 import { isPanelKind, type PanelKind } from '../catalog'
-import { LINK_GROUPS, type LinkGroup } from './link-groups'
+import { LINK_GROUPS, type LinkGroup } from '../../ui/Led'
 import type { LinkMessage } from './link-bus'
 import type { SettingValue, SyncFlag } from './types'
 

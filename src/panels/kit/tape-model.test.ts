@@ -18,8 +18,9 @@ import {
   meterRate,
   MAX_SPEED_WINDOW_MS,
   type TapeFilter,
+  formatAverage,
+  formatSize,
 } from './tape-model'
-import { formatAverage, formatSize } from './tape-format'
 
 const trade = (
   id: string,
