@@ -94,9 +94,11 @@ describe('OKX 数据源的一致性', () => {
   })
 
   it('没有的能力：前端一侧的对象上没有对应方法', () => {
-    expect(remote.feed!.getLiquidations).toBeUndefined()
     expect(remote.feed!.getDepthHistory).toBeUndefined()
     expect(remote.feed!.getVolumeAtPrice).toBeUndefined()
+    // 强平（#1778）已接：不在「没有的」之列。
+    expect(remote.feed!.getLiquidations).toBeDefined()
+    expect(remote.feed!.subscribeLiquidations).toBeDefined()
     expect(remote.feed!.getTrades).toBeDefined()
     expect(remote.feed!.subscribeDepth).toBeDefined()
     expect(remote.directory).toBeDefined()

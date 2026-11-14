@@ -5,6 +5,8 @@
 export type {
   AccountVenueConfig,
   AshareContext,
+  PaperFeed,
+  PaperRules,
   RawBar,
   RawPrint,
   ReplayFidelity,

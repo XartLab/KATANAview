@@ -32,7 +32,11 @@ export type ReplayScope = {
 const venueOf = (ref: string): string => ref.slice(ref.lastIndexOf('.') + 1)
 
 /** 允许的数据源里哪一个管这个品种的场所：按数据源的能力声明（venues）找，品种 id 里没有数据源。 */
-const sourceOf = (scope: Pick<ReplayScope, 'sources'>, allowed: readonly string[], ref: string): string | undefined =>
+export const sourceOf = (
+  scope: Pick<ReplayScope, 'sources'>,
+  allowed: readonly string[],
+  ref: string,
+): string | undefined =>
   allowed.find((id) =>
     scope.sources
       .list()
@@ -49,7 +53,7 @@ type TradeLike = {
   before?: { bid: number; ask: number }
 }
 
-const toRaw = (trade: TradeLike): RawPrint => ({
+export const toRaw = (trade: TradeLike): RawPrint => ({
   id: trade.id,
   time: trade.time,
   price: trade.price,

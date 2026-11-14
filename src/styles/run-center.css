@@ -331,3 +331,111 @@
   color: var(--ink-200);
   font-size: var(--text-caption-size);
 }
+
+/* 无人值守任务（#1915 第五刀）：任务清单、运行清单、运行记录。颜色只走 token。 */
+.kc-task {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 45%;
+  padding: 8px var(--inset-x);
+  overflow: auto;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc-task-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-task-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-top: 1px solid var(--line-100);
+}
+.kc-task-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-100);
+}
+.kc-task-meta {
+  grid-column: 1;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-task-reason {
+  grid-column: 1;
+  color: var(--ink-200);
+}
+.kc-task-actions {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 4px;
+}
+.kc-task-empty {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-task-steps {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-caption-size);
+}
+.kc-task-steps th,
+.kc-task-steps td {
+  padding: 2px 6px;
+  text-align: left;
+  border-top: 1px solid var(--line-100);
+}
+.kc-task-args {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-task-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-task-row {
+  display: flex;
+  gap: 8px;
+}
+.kc-task-caps {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-task-error {
+  margin: 0;
+  color: var(--ink-100);
+}
