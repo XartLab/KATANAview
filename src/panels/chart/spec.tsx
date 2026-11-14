@@ -1327,7 +1327,7 @@ const tools: ToolSpec[] = [
     fold: 2,
     render: (ctx) => (
       <Tooltip label={t`指标`} hotkey="chart.indicators">
-        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+        <button type="button" className="k-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
           <Trans>指标</Trans>
           {indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
         </button>

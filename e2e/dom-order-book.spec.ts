@@ -49,7 +49,7 @@ test('悬停距中间价：停在哪一档就写那一档距中间价的百分�
   // 工具条上价位合并读出来的就是一档多宽；买一那一档的价格 = 买价往下取整到这个档距。
   const step = Number(
     /价位合并：([\d.]+)/.exec(
-      (await page.locator('.kc-tool[aria-label^="价位合并："]').getAttribute('aria-label'))!,
+      (await page.locator('.k-tool[aria-label^="价位合并："]').getAttribute('aria-label'))!,
     )![1],
   )
   const bestRowPrice = Math.floor(bid / step + 1e-9) * step
