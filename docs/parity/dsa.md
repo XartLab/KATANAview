@@ -5,6 +5,7 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 - 来源：DSA 仓库 commit ac9c33d（2026-11-14 15:25 +0800），读了 `README.md`、`docs/`（`full-guide.md`、`alerts.md`、`decision-signals.md`、`screening-engine.md`、`notifications.md`、`bot-command.md` 等）与 `src/`、`data_provider/`、`bot/`、`api/`、`apps/dsa-web/` 的目录与入口。没有把 DSA 跑起来；DSA 的行为读自它的文档与代码，「我们这边」读自 KATANAview main f3f2287 与 k-atana master d5a74b8 的代码与文档，没有逐项在浏览器里跑过。
 - 范围：用户 2026-11-14 定「TSP 与 DSA 有的功能我们都要支持，做得比它们好、性能比它们高，KATANA 是两者的超集」（[decisions.md](../decisions.md) 同日条目）。本表的「我们这边」因此不写「建议不做」，只写怎么覆盖、归哪个模块；DSA 的限制或套餐分级本身不是功能，这类行记「不做」并写理由。
 - **跟 TSP、QMT 表不同的一点：「我们这边」同时判 KATANAview（面板与本机服务）和 k-atana（内核）。** 开头的【模块】标记指这一行归哪个超集模块（模块表见 #1642 的规格评论，K = 内核 k-atana，V = KATANAview）。只有内核有、面板还看不到的，记「部分」。
+- **界面不照 DSA。** DSA 只当功能清单；每一行落进 ATAS、TradingView、OpenBB、OpenMarket 里对应的位置（用户 2026-11-14「方向还是没变」）。面板经「引擎后端」连接拿内核的东西（[0050](../architecture/adr/0050-engines-plug-in-as-backends.md)，提议中），下文「读内核」「调内核」都指经这条连接，不是直接引入 k-atana。
 - 「出处」的路径都在 DSA 仓库根下；`docs/` 是它的文档目录。没写行号的只到文件。
 - 缺口行的 issue 列暂归跟踪票 [#1642]（照 QMT 表的做法）；各模块的父 issue 开出来后，批量换成模块票。
 - 状态口径见 [对齐表说明](README.md#状态怎么定)。
@@ -45,7 +46,7 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 | R09 | 报告语言 | 报告与问股按中文、英文、韩文输出，跟界面语言分开设 | 部分 | 【M1 K】界面有中英（lingui）；报告语言没有 | [#1642] | `src/report_language.py` |
 | R10 | 分享图 | Markdown 转图片；个股卡、大盘卡模板，网页一键分享 | 没有 | 【M9 V】面板导出图片；照组件卡的样子做，不用 DSA 的表情符号模板 | [#1642] | `src/md2img.py`；`src/share_image.py`；`docs/share-images.md` |
 | R11 | 飞书云文档 | 报告写成飞书文档 | 没有 | 【M1 K】经通知适配器（C02）多一个「文档」目的地 | [#1642] | `src/feishu_doc.py` |
-| R12 | 历史报告 | 历史报告列表、完整 Markdown、复制、同股历史、两份报告对比 | 没有 | 【M9 V】报告是内核产物文件（「所有产物是文件，可事后重算」，k-atana ADR 2026-11-06），面板列、读、比 | [#1642] | `src/services/history_service.py`；`src/services/history_comparison_service.py` |
+| R12 | 历史报告 | 历史报告列表、完整 Markdown、复制、同股历史、两份报告对比 | 没有 | 【M9 V】报告是内核产物文件（「所有产物是文件，可事后重算」，k-atana ADR 2026-11-06），经引擎后端当数据集给面板，报告格子列、读、比 | [#1642] | `src/services/history_service.py`；`src/services/history_comparison_service.py` |
 | R13 | 市场位置卡 | A 股报告里显示大盘主线、主关联题材、题材阶段、个股位置与缺失证据 | 没有 | 【M9 V】题材数据要 `cn.themes`（#632 开着） | [#1642] | `src/market_context.py`；`src/services/market_structure_service.py` |
 | R14 | 指数分析 | 已登记的显式指数代码（如 `sh000016`）单独出分析报告，与个股隔离 | 部分 | 【M1 K】图表能看指数日 K 与分钟线（TSP 表 D17）；没有指数报告 | [#1642] | `docs/full-guide.md`（指数一次性分析）；`src/core/pipeline.py` |
 | R15 | ETF 分析 | ETF 与个股同一条分析链 | 没有 | 【M1 K】同 R01；ETF 日线见 TSP 表 S04 | [#1642] | `docs/full-guide.md`（ETF 与指数分析） |
@@ -63,7 +64,7 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 | Q06 | 重评预览与确认落库 | 对一条信号重评，先预览，用户确认后才写入 | 没有 | 【M2 K】跟产品底线一致：模型只出建议，人接受才生效 | [#1642] | `src/services/decision_signal_reassess_service.py` |
 | Q07 | 单票复盘摘要 | 同一只股票的历次信号与结果汇总 | 部分 | 【M2 K / M9 V】面板有按一笔交易的复盘（决策记录 0027）；内核有决策复盘；没有按标的汇总信号 | [#1642] | `docs/decision-signals.md`（单票复盘摘要） |
 | Q08 | 信号联动 | 告警触发时附上同标的最新信号；持仓页显示每只持仓的最新信号；防御型信号进组合风险旗标 | 没有 | 【M2 K / M6 K】告警与风险板读台账 | [#1642] | `docs/decision-signals.md`（告警、通知与组合风险） |
-| Q09 | 自选的变化与下一步 | 自选每行显示变化、状态、下一步三段 | 没有 | 【M11 V】自选列读内核信号 | [#1642] | `docs/watchlist-next-action.md` |
+| Q09 | 自选的变化与下一步 | 自选每行显示变化、状态、下一步三段 | 没有 | 【M11 V】自选列读引擎后端的信号数据集 | [#1642] | `docs/watchlist-next-action.md` |
 | Q10 | 策略观点的表现与权重 | 每个策略 skill 的观点记样本、算后验表现，按表现调权重 | 没有 | 【M2 K】同 Q03；权重调整只出建议，改权重要人确认 | [#1642] | `src/services/skill_opinion_weight_service.py`；`docs/multi-strategy-contract.md` |
 
 ## 3. Agent 问股
@@ -220,9 +221,9 @@ daily_stock_analysis（DSA，ZhuLinsen/daily_stock_analysis，LLM 驱动的多�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| W01 | 首页三视图 | 历史、自选、今日三个视图 | 没有 | 【M9 V】做成一个面板的三个页签 | [#1642] | `apps/dsa-web/src/pages/HomePage.tsx` |
-| W02 | 任务面板 | 分析任务的排队、进行中、完成，实时进度，可折叠 | 没有 | 【M9 V】读内核作业状态 | [#1642] | `docs/full-guide.md`（功能特性） |
-| W03 | 手动分析 | 网页上点一下分析某只股票或跑大盘复盘 | 没有 | 【M9 V】调内核 verb | [#1642] | `docs/full-guide.md`（快速分析） |
+| W01 | 首页三视图 | 历史、自选、今日三个视图 | 没有 | 【M9 V】不照搬：「今日」是自选的变化列（M11），「历史」是报告格子的页签，按 OpenBB 应用「个股研究」摆 | [#1642] | `apps/dsa-web/src/pages/HomePage.tsx` |
+| W02 | 任务面板 | 分析任务的排队、进行中、完成，实时进度，可折叠 | 没有 | 【M9 V】不另做任务面板：分析是引擎后端的一次运行（0050），进度在运行中心与格子标题上 | [#1642] | `docs/full-guide.md`（功能特性） |
+| W03 | 手动分析 | 网页上点一下分析某只股票或跑大盘复盘 | 没有 | 【M9 V】经引擎后端发起一次运行（0050） | [#1642] | `docs/full-guide.md`（快速分析） |
 | W04 | 智能导入 | 图片、CSV / Excel、剪贴板导入自选 | 没有 | 【M11 V】跟 TSP 表 W02、W03 一起做 | [#1642] | `src/services/import_parser.py`；`src/services/stock_list_parser.py` |
 | W05 | 代码补全 | 代码、名称、拼音、别名补全 | 部分 | 【M11 V】同 D15 | [#1642] | `src/services/name_to_code_resolver.py` |
 | W06 | 浅色 / 深色主题 | 两套主题 | 部分 | 【M16 V】有 Console、Graphite 两套；浅色待核对 | [#1642] | `README.md` |
