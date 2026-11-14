@@ -35,6 +35,7 @@ import {
   SparklineDemo,
   TreemapDemo,
 } from './pages/quotes'
+import { UptimeBarsDemo } from './pages/distribution'
 import { AccordionDemo, TabsDemo } from './pages/layout'
 import { ContextMenuDemo, DialogDemo, DropdownMenuDemo, PopoverDemo, TooltipDemo } from './pages/overlays'
 import {
@@ -112,6 +113,7 @@ export const DEMOS: Readonly<Record<string, ComponentType>> = {
   'range-bar': RangeBarDemo,
   'rating-gauge': RatingGaugeDemo,
   'quote-table': QuoteTableDemo,
+  'uptime-bars': UptimeBarsDemo,
 }
 
 /**

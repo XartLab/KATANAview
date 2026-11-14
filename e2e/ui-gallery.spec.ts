@@ -2924,6 +2924,60 @@ test('不带 ?theme= 是 Console；页头切到 Graphite，主按钮底色跟着
   await expect(page).toHaveURL(/theme=graphite/)
 })
 
+// ---- #1918 分布与关系类的件。展示页上的数据都是标明的演示数据（固定种子）。 ----
+for (const theme of THEMES) {
+  test.describe(`分布与关系（${theme}）`, () => {
+    test('逐格可用条：状态用颜色与高度两路表达；悬停与键盘都把那一格的整句写进读数行；左右键走格、Home / End 跳头尾', async ({
+      page,
+    }) => {
+      await open(page, theme, 'uptime-bars')
+      const bars = page.locator('[data-gallery-uptime="daily"]')
+      await expect(bars.locator('[role="img"]')).toHaveCount(30)
+      const height = (status: string) =>
+        bars
+          .locator(`[data-status="${status}"]`)
+          .first()
+          .evaluate((el) => el.getBoundingClientRect().height)
+      const up = await height('up')
+      expect(up).toBeGreaterThan(20)
+      expect(await height('degraded')).toBeCloseTo(up * 0.6, 0)
+      expect(await height('none')).toBeCloseTo(3, 0)
+      expect(await height('down')).toBeCloseTo(up, 0)
+      expect(await colorAt(page, bars.locator('[data-status="up"]').first(), 'background-color')).toEqual(
+        await rgba(page, await token(page, '--signal-green')),
+      )
+      expect(await colorAt(page, bars.locator('[data-status="down"]').first(), 'background-color')).toEqual(
+        await rgba(page, await token(page, '--signal-red')),
+      )
+      const readout = bars.locator('output')
+      await expect(readout).toContainText('可用率')
+      const cells = bars.locator('[role="img"]')
+      await cells.nth(10).hover()
+      await expect(readout).toHaveText((await cells.nth(10).getAttribute('aria-label'))!)
+      await page.mouse.move(0, 0)
+      await expect(readout).toContainText('可用率')
+      // 键盘：Tab 进来落在最新一格，←、Home、End。
+      await page.locator('[data-gallery-uptime="daily"] [tabindex="0"]').focus()
+      await expect(cells.nth(29)).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(cells.nth(28)).toBeFocused()
+      await expect(readout).toHaveText((await cells.nth(28).getAttribute('aria-label'))!)
+      await page.keyboard.press('Home')
+      await expect(cells.nth(0)).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(cells.nth(0)).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(cells.nth(29)).toBeFocused()
+      // 可点的那条：点一格，页上记下它的整句。
+      const hourly = page.locator('[data-gallery-uptime="hourly"] [role="img"]')
+      await hourly.nth(5).click()
+      await expect(page.locator('[data-gallery-uptime-picked]')).toHaveText(
+        (await hourly.nth(5).getAttribute('aria-label'))!,
+      )
+    })
+  })
+}
+
 test('目录：按类分组；直接打开 #/<件名>；点链接换页、后退回上一页；没有的页写原因', async ({ page }) => {
   await page.goto('/ui-gallery.html')
   await expect(page).toHaveURL(/#\/button$/)
