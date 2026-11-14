@@ -21,5 +21,6 @@
 @import './theme/splitter.css';
 @import './theme/panel-frame.css';
 @import './theme/status-bar.css';
+@import './theme/workspace-tabs.css';
 @import './theme/ai-status.css';
 @import './theme/quote.css';
