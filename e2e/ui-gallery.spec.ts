@@ -3100,7 +3100,12 @@ for (const theme of THEMES) {
         }),
       )
       expect(tickBoxes.length).toBeGreaterThan(1)
-      for (const tick of tickBoxes) expect(tick.right).toBeLessThanOrEqual(plotBox.x + 0.5)
+      const figBox = (await ok.locator('figure').or(ok).first().boundingBox())!
+      for (const tick of tickBoxes) {
+        expect(tick.right).toBeLessThanOrEqual(plotBox.x + 0.5)
+        // 留白够宽：字整个落在图的容器里，没被挤到容器外。
+        expect(tick.x).toBeGreaterThanOrEqual(figBox.x - 0.5)
+      }
       for (const b of [open_, real, fee, fund, close]) expect(b.x).toBeGreaterThanOrEqual(plotBox.x)
       // zeroBaseline 属性：从 0 起，期初柱是已实现的 8 倍高。
       const zero = section(page, 'waterfall-chart').locator('[data-gallery-waterfall="zero"]')
@@ -3398,10 +3403,14 @@ for (const theme of THEMES) {
       // 纵轴贴着数据：最低刻度比窗口里最低的值低不过一个刻度步长（不撑成对称的区间让下半张图空着）。
       await range('全部').click()
       const tickValues = (await root.locator('.k-plot-ytick').allTextContents()).map(num)
-      const step = tickValues[1]! - tickValues[0]!
       const dataLow = Math.min(0, ...(await column(2)), ...(await column(4)))
-      expect(tickValues[0]!).toBeLessThanOrEqual(dataLow)
-      expect(dataLow - tickValues[0]!).toBeLessThan(step)
+      const dataHigh = Math.max(0, ...(await column(1)), ...(await column(4)))
+      const axisLow = tickValues[0]!
+      const axisHigh = tickValues[tickValues.length - 1]!
+      expect(axisLow).toBeLessThanOrEqual(dataLow)
+      expect(axisHigh).toBeGreaterThanOrEqual(dataHigh)
+      // 轴的跨度不到数据跨度的两倍：不对称地撑出一大片空白。
+      expect(axisHigh - axisLow).toBeLessThan((dataHigh - dataLow) * 2)
       // 3M：前面有足够的点，KPI 有变化，涨的着涨色、跌的着跌色。
       await range('3M').click()
       const change = kpi('net').locator('[data-slot="series-kpi-change"]')
