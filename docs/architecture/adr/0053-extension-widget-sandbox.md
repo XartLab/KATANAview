@@ -33,10 +33,11 @@
    正式环境的办法是让每个 realm 从自己的子域名取页面（实测 `*.localhost` 在默认 Chrome 里就分进程），由 M1 的服务层按部件发地址（`PackFiles.resolve` / `hash`）。
    **未做，未验证：** Electron 桌面壳里的行为没测；子域名分发没做。在此之前，死循环的后果是心跳超时后同站的几个部件一起被标「已停止」，宿主本身不受影响（宿主在另一个站点的进程里）。
 9. **数字都是「待定」。** 握手 8 秒、心跳 1 秒、心跳超时 3 秒、洪泛 1 秒 600 条、在途 32 个、单次参数 64 KiB、最高 4000 px、入口脚本 4 MB、参数文本 4000 字，都是占位，没有实测依据，量法与阈值见测量票。
-10. **取资源暂走 `/extension-assets/<扩展>/…`。** 浏览器测试在这个前缀上拦截；M1 的 `PackFiles.resolve` / `hash` 落地后换成服务端地址，并用 hash 做缓存与 CSP。
-    服务端的 `widgets` 类别（zod 4 的清单校验、`needs` 返回网络域名）等 #2064 的接口改完再接，现在清单校验放在 `@katana/widget-sdk` 的 `widgetsCategory`。
+10. **服务端登记已接，资源地址还没接。** `packages/service/src/widgets/` 的 `widgets` 类别（zod 4 的清单校验，入口文件用 `PackFiles.hash` 取哈希，联网域名取包的 `permissions.network`）已在 `createDefaultPackRegistry` 登记；
+    widget-sdk 里留一份 zod 3 的同样 schema（前端用），两边各自的测试对同一组预期。浏览器取入口文件暂走 `/extension-assets/<扩展>/…`（浏览器测试在这个前缀上拦截）；
+    服务端按 `<包>/<哈希>/<入口>` 发资源（带 CSP 与长缓存）、每个 realm 一个子域名、前端改读登记表，是下一步，没做。
 
-## 不做
+## 待办（未做）
 
-- 不给部件任何写交易的路径：没有下单、撤单、改仓的 API，也不会有；下单只经 Execution Gateway。
-- 不做 Worker / WASM 沙箱：画界面要 DOM，iframe 是现成的、浏览器自己守边界的那一种。
+- 服务端发资源的路由与每 realm 子域名；前端从登记表（`widgets` 类别的项）取部件清单，去掉 `/extension-assets` 的临时前缀。
+- 测量票里的数字与 Electron 里的进程隔离。
