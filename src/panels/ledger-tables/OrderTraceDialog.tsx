@@ -8,7 +8,6 @@ import {
   orderNode,
   traceOrder,
   traceRejected,
-  type Intent,
   type IntentBy,
   type Message,
   type Order,
@@ -350,6 +349,3 @@ function treeColumns(
     },
   ]
 }
-
-// 意图只在被拒时单独追踪；这里导出类型给调用方用
-export type { Intent }

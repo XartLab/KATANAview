@@ -4,7 +4,7 @@
 .kc-ot {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 12px 16px 6px;
 }
 .kc-ot-head {
@@ -28,19 +28,19 @@
 .kc-ot-step {
   display: grid;
   grid-template-columns: 64px 140px minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
   padding: 6px 0;
   border-bottom: var(--hairline);
   align-items: baseline;
 }
 .kc-ot-stage {
   color: var(--ink-300);
-  font-size: 12px;
+  font-size: var(--text-caption-size);
 }
 .kc-ot-time {
   color: var(--ink-300);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--text-caption-size);
 }
 .kc-ot-step.is-bad .kc-ot-text {
   color: var(--pnl-down);
@@ -50,7 +50,7 @@
 }
 .kc-ot-section h4 {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
   color: var(--ink-200);
 }
