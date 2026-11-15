@@ -39,7 +39,7 @@ export function StrategyOverlay({
   const tick = tickText(grid?.tickSize ?? 0)
 
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
-  /** 跑一遍；有一份没跑成（没连上、出错）时返回 false，调用方下次不按指纹跳过。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
+  /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
   const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
     let ok = true
     const bars = chart.mainSeries().bars()
@@ -75,7 +75,7 @@ export function StrategyOverlay({
         )
         if (signal.aborted) return
         if (!reply.ok) {
-          ok = false
+          if (reply.reason === 'absent' || reply.reason === 'network') ok = false
           publishStrategyRun({
             ...base,
             status: reply.reason === 'absent' ? { kind: 'absent' } : { kind: 'error', message: reply.message },
@@ -113,7 +113,7 @@ export function StrategyOverlay({
         const current = new AbortController()
         controller = current
         void run(api, current.signal, first).then((ok) => {
-          // 没跑成（本机服务没连上、请求失败）：下次脚本结果或链路一变就重跑，不等下一根收盘。
+          // 没连上本机服务或网络断了：下次脚本结果或链路一变就重跑，不等下一根收盘。
           if (!ok && !current.signal.aborted) last = null
         })
         first = false
