@@ -276,6 +276,26 @@ describe('扩展包类别（contributes.runners）', () => {
     }
   })
 
+  it('数据集状态变了就用 update 替换本包的项（崩溃写原因、恢复回完成）', async () => {
+    const category = runnersCategory(host)
+    const value = category.schema.parse(section())
+    const updates: unknown[][] = []
+    const context = { ...identity(), update: (items: unknown[]) => void updates.push(items) }
+    const { dispose } = await category.load(value, context)
+    const statesOf = (items: unknown[]) =>
+      runnerDatasets((items as Array<{ data: unknown }>).map((item) => ({ category: 'runners', data: item.data })))
+        .filter((one) => one.spec.id === 'test.slow')
+        .map((one) => one.status.state)
+    const running = started(runnerOf(), 'test.slow')
+    const job = runnerOf().submit('test.slow', { steps: 100, stepMs: 50 })
+    await running
+    process.kill(pids()[1], 'SIGKILL')
+    await expect(job.result).rejects.toMatchObject({ code: 'crashed' })
+    await expect(query('test.slow', { steps: 1, stepMs: 1 })).resolves.toBeDefined()
+    expect(updates.map(statesOf).flat()).toEqual(['running', 'failed', 'running', 'done'])
+    await dispose?.()
+  })
+
   it('同一段里运行器编号重复就不合格', () => {
     expect(runnersCategory(host).schema.safeParse(section({ ...section()[0] })).success).toBe(false)
   })

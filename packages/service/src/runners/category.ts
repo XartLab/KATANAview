@@ -65,7 +65,8 @@ export function runnersCategory(host: RunnerHost = createRunnerHost()): PackCate
       network: [...new Set(entries.flatMap((entry) => entry.network))],
       runner: [...new Set(entries.map((entry) => entry.command))],
     }),
-    async load(entries, { pack }) {
+    async load(entries, context) {
+      const { pack } = context
       const revokes: Revoke[] = []
       const undo = async () => {
         for (const revoke of revokes.splice(0).reverse()) await revoke()
@@ -77,7 +78,21 @@ export function runnersCategory(host: RunnerHost = createRunnerHost()): PackCate
         throw error
       }
       const items = () => entries.map((entry) => itemOf(host, pack.id, entry))
-      return { items: items(), dispose: undo }
+      // 崩溃、恢复、任务完成时（数据集状态变了）用注册表给的 update 原子替换本包 runners 类别下的项；
+      // update 是 #2064 独立审后加进 LoadContext 的（还没推时没有，那就只在装载时登记一次）。
+      const sources = new Set(entries.map((entry) => sourceIdOf(pack.id, entry.id)))
+      const update = (context as { update?: (items: readonly { id: string; data: unknown }[]) => unknown }).update
+      const stop = host.watch((event) => {
+        if (event.type === 'status' && sources.has(event.source))
+          void Promise.resolve(update?.(items())).catch(() => {})
+      })
+      return {
+        items: items(),
+        dispose: async () => {
+          stop()
+          await undo()
+        },
+      }
     },
   }
 }
