@@ -130,10 +130,9 @@ export function chartBarSpanAt(id: string, clientX: number): { from: number; to:
   for (let at = 0; at < bars.length && bars[at].time <= time; at += 1) index = at
   if (index < 0) return null
   const next = bars[index + 1]
-  return {
-    from: bars[index].time,
-    to: next ? next.time : bars[index].time + (bars[index].time - bars[index - 1]?.time || 60_000),
-  }
+  const to = next ? next.time : bars[index].time + (bars[index].time - bars[index - 1]?.time || 60_000)
+  // 最后一根右边的空白处（时间已经过了这一根的时间段）不归到最后一根
+  return time < to ? { from: bars[index].time, to } : null
 }
 
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */

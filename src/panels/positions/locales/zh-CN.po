@@ -11,6 +11,10 @@ msgstr ""
 msgid " 名义"
 msgstr " 名义"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "（期初）"
+msgstr "（期初）"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数"
@@ -250,6 +254,18 @@ msgstr "均价"
 msgid "多"
 msgstr "多"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "小计：{count} 笔成交"
+msgstr "小计：{count} 笔成交"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "小计：{count} 笔成交，其中已实现的毛盈亏 {pnl}；浮盈见仓位簿"
+msgstr "小计：{count} 笔成交，其中已实现的毛盈亏 {pnl}；浮盈见仓位簿"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "小计：{count} 笔成交，已实现毛盈亏 {pnl}"
+msgstr "小计：{count} 笔成交，已实现毛盈亏 {pnl}"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "展开"
 msgstr "展开"
@@ -257,6 +273,10 @@ msgstr "展开"
 #: src/panels/positions/PositionsBody.tsx
 msgid "展开全部"
 msgstr "展开全部"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "已平的分笔"
+msgstr "已平的分笔"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "已平盈亏"
@@ -288,6 +308,10 @@ msgstr "折叠"
 #: src/panels/positions/PositionsBody.tsx
 msgid "折叠全部"
 msgstr "折叠全部"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "持仓中的分笔（含已部分平掉的）"
+msgstr "持仓中的分笔（含已部分平掉的）"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"
@@ -327,10 +351,6 @@ msgstr "期货、永续的市值是名义值，不进合计市值"
 msgid "权重"
 msgstr "权重"
 
-#: src/panels/positions/PnlFillsDialog.tsx
-msgid "构成盈亏的成交"
-msgstr "构成盈亏的成交"
-
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
 msgid "止损"
@@ -353,6 +373,10 @@ msgstr "止盈"
 msgctxt "仓位簿列"
 msgid "止盈"
 msgstr "止盈"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "没归进分笔的成交"
+msgstr "没归进分笔的成交"
 
 #: src/panels/positions/ProtectDialog.tsx
 msgid "没有仓位"
@@ -488,8 +512,8 @@ msgstr "这个账户现在没有持仓"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 msgctxt "tooltip"
-msgid "这几个账户与品种下的全部成交：已平盈亏由其中配对平掉的算出，浮盈由还持有的算出。"
-msgstr "这几个账户与品种下的全部成交：已平盈亏由其中配对平掉的算出，浮盈由还持有的算出。"
+msgid "这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。"
+msgstr "这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"

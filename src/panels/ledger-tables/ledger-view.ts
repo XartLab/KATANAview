@@ -108,11 +108,15 @@ export const readSummaries = (ledger: Ledger): Map<string, AccountSummary> =>
   new Map(read<AccountSummary>(ledger, { kind: 'summary' }).map((summary) => [summary.accountId, summary]))
 export const readTrades = (ledger: Ledger): Trade[] =>
   read<Trade>(ledger, { kind: 'trades', order: 'desc', limit: TABLE_LIMIT })
-/** 网关拒掉的意图（订单表里写成「已拒绝」的行，#1992）：最新的 TABLE_LIMIT 条。 */
+/**
+ * 网关拒掉的意图（订单表里写成「已拒绝」的行，#1992）：先筛被拒的、再取最新的 TABLE_LIMIT 条。
+ * 放行的意图（人工单、策略单都记）量大，不能先截断再筛，否则被拒的行会被挤出表。
+ */
 export const readRejectedIntents = (ledger: Ledger): Intent[] =>
-  read<Intent>(ledger, { kind: 'intents', order: 'desc', limit: TABLE_LIMIT }).filter(
-    (intent) => intent.verdict === 'rejected',
-  )
+  (ledger.queryAll({ kind: 'intents' }) as Intent[])
+    .filter((intent) => intent.verdict === 'rejected')
+    .sort((a, b) => b.time - a.time)
+    .slice(0, TABLE_LIMIT)
 export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
