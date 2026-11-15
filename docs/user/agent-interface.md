@@ -44,6 +44,8 @@ k.describe()
 | `catalog(market?)` | 新面板目录（按市场裁剪），带菜单路径。 |
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
+| `whiteboard(widgetId)` | 研究白板的内容（精简 JSON）：`elements`（类型、文字、位置、`from` / `to` 连线关系；画在形状里的文字并进形状）与还没人接受的 `proposals`（谁提的、mermaid 或元素）。不是白板面板返回 `null`。 |
+| `whiteboardImage(widgetId)` | 研究白板的截图（Promise，PNG 的 data URL，含虚线建议元素）。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格提醒（跟账户走）与触发记录。 |
@@ -71,6 +73,7 @@ k.describe()
 | `setWorkspace(spec, { workspaceId? })` | 一次交出整个工作区：分割树、每格放什么面板、哪几格同一联动组（见下）。不写工作区就是当前工作区，那个工作区原来的格子整个换掉。整份先校验，有一处不对就什么都不改，返回 `{ ok: false, message, problems }`，`problems` 逐条写出哪里不对；对了返回新面板的 `ids`。记日志。 |
 | `movePanel(widgetId, { paneId, zone })` | 把面板挪到别的格子，跟人在界面上拖面板标题是同一个动作。`paneId` 是目标格子（`describe()` 里的格子 id），`zone` 是 `left` / `right` / `top` / `bottom`（把目标格子一分为二各 50%，面板放进那一半）或 `center`（并成目标格子的标签，排在末尾并选中）。原格子空了就收掉。拖在原地、窗格满 16 个、标签满 8 个时返回 `{ ok: false, message }`。只在面板所在的工作区里挪；记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
+| `exec(widgetId, { type: 'whiteboard', op: 'propose', … })` | 给研究白板提建议（Agent 对白板只有这一种写）。`mermaid`（Mermaid 文本，≤ 8000 字）、`elements`（Excalidraw 元素骨架，≤ 300 个，类型只收 `rectangle`、`diamond`、`ellipse`、`arrow`、`line`、`text`）、`remove`（建议删掉的正式元素 id，从 `whiteboard()` 读）至少给一样，可带 `title`。返回 `{ ok: true, id }`，`id` 是建议的编号。建议在画布上是虚线半透明、标来源，**人点「接受」才生效**；Agent 交 `set` / `accept` / `reject` 一律被拒，已接受的元素也不能直接改（改 = `remove` 加新元素）。例：`exec(id, { type: 'whiteboard', op: 'propose', title: '入场计划', mermaid: 'graph TD; 突破 --> 入场; 入场 --> 止损' })`。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`favorite`（收藏列表：`{ type: 'favorite', list, on }`）、`flag`（给品种打旗：`{ type: 'flag', symbols, color }`，`color` 是 `red`、`blue`、`green`、`orange`、`purple`、`cyan`、`pink` 或 `null` 摘旗，每种颜色自成一张旗标列表）；分组：`addSection`（`list`、`name?`、`before?` 插在这个品种上面）、`renameSection`、`removeSection`（`withSymbols` 为 true 连品种一起删）、`collapseSection`、`place`（`symbols` 挪进 `section`，`null` 是不分组的那一段，`before?` 插在这个品种前面）。新建、复制、加分组的结果带新的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格提醒：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新提醒的 `id`；记日志。 |

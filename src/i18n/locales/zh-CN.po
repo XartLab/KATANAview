@@ -1813,6 +1813,10 @@ msgstr "Agent 不能确认、撤销批次"
 msgid "Agent 动作"
 msgstr "Agent 动作"
 
+#: src/workspace/store.ts
+msgid "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+msgstr "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
@@ -2145,6 +2149,11 @@ msgstr "KATANA 研究"
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
 msgstr "KATANA 研究 · A2UI（决策记录 0011）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.reference"
+msgstr "KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3277,6 +3286,10 @@ msgstr "交易锁的存储读不出来"
 #: src/shell/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "产品类型"
+
+#: src/workspace/store.ts
+msgid "人"
+msgstr "人"
 
 #: src/workspace/proposals.ts
 msgid "人拒绝了"
@@ -4718,6 +4731,10 @@ msgstr "只停开仓"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "只导我改过的"
+
+#: src/workspace/store.ts
+msgid "只有研究白板能收白板动作"
+msgstr "只有研究白板能收白板动作"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -9403,6 +9420,14 @@ msgstr "留空沿用已存的"
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 
+#: src/agent/ops.ts
+msgid "白板：提建议"
+msgstr "白板：提建议"
+
+#: src/workspace/store.ts
+msgid "白板动作走 panelAction 的入口"
+msgstr "白板动作走 panelAction 的入口"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -9450,6 +9475,11 @@ msgstr "矩形"
 #: src/panels/catalog.ts
 msgid "panel.group.research.title"
 msgstr "研究"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.title"
+msgstr "研究白板"
 
 #: src/workspace/PaneFrame.tsx
 msgid "确定 ⏎"

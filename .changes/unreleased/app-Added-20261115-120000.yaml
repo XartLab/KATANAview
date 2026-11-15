@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Research whiteboard.** A new panel with an infinite canvas (Excalidraw) for sketching research: draw shapes, arrows and notes, and paste the linked symbol's last price as a note. An AI agent can read the board and propose a diagram, for example from Mermaid text; its proposal shows on the canvas as a dashed, translucent suggestion labelled with its source, and nothing becomes part of the board until you press Accept (Reject removes it). The board is saved with the workspace."
+time: 2026-11-15T12:00:00Z

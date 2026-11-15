@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
 // 用 node:http 加 ws（noServer：升级请求由这里先过 Host、Origin 两关再验票据，不过的在握手阶段就拒绝，不建立连接）。
@@ -31,6 +31,7 @@ import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
+import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
@@ -73,6 +74,8 @@ export type ServiceOptions = {
   inbox?: InboxService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
   tasks?: TasksService
+  /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
+  monitor?: MonitorAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
@@ -231,6 +234,8 @@ export function createService(options: ServiceOptions): Service {
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
+      return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)

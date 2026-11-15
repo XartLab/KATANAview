@@ -34,6 +34,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   let flushDerivatives: (() => Promise<void>) | null = null
   let network: Network | null = null
   let tasks: TasksService | null = null
+  let closeMonitor: (() => void) | null = null
 
   const handle = async (data: unknown) => {
     const message = parseHostMessage(data)
@@ -54,6 +55,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       flushDerivatives = production.flushDerivatives
       network = production.network
       tasks = production.tasks
+      closeMonitor = production.closeMonitor
       const service = createService({
         ...options,
         hub: sources.hub,
@@ -65,6 +67,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         chat: production.chat,
         inbox: production.inbox,
         tasks: production.tasks,
+        monitor: production.monitor,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)
@@ -80,6 +83,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     await flushDerivatives?.()
     network?.close()
     tasks?.close()
+    closeMonitor?.()
     exit(0)
   }
 

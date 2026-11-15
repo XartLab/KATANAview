@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 监控与告警的 HTTP 接口（#1991 M1），只给 ui 角色（agent 角色一律 403：告警的渠道与静默是人的事），只有主范围有（测试车道没有）：
+//   GET    /monitor                          现状：连接与引擎的灯、实例表（含同步与额度）、事件流（异常在前）、告警（价格告警簿、规则、静默、渠道、投递记录）
+//   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction），回 AlertResult
+//   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
+//   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
+//   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
+//   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations/<id>/enabled {enabled}       开关
+//   POST   /monitor/destinations/<id>/test                    发一条测试消息，回 {ok, reason?}
+// 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
+
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
+import { BodyError, readJson } from '../credential-admin.ts'
+import type { MonitorService } from './service.ts'
+
+export const MONITOR_PATH = '/monitor'
+const MAX_BODY = 8 * 1024
+
+export type MonitorAdmin = { of(principal: Principal): MonitorService | null }
+
+export const mainOnly = (service: MonitorService): MonitorAdmin => ({
+  of: (principal) => (principal === MAIN_PRINCIPAL ? service : null),
+})
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** 不是这一族的路径返回 false（交给别的路由）；是就自己把响应写完。 */
+export async function routeMonitor(
+  admin: MonitorAdmin | undefined,
+  request: IncomingMessage,
+  response: ServerResponse,
+  pathname: string,
+  role: string,
+  principal: Principal,
+  cors: Record<string, string>,
+): Promise<boolean> {
+  if (pathname !== MONITOR_PATH && !pathname.startsWith(`${MONITOR_PATH}/`)) return false
+  const reply = (status: number, body: unknown) => {
+    response.writeHead(status, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...cors,
+    })
+    response.end(JSON.stringify(body))
+    return true
+  }
+  if (role !== 'ui') return reply(403, { error: 'forbidden' })
+  const service = admin?.of(principal)
+  if (!service) return reply(404, { error: 'not_found' })
+  const method = request.method
+  const parts = pathname.slice(MONITOR_PATH.length).split('/').filter(Boolean)
+  const added = (result: object | { error: string }) =>
+    'error' in result
+      ? reply(result.error === 'too_many' ? 409 : result.error === 'vault_unavailable' ? 503 : 400, {
+          error: result.error,
+        })
+      : reply(200, result)
+  try {
+    if (parts.length === 0)
+      return method === 'GET' ? reply(200, service.view()) : reply(405, { error: 'method_not_allowed' })
+    const [kind, id, action] = parts
+    if (kind === 'alerts' && parts.length === 1) {
+      if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+      const body = await readJson(request, MAX_BODY)
+      if (!isRecord(body) || !isRecord(body.action) || typeof body.action.type !== 'string')
+        return reply(400, { error: 'invalid' })
+      // applyAlertAction 直接解构动作：缺字段会抛，在这里按动作类型挡成 400。
+      const { type } = body.action
+      if (type === 'create' && typeof body.action.symbol !== 'string') return reply(400, { error: 'invalid' })
+      if (type === 'edit' && (typeof body.action.id !== 'string' || !isRecord(body.action.patch)))
+        return reply(400, { error: 'invalid' })
+      if ((type === 'stop' || type === 'resume' || type === 'delete') && typeof body.action.id !== 'string')
+        return reply(400, { error: 'invalid' })
+      return reply(200, service.act(body.action as never))
+    }
+    if (kind === 'ack' && method === 'POST' && parts.length === 2)
+      return service.ack(id!) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
+    if (kind === 'rules') {
+      if (method === 'POST' && parts.length === 1) {
+        const body = await readJson(request, MAX_BODY)
+        return isRecord(body) ? added(service.rules.addRule(body as never)) : reply(400, { error: 'invalid' })
+      }
+      if (method === 'DELETE' && id && parts.length === 2)
+        return service.rules.removeRule(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
+    }
+    if (kind === 'silences') {
+      if (method === 'POST' && parts.length === 1) {
+        const body = await readJson(request, MAX_BODY)
+        return isRecord(body) ? added(service.silences.addSilence(body as never)) : reply(400, { error: 'invalid' })
+      }
+      if (method === 'DELETE' && id && parts.length === 2)
+        return service.silences.removeSilence(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
+    }
+    if (kind === 'destinations') {
+      if (method === 'POST' && parts.length === 1) {
+        const body = await readJson(request, MAX_BODY)
+        if (
+          !isRecord(body) ||
+          typeof body.name !== 'string' ||
+          typeof body.url !== 'string' ||
+          typeof body.preset !== 'string'
+        )
+          return reply(400, { error: 'invalid' })
+        return added(
+          service.destinations.addDestination({
+            name: body.name,
+            url: body.url,
+            preset: body.preset as never,
+            ...(typeof body.chatId === 'string' && body.chatId !== '' ? { chatId: body.chatId } : {}),
+          }),
+        )
+      }
+      if (method === 'DELETE' && id && parts.length === 2)
+        return service.destinations.removeDestination(id)
+          ? reply(200, { ok: true })
+          : reply(404, { error: 'not_found' })
+      if (method === 'POST' && id && action === 'enabled' && parts.length === 3) {
+        const body = await readJson(request, 1024)
+        if (!isRecord(body) || typeof body.enabled !== 'boolean') return reply(400, { error: 'invalid' })
+        return service.destinations.setEnabled(id, body.enabled)
+          ? reply(200, { ok: true })
+          : reply(404, { error: 'not_found' })
+      }
+      if (method === 'POST' && id && action === 'test' && parts.length === 3) {
+        const result = await service.test(id)
+        return result ? reply(200, result) : reply(404, { error: 'not_found' })
+      }
+    }
+    return reply(404, { error: 'not_found' })
+  } catch (error) {
+    if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+    throw error
+  }
+}

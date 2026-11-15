@@ -1813,6 +1813,10 @@ msgstr "The Agent cannot confirm or undo batches"
 msgid "Agent 动作"
 msgstr "Agent actions"
 
+#: src/workspace/store.ts
+msgid "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+msgstr "Agents can only propose; accepting, rejecting and editing the canvas are for people"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
@@ -2145,6 +2149,11 @@ msgstr "KATANA Research"
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
 msgstr "KATANA Research · A2UI (decision record 0011)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.reference"
+msgstr "KATANA research · Excalidraw infinite canvas; AI output is a suggestion first (#319)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3277,6 +3286,10 @@ msgstr "The trade lock storage cannot be read"
 #: src/shell/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "Product type"
+
+#: src/workspace/store.ts
+msgid "人"
+msgstr "Person"
 
 #: src/workspace/proposals.ts
 msgid "人拒绝了"
@@ -4718,6 +4731,10 @@ msgstr "entries stopped"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "Only my edits"
+
+#: src/workspace/store.ts
+msgid "只有研究白板能收白板动作"
+msgstr "Only a research whiteboard accepts whiteboard actions"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -9403,6 +9420,14 @@ msgstr "Leave empty to keep the saved one"
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "Log in to OKX, switch to Demo Trading and create an API key under API management (menu names follow the OKX page; to be verified)."
 
+#: src/agent/ops.ts
+msgid "白板：提建议"
+msgstr "Whiteboard: propose"
+
+#: src/workspace/store.ts
+msgid "白板动作走 panelAction 的入口"
+msgstr "Whiteboard actions go through the panelAction entry"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -9450,6 +9475,11 @@ msgstr "Rectangle"
 #: src/panels/catalog.ts
 msgid "panel.group.research.title"
 msgstr "Research"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.title"
+msgstr "Research whiteboard"
 
 #: src/workspace/PaneFrame.tsx
 msgid "确定 ⏎"
