@@ -26,6 +26,7 @@
     "@tanstack/ai-anthropic": "1.0.0",
     "@tanstack/ai-ollama": "1.0.1",
     "@tanstack/ai-openai": "1.0.1",
+    "cordis": "4.0.0-rc.12",
     "cron-parser": "5.6.1",
     "fflate": "0.8.3",
     "hyparquet-writer": "0.18.0",
