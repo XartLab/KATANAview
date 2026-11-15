@@ -48,6 +48,8 @@ type Slot = {
   category: string
   state: 'loading' | 'staged' | 'committed' | 'closed'
   pending: PackItem[]
+  /** load 返回前 update 缓存的项。 */
+  early?: PackItem[]
   records: Map<string, Stored>
 }
 type ActiveEntry = {
@@ -384,8 +386,12 @@ export function createPackRegistry(options: RegistryOptions = {}): PackRegistry 
                 signal: controller.signal,
                 update(items) {
                   if (slot.state === 'closed') return
-                  if (slot.state === 'loading') throw new PackError(`${name} 的 load 还没返回，不能 update`)
                   const checked = checkItems(name, identity.id, items)
+                  // load 返回前的 update 先缓存，load 返回后以它为准、随提交一起进表（同一次通知）。
+                  if (slot.state === 'loading') {
+                    slot.early = checked
+                    return
+                  }
                   if (slot.state === 'staged') slot.pending = checked
                   else swapSlot(slot, identity.id, checked)
                 },
@@ -393,7 +399,7 @@ export function createPackRegistry(options: RegistryOptions = {}): PackRegistry 
               let result: LoadResult
               try {
                 result = await category.load(values.get(name), context)
-                slot.pending = checkItems(name, identity.id, result.items)
+                slot.pending = slot.early ?? checkItems(name, identity.id, result.items)
                 slot.state = 'staged'
               } catch (error) {
                 slot.state = 'closed'
