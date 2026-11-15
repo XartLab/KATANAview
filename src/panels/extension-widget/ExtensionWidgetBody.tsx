@@ -96,11 +96,15 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
             connections: () => latest().connections,
             choices: () => latest().choices,
             resize,
+            name: () => definition.name,
           }),
           onEvent: (event) => {
             const where = `${extension}/${widget}`
             if (event.type === 'rejected')
-              log.warn(SOURCE, `扩展部件 ${where} 调 ${event.method} 被拒：${event.reason}`)
+              log.warn(
+                SOURCE,
+                `扩展部件 ${where} 调 ${event.method} 被拒（这一秒共 ${event.count} 次）：${event.reason}`,
+              )
             else if (event.type === 'csp')
               log.warn(SOURCE, `扩展部件 ${where} 的请求被沙箱拦下：${event.directive} ${event.blocked}`)
             else if (event.type === 'error') log.error(SOURCE, `扩展部件 ${where} 抛错：${event.message}`)
@@ -145,6 +149,8 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
         return t`部件用的协议版本跟宿主对不上：${detail}`
       case 'unavailable':
         return t`浏览器没有建出沙箱：${detail}`
+      case 'navigated':
+        return t`部件试图跳转，已停止`
     }
   }
 
@@ -174,7 +180,12 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
   return (
     <div className="kc-extwidget" role="region" aria-label={t`扩展部件：${name}`}>
       <div className="kc-extwidget-head">
-        <span className="kc-extwidget-source">{selfFetched ? t`扩展自取，未经数据集` : t`扩展部件`}</span>
+        <span
+          className="kc-extwidget-source"
+          title={t`扩展部件能读到你允许它读的行情与分析数据；浏览器无法完全阻止它把这些数据带出本机。它碰不到下单、账户和密钥。`}
+        >
+          {selfFetched ? t`扩展自取，未经数据集` : t`扩展部件`}
+        </span>
         <span className="kc-extwidget-name">{name}</span>
       </div>
       {phase.kind === 'failed' && (

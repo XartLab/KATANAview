@@ -20,7 +20,44 @@ export type WidgetApiDeps = {
   choices: () => Readonly<Record<string, string>>
   /** 部件要的高度。 */
   resize: (height: number) => void
+  /** 这个部件的名字：问 Agent 的文字在输入框里标「来自扩展 <名字>」。 */
+  name: () => string
 }
+
+/**
+ * 部件能打开的面板：只放行情与分析类的只读展示。下单与账户类（下单票、盘口梯、账户、持仓、委托、成交、日记、风控、再平衡、回放交易……）、
+ * Agent 对话与决策队列、收件箱、别的扩展部件一律不给：部件拿不到下单接口，但不能让它代用户把这些面板弹到前台去诱导点击
+ * （2026-11-15 独立安全审，决策记录 0053）。白名单，新加的面板默认不在里面。
+ */
+export const WIDGET_OPENABLE_PANELS: ReadonlySet<string> = new Set([
+  'chart',
+  'heatmap',
+  'smartTape',
+  'bidAskTape',
+  'allPrices',
+  'watchlist',
+  'symbolDetails',
+  'tickerTape',
+  'news',
+  'bookDelta',
+  'tradesLiquidations',
+  'volumeStats',
+  'liquidityStats',
+  'marketStats',
+  'depthChart',
+  'analysis',
+  'screener',
+  'fundamentals',
+  'backtest',
+  'factorResearch',
+  'help',
+])
+
+/**
+ * 部件能查的数据集：只放行情与分析类的命名空间（数据集编号的第一段）。目前服务里没有给数据集登记「类别」，所以按编号的命名空间白名单；
+ * 账户、台账、持仓、委托、对账这类编号（account.*、ledger.*、position.*、order.*、reconcile.*）不在里面，将来新加的命名空间也默认不放行。
+ */
+export const WIDGET_DATASET_NAMESPACES: ReadonlySet<string> = new Set(['cn', 'crypto', 'macro', 'us', 'sim', 'test'])
 
 /** 数据集的表原样转给部件：只留 JSON（丢掉 undefined），单位是 % 的列不换算，字段说明里写着单位。 */
 const toJson = <T>(value: T): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue
@@ -28,6 +65,7 @@ const toJson = <T>(value: T): JsonValue => JSON.parse(JSON.stringify(value)) as 
 export function createWidgetApi(deps: WidgetApiDeps): HostApi {
   return {
     async query(dataset, params, signal) {
+      if (!WIDGET_DATASET_NAMESPACES.has(dataset.split('.')[0] ?? '')) throw new Error(`部件不能查数据集 ${dataset}`)
       const provider = datasetProvider(dataset, deps.connections(), deps.choices())
       if (!provider) throw new Error(`没有连接提供数据集 ${dataset}`)
       const table = await provider.query(dataset, params, signal)
@@ -55,12 +93,13 @@ export function createWidgetApi(deps: WidgetApiDeps): HostApi {
     },
     openPanel(kind) {
       if (!isPanelKind(kind)) throw new Error(`没有这种面板：${String(kind)}`)
+      if (!WIDGET_OPENABLE_PANELS.has(kind)) throw new Error(`部件不能打开面板 ${kind}`)
       const result = deps.host.showPanel(kind)
       if (!result.ok) throw new Error(result.message)
     },
     askAgent(text) {
       const ctx = deps.ctx()
-      const result = askAgent(deps.host, ctx.openDialog, text)
+      const result = askAgent(deps.host, ctx.openDialog, text, deps.name())
       if (!result.ok) throw new Error(result.message)
     },
     resize: (height) => deps.resize(height),

@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 部件页与入口脚本的出口（决策记录 0053，#2061）。每个浏览器里的部件 realm 用自己的子域名 `w-<随机>.localhost:<端口>` 载入页面，
+// 部件页的出口（决策记录 0053，#2061）。每个浏览器里的部件 realm 用自己的子域名 `w-<随机>.localhost:<端口>` 载入页面，
 // 浏览器按站点分进程，一个部件死循环不拖慢别的部件。这些请求不带 token（iframe 的导航带不了）：
-// 只认 Host 是这种子域的请求，只出登记表里的部件页与入口脚本，别的一律 404；主接口（Host 是 127.0.0.1）收不到它们，它们也够不到主接口。
-//   GET /p/<包>/<部件>/<哈希>          部件页：每次一个新的 nonce，CSP 在响应头里，connect-src 只开包声明的域名
-//   GET /a/<包>/<哈希>/<入口路径>      入口脚本：路径里的哈希就是缓存键，内容不变所以不可变缓存；读出来的字节再核一遍哈希，磁盘上被改过的不发
+// 只认 Host 是这种子域的请求，只出登记表里的部件页，别的一律 404；主接口（Host 是 127.0.0.1）收不到它们，它们也够不到主接口。
+//   GET /p/<包>/<部件>/<哈希>   部件页：入口脚本内联在页面里（部件入口必须是单文件的自包含脚本），CSP 的 script-src 是它的 sha256，
+//                              connect-src 只开包声明的域名；读出来的字节再核一遍哈希，磁盘上被改过的不发
 // 部件页之外的列表接口 GET /widgets 走主接口（要 token），给界面看有哪些部件、各自的哈希。
 import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { assetPath, buildCsp, buildWidgetPage, isRealmHost, newNonce, type WidgetListing } from '@katana/widget-sdk'
+import {
+  buildCsp,
+  buildWidgetPage,
+  inlineScript,
+  isRealmHost,
+  LOCKDOWN_SCRIPT,
+  type WidgetListing,
+} from '@katana/widget-sdk'
 import { packFiles } from '../packs/files.ts'
 import type { PackRegistry } from '../packs/types.ts'
 import type { WidgetItem } from './category.ts'
@@ -40,28 +47,14 @@ export function createWidgetsService(registry: PackRegistry): WidgetsService {
   const items = () => registry.items('widgets').map((row) => row.data as WidgetItem)
   const find = (pack: string, widget: string) => registry.get('widgets', pack, widget)?.data as WidgetItem | undefined
 
+  const sha256 = (text: string | Uint8Array, encoding: 'hex' | 'base64') =>
+    createHash('sha256').update(text).digest(encoding)
+  const lockdownHash = sha256(LOCKDOWN_SCRIPT, 'base64')
+
   async function page(response: ServerResponse, head: boolean, pack: string, widget: string, hash: string) {
     const item = find(pack, widget)
-    if (!item || item.hash !== hash) return notFound(response)
-    const nonce = newNonce()
-    const body = buildWidgetPage({ nonce, script: assetPath(pack, hash, item.entry) })
-    response.writeHead(200, {
-      'content-type': 'text/html; charset=utf-8',
-      // nonce 每次不同，页面不缓存。
-      'cache-control': 'no-store',
-      'content-security-policy': buildCsp(item.network, nonce),
-      ...SECURITY_HEADERS,
-    })
-    response.end(head ? undefined : body)
-  }
-
-  async function asset(response: ServerResponse, head: boolean, pack: string, hash: string, entry: string) {
-    const item = registry.items('widgets', pack).find((row) => {
-      const data = row.data as WidgetItem
-      return data.hash === hash && data.entry === entry
-    })?.data as WidgetItem | undefined
     const dir = registry.list().find((status) => status.id === pack && status.state === 'active')?.dir
-    if (!item || !dir) return notFound(response)
+    if (!item || item.hash !== hash || !dir) return notFound(response)
     let bytes: Uint8Array
     try {
       bytes = await packFiles(dir).readBytes(item.entry)
@@ -69,15 +62,16 @@ export function createWidgetsService(registry: PackRegistry): WidgetsService {
       return notFound(response)
     }
     // 登记之后文件被改过：这个哈希对应的内容已经不在了，不发别的内容冒充。
-    if (createHash('sha256').update(bytes).digest('hex') !== hash) return notFound(response)
+    if (sha256(bytes, 'hex') !== hash) return notFound(response)
+    const entryScript = inlineScript(new TextDecoder().decode(bytes))
     response.writeHead(200, {
-      'content-type': 'text/javascript; charset=utf-8',
-      'content-length': bytes.byteLength,
-      // 哈希在路径里，同一个地址永远是同一份内容。
-      'cache-control': 'public, max-age=31536000, immutable',
+      'content-type': 'text/html; charset=utf-8',
+      // 联网域名来自登记表，包更新后会变；页面带着 CSP，所以不缓存。
+      'cache-control': 'no-store',
+      'content-security-policy': buildCsp(item.network, [lockdownHash, sha256(entryScript, 'base64')]),
       ...SECURITY_HEADERS,
     })
-    response.end(head ? undefined : bytes)
+    response.end(head ? undefined : buildWidgetPage(entryScript))
   }
 
   return {
@@ -91,11 +85,9 @@ export function createWidgetsService(registry: PackRegistry): WidgetsService {
       const head = request.method === 'HEAD'
       const { pathname } = new URL(request.url ?? '/', 'http://localhost')
       const parts = pathname.split('/')
-      // ['', 'p', pack, widget, hash] 或 ['', 'a', pack, hash, ...entry]
+      // ['', 'p', pack, widget, hash]
       if (parts[0] === '' && parts[1] === 'p' && parts.length === 5)
         return page(response, head, parts[2]!, parts[3]!, parts[4]!)
-      if (parts[0] === '' && parts[1] === 'a' && parts.length >= 5)
-        return asset(response, head, parts[2]!, parts[3]!, parts.slice(4).join('/'))
       return notFound(response)
     },
   }

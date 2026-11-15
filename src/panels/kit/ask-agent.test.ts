@@ -2,7 +2,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { PanelHost } from './host'
-import { askAgent, askAgentEntry, draftFor, isAskAgentKey, isTextEntry, postDraft, takeDraft } from './ask-agent'
+import {
+  askAgent,
+  askAgentEntry,
+  draftFor,
+  draftInput,
+  isAskAgentKey,
+  isTextEntry,
+  postDraft,
+  takeDraft,
+} from './ask-agent'
 import type { ShellDialog } from './types'
 
 // 「问 Agent」（#786）：快捷键只在不打字时触发；没连 Agent 时打开连接里的 Agent 一栏，不报错；摘要文字的短暂通道。
@@ -106,5 +115,20 @@ describe('摘要文字的短暂通道', () => {
     expect(draftFor('w1')).toEqual(second)
     takeDraft('w1', second.id)
     expect(draftFor('w1')).toBeNull()
+  })
+})
+
+describe('扩展部件来的话', () => {
+  it('输入框里标明来源，接在用户已经写的内容后面；自己人的话整段替换', () => {
+    expect(draftInput('我先写了一句', { text: '看看这个', source: 'Movers' })).toBe(
+      '我先写了一句\n[来自扩展 Movers] 看看这个',
+    )
+    expect(draftInput('', { text: '看看这个', source: 'Movers' })).toBe('[来自扩展 Movers] 看看这个')
+    expect(draftInput('旧的', { text: '[图表] x', source: null })).toBe('[图表] x')
+  })
+  it('草稿带着来源', () => {
+    postDraft('w9', '文字', 'Movers')
+    expect(draftFor('w9')).toMatchObject({ text: '文字', source: 'Movers' })
+    takeDraft('w9', draftFor('w9')!.id)
   })
 })

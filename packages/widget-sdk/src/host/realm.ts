@@ -21,7 +21,7 @@ import {
   type WidgetClientMethods,
   type WidgetContext,
 } from '../protocol'
-import { countingMessenger, createRateGate } from './flood'
+import { boundedSize, countingMessenger, createRateGate } from './flood'
 
 /** 宿主这头真正做事的接口：realm 把参数验过、数过、挂上取消信号再转给它们。抛出的错回给部件的那次调用。 */
 export type HostApi = {
@@ -35,7 +35,8 @@ export type HostApi = {
 
 /** 被拒与出事的记录：宿主写进日志。 */
 export type RealmEvent =
-  | { type: 'rejected'; method: string; reason: string }
+  /** 被拒的调用：同一格每秒最多记一条，`count` 是这一秒里一共被拒了几次。 */
+  | { type: 'rejected'; method: string; reason: string; count: number }
   | { type: 'csp'; directive: string; blocked: string }
   | { type: 'error'; message: string }
   | { type: 'stopped'; stop: RealmStop }
@@ -72,6 +73,8 @@ const json: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(json), z.record(z.string(), json)]),
 )
 const jsonObject = z.record(z.string(), json)
+// 下面这批数字没有实测依据，都是「待定」，在测量票 #2072 里收齐后再定：closes 的 count 上限 2000、symbol 64 字、interval 16 字，
+// openPanel 的面板种类 64 字、askAgent 的文字 4000 字，report 的 message 2000 字、directive 200 字、blocked 500 字。
 const dataset = z.string().regex(/^[a-z]+\.[A-Za-z0-9]+$/)
 const closesArgs = z.object({
   symbol: z.string().min(1).max(64),
@@ -88,6 +91,9 @@ function randomChannel(): string {
   crypto.getRandomValues(bytes)
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
+
+/** 被拒记录的合并窗口（毫秒）：一秒一条。待定（#2072）。 */
+const REJECT_LOG_WINDOW_MS = 1000
 
 export function createWidgetRealm(options: RealmOptions): Realm {
   const limits: RealmLimits = { ...DEFAULT_LIMITS, ...options.limits }
@@ -144,7 +150,19 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     options.onStop(stopInfo)
   }
 
-  const tooBig = (value: unknown) => JSON.stringify(value ?? null).length > limits.maxArgBytes
+  const tooBig = (value: unknown) => boundedSize(value, limits.maxArgBytes) > limits.maxArgBytes
+
+  // 被拒的记录合并：每格每秒一条，写上这一秒里被拒了几次；部件刷被拒的调用冲不掉宿主的日志。
+  const clock = options.now ?? Date.now
+  let rejectedAt = Number.NEGATIVE_INFINITY
+  let suppressed = 0
+  function reject(method: string, reason: string) {
+    suppressed += 1
+    if (clock() - rejectedAt < REJECT_LOG_WINDOW_MS) return
+    rejectedAt = clock()
+    emit({ type: 'rejected', method, reason, count: suppressed })
+    suppressed = 0
+  }
 
   /** 每个宿主方法统一的外壳：停了就拒、数挂起的、验参数、被拒的写记录。 */
   function guarded<A extends unknown[], R>(
@@ -161,7 +179,7 @@ export function createWidgetRealm(options: RealmOptions): Realm {
         if (pending >= limits.maxPending) throw new Error('too many calls in flight')
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error)
-        emit({ type: 'rejected', method, reason })
+        reject(method, reason)
         throw new Error(`host rejected ${method}: ${reason}`, { cause: error })
       }
       pending += 1
@@ -178,7 +196,7 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     report: async (raw: unknown) => {
       const parsed = report.safeParse(raw)
       if (!parsed.success) {
-        emit({ type: 'rejected', method: 'report', reason: 'malformed report' })
+        reject('report', 'malformed report')
         return
       }
       if (parsed.data.kind === 'csp') {
@@ -248,7 +266,7 @@ export function createWidgetRealm(options: RealmOptions): Realm {
   iframe.addEventListener('load', () => {
     loads += 1
     if (loads > 1) {
-      stop('error', 'the widget navigated its own frame away from the widget page')
+      stop('navigated', 'the widget tried to navigate its frame away from the widget page')
       return
     }
     clearTimeout(loadTimer)
@@ -271,10 +289,21 @@ export function createWidgetRealm(options: RealmOptions): Realm {
       // 不透明源的消息来源是 'null'：penpal 要求显式写 '*' 才肯往它回消息；收到的消息仍只认这个 iframe 的 window（source 比对）。
       allowedOrigins: ['*'],
     }),
-    () => {
-      if (!stopped && handshook && gate()) {
-        stop('flood', `more than ${limits.floodMessages} messages within ${limits.floodWindowMs} ms`)
-      }
+    {
+      // 从连接一建就数（握手前也数）：不 hello 的部件照样会被闸住。
+      onMessage: () => {
+        if (!stopped && gate())
+          stop('flood', `more than ${limits.floodMessages} messages within ${limits.floodWindowMs} ms`)
+      },
+      // 一条消息先量大小再往下交：部件发超大的消息，宿主不去解它，直接拆掉这一格。
+      size: (message) => {
+        if (stopped) return false
+        if (boundedSize(message, limits.maxMessageBytes) > limits.maxMessageBytes) {
+          stop('flood', `a message from the widget is larger than ${limits.maxMessageBytes} bytes`)
+          return false
+        }
+        return true
+      },
     },
   )
   const connection = connect<WidgetClientMethods>({

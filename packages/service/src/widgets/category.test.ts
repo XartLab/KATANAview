@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { describePermissions } from '../packs/cli.ts'
 import { createPackRegistry } from '../packs/registry.ts'
 import { widgetsCategory, type WidgetItem } from './category.ts'
 
@@ -62,5 +63,15 @@ describe('widgets 类别', () => {
     registry.registerCategory(widgetsCategory)
     for (const entry of ['../a.js', '/etc/a.js', 'dist/a.html'])
       await expect(registry.load(await pack([{ id: 'x', name: 'X', entry }]))).rejects.toThrow()
+  })
+
+  it('装之前给人看的权限里写明：部件读得到的数据，浏览器无法完全阻止它带出本机', async () => {
+    const registry = createPackRegistry()
+    registry.registerCategory(widgetsCategory)
+    const inspection = await registry.inspect(await pack(good, ['api.example.com']))
+    const text = describePermissions(inspection)
+    expect(text).toContain('前端代码部件')
+    expect(text).toContain('无法完全阻止它把这些数据带出本机')
+    expect(text).not.toContain('拦住了')
   })
 })

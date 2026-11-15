@@ -1,45 +1,70 @@
 // SPDX-License-Identifier: MIT
+import { createHash } from 'node:crypto'
+import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it } from 'vite-plus/test'
-import { assetPath, buildCsp, buildWidgetPage, isRealmHost, newNonce, newRealmLabel, pagePath } from './page'
+import { buildCsp, buildWidgetPage, inlineScript, isRealmHost, LOCKDOWN_SCRIPT, newRealmLabel, pagePath } from './page'
+
+const sha = (text: string) => createHash('sha256').update(text).digest('base64')
 
 describe('buildCsp', () => {
-  it('什么都不放行，只放带 nonce 的脚本；没声明联网就没有 connect-src', () => {
-    const csp = buildCsp([], 'abc')
+  it('什么都不放行，只放脚本哈希；没声明联网就没有 connect-src', () => {
+    const csp = buildCsp([], ['AAA'])
     expect(csp).toContain(`default-src 'none'`)
-    expect(csp).toContain(`script-src 'nonce-abc'`)
+    expect(csp).toContain(`script-src 'sha256-AAA'`)
+    expect(csp).toContain(`frame-src 'none'`)
+    expect(csp).toContain(`child-src 'none'`)
+    expect(csp).toContain(`worker-src 'none'`)
     expect(csp).not.toContain('connect-src')
+    expect(csp).not.toContain('nonce')
     expect(csp).not.toContain(`'self'`)
     expect(csp).not.toContain('unsafe-eval')
     expect(csp).not.toMatch(/script-src[^;]*blob:/)
   })
   it('声明的域名拼进 connect-src（只 https）', () => {
-    expect(buildCsp(['api.example.com', 'b.example.org'], 'n')).toContain(
+    expect(buildCsp(['api.example.com', 'b.example.org'], ['h'])).toContain(
       'connect-src https://api.example.com https://b.example.org',
     )
   })
-  it('域名里夹带指令分隔符的拒绝', () => {
+  it('域名里夹带指令分隔符的拒绝；没有脚本哈希也拒绝', () => {
     for (const host of ['a.com; script-src *', 'a.com b.com', '*.a.com', 'http://a.com', 'A.com', 'a.com:8080'])
-      expect(() => buildCsp([host], 'n')).toThrow()
+      expect(() => buildCsp([host], ['h'])).toThrow()
+    expect(() => buildCsp([], [])).toThrow()
   })
 })
 
 describe('buildWidgetPage', () => {
-  it('只有一个带 nonce 的外链脚本，没有内联脚本', () => {
-    const html = buildWidgetPage({ nonce: 'N1', script: '/a/p/h/x.js' })
-    expect(html.match(/<script/g)).toHaveLength(1)
-    expect(html).toContain('<script nonce="N1" src="/a/p/h/x.js"></script>')
+  it('两段内联脚本（锁定脚本、入口），没有外链脚本、没有 nonce', () => {
+    const html = buildWidgetPage('main()')
+    expect(html.match(/<script/g)).toHaveLength(2)
+    expect(html).not.toMatch(/<script[^>]*\ssrc=/)
+    expect(html).not.toContain('nonce')
+    expect(html).toContain(`<script>${LOCKDOWN_SCRIPT}</script>\n<script>main()</script>`)
   })
-  it('脚本地址里的引号与尖括号转义，跳不出属性', () => {
-    const html = buildWidgetPage({ nonce: 'n', script: '/a"><script>x</script>' })
-    expect(html.match(/<script/g)).toHaveLength(1)
-    expect(html).not.toContain('"><script>')
+  it('入口里的 </script 与 <!-- 改写掉，提前结束不了标签；哈希按改写后的文本算', () => {
+    const code = 'a="</script><script>evil()</script>";b="<!--"'
+    const inline = inlineScript(code)
+    expect(inline).not.toMatch(/<\/script/i)
+    expect(inline).not.toContain('<!--')
+    const html = buildWidgetPage(inline)
+    // 结束标签只有页面自己的两个（入口里的 <script> 字样在字符串里，不是标签）。
+    expect(html.match(/<\/script>/g)).toHaveLength(2)
+    expect(html).toContain(inline)
+    expect(sha(inline)).not.toBe(sha(code))
+  })
+  it('锁定脚本把 WebRTC 构造器都换成不可改的 undefined', () => {
+    const sandboxWindow: Record<string, unknown> = {}
+    sandboxWindow.window = sandboxWindow
+    runInContext(LOCKDOWN_SCRIPT, createContext(sandboxWindow))
+    for (const name of ['RTCPeerConnection', 'RTCDataChannel', 'webkitRTCPeerConnection'])
+      expect(Object.getOwnPropertyDescriptor(sandboxWindow, name)).toMatchObject({
+        value: undefined,
+        writable: false,
+        configurable: false,
+      })
   })
 })
 
-describe('newNonce 与 realm 子域', () => {
-  it('nonce 每次不同', () => {
-    expect(newNonce()).not.toBe(newNonce())
-  })
+describe('realm 子域', () => {
   it('只认 w-<16 位十六进制>.localhost:<端口>', () => {
     const label = newRealmLabel()
     expect(isRealmHost(`${label}.localhost:7731`, 7731)).toBe(true)
@@ -58,6 +83,5 @@ describe('newNonce 与 realm 子域', () => {
   })
   it('路径里带哈希', () => {
     expect(pagePath('p', 'w', 'h')).toBe('/p/p/w/h')
-    expect(assetPath('p', 'h', 'dist/a.js')).toBe('/a/p/h/dist/a.js')
   })
 })

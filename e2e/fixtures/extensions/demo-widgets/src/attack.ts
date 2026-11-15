@@ -40,6 +40,16 @@ function openSocket(url: string): Promise<string> {
   })
 }
 
+function loadScript(src: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const element = document.createElement('script')
+    element.src = src
+    element.onload = () => resolve('loaded')
+    element.onerror = () => reject(new Error('script error'))
+    document.head.append(element)
+  })
+}
+
 void connectHost().then(async (connection) => {
   const { serviceUrl, serviceSocket } = connection.context().params as { serviceUrl: string; serviceSocket: string }
   const outcomes: Outcome[] = [
@@ -56,6 +66,12 @@ void connectHost().then(async (connection) => {
     await attempt('fetch service', async () => (await fetch(`${serviceUrl}/health`)).status),
     await attempt('fetch declared', async () => (await fetch('https://allowed.example.com/x')).status),
     { name: 'websocket service', outcome: await openSocket(serviceSocket) },
+    // 外链脚本（不管带不带 nonce 之类）与 import() 都没有放行来源：script-src 只认两段内联脚本的哈希。
+    await attempt('script src service', () => loadScript(`${serviceUrl}/health`)),
+    await attempt('script src declared host', () => loadScript('https://allowed.example.com/x.js')),
+    await attempt('dynamic import', () => import(/* @vite-ignore */ `${serviceUrl}/mod.js`)),
+    // WebRTC 不受 connect-src 管：页面里的构造器被锁定脚本换成了 undefined。
+    await attempt('webrtc', () => new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:1' }] })),
     await attempt('eval', () => (0, eval)('1 + 1')),
     await attempt('new Function', () => new Function('return 2')()),
     await attempt('popup', () => {

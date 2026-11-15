@@ -101,7 +101,7 @@ export function decodeBootstrap(hash: string): WidgetBootstrap | null {
 }
 
 /** 拦下一格的原因。 */
-export type StopReason = 'error' | 'timeout' | 'flood' | 'handshake' | 'version' | 'unavailable'
+export type StopReason = 'error' | 'timeout' | 'flood' | 'handshake' | 'version' | 'unavailable' | 'navigated'
 export type RealmStop = { reason: StopReason; detail: string }
 
 /**
@@ -123,6 +123,8 @@ export type RealmLimits = {
   maxPending: number
   /** 部件参数、一次调用的参数序列化后最大字节。待定。 */
   maxArgBytes: number
+  /** 部件发来的一条消息（含 penpal 的封套）最大字节：超了不处理、直接拆掉这一格。待定。 */
+  maxMessageBytes: number
   /** 部件要的最大高度（像素）。待定。 */
   maxHeight: number
 }
@@ -136,6 +138,7 @@ export const DEFAULT_LIMITS: RealmLimits = {
   floodWindowMs: 1000,
   maxPending: 32,
   maxArgBytes: 65_536,
+  maxMessageBytes: 131_072,
   maxHeight: 4000,
 }
 

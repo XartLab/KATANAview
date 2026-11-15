@@ -59,24 +59,27 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
+const scriptHashes = (csp: string) =>
+  [...(/script-src ([^;]+)/.exec(csp)?.[1] ?? '').matchAll(/'sha256-([^']+)'/g)].map((match) => match[1])
+
 describe('部件子域：页面', () => {
-  it('回页面：CSP 在响应头里，脚本带 nonce 且指向带哈希的入口，只开声明的域名', async () => {
+  it('回页面：入口内联，CSP 在响应头里，script-src 是内联脚本的哈希，只开声明的域名', async () => {
     const reply = await realm(`/p/w-pack/movers/${HASH}`)
     expect(reply.status).toBe(200)
     const csp = String(reply.headers['content-security-policy'])
-    const nonce = /script-src 'nonce-([^']+)'/.exec(csp)?.[1]
-    expect(nonce).toBeTruthy()
     expect(csp).toContain('connect-src https://api.example.com')
     expect(csp).toContain(`default-src 'none'`)
-    expect(reply.body).toContain(`<script nonce="${nonce}" src="/a/w-pack/${HASH}/dist/a.js"></script>`)
+    expect(csp).not.toContain('nonce')
+    expect(reply.body).toContain(`<script>${CODE}</script>`)
+    expect(reply.body).not.toMatch(/<script[^>]*\ssrc=/)
+    // 页面里每一段内联脚本的哈希都在 script-src 里，且只有这些。
+    const inline = [...reply.body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]!)
+    expect(inline).toHaveLength(2)
+    expect(scriptHashes(csp).sort()).toEqual(
+      inline.map((text) => createHash('sha256').update(text).digest('base64')).sort(),
+    )
     expect(reply.headers['cache-control']).toBe('no-store')
     expect(reply.headers['x-content-type-options']).toBe('nosniff')
-  })
-
-  it('每次请求一个新的 nonce', async () => {
-    const nonceOf = async () =>
-      /nonce-([^']+)'/.exec(String((await realm(`/p/w-pack/movers/${HASH}`)).headers['content-security-policy']))?.[1]
-    expect(await nonceOf()).not.toBe(await nonceOf())
   })
 
   it('哈希不对、没有这个部件、没有这个包：404', async () => {
@@ -85,38 +88,14 @@ describe('部件子域：页面', () => {
       `/p/w-pack/nope/${HASH}`,
       `/p/other/movers/${HASH}`,
       '/p/w-pack/movers',
+      `/a/w-pack/${HASH}/dist/a.js`,
     ])
       expect((await realm(path)).status, path).toBe(404)
-  })
-})
-
-describe('部件子域：入口脚本', () => {
-  it('回脚本：不可变缓存、nosniff、JS 类型', async () => {
-    const reply = await realm(`/a/w-pack/${HASH}/dist/a.js`)
-    expect(reply.status).toBe(200)
-    expect(reply.body).toBe(CODE)
-    expect(reply.headers['cache-control']).toBe('public, max-age=31536000, immutable')
-    expect(String(reply.headers['content-type'])).toContain('text/javascript')
-    expect(reply.headers['x-content-type-options']).toBe('nosniff')
-  })
-
-  it('只出登记过的入口：别的路径、跳出包目录的路径、错的哈希都是 404', async () => {
-    for (const path of [
-      `/a/w-pack/${HASH}/package.json`,
-      `/a/w-pack/${HASH}/../package.json`,
-      `/a/w-pack/${HASH}/dist/../package.json`,
-      `/a/w-pack/${'1'.repeat(64)}/dist/a.js`,
-      `/a/other/${HASH}/dist/a.js`,
-    ]) {
-      const reply = await realm(path)
-      expect(reply.status, path).toBe(404)
-      expect(reply.body).not.toContain('"katana"')
-    }
   })
 
   it('登记之后磁盘上的文件被改了：不发改过的内容', async () => {
     await writeFile(join(dir, 'dist', 'a.js'), 'evil()')
-    const reply = await realm(`/a/w-pack/${HASH}/dist/a.js`)
+    const reply = await realm(`/p/w-pack/movers/${HASH}`)
     expect(reply.status).toBe(404)
     expect(reply.body).not.toContain('evil')
   })

@@ -5,27 +5,41 @@
 ## 背景
 
 扩展包可以带前端代码部件（`contributes.widgets`）：第三方的 JS 画一块表格或小图，放进工作区的一个面板格子里。
-这段代码不可信：不许碰宿主的 cookie、存储、DOM、网络，不许拖死宿主或别的格子。隔离做在浏览器的 iframe 沙箱上，代码放在 `packages/widget-sdk/`。
+这段代码不可信。**安全模型照 VS Code webview 与 Figma 插件（2026-11-15 主会话定）：沙箱保护宿主的完整性，不承诺数据保密。**
+保的是：部件不能下单、拿不到密钥与账户、碰不到父页（cookie、存储、DOM），也拖不死宿主或别的格子。
+不保的是：部件读到的行情与分析数据不会被带出本机。浏览器管得住 fetch、WebSocket、EventSource、sendBeacon 等（`connect-src`），
+但**管不住页面导航与 WebRTC**，这两条只能检测、做纵深防御；经 DNS 查询带数据出去的路径（例如 `stun:` 地址里的域名）是推断，**未实测**。
+所以装带部件的扩展时权限确认里明写这一点，部件格子的标题提示里也常显。隔离做在浏览器的 iframe 沙箱上，代码放在 `packages/widget-sdk/`。
 
 ## 决定
 
 1. **一个部件一个 iframe，`sandbox="allow-scripts"` 且只有这一项。** 没有 `allow-same-origin`，所以页面是不透明源（`null`）：
    读不到宿主的存储与 cookie，也访问不了宿主 DOM。没有 `allow-popups`、`allow-forms`、`allow-top-navigation`；`allow=""` 不给任何权限策略；`referrerpolicy="no-referrer"`。
 2. **页面由本机服务出，不再用 `srcdoc`；每个 realm 一个子域名。** 宿主给 iframe 的地址是 `http://w-<16 位随机十六进制>.localhost:<服务端口>/p/<包>/<部件>/<入口哈希>#<启动信息>`，
-   服务端每次请求生成页面：一个带 nonce 的外链入口脚本，CSP 写在**响应头**里：
-   `default-src 'none'; script-src 'nonce-…'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`，
-   扩展在 `permissions.network` 里声明了域名才加 `connect-src https://<域名>`，没声明就没有任何出站。域名过 `NETWORK_HOST` 校验。启动信息（宿主 origin、通道名）放在 `#` 后面，不经服务。
+   服务端按请求生成页面：两段内联脚本（先跑的锁定脚本、部件入口本身），CSP 写在**响应头**里：
+   `default-src 'none'; script-src 'sha256-<锁定脚本>' 'sha256-<入口>'; frame-src 'none'; child-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`，
+   扩展在 `permissions.network` 里声明了域名才加 `connect-src https://<域名>`，没声明就没有 fetch / WebSocket 等出站（页面导航与 WebRTC 不在其内，见上与「已知的剩余风险」）。域名过 `NETWORK_HOST` 校验。启动信息（宿主 origin、通道名）放在 `#` 后面，不经服务。
+   **script-src 用入口内容的 sha256，不用 nonce。** 独立安全审实测：nonce 部件读得到（`document.currentScript.nonce`），就能给任意 `<script src>` 带上它去加载外部脚本、`import()` 也能取外部模块。
+   哈希放行的是内容：外链脚本、`import()`、eval、blob 脚本都没有放行来源。代价：**部件入口必须是单文件的自包含脚本**（构建时把依赖都打进去，不许动态 `import()` 别的文件）。
+   入口里的 `</script`、`<!--` 改写成等价的转义，哈希按改写后的文本算。
+   **锁定脚本**在部件入口之前跑：把 `RTCPeerConnection`、`RTCDataChannel` 等 WebRTC 构造器换成不可改的 `undefined`。CSP 与 Permissions-Policy 没有关 WebRTC 的开关（2026-11-15 查，待核对），
+   所以这只是纵深防御；`frame-src` / `child-src` / `worker-src` 都是 `'none'`，部件开不出新的 realm 去取回原版构造器。
    **与规格的偏离（比规格更严，用户 2026-11-15 认可）：** 规格的 CSP 里有 `'self'` 与 `blob:` 脚本；`'self'` 在不透明源的页面上含义靠不住，`blob:` 脚本等于放开任意代码，两者都去掉。
 3. **通道用 penpal 8.0.1（MIT，写死版本），不用 comlink。** penpal 就是为 iframe 设计的：握手、方法调用、超时、销毁都带着，
    消息只在两个 window 之间走；comlink 要自己接 `MessagePort` 与握手，还默认透传函数与对象，攻击面更大。不透明源的子页没有可核对的 origin，
    所以宿主侧 `allowedOrigins: ['*']`，靠 `event.source` 必须是自己那个 iframe 的 window 来认人（penpal 的 `WindowMessenger` 就是这么做的）；
-   子页侧的宿主 origin 从启动 `<meta name="katana-widget">` 里读。
-4. **宿主给的 API 很窄：** `query`（数据集，经数据集提供者）、`call`（平台函数，现在只有 `closes(symbol, interval, count)`）、`setParams`、`openPanel`、`askAgent`、`resize`。
-   参数一律 zod 校验：数据集 id 正则、只收 JSON、长度上限；不收函数、不收 DOM。部件出来的数据不直接生效：`openPanel` 与 `setParams` 走 `controller.panelAction`，`askAgent` 只是带来源的建议。
+   子页侧的宿主 origin 从地址 `#` 后面的启动信息里读。
+4. **宿主给的 API 很窄：** `query`（数据集，经数据集提供者；**只放行情与分析类的命名空间** `cn`、`crypto`、`macro`、`us`、`sim`、`test`，服务里没有给数据集登记类别，所以按编号第一段白名单，账户、台账、持仓、委托、对账类编号与将来新加的命名空间默认不放行）、`call`（平台函数，现在只有 `closes(symbol, interval, count)`）、`setParams`、`openPanel`、`askAgent`、`resize`。
+   参数一律 zod 校验：数据集 id 正则、只收 JSON、长度上限；不收函数、不收 DOM。部件出来的数据不直接生效：`setParams` 走 `controller.panelAction`；`openPanel` 只放行情与分析类的只读面板（白名单，下单票、盘口梯、账户、持仓、委托、Agent 对话、决策队列等一律拒，新加的面板默认不在里面）；
+   `askAgent` 的文字作为草稿接在输入框已有内容后面，前面标「来自扩展 <名字>」，不重置用户当前的会话，由用户自己发。
 5. **一个部件死了不连累别人。** 宿主做三道闸：
    - 握手超时与版本检查（`hello` 带 `WIDGET_API_VERSION`，不一致就停）；
    - 心跳（宿主 `ping`，超时未回就停），逮住死循环；
-   - 洪泛闸（单位时间消息数）与在途调用数上限，逮住刷屏。
+   - 洪泛闸（单位时间消息数；从连接一建就数，握手之前也数；一条消息只算一次，不按 penpal 挂了几个处理函数算）与在途调用数上限，逮住刷屏；
+   - 单条消息大小：消息一到先做有上限的遍历量大小（不用 `JSON.stringify`，部件发一条 300 MB 的调用能把宿主页撑崩），超限不处理、直接拆掉这一格；
+   - 握手分两段：页面载完（`load` 事件）的上限，和载完之后连上宿主的上限；不 hello 的部件被拆；
+   - iframe 的 `load` 第二次触发说明部件把自己导航走了：立刻拆掉，格子写「部件试图跳转，已停止」，日志记一条；
+   - 被拒的调用日志每格每秒合并成一条，带这一秒里的次数，刷被拒的调用冲不掉宿主日志。
    子页的 `error`、`unhandledrejection`、`securitypolicyviolation` 报回宿主，写进日志。停掉的格子显示原因与「重新加载」，销毁由调用方负责，销毁时取消在途的宿主调用。
 6. **主题只给精选的一份 token（`WIDGET_TOKENS`，28 个）**，宿主用 `getComputedStyle` 读、主题换了重读，子页用 `documentElement.style.setProperty` 套上；不给整套 token，也不给样式表。
 7. **面板格子标出处。** 部件声明了网络域名时，格子头写「扩展自取，未经数据集」：这条数据没过我们的数据集，来源与新鲜度我们不担保。

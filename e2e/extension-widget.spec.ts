@@ -24,11 +24,11 @@ test.afterAll(async () => {
   if (installed) await lanes.removePack(installed)
 })
 
-/** 记下页面（含各部件 iframe）请求过的入口脚本地址。 */
+/** 记下页面（含各部件 iframe）请求过的部件页地址（入口脚本内联在页面里，载一次页面就是取一次脚本）。 */
 function trackScripts(page: Page): string[] {
   const urls: string[] = []
   page.on('request', (request) => {
-    if (request.url().includes('/a/demo-widgets/')) urls.push(request.url())
+    if (request.url().includes('/p/demo-widgets/')) urls.push(request.url())
   })
   return urls
 }
@@ -99,6 +99,16 @@ test('extension-widget-sandbox-blocks-everything-outside-the-grid-cell', async (
   await page.route('https://allowed.example.com/**', (route) =>
     route.fulfill({ status: 200, body: 'ok', headers: { 'access-control-allow-origin': '*' } }),
   )
+  // 部件 frame 发出去的请求：除了它自己的页面，只许去声明过的域名；别的都得是被 CSP 拦下的（请求没出浏览器）。
+  const fromWidget: string[] = []
+  const blockedByCsp = new Set<string>()
+  page.on('request', (request) => {
+    if (request.frame() !== page.mainFrame()) fromWidget.push(request.url())
+  })
+  page.on('requestfailed', (request) => {
+    // Playwright 把 CSP 拦下的请求报成 errorText 'csp'。
+    if (request.failure()?.errorText === 'csp') blockedByCsp.add(request.url())
+  })
   const socket = `${SERVICE_URL.replace('http', 'ws')}/ws`
   await openPanel(page, {
     kind: 'extensionWidget',
@@ -129,11 +139,25 @@ test('extension-widget-sandbox-blocks-everything-outside-the-grid-cell', async (
     'fetch undeclared',
     'fetch service',
     'websocket service',
+    'script src service',
+    'script src declared host',
+    'dynamic import',
+    'webrtc',
     'eval',
     'new Function',
     'popup',
   ])
     blocked(name)
+  // 网络上能看到的：部件 frame 只请求过自己的页面（子域名上的 /p/…）与声明过的域名；对本机服务与未声明域名的请求都是被 CSP 拦下的，没有一次出得去。
+  expect(
+    fromWidget.filter((url) => {
+      const { hostname, pathname } = new URL(url)
+      if (hostname.endsWith('.localhost') && pathname.startsWith('/p/')) return false
+      if (hostname === 'allowed.example.com') return false
+      return !blockedByCsp.has(url)
+    }),
+  ).toEqual([])
+  expect([...blockedByCsp].some((url) => url.startsWith(SERVICE_URL))).toBe(true)
   // 对照：声明过的域名放行。
   expect(outcomes['fetch declared'], JSON.stringify(outcomes)).toBe('got:200')
   // 拿到的值里不能有宿主页的机密。
@@ -188,10 +212,10 @@ test('extension-widget-thrown-error-stops-the-cell-and-reload-brings-it-back', a
   })
   await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('部件抛了错')).toBeVisible()
-  expect(scripts.filter((url) => url.endsWith('/dist/crash.js'))).toHaveLength(1)
+  expect(scripts.filter((url) => url.includes('/p/demo-widgets/crash/'))).toHaveLength(1)
   await page.getByRole('button', { name: '重载' }).click()
   // 重载是重新取脚本、重新建 iframe。
-  await expect.poll(() => scripts.filter((url) => url.endsWith('/dist/crash.js')).length).toBe(2)
+  await expect.poll(() => scripts.filter((url) => url.includes('/p/demo-widgets/crash/')).length).toBe(2)
   await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
 })
 
@@ -205,10 +229,41 @@ test('extension-widget-navigating-the-frame-away-stops-the-cell', async ({ page 
     settings: { extension: 'demo-widgets', widget: 'nav' },
   })
   // 部件把自己的 frame 导航走：宿主见到页面第二次载入就拆掉它，格子写原因并给「重载」。
-  await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('navigated its own frame away')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '已停止' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('部件试图跳转，已停止')).toBeVisible()
   await expect(page.locator('iframe.kc-widget-frame')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '重载' })).toBeVisible()
+})
+
+test('extension-widget-huge-message-stops-the-cell-and-the-host-survives', async ({ page }) => {
+  let crashed = false
+  page.on('crash', () => (crashed = true))
+  await openPanel(page, {
+    kind: 'extensionWidget',
+    symbol: SIM1,
+    width: 520,
+    height: 420,
+    settings: { extension: 'demo-widgets', widget: 'big' },
+  })
+  // 64 MB 的一条调用：宿主不序列化它，量出超限就拆掉这一格。
+  await expect(page.getByText('已停止')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('部件发消息太快')).toBeVisible()
+  expect(crashed).toBe(false)
+  await expect(page.locator('iframe.kc-widget-frame')).toHaveCount(0)
+})
+
+test('extension-widget-flooding-before-hello-stops-the-cell', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'extensionWidget',
+    symbol: SIM1,
+    width: 520,
+    height: 420,
+    settings: { extension: 'demo-widgets', widget: 'flood' },
+  })
+  // 不握手、不 hello，只刷消息：洪泛闸从连接建起就数，不等握手。
+  await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('部件发消息太快')).toBeVisible()
+  await expect(page.locator('iframe.kc-widget-frame')).toHaveCount(0)
 })
 
 test('extension-widget-unknown-widget-says-why', async ({ page }) => {

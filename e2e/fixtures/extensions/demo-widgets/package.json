@@ -41,6 +41,16 @@
           "id": "nav",
           "name": "Nav",
           "entry": "dist/nav.js"
+        },
+        {
+          "id": "big",
+          "name": "Big",
+          "entry": "dist/big.js"
+        },
+        {
+          "id": "flood",
+          "name": "Flood",
+          "entry": "dist/flood.js"
         }
       ]
     }

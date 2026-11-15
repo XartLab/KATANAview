@@ -55,6 +55,10 @@ msgstr "扩展部件：{name}"
 msgid "扩展部件由本机服务提供；连上服务后才能加载。"
 msgstr "扩展部件由本机服务提供；连上服务后才能加载。"
 
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "扩展部件能读到你允许它读的行情与分析数据；浏览器无法完全阻止它把这些数据带出本机。它碰不到下单、账户和密钥。"
+msgstr "扩展部件能读到你允许它读的行情与分析数据；浏览器无法完全阻止它把这些数据带出本机。它碰不到下单、账户和密钥。"
+
 #: src/panels/extension-widget/spec.tsx
 msgid "显示"
 msgstr "显示"
@@ -115,6 +119,10 @@ msgstr "部件没有连上宿主：{detail}"
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件用的协议版本跟宿主对不上：{detail}"
 msgstr "部件用的协议版本跟宿主对不上：{detail}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件试图跳转，已停止"
+msgstr "部件试图跳转，已停止"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "重载"
