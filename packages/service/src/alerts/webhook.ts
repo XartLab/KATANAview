@@ -55,9 +55,12 @@ export function noticeText(notice: AlertNotice): string {
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
 }
 
-/** 预设的请求体。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦下）。 */
-export function buildBody(destination: WebhookDestination, notice: AlertNotice): unknown {
-  const text = noticeText(notice)
+/** 预设的请求体（通用的一句话加附带的字段）。Telegram 没有 chatId 时抛错（保存目的地时就该被 checkDestination 拦下）。 */
+export function buildTextBody(
+  destination: WebhookDestination,
+  text: string,
+  data: Record<string, unknown> = {},
+): unknown {
   switch (destination.preset) {
     case 'feishu':
       return { msg_type: 'text', content: { text } }
@@ -67,8 +70,13 @@ export function buildBody(destination: WebhookDestination, notice: AlertNotice):
       if (!destination.chatId) throw new Error('Telegram 目的地要填 chatId')
       return { chat_id: destination.chatId, text: text.slice(0, TELEGRAM_MAX) }
     case 'json':
-      return { ...notice, text }
+      return { ...data, text }
   }
+}
+
+/** 价格告警的请求体：一句话是 noticeText，通用 JSON 预设带上整条触发记录。 */
+export function buildBody(destination: WebhookDestination, notice: AlertNotice): unknown {
+  return buildTextBody(destination, noticeText(notice), notice)
 }
 
 /** 保存目的地之前的检查：返回第一条问题（中文），没有问题返回 null。不回显 URL。 */
@@ -174,10 +182,20 @@ async function attempt(
   }
 }
 
-/** 推一条；最终失败只返回原因，不抛错：一个目的地失败不能影响别的目的地，也不能影响告警本身。 */
-export async function sendWebhook(
+/** 推一条价格告警；最终失败只返回原因，不抛错：一个目的地失败不能影响别的目的地，也不能影响告警本身。 */
+export function sendWebhook(
   destination: WebhookDestination,
   notice: AlertNotice,
+  options: SendOptions = {},
+): Promise<SendResult> {
+  return sendWebhookText(destination, noticeText(notice), notice, options)
+}
+
+/** 推一句话（加通用 JSON 预设里附带的字段）：监控事件、合并通知走这个。失败语义同 sendWebhook。 */
+export async function sendWebhookText(
+  destination: WebhookDestination,
+  text: string,
+  data: Record<string, unknown>,
   options: SendOptions = {},
 ): Promise<SendResult> {
   const {
@@ -189,7 +207,7 @@ export async function sendWebhook(
   } = options
   const problem = checkDestination(destination)
   if (problem) return { ok: false, attempts: 0, reason: `${destination.name}：${problem}` }
-  const payload = JSON.stringify(buildBody(destination, notice))
+  const payload = JSON.stringify(buildTextBody(destination, text, data))
   let last = ''
   for (let attempts = 1; attempts <= retries + 1; attempts++) {
     const result = await attempt(destination, payload, doFetch, timeoutMs)

@@ -10,6 +10,13 @@
 - **A 股做成「市场包」**：数据集 + 工具 + 看板模板打成一包，跟 TSP / DSA 的功能走扩展包同一路（2026-11-14 超集的决定）；港股、加密以后同样各做一包。
 - 同日用户还定：组件的样式先给用户看、一件一件做，免得漂移；whalesclaw 那些面板按 TradingView 的方式表达（技术评级照 Technicals 仪表、经济日历照 Economic Calendar、新闻照 News Flow、热力图与概览照股票热力图与筛选器）。
 
+## 2026-11-15 · 研究白板用现成无限画布库（Excalidraw），AI 经 window.katana 读写（用户定，#319 的第一步）
+
+- 用户：「要有一套白板等东西的概念，不要重复造轮子，能抄抄改改就先抄」「找个无边画布能跟 AI 交互就行了」。
+- 选 Excalidraw（`@excalidraw/excalidraw` 0.18.1，MIT）：场景就是元素 JSON，能按 JSON 读写；自带 `convertToExcalidrawElements`（骨架转元素）与 `@excalidraw/mermaid-to-excalidraw`，AI 交 mermaid 就能出图。对比与许可证核对见 PR 与 THIRD_PARTY_NOTICES.md。tldraw SDK 生产要授权，不用。
+- AI 只能提「建议」：`exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })`，画布上以虚线、半透明、标来源显示；人点「接受」才变正式元素，「拒绝」就删掉。Agent 直接改画布、自己接受或拒绝都被拒（store 入口拦）。改已有元素也走 propose（`remove` 加新元素）。
+- 场景存进工作区存档（面板实例的 `board`）。品种便签是一次快照，不跟行情联动；#319 的下游重算（改一个指标看下游）不在这一步。
+
 ## 2026-11-15 · 组件库切到 KatanaUI 时，同一个组件两边都有的以 main 为准（用户定，KatanaUI#2）
 
 - 用户：「以 main 为准」。PanelFrame、Meter、SparkTile 在 KatanaUI（#8、#10）和这个仓库的 `packages/ui` 里各有一版，两版接口与样子都不同，类名也撞（`.k-panel`、`.k-meter`、`.k-spark-tile`）。
@@ -1876,3 +1883,19 @@
 - 费率默认值与出处在 `packages/execution/src/paper-defaults.ts`，部分出处待核对；界面暂不能改费率。
 - 本机服务重启后挂单不保留（启动时撤掉并写注释）：先不做挂单持久化，来由是模拟盘挂单与行情时钟绑在一起，重启后行情断档会让挂单按错的时刻成交。
 - 图上交易的账户收成一个入口（`chartScopeOf`）：回放优先，不在回放时用当前交易账户里的模拟盘账户，交易的是图上现在的品种。
+
+## 2026-11-15 · 监控与告警（M1，#1991）：服务端判定与通知路由的实现决定
+
+- 主会话定：判定放服务（ADR 0041），前端只看；通知渠道只做服务端投递接口，渠道地址只存系统保险箱，没有保险箱就存不了（不落明文）。
+- 实现者定的（用户未逐条确认，照 Grafana Alerting / Hummingbot status / QuantConnect 实盘看板）：
+  - 事件三档：要处理（推送）、请知悉（只进收件箱）、记录（只进事件流）；同一事件码在 10 秒窗口内合成一条（Grafana group_wait）；未解除的要处理事件 15 分钟后升级再推一次；静默只做一次性时间段（Grafana silences），周期静默（mute timings）这版不做。
+  - 连接的六个方面里，保护单与恢复服务现在没有信号，显示「服务还没报」，不猜；下单到回报的延迟没有计时点，显示「无数据」。
+  - 实例与策略的对应暂时按启发式（策略号含实例号，或品种在实例的品种里）；引擎帧没有 `instance_id`，标「待核对」。
+  - 急停：先锁交易再逐单撤（撤单可能异步，回执分已撤 / 已发撤单待确认 / 撤失败 / 留着）；锁住时保护性止损撤不掉，留着，不平仓。
+  - 告警列表与日志照 TradingView 实测（主会话的评论）：提醒｜日志分段，每条两行，状态词 Active / Stopped — Triggered / Stopped — Manually / Expired 加我们的静默；状态色只用中性与琥珀，橙色留给状态灯。
+  - 起步数字（窗口 5 分钟、环 600 个样本、合并窗口 10 秒、升级 15 分钟、事件容量 500、轮询 1 秒）都没有实测，登记在 #1996。
+
+## 2026-11-15 · 合约大小照 DBN 补 `unit_of_measure_qty`，OKX 永续的 ctVal 写进它（#1961，主会话定，用户授权自行判断）
+
+- 来由：#1757 把 ctVal（0.01）写进 i32 的 `contract_multiplier`，违反线协议，data-check 往返红；丢掉又会让下游按 1 算、数量差 100 倍。
+- 定：品种定义加 DBN 本有的 `unit_of_measure_qty`（1e-9 定点，每张合约的标的数量）与 `unit_of_measure`；OKX 正向永续 `unit_of_measure_qty` = ctVal、`contract_multiplier` = 1；市场包 `contractSize` 统一取（两者相乘，都没有是 1）。细节与出处见决策记录 0044 的 2026-11-15 修订。
