@@ -1946,7 +1946,7 @@ msgstr "Price note"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "价格的字号"
-msgstr "{0} price font size"
+msgstr "Price font size"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "价格的颜色"
