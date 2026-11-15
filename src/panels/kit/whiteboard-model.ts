@@ -25,6 +25,8 @@ export type Board = { elements: BoardElement[]; proposals: Proposal[] }
 export type WhiteboardOp =
   /** 画布上改了：整份正式元素换成这些（只给人；画布的 onChange 发）。 */
   | { op: 'set'; elements: BoardElement[] }
+  /** 在正式元素后面追加（面板的「贴品种便签」用；读存档里最新的内容，不会盖掉别处刚写的）。只给人。 */
+  | { op: 'append'; elements: BoardElement[] }
   | { op: 'propose'; title?: string; mermaid?: string; elements?: BoardElement[]; remove?: string[] }
   /** 接受：elements 是界面把这条建议转成完整元素（mermaid 与骨架要在浏览器里转）的结果；只有 remove 的建议不用给。只给人。 */
   | { op: 'accept'; id: string; elements?: BoardElement[] }
@@ -174,6 +176,11 @@ export function applyWhiteboard(
       const next = { ...current, elements }
       return isBoard(next) ? { ok: true, board: next } : fail('白板太大，或元素的外形不对，存不下')
     }
+    case 'append': {
+      if (!Array.isArray(action.elements)) return fail('elements 要是数组')
+      const next = { ...current, elements: [...current.elements, ...action.elements.map(clean)] }
+      return isBoard(next) ? { ok: true, board: next } : fail('白板太大，或元素的外形不对，存不下')
+    }
     case 'propose': {
       if (current.proposals.length >= MAX_PROPOSALS)
         return fail(`待处理的建议已有 ${MAX_PROPOSALS} 条，先接受或拒绝一些`)
@@ -218,7 +225,7 @@ export function applyWhiteboard(
       return { ok: true, board: { ...current, proposals: current.proposals.filter((item) => item.id !== action.id) } }
     }
     default:
-      return fail('白板动作只有 set、propose、accept、reject')
+      return fail('白板动作只有 set、append、propose、accept、reject')
   }
 }
 

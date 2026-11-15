@@ -54,6 +54,32 @@ describe('画布写档的防抖', () => {
   })
 })
 
+describe('贴品种便签', () => {
+  it('复现：便签追加之后到点的旧快照会把它覆盖掉；追加前先 flush 就不会', () => {
+    const run = (flushFirst: boolean) => {
+      let board: Board = { elements: [], proposals: [] }
+      const writer = createDebouncedWriter<ReturnType<typeof rect>[]>((elements) => {
+        const result = applyWhiteboard(board, { op: 'set', elements }, context)
+        if (result.ok) board = result.board
+      }, 250)
+      writer.schedule([rect('mine')]) // 人刚在画布上画了一个，还没写进存档
+      if (flushFirst) writer.flush()
+      const appended = applyWhiteboard(board, { op: 'append', elements: [rect('note')] }, context)
+      if (!appended.ok) throw new Error(appended.message)
+      board = appended.board
+      vi.advanceTimersByTime(300)
+      return board.elements.map((element) => element.id)
+    }
+    expect(run(false)).toEqual(['mine']) // 便签丢了
+    expect(run(true)).toEqual(['mine', 'note'])
+  })
+
+  it('append 拒收不合规的元素，存档不动', () => {
+    const start: Board = { elements: [rect('a')], proposals: [] }
+    expect(applyWhiteboard(start, { op: 'append', elements: [{ id: 'i', type: 'image' }] }, context).ok).toBe(false)
+  })
+})
+
 describe('建议删除的标记', () => {
   it('每个要删的正式元素外面一个红色虚线框；不在白板上的 id 不画', () => {
     const marks = removalMarks({ id: 'pr-1', by: 'a', at: 'now', remove: ['a', 'gone'] }, [

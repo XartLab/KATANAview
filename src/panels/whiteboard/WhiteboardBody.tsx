@@ -65,6 +65,11 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
     const result = act({ type: 'whiteboard', op: 'set', elements })
     setSaveError(!result.ok)
   }
+  // 追加元素（品种便签）：先把画布上还没写的改动写掉，再在存档里最新的内容后面追加，不用渲染时读到的旧内容覆盖。
+  const append = (elements: BoardElement[]) => {
+    control.current.flush()
+    setSaveError(!act({ type: 'whiteboard', op: 'append', elements }).ok)
+  }
   const revert = () => {
     control.current.cancel()
     setSaveError(false)
@@ -111,7 +116,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
         </div>
       )}
       <div className="kc-whiteboard-bar">
-        <SymbolNote ctx={ctx} board={board.elements} onSave={save} />
+        <SymbolNote ctx={ctx} board={board.elements} onAppend={append} />
         {board.proposals.length > 0 && (
           <section className="kc-whiteboard-proposals" role="region" aria-label={t`AI 建议`}>
             {board.proposals.map((proposal) => (
@@ -154,11 +159,11 @@ const isReady = (proposal: Proposal, resolved: Resolved) => {
 function SymbolNote({
   ctx,
   board,
-  onSave,
+  onAppend,
 }: {
   ctx: PanelContext
   board: readonly BoardElement[]
-  onSave: (elements: BoardElement[]) => void
+  onAppend: (elements: BoardElement[]) => void
 }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -186,7 +191,7 @@ function SymbolNote({
         },
       ]) as never,
     ) as unknown as BoardElement[]
-    onSave([...board, ...freshIds(note)])
+    onAppend(freshIds(note))
   }
   return (
     <Button size="sm" onClick={() => void insert()} title={t`把当前品种、时点和最新价贴成便签（快照，不跟行情走）`}>
