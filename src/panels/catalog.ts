@@ -363,6 +363,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
       ),
       ours(
+        'whiteboard',
+        () => i18n._({ id: 'panel.whiteboard.title', message: '研究白板' }),
+        () =>
+          i18n._({
+            id: 'panel.whiteboard.reference',
+            message: 'KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）',
+          }),
+      ),
+      ours(
         'inbox',
         () => i18n._({ id: 'panel.inbox.title', message: '收件箱' }),
         () => i18n._({ id: 'panel.inbox.reference', message: 'KATANA · 参照 OpenAlice 收件箱（#1915）' }),
