@@ -134,7 +134,7 @@ describe('人工单的意图与追踪记录（#1992）', () => {
     expect(intents).toHaveLength(2)
     expect(intents[1]).toMatchObject({ by: 'human', verdict: 'allowed', arrival: { last: '100', source: 'last' } })
     const orders = env.orders()
-    const root = orders.find((order) => order.id === placed.id)!
+    const root = orders.find((order) => order.id === (placed as { id: string }).id)!
     expect(root).toMatchObject({ by: 'human', intentId: intents[1].id })
     expect(orders.filter((order) => order.parentId === root.id)).toHaveLength(2)
     expect(entry && takeProfit).toBeTruthy()

@@ -359,7 +359,9 @@ describe('台账：账户与成交', () => {
     expect(update({ price: '101' }).ok).toBe(true)
     expect(update({ state: 'partial', filledQty: '1', avgPrice: '101' }).ok).toBe(true)
     expect(update({ state: 'canceled', endedAt: T0 + 5, comment: '用户撤单' }).ok).toBe(true)
-    const [row] = ledger.query({ kind: 'orders', account: account.id }).filter((item) => item.id === parent) as {
+    const [row] = (ledger.query({ kind: 'orders', account: account.id }) as { id: string }[]).filter(
+      (item) => item.id === parent,
+    ) as unknown as {
       events: { kind: string; note: string; time: number }[]
     }[]
     expect(row.events.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'partial', 'canceled'])
@@ -368,7 +370,9 @@ describe('台账：账户与成交', () => {
     // 括号单的归属记号不是交易所确认
     update({ exchangeOrderId: `bracket:${parent}`, parentId: parent }, child)
     expect(update({ parentId: 'o-other' }, child).ok).toBe(false)
-    expect(ledger.query({ kind: 'orders', account: account.id }).find((item) => item.id === child)).toMatchObject({
+    expect(
+      (ledger.query({ kind: 'orders', account: account.id }) as { id: string }[]).find((item) => item.id === child),
+    ).toMatchObject({
       parentId: parent,
     })
   })

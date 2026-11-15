@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, type InstrumentSpec, type Order } from '@katanaview/ledger'
+import { exitLegOf, type InstrumentSpec, type Order, type Trade } from '@katanaview/ledger'
 import type { ExecutionClient, ExecutionResult } from '../../execution/client'
 import { breakevenPrice } from '../ledger-tables/position-protect'
 import type { PanelHost } from '../kit/host'
@@ -190,5 +190,34 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
     }),
     { type: 'separator' },
     ...cancels,
+  ]
+}
+
+/** 这一根 K 线的时间段里这个品种有成交的委托号（去重，最多 3 张，按成交先后）；没有成交、没有时间段是空。 */
+export function fillOrdersAt(
+  host: PanelHost,
+  symbol: string | null,
+  span: { from: number; to: number } | null,
+): string[] {
+  if (symbol === null || span === null) return []
+  const ids: string[] = []
+  for (const trade of host.ledger.queryAll({ kind: 'trades' }) as Trade[]) {
+    if (trade.kind !== 'fill' || trade.instrument !== symbol || trade.orderId === null) continue
+    if (trade.time < span.from || trade.time >= span.to || ids.includes(trade.orderId)) continue
+    ids.push(trade.orderId)
+  }
+  return ids.slice(0, 3)
+}
+
+/** 右键菜单最上面的「追踪这笔单」（#1992）：这一根上每张成交了的委托一项；没有就没有这一段。 */
+export function traceEntries(ctx: PanelContext, orderIds: readonly string[]): MenuEntry[] {
+  if (orderIds.length === 0) return []
+  return [
+    ...orderIds.map((orderId, index): MenuEntry => ({
+      type: 'item',
+      label: orderIds.length === 1 ? t`追踪这笔单…` : t`追踪这根上的第 ${index + 1} 笔单…`,
+      onSelect: () => ctx.openPanelDialog('trace', { orderId }),
+    })),
+    { type: 'separator' },
   ]
 }

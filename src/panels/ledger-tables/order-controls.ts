@@ -8,6 +8,8 @@ export type OrderControls = {
   /** 这条委托所在的账户现在能不能经网关下单（回放没结束、交易所账户连着）。 */
   canCancel: (row: OrderTableRow) => boolean
   cancel: (row: OrderTableRow) => void
+  /** 打开订单追踪（#1992）。 */
+  trace: (row: OrderTableRow) => void
 }
 
 export const OrderControlsContext = createContext<OrderControls | null>(null)

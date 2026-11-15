@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { orderNode, traceOrder, type TraceSource } from './order-trace.ts'
 import type { Intent, InstrumentSpec, Order, Trade } from './types.ts'
 
