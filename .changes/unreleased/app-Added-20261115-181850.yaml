@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Code widgets from extensions.** An extension can now ship a small code widget that draws a table or chart in a panel. Each widget runs in its own locked-down sandbox with no access to the app, your storage or the network (unless the extension declares the sites it needs, which the panel then labels as fetched outside the datasets). A widget that hangs or crashes stops on its own, says why, and can be reloaded without affecting the rest of the workspace.'
+time: 2026-11-15T18:18:50.034457147+08:00
