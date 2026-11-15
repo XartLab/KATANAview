@@ -66,7 +66,8 @@ const find = (page: Page) =>
         highY: chart.priceToCoordinate(bar.high)!,
       }
       if (bull && !out.bull) out.bull = at
-      if (bear && !out.bear) out.bear = at
+      // 图例（左上角）与最高价标注是半透明的，盖在它下面的三角颜色会变：看跌取不在那一块里的。
+      if (bear && !out.bear && at.x > 300 && at.highY > 90) out.bear = at
     }
     return out
   })
@@ -112,12 +113,22 @@ test('chart-script-markers-engulfing', async ({ page }) => {
     )
     .toBeGreaterThan(20)
   await page.evaluate(() => window.panelHarness.settle())
-  const { bull } = await find(page)
+  const { bull, bear } = await find(page)
+  expect(bear, '样本里要有看跌吞没').not.toBeNull()
   // 三角在形态那一根的低点下方；同一根高点上方没有它的颜色，也没有看跌色的三角。
   expect(
     await count(page, bullColor, { x: bull!.x, from: bull!.lowY + 3, to: bull!.lowY + 14, half: 6 }),
   ).toBeGreaterThan(20)
   expect(await count(page, bearColor, { x: bull!.x, from: bull!.lowY + 3, to: bull!.lowY + 14, half: 6 })).toBe(0)
+  // 看跌：三角在形态那一根的高点上方 4 到 12px，下方（低点之下）没有。
+  await expect
+    .poll(async () => {
+      const at = (await find(page)).bear!
+      return count(page, bearColor, { x: at.x, from: at.highY - 14, to: at.highY - 3, half: 6 })
+    })
+    .toBeGreaterThan(20)
+  const low = (await find(page)).bear!
+  expect(await count(page, bearColor, { x: low.x, from: low.lowY + 3, to: low.lowY + 14, half: 6 })).toBe(0)
 })
 
 test('chart-script-markers-hover-and-alert', async ({ page }) => {
