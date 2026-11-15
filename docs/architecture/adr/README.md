@@ -67,3 +67,4 @@
 | [0048](./0048-okx-demo-venue-via-gateway.md) | OKX 模拟盘场所：下单只经执行网关，结果只经回报写入路径回台账；发出没回话的单标待核实、按 clOrdId 核实 | 已采纳 |
 | [0049](./0049-self-built-ui-framework.md) | 自建组件框架 `@katanaview/ui`：Radix 做行为底座、shadcn 代码做起步、Tailwind v4 接 token、独立成包 | 已采纳 |
 | [0051](./0051-alpaca-us-stock-market-data.md) | 美股行情走 Alpaca：上市所当场所、历史固定拆股调整、实时柱由成交拼、只有买一卖一；L2 与下单推迟 | 已采纳 |
+| [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
