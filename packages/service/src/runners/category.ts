@@ -1,30 +1,62 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 清单类别 contributes.runners，接扩展包装载层（M1，#2057）的类别注册表：一个类别 = schema + load(段, 上下文) 返回登记项与撤销。
-// 下面三个类型是 M1 在 agent/2057-pack-loader 的提交 fc48413 里 packs/types.ts 的 PackCategory、LoadContext、LoadResult 的形状（2026-11-15 读），
-// 结构一致，所以 runnersCategory() 的结果能直接交给 PackRegistry.registerCategory。本模块不碰 packs/，M1 合进 main 后把这三个类型换成从 ../packs/types.ts 引入（机械改动）。
+// 清单类别 contributes.runners，接扩展包装载层（M1，#2057）的类别注册表（packs/types.ts 的 PackCategory）：schema 校验清单里这一段，
+// needs 列出要连的域名与要起的命令（装的时候给人看，没声明的一律拒），load 装运行器、登记项（卸载时注册表自己摘），dispose 杀进程。
 
 import { z } from 'zod'
+import type { PackCategory } from '../packs/types.ts'
 import { createRunnerHost, sourceIdOf, type Revoke, type RunnerHost } from './host.ts'
+import type { DatasetStatus } from './runner.ts'
+import type { DatasetSpec } from '@katanaview/market/wire'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
-
-type LoadContext = { readonly pack: { readonly id: string; readonly dir: string } }
-type LoadResult = { items: readonly { id: string; data: unknown }[]; dispose?: () => Promise<void> }
-type PackCategory<Value> = {
-  name: string
-  schema: z.ZodType<Value>
-  after?: readonly string[]
-  needs?(value: Value): { network?: readonly string[]; runner?: readonly string[] }
-  load(value: Value, context: LoadContext): Promise<LoadResult>
-}
 
 const sectionSchema = z
   .array(runnerEntrySchema)
   .max(32)
   .refine((entries) => new Set(entries.map((entry) => entry.id)).size === entries.length, 'runner ids must be unique')
 
-export function runnersCategory(
-  host: RunnerHost = createRunnerHost(),
-): PackCategory<RunnerEntry[]> & { host: RunnerHost } {
+/** 登记表里一个运行器的一行：数据集的完整说明与现在的状态（计算中 / 完成于 / 失败：原因），M2 的数据集层读它。 */
+export type RunnerItemData = {
+  source: string
+  runner: string
+  command: string
+  network: readonly string[]
+  datasets: readonly { spec: DatasetSpec; status: DatasetStatus }[]
+  failure?: string
+}
+
+function itemOf(host: RunnerHost, packId: string, entry: RunnerEntry): { id: string; data: RunnerItemData } {
+  const source = sourceIdOf(packId, entry.id)
+  const runner = host.runners().find((one) => one.source === source)?.runner
+  const failure = runner?.failure()
+  return {
+    id: source,
+    data: {
+      source,
+      runner: entry.id,
+      command: entry.command,
+      network: entry.network,
+      datasets: (runner?.datasets() ?? []).map((spec) => ({
+        spec,
+        status: runner?.status(spec.id) ?? { state: 'idle' },
+      })),
+      ...(failure ? { failure: failure.message } : {}),
+    },
+  }
+}
+
+/** 服务的数据集层读 runners 类别的登记项（与 datasets 类别并列）：每个运行器登记的数据集，带数据源编号与状态。 */
+export function runnerDatasets(
+  items: readonly { category: string; data: unknown }[],
+): Array<{ source: string; spec: DatasetSpec; status: DatasetStatus }> {
+  return items
+    .filter((item) => item.category === 'runners')
+    .flatMap((item) => {
+      const data = item.data as RunnerItemData
+      return data.datasets.map((one) => ({ source: data.source, ...one }))
+    })
+}
+
+export function runnersCategory(host: RunnerHost = createRunnerHost()): PackCategory<RunnerEntry[]> {
   return {
     name: 'runners',
     schema: sectionSchema,
@@ -44,24 +76,8 @@ export function runnersCategory(
         await undo()
         throw error
       }
-      const items = entries.map((entry) => {
-        const source = sourceIdOf(pack.id, entry.id)
-        const found = host.runners().find((one) => one.source === source)
-        const failure = found?.runner.failure()
-        return {
-          id: source,
-          data: {
-            source,
-            runner: entry.id,
-            command: entry.command,
-            network: entry.network,
-            datasets: found?.runner.datasets().map((spec) => spec.id) ?? [],
-            ...(failure ? { failure: failure.message } : {}),
-          },
-        }
-      })
-      return { items, dispose: undo }
+      const items = () => entries.map((entry) => itemOf(host, pack.id, entry))
+      return { items: items(), dispose: undo }
     },
-    host,
   }
 }

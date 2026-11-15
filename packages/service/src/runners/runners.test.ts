@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WireError, type DatasetTable } from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createScope, mergeAdapterSets, systemClock } from '../sources.ts'
-import { runnersCategory } from './category.ts'
+import { createDefaultPackRegistry } from '../packs/index.ts'
+import { runnerDatasets, runnersCategory } from './category.ts'
 import { createRunnerHost, sourceIdOf, type RunnerHost } from './host.ts'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
 import type { Runner, RunnerEvent } from './runner.ts'
@@ -169,12 +170,19 @@ describe('扩展包类别（contributes.runners）', () => {
     },
     ...patches,
   ]
-  const identity = () => ({ pack: { id: PACK, dir: FIXTURES } })
+  const identity = () => ({
+    pack: { id: PACK, version: '1', dir: FIXTURES, permissions: { network: [], runner: [] } },
+    files: {
+      readText: () => Promise.reject(new Error('unused')),
+      readBytes: () => Promise.reject(new Error('unused')),
+    },
+  })
 
   it('schema 校验一段清单，needs 列出域名与命令，load 登记项、dispose 撤销', async () => {
+    const { files } = identity()
     const category = runnersCategory(host)
     const value = category.schema.parse(section())
-    expect(category.needs?.(value)).toEqual({ network: ['example.com'], runner: [process.execPath] })
+    expect(await category.needs?.(value, files)).toEqual({ network: ['example.com'], runner: [process.execPath] })
     const result = await category.load(value, identity())
     expect(result.items).toEqual([
       {
@@ -182,13 +190,90 @@ describe('扩展包类别（contributes.runners）', () => {
         data: expect.objectContaining({
           source: sourceId(),
           runner: 'fixture',
-          datasets: ['test.quotes', 'test.slow', 'test.env'],
         }),
       },
+    ])
+    expect(
+      runnerDatasets(result.items.map((item) => ({ category: 'runners', data: item.data }))).map((one) => [
+        one.spec.id,
+        one.status.state,
+      ]),
+    ).toEqual([
+      ['test.quotes', 'idle'],
+      ['test.slow', 'idle'],
+      ['test.env', 'idle'],
     ])
     expect(host.adapters.list()).toHaveLength(1)
     await result.dispose?.()
     expect(host.adapters.list()).toHaveLength(0)
+  })
+
+  it('经真实的注册表：装包 → 数据源与数据集出现 → 能 query → 卸载什么都不留', async () => {
+    const packDir = join(dir, 'pack')
+    mkdirSync(packDir)
+    const manifest = {
+      id: 'rpack',
+      version: '1.0.0',
+      api: '1',
+      markets: MARKETS,
+      permissions: { network: [], runner: ['node'] },
+      contributes: {
+        runners: [
+          {
+            id: 'fixture',
+            markets: MARKETS,
+            command: 'node',
+            args: [join(FIXTURES, 'runner-fixture.mjs'), pidFile],
+            timeoutMs: 20_000,
+            concurrency: 1,
+          },
+        ],
+      },
+    }
+    writeFileSync(join(packDir, 'package.json'), JSON.stringify({ name: 'rpack', version: '1.0.0', katana: manifest }))
+    const registry = createDefaultPackRegistry({}, host)
+    try {
+      await registry.load(packDir)
+      expect(registry.items('runners').map((item) => item.id)).toEqual([sourceIdOf('rpack', 'fixture')])
+      const scope = createScope(host.adapters, systemClock)
+      const source = scope.resolve(sourceIdOf('rpack', 'fixture'), systemClock)
+      await expect(source?.query?.('test.quotes', {}, new AbortController().signal)).resolves.toMatchObject({
+        dataset: 'test.quotes',
+      })
+      await registry.unload('rpack')
+      expect(host.adapters.list()).toHaveLength(0)
+      expect(registry.items('runners')).toEqual([])
+    } finally {
+      await registry.dispose()
+    }
+  })
+
+  it('清单没声明命令就拒绝装载', async () => {
+    const packDir = join(dir, 'pack2')
+    mkdirSync(packDir)
+    const entry = { id: 'fixture', markets: MARKETS, command: 'node', timeoutMs: 1000, concurrency: 1 }
+    writeFileSync(
+      join(packDir, 'package.json'),
+      JSON.stringify({
+        name: 'p2',
+        version: '1.0.0',
+        katana: {
+          id: 'p2',
+          version: '1.0.0',
+          api: '1',
+          markets: MARKETS,
+          permissions: { network: [], runner: [] },
+          contributes: { runners: [entry] },
+        },
+      }),
+    )
+    const registry = createDefaultPackRegistry({}, host)
+    try {
+      await expect(registry.load(packDir)).rejects.toThrow()
+      expect(host.adapters.list()).toHaveLength(0)
+    } finally {
+      await registry.dispose()
+    }
   })
 
   it('同一段里运行器编号重复就不合格', () => {
