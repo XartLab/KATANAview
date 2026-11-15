@@ -24,6 +24,8 @@ const hhmm = (value: unknown): string | null => {
 }
 
 const DAY = 86_400_000
+/** 美东日期（YYYY-MM-DD，en-CA 的写法）：盘后到晚上 8 点，UTC 已经是第二天，不能用 UTC 日期。 */
+const ET_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })
 
 export function createSessions(rest: RestClient, now: () => number = Date.now) {
   return {
@@ -32,8 +34,8 @@ export function createSessions(rest: RestClient, now: () => number = Date.now) {
       const clock = (await rest.get('trading', '/v2/clock', {}, signal)) as { timestamp?: unknown }
       const stamp = typeof clock.timestamp === 'string' ? Date.parse(clock.timestamp) : NaN
       const asOf = Number.isFinite(stamp) ? stamp : now()
-      const from = params.from ?? new Date(asOf).toISOString().slice(0, 10)
-      const to = params.to ?? new Date(asOf + 14 * DAY).toISOString().slice(0, 10)
+      const from = params.from ?? ET_DATE.format(asOf)
+      const to = params.to ?? ET_DATE.format(asOf + 14 * DAY)
       const body = await rest.get('trading', '/v2/calendar', { start: from, end: to }, signal)
       if (!Array.isArray(body)) throw new AlpacaError('format', 'Alpaca 的 calendar 不是数组')
       const rows = (body as CalendarDay[]).flatMap((day) => {

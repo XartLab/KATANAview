@@ -311,13 +311,13 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
     }
   }
   if (hasCapability(info, 'quotes')) {
-    source.subscribeQuotes = (refs, onQuotes) =>
+    source.subscribeQuotes = (refs, onQuotes, onStatus) =>
       subscribe<'quotes.subscribe', ReadonlyMap<string, Quote24h>>(
         link,
         translate,
         'quotes.subscribe',
         { ...base, refs: [...refs] },
-        { onData: (maps) => maps.forEach(onQuotes) },
+        { onData: (maps) => maps.forEach(onQuotes), ...(onStatus ? { onStatus } : {}) },
         (body) => [new Map(body as [string, Quote24h][])],
       )
   }

@@ -86,8 +86,17 @@ export function parseRecord(body: unknown): { ok: true; record: AlpacaRecord } |
       ok: false,
       message: /*i18n*/ { id: 'service.alpaca.badSecret', message: 'Secret 要是 8 到 128 位的字母数字' },
     }
-  if (env !== 'demo' && env !== 'live')
-    return { ok: false, message: /*i18n*/ { id: 'service.alpaca.badEnv', message: '要选模拟盘或实盘' } }
+  // 只收模拟盘（paper）密钥（同 OKX「实盘只存不连」的先例）：Alpaca 的密钥不能按权限拆分（待核对），一把实盘密钥进了保险箱就等于下单权限，
+  // 而行情对两种密钥完全一样，收了没有任何好处。等 Execution Gateway 接 Alpaca 下单另开票时再放开。
+  if (env === 'live')
+    return {
+      ok: false,
+      message: /*i18n*/ {
+        id: 'service.alpaca.liveRefused',
+        message: '这一版只收 Alpaca 模拟盘（paper）的密钥：行情用不着实盘密钥，实盘密钥还带下单权限，先不收',
+      },
+    }
+  if (env !== 'demo') return { ok: false, message: /*i18n*/ { id: 'service.alpaca.badEnv', message: '要选模拟盘' } }
   if (feed !== undefined && feed !== 'iex' && feed !== 'sip')
     return { ok: false, message: /*i18n*/ { id: 'service.alpaca.badFeed', message: '行情源只能是 iex 或 sip' } }
   return { ok: true, record: { apiKey: apiKey.trim(), apiSecret: apiSecret.trim(), env, feed: feed ?? 'iex' } }

@@ -30,6 +30,17 @@ describe('parseRecord', () => {
   })
 })
 
+describe('实盘密钥', () => {
+  it('只收模拟盘密钥：env 是 live 的请求被拒并说明，一个请求也没发，什么也没存', async () => {
+    const { admin, manager } = await start()
+    const done = await admin.put('us', { ...GOOD, env: 'live' })
+    expect(done.status).toBe(400)
+    expect(JSON.stringify(done.body)).toContain('service.alpaca.liveRefused')
+    expect(fake!.requests).toHaveLength(0)
+    expect(manager.connections()).toEqual([])
+  })
+})
+
 describe('连接管理', () => {
   it('配置时先向 Alpaca 验证，验过才进保险箱；列表里读不到密钥', async () => {
     const { admin, manager } = await start()

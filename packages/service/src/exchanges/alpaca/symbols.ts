@@ -43,8 +43,9 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
 
 /**
  * 一行 assets 换成品种；不是美股、不能交易、没在交易、交易所不认识的返回 null（目录只放现在能交易的）。
- * 最小价位 0.01：美股 1 美元以上的股票最小报价单位 1 美分（SEC Reg NMS Rule 612，凭记忆写，原文没读，待核对）；
- * 低于 1 美元的是 0.0001，assets 没给价位，这一版统一取 0.01，价格显示两位（亚美分的股票显示会不够，待核对）。
+ * 最小价位：美股 1 美元以上的股票报价单位 1 美分，低于 1 美元的 0.0001（SEC Reg NMS Rule 612，凭记忆写，原文没读，待核对）。
+ * assets 没给价位，Instrument 的 precision 与 tickSize 又是每个品种一个固定值，所以宁可统一取 4 位 / 0.0001：任何价都不会被截断，
+ * 代价是 1 美元以上的股票价格多显示两位 0（决策 0051 记了；要按价位分档得先让 Instrument 能随价变，另开票）。
  */
 export function toInstrument(raw: RawAsset): Instrument | null {
   const symbol = text(raw.symbol)
@@ -62,8 +63,8 @@ export function toInstrument(raw: RawAsset): Instrument | null {
     product: 'spot',
     base: symbol,
     quote: 'USD',
-    precision: 2,
-    tickSize: 0.01,
+    precision: 4,
+    tickSize: 0.0001,
     ...(name ? { name } : {}),
   }
 }

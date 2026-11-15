@@ -44,6 +44,8 @@ export type FakeAlpaca = {
   push(message: Record<string, unknown> & { T: 't' | 'q' | 'b' | 'd'; S: string }): void
   /** 之后的 REST 一律回这个状态（带 {message}）；null 恢复。 */
   failRest(status: number | null): void
+  /** /v2/clock 回的时间（ISO）；null 是真的现在。 */
+  setClock(iso: string | null): void
   /** 之后的流鉴权一律回 402。 */
   rejectStream(on: boolean): void
   requests: { host: string; path: string; query: Record<string, string> }[]
@@ -69,7 +71,14 @@ const CHANNELS = [
 const rawText = (data: Buffer | ArrayBuffer | Buffer[]): string =>
   Array.isArray(data) ? Buffer.concat(data).toString('utf8') : Buffer.from(data as ArrayBuffer).toString('utf8')
 
-export async function createFakeAlpaca(port = 0): Promise<FakeAlpaca> {
+export type FakeAlpacaOptions = {
+  port?: number
+  /** 一条连接最多订几个不同的符号（Basic 套餐是 30）；超了回 405，订阅原样不变，不回 subscription。默认不限。 */
+  symbolLimit?: number
+}
+
+export async function createFakeAlpaca(options: FakeAlpacaOptions = {}): Promise<FakeAlpaca> {
+  const port = options.port ?? 0
   const bars = new Map<string, FakeBar[]>()
   const trades = new Map<string, FakeTrade[]>()
   let assets: FakeAsset[] = [
@@ -118,6 +127,7 @@ export async function createFakeAlpaca(port = 0): Promise<FakeAlpaca> {
   ]
   let failure: number | null = null
   let rejectAuth = false
+  let clockAt: string | null = null
   const requests: FakeAlpaca['requests'] = []
   const live = new Set<Internal>()
   const all: Internal[] = []
@@ -211,7 +221,7 @@ export async function createFakeAlpaca(port = 0): Promise<FakeAlpaca> {
         )
       if (path === '/v2/clock')
         return send(200, {
-          timestamp: new Date().toISOString(),
+          timestamp: clockAt ?? new Date().toISOString(),
           is_open: true,
           next_open: new Date().toISOString(),
           next_close: new Date().toISOString(),
@@ -287,6 +297,15 @@ export async function createFakeAlpaca(port = 0): Promise<FakeAlpaca> {
         }
         if (!self.authed) return void say({ T: 'error', code: 401, msg: 'not authenticated' })
         if (message.action !== 'subscribe' && message.action !== 'unsubscribe') return
+        if (message.action === 'subscribe' && options.symbolLimit !== undefined) {
+          const distinct = new Set(CHANNELS.flatMap((name) => [...channels[name]]))
+          for (const name of CHANNELS) {
+            const symbols = message[name]
+            if (Array.isArray(symbols)) for (const symbol of symbols as string[]) distinct.add(symbol)
+          }
+          if (distinct.size > options.symbolLimit)
+            return void say({ T: 'error', code: 405, msg: 'symbol limit exceeded' })
+        }
         for (const name of CHANNELS) {
           const symbols = message[name]
           if (!Array.isArray(symbols)) continue
@@ -319,6 +338,7 @@ export async function createFakeAlpaca(port = 0): Promise<FakeAlpaca> {
     },
     failRest: (status) => void (failure = status),
     rejectStream: (on) => void (rejectAuth = on),
+    setClock: (iso) => void (clockAt = iso),
     requests,
     sockets: () => [...live].filter((item) => item.open),
     history: () => all,

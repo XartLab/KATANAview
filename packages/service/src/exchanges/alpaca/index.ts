@@ -21,6 +21,7 @@ import {
   type Capability,
   type DatasetTable,
   type Message,
+  type ServedStatusListener,
   type Text,
   type SourceInfo,
 } from '@katanaview/market/wire'
@@ -28,6 +29,7 @@ import type { Network } from '../../network/network.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import type { BackoffOptions } from '../backoff.ts'
 import { createBars } from './bars.ts'
+import { feedText } from './feed-text.ts'
 import { createCatalog } from './catalog.ts'
 import type { CredentialSource } from './credentials.ts'
 import { createDepth } from './depth.ts'
@@ -207,7 +209,15 @@ export function alpacaAdapter(options: AlpacaOptions): SourceAdapter {
   const live = withResample(wide as never, { native: () => ['M1', 'D'] })
   const feed = {
     ...history,
-    subscribeBars: live.subscribeBars,
+    // 2、4 小时线实时：withResample 按 UTC 日 0 点起桶，Alpaca 的原生 2Hour / 4Hour 对不对得上（美东与 UTC 差 4 或 5 小时）没有核对，
+    // 对不上的话实时与历史会错位一小时，所以没核对前不出实时（历史照常），见决策 0051。
+    subscribeBars: (request: Parameters<typeof live.subscribeBars>[0], ...rest: unknown[]) => {
+      if (request.interval === 'H2' || request.interval === 'H4') {
+        ;(rest[1] as ServedStatusListener | undefined)?.(false, feedText.liveUnaligned(request.interval))
+        return () => {}
+      }
+      return (live.subscribeBars as (...args: unknown[]) => () => void)(request, ...rest)
+    },
     getTrades: trades.getTrades,
     subscribeTrades: trades.subscribeTrades,
     subscribeDepth: depth.subscribeDepth,

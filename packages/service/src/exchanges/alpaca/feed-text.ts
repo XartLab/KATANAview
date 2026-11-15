@@ -13,4 +13,18 @@ export const feedText = {
       values: { interval },
     }
   },
+  liveUnaligned(interval: string): Message {
+    return /*i18n*/ {
+      id: 'service.alpaca.liveUnaligned',
+      message: 'Alpaca 的 {interval} 线这一版没有实时（柱的起点与 Alpaca 的历史还没核对），历史照常',
+      values: { interval },
+    }
+  },
+  quotesStale(why: string): Message {
+    return /*i18n*/ {
+      id: 'service.alpaca.quotesStale',
+      message: 'Alpaca 自选行情中断了，价格不再更新（{why}）',
+      values: { why },
+    }
+  },
 }

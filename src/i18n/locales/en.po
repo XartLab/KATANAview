@@ -1905,6 +1905,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.symbolLimit"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
 msgid "service.alpaca.connectRefused"
 msgstr ""
 
@@ -1921,6 +1926,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.other"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.liveUnaligned"
 msgstr ""
 
 #: src/shell/ConnectionForm.tsx
@@ -1943,8 +1953,18 @@ msgid "service.alpaca.noAccount"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.quotesStale"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.disconnected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.streamError"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -11243,6 +11263,11 @@ msgid "execution.invalid.replayHasAccount"
 msgstr "This replay segment already has a replay account"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.liveRefused"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.notInThisVersion"
 msgstr "Not available in this version"
@@ -11284,6 +11309,11 @@ msgstr ""
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "Not a language tag; write it like fr, pt-BR or ja (BCP 47)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.alreadyConnected"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

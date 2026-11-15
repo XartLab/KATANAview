@@ -1905,6 +1905,11 @@ msgstr "Alpaca 不认这对密钥（行情流鉴权失败）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.symbolLimit"
+msgstr "Alpaca 实时流最多订 30 个品种（免费档），已订 {held} 个，这一个订不上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
 msgid "service.alpaca.connectRefused"
 msgstr "Alpaca 拒绝了行情连接（HTTP {status}）"
 
@@ -1922,6 +1927,11 @@ msgstr "Alpaca 没有按价位汇总的成交接口，这一版不拿逐笔去�
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.other"
 msgstr "Alpaca 没有通过验证：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.liveUnaligned"
+msgstr "Alpaca 的 {interval} 线这一版没有实时（柱的起点与 Alpaca 的历史还没核对），历史照常"
 
 #: src/shell/ConnectionForm.tsx
 msgid "Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。"
@@ -1943,9 +1953,19 @@ msgid "service.alpaca.noAccount"
 msgstr "Alpaca 的账户与下单这一版没接"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.quotesStale"
+msgstr "Alpaca 自选行情中断了，价格不再更新（{why}）"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.disconnected"
 msgstr "Alpaca 行情断开了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.streamError"
+msgstr "Alpaca 行情流报错 {code}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/stream.ts
@@ -11243,6 +11263,11 @@ msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.liveRefused"
+msgstr "这一版只收 Alpaca 模拟盘（paper）的密钥：行情用不着实盘密钥，实盘密钥还带下单权限，先不收"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.notInThisVersion"
 msgstr "这一版没有"
@@ -11284,6 +11309,11 @@ msgstr "这不是模拟盘账户，不能重置"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.alreadyConnected"
+msgstr "这个 Alpaca 账号已经在别处连着行情流了（每个账号只许一条）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

@@ -7,7 +7,7 @@
 //   不该悄悄改，所以不做；能力声明里 adjust 是 false，界面不出复权开关（Alpaca 的 all 是调到最新价的口径，只对得上我们的前复权，没有后复权，等要做复权开关再接）。
 //   实时的柱是真实成交价，历史的拆股调整到现在为止：一致。拆股当天正在看的图以重连为界，调整系数变了不会自动重取，待核对。
 // 实时：Alpaca 的 bars 流只在每个整分后推「刚走完的那一分钟」，没有走动中的柱。图要看到最后一根随成交动，所以订阅 1 分钟线时同时订成交：
-//   成交拼出走动中的这一分钟（第一笔当开盘，之后更新高低收和量；奇数手 I 只加量，照 Alpaca 的 FAQ「哪些成交更新价格」那张表的最基本一条，别的条件码没做，待核对），
+//   成交拼出走动中的这一分钟（第一笔当开盘，之后更新高低收和量；I、Z、4、W 这几类条件码的成交只加量（VOLUME_ONLY）），
 //   整分后收到官方那一根就以它为准替换。拼出来的与官方的可能有出入（订阅之前这一分钟已有的成交不在里面，开盘价与量偏小），官方一到就对齐。
 //   日线用 dailyBars 流（每分钟推一次当日累计），不用成交拼。别的周期由 withResample 从这两个合出来。
 // 重连：断开期间错过的柱，连上以后用 REST 从最后一根的开盘时间起补（同一根被替换）。
@@ -37,14 +37,22 @@ const symbolOf = (ref: string): string => {
   return parsed.symbol
 }
 
-/** 一条成交流消息（t）→ 价、量、时间、是不是奇数手。 */
-function printOf(message: Record<string, unknown>): { time: number; price: number; size: number; odd: boolean } | null {
+/**
+ * 只加量、不更新开高低收的成交条件码：I 奇数手、Z 场外乱序、4 衍生定价、W 均价（CTA 条件码表里「不更新最新价 / 高低」的几类里最常见的；
+ * Alpaca 的 FAQ「哪些成交更新价格」那张表这次只读到「奇数手不更新」，别的码照 CTA/UTP 的条件码表凭记忆写，待核对，#2012 的核对项）。
+ */
+const VOLUME_ONLY: ReadonlySet<string> = new Set(['I', 'Z', '4', 'W'])
+
+/** 一条成交流消息（t）→ 价、量、时间、是不是只加量的成交。 */
+function printOf(
+  message: Record<string, unknown>,
+): { time: number; price: number; size: number; volumeOnly: boolean } | null {
   const ns = parseNs(message.t)
   const price = message.p
   const size = message.s
   if (ns === null || typeof price !== 'number' || typeof size !== 'number' || !(price > 0) || !(size > 0)) return null
-  const odd = Array.isArray(message.c) && message.c.includes('I')
-  return { time: Number(ns / 1_000_000n), price, size, odd }
+  const volumeOnly = Array.isArray(message.c) && message.c.some((code) => VOLUME_ONLY.has(String(code)))
+  return { time: Number(ns / 1_000_000n), price, size, volumeOnly }
 }
 
 export function createBars(deps: BarsDeps) {
@@ -113,6 +121,19 @@ export function createBars(deps: BarsDeps) {
     return found.slice(0, want).reverse()
   }
 
+  /** 断开期间错过的柱：按缺口大小定上限，缺口超过一次能取的就报错（live.ts 据此丢缓存重取），不悄悄丢最早的一段。 */
+  async function gapBars(
+    ref: string,
+    interval: 'M1' | 'D',
+    from: number,
+    step: number,
+    signal: AbortSignal,
+  ): Promise<Bar[]> {
+    const need = Math.ceil((Date.now() - from) / step) + 2
+    if (need > MAX_BARS_PER_CALL) throw new AlpacaError('api', 'gap too large to backfill')
+    return getBars({ symbol: ref, interval, start: from, limit: need, signal })
+  }
+
   function subscribeBars(
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
@@ -132,8 +153,7 @@ export function createBars(deps: BarsDeps) {
         channel: 'dailyBars',
         symbol,
         parse: (message) => barOf(message),
-        backfill: (last, signal) =>
-          getBars({ symbol: request.symbol, interval: 'D', start: last.time, limit: 10, signal }),
+        backfill: (last, signal) => gapBars(request.symbol, 'D', last.time, 24 * 60 * MINUTE, signal),
         push: (bars) => bars.forEach(onBar),
         onStatus,
         onReset: onResetCacheNeeded,
@@ -157,8 +177,7 @@ export function createBars(deps: BarsDeps) {
         if (bar && developing && bar.time >= developing.time) developing = null
         return bar
       },
-      backfill: (last, signal) =>
-        getBars({ symbol: request.symbol, interval: 'M1', start: last.time, limit: 30, signal }),
+      backfill: (last, signal) => gapBars(request.symbol, 'M1', last.time, MINUTE, signal),
       push: (bars) => bars.forEach(onBar),
       onStatus,
       onReset: onResetCacheNeeded,
@@ -173,7 +192,8 @@ export function createBars(deps: BarsDeps) {
         const time = Math.floor(print.time / MINUTE) * MINUTE
         if (time <= official || (developing && time < developing.time)) return null
         if (!developing || time > developing.time) {
-          if (print.odd) return null
+          // 这一分钟的第一笔就是只加量的成交：不开柱（价不能当开盘价），这一笔的量丢了，官方柱到时补回。
+          if (print.volumeOnly) return null
           developing = {
             time,
             open: print.price,
@@ -183,7 +203,7 @@ export function createBars(deps: BarsDeps) {
             volume: print.size,
           }
         } else {
-          developing = print.odd
+          developing = print.volumeOnly
             ? { ...developing, volume: developing.volume + print.size }
             : {
                 ...developing,

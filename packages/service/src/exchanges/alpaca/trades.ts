@@ -111,8 +111,16 @@ export function createTrades(deps: TradesDeps) {
         symbol,
         parse: (message, receivedAt) => tradeRecord(message, request.symbol, { recv: BigInt(receivedAt) * 1_000_000n }),
         keyOf: (record) => record.x_trade_id ?? `${RTYPE.trades}:${record.hd.ts_event}`,
-        backfill: async (last, signal) =>
-          (await fetchTrades(request.symbol, { start: nsToMs(last.hd.ts_event), limit: 5000 }, signal)).reverse(),
+        backfill: async (last, signal) => {
+          const got = await fetchTrades(
+            request.symbol,
+            { start: nsToMs(last.hd.ts_event), limit: MAX_BARS_PER_CALL },
+            signal,
+          )
+          // 取满了说明缺口比一次能取的还大，desc 排序丢的是最早的一段：报错让上层说断开，不假装连续。
+          if (got.length >= MAX_BARS_PER_CALL) throw new AlpacaError('api', 'gap too large to backfill')
+          return got.reverse()
+        },
         push: (records) => onTrades(records.map(tradeOf)),
         onStatus,
       })
