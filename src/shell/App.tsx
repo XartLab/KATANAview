@@ -14,6 +14,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
+import { useDerivativesWatch } from './derivatives-watch'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
@@ -46,6 +47,7 @@ import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
+import { DerivativesWatchNotice } from './DerivativesWatchNotice'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -64,6 +66,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
+  useDerivativesWatch(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
@@ -415,6 +418,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <TradeLockToggle controller={controller} />
       </header>
       <TrialBar controller={controller} />
+      <DerivativesWatchNotice />
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}

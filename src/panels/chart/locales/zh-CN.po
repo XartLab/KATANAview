@@ -5666,6 +5666,11 @@ msgid "强：一律吸到 OHLC"
 msgstr "强：一律吸到 OHLC"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.liquidations.title"
+msgstr "强平"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "形态 · 艾略特"
@@ -10402,6 +10407,11 @@ msgstr "资金流量指数 MFI"
 
 #: src/panels/chart/header-quote.ts
 msgid "资金费率"
+msgstr "资金费率"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.funding-rate.title"
 msgstr "资金费率"
 
 #. js-lingui-explicit-id

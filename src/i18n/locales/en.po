@@ -3858,7 +3858,7 @@ msgstr "Public market data, no account"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
-msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate is not connected in this version"
+msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate and open interest have history (open interest only the latest 1440 rows, older rows come from this machine's own archive); liquidations are live only (recorded from connection, no backfill)"
 
 #: src/shell/SymbolSearch.tsx
 msgid "公式"
@@ -6007,6 +6007,10 @@ msgstr "Imported: {0, plural, one {# entry} other {# entries}} added, {1, plural
 msgid "已导出 {0}"
 msgstr "Exported {0}"
 
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest are not recorded while their chart is closed"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closed"
@@ -6560,6 +6564,14 @@ msgstr "Strong, low volatility"
 #: src/analysis/tools.ts
 msgid "强势高波动"
 msgstr "Strong, high volatility"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录"
+msgstr "Liquidation record"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录不全"
+msgstr "Liquidation record incomplete"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"

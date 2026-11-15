@@ -1894,3 +1894,8 @@
   - 急停：先锁交易再逐单撤（撤单可能异步，回执分已撤 / 已发撤单待确认 / 撤失败 / 留着）；锁住时保护性止损撤不掉，留着，不平仓。
   - 告警列表与日志照 TradingView 实测（主会话的评论）：提醒｜日志分段，每条两行，状态词 Active / Stopped — Triggered / Stopped — Manually / Expired 加我们的静默；状态色只用中性与琥珀，橙色留给状态灯。
   - 起步数字（窗口 5 分钟、环 600 个样本、合并窗口 10 秒、升级 15 分钟、事件容量 500、轮询 1 秒）都没有实测，登记在 #1996。
+
+## 2026-11-15 · 合约大小照 DBN 补 `unit_of_measure_qty`，OKX 永续的 ctVal 写进它（#1961，主会话定，用户授权自行判断）
+
+- 来由：#1757 把 ctVal（0.01）写进 i32 的 `contract_multiplier`，违反线协议，data-check 往返红；丢掉又会让下游按 1 算、数量差 100 倍。
+- 定：品种定义加 DBN 本有的 `unit_of_measure_qty`（1e-9 定点，每张合约的标的数量）与 `unit_of_measure`；OKX 正向永续 `unit_of_measure_qty` = ctVal、`contract_multiplier` = 1；市场包 `contractSize` 统一取（两者相乘，都没有是 1）。细节与出处见决策记录 0044 的 2026-11-15 修订。

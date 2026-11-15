@@ -21,6 +21,7 @@ import { createQmtManager } from './exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
+import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
@@ -49,6 +50,8 @@ export type ProductionOptions = {
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
+  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   connectionList: ConnectionListAdmin
@@ -77,7 +80,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
+  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const history = createServiceHistoryCache(dataDir, log, {
+    // 设置里的「清空本地历史」连衍生品存档一起清（#1995）。
+    onClear: () => derivatives.clear(),
     onBackfill: (report) => {
       try {
         inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
@@ -102,13 +109,19 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
   const sources = createLiveSources({
     custom,
+    derivatives,
     vault,
     network,
     historyCache,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
+      binanceAdapter({
+        historyCache,
+        network,
+        derivatives,
+        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+      }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],
@@ -152,6 +165,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   return {
     sources,
     historyControl,
+    flushDerivatives: () => derivatives.close(),
     credentials: () => tokens.admins(custom),
     connections: composeConnectionAdmin(
       sources.connections,

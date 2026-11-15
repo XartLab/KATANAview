@@ -278,4 +278,23 @@ describe('回补由事件触发', () => {
     expect(state.calls).toBeGreaterThan(0)
     expect((await warehouse.coverage(seriesOf())).length).toBe(1)
   })
+
+  it('清空本地历史时一并调 onClear（衍生品存档也清）；onClear 失败这次清空就失败', async () => {
+    let cleared = 0
+    const cache = createServiceHistoryCache(root, undefined, {
+      backfill: false,
+      onClear: async () => {
+        cleared += 1
+      },
+    })
+    live.push(cache)
+    await cache.control.clear()
+    expect(cleared).toBe(1)
+    const failing = createServiceHistoryCache(join(root, 'b'), undefined, {
+      backfill: false,
+      onClear: () => Promise.reject(new Error('清不掉')),
+    })
+    live.push(failing)
+    await expect(failing.control.clear()).rejects.toThrow('清不掉')
+  })
 })
