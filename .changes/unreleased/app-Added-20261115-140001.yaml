@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Script Screener.** Pick a watchlist, a script and a timeframe, then press Scan: every output of the script becomes a column, coloured like the plot, and each output can be filtered with above, below, crosses up or crosses down against a number or another output. Right-click a result to add it to a watchlist, open it on the chart, or set a price alert for the condition."
+time: 2026-11-15T14:00:01Z
