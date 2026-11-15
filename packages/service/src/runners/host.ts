@@ -16,11 +16,8 @@ import { RunnerError, reasonOf, toWireError } from './errors.ts'
 import type { RunnerEntry } from './manifest.ts'
 import { createRunner, type Runner, type RunnerContext, type RunnerEvent } from './runner.ts'
 
-/** 装载一项运行器时扩展包给的上下文（窄接口：M1 的装载层按这个形状交，#2057）。 */
-export type PackContext = RunnerContext & {
-  /** 扩展清单里的 markets（ISO MIC）：数据源供数的交易所；至少一个。 */
-  markets: readonly string[]
-}
+/** 装载一项运行器时扩展包给的上下文（category.ts 从 M1 的 LoadContext 里取）。 */
+export type PackContext = RunnerContext
 
 /** 撤销一次登记（卸载、热重载时调）。 */
 export type Revoke = () => void | Promise<void>
@@ -54,7 +51,7 @@ function adapterOf(source: string, ctx: PackContext, runner: Runner): SourceAdap
   const label = `${ctx.packId}/${runner.id}`
   const info: SourceInfo = {
     id: source,
-    venues: [...ctx.markets],
+    venues: [...runner.entry.markets],
     name: label,
     scope: 'Extension runner',
     note: '',
@@ -100,7 +97,6 @@ export function createRunnerHost(): RunnerHost {
     async load(entry, ctx) {
       const source = sourceIdOf(ctx.packId, entry.id)
       if (loaded.has(source)) throw new Error(`runner ${source} is already loaded`)
-      if (ctx.markets.length === 0) throw new Error(`pack ${ctx.packId} declares no markets`)
       const runner = await createRunner(entry, ctx)
       const stop = runner.watch((event) => {
         for (const listener of eventListeners) listener({ ...event, source })

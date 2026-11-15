@@ -23,6 +23,8 @@ export const runnerEntrySchema = z
       .string()
       .max(48)
       .regex(/^[a-z][a-z0-9-]*$/),
+    /** 这个运行器供数的交易所（ISO MIC，如 XSHG）：登记成数据源时的 venues，至少一个。 */
+    markets: z.array(z.string().min(1).max(64)).min(1).max(16),
     /** 命令：PATH 里的名字（python3、node），或相对扩展目录的路径。 */
     command: z.string().min(1).max(256),
     args: z.array(z.string().max(1024)).max(64).default([]),

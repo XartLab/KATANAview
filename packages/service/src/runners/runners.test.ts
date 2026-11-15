@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { WireError, type DatasetTable } from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createScope, mergeAdapterSets, systemClock } from '../sources.ts'
+import { runnersCategory } from './category.ts'
 import { createRunnerHost, sourceIdOf, type RunnerHost } from './host.ts'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
 import type { Runner, RunnerEvent } from './runner.ts'
@@ -23,6 +24,7 @@ let host: RunnerHost
 const entryOf = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}): RunnerEntry =>
   runnerEntrySchema.parse({
     id: 'fixture',
+    markets: MARKETS,
     command: process.execPath,
     args: ['runner-fixture.mjs', pidFile],
     timeoutMs: 20_000,
@@ -31,7 +33,7 @@ const entryOf = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}): Runne
   })
 
 const load = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}) =>
-  host.load(entryOf(patch), { packId: PACK, packDir: FIXTURES, markets: MARKETS })
+  host.load(entryOf(patch), { packId: PACK, packDir: FIXTURES })
 
 const sourceId = (id = 'fixture') => sourceIdOf(PACK, id)
 const runnerOf = (id = 'fixture') => {
@@ -86,7 +88,7 @@ afterEach(async () => {
 })
 
 describe('清单', () => {
-  const base = { id: 'a', command: 'node', timeoutMs: 1000, concurrency: 1 }
+  const base = { id: 'a', markets: ['XSHG'], command: 'node', timeoutMs: 1000, concurrency: 1 }
   it('超时与并发必填，没有默认值', () => {
     expect(runnerEntrySchema.safeParse({ id: 'a', command: 'node' }).success).toBe(false)
     expect(runnerEntrySchema.safeParse(base).success).toBe(true)
@@ -154,6 +156,60 @@ describe('登记与取数', () => {
   })
 })
 
+describe('扩展包类别（contributes.runners）', () => {
+  const section = (...patches: Array<Record<string, unknown>>) => [
+    {
+      id: 'fixture',
+      markets: MARKETS,
+      command: process.execPath,
+      args: ['runner-fixture.mjs', pidFile],
+      timeoutMs: 20_000,
+      concurrency: 1,
+      network: ['example.com'],
+    },
+    ...patches,
+  ]
+  const identity = () => ({ pack: { id: PACK, dir: FIXTURES } })
+
+  it('schema 校验一段清单，needs 列出域名与命令，load 登记项、dispose 撤销', async () => {
+    const category = runnersCategory(host)
+    const value = category.schema.parse(section())
+    expect(category.needs?.(value)).toEqual({ network: ['example.com'], runner: [process.execPath] })
+    const result = await category.load(value, identity())
+    expect(result.items).toEqual([
+      {
+        id: sourceId(),
+        data: expect.objectContaining({
+          source: sourceId(),
+          runner: 'fixture',
+          datasets: ['test.quotes', 'test.slow', 'test.env'],
+        }),
+      },
+    ])
+    expect(host.adapters.list()).toHaveLength(1)
+    await result.dispose?.()
+    expect(host.adapters.list()).toHaveLength(0)
+  })
+
+  it('同一段里运行器编号重复就不合格', () => {
+    expect(runnersCategory(host).schema.safeParse(section({ ...section()[0] })).success).toBe(false)
+  })
+
+  it('中途装不上：已装的都撤销，不留半个包', async () => {
+    const category = runnersCategory(host)
+    const value = category.schema.parse(section({ ...section()[0], id: 'escape', cwd: '../..' }))
+    await expect(category.load(value, identity())).rejects.toThrow(/leaves the pack directory/)
+    expect(host.adapters.list()).toHaveLength(0)
+  })
+
+  it('命令起不来：照常登记，项里写明原因', async () => {
+    const category = runnersCategory(host)
+    const value = category.schema.parse([{ ...section()[0], command: join(dir, 'no-such-command') }])
+    const { items } = await category.load(value, identity())
+    expect(items[0]?.data).toMatchObject({ datasets: [], failure: expect.stringContaining('did not start') })
+  })
+})
+
 describe('并进数据源清单', () => {
   it('并集里任何一组变了都通知，两组的数据源都在', async () => {
     const other = createRunnerHost()
@@ -161,7 +217,7 @@ describe('并进数据源清单', () => {
     let heard = 0
     const stop = merged.watch(() => (heard += 1))
     await load()
-    await other.load(entryOf({ id: 'second' }), { packId: PACK, packDir: FIXTURES, markets: MARKETS })
+    await other.load(entryOf({ id: 'second' }), { packId: PACK, packDir: FIXTURES })
     expect(heard).toBe(2)
     expect(merged.list().map((adapter) => adapter.info().id)).toEqual([sourceId(), sourceId('second')])
     stop()
@@ -366,7 +422,6 @@ describe.skipIf(!hasPython)('Python 运行器', () => {
     await host.load(entryOf({ id: 'py', command: 'python3', args: ['runner_fixture.py'] }), {
       packId: PACK,
       packDir: FIXTURES,
-      markets: MARKETS,
     })
     const runner = runnerOf('py')
     expect(runner.datasets().map((spec) => spec.id)).toEqual(['py.table'])
