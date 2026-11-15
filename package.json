@@ -37,6 +37,7 @@
     "parity:check": "python3 scripts/parity/verify.py .",
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",
     "i18n:extract": "node scripts/i18n-extract.mjs",
+    "gate": "vp run --concurrency-limit 16 gate:all",
     "test:quick": "node scripts/test-quick.mjs",
     "test:qmt-bridge": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s bridges/qmt/tests -t bridges/qmt",
     "merge:main": "node scripts/merge/merge-main.mjs",
