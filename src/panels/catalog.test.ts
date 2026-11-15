@@ -52,12 +52,12 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 21 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 22 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 21])
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 22])
     // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(48)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(42)
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(49)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(43)
   })
 
   it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {

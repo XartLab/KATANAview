@@ -43,6 +43,7 @@ export function definitionOfInstrument(instrument: Instrument, tsEventMs = 0): D
   const parsed = parseInstrumentId(instrument.ref)
   if (!parsed) throw new Error(`品种 id 不是「代码.场所」：${instrument.ref}`)
   const ts = msToNs(tsEventMs)
+  const multiplier = instrument.contractMultiplier
   const class_ =
     instrument.category === 'stocks' || instrument.category === 'indices'
       ? 'K'
@@ -57,7 +58,9 @@ export function definitionOfInstrument(instrument: Instrument, tsEventMs = 0): D
     activation: UNDEF_TIMESTAMP,
     high_limit_price: UNDEF_PRICE,
     low_limit_price: UNDEF_PRICE,
-    ...(instrument.contractMultiplier === undefined ? {} : { contract_multiplier: instrument.contractMultiplier }),
+    // 标准里的 contract_multiplier 照 DBN 是 i32（决策记录 0044）；OKX 永续一张 0.01 个币装不进去，
+    // 只写整数的，小数的标准里暂时没有位置（要不要加扩展字段是改标准，等用户定）。
+    ...(multiplier !== undefined && Number.isInteger(multiplier) ? { contract_multiplier: multiplier } : {}),
     ...(instrument.minQty === undefined ? {} : { min_trade_vol: toFixed(instrument.minQty) }),
     currency: instrument.quote,
     raw_symbol: parsed.symbol,
