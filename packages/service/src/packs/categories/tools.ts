@@ -22,7 +22,6 @@ const definition = z
     dataModel: z.record(z.string(), z.unknown()).optional(),
   })
   .strict()
-export type ToolDefinitionShape = z.infer<typeof definition>
 
 export const toolsCategory: PackCategory<z.infer<typeof schema>> = {
   name: 'tools',
