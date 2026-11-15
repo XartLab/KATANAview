@@ -7,7 +7,10 @@ import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
-import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
+import { packTools } from '../analysis/pack-tools'
+import { packsStore } from '../connections/packs'
+import { withPackTools } from '../panels/pack-catalog'
+import { CATALOG, CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { sourceText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
@@ -350,7 +353,9 @@ export const OPS = {
     }
   }),
   /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
-  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
+  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') =>
+    flattenCatalog(catalogFor(market, withPackTools(CATALOG, packTools()))),
+  ),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
   schema: read('state', PLATFORM, (_ctx, kind: string) => {
     if (!isPanelKind(kind)) return null
@@ -428,6 +433,46 @@ export const OPS = {
         ? catalogs.lookup(idOrText, typeof context === 'string' ? context : undefined)
         : Promise.resolve(null),
     ),
+  },
+  /**
+   * 扩展包（#2058，决策记录 0053）：只读两个调用，装与卸载只有人能点（会动本机进程与网络权限）。
+   * 只回有校验的结构字段（包名、版本、状态、权限、每类登记的项 id），不回包作者写的自由文字（出错原因、说明），
+   * 所以按平台内容算，不触发「读过外部内容」的收紧。
+   */
+  packs: {
+    /** 列扩展：每个包的名字、版本、来源（内置或装进来的）、状态、权限、每一类登记了几项。 */
+    list: read('state', PLATFORM, () => {
+      const view = packsStore.get().view
+      if (!view) return []
+      return view.packs.map((pack) => ({
+        id: pack.id,
+        version: pack.version,
+        source: pack.builtin ? 'builtin' : 'installed',
+        state: pack.state,
+        permissions: structuredClone(pack.permissions),
+        contributes: { ...pack.contributes },
+      }))
+    }),
+    /** 看扩展：一个包登记的每一类项的 id；没有这个包是 null。 */
+    get: read('state', PLATFORM, (_ctx, id: string) => {
+      const view = packsStore.get().view
+      const pack = view?.packs.find((entry) => entry.id === id)
+      if (!view || !pack) return null
+      const items: Record<string, string[]> = {}
+      for (const [category, list] of Object.entries(view.items)) {
+        const mine = list.filter((item) => item.pack === pack.id).map((item) => item.id)
+        if (mine.length > 0) items[category] = mine
+      }
+      return {
+        id: pack.id,
+        version: pack.version,
+        source: pack.builtin ? 'builtin' : 'installed',
+        state: pack.state,
+        markets: [...pack.markets],
+        permissions: structuredClone(pack.permissions),
+        items,
+      }
+    }),
   },
   /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
   datasets: read('state', PLATFORM, () => listDatasets()),

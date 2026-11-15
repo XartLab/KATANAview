@@ -89,6 +89,10 @@ msgstr "；"
 msgid "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
 msgstr "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
 
+#: src/shell/PackDetail.tsx
+msgid "；运行器命令："
+msgstr "；运行器命令："
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "…（太长，后面没列出）"
@@ -192,6 +196,12 @@ msgstr "{0}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
+
+#. placeholder {0}: parsed.pack
+#. placeholder {1}: parsed.id
+#: src/analysis/pack-tools.ts
+msgid "{0} 不再提供工具 {1}"
+msgstr "{0} 不再提供工具 {1}"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -1536,6 +1546,10 @@ msgstr "*ST"
 msgid "# 模拟复盘报告"
 msgstr "# 模拟复盘报告"
 
+#: src/shell/PackDetail.tsx
+msgid "← 返回列表"
+msgstr "← 返回列表"
+
 #: src/shell/SymbolSearch.tsx
 msgid "0 个合约"
 msgstr "0 个合约"
@@ -1544,7 +1558,6 @@ msgstr "0 个合约"
 msgid "1 周"
 msgstr "1 周"
 
-#: src/analysis/economic-calendar.ts
 #: src/shell/alert-form.ts
 msgid "1 天"
 msgstr "1 天"
@@ -1559,10 +1572,6 @@ msgstr "1 小时"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.Y"
 msgstr "1 年"
-
-#: src/analysis/economic-calendar.ts
-msgid "14 天"
-msgstr "14 天"
 
 #: src/analysis/tools.ts
 msgid "15 分钟"
@@ -1612,14 +1621,6 @@ msgstr "3 列"
 #: src/shell/LayoutMenu.tsx
 msgid "3 列 × 2 行"
 msgstr "3 列 × 2 行"
-
-#: src/analysis/economic-calendar.ts
-msgid "3 天"
-msgstr "3 天"
-
-#: src/analysis/economic-calendar.ts
-msgid "3 天前"
-msgstr "3 天前"
 
 #: src/shell/LayoutMenu.tsx
 msgid "3 行"
@@ -1677,14 +1678,6 @@ msgstr "6 行"
 #: src/shell/LayoutMenu.tsx
 msgid "7 列"
 msgstr "7 列"
-
-#: src/analysis/economic-calendar.ts
-msgid "7 天"
-msgstr "7 天"
-
-#: src/analysis/economic-calendar.ts
-msgid "7 天前"
-msgstr "7 天前"
 
 #: src/shell/LayoutMenu.tsx
 msgid "8 列"
@@ -2272,11 +2265,6 @@ msgstr "KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#3
 #: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA 研究 · TradingView 加密筛选器"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.economic-calendar.reference"
-msgstr "KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）"
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
@@ -3000,6 +2988,10 @@ msgstr "下一个工作区"
 msgid "下个月"
 msgstr "下个月"
 
+#: src/shell/PackDetail.tsx
+msgid "下单、账户、密钥：永远没有"
+msgstr "下单、账户、密钥：永远没有"
+
 #: src/connections/agent-permissions.ts
 msgid "下单必须经人确认（决策记录 0006），不提供「允许」"
 msgstr "下单必须经人确认（决策记录 0006），不提供「允许」"
@@ -3224,15 +3216,6 @@ msgstr "不适用"
 msgid "东京"
 msgstr "东京"
 
-#: src/analysis/economic-calendar.ts
-msgctxt "重要度"
-msgid "中"
-msgstr "中"
-
-#: src/analysis/economic-calendar.ts
-msgid "中及以上"
-msgstr "中及以上"
-
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.badKeyLength"
@@ -3264,10 +3247,6 @@ msgstr "买"
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "买入"
-
-#: src/analysis/economic-calendar.ts
-msgid "事件"
-msgstr "事件"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -3428,17 +3407,9 @@ msgstr "人拒绝了"
 msgid "execution.risk.notifyOnly"
 msgstr "仅通知"
 
-#: src/analysis/economic-calendar.ts
-msgid "仅高"
-msgstr "仅高"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.today"
-msgstr "今天"
-
-#: src/analysis/economic-calendar.ts
-msgid "今天"
 msgstr "今天"
 
 #: src/workspace/CloseConfirmDialog.tsx
@@ -3493,6 +3464,10 @@ msgstr "从哪种语言复制"
 #: src/shell/CustomSourceEditor.tsx
 msgid "从文件导入"
 msgstr "从文件导入"
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "从模板新建…"
+msgstr "从模板新建…"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -3576,6 +3551,10 @@ msgstr "代理设置不对：检查类型、主机和端口"
 #: packages/service/src/network/network.ts
 msgid "service.network.writeFailed"
 msgstr "代理设置没能写到本机"
+
+#: src/shell/packs-model.ts
+msgid "代码部件"
+msgstr "代码部件"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
@@ -3694,11 +3673,6 @@ msgstr "会话"
 msgid "伦敦"
 msgstr "伦敦"
 
-#: src/analysis/economic-calendar.ts
-msgctxt "重要度"
-msgid "低"
-msgstr "低"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -3712,6 +3686,10 @@ msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badCommission"
 msgstr "佣金要是不小于 0 的十进制字符串"
+
+#: src/shell/PackDetail.tsx
+msgid "使用"
+msgstr "使用"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
@@ -3822,6 +3800,10 @@ msgstr "停在 {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
 
+#: src/shell/PackDetail.tsx
+msgid "停用"
+msgstr "停用"
+
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
 msgid "允许"
@@ -3918,7 +3900,6 @@ msgstr "全球"
 msgid "全选"
 msgstr "全选"
 
-#: src/analysis/economic-calendar.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
@@ -3974,10 +3955,6 @@ msgstr "全部未连接"
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "全部清除"
-
-#: src/analysis/economic-calendar.ts
-msgid "公布"
-msgstr "公布"
 
 #: src/connections/connection-state.ts
 msgid "公开行情，没有账户"
@@ -4094,9 +4071,17 @@ msgstr "其他"
 msgid "内容"
 msgstr "内容"
 
+#: src/panels/CatalogItems.tsx
+#: src/shell/PacksSettingsPage.tsx
 #: src/shell/TranslationTable.tsx
+#: src/shell/WorkspaceManagerDialog.tsx
 msgid "内置"
 msgstr "内置"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.pack.builtin-source"
+msgstr "内置扩展 {pack}"
 
 #: src/shell/TranslationEditor.tsx
 msgid "内置译文"
@@ -4244,6 +4229,10 @@ msgstr "出错：{0}"
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "分布"
+
+#: src/shell/packs-model.ts
+msgid "分析工具"
+msgstr "分析工具"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4503,10 +4492,6 @@ msgstr "到期"
 msgid "alerts.draft.expiryPast"
 msgstr "到期时间要在现在之后"
 
-#: src/analysis/economic-calendar.ts
-msgid "前值"
-msgstr "前值"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.uiOnly"
@@ -4673,6 +4658,10 @@ msgstr "卖出"
 msgid "占位符和源文对不上：{0}"
 msgstr "占位符和源文对不上：{0}"
 
+#: src/shell/PackDetail.tsx
+msgid "卸载"
+msgstr "卸载"
+
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "原因"
@@ -4786,6 +4775,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/PacksSettingsPage.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -5043,6 +5033,10 @@ msgstr "合起来的绘图太多，存不下了"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "同意并安装"
+msgstr "同意并安装"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -5326,10 +5320,6 @@ msgstr "固定到工具栏：{0}"
 #: src/shell/App.tsx
 msgid "固定的面板"
 msgstr "固定的面板"
-
-#: src/analysis/economic-calendar.ts
-msgid "国家/地区"
-msgstr "国家/地区"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -5683,10 +5673,6 @@ msgstr "大宗商品"
 msgid "大小来自"
 msgstr "大小来自"
 
-#: src/analysis/economic-calendar.ts
-msgid "天数"
-msgstr "天数"
-
 #: src/shell/TranslationEditor.tsx
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
@@ -5707,6 +5693,24 @@ msgstr "字段"
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "存下的工具定义不合规"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "它永远不能下单、读账户、读密钥。"
+msgstr "它永远不能下单、读账户、读密钥。"
+
+#. placeholder {0}: install.add.pack.id
+#. placeholder {1}: install.add.pack.version
+#: src/shell/PacksSettingsPage.tsx
+msgid "安装 {0} {1}？"
+msgstr "安装 {0} {1}？"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "安装…"
+msgstr "安装…"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "安装扩展"
+msgstr "安装扩展"
 
 #: src/shell/AppSettingsDialog.tsx
 #: src/shell/MyStuffDialog.tsx
@@ -6088,6 +6092,11 @@ msgstr "已删账户「{name}」"
 msgid "已删除「{0}」"
 msgstr "已删除「{0}」"
 
+#. placeholder {0}: entry.id
+#: src/shell/PacksSettingsPage.tsx
+msgid "已卸载 {0}"
+msgstr "已卸载 {0}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
@@ -6117,6 +6126,10 @@ msgstr "已套用指标模板「{templateName}」"
 #: src/workspace/store.ts
 msgid "已存指标模板「{saved}」"
 msgstr "已存指标模板「{saved}」"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "已安装"
+msgstr "已安装"
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -6219,6 +6232,11 @@ msgstr "已把「{0}」套到图上"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.rejected"
 msgstr "已拒绝"
+
+#. placeholder {0}: workspace.name
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "已按模板新建 {0}"
+msgstr "已按模板新建 {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6352,6 +6370,19 @@ msgstr "已经过了到期时间，先改一个新的到期时间"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredEdit"
 msgstr "已经过了到期时间，改一个新的到期时间或者不设"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "已装的扩展"
+msgstr "已装的扩展"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
+msgstr "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
+msgstr "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 
 #: src/connections/connection-view.ts
 msgid "已连上"
@@ -6496,6 +6527,10 @@ msgstr "市价"
 msgid "市场"
 msgstr "市场"
 
+#: src/shell/PackDetail.tsx
+msgid "市场："
+msgstr "市场："
+
 #: src/connections/dataset-names.ts
 msgid "市场宽度"
 msgstr "市场宽度"
@@ -6539,12 +6574,17 @@ msgctxt "tooltip"
 msgid "布局：多图排列"
 msgstr "布局：多图排列"
 
+#: src/workspace/pack-boards.ts
+msgid "布局不合规：要跟导出的工作区同一个格式（panes、tree、focusedPaneId、maximizedPaneId，面板的 id、种类、设置都要合规）"
+msgstr "布局不合规：要跟导出的工作区同一个格式（panes、tree、focusedPaneId、maximizedPaneId，面板的 id、种类、设置都要合规）"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.help.title"
 msgstr "帮助"
 
 #: src/shell/MainMenu.tsx
+#: src/shell/packs-model.ts
 msgid "帮助"
 msgstr "帮助"
 
@@ -6991,6 +7031,20 @@ msgstr "打开设置"
 msgid "打开连接"
 msgstr "打开连接"
 
+#: src/shell/settings-pages.ts
+msgid "扩展"
+msgstr "扩展"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.group.extensions.title"
+msgstr "扩展"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.pack.source"
+msgstr "扩展 {pack} {version}"
+
 #: src/shell/TranslationTable.tsx
 msgid "扩展包"
 msgstr "扩展包"
@@ -6998,6 +7052,31 @@ msgstr "扩展包"
 #: src/i18n/catalogs.ts
 msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
+
+#: src/analysis/tools.ts
+msgid "扩展工具"
+msgstr "扩展工具"
+
+#. placeholder {0}: parsed.pack
+#: src/analysis/pack-tools.ts
+msgid "扩展工具「{0}」要本机服务才取得到：服务没连上"
+msgstr "扩展工具「{0}」要本机服务才取得到：服务没连上"
+
+#. placeholder {0}: parsed.pack
+#: src/analysis/pack-tools.ts
+msgid "扩展已卸载：{0}"
+msgstr "扩展已卸载：{0}"
+
+#. placeholder {0}: parsed.pack
+#. placeholder {1}: pack.error ?? ''
+#: src/analysis/pack-tools.ts
+msgid "扩展装载失败：{0}（{1}）"
+msgstr "扩展装载失败：{0}（{1}）"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "扩展配色"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7077,6 +7156,10 @@ msgstr "指标 · 副图"
 msgid "指标 · 叠主图"
 msgstr "指标 · 叠主图"
 
+#: src/shell/packs-model.ts
+msgid "指标脚本"
+msgstr "指标脚本"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.estimatedFills"
@@ -7113,10 +7196,6 @@ msgstr "按名称搜索"
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
-
-#: src/analysis/economic-calendar.ts
-msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
-msgstr "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -7571,6 +7650,10 @@ msgstr "数据源里没有这个品种：{ref}"
 msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 
+#: src/shell/packs-model.ts
+msgid "数据集"
+msgstr "数据集"
+
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "数据集回了 0 行"
@@ -7756,6 +7839,9 @@ msgid "service.okx.external.noTag"
 msgstr "无"
 
 #: src/shell/AccountSummary.tsx
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/PackDetail.tsx
+#: src/shell/PacksSettingsPage.tsx
 #: src/shell/SymbolSearch.tsx
 msgid "无"
 msgstr "无"
@@ -7814,7 +7900,6 @@ msgstr "日线"
 msgid "时区"
 msgstr "时区"
 
-#: src/analysis/economic-calendar.ts
 #: src/ledger/csv.ts
 msgid "时间"
 msgstr "时间"
@@ -7834,14 +7919,6 @@ msgstr "时间「{textValue}」在 {zone} 出现两次（夏令时切回），�
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
-
-#: src/analysis/economic-calendar.ts
-msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
-msgstr "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
-
-#: src/analysis/economic-calendar.ts
-msgid "昨天"
-msgstr "昨天"
 
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
@@ -8025,6 +8102,10 @@ msgstr "本地历史数据"
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "本地脚本"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "本地路径，或 github:owner/repo#ref"
+msgstr "本地路径，或 github:owner/repo#ref"
 
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
@@ -8225,6 +8306,14 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/shell/PackDetail.tsx
+msgid "权限"
+msgstr "权限"
+
+#: src/shell/PackDetail.tsx
+msgid "权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名："
+msgstr "权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名："
+
 #: src/shell/ConnectionForm.tsx
 msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
 msgstr "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
@@ -8282,6 +8371,10 @@ msgstr "查画图工具、指标、命令、周期、设置和面板，回车执
 #: src/shell/PendingQueueDialog.tsx
 msgid "查看并处理…"
 msgstr "查看并处理…"
+
+#: src/shell/PackDetail.tsx
+msgid "查看并确认…"
+msgstr "查看并确认…"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -8512,6 +8605,10 @@ msgstr "模板 {op}"
 msgid "模板 {op} {name}"
 msgstr "模板 {op} {name}"
 
+#: src/workspace/pack-boards.ts
+msgid "模板要有 name 和 layout"
+msgstr "模板要有 name 和 layout"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.leg.stopLoss"
@@ -8560,6 +8657,14 @@ msgstr "止盈价要{direction}入场价 {reference}"
 msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在取扩展清单…"
+msgstr "正在取扩展清单…"
+
+#: src/analysis/tools.ts
+msgid "正在取扩展登记的工具…"
+msgstr "正在取扩展登记的工具…"
+
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
 msgstr "正在找本机服务"
@@ -8569,10 +8674,18 @@ msgstr "正在找本机服务"
 msgid "正在找本机服务…"
 msgstr "正在找本机服务…"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在撤掉…"
+msgstr "正在撤掉…"
+
 #: src/shell/ConnectionRow.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "正在测试…"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在登记…"
+msgstr "正在登记…"
 
 #: src/shell/MyStuff.tsx
 msgid "正在看"
@@ -8582,10 +8695,18 @@ msgstr "正在看"
 msgid "正在等待你的 Agent"
 msgstr "正在等待你的 Agent"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在装进来并读清单…"
+msgstr "正在装进来并读清单…"
+
 #: src/shell/NetworkSettingsPage.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "正在读…"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在读新权限…"
+msgstr "正在读新权限…"
 
 #: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
@@ -8739,6 +8860,10 @@ msgstr "没删掉：浏览器的存储写不进去。这种语言还在，可以
 msgid "没办成"
 msgstr "没办成"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "没卸载成：连不上本机服务"
+msgstr "没卸载成：连不上本机服务"
+
 #: src/shell/AgentInvite.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "没复制上，点一下上面的文字全选后手动复制"
@@ -8831,6 +8956,10 @@ msgstr "没有在回放：先开始回放，再开回放账户"
 #: src/workspace/store.ts
 msgid "没有在试穿的改动"
 msgstr "没有在试穿的改动"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没有安装"
+msgstr "没有安装"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
@@ -9021,6 +9150,11 @@ msgstr "没有这个账户，或者账户已归档"
 msgid "没有这个连接"
 msgstr "没有这个连接"
 
+#. placeholder {0}: listOf([...new Set(unknown)])
+#: src/workspace/pack-boards.ts
+msgid "没有这些面板种类：{0}"
+msgstr "没有这些面板种类：{0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.notFound"
@@ -9092,6 +9226,10 @@ msgstr "没有这笔成交"
 msgid "没有这篇帮助文档：{doc}"
 msgstr "没有这篇帮助文档：{doc}"
 
+#: src/shell/PackDetail.tsx
+msgid "没有进目录："
+msgstr "没有进目录："
+
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "没有连上"
@@ -9100,6 +9238,10 @@ msgstr "没有连上"
 msgctxt "tooltip"
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没有连上本机服务：扩展包装在服务里，要先连上它。"
+msgstr "没有连上本机服务：扩展包装在服务里，要先连上它。"
 
 #: src/connections/builtin-chat.ts
 msgid "没有连上本机服务：自带助手跑在本机服务里"
@@ -9139,6 +9281,18 @@ msgstr "没能执行：{0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "没能拒绝：{0}"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没装上"
+msgstr "没装上"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没装上：连不上本机服务"
+msgstr "没装上：连不上本机服务"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没连上本机服务"
+msgstr "没连上本机服务"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -9558,6 +9712,10 @@ msgstr "留空沿用已存的"
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 
+#: src/shell/PackDetail.tsx
+msgid "登记了什么"
+msgstr "登记了什么"
+
 #: src/agent/ops.ts
 msgid "白板：提建议"
 msgstr "白板：提建议"
@@ -9574,6 +9732,16 @@ msgstr "百分比要小于 100"
 #: src/analysis/tools.ts
 msgid "的副本"
 msgstr "的副本"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
+msgstr "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
+msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
@@ -9594,6 +9762,11 @@ msgstr "相同百分比坐标轴"
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
 msgstr "看完整输入"
+
+#: src/shell/packs-model.ts
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "看板模板"
+msgstr "看板模板"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -9636,6 +9809,10 @@ msgstr "确认删除"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "确认导入"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "确认权限"
+msgstr "确认权限"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "确认清空"
@@ -9954,15 +10131,6 @@ msgstr "终端"
 msgid "market.category.economy"
 msgstr "经济"
 
-#: src/analysis/economic-calendar.ts
-msgid "经济日历"
-msgstr "经济日历"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.economic-calendar.title"
-msgstr "经济日历"
-
 #: src/shell/QuickSearch.tsx
 msgid "结果"
 msgstr "结果"
@@ -10079,6 +10247,10 @@ msgstr "缺账户或限额类型"
 #: src/shell/settings-pages.ts
 msgid "网络"
 msgstr "网络"
+
+#: src/shell/PackDetail.tsx
+msgid "网络域名："
+msgstr "网络域名："
 
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
@@ -10473,6 +10645,14 @@ msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串�
 msgid "被本机服务拒绝"
 msgstr "被本机服务拒绝"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "装载失败"
+msgstr "装载失败"
+
+#: src/shell/PackDetail.tsx
+msgid "装进数据目录的扩展。"
+msgstr "装进数据目录的扩展。"
+
 #: src/connections/alice-sim.ts
 msgid "要不要把成交量也画上？"
 msgstr "要不要把成交量也画上？"
@@ -10485,6 +10665,14 @@ msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图
 #: packages/alerts/src/book.ts
 msgid "alerts.action.symbolRequired"
 msgstr "要有品种"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "要起的运行器命令："
+msgstr "要起的运行器命令："
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "要连的网络域名："
+msgstr "要连的网络域名："
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -10708,6 +10896,10 @@ msgstr "试穿中"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "语言"
 msgstr "语言"
+
+#: src/shell/packs-model.ts
+msgid "语言包"
+msgstr "语言包"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "语言标签"
@@ -11001,10 +11193,6 @@ msgstr "起始资金要是大于 0 的十进制字符串"
 msgid "起止时间要是数，起不晚于止"
 msgstr "起止时间要是数，起不晚于止"
 
-#: src/analysis/economic-calendar.ts
-msgid "起点"
-msgstr "起点"
-
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.test.timeout"
@@ -11219,6 +11407,14 @@ msgstr "运行中，有错误"
 msgid "panel.runCenter.title"
 msgstr "运行中心"
 
+#: src/shell/packs-model.ts
+msgid "运行器"
+msgstr "运行器"
+
+#: src/shell/PackDetail.tsx
+msgid "运行器命令："
+msgstr "运行器命令："
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.3m"
@@ -11287,6 +11483,15 @@ msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "还没有扩展包"
+msgstr "还没有扩展包"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
+msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
 
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
@@ -11406,6 +11611,10 @@ msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
+msgstr "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.noVenue"
@@ -11431,10 +11640,6 @@ msgstr "这个浏览器还没登记"
 #: src/connections/local-service.ts
 msgid "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
 msgstr "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
-
-#: src/analysis/economic-calendar.ts
-msgid "这个范围里没有符合条件的事件"
-msgstr "这个范围里没有符合条件的事件"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -12018,6 +12223,10 @@ msgstr "配置有 {0} 处要改"
 msgid "配置里没有写任何数据集"
 msgstr "配置里没有写任何数据集"
 
+#: src/shell/packs-model.ts
+msgid "配色"
+msgstr "配色"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
@@ -12080,10 +12289,6 @@ msgstr "重置时间坐标"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.resetProfile.name"
 msgstr "重置轮廓"
-
-#: src/analysis/economic-calendar.ts
-msgid "重要度"
-msgstr "重要度"
 
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
@@ -12167,6 +12372,10 @@ msgstr "隐藏全部绘图和指标"
 msgid "隐藏工具 {id}"
 msgstr "隐藏工具 {id}"
 
+#: src/shell/PackDetail.tsx
+msgid "随应用发的内置扩展，卸不掉。"
+msgstr "随应用发的内置扩展，卸不掉。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.note"
@@ -12214,10 +12423,6 @@ msgstr "音量"
 #: src/shell/AccountSummary.tsx
 msgid "项目"
 msgstr "项目"
-
-#: src/analysis/economic-calendar.ts
-msgid "预期"
-msgstr "预期"
 
 #: src/analysis/tools.ts
 msgid "领涨"
@@ -12291,11 +12496,6 @@ msgstr "香港"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.unknown"
 msgstr "验证时出了意外"
-
-#: src/analysis/economic-calendar.ts
-msgctxt "重要度"
-msgid "高"
-msgstr "高"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
