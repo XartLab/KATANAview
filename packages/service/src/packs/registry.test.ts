@@ -372,7 +372,7 @@ describe('类别拿到的上下文：log、signal、update，文件的 resolve �
     ).toThrow('重复')
   })
 
-  it('卸载时 signal 先中止，之后 update 什么都不做；load 返回前 update 报错', async () => {
+  it('卸载时 signal 先中止，之后 update 什么都不做；load 返回前 update 缓存、随提交一起进表', async () => {
     const registry = createPackRegistry()
     cleanup.push(() => registry.dispose())
     let early: unknown
@@ -383,7 +383,7 @@ describe('类别拿到的上下文：log、signal、update，文件的 resolve �
       load: (_value, context) => {
         contexts.push(context)
         try {
-          context.update([])
+          context.update([{ id: 'early', data: 2 }])
         } catch (error) {
           early = error
         }
@@ -393,7 +393,8 @@ describe('类别拿到的上下文：log、signal、update，文件的 resolve �
     const dir = copyFixture()
     editManifest(dir, (katana) => (katana.contributes = { live: ['a'] }))
     await registry.load(dir)
-    expect(String(early)).toContain('load 还没返回')
+    expect(early).toBeUndefined()
+    expect(registry.items().map((item) => item.id)).toEqual(['early'])
     expect(contexts[0]!.signal.aborted).toBe(false)
     await registry.unload('demo-pack')
     expect(contexts[0]!.signal.aborted).toBe(true)
