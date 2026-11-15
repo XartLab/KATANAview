@@ -238,6 +238,16 @@ export function describeConnection(connection: Connection, context: ConnectionCo
             }
           : { kind: 'connected', stale: false }
 
+  // Alpaca（#1995）要密钥、但只读行情：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
+  if (connection.provider === 'alpaca') {
+    const none = t`Alpaca 这一版只接行情，没有账户和下单。`
+    return {
+      market: channel(market),
+      account: channel({ kind: 'unavailable', na: true, reason: none }),
+      trading: channel({ kind: 'unavailable', na: true, reason: none }),
+    }
+  }
+
   // 免 key 的连接没有账户和下单。
   if (!needsSecrets(connection.provider)) {
     const none = t`公开行情，没有账户`

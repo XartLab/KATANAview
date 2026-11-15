@@ -1496,6 +1496,11 @@ msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 msgstr "{where}.width must be a number from 1 to {MAX_OBJECT_WIDTH} (default 1)"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.retryIn"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.retryIn"
 msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds}}"
@@ -1897,6 +1902,99 @@ msgstr "Agent: {0}"
 msgid "panel.allPrices.title"
 msgstr "All Prices"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.rejected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.authFailed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.symbolLimit"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.connectRefused"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.subscribeRefused"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noVolumeAtPrice"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.other"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.liveUnaligned"
+msgstr ""
+
+#: src/shell/ConnectionForm.tsx
+msgid "Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.liveIntervals"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noDepthHistory"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.quotesStale"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.disconnected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.streamError"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.streamClosed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.insufficientSubscription"
+msgstr ""
+
+#: src/connections/connection-state.ts
+msgid "Alpaca 这一版只接行情，没有账户和下单。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noData"
+msgstr ""
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "API key"
 msgstr "API key"
@@ -1904,6 +2002,11 @@ msgstr "API key"
 #: src/connections/exchange-errors.ts
 msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
 msgstr "The API Key is wrong: copy it again from OKX API management, without extra or missing characters."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badKey"
+msgstr ""
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "API key（可不填）"
@@ -2588,6 +2691,11 @@ msgstr "Invalid request.type"
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
 msgstr "The Secret is wrong (signature rejected): copy it again; OKX shows the Secret only once, when the API is created."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badSecret"
+msgstr ""
+
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
 msgstr "select is not yet supported (#1021)"
@@ -2966,6 +3074,11 @@ msgstr "selection (interaction, #1021) is not supported"
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "Unsupported placeholder \"{written}\"; only a name or a number inside curly braces is allowed"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.notAlpaca"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -5679,6 +5792,11 @@ msgstr "Width must be a number"
 #: src/shell/NetworkSettingsPage.tsx
 msgid "密码"
 msgstr "Password"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.vaultDown"
+msgstr ""
 
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
@@ -9402,6 +9520,11 @@ msgstr "Username"
 msgid "用户译文"
 msgstr "Your translation"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.iexNote"
+msgstr ""
+
 #: src/connections/alice-sim.ts
 msgid "画上"
 msgstr "Draw it"
@@ -9975,6 +10098,20 @@ msgstr "US futures"
 msgid "market.view.us"
 msgstr "US stocks"
 
+#: src/connections/connection.ts
+msgid "美股（Alpaca）"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.scope"
+msgstr ""
+
 #: src/shell/settings-pages.ts
 msgid "翻译"
 msgstr "Translation"
@@ -10245,6 +10382,11 @@ msgstr "Market replay"
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "The market data source comes from the local service, which was not found. Open KATANA in the desktop app."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badFeed"
+msgstr ""
+
 #: src/connections/connection-view.ts
 msgid "行情通道"
 msgstr "Market data channel"
@@ -10282,6 +10424,11 @@ msgstr "Market data channel rejected by the local service"
 #: src/connections/service-link-view.ts
 msgid "行情通道连接中"
 msgstr "Market data channel connecting"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.envMismatch"
+msgstr ""
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "补录"
@@ -10343,6 +10490,11 @@ msgstr "Symbol is required"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badEnv"
 msgstr "Choose demo or live"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badEnv"
+msgstr ""
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
@@ -10580,6 +10732,7 @@ msgid "execution.invalid.requestNotObject"
 msgstr "The request is not an object"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.credentials.badBody"
@@ -11152,6 +11305,11 @@ msgstr "No demo-trading connection yet"
 msgid "还没有连接"
 msgstr "No connections yet"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.notConfigured"
+msgstr ""
+
 #: src/connections/connection-view.ts
 msgid "还没配置"
 msgstr "Not set up yet"
@@ -11160,6 +11318,11 @@ msgstr "Not set up yet"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "This replay segment already has a replay account"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.liveRefused"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -11203,6 +11366,11 @@ msgstr ""
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "Not a language tag; write it like fr, pt-BR or ja (BCP 47)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.alreadyConnected"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -11284,6 +11452,11 @@ msgid "execution.venue.accountNoVenue"
 msgstr "This account has no venue"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.permission"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "The venue of this account is not connected yet (#407): engine orders on {source} accounts cannot be placed for now"
@@ -11292,6 +11465,11 @@ msgstr "The venue of this account is not connected yet (#407): engine orders on 
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingReadOnly"
 msgstr "This account channel has no order interface"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/admin.ts
+msgid "service.alpaca.notConnectable"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/admin.ts
@@ -11558,6 +11736,16 @@ msgstr "Connected, but the reply is not the OKX time endpoint"
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "Can't connect"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.cannotConnect"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.network"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -11979,6 +12167,11 @@ msgstr "Hide all drawings and indicators"
 msgid "隐藏工具 {id}"
 msgstr "Hide tool {id}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.note"
+msgstr ""
+
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "Unofficial"
@@ -12093,6 +12286,11 @@ msgstr "The risk limit storage cannot be read"
 #: src/time/zone.ts
 msgid "香港"
 msgstr "Hong Kong"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.unknown"
+msgstr ""
 
 #: src/analysis/economic-calendar.ts
 msgctxt "重要度"

@@ -25,6 +25,7 @@ async function startService(origins: string = PAGE_ORIGIN): Promise<Handoff> {
         KATANA_SERVICE_ORIGINS: origins,
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_ALPACA: 'off',
         KATANA_MACRO: 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],

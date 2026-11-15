@@ -333,7 +333,11 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
 
 const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op : never]?: StreamHandler<Op> } = {
   'quotes.subscribe': (ctx, { refs }) =>
-    method(ctx.source.subscribeQuotes, 'subscribeQuotes')(refs, (quotes) => ctx.data([...quotes])),
+    method(ctx.source.subscribeQuotes, 'subscribeQuotes')(
+      refs,
+      (quotes) => ctx.data([...quotes]),
+      (live, message) => ctx.status(live, message),
+    ),
   'bars.subscribe': (ctx, { symbol, interval, since, adjust }) => {
     const feed = feedOf(ctx.source)
     const mode = adjusted(ctx.info, adjust)

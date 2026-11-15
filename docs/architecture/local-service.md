@@ -309,6 +309,12 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
 
+## 美股 Alpaca 行情（#1995，0051）
+
+`packages/service/src/exchanges/alpaca/`：K 线、逐笔、买一卖一、品种目录（`/v2/assets`，只收 us_equity 且可交易）、交易时段（数据集 `us.sessions`，`/v2/clock` 加 `/v2/calendar`）。密钥由「连接」（`provider: 'alpaca'`，Key ID 与 Secret，服务端只收模拟盘密钥，实盘密钥拒绝）存进保险箱，
+`manager.ts` 管验证与存取，连接器只经 `CredentialSource` 在发请求与握手那一刻拿；错误与日志里没有密钥。没有连上的连接时数据源是 `needs_setup`，不出数据。
+实时流只开一条（Alpaca 同一端点只许一条连接），按频道与符号同步订阅；线路是 DBN 的 `trades` / `mbp-1` / `ohlcv-*`。开发与浏览器测试用 `dev/fake-alpaca.ts`（环境变量 `KATANA_ALPACA`：`off`、或 JSON `{endpoints, tuning?}`；不设就按真地址装配，没配密钥不发请求）。
+
 ## 币安数据源的强平与买一卖一（#369）
 
 - 强平：永续订 `<品种>@forceOrder`，走 `/market`（币安把行情流按路径分成 `/market` 与 `/public`，forceOrder 归 Market；出处与读取日期 2026-10-25 写在 `exchanges/binance/liquidations.ts` 的文件头）。
