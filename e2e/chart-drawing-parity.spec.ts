@@ -66,10 +66,12 @@ async function key(page: Page, combo: string) {
   await steady(page)
 }
 
-/** 中点那一列（x = 300）上画着的颜色有多高：线越粗越高。 */
+/**
+ * 整张画布上这个颜色（完全不透明的，near(…, true)）的像素数：同一条线，越粗越多（照 chart-drawings.spec.ts 的
+ * edit-bar-width-and-style，2px 换 4px 多一倍左右）。不量一列的高：抗锯齿各家光栅化不一样，CI 的 dpr-1 上中点那 2px 宽的一列里一个都没数到。
+ */
 async function thickness(page: Page, color: typeof RED) {
-  const column = await scan(page, 0, { x0: 299, y0: 160, x1: 301, y1: 210 }, color)
-  return column.hits === 0 ? 0 : column.y1 - column.y0
+  return (await scan(page, 0, whole, color)).hits
 }
 
 test('chart-drawing-parity-settings-copy-undo-hide', async ({ page }) => {
@@ -98,7 +100,7 @@ test('chart-drawing-parity-settings-copy-undo-hide', async ({ page }) => {
   await steady(page)
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
   expect((await scan(page, 0, around, RED)).hits).toBeGreaterThan(0)
-  expect(await thickness(page, RED)).toBeGreaterThan(thin)
+  expect(await thickness(page, RED)).toBeGreaterThan(thin * 1.5)
 
   // Ctrl+C、Ctrl+V：粘贴出来一条（落在同样的时间和价格上），对象树多一行。
   await plotClick(page, 300, 185) // 选中它
