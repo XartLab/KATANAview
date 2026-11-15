@@ -11,7 +11,7 @@ import {
 import { why } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort } from './test-port.ts'
-import type { PaperFeed, PaperRules, RawPrint } from './types.ts'
+import type { PaperFeed, PaperRules, RawPrint, Venue } from './types.ts'
 
 // 订单追踪要的记录（#1992）：人下的单记意图、到达价与父单；被拦的单也记意图和原话。账户与行情的搭法同 paper-gateway.test.ts（模拟盘，#1108）。
 // 下面是那份测试的头注释，只借搭法：模拟盘在网关里的行为：账户建在 paper 来源下，下单经同一条网关、锁与风控，撮合复用回放场所，成交写台账。
@@ -26,7 +26,7 @@ const SPECS: Record<string, InstrumentInput> = {
   [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
 
-async function setup() {
+async function setup(decorateVenue?: (venue: Venue) => Venue) {
   let counter = 0
   let now = T0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
@@ -73,6 +73,7 @@ async function setup() {
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
     replay: createFakeReplayPort().port,
     paper: { feed, rules },
+    ...(decorateVenue ? { decorateVenue } : {}),
     specFor: (ref) => SPECS[ref] ?? null,
     newId: () => `g${++counter}`,
     wallNow: () => now,
@@ -155,5 +156,24 @@ describe('人工单的意图与追踪记录（#1992）', () => {
     }[]
     expect(intent).toMatchObject({ verdict: 'rejected', rulesHit: ['locked'] })
     expect(intent.reason.message.length).toBeGreaterThan(0)
+  })
+
+  it('意图先记放行、可下单同步失败（没生成委托）：意图改成被拒并补原话，订单表读得到', async () => {
+    // 场所此刻没有时刻（回放结束那一类）：submitAll 一开头就拒，没生成委托
+    const env = await setup((venue) => ({ ...venue, now: () => null }))
+    const id = env.open('crypto', '100000')
+    const before = env.orders().length
+    const result = env.gateway.place(buy(id, COIN, '1', '50'), 'ui')
+    expect(result.ok).toBe(false)
+    expect(env.orders()).toHaveLength(before)
+    const intents = env.ledger.query({ kind: 'intents' }) as {
+      verdict: string
+      rulesHit: string[]
+      reason?: { message: string }
+    }[]
+    const last = intents[intents.length - 1]
+    expect(last.verdict).toBe('rejected')
+    expect(last.rulesHit).toHaveLength(1)
+    expect(last.reason?.message.length).toBeGreaterThan(0)
   })
 })

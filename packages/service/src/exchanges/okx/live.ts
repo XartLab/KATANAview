@@ -19,6 +19,7 @@ import { createOkxPrivateRest } from './account/rest.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
 import { createOkxTradeRest } from './trade/rest.ts'
 import { createMarkPrices } from './trade/mark-price.ts'
+import { createTickerQuotes } from './trade/ticker-quotes.ts'
 import { createOkxVenue } from './trade/venue.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'
 import type { Trading } from '../../trading/ops.ts'
@@ -72,6 +73,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   const rest = createOkxRest({ network: options.network, ...options.rest })
   const stream = createOkxStream({ network: options.network, ...options.stream })
   const marks = createMarkPrices(stream)
+  const tickerQuotes = createTickerQuotes(stream)
   // 台账回报换算数量要的品种目录（面值、是否反向）：读成功的缓存着，失败不留（下次再读）
   let metas: Promise<MetaByRef> | null = null
   const loadMetas = (): Promise<MetaByRef> => {
@@ -123,6 +125,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
             return loadedMetas
           },
           mark: marks,
+          quotes: tickerQuotes,
           log: (message) => console.error(`[okx-venue] ${message}`),
         })
       }
@@ -154,6 +157,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     connections: account ? createOkxConnectionAdmin(account) : undefined,
     close: () => {
       marks.close()
+      tickerQuotes.close()
       adapter.close()
     },
   }

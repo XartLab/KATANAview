@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { orderNode, traceOrder, type TraceSource } from './order-trace.ts'
+import { arrivalBook, orderNode, traceOrder, type TraceSource } from './order-trace.ts'
 import type { Intent, InstrumentSpec, Order, Trade } from './types.ts'
 
 const spec = { ref: 'X', kind: 'linear', contractSize: '1' } as InstrumentSpec
@@ -161,5 +161,16 @@ describe('orderNode', () => {
     }
     expect(orderNode(entry, source).filledQty).toBe('3')
     expect(orderNode(entry, source).avgPrice).toBe('100')
+  })
+
+  it('到达价的基准：有买一卖一是中间价，其次最新成交价，再次标记价；旧的只有 last 也照读', () => {
+    expect(arrivalBook({ time: 1, bid: '99', ask: '101', last: '100.5', source: 'mid' })?.basis).toBe('mid')
+    expect(arrivalBook({ time: 1, bid: null, ask: null, last: '100.5', source: 'last' })?.basis).toBe('last')
+    expect(arrivalBook({ time: 1, bid: null, ask: null, last: null, mark: '100.2', source: 'mark' })).toEqual({
+      bid: '100.2',
+      ask: '100.2',
+      basis: 'mark',
+    })
+    expect(arrivalBook({ time: 1, bid: null, ask: null, last: null, source: 'mark' })).toBeNull()
   })
 })

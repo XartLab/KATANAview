@@ -185,9 +185,12 @@ export type IntentInput = {
   plan?: IntentPlan | null
 }
 
-/** 意图事后只能补结局和证据：批准、过期、核实后的 verdict，批准人，补记的到达价和计划。谁决定、请求原样、时刻不能改。 */
+/** 意图事后只能补结局和证据：批准、过期、核实后的 verdict（下单同步失败时由放行改成被拒，连原话 reason 一起补），批准人，补记的到达价和计划。谁决定、请求原样、时刻不能改。 */
 export type IntentPatch = Partial<
-  Pick<Intent, 'verdict' | 'rulesHit' | 'approvedBy' | 'approvedAt' | 'arrival' | 'plan' | 'strategyVersionId'>
+  Pick<
+    Intent,
+    'verdict' | 'rulesHit' | 'reason' | 'approvedBy' | 'approvedAt' | 'arrival' | 'plan' | 'strategyVersionId'
+  >
 >
 
 export type StrategyVersionInput = {
@@ -1564,20 +1567,27 @@ function arrivalFrom(value: unknown, now: number): Arrival | null | Message {
   const bid = optDecimal(value.bid)
   const ask = optDecimal(value.ask)
   const last = optDecimal(value.last)
+  const mark = optDecimal(value.mark)
   const source = text(value.source, 32)
+  const dataTime = value.dataTime === undefined || value.dataTime === null ? null : value.dataTime
   if (!isTime(value.time) || value.time > now + FUTURE_SKEW)
     return /*i18n*/ { id: 'ledger.intent.arrivalBadTime', message: 'arrival.time 要是 UTC 毫秒，不在未来' }
-  if (bid === undefined || ask === undefined || last === undefined || !source)
+  if (dataTime !== null && (!isTime(dataTime) || dataTime > value.time))
+    return /*i18n*/ {
+      id: 'ledger.intent.arrivalBadDataTime',
+      message: 'arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time',
+    }
+  if (bid === undefined || ask === undefined || last === undefined || mark === undefined || !source)
     return /*i18n*/ {
       id: 'ledger.intent.arrivalBadPrices',
-      message: 'arrival 的 bid、ask、last 是十进制字符串或 null，source 非空',
+      message: 'arrival 的 bid、ask、last、mark 是十进制字符串或 null，source 非空',
     }
   if ((bid === null) !== (ask === null))
     return /*i18n*/ { id: 'ledger.intent.arrivalQuotePair', message: 'arrival 的买一卖一要么都有，要么都没有' }
-  for (const price of [bid, ask, last])
+  for (const price of [bid, ask, last, mark])
     if (price !== null && !parseDec(price)!.gt(0))
       return /*i18n*/ { id: 'ledger.intent.arrivalBadPrice', message: 'arrival 的价格要大于 0' }
-  return { time: value.time, bid, ask, last, source }
+  return { time: value.time, bid, ask, last, source, mark, dataTime }
 }
 
 function planFrom(value: unknown): IntentPlan | null | Message {
@@ -2102,7 +2112,7 @@ function updateProvenance(
     if (denied) return fail(denied)
     const patch = entry.patch
     const allowed: Record<ProvKind, readonly string[]> = {
-      intents: ['verdict', 'rulesHit', 'approvedBy', 'approvedAt', 'arrival', 'plan', 'strategyVersionId'],
+      intents: ['verdict', 'rulesHit', 'reason', 'approvedBy', 'approvedAt', 'arrival', 'plan', 'strategyVersionId'],
       strategyVersions: ['engine'],
       accountSnapshots: ['equity', 'wallet', 'unrealized', 'currency', 'source', 'reason'],
       reconcileRuns: ['status', 'counts', 'diffs'],

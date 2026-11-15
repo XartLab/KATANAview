@@ -62,6 +62,7 @@ import {
 import { checkAshareOrder } from './ashare-rules.ts'
 import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
+import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
@@ -1597,10 +1598,9 @@ export function createGateway(deps: GatewayDeps) {
 
   type HumanTrace = { by: 'human' | 'assistant_approved'; agent: string | null; intentId: string | null }
 
-  /** 决定那一刻的到达价：场所只给最新价（现在还拿不到盘口），所以只记最新价；没有最新价就不记，滑点显示「不可计算」。 */
+  /** 决定那一刻的到达价：场所给的行情快照按 pickArrival 的顺序取（中间价 → 最新成交 → 标记价），陈旧或没有就不记（滑点算不出）。 */
   function arrivalFor(target: Venue | undefined, account: Account, instrument: string, time: number) {
-    const last = target?.lastPrice(account, instrument) ?? null
-    return last === null ? null : { time, bid: null, ask: null, last, source: 'last' }
+    return pickArrival(target?.quote?.(account, instrument), time)
   }
 
   /** 记一条人或被接受的 Agent 的意图；记不进去返回 null，不影响下单。 */
@@ -1700,7 +1700,7 @@ export function createGateway(deps: GatewayDeps) {
       null,
     )
     trace.intentId = intentId
-    return submitAll(
+    const result = submitAll(
       prepared,
       [
         {
@@ -1715,6 +1715,18 @@ export function createGateway(deps: GatewayDeps) {
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
     )
+    // 意图先记了「放行」，可场所同步拒了、没有生成委托：改成被拒并补原话，否则这条意图既没有单、订单表也看不到它
+    if (!result.ok && intentId !== null)
+      write({
+        type: 'intent.update',
+        updates: [
+          {
+            id: intentId,
+            patch: { verdict: 'rejected', rulesHit: [result.rule ?? result.code], reason: result.message },
+          },
+        ],
+      })
+    return result
   }
 
   // ---- 引擎的下单意图（#1490，ADR 0042 第 1 条） ----

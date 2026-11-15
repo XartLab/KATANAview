@@ -3,8 +3,12 @@ import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import {
+  arrivalBook,
+  dec,
   formatPrice,
   formatQty,
+  type Arrival,
+  type ArrivalBasis,
   orderNode,
   traceOrder,
   traceRejected,
@@ -70,6 +74,23 @@ export function OrderTraceDialog({ ctx, open, onClose, params }: PanelDialogProp
   )
 }
 
+const BASIS_NAMES: Record<ArrivalBasis, MessageDescriptor> = {
+  mid: msg`中间价`,
+  last: msg`最新成交`,
+  mark: msg`标记价`,
+}
+
+/** 到达价写成「到达价（中间价 100.5，3 秒前）」：是哪一种价、价多少、取价时它有多旧；旧记录没有数据时间戳就不写多旧。 */
+function arrivalText(arrival: Arrival): string {
+  const book = arrivalBook(arrival)
+  if (!book) return i18n._(msg`没记到达价，滑点算不出`)
+  const value = book.basis === 'mid' ? dec(book.bid).plus(book.ask).div(2).toFixed() : book.bid
+  const name = i18n._(BASIS_NAMES[book.basis])
+  if (arrival.dataTime == null) return i18n._(msg`到达价（${name} ${value}）`)
+  const seconds = Math.max(0, Math.round((arrival.time - arrival.dataTime) / 1000))
+  return i18n._(msg`到达价（${name} ${value}，${seconds} 秒前）`)
+}
+
 const BY_NAMES = (by: IntentBy | 'unknown', agent: string | null, strategy: string | null): string => {
   switch (by) {
     case 'human':
@@ -118,13 +139,7 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
     switch (step.stage) {
       case 'intent': {
         const who = BY_NAMES(step.by, step.agent, step.strategyId)
-        const where = step.arrival
-          ? step.arrival.bid !== null && step.arrival.ask !== null
-            ? t`到达价 买一 ${step.arrival.bid} / 卖一 ${step.arrival.ask}`
-            : step.arrival.last !== null
-              ? t`到达价（最新价）${step.arrival.last}`
-              : ''
-          : t`没记到达价，滑点算不出`
+        const where = step.arrival ? arrivalText(step.arrival) : t`没记到达价，滑点算不出`
         return { stage: t`意图`, text: [who, where].filter(Boolean).join(' · '), unknown: step.by === 'unknown' }
       }
       case 'gate': {
@@ -146,11 +161,12 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
       }
       case 'fill': {
         const bps = slippageBps(step.fill.slippage)
+        const basis = step.fill.slippage.basis ? i18n._(BASIS_NAMES[step.fill.slippage.basis]) : null
         const fee = feeSummary(step.fill.fees)
         const parts = [
           `${formatQty(step.fill.qty, p.qty)} @ ${formatPrice(step.fill.price, p.price)}`,
           fee ? t`费用 ${fee}` : '',
-          bps ? t`滑点 ${bps} bps` : '',
+          bps ? t`滑点 ${bps} bps（相对${basis ?? ''}）` : '',
         ]
         return { stage: t`成交`, text: parts.filter(Boolean).join(' · ') }
       }
@@ -282,9 +298,13 @@ function fillColumns(places: { price: number | null; qty: number | null }): List
     {
       id: 'slip',
       label: i18n._(msg`滑点 bps`),
-      width: 100,
+      width: 150,
       align: 'end',
-      text: (f) => slippageBps(f.slippage) ?? '—',
+      text: (f) => {
+        const bps = slippageBps(f.slippage)
+        const basis = f.slippage.basis ? i18n._(BASIS_NAMES[f.slippage.basis]) : ''
+        return bps === null ? '—' : i18n._(msg`${bps}（相对${basis}）`)
+      },
       tone: (f) => slippageTone(f.slippage),
     },
   ]

@@ -639,7 +639,7 @@ describe('订单追踪要的记录（#1992）：假 OKX 下', () => {
     expect(order.events?.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'canceled'])
     const intent = t.records.intents.get(order.intentId!)!
     expect(intent).toMatchObject({ by: 'human', verdict: 'allowed' })
-    // 到达价取场所的最新价；这条测试里没有行情，所以没记（滑点不可计算），到达价由浏览器测试在有行情时断言
+    // 到达价取场所的行情快照；这条测试里还没推过 tickers，也没有新的标记价，所以没记（滑点不可计算）
     expect(intent.arrival).toBeNull()
 
     await t.send('lock.set', { locked: true })
@@ -658,5 +658,32 @@ describe('订单追踪要的记录（#1992）：假 OKX 下', () => {
       () => [...t.records.intents.values()].filter((item) => item.verdict === 'rejected').length === 2,
       '第二条被拒的意图',
     )
+  })
+
+  it('到达价照实记来源：tickers 有买一卖一取中间价，只有最新成交取最新成交价；断线后作废（不拿标记价冒充）', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' }) // 第一张单触发订 tickers 与标记价
+    await until(
+      () => t.okx.subscriptions.some((item) => item.channel === 'tickers' && item.op === 'subscribe'),
+      '订了 tickers',
+    )
+    /** 下一张限价单的到达价；推送是异步进场所缓存的，所以下单重试到来源变成想要的（最多几十次）。 */
+    const arrivalUntil = async (source: string, price: number) => {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const placed = await t.place({ price: String(price + attempt) })
+        expect(placed.ok).toBe(true)
+        await until(() => t.orders().some((order) => order.id === placed.id && order.intentId), '委托带意图')
+        const arrival = t.records.intents.get(t.orders().find((order) => order.id === placed.id)!.intentId!)!.arrival
+        if (arrival?.source === source) return arrival
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+      throw new Error(`到达价来源一直不是 ${source}`)
+    }
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50010', bidPx: '50000', askPx: '50020' }] })
+    const mid = await arrivalUntil('mid', 40000)
+    expect(mid).toMatchObject({ source: 'mid', bid: '50000', ask: '50020', last: null, mark: null })
+    expect(mid.dataTime).toBeGreaterThan(0)
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50011', bidPx: '', askPx: '' }] })
+    expect(await arrivalUntil('last', 41000)).toMatchObject({ source: 'last', last: '50011', bid: null, mark: null })
   })
 })

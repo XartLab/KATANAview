@@ -326,8 +326,15 @@ export type Arrival = {
   bid: string | null
   ask: string | null
   last: string | null
-  /** 行情从哪来（'mark'、'book' 这类，由写入方定）。 */
+  /**
+   * 实际用的是哪一种价（#1992，取价顺序：有盘口取买卖中间价 'mid'；否则场所最新成交价 'last'；再否则标记价 'mark'）。
+   * 'mid' 时 bid、ask 有值；'last' 时 last 有值；'mark' 时 mark 有值。不用别的价冒充。
+   */
   source: string
+  /** 标记价（source 是 'mark' 时有）。旧记录没有这一项。 */
+  mark?: string | null
+  /** 这个价自己的数据时间戳（收到的时刻，UTC 毫秒）；time 与它之差就是取价时它有多旧。旧记录没有。 */
+  dataTime?: number | null
 }
 
 /** 下单计划：理由、入场、止损、目标、初始风险。初始风险缺，R 倍数显示「不可计算」。 */

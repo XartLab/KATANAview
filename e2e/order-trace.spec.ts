@@ -14,10 +14,19 @@ import { APP_ORIGIN } from './local-service-support'
 let fake: FakeOkx | null = null
 let service: ChildProcess | null = null
 let dir = ''
+let ticker: ReturnType<typeof setInterval> | null = null
 
 async function startOkxService(): Promise<Handoff> {
   fake ??= await startFakeOkx()
   fake.account.setConfig({ perm: 'read_only,trade' })
+  // 真 OKX 的 tickers 通道持续推最新成交价与买一卖一；假 OKX 不主动推，这里按它的最新价每 300 毫秒推一帧（买一卖一各偏 0.5）
+  const source = fake
+  ticker ??= setInterval(() => {
+    const last = Number(source.account.lastPrice)
+    source.push('tickers', 'BTC-USDT-SWAP', {
+      data: [{ instId: 'BTC-USDT-SWAP', last: String(last), bidPx: String(last - 0.5), askPx: String(last + 0.5) }],
+    })
+  }, 300)
   if (!dir) {
     dir = join(tmpdir(), `katana-e2e-order-trace-${randomUUID()}`)
     await mkdir(dir, { mode: 0o700 })
@@ -64,6 +73,8 @@ async function stopOkxService() {
 }
 
 test.afterEach(async () => {
+  if (ticker) clearInterval(ticker)
+  ticker = null
   await stopOkxService()
   await fake?.close()
   fake = null
@@ -74,7 +85,7 @@ test.afterEach(async () => {
 // 订单全链路追踪（#1992，模块 M2）：整个应用连一个真的服务进程（KATANA_OKX=fake）和测试进程里的假 OKX。
 // 全程只走界面：绑定 OKX 模拟盘 → 市价开多带止损 → 订单表点「追踪」→ 对话框里的时间线依次是意图、网关、场所（发出、确认）、成交、台账、图上，
 // 父单与子单表里入场单进度 100%、止损子单还没成交；假 OKX 拒下一张单 → 订单表一行「已拒绝」，追踪里网关放行、场所回报写拒绝与交易所的原话。网关自己拦下的单（交易锁、风控）没有委托，它的意图与原话由网关与服务的单测断言（order-trace-records.test.ts、okx-trading.test.ts）。
-// 成交相对到达价的滑点：模拟盘只给最新价，所以按最新价算，对话框里写明。TWAP 之类算法单现在没有创建入口，父子树的算法单形状由单测覆盖（order-trace.test.ts）。
+// 成交相对到达价的滑点：到达价取买卖中间价（测试里按假 OKX 的最新价每 300 毫秒推 tickers），对话框里写明是哪一种价、多少秒前，成交行写「相对中间价」。TWAP 之类算法单现在没有创建入口，父子树的算法单形状由单测覆盖（order-trace.test.ts）。
 // 假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测（没有测）。
 
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
@@ -159,11 +170,12 @@ test('订单追踪：意图、网关、场所、成交、台账、图上按顺�
   const lines = await stages(trace).allInnerTexts()
   const text = lines.map((line) => line.replace(/\s+/g, ' '))
   expect(text[0]).toContain('人在界面上下的单')
-  expect(text[0]).toContain('到达价（最新价）')
+  expect(text[0]).toMatch(/到达价（中间价 6\d,?\d{3}(\.\d+)?，\d+ 秒前）/)
   expect(text[1]).toContain('放行')
   expect(text[2]).toContain('发给场所')
   expect(text[3]).toContain('交易所确认收到')
   expect(text[4]).toMatch(/0\.02 @ 6\d,\d{3}/)
+  expect(text[4]).toContain('相对中间价')
   expect(text[5]).toContain('全部成交')
   expect(text[6]).toContain('入账 1 笔')
   expect(text[7]).toContain('图上有 1 个成交标记')
@@ -208,7 +220,12 @@ test('订单追踪：意图、网关、场所、成交、台账、图上按顺�
   await pnl.click()
   const pnlDialog = page.getByRole('dialog', { name: '盈亏由哪些成交构成' })
   await expect(pnlDialog.getByTestId('pnl-fills-head')).toBeVisible()
-  const fillRows = pnlDialog.getByRole('table', { name: '构成盈亏的成交' }).getByRole('row').filter({ hasText: '买' })
+  // 入场单还没平：成交在「持仓中的分笔」一组，没有已平的一组；小计写明浮盈在仓位簿
+  await expect(pnlDialog.getByTestId('pnl-group-closed')).toHaveCount(0)
+  const openGroup = pnlDialog.getByTestId('pnl-group-open')
+  await expect(openGroup).toContainText('小计：1 笔成交')
+  await expect(openGroup).toContainText('浮盈见仓位簿')
+  const fillRows = openGroup.getByRole('row').filter({ hasText: '买' })
   await expect(fillRows).toHaveCount(1)
   await fillRows.getByRole('button', { name: '追踪这笔单' }).click()
   await expect(trace.getByTestId('order-trace-head')).toContainText('BTCUSDT.P')

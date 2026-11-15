@@ -17,7 +17,7 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 // 图上交易用「线 + 标签条」、标签写数量与盈亏的表达（只参照样子，不抄代码）；矩形的透明度、标签条放在出场点外侧的位置是自定。
 
 /** 成交箭头在命中测试里的 id 前缀：单击 / 双击事件的 hovered 以它开头，后面是 FillMarker.id。 */
-const FILL_MARKER_HIT = 'fill:'
+export const FILL_MARKER_HIT = 'fill:'
 
 const ARROW = { half: 7, height: 11, gap: 4, line: 14, font: 12, weight: 600 }
 

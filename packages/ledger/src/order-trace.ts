@@ -25,15 +25,16 @@ import type {
 
 /**
  * 到达价的基准（#1992 的口径，建立在 slippage.ts 的口径上）：有买一卖一用它们的中间价（IBKR 的到达价中间价口径，见 slippage.ts）；
- * 只记到最新价的（现在交易所场所只给最新价，网关还拿不到盘口）用最新价当基准，界面标明「按最新价」。两样都没有就算不出，不拿成交价顶替。
+ * 没有盘口的用场所的最新成交价（basis 'last'），再没有用标记价（basis 'mark'；标记价不是成交价，界面要标明）。三样都没有就算不出，不拿成交价顶替。
  */
-export type ArrivalBasis = 'mid' | 'last'
+export type ArrivalBasis = 'mid' | 'last' | 'mark'
 export type ArrivalBook = { bid: string; ask: string; basis: ArrivalBasis }
 
 export function arrivalBook(arrival: Arrival | null | undefined): ArrivalBook | null {
   if (!arrival) return null
   if (arrival.bid !== null && arrival.ask !== null) return { bid: arrival.bid, ask: arrival.ask, basis: 'mid' }
   if (arrival.last !== null) return { bid: arrival.last, ask: arrival.last, basis: 'last' }
+  if (arrival.mark != null) return { bid: arrival.mark, ask: arrival.mark, basis: 'mark' }
   return null
 }
 

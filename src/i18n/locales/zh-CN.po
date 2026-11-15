@@ -1927,6 +1927,11 @@ msgstr "arrival 要是对象或 null"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadDataTime"
+msgstr "arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadTime"
 msgstr "arrival.time 要是 UTC 毫秒，不在未来"
 
