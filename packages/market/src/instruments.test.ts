@@ -128,6 +128,11 @@ describe('contractSize：每张合约折多少标的', () => {
     expect(contractSize({ unitOfMeasureQty: 0.01 })).toBe(0.01)
   })
 
+  it('十进制安全：0.1 × 3 是 0.3，不是 0.30000000000000004', () => {
+    expect(contractSize({ contractMultiplier: 3, unitOfMeasureQty: 0.1 })).toBe(0.3)
+    expect(contractSize({ contractMultiplier: 7, unitOfMeasureQty: 0.01 })).toBe(0.07)
+  })
+
   it('两个都没填缺省是 1（现货、股票、币安 U 本位：数量本来就是基础币）；hasContractSize 区分「没给」和「就是 1」', () => {
     expect(contractSize(perp)).toBe(1)
     expect(hasContractSize(perp)).toBe(false)

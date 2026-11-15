@@ -55,8 +55,8 @@ describe('toInstrument', () => {
     expect(contractSize(instrument)).toBe(0.01)
   })
 
-  // ctVal 取 OKX 公开 instruments 的值：BTC-USDT-SWAP 0.01 BTC、ETH-USDT-SWAP 0.1 ETH（okx.com/docs-v5 公共数据 · 获取产品信息，ctVal 字段；
-  // 2026-11-15 读文档页，页面里的示例值待核对，ETH 的 0.1 还有仓库 dev/fake-okx-data.ts 的假上游为证）
+  // 取值：主会话 2026-11-15 读自 OKX 公开接口 /api/v5/public/instruments?instType=SWAP：BTC-USDT-SWAP ctVal "0.01"、ctValCcy BTC、ctMult "1"、ctType linear；
+  // ETH-USDT-SWAP ctVal "0.1"、ctValCcy ETH、ctMult "1"。
   it('ETH 永续：每张 0.1 ETH；乘数仍是整数 1，小数面值不进 contract_multiplier', () => {
     const swap = {
       instType: 'SWAP',
@@ -65,11 +65,29 @@ describe('toInstrument', () => {
       settleCcy: 'USDT',
       ctVal: '0.1',
       ctValCcy: 'ETH',
+      ctMult: '1',
     }
     const { instrument } = toInstrument(raw(swap))!
     expect(instrument).toMatchObject({ contractMultiplier: 1, unitOfMeasureQty: 0.1, unitOfMeasure: 'ETH' })
     expect(Number.isInteger(instrument.contractMultiplier)).toBe(true)
     expect(contractSize(instrument)).toBe(0.1)
+  })
+
+  it('contract_multiplier 取接口的 ctMult（整数）；不是正整数的不接', () => {
+    const swap = {
+      instType: 'SWAP',
+      instId: 'BTC-USDT-SWAP',
+      uly: 'BTC-USDT',
+      settleCcy: 'USDT',
+      ctVal: '0.01',
+      ctValCcy: 'BTC',
+    } as const
+    const ok = toInstrument(raw({ ...swap, ctMult: '10' }))!.instrument
+    expect(ok.contractMultiplier).toBe(10)
+    expect(contractSize(ok)).toBe(0.1)
+    expect(toInstrument(raw({ ...swap, ctMult: '0.5' }))).toBeNull()
+    expect(toInstrument(raw({ ...swap, ctMult: '0' }))).toBeNull()
+    expect(toInstrument(raw({ ...swap }))!.instrument.contractMultiplier).toBe(1)
   })
 
   it('反向合约一张折多少币随价格变：不填合约大小', () => {

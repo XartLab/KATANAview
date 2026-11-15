@@ -84,6 +84,14 @@ describe('definitionOfInstrument：目录的品种换成标准定义', () => {
     expect(RECORD_SCHEMAS.definition.safeEncode(def).success).toBe(false)
   })
 
+  it('小于 5e-10 的正数不静默变 0n：报错并带品种名', () => {
+    expect(() => definitionOfInstrument({ ...perp, unitOfMeasureQty: 1e-10 })).toThrow(
+      `${perp.ref} 的 unitOfMeasureQty`,
+    )
+    expect(() => definitionOfInstrument({ ...perp, tickSize: 4e-10 })).toThrow('tickSize')
+    expect(definitionOfInstrument({ ...perp, unitOfMeasureQty: 5e-10 }).unit_of_measure_qty).toBe(1n)
+  })
+
   it('不是「代码.场所」的 id 抛错（旧的代码@数据源写法不再认）', () => {
     expect(() => definitionOfInstrument({ ...MAOTAI, ref: '600519@sse' })).toThrow('代码.场所')
   })

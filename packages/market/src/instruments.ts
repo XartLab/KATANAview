@@ -154,7 +154,8 @@ export function searchInstruments(
  * 「不知道」和「就是 1」在这里分不开，要区分的读者（下单面板的「张」、品种信息窗）先问 `hasContractSize`。
  */
 export function contractSize(instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): number {
-  return (instrument.unitOfMeasureQty ?? 1) * (instrument.contractMultiplier ?? 1)
+  // 浮点乘会带出 0.1 × 3 = 0.30000000000000004：结果落回线协议的 1e-9 刻度（unit_of_measure_qty 本来就是 1e-9 定点），与线上读回的一致。
+  return Math.round((instrument.unitOfMeasureQty ?? 1) * (instrument.contractMultiplier ?? 1) * 1e9) / 1e9
 }
 
 /** 数据源给了合约大小（unitOfMeasureQty 或 contractMultiplier 至少一个）；没给就是不知道，不猜。 */

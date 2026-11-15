@@ -18,6 +18,8 @@ export type OkxInstrument = {
   /** 永续一张合约的面值，单位见 ctValCcy。 */
   ctVal: string
   ctValCcy: string
+  /** 合约乘数（OKX 公开 instruments 的 ctMult，永续现在都是 "1"）；现货没有。 */
+  ctMult?: string
   tickSz: string
   lotSz: string
   minSz: string
