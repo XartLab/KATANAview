@@ -265,6 +265,16 @@ describe('建、改、读回', () => {
     expect(decodeAlerts(JSON.parse(JSON.stringify(outcome.book)))).toEqual(outcome.book)
   })
 
+  it('触发记录不带脚本模块，只留名字与输出名；读回来一样', () => {
+    const outcome = create({ subject: plot(0), price: 1, repeat: 'every' })
+    const next = recordAlerts(outcome.book, [{ id: 'a1', at: T0, last: 2 }], [], () => 't1')
+    expect(next.log[0]!.subject).toMatchObject({
+      kind: 'plot',
+      script: { name: 'MA', wasm: '', outputs: SCRIPT.outputs },
+    })
+    expect(decodeAlerts(JSON.parse(JSON.stringify(next))).log).toEqual(next.log)
+  })
+
   it('挡下配不上的：没有周期就没有「收盘一次」，n 根越界，通道类配单线，脚本没有这个输出', () => {
     const plain = applyAlertAction(
       { alerts: [], log: [] },

@@ -62,10 +62,19 @@ function rig(history: Bar[]) {
     } as unknown as ServedSource['feed'],
   }
   runner = createScriptRunner(500)
+  const real = runner
+  /** 跑过哪些模块（按先后）。 */
+  const runs: string[] = []
   judge = createBarAlerts({
     alerts: () => book.alerts,
     sourceFor: () => ({ id: 'sim', source }),
-    runner,
+    runner: {
+      run: (wasm, ...rest) => {
+        runs.push(wasm)
+        return real.run(wasm, ...rest)
+      },
+      close: () => real.close(),
+    },
     now: () => now,
     fire: (fired) => {
       hits.push(...fired)
@@ -96,7 +105,7 @@ function rig(history: Bar[]) {
     for (let k = 0; k < 100 && !pushes.has(key); k++) await new Promise((r) => setTimeout(r, 5))
     await new Promise((r) => setTimeout(r, 20))
   }
-  return { create, push, ready, hits, failures, book: () => book }
+  return { create, push, ready, hits, failures, runs, book: () => book }
 }
 
 describe('按周期判定的告警（服务）', () => {
@@ -145,6 +154,43 @@ describe('按周期判定的告警（服务）', () => {
     expect(r.hits).toEqual([])
     await r.push('B.SIM|M1', bar(1, 101)) // 收盘 > 100：脚本标了一个标记
     expect(r.hits.map((hit) => hit.symbol)).toEqual(['B.SIM'])
+  })
+
+  it('同一路上「只一次」与「每次」两条都成立：两条都触发', async () => {
+    const r = rig([bar(0, 90)])
+    r.create({ condition: 'greater', price: 100, repeat: 'once' })
+    r.create({ condition: 'greater', price: 100, repeat: 'every' })
+    await r.ready('A.SIM|M1')
+    await r.push('A.SIM|M1', bar(1, 101))
+    expect(r.hits.map((hit) => hit.id)).toEqual(['a1', 'a2'])
+  })
+
+  it('坏脚本不连累别的品种上的脚本告警；跑不出来的不再跑', async () => {
+    const r = rig([bar(0, 90)])
+    r.create({ subject: { kind: 'plot', script: script(LOOP), output: 0 }, condition: 'greater', price: 0 })
+    r.create({
+      symbol: 'B.SIM',
+      subject: { kind: 'plot', script: script(CLOSE), output: 0 },
+      condition: 'greater',
+      price: 100,
+      repeat: 'every',
+    })
+    await r.ready('B.SIM|M1')
+    // 两路差不多同时到：A 的死循环先占着线程，B 排在后面。
+    r.push('A.SIM|M1', bar(1, 101)).catch(() => {})
+    await r.push('B.SIM|M1', bar(1, 101))
+    for (let k = 0; k < 150 && (r.hits.length === 0 || r.failures.length === 0); k++)
+      await new Promise((done) => setTimeout(done, 20))
+    expect(r.failures).toEqual([expect.stringContaining('timeout')])
+    expect(r.hits.map((hit) => hit.id)).toEqual(['a2'])
+    // A 再来一根：坏脚本记下了，不再跑（不再卡 2 秒、不再报）。
+    const loops = r.runs.filter((wasm) => wasm === LOOP).length
+    await r.push('A.SIM|M1', bar(2, 102))
+    await r.push('B.SIM|M1', bar(1, 99))
+    await r.push('B.SIM|M1', bar(2, 105))
+    expect(r.hits.map((hit) => hit.id)).toEqual(['a2', 'a2'])
+    expect(r.runs.filter((wasm) => wasm === LOOP).length).toBe(loops)
+    expect(r.failures).toHaveLength(1)
   })
 
   it('脚本死循环：按超时结束线程、报一次，不卡住别的告警', async () => {
