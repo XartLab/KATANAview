@@ -6,6 +6,7 @@ import { useContext, useState } from 'react'
 import type { Component, Instance, MonitorEvent, MonitorView as View } from '../../connections/monitor'
 import { textOf } from '../../i18n/text'
 import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Led } from '../../ui/Led'
 import { PanelHostContext } from '../kit/host'
 import { ListTable, type ListColumn } from '../kit/ListTable'
@@ -49,6 +50,8 @@ function useTitles() {
 }
 
 export function MonitorView() {
+  // 显示时区变了要重画（决策记录 0023）。
+  useDisplayZone()
   const { t } = useLingui()
   const monitor = useMonitor()
   const { view } = monitor

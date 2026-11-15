@@ -891,7 +891,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 22 | Per-chart background in multi-layout | 多图各自背景色 | 有 | 每个图表面板设置 › 样式各有「背景」 | — | https://www.tradingview.com/chart/EURUSD/GruVJYB1-Watch-multiple-charts-at-once-and-build-the-perfect-workspace/ |
 | 23 | Mobile touch / multi-touch | 移动端触控（库：支持触摸和多点触控；手机上长按进跟踪模式才显示 OHLC 和指标值） | 部分 | 指针事件支持单指拖动（view/interaction.ts）、窄屏单格显示；没有双指缩放、长按跟踪 | [#914] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 24 | Drag-to-export | 拖出导出（库：需开启 `chart_drag_export`） | 没有 | — | [#913] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 25 | Lightweight Charts feature set | 开源轻量库能力边界（主题、区间切换、图例、多系列对比、浮动/跟踪 tooltip、价格线、多价格轴、实时更新、无限历史、Series markers、插件（Bands、Price alerts 等）；没有内置指标） | 部分 | 引擎有图例接口、多系列比较、价格线、左价格轴、实时更新、往左无限补历史、可画层插件、浮动 tooltip（长按的浮动数据窗、线上的悬停卡）；缺通用的 series markers 接口（现在只有成交标记与指标的形状标注），只有深色 | [#157] | https://www.tradingview.com/lightweight-charts/ |
+| 25 | Lightweight Charts feature set | 开源轻量库能力边界（主题、区间切换、图例、多系列对比、浮动/跟踪 tooltip、价格线、多价格轴、实时更新、无限历史、Series markers、插件（Bands、Price alerts 等）；没有内置指标） | 部分 | 引擎有图例接口、多系列比较、价格线、左价格轴、实时更新、往左无限补历史、可画层插件、浮动 tooltip（长按的浮动数据窗、线上的悬停卡）；通用的 series markers 接口 `setSeriesMarkers`（#1820，位置、形状、文字、悬停说明牌、命中），只有深色 | [#157] | https://www.tradingview.com/lightweight-charts/ |
 
 ## 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件）
 

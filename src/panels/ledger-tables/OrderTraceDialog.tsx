@@ -23,6 +23,7 @@ import {
 import { useMemo } from 'react'
 import { translateMessage } from '../../i18n/translate-message'
 import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ListTable, type ListColumn } from '../kit/ListTable'
@@ -47,6 +48,8 @@ export function asTraceParams(params: unknown): TraceParams | null {
 }
 
 export function OrderTraceDialog({ ctx, open, onClose, params }: PanelDialogProps) {
+  // 显示时区变了要重画（决策记录 0023）。
+  useDisplayZone()
   const { t } = useLingui()
   const target = asTraceParams(params)
   return (

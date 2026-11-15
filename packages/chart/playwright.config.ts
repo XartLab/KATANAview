@@ -12,6 +12,7 @@ import { defineConfig } from '@playwright/test'
 // - drawings：绘图层的按住画、双击结束、Shift 约束，按真实鼠标键盘和画布像素断言，也只在 1.75 倍跑；
 // - candles-lod：密集 K 线（每根约 0.5 px）按像素列合并，读画布像素断言每列的上下沿与颜色，在 1 倍和 1.75 倍跑；
 // - bars-pattern：K 线形态涂色，按画布像素断言实体中心的颜色，在 1 倍和 1.75 倍跑。
+// - series-markers：序列标记（setSeriesMarkers）的位置、悬停说明牌与命中，按画布像素断言，在 1 倍和 1.75 倍跑；
 // - vsa-wsd：VSA WSD 柱副图按画布像素断言柱高与各色，也只在 1.75 倍跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
 // 端口默认 5320，几个工作副本同时跑时各设一个 CHART_E2E_PORT；不复用已有的服务器（理由同面板的配置）。
@@ -43,6 +44,7 @@ export default defineConfig({
       ...(dpr === 1 || dpr === 1.75 ? [/bars-pattern\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/bars-volume-filter\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/candles-lod\.spec\.ts/] : []),
+      ...(dpr === 1 || dpr === 1.75 ? [/series-markers\.spec\.ts/] : []),
       ...(dpr === 1.75
         ? [
             /interaction\.spec\.ts/,

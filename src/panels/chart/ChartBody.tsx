@@ -119,6 +119,7 @@ import {
   chartPriceAt,
   chartPricePending,
   chartHitAt,
+  chartMarkAt,
   chartRegionAt,
   chartBarSpanAt,
   exportChartData,
@@ -1031,6 +1032,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [menuLoaded, setMenuLoaded] = useState(false)
   /** 右键那一刻的「问 Agent」摘要（鼠标下那根 K 线）：菜单项点下去时放进对话输入框。 */
   const [menuAsk, setMenuAsk] = useState<string | null>(null)
+  /** 右键压在标记（脚本标记、序列标记）上时：它的说明与价，菜单最前面多一项「对这个条件挂告警」。 */
+  const [menuMark, setMenuMark] = useState<{ tooltip: string | null; value: number } | null>(null)
   const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
@@ -1369,6 +1372,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   )
                   setMenuLoaded(live && chartBarCount(instance.id) > 0)
                   setMenuAsk(live ? askSummary(false) : null)
+                  setMenuMark(live ? chartMarkAt(instance.id, event.clientX, event.clientY) : null)
                   // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
                   const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
                   const drawingId =
@@ -1555,6 +1559,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 ask: () => askAgent(host, ctx.openDialog, menuAsk),
                                 exportData: () => exportChartData(ctx),
                                 drawing: clickedDrawing,
+                                mark: menuMark,
                               })),
                           ]
                 }

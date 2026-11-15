@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { monitorClient, type Destination, type MonitorView } from '../../connections/monitor'
 import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,8 @@ import { TextInput } from '../../ui/TextInput'
 // 保险箱用不了（不是桌面版）就不能保存渠道，界面写明，不退回明文。邮件与微信这一版不做（待用户定）。
 
 export function AlertRouting({ view, refresh }: { view: MonitorView; refresh: () => void }) {
+  // 显示时区变了要重画（决策记录 0023）。
+  useDisplayZone()
   const { t } = useLingui()
   const [note, setNote] = useState<string | null>(null)
   const run = async (call: Promise<{ ok: boolean; error?: string }>, success?: string) => {

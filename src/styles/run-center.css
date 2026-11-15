@@ -577,7 +577,7 @@
   color: var(--ink-100);
 }
 .kc-mon-status.is-dim {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-mon-status.is-amber {
   color: var(--signal-amber);

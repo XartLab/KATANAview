@@ -12,6 +12,8 @@ import type {
   DeepPartial,
   ExternalCrosshair,
   FillMarker,
+  MarkInfo,
+  SeriesMarker,
   TradeLink,
   PriceRange,
   VisibleRangeEvent,
@@ -185,6 +187,13 @@ export type ChartApi = {
    * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
    */
   setFillMarkers(markers: readonly FillMarker[]): void
+  /**
+   * 序列标记（#1820，照 Lightweight Charts 的 createSeriesMarkers）：整份替换；挂在 K 线时间上，可悬停出说明、可被单击与右键命中
+   * （命中的 id 是 `mark:series:${id}`，用 hitInfo 取说明与价）。
+   */
+  setSeriesMarkers(markers: readonly SeriesMarker[]): void
+  /** 命中的标记的说明：id 来自 hitAt 或点击事件的 hovered（序列标记与指标形状标注都认）；不认识是 null。 */
+  hitInfo(id: string): MarkInfo | null
   /** 一笔交易的连线：整份替换，进场到出场一条虚线，赚涨色亏跌色；空数组摘掉全部。 */
   setTradeLinks(links: readonly TradeLink[]): void
 }

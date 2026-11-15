@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { tasksClient, type Run, type Task } from '../../connections/tasks'
 import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Led, type LedState } from '../../ui/Led'
 import { RunLog } from './RunLog'
@@ -22,6 +23,8 @@ const LED: Record<Run['status'], LedState> = {
 }
 
 export function TaskRuns() {
+  // 显示时区变了要重画（决策记录 0023）。
+  useDisplayZone()
   const { t } = useLingui()
   const tasks = useTasks()
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
