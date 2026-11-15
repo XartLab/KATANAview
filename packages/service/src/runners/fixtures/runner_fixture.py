@@ -14,7 +14,7 @@ FIELDS = [
 server = MCPServer("py-fixture")
 
 
-@server.tool(meta={"katana/dataset": {"id": "py.table", "name": "Python table", "fields": FIELDS}})
+@server.tool(meta={"katana/dataset": {"id": "test.table", "name": "Python table", "fields": FIELDS}})
 async def table(ctx: Context, steps: int = 2) -> dict:
     """a table computed in Python, with progress"""
     for step in range(1, steps + 1):

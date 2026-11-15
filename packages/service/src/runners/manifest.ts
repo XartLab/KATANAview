@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 清单类别 contributes.runners（#2059，父规格 #2056 第 4 条）：扩展要跑代码时，在本机服务之外的进程里跑，经 stdio 上的 MCP 交出数据集的表。
-// 一项 = 一个运行器的声明；每项的字段都是作者写的，服务不替作者定数：timeoutMs、concurrency 必填（没有默认值，也没有上限，上限等实测，#2063）。
+// 一项 = 一个运行器的声明；每项的字段都是作者写的，服务不替作者定数：timeoutMs、maxTotalMs、concurrency 必填（没有默认值，也没有上限，上限等实测，#2063）。
 // 网络域名（network）只做声明与登记（装的时候给人看，#2056 第 7 条）；服务目前不在进程层面拦网络，没有 OS 沙箱；进程级隔离见 #2068。
 
 import { isAbsolute, relative, resolve } from 'node:path'
@@ -32,20 +32,21 @@ export const runnerEntrySchema = z
     cwd: z.string().min(1).max(256).optional(),
     /** 一次调用最多多久（毫秒）；运行器每发一次进度通知就重新计（长任务不断报进度就不会超时）。 */
     timeoutMs: z.number().int().positive(),
+    /** 不管有没有进度，一次调用总共最多多久（毫秒）；到点就杀（进度通知只能续 timeoutMs，不能无限续命）。必填，不小于 timeoutMs。 */
+    maxTotalMs: z.number().int().positive(),
     /** 同时最多几个调用（每个调用一个进程）；多的排队。 */
     concurrency: z.number().int().positive(),
     /**
-     * 结果缓存的键：params 是参数里哪几项进键（其余参数不影响结果），entity 是其中哪一项是「实体」（如品种代码），
-     * ttlMs 是取「最新」（没给 asOf）的结果能用多久；给了 asOf 的结果不会变，不过期。键是 (扩展, 实体, asOf, 参数)。不写就不缓存。
+     * 结果缓存：键是 (扩展, 实体, asOf, 参数)。默认**全部参数**都进键（作者漏列只会少命中，不会返回错结果）；ignore 是显式不进键的参数名，
+     * entity 是哪个参数是「实体」（如品种代码）。ttlMs 是取「最新」（没给 asOf）的结果能用多久；给了 asOf 的结果不会变，不过期。不写 cacheKey 就不缓存。
      */
     cacheKey: z
       .object({
         entity: z.string().min(1).max(64).optional(),
-        params: z.array(z.string().min(1).max(64)).max(32),
+        ignore: z.array(z.string().min(1).max(64)).max(32).default([]),
         ttlMs: z.number().int().positive(),
       })
       .strict()
-      .refine((key) => key.entity === undefined || key.params.includes(key.entity), 'entity must be one of params')
       .optional(),
     /** 声明的网络域名：这个运行器要连的地方。 */
     network: z.array(domain).max(64).default([]),
@@ -59,6 +60,14 @@ export const runnerEntrySchema = z
       ),
   })
   .strict()
+  .refine((entry) => entry.maxTotalMs >= entry.timeoutMs, {
+    path: ['maxTotalMs'],
+    message: 'maxTotalMs must not be less than timeoutMs',
+  })
+  .refine((entry) => entry.cacheKey?.entity === undefined || !entry.cacheKey.ignore.includes(entry.cacheKey.entity), {
+    path: ['cacheKey'],
+    message: 'entity must not be in ignore',
+  })
 export type RunnerEntry = z.infer<typeof runnerEntrySchema>
 
 /** 工作目录落到扩展目录里的哪里；跳出扩展目录（绝对路径、..）是错的。 */

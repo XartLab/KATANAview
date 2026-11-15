@@ -9,7 +9,7 @@
 // _meta 的键用 katana/ 前缀：MCP 规范要求 _meta 键带前缀，保留的是第二段为 mcp 或 modelcontextprotocol 的（2026-11-15 读 2025-06-18 版规范）。
 
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
-import { datasetSpecSchema, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
+import { CN_DATASETS, datasetSpecSchema, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
 import { z } from 'zod'
 import { RunnerError } from './errors.ts'
 
@@ -23,24 +23,67 @@ const metaSchema = datasetSpecSchema.omit({ params: true, refresh: true, origin:
 /** 一个 tool 登记出来的数据集：说明 + 取它用的 tool 名。 */
 export type RunnerDataset = { spec: DatasetSpec; tool: string }
 
-/** 列到的 tool 里挑出数据集；没写 katana/dataset 的 tool 不是数据集，跳过；写了但不合格式的整个失败（说明在哪个 tool）。 */
-export function datasetsOf(runnerId: string, tools: readonly Tool[]): RunnerDataset[] {
+/** 一个运行器最多登记几个数据集：SourceInfo 的 schema 上限（protocol.ts 的 datasets max 256），超了前端整个丢掉这个数据源，所以装载时就拒绝。 */
+export const MAX_DATASETS = 256
+/** 一个 tool 的 inputSchema 序列化后最多多大（字节）：它随 SourceInfo 推给每个客户端；起步值（待定，#2063，没有实测）。 */
+export const MAX_INPUT_SCHEMA_BYTES = 64 * 1024
+
+/** 非标准数据集编号必须带的扩展前缀：包 id 的小驼峰（demo-pack → demoPack）；编号形状见 wire/dataset.ts 的 datasetId。 */
+export function datasetPrefix(packId: string): string {
+  const words = packId.split(/[^A-Za-z0-9]+/).filter(Boolean)
+  const joined = words
+    .map((word, index) => (index === 0 ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1)))
+    .join('')
+  return /^[a-z]/.test(joined) ? joined : `x${joined}`
+}
+
+/** 编号属于标准集合（0030，CN_DATASETS）就必须按标准的字段、类型、单位、角色；不属于就必须带扩展前缀，不能冒充标准、也不会撞别的扩展。 */
+function checkId(runnerId: string, packId: string, spec: DatasetSpec): void {
+  const fail = (why: string) => new RunnerError('bad_result', `Runner ${runnerId} dataset ${spec.id}: ${why}`)
+  const standard = CN_DATASETS.find((item) => item.id === spec.id)
+  if (!standard) {
+    if (!spec.id.startsWith(`${datasetPrefix(packId)}.`))
+      throw fail(`a non-standard dataset id must start with "${datasetPrefix(packId)}."`)
+    return
+  }
+  const want = new Map(standard.fields.map((field) => [field.name, field]))
+  const same =
+    spec.fields.length === want.size &&
+    spec.fields.every((field) => {
+      const known = want.get(field.name)
+      return known !== undefined && known.type === field.type && known.unit === field.unit && known.role === field.role
+    })
+  if (!same)
+    throw fail('it claims a standard dataset but its fields, types, units or roles differ from the standard (0030)')
+}
+
+/** 列到的 tool 里挑出数据集；没写 katana/dataset 的 tool 不是数据集，跳过；写了但不合格式、超限、冒充标准的整个失败（说明在哪个 tool）。 */
+export function datasetsOf(runnerId: string, packId: string, tools: readonly Tool[]): RunnerDataset[] {
   const found: RunnerDataset[] = []
   for (const tool of tools) {
     const raw = tool._meta?.[DATASET_META_KEY]
     if (raw === undefined) continue
+    const where = `Runner ${runnerId} tool ${tool.name.slice(0, 64)}`
+    if (found.length >= MAX_DATASETS)
+      throw new RunnerError('bad_result', `${where}: more than ${MAX_DATASETS} datasets`)
+    if (JSON.stringify(tool.inputSchema).length > MAX_INPUT_SCHEMA_BYTES)
+      throw new RunnerError('bad_result', `${where}: inputSchema larger than ${MAX_INPUT_SCHEMA_BYTES} bytes`)
     const meta = metaSchema.safeParse(raw)
     if (!meta.success)
       throw new RunnerError(
         'bad_result',
-        `Runner ${runnerId} tool ${tool.name}: bad dataset description: ${meta.error.issues[0]?.message ?? ''}`,
+        `${where}: bad dataset description: ${meta.error.issues[0]?.path.join('.') ?? ''} ${meta.error.issues[0]?.message ?? ''}`,
       )
-    const spec = datasetSpecSchema.parse({
+    const parsed = datasetSpecSchema.safeParse({
       ...meta.data,
       params: tool.inputSchema,
       refresh: meta.data.refresh ?? { kind: 'once' },
       origin: meta.data.origin ?? { provider: runnerId, official: false, note: '' },
     })
+    if (!parsed.success)
+      throw new RunnerError('bad_result', `${where}: bad dataset description: ${parsed.error.issues[0]?.message ?? ''}`)
+    const spec = parsed.data
+    checkId(runnerId, packId, spec)
     if (found.some((one) => one.spec.id === spec.id))
       throw new RunnerError('bad_result', `Runner ${runnerId} describes dataset ${spec.id} twice`)
     found.push({ spec, tool: tool.name })

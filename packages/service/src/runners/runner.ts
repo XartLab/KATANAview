@@ -15,6 +15,14 @@ import { runnerCwd } from './manifest.ts'
 import { openSession, type Progress } from './process.ts'
 import { datasetsOf, tableOf, type RunnerDataset } from './table.ts'
 
+/** 进度事件每个数据集最多多久发一条（毫秒）：合并，只发最新一条，防运行器一秒发几千条把事件循环占满（独立审第 6 条）；4 Hz 是主会话建议的起步值（待定，#2063，没有实测）。 */
+export const PROGRESS_INTERVAL_MS = 250
+/** 进度里的文字最多留多少字符：起步值（待定，#2063）。 */
+const PROGRESS_MESSAGE_CHARS = 200
+/** 装载时起不来，下一次取数时重试启动：最多几次、第一次退避多久（毫秒，之后每次翻倍）：起步值（待定，#2063，没有实测）。 */
+export const START_ATTEMPTS = 3
+export const START_BACKOFF_MS = 200
+
 export type DatasetStatus =
   | { state: 'idle' }
   | { state: 'running'; since: number; progress?: Progress }
@@ -22,6 +30,7 @@ export type DatasetStatus =
   | { state: 'failed'; reason: { code: string; text: string }; at: number }
 
 export type RunnerEvent =
+  | { type: 'loaded'; runner: string }
   | { type: 'status'; runner: string; dataset: string; status: DatasetStatus }
   | { type: 'progress'; runner: string; dataset: string; job: string; progress: Progress }
 
@@ -94,17 +103,47 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
     emit({ type: 'status', runner: entry.id, dataset, status })
   }
 
-  try {
-    const probe = await openSession({ entry, cwd, startTimeoutMs: entry.timeoutMs })
+  /** 起一个进程列 tool、登记数据集、核对缓存键里写的参数名；成功清掉 failure，失败写 failure（不抛）。 */
+  async function discover(): Promise<void> {
     try {
-      datasets = datasetsOf(entry.id, await probe.listTools(entry.timeoutMs))
-    } finally {
-      await probe.close()
+      const probe = await openSession({ entry, cwd, startTimeoutMs: entry.timeoutMs })
+      let found: RunnerDataset[]
+      try {
+        found = datasetsOf(entry.id, ctx.packId, await probe.listTools(entry.timeoutMs))
+      } finally {
+        await probe.close()
+      }
+      // 缓存键里写的参数名必须是 tool 真有的参数：写错了就是少命中或错命中，装载时报出来（独立审第 10 条）。
+      const known = new Set(
+        found.flatMap((one) => Object.keys((one.spec.params.properties as object | undefined) ?? {})),
+      )
+      const named = [entry.cacheKey?.entity, ...(entry.cacheKey?.ignore ?? [])].filter((name) => name !== undefined)
+      const unknown = named.find((name) => name !== 'asOf' && !known.has(name))
+      if (unknown !== undefined)
+        throw new RunnerError('bad_result', `Runner ${entry.id}: cacheKey names a parameter no tool has: ${unknown}`)
+      datasets = found
+      failure = null
+      for (const { spec } of datasets) if (!statuses.has(spec.id)) statuses.set(spec.id, { state: 'idle' })
+      emit({ type: 'loaded', runner: entry.id })
+    } catch (error) {
+      failure = error instanceof RunnerError ? error : new RunnerError('start_failed', String(error))
+      ctx.log?.(`runner ${entry.id} could not be loaded`, failure)
     }
-    for (const { spec } of datasets) statuses.set(spec.id, { state: 'idle' })
-  } catch (error) {
-    failure = error instanceof RunnerError ? error : new RunnerError('start_failed', String(error))
-    ctx.log?.(`runner ${entry.id} could not be loaded`, failure)
+  }
+  await discover()
+
+  /** 装载时没起来：取数时重试启动（退避），Python 第一次 import 慢、装载时恰好超时这类不是永久失败（独立审第 8 条）。同时来的取数共用一次重试。 */
+  let recovering: Promise<void> | null = null
+  function recover(signal: AbortSignal): Promise<void> {
+    recovering ??= (async () => {
+      for (let attempt = 0; attempt < START_ATTEMPTS && failure && !closed && !signal.aborted; attempt += 1) {
+        if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, START_BACKOFF_MS * 2 ** (attempt - 1)))
+        await discover()
+      }
+    })().finally(() => {
+      recovering = null
+    })
+    return recovering
   }
 
   /** 排一个并发位；排队时被放弃就退出队列。 */
@@ -132,20 +171,43 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
 
   async function execute(
     job: Pick<Job, 'id' | 'abort'>,
-    dataset: RunnerDataset,
+    datasetId: string,
     params: Record<string, unknown>,
   ): Promise<DatasetTable> {
     await acquire(job.abort.signal)
+    // 进度合并：每个任务最多每 PROGRESS_INTERVAL_MS 发一条，发最新的那条；任务结束时没发的丢掉（紧接着就是状态事件）。
+    let lastEmit = Number.NEGATIVE_INFINITY
+    let latest: Progress | null = null
+    let timer: NodeJS.Timeout | undefined
+    const emitProgress = () => {
+      timer = undefined
+      if (latest === null) return
+      lastEmit = Date.now()
+      const progress = latest
+      latest = null
+      const status = statuses.get(datasetId)
+      if (status?.state === 'running') statuses.set(datasetId, { ...status, progress })
+      emit({ type: 'progress', runner: entry.id, dataset: datasetId, job: job.id, progress })
+    }
     try {
+      if (failure) await recover(job.abort.signal)
+      if (failure) throw failure
+      const dataset = datasets.find((one) => one.spec.id === datasetId)
+      if (!dataset) throw new RunnerError('bad_result', `Runner ${entry.id} has no dataset ${datasetId}`)
       const session = await openSession({ entry, cwd, startTimeoutMs: entry.timeoutMs, signal: job.abort.signal })
       try {
         const reply = await session.callTool(dataset.tool, params, {
           signal: job.abort.signal,
           timeoutMs: entry.timeoutMs,
+          maxTotalMs: entry.maxTotalMs,
           onProgress: (progress) => {
-            const status = statuses.get(dataset.spec.id)
-            if (status?.state === 'running') statuses.set(dataset.spec.id, { ...status, progress })
-            emit({ type: 'progress', runner: entry.id, dataset: dataset.spec.id, job: job.id, progress })
+            latest = {
+              ...progress,
+              ...(progress.message === undefined ? {} : { message: progress.message.slice(0, PROGRESS_MESSAGE_CHARS) }),
+            }
+            const wait = lastEmit + PROGRESS_INTERVAL_MS - Date.now()
+            if (wait <= 0) emitProgress()
+            else timer ??= setTimeout(emitProgress, wait)
           },
         })
         const table = tableOf(entry.id, dataset.spec, reply)
@@ -156,6 +218,7 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
         throw error
       }
     } finally {
+      clearTimeout(timer)
       release()
     }
   }
@@ -179,36 +242,42 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
 
   function submit(datasetId: string, params: Record<string, unknown>): JobHandle {
     const id = randomUUID()
-    const handle = (job: Job): JobHandle => ({
-      id: job.id,
-      dataset: datasetId,
-      result: job.result,
-      cancel(force = false) {
-        job.waiters -= 1
-        if (force || job.waiters <= 0) job.abort.abort(new RunnerError('cancelled', 'Cancelled'))
-      },
-    })
+    const handle = (job: Job): JobHandle => {
+      let cancelled = false
+      return {
+        id: job.id,
+        dataset: datasetId,
+        result: job.result,
+        cancel(force = false) {
+          if (cancelled) return
+          cancelled = true
+          job.waiters -= 1
+          if (force || job.waiters <= 0) job.abort.abort(new RunnerError('cancelled', 'Cancelled'))
+        },
+      }
+    }
     const rejected = (error: RunnerError): JobHandle => {
       const result = Promise.reject(error)
       result.catch(() => {})
       return { id, dataset: datasetId, result, cancel: () => {} }
     }
     if (closed) return rejected(new RunnerError('closed', `Runner ${entry.id} is closed`))
-    if (failure) return rejected(failure)
-    const dataset = datasets.find((one) => one.spec.id === datasetId)
-    if (!dataset) return rejected(new RunnerError('bad_result', `Runner ${entry.id} has no dataset ${datasetId}`))
+    if (!failure && !datasets.some((one) => one.spec.id === datasetId))
+      return rejected(new RunnerError('bad_result', `Runner ${entry.id} has no dataset ${datasetId}`))
 
     const key = cache.keyOf(ctx.packId, entry, datasetId, params)
     if (key !== null) {
       const hit = cache.get(key, now())
       if (hit) {
-        setStatus(datasetId, {
-          state: 'done',
-          asOf: hit.asOf,
-          availableAt: hit.availableAt,
-          completedAt: now(),
-          cached: true,
-        })
+        // 同一数据集另一份参数的任务还在跑时，状态仍是计算中（独立审：缓存命中不能把它盖成完成）。
+        if ((running.get(datasetId)?.size ?? 0) === 0)
+          setStatus(datasetId, {
+            state: 'done',
+            asOf: hit.asOf,
+            availableAt: hit.availableAt,
+            completedAt: now(),
+            cached: true,
+          })
         return { id, dataset: datasetId, result: Promise.resolve(hit), cancel: () => {} }
       }
       const shared = inflight.get(key)
@@ -224,7 +293,7 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
     running.set(datasetId, set)
     setStatus(datasetId, { state: 'running', since: now() })
     // execute 与下面的回调都在这一段同步代码之后才跑，所以能引用后面才赋值的 job。
-    const result = execute(base, dataset, params).then(
+    const result = execute(base, datasetId, params).then(
       (table) => {
         if (key !== null && entry.cacheKey) cache.put(key, table, params, now(), entry.cacheKey.ttlMs)
         finish(job, datasetId, table)

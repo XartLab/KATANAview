@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 一个运行器进程的一次生命（#2059）：起进程、MCP 握手、列 tool、调 tool（带进度、取消、超时）、关。一个调用一个进程，调用完就关：
 // 崩了、被杀、超时只坏这一次调用，不留半死的进程；取消 = 杀进程。
-// 协议用官方 MCP SDK（@modelcontextprotocol/sdk 1.32.2，MIT）的 Client 与 StdioClientTransport，不自写。
+// 协议用官方 MCP SDK（@modelcontextprotocol/sdk 1.32.2，MIT）的 Client，不自写；传输是自己的 ProcessGroupTransport（transport.ts：进程组，整棵树一起收拾）。
 // 做法照 DeepSeek Harness 的 packages/mcp/mcp-client/src/{generation,probe,transport}.ts（deepseek-ai/deepseek-harness，MIT，Copyright (c) 2026 DeepSeek，
 // 提交 39163dd3，2026-11-15 读取）：一个传输一个「世代」，关闭幂等并等进程真退出；探测时分页列 tool、有页数上限（它的 PROBE_MAX_PAGES = 16）、
 // 失败按阶段分类。改动：不接它的 Cordis 与重连（我们一次调用一个进程，下一次调用就是重启），子进程环境见 env.ts。
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { ErrorCode, McpError, type CallToolResult, type Tool } from '@modelcontextprotocol/sdk/types.js'
 import { runnerEnv } from './env.ts'
 import { RunnerError } from './errors.ts'
 import type { RunnerEntry } from './manifest.ts'
+import { ProcessGroupTransport } from './transport.ts'
 
 /** 分页列 tool 最多翻几页：照 DSH probe.ts 的 PROBE_MAX_PAGES（防游标死循环），那边写「cursor loop or firehose server ends as truncation」。 */
 const LIST_MAX_PAGES = 16
-/** stderr 留多少字符：失败时附在原因后面给人看；起步值（待定，#2063，没有实测）。 */
-const STDERR_TAIL_CHARS = 2000
 
 export type Progress = { progress: number; total?: number; message?: string }
 
@@ -24,6 +22,8 @@ export type CallOptions = {
   signal: AbortSignal
   /** 一次调用最多多久（毫秒）；运行器每发一次进度通知就重新计。 */
   timeoutMs: number
+  /** 不管有没有进度，总共最多多久（毫秒）。 */
+  maxTotalMs: number
   onProgress?: (progress: Progress) => void
 }
 
@@ -48,16 +48,11 @@ export type OpenOptions = {
 /** 起一个运行器进程并握手；失败就把进程收拾干净再抛 start_failed。 */
 export async function openSession(options: OpenOptions): Promise<Session> {
   const { entry } = options
-  const transport = new StdioClientTransport({
+  const transport = new ProcessGroupTransport({
     command: entry.command,
     args: entry.args,
     env: runnerEnv(entry),
     cwd: options.cwd,
-    stderr: 'pipe',
-  })
-  let stderr = ''
-  transport.stderr?.on('data', (chunk: Buffer | string) => {
-    stderr = (stderr + chunk.toString()).slice(-STDERR_TAIL_CHARS)
   })
   const client = new Client({ name: 'katana-service', version: '1' }, { capabilities: {} })
   // 进程没了的原因：我们自己关的不算崩。
@@ -66,18 +61,11 @@ export async function openSession(options: OpenOptions): Promise<Session> {
   transport.onclose = () => {
     lost = !closing
   }
-  const detail = () => (stderr.trim() === '' ? '' : `: ${stderr.trim()}`)
+  const detail = () => (transport.stderrTail() === '' ? '' : `: ${transport.stderrTail()}`)
 
   const terminate = async () => {
     closing = true
-    const pid = transport.pid
-    if (pid !== null) {
-      try {
-        process.kill(pid, 'SIGTERM')
-      } catch {
-        // 已经退出
-      }
-    }
+    await transport.terminate()
     await client.close().catch(() => {})
   }
   const close = async () => {
@@ -104,6 +92,7 @@ export async function openSession(options: OpenOptions): Promise<Session> {
     if (error instanceof RunnerError) return error
     if (signal?.aborted)
       return signal.reason instanceof RunnerError ? signal.reason : new RunnerError('cancelled', 'Cancelled')
+    if (transport.failure) return new RunnerError('bad_result', `Runner ${entry.id}: ${transport.failure}`)
     if (error instanceof McpError && error.code === ErrorCode.RequestTimeout)
       return new RunnerError('timeout', `Runner ${entry.id} timed out${detail()}`)
     if (lost || (error instanceof McpError && error.code === ErrorCode.ConnectionClosed))
@@ -136,6 +125,7 @@ export async function openSession(options: OpenOptions): Promise<Session> {
           signal: call.signal,
           timeout: call.timeoutMs,
           resetTimeoutOnProgress: true,
+          maxTotalTimeout: call.maxTotalMs,
           onprogress: (progress) => {
             call.onProgress?.({
               progress: progress.progress,

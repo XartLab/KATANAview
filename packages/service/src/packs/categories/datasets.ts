@@ -5,12 +5,13 @@
 // 这里只登记声明；真把配置建成连接（带 token）是连接管理的事，不在装载层。
 import { datasetSpecSchema, type DatasetSpec } from '@katanaview/market/wire'
 import { z } from 'zod'
+import { LIMITS } from '../limits.ts'
 import { parseConfig, type CustomSourceConfig } from '../../exchanges/custom/config.ts'
 import { PackError, type PackCategory, type PackFiles } from '../types.ts'
 import { packPath } from './shared.ts'
 
 const entry = z.union([z.object({ spec: datasetSpecSchema }).strict(), z.object({ source: packPath }).strict()])
-const schema = z.array(entry).min(1).max(256)
+const schema = z.array(entry).min(1).max(LIMITS.datasetEntries)
 type Value = z.infer<typeof schema>
 
 export type DatasetItemData =

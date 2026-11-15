@@ -8,14 +8,15 @@ import { WireError, type DatasetTable } from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createScope, mergeAdapterSets, systemClock } from '../sources.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
+import type { PackItem } from '../packs/types.ts'
 import { runnerDatasets, runnersCategory } from './category.ts'
 import { createRunnerHost, sourceIdOf, type RunnerHost } from './host.ts'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
-import type { Runner, RunnerEvent } from './runner.ts'
+import { PROGRESS_INTERVAL_MS, type Runner, type RunnerEvent } from './runner.ts'
 
 // 夹具运行器是 Node 写的（官方 MCP SDK 的服务端）：门禁跑的机器不一定装了 Python 与 mcp 包；Python 写的那一个在 python-runner.test.ts，没装就跳过。
 const FIXTURES = fileURLToPath(new URL('./fixtures', import.meta.url))
-const PACK = 'test-pack'
+const PACK = 'test'
 const MARKETS = ['XSHG']
 
 let dir: string
@@ -29,6 +30,7 @@ const entryOf = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}): Runne
     command: process.execPath,
     args: ['runner-fixture.mjs', pidFile],
     timeoutMs: 20_000,
+    maxTotalMs: 60_000,
     concurrency: 2,
     ...patch,
   })
@@ -89,7 +91,7 @@ afterEach(async () => {
 })
 
 describe('清单', () => {
-  const base = { id: 'a', markets: ['XSHG'], command: 'node', timeoutMs: 1000, concurrency: 1 }
+  const base = { id: 'a', markets: ['XSHG'], command: 'node', timeoutMs: 1000, maxTotalMs: 5000, concurrency: 1 }
   it('超时与并发必填，没有默认值', () => {
     expect(runnerEntrySchema.safeParse({ id: 'a', command: 'node' }).success).toBe(false)
     expect(runnerEntrySchema.safeParse(base).success).toBe(true)
@@ -99,10 +101,15 @@ describe('清单', () => {
       expect(runnerEntrySchema.safeParse({ ...base, env: { [name]: 'x' } }).success).toBe(false)
     expect(runnerEntrySchema.safeParse({ ...base, env: { LANG: 'C' } }).success).toBe(true)
   })
-  it('缓存键的实体必须是进键的参数之一', () => {
-    const cacheKey = { entity: 'symbol', params: ['day'], ttlMs: 1 }
+  it('maxTotalMs 必填且不小于 timeoutMs', () => {
+    const { maxTotalMs: _omit, ...without } = base
+    expect(runnerEntrySchema.safeParse(without).success).toBe(false)
+    expect(runnerEntrySchema.safeParse({ ...base, maxTotalMs: 999 }).success).toBe(false)
+  })
+  it('缓存键的实体不能同时在不进键的参数里', () => {
+    const cacheKey = { entity: 'symbol', ignore: ['symbol'], ttlMs: 1 }
     expect(runnerEntrySchema.safeParse({ ...base, cacheKey }).success).toBe(false)
-    expect(runnerEntrySchema.safeParse({ ...base, cacheKey: { ...cacheKey, params: ['symbol'] } }).success).toBe(true)
+    expect(runnerEntrySchema.safeParse({ ...base, cacheKey: { ...cacheKey, ignore: ['day'] } }).success).toBe(true)
   })
   it('工作目录跳出扩展目录就拒绝装载', async () => {
     await expect(load({ cwd: '../..' })).rejects.toThrow(/leaves the pack directory/)
@@ -165,17 +172,20 @@ describe('扩展包类别（contributes.runners）', () => {
       command: process.execPath,
       args: ['runner-fixture.mjs', pidFile],
       timeoutMs: 20_000,
+      maxTotalMs: 60_000,
       concurrency: 1,
       network: ['example.com'],
     },
     ...patches,
   ]
-  const identity = () => ({
+  const unused = () => Promise.reject(new Error('unused'))
+  const quiet = { info: () => {}, warn: () => {}, error: () => {} }
+  const identity = (update: (items: readonly PackItem[]) => void = () => {}) => ({
     pack: { id: PACK, version: '1', dir: FIXTURES, permissions: { network: [], runner: [] } },
-    files: {
-      readText: () => Promise.reject(new Error('unused')),
-      readBytes: () => Promise.reject(new Error('unused')),
-    },
+    files: { readText: unused, readBytes: unused, resolve: unused, hash: unused },
+    log: quiet,
+    signal: new AbortController().signal,
+    update,
   })
 
   it('schema 校验一段清单，needs 列出域名与命令，load 登记项、dispose 撤销', async () => {
@@ -186,7 +196,7 @@ describe('扩展包类别（contributes.runners）', () => {
     const result = await category.load(value, identity())
     expect(result.items).toEqual([
       {
-        id: sourceId(),
+        id: 'fixture',
         data: expect.objectContaining({
           source: sourceId(),
           runner: 'fixture',
@@ -212,7 +222,7 @@ describe('扩展包类别（contributes.runners）', () => {
     const packDir = join(dir, 'pack')
     mkdirSync(packDir)
     const manifest = {
-      id: 'rpack',
+      id: 'test',
       version: '1.0.0',
       api: '1',
       markets: MARKETS,
@@ -225,22 +235,23 @@ describe('扩展包类别（contributes.runners）', () => {
             command: 'node',
             args: [join(FIXTURES, 'runner-fixture.mjs'), pidFile],
             timeoutMs: 20_000,
+            maxTotalMs: 60_000,
             concurrency: 1,
           },
         ],
       },
     }
-    writeFileSync(join(packDir, 'package.json'), JSON.stringify({ name: 'rpack', version: '1.0.0', katana: manifest }))
+    writeFileSync(join(packDir, 'package.json'), JSON.stringify({ name: 'test', version: '1.0.0', katana: manifest }))
     const registry = createDefaultPackRegistry({}, host)
     try {
       await registry.load(packDir)
-      expect(registry.items('runners').map((item) => item.id)).toEqual([sourceIdOf('rpack', 'fixture')])
+      expect(registry.items('runners').map((item) => item.id)).toEqual(['fixture'])
       const scope = createScope(host.adapters, systemClock)
-      const source = scope.resolve(sourceIdOf('rpack', 'fixture'), systemClock)
+      const source = scope.resolve(sourceIdOf('test', 'fixture'), systemClock)
       await expect(source?.query?.('test.quotes', {}, new AbortController().signal)).resolves.toMatchObject({
         dataset: 'test.quotes',
       })
-      await registry.unload('rpack')
+      await registry.unload('test')
       expect(host.adapters.list()).toHaveLength(0)
       expect(registry.items('runners')).toEqual([])
     } finally {
@@ -251,7 +262,14 @@ describe('扩展包类别（contributes.runners）', () => {
   it('清单没声明命令就拒绝装载', async () => {
     const packDir = join(dir, 'pack2')
     mkdirSync(packDir)
-    const entry = { id: 'fixture', markets: MARKETS, command: 'node', timeoutMs: 1000, concurrency: 1 }
+    const entry = {
+      id: 'fixture',
+      markets: MARKETS,
+      command: 'node',
+      timeoutMs: 1000,
+      maxTotalMs: 1000,
+      concurrency: 1,
+    }
     writeFileSync(
       join(packDir, 'package.json'),
       JSON.stringify({
@@ -280,7 +298,7 @@ describe('扩展包类别（contributes.runners）', () => {
     const category = runnersCategory(host)
     const value = category.schema.parse(section())
     const updates: unknown[][] = []
-    const context = { ...identity(), update: (items: unknown[]) => void updates.push(items) }
+    const context = identity((items) => void updates.push([...items]))
     const { dispose } = await category.load(value, context)
     const statesOf = (items: unknown[]) =>
       runnerDatasets((items as Array<{ data: unknown }>).map((item) => ({ category: 'runners', data: item.data })))
@@ -335,7 +353,7 @@ describe('崩溃、超时与恢复', () => {
     await load()
     const otherPids = join(dir, 'other-pids')
     writeFileSync(otherPids, '')
-    await load({ id: 'other', args: ['runner-fixture.mjs', otherPids] })
+    await load({ id: 'other', args: ['runner-fixture.mjs', otherPids, 'B'] })
 
     const running = started(runnerOf(), 'test.slow')
     const job = runnerOf().submit('test.slow', { steps: 100, stepMs: 50 })
@@ -348,8 +366,8 @@ describe('崩溃、超时与恢复', () => {
     expect(failed.state === 'failed' && failed.reason.text).toMatch(/exited unexpectedly/)
     // 同一个运行器的别的数据集、别的运行器都不受影响。
     await expect(query('test.quotes')).resolves.toMatchObject({ dataset: 'test.quotes' })
-    await expect(query('test.quotes', {}, 'other')).resolves.toMatchObject({ dataset: 'test.quotes' })
-    expect(runnerOf('other').status('test.quotes')).toMatchObject({ state: 'done' })
+    await expect(query('test.quotesB', {}, 'other')).resolves.toMatchObject({ dataset: 'test.quotesB' })
+    expect(runnerOf('other').status('test.quotesB')).toMatchObject({ state: 'done' })
 
     // 重新取：状态回到完成。
     await expect(query('test.slow', { steps: 2, stepMs: 1 })).resolves.toMatchObject({
@@ -376,7 +394,10 @@ describe('崩溃、超时与恢复', () => {
       state: 'unavailable',
       capabilities: { query: { ok: false, reason: { code: 'disconnected' } } },
     })
-    await expect(query('test.quotes', {}, 'broken')).rejects.toMatchObject({ code: 'not_found' })
+    await expect(query('test.quotes', {}, 'broken')).rejects.toMatchObject({
+      code: 'source_error',
+      reason: { code: 'disconnected' },
+    })
     await expect(query('test.quotes')).resolves.toMatchObject({ dataset: 'test.quotes' })
   })
 })
@@ -386,23 +407,36 @@ describe('长任务', () => {
     await load()
     const events: RunnerEvent[] = []
     runnerOf().watch((event) => events.push(event))
-    const job = runnerOf().submit('test.slow', { steps: 4, stepMs: 20 })
+    // 步间隔比合并间隔（PROGRESS_INTERVAL_MS）长，每一步都发得出去。
+    const job = runnerOf().submit('test.slow', { steps: 3, stepMs: PROGRESS_INTERVAL_MS + 100 })
     const table = await job.result
-    expect(table.rows).toHaveLength(4)
+    expect(table.rows).toHaveLength(3)
     const progress = events
       .filter((event) => event.type === 'progress')
       .map((event) => event.type === 'progress' && event.progress)
     // 最后一条进度紧贴着结果发出时，SDK 可能已经在收到结果时撤掉了进度回调（它按异步分发通知），所以只保证按序、不乱、不丢中间的。
-    expect(progress.length).toBeGreaterThanOrEqual(3)
+    expect(progress.length).toBeGreaterThanOrEqual(2)
     expect(progress).toEqual(
-      [1, 2, 3, 4].slice(0, progress.length).map((step) => ({ progress: step, total: 4, message: `step ${step}` })),
+      [1, 2, 3].slice(0, progress.length).map((step) => ({ progress: step, total: 3, message: `step ${step}` })),
     )
     const states = events
       .filter((event) => event.type === 'status')
       .map((event) => event.type === 'status' && event.status.state)
     expect(states).toEqual(['running', 'done'])
-    // 进度也记在状态里（前端晚来一步也看得到）。
     expect(events.at(-1)).toMatchObject({ type: 'status', status: { state: 'done' } })
+  })
+
+  it('进度合并：运行器一秒发几十条，服务只发合并后的几条，最后状态照常完成', async () => {
+    await load()
+    let count = 0
+    runnerOf().watch((event) => {
+      if (event.type === 'progress') count += 1
+    })
+    const table = await runnerOf().submit('test.slow', { steps: 60, stepMs: 10 }).result
+    expect(table.rows).toHaveLength(60)
+    // 60 步约 0.6 秒，4 Hz 合并最多 3、4 条；远小于 60。
+    expect(count).toBeGreaterThanOrEqual(1)
+    expect(count).toBeLessThanOrEqual(6)
   })
 
   it('取消：进程退出，状态写已取消，不留进程', async () => {
@@ -446,7 +480,7 @@ describe('长任务', () => {
 })
 
 describe('缓存', () => {
-  const cacheKey = { entity: 'symbol', params: ['symbol'], ttlMs: 60_000 }
+  const cacheKey = { entity: 'symbol', ignore: ['delayMs'], ttlMs: 60_000 }
 
   it('命中时不再起进程；键里没有的参数不影响命中；asOf 不同是另一条', async () => {
     await load({ cacheKey })
@@ -484,7 +518,7 @@ describe('缓存', () => {
   })
 
   it('同一份请求正在跑就共用一个进程；等的人都放弃才取消', async () => {
-    await load({ cacheKey: { params: ['steps', 'stepMs'], ttlMs: 60_000 } })
+    await load({ cacheKey: { ttlMs: 60_000 } })
     const params = { steps: 200, stepMs: 50 }
     const running = started(runnerOf(), 'test.slow')
     const a = runnerOf().submit('test.slow', params)
@@ -529,21 +563,21 @@ describe.skipIf(!hasPython)('Python 运行器', () => {
       packDir: FIXTURES,
     })
     const runner = runnerOf('py')
-    expect(runner.datasets().map((spec) => spec.id)).toEqual(['py.table'])
+    expect(runner.datasets().map((spec) => spec.id)).toEqual(['test.table'])
     const progress: number[] = []
     runner.watch((event) => {
       if (event.type === 'progress') progress.push(event.progress.progress)
     })
-    const table = await query('py.table', { steps: 3 }, 'py')
+    const table = await query('test.table', { steps: 3 }, 'py')
     expect(table).toMatchObject({
-      dataset: 'py.table',
+      dataset: 'test.table',
       asOf: 1_700_000_000_000,
       rows: [
         { code: 'X', score: 1.5 },
         { code: 'Y', score: 2.5 },
       ],
     })
-    expect(progress.length).toBeGreaterThanOrEqual(2)
+    expect(progress.length).toBeGreaterThanOrEqual(1)
     expect(progress).toEqual([...progress].sort((a, b) => a - b))
-  })
+  }, 30_000)
 })

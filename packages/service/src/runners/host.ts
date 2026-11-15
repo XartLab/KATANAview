@@ -3,8 +3,10 @@
 // 装载与撤销（load 返回撤销函数）。数据集取数是 query；长任务的进度、取消、状态走 Runner 本身（host.runners()）。
 // 数据源编号：ext-<扩展号>-<运行器号>（扩展号里不是小写字母数字的换成连字符）。
 
+import { createHash } from 'node:crypto'
 import {
   CAPABILITY_IDS,
+  CN_DATASETS,
   WireError,
   type Capability,
   type DatasetTable,
@@ -27,11 +29,16 @@ const unsupported: Capability = {
   reason: { code: 'source_unsupported', text: 'A runner source only provides datasets' },
 }
 
-export const sourceIdOf = (packId: string, runnerId: string): string =>
-  `ext-${packId
+/** 数据源编号上限：SourceInfo.id 最长 64。超长时截断并补一段哈希，不同的包与运行器不会截成同一个编号（独立审第 7 条）。 */
+export function sourceIdOf(packId: string, runnerId: string): string {
+  const slug = packId
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')}-${runnerId}`.slice(0, 64)
+    .replace(/^-|-$/g, '')
+  const full = `ext-${slug}-${runnerId}`
+  if (full.length <= 64) return full
+  return `${full.slice(0, 55)}-${createHash('sha256').update(`${packId}\n${runnerId}`).digest('hex').slice(0, 8)}`
+}
 
 export type RunnerHost = {
   /** 登记成数据源的运行器；进 createLiveSources 的 custom 集合（production.ts）。 */
@@ -44,25 +51,28 @@ export type RunnerHost = {
 }
 
 function adapterOf(source: string, ctx: PackContext, runner: Runner): SourceAdapter {
-  const failure = runner.failure()
-  const capabilities: SourceInfo['capabilities'] = {}
-  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported
-  capabilities.query = failure ? { ok: false, reason: reasonOf(failure) } : { ok: true }
   const label = `${ctx.packId}/${runner.id}`
-  const info: SourceInfo = {
-    id: source,
-    venues: [...runner.entry.markets],
-    name: label,
-    scope: 'Extension runner',
-    note: '',
-    firstTime: 0,
-    state: failure ? 'unavailable' : 'ready',
-    capabilities,
-    datasets: [...runner.datasets()],
+  // 每次调用都按现在的状态算：装载时没起来、取数时重试成功后，数据源要变成可用、数据集要出现（host 在 loaded 事件时通知清单变了）。
+  const info = (): SourceInfo => {
+    const failure = runner.failure()
+    const capabilities: SourceInfo['capabilities'] = {}
+    for (const id of CAPABILITY_IDS) capabilities[id] = unsupported
+    capabilities.query = failure ? { ok: false, reason: reasonOf(failure) } : { ok: true }
+    return {
+      id: source,
+      venues: [...runner.entry.markets],
+      name: label,
+      scope: 'Extension runner',
+      note: '',
+      firstTime: 0,
+      state: failure ? 'unavailable' : 'ready',
+      capabilities,
+      datasets: [...runner.datasets()],
+    }
   }
   const served: ServedSource = {
     query: async (dataset, params, signal): Promise<DatasetTable> => {
-      if (!runner.datasets().some((spec) => spec.id === dataset))
+      if (!runner.failure() && !runner.datasets().some((spec) => spec.id === dataset))
         throw new WireError('not_found', `${label} has no dataset ${dataset}`)
       const job = runner.submit(dataset, params)
       const abandon = () => job.cancel()
@@ -76,7 +86,7 @@ function adapterOf(source: string, ctx: PackContext, runner: Runner): SourceAdap
       }
     },
   }
-  return { info: () => info, open: () => served }
+  return { info, open: () => served }
 }
 
 export function createRunnerHost(): RunnerHost {
@@ -98,8 +108,19 @@ export function createRunnerHost(): RunnerHost {
       const source = sourceIdOf(ctx.packId, entry.id)
       if (loaded.has(source)) throw new Error(`runner ${source} is already loaded`)
       const runner = await createRunner(entry, ctx)
+      // 非标准的数据集编号在一个扩展里不许两个运行器各登记一个（标准的可以：多个提供者是备选来源，0030）。
+      for (const spec of runner.datasets()) {
+        const twin = [...loaded.values()].find(
+          (one) => one.packId === ctx.packId && one.runner.datasets().some((other) => other.id === spec.id),
+        )
+        if (twin && !CN_DATASETS.some((item) => item.id === spec.id)) {
+          await runner.close()
+          throw new Error(`dataset ${spec.id} is already provided by runner ${twin.runner.id} of pack ${ctx.packId}`)
+        }
+      }
       const stop = runner.watch((event) => {
         for (const listener of eventListeners) listener({ ...event, source })
+        if (event.type === 'loaded') notify()
       })
       loaded.set(source, { packId: ctx.packId, runner, adapter: adapterOf(source, ctx, runner) })
       notify()

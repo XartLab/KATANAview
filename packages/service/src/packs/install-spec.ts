@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 搬自 DeepSeek Harness 的 packages/boot/plugin-manager/src/install-spec.ts
 // （deepseek-ai/deepseek-harness，MIT，提交 39163dd30f703a79079e2d2446545cff3c453738，2026-11-15 读）。
 // 改动：只留 parseInstallSpec 与它的错误类型（DSH 用于 pnpm 的安装前检查；pinnedGitOrigin、dependencySpec 等更新相关的没搬）；

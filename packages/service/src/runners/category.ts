@@ -3,7 +3,7 @@
 // needs 列出要连的域名与要起的命令（装的时候给人看，没声明的一律拒），load 装运行器、登记项（卸载时注册表自己摘），dispose 杀进程。
 
 import { z } from 'zod'
-import type { PackCategory } from '../packs/types.ts'
+import type { PackCategory, PackItem } from '../packs/types.ts'
 import { createRunnerHost, sourceIdOf, type Revoke, type RunnerHost } from './host.ts'
 import type { DatasetStatus } from './runner.ts'
 import type { DatasetSpec } from '@katanaview/market/wire'
@@ -24,12 +24,13 @@ export type RunnerItemData = {
   failure?: string
 }
 
-function itemOf(host: RunnerHost, packId: string, entry: RunnerEntry): { id: string; data: RunnerItemData } {
+function itemOf(host: RunnerHost, packId: string, entry: RunnerEntry): PackItem {
   const source = sourceIdOf(packId, entry.id)
   const runner = host.runners().find((one) => one.source === source)?.runner
   const failure = runner?.failure()
   return {
-    id: source,
+    // 项 id 只要在「包 + 类别」内唯一：用运行器号；数据源编号写在 data.source 里。
+    id: entry.id,
     data: {
       source,
       runner: entry.id,
@@ -66,7 +67,7 @@ export function runnersCategory(host: RunnerHost = createRunnerHost()): PackCate
       runner: [...new Set(entries.map((entry) => entry.command))],
     }),
     async load(entries, context) {
-      const { pack } = context
+      const { pack, signal, update, log } = context
       const revokes: Revoke[] = []
       const undo = async () => {
         for (const revoke of revokes.splice(0).reverse()) await revoke()
@@ -78,13 +79,15 @@ export function runnersCategory(host: RunnerHost = createRunnerHost()): PackCate
         throw error
       }
       const items = () => entries.map((entry) => itemOf(host, pack.id, entry))
-      // 崩溃、恢复、任务完成时（数据集状态变了）用注册表给的 update 原子替换本包 runners 类别下的项；
-      // update 是 #2064 独立审后加进 LoadContext 的（还没推时没有，那就只在装载时登记一次）。
+      // 崩溃、恢复、任务完成时（数据集状态变了）原子替换本包 runners 类别下的项；卸载或热重载开始时（signal 中止）不再更新。
       const sources = new Set(entries.map((entry) => sourceIdOf(pack.id, entry.id)))
-      const update = (context as { update?: (items: readonly { id: string; data: unknown }[]) => unknown }).update
       const stop = host.watch((event) => {
-        if (event.type === 'status' && sources.has(event.source))
-          void Promise.resolve(update?.(items())).catch(() => {})
+        if (event.type === 'progress' || !sources.has(event.source) || signal.aborted) return
+        try {
+          update(items())
+        } catch (error) {
+          log.error(`runner status update failed: ${error instanceof Error ? error.message : String(error)}`)
+        }
       })
       return {
         items: items(),
