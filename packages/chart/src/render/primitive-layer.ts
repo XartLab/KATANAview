@@ -22,23 +22,22 @@ function overlayValues(pane: PaneView, index: number): number[] {
   return out
 }
 
-/** 主图上可见指标的形状标注的外框（只含给了 id 的）；指标的标注不管指标在哪一格都画在主图上。 */
+/** 主图上可见指标的可见形状标注的外框（只含给了 id 的）；指标的标注不管指标在哪一格都画在主图上。 */
 function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
   if (!pane.main) return []
   const owners = (frame.panes ?? [pane])
     .flatMap((one) => one.studies)
     .filter((study) => study.visible && study.output.marks)
-  const marks = owners.map((study) => study.output.marks!)
-  const boxes = shapeBoxes(ctx, scoped(frame, pane), marks, visibleExtent(frame))
+    .map((study) => ({ owner: study.id, marks: study.output.marks! }))
   const out: StudyShapeBox[] = []
-  const ids = new Map<object, string>()
-  owners.forEach((study) => {
-    for (const shape of study.output.marks!.shapes ?? []) ids.set(shape, study.id)
-  })
-  for (const { shape, box } of boxes) {
+  // 量字要换字体：别把调用方（可画层）正在用的字体带走。
+  ctx.save()
+  const placed = shapeBoxes(ctx, scoped(frame, pane), owners, visibleExtent(frame))
+  ctx.restore()
+  for (const { owner, shape, box } of placed) {
     if (shape.id === undefined) continue
     out.push({
-      id: `${ids.get(shape) ?? ''}:${shape.id}`,
+      id: `${owner}:${shape.id}`,
       index: shape.index,
       box,
       ...(shape.tooltip === undefined ? {} : { tooltip: shape.tooltip }),

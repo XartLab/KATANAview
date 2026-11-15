@@ -25,7 +25,17 @@ export function drawTip(scope: PrimitiveScope, anchor: TipAnchor, text: string) 
   const centre = (anchor.left + anchor.right) / 2
   const left = Math.max(2, Math.min(scope.width - width - 2, centre - width / 2))
   const above = anchor.top - GAP - height
-  const top = above >= 2 ? above : Math.min(scope.height - height - 2, anchor.bottom + GAP)
+  const below = Math.min(scope.height - height - 2, anchor.bottom + GAP)
+  // 图例是 DOM、盖在画布上：牌与图例相交就翻到另一侧（标记是数据点，不挪；挪的是牌）。
+  const legend = scope.legend
+  const clashes = (at: number) =>
+    legend !== null &&
+    left < legend.right &&
+    legend.left < left + width &&
+    at < legend.bottom &&
+    legend.top < at + height
+  const preferAbove = above >= 2 && !(clashes(above) && !clashes(below))
+  const top = preferAbove ? above : below
   ctx.fillStyle = withAlpha(options.colors.crosshairLabel, 0.96)
   ctx.beginPath()
   ctx.roundRect(left * dpr, top * dpr, width * dpr, height * dpr, 3 * dpr)

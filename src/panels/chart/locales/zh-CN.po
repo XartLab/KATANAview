@@ -5607,8 +5607,8 @@ msgid "开市状态"
 msgstr "开市状态"
 
 #: src/panels/chart/ExampleScripts.tsx
-msgid "开收几乎相等，标在高点上方"
-msgstr "开收几乎相等，标在高点上方"
+msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
+msgstr "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
@@ -8846,8 +8846,8 @@ msgid "study.pattern-engulfing-bullish.title"
 msgstr "看涨吞没"
 
 #: src/panels/chart/ExampleScripts.tsx
-msgid "看涨吞没标在低点下方，看跌吞没标在高点上方"
-msgstr "看涨吞没标在低点下方，看跌吞没标在高点上方"
+msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
+msgstr "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

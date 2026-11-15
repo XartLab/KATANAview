@@ -67,6 +67,12 @@ const marker = (patch: Partial<SeriesMarker> = {}): SeriesMarker => ({
   ...patch,
 })
 
+/** 标记层与说明牌层各画一遍（引擎里它们在两个叠放层）。 */
+const drawAll = (item: ReturnType<typeof seriesMarkersPrimitive>, view: PrimitiveScope) => {
+  item.primitive.draw!(view)
+  item.tip.draw!(view)
+}
+
 describe('序列标记（#1820）', () => {
   it('画出来：每个标记一个形状，字写在形状外侧；比第一根还早的不画', () => {
     const item = seriesMarkersPrimitive()
@@ -118,16 +124,63 @@ describe('序列标记（#1820）', () => {
     const item = seriesMarkersPrimitive()
     item.set([marker({ tooltip: 'Engulfing' })])
     const plain = scope()
-    item.primitive.draw!(plain.scope)
+    drawAll(item, plain.scope)
     item.primitive.hoverChanged!('mark:series:a')
     const hover = scope()
-    item.primitive.draw!(hover.scope)
+    drawAll(item, hover.scope)
     expect(hover.texts).toEqual(['Engulfing'])
     expect(plain.texts).toEqual([])
     item.primitive.hoverChanged!(null)
     const after = scope()
-    item.primitive.draw!(after.scope)
+    drawAll(item, after.scope)
     expect(after.texts).toEqual([])
+  })
+
+  it('说明牌与图例相交时翻到另一侧', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([marker({ id: 'hi', time: 120_000, position: 'aboveBar', tooltip: 'Tip' })])
+    const rects = (legend: PrimitiveScope['legend']) => {
+      const view = scope()
+      const calls: number[][] = []
+      const ctx = view.scope.ctx as unknown as { roundRect?: unknown }
+      ctx.roundRect = undefined
+      const proxied = new Proxy(view.scope.ctx, {
+        get: (target, key) =>
+          key === 'roundRect' ? (...args: number[]) => calls.push(args) : (target as never)[key as never],
+      })
+      item.primitive.draw!({ ...view.scope, ctx: proxied, legend })
+      item.primitive.hoverChanged!('mark:series:hi')
+      item.tip.draw!({ ...view.scope, ctx: proxied, legend })
+      item.primitive.hoverChanged!(null)
+      return calls[0]
+    }
+    const free = rects(null)
+    // 第 2 根高点 14 在 y = 60，形状在其上，说明牌默认在形状之上；图例盖住那一块就翻到下面。
+    const flipped = rects({ left: 0, top: 0, right: 400, bottom: free[1] / 1 + 30 })
+    expect(flipped[1]).toBeGreaterThan(free[1])
+  })
+
+  it('只排可见那一段：时间在可见范围之外很远的标记不画，也不影响别的；乱序给也按时间排', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([marker({ id: 'z', time: 180_000 }), marker({ id: 'a', time: 60_000 })])
+    expect(item.markers().map((one) => one.id)).toEqual(['a', 'z'])
+    const view = scope()
+    view.scope.visible = { from: 0, to: 1 }
+    item.primitive.draw!(view.scope)
+    expect(item.primitive.hitTest!(140, 118)?.id).toBe('mark:series:a')
+    expect(item.primitive.hitTest!(220, 118)).toBeNull()
+  })
+
+  it('叠放按位置分开：aboveBar 的叠放不推开同一根上的 atPriceTop', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([
+      marker({ id: 'a1', position: 'aboveBar', shape: 'circle' }),
+      marker({ id: 'a2', position: 'aboveBar', shape: 'circle' }),
+      marker({ id: 'p', position: 'atPriceTop', price: 10, shape: 'circle' }),
+    ])
+    item.primitive.draw!(scope().scope)
+    // 第 1 根 price 10 在 y = 100：atPriceTop 形状在其上 4px 起：y 在 88..96，不被上面两个推开。
+    expect(item.primitive.hitTest!(140, 92)?.id).toBe('mark:series:p')
   })
 
   it('不合规的丢掉：atPrice 没给价、时间不是数、id 为空', () => {

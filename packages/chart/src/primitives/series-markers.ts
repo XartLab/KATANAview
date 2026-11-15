@@ -10,7 +10,8 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 // 实现自写，没有照搬其代码。具体尺寸（形状 8px × size、离高低点 4px、同一根同一边往外排、字写在形状外侧）是自定的目测可辨取值，
 // 跟指标的形状标注（render/study-marks.ts）同一套数，两种标注并排时不会一大一小。
 // 命中：标记的外框（形状连字）往外 3px，命中给 `mark:series:${id}`，光标变手指；悬停画一块说明牌（tooltip，没有就用 text）。
-// 画在上层画布：不被 K 线、指标盖住，也跟着十字线一起重画。
+// 标记画在 normal 层（K 线、指标之上），说明牌画在 top 层；创建时挂在成交箭头之前，两者重叠处成交箭头（用户自己的真单）先命中。
+// set() 把标记按时间排好（同一时间保持给的先后），画的时候二分出可见那一段再逐个排布，不为屏幕外的标记付代价。
 
 export const SERIES_MARK_PREFIX = 'mark:series:'
 const BASE = 8
@@ -42,6 +43,18 @@ const clean = (markers: readonly SeriesMarker[]): SeriesMarker[] =>
     return !atPrice || (marker.price !== undefined && Number.isFinite(marker.price))
   })
 
+/** 第一个时间不早于 time 的标记序号（markers 已按时间排好）。 */
+function lowerBound(list: readonly SeriesMarker[], time: number): number {
+  let low = 0
+  let high = list.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (list[mid].time < time) low = mid + 1
+    else high = mid
+  }
+  return low
+}
+
 const same = (a: SeriesMarker, b: SeriesMarker) =>
   a.id === b.id &&
   a.time === b.time &&
@@ -69,7 +82,13 @@ export function seriesMarkersPrimitive() {
     const size = fontSize(options.font)
     /** 同一根同一边已经排出去多远（CSS 像素）。 */
     const stacks = new Map<string, number>()
-    for (const marker of markers) {
+    // 可见那一段：开盘时间在「可见头一根的前一根」之后、「可见末根的后两根」之前的标记。
+    const first = scope.bars[Math.max(0, scope.visible.from - 1)]
+    const after = scope.bars[scope.visible.to + 2]
+    const start = lowerBound(markers, first.time)
+    const end = after === undefined ? markers.length : lowerBound(markers, after.time)
+    for (let at = start; at < end; at++) {
+      const marker = markers[at]
       const index = barOf(scope.bars, marker.time)
       if (index < 0 || index < scope.visible.from - 1 || index > scope.visible.to + 1) continue
       const bar = scope.bars[index]
@@ -87,7 +106,8 @@ export function seriesMarkersPrimitive() {
             : marker.position === 'inBar'
               ? (bar.high + bar.low) / 2
               : (marker.price as number)
-      const key = `${index}:${side}`
+      // 叠放按「这一根、位置」分，atPrice 的再按价分：远离高低点的 atPrice 不被 aboveBar 的叠放推开。
+      const key = `${index}:${marker.position}${marker.position.startsWith('atPrice') ? `:${marker.price}` : ''}`
       const used = stacks.get(key) ?? 0
       const length = BASE * (marker.size ?? 1)
       const half = length / 2
@@ -151,13 +171,7 @@ export function seriesMarkersPrimitive() {
 
   const primitive: ChartPrimitive = {
     layer: 'top',
-    draw(scope) {
-      paint(scope)
-      const item =
-        hovered === null ? undefined : placed.find((one) => `${SERIES_MARK_PREFIX}${one.marker.id}` === hovered)
-      const text = item?.marker.tooltip ?? item?.marker.text
-      if (item && text) drawTip(scope, item.box, text)
-    },
+    draw: paint,
     hitTest(x, y) {
       for (let k = placed.length - 1; k >= 0; k--) {
         const { box, marker } = placed[k]
@@ -197,13 +211,26 @@ export function seriesMarkersPrimitive() {
       host = null
     },
   }
+  /** 悬停说明牌：画在 top 层，不被别的可画层盖住。 */
+  const tip: ChartPrimitive = {
+    layer: 'top',
+    draw(scope) {
+      const item =
+        hovered === null ? undefined : placed.find((one) => `${SERIES_MARK_PREFIX}${one.marker.id}` === hovered)
+      const text = item?.marker.tooltip ?? item?.marker.text
+      if (item && text) drawTip(scope, item.box, text)
+    },
+  }
   return {
     primitive,
+    tip,
     /** 整份替换；内容没变就不重画。 */
     set(next: readonly SeriesMarker[]) {
       const cleaned = clean(next)
-      if (cleaned.length === markers.length && cleaned.every((item, k) => same(item, markers[k]))) return
-      markers = cleaned
+      const sorted = [...cleaned].sort((a, b) => a.time - b.time)
+      if (sorted.length === markers.length && sorted.every((item, k) => same(item, markers[k]))) return
+      // 按时间排好（稳定排序：同一时间保持给的先后）。
+      markers = sorted
       host?.requestUpdate()
     },
     markers: (): SeriesMarker[] => markers.map((marker) => ({ ...marker })),

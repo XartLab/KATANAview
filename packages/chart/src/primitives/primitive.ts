@@ -6,7 +6,7 @@
 // 适合跟着鼠标或一直在动的东西。坐标：画布已平移到所在窗格左上角并裁剪在窗格内，单位是设备像素；
 // scope.x / y 给的是 CSS 像素，画的时候乘 dpr。
 
-import type { Bar, ChartOptions } from '../model/types'
+import type { Bar, ChartOptions, MarkInfo } from '../model/types'
 
 export type PrimitiveLayer = 'bottom' | 'normal' | 'top'
 
@@ -84,7 +84,7 @@ export interface ChartPrimitive {
   /** 自动缩放时要包进来的价格范围（第 from 到 to 根可见时）；不参与就返回 null。 */
   autoscale?(from: number, to: number): { low: number; high: number } | null
   /** 命中的东西的说明（悬停提示、右键挂告警用）：id 是 hitTest 给的；不认识这个 id 是 null。 */
-  describeHit?(id: string): { tooltip: string | null; value: number | null; time: number | null } | null
+  describeHit?(id: string): MarkInfo | null
   /** 命中测试，x、y 是窗格内的 CSS 像素。 */
   hitTest?(x: number, y: number): PrimitiveHit | null
   /** 画完一帧后问：还在动吗？在动引擎就续下一帧（top 层只重画上层画布）。 */

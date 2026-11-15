@@ -5607,8 +5607,8 @@ msgid "开市状态"
 msgstr "Market status"
 
 #: src/panels/chart/ExampleScripts.tsx
-msgid "开收几乎相等，标在高点上方"
-msgstr "Open and close almost equal; marked above the high"
+msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
+msgstr "Open and close almost equal; marked above the high. A dragonfly or gravestone doji is also marked by Hammer / Shooting Star"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
@@ -8846,8 +8846,8 @@ msgid "study.pattern-engulfing-bullish.title"
 msgstr "Engulfing - Bullish"
 
 #: src/panels/chart/ExampleScripts.tsx
-msgid "看涨吞没标在低点下方，看跌吞没标在高点上方"
-msgstr "Bullish engulfing is marked below the low, bearish above the high"
+msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
+msgstr "Bullish engulfing is marked below the low, bearish above the high; the prior trend is not checked"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

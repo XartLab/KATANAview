@@ -204,6 +204,7 @@ export type {
   PrimitiveHost,
   PrimitiveLayer,
   PrimitiveScope,
+  StudyShapeBox,
 } from './primitives/primitive'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'

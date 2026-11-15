@@ -11,7 +11,7 @@ import type { ExampleScript } from '../../analysis/script/examples'
 const LABELS = {
   engulfing: {
     name: msg`吞没形态`,
-    note: msg`看涨吞没标在低点下方，看跌吞没标在高点上方`,
+    note: msg`看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势`,
   },
   hammer: {
     name: msg`锤子线 · 射击之星`,
@@ -19,7 +19,7 @@ const LABELS = {
   },
   doji: {
     name: msg`十字星`,
-    note: msg`开收几乎相等，标在高点上方`,
+    note: msg`开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出`,
   },
 } as const
 

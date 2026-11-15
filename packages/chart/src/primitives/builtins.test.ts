@@ -65,7 +65,7 @@ function frame(bars: Bar[], patch: Partial<ChartOptions>, clock: number, primiti
 }
 
 describe('内置可画层', () => {
-  it('内置的叠放层：极值、最高最低、昨收在 K 线上面，时段分隔线在下面，动量箭头、脉冲与指标标注的悬停在顶层', () => {
+  it('内置的叠放层：极值、最高最低、昨收在 K 线上面，时段分隔线在下面，动量箭头与脉冲在顶层，指标标注的命中在 K 线上面、说明牌在顶层', () => {
     expect(builtinPrimitives().map((item) => item.layer ?? 'normal')).toEqual([
       'normal',
       'normal',
@@ -73,6 +73,7 @@ describe('内置可画层', () => {
       'bottom',
       'top',
       'top',
+      'normal',
       'top',
     ])
   })

@@ -342,23 +342,26 @@ function placeShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string
   }
 }
 
-/** 这一帧里每个形状标注的外框（CSS 像素，窗格内），序号跟 list 里 shapes 的先后一致；看不见的那几根不算。命中测试与悬停提示用。 */
-export function shapeBoxes(
+/**
+ * 这一帧里每个可见形状标注的外框（CSS 像素，窗格内）；owner 是给标注的那个指标（编号照传回）。排布与 drawMarks 同一套：
+ * 同一根同一边往外排，按 owners 的先后。命中测试与悬停提示用；看不见的那几根不算、不量字。
+ */
+export function shapeBoxes<K>(
   ctx: Ctx,
   frame: Frame,
-  list: readonly StudyMarks[],
+  owners: readonly { owner: K; marks: StudyMarks }[],
   extent: { from: number; to: number },
-): { shape: MarkShape; box: ShapePlacement['box'] }[] {
-  const out: { shape: MarkShape; box: ShapePlacement['box'] }[] = []
+): { owner: K; shape: MarkShape; box: ShapePlacement['box'] }[] {
+  const out: { owner: K; shape: MarkShape; box: ShapePlacement['box'] }[] = []
   const stacks = new Map<string, number>()
   ctx.font = scaleFont(frame.options.font, frame.layout.dpr)
-  for (const marks of list)
+  for (const { owner, marks } of owners)
     for (const shape of marks.shapes ?? []) {
       if (shape.index < extent.from - 1 || shape.index > extent.to + 1) continue
       const placed = placeShape(ctx, frame, shape, stacks)
       if (!placed) continue
       stacks.set(placed.key, placed.stack)
-      out.push({ shape, box: placed.box })
+      out.push({ owner, shape, box: placed.box })
     }
   return out
 }

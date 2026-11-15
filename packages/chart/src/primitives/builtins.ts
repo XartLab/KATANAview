@@ -5,7 +5,7 @@ import { momentumPrimitive } from './momentum'
 import { prevClosePrimitive } from './prev-close'
 import { pulsePrimitive } from './pulse'
 import { sessionBreaksPrimitive } from './session-breaks'
-import { studyMarkHitsPrimitive } from './study-mark-hits'
+import { studyMarkHitsPrimitives } from './study-mark-hits'
 import type { ChartPrimitive } from './primitive'
 
 // 内置可画层：极值标注、价格轴最高 / 最低、昨收、时段分隔线、动量箭头、线类图脉冲、指标形状标注的命中与悬停提示。都只经可画层接口（primitive.ts）上图，
@@ -19,5 +19,5 @@ export const builtinPrimitives = (): ChartPrimitive[] => [
   sessionBreaksPrimitive(),
   momentumPrimitive(),
   pulsePrimitive(),
-  studyMarkHitsPrimitive(),
+  ...studyMarkHitsPrimitives(),
 ]

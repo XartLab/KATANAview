@@ -3,8 +3,10 @@
 // 内置示例脚本（M3，#1993）：K 线形态做成指标，不是固定的策略菜单；在指标库的「示例」里一点加到图上，标记打在形态成立的那一根，
 // 悬停说明脚本名、输出名与那一根的高点或低点，右键可以对这个价挂告警。示例就是普通的指标脚本，用户加到图上后可以改、可以存成「我的脚本」。
 // 算法是教科书定义（Steve Nison《Japanese Candlestick Charting Techniques》里的吞没、锤子线、射击之星、十字星），不抄任何产品的代码；
-// TradingView 内置形态说明的页面（Candlestick Patterns）本次没能读到，各形态的阈值与它是否一致标「待核对」。
-// 阈值（影线与实体的倍数、十字星的实体占比、前趋势的 3 根）是教科书口径下的默认值，做成参数放在图层设置里调，不是实测值。
+// TradingView 内置形态说明的页面（Candlestick Patterns）本次没能读到，各形态的阈值与它是否一致、教科书页码，见核对票 #2015（待核对）。
+// 阈值（影线与实体的倍数、实体与另一侧影线占全幅的比例、十字星的实体占比、前趋势的根数）的默认值是自定的取值，没有出处也没有实测，
+// 全部做成参数放在图层设置里调，核对结果落在 #2015。
+// 同一根可以同时被两个示例标出：开收相等的蜻蜓 / 墓碑十字（实体为 0）既满足锤子线 / 射击之星，也是十字星。
 
 const SIGNATURE = 'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {'
 
@@ -13,7 +15,7 @@ export const ENGULFING_BULL = '#00b8d4'
 export const ENGULFING_BEAR = '#ff1744'
 
 /**
- * 吞没形态：看涨（前一根收阴、这一根收阳，且实体把前一根的实体包住）在低点下方画向上三角、写名字；
+ * 吞没形态（没有前趋势条件，是最宽的口径）：看涨（前一根收阴、这一根收阳，且实体把前一根的实体包住）在低点下方画向上三角、写名字；
  * 看跌（前阳后阴、同样包住）在高点上方画向下三角。槽里写的是那一根的低点或高点，位置由 position 定。
  */
 export const ENGULFING_SCRIPT = {
@@ -57,8 +59,9 @@ export const SHOOTING_STAR_COLOR = '#ff6d00'
 
 /**
  * 锤子线与射击之星（同一个脚本两个输出）：
- * - 锤子线：下影线至少是实体的 ratio 倍、上影线不超过全幅的 10%、实体不超过全幅的 30%，且前 trend 根是下跌（收盘低于 trend 根之前的收盘）；
- * - 射击之星：上影线至少是实体的 ratio 倍、下影线不超过全幅的 10%、实体不超过全幅的 30%，且前 trend 根是上涨。
+ * - 锤子线：下影线至少是实体的 ratio 倍、上影线不超过全幅的 opposite%、实体不超过全幅的 body%，且前一根往前数 trend 根是下跌
+ *   （前一根的收盘低于再往前 trend 根的收盘；趋势不含形态这一根本身，它收在高位会抵掉下跌）；
+ * - 射击之星：上影线至少是实体的 ratio 倍、下影线不超过全幅的 opposite%、实体不超过全幅的 body%，且同样的前趋势是上涨。
  * 全幅为 0 的根不算。槽里写那一根的低点（锤子线，标在下方）或高点（射击之星，标在上方）。
  */
 export const HAMMER_SCRIPT = {
@@ -67,6 +70,16 @@ export const HAMMER_SCRIPT = {
   inputs: [
     { key: 'ratio', title: 'Shadow / body', type: 'float', default: 2, min: 1, max: 10, step: 0.5 },
     { key: 'trend', title: 'Trend bars', type: 'int', default: 3, min: 1, max: 20 },
+    { key: 'body', title: 'Max body, % of range', type: 'float', default: 30, min: 0, max: 100, step: 1 },
+    {
+      key: 'opposite',
+      title: 'Max opposite shadow, % of range',
+      type: 'float',
+      default: 10,
+      min: 0,
+      max: 100,
+      step: 1,
+    },
   ],
   outputs: [
     {
@@ -91,17 +104,19 @@ export const HAMMER_SCRIPT = {
     SIGNATURE,
     '  closes.push(close)',
     '  const n = <i32>input(1)',
-    '  if (closes.length <= n) return',
-    '  const before = closes[closes.length - 1 - n]',
+    '  if (closes.length <= n + 1) return',
+    '  const before = closes[closes.length - 2 - n]',
+    '  const previous = closes[closes.length - 2]',
     '  const range = high - low',
     '  if (range <= 0.0) return',
     '  const body = Math.abs(close - open)',
     '  const lower = Math.min(open, close) - low',
     '  const upper = high - Math.max(open, close)',
     '  const ratio = input(0)',
-    '  if (body > 0.3 * range) return',
-    '  if (close < before && lower >= ratio * body && upper <= 0.1 * range) out(0, low)',
-    '  if (close > before && upper >= ratio * body && lower <= 0.1 * range) out(1, high)',
+    '  if (body > input(2) / 100.0 * range) return',
+    '  const opposite = input(3) / 100.0 * range',
+    '  if (previous < before && lower >= ratio * body && upper <= opposite) out(0, low)',
+    '  if (previous > before && upper >= ratio * body && lower <= opposite) out(1, high)',
     '}',
   ].join('\n'),
 }
