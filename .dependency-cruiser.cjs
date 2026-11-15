@@ -76,6 +76,14 @@ module.exports = {
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
     },
     {
+      name: 'widget-sdk-standalone',
+      severity: 'error',
+      comment:
+        '部件 SDK（packages/widget-sdk，MIT，决策记录 0053）给外人用：不依赖应用与本仓库的任何别的包（MIT 的包不许依赖 AGPL 的包）。应用与浏览器测试夹具用它，它不知道他们。',
+      from: { path: '^packages/widget-sdk/' },
+      to: { path: '^(src|packages/(?!widget-sdk/))' },
+    },
+    {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
@@ -203,7 +211,7 @@ module.exports = {
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
       },
     },
     {

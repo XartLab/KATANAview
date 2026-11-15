@@ -1,0 +1,50 @@
+{
+  "name": "@katana/widget-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SDK for KATANAview code widgets: a versioned postMessage RPC between a widget running in a cross-origin sandboxed iframe and the workbench that hosts it.",
+  "keywords": [
+    "iframe",
+    "katanaview",
+    "postmessage",
+    "sandbox",
+    "widget"
+  ],
+  "license": "MIT",
+  "author": "KATANAview contributors",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts",
+    "./client/react": "./src/client/react.ts",
+    "./host": "./src/host/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "penpal": "8.0.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

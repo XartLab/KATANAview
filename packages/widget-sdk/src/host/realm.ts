@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: MIT
+//
+// 一个部件一个 realm：宿主建 iframe、握手、推上下文、盯心跳，坏了就拆掉；调用方负责销毁。
+// 生命周期（一个部件一个 realm、调用方销毁、取消时拒掉挂起的调用并移除 frame）借自 DeepSeek Harness 的 script-realm-iframe
+// （deepseek-ai/deepseek-harness，MIT，packages/client/script-realm-iframe，2026-11-15 读）。没有借它的同源 iframe：它的 README 写明
+// 「Same-origin access is not hostile-code isolation」；我们的部件是不透明源，读不到父页、cookie 与存储。
+import { CallOptions, connect, WindowMessenger, type RemoteProxy } from 'penpal'
+import { z } from 'zod'
+import { deferred } from '../deferred'
+import {
+  DEFAULT_LIMITS,
+  WIDGET_API_VERSION,
+  type JsonValue,
+  type PlatformCall,
+  type PlatformResult,
+  type QueryTable,
+  type RealmLimits,
+  type RealmStop,
+  type StopReason,
+  type WidgetClientMethods,
+  type WidgetContext,
+} from '../protocol'
+import { countingMessenger, createRateGate } from './flood'
+import { buildSrcdoc, newNonce } from './srcdoc'
+
+/** 宿主这头真正做事的接口：realm 把参数验过、数过、挂上取消信号再转给它们。抛出的错回给部件的那次调用。 */
+export type HostApi = {
+  query(dataset: string, params: Record<string, JsonValue>, signal: AbortSignal): Promise<QueryTable>
+  call(call: PlatformCall, signal: AbortSignal): Promise<PlatformResult[PlatformCall['name']]>
+  setParams(patch: Record<string, JsonValue>): void
+  openPanel(kind: string): void
+  askAgent(text: string): void
+  resize(height: number): void
+}
+
+/** 被拒与出事的记录：宿主写进日志。 */
+export type RealmEvent =
+  | { type: 'rejected'; method: string; reason: string }
+  | { type: 'csp'; directive: string; blocked: string }
+  | { type: 'error'; message: string }
+  | { type: 'stopped'; stop: RealmStop }
+
+export type RealmOptions = {
+  container: HTMLElement
+  /** 部件入口脚本的全文（宿主取来的，经 srcdoc 内联）。 */
+  code: string
+  /** 清单里声明的联网域名（CSP connect-src）。 */
+  network: readonly string[]
+  context: WidgetContext
+  api: HostApi
+  /** iframe 的 title（读屏用）。 */
+  title: string
+  limits?: Partial<RealmLimits>
+  onEvent?: (event: RealmEvent) => void
+  /** 这一格被停掉了（部件抛错、心跳超时、消息洪水、握手失败）：宿主写原因、给「重载」。realm 已经拆掉。 */
+  onStop: (stop: RealmStop) => void
+  /** 测试用：时间源。 */
+  now?: () => number
+}
+
+export type Realm = {
+  /** 新的上下文（部件还没连上时先记着，连上后推）。 */
+  update(context: WidgetContext): void
+  /** 拆掉：移除 iframe、断开连接、取消挂起的调用。不触发 onStop。可重复调。 */
+  destroy(): void
+  /** 握手完成（部件调了 hello）后兑现；被停掉或销毁时拒。 */
+  readonly ready: Promise<void>
+}
+
+const json: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([z.string(), z.number().finite(), z.boolean(), z.null(), z.array(json), z.record(json)]),
+)
+const jsonObject = z.record(json)
+const dataset = z.string().regex(/^[a-z]+\.[A-Za-z0-9]+$/)
+const closesArgs = z.object({
+  symbol: z.string().min(1).max(64),
+  interval: z.string().min(1).max(16),
+  count: z.number().int().min(2).max(2000),
+})
+const report = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('error'), message: z.string().max(2000) }),
+  z.object({ kind: z.literal('csp'), directive: z.string().max(200), blocked: z.string().max(500) }),
+])
+
+export function createWidgetRealm(options: RealmOptions): Realm {
+  const limits: RealmLimits = { ...DEFAULT_LIMITS, ...options.limits }
+  const { container, api } = options
+  const nonce = newNonce()
+  const channel = `katana-widget-${nonce}`
+  const aborter = new AbortController()
+  const ready = deferred<void>()
+  // 不被处理的拒绝会报「未处理的 Promise 拒绝」；ready 的使用方可以不接。
+  ready.promise.catch(() => {})
+
+  const iframe = container.ownerDocument.createElement('iframe')
+  // 只给 allow-scripts：没有 allow-same-origin（源是不透明的，读不到父页、cookie、存储）、allow-top-navigation、allow-popups、allow-forms 等。
+  iframe.setAttribute('sandbox', 'allow-scripts')
+  iframe.setAttribute('referrerpolicy', 'no-referrer')
+  iframe.setAttribute('allow', '')
+  iframe.setAttribute('title', options.title)
+  iframe.className = 'kc-widget-frame'
+  iframe.srcdoc = buildSrcdoc({
+    code: options.code,
+    network: options.network,
+    nonce,
+    bootstrap: { hostOrigin: container.ownerDocument.defaultView?.location.origin ?? '', channel },
+    tokens: options.context.tokens,
+  })
+
+  let context = options.context
+  let stopped = false
+  let handshook = false
+  let pending = 0
+  let heartbeat: ReturnType<typeof setInterval> | undefined
+  let client: RemoteProxy<WidgetClientMethods> | undefined
+  let connectionPromise: Promise<RemoteProxy<WidgetClientMethods>> | undefined
+  let destroyConnection: (() => void) | undefined
+
+  const emit = (event: RealmEvent) => options.onEvent?.(event)
+
+  function teardown() {
+    if (stopped) return false
+    stopped = true
+    clearInterval(heartbeat)
+    // 取消挂起的宿主调用，再断开连接、移除 frame。
+    aborter.abort()
+    destroyConnection?.()
+    iframe.remove()
+    return true
+  }
+  function stop(reason: StopReason, detail: string) {
+    if (!teardown()) return
+    const stopInfo: RealmStop = { reason, detail }
+    emit({ type: 'stopped', stop: stopInfo })
+    ready.reject(new Error(detail))
+    options.onStop(stopInfo)
+  }
+
+  const tooBig = (value: unknown) => JSON.stringify(value ?? null).length > limits.maxArgBytes
+
+  /** 每个宿主方法统一的外壳：停了就拒、数挂起的、验参数、被拒的写记录。 */
+  function guarded<A extends unknown[], R>(
+    method: string,
+    check: (...args: A) => void,
+    run: (...args: A) => Promise<R> | R,
+  ) {
+    return async (...args: A): Promise<R> => {
+      if (stopped) throw new Error('widget has stopped')
+      try {
+        if (!handshook) throw new Error('handshake not finished')
+        if (tooBig(args)) throw new Error('arguments too large')
+        check(...args)
+        if (pending >= limits.maxPending) throw new Error('too many calls in flight')
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        emit({ type: 'rejected', method, reason })
+        throw new Error(`host rejected ${method}: ${reason}`, { cause: error })
+      }
+      pending += 1
+      try {
+        return await run(...args)
+      } finally {
+        pending -= 1
+      }
+    }
+  }
+
+  const methods: Record<string, (...args: never[]) => unknown> = {
+    hello: guardedHello(),
+    report: async (raw: unknown) => {
+      const parsed = report.safeParse(raw)
+      if (!parsed.success) {
+        emit({ type: 'rejected', method: 'report', reason: 'malformed report' })
+        return
+      }
+      if (parsed.data.kind === 'csp') {
+        // 被 CSP 拦下的请求（联网到没声明的域名、本机服务、加载外部脚本……）：只记录，不停。
+        emit({ type: 'csp', directive: parsed.data.directive, blocked: parsed.data.blocked })
+        return
+      }
+      emit({ type: 'error', message: parsed.data.message })
+      stop('error', parsed.data.message)
+    },
+    query: guarded(
+      'query',
+      (name: string, params?: Record<string, JsonValue>) => {
+        dataset.parse(name)
+        jsonObject.optional().parse(params)
+      },
+      (name: string, params?: Record<string, JsonValue>) => api.query(name, params ?? {}, aborter.signal),
+    ),
+    call: guarded(
+      'call',
+      (name: string, args: unknown) => {
+        if (name !== 'closes') throw new Error(`no such platform function: ${name}`)
+        closesArgs.parse(args)
+      },
+      (name: string, args: unknown) =>
+        api.call({ name: 'closes', args: closesArgs.parse(args) } satisfies PlatformCall, aborter.signal),
+    ),
+    setParams: guarded(
+      'setParams',
+      (patch: Record<string, JsonValue>) => void jsonObject.parse(patch),
+      (patch: Record<string, JsonValue>) => api.setParams(patch),
+    ),
+    openPanel: guarded(
+      'openPanel',
+      (kind: string) => void z.string().min(1).max(64).parse(kind),
+      (kind: string) => api.openPanel(kind),
+    ),
+    askAgent: guarded(
+      'askAgent',
+      (text: string) => void z.string().min(1).max(4000).parse(text),
+      (text: string) => api.askAgent(text),
+    ),
+    resize: guarded(
+      'resize',
+      (height: number) => void z.number().finite().min(0).parse(height),
+      (height: number) => api.resize(Math.min(Math.ceil(height), limits.maxHeight)),
+    ),
+  }
+
+  function guardedHello() {
+    return async (version: number) => {
+      if (stopped) return
+      if (version !== WIDGET_API_VERSION) {
+        stop('version', `widget speaks protocol ${version}, host speaks ${WIDGET_API_VERSION}`)
+        return
+      }
+      handshook = true
+      ready.resolve()
+      void connectionPromise?.then((proxy) => proxy.update(context))
+    }
+  }
+
+  container.append(iframe)
+  const remote = iframe.contentWindow
+  if (!remote) {
+    stop('unavailable', 'the browser gave no window for the iframe')
+    return { update: () => {}, destroy: () => {}, ready: ready.promise }
+  }
+  const gate = createRateGate(limits.floodMessages, limits.floodWindowMs, options.now)
+  const counted = countingMessenger(
+    new WindowMessenger({
+      remoteWindow: remote,
+      // 不透明源的消息来源是 'null'：penpal 要求显式写 '*' 才肯往它回消息；收到的消息仍只认这个 iframe 的 window（source 比对）。
+      allowedOrigins: ['*'],
+    }),
+    () => {
+      if (!stopped && handshook && gate()) {
+        stop('flood', `more than ${limits.floodMessages} messages within ${limits.floodWindowMs} ms`)
+      }
+    },
+  )
+  const connection = connect<WidgetClientMethods>({
+    messenger: counted,
+    methods: methods as never,
+    channel,
+    timeout: limits.handshakeMs,
+  })
+  destroyConnection = () => connection.destroy()
+  connectionPromise = connection.promise
+  connection.promise.then(
+    (proxy) => {
+      client = proxy
+      heartbeat = setInterval(() => {
+        proxy.ping(new CallOptions({ timeout: limits.heartbeatTimeoutMs })).catch(() => {
+          stop('timeout', `no heartbeat reply within ${limits.heartbeatTimeoutMs} ms`)
+        })
+      }, limits.heartbeatMs)
+    },
+    (error: unknown) => {
+      if (stopped) return
+      stop('handshake', error instanceof Error ? error.message : String(error))
+    },
+  )
+
+  return {
+    ready: ready.promise,
+    update(next) {
+      context = next
+      if (!stopped && handshook) void client?.update(next)
+    },
+    destroy() {
+      if (teardown()) ready.reject(new Error('destroyed'))
+    },
+  }
+}
