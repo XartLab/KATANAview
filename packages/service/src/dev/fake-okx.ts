@@ -14,6 +14,8 @@ import type { OkxTicker } from '../exchanges/okx/types.ts'
 import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,
+  FAKE_OI_PERIOD_MS,
+  FAKE_OI_ROWS,
   FAKE_INSTRUMENTS,
   FAKE_NOW,
   FAKE_OPEN_INTEREST,
@@ -23,6 +25,9 @@ import {
   FAKE_TRADE_COUNT,
   fakeBarTime,
   fakeCandleRow,
+  fakeFundingRate,
+  fakeFundingTime,
+  fakeOpenInterestCcy,
   fakeTrade,
 } from './fake-okx-data.ts'
 
@@ -181,6 +186,53 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
         return ok([...(tickers[query.instType as 'SPOT' | 'SWAP'] ?? [])])
       case '/api/v5/public/open-interest':
         return ok([...FAKE_OPEN_INTEREST])
+      case '/api/v5/public/funding-rate-history': {
+        const limit = Math.min(Number(query.limit ?? 100), 100)
+        const after = query.after === undefined ? Infinity : Number(query.after)
+        const out: unknown[] = []
+        // 假 OKX 只有最近 270 期（90 天，真接口「最近三个月」）。
+        for (let index = 0; index < 270 && out.length < limit; index++) {
+          const time = fakeFundingTime(index)
+          if (time >= after) continue
+          const rate = String(fakeFundingRate(time))
+          out.push({
+            fundingRate: rate,
+            fundingTime: String(time),
+            instId: query.instId,
+            instType: 'SWAP',
+            method: 'current_period',
+            realizedRate: rate,
+          })
+        }
+        return ok(out)
+      }
+      case '/api/v5/public/funding-rate': {
+        const next = fakeFundingTime(0) + 8 * 3_600_000
+        return ok([
+          {
+            fundingRate: String(fakeFundingRate(next)),
+            fundingTime: String(next),
+            nextFundingTime: String(next + 8 * 3_600_000),
+            instId: query.instId,
+            instType: 'SWAP',
+          },
+        ])
+      }
+      case '/api/v5/rubik/stat/contracts/open-interest-history': {
+        const step = FAKE_OI_PERIOD_MS[query.period ?? '5m']
+        if (!step) return ok([])
+        const limit = Math.min(Number(query.limit ?? 100), 100)
+        const end = query.end === undefined ? Infinity : Number(query.end)
+        const latest = Math.floor(FAKE_NOW / step) * step
+        const out: string[][] = []
+        for (let index = 0; index < FAKE_OI_ROWS && out.length < limit; index++) {
+          const time = latest - index * step
+          if (time >= end) continue
+          const coin = fakeOpenInterestCcy(time)
+          out.push([String(time), String(coin * 100), String(coin), String(coin * 65_000)])
+        }
+        return ok(out)
+      }
       case '/api/v5/market/candles':
         return ok(candles(query, FAKE_RECENT_BARS, 300))
       case '/api/v5/market/history-candles':

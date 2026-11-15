@@ -22,6 +22,7 @@ export type {
   RejectCode,
   ReplayFidelity,
   ReplayPort,
+  VenueQuote,
 } from './types.ts'
 export * from './engine-feed.ts'
 export * from './venue-reports.ts'

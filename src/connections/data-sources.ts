@@ -239,12 +239,24 @@ export function useLiveQuotes(
   useEffect(() => {
     const groups = groupBySource(refList ? refList.split(' ') : [], connectionList.split(','), liveOnly)
     const stops = [...groups].map(([source, list]) =>
-      source.subscribeQuotes(list, (quotes) =>
-        setLive((state) => {
-          const next = new Map(state.quotes)
-          for (const [ref, quote] of quotes) next.set(ref, quote)
-          return { ...state, quotes: next }
-        }),
+      source.subscribeQuotes(
+        list,
+        (quotes) =>
+          setLive((state) => {
+            const next = new Map(state.quotes)
+            for (const [ref, quote] of quotes) next.set(ref, quote)
+            return { ...state, quotes: next }
+          }),
+        // 行情中断了：这一批品种的旧价清掉，空着比显示过时的价强。
+        (up) => {
+          if (up) return
+          setLive((state) => {
+            if (!list.some((ref) => state.quotes.has(ref))) return state
+            const next = new Map(state.quotes)
+            for (const ref of list) next.delete(ref)
+            return { ...state, quotes: next }
+          })
+        },
       ),
     )
     return () => {

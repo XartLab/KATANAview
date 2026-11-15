@@ -16,11 +16,15 @@ import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
+import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
+import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
 import { createQmtManager } from './exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
+import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
@@ -33,6 +37,9 @@ import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
+import { accountsOf } from './monitor/accounts.ts'
+import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
+import { createMonitorService, type MonitorService } from './monitor/service.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -46,6 +53,8 @@ export type ProductionOptions = {
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
+  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   connectionList: ConnectionListAdmin
@@ -58,6 +67,10 @@ export type ProductionSources = {
   inbox: InboxService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
   tasks: TasksService
+  /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
+  monitor: MonitorAdmin
+  /** 收尾（关掉判定与定时器）。 */
+  closeMonitor(): void
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -70,7 +83,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
+  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const history = createServiceHistoryCache(dataDir, log, {
+    // 设置里的「清空本地历史」连衍生品存档一起清（#1995）。
+    onClear: () => derivatives.clear(),
     onBackfill: (report) => {
       try {
         inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
@@ -86,24 +103,39 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const tokens = createSourceTokens(vault)
   const custom = createCustomSources({
     dataDir,
-    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
+    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
     log,
   })
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
+  // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
+  const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
   const sources = createLiveSources({
     custom,
+    derivatives,
     vault,
     network,
     historyCache,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
+      binanceAdapter({
+        historyCache,
+        network,
+        derivatives,
+        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+      }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
+      alpacaAdapter({
+        credentials: alpaca.credentials,
+        manager: alpaca,
+        network,
+        log,
+        onReconnect: () => history.reconnected(ALPACA_SOURCE_ID),
+      }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
@@ -131,20 +163,33 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
   tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
+  const monitor: MonitorService | null = mainScope
+    ? createMonitorService({
+        scope: mainScope,
+        inbox: inbox.of(MAIN_PRINCIPAL),
+        vault,
+        ...(dataDir ? { dataDir } : {}),
+        accounts: accountsOf(account, qmt),
+        log,
+      })
+    : null
   return {
     sources,
     historyControl,
+    flushDerivatives: () => derivatives.close(),
     credentials: () => tokens.admins(custom),
     connections: composeConnectionAdmin(
       sources.connections,
       createQmtConnectionAdmin(qmt, () => vault.status()),
+      createAlpacaConnectionAdmin(alpaca, () => vault.status()),
     ),
     connectionList: createConnectionList({
       dataDir,
       channel: {
-        connections: () => [...(account?.connections() ?? []), ...qmt.connections()],
-        connect: (id) => qmt.connect(id) ?? account?.connect(id) ?? null,
-        disconnect: (id) => qmt.disconnect(id) ?? account?.disconnect(id) ?? null,
+        connections: () => [...(account?.connections() ?? []), ...qmt.connections(), ...alpaca.connections()],
+        connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? account?.connect(id) ?? null,
+        disconnect: (id) => qmt.disconnect(id) ?? alpaca.disconnect(id) ?? account?.disconnect(id) ?? null,
       },
       log,
     }),
@@ -153,5 +198,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     chat,
     inbox,
     tasks,
+    monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
+    closeMonitor: () => monitor?.close(),
   }
 }

@@ -67,17 +67,23 @@ test('belowBar 的箭头画在低点之下、aboveBar 的圆画在高点之上�
     [first.time, second.time],
   )
   // 箭头：低点之下 4px 起、高 8px，竖条取低点之下 2 到 20px。
-  expect(await count(page, GREEN, { x: first.x, from: first.lowY + 2, to: first.lowY + 20, half: 6 })).toBeGreaterThan(
-    20,
-  )
-  expect(await count(page, GREEN, { x: first.x, from: first.highY - 20, to: first.highY - 2, half: 6 })).toBe(0)
+  await expect
+    .poll(() => count(page, GREEN, { x: first.x, from: first.lowY + 2, to: first.lowY + 20, half: 6 }))
+    .toBeGreaterThan(20)
+  await expect
+    .poll(() => count(page, GREEN, { x: first.x, from: first.highY - 20, to: first.highY - 2, half: 6 }))
+    .toBe(0)
   // 圆：高点之上。
   expect(
     await count(page, MAGENTA, { x: second.x, from: second.highY - 20, to: second.highY - 2, half: 6 }),
   ).toBeGreaterThan(20)
-  expect(await count(page, MAGENTA, { x: second.x, from: second.lowY + 2, to: second.lowY + 20, half: 6 })).toBe(0)
+  await expect
+    .poll(() => count(page, MAGENTA, { x: second.x, from: second.lowY + 2, to: second.lowY + 20, half: 6 }))
+    .toBe(0)
   // 颜色不串。
-  expect(await count(page, MAGENTA, { x: first.x, from: first.lowY + 2, to: first.lowY + 20, half: 6 })).toBe(0)
+  await expect
+    .poll(() => count(page, MAGENTA, { x: first.x, from: first.lowY + 2, to: first.lowY + 20, half: 6 }))
+    .toBe(0)
 })
 
 test('悬停：落在标记上命中 mark:series:id、光标变手指，出说明牌；移开说明牌消失；hitInfo 给出说明、价与时间', async ({
@@ -98,13 +104,10 @@ test('悬停：落在标记上命中 mark:series:id、光标变手指，出说�
   const before = await count(page, '#2b2823', { x: at.x, from: first.lowY - 60, to: first.lowY + 40, half: 70 })
   await page.mouse.move(box.x + at.x, box.y + at.y)
   await waitFrames(page, 3)
-  expect(await page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [at.x, at.y])).toBe('mark:series:a')
-  expect(
-    await page
-      .locator('canvas')
-      .nth(1)
-      .evaluate((element) => getComputedStyle(element).cursor),
-  ).toBe('pointer')
+  await expect
+    .poll(() => page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [at.x, at.y]))
+    .toBe('mark:series:a')
+  await expect(page.locator('canvas').nth(1)).toHaveCSS('cursor', 'pointer')
   // 说明牌：十字线标签色（半透明盖在图上）的底，在标记旁边出现大片。
   const tipPixels = () =>
     page.evaluate(
@@ -131,14 +134,16 @@ test('悬停：落在标记上命中 mark:series:id、光标变手指，出说�
     )
   const shown = await tipPixels()
   expect(shown).toBeGreaterThan(before + 200)
-  expect(await page.evaluate((id) => window.harness.chart!.hitInfo(id), 'mark:series:a')).toEqual({
-    tooltip: 'Engulfing · Bullish',
-    value: first.low,
-    time: first.time,
-  })
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.chart!.hitInfo(id), 'mark:series:a'))
+    .toEqual({
+      tooltip: 'Engulfing · Bullish',
+      value: first.low,
+      time: first.time,
+    })
   await page.mouse.move(box.x + at.x + 60, box.y + first.highY - 30)
   await waitFrames(page, 3)
-  expect(await tipPixels()).toBeLessThan(shown - 200)
+  await expect.poll(() => tipPixels()).toBeLessThan(shown - 200)
 })
 
 test('单击标记：点击事件的 hovered 是它的 id；换一份标记旧的消失、命中也没了', async ({ page }) => {
@@ -164,9 +169,13 @@ test('单击标记：点击事件的 hovered 是它的 id；换一份标记旧�
     window.harness.chart!.setSeriesMarkers([{ id: 'z', time, position: 'aboveBar', shape: 'circle', color: '#ff00ff' }])
     await window.harness.frames(3)
   }, second.time)
-  expect(await count(page, GREEN, { x: first.x, from: first.lowY + 2, to: first.lowY + 20, half: 6 })).toBe(0)
-  expect(await page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [first.x, first.lowY + 8])).toBeNull()
-  expect(await page.evaluate(() => window.harness.chart!.hitInfo('mark:series:a'))).toBeNull()
+  await expect
+    .poll(() => count(page, GREEN, { x: first.x, from: first.lowY + 2, to: first.lowY + 20, half: 6 }))
+    .toBe(0)
+  await expect
+    .poll(() => page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [first.x, first.lowY + 8]))
+    .toBeNull()
+  await expect.poll(() => page.evaluate(() => window.harness.chart!.hitInfo('mark:series:a'))).toBeNull()
 })
 
 test('命中优先级：同一处有成交箭头式的可画层（normal，后挂）时，命中给它，不给序列标记', async ({ page }) => {
@@ -178,5 +187,7 @@ test('命中优先级：同一处有成交箭头式的可画层（normal，后�
     chart.attachPrimitive({ hitTest: () => ({ id: 'fill:1' }) })
     await window.harness.frames(3)
   }, first.time)
-  expect(await page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [first.x, first.lowY + 8])).toBe('fill:1')
+  await expect
+    .poll(() => page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [first.x, first.lowY + 8]))
+    .toBe('fill:1')
 })

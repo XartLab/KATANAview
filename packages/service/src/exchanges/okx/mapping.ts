@@ -61,10 +61,15 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
   if (tickSize === null || tickSize <= 0) return null
   let ctVal = 1
   let inverse = false
+  let ctMult = 1
   if (swap) {
     const value = finite(raw.ctVal)
     if (value === null || value <= 0) return null
     ctVal = value
+    // ctMult 是整数（线协议的 contract_multiplier 是 i32）；接口没给按 1，给了但不是正整数的不接，不猜
+    const mult = raw.ctMult === undefined || raw.ctMult === '' ? 1 : finite(raw.ctMult)
+    if (mult === null || !Number.isInteger(mult) || mult <= 0) return null
+    ctMult = mult
     inverse = raw.settleCcy === base
     if (!inverse && raw.ctValCcy !== base) return null
   }
@@ -89,8 +94,9 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
     tickSize,
     ...(qtyStep === undefined ? {} : { qtyStep }),
     ...(minQty === undefined ? {} : { minQty }),
-    // 一张正向永续折 ctVal 个基础币：下单面板的「张」按它换算（反向合约一张折多少币随价格变，不填）
-    ...(swap && !inverse ? { contractMultiplier: ctVal } : {}),
+    // 一张正向永续折 ctVal 个基础币：ctVal 是小数，进 unit_of_measure_qty（DBN 的 1e-9 定点），contract_multiplier 是 i32 整数，取接口的 ctMult（现在都是 1）
+    // （决策记录 0044 的 2026-11-15 修订）；下单面板的「张」按 contractSize 换算。反向合约一张是 ctVal 美元、折多少币随价格变，不填。
+    ...(swap && !inverse ? { contractMultiplier: ctMult, unitOfMeasureQty: ctVal, unitOfMeasure: base } : {}),
   }
   return {
     instrument,

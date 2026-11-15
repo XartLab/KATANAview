@@ -5685,6 +5685,11 @@ msgid "强：一律吸到 OHLC"
 msgstr "Strong: always snap to OHLC"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.liquidations.title"
+msgstr "Liquidations"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "Patterns · Elliott"
@@ -10442,6 +10447,11 @@ msgid "资金费率"
 msgstr "Funding rate"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.funding-rate.title"
+msgstr "Funding Rate"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.hma.title"
 msgstr "Hull Moving Average (HMA)"
@@ -10907,6 +10917,15 @@ msgstr "Preferred Stochastic - DiNapoli"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.stochastic-dinapoli.short"
 msgstr "Stoch DiNapoli"
+
+#. placeholder {0}: index + 1
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这根上的第 {0} 笔单…"
+msgstr "Trace order #{0} on this bar…"
+
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这笔单…"
+msgstr "Trace this order…"
 
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx

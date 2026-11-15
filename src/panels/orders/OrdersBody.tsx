@@ -10,7 +10,14 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { orderRows, readAccounts, readOrders, TABLE_LIMIT } from '../ledger-tables/ledger-view'
+import {
+  orderRows,
+  readAccounts,
+  readOrders,
+  readRejectedIntents,
+  rejectedIntentRows,
+  TABLE_LIMIT,
+} from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { orderColumns } from '../ledger-tables/orders-columns'
 import { OrderControlsContext, type OrderControls } from '../ledger-tables/order-controls'
@@ -21,21 +28,26 @@ import { OrderControlsContext, type OrderControls } from '../ledger-tables/order
 const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
   accounts: readAccounts(ledger),
   orders: readOrders(ledger),
+  rejected: readRejectedIntents(ledger),
 })
 
 export function OrdersBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const { accounts, orders } = useLedgerRead(readBundle)
+  const { accounts, orders, rejected } = useLedgerRead(readBundle)
   const places = useInstrumentPlaces()
   const host = usePanelHost()
   const unverified = useSelector(host.execution.store, (state) => state.unverified)
   const rows = useMemo(() => {
     const waiting = new Set(unverified.map((item) => item.orderId))
-    return orderRows(orders, accounts, places).map((row) => (waiting.has(row.id) ? { ...row, unverified: true } : row))
-  }, [orders, accounts, places, unverified])
+    return [
+      ...orderRows(orders, accounts, places).map((row) => (waiting.has(row.id) ? { ...row, unverified: true } : row)),
+      ...rejectedIntentRows(rejected, accounts, places),
+    ]
+  }, [orders, rejected, accounts, places, unverified])
   useSelector(host.execution.store, (state) => state.version)
   const [failure, setFailure] = useState<string | null>(null)
   const controls: OrderControls = {
+    trace: (row) => ctx.openPanelDialog('trace', row.intentId ? { intentId: row.intentId } : { orderId: row.id }),
     canCancel: (row) => {
       const account = accounts.find((item) => item.id === row.accountId)
       return account !== undefined && host.execution.tradable(account)
@@ -68,6 +80,14 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
             exportName="orders"
             defaultSort="time:desc"
             rowClass={(row) => (row.ended ? 'is-ended' : undefined)}
+            menu={(picked) => [
+              {
+                type: 'item',
+                label: t`追踪这笔单…`,
+                disabled: picked.length !== 1,
+                onSelect: () => controls.trace(picked[0]),
+              },
+            ]}
             panelMenu={() => blankEntries(ctx)}
             foot={
               failure || rows.length >= TABLE_LIMIT ? (

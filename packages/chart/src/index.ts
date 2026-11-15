@@ -2,6 +2,8 @@
 // 公开出口：包外只从这里引入（门禁里由 dependency-cruiser 把关）。
 
 export { createChart } from './api/create-chart'
+/** 单击 / 双击事件里 hovered 以它开头就是点中了成交箭头，后面是 FillMarker.id。 */
+export { FILL_MARKER_HIT } from './primitives/fill-markers'
 export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export {
   attachDatafeed,

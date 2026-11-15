@@ -30,3 +30,7 @@ msgstr "订单表"
 #: src/panels/orders/OrdersBody.tsx
 msgid "还没有订单"
 msgstr "还没有订单"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "追踪这笔单…"
+msgstr "追踪这笔单…"

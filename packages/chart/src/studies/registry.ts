@@ -18,6 +18,7 @@ import { DAILY_LINES } from './daily-lines'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_STRENGTH } from './delta-strength'
 import { DELTA_TURNAROUND } from './delta-turnaround'
+import { DERIVATIVES_STUDIES } from './derivatives'
 import { DYNAMIC_LEVELS } from './dynamic-levels'
 import { DYNAMIC_LEVELS_CHANNEL } from './dynamic-levels-channel'
 import { ICHIMOKU } from './ichimoku'
@@ -65,6 +66,7 @@ export const STUDIES: readonly StudyDef[] = [
   DELTA_STRENGTH,
   ...DELTA_STUDIES,
   DELTA_TURNAROUND,
+  ...DERIVATIVES_STUDIES,
   DYNAMIC_LEVELS,
   DYNAMIC_LEVELS_CHANNEL,
   ICHIMOKU,

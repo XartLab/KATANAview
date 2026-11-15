@@ -67,7 +67,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => exits.length === 1)
   })
 
-  it('正式运行的数据源是 OKX、内置的币安与 A 股公开数据：sources.watch 里只有这三个，没有模拟行情（#404、#325、#462）', async () => {
+  it('正式运行的数据源是 OKX、内置的币安、A 股公开数据与美股 Alpaca：sources.watch 里只有这几个（加美股 Alpaca，没配密钥时 needs_setup），没有模拟行情（#404、#325、#462、#1995）', async () => {
     const { port, sent, emit } = fakePort()
     const exits: number[] = []
     runChild(port, { exit: (code) => void exits.push(code) })
@@ -88,6 +88,8 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       'binance/BINANCE',
       'ashare/XSHG,XSHE,BJSE',
       'nasdaq/macro',
+      // 美股 Alpaca 没配密钥也在清单里：状态是 needs_setup（#1995）
+      'alpaca/XNAS,XNYS,ARCX,XASE,BATS',
     ])
     ws.close()
     emit({ type: 'shutdown' })

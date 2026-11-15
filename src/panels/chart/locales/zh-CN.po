@@ -5685,6 +5685,11 @@ msgid "强：一律吸到 OHLC"
 msgstr "强：一律吸到 OHLC"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.liquidations.title"
+msgstr "强平"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "形态 · 艾略特"
@@ -10442,6 +10447,11 @@ msgid "资金费率"
 msgstr "资金费率"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.funding-rate.title"
+msgstr "资金费率"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.hma.title"
 msgstr "赫尔移动平均线 HMA"
@@ -10907,6 +10917,15 @@ msgstr "迪纳波利优选随机"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.stochastic-dinapoli.short"
 msgstr "迪纳波利随机"
+
+#. placeholder {0}: index + 1
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这根上的第 {0} 笔单…"
+msgstr "追踪这根上的第 {0} 笔单…"
+
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这笔单…"
+msgstr "追踪这笔单…"
 
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx

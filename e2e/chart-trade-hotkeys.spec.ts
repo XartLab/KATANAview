@@ -99,7 +99,7 @@ test.describe('图上交易的热键', () => {
     const dialog = page.getByRole('dialog', { name: '平仓' })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: '取消' }).click()
-    expect(await position(page, account)).toBe('1')
+    await expect.poll(() => position(page, account)).toBe('1')
     // 一键交易开着：Q 直接平
     await page.evaluate(() => window.panelHarness.setOneTap(true))
     await plot(page).focus()

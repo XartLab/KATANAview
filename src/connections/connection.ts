@@ -52,6 +52,8 @@ const PROVIDERS: readonly ProviderInfo[] = [
   // QMT 通道（#1697）：两项都存保险箱——apiKey 位放桥地址、apiSecret 位放授权 token（线上字段名见 connection-vault.ts 的 payload）；
   // 界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）；服务端的管理接口两种都认。
   { id: 'qmt', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
+  // 美股 Alpaca 行情（#1995）：Key ID 与 Secret，只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
+  { id: 'alpaca', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
 ]
 
 export function providerInfo(provider: string): ProviderInfo {
@@ -88,6 +90,8 @@ export function providerName(provider: string): string {
       return t`币安`
     case 'qmt':
       return 'QMT'
+    case 'alpaca':
+      return t`美股（Alpaca）`
     case CUSTOM_API:
       return t`自定义 API`
     default:
