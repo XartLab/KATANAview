@@ -22,7 +22,7 @@ export function DomFunding({ source, symbol, now }: { source: string; symbol: st
     const abort = new AbortController()
     let live = true
     const poll = () =>
-      query(CRYPTO_FUNDING.id, { symbol }, abort.signal).then(
+      query(CRYPTO_FUNDING.id, { symbol, upcomingOnly: true }, abort.signal).then(
         (table) => live && setFunding(upcomingFunding(table)),
         // 取不到：保留上一次的会过时，清掉；下一轮再试。
         () => live && setFunding(null),

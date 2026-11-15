@@ -73,29 +73,36 @@ function lastAtOrBefore(times: readonly { time: number }[], at: number): number 
   return found
 }
 
+/** 一笔强平记到它那根柱的多空合计里：sell 是多头被强平（Liquidation 的约定），buy 是空头。历史与实时两条路径共用这一处。 */
+function accumulate(sums: Map<number, { long: number; short: number }>, rule: BucketRule, item: Liquidation): void {
+  const key = bucketStart(item.time, rule)
+  const sum = sums.get(key) ?? { long: 0, short: 0 }
+  if (item.side === 'sell') sum.long += item.amount
+  else sum.short += item.amount
+  sums.set(key, sum)
+}
+
 /** 把已取到的三类数据对到柱上，返回新数组（不改传进来的柱）。 */
 export function attachDerivatives(
   bars: readonly Bar[],
   interval: string,
   data: { openInterest: readonly Sample[]; funding: readonly Funding[]; liquidations: readonly Liquidation[] },
   period: OpenInterestPeriod,
+  /** 现在（毫秒）：还没收完的那一根按「到现在」算，不然刚开的新柱永远等不到它的取样点。不给就不截。 */
+  now = Number.POSITIVE_INFINITY,
 ): Bar[] {
   const frame = parseFrame(interval)
   const rule: BucketRule | null = frame ? bucketRule(frame) : null
   const liquidated = new Map<number, { long: number; short: number }>()
-  if (rule)
-    for (const item of data.liquidations) {
-      const key = bucketStart(item.time, rule)
-      const sums = liquidated.get(key) ?? { long: 0, short: 0 }
-      if (item.side === 'sell') sums.long += item.amount
-      else sums.short += item.amount
-      liquidated.set(key, sums)
-    }
+  if (rule) for (const item of data.liquidations) accumulate(liquidated, rule, item)
   return bars.map((bar) => {
     const end = rule ? bucketEnd(bar.time, rule) : bar.time + (frameMs(interval) ?? 0)
     const next: Bar = { ...bar }
-    const oi = data.openInterest[lastAtOrBefore(data.openInterest, end)]
-    if (oi && end - oi.time <= Math.max(PERIOD_MS[period], end - bar.time)) next.openInterest = oi.value
+    // 持仓量取样点的时间是它那一段的结束（币安 openInterestHist 的 timestamp，2026-11-15 读文档）：只取结束在柱结束之前（含）的，
+    // 不让一根柱看到它之后才结束的取样；最近的那一段没有记录（没成交的段不返回）就留空，不把更早的值铺过来。
+    const ref = Math.min(end, now)
+    const oi = data.openInterest[lastAtOrBefore(data.openInterest, ref)]
+    if (oi && ref - oi.time < PERIOD_MS[period]) next.openInterest = oi.value
     const funding = data.funding[lastAtOrBefore(data.funding, end)]
     if (funding && end - funding.time <= MAX_FUNDING_AGE_MS) next.fundingRate = funding.rate
     const sums = liquidated.get(bar.time)
@@ -181,7 +188,7 @@ export function withDerivatives(
       const frame = parseFrame(request.interval)
       const to = frame ? bucketEnd(last.time, bucketRule(frame)) : last.time + (frameMs(request.interval) ?? 0)
       const data = await load(request.symbol, request.interval, bars[0]!.time, to, request.signal)
-      const attached = attachDerivatives(bars, request.interval, data, data.period)
+      const attached = attachDerivatives(bars, request.interval, data, data.period, Date.now())
       const tail = attached[attached.length - 1]!
       carry.set(`${request.symbol}|${request.interval}`, {
         ...(tail.openInterest === undefined ? {} : { openInterest: tail.openInterest }),
@@ -204,11 +211,7 @@ export function withDerivatives(
         for (const item of items) {
           if (counted.has(item.id)) continue
           counted.add(item.id)
-          const key = bucketStart(item.time, rule)
-          const sum = sums.get(key) ?? { long: 0, short: 0 }
-          if (item.side === 'sell') sum.long += item.amount
-          else sum.short += item.amount
-          sums.set(key, sum)
+          accumulate(sums, rule, item)
         }
       }
       const refresh = async () => {
@@ -227,7 +230,7 @@ export function withDerivatives(
         (bar) => {
           const sum = sums.get(bar.time)
           const attached = latest
-            ? attachDerivatives([bar], request.interval, { ...latest, liquidations: [] }, latest.period)[0]!
+            ? attachDerivatives([bar], request.interval, { ...latest, liquidations: [] }, latest.period, Date.now())[0]!
             : { ...bar, ...carry.get(`${request.symbol}|${request.interval}`) }
           onBar(
             sum

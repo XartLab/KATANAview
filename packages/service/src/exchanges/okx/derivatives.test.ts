@@ -133,4 +133,25 @@ describe('crypto.openInterest（OKX）', () => {
     // 存档已盖住起点：只翻到存档最后一条为止，仍要问一页最新的，但不会再翻第二页
     expect(fake.requests.length - before).toBe(1)
   })
+
+  it('交易所最早一行记下来：起点比它还早的请求，第二次不再往回翻满页', async () => {
+    const { query } = await setup()
+    const from = FAKE_NOW - 400 * 24 * HOUR
+    await query(CRYPTO_OPEN_INTEREST.id, { symbol: PERP.ref, period: 'H1', from, to: FAKE_NOW }, signal())
+    const first = fake.requests.length
+    expect(first).toBeGreaterThanOrEqual(15)
+    await query(CRYPTO_OPEN_INTEREST.id, { symbol: PERP.ref, period: 'H1', from, to: FAKE_NOW }, signal())
+    expect(fake.requests.length - first).toBe(1)
+  })
+})
+
+describe('crypto.funding 只要下一期（OKX）', () => {
+  it('upcomingOnly 只打 funding-rate，不翻 funding-rate-history', async () => {
+    const { query } = await setup()
+    const table = await query(CRYPTO_FUNDING.id, { symbol: PERP.ref, upcomingOnly: true }, signal())
+    expect(table.rows).toEqual([
+      { time: fakeFundingTime(0) + 8 * HOUR, fundingRate: expect.any(Number), settled: false },
+    ])
+    expect(fake.requests.filter((r) => r.path.endsWith('funding-rate-history'))).toHaveLength(0)
+  })
 })

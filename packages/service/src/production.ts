@@ -47,6 +47,8 @@ export type ProductionOptions = {
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
+  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   connectionList: ConnectionListAdmin
@@ -136,7 +138,6 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   })
   const closeSources = sources.close
   sources.close = () => {
-    void derivatives.close()
     qmt.close()
     closeSources()
   }
@@ -146,6 +147,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   return {
     sources,
     historyControl,
+    flushDerivatives: () => derivatives.close(),
     credentials: () => tokens.admins(custom),
     connections: composeConnectionAdmin(
       sources.connections,

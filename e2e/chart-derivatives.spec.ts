@@ -3,7 +3,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { FAKE_NOW, fakeFundingRate, fakeFundingTime } from '../packages/service/src/dev/fake-okx-data.ts'
+import {
+  FAKE_NOW,
+  fakeFundingRate,
+  fakeFundingTime,
+  fakeOpenInterestCcy,
+} from '../packages/service/src/dev/fake-okx-data.ts'
 import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx.ts'
 import { openViaService, startService, type TestService } from './service-feed-support'
 
@@ -108,13 +113,18 @@ for (const dpr of [1, 1.75]) {
             const oi: boolean[] = []
             const funding: { sign: number; ok: boolean }[] = []
             const empty: boolean[] = []
+            // 折线的最后一个点（最后一根有持仓量的柱）后面没有线段，线帽停在中线左边几像素
+            let lastWithOi = -1
+            for (let k = first; k <= last; k++) if (bars[k].openInterest !== undefined) lastWithOi = k
             for (let k = first; k <= last; k++) {
               const bar = bars[k]
               const x = chart.logicalToCoordinate(k)!
               if (bar.openInterest !== undefined) {
                 const y = oiPane.top + chart.priceToCoordinate(bar.openInterest, 'oi')!
-                // 线是折线：最后一个点没有后一段，线停在中线左边几像素，取这一根的前 3 像素也算
-                oi.push(has(x - (k === last ? 3 : 0), y - 3, y + 3, BLUE) || (k === last && has(x, y - 3, y + 3, BLUE)))
+                oi.push(
+                  has(x, y - 3, y + 3, BLUE) ||
+                    (k === lastWithOi && [2, 4, 6, 8].some((back) => has(x - back, y - 3, y + 3, BLUE))),
+                )
               } else {
                 // 没有持仓量的柱：整个副图这一列都没有线（不拿上一根冒充）
                 empty.push(!has(x, oiPane.top + 2, oiPane.top + oiPane.height - 2, BLUE))
@@ -157,7 +167,19 @@ for (const dpr of [1, 1.75]) {
         () => window.panelHarness.chart()!.mainSeries().bars().at(-1)!.fundingRate,
       )
       expect(lastFunding).toBeCloseTo(fakeFundingRate(fakeFundingTime(0)) * 100, 6)
-      expect(FAKE_NOW).toBeGreaterThan(0)
+      // 持仓量也是假 OKX 的数：每根柱上的值是结束在它之前的那个取样点（一小时一个）的值，不是别的数画得过线就算
+      const withOi = await page.evaluate(() =>
+        window.panelHarness
+          .chart()!
+          .mainSeries()
+          .bars()
+          .flatMap((bar) => (bar.openInterest === undefined ? [] : [{ time: bar.time, value: bar.openInterest }])),
+      )
+      expect(withOi.length).toBeGreaterThan(20)
+      const HOUR = 3_600_000
+      const latestSample = Math.floor(FAKE_NOW / HOUR) * HOUR
+      for (const item of withOi.slice(-5))
+        expect(item.value).toBeCloseTo(fakeOpenInterestCcy(Math.min(item.time + HOUR, latestSample)), 6)
     } finally {
       await context.close()
     }

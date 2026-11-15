@@ -96,6 +96,8 @@ export type LiquidationsDeps = {
 export function createLiquidations(deps: LiquidationsDeps) {
   const now = deps.now ?? Date.now
   const rings = new Map<string, { items: Liquidation[]; touched: number }>()
+  // 清空本地历史时内存里的最近强平也清掉，不然清完图上还能看到。
+  deps.store?.onClear(() => rings.clear())
   const sessions = new Map<string, { add(subscriber: Subscriber): () => void }>()
 
   const prune = () => {

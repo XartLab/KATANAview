@@ -34,6 +34,44 @@ describe('对到柱上', () => {
     expect(bars[2]!.openInterest).toBeUndefined()
   })
 
+  it('不偷看：结束在柱结束之后的取样点不给这根柱；刚好结束在柱结束时算这根', () => {
+    const out = attachDerivatives(
+      [bar(T0), bar(T0 + HOUR)],
+      'H1',
+      {
+        openInterest: [
+          { time: T0 + HOUR, value: 1 },
+          { time: T0 + HOUR + 1, value: 2 },
+        ],
+        funding: [],
+        liquidations: [],
+      },
+      'H1',
+    )
+    expect(out.map((item) => item.openInterest)).toEqual([1, 2])
+    const early = attachDerivatives(
+      [bar(T0)],
+      'H1',
+      { openInterest: [{ time: T0 + HOUR + 1, value: 2 }], funding: [], liquidations: [] },
+      'H1',
+    )
+    expect(early[0]!.openInterest).toBeUndefined()
+  })
+
+  it('最近一段没有记录就留空，不把更早的取样铺过来（柱比取样周期长也一样）', () => {
+    const sample = [{ time: T0, value: 5 }]
+    const two = attachDerivatives([bar(T0)], 'H2', { openInterest: sample, funding: [], liquidations: [] }, 'H1')
+    expect(two[0]!.openInterest).toBeUndefined()
+    const now = attachDerivatives(
+      [bar(T0)],
+      'H2',
+      { openInterest: sample, funding: [], liquidations: [] },
+      'H1',
+      T0 + 30 * MIN,
+    )
+    expect(now[0]!.openInterest).toBe(5)
+  })
+
   it('资金费率阶梯延续到下一次结算，老过 24 小时的不铺', () => {
     const bars = [0, 8, 16, 40].map((hours) => bar(T0 + hours * HOUR))
     const out = attachDerivatives(
@@ -169,6 +207,32 @@ describe('withDerivatives', () => {
     wrapped.subscribeBars({ symbol: PERP, interval: 'M15' }, (next) => seen.push(next))()
     push(bar(T0 + 15 * MIN))
     expect(seen[0]!.openInterest).toBe(7)
+  })
+
+  it('实时强平：sell 记到多头、buy 记到空头，同一笔不重复算', async () => {
+    let push: (next: Bar) => void = () => {}
+    let liquidate: (items: Liquidation[]) => void = () => {}
+    const base: Datafeed = {
+      getBars: async () => [bar(T0)],
+      subscribeBars: (_request, onBar) => {
+        push = onBar
+        return () => {}
+      },
+      subscribeLiquidations: (_request, on) => {
+        liquidate = on
+        return () => {}
+      },
+    }
+    const wrapped = withDerivatives(base, async (dataset) => table(dataset, []), { refreshMs: 1e9 })
+    const seen: Bar[] = []
+    const stop = wrapped.subscribeBars({ symbol: PERP, interval: 'M5' }, (next) => seen.push(next))
+    const at = T0 + MIN
+    const sell: Liquidation = { id: 's', time: at, price: 1, amount: 4, side: 'sell' }
+    const buy: Liquidation = { id: 'b', time: at, price: 1, amount: 1, side: 'buy' }
+    liquidate([sell, buy, sell])
+    push(bar(T0))
+    stop()
+    expect(seen[0]).toMatchObject({ liqLong: 4, liqShort: 1 })
   })
 
   it('只要哪类取哪类：没要强平就不订强平流', async () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, PERP_SUFFIX } from '@katanaview/market'
 import { watchDerivatives } from '@katanaview/market/wire'
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { serviceLink } from '../connections/service-sources'
 import { watchlistSymbols } from '../panels/kit/watchlists'
@@ -26,15 +26,45 @@ export function watchedPerps(state: Pick<ConsoleState, 'workspace' | 'prefs'>): 
   for (const workspace of state.workspace.workspaces)
     for (const pane of workspace.layout.panes)
       for (const widget of pane.widgets) if (widget.symbol) refs.push(widget.symbol)
-  return [...new Set(refs.filter(isPerp))].slice(0, MAX_SYMBOLS)
+  return [...new Set(refs.filter(isPerp))]
 }
+
+/** 常驻订阅的最近一次结果：total 是自选与面板里的永续个数，watching 是服务实际订上的个数；差额里的强平没开着图时不记。 */
+export type WatchNotice = { watching: number; total: number }
+let notice: WatchNotice | null = null
+const listeners = new Set<() => void>()
+const setNotice = (next: WatchNotice | null) => {
+  if (notice?.watching === next?.watching && notice?.total === next?.total) return
+  notice = next
+  for (const listener of listeners) listener()
+}
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+/** 有永续没订上时才有值（超出上限、截断、暂时订不上）；全订上了是 null。 */
+export const useWatchNotice = (): WatchNotice | null =>
+  useSyncExternalStore(
+    subscribe,
+    () => notice,
+    () => notice,
+  )
 
 /** 把永续品种列表交给本机服务；服务连上了才发，列表变了或重连了再发。 */
 export function useDerivativesWatch(controller: ConsoleController): void {
   const key = useSelector(controller.store, (state) => watchedPerps(state).join('\n'))
   const up = useServiceLink().status === 'up'
   useEffect(() => {
-    if (!up) return
-    watchDerivatives(serviceLink.link, key ? key.split('\n') : []).catch(() => {})
+    if (!up) return setNotice(null)
+    const all = key ? key.split('\n') : []
+    let live = true
+    watchDerivatives(serviceLink.link, all.slice(0, MAX_SYMBOLS)).then(
+      (result) =>
+        live && setNotice(result.watching < all.length ? { watching: result.watching, total: all.length } : null),
+      () => live && setNotice(null),
+    )
+    return () => {
+      live = false
+    }
   }, [key, up])
 }

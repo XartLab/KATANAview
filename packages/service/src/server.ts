@@ -17,6 +17,7 @@ import {
 import { WebSocketServer } from 'ws'
 import {
   createAccess,
+  MAIN_PRINCIPAL,
   createTicketStore,
   type Access,
   type Credential,
@@ -258,7 +259,10 @@ export function createService(options: ServiceOptions): Service {
         scope,
         role: credential.role,
         ...(options.historyCache ? { historyCache: options.historyCache } : {}),
-        watchDerivatives: (symbols) => derivativesWatch.set(symbols, scope.resolve, scope.clock),
+        // 常驻订阅是服务全局的，只认 main 范围的界面：别的范围（别的主体）发来的列表不许换掉 main 的订阅。
+        ...(credential.principal === MAIN_PRINCIPAL
+          ? { watchDerivatives: (symbols: readonly string[]) => derivativesWatch.set(symbols, scope) }
+          : {}),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })

@@ -5990,6 +5990,10 @@ msgstr "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other
 msgid "已导出 {0}"
 msgstr "已导出 {0}"
 
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+msgstr "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closed"
@@ -6543,6 +6547,14 @@ msgstr "强势低波动"
 #: src/analysis/tools.ts
 msgid "强势高波动"
 msgstr "强势高波动"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录"
+msgstr "强平记录"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录不全"
+msgstr "强平记录不全"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"

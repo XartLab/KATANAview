@@ -31,6 +31,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   const report = hooks.report ?? ((message: string) => console.error(message))
   let starting: Promise<Service> | null = null
   let sources: LiveSources | null = null
+  let flushDerivatives: (() => Promise<void>) | null = null
   let network: Network | null = null
   let tasks: TasksService | null = null
 
@@ -50,6 +51,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         ...(systemProxy === undefined ? {} : { systemProxy }),
       })
       sources = production.sources
+      flushDerivatives = production.flushDerivatives
       network = production.network
       tasks = production.tasks
       const service = createService({
@@ -75,6 +77,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     const service = await starting?.catch(() => null)
     await service?.close()
     sources?.close()
+    await flushDerivatives?.()
     network?.close()
     tasks?.close()
     exit(0)

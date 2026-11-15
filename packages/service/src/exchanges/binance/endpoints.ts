@@ -90,17 +90,18 @@ export const weights = {
   ticker24hrAll: (product: BinanceProduct) => (product === 'spot' ? 80 : 40),
   openInterest: 1,
   /**
-   * U 本位 GET /fapi/v1/fundingRate 与 /fapi/v1/fundingInfo 共用「500 次 / 5 分钟 / IP」（2026-11-15 读 developers.binance.com
-   * 的 USDⓈ-M Futures 市场数据页，该页没写权重数）。我们的权重池按每分钟 2400 乘余量 0.8 = 1920：每次记 20，一分钟最多放行 96 次，
-   * 低于 500 / 5 = 100 次 / 分钟，所以按权重排队就不会越过这条独立的限制。
+   * U 本位 GET /fapi/v1/fundingRate：与 /fapi/v1/fundingInfo 共用「500 次 / 5 分钟 / IP」的独立限制（2026-11-15 读 developers.binance.com 的
+   * USDⓈ-M Futures 市场数据页）；该页没写它占几点 IP 权重（待核对），这里先记 1，真正的限制由 derivatives.ts 里单独的限频器管（400 次 / 5 分钟）。
+   * 不再按 20 记进共用的权重池：那会让突发取数把 K 线请求挤到排队（评审 #2007）。
    */
-  fundingRate: 20,
+  fundingRate: 1,
   /** premiumIndex 带 symbol：1（同页，2026-11-15 读）。 */
   premiumIndex: 1,
   /**
-   * GET /futures/data/openInterestHist：「1000 次 / 5 分钟 / IP」（同页）= 200 次 / 分钟；每次记 10，一分钟最多 192 次，低于 200。
+   * GET /futures/data/openInterestHist：IP 权重 0，单独限「1000 次 / 5 分钟 / IP」（同页，2026-11-15 读），所以不占共用的权重池；
+   * 限制由 derivatives.ts 里单独的限频器管（800 次 / 5 分钟）。
    */
-  openInterestHist: 10,
+  openInterestHist: 0,
   /** U 本位 premiumIndex 不带 symbol（全部品种）：10（待核对，同上）。 */
   premiumIndexAll: 10,
 } as const

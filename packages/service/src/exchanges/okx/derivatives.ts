@@ -64,6 +64,8 @@ export function createOkxDerivatives(deps: {
 }): OkxDerivatives {
   const { rest, store } = deps
   const now = deps.now ?? Date.now
+  /** 交易所给得出的最早一行（翻到一页不满、再没有更老的时候记下）：存档已经到了这里，起点更早的请求也不再往回翻满页。 */
+  const earliest = new Map<string, number>()
   const current = new Map<string, { at: number; next: Promise<{ rate: number; time: number } | null> }>()
 
   const perpMeta = async (ref: string): Promise<OkxMeta> => {
@@ -80,6 +82,7 @@ export function createOkxDerivatives(deps: {
     stopAt: number,
     maxPages: number,
     fetchPage: (before: number | undefined) => Promise<DerivRow[]>,
+    floorKey?: string,
   ): Promise<{ rows: DerivRow[]; incomplete: boolean }> {
     const rows: DerivRow[] = []
     let before: number | undefined
@@ -87,8 +90,12 @@ export function createOkxDerivatives(deps: {
       const got = await fetchPage(before)
       rows.push(...got)
       const oldest = got.reduce((low, row) => Math.min(low, row.time), Infinity)
-      if (got.length < PAGE || oldest <= stopAt)
+      if (got.length < PAGE || oldest <= stopAt) {
+        // 一页不满而且还没到起点：交易所再没有更老的了，记下来。
+        if (floorKey !== undefined && got.length < PAGE && oldest > stopAt && Number.isFinite(oldest))
+          earliest.set(floorKey, Math.min(earliest.get(floorKey) ?? Infinity, oldest))
         return { rows: rows.sort((a, b) => a.time - b.time), incomplete: false }
+      }
       before = oldest
     }
     return { rows: rows.sort((a, b) => a.time - b.time), incomplete: true }
@@ -116,22 +123,38 @@ export function createOkxDerivatives(deps: {
     const at = now()
     const to = parsed.data.to ?? at
     const from = parsed.data.from ?? to - DEFAULT_FUNDING_SPAN
+    if (parsed.data.upcomingOnly) {
+      const only = await upcoming(meta, signal)
+      return table(CRYPTO_FUNDING.id, only ? [{ time: only.time, fundingRate: only.rate, settled: false }] : [], at)
+    }
     const stored = await store.read('funding', meta.ref)
-    const covered = stored.length > 0 && stored[0]!.time <= from
+    const floorKey = `funding\0${meta.ref}`
+    const floor = earliest.get(floorKey)
+    const covered = stored.length > 0 && (stored[0]!.time <= from || (floor !== undefined && stored[0]!.time <= floor))
     const stopAt = covered ? stored[stored.length - 1]!.time : from
-    const got = await backward(stopAt, MAX_PAGES.funding, async (before) => {
-      signal.throwIfAborted()
-      const rows = await rest.fundingHistory({
-        instId: meta.instId,
-        ...(before === undefined ? {} : { after: before }),
-        limit: PAGE,
-      })
-      return rows.flatMap((row) => {
-        const time = num(row.fundingTime)
-        const rate = num(row.realizedRate) ?? num(row.fundingRate)
-        return time === null || rate === null ? [] : [{ time, rate: rate * 100 }]
-      })
-    })
+    // 存档已盖住、下一期还没到、而且离最后一条不超过最长结算间隔（8 小时）：中间没有漏掉的一期，不问历史接口（理由同币安，测量票 #2008）。
+    const peek = covered ? await upcoming(meta, signal).catch(() => null) : null
+    const skip = peek !== null && peek.time > at && peek.time - stored[stored.length - 1]!.time <= 8 * 3_600_000
+    const got = skip
+      ? { rows: [] as DerivRow[], incomplete: false }
+      : await backward(
+          stopAt,
+          MAX_PAGES.funding,
+          async (before) => {
+            signal.throwIfAborted()
+            const rows = await rest.fundingHistory({
+              instId: meta.instId,
+              ...(before === undefined ? {} : { after: before }),
+              limit: PAGE,
+            })
+            return rows.flatMap((row) => {
+              const time = num(row.fundingTime)
+              const rate = num(row.realizedRate) ?? num(row.fundingRate)
+              return time === null || rate === null ? [] : [{ time, rate: rate * 100 }]
+            })
+          },
+          floorKey,
+        )
     if (got.rows.length > 0) await store.merge('funding', meta.ref, got.rows)
     const rows: DatasetRow[] = mergeRows(stored, got.rows)
       .filter((row) => row.time >= from && row.time <= to)
@@ -152,22 +175,29 @@ export function createOkxDerivatives(deps: {
     const from = parsed.data.from ?? to - DEFAULT_OI_SPAN
     const kind = `oi-${period}`
     const stored = await store.read(kind, meta.ref)
-    const covered = stored.length > 0 && stored[0]!.time <= from
+    const floorKey = `${kind}\0${meta.ref}`
+    const floor = earliest.get(floorKey)
+    const covered = stored.length > 0 && (stored[0]!.time <= from || (floor !== undefined && stored[0]!.time <= floor))
     const stopAt = covered ? stored[stored.length - 1]!.time : from
-    const got = await backward(stopAt, MAX_PAGES.oi, async (before) => {
-      signal.throwIfAborted()
-      const rows = await rest.openInterestHistory({
-        instId: meta.instId,
-        period: PERIODS[period],
-        ...(before === undefined ? {} : { end: before }),
-        limit: PAGE,
-      })
-      return rows.flatMap((row) => {
-        const time = num(row[0])
-        const amount = num(row[2])
-        return time === null || amount === null ? [] : [{ time, amount, value: num(row[3]) }]
-      })
-    })
+    const got = await backward(
+      stopAt,
+      MAX_PAGES.oi,
+      async (before) => {
+        signal.throwIfAborted()
+        const rows = await rest.openInterestHistory({
+          instId: meta.instId,
+          period: PERIODS[period],
+          ...(before === undefined ? {} : { end: before }),
+          limit: PAGE,
+        })
+        return rows.flatMap((row) => {
+          const time = num(row[0])
+          const amount = num(row[2])
+          return time === null || amount === null ? [] : [{ time, amount, value: num(row[3]) }]
+        })
+      },
+      floorKey,
+    )
     if (got.rows.length > 0) await store.merge(kind, meta.ref, got.rows)
     const rows: DatasetRow[] = mergeRows(stored, got.rows)
       .filter((row) => row.time >= from && row.time <= to)

@@ -33,6 +33,8 @@ export type DerivativesStore = {
   merge(kind: string, key: string, rows: readonly DerivRow[]): Promise<void>
   /** 清空：内存与磁盘上的全部序列（等在途的写盘落完再删，免得删完又被写回来）。 */
   clear(): Promise<void>
+  /** 清空时通知（强平的内存环跟着清，不然清完图上还能看到）；返回取消订阅函数。 */
+  onClear(listener: () => void): () => void
   close(): Promise<void>
 }
 
@@ -88,6 +90,11 @@ export function createDerivativesStore(
   const memory = new Map<string, DerivRow[]>()
   const loading = new Map<string, Promise<DerivRow[]>>()
   const dirty = new Set<string>()
+  /** 每个序列的并入排一条队：并入是「读、合、存」三步，并发的两次不排队后一次会盖掉前一次（强平丢了补不回来）。 */
+  const queues = new Map<string, Promise<unknown>>()
+  /** clear 一次加一：清空前就在读盘的 load 读完不许把旧数据写回内存。 */
+  let generation = 0
+  const clearListeners = new Set<() => void>()
   let timer: ReturnType<typeof setTimeout> | null = null
   let flushing: Promise<void> = Promise.resolve()
   const id = (kind: string, key: string) => `${kind}\0${key}`
@@ -99,6 +106,7 @@ export function createDerivativesStore(
     if (have) return Promise.resolve(have)
     let pending = loading.get(at)
     if (!pending) {
+      const born = generation
       pending = (async () => {
         let rows: DerivRow[] = []
         if (dir) {
@@ -106,11 +114,15 @@ export function createDerivativesStore(
             rows = parse(await readFile(pathOf(kind, key), 'utf8'))
           } catch (error) {
             // 文件不存在是正常的；读不懂的当没有（下次并入时整个换掉），记一笔。
-            if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-              log?.(`衍生品存档读不懂，当作没有：${kind}/${key}`, error)
+            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+              log?.(`衍生品存档读不懂，改名留着、当作没有：${kind}/${key}`, error)
+              // 强平补不回来：读不懂的文件改名留着，不让下次并入静默覆盖。
+              await rename(pathOf(kind, key), `${pathOf(kind, key)}.corrupt-${now()}`).catch(() => {})
+            }
           }
         }
         // 读的这段时间里可能已经有人并入了：并在一起。
+        if (born !== generation) return []
         rows = mergeRows(rows, memory.get(at) ?? [], kind)
         memory.set(at, rows)
         loading.delete(at)
@@ -145,22 +157,36 @@ export function createDerivativesStore(
 
   return {
     read: load,
-    async merge(kind, key, rows) {
+    merge(kind, key, rows) {
       const at = id(kind, key)
-      const merged = mergeRows(await load(kind, key), rows, kind)
-      memory.set(at, merged)
-      if (!dir) return
-      dirty.add(at)
-      timer ??= setTimeout(() => void flush(), FLUSH_MS)
+      const run = (queues.get(at) ?? Promise.resolve()).then(async () => {
+        const merged = mergeRows(await load(kind, key), rows, kind)
+        memory.set(at, merged)
+        if (!dir) return
+        dirty.add(at)
+        timer ??= setTimeout(() => void flush(), FLUSH_MS)
+      })
+      queues.set(
+        at,
+        run.catch(() => {}),
+      )
+      return run
     },
     async clear() {
       if (timer) clearTimeout(timer)
       timer = null
       dirty.clear()
       await flushing
+      generation += 1
       memory.clear()
       loading.clear()
+      queues.clear()
       if (dir) await rm(dir, { recursive: true, force: true })
+      for (const listener of clearListeners) listener()
+    },
+    onClear(listener) {
+      clearListeners.add(listener)
+      return () => clearListeners.delete(listener)
     },
     async close() {
       if (timer) clearTimeout(timer)

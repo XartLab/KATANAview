@@ -47,6 +47,7 @@ import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
+import { DerivativesWatchNotice } from './DerivativesWatchNotice'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -417,6 +418,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <TradeLockToggle controller={controller} />
       </header>
       <TrialBar controller={controller} />
+      <DerivativesWatchNotice />
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}

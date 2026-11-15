@@ -99,6 +99,24 @@ describe('crypto.funding（币安）', () => {
     expect(second.rows.filter((row) => row.settled === true)).toHaveLength(5)
   })
 
+  it('只要下一期（盘口梯用）只打 premiumIndex，不碰 fundingRate；存档已盖住且下一期还没到时历史接口也不再问', async () => {
+    const { query, store } = await setup()
+    fake.on('perp', '/fapi/v1/fundingRate', { body: [] })
+    fake.on('perp', '/fapi/v1/premiumIndex', {
+      body: { symbol: 'BTCUSDT', lastFundingRate: '0.0002', nextFundingTime: NOW + HOUR },
+    })
+    const only = await query(CRYPTO_FUNDING.id, { symbol: PERP, upcomingOnly: true }, signal())
+    expect(only.rows).toEqual([{ time: NOW + HOUR, fundingRate: 0.02, settled: false }])
+    expect(fake.requests.filter((r) => r.path === '/fapi/v1/fundingRate')).toHaveLength(0)
+    const last = NOW - 7 * HOUR
+    await store.merge('funding', PERP, [
+      { time: last - 8 * HOUR, rate: 0.01 },
+      { time: last, rate: 0.01 },
+    ])
+    await query(CRYPTO_FUNDING.id, { symbol: PERP, from: last - 8 * HOUR, to: NOW }, signal())
+    expect(fake.requests.filter((r) => r.path === '/fapi/v1/fundingRate')).toHaveLength(0)
+  })
+
   it('现货品种是 invalid_request，不回空表冒充；不是币安的品种是 not_found', async () => {
     const { query } = await setup()
     await expect(query(CRYPTO_FUNDING.id, { symbol: 'BTCUSDT.BINANCE' }, signal())).rejects.toMatchObject({
@@ -135,7 +153,7 @@ describe('crypto.openInterest（币安）', () => {
     fake.on('perp', '/futures/data/openInterestHist', { body: [] })
     await query(CRYPTO_OPEN_INTEREST.id, { symbol: PERP, period: 'M5', from: NOW - 90 * 24 * HOUR, to: NOW }, signal())
     const start = Number(fake.requests.find((r) => r.path === '/futures/data/openInterestHist')!.query.startTime)
-    expect(NOW - start).toBe(31 * 24 * HOUR)
+    expect(NOW - start).toBe(29 * 24 * HOUR)
   })
 
   it('取不到（上游报错）时抛带原因的 source_error，不回空表', async () => {

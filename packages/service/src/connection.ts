@@ -26,7 +26,7 @@ export type ConnectionOptions = {
   channels?: Partial<ChannelLimits>
   historyCache?: HistoryCacheControl
   /** 强平常驻订阅（derivatives.watch，#1995）。 */
-  watchDerivatives?(symbols: readonly string[]): number
+  watchDerivatives?(symbols: readonly string[]): { watching: number; requested: number }
   log?: (message: string, error?: unknown) => void
 }
 

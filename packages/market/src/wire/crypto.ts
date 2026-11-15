@@ -43,6 +43,8 @@ export const CRYPTO_FUNDING = {
       symbol: z.string().min(1).max(64),
       from: z.number().finite().optional(),
       to: z.number().finite().optional(),
+      /** 只要下一期（未结算的那一行），不取历史：盘口梯的倒计时只要这个，不该为它翻历史接口。 */
+      upcomingOnly: z.boolean().optional(),
     })
     .strict(),
   fields: [

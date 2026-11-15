@@ -440,6 +440,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       metaFor: (ref) => metaFor(ref, now()),
       now,
       store,
+      log,
       pushFailure,
       trackLink,
     })

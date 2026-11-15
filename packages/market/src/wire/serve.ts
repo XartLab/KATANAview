@@ -88,8 +88,8 @@ export type ChannelServerOptions = {
   engine?: EngineHost
   /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
-  /** 强平常驻订阅（derivatives.watch，#1995）：把要盯的永续品种换成这一批，回实际订了几个；没有就回 unavailable。 */
-  watchDerivatives?(symbols: readonly string[]): number
+  /** 强平常驻订阅（derivatives.watch，#1995）：把要盯的永续品种换成这一批，回 { watching: 实际订上几个, requested: 列表里的永续几个 }；没有（比如非 main 范围的连接）就回 unavailable。 */
+  watchDerivatives?(symbols: readonly string[]): { watching: number; requested: number }
 }
 
 /** 回放历史块缓存的管理：占用、改上限（写完按新上限淘汰）、清空（正在读写的块留着）。 */
@@ -674,7 +674,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       if (opName === 'derivatives.watch') {
         const watch = options.watchDerivatives
         if (!watch) throw new WireError('unavailable', '本机服务没有强平常驻订阅')
-        data({ watching: watch((params as OpParams<'derivatives.watch'>).symbols) })
+        data(watch((params as OpParams<'derivatives.watch'>).symbols))
         frame({ type: 'done', id })
         end(id)
         return

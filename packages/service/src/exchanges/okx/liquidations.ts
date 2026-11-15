@@ -96,6 +96,7 @@ type Subscriber = { onLiquidations: (liquidations: Liquidation[]) => void }
 export type OkxLiquidationsDeps = {
   /** 收到的强平并进这里、getLiquidations 也读它（本机存档，#1995）。 */
   store?: DerivativesStore
+  log?: (message: string, error?: unknown) => void
   stream: {
     subscribe(topic: OkxTopic, on: (push: OkxPush) => void): () => void
   }
@@ -109,6 +110,8 @@ export type OkxLiquidationsDeps = {
 
 export function createOkxLiquidations(deps: OkxLiquidationsDeps) {
   const rings = new Map<string, { items: Liquidation[]; touched: number }>()
+  // 清空本地历史时内存里的最近强平也清掉，不然清完图上还能看到。
+  deps.store?.onClear(() => rings.clear())
   const sessions = new Map<string, { add(subscriber: Subscriber, onStatus?: ServedStatusListener): () => void }>()
 
   const prune = () => {
@@ -142,7 +145,9 @@ export function createOkxLiquidations(deps: OkxLiquidationsDeps) {
       const added = fresh.filter((item) => !seen.has(item.id) && seen.add(item.id))
       if (added.length === 0) return
       ring.items.push(...added)
-      void deps.store?.merge('liquidations', ref, added.map(toRow)).catch(() => {})
+      void deps.store
+        ?.merge('liquidations', ref, added.map(toRow))
+        .catch((error: unknown) => deps.log?.('强平存档写不进去', error))
       if (ring.items.length > RING_SIZE) ring.items.splice(0, ring.items.length - RING_SIZE)
       for (const subscriber of Array.from(subscribers)) subscriber.onLiquidations(added)
     })
