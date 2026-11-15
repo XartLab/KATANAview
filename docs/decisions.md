@@ -1907,3 +1907,11 @@
 
 - 来由：#1757 把 ctVal（0.01）写进 i32 的 `contract_multiplier`，违反线协议，data-check 往返红；丢掉又会让下游按 1 算、数量差 100 倍。
 - 定：品种定义加 DBN 本有的 `unit_of_measure_qty`（1e-9 定点，每张合约的标的数量）与 `unit_of_measure`；OKX 正向永续 `unit_of_measure_qty` = ctVal、`contract_multiplier` = 1；市场包 `contractSize` 统一取（两者相乘，都没有是 1）。细节与出处见决策记录 0044 的 2026-11-15 修订。
+
+## 2026-11-15 · 进程外运行器（#2059，父规格 #2056）：实现者定的，用户未逐条确认
+
+- 一个调用一个进程：取数时排队（每个运行器的 `concurrency`）→ 起进程 → 经 MCP 调 tool → 关进程。崩了、超时、被杀只坏这一次调用；取消 = 杀进程；下一次调用重新起，就是恢复。代价是运行器每次付一次启动耗时；要常驻的运行器（装着大模型之类）等有真实需求再加，现在没有。
+- 约定：一个 tool = 一个数据集。tool 的 `_meta["katana/dataset"]` 写数据集说明（字段、单位、角色，同 0030），参数的 JSON Schema 就是 tool 的 inputSchema；返回 `{ asOf, availableAt, fields, rows, source? }`，`fields` 必须与登记的一致，对不上是 `bad_result`，不静默收。
+- 隔离：运行器的环境只有 MCP SDK 的白名单（HOME、PATH、USER 等）加清单里写的 `env`；清单拒绝密钥类名字与 `KATANA_` 开头的名字。声明的网络域名只登记与展示，不在进程层面拦（没有 OS 沙箱，待定）。
+- 超时与并发由作者在清单里写，服务不设默认值与上限；缓存条数、tool 列表页数、stderr 留多少字符等起步值登记在 #2063，没有实测。
+- 缓存键 `(扩展, 实体, asOf, 参数)`：给了 `asOf` 的永不过期，取最新的按清单里的 `ttlMs`；失败不缓存；同一份请求在跑就共用一个任务。
