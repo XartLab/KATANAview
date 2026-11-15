@@ -232,6 +232,39 @@ test('订单追踪：意图、网关、场所、成交、台账、图上按顺�
   await expect(stages(trace).locator('xpath=self::*[@data-stage="fill"]')).toHaveCount(1)
   await trace.getByRole('button', { name: '关闭', exact: true }).click()
 
+  // 5b. 开仓再平仓：行情涨到 60100 后平掉入场的 2 张（赚 100 × 0.02），再开 1 张新仓让仓位簿还留着一行。
+  // 盈亏成交列表「已平」一组的小计，要等于仓位簿这一行的已平盈亏（读两处界面上的数字比对）
+  fake!.account.lastPrice = '60100'
+  await positions.getByRole('button', { name: /^平掉这一组的 1 条仓位：/ }).click()
+  await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
+  await expect(positions).toContainText('没有持仓', { timeout: 20_000 })
+  await submit()
+  await expect(positions.getByRole('row').filter({ hasText: 'BTCUSDT.P' })).toHaveCount(1, { timeout: 20_000 })
+  await positions.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('tab', { name: '列', exact: true }).click()
+  await page.getByRole('checkbox', { name: '已平盈亏显示' }).check()
+  await page.getByRole('button', { name: '关闭设置' }).click()
+  const closedCell = positions
+    .getByRole('row')
+    .filter({ hasText: 'BTCUSDT.P' })
+    .getByTitle('列出构成这个盈亏的成交，每笔可追踪')
+  const number = (text: string) => Number(text.replace(/[^0-9.+-]/g, '').replace(/^\+/, ''))
+  await expect.poll(async () => number(await closedCell.last().innerText()), { timeout: 20_000 }).toBeGreaterThan(0)
+  const bookClosed = number(await closedCell.last().innerText())
+  await closedCell.last().click()
+  const closedGroup = page.getByRole('dialog', { name: '盈亏由哪些成交构成' }).getByTestId('pnl-group-closed')
+  await expect(closedGroup).toContainText('已实现毛盈亏')
+  const subtotal = number(
+    ((await closedGroup.getByText(/已实现毛盈亏/).innerText()).match(/已实现毛盈亏 ([+-]?[\d.]+)/) ?? [])[1] ?? 'NaN',
+  )
+  expect(subtotal).toBeCloseTo(bookClosed, 6)
+  expect(bookClosed).toBeCloseTo(2, 6)
+  await expect(closedGroup).toContainText('小计：2 笔成交')
+  await page
+    .getByRole('dialog', { name: '盈亏由哪些成交构成' })
+    .getByRole('button', { name: '关闭', exact: true })
+    .click()
+
   // 6. 网关自己拦下的单：经服务的线路直接发（绕开下单面板的预检），交易锁在服务端打开。订单表多一行被拒的意图，追踪里写规则号与原话
   const blocked = await page.evaluate(
     async ({ url, token }) => {
