@@ -5,10 +5,11 @@
 // （deepseek-ai/deepseek-harness，MIT，packages/client/script-realm-iframe，2026-11-15 读）。没有借它的同源 iframe：它的 README 写明
 // 「Same-origin access is not hostile-code isolation」；我们的部件是不透明源，读不到父页、cookie 与存储。
 import { CallOptions, connect, WindowMessenger, type RemoteProxy } from 'penpal'
-import { z } from 'zod'
+import { z } from 'zod/v4'
 import { deferred } from '../deferred'
 import {
   DEFAULT_LIMITS,
+  encodeBootstrap,
   WIDGET_API_VERSION,
   type JsonValue,
   type PlatformCall,
@@ -21,7 +22,6 @@ import {
   type WidgetContext,
 } from '../protocol'
 import { countingMessenger, createRateGate } from './flood'
-import { buildSrcdoc, newNonce } from './srcdoc'
 
 /** 宿主这头真正做事的接口：realm 把参数验过、数过、挂上取消信号再转给它们。抛出的错回给部件的那次调用。 */
 export type HostApi = {
@@ -42,10 +42,11 @@ export type RealmEvent =
 
 export type RealmOptions = {
   container: HTMLElement
-  /** 部件入口脚本的全文（宿主取来的，经 srcdoc 内联）。 */
-  code: string
-  /** 清单里声明的联网域名（CSP connect-src）。 */
-  network: readonly string[]
+  /**
+   * 部件页的地址（本机服务上 `w-<随机>.localhost:<端口>` 下的页面，页面与 CSP 头由服务端出）。
+   * 每个 realm 一个子域名，浏览器按站点分进程：一个部件死循环不拖慢别的部件（决策记录 0053 第 8 条）。
+   */
+  src: string
   context: WidgetContext
   api: HostApi
   /** iframe 的 title（读屏用）。 */
@@ -68,9 +69,9 @@ export type Realm = {
 }
 
 const json: z.ZodType<JsonValue> = z.lazy(() =>
-  z.union([z.string(), z.number().finite(), z.boolean(), z.null(), z.array(json), z.record(json)]),
+  z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(json), z.record(z.string(), json)]),
 )
-const jsonObject = z.record(json)
+const jsonObject = z.record(z.string(), json)
 const dataset = z.string().regex(/^[a-z]+\.[A-Za-z0-9]+$/)
 const closesArgs = z.object({
   symbol: z.string().min(1).max(64),
@@ -82,11 +83,16 @@ const report = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('csp'), directive: z.string().max(200), blocked: z.string().max(500) }),
 ])
 
+function randomChannel(): string {
+  const bytes = new Uint8Array(12)
+  crypto.getRandomValues(bytes)
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export function createWidgetRealm(options: RealmOptions): Realm {
   const limits: RealmLimits = { ...DEFAULT_LIMITS, ...options.limits }
   const { container, api } = options
-  const nonce = newNonce()
-  const channel = `katana-widget-${nonce}`
+  const channel = `katana-widget-${randomChannel()}`
   const aborter = new AbortController()
   const ready = deferred<void>()
   // 不被处理的拒绝会报「未处理的 Promise 拒绝」；ready 的使用方可以不接。
@@ -99,13 +105,10 @@ export function createWidgetRealm(options: RealmOptions): Realm {
   iframe.setAttribute('allow', '')
   iframe.setAttribute('title', options.title)
   iframe.className = 'kc-widget-frame'
-  iframe.srcdoc = buildSrcdoc({
-    code: options.code,
-    network: options.network,
-    nonce,
-    bootstrap: { hostOrigin: container.ownerDocument.defaultView?.location.origin ?? '', channel },
-    tokens: options.context.tokens,
-  })
+  iframe.src = `${options.src}${encodeBootstrap({
+    hostOrigin: container.ownerDocument.defaultView?.location.origin ?? '',
+    channel,
+  })}`
 
   let context = options.context
   let stopped = false
@@ -215,7 +218,7 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     ),
     resize: guarded(
       'resize',
-      (height: number) => void z.number().finite().min(0).parse(height),
+      (height: number) => void z.number().min(0).parse(height),
       (height: number) => api.resize(Math.min(Math.ceil(height), limits.maxHeight)),
     ),
   }

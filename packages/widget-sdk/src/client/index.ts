@@ -2,7 +2,7 @@
 import { connect, WindowMessenger, type RemoteProxy } from 'penpal'
 import { deferred } from '../deferred'
 import {
-  BOOTSTRAP_META,
+  decodeBootstrap,
   WIDGET_API_VERSION,
   type HostInternals,
   type WidgetBootstrap,
@@ -12,7 +12,7 @@ import {
   type WidgetReport,
 } from '../protocol'
 
-// 部件这一头（跑在沙箱 iframe 里）：读宿主写在 <meta> 里的启动信息，用 penpal 连到宿主，握手、报协议版本、接上下文。
+// 部件这一头（跑在沙箱 iframe 里）：读宿主写在地址 # 里的启动信息，用 penpal 连到宿主，握手、报协议版本、接上下文。
 // 部件拿到的宿主接口只有 WidgetHost 里那几个（决策记录 0053）；这里不碰 window.parent 的任何属性（也读不到，源是不透明的）。
 
 export type WidgetConnection = {
@@ -30,18 +30,9 @@ export type ConnectOptions = {
 }
 
 function readBootstrap(): WidgetBootstrap {
-  const content = document.querySelector(`meta[name="${BOOTSTRAP_META}"]`)?.getAttribute('content')
-  if (!content) throw new Error('not inside a host sandbox page: bootstrap info not found')
-  const parsed: unknown = JSON.parse(content)
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    typeof (parsed as WidgetBootstrap).hostOrigin !== 'string' ||
-    typeof (parsed as WidgetBootstrap).channel !== 'string'
-  ) {
-    throw new Error('malformed bootstrap info')
-  }
-  return parsed as WidgetBootstrap
+  const bootstrap = decodeBootstrap(location.hash)
+  if (!bootstrap) throw new Error('not inside a host sandbox page: bootstrap info not found')
+  return bootstrap
 }
 
 /** 把主题 token 写到 :root；宿主每次推上下文都带全量，没带的名字不清（宿主不会删 token）。 */

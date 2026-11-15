@@ -82,7 +82,23 @@ export type WidgetClientMethods = {
 
 /** meta 标签里宿主交给客户端的启动信息：宿主的 origin（客户端只认它）与连接的频道名。 */
 export type WidgetBootstrap = { hostOrigin: string; channel: string }
-export const BOOTSTRAP_META = 'katana-widget'
+
+/** 启动信息放在 iframe 地址的 `#` 里：片段不发给服务，服务端不需要知道宿主在哪个 origin。 */
+export function encodeBootstrap(bootstrap: WidgetBootstrap): string {
+  return `#${encodeURIComponent(JSON.stringify(bootstrap))}`
+}
+export function decodeBootstrap(hash: string): WidgetBootstrap | null {
+  if (!hash.startsWith('#')) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(decodeURIComponent(hash.slice(1)))
+  } catch {
+    return null
+  }
+  if (typeof parsed !== 'object' || parsed === null) return null
+  const { hostOrigin, channel } = parsed as Record<string, unknown>
+  return typeof hostOrigin === 'string' && typeof channel === 'string' ? { hostOrigin, channel } : null
+}
 
 /** 拦下一格的原因。 */
 export type StopReason = 'error' | 'timeout' | 'flood' | 'handshake' | 'version' | 'unavailable'

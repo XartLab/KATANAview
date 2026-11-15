@@ -25,6 +25,7 @@ import {
   type TicketStore,
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
+import { WIDGETS_PATH, type WidgetsService } from './widgets/route.ts'
 import { routeConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
@@ -74,6 +75,8 @@ export type ServiceOptions = {
   inbox?: InboxService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
   tasks?: TasksService
+  /** 扩展的代码部件（#2061）：GET /widgets 列表，加部件子域上的页面与入口脚本；不给就没有。 */
+  widgets?: WidgetsService
   /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
   monitor?: MonitorAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
@@ -172,6 +175,8 @@ export function createService(options: ServiceOptions): Service {
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     const port = (listening?.address() as AddressInfo | null)?.port ?? 0
     const { pathname } = new URL(request.url ?? '/', `http://${LISTEN_HOST}`)
+    // 部件子域（w-<随机>.localhost）：不过主接口的 token、Origin 关，也到不了主接口的任何路由；只出部件页与入口脚本。
+    if (options.widgets?.claims(request, port)) return options.widgets.serve(request, response)
     if (options.site?.claims(request, pathname)) return options.site.route(request, response, port)
     // 同源的 GET 浏览器不带 Origin（只有跨源请求和 POST 等才带）：网页版里界面与服务同源，凭 Sec-Fetch-Site 认出来，按本来源算；
     // 不是浏览器发的请求（没有 Sec-Fetch-Site）照旧算没有 Origin、被拒。
@@ -241,6 +246,7 @@ export function createService(options: ServiceOptions): Service {
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
+    if (options.widgets && pathname === WIDGETS_PATH) return send(response, 200, options.widgets.list(), cors)
     if (pathname === HEALTH_PATH) return send(response, 200, health, cors)
     return send(response, 404, { error: 'not_found' }, cors)
   }

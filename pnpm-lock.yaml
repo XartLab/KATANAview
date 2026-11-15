@@ -481,6 +481,9 @@ importers:
 
   packages/service:
     dependencies:
+      '@katana/widget-sdk':
+        specifier: workspace:*
+        version: link:../widget-sdk
       '@katanaview/alerts':
         specifier: workspace:*
         version: link:../alerts

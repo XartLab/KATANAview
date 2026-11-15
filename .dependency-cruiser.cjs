@@ -84,6 +84,17 @@ module.exports = {
       to: { path: '^(src|packages/(?!widget-sdk/))' },
     },
     {
+      name: 'service-uses-widget-sdk-pure-only',
+      severity: 'error',
+      comment:
+        '本机服务（packages/service）只用部件 SDK 里不碰 DOM 的几个文件：协议类型、清单 schema、沙箱页的 CSP 与 HTML（根出口 index 加它再导出的 protocol、manifest、page），不引宿主（host）与部件（client）两个子出口。清单写法只有 SDK 里这一份（决策记录 0053）。',
+      from: { path: '^packages/service/' },
+      to: {
+        path: '^packages/widget-sdk/src/',
+        pathNot: '^packages/widget-sdk/src/(index|protocol|manifest|page)\\.ts$',
+      },
+    },
+    {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:

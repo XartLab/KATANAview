@@ -34,6 +34,8 @@ import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
+import { createDefaultPackRegistry, createPackManager } from './packs/index.ts'
+import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
@@ -69,8 +71,12 @@ export type ProductionSources = {
   tasks: TasksService
   /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
   monitor: MonitorAdmin
+  /** 扩展的代码部件（#2061）：登记表从数据目录的 packs/ 装起（没有数据目录就是空的）；装不上的包只记日志。 */
+  widgets: WidgetsService
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
+  /** 卸掉扩展包（关监听）。 */
+  closePacks(): Promise<void>
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -174,6 +180,17 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         log,
       })
     : null
+  const packRegistry = createDefaultPackRegistry()
+  if (dataDir) {
+    createPackManager({ root: join(dataDir, 'packs'), registry: packRegistry })
+      .start()
+      .then(
+        (failures) => {
+          for (const { name, error } of failures) log(`扩展包 ${name} 没装上：${error}`)
+        },
+        (error: unknown) => log('扩展包装载失败', error),
+      )
+  }
   return {
     sources,
     historyControl,
@@ -199,6 +216,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     inbox,
     tasks,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
+    widgets: createWidgetsService(packRegistry),
     closeMonitor: () => monitor?.close(),
+    closePacks: () => packRegistry.dispose(),
   }
 }

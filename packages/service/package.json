@@ -19,6 +19,7 @@
     "package:web": "node scripts/package-web.mjs"
   },
   "dependencies": {
+    "@katana/widget-sdk": "workspace:*",
     "@katanaview/alerts": "workspace:*",
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",

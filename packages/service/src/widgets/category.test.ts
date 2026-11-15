@@ -63,17 +63,4 @@ describe('widgets 类别', () => {
     for (const entry of ['../a.js', '/etc/a.js', 'dist/a.html'])
       await expect(registry.load(await pack([{ id: 'x', name: 'X', entry }]))).rejects.toThrow()
   })
-
-  it('schema 对样例的结论预期一致（两边各写一份 schema，改一边要改另一边）', () => {
-    const samples: [unknown, boolean][] = [
-      [good, true],
-      [[], false],
-      [[...good, ...good], false],
-      [[{ id: 'Bad', name: 'x', entry: 'a.js' }], false],
-      [[{ id: 'a', name: 'x', entry: '../a.js' }], false],
-      [[{ id: 'a', name: 'x', entry: 'a.js', extra: 1 }], false],
-    ]
-    for (const [sample, ok] of samples)
-      expect(widgetsCategory.schema.safeParse(sample).success, JSON.stringify(sample)).toBe(ok)
-  })
 })
