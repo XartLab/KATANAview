@@ -175,8 +175,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   }
 
   return (
-    <div className="kc-ss">
-      <div className="kc-ss-bar" role="toolbar" aria-label={t`扫描设置`}>
+    <div className="kc-sscan">
+      <div className="kc-sscan-bar" role="toolbar" aria-label={t`扫描设置`}>
         <Select
           label={t`品种集`}
           value={list?.id ?? null}
@@ -201,12 +201,12 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         <Button onClick={() => void scan()} disabled={busy || !definition || symbols.length === 0}>
           {busy ? t`扫描中…` : t({ message: '扫描', context: 'button' })}
         </Button>
-        <span className="kc-ss-count" role="status">
+        <span className="kc-sscan-count" role="status">
           {shown ? t`${hits.length} / ${shown.rows.length} 个品种满足` : t`${symbols.length} 个品种，点「扫描」才算`}
         </span>
       </div>
       {definition && (
-        <div className="kc-ss-filters" role="group" aria-label={t`条件`}>
+        <div className="kc-sscan-filters" role="group" aria-label={t`条件`}>
           {definition.outputs.map((output, index) => (
             <OutputFilter
               key={`${choice.id}:${index}`}
@@ -220,9 +220,9 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
           ))}
         </div>
       )}
-      {!check.ok && <p className="kc-ss-note is-bad">{check.problems.join(' · ')}</p>}
-      {problem && <p className="kc-ss-note is-bad">{problem}</p>}
-      {note && <p className="kc-ss-note">{note}</p>}
+      {!check.ok && <p className="kc-sscan-note is-bad">{check.problems.join(' · ')}</p>}
+      {problem && <p className="kc-sscan-note is-bad">{problem}</p>}
+      {note && <p className="kc-sscan-note">{note}</p>}
       {shown ? (
         <>
           <DataGrid
@@ -236,7 +236,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.symbol })}
           />
           {failed.length > 0 && (
-            <p className="kc-ss-note">
+            <p className="kc-sscan-note">
               {t`没算出来：${failed.map((row) => `${row.symbol}（${failureText(row.error)}）`).join('、')}`}
             </p>
           )}
@@ -303,8 +303,8 @@ function OutputFilter({
     )
   const target = condition.target
   return (
-    <span className="kc-ss-chip" role="group" aria-label={t`${title} 的条件`}>
-      <span className="kc-ss-chip-name" style={{ color }}>
+    <span className="kc-sscan-chip" role="group" aria-label={t`${title} 的条件`}>
+      <span className="kc-sscan-chip-name" style={{ color }}>
         {title}
       </span>
       <Select
@@ -337,7 +337,12 @@ function OutputFilter({
           expression
         />
       )}
-      <button type="button" className="kc-ss-chip-x" aria-label={t`删掉 ${title} 的条件`} onClick={() => replace(null)}>
+      <button
+        type="button"
+        className="kc-sscan-chip-x"
+        aria-label={t`删掉 ${title} 的条件`}
+        onClick={() => replace(null)}
+      >
         <X size={12} aria-hidden="true" />
       </button>
     </span>
