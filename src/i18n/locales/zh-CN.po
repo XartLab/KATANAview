@@ -5551,6 +5551,10 @@ msgstr "基本面"
 msgid "填 API 密钥"
 msgstr "填 API 密钥"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 vipdoc 路径"
+msgstr "填 vipdoc 路径"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "填充 {n} 的颜色"

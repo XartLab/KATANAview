@@ -79,6 +79,10 @@ export const customSourceOf = (connection: Pick<Connection, 'provider' | 'fields
 /** 这个提供方的连接要不要 key（要的话才有账户与下单这两条通道）。 */
 export const needsSecrets = (provider: string): boolean => providerInfo(provider).secrets.length > 0
 
+/** 添加时要不要先填表：要密钥的，或者要填本机路径的（本地通达信）；别的免密钥提供方点一下卡片就连。 */
+export const needsForm = (provider: string): boolean =>
+  needsSecrets(provider) || providerInfo(provider).localPath === true
+
 const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
 const CONNECTION_ID = /^[a-z][a-z0-9-]{0,31}$/
 export const MAX_CONNECTIONS = 50

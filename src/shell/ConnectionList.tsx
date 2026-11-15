@@ -7,6 +7,7 @@ import {
   connectionName,
   customSourceOf,
   defaultName,
+  needsForm,
   needsSecrets,
   providerInfo,
   newConnection,
@@ -68,8 +69,8 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   const [adding, setAdding] = useState(add !== undefined)
-  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要密钥时直接进它的表单（免密钥的还是给卡片：点一下就连）。
-  const [pick, setPick] = useState<string | null>(add?.provider && needsSecrets(add.provider) ? add.provider : null)
+  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要填表（密钥或本机路径）时直接进它的表单（别的还是给卡片：点一下就连）。
+  const [pick, setPick] = useState<string | null>(add?.provider && needsForm(add.provider) ? add.provider : null)
   const [fromCards, setFromCards] = useState(pick === null)
   const [connected, setConnected] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
@@ -223,7 +224,7 @@ export function ConnectionList({
           custom={customClient !== null}
           onCancel={() => setAdding(false)}
           onPick={(provider) => {
-            if (provider === CUSTOM_PROVIDER || needsSecrets(provider)) setPick(provider)
+            if (provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
             else connectKeyless(provider)
           }}
         />
