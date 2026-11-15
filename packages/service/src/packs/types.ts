@@ -29,18 +29,38 @@ export type PackIdentity = {
   readonly permissions: PackPermissions
 }
 
-/** 读包里的文件：路径相对包目录，出了包目录、绝对路径、符号链接指到包外的一律拒绝。 */
+/** 读包里的文件：路径相对包目录，出了包目录、绝对路径、符号链接指到包外的一律拒绝；读之前先 stat，超限或不是普通文件不读。 */
 export type PackFiles = {
   readText(path: string): Promise<string>
   readBytes(path: string): Promise<Uint8Array>
+  /** 文件在包内的绝对路径（已解开符号链接，越界拒绝），给要按路径提供静态资源的类别（M5）。 */
+  resolve(path: string): Promise<string>
+  /** 文件内容的 sha256（十六进制），流式算，不整份读进内存；给带内容哈希的资源地址用。 */
+  hash(path: string): Promise<string>
+}
+
+/** 装载层的日志：类别和装载层都写这里；每条自带「包/类别」前缀。 */
+export type PackLog = {
+  info(message: string): void
+  warn(message: string): void
+  error(message: string): void
 }
 
 export type LoadContext = {
   readonly pack: PackIdentity
   readonly files: PackFiles
+  readonly log: PackLog
+  /** 包卸载或热重载开始时中止：进行中的请求、定时任务看它收尾；之后 `update` 是空操作。 */
+  readonly signal: AbortSignal
+  /**
+   * 装载之后原子地换掉**本类别、本包**的全部项（M3 的运行器在崩溃、恢复、任务完成时更新状态）：
+   * 算出与现有项的差集一次换完，监听方只看到一次变化，不会有「全空」的中间态。不能写别的类别、别的包。
+   * `load` 返回之前调用会抛错；包卸载后调用什么都不做。项 id 在包内、类别内唯一。
+   */
+  update(items: readonly PackItem[]): void
 }
 
-/** 类别登记的一项。`id` 在一个类别里全局唯一（两个包登记同一个 id 会被拒绝）。 */
+/** 类别登记的一项。`id` 只要求在「包 + 类别」内唯一：两个包可以各有一个同名项（用 `<包>/<id>` 区分）。 */
 export type PackItem = { id: string; data: unknown }
 
 export type LoadResult = {
@@ -68,7 +88,7 @@ export type PackCategory<Value = unknown> = {
 /** 登记表里的一行：补丁文件改过的行 `layers` 里多一个 `patch`。 */
 export type RegisteredItem = {
   category: string
-  /** 项的 id（类别内唯一）。 */
+  /** 项自己的 id（在这个包的这个类别内唯一）；对外引用写 `<pack>/<id>`。 */
   id: string
   pack: string
   data: unknown
@@ -76,7 +96,7 @@ export type RegisteredItem = {
   layers: readonly string[]
 }
 
-/** 补丁文件的一行（照 DSH 的用户补丁层）：按「类别/项 id」改一行，不用 fork 扩展包。 */
+/** 补丁文件的一行（照 DSH 的用户补丁层）：按「类别/包/项 id」改一行，不用 fork 扩展包。 */
 export type PatchRow = {
   /** 摘掉这一行（登记表里看不到，--dump 里仍列出并标明）。 */
   disabled?: boolean
@@ -96,7 +116,15 @@ export type PackStatus =
       permissions: PackPermissions
       contributes: Readonly<Record<string, number>>
     }
-  | { id: string; version: string | null; dir: string; state: 'failed'; error: string }
+  | {
+      id: string
+      version: string | null
+      dir: string
+      state: 'failed'
+      error: string
+      /** 清单的权限比人确认过的多：包没装载，等人重新确认（`katana packs confirm`）。 */
+      needsConfirmation?: PackPermissions
+    }
 
 /** 装之前给人看的东西：包是谁、要什么权限、登记什么。 */
 export type PackInspection = {
@@ -113,16 +141,25 @@ export type PackRegistry = {
   /** 登记一个类别；返回撤销函数。名字重复报错。已装的包不会补装新类别（先登记类别，后装包）。 */
   registerCategory<Value>(category: PackCategory<Value>): Undo
   categories(): string[]
-  /** 装：读 `dir/package.json` 的 `katana` 字段、校验、登记。失败不留半个包（已登记的一并撤销）并抛 PackError。 */
-  load(dir: string): Promise<PackStatus & { state: 'active' }>
+  /**
+   * 装：读 `dir/package.json` 的 `katana` 字段、校验、登记。失败不留半个包（已装载的类别一并撤销）并抛 PackError。
+   * 给了 `confirmed`（人确认过的权限）而清单申请的比它多，包不装载，状态写「权限变了，待确认」。
+   */
+  load(dir: string, options?: { confirmed?: PackPermissions }): Promise<PackStatus & { state: 'active' }>
   /** 卸载：撤销这个包登记的所有项。没装的 id 抛 PackError。 */
   unload(id: string): Promise<void>
-  /** 热重载：重读目录、先卸载再装；新清单不合格时包进入 failed、原来的项已撤销（开发模式的行为）。 */
-  reload(id: string): Promise<PackStatus>
+  /**
+   * 热重载：重读目录，新内容全部装好后一次换掉旧的（监听方只看到一次变化，登记表没有「全空」的中间态），再撤销旧的。
+   * 新清单不合格时包进入 failed、旧的项撤销（开发模式的行为）。权限比确认过的多也进 failed。
+   */
+  reload(id: string, options?: { confirmed?: PackPermissions }): Promise<PackStatus>
   list(): PackStatus[]
-  /** 按类别取登记项（不给类别是全部）。 */
-  items(category?: string): RegisteredItem[]
-  get(category: string, id: string): RegisteredItem | undefined
+  /** 按类别（和包）取登记项；都不给是全部。 */
+  items(category?: string, pack?: string): RegisteredItem[]
+  /** 键是（类别、包、项 id）。 */
+  get(category: string, pack: string, id: string): RegisteredItem | undefined
+  /** 清单的 JSON Schema（草稿 7）：外壳加上已登记类别各自的 schema，给作者文档与编辑器补全。 */
+  jsonSchema(): Record<string, unknown>
   /** 登记表发生变化（装、卸载、热重载、补丁）时调；返回撤销函数。 */
   onChange(listener: () => void): Undo
   /** 换补丁层；已登记的项不用重装，下一次读就是新的。 */

@@ -28,7 +28,8 @@ const patchSchema = z
   )
   .superRefine((rows, context) => {
     for (const key of Object.keys(rows))
-      if (!/^[^/]+\/.+$/.test(key)) context.addIssue({ code: 'custom', path: [key], message: '键要写成「类别/项 id」' })
+      if (!/^[^/]+\/[^/]+\/.+$/.test(key))
+        context.addIssue({ code: 'custom', path: [key], message: '键要写成「类别/包/项 id」' })
   })
 
 export const defaultRunner: CommandRunner = (command, args, cwd) =>
@@ -189,12 +190,14 @@ export function createPackManager(options: { root: string; registry: PackRegistr
         )
       }
       lines.push('')
-      const rows = registry.dump().sort((a, b) => `${a.category}/${a.id}`.localeCompare(`${b.category}/${b.id}`))
+      const rows = registry
+        .dump()
+        .sort((a, b) => `${a.category}/${a.pack}/${a.id}`.localeCompare(`${b.category}/${b.pack}/${b.id}`))
       for (const row of rows)
         lines.push(
-          `${`${row.category}/${row.id}`.padEnd(40)} ${row.layers.join(' > ')}${row.disabled ? '  [被补丁摘掉]' : ''}`,
+          `${`${row.category}/${row.pack}/${row.id}`.padEnd(48)} ${row.layers.join(' > ')}${row.disabled ? '  [被补丁摘掉]' : ''}`,
         )
-      const known = new Set(rows.map((row) => `${row.category}/${row.id}`))
+      const known = new Set(rows.map((row) => `${row.category}/${row.pack}/${row.id}`))
       for (const key of Object.keys(patch))
         if (!known.has(key)) lines.push(`补丁行 ${key} 没有对上任何登记项（拼错了，或那个包没装）`)
       return lines.join('\n')
