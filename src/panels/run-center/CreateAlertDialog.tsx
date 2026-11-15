@@ -84,16 +84,16 @@ export function CreateAlertDialog({
   const scripts = useSelector(host ? host.store : NO_HOST, (state) => state.prefs.scripts)
   const watchlists = useSelector(host ? host.store : NO_HOST, (state) => state.prefs.watchlists)
   const [form, setForm] = useState<AlertForm>(() => emptyForm())
-  const [compiled, setCompiled] = useState<ReadonlyMap<string, AlertScript>>(new Map())
+  /** 编好的脚本：按脚本 id 记，连同编译时的源码（对话框开着时脚本被改了，交上去前要重编）。 */
+  const [compiled, setCompiled] = useState<ReadonlyMap<string, { source: string; script: AlertScript }>>(new Map())
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const drawings = useDrawings(form.symbol.trim())
 
   /** 选了一个脚本：编译（Worker 里），记下模块。编不过写原因。 */
   const ensureScript = (id: string) => {
-    if (compiled.has(id)) return
     const saved = scripts.find((item) => item.id === id)
-    if (!saved) return
+    if (!saved || compiled.get(id)?.source === saved.script) return
     const check = parseScript(saved.script)
     if (!check.ok) {
       setProblem(check.problems[0] ?? t`脚本不合规`)
@@ -101,7 +101,13 @@ export function CreateAlertDialog({
     }
     void compileInWorker(check.definition.source).then((result) => {
       if (!result.ok) setProblem(t`脚本编译不过：${result.error}`)
-      else setCompiled((map) => new Map(map).set(id, alertScriptOf(saved.name, check.definition, result.wasm)))
+      else
+        setCompiled((map) =>
+          new Map(map).set(id, {
+            source: saved.script,
+            script: alertScriptOf(saved.name, check.definition, result.wasm),
+          }),
+        )
     })
   }
 
@@ -133,8 +139,14 @@ export function CreateAlertDialog({
     }))
 
   const submit = async () => {
+    // 只用跟现在的源码一致的那份；改过的重编（这次先说明，编好再点建立）。
+    const fresh = new Map<string, AlertScript>()
+    for (const [id, item] of compiled) {
+      if (scripts.find((saved) => saved.id === id)?.script === item.source) fresh.set(id, item.script)
+      else ensureScript(id)
+    }
     const resolved = {
-      scripts: compiled,
+      scripts: fresh,
       drawings: new Map(drawings.map((item) => [item.id, item.drawing])),
       watchlists,
     }

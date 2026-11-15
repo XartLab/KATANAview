@@ -4,10 +4,13 @@ import {
   ALERT_INTERVALS,
   BAR_REPEATS,
   MAX_ALERT_BARS,
+  MAX_ALERT_DESTINATIONS,
   MAX_ALERT_MESSAGE,
   MAX_ALERT_NAME,
   MAX_ALERT_RULES,
   MAX_REF,
+  MAX_SCRIPT_LABEL,
+  MAX_SCRIPT_SLOTS,
   MAX_SCRIPT_WASM,
   MAX_WATCHLIST_SYMBOLS,
   MINUTE,
@@ -67,7 +70,11 @@ export function drawingAt(drawing: AlertDrawing, time: number): { lower: number;
   }
 }
 
-/** 一条条件在第 i 根上成不成立；要的值缺（NaN、画线没覆盖、根数不够）就是不成立。 */
+/**
+ * 一条条件在第 i 根上成不成立；要的值缺（NaN、画线没覆盖）、穿越类没有上一根就是不成立。
+ * 「在 n 根内」往前不够 n 根时按现有的根算（至少要有上一根）：刚订上、历史又取不到时也能判。
+ * 会动的线（趋势线、通道）按每根的开盘时刻取值：正在走的那根上线值停在开盘那一刻，周期长、线又陡时跟图上的线差一点（待核对 TradingView 的取法）。
+ */
 export function ruleHoldsAt(rule: AlertRule, bars: readonly BarRow[], columns: Columns, i: number): boolean {
   if (i < 0 || i >= bars.length) return false
   const raw = columns(rule.subject ?? { kind: 'price' })
@@ -172,22 +179,23 @@ export function decideBar(repeat: AlertRepeat, holds: boolean, phase: 'live' | '
 
 // ---- 校验（建、改按周期判定的告警时；存档读回来时） ----
 
-function checkScript(script: unknown): Message | null {
+/** forLog：触发记录里的脚本不带模块（wasm 是空串），只留名字与输出名给界面写。 */
+function checkScript(script: unknown, forLog = false): Message | null {
   const value = script as Partial<AlertScript> | null
   if (
     !value ||
-    !isText(value.name, 60) ||
+    !isText(value.name, MAX_SCRIPT_LABEL) ||
     typeof value.wasm !== 'string' ||
-    value.wasm.length === 0 ||
+    (value.wasm.length === 0 && !forLog) ||
     value.wasm.length > MAX_SCRIPT_WASM ||
-    !/^[A-Za-z0-9+/]+=*$/.test(value.wasm) ||
+    !/^[A-Za-z0-9+/]*=*$/.test(value.wasm) ||
     !Array.isArray(value.inputs) ||
-    value.inputs.length > 32 ||
+    value.inputs.length > MAX_SCRIPT_SLOTS ||
     !value.inputs.every(finite) ||
     !Array.isArray(value.outputs) ||
     value.outputs.length === 0 ||
-    value.outputs.length > 32 ||
-    !value.outputs.every((name) => typeof name === 'string' && name.length <= 60) ||
+    value.outputs.length > MAX_SCRIPT_SLOTS ||
+    !value.outputs.every((name) => typeof name === 'string' && name.length <= MAX_SCRIPT_LABEL) ||
     !Array.isArray(value.markers) ||
     !value.markers.every((slot) => Number.isInteger(slot) && slot >= 0 && slot < value.outputs!.length)
   )
@@ -195,12 +203,12 @@ function checkScript(script: unknown): Message | null {
   return null
 }
 
-function checkSeries(series: unknown): Message | null {
+function checkSeries(series: unknown, forLog = false): Message | null {
   const value = series as { kind?: unknown; script?: AlertScript; output?: number } | null
   if (!value || (value.kind !== 'price' && value.kind !== 'plot'))
     return /*i18n*/ { id: 'alerts.bar.badSeries', message: '看的序列不认识' }
   if (value.kind === 'price') return null
-  const problem = checkScript(value.script)
+  const problem = checkScript(value.script, forLog)
   if (problem) return problem
   return Number.isInteger(value.output) && value.output! >= 0 && value.output! < value.script!.outputs.length
     ? null
@@ -233,12 +241,12 @@ function checkDrawing(drawing: unknown): Message | null {
 }
 
 /** 按周期判定的一条条件配不配得上；配得上返回 null。 */
-export function checkBarRule(rule: Partial<AlertRule>): Message | null {
+export function checkBarRule(rule: Partial<AlertRule>, forLog = false): Message | null {
   if (!oneOf(ALERT_CONDITIONS, rule.condition))
     return /*i18n*/ { id: 'alerts.rule.unknownCondition', message: '条件不认识' }
   const kind = conditionKind(rule.condition)
   const subject = rule.subject ?? { kind: 'price' }
-  const problem = checkSeries(subject)
+  const problem = checkSeries(subject, forLog)
   if (problem) return problem
   const target = rule.target as Partial<AlertTarget> | undefined
   if (target !== undefined) {
@@ -248,7 +256,7 @@ export function checkBarRule(rule: Partial<AlertRule>): Message | null {
           id: 'alerts.bar.seriesLevelOnly',
           message: '跟另一条序列比只能用穿越、上穿、下穿、大于、小于',
         }
-      const wrong = checkSeries(target.series)
+      const wrong = checkSeries(target.series, forLog)
       if (wrong) return wrong
     } else if (target.kind === 'drawing') {
       const wrong = checkDrawing(target.drawing)
@@ -333,10 +341,25 @@ export function checkBarFields(fields: BarFields & { repeat?: AlertRepeat }): Me
   }
   if (
     fields.to !== undefined &&
-    (!Array.isArray(fields.to) || fields.to.length > 10 || !fields.to.every((id) => isText(id, 64)))
+    (!Array.isArray(fields.to) || fields.to.length > MAX_ALERT_DESTINATIONS || !fields.to.every((id) => isText(id, 64)))
   )
     return /*i18n*/ { id: 'alerts.bar.badDestinations', message: '通知渠道不认识' }
   return null
+}
+
+const lightSeries = (series: AlertSeries): AlertSeries =>
+  series.kind === 'plot' ? { ...series, script: { ...series.script, wasm: '', inputs: [] } } : series
+
+/** 触发记录里的条件：脚本只留名字与输出名，不带模块（记录最多 MAX_ALERT_LOG 条，每次触发都整份存盘、整份给界面）。 */
+export function logRuleOf(rule: AlertRule): AlertRule {
+  const clean = barRuleOf(rule)
+  return {
+    ...clean,
+    ...(clean.subject ? { subject: lightSeries(clean.subject) } : {}),
+    ...(clean.target?.kind === 'series'
+      ? { target: { kind: 'series', series: lightSeries(clean.target.series) } }
+      : {}),
+  }
 }
 
 /** 拷出按周期判定的那几样（去掉没写的）。 */

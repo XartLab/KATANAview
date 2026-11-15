@@ -64,6 +64,11 @@ export function createBarAlerts(options: BarAlertsOptions): BarAlerts {
   /** 每条告警在每个品种上的状态：按「告警 + 生效时刻 + 品种」记，改过、恢复过的重新算（同逐笔判定的 held）。 */
   const states = new Map<string, BarState>()
   const failedOnce = new Set<string>()
+  /**
+   * 跑不出来的脚本（超时、模块不合规）：同一份脚本、同样的参数不再跑，免得每次 K 线更新都再卡一次线程；
+   * 没有生效告警用它了（删了、改了）就忘掉，改过的告警换了模块会重新试。
+   */
+  const broken = new Map<string, string>()
 
   const merge = (stream: Stream, bar: BarRow): 'live' | 'new' | 'old' => {
     const last = stream.bars.at(-1)
@@ -95,8 +100,10 @@ export function createBarAlerts(options: BarAlertsOptions): BarAlerts {
       for (const series of seriesOf(alert)) if (series.kind === 'plot') runs.set(scriptKey(series), series)
     const columns = new Map<string, readonly number[]>()
     const failures = new Map<string, string>()
+    for (const [key, error] of broken) if (runs.has(key)) failures.set(key, error)
     if (runs.size > 0) {
       for (const [key, series] of runs) {
+        if (broken.has(key)) continue
         const packed = new Float64Array(bars.length * BAR_FIELDS)
         bars.forEach((bar, k) =>
           packed.set([bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume], k * BAR_FIELDS),
@@ -108,7 +115,10 @@ export function createBarAlerts(options: BarAlertsOptions): BarAlerts {
           series.script.inputs,
         )
         if (result.ok) result.outputs.forEach((column, slot) => columns.set(`${key}\u0000${slot}`, [...column]))
-        else failures.set(key, result.error)
+        else {
+          failures.set(key, result.error)
+          broken.set(key, result.error)
+        }
       }
     }
     const closes = bars.map((bar) => bar.close)
@@ -156,8 +166,6 @@ export function createBarAlerts(options: BarAlertsOptions): BarAlerts {
         ...(alert.name ? { name: fillPlaceholders(alert.name, context) } : {}),
         ...(alert.message ? { message: fillPlaceholders(alert.message, context) } : {}),
       })
-      // 「只一次」的自选告警：一批里只留第一个品种（下一路判定前已记成已触发）。
-      if (alert.repeat === 'once') break
     }
     if (hits.length > 0) options.fire(hits)
   }
@@ -257,9 +265,19 @@ export function createBarAlerts(options: BarAlertsOptions): BarAlerts {
         const stream = open(symbol, interval, found)
         if (stream) streams.set(key, stream)
       }
-      // 删掉的、改过的告警的状态不留。
-      const live = new Set(options.alerts().map((alert) => `${alert.id}@${alert.armedAt}`))
-      for (const key of states.keys()) if (!live.has(key.slice(0, key.indexOf('\u0000')))) states.delete(key)
+      // 删掉的、改过的告警的状态不留；自选里去掉的品种的也不留。
+      const live = new Map(options.alerts().map((alert) => [`${alert.id}@${alert.armedAt}`, alert]))
+      for (const key of states.keys()) {
+        const [tag, symbol] = key.split('\u0000') as [string, string]
+        const alert = live.get(tag)
+        if (!alert || !symbolsOf(alert).includes(symbol)) states.delete(key)
+      }
+      for (const tag of failedOnce) if (!live.has(tag)) failedOnce.delete(tag)
+      const used = new Set<string>()
+      for (const alert of live.values())
+        if (alert.status === 'active')
+          for (const series of seriesOf(alert)) if (series.kind === 'plot') used.add(scriptKey(series))
+      for (const key of broken.keys()) if (!used.has(key)) broken.delete(key)
     },
     close() {
       for (const stream of streams.values()) {

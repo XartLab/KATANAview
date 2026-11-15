@@ -17,8 +17,10 @@ import {
   oneOf,
   ruleOf,
   BAR_REPEATS,
+  MAX_ALERT_MESSAGE,
+  MAX_ALERT_NAME,
 } from './rules.ts'
-import { barFieldsOf, barRuleOf, checkBarFields, checkBarRule } from './bars.ts'
+import { barFieldsOf, barRuleOf, checkBarFields, checkBarRule, logRuleOf } from './bars.ts'
 import type {
   AlertHit,
   AlertRepeat,
@@ -67,9 +69,9 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
   }
 }
 
-const readRule = (entry: Partial<AlertRule>, byBars = false): AlertRule | null => {
+const readRule = (entry: Partial<AlertRule>, byBars = false, forLog = false): AlertRule | null => {
   const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
-  if (byBars) return checkBarRule(rule) === null ? barRuleOf(rule) : null
+  if (byBars) return checkBarRule(rule, forLog) === null ? (forLog ? logRuleOf(rule) : barRuleOf(rule)) : null
   return checkRule(rule) === null ? ruleOf(rule) : null
 }
 
@@ -121,7 +123,7 @@ export function decodeAlerts(value: unknown): AlertBook {
     )
       continue
     const byBars = entry.bars !== undefined
-    const rule = readRule(entry, byBars)
+    const rule = readRule(entry, byBars, true)
     if (!rule || !isTime(entry.at) || !(byBars ? Number.isFinite(entry.last) : isPrice(entry.last))) continue
     log.push({
       id: entry.id,
@@ -130,8 +132,8 @@ export function decodeAlerts(value: unknown): AlertBook {
       ...rule,
       at: entry.at,
       last: entry.last!,
-      ...(typeof entry.name === 'string' ? { name: entry.name.slice(0, 200) } : {}),
-      ...(typeof entry.message === 'string' ? { message: entry.message.slice(0, 2000) } : {}),
+      ...(typeof entry.name === 'string' ? { name: entry.name.slice(0, MAX_ALERT_NAME) } : {}),
+      ...(typeof entry.message === 'string' ? { message: entry.message.slice(0, MAX_ALERT_MESSAGE) } : {}),
     })
   }
   return { alerts, log }
@@ -319,11 +321,11 @@ export function recordAlerts(
           id: newId(),
           alert: alert.id,
           symbol: hit.symbol ?? alert.symbol,
-          ...cleanRule(alert, byBars),
+          ...(byBars ? logRuleOf(alert) : ruleOf(alert)),
           at: hit.at,
           last: hit.last,
-          ...(hit.name !== undefined ? { name: hit.name } : {}),
-          ...(hit.message !== undefined ? { message: hit.message } : {}),
+          ...(hit.name !== undefined ? { name: hit.name.slice(0, MAX_ALERT_NAME) } : {}),
+          ...(hit.message !== undefined ? { message: hit.message.slice(0, MAX_ALERT_MESSAGE) } : {}),
         })
       const at = hits.at(-1)!.at
       return { ...alert, triggeredAt: at, status: alert.repeat === 'once' ? ('triggered' as const) : alert.status }

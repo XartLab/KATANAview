@@ -11,14 +11,15 @@
 // 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { MAX_ALERT_REQUEST } from '@katanaview/alerts'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { MonitorService } from './service.ts'
 
 export const MONITOR_PATH = '/monitor'
 const MAX_BODY = 8 * 1024
-/** 告警的请求可以带编好的指标脚本（base64，上限见 @katanaview/alerts 的 MAX_SCRIPT_WASM，多条件里可能有好几份）。 */
-const MAX_ALERT_BODY = 1024 * 1024
+/** 告警的请求可以带编好的指标脚本（多条件里可能有好几份）：上限由告警包从脚本与条件的上限推出来（MAX_ALERT_REQUEST）。 */
+const MAX_ALERT_BODY = MAX_ALERT_REQUEST
 
 export type MonitorAdmin = { of(principal: Principal): MonitorService | null }
 
