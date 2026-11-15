@@ -15,6 +15,7 @@
     "start": "node --no-warnings --experimental-strip-types src/standalone.ts",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
+    "katana": "node --no-warnings --experimental-strip-types src/packs/cli.ts",
     "package:web": "node scripts/package-web.mjs"
   },
   "dependencies": {

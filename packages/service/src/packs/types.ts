@@ -61,7 +61,7 @@ export type PackCategory<Value = unknown> = {
   /** 同一个包里要排在这些类别之后装（卸载时反过来）。 */
   after?: readonly string[]
   /** 这一段要用哪些网络域名与运行器命令；没写的权限一律拒绝。 */
-  needs?(value: Value): PermissionNeeds
+  needs?(value: Value, files: PackFiles): Awaitable<PermissionNeeds>
   load(value: Value, context: LoadContext): Awaitable<LoadResult>
 }
 
@@ -76,6 +76,17 @@ export type RegisteredItem = {
   layers: readonly string[]
 }
 
+/** 补丁文件的一行（照 DSH 的用户补丁层）：按「类别/项 id」改一行，不用 fork 扩展包。 */
+export type PatchRow = {
+  /** 摘掉这一行（登记表里看不到，--dump 里仍列出并标明）。 */
+  disabled?: boolean
+  /** 盖在这一行 data 上的字段（对象逐层合并，别的类型整个替换）。 */
+  set?: Record<string, unknown>
+}
+export type PackPatch = Readonly<Record<string, PatchRow>>
+
+export type DumpRow = RegisteredItem & { disabled: boolean }
+
 export type PackStatus =
   | {
       id: string
@@ -87,7 +98,18 @@ export type PackStatus =
     }
   | { id: string; version: string | null; dir: string; state: 'failed'; error: string }
 
+/** 装之前给人看的东西：包是谁、要什么权限、登记什么。 */
+export type PackInspection = {
+  id: string
+  version: string
+  markets: readonly string[]
+  permissions: PackPermissions
+  contributes: Readonly<Record<string, number>>
+}
+
 export type PackRegistry = {
+  /** 只读清单并校验（含权限覆盖），不登记；不合格抛 PackError。装之前拿它给人确认权限。 */
+  inspect(dir: string): Promise<PackInspection>
   /** 登记一个类别；返回撤销函数。名字重复报错。已装的包不会补装新类别（先登记类别，后装包）。 */
   registerCategory<Value>(category: PackCategory<Value>): Undo
   categories(): string[]
@@ -103,6 +125,10 @@ export type PackRegistry = {
   get(category: string, id: string): RegisteredItem | undefined
   /** 登记表发生变化（装、卸载、热重载、补丁）时调；返回撤销函数。 */
   onChange(listener: () => void): Undo
+  /** 换补丁层；已登记的项不用重装，下一次读就是新的。 */
+  setPatch(patch: PackPatch): void
+  /** 登记表的每一行从哪几层来，含被补丁摘掉的（--dump 用）。 */
+  dump(): DumpRow[]
   /** 变化计数：每次登记表变化加一，给前端判断要不要重取。 */
   readonly revision: number
   /** 全部卸载并停止监听。 */
