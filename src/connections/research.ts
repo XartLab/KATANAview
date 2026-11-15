@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
-import { sharedEndpoint } from './builtin-chat'
 import type { ServiceEndpoint } from './local-service'
+import { serviceLink } from './service-sources'
 
 // 研究工作流（M3，#1993）：脚本回测与脚本扫描都在本机服务里跑同一份运行时（决策记录 2026-11-15「脚本策略接口」；
 // 接口形状见 packages/service/src/research/route.ts 的文件头）。服务的包不进前端依赖图，响应的形状在这里自己校验。
+// 地址与 token 用行情链路的那一份（serviceLink）：扫描取 K 线的范围就是面板看到行情的那个范围（测试车道里是车道的）。
 
 export type StrategySettingsIn = {
   initial_capital: number
@@ -126,7 +127,7 @@ export function parseScan(value: unknown): ScanRow[] | null {
 }
 
 export function createResearchClient(
-  endpoint: () => Promise<ServiceEndpoint | null> = sharedEndpoint,
+  endpoint: () => Promise<ServiceEndpoint | null> = async () => serviceLink.endpoint(),
   fetchImpl: Fetch = (input, init) => fetch(input, init),
 ) {
   async function post<T>(path: string, body: unknown, parse: (value: unknown) => T | null, signal?: AbortSignal) {
