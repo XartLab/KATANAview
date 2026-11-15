@@ -124,6 +124,7 @@ msgstr "仓位簿 · 按{0}"
 msgid "代码 · 名称"
 msgstr "代码 · 名称"
 
+#: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/ProtectDialog.tsx
 msgid "价格"
 msgstr "价格"
@@ -159,6 +160,10 @@ msgstr "保本（止损移到开仓价）"
 msgid "先联动"
 msgstr "先联动"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "关闭"
+msgstr "关闭"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
@@ -172,6 +177,11 @@ msgstr "几个仓位的止盈止损价合计不了：展开看每个仓位的"
 #: src/panels/positions/PositionsBody.tsx
 msgid "分组行里有几条仓位，展开后在单条仓位上设"
 msgstr "分组行里有几条仓位，展开后在单条仓位上设"
+
+#: src/panels/positions/PnlFillsButton.tsx
+msgctxt "tooltip"
+msgid "列出构成这个盈亏的成交，每笔可追踪"
+msgstr "列出构成这个盈亏的成交，每笔可追踪"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -266,6 +276,7 @@ msgctxt "tooltip"
 msgid "平仓"
 msgstr "平仓"
 
+#: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "手续费"
 msgstr "手续费"
@@ -295,6 +306,18 @@ msgstr "放弃"
 msgid "数据可能过期"
 msgstr "数据可能过期"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "数量"
+msgstr "数量"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "方向"
+msgstr "方向"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "时间"
+msgstr "时间"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
@@ -303,6 +326,10 @@ msgstr "期货、永续的市值是名义值，不进合计市值"
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "权重"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "构成盈亏的成交"
+msgstr "构成盈亏的成交"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
@@ -381,6 +408,14 @@ msgctxt "tooltip"
 msgid "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
 msgstr "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "盈亏由哪些成交构成"
+msgstr "盈亏由哪些成交构成"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "盈亏由哪些成交构成…"
+msgstr "盈亏由哪些成交构成…"
+
 #: src/panels/positions/ProtectDialog.tsx
 msgid "确认"
 msgstr "确认"
@@ -415,6 +450,11 @@ msgstr "缺 {0}"
 msgid "补录成交…"
 msgstr "补录成交…"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "补录的成交没有委托，没有链路可追"
+msgstr "补录的成交没有委托，没有链路可追"
+
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "表格"
@@ -446,7 +486,20 @@ msgstr "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不
 msgid "这个账户现在没有持仓"
 msgstr "这个账户现在没有持仓"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "这几个账户与品种下的全部成交：已平盈亏由其中配对平掉的算出，浮盈由还持有的算出。"
+msgstr "这几个账户与品种下的全部成交：已平盈亏由其中配对平掉的算出，浮盈由还持有的算出。"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
 msgstr "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "这里还没有成交。"
+msgstr "这里还没有成交。"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "追踪这笔单"
+msgstr "追踪这笔单"

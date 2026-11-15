@@ -78,3 +78,17 @@
   cursor: pointer;
   font: inherit;
 }
+
+/* 仓位簿里可点的盈亏数字：颜色跟着单元格的涨跌色，只在悬停时给一条虚线下划线，不抢眼。 */
+.kc-pb-pnl {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-pb-pnl:hover,
+.kc-pb-pnl:focus-visible {
+  text-decoration: underline dotted;
+}

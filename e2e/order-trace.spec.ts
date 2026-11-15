@@ -97,7 +97,8 @@ test('订单追踪：意图、网关、场所、成交、台账、图上按顺�
   test.setTimeout(240_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await openWithService(page, await startOkxService())
+  const handoff = await startOkxService()
+  await openWithService(page, handoff)
 
   const accounts = page.getByRole('region', { name: /^账户/ })
   await page.getByRole('tab', { name: /^账户/ }).click()
@@ -195,5 +196,89 @@ test('订单追踪：意图、网关、场所、成交、台账、图上按顺�
   expect(lines2[1]).toContain('放行')
   expect(lines2[3]).toContain('场所拒绝')
   expect(lines2[4]).toContain('还没有成交入账')
+  await trace.getByRole('button', { name: '关闭', exact: true }).click()
+
+  // 5. 盈亏数字追到成交：仓位簿里点浮盈，列出构成它的成交，点「追踪这笔单」打开同一条链
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  await page.getByRole('menuitem', { name: '仓位', exact: true }).click()
+  const positions = page.getByRole('region', { name: /^仓位/ })
+  const pnl = positions.getByTitle('列出构成这个盈亏的成交，每笔可追踪').first()
+  await expect(pnl).toBeVisible({ timeout: 20_000 })
+  await pnl.click()
+  const pnlDialog = page.getByRole('dialog', { name: '盈亏由哪些成交构成' })
+  await expect(pnlDialog.getByTestId('pnl-fills-head')).toBeVisible()
+  const fillRows = pnlDialog.getByRole('table', { name: '构成盈亏的成交' }).getByRole('row').filter({ hasText: '买' })
+  await expect(fillRows).toHaveCount(1)
+  await fillRows.getByRole('button', { name: '追踪这笔单' }).click()
+  await expect(trace.getByTestId('order-trace-head')).toContainText('BTCUSDT.P')
+  await expect(stages(trace).locator('xpath=self::*[@data-stage="fill"]')).toHaveCount(1)
+  await trace.getByRole('button', { name: '关闭', exact: true }).click()
+
+  // 6. 网关自己拦下的单：经服务的线路直接发（绕开下单面板的预检），交易锁在服务端打开。订单表多一行被拒的意图，追踪里写规则号与原话
+  const blocked = await page.evaluate(
+    async ({ url, token }) => {
+      // 页面自己的来源（已在服务的允许名单里）上开一条新连接，只发这三个 op：读账户与品种、开锁、直接下单（不经下单面板的预检）
+      const ticket = (
+        (await (
+          await fetch(`${url}/ticket`, { method: 'POST', headers: { authorization: `Bearer ${token}` } })
+        ).json()) as { ticket: string }
+      ).ticket
+      const ws = new WebSocket(`${url.replace(/^http/, 'ws')}/ws`, ['katana.v6', `ticket.${ticket}`])
+      await new Promise((resolve, reject) => {
+        ws.onopen = resolve
+        ws.onerror = reject
+      })
+      type Frame = { type: string; id?: string; body?: unknown; code?: string; message?: string }
+      const frames: Frame[] = []
+      ws.onmessage = (event) => frames.push(JSON.parse(String(event.data)) as Frame)
+      const waitFor = async (found: () => boolean) => {
+        for (let k = 0; k < 400 && !found(); k += 1) await new Promise((resolve) => setTimeout(resolve, 50))
+        if (!found()) throw new Error(`等不到服务的回答：${JSON.stringify(frames).slice(0, 300)}`)
+      }
+      const open = (id: string, op: string, params: Record<string, unknown>) =>
+        ws.send(JSON.stringify({ type: 'open', id, op, params }))
+      open('w', 'ledger.watch', {})
+      let account = ''
+      let instrument = ''
+      await waitFor(() => {
+        for (const frame of frames.filter((item) => item.id === 'w' && item.type === 'data')) {
+          for (const item of frame.body as { type: string; kind?: string; record?: Record<string, string> }[]) {
+            if (item.type !== 'record') continue
+            if (item.kind === 'accounts') account = item.record!.id
+            if (item.kind === 'orders') instrument = item.record!.instrument
+          }
+        }
+        return account !== '' && instrument !== ''
+      })
+      const call = async (id: string, op: string, params: Record<string, unknown>) => {
+        open(id, op, { cid: `e2e-${id}`, ...params })
+        await waitFor(() =>
+          frames.some((frame) => frame.id === id && (frame.type === 'done' || frame.type === 'error')),
+        )
+        const failure = frames.find((frame) => frame.id === id && frame.type === 'error')
+        if (failure) throw new Error(`${failure.code}：${failure.message}`)
+        return frames.find((frame) => frame.id === id && frame.type === 'data')?.body
+      }
+      await call('lock', 'lock.set', { locked: true })
+      const result = await call('place', 'order.place', {
+        request: { account, instrument, side: 'buy', type: 'market', qty: '0.02' },
+      })
+      ws.close()
+      return result
+    },
+    { url: handoff.url, token: handoff.token },
+  )
+  expect(blocked).toMatchObject({ ok: false, code: 'locked' })
+  await page.getByRole('tab', { name: /^订单/ }).click()
+  const gated = orders.getByRole('row').filter({ hasText: '交易已锁定' })
+  await expect(gated).toHaveCount(1, { timeout: 20_000 })
+  await gated.getByRole('button', { name: '追踪' }).click()
+  await expect
+    .poll(async () => stages(trace).evaluateAll((items) => items.map((item) => item.getAttribute('data-stage'))))
+    .toEqual(['intent', 'gate'])
+  const gateText = (await stages(trace).nth(1).innerText()).replace(/\s+/g, ' ')
+  expect(gateText).toContain('拒绝（locked）')
+  expect(gateText).toContain('交易已锁定，只许减仓')
   expect(errors).toEqual([])
 })

@@ -124,6 +124,7 @@ msgstr "Position book · by {0}"
 msgid "代码 · 名称"
 msgstr "Symbol · Name"
 
+#: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/ProtectDialog.tsx
 msgid "价格"
 msgstr "Price"
@@ -159,6 +160,10 @@ msgstr "Breakeven (move stop to entry price)"
 msgid "先联动"
 msgstr "Link first"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "关闭"
+msgstr "Close"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
@@ -172,6 +177,11 @@ msgstr "Take-profit and stop-loss prices of several positions cannot be added up
 #: src/panels/positions/PositionsBody.tsx
 msgid "分组行里有几条仓位，展开后在单条仓位上设"
 msgstr "This group holds several positions; expand it and set exits on a single position"
+
+#: src/panels/positions/PnlFillsButton.tsx
+msgctxt "tooltip"
+msgid "列出构成这个盈亏的成交，每笔可追踪"
+msgstr "List the fills behind this P&L; each can be traced"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -266,6 +276,7 @@ msgctxt "tooltip"
 msgid "平仓"
 msgstr "Close position"
 
+#: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "手续费"
 msgstr "Fee"
@@ -295,6 +306,18 @@ msgstr "Discard"
 msgid "数据可能过期"
 msgstr "Data may be stale"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "方向"
+msgstr "Side"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "时间"
+msgstr "Time"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
@@ -303,6 +326,10 @@ msgstr "For futures and perpetuals the market value is notional and is not added
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "Weight"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "构成盈亏的成交"
+msgstr "Fills behind the P&L"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
@@ -381,6 +408,14 @@ msgctxt "tooltip"
 msgid "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
 msgstr "Calculated from live prices, not reconciled figures; definite values come once reconciliation (account service) is connected"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "盈亏由哪些成交构成"
+msgstr "Fills behind the P&L"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "盈亏由哪些成交构成…"
+msgstr "Fills behind the P&L…"
+
 #: src/panels/positions/ProtectDialog.tsx
 msgid "确认"
 msgstr "Confirm"
@@ -415,6 +450,11 @@ msgstr "Missing {0}"
 msgid "补录成交…"
 msgstr "Add trade…"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "补录的成交没有委托，没有链路可追"
+msgstr "Manually added fills have no order, so there is no chain to trace"
+
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "Table"
@@ -446,7 +486,20 @@ msgstr "The positions under this row differ in direction or last price, so P&L %
 msgid "这个账户现在没有持仓"
 msgstr "This account has no positions right now"
 
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "这几个账户与品种下的全部成交：已平盈亏由其中配对平掉的算出，浮盈由还持有的算出。"
+msgstr "All fills under these accounts and instruments: realized P&L comes from the matched-and-closed part, unrealized from what is still held."
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
 msgstr "These accounts have different last prices (a replay account uses only the price at the replay moment): expand to see each account"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "这里还没有成交。"
+msgstr "No fills here yet."
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgid "追踪这笔单"
+msgstr "Trace this order"
