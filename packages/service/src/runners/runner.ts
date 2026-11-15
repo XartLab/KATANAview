@@ -132,11 +132,19 @@ export async function createRunner(entry: RunnerEntry, ctx: RunnerContext): Prom
   }
   await discover()
 
+  /** 只有起不来、崩溃、超时这类可能是一时的才重试；回复不合约定、取数出错这类每次都一样，重试只会白等。 */
+  const retryable = (error: RunnerError) =>
+    error.code === 'start_failed' || error.code === 'crashed' || error.code === 'timeout'
+
   /** 装载时没起来：取数时重试启动（退避），Python 第一次 import 慢、装载时恰好超时这类不是永久失败（独立审第 8 条）。同时来的取数共用一次重试。 */
   let recovering: Promise<void> | null = null
   function recover(signal: AbortSignal): Promise<void> {
     recovering ??= (async () => {
-      for (let attempt = 0; attempt < START_ATTEMPTS && failure && !closed && !signal.aborted; attempt += 1) {
+      for (
+        let attempt = 0;
+        attempt < START_ATTEMPTS && failure && retryable(failure) && !closed && !signal.aborted;
+        attempt += 1
+      ) {
         if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, START_BACKOFF_MS * 2 ** (attempt - 1)))
         await discover()
       }

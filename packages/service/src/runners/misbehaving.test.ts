@@ -5,18 +5,22 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Tool } from '@modelcontextprotocol/sdk/types.js'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createResultCache } from './cache.ts'
 import { createRunnerHost, sourceIdOf, type RunnerHost } from './host.ts'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
 import type { Runner } from './runner.ts'
-import { datasetsOf, MAX_DATASETS } from './table.ts'
+import { datasetPrefix, datasetsOf, MAX_DATASETS } from './table.ts'
+import { sweepDir, trackDir } from './test-sweep.ts'
 
 const FIXTURES = fileURLToPath(new URL('./fixtures', import.meta.url))
+// 同 runners.test.ts：起真进程，忙机器上默认 5 秒不够。
+vi.setConfig({ testTimeout: 30_000 })
 let dir: string
 let log: string
 let marker: string
 let host: RunnerHost
+let untrack: () => void
 
 const entryOf = (patch: Record<string, unknown> = {}): RunnerEntry =>
   runnerEntrySchema.parse({
@@ -61,17 +65,13 @@ beforeEach(() => {
   log = join(dir, 'log')
   marker = join(dir, 'marker')
   writeFileSync(log, '')
+  untrack = trackDir(dir)
   host = createRunnerHost()
 })
 afterEach(async () => {
   await host.close()
-  for (const pid of logged('grand')) {
-    try {
-      process.kill(pid, 'SIGKILL')
-    } catch {
-      // 已经退出
-    }
-  }
+  sweepDir(dir)
+  untrack()
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -79,7 +79,7 @@ describe('孙进程不留（独立审第 1 条）', () => {
   for (const mode of ['grandchild', 'grandchild-node', 'detached']) {
     for (const how of ['cancel', 'timeout', 'close'] as const) {
       it(`${mode} + ${how}：整棵进程树都退出`, async () => {
-        const runner = await load(how === 'timeout' ? { timeoutMs: 1500, maxTotalMs: 1500 } : {})
+        const runner = await load(how === 'timeout' ? { timeoutMs: 3000, maxTotalMs: 3000 } : {})
         const job = runner.submit('test.t', { mode })
         const outcome = job.result.then(
           () => 'ok',
@@ -109,7 +109,7 @@ describe('孙进程不留（独立审第 1 条）', () => {
 
 describe('总时长（独立审第 2 条）', () => {
   it('进度通知只能续 timeoutMs，到 maxTotalMs 照样杀', async () => {
-    const runner = await load({ timeoutMs: 600, maxTotalMs: 1500 })
+    const runner = await load({ timeoutMs: 2000, maxTotalMs: 4000 })
     const started = Date.now()
     const job = runner.submit('test.t', { mode: 'foreverprogress' })
     await expect(job.result).rejects.toMatchObject({ code: 'timeout' })
@@ -144,6 +144,13 @@ describe('装载时重试（独立审第 8 条）', () => {
     expect(info()).toMatchObject({ state: 'ready' })
     expect(info().datasets?.map((spec) => spec.id)).toEqual(['test.t', 'test.u'])
     expect(notified).toBeGreaterThan(0)
+  })
+
+  it('回复不合约定（bad_result）这类确定性错误不重试：不再多起进程', async () => {
+    const runner = await load({ cacheKey: { ttlMs: 1000, ignore: ['nope'] } })
+    expect(runner.failure()).toMatchObject({ code: 'bad_result' })
+    await expect(runner.submit('test.t', {}).result).rejects.toMatchObject({ code: 'bad_result' })
+    expect(logged('self')).toHaveLength(1)
   })
 
   it('一直起不来：重试有次数，最后报原来的失败', async () => {
@@ -243,6 +250,16 @@ describe('装载时校验（独立审第 4、7 条）', () => {
   it('非标准编号必须带扩展前缀', () => {
     expect(() => datasetsOf('r', 'demo-pack', [tool('t', { id: 'other.t', name: 'x', fields })])).toThrow(/demoPack\./)
     expect(datasetsOf('r', 'demo-pack', [tool('t', { id: 'demoPack.t', name: 'x', fields })])).toHaveLength(1)
+  })
+
+  it('包 id 不同，前缀就不同：x-1 与 x1 不再同一个前缀；能还原的保持小驼峰', () => {
+    expect(datasetPrefix('demo-pack')).toBe('demoPack')
+    expect(datasetPrefix('x1')).toBe('x1')
+    expect(datasetPrefix('x-1')).not.toBe(datasetPrefix('x1'))
+    expect(datasetPrefix('x-1')).toMatch(/^x1[0-9a-f]{8}$/)
+    expect(() => datasetsOf('r', 'x-1', [tool('t', { id: 'x1.t', name: 'x', fields })])).toThrow(/must start with/)
+    const ids = ['x-1', 'x1', 'x--1', 'x-', 'ab-c', 'a-bc', 'a-b-c', 'abc'].map(datasetPrefix)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('tool 数、inputSchema 大小、名字长度都在装载时给清楚的错', () => {

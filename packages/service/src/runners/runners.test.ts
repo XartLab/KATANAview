@@ -13,6 +13,7 @@ import { runnerDatasets, runnersCategory } from './category.ts'
 import { createRunnerHost, sourceIdOf, type RunnerHost } from './host.ts'
 import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
 import { PROGRESS_INTERVAL_MS, type Runner, type RunnerEvent } from './runner.ts'
+import { sweepDir, trackDir } from './test-sweep.ts'
 
 // 夹具运行器是 Node 写的（官方 MCP SDK 的服务端）：门禁跑的机器不一定装了 Python 与 mcp 包；Python 写的那一个在 python-runner.test.ts，没装就跳过。
 const FIXTURES = fileURLToPath(new URL('./fixtures', import.meta.url))
@@ -20,7 +21,10 @@ const PACK = 'test'
 const MARKETS = ['XSHG']
 
 let dir: string
+// 每个用例起真进程；机器忙时（别的 worktree 在跑浏览器）5 秒默认值不够，起步值待定（#2063）。
+vi.setConfig({ testTimeout: 30_000 })
 let pidFile: string
+let untrack: () => void
 let host: RunnerHost
 
 const entryOf = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}): RunnerEntry =>
@@ -82,10 +86,13 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'katana-runners-'))
   pidFile = join(dir, 'pids')
   writeFileSync(pidFile, '')
+  untrack = trackDir(dir)
   host = createRunnerHost()
 })
 afterEach(async () => {
   await host.close()
+  sweepDir(dir)
+  untrack()
   vi.unstubAllEnvs()
   rmSync(dir, { recursive: true, force: true })
 })
@@ -377,7 +384,7 @@ describe('崩溃、超时与恢复', () => {
   })
 
   it('超时：杀进程，状态写 timeout', async () => {
-    await load({ timeoutMs: 600 })
+    await load({ timeoutMs: 2500 })
     const error = await query('test.quotes', { delayMs: 60_000 }).catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(WireError)
     expect(error).toMatchObject({ code: 'source_error', reason: { code: 'timeout' } })
@@ -432,11 +439,14 @@ describe('长任务', () => {
     runnerOf().watch((event) => {
       if (event.type === 'progress') count += 1
     })
+    const began = Date.now()
     const table = await runnerOf().submit('test.slow', { steps: 60, stepMs: 10 }).result
+    const elapsed = Date.now() - began
     expect(table.rows).toHaveLength(60)
-    // 60 步约 0.6 秒，4 Hz 合并最多 3、4 条；远小于 60。
+    // 上限按实际用时算（负载下 60 步可能拖到几秒，不绑墙钟）：每 250 ms 最多一条，再加首条与收尾那条各一。
     expect(count).toBeGreaterThanOrEqual(1)
-    expect(count).toBeLessThanOrEqual(6)
+    expect(count).toBeLessThanOrEqual(Math.floor(elapsed / PROGRESS_INTERVAL_MS) + 2)
+    expect(count).toBeLessThan(60)
   })
 
   it('取消：进程退出，状态写已取消，不留进程', async () => {

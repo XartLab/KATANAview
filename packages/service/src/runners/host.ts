@@ -108,14 +108,12 @@ export function createRunnerHost(): RunnerHost {
       const source = sourceIdOf(ctx.packId, entry.id)
       if (loaded.has(source)) throw new Error(`runner ${source} is already loaded`)
       const runner = await createRunner(entry, ctx)
-      // 非标准的数据集编号在一个扩展里不许两个运行器各登记一个（标准的可以：多个提供者是备选来源，0030）。
+      // 非标准的数据集编号不许两个运行器各登记一个，不分包（前缀撞了或哈希撞了也挡住）；标准的可以：多个提供者是备选来源，0030。
       for (const spec of runner.datasets()) {
-        const twin = [...loaded.values()].find(
-          (one) => one.packId === ctx.packId && one.runner.datasets().some((other) => other.id === spec.id),
-        )
+        const twin = [...loaded.values()].find((one) => one.runner.datasets().some((other) => other.id === spec.id))
         if (twin && !CN_DATASETS.some((item) => item.id === spec.id)) {
           await runner.close()
-          throw new Error(`dataset ${spec.id} is already provided by runner ${twin.runner.id} of pack ${ctx.packId}`)
+          throw new Error(`dataset ${spec.id} is already provided by runner ${twin.runner.id} of pack ${twin.packId}`)
         }
       }
       const stop = runner.watch((event) => {

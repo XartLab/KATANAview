@@ -8,6 +8,7 @@
 // - 不合约定的回复一律是 bad_result 带说明，不回空表冒充（决策记录 0005）。
 // _meta 的键用 katana/ 前缀：MCP 规范要求 _meta 键带前缀，保留的是第二段为 mcp 或 modelcontextprotocol 的（2026-11-15 读 2025-06-18 版规范）。
 
+import { createHash } from 'node:crypto'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
 import { CN_DATASETS, datasetSpecSchema, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
 import { z } from 'zod'
@@ -28,13 +29,19 @@ export const MAX_DATASETS = 256
 /** 一个 tool 的 inputSchema 序列化后最多多大（字节）：它随 SourceInfo 推给每个客户端；起步值（待定，#2063，没有实测）。 */
 export const MAX_INPUT_SCHEMA_BYTES = 64 * 1024
 
-/** 非标准数据集编号必须带的扩展前缀：包 id 的小驼峰（demo-pack → demoPack）；编号形状见 wire/dataset.ts 的 datasetId。 */
+/**
+ * 非标准数据集编号必须带的扩展前缀：包 id 的小驼峰（demo-pack → demoPack）；编号形状见 market 包 wire/dataset.ts 的 datasetId。
+ * 小驼峰丢信息（x-1 与 x1 都是 x1）：包 id 变回去不等于自己时，后面加包 id 的 sha256 前 8 位十六进制，
+ * 让两个不同的包不会拿到同一个前缀（复审 #2067）；撞了哈希的另有 host 里跨包查重复兜底。
+ */
 export function datasetPrefix(packId: string): string {
   const words = packId.split(/[^A-Za-z0-9]+/).filter(Boolean)
   const joined = words
     .map((word, index) => (index === 0 ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1)))
     .join('')
-  return /^[a-z]/.test(joined) ? joined : `x${joined}`
+  const camel = /^[a-z]/.test(joined) ? joined : `x${joined}`
+  const back = camel.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+  return back === packId ? camel : `${camel}${createHash('sha256').update(packId).digest('hex').slice(0, 8)}`
 }
 
 /** 编号属于标准集合（0030，CN_DATASETS）就必须按标准的字段、类型、单位、角色；不属于就必须带扩展前缀，不能冒充标准、也不会撞别的扩展。 */
