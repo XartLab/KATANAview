@@ -36,6 +36,7 @@ import {
   type IntentRequest,
   type IntentVerdict,
   type Order,
+  type OrderEvent,
   type OrderState,
   type OrderType,
   type Origin,
@@ -124,6 +125,8 @@ export type OrderInput = {
   by?: IntentBy | null
   intentId?: string | null
   clientId?: string | null
+  /** 父单的台账委托号（括号单的出场单、算法单的子单，#1992）；要在同一个账户里、已经存在或在同一批里排在前面。 */
+  parentId?: string | null
 }
 
 /** 委托的改动（只由适配器写：挂单的状态是场所的状态）。已结束的委托不能再改。 */
@@ -136,6 +139,8 @@ export type OrderPatch = {
   stopPrice?: string | null
   endedAt?: number | null
   comment?: string
+  /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
+  parentId?: string
   /** 回放场所用它记括号单、保护单的归属（'bracket:<入场单号>'、'oco:<组首单号>'），恢复会话时据此接回。 */
   exchangeOrderId?: string | null
 }
@@ -173,6 +178,8 @@ export type IntentInput = {
   strategyVersionId?: string | null
   verdict: IntentVerdict
   rulesHit?: string[]
+  /** 被拒或被拦时网关给的原话（#1992）。 */
+  reason?: Message | null
   request: IntentRequest
   arrival?: Arrival | null
   plan?: IntentPlan | null
@@ -1016,6 +1023,13 @@ function parseOrder(
       message: '{where}：clientId 要是不超过 {MAX_ID} 字的字符串',
       values: { where, MAX_ID },
     }
+  const parentId = input.parentId === undefined || input.parentId === null ? null : text(input.parentId, MAX_ID)
+  if (parentId === null && input.parentId !== undefined && input.parentId !== null)
+    return /*i18n*/ {
+      id: 'ledger.order.badParentId',
+      message: '{where}：parentId 要是不超过 {MAX_ID} 字的字符串',
+      values: { where, MAX_ID },
+    }
   if (intentId !== null && !data.intents.has(intentId))
     return /*i18n*/ {
       id: 'ledger.order.unknownIntent',
@@ -1026,6 +1040,7 @@ function parseOrder(
     ...(by !== null ? { by } : {}),
     ...(intentId !== null ? { intentId } : {}),
     ...(clientId !== null ? { clientId } : {}),
+    ...(parentId !== null ? { parentId } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -1117,7 +1132,11 @@ function addSimple<K extends 'orders' | 'cashflows'>(
     if (kind === 'orders') {
       const parsed = parseOrder(list[index], where, data, ctx)
       if (isMessage(parsed)) return fail(parsed)
-      records.push({ ...parsed, ...base, id: `o-${ctx.newId()}` })
+      // 适配器写的挂单从「发出」记起（#1992）；补录与导入的已结束的单没有过程可记。
+      const events: OrderEvent[] = TERMINAL_ORDER_STATES.includes(parsed.state)
+        ? []
+        : [{ time: parsed.createdAt, kind: 'sent', note: '' }]
+      records.push({ ...parsed, ...(events.length > 0 ? { events } : {}), ...base, id: `o-${ctx.newId()}` })
     } else {
       const parsed = parseCashflow(list[index], where, data, ctx.now)
       if (isMessage(parsed)) return fail(parsed)
@@ -1222,8 +1241,18 @@ function updateOrders(
         return fail(/*i18n*/ { id: 'ledger.update.badExchangeOrderId', message: 'exchangeOrderId 不合法' })
       next.exchangeOrderId = ref
     }
+    if (patch.parentId !== undefined) {
+      const parent = text(patch.parentId, MAX_ID)
+      if (parent === null || (order.parentId != null && order.parentId !== parent) || parent === order.id)
+        return fail(
+          /*i18n*/ { id: 'ledger.order.badParentPatch', message: 'parentId 不合法，或这张订单已经有别的父单' },
+        )
+      next.parentId = parent
+    }
     if (parseDec(next.filledQty)!.gt(parseDec(next.qty)!))
       return fail(/*i18n*/ { id: 'ledger.order.overfilled', message: '已成交量不能大于订单量' })
+    const steps = orderSteps(order, next, entry.patch, ctx.now)
+    if (steps.length > 0) next.events = [...(order.events ?? []), ...steps]
     touched.set(next.id, next)
     out.push(next)
   }
@@ -1231,6 +1260,30 @@ function updateOrders(
     { orders: [...touched.values()] },
     { message: /*i18n*/ { id: 'ledger.order.updated', message: '更新 {size} 张订单', values: { size: touched.size } } },
   )
+}
+
+/**
+ * 一次改动记成过程里的哪几步（#1992）：拿到交易所委托号 = ack；价或量变了 = amended（写原值与新值）；状态变了按新状态记。
+ * 时刻：结束的步用 endedAt（场所的时钟，回放里是回放的时刻），其余用动作的时刻。旧单没有 events 也照记，从这一步起。
+ */
+function orderSteps(before: Order, after: Order, patch: Record<string, unknown>, now: number): OrderEvent[] {
+  const steps: OrderEvent[] = []
+  const at = typeof patch.endedAt === 'number' ? patch.endedAt : now
+  if (before.exchangeOrderId == null && after.exchangeOrderId != null && !after.exchangeOrderId.includes(':'))
+    steps.push({ time: at, kind: 'ack', note: after.exchangeOrderId })
+  const changes: string[] = []
+  for (const [field, name] of [
+    ['qty', 'qty'],
+    ['price', 'price'],
+    ['stopPrice', 'stop'],
+  ] as const)
+    if (before[field] !== after[field]) changes.push(`${name} ${before[field] ?? '-'} → ${after[field] ?? '-'}`)
+  if (changes.length > 0) steps.push({ time: at, kind: 'amended', note: changes.join('; ') })
+  if (before.state !== after.state && after.state !== 'working') {
+    const note = after.state === 'rejected' || after.state === 'canceled' ? after.comment : ''
+    steps.push({ time: at, kind: after.state, note })
+  }
+  return steps
 }
 
 function deleteSimple(
@@ -1687,6 +1740,7 @@ function intentFrom(
         : text(input.strategyVersionId, MAX_ID),
     verdict: input.verdict as IntentVerdict,
     rulesHit: rules as string[],
+    ...(isMessage(input.reason) ? { reason: input.reason } : {}),
     request,
     arrival,
     plan,

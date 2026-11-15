@@ -329,6 +329,50 @@ describe('台账：账户与成交', () => {
     expect(writer({ type: 'order.update', updates: [{ id: first, patch: { state: 'canceled' } }] }).ok).toBe(false)
   })
 
+  it('改订单时自己记过程：发出、确认、改单、部分成交、撤销；父单只能挂一次（#1992）', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const account = writer({
+      type: 'account.create',
+      name: '回放',
+      currency: 'USDT',
+      source: 'replay',
+      external: { provider: 'venue', ref: 'x' },
+    }) as { id: string }
+    writer({ type: 'instrument.upsert', spec: BTC_PERP })
+    const added = writer({
+      type: 'order.add',
+      account: account.id,
+      orders: [1, 2].map(() => ({
+        instrument: BTC_PERP.ref,
+        side: 'buy',
+        type: 'limit',
+        qty: '2',
+        price: '100',
+        state: 'working',
+        createdAt: T0,
+      })) as never,
+    })
+    const [parent, child] = added.ids!
+    const update = (patch: object, id = parent) => writer({ type: 'order.update', updates: [{ id, patch }] } as never)
+    expect(update({ exchangeOrderId: 'x77' }).ok).toBe(true)
+    expect(update({ price: '101' }).ok).toBe(true)
+    expect(update({ state: 'partial', filledQty: '1', avgPrice: '101' }).ok).toBe(true)
+    expect(update({ state: 'canceled', endedAt: T0 + 5, comment: '用户撤单' }).ok).toBe(true)
+    const [row] = ledger.query({ kind: 'orders', account: account.id }).filter((item) => item.id === parent) as {
+      events: { kind: string; note: string; time: number }[]
+    }[]
+    expect(row.events.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'partial', 'canceled'])
+    expect(row.events[2].note).toBe('price 100 → 101')
+    expect(row.events[4]).toMatchObject({ time: T0 + 5, note: '用户撤单' })
+    // 括号单的归属记号不是交易所确认
+    update({ exchangeOrderId: `bracket:${parent}`, parentId: parent }, child)
+    expect(update({ parentId: 'o-other' }, child).ok).toBe(false)
+    expect(ledger.query({ kind: 'orders', account: account.id }).find((item) => item.id === child)).toMatchObject({
+      parentId: parent,
+    })
+  })
+
   it('改持仓模式、删账户、改记账方法的规矩', async () => {
     const { ledger, id } = await setup()
     add(ledger, id, [trade(1, 'buy', '1', '100')])
