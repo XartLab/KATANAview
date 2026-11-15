@@ -72,14 +72,6 @@ const only = (...ids: string[]) => ({
 describe('整条链路（三家假上游）', () => {
   it('每个源、每个样本、每个 schema 都有契约与往返两行，全部通过，退出码 0；JSON 与表是同一份报告，两次一样', async () => {
     const first = await run()
-    console.error(
-      'XX',
-      JSON.stringify(
-        first.report.rows
-          .filter((r) => r.check.startsWith('跨口径'))
-          .map((r) => [r.source, r.subject, r.status, r.detail, r.examples]),
-      ),
-    )
     expect(first.code).toBe(0)
     expect(first.report.summary).toEqual({ pass: 51, fail: 0, skip: 1, hint: 0 })
     expect(JSON.parse(first.json)).toEqual(first.report)
