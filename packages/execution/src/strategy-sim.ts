@@ -10,6 +10,8 @@ import { matchBar, type BarPrint, type EngineOrder, type MatchRules } from './ma
 //  S2. 第 i 根收盘时的意图，委托的 activeFrom 是第 i+1 根的开盘时刻，按 B1 从第 i+1 根起参与，市价从开盘价起吃量（B2，
 //      Pine 默认 process_orders_on_close = false 也是下一根开盘成交）。最后一根的意图没有下一根，不成交。
 //  S3. 判断「同向」「有没有仓位」看的是已成交的仓位加上还没成交完的委托（量不够时委托跨根成交，意图按它成交完以后的仓位算）。
+//      要平仓或反手时，先撤掉还没成交完的进场委托（剩下的量不再买），只平已成交的那部分；在场的委托因此最多是一张出场加一张进场，
+//      量一直是 0 的数据源上也不会越积越多。到最后一根还没成交完的委托记进 skipped（unfilled），报告写原因。
 //  S4. 数量：fixed 是 qty_value；percent_of_equity 是 权益 × 百分比 ÷ 信号那根的收盘价；cash 是 金额 ÷ 收盘价。脚本给了正数就用脚本的。按数量步长向下取整，取整成 0 的进场不下单。
 //  S5. 手续费是每笔成交额 × 百分比，算进那笔交易的净盈亏。滑点是跳数，由 matchBar 加在市价成交价上（买加卖减）。
 //  S6. 交易的浮盈浮亏极值按持仓期间每根的高低价算（进场那根从成交以后算整根，偏宽，同 Pine 的 max_runup 粗算，待核对）。
@@ -79,7 +81,7 @@ export type StrategyResult = {
   /** 每根收盘时的权益，长度等于根数。 */
   equity: number[]
   /** 没下单的意图（数量取整成 0、最后一根），给报告的「属性」页写原因。 */
-  skipped: { bar: number; reason: 'zero-qty' | 'last-bar' }[]
+  skipped: { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' }[]
 }
 
 type Pending = { order: EngineOrder; role: 'entry' | 'exit'; trade: number; signal: number | null }
@@ -188,10 +190,15 @@ export function simulateStrategy(
     }
     const close = bars[index].close
     for (const intent of list) {
-      const now = expected()
+      let now = expected()
       const holding = !now.qty.isZero()
       const direction = now.qty.gt(0) ? 1 : now.qty.lt(0) ? -1 : 0
       const flatten = (exitSignal: number | null) => {
+        // S3：撤掉没成交完的进场委托，只平已成交的；一点都没成交的那笔就没有了（最后按 entryBar 筛掉）。
+        for (const item of pending) if (item.role === 'entry') item.order.qty = item.order.filled
+        pending = pending.filter((item) => item.order.filled.lt(item.order.qty))
+        now = expected()
+        if (now.qty.isZero()) return
         const trade = pendingTrade()
         if (trade !== null) trades[trade].exitSignal = exitSignal
         submit(now.qty.gt(0) ? 'sell' : 'buy', now.qty.abs(), next.time, 'exit', trade ?? -1, exitSignal)
@@ -315,6 +322,7 @@ export function simulateStrategy(
     decide(index)
   })
 
+  if (pending.length > 0 && bars.length > 0) skipped.push({ bar: bars.length - 1, reason: 'unfilled' })
   // S7：没平的那笔按最后一根收盘价计；一笔都没成交的进场（量一直不够，或最后一根）不算交易。
   const last = bars.at(-1)
   const final = open as Open | null

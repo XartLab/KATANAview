@@ -7,6 +7,7 @@ import { simAdapter, SIM_SOURCE_ID } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
+import { routeResearch } from './route.ts'
 import { createScriptRunner } from './script-runner.ts'
 
 // 研究工作流的 HTTP 接口（#1993）：回测在 Worker 线程里跑脚本、交给回放撮合成交；扫描按品种自己取 K 线，交回最后两根的输出。
@@ -32,7 +33,8 @@ const LOOP = `export function onBar(time: f64, open: f64, high: f64, low: f64, c
 
 async function start(options: { runTimeout?: number } = {}) {
   const token = generateToken()
-  const clock = createManualClock(SIM_EPOCH + 3 * 3_600_000)
+  // 停在一分钟的中间：最后一根已经走了半分钟，收盘价跟前一根不同（停在整分上，刚开的那根收 = 前收，前后两根分不出来）。
+  const clock = createManualClock(SIM_EPOCH + 3 * 3_600_000 + 30_000)
   const scope = createScope([simAdapter()], clock)
   const service = createService({
     token,
@@ -53,7 +55,7 @@ async function start(options: { runTimeout?: number } = {}) {
     })
     return { status: reply.status, body: JSON.parse(reply.body) as Record<string, unknown> }
   }
-  return { post }
+  return { post, scope }
 }
 
 const strategy = { initial_capital: 1000, commission_percent: 0, slippage_ticks: 0, qty_type: 'fixed', qty_value: 1 }
@@ -88,7 +90,7 @@ describe('研究工作流的接口', () => {
   })
 
   it('扫描：按品种取 K 线，交回最后两根每个输出槽的值；认不得的数据源那一行写原因', async () => {
-    const { post } = await start()
+    const { post, scope } = await start()
     const reply = await post('/research/scan', {
       source: CROSS,
       slots: 1,
@@ -103,8 +105,16 @@ describe('研究工作流的接口', () => {
     const [sim, missing] = reply.body.rows as Record<string, unknown>[]
     expect(sim.symbol).toBe('SIM1USDT-PERP.SIM')
     expect(typeof sim.time).toBe('number')
-    expect((sim.values as number[])[0]).toBeGreaterThan(0)
-    expect((sim.previous as number[])[0]).toBeGreaterThan(0)
+    // 脚本的输出 0 就是收盘价：跟服务这个范围里同一个数据源取到的最后两根对上（另取一遍，不读扫描的结果）。
+    const bars = await scope.resolve(SIM_SOURCE_ID, scope.clock)!.feed!.getBars({
+      symbol: 'SIM1USDT-PERP.SIM',
+      interval: 'M1',
+      limit: 500,
+      signal: AbortSignal.timeout(5000),
+    })
+    expect(sim.time).toBe(bars.at(-1)!.time)
+    expect(sim.values).toEqual([bars.at(-1)!.close])
+    expect(sim.previous).toEqual([bars.at(-2)!.close])
     expect(missing).toEqual({ symbol: 'X', error: 'no_source' })
   })
 
@@ -124,5 +134,30 @@ describe('研究工作流的接口', () => {
     expect((await post('/research/backtest', { source: CROSS, slots: 1, inputs: [], bars: [[1, 2]] })).status).toBe(400)
     expect((await post('/research/scan', { source: CROSS, slots: 99, inputs: [] })).status).toBe(400)
     expect((await post('/research/nothing', {})).status).toBe(404)
+  })
+
+  it('只给 ui 角色：agent 角色 403，脚本不跑', async () => {
+    const runner = createScriptRunner()
+    let ran = false
+    const spy = {
+      ...runner,
+      run: async () => ((ran = true), runner.run('', new Float64Array(0), 0, new Float64Array(0))),
+    }
+    let status = 0
+    const response = { writeHead: (code: number) => ((status = code), response), end: () => response }
+    const handled = await routeResearch(
+      spy,
+      undefined,
+      {} as never,
+      response as never,
+      '/research/scan',
+      'agent',
+      'main' as never,
+      {},
+    )
+    expect(handled).toBe(true)
+    expect(status).toBe(403)
+    expect(ran).toBe(false)
+    await runner.close()
   })
 })

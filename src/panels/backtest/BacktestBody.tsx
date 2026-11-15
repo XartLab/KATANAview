@@ -142,6 +142,11 @@ function RunView({ run, tab }: { run: StrategyRun; tab: Tab }) {
             />
           </span>
         </div>
+        {result.skipped.some((skip) => skip.reason === 'unfilled') && (
+          <p className="kc-backtest-note">
+            {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
+          </p>
+        )}
         <EquityCurve
           points={points}
           title={t`权益曲线`}

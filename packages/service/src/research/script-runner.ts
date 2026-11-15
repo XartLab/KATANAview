@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Worker } from 'node:worker_threads'
+import type { StrategyResult, StrategySettings } from '@katanaview/execution/strategy'
 import type { StrategyIntent } from '@katanaview/script'
 
 // 服务这一头跑脚本（决策记录 2026-11-15「脚本策略接口」）：一个 Worker 线程（script-thread.ts）挨个跑；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
@@ -10,20 +11,41 @@ export const RUN_TIMEOUT = 2000
 /** 第一次要加载编译器、编译源码：编译（不算运行）最多等这么久（起步值，待定：0036 实测编译 376 ms，冷加载编译器另算；测量票 #2017）。 */
 export const COMPILE_TIMEOUT = 30_000
 
-export type ThreadRun = { id: number; source: string; bars: Float64Array; slots: number; inputs: Float64Array }
+/** 线程的堆上限（起步值，待定，#2017）：编译器碰到病态源码吃内存时只死这个线程；脚本本身的内存另有 4 MiB 上限（0036）。 */
+export const THREAD_HEAP_MB = 512
+
+/** strategy 给了：跑完脚本接着在线程里做模拟成交，交回 result（不交输出）。 */
+export type ThreadRun = {
+  id: number
+  source: string
+  bars: Float64Array
+  slots: number
+  inputs: Float64Array
+  strategy?: StrategySettings
+}
 export type ThreadReply =
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; outputs: Float64Array[]; intents: StrategyIntent[] }
+  | { type: 'backtest'; id: number; result: StrategyResult }
   | { type: 'error'; id: number; error: string }
 
 export type ScriptRun = { ok: true; outputs: Float64Array[]; intents: StrategyIntent[] } | { ok: false; error: string }
+export type BacktestRun = { ok: true; result: StrategyResult } | { ok: false; error: string }
 
 export type ScriptRunner = {
   run(source: string, bars: Float64Array, slots: number, inputs: Float64Array): Promise<ScriptRun>
+  backtest(
+    source: string,
+    bars: Float64Array,
+    slots: number,
+    inputs: Float64Array,
+    strategy: StrategySettings,
+  ): Promise<BacktestRun>
   close(): Promise<void>
 }
 
-type Pending = { resolve: (result: ScriptRun) => void; timer: ReturnType<typeof setTimeout> }
+type Settled = { ok: true; reply: ThreadReply } | { ok: false; error: string }
+type Pending = { resolve: (result: Settled) => void; timer: ReturnType<typeof setTimeout> }
 
 export function createScriptRunner(options: { runTimeout?: number; compileTimeout?: number } = {}): ScriptRunner {
   const runTimeout = options.runTimeout ?? RUN_TIMEOUT
@@ -32,7 +54,7 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
   let next = 1
   const pending = new Map<number, Pending>()
 
-  const settle = (id: number, result: ScriptRun) => {
+  const settle = (id: number, result: Settled) => {
     const item = pending.get(id)
     if (!item) return
     clearTimeout(item.timer)
@@ -46,16 +68,17 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
   }
   const ensure = (): Worker => {
     if (thread) return thread
-    const created = new Worker(new URL('./script-thread.ts', import.meta.url))
+    const created = new Worker(new URL('./script-thread.ts', import.meta.url), {
+      resourceLimits: { maxOldGenerationSizeMb: THREAD_HEAP_MB },
+    })
     created.on('message', (message: ThreadReply) => {
       if (message.type === 'started') {
         const item = pending.get(message.id)
         if (!item) return
         clearTimeout(item.timer)
         item.timer = setTimeout(() => kill(`timeout: ran over ${runTimeout} ms`), runTimeout)
-      } else if (message.type === 'result')
-        settle(message.id, { ok: true, outputs: message.outputs, intents: message.intents })
-      else settle(message.id, { ok: false, error: message.error })
+      } else if (message.type === 'error') settle(message.id, { ok: false, error: message.error })
+      else settle(message.id, { ok: true, reply: message })
     })
     created.on('error', (error) => kill(error.message || 'script thread failed'))
     created.on('exit', () => {
@@ -67,15 +90,30 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
     return created
   }
 
+  const send = (job: Omit<ThreadRun, 'id'>) =>
+    new Promise<Settled>((resolve) => {
+      const id = next++
+      const timer = setTimeout(() => kill(`timeout: compile over ${compileTimeout} ms`), compileTimeout)
+      pending.set(id, { resolve, timer })
+      const message: ThreadRun = { id, ...job }
+      ensure().postMessage(message)
+    })
+
   return {
-    run: (source, bars, slots, inputs) =>
-      new Promise((resolve) => {
-        const id = next++
-        const timer = setTimeout(() => kill(`timeout: compile over ${compileTimeout} ms`), compileTimeout)
-        pending.set(id, { resolve, timer })
-        const job: ThreadRun = { id, source, bars, slots, inputs }
-        ensure().postMessage(job)
-      }),
+    run: async (source, bars, slots, inputs) => {
+      const settled = await send({ source, bars, slots, inputs })
+      if (!settled.ok) return settled
+      return settled.reply.type === 'result'
+        ? { ok: true, outputs: settled.reply.outputs, intents: settled.reply.intents }
+        : { ok: false, error: 'unexpected reply' }
+    },
+    backtest: async (source, bars, slots, inputs, strategy) => {
+      const settled = await send({ source, bars, slots, inputs, strategy })
+      if (!settled.ok) return settled
+      return settled.reply.type === 'backtest'
+        ? { ok: true, result: settled.reply.result }
+        : { ok: false, error: 'unexpected reply' }
+    },
     close: async () => {
       const current = thread
       thread = null
