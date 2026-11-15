@@ -19,7 +19,6 @@ import { openSourceIds } from '../../connections/connection'
 import {
   ChevronLeft,
   ChevronRight,
-  Eraser,
   Eye,
   Info,
   Link,
@@ -29,6 +28,7 @@ import {
   Settings2,
   Star,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react'
 import {
@@ -468,7 +468,7 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       />
       <RailMenu
         label={t`清除`}
-        icon={<Eraser />}
+        icon={<Trash2 />}
         entries={[
           {
             type: 'item',
@@ -483,6 +483,16 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
             hint: String(layers),
             disabled: layers === 0,
             onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
+          },
+          // 照 TradingView 的 Remove 菜单「Remove drawings & indicators」：两样一起删（撤销时分两步回来）。
+          {
+            type: 'item',
+            label: t`删除全部绘图和指标`,
+            disabled: (removable === 0 || settings.lockDrawings === true) && layers === 0,
+            onSelect: () => {
+              if (settings.lockDrawings !== true) removeAllDrawings(ctx.instance.id)
+              if (layers > 0) ctx.dispatch({ type: 'clearLayers' })
+            },
           },
         ]}
       />

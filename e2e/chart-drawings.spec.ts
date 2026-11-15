@@ -977,13 +977,13 @@ test('chart-drawing-rail-lock-hide-remove-all', async ({ page }) => {
   // 锁定全部：开着时删除全部灰着（跟 Delete 键一样不删锁住的）；解锁后才能删。
   await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
   await rail.getByRole('button', { name: '清除', exact: true }).click()
-  await expect(page.getByRole('menuitem', { name: /^删除全部绘图/ })).toBeDisabled()
+  await expect(page.getByRole('menuitem', { name: /^删除全部绘图(?!和)/ })).toBeDisabled()
   await page.keyboard.press('Escape')
   await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
 
   // 删除全部：对象树里没有绘图，画布上像素没了。
   await rail.getByRole('button', { name: '清除', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^删除全部绘图/ }).click()
+  await page.getByRole('menuitem', { name: /^删除全部绘图(?!和)/ }).click()
   await steady(page)
   await expect(treeRows(page)).toHaveCount(0)
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)

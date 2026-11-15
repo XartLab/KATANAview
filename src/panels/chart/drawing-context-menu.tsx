@@ -5,24 +5,44 @@
 // 锁定 / 隐藏看被点中的那个现在的状态再整组翻、层次的四步里动不了的灰掉。
 // 改动：1. OpenTrader 的菜单节点（CtxNode）换成我们的 MenuEntry，画菜单的是 MenuEntries，不是它那个组件；
 // 2. 并进图表右键菜单（见 context-menu.ts），不另起一个弹层；3. 不做的：告警、模板、可见周期、同步模式、各工具自己的行
-// （表格列行、艾略特级别、仓位反向、K 线形态镜像都属于别的票）；4. 设置项打开绘图设置窗（#1073，和编辑条的齿轮、双击是同一个入口）；
-// 5. 锁定的绘图不能删（跟 Delete 键、对象树、编辑条一致），OpenTrader 会问一句再删。
+// （表格列行、艾略特级别、K 线形态镜像都属于别的票）；4. 设置项打开绘图设置窗（#1073，和编辑条的齿轮、双击是同一个入口）；
+// 5. 锁定的绘图不能删（跟 Delete 键、对象树、编辑条一致），OpenTrader 会问一句再删；
+// 6. 加了仓位的「反转」（照 TradingView 仓位右键菜单的 Reverse，#833）与「创建分组 / 移出分组」（照 TradingView 对象树分组，#896）。
 
 import type { Drawing } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
-import { Anchor, Copy, CopyPlus, Eye, EyeOff, Layers, Lock, LockOpen, Settings, Trash2 } from 'lucide-react'
+import {
+  Anchor,
+  ArrowDownUp,
+  Copy,
+  CopyPlus,
+  Eye,
+  EyeOff,
+  Group,
+  Layers,
+  Lock,
+  LockOpen,
+  Settings,
+  Trash2,
+  Ungroup,
+} from 'lucide-react'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   canAnchor,
   canReorder,
+  canReverse,
   cloneDrawings,
   copySelected,
   drawingLayers,
+  groupDrawings,
+  nextGroupName,
   patchDrawings,
   removeDrawings,
   reorderDrawings,
+  reversePositions,
   setAnchored,
+  ungroupDrawings,
   type DrawingOrder,
 } from './chart-drawings'
 
@@ -35,6 +55,44 @@ export type DrawingMenuEnv = {
 /** 右键点中的绘图所在的组：已在选中里就是整个选中，不在就只有它自己。 */
 export function menuGroup(clicked: Drawing, selected: readonly Drawing[]): Drawing[] {
   return selected.some((d) => d.id === clicked.id) ? [...selected] : [clicked]
+}
+
+/**
+ * 仓位反转与分组这两项（右键菜单与编辑条的「更多」共用）：选中全是仓位才有「反转」；「创建分组」把选中的放进一个新组，
+ * 选中里有在组里的才有「移出分组」。
+ */
+export function positionAndGroupEntries(panel: string, group: readonly Drawing[]): MenuEntry[] {
+  const ids = group.map((d) => d.id)
+  const all = drawingLayers.get(panel)?.drawings() ?? group
+  return [
+    ...(canReverse(group)
+      ? [
+          {
+            type: 'item',
+            label: t`反转`,
+            icon: <ArrowDownUp />,
+            disabled: group.every((d) => d.locked === true),
+            onSelect: () => reversePositions(panel, ids),
+          } satisfies MenuEntry,
+        ]
+      : []),
+    {
+      type: 'item',
+      label: t`创建分组`,
+      icon: <Group />,
+      onSelect: () => groupDrawings(panel, ids, nextGroupName(all, t`分组`)),
+    },
+    ...(group.some((d) => d.group !== undefined)
+      ? [
+          {
+            type: 'item',
+            label: t`移出分组`,
+            icon: <Ungroup />,
+            onSelect: () => ungroupDrawings(panel, ids),
+          } satisfies MenuEntry,
+        ]
+      : []),
+  ]
 }
 
 /** 右键点在绘图上时，图表右键菜单最上面的那一节（后面接分隔线和图表自己的项）。 */
@@ -112,6 +170,8 @@ export function drawingEntries(ctx: PanelContext, env: DrawingMenuEnv): MenuEntr
       hint: group.every((d) => d.locked === true) ? t`锁定的不能删` : undefined,
       onSelect: () => removeDrawings(panel, ids),
     },
+    { type: 'separator' },
+    ...positionAndGroupEntries(panel, group),
     { type: 'separator' },
     {
       type: 'item',

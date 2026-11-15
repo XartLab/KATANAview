@@ -18,6 +18,22 @@ export type ChartObjectRow = {
   hidden: boolean
   /** 只有绘图能单独锁定。 */
   locked: boolean
+  /** 绘图所在的分组名（照 TradingView 对象树的分组，#896）；不在组里没有。 */
+  group?: string
+}
+
+/** 对象树里一个绘图分组上的动作（按组名找组员）。 */
+export type ChartGroupOps = {
+  /** 在图上选中组里全部绘图。 */
+  select(name: string): void
+  /** 整组隐藏 / 显示、锁定 / 解锁。 */
+  patch(name: string, patch: { hidden?: boolean; locked?: boolean }): void
+  /** 删掉组里没锁定的绘图。 */
+  remove(name: string): void
+  /** 改组名；留空、没变、跟别的组撞名返回 false，不改。 */
+  rename(from: string, to: string): boolean
+  /** 解散：组员留在图上，不再成组。 */
+  dissolve(name: string): void
 }
 
 export type ChartDrawingOps = {
@@ -25,6 +41,7 @@ export type ChartDrawingOps = {
   remove(id: string): void
   /** 在图上选中它（照 TradingView 对象树里点一行）。 */
   select(id: string): void
+  groups: ChartGroupOps
 }
 
 export type ChartObjects = { rows: readonly ChartObjectRow[]; drawings: ChartDrawingOps }
@@ -37,6 +54,8 @@ export type ObjectTreeHandlers = {
   onSelect: (row: ChartObjectRow) => void
   /** 打开这个绘图的设置窗；不给就不画「设置」按钮（设置窗是图表自己的对话框，对象树面板里的行打不开它）。 */
   onSettings?: (row: ChartObjectRow) => void
+  /** 绘图分组标题行上的动作。 */
+  groups: ChartGroupOps
 }
 
 /** 指标与比较品种是面板配置里的图层，经 layer（那张图的 dispatch 或 panelAction）改；绘图经图表登记的回调改。 */
@@ -53,6 +72,7 @@ export function objectTreeHandlers(
     onRemove: (row) =>
       row.section === 'drawing' ? drawings.remove(row.id) : layer({ type: 'layer', id: row.id, remove: true }),
     onSelect: (row) => drawings.select(row.id),
+    groups: drawings.groups,
   }
 }
 

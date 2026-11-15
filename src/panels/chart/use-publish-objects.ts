@@ -2,7 +2,18 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { publishChartObjects, type ChartDrawingOps } from '../kit/chart-objects'
 import type { PanelContext } from '../kit/types'
-import { liveDrawings, patchDrawing, removeDrawing, selectDrawing, subscribeDrawings } from './chart-drawings'
+import {
+  dissolveGroup,
+  groupMembers,
+  liveDrawings,
+  patchDrawing,
+  patchDrawings,
+  removeDrawing,
+  removeDrawings,
+  renameGroup,
+  selectDrawing,
+  subscribeDrawings,
+} from './chart-drawings'
 import { objectRows } from './object-rows'
 import { timeframeLabel } from './shared'
 
@@ -20,6 +31,13 @@ export function drawingOps(panel: string): ChartDrawingOps {
     patch: (id, patch) => patchDrawing(panel, id, patch),
     remove: (id) => removeDrawing(panel, id),
     select: (id) => selectDrawing(panel, id),
+    groups: {
+      select: (name) => selectDrawing(panel, groupMembers(panel, name)),
+      patch: (name, patch) => patchDrawings(panel, groupMembers(panel, name), patch),
+      remove: (name) => removeDrawings(panel, groupMembers(panel, name)),
+      rename: (from, to) => renameGroup(panel, from, to),
+      dissolve: (name) => dissolveGroup(panel, name),
+    },
   }
 }
 

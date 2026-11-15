@@ -533,9 +533,17 @@ msgctxt "newdata"
 msgid "分组 {n}"
 msgstr "Group {n}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "分组 {name}"
+msgstr "Group {name}"
+
 #: src/panels/kit/watchlists.ts
 msgid "分组不存在"
 msgstr "Group not found"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "分组名"
+msgstr "Section name"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "列"
@@ -1220,6 +1228,10 @@ msgstr "Less"
 msgid "收起 {name}"
 msgstr "Collapse {name}"
 
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "改名"
+msgstr "Rename"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "改名"
@@ -1810,6 +1822,10 @@ msgstr "Header text"
 #: src/panels/kit/table-appearance.ts
 msgid "表头背景"
 msgstr "Header background"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "解散分组"
+msgstr "Ungroup"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
