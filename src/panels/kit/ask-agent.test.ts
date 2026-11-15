@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { PanelHost } from './host'
 import {
+  agentReady,
   askAgent,
   askAgentEntry,
   draftFor,
@@ -93,6 +94,11 @@ describe('askAgent', () => {
     expect(askAgent(host, (dialog) => dialogs.push(dialog), '[图表] x')).toEqual({ ok: true })
     expect(dialogs).toEqual([{ type: 'connections', page: 'agent' }])
     expect(asked).toEqual([])
+  })
+
+  it('agentReady：连着才算；顶栏的唤起入口靠它决定清不清输入框', () => {
+    expect(agentReady(hostOf('sim').host)).toBe(true)
+    expect(agentReady(hostOf(null).host)).toBe(false)
   })
 })
 

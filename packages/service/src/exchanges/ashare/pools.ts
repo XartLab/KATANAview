@@ -16,9 +16,13 @@
 // ZT_POOL_ENDPOINTS、getZTPool、parseZTPoolRow，ISC License，Copyright (c) 2025 chengzuopeng，2026-10-23 读），
 // 但不装它：它把 rc≠0、data 为 null 都吞成空数组，也不核对 qdate（同文件第 296 行）。这里按 #447 调研笔记第 3 节分清：
 //   - rc 不是 0、没有 data、pool 不是数组：失败（参与熔断，原因传到前端）；
-//   - 上游回的 qdate 不是请求的那天：上游拿最近一个交易日的池子顶上了，当作「这一天没有数据」，不拿别的日子的数冒充；
+//   - qdate 是上游「最近一个有池子的交易日」，不是数据的日子（2026-11-14 实测：date=20261112 回 qdate=20261113，但池子是 11-12 的——
+//     北纬科技 11-12 二板、11-13 三板，天普股份三板、四板；date=20261030 同样回 qdate=20261113 与 47 行）。所以 qdate 对不上不等于别的日子的数；
+//     超出上游保留期（同日实测：10-26 有、10-23 没有，即最近一个交易日往前 14 个交易日；单次实测，待核对）的日子回空池子、qdate 照旧，
+//     这种空池子不是「当天没有涨停」，当作「这一天没有数据」；请求的日子晚于 qdate 同样没有数据；
 //   - pool 是空数组才是空表。
-// 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
+// 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富 push2ex 的请求口（串行、限频、熔断，http.ts），
+// 同一张池子在一个刷新间隔里共用一次（createPools）。
 
 import {
   boardOf,
@@ -33,6 +37,8 @@ import { createArchive, type Archive } from './archive.ts'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { ASHARE_VENUES, refOf } from './symbols.ts'
+import type { MarketInput } from './market-input.ts'
+import { createTableCache } from './table-cache.ts'
 
 export const EASTMONEY_TOPIC_URL = 'https://push2ex.eastmoney.com'
 /** 东方财富网页里写死的公开令牌（stock-sdk core/constants.ts 的 EM_PUSH_TOKEN，#447 调研笔记第 2 节同值），不是账户凭据。 */
@@ -40,6 +46,8 @@ export const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
 
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
+/** 涨停四池与由它算的连板梯队、情绪声明的刷新间隔（index.ts 的 describeDataset）；也是同一张池子在服务里共用多久（见 createPools）。 */
+export const POOLS_REFRESH_SECONDS = 60
 /** 09:25 集合竞价出结果之前，当天的池子一定是空的（#447 调研笔记第 3 节），不能说成「没有涨停」。 */
 const POOLS_OPEN = 9 * 60 + 25
 const CLOSE = 15 * 60
@@ -86,6 +94,23 @@ export function sealTime(date: string, hhmmss: unknown): number | null {
 export function stockRef(code: string): string | null {
   const venue = ASHARE_VENUES.find((candidate) => boardOf(candidate, code))
   return venue ? refOf({ venue, code }) : null
+}
+
+/**
+ * 上游的表里有、但不在品种目录里的证券：6 位数字、按板块规则认不出交易所的代码（沪市 B 股 900、深市 B 股 200、基金、可转债）。
+ * 2026-11-11 真接口：盘口异动回了 900948（伊泰 B 股），龙虎榜日榜也有这类行。目录不收它们，所以这类行跳过并在来源里写明跳了哪些
+ * （outsideNote），不让一行目录外的代码把整张表判成「格式不对」；不是 6 位数字的仍然是格式变了。
+ */
+export const outsideDirectory = (code: string): boolean => /^\d{6}$/.test(code) && stockRef(code) === null
+
+/** 跳过的目录外代码 → 来源里 incomplete 的一句；没有跳过是 null。最多列 5 个代码。 */
+export function outsideNote(codes: readonly string[]): string | null {
+  const unique = [...new Set(codes)]
+  if (unique.length === 0) return null
+  const shown = unique.slice(0, 5).join(' ')
+  return new Error(
+    `跳过 ${codes.length} 行不在品种目录里的证券（B 股、基金、可转债等）：${shown}${unique.length > 5 ? ' 等' : ''}`,
+  ).message
 }
 
 /** 「近 days 天 ct 次涨停」：stock-sdk 拼成 'days/ct' 字符串，这里拆成两列。 */
@@ -152,6 +177,15 @@ function toRow(pool: PoolId, date: string, item: Record<string, unknown>): Datas
   }
 }
 
+/** 上游保留几个交易日的池子：最近一个交易日（qdate）往前数，2026-11-14 实测到第 14 个（单次实测，待核对）。 */
+const RETENTION_TRADING_DAYS = 14
+
+export function withinRetention(date: string, qdate: string): boolean {
+  let oldest = `${qdate.slice(0, 4)}-${qdate.slice(4, 6)}-${qdate.slice(6, 8)}`
+  for (let step = 0; step < RETENTION_TRADING_DAYS; step++) oldest = previousTradingDay(oldest, 'cn')
+  return date >= oldest
+}
+
 /** 一个池子的响应 → 行，或者「上游回的是别的日子」。rc 不是 0、形状不对抛 UpstreamError（参与熔断）。 */
 export function parsePool(pool: PoolId, date: string, payload: unknown): PoolResult {
   const { path } = ENDPOINTS[pool]
@@ -161,8 +195,10 @@ export function parsePool(pool: PoolId, date: string, payload: unknown): PoolRes
   if (body.rc !== 0) throw new UpstreamError(`东方财富 ${path} 回了错误码 ${text(body.rc)}`)
   if (!body.data || typeof body.data !== 'object') throw malformed()
   const qdate = text(body.data.qdate)
-  if (qdate !== date.replaceAll('-', '')) return { kind: 'otherDay', qdate }
   if (!Array.isArray(body.data.pool)) throw malformed()
+  const day = date.replaceAll('-', '')
+  if (qdate !== day && (day > qdate || (body.data.pool.length === 0 && !withinRetention(date, qdate))))
+    return { kind: 'otherDay', qdate }
   return {
     kind: 'rows',
     rows: body.data.pool.map((item) => {
@@ -205,9 +241,9 @@ export const isDerivedId = (id: string): id is DerivedId => id === 'cn.ladder' |
 
 export type Pools = {
   /** 某个交易日（不写是北京时间今天）的一个池子。取不到抛带原因的 WireError 或 UpstreamError（由 index.ts 换成线上的原因）。 */
-  query(pool: PoolId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+  query(pool: PoolId, date: string | undefined): Promise<DatasetTable>
   /** 由四池算出来的连板梯队与市场情绪（#631，算法在市场包 cn-pools-derived.ts）：四个池都取到才算，缺一个就报那个池的原因。 */
-  derived(dataset: DerivedId, date: string | undefined, signal?: AbortSignal): Promise<DatasetTable>
+  derived(dataset: DerivedId, date: string | undefined): Promise<DatasetTable>
 }
 
 export type PoolsOptions = {
@@ -215,19 +251,24 @@ export type PoolsOptions = {
   now?: () => number
   /** 每日存档（archive.ts）：定了的那天先读存档。不给就只存在内存里。 */
   archive?: Archive
+  /** 情绪分另外五个维度要的全市场行情（market-input.ts）：有就算全六维与总分；不给、或那天没有，只有投机一维。 */
+  market?: (date: string) => MarketInput
 }
 
 export function createPools(provider: Provider, options: PoolsOptions = {}): Pools {
   const base = options.url ?? EASTMONEY_TOPIC_URL
   const now = options.now ?? Date.now
   const archive = options.archive ?? createArchive({ now })
+  // 同一张池子（池 + 交易日）在服务里共用（#1801）：2026-11-12 真上游下开「综合看盘」，状态条与情绪格的读数各自取 cn.sentiment，
+  // 一开就是约 12 次、每次 4 个池子，push2ex 的请求口串行（至少隔 1.2 秒），排了约 50 个请求；连板梯队、炸板、跌停排在后面，96 秒还没轮到。
+  // 共用多久 = 这几个数据集的刷新间隔，从发请求算起：同一轮刷新里各格共用一次；格子在上一轮回来后再过一个间隔才重取，那时一定过期，所以每轮仍重取一次。
+  // 定了的往日先读存档（archive.through），缓存只挡没定的当天与第一次存档。
+  const shared = createTableCache(now)
   const pools: Pools = {
-    async derived(dataset, requested, signal) {
-      const date = requested ?? beijingDate(now())
+    async derived(dataset, requested) {
+      const date = tradeDate(requested, now())
       const [limitUp, broken, limitDown, prevLimitUp] = await Promise.all(
-        (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) =>
-          pools.query(pool, date, signal),
-        ),
+        (['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'] as const).map((pool) => pools.query(pool, date)),
       )
       const input: CnPools = {
         limitUp: limitUp.rows,
@@ -236,21 +277,33 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
         prevLimitUp: prevLimitUp.rows,
       }
       const tables = [limitUp, broken, limitDown, prevLimitUp]
-      return {
+      const base = {
         dataset,
         asOf: Math.min(...tables.map((table) => table.asOf)),
         availableAt: Math.max(...tables.map((table) => table.availableAt)),
-        source: { provider: 'eastmoney', fallback: false },
-        rows: dataset === 'cn.ladder' ? cnLadderRows(input) : [cnSentimentRow(date, input)],
+      }
+      if (dataset === 'cn.ladder')
+        return { ...base, source: { provider: 'eastmoney', fallback: false }, rows: cnLadderRows(input) }
+      // 另外五个维度要当天的全市场行情：没有就照实写在来源里，行里那几列与总分是空。
+      const market = options.market?.(date)
+      const ready = market && 'market' in market ? market.market : undefined
+      const missing = market && 'missing' in market ? market.missing : null
+      return {
+        ...base,
+        source: { provider: 'eastmoney', fallback: false, ...(missing ? { incomplete: missing } : {}) },
+        rows: [cnSentimentRow(date, input, { market: ready })],
       }
     },
-    async query(pool, requested, signal) {
+    // 不把调用方的取消传给上游：几格共用一次请求，一格关了不能让别的格跟着失败（table-cache.ts）；上游请求本身有超时（http.ts）。
+    async query(pool, requested) {
       const date = tradeDate(requested, now())
-      return archive.through(pool, date, () => fetchPool(pool, date, signal))
+      return archive.through(pool, date, () =>
+        shared(`${pool}/${date}`, POOLS_REFRESH_SECONDS * 1000, () => fetchPool(pool, date)),
+      )
     },
   }
 
-  async function fetchPool(pool: PoolId, date: string, signal?: AbortSignal): Promise<DatasetTable> {
+  async function fetchPool(pool: PoolId, date: string): Promise<DatasetTable> {
     const at = now()
     const query = new URLSearchParams({
       ut: EM_PUSH_TOKEN,
@@ -263,7 +316,7 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
     const result = await provider.request(
       `${base}${ENDPOINTS[pool].path}?${query.toString()}`,
       (body) => parsePool(pool, date, decodeJson(body)),
-      { signal, headers: { Referer: 'https://quote.eastmoney.com/' } },
+      { headers: { Referer: 'https://quote.eastmoney.com/' } },
     )
     if (result.kind === 'otherDay')
       throw new PoolUnavailableError(

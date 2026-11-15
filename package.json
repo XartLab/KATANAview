@@ -85,6 +85,7 @@
     "papaparse": "5.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-grid-layout": "2.3.0",
     "three": "0.187.0",
     "vega": "6.4.0",
     "vega-interpreter": "2.3.2",

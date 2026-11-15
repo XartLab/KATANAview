@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { CN_SNAPSHOT } from '../wire/cn/market'
+import { CN_INDICES, CN_SNAPSHOT } from '../wire/cn/market'
 import { WireError } from '../wire/protocol'
-import { querySimCnSnapshot, simCnSnapshotSpecs } from './cn-snapshot'
+import { querySimCnSnapshot, simCnIndexRows, simCnSnapshotSpecs } from './cn-snapshot'
 
 /** 2026-10-22（周四）北京时间 20:00。 */
 const clock = { now: () => Date.parse('2026-10-22T12:00:00Z') }
 
 describe('模拟全市场快照（#464）', () => {
-  it('能力声明是 cn.snapshot，列和标准定义一一对上；同一时刻取两次逐项相等', async () => {
-    expect(simCnSnapshotSpecs().map((spec) => spec.id)).toEqual(['cn.snapshot'])
+  it('能力声明是 cn.snapshot 与 cn.indices，列和标准定义一一对上；同一时刻取两次逐项相等', async () => {
+    expect(simCnSnapshotSpecs().map((spec) => spec.id)).toEqual(['cn.snapshot', 'cn.indices'])
     const first = await querySimCnSnapshot(clock, {})
     expect(await querySimCnSnapshot(clock, {})).toEqual(first)
     expect(first.rows.length).toBeGreaterThan(3)
@@ -26,5 +26,18 @@ describe('模拟全市场快照（#464）', () => {
     expect(bse.rows.length).toBe(1)
     expect(bse.rows.length).toBeLessThan(all.rows.length)
     await expect(querySimCnSnapshot(clock, { venue: 'XNYS' })).rejects.toBeInstanceOf(WireError)
+  })
+
+  it('主要指数：九只、列照标准定义、同一天逐项相等、换一天涨跌幅会变，都在正负 2% 以内', async () => {
+    const table = await querySimCnSnapshot(clock, {}, CN_INDICES.id)
+    expect(table.dataset).toBe('cn.indices')
+    expect(table.rows).toHaveLength(9)
+    const names = CN_INDICES.fields.map((field) => field.name).sort()
+    for (const row of table.rows) expect(Object.keys(row).sort()).toEqual(names)
+    expect(table.rows).toEqual(simCnIndexRows(clock.now()))
+    const next = simCnIndexRows(clock.now() + 86_400_000)
+    expect(next.map((row) => row.changePercent)).not.toEqual(table.rows.map((row) => row.changePercent))
+    for (const row of [...table.rows, ...next]) expect(Math.abs(Number(row.changePercent))).toBeLessThanOrEqual(2)
+    await expect(querySimCnSnapshot(clock, { venue: 'XSHG' }, CN_INDICES.id)).rejects.toBeInstanceOf(WireError)
   })
 })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { runInBackground } from '../priority.ts'
-import { createProvider, UpstreamError } from './http.ts'
+import { createProvider, UpstreamError, type ProviderZone } from './http.ts'
 
 /** 假时钟：sleep 直接把时间拨过去，记下每次请求发出的时刻。 */
 function rig(statuses: number[] = []) {
@@ -52,6 +52,30 @@ describe('一家上游的请求口', () => {
     expect(provider.health()).toMatchObject({ state: 'ok', failures: 0 })
   })
 
+  it('熔断原因里暂停到几点按给的时区写：A 股写北京时间，不给是 UTC', async () => {
+    // #1801：界面上原先写「暂停到 07:11:39（UTC）」，看 A 股的人对不上钟。
+    const at = Date.parse('2026-11-12T07:10:39Z')
+    const pausedText = async (zone?: ProviderZone) => {
+      const provider = createProvider({
+        name: '东方财富行情（push2）',
+        gapMs: 0,
+        coolMs: 60_000,
+        now: () => at,
+        fetch: async () => new Response('no', { status: 502 }),
+        ...(zone ? { zone } : {}),
+      })
+      for (const path of ['a', 'b', 'c']) await expect(provider.request(path, json)).rejects.toThrow('上游回了 502')
+      return provider.request('d', json).then(
+        () => '',
+        (error: unknown) => (error as Error).message,
+      )
+    }
+    expect(await pausedText({ name: '北京时间', offsetMs: 8 * 3_600_000 })).toBe(
+      '东方财富行情（push2）连续 3 次失败，暂停到 15:11:39（北京时间）：上游回了 502',
+    )
+    expect(await pausedText()).toContain('暂停到 07:11:39（UTC）')
+  })
+
   it('格式认不出也算失败（参与熔断），原因写清楚', async () => {
     const { provider } = rig()
     await expect(
@@ -60,6 +84,47 @@ describe('一家上游的请求口', () => {
       }),
     ).rejects.toThrow('东方财富：返回的不是认得的格式')
     expect(provider.health().failures).toBe(1)
+  })
+
+  it('响应头回来了、正文停住：超时写中文原因，不漏浏览器的英文原文（东方财富 push2his 从境外出口实测）', async () => {
+    const provider = createProvider({
+      name: '东方财富行情',
+      gapMs: 0,
+      timeoutMs: 30,
+      fetch: async (_url, init) => {
+        const signal = init?.signal as AbortSignal
+        // 正文一直不结束：等请求的 signal 中止时以它的原因出错（同 undici 的行为）。
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"rc":0,'))
+            signal.addEventListener('abort', () => controller.error(signal.reason), { once: true })
+          },
+        })
+        return new Response(body, { status: 200 })
+      },
+    })
+    const failure = provider.request('a', json)
+    await expect(failure).rejects.toThrow('东方财富行情：请求超时（正文没读完）')
+    await expect(failure).rejects.not.toThrow(/aborted due to timeout/)
+    await expect(failure).rejects.toMatchObject({ failure: 'timeout' })
+    expect(provider.health().failures).toBe(1)
+  })
+
+  it('连不上时原因按错误码写成中文（undici 只抛「fetch failed」）', async () => {
+    const failing = (code: string) =>
+      createProvider({
+        name: '东方财富行情',
+        gapMs: 0,
+        fetch: async () => {
+          throw new TypeError('fetch failed', { cause: Object.assign(new Error('Connect Timeout Error'), { code }) })
+        },
+      })
+    await expect(failing('UND_ERR_CONNECT_TIMEOUT').request('a', json)).rejects.toThrow(
+      '东方财富行情：连不上（建立连接超时）',
+    )
+    await expect(failing('UND_ERR_SOCKET').request('a', json)).rejects.toThrow('连不上（对方断开了连接）')
+    await expect(failing('EWHATEVER').request('a', json)).rejects.toThrow('连不上（网络错误 EWHATEVER）')
+    await expect(failing('UND_ERR_SOCKET').request('a', json)).rejects.not.toThrow(/fetch failed/)
   })
 
   it('optional：404 是「还没有」，返回 null、不算失败', async () => {
@@ -80,6 +145,44 @@ describe('一家上游的请求口', () => {
     await Promise.all(all)
     expect(order).toEqual(['live1', 'live2', 'bg'])
     expect(sent).toHaveLength(3)
+  })
+
+  it('前台一页一页顺序翻（拿到上一页才发下一页）时，后台请求不插到两页中间：等前台排空后再安静一个 gapMs', async () => {
+    // 这里的 sleep 让出一轮事件循环再拨钟：真实的等待期间，翻页的调用方早就把下一页发出去了。
+    let clock = 1_000_000
+    const sent: string[] = []
+    const provider = createProvider({
+      name: 'test',
+      gapMs: 1000,
+      now: () => clock,
+      random: () => 0,
+      sleep: async (ms) => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        clock += ms
+      },
+      fetch: async (input) => {
+        sent.push(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+        clock += 50
+        return new Response('{"ok":1}')
+      },
+    })
+    const pages = (async () => {
+      for (const page of ['p1', 'p2', 'p3']) await provider.request(page, json)
+    })()
+    const background = runInBackground(() => provider.request('bg', json))
+    await Promise.all([pages, background])
+    expect(sent).toEqual(['p1', 'p2', 'p3', 'bg'])
+  })
+
+  it('前台排空后已经安静满一个 gapMs：后台请求不再多等', async () => {
+    const { provider, sent, advance } = rig()
+    await provider.request('live', json)
+    advance(5000)
+    const before = sent.length
+    await runInBackground(() => provider.request('bg', json))
+    expect(sent).toHaveLength(before + 1)
+    // 发出的时刻就是现在：没有为「安静期」再睡。
+    expect(sent.at(-1)).toBe(1_000_000 + 50 + 5000)
   })
 
   it('后台请求等待期间被取消，就以取消的原因拒绝，不发出去', async () => {

@@ -23,6 +23,9 @@
 //   封涨停 / 封跌停：价格、（不明的数）、价格、涨跌幅；打开涨停 / 打开跌停：价格、涨跌幅；其余十四类：（不明的数）、价格、涨跌幅。
 // 这里只取出价格、涨跌幅（比例 × 100 换成 %），成交量类再取成交量与成交额；不明的数不猜，原文放在 detail 里。
 // 上游只给 HHMMSS，没有日期：当作最近一个已开盘（09:15 起）的交易日的，这条规则待核对（周末、开盘前上游回的是哪天还没实测）。
+// 上游的异动带 B 股（2026-11-12 实测 5000 条里有 4 条深市 B 股 200xxx，如 200488 ST晨鸣B）：数据集只收 A 股，B 股（深 200、沪 900）跳过；
+// 别的认不出的代码照旧当格式变了。原先一条 B 股就让整张表失败（#1801：涨速、跌速、盘中异动三格因此一直空着）。
+// 同一组类型在一个刷新间隔（30 秒）里共用一次（createChanges）。
 
 import { isTradingDay, previousTradingDay } from '@katanaview/market'
 import {
@@ -36,11 +39,23 @@ import {
 } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, EASTMONEY_TOPIC_URL, EM_PUSH_TOKEN, sealTime, stockRef } from './pools.ts'
+import {
+  closeOf,
+  EASTMONEY_TOPIC_URL,
+  EM_PUSH_TOKEN,
+  outsideDirectory,
+  outsideNote,
+  sealTime,
+  stockRef,
+} from './pools.ts'
+import { createTableCache } from './table-cache.ts'
 
 /** 单页上限与翻页上限（照 stock-sdk 的 STOCK_CHANGES_PAGE_SIZE、STOCK_CHANGES_MAX_PAGES）。 */
 export const CHANGES_PAGE_SIZE = 5000
 export const CHANGES_MAX_PAGES = 10
+/** cn.changes 声明的刷新间隔；也是同一组类型的异动在服务里共用多久（理由同 pools.ts 的 createPools）。 */
+const CHANGES_REFRESH_SECONDS = 30
+/** B 股：深市 200xxx、沪市 900xxx。 */
 
 const BEIJING = 8 * 3_600_000
 /** 09:15 开始集合竞价之前，当天还没有异动。 */
@@ -101,53 +116,63 @@ export function sessionDate(at: number): string {
   return previousTradingDay(today, 'cn')
 }
 
-/** 一页的响应 → 上游说的总数 tc 与这一页的行。rc 不是 0、形状不对、类型码没请求过都抛 UpstreamError。 */
+/**
+ * 一页的响应 → 上游说的总数 tc、这一页的行、跳过的目录外代码（B 股等，pools.ts 的 outsideDirectory）。
+ * rc 不是 0、形状不对、类型码没请求过都抛 UpstreamError。
+ */
 export function parseChangesPage(
   date: string,
   requested: ReadonlySet<CnChangeType>,
   payload: unknown,
-): { total: number; rows: DatasetRow[] } {
+): { total: number; rows: DatasetRow[]; skipped: string[] } {
   const malformed = (why: string) =>
     new UpstreamError(`东方财富 /getAllStockChanges 的格式不对（${why}），接口可能变了`, 'format_changed')
   const body = payload as { rc?: unknown; data?: { tc?: unknown; allstock?: unknown } | null } | null
   if (!body || typeof body !== 'object') throw malformed('body')
   if (body.rc !== 0) throw new UpstreamError(`东方财富 /getAllStockChanges 回了错误码 ${String(body.rc)}`)
-  if (body.data === null || body.data === undefined) return { total: 0, rows: [] }
+  if (body.data === null || body.data === undefined) return { total: 0, rows: [], skipped: [] }
   const list = body.data.allstock
   if (!Array.isArray(list)) throw malformed('allstock')
-  const rows = list.map((raw: unknown): DatasetRow => {
+  const skipped: string[] = []
+  const rows = list.flatMap((raw: unknown): DatasetRow[] => {
     const item = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
     if (!item) throw malformed('row')
     const type = TYPE_OF.get(Number(item.t))
     if (!type || !requested.has(type.id)) throw malformed(`t=${String(item.t)}`)
     const code = typeof item.c === 'string' ? item.c : ''
     const symbol = stockRef(code)
-    if (!symbol) throw malformed(`c=${code}`)
+    if (!symbol) {
+      if (!outsideDirectory(code)) throw malformed(`c=${code}`)
+      skipped.push(code)
+      return []
+    }
     const time = sealTime(date, item.tm)
     if (time === null) throw malformed(`tm=${String(item.tm)}`)
     const detail = typeof item.i === 'string' ? item.i : ''
     const parts = detail.split(',')
     const columns = columnsOf(type.id)
     const ratio = num(parts[columns.ratio])
-    return {
-      time,
-      symbol,
-      name: typeof item.n === 'string' ? item.n : '',
-      type: type.id,
-      group: type.group,
-      price: num(parts[columns.price]),
-      changePercent: ratio === null ? null : Math.round(ratio * 1e6) / 1e4,
-      volume: columns.volume === null ? null : num(parts[columns.volume]),
-      amount: columns.amount === null ? null : num(parts[columns.amount]),
-      detail,
-    }
+    return [
+      {
+        time,
+        symbol,
+        name: typeof item.n === 'string' ? item.n : '',
+        type: type.id,
+        group: type.group,
+        price: num(parts[columns.price]),
+        changePercent: ratio === null ? null : Math.round(ratio * 1e6) / 1e4,
+        volume: columns.volume === null ? null : num(parts[columns.volume]),
+        amount: columns.amount === null ? null : num(parts[columns.amount]),
+        detail,
+      },
+    ]
   })
-  return { total: Number(body.data.tc) || 0, rows }
+  return { total: Number(body.data.tc) || 0, rows, skipped }
 }
 
 export const changesSpec = (): DatasetSpec =>
   describeDataset(CN_CHANGES, {
-    refresh: { kind: 'interval', seconds: 30 },
+    refresh: { kind: 'interval', seconds: CHANGES_REFRESH_SECONDS },
     origin: {
       provider: 'eastmoney',
       official: false,
@@ -160,48 +185,59 @@ export type ChangesOptions = { url?: string; now?: () => number }
 export function createChanges(provider: Provider, options: ChangesOptions = {}) {
   const now = options.now ?? Date.now
   const base = options.url ?? EASTMONEY_TOPIC_URL
+  // 同一组类型（涨速、跌速、全部）在一个刷新间隔里共用一次；不传调用方的取消，理由同 pools.ts。
+  const shared = createTableCache(now)
+
+  async function fetchChanges(date: string, requested: ReadonlySet<CnChangeType>): Promise<DatasetTable> {
+    // 类型码用裸逗号拼（照 stock-sdk：URLSearchParams 会把逗号编成 %2C，上游只认第一个码）。
+    const codes = [...requested].map((type) => CODES[type]).join(',')
+    const rows: DatasetRow[] = []
+    const skipped: string[] = []
+    let total = 0
+    // 最后一页不满、或者收够了 tc 条（上游的 tc 与页大小都把跳过的目录外行算在内），就是收全了；翻满上限页都还没到这一步，就是不全。
+    let complete = false
+    for (let page = 0; page < CHANGES_MAX_PAGES && !complete; page++) {
+      const query = new URLSearchParams({
+        pageindex: String(page),
+        pagesize: String(CHANGES_PAGE_SIZE),
+        ut: EM_PUSH_TOKEN,
+        dpt: 'wzchanges',
+      })
+      const result = await provider.request(
+        `${base}/getAllStockChanges?type=${codes}&${query.toString()}`,
+        (body) => parseChangesPage(date, requested, decodeJson(body)),
+        { headers: { Referer: 'https://quote.eastmoney.com/' } },
+      )
+      total = Math.max(total, result.total)
+      rows.push(...result.rows)
+      skipped.push(...result.skipped)
+      const received = result.rows.length + result.skipped.length
+      complete = received < CHANGES_PAGE_SIZE || rows.length + skipped.length >= total
+    }
+    const asOf = Math.min(now(), closeOf(date))
+    // 照 stock-sdk 翻到 10 页为止；上限到了还没收全不截断了事，写在来源里（原因写在 new Error 里，决策记录 0034）。
+    const truncated = complete
+      ? null
+      : new Error(
+          `翻满 ${CHANGES_MAX_PAGES} 页（每页 ${CHANGES_PAGE_SIZE} 条）还没收全：收到 ${rows.length + skipped.length} 条，上游说一共 ${total} 条`,
+        ).message
+    const incomplete = [truncated, outsideNote(skipped)].filter((part) => part !== null).join('; ') || null
+    return {
+      dataset: CN_CHANGES.id,
+      asOf,
+      availableAt: asOf,
+      source: { provider: 'eastmoney', fallback: false, ...(incomplete ? { incomplete } : {}) },
+      rows,
+    }
+  }
+
   return {
     /** 最近一个交易日的盘口异动（types 不写是全部 22 类）。参数已由调用方核对过。 */
-    async query(types: readonly CnChangeType[] | undefined, signal?: AbortSignal): Promise<DatasetTable> {
-      const wanted = types ?? CN_CHANGE_TYPES.map((type) => type.id)
-      const requested = new Set(wanted)
+    async query(types: readonly CnChangeType[] | undefined): Promise<DatasetTable> {
+      const requested = new Set(types ?? CN_CHANGE_TYPES.map((type) => type.id))
       const date = sessionDate(now())
-      // 类型码用裸逗号拼（照 stock-sdk：URLSearchParams 会把逗号编成 %2C，上游只认第一个码）。
-      const codes = [...requested].map((type) => CODES[type]).join(',')
-      const rows: DatasetRow[] = []
-      let total = 0
-      // 最后一页不满、或者收够了 tc 条，就是收全了；翻满上限页都还没到这一步，就是不全。
-      let complete = false
-      for (let page = 0; page < CHANGES_MAX_PAGES && !complete; page++) {
-        const query = new URLSearchParams({
-          pageindex: String(page),
-          pagesize: String(CHANGES_PAGE_SIZE),
-          ut: EM_PUSH_TOKEN,
-          dpt: 'wzchanges',
-        })
-        const result = await provider.request(
-          `${base}/getAllStockChanges?type=${codes}&${query.toString()}`,
-          (body) => parseChangesPage(date, requested, decodeJson(body)),
-          { signal, headers: { Referer: 'https://quote.eastmoney.com/' } },
-        )
-        total = Math.max(total, result.total)
-        rows.push(...result.rows)
-        complete = result.rows.length < CHANGES_PAGE_SIZE || rows.length >= total
-      }
-      const asOf = Math.min(now(), closeOf(date))
-      // 照 stock-sdk 翻到 10 页为止；上限到了还没收全不截断了事，写在来源里（原因写在 new Error 里，决策记录 0034）。
-      const incomplete = complete
-        ? null
-        : new Error(
-            `翻满 ${CHANGES_MAX_PAGES} 页（每页 ${CHANGES_PAGE_SIZE} 条）还没收全：收到 ${rows.length} 条，上游说一共 ${total} 条`,
-          ).message
-      return {
-        dataset: CN_CHANGES.id,
-        asOf,
-        availableAt: asOf,
-        source: { provider: 'eastmoney', fallback: false, ...(incomplete ? { incomplete } : {}) },
-        rows,
-      }
+      const key = `${date}/${[...requested].sort().join(',')}`
+      return shared(key, CHANGES_REFRESH_SECONDS * 1000, () => fetchChanges(date, requested))
     },
   }
 }

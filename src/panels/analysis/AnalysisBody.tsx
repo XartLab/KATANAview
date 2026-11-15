@@ -5,6 +5,7 @@ import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { FetchSummary } from '../../analysis/fetching'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { usePackTools } from '../../analysis/pack-tools'
@@ -17,6 +18,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { TileLack } from './TileLack'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../i18n/problem'
 import { watchlistName } from '../kit/watchlist-name'
@@ -41,7 +43,17 @@ const parseParams = (text: unknown): Record<string, unknown> => {
   }
 }
 
-export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
+export function AnalysisBody({
+  ctx,
+  onFetch,
+  compact,
+}: {
+  ctx: PanelContext
+  /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
+  compact?: boolean
+  /** 取数状况变了报一声（看板的格子用，#1801）；retry 跟加载超时的「重试」是同一个：整块重建、重新取。 */
+  onFetch?: (summary: FetchSummary | null, retry: () => void) => void
+}) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
@@ -141,6 +153,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     const name =
       datasetCandidates(missing, connections).find((item) => item.source === chosen)?.name ??
       chosen.slice('service:'.length)
+    if (compact)
+      return <TileLack tag={t`未连接`} text={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`} />
     return (
       <PanelState
         title={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
@@ -152,6 +166,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   if (missing) {
     const known = knownDataset(missing)
+    if (compact)
+      return (
+        <TileLack
+          tag={t`未连接`}
+          text={t`这一格要「${datasetName(i18n, missing, known?.spec.name)}」，没有数据源提供`}
+        />
+      )
     return (
       <PanelState
         title={
@@ -210,6 +231,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         data={data}
         params={saved}
         onParams={saveParams}
+        mode={ctx.settings.show === 'raw' ? 'raw' : 'view'}
+        onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
       />
     </LoadingBoundary>
   )
