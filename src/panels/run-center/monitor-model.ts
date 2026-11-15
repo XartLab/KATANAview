@@ -1,13 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type {
-  Component,
-  Dimension,
-  DimensionState,
-  Instance,
-  LinkState,
-  MonitorEvent,
-  Tier,
-} from '../../connections/monitor'
+import type { Component, Dimension, DimensionState, LinkState, MonitorEvent } from '../../connections/monitor'
 import type { LedState } from '../../ui/Led'
 
 // 监控页（#1991 M1）的纯函数：灯、读数的写法。没有数据就是没有（null），不写 0、不补。
@@ -52,14 +44,9 @@ export function sortComponents(components: readonly Component[]): Component[] {
   return [...components].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
 }
 
-export const isAbnormalInstance = (instance: Instance): boolean =>
-  instance.sync.state === 'unsynced' || instance.state === 'error' || instance.state === 'risk_paused'
-
 /** 没解除的 action 事件有几条（页签与头上的计数）。 */
 export const openActions = (events: readonly MonitorEvent[]): number =>
   events.filter((event) => event.tier === 'action' && event.resolvedAt === null).length
-
-export const TIER_RANK: Record<Tier, number> = { action: 0, notice: 1, record: 2 }
 
 /** 预算占用的比例（0 到 1，超线也照写）；没设线或没算过是 null。 */
 export const percent = (value: number | null): number | null =>
