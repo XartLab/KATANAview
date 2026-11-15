@@ -60,9 +60,10 @@ export type ScanRow =
   | { symbol: string; time: number; values: (number | null)[]; previous: (number | null)[] }
   | { symbol: string; error: string }
 
+/** absent：没连上本机服务；network：请求没发出去或断了（都该等链路恢复再试）；script：脚本编译不过或超时；failed：服务回了错（4xx / 5xx、形状不对）。 */
 export type ResearchReply<T> =
   | { ok: true; value: T }
-  | { ok: false; reason: 'absent' | 'script' | 'failed'; message: string }
+  | { ok: false; reason: 'absent' | 'network' | 'script' | 'failed'; message: string }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -160,7 +161,7 @@ export function createResearchClient(
       if (value === null) return { ok: false, reason: 'failed', message: `HTTP ${response.status}` } as const
       return { ok: true, value } as const
     } catch (error) {
-      return { ok: false, reason: 'failed', message: error instanceof Error ? error.message : String(error) } as const
+      return { ok: false, reason: 'network', message: error instanceof Error ? error.message : String(error) } as const
     }
   }
 
