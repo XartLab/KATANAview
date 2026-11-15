@@ -742,6 +742,194 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.mfi.input.upper': () => i18n._({ id: 'study.mfi.input.upper', message: '超买线' }),
   'study.moving-median.input.length': () => i18n._({ id: 'study.moving-median.input.length', message: '长度' }),
   'study.moving-median.input.source': () => i18n._({ id: 'study.moving-median.input.source', message: '来源' }),
+  'study.ohlc-plus.input.cCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cCloseColor', message: '全部 K 线收盘的颜色' }),
+  'study.ohlc-plus.input.cCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.cCloseOn', message: '全部 K 线收盘' }),
+  'study.ohlc-plus.input.cEQColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cEQColor', message: '全部 K 线中点的颜色' }),
+  'study.ohlc-plus.input.cEQOn': () => i18n._({ id: 'study.ohlc-plus.input.cEQOn', message: '全部 K 线中点' }),
+  'study.ohlc-plus.input.cHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cHighColor', message: '全部 K 线最高的颜色' }),
+  'study.ohlc-plus.input.cHighOn': () => i18n._({ id: 'study.ohlc-plus.input.cHighOn', message: '全部 K 线最高' }),
+  'study.ohlc-plus.input.cLowColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cLowColor', message: '全部 K 线最低的颜色' }),
+  'study.ohlc-plus.input.cLowOn': () => i18n._({ id: 'study.ohlc-plus.input.cLowOn', message: '全部 K 线最低' }),
+  'study.ohlc-plus.input.cOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cOpenColor', message: '全部 K 线开盘的颜色' }),
+  'study.ohlc-plus.input.cOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.cOpenOn', message: '全部 K 线开盘' }),
+  'study.ohlc-plus.input.cPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cPOCColor', message: '全部 K 线 POC 的颜色' }),
+  'study.ohlc-plus.input.cPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.cPOCOn', message: '全部 K 线 POC' }),
+  'study.ohlc-plus.input.cVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cVAHColor', message: '全部 K 线 VAH 的颜色' }),
+  'study.ohlc-plus.input.cVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.cVAHOn', message: '全部 K 线 VAH' }),
+  'study.ohlc-plus.input.cVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cVALColor', message: '全部 K 线 VAL 的颜色' }),
+  'study.ohlc-plus.input.cVALOn': () => i18n._({ id: 'study.ohlc-plus.input.cVALOn', message: '全部 K 线 VAL' }),
+  'study.ohlc-plus.input.cVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.cVWAPColor', message: '全部 K 线 VWAP 的颜色' }),
+  'study.ohlc-plus.input.cVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.cVWAPOn', message: '全部 K 线 VWAP' }),
+  'study.ohlc-plus.input.dCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dCloseColor', message: '当日收盘的颜色' }),
+  'study.ohlc-plus.input.dCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.dCloseOn', message: '当日收盘' }),
+  'study.ohlc-plus.input.dEQColor': () => i18n._({ id: 'study.ohlc-plus.input.dEQColor', message: '当日中点的颜色' }),
+  'study.ohlc-plus.input.dEQOn': () => i18n._({ id: 'study.ohlc-plus.input.dEQOn', message: '当日中点' }),
+  'study.ohlc-plus.input.dHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dHighColor', message: '当日最高的颜色' }),
+  'study.ohlc-plus.input.dHighOn': () => i18n._({ id: 'study.ohlc-plus.input.dHighOn', message: '当日最高' }),
+  'study.ohlc-plus.input.dLowColor': () => i18n._({ id: 'study.ohlc-plus.input.dLowColor', message: '当日最低的颜色' }),
+  'study.ohlc-plus.input.dLowOn': () => i18n._({ id: 'study.ohlc-plus.input.dLowOn', message: '当日最低' }),
+  'study.ohlc-plus.input.dOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dOpenColor', message: '当日开盘的颜色' }),
+  'study.ohlc-plus.input.dOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.dOpenOn', message: '当日开盘' }),
+  'study.ohlc-plus.input.dPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dPOCColor', message: '当日 POC 的颜色' }),
+  'study.ohlc-plus.input.dPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.dPOCOn', message: '当日 POC' }),
+  'study.ohlc-plus.input.dVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dVAHColor', message: '当日 VAH 的颜色' }),
+  'study.ohlc-plus.input.dVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.dVAHOn', message: '当日 VAH' }),
+  'study.ohlc-plus.input.dVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dVALColor', message: '当日 VAL 的颜色' }),
+  'study.ohlc-plus.input.dVALOn': () => i18n._({ id: 'study.ohlc-plus.input.dVALOn', message: '当日 VAL' }),
+  'study.ohlc-plus.input.dVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.dVWAPColor', message: '当日 VWAP 的颜色' }),
+  'study.ohlc-plus.input.dVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.dVWAPOn', message: '当日 VWAP' }),
+  'study.ohlc-plus.input.lineType': () => i18n._({ id: 'study.ohlc-plus.input.lineType', message: '线的画法' }),
+  'study.ohlc-plus.input.lineType.option.bar': () =>
+    i18n._({ id: 'study.ohlc-plus.input.lineType.option.bar', message: '画到当前柱' }),
+  'study.ohlc-plus.input.lineType.option.full': () =>
+    i18n._({ id: 'study.ohlc-plus.input.lineType.option.full', message: '满宽' }),
+  'study.ohlc-plus.input.lineType.option.none': () =>
+    i18n._({ id: 'study.ohlc-plus.input.lineType.option.none', message: '不画线' }),
+  'study.ohlc-plus.input.mCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mCloseColor', message: '本月收盘的颜色' }),
+  'study.ohlc-plus.input.mCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.mCloseOn', message: '本月收盘' }),
+  'study.ohlc-plus.input.mEQColor': () => i18n._({ id: 'study.ohlc-plus.input.mEQColor', message: '本月中点的颜色' }),
+  'study.ohlc-plus.input.mEQOn': () => i18n._({ id: 'study.ohlc-plus.input.mEQOn', message: '本月中点' }),
+  'study.ohlc-plus.input.mHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mHighColor', message: '本月最高的颜色' }),
+  'study.ohlc-plus.input.mHighOn': () => i18n._({ id: 'study.ohlc-plus.input.mHighOn', message: '本月最高' }),
+  'study.ohlc-plus.input.mLowColor': () => i18n._({ id: 'study.ohlc-plus.input.mLowColor', message: '本月最低的颜色' }),
+  'study.ohlc-plus.input.mLowOn': () => i18n._({ id: 'study.ohlc-plus.input.mLowOn', message: '本月最低' }),
+  'study.ohlc-plus.input.mOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mOpenColor', message: '本月开盘的颜色' }),
+  'study.ohlc-plus.input.mOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.mOpenOn', message: '本月开盘' }),
+  'study.ohlc-plus.input.mPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mPOCColor', message: '本月 POC 的颜色' }),
+  'study.ohlc-plus.input.mPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.mPOCOn', message: '本月 POC' }),
+  'study.ohlc-plus.input.mVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mVAHColor', message: '本月 VAH 的颜色' }),
+  'study.ohlc-plus.input.mVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.mVAHOn', message: '本月 VAH' }),
+  'study.ohlc-plus.input.mVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mVALColor', message: '本月 VAL 的颜色' }),
+  'study.ohlc-plus.input.mVALOn': () => i18n._({ id: 'study.ohlc-plus.input.mVALOn', message: '本月 VAL' }),
+  'study.ohlc-plus.input.mVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.mVWAPColor', message: '本月 VWAP 的颜色' }),
+  'study.ohlc-plus.input.mVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.mVWAPOn', message: '本月 VWAP' }),
+  'study.ohlc-plus.input.pCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pCloseColor', message: '前日收盘的颜色' }),
+  'study.ohlc-plus.input.pCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.pCloseOn', message: '前日收盘' }),
+  'study.ohlc-plus.input.pEQColor': () => i18n._({ id: 'study.ohlc-plus.input.pEQColor', message: '前日中点的颜色' }),
+  'study.ohlc-plus.input.pEQOn': () => i18n._({ id: 'study.ohlc-plus.input.pEQOn', message: '前日中点' }),
+  'study.ohlc-plus.input.pHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pHighColor', message: '前日最高的颜色' }),
+  'study.ohlc-plus.input.pHighOn': () => i18n._({ id: 'study.ohlc-plus.input.pHighOn', message: '前日最高' }),
+  'study.ohlc-plus.input.pLowColor': () => i18n._({ id: 'study.ohlc-plus.input.pLowColor', message: '前日最低的颜色' }),
+  'study.ohlc-plus.input.pLowOn': () => i18n._({ id: 'study.ohlc-plus.input.pLowOn', message: '前日最低' }),
+  'study.ohlc-plus.input.pOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pOpenColor', message: '前日开盘的颜色' }),
+  'study.ohlc-plus.input.pOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.pOpenOn', message: '前日开盘' }),
+  'study.ohlc-plus.input.pPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pPOCColor', message: '前日 POC 的颜色' }),
+  'study.ohlc-plus.input.pPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.pPOCOn', message: '前日 POC' }),
+  'study.ohlc-plus.input.pVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pVAHColor', message: '前日 VAH 的颜色' }),
+  'study.ohlc-plus.input.pVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.pVAHOn', message: '前日 VAH' }),
+  'study.ohlc-plus.input.pVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pVALColor', message: '前日 VAL 的颜色' }),
+  'study.ohlc-plus.input.pVALOn': () => i18n._({ id: 'study.ohlc-plus.input.pVALOn', message: '前日 VAL' }),
+  'study.ohlc-plus.input.pVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pVWAPColor', message: '前日 VWAP 的颜色' }),
+  'study.ohlc-plus.input.pVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.pVWAPOn', message: '前日 VWAP' }),
+  'study.ohlc-plus.input.pmCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmCloseColor', message: '上月收盘的颜色' }),
+  'study.ohlc-plus.input.pmCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.pmCloseOn', message: '上月收盘' }),
+  'study.ohlc-plus.input.pmEQColor': () => i18n._({ id: 'study.ohlc-plus.input.pmEQColor', message: '上月中点的颜色' }),
+  'study.ohlc-plus.input.pmEQOn': () => i18n._({ id: 'study.ohlc-plus.input.pmEQOn', message: '上月中点' }),
+  'study.ohlc-plus.input.pmHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmHighColor', message: '上月最高的颜色' }),
+  'study.ohlc-plus.input.pmHighOn': () => i18n._({ id: 'study.ohlc-plus.input.pmHighOn', message: '上月最高' }),
+  'study.ohlc-plus.input.pmLowColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmLowColor', message: '上月最低的颜色' }),
+  'study.ohlc-plus.input.pmLowOn': () => i18n._({ id: 'study.ohlc-plus.input.pmLowOn', message: '上月最低' }),
+  'study.ohlc-plus.input.pmOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmOpenColor', message: '上月开盘的颜色' }),
+  'study.ohlc-plus.input.pmOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.pmOpenOn', message: '上月开盘' }),
+  'study.ohlc-plus.input.pmPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmPOCColor', message: '上月 POC 的颜色' }),
+  'study.ohlc-plus.input.pmPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.pmPOCOn', message: '上月 POC' }),
+  'study.ohlc-plus.input.pmVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmVAHColor', message: '上月 VAH 的颜色' }),
+  'study.ohlc-plus.input.pmVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.pmVAHOn', message: '上月 VAH' }),
+  'study.ohlc-plus.input.pmVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmVALColor', message: '上月 VAL 的颜色' }),
+  'study.ohlc-plus.input.pmVALOn': () => i18n._({ id: 'study.ohlc-plus.input.pmVALOn', message: '上月 VAL' }),
+  'study.ohlc-plus.input.pmVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pmVWAPColor', message: '上月 VWAP 的颜色' }),
+  'study.ohlc-plus.input.pmVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.pmVWAPOn', message: '上月 VWAP' }),
+  'study.ohlc-plus.input.pwCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwCloseColor', message: '上周收盘的颜色' }),
+  'study.ohlc-plus.input.pwCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.pwCloseOn', message: '上周收盘' }),
+  'study.ohlc-plus.input.pwEQColor': () => i18n._({ id: 'study.ohlc-plus.input.pwEQColor', message: '上周中点的颜色' }),
+  'study.ohlc-plus.input.pwEQOn': () => i18n._({ id: 'study.ohlc-plus.input.pwEQOn', message: '上周中点' }),
+  'study.ohlc-plus.input.pwHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwHighColor', message: '上周最高的颜色' }),
+  'study.ohlc-plus.input.pwHighOn': () => i18n._({ id: 'study.ohlc-plus.input.pwHighOn', message: '上周最高' }),
+  'study.ohlc-plus.input.pwLowColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwLowColor', message: '上周最低的颜色' }),
+  'study.ohlc-plus.input.pwLowOn': () => i18n._({ id: 'study.ohlc-plus.input.pwLowOn', message: '上周最低' }),
+  'study.ohlc-plus.input.pwOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwOpenColor', message: '上周开盘的颜色' }),
+  'study.ohlc-plus.input.pwOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.pwOpenOn', message: '上周开盘' }),
+  'study.ohlc-plus.input.pwPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwPOCColor', message: '上周 POC 的颜色' }),
+  'study.ohlc-plus.input.pwPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.pwPOCOn', message: '上周 POC' }),
+  'study.ohlc-plus.input.pwVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwVAHColor', message: '上周 VAH 的颜色' }),
+  'study.ohlc-plus.input.pwVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.pwVAHOn', message: '上周 VAH' }),
+  'study.ohlc-plus.input.pwVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwVALColor', message: '上周 VAL 的颜色' }),
+  'study.ohlc-plus.input.pwVALOn': () => i18n._({ id: 'study.ohlc-plus.input.pwVALOn', message: '上周 VAL' }),
+  'study.ohlc-plus.input.pwVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.pwVWAPColor', message: '上周 VWAP 的颜色' }),
+  'study.ohlc-plus.input.pwVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.pwVWAPOn', message: '上周 VWAP' }),
+  'study.ohlc-plus.input.showPrice': () => i18n._({ id: 'study.ohlc-plus.input.showPrice', message: '显示价格' }),
+  'study.ohlc-plus.input.valueArea': () => i18n._({ id: 'study.ohlc-plus.input.valueArea', message: '价值区（%）' }),
+  'study.ohlc-plus.input.wCloseColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wCloseColor', message: '本周收盘的颜色' }),
+  'study.ohlc-plus.input.wCloseOn': () => i18n._({ id: 'study.ohlc-plus.input.wCloseOn', message: '本周收盘' }),
+  'study.ohlc-plus.input.wEQColor': () => i18n._({ id: 'study.ohlc-plus.input.wEQColor', message: '本周中点的颜色' }),
+  'study.ohlc-plus.input.wEQOn': () => i18n._({ id: 'study.ohlc-plus.input.wEQOn', message: '本周中点' }),
+  'study.ohlc-plus.input.wHighColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wHighColor', message: '本周最高的颜色' }),
+  'study.ohlc-plus.input.wHighOn': () => i18n._({ id: 'study.ohlc-plus.input.wHighOn', message: '本周最高' }),
+  'study.ohlc-plus.input.wLowColor': () => i18n._({ id: 'study.ohlc-plus.input.wLowColor', message: '本周最低的颜色' }),
+  'study.ohlc-plus.input.wLowOn': () => i18n._({ id: 'study.ohlc-plus.input.wLowOn', message: '本周最低' }),
+  'study.ohlc-plus.input.wOpenColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wOpenColor', message: '本周开盘的颜色' }),
+  'study.ohlc-plus.input.wOpenOn': () => i18n._({ id: 'study.ohlc-plus.input.wOpenOn', message: '本周开盘' }),
+  'study.ohlc-plus.input.wPOCColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wPOCColor', message: '本周 POC 的颜色' }),
+  'study.ohlc-plus.input.wPOCOn': () => i18n._({ id: 'study.ohlc-plus.input.wPOCOn', message: '本周 POC' }),
+  'study.ohlc-plus.input.wVAHColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wVAHColor', message: '本周 VAH 的颜色' }),
+  'study.ohlc-plus.input.wVAHOn': () => i18n._({ id: 'study.ohlc-plus.input.wVAHOn', message: '本周 VAH' }),
+  'study.ohlc-plus.input.wVALColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wVALColor', message: '本周 VAL 的颜色' }),
+  'study.ohlc-plus.input.wVALOn': () => i18n._({ id: 'study.ohlc-plus.input.wVALOn', message: '本周 VAL' }),
+  'study.ohlc-plus.input.wVWAPColor': () =>
+    i18n._({ id: 'study.ohlc-plus.input.wVWAPColor', message: '本周 VWAP 的颜色' }),
+  'study.ohlc-plus.input.wVWAPOn': () => i18n._({ id: 'study.ohlc-plus.input.wVWAPOn', message: '本周 VWAP' }),
   'study.pivots-high-low.input.highLabelColor': () =>
     i18n._({ id: 'study.pivots-high-low.input.highLabelColor', message: '高点 标签色' }),
   'study.pivots-high-low.input.highLeft': () =>

@@ -826,6 +826,11 @@ msgstr "Market Profile"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "study.ohlc-plus.title"
+msgstr "OHLC Plus"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.heat-ohlc-plus.title"
 msgstr "OHLC Plus"
 
@@ -1156,6 +1161,96 @@ msgstr "Last week"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwPOCOn"
+msgstr "Previous week POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwPOCColor"
+msgstr "Previous week POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVAHOn"
+msgstr "Previous week VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVAHColor"
+msgstr "Previous week VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVALOn"
+msgstr "Previous week VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVALColor"
+msgstr "Previous week VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVWAPOn"
+msgstr "Previous week VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwVWAPColor"
+msgstr "Previous week VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwEQOn"
+msgstr "Previous week equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwEQColor"
+msgstr "Previous week equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwLowOn"
+msgstr "Previous week low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwLowColor"
+msgstr "Previous week low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwHighOn"
+msgstr "Previous week high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwHighColor"
+msgstr "Previous week high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwOpenOn"
+msgstr "Previous week open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwOpenColor"
+msgstr "Previous week open color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwCloseOn"
+msgstr "Previous week close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pwCloseColor"
+msgstr "Previous week close color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.upper1"
 msgstr "Upper band 1"
 
@@ -1183,6 +1278,96 @@ msgstr "Last month"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.text.lastMonth"
 msgstr "Last month"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmPOCOn"
+msgstr "Previous month POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmPOCColor"
+msgstr "Previous month POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVAHOn"
+msgstr "Previous month VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVAHColor"
+msgstr "Previous month VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVALOn"
+msgstr "Previous month VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVALColor"
+msgstr "Previous month VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVWAPOn"
+msgstr "Previous month VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmVWAPColor"
+msgstr "Previous month VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmEQOn"
+msgstr "Previous month equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmEQColor"
+msgstr "Previous month equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmLowOn"
+msgstr "Previous month low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmLowColor"
+msgstr "Previous month low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmHighOn"
+msgstr "Previous month high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmHighColor"
+msgstr "Previous month high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmOpenOn"
+msgstr "Previous month open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmOpenColor"
+msgstr "Previous month open color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmCloseOn"
+msgstr "Previous month close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pmCloseColor"
+msgstr "Previous month close color"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -1440,6 +1625,11 @@ msgstr "Never reset"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.cvd.input.session.option.none"
 msgstr "Never reset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType.option.none"
+msgstr "None"
 
 #: src/panels/chart/interval-input.ts
 msgid "不认识的单位 {suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月"
@@ -1807,6 +1997,11 @@ msgstr "Price level grouping"
 #: src/panels/chart/spec.tsx
 msgid "价值区"
 msgstr "Value area"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.valueArea"
+msgstr "Value area (%)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2373,9 +2568,99 @@ msgid "study.maximum-levels.text.contract"
 msgstr "All"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cPOCOn"
+msgstr "All bars POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cPOCColor"
+msgstr "All bars POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVAHOn"
+msgstr "All bars VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVAHColor"
+msgstr "All bars VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVALOn"
+msgstr "All bars VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVALColor"
+msgstr "All bars VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVWAPOn"
+msgstr "All bars VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cVWAPColor"
+msgstr "All bars VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cEQOn"
+msgstr "All bars equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cEQColor"
+msgstr "All bars equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cLowOn"
+msgstr "All bars low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cLowColor"
+msgstr "All bars low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cHighOn"
+msgstr "All bars high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cHighColor"
+msgstr "All bars high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cOpenOn"
+msgstr "All bars open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cOpenColor"
+msgstr "All bars open color"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-all-patterns.title"
 msgstr "All Candlestick Patterns"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cCloseOn"
+msgstr "All bars close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.cCloseColor"
+msgstr "All bars close color"
 
 #: src/panels/chart/RangeBar.tsx
 msgid "全部历史"
@@ -3065,6 +3350,96 @@ msgstr "Forward adjusted"
 msgctxt "tooltip"
 msgid "前复权：最新价不变；后复权：最早的价不变"
 msgstr "Forward adjusted keeps the latest price; backward adjusted keeps the earliest price"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pPOCOn"
+msgstr "Previous day POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pPOCColor"
+msgstr "Previous day POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVAHOn"
+msgstr "Previous day VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVAHColor"
+msgstr "Previous day VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVALOn"
+msgstr "Previous day VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVALColor"
+msgstr "Previous day VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVWAPOn"
+msgstr "Previous day VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pVWAPColor"
+msgstr "Previous day VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pEQOn"
+msgstr "Previous day equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pEQColor"
+msgstr "Previous day equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pLowOn"
+msgstr "Previous day low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pLowColor"
+msgstr "Previous day low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pHighOn"
+msgstr "Previous day high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pHighColor"
+msgstr "Previous day high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pOpenOn"
+msgstr "Previous day open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pOpenColor"
+msgstr "Previous day open color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pCloseOn"
+msgstr "Previous day close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.pCloseColor"
+msgstr "Previous day close color"
 
 #: src/panels/chart/ReplayBar.tsx
 msgid "前进一根"
@@ -5690,6 +6065,96 @@ msgid "study.liquidations.title"
 msgstr "Liquidations"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dPOCOn"
+msgstr "Current day POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dPOCColor"
+msgstr "Current day POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVAHOn"
+msgstr "Current day VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVAHColor"
+msgstr "Current day VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVALOn"
+msgstr "Current day VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVALColor"
+msgstr "Current day VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVWAPOn"
+msgstr "Current day VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dVWAPColor"
+msgstr "Current day VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dEQOn"
+msgstr "Current day equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dEQColor"
+msgstr "Current day equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dLowOn"
+msgstr "Current day low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dLowColor"
+msgstr "Current day low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dHighOn"
+msgstr "Current day high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dHighColor"
+msgstr "Current day high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dOpenOn"
+msgstr "Current day open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dOpenColor"
+msgstr "Current day open color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dCloseOn"
+msgstr "Current day close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.dCloseColor"
+msgstr "Current day close color"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "Patterns · Elliott"
@@ -7192,6 +7657,11 @@ msgstr "Show lower band"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.showPrice"
+msgstr "Show price"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.input.showPrices"
 msgstr "Show prices"
 
@@ -7359,6 +7829,96 @@ msgstr "This week"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wPOCOn"
+msgstr "Current week POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wPOCColor"
+msgstr "Current week POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVAHOn"
+msgstr "Current week VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVAHColor"
+msgstr "Current week VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVALOn"
+msgstr "Current week VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVALColor"
+msgstr "Current week VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVWAPOn"
+msgstr "Current week VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wVWAPColor"
+msgstr "Current week VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wEQOn"
+msgstr "Current week equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wEQColor"
+msgstr "Current week equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wLowOn"
+msgstr "Current week low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wLowColor"
+msgstr "Current week low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wHighOn"
+msgstr "Current week high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wHighColor"
+msgstr "Current week high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wOpenOn"
+msgstr "Current week open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wOpenColor"
+msgstr "Current week open color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wCloseOn"
+msgstr "Current week close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.wCloseColor"
+msgstr "Current week close color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.currentMonth"
 msgstr "This month"
 
@@ -7366,6 +7926,96 @@ msgstr "This month"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "This month"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mPOCOn"
+msgstr "Current month POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mPOCColor"
+msgstr "Current month POC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVAHOn"
+msgstr "Current month VAH"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVAHColor"
+msgstr "Current month VAH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVALOn"
+msgstr "Current month VAL"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVALColor"
+msgstr "Current month VAL color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVWAPOn"
+msgstr "Current month VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mVWAPColor"
+msgstr "Current month VWAP color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mEQOn"
+msgstr "Current month equilibrium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mEQColor"
+msgstr "Current month equilibrium color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mLowOn"
+msgstr "Current month low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mLowColor"
+msgstr "Current month low color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mHighOn"
+msgstr "Current month high"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mHighColor"
+msgstr "Current month high color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mOpenOn"
+msgstr "Current month open"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mOpenColor"
+msgstr "Current month open color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mCloseOn"
+msgstr "Current month close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.mCloseColor"
+msgstr "Current month close color"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"
@@ -8416,6 +9066,11 @@ msgstr "The top color when the background is a gradient"
 msgid "study.ulcer-index.title"
 msgstr "Ulcer Index (UI)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType.option.full"
+msgstr "Full width"
+
 #: src/panels/chart/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
 msgstr "Click a candle on the chart as the start"
@@ -8646,6 +9301,11 @@ msgstr "Show value area lines"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.spread-volumes.input.count"
 msgstr "Segments shown"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType.option.bar"
+msgstr "Till bar"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9487,6 +10147,11 @@ msgstr "Lines · Channels"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "线条颜色"
 msgstr "Line color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ohlc-plus.input.lineType"
+msgstr "Line"
 
 #: src/panels/chart/style-appearance.ts
 msgid "线类图线宽"
