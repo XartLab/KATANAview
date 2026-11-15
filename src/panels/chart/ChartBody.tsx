@@ -923,7 +923,8 @@ function Legend({
       {!folded &&
         settings.hideIndicators !== true &&
         instance.config.layers
-          .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer)))
+          // 不叠加的指标这一次没给副图输出时（#1123，引擎收起了它的窗格，paneIds 里没有它）：图例也回到主图。
+          .filter((layer) => !isCompare(layer) && (!live || !ownPane(layer) || !paneIds.has(layer.id)))
           .map((layer) => (
             <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />
           ))}

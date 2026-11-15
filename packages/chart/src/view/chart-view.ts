@@ -344,14 +344,18 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       format: model.paneFormat(pane),
       main: pane === model.mainPane,
       collapsed: pane.collapsed,
-      studies: (pane.study ? [pane.study] : pane.series ? [] : model.studies.filter((state) => state.def.overlay)).map(
-        (state) => ({
-          id: state.spec.id,
-          name: state.def.short,
-          output: localizeOutput(model.options.localization.labels, state.output ?? emptyOutput()),
-          visible: state.spec.visible !== false,
-        }),
-      ),
+      // 主图这一格：叠加的指标，加上不占副图的（#1123，只在主图打标记的），它们的标记与图例都在主图。
+      studies: (pane.study
+        ? [pane.study]
+        : pane.series
+          ? []
+          : model.studies.filter((state) => !model.studyOwnsPane(state))
+      ).map((state) => ({
+        id: state.spec.id,
+        name: state.def.short,
+        output: localizeOutput(model.options.localization.labels, state.output ?? emptyOutput()),
+        visible: state.spec.visible !== false,
+      })),
     }))
   }
 
