@@ -52,6 +52,8 @@ export type ServiceHistoryCacheOptions = {
   now?: () => number
   /** 回补有结果时（补了、没数据、跳过）：收件箱靠它收到「回补完成 / 失败」（#1915 第四刀）。 */
   onBackfill?: (report: BackfillReport) => void
+  /** 清空本地历史时一并清的别处存档（衍生品存档，#1995）：跟仓库一起清，失败就让这次清空失败。 */
+  onClear?: () => Promise<void>
 }
 
 export function createServiceHistoryCache(
@@ -144,6 +146,7 @@ export function createServiceHistoryCache(
       async clear() {
         cache.clearMemory()
         await (await ready)?.clear()
+        await options.onClear?.()
         return status()
       },
     },

@@ -59,6 +59,9 @@ import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
 import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
 import { startFakeQmtBridge, type FakeQmtBridge } from './fake-qmt-bridge.ts'
+import { accountsOf } from '../monitor/accounts.ts'
+import { mainOnly } from '../monitor/route.ts'
+import { createMonitorService } from '../monitor/service.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
@@ -347,11 +350,33 @@ async function main() {
         tasks: tasksService,
       })
     : null
+  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine)
+  // 监控与告警（#1991 M1）：只有主范围有（测试车道各有手动时钟，用不着）；渠道地址存开发入口的内存保险箱。
+  const mainScope = hub.scope(MAIN_PRINCIPAL)
+  const monitorService = mainScope
+    ? createMonitorService({
+        scope: mainScope,
+        inbox: inbox.of(MAIN_PRINCIPAL),
+        vault: createMemoryVault(),
+        ...(dataDir ? { dataDir } : {}),
+        accounts: accountsOf(okxAccount, qmt),
+        // 同上：合并窗口也可缩短（正式默认 GROUP_WAIT_MS 10 秒）。
+        ...(Number(process.env.KATANA_GROUP_WAIT_MS) > 0
+          ? { groupWaitMs: Number(process.env.KATANA_GROUP_WAIT_MS) }
+          : {}),
+        // 浏览器测试等不起 15 分钟：开发 / 测试入口可以缩短升级等待（正式默认 ESCALATE_AFTER_MS 不变）。
+        ...(Number(process.env.KATANA_ESCALATE_AFTER_MS) > 0
+          ? { escalateAfterMs: Number(process.env.KATANA_ESCALATE_AFTER_MS) }
+          : {}),
+        log: (message, error) => console.error(`[monitor] ${message}`, error ?? ''),
+      })
+    : null
   const service = createService({
     token,
     allowedOrigins,
     version: await packageVersion(),
-    hub: lanes ?? createMainHub(mainAdapters, mainTrading, engine),
+    hub,
+    ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),
     connectionList: createConnectionList({
@@ -388,6 +413,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    monitorService?.close()
     tasksService.close()
     await fakeOkx?.close()
     qmt?.close()

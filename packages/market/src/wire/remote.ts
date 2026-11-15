@@ -365,6 +365,15 @@ export async function historyCacheStatus(link: Link): Promise<HistoryCacheStatus
   return body
 }
 
+/** 强平常驻订阅的结果：实际订上几个、列表里有几个永续（差额是超出上限或暂时订不上的）。 */
+export type DerivativesWatchResult = { watching: number; requested: number }
+
+/** 把要常驻订阅强平的永续品种全量交给本机服务（#1995）。 */
+export async function watchDerivatives(link: Link, symbols: readonly string[]): Promise<DerivativesWatchResult> {
+  const [body] = (await request(link, 'derivatives.watch', { symbols: [...symbols] })) as [DerivativesWatchResult]
+  return body
+}
+
 /** 清空本机服务存的历史（本地数据仓库里的全部数据，不可恢复）。 */
 export async function clearHistoryCache(link: Link): Promise<HistoryCacheStatus> {
   const [body] = (await request(link, 'historyCache.clear', {})) as [HistoryCacheStatus]

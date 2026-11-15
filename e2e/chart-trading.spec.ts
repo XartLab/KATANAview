@@ -188,6 +188,46 @@ test.describe('图上的回放交易', () => {
     await expect(sell).toBeEnabled()
   })
 
+  test('chart-fill-marker-click: 成交箭头点得中：点一下打开这笔单的追踪；箭头外的空处点不中', async ({ page }) => {
+    const account = await openTradingChart(page)
+    await page.getByRole('button', { name: /^买 / }).click()
+    await setTime(page, FIXED_TIME + 130_000)
+    await expect.poll(() => position(page, account), { timeout: 30_000 }).toMatchObject({ qty: '1' })
+    await frames(page)
+    // 买入箭头在成交那根最低价的下方：箭头尖在柱低点下几像素，身子往下
+    const buyAt = await page.evaluate(async (id) => {
+      const chart = window.panelHarness.chart()!
+      const fills = (await window.panelHarness.ledgerQuery({ kind: 'trades', account: id })) as {
+        time: number
+        side: string
+      }[]
+      const trade = fills.find((item) => item.side === 'buy')
+      const bar = trade ? [...chart.mainSeries().bars()].reverse().find((item) => item.time <= trade.time) : undefined
+      return trade && bar ? { x: chart.timeToCoordinate(bar.time)!, y: chart.priceToCoordinate(bar.low)! } : null
+    }, account)
+    expect(buyAt).not.toBeNull()
+    const box = await chartBox(page)
+    const on = { x: buyAt!.x, y: buyAt!.y + 12 }
+    // 先用像素证明那里真画着买蓝的箭头，再证明命中测试跟画出来的位置对得上
+    const fillBlue = near('#3c86d8', true)
+    const arrowBox = { x0: on.x - 6, x1: on.x + 6, y0: on.y - 4, y1: on.y + 4 }
+    await expect
+      .poll(async () => (await scan(page, 0, arrowBox, fillBlue)).hits + (await scan(page, 1, arrowBox, fillBlue)).hits)
+      .toBeGreaterThan(5)
+    await expect.poll(async () => await hitAt(page, on.x, on.y)).toMatch(/^fill:/)
+    expect(await hitAt(page, on.x + 80, on.y)).toBeNull()
+    expect(await hitAt(page, on.x, on.y + 45)).toBeNull()
+    // 点空处不开追踪
+    await page.mouse.click(box.x + on.x + 80, box.y + on.y)
+    await expect(page.getByRole('dialog', { name: '订单追踪' })).toBeHidden()
+    // 点箭头：打开追踪，时间线里有意图与网关
+    await page.mouse.click(box.x + on.x, box.y + on.y)
+    const trace = page.getByRole('dialog', { name: '订单追踪' })
+    await expect(trace).toBeVisible()
+    await expect(trace.getByTestId('order-trace-head')).toContainText('SIM1')
+    await expect(trace.getByRole('list', { name: '追踪时间线' }).locator('li[data-stage="gate"]')).toContainText('放行')
+  })
+
   test('chart-trade-position: 左上角买入 → 仓位线 → 往外拖出止盈 → 右键平仓；成交箭头画在图上', async ({ page }) => {
     const account = await openTradingChart(page)
     await page.getByRole('button', { name: /^买 / }).click()

@@ -1240,6 +1240,11 @@ msgstr "{where}: note must be a string"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentId"
+msgstr "{where}: parentId must be a string of at most {MAX_ID} characters"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}: parentId must be a string or null"
 
@@ -1818,6 +1823,10 @@ msgstr "The Agent cannot confirm or undo batches"
 msgid "Agent 动作"
 msgstr "Agent actions"
 
+#: src/workspace/store.ts
+msgid "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+msgstr "Agents can only propose; accepting, rejecting and editing the canvas are for people"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
@@ -2022,6 +2031,11 @@ msgstr "arrival prices must be greater than 0"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalNotObject"
 msgstr "arrival must be an object or null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadDataTime"
+msgstr "arrival.dataTime must be UTC milliseconds, not later than arrival.time"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2248,6 +2262,11 @@ msgstr "KATANA Research"
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
 msgstr "KATANA Research · A2UI (decision record 0011)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.reference"
+msgstr "KATANA research · Excalidraw infinite canvas; AI output is a suggestion first (#319)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2525,6 +2544,11 @@ msgstr "params keys are at most {MAX_NAME} characters and values are strings of 
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params must be a key-value object"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentPatch"
+msgstr "parentId is invalid, or this order already has a different parent"
 
 #: src/connections/exchange-errors.ts
 msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
@@ -3391,6 +3415,10 @@ msgstr "The trade lock storage cannot be read"
 msgid "产品类型"
 msgstr "Product type"
 
+#: src/workspace/store.ts
+msgid "人"
+msgstr "Person"
+
 #: src/workspace/proposals.ts
 msgid "人拒绝了"
 msgstr "Rejected by the user"
@@ -3958,7 +3986,7 @@ msgstr "Public market data, no account"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
-msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate is not connected in this version"
+msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate and open interest have history (open interest only the latest 1440 rows, older rows come from this machine's own archive); liquidations are live only (recorded from connection, no backfill)"
 
 #: src/shell/SymbolSearch.tsx
 msgid "公式"
@@ -4831,6 +4859,10 @@ msgstr "entries stopped"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "Only my edits"
+
+#: src/workspace/store.ts
+msgid "只有研究白板能收白板动作"
+msgstr "Only a research whiteboard accepts whiteboard actions"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -6108,6 +6140,10 @@ msgstr "Imported: {0, plural, one {# entry} other {# entries}} added, {1, plural
 msgid "已导出 {0}"
 msgstr "Exported {0}"
 
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+msgstr "Recording liquidations for {watching} of {total} perpetuals; the rest are not recorded while their chart is closed"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closed"
@@ -6661,6 +6697,14 @@ msgstr "Strong, low volatility"
 #: src/analysis/tools.ts
 msgid "强势高波动"
 msgstr "Strong, high volatility"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录"
+msgstr "Liquidation record"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录不全"
+msgstr "Liquidation record incomplete"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -9514,6 +9558,14 @@ msgstr "Leave empty to keep the saved one"
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "Log in to OKX, switch to Demo Trading and create an API key under API management (menu names follow the OKX page; to be verified)."
 
+#: src/agent/ops.ts
+msgid "白板：提建议"
+msgstr "Whiteboard: propose"
+
+#: src/workspace/store.ts
+msgid "白板动作走 panelAction 的入口"
+msgstr "Whiteboard actions go through the panelAction entry"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -9561,6 +9613,11 @@ msgstr "Rectangle"
 #: src/panels/catalog.ts
 msgid "panel.group.research.title"
 msgstr "Research"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.title"
+msgstr "Research whiteboard"
 
 #: src/workspace/PaneFrame.tsx
 msgid "确定 ⏎"

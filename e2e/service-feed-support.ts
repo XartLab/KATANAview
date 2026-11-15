@@ -84,6 +84,8 @@ export type PanelRequest = {
   kind: string
   symbol?: string
   settings?: Record<string, unknown>
+  /** 图层（指标）：JSON，不给就没有。 */
+  layers?: readonly Record<string, unknown>[]
   /** 画图 Worker 里的画家（成交带这类）：画家跑在真的 Worker 里，自己连服务。 */
   paintWorker?: boolean
   /** 已连接的数据源（默认 service:sim）。 */
@@ -112,6 +114,7 @@ export async function openViaService(page: Page, endpoint: () => Endpoint | null
     height: String(request.height ?? 320),
   })
   params.set('symbol', request.symbol ?? 'SIM1USDT-PERP.SIM')
+  if (request.layers) params.set('layers', JSON.stringify(request.layers))
   if (request.connections) params.set('connections', JSON.stringify(request.connections))
   if (request.paintWorker) params.set('paint', 'worker')
   if (request.peer) params.set('peer', JSON.stringify(request.peer))

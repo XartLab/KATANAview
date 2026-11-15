@@ -1240,6 +1240,11 @@ msgstr "{where}：note 要是字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentId"
+msgstr "{where}：parentId 要是不超过 {MAX_ID} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}：parentId 要是字符串或 null"
 
@@ -1818,6 +1823,10 @@ msgstr "Agent 不能确认、撤销批次"
 msgid "Agent 动作"
 msgstr "Agent 动作"
 
+#: src/workspace/store.ts
+msgid "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+msgstr "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
@@ -2022,6 +2031,11 @@ msgstr "arrival 的价格要大于 0"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalNotObject"
 msgstr "arrival 要是对象或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadDataTime"
+msgstr "arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2248,6 +2262,11 @@ msgstr "KATANA 研究"
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
 msgstr "KATANA 研究 · A2UI（决策记录 0011）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.reference"
+msgstr "KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2525,6 +2544,11 @@ msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字�
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params 要是键值对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentPatch"
+msgstr "parentId 不合法，或这张订单已经有别的父单"
 
 #: src/connections/exchange-errors.ts
 msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
@@ -3391,6 +3415,10 @@ msgstr "交易锁的存储读不出来"
 msgid "产品类型"
 msgstr "产品类型"
 
+#: src/workspace/store.ts
+msgid "人"
+msgstr "人"
+
 #: src/workspace/proposals.ts
 msgid "人拒绝了"
 msgstr "人拒绝了"
@@ -3958,7 +3986,7 @@ msgstr "公开行情，没有账户"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
-msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接"
+msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计；资金费率与持仓量有历史（持仓量只有最近 1440 条，更早的靠本机存档），强平只有实时的（从连上起记，不回补）"
 
 #: src/shell/SymbolSearch.tsx
 msgid "公式"
@@ -4831,6 +4859,10 @@ msgstr "只停开仓"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "只导我改过的"
+
+#: src/workspace/store.ts
+msgid "只有研究白板能收白板动作"
+msgstr "只有研究白板能收白板动作"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -6108,6 +6140,10 @@ msgstr "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other
 msgid "已导出 {0}"
 msgstr "已导出 {0}"
 
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+msgstr "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closed"
@@ -6661,6 +6697,14 @@ msgstr "强势低波动"
 #: src/analysis/tools.ts
 msgid "强势高波动"
 msgstr "强势高波动"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录"
+msgstr "强平记录"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录不全"
+msgstr "强平记录不全"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -9514,6 +9558,14 @@ msgstr "留空沿用已存的"
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 
+#: src/agent/ops.ts
+msgid "白板：提建议"
+msgstr "白板：提建议"
+
+#: src/workspace/store.ts
+msgid "白板动作走 panelAction 的入口"
+msgstr "白板动作走 panelAction 的入口"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
@@ -9561,6 +9613,11 @@ msgstr "矩形"
 #: src/panels/catalog.ts
 msgid "panel.group.research.title"
 msgstr "研究"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.title"
+msgstr "研究白板"
 
 #: src/workspace/PaneFrame.tsx
 msgid "确定 ⏎"

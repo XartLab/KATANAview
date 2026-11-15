@@ -107,7 +107,7 @@ test.describe('拖出止盈止损的草稿', () => {
     const before = await upOnRow(page, y - 50)
     await dragUp(page, box, y)
     await expect(draftItem(page)).toHaveCount(1)
-    expect(await working(page, account)).toEqual([])
+    await expect.poll(() => working(page, account)).toEqual([])
     // 草稿线：拖到的那一行多出一段涨色的虚线
     await expect.poll(() => upOnRow(page, y - 50)).toBeGreaterThan(before + 20)
 
@@ -115,7 +115,7 @@ test.describe('拖出止盈止损的草稿', () => {
     await clickChip(page, box, y, 'discard')
     await expect(draftItem(page)).toHaveCount(0)
     await expect.poll(() => upOnRow(page, y - 50)).toBeLessThanOrEqual(before + 5)
-    expect(await working(page, account)).toEqual([])
+    await expect.poll(() => working(page, account)).toEqual([])
 
     // 别处的 Esc（焦点不在这张图上）不碰草稿
     await dragUp(page, box, y)
@@ -127,7 +127,7 @@ test.describe('拖出止盈止损的草稿', () => {
     await page.locator('.kc-chart-plot').focus()
     await page.keyboard.press('Escape')
     await expect(draftItem(page)).toHaveCount(0)
-    expect(await working(page, account)).toEqual([])
+    await expect.poll(() => working(page, account)).toEqual([])
 
     // 确认：台账里多一张保护单止盈，草稿没了
     await dragUp(page, box, y)

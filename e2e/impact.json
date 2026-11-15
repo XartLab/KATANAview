@@ -6,9 +6,11 @@
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",
     "e2e/okx-trading-ui.spec.ts",
+    "e2e/order-trace.spec.ts",
     "e2e/dom-trading.spec.ts",
     "e2e/qmt-trading-ui.spec.ts",
     "e2e/paper-trading.spec.ts",
+    "e2e/monitor.spec.ts",
     "e2e/alpaca.spec.ts"
   ],
   "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],

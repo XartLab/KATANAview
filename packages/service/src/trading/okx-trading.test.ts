@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
-import type { Account, Order, Trade } from '@katanaview/ledger'
+import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
@@ -47,6 +47,7 @@ async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
     accounts: new Map<string, Account>(),
     trades: new Map<string, Trade>(),
     orders: new Map<string, Order>(),
+    intents: new Map<string, Intent>(),
   }
   let state: TradingState | null = null
   abort = new AbortController()
@@ -621,5 +622,68 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
       await fake?.close()
       fake = live = abort = null
     }
+  })
+})
+
+describe('订单追踪要的记录（#1992）：假 OKX 下', () => {
+  it('限价单：意图（人、最新价到达价）挂在单上，过程是发出、确认、改单、撤销；被锁拦下的单记一条被拒的意图', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    await t.send('order.amend', { order: placed.id, patch: { price: '49000' } })
+    await until(() => t.orders()[0].price === '49000', '改单推送写进台账')
+    await t.send('order.cancel', { order: placed.id })
+    await until(() => t.orders()[0].state === 'canceled', '撤销推送写进台账')
+    const order = t.orders()[0]
+    expect(order.events?.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'canceled'])
+    const intent = t.records.intents.get(order.intentId!)!
+    expect(intent).toMatchObject({ by: 'human', verdict: 'allowed' })
+    // 到达价取场所的行情快照；这条测试里还没推过 tickers，也没有新的标记价，所以没记（滑点不可计算）
+    expect(intent.arrival).toBeNull()
+
+    await t.send('lock.set', { locked: true })
+    const blocked = await t.place({ price: '50000' })
+    expect(blocked).toMatchObject({ ok: false, code: 'locked' })
+    await until(() => [...t.records.intents.values()].some((item) => item.verdict === 'rejected'), '被拒的意图推送')
+    expect([...t.records.intents.values()].find((item) => item.verdict === 'rejected')).toMatchObject({
+      rulesHit: ['locked'],
+      reason: { id: 'execution.lock.reduceOnlyIncreases' },
+    })
+    expect(t.orders()).toHaveLength(1)
+    // 带止损的市价开仓（下单面板的写法）被锁拦下也记
+    const withStop = await t.place({ type: 'market', qty: '0.02', stopLoss: '58000' })
+    expect(withStop).toMatchObject({ ok: false, code: 'locked' })
+    await until(
+      () => [...t.records.intents.values()].filter((item) => item.verdict === 'rejected').length === 2,
+      '第二条被拒的意图',
+    )
+  })
+
+  it('到达价照实记来源：tickers 有买一卖一取中间价，只有最新成交取最新成交价；断线后作废（不拿标记价冒充）', async () => {
+    const t = await start()
+    await t.placeReady({ price: '50000' }) // 第一张单触发订 tickers 与标记价
+    await until(
+      () => t.okx.subscriptions.some((item) => item.channel === 'tickers' && item.op === 'subscribe'),
+      '订了 tickers',
+    )
+    /** 下一张限价单的到达价；推送是异步进场所缓存的，所以下单重试到来源变成想要的（最多几十次）。 */
+    const arrivalUntil = async (source: string, price: number) => {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const placed = await t.place({ price: String(price + attempt) })
+        expect(placed.ok).toBe(true)
+        await until(() => t.orders().some((order) => order.id === placed.id && order.intentId), '委托带意图')
+        const arrival = t.records.intents.get(t.orders().find((order) => order.id === placed.id)!.intentId!)!.arrival
+        if (arrival?.source === source) return arrival
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+      throw new Error(`到达价来源一直不是 ${source}`)
+    }
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50010', bidPx: '50000', askPx: '50020' }] })
+    const mid = await arrivalUntil('mid', 40000)
+    expect(mid).toMatchObject({ source: 'mid', bid: '50000', ask: '50020', last: null, mark: null })
+    expect(mid.dataTime).toBeGreaterThan(0)
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50011', bidPx: '', askPx: '' }] })
+    expect(await arrivalUntil('last', 41000)).toMatchObject({ source: 'last', last: '50011', bid: null, mark: null })
   })
 })
