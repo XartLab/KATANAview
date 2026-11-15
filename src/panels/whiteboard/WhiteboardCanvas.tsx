@@ -4,8 +4,9 @@
 import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { BoardElement } from '../kit/whiteboard-model'
+import { createDebouncedWriter } from './debounced-writer'
 import { isSuggestionId, sceneKey } from './whiteboard-scene'
 
 // 字体随应用带（public/excalidraw/fonts），不从网上取；相对页面地址，网页版与桌面壳都能用。
@@ -16,7 +17,6 @@ if (typeof window !== 'undefined')
   ).href
 
 const live = (elements: readonly BoardElement[]) => elements.filter((element) => element.isDeleted !== true)
-const PERSIST_DELAY_MS = 250
 
 /**
  * scene：人看到的全部元素（正式 + 建议态）。画布改了，只把正式元素交给 onElements（建议元素靠 id 前缀分出去，不进存档）；
@@ -27,22 +27,34 @@ export default function WhiteboardCanvas({
   accepted,
   onElements,
   langCode,
+  controlRef,
 }: {
   scene: readonly BoardElement[]
   accepted: readonly BoardElement[]
   onElements: (elements: BoardElement[]) => void
   langCode: string
+  /** 父级用：接受建议前 flush（把还没写的画布改动先写进存档）；撤销到上次已保存前 cancel（丢掉写不进去的待写内容）。 */
+  controlRef: RefObject<{ flush: () => void; cancel: () => void }>
 }) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null)
   const [initial] = useState(scene)
   const canvasSig = useRef(sceneKey(live(scene)))
   const storedSig = useRef(sceneKey(live(accepted)))
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pending = useRef<BoardElement[] | null>(null)
-  const emit = useRef(onElements)
+  // 写档函数每次渲染都可能是新的；防抖器只建一次（挂载时），经 latest 调到最新的那个。
+  const latest = useRef(onElements)
   useEffect(() => {
-    emit.current = onElements
+    latest.current = onElements
   })
+  const writer = useRef<ReturnType<typeof createDebouncedWriter<BoardElement[]>> | null>(null)
+  useEffect(() => {
+    const created = createDebouncedWriter<BoardElement[]>((elements) => latest.current(elements))
+    writer.current = created
+    controlRef.current = { flush: created.flush, cancel: created.cancel }
+    return () => {
+      created.flush()
+      writer.current = null
+    }
+  }, [controlRef])
 
   useEffect(() => {
     const sig = sceneKey(live(scene))
@@ -51,14 +63,6 @@ export default function WhiteboardCanvas({
     storedSig.current = sceneKey(live(accepted))
     api.updateScene({ elements: scene as never, captureUpdate: CaptureUpdateAction.NEVER })
   }, [api, scene, accepted])
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-      if (pending.current) emit.current(pending.current)
-    },
-    [],
-  )
 
   return (
     <Excalidraw
@@ -71,7 +75,11 @@ export default function WhiteboardCanvas({
       }}
       theme="dark"
       langCode={langCode}
-      UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false } }}
+      // 图片要文件表（存档不带），所以关掉图片工具；内嵌网页不在工具栏里，存档校验也不收（whiteboard-model 的 BOARD_TYPES）。
+      UIOptions={{
+        canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false },
+        tools: { image: false },
+      }}
       onChange={(elements) => {
         const all = live(elements as unknown as BoardElement[])
         const sig = sceneKey(all)
@@ -81,13 +89,7 @@ export default function WhiteboardCanvas({
         const mineSig = sceneKey(mine)
         if (mineSig === storedSig.current) return
         storedSig.current = mineSig
-        pending.current = mine
-        if (timer.current) clearTimeout(timer.current)
-        timer.current = setTimeout(() => {
-          const next = pending.current
-          pending.current = null
-          if (next) emit.current(next)
-        }, PERSIST_DELAY_MS)
+        writer.current?.schedule(mine)
       }}
     />
   )

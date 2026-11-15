@@ -42,8 +42,16 @@ msgid "接受"
 msgstr "接受"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
+msgid "撤销到上次已保存"
+msgstr "撤销到上次已保存"
+
+#: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "正在加载画布"
 msgstr "正在加载画布"
+
+#: src/panels/whiteboard/WhiteboardBody.tsx
+msgid "白板太大或有不支持的元素，最近的修改没有保存"
+msgstr "白板太大或有不支持的元素，最近的修改没有保存"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。"

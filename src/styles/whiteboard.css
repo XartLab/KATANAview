@@ -23,6 +23,22 @@
 .kc-whiteboard-bar > * {
   pointer-events: auto;
 }
+.kc-whiteboard-error {
+  position: absolute;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--pnl-down);
+  border-radius: 6px;
+  background: var(--bg-300);
+  font-size: var(--text-micro-size);
+  color: var(--ink-100);
+}
 .kc-whiteboard-proposals {
   display: flex;
   flex-direction: column;

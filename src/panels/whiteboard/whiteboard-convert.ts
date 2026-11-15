@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Board, BoardElement, Proposal } from '../kit/whiteboard-model'
-import { asSuggestion, bounds, remapIds, translate } from './whiteboard-scene'
+import { asSuggestion, bounds, remapIds, removalMarks, translate } from './whiteboard-scene'
 
 // 建议 → 完整元素。mermaid 与元素骨架要在浏览器里转（库要测文字、画布），所以 Excalidraw 与 mermaid 转换器都按需加载。
 // 做法照 Excalidraw 官方：convertToExcalidrawElements（骨架 → 元素，https://docs.excalidraw.com/docs/@excalidraw/excalidraw/api/utils，
@@ -24,7 +24,27 @@ export function plain(skeleton: readonly unknown[]): unknown[] {
 /** 摆在已有内容右边留的空隙（场景单位，约一个小形状宽）。 */
 const GAP = 120
 
-export async function resolveProposal(proposal: Proposal, board: Board, taken: number): Promise<BoardElement[]> {
+// 一条建议转不出来（mermaid 解析卡住、库加载不下来）时不能一直占着：到点按失败处理，人可以拒绝它。
+// 15 秒没有实测依据（审查里 1447 个元素的重 mermaid 转换在几毫秒到几百毫秒量级，没量过慢机器与冷加载），待定：测量票 #2002。
+export const RESOLVE_TIMEOUT_MS = 15_000
+
+export function resolveProposal(proposal: Proposal, board: Board, taken: number): Promise<BoardElement[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('转换超时')), RESOLVE_TIMEOUT_MS)
+    resolveNow(proposal, board, taken).then(
+      (elements) => {
+        clearTimeout(timer)
+        resolve(elements)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error instanceof Error ? error : new Error(String(error)))
+      },
+    )
+  })
+}
+
+async function resolveNow(proposal: Proposal, board: Board, taken: number): Promise<BoardElement[]> {
   if (proposal.mermaid === undefined && proposal.elements === undefined) return []
   const { convertToExcalidrawElements } = await import('@excalidraw/excalidraw')
   let skeleton: unknown[] = proposal.elements ?? []
@@ -51,7 +71,10 @@ export async function resolveProposal(proposal: Proposal, board: Board, taken: n
 export function sceneWith(board: Board, resolved: ReadonlyMap<string, BoardElement[]>): BoardElement[] {
   return [
     ...board.elements,
-    ...board.proposals.flatMap((proposal) => asSuggestion(proposal, resolved.get(proposal.id) ?? [])),
+    ...board.proposals.flatMap((proposal) => {
+      const marks = removalMarks(proposal, board.elements)
+      return [...asSuggestion(proposal, resolved.get(proposal.id) ?? [], marks), ...marks]
+    }),
   ]
 }
 
@@ -73,7 +96,8 @@ export async function exportBoardImage(board: Board): Promise<string> {
   const resolved = new Map<string, BoardElement[]>()
   let taken = bounds(board.elements)?.maxX ?? 0
   for (const proposal of board.proposals) {
-    const elements = await resolveProposal(proposal, board, taken)
+    // 转不出来的建议不画（给模型的截图尽力而为）。
+    const elements = await resolveProposal(proposal, board, taken).catch(() => [])
     resolved.set(proposal.id, elements)
     taken = bounds(elements)?.maxX ?? taken
   }

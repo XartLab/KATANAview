@@ -64,7 +64,12 @@ export function translate(elements: readonly BoardElement[], dx: number, dy: num
 }
 
 /** 把一条建议已转好的元素画成建议态，外加来源标签。 */
-export function asSuggestion(proposal: Proposal, elements: readonly BoardElement[]): BoardElement[] {
+export function asSuggestion(
+  proposal: Proposal,
+  elements: readonly BoardElement[],
+  /** 同一条建议的「建议删掉」标记：算标签位置时一起算（只有删除的建议没有别的元素）。 */
+  marks: readonly BoardElement[] = [],
+): BoardElement[] {
   const mapped = remapIds(elements, (id) => `${SUGGESTION_PREFIX}${proposal.id}:${id}`).map((element) => ({
     ...element,
     strokeStyle: 'dashed',
@@ -74,7 +79,7 @@ export function asSuggestion(proposal: Proposal, elements: readonly BoardElement
     roughness: 0,
     ...(element.type === 'text' ? { fontFamily: 2 } : { backgroundColor: 'transparent' }),
   }))
-  const box = bounds(mapped)
+  const box = bounds([...mapped, ...marks])
   const label: BoardElement = {
     id: `${SUGGESTION_PREFIX}${proposal.id}:label`,
     type: 'text',
@@ -120,3 +125,45 @@ export const sceneKey = (elements: readonly BoardElement[]) =>
   elements
     .map((element) => `${element.id}:${JSON.stringify(element.version ?? null)}:${element.isDeleted === true}`)
     .join('|')
+
+// 「建议删掉」的标记：在要删的正式元素外面框一圈红色虚线（锁定，不能选中）。线色取 token --signal-red（#ff5a5a，@katana-ui/tokens 的 tokens.css，2026-11-15 读）；
+// 画布颜色在暗色下被库反相再转色相，红色仍是红色系。
+const REMOVAL_STROKE = '#ff5a5a'
+const REMOVAL_PAD = 8
+
+export function removalMarks(proposal: Proposal, elements: readonly BoardElement[]): BoardElement[] {
+  const targets = new Set(proposal.remove ?? [])
+  return elements
+    .filter((element) => targets.has(element.id) && typeof element.x === 'number' && typeof element.y === 'number')
+    .map((element) => {
+      const width = typeof element.width === 'number' ? element.width : 0
+      const height = typeof element.height === 'number' ? element.height : 0
+      return {
+        id: `${SUGGESTION_PREFIX}${proposal.id}:remove:${element.id}`,
+        type: 'rectangle',
+        x: (element.x as number) - REMOVAL_PAD,
+        y: (element.y as number) - REMOVAL_PAD,
+        width: width + REMOVAL_PAD * 2,
+        height: height + REMOVAL_PAD * 2,
+        angle: 0,
+        strokeColor: REMOVAL_STROKE,
+        backgroundColor: 'transparent',
+        fillStyle: 'solid',
+        strokeWidth: 2,
+        strokeStyle: 'dashed',
+        roughness: 0,
+        opacity: 70,
+        groupIds: [],
+        frameId: null,
+        roundness: null,
+        seed: 1,
+        version: 1,
+        versionNonce: 1,
+        isDeleted: false,
+        boundElements: null,
+        updated: 1,
+        link: null,
+        locked: true,
+      }
+    })
+}

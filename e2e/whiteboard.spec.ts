@@ -60,6 +60,9 @@ test('whiteboard-human-and-ai-suggestion', async ({ page }) => {
   // 画布库按需加载，第一次开要等它下载
   await expect(canvas).toBeVisible({ timeout: 45_000 })
 
+  // 图片工具关掉了（存档不带图片文件）。
+  await expect(page.getByTestId('toolbar-image')).toHaveCount(0)
+
   // 暗色皮：选中工具的底色和选择框颜色不是库默认的紫。
   const selectedTool = page.locator('.excalidraw .ToolIcon_type_radio:checked + .ToolIcon__icon').first()
   await expect(selectedTool).toBeVisible()
@@ -119,10 +122,8 @@ test('whiteboard-human-and-ai-suggestion', async ({ page }) => {
   )
   expect(read).toMatchObject({ elements: [{ type: 'rectangle' }], proposals: [{ accepted: false }] })
 
-  // 转好以后接受钮才可点；这时画布上的建议元素也画出来了，截图留证。
+  // 转好以后接受钮才可点。
   await expect(bar.getByRole('button', { name: '接受' })).toBeEnabled({ timeout: 30_000 })
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  await page.screenshot({ path: '/home/claude/out/whiteboard.png' })
 
   // Agent 自己接受不了。
   const sneaky = await page.evaluate(
@@ -167,4 +168,37 @@ test('whiteboard-human-and-ai-suggestion', async ({ page }) => {
     widgetId,
   )
   expect(image).toMatch(/^data:image\/png;base64,/)
+})
+
+test('whiteboard-save-failure-is-visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openApp(page)
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
+  await page.evaluate(() => window.katana!.connect({ kind: 'script', name: 'e2e' }).addPanel('whiteboard'))
+  const canvas = page.locator('canvas.interactive')
+  await expect(canvas).toBeVisible({ timeout: 45_000 })
+  const box = (await canvas.boundingBox())!
+
+  // 先有一份存好的内容：一个矩形。
+  await page.mouse.click(box.x + 60, box.y + 60)
+  await page.keyboard.press('r')
+  await page.mouse.move(box.x + 120, box.y + 160)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 260, box.y + 240, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(async () => (await savedBoard(page))?.elements.map((e) => e.type)).toEqual(['rectangle'])
+
+  // 再写一段超过单个文字上限（4000 字）的文本：存不进去，面板要说出来，存档停在上次存好的样子，没被破坏。
+  await page.keyboard.press('t')
+  await page.mouse.click(box.x + 300, box.y + 300)
+  await page.keyboard.insertText('字'.repeat(4100))
+  await page.keyboard.press('Escape')
+  const alert = page.getByRole('alert').filter({ hasText: '最近的修改没有保存' })
+  await expect(alert).toBeVisible()
+  expect((await savedBoard(page))?.elements.map((e) => e.type)).toEqual(['rectangle'])
+
+  // 撤销到上次已保存：画布换回存档的内容，提示消失，存档仍是那一个矩形。
+  await alert.getByRole('button', { name: '撤销到上次已保存' }).click()
+  await expect(alert).toBeHidden()
+  expect((await savedBoard(page))?.elements.map((e) => e.type)).toEqual(['rectangle'])
 })

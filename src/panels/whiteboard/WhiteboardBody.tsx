@@ -56,11 +56,26 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
   const scene = useMemo(() => sceneWith(board, ready), [board, ready])
   const empty = board.elements.length === 0 && board.proposals.length === 0
 
+  // 画布改动存不进存档（元素不合规、太大）时留下错误条；之后的编辑也存不进去，直到「撤销到上次已保存」把画布换回存档里的内容。
+  const [saveError, setSaveError] = useState(false)
+  const [canvasKey, setCanvasKey] = useState(0)
+  const control = useRef<{ flush: () => void; cancel: () => void }>({ flush: () => {}, cancel: () => {} })
   const act = (op: Parameters<typeof ctx.dispatch>[0]) => ctx.dispatch(op)
+  const save = (elements: BoardElement[]) => {
+    const result = act({ type: 'whiteboard', op: 'set', elements })
+    setSaveError(!result.ok)
+  }
+  const revert = () => {
+    control.current.cancel()
+    setSaveError(false)
+    setCanvasKey((key) => key + 1)
+  }
   const accept = (proposal: Proposal) => {
     const converted = resolved.get(proposal.id)
     const needs = proposal.mermaid !== undefined || proposal.elements !== undefined
     if (needs && (converted === undefined || converted === 'failed')) return
+    // 先把画布上还没写的改动写进存档，免得它之后到点把刚接受的元素覆盖掉。
+    control.current.flush()
     act({
       type: 'whiteboard',
       op: 'accept',
@@ -73,10 +88,12 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-whiteboard" data-empty={empty} data-lang={i18n.locale === 'en' ? 'en' : 'zh-CN'}>
       <LoadingBoundary label={t`正在加载画布`} what={t`研究白板`} fill>
         <WhiteboardCanvas
+          key={canvasKey}
+          controlRef={control}
           scene={scene}
           accepted={board.elements}
           langCode={i18n.locale === 'en' ? 'en' : 'zh-CN'}
-          onElements={(elements) => act({ type: 'whiteboard', op: 'set', elements })}
+          onElements={save}
         />
       </LoadingBoundary>
       {empty && (
@@ -85,8 +102,16 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
           <span>{t`直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。`}</span>
         </div>
       )}
+      {saveError && (
+        <div className="kc-whiteboard-error" role="alert">
+          <span>{t`白板太大或有不支持的元素，最近的修改没有保存`}</span>
+          <Button size="sm" onClick={revert}>
+            {t`撤销到上次已保存`}
+          </Button>
+        </div>
+      )}
       <div className="kc-whiteboard-bar">
-        <SymbolNote ctx={ctx} board={board.elements} />
+        <SymbolNote ctx={ctx} board={board.elements} onSave={save} />
         {board.proposals.length > 0 && (
           <section className="kc-whiteboard-proposals" role="region" aria-label={t`AI 建议`}>
             {board.proposals.map((proposal) => (
@@ -126,7 +151,15 @@ const isReady = (proposal: Proposal, resolved: Resolved) => {
   )
 }
 
-function SymbolNote({ ctx, board }: { ctx: PanelContext; board: readonly BoardElement[] }) {
+function SymbolNote({
+  ctx,
+  board,
+  onSave,
+}: {
+  ctx: PanelContext
+  board: readonly BoardElement[]
+  onSave: (elements: BoardElement[]) => void
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
@@ -153,7 +186,7 @@ function SymbolNote({ ctx, board }: { ctx: PanelContext; board: readonly BoardEl
         },
       ]) as never,
     ) as unknown as BoardElement[]
-    ctx.dispatch({ type: 'whiteboard', op: 'set', elements: [...board, ...freshIds(note)] })
+    onSave([...board, ...freshIds(note)])
   }
   return (
     <Button size="sm" onClick={() => void insert()} title={t`把当前品种、时点和最新价贴成便签（快照，不跟行情走）`}>

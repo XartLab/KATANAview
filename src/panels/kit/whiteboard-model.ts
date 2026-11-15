@@ -33,13 +33,19 @@ export type WhiteboardOp =
 export const EMPTY_BOARD: Board = { elements: [], proposals: [] }
 
 // 上限没有实测依据：照 MAX_DRAWINGS_BYTES 的出处，localStorage 整个约 5 MB，整份工作区都在里面，白板取 1 MB 留余地；
-// 元素与建议个数按「一张研究图几十到几百个元素」取整。三个数都待定：测量票 #2002，用真实白板量出体积再调。
+// 元素与建议个数按「一张研究图几十到几百个元素」取整。下面所有数（含 MAX_PROPOSAL_ELEMENTS、MAX_MERMAID_CHARS、MAX_TEXT_CHARS 与数值范围）都待定：测量票 #2002，用真实白板量出再调。
 export const MAX_BOARD_BYTES = 1_000_000
 export const MAX_BOARD_ELEMENTS = 3000
 export const MAX_PROPOSALS = 20
 export const MAX_PROPOSAL_ELEMENTS = 300
 export const MAX_MERMAID_CHARS = 8000
 const MAX_TEXT_CHARS = 4000
+// 数值范围：坐标、宽高取 ±1e6 场景单位（无限画布平移不到那么远；一屏约 1e3），字号 ≤ 1000，线宽 ≤ 100，一条线的点 ≤ 20000。
+// 都没有实测依据（审查实测过 fontSize 1e7 的文字能存进去，元素高 1.15e7，导出与定位会被拖住），只为挡住不合理的值；待定：测量票 #2002。
+const MAX_COORD = 1_000_000
+const MAX_FONT_SIZE = 1000
+const MAX_STROKE_WIDTH = 100
+const MAX_POINTS = 20_000
 
 // 正式元素的类型：不收图片（文件表不存档）、内嵌网页（外部内容）。建议只收下面 PROPOSAL_TYPES 这几种。
 const BOARD_TYPES = new Set([
@@ -58,6 +64,24 @@ const PROPOSAL_TYPES = new Set(['rectangle', 'diamond', 'ellipse', 'arrow', 'lin
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+const inRange = (value: unknown, max: number) =>
+  value === undefined || (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max)
+
+const isPoints = (value: unknown) =>
+  value === undefined ||
+  (Array.isArray(value) &&
+    value.length <= MAX_POINTS &&
+    value.every(
+      (point) =>
+        Array.isArray(point) && point.length >= 2 && inRange(point[0], MAX_COORD) && inRange(point[1], MAX_COORD),
+    ))
+
+// 骨架里嵌套的 start / end / label（库转换时才展开）：必须是对象，label 的文字同样限长。
+const isNested = (value: unknown) =>
+  value === undefined ||
+  (isRecord(value) &&
+    (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS)))
+
 const isElement = (value: unknown, types: ReadonlySet<string>): value is BoardElement =>
   isRecord(value) &&
   typeof value.id === 'string' &&
@@ -65,7 +89,17 @@ const isElement = (value: unknown, types: ReadonlySet<string>): value is BoardEl
   value.id.length <= 120 &&
   typeof value.type === 'string' &&
   types.has(value.type) &&
-  (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS))
+  (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS)) &&
+  inRange(value.x, MAX_COORD) &&
+  inRange(value.y, MAX_COORD) &&
+  inRange(value.width, MAX_COORD) &&
+  inRange(value.height, MAX_COORD) &&
+  inRange(value.fontSize, MAX_FONT_SIZE) &&
+  inRange(value.strokeWidth, MAX_STROKE_WIDTH) &&
+  isPoints(value.points) &&
+  isNested(value.label) &&
+  isNested(value.start) &&
+  isNested(value.end)
 
 const isIdList = (value: unknown): value is string[] =>
   Array.isArray(value) &&

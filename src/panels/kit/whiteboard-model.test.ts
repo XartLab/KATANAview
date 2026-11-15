@@ -72,4 +72,25 @@ describe('白板模型', () => {
     expect(summary.elements[2]).toMatchObject({ from: 'a', to: 'b' })
     expect(summary.proposals[0]).toMatchObject({ id: 'pr-1', accepted: false, mermaid: 'graph TD; A-->B' })
   })
+
+  it('数值要是有限数且在范围内：字号 1e7、坐标 NaN、过长的点列都拒收', () => {
+    const base = { id: 't', type: 'text', text: 'x', x: 0, y: 0 }
+    expect(applyWhiteboard(undefined, { op: 'propose', elements: [{ ...base, fontSize: 1e7 }] }, context).ok).toBe(
+      false,
+    )
+    expect(applyWhiteboard(undefined, { op: 'propose', elements: [{ ...base, x: Number.NaN }] }, context).ok).toBe(
+      false,
+    )
+    expect(applyWhiteboard(undefined, { op: 'propose', elements: [{ ...base, width: 1e9 }] }, context).ok).toBe(false)
+    expect(applyWhiteboard(undefined, { op: 'propose', elements: [{ ...base, label: 'x' }] }, context).ok).toBe(false)
+    expect(applyWhiteboard(undefined, { op: 'propose', elements: [{ ...base, fontSize: 20 }] }, context).ok).toBe(true)
+    const points = Array.from({ length: 20_001 }, () => [0, 0])
+    expect(isBoard({ elements: [{ id: 'f', type: 'freedraw', points }], proposals: [] })).toBe(false)
+  })
+
+  it('set 里有不合规元素（如图片）整份被拒，存档不动', () => {
+    const start: Board = { elements: [rect('a')], proposals: [] }
+    const result = applyWhiteboard(start, { op: 'set', elements: [rect('a'), { id: 'i', type: 'image' }] }, context)
+    expect(result.ok).toBe(false)
+  })
 })
