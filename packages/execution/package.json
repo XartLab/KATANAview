@@ -14,6 +14,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./venues": "./src/venues.ts",
+    "./strategy": "./src/strategy-sim.ts",
     "./testing": "./src/test-port.ts"
   },
   "scripts": {

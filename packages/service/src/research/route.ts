@@ -8,7 +8,7 @@
 // 脚本在 Worker 线程里跑（script-runner.ts），成交交给执行包的回放撮合（simulateStrategy → matchBar），不碰任何账户。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { simulateStrategy, type StrategyBar, type StrategySettings } from '@katanaview/execution'
+import { simulateStrategy, type StrategyBar, type StrategySettings } from '@katanaview/execution/strategy'
 import type { Role } from '@katanaview/market/wire'
 import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'

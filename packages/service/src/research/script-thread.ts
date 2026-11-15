@@ -11,7 +11,12 @@ import type { ThreadReply, ThreadRun } from './script-runner.ts'
 type CompileResult = { ok: true; module: unknown } | { ok: false; error: string }
 type Engine = {
   compileScript(source: string): Promise<CompileResult>
-  runScript(module: unknown, bars: Float64Array, slots: number, inputs: Float64Array): { outputs: Float64Array[]; intents: StrategyIntent[] }
+  runScript(
+    module: unknown,
+    bars: Float64Array,
+    slots: number,
+    inputs: Float64Array,
+  ): { outputs: Float64Array[]; intents: StrategyIntent[] }
 }
 const ENGINE = '@katanaview/script/engine'
 
