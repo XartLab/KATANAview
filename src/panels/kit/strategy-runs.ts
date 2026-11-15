@@ -51,8 +51,6 @@ export function pruneStrategyRuns(chartId: string, keep: ReadonlySet<string>) {
   emit()
 }
 
-export const strategyRuns = (): readonly StrategyRun[] => [...runs.values()]
-
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
