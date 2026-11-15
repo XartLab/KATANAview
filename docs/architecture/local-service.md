@@ -164,6 +164,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
 | `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；仓库不自动淘汰，没有上限；`clear` 清空仓库（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
+| `derivatives.watch` | 请求 | | `symbols`（永续品种 id，全量）；只给 `ui` 角色 | `{ watching }`：服务对这些品种常驻订阅强平流并存档（币安、OKX 都没有强平历史，只能从订阅起累积）；列表变了就增减订阅，界面断开订阅也留着；上限 `WATCH_MAX`，待定（测量票 #2008） |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit`、`adjust?`（`none` / `forward` / `backward`，见下「复权」） | `Bar[]` |

@@ -18,7 +18,7 @@
 //
 // 历史：币安没有，所以「从连上那一刻开始记，不回补」。每个品种在内存里留最近的一小段（RING_SIZE 笔），用在本机服务给前端续传
 // （断线重连后按 since 补推）；给了存档（deps.store，#1995）时收到的强平也并进本机存档，getLiquidations 读存档加内存，
-// 所以重启之后接入以来收到过的强平还在。没有人订阅就断开流，所以没人看的时候发生的强平不会被记下来，之后也补不回来。
+// 所以重启之后接入以来收到过的强平还在。没有人订阅就断开流，那段时间的强平记不下来、之后也补不回来，所以界面把自选与工作区里的永续交给服务常驻订阅（derivatives-watch.ts，#1995）。
 
 import type { Liquidation, TradesRequest } from '@katanaview/market'
 import { fromRow, toRow, type DerivativesStore } from '../derivatives-store.ts'

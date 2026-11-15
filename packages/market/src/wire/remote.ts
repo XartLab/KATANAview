@@ -365,6 +365,12 @@ export async function historyCacheStatus(link: Link): Promise<HistoryCacheStatus
   return body
 }
 
+/** 把要常驻订阅强平的永续品种全量交给本机服务（#1995）；回实际订了几个。 */
+export async function watchDerivatives(link: Link, symbols: readonly string[]): Promise<number> {
+  const [body] = (await request(link, 'derivatives.watch', { symbols: [...symbols] })) as [{ watching: number }]
+  return body.watching
+}
+
 /** 清空本机服务存的历史（本地数据仓库里的全部数据，不可恢复）。 */
 export async function clearHistoryCache(link: Link): Promise<HistoryCacheStatus> {
   const [body] = (await request(link, 'historyCache.clear', {})) as [HistoryCacheStatus]

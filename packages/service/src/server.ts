@@ -31,6 +31,7 @@ import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
+import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
@@ -144,6 +145,10 @@ export function createService(options: ServiceOptions): Service {
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
   const connections = new Set<Connection>()
+  // 强平的常驻订阅（#1995）：跟服务同寿，界面断开了也留着，服务关了才放。
+  const derivativesWatch = createDerivativesWatch((message, error) =>
+    console.error(message, error instanceof Error ? error.message : ''),
+  )
   const maxConnections = tuning.maxConnections ?? MAX_CONNECTIONS
   const sockets = new WebSocketServer({
     noServer: true,
@@ -253,6 +258,7 @@ export function createService(options: ServiceOptions): Service {
         scope,
         role: credential.role,
         ...(options.historyCache ? { historyCache: options.historyCache } : {}),
+        watchDerivatives: (symbols) => derivativesWatch.set(symbols, scope.resolve, scope.clock),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })
@@ -305,6 +311,7 @@ export function createService(options: ServiceOptions): Service {
         // 保持连接的客户端不会自己走：关掉空闲连接，其余连接也不再等。
         server.closeAllConnections()
       })
+      derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       hub.close?.()
     },

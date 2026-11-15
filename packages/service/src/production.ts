@@ -71,7 +71,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
+  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const history = createServiceHistoryCache(dataDir, log, {
+    // 设置里的「清空本地历史」连衍生品存档一起清（#1995）。
+    onClear: () => derivatives.clear(),
     onBackfill: (report) => {
       try {
         inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
@@ -94,8 +98,6 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
-  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
-  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const sources = createLiveSources({
     custom,
     derivatives,

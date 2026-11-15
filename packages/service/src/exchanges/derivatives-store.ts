@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Liquidation } from '@katanaview/market'
 import { safeSegment } from '../warehouse/layout.ts'
@@ -8,10 +8,10 @@ import { safeSegment } from '../warehouse/layout.ts'
 // 强平两家都没有历史），所以每次取到的都并进存档，存档里的会越攒越长：取到的优先，没取到的（交易所已经不给的更早的）留着。
 // 强平只有这一条路：从本机服务接入起累积，没有补的办法。
 //
-// 为什么没进数据仓库（warehouse/，DBN 帧）：仓库这一版只存 K 线（ohlcv-*），statistics 与 x-liquidation 的 DBN 编码、
+// 临时做法，跟进票 #2009（进仓库）。为什么没进数据仓库（warehouse/，DBN 帧）：仓库这一版只存 K 线（ohlcv-*），statistics 与 x-liquidation 的 DBN 编码、
 // 覆盖区间与回补还没有，等仓库的下一票（0045 写的「逐笔与盘口下一票」）一起做；这里先用最简单的整文件 JSON（原子替换），
 // 记录形状按 0044：资金费率与持仓量对应 statistics（X_FUNDING_RATE、OPEN_INTEREST），强平对应 x-liquidation。
-// 存在 <数据目录>/derivatives/<种类>/<品种>.json，不进仓库的目录，所以「清空历史缓存」不碰它（强平清了就补不回来）。
+// 存在 <数据目录>/derivatives/<种类>/<品种>.json，不进仓库的目录，「清空历史缓存」（historyCache.clear）连它一起清：设置里写的是清空本机存的全部历史，强平清了补不回来，所以界面上本来就要二次确认。
 
 /** 一行：time（毫秒）加若干数（缺的是 null）。 */
 export type DerivRow = { time: number } & Record<string, number | null>
@@ -19,6 +19,7 @@ export type DerivRow = { time: number } & Record<string, number | null>
 /**
  * 一个序列最多留多少行：按最细的持仓量周期（5 分钟，一天 288 个点）留两年 = 210,240，取整 210,000；
  * 资金费率（一天 3 期）与强平（币安每品种每秒最多一笔，实际远少于此）按这个上限也够。超了丢最老的。
+ * 待定：整文件 JSON 满行时的体积与重写耗时没测过，测量票 #2008；换进仓库的跟进票 #2009。
  */
 export const MAX_ROWS = 210_000
 
@@ -30,6 +31,8 @@ export type DerivativesStore = {
   read(kind: string, key: string): Promise<DerivRow[]>
   /** 并入行（time 相同的以新的为准），升序存回；落盘稍后，close 时落完。 */
   merge(kind: string, key: string, rows: readonly DerivRow[]): Promise<void>
+  /** 清空：内存与磁盘上的全部序列（等在途的写盘落完再删，免得删完又被写回来）。 */
+  clear(): Promise<void>
   close(): Promise<void>
 }
 
@@ -149,6 +152,15 @@ export function createDerivativesStore(
       if (!dir) return
       dirty.add(at)
       timer ??= setTimeout(() => void flush(), FLUSH_MS)
+    },
+    async clear() {
+      if (timer) clearTimeout(timer)
+      timer = null
+      dirty.clear()
+      await flushing
+      memory.clear()
+      loading.clear()
+      if (dir) await rm(dir, { recursive: true, force: true })
     },
     async close() {
       if (timer) clearTimeout(timer)

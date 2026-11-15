@@ -25,6 +25,8 @@ export type ConnectionOptions = {
   writer?: Partial<WriterOptions>
   channels?: Partial<ChannelLimits>
   historyCache?: HistoryCacheControl
+  /** 强平常驻订阅（derivatives.watch，#1995）。 */
+  watchDerivatives?(symbols: readonly string[]): number
   log?: (message: string, error?: unknown) => void
 }
 
@@ -59,6 +61,7 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
     trading: options.scope.trading?.host,
     engine: options.scope.engine,
     historyCache: options.historyCache,
+    watchDerivatives: options.watchDerivatives,
     send: (text, channel) => writer.push(text, channel),
     congested: () => writer.congested(),
     limits: options.channels,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -52,5 +52,23 @@ describe('衍生品存档', () => {
     const broken = createDerivativesStore(dir, () => {})
     await broken.merge('liquidations', 'X', [{ time: 1 }])
     await broken.close()
+  })
+
+  it('清空：内存与磁盘都清，还没落盘的写也不会又冒出来；清完能继续并入', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'derivatives-'))
+    const store = createDerivativesStore(dir)
+    await store.merge('funding', 'BTCUSDT-PERP.OKX', [{ time: 1, fundingRate: 0.01 }])
+    await store.close()
+    await store.merge('liquidations', 'BTCUSDT-PERP.OKX', [{ time: 2, price: 1, amount: 1, sell: 1 }])
+    await store.clear()
+    expect(await store.read('funding', 'BTCUSDT-PERP.OKX')).toEqual([])
+    expect(await store.read('liquidations', 'BTCUSDT-PERP.OKX')).toEqual([])
+    await expect(access(join(dir, 'funding'))).rejects.toThrow()
+    await store.merge('funding', 'BTCUSDT-PERP.OKX', [{ time: 5, fundingRate: 0.02 }])
+    await store.close()
+    expect(await createDerivativesStore(dir).read('funding', 'BTCUSDT-PERP.OKX')).toEqual([
+      { time: 5, fundingRate: 0.02 },
+    ])
+    await expect(access(join(dir, 'liquidations'))).rejects.toThrow()
   })
 })
