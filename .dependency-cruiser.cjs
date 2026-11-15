@@ -6,6 +6,7 @@
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
 // 组件框架在 XartLab/KatanaUI 的 @katana-ui/react 与 @katana-ui/tokens（决策记录 0049，#2 起改为外部依赖）：应用 → 它们，只从包的出口引入（ui-only-via-entry）。
 // 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
+// 脚本的运行时（编译成 WASM、按根运行）在 @katanaview/script（决策记录 0036、2026-11-15「脚本策略接口」）：也是最底下的一层，浏览器的脚本 Worker 与服务的 Worker 线程用同一份。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -126,6 +127,21 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'script-standalone',
+      severity: 'error',
+      comment:
+        '脚本运行时（packages/script）是最底下的一层：不依赖应用和任何别的 @katanaview 包。浏览器的脚本 Worker 与服务的 Worker 线程用它，它不知道他们。',
+      from: { path: '^packages/script/' },
+      to: { path: '^(src|packages/(?!script/))' },
+    },
+    {
+      name: 'script-no-node-builtins',
+      severity: 'error',
+      comment: '脚本运行时不引入 Node 内置模块（node:*）：浏览器与服务加载同一份。测试文件可以。',
+      from: { path: '^packages/script/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'alerts-no-node-builtins',
       severity: 'error',
       comment:
@@ -217,12 +233,13 @@ module.exports = {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing）引入，不许伸手进包的内部文件。',
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/script、@katanaview/script/engine）引入，不许伸手进包的内部文件。' +
+        '（@katanaview/script/engine 带编译器，只有脚本 Worker 与测试用，见 app-script-compiler-in-worker-only。）',
       from: { path: '^src/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -237,7 +254,7 @@ module.exports = {
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues)\\.ts$',
+          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -260,7 +277,7 @@ module.exports = {
         '指标脚本的编译器（AssemblyScript，约 15 MB）只给脚本 Worker 用：主线程的入口不许经任何一条引用链摸到它（决策记录 0036）。' +
         '摸到了，每次开页面都要先下载并求值编译器，页面首开慢几秒。',
       from: { path: '^src/main\\.tsx$' },
-      to: { path: '^src/analysis/script/engine\\.ts$', reachable: true },
+      to: { path: '^packages/script/src/engine\\.ts$', reachable: true },
     },
     // 应用内部分层，从下到上：styles（与 logging、time、hotkeys、i18n 并列最底层）→ ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。

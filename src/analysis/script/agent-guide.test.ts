@@ -4,7 +4,7 @@ import { activateLocale } from '../../i18n/i18n'
 import { splitReply } from '../reply-tools'
 import { scriptGuide } from './agent-guide'
 import { DEFINITION_WORDS, OUTPUT_KINDS, OUTPUT_WORDS } from './definition'
-import { compileScript, runScript } from './engine'
+import { compileScript, runScript } from '@katanaview/script/engine'
 import { BAR_FIELDS, MAX_OBJECTS } from './protocol'
 
 beforeAll(() => activateLocale('zh-CN'))
