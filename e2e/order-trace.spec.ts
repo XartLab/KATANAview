@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { spawn, type ChildProcess } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { mkdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { FAKE_CREDENTIALS } from '../packages/service/src/dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx.ts'
+import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
+import { openApp } from './enter-app'
+import { APP_ORIGIN } from './local-service-support'
+
+let fake: FakeOkx | null = null
+let service: ChildProcess | null = null
+let dir = ''
+
+async function startOkxService(): Promise<Handoff> {
+  fake ??= await startFakeOkx()
+  fake.account.setConfig({ perm: 'read_only,trade' })
+  if (!dir) {
+    dir = join(tmpdir(), `katana-e2e-order-trace-${randomUUID()}`)
+    await mkdir(dir, { mode: 0o700 })
+    await mkdir(join(dir, 'data'))
+  }
+  const handoffFile = join(dir, 'service.json')
+  const spawned = spawn(
+    process.execPath,
+    ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
+    {
+      env: {
+        ...process.env,
+        KATANA_SERVICE_HANDOFF: handoffFile,
+        KATANA_SERVICE_ORIGINS: APP_ORIGIN,
+        KATANA_DATA_DIR: join(dir, 'data'),
+        KATANA_OKX: 'fake',
+        KATANA_OKX_FAKE_URL: fake.url,
+        KATANA_OKX_FAKE_WS: fake.wsUrl,
+        KATANA_BINANCE: 'off',
+        KATANA_ASHARE: 'off',
+        KATANA_MACRO: 'off',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
+  service = spawned
+  await new Promise<void>((resolve, reject) => {
+    spawned.stdout!.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
+    spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
+  })
+  const handoff = await readHandoff(handoffFile)
+  if (!handoff) throw new Error('服务没写交接文件')
+  return handoff
+}
+
+async function stopOkxService() {
+  const running = service
+  service = null
+  if (running && running.exitCode === null) {
+    const exited = new Promise((resolve) => running.once('exit', resolve))
+    running.kill('SIGKILL')
+    await exited
+  }
+}
+
+test.afterEach(async () => {
+  await stopOkxService()
+  await fake?.close()
+  fake = null
+  if (dir) await rm(dir, { recursive: true, force: true })
+  dir = ''
+})
+
+// 订单全链路追踪（#1992，模块 M2）：整个应用连一个真的服务进程（KATANA_OKX=fake）和测试进程里的假 OKX。
+// 全程只走界面：绑定 OKX 模拟盘 → 市价开多带止损 → 订单表点「追踪」→ 对话框里的时间线依次是意图、网关、场所（发出、确认）、成交、台账、图上，
+// 父单与子单表里入场单进度 100%、止损子单还没成交；假 OKX 拒下一张单 → 订单表一行「已拒绝」，追踪里网关放行、场所回报写拒绝与交易所的原话。网关自己拦下的单（交易锁、风控）没有委托，它的意图与原话由网关与服务的单测断言（order-trace-records.test.ts、okx-trading.test.ts）。
+// 成交相对到达价的滑点：模拟盘只给最新价，所以按最新价算，对话框里写明。TWAP 之类算法单现在没有创建入口，父子树的算法单形状由单测覆盖（order-trace.test.ts）。
+// 假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测（没有测）。
+
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
+
+async function openWithService(page: Page, handoff: Handoff) {
+  await page.addInitScript(
+    (endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    },
+    { url: handoff.url, token: handoff.token },
+  )
+  await openApp(page)
+}
+
+const stages = (dialog: Locator) => dialog.getByRole('list', { name: '追踪时间线' }).locator('li')
+
+test('订单追踪：意图、网关、场所、成交、台账、图上按顺序；括号单的父子单；交易所拒单', async ({ page }) => {
+  test.setTimeout(240_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openWithService(page, await startOkxService())
+
+  const accounts = page.getByRole('region', { name: /^账户/ })
+  await page.getByRole('tab', { name: /^账户/ }).click()
+  await accounts.getByRole('button', { name: '连接交易账户' }).click()
+  const dialog = page.getByRole('dialog')
+  const card = dialog.getByRole('button', { name: 'OKX 模拟盘', exact: true })
+  if (await card.isVisible().catch(() => false)) await card.click()
+  const form = dialog.getByRole('form', { name: '添加连接' })
+  await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
+  await form.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
+  await form.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
+  await form.getByRole('button', { name: '连接', exact: true }).click()
+  await expect(accounts).toContainText('OKX 模拟盘', { timeout: 20_000 })
+
+  const chart = page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
+  await chart
+    .getByRole('button', { name: /选择品种/ })
+    .first()
+    .click()
+  await page.keyboard.type('BTCUSDT')
+  await page.getByRole('button', { name: /^BTCUSDT OKX 永续/ }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  await expect(ticket).toContainText('DEMO')
+  const orders = page.getByRole('region', { name: /^订单/ })
+  const submit = async () => {
+    await ticket.getByRole('button', { name: /^买入 BTCUSDT\.P/ }).click()
+    await page
+      .getByRole('dialog', { name: /^确认/ })
+      .getByRole('button', { name: /^(买入|卖出)$/ })
+      .click()
+  }
+
+  // 1. 市价买 2 张带止损 58,000
+  await ticket.getByRole('button', { name: '市价', exact: true }).click()
+  await ticket.getByRole('combobox', { name: '数量单位' }).click()
+  await page.getByRole('option', { name: '张', exact: true }).click()
+  await ticket.getByLabel('数量', { exact: true }).fill('2')
+  await ticket.getByRole('switch', { name: '设止损' }).click()
+  await ticket.getByLabel('止损', { exact: true }).fill('58000')
+  await submit()
+  await expect(ticket).toContainText('已提交：买 0.02', { timeout: 20_000 })
+  await page.getByRole('tab', { name: /^订单/ }).click()
+  await expect(orders.getByRole('row').filter({ hasText: '止损' })).toHaveCount(1, { timeout: 20_000 })
+
+  // 2. 点入场单（市价那一行）的「追踪」：时间线各环节可见、顺序对
+  const entry = orders.getByRole('row').filter({ hasText: '买入市价' })
+  await entry.getByRole('button', { name: '追踪' }).click()
+  const trace = page.getByRole('dialog', { name: '订单追踪' })
+  await expect(trace.getByTestId('order-trace-head')).toContainText('BTCUSDT.P')
+  await expect
+    .poll(async () => stages(trace).evaluateAll((items) => items.map((item) => item.getAttribute('data-stage'))), {
+      timeout: 20_000,
+    })
+    .toEqual(['intent', 'gate', 'venue', 'venue', 'fill', 'venue', 'ledger', 'chart'])
+  const lines = await stages(trace).allInnerTexts()
+  const text = lines.map((line) => line.replace(/\s+/g, ' '))
+  expect(text[0]).toContain('人在界面上下的单')
+  expect(text[0]).toContain('到达价（最新价）')
+  expect(text[1]).toContain('放行')
+  expect(text[2]).toContain('发给场所')
+  expect(text[3]).toContain('交易所确认收到')
+  expect(text[4]).toMatch(/0\.02 @ 6\d,\d{3}/)
+  expect(text[5]).toContain('全部成交')
+  expect(text[6]).toContain('入账 1 笔')
+  expect(text[7]).toContain('图上有 1 个成交标记')
+
+  // 3. 父单与子单：入场单（◀）进度满，止损子单没成交
+  const tree = trace.getByRole('table', { name: '父单与子单' })
+  await expect(tree.getByRole('row').filter({ hasText: '◀' })).toContainText('0.02 / 0.02')
+  const stop = tree.getByRole('row').filter({ hasText: '卖出止损' })
+  await expect(stop).toContainText('0 / 0.02')
+  await expect(stop.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+  await expect(tree.getByRole('row').filter({ hasText: '◀' }).getByRole('progressbar')).toHaveAttribute(
+    'aria-valuenow',
+    '100',
+  )
+  await trace.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(trace).toBeHidden()
+
+  // 4. 交易所拒了下一张单（假 OKX 回错误体）：订单表多一行已拒绝，追踪里网关放行、场所回报写拒绝与交易所的原话
+  await ticket.getByRole('switch', { name: '设止损' }).click()
+  fake!.failNext('/api/v5/trade/order')
+  await ticket.getByLabel('数量', { exact: true }).fill('1')
+  await submit()
+  const rejected = orders.getByRole('row').filter({ hasText: '已拒绝' })
+  await expect(rejected).toHaveCount(1, { timeout: 20_000 })
+  await rejected.getByRole('button', { name: '追踪' }).click()
+  await expect
+    .poll(async () => stages(trace).evaluateAll((items) => items.map((item) => item.getAttribute('data-stage'))))
+    .toEqual(['intent', 'gate', 'venue', 'venue', 'ledger', 'chart'])
+  const lines2 = (await stages(trace).allInnerTexts()).map((line) => line.replace(/\s+/g, ' '))
+  expect(lines2[1]).toContain('放行')
+  expect(lines2[3]).toContain('场所拒绝')
+  expect(lines2[4]).toContain('还没有成交入账')
+  expect(errors).toEqual([])
+})

@@ -712,6 +712,7 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
       orders: server.queryAll({ kind: 'orders' }) as never,
       cashflows: server.queryAll({ kind: 'cashflows' }) as never,
       batches: server.queryAll({ kind: 'batches' }) as never,
+      intents: server.queryAll({ kind: 'intents' }) as never,
     })
     return { server, writer, account: made.id, changes }
   }
@@ -736,6 +737,31 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
     expect(dumped.records.accounts.map((item) => item.id)).toEqual([manual])
     expect(dumped.records.trades).toHaveLength(0)
     expect(ledger.snapshot().rev).toBe(rev)
+  })
+
+  it('镜像带着意图（订单追踪读它，#1992）：被拒的、带原话的意图在镜像里也读得到', async () => {
+    const { ledger } = await setup()
+    const { changes, writer, account } = await serverSide()
+    const result = writer({
+      type: 'intent.add',
+      account,
+      intents: [
+        {
+          instrument: BTC_PERP.ref,
+          time: T0,
+          by: 'human',
+          verdict: 'rejected',
+          rulesHit: ['locked'],
+          reason: { id: 'x.locked', message: '交易已锁定' },
+          request: { side: 'buy', type: 'market', qty: '1', price: null, stopPrice: null, reduceOnly: false },
+        },
+      ],
+    } as never)
+    expect(result.ok).toBe(true)
+    ledger.claimMirror().apply(changes())
+    expect(ledger.queryAll({ kind: 'intents' })).toMatchObject([
+      { verdict: 'rejected', rulesHit: ['locked'], reason: { id: 'x.locked' } },
+    ])
   })
 
   it('镜像的写入口只能占一次；镜像变了界面的版本号跟着变，但不清「已导出」', async () => {

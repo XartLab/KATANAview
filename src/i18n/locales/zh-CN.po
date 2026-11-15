@@ -1240,6 +1240,11 @@ msgstr "{where}：note 要是字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentId"
+msgstr "{where}：parentId 要是不超过 {MAX_ID} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}：parentId 要是字符串或 null"
 
@@ -2422,6 +2427,11 @@ msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字�
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params 要是键值对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentPatch"
+msgstr "parentId 不合法，或这张订单已经有别的父单"
 
 #: src/connections/exchange-errors.ts
 msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"

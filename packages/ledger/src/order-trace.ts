@@ -96,17 +96,21 @@ export type OrderTrace = {
   hasEvents: boolean
 }
 
-const EVENT_RANK: Record<OrderEventKind, number> = {
+/**
+ * 场所这一段的先后：发出 → 确认 → 中间（改单、部分成交、逐笔成交，这几样按时间）→ 结束的状态。
+ * 不单按时间排：场所（交易所）的时钟与我们的不一定对得上（假交易所的成交时间就是固定的另一天），按因果的阶段排才不会把成交排到发出前面。
+ */
+const PHASE: Record<OrderEventKind, number> = {
   sent: 0,
   ack: 1,
   amended: 2,
-  partial: 4,
-  filled: 5,
-  canceled: 5,
-  rejected: 5,
-  expired: 5,
+  partial: 2,
+  filled: 3,
+  canceled: 3,
+  rejected: 3,
+  expired: 3,
 }
-const FILL_RANK = 3
+const FILL_PHASE = 2
 
 /** 一张委托的成交，按（时间、序号）排。 */
 export function fillsOf(orderId: string, trades: readonly Trade[]): Trade[] {
@@ -183,28 +187,27 @@ export function traceOrder(orderId: string, source: TraceSource): OrderTrace | n
   if (hasEvents)
     for (const event of order.events!)
       venue.push({
-        rank: EVENT_RANK[event.kind],
+        rank: PHASE[event.kind],
         time: event.time,
         step: { stage: 'venue', time: event.time, event: event.kind, note: event.note },
       })
   else {
     // 没有过程记录的单：只有发出与结果两步，能从委托本身读出来的
     venue.push({
-      rank: EVENT_RANK.sent,
+      rank: PHASE.sent,
       time: order.createdAt,
       step: { stage: 'venue', time: order.createdAt, event: 'sent', note: '' },
     })
     if (order.endedAt !== null && order.state !== 'working' && order.state !== 'partial')
       venue.push({
-        rank: EVENT_RANK[order.state],
+        rank: PHASE[order.state],
         time: order.endedAt,
         step: { stage: 'venue', time: order.endedAt, event: order.state, note: '' },
       })
   }
   for (const fill of fills)
-    venue.push({ rank: FILL_RANK, time: fill.time, step: { stage: 'fill', time: fill.time, fill } })
-  // 时间先后；同一刻按「发出、确认、改单、成交、状态」的流程次序
-  venue.sort((a, b) => a.time - b.time || a.rank - b.rank)
+    venue.push({ rank: FILL_PHASE, time: fill.time, step: { stage: 'fill', time: fill.time, fill } })
+  venue.sort((a, b) => a.rank - b.rank || a.time - b.time)
   steps.push(...venue.map((item) => item.step))
 
   const total = fills.reduce((sum, fill) => sum.plus(fill.qty), dec('0'))

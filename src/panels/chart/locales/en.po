@@ -10871,6 +10871,15 @@ msgstr "Preferred Stochastic - DiNapoli"
 msgid "study.stochastic-dinapoli.short"
 msgstr "Stoch DiNapoli"
 
+#. placeholder {0}: index + 1
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这根上的第 {0} 笔单…"
+msgstr "Trace order #{0} on this bar…"
+
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这笔单…"
+msgstr "Trace this order…"
+
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx
 msgid "退出回放"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
-import type { Account, Order, Trade } from '@katanaview/ledger'
+import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
@@ -47,6 +47,7 @@ async function start(options: { hedge?: boolean; acctLv?: string } = {}) {
     accounts: new Map<string, Account>(),
     trades: new Map<string, Trade>(),
     orders: new Map<string, Order>(),
+    intents: new Map<string, Intent>(),
   }
   let state: TradingState | null = null
   abort = new AbortController()
@@ -621,5 +622,41 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
       await fake?.close()
       fake = live = abort = null
     }
+  })
+})
+
+describe('订单追踪要的记录（#1992）：假 OKX 下', () => {
+  it('限价单：意图（人、最新价到达价）挂在单上，过程是发出、确认、改单、撤销；被锁拦下的单记一条被拒的意图', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    await t.send('order.amend', { order: placed.id, patch: { price: '49000' } })
+    await until(() => t.orders()[0].price === '49000', '改单推送写进台账')
+    await t.send('order.cancel', { order: placed.id })
+    await until(() => t.orders()[0].state === 'canceled', '撤销推送写进台账')
+    const order = t.orders()[0]
+    expect(order.events?.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'canceled'])
+    const intent = t.records.intents.get(order.intentId!)!
+    expect(intent).toMatchObject({ by: 'human', verdict: 'allowed' })
+    // 到达价取场所的最新价；这条测试里没有行情，所以没记（滑点不可计算），到达价由浏览器测试在有行情时断言
+    expect(intent.arrival).toBeNull()
+
+    await t.send('lock.set', { locked: true })
+    const blocked = await t.place({ price: '50000' })
+    expect(blocked).toMatchObject({ ok: false, code: 'locked' })
+    await until(() => [...t.records.intents.values()].some((item) => item.verdict === 'rejected'), '被拒的意图推送')
+    expect([...t.records.intents.values()].find((item) => item.verdict === 'rejected')).toMatchObject({
+      rulesHit: ['locked'],
+      reason: { id: 'execution.lock.reduceOnlyIncreases' },
+    })
+    expect(t.orders()).toHaveLength(1)
+    // 带止损的市价开仓（下单面板的写法）被锁拦下也记
+    const withStop = await t.place({ type: 'market', qty: '0.02', stopLoss: '58000' })
+    expect(withStop).toMatchObject({ ok: false, code: 'locked' })
+    await until(
+      () => [...t.records.intents.values()].filter((item) => item.verdict === 'rejected').length === 2,
+      '第二条被拒的意图',
+    )
   })
 })

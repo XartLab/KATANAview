@@ -56,7 +56,15 @@ describe('交易表四个面板的契约', () => {
     expect(Object.keys(positionsSpec.dialogs!).sort()).toEqual(
       [...Object.keys(LEDGER_DIALOGS), 'close', 'protect'].sort(),
     )
-    expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual(['execution', 'export', 'import', 'pending', 'reset', 'restore', 'trace'])
+    expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual([
+      'execution',
+      'export',
+      'import',
+      'pending',
+      'reset',
+      'restore',
+      'trace',
+    ])
   })
 
   it('列：表头列的 id 和数据列的 id 一一对上，顺序一致', () => {
