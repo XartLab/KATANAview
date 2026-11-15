@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 失败原因是给 Agent 的回话（协议文字），不随界面语言变 */
+
+// 研究白板的存档模型与规则（纯函数；界面、Agent、存档校验共用，不引 Excalidraw）。
+// 场景是 Excalidraw 的元素 JSON（照库的官方做法，元素外形由库定义，这里只查外形与大小）。
+// 两层：elements 是已接受的正式元素；proposals 是 Agent 提的建议，没人接受之前不进 elements（产品底线：模型输出只能作为带来源的建议，
+// 人工接受后才生效）。接受、拒绝、直接改画布只给人：Agent 经 exec 交的 whiteboard 动作只认 propose（见 store.ts 的 panelAction）。
+
+export type BoardElement = { id: string; type: string; [key: string]: unknown }
+
+/** 一条建议：mermaid 文本和元素骨架（Excalidraw 的 ExcalidrawElementSkeleton）任给一种或两种；remove 是建议删掉的正式元素 id。 */
+export type Proposal = {
+  id: string
+  /** 谁提的：Agent 的授权键（kind:name）；人从界面提的写「人」。 */
+  by: string
+  at: string
+  title?: string
+  mermaid?: string
+  elements?: BoardElement[]
+  remove?: string[]
+}
+
+export type Board = { elements: BoardElement[]; proposals: Proposal[] }
+
+export type WhiteboardOp =
+  /** 画布上改了：整份正式元素换成这些（只给人；画布的 onChange 发）。 */
+  | { op: 'set'; elements: BoardElement[] }
+  | { op: 'propose'; title?: string; mermaid?: string; elements?: BoardElement[]; remove?: string[] }
+  /** 接受：elements 是界面把这条建议转成完整元素（mermaid 与骨架要在浏览器里转）的结果；只有 remove 的建议不用给。只给人。 */
+  | { op: 'accept'; id: string; elements?: BoardElement[] }
+  | { op: 'reject'; id: string }
+
+export const EMPTY_BOARD: Board = { elements: [], proposals: [] }
+
+// 上限没有实测依据：照 MAX_DRAWINGS_BYTES 的出处，localStorage 整个约 5 MB，整份工作区都在里面，白板取 1 MB 留余地；
+// 元素与建议个数按「一张研究图几十到几百个元素」取整。待定：开测量票，用真实白板量出体积再调。
+export const MAX_BOARD_BYTES = 1_000_000
+export const MAX_BOARD_ELEMENTS = 3000
+export const MAX_PROPOSALS = 20
+export const MAX_PROPOSAL_ELEMENTS = 300
+export const MAX_MERMAID_CHARS = 8000
+const MAX_TEXT_CHARS = 4000
+
+// 正式元素的类型：不收图片（文件表不存档）、内嵌网页（外部内容）。建议只收下面 PROPOSAL_TYPES 这几种。
+const BOARD_TYPES = new Set([
+  'rectangle',
+  'diamond',
+  'ellipse',
+  'arrow',
+  'line',
+  'freedraw',
+  'text',
+  'frame',
+  'magicframe',
+])
+const PROPOSAL_TYPES = new Set(['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'text'])
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isElement = (value: unknown, types: ReadonlySet<string>): value is BoardElement =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  value.id.length >= 1 &&
+  value.id.length <= 120 &&
+  typeof value.type === 'string' &&
+  types.has(value.type) &&
+  (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS))
+
+const isIdList = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length <= MAX_BOARD_ELEMENTS &&
+  value.every((id) => typeof id === 'string' && id.length >= 1 && id.length <= 120)
+
+const bytes = (value: unknown) => JSON.stringify(value).length
+
+function isProposal(value: unknown): value is Proposal {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    value.id.length >= 1 &&
+    value.id.length <= 64 &&
+    typeof value.by === 'string' &&
+    value.by.length <= 200 &&
+    typeof value.at === 'string' &&
+    value.at.length <= 40 &&
+    (value.title === undefined || (typeof value.title === 'string' && value.title.length <= 200)) &&
+    (value.mermaid === undefined || (typeof value.mermaid === 'string' && value.mermaid.length <= MAX_MERMAID_CHARS)) &&
+    (value.elements === undefined ||
+      (Array.isArray(value.elements) &&
+        value.elements.length <= MAX_PROPOSAL_ELEMENTS &&
+        value.elements.every((element) => isElement(element, PROPOSAL_TYPES)))) &&
+    (value.remove === undefined || isIdList(value.remove)) &&
+    (value.mermaid !== undefined || value.elements !== undefined || value.remove !== undefined)
+  )
+}
+
+/** 存档里的白板：只查外形与大小（工作区读档用）。 */
+export function isBoard(value: unknown): value is Board {
+  if (!isRecord(value)) return false
+  const ids = new Set<string>()
+  return (
+    Array.isArray(value.elements) &&
+    value.elements.length <= MAX_BOARD_ELEMENTS &&
+    value.elements.every((element) => {
+      if (!isElement(element, BOARD_TYPES) || ids.has(element.id)) return false
+      ids.add(element.id)
+      return true
+    }) &&
+    Array.isArray(value.proposals) &&
+    value.proposals.length <= MAX_PROPOSALS &&
+    value.proposals.every(isProposal) &&
+    bytes(value) <= MAX_BOARD_BYTES
+  )
+}
+
+/** 去掉元素上不该进来的东西：外链（Agent 的文字是外部内容，不让它在画布上放可点的链接）与自带的 customData。 */
+function clean(element: BoardElement): BoardElement {
+  const { link: _link, customData: _customData, ...rest } = element
+  return rest as BoardElement
+}
+
+export type BoardResult = { ok: true; board: Board; id?: string } | { ok: false; message: string }
+const fail = (message: string): BoardResult => ({ ok: false, message })
+
+/**
+ * 白板动作的规则。by 是提建议的人（授权键或「人」）；at、newId 由调用方给（纯函数不取时间和随机数）。
+ * 谁能调哪个动作不在这里管：Agent 只能 propose，由 store.ts 的 panelAction 在入口拦。
+ */
+export function applyWhiteboard(
+  board: Board | undefined,
+  action: WhiteboardOp,
+  context: { by: string; at: string; newId: () => string },
+): BoardResult {
+  const current = board ?? EMPTY_BOARD
+  switch (action.op) {
+    case 'set': {
+      if (!Array.isArray(action.elements)) return fail('elements 要是数组')
+      const elements = action.elements.filter((element) => element?.isDeleted !== true)
+      const next = { ...current, elements }
+      return isBoard(next) ? { ok: true, board: next } : fail('白板太大，或元素的外形不对，存不下')
+    }
+    case 'propose': {
+      if (current.proposals.length >= MAX_PROPOSALS)
+        return fail(`待处理的建议已有 ${MAX_PROPOSALS} 条，先接受或拒绝一些`)
+      const { mermaid, remove } = action
+      const elements = action.elements?.map(clean)
+      if (mermaid === undefined && elements === undefined && remove === undefined)
+        return fail('建议要带 mermaid、elements、remove 之一')
+      const known = new Set(current.elements.map((element) => element.id))
+      if (remove?.some((id) => !known.has(id))) return fail('remove 里有不在白板上的元素')
+      const proposal: Proposal = {
+        id: context.newId(),
+        by: context.by,
+        at: context.at,
+        ...(action.title ? { title: action.title.slice(0, 200) } : {}),
+        ...(mermaid === undefined ? {} : { mermaid }),
+        ...(elements === undefined ? {} : { elements }),
+        ...(remove === undefined ? {} : { remove }),
+      }
+      if (!isProposal(proposal))
+        return fail('建议的外形不对：元素只收 rectangle、diamond、ellipse、arrow、line、text，mermaid 不超过 8000 字')
+      const next = { ...current, proposals: [...current.proposals, proposal] }
+      return bytes(next) > MAX_BOARD_BYTES
+        ? fail('白板太大，存不下这条建议')
+        : { ok: true, board: next, id: proposal.id }
+    }
+    case 'accept': {
+      const proposal = current.proposals.find((item) => item.id === action.id)
+      if (!proposal) return fail('没有这条建议（可能已被处理）')
+      const needsElements = proposal.mermaid !== undefined || proposal.elements !== undefined
+      if (needsElements && !Array.isArray(action.elements)) return fail('接受带内容的建议要交转好的元素')
+      const added = (action.elements ?? []).map(clean)
+      const removed = new Set(proposal.remove ?? [])
+      const kept = current.elements.filter((element) => !removed.has(element.id))
+      const next: Board = {
+        elements: [...kept, ...added],
+        proposals: current.proposals.filter((item) => item.id !== proposal.id),
+      }
+      return isBoard(next) ? { ok: true, board: next } : fail('白板太大，或元素的外形不对，存不下')
+    }
+    case 'reject': {
+      if (!current.proposals.some((item) => item.id === action.id)) return fail('没有这条建议（可能已被处理）')
+      return { ok: true, board: { ...current, proposals: current.proposals.filter((item) => item.id !== action.id) } }
+    }
+    default:
+      return fail('白板动作只有 set、propose、accept、reject')
+  }
+}
+
+const round = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : undefined)
+
+/**
+ * 给模型看的精简内容：元素类型、文字、位置、连线关系；画在形状里的文字并进那个形状。建议单独列出，写明是谁提的、还没接受。
+ * 模型读到的是画布上人写的字（外部内容，网关按 trust 记）。
+ */
+export function summarizeBoard(board: Board | undefined) {
+  const current = board ?? EMPTY_BOARD
+  const labels = new Map<string, string>()
+  for (const element of current.elements)
+    if (element.type === 'text' && typeof element.containerId === 'string' && typeof element.text === 'string')
+      labels.set(element.containerId, element.text)
+  const elements = current.elements
+    .filter((element) => !(element.type === 'text' && typeof element.containerId === 'string'))
+    .map((element) => {
+      const start = isRecord(element.startBinding) ? element.startBinding.elementId : undefined
+      const end = isRecord(element.endBinding) ? element.endBinding.elementId : undefined
+      const text = element.type === 'text' ? element.text : labels.get(element.id)
+      return {
+        id: element.id,
+        type: element.type,
+        ...(typeof text === 'string' ? { text } : {}),
+        x: round(element.x),
+        y: round(element.y),
+        width: round(element.width),
+        height: round(element.height),
+        ...(typeof start === 'string' ? { from: start } : {}),
+        ...(typeof end === 'string' ? { to: end } : {}),
+      }
+    })
+  const proposals = current.proposals.map((proposal) => ({
+    id: proposal.id,
+    by: proposal.by,
+    at: proposal.at,
+    accepted: false as const,
+    ...(proposal.title ? { title: proposal.title } : {}),
+    ...(proposal.mermaid === undefined ? {} : { mermaid: proposal.mermaid }),
+    ...(proposal.elements === undefined ? {} : { elements: proposal.elements }),
+    ...(proposal.remove === undefined ? {} : { remove: proposal.remove }),
+  }))
+  return { elements, proposals }
+}

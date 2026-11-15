@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { APP_ORIGIN } from './local-service-support'
+import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
+import { openApp } from './enter-app'
+
+// 研究白板：人画的东西进存档；Agent 经 window.katana 交 mermaid，画布上出现虚线「建议」；人点接受变正式、点拒绝消失。
+test.use({ baseURL: APP_ORIGIN })
+test.setTimeout(90_000)
+
+const ARCHIVE_KEY = 'katana.console.workspace.v1'
+const PREFS_KEY = 'katana.console.prefs.v1'
+
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(
+    ([archiveKey, raw, prefsKey]) => {
+      if (location.protocol !== 'http:') return
+      if (localStorage.getItem(archiveKey) === null) localStorage.setItem(archiveKey, raw)
+      if (localStorage.getItem(prefsKey) !== null) return
+      const grant = {
+        name: 'e2e',
+        kind: 'script',
+        levels: { panels: 'allow', state: 'allow' },
+        scope: 'all',
+        createdAt: 1,
+      }
+      localStorage.setItem(
+        prefsKey,
+        JSON.stringify({ agentPermissions: { version: 1, agents: { 'script:e2e': grant } } }),
+      )
+    },
+    [ARCHIVE_KEY, serializeWorkspaceState(emptyWorkspaceState()), PREFS_KEY] as const,
+  )
+})
+
+type Board = { elements: { type: string }[]; proposals: unknown[] }
+type Saved = { workspaces: { layout: { panes: { widgets: { kind: string; board?: Board }[] }[] } }[] }
+const savedBoard = (page: Page) =>
+  page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null
+    const widgets = saved?.workspaces.flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets)) ?? []
+    return widgets.find((widget) => widget.kind === 'whiteboard')?.board ?? null
+  }, ARCHIVE_KEY)
+
+const MERMAID = 'graph TD; Signal[突破] --> Entry[入场]; Entry --> Stop[止损]'
+
+test('whiteboard-human-and-ai-suggestion', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openApp(page)
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
+  const added = await page.evaluate(() =>
+    window.katana!.connect({ kind: 'script', name: 'e2e' }).addPanel('whiteboard'),
+  )
+  expect(added).toMatchObject({ ok: true })
+  const widgetId = (added as unknown as { widgetId: string }).widgetId
+
+  // 空态：说明在，不画假内容。
+  await expect(page.getByText('空白板')).toBeVisible()
+  const canvas = page.locator('canvas.interactive')
+  // 画布库按需加载，第一次开要等它下载
+  await expect(canvas).toBeVisible({ timeout: 45_000 })
+
+  // 人画一个矩形：存档里读回来。
+  const box = (await canvas.boundingBox())!
+  await page.mouse.click(box.x + 60, box.y + 60)
+  await page.keyboard.press('r')
+  await page.mouse.move(box.x + 120, box.y + 160)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 260, box.y + 240, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(async () => (await savedBoard(page))?.elements.map((e) => e.type)).toEqual(['rectangle'])
+  await expect(page.getByText('空白板')).toBeHidden()
+
+  // Agent 交一段 mermaid：画布上出现建议（栏里写来源），存档里正式元素没变。
+  const proposed = await page.evaluate(
+    ([id, mermaid]) =>
+      window
+        .katana!.connect({ kind: 'script', name: 'e2e' })
+        .exec(id, { type: 'whiteboard', op: 'propose', mermaid, title: '入场计划' }),
+    [widgetId, MERMAID] as const,
+  )
+  expect(JSON.stringify(proposed)).toContain('"ok":true')
+  const bar = page.getByRole('region', { name: 'AI 建议' })
+  await expect(bar).toContainText('建议 · script:e2e')
+  await expect(bar).toContainText('入场计划')
+  await expect(bar.getByRole('button', { name: '接受' })).toBeEnabled()
+  await expect.poll(async () => (await savedBoard(page))?.proposals.length).toBe(1)
+  expect((await savedBoard(page))?.elements.map((e) => e.type)).toEqual(['rectangle'])
+  // 画布上画出了建议元素（read 看到的仍然只有一个正式元素）。
+  const read = await page.evaluate(
+    (id) => window.katana!.connect({ kind: 'script', name: 'e2e' }).whiteboard(id),
+    widgetId,
+  )
+  expect(read).toMatchObject({ elements: [{ type: 'rectangle' }], proposals: [{ accepted: false }] })
+
+  // 转好以后接受钮才可点；这时画布上的建议元素也画出来了，截图留证。
+  await expect(bar.getByRole('button', { name: '接受' })).toBeEnabled({ timeout: 30_000 })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await page.screenshot({ path: '/home/claude/out/whiteboard.png' })
+
+  // Agent 自己接受不了。
+  const sneaky = await page.evaluate(
+    ([id, pid]) =>
+      window
+        .katana!.connect({ kind: 'script', name: 'e2e' })
+        .exec(id, { type: 'whiteboard', op: 'accept', id: pid, elements: [] }),
+    [widgetId, (proposed as unknown as { id: string }).id] as const,
+  )
+  expect(sneaky).toMatchObject({ ok: false })
+
+  // 人点接受：建议变正式元素（箭头、形状、文字都进存档），建议栏消失。
+  await bar.getByRole('button', { name: '接受' }).click()
+  await expect(bar).toBeHidden()
+  await expect.poll(async () => ((await savedBoard(page))?.elements.length ?? 0) > 5).toBe(true)
+  expect((await savedBoard(page))?.proposals).toEqual([])
+  const after = await page.evaluate(
+    (id) => window.katana!.connect({ kind: 'script', name: 'e2e' }).whiteboard(id),
+    widgetId,
+  )
+  expect(JSON.stringify(after)).toContain('入场')
+
+  // 再提一条，人点拒绝：建议没了，正式元素数量不变。
+  const count = (await savedBoard(page))!.elements.length
+  await page.evaluate(
+    ([id]) =>
+      window.katana!.connect({ kind: 'script', name: 'e2e' }).exec(id, {
+        type: 'whiteboard',
+        op: 'propose',
+        elements: [{ id: 'x', type: 'rectangle', x: 0, y: 400, width: 100, height: 60 }],
+      }),
+    [widgetId] as const,
+  )
+  await expect(bar).toBeVisible()
+  await bar.getByRole('button', { name: '拒绝' }).click()
+  await expect(bar).toBeHidden()
+  expect((await savedBoard(page))?.elements.length).toBe(count)
+
+  // 截图给模型看。
+  const image = await page.evaluate(
+    (id) => window.katana!.connect({ kind: 'script', name: 'e2e' }).whiteboardImage(id),
+    widgetId,
+  )
+  expect(image).toMatch(/^data:image\/png;base64,/)
+})

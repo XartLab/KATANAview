@@ -44,6 +44,8 @@ k.describe()
 | `catalog(market?)` | 新面板目录（按市场裁剪），带菜单路径。 |
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
+| `whiteboard(widgetId)` | 研究白板的内容（精简 JSON）：`elements`（类型、文字、位置、`from` / `to` 连线关系；画在形状里的文字并进形状）与还没人接受的 `proposals`（谁提的、mermaid 或元素）。不是白板面板返回 `null`。 |
+| `whiteboardImage(widgetId)` | 研究白板的截图（Promise，PNG 的 data URL，含虚线建议元素）。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格提醒（跟账户走）与触发记录。 |
