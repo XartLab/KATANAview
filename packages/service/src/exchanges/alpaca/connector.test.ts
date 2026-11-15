@@ -210,6 +210,29 @@ describe('补数与时段', () => {
   })
 })
 
+describe('2、4 小时线没有实时', () => {
+  it('订 H2、H4 的实时：马上报没有实时、不订流；H1 照常订', async () => {
+    const { exchange, source } = await start()
+    for (const interval of ['H2', 'H4']) {
+      const status: [boolean, unknown][] = []
+      closers.push(
+        source.feed!.subscribeBars(
+          { symbol: 'AAPL.XNAS', interval },
+          () => {},
+          (live, why) => status.push([live, why]),
+        ),
+      )
+      expect(status).toHaveLength(1)
+      expect(status[0][0]).toBe(false)
+      expect(idsOf(status[0][1])).toContain('service.alpaca.liveUnaligned')
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(exchange.history()).toHaveLength(0)
+    closers.push(source.feed!.subscribeBars({ symbol: 'AAPL.XNAS', interval: 'H1' }, () => {}))
+    await until(() => exchange.sockets()[0]?.channels.trades.has('AAPL') === true)
+  })
+})
+
 describe('流的上限', () => {
   const message = (reason: unknown) => idsOf(reason)
 
