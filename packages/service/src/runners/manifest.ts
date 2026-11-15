@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 清单类别 contributes.runners（#2059，父规格 #2056 第 4 条）：扩展要跑代码时，在本机服务之外的进程里跑，经 stdio 上的 MCP 交出数据集的表。
 // 一项 = 一个运行器的声明；每项的字段都是作者写的，服务不替作者定数：timeoutMs、concurrency 必填（没有默认值，也没有上限，上限等实测，#2063）。
-// 网络域名（network）只做声明与登记（装的时候给人看，#2056 第 7 条）；服务不在进程层面拦网络，没有 OS 沙箱（待定，#2063 之外另议）。
+// 网络域名（network）只做声明与登记（装的时候给人看，#2056 第 7 条）；服务目前不在进程层面拦网络，没有 OS 沙箱；进程级隔离见 #2068。
 
 import { isAbsolute, relative, resolve } from 'node:path'
 import { z } from 'zod'
