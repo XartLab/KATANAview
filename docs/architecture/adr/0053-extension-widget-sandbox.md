@@ -1,6 +1,6 @@
 # 0053 — 扩展的前端代码部件跑在跨源 iframe 沙箱里：不透明源、每次加载一个 nonce 的 CSP、penpal 通道、心跳与洪泛闸
 
-**状态：** 已采纳（来自 #2061 的规格；0052 已被 #2057 占用） · **来源：** #2061（扩展包模块 M5）、父规格 #2056、[0052](./0052-extension-packs-format-and-loader.md)
+**状态：** 已采纳（来自 #2061 的规格；0052 已被 #2057 占用；2026-11-15 改成服务端出页面、一个 realm 一个子域） · **来源：** #2061（扩展包模块 M5）、父规格 #2056、[0052](./0052-extension-packs-format-and-loader.md)
 
 ## 背景
 
@@ -11,10 +11,11 @@
 
 1. **一个部件一个 iframe，`sandbox="allow-scripts"` 且只有这一项。** 没有 `allow-same-origin`，所以页面是不透明源（`null`）：
    读不到宿主的存储与 cookie，也访问不了宿主 DOM。没有 `allow-popups`、`allow-forms`、`allow-top-navigation`；`allow=""` 不给任何权限策略；`referrerpolicy="no-referrer"`。
-2. **页面用 `srcdoc`，入口脚本内联。** 每次加载换一个 nonce，CSP 写在页面的 `<meta>` 里：
+2. **页面由本机服务出，不再用 `srcdoc`；每个 realm 一个子域名。** 宿主给 iframe 的地址是 `http://w-<16 位随机十六进制>.localhost:<服务端口>/p/<包>/<部件>/<入口哈希>#<启动信息>`，
+   服务端每次请求生成页面：一个带 nonce 的外链入口脚本，CSP 写在**响应头**里：
    `default-src 'none'; script-src 'nonce-…'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`，
-   扩展在 `permissions.network` 里声明了域名才加 `connect-src https://<域名>`，没声明就没有任何出站。域名过 `NETWORK_HOST` 校验，内联脚本里的 `</script` 与 `<!--` 转义。
-   **与规格的偏离：** 规格写的 CSP 里有 `'self'` 与 `blob:` 脚本；不透明源下 `'self'` 没有意义，`blob:` 脚本等于放开任意代码，两者都去掉。
+   扩展在 `permissions.network` 里声明了域名才加 `connect-src https://<域名>`，没声明就没有任何出站。域名过 `NETWORK_HOST` 校验。启动信息（宿主 origin、通道名）放在 `#` 后面，不经服务。
+   **与规格的偏离（比规格更严，用户 2026-11-15 认可）：** 规格的 CSP 里有 `'self'` 与 `blob:` 脚本；`'self'` 在不透明源的页面上含义靠不住，`blob:` 脚本等于放开任意代码，两者都去掉。
 3. **通道用 penpal 8.0.1（MIT，写死版本），不用 comlink。** penpal 就是为 iframe 设计的：握手、方法调用、超时、销毁都带着，
    消息只在两个 window 之间走；comlink 要自己接 `MessagePort` 与握手，还默认透传函数与对象，攻击面更大。不透明源的子页没有可核对的 origin，
    所以宿主侧 `allowedOrigins: ['*']`，靠 `event.source` 必须是自己那个 iframe 的 window 来认人（penpal 的 `WindowMessenger` 就是这么做的）；
@@ -28,16 +29,27 @@
    子页的 `error`、`unhandledrejection`、`securitypolicyviolation` 报回宿主，写进日志。停掉的格子显示原因与「重新加载」，销毁由调用方负责，销毁时取消在途的宿主调用。
 6. **主题只给精选的一份 token（`WIDGET_TOKENS`，28 个）**，宿主用 `getComputedStyle` 读、主题换了重读，子页用 `documentElement.style.setProperty` 套上；不给整套 token，也不给样式表。
 7. **面板格子标出处。** 部件声明了网络域名时，格子头写「扩展自取，未经数据集」：这条数据没过我们的数据集，来源与新鲜度我们不担保。
-8. **进程隔离的实测发现（Chrome 153，2026-11-15）：默认情况下同站的沙箱 iframe 归在同一个渲染进程，一个死循环的部件会冻住其他部件。**
-   浏览器测试用 `--site-per-process` 加 `--enable-features=IsolateSandboxedIframes:grouping/per-document` 才证明得了「只停死循环的那一格」。
-   正式环境的办法是让每个 realm 从自己的子域名取页面（实测 `*.localhost` 在默认 Chrome 里就分进程），由 M1 的服务层按部件发地址（`PackFiles.resolve` / `hash`）。
-   **未做，未验证：** Electron 桌面壳里的行为没测；子域名分发没做。在此之前，死循环的后果是心跳超时后同站的几个部件一起被标「已停止」，宿主本身不受影响（宿主在另一个站点的进程里）。
-9. **数字都是「待定」。** 握手 8 秒、心跳 1 秒、心跳超时 3 秒、洪泛 1 秒 600 条、在途 32 个、单次参数 64 KiB、最高 4000 px、入口脚本 4 MB、参数文本 4000 字，都是占位，没有实测依据，量法与阈值见测量票。
-10. **服务端登记已接，资源地址还没接。** `packages/service/src/widgets/` 的 `widgets` 类别（zod 4 的清单校验，入口文件用 `PackFiles.hash` 取哈希，联网域名取包的 `permissions.network`）已在 `createDefaultPackRegistry` 登记；
-    widget-sdk 里留一份 zod 3 的同样 schema（前端用），两边各自的测试对同一组预期。浏览器取入口文件暂走 `/extension-assets/<扩展>/…`（浏览器测试在这个前缀上拦截）；
-    服务端按 `<包>/<哈希>/<入口>` 发资源（带 CSP 与长缓存）、每个 realm 一个子域名、前端改读登记表，是下一步，没做。
+8. **进程隔离靠「一个 realm 一个站点」。** 实测（Chromium 1243，2026-11-15）：同站的沙箱 iframe 默认共用一个渲染进程，一个死循环的部件会冻住同站的别的部件；
+   所以每个 realm 用自己的 `w-<随机>.localhost` 子域名，浏览器按站点分进程，死循环只拖住自己，心跳超时后只有那一格标「已停止」，宿主与别的部件照常。
+   浏览器测试用完整 Chromium 的默认配置（`channel: 'chromium'`，不加任何站点隔离的启动参数）证明这一点。
+   Playwright 默认的 headless shell **不做站点隔离**（所有 iframe 与宿主页挤在一个进程），在那里证明不了，所以不用它。
+   **待定：** Electron 桌面壳里是否按站点分进程没测（Electron 的站点隔离默认值与 Chrome 不同，待核对）；没测之前，桌面壳里一个死循环的部件可能拖住宿主页。
+   每个 realm 一个子域名也意味着每个 realm 各有一份缓存（脚本不能跨 realm 复用 HTTP 缓存），入口脚本小，暂不处理。
+9. **数字都是「待定」。** 页面载完最多等 60 秒（`loadMs`）、载完后握手 8 秒（握手从 `load` 事件算起，不含载入页面与脚本的时间：机器忙时载入就是慢，那不是部件的错）、心跳 1 秒、心跳超时 3 秒、洪泛 1 秒 600 条、在途 32 个、单次参数 64 KiB、最高 4000 px、入口脚本 4 MB、参数文本 4000 字，都是占位，没有实测依据，量法与阈值见测量票。
+10. **服务端：登记表与出口。** `packages/service/src/widgets/` 的 `widgets` 类别（清单 schema 只有 widget-sdk 里 `manifest.ts` 一份，用 zod 4 的写法，服务端直接引；
+    入口文件用 `PackFiles.hash` 取哈希，联网域名取包的 `permissions.network`）在 `createDefaultPackRegistry` 登记；
+    `GET /widgets`（要 token）列出部件与哈希；部件子域上只出两样：页面 `/p/<包>/<部件>/<哈希>` 与入口脚本 `/a/<包>/<哈希>/<入口>`（`Cache-Control: public, max-age=31536000, immutable`，读出的字节再核一遍哈希，磁盘上被改过的不发）。
+    Host 不是 `w-<16 位十六进制>.localhost:<端口>` 的请求走主接口原有的三关；是这种子域的请求不过 token 关（iframe 导航带不了），也到不了主接口的任何路由。
+    本机服务依赖 widget-sdk 只限它不碰 DOM 的几个文件（依赖规则 `service-uses-widget-sdk-pure-only`）。
 
-## 待办（未做）
+## 不做
 
-- 服务端发资源的路由与每 realm 子域名；前端从登记表（`widgets` 类别的项）取部件清单，去掉 `/extension-assets` 的临时前缀。
-- 测量票里的数字与 Electron 里的进程隔离。
+- 不给部件任何写交易的路径：没有下单、撤单、改仓的 API，也不会有；下单只经 Execution Gateway。
+- 不做 Worker / WASM 沙箱：画界面要 DOM，iframe 是现成的、浏览器自己守边界的那一种。
+
+## 已知的剩余风险与待办
+
+- **部件把自己导航走。** `sandbox="allow-scripts"` 不拦 iframe 自己改 `location`：部件可以导航到别的地址，把拿到的数据拼进 URL 带出去（CSP 的 `connect-src` 管不到导航，`navigate-to` 没有被浏览器采纳）。
+  宿主没有办法在导航发出之前拦住；能做的是 iframe 的 `load` 再触发时拆掉 realm（发出的那一次请求拦不回来）。是否值得改成部件页内再套一层 iframe、或接受这个风险，待独立安全审的意见。
+- 桌面壳（Electron）里的进程隔离没测，见第 8 条。
+- 测量票里的数字（第 9 条）。

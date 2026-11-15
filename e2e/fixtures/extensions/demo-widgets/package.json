@@ -36,6 +36,11 @@
           "id": "crash",
           "name": "Crash",
           "entry": "dist/crash.js"
+        },
+        {
+          "id": "nav",
+          "name": "Nav",
+          "entry": "dist/nav.js"
         }
       ]
     }

@@ -195,6 +195,22 @@ test('extension-widget-thrown-error-stops-the-cell-and-reload-brings-it-back', a
   await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
 })
 
+test('extension-widget-navigating-the-frame-away-stops-the-cell', async ({ page }) => {
+  await page.route('https://allowed.example.com/**', (route) => route.fulfill({ status: 200, body: 'ok' }))
+  await openPanel(page, {
+    kind: 'extensionWidget',
+    symbol: SIM1,
+    width: 520,
+    height: 420,
+    settings: { extension: 'demo-widgets', widget: 'nav' },
+  })
+  // 部件把自己的 frame 导航走：宿主见到页面第二次载入就拆掉它，格子写原因并给「重载」。
+  await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('navigated its own frame away')).toBeVisible()
+  await expect(page.locator('iframe.kc-widget-frame')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '重载' })).toBeVisible()
+})
+
 test('extension-widget-unknown-widget-says-why', async ({ page }) => {
   await openPanel(page, {
     kind: 'extensionWidget',

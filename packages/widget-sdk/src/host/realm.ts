@@ -115,6 +115,9 @@ export function createWidgetRealm(options: RealmOptions): Realm {
   let handshook = false
   let pending = 0
   let heartbeat: ReturnType<typeof setInterval> | undefined
+  let loadTimer: ReturnType<typeof setTimeout> | undefined
+  let handshakeTimer: ReturnType<typeof setTimeout> | undefined
+  let loads = 0
   let client: RemoteProxy<WidgetClientMethods> | undefined
   let connectionPromise: Promise<RemoteProxy<WidgetClientMethods>> | undefined
   let destroyConnection: (() => void) | undefined
@@ -125,6 +128,8 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     if (stopped) return false
     stopped = true
     clearInterval(heartbeat)
+    clearTimeout(loadTimer)
+    clearTimeout(handshakeTimer)
     // 取消挂起的宿主调用，再断开连接、移除 frame。
     aborter.abort()
     destroyConnection?.()
@@ -231,10 +236,27 @@ export function createWidgetRealm(options: RealmOptions): Realm {
         return
       }
       handshook = true
+      clearTimeout(handshakeTimer)
       ready.resolve()
       void connectionPromise?.then((proxy) => proxy.update(context))
     }
   }
+
+  // 握手的计时从页面载完算起：载入页面与脚本在忙的机器上可能很慢，那不是部件的错；载完时入口脚本已经跑过，
+  // 之后超时没连上才是部件没调 connectHost（或卡住了）。页面载入另有一个宽得多的上限。
+  // `load` 再触发一次说明部件把自己导航到了别处：拆掉，不让它带着拿到的数据去别的地址（决策记录 0053「已知的剩余风险」）。
+  iframe.addEventListener('load', () => {
+    loads += 1
+    if (loads > 1) {
+      stop('error', 'the widget navigated its own frame away from the widget page')
+      return
+    }
+    clearTimeout(loadTimer)
+    handshakeTimer = setTimeout(() => {
+      if (!handshook) stop('handshake', `widget did not connect within ${limits.handshakeMs} ms after its page loaded`)
+    }, limits.handshakeMs)
+  })
+  loadTimer = setTimeout(() => stop('handshake', `widget page did not load within ${limits.loadMs} ms`), limits.loadMs)
 
   container.append(iframe)
   const remote = iframe.contentWindow
@@ -259,7 +281,6 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     messenger: counted,
     methods: methods as never,
     channel,
-    timeout: limits.handshakeMs,
   })
   destroyConnection = () => connection.destroy()
   connectionPromise = connection.promise

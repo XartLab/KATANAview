@@ -109,7 +109,9 @@ export type RealmStop = { reason: StopReason; detail: string }
  * 测量票（见 PR 说明里的 issue）负责量出真实部件的消息频率与心跳延迟后再定。
  */
 export type RealmLimits = {
-  /** 握手最多等多久（毫秒）。待定。 */
+  /** 部件页最多等多久载完（毫秒）：`load` 事件触发为止；机器忙、服务慢时页面与脚本载入就是慢，所以单独算，且比握手宽得多。待定。 */
+  loadMs: number
+  /** 页面载完之后，部件最多等多久连上宿主（毫秒）：载完时脚本已经跑过，剩下只是握手。待定。 */
   handshakeMs: number
   /** 心跳间隔与单次最长等待（毫秒）：部件死循环时 ping 回不来。待定。 */
   heartbeatMs: number
@@ -126,6 +128,7 @@ export type RealmLimits = {
 }
 
 export const DEFAULT_LIMITS: RealmLimits = {
+  loadMs: 60_000,
   handshakeMs: 8000,
   heartbeatMs: 1000,
   heartbeatTimeoutMs: 3000,
