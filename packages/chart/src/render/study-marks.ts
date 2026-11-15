@@ -125,7 +125,11 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
         // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
         const dash = line.dash === 'dashed' ? thick * 6 : thick
         const step = dash + Math.max(thick * 3, 2 * dpr)
-        for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
+        // 只画视口里的段（#1079）：起点在视口左边很远时（秒线、一天几万根柱再放大）从 x0 一段段画会有上百万次 fillRect，几乎全在屏外。
+        // 从视口左边界前最近的那一段起画，保持虚线相位（每段的 x 跟从 x0 画起时一样）；画到线的终点或视口右边界为止。
+        const start = x0 + Math.max(0, Math.floor((0 - x0) / step)) * step
+        const stop = Math.min(x1, px(paneWidth, dpr))
+        for (let at = start; at < stop; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
       }
       if (!line.text) continue
       const right = line.textSide === 'right'
