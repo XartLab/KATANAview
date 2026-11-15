@@ -54,6 +54,16 @@ describe('市场深度摘要', () => {
     expect(text).toContain('现价 99.80')
   })
 
+  it('同品种的告警与水平线写进摘要：告警写「告警」，水平线写它的文字，没有文字写「水平线」（#741）', () => {
+    const text = domSummary(ready, 99.8, 2, null, [
+      { price: 101, kind: 'alert', text: null, color: null },
+      { price: 99, kind: 'drawing', text: '支撑', color: '#2962ff' },
+      { price: 98, kind: 'drawing', text: null, color: '#2962ff' },
+    ])
+    expect(text).toContain('价位：告警 101.00, 支撑 99.00, 水平线 98.00')
+    expect(domSummary(ready, 99.8, 2)).not.toContain('价位')
+  })
+
   it('没连上读未连接', () => {
     expect(domSummary({ ...ready, live: false }, 99.8, 2)).toContain('未连接')
     expect(domSummary({ ready: false, live: true, summary: null }, null, 2)).toContain('等订单簿')

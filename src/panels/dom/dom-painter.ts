@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
-import { groupSide } from '../kit/grouping'
+import { bidBucket, groupSide } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import {
@@ -64,7 +64,12 @@ export type DomView = {
   trade?: { orders: readonly DomOrderMark[]; interactive: boolean; placeable: boolean } | null
   /** 这个品种上的持仓（#1732 F8，价格列的标记与「盈亏」列）；没有是 null。 */
   position?: DomPosition | null
+  /** 同品种的告警与图上的水平线（#741）：价格、已解析的颜色、标签（告警写「告警」，水平线写它的文字，没有文字是空串）。 */
+  levels?: readonly DomLevel[]
 }
+
+/** 价格列的一条价位标记（主线程给的，按价格；Worker 换成档位序号再画）。 */
+export type DomLevel = { price: number; color: string; label: string }
 
 /** 最优买卖价与量（读屏摘要用；没有那一侧的挂单是 null）。 */
 export type DomSummary = { bid: [price: number, amount: number] | null; ask: [price: number, amount: number] | null }
@@ -363,6 +368,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
           ghost: drag && dragged ? { index: drag.to, qty: dragged.buy + dragged.sell, buy: dragged.buy > 0 } : null,
         },
         position: view.position ? { ...view.position, tick: view.tick, step: view.step } : null,
+        // 同持仓标记的档位算法（dom-position.ts 的 positionIndex）：价换成最小价位的整数，再按买方向归档
+        levels: (view.levels ?? []).map((level) => ({
+          index: bidBucket(Math.round(level.price / view.tick), view.step),
+          color: level.color,
+          label: level.label,
+        })),
       })
     },
     dispose() {

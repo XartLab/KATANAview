@@ -15,6 +15,10 @@ msgstr "{code} DOM"
 msgid "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
 msgstr "{code} DOM: {centerKey} to re-center, {clearKey} to clear buys/sells, right-click for menu"
 
+#: src/panels/dom/dom-summary.ts
+msgid "{name} {price}"
+msgstr ""
+
 #. placeholder {0}: order.qty
 #: src/panels/dom/dom-summary.ts
 msgid "{side} {kind} {0} @ {price}"
@@ -109,6 +113,10 @@ msgstr ""
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "Trading is locked (reduce-only): cancel and close still work; unlock in the top bar to place new orders."
+
+#: src/panels/dom/dom-summary.ts
+msgid "价位：{list}"
+msgstr ""
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"
@@ -213,6 +221,11 @@ msgstr "Stacking only"
 #: src/panels/dom/spec.tsx
 msgid "只看撤单"
 msgstr "Pulling only"
+
+#: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
+msgid "告警"
+msgstr ""
 
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
@@ -391,6 +404,10 @@ msgstr "Stop"
 #: src/panels/dom/DomBody.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
+
+#: src/panels/dom/dom-summary.ts
+msgid "水平线"
+msgstr "Horizontal line"
 
 #: src/panels/dom/DomFunding.tsx
 msgctxt "tooltip"

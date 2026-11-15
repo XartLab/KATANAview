@@ -265,4 +265,22 @@ describe('DOM 画法', () => {
     const marks = rects.filter((rect) => rect.x === 1 && rect.w === LAST_MARK_WIDTH)
     expect(marks).toEqual([{ x: 1, y: 1, w: LAST_MARK_WIDTH, h: 18, fill: palette.sells, alpha: 1 }])
   })
+
+  it('价格列的价位标记：价格两边各一段 1px 线，标签写在右边；别的档没有；放不下的标签截短（#741）', () => {
+    const price = layoutDomColumns([{ id: 'price', visible: true, width: 100 }], 100)
+    const levels = (label: string) => [{ index: 2, color: '#ffc03a', label }]
+    const { g, rects, texts } = recorder()
+    drawDom(g, [row(2, {}), row(1, {})], price, { ...base, width: 100, levels: levels('告警') })
+    // 价格「20」宽 14：左段 5→40，右段 60→81（标签宽 14，留 3），都在第一行的中线 y = 10
+    expect(rects.filter((rect) => rect.fill === '#ffc03a')).toEqual([
+      { x: 5, y: 10, w: 35, h: 1, fill: '#ffc03a', alpha: 1 },
+      { x: 60, y: 10, w: 21, h: 1, fill: '#ffc03a', alpha: 1 },
+    ])
+    expect(texts.filter((item) => item.fill === '#ffc03a')).toEqual([
+      { text: '告警', x: 98, y: 10, align: 'right', fill: '#ffc03a', font: '10px sans-serif' },
+    ])
+    const long = recorder()
+    drawDom(long.g, [row(2, {})], price, { ...base, width: 100, levels: levels('很长很长的水平线文字') })
+    expect(long.texts.filter((item) => item.fill === '#ffc03a').map((item) => item.text)).toEqual(['很长很长…'])
+  })
 })

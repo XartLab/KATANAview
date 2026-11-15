@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Price alerts and horizontal lines in Market Depth.** The price column now marks the levels you care about on the same symbol: active price alerts (level alerts, and both edges of channel alerts) in the alert colour with an \"Alert\" tag, and horizontal lines and rays drawn on any chart in the current workspace, in their own colour with their own text. Each mark is a thin line on both sides of the price with the tag on the right; the marks are read-only, and the screen-reader summary lists them too. Rectangles and Highlight Y are not shown yet."
+time: 2026-11-15T18:40:28Z

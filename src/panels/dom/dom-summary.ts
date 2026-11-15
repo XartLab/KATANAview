@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { formatQuantity } from '@katana-ui/react/quant/format'
 import { joinClauses } from '../kit/summary-text'
+import type { SymbolLevel } from '../kit/symbol-levels'
 import type { DomOrderMark } from './dom-orders'
 import type { DomStatus } from './dom-painter'
 
@@ -15,6 +16,8 @@ export function domSummary(
   precision: number,
   /** 我们自己挂着的委托（点价下单，#1700）和品种的最小变动价位：写进摘要，读屏与测试都读得到「哪个价挂了多少」。 */
   mine: { orders: readonly DomOrderMark[]; tick: number } | null = null,
+  /** 同品种的告警与图上的水平线（#741）：价格列里画了标记，读屏也读得到「哪个价有什么」。 */
+  levels: readonly SymbolLevel[] = [],
 ): string {
   if (!status.live) return t`实时订单簿未连接`
   if (!status.ready || !status.summary) return t`正在等订单簿`
@@ -48,6 +51,16 @@ export function domSummary(
       })
       .join(', ')
     parts.push(t`我的挂单：${list}`)
+  }
+  if (levels.length > 0) {
+    const list = levels
+      .map((level) => {
+        const price = level.price.toFixed(precision)
+        const name = level.kind === 'alert' ? t`告警` : (level.text ?? t`水平线`)
+        return t`${name} ${price}`
+      })
+      .join(', ')
+    parts.push(t`价位：${list}`)
   }
   parts.push(t`滚轮看远处的档位`)
   return joinClauses(parts)

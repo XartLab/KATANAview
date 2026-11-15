@@ -83,6 +83,8 @@ export type DomPalette = {
   barAlpha: number
   /** 持仓标记的颜色、盈亏列的涨跌色（#1732 F8）；不给用正文色与买卖色。 */
   position?: string
+  /** 价位标记里告警的颜色（#741）：同图上告警线（--signal-amber，设置里改过线色时由主线程换成那个色）。 */
+  alert?: string
   up?: string
   down?: string
 }
@@ -100,6 +102,7 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
     bestLine: css(style, '--ink-200'),
     // 持仓用图上持仓线同一个色（--signal-blue），盈亏用涨跌色（不是买卖色）
     position: css(style, '--signal-blue'),
+    alert: css(style, '--signal-amber'),
     up: css(style, '--pnl-up'),
     down: css(style, '--pnl-down'),
   }
@@ -165,7 +168,15 @@ export type DrawOptions = {
   } | null
   /** 盘口这个品种上的持仓（#1732 F8）：价格列标开仓均价那一档，「盈亏」列写每一档平仓的浮盈；没有是 null。 */
   position?: (DomPosition & { tick: number; step: number }) | null
+  /**
+   * 同品种的价位（#741）：告警与图上的水平线、水平射线，按档位序号给，颜色已解析好；价格列那一档在价格两边画一条细横线，
+   * 右边空出来的地方写标签（放不下就截短，再放不下只画线）。只读，不能拖也不能删。
+   */
+  levels?: readonly DomLevelMark[]
 }
+
+/** 价格列里的一条价位标记：index 是档位序号（同 DomRow.index）。 */
+export type DomLevelMark = { index: number; color: string; label: string }
 
 /** 中心线（ATAS 的 Center Line：Show / Width / Color）；颜色空串用主题的次要文字色。 */
 export type CenterLine = { width: number; color: string }
@@ -201,6 +212,8 @@ export function drawDom(
   const below: Rgb = parseColor(palette.background) ?? [0, 0, 0]
   const position = options.position ?? null
   const held = position ? positionIndex(position, position.tick, position.step) : null
+  const levels = new Map<number, DomLevelMark[]>()
+  for (const level of options.levels ?? []) levels.set(level.index, [...(levels.get(level.index) ?? []), level])
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
@@ -343,15 +356,13 @@ export function drawDom(
             g.fillStyle = row.last.side === 'buy' ? palette.buys : palette.sells
             g.fillRect(x + 1, y + 1, LAST_MARK_WIDTH, rowHeight - 2)
           }
-          text(
-            g,
-            row.price.toFixed(decimals),
-            x + span / 2,
-            mid,
-            'center',
-            row.best ? palette.text : palette.price,
-            row.best ? `600 ${scaleFont(font, 1.17)}` : font,
-          )
+          {
+            const priceText = row.price.toFixed(decimals)
+            const priceFont = row.best ? `600 ${scaleFont(font, 1.17)}` : font
+            text(g, priceText, x + span / 2, mid, 'center', row.best ? palette.text : palette.price, priceFont)
+            const marks = levels.get(row.index)
+            if (marks) drawLevelMarks(g, marks, x, span, mid, g.measureText(priceText).width, font, held === row.index)
+          }
           // 开仓均价那一档：价格格描一圈持仓色的框，左边写「多 3」（ATAS Price 列的持仓标记）
           if (position && held === row.index) {
             const color = palette.position ?? palette.text
@@ -516,6 +527,44 @@ function barredText(
   g.strokeStyle = `rgb(${r}, ${gr}, ${b})`
   g.strokeText(value, x, y)
   text(g, value, x, y, align, ink, font)
+}
+
+/**
+ * 价位标记（#741）：在价格数字左右各画一段 1px 横线（不压在数字上），颜色取第一条；几条在同一档时标签用「 · 」连起来，
+ * 写在格子右边、比正文小一号，放不下就截短加「…」，连一个字都放不下就只画线。持仓标记那一档左边写着「多 3」，左边那段不画。
+ */
+function drawLevelMarks(
+  g: Context2D,
+  marks: readonly DomLevelMark[],
+  x: number,
+  span: number,
+  mid: number,
+  priceWidth: number,
+  font: string,
+  held: boolean,
+) {
+  const color = marks[0].color
+  const small = scaleFont(font, 0.85)
+  const gap = 3
+  const left = x + span / 2 - priceWidth / 2 - gap
+  const right = x + span / 2 + priceWidth / 2 + gap
+  const end = x + span - 2
+  g.font = small
+  let label = marks
+    .map((mark) => mark.label)
+    .filter((item) => item !== '')
+    .join(' · ')
+  const room = end - right - gap
+  if (label && g.measureText(label).width > room) {
+    while (label.length > 1 && g.measureText(`${label}…`).width > room) label = label.slice(0, -1)
+    label = label.length > 1 ? `${label}…` : ''
+  }
+  const labelWidth = label ? g.measureText(label).width : 0
+  const y = Math.round(mid)
+  g.fillStyle = color
+  if (!held) g.fillRect(x + LAST_MARK_WIDTH + 2, y, Math.max(0, left - (x + LAST_MARK_WIDTH + 2)), 1)
+  g.fillRect(right, y, Math.max(0, (label ? end - labelWidth - gap : end) - right), 1)
+  if (label) text(g, label, end, mid, 'right', color, small)
 }
 
 function text(g: Context2D, value: string, x: number, y: number, align: CanvasTextAlign, color: string, font: string) {

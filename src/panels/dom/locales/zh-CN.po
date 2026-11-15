@@ -15,6 +15,10 @@ msgstr "{code} 市场深度"
 msgid "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
 msgstr "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
 
+#: src/panels/dom/dom-summary.ts
+msgid "{name} {price}"
+msgstr "{name} {price}"
+
 #. placeholder {0}: order.qty
 #: src/panels/dom/dom-summary.ts
 msgid "{side} {kind} {0} @ {price}"
@@ -109,6 +113,10 @@ msgstr "买卖单深度"
 #: src/panels/dom/use-dom-trading.ts
 msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
+
+#: src/panels/dom/dom-summary.ts
+msgid "价位：{list}"
+msgstr "价位：{list}"
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"
@@ -213,6 +221,11 @@ msgstr "只看加单"
 #: src/panels/dom/spec.tsx
 msgid "只看撤单"
 msgstr "只看撤单"
+
+#: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
+msgid "告警"
+msgstr "告警"
 
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
@@ -391,6 +404,10 @@ msgstr "止损"
 #: src/panels/dom/DomBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
+
+#: src/panels/dom/dom-summary.ts
+msgid "水平线"
+msgstr "水平线"
 
 #: src/panels/dom/DomFunding.tsx
 msgctxt "tooltip"

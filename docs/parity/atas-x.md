@@ -755,7 +755,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 69 | Hotkey: Apply Auto Scale | 热键：自动档距（Ctrl/Cmd+A） | 有 | 热键 Ctrl/Cmd+A：价位合并回到自动 | [#164] | [KB-hotkeys] |
 | 70 | Hotkey: Change Scale / Large Scale Change | 热键：改档距（Ctrl；Shift+Ctrl） | 有 | Ctrl/Cmd+滚轮换一档，再按 Shift 一次换三档 | [#164] | [KB-hotkeys] |
 | 71 | Hotkey: Increase / Decrease Scale | 热键：档距 ±（+ / −） | 有 | 热键 = / −：价位合并加大 / 减小一档 | [#164] | [KB-hotkeys] |
-| 72 | Global drawing objects in DOM | 全局对象入盘口（H line、ray、Highlight Y、Rectangle，8.0.15） | 没有 | 没有绘图 | [#926] | [CL-15] |
+| 72 | Global drawing objects in DOM | 全局对象入盘口（H line、ray、Highlight Y、Rectangle，8.0.15） | 部分 | 市场深度价格列画同品种的两类价位（#741）：当前工作区里图表上的水平线与水平射线（按画图的颜色，写它的文字），以及生效中的价格告警（价位类，通道类画上下沿，告警色，写「告警」）；那一档在价格两边各一段细线，只读不能拖删，读屏摘要也写；缺 Highlight Y、矩形 | [#926] | [CL-15] |
 | 73 | Right-click Bid/Ask stop-order guard | 防右键误下止损（8.0.15） | 等后端 | 要下单通道 | [#900] | [CL-15] |
 
 ## 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）
