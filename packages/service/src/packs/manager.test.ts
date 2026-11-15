@@ -59,7 +59,7 @@ describe('katana packs', () => {
     expect(asked[0]).toMatchObject({ id: 'demo-pack', permissions: { network: ['api.example.com'], runner: [] } })
     expect(registry.items('tools')).toHaveLength(1)
     expect(await manager.installed()).toEqual(['@katana-fixture/demo-pack'])
-    expect(await manager.dump()).toContain('tools/demo-tool')
+    expect(await manager.dump()).toContain('tools/demo-pack/demo-tool')
 
     // 重启：新的注册表按 profile 装回来
     const restarted = createDefaultPackRegistry({ profile: 'default' })
@@ -98,17 +98,21 @@ describe('katana packs', () => {
     await manager.add(copyFixture(), async () => true)
     writeFileSync(
       join(root, 'patch.yaml'),
-      'tools/demo-tool:\n  set:\n    definition:\n      title: Patched\nhelp/intro:\n  disabled: true\ntools/typo:\n  disabled: true\n',
+      'tools/demo-pack/demo-tool:\n  set:\n    definition:\n      title: Patched\nhelp/demo-pack/intro:\n  disabled: true\ntools/demo-pack/typo:\n  disabled: true\n',
     )
     await manager.applyPatch()
-    expect(registry.get('tools', 'demo-tool')?.layers).toEqual(['pack:demo-pack', 'profile:default', 'patch'])
-    expect(registry.get('help', 'intro')).toBeUndefined()
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')?.layers).toEqual([
+      'pack:demo-pack',
+      'profile:default',
+      'patch',
+    ])
+    expect(registry.get('help', 'demo-pack', 'intro')).toBeUndefined()
     const dump = await manager.dump()
     expect(dump).toContain('pack:demo-pack > profile:default > patch')
     expect(dump).toContain('[被补丁摘掉]')
-    expect(dump).toContain('补丁行 tools/typo 没有对上任何登记项')
+    expect(dump).toContain('补丁行 tools/demo-pack/typo 没有对上任何登记项')
     writeFileSync(join(root, 'patch.yaml'), 'nokey: {}\n')
-    await expect(manager.applyPatch()).rejects.toThrow('键要写成「类别/项 id」')
+    await expect(manager.applyPatch()).rejects.toThrow('键要写成「类别/包/项 id」')
   })
 
   it('命令行：add 不加 --yes 又没有终端就不装；加了才装；list 与 --dump 能跑', async () => {
@@ -124,7 +128,7 @@ describe('katana packs', () => {
     expect(lines).toEqual(['@katana-fixture/demo-pack'])
     lines.length = 0
     expect(await main(['packs', '--dump', '--data-dir', dataDir], out)).toBe(0)
-    expect(lines.join('\n')).toContain('help/intro')
+    expect(lines.join('\n')).toContain('help/demo-pack/intro')
     expect(await main(['packs', 'remove', '@katana-fixture/demo-pack', '--data-dir', dataDir], out)).toBe(0)
     expect(await main(['bogus'], out)).toBe(2)
   })

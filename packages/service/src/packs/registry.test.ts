@@ -7,7 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { z } from 'zod'
 import { registerBuiltinCategories } from './categories/index.ts'
 import { createPackRegistry, type RegistryOptions } from './registry.ts'
-import { PackError, type PackCategory, type PackRegistry } from './types.ts'
+import { createHash } from 'node:crypto'
+import { packFiles } from './files.ts'
+import { PackError, type LoadContext, type PackCategory, type PackRegistry } from './types.ts'
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'demo-pack')
 const cleanup: Array<() => Promise<void> | void> = []
@@ -72,10 +74,15 @@ describe('装与卸载', () => {
         .map((item) => item.id)
         .sort(),
     ).toEqual(['demo-quotes', 'demo.notes'])
-    expect(registry.get('tools', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Demo tool' } })
-    expect(registry.get('datasets', 'demo-quotes')?.data).toMatchObject({ kind: 'source', datasets: ['cn.indices'] })
-    expect(registry.get('help', 'intro')?.data).toMatchObject({ markdown: expect.stringContaining('Demo pack') })
-    expect(registry.get('tools', 'demo-tool')?.layers).toEqual(['pack:demo-pack'])
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Demo tool' } })
+    expect(registry.get('datasets', 'demo-pack', 'demo-quotes')?.data).toMatchObject({
+      kind: 'source',
+      datasets: ['cn.indices'],
+    })
+    expect(registry.get('help', 'demo-pack', 'intro')?.data).toMatchObject({
+      markdown: expect.stringContaining('Demo pack'),
+    })
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')?.layers).toEqual(['pack:demo-pack'])
   })
 
   it('卸载后登记表回到装之前的样子（逐项比）', async () => {
@@ -200,15 +207,22 @@ describe('清单写错', () => {
     expect((await loadError(registry, link)).message).toContain('指到包目录外的符号链接')
   })
 
-  it('两个包登记同一个项 id：后装的被拒，先装的不受影响', async () => {
+  it('两个包可以各有同名的项：键是（类别、包、项 id），互不影响', async () => {
     const registry = make()
     await registry.load(FIXTURE)
     const other = copyFixture()
     editManifest(other, (katana) => (katana.id = 'other-pack'))
-    const error = await loadError(registry, other)
-    expect(error.message).toContain('已经由扩展包 demo-pack 登记')
-    expect(registry.list().map((s) => s.id)).toEqual(['demo-pack'])
-    expect(registry.items('tools')).toHaveLength(1)
+    await registry.load(other)
+    expect(
+      registry
+        .items('tools')
+        .map((item) => `${item.pack}/${item.id}`)
+        .sort(),
+    ).toEqual(['demo-pack/demo-tool', 'other-pack/demo-tool'])
+    expect(registry.get('i18n', 'other-pack', 'en:./i18n/en.po')).toBeDefined()
+    await registry.unload('other-pack')
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')).toBeDefined()
+    expect(registry.items('tools', 'other-pack')).toEqual([])
   })
 })
 
@@ -253,17 +267,17 @@ describe('profile 补丁层', () => {
     const registry = make({ profile: 'default' })
     await registry.load(FIXTURE)
     registry.setPatch({
-      'tools/demo-tool': { set: { definition: { title: 'Patched' } } },
-      'help/intro': { disabled: true },
+      'tools/demo-pack/demo-tool': { set: { definition: { title: 'Patched' } } },
+      'help/demo-pack/intro': { disabled: true },
     })
-    expect(registry.get('tools', 'demo-tool')).toMatchObject({
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')).toMatchObject({
       data: { definition: { title: 'Patched', components: expect.any(Array) } },
       layers: ['pack:demo-pack', 'profile:default', 'patch'],
     })
-    expect(registry.get('help', 'intro')).toBeUndefined()
+    expect(registry.get('help', 'demo-pack', 'intro')).toBeUndefined()
     expect(registry.dump().find((row) => row.category === 'help')).toMatchObject({ disabled: true })
     registry.setPatch({})
-    expect(registry.get('help', 'intro')).toBeDefined()
+    expect(registry.get('help', 'demo-pack', 'intro')).toBeDefined()
   })
 })
 
@@ -272,14 +286,16 @@ describe('开发模式热重载', () => {
     const dir = copyFixture()
     const registry = make({ watch: true, debounceMs: 20 })
     await registry.load(dir)
-    expect(registry.get('tools', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Demo tool' } })
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Demo tool' } })
 
     const tool = join(dir, 'tools', 'demo-tool.json')
     const next = JSON.parse(readFileSync(tool, 'utf8'))
     next.title = 'Demo tool v2'
     writeFileSync(tool, JSON.stringify(next))
     await vi.waitFor(() =>
-      expect(registry.get('tools', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Demo tool v2' } }),
+      expect(registry.get('tools', 'demo-pack', 'demo-tool')?.data).toMatchObject({
+        definition: { title: 'Demo tool v2' },
+      }),
     )
 
     writeFileSync(tool, '{ not json')
@@ -289,7 +305,9 @@ describe('开发模式热重载', () => {
 
     writeFileSync(tool, JSON.stringify(next))
     await vi.waitFor(() => expect(registry.list()[0]).toMatchObject({ state: 'active' }))
-    expect(registry.get('tools', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Demo tool v2' } })
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')?.data).toMatchObject({
+      definition: { title: 'Demo tool v2' },
+    })
   })
 
   it('reload 手动调用：登记项换成新内容，别的包不受影响', async () => {
@@ -301,6 +319,107 @@ describe('开发模式热重载', () => {
     next.title = 'Manual'
     writeFileSync(tool, JSON.stringify(next))
     await registry.reload('demo-pack')
-    expect(registry.get('tools', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Manual' } })
+    expect(registry.get('tools', 'demo-pack', 'demo-tool')?.data).toMatchObject({ definition: { title: 'Manual' } })
+  })
+})
+
+describe('类别拿到的上下文：log、signal、update，文件的 resolve 与 hash', () => {
+  function live() {
+    const contexts: LoadContext[] = []
+    const registry = createPackRegistry()
+    cleanup.push(() => registry.dispose())
+    const category: PackCategory<string[]> = {
+      name: 'live',
+      schema: z.array(z.string()),
+      load: (value, context) => {
+        contexts.push(context)
+        return { items: value.map((id) => ({ id, data: { n: 0 } })) }
+      },
+    }
+    registry.registerCategory(category)
+    const dir = copyFixture()
+    editManifest(dir, (katana) => (katana.contributes = { live: ['a', 'b'] }))
+    return { registry, contexts, dir }
+  }
+
+  it('update 原子替换本包本类别的项：差集一次换完，监听方只看到一次变化', async () => {
+    const { registry, contexts, dir } = live()
+    await registry.load(dir)
+    const counts: number[] = []
+    registry.onChange(() => counts.push(registry.items('live').length))
+    contexts[0]!.update([
+      { id: 'b', data: { n: 1 } },
+      { id: 'c', data: { n: 0 } },
+    ])
+    expect(counts).toEqual([2])
+    expect(
+      registry
+        .items('live')
+        .map((i) => i.id)
+        .sort(),
+    ).toEqual(['b', 'c'])
+    expect(registry.get('live', 'demo-pack', 'b')?.data).toEqual({ n: 1 })
+    contexts[0]!.update([
+      { id: 'b', data: { n: 1 } },
+      { id: 'c', data: { n: 0 } },
+    ])
+    expect(counts).toEqual([2])
+    expect(() =>
+      contexts[0]!.update([
+        { id: 'x', data: 1 },
+        { id: 'x', data: 2 },
+      ]),
+    ).toThrow('重复')
+  })
+
+  it('卸载时 signal 先中止，之后 update 什么都不做；load 返回前 update 报错', async () => {
+    const registry = createPackRegistry()
+    cleanup.push(() => registry.dispose())
+    let early: unknown
+    const contexts: LoadContext[] = []
+    registry.registerCategory({
+      name: 'live',
+      schema: z.array(z.string()),
+      load: (_value, context) => {
+        contexts.push(context)
+        try {
+          context.update([])
+        } catch (error) {
+          early = error
+        }
+        return { items: [{ id: 'a', data: 1 }] }
+      },
+    })
+    const dir = copyFixture()
+    editManifest(dir, (katana) => (katana.contributes = { live: ['a'] }))
+    await registry.load(dir)
+    expect(String(early)).toContain('load 还没返回')
+    expect(contexts[0]!.signal.aborted).toBe(false)
+    await registry.unload('demo-pack')
+    expect(contexts[0]!.signal.aborted).toBe(true)
+    contexts[0]!.update([{ id: 'zombie', data: 1 }])
+    expect(registry.items()).toEqual([])
+  })
+
+  it('热重载是原子的：监听方只看到一次变化，读到的项数从没有过 0', async () => {
+    const registry = make()
+    const dir = copyFixture()
+    await registry.load(dir)
+    const total = registry.items().length
+    const seen: number[] = []
+    registry.onChange(() => seen.push(registry.items().length))
+    await registry.reload('demo-pack')
+    expect(seen).toEqual([total])
+  })
+
+  it('PackFiles.resolve 给包内绝对路径、越界拒绝；hash 是内容的 sha256', async () => {
+    const files = packFiles(FIXTURE)
+    expect(await files.resolve('./help/intro.md')).toBe(join(FIXTURE, 'help', 'intro.md'))
+    await expect(files.resolve('../x')).rejects.toThrow('出了包目录')
+    expect(await files.hash('./help/intro.md')).toBe(
+      createHash('sha256')
+        .update(readFileSync(join(FIXTURE, 'help', 'intro.md')))
+        .digest('hex'),
+    )
   })
 })
