@@ -59,6 +59,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   catalog: { args: [] },
   schema: { args: ['chart'] },
   widget: { args: [widgetId] },
+  whiteboard: { args: [widgetId] },
+  whiteboardImage: { args: [widgetId] },
   watchlists: { args: [] },
   symbolFavorites: { args: [] },
   alerts: { args: [] },

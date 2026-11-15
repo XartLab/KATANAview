@@ -215,11 +215,14 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         setNotice(result.ok ? { text: t`止损已移到开仓价`, bad: false } : { text: result.message, bad: true }),
       )
   }
+  // 盈亏数字（点或右键）：列出构成它的成交，每笔能追踪（#1992）
+  const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
     start: (row, action) => beginClose([row], action),
     protectState,
     protect: beginProtect,
+    pnlFills,
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
@@ -286,6 +289,12 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
             },
           ]
         : []),
+      {
+        type: 'item',
+        label: t`盈亏由哪些成交构成…`,
+        disabled: one === null || one.sources.length === 0,
+        onSelect: () => one && pnlFills(one),
+      },
       { type: 'item', label: t`交易设置…`, onSelect: () => ctx.openSettings('trading') },
     ]
   }

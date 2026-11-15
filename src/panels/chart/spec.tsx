@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { OrderTraceDialog } from '../ledger-tables/OrderTraceDialog'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -1718,6 +1719,7 @@ export const chartSpec: PanelSpec = {
     timeframes: TimeframeDialog,
     customInterval: CustomIntervalDialog,
     close: CloseDialog,
+    trace: OrderTraceDialog,
   },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

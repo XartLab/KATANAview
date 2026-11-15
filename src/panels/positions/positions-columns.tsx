@@ -16,6 +16,7 @@ import { ONE_TAP_FIELD } from '../kit/one-tap'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
+import { PnlFillsButton } from './PnlFillsButton'
 import { CloseButton } from './CloseButton'
 import {
   BOOK_VIEWS,
@@ -270,7 +271,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
-          {moneyText(row.openPnl, row.showCurrency)}
+          <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
           {row.openPnl && missing(row)}
           {row.openPnl && estimate(row)}
         </>
@@ -358,6 +359,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: (row) => moneyText(row.closedPnl, row.showCurrency),
     sort: (row) => sortValue(row, 'closedPnl'),
     tone: (row) => pnlTone(row.closedPnl),
+    render: (row) => <PnlFillsButton row={row}>{moneyText(row.closedPnl, row.showCurrency)}</PnlFillsButton>,
   },
   {
     id: 'fees',

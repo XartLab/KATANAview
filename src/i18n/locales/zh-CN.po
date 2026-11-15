@@ -1240,6 +1240,11 @@ msgstr "{where}：note 要是字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentId"
+msgstr "{where}：parentId 要是不超过 {MAX_ID} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}：parentId 要是字符串或 null"
 
@@ -1489,6 +1494,11 @@ msgstr "{where}.title 要是 1 到 {MAX_TITLE} 个字的名字"
 #: src/analysis/script/definition.ts
 msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 msgstr "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.retryIn"
+msgstr "{why}，{seconds} 秒后重连"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
@@ -1813,6 +1823,10 @@ msgstr "Agent 不能确认、撤销批次"
 msgid "Agent 动作"
 msgstr "Agent 动作"
 
+#: src/workspace/store.ts
+msgid "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+msgstr "Agent 只能提建议（propose），接受、拒绝和改画布只给人"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
@@ -1888,6 +1902,99 @@ msgstr "Agent：{0}"
 msgid "panel.allPrices.title"
 msgstr "All Prices"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.rejected"
+msgstr "Alpaca 不认这对密钥"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.authFailed"
+msgstr "Alpaca 不认这对密钥（行情流鉴权失败）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.symbolLimit"
+msgstr "Alpaca 实时流最多订 30 个品种（免费档），已订 {held} 个，这一个订不上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.connectRefused"
+msgstr "Alpaca 拒绝了行情连接（HTTP {status}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.subscribeRefused"
+msgstr "Alpaca 拒绝订阅 {symbol}（{channel}）：多半是超过了套餐的符号数上限"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noVolumeAtPrice"
+msgstr "Alpaca 没有按价位汇总的成交接口，这一版不拿逐笔去凑"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.other"
+msgstr "Alpaca 没有通过验证：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.liveUnaligned"
+msgstr "Alpaca 的 {interval} 线这一版没有实时（柱的起点与 Alpaca 的历史还没核对），历史照常"
+
+#: src/shell/ConnectionForm.tsx
+msgid "Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。"
+msgstr "Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.liveIntervals"
+msgstr "Alpaca 的实时柱只有 1 分钟和日线：{interval}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noDepthHistory"
+msgstr "Alpaca 的股票行情没有深度，也没有盘口历史（股票 L2 另议）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noAccount"
+msgstr "Alpaca 的账户与下单这一版没接"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.quotesStale"
+msgstr "Alpaca 自选行情中断了，价格不再更新（{why}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.disconnected"
+msgstr "Alpaca 行情断开了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.streamError"
+msgstr "Alpaca 行情流报错 {code}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.streamClosed"
+msgstr "Alpaca 行情连接断开（{code}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.insufficientSubscription"
+msgstr "Alpaca 账户的套餐没有这个行情源（没订阅 SIP 时只能用 IEX）"
+
+#: src/connections/connection-state.ts
+msgid "Alpaca 这一版只接行情，没有账户和下单。"
+msgstr "Alpaca 这一版只接行情，没有账户和下单。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.noData"
+msgstr "Alpaca 连接器没有这项数据"
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "API key"
 msgstr "API key"
@@ -1895,6 +2002,11 @@ msgstr "API key"
 #: src/connections/exchange-errors.ts
 msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
 msgstr "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badKey"
+msgstr "API Key 要是 8 到 64 位的字母数字（Alpaca 的 Key ID）"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "API key（可不填）"
@@ -1919,6 +2031,11 @@ msgstr "arrival 的价格要大于 0"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalNotObject"
 msgstr "arrival 要是对象或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadDataTime"
+msgstr "arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2145,6 +2262,11 @@ msgstr "KATANA 研究"
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
 msgstr "KATANA 研究 · A2UI（决策记录 0011）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.reference"
+msgstr "KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2428,6 +2550,11 @@ msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字�
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params 要是键值对象"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentPatch"
+msgstr "parentId 不合法，或这张订单已经有别的父单"
+
 #: src/connections/exchange-errors.ts
 msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
 msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
@@ -2568,6 +2695,11 @@ msgstr "request.type 不合法"
 #: src/connections/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
 msgstr "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badSecret"
+msgstr "Secret 要是 8 到 128 位的字母数字"
 
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
@@ -2974,6 +3106,11 @@ msgid "不支持的占位符「{written}」，只认花括号里写名字或数�
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/feed-text.ts
+msgid "service.alpaca.notAlpaca"
+msgstr "不是 Alpaca 的品种：{ref}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.notJson"
 msgstr "不是 JSON 文件"
@@ -3307,6 +3444,10 @@ msgstr "交易锁的存储读不出来"
 #: src/shell/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "产品类型"
+
+#: src/workspace/store.ts
+msgid "人"
+msgstr "人"
 
 #: src/workspace/proposals.ts
 msgid "人拒绝了"
@@ -3875,7 +4016,7 @@ msgstr "公开行情，没有账户"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
-msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接"
+msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计；资金费率与持仓量有历史（持仓量只有最近 1440 条，更早的靠本机存档），强平只有实时的（从连上起记，不回补）"
 
 #: src/shell/SymbolSearch.tsx
 msgid "公式"
@@ -4748,6 +4889,10 @@ msgstr "只停开仓"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "只导我改过的"
 msgstr "只导我改过的"
+
+#: src/workspace/store.ts
+msgid "只有研究白板能收白板动作"
+msgstr "只有研究白板能收白板动作"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -5678,6 +5823,11 @@ msgstr "宽度要是数"
 msgid "密码"
 msgstr "密码"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.vaultDown"
+msgstr "密钥保险箱用不了，不能保存"
+
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
 msgstr "密钥保险箱用不了，不能保存：{reason}"
@@ -6019,6 +6169,10 @@ msgstr "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已导出 {0}"
 msgstr "已导出 {0}"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+msgstr "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6573,6 +6727,14 @@ msgstr "强势低波动"
 #: src/analysis/tools.ts
 msgid "强势高波动"
 msgstr "强势高波动"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录"
+msgstr "强平记录"
+
+#: src/shell/DerivativesWatchNotice.tsx
+msgid "强平记录不全"
+msgstr "强平记录不全"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
@@ -9388,6 +9550,11 @@ msgstr "用户名"
 msgid "用户译文"
 msgstr "用户译文"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.iexNote"
+msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（约 2.5%），成交量与 K 线会比全市场的小；要全市场行情需订阅 SIP"
+
 #: src/connections/alice-sim.ts
 msgid "画上"
 msgstr "画上"
@@ -9420,6 +9587,14 @@ msgstr "留空沿用已存的"
 #: src/shell/ConnectionForm.tsx
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+
+#: src/agent/ops.ts
+msgid "白板：提建议"
+msgstr "白板：提建议"
+
+#: src/workspace/store.ts
+msgid "白板动作走 panelAction 的入口"
+msgstr "白板动作走 panelAction 的入口"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -9468,6 +9643,11 @@ msgstr "矩形"
 #: src/panels/catalog.ts
 msgid "panel.group.research.title"
 msgstr "研究"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.whiteboard.title"
+msgstr "研究白板"
 
 #: src/workspace/PaneFrame.tsx
 msgid "确定 ⏎"
@@ -9948,6 +10128,20 @@ msgstr "美国期货"
 msgid "market.view.us"
 msgstr "美股"
 
+#: src/connections/connection.ts
+msgid "美股（Alpaca）"
+msgstr "美股（Alpaca）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.name"
+msgstr "美股（Alpaca）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.scope"
+msgstr "美股与 ETF（NASDAQ、NYSE、Arca、American、BZX）"
+
 #: src/shell/settings-pages.ts
 msgid "翻译"
 msgstr "翻译"
@@ -10223,6 +10417,11 @@ msgstr "行情回放"
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badFeed"
+msgstr "行情源只能是 iex 或 sip"
+
 #: src/connections/connection-view.ts
 msgid "行情通道"
 msgstr "行情通道"
@@ -10260,6 +10459,11 @@ msgstr "行情通道被本机服务拒绝"
 #: src/connections/service-link-view.ts
 msgid "行情通道连接中"
 msgstr "行情通道连接中"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.envMismatch"
+msgstr "行情验过了，但交易接口不认这对密钥：模拟盘（paper）的密钥要选模拟盘，实盘的选实盘"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "补录"
@@ -10321,6 +10525,11 @@ msgstr "要有品种"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badEnv"
 msgstr "要选模拟或实盘"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.badEnv"
+msgstr "要选模拟盘或实盘"
 
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
@@ -10558,6 +10767,7 @@ msgid "execution.invalid.requestNotObject"
 msgstr "请求不是对象"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.credentials.badBody"
@@ -11130,6 +11340,11 @@ msgstr "还没有模拟盘连接"
 msgid "还没有连接"
 msgstr "还没有连接"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.notConfigured"
+msgstr "还没有配置 Alpaca 的密钥：到「连接」里添加"
+
 #: src/connections/connection-view.ts
 msgid "还没配置"
 msgstr "还没配置"
@@ -11138,6 +11353,11 @@ msgstr "还没配置"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.liveRefused"
+msgstr "这一版只收 Alpaca 模拟盘（paper）的密钥：行情用不着实盘密钥，实盘密钥还带下单权限，先不收"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -11181,6 +11401,11 @@ msgstr "这不是模拟盘账户，不能重置"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.alreadyConnected"
+msgstr "这个 Alpaca 账号已经在别处连着行情流了（每个账号只许一条）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -11262,6 +11487,11 @@ msgid "execution.venue.accountNoVenue"
 msgstr "这个账户没有场所"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.permission"
+msgstr "这个账户没有所选行情源的权限（SIP 要订阅 Algo Trader Plus，没订阅就用 IEX）"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
@@ -11270,6 +11500,11 @@ msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单�
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingReadOnly"
 msgstr "这个账户通道没有下单接口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/admin.ts
+msgid "service.alpaca.notConnectable"
+msgstr "这个连接保存的密钥读不出来：删掉重新连接"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/admin.ts
@@ -11536,6 +11771,16 @@ msgstr "连上了，但回来的不是 OKX 的时间接口"
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "连不上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/stream.ts
+msgid "service.alpaca.cannotConnect"
+msgstr "连不上 Alpaca 行情（{error}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.network"
+msgstr "连不上 Alpaca：检查网络或代理设置"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -11957,6 +12202,11 @@ msgstr "隐藏全部绘图和指标"
 msgid "隐藏工具 {id}"
 msgstr "隐藏工具 {id}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/index.ts
+msgid "service.alpaca.note"
+msgstr "需要 Alpaca 的密钥（免费账户即可，模拟盘密钥也行）。默认 IEX 行情，只覆盖约 2.5% 的成交量，要全市场行情需订阅 SIP；盘口只有买一卖一，没有深度；成交不带主动方；历史按拆股调整；没有回放与下单"
+
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "非官方"
@@ -12071,6 +12321,11 @@ msgstr "风险限额的存储读不出来"
 #: src/time/zone.ts
 msgid "香港"
 msgstr "香港"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/alpaca/manager.ts
+msgid "service.alpaca.unknown"
+msgstr "验证时出了意外"
 
 #: src/analysis/economic-calendar.ts
 msgctxt "重要度"

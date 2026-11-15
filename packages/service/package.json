@@ -18,6 +18,7 @@
     "package:web": "node scripts/package-web.mjs"
   },
   "dependencies": {
+    "@katanaview/alerts": "workspace:*",
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",

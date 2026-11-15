@@ -96,7 +96,14 @@ import { noteLastClose } from './last-close'
 import { IntervalInputDialog } from './IntervalInputDialog'
 import { useIntervalInput } from './use-interval-input'
 import { useChartZone } from '../kit/chart-zone'
-import { orderTicketEntry, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
+import {
+  fillOrdersAt,
+  orderTicketEntry,
+  traceEntries,
+  tradeLineEntries,
+  tradeOrderEntries,
+  tradeScopeNow,
+} from './trade-menu'
 import { requestPositionAction } from '../kit/position-action'
 import { noteResult } from '../kit/trade-note'
 import { ToolIcon } from './ToolIcon'
@@ -114,6 +121,7 @@ import {
   chartHitAt,
   chartMarkAt,
   chartRegionAt,
+  chartBarSpanAt,
   exportChartData,
   isNativeSeries,
   LiveChart,
@@ -164,6 +172,7 @@ import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesToolti
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
+import { useDerivativesFeed } from './derivatives-feed'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -1029,6 +1038,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
+  // 右键点在哪一根 K 线上，那一根上有成交的委托号（右键菜单的「追踪这笔单」，#1992）
+  const [menuFills, setMenuFills] = useState<string[]>([])
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
     orders: [],
     line: null,
@@ -1095,10 +1106,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
+  // 有持仓量、资金费率、强平指标时，数据源的柱上带衍生品数据（derivatives-feed.ts）
+  const chartFeed = useDerivativesFeed(ready?.source.id ?? null, ready?.feed ?? null, hideIndicators ? [] : layers)
   const connect = useChartConnect(
     ctx,
     ready?.source.id ?? null,
-    ready?.feed ?? null,
+    chartFeed,
     grid,
     effectiveAdjust(settings, ready?.source ?? null, layers),
   )
@@ -1373,6 +1386,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
                   const rescaled = rescaledNow(host, ctx)
                   setMenuRescaled(rescaled)
+                  setMenuFills(
+                    live ? fillOrdersAt(host, instance.symbol, chartBarSpanAt(instance.id, event.clientX)) : [],
+                  )
                   setMenuTrade({
                     orders: menuTradeOrders(price, rescaled),
                     line: live
@@ -1528,21 +1544,24 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       ? priceAxisEntries(ctx, chart())
                       : axisMenu === 'secondary'
                         ? secondaryAxisEntries(ctx)
-                        : (menuTrade.line ??
-                          contextEntries(ctx, {
-                            price: menuPrice,
-                            precision: chartPrecision(instance.id),
-                            loaded: menuLoaded,
-                            rescaled: menuRescaled,
-                            trade: menuTrade.orders,
-                            chart: chart() ?? null,
-                            copy: (text) => copyToClipboard(ctx, text),
-                            addAlert: (price) => addAlert(ctx, price),
-                            ask: () => askAgent(host, ctx.openDialog, menuAsk),
-                            exportData: () => exportChartData(ctx),
-                            drawing: clickedDrawing,
-                            mark: menuMark,
-                          }))
+                        : [
+                            ...traceEntries(ctx, menuFills),
+                            ...(menuTrade.line ??
+                              contextEntries(ctx, {
+                                price: menuPrice,
+                                precision: chartPrecision(instance.id),
+                                loaded: menuLoaded,
+                                rescaled: menuRescaled,
+                                trade: menuTrade.orders,
+                                chart: chart() ?? null,
+                                copy: (text) => copyToClipboard(ctx, text),
+                                addAlert: (price) => addAlert(ctx, price),
+                                ask: () => askAgent(host, ctx.openDialog, menuAsk),
+                                exportData: () => exportChartData(ctx),
+                                drawing: clickedDrawing,
+                                mark: menuMark,
+                              })),
+                          ]
                 }
               />
             </ContextMenuContent>

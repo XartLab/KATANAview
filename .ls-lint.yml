@@ -126,6 +126,8 @@ ignore:
   - .git
   - design
   - .scratchpad
+  # Excalidraw 字体：库按这些目录名与文件名取（public/excalidraw/fonts，原样复制自 @excalidraw/excalidraw 的 dist/prod/fonts）
+  - public/excalidraw
   # 本机 Agent 的 git worktree（.gitignore 已排除），里面是整份仓库副本
   - .claude/worktrees
   # 构建与测试产物（.gitignore 里已排除，本地生成后 ls-lint 也会扫到，产物文件名由工具决定）

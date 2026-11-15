@@ -39,6 +39,7 @@ async function startOkxService(): Promise<Handoff> {
         KATANA_OKX_FAKE_WS: fake.wsUrl,
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_ALPACA: 'off',
         KATANA_MACRO: 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],

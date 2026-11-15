@@ -120,6 +120,22 @@ export function chartHitAt(id: string, clientX: number, clientY: number): string
   return chart.hitAt(clientX - box.left, clientY - box.top)
 }
 
+/** 图上 clientX 落在哪一根 K 线的时间段 [from, to)（右键菜单认这一根上有哪些成交，#1992）；不在柱上、没有引擎时 null。 */
+export function chartBarSpanAt(id: string, clientX: number): { from: number; to: number } | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const time = chart.coordinateToTime(clientX - chart.element.getBoundingClientRect().left)
+  const bars = chart.mainSeries().bars()
+  if (time === null || bars.length < 2) return null
+  let index = -1
+  for (let at = 0; at < bars.length && bars[at].time <= time; at += 1) index = at
+  if (index < 0) return null
+  const next = bars[index + 1]
+  const to = next ? next.time : bars[index].time + (bars[index].time - bars[index - 1]?.time || 60_000)
+  // 最后一根右边的空白处（时间已经过了这一根的时间段）不归到最后一根
+  return time < to ? { from: bars[index].time, to } : null
+}
+
 /** 命中的标记（序列标记、脚本标记，命中 id 以 `mark:` 开头）的说明与价；不是标记或这张图没了是 null。 */
 export function chartMarkAt(
   id: string,

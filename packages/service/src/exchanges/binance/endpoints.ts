@@ -39,6 +39,8 @@ export type RestPaths = {
   ticker24hr: string
   openInterest: string | null
   premiumIndex: string | null
+  fundingRate: string | null
+  openInterestHist: string | null
 }
 
 export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
@@ -50,6 +52,8 @@ export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
     ticker24hr: '/api/v3/ticker/24hr',
     openInterest: null,
     premiumIndex: null,
+    fundingRate: null,
+    openInterestHist: null,
   },
   perp: {
     exchangeInfo: '/fapi/v1/exchangeInfo',
@@ -59,6 +63,8 @@ export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
     ticker24hr: '/fapi/v1/ticker/24hr',
     openInterest: '/fapi/v1/openInterest',
     premiumIndex: '/fapi/v1/premiumIndex',
+    fundingRate: '/fapi/v1/fundingRate',
+    openInterestHist: '/futures/data/openInterestHist',
   },
 }
 
@@ -83,6 +89,19 @@ export const weights = {
   /** 全部品种一次：现货 80，U 本位 40（待核对）。 */
   ticker24hrAll: (product: BinanceProduct) => (product === 'spot' ? 80 : 40),
   openInterest: 1,
+  /**
+   * U 本位 GET /fapi/v1/fundingRate：与 /fapi/v1/fundingInfo 共用「500 次 / 5 分钟 / IP」的独立限制（2026-11-15 读 developers.binance.com 的
+   * USDⓈ-M Futures 市场数据页）；该页没写它占几点 IP 权重（待核对），这里先记 1，真正的限制由 derivatives.ts 里单独的限频器管（400 次 / 5 分钟）。
+   * 不再按 20 记进共用的权重池：那会让突发取数把 K 线请求挤到排队（评审 #2007）。
+   */
+  fundingRate: 1,
+  /** premiumIndex 带 symbol：1（同页，2026-11-15 读）。 */
+  premiumIndex: 1,
+  /**
+   * GET /futures/data/openInterestHist：IP 权重 0，单独限「1000 次 / 5 分钟 / IP」（同页，2026-11-15 读），所以不占共用的权重池；
+   * 限制由 derivatives.ts 里单独的限频器管（800 次 / 5 分钟）。
+   */
+  openInterestHist: 0,
   /** U 本位 premiumIndex 不带 symbol（全部品种）：10（待核对，同上）。 */
   premiumIndexAll: 10,
 } as const

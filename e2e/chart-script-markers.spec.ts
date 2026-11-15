@@ -119,7 +119,9 @@ test('chart-script-markers-engulfing', async ({ page }) => {
   expect(
     await count(page, bullColor, { x: bull!.x, from: bull!.lowY + 3, to: bull!.lowY + 14, half: 6 }),
   ).toBeGreaterThan(20)
-  expect(await count(page, bearColor, { x: bull!.x, from: bull!.lowY + 3, to: bull!.lowY + 14, half: 6 })).toBe(0)
+  await expect
+    .poll(() => count(page, bearColor, { x: bull!.x, from: bull!.lowY + 3, to: bull!.lowY + 14, half: 6 }))
+    .toBe(0)
   // 看跌：三角在形态那一根的高点上方 4 到 12px，下方（低点之下）没有。
   await expect
     .poll(async () => {
@@ -128,7 +130,7 @@ test('chart-script-markers-engulfing', async ({ page }) => {
     })
     .toBeGreaterThan(20)
   const low = (await find(page)).bear!
-  expect(await count(page, bearColor, { x: low.x, from: low.lowY + 3, to: low.lowY + 14, half: 6 })).toBe(0)
+  await expect.poll(() => count(page, bearColor, { x: low.x, from: low.lowY + 3, to: low.lowY + 14, half: 6 })).toBe(0)
 })
 
 test('chart-script-markers-hover-and-alert', async ({ page }) => {
@@ -172,7 +174,7 @@ test('chart-script-markers-hover-and-alert', async ({ page }) => {
   const hit = await page.evaluate(([x, y]) => window.panelHarness.chart()!.hitAt(x, y), [marker.x, marker.y])
   expect(hit).toMatch(/^mark:study:.+:0:\d+$/)
   const tooltip = `Engulfing · Bullish · ${Number(bull!.low.toPrecision(6))}`
-  expect(await page.evaluate((id) => window.panelHarness.chart()!.hitInfo(id)?.tooltip, hit!)).toBe(tooltip)
+  await expect.poll(() => page.evaluate((id) => window.panelHarness.chart()!.hitInfo(id)?.tooltip, hit!)).toBe(tooltip)
   await expect(page.locator('.kc-live-chart canvas').nth(1)).toHaveCSS('cursor', 'pointer')
   // 差出的像素：说明牌大约 160 × 22 CSS 像素，十字线的竖线只有 1 × 70；按 CSS 像素折算后要远多于十字线。
   const changed = await page.evaluate(() => {

@@ -37,6 +37,7 @@ import { tradesSpec } from './trades/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
 import { volumeStatsSpec } from './volume-stats/spec'
 import { watchlistSpec } from './watchlist/spec'
+import { whiteboardSpec } from './whiteboard/spec'
 import { UnbuiltBody } from './kit/UnbuiltBody'
 import type { PanelSpec } from './kit/types'
 
@@ -79,6 +80,7 @@ const BUILT: readonly PanelSpec[] = [
   runCenterSpec,
   objectTreeSpec,
   externalWidgetSpec,
+  whiteboardSpec,
 ]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 

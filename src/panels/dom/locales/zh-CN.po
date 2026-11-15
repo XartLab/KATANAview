@@ -392,6 +392,11 @@ msgstr "止损"
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
+#: src/panels/dom/DomFunding.tsx
+msgctxt "tooltip"
+msgid "永续当前这一期的资金费率，和距下次结算的时间"
+msgstr "永续当前这一期的资金费率，和距下次结算的时间"
+
 #: src/panels/dom/dom-summary.ts
 msgid "没有买单"
 msgstr "没有买单"
@@ -490,6 +495,10 @@ msgstr "穿卖一"
 msgid "累计"
 msgstr "累计"
 
+#: src/panels/dom/DomFunding.tsx
+msgid "结算中"
+msgstr "结算中"
+
 #: src/panels/dom/spec.tsx
 msgid "美元"
 msgstr "美元"
@@ -517,10 +526,18 @@ msgstr "设置"
 msgid "设置…"
 msgstr "设置…"
 
+#: src/panels/dom/DomFunding.tsx
+msgid "资金费率"
+msgstr "资金费率"
+
 #. placeholder {0}: formatDistance(hover.percent)
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "距中间价 {0}"
 msgstr "距中间价 {0}"
+
+#: src/panels/dom/DomFunding.tsx
+msgid "距结算 {left}"
+msgstr "距结算 {left}"
 
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"

@@ -38,6 +38,16 @@ type Definition = RecordOf<'definition'>
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const dateNs = (date: string): bigint => msToNs(Date.parse(`${date}T00:00:00Z`))
 
+/**
+ * 正的定点量（最小价位、步长、最小量、合约大小）：小于 5e-10 的正数 toFixed 会静默变成 0n，线上看起来是「没有」；这里显式报错并带品种名。
+ * 0 照旧是 0n（数据源就是这么给的）。
+ */
+function positiveFixed(ref: string, field: string, value: number): bigint {
+  if (value > 0 && value < 5e-10)
+    throw new RangeError(`${ref} 的 ${field} 是 ${value}，小于 1e-9 刻度的一半，定点表示会变成 0`)
+  return toFixed(value)
+}
+
 /** 目录里的品种换成标准定义；tsEventMs 是这一版开始生效的时间（毫秒），不知道写 0。 */
 export function definitionOfInstrument(instrument: Instrument, tsEventMs = 0): Definition {
   const parsed = parseInstrumentId(instrument.ref)
@@ -52,13 +62,19 @@ export function definitionOfInstrument(instrument: Instrument, tsEventMs = 0): D
   return {
     hd: { rtype: RTYPE.definition, ts_event: ts, instrument: instrument.ref },
     ts_recv: ts,
-    min_price_increment: toFixed(instrument.tickSize),
+    min_price_increment: positiveFixed(instrument.ref, 'tickSize', instrument.tickSize),
     expiration: UNDEF_TIMESTAMP,
     activation: UNDEF_TIMESTAMP,
     high_limit_price: UNDEF_PRICE,
     low_limit_price: UNDEF_PRICE,
     ...(instrument.contractMultiplier === undefined ? {} : { contract_multiplier: instrument.contractMultiplier }),
-    ...(instrument.minQty === undefined ? {} : { min_trade_vol: toFixed(instrument.minQty) }),
+    ...(instrument.unitOfMeasureQty === undefined
+      ? {}
+      : { unit_of_measure_qty: positiveFixed(instrument.ref, 'unitOfMeasureQty', instrument.unitOfMeasureQty) }),
+    ...(instrument.unitOfMeasure === undefined ? {} : { unit_of_measure: instrument.unitOfMeasure }),
+    ...(instrument.minQty === undefined
+      ? {}
+      : { min_trade_vol: positiveFixed(instrument.ref, 'minQty', instrument.minQty) }),
     currency: instrument.quote,
     raw_symbol: parsed.symbol,
     exchange: parsed.venue,
@@ -68,7 +84,9 @@ export function definitionOfInstrument(instrument: Instrument, tsEventMs = 0): D
     x_asset_class: instrument.category as Definition['x_asset_class'],
     x_product: instrument.product as Definition['x_product'],
     x_price_precision: instrument.precision,
-    ...(instrument.qtyStep === undefined ? {} : { x_qty_increment: toFixed(instrument.qtyStep) }),
+    ...(instrument.qtyStep === undefined
+      ? {}
+      : { x_qty_increment: positiveFixed(instrument.ref, 'qtyStep', instrument.qtyStep) }),
     ...(instrument.name === undefined ? {} : { x_name: instrument.name }),
     ...(instrument.board === undefined ? {} : { x_board: instrument.board }),
     ...(instrument.flags?.length ? { x_flags: [...instrument.flags] } : {}),

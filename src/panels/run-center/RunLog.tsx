@@ -2,11 +2,14 @@
 import { useLingui } from '@lingui/react/macro'
 import type { Run } from '../../connections/tasks'
 import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 
 // 一次运行的记录（#1915 第五刀）：每一步工具调用的名字、参数、耗时、结果是否出错，和每一轮模型用的 token。
 // 报告正文在收件箱里（出处 headless + 运行 id），这里不重复。
 
 export function RunLog({ run }: { run: Run }) {
+  // 显示时区变了要重画（决策记录 0023）。
+  useDisplayZone()
   const { t } = useLingui()
   if (run.steps.length === 0)
     return (

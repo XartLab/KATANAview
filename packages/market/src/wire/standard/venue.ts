@@ -36,6 +36,9 @@ export function parseInstrumentId(id: string): { symbol: string; venue: string }
  * - BJSE：北交所。2026-11-06 读 tradinghours.com/mic/s/bjse（第三方镜像，写的是 BJSE、OPERATING MIC、ACTIVE、BEIJING STOCK EXCHANGE）；
  *   ISO 官方 CSV（iso20022.org）在这个环境读不到，所以这条标「待核对」。
  * - BINANCE、OKX：加密交易所，不是 MIC。
+ * - XNAS、XNYS、ARCX、XASE、BATS：美股的上市场所（Alpaca 的 assets 接口的 exchange 字段 NASDAQ、NYSE、ARCA、AMEX、BATS 对应它们，#1995）。
+ *   MIC 是凭记忆写的（XNAS 纳斯达克、XNYS 纽交所、ARCX NYSE Arca、XASE NYSE American、BATS Cboe BZX），ISO 官方表这个环境读不到，所以全部标「待核对」；
+ *   Alpaca 的行情是各场所合并的（SIP）或 IEX 一家的，成交发生在哪个场所不是品种 id 的一部分：品种 id 里的场所是「上市场所」。
  * - SIM：模拟市场，只给开发与测试（决策记录 0009），正式构建里没有。
  */
 export const VENUES = [
@@ -44,6 +47,11 @@ export const VENUES = [
   { code: 'BJSE', kind: 'exchange', name: 'Beijing Stock Exchange', verified: false },
   { code: 'BINANCE', kind: 'crypto', name: 'Binance', verified: true },
   { code: 'OKX', kind: 'crypto', name: 'OKX', verified: true },
+  { code: 'XNAS', kind: 'exchange', name: 'Nasdaq', verified: false },
+  { code: 'XNYS', kind: 'exchange', name: 'New York Stock Exchange', verified: false },
+  { code: 'ARCX', kind: 'exchange', name: 'NYSE Arca', verified: false },
+  { code: 'XASE', kind: 'exchange', name: 'NYSE American', verified: false },
+  { code: 'BATS', kind: 'exchange', name: 'Cboe BZX Exchange', verified: false },
   { code: 'SIM', kind: 'simulated', name: 'Simulated market', verified: true },
 ] as const
 

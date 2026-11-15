@@ -81,6 +81,8 @@ function okxHint(code: string): Omit<ExchangeHint, 'raw'> | null {
  */
 export function failureHint(provider: string, failure: VaultFailure): ExchangeHint | null {
   if (failure.code === undefined) return null
+  // Alpaca 的服务端已经按失败的种类写好了整句话（密钥不对、环境不符、没有行情权限），不再套交易所的通用话。
+  if (provider === 'alpaca') return null
   const known = provider === 'okx' ? okxHint(failure.code) : null
   if (known) return known
   return {

@@ -25,7 +25,7 @@ export type Limiter = {
   /** 暂停到这个时刻（毫秒 epoch）为止，只往后延不往前提。 */
   pause(until: number): void
   setCapacity(capacity: number): void
-  state(): { used: number; queued: number; pausedUntil: number }
+  state(): { used: number; queued: number; pausedUntil: number; capacity: number }
 }
 
 type Waiter = {
@@ -111,6 +111,6 @@ export function createLimiter(options: LimiterOptions): Limiter {
       capacity = next
       if (waiting.length > 0) pump()
     },
-    state: () => ({ used: used(), queued: waiting.length, pausedUntil }),
+    state: () => ({ used: used(), queued: waiting.length, pausedUntil, capacity }),
   }
 }
