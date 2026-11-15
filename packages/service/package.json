@@ -21,6 +21,7 @@
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
+    "@katanaview/script": "workspace:*",
     "@tanstack/ai": "1.0.1",
     "@tanstack/ai-anthropic": "1.0.0",
     "@tanstack/ai-ollama": "1.0.1",

@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript } from './definition'
-import { compileScript, runScript } from './engine'
+import { compileScript, runScript } from '@katanaview/script/engine'
 import { DOJI_SCRIPT, EXAMPLE_SCRIPTS, HAMMER_SCRIPT } from './examples'
 import { BAR_FIELDS } from './protocol'
 

@@ -585,3 +585,39 @@ describe('objects：跨好几根的对象的种类', () => {
     expect(problems('x')[0]).toContain('objects 要是最多 8 项')
   })
 })
+
+describe('策略设置（决策记录 2026-11-15「脚本策略接口」）', () => {
+  it('没写 strategy 是指标；写了空对象按 Pine 的默认补齐', () => {
+    const plain = parseScript(JSON.stringify(ok))
+    expect(plain.ok && plain.definition.strategy).toBeUndefined()
+    const check = parseScript(JSON.stringify({ ...ok, strategy: {} }))
+    expect(check.ok && check.definition.strategy).toEqual({
+      initial_capital: 1_000_000,
+      commission_percent: 0,
+      slippage_ticks: 0,
+      qty_type: 'fixed',
+      qty_value: 1,
+      signals: [],
+    })
+  })
+
+  it('逐项拒绝越界的设置', () => {
+    const check = parseScript(
+      JSON.stringify({
+        ...ok,
+        strategy: {
+          initial_capital: 0,
+          commission_percent: 50,
+          slippage_ticks: 1.5,
+          qty_type: 'all_in',
+          qty_value: -1,
+          signals: [''],
+        },
+      }),
+    )
+    expect(check.ok).toBe(false)
+    if (!check.ok) expect(check.problems).toHaveLength(6)
+    const percent = parseScript(JSON.stringify({ ...ok, strategy: { qty_type: 'percent_of_equity', qty_value: 120 } }))
+    expect(percent.ok).toBe(false)
+  })
+})

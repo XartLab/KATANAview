@@ -2621,6 +2621,31 @@ msgstr "status ok must have no differences"
 msgid "ledger.intent.strategyNeedsId"
 msgstr "A strategy intent must give a strategy ID (strategyId)"
 
+#: src/analysis/script/definition.ts
+msgid "strategy 要是一个对象"
+msgstr ""
+
+#: src/analysis/script/definition.ts
+msgid "strategy.{field} 要是 {min} 到 {max} 的数"
+msgstr ""
+
+#: src/analysis/script/definition.ts
+msgid "strategy.{field} 要是 {min} 到 {max} 的整数"
+msgstr ""
+
+#. placeholder {0}: STRATEGY_QTY_TYPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "strategy.qty_type 只能是 {0}"
+msgstr ""
+
+#: src/analysis/script/definition.ts
+msgid "strategy.qty_value 要是大于 0、不超过 {qtyMax} 的数"
+msgstr ""
+
+#: src/analysis/script/definition.ts
+msgid "strategy.signals 要是最多 {MAX_SIGNALS} 个名字（每个 1 到 {MAX_TITLE} 个字）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badStrategyVersion"
