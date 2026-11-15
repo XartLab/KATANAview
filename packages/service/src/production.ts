@@ -35,7 +35,8 @@ import { createTasksService, type TasksService } from './tasks/route.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
-import { systemClock } from './sources.ts'
+import { runnersCategory } from './runners/category.ts'
+import { mergeAdapterSets, systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
 import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
@@ -69,6 +70,8 @@ export type ProductionSources = {
   tasks: TasksService
   /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
   monitor: MonitorAdmin
+  /** 扩展的进程外运行器（#2059）：它们登记的数据集已经进了 sources；扩展包装载层（M1，#2057）把 runnerCategory 注册成 contributes.runners 这个类别。关服务时跟着 sources.close 一起关。 */
+  runnerCategory: ReturnType<typeof runnersCategory>
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
 }
@@ -112,8 +115,9 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
   // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
   const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
+  const runnerCategory = runnersCategory()
   const sources = createLiveSources({
-    custom,
+    custom: mergeAdapterSets(custom, runnerCategory.host.adapters),
     derivatives,
     vault,
     network,
@@ -158,6 +162,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const closeSources = sources.close
   sources.close = () => {
     qmt.close()
+    runnerCategory.host.close().catch((error: unknown) => log('runners could not be closed', error))
     closeSources()
   }
   const account = sources.account
@@ -199,6 +204,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     inbox,
     tasks,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
+    runnerCategory,
     closeMonitor: () => monitor?.close(),
   }
 }
