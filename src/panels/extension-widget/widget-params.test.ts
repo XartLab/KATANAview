@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createWidgetRegistry } from './widget-registry'
+import { widgetPageUrl } from './widget-source'
 import { MAX_PARAMS_CHARS, mergeParams, parseParams } from './widget-params'
 
 describe('部件参数', () => {
@@ -18,14 +18,23 @@ describe('部件参数', () => {
   })
 })
 
-describe('登记表', () => {
-  it('撤销只撤自己登记的那一条', () => {
-    const registry = createWidgetRegistry()
-    const first = { extension: 'e', version: '1', id: 'w', name: 'W', entry: 'w.js', network: [] }
-    const undoFirst = registry.add(first)
-    const second = { ...first, version: '2' }
-    registry.add(second)
-    undoFirst()
-    expect(registry.find('e', 'w')).toBe(second)
+describe('部件页地址', () => {
+  const listing = {
+    pack: 'demo',
+    id: 'movers',
+    name: 'M',
+    entry: 'a.js',
+    hash: 'a'.repeat(64),
+    network: [],
+    version: '1',
+  }
+  it('子域名是 w-<16 位十六进制>.localhost，端口是服务的端口，路径里带哈希', () => {
+    expect(widgetPageUrl('7731', listing, 'w-0123456789abcdef')).toBe(
+      `http://w-0123456789abcdef.localhost:7731/p/demo/movers/${'a'.repeat(64)}`,
+    )
+  })
+  it('每个 realm 一个新的子域名', () => {
+    expect(widgetPageUrl('1', listing)).not.toBe(widgetPageUrl('1', listing))
+    expect(new URL(widgetPageUrl('1', listing)).hostname).toMatch(/^w-[0-9a-f]{16}\.localhost$/)
   })
 })

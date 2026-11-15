@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/extension-widget.css'
 import { createWidgetRealm, type Realm } from '@katana/widget-sdk/host'
-import { WIDGET_ID, type RealmStop, type WidgetContext, type WidgetDefinition } from '@katana/widget-sdk'
+import { WIDGET_ID, type RealmStop, type WidgetContext, type WidgetListing } from '@katana/widget-sdk'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { openSourceIds } from '../../connections/connection'
+import { serviceLink } from '../../connections/service-sources'
 import { log } from '../../logging/log'
 import { useThemeRevision } from '../../styles/appearance'
 import { Button } from '../../ui/Button'
@@ -14,16 +15,16 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { createWidgetApi } from './widget-api'
 import { parseParams } from './widget-params'
-import { loadWidget } from './widget-source'
+import { locateWidget } from './widget-source'
 import { readWidgetTokens } from './widget-tokens'
 
-// 扩展部件（规格 #2056 第 10 条、决策记录 0053）：设置里存扩展 id、部件 id 与参数；入口脚本取回来后放进一个沙箱 iframe（realm），
+// 扩展部件（规格 #2056 第 10 条、决策记录 0053）：设置里存扩展 id、部件 id 与参数；部件页由本机服务在独立子域下出，放进一个沙箱 iframe（realm），
 // 一格一个。部件抛错、心跳超时、消息洪水、握手失败时只停这一格，格子写原因并给「重载」，别的格子不受影响。
 // 部件自己联网取的数不经数据集：清单声明了联网域名时，格子头常驻写「扩展自取，未经数据集」，这些数不进告警、纪律规则与 Agent 判断（同 0040）。
 
 type Phase =
   | { kind: 'loading' }
-  | { kind: 'running'; definition: WidgetDefinition }
+  | { kind: 'running'; definition: WidgetListing }
   | { kind: 'failed'; message: string }
   | { kind: 'stopped'; stop: RealmStop }
 
@@ -35,6 +36,10 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const theme = useThemeRevision()
+  // 本机服务的地址（跟行情同一条链路用的那个）：部件清单、页面、脚本都从它那里来；没有服务就是空态，不放样本。
+  const service = useSyncExternalStore(serviceLink.subscribe, serviceLink.endpoint)
+  const serviceUrl = service?.url
+  const serviceToken = service?.token
   const extension = typeof ctx.settings.extension === 'string' ? ctx.settings.extension : ''
   const widget = typeof ctx.settings.widget === 'string' ? ctx.settings.widget : ''
   const chosen = WIDGET_ID.test(extension) && WIDGET_ID.test(widget)
@@ -74,16 +79,15 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
 
   useEffect(() => {
     const element = container.current
-    if (!chosen || !element) return
+    if (!chosen || !element || !serviceUrl || !serviceToken) return
     const abort = new AbortController()
     let mine: Realm | null = null
-    loadWidget(extension, widget, abort.signal).then(
-      ({ definition, code }) => {
+    locateWidget(extension, widget, { url: serviceUrl, token: serviceToken }, abort.signal).then(
+      ({ listing: definition, src }) => {
         if (abort.signal.aborted) return
         mine = createWidgetRealm({
           container: element,
-          code,
-          network: definition.network,
+          src,
           context: latest().context,
           title: definition.name,
           api: createWidgetApi({
@@ -119,7 +123,7 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
       mine?.destroy()
       if (realm.current === mine) realm.current = null
     }
-  }, [chosen, extension, widget, attempt, host])
+  }, [chosen, extension, widget, attempt, host, serviceUrl, serviceToken])
 
   // 上下文变了（换品种、周期、参数、语言、主题）推给部件；部件还没连上时 realm 先记着。
   useEffect(() => {
@@ -155,6 +159,13 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
         }
       >
         <p>{t`在设置里写扩展 id 与部件 id。扩展部件在沙箱里运行，碰不到下单、账户和密钥。`}</p>
+      </PanelState>
+    )
+  }
+  if (!service) {
+    return (
+      <PanelState title={t`没有连上本机服务`}>
+        <p>{t`扩展部件由本机服务提供；连上服务后才能加载。`}</p>
       </PanelState>
     )
   }
