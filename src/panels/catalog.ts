@@ -188,6 +188,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
       ),
+      ours(
+        'extensionWidget',
+        () => i18n._({ id: 'panel.extensionWidget.title', message: '扩展部件' }),
+        () =>
+          i18n._({
+            id: 'panel.extensionWidget.reference',
+            message: 'KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #2056）',
+          }),
+      ),
       om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
       om('news', () => i18n._({ id: 'panel.news.title', message: '新闻' }), 'OpenMarket Panels › News'),
       om('editor', () => i18n._({ id: 'panel.editor.title', message: '脚本编辑器' }), 'OpenMarket Panels › Editor'),
