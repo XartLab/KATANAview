@@ -3,7 +3,14 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript } from './definition'
 import { compileScript, runScript } from '@katanaview/script/engine'
-import { DOJI_SCRIPT, EXAMPLE_SCRIPTS, HAMMER_SCRIPT } from './examples'
+import {
+  DOJI_SCRIPT,
+  EXAMPLE_SCRIPTS,
+  HAMMER_SCRIPT,
+  LIMIT_UP_SCRIPT,
+  MA_CROSS_SCRIPT,
+  TURTLE_SCRIPT,
+} from './examples'
 import { BAR_FIELDS } from './protocol'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -22,6 +29,68 @@ async function runBars(script: object, bars: number[][], inputs: number[]) {
     (column) => Array.from(column).map((value) => (Number.isNaN(value) ? null : value)),
   )
 }
+
+/** 跑一遍，交回策略意图（每根 [开, 高, 低, 收]）。 */
+async function intentsOf(script: object, bars: number[][], inputs: number[]) {
+  const check = parseScript(JSON.stringify(script))
+  if (!check.ok) throw new Error(check.problems.join('; '))
+  const compiled = await compileScript(check.definition.source)
+  if (!compiled.ok) throw new Error(compiled.error)
+  const packed = new Float64Array(bars.length * BAR_FIELDS)
+  bars.forEach(([open, high, low, close], index) =>
+    packed.set([index * 60_000, open, high, low, close, 1], index * BAR_FIELDS),
+  )
+  return runScript(compiled.module, packed, check.definition.outputs.length, Float64Array.from(inputs)).intents
+}
+
+const flat = (closes: number[]) => closes.map((close) => [close, close, close, close])
+
+describe('示例策略', () => {
+  it('三个示例策略都带 strategy、都编译得过', async () => {
+    for (const script of [MA_CROSS_SCRIPT, TURTLE_SCRIPT, LIMIT_UP_SCRIPT]) {
+      const check = parseScript(JSON.stringify(script))
+      expect(check.ok && check.definition.strategy !== undefined).toBe(true)
+      expect((await compileScript(script.source)).ok).toBe(true)
+    }
+  })
+
+  it('均线交叉：长度 1 / 3 时，快线就是收盘价；上穿进多、下穿平仓', async () => {
+    // 慢线 k = 0.5：收 10,10,14 → 慢 10,10,12，第 2 根 14 > 12 且前一根 10 ≤ 10，上穿；第 3 根收 8：慢 10，快 8 < 10、前一根 14 ≥ 12，下穿。
+    expect(await intentsOf(MA_CROSS_SCRIPT, flat([10, 10, 14, 8]), [1, 3])).toEqual([
+      { bar: 2, kind: 'entry', signal: 0, direction: 1, qty: null },
+      { bar: 3, kind: 'close', signal: 0 },
+    ])
+  })
+
+  it('海龟：收盘突破前 3 根最高价进多，跌破前 2 根最低价离场', async () => {
+    // 前 3 根最高 11，第 3 根收 12 突破；第 4 根收 9 跌破前 2 根（第 2、3 根）最低 10。
+    const bars = [
+      [10, 11, 9, 10],
+      [10, 11, 10, 10.5],
+      [10.5, 11, 10, 10.8],
+      [11, 12, 10.5, 12],
+      [11, 11, 8, 9],
+    ]
+    expect(await intentsOf(TURTLE_SCRIPT, bars, [3, 2])).toEqual([
+      { bar: 3, kind: 'entry', signal: 0, direction: 1, qty: null },
+      { bar: 4, kind: 'close', signal: 0 },
+    ])
+  })
+
+  it('打板：收盘封在涨停价（前收 10 → 11.00，收 = 高）那天进，下一根就平', async () => {
+    const bars = [
+      [10, 10, 10, 10],
+      [10.2, 11, 10.1, 11],
+      [11.5, 12, 11, 11.2],
+      [11.2, 12.32, 11.2, 12.2],
+    ]
+    // 第 3 根收 12.2 < 涨停 12.32，不算。
+    expect(await intentsOf(LIMIT_UP_SCRIPT, bars, [10])).toEqual([
+      { bar: 1, kind: 'entry', signal: 0, direction: 1, qty: null },
+      { bar: 2, kind: 'close', signal: 0 },
+    ])
+  })
+})
 
 describe('内置示例脚本', () => {
   it('示例都是合规的指标脚本，标题不重复', () => {
