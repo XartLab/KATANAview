@@ -46,6 +46,11 @@ msgstr "({bracket})"
 msgid "{0, plural, one {# 分钟} other {# 分钟}}"
 msgstr "{0, plural, one {# minute} other {# minutes}}"
 
+#. placeholder {0}: rule.bars
+#: src/panels/kit/alerts.ts
+msgid "{0, plural, one {# 根} other {# 根}}"
+msgstr ""
+
 #. placeholder {0}: row.instruments.length
 #: src/panels/kit/SymbolBlock.tsx
 msgid "{0, plural, other {# 个市场}}"
@@ -403,6 +408,10 @@ msgctxt "tooltip"
 msgid "价位合并（选好品种后可用）"
 msgstr "Price grouping (available once an instrument is chosen)"
 
+#: src/panels/kit/alerts.ts
+msgid "价格"
+msgstr "Price"
+
 #: src/panels/kit/table-appearance.ts
 msgid "价格小数位"
 msgstr "Price decimals"
@@ -707,6 +716,10 @@ msgstr "Remove as default for new panels: {name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "另存为新模板…"
 msgstr "Save as new template…"
+
+#: src/panels/kit/alerts.ts
+msgid "只一次"
+msgstr ""
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -1155,6 +1168,10 @@ msgstr "Market status: {0} (from the exchange's sessions and holidays)"
 msgid "常驻"
 msgstr "Pinned"
 
+#: src/panels/kit/alerts.ts
+msgid "平行通道"
+msgstr ""
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "应用「{name}」"
@@ -1286,6 +1303,10 @@ msgstr "Order cancelled"
 #: src/panels/kit/SettingsFooter.tsx
 msgid "撤销本次修改"
 msgstr "Undo changes"
+
+#: src/panels/kit/alerts.ts
+msgid "收盘一次"
+msgstr ""
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/MenuEntries.tsx
@@ -1583,12 +1604,20 @@ msgid "每分钟"
 msgstr "Every minute"
 
 #: src/panels/kit/alerts.ts
+msgid "每分钟一次"
+msgstr ""
+
+#: src/panels/kit/alerts.ts
 msgid "每次"
 msgstr "Every time"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "Compared instruments"
+
+#: src/panels/kit/alerts.ts
+msgid "水平线"
+msgstr "Horizontal line"
 
 #: src/panels/kit/symbol-identity.ts
 msgctxt "tooltip"
@@ -1726,6 +1755,10 @@ msgstr "Since start"
 #: src/panels/kit/tape-alerts.ts
 msgid "看什么"
 msgstr "Metric"
+
+#: src/panels/kit/alerts.ts
+msgid "矩形"
+msgstr ""
 
 #: src/panels/kit/sound-events.ts
 msgid "确认"
@@ -1981,6 +2014,10 @@ msgstr "Resize settings bar"
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "Invalid asset symbol"
+
+#: src/panels/kit/alerts.ts
+msgid "趋势线"
+msgstr "Trend line"
 
 #: src/panels/kit/sound-events.ts
 msgid "轻提醒 · 中音"

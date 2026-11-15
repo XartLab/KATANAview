@@ -3890,6 +3890,11 @@ msgstr "Shanghai"
 msgid "上涨"
 msgstr "Up"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.moveValueOnly"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "上涨 · 平盘 · 下跌"
 msgstr "Advancers · Unchanged · Decliners"
@@ -5528,6 +5533,11 @@ msgid "ledger.tag.tooMany"
 msgstr "At most {MAX_TAGS} tags"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.tooManyRules"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.action.tooMany"
 msgstr "At most {max} alerts; delete some first"
@@ -6980,6 +6990,16 @@ msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到
 msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.nameTooLong"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badInterval"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.W"
 msgstr "weeks"
@@ -7677,6 +7697,11 @@ msgstr "Chart layout: {name}"
 #: packages/ledger/src/replay-report.ts
 msgid "ledger.side.long"
 msgstr "Long"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badAlso"
+msgstr ""
 
 #: src/analysis/premarket-tools.ts
 msgid "多头、空头各取持买单量、持卖单量排名的前 20 名合计；三个排名的会员各自排名，同一名次的多头会员和空头会员不一定是同一家。日子跟联动组的交易日走，没选是最近一个已出文件的交易日；当天的文件收盘后才有，没出就写原因，不拿前一天顶。数据来自中金所网站每日的会员持仓 CSV。"
@@ -8888,6 +8913,7 @@ msgstr "Move (%)"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/bars.ts
 msgid "alerts.rule.moveBelowZero"
 msgstr "Amount must be greater than 0"
 
@@ -8914,6 +8940,11 @@ msgstr "Close position"
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "Platform function failed"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.levelNeedsOne"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "平盘"
@@ -9776,6 +9807,11 @@ msgstr "Indicator · Pane"
 #: src/shell/my-stuff.ts
 msgid "指标 · 叠主图"
 msgstr "Indicator · Overlay"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badScript"
+msgstr ""
 
 #: src/shell/packs-model.ts
 msgid "指标脚本"
@@ -11352,6 +11388,7 @@ msgstr "Filter"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/bars.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "Unknown condition"
 
@@ -11518,6 +11555,11 @@ msgstr "Days counted"
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "Bar count"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badBars"
+msgstr ""
 
 #: src/shell/workspace-tour.ts
 msgid "格子与页签"
@@ -12041,6 +12083,11 @@ msgstr "Segment bar"
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
 msgstr "Ratio"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badTarget"
+msgstr ""
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -12733,6 +12780,11 @@ msgstr "Test failed: {reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.messageTooLong"
+msgstr ""
+
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "Overseas"
@@ -13306,6 +13358,11 @@ msgstr "Paint worker"
 msgid "画图工具"
 msgstr "Drawing tool"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badDrawing"
+msgstr ""
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "界面语言"
@@ -13349,6 +13406,7 @@ msgstr "Whiteboard actions go through the panelAction entry"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/bars.ts
 msgid "alerts.rule.percentTooBig"
 msgstr "Percentage must be less than 100"
 
@@ -13467,6 +13525,11 @@ msgstr "Kind"
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
 msgstr "View full input"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badSeries"
+msgstr ""
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看时间轴"
@@ -14361,6 +14424,11 @@ msgid "脚本 Worker"
 msgstr "Script worker"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badOutput"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
 msgstr "Script Screener"
@@ -14476,6 +14544,11 @@ msgstr "Each watchlist instrument's change, volatility and max drawdown. Click a
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "Watchlist instruments sorted by per-bar volatility, high to low. Click a row to switch the panels in the same linked group to that instrument."
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badWatchlist"
+msgstr ""
 
 #: src/connections/alice-sim.ts
 msgid "自选涨跌与波动散点"
@@ -14731,6 +14804,11 @@ msgstr "Should volume be drawn too?"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.valueMissing"
+msgstr ""
+
 #: src/connections/custom-sources.ts
 msgid "要在 instruments 里列出这个源提供的品种"
 msgstr ""
@@ -14799,6 +14877,11 @@ msgstr "Fires once, then stops"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.badRepeat"
 msgstr "Trigger must be once, every time or once per minute"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badRepeat"
+msgstr ""
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
@@ -15475,6 +15558,11 @@ msgstr "Use theme color"
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题（琥珀色）"
 msgstr "Theme color (amber)"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.seriesLevelOnly"
+msgstr ""
 
 #: src/panels/panel-menu.tsx
 msgid "跟右边的格子合并"
@@ -16770,14 +16858,25 @@ msgstr "Connected, latency {0} ms"
 msgid "通用"
 msgstr "General"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badDestinations"
+msgstr ""
+
 #: src/shell/CapabilityTable.tsx
 msgid "通过"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
+#: packages/alerts/src/bars.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "The channel upper bound must be higher than the lower bound"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.channelNeedsTwo"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 #: src/analysis/brief/judge.ts

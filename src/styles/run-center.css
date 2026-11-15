@@ -618,3 +618,46 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+
+/* 建告警对话框（#1991，照 TradingView 的建告警窗）：一组一行标题，组里的控件横排、放不下换行。 */
+.kc-alert-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+.kc-alert-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kc-alert-form legend {
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: var(--text-caption-size);
+  color: var(--ink-300);
+}
+.kc-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-alert-message {
+  width: 100%;
+  min-height: 56px;
+  resize: vertical;
+}
+.kc-alert-hint {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  color: var(--ink-300);
+}
+.kc-alert-problem {
+  margin: 0;
+  color: var(--signal-amber);
+}
