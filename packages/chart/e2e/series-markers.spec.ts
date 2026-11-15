@@ -168,3 +168,15 @@ test('单击标记：点击事件的 hovered 是它的 id；换一份标记旧�
   expect(await page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [first.x, first.lowY + 8])).toBeNull()
   expect(await page.evaluate(() => window.harness.chart!.hitInfo('mark:series:a'))).toBeNull()
 })
+
+test('命中优先级：同一处有成交箭头式的可画层（normal，后挂）时，命中给它，不给序列标记', async ({ page }) => {
+  const { first } = await pick(page)
+  await page.evaluate(async (time) => {
+    const chart = window.harness.chart!
+    chart.setSeriesMarkers([{ id: 'a', time, position: 'belowBar', shape: 'arrowUp', color: '#00e676' }])
+    // 模拟成交箭头：normal 层、挂在序列标记之后，整块窗格都命中，id 前缀 fill:。
+    chart.attachPrimitive({ hitTest: () => ({ id: 'fill:1' }) })
+    await window.harness.frames(3)
+  }, first.time)
+  expect(await page.evaluate(([x, y]) => window.harness.chart!.hitAt(x, y), [first.x, first.lowY + 8])).toBe('fill:1')
+})

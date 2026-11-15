@@ -83,7 +83,7 @@ export function seriesMarkersPrimitive() {
     /** 同一根同一边已经排出去多远（CSS 像素）。 */
     const stacks = new Map<string, number>()
     // 可见那一段：开盘时间在「可见头一根的前一根」之后、「可见末根的后两根」之前的标记。
-    const first = scope.bars[Math.max(0, scope.visible.from - 1)]
+    const first = scope.bars[Math.min(scope.bars.length - 1, Math.max(0, scope.visible.from - 1))]
     const after = scope.bars[scope.visible.to + 2]
     const start = lowerBound(markers, first.time)
     const end = after === undefined ? markers.length : lowerBound(markers, after.time)
@@ -170,7 +170,6 @@ export function seriesMarkersPrimitive() {
   }
 
   const primitive: ChartPrimitive = {
-    layer: 'top',
     draw: paint,
     hitTest(x, y) {
       for (let k = placed.length - 1; k >= 0; k--) {
