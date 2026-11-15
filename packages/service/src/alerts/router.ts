@@ -69,6 +69,7 @@ export type Router = {
   handle(event: MonitorEvent): void
   /** 定时调（每几秒一次）：升级没解除的。 */
   tick(): void
+  escalatedKeys(): string[]
   deliveries(): Delivery[]
   /** 等当前在飞的发送都完（测试用）。 */
   settled(): Promise<void>
@@ -101,7 +102,7 @@ export function createRouter(options: RouterOptions): Router {
     options.send ?? ((destination, text, data) => sendWebhookText(destination, text, data, options.sendOptions))
   const groups = new Map<string, Group>()
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
-  const watching = new Map<string, { event: MonitorEvent; notifiedAt: number }>()
+  const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()
   const log: Delivery[] = []
   const inflight = new Set<Promise<void>>()
 
@@ -163,7 +164,8 @@ export function createRouter(options: RouterOptions): Router {
     groups.delete(key)
     deliver(group.events, false)
     const at = options.now()
-    for (const event of group.events) if (event.key) watching.set(event.key, { event, notifiedAt: at })
+    for (const event of group.events)
+      if (event.key) watching.set(event.key, { event, notifiedAt: at, escalated: false })
   }
 
   return {
@@ -209,9 +211,13 @@ export function createRouter(options: RouterOptions): Router {
         }
         if (now - item.notifiedAt < escalateAfter) continue
         item.notifiedAt = now
+        item.escalated = true
         deliver([item.event], true)
       }
     },
+    /** 推送后超时没人确认、已发过升级通知的事件键。 */
+    escalatedKeys: (): string[] =>
+      [...watching].filter(([key, item]) => item.escalated && options.isOpen(key)).map(([key]) => key),
     deliveries: () => [...log],
     async settled() {
       while (inflight.size > 0) await Promise.allSettled(inflight)

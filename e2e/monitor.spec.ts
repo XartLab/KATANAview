@@ -23,7 +23,7 @@ let service: ChildProcess | null = null
 let dir = ''
 const receivers: Server[] = []
 
-async function startAll(withEngine: boolean): Promise<Handoff> {
+async function startAll(withEngine: boolean, escalateMs?: number): Promise<Handoff> {
   if (withEngine) engine = await startFakeEngine()
   dir = join(tmpdir(), `katana-e2e-monitor-${randomUUID()}`)
   await mkdir(dir, { mode: 0o700 })
@@ -39,6 +39,7 @@ async function startAll(withEngine: boolean): Promise<Handoff> {
         KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
         KATANA_DATA_DIR: join(dir, 'data'),
         ...(engine ? { KATANA_ENGINE_URL: engine.url } : {}),
+        ...(escalateMs ? { KATANA_ESCALATE_AFTER_MS: String(escalateMs) } : {}),
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
         KATANA_MACRO: 'off',
@@ -207,7 +208,7 @@ test('价格告警由服务判定：页里没有告警面板也推到渠道；�
 
   // 日志页：按日期分组，写着这条告警，也写着哪个渠道成功、哪个失败。
   const prices = monitor(page).getByRole('group', { name: '价格提醒' })
-  await prices.getByRole('button', { name: '日志' }).click()
+  await prices.getByRole('button', { name: '日志', exact: true }).click()
   const log = prices.getByRole('group', { name: '触发日志' })
   await expect(log).toContainText('SIM1USDT-PERP.SIM', { timeout: 15_000 })
   await expect(log).toContainText('坏渠道（失败）', { timeout: 15_000 })
@@ -226,8 +227,65 @@ test('价格告警由服务判定：页里没有告警面板也推到渠道；�
   await api(page, handoff, 'POST', '/monitor/alerts', {
     action: { type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 2, repeat: 'once' },
   })
-  await prices.getByRole('button', { name: '日志' }).click()
+  await prices.getByRole('button', { name: '日志', exact: true }).click()
   await expect(log.getByRole('listitem')).toHaveCount(2, { timeout: 30_000 })
   expect(good.bodies.length).toBe(before)
+  expect(errors).toEqual([])
+})
+
+test('未确认的触发升级：状态词「已升级」，颜色是琥珀不是橙；搜索、排序、菜单可用', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  // 升级等待缩到 3 秒（正式是 15 分钟，见 alerts/router.ts）；要有渠道，事件才算「推送过」。
+  const handoff = await startAll(false, 3000)
+  await open(page, handoff)
+  const good = await receiver()
+  await api(page, handoff, 'POST', '/monitor/destinations', { name: '好渠道', url: good.url, preset: 'json' })
+  await api(page, handoff, 'POST', '/monitor/alerts', {
+    action: { type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 1, repeat: 'once' },
+  })
+  await api(page, handoff, 'POST', '/monitor/alerts', {
+    action: { type: 'create', symbol: 'ZZZ.SIM', condition: 'less', price: 1, repeat: 'once' },
+  })
+
+  const prices = monitor(page).getByRole('group', { name: '价格提醒' })
+  const list = prices.getByRole('list', { name: '提醒列表' })
+  const escalated = list.getByText('已升级（已升级通知）')
+  await expect(escalated).toBeVisible({ timeout: 40_000 })
+  // 用户看到的颜色：琥珀（信号色 token），不是橙；生效的那条是中性色。
+  const rgb = (text: string) => text.match(/\d+/g)!.slice(0, 3).map(Number)
+  const [r, g, b] = rgb(await escalated.evaluate((node) => getComputedStyle(node).color))
+  const amber = rgb(
+    await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--signal-amber)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    }),
+  )
+  expect([r, g, b]).toEqual(amber)
+  // 橙的色相约 15 到 35 度；琥珀 / 土黄在 38 度以上。
+  const max = Math.max(r!, g!, b!)
+  const min = Math.min(r!, g!, b!)
+  const hue = max === r ? (60 * (g! - b!)) / (max - min) : 60 * (2 + (b! - r!) / (max - min))
+  expect(hue).toBeGreaterThan(38)
+  expect(hue).toBeLessThan(55)
+  expect(good.bodies.length).toBeGreaterThanOrEqual(2)
+
+  // 工具条：搜索按品种过滤，排序按名称，菜单里全部停止。
+  await prices.getByRole('textbox', { name: '搜索提醒' }).fill('ZZZ')
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await prices.getByRole('textbox', { name: '搜索提醒' }).fill('')
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  await prices.getByRole('button', { name: '更多操作' }).click()
+  await expect(page.getByRole('menuitem', { name: '全部停止' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: '删除已停止' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 确认后不再是「已升级」。
+  await list.getByRole('button', { name: '确认' }).first().click()
+  await expect(escalated).toHaveCount(0, { timeout: 15_000 })
   expect(errors).toEqual([])
 })

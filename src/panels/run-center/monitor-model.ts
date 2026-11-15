@@ -51,3 +51,53 @@ export const openActions = (events: readonly MonitorEvent[]): number =>
 /** 预算占用的比例（0 到 1，超线也照写）；没设线或没算过是 null。 */
 export const percent = (value: number | null): number | null =>
   value === null || !Number.isFinite(value) ? null : Math.round(value * 100)
+
+export type AlertState = 'escalated' | 'triggered' | 'active' | 'muted' | 'stopped' | 'expired'
+export type AlertTone = 'bright' | 'dim' | 'amber'
+
+/** 一条价格提醒现在算哪种状态：已升级压过已触发；生效的遇到静默算静默中（照 TradingView 的 Active / Stopped / Expired 再加我们的两种）。 */
+export function alertState(status: string, muted: boolean, escalated: boolean): AlertState {
+  if (escalated) return 'escalated'
+  if (status === 'triggered') return 'triggered'
+  if (status === 'expired') return 'expired'
+  if (status === 'stopped') return 'stopped'
+  return muted ? 'muted' : 'active'
+}
+
+/** 状态的颜色档：生效=中性亮，已停止 / 已过期 / 静默中=中性暗，已触发 / 已升级=琥珀（没有橙：橙留给状态灯）。 */
+export const ALERT_TONE: Record<AlertState, AlertTone> = {
+  active: 'bright',
+  muted: 'dim',
+  stopped: 'dim',
+  expired: 'dim',
+  triggered: 'amber',
+  escalated: 'amber',
+}
+
+const STATE_RANK: Record<AlertState, number> = {
+  escalated: 0,
+  triggered: 1,
+  active: 2,
+  muted: 3,
+  stopped: 4,
+  expired: 5,
+}
+
+export type AlertSort = 'time' | 'status' | 'name'
+
+type Sortable = { name: string; symbol: string; state: AlertState; time: number }
+
+/** 搜索按名称或品种（不分大小写、子串）；排序：时间新的在前、状态（要处理的在前）、名称。 */
+export function filterSortAlerts<T extends Sortable>(items: readonly T[], query: string, sort: AlertSort): T[] {
+  const needle = query.trim().toLowerCase()
+  const shown = needle
+    ? items.filter((item) => item.name.toLowerCase().includes(needle) || item.symbol.toLowerCase().includes(needle))
+    : [...items]
+  return shown.sort((a, b) =>
+    sort === 'name'
+      ? a.name.localeCompare(b.name)
+      : sort === 'status'
+        ? STATE_RANK[a.state] - STATE_RANK[b.state] || b.time - a.time
+        : b.time - a.time,
+  )
+}

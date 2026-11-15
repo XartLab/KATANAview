@@ -2,6 +2,7 @@
 // 监控与告警的 HTTP 接口（#1991 M1），只给 ui 角色（agent 角色一律 403：告警的渠道与静默是人的事），只有主范围有（测试车道没有）：
 //   GET    /monitor                          现状：连接与引擎的灯、实例表（含同步与额度）、事件流（异常在前）、告警（价格告警簿、规则、静默、渠道、投递记录）
 //   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction），回 AlertResult
+//   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
 //   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
@@ -68,6 +69,8 @@ export async function routeMonitor(
         return reply(400, { error: 'invalid' })
       return reply(200, service.act(body.action as never))
     }
+    if (kind === 'ack' && method === 'POST' && parts.length === 2)
+      return service.ack(id!) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
     if (kind === 'rules') {
       if (method === 'POST' && parts.length === 1) {
         const body = await readJson(request, MAX_BODY)

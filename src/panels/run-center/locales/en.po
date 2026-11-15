@@ -300,6 +300,14 @@ msgid "入场"
 msgstr "Entry"
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "全部停止"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "全部恢复"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "关掉"
 msgstr ""
 
@@ -395,6 +403,10 @@ msgstr "Delete"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "删除 {0}"
 msgstr "Delete {0}"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "删除已停止"
+msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "加「错误率超限」规则"
@@ -662,6 +674,10 @@ msgstr ""
 msgid "已停止 — 手动"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已升级（已升级通知）"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "已发撤单待确认"
 msgstr ""
@@ -860,6 +876,22 @@ msgstr "{working} working"
 msgid "按住 2 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按名称"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按名称或品种搜索"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按时间"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按状态"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
 msgstr ""
@@ -881,11 +913,23 @@ msgid "提醒品种"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+msgid "提醒工具条"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒排序"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
 msgid "提醒条件"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒视图"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "搜索提醒"
 msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
@@ -1004,6 +1048,14 @@ msgstr "No data"
 msgid "日志"
 msgstr "Log"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "日志工具条"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "日志更多操作"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
 msgstr "Time zone"
@@ -1021,6 +1073,10 @@ msgstr "Pause"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "暂停后才能改"
 msgstr "Pause first to edit"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "更多操作"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "有缺口"
@@ -1175,6 +1231,10 @@ msgstr "No working orders"
 msgid "没有渠道投递"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有符合的提醒"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
 msgstr ""
@@ -1273,6 +1333,10 @@ msgstr ""
 msgid "研究"
 msgstr "Research"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "确认"
+msgstr "Confirm"
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "确认修改"
 msgstr "Confirm change"
@@ -1280,6 +1344,10 @@ msgstr "Confirm change"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "确认修改实盘实例的参数"
 msgstr "Confirm changing a live instance's parameters"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "确认全部已升级的提醒"
+msgstr ""
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"

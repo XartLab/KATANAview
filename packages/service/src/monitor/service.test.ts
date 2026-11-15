@@ -151,6 +151,29 @@ describe('服务端判定告警', () => {
     expect(String(hook.received[0]?.body.text)).toContain('上穿')
   })
 
+  it('推送后 15 分钟没人确认：告警进「已升级」并再推一次；确认后不再升级', async () => {
+    const { service, trade, advance } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: `${hook.url}/x`, preset: 'json' })
+    const created = service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 70_000 })
+    const id = created.ok ? created.id! : ''
+    advance(1000)
+    trade(69_000)
+    trade(70_500)
+    await flush(service)
+    expect(service.view().alerts.escalated).toEqual([])
+    advance(15 * 60_000 + 1000)
+    await flush(service)
+    expect(service.view().alerts.escalated).toEqual([id])
+    expect(hook.received).toHaveLength(2)
+    expect(hook.received[1]?.body).toMatchObject({ escalated: true })
+    expect(service.ack(id)).toBe(true)
+    expect(service.view().alerts.escalated).toEqual([])
+    advance(30 * 60_000)
+    await flush(service)
+    expect(hook.received).toHaveLength(2)
+  })
+
   it('同类事件窗口内触发五次，只收到一条合并通知', async () => {
     const { service, trade, advance } = await build()
     const hook = await receiver()

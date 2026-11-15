@@ -109,6 +109,8 @@ export type MonitorView = {
     silences: Silence[]
     destinations: Destination[]
     deliveries: Delivery[]
+    /** 已升级通知（推送后 15 分钟没人确认）的价格告警 id。 */
+    escalated: string[]
   }
 }
 
@@ -127,7 +129,8 @@ export function parseMonitor(value: unknown): MonitorView | null {
     !Array.isArray(alerts.rules) ||
     !Array.isArray(alerts.silences) ||
     !Array.isArray(alerts.destinations) ||
-    !Array.isArray(alerts.deliveries)
+    !Array.isArray(alerts.deliveries) ||
+    !Array.isArray(alerts.escalated)
   )
     return null
   return value as unknown as MonitorView
@@ -174,6 +177,7 @@ export function createMonitorClient(
     act: (action: Record<string, unknown>) => write('/monitor/alerts', 'POST', { action }),
     addRule: (rule: Omit<HealthRule, 'id'>) => write('/monitor/rules', 'POST', rule),
     removeRule: (id: string) => write(`/monitor/rules/${encodeURIComponent(id)}`, 'DELETE'),
+    ack: (id: string) => write(`/monitor/ack/${encodeURIComponent(id)}`, 'POST'),
     addSilence: (silence: Omit<Silence, 'id'>) => write('/monitor/silences', 'POST', silence),
     removeSilence: (id: string) => write(`/monitor/silences/${encodeURIComponent(id)}`, 'DELETE'),
     addDestination: (input: { name: string; url: string; preset: Destination['preset']; chatId?: string }) =>

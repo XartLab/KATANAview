@@ -40,3 +40,27 @@ describe('监控页的读数', () => {
     expect(sorted.map((item) => item.id)).toEqual(['bad', 'ok', 'off'])
   })
 })
+
+describe('价格提醒的状态、颜色与排序', () => {
+  it('已升级压过已触发；颜色只有亮、暗、琥珀三档', async () => {
+    const { alertState, ALERT_TONE } = await import('./monitor-model')
+    expect(alertState('triggered', false, true)).toBe('escalated')
+    expect(alertState('active', true, false)).toBe('muted')
+    expect(alertState('active', false, false)).toBe('active')
+    expect(ALERT_TONE.active).toBe('bright')
+    expect([ALERT_TONE.stopped, ALERT_TONE.expired, ALERT_TONE.muted]).toEqual(['dim', 'dim', 'dim'])
+    expect([ALERT_TONE.triggered, ALERT_TONE.escalated]).toEqual(['amber', 'amber'])
+  })
+
+  it('搜索按名称或品种，排序按时间、状态、名称', async () => {
+    const { filterSortAlerts } = await import('./monitor-model')
+    const items = [
+      { name: 'B 上穿 1', symbol: 'BTC', state: 'active' as const, time: 1 },
+      { name: 'A 下穿 2', symbol: 'ETH', state: 'escalated' as const, time: 2 },
+    ]
+    expect(filterSortAlerts(items, 'eth', 'time').map((i) => i.symbol)).toEqual(['ETH'])
+    expect(filterSortAlerts(items, '', 'time').map((i) => i.symbol)).toEqual(['ETH', 'BTC'])
+    expect(filterSortAlerts(items, '', 'status').map((i) => i.symbol)).toEqual(['ETH', 'BTC'])
+    expect(filterSortAlerts(items, '', 'name').map((i) => i.symbol)).toEqual(['ETH', 'BTC'])
+  })
+})

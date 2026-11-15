@@ -53,6 +53,8 @@ export type MonitorView = MonitorSnapshot & {
     silences: readonly Silence[]
     destinations: DestinationView[]
     deliveries: Delivery[]
+    /** 已升级通知（15 分钟没人确认）的价格告警 id。 */
+    escalated: string[]
   }
 }
 
@@ -61,6 +63,8 @@ export type MonitorService = {
   monitor: Monitor
   /** 价格告警的增删改（和前端的 AlertAction 同一份）。 */
   act(action: AlertAction): AlertResult
+  /** 确认一条价格告警的触发：解除它的待处理事件，不再升级。找不到是 false。 */
+  ack(id: string): boolean
   rules: Pick<AlertStore, 'addRule' | 'removeRule'>
   silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
   destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'>
@@ -70,6 +74,9 @@ export type MonitorService = {
   settled(): Promise<void>
   close(): void
 }
+
+/** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
+const priceKey = (id: string) => `alert.price:${id}`
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
@@ -165,6 +172,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       tier: 'action',
       code: 'alert.price',
       subject: trigger.symbol,
+      key: priceKey(trigger.alert),
       detail: noticeText({
         id: trigger.id,
         alert: trigger.alert,
@@ -271,13 +279,22 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         silences: store.silences(),
         destinations: store.destinations(),
         deliveries: router.deliveries(),
+        escalated: router.escalatedKeys().map((key) => key.slice('alert.price:'.length)),
       },
     }),
     act(action) {
       const outcome = applyAlertAction(store.prices(), action, clock.now(), newId)
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
+      if (action.type === 'delete') events.resolve(priceKey(action.id))
+      if (action.type === 'clearLog')
+        for (const event of events.list()) if (event.code === 'alert.price' && event.key) events.resolve(event.key)
       syncWatches()
       return outcome.result
+    },
+    ack: (id) => {
+      if (!events.open(priceKey(id))) return false
+      events.resolve(priceKey(id))
+      return true
     },
     rules: {
       addRule: (rule) => {

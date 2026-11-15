@@ -4,7 +4,15 @@ import { useState } from 'react'
 import { monitorClient, type Destination, type MonitorView } from '../../connections/monitor'
 import type { AlertCondition, AlertStatus } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  MenuItemLabel,
+} from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
+import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
 import { describeRule } from '../kit/alerts'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
@@ -161,18 +169,17 @@ type PriceAlert = {
 }
 type PriceLog = PriceAlert & { alert: string; at: number; last: number }
 
-/** 状态词照 TradingView：Active / Stopped — Triggered / Stopped — Manually / Expired；再加我们的「静默中」。 */
-function useStatusWords() {
-  const { t } = useLingui()
-  return (alert: PriceAlert, muted: boolean) => {
-    if (alert.status === 'active') return muted ? t`生效 — 静默中` : t`生效`
-    if (alert.status === 'triggered') return t`已停止 — 已触发`
-    if (alert.status === 'stopped') return t`已停止 — 手动`
-    return t`已过期`
-  }
-}
-
 const dayKey = (at: number) => formatDate(at)
+
+/** 小喇叭划线：静默中的标记（图标跟文字一起，不只靠颜色）。 */
+function MutedIcon() {
+  return (
+    <svg className="kc-mon-muted-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path d="M3 6h2.5L9 3v10L5.5 10H3z" fill="currentColor" />
+      <path d="M11 5l3 6M14 5l-3 6" stroke="currentColor" strokeWidth="1.2" fill="none" />
+    </svg>
+  )
+}
 
 function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
   const { t } = useLingui()
@@ -180,7 +187,16 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
   const [symbol, setSymbol] = useState('')
   const [condition, setCondition] = useState('above')
   const [price, setPrice] = useState('')
-  const statusWord = useStatusWords()
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<AlertSort>('time')
+  const words: Record<AlertState, string> = {
+    active: t`生效`,
+    muted: t`生效 — 静默中`,
+    triggered: t`已停止 — 已触发`,
+    stopped: t`已停止 — 手动`,
+    expired: t`已过期`,
+    escalated: t`已升级（已升级通知）`,
+  }
   const conditions: readonly (readonly [string, string])[] = [
     ['above', t`上穿`],
     ['below', t`下穿`],
@@ -199,6 +215,21 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
         (silence.code === undefined || silence.code === 'alert.price') &&
         (silence.subject === undefined || silence.subject === alert.symbol),
     )
+  const rows = filterSortAlerts(
+    alerts.map((alert) => ({
+      alert,
+      name: name(alert),
+      symbol: alert.symbol,
+      state: alertState(alert.status, mutedNow(alert), view.alerts.escalated.includes(alert.id)),
+      time: alert.triggeredAt ?? alert.createdAt,
+    })),
+    query,
+    sort,
+  )
+  const everyone = (type: 'stop' | 'resume' | 'delete', pick: (alert: PriceAlert) => boolean) =>
+    void Promise.all(alerts.filter(pick).map((alert) => monitorClient.act({ type, id: alert.id }))).then(() =>
+      run(Promise.resolve({ ok: true })),
+    )
   const days = new Map<string, PriceLog[]>()
   for (const item of log) days.set(dayKey(item.at), [...(days.get(dayKey(item.at)) ?? []), item])
   return (
@@ -214,34 +245,96 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
         onValue={setTab}
       />
       {tab === 'alerts' ? (
-        alerts.length === 0 ? (
-          <p className="kc-mon-empty">{t`还没有价格提醒`}</p>
-        ) : (
-          <ul aria-label={t`提醒列表`}>
-            {alerts.map((alert) => (
-              <li key={alert.id} className="kc-mon-two">
-                <strong>{name(alert)}</strong>
-                <span className="kc-mon-sub">
-                  {alert.symbol} ·{' '}
-                  <span className={`kc-mon-status is-${alert.status}`}>{statusWord(alert, mutedNow(alert))}</span> ·{' '}
-                  {formatDateTime(alert.triggeredAt ?? alert.createdAt)}
-                </span>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => void run(monitorClient.act({ type: 'delete', id: alert.id }))}
-                >
-                  {t`删除`}
+        <>
+          <div className="kc-mon-toolbar" role="toolbar" aria-label={t`提醒工具条`}>
+            <TextInput
+              aria-label={t`搜索提醒`}
+              placeholder={t`按名称或品种搜索`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <Select
+              label={t`提醒排序`}
+              value={sort}
+              options={[
+                ['time', t`按时间`],
+                ['status', t`按状态`],
+                ['name', t`按名称`],
+              ]}
+              onValue={(next) => setSort(next as AlertSort)}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" aria-label={t`更多操作`}>
+                  ⋯
                 </Button>
-              </li>
-            ))}
-          </ul>
-        )
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => everyone('stop', (alert) => alert.status === 'active')}>
+                  <MenuItemLabel>{t`全部停止`}</MenuItemLabel>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => everyone('resume', (alert) => alert.status !== 'active')}>
+                  <MenuItemLabel>{t`全部恢复`}</MenuItemLabel>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => everyone('delete', (alert) => alert.status !== 'active')}>
+                  <MenuItemLabel>{t`删除已停止`}</MenuItemLabel>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {rows.length === 0 ? (
+            <p className="kc-mon-empty">{alerts.length === 0 ? t`还没有价格提醒` : t`没有符合的提醒`}</p>
+          ) : (
+            <ul aria-label={t`提醒列表`}>
+              {rows.map((row) => (
+                <li key={row.alert.id} className="kc-mon-two">
+                  <strong>{row.name}</strong>
+                  <span className="kc-mon-sub">
+                    {row.alert.symbol} ·{' '}
+                    <span className={`kc-mon-status is-${ALERT_TONE[row.state]}`} data-state={row.state}>
+                      {row.state === 'muted' && <MutedIcon />}
+                      {words[row.state]}
+                    </span>{' '}
+                    · {formatDateTime(row.time)}
+                  </span>
+                  {row.state === 'escalated' && (
+                    <Button size="sm" onClick={() => void run(monitorClient.ack(row.alert.id))}>
+                      {t`确认`}
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => void run(monitorClient.act({ type: 'delete', id: row.alert.id }))}
+                  >
+                    {t`删除`}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       ) : (
         <div aria-label={t`触发日志`} role="group">
-          <Button size="sm" onClick={() => void run(monitorClient.act({ type: 'clearLog' }))}>
-            {t`清空`}
-          </Button>
+          <div className="kc-mon-toolbar" role="toolbar" aria-label={t`日志工具条`}>
+            <Button size="sm" onClick={() => void run(monitorClient.act({ type: 'clearLog' }))}>
+              {t`清空`}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" aria-label={t`日志更多操作`}>
+                  ⋯
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => void Promise.all(view.alerts.escalated.map((id) => monitorClient.ack(id)))}
+                >
+                  <MenuItemLabel>{t`确认全部已升级的提醒`}</MenuItemLabel>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           {log.length === 0 ? <p className="kc-mon-empty">{t`还没有触发过`}</p> : null}
           {[...days].map(([day, items]) => (
             <section key={day} aria-label={day}>
