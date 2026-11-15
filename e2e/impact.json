@@ -20,6 +20,10 @@
     "e2e/bar-replay.spec.ts"
   ],
   "packages/alerts/**": ["e2e/alerts.spec.ts", "e2e/chart-alerts.spec.ts"],
+  "packages/script/**": ["e2e/research-strategy.spec.ts", "e2e/chart-script*.spec.ts"],
+  "packages/service/src/research/**": ["e2e/research-strategy.spec.ts"],
+  "src/panels/backtest/**": ["e2e/research-strategy.spec.ts"],
+  "src/panels/script-screener/**": ["e2e/research-strategy.spec.ts"],
   "packages/execution/**": [
     "e2e/execution.spec.ts",
     "e2e/gate.spec.ts",
