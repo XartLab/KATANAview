@@ -73,6 +73,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - **扩展包装载层**（[`packages/service/src/packs/`](packages/service/src/packs)，[决策记录 0052](docs/architecture/adr/0052-extension-packs-format-and-loader.md)）：
   `install-spec.ts` 搬自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 `packages/boot/plugin-manager/src/install-spec.ts`（commit `39163dd30f703a79079e2d2446545cff3c453738`，2026-11-15 读，MIT，Copyright (c) 2026 DeepSeek），只留安装写法的解析并改成中文报错；
   安装、卸载、profile、补丁文件、`--dump` 的做法照该仓库的 plugin-manager 与 app-boot，代码为自写。
+  前端 [`src/connections/pack-install-input.ts`](src/connections/pack-install-input.ts) 搬自同仓库的 `packages/client/ui-plugin-manager/src/client/sanitize-install-input.ts`（同一 commit，2026-11-15 读，MIT），英文注释译成中文并加本地路径识别；「设置 › 扩展」页的列表到详情、装前确认权限的交互照该仓库的插件管理界面，代码为自写、外观用我们自己的组件。
   生命周期用 npm 包 `cordis` 4.0.0-rc.12（[cordiverse/cordis](https://github.com/cordiverse/cordis)，MIT，Copyright (c) 2021-present Shigma）及其依赖 `cosmokit`（MIT）与 `@standard-schema/spec`（MIT），经 npm 引入、未收录源码。
   两处 MIT 许可证文本同下：
 
