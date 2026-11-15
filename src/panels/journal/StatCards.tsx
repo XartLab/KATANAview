@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { JournalStats } from '@katanaview/ledger'
+import { PnlText } from '@katana-ui/react/quant'
 import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 
 // 统计页顶上五张卡（照 ATAS X，#232 实测）：净盈亏（笔数）、胜率（盈 / 亏笔数）、盈亏比（盈 / 亏合计）、平均盈 / 亏、最大回撤。
@@ -47,8 +48,10 @@ export function StatCards({ stats }: { stats: JournalStats }) {
         hint={t({ message: '盈利笔的合计 ÷ 亏损笔合计的绝对值（Profit factor）', context: 'tooltip' })}
         foot={
           <>
-            <span className="is-up">{formatPnl(stats.grossProfit)}</span> /{' '}
-            <span className="is-down">{formatAmount(stats.grossLoss.negated())}</span>
+            <PnlText value={stats.grossProfit.toString()}>{formatPnl(stats.grossProfit)}</PnlText> /{' '}
+            <PnlText value={stats.grossLoss.toString()} tone="down">
+              {formatAmount(stats.grossLoss.negated())}
+            </PnlText>
           </>
         }
       >
@@ -59,9 +62,13 @@ export function StatCards({ stats }: { stats: JournalStats }) {
         hint={t({ message: '盈利笔与亏损笔各自的净盈亏平均', context: 'tooltip' })}
         foot={t`平均盈亏比 ${formatRatio(stats.payoffRatio)}`}
       >
-        <strong className="is-up">{formatPnl(stats.avgWin, 2)}</strong>
+        <PnlText as="strong" value={stats.avgWin?.toString()}>
+          {formatPnl(stats.avgWin, 2)}
+        </PnlText>
         <span className="kc-jr-slash"> / </span>
-        <strong className="is-down">{formatPnl(stats.avgLoss, 2)}</strong>
+        <PnlText as="strong" value={stats.avgLoss?.toString()}>
+          {formatPnl(stats.avgLoss, 2)}
+        </PnlText>
       </Card>
       <Card
         title={t`最大回撤`}
@@ -71,9 +78,9 @@ export function StatCards({ stats }: { stats: JournalStats }) {
         })}
         foot={t`恢复系数 ${formatRatio(stats.recoveryFactor)}`}
       >
-        <strong className={stats.maxDrawdown.isZero() ? '' : 'is-down'}>
+        <PnlText as="strong" value={null} tone={stats.maxDrawdown.isZero() ? 'flat' : 'down'}>
           {stats.maxDrawdown.isZero() ? '0' : formatAmount(stats.maxDrawdown.negated())}
-        </strong>
+        </PnlText>
         {unit}
       </Card>
     </div>

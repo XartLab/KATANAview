@@ -37,9 +37,9 @@ const order = (patch: Partial<OkxOrderRaw> = {}): OkxOrderRaw => ({
 
 describe('品种编号', () => {
   it('现货、永续换成我们的 ref，交割与期权这一版不认', () => {
-    expect(refFromInstId('BTC-USDT')).toBe('BTCUSDT@okx')
-    expect(refFromInstId('ETH-USDT-SWAP')).toBe('ETHUSDT.P@okx')
-    expect(refFromInstId('BTC-USD-SWAP')).toBe('BTCUSD.P@okx')
+    expect(refFromInstId('BTC-USDT')).toBe('BTCUSDT.OKX')
+    expect(refFromInstId('ETH-USDT-SWAP')).toBe('ETHUSDT-PERP.OKX')
+    expect(refFromInstId('BTC-USD-SWAP')).toBe('BTCUSD-PERP.OKX')
     expect(refFromInstId('BTC-USDT-240329')).toBeNull()
     expect(refFromInstId('BTC-USD-240329-60000-C')).toBeNull()
   })

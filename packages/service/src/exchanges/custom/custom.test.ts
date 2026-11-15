@@ -156,7 +156,7 @@ describe('映射', () => {
       },
     })
     expect(rows[0]).toEqual({
-      symbol: '600519@sse',
+      symbol: '600519.XSHG',
       name: 'Moutai',
       price: 1650,
       changePercent: 10,
@@ -170,7 +170,7 @@ describe('映射', () => {
       turnoverRate: null,
       sealSuccessRate: null,
     })
-    expect(rows[1]).toMatchObject({ symbol: '300750@szse', changePercent: null, reasons: null, lastSealedAt: null })
+    expect(rows[1]).toMatchObject({ symbol: '300750.XSHE', changePercent: null, reasons: null, lastSealedAt: null })
   })
 
   it('认不出的值、response_path 那里不是数组：整张报 format_changed，不悄悄丢行', () => {
@@ -192,16 +192,16 @@ describe('映射', () => {
   })
 
   it('代码的几种写法来回换；6 位代码只认股票，按板块规则找交易所', () => {
-    expect(['ref', 'code', 'suffix', 'prefix'].map((format) => writeSymbol('600519@sse', format))).toEqual([
-      '600519@sse',
+    expect(['ref', 'code', 'suffix', 'prefix'].map((format) => writeSymbol('600519.XSHG', format))).toEqual([
+      '600519.XSHG',
       '600519',
       '600519.SH',
       'sh600519',
     ])
-    expect(readSymbol('920992', 'code')).toBe('920992@bse')
-    expect(readSymbol('000001', 'code')).toBe('000001@szse')
+    expect(readSymbol('920992', 'code')).toBe('920992.BJSE')
+    expect(readSymbol('000001', 'code')).toBe('000001.XSHE')
     expect(readSymbol('399001', 'code')).toBeNull()
-    expect(readSymbol('BJ920992', 'prefix')).toBe('920992@bse')
+    expect(readSymbol('BJ920992', 'prefix')).toBe('920992.BJSE')
   })
 })
 

@@ -29,7 +29,7 @@ const list = (id: string, refs: string[], name = id): Watchlist => ({
 let n = 0
 const newId = () => `w-${++n}`
 const apply = (lists: Watchlist[], action: WatchlistAction) => applyWatchlistAction(lists, action, newId)
-const refs = (count: number, prefix = 'S') => Array.from({ length: count }, (_, i) => `${prefix}${i}@sim`)
+const refs = (count: number, prefix = 'S') => Array.from({ length: count }, (_, i) => `${prefix}${i}.SIM`)
 
 describe('自选列表', () => {
   it('读存档：坏条目、重复品种、重复 id 丢掉；一个都没有时给默认列表', () => {
@@ -41,8 +41,8 @@ describe('自选列表', () => {
           id: 'a',
           name: ' 主力 ',
           items: [
-            { type: 'symbol', ref: 'X@sim' },
-            { type: 'symbol', ref: 'X@sim' },
+            { type: 'symbol', ref: 'X.SIM' },
+            { type: 'symbol', ref: 'X.SIM' },
             { type: 'what', ref: 'Y' },
             { type: 'symbol', ref: '' },
           ],
@@ -53,7 +53,7 @@ describe('自选列表', () => {
         { id: 'c', name: '坏排序', items: 'nope', sort: { column: 'price' } },
       ]),
     ).toEqual([
-      { id: 'a', name: '主力', items: [{ type: 'symbol', ref: 'X@sim' }], sort: { column: 'price', descending: true } },
+      { id: 'a', name: '主力', items: [{ type: 'symbol', ref: 'X.SIM' }], sort: { column: 'price', descending: true } },
       { id: 'c', name: '坏排序', items: [], sort: null },
     ])
   })
@@ -77,7 +77,7 @@ describe('自选列表', () => {
   })
 
   it('改名、复制（插在原列表后面，品种和排序都带上）、清空、删除；最后一个删不掉', () => {
-    const start = [{ ...list('a', ['X@sim', 'Y@sim']), sort: { column: 'price', descending: true } }, list('b', [])]
+    const start = [{ ...list('a', ['X.SIM', 'Y.SIM']), sort: { column: 'price', descending: true } }, list('b', [])]
     expect(apply(start, { type: 'rename', list: 'a', name: ' ' }).result).toEqual({
       ok: false,
       message: '名字不能为空',
@@ -98,10 +98,10 @@ describe('自选列表', () => {
   })
 
   it('加品种：已经在的跳过；满了说明几个没加进去；一个都放不下就是失败', () => {
-    const start = [list('a', ['X@sim'])]
-    const added = apply(start, { type: 'add', list: 'a', symbols: ['Y@sim', 'X@sim', 'Y@sim'] })
-    expect(watchlistSymbols(added.lists[0])).toEqual(['X@sim', 'Y@sim'])
-    expect(apply(added.lists, { type: 'add', list: 'a', symbols: ['X@sim'] })).toEqual({
+    const start = [list('a', ['X.SIM'])]
+    const added = apply(start, { type: 'add', list: 'a', symbols: ['Y.SIM', 'X.SIM', 'Y.SIM'] })
+    expect(watchlistSymbols(added.lists[0])).toEqual(['X.SIM', 'Y.SIM'])
+    expect(apply(added.lists, { type: 'add', list: 'a', symbols: ['X.SIM'] })).toEqual({
       lists: added.lists,
       result: { ok: true, message: '已经在列表里' },
     })
@@ -110,28 +110,28 @@ describe('自选列表', () => {
       message: '品种代码长度 1–32',
     })
     const almost = [list('a', refs(MAX_WATCHLIST_SYMBOLS - 1))]
-    const partly = apply(almost, { type: 'add', list: 'a', symbols: ['P@sim', 'Q@sim', 'R@sim'] })
+    const partly = apply(almost, { type: 'add', list: 'a', symbols: ['P.SIM', 'Q.SIM', 'R.SIM'] })
     expect(partly.result).toEqual({ ok: true, message: '列表满了（最多 250 个），2 个没加进去' })
-    expect(watchlistSymbols(partly.lists[0]).at(-1)).toBe('P@sim')
-    expect(apply(partly.lists, { type: 'add', list: 'a', symbols: ['Z@sim'] }).result).toEqual({
+    expect(watchlistSymbols(partly.lists[0]).at(-1)).toBe('P.SIM')
+    expect(apply(partly.lists, { type: 'add', list: 'a', symbols: ['Z.SIM'] }).result).toEqual({
       ok: false,
       message: '列表满了（最多 250 个）',
     })
   })
 
   it('去掉品种；挪到别的列表（目标放不下就一个都不挪）', () => {
-    const start = [list('a', ['X@sim', 'Y@sim', 'Z@sim']), list('b', ['Y@sim'])]
-    expect(watchlistSymbols(apply(start, { type: 'remove', list: 'a', symbols: ['X@sim', 'Z@sim'] }).lists[0])).toEqual(
-      ['Y@sim'],
+    const start = [list('a', ['X.SIM', 'Y.SIM', 'Z.SIM']), list('b', ['Y.SIM'])]
+    expect(watchlistSymbols(apply(start, { type: 'remove', list: 'a', symbols: ['X.SIM', 'Z.SIM'] }).lists[0])).toEqual(
+      ['Y.SIM'],
     )
-    const moved = apply(start, { type: 'move', from: 'a', to: 'b', symbols: ['X@sim', 'Y@sim', 'nope@sim'] }).lists
-    expect(moved.map(watchlistSymbols)).toEqual([['Z@sim'], ['Y@sim', 'X@sim']])
-    const full = [list('a', ['X@sim']), list('b', refs(MAX_WATCHLIST_SYMBOLS))]
-    expect(apply(full, { type: 'move', from: 'a', to: 'b', symbols: ['X@sim'] })).toEqual({
+    const moved = apply(start, { type: 'move', from: 'a', to: 'b', symbols: ['X.SIM', 'Y.SIM', 'nope.SIM'] }).lists
+    expect(moved.map(watchlistSymbols)).toEqual([['Z.SIM'], ['Y.SIM', 'X.SIM']])
+    const full = [list('a', ['X.SIM']), list('b', refs(MAX_WATCHLIST_SYMBOLS))]
+    expect(apply(full, { type: 'move', from: 'a', to: 'b', symbols: ['X.SIM'] })).toEqual({
       lists: full,
       result: { ok: false, message: '「b」放不下（最多 250 个）' },
     })
-    expect(apply(start, { type: 'move', from: 'a', to: 'a', symbols: ['X@sim'] }).result.ok).toBe(false)
+    expect(apply(start, { type: 'move', from: 'a', to: 'a', symbols: ['X.SIM'] }).result.ok).toBe(false)
   })
 
   it('排序按列表各自记住；没变时原样返回', () => {
@@ -149,16 +149,16 @@ describe('自选列表', () => {
   })
 
   it('面板记的列表找不到时显示第一个；品种搜索里点一下，不在就加、在就去掉', () => {
-    const lists = [list('a', ['X@sim'], '主力'), list('b', [])]
+    const lists = [list('a', ['X.SIM'], '主力'), list('b', [])]
     expect(resolveWatchlist(lists, 'b').id).toBe('b')
     expect(resolveWatchlist(lists, 'gone').id).toBe('a')
-    expect(toggleSymbol(lists[0], 'X@sim')).toEqual({
-      action: { type: 'remove', list: 'a', symbols: ['X@sim'] },
-      done: '已从「主力」去掉 X@sim',
+    expect(toggleSymbol(lists[0], 'X.SIM')).toEqual({
+      action: { type: 'remove', list: 'a', symbols: ['X.SIM'] },
+      done: '已从「主力」去掉 X.SIM',
     })
-    expect(toggleSymbol(lists[0], 'Y@sim')).toEqual({
-      action: { type: 'add', list: 'a', symbols: ['Y@sim'] },
-      done: '已加进「主力」：Y@sim',
+    expect(toggleSymbol(lists[0], 'Y.SIM')).toEqual({
+      action: { type: 'add', list: 'a', symbols: ['Y.SIM'] },
+      done: '已加进「主力」：Y.SIM',
     })
   })
 })
@@ -277,11 +277,11 @@ describe('自选分组（#468，照 TradingView 的 section）', () => {
             { type: 'section', id: 's', name: '重复 id' },
             { type: 'section', id: 't', name: '' },
             { type: 'section', id: 'u', name: '没写折叠' },
-            { type: 'symbol', ref: 'X@sim' },
+            { type: 'symbol', ref: 'X.SIM' },
           ],
         },
       ])[0].items,
-    ).toEqual([sec('s', '科技', true), sec('u', '没写折叠'), sym('X@sim')])
+    ).toEqual([sec('s', '科技', true), sec('u', '没写折叠'), sym('X.SIM')])
   })
 })
 
@@ -297,73 +297,73 @@ describe('收藏列表与旗标（#703）', () => {
   })
 
   it('打旗：自动建那种颜色的列表；换颜色从原来的旗标列表里摘掉；摘旗后哪张都没有', () => {
-    let lists = [list('a', ['X@sim', 'Y@sim'])]
-    const red = apply(lists, { type: 'flag', symbols: ['X@sim'], color: 'red' })
+    let lists = [list('a', ['X.SIM', 'Y.SIM'])]
+    const red = apply(lists, { type: 'flag', symbols: ['X.SIM'], color: 'red' })
     lists = red.lists
     const redList = lists.find((item) => item.flag === 'red')!
     expect(redList).toMatchObject({ name: '红旗', id: red.result.ok && red.result.id })
-    expect(watchlistSymbols(redList)).toEqual(['X@sim'])
-    expect(flagOf(lists, 'X@sim')).toBe('red')
-    expect(flagOf(lists, 'Y@sim')).toBe(null)
-    lists = apply(lists, { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: 'blue' }).lists
+    expect(watchlistSymbols(redList)).toEqual(['X.SIM'])
+    expect(flagOf(lists, 'X.SIM')).toBe('red')
+    expect(flagOf(lists, 'Y.SIM')).toBe(null)
+    lists = apply(lists, { type: 'flag', symbols: ['X.SIM', 'Y.SIM'], color: 'blue' }).lists
     expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual([])
-    expect(watchlistSymbols(lists.find((item) => item.flag === 'blue')!)).toEqual(['X@sim', 'Y@sim'])
+    expect(watchlistSymbols(lists.find((item) => item.flag === 'blue')!)).toEqual(['X.SIM', 'Y.SIM'])
     // 同色再打一次不再建第二张
-    lists = apply(lists, { type: 'flag', symbols: ['X@sim'], color: 'red' }).lists
+    lists = apply(lists, { type: 'flag', symbols: ['X.SIM'], color: 'red' }).lists
     expect(lists.filter((item) => item.flag === 'red')).toHaveLength(1)
-    lists = apply(lists, { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: null }).lists
-    expect(flagOf(lists, 'X@sim')).toBe(null)
-    expect(flagOf(lists, 'Y@sim')).toBe(null)
+    lists = apply(lists, { type: 'flag', symbols: ['X.SIM', 'Y.SIM'], color: null }).lists
+    expect(flagOf(lists, 'X.SIM')).toBe(null)
+    expect(flagOf(lists, 'Y.SIM')).toBe(null)
     // 原来那张普通列表不动
-    expect(watchlistSymbols(lists[0])).toEqual(['X@sim', 'Y@sim'])
+    expect(watchlistSymbols(lists[0])).toEqual(['X.SIM', 'Y.SIM'])
   })
 
   it('加进、复制进、挪进旗标列表也换旗：品种只留在最后进的那张旗标列表里', () => {
-    let lists = apply([list('a', ['X@sim', 'Y@sim'])], {
+    let lists = apply([list('a', ['X.SIM', 'Y.SIM'])], {
       type: 'flag',
-      symbols: ['X@sim', 'Y@sim'],
+      symbols: ['X.SIM', 'Y.SIM'],
       color: 'red',
     }).lists
     lists = apply(lists, { type: 'flag', symbols: [], color: 'blue' }).lists
     const id = (color: string) => lists.find((item) => item.flag === color)!.id
     // 复制到列表（add）
-    lists = apply(lists, { type: 'add', list: id('blue'), symbols: ['X@sim'] }).lists
-    expect(flagOf(lists, 'X@sim')).toBe('blue')
-    expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual(['Y@sim'])
+    lists = apply(lists, { type: 'add', list: id('blue'), symbols: ['X.SIM'] }).lists
+    expect(flagOf(lists, 'X.SIM')).toBe('blue')
+    expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual(['Y.SIM'])
     // 从普通列表挪进旗标列表（move）
-    lists = apply(lists, { type: 'move', from: 'a', to: id('blue'), symbols: ['Y@sim'] }).lists
-    expect(flagOf(lists, 'Y@sim')).toBe('blue')
+    lists = apply(lists, { type: 'move', from: 'a', to: id('blue'), symbols: ['Y.SIM'] }).lists
+    expect(flagOf(lists, 'Y.SIM')).toBe('blue')
     expect(watchlistSymbols(lists.find((item) => item.flag === 'red')!)).toEqual([])
     // 加进普通列表不动旗
-    lists = apply(lists, { type: 'add', list: 'a', symbols: ['X@sim'] }).lists
-    expect(flagOf(lists, 'X@sim')).toBe('blue')
+    lists = apply(lists, { type: 'add', list: 'a', symbols: ['X.SIM'] }).lists
+    expect(flagOf(lists, 'X.SIM')).toBe('blue')
   })
 
   it('旗标列表满了只加进一部分：没加进去的品种原来的旗留着', () => {
-    const full = Array.from({ length: MAX_WATCHLIST_SYMBOLS - 1 }, (_, index) => `S${index}@sim`)
+    const full = Array.from({ length: MAX_WATCHLIST_SYMBOLS - 1 }, (_, index) => `S${index}.SIM`)
     let lists = apply([list('a', [])], { type: 'flag', symbols: full, color: 'blue' }).lists
-    lists = apply(lists, { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: 'red' }).lists
+    lists = apply(lists, { type: 'flag', symbols: ['X.SIM', 'Y.SIM'], color: 'red' }).lists
     const blue = lists.find((item) => item.flag === 'blue')!.id
-    const added = apply(lists, { type: 'add', list: blue, symbols: ['X@sim', 'Y@sim'] })
+    const added = apply(lists, { type: 'add', list: blue, symbols: ['X.SIM', 'Y.SIM'] })
     expect(added.result.ok).toBe(true)
-    expect(flagOf(added.lists, 'X@sim')).toBe('blue')
-    expect(flagOf(added.lists, 'Y@sim')).toBe('red')
+    expect(flagOf(added.lists, 'X.SIM')).toBe('blue')
+    expect(flagOf(added.lists, 'Y.SIM')).toBe('red')
   })
 
   it('旗标列表不能改名；复制出来的是普通列表；颜色不认识的拒绝', () => {
-    const lists = apply([list('a', [])], { type: 'flag', symbols: ['X@sim'], color: 'green' }).lists
+    const lists = apply([list('a', [])], { type: 'flag', symbols: ['X.SIM'], color: 'green' }).lists
     const green = lists.find((item) => item.flag === 'green')!
     expect(apply(lists, { type: 'rename', list: green.id, name: '别的' }).result.ok).toBe(false)
     const copied = apply(lists, { type: 'duplicate', list: green.id }).lists
     expect(copied.filter((item) => item.flag === 'green')).toHaveLength(1)
-    expect(apply(lists, { type: 'flag', symbols: ['X@sim'], color: 'gold' as never }).result.ok).toBe(false)
+    expect(apply(lists, { type: 'flag', symbols: ['X.SIM'], color: 'gold' as never }).result.ok).toBe(false)
   })
 
   it('读存档：收藏与旗标留下，同一种颜色只认第一张，不认识的颜色丢掉', () => {
     const decoded = decodeWatchlists([
-      { ...list('a', ['X@sim']), favorite: true },
-      { ...list('b', ['Y@sim']), flag: 'red' },
-      { ...list('c', ['Z@sim']), flag: 'red' },
+      { ...list('a', ['X.SIM']), favorite: true },
+      { ...list('b', ['Y.SIM']), flag: 'red' },
+      { ...list('c', ['Z.SIM']), flag: 'red' },
       { ...list('d', []), flag: 'gold', favorite: 'yes' },
     ])
     expect(decoded.map((item) => [item.id, item.favorite ?? null, item.flag ?? null])).toEqual([
@@ -416,7 +416,7 @@ describe('自选自动名（newdata，照工作区）', () => {
   })
 
   it('旗标列表的名字跟颜色走：存标记，切到英文显示英文，存档读回标记还在', async () => {
-    const lists = apply([...DEFAULT_WATCHLISTS], { type: 'flag', symbols: ['X@sim'], color: 'red' }).lists
+    const lists = apply([...DEFAULT_WATCHLISTS], { type: 'flag', symbols: ['X.SIM'], color: 'red' }).lists
     const red = lists.find((item) => item.flag === 'red')!
     expect(red.autoName).toEqual({ kind: 'flag', color: 'red' })
     expect(watchlistName(red)).toBe('红旗')

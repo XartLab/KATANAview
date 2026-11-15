@@ -26,8 +26,8 @@ const chartWidget = (id: string, layers: PanelInstance['config']['layers'] = [])
 })
 
 /**
- * 默认首屏（图表、自选、市场深度与仓位订单账户的页签），自选那格换成第二张图（两张都没有行情，指标库照样能加）。
- * 窗格序号：1 原来的图、2 第二张图、3 页签那格。存档只在还没有时放。
+ * 默认首屏（图表、自选、品种详情、市场深度与仓位订单账户的页签），自选那格换成第二张图（两张都没有行情，指标库照样能加）。
+ * 窗格序号：1 原来的图、2 第二张图、3 品种详情、4 页签那格。存档只在还没有时放。
  */
 async function seed(page: Page, second: PanelInstance) {
   const state = initialWorkspaceState()
@@ -64,10 +64,10 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await expect(charts(page)).toHaveCount(2)
 
   // 原样的面板（页签那格里当前的市场深度）直接关，不问
-  await expect(pane(page, 3).getByRole('tab')).toHaveCount(4)
-  await pane(page, 3).getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(pane(page, 4).getByRole('tab')).toHaveCount(4)
+  await pane(page, 4).getByRole('button', { name: '关闭', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(pane(page, 3).getByRole('tab')).toHaveCount(3)
+  await expect(pane(page, 4).getByRole('tab')).toHaveCount(3)
 
   // 第二张图独占一格：关掉它整格关掉
   const lone = pane(page, 2)
@@ -98,8 +98,12 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
 
   // 设置 › 通用 里能重新打开
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '通用' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await page
+    .getByRole('dialog', { name: '设置' })
+    .getByRole('navigation', { name: '设置页' })
+    .getByRole('button', { name: '通用' })
+    .click()
   const toggle = page.getByRole('switch', { name: '关闭面板前确认' })
   await expect(toggle).not.toBeChecked()
   await toggle.click()
@@ -112,7 +116,7 @@ test('关闭其他只问一次，写明改过的有几个', async ({ page }) => 
   await addRsi(pane(page, 1))
 
   // 在页签那一格的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
-  await pane(page, 3).getByRole('button', { name: '最大化' }).click({ button: 'right' })
+  await pane(page, 4).getByRole('button', { name: '最大化' }).click({ button: 'right' })
   await page.getByRole('menuitem', { name: '关闭其他' }).click()
   const dialog = page.getByRole('dialog', { name: '关闭面板' })
   await expect(dialog).toContainText('要关的面板里有 2 个改过')

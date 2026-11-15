@@ -76,6 +76,17 @@ describe('服务发来的帧（前端一侧宽松地读）', () => {
     expect(parseServerFrame('null')).toBeNull()
   })
 
+  it('error 帧的 upstream（交易所码、HTTP 状态）读出来；形状不对丢掉（#1670）', () => {
+    const frame = (upstream: string) =>
+      `{"type":"error","id":"1","code":"source_error","message":"m","upstream":${upstream}}`
+    expect(parseServerFrame(frame('{"code":"http:451","status":451}'))).toMatchObject({
+      upstream: { code: 'http:451', status: 451 },
+    })
+    expect(parseServerFrame(frame('{"code":"50105"}'))).toMatchObject({ upstream: { code: '50105' } })
+    for (const bad of ['{}', '{"status":"451"}', '"451"', 'null'])
+      expect(parseServerFrame(frame(bad))).not.toHaveProperty('upstream')
+  })
+
   it('不认识的错误代码当 internal，不认识的原因代码丢掉原因：以后服务加了代码，旧界面照样结束这条通道', () => {
     const known =
       '{"type":"error","id":"1","code":"unsupported","message":"m","reason":{"code":"tier_insufficient","text":"t"}}'
@@ -108,8 +119,8 @@ describe('op 表', () => {
     'volumeAtPrice.get': { source: 'sim', symbol: SIM1, start: 0, end: 0 },
     'account.watch': { source: 'sim' },
     'historyCache.get': {},
-    'historyCache.setCap': { capBytes: 1024 ** 3 },
     'historyCache.clear': {},
+    'derivatives.watch': { symbols: [] },
   }
 
   it('表里每个 op 的最小参数都过校验，服务那边每个 op 都有实现（没有实现是 internal）', async () => {
@@ -133,8 +144,8 @@ describe('op 表', () => {
     await h.transport.flush()
   })
 
-  it('回放历史缓存的管理只给界面，Agent 调不了', () => {
-    for (const op of ['historyCache.get', 'historyCache.setCap', 'historyCache.clear'] as const) {
+  it('本机存的历史的管理只给界面，Agent 调不了', () => {
+    for (const op of ['historyCache.get', 'historyCache.clear', 'derivatives.watch'] as const) {
       expect(opAllows('ui', op), op).toBe(true)
       expect(opAllows('agent', op), op).toBe(false)
     }

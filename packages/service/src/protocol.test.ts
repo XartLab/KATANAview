@@ -52,6 +52,29 @@ describe('主进程与服务进程的消息', () => {
       expect(parseHostMessage({ ...base, vault: bad })).toBeNull()
   })
 
+  it('init 可以带系统代理（地址或 null），系统代理变了单独发一条；地址不对整条作废', () => {
+    const base = { type: 'init', token: 't', allowedOrigins: [], version: '1' }
+    expect(parseHostMessage({ ...base, systemProxy: 'http://127.0.0.1:7890' })).toEqual({
+      ...base,
+      systemProxy: 'http://127.0.0.1:7890',
+    })
+    expect(parseHostMessage({ ...base, systemProxy: 'socks5h://127.0.0.1:7891' })).toMatchObject({
+      systemProxy: 'socks5h://127.0.0.1:7891',
+    })
+    expect(parseHostMessage({ ...base, systemProxy: null })).toEqual({ ...base, systemProxy: null })
+    expect(parseHostMessage(base)).not.toHaveProperty('systemProxy')
+    expect(parseHostMessage({ type: 'system-proxy', url: 'http://h:1' })).toEqual({
+      type: 'system-proxy',
+      url: 'http://h:1',
+    })
+    expect(parseHostMessage({ type: 'system-proxy', url: null })).toEqual({ type: 'system-proxy', url: null })
+    for (const bad of [1, '', 'h:1', 'ftp://h:1', 'http://[', {}]) {
+      expect(parseHostMessage({ ...base, systemProxy: bad })).toBeNull()
+      expect(parseHostMessage({ type: 'system-proxy', url: bad })).toBeNull()
+    }
+    expect(parseHostMessage({ type: 'system-proxy' })).toBeNull()
+  })
+
   it('ready 的端口要是 1–65535 的整数', () => {
     expect(parseServiceMessage({ type: 'ready', port: 5000 })).toEqual({ type: 'ready', port: 5000 })
     for (const bad of [

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The Connections window is one list.** Custom data sources are now added from the Add form (choose \"Custom API…\" as the provider), and the per-dataset source choice moved into a collapsed \"Advanced: data source priority\" section that only lists datasets with more than one usable source, by name. The simulated market is labelled \"Simulated\" instead of \"Live\" and no longer gets a doubled name, the three status lamps use readable 12px text, a failed paste keeps your text so you can fix it, and \"Test passed\" now shows the time, says what was tested and clears once you connect or disconnect."
+time: 2026-11-07T08:10:00Z

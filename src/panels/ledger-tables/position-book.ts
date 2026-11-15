@@ -6,11 +6,13 @@ import {
   D,
   dec,
   parseDec,
+  priceMovePercent,
   ZERO,
   bookLeaves,
   type BookAccount,
   type BookInput,
   type BookLeaf,
+  type Dec,
   type SimTag,
   sumMoney,
   type Leg,
@@ -44,6 +46,14 @@ export const startsExpanded = (view: BookView): boolean => view === 'symbolAccou
 export const SIM_TAG_HINT: Record<SimTag, MessageDescriptor> = {
   PAPER: msg({ message: '模拟账户，不是实盘', context: 'tooltip' }),
   SIM: msg({ message: '回放账户，用历史行情撮合，不是实盘', context: 'tooltip' }),
+  LIVE: msg({ message: '实盘账户：交易所的真实账户', context: 'tooltip' }),
+}
+
+/** 账户牌的字（#1459）：模拟、回放、实盘三种分开写，不混。 */
+export const SIM_TAG_NAME: Record<SimTag, MessageDescriptor> = {
+  PAPER: msg({ message: '模拟', context: 'account badge' }),
+  SIM: msg({ message: '回放', context: 'account badge' }),
+  LIVE: msg({ message: '实盘', context: 'account badge' }),
 }
 
 export const NO_STRATEGY = msg`未归属`
@@ -74,7 +84,12 @@ export type BookRow = {
   note: string
   /** 「×3 账户」「×2 品种」这样的折叠计数。 */
   count: string | null
-  sim: SimTag | 'mixed' | null
+  /** 账户牌：单一来源写它的牌；分组里混了几种写 mixed（含模拟 / 回放）或 mixedLive（含实盘）。 */
+  sim: SimTag | 'mixed' | 'mixedLive' | null
+  /** 交易所账户的账户通道断开：数据可能过期（分组行：有一个就算）。 */
+  stale: boolean
+  /** 最近一次对账与交易所不符（分组行：有一个就算）。 */
+  mismatch: boolean
   /** 这一行对应单个品种（品种分组行、叶行），点它可以让联动的图换品种。 */
   instrument: string | null
   /** 有符号数量；非品种的分组行加不出有意义的总量，是 null。 */
@@ -104,8 +119,13 @@ export type BookRow = {
   showCurrency: boolean
   closedPnl: Money[]
   fees: Money[]
+  /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
+  takeProfit: string | null
+  stopLoss: string | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
   legs: CloseLeg[]
+  /** 这一行的盈亏由哪几个（账户、品种）的成交算出来（叶行一个，分组行是底下所有叶行；已平完没有持仓的行也有）：点盈亏数字列出这些成交（#1992）。 */
+  sources: { accountId: string; instrument: string }[]
   /** 这行排在哪（没有指定排序时）。 */
   order: string
 }
@@ -153,6 +173,7 @@ const accountCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) 
 function simOf(leaves: readonly BookLeaf[]): BookRow['sim'] {
   const tags = new Set(leaves.map((leaf) => leaf.account.sim))
   if (tags.size === 1) return [...tags][0]
+  if (tags.has('LIVE')) return 'mixedLive'
   return [...tags].some((tag) => tag !== null) ? 'mixed' : null
 }
 
@@ -205,7 +226,10 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     notional: notionalOf(leaves),
     closedPnl: sumMoney(leaves.flatMap((leaf) => leaf.closedPnl)),
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
+    takeProfit: null,
+    stopLoss: null,
     legs: held.map(closeLegOf),
+    sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
   }
 }
 
@@ -228,6 +252,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     ...own,
     count: null,
     sim: leaf.account.sim,
+    stale: leaf.account.stale,
+    mismatch: leaf.account.mismatch.has(leaf.instrument),
     instrument: leaf.instrument,
     qty: leaf.qty,
     avail: leaf.avail,
@@ -248,7 +274,10 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     showCurrency,
     closedPnl: leaf.closedPnl,
     fees: leaf.fees,
+    takeProfit: leaf.takeProfit,
+    stopLoss: leaf.stopLoss,
     legs: leaf.held ? [closeLegOf(leaf)] : [],
+    sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
 }
@@ -301,6 +330,8 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
     expanded: false,
     ...titles,
     sim: simOf(leaves),
+    stale: leaves.some((leaf) => leaf.account.stale),
+    mismatch: leaves.some((leaf) => leaf.account.mismatch.has(leaf.instrument)),
     instrument: underSymbol ? first.instrument : null,
     ...total,
     showCurrency,
@@ -353,6 +384,16 @@ const byOrder = (a: { order: string }, b: { order: string }): number =>
 
 // ---- 排序与展开 ----
 
+/**
+ * 浮盈 %：价差 ÷ 开仓均价（#1732 F4，用户 2026-11-10 定；与图上持仓线选「百分比」同一个算式）。叶行直接算；
+ * 分组行只有同一个品种、现价只有一个、底下各条腿方向一致时才有（均价是加权的，多空对冲的净数量算不出有意义的百分比）；没有行情、没有持仓是 null。
+ */
+export function openPnlPercent(row: BookRow): Dec | null {
+  if (row.holdings === 0 || row.qty === null || row.mixedLast) return null
+  if (row.kind === 'group' && new Set(row.legs.map((leg) => dec(leg.qty).gt(0))).size > 1) return null
+  return priceMovePercent(row.qty, row.avgPrice, row.last)
+}
+
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
 export function sortValue(row: BookRow, column: string): string | number | undefined {
   const first = (list: Money[] | null) => list?.[0]?.amount
@@ -373,6 +414,12 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return first(row.mv)
     case 'weight':
       return row.weight ?? undefined
+    case 'openPnlPct':
+      return openPnlPercent(row)?.toFixed()
+    case 'takeProfit':
+      return row.takeProfit ?? undefined
+    case 'stopLoss':
+      return row.stopLoss ?? undefined
     case 'closedPnl':
       return first(row.closedPnl) ?? '0'
     case 'fees':

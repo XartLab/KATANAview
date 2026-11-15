@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@katana-ui/react'
+import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../i18n/translate-message'
-import { Dialog } from '@base-ui/react/dialog'
-import { Menu } from '@base-ui/react/menu'
-import { Popover } from '@base-ui/react/popover'
 import {
   Activity,
   Building2,
@@ -21,7 +31,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   PRODUCTS,
@@ -47,16 +57,16 @@ import {
 } from '@katanaview/market'
 import { Badges } from '../ui/Badges'
 import { AssetIcon, assetName } from '../ui/AssetIcon'
-import type { DirectoryState } from '../connections/data-sources'
+import { useServiceSources, type DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
 import { DirectoryFailures } from '../panels/kit/DirectoryFailures'
 import { MenuEntries } from '../panels/kit/MenuEntries'
 import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
-import { useFinalFocus } from '../ui/focus-return'
+import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
-import { visibleViews } from './saved-views'
+import { providerForView, visibleViews } from './saved-views'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -93,6 +103,7 @@ export function SymbolSearch({
   canCompare,
   onOpenChange,
   onConnect,
+  onAddConnection,
   onFormula,
   onPick,
   onFavorite,
@@ -107,7 +118,10 @@ export function SymbolSearch({
   favorites: readonly string[]
   onFavorite: (base: string) => void
   onOpenChange: (open: boolean) => void
+  /** 打开「连接」窗（出错的源「去连接修」）。 */
   onConnect: () => void
+  /** 打开「连接」窗的「添加」表单；provider 是预选的提供方（没有就不预选）。 */
+  onAddConnection: (provider?: string) => void
   onFormula: () => void
   /** 返回一句话就显示在列表下面（窗口不关时说加上了没有）。 */
   /** 打开它的面板能对比（图表）：出「图表对比」那一栏。 */
@@ -118,6 +132,7 @@ export function SymbolSearch({
   onRetry: (source?: string) => void
 }) {
   const { t, i18n } = useLingui()
+  const sources = useServiceSources()
   const returnFocus = useFinalFocus()
   const [query, setQuery] = useState('')
   const [current, setCurrent] = useState<string | null>(null)
@@ -183,246 +198,253 @@ export function SymbolSearch({
   const currentRef = current ? parseSymbolRef(current) : null
 
   return (
-    <Dialog.Root open={dialog !== null} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="k-dlg-backdrop" />
-        <Dialog.Popup className="kc-ss" finalFocus={returnFocus}>
-          <Dialog.Title className="kc-visually-hidden">
-            {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
-          </Dialog.Title>
-          <Dialog.Description className="kc-visually-hidden">
-            {t({
-              message: '搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。',
-              context: 'tooltip',
-            })}
-          </Dialog.Description>
-          <header className="kc-ss-head">
-            <label className="kc-ss-search">
-              <Search />
-              {currentRef && (
-                <span className="kc-ss-current" title={t({ message: `当前：${current}`, context: 'tooltip' })}>
-                  {currentRef.venue && <VenueLogo venue={currentRef.venue} />}
-                  <b>{currentRef.code}</b>
-                  <button type="button" aria-label={t`不按当前品种`} onClick={() => setCurrent(null)}>
-                    <X />
-                  </button>
-                </span>
-              )}
-              <input
-                autoFocus
-                aria-label={t`搜索品种`}
-                placeholder={t`搜索，或输入比值，如 SPY/GLD`}
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value)
-                  setActive(0)
-                }}
-                onKeyDown={onKeyDown}
-              />
-              {query && (
-                <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
+    <Dialog open={dialog !== null} onOpenChange={onOpenChange}>
+      <DialogContent bare className="kc-ss" onCloseAutoFocus={closeAutoFocus(returnFocus)}>
+        <DialogTitle bare className="kc-visually-hidden">
+          {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
+        </DialogTitle>
+        <DialogDescription bare className="kc-visually-hidden">
+          {t({
+            message: '搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。',
+            context: 'tooltip',
+          })}
+        </DialogDescription>
+        <header className="kc-ss-head">
+          <label className="kc-ss-search">
+            <Search />
+            {currentRef && (
+              <span className="kc-ss-current" title={t({ message: `当前：${current}`, context: 'tooltip' })}>
+                {currentRef.venue && <VenueLogo venue={currentRef.venue} />}
+                <b>{currentRef.code}</b>
+                <button type="button" aria-label={t`不按当前品种`} onClick={() => setCurrent(null)}>
                   <X />
                 </button>
-              )}
-            </label>
-            <nav className="kc-ss-cats" aria-label={t`分类`}>
-              {CATEGORIES.map(([id, label]) => (
-                <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
-                  {translateText(label)}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="kc-ss-tool"
-                aria-label={t`公式`}
-                title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
-                onClick={onFormula}
-              >
-                <SquareFunction />
+              </span>
+            )}
+            <input
+              autoFocus
+              aria-label={t`搜索品种`}
+              placeholder={t`搜索，或输入比值，如 SPY/GLD`}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setActive(0)
+              }}
+              onKeyDown={onKeyDown}
+            />
+            {query && (
+              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
+                <X />
               </button>
-            </nav>
-          </header>
-          {directory?.status === 'ready' && <DirectoryFailures failures={directory.failures} onRetry={onRetry} />}
-          <div className="kc-ss-body">
-            <aside className="kc-ss-rail" aria-label={t`筛选`}>
-              <section>
-                <div className="kc-ss-eyebrow">{t`已保存视图`}</div>
-                <div className="kc-ss-options" role="radiogroup" aria-label={t`已保存视图`}>
-                  {views.map(({ view: item, backed }) => {
-                    const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
-                    return (
+            )}
+          </label>
+          <nav className="kc-ss-cats" aria-label={t`分类`}>
+            {CATEGORIES.map(([id, label]) => (
+              <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
+                {translateText(label)}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="kc-ss-tool"
+              aria-label={t`公式`}
+              title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
+              onClick={onFormula}
+            >
+              <SquareFunction />
+            </button>
+          </nav>
+        </header>
+        {(directory?.status === 'ready' || directory?.status === 'error') && (
+          <DirectoryFailures failures={directory.failures} onRetry={onRetry} onFix={onConnect} />
+        )}
+        <div className="kc-ss-body">
+          <aside className="kc-ss-rail" aria-label={t`筛选`}>
+            <section>
+              <div className="kc-ss-eyebrow">{t`已保存视图`}</div>
+              <div className="kc-ss-options" role="radiogroup" aria-label={t`已保存视图`}>
+                {views.map(({ view: item, backed }) => {
+                  const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
+                  const radio = (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={view === item.id}
+                      onClick={() => setFilter(applyView(item.id))}
+                    >
+                      <Icon />
+                      <span>{translateText(item.name)}</span>
+                      {view === item.id && <Check className="kc-ss-check" />}
+                    </button>
+                  )
+                  if (backed) return <Fragment key={item.id}>{radio}</Fragment>
+                  // 没数据源的视图：「无数据源」是个按钮（#1652），点了打开添加连接表单并预选能供这个视图的提供方；
+                  // 按钮里不能再套按钮，所以它是单选钮的兄弟。
+                  return (
+                    <div className="kc-ss-view" role="none" key={item.id}>
+                      {radio}
+                      <button
+                        type="button"
+                        className="kc-ss-hint"
+                        aria-label={t`无数据源，添加连接：${translateText(item.name)}`}
+                        onClick={() => onAddConnection(providerForView(item, sources))}
+                      >
+                        {t`无数据源`}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+            <hr />
+            <section>
+              <div className="kc-ss-eyebrow">{t`筛选`}</div>
+              <div className="kc-ss-field">
+                <span>{t`交易所`}</span>
+                <VenueFilter
+                  category={filter.category}
+                  value={filter.venues}
+                  onValue={(venues) => setFilter((value) => ({ ...value, venues }))}
+                />
+              </div>
+              <div className="kc-ss-field">
+                <span>{t`计价货币`}</span>
+                <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
+              </div>
+              {productsFor(filter.category).length > 0 && (
+                <div className="kc-ss-field">
+                  <span>{t`产品类型`}</span>
+                  <div className="kc-ss-pills" role="group" aria-label={t`产品类型`}>
+                    {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) => (
+                      <button
+                        type="button"
+                        key={id}
+                        aria-pressed={filter.products.includes(id)}
+                        onClick={() => toggleProduct(id)}
+                      >
+                        {translateText(label)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+            {!adding && canCompare && (
+              <>
+                <hr />
+                <section>
+                  <div className="kc-ss-eyebrow">{t`图表对比`}</div>
+                  <div className="kc-ss-options" role="radiogroup" aria-label={t`图表对比`}>
+                    {COMPARE.map(([id, label]) => (
                       <button
                         type="button"
                         role="radio"
-                        key={item.id}
-                        aria-checked={view === item.id}
-                        onClick={() => setFilter(applyView(item.id))}
+                        key={id}
+                        aria-checked={compare === id}
+                        onClick={() => setCompare(id)}
                       >
-                        <Icon />
-                        <span>{translateText(item.name)}</span>
-                        {!backed && <em className="kc-ss-hint">{t`无数据源`}</em>}
-                        {view === item.id && <Check className="kc-ss-check" />}
+                        <span>{i18n._(label)}</span>
+                        {compare === id && <Check className="kc-ss-check" />}
                       </button>
-                    )
-                  })}
-                </div>
-              </section>
-              <hr />
-              <section>
-                <div className="kc-ss-eyebrow">{t`筛选`}</div>
-                <div className="kc-ss-field">
-                  <span>{t`交易所`}</span>
-                  <VenueFilter
-                    category={filter.category}
-                    value={filter.venues}
-                    onValue={(venues) => setFilter((value) => ({ ...value, venues }))}
-                  />
-                </div>
-                <div className="kc-ss-field">
-                  <span>{t`计价货币`}</span>
-                  <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
-                </div>
-                {productsFor(filter.category).length > 0 && (
-                  <div className="kc-ss-field">
-                    <span>{t`产品类型`}</span>
-                    <div className="kc-ss-pills" role="group" aria-label={t`产品类型`}>
-                      {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) => (
-                        <button
-                          type="button"
-                          key={id}
-                          aria-pressed={filter.products.includes(id)}
-                          onClick={() => toggleProduct(id)}
-                        >
-                          {translateText(label)}
-                        </button>
-                      ))}
-                    </div>
+                    ))}
                   </div>
-                )}
-              </section>
-              {!adding && canCompare && (
+                </section>
+              </>
+            )}
+          </aside>
+          <section className="kc-ss-assets" aria-label={t`资产`}>
+            <div className="kc-ss-col-head">
+              <b>{t`资产`}</b>
+              {parsed.ratio && <span className="kc-ss-chip">{t`比值`}</span>}
+              {chips.map((chip, index) => (
+                <span className="kc-ss-chip" key={index}>
+                  {translateText(chip)}
+                </span>
+              ))}
+              <button
+                type="button"
+                className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`}
+                aria-pressed={favoritesOnly}
+                aria-label={t`只看收藏`}
+                title={t({ message: '只看收藏', context: 'tooltip' })}
+                onClick={() => setFavoritesOnly((value) => !value)}
+              >
+                <Star />
+              </button>
+            </div>
+            <div className="kc-ss-list">
+              <AssetList
+                directory={directory}
+                rows={rows}
+                active={Math.min(active, rows.length - 1)}
+                picked={picked}
+                favorites={favorites}
+                favoritesOnly={favoritesOnly}
+                onFavorite={onFavorite}
+                onActive={setActive}
+                onPick={pick}
+                onAddConnection={() => onAddConnection()}
+              />
+            </div>
+            {note && (
+              <p role="status" className="kc-ss-note">
+                {note}
+              </p>
+            )}
+          </section>
+          <aside className="kc-ss-venues" aria-label={t`交易场所`}>
+            <div className="kc-ss-col-head">
+              {activeRow ? (
                 <>
-                  <hr />
-                  <section>
-                    <div className="kc-ss-eyebrow">{t`图表对比`}</div>
-                    <div className="kc-ss-options" role="radiogroup" aria-label={t`图表对比`}>
-                      {COMPARE.map(([id, label]) => (
-                        <button
-                          type="button"
-                          role="radio"
-                          key={id}
-                          aria-checked={compare === id}
-                          onClick={() => setCompare(id)}
-                        >
-                          <span>{i18n._(label)}</span>
-                          {compare === id && <Check className="kc-ss-check" />}
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                </>
-              )}
-            </aside>
-            <section className="kc-ss-assets" aria-label={t`资产`}>
-              <div className="kc-ss-col-head">
-                <b>{t`资产`}</b>
-                {parsed.ratio && <span className="kc-ss-chip">{t`比值`}</span>}
-                {chips.map((chip, index) => (
-                  <span className="kc-ss-chip" key={index}>
-                    {translateText(chip)}
+                  <b>{activeRow.base}</b>
+                  <span className="kc-ss-sub">
+                    {assetName(activeRow.base) ?? activeRow.base} · {translateText(categoryName(activeRow.category))}
                   </span>
-                ))}
-                <button
-                  type="button"
-                  className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`}
-                  aria-pressed={favoritesOnly}
-                  aria-label={t`只看收藏`}
-                  title={t({ message: '只看收藏', context: 'tooltip' })}
-                  onClick={() => setFavoritesOnly((value) => !value)}
-                >
-                  <Star />
-                </button>
-              </div>
-              <div className="kc-ss-list">
-                <AssetList
-                  directory={directory}
-                  rows={rows}
-                  active={Math.min(active, rows.length - 1)}
-                  picked={picked}
-                  favorites={favorites}
-                  favoritesOnly={favoritesOnly}
-                  onFavorite={onFavorite}
-                  onActive={setActive}
-                  onPick={pick}
-                  onConnect={onConnect}
-                  onRetry={onRetry}
-                />
-              </div>
-              {note && (
-                <p role="status" className="kc-ss-note">
-                  {note}
+                </>
+              ) : (
+                <b>{t`交易场所`}</b>
+              )}
+              <span className="kc-ss-count">
+                {activeRow ? t`${plural(activeRow.instruments.length, { other: '# 个合约' })}` : t`0 个合约`}
+              </span>
+            </div>
+            <div className="kc-ss-venue-card">
+              {activeRow ? (
+                activeRow.instruments.map((row) => (
+                  <VenueRow key={row.instrument.ref} row={row} picked={picked?.has(row.instrument.ref)} onPick={pick} />
+                ))
+              ) : (
+                <p>
+                  <Led
+                    bare
+                    label={directory ? t`已连接` : t`未连接`}
+                    state={directory?.status === 'ready' ? 'ok' : 'off'}
+                  />
+                  {t({
+                    message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。',
+                    context: 'tooltip',
+                  })}
                 </p>
               )}
-            </section>
-            <aside className="kc-ss-venues" aria-label={t`交易场所`}>
-              <div className="kc-ss-col-head">
-                {activeRow ? (
-                  <>
-                    <b>{activeRow.base}</b>
-                    <span className="kc-ss-sub">
-                      {assetName(activeRow.base) ?? activeRow.base} · {translateText(categoryName(activeRow.category))}
-                    </span>
-                  </>
-                ) : (
-                  <b>{t`交易场所`}</b>
-                )}
-                <span className="kc-ss-count">
-                  {activeRow ? t`${plural(activeRow.instruments.length, { other: '# 个合约' })}` : t`0 个合约`}
-                </span>
-              </div>
-              <div className="kc-ss-venue-card">
-                {activeRow ? (
-                  activeRow.instruments.map((row) => (
-                    <VenueRow
-                      key={row.instrument.ref}
-                      row={row}
-                      picked={picked?.has(row.instrument.ref)}
-                      onPick={pick}
-                    />
-                  ))
-                ) : (
-                  <p>
-                    <Led
-                      bare
-                      label={directory ? t`已连接` : t`未连接`}
-                      state={directory?.status === 'ready' ? 'ok' : 'off'}
-                    />
-                    {t({
-                      message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。',
-                      context: 'tooltip',
-                    })}
-                  </p>
-                )}
-              </div>
-            </aside>
-          </div>
-          <footer className="kc-ss-foot">
-            <span>
-              <kbd className="k-kbd">↑↓</kbd>
-              {t`导航`}
-            </span>
-            <span>
-              <kbd className="k-kbd">↵</kbd>
-              {adding ? t`加入 / 去掉` : t`打开`}
-            </span>
-            <span>
-              <kbd className="k-kbd">Esc</kbd>
-              {t`关闭`}
-            </span>
-          </footer>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+            </div>
+          </aside>
+        </div>
+        <footer className="kc-ss-foot">
+          <span>
+            <kbd className="k-kbd">↑↓</kbd>
+            {t`导航`}
+          </span>
+          <span>
+            <kbd className="k-kbd">↵</kbd>
+            {adding ? t`加入 / 去掉` : t`打开`}
+          </span>
+          <span>
+            <kbd className="k-kbd">Esc</kbd>
+            {t`关闭`}
+          </span>
+        </footer>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -455,67 +477,70 @@ function VenueFilter({
         : t`${plural(value.length, { other: '# 个交易所' })}`
   const toggle = (id: string) => onValue(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
   return (
-    <Popover.Root
+    <Popover
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) setSearch('')
       }}
     >
-      <Popover.Trigger className="kc-ss-refine" aria-label={t`交易所：${label}`}>
+      <PopoverTrigger className="kc-ss-refine" aria-label={t`交易所：${label}`}>
         <Globe />
         <span>{label}</span>
         <ChevronDown className="kc-ss-chevron" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="k-pop kc-venue-pop" aria-label={t`交易所`}>
-            <label className="kc-venue-search">
-              <Search />
-              <input
-                autoFocus
-                aria-label={t`筛选交易所`}
-                placeholder={t`筛选交易所`}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-            <div className="kc-venue-grid" role="group" aria-label={t`交易所列表`}>
-              {shown.length === 0 && <p className="kc-venue-empty">{t`没有匹配的交易所`}</p>}
-              {shown.map((venue) => {
-                const checked = value.includes(venue.id)
-                return (
-                  <button
-                    type="button"
-                    key={venue.id}
-                    role="checkbox"
-                    aria-checked={checked}
-                    className="kc-venue-item"
-                    onClick={() => toggle(venue.id)}
-                  >
-                    <VenueLogo venue={venue} />
-                    <span className="kc-venue-name">{translateText(venue.name)}</span>
-                    <Led bare label={t`${translateText(venue.name)} 未连接`} />
-                    <span className="kc-venue-check">{checked && <Check />}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <footer className="kc-venue-foot">
-              <button type="button" onClick={() => onValue(all.map((venue) => venue.id))}>
-                {t`全选`}
+      </PopoverTrigger>
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="kc-venue-pop"
+        aria-label={t`交易所`}
+      >
+        <label className="kc-venue-search">
+          <Search />
+          <input
+            autoFocus
+            aria-label={t`筛选交易所`}
+            placeholder={t`筛选交易所`}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <div className="kc-venue-grid" role="group" aria-label={t`交易所列表`}>
+          {shown.length === 0 && <p className="kc-venue-empty">{t`没有匹配的交易所`}</p>}
+          {shown.map((venue) => {
+            const checked = value.includes(venue.id)
+            return (
+              <button
+                type="button"
+                key={venue.id}
+                role="checkbox"
+                aria-checked={checked}
+                className="kc-venue-item"
+                onClick={() => toggle(venue.id)}
+              >
+                <VenueLogo venue={venue} />
+                <span className="kc-venue-name">{translateText(venue.name)}</span>
+                <Led bare label={t`${translateText(venue.name)} 未连接`} />
+                <span className="kc-venue-check">{checked && <Check />}</span>
               </button>
-              <button type="button" disabled={value.length === 0} onClick={() => onValue([])}>
-                {t`全部清除`}
-              </button>
-              <button type="button" className="kc-venue-done" onClick={() => setOpen(false)}>
-                {t`完成`}
-              </button>
-            </footer>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+            )
+          })}
+        </div>
+        <footer className="kc-venue-foot">
+          <button type="button" onClick={() => onValue(all.map((venue) => venue.id))}>
+            {t`全选`}
+          </button>
+          <button type="button" disabled={value.length === 0} onClick={() => onValue([])}>
+            {t`全部清除`}
+          </button>
+          <button type="button" className="kc-venue-done" onClick={() => setOpen(false)}>
+            {t`完成`}
+          </button>
+        </footer>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -523,36 +548,30 @@ function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote:
   const { t } = useLingui()
   const label = value ?? t`任意计价货币`
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
         <Coins />
         <span>{label}</span>
         <ChevronDown className="kc-ss-chevron" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Menu.Popup className="k-pop kc-quote-pop" aria-label={t`计价货币`}>
-            <MenuEntries
-              entries={[
-                { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
-                ...QUOTES.map((quote) => ({
-                  type: 'item' as const,
-                  label: quote,
-                  checked: value === quote,
-                  onSelect: () => onValue(quote),
-                })),
-              ]}
-            />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="start" sideOffset={4} className="kc-quote-pop" aria-label={t`计价货币`}>
+        <MenuEntries
+          entries={[
+            { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
+            ...QUOTES.map((quote) => ({
+              type: 'item' as const,
+              label: quote,
+              checked: value === quote,
+              onSelect: () => onValue(quote),
+            })),
+          ]}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
-const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
-const priceText = (value: number, precision: number) =>
-  value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
+const priceText = (value: number, precision: number) => formatPrice(value, { precision })
 
 function AssetList({
   directory,
@@ -564,8 +583,7 @@ function AssetList({
   onFavorite,
   onActive,
   onPick,
-  onConnect,
-  onRetry,
+  onAddConnection,
 }: {
   directory: DirectoryState | null
   rows: AssetRow[]
@@ -576,15 +594,14 @@ function AssetList({
   onFavorite: (base: string) => void
   onActive: (index: number) => void
   onPick: (ref: string) => void
-  onConnect: () => void
-  onRetry: () => void
+  onAddConnection: () => void
 }) {
   const { t } = useLingui()
   if (!directory)
     return (
       <PanelState
         title={t`没有可用的品种`}
-        actions={<Button onClick={onConnect}>{t({ message: '连接…', context: 'button' })}</Button>}
+        actions={<Button onClick={onAddConnection}>{t({ message: '添加连接', context: 'button' })}</Button>}
       >
         <p>{t({ message: '品种和行情来自已连接的数据源，现在一个都没连。' })}</p>
       </PanelState>
@@ -597,14 +614,9 @@ function AssetList({
     )
   if (directory.status === 'error')
     return (
-      <PanelState
-        tag={t`出错`}
-        title={t`品种目录没取到`}
-        actions={<Button onClick={() => onRetry()}>{t`重试`}</Button>}
-      >
-        {directory.failures.map((failure) => (
-          <p key={failure.source}>{t`${failure.name}：${failure.message}`}</p>
-        ))}
+      // 每个源的原因、重试和「去连接修」在窗口顶上那条横幅里（DirectoryFailures），这里只说结果。
+      <PanelState title={t`品种目录没取到`}>
+        <p>{t`已连的数据源都没取到，原因在上面。修好连接后点「重试」。`}</p>
       </PanelState>
     )
   if (rows.length === 0 && favoritesOnly)
@@ -667,9 +679,7 @@ function AssetList({
               {lead.quote && (
                 <span className="kc-ss-asset-price">
                   <b>{priceText(lead.quote.last, lead.instrument.precision)}</b>
-                  <span className={lead.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>
-                    {signed(lead.quote.changePercent)}
-                  </span>
+                  <ChangeText value={lead.quote.changePercent} />
                 </span>
               )}
               {picked && (
@@ -722,7 +732,7 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
       {row.quote && (
         <span className="kc-ss-asset-price">
           <b>{priceText(row.quote.last, row.instrument.precision)}</b>
-          <span className={row.quote.changePercent >= 0 ? 'is-up' : 'is-down'}>{signed(row.quote.changePercent)}</span>
+          <ChangeText value={row.quote.changePercent} />
         </span>
       )}
       {picked !== undefined && <span className="kc-ss-picked">{picked && <Check aria-hidden="true" />}</span>}

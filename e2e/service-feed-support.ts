@@ -30,6 +30,14 @@ export type TestService = {
 
 /** 起服务进程（允许的页面来源是测试页的来源），等它写好交接文件。extraEnv 追加或覆盖环境变量。 */
 export async function startService(extraEnv: Record<string, string> = {}): Promise<TestService> {
+  return startServiceFor(PAGE_ORIGIN, extraEnv)
+}
+
+/**
+ * 同上，允许的页面来源由调用方给。整个应用组的 spec（打开整个应用、不用面板测试台）用它，函数体里不出现测试台的来源，
+ * 免得被 scripts/e2e-groups.test.ts 算成用了面板测试台（#1651）。
+ */
+export async function startServiceFor(origins: string, extraEnv: Record<string, string> = {}): Promise<TestService> {
   const admin = randomBytes(24).toString('hex')
   const spawned: ChildProcess = spawn(
     process.execPath,
@@ -38,11 +46,12 @@ export async function startService(extraEnv: Record<string, string> = {}): Promi
       env: {
         ...process.env,
         KATANA_SERVICE_HANDOFF: HANDOFF,
-        KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
+        KATANA_SERVICE_ORIGINS: origins,
         KATANA_TEST_ADMIN_TOKEN: admin,
         // 币安不连外网：默认不装配（#325）；要测币安的用例自己给指向本机假交易所的配置。
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_ALPACA: 'off',
         KATANA_MACRO: 'off',
         ...extraEnv,
       },
@@ -53,7 +62,7 @@ export async function startService(extraEnv: Record<string, string> = {}): Promi
     spawned.stdout!.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
     spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
   })
-  const handoff = await readHandoff(HANDOFF)
+  const handoff = await readHandoff(extraEnv.KATANA_SERVICE_HANDOFF ?? HANDOFF)
   if (!handoff) throw new Error('服务没写交接文件')
   const lanes = laneClient(handoff.url, admin)
   return {
@@ -66,7 +75,7 @@ export async function startService(extraEnv: Record<string, string> = {}): Promi
       const exited = new Promise((resolve) => spawned.once('exit', resolve))
       spawned.kill(signal)
       await exited
-      await rm(HANDOFF, { force: true })
+      await rm(extraEnv.KATANA_SERVICE_HANDOFF ?? HANDOFF, { force: true })
     },
   }
 }
@@ -75,6 +84,8 @@ export type PanelRequest = {
   kind: string
   symbol?: string
   settings?: Record<string, unknown>
+  /** 图层（指标）：JSON，不给就没有。 */
+  layers?: readonly Record<string, unknown>[]
   /** 画图 Worker 里的画家（成交带这类）：画家跑在真的 Worker 里，自己连服务。 */
   paintWorker?: boolean
   /** 已连接的数据源（默认 service:sim）。 */
@@ -102,7 +113,8 @@ export async function openViaService(page: Page, endpoint: () => Endpoint | null
     width: String(request.width ?? 560),
     height: String(request.height ?? 320),
   })
-  params.set('symbol', request.symbol ?? 'SIM1USDT.P@sim')
+  params.set('symbol', request.symbol ?? 'SIM1USDT-PERP.SIM')
+  if (request.layers) params.set('layers', JSON.stringify(request.layers))
   if (request.connections) params.set('connections', JSON.stringify(request.connections))
   if (request.paintWorker) params.set('paint', 'worker')
   if (request.peer) params.set('peer', JSON.stringify(request.peer))

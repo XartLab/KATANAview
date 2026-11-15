@@ -6,7 +6,7 @@ import { openPanel } from './support'
 // 仓位簿「持仓 / 可卖」是 800 / 500（T+1：今天买的不能卖）；再平衡台的交易清单带出涨停价、跌停价
 // （昨收来自行情的 prevClose，主板 10%）。时间固定在 2026-10-08（周四）上海时间 10:30，行情是时间的纯函数。
 
-const STOCK = '605990@sim'
+const STOCK = '605990.XSHG'
 const sh = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+08:00`)
 const NOW = sh('2026-10-08', '10:30')
 
@@ -48,7 +48,7 @@ test('ashare-sellable-t1: 今天买入的不能卖：仓位 800，可卖 500', a
   const row = rows(page).filter({ hasText: '605990' })
   await expect(row).toHaveCount(1)
   const size = clean(await row.getByRole('gridcell').nth(1).innerText())
-  expect(size).toMatch(/^800\s*\/\s*500$/)
+  expect(size).toMatch(/^多\s*800\s*\/\s*500$/)
 })
 
 test('ashare-rebalance-price-limit: 再平衡台的交易清单带涨停价、跌停价（昨收来自行情）', async ({ page }) => {

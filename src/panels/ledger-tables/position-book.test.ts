@@ -15,7 +15,15 @@ import {
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 import { DASH, readAccounts, readLiveOrders, readPositions, readSpecs } from './ledger-view'
-import { buildBook, startsExpanded, visibleRows, type BookRow, type BookView } from './position-book'
+import {
+  buildBook,
+  openPnlPercent,
+  sortValue,
+  startsExpanded,
+  visibleRows,
+  type BookRow,
+  type BookView,
+} from './position-book'
 import {
   inflightText,
   moneyText,
@@ -27,9 +35,9 @@ import {
 
 // 仓位簿的聚合规则（portfolio.md §2、PositionBook 卡）：每条规则一个用例，期望值是手算的。
 
-const BTC = 'BTCUSDT.P@binance'
-const ETH = 'ETHUSDT.P@binance'
-const STOCK = '600519@sse'
+const BTC = 'BTCUSDT-PERP.BINANCE'
+const ETH = 'ETHUSDT-PERP.BINANCE'
+const STOCK = '600519.XSHG'
 
 const account = (id: string, name: string, source: AccountSource = 'manual', currency = 'USDT'): Account => ({
   id,
@@ -261,7 +269,7 @@ describe('在途', () => {
     expect([first.qty, first.inflight, first.flightOrders]).toEqual(['3', '2', 1])
     expect([second.qty, second.inflight]).toEqual(['1', '-1'])
     expect([inflightText(first), inflightText(second)]).toEqual(['+2', '−1'])
-    expect(sizeText(first)).toBe('3')
+    expect(sizeText(first)).toBe('多 3')
   })
 
   it('只有在途、还没有仓位的品种也有一行：仓位 0，价格与盈亏是空的', () => {
@@ -287,11 +295,87 @@ describe('在途', () => {
   })
 })
 
+describe('止盈止损（读持仓上还在场上的出场单，#1732）', () => {
+  const exit = (
+    accountId: string,
+    side: 'buy' | 'sell',
+    leg: '止盈' | '止损',
+    price: string,
+    extra: Partial<Order> = {},
+  ) =>
+    order(accountId, BTC, side, '3', {
+      comment: `保护单：${leg}`,
+      ...(leg === '止盈' ? { type: 'limit', price } : { type: 'stop', price: null, stopPrice: price }),
+      ...extra,
+    })
+  const rows = (liveOrders: Order[], qty = '3') =>
+    flat(base({ positions: [position('a1', BTC, qty, '100')], liveOrders, prices: new Map([[BTC, '100']]) }), 'symbol')
+
+  it('多头读卖出方向的止盈（限价）与止损（触发价）；没有出场单是 null', () => {
+    const [, leaf] = rows([exit('a1', 'sell', '止盈', '105'), exit('a1', 'sell', '止损', '95')])
+    expect([leaf.takeProfit, leaf.stopLoss]).toEqual(['105', '95'])
+    const [, bare] = rows([])
+    expect([bare.takeProfit, bare.stopLoss]).toEqual([null, null])
+  })
+
+  it('撤掉的、别的账户的、方向不对的出场单不算；空头读买入方向', () => {
+    const [, leaf] = rows([
+      exit('a1', 'sell', '止盈', '105', { state: 'canceled' }),
+      exit('a2', 'sell', '止损', '95'),
+      exit('a1', 'buy', '止损', '94'),
+    ])
+    expect([leaf.takeProfit, leaf.stopLoss]).toEqual([null, null])
+    const [, short] = rows([exit('a1', 'buy', '止盈', '95'), exit('a1', 'buy', '止损', '105')], '-3')
+    expect([short.takeProfit, short.stopLoss]).toEqual(['95', '105'])
+  })
+
+  it('保护单优先于括号单；普通的限价卖单不是止盈；分组行不合计、两列是 null；在途不含出场单', () => {
+    const bracket = exit('a1', 'sell', '止盈', '110', { comment: '括号单：止盈' })
+    const protection = exit('a1', 'sell', '止盈', '105')
+    const plain = order('a1', BTC, 'sell', '1', { price: '120' })
+    const [head, leaf] = rows([bracket, protection, plain])
+    expect(leaf.takeProfit).toBe('105')
+    expect([head.takeProfit, head.stopLoss]).toEqual([null, null])
+    expect(leaf.inflight).toBe('-1')
+  })
+})
+
+describe('浮盈 %（价差 ÷ 开仓均价，#1732 F4）', () => {
+  const pct = (rows: readonly BookRow[]) => rows.map((row) => openPnlPercent(row)?.toFixed(2) ?? null)
+  const at = (positions: ReturnType<typeof position>[], last: string, extra: Partial<BookInput> = {}) =>
+    flat(base({ positions, prices: new Map([[BTC, last]]), ...extra }), 'symbol')
+
+  it('多头价涨为正，空头价涨为负；分组行同向时用加权均价', () => {
+    // (150−100)/100 = 50%，(150−200)/200 = −25%；两条腿都是多头：加权均价 125，(150−125)/125 = 20%
+    expect(pct(at([position('a1', BTC, '3', '100'), position('a2', BTC, '1', '200')], '150'))).toEqual([
+      '20.00',
+      '50.00',
+      '-25.00',
+    ])
+    expect(pct(at([position('a1', BTC, '-2', '100')], '110'))).toEqual(['-10.00', '-10.00'])
+  })
+
+  it('多空腿混在一起的分组行、没有行情、只有在途的行都是 null', () => {
+    expect(pct(at([position('a1', BTC, '3', '100'), position('a2', BTC, '-1', '100')], '110'))).toEqual([
+      null,
+      '10.00',
+      '-10.00',
+    ])
+    expect(pct(flat(base({ positions: [position('a1', BTC, '3', '100')] }), 'symbol'))).toEqual([null, null])
+    expect(pct(flat(base({ liveOrders: [order('a2', ETH, 'buy', '5')] }), 'symbol'))).toEqual([null, null])
+  })
+
+  it('排序值是百分比的十进制字符串', () => {
+    const [, leaf] = at([position('a1', BTC, '3', '100')], '150')
+    expect(sortValue(leaf, 'openPnlPct')).toBe('50')
+  })
+})
+
 describe('可卖量', () => {
   it('没有交收规则时等于仓位，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
     expect(row.avail).toBe('4800')
-    expect(sizeText(row)).toBe('4,800')
+    expect(sizeText(row)).toBe('多 4,800')
   })
 
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
@@ -300,7 +384,11 @@ describe('可卖量', () => {
       sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
     })
     const [head, first, second] = flat(input, 'symbol')
-    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual(['4,800 / 4,000', '3,000', '1,800 / 1,000'])
+    expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual([
+      '多 4,800 / 4,000',
+      '多 3,000',
+      '多 1,800 / 1,000',
+    ])
   })
 })
 
@@ -357,7 +445,7 @@ describe('没有行情、跨币种、名义', () => {
   })
 
   it('合约乘数与反向合约：期货市值 = 手数 × 乘数 × 价；币本位合约的市值用基础币', () => {
-    const future = 'IF2510@cme'
+    const future = 'IF2510.XCME'
     const inverse = 'BTCUSD@bitmex'
     const input = base({
       specs: new Map([
@@ -392,26 +480,59 @@ describe('没有行情、跨币种、名义', () => {
   })
 })
 
-describe('PAPER / SIM 标', () => {
+describe('账户牌：模拟 / 回放 / 实盘（#1459）', () => {
   const input = base({
-    accounts: [account('a1', '实盘'), account('a2', '模拟盘', 'sim'), account('a3', '回放', 'replay')],
+    accounts: [account('a1', '实盘', 'live'), account('a2', '模拟盘', 'sim'), account('a3', '回放', 'replay')],
     positions: [position('a1', BTC, '1', '100'), position('a2', BTC, '1', '100'), position('a3', ETH, '1', '10')],
   })
 
-  it('模拟账户 PAPER、回放账户 SIM，手工 / 导入 / 实盘不带标', () => {
+  it('模拟账户 PAPER、回放账户 SIM、实盘账户 LIVE（界面上写模拟 / 回放 / 实盘），手工 / 导入不带牌；分组里有实盘就写含实盘', () => {
     const rows = flat(input, 'symbol')
     expect(rows.map((row) => [row.main, row.sim])).toEqual([
-      ['BTCUSDT.P', 'mixed'],
-      ['实盘', null],
+      ['BTCUSDT.P', 'mixedLive'],
+      ['实盘', 'LIVE'],
       ['模拟盘', 'PAPER'],
       ['ETHUSDT.P', 'SIM'],
       ['回放', 'SIM'],
     ])
   })
 
+  it('断开的交易所账户：叶行与分组行标数据可能过期；对账不符的品种标与交易所不符', () => {
+    const okx = base({
+      accounts: [
+        {
+          ...account('a1', 'OKX 1', 'sim'),
+          venue: {
+            link: 'disconnected',
+            linkAt: 1,
+            baselined: true,
+            hedge: false,
+            mismatch: [{ instrument: BTC, ours: '1', theirs: '2' }],
+          },
+        },
+        account('a2', '手工'),
+      ],
+      positions: [position('a1', BTC, '1', '100'), position('a2', ETH, '1', '10')],
+    })
+    const rows = flat(okx, 'account', false)
+    expect(rows.map((row) => [row.main, row.stale, row.mismatch])).toEqual([
+      ['OKX 1', true, true],
+      ['手工', false, false],
+    ])
+    const leaves = flat(okx, 'symbol')
+    expect(leaves.map((row) => [row.main, row.stale, row.mismatch])).toEqual([
+      ['BTCUSDT.P', true, true],
+      ['OKX 1', true, true],
+      ['ETHUSDT.P', false, false],
+      ['手工', false, false],
+    ])
+    expect(texts(rows)[0]).toContain('数据可能过期')
+    expect(texts(rows)[0]).toContain('与交易所不符')
+  })
+
   it('账户视角：账户行带标；复制出去的文字里也有', () => {
     const rows = flat(input, 'account', false)
-    expect(texts(rows)).toEqual(['A 实盘 ×1 品种', 'B 模拟盘 ×1 品种 PAPER', 'C 回放 ×1 品种 SIM'])
+    expect(texts(rows)).toEqual(['A 实盘 ×1 品种 实盘', 'B 模拟盘 ×1 品种 模拟', 'C 回放 ×1 品种 回放'])
   })
 })
 
@@ -466,7 +587,7 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，后面跟着收起的两列和行尾的平仓钮（SL/TP 两列等止盈止损做好再加）', () => {
+  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是浮盈 %（收起）、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
@@ -474,6 +595,9 @@ describe('列', () => {
       'avgPrice',
       'last',
       'openPnl',
+      'openPnlPct',
+      'takeProfit',
+      'stopLoss',
       'mv',
       'weight',
       'closedPnl',
@@ -620,11 +744,11 @@ describe('位数：价格、均价、数量带千分位，价格照品种精度�
         'symbol',
       )
     const [btc, eth] = stepped('0.001').filter((row) => row.kind === 'group')
-    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['1,234.500', '0.037', '+0.500'])
+    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['多 1,234.500', '多 0.037', '+0.500'])
     const [unknownBtc, unknownEth] = stepped('0').filter((row) => row.kind === 'group')
     expect([sizeText(unknownBtc), sizeText(unknownEth), inflightText(unknownBtc)]).toEqual([
-      '1,234.5',
-      '0.03715228',
+      '多 1,234.5',
+      '多 0.03715228',
       '+0.5',
     ])
   })

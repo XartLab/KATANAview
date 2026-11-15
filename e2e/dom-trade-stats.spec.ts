@@ -67,7 +67,7 @@ test('市场深度：设置 › 列里打开价差内、穿卖一、穿买一，
   await openPanel(page, { kind: 'dom', width: 1400, height: 700, toolbar: true, settingsDock: true })
   const rows = page.locator('.kc-dom-rows')
   await expect(rows).toHaveAccessibleDescription(/买一 /, { timeout: 10_000 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '列')
   for (const name of NEW_COLUMNS) {
     const toggle = page.getByRole('checkbox', { name: `${name}显示` })

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Tabs } from '@base-ui/react/tabs'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Check, Pencil, Play, Trash2, X } from 'lucide-react'
@@ -160,7 +160,8 @@ export function MyStuff({
 
   return (
     <div className="kc-mine">
-      <Tabs.Root
+      <Tabs
+        bare
         className="kc-mine-root"
         value={tab}
         onValueChange={(next) => {
@@ -169,15 +170,15 @@ export function MyStuff({
           setNote(null)
         }}
       >
-        <Tabs.List className="kc-mine-tabs" aria-label={t`我的东西`}>
+        <TabsList variant="bare" className="kc-mine-tabs" aria-label={t`我的东西`}>
           {MY_STUFF_TABS.map(([id, name]) => (
-            <Tabs.Tab key={id} value={id} className="kc-mine-tab">
+            <TabsTrigger bare key={id} value={id} className="kc-mine-tab">
               {i18n._(name)}
-            </Tabs.Tab>
+            </TabsTrigger>
           ))}
-        </Tabs.List>
+        </TabsList>
         {MY_STUFF_TABS.map(([id, name]) => (
-          <Tabs.Panel key={id} value={id} className="kc-mine-panel">
+          <TabsContent key={id} value={id} className="kc-mine-panel">
             {id === tab && (
               <div className="kc-mine-table" role="table" aria-label={i18n._(name)}>
                 <div className="kc-mine-row is-head" role="row">
@@ -273,9 +274,9 @@ export function MyStuff({
                 })}
               </div>
             )}
-          </Tabs.Panel>
+          </TabsContent>
         ))}
-      </Tabs.Root>
+      </Tabs>
       <div className="kc-mine-foot" role="status">
         {removed ? (
           <>

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
+import type { Network } from '../../../network/network.ts'
 import type { OkxLinkState } from '../types.ts'
+import { reconnectAll } from '../stream.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import { classifyFailure } from './rest.ts'
 import type { OkxPrivatePush } from './types.ts'
 
 // OKX 账户的私有 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、登录（连上就登录）、心跳、断线重连与重订
 // （okx-api@3.2.6 的 websocket-client.js、util/BaseWSClient.js，2026-10-20 读）。这里订三个私有频道：account（余额）、
-// positions（持仓）、orders（委托，里面带着每一笔成交）。只读：没有 WebSocket 下单（okx-api 的 WebsocketAPIClient 不引用）。
+// positions（持仓）、orders（委托，里面带着每一笔成交）、orders-algo（条件单的状态，#1702：它只在 business 端点上，okx-api 为它另开一条连接）。只读：没有 WebSocket 下单（okx-api 的 WebsocketAPIClient 不引用）。
 //
 // 密钥只在这里的 WebsocketClient 里。它的日志会把 apiKey 打出来（认证失败时：「Account with key … could not be authenticated」），
 // 登录请求的对象里还有签名和口令，所以日志函数只收文字、先脱敏、不收它附带的细节对象。
@@ -29,9 +31,11 @@ export type OkxPrivateStreamOptions = {
   pongMs?: number
   /** okx-api 的日志往哪写（已脱敏的文字）。 */
   log?: (message: string) => void
+  /** 出网代理（#1609）：连官方时 WebSocket 经它的 agent；代理设置变了，已连上的连接自己断开重连。 */
+  network?: Network
 }
 
-const CHANNELS = ['account', 'positions', 'orders'] as const
+const CHANNELS = ['account', 'positions', 'orders', 'orders-algo'] as const
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {
@@ -40,6 +44,8 @@ type PrivateEvent = {
   data?: unknown
   code?: string
   msg?: string
+  /** okx-api 给每个事件标上是哪条连接（private、business 各一条）。 */
+  wsKey?: string
 }
 
 /**
@@ -63,6 +69,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
       accounts: [{ apiKey: credentials.apiKey, apiSecret: credentials.apiSecret, apiPass: credentials.passphrase }],
       demoTrading: true,
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
@@ -71,7 +78,9 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   )
 
   const linkListeners = new Set<(state: OkxLinkState) => void>()
-  const confirmed = new Set<Channel>()
+  // 订上的频道 → 订上它的那条连接。orders-algo 走 business 连接，其余三个走 private 连接，两条各断各的、各自重订：
+  // 一条断了只清它自己的频道，否则另一条上的订阅没人重订，link 就一直是 down（#1754）。
+  const confirmed = new Map<Channel, string | undefined>()
   let on: ((push: OkxPrivatePush) => void) | null = null
   let linked: OkxLinkState = 'down'
   let closed = false
@@ -96,21 +105,25 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
     else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
     else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
+    else if (channel === 'orders-algo') on?.({ kind: 'algo', data: event.data as never })
   })
   client.on('response', (raw: unknown) => {
     const event = raw as PrivateEvent
     const channel = event.arg?.channel as Channel | undefined
     if (event.event !== 'subscribe' || !channel || !CHANNELS.includes(channel)) return
-    confirmed.add(channel)
+    confirmed.set(channel, event.wsKey)
     if (confirmed.size === CHANNELS.length) link('up')
   })
   client.on('exception', (raw: unknown) => refuse(raw as PrivateEvent))
-  const down = () => {
-    confirmed.clear()
+  const down = (raw: unknown) => {
+    const wsKey = (raw as PrivateEvent | undefined)?.wsKey
+    for (const [channel, key] of confirmed) if (wsKey === undefined || key === wsKey) confirmed.delete(channel)
     link('down')
   }
   client.on('close', down)
   client.on('reconnect', down)
+  // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置，登录与订阅它自己重做）。
+  const unwatch = !options.wsUrl ? options.network?.onChange(() => reconnectAll(client)) : undefined
 
   return {
     start(handler) {
@@ -134,6 +147,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     close() {
       if (closed) return
       closed = true
+      unwatch?.()
       on = null
       linkListeners.clear()
       client.closeAll(true)

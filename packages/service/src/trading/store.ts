@@ -71,6 +71,8 @@ export type TradingStore = {
     end(ids: readonly string[]): void
     /** 启动时：发出去还没回话的全部标成待核实，返回所有待核实的。 */
     markUnverified(): InflightRow[]
+    /** 运行中：这几张发出去没有回话，标成待核实（#407 第 4 条）。 */
+    markUnverifiedIds(ids: readonly string[]): void
     list(): InflightRow[]
   }
   intents: {
@@ -415,6 +417,11 @@ export function openTradingStore(options: { path: string }): TradingStore {
         transaction(() => exec("UPDATE inflight SET status='unverified' WHERE status='sending'"))
         return this.list()
       },
+      markUnverifiedIds: (ids) =>
+        transaction(() => {
+          const mark = sql("UPDATE inflight SET status='unverified' WHERE order_id=?")
+          for (const id of ids) mark.run(id)
+        }),
       list: () =>
         (
           sql('SELECT order_id, account_id, venue, sent_at, status FROM inflight ORDER BY sent_at, order_id').all() as {

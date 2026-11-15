@@ -2,13 +2,14 @@
 // 检查打包出来的 dist：服务入口 service.cjs 里没有模拟市场和测试车道，主进程 main.cjs 里没有 ws（服务器库只有服务进程用）（#324，与依赖规则 no-sim-in-product 互为表里：
 // 规则管源码的依赖图，这里管最后真正发出去的那个文件）。标记取只在 dev/ 与模拟市场里出现的名字和字符串；
 // 注释不是代码，按行去掉以后再扫（打包不压缩，注释会留在产物里）。
-// 用法：node scripts/check-service-bundle.mjs [文件]   默认 dist/service.cjs；build.mjs 打包后会调用。
-import { readFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+// 同一个目录里除入口外不许有别的 .cjs（分块）。
+// 用法：node scripts/check-service-bundle.mjs [文件]   默认 dist/service.cjs；给了文件时该目录只许有这一个 .cjs；build.mjs 打包后会调用。
+import { readdir, readFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const SIM_MARKERS = [
-  '@sim',
+  'SIM_VENUES',
   '/__test/lanes',
   'createManualClock',
   'createLanes',
@@ -22,6 +23,9 @@ export const SIM_MARKERS = [
   // 币安的假交易所与开发入口的环境变量开关（#325）：连接器本体在正式产物里，假的不在。
   'createFakeBinance',
   'KATANA_BINANCE',
+  // 假 Alpaca（#1995）与它的环境变量开关：连接器本体在正式产物里，假的不在。
+  'createFakeAlpaca',
+  'KATANA_ALPACA',
   // 假 OKX（#404）：本地的 REST + WebSocket 假服务和它的构造数据，只给开发 / 测试。
   'startFakeOkx',
   'FAKE_INSTRUMENTS',
@@ -47,9 +51,31 @@ export function findSimMarkers(text) {
   return SIM_MARKERS.filter((marker) => code.includes(marker))
 }
 
+/** 桌面外壳 dist 里该有的 .cjs（多出来的就是打包拆出的分块）。 */
+export const DESKTOP_ENTRIES = ['main.cjs', 'preload.cjs', 'service.cjs']
+
+/**
+ * dist 目录里除入口外还有 .cjs 就是拆了分块：单文件可执行（网页版）只能嵌一个文件，桌面安装包也不会带上分块。
+ * @param {string[]} files 目录里的文件名
+ * @param {readonly string[]} entries
+ */
+export function findChunks(files, entries) {
+  return files.filter((name) => name.endsWith('.cjs') && !entries.includes(name))
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..')
   const file = process.argv[2] ?? join(root, 'dist', 'service.cjs')
+  const chunks = findChunks(
+    await readdir(dirname(file)),
+    process.argv[2] === undefined ? DESKTOP_ENTRIES : [basename(file)],
+  )
+  if (chunks.length > 0) {
+    console.error(
+      `${dirname(file)} 里多了分块：${chunks.join('、')}。打包拆出了分块，单文件可执行 / 安装包会缺文件：检查 vite.config.ts 的 pack.outputOptions.codeSplitting`,
+    )
+    process.exit(1)
+  }
   const found = findSimMarkers(await readFile(file, 'utf8'))
   if (found.length > 0) {
     console.error(`${file} 里有模拟市场 / 测试车道的标记：${found.join('、')}（正式构建里不许有，决策记录 0009）`)

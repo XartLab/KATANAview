@@ -29,15 +29,15 @@ const IDLE_TTL = 600_000
 
 /** 主要指数（腾讯写法的代码段见 symbols.ts）。 */
 const INDICES: readonly AshareSymbol[] = [
-  { venue: 'sse', code: '000001' },
-  { venue: 'szse', code: '399001' },
-  { venue: 'szse', code: '399006' },
-  { venue: 'sse', code: '000688' },
-  { venue: 'sse', code: '000300' },
-  { venue: 'sse', code: '000905' },
-  { venue: 'sse', code: '000852' },
-  { venue: 'sse', code: '000016' },
-  { venue: 'bse', code: '899050' },
+  { venue: 'XSHG', code: '000001' },
+  { venue: 'XSHE', code: '399001' },
+  { venue: 'XSHE', code: '399006' },
+  { venue: 'XSHG', code: '000688' },
+  { venue: 'XSHG', code: '000300' },
+  { venue: 'XSHG', code: '000905' },
+  { venue: 'XSHG', code: '000852' },
+  { venue: 'XSHG', code: '000016' },
+  { venue: 'BJSE', code: '899050' },
 ]
 
 const ORIGIN = {
@@ -175,7 +175,7 @@ export function createDatasets(options: DatasetsOptions) {
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
         const full = await reasoned(cachedSnapshot)
         const venue = parsed.data.venue
-        return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`@${venue}`)) } : full
+        return venue ? { ...full, rows: full.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) } : full
       }
       if (dataset === CN_INDICES.id) {
         if (!CN_INDICES.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')

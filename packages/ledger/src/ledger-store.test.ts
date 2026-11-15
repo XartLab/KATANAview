@@ -88,7 +88,7 @@ describe('台账：账户与成交', () => {
     expect(bad({ qty: '0.0005' })).toMatchObject({ ok: false, message: messageContaining('数量步长') })
     expect(bad({ price: '100.05' })).toMatchObject({ ok: false, message: messageContaining('最小价位') })
     expect(bad({ time: T0 + 48 * 3600_000 })).toMatchObject({ ok: false, message: messageContaining('未来') })
-    expect(bad({ instrument: 'XYZ@nowhere' })).toMatchObject({
+    expect(bad({ instrument: 'XYZ.NOWHERE' })).toMatchObject({
       ok: false,
       message: messageContaining('instrument.upsert'),
     })
@@ -163,6 +163,39 @@ describe('台账：账户与成交', () => {
         'ui',
       ).ok,
     ).toBe(false)
+  })
+
+  it('交易所账户的余额快照（#1660）：只有适配器能写、形状不对的拒、读出来是 account.venue.balances', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const made = writer({
+      type: 'account.create',
+      name: 'OKX 1',
+      currency: 'USDT',
+      source: 'sim',
+      external: { provider: 'venue', ref: 'x' },
+    } as never) as { id: string }
+    const item = { ccy: 'USDT', equity: '10000', cash: '9990', available: '9000', frozen: '1000', equityUsd: '10000' }
+    const venue = (balances: unknown) => ({
+      link: 'connected',
+      linkAt: 1,
+      baselined: true,
+      hedge: false,
+      mismatch: [],
+      balances,
+    })
+    const update = (balances: unknown) =>
+      ({ type: 'account.update', account: made.id, patch: { venue: venue(balances) } }) as never
+    expect(ledger.action(update({ at: 5, equityUsd: '10000', items: [item] }), 'ui').ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: 'abc', items: [item] })).ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: '1', items: [{ ...item, available: 'x' }] })).ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: '1', items: [{ ...item, cash: 'x' }] })).ok).toBe(false)
+    expect(writer(update({ at: -1, equityUsd: '1', items: [] })).ok).toBe(false)
+    expect(writer(update({ at: 5, equityUsd: '10000.0', items: [item] })).ok).toBe(true)
+    expect(ledger.query({ kind: 'accounts' })).toMatchObject([
+      { venue: { balances: { at: 5, equityUsd: '10000', items: [item] } } },
+    ])
+    expect(writer(update(null)).ok).toBe(true)
   })
 
   it('回放账户的回放交易设置：只有适配器能给、能改进度；形状不对的拒；读出来是 account.replay', async () => {
@@ -296,6 +329,54 @@ describe('台账：账户与成交', () => {
     expect(writer({ type: 'order.update', updates: [{ id: first, patch: { state: 'canceled' } }] }).ok).toBe(false)
   })
 
+  it('改订单时自己记过程：发出、确认、改单、部分成交、撤销；父单只能挂一次（#1992）', async () => {
+    const ledger = await make()
+    const writer = ledger.claimAdapter('venue')
+    const account = writer({
+      type: 'account.create',
+      name: '回放',
+      currency: 'USDT',
+      source: 'replay',
+      external: { provider: 'venue', ref: 'x' },
+    }) as { id: string }
+    writer({ type: 'instrument.upsert', spec: BTC_PERP })
+    const added = writer({
+      type: 'order.add',
+      account: account.id,
+      orders: [1, 2].map(() => ({
+        instrument: BTC_PERP.ref,
+        side: 'buy',
+        type: 'limit',
+        qty: '2',
+        price: '100',
+        state: 'working',
+        createdAt: T0,
+      })) as never,
+    })
+    const [parent, child] = added.ids!
+    const update = (patch: object, id = parent) => writer({ type: 'order.update', updates: [{ id, patch }] } as never)
+    expect(update({ exchangeOrderId: 'x77' }).ok).toBe(true)
+    expect(update({ price: '101' }).ok).toBe(true)
+    expect(update({ state: 'partial', filledQty: '1', avgPrice: '101' }).ok).toBe(true)
+    expect(update({ state: 'canceled', endedAt: T0 + 5, comment: '用户撤单' }).ok).toBe(true)
+    const [row] = (ledger.query({ kind: 'orders', account: account.id }) as { id: string }[]).filter(
+      (item) => item.id === parent,
+    ) as unknown as {
+      events: { kind: string; note: string; time: number }[]
+    }[]
+    expect(row.events.map((event) => event.kind)).toEqual(['sent', 'ack', 'amended', 'partial', 'canceled'])
+    expect(row.events[2].note).toBe('price 100 → 101')
+    expect(row.events[4]).toMatchObject({ time: T0 + 5, note: '用户撤单' })
+    // 括号单的归属记号不是交易所确认
+    update({ exchangeOrderId: `bracket:${parent}`, parentId: parent }, child)
+    expect(update({ parentId: 'o-other' }, child).ok).toBe(false)
+    expect(
+      (ledger.query({ kind: 'orders', account: account.id }) as { id: string }[]).find((item) => item.id === child),
+    ).toMatchObject({
+      parentId: parent,
+    })
+  })
+
   it('改持仓模式、删账户、改记账方法的规矩', async () => {
     const { ledger, id } = await setup()
     add(ledger, id, [trade(1, 'buy', '1', '100')])
@@ -418,10 +499,10 @@ describe('台账：重复导入与撤销', () => {
       {
         type: 'import.commit',
         account: target,
-        rows: [{ ...trade(1, 'buy', '1', '5'), instrument: 'SOLUSDT.P@binance' }] as TradeInput[],
+        rows: [{ ...trade(1, 'buy', '1', '5'), instrument: 'SOLUSDT-PERP.BINANCE' }] as TradeInput[],
         file,
         instruments: [
-          { ref: 'SOLUSDT.P@binance', kind: 'linear', base: 'SOL', quote: 'USDT' },
+          { ref: 'SOLUSDT-PERP.BINANCE', kind: 'linear', base: 'SOL', quote: 'USDT' },
           { ...BTC_PERP, contractSize: '99' },
         ],
       },
@@ -429,7 +510,7 @@ describe('台账：重复导入与撤销', () => {
     )
     expect(result.ok).toBe(true)
     const specs = ledger.query({ kind: 'instruments' }) as { ref: string; contractSize: string; tickSize: string }[]
-    expect(specs.find((s) => s.ref === 'SOLUSDT.P@binance')).toMatchObject({ tickSize: '0', contractSize: '1' })
+    expect(specs.find((s) => s.ref === 'SOLUSDT-PERP.BINANCE')).toMatchObject({ tickSize: '0', contractSize: '1' })
     expect(specs.find((s) => s.ref === BTC_PERP.ref)?.contractSize).toBe('1')
   })
 })
@@ -631,6 +712,7 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
       orders: server.queryAll({ kind: 'orders' }) as never,
       cashflows: server.queryAll({ kind: 'cashflows' }) as never,
       batches: server.queryAll({ kind: 'batches' }) as never,
+      intents: server.queryAll({ kind: 'intents' }) as never,
     })
     return { server, writer, account: made.id, changes }
   }
@@ -655,6 +737,31 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
     expect(dumped.records.accounts.map((item) => item.id)).toEqual([manual])
     expect(dumped.records.trades).toHaveLength(0)
     expect(ledger.snapshot().rev).toBe(rev)
+  })
+
+  it('镜像带着意图（订单追踪读它，#1992）：被拒的、带原话的意图在镜像里也读得到', async () => {
+    const { ledger } = await setup()
+    const { changes, writer, account } = await serverSide()
+    const result = writer({
+      type: 'intent.add',
+      account,
+      intents: [
+        {
+          instrument: BTC_PERP.ref,
+          time: T0,
+          by: 'human',
+          verdict: 'rejected',
+          rulesHit: ['locked'],
+          reason: { id: 'x.locked', message: '交易已锁定' },
+          request: { side: 'buy', type: 'market', qty: '1', price: null, stopPrice: null, reduceOnly: false },
+        },
+      ],
+    } as never)
+    expect(result.ok).toBe(true)
+    ledger.claimMirror().apply(changes())
+    expect(ledger.queryAll({ kind: 'intents' })).toMatchObject([
+      { verdict: 'rejected', rulesHit: ['locked'], reason: { id: 'x.locked' } },
+    ])
   })
 
   it('镜像的写入口只能占一次；镜像变了界面的版本号跟着变，但不清「已导出」', async () => {
@@ -745,5 +852,70 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
     ledger.claimMirror().apply({ instruments: served })
     const after = ledger.queryAll({ kind: 'instruments' }) as { ref: string; tickSize: string }[]
     expect(after.find((item) => item.ref === BTC_PERP.ref)?.tickSize).toBe('0.1')
+  })
+})
+
+describe('台账：不足一个数量步长的零头当作平了（#407 跟进）', () => {
+  const SPOT = {
+    ref: 'BTCUSDT.OKX',
+    kind: 'spot',
+    base: 'BTC',
+    quote: 'USDT',
+    tickSize: '0.1',
+    contractSize: '1',
+    qtyStep: '0.00000001',
+  } as const
+  const fill = (minutes: number, side: 'buy' | 'sell', qty: string, fee: string, currency: string) => ({
+    instrument: SPOT.ref,
+    side,
+    qty,
+    price: '60000',
+    time: T0 + minutes * 60_000,
+    fees: [{ amount: fee, currency }],
+  })
+
+  it('现货买 0.001、手续费扣币后剩 0.00099899001；平 0.00099899 后剩的零头不再是一行「多头 0」', async () => {
+    const { ledger, id } = await setup()
+    ledger.action({ type: 'instrument.upsert', spec: SPOT }, 'ui')
+    expect(add(ledger, id, [fill(1, 'buy', '0.001', '0.00000100999', 'BTC')])).toMatchObject({ ok: true })
+    expect(
+      ledger
+        .derive()
+        .positions(id)
+        .find((row) => row.instrument === SPOT.ref),
+    ).toMatchObject({
+      qty: '0.00099899001',
+    })
+    // 平掉步长的整数倍部分（0.00099899），剩 0.00000000001，不足一个步长（1e-8）
+    expect(add(ledger, id, [fill(2, 'sell', '0.00099899', '0', 'USDT')])).toMatchObject({ ok: true })
+    const row = ledger
+      .derive()
+      .positions(id)
+      .find((item) => item.instrument === SPOT.ref)
+    expect(row?.qty ?? '0').toBe('0')
+    expect(row?.lots ?? []).toEqual([])
+  })
+
+  it('交易所品种 qtyStep 是 0（不校验）：用 dustBelow（交易所最小可交易量）认零头，持仓归零显示（#1702）', async () => {
+    const { ledger, id } = await setup()
+    ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, qtyStep: '0', dustBelow: '0.00000001' } }, 'ui')
+    add(ledger, id, [fill(1, 'buy', '0.001', '0.00000100999', 'BTC'), fill(2, 'sell', '0.00099899', '0', 'USDT')])
+    const row = ledger
+      .derive()
+      .positions(id)
+      .find((item) => item.instrument === SPOT.ref)
+    expect(row?.qty ?? '0').toBe('0')
+    expect(row?.lots ?? []).toEqual([])
+    // 没有 dustBelow 时（老库里的规格）零头还在：证明是这个字段在起作用
+    ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, qtyStep: '0' } }, 'ui')
+    expect(
+      ledger
+        .derive()
+        .positions(id)
+        .find((item) => item.instrument === SPOT.ref)?.qty,
+    ).toBe('0.00000000001')
+    expect(ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, dustBelow: '-1' } }, 'ui')).toMatchObject({
+      ok: false,
+    })
   })
 })

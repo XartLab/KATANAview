@@ -59,6 +59,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   catalog: { args: [] },
   schema: { args: ['chart'] },
   widget: { args: [widgetId] },
+  whiteboard: { args: [widgetId] },
+  whiteboardImage: { args: [widgetId] },
   watchlists: { args: [] },
   symbolFavorites: { args: [] },
   alerts: { args: [] },
@@ -72,11 +74,12 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   permissions: { args: [] },
   addPanel: { args: ['chart'], ask: 'trial' },
   setWorkspace: { args: [{ layout: { panels: [{ kind: 'chart' }] } }], ask: 'trial' },
+  movePanel: { args: [widgetId, { paneId: 'p2', zone: 'center' }], ask: 'trial' },
   exec: { args: [widgetId, { type: 'tool', id: 'screenshot', hidden: true }], ask: 'trial' },
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
   alert: {
-    args: [{ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100, repeat: 'once' }],
+    args: [{ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100, repeat: 'once' }],
     ask: 'queued',
   },
   'ledger.status': { args: [] },
@@ -88,7 +91,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'execution.orders': { args: [] },
   'execution.positions': { args: [] },
   'execution.submit': {
-    args: [{ account: 'nope', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty: '1' }],
+    args: [{ account: 'nope', instrument: 'SIM1USDT-PERP.SIM', side: 'buy', type: 'market', qty: '1' }],
     ask: 'ran',
   },
 })
@@ -547,11 +550,11 @@ describe('一次交出整个工作区（#659）', () => {
       [['dom', 'A']],
     ])
     const chart = tried.ids[1]
-    controller.panelAction(chart, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    controller.panelAction(chart, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
     expect(controller.activeWorkspace().layout.panes.map((pane) => pane.widgets[0].symbol)).toEqual([
-      'BTCUSDT@binance',
-      'BTCUSDT@binance',
-      'BTCUSDT@binance',
+      'BTCUSDT.BINANCE',
+      'BTCUSDT.BINANCE',
+      'BTCUSDT.BINANCE',
     ])
   })
 
@@ -735,5 +738,32 @@ describe('Agent 碰不到权限设置', () => {
       expect(names).not.toContain(forbidden)
     const agent = connect('a')
     expect(Object.keys(agent).filter((key) => /grant|accept|reject|permission/i.test(key))).toEqual(['permissions'])
+  })
+})
+
+describe('无人值守的运行（#1915 第五刀）', () => {
+  // 「功能不在就会失败」：去掉 gate.ts 里 options.unattended 的压档，下面第一条立刻红（直接执行了）。
+  it('「允许」压成先问：写操作进待确认，人不接受就不生效；读不受影响', async () => {
+    const { api, controller } = await setup()
+    const identity = { kind: 'script', name: 'u' } as const
+    const agent = api.connect(identity, { unattended: true })
+    controller.setAgentGrant(agentKey(identity), { levels: { watch: 'allow' }, scope: 'all' })
+    expect(agent.watchlists()).toBeTruthy()
+    const queued = agent.watchlist({ type: 'create', name: '主力' })
+    expect(queued).toMatchObject({ ok: true, status: 'pending' })
+    expect((queued as { message: string }).message).toContain('无人值守')
+    expect(controller.store.state.prefs.watchlists.map((list) => list.name)).not.toContain('主力')
+    expect(agent.pending()).toMatchObject([{ kind: 'action', resource: 'watch' }])
+  })
+
+  it('不放宽：没开权限的仍然拒绝；有人值守的连接照原来', async () => {
+    const { api, controller } = await setup()
+    const identity = { kind: 'script', name: 'u' } as const
+    const plain = api.connect(identity)
+    const unattended = api.connect(identity, { unattended: true })
+    controller.setAgentGrant(agentKey(identity), { levels: { watch: 'allow' }, scope: 'all' })
+    expect(kindOf(plain.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+    controller.setAgentGrant(agentKey(identity), { levels: { watch: 'deny' }, scope: 'all' })
+    expect(kindOf(unattended.watchlist({ type: 'create', name: '乙' }))).toBe('denied')
   })
 })

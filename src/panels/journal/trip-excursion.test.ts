@@ -26,9 +26,9 @@ const SPEC = { kind: 'linear', contractSize: '1' } as const
 
 // 多头：10:00 买 2 @ 100，10 分钟后卖 2 @ 105。
 const TRIP: Trip = {
-  id: 'a|X@sim|net|t:f1',
+  id: 'a|X.SIM|net|t:f1',
   accountId: 'a',
-  instrument: 'X@sim',
+  instrument: 'X.SIM',
   leg: 'net',
   direction: 'long',
   status: 'closed',
@@ -85,7 +85,7 @@ function feed(trades: Trade[] | null, bars: Bar[], calls: { trades: number; bars
   return out
 }
 
-const base = { ref: 'X@sim', openTime: at(0), closeTime: at(10), now: at(60), signal: new AbortController().signal }
+const base = { ref: 'X.SIM', openTime: at(0), closeTime: at(10), now: at(60), signal: new AbortController().signal }
 
 describe('取行情：逐笔优先', () => {
   const trades = [tick('1', 2, 97), tick('2', 5, 108), tick('3', 8, 104)]

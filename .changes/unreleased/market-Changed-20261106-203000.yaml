@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '**Breaking: the local history cache has no size cap any more.** The `historyCache.setCap` request and the `setHistoryCacheCap` helper are removed, and `HistoryCacheStatus` no longer has `capBytes`; `historyCache.get` and `historyCache.clear` stay (clear now removes the local warehouse). `HistoryStore` gains an optional `refresh` so a store can bring the newest, unfinished chunk up to date itself instead of every request going to the source.'
+time: 2026-11-06T20:30:00Z

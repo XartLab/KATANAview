@@ -82,6 +82,7 @@ test('点折叠：图上收成细条、图例留在细条里，存成图层的 c
   await expect.poll(async () => (await panes(page))[1].collapsed).toBe(true)
   expect(await actions(page)).toEqual([{ type: 'layer', id: 'l1', collapsed: true }])
   // 存下来的整份放回图上（setPaneLayout）之后还是折叠的，不是被空布局冲掉。
+  // browser-practice-allow fixed-wait: 证明整份布局放回图上之后折叠没有被冲掉（负向断言，放回是异步 effect），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   const folded = await panes(page)
   expect(folded[1].collapsed).toBe(true)
@@ -114,6 +115,7 @@ test('上移：存成图层先后，图上与图例的先后一致，放回图�
   await page.locator(pane('l2')).getByRole('button', { name: '上移窗格' }).click()
   await expect.poll(async () => (await panes(page)).map((item) => item.id)).toEqual(['main', 'l2', 'l1'])
   expect(await actions(page)).toEqual([{ type: 'moveLayer', id: 'l2', to: 0 }])
+  // browser-practice-allow fixed-wait: 证明放回图上之后先后没有弹回去（负向断言，放回是异步 effect），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   expect((await panes(page)).map((item) => item.id)).toEqual(['main', 'l2', 'l1'])
   const macd = (await legendOf(page, 'MACD').boundingBox())!

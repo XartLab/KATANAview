@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Menu } from '@base-ui/react/menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useState, useSyncExternalStore } from 'react'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { Tooltip } from '../ui/Tooltip'
 import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
-import { SETTINGS_PAGES } from './settings-pages'
-import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
 
 // 训练场 demo（#395，决策记录 0009 的例外）：一个独立的静态页（public/training/），在同一个窗口里打开，页内「返回工作台」跳回来。
@@ -20,7 +28,7 @@ const TRAINING_PAGE = 'training/quickread.html'
 const openTraining = () => window.location.assign(new URL(TRAINING_PAGE, window.location.href))
 
 // 「菜单」照 ATAS X 8.0.15 的主菜单顺序（2026-10-19 实测，#397；Help › Logs 是 2026-10-11 实测，#232）：
-//   连接 · 工作区 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 学习 › · 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。
+//   连接 · 工作区 › · 我的（#724，KATANA 自有：做过的脚本、模板、工作区）· 版本信息块（ATAS 的位置是账号信息块）· 告警 · 设置 › · 帮助 › · 关于。学习 › 的两项（快速上手、训练场）并进了帮助 ›（#1832：菜单最多两层，1～2 项的二级菜单拆平）。
 // 没有内容的项不放入口（#155）：ATAS 的 Language（#382 没做完）、Settings 里的快捷键 / 时区 / 通用设置（还没有）先不放。
 // 我们没有浮动窗口，「告警」「日志」都在当前格子里开成普通面板（#235）。
 
@@ -29,8 +37,8 @@ export function MainMenu({
   workspaceId,
   workspaces,
   archiveStatus,
-  onCreate,
   onLoad,
+  onManage,
   onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
@@ -41,8 +49,9 @@ export function MainMenu({
   workspaceId: string
   workspaces: readonly ConsoleWorkspace[]
   archiveStatus: 'saved' | 'unsaved' | 'invalid'
-  onCreate: () => string | null
   onLoad: (id: string) => void
+  /** 打开「工作区管理」窗口（窗口由外壳挂着，快捷菜单也开它）。 */
+  onManage: () => void
   /** 删掉一个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因；删正在看的那个时先切走再删。「我的」里删工作区用。 */
   onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
@@ -53,136 +62,63 @@ export function MainMenu({
   onOpenHelp: (address: string) => void
 }) {
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
-  const [managerOpen, setManagerOpen] = useState(false)
-  const [managerSession, setManagerSession] = useState(0)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
-  const { t, i18n } = useLingui()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const { t } = useLingui()
   return (
     <>
-      <Menu.Root modal={false}>
-        <Menu.Trigger
-          className="kc-menu-trigger"
-          aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
-          title={t({ message: '菜单', context: 'tooltip' })}
-        >
-          <span className="kc-menu-mark" aria-hidden="true">
-            K/
-          </span>
-          <span>{t`菜单`}</span>
-          {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
-            <Menu.Popup className="k-pop kc-main-menu" aria-label={t`主菜单`}>
-              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'connections' })}>
-                {t`连接`}
-              </Menu.Item>
-              <WorkspaceMenu
-                workspaces={workspaces}
-                workspaceId={workspaceId}
-                elsewhere={elsewhere}
-                onRefresh={() => void controller.locks.refresh()}
-                onLoad={onLoad}
-                onOpenInNewWindow={onOpenInNewWindow}
-                onManage={() => {
-                  setManagerSession((value) => value + 1)
-                  setManagerOpen(true)
-                }}
-              />
-              <Menu.Item
-                className="k-pop-item"
-                onClick={() => {
-                  setMineSession((value) => value + 1)
-                  setMineOpen(true)
-                }}
-              >
-                {t`我的`}
-              </Menu.Item>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
-                  {t`学习`}
-                  <span aria-hidden="true">›</span>
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`学习`}>
-                      <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:getting-started')}>
-                        {t`快速上手`}
-                      </Menu.Item>
-                      <Menu.Item className="k-pop-item" onClick={openTraining}>
-                        {t`训练场 · 看盘快问（demo）`}
-                      </Menu.Item>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
-              <Menu.Separator className="k-pop-sep" />
-              <MenuVersionInfo />
-              <Menu.Separator className="k-pop-sep" />
-              <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('alerts')}>
-                {t`提醒`}
-              </Menu.Item>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
-                  {t`设置`}
-                  <span aria-hidden="true">›</span>
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`设置`}>
-                      {SETTINGS_PAGES.map((page) => (
-                        <Menu.Item
-                          key={page.id}
-                          className="k-pop-item"
-                          onClick={() => openDialog({ type: 'settings', page: page.id })}
-                        >
-                          {i18n._(page.title)}
-                        </Menu.Item>
-                      ))}
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className="k-pop-item">
-                  {t`帮助`}
-                  <span aria-hidden="true">›</span>
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label={t`帮助`}>
-                      <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
-                        {t`日志`}
-                      </Menu.Item>
-                      <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:')}>
-                        {t`帮助文档`}
-                      </Menu.Item>
-                      <ExternalMenuItem href={CHANGELOG_URL}>{t`新功能`}</ExternalMenuItem>
-                      <ExternalMenuItem href={NEW_ISSUE_URL}>{t`反馈问题`}</ExternalMenuItem>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
-              <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'about' })}>
-                {t`关于`}
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+      <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+        <Tooltip label={t({ message: '菜单', context: 'tooltip' })} disabled={menuOpen}>
+          <DropdownMenuTrigger
+            className="kc-menu-trigger"
+            aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
+          >
+            <span className="kc-menu-mark" aria-hidden="true">
+              K<span className="kc-menu-slash">/</span>
+            </span>
+            {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
+          </DropdownMenuTrigger>
+        </Tooltip>
+        <DropdownMenuContent side="bottom" align="start" sideOffset={2} className="kc-main-menu" aria-label={t`主菜单`}>
+          <DropdownMenuItem onSelect={() => openDialog({ type: 'connections' })}>{t`连接`}</DropdownMenuItem>
+          <WorkspaceMenu
+            workspaces={workspaces}
+            workspaceId={workspaceId}
+            elsewhere={elsewhere}
+            onRefresh={() => void controller.locks.refresh()}
+            onLoad={onLoad}
+            onOpenInNewWindow={onOpenInNewWindow}
+            onManage={onManage}
+          />
+          <DropdownMenuItem
+            onSelect={() => {
+              setMineSession((value) => value + 1)
+              setMineOpen(true)
+            }}
+          >
+            {t`我的`}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <MenuVersionInfo />
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => onOpenPanel('alerts')}>{t`提醒`}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openDialog({ type: 'settings' })}>{t`设置…`}</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{t`帮助`}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent aria-label={t`帮助`}>
+              <DropdownMenuItem onSelect={() => onOpenHelp('help:getting-started')}>{t`快速上手`}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onOpenHelp('help:')}>{t`帮助文档`}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={openTraining}>{t`训练场 · 看盘快问（demo）`}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onOpenPanel('logs')}>{t`日志`}</DropdownMenuItem>
+              <ExternalMenuItem href={CHANGELOG_URL}>{t`新功能`}</ExternalMenuItem>
+              <ExternalMenuItem href={NEW_ISSUE_URL}>{t`反馈问题`}</ExternalMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem onSelect={() => openDialog({ type: 'about' })}>{t`关于`}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-      <WorkspaceManagerDialog
-        key={managerSession}
-        open={managerOpen}
-        onOpenChange={setManagerOpen}
-        controller={controller}
-        workspaceId={workspaceId}
-        workspaces={workspaces}
-        archiveStatus={archiveStatus}
-        onCreate={onCreate}
-        onLoad={onLoad}
-      />
       <MyStuffDialog
         key={`mine-${mineSession}`}
         open={mineOpen}

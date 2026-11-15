@@ -77,7 +77,7 @@ describe('台账：复盘与错误类型只有人能写（#576，决策记录 00
       controller.ledgerAction({ type: 'account.create', name: '手工', currency: 'USDT' }) as { id: string }
     ).id
     const tag = (controller.ledgerAction({ type: 'tag.create', name: '追高' }) as { id: string }).id
-    const id = `${account}|BTCUSDT.P@binance|net|t:1`
+    const id = `${account}|BTCUSDT-PERP.BINANCE|net|t:1`
     const attempts: LedgerAction[] = [
       { type: 'review.set', id, account, patch: { note: 'Agent 想写的复盘', tagIds: [tag] } },
       { type: 'review.delete', id },

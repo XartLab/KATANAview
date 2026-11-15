@@ -55,7 +55,7 @@ const root = join(import.meta.dirname, '../..')
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // 24 小时都开的模拟品种只有四个（SIM1 到 SIM4）；模拟 A 股只在交易时段里有实时柱，基准不能依赖几点钟跑，所以 12 个面板循环用这四个。
-const SYMBOLS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SYMBOLS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 // showRange 摆的分钟数：1 分钟周期一分钟一根，摆 145 分钟时画面里数得出约 200 根（摆 200 分钟实测会多出约三成，两头留边）。
 const RANGE_MINUTES = 145
 const VISIBLE_BARS = 200
@@ -104,6 +104,7 @@ start(
     KATANA_SERVICE_HANDOFF: handoff,
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
+    KATANA_ALPACA: 'off',
     KATANA_MACRO: 'off',
   },
   openSync(serviceLog, 'a'),

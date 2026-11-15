@@ -56,12 +56,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 21 | Trading Journal (Trading statistics) | 交易日志/统计（8.0.12 重建；第 8 节） | 部分 | 交易日志面板（journal，目录「表格」组）：统计、交易、日志、剧本、委托、成交六页，数据来自本机台账；「交易」页按一笔（空仓到空仓）列出，点进一笔是单笔复盘页（笔记、剧本、错误类型；#390）；没有券商实时账户，实时统计等后端 | [#902] | [KB-journal]; [KB-stats] |
 | 22 | Risk Management | 风控模块（8.0.15；按账户限额（第 7 节）） | 部分 | 目录「表格 › 风险管理」（亏损限额面板）：按账户设日亏、日盈上限、连亏、笔数、敞口、集中度，使用度条，触发历史，放宽有 24 小时冷却；回放账户由执行网关拦下，手工 / 导入账户只显示；另有我们自己的「量化 › 风险看板」格子总览 | [#338] | [KB-risk]; [CL-15] |
 | 23 | Accounts | 账户表（7.0.10/8.0.12 重设计；Privacy mode） | 部分 | 目录「表格 › 账户」：状态灯、账户、币种、余额、已平盈亏、浮动盈亏（有行情才算）、手续费，隐私模式，点表头排序，右键复制 / 导出 CSV / 重置列；可用、购买力、占用保证金、杠杆台账算不出，手工和导入账户写「—」；没有券商账户 | [#902] | [CL-7010]; [CL-12] |
-| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖、在途、均价、现价、浮盈、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；行尾 ✎（保护）与 ✕（平仓）、右键平仓 / 反手，回放账户经 Gateway 市价平并撤挂单，手工 / 导入账户打开补录成交；SL/TP、设置 SL/TP 两列先不出现，等止盈止损做好再加 | [#902] | [KB-tradingmain]; [CL-7010] |
+| 24 | Positions | 持仓表（主窗口平仓；合并 Direction/Type 等字段） | 部分 | 目录「表格 › 仓位」（仓位簿，五种视角：品种 / 账户 / 策略 / 资产类别 / 品种×账户）：持仓 / 可卖（写「多 3」「空 3」，多空上涨跌色）、在途、均价、现价、浮盈、浮盈 %（默认收起，价差 ÷ 均价）、止盈、止损（只读，读持仓上的保护单，没设写「—」；ATAS 把 SL/TP 合在一列，我们分两列，和 TradingView 一致）、市值、权重，已平盈亏、手续费默认收起，点一行联动的图换品种；行尾 ✕（平仓）、右键平仓 / 反手，回放账户经 Gateway 市价平并撤挂单，手工 / 导入账户打开补录成交；行尾 ✎ 与右键「保护仓位…」打开保护框设止盈止损（回放账户，经 Gateway；对应 ATAS 的 Settings SL/TP，#1732） | [#902] | [KB-tradingmain]; [CL-7010] |
 | 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注，终态灰显；委托只有 Agent 补录与导入的终态记录，没有挂单，撤单置灰 | [#902] | [KB-tradingmain]; [CL-12] |
 | 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#902] | [CL-7010]; [CL-12] |
 | 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；撤单与平仓要下单通道 | [#901] | [CL-12] |
 | 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 这一格做成了「外部小组件」（嵌 TradingView 小组件，#727）；不能打开任意网页 | [#918] | [CL-12] |
-| 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 学习 › 快速上手（在应用里打开随应用打包的帮助面板，#1462）、训练场（demo，#395，src/shell/MainMenu.tsx）；没有学习中心窗口、书籍、模板库 | [#918] | [KB-mainwin]; [CL-12]; [CL-13] |
+| 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 帮助 › 快速上手（在应用里打开随应用打包的帮助面板，#1462）、训练场（demo，#395，src/shell/MainMenu.tsx）；没有学习中心窗口、书籍、模板库 | [#918] | [KB-mainwin]; [CL-12]; [CL-13] |
 | 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索、收藏、交易所/计价货币/产品类型筛选；没有 Info 页与连续合约 | [#885] | [KB-instr] |
 | 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 没有 | 没有跑策略的功能；目录「回测」是未实装卡 | [#637] | [KB-strat] |
 | 32 | Market Pressure (widget) | 市场压力（Widgets 菜单（第 3.9 节）） | 没有 | 没有（逐笔、盘口数据够）；见 3.9 | [#864] | [KB-mp] |
@@ -156,13 +156,13 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 74 | Auto (scale) | 自动档距（按品种自动选） | 有 | Footprint / TPO › 自动行高：一行至少 16px，挑 1/2/5/10… 个最小价位 | — | [KB-scale] |
 | 75 | Manual scaling / Reset Manual Scaling / Return to latest bar | 手动缩放与复位（拖价格/时间轴；双击价格轴恢复自动） | 有 | 拖价格轴转手动、双击回自动；右键「重置图表视图」Alt+R；右下角「回到最新」按钮、Alt+Shift+→ | — | [KB-crosshair]; [KB-quicklines] |
 | 76 | Exponential base Y-axis scaling | 指数纵轴缩放（8.0.14） | 部分 | 价格轴 › 对数（Alt+L）；ATAS 这项的具体行为未核，拿不准 | [#871] | [CL-14] |
-| 77 | Pointer | 指针（十字线菜单） | 有 | 工具条「鼠标」与图上右键「鼠标 ▸」› 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
-| 78 | Crosshair | 十字线 | 有 | 工具条「鼠标」与图上右键「鼠标 ▸」› 十字线（默认） | — | [KB-crosshair] |
-| 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 部分 | 图上右键「鼠标 ▸ 同步十字线」就是联动组的「组内同步：十字线」（第 80 行）的开关；只在同一联动组里同步，不是跨所有图表 | [#873] | [KB-crosshair] |
+| 77 | Pointer | 指针（十字线菜单） | 有 | 工具条「鼠标」› 箭头（系统箭头，不画十字线） | — | [KB-crosshair] |
+| 78 | Crosshair | 十字线 | 有 | 工具条「鼠标」› 十字线（默认） | — | [KB-crosshair] |
+| 79 | Global Crosshair | 全局十字线（跨所有图表同步，不论品种/周期） | 部分 | 工具条「鼠标 ▸ 同步十字线」就是联动组的「组内同步：十字线」（第 80 行）的开关；只在同一联动组里同步，不是跨所有图表 | [#873] | [KB-crosshair] |
 | 80 | Sync Crosshair | 同步十字线（仅在开了十字线的图间同步） | 有 | 联动组菜单「组内同步：十字线」：悬停一张图，同组别的图在同一时刻画十字线（周期不同落到包含那一刻的柱；同品种连价格横线一起，不同品种只画竖线）；光标设成圆点或箭头的图不发不收（`panels/chart/use-group-sync.ts`） | — | [KB-crosshair] |
 | 81 | Global cursor synchronization | 同品种光标同步（同品种多图按时间对齐（8.0.13）） | 部分 | 「组内同步：十字线」按时间对齐，周期不同也行；只在同一联动组里同步，同品种但不同组（或没进组）的图不同步 | [#873] | [CL-13] |
 | 82 | Snap Crosshair to Price | 十字线吸附价格（Visual settings → Crosshair） | 部分 | 绘图栏「磁吸」（设置 › 绘图「磁吸」）关 / 弱 / 强：十字线横线吸到指着那根柱最近的开高低收（弱：10px 内才吸；线、面积类只吸收盘价），价格标签与联动组里别的图的价格线都是吸附后的价；ATAS 的 Snap 具体吸什么（价位格还是开高低收）没核实到（2026-10-10 帮助页没打开），这里按 TradingView 的磁吸做，没有单独的 Snap 开关 | [#170] | [KB-visual] |
-| 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts）；图上右键「鼠标 ▸」里滚轮只放这一项 | — | [KB-crosshair] |
+| 83 | Mouse wheel: Zoom | 滚轮缩放 X | 有 | 滚轮缩放时间轴（view/wheel.ts）；工具条「鼠标」里滚轮只放这一项 | — | [KB-crosshair] |
 | 84 | Mouse wheel: Scroll | 滚轮平移 | 有 | 设置 › 画布 › 鼠标滚轮选「平移」：滚轮平移，按住 Ctrl 才缩放；触控板横滑照旧（`view/wheel.ts`，e2e/chart-navigation.spec.ts） | — | [KB-crosshair] |
 | 85 | Mouse wheel: ZoomXY | 滚轮双轴缩放（7.0.9 新增；7.0.10 起按工作区记忆、快速切换） | 有 | 设置 › 画布 › 鼠标滚轮选「两轴同缩」：缩放时间轴的同时按同样的倍数缩放鼠标所在窗格的价格轴；设置按图表面板存（e2e/chart-navigation.spec.ts） | — | [KB-crosshair]; [CL-709]; [CL-7010] |
 | 86 | Navigation (drag, Page Up/Down, scroll bar, arrows, Ctrl+wheel) | 平移导航 | 部分 | 拖动平移、←/→（Alt 一次 10 根）、Ctrl+↑/↓ 缩放、Page Up / Page Down 翻一屏、Ctrl+滚轮；没有滚动条 | [#161] | [KB-crosshair] |
@@ -188,7 +188,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 106 | Header status badges | 标题状态徽标（Historical（回放）、CrossTrading、TradingLocked、延迟指示（颜色可配）） | 部分 | 回放时图表状态区写「回放 · 暂停 / ×速度」（顶栏不再挂徽标）；图右上角状态牌（加载、补历史、断线）；没有 CrossTrading/TradingLocked（等后端）与延迟指示 | [#877] | [CL-15]; [KB-cross]; [CL-14] |
 | 107 | Rithmic data provider indicator | 数据源标识（Rithmic 连接时显示，不可隐藏） | 没有 | 建议不做：Rithmic 专属标识 | [#171] | [KB-quicklines] |
 | 108 | Candle countdown timer | K 线倒计时（价格标记旁（8.0.15）） | 有 | 来源 › K 线倒计时 / 价格轴 › 倒计时：现价标签下一行；非时间柱写还差几笔/量/跳 | — | [CL-15] |
-| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、图上右键「转到日期…」、图下方「转到」、Alt+G：日期 + 时刻（按这张图的时区，对话框里写明）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期与时刻是统一的分段输入（年-月-日、24 小时制，不随浏览器语言变），日期旁有单月日历；没有双月日历 | [#874] | [KB-chartwin]; [CL-15] |
+| 109 | Go to Date | 跳转日期（8.0.15 重设计；日历双月+快捷区间） | 部分 | 工具条「转到日期」、⋮ 菜单「转到日期」、图下方「转到」、Alt+G：日期 + 时刻（按这张图的时区，对话框里写明）、自定义区间，往前补历史；图下方一排区间快捷键（1D … All，同时改周期）；日期与时刻是统一的分段输入（年-月-日、24 小时制，不随浏览器语言变），日期旁有单月日历；没有双月日历 | [#874] | [KB-chartwin]; [CL-15] |
 | 110 | Full Screen | 全屏（全屏含截图按钮（7.0.10）） | 部分 | 格子头「最大化」或双击格子头（PaneFrame.tsx）；没有浏览器全屏 | [#873] | [KB-chartwin]; [CL-7010] |
 | 111 | Templates (Save / Edit / Set as Default / Export / Select Template) | 图表模板（工具条收藏模板；8.0.14 双击应用；X 可存自定义目录） | 有 | 工具条「模板」：应用、保存、另存为、设为默认、恢复出厂、管理（改名、删除、导入、导出） | — | [KB-templates]; [CL-14]; [CL-15] |
 | 112 | Recommended Templates Gallery | 推荐模板库（Learn 页；分 Chart / Smart DOM / Smart Tape / Positions） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#873] | [KB-gallery] |
@@ -201,7 +201,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 119 | Max Candles per Chart | 单图最大 K 数（Common Settings） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#870] | [KB-common] |
 | 120 | Orders at same price separate/grouped | 同价订单分组（7.0.9） | 等后端 | 要订单 | [#841] | [CL-709] |
 | 121 | Indicators list on chart | 图上指标列表（折叠/展开；打开设置、隐藏、移除、最小化面板） | 部分 | 主图例、副图图例每个指标一行，悬停出设置/显示隐藏/移除；副图可折叠成细条、最大化（窗格按钮）；缺折叠列表 | [#874] | [KB-indnav] |
-| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Go to date → 「转到日期…」Alt+G，Mode → 「图型 ▸」（Shift 键同 ATAS），Mouse → 「鼠标 ▸」（指针三项、同步十字线、滚轮缩放），Templates → 「模板 ▸」，Clone → 「克隆图表」（在整个布局右侧开一个配置相同的新格子），Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 <价> 添加告警…」；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放交易时可用，别的时候置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data；Add replay template 对到「存成回放模板…」 | [#836] | [KB-chartwin] |
+| 122 | Chart context menu (Buy Limit / Set alert / Chart Trader / Go to date / Change Instrument / Mode / Mouse / Templates / Indicators / Drawing objects / Clone / Trading session / Refresh / Reload / Reset / Export / Settings) | 图表右键菜单（2026-10-10 在 ATAS X 里读，记在 #221） | 部分 | 图上右键照 TradingView 的结构排（#224），ATAS 的几项补进来：Templates → 「模板 ▸」，Reset → 「重置图表视图」Alt+R，Export → 「导出图表数据」（CSV），Settings → 「设置…」，Set alert → 「在 <价> 添加告警…」；Go to date（工具条与 ⋮ 的「转到日期」Alt+G）、Mode（工具条图表类型，Shift 键同 ATAS）、Mouse（工具条鼠标）、Clone（格子标题右键「克隆面板」）、Add replay template（回放栏「回放模板」）移出了右键，菜单最多两层（#1832）；下单项（Buy Limit / Sell Stop）平铺在告警后面，回放交易时可用，别的时候置灰写「没有账户」；没有 Chart Trader / Lock trading、Change Instrument（工具条与打字搜品种）、Indicators 与 Drawing objects 子菜单（指标在工具条与 / 键，绘图在左侧绘图栏）、Trading session、Refresh、Reload all historical data | [#836] | [KB-chartwin] |
 
 ## 3. Indicators（指标，逐个列出）
 
@@ -680,21 +680,21 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 ## 5. Smart DOM（智能盘口）
 
-我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买单、主动买、价格、主动卖、卖单、Delta），不下单。
+我们的对应面板是「市场深度」（`src/panels/dom/`），照 OpenMarket 的 Order Book DOM：六列（买单、主动买、价格、主动卖、卖单、Delta）；有能下单的交易所账户时加「我的挂单」列与顶部交易条，在盘口上点价下单、拖单改价、撤单、平仓（#1700）。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；持仓、均价、盈亏等后端 | [#738] | [KB-cols]; [CL-709] |
+| 1 | Price (column) | 价格列（最新成交与持仓量/方向/均价/盈亏；7.0.9 按最优价算 PnL） | 部分 | 市场深度 › 价格列，买一那行加粗、上下亮线；最新成交那一档左边一条按买卖着色的竖条（`dom-draw.ts`）；有持仓时开仓均价那一档描一圈蓝框、写「多 3」（#1732，证据 e2e/dom-position.spec.ts）；按最优价算 PnL 没有 | [#738] | [KB-cols]; [CL-709] |
 | 2 | Bids (column) | 买盘列（Volume / Number of applications / Average volume） | 部分 | 买单列，只有量（币或美元），带热力条；挂单笔数、平均量要逐单数据 | [#164] | [KB-cols] |
 | 3 | Asks (column) | 卖盘列（同 Bids） | 部分 | 卖单列，同上 | [#164] | [KB-cols] |
-| 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 没有 | 买卖分两列；价梯是连续的，没挂单的价位也出一行；点击下单等后端 | [#742] | [KB-cols]; [ATAS-domupd] |
-| 5 | My orders | 我的订单（全部活动限价/止损单） | 等后端 | 要账户与订单 | [#899] | [KB-cols] |
-| 6 | My buy orders | 我的买单（X 钮撤买单） | 等后端 | 要账户与订单 | [#899] | [KB-cols]; [KB-tfdom] |
-| 7 | My sell orders | 我的卖单（X 钮撤卖单） | 等后端 | 要账户与订单 | [#899] | [KB-cols]; [KB-tfdom] |
+| 4 | Bid/Ask Ladder (column) | 单列买卖梯（Show Unavailable Rows；左键买右键卖） | 部分 | 买卖仍分两列，左键点价下单：点买单列 / 卖单列、或点别的列时按价在市价哪一边定买卖，市价另一侧是止损单（买止损在上、卖止损在下）；没有右键卖、单列梯、Show Unavailable Rows；证据 e2e/dom-trading.spec.ts | [#742] | [KB-cols]; [ATAS-domupd] |
+| 5 | My orders | 我的订单（全部活动限价/止损单） | 有 | 盘口「我的挂单」列（有交易账户时出现）：这个账户在这个品种上全部挂着的限价 / 止损单，按档位归行写未成交数量（止损前加 S），买绿卖红；读屏摘要里写「我的挂单」；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
+| 6 | My buy orders | 我的买单（X 钮撤买单） | 有 | 挂单列里买单格最右一截是叉，点它撤这一档的买单；中键或 Ctrl+点某一档撤那一档全部挂单；顶部「撤全部」撤这个品种全部；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols]; [KB-tfdom] |
+| 7 | My sell orders | 我的卖单（X 钮撤卖单） | 有 | 同第 6 行，卖单（挂单列买卖共用一列，按买卖着色） | [#899] | [KB-cols]; [KB-tfdom] |
 | 8 | Queue | 排队量（模拟估算，不保证成交顺序；加密缩写 8.0.12） | 等后端 | 要自己的订单；估算排队位置要逐单（MBO） | [#899] | [KB-cols]; [CL-12] |
-| 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 等后端 | 要账户与持仓 | [#899] | [KB-cols]; [ATAS-domupd] |
+| 9 | PNL & Orders | 盈亏与订单（默认 Price and Money） | 部分 | 市场深度「盈亏」列（默认收起）：每一档写在那个价平仓的浮盈（金额，涨跌色）；Price / Ticks 等显示方式与订单没有（#1732）；证据 e2e/dom-position.spec.ts | [#899] | [KB-cols]; [ATAS-domupd] |
 | 10 | Latest trade quantity | 最新成交量 | 有 | 「最新成交」列（默认隐藏，设置 › 列打开）：最后一笔成交的量写在它按方向归到的那一档，按买卖着色加粗 | [#164] | [KB-cols] |
-| 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 等后端 | 要下单通道 | [#899] | [KB-cols] |
+| 11 | DOM trader (column) | 盘口下单列（快速下单与管理） | 部分 | 「我的挂单」列加顶部交易条：数量预设（最小量、×2、×5、×10）与数量框（按品种记住）、持仓读数（数量、均价、浮动盈亏）、平仓 / 撤全部 / 反手；拖挂单到另一档改价（OKX 走改单，QMT 撤了重下）；没有 FIFO / LIFO、点最优价市价成交、热键下单；市价另一侧点下止损单，OKX 走条件单（order-algo），挂着可拖动改触发价、可撤（#1702）；证据 e2e/dom-trading.spec.ts | [#899] | [KB-cols] |
 | 12 | Histogram profile | 直方轮廓（量/笔数/买卖；直方或数字；X 清空、R 恢复） | 有 | 主动买 / 主动卖两列按价位累计；可按量或笔数，可只画直方或只写数字；清空（Ctrl/Cmd+R）与恢复（R，把清空前的累计加回到清空后新增的上面）都有热键和右键菜单 | [#738] | [KB-cols]; [ATAS-domupd] |
 | 13 | Trades | 成交统计列（OI、Volume、Purchases、Sales、Intraspread、Above ask、Below bid；周期可配） | 部分 | 主动买、主动卖、成交量、Delta 比例，价差内、穿卖一、穿买一（后三列默认隐藏，设置 › 列；按成交前的买一卖一判，数据源不给就用成交到达时的盘口）；统计窗口用「成交保留」（秒，0 = 从打开起），清空主动买卖一起清；没有 OI（加密现货没有，永续的 OI 不是逐价位的，#736 定不做） | [#736] | [KB-cols] |
 | 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 有 | 主动买列：设「成交保留」后只算最近那么多秒，旧的按交易所时间自清（照 flowsurface 的 TradeStore 自清算法）；也可随时清空（热键 / 右键 / 工具条） | [#164] | [KB-cols]; [CL-709] |
@@ -735,7 +735,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 49 | Tooltips toggle | 提示开关（7.0.10） | 没有 | 没有 | [#880] | [CL-7010] |
 | 50 | Design mode | 设计模式（按钮尺寸/颜色/文字/位置、列宽/对齐/显隐） | 没有 | 只有设置 › 列的显隐与列宽 | [#880] | [KB-design] |
 | 51 | Templates (Load / Reset / Defaults / Add / Save / Delete / Rename / Export / Import) | 盘口模板 | 有 | 工具条模板 + 管理模板窗，九个动作都在（`kit/templates.ts`、`TemplatesDialog.tsx`） | — | [KB-domtpl] |
-| 52 | Simple Order Entry | 简单下单（现价下点=Buy Limit、上点=Buy Stop、点最优 Ask=Buy Market） | 等后端 | 要下单通道 | [#900] | [KB-tfdom] |
+| 52 | Simple Order Entry | 简单下单（现价下点=Buy Limit、上点=Buy Stop、点最优 Ask=Buy Market） | 部分 | 左键点价挂限价（现价下买、上卖），市价另一侧点是止损单（OKX 走条件单 order-algo，#1702）；没有点最优 Ask 市价成交；证据 e2e/dom-trading.spec.ts | [#900] | [KB-tfdom] |
 | 53 | Manual Order Entry | 手动下单（左键 Limit、右键 Stop） | 等后端 | 要下单通道 | [#900] | [KB-tfdom] |
 | 54 | MKT button | 市价按钮（Bids 列买、Asks 列卖） | 等后端 | 要下单通道 | [#900] | [KB-tfdom] |
 | 55 | Move order (click / Drag & Drop) | 改价（选中后点新价或拖拽） | 等后端 | 要订单 | [#900] | [KB-tfdom] |
@@ -842,25 +842,25 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Buy Market / Sell Market | 市价买/卖 | 等后端 | 要下单通道 | [#844] | [KB-tpclass] |
 | 23 | Buy Ask / Sell Ask | 挂卖一价（最优 Ask 限价） | 等后端 | 要下单通道 | [#844] | [KB-tpclass] |
 | 24 | Buy Bid / Sell Bid | 挂买一价（最优 Bid 限价） | 等后端 | 要下单通道 | [#844] | [KB-tpclass] |
-| 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 部分 | Gateway 有撤单与按品种全撤；按方向撤（Bids / Asks）与界面入口没有 | [#901] | [KB-tpclass] |
+| 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 有 | 右键图上的委托线或仓位线：撤全部买单、撤全部卖单、撤全部挂单（这个品种）；Gateway 的 cancelAll 可按方向、类型过滤（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts | [#901] | [KB-tpclass] |
 | 26 | Reverse | 反手 | 部分 | Gateway 有反手（平掉再反向开同样多）；仓位簿右键「反手」可用（回放账户，一句确认）；图上、DOM 的入口没有 | [#901] | [KB-tpclass] |
 | 27 | Close | 平仓（可同时撤单） | 部分 | Gateway 有平仓（先撤这个品种的挂单，再市价平）与全平；仓位簿行尾 ✕、右键、分组行都能平（回放账户），确认可用「一键交易」关掉；图上的平仓还没有 | [#901] | [KB-tpclass] |
-| 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 等后端 | 要持仓 | [#844] | [KB-tpclass] |
+| 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 图上持仓线的盈亏有「金额 / 跳数 / 百分比 / 隐藏」四个选项（百分比 = 价差 ÷ 开仓均价，空头取反）；点仓位标签依次循环（#1732）；证据 e2e/chart-position-settings.spec.ts | [#844] | [KB-tpclass] |
 | 29 | Flat / Position Size / Entry | 持仓与均价 | 等后端 | 仓位表有持仓数量、均价；交易面板里的这一行要下单通道 | [#844] | [KB-tpclass] |
-| 30 | Breakeven button | 保本按钮 | 等后端 | 要持仓 | [#845] | [KB-tpclass] |
+| 30 | Breakeven button | 保本按钮 | 有 | 右键图上仓位线、仓位簿行「保本（止损移到开仓价）」，保护框里止损旁「设为开仓价」；只是手动一次，不是自动保本（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts、e2e/position-protect.spec.ts | [#845] | [KB-tpclass] |
 | 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 等后端 | 要券商连接 | [#844] | [KB-tpclass] |
 | 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 等后端 | 要下单通道 | [#844] | [CL-709] |
 | 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 等后端 | 有入口：图表工具条「交易面板」只显示「连接您的交易账户」 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
 | 34 | Trading From Chart Mode: Auto-Detection | 自动识别（按点击价与键判方向/类型） | 等后端 | 要下单通道 | [#842] | [KB-tradeset] |
 | 35 | Trading From Chart Mode: "Lclick: Buy. Rclick: Sell" | 左买右卖 | 等后端 | 要下单通道 | [#842] | [KB-tradeset] |
-| 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 等后端 | 要下单通道 | [#842] | [KB-tfchart] |
+| 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 部分 | 图上交易所账户的挂单线可拖动改价（标签条显示放在新价的预估盈亏）、点线上 ✕ 撤单，持仓线 ✕ 平仓、⇅ 反手；没有在图上点击直接下单（回放交易的「+」菜单与右键菜单照旧），持仓线不能往外拖出止盈止损（OKX 不支持给已有持仓单独加）；证据 e2e/dom-trading.spec.ts | [#842] | [KB-tfchart] |
 | 37 | Drag order label to move | 拖签改价 | 等后端 | 要订单；图上可拖的价格线机制已有（告警线） | [#841] | [KB-tfchart] |
 | 38 | X on order / position label | 签上撤单/平仓 | 等后端 | 要订单与持仓 | [#841] | [KB-tfchart] |
 | 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键菜单里的买卖两项能在指针那一价挂限价或止损单（方向随价：现价下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；数量用图头数量框）；没有回放交易时置灰写「没有账户」 | [#842] | [KB-tfchart] |
 | 40 | Cursor tooltip (order type preview) | 下单类型提示 | 等后端 | 要下单通道 | [#842] | [KB-tfchart] |
 | 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 等后端 | 要自己的成交 | [#841] | [KB-tradeset] |
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 等后端 | 要订单 | [#841] | [KB-tradeset] |
-| 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 等后端 | 要持仓 | [#841] | [KB-tradeset] |
+| 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 设置 › 交易：仓位线（显示 / 隐藏 / 开着交易面板时显示）、仓位标签偏移（像素）、仓位线颜色、标签底色、盈利色、亏损色（留空跟主题；名字块的字色按底色自动取可读的，不单设 Text Color）（#1732）；证据 e2e/chart-position-settings.spec.ts | [#841] | [KB-tradeset] |
 | 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 等后端 | 要交易面板 | [#842] | [CL-15] |
 | 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；下单面板「出场」里各一个开关按价格填（回放账户）；没有 ticks、百分比 | [#845] | [KB-sltp]; [KB-aes] |
 | 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 等后端 | 要下单通道 | [#845] | [KB-sltp] |
@@ -906,8 +906,8 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 86 | Chart Strategies (C# ChartStrategy) | 图表策略（Strategies 文件夹；参数经 API；策略表启停钮） | 等后端 | 要下单通道；目录「脚本编辑器」「回测」是未实装卡 | [#932] | [KB-strat]; [CL-709] |
 | 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 等后端 | 要下单通道 | [#901] | [KB-thk]; [KB-hotkeys] |
 | 88 | Trading hotkeys: Buy/Sell Ask, Buy/Sell Bid | 热键：挂单（A / D） | 等后端 | 要下单通道 | [#901] | [KB-thk] |
-| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 等后端 | 要订单 | [#901] | [KB-thk] |
-| 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 等后端 | 要持仓 | [#901] | [KB-thk] |
+| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 部分 | 图有焦点、在回放交易里：E 撤全部、Z 撤限价、X 撤止损（含止损限价），快捷键表「交易」组可改（#1732）；Cancel Asks / Bids 没有默认键，没加；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
+| 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 有 | 图有焦点、在回放交易里：Q 平仓、R 反手，走和按钮同一个确认（一键交易开着直接发），可改键（#1732）；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
 | 91 | Trading hotkeys: Volume Presets 1–5 / increase / decrease size | 热键：数量（8.0.13 增减仓位热键） | 等后端 | 要下单通道 | [#901] | [KB-thk]; [CL-13] |
 | 92 | Hotkey: close all positions & cancel all orders across accounts | 热键：全账户清仓（8.0.13） | 等后端 | 要账户 | [#901] | [CL-13] |
 | 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 等后端 | 有入口：图表工具条与设置的「盘口交易」开关，没人读 | [#900] | [KB-domtrader] |
@@ -938,7 +938,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 17 | Connection settings locked during replay | 回放锁连接（8.0.15；8.0.14 回放中禁换品种） | 没有 | 建议不做：回放源独立于实时连接，回放中换品种、开关连接都不影响回放 | [#171] | [CL-15]; [CL-14] |
 | 18 | Loop playback | 循环播放（8.0.12） | 没有 | 放到追上现在就停 | [#878] | [CL-12] |
 | 19 | Replay time zone selection | 回放时区（8.0.12） | 有 | 回放起点的输入与读数都按这张图的时区（跟随全局显示时区 / 交易所 / UTC / 本地），输入框旁写明时区名；回放交易面板里的时刻同一个时区（#193） | [#163] | [CL-12] |
-| 20 | Replay templates | 回放模板（7.0.10 回放中用模板；8.0.13 图表段存为回放模板） | 有 | 回放控制条「模板」存下这一段（品种、周期、起点、回放周期、速度、单图 / 全部图表），图上右键「存成回放模板…」把那根柱当起点存；从模板「从头开始」换回模板的设置、暂停在起点。模板跟账户走，不属于工作区；回放中照常能用图表模板（右键「模板 ▸」）。ATAS 模板里具体存哪些项没读到原文，待核对 | [#163] | [CL-7010]; [CL-13] |
+| 20 | Replay templates | 回放模板（7.0.10 回放中用模板；8.0.13 图表段存为回放模板） | 有 | 回放控制条「模板」存下这一段（品种、周期、起点、回放周期、速度、单图 / 全部图表）；从模板「从头开始」换回模板的设置、暂停在起点。模板跟账户走，不属于工作区；回放中照常能用图表模板（右键「模板 ▸」）。ATAS 模板里具体存哪些项没读到原文，待核对 | [#163] | [CL-7010]; [CL-13] |
 | 21 | Drawing tools during replay | 回放中绘图（7.0.9） | 没有 | 没有绘图 | [#897] | [CL-709] |
 | 22 | Alerts routed via AlertManager in fast replay | 快放告警限流（8.0.14） | 部分 | 价格告警回放时不判断（只看实时）；磁带提醒在回放成交上照常高亮，同一音高 0.4 秒内只响一次 | [#877] | [CL-14] |
 | 23 | Trading statistics: RealTime / History modes | 实时/历史模式（History：时间/账户/品种 + Load） | 部分 | 交易日志面板的过滤行：时段（全部、今天、7 天、30 天、3 月、1 年、自定义起止日）、账户、品种、剧本，选好立即算；没有实时 / 历史两种模式与 Load 按钮（台账里的成交一直在） | [#890] | [KB-stats] |
@@ -1046,7 +1046,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 6 | Layouts (Add / Clone / switch via Select Layouts panel) | 布局（8.0.15 窗口更紧凑） | 部分 | 工作区标签相当于布局：添加、克隆、⌘1–9 / Ctrl+Tab 切换、拖动排序；没有工作区里的多套布局 | [#883] | [KB-layout]; [CL-15] |
 | 7 | Working layers (Load / Add / Delete / Rename / Clone / Up / Down) | 工作层 | 没有 | 没有 | [#883] | [KB-layout] |
 | 8 | Universal layer | 通用层（跨所有层可见） | 没有 | 没有 | [#883] | [KB-layout] |
-| 9 | Windows arranging (merge / dock left-right-top-bottom / tabs) | 窗口合并停靠（Classic） | 有 | 分格可拖分隔条；拖面板标签停靠到格子上下左右或并成标签（`WorkspaceCanvas.tsx` 的 dock）；最大化、关闭其他 | — | [KB-arrange] |
+| 9 | Windows arranging (merge / dock left-right-top-bottom / tabs) | 窗口合并停靠（Classic） | 有 | 分格可拖分隔条；按住面板标题或格子底部的标签拖到别的格子：边上（离边 ≤25%）拆成两格各一半，中间并成标签，落点有预览块、Esc 取消、松手后格子弹簧滑到位（`pane-drag.ts`、`movePanel` 动作，Agent 也能调）；最大化、关闭其他 | — | [KB-arrange] |
 | 10 | Tab architecture (ATAS X) | 标签页架构（任意数量图表与 widget） | 有 | 最多 8 个工作区标签、每个 16 格，格子里可叠多个面板标签；有上限 | — | [ATAS-X] |
 | 11 | Windows Linking (color groups) | 颜色联动组（同步品种；Chart、Smart DOM、Smart Tape、Bid/Ask Tape、All Prices、Heatmap、Forward Curve、Options Board） | 有 | 每个面板工具条 Group：A–D 四组，组内同步品种，可选同步周期 | — | [KB-link] |
 | 12 | Link Price Axis | 价格轴联动（见 2.114） | 部分 | 图表之间已联（见 2.114）；热力图、SmartDOM 不参与，没有 Display Price Panel | [#881] | [KB-lpa] |
@@ -1403,156 +1403,156 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [ATAS-8012]: https://atas.net/blog/latest-8-0-12/
 [DOCS-X]: https://docs.atas.net/en/md_DataFeedsCore_2Docs_2en_20200__ATASX__Indicator.html
 
-[#153]: https://github.com/XartLab/KatanaConsole/issues/153
-[#156]: https://github.com/XartLab/KatanaConsole/issues/156
-[#160]: https://github.com/XartLab/KatanaConsole/issues/160
-[#161]: https://github.com/XartLab/KatanaConsole/issues/161
-[#163]: https://github.com/XartLab/KatanaConsole/issues/163
-[#164]: https://github.com/XartLab/KatanaConsole/issues/164
-[#170]: https://github.com/XartLab/KatanaConsole/issues/170
-[#171]: https://github.com/XartLab/KatanaConsole/issues/171
-[#172]: https://github.com/XartLab/KatanaConsole/issues/172
-[#173]: https://github.com/XartLab/KatanaConsole/issues/173
-[#193]: https://github.com/XartLab/KatanaConsole/issues/193
-[#338]: https://github.com/XartLab/KatanaConsole/issues/338
-[#350]: https://github.com/XartLab/KatanaConsole/issues/350
-[#380]: https://github.com/XartLab/KatanaConsole/issues/380
-[#382]: https://github.com/XartLab/KatanaConsole/issues/382
-[#451]: https://github.com/XartLab/KatanaConsole/issues/451
-[#590]: https://github.com/XartLab/KatanaConsole/issues/590
-[#593]: https://github.com/XartLab/KatanaConsole/issues/593
-[#604]: https://github.com/XartLab/KatanaConsole/issues/604
-[#605]: https://github.com/XartLab/KatanaConsole/issues/605
-[#606]: https://github.com/XartLab/KatanaConsole/issues/606
-[#608]: https://github.com/XartLab/KatanaConsole/issues/608
-[#609]: https://github.com/XartLab/KatanaConsole/issues/609
-[#611]: https://github.com/XartLab/KatanaConsole/issues/611
-[#612]: https://github.com/XartLab/KatanaConsole/issues/612
-[#613]: https://github.com/XartLab/KatanaConsole/issues/613
-[#614]: https://github.com/XartLab/KatanaConsole/issues/614
-[#615]: https://github.com/XartLab/KatanaConsole/issues/615
-[#616]: https://github.com/XartLab/KatanaConsole/issues/616
-[#617]: https://github.com/XartLab/KatanaConsole/issues/617
-[#618]: https://github.com/XartLab/KatanaConsole/issues/618
-[#619]: https://github.com/XartLab/KatanaConsole/issues/619
-[#620]: https://github.com/XartLab/KatanaConsole/issues/620
-[#634]: https://github.com/XartLab/KatanaConsole/issues/634
-[#636]: https://github.com/XartLab/KatanaConsole/issues/636
-[#637]: https://github.com/XartLab/KatanaConsole/issues/637
-[#673]: https://github.com/XartLab/KatanaConsole/issues/673
-[#674]: https://github.com/XartLab/KatanaConsole/issues/674
-[#676]: https://github.com/XartLab/KatanaConsole/issues/676
-[#679]: https://github.com/XartLab/KatanaConsole/issues/679
-[#686]: https://github.com/XartLab/KatanaConsole/issues/686
-[#687]: https://github.com/XartLab/KatanaConsole/issues/687
-[#688]: https://github.com/XartLab/KatanaConsole/issues/688
-[#689]: https://github.com/XartLab/KatanaConsole/issues/689
-[#691]: https://github.com/XartLab/KatanaConsole/issues/691
-[#692]: https://github.com/XartLab/KatanaConsole/issues/692
-[#693]: https://github.com/XartLab/KatanaConsole/issues/693
-[#694]: https://github.com/XartLab/KatanaConsole/issues/694
-[#696]: https://github.com/XartLab/KatanaConsole/issues/696
-[#698]: https://github.com/XartLab/KatanaConsole/issues/698
-[#699]: https://github.com/XartLab/KatanaConsole/issues/699
-[#700]: https://github.com/XartLab/KatanaConsole/issues/700
-[#722]: https://github.com/XartLab/KatanaConsole/issues/722
-[#733]: https://github.com/XartLab/KatanaConsole/issues/733
-[#736]: https://github.com/XartLab/KatanaConsole/issues/736
-[#737]: https://github.com/XartLab/KatanaConsole/issues/737
-[#738]: https://github.com/XartLab/KatanaConsole/issues/738
-[#739]: https://github.com/XartLab/KatanaConsole/issues/739
-[#740]: https://github.com/XartLab/KatanaConsole/issues/740
-[#742]: https://github.com/XartLab/KatanaConsole/issues/742
-[#743]: https://github.com/XartLab/KatanaConsole/issues/743
-[#744]: https://github.com/XartLab/KatanaConsole/issues/744
-[#746]: https://github.com/XartLab/KatanaConsole/issues/746
-[#747]: https://github.com/XartLab/KatanaConsole/issues/747
-[#749]: https://github.com/XartLab/KatanaConsole/issues/749
-[#750]: https://github.com/XartLab/KatanaConsole/issues/750
-[#751]: https://github.com/XartLab/KatanaConsole/issues/751
-[#780]: https://github.com/XartLab/KatanaConsole/issues/780
-[#827]: https://github.com/XartLab/KatanaConsole/issues/827
-[#828]: https://github.com/XartLab/KatanaConsole/issues/828
-[#830]: https://github.com/XartLab/KatanaConsole/issues/830
-[#831]: https://github.com/XartLab/KatanaConsole/issues/831
-[#832]: https://github.com/XartLab/KatanaConsole/issues/832
-[#833]: https://github.com/XartLab/KatanaConsole/issues/833
-[#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#836]: https://github.com/XartLab/KatanaConsole/issues/836
-[#838]: https://github.com/XartLab/KatanaConsole/issues/838
-[#840]: https://github.com/XartLab/KatanaConsole/issues/840
-[#841]: https://github.com/XartLab/KatanaConsole/issues/841
-[#842]: https://github.com/XartLab/KatanaConsole/issues/842
-[#843]: https://github.com/XartLab/KatanaConsole/issues/843
-[#844]: https://github.com/XartLab/KatanaConsole/issues/844
-[#845]: https://github.com/XartLab/KatanaConsole/issues/845
-[#848]: https://github.com/XartLab/KatanaConsole/issues/848
-[#849]: https://github.com/XartLab/KatanaConsole/issues/849
-[#850]: https://github.com/XartLab/KatanaConsole/issues/850
-[#851]: https://github.com/XartLab/KatanaConsole/issues/851
-[#852]: https://github.com/XartLab/KatanaConsole/issues/852
-[#853]: https://github.com/XartLab/KatanaConsole/issues/853
-[#854]: https://github.com/XartLab/KatanaConsole/issues/854
-[#855]: https://github.com/XartLab/KatanaConsole/issues/855
-[#856]: https://github.com/XartLab/KatanaConsole/issues/856
-[#859]: https://github.com/XartLab/KatanaConsole/issues/859
-[#860]: https://github.com/XartLab/KatanaConsole/issues/860
-[#861]: https://github.com/XartLab/KatanaConsole/issues/861
-[#862]: https://github.com/XartLab/KatanaConsole/issues/862
-[#863]: https://github.com/XartLab/KatanaConsole/issues/863
-[#864]: https://github.com/XartLab/KatanaConsole/issues/864
-[#868]: https://github.com/XartLab/KatanaConsole/issues/868
-[#870]: https://github.com/XartLab/KatanaConsole/issues/870
-[#871]: https://github.com/XartLab/KatanaConsole/issues/871
-[#872]: https://github.com/XartLab/KatanaConsole/issues/872
-[#873]: https://github.com/XartLab/KatanaConsole/issues/873
-[#874]: https://github.com/XartLab/KatanaConsole/issues/874
-[#875]: https://github.com/XartLab/KatanaConsole/issues/875
-[#876]: https://github.com/XartLab/KatanaConsole/issues/876
-[#877]: https://github.com/XartLab/KatanaConsole/issues/877
-[#878]: https://github.com/XartLab/KatanaConsole/issues/878
-[#879]: https://github.com/XartLab/KatanaConsole/issues/879
-[#880]: https://github.com/XartLab/KatanaConsole/issues/880
-[#881]: https://github.com/XartLab/KatanaConsole/issues/881
-[#883]: https://github.com/XartLab/KatanaConsole/issues/883
-[#884]: https://github.com/XartLab/KatanaConsole/issues/884
-[#885]: https://github.com/XartLab/KatanaConsole/issues/885
-[#886]: https://github.com/XartLab/KatanaConsole/issues/886
-[#887]: https://github.com/XartLab/KatanaConsole/issues/887
-[#888]: https://github.com/XartLab/KatanaConsole/issues/888
-[#890]: https://github.com/XartLab/KatanaConsole/issues/890
-[#892]: https://github.com/XartLab/KatanaConsole/issues/892
-[#895]: https://github.com/XartLab/KatanaConsole/issues/895
-[#896]: https://github.com/XartLab/KatanaConsole/issues/896
-[#897]: https://github.com/XartLab/KatanaConsole/issues/897
-[#898]: https://github.com/XartLab/KatanaConsole/issues/898
-[#899]: https://github.com/XartLab/KatanaConsole/issues/899
-[#900]: https://github.com/XartLab/KatanaConsole/issues/900
-[#901]: https://github.com/XartLab/KatanaConsole/issues/901
-[#902]: https://github.com/XartLab/KatanaConsole/issues/902
-[#903]: https://github.com/XartLab/KatanaConsole/issues/903
-[#904]: https://github.com/XartLab/KatanaConsole/issues/904
-[#905]: https://github.com/XartLab/KatanaConsole/issues/905
-[#906]: https://github.com/XartLab/KatanaConsole/issues/906
-[#907]: https://github.com/XartLab/KatanaConsole/issues/907
-[#908]: https://github.com/XartLab/KatanaConsole/issues/908
-[#909]: https://github.com/XartLab/KatanaConsole/issues/909
-[#910]: https://github.com/XartLab/KatanaConsole/issues/910
-[#912]: https://github.com/XartLab/KatanaConsole/issues/912
-[#913]: https://github.com/XartLab/KatanaConsole/issues/913
-[#915]: https://github.com/XartLab/KatanaConsole/issues/915
-[#916]: https://github.com/XartLab/KatanaConsole/issues/916
-[#917]: https://github.com/XartLab/KatanaConsole/issues/917
-[#918]: https://github.com/XartLab/KatanaConsole/issues/918
-[#919]: https://github.com/XartLab/KatanaConsole/issues/919
-[#925]: https://github.com/XartLab/KatanaConsole/issues/925
-[#926]: https://github.com/XartLab/KatanaConsole/issues/926
-[#927]: https://github.com/XartLab/KatanaConsole/issues/927
-[#932]: https://github.com/XartLab/KatanaConsole/issues/932
-[#933]: https://github.com/XartLab/KatanaConsole/issues/933
-[#934]: https://github.com/XartLab/KatanaConsole/issues/934
-[#935]: https://github.com/XartLab/KatanaConsole/issues/935
-[#936]: https://github.com/XartLab/KatanaConsole/issues/936
-[#939]: https://github.com/XartLab/KatanaConsole/issues/939
-[#940]: https://github.com/XartLab/KatanaConsole/issues/940
-[#157]: https://github.com/XartLab/KatanaConsole/issues/157
+[#153]: https://github.com/XartLab/KATANAview/issues/153
+[#156]: https://github.com/XartLab/KATANAview/issues/156
+[#160]: https://github.com/XartLab/KATANAview/issues/160
+[#161]: https://github.com/XartLab/KATANAview/issues/161
+[#163]: https://github.com/XartLab/KATANAview/issues/163
+[#164]: https://github.com/XartLab/KATANAview/issues/164
+[#170]: https://github.com/XartLab/KATANAview/issues/170
+[#171]: https://github.com/XartLab/KATANAview/issues/171
+[#172]: https://github.com/XartLab/KATANAview/issues/172
+[#173]: https://github.com/XartLab/KATANAview/issues/173
+[#193]: https://github.com/XartLab/KATANAview/issues/193
+[#338]: https://github.com/XartLab/KATANAview/issues/338
+[#350]: https://github.com/XartLab/KATANAview/issues/350
+[#380]: https://github.com/XartLab/KATANAview/issues/380
+[#382]: https://github.com/XartLab/KATANAview/issues/382
+[#451]: https://github.com/XartLab/KATANAview/issues/451
+[#590]: https://github.com/XartLab/KATANAview/issues/590
+[#593]: https://github.com/XartLab/KATANAview/issues/593
+[#604]: https://github.com/XartLab/KATANAview/issues/604
+[#605]: https://github.com/XartLab/KATANAview/issues/605
+[#606]: https://github.com/XartLab/KATANAview/issues/606
+[#608]: https://github.com/XartLab/KATANAview/issues/608
+[#609]: https://github.com/XartLab/KATANAview/issues/609
+[#611]: https://github.com/XartLab/KATANAview/issues/611
+[#612]: https://github.com/XartLab/KATANAview/issues/612
+[#613]: https://github.com/XartLab/KATANAview/issues/613
+[#614]: https://github.com/XartLab/KATANAview/issues/614
+[#615]: https://github.com/XartLab/KATANAview/issues/615
+[#616]: https://github.com/XartLab/KATANAview/issues/616
+[#617]: https://github.com/XartLab/KATANAview/issues/617
+[#618]: https://github.com/XartLab/KATANAview/issues/618
+[#619]: https://github.com/XartLab/KATANAview/issues/619
+[#620]: https://github.com/XartLab/KATANAview/issues/620
+[#634]: https://github.com/XartLab/KATANAview/issues/634
+[#636]: https://github.com/XartLab/KATANAview/issues/636
+[#637]: https://github.com/XartLab/KATANAview/issues/637
+[#673]: https://github.com/XartLab/KATANAview/issues/673
+[#674]: https://github.com/XartLab/KATANAview/issues/674
+[#676]: https://github.com/XartLab/KATANAview/issues/676
+[#679]: https://github.com/XartLab/KATANAview/issues/679
+[#686]: https://github.com/XartLab/KATANAview/issues/686
+[#687]: https://github.com/XartLab/KATANAview/issues/687
+[#688]: https://github.com/XartLab/KATANAview/issues/688
+[#689]: https://github.com/XartLab/KATANAview/issues/689
+[#691]: https://github.com/XartLab/KATANAview/issues/691
+[#692]: https://github.com/XartLab/KATANAview/issues/692
+[#693]: https://github.com/XartLab/KATANAview/issues/693
+[#694]: https://github.com/XartLab/KATANAview/issues/694
+[#696]: https://github.com/XartLab/KATANAview/issues/696
+[#698]: https://github.com/XartLab/KATANAview/issues/698
+[#699]: https://github.com/XartLab/KATANAview/issues/699
+[#700]: https://github.com/XartLab/KATANAview/issues/700
+[#722]: https://github.com/XartLab/KATANAview/issues/722
+[#733]: https://github.com/XartLab/KATANAview/issues/733
+[#736]: https://github.com/XartLab/KATANAview/issues/736
+[#737]: https://github.com/XartLab/KATANAview/issues/737
+[#738]: https://github.com/XartLab/KATANAview/issues/738
+[#739]: https://github.com/XartLab/KATANAview/issues/739
+[#740]: https://github.com/XartLab/KATANAview/issues/740
+[#742]: https://github.com/XartLab/KATANAview/issues/742
+[#743]: https://github.com/XartLab/KATANAview/issues/743
+[#744]: https://github.com/XartLab/KATANAview/issues/744
+[#746]: https://github.com/XartLab/KATANAview/issues/746
+[#747]: https://github.com/XartLab/KATANAview/issues/747
+[#749]: https://github.com/XartLab/KATANAview/issues/749
+[#750]: https://github.com/XartLab/KATANAview/issues/750
+[#751]: https://github.com/XartLab/KATANAview/issues/751
+[#780]: https://github.com/XartLab/KATANAview/issues/780
+[#827]: https://github.com/XartLab/KATANAview/issues/827
+[#828]: https://github.com/XartLab/KATANAview/issues/828
+[#830]: https://github.com/XartLab/KATANAview/issues/830
+[#831]: https://github.com/XartLab/KATANAview/issues/831
+[#832]: https://github.com/XartLab/KATANAview/issues/832
+[#833]: https://github.com/XartLab/KATANAview/issues/833
+[#834]: https://github.com/XartLab/KATANAview/issues/834
+[#836]: https://github.com/XartLab/KATANAview/issues/836
+[#838]: https://github.com/XartLab/KATANAview/issues/838
+[#840]: https://github.com/XartLab/KATANAview/issues/840
+[#841]: https://github.com/XartLab/KATANAview/issues/841
+[#842]: https://github.com/XartLab/KATANAview/issues/842
+[#843]: https://github.com/XartLab/KATANAview/issues/843
+[#844]: https://github.com/XartLab/KATANAview/issues/844
+[#845]: https://github.com/XartLab/KATANAview/issues/845
+[#848]: https://github.com/XartLab/KATANAview/issues/848
+[#849]: https://github.com/XartLab/KATANAview/issues/849
+[#850]: https://github.com/XartLab/KATANAview/issues/850
+[#851]: https://github.com/XartLab/KATANAview/issues/851
+[#852]: https://github.com/XartLab/KATANAview/issues/852
+[#853]: https://github.com/XartLab/KATANAview/issues/853
+[#854]: https://github.com/XartLab/KATANAview/issues/854
+[#855]: https://github.com/XartLab/KATANAview/issues/855
+[#856]: https://github.com/XartLab/KATANAview/issues/856
+[#859]: https://github.com/XartLab/KATANAview/issues/859
+[#860]: https://github.com/XartLab/KATANAview/issues/860
+[#861]: https://github.com/XartLab/KATANAview/issues/861
+[#862]: https://github.com/XartLab/KATANAview/issues/862
+[#863]: https://github.com/XartLab/KATANAview/issues/863
+[#864]: https://github.com/XartLab/KATANAview/issues/864
+[#868]: https://github.com/XartLab/KATANAview/issues/868
+[#870]: https://github.com/XartLab/KATANAview/issues/870
+[#871]: https://github.com/XartLab/KATANAview/issues/871
+[#872]: https://github.com/XartLab/KATANAview/issues/872
+[#873]: https://github.com/XartLab/KATANAview/issues/873
+[#874]: https://github.com/XartLab/KATANAview/issues/874
+[#875]: https://github.com/XartLab/KATANAview/issues/875
+[#876]: https://github.com/XartLab/KATANAview/issues/876
+[#877]: https://github.com/XartLab/KATANAview/issues/877
+[#878]: https://github.com/XartLab/KATANAview/issues/878
+[#879]: https://github.com/XartLab/KATANAview/issues/879
+[#880]: https://github.com/XartLab/KATANAview/issues/880
+[#881]: https://github.com/XartLab/KATANAview/issues/881
+[#883]: https://github.com/XartLab/KATANAview/issues/883
+[#884]: https://github.com/XartLab/KATANAview/issues/884
+[#885]: https://github.com/XartLab/KATANAview/issues/885
+[#886]: https://github.com/XartLab/KATANAview/issues/886
+[#887]: https://github.com/XartLab/KATANAview/issues/887
+[#888]: https://github.com/XartLab/KATANAview/issues/888
+[#890]: https://github.com/XartLab/KATANAview/issues/890
+[#892]: https://github.com/XartLab/KATANAview/issues/892
+[#895]: https://github.com/XartLab/KATANAview/issues/895
+[#896]: https://github.com/XartLab/KATANAview/issues/896
+[#897]: https://github.com/XartLab/KATANAview/issues/897
+[#898]: https://github.com/XartLab/KATANAview/issues/898
+[#899]: https://github.com/XartLab/KATANAview/issues/899
+[#900]: https://github.com/XartLab/KATANAview/issues/900
+[#901]: https://github.com/XartLab/KATANAview/issues/901
+[#902]: https://github.com/XartLab/KATANAview/issues/902
+[#903]: https://github.com/XartLab/KATANAview/issues/903
+[#904]: https://github.com/XartLab/KATANAview/issues/904
+[#905]: https://github.com/XartLab/KATANAview/issues/905
+[#906]: https://github.com/XartLab/KATANAview/issues/906
+[#907]: https://github.com/XartLab/KATANAview/issues/907
+[#908]: https://github.com/XartLab/KATANAview/issues/908
+[#909]: https://github.com/XartLab/KATANAview/issues/909
+[#910]: https://github.com/XartLab/KATANAview/issues/910
+[#912]: https://github.com/XartLab/KATANAview/issues/912
+[#913]: https://github.com/XartLab/KATANAview/issues/913
+[#915]: https://github.com/XartLab/KATANAview/issues/915
+[#916]: https://github.com/XartLab/KATANAview/issues/916
+[#917]: https://github.com/XartLab/KATANAview/issues/917
+[#918]: https://github.com/XartLab/KATANAview/issues/918
+[#919]: https://github.com/XartLab/KATANAview/issues/919
+[#925]: https://github.com/XartLab/KATANAview/issues/925
+[#926]: https://github.com/XartLab/KATANAview/issues/926
+[#927]: https://github.com/XartLab/KATANAview/issues/927
+[#932]: https://github.com/XartLab/KATANAview/issues/932
+[#933]: https://github.com/XartLab/KATANAview/issues/933
+[#934]: https://github.com/XartLab/KATANAview/issues/934
+[#935]: https://github.com/XartLab/KATANAview/issues/935
+[#936]: https://github.com/XartLab/KATANAview/issues/936
+[#939]: https://github.com/XartLab/KATANAview/issues/939
+[#940]: https://github.com/XartLab/KATANAview/issues/940
+[#157]: https://github.com/XartLab/KATANAview/issues/157

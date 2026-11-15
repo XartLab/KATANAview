@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
 // 用 node:http 加 ws（noServer：升级请求由这里先过 Host、Origin 两关再验票据，不过的在握手阶段就拒绝，不建立连接）。
@@ -17,6 +17,7 @@ import {
 import { WebSocketServer } from 'ws'
 import {
   createAccess,
+  MAIN_PRINCIPAL,
   createTicketStore,
   type Access,
   type Credential,
@@ -24,8 +25,15 @@ import {
   type TicketStore,
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
+import { routeConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
+import { routeChat, type ChatService } from './chat/route.ts'
+import { routeInbox, type InboxService } from './inbox/route.ts'
+import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
+import { routeTasks, type TasksService } from './tasks/route.ts'
+import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
@@ -56,6 +64,18 @@ export type ServiceOptions = {
   credentials?: readonly CredentialAdmin[] | (() => readonly CredentialAdmin[])
   /** 交易所连接的管理接口（#1456），挂在 /connections；不给就没有这一族路由。 */
   connections?: ConnectionAdmin
+  /** 连接列表（#1688），挂在 /connection-list；不给就没有这一族路由。 */
+  connectionList?: ConnectionListAdmin
+  /** 出网代理的设置接口（#1609），挂在 /network/proxy；不给就没有这一族路由。 */
+  network?: NetworkAdmin
+  /** 自带对话（#1915），挂在 /chat；不给就没有这一族路由。 */
+  chat?: ChatService
+  /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
+  inbox?: InboxService
+  /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
+  tasks?: TasksService
+  /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
+  monitor?: MonitorAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
@@ -129,6 +149,10 @@ export function createService(options: ServiceOptions): Service {
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
   const connections = new Set<Connection>()
+  // 强平的常驻订阅（#1995）：跟服务同寿，界面断开了也留着，服务关了才放。
+  const derivativesWatch = createDerivativesWatch((message, error) =>
+    console.error(message, error instanceof Error ? error.message : ''),
+  )
   const maxConnections = tuning.maxConnections ?? MAX_CONNECTIONS
   const sockets = new WebSocketServer({
     noServer: true,
@@ -196,8 +220,23 @@ export function createService(options: ServiceOptions): Service {
     }
     const dataSources = await options.dataSources?.(request, pathname, decision.role)
     if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
+    const listReply = await routeConnectionList(
+      options.connectionList,
+      request,
+      pathname,
+      decision.role,
+      decision.principal,
+    )
+    if (listReply) return send(response, listReply.status, listReply.body, cors)
     const connectionsReply = await routeConnections(options.connections, request, pathname, decision.role)
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
+    const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
+    if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
+    if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
+    if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
@@ -225,6 +264,10 @@ export function createService(options: ServiceOptions): Service {
         scope,
         role: credential.role,
         ...(options.historyCache ? { historyCache: options.historyCache } : {}),
+        // 常驻订阅是服务全局的，只认 main 范围的界面：别的范围（别的主体）发来的列表不许换掉 main 的订阅。
+        ...(credential.principal === MAIN_PRINCIPAL
+          ? { watchDerivatives: (symbols: readonly string[]) => derivativesWatch.set(symbols, scope) }
+          : {}),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })
@@ -277,6 +320,7 @@ export function createService(options: ServiceOptions): Service {
         // 保持连接的客户端不会自己走：关掉空闲连接，其余连接也不再等。
         server.closeAllConnections()
       })
+      derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       hub.close?.()
     },

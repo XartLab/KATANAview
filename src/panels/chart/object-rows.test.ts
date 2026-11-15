@@ -13,17 +13,17 @@ const line = (id: string, extra: Partial<Drawing> = {}) =>
 describe('对象树的行', () => {
   it('数据源、比较品种、指标、绘图依次排；绘图用工具名，起过名的用名字', () => {
     const rows = objectRows(
-      'BTC-USDT@okx',
+      'BTC-USDT.OKX',
       '1m',
       [
         { id: 'l1', ref: 'bid-ask', hidden: false },
-        { id: 'l2', ref: COMPARE_REF, hidden: true, params: { symbol: 'ETH-USDT@okx', axis: 'new' } },
+        { id: 'l2', ref: COMPARE_REF, hidden: true, params: { symbol: 'ETH-USDT.OKX', axis: 'new' } },
       ],
       [line('d1', { locked: true }), line('d2', { name: 'neckline', hidden: true })],
     )
     expect(rows.map((row) => [row.section, row.id, row.name, row.hidden, row.locked])).toEqual([
-      ['source', 'source', 'BTC-USDT@okx', false, false],
-      ['compare', 'l2', 'ETH-USDT@okx', true, false],
+      ['source', 'source', 'BTC-USDT.OKX', false, false],
+      ['compare', 'l2', 'ETH-USDT.OKX', true, false],
       ['indicator', 'l1', '主买主卖量', false, false],
       ['drawing', 'd1', '趋势线', false, true],
       ['drawing', 'd2', 'neckline', true, false],
@@ -33,7 +33,7 @@ describe('对象树的行', () => {
   })
 
   it('指标的备注写位置的显示名（叠加、副图），不写内部代号', () => {
-    const rows = objectRows('BTC-USDT@okx', '1m', [{ id: 'l1', ref: 'ema', hidden: false }], [])
+    const rows = objectRows('BTC-USDT.OKX', '1m', [{ id: 'l1', ref: 'ema', hidden: false }], [])
     expect(rows.find((row) => row.id === 'l1')?.note).toBe('叠加')
   })
 

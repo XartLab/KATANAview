@@ -36,6 +36,8 @@ describe('下单的唯一入口', () => {
       'packages/ledger/src/actions.ts',
       'packages/ledger/src/ledger-store.ts',
       'packages/execution/src/gateway.ts',
+      // 场所回报写入（#1459）是网关的一部分：只有 gateway.ts 建它（见下一条），经网关占下的写入口写台账。
+      'packages/execution/src/venue-reports.ts',
     ])
     expect(filesWith(/adapter:/).filter((file) => !allowed.has(file))).toEqual([])
   })
@@ -43,9 +45,19 @@ describe('下单的唯一入口', () => {
   it('改委托的动作 order.update 只有 Gateway 发', () => {
     expect(
       filesWith(/type: 'order\.update'/).filter(
-        (file) => file !== 'packages/execution/src/gateway.ts' && file !== 'packages/ledger/src/actions.ts',
+        (file) =>
+          file !== 'packages/execution/src/gateway.ts' &&
+          file !== 'packages/execution/src/venue-reports.ts' &&
+          file !== 'packages/ledger/src/actions.ts',
       ),
     ).toEqual([])
+  })
+
+  it('场所回报写入（#1459）只有 gateway.ts 建：别处拿不到绕过网关写台账的入口', () => {
+    expect(filesWith(/\bcreateVenueReports\(/)).toEqual([
+      'packages/execution/src/gateway.ts',
+      'packages/execution/src/venue-reports.ts',
+    ])
   })
 
   it('场所只有 gateway.ts 引入（产品代码里）', () => {
@@ -79,5 +91,37 @@ describe('下单的唯一入口', () => {
     const ops = productFiles.find(({ file }) => file === 'src/agent/ops.ts')!.text
     expect(ops).toMatch(/risk: \{\s*status: read\('tradeRead'/)
     expect(ops).not.toMatch(/riskAction/)
+  })
+
+  it('OKX 的写接口（下单、撤单、改单、撤算法单）只在 okx/trade/rest.ts 里出现，只有 OKX 场所（trade/venue.ts）调它，场所只由网关造（#407）', () => {
+    const service = join(REPO, 'packages/service/src')
+    const files = walk(service)
+      .filter(
+        (path) =>
+          path.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(path) && !path.replaceAll('\\', '/').includes('/src/dev/'),
+      )
+      .map((path) => ({ file: relative(REPO, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }))
+    const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+    const withWrite = (pattern: RegExp) => files.filter(({ text }) => pattern.test(code(text))).map(({ file }) => file)
+    // okx-api 的写方法与端点
+    expect(
+      withWrite(
+        /\.(submitOrder|cancelOrder|amendOrder|cancelAlgoOrder|placeAlgoOrder|amendAlgoOrder)\(|\/api\/v5\/trade\/(order|cancel|amend)/,
+      ),
+    ).toEqual(['packages/service/src/exchanges/okx/trade/rest.ts'])
+    // 写接口的类型 OkxTradeRest 只有场所、账户管理器（交会话）、装配（live.ts）认识
+    expect(withWrite(/createOkxTradeRest\(/).sort()).toEqual([
+      'packages/service/src/exchanges/okx/live.ts',
+      'packages/service/src/exchanges/okx/trade/rest.ts',
+    ])
+    // 场所对象：createOkxVenue 只在定义处和 live.ts 的装配口里出现；装配口交给网关（GatewayDeps.venues），由网关调用
+    expect(withWrite(/createOkxVenue\(/).sort()).toEqual([
+      'packages/service/src/exchanges/okx/live.ts',
+      'packages/service/src/exchanges/okx/trade/venue.ts',
+    ])
+    expect(withWrite(/\.venues\b|venues:/).filter((file) => file.includes('trading/'))).toContain(
+      'packages/service/src/trading/ops.ts',
+    )
+    expect(filesWith(/deps\.venues\b/)).toEqual(['packages/execution/src/gateway.ts'])
   })
 })

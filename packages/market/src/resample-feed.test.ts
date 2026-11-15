@@ -9,7 +9,7 @@ import { SIM_EPOCH } from './sim/minute'
 import { createSimFeed, type SimClock } from './sim/sim-feed'
 
 const MIN = 60_000
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 const NOW = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 const at = (text: string) => Date.parse(`${text}Z`)
 const signal = () => new AbortController().signal

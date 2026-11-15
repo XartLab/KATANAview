@@ -311,13 +311,13 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
     }
   }
   if (hasCapability(info, 'quotes')) {
-    source.subscribeQuotes = (refs, onQuotes) =>
+    source.subscribeQuotes = (refs, onQuotes, onStatus) =>
       subscribe<'quotes.subscribe', ReadonlyMap<string, Quote24h>>(
         link,
         translate,
         'quotes.subscribe',
         { ...base, refs: [...refs] },
-        { onData: (maps) => maps.forEach(onQuotes) },
+        { onData: (maps) => maps.forEach(onQuotes), ...(onStatus ? { onStatus } : {}) },
         (body) => [new Map(body as [string, Quote24h][])],
       )
   }
@@ -359,19 +359,22 @@ export async function endReplay(link: Link, session: number): Promise<void> {
   await request(link, 'replay.end', { session })
 }
 
-/** 回放历史块缓存的现状（决策记录 0033）。 */
+/** 本机服务存的历史的现状（占用；决策记录 0045）。 */
 export async function historyCacheStatus(link: Link): Promise<HistoryCacheStatus> {
   const [body] = (await request(link, 'historyCache.get', {})) as [HistoryCacheStatus]
   return body
 }
 
-/** 改回放历史块缓存的上限（字节）：超了的按最近读取从旧到新淘汰。 */
-export async function setHistoryCacheCap(link: Link, capBytes: number): Promise<HistoryCacheStatus> {
-  const [body] = (await request(link, 'historyCache.setCap', { capBytes })) as [HistoryCacheStatus]
+/** 强平常驻订阅的结果：实际订上几个、列表里有几个永续（差额是超出上限或暂时订不上的）。 */
+export type DerivativesWatchResult = { watching: number; requested: number }
+
+/** 把要常驻订阅强平的永续品种全量交给本机服务（#1995）。 */
+export async function watchDerivatives(link: Link, symbols: readonly string[]): Promise<DerivativesWatchResult> {
+  const [body] = (await request(link, 'derivatives.watch', { symbols: [...symbols] })) as [DerivativesWatchResult]
   return body
 }
 
-/** 清空回放历史块缓存（正在读写的块留着）。 */
+/** 清空本机服务存的历史（本地数据仓库里的全部数据，不可恢复）。 */
 export async function clearHistoryCache(link: Link): Promise<HistoryCacheStatus> {
   const [body] = (await request(link, 'historyCache.clear', {})) as [HistoryCacheStatus]
   return body

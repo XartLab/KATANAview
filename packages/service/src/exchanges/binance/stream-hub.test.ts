@@ -114,6 +114,26 @@ describe('组合流连接', () => {
     expect(fake.sockets('spot')[0].streams.has('btcusdt@aggTrade')).toBe(true)
   })
 
+  it('连接级的重连通知：第一次连上不通知，断了又连上通知一次（仓库回补据此补断开期间的历史）', async () => {
+    fake = await createFakeBinance()
+    let reconnects = 0
+    const shared = createStreamHub({
+      base: fake.endpoints.spot.ws,
+      backoff: FAST.backoff,
+      idleMs: FAST.idleMs,
+      stableMs: FAST.stableMs,
+      syncMs: FAST.syncMs,
+      onReconnected: () => reconnects++,
+    })
+    const a = listener()
+    shared.subscribe('btcusdt@aggTrade', a.on)
+    await until(() => a.events.length === 1)
+    expect(reconnects).toBe(0)
+    fake.dropAll()
+    await until(() => a.events.includes('up:reconnected'))
+    expect(reconnects).toBe(1)
+  })
+
   it('握手被 451 拒绝：订阅者拿到「地区」原因，不是一个含糊的断开', async () => {
     fake = await createFakeBinance()
     fake.refuseUpgrades(451)

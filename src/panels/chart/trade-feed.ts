@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import type { Bar, BarProgress, FeedStatus, UpdateKind } from '@katanaview/chart'
-import { formatQuantity } from '../kit/quantity-format'
+import { formatQuantity } from '@katana-ui/react/quant/format'
 import type { FlowClient } from '../kit/flow-client'
 import type { FlowOpen } from '../kit/flow-protocol'
 import { translateText } from '../../i18n/translate-message'

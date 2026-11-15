@@ -66,12 +66,8 @@ msgid "卖"
 msgstr "卖"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
-
-#: src/panels/bid-ask-tape/BidAskBody.tsx
-msgid "导出 CSV"
-msgstr "导出 CSV"
+msgid "导出 CSV…"
+msgstr "导出 CSV…"
 
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "成交与累计 Delta"
@@ -134,6 +130,7 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "设置…"
 msgstr "设置…"
 

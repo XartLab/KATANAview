@@ -119,7 +119,21 @@ export async function runWeb(options: WebOptions): Promise<void> {
   const token = generateToken()
   const log = (text: string, error?: unknown) =>
     console.error(error instanceof Error ? `${text}：${error.message}` : text)
-  const { sources, historyControl, credentials, connections, dataSources } = createProductionSources({
+  const {
+    sources,
+    historyControl,
+    credentials,
+    connections,
+    connectionList,
+    dataSources,
+    network,
+    chat,
+    inbox,
+    tasks,
+    monitor,
+    closeMonitor,
+    flushDerivatives,
+  } = createProductionSources({
     // 没有外壳交来的主密钥：保险箱不可用（原因写的是「只有桌面版能保存密钥」）。
     vault: createVaultFromInit(undefined),
     dataDir: options.dataDir,
@@ -133,7 +147,13 @@ export async function runWeb(options: WebOptions): Promise<void> {
     hub: sources.hub,
     credentials,
     ...(connections ? { connections } : {}),
+    connectionList,
     dataSources,
+    network,
+    chat,
+    inbox,
+    tasks,
+    monitor,
     historyCache: historyControl,
     site,
   })
@@ -158,9 +178,13 @@ export async function runWeb(options: WebOptions): Promise<void> {
     stopping = true
     void service
       .close()
-      .finally(() => {
+      .finally(async () => {
         rmSync(runtime, { force: true })
         sources.close()
+        await flushDerivatives()
+        network.close()
+        tasks.close()
+        closeMonitor()
       })
       .finally(() => process.exit(0))
   }

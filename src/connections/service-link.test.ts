@@ -114,7 +114,7 @@ async function connected(lazy = false) {
 }
 
 describe('连上：换票据、建连接、等 hello', () => {
-  it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v5 加 ticket.<票据>；收到 hello 才算连上', async () => {
+  it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v6 加 ticket.<票据>；收到 hello 才算连上', async () => {
     const t = setup()
     t.service.setEndpoint(ENDPOINT)
     expect(shown(t.service.state())).toEqual({ status: 'connecting' })
@@ -187,7 +187,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     expect(shown(t.service.state())).toEqual({ status: 'waiting' })
     const info: SourceInfo = {
       id: 'sim',
-      venues: ['sim'],
+      venues: ['SIM'],
       name: 'sim',
       scope: '开发与测试',
       note: '说明',
@@ -198,7 +198,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     const feed = createRemoteSource(t.service.link, info).feed!
     const seen: string[] = []
     feed.subscribeDepth!(
-      { symbol: 'SIM1USDT.P@sim' },
+      { symbol: 'SIM1USDT-PERP.SIM' },
       (update) => seen.push(`depth:${update.snapshot}`),
       (live) => seen.push(`live:${live}`),
     )
@@ -208,7 +208,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     await flush()
     expect(JSON.parse(t.socket().sent[0])).toMatchObject({
       op: 'depth.subscribe',
-      params: { symbol: 'SIM1USDT.P@sim' },
+      params: { symbol: 'SIM1USDT-PERP.SIM' },
     })
   })
 })

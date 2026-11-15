@@ -23,29 +23,29 @@ describe('模拟龙虎榜（#628）', () => {
   it('列和标准定义一一对上；同一天取两次逐项相等；品种是模拟 A 股', async () => {
     for (const [definition, params] of [
       [CN_DRAGON_TIGER, { date: '2026-10-22' }],
-      [CN_DRAGON_TIGER_SEATS, { date: '2026-10-22', symbol: '605990@sim' }],
+      [CN_DRAGON_TIGER_SEATS, { date: '2026-10-22', symbol: '605990.XSHG' }],
     ] as const) {
       const first = await querySimCnDragonTiger(clock, definition.id, params)
       expect(await querySimCnDragonTiger(clock, definition.id, params)).toEqual(first)
       expect(first.rows.length).toBeGreaterThan(0)
       for (const row of first.rows) {
         expect(Object.keys(row).sort()).toEqual(definition.fields.map((field) => field.name).sort())
-        expect(row.symbol).toMatch(/@sim$/)
+        expect(row.symbol).toMatch(/\.(XSHG|XSHE|BJSE)$/)
       }
     }
   })
 
   it('同股两条上榜原因是两行；席位买卖各五个，机构专用单独标', async () => {
     const board = await querySimCnDragonTiger(clock, 'cn.dragonTiger', {})
-    expect(board.rows.filter((row) => row.symbol === '605990@sim').map((row) => row.reason)).toHaveLength(2)
-    const seats = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '605990@sim' })
+    expect(board.rows.filter((row) => row.symbol === '605990.XSHG').map((row) => row.reason)).toHaveLength(2)
+    const seats = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '605990.XSHG' })
     expect(seats.rows.filter((row) => row.side === 'buy')).toHaveLength(5)
     expect(seats.rows.filter((row) => row.side === 'sell')).toHaveLength(5)
     expect(seats.rows.filter((row) => row.institution).map((row) => [row.side, row.rank])).toEqual([
       ['buy', 1],
       ['sell', 2],
     ])
-    const none = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '309790@sim' })
+    const none = await querySimCnDragonTiger(clock, 'cn.dragonTigerSeats', { symbol: '309790.XSHE' })
     expect(none.rows).toEqual([])
   })
 

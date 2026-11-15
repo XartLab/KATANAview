@@ -91,9 +91,11 @@ const view: DomView = {
   flow: 'volume',
   flowDisplay: 'both',
   changeMode: 'both',
+  depth: 'single',
   format: { abbreviate: true, digits: -1 },
   centerLine: null,
   autoCenter: 0,
+  trade: null,
 }
 const book: DepthUpdate = {
   time: 1,
@@ -132,12 +134,71 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
-    expect(statuses).toEqual([{ ready: true, live: false, summary: null }])
+    expect(statuses).toEqual([{ ready: true, live: false, summary: null, act: null, hover: null, pressure: null }])
     painter.draw()
     // 100px 高 5 行，买一 100 在第 3 行（中间）。
     expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(
       expect.arrayContaining(['102', '101', '100', '99', '98']),
     )
+  })
+
+  it('悬停读数：指针停着那一档距中间价的百分比（中间价 = (买一 + 卖一) / 2），换档才回报，离开就收', () => {
+    const { painter, source, statuses } = setup()
+    source.depth(book)
+    painter.draw()
+    const hovers = () => statuses.map((status) => status.hover).filter((hover) => hover !== undefined)
+    // 100px 高 5 行（102、101、100、99、98），中间价 100.5；第 1 行是 101：(101 − 100.5) / 100.5。
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 30 })
+    painter.draw()
+    // 读数贴着价格列、竖直跟那一行（20 像素）居中：行顶 20，读数高 22，上边 19。
+    expect(statuses.at(-1)?.hover).toMatchObject({ percent: 0.5, y: 19 })
+    const { left, right } = statuses.at(-1)!.hover!
+    expect(right).toBeGreaterThan(left)
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(right).toBeLessThanOrEqual(600)
+    // 同一档里挪动不再回报。
+    const count = statuses.length
+    painter.input({ type: 'pointer', phase: 'move', x: 320, y: 35 })
+    painter.draw()
+    expect(statuses).toHaveLength(count)
+    // 买一那一档在中间价下面。
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 50 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover?.percent).toBe(-0.5)
+    // 最下面一档：居中会超出梯子底边，贴着底边。
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 90 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toMatchObject({ percent: -2.49, y: 78 })
+    painter.input({ type: 'pointer', phase: 'leave', x: 0, y: 0 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toBeNull()
+    expect(hovers().length).toBeGreaterThan(3)
+  })
+
+  it('悬停读数：缺买一或卖一没有中间价，不显示', () => {
+    const { painter, source, statuses } = setup()
+    source.depth({ ...book, asks: [] })
+    painter.draw()
+    painter.input({ type: 'pointer', phase: 'move', x: 300, y: 30 })
+    painter.draw()
+    expect(statuses.some((status) => status.hover)).toBe(false)
+  })
+
+  it('净买卖压力：画出来那些档的买量合计占（买 + 卖）的整数百分比，只算画出来的档', () => {
+    const { painter, source, statuses } = setup()
+    expect(statuses.at(-1)?.pressure ?? null).toBeNull()
+    source.depth(book)
+    painter.draw()
+    // 画出来 102–98：买 3 + 1，卖 2。
+    expect(statuses.at(-1)?.pressure).toBe(67)
+    // 远处的一大笔卖单在画出来的档外，不算。
+    source.depth({ time: 2, snapshot: false, bids: [], asks: [{ price: 150, amount: 1000 }] })
+    painter.draw()
+    expect(statuses.at(-1)?.pressure).toBe(67)
+    // 近处加卖单：买 4、卖 2 + 6。
+    source.depth({ time: 3, snapshot: false, bids: [], asks: [{ price: 102, amount: 6 }] })
+    painter.draw()
+    expect(statuses.at(-1)?.pressure).toBe(33)
   })
 
   it('连接状态变了才回报，同样的状态不重复发', () => {
@@ -146,8 +207,8 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     source.live(true)
     source.live(false)
     expect(statuses).toEqual([
-      { ready: false, live: true, summary: null },
-      { ready: false, live: false, summary: null },
+      { ready: false, live: true, summary: null, act: null, hover: null, pressure: null },
+      { ready: false, live: false, summary: null, act: null, hover: null, pressure: null },
     ])
   })
 
@@ -328,5 +389,98 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     const { painter, source } = setup()
     painter.dispose()
     expect(source.stopped()).toBe(2)
+  })
+})
+
+describe('点价下单：指针 → 动作（#1700）', () => {
+  // 四列各 150 宽：买单 0–150、价格 150–300、卖单 300–450、我的挂单 450–600；100px 高 5 行，买一 100 在中间那行：
+  // 行 0–4 的档位是 102、101、100、99、98，y 方向每行 20px。
+  const columns = (['bids', 'price', 'asks', 'mine'] as const).map((id) => ({ id, visible: true, width: 100 }))
+  const mineOrder = { id: 'a', side: 'buy' as const, stop: false, ticks: 99, qty: 2 }
+  const ready = (orders = [mineOrder], interactive = true, placeable = interactive) => {
+    const rig = setup({ columns, trade: { orders, interactive, placeable } })
+    rig.source.depth(book)
+    rig.painter.draw()
+    return rig
+  }
+  const pointer = (rig: ReturnType<typeof ready>, phase: 'down' | 'move' | 'up', x: number, y: number, more = {}) =>
+    rig.painter.input({ type: 'pointer', phase, x, y, ...more })
+  const lastAct = (rig: ReturnType<typeof ready>) => rig.statuses.at(-1)?.act ?? null
+
+  it('点一格（在同一档按下、松开）：回报「下单」，带点的价位、列与当时的买一卖一', () => {
+    const rig = ready()
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'place', ticks: 102, column: 'asks', bidTicks: 100, askTicks: 101 })
+  })
+
+  it('按下和松开不在同一档不算点', () => {
+    const rig = ready()
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 50)
+    expect(lastAct(rig)).toBeNull()
+  })
+
+  it('没连上：挂单照画但点了没有任何动作', () => {
+    const rig = ready([mineOrder], false)
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    pointer(rig, 'down', 595, 70)
+    pointer(rig, 'up', 595, 70)
+    expect(lastAct(rig)).toBeNull()
+  })
+
+  it('交易锁锁着（#1702）：点价下新单没有动作，撤单与拖单改价照旧（由网关按风险变化放行或拒）', () => {
+    const rig = ready([mineOrder], true, false)
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    expect(lastAct(rig)).toBeNull()
+    pointer(rig, 'down', 595, 70)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'cancel', ids: ['a'] })
+    pointer(rig, 'down', 500, 70)
+    pointer(rig, 'move', 500, 30)
+    pointer(rig, 'up', 500, 30)
+    expect(lastAct(rig)).toEqual({ seq: 2, type: 'move', ids: ['a'], ticks: 101 })
+  })
+
+  it('没有账户（trade 为空）：盘口只看不点', () => {
+    const rig = setup({ columns, trade: null })
+    rig.source.depth(book)
+    rig.painter.draw()
+    pointer(rig, 'down', 320, 10)
+    pointer(rig, 'up', 320, 10)
+    expect(rig.statuses.every((status) => !status.act)).toBe(true)
+  })
+
+  it('挂单格最右一截的叉：撤这一档的委托', () => {
+    const rig = ready()
+    // 买 99 在第 3 行（y 60–80）；我的挂单列 450–600，叉在 582–600
+    pointer(rig, 'down', 595, 70)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'cancel', ids: ['a'] })
+  })
+
+  it('拖挂单到另一档松手：回报「改价」，价位是松手那一档；拖回原档不动', () => {
+    const rig = ready()
+    pointer(rig, 'down', 500, 70)
+    pointer(rig, 'move', 500, 30)
+    pointer(rig, 'up', 500, 30)
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'move', ids: ['a'], ticks: 101 })
+    const back = ready()
+    pointer(back, 'down', 500, 70)
+    pointer(back, 'move', 500, 30)
+    pointer(back, 'move', 500, 70)
+    pointer(back, 'up', 500, 70)
+    expect(lastAct(back)).toBeNull()
+  })
+
+  it('中键或 Ctrl+点：撤这一档的全部挂单；没有挂单的档什么也不做（不下单）', () => {
+    const rig = ready()
+    pointer(rig, 'down', 320, 70, { button: 'middle' })
+    expect(lastAct(rig)).toEqual({ seq: 1, type: 'cancel', ids: ['a'] })
+    pointer(rig, 'down', 100, 70, { ctrl: true })
+    expect(lastAct(rig)?.seq).toBe(2)
+    pointer(rig, 'down', 100, 10, { ctrl: true })
+    pointer(rig, 'up', 100, 10)
+    expect(lastAct(rig)?.seq).toBe(2)
   })
 })

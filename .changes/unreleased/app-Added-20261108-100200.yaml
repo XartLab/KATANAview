@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Stop and stop-limit orders on OKX demo accounts.** Clicking beyond the market price in the order book (or choosing a stop type in the order ticket) now places an OKX conditional order that waits for its trigger price. It shows in the order table and on the book, can be dragged to a new trigger price, and can be cancelled like any other order."
+time: 2026-11-08T10:02:00Z

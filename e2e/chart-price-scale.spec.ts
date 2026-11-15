@@ -6,7 +6,7 @@ import { SIM1, openPanel } from './support'
 // 不拍截图：断言用户看到的东西——价格轴上画出来的字（给 fillText 装个记录，读重画一遍时画的字与位置）、价格与坐标的换算、
 // 真实右键点开的菜单。模拟行情下固定在 2026-10-08 03:00 UTC。
 
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 const compare = (params: Record<string, unknown> = {}) => ({
   id: 'c1',
   ref: 'compare',
@@ -233,7 +233,8 @@ test('价格轴上右键弹价格轴的菜单；绘图区里右键还是图表�
     '以 100 为基准',
     /^对数/,
     '移到左边',
-    '合并所有价格轴',
+    '合并价格轴到左边',
+    '合并价格轴到右边',
     '标签',
     '线',
     '重置价格轴',
@@ -332,12 +333,11 @@ test('合并所有价格轴：新价格坐标轴上的比较品种并回主价�
   const box = await plot(page)
   expect(box.axisLeft).toBeGreaterThan(40)
 
-  // 在副价格轴（左边那列）上右键：菜单里只有合并。
+  // 在副价格轴（左边那列）上右键：菜单里只有合并左 / 右两项。
   await page.mouse.click(box.left + 20, box.top + 120, { button: 'right' })
   await expect(priceMenu(page)).toBeVisible()
-  await expect(priceMenu(page).getByRole('menuitem')).toHaveCount(1)
-  await entry(page, '合并所有价格轴').click()
-  await entry(page, '放在左边').click()
+  await expect(priceMenu(page).getByRole('menuitem')).toHaveCount(2)
+  await entry(page, '合并价格轴到左边').click()
 
   await expect.poll(async () => (await axes(page)).length).toBe(1)
   const [axis] = await axes(page)

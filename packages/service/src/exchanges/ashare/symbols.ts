@@ -1,29 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A 股的品种：ref 是「代码@交易所」（600519@sse、000001@szse、920992@bse），沪的 000001 是上证指数、深的 000001 是平安银行，靠交易所分开。
+// A 股的品种：ref 是品种 id「代码.场所」（600519.XSHG、000001.XSHE、920992.BJSE，决策记录 0044），沪的 000001 是上证指数、深的 000001 是平安银行，靠交易所分开。
 // 上游各家的写法：腾讯 sh600519 / sz000001 / bj920992，东方财富 secid 1.600519（沪）/ 0.000001（深、京）。
 // 品种类别按代码段认（下面的 KIND_RULES）：股票交给市场包的 boardOf（板块），ETF 与指数这里认；别的（债券、回购、B 股……）这一版不进目录。
 
 import { boardOf, flagsOf, type Instrument, type SecurityKind } from '@katanaview/market'
 
-export type AshareVenue = 'sse' | 'szse' | 'bse'
+export type AshareVenue = 'XSHG' | 'XSHE' | 'BJSE'
 
-export const ASHARE_VENUES: readonly AshareVenue[] = ['sse', 'szse', 'bse']
+export const ASHARE_VENUES: readonly AshareVenue[] = ['XSHG', 'XSHE', 'BJSE']
 
 /** 上交所开业（1990-12-19）：回放、选日期的下限。 */
 export const FIRST_TIME = Date.UTC(1990, 11, 19)
 
-const PREFIX: Record<AshareVenue, 'sh' | 'sz' | 'bj'> = { sse: 'sh', szse: 'sz', bse: 'bj' }
+const PREFIX: Record<AshareVenue, 'sh' | 'sz' | 'bj'> = { XSHG: 'sh', XSHE: 'sz', BJSE: 'bj' }
 
 export type AshareSymbol = { venue: AshareVenue; code: string }
 
-export const refOf = ({ venue, code }: AshareSymbol): string => `${code}@${venue}`
+export const refOf = ({ venue, code }: AshareSymbol): string => `${code}.${venue}`
 
 /** ref 拆回（交易所，6 位代码）；不是 A 股的 ref 返回 null。 */
 export function parseRef(ref: string): AshareSymbol | null {
-  const at = ref.lastIndexOf('@')
-  const venue = ref.slice(at + 1)
-  const code = ref.slice(0, at)
-  if (at <= 0 || !(ASHARE_VENUES as readonly string[]).includes(venue) || !/^\d{6}$/.test(code)) return null
+  const dot = ref.lastIndexOf('.')
+  const venue = ref.slice(dot + 1)
+  const code = ref.slice(0, dot)
+  if (dot <= 0 || !(ASHARE_VENUES as readonly string[]).includes(venue) || !/^\d{6}$/.test(code)) return null
   return { venue: venue as AshareVenue, code }
 }
 
@@ -31,7 +31,7 @@ export function parseRef(ref: string): AshareSymbol | null {
 export const tencentSymbol = ({ venue, code }: AshareSymbol): string => `${PREFIX[venue]}${code}`
 
 /** 东方财富的 secid：沪 1.，深与京 0.（#462 调研笔记第 1 节）。 */
-export const eastmoneySecid = ({ venue, code }: AshareSymbol): string => `${venue === 'sse' ? 1 : 0}.${code}`
+export const eastmoneySecid = ({ venue, code }: AshareSymbol): string => `${venue === 'XSHG' ? 1 : 0}.${code}`
 
 export type KindOf = { category: 'stocks' | 'indices'; kind: SecurityKind | 'index' }
 
@@ -40,11 +40,11 @@ export type KindOf = { category: 'stocks' | 'indices'; kind: SecurityKind | 'ind
  * 深交所证券代码区间（指数 399、ETF 159）、北交所指数 899（北证 50 是 899050）；#462 调研笔记第 3 节。LOF 与别的基金这一版不收。
  */
 const KIND_RULES: readonly { venue: AshareVenue; pattern: RegExp; kind: KindOf }[] = [
-  { venue: 'sse', pattern: /^000/, kind: { category: 'indices', kind: 'index' } },
-  { venue: 'sse', pattern: /^(51|56|58)/, kind: { category: 'stocks', kind: 'fund' } },
-  { venue: 'szse', pattern: /^399/, kind: { category: 'indices', kind: 'index' } },
-  { venue: 'szse', pattern: /^159/, kind: { category: 'stocks', kind: 'fund' } },
-  { venue: 'bse', pattern: /^899/, kind: { category: 'indices', kind: 'index' } },
+  { venue: 'XSHG', pattern: /^000/, kind: { category: 'indices', kind: 'index' } },
+  { venue: 'XSHG', pattern: /^(51|56|58)/, kind: { category: 'stocks', kind: 'fund' } },
+  { venue: 'XSHE', pattern: /^399/, kind: { category: 'indices', kind: 'index' } },
+  { venue: 'XSHE', pattern: /^159/, kind: { category: 'stocks', kind: 'fund' } },
+  { venue: 'BJSE', pattern: /^899/, kind: { category: 'indices', kind: 'index' } },
 ]
 
 /** 这个代码进不进目录、是哪一类；不收的返回 null。 */
@@ -59,7 +59,7 @@ export function kindOf({ venue, code }: AshareSymbol): KindOf | null {
  * 换成股：手 × 100。
  */
 export const volumeScale = ({ venue, code }: AshareSymbol): number =>
-  venue === 'sse' && /^68[89]/.test(code) ? 1 : 100
+  venue === 'XSHG' && /^68[89]/.test(code) ? 1 : 100
 
 /** 一行代码表 → 品种目录的一项；不收的返回 null。 */
 export function toInstrument(symbol: AshareSymbol, name: string): Instrument | null {

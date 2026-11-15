@@ -52,12 +52,12 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 20 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 23 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 20])
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 23])
     // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(47)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(41)
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(50)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(44)
   })
 
   it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {
@@ -114,5 +114,12 @@ describe('新面板目录', () => {
     const dev = visibleCatalog(false, isBuilt)
     expect(names(dev)).toEqual(names(CATALOG))
     expect(items(dev).some((item) => !isBuilt(item.kind))).toBe(true)
+  })
+
+  it('分组只有一层：目录渲染成带小标题的平铺列表（#1832），组里不再套组', () => {
+    const nested = (entries: readonly CatalogEntry[]): boolean =>
+      entries.some((entry) => entry.type === 'group' && entry.entries.some((inner) => inner.type === 'group'))
+    expect(nested(CATALOG)).toBe(false)
+    expect(nested(catalogFor('cn'))).toBe(false)
   })
 })

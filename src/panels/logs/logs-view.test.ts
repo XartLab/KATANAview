@@ -11,7 +11,7 @@ const sample = () => {
   log.error('connections.data', '品种目录拉取失败：后端 502')
   log.warn('connections.agent', '连不上 OpenAlice')
   log.debug('panel', '渲染了一帧')
-  log.info('alerts', '提醒触发：SIM1USDT.P@sim 上穿 100')
+  log.info('alerts', '提醒触发：SIM1USDT-PERP.SIM 上穿 100')
   return log.entries()
 }
 const all = { levels: LOG_LEVELS.slice(), source: 'all', query: '' }
@@ -87,6 +87,6 @@ describe('导出', () => {
       'katana-logs-2026-10-11T11-04-05.txt',
     )
     expect(file.text.split('\n')).toHaveLength(5)
-    expect(file.text.split('\n')[0]).toContain('\t信息\t提醒\t提醒触发：SIM1USDT.P@sim 上穿 100')
+    expect(file.text.split('\n')[0]).toContain('\t信息\t提醒\t提醒触发：SIM1USDT-PERP.SIM 上穿 100')
   })
 })

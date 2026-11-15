@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { renderProblem } from '../i18n/problem'
-import { withBrief } from '../connections/alice'
+import { withBrief } from '../connections/chat-backend'
 import { createSimAlice } from '../connections/alice-sim'
 import { activateLocale, i18n } from '../i18n/i18n'
 import type { CitedSource } from './cite-source'
@@ -88,7 +88,7 @@ describe('回复里的分析工具', () => {
           id: 'root',
           component: 'Readout',
           label: 'x',
-          value: { call: 'quote', args: { symbol: 'BTCUSDT@binance', field: 'last' } },
+          value: { call: 'quote', args: { symbol: 'BTCUSDT.BINANCE', field: 'last' } },
         },
         {
           id: 'b',
@@ -98,7 +98,7 @@ describe('回复里的分析工具', () => {
       ],
     }
     expect(agentParams(definition)).toEqual([
-      { call: 'quote', arg: 'symbol', value: 'BTCUSDT@binance' },
+      { call: 'quote', arg: 'symbol', value: 'BTCUSDT.BINANCE' },
       { call: 'quote', arg: 'field', value: 'last' },
       { call: 'closes', arg: 'interval', value: 'H4' },
       { call: 'closes', arg: 'count', value: '100' },

@@ -18,12 +18,14 @@ import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/curr
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/sound-events'
 import { startAlertMonitor } from './workspace/alert-monitor'
+import { publishAlerts } from './shell/alert-inbox'
 import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followHotkeys } from './workspace/follow-hotkeys'
 import { followSoundSettings } from './workspace/follow-sound'
-import { followAccountChannel } from './workspace/account-channel'
+import { announceConnected } from './shell/connected-notice'
+import { followConnections } from './workspace/connection-sync'
 import { followConnectionSounds } from './workspace/connection-sounds'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
@@ -34,7 +36,7 @@ import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
-import './styles/tokens.css'
+import '@katana-ui/tokens/tokens.css'
 import './styles/base.css'
 import './ui/ui.css'
 import './styles/shell.css'
@@ -44,6 +46,8 @@ import './styles/connections.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
+// @katana-ui/react 的 Tailwind 类不分层，要压得过上面没分层的旧样式，所以排在最后（@katana-ui/react 的 src/ui.css 开头写了为什么）。
+import '@katana-ui/react/ui.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')
@@ -113,6 +117,7 @@ const watchAlerts = () =>
     onFire: (fired) => {
       playEvent('priceAlert')
       notifyDesktop(controller, fired)
+      publishAlerts(controller, fired)
     },
   })
 if ('locks' in navigator) {
@@ -147,8 +152,8 @@ const serviceFeeds = startServiceFeeds(localService)
 const stopConnectionSounds = followConnectionSounds(controller)
 import.meta.hot?.dispose(stopConnectionSounds)
 // 要密钥的模拟盘连接：连接列表的「连接」「断开」告诉本机服务真的连上、断开账户通道（#1484）。
-const stopAccountChannel = followAccountChannel(controller)
-import.meta.hot?.dispose(stopAccountChannel)
+const stopConnections = followConnections(controller, { notify: announceConnected })
+import.meta.hot?.dispose(stopConnections)
 // Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
 paintWorker.postMessage(clockMessage())
 serviceFeeds.attach(paintWorker)

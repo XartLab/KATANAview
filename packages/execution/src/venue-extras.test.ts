@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { createLedger, createMemoryPort, type Account, type InstrumentInput, type Order } from '@katanaview/ledger'
+import { createGateway } from './gateway.ts'
+import { createFakeReplayPort } from './test-port.ts'
+import type { Venue, VenueOrderIn } from './types.ts'
+import type { ExchangeIdentity, VenueSnapshot } from './venue-reports.ts'
+
+// 交易所类场所的网关侧契约（#407）：有效期（tif）、场所自己的数量规则、只减仓、双向持仓的腿、括号单随入场单一起发。
+// 场所用测试自己的桩（记下 submit 收到的每张单），不经 OKX 与网络。
+
+const PERP = 'BTCUSDT-PERP.OKX'
+const SPECS: Record<string, InstrumentInput> = {
+  [PERP]: { ref: PERP, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
+}
+const T = Date.UTC(2026, 10, 7, 12, 0, 0)
+const IDENTITY: ExchangeIdentity = { provider: 'okx', ref: 'okx:1:demo', env: 'demo', name: 'OKX 1', currency: 'USDT' }
+const snapshot = (patch: Partial<VenueSnapshot> = {}): VenueSnapshot => ({
+  orders: [],
+  fills: [],
+  positions: [],
+  balances: null,
+  hedge: false,
+  at: T,
+  ...patch,
+})
+
+async function setup(stub: Partial<Venue> = {}, hedge = false, initial: Partial<VenueSnapshot> = {}) {
+  const sent: VenueOrderIn[] = []
+  let counter = 0
+  const ledger = createLedger({
+    open: () => Promise.resolve(createMemoryPort()),
+    now: () => T + 3_600_000,
+    newId: () => `l${++counter}`,
+  })
+  await ledger.ready
+  const memory = new Map<string, string>()
+  const venue: Venue = {
+    id: 'stub',
+    source: 'sim',
+    check: () => ({ ok: true }),
+    now: () => T,
+    configure: () => {},
+    submit: (order) => {
+      sent.push(order)
+      return { ok: true, pending: true }
+    },
+    amend: () => ({ ok: true }),
+    cancel: () => ({ ok: true }),
+    restore: () => ({ ok: true }),
+    knows: () => false,
+    lastTime: () => T,
+    watch: () => {},
+    lastPrice: () => '60000',
+    dispose: () => {},
+    onUpdate: () => () => {},
+    ...stub,
+  } as Venue
+  const gateway = createGateway({
+    ledger,
+    storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
+    replay: createFakeReplayPort().port,
+    specFor: (ref) => SPECS[ref] ?? null,
+    wallNow: () => T + 1000,
+    riskPollMs: 0,
+    venues: [() => venue],
+  })
+  gateway.reports.snapshot(IDENTITY, snapshot({ hedge, ...initial }))
+  const [account] = ledger.queryAll({ kind: 'accounts' }) as Account[]
+  const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
+  return { gateway, ledger, sent, account: account!.id, orders }
+}
+
+const limit = (account: string, extra: Record<string, unknown> = {}) =>
+  ({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '60000', ...extra }) as const
+
+describe('有效期 tif', () => {
+  it('场所不支持的有效期在写台账之前被拒，原因里说清支持哪些', async () => {
+    const { gateway, account, sent, orders } = await setup()
+    const result = gateway.place(limit(account, { tif: 'IOC' }), 'ui')
+    expect(result).toMatchObject({ ok: false, code: 'invalid' })
+    expect(sent).toHaveLength(0)
+    expect(orders()).toHaveLength(0)
+  })
+  it('场所声明支持的有效期原样交给场所；不给就是 GTC；post_only 不能配市价', async () => {
+    const { gateway, account, sent } = await setup({ tifs: ['GTC', 'IOC', 'post_only'] })
+    expect(gateway.place(limit(account, { tif: 'IOC' }), 'ui')).toMatchObject({ ok: true })
+    expect(gateway.place(limit(account), 'ui')).toMatchObject({ ok: true })
+    expect(sent.map((order) => order.tif)).toEqual(['IOC', 'GTC'])
+    expect(
+      gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1', tif: 'post_only' }, 'ui'),
+    ).toMatchObject({ ok: false, code: 'invalid' })
+    expect(gateway.place(limit(account, { tif: 'bogus' }), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+    // 止损限价是条件单，场所没有有效期入参，非 GTC 要拒
+    expect(
+      gateway.place(
+        {
+          account,
+          instrument: PERP,
+          side: 'buy',
+          type: 'stop_limit',
+          qty: '1',
+          price: '59000',
+          stopPrice: '59500',
+          tif: 'post_only',
+        },
+        'ui',
+      ),
+    ).toMatchObject({ ok: false, code: 'invalid' })
+  })
+})
+
+describe('场所能力 venues()（#1046，面板按它出有效期选项）', () => {
+  it('场所声明的有效期原样报出；没声明只报 GTC', async () => {
+    const declared = await setup({ tifs: ['GTC', 'IOC', 'FOK', 'post_only'] })
+    expect(declared.gateway.venues().find((item) => item.id === 'stub')?.tifs).toEqual([
+      'GTC',
+      'IOC',
+      'FOK',
+      'post_only',
+    ])
+    const plain = await setup({ tifs: undefined })
+    expect(plain.gateway.venues().find((item) => item.id === 'stub')?.tifs).toEqual(['GTC'])
+  })
+})
+
+describe('场所自己的规则 validate', () => {
+  it('不合法就拒，台账里没有这张单，场所没有收到', async () => {
+    const { gateway, account, sent, orders } = await setup({
+      validate: () => ({ ok: false, code: 'invalid', message: { id: 'test.lot', message: '张数要是 1 的整数倍' } }),
+    })
+    expect(gateway.place(limit(account), 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+    expect(sent).toHaveLength(0)
+    expect(orders()).toHaveLength(0)
+  })
+})
+
+describe('括号单随入场单一起发（nativeBracket）', () => {
+  it('场所声明 nativeBracket：入场单带 bracket、出场两张单不单独 submit，台账里是入场加两张出场', async () => {
+    const { gateway, account, sent, orders } = await setup({ nativeBracket: true })
+    const result = gateway.place(limit(account, { takeProfit: '65000', stopLoss: '58000' }), 'ui')
+    expect(result).toMatchObject({ ok: true })
+    expect(sent).toHaveLength(1)
+    expect(sent[0]!.bracket).toMatchObject({ takeProfit: { price: '65000' }, stopLoss: { stopPrice: '58000' } })
+    expect(orders()).toHaveLength(3)
+  })
+  it('没声明时出场单由网关另外 submit（不带 bracket）', async () => {
+    const { gateway, account, sent } = await setup()
+    gateway.place(limit(account, { takeProfit: '65000', stopLoss: '58000' }), 'ui')
+    expect(sent[0]!.bracket).toBeUndefined()
+  })
+})
+
+describe('只减仓与双向持仓的腿', () => {
+  it('净持仓：平仓单带 reduceOnly，开仓单不带', async () => {
+    const env = await setup({ tifs: ['GTC'] }, false, {
+      positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+    })
+    expect(env.gateway.close(env.account, PERP, 'ui')).toMatchObject({ ok: true })
+    expect(env.sent.at(-1)).toMatchObject({ side: 'sell', reduceOnly: true })
+    expect(env.gateway.place(limit(env.account), 'ui')).toMatchObject({ ok: true })
+    expect(env.sent.at(-1)!.reduceOnly).toBeUndefined()
+  })
+  it('双向持仓：开多是 buy + long，开空是 sell + short；净持仓账户不带腿', async () => {
+    const hedge = await setup({}, true)
+    hedge.gateway.place(limit(hedge.account), 'ui')
+    hedge.gateway.place(limit(hedge.account, { side: 'sell' }), 'ui')
+    expect(hedge.sent.map((order) => order.posSide)).toEqual(['long', 'short'])
+    const net = await setup()
+    net.gateway.place(limit(net.account), 'ui')
+    expect(net.sent[0]!.posSide ?? null).toBeNull()
+  })
+})

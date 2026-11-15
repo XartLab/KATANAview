@@ -209,7 +209,7 @@ test('图读到文件里的 K 线：日线与 5 分钟的开高低收、量、�
   // 没配路径：面板说原因，没有柱。
   await openViaService(page, () => endpoint, {
     kind: 'chart',
-    symbol: '600519@sse',
+    symbol: '600519.XSHG',
     settings: { timeframe: 'D' },
     connections: ['service:tdx-local'],
   })
@@ -226,7 +226,7 @@ test('图读到文件里的 K 线：日线与 5 分钟的开高低收、量、�
   const daily = await page.context().newPage()
   await openViaService(daily, () => endpoint, {
     kind: 'chart',
-    symbol: '600519@sse',
+    symbol: '600519.XSHG',
     settings: { timeframe: 'D' },
     connections: ['service:tdx-local'],
   })
@@ -242,7 +242,7 @@ test('图读到文件里的 K 线：日线与 5 分钟的开高低收、量、�
   const five = await page.context().newPage()
   await openViaService(five, () => endpoint, {
     kind: 'chart',
-    symbol: '600519@sse',
+    symbol: '600519.XSHG',
     settings: { timeframe: 'M5' },
     connections: ['service:tdx-local'],
   })
@@ -256,7 +256,7 @@ test('图读到文件里的 K 线：日线与 5 分钟的开高低收、量、�
   const one = await page.context().newPage()
   await openViaService(one, () => endpoint, {
     kind: 'chart',
-    symbol: '600519@sse',
+    symbol: '600519.XSHG',
     settings: { timeframe: 'M1' },
     connections: ['service:tdx-local'],
   })

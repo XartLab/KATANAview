@@ -21,7 +21,9 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
   await test.step('2. 一键连上模拟行情。', async () => {
     await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
     // 图表自己打开了数据源的第一个品种，画出了 K 线（读屏摘要里有最新一根和现价）。
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
   })
 
@@ -30,7 +32,7 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
     const watchlist = main.getByRole('region', { name: /^自选/ })
     await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
     expect(await watchlist.getByRole('row').count()).toBeGreaterThan(5)
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible()
     // 市场深度在右下，跟图表看同一个品种（联动组 A）。
     await expect(main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })).toBeVisible()
     // 右下那一格的页签：市场深度、仓位、订单、账户，停在市场深度；账户点开就在。
@@ -45,7 +47,7 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
 
   await test.step('4. 能主动进训练场，页面标着「合成行情」。', async () => {
     await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '学习' }).click()
+    await page.getByRole('menuitem', { name: '帮助' }).click()
     await page.getByRole('menuitem', { name: /^训练场/ }).click()
     await expect(page).toHaveURL(/\/training\//)
     await expect(page.getByRole('note')).toContainText('合成行情')
@@ -55,7 +57,7 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
 test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane }) => {
   void lane
   await openAndConnect(page)
-  await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible()
+  await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible()
   // 从「新建 › 新面板」开一个磁带：不用再选品种、也不用再手动接联动组，直接是图表在看的那个品种。
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: '新面板' }).click()
@@ -78,7 +80,9 @@ test.describe('数据源只有 K 线', () => {
     await test.step('连上这个数据源，图表画出 K 线。', async () => {
       await openApp(page)
       await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
-      await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible({ timeout: 20_000 })
+      await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+        timeout: 20_000,
+      })
       await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
       // 画布上有背景以外的像素：以画布角上的颜色当背景，数不一样的像素。
       await expect

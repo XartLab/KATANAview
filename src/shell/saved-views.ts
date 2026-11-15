@@ -1,5 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SAVED_VIEWS, type SavedView } from '@katanaview/market'
+import { SAVED_VIEWS, SIM_VENUE, type SavedView } from '@katanaview/market'
+import { SERVICE_PREFIX } from '../connections/service-sources'
+
+/**
+ * 点「无数据源」添加连接时预选哪个提供方：本机服务报的数据源里，声明的交易所和这个视图圈的交易所有交集的第一个（A 股视图 → ashare）；
+ * 模拟行情不算；没有这样的数据源（Hyperliquid、CME、美股、港股现在没有）返回 undefined，表单落在默认提供方。
+ */
+export function providerForView(
+  view: SavedView,
+  sources: readonly { id: string; venues: readonly string[] }[],
+): string | undefined {
+  // 模拟行情声明了所有交易所的历史，但它不是这些交易所的数据源，不当提供方推荐。
+  const found = sources.find(
+    (source) => !source.venues.includes(SIM_VENUE.id) && view.venues?.some((venue) => source.venues.includes(venue)),
+  )
+  return found?.id.slice(SERVICE_PREFIX.length)
+}
 
 /** 品种搜索左栏的一项已保存视图；backed：已连数据源的品种目录里有它圈的交易所。 */
 export type ViewEntry = { view: SavedView; backed: boolean }

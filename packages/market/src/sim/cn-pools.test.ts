@@ -30,7 +30,7 @@ describe('模拟涨停四池（#627）', () => {
       expect(first.rows.length).toBeGreaterThan(0)
       for (const row of first.rows) {
         expect(Object.keys(row).sort()).toEqual(definition.fields.map((field) => field.name).sort())
-        if ('symbol' in row) expect(row.symbol).toMatch(/@sim$/)
+        if ('symbol' in row) expect(row.symbol).toMatch(/\.(XSHG|XSHE|BJSE)$/)
       }
     }
   })
@@ -39,10 +39,10 @@ describe('模拟涨停四池（#627）', () => {
     // 2026-10-21 的连板数是 1 +（距 epoch 的天数 20747 % 3）= 3：沪主板昨天 2 板、今天 3 板。
     const ladder = await querySimCnPool(clock, 'cn.ladder', { date: '2026-10-21' })
     expect(ladder.rows.map((row) => [row.tier, row.symbol, row.status])).toEqual([
-      [3, '605990@sim', 'sealed'],
-      [2, '689990@sim', 'broken'],
-      [2, '920999@sim', 'missed'],
-      [1, '309790@sim', 'sealed'],
+      [3, '605990.XSHG', 'sealed'],
+      [2, '689990.XSHG', 'broken'],
+      [2, '920999.BJSE', 'missed'],
+      [1, '309790.XSHE', 'sealed'],
     ])
     const sentiment = await querySimCnPool(clock, 'cn.sentiment', { date: '2026-10-21' })
     expect(sentiment.rows[0]).toMatchObject({

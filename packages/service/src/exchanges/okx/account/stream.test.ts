@@ -35,12 +35,17 @@ async function connect(credentials = FAKE_CREDENTIALS) {
 }
 
 describe('私有 WebSocket', () => {
-  it('登录通过、三个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
+  it('登录通过、四个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
     const { fake: okx, pushes, links } = await connect()
     okx.account.setPosition({ posId: 'P1', instId: 'BTC-USDT-SWAP', pos: '1' }, { push: false })
-    await until(() => links.includes('up'), '三个频道订上')
-    expect(okx.account.counts).toMatchObject({ loginOk: 1, loginRejected: 0 })
-    expect(okx.subscriptions.map((item) => item.channel).sort()).toEqual(['account', 'orders', 'positions'])
+    await until(() => links.includes('up'), '四个频道订上')
+    expect(okx.account.counts).toMatchObject({ loginOk: 2, loginRejected: 0 })
+    expect(okx.subscriptions.map((item) => item.channel).sort()).toEqual([
+      'account',
+      'orders',
+      'orders-algo',
+      'positions',
+    ])
     expect(pushes.some((item) => item.kind === 'balance')).toBe(true)
 
     okx.account.placeOrder({ ordId: 'O1', instId: 'BTC-USDT' })
@@ -56,6 +61,20 @@ describe('私有 WebSocket', () => {
     okx.dropSockets()
     await until(() => links.includes('down'), '掉线')
     await until(() => okx.logins() > logins && links.at(-1) === 'up', '重新登录并订上')
+  })
+
+  // orders-algo 走 business 那条连接，另外三个频道走 private：两条连接各断各的。只断 business 时 private 上的订阅还在，
+  // 只等 business 重连、重订 orders-algo 就该回到 up。两条一起断时，后到的那条 close 不能清掉先重连上那条已经订上的频道
+  // （CI 上偶发「等不到：重新登录并订上」，#1754）。
+  it('只断 orders-algo 那条连接：link down → up，另一条连接上的订阅不用重订', async () => {
+    const { fake: okx, links } = await connect()
+    await until(() => links.includes('up'), '订上')
+    expect(okx.sockets()).toBe(2)
+    const before = okx.subscriptions.length
+    okx.dropSockets('orders-algo')
+    await until(() => links.includes('down'), '掉线')
+    await until(() => links.at(-1) === 'up', '重订 orders-algo 后回到 up')
+    expect(okx.subscriptions.slice(before).map((item) => item.channel)).toEqual(['orders-algo'])
   })
 
   for (const [label, patch, code] of [

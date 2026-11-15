@@ -4,14 +4,14 @@ import { SIM_EX_RIGHTS_DATE, simFactors } from '../packages/market/src/sim/index
 import { steady } from './chart-pixels'
 import { openPanel } from './support'
 
-// 复权开关（#460）：模拟深主板（004998@sim）在 2026-06-15 有一次除权除息（10 送 3 派 5，模拟市场里写死的）。
+// 复权开关（#460）：模拟深主板（004998.XSHE）在 2026-06-15 有一次除权除息（10 送 3 派 5，模拟市场里写死的）。
 // 经本机服务（共用的测试服务，车道时钟钉在 FIXED_TIME）打开它的日线，点底栏的 ADJ 切到前复权：
 // 除权日之前的每一根都按因子（除权前一天的不复权收盘 ÷ 除权参考价）往下调了，之后的不变；再点一下回到不复权。
 // 断言的是图上序列里的柱，也读画布：除权前后两根 K 线在画布上的上下位置（像素探针），不复权时两根之间隔着一段空，前复权后接上。
 // 因子由测试自己从模拟市场算一遍，不读界面里的数。
 // 后复权时图上的价乘了因子、不是成交价：价格轴的「+」与右键菜单里在指针价加告警、下单的项都灰着写原因；不复权时能点（#460 审查）。
 
-const SYMBOL = '004998@sim'
+const SYMBOL = '004998.XSHE'
 const EX_DAY = Date.parse(`${SIM_EX_RIGHTS_DATE}T00:00:00Z`)
 const [{ factor: FACTOR }] = simFactors(SYMBOL)
 

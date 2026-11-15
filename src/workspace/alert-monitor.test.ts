@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startAlertMonitor } from './alert-monitor'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
+import { withServiceConnections } from './test-connections'
 
 // 行情经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/service-sources', async (importOriginal) => {
@@ -16,7 +17,7 @@ vi.mock('../connections/service-sources', async (importOriginal) => {
 })
 
 const NOW = Date.UTC(2026, 9, 8, 3)
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
   return {
@@ -57,7 +58,7 @@ describe('提醒的判定', () => {
     const trades = await nextTrades()
     const high = Math.max(...trades.map((trade) => trade.price))
     const first = trades.find((trade) => trade.price === high)!
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
     const created = controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
@@ -74,7 +75,7 @@ describe('提醒的判定', () => {
   it('没穿过的不触发；到期的变成已过期；没连数据源的不判断', async () => {
     const trades = await nextTrades()
     const high = Math.max(...trades.map((trade) => trade.price))
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     const stop = startAlertMonitor(controller)
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
     await vi.advanceTimersByTimeAsync(20_000)
@@ -96,7 +97,7 @@ describe('提醒的判定', () => {
   it('打开时价格已经在线那一边：碰着线不算，要从另一边穿过来（上穿的线在这 20 秒最低价那里，不触发）', async () => {
     const trades = await nextTrades()
     const low = Math.min(...prices(trades))
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: low })
@@ -106,7 +107,7 @@ describe('提醒的判定', () => {
   })
 
   it('一批里有提醒生效之前的成交（后台标签页的定时器被放慢）：生效前穿过的不触发', async () => {
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     let fires = 0
     const stop = startAlertMonitor(controller, {
@@ -133,7 +134,7 @@ describe('提醒的判定', () => {
   it('数据源认不得的品种：那一条不盯，别的照常触发并响一声（带这一下新记的触发记录，系统通知用）', async () => {
     const trades = await nextTrades()
     const high = Math.max(...prices(trades))
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     let fires = 0
     const announced: string[] = []
@@ -143,7 +144,7 @@ describe('提醒的判定', () => {
         announced.push(...fired.map((item) => item.id))
       },
     })
-    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT@sim', condition: 'above', price: 1 }).ok).toBe(
+    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT.SIM', condition: 'above', price: 1 }).ok).toBe(
       true,
     )
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })
@@ -160,7 +161,7 @@ describe('提醒的判定', () => {
     const later = trades.slice(50)
     const rise = Math.max(...prices(later)) - low
     expect(rise).toBeGreaterThan(0)
-    const controller = createConsoleController(memory())
+    const controller = withServiceConnections(createConsoleController(memory()))
     controller.setConnection('service:sim', true)
     const stop = startAlertMonitor(controller)
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'up', price: rise, window: 60_000 })

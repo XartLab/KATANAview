@@ -16,7 +16,7 @@ import { closedWith, connectLink, upgrade } from './test-support.ts'
 const ORIGIN = 'katana://app'
 const TOKEN = generateToken()
 const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 type Trade = { id: string; time: number }
 const running: Service[] = []
 const sockets: WebSocket[] = []
@@ -92,7 +92,7 @@ describe('关闭码', () => {
     const { ws, received } = await connect(port)
     ws.send('{"type":"ping"}')
     await until(() => received.some((frame) => frame.type === 'pong'))
-    expect(received[0]).toEqual({ type: 'hello', protocol: 5, version: '1.2.3' })
+    expect(received[0]).toEqual({ type: 'hello', protocol: 6, version: '1.2.3' })
   })
 })
 
@@ -197,7 +197,7 @@ describe('背压', () => {
 
   it('升级失败的连接没有残留：服务关闭时没有未收尾的连接', async () => {
     const { port, service } = await start()
-    expect(await upgrade({ port, protocols: ['katana.v5', 'ticket.nope'] })).toMatchObject({ opened: false })
+    expect(await upgrade({ port, protocols: ['katana.v6', 'ticket.nope'] })).toMatchObject({ opened: false })
     await service.close()
     running.length = 0
   })

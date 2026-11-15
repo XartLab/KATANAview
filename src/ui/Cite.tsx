@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover } from '@base-ui/react/popover'
+import { Popover, PopoverContent, PopoverTrigger, useHoverIntent } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatDateTime } from '../time/format'
@@ -13,6 +13,8 @@ import { Led } from './Led'
 // 全圆角，点开的弹层写来源名与修订日期）；只用量过的数，不用它的代码与样式表。皮肤是我们的：点阵标签字、LCD 窗、StatusLED。
 // - 不存、不开任何 URL（0011）：external 只有标题与出处文字。
 // - official 之类由调用方算好传进来：ui 不认识数据集与连接（分层）。
+// #1861 升级：指针停在药丸上 300ms 就弹出同一块来源卡（悬停预览），离开 150ms 后收；点一下是「钉住」，钉住后不因指针离开而收，Esc 或点外面才关。
+// 学自 rare-ui 的 web-search 行内引用（2026-11-14 读）：悬停意图的延迟（停 300ms 开、离开 150ms 收），实现为本仓库原创。悬停打开时焦点不挪进弹层（只看一眼，不抢键盘）；调用方零改动。
 
 export type Source = {
   /** dataset 是平台的数据集；function 是平台函数算出来的；external 是 Agent 引的外部文字（新闻、网页），常驻区分。 */
@@ -36,39 +38,61 @@ const MAX_FIELDS = 12
 
 export function Cite<S extends Source>({ sources, onOpen }: { sources: readonly S[]; onOpen?: (source: S) => void }) {
   const { t } = useLingui()
-  const [open, setOpen] = useState(false)
+  // open = 钉住（点击打开）或悬停意图成立。
+  const [pinned, setPinned] = useState(false)
+  const { active, set, hover } = useHoverIntent()
+  const open = pinned || active
+  const close = () => {
+    setPinned(false)
+    set(false, 0)
+  }
   if (sources.length === 0) return null
   const first = sources[0]
   const more = sources.length - 1
   const label = sources.map((source) => source.name).join(t({ message: '、', context: '清单分隔符' }))
   const external = sources.every((source) => source.kind === 'external')
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={(next) => (next ? setPinned(true) : close())}>
+      <PopoverTrigger
         className={`k-cite${external ? ' is-external' : ''}`}
         aria-label={external ? t`外部来源：${label}` : t`来源：${label}`}
+        {...hover}
+        // 悬停打开后再点：钉住，不当作开关把它关掉。
+        onClick={(event) => {
+          if (active && !pinned) {
+            event.preventDefault()
+            setPinned(true)
+          }
+        }}
       >
         <CiteMark source={first} />
         <span className="k-cite-name">{first.name}</span>
         {more > 0 && <span className="k-cite-more">{`+${more}`}</span>}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="k-pop k-cite-pop" aria-label={label}>
-            <CitePanel
-              sources={sources}
-              onOpen={
-                onOpen &&
-                ((source: S) => {
-                  setOpen(false)
-                  onOpen(source)
-                })
-              }
-            />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="k-cite-pop"
+        aria-label={label}
+        {...hover}
+        onOpenAutoFocus={(event) => {
+          if (!pinned) event.preventDefault()
+        }}
+      >
+        <CitePanel
+          sources={sources}
+          onOpen={
+            onOpen &&
+            ((source: S) => {
+              close()
+              onOpen(source)
+            })
+          }
+        />
+      </PopoverContent>
+    </Popover>
   )
 }
 

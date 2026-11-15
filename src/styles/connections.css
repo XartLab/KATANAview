@@ -271,6 +271,26 @@
 .kc-conn-env[data-env='live'] {
   color: var(--signal-amber);
 }
+/* 模拟行情：没有真钱，不挂琥珀色的实盘牌（#1649）。 */
+.kc-conn-env[data-env='sim'] {
+  color: var(--ink-200);
+}
+.kc-conn-env-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-conn-raw summary {
+  cursor: pointer;
+}
+.kc-conn-raw code {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.kc-conn-form .kc-okx-note p {
+  margin: 0;
+}
 .kc-conn-lamps {
   display: flex;
   flex: 0 1 auto;
@@ -288,12 +308,12 @@
 }
 .kc-conn-lamp b {
   color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   font-weight: 600;
 }
 .kc-conn-lamp small {
   color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
+  font: var(--text-data) var(--font-sans);
 }
 .kc-conn-lamp small[data-tone='warn'] {
   color: var(--signal-amber);
@@ -334,6 +354,10 @@
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
+.kc-conn-paste {
+  min-height: 48px;
+  resize: vertical;
+}
 .kc-conn-form-wide {
   grid-column: 1 / -1;
 }
@@ -341,6 +365,57 @@
   .kc-conn-form {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 添加连接的第一屏：提供方卡片（#1671）。 */
+.kc-conn-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.kc-conn-pick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-overlay);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-conn-pick-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-conn-pick-card b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+}
+.kc-conn-pick-card small {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-pick-foot {
+  grid-column: 1 / -1;
+}
+.kc-conn-help {
+  margin: 0;
+}
+.kc-conn-guide {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-guide summary {
+  cursor: pointer;
+}
+.kc-conn-guide ol {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
 }
 
 /* 没有内容时：一小段说明，不放灰着的按钮。 */
@@ -577,12 +652,82 @@
   flex: none;
 }
 
+/* 自带助手的模型凭据（#1915）：列表加表单，缩进在助手那一行里 */
+.kc-cred {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-300);
+}
+.kc-cred-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-cred-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-cred-row > label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-cred-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-cred-name b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-cred-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-cred-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-cred-form > label,
+.kc-cred-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-cred-form > label > span,
+.kc-cred-field > span {
+  flex: none;
+  width: 56px;
+}
+.kc-cred-form .k-in {
+  flex: 1;
+}
+.kc-cred-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.kc-cred-note {
+  margin: 0;
+}
+
 /* ── 顶栏的本机服务弹出层：状态、版本、行情通道；出问题时写怎么办 ── */
-.kc-service-status[data-popup-open] {
+.kc-service-status[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.07);
   color: var(--ink-100);
 }
-.kc-service-pop {
+.k-pop.kc-service-pop {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -596,6 +741,50 @@
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
+}
+.kc-service-pop-conns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-service-pop-conn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-service-pop-conn:hover,
+.kc-service-pop-conn:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+}
+.kc-service-pop-conn-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-service-pop-conn-state {
+  color: var(--ink-300);
+}
+.kc-service-pop-conn-state[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-service-pop-conn-detail {
+  grid-column: 2 / -1;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
 }
 .kc-service-pop-rows {
   display: flex;
@@ -737,28 +926,6 @@
   width: 12px;
   height: 12px;
 }
-.kc-custom-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kc-custom-list li {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
-}
-.kc-custom-list li > svg {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-200);
-}
 .kc-custom-name {
   display: flex;
   flex-direction: column;
@@ -777,10 +944,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-custom-row-actions {
-  display: flex;
-  gap: var(--space-1);
-}
 .kc-custom-editor {
   display: flex;
   flex-direction: column;
@@ -796,7 +959,7 @@
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
-.kc-custom-config {
+.k-in.kc-custom-config {
   min-height: 180px;
   font-family: var(--font-mono);
   resize: vertical;
@@ -876,4 +1039,21 @@
   .kc-custom-fields {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 自定义 API 的列表并在连接列表下面，不再是单独的一节（#1649）。 */
+.kc-custom.is-inline {
+  padding-top: 0;
+  border-top: none;
+}
+
+/* 数据集来源：折叠在连接列表下面（#1649）。 */
+.kc-dataset-fold > summary {
+  cursor: pointer;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-dataset-fold[open] > summary {
+  margin-bottom: var(--space-2);
 }

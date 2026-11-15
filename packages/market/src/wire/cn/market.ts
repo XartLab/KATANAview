@@ -6,7 +6,7 @@ import type { DatasetDefinition } from '../dataset.ts'
 // 单位一律换成「元」「股」，百分比写 %（3.66 表示 3.66%）。名字和列名用英文源文（决策记录 0034：新文件不写中文字面量，由应用按编号与字段名翻）。
 // 字段出处：腾讯行情快照的字段位置（#462 调研笔记第 1 节；2026-10-23 对 600519、688981 的真实响应逐位核对过）。
 
-const venue = z.enum(['sse', 'szse', 'bse'])
+const venue = z.enum(['XSHG', 'XSHE', 'BJSE'])
 
 /** 全市场快照：沪深京 A 股（不含 ETF、指数）的最新行情，一行一只。行业、地域这一版没有（只有东方财富给，它从实测机器连不上，见 #462）。 */
 export const CN_SNAPSHOT = {
@@ -56,8 +56,8 @@ export const CN_ADJUST_FACTORS = {
   name: 'A-share adjustment factors',
   params: z
     .object({
-      /** 品种（600519@sse 这种写法）。 */
-      symbol: z.string().regex(/^\d{6}@(sse|szse|bse)$/),
+      /** 品种（600519.XSHG 这种写法）。 */
+      symbol: z.string().regex(/^\d{6}\.(XSHG|XSHE|BJSE)$/),
     })
     .strict(),
   fields: [

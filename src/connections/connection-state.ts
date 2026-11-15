@@ -4,10 +4,13 @@ import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
 import { textOf as sourceTextOf, type Capability, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
 import { translateText } from '../i18n/translate-message'
-import { needsSecrets, providerInfo, type Connection } from './connection'
+import { isCustomConnection, needsSecrets, providerInfo, type Connection } from './connection'
+import type { CustomProbe } from './custom-source-state'
+import type { CustomSourceSummary } from './custom-sources'
 import type { ServerConnection } from './connection-vault'
 import type { LocalServiceState } from './local-service'
 import type { ServiceLinkState } from './service-link'
+import { binanceHint } from './exchange-errors'
 import { classifyFailure, type FailureCategory, type SourceFailure } from './source-health'
 
 // 连接的状态机（#1455 实现决定 2 与 5，#1457）。一个连接有三条通道，各算各的、互不牵连：行情、账户、能否下单。
@@ -34,7 +37,8 @@ export type ChannelStatus =
   | { kind: 'connected'; stale: boolean }
   | { kind: 'reconnecting'; reason: string }
   | { kind: 'error'; category: FailureCategory; reason: string }
-  | { kind: 'unavailable'; reason: string }
+  /** na 为真是「不适用」：这类连接本来就没有这条通道（自定义 API 没有账户和下单），不是坏了。 */
+  | { kind: 'unavailable'; reason: string; na?: true }
 
 /** 灯的颜色，同 ui/Led 与 connection-view 的 Tone。 */
 export type Led = 'off' | 'on' | 'ok' | 'warn' | 'danger'
@@ -67,6 +71,8 @@ export type ConnectionContext = {
    * 账户通道一次只接一个连接，其余的 link 是 idle，原因在行里。
    */
   server?: ServerConnection | null
+  /** 自定义 API 连接：服务里它的配置（undefined 是清单还没取到，null 是服务里没有）和最近一次试取的结果。 */
+  custom?: { summary: CustomSourceSummary | null | undefined; probe: CustomProbe | undefined } | undefined
   /** 占着账户通道的那个连接的名字（server.heldBy 对应的连接）；查不到是 undefined。 */
   holderName?: string | undefined
 }
@@ -100,7 +106,7 @@ const channel = (status: ChannelStatus, detail = ''): Channel => {
     case 'error':
       return { status, led: 'danger', text: t`出错`, detail: status.reason }
     case 'unavailable':
-      return { status, led: 'off', text: t`不可用`, detail: status.reason }
+      return { status, led: 'off', text: status.na ? t`不适用` : t`不可用`, detail: status.reason }
   }
 }
 
@@ -143,6 +149,46 @@ function missing(capability: Capability): ChannelStatus {
   }
 }
 
+/** 行情请求失败的原因：币安的 451 按排障清单写（#1650，中文原话在英文界面里读不懂）；别的照服务给的原话。 */
+function marketFailureReason(connection: Connection, failure: SourceFailure): string {
+  if (connection.provider === 'binance' && failure.category === 'region' && /\b451\b/.test(failure.text))
+    return binanceHint(451)?.text ?? failure.text
+  return failure.text
+}
+
+/**
+ * 自定义 API：只有行情这一条通道（供表格），账户与能否下单是「不适用」（连没连着都是）。行情看本机服务连不连得上（配置与 token 都在那边）、
+ * 配置在不在、token 够不够、最近一次试取成没成。它走本机服务的管理接口，不经行情通道：行情通道断了与它无关。
+ */
+function describeCustom(connection: Connection, context: ConnectionContext): ConnectionChannels {
+  const na = { kind: 'unavailable', na: true, reason: t`自定义 API 只供表格数据，没有账户和下单。` } as const
+  const market = ((): ChannelStatus => {
+    if (!connection.on) return connection.manual ? { kind: 'manual' } : { kind: 'idle' }
+    if (context.verifying) return { kind: 'verifying' }
+    const { service, custom } = context
+    switch (service.status) {
+      case 'checking':
+        return { kind: 'verifying' }
+      case 'absent':
+        return { kind: 'unavailable', reason: t`没有找到本机服务：请用桌面版打开 KATANA` }
+      case 'disconnected':
+        return { kind: 'reconnecting', reason: t`本机服务没连上：${textOf(service.message)}` }
+      case 'connected':
+        break
+    }
+    if (custom === undefined || custom.summary === undefined) return { kind: 'verifying' }
+    const { summary, probe } = custom
+    if (summary === null)
+      return { kind: 'unavailable', reason: t`本机服务里没有这个数据源的配置：删掉这一行，重新添加。` }
+    if (summary.auth !== 'none' && !summary.tokenStored)
+      return { kind: 'unconfigured', reason: t`缺 token：打开设置，填好 token 再保存。` }
+    if (probe === undefined || probe.kind === 'testing') return { kind: 'verifying' }
+    if (probe.kind === 'ok') return { kind: 'connected', stale: false }
+    return { kind: 'error', category: classifyFailure(probe.message).category, reason: probe.message }
+  })()
+  return { market: channel(market), account: channel(na), trading: channel(na) }
+}
+
 /**
  * 一个连接现在三条通道各是什么状态。
  * - 没连着（on 为假）：手动断开的写「已断开（手动）」，其余写「未连接」。三条通道一样。
@@ -151,6 +197,7 @@ function missing(capability: Capability): ChannelStatus {
  */
 export function describeConnection(connection: Connection, context: ConnectionContext): ConnectionChannels {
   if (isLiveClosed(connection)) return all({ kind: 'unavailable', reason: liveClosedReason() })
+  if (isCustomConnection(connection)) return describeCustom(connection, context)
   if (!connection.on) return all(connection.manual ? { kind: 'manual' } : { kind: 'idle' })
   const { service, link, info } = context
   if (context.verifying) return all({ kind: 'verifying' })
@@ -187,8 +234,22 @@ export function describeConnection(connection: Connection, context: ConnectionCo
       : info.state === 'unavailable'
         ? { kind: 'unavailable', reason: translateText(info.note) }
         : context.failure
-          ? { kind: 'error', category: context.failure.category, reason: context.failure.text }
+          ? {
+              kind: 'error',
+              category: context.failure.category,
+              reason: marketFailureReason(connection, context.failure),
+            }
           : { kind: 'connected', stale: false }
+
+  // Alpaca（#1995）要密钥、但只读行情：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
+  if (connection.provider === 'alpaca') {
+    const none = t`Alpaca 这一版只接行情，没有账户和下单。`
+    return {
+      market: channel(market),
+      account: channel({ kind: 'unavailable', na: true, reason: none }),
+      trading: channel({ kind: 'unavailable', na: true, reason: none }),
+    }
+  }
 
   // 免 key 的连接没有账户和下单。
   if (!needsSecrets(connection.provider)) {
@@ -235,5 +296,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
     : missing(accountCapability)
   const tradingCapability = info.capabilities.trading ?? { ok: false }
   const trading: ChannelStatus = tradingCapability.ok ? { kind: 'connected', stale: false } : missing(tradingCapability)
-  return { market: channel(market), account: channel(account), trading: channel(trading) }
+  // 能下单时灯旁边写「可以下单」（#407），不是笼统的「已连接」
+  const tradingChannel = tradingCapability.ok ? { ...channel(trading), text: t`可以下单` } : channel(trading)
+  return { market: channel(market), account: channel(account), trading: tradingChannel }
 }

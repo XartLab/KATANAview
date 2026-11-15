@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Network proxy setting.** Settings now has a Network page that sets one proxy for OKX and Binance market data and accounts: follow the system proxy (default), no proxy, or a custom HTTP or SOCKS5 proxy with optional username and password. A Test button checks the proxy before you save, and changing it reconnects running OKX connections without restarting the service. The password is stored encrypted and never shown again.'
+time: 2026-11-06T04:03:06.21293494+08:00

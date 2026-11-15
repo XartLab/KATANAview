@@ -94,9 +94,11 @@ describe('OKX 数据源的一致性', () => {
   })
 
   it('没有的能力：前端一侧的对象上没有对应方法', () => {
-    expect(remote.feed!.getLiquidations).toBeUndefined()
     expect(remote.feed!.getDepthHistory).toBeUndefined()
     expect(remote.feed!.getVolumeAtPrice).toBeUndefined()
+    // 强平（#1778）已接：不在「没有的」之列。
+    expect(remote.feed!.getLiquidations).toBeDefined()
+    expect(remote.feed!.subscribeLiquidations).toBeDefined()
     expect(remote.feed!.getTrades).toBeDefined()
     expect(remote.feed!.subscribeDepth).toBeDefined()
     expect(remote.directory).toBeDefined()
@@ -104,7 +106,7 @@ describe('OKX 数据源的一致性', () => {
 
   it('数据源报错（不认识的品种）：消息原样到前端，错误代码是 source_error', async () => {
     const failure = await remote
-      .feed!.getBars({ symbol: 'NOPE@okx', interval: 'M1', limit: 10, signal: signal() })
+      .feed!.getBars({ symbol: 'NOPE.OKX', interval: 'M1', limit: 10, signal: signal() })
       .catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(WireError)
     expect(failure).toMatchObject({ code: 'source_error' })

@@ -68,14 +68,14 @@ describe('POST /ticket', () => {
 })
 
 describe('升级握手', () => {
-  it('Host、Origin、票据都对：建立连接，回的子协议只有 katana.v5（不回票据），先收到 hello', async () => {
+  it('Host、Origin、票据都对：建立连接，回的子协议只有 katana.v6（不回票据），先收到 hello', async () => {
     const { port } = await start()
     const result = await upgrade({ port, protocols: protocols(await getTicket(port, ORIGIN, TOKEN)) })
     if (!result.opened) throw new Error(`被拒：${result.status}`)
     expect(result.protocol).toBe(SUBPROTOCOL)
     const { frames, until } = result
     await until(() => frames.length > 0)
-    expect(frames[0]).toEqual({ type: 'hello', protocol: 5, version: '1.2.3' })
+    expect(frames[0]).toEqual({ type: 'hello', protocol: 6, version: '1.2.3' })
     result.ws.close()
   })
 
@@ -105,12 +105,12 @@ describe('升级握手', () => {
       },
       { name: '没有子协议', status: 401, attempt: async () => upgrade({ port }) },
       {
-        name: '只有 katana.v5 没有票据',
+        name: '只有 katana.v6 没有票据',
         status: 401,
         attempt: async () => upgrade({ port, protocols: [SUBPROTOCOL] }),
       },
       {
-        name: '只有票据没有 katana.v5',
+        name: '只有票据没有 katana.v6',
         status: 401,
         attempt: async () => upgrade({ port, protocols: [`ticket.${await ticket()}`] }),
       },

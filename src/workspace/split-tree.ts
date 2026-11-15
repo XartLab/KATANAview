@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { clampSplitRatio } from '@katana-ui/react'
+import { splitterTuning } from '../styles/motion'
 export type SplitNode =
   | { kind: 'pane'; instanceId: string }
   | { kind: 'split'; axis: 'row' | 'column'; ratio: number; defaultRatio: number; children: [SplitNode, SplitNode] }
@@ -13,13 +15,16 @@ const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, rati
 })
 
 /**
- * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30）：左 62 右 38，图表占左边整列；右列上下分，上面自选、下面一格放页签（盘口深度等），
- * 高度约 0.32:0.68（下面要放得下盘口梯）。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
- * ids 依次是：图表、自选、页签那一格。
+ * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30；#1730 在自选与页签之间加了品种详情）：左 62 右 38，图表占左边整列；
+ * 右列自上而下三格：自选、品种详情、一格放页签（盘口深度等），高度约 0.26 : 0.38 : 0.36。
+ * 照 TradingView 右栏 Watchlist 上、详情在下（2026-11-10 读自 cn.tradingview.com），详情要放得下品种头、现价、成交量条和绩效格（约 300 像素，
+ * 矮了面板自己滚）；页签那一格比原来的 0.68 让出 0.32。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
+ * ids 依次是：图表、自选、品种详情、页签那一格。
  */
-export function createMarketHomeTree(ids: readonly [string, string, string]): SplitNode {
-  const [chart, watchlist, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode]
-  return split('row', chart, split('column', watchlist, tabs, 0.32), 0.62)
+export function createMarketHomeTree(ids: readonly [string, string, string, string]): SplitNode {
+  const [chart, watchlist, details, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
+  // 第二刀分的是自选以下的 0.74：详情占其中 0.514（≈ 0.38 / 0.74）。
+  return split('row', chart, split('column', watchlist, split('column', details, tabs, 0.514), 0.26), 0.62)
 }
 
 /**
@@ -178,6 +183,42 @@ export function splitCells(node: SplitNode, rect: CellRect = { x: 0, y: 0, width
   ]
 }
 
+/** 一棵子树沿 axis 方向至少要多宽 / 高（像素）：窗格取分隔线拖动用的最小宽高，同方向的分割相加再加缝。WorkspaceCanvas 的夹取与拖放预览共用。 */
+export function minimumSpan(node: SplitNode, axis: 'row' | 'column', gap: number = splitterTuning.gapPx): number {
+  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
+  const first = minimumSpan(node.children[0], axis, gap)
+  const second = minimumSpan(node.children[1], axis, gap)
+  return node.axis === axis ? first + second + gap : Math.max(first, second)
+}
+
+/**
+ * 分格树摊在一块像素矩形里时每个窗格占的矩形（窗格 id → 矩形）：跟 WorkspaceCanvas 的 grid 一样，两个孩子之间隔 gap 像素，
+ * 余下的宽 / 高按 ratio 分，并且像画布那样用 clampSplitRatio 夹在两边的最小尺寸之间。拖面板时拿它算「松手后面板会占多大」。
+ */
+export function splitRects(node: SplitNode, rect: CellRect, gap: number): Map<string, CellRect> {
+  if (node.kind === 'pane') return new Map([[node.instanceId, rect]])
+  const { x, y, width, height } = rect
+  const [first, second] = node.children
+  const row = node.axis === 'row'
+  const extent = Math.max(0, (row ? width : height) - gap)
+  const ratio = clampSplitRatio(
+    node.ratio,
+    extent,
+    minimumSpan(first, node.axis, gap),
+    minimumSpan(second, node.axis, gap),
+  )
+  const head = extent * ratio
+  const tail = extent - head
+  return new Map([
+    ...splitRects(first, row ? { x, y, width: head, height } : { x, y, width, height: head }, gap),
+    ...splitRects(
+      second,
+      row ? { x: x + head + gap, y, width: tail, height } : { x, y: y + head + gap, width, height: tail },
+      gap,
+    ),
+  ])
+}
+
 /** 窗格按阅读顺序（树的先序：左 / 上的在前）。 */
 export function splitLeaves(node: SplitNode): string[] {
   return node.kind === 'pane' ? [node.instanceId] : [...splitLeaves(node.children[0]), ...splitLeaves(node.children[1])]
@@ -241,23 +282,8 @@ export function horizontalNeighbour(node: SplitNode, paneId: string, direction: 
   return found
 }
 
-export function snapSplitRatio(ratio: number, span: number, thresholdPx: number): number {
-  if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0 || thresholdPx <= 0) return ratio
-  return [1 / 3, 0.5, 2 / 3].find((point) => Math.abs(point - ratio) * span <= thresholdPx) ?? ratio
-}
-
-/**
- * 把分隔比例夹在两边最小尺寸之间。两边的最小尺寸加起来都放不下时，按两边最小尺寸的比例分（两边一样就是对半）：
- * 一律对半的话，多图预设那种向一边嵌套的树（9 列 = 1 列 | 剩下 8 列）会一层层减半，最后几张图几乎看不见。
- */
-export function clampSplitRatio(ratio: number, span: number, firstMinimum: number, secondMinimum: number): number {
-  if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0) return 0.5
-  if (span < firstMinimum + secondMinimum)
-    return firstMinimum + secondMinimum > 0 ? firstMinimum / (firstMinimum + secondMinimum) : 0.5
-  const minimum = firstMinimum / span
-  const maximum = 1 - secondMinimum / span
-  return Math.max(minimum, Math.min(maximum, ratio))
-}
+// 夹取的实现在组件库的 Splitter（#1901）；工作区的代码与测试仍从这里取。
+export { clampSplitRatio }
 
 export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number): SplitNode {
   if (node.kind !== 'split') return node

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { formatTime } from '../../time/format'
-import { formatQuantity } from '../kit/quantity-format'
+import { formatQuantity } from '@katana-ui/react/quant/format'
 import { joinClauses } from '../kit/summary-text'
 import type { TapeSummaryTrade } from './tape-painter'
 

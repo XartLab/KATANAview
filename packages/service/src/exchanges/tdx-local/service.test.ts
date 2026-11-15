@@ -82,7 +82,7 @@ const bars = (
   request: { symbol?: string; interval: string; start?: string; end?: string; limit?: number },
 ) =>
   source.feed!.getBars({
-    symbol: request.symbol ?? '600519@sse',
+    symbol: request.symbol ?? '600519.XSHG',
     interval: request.interval,
     ...(request.start ? { start: utc(request.start) } : {}),
     ...(request.end ? { end: utc(request.end) } : {}),
@@ -102,31 +102,31 @@ describe('目录', () => {
         item.board ?? null,
       ]),
     ).toEqual([
-      ['000001@sse', 'indices', 'index', null],
-      ['000001@szse', 'stocks', 'stock', 'main'],
-      ['159915@szse', 'stocks', 'fund', null],
-      ['399001@szse', 'indices', 'index', null],
-      ['510300@sse', 'stocks', 'fund', null],
-      ['600036@sse', 'stocks', 'stock', 'main'],
-      ['600519@sse', 'stocks', 'stock', 'main'],
-      ['688981@sse', 'stocks', 'stock', 'star'],
-      ['920992@bse', 'stocks', 'stock', 'bse'],
+      ['000001.XSHE', 'stocks', 'stock', 'main'],
+      ['000001.XSHG', 'indices', 'index', null],
+      ['159915.XSHE', 'stocks', 'fund', null],
+      ['399001.XSHE', 'indices', 'index', null],
+      ['510300.XSHG', 'stocks', 'fund', null],
+      ['600036.XSHG', 'stocks', 'stock', 'main'],
+      ['600519.XSHG', 'stocks', 'stock', 'main'],
+      ['688981.XSHG', 'stocks', 'stock', 'star'],
+      ['920992.BJSE', 'stocks', 'stock', 'bse'],
     ])
     expect(instruments.every((item) => item.name === undefined && item.quote === 'CNY')).toBe(true)
-    expect(instruments.find((item) => item.ref === '510300@sse')).toMatchObject({ precision: 3, tickSize: 0.001 })
+    expect(instruments.find((item) => item.ref === '510300.XSHG')).toMatchObject({ precision: 3, tickSize: 0.001 })
   })
 
   it('24 小时行情是日线最后两根：最新价 = 最后收盘，涨跌幅按前一根收盘，成交额 = 最后一根的额；坏文件的品种在、没有行情', async () => {
     const { source } = await connect(await sample())
     const { quotes } = await source.directory!()
-    expect(quotes.get('600519@sse')).toMatchObject({ last: 1735, quoteVolume: 2.5e8 })
-    expect(quotes.get('600519@sse')!.changePercent).toBeCloseTo((1735 / 1725 - 1) * 100, 9)
+    expect(quotes.get('600519.XSHG')).toMatchObject({ last: 1735, quoteVolume: 2.5e8 })
+    expect(quotes.get('600519.XSHG')!.changePercent).toBeCloseTo((1735 / 1725 - 1) * 100, 9)
     // 只有一根日线：没有前一根，涨跌幅 0
-    expect(quotes.get('688981@sse')).toMatchObject({ last: 50.5, changePercent: 0 })
+    expect(quotes.get('688981.XSHG')).toMatchObject({ last: 50.5, changePercent: 0 })
     // 沪市指数 ÷ 100，ETF ÷ 1000
-    expect(quotes.get('000001@sse')!.last).toBe(3340)
-    expect(quotes.get('510300@sse')!.last).toBe(3.951)
-    expect(quotes.has('600036@sse')).toBe(false)
+    expect(quotes.get('000001.XSHG')!.last).toBe(3340)
+    expect(quotes.get('510300.XSHG')!.last).toBe(3.951)
+    expect(quotes.has('600036.XSHG')).toBe(false)
   })
 
   it('文件被改过（通达信盘后下载）：5 秒保留期过后重读那一份', async () => {
@@ -134,13 +134,13 @@ describe('目录', () => {
     let now = 0
     const tdx = createTdxLocal({ stored: () => root, now: () => now })
     const source = tdx.adapter.open(clock)
-    expect((await source.directory!()).quotes.get('000001@szse')!.last).toBe(11.5)
+    expect((await source.directory!()).quotes.get('000001.XSHE')!.last).toBe(11.5)
     await writeRecords(root, 'sz/lday/sz000001.day', [dayRecord(20241016, [1150, 1250, 1140, 1200], 5e8, 700)])
     // 保留期内还是旧的（几个面板同时问只扫一次）
     now = 4999
-    expect((await source.directory!()).quotes.get('000001@szse')!.last).toBe(11.5)
+    expect((await source.directory!()).quotes.get('000001.XSHE')!.last).toBe(11.5)
     now = 5000
-    expect((await source.directory!()).quotes.get('000001@szse')!.last).toBe(12)
+    expect((await source.directory!()).quotes.get('000001.XSHE')!.last).toBe(12)
   })
 })
 
@@ -167,11 +167,11 @@ describe('K 线', () => {
 
   it('ETF、指数用各自的倍数与量的单位', async () => {
     const { source } = await connect(await sample())
-    const [fund] = await bars(source, { symbol: '510300@sse', interval: 'D', limit: 1 })
+    const [fund] = await bars(source, { symbol: '510300.XSHG', interval: 'D', limit: 1 })
     expect(fund).toMatchObject({ open: 3.92, close: 3.951, volume: 200_000 })
-    const [index] = await bars(source, { symbol: '000001@sse', interval: 'D', limit: 1 })
+    const [index] = await bars(source, { symbol: '000001.XSHG', interval: 'D', limit: 1 })
     expect(index).toMatchObject({ open: 3305, close: 3340, volume: 400_000_000 })
-    const [stock] = await bars(source, { symbol: '000001@szse', interval: 'D', limit: 1 })
+    const [stock] = await bars(source, { symbol: '000001.XSHE', interval: 'D', limit: 1 })
     expect(stock).toMatchObject({ close: 11.5, volume: 600 })
   })
 
@@ -221,11 +221,11 @@ describe('K 线', () => {
     const { source } = await connect(await sample())
     await expect(bars(source, { interval: 'H1' })).rejects.toThrow('不提供这个周期')
     await expect(
-      source.feed!.getBars({ symbol: '600519@sse', interval: 'D', adjust: 'forward', limit: 1, signal }),
+      source.feed!.getBars({ symbol: '600519.XSHG', interval: 'D', adjust: 'forward', limit: 1, signal }),
     ).rejects.toThrow('不复权')
     const statuses: [boolean, unknown][] = []
     source.feed!.subscribeBars(
-      { symbol: '600519@sse', interval: 'H1' },
+      { symbol: '600519.XSHG', interval: 'H1' },
       () => {},
       (live, text) => statuses.push([live, text]),
     )
@@ -234,12 +234,12 @@ describe('K 线', () => {
 
   it('没有这个品种的文件、文件坏了、没认过倍数的代码段：带原因的错，不回空数组', async () => {
     const { source } = await connect(await sample())
-    await expect(bars(source, { symbol: '600000@sse', interval: 'D' })).rejects.toThrow('没有这个文件')
-    await expect(bars(source, { symbol: '600036@sse', interval: 'D' })).rejects.toThrow('不是 32 的整数倍')
-    await expect(bars(source, { symbol: '700000@sse', interval: 'D' })).rejects.toThrow('价格倍数')
+    await expect(bars(source, { symbol: '600000.XSHG', interval: 'D' })).rejects.toThrow('没有这个文件')
+    await expect(bars(source, { symbol: '600036.XSHG', interval: 'D' })).rejects.toThrow('不是 32 的整数倍')
+    await expect(bars(source, { symbol: '700000.XSHG', interval: 'D' })).rejects.toThrow('价格倍数')
     await expect(bars(source, { symbol: 'BTCUSDT', interval: 'D' })).rejects.toThrow('不是 A 股')
     // 日线有、没下 1 分钟数据：分钟线报没有文件，不说「没有数据」
-    await expect(bars(source, { symbol: '000001@szse', interval: 'M1' })).rejects.toThrow('没有这个文件')
+    await expect(bars(source, { symbol: '000001.XSHE', interval: 'M1' })).rejects.toThrow('没有这个文件')
   })
 
   it('同一个时间重复了两条（重新下载留下的）：留后一条；时间倒着排的文件报错', async () => {
@@ -253,8 +253,8 @@ describe('K 线', () => {
       dayRecord(20241014, [2, 2, 2, 2], 0, 2),
     ])
     const { source } = await connect(root)
-    expect(await bars(source, { symbol: '000002@szse', interval: 'D' })).toMatchObject([{ close: 0.02, volume: 2 }])
-    await expect(bars(source, { symbol: '000003@szse', interval: 'D' })).rejects.toThrow('不是升序')
+    expect(await bars(source, { symbol: '000002.XSHE', interval: 'D' })).toMatchObject([{ close: 0.02, volume: 2 }])
+    await expect(bars(source, { symbol: '000003.XSHE', interval: 'D' })).rejects.toThrow('不是升序')
   })
 })
 
@@ -265,7 +265,7 @@ describe('实时：按文件变化重读', () => {
     const got: number[][] = []
     const live: boolean[] = []
     const stop = source.feed!.subscribeBars(
-      { symbol: '600519@sse', interval: 'D' },
+      { symbol: '600519.XSHG', interval: 'D' },
       (bar) => got.push([bar.time, bar.close]),
       (ok) => live.push(ok),
     )
@@ -298,7 +298,7 @@ describe('实时：按文件变化重读', () => {
     const statuses: [boolean, string | undefined][] = []
     const got: number[] = []
     const stop = source.feed!.subscribeBars(
-      { symbol: '600000@sse', interval: 'D' },
+      { symbol: '600000.XSHG', interval: 'D' },
       (bar) => got.push(bar.close),
       (ok, text) => statuses.push([ok, text as string | undefined]),
     )
@@ -315,7 +315,7 @@ describe('能力声明', () => {
     const { tdx, source } = await connect(null)
     const info = tdx.adapter.info()
     expect(info.id).toBe(TDX_LOCAL_SOURCE_ID)
-    expect(info.venues).toEqual(['sse', 'szse', 'bse'])
+    expect(info.venues).toEqual(['XSHG', 'XSHE', 'BJSE'])
     expect(info.state).toBe('needs_setup')
     expect(info.capabilities.directory).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
     expect(info.capabilities.bars).toMatchObject({ ok: false, reason: { code: 'not_configured' } })

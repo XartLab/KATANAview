@@ -58,12 +58,12 @@ describe('结论句：把算出来的数填进句式', () => {
     const segments = headlineSegments([
       { value: undefined, format: 'percent', tone: 'auto' },
       { value: undefined, format: 'text' },
-      { value: unavailable('没有连接提供 A@sim 的行情'), format: 'percent', tone: 'auto' },
+      { value: unavailable('没有连接提供 A.SIM 的行情'), format: 'percent', tone: 'auto' },
     ])
     expect(segments).toEqual([
       { text: '—', value: true, tone: undefined },
       { text: '—', value: true, tone: undefined },
-      { text: '没有连接提供 A@sim 的行情', value: true, unavailable: true },
+      { text: '没有连接提供 A.SIM 的行情', value: true, unavailable: true },
     ])
   })
 
@@ -132,7 +132,7 @@ describe('结论句的校验', () => {
     const result = checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
     return result.ok ? result : { ok: false as const, problems: result.problems.map(shown) }
   }
-  const call = { call: 'quote', args: { symbol: 'A@sim', field: 'last' } }
+  const call = { call: 'quote', args: { symbol: 'A.SIM', field: 'last' } }
 
   it('文字加平台函数给的值放行', () => {
     expect(headline(['最新 ', { value: call, format: 'price' }]).ok).toBe(true)

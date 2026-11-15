@@ -7,7 +7,7 @@ import { SIM1, openPanel } from './support'
 // 绘图栏「同步绘图 › 布局内同步」以后第二张也画出这条线，之后在第一张删掉，第二张也没了。换品种线消失，换回来还在。
 // 数的是画布上绘图默认蓝（#2962ff，K 线、网格、坐标轴都不是这个颜色）的像素。
 
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 
 async function open(page: Page) {
   await page.setViewportSize({ width: 1400, height: 700 })

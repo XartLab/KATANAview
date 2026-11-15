@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zonedParts, zonedWallToTime } from '@katanaview/chart'
-import type { ProductType } from '@katanaview/market'
+import { parseSymbolRef, type ProductType } from '@katanaview/market'
 import type { InstrumentKind } from '@katanaview/ledger'
 import type { DisplayZone } from '../../time/zone'
 
@@ -28,9 +28,9 @@ export function parseZonedInput(value: string, zone: DisplayZone): number | null
 
 const QUOTE_SUFFIXES = ['USDT', 'USDC', 'FDUSD', 'BUSD', 'USD', 'EUR', 'CNY']
 
-/** 从「BTCUSDT.P@binance」猜基础币和计价币；猜不出来给空串，让用户填。 */
+/** 从「BTCUSDT-PERP.BINANCE」猜基础币和计价币；猜不出来给空串，让用户填。 */
 export function guessPair(ref: string): { base: string; quote: string } {
-  const code = ref.split('@')[0].replace(/\.P$/i, '').toUpperCase()
+  const code = parseSymbolRef(ref).code.replace(/\.P$/i, '').toUpperCase()
   const quote = QUOTE_SUFFIXES.find((suffix) => code.endsWith(suffix) && code.length > suffix.length)
   return quote ? { base: code.slice(0, -quote.length), quote } : { base: '', quote: '' }
 }

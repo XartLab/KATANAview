@@ -27,9 +27,18 @@ afterEach(async () => {
 })
 
 /** 把插件的中间件挂到一个真的 HTTP 服务器上，再发请求。 */
-async function ask(options: { method?: string; path?: string; headers?: Record<string, string> } = {}) {
+async function ask(
+  options: {
+    method?: string
+    path?: string
+    headers?: Record<string, string>
+    hook?: 'configureServer' | 'configurePreviewServer'
+  } = {},
+) {
   const handlers: Middleware[] = []
-  serviceHandoffPlugin().configureServer({ middlewares: { use: (handler) => void handlers.push(handler) } })
+  serviceHandoffPlugin()[options.hook ?? 'configureServer']({
+    middlewares: { use: (handler) => void handlers.push(handler) },
+  })
   server = createServer((req, res) =>
     handlers[0](req, res, () => {
       res.writeHead(418)
@@ -70,6 +79,19 @@ describe('开发服务器交出本机服务地址的插件', () => {
     expect(JSON.parse(reply.body)).toEqual({ url: 'http://127.0.0.1:5000', token: 'x'.repeat(43) })
     expect(reply.headers['cache-control']).toBe('no-store')
     expect(reply.headers['access-control-allow-origin']).toBeUndefined()
+  })
+
+  it('预览服务器（浏览器测试跑打包产物，#1678）挂同一个中间件：同源 GET 拿到 { url, token }', async () => {
+    await writeHandoff(process.env.KATANA_SERVICE_HANDOFF!, {
+      url: 'http://127.0.0.1:5000',
+      token: 'y'.repeat(43),
+      pid: 1,
+    })
+    const reply = await ask({ hook: 'configurePreviewServer', headers: { 'sec-fetch-site': 'same-origin' } })
+    expect(reply.status).toBe(200)
+    expect(JSON.parse(reply.body)).toEqual({ url: 'http://127.0.0.1:5000', token: 'y'.repeat(43) })
+    const cross = await ask({ hook: 'configurePreviewServer', headers: { 'sec-fetch-site': 'cross-site' } })
+    expect(cross.status).toBe(403)
   })
 
   it('没有交接文件（服务没起）：404', async () => {

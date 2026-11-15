@@ -63,7 +63,7 @@ function setup(panel: string, list: Drawing[]) {
     spec: chartSpec,
     instance: {
       id: panel,
-      symbol: 'SIM1USDT.P@sim',
+      symbol: 'SIM1USDT-PERP.SIM',
       group: null,
       config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
     },
@@ -72,7 +72,6 @@ function setup(panel: string, list: Drawing[]) {
     dispatch: () => ({ ok: true }),
     openPanelDialog: (name: string) => dialogs.push(name),
     openSettings: () => {},
-    clone: null,
   } as unknown as PanelContext
   return { ctx, layer, dialogs }
 }
@@ -101,7 +100,6 @@ describe('画图那一节', () => {
     const base: ContextEnv = {
       price: 100.5,
       precision: 2,
-      time: 1,
       loaded: true,
       rescaled: false,
       trade: [],

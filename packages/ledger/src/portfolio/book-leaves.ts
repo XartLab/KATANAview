@@ -14,8 +14,9 @@ import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money.
 // 台账里没有策略、没有交收规则、没有汇率：这三处各留一个注入点（strategyOf、sellable、不跨币种求和），不猜（决策记录 0005）。
 
 /** 模拟账户的标：模拟盘（PAPER）与回放账户（SIM）。手工、导入、实盘账户没有。不可皮肤化（portfolio.md §3）。 */
-export type SimTag = 'PAPER' | 'SIM'
-const SIM_TAGS: Partial<Record<AccountSource, SimTag>> = { sim: 'PAPER', replay: 'SIM' }
+export type SimTag = 'PAPER' | 'SIM' | 'LIVE'
+/** 账户牌（#1459）：模拟 PAPER、回放 SIM、实盘 LIVE；手工与导入的账户不带牌。 */
+const SIM_TAGS: Partial<Record<AccountSource, SimTag>> = { sim: 'PAPER', paper: 'PAPER', replay: 'SIM', live: 'LIVE' }
 
 /** 账户短码：按建立的先后 A、B、C…Z、AA、AB…（不用颜色，颜色留给联动组）。 */
 export function accountCode(index: number): string {
@@ -30,7 +31,17 @@ export function accountCode(index: number): string {
 
 // ---- 叶行：一个账户的一个品种（对冲账户两条腿各一行） ----
 
-export type BookAccount = { id: string; index: number; code: string; name: string; sim: SimTag | null }
+export type BookAccount = {
+  id: string
+  index: number
+  code: string
+  name: string
+  sim: SimTag | null
+  /** 交易所账户的账户通道断开：数据可能过期（#1459）。 */
+  stale: boolean
+  /** 最近一次对账与交易所不符的品种。 */
+  mismatch: ReadonlySet<string>
+}
 
 export type BookLeaf = {
   id: string
@@ -64,6 +75,9 @@ export type BookLeaf = {
   weight: number | null
   closedPnl: Money[]
   fees: Money[]
+  /** 持仓上还在场上的止盈价、止损价（出场单的价）；没设、没有持仓、账户读不到保护单（手工、导入）是 null。 */
+  takeProfit: string | null
+  stopLoss: string | null
   strategy: string | null
   assetClass: string | null
 }
@@ -86,6 +100,33 @@ export function inflightByPair(orders: readonly Order[]): Map<string, { net: Dec
   return out
 }
 const pairKey = (accountId: string, instrument: string) => `${accountId}\u0000${instrument}`
+
+/**
+ * 持仓上的止盈价、止损价：这个账户这个品种、方向与持仓相反（多头卖、空头买）、还在场上的出场单（保护单、括号单的出场腿）。
+ * 止盈是限价单取价，止损是止损单取触发价；同一边有保护单和括号单时取保护单（用户后设的）。读不到出场单是 null，不猜。
+ */
+export function exitPricesOf(
+  orders: readonly Order[],
+  accountId: string,
+  instrument: string,
+  qty: string,
+): { takeProfit: string | null; stopLoss: string | null } {
+  const side = dec(qty).gt(0) ? 'sell' : 'buy'
+  const found: { takeProfit: string | null; stopLoss: string | null } = { takeProfit: null, stopLoss: null }
+  const rank = { takeProfit: -1, stopLoss: -1 }
+  for (const order of orders) {
+    if (order.accountId !== accountId || order.instrument !== instrument || order.side !== side) continue
+    if (!LIVE_STATES.includes(order.state)) continue
+    const exit = exitLegOf(order)
+    if (!exit) continue
+    const price = exit.leg === 'takeProfit' ? (order.price ?? order.stopPrice) : (order.stopPrice ?? order.price)
+    const score = exit.protection ? 1 : 0
+    if (price === null || score <= rank[exit.leg]) continue
+    rank[exit.leg] = score
+    found[exit.leg] = price
+  }
+  return found
+}
 
 export type BookInput = {
   positions: readonly PositionRow[]
@@ -121,7 +162,15 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
   const accounts = new Map<string, BookAccount>(
     input.accounts.map((account, index) => [
       account.id,
-      { id: account.id, index, code: accountCode(index), name: account.name, sim: SIM_TAGS[account.source] ?? null },
+      {
+        id: account.id,
+        index,
+        code: accountCode(index),
+        name: account.name,
+        sim: SIM_TAGS[account.source] ?? null,
+        stale: account.venue?.link === 'disconnected',
+        mismatch: new Set((account.venue?.mismatch ?? []).map((item) => item.instrument)),
+      },
     ]),
   )
   const flight = inflightByPair(input.liveOrders)
@@ -178,6 +227,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       weight: null,
       closedPnl: position.realizedPnl,
       fees: position.fees,
+      ...exitPricesOf(input.liveOrders, position.accountId, position.instrument, position.qty),
     })
   }
   // 只有在途委托、还没有仓位的品种也要看得见：那是已接受的 Plan
@@ -197,6 +247,8 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       weight: null,
       closedPnl: [],
       fees: [],
+      takeProfit: null,
+      stopLoss: null,
     })
   }
 

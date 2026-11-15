@@ -43,7 +43,7 @@ test('J02 自选与看图', async ({ page, lane }) => {
 
   await test.step('3. 点自选里的一行，图表换到这个品种', async () => {
     await rows.filter({ hasText: 'SIM2USDT' }).click()
-    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT.P@sim' })).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
   })
 
   await test.step('4. 换周期、换图型，图上看得到变化', async () => {

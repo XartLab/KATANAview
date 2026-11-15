@@ -66,7 +66,7 @@ describe('分析组件的画法', () => {
   })
 
   it('表格：给了 onRow 的行能点、能用键盘，数按格式写', () => {
-    const rows = [{ symbol: 'SIM1USDT.P@sim', change: 0.012 }]
+    const rows = [{ symbol: 'SIM1USDT-PERP.SIM', change: 0.012 }]
     const columns = [
       { key: 'symbol', label: '品种' },
       { key: 'change', label: '涨跌', format: 'percent' as const },
@@ -74,7 +74,7 @@ describe('分析组件的画法', () => {
     const html = renderToStaticMarkup(
       <TableView columns={columns} rows={rows} onRow={() => {}} rowLabel={(row) => `换到 ${String(row.symbol)}`} />,
     )
-    expect(html).toContain('class="is-link" tabindex="0" aria-label="换到 SIM1USDT.P@sim"')
+    expect(html).toContain('class="is-link" tabindex="0" aria-label="换到 SIM1USDT-PERP.SIM"')
     expect(html).toContain('is-num is-up">+1.20%')
     expect(renderToStaticMarkup(<TableView columns={columns} rows={rows} />)).not.toContain('is-link')
     expect(renderToStaticMarkup(<TableView columns={columns} rows={[]} />)).toContain('class="is-empty"')
@@ -157,10 +157,10 @@ describe('分析组件的画法', () => {
     ])
     const data = tableData({
       fields,
-      rows: [{ symbol: '600519@sse', price: 1500.5, changePercent: 0.1, turnoverRate: 0.035, firstSealedAt: 0 }],
+      rows: [{ symbol: '600519.XSHG', price: 1500.5, changePercent: 0.1, turnoverRate: 0.035, firstSealedAt: 0 }],
     })
     const html = renderToStaticMarkup(<TableView columns={columns} rows={data.rows} />)
-    expect(html).toContain('<td>600519@sse</td>')
+    expect(html).toContain('<td>600519.XSHG</td>')
     expect(html).toContain('is-num">1,500.50')
     expect(html).toContain('is-num is-up">+10.00%')
     expect(html).toContain('is-num">3.50%')

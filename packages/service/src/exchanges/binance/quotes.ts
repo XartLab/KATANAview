@@ -12,7 +12,7 @@ import { textOf } from '@katanaview/market/wire'
 import { REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError } from './rest.ts'
-import { refOf, type BinanceProduct } from './symbols.ts'
+import { parseRef, refOf, type BinanceProduct } from './symbols.ts'
 import { streamName } from './streams.ts'
 import type { StreamListener } from './stream-hub.ts'
 
@@ -66,7 +66,10 @@ export function createQuotes(
 
   const perpOf = (refs: Iterable<string>): Set<string> => {
     const symbols = new Set<string>()
-    for (const ref of refs) if (ref.includes('.P@')) symbols.add(ref.slice(0, ref.indexOf('.P@')))
+    for (const ref of refs) {
+      const parsed = parseRef(ref)
+      if (parsed?.product === 'perp') symbols.add(parsed.symbol)
+    }
     return symbols
   }
 
@@ -200,7 +203,7 @@ export function createQuotes(
       const stops: (() => void)[] = []
       let closed = false
       const products = new Set<BinanceProduct>()
-      for (const ref of refs) products.add(ref.includes('.P@') ? 'perp' : 'spot')
+      for (const ref of refs) products.add(parseRef(ref)?.product === 'perp' ? 'perp' : 'spot')
 
       const listener = (product: BinanceProduct, kind: 'tickers' | 'marks'): StreamListener => ({
         message(data) {

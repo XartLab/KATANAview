@@ -7,7 +7,7 @@ import { openPanel, setTime } from './support'
 // 测试车道把服务与浏览器的时间一起拨（setTime）。2026-10-08 是周四、国庆休市后第一个交易日，北京时间。
 // 断言用户看到的：图例上那几个字和灯、它算出来的颜色与尺寸；品种信息窗里「最小变动价位」那一行的值。
 
-const ASHARE = '605990@sim'
+const ASHARE = '605990.XSHG'
 const bj = (clock: string) => Date.parse(`2026-10-08T${clock}:00+08:00`)
 
 async function openChart(page: Page, time: number) {
@@ -86,8 +86,7 @@ test('chart-symbol-info-dialog', async ({ page }) => {
   await dialog.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(dialog).toHaveCount(0)
 
-  // 右键菜单里也有。
+  // 右键菜单里没有了（#1832）：入口只在图例品种行的 i。
   await page.locator('.kc-chart-plot').click({ button: 'right', position: { x: 300, y: 200 } })
-  await page.getByRole('menuitem', { name: '品种信息…' }).click()
-  await expect(page.getByRole('dialog', { name: '品种信息' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: '品种信息…' })).toHaveCount(0)
 })

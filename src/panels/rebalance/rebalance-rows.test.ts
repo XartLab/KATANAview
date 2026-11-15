@@ -80,7 +80,7 @@ const result = (rows: RebalanceRow[]): Rebalance => ({
 
 describe('交易清单：一行一句', () => {
   it('卡上的样子：卖 500 @ 246.80 · A 可卖 3,000 · 整手', () => {
-    expect(tradeText(row('600519@sse', { trade: trade() }), false)).toBe('卖 500 @ 246.80 · A 可卖 3,000 · 整手')
+    expect(tradeText(row('600519.XSHG', { trade: trade() }), false)).toBe('卖 500 @ 246.80 · A 可卖 3,000 · 整手')
   })
   it('买：账户短码；受可卖限制、涨跌停价标出来；没有步长写未取整', () => {
     const buy = trade({
@@ -147,7 +147,7 @@ describe('交易清单切到英文', () => {
   beforeAll(() => activateLocale('en'))
   afterAll(() => activateLocale('zh-CN'))
   it('买卖、可卖、整手、不交易的原因都是英文', () => {
-    expect(tradeText(row('600519@sse', { trade: trade() }), false)).toBe(
+    expect(tradeText(row('600519.XSHG', { trade: trade() }), false)).toBe(
       'Sell 500 @ 246.80 · A can sell 3,000 · Round lot',
     )
     expect(tradeText(row('x@s', { noTrade: 'within' }), false)).toBe('Within threshold · no trade')
@@ -202,6 +202,7 @@ describe('面板契约', () => {
       'pending',
       'reset',
       'restore',
+      'trace',
     ])
   })
   it('五个数都在列里：Actual · In-flight · Projected · Target · New Delta，没有执行按钮', () => {

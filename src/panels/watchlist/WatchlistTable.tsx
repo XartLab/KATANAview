@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
 import { Bell, Flag, StickyNote } from 'lucide-react'
-import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
   useEffect,
@@ -194,6 +193,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   /** 看得见的行（折叠的组不算）：键盘、多选按这个顺序走。 */
   const order = groups.flatMap((group) => (group.section?.collapsed ? [] : group.rows.map((row) => row.ref)))
   const opened = ctx.instance.symbol
+  const [menuOpen, setMenuOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>(() => ({
     ...EMPTY_SELECTION,
     cursor: opened !== null && order.includes(opened) ? opened : null,
@@ -466,7 +466,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       remove(targets())
       return
     }
-    if (event.key === 'Escape' && selection.selected.size > 0) {
+    // 右键菜单开着时 Esc 归菜单：弹层拿到焦点比弹层出现晚一拍，这一拍里的 Esc 落在表上，不能被「清选择」截走（#1839）。
+    if (event.key === 'Escape' && selection.selected.size > 0 && !menuOpen) {
       event.stopPropagation()
       setSelection({ ...selection, selected: new Set() })
     }
@@ -479,12 +480,11 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   }
   // 右键点在行上：这一行不在选择里就只选它，菜单对选择生效；点在空白、列头上是面板的菜单。
   // 键盘（Shift+F10、菜单键）打开时事件落在表本身上，菜单对选择或键盘所在的那一行生效。
-  const onMenu = (event: BaseUIEvent<MouseEvent<HTMLElement>>) => {
+  const onMenu = (event: MouseEvent<HTMLElement>) => {
     // 有的平台按菜单键时浏览器自己还会再发一个 contextmenu（松开时）：菜单已经在键盘那一行下面打开了，这一个不要，
     // 也不弹浏览器自己的菜单。
     if (event.nativeEvent.isTrusted && performance.now() - menuKeyAt.current < 1000) {
       event.preventDefault()
-      event.preventBaseUIHandler()
       return
     }
     const fromKeyboard = keyboardMenu.current
@@ -819,154 +819,148 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   }
 
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <div
-            ref={tableRef}
-            tabIndex={0}
-            role="grid"
-            aria-multiselectable="true"
-            aria-rowcount={rowCount}
-            aria-label={t`自选「${listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${moveUpKeys} 或 ${moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${menuKeys} 打开菜单`}
-            aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
-          />
-        }
-        className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
-        style={{ gridTemplateColumns: template }}
-        onKeyDown={onKeyDown}
-        onContextMenu={onMenu}
-      >
-        <div role="row" aria-rowindex={1} className="kc-wl-head" hidden={standard}>
-          {columns.map((column) => {
-            const sorted = list.sort?.column === column.id ? list.sort : null
-            const columnId = column.id as ColumnId
-            return (
-              <div
-                key={column.id}
-                role="columnheader"
-                aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'}
-                className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}
-              >
-                <button
-                  type="button"
-                  className={sorted ? 'is-sorted' : undefined}
-                  onClick={() => {
-                    sortBy(columnId)
-                    tableRef.current?.focus()
-                  }}
-                  title={t({
-                    message: `${label(column.id)}：点一下排序，再点反过来，第三下回到加进来的顺序`,
-                    context: 'tooltip',
-                  })}
-                >
-                  {label(column.id)}
-                  {sorted && (
-                    <span className="kc-sort-mark" aria-hidden="true">
-                      {sorted.descending ? '▼' : '▲'}
-                    </span>
-                  )}
-                </button>
-              </div>
-            )
-          })}
-        </div>
-        {groups.map((group) => [
-          group.section && (
-            <WatchlistSectionRow
-              key={`section-${group.section.id}`}
-              section={group.section}
-              total={group.total}
-              average={group.average}
-              rowIndex={++rowIndex}
-              columns={columns.map((column) => column.id)}
-              editing={editing === group.section.id}
-              drop={dropMark({ section: group.section.id })}
-              onToggle={() =>
-                group.section &&
-                act({
-                  type: 'collapseSection',
-                  list: list.id,
-                  section: group.section.id,
-                  collapsed: !group.section.collapsed,
-                })
-              }
-              onStartEdit={() => group.section && setEditing(group.section.id)}
-              onRename={(name) => {
-                if (!group.section) return false
-                const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
-                if (ok) {
-                  setEditing(null)
-                  tableRef.current?.focus()
-                }
-                return ok
-              }}
-              onCancelEdit={() => setEditing(null)}
-              onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
-              onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
-            />
-          ),
-          ...(group.section?.collapsed ? [] : group.rows).map((row) => renderRow(row, ++rowIndex)),
-        ])}
-        {showSummary && (
-          <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">
+    <ContextMenu onOpenChange={setMenuOpen}>
+      <ContextMenuTrigger asChild>
+        <div
+          ref={tableRef}
+          tabIndex={0}
+          role="grid"
+          aria-multiselectable="true"
+          aria-rowcount={rowCount}
+          aria-label={t`自选「${listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${moveUpKeys} 或 ${moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${menuKeys} 打开菜单`}
+          aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
+
+          className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
+          style={{ gridTemplateColumns: template }}
+          onKeyDown={onKeyDown}
+          onContextMenu={onMenu}
+        >
+          <div role="row" aria-rowindex={1} className="kc-wl-head" hidden={standard}>
             {columns.map((column) => {
+              const sorted = list.sort?.column === column.id ? list.sort : null
               const columnId = column.id as ColumnId
-              if (columnId === 'symbol')
-                return (
-                  <div key={column.id} role="gridcell" className="kc-wl-symbol">
-                    <button
-                      type="button"
-                      className="kc-wl-sum-stat"
-                      title={t({ message: '汇总方式：点一下换 Min、Max、Avg、Median', context: 'tooltip' })}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        ctx.dispatch({ type: 'set', key: 'summaryStat', value: nextStat(stat) })
-                      }}
-                    >
-                      Σ {SUMMARY_LABEL[stat]}
-                    </button>
-                  </div>
-                )
-              const value = SUMMARY_COLUMNS.includes(columnId) ? summarize(rows, columnId, stat) : null
-              const text =
-                value === null
-                  ? '—'
-                  : columnId === 'change'
-                    ? formatChange(value)
-                    : columnId === 'funding'
-                      ? formatFunding(value)
-                      : formatAmount(value)
               return (
-                <div key={column.id} role="gridcell" className="kc-wl-num">
-                  <span className="kc-wl-value">{text}</span>
+                <div
+                  key={column.id}
+                  role="columnheader"
+                  aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'}
+                  className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}
+                >
+                  <button
+                    type="button"
+                    className={sorted ? 'is-sorted' : undefined}
+                    onClick={() => {
+                      sortBy(columnId)
+                      tableRef.current?.focus()
+                    }}
+                    title={t({
+                      message: `${label(column.id)}：点一下排序，再点反过来，第三下回到加进来的顺序`,
+                      context: 'tooltip',
+                    })}
+                  >
+                    {label(column.id)}
+                    {sorted && (
+                      <span className="kc-sort-mark" aria-hidden="true">
+                        {sorted.descending ? '▼' : '▲'}
+                      </span>
+                    )}
+                  </button>
                 </div>
               )
             })}
           </div>
-        )}
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup
-            className="k-pop"
-            aria-label={menuOn === 'rows' ? t`自选行菜单` : typeof menuOn === 'object' ? t`自选分组菜单` : t`自选菜单`}
-          >
-            <MenuEntries
-              entries={
-                typeof menuOn === 'object'
-                  ? sectionEntries(menuOn.section)
-                  : menuOn === 'rows' && targets().length
-                    ? rowEntries(targets())
-                    : panelEntries
-              }
-            />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
+          {groups.map((group) => [
+            group.section && (
+              <WatchlistSectionRow
+                key={`section-${group.section.id}`}
+                section={group.section}
+                total={group.total}
+                average={group.average}
+                rowIndex={++rowIndex}
+                columns={columns.map((column) => column.id)}
+                editing={editing === group.section.id}
+                drop={dropMark({ section: group.section.id })}
+                onToggle={() =>
+                  group.section &&
+                  act({
+                    type: 'collapseSection',
+                    list: list.id,
+                    section: group.section.id,
+                    collapsed: !group.section.collapsed,
+                  })
+                }
+                onStartEdit={() => group.section && setEditing(group.section.id)}
+                onRename={(name) => {
+                  if (!group.section) return false
+                  const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
+                  if (ok) {
+                    setEditing(null)
+                    tableRef.current?.focus()
+                  }
+                  return ok
+                }}
+                onCancelEdit={() => setEditing(null)}
+                onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
+                onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
+              />
+            ),
+            ...(group.section?.collapsed ? [] : group.rows).map((row) => renderRow(row, ++rowIndex)),
+          ])}
+          {showSummary && (
+            <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">
+              {columns.map((column) => {
+                const columnId = column.id as ColumnId
+                if (columnId === 'symbol')
+                  return (
+                    <div key={column.id} role="gridcell" className="kc-wl-symbol">
+                      <button
+                        type="button"
+                        className="kc-wl-sum-stat"
+                        title={t({ message: '汇总方式：点一下换 Min、Max、Avg、Median', context: 'tooltip' })}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          ctx.dispatch({ type: 'set', key: 'summaryStat', value: nextStat(stat) })
+                        }}
+                      >
+                        Σ {SUMMARY_LABEL[stat]}
+                      </button>
+                    </div>
+                  )
+                const value = SUMMARY_COLUMNS.includes(columnId) ? summarize(rows, columnId, stat) : null
+                const text =
+                  value === null
+                    ? '—'
+                    : columnId === 'change'
+                      ? formatChange(value)
+                      : columnId === 'funding'
+                        ? formatFunding(value)
+                        : formatAmount(value)
+                return (
+                  <div key={column.id} role="gridcell" className="kc-wl-num">
+                    <span className="kc-wl-value">{text}</span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent
+        aria-label={menuOn === 'rows' ? t`自选行菜单` : typeof menuOn === 'object' ? t`自选分组菜单` : t`自选菜单`}
+      >
+        <MenuEntries
+          entries={
+            typeof menuOn === 'object'
+              ? sectionEntries(menuOn.section)
+              : menuOn === 'rows' && targets().length
+                ? rowEntries(targets())
+                : panelEntries
+          }
+        />
+      </ContextMenuContent>
       <span className="kc-visually-hidden" role="status">
         {selectedCount > 1 ? t`${plural(selectedCount, { other: '选了 # 行' })}` : ''}
       </span>
-    </ContextMenu.Root>
+    </ContextMenu>
   )
 }

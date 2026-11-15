@@ -30,6 +30,11 @@ export class BinanceError extends Error {
   readonly code?: number
   /** 建议多久以后再试，毫秒（429、418 来自 Retry-After）。 */
   readonly retryAfterMs?: number
+  /**
+   * 给线协议的结构化原因（wire 的 Upstream，#1670）：币安自己的错误码，没有就是 `http:<状态码>`；前端按它出排障的话，不解析 message。
+   * 连不上、格式不对这类没有状态码的不带。
+   */
+  readonly upstream?: { code?: string; status?: number }
   constructor(kind: ErrorKind, message: string, extra: { status?: number; code?: number; retryAfterMs?: number } = {}) {
     super(message)
     this.name = 'BinanceError'
@@ -37,6 +42,13 @@ export class BinanceError extends Error {
     if (extra.status !== undefined) this.status = extra.status
     if (extra.code !== undefined) this.code = extra.code
     if (extra.retryAfterMs !== undefined) this.retryAfterMs = extra.retryAfterMs
+    // 只有对方拒绝了（状态码 4xx / 5xx，或回了币安的错误码）才算上游原因；200 但格式不对的不算。
+    const status = extra.status !== undefined && extra.status >= 400 ? extra.status : undefined
+    if (extra.code !== undefined || status !== undefined)
+      this.upstream = {
+        code: extra.code !== undefined ? String(extra.code) : `http:${status}`,
+        ...(status !== undefined ? { status } : {}),
+      }
   }
 }
 

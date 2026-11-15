@@ -1,0 +1,10 @@
+[project]
+name = "katanaqmt"
+version = "0.1.0"
+description = "KATANA 的 QMT 桥（Windows，xtquant）"
+requires-python = ">=3.10"
+dependencies = ["websockets>=12"]
+license = { text = "AGPL-3.0-only" }
+
+[tool.setuptools]
+packages = ["katanaqmt"]

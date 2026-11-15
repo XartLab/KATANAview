@@ -45,7 +45,7 @@ const REASONS: Record<BinanceError['kind'], ReasonCode> = {
   format: 'format_changed',
 }
 
-const failed = (error: unknown): WireError => {
+export const failed = (error: unknown): WireError => {
   if (error instanceof WireError) return error
   const text = error instanceof Error ? error.message : String(error)
   const code = error instanceof BinanceError ? REASONS[error.kind] : 'error'

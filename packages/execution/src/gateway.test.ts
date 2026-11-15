@@ -653,7 +653,7 @@ describe('账户权威与场所', () => {
     })
 
     // 请求里写了别的场所
-    expect(gateway.place(limit(account, 'buy', '1', '100', { venue: 'binance' }), 'ui')).toMatchObject({
+    expect(gateway.place(limit(account, 'buy', '1', '100', { venue: 'BINANCE' }), 'ui')).toMatchObject({
       ok: false,
       code: 'venue',
     })

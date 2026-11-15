@@ -19,7 +19,7 @@ const toEnglish = () => i18n.loadAndActivate({ locale: 'en', messages: en })
 
 const info: SourceInfo = {
   id: 'sim',
-  venues: ['sim'],
+  venues: ['SIM'],
   name: 'sim',
   scope: '开发与测试',
   note: '说明',
@@ -59,7 +59,7 @@ describe('市场包的文字按界面语言翻', () => {
   })
 
   it('交易所的名字：英文是英文名，中文是中文名', () => {
-    const sse = venueById('sse')!
+    const sse = venueById('XSHG')!
     toEnglish()
     expect(translateText(sse.name)).toBe('Shanghai Stock Exchange')
     i18n.loadAndActivate({ locale: 'zh-CN', messages: zh })
@@ -71,7 +71,7 @@ describe('市场包的文字按界面语言翻', () => {
     const feed = createRemoteSource(downLink, info, { translate: translateMessage }).feed!
     const seen: (string | undefined)[] = []
     feed.subscribeBars(
-      { symbol: 'SIM1USDT.P@sim', interval: 'M1' },
+      { symbol: 'SIM1USDT-PERP.SIM', interval: 'M1' },
       () => {},
       (_live, message) => seen.push(message),
     )
@@ -90,7 +90,7 @@ describe('本机服务的文字按界面语言翻', () => {
     ).feed!
     const seen: (string | undefined)[] = []
     feed.subscribeBars(
-      { symbol: 'SIM1USDT.P@sim', interval: 'M1' },
+      { symbol: 'SIM1USDT-PERP.SIM', interval: 'M1' },
       () => {},
       (_live, message) => seen.push(message),
     )

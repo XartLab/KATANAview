@@ -23,7 +23,14 @@ export type PaintInput =
       deltaY: number
       /** 按着 Shift（浏览器会把 Shift+滚轮的竖向位移改报成横向，deltaY 可能是 0）。 */ shift?: boolean
     } & Partial<PaintPoint>)
-  | ({ type: 'pointer'; phase: 'down' | 'move' | 'up' | 'leave'; button?: 'secondary' } & PaintPoint)
+  | ({
+      type: 'pointer'
+      phase: 'down' | 'move' | 'up' | 'leave'
+      /** 按下的是右键（面板开了 secondary）或中键（面板开了 middle）；左键不带。 */
+      button?: 'secondary' | 'middle'
+      /** 按下时按着 Ctrl（Mac 上是 Cmd）。 */
+      ctrl?: boolean
+    } & PaintPoint)
   | ({ type: 'dblclick' } & PaintPoint)
   | { type: 'command'; name: string }
 

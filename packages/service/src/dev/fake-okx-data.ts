@@ -59,6 +59,7 @@ export const FAKE_INSTRUMENTS: readonly OkxInstrument[] = [
     settleCcy: 'USDT',
     ctVal: '0.01',
     ctValCcy: 'BTC',
+    ctMult: '1',
     tickSz: '0.1',
     lotSz: '1',
     minSz: '1',
@@ -70,6 +71,7 @@ export const FAKE_INSTRUMENTS: readonly OkxInstrument[] = [
     settleCcy: 'USDT',
     ctVal: '0.1',
     ctValCcy: 'ETH',
+    ctMult: '1',
     tickSz: '0.01',
     lotSz: '1',
     minSz: '1',
@@ -142,21 +144,27 @@ export const FAKE_TOTAL_BARS = 1000
 /** 一根 K 线的开盘价，由时间决定（确定的、可复算）。 */
 export const fakeOpen = (instId: string, time: number) => 1000 + ((time / 60_000 + instId.length * 7) % 97)
 
-/** 最新的在前，[ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]。第 0 根（最新）还没收盘。 */
+/**
+ * 最新的在前，[ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]。第 0 根（最新）还没收盘。
+ * 口径照真接口（2026-11-06）：现货 vol 是基础币、volCcy 是计价币金额；永续 vol 是张数、volCcy 是基础币。基础币数量固定 3.5。
+ */
 export function fakeCandleRow(instId: string, time: number, step: number, newest: boolean): string[] {
   const open = fakeOpen(instId, time)
   const close = fakeOpen(instId, time + step)
   const high = Math.max(open, close) + 1
   const low = Math.min(open, close) - 1
+  const swap = instId.endsWith('-SWAP')
+  const ctVal = instId.startsWith('ETH') ? 0.1 : 0.01
+  const clean = (value: number) => Number(value.toPrecision(12))
   return [
     String(time),
     String(open),
     String(high),
     String(low),
     String(close),
-    '12',
-    '3.5',
-    String(3.5 * close),
+    swap ? String(clean(3.5 / ctVal)) : '3.5',
+    swap ? '3.5' : String(clean(3.5 * close)),
+    String(clean(3.5 * close)),
     newest ? '0' : '1',
   ]
 }
@@ -177,4 +185,34 @@ export function fakeTrade(instId: string, index: number) {
     side: index % 2 === 0 ? 'buy' : 'sell',
     ts: String(FAKE_NOW - (index - (index % 5 === 1 ? 1 : 0)) * 100),
   }
+}
+
+// ---- 衍生品历史（#1995 M5）：资金费率、持仓量。数值是编的（确定的、可复算），形状照 2026-11-15 在 OKX 真接口上读到的一行：
+// funding-rate-history {fundingRate, fundingTime, instId, instType, method, realizedRate}；funding-rate {fundingRate, fundingTime, nextFundingTime, ...}；
+// rubik open-interest-history [ts, oi, oiCcy, oiUsd]。
+
+const EIGHT_HOURS = 8 * 3_600_000
+
+/** 第 index 期（0 = 最近一次已结算）的结算时刻：假「现在」之前最近的 8 小时整点往前数。 */
+export const fakeFundingTime = (index: number) => Math.floor(FAKE_NOW / EIGHT_HOURS) * EIGHT_HOURS - index * EIGHT_HOURS
+
+/**
+ * 第 index 期已结算的费率（小数）：-0.0003 到 +0.0003 在 7 个值里循环，有正有负，所以柱图两种颜色都出现。
+ * 费率只由结算时刻决定，所以「同一时刻问几次」都一样。
+ */
+export const fakeFundingRate = (time: number): number => (Math.round(time / EIGHT_HOURS) % 7) * 0.0001 - 0.0003
+
+/** 假 OKX 持仓量历史最多多少条（真接口只给最近 1440 条）。 */
+export const FAKE_OI_ROWS = 1440
+
+/** 持仓量（基础币）：由取样时刻决定，围绕 10000 个币缓慢起伏（周期约 6 小时），所以曲线不是平线。 */
+export const fakeOpenInterestCcy = (time: number): number => 10_000 + 1_500 * Math.sin(time / 3_600_000 / 2)
+
+export const FAKE_OI_PERIOD_MS: Readonly<Record<string, number>> = {
+  '5m': 300_000,
+  '15m': 900_000,
+  '30m': 1_800_000,
+  '1H': 3_600_000,
+  '2H': 7_200_000,
+  '4H': 14_400_000,
 }

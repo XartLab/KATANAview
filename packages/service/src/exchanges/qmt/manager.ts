@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// QMT 连接的接入管理（#1697）：把保险箱里的「桥地址 + token」接成一个会话——桥的客户端、对账与回报入台账、下单要用的当天涨跌停价与持仓可用数量。
+// 做法对齐 OKX 账户管理器（exchanges/okx/account/manager.ts）：连接的元数据在连接列表（#1688），密钥在保险箱（名字 qmt-<id>），
+// 用户点「连接」才连、点「断开」就停，存了不等于连。和 OKX 不同：可以同时连几个（一个连接一个 QMT 资金账号，台账里一个账户）。
+//
+// 一次会话：桥的客户端连上、收到 hello（带资金账号与模拟 / 实盘标签）→ 台账里账户标已连 → 先订（推送已经在收）后读当天全量（委托、成交、持仓、资产）
+// → 对账写进台账；之后每条推送变成增量；桥断了或 QMT 客户端掉线，账户标断开（记录保留）；回来再读一次全量对账（断线期间漏掉的成交由成交号去重补上）。
+// 外部下单（QMT 客户端、QMT 里的策略，没有我们的委托备注）进台账时标「外部下单」，备注写它的策略名；只检测，不拦截（decisions.md、gateway.md）。
+
+import type { ExchangeIdentity } from '@katanaview/execution'
+import { type Message, type Text } from '@katanaview/market/wire'
+import { VaultError, type SecretVault } from '../../secrets/vault.ts'
+import type { ExchangeLedgerSink } from '../okx/account/ledger-sink.ts'
+import { createBridgeClient, type BridgeClient, type BridgeState } from './client.ts'
+import {
+  codeOfRef,
+  identityOf,
+  refOfCode,
+  reportedBalances,
+  reportedFill,
+  reportedOrder,
+  snapshotOf,
+} from './mapping.ts'
+import type { BridgeEvent, BridgeHello, BridgeLimits, BridgeOrder } from './protocol.ts'
+
+export type QmtRecord = { url: string; token: string; env: 'demo' | 'live' }
+
+export type QmtLink = 'connecting' | 'live' | 'down' | 'rejected'
+
+export type QmtConnectionStatus = {
+  id: string
+  provider: 'qmt'
+  env?: 'demo' | 'live'
+  stored: 'ok' | 'unreadable'
+  /** 会话在不在跑（用户点了连接）。 */
+  active: boolean
+  link: QmtLink | 'idle'
+  reason?: Text
+  connected: boolean
+  /** 桥给的资金账号：台账里账户的 external.ref 是 qmt:<它>。连上过才有。 */
+  uid?: string
+  /** 桥是否开了下单（锁住的桥只能看）。 */
+  trading?: 'enabled' | 'locked'
+  warnings: Message[]
+}
+
+/** 下单要用的一个会话的只读视图；场所（venue.ts）经它发命令、查当天的涨跌停价与可用数量。 */
+export type QmtSessionView = {
+  id: string
+  link(): QmtLink
+  hello(): BridgeHello | null
+  /** 桥的 QMT 客户端连着。 */
+  xtConnected(): boolean
+  /** 签令牌用的密钥（连接的 token）；只在服务里。 */
+  token: string
+  client: BridgeClient
+  /** ref → 持仓与可用数量。 */
+  positions(): ReadonlyMap<string, { volume: number; canUse: number }>
+  /** 当天的涨跌停价；没取到（或昨天的）是 null，同时去取。 */
+  limitsOf(ref: string): BridgeLimits | null
+  /** 最近一次全量里的委托（核实待核实的单用）。 */
+  orders(): readonly BridgeOrder[]
+}
+
+export type QmtManager = {
+  attachLedger(sink: ExchangeLedgerSink): void
+  connections(): QmtConnectionStatus[]
+  validate(
+    record: QmtRecord,
+  ): Promise<
+    | { ok: true; account: string; env: 'sim' | 'live'; trading: 'enabled' | 'locked'; warnings: Message[] }
+    | { ok: false; error: string; message: Message }
+  >
+  /** 验证，过了才存。没过什么也不存。 */
+  configure(
+    id: string,
+    record: QmtRecord,
+  ): Promise<
+    { ok: true; connection: QmtConnectionStatus; warnings: Message[] } | { ok: false; error: string; message: Message }
+  >
+  connect(id: string): QmtConnectionStatus | null
+  disconnect(id: string): QmtConnectionStatus | null
+  clear(id: string): Promise<void>
+  /** 这个账户（external.ref 是 qmt:<资金账号>）现在的会话；没连着是 null。 */
+  sessionOf(ref: string): QmtSessionView | null
+  /** 状态变了、对账完成了通知（场所据此核实待核实的单）。 */
+  watch(listener: () => void): () => void
+  close(): void
+}
+
+export type QmtManagerOptions = {
+  vault: SecretVault
+  now?: () => number
+  log?: (message: string) => void
+  /** 验证时最多等多久连上桥，毫秒；取 8 秒（和命令回答同量级，自定）。 */
+  verifyMs?: number
+}
+
+const NAME = (id: string) => `qmt-${id}`
+
+const SHANGHAI = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' })
+/** 取不到涨跌停价时多久再试，毫秒（防止每次下单都去问）。自定。 */
+const LIMITS_RETRY_MS = 30_000
+
+export const BAD_URL: Message = /*i18n*/ {
+  id: 'service.qmt.badUrl',
+  message: '桥地址要写成 ws://主机:端口（桥在另一台机器上时用它的局域网地址）',
+}
+const BAD_TOKEN: Message = /*i18n*/ { id: 'service.qmt.badToken', message: 'token 至少 16 个字符' }
+const UNREACHABLE: Message = /*i18n*/ {
+  id: 'service.qmt.unreachable',
+  message: '连不上桥：确认桥已经在 Windows 上启动，地址和端口对，防火墙放行',
+}
+const REJECTED: Message = /*i18n*/ { id: 'service.qmt.rejected', message: '桥拒绝了这个 token：和启动桥时用的对不上' }
+const XT_DOWN: Message = /*i18n*/ {
+  id: 'service.qmt.xtDown',
+  message: '桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登录（极简模式）',
+}
+export const LOCKED: Message = /*i18n*/ {
+  id: 'service.qmt.locked',
+  message: '桥是锁住的，只能看不能下单：启动桥时加 --enable-trading，并设环境变量 KATANA_QMT_ALLOW_TRADING=1',
+}
+
+/** 地址只认 ws / wss，防止把别的协议或带路径的东西当桥地址。 */
+export function parseRecord(body: unknown): { ok: true; record: QmtRecord } | { ok: false; message: Message } {
+  if (typeof body !== 'object' || body === null || Array.isArray(body))
+    return { ok: false, message: /*i18n*/ { id: 'service.credentials.badBody', message: '请求体不对' } }
+  const { url, token, env } = body as Record<string, unknown>
+  if (typeof url !== 'string' || !/^wss?:\/\/[^\s/]+$/.test(url.trim())) return { ok: false, message: BAD_URL }
+  if (typeof token !== 'string' || token.trim().length < 16 || token.length > 256)
+    return { ok: false, message: BAD_TOKEN }
+  if (env !== 'demo' && env !== 'live')
+    return { ok: false, message: /*i18n*/ { id: 'service.qmt.badEnv', message: '要选模拟或实盘' } }
+  return { ok: true, record: { url: url.trim(), token: token.trim(), env } }
+}
+
+type Session = {
+  id: string
+  record: QmtRecord
+  client: BridgeClient
+  identity: ExchangeIdentity | null
+  link: QmtLink
+  reason?: Text
+  positions: Map<string, { volume: number; canUse: number }>
+  limits: Map<string, { date: string; limits: BridgeLimits | null; at: number }>
+  asking: Set<string>
+  orders: BridgeOrder[]
+  stops: (() => void)[]
+}
+
+export function createQmtManager(options: QmtManagerOptions): QmtManager {
+  const { vault } = options
+  const now = options.now ?? Date.now
+  const log = options.log ?? (() => {})
+  const sessions = new Map<string, Session>()
+  const listeners = new Set<() => void>()
+  let sink: ExchangeLedgerSink | null = null
+  let closed = false
+  const notify = () => {
+    for (const listener of listeners) listener()
+  }
+
+  const read = (id: string): { record: QmtRecord } | 'missing' | 'unreadable' => {
+    const stored = vault.read(NAME(id))
+    if (!stored.ok) return stored.reason === 'missing' ? 'missing' : 'unreadable'
+    const parsed = parseRecord(stored.value)
+    return parsed.ok ? { record: parsed.record } : 'unreadable'
+  }
+
+  const today = () => SHANGHAI.format(now())
+
+  function limitsFor(session: Session, ref: string): BridgeLimits | null {
+    const found = session.limits.get(ref)
+    if (found && found.date === today() && (found.limits !== null || now() - found.at < LIMITS_RETRY_MS))
+      return found.limits
+    if (!session.asking.has(ref)) {
+      session.asking.add(ref)
+      void fetchLimits(session, ref)
+    }
+    return found && found.date === today() ? found.limits : null
+  }
+
+  async function fetchLimits(session: Session, ref: string) {
+    try {
+      const code = codeOfRef(ref)
+      if (!code) return
+      const reply = await session.client.request({ op: 'limits', code })
+      if (reply.type === 'limits') session.limits.set(ref, { date: today(), limits: reply.limits, at: now() })
+    } catch (error) {
+      log(`QMT 取涨跌停价失败（${ref}）：${String(error)}`)
+    } finally {
+      session.asking.delete(ref)
+    }
+  }
+
+  async function reconcile(session: Session) {
+    try {
+      const reply = await session.client.request({ op: 'snapshot' })
+      if (reply.type !== 'snapshot' || !session.identity) return
+      session.positions = new Map(
+        reply.positions.map((item) => [refOfCode(item.code), { volume: item.volume, canUse: item.can_use }]),
+      )
+      session.orders = [...reply.orders]
+      sink?.snapshot(session.identity, snapshotOf(reply, now()))
+      // 持仓与未结委托涉及的品种，先把当天的涨跌停价取好：下单时同步用
+      for (const ref of new Set([...session.positions.keys(), ...reply.orders.map((o) => refOfCode(o.code))]))
+        limitsFor(session, ref)
+      notify()
+    } catch (error) {
+      log(`QMT 读当天全量失败：${String(error)}`)
+    }
+  }
+
+  function onUp(session: Session) {
+    const hello = session.client.hello()
+    if (!hello) return
+    session.identity = identityOf(hello.account, hello.env)
+    if (hello.xt === 'connected') {
+      session.link = 'live'
+      delete session.reason
+      sink?.link(session.identity, 'connected', false)
+      void reconcile(session)
+    } else {
+      session.link = 'down'
+      session.reason = XT_DOWN
+      sink?.link(session.identity, 'disconnected', false)
+    }
+    notify()
+  }
+
+  function onState(session: Session, state: BridgeState) {
+    if (state === 'up') return onUp(session)
+    if (state === 'rejected') {
+      session.link = 'rejected'
+      session.reason = REJECTED
+    } else if (state === 'down') {
+      session.link = session.link === 'rejected' ? 'rejected' : 'down'
+      session.reason = UNREACHABLE
+    }
+    if (session.identity) sink?.link(session.identity, 'disconnected', false)
+    notify()
+  }
+
+  function onEvent(session: Session, event: BridgeEvent) {
+    const identity = session.identity
+    if (!identity) return
+    switch (event.kind) {
+      case 'order': {
+        const at = session.orders.findIndex((item) => item.order_id === event.data.order_id)
+        if (at >= 0) session.orders[at] = event.data
+        else session.orders.push(event.data)
+        sink?.update(identity, { orders: [reportedOrder(event.data, now())], fills: [], hedge: false })
+        break
+      }
+      case 'trade':
+        sink?.update(identity, { orders: [], fills: [reportedFill(event.data)], hedge: false })
+        break
+      case 'asset':
+        sink?.update(identity, { orders: [], fills: [], hedge: false, balances: reportedBalances(event.data) })
+        break
+      case 'position': {
+        const ref = refOfCode(event.data.code)
+        if (event.data.volume > 0) session.positions.set(ref, { volume: event.data.volume, canUse: event.data.can_use })
+        else session.positions.delete(ref)
+        break
+      }
+      case 'xt':
+        if (event.data.state === 'connected') {
+          session.link = 'live'
+          delete session.reason
+          sink?.link(identity, 'connected', false)
+          void reconcile(session)
+        } else {
+          session.link = 'down'
+          session.reason = XT_DOWN
+          sink?.link(identity, 'disconnected', false)
+        }
+        notify()
+        break
+      case 'order_error':
+      case 'cancel_error':
+        log(`QMT 报错：${event.data.message}（委托 ${event.data.order_id}）`)
+        break
+    }
+  }
+
+  function start(id: string, record: QmtRecord): Session {
+    const client = createBridgeClient({ url: record.url, token: record.token, log })
+    const session: Session = {
+      id,
+      record,
+      client,
+      identity: null,
+      link: 'connecting',
+      positions: new Map(),
+      limits: new Map(),
+      asking: new Set(),
+      orders: [],
+      stops: [],
+    }
+    session.stops.push(client.onState((state) => onState(session, state)))
+    session.stops.push(client.onEvent((event) => onEvent(session, event)))
+    sessions.set(id, session)
+    client.start()
+    return session
+  }
+
+  function stop(id: string) {
+    const session = sessions.get(id)
+    if (!session) return
+    sessions.delete(id)
+    for (const off of session.stops) off()
+    session.client.stop()
+    if (session.identity) sink?.link(session.identity, 'disconnected', false)
+    notify()
+  }
+
+  function rowOf(id: string): QmtConnectionStatus | null {
+    const stored = read(id)
+    if (stored === 'missing') return null
+    if (stored === 'unreadable')
+      return {
+        id,
+        provider: 'qmt',
+        stored: 'unreadable',
+        active: false,
+        link: 'idle',
+        connected: false,
+        warnings: [],
+        reason: /*i18n*/ { id: 'service.qmt.unreadable', message: '保存的桥地址和 token 读不出来：删掉重新连接' },
+      }
+    const session = sessions.get(id)
+    const hello = session?.client.hello() ?? null
+    return {
+      id,
+      provider: 'qmt',
+      env: stored.record.env,
+      stored: 'ok',
+      active: session !== undefined,
+      link: session ? session.link : 'idle',
+      ...(session?.reason ? { reason: session.reason } : {}),
+      connected: session !== undefined,
+      ...(hello ? { uid: hello.account, trading: hello.trading } : {}),
+      warnings: hello?.trading === 'locked' ? [LOCKED] : [],
+    }
+  }
+
+  async function validate(record: QmtRecord) {
+    const probe = createBridgeClient({ url: record.url, token: record.token })
+    try {
+      const outcome = await new Promise<'up' | 'rejected' | 'timeout'>((resolve) => {
+        const timer = setTimeout(() => resolve('timeout'), options.verifyMs ?? 8000)
+        probe.onState((state) => {
+          if (state === 'up' || state === 'rejected') {
+            clearTimeout(timer)
+            resolve(state)
+          }
+        })
+        probe.start()
+      })
+      if (outcome === 'rejected') return { ok: false as const, error: 'rejected', message: REJECTED }
+      const hello = probe.hello()
+      if (outcome !== 'up' || !hello) return { ok: false as const, error: 'network', message: UNREACHABLE }
+      return {
+        ok: true as const,
+        account: hello.account,
+        env: hello.env,
+        trading: hello.trading,
+        warnings: [...(hello.trading === 'locked' ? [LOCKED] : []), ...(hello.xt === 'disconnected' ? [XT_DOWN] : [])],
+      }
+    } finally {
+      probe.stop()
+    }
+  }
+
+  return {
+    attachLedger(next) {
+      if (sink || closed) return
+      sink = next
+      for (const session of sessions.values()) if (session.link === 'live') onUp(session)
+    },
+    connections: () =>
+      vault
+        .list()
+        .filter((name) => name.startsWith('qmt-'))
+        .map((name) => rowOf(name.slice(4)))
+        .filter((row): row is QmtConnectionStatus => row !== null)
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    validate,
+    async configure(id, record) {
+      const verdict = await validate(record)
+      if (!verdict.ok) return verdict
+      try {
+        vault.write(NAME(id), record)
+      } catch (error) {
+        if (!(error instanceof VaultError)) throw error
+        return {
+          ok: false,
+          error: 'vault_unavailable',
+          message: /*i18n*/ { id: 'service.qmt.vaultUnavailable', message: '保险箱用不了，没有保存' },
+        }
+      }
+      // 换了地址或 token：正在连着的会话按新的重连
+      if (sessions.has(id)) {
+        stop(id)
+        start(id, record)
+      }
+      return { ok: true, connection: rowOf(id)!, warnings: verdict.warnings }
+    },
+    connect(id) {
+      if (closed) return null
+      const stored = read(id)
+      if (stored === 'missing' || stored === 'unreadable') return null
+      if (!sessions.has(id)) start(id, stored.record)
+      return rowOf(id)
+    },
+    disconnect(id) {
+      if (read(id) === 'missing') return null
+      stop(id)
+      return rowOf(id)
+    },
+    async clear(id) {
+      stop(id)
+      vault.remove(NAME(id))
+    },
+    sessionOf(ref) {
+      for (const session of sessions.values()) {
+        const hello = session.client.hello()
+        if (!hello || `qmt:${hello.account}` !== ref) continue
+        return {
+          id: session.id,
+          link: () => session.link,
+          hello: () => session.client.hello(),
+          xtConnected: () => session.link === 'live',
+          token: session.record.token,
+          client: session.client,
+          positions: () => session.positions,
+          limitsOf: (target) => limitsFor(session, target),
+          orders: () => session.orders,
+        }
+      }
+      return null
+    },
+    watch(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    close() {
+      closed = true
+      for (const id of sessions.keys()) stop(id)
+      listeners.clear()
+    },
+  }
+}

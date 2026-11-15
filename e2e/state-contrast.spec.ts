@@ -8,7 +8,7 @@ import { fillContrast } from './contrast'
 
 const MIN = 3
 
-/** 往页面里放一个分割条和一个工具条样式的分段切换（页面本身没有这两样的现成入口），样式用真的 CSS。 */
+/** 往页面里放一个分割条和一个 LED（页面本身没有这两样的现成入口），样式用真的 CSS。 */
 async function addProbes(page: Page) {
   await page.evaluate(() => {
     document.getElementById('probe')?.remove()
@@ -16,10 +16,6 @@ async function addProbes(page: Page) {
     probe.id = 'probe'
     probe.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;width:240px;padding:8px'
     probe.innerHTML = `
-      <span class="k-seg sm" role="group" aria-label="探针">
-        <button type="button" aria-pressed="true"><span class="k-seg-pill"></span><span class="k-seg-text">甲</span></button>
-        <button type="button" aria-pressed="false"><span class="k-seg-text">乙</span></button>
-      </span>
       <span class="k-led bare" id="probe-led" role="img" aria-label="探针"></span>
       <div class="kc-split-row" style="height:40px;margin-top:8px">
         <div class="kc-splitter" id="probe-splitter" tabindex="0" role="separator"><span class="kc-splitter-grip"></span></div>
@@ -42,17 +38,18 @@ for (const theme of ['Console', 'Graphite'] as const) {
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
     // 轨道换色有 0.18s 的过渡，等它走完再量。
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
-    const track = { selector: '.k-dlg .k-sw[data-checked]', pseudo: '::before' } as const
+    // 开关是新组件层的件（#1774）：轨道就是开关这个元素自己的底色，圆钮是它里面的子元素。
+    const track = { selector: '.k-dlg [data-slot="switch"][data-state="checked"] [data-slot="switch-track"]' } as const
     expect(await fillContrast(page, track), '开关「开」的轨道对面板底（悬停）').toBeGreaterThanOrEqual(MIN)
     await page.mouse.move(0, 0)
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
     expect(await fillContrast(page, track), '开关「开」的轨道对面板底').toBeGreaterThanOrEqual(MIN)
-    // 开关「开」的圆钮对轨道（轨道是 ::before，圆钮是子元素，量它与「开」轨道底色之间的对比）。
+    // 开关「开」的圆钮对轨道（圆钮是子元素，量它与「开」轨道底色之间的对比）。
     const thumb = await page.evaluate(() => {
-      const switchEl = document.querySelector('.k-dlg .k-sw[data-checked]')!
+      const switchEl = document.querySelector('.k-dlg [data-slot="switch"][data-state="checked"]')!
       return {
-        track: getComputedStyle(switchEl, '::before').backgroundColor,
-        thumb: getComputedStyle(switchEl.querySelector('.k-sw-thumb')!).backgroundColor,
+        track: getComputedStyle(switchEl.querySelector('[data-slot="switch-track"]')!).backgroundColor,
+        thumb: getComputedStyle(switchEl.querySelector('[data-slot="switch-thumb"]')!).backgroundColor,
       }
     })
     expect(thumb.thumb).not.toBe(thumb.track)
@@ -64,13 +61,19 @@ for (const theme of ['Console', 'Graphite'] as const) {
     })
     expect(seg, '分段选中对未选中').toBeGreaterThanOrEqual(MIN)
 
-    await addProbes(page)
-    // 分段（工具条样式）选中：选中块对未选中的项。
+    // 分段（工具条样式）选中：选中块对未选中的项。分段是 @katana-ui/react 的件（#1796），样子在包里，到应用里用它的地方（价格告警窗的「触发」）量真的那一个。
+    await page.goto('/agents.html?alert=SIM1USDT-PERP.SIM')
+    await page.locator('.k-seg.sm [data-slot="toggle-group-pill"]').waitFor()
     const pill = await fillContrast(page, {
-      selector: '#probe .k-seg-pill',
-      over: '#probe button[aria-pressed="false"]',
+      selector: '.k-seg.sm [data-slot="toggle-group-pill"]',
+      over: '.k-seg.sm button[aria-pressed="false"]',
     })
     expect(pill, '工具条分段选中块对未选中').toBeGreaterThanOrEqual(MIN)
+
+    // 不带 ?appearance：设置对话框不开。对话框开着时背板和焦点锁会改变探针后面的底色，要量的是页面底上的对比度。
+    await page.goto('/agents.html')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await addProbes(page)
 
     // 单独表示状态的 LED（旁边没有文字）熄灭态：那一圈环对着它后面的底。环色取自它算出来的 box-shadow，放进一个同位置的色块里量。
     await page.evaluate(() => {

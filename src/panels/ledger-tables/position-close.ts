@@ -8,7 +8,7 @@ import type { CloseLeg } from './position-book'
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
 // 能平的只有回放账户（回放没结束）：经执行客户端发给服务里的网关市价平，先撤这个品种的挂单（决策记录 0016）。
 // 手工、导入账户没有场所、台账只记已经发生的成交，所以不下单：打开「补录成交」，预填反方向、同数量，价格由用户填实际成交价。
-// 其余账户（模拟、实盘）下单还没接，灰着写原因。
+// 模拟盘账户（OKX）经网关发只减仓的市价单（#407）；实盘账户下单还没接，灰着写原因。
 // 行为出处（读取日期 2026-10-17）：ATAS 仓位表行尾的 Close 链接（#232 实测）、平仓 = 平掉并撤这个品种的挂单（help.atas.net
 // trading-from-chart / chart-trader-for-classical-markets）、反手 = 平掉再反向开同样多；TradingView 仓位页点 Close 平仓、
 // 右键仓位选 Reverse Position（tradingview.com/charting-library-docs/latest/trading_terminal/trading-concepts/positions/）。
@@ -44,7 +44,11 @@ export type PlannedLeg = {
 }
 
 /** 现在能下单的回放账户（回放没结束）的 id；没有是 null。 */
-export type LiveReplay = { accountId: string | null }
+export type LiveReplay = {
+  accountId: string | null
+  /** 交易所账户（模拟盘）现在能不能经网关下单（场所装配了、账户通道连着）；不给就都不能（#407）。 */
+  tradable?: (account: Account) => boolean
+}
 
 function routeOf(account: Account | undefined, live: LiveReplay): { route: CloseRoute; reason: string } {
   if (!account) return { route: 'blocked', reason: t`没有这个账户` }
@@ -58,7 +62,9 @@ function routeOf(account: Account | undefined, live: LiveReplay): { route: Close
     case 'import':
       return { route: 'ledger', reason: '' }
     case 'sim':
-      return { route: 'blocked', reason: t`模拟账户的下单还没接` }
+      return live.tradable?.(account) === true
+        ? { route: 'gateway', reason: '' }
+        : { route: 'blocked', reason: t`模拟盘账户没连上，现在不能下单` }
     default:
       return { route: 'blocked', reason: t`实盘账户的下单还没接` }
   }
@@ -142,7 +148,11 @@ export async function runClose(
 }
 
 /** 提交之后给用户看的一句话：市价单要等回放里的下一笔成交才成交，所以说「已提交」，不说「已平」。 */
-export function sentText(action: CloseAction, sent: number): string {
+export function sentText(action: CloseAction, sent: number, exchange = false): string {
+  if (exchange)
+    return action === 'reverse'
+      ? t`反手单已提交，等交易所成交`
+      : t`${plural(sent, { one: '平仓单已提交，等交易所成交', other: '# 条仓位的平仓单已提交，等交易所成交' })}`
   return action === 'reverse'
     ? t`反手单已提交，回放到下一笔成交时成交`
     : sent > 1

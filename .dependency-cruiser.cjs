@@ -4,6 +4,7 @@
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。
 // 台账与执行网关的纯核心在 @katanaview/ledger 与 @katanaview/execution（决策记录 0029）：execution → ledger，两个包都不带 Node 与 DOM，
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
+// 组件框架在 XartLab/KatanaUI 的 @katana-ui/react 与 @katana-ui/tokens（决策记录 0049，#2 起改为外部依赖）：应用 → 它们，只从包的出口引入（ui-only-via-entry）。
 // 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
@@ -23,7 +24,7 @@ module.exports = {
       severity: 'error',
       comment: '图表包要能单独成仓库：不依赖应用，也不依赖市场包。',
       from: { path: '^packages/chart/' },
-      to: { path: '^(src|packages/(market|alerts|ledger|execution))/' },
+      to: { path: '^(src|packages/(market|alerts|ledger|execution|ui))/' },
     },
     {
       name: 'market-not-app',
@@ -73,6 +74,20 @@ module.exports = {
         '告警包（packages/alerts，决策记录 0041）是最底下的一层：不依赖应用、图表包、市场包、台账包、执行包、本机服务与桌面外壳。前端与（将来的）服务用它，它不知道他们。',
       from: { path: '^packages/alerts/' },
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'ui-only-via-entry',
+      severity: 'error',
+      comment:
+        '应用和别的包只从 @katana-ui/react 与 @katana-ui/tokens 的出口引入组件框架（各自 package.json 的 exports：react 是编译出的 lib/ 下的 index、quant/index、quant/format/index、blocks/index、lib/motion、tokens-json（.js 与 .d.ts）与 src/ui.css、src/tokens.css，tokens 是 src/tokens.css、tokens.json、motion.tokens.json），' +
+        '不伸手进 primitives、theme 里拿内部文件（裸路径引 @katana-ui/react/src/... 之类），内部怎么分层是包自己的事（#2：组件库在 XartLab/KatanaUI，不在本仓库）。' +
+        '浏览器测试台（e2e/harness）与脚本（scripts/）不在规则范围内（dependency-cruiser 只扫 src 与 packages）。',
+      from: { path: '^(src|packages/)' },
+      to: {
+        path: '/node_modules/@katana-ui/(react|tokens)/',
+        pathNot:
+          '/node_modules/@katana-ui/react/(lib/(index|quant/index|quant/format/index|blocks/index|lib/motion|tokens-json)\\.(d\\.ts|js)|src/(ui|tokens)\\.css)$|/node_modules/@katana-ui/tokens/src/(tokens\\.css|tokens\\.json|motion\\.tokens\\.json)$',
+      },
     },
     {
       name: 'execution-standalone',
@@ -166,9 +181,9 @@ module.exports = {
       name: 'okx-api-behind-interface',
       severity: 'error',
       comment:
-        'okx-api（第三方 SDK，#404）只在 packages/service/src/exchanges/okx/rest.ts 与 stream.ts（公开行情，免密钥）和 exchanges/okx/account/rest.ts 与 stream.ts（账户只读，#405，密钥只在这两个文件里）里引用，别处认我们自己的 OkxRest / OkxStream / OkxPrivateRest / OkxPrivateStream 接口：换库、换版本只动这四个文件，测试里也能换成假实现。' +
+        'okx-api（第三方 SDK，#404）只在 packages/service/src/exchanges/okx/rest.ts 与 stream.ts（公开行情，免密钥）、exchanges/okx/account/rest.ts 与 stream.ts（账户只读，#405，密钥只在这两个文件里）和 exchanges/okx/trade/rest.ts（下单、撤单、改单，#407，OKX 的写接口只在这一个文件里）里引用，别处认我们自己的 OkxRest / OkxStream / OkxPrivateRest / OkxPrivateStream 接口：换库、换版本只动这五个文件，测试里也能换成假实现。' +
         '公开行情那两个文件调用的方法另有测试守着（exchanges/okx/no-secrets.test.ts：只许公开行情的方法，没有密钥、账户、下单）；账户那两个文件由 exchanges/okx/account/no-orders.test.ts 守着（只有读，没有任何下单、撤单、改单的调用）。',
-      from: { pathNot: '^packages/service/src/exchanges/okx/(account/)?(rest|stream)\\.ts$' },
+      from: { pathNot: '^packages/service/src/exchanges/okx/((account/)?(rest|stream)|trade/rest)\\.ts$' },
       to: { path: 'node_modules/okx-api/' },
     },
     {
@@ -197,7 +212,8 @@ module.exports = {
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
       to: {
-        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|data/datafeed\\.ts$)',
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/datafeed\\.ts$)',
+        // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
@@ -211,7 +227,12 @@ module.exports = {
       comment:
         'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
       from: { path: '^src/main\\.tsx$' },
-      to: { path: '^packages/chart/src/gpu/', reachable: true },
+      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）。图表在主线程，足迹要画在主层里；它由 render/footprint-gpu.ts 动态引入，首屏不带 three.js。
+      to: {
+        path: '^packages/chart/src/gpu/',
+        pathNot: '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+        reachable: true,
+      },
     },
     {
       name: 'app-script-compiler-in-worker-only',
@@ -479,8 +500,10 @@ module.exports = {
     {
       name: 'chart-gpu-own-entry',
       severity: 'error',
-      comment: 'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。',
-      from: { path: '^packages/chart/src/(?!gpu/)' },
+      comment:
+        'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。' +
+        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）。',
+      from: { path: '^packages/chart/src/(?!gpu/|render/footprint-gpu.ts$)' },
       to: { path: '^packages/chart/src/gpu/' },
     },
     {
@@ -521,9 +544,9 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       comment:
-        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。',
+        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
       from: {},
-      to: { couldNotResolve: true, pathNot: '^virtual:' },
+      to: { couldNotResolve: true, pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$'] },
     },
   ],
   options: {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Menu } from '@base-ui/react/menu'
+import { DropdownMenuItem, MenuItemLabel } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 
@@ -10,13 +10,16 @@ import type { ReactNode } from 'react'
 export function ExternalMenuItem({ href, children }: { href: string; children: ReactNode }) {
   const { t } = useLingui()
   return (
-    <Menu.Item
-      className="k-pop-item"
-      render={<a href={href} target="_blank" rel="noopener noreferrer" />}
-      title={t({ message: '在浏览器里打开', context: 'tooltip' })}
-    >
-      <span className="k-pop-label">{children}</span>
-      <span aria-hidden="true">↗</span>
-    </Menu.Item>
+    <DropdownMenuItem asChild>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={t({ message: '在浏览器里打开', context: 'tooltip' })}
+      >
+        <MenuItemLabel>{children}</MenuItemLabel>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </DropdownMenuItem>
   )
 }

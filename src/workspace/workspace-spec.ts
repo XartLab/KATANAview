@@ -46,7 +46,7 @@ export function parseWorkspaceSpec(
     if (!isRecord(value)) return void problems.push(t`${at} 要是一个面板：要有 kind，可带 symbol、group、title`)
     if (!isPanelKind(value.kind)) problems.push(t`${at}.kind 没有这种面板：${String(value.kind)}（可用的见 catalog()）`)
     if (value.symbol !== undefined && !isText(value.symbol, MAX_SYMBOL))
-      problems.push(t`${at}.symbol 要是品种代码，如 BTCUSDT@binance`)
+      problems.push(t`${at}.symbol 要是品种代码，如 BTCUSDT.BINANCE`)
     if (value.group !== undefined && !LINK_GROUPS.includes(value.group as LinkGroup))
       problems.push(t`${at}.group 是联动组 ${LINK_GROUPS.join('、')} 之一`)
     if (value.title !== undefined && !isText(value.title, MAX_NAME))

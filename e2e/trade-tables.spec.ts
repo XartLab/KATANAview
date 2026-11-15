@@ -8,7 +8,7 @@ import { SIM1, openPanel } from './support'
 // 币安那只永续不连数据源（没有行情，浮动盈亏写「—」）；SIM1 在模拟行情里，浮动盈亏用行情算。
 
 const DAY = Date.UTC(2026, 9, 7)
-const BTC = 'BTCUSDT.P@binance'
+const BTC = 'BTCUSDT-PERP.BINANCE'
 const spec = (ref: string, base: string) => ({
   ref,
   kind: 'linear' as const,
@@ -83,11 +83,16 @@ const headers = async (page: Page) =>
 
 test('trade-tables-empty: 没有账户时账户表给两个入口，其余表只写一行提示、不放按钮', async ({ page }) => {
   const hint = '还没有账户，先在账户面板连接交易账户或补录成交'
+  // 一个标签页只开一次测试台：开发服务器给测试台发约 1400 个模块，每次加载渲染进程留下约 1900 个共享内存段（/dev/shm 约 1.2GB），
+  // 同一页连开四次就被 OOM 杀掉，报 Page crashed（#1662，2026-11-07 在 8GB 机器上实测；回 about:blank 也不释放）。
+  // 前三张表各用一个临时页，关掉才把内存还回去。
   for (const kind of ['positions', 'orders', 'trades']) {
-    await openPanel(page, { kind, symbol: null, connect: false, width: 760, height: 320 })
-    await expect(page.getByRole('heading', { name: hint })).toBeVisible()
-    await expect(page.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
-    await expect(grid(page)).toHaveCount(0)
+    const tab = await page.context().newPage()
+    await openPanel(tab, { kind, symbol: null, connect: false, width: 760, height: 320 })
+    await expect(tab.getByRole('heading', { name: hint })).toBeVisible()
+    await expect(tab.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
+    await expect(grid(tab)).toHaveCount(0)
+    await tab.close()
   }
   await openPanel(page, { kind: 'accounts', symbol: null, connect: false, width: 760, height: 320 })
   await expect(page.getByRole('heading', { name: '还没有连接交易账户', exact: true })).toBeVisible()
@@ -107,6 +112,8 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
     '账户',
     '币种',
     '余额',
+    '权益（USD）',
+    '各币种余额',
     '可用',
     '购买力',
     '占用保证金',
@@ -117,14 +124,14 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
   ])
   // 余额 = 已平 10 − 手续费 0.6；可用 / 购买力 / 保证金 / 杠杆台账给不出；两个仓位没有行情，浮动盈亏也是「—」
   const cells = await cellsOf(page, 0)
-  expect(cells.slice(1)).toEqual(['主账户 手工', 'USDT', '9.40', '—', '—', '—', '—', '10.00', '—', '0.6'])
-  await expect(dataRows(page).first().getByRole('gridcell').nth(4)).toHaveAttribute('title', /不猜/)
+  expect(cells.slice(1)).toEqual(['主账户 手工', 'USDT', '9.40', '—', '—', '—', '—', '—', '—', '10.00', '—', '0.6'])
+  await expect(dataRows(page).first().getByRole('gridcell').nth(6)).toHaveAttribute('title', /不猜/)
 
   // 隐私模式：金额遮住，算不出的还是「—」；复制出去的也是遮住的
   await page.getByRole('button', { name: '隐私模式' }).click()
   expect((await cellsOf(page, 0)).slice(3, 4)).toEqual(['••••'])
-  expect((await cellsOf(page, 0))[8]).toBe('••••')
-  expect((await cellsOf(page, 0))[9]).toBe('—')
+  expect((await cellsOf(page, 0))[10]).toBe('••••')
+  expect((await cellsOf(page, 0))[11]).toBe('—')
   expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
     type: 'set',
     key: 'privacy',
@@ -135,15 +142,15 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
 
   // 点表头排序：升序、降序、第三次回到不排；排序写进面板设置
   await page
-    .getByRole('columnheader', { name: /余额/ })
+    .getByRole('columnheader', { name: /^余额/ })
     .getByRole('button')
     .click()
-  await expect(page.getByRole('columnheader', { name: /余额/ })).toHaveAttribute('aria-sort', 'ascending')
+  await expect(page.getByRole('columnheader', { name: /^余额/ })).toHaveAttribute('aria-sort', 'ascending')
   await page
-    .getByRole('columnheader', { name: /余额/ })
+    .getByRole('columnheader', { name: /^余额/ })
     .getByRole('button')
     .click()
-  await expect(page.getByRole('columnheader', { name: /余额/ })).toHaveAttribute('aria-sort', 'descending')
+  await expect(page.getByRole('columnheader', { name: /^余额/ })).toHaveAttribute('aria-sort', 'descending')
   expect(await page.evaluate(() => window.panelHarness.actions.at(-1))).toEqual({
     type: 'set',
     key: 'sort',
@@ -172,26 +179,51 @@ test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈�
       .getByRole('columnheader')
       .filter({ hasNotText: /^$/ })
       .evaluateAll((heads) => heads.map((el) => el.textContent?.replace(/\s*[▲▼]$/, ''))),
-  ).resolves.toEqual(['代码 · 名称', '仓位 / 可卖', '在途', '均价', '现价', '浮盈', '市值', '权重', '操作'])
-  // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、市值、权重
+  ).resolves.toEqual([
+    '代码 · 名称',
+    '仓位 / 可卖',
+    '在途',
+    '均价',
+    '现价',
+    '浮盈',
+    '止盈',
+    '止损',
+    '市值',
+    '权重',
+    '操作',
+  ])
+  // 代码 · 名称、持仓 / 可卖、在途、均价、现价、浮盈、止盈、止损、市值、权重
   const btc = await cellsAt(0)
-  expect(btc.slice(0, 8)).toEqual(['▾ BTCUSDT.P Binance ×1 账户', '1.000', '', '100.0', '—', '—', '—', '—'])
+  expect(btc.slice(0, 10)).toEqual([
+    '▾ BTCUSDT.P Binance ×1 账户',
+    '多 1.000',
+    '',
+    '100.0',
+    '—',
+    '—',
+    '—',
+    '—',
+    '—',
+    '—',
+  ])
   const btcChild = await cellsAt(1)
-  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '1.000'])
+  expect(btcChild.slice(0, 2)).toEqual(['A 主账户', '多 1.000'])
   // 行尾只有一个 ✕，没有文字
-  expect(btcChild.slice(8)).toEqual([''])
+  expect(btcChild.slice(10)).toEqual([''])
   // 模拟行情在连着：SIM1 有价格，浮盈是数字（带「估算」），不是「—」（最新价经服务异步到，等它到）
   await expect.poll(async () => (await cellsAt(2))[5]).toMatch(/^-?[\d,]+(\.\d+)? 估算$/)
   const sim = await cellsAt(2)
   expect(sim[0]).toBe('▾ SIM1USDT.P 模拟 ×1 账户')
-  expect(sim[7]).toMatch(/^100\.0%$/)
+  expect(sim[9]).toMatch(/^100\.0%$/)
   // 位数：价格照品种的精度（SIM1 是 1 位），均价最多多两位，金额照计价币种（USDT）2 位
   expect(sim[3]).toMatch(/^[\d,]+\.\d{1,3}$/)
   expect(sim[4]).toMatch(/^[\d,]+\.\d$/)
   expect(sim[5]).toMatch(/^-?[\d,]+\.\d{2} 估算$/)
-  expect(sim[6]).toMatch(/^[\d,]+\.\d{2} 名义$/)
+  expect(sim[8]).toMatch(/^[\d,]+\.\d{2} 名义$/)
+  // 手工账户的台账里没有保护单：止盈、止损写「—」
+  expect(sim.slice(6, 8)).toEqual(['—', '—'])
 
-  // 平仓钮只在有持仓的行上；BTC 在手工账户里，点它是补录成交（不下单），所以能点（SL/TP 两列等止盈止损做好再加，现在不显示）
+  // 平仓钮只在有持仓的行上；BTC 在手工账户里，点它是补录成交（不下单），所以能点
   await expect(rows.nth(1).getByRole('button', { name: '平仓' })).toHaveAttribute('aria-disabled', 'false')
   await expect(rows.nth(0).getByRole('button', { name: '平仓' })).toHaveCount(0)
 

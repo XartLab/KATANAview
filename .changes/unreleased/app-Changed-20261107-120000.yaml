@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Breaking: instruments are now identified by symbol and venue.** Instruments are written `600519.XSHG` or `BTCUSDT-PERP.BINANCE` instead of `600519@sse` or `BTCUSDT.P@binance`; what you see on screen is unchanged. Workspaces saved by earlier versions can no longer be read: after upgrading, the app opens a default workspace and the menu shows that the saved workspaces need to be recovered, so rebuild your workspaces and use Reset archive in the workspace manager. Watchlists, price alerts and other preferences that still contain the old instrument names show them as unknown instruments until you add them again."
+time: 2026-11-07T04:00:00Z

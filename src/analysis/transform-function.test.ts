@@ -35,7 +35,9 @@ const resolve = async <T>(context: DataContext, value: unknown, wait = 5000): Pr
   return out
 }
 
-describe('transform 与 field 经 A2UI 求值', () => {
+// transform 第一次调用时才动态引入 vega（functions.ts 的 import('./vega/run-transform')）：单独跑约 0.2～0.35 秒，
+// 全量单测时冷加载与别的 worker 抢 CPU，2026-11-13 在 16 核机器上实测超过默认的 5 秒（#1829）。只放宽超时，不改断言。
+describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
   it('输入是一列数：转成 { i, value } 行，表达式读 /params 里的数', async () => {
     const { context } = surfaceWith({ params: { k: 10 } })
     const table = await resolve<Table>(context, {
@@ -134,9 +136,9 @@ describe('transform 与 field 经 A2UI 求值', () => {
     expect(shown(bad.unavailable)).toContain('/steps/0')
     const upstream = await resolve<{ unavailable: Problem }>(context, {
       call: 'transform',
-      args: { input: { call: 'closes', args: { symbol: 'X@sim', interval: 'H1', count: 20 } }, steps: [] },
+      args: { input: { call: 'closes', args: { symbol: 'X.SIM', interval: 'H1', count: 20 } }, steps: [] },
     })
-    expect(shown(upstream.unavailable)).toContain('X@sim')
+    expect(shown(upstream.unavailable)).toContain('X.SIM')
   })
 
   it('白名单外的表达式函数在求值前就被拒', async () => {

@@ -7,17 +7,20 @@ import {
   placesFor,
   type PlacesOf,
   createLedger,
+  type Account,
   type Ledger,
   createMemoryPort,
   positionOpenPnl,
 } from '@katanaview/ledger'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
+import { setAccountNames } from '../../connections/account-names'
 import {
   DASH,
   accountCell,
   accountRows,
   feeText,
   formatMoneyList,
+  holdingsTitle,
   orderPriceText,
   orderQtyText,
   orderRows,
@@ -27,6 +30,8 @@ import {
   readPositions,
   readSpecs,
   readSummaries,
+  readRejectedIntents,
+  TABLE_LIMIT,
   readTrades,
   sign,
   tradeInfo,
@@ -72,6 +77,38 @@ const snapshot = (ledger: Ledger) => ({
   specs: readSpecs(ledger),
 })
 
+describe('账户的显示名（#1670）', () => {
+  // 只读 accounts 的台账：账户名是服务写的「OKX <uid>」，external.ref 是 okx:<uid>:<env>。
+  const account = (id: string, name: string, external: { provider: string; ref: string } | null) => ({
+    id,
+    name,
+    external,
+  })
+  const stub = {
+    query: () => [
+      account('a1', 'OKX 7700123456', { provider: 'okx', ref: 'okx:7700123456:demo' }),
+      account('a2', 'OKX 99', { provider: 'okx', ref: 'okx:99:demo' }),
+      account('a3', '手工', null),
+    ],
+  } as unknown as Ledger
+  const names = () => readAccounts(stub).map((item) => item.name)
+
+  it('对得上连接的交易所账户显示连接名；对不上的、手工账户照台账里的；连接改名后跟着变', () => {
+    try {
+      expect(names()).toEqual(['OKX 7700123456', 'OKX 99', '手工'])
+      setAccountNames(new Map([['okx:7700123456:demo', 'OKX Paper']]))
+      expect(names()).toEqual(['OKX Paper', 'OKX 99', '手工'])
+      setAccountNames(new Map([['okx:7700123456:demo', '我的模拟盘']]))
+      expect(names()[0]).toBe('我的模拟盘')
+      // 连接删了：退回台账里的名字
+      setAccountNames(new Map())
+      expect(names()[0]).toBe('OKX 7700123456')
+    } finally {
+      setAccountNames(new Map())
+    }
+  })
+})
+
 describe('账户表的行', () => {
   it('余额、已平盈亏、手续费来自台账；有仓位没有行情，浮动盈亏是 null（不猜）', async () => {
     const { ledger, id } = await populated()
@@ -81,6 +118,89 @@ describe('账户表的行', () => {
     // 金额按账户币种（USDT 2 位）写
     expect(accountCell(row, 'closedPnl')).toBe('10.00')
     expect(accountCell(row, 'openPnl')).toBe(DASH)
+  })
+
+  it('交易所账户的「余额」不是台账算的现金（假的 0.00）：取交易所报的账户币种的现金（不是含浮盈的权益），没报过写「—」（#1689）', async () => {
+    const { ledger, id } = await populated()
+    const venue = { link: 'connected' as const, linkAt: 1, baselined: false, hedge: false, mismatch: [] }
+    const balances = {
+      at: 1,
+      equityUsd: '40000',
+      items: [
+        { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+        { ccy: 'USDT', equity: '10100', cash: '10000', available: '9000', frozen: '1000', equityUsd: '10100' },
+      ],
+    }
+    const cell = (withVenue: Account['venue']) => {
+      const accounts = readAccounts(ledger).map((item) => (item.id === id ? { ...item, venue: withVenue } : item))
+      const [row] = accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy: false })
+      return accountCell(row!, 'balance')
+    }
+    expect(cell({ ...venue, balances })).toBe('10,000.00')
+    expect(cell({ ...venue, balances: null })).toBe(DASH)
+    expect(cell({ ...venue, balances: { ...balances, items: [balances.items[0]!] } })).toBe(DASH)
+    // 旧库里的余额没有 cash：写「—」，不拿权益顶替
+    const { cash: _cash, ...old } = balances.items[1]!
+    expect(cell({ ...venue, balances: { ...balances, items: [old] } })).toBe(DASH)
+    // 手工账户照旧是台账按成交算的现金
+    expect(cell(undefined)).not.toBe(DASH)
+  })
+
+  it('交易所账户是双向持仓模式：行上带 hedge（账户面板据此写「暂不对账」的说明）', async () => {
+    const { ledger, id } = await populated()
+    const venue = { link: 'connected' as const, linkAt: 1, baselined: false, mismatch: [] }
+    const rowsOf = (hedge: boolean) => {
+      const accounts = readAccounts(ledger).map((item) =>
+        item.id === id ? { ...item, venue: { ...venue, hedge } } : item,
+      )
+      return accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy: false })
+    }
+    expect(rowsOf(true)[0]!.hedge).toBe(true)
+    expect(rowsOf(false)[0]!.hedge).toBe(false)
+  })
+
+  it('交易所账户的权益、各币种余额、账户币种的可用（#1660）：来自 venue.balances；手工账户写「—」；隐私模式遮住；断开仍显示断开前的并标过期', async () => {
+    const { ledger, id } = await populated()
+    const balances = {
+      at: 5,
+      equityUsd: '40000',
+      items: [
+        { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+        { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+      ],
+    }
+    const rowsOf = (link: 'connected' | 'disconnected', privacy = false, withBalances = true) => {
+      const venue = {
+        link,
+        linkAt: 1,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        ...(withBalances ? { balances } : {}),
+      }
+      const accounts = readAccounts(ledger).map((item) => (item.id === id ? { ...item, venue } : item))
+      return accountRows({ ...snapshot(ledger), accounts, prices: new Map(), state: 'ready', privacy })
+    }
+    const [row] = rowsOf('connected')
+    expect(accountCell(row!, 'equity')).toBe('40,000.00')
+    expect(accountCell(row!, 'holdings')).toBe('USDT 10,000.00 · BTC 0.5')
+    expect(accountCell(row!, 'available')).toBe('9,000.00')
+    expect(row!.stale).toBe(false)
+    expect(holdingsTitle(row!)).toBe(
+      'USDT：权益 10,000.00，可用 9,000.00，冻结 1,000.00\nBTC：权益 0.5，可用 0.5，冻结 0',
+    )
+    // 断开：数字还是断开前的，行标过期
+    const [stale] = rowsOf('disconnected')
+    expect(accountCell(stale!, 'equity')).toBe('40,000.00')
+    expect(stale!.stale).toBe(true)
+    // 隐私模式遮住
+    const [hidden] = rowsOf('connected', true)
+    for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(hidden!, column)).toBe('••••')
+    // 没报过余额的交易所账户、手工账户：「—」
+    const [none] = rowsOf('connected', false, false)
+    for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(none!, column)).toBe(DASH)
+    const [manual] = accountRows({ ...snapshot(ledger), prices: new Map(), state: 'ready', privacy: false })
+    for (const column of ['equity', 'holdings', 'available'] as const) expect(accountCell(manual!, column)).toBe(DASH)
   })
 
   it('两个仓位都有行情：浮动盈亏按每个仓位各算再加总', async () => {
@@ -264,5 +384,18 @@ describe('待确认批次与格式', () => {
         { currency: 'BNB', amount: '0.01' },
       ]),
     ).toContain('BNB')
+  })
+})
+
+describe('被拒意图的读取（#1992）', () => {
+  it('先筛被拒的再截断：放行的意图再多也不会把更早的被拒意图挤出表', () => {
+    const allowed = Array.from({ length: TABLE_LIMIT + 50 }, (_, index) => ({
+      id: `a${index}`,
+      verdict: 'allowed',
+      time: 1000 + index,
+    }))
+    const rejected = { id: 'r1', verdict: 'rejected', time: 1 }
+    const ledger = { queryAll: () => [rejected, ...allowed] } as unknown as Ledger
+    expect(readRejectedIntents(ledger).map((intent) => intent.id)).toEqual(['r1'])
   })
 })

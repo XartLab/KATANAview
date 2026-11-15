@@ -85,7 +85,7 @@ export const specOf = (ref: string, spec: SpecIn, extra: Partial<InstrumentSpec>
 
 /** 币安永续风格的规格输入（InstrumentInput）：给动作用。 */
 export const BTC_PERP = {
-  ref: 'BTCUSDT.P@binance',
+  ref: 'BTCUSDT-PERP.BINANCE',
   kind: 'linear',
   base: 'BTC',
   quote: 'USDT',
@@ -93,7 +93,7 @@ export const BTC_PERP = {
   contractSize: '1',
   qtyStep: '0.001',
 } as const
-export const ETH_PERP = { ...BTC_PERP, ref: 'ETHUSDT.P@binance', base: 'ETH', tickSize: '0.01' } as const
+export const ETH_PERP = { ...BTC_PERP, ref: 'ETHUSDT-PERP.BINANCE', base: 'ETH', tickSize: '0.01' } as const
 
 export const trade = (
   minutes: number,

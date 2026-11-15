@@ -25,7 +25,7 @@ function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown
   const ctx = {
     spec: chartSpec,
     settings: { barType: 'time', chartType: 'candles', timeframe: 'D', adjust: 'forward', ...settings },
-    instance: { id: 'c1', symbol: '004998@sim', config },
+    instance: { id: 'c1', symbol: '004998.XSHE', config },
     dispatch: () => ({ ok: true }),
   } as unknown as PanelContext
   const [panel] = settingsObjects(chartSpec, config as never, () => '')

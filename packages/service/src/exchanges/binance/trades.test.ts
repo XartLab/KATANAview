@@ -52,7 +52,7 @@ describe('历史逐笔 getTrades', () => {
   it('不带时间：最近的 limit 笔，升序；没有成交前后的买一卖一', async () => {
     fake = await sampleExchange()
     serveAggTrades(fake, 'spot', () => 50)
-    const got = await trades().getTrades({ symbol: 'BTCUSDT@binance', limit: 10, signal: live })
+    const got = await trades().getTrades({ symbol: 'BTCUSDT.BINANCE', limit: 10, signal: live })
     expect(got.map((trade) => trade.id)).toEqual(Array.from({ length: 10 }, (_, i) => String(41 + i)))
     expect(got[0]).not.toHaveProperty('before')
     expect(got[0]).not.toHaveProperty('seq')
@@ -61,7 +61,7 @@ describe('历史逐笔 getTrades', () => {
   it('要得多就用 fromId 往左翻页（id 在一个品种里连续），页首尾相接', async () => {
     fake = await sampleExchange()
     serveAggTrades(fake, 'spot', () => 2600)
-    const got = await trades().getTrades({ symbol: 'BTCUSDT@binance', limit: 2300, signal: live })
+    const got = await trades().getTrades({ symbol: 'BTCUSDT.BINANCE', limit: 2300, signal: live })
     expect(got).toHaveLength(2300)
     expect(got[0].id).toBe('301')
     expect(got.at(-1)!.id).toBe('2600')
@@ -78,7 +78,7 @@ describe('历史逐笔 getTrades', () => {
     fake = await sampleExchange()
     serveAggTrades(fake, 'spot', () => 100)
     const got = await trades().getTrades({
-      symbol: 'BTCUSDT@binance',
+      symbol: 'BTCUSDT.BINANCE',
       start: aggTradeRaw(60).T,
       end: aggTradeRaw(80).T,
       limit: 500,
@@ -91,7 +91,7 @@ describe('历史逐笔 getTrades', () => {
   it('永续走 fapi', async () => {
     fake = await sampleExchange()
     serveAggTrades(fake, 'perp', () => 5)
-    expect(await trades().getTrades({ symbol: 'BTCUSDT.P@binance', limit: 3, signal: live })).toHaveLength(3)
+    expect(await trades().getTrades({ symbol: 'BTCUSDT-PERP.BINANCE', limit: 3, signal: live })).toHaveLength(3)
     expect(fake.requests.at(-1)).toMatchObject({ product: 'perp', path: '/fapi/v1/aggTrades' })
   })
 })
@@ -101,7 +101,7 @@ describe('实时逐笔 subscribeTrades', () => {
     const batches: Trade[][] = []
     const status: [boolean, string | undefined][] = []
     const stop = trades().subscribeTrades(
-      { symbol: 'BTCUSDT@binance' },
+      { symbol: 'BTCUSDT.BINANCE' },
       (batch) => batches.push(batch),
       (ok, message) => status.push([ok, message === undefined ? undefined : textOf(message)]),
     )
@@ -154,7 +154,7 @@ describe('实时逐笔 subscribeTrades', () => {
     const status: boolean[] = []
     const markets = marketsOn(fake)
     const stop = createTrades({ markets, known: async () => true, retryMs: FAST.retryMs }).subscribeTrades(
-      { symbol: 'BTCUSDT.P@binance' },
+      { symbol: 'BTCUSDT-PERP.BINANCE' },
       (batch) => batches.push(batch),
       (ok) => status.push(ok),
     )
@@ -184,7 +184,7 @@ describe('实时逐笔 subscribeTrades', () => {
   it('REST 取来的历史笔不带买一卖一', async () => {
     fake = await sampleExchange()
     serveAggTrades(fake, 'spot', () => 5)
-    const got = await trades().getTrades({ symbol: 'BTCUSDT@binance', limit: 5, signal: live })
+    const got = await trades().getTrades({ symbol: 'BTCUSDT.BINANCE', limit: 5, signal: live })
     for (const trade of got) expect(trade).not.toHaveProperty('before')
   })
 

@@ -32,7 +32,7 @@ async function openWithAccounts(page: Page) {
     await act({
       type: 'instrument.upsert',
       spec: {
-        ref: 'SIM1USDT.P@sim',
+        ref: 'SIM1USDT-PERP.SIM',
         kind: 'linear',
         base: 'SIM1',
         quote: 'USDT',
@@ -46,7 +46,7 @@ async function openWithAccounts(page: Page) {
       const buy = bars[bars.length - buyAt]
       const sell = bars[bars.length - sellAt]
       const fill = (side: string, bar: typeof buy) => ({
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side,
         qty: '1',
         price: String(bar.close),
@@ -70,7 +70,7 @@ async function openWithAccounts(page: Page) {
       account: demo.id,
       orders: [
         {
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           type: 'limit',
           qty: '2',

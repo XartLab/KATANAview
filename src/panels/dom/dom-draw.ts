@@ -4,6 +4,8 @@ import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/legibl
 import type { Context2D } from '../kit/paint-protocol'
 import type { ColumnState } from '../kit/types'
 import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from './dom-model'
+import { CANCEL_ZONE } from './dom-orders'
+import { levelPnl, positionIndex, type DomPosition } from './dom-position'
 
 // 市场深度的画法：Canvas2D，一次把看得见的行画完。版式照 OpenMarket 的 Order Book DOM 截图（2026-10-06 读自其用户指南）：
 // - 六列等宽；卖单在买一上方、条贴着 Asks 列左边往右长；买单在下方、条贴着 Bids 列右边往左长；数字压在条上、右对齐到列宽 60% 处。
@@ -12,7 +14,7 @@ import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type F
 // ATAS Smart DOM 多出来的列（2026-10-22 照其知识库的列清单补）：成交量（主动买 + 主动卖）、最新成交、挂单增减；
 // 成交列可以只画直方或只写数字，中间那一行上沿可以画一条中心线。
 // 增减与成交列照 ATAS 7.0.10 的 Combined Changes + Trades（更新日志，对齐表 CL-7010）：左半格挂单净增减（只算撤单），右半格这一价的成交量。
-// 颜色全部来自 CSS 变量（design/tokens.json），换主题、换外观不用改这里。
+// 颜色全部来自 CSS 变量（@katana-ui/tokens 的 tokens.json），换主题、换外观不用改这里。
 // 数字和「-」按它压着的底色选字色，对比度 ≥ 4.5:1（#473，WCAG 1.4.3）：色条的底色是随热度算出来的，没法在 CSS 里定死，见 barredText。
 
 /** 行高（CSS 像素）。 */
@@ -31,10 +33,12 @@ export type DomColumnId =
   | 'volume'
   | 'last'
   | 'changes'
+  | 'mine'
   | 'combined'
   | 'inside'
   | 'above'
   | 'below'
+  | 'pnl'
 export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'bids',
   'buys',
@@ -42,6 +46,7 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'sells',
   'asks',
   'delta',
+  'mine',
   'volume',
   'last',
   'changes',
@@ -49,6 +54,7 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'inside',
   'above',
   'below',
+  'pnl',
 ]
 
 /** 成交列（主动买、主动卖、成交量）画什么：直方加数字、只画直方、只写数字（ATAS 直方轮廓的 histogram / numbers）。 */
@@ -75,6 +81,10 @@ export type DomPalette = {
   askRamp: string[]
   /** 热力条的不透明度。 */
   barAlpha: number
+  /** 持仓标记的颜色、盈亏列的涨跌色（#1732 F8）；不给用正文色与买卖色。 */
+  position?: string
+  up?: string
+  down?: string
 }
 
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
@@ -88,6 +98,10 @@ export function readPalette(element: Element, theme: DomTheme): DomPalette {
     muted: css(style, '--ink-300'),
     background: css(style, '--bg-100'),
     bestLine: css(style, '--ink-200'),
+    // 持仓用图上持仓线同一个色（--signal-blue），盈亏用涨跌色（不是买卖色）
+    position: css(style, '--signal-blue'),
+    up: css(style, '--pnl-up'),
+    down: css(style, '--pnl-down'),
   }
   if (theme === 'ocean') {
     const ramp = ['100', '200', '300', '400', '500'].map((step) => css(style, `--dom-ocean-${step}`))
@@ -141,6 +155,16 @@ export type DrawOptions = {
   format?: AmountFormat
   /** 中心线：画在第 row 行的上沿；不给不画。 */
   center?: (CenterLine & { row: number }) | null
+  /** 指针停着的那一档（序号）：整行淡淡提亮，让悬停读数指的是哪一档看得见；能点价下单时由 trade.hover 画，这里是 null。 */
+  hoverRow?: number | null
+  /** 点价下单（#1700）：指针停在哪一档（整行淡淡提亮）、正在拖的委托（原位变淡）与拖到的那一档（画一个虚边的影子）。 */
+  trade?: {
+    hover: number | null
+    dragging: ReadonlySet<string>
+    ghost: { index: number; qty: number; buy: boolean } | null
+  } | null
+  /** 盘口这个品种上的持仓（#1732 F8）：价格列标开仓均价那一档，「盈亏」列写每一档平仓的浮盈；没有是 null。 */
+  position?: (DomPosition & { tick: number; step: number }) | null
 }
 
 /** 中心线（ATAS 的 Center Line：Show / Width / Color）；颜色空串用主题的次要文字色。 */
@@ -162,19 +186,30 @@ export function drawDom(
       ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 }
       : amountFormat
   g.clearRect(0, 0, width, height)
+  // 量条的长度按 bid / ask（累计模式下是累计值）；热度色按单档量，累计模式里也是。
   let depth = 0
+  let levelMax = 0
   let flow = 0
   let volume = 0
   for (const row of rows) {
     depth = Math.max(depth, row.bid ?? 0, row.ask ?? 0)
+    levelMax = Math.max(levelMax, row.bidLevel ?? 0, row.askLevel ?? 0)
     flow = Math.max(flow, row.buys ?? 0, row.sells ?? 0)
     volume = Math.max(volume, row.volume ?? 0)
   }
   g.textBaseline = 'middle'
   const below: Rgb = parseColor(palette.background) ?? [0, 0, 0]
+  const position = options.position ?? null
+  const held = position ? positionIndex(position, position.tick, position.step) : null
   rows.forEach((row, index) => {
     const y = index * rowHeight
     const mid = y + rowHeight / 2
+    if ((options.trade && options.trade.hover === row.index) || options.hoverRow === row.index) {
+      g.globalAlpha = 0.1
+      g.fillStyle = palette.text
+      g.fillRect(0, y, width, rowHeight)
+      g.globalAlpha = 1
+    }
     for (const column of columns) {
       const { x, width: span } = column
       const textAt = x + span * 0.6
@@ -185,7 +220,7 @@ export function drawDom(
           if (value === null) break
           const bar = depth > 0 ? (value / depth) * span : 0
           const ramp = column.id === 'bids' ? palette.bidRamp : palette.askRamp
-          const heated = heat(value, depth, sensitivity)
+          const heated = heat(column.id === 'bids' ? (row.bidLevel ?? 0) : (row.askLevel ?? 0), levelMax, sensitivity)
           g.fillStyle = rampColor(ramp, heated, palette.barAlpha)
           const left = column.id === 'bids' ? x + span - bar : x
           g.fillRect(left, y + 1, bar, rowHeight - 2)
@@ -223,6 +258,9 @@ export function drawDom(
             })
           break
         }
+        case 'mine':
+          drawMine(g, row, x, y, span, rowHeight, palette, font, below, amountFormat, options.trade ?? null)
+          break
         case 'last':
           if (row.last)
             barredText(
@@ -314,7 +352,33 @@ export function drawDom(
             row.best ? palette.text : palette.price,
             row.best ? `600 ${scaleFont(font, 1.17)}` : font,
           )
+          // 开仓均价那一档：价格格描一圈持仓色的框，左边写「多 3」（ATAS Price 列的持仓标记）
+          if (position && held === row.index) {
+            const color = palette.position ?? palette.text
+            g.strokeStyle = color
+            g.lineWidth = 2
+            g.strokeRect(x + 1, y + 1, span - 2, rowHeight - 2)
+            text(g, position.label, x + LAST_MARK_WIDTH + 4, mid, 'left', color, `600 ${font}`)
+          }
           break
+        case 'pnl': {
+          // 在这一档平仓的浮盈（量 ×（价 − 均价）× 乘数），涨跌色；没有持仓空着
+          const value = position ? levelPnl(position, row.price) : null
+          if (value === null) break
+          const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+          barredText(
+            g,
+            `${sign}${formatAmount(Math.abs(value), amountFormat)}`,
+            x + span / 2,
+            mid,
+            'center',
+            value > 0 ? (palette.up ?? palette.buys) : value < 0 ? (palette.down ?? palette.sells) : palette.muted,
+            font,
+            below,
+            null,
+          )
+          break
+        }
         case 'delta': {
           if (row.delta === null) barredText(g, '-', x + span / 2, mid, 'center', palette.muted, font, below, null)
           else
@@ -344,6 +408,70 @@ export function drawDom(
     g.fillStyle = center.color || palette.muted
     g.fillRect(0, center.row * rowHeight - Math.floor(center.width / 2), width, center.width)
   }
+}
+
+/**
+ * 我们的挂单列（ATAS 的 My buy orders / My sell orders，[KB-cols]）：这一档有挂单就整格按买卖着色，写数量（止损单前面加 S），
+ * 最右边一截是撤单的叉；正在拖的原位变淡，拖到的那一档画一个虚边的影子。
+ */
+function drawMine(
+  g: Context2D,
+  row: DomRow,
+  x: number,
+  y: number,
+  span: number,
+  rowHeight: number,
+  palette: DomPalette,
+  font: string,
+  below: Rgb,
+  format: AmountFormat | undefined,
+  trade: NonNullable<DrawOptions['trade']> | null,
+) {
+  const cell = row.mine ?? null
+  const body = Math.max(0, span - CANCEL_ZONE)
+  if (trade?.ghost && trade.ghost.index === row.index) {
+    const color = trade.ghost.buy ? palette.buys : palette.sells
+    g.strokeStyle = color
+    g.setLineDash([3, 2])
+    g.lineWidth = 1
+    g.strokeRect(x + 1.5, y + 1.5, span - 3, rowHeight - 3)
+    g.setLineDash([])
+    barredText(
+      g,
+      formatAmount(trade.ghost.qty, format),
+      x + body / 2,
+      y + rowHeight / 2,
+      'center',
+      color,
+      font,
+      below,
+      null,
+    )
+  }
+  if (cell === null) return
+  const faded = trade !== null && cell.ids.every((id) => trade.dragging.has(id))
+  g.globalAlpha = faded ? 0.35 : 1
+  const both = cell.buy > 0 && cell.sell > 0
+  const parts = [
+    ...(cell.buy > 0 ? [{ value: cell.buy, color: palette.buys }] : []),
+    ...(cell.sell > 0 ? [{ value: cell.sell, color: palette.sells }] : []),
+  ]
+  parts.forEach((part, index) => {
+    const left = x + (both ? (index * body) / 2 : 0)
+    const width = both ? body / 2 : body
+    g.globalAlpha = faded ? 0.1 : 0.22
+    g.fillStyle = part.color
+    g.fillRect(left + 1, y + 1, width - 1, rowHeight - 2)
+    g.globalAlpha = faded ? 0.35 : 1
+    const label = `${cell.stop ? 'S ' : ''}${formatAmount(part.value, format)}`
+    barredText(g, label, left + width / 2, y + rowHeight / 2, 'center', part.color, font, below, {
+      left: left + 1,
+      right: left + width,
+      color: blend(parseColor(part.color) ?? below, 0.22, below),
+    })
+  })
+  barredText(g, '×', x + span - CANCEL_ZONE / 2, y + rowHeight / 2, 'center', palette.text, font, below, null)
+  g.globalAlpha = 1
 }
 
 type Bar = { left: number; right: number; color: Rgb }

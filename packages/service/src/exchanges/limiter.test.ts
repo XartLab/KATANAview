@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { runInBackground } from '../priority.ts'
 import { createLimiter } from './limiter.ts'
 
 // 限频排队：用假定时器，窗口怎么滑看得见。
@@ -85,5 +86,20 @@ describe('按权重的限频器', () => {
     limiter.setCapacity(30)
     await vi.advanceTimersByTimeAsync(0)
     expect(granted).toBe(true)
+  })
+
+  it('后台请求（回补）排在所有前台请求后面，前台、后台各自仍先进先出', async () => {
+    const limiter = createLimiter({ capacity: 10, windowMs: WINDOW })
+    const order: string[] = []
+    const run = (name: string, weight: number, background = false) => {
+      const call = () => limiter.acquire(weight).then(() => void order.push(name))
+      return background ? runInBackground(call) : call()
+    }
+    const all = [run('a', 10), run('bg1', 5, true), run('bg2', 5, true), run('live1', 5), run('live2', 5)]
+    await vi.advanceTimersByTimeAsync(0)
+    expect(order).toEqual(['a'])
+    for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(WINDOW + 1)
+    await Promise.all(all)
+    expect(order).toEqual(['a', 'live1', 'live2', 'bg1', 'bg2'])
   })
 })

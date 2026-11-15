@@ -65,6 +65,8 @@ export function maximaPrimitive(): ChartPrimitive {
       ctx.font = `${MAXIMA.weight} ${MAXIMA.font * dpr}px ${fontFamily(scope.options.font)}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
+      // 指标的形状标注（脚本的 marker 输出）是按时间定位的数据点，不让位；最高价标注绕开它们的外框。
+      const blocks = scope.studyShapes().map((item) => item.box)
       points.forEach((point, index) => {
         const price = point.price.toFixed(scope.precision)
         const change =
@@ -73,13 +75,13 @@ export function maximaPrimitive(): ChartPrimitive {
             : index === 0
               ? ' (0.0%)'
               : ` (${point.change >= 0 ? '+' : ''}${(point.change * 100).toFixed(1)}%)`
-        maximaLabel(scope, point.index, scope.y(point.price), price + change)
+        maximaLabel(scope, point.index, scope.y(point.price), price + change, blocks)
       })
     },
   }
 }
 
-function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: string) {
+function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: string, blocks: readonly Rect[]) {
   const { ctx, dpr } = scope
   if (y < -50 || y > scope.height + 50) return
   const colors = scope.options.colors
@@ -92,16 +94,30 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
   const toRight = scope.x(index) < MAXIMA.flip
   const end = toRight ? x + MAXIMA.leader * dpr : x - MAXIMA.leader * dpr
   const legend = scope.legend
-  const { left, top, centerY } = placeLabel(
-    { left: toRight ? end : end - width, level, width, height },
-    legend && {
-      left: legend.left * dpr,
-      top: legend.top * dpr,
-      right: legend.right * dpr,
-      bottom: legend.bottom * dpr,
-    },
-    MAXIMA.clear * dpr,
-  )
+  const avoidLegend = legend && {
+    left: legend.left * dpr,
+    top: legend.top * dpr,
+    right: legend.right * dpr,
+    bottom: legend.bottom * dpr,
+  }
+  let placed = placeLabel({ left: toRight ? end : end - width, level, width, height }, avoidLegend, MAXIMA.clear * dpr)
+  // 再绕开指标形状标注的外框：压到哪块就挪到它下面，最多按块数挪几次。
+  for (let pass = 0; pass < blocks.length; pass++) {
+    const hit = blocks.find(
+      (block) =>
+        placed.left < block.right * dpr &&
+        block.left * dpr < placed.left + width &&
+        placed.top < block.bottom * dpr &&
+        block.top * dpr < placed.top + height,
+    )
+    if (!hit) break
+    placed = {
+      left: placed.left,
+      top: hit.bottom * dpr + MAXIMA.clear * dpr,
+      centerY: hit.bottom * dpr + MAXIMA.clear * dpr + height / 2,
+    }
+  }
+  const { left, top, centerY } = placed
   // 点落在图例底下时，引线从图例的边上才开始画：不从图例的字上穿过去（点本身只有 4px，留着）。
   ctx.save()
   if (legend) {

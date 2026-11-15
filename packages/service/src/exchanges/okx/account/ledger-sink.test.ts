@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { AccountFill, AccountOrder, AccountPosition } from '@katanaview/market/wire'
+import { describe, expect, it } from 'vite-plus/test'
+import type { OkxMeta } from '../mapping.ts'
+import { reportedBalances, reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'
+
+// 台账一律存基础币数量（与回放一致）：永续的张数用 mapping.ts 的 baseAmount 换算，不另写一套。
+const PERP = 'BTCUSDT-PERP.OKX'
+const INVERSE = 'BTCUSD-PERP.OKX'
+const SPOT = 'BTCUSDT.OKX'
+const meta = (ref: string, patch: Partial<OkxMeta>): OkxMeta => ({
+  instId: ref,
+  ref,
+  product: 'perp',
+  base: 'BTC',
+  quote: 'USDT',
+  ctVal: 0.01,
+  inverse: false,
+  ...patch,
+})
+const metas = new Map([
+  [PERP, meta(PERP, {})],
+  [INVERSE, meta(INVERSE, { ctVal: 100, inverse: true, quote: 'USD' })],
+  [SPOT, meta(SPOT, { product: 'spot', ctVal: 1 })],
+])
+
+const order = (patch: Partial<AccountOrder> = {}): AccountOrder =>
+  ({
+    id: 'O-1',
+    clientId: '',
+    ref: PERP,
+    side: 'buy',
+    kind: 'limit',
+    state: 'live',
+    size: 3,
+    filled: 1,
+    price: 60000,
+    avgFillPrice: 60000,
+    createdAt: 1,
+    updatedAt: 2,
+    external: true,
+    ...patch,
+  }) as AccountOrder
+const fill = (patch: Partial<AccountFill> = {}): AccountFill =>
+  ({
+    tradeId: 'T-1',
+    orderId: 'O-1',
+    ref: PERP,
+    side: 'buy',
+    size: 3,
+    price: 60000,
+    time: 1,
+    fee: 0,
+    feeCcy: '',
+    liquidity: 'taker',
+    ...patch,
+  }) as AccountFill
+const position = (patch: Partial<AccountPosition> = {}): AccountPosition =>
+  ({ id: 'P-1', ref: PERP, side: 'long', size: 3, avgPrice: 60000, ...patch }) as AccountPosition
+
+describe('OKX 账户回报：数量换成基础币', () => {
+  it('BTC-USDT-SWAP 面值 0.01：3 张 = 0.03 BTC（持仓、成交、委托都一样；空仓带负号）', () => {
+    expect(
+      reportedPositions({ positions: [position(), position({ id: 'P-2', side: 'short' })] } as never, metas),
+    ).toMatchObject([{ qty: '0.03' }, { qty: '-0.03' }])
+    expect(reportedFill(fill(), metas)).toMatchObject({ qty: '0.03', price: '60000' })
+    expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
+  })
+
+  it('现货数量本来就是基础币，不再乘面值；反向合约 张数 × 面值 ÷ 价格', () => {
+    expect(reportedFill(fill({ ref: SPOT, size: 0.5 }), metas)).toMatchObject({ qty: '0.5' })
+    // 6 张 × 100 美元 ÷ 60000 = 0.01 BTC
+    expect(reportedFill(fill({ ref: INVERSE, size: 6 }), metas)).toMatchObject({ qty: '0.01' })
+  })
+
+  it('目录里没有的品种、反向合约没有价格：换算不了，这一条不报（不猜单位）', () => {
+    expect(reportedFill(fill({ ref: 'XYZ.OKX' }), metas)).toBeNull()
+    expect(reportedOrder(order({ ref: INVERSE, price: null, avgFillPrice: null }), metas)).toBeNull()
+    expect(reportedPositions({ positions: [position({ ref: 'XYZ.OKX' })] } as never, metas)).toEqual([])
+  })
+})
+
+describe('OKX 账户回报：余额与权益（#1660）', () => {
+  const balance = (ccy: string, equity: number, usd: number, frozen = 0) => ({
+    ccy,
+    equity,
+    cash: equity,
+    available: equity - frozen,
+    frozen,
+    equityUsd: usd,
+    unrealizedPnl: 0,
+    updatedAt: 1,
+  })
+
+  it('各币种权益、可用、冻结与折美元总权益写成十进制字符串', () => {
+    expect(
+      reportedBalances({
+        equityUsd: 40000,
+        balances: [balance('USDT', 10000, 10000, 1000), balance('BTC', 0.5, 30000)],
+      }),
+    ).toEqual({
+      equityUsd: '40000',
+      items: [
+        { ccy: 'USDT', equity: '10000', cash: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+        { ccy: 'BTC', equity: '0.5', cash: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+      ],
+    })
+  })
+
+  it('小数不写成指数（台账只认普通十进制）', () => {
+    expect(reportedBalances({ equityUsd: 0.0000001, balances: [] })?.equityUsd).toBe('0.0000001')
+  })
+
+  it('还没读到余额（没有总权益也没有币种）：不报', () => {
+    expect(reportedBalances({ equityUsd: null, balances: [] })).toBeNull()
+  })
+})

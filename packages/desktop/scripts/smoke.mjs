@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 外壳的冒烟验证（手动跑，不进 CI：要 Electron 二进制和显示；无头环境用 xvfb-run -a pnpm desktop:smoke）。
 // 用 Playwright 的 Electron 支持起真的外壳，验证 issue #323 的验收：
-//   1. 界面显示「已连接本机服务」，来源是 katana://app，页面拿得到地址与 token；
+//   0. 界面语言固定成中文（启动参数 --lang=zh-CN，应用跟随浏览器语言），断言按中文写；先在欢迎页看到「已连接本机服务」并进工作台；
+//   1. 工作台里本机服务的状态读状态药丸弹层的「本机服务」一节（药丸本身现在是所有连接的汇总，#1655），来源是 katana://app，页面拿得到地址与 token；
 //   2. 外壳里的真服务也守住鉴权：没有 token 回 401，Host 不对、Origin 不对回 403；
 //   3. 界面里的 Worker（图表的取数以后都在 Worker 里）能换票据、带 Origin katana://app 连上 WebSocket 收到 hello；
 //      票据只能用一次（#324）；
@@ -50,6 +51,7 @@ const cleanup = (directory) => {
 const launchArguments = (userData) => [
   ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
   '--disable-gpu',
+  '--lang=zh-CN',
   `--user-data-dir=${userData}`,
   ...(unpackaged ? [join(packageRoot, 'dist', 'main.cjs')] : []),
 ]
@@ -60,10 +62,28 @@ const launch = (userData) =>
   electron.launch({ executablePath: executable, args: launchArguments(userData), env: environment, timeout: 60_000 })
 
 const chip = (page) => page.locator('.kc-service-status')
-const waitChip = (page, text, timeout = 15_000) =>
-  page.waitForFunction((expected) => document.querySelector('.kc-service-status')?.textContent === expected, text, {
+// 欢迎页：状态标题（#kc-gate-title）说本机服务现在怎么样。
+const waitGate = (page, text, timeout = 30_000) =>
+  page.waitForFunction((expected) => document.querySelector('#kc-gate-title')?.textContent === expected, text, {
     timeout,
   })
+const enterWorkspace = async (page) => {
+  await page.getByRole('button', { name: '进入工作台' }).click()
+  await chip(page).waitFor({ state: 'visible', timeout: 30_000 })
+}
+// 工作台：药丸现在是连接汇总，本机服务的状态在它的弹层里（第一个 dl 是「本机服务」一节的行）。
+const serviceRows = async (page) => {
+  if ((await page.locator('.kc-service-pop').count()) === 0) await chip(page).click()
+  return (await page.locator('.kc-service-pop .kc-service-pop-rows').last().textContent()) ?? ''
+}
+const waitServiceRow = async (page, text, timeout = 30_000) => {
+  const start = Date.now()
+  while (Date.now() - start < timeout) {
+    if ((await serviceRows(page)).includes(text)) return true
+    await new Promise((done) => setTimeout(done, 250))
+  }
+  return false
+}
 
 /** 主进程的子进程里的服务进程（utilityProcess，Node 服务）：扫 /proc。 */
 function servicePids(mainPid) {
@@ -121,9 +141,12 @@ const screenshotScreen = (name) => {
   const app = await launch(userData)
   const mainPid = app.process().pid
   const page = await app.firstWindow()
-  await waitChip(page, '已连接本机服务')
-  check(true, '界面显示「已连接本机服务」')
+  await waitGate(page, '已连接本机服务')
+  check(true, '欢迎页显示「已连接本机服务」')
   check((await page.evaluate(() => window.origin)) === 'katana://app', '界面来源是 katana://app')
+  await page.screenshot({ path: join(outDir, '0-gate.png') })
+  await enterWorkspace(page)
+  check(await waitServiceRow(page, '已连接'), '进工作台后药丸弹层的「本机服务」一节显示「已连接」')
   await page.screenshot({ path: join(outDir, '1-connected.png') })
 
   const endpoint = await page.evaluate(() => window.katanaDesktop.service())
@@ -149,7 +172,7 @@ const screenshotScreen = (name) => {
           self.onmessage = async ({ data: { url, token } }) => {
             const reply = await fetch(url + '/ticket', { method: 'POST', headers: { authorization: 'Bearer ' + token } })
             const { ticket } = await reply.json()
-            const connect = () => new WebSocket(url.replace('http', 'ws') + '/ws', ['katana.v5', 'ticket.' + ticket])
+            const connect = () => new WebSocket(url.replace('http', 'ws') + '/ws', ['katana.v6', 'ticket.' + ticket])
             const first = connect()
             const connected = await wait(first)
             first.close(1000)
@@ -167,8 +190,8 @@ const screenshotScreen = (name) => {
   check(
     worker.connected?.opened === true &&
       worker.connected.frame?.type === 'hello' &&
-      worker.connected.protocol === 'katana.v5',
-    'Worker 换到票据、连上 WebSocket（Origin katana://app），收到 hello，子协议是 katana.v5',
+      worker.connected.protocol === 'katana.v6',
+    'Worker 换到票据、连上 WebSocket（Origin katana://app），收到 hello，子协议是 katana.v6',
   )
   check(worker.reusedOpened === false, '同一张票据第二次用被拒（一次性）')
 
@@ -184,8 +207,7 @@ const screenshotScreen = (name) => {
   const pids = servicePids(mainPid)
   check(pids.length === 1, `找到唯一的服务进程（${pids.join(',') || '无'}）`)
   process.kill(pids[0], 'SIGKILL')
-  await waitChip(page, '本机服务已断开')
-  check(true, '杀掉服务进程后界面显示「本机服务已断开」')
+  check(await waitServiceRow(page, '已断开'), '杀掉服务进程后药丸弹层的「本机服务」一节显示「已断开」')
   await page.screenshot({ path: join(outDir, '2-disconnected.png') })
   await new Promise((done) => setTimeout(done, 1500))
   const shot = screenshotScreen('3-restart-dialog.png')
@@ -204,7 +226,9 @@ const screenshotScreen = (name) => {
   const app = await launch(userData)
   const mainPid = app.process().pid
   const page = await app.firstWindow()
-  await waitChip(page, '已连接本机服务')
+  await waitGate(page, '已连接本机服务')
+  await enterWorkspace(page)
+  check(await waitServiceRow(page, '已连接'), '进工作台，本机服务显示「已连接」')
   const before = await page.evaluate(() => window.katanaDesktop.service())
   // 原生对话框没法在无头环境里点：记下外壳传给它的选项，自动选第一个按钮「重启本机服务」。
   await app.evaluate(({ dialog }) => {
@@ -225,8 +249,7 @@ const screenshotScreen = (name) => {
     JSON.stringify(options?.buttons) === JSON.stringify(['重启本机服务', '退出']),
     '提示的按钮是「重启本机服务」「退出」',
   )
-  await waitChip(page, '已连接本机服务')
-  check(true, '重启之后界面重新显示「已连接本机服务」（没有刷新页面）')
+  check(await waitServiceRow(page, '已连接', 45_000), '重启之后「本机服务」一节重新显示「已连接」（没有刷新页面）')
   const after = await page.evaluate(() => window.katanaDesktop.service())
   check(after.token !== before.token && after.url !== before.url, '重启后端口与 token 都是新的')
   await page.screenshot({ path: join(outDir, '4-reconnected.png') })
@@ -246,7 +269,7 @@ const screenshotScreen = (name) => {
   const app = await launch(userData)
   const mainPid = app.process().pid
   const page = await app.firstWindow()
-  await waitChip(page, '已连接本机服务')
+  await waitGate(page, '已连接本机服务')
   const [pid] = servicePids(mainPid)
   process.kill(mainPid, 'SIGKILL')
   check(await until(() => !alive(pid), 10_000), '外壳被强杀：服务进程不留下')

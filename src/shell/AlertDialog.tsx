@@ -9,6 +9,7 @@ import {
   type PriceAlert,
 } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market'
+import { formatPrice } from '@katana-ui/react/quant'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type KeyboardEvent } from 'react'
@@ -308,10 +309,4 @@ export function AlertDialog({
   )
 }
 
-const format = (value: number, precision: number | null) =>
-  value.toLocaleString(
-    'en-US',
-    precision === null
-      ? { maximumFractionDigits: 10 }
-      : { minimumFractionDigits: precision, maximumFractionDigits: precision },
-  )
+const format = (value: number, precision: number | null) => formatPrice(value, { precision })

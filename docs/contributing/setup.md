@@ -3,7 +3,7 @@
 ## 需要
 
 - Node.js 22.13 或更高（LTS）。
-- pnpm 11.20.0（`package.json` 的 `packageManager` 固定了版本）。
+- pnpm 12.18.0（`package.json` 的 `packageManager` 固定了版本）。
 - 浏览器测试要 Chromium：`pnpm --filter @katanaview/chart exec playwright install chromium`（只装一次）。
 - 浏览器里验证用 agent-browser（开发依赖，装依赖时就有）；它找本机的 Chrome，找不到时加 `--executable-path <chrome>`。见 [测试](testing.md#浏览器里验证用什么)。
 
@@ -12,28 +12,40 @@
 | 命令 | 做什么 |
 |---|---|
 | `pnpm install --frozen-lockfile` | 装依赖。 |
-| `pnpm dev` | 同步设计 token，起开发服务器（不带服务，没有任何数据源，面板显示空态）。 |
-| `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。 |
+| `pnpm dev` | 起开发服务器（不带服务，没有任何数据源，面板显示空态）。token 来自依赖 `@katana-ui/tokens`，改 token 去 KatanaUI 仓库。 |
+| `pnpm dev:all` | 一起起开发服务器和本机服务（开发入口，服务带模拟行情源，前端唯一的行情来源），日志加来源前缀；任何一个退出就把另一个也停掉。浏览器里验证真实页面就用它。服务默认给 `KATANA_OKX=live`：连接窗里的 OKX 才有 `/connections` 可存（不然一保存就 404）；只要模拟行情就 `KATANA_OKX= pnpm dev:all`，离线看假 OKX 用 `KATANA_OKX=fake`。 |
+| `pnpm dev:live` | 常驻的开发入口：同 `pnpm dev:all`，另外每 15 秒拉一次远端 main，有新提交就快进过去，浏览器不用关。只动界面与图表的交给热更新；动了本机服务用到的包（service、market、execution、ledger、alerts）只重启服务；动了依赖或开发入口就 `pnpm install` 后两边重启，页面自己重新载入。工作区有没提交的改动、或本地有不在 main 上的提交时不跟，只记一行日志，所以给「一直开着看最新 main」的那份检出用。`DEV_LIVE_REMOTE`（默认 `origin`）、`DEV_LIVE_BRANCH`（默认 `main`）、`DEV_LIVE_INTERVAL`（秒）可改。 |
 | `pnpm dev:service` | 独立起本机服务，开发服务器里的界面连它；`pnpm desktop:*` 是桌面外壳的命令，见[桌面外壳与本机服务](desktop.md)。 |
 | `pnpm lint:structure` | 结构检查：ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向。 |
 | `pnpm lint:docs` | 文档链接检查：全部 Markdown 的相对链接与标题锚点都要指得到。 |
 | `pnpm lint:dead` | 死代码检查（knip）：没人用的文件、导出、依赖都报错；入口与例外写在 `knip.json`。 |
 | `pnpm lint:license` | 许可证检查：每个 package.json 的 `license` 是 AGPL-3.0-only，每个包有跟根目录相同的 LICENSE，每个源码文件开头有 SPDX 头；缺头的文件用 `node scripts/check-license.mjs --fix` 补上。 |
+| `pnpm lint:browser-practice` | 浏览器测试写法检查（`scripts/check-browser-practice.mjs`，规则照搬自 design-pipeline 的 browser-practice lint）：静态扫 `e2e/` 与 `packages/chart/e2e/` 里的固定等待（`waitForTimeout`）、一次性读值放进 `expect`（不重试）、按结构位置定位（`:nth-child`、`xpath=`），以及截图基线断言。已有的按「文件 × 规则」记个数在 `scripts/browser-practice-known.json`，只许减不许增：新写的不许有；改好了旧的跑 `node scripts/check-browser-practice.mjs --update` 把记录降下来一起提交。确需保留时同一行或上一行写 `// browser-practice-allow <规则 id>: <理由>`。`pnpm test` 与 `pnpm test:quick` 都跑。 |
 | `pnpm lint:packs` | 打包检查：chart、market 各自构建，`pnpm pack` 出 tarball，对它跑 `publint --strict` 与 `attw --profile esm-only`；`pnpm test` 的最后一步。单个包用 `pnpm --filter <包> pack:check`。规范见[包规范](packages.md)。 |
 | `pnpm test` | 先跑格式与代码检查（`vp check`）、结构检查、文档链接检查、死代码检查与许可证检查，再跑应用、图表、市场包的单测，最后是 chart、market 的打包检查（`pnpm lint:packs`）。 |
 | `pnpm exec vp check --fix` | 按 `vite.config.ts` 的 `fmt` 格式化，能自动修的代码检查提示一并修掉。 |
-| `pnpm typecheck` | 应用与图表的类型检查。 |
-| `pnpm typecheck:tsrs` | 同样的类型检查换 tsrs（Rust 实现）跑，CI 里当不拦合并的影子检查（#532）；只有 Linux 与 Apple 芯片 macOS 的版本，Windows 与 Intel Mac 跑不了。 |
+| `pnpm typecheck` | 应用与各包的类型检查，用 tsrs（TypeScript 7 类型检查器的 Rust 实现，oxc-project/tsrs）跑：本机全量约 3 秒，tsc 约 12 秒，报错逐条一致（2026-11-14 实测，#532）。 |
+| `pnpm typecheck:tsc` | 同样的范围用官方 tsc 跑，tsrs 报得可疑时拿它对照。`pnpm typecheck:tsrs` 是 CI 影子步骤还在用的旧名字，内容同 `pnpm typecheck`。 |
 | `pnpm test:e2e` | 浏览器测试：图表的，加上面板的画布像素断言（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 
 浏览器测试不比截图：画在画布上的东西读像素断言（做法见 [测试 · 面板的浏览器测试](testing.md#面板的浏览器测试)），在哪台机器上跑结果都一样。
 
+## 网络代理
+
+OKX 与 Binance 的 REST 和 WebSocket 共用一个全局代理设置（#1609），在应用里「设置 › 网络」改：跟随系统（默认）、不用代理、自定义（HTTP / SOCKS5，可带用户名密码）。
+优先级：设置 > 环境变量（`HTTPS_PROXY` 或 `https_proxy`，`NO_PROXY` 或 `no_proxy` 可按目标主机绕过）> 直连。「不用代理」连环境变量也不看；`NO_PROXY` 只管环境变量那一路。
+「跟随系统」在桌面版读 Electron 的系统代理，在浏览器 + 开发服务里没有系统代理可读，退到环境变量。改设置后正在跑的 OKX 连接自动重连，不用重启服务。
+设置存在数据目录的 `network/proxy.json`，用户名密码存在保险库（名字 `network-proxy`），不回给界面。开发服务（`pnpm dev:all`）没有数据目录，设置只在内存里，重启后恢复默认。
+代理地址由运行环境提供，不写入仓库。开发服务的模拟盘密钥只保存在内存中，服务重启后需重新配置。
+
+浏览器测试里设置页的「测试」连 `KATANA_NETWORK_PROBE_URL`（只有开发服务认，`playwright.config.ts` 设成本机应答的地址），不连外网。
+
 ## 工具链
 
 开发、构建、单测走 [Vite+](https://viteplus.dev)（`vp`，#188）：一个依赖里打包了 Vite、Vitest、Oxlint、Oxfmt。脚本照旧用
 `pnpm dev` / `pnpm build` / `pnpm test`，里面调的是 `vp dev` / `vp build` / `vp test`；单测从 `vite-plus/test` 引 `describe`、`expect`、`vi`，
-配置从 `vite-plus` 引 `defineConfig`。`pnpm exec vp preview` 只能看打包产物的静态外观，连不上本机服务（浏览器只在开发服务器里发现服务，见 [本机服务](../architecture/local-service.md)）；要看行情用 `pnpm dev:all`。`pnpm exec vp toolchain` 看各工具的版本。
+配置从 `vite-plus` 引 `defineConfig`。`pnpm exec vp preview` 看打包产物，服务起着时它也能找到本机服务（交接中间件在预览服务器里也有，产物里没有，见 [本机服务](../architecture/local-service.md)）；要看行情用 `pnpm dev:all`。`pnpm exec vp toolchain` 看各工具的版本。
 
 版本钉在 `pnpm-workspace.yaml` 的 `catalog`（`vite` 换成 Vite+ 自带的 `@voidzero-dev/vite-plus-core`，插件的 vite 对等依赖也指向它）。
 `packages/chart` 要能单独成仓库，它的 `package.json` 里写明版本，升级时一起改。升级照 Vite+ 的做法：改了版本后跑
@@ -41,7 +53,7 @@
 
 ## 依赖与安装脚本
 
-pnpm 11 默认不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `allowBuilds` 里逐个表态。`agent-browser` 设为 `false`：
+pnpm 默认（11 起）不跑依赖的安装脚本，要在 `pnpm-workspace.yaml` 的 `allowBuilds` 里逐个表态。`agent-browser` 设为 `false`：
 原生二进制随包发布，安装脚本只补执行位，包装脚本 `bin/agent-browser.js` 运行时自己会补。加新依赖遇到 `ERR_PNPM_IGNORED_BUILDS`
 时照此处理，写明理由。
 

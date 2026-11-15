@@ -47,7 +47,7 @@ describe('图上的交易范围', () => {
     const { host, ctx } = await menuEnv()
     expect(tradeScopeNow(host, ctx)).toMatchObject({ instrument: PERP })
     expect(tradeScopeNow(host, { ...ctx, instance: { ...ctx.instance, id: 'other' } } as PanelContext)).toBeNull()
-    expect(tradeScopeNow(host, { ...ctx, instance: { ...ctx.instance, symbol: 'X@sim' } } as PanelContext)).toBeNull()
+    expect(tradeScopeNow(host, { ...ctx, instance: { ...ctx.instance, symbol: 'X.SIM' } } as PanelContext)).toBeNull()
     setReplay(null)
     expect(tradeScopeNow(host, ctx)).toBeNull()
   })
@@ -151,7 +151,7 @@ describe('线上的右键菜单', () => {
     await settle()
     const order = ordersOf(ledger)[0]
     const entries = tradeLineEntries(host, ctx, orderLineId(order.id, 'price'))
-    expect(labelled(entries)).toEqual(['取消订单'])
+    expect(labelled(entries)).toEqual(['取消订单', '撤全部买单', '撤全部卖单', '撤全部挂单'])
     items(entries)[0].onSelect()
     await settle()
     expect(ordersOf(ledger)[0].state).toBe('canceled')
@@ -166,8 +166,17 @@ describe('线上的右键菜单', () => {
     await gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '90' })
     await settle()
     const entries = tradeLineEntries(host, ctx, POSITION_LINE)
-    expect(labelled(entries)).toEqual(['平仓', '反手', '取消止盈', '取消止损'])
-    items(entries)[2].onSelect()
+    expect(labelled(entries)).toEqual([
+      '平仓',
+      '反手',
+      '保本（止损移到开仓价）',
+      '取消止盈',
+      '取消止损',
+      '撤全部买单',
+      '撤全部卖单',
+      '撤全部挂单',
+    ])
+    items(entries)[3].onSelect()
     await settle()
     const working = ordersOf(ledger).filter((o) => o.state === 'working')
     expect(working.map((o) => o.comment)).toEqual(['保护单：止损'])
@@ -200,7 +209,12 @@ describe('线上的右键菜单', () => {
     await gateway.setProtection(account, PERP, { takeProfit: '110' })
     await settle()
     const tp = ordersOf(ledger).find((o) => o.comment === '保护单：止盈')!
-    expect(labelled(tradeLineEntries(host, ctx, orderLineId(tp.id, 'price')))).toEqual(['取消止盈'])
+    expect(labelled(tradeLineEntries(host, ctx, orderLineId(tp.id, 'price')))).toEqual([
+      '取消止盈',
+      '撤全部买单',
+      '撤全部卖单',
+      '撤全部挂单',
+    ])
     expect(tradeLineEntries(host, ctx, 'alert:x')).toBeNull()
     expect(tradeLineEntries(host, ctx, null)).toBeNull()
     setReplay(null)

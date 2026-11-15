@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HistoryCache } from '@katanaview/market'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
+import type { DerivativesStore } from '../derivatives-store.ts'
+import type { Network } from '../../network/network.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
 import {
@@ -12,10 +14,19 @@ import {
   type TradingFactory,
 } from '../../sources.ts'
 import { createOkxConnectionAdmin } from './account/admin.ts'
+import type { MetaByRef } from './account/ledger-sink.ts'
 import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
 import { createOkxPrivateRest } from './account/rest.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
+import { createOkxTradeRest } from './trade/rest.ts'
+import { createMarkPrices } from './trade/mark-price.ts'
+import { createTickerQuotes } from './trade/ticker-quotes.ts'
+import { createOkxVenue } from './trade/venue.ts'
+import type { VenueFactory } from '@katanaview/execution/venues'
+import type { Trading } from '../../trading/ops.ts'
+import type { ReplayScope } from '../../trading/venues.ts'
 import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
+import { toInstrument, type OkxMeta } from './mapping.ts'
 import { createOkxRest, type OkxRestOptions } from './rest.ts'
 import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 
@@ -28,6 +39,8 @@ export type LiveSources = {
   hub: SourceHub
   /** 账户管理器；没给保险箱是 null。 */
   account: OkxAccountManager | null
+  /** OKX 场所的装配口（#407）：交给交易模块，由网关造场所；没有账户这一路是 undefined。 */
+  venue: VenueFactory | undefined
   /** 给 createService 的交易所连接管理接口；没有账户这一路（没给保险箱）是 undefined。 */
   connections: ConnectionAdmin | undefined
   close(): void
@@ -42,40 +55,114 @@ export type LiveSourcesOptions = {
   account?: { baseUrl?: string; wsUrl?: string }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
+  /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
+  onReconnect?: () => void
+  /** 永续的资金费率、持仓量历史与收到的强平存在这里（#1995）；不给就只在内存里。 */
+  derivatives?: DerivativesStore
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
-  trading?: TradingFactory
+  /** 交易模块的工厂；第二个参数是 OKX 场所的装配口（有账户这一路才有），工厂交给 createTrading 的 venues。 */
+  trading?: (scope: ReplayScope, venues: readonly VenueFactory[]) => Trading
   /** 跟 OKX 挂在同一个主 hub 上的别的数据源（正式入口的免 Key 币安公开行情，#325）。 */
   adapters?: readonly SourceAdapter[]
   /** 按配置接的数据源（#450）：会加会减的那一组。 */
   custom?: AdapterSet
   /** 外部引擎的桥（#409）；不给就没有。 */
   engine?: EngineBridge
+  /** 出网代理（#1609）：行情与账户的 REST、WebSocket 连官方时都经它；连假 OKX（给了地址）时不用。 */
+  network?: Network
 }
 
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
+  const rest = createOkxRest({ network: options.network, ...options.rest })
+  const stream = createOkxStream({ network: options.network, ...options.stream })
+  const marks = createMarkPrices(stream)
+  const tickerQuotes = createTickerQuotes(stream)
+  // 台账回报换算数量要的品种目录（面值、是否反向）：读成功的缓存着，失败不留（下次再读）
+  let metas: Promise<MetaByRef> | null = null
+  const loadMetas = (): Promise<MetaByRef> => {
+    if (metas) return metas
+    const loading = Promise.all([rest.instruments('SPOT'), rest.instruments('SWAP')]).then((lists) => {
+      const byRef = new Map<string, OkxMeta>()
+      for (const raw of lists.flat()) {
+        const mapped = toInstrument(raw)
+        if (mapped && !byRef.has(mapped.meta.ref)) byRef.set(mapped.meta.ref, mapped.meta)
+      }
+      return byRef
+    })
+    metas = loading
+    loading.catch(() => {
+      if (metas === loading) metas = null
+    })
+    return loading
+  }
   const account = options.vault
     ? createOkxAccountManager({
         vault: options.vault,
-        makeRest: (credentials, env) => createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl }),
-        makeStream: (credentials) => createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl }),
+        metas: loadMetas,
+        makeRest: (credentials, env) =>
+          createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+        makeTrade: (credentials, env) =>
+          createOkxTradeRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+        makeStream: (credentials) =>
+          createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl, network: options.network }),
       })
     : null
+  // 下单要同步查换算（张数 ↔ 基础币）：目录读到了就缓存在这里，没读到时每次下单触发重读
+  let loadedMetas: MetaByRef | null = null
+  const venue: VenueFactory | undefined = account
+    ? (lookup) => {
+        void loadMetas().then(
+          (found) => (loadedMetas = found),
+          () => {},
+        )
+        return createOkxVenue({
+          lookup,
+          session: () => account.tradeSession(),
+          watch: (listener) => account.watch(listener),
+          metas: () => {
+            if (loadedMetas === null)
+              void loadMetas().then(
+                (found) => (loadedMetas = found),
+                () => {},
+              )
+            return loadedMetas
+          },
+          mark: marks,
+          quotes: tickerQuotes,
+          log: (message) => console.error(`[okx-venue] ${message}`),
+        })
+      }
+    : undefined
   const adapter = createOkxAdapter({
-    rest: createOkxRest(options.rest),
-    stream: createOkxStream(options.stream),
+    rest,
+    stream,
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
+    ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
+    ...(options.derivatives ? { derivatives: options.derivatives } : {}),
     ...(account ? { account } : {}),
   })
   account?.start()
+  // 交易模块造好就把账户管理器接上它的回报入口（#1459）：连上的交易所账户进台账
+  const trading: TradingFactory | undefined =
+    options.trading && account
+      ? (scope) => {
+          const made = options.trading!(scope, venue ? [venue] : [])
+          account.attachLedger(made.reports)
+          return made
+        }
+      : options.trading
+        ? (scope) => options.trading!(scope, [])
+        : undefined
   return {
     adapter,
-    hub: createMainHub(
-      adapterSet([adapter, ...(options.adapters ?? [])], options.custom),
-      options.trading,
-      options.engine,
-    ),
+    hub: createMainHub(adapterSet([adapter, ...(options.adapters ?? [])], options.custom), trading, options.engine),
     account,
+    venue,
     connections: account ? createOkxConnectionAdmin(account) : undefined,
-    close: () => adapter.close(),
+    close: () => {
+      marks.close()
+      tickerQuotes.close()
+      adapter.close()
+    },
   }
 }

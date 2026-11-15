@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
 import { applyAppearance } from './appearance'
 
+const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
+const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
 type Token = { name: string; value: Record<string, string>; reduced?: Record<string, string> }
-const tokens = (JSON.parse(readFileSync('design/tokens.json', 'utf8')) as { color: { tokens: Token[] } }).color.tokens
+const tokens = (JSON.parse(tokensRaw) as { color: { tokens: Token[] } }).color.tokens
 
 // 解出 {引用}，得到某个主题下 token 的最终值。
 const value = (name: string, theme: string): string => {
@@ -107,8 +110,8 @@ describe('applyAppearance', () => {
   })
 })
 
-describe('红涨绿跌的 token（src/styles/tokens.css 由 sync-tokens 生成）', () => {
-  const css = readFileSync('src/styles/tokens.css', 'utf8')
+describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
+  const css = tokensCss
   const block = (selector: string) => {
     const start = css.indexOf(`${selector} {`)
     expect(start, `${selector} 这一块不在 tokens.css 里`).toBeGreaterThan(-1)

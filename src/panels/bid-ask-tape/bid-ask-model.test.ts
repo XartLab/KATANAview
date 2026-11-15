@@ -112,7 +112,7 @@ describe('Bid/Ask Tape：按买一卖一切段', () => {
     const now = Date.parse('2026-10-08T03:00:00Z')
     const feed = createSimFeed({ now: () => now, every: () => () => {} })
     const trades = await feed.getTrades!({
-      symbol: 'SIM1USDT.P@sim',
+      symbol: 'SIM1USDT-PERP.SIM',
       start: now - 3_600_000,
       end: now,
       limit: Infinity,

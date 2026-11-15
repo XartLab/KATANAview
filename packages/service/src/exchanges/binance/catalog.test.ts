@@ -12,7 +12,7 @@ describe('币安品种目录', () => {
     fake = await sampleExchange()
     const catalog = createCatalog(marketsOn(fake))
     const all = await catalog.all()
-    expect(all.map((item) => item.ref).sort()).toEqual(['BTCUSDT.P@binance', 'BTCUSDT@binance'])
+    expect(all.map((item) => item.ref).sort()).toEqual(['BTCUSDT-PERP.BINANCE', 'BTCUSDT.BINANCE'])
     const spot = fake.requests.find((request) => request.product === 'spot')!
     expect(spot.query).toEqual({ showPermissionSets: 'false', symbolStatus: 'TRADING' })
   })
@@ -21,7 +21,7 @@ describe('币安品种目录', () => {
     fake = await sampleExchange()
     let at = 1_000_000
     const catalog = createCatalog(marketsOn(fake), () => at)
-    await Promise.all([catalog.all(), catalog.all(), catalog.has('BTCUSDT@binance')])
+    await Promise.all([catalog.all(), catalog.all(), catalog.has('BTCUSDT.BINANCE')])
     expect(fake.count('spot', '/api/v3/exchangeInfo')).toBe(1)
     at += CATALOG_TTL_MS - 1
     await catalog.all()
@@ -34,17 +34,17 @@ describe('币安品种目录', () => {
   it('has：目录里有的真，没有的、不是币安格式的假', async () => {
     fake = await sampleExchange()
     const catalog = createCatalog(marketsOn(fake))
-    expect(await catalog.has('BTCUSDT@binance')).toBe(true)
-    expect(await catalog.has('BTCUSDT.P@binance')).toBe(true)
-    expect(await catalog.has('NOPEUSDT@binance')).toBe(false)
-    expect(await catalog.has('BTCUSDT@sim')).toBe(false)
+    expect(await catalog.has('BTCUSDT.BINANCE')).toBe(true)
+    expect(await catalog.has('BTCUSDT-PERP.BINANCE')).toBe(true)
+    expect(await catalog.has('NOPEUSDT.BINANCE')).toBe(false)
+    expect(await catalog.has('BTCUSDT.SIM')).toBe(false)
   })
 
   it('一个产品拉不下来（永续被地区限制）不拖垮另一个：现货照给，永续的错留给单独问永续的人', async () => {
     fake = await sampleExchange()
     fake.on('perp', '/fapi/v1/exchangeInfo', { status: 451, body: {} })
     const catalog = createCatalog(marketsOn(fake))
-    expect((await catalog.all()).map((item) => item.ref)).toEqual(['BTCUSDT@binance'])
+    expect((await catalog.all()).map((item) => item.ref)).toEqual(['BTCUSDT.BINANCE'])
     await expect(catalog.of('perp')).rejects.toMatchObject({ kind: 'blocked', status: 451 })
   })
 
@@ -62,7 +62,7 @@ describe('币安品种目录', () => {
     expect(await catalog.all()).toHaveLength(2)
     fake.on('spot', '/api/v3/exchangeInfo', { status: 503, body: {} })
     at += CATALOG_TTL_MS + 1
-    expect((await catalog.all()).map((item) => item.ref)).toContain('BTCUSDT@binance')
+    expect((await catalog.all()).map((item) => item.ref)).toContain('BTCUSDT.BINANCE')
   })
 
   it('用交易所自己报的权重上限校准限频器（现货 6000、永续 2400，各留 20% 余量）', async () => {

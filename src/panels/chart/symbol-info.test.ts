@@ -2,7 +2,7 @@
 import type { Instrument } from '@katanaview/market'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { marketStatusName, quoteDelayText } from './market-status'
+import { marketStatusName, quoteDelayText } from '../kit/market-status'
 import { sessionLines, stepText, symbolInfoRows } from './symbol-info'
 
 // 品种信息窗的字段（#700）：从品种目录与交易规则读，缺的写「未知」，不猜。时刻一律注入。
@@ -10,10 +10,10 @@ import { sessionLines, stepText, symbolInfoRows } from './symbol-info'
 const AT = Date.parse('2026-10-21T10:00:00+08:00')
 
 const MAOTAI: Instrument = {
-  ref: '600519@sse',
+  ref: '600519.XSHG',
   code: '600519',
   symbol: '600519',
-  venue: 'sse',
+  venue: 'XSHG',
   category: 'stocks',
   product: 'spot',
   base: '600519',
@@ -24,10 +24,10 @@ const MAOTAI: Instrument = {
   board: 'main',
 }
 const PERP: Instrument = {
-  ref: 'BTCUSDT.P@binance',
+  ref: 'BTCUSDT-PERP.BINANCE',
   code: 'BTCUSDT.P',
   symbol: 'BTCUSDT',
-  venue: 'binance',
+  venue: 'BINANCE',
   category: 'crypto',
   product: 'perp',
   base: 'BTC',

@@ -162,7 +162,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
   return { store, submit, accept, reject, rejectWhere }
 }
 
-/** 订单的一句话：买入 0.01 SIM1USDT.P@sim（限价 100.5，止盈 102，止损 99）。 */
+/** 订单的一句话：买入 0.01 SIM1USDT-PERP.SIM（限价 100.5，止盈 102，止损 99）。 */
 export function orderSummary(order: PendingOrder): string {
   const { request } = order
   const { price, stopPrice, takeProfit, stopLoss } = request
@@ -178,7 +178,7 @@ export function orderSummary(order: PendingOrder): string {
   return `${side} ${request.qty} ${request.instrument}${detail}`
 }
 
-/** 改杠杆 / 改保证金模式的一句话：SIM1USDT.P@sim 杠杆改成 10x。 */
+/** 改杠杆 / 改保证金模式的一句话：SIM1USDT-PERP.SIM 杠杆改成 10x。 */
 export function marginSummary(change: MarginChange): string {
   const { instrument } = change
   if (change.kind === 'leverage') {

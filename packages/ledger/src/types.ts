@@ -12,8 +12,8 @@
 // 2：加了剧本（playbooks）这一类记录（#238）。比当前版本旧的库按「格式对不上」处理（只读，先导出），不迁移。
 export const LEDGER_FORMAT = 4
 
-export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
-export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
+export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'paper' | 'live'
+export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'paper', 'live']
 export type PositionMode = 'netting' | 'hedge'
 export type CostMethod = 'fifo' | 'average'
 export type Side = 'buy' | 'sell'
@@ -47,6 +47,22 @@ export type ReplayMeta = {
   endedAt: number | null
 }
 
+/**
+ * 模拟盘账户（#1108，source 'paper'）的设置：在实时行情上用虚拟资金交易，不连券商。market 定费率与规则（A 股有 T+1、涨跌停、最小单位；加密没有）。
+ * 费率都是十进制字符串：commissionRate 按成交额，commissionMin 是每笔佣金的下限（0 不设），stampRate 只在卖出时收，transferRate 买卖都收。
+ * resets / lastResetAt 记重置了几次、最后一次什么时候（重置清掉持仓、委托、成交，资金回初始；这两项是台账里留的痕迹）。
+ */
+export type PaperMeta = {
+  market: 'ashare' | 'crypto'
+  initialCash: string
+  commissionRate: string
+  commissionMin: string
+  stampRate: string
+  transferRate: string
+  resets: number
+  lastResetAt: number | null
+}
+
 /** 保证金模式：全仓（账户里的可用资金共用）/ 逐仓（每个仓位只押自己那份保证金）。 */
 export type MarginMode = 'cross' | 'isolated'
 export const MARGIN_MODES: readonly MarginMode[] = ['cross', 'isolated']
@@ -56,6 +72,40 @@ export const MARGIN_MODES: readonly MarginMode[] = ['cross', 'isolated']
  * 所以默认值不写进台账（存事实，不存派生）。只由适配器写（Gateway 的改杠杆、改保证金模式）。
  */
 export type MarginSetting = { instrument: string; mode: MarginMode; leverage: number }
+
+/**
+ * 交易所账户（source 为 sim / live、由适配器经回报写入的那些）的通道状态与对账结果（#1459，决策记录 0006、0029）。
+ * 只由适配器写。link 由服务按账户通道的连接状态写（已连 / 断开），不用时间阈值；linkAt 只给人看「从什么时候起」。
+ * baselined：首次同步已做（交易所持仓与台账的差只在首次用「对账补齐」成交补上，之后不自动改）；
+ * hedge：交易所账户现在是双向持仓模式（成交没有方向腿，这一版不对账，持仓以交易所为准，界面写一行说明）；
+ * mismatch：最近一次快照比对里与交易所不符的品种（数量是带符号的净持仓：多为正、空为负），没有不符是空数组。
+ * balances：交易所最近一次报来的余额与权益（#1660，照 NautilusTrader 的 AccountState），只存最新一份，不存历史（净值曲线另开票）；没报过是没有。
+ * 加这个字段不升格式版本（同 replay、margin）：没有它的账户读成「不是交易所账户」。
+ */
+export type VenueMeta = {
+  link: 'connected' | 'disconnected'
+  linkAt: number
+  baselined: boolean
+  hedge: boolean
+  mismatch: { instrument: string; ours: string; theirs: string }[]
+  balances?: VenueBalances | null
+  /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
+  level?: string
+}
+
+/** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
+export type VenueBalance = {
+  ccy: string
+  equity: string
+  /** 现金余额（不含浮动盈亏，账户表的「余额」列）。可选字段、不升格式版本（同 balances 本身）：旧库里的没有它，读成没报过（#1689）。 */
+  cash?: string
+  available: string
+  frozen: string
+  equityUsd: string
+}
+
+/** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
+export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }
 
 export type Account = Meta & {
   id: string
@@ -68,11 +118,15 @@ export type Account = Meta & {
   external: { provider: string; ref: string } | null
   /** 回放账户的回放交易设置与进度；别的账户没有。 */
   replay?: ReplayMeta | null
+  /** 模拟盘账户的设置；别的账户没有。加这个字段不升格式版本（同 replay）。 */
+  paper?: PaperMeta | null
   /**
    * 永续合约的保证金模式与杠杆，一个品种一条；只有改过的才有（没有这个字段的账户读成空）。
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
    */
   margin?: MarginSetting[] | null
+  /** 交易所账户的通道状态与对账结果（只由适配器写）；别的账户没有。 */
+  venue?: VenueMeta | null
   archivedAt: number | null
   createdAt: number
 }
@@ -94,6 +148,11 @@ export type InstrumentSpec = Meta & {
   contractSize: string
   /** 数量的最小步长，"0" 表示不校验。 */
   qtyStep: string
+  /**
+   * 比它小的持仓数量当 0（交易所的最小可交易量，#1702）：qtyStep 是 0（不校验）的交易所品种用它认零头。
+   * 可选字段、不升格式版本；没有就只按 qtyStep 认。
+   */
+  dustBelow?: string
   allowShort: boolean
 }
 
@@ -165,8 +224,28 @@ export type Order = Meta & {
   by?: IntentBy | null
   intentId?: string | null
   clientId?: string | null
+  /**
+   * 父单的台账委托号（#1992）：括号单的止盈止损指着入场单，算法单（TWAP、冰山一类，以后的调度器写）的子单指着父单。
+   * 没有就是顶层的单。可选字段、不升格式版本。
+   */
+  parentId?: string | null
+  /**
+   * 场所回报的过程（#1992）：发出、交易所确认、改单、部分成交、成交、撤销、拒绝，按时间先后，只增不改。
+   * 由改订单的动作（适配器写）在状态与参数变化时自己记，不另有写入口；成交本身不在这里，在成交记录里（Trade.orderId）。
+   * 旧来源的单没有这个字段，读成「没有过程记录」。可选字段、不升格式版本。
+   */
+  events?: OrderEvent[]
   batchId: string
   origin: Origin
+}
+
+/** 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化。 */
+export type OrderEventKind = 'sent' | 'ack' | 'amended' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
+export type OrderEvent = {
+  time: number
+  kind: OrderEventKind
+  /** 这一步的说明：改单写原值与新值，拒绝与撤销写场所给的原因；没有就空。是存档文字，不随界面语言变。 */
+  note: string
 }
 
 export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
@@ -247,8 +326,15 @@ export type Arrival = {
   bid: string | null
   ask: string | null
   last: string | null
-  /** 行情从哪来（'mark'、'book' 这类，由写入方定）。 */
+  /**
+   * 实际用的是哪一种价（#1992，取价顺序：有盘口取买卖中间价 'mid'；否则场所最新成交价 'last'；再否则标记价 'mark'）。
+   * 'mid' 时 bid、ask 有值；'last' 时 last 有值；'mark' 时 mark 有值。不用别的价冒充。
+   */
   source: string
+  /** 标记价（source 是 'mark' 时有）。旧记录没有这一项。 */
+  mark?: string | null
+  /** 这个价自己的数据时间戳（收到的时刻，UTC 毫秒）；time 与它之差就是取价时它有多旧。旧记录没有。 */
+  dataTime?: number | null
 }
 
 /** 下单计划：理由、入场、止损、目标、初始风险。初始风险缺，R 倍数显示「不可计算」。 */
@@ -292,6 +378,8 @@ export type Intent = Meta & {
   verdict: IntentVerdict
   /** 命中的风控规则。 */
   rulesHit: string[]
+  /** 被拒或被拦时网关给的原话（消息描述符，界面按语言翻；#1992）；放行的没有。可选字段、不升格式版本。 */
+  reason?: Message | null
   request: IntentRequest
   arrival: Arrival | null
   plan: IntentPlan | null

@@ -119,6 +119,7 @@ test('floating-data-window: 按住左键出现在光标下方，读十字线那�
   // 点一下（不到长按）不出。
   await page.mouse.down()
   await page.mouse.up()
+  // browser-practice-allow fixed-wait: 证明点一下（没到长按的时长）浮窗不出（负向断言；长按是组件里的定时器），没有「没发生」的状态可等
   await page.waitForTimeout(500)
   await expect(floating(page)).toHaveCount(0)
 
@@ -157,6 +158,7 @@ test('floating-data-window: 拿着绘图工具按住不出，在价格轴上按�
   })
   await page.mouse.move(axis.x, axis.y)
   await page.mouse.down()
+  // browser-practice-allow fixed-wait: 证明在价格轴上按住超过长按的时长浮窗也不出（负向断言；长按是组件里的定时器），没有「没发生」的状态可等
   await page.waitForTimeout(800)
   await expect(floating(page)).toHaveCount(0)
   await page.mouse.up()
@@ -167,6 +169,7 @@ test('floating-data-window: 拿着绘图工具按住不出，在价格轴上按�
   await expect(page.locator('.kc-chart-armed')).toContainText('单击图表落点')
   await page.mouse.move(bar.x, bar.y)
   await page.mouse.down()
+  // browser-practice-allow fixed-wait: 证明画线工具拿在手里时按住超过长按的时长浮窗也不出（负向断言；长按是组件里的定时器），没有「没发生」的状态可等
   await page.waitForTimeout(800)
   await expect(floating(page)).toHaveCount(0)
   await page.mouse.up()
@@ -204,6 +207,7 @@ test('floating-data-window: 绘图栏光标菜单里的「长按显示数值浮�
   const bar = await barAt(page, 15)
   await page.mouse.move(bar.x, bar.y)
   await page.mouse.down()
+  // browser-practice-allow fixed-wait: 证明关掉「数值提示」之后按住超过长按的时长浮窗不出（负向断言；长按是组件里的定时器），没有「没发生」的状态可等
   await page.waitForTimeout(800)
   await expect(floating(page)).toHaveCount(0)
   await page.mouse.up()

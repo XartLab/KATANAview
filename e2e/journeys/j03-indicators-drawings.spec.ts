@@ -65,7 +65,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
-    await chart(page).locator('.kc-tool[aria-label="设置"]').click()
+    await chart(page).locator('.k-tool[aria-label="设置"]').click()
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })
@@ -104,7 +104,9 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
   })
   await test.step('5. 刷新页面以后，指标、画图、模板都还在。', async () => {
     await page.reload()
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(legend('EMA 50')).toHaveCount(1)
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect.poll(() => objectTree(page), { timeout: 15_000 }).toContain('趋势线')

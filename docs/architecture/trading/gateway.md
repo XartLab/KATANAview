@@ -8,7 +8,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 | | 现在 |
 |---|---|
 | 位置 | 本机服务里；前端经线路发意图，读 `trading.watch` / `risk.watch` / `ledger.watch` / `account.quote.watch` 推来的状态 |
-| 场所 | 只有回放场所（OKX 场所接在 `trading/venues.ts`，#407） |
+| 场所 | 回放场所；QMT 场所（`exchanges/qmt/venue.ts`，#1697，A 股，只有限价单，异步回话与「待核实」同 OKX；按账户身份的 `provider` 选场所）；OKX 模拟盘场所（`exchanges/okx/trade/venue.ts`，#407，只被网关经 `GatewayDeps.venues` 的装配口建出来；`live` 账户仍没有场所，下单一律拒） |
 | 交易锁 | 存服务，**只许减仓**（按风险变化放行，用户定的方向，#406 第 5 条） |
 | 风控存储 | 服务里的 SQLite；清浏览器存储不影响 |
 | Agent | 页面里的 `window.katana` 经界面连接提交待确认；浏览器不开时 `agent` 角色（服务另发凭据）提交；`agent` 角色没有任何直接发单的 op |
@@ -39,11 +39,11 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 
 | 阶段 | 做什么 | 现状 |
 |---|---|---|
-| 下单 | `place`；括号单（入场 + 止盈 + 止损，一边成交另一边撤）；回放场所里模拟，OKX 用交易所侧的 `attachAlgoOrds` | 回放：已落地（0016 的 `place`、`matching.ts`，现在在服务里）；OKX：计划（#407） |
-| 改单 / 撤单 | `amend`、`cancel`、`cancelAll`；图上拖线改价走 `amend`，持仓上的保护单改价走 `setProtection` | 已落地（回放）；见 0016 与 [decisions.md](../../decisions.md) 里回放交易的条目 |
+| 下单 | `place`；括号单（入场 + 止盈 + 止损，一边成交另一边撤）；回放场所里模拟，OKX 用交易所侧的 `attachAlgoOrds` | 回放：已落地（0016 的 `place`、`matching.ts`，现在在服务里）；OKX 模拟盘：已落地（#407：限价 / 市价；止损、止损限价走 OKX 条件单 `order-algo`（`ordType: trigger`，触发后市价或限价，#1702），进台账是挂着的止损单，撤走 `cancel-algos`、改触发价走 `amend-algos`，发出后没回话按 `algoClOrdId` 查 `GET /trade/order-algo` 核实，触发出来的单靠 `algoClOrdId` 认领回这张止损单，OKX 侧自己撤掉或触发后没下成的条件单，靠私有 `orders-algo` 频道（business 端点）的推送收掉台账里那张，条件单不能同时带止盈止损；有效期 GTC / IOC / FOK / post_only、净持仓只减仓、双向持仓带 `posSide`、`attachAlgoOrds` 括号单进台账子单；张数不是 `lotSz` 整数倍在网关前拒） |
+| 改单 / 撤单 | `amend`、`cancel`、`cancelAll`（可只撤买单 / 卖单 `side`，或只撤限价 / 止损单 `kind`，#1732）；图上拖线改价、盘口（`src/panels/dom/`，#1700）拖单改价走 `amend`（场所不支持改单的账户由盘口撤了重下，先预检再撤；能不能原地改单是场所的能力 `Venue.amendInPlace`，网关经 `trading.watch` 的 `venues[].amend` 报给界面，#1702），持仓上的保护单改价走 `setProtection` | 已落地（回放）；见 0016 与 [decisions.md](../../decisions.md) 里回放交易的条目 |
 | 平仓 / 反手 / 全平 | `close`、`reverse`、`flatten`（一批（账户，品种）各自走 `close`，某条平不掉不影响别的，每条结果在 `legs` 里） | 已落地（0016，#349） |
 | 回报 | 场所把委托状态和成交回给 Gateway，Gateway 经台账适配器写入口写进台账（`order.update` 只由适配器发）；界面读台账 | 已落地（回放） |
-| 对账 | 断线或崩溃后，用交易所 REST 查委托、成交、持仓、余额补上漏掉的，`clOrdId` 可重新认领结果未知的订单；`okx-api` 重连后发 `reconnected` 事件，可作触发点 | 计划（#407）；okx-api 的行为读自其源码（#403） |
+| 对账 | 断线或崩溃后，用交易所 REST 查委托、成交、持仓、余额补上漏掉的，`clOrdId` 可重新认领结果未知的订单；`okx-api` 重连后发 `reconnected` 事件，可作触发点 | 已落地（#407）：下单发出后没收到回话标「待核实」不自动重发，重连后按 `clOrdId`（`client-order-id.ts`，由台账委托号算出）查 `GET /trade/order` 核实；推送比回执先到也按 `clOrdId` 认领；okx-api 的行为读自其源码（#403） |
 | 外部下单检测 | 对账时发现不是我们 `tag` 的委托，标「外部下单」并告警（检测，不是拦截） | 计划（#407） |
 
 ### 订单是异步的
@@ -72,6 +72,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 | 开关锁、改限额 | 不是交易动作 | 放行 |
 
 分类拿不准、算不出（没有持仓数据、存储读不出来）一律按「增加」处理。界面不再替服务判断：锁着时买卖按钮不灰，增加敞口的单由服务拒，原因（`交易已锁定，只许减仓：这个动作会增加敞口`）写在下单入口。
+盘口（#1702）照这一条：锁着时只灰数量框、点价下新单与反手；撤单、平仓、撤全部照常可点，拖单改价也交给网关按改后的单分类（撤了重下的账户先预检，过了才撤旧单）。
 这一节取代了 0016 与 0021 的相应段落（「锁拦下一切操作」「存 `localStorage`」）。
 
 ## 风控限额（0021）
@@ -111,7 +112,7 @@ Execution Gateway 是仓库里唯一能下单、改单、撤单的地方（0006�
 | 被拒 | `GatewayResult { ok: false, code, message }`，`code` 为 `locked`、`actor`、`account`、`venue`、`ended`、`invalid`、`position`、`unknown`、`ledger`、`risk`（`packages/execution/src/types.ts`，0016）；被拒是业务结果（回答里 `ok:false`），只有协议层问题才是 `error` 帧（0029 第 3 节）；链路没连上时前端自己回 `未连接本机服务，不能下单` | 下单入口、图上买卖条右边 |
 | 协议层 | 参数不对 `invalid_request`；角色不允许 `forbidden`（0029 新增错误码） | 日志 |
 | 越限 | 越限锁、触发历史（最近 500 条） | 风险看板、亏损限额面板 |
-| 待核实 | `unverified` 订单 | 委托表（#406 / #407） |
+| 待核实 | `unverified` 订单（发出后没收到回话，#407） | 订单表的状态列写「待核实」，悬停说「发出后没收到交易所回话，不会自动重发；重连后自动核对」，核实后变成真实状态（#407） |
 | 存储不可读 | 模块 `unreadable`：锁视为锁上，增加敞口的拒，减仓放行 | 顶栏 / 风险看板 |
 | 另一个服务进程占着数据目录 | 交易模块不启用，不写，状态里写原因 | `trading.watch` 的存储状态 |
 | 外部下单 | 标「外部下单」并告警 | 委托表（计划，#407） |

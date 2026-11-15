@@ -57,8 +57,8 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
   name: 'Dragon-tiger seats',
   params: cnTradeDateParams
     .extend({
-      /** 品种（600519@sse 这种写法）；交易所写成什么由数据源认（真实源只认 sse / szse / bse，模拟源是 sim）。 */
-      symbol: z.string().regex(/^\d{6}@[a-z]+$/),
+      /** 品种（600519.XSHG 这种写法）；场所是 XSHG / XSHE / BJSE；模拟源的模拟 A 股用的也是这三个。 */
+      symbol: z.string().regex(/^\d{6}\.[A-Z]+$/),
     })
     .strict(),
   fields: [

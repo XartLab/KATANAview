@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { venueById } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
-import { ChevronDown, FlaskConical, Settings, Trash2 } from 'lucide-react'
+import { ChevronDown, FileCode2, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { connectionName, envName, providerInfo, providerName, type Connection } from '../connections/connection'
+import {
+  connectionEnvName,
+  connectionName,
+  CUSTOM_API,
+  providerInfo,
+  providerName,
+  type Connection,
+} from '../connections/connection'
 import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
+import { iconButtonClass } from '../ui/IconButton'
 import { Led } from '../ui/Led'
 import { VenueLogo } from '../ui/VenueLogo'
 
@@ -24,7 +32,13 @@ function Mark({ provider }: { provider: string }) {
   if (venue) return <VenueLogo venue={venue} size={28} />
   return (
     <span className="kc-venue-mark kc-conn-mark" aria-hidden="true">
-      {provider === 'sim' ? <FlaskConical /> : providerName(provider).slice(0, 1)}
+      {provider === 'sim' ? (
+        <FlaskConical />
+      ) : provider === CUSTOM_API ? (
+        <FileCode2 />
+      ) : (
+        providerName(provider).slice(0, 1)
+      )}
     </span>
   )
 }
@@ -102,8 +116,11 @@ export function ConnectionRow({
               {!providerInfo(connection.provider).localPath && (
                 <>
                   {' · '}
-                  <span className="kc-conn-env" data-env={connection.env}>
-                    {envName(connection.env)}
+                  <span
+                    className="kc-conn-env"
+                    data-env={connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env}
+                  >
+                    {connectionEnvName(connection.provider, connection.env)}
                   </span>
                 </>
               )}
@@ -146,12 +163,12 @@ export function ConnectionRow({
               <Button size="sm" disabled={closed || testing} onClick={onTest} aria-label={t`测试 ${name}`}>
                 {testing ? t`正在测试…` : t`测试`}
               </Button>
-              <button type="button" className="k-icon-btn" aria-label={t`设置 ${name}`} onClick={onSettings}>
+              <button type="button" className={iconButtonClass()} aria-label={t`设置 ${name}`} onClick={onSettings}>
                 <Settings />
               </button>
               <button
                 type="button"
-                className="k-icon-btn"
+                className={iconButtonClass()}
                 aria-label={t`删除 ${name}`}
                 onClick={() => {
                   setDeleteError(null)

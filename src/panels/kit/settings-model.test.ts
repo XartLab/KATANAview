@@ -3,15 +3,17 @@ import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig } from './config'
 import {
   DOCK_MIN_MAIN,
+  DOCK_WIDTH_DEFAULT,
   DOCK_WIDTH_MAX,
   DOCK_WIDTH_MIN,
   PANEL_OBJECT,
   clampDockWidth,
-  fitTabs,
   dockMode,
   locateSettings,
   nextSettingsTarget,
+  pageReset,
   resetLayerParams,
+  sameConfig,
   samePlace,
   settingsObjects,
 } from './settings-model'
@@ -123,26 +125,29 @@ describe('设置栏结构', () => {
       },
       { key: 'color', label: '颜色', type: 'color', default: '#3c86d8' },
     ]
-    expect(resetLayerParams({ symbol: 'SIM2USDT.P@sim', style: 'area', color: '#3fa652' }, inputs)).toEqual({
-      symbol: 'SIM2USDT.P@sim',
+    expect(resetLayerParams({ symbol: 'SIM2USDT-PERP.SIM', style: 'area', color: '#3fa652' }, inputs)).toEqual({
+      symbol: 'SIM2USDT-PERP.SIM',
     })
     expect(resetLayerParams({ length: 21 }, '这个图层没有参数')).toEqual({ length: 21 })
   })
 })
 
 describe('设置栏的宽度', () => {
-  it('夹进 240..480 并取整', () => {
+  it('夹进 320..480 并取整（80 页签栏 + 内容区最小宽 240，#1832）', () => {
+    expect([DOCK_WIDTH_DEFAULT, DOCK_WIDTH_MIN, DOCK_WIDTH_MAX]).toEqual([360, 320, 480])
+    expect(clampDockWidth(319)).toBe(320)
+    expect(clampDockWidth(480.4)).toBe(480)
     expect(clampDockWidth(100)).toBe(DOCK_WIDTH_MIN)
     expect(clampDockWidth(900)).toBe(DOCK_WIDTH_MAX)
-    expect(clampDockWidth(301.6)).toBe(302)
+    expect(clampDockWidth(401.6)).toBe(402)
   })
 
   it('图表区域剩下不到 360px 就改成浮在图上的抽屉；没量到宽度时按并排', () => {
-    expect(dockMode(1000, 280)).toBe('docked')
-    expect(dockMode(280 + DOCK_MIN_MAIN, 280)).toBe('docked')
-    expect(dockMode(280 + DOCK_MIN_MAIN - 1, 280)).toBe('drawer')
-    expect(dockMode(500, 280)).toBe('drawer')
-    expect(dockMode(0, 280)).toBe('docked')
+    expect(dockMode(1000, 360)).toBe('docked')
+    expect(dockMode(360 + DOCK_MIN_MAIN, 360)).toBe('docked')
+    expect(dockMode(360 + DOCK_MIN_MAIN - 1, 360)).toBe('drawer')
+    expect(dockMode(500, 360)).toBe('drawer')
+    expect(dockMode(0, 360)).toBe('docked')
   })
 })
 
@@ -173,22 +178,29 @@ describe('settings 动作之后看哪一页', () => {
   })
 })
 
-describe('fitTabs', () => {
-  const widths = [30, 30, 30, 30, 30]
-  it('全放得下就全放，不留 ⌄ 的位置', () => {
-    expect(fitTabs(widths, 5 * 30 + 4 * 10, 10, 0, 30)).toEqual([0, 1, 2, 3, 4])
+describe('sameConfig', () => {
+  it('键序无关：改了又改回去仍算没改；值不同或多一个键就算改了', () => {
+    expect(sameConfig({ settings: { a: 1, b: 2 }, layers: [] }, { layers: [], settings: { b: 2, a: 1 } })).toBe(true)
+    expect(sameConfig({ settings: { a: 1 } }, { settings: { a: 2 } })).toBe(false)
+    expect(sameConfig({ settings: { a: 1 } }, { settings: { a: 1, b: 2 } })).toBe(false)
+    expect(sameConfig([1, 2], { 0: 1, 1: 2 })).toBe(false)
   })
-  it('放不下：从头往后放，放不下的整个收起，宽度不超过可用宽度（扣掉 ⌄）', () => {
-    const shown = fitTabs(widths, 150, 10, 0, 30)
-    expect(shown).toEqual([0, 1, 2])
-    expect(shown.length * 30 + (shown.length - 1) * 10 + 30).toBeLessThanOrEqual(150)
+})
+
+describe('pageReset（底栏「恢复默认」）', () => {
+  const config = (settings: Record<string, string | number | boolean>) => ({ ...emptyConfig(), settings })
+  const [main] = settingsObjects(spec, emptyConfig(), (layer) => layer.ref)
+  const [source, style, footprint] = main.tabs
+  it('字段页：这一页有覆盖项才可点，动作是 resetTab；别的页的覆盖项不算', () => {
+    expect(pageReset(spec, config({}), main, style)).toBeNull()
+    expect(pageReset(spec, config({ size: 5 }), main, style)).toBeNull()
+    expect(pageReset(spec, config({ grid: false }), main, style)).toEqual({ type: 'resetTab', tab: 'style' })
+    expect(pageReset(spec, config({ size: 5 }), main, source)).toEqual({ type: 'resetTab', tab: 'source' })
+    expect(pageReset(spec, config({ fpBold: true }), main, footprint)).toEqual({ type: 'resetTab', tab: 'footprint' })
   })
-  it('当前页签在后面：它先占位，前面的少放几个，它永远在里面', () => {
-    expect(fitTabs(widths, 150, 10, 4, 30)).toEqual([0, 1, 4])
-    expect(fitTabs(widths, 150, 10, 3, 30)).toEqual([0, 1, 3])
-  })
-  it('一个页签就比条还宽：只留当前这个', () => {
-    expect(fitTabs([200, 30], 100, 10, 1, 30)).toEqual([1])
-    expect(fitTabs([200, 30], 100, 10, 0, 30)).toEqual([0])
+  it('列、工具条页与没有页签时没有默认可恢复', () => {
+    const columns = { id: 'columns', name: '列', kind: 'columns' as const, groups: [] }
+    expect(pageReset(spec, config({ grid: false }), main, columns)).toBeNull()
+    expect(pageReset(spec, config({ grid: false }), main, null)).toBeNull()
   })
 })

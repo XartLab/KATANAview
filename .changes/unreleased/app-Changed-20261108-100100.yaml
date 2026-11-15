@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The order ticket and the order book share one trading account.** Picking an account in either panel now switches both, instead of each panel remembering its own choice."
+time: 2026-11-08T10:01:00Z

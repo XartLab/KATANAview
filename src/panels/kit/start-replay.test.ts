@@ -39,7 +39,7 @@ afterEach(() => setMode(null))
 
 describe('startReplayFromPanel', () => {
   it('图表有品种：切到图表，这张图进回放模式、等着选起点', () => {
-    const { stub, shown } = host([chart('c1', 'SIM1USDT.P@sim')])
+    const { stub, shown } = host([chart('c1', 'SIM1USDT-PERP.SIM')])
     expect(startReplayFromPanel(stub, 'w1')).toEqual({ ok: true })
     expect(shown).toEqual(['chart'])
     expect(currentMode()).toMatchObject({ owner: 'c1', scope: 'single', pick: true })
@@ -55,7 +55,7 @@ describe('startReplayFromPanel', () => {
 
   it('已经有一张图在回放模式里：只切到图表，不换主人', () => {
     setMode({ owner: 'other', scope: 'single', step: 'auto', speed: 1, pick: false, peers: [] })
-    const { stub } = host([chart('c1', 'SIM1USDT.P@sim')])
+    const { stub } = host([chart('c1', 'SIM1USDT-PERP.SIM')])
     expect(startReplayFromPanel(stub, 'w1')).toEqual({ ok: true })
     expect(currentMode()?.owner).toBe('other')
   })

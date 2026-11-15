@@ -21,11 +21,11 @@ const request = { signal: signal() }
 describe('能力声明', () => {
   it('公开行情都开，做不到的写原因', () => {
     const info = rig.adapter.info()
-    expect(info).toMatchObject({ id: 'okx', venues: ['okx'], state: 'ready' })
+    expect(info).toMatchObject({ id: 'okx', venues: ['OKX'], state: 'ready' })
     expect(textOf(info.scope)).toBe('现货 + 永续')
-    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
+    for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'liquidations', 'replay'] as const)
       expect(info.capabilities[id]?.ok).toBe(true)
-    for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {
+    for (const id of ['tradeQuotes', 'depthHistory', 'volumeAtPrice'] as const) {
       expect(info.capabilities[id]).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
       expect(textOf(info.capabilities[id]?.reason?.text ?? '').length).toBeGreaterThan(0)
     }
@@ -39,12 +39,12 @@ describe('品种目录与 24 小时行情', () => {
     const { instruments, quotes } = await rig.source.directory!()
     const byRef = new Map(instruments.map((item) => [item.ref, item]))
     expect([...byRef.keys()].sort()).toEqual(
-      ['BTCUSDT@okx', 'BTCUSDT.P@okx', 'BTCUSD.P@okx', 'ETHUSDT@okx', 'ETHUSDT.P@okx'].sort(),
+      ['BTCUSDT.OKX', 'BTCUSDT-PERP.OKX', 'BTCUSD-PERP.OKX', 'ETHUSDT.OKX', 'ETHUSDT-PERP.OKX'].sort(),
     )
     expect(byRef.get(BTC)).toMatchObject({
       code: 'BTCUSDT',
       symbol: 'BTCUSDT',
-      venue: 'okx',
+      venue: 'OKX',
       category: 'crypto',
       product: 'spot',
       base: 'BTC',
@@ -66,7 +66,7 @@ describe('品种目录与 24 小时行情', () => {
     const inverse = byRef.get(BTC_INVERSE_PERP)!
     expect(inverse).toMatchObject({ product: 'perp', quote: 'USD' })
     expect(inverse.qtyStep).toBeUndefined()
-    expect(byRef.get('ETHUSDT@okx')?.precision).toBe(2)
+    expect(byRef.get('ETHUSDT.OKX')?.precision).toBe(2)
 
     const spot = quotes.get(BTC)!
     expect(spot.last).toBe(60000)
@@ -96,7 +96,7 @@ describe('品种目录与 24 小时行情', () => {
 
   it('不认识的品种：getBars 报没有这个品种', async () => {
     await expect(
-      rig.source.feed!.getBars({ ...request, symbol: 'NOPE@okx', interval: 'M1', limit: 5 }),
+      rig.source.feed!.getBars({ ...request, symbol: 'NOPE.OKX', interval: 'M1', limit: 5 }),
     ).rejects.toThrow(/没有这个品种/)
   })
 })
@@ -161,7 +161,9 @@ describe('K 线', () => {
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
     const time = fakeBarTime(0, MINUTE)
-    rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '100', '110', '95', '105', '8', '2.5', '260', '0']] })
+    rig.fake.push('candle1m', 'BTC-USDT', {
+      data: [[String(time), '100', '110', '95', '105', '2.5', '260', '260', '0']],
+    })
     await until(() => got.items.length === 1, '收到 K 线')
     expect(got.items[0]).toEqual({ time, open: 100, high: 110, low: 95, close: 105, volume: 2.5 })
     stop()
@@ -178,7 +180,7 @@ describe('K 线', () => {
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
     const time = fakeBarTime(5, MINUTE)
-    rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '1', '2', '0.5', '1.5', '8', '2.5', '4', '1']] })
+    rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '1', '2', '0.5', '1.5', '2.5', '4', '4', '1']] })
     await until(() => got.items.length === 1, '收到那根')
     rig.fake.dropSockets()
     await until(() => got.statuses.some((item) => !item.live), '掉线')

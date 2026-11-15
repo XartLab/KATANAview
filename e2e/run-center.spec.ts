@@ -46,6 +46,7 @@ async function startAll(running = true): Promise<{ fake: FakeEngine; handoff: Ha
         KATANA_DATA_DIR: dataDir,
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_ALPACA: 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -111,16 +112,18 @@ test('填了原因：引擎收到带原因的停止，干预记录多一行写�
   await stopWith(page, '  核对仓位 ')
   expect(fake.commands).toEqual([{ type: 'stop', reason: '核对仓位' }])
   // 表里的这一行来自引擎发回的快照：用户看得见的四列。
-  const rows = interventions(page).locator('tbody tr')
+  const rows = interventions(page)
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell') })
   await expect(rows).toHaveCount(1)
-  await expect(rows.first().locator('td')).toHaveText([/\d/, '停止', '面板', '核对仓位'])
+  await expect(rows.first().getByRole('cell')).toHaveText([/\d/, '停止', '面板', '核对仓位'])
 
   // 不填：照样能停，指令里没有 reason 键；引擎记「未填」，最近的在前。
   await stopWith(page, null)
   expect(fake.commands.at(-1)).toEqual({ type: 'stop' })
   await expect(rows).toHaveCount(2)
-  await expect(rows.first().locator('td').nth(3)).toHaveText('panel stop (未填)')
-  await expect(rows.nth(1).locator('td').nth(3)).toHaveText('核对仓位')
+  await expect(rows.first().getByRole('cell').nth(3)).toHaveText('panel stop (未填)')
+  await expect(rows.nth(1).getByRole('cell').nth(3)).toHaveText('核对仓位')
   expect(errors).toEqual([])
 })
 
@@ -134,7 +137,7 @@ test('引擎不带干预记录：表写「引擎未提供」；停了以后也�
   await stopWith(page, '收盘前减仓')
   expect(fake.commands).toEqual([{ type: 'stop', reason: '收盘前减仓' }])
   await expect(interventions(page)).toContainText('引擎未提供')
-  await expect(interventions(page).locator('tbody tr')).toHaveCount(0)
+  await expect(interventions(page).getByRole('row')).toHaveCount(0)
 })
 
 test('引擎没在运行：写「引擎没在运行」和怎么启动、给「重试」，原始报错折在「详情」里，展开才看得到', async ({
@@ -161,7 +164,7 @@ test('引擎没在运行：写「引擎没在运行」和怎么启动、给「�
 
 // ---- 实例（#1478） ----
 
-const row = (page: Page, id: string) => page.locator(`tr[data-instance="${id}"]`)
+const row = (page: Page, id: string) => page.locator(`[data-instance="${id}"]`)
 /** 这一行当下能点的按钮（名字是「动作 实例号」的前一半）。 */
 const enabledButtons = async (page: Page, id: string) => {
   const buttons = row(page, id).getByRole('button')
@@ -170,7 +173,7 @@ const enabledButtons = async (page: Page, id: string) => {
     if (await button.isEnabled()) names.push(((await button.getAttribute('aria-label')) ?? '').replace(` ${id}`, ''))
   return names
 }
-const stateOf = (page: Page, id: string) => row(page, id).locator('td').nth(3)
+const stateOf = (page: Page, id: string) => row(page, id).locator('[data-col="state"]')
 
 async function send(page: Page, id: string, action: string, reason?: string) {
   await row(page, id)
@@ -182,6 +185,37 @@ async function send(page: Page, id: string, action: string, reason?: string) {
   await dialog.getByRole('button', { name: action, exact: true }).click()
   await expect(dialog).toBeHidden()
 }
+
+test('实例：键盘在表里选一行，→ 展开参数表单、← 收起；点按钮展开的是同一条子行', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { fake, handoff } = await startAll()
+  fake.push(bridgeFrame())
+  await open(page, handoff)
+  const trend = row(page, 'trend-btc')
+  await expect(trend).toHaveAttribute('aria-expanded', 'false')
+  const form = page.getByRole('form', { name: 'trend-btc 的参数' })
+  await expect(form).toHaveCount(0)
+  await page.getByRole('treegrid', { name: '实例' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await expect(trend).toHaveAttribute('aria-expanded', 'true')
+  await expect(form).toBeVisible()
+  // 子行在这一行的下面，不盖住它
+  const [rowBox, formBox] = await Promise.all([trend.boundingBox(), form.boundingBox()])
+  expect(formBox!.y).toBeGreaterThanOrEqual(rowBox!.y + rowBox!.height - 1)
+  await expect(trend.getByRole('button', { name: '参数 trend-btc' })).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(trend).toHaveAttribute('aria-expanded', 'false')
+  await expect(form).toHaveCount(0)
+  // 点「额度」展开额度表单，再点同一个收起
+  await trend.getByRole('button', { name: '额度 trend-btc' }).click()
+  await expect(trend).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('form', { name: 'trend-btc 的额度' })).toBeVisible()
+  await trend.getByRole('button', { name: '额度 trend-btc' }).click()
+  await expect(trend).toHaveAttribute('aria-expanded', 'false')
+  expect(errors).toEqual([])
+})
 
 test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复（要确认）→ 只停开仓 → 停止；交易锁锁着时恢复是灰的', async ({
   page,
@@ -401,7 +435,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
   const opened = await page.evaluate(() =>
     window.panelHarness.execution.openReplayAccount({
       name: 'SIM-A',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
     }),
@@ -409,7 +443,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
   expect(opened).toMatchObject({ ok: true })
   // 引擎的实例 trend-btc 挂在这个回放账户上
   const [first] = defaultInstances()
-  fake.push(bridgeFrame({ instances: [{ ...first!, account: 'SIM-A', symbols: ['SIM1USDT.P@sim'] }] }))
+  fake.push(bridgeFrame({ instances: [{ ...first!, account: 'SIM-A', symbols: ['SIM1USDT-PERP.SIM'] }] }))
   const btc = row(page, 'trend-btc')
   await expect(btc).toContainText('SIM-A')
   // 账户的单经网关：额度旁写「下单前拦」，不再写「事后守」
@@ -429,7 +463,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
     type: 'order.submit',
     instance_id: 'trend-btc',
     client_order_id: client,
-    instrument: 'SIM1USDT.P@sim',
+    instrument: 'SIM1USDT-PERP.SIM',
     side: 'buy',
     order_type: 'limit',
     qty,
@@ -444,7 +478,7 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
     client_order_id: 'over-1',
     check: 'max_position',
   })
-  const rejected = page.getByRole('region', { name: '被拒的下单' }).or(page.locator('[aria-label="被拒的下单"]'))
+  const rejected = page.getByRole('table', { name: '被拒的下单' })
   await expect(rejected).toContainText('trend-btc')
   await expect(rejected).toContainText('最大仓位')
   await expect(rejected).toContainText('超过实例的最大仓位')

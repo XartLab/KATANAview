@@ -33,7 +33,16 @@ export function AccountsBody({ ctx }: { ctx: PanelContext }) {
     [bundle, prices, ownQuote, state, privacy],
   )
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame
+      ctx={ctx}
+      notes={rows
+        .filter((row) => row.hedge && !row.archived)
+        .map((row) => (
+          <p key={row.id} className="kc-lt-note" role="status">
+            {t`${row.name}：对冲持仓模式暂不对账，持仓以交易所为准`}
+          </p>
+        ))}
+    >
       {rows.length === 0 ? (
         <NoAccounts ctx={ctx} />
       ) : (

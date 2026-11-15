@@ -4,6 +4,7 @@
 // 弹层用 RadioMenu；T5（#1040 画图设置窗）用它。
 
 import { useLingui } from '@lingui/react/macro'
+import { iconButtonClass } from '../../ui/IconButton'
 import { LINE_END_PATHS } from './drawing-style-options'
 import { RadioMenu } from './RadioMenu'
 
@@ -37,7 +38,7 @@ export function LineEndSelect({
       value={value}
       onPick={onChange}
       label={side === 'left' ? t`左端` : t`右端`}
-      className="k-icon-btn kc-end-btn"
+      className={iconButtonClass('kc-end-btn')}
       options={[
         { value: 0, label: t`普通`, preview: <EndIcon value={0} mirrored={mirrored} /> },
         { value: 1, label: t`箭头`, preview: <EndIcon value={1} mirrored={mirrored} /> },

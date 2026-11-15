@@ -2,7 +2,7 @@
 
 [决策记录 0020](adr/0020-desktop-shell-and-local-service.md)定了形态：用户下载开源版、在自己电脑上跑，浏览器连不到 A 股的数据源和券商、
 Key 也不能放进前端，所以前端与数据源之间有一层**自己的本机服务**，桌面外壳用 Electron。这一页写这两样东西现在是什么样（#323 搭的骨架）、各进程怎么分工、
-怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；OKX 公开行情在 #404、OKX 模拟盘账户（只读，密钥加密存盘）在 #405 接上；下单还没接，另开票做。
+怎么鉴权、前端怎么跟它说话。行情推送的服务端（WebSocket）在 #324 搭好了；OKX 公开行情在 #404、OKX 模拟盘账户（只读，密钥加密存盘）在 #405 接上；模拟盘下单（经执行网关）在 #407 接上。
 
 **不变量：前端只连本机服务，不直连任何数据源或券商；Key 与下单只在本机服务里。**
 
@@ -78,17 +78,17 @@ flowchart LR
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
 `src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
-WebSocket 的子协议名带版本（`katana.v5`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
+WebSocket 的子协议名带版本（`katana.v6`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
 ### WebSocket 的鉴权
 
 WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
-（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v5', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
-升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v5`，不回票据。
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v6', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v6`，不回票据。
 断线重连要重新换票据（Bearer 仍在内存里）。
 
 握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
-子协议必须是 `katana.v5` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+子协议必须是 `katana.v6` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
 所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
 
 ### 连接：背压、限流、心跳、关闭码
@@ -135,7 +135,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`）；`message` 是文字：交易所的原话是字符串，服务自己写的说明是消息描述符 `{ id, message, values? }`，前端在 `createRemoteSource` 的 `translate` 选项里按界面语言翻成字符串再交给图表 |
 | `reset` | `id` | 只有 `bars.subscribe` 会发：断线重订时 `since` 之后的历史取满了 2000 根，中间补不全。前端对应 `subscribeBars` 的 `onResetCacheNeeded`，图表整张重取 |
 | `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
-| `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
+| `error` | `id`、`code`、`message`、`reason?`、`since?`、`upstream?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道。`upstream` 是上游（交易所）拒绝时的结构化原因 `{ code?, status? }`（#1670）：`code` 是交易所的错误码，只有 HTTP 状态时写成 `http:<状态码>`（如 `http:451`），`status` 是 HTTP 状态码；前端按它出排障的话，认不出的才显示 `message` 原文，不解析 `message` 的文字。数据源的错误对象带 `upstream` 字段，`source_error` 的帧才带 |
 | `pong` | | |
 
 出错分两层：**连接级**（帧不合法、通道 id 重复）关连接；**通道级**（参数不对、没有这个源、数据源报错）只发 `error` 帧。错误代码：
@@ -163,7 +163,8 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 |---|---|---|---|---|
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
-| `historyCache.get` / `historyCache.setCap` / `historyCache.clear` | 请求 | | 无 / `capBytes`（256 MB 到 1 TB 的整数）/ 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes, capBytes }`：回放历史的块缓存（决策记录 0033），设置 › 回放用；服务没有数据目录时 `persistent` 为假 |
+| `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；仓库不自动淘汰，没有上限；`clear` 清空仓库（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
+| `derivatives.watch` | 请求 | | `symbols`（永续品种 id，全量）；只给 `ui` 角色 | `{ watching, requested }`（实际订上几个、列表里有几个永续；界面在没订全时写出来）：服务对这些品种常驻订阅强平流并存档，只认 main 范围的连接，源晚连或换了适配器后自动补订（币安、OKX 都没有强平历史，只能从订阅起累积）；列表变了就增减订阅，界面断开订阅也留着；上限 `WATCH_MAX`，待定（测量票 #2008） |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit`、`adjust?`（`none` / `forward` / `backward`，见下「复权」） | `Bar[]` |
@@ -192,7 +193,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 `packages/service/src/trading/`：台账 + 网关住在服务里，线路 op 的定义在 `packages/market/src/wire/trading.ts`（`TRADING_OPS`：每个 op 的种类、能调的角色、zod 参数）。
 服务里只有 `trading/ops.ts` 引入网关（`service-trading-only-via-ops`），只有 `trading/store.ts` 引入 `node:sqlite`（`service-sqlite-only-in-store`）。
-这一步的场所只有回放场所（服务里的回放登记 + 这一段回放自己的时钟）和测试用的间谍场所；OKX 场所是 #407。服务只拥有网关账户（回放、模拟、实盘），前端旧的本机账户不迁。
+这一步的场所有回放场所（服务里的回放登记 + 这一段回放自己的时钟）和测试用的间谍场所；OKX 模拟盘场所在 #407 接上（见「OKX 模拟盘下单」）。服务只拥有网关账户（回放、模拟、实盘），前端旧的本机账户不迁。
 
 **op（20 个命令、4 条订阅）。** 写命令都带 `cid`。
 
@@ -262,7 +263,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 没声明的数据源收到前、后复权回 `unsupported`，不把不复权的柱当复权的给；前端也只在声明了的数据源上出复权开关（图表底栏的 ADJ、设置 › 来源的「复权」）。
 复权在服务里算（市场包 `adjust.ts` 的 `withAdjustment`，包在适配器的 Datafeed 最外面）：数据源给不复权价和后复权因子，按比例口径
 （后复权 = 不复权 × 当天的因子，前复权 = 不复权 × 当天的因子 ÷ 最新因子；开高低收同一个比例，量不调），不用逐次减每股分红的等差口径。
-周、月、多日线先取复权好的日线再按周期的桶合（除权日落在一根周线中间时整根乘一个因子是错的）；里面的取数、历史块缓存只看到不复权的请求。
+周、月、多日线先取复权好的日线再按周期的桶合（除权日落在一根周线中间时整根乘一个因子是错的）；里面的取数、历史块缓存与本地仓库只看到不复权的请求。
 现在有因子的：A 股公开数据（新浪的后复权因子，见下「A 股公开数据」；只有股票）；开发入口的模拟行情（模拟深主板 004998 在 2026-06-15 有一次 10 送 3 派 5，别的品种没有除权，复权了也不变）。
 
 ### 数据集（#441，决策记录 0030）
@@ -280,11 +281,39 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
 加密的标准数据集 `crypto.tickers`（#705，市场包 `wire/crypto.ts`）：一个数据源里 USDT 计价、正在交易的现货与永续的 24 小时行情（最新价、涨跌幅、最高最低、成交额、资金费率，百分比写百分数），筛选器面板用它。币安提供（`binance/tickers.ts`：现货 `ticker/24hr?type=MINI`、U 本位 `ticker/24hr` 与 `premiumIndex`，整张缓存 10 秒；一个产品取不到时给另一半、`source.difference` 写缺了哪一半），模拟行情也有一张。
 
+### 数据接口标准 v1（决策记录 0044，#1613）
+
+数据层的目标形状：记录照 DBN 的 schema 体系（K 线、逐笔、盘口、品种定义、统计、状态，加 A 股的复权因子与除权除息，以及我们已在用的强平与全深度盘口增量两个扩展，K 线可带成交额），价格、数量是 1e-9 刻度的定点整数，品种 id 是「代码.场所」，数据源分 `request`（历史）与 `subscribe`（实时）两半，能力声明是「场所 × schema × 历史或实时」。
+契约只在 `@katanaview/market/wire`（`wire/standard/`，zod，导出 JSON Schema 到 `packages/market/schema/`），每个 schema 有一套一致性测试（`packages/market/src/conformance/`），任何源过同一套才能接入。
+**这一版只立了标准与一致性套件，线上协议、能力声明、现有连接器还是上面写的样子**；迁移（品种 id 换成「代码.场所」、`Datafeed` 换成 `request` / `subscribe`、能力声明换键）在 #1613 的后续票里。
+
+### 本地数据仓库（决策记录 0045，#1623）
+
+给了数据目录，服务在 `<数据目录>/warehouse/` 开一个本地仓库：行情落在 DBN v3 文件（`.dbn.zst`，外面套 zstd 多帧，每帧前一个带覆盖区间的索引帧）里，**不淘汰、格式公开、能追加、能说清哪些时间段取过**。
+这一版只有 K 线（`ohlcv-1s/1m/1h/1d`）；逐笔与盘口、`definition` 等下一票。布局、分区、帧与索引、崩溃语义、写入锁、增量更新、缺口与回补的细节与取舍都在 0045，代码在 `packages/service/src/warehouse/`。
+
+- **图表的历史 K 线怎么来：** 连接器的 `bars.get` 经历史块缓存（0033 的 `withHistoryCache`，只包了回放那条路与 A 股日线），缓存的存储是仓库：块 `[start, end)` 整个取过才读本地，没取过的向连接器要、取全一整块再写进仓库；
+  没过完的最新一块交给仓库的增量更新（`Warehouse.update`：读已存的、只向连接器要缺的那一段、最后一根存成暂定的、下次替换），再读出整块。**所以已存的历史断网也看得到，最新的一段要网。** 线上协议的 K 线部分不变。
+- **进不了仓库的块不存：** 现有的 `Bar` 要换成标准 `ohlcv` 记录（数值按 1e-9 取整，四舍六入五成双）（`packages/market/src/bars-standard.ts`；币安的主动买入量对应 `x_buy_volume`）才进仓库；成交量为负、开盘时间没对齐周期（OKX 北京时间日线）、不是 S1/M1/H1/D、逐笔，都不存，下次再问连接器。
+  旧的块缓存（`history/`、容量上限）已经整个去掉：每次启动写入方把它们删掉，升级后第一次打开会重新下载历史 K 线。
+- **只有一个写入方：** 服务进程持 `warehouse/.lock`；同一数据目录的第二个服务进程拿不到锁，只读（读照常，写什么也不做）。
+- **回补：** 事件驱动，不轮询：服务启动、数据源断线重连之后、A 股每个交易日北京时间 15:05 之后，按交易日历（A 股 `TRADING_CALENDARS.cn`，加密 7×24）找仓库里没取过的交易日，用登记过的连接器补上（单个品种出错跳过并记日志）。
+  取数走各数据源自己的限频请求口，排在实时请求后面（后台优先级）。依据在 0045。
+- **导出：** `exportParquet`（`warehouse/export-parquet.ts`）把一个序列的一段时间导成 Parquet，给外部分析工具；这一版没有界面与线上 op。
+- **体检：** `pnpm data:check` 对真上游与仓库跑 0044 的契约与不变量、上游对仓库的逐字段对比、仓库的文件解开与缺口，出一张表加一份 JSON；只读（`openWarehouse` 的 `readOnly`），服务开着也能跑。怎么跑、样本怎么改、报告怎么看见 [数据体检](../contributing/data-check.md)，决策在 0046。
+- **读的两条路：** 内部（图表、回放、回补、缺口检测）读列式的 TypedArray，不造 bigint 与对象；对外接口、一致性套件按需转成 0044 的 bigint 记录。
+
 ### 回放的时钟
 
 回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
+
+## 美股 Alpaca 行情（#1995，0051）
+
+`packages/service/src/exchanges/alpaca/`：K 线、逐笔、买一卖一、品种目录（`/v2/assets`，只收 us_equity 且可交易）、交易时段（数据集 `us.sessions`，`/v2/clock` 加 `/v2/calendar`）。密钥由「连接」（`provider: 'alpaca'`，Key ID 与 Secret，服务端只收模拟盘密钥，实盘密钥拒绝）存进保险箱，
+`manager.ts` 管验证与存取，连接器只经 `CredentialSource` 在发请求与握手那一刻拿；错误与日志里没有密钥。没有连上的连接时数据源是 `needs_setup`，不出数据。
+实时流只开一条（Alpaca 同一端点只许一条连接），按频道与符号同步订阅；线路是 DBN 的 `trades` / `mbp-1` / `ohlcv-*`。开发与浏览器测试用 `dev/fake-alpaca.ts`（环境变量 `KATANA_ALPACA`：`off`、或 JSON `{endpoints, tuning?}`；不设就按真地址装配，没配密钥不发请求）。
 
 ## 币安数据源的强平与买一卖一（#369）
 
@@ -309,9 +338,10 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 | `depth.ts` | 一路盘口订阅：订 `books` 通道（400 档，公开），验过序号和校验和才往外推；验不过、断档、断线都是同一件事：丢掉手里的盘口，退订再订拿新的整本，到了才再推 `snapshot: true`；连续失败按指数退避。后来者订同一本盘口时让它重订一次（OKX 的整本只发给订阅那一刻的订阅）。 |
 | `mapping.ts` | OKX 原始数据换成 `Instrument` / `Quote24h` / `Bar` / `Trade`，含数量换算（永续是张：正向 × 面值，反向 × 面值 ÷ 价格）和周期对照。 |
 | `adapter.ts` | `SourceAdapter`：品种目录与 24 小时行情、K 线、逐笔、盘口、行情订阅，能力声明，断线补数。 |
+| `liquidations.ts` | 永续强平（#1778）：订 `liquidation-orders` 通道（订阅参数是 `instType: SWAP`，OKX 只能按产品类型订，推来的是整个 SWAP 市场，按 `instId` 挑品种）；`side` 是强平单方向（`sell` = 多头被强平），张数 × 面值换成基础币；按 id 去重，比现在早 60 秒以上的丢弃（60 秒待定）；没有历史，内存里每个品种留最近 500 笔给断线续传。字段读自 OKX 官方文档（2026-11-12），没有对着真实推送验证过。现货没有强平。 |
 | `live.ts` | 正式运行的装配：真的 okx-api 实现，连 OKX 官方；造出来不联网，第一次有人用才连。 |
 
-**能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth` 开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、`liquidations`（这一版没接强平推送）、
+**能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth`、`liquidations`（永续，见 `liquidations.ts`）开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、
 `depthHistory`、`volumeAtPrice`（OKX 没有对应的公开接口，不拿 K 线凑）、`replay` 都是 `source_unsupported` 并写原因。底层 WebSocket 断了，`bars`、`quotes`、`trades`、`depth`
 变成 `disconnected` 并经 `sources.watch` 通知前端（`directory` 走 REST，不跟着掉），重连上自动恢复；断线期间漏掉的 K 线和逐笔重连后用 REST 补上（逐笔按成交编号去重，已发的不重发）。
 
@@ -319,7 +349,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 对不上我们的桶）；别的周期（`D2`、`D3`、`MN3`、`MN6`、`Y`、`M10`、`M45`……）由 `withResample` 从更小的原生周期合出来。1 秒线本票不接。
 历史：近期走 `candles`（每页 300），翻到它没有了换 `history-candles`（每页 100）；一次调用最多翻 5000 根。逐笔：最近的走 `trades`（500 条），更早的按成交编号走 `history-trades`。
 
-**这一版没有的**：资金费率（`funding-rate` 要逐品种取，永续的 `Quote24h.fundingRate` 先空着）、强平、1 秒线、`books-l2-tbt` 等要登录的深档、逐品种的最早数据时刻（`firstTime` 取保守的 2019-01-01）。
+**这一版没有的**：资金费率（`funding-rate` 要逐品种取，永续的 `Quote24h.fundingRate` 先空着）、1 秒线、`books-l2-tbt` 等要登录的深档、逐品种的最早数据时刻（`firstTime` 取保守的 2019-01-01）。
 行情订阅一次最多推 200 个品种（每个品种一路 WebSocket 订阅），多的只给订阅时的那一次快照。持仓量取 OKX 的美元计 `oiUsd` 当计价币（USDT、USDC、USD 本位近似一比一）。
 
 **待核对（本次开发的网络读不到 okx.com，官方文档一页没打开）**：盘口校验和的拼接规则（取前 25 档、买卖交叉、用原字符串、有符号 CRC32，见 `book.ts` 开头；
@@ -334,8 +364,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成交的快照加推送。只接模拟盘（请求带 `x-simulated-trading: 1`，实盘密钥会被 OKX 拒绝）。
 代码在 `packages/service/src/exchanges/okx/account/`，密钥保险箱在 `packages/service/src/secrets/`，账户的线上形状与折叠函数在 `packages/market/src/wire/account.ts`。
-**这一版没有任何下单代码**：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
-假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
+**账户目录（`account/`）里没有任何下单代码**（下单在 `exchanges/okx/trade/`，#407）：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
+假 OKX 在这一版只认 GET；#407 之后另有签名的下单端点（见「OKX 模拟盘下单」），`no-orders.test.ts` 的下单名字白名单只放行 `exchanges/okx/trade/rest.ts`。
 
 **三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接：先点「连接」的模拟盘连接拿到（服务按收到的先后排队，不看 id），其余连上的写「不可用」和被谁占着（`heldBy`），占着的断开或删掉后才轮到下一个。
 
@@ -357,7 +387,9 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 - 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
 - 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
 
-**密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存、POST `/connections/<id>/connect` 与 `/disconnect` 连上与断开账户通道（#1484：断开后不再用这个连接的密钥向交易所发请求，保险箱不动；存密钥本身不开通道；谁连着只记在服务内存里，界面在服务连上时按偏好重新告诉它，`src/workspace/account-channel.ts`）；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
+**连接列表在服务里（#1688，0037）**：连接对象（id、提供方、环境、名字、自动连接、`on`、手动断开、不保密的设置）存在服务，界面只读它、经它改；浏览器偏好里没有连接列表（存档结构直接换，不迁移）。HTTP `/connection-list`（`packages/service/src/connection-list.ts`，只给 `ui` 角色）：`GET` 全部；`PUT /<id>` 加或改（新连接默认断开，已有的只改名字与自动连接）；`POST /<id>/on {on}` 连上 / 断开（断开记手动；OKX 模拟盘同时连上 / 断开账户通道，先连先得）；`DELETE /<id>`；每个调用都回全部连接。`KATANA_DATA_DIR` 给了就落到 `connections.json`（原子写），没给只在内存；`on` 启动时不信存档，按自动连接与手动断开重算，并据此把账户通道接上。全新安装自带一行币安公开行情。每个调用方（main 与测试车道）各有一份，只有 main 落盘。保险箱里存着而列表里没有的 OKX 连接（旧版本留下的、文件丢了）列表时补一行，所以占着账户通道的连接永远在列表里、可断开可删除。界面一侧 `src/connections/connection-registry.ts`（HTTP）与 `src/workspace/connection-sync.ts`（服务连上读一份；动作先在内存里改一份再按点的先后发给服务，发完用服务的回答整份换掉；服务没连上时列表是空的、`connectionAction` 直接说连不上服务：不在浏览器里另存一份）。
+
+**密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存、POST `/connections/<id>/connect` 与 `/disconnect` 连上与断开账户通道（#1484：断开后不再用这个连接的密钥向交易所发请求，保险箱不动；存密钥本身不开通道；谁连着由连接列表的 `on` 驱动，见下一段，界面不再单独告诉它）；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
 
 | 方法 | 做什么 | 状态码 |
 |---|---|---|
@@ -383,12 +415,28 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **外部下单**：委托的 `tag` 不是 `katanaConsole`（`KATANA_ORDER_TAG`）的标为外部，发一条 `alert` 事件，界面弹「外部下单」提示并列在账户概览里；只检测，不拦截。第一次读全量只告警还在途的
 （用户历史上自己下过的不翻出来吓人），重连对账时发现的新外部委托照常告警。
 
-**假 OKX 的私有部分**（`dev/fake-okx-account.ts`）：REST 验签（密钥、时间戳、口令、签名、模拟盘请求头）、WebSocket 登录验签、账户 / 持仓 / 委托 / 成交的数据与推送，测试能放一张外部委托、改持仓模式、改认可的密钥。
+**假 OKX 的私有部分**（`dev/fake-okx-account.ts`）：REST 验签（密钥、时间戳、口令、签名、模拟盘请求头）、WebSocket 登录验签、账户 / 持仓 / 委托 / 成交的数据与推送，测试能放一张外部委托、改持仓模式、改认可的密钥，`seedHolding()` 一次放一笔持仓（BTC-USDT-SWAP 多 3 张）和一张挂单（#1459 的 e2e 与台账接入测试用；手动看面板时开发入口认 `KATANA_OKX_FAKE_SEED=1`）。
 签名规则对照 `okx-api@3.2.6` 的源码，字段名对照它的类型（2026-10-20 读）；错误码与文案来自记忆，**待核对**。它能证明「我们按这套规则签名、按这套格式读」，证明不了「OKX 真的是这套」，
 后者要本机用模拟盘密钥实测，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。只在开发 / 测试入口出现（`service.cjs` 的标记检查也扫它的名字）。
 
-**和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；这一版账户状态只在内存里折叠、不落盘、不进台账，
-落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 和 `/connections` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/connections` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
+**和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；账户状态在内存里折叠给连接窗；只读的那一半（账户、委托、成交、持仓对齐进台账、落盘、经 `ledger.watch` 给面板）在 #1459 做了：账户管理器经交易模块的回报入口（`Trading.reports`）把数据交给网关写台账，做法见 `docs/decisions.md` 2026-11-07「连上的交易所账户进台账」；
+下单仍在 OKX 场所那一票（#407）。`account.watch` 和 `/connections` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/connections` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
+
+## OKX 模拟盘下单（#407）
+
+模拟盘账户可以经**执行网关**下单；入口只有一个：线路的 `order.place` 等 op → `trading/ops.ts` → 网关 → OKX 场所 → `exchanges/okx/trade/rest.ts`（依赖规则 `okx-api-behind-interface`，`single-entrance.test.ts` 读源码守着：okx-api 的写方法与下单端点只出现在这一个文件，`createOkxVenue` 只被网关调）。
+交易锁拦在网关里：锁上时假 OKX 一个请求也收不到；`live` 账户没有场所，下单一律拒（#407 不开放实盘）。
+
+| 文件 | 做什么 |
+|---|---|
+| `trade/rest.ts` | 下单 / 撤单 / 改单 / 查单 / 附带止盈止损（`attachAlgoOrds`）与撤算法单的 REST 封装。`okx-api` 的 `postPrivate` 会把请求的 `tag` 盖成它自己的经纪商标识，所以子类 `KatanaRestClient` 直接调私有的 `_call`，保证每张单带 `tag: katanaConsole`（对账认「外部下单」靠它）。错误分三种：交易所回的拒绝（确定没成）、没有回话（不知道成没成，待核实）、其余。 |
+| `trade/venue.ts` | OKX 场所：数量换算（台账存基础币，永续按面值换成张，张数必须是 `lotSz` 的整数倍，不是就在网关前拒并说明）、`clOrdId`（`client-order-id.ts`，由台账委托号算出，≤32 位字母数字）、净持仓只减仓 `reduceOnly`、双向持仓 `posSide`、括号单的 `attachAlgoOrds` 与算法单撤销、发出后没回话标待核实、重连后按 `clOrdId` 核实。 |
+| `account/manager.ts` | 把交易会话（`OkxTradeSession`）交给场所；密钥没有交易权限时 `trading` 能力是 error，原因写「没有交易权限」。 |
+
+结果经场所的 `onUpdate` 回到网关，网关再经 `gateway.reports`（#1459）写进台账：回执（交易所委托号）、拒绝、核实结果、成交都是同一条写入路径，不另开旁路。
+**假 OKX 的下单端点**（`dev/fake-okx-account.ts`，只在开发 / 测试入口）：签名的 `POST /trade/order`、`cancel-order`、`amend-order`、`cancel-algos`、`GET /trade/order`，净 / 双向两种持仓模式，模拟成交与持仓变化，能「吞掉下一个回应」来造待核实，`triggerAlgo` 触发止损。
+字段名与错误码读自 `okx-api@3.2.6` 的类型（2026-11-07 读）；OKX 官方文档读不到的部分（算法单 OCO 与撤销语义、各错误码的文案）**待核对**，假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测（本票没有测）。
+测试：`trading/okx-trading.test.ts`（服务内整条线）、`e2e/okx-trading-ui.spec.ts`（真服务进程 + 假 OKX + 订单表 / 持仓表，已进冒烟集）。
 
 ## 交易所连接器
 
@@ -406,7 +454,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 
 OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 不用 `reconnecting-socket.ts`：OKX 的连接、登录签名、文本心跳、断线重订、公有 / business 端点分流都由 `okx-api` 的 `WebsocketClient` 管，换成通用件等于自己重写一遍 OKX 的流协议（#493，`docs/decisions.md`）。
 
-- **一个交易所一个数据源**：`binance` 里现货与 U 本位永续合在一起（ref `BTCUSDT@binance`、`BTCUSDT.P@binance`）。能力声明静态；连接的实时状态走每个订阅的 `onStatus`。
+- **一个交易所一个数据源**：`binance` 里现货与 U 本位永续合在一起（ref `BTCUSDT.BINANCE`、`BTCUSDT-PERP.BINANCE`）。能力声明静态；连接的实时状态走每个订阅的 `onStatus`。
 - **惰性**：没有订阅者就不连交易所，开关（前端的 `prefs.connections`）关了，前端不订阅，连接随最后一个订阅者走而关。
 - **用到的接口**：现货 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`，永续 `exchangeInfo`、`klines`、`aggTrades`、`depth`、`ticker/24hr`、`openInterest`；
   流 `kline_<周期>`、`aggTrade`、`depth@100ms`、`!miniTicker@arr`、永续的 `!markPrice@arr`。U 本位流按路径分两条连接（`/market`、`/public`）。
@@ -416,13 +464,13 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 
 ## A 股公开数据
 
-免 Key 的 A 股连接（#462，决策记录 0030）：`exchanges/ashare/`，数据源 id `ashare`，一个连接供沪、深、北三个交易所（`venues: ['sse', 'szse', 'bse']`），ref 是 `代码@交易所`（`600519@sse`、`000001@szse`、`920992@bse`）。
+免 Key 的 A 股连接（#462，决策记录 0030）：`exchanges/ashare/`，数据源 id `ashare`，一个连接供沪、深、北三个交易所（`venues: ['XSHG', 'XSHE', 'BJSE']`），ref 是品种 id `代码.场所`（`600519.XSHG`、`000001.XSHE`、`920992.BJSE`）。
 上游都是公开网页接口、不是官方 API，随时会变；事实与出处在 #447、#462 的调研笔记和各文件开头的注释里。
 
 | 能力 | 上游 | 说明 |
 | --- | --- | --- |
 | `directory` | 通达信盘后包 `g4day/YYYYMMDD.zip` | 最近一个已发布的包（北京时间 17:30 前从上一个交易日找起，404 往前找）；股票（板块按代码段、ST 按简称）、ETF、指数进目录。给了数据目录就存一份 `ashare/tdx/`，只留最新的 |
-| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻。历史日线走和币安回放同一个历史块缓存（`history/`），过完的块存下来、不再问上游；分钟线不缓存（腾讯只给最近 320 根，过了窗口整块会残缺）。声明 `adjust`：前、后复权由下面的 `cn.adjustFactors` 在服务里按比例算（见上「复权」），ETF 复权时报 `source_unsupported` |
+| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻。历史日线走和币安回放同一个历史块缓存，存储是本地仓库（`warehouse/`，见下「本地数据仓库」）：过完的块存下来、不再问上游；分钟线不缓存（腾讯只给最近 320 根，过了窗口整块会残缺）。声明 `adjust`：前、后复权由下面的 `cn.adjustFactors` 在服务里按比例算（见上「复权」），ETF 复权时报 `source_unsupported` |
 | `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
 | `query` | 东方财富 `push2ex`（`getTopicZTPool` 等四个） | 涨停四池 `cn.limitUp`、`cn.broken`、`cn.limitDown`、`cn.prevLimitUp`（#627，标准定义在市场包 `wire/cn/pools.ts`），参数是交易日。由四池算出来的连板梯队 `cn.ladder` 与市场情绪 `cn.sentiment`（#631，定义在 `wire/cn/derived.ts`，算法是市场包的纯函数 `cn-pools-derived.ts`，情绪分照搬 TSP 的 `emotion_score.py`；只有四池时只给「投机」分，总分为空），四个池都取到才算。和东方财富 K 线共用一个请求口。上游回的 `qdate` 不是请求的那天（上游拿最近一个交易日顶上，或超出约 30 天的保留期）回 `non_trading_day`；周末、还没到的日子、当天 09:25 前不发请求，直接回原因；`rc` 不是 0 回 `error`、形状不对回 `format_changed`，都不回空表。解析照搬 stock-sdk（ISC），没装它：它把这些失败吞成空数组 |
 | `query`（续） | 东方财富 `datacenter-web.eastmoney.com/api/data/v1/get` | 龙虎榜（#628，定义在 `wire/cn/dragon-tiger.ts`，适配器 `dragon-tiger.ts`）：`cn.dragonTiger` 日榜（报表 `RPT_DAILYBILLBOARD_DETAILSNEW`，参数交易日）一条上榜原因一行，同股多条原因保留多行；`cn.dragonTigerSeats` 一只票的买卖席位（`RPT_BILLBOARD_DAILYDETAILSBUY` / `SELL`，参数交易日加 `symbol`），机构专用席位（营业部代码 `0`）标 `institution`。金额是元，百分比 3.66 表示 3.66%。和东方财富其他接口共用一个请求口。`code=9201` 是空表；别的非 0 码回 `error`、没有 `result` 或 `data` 不是数组回 `format_changed`（stock-sdk 把它们都当空表，这里不行）；有一行的上榜日不是请求的那天回 `format_changed`，不冒充。当天 18:00（北京时间）前的空表回 `not_ready`——龙虎榜几点出两家文档都没写（待核对），这是自定的保守值。日榜进每日存档，席位不存（上游留全史） |
@@ -445,7 +493,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 
 ## 本地通达信目录（#1616）
 
-读通达信 vipdoc 里的行情文件（`exchanges/tdx-local/`，数据源 id `tdx-local`，沪、深、北三个交易所，ref 同 `ashare`：`600519@sse`）。只读、离线、不复权，没有实时行情；用户界面见[用户文档](../user/tdx-local.md)。
+读通达信 vipdoc 里的行情文件（`exchanges/tdx-local/`，数据源 id `tdx-local`，沪、深、北三个交易所，ref 同 `ashare`：`600519.XSHG`，决策记录 0044）。只读、离线、不复权，没有实时行情；用户界面见[用户文档](../user/tdx-local.md)。
 文件格式与出处、没验证的几处（成交量单位、分钟线时间的含义、北交所）写在 `format.ts` 的文件头，登记在 `THIRD_PARTY_NOTICES.md`。
 
 | 能力 | 怎么给 |

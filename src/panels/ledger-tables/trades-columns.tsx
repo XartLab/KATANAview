@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
+import { AccountBadge } from './AccountBadge'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, SIDE_NAMES, feeText, instrumentCode, type TradeTableRow } from './ledger-view'
 
@@ -27,7 +28,16 @@ export const tradeFields: FieldSpec[] = [
 ]
 
 export const tradeColumns: DataColumn<TradeTableRow>[] = [
-  { id: 'account', text: (row) => row.account },
+  {
+    id: 'account',
+    text: (row) => row.account,
+    render: (row) => (
+      <>
+        <span className="kc-dt-name">{row.account}</span>
+        <AccountBadge source={row.accountSource} stale={row.stale} />
+      </>
+    ),
+  },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   { id: 'side', text: (row) => i18n._(SIDE_NAMES[row.side]), tone: (row) => (row.side === 'buy' ? 'up' : 'down') },
   { id: 'qty', kind: 'number', text: (row) => formatQty(row.qty, row.places.qty), sort: (row) => row.qty },

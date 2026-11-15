@@ -3,9 +3,10 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
-import { chartTypeEntries } from './chart-type-menu'
 import { COMPARE_REF } from './compare'
-import { contextEntries, goToDateEntry, mouseEntries, type ContextEnv } from './context-menu'
+import { contextEntries, goToDateEntry, type ContextEnv } from './context-menu'
+import { overflowEntries } from '../kit/toolbar-fit'
+import { cursorEntries } from './shared'
 import { chartSpec } from './spec'
 
 // 图上右键菜单（#224）：菜单项的顺序与分组、各项的动作、没有的项不出现。
@@ -19,13 +20,12 @@ const trade: MenuEntry[] = [
   { type: 'item', label: '在 100.5 下单…', disabled: true, hint: '没有账户', onSelect: () => {} },
 ]
 const indicator = (id: string): Layer => ({ id, ref: 'rsi', hidden: false })
-const compare: Layer = { id: 'cmp', ref: COMPARE_REF, hidden: false, params: { symbol: 'SIM2USDT.P@sim' } }
+const compare: Layer = { id: 'cmp', ref: COMPARE_REF, hidden: false, params: { symbol: 'SIM2USDT-PERP.SIM' } }
 
 function setup(
   options: {
     layers?: Layer[]
     settings?: Record<string, unknown>
-    clone?: (() => void) | null
     group?: 'A' | null
     crosshair?: boolean
     symbol?: string | null
@@ -33,13 +33,12 @@ function setup(
 ) {
   const actions: PanelAction[] = []
   const dialogs: string[] = []
-  let cloned = 0
   const ctx = {
     settings: resolveSettings(chartSpec, (options.settings ?? {}) as never),
     spec: chartSpec,
     instance: {
       id: 'w',
-      symbol: options.symbol === undefined ? 'SIM1USDT.P@sim' : options.symbol,
+      symbol: options.symbol === undefined ? 'SIM1USDT-PERP.SIM' : options.symbol,
       group: options.group ?? null,
       config: {
         settings: {},
@@ -57,20 +56,14 @@ function setup(
     },
     openPanelDialog: (name: string) => dialogs.push(name),
     openSettings: () => {},
-    clone:
-      options.clone === undefined
-        ? () => {
-            cloned += 1
-          }
-        : options.clone,
+    history: { undo: null, redo: null },
   } as unknown as PanelContext
-  return { ctx, actions, dialogs, cloned: () => cloned }
+  return { ctx, actions, dialogs }
 }
 
 const env = (over: Partial<ContextEnv> = {}): ContextEnv => ({
   price: 100.5,
   precision: 2,
-  time: 1_700_000_000_000,
   loaded: true,
   rescaled: false,
   trade,
@@ -90,16 +83,10 @@ const find = (entries: readonly MenuEntry[], label: string): Item => {
   if (!found) throw new Error(`没有「${label}」：${outline(entries).join(' | ')}`)
   return found
 }
-const sub = (entries: readonly MenuEntry[], label: string): MenuEntry[] => {
-  const found = entries.find((entry) => entry.type === 'submenu' && entry.label === label)
-  if (found?.type !== 'submenu') throw new Error(`没有子菜单「${label}」`)
-  return found.entries
-}
-
 beforeAll(() => activateLocale('zh-CN'))
 
 describe('菜单的顺序与分组', () => {
-  it('从上到下：重置 ｜ 复制价格 ｜ 提醒与交易 ｜ 问 Agent ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 品种信息 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
+  it('从上到下：重置 ｜ 复制价格 ｜ 提醒与交易 ｜ 问 Agent ｜ 锁定纵向光标 ｜ 对象树 模板 导出图表数据 ｜ 删除 ｜ 设置（#1832）', () => {
     const { ctx } = setup({ layers: [indicator('a'), indicator('b'), compare] })
     expect(outline(contextEntries(ctx, env()))).toEqual([
       '重置图表视图',
@@ -115,19 +102,11 @@ describe('菜单的顺序与分组', () => {
       '——',
       '锁定纵向光标',
       '——',
-      '图型',
-      '鼠标',
-      '转到日期…',
-      '存成回放模板…',
-      '——',
-      '品种信息…',
       '对象树…',
       '模板',
+      '导出图表数据',
       '——',
       '删除 2 个指标',
-      '——',
-      '克隆图表',
-      '导出图表数据',
       '——',
       '设置…',
     ])
@@ -138,13 +117,33 @@ describe('菜单的顺序与分组', () => {
       const labels = outline(contextEntries(setup({ layers }).ctx, env()))
       expect(labels.some((label) => label.startsWith('删除'))).toBe(false)
       expect(labels.join('|')).not.toContain('——|——')
-      expect(labels.indexOf('模板') + 1).toBe(labels.indexOf('——', labels.indexOf('模板')))
+      expect(labels.indexOf('导出图表数据') + 1).toBe(labels.indexOf('——', labels.indexOf('导出图表数据')))
     }
   })
 
-  it('TradingView 菜单里没有的四项不再出现：添加指标、数据窗口、隐藏、比例', () => {
+  it('移出右键的项不再出现（#1832）：它们在工具条、⋮、图例和格子标题右键里各有入口', () => {
     const labels = outline(contextEntries(setup({ layers: [indicator('a')] }).ctx, env()))
-    for (const gone of ['添加指标…', '数据窗口', '隐藏', '比例', '交易', '删除']) expect(labels).not.toContain(gone)
+    for (const gone of [
+      '图型',
+      '鼠标',
+      '转到日期…',
+      '存成回放模板…',
+      '品种信息…',
+      '克隆图表',
+      '添加指标…',
+      '数据窗口',
+      '隐藏',
+      '比例',
+      '交易',
+      '删除',
+    ])
+      expect(labels).not.toContain(gone)
+  })
+
+  it('右键菜单最多一层二级菜单：二级菜单里不再有二级菜单', () => {
+    const entries = contextEntries(setup({ layers: [indicator('a')] }).ctx, env())
+    for (const entry of entries)
+      if (entry.type === 'submenu') expect(entry.entries.some((inner) => inner.type === 'submenu')).toBe(false)
   })
 
   it('「问 Agent」（#786）：点了调用 ask，键是表里的 Ctrl/Cmd+I；没有图表数据时照样在', () => {
@@ -161,18 +160,8 @@ describe('菜单的顺序与分组', () => {
     const entries = contextEntries(setup().ctx, env())
     expect(find(entries, '重置图表视图').keys).toBe('Alt+R')
     expect(find(entries, '在 100.5 添加提醒…').keys).toBe('Alt+A')
-    expect(find(entries, '转到日期…').keys).toBe('Alt+G')
     expect(find(entries, '对象树…').keys).toBe('Alt+Shift+O')
     expect(find(entries, '设置…').keys).toBe('?')
-  })
-})
-
-describe('品种信息', () => {
-  it('打开品种信息窗；没选品种时灰掉', () => {
-    const { ctx, dialogs } = setup()
-    find(contextEntries(ctx, env()), '品种信息…').onSelect()
-    expect(dialogs).toEqual(['symbolInfo'])
-    expect(find(contextEntries(setup({ symbol: null }).ctx, env()), '品种信息…').disabled).toBe(true)
   })
 })
 
@@ -233,71 +222,29 @@ describe('提醒与交易', () => {
   })
 })
 
-describe('图型、鼠标、转到日期', () => {
-  it('图型 ▸ 是工具条图型下拉的同一份项（含 Shift 键）', () => {
-    const { ctx } = setup()
-    const menu = sub(contextEntries(ctx, env()), '图型')
-    expect(outline(menu)).toEqual(outline(chartTypeEntries(ctx)))
-    expect(find(menu, '线').keys).toBe('Shift+L')
-    find(menu, '线').onSelect()
-  })
-
-  it('图型 ▸ 里选「线」：设置里的图型换成线', () => {
-    const { ctx, actions } = setup()
-    find(sub(contextEntries(ctx, env()), '图型'), '线').onSelect()
-    expect(actions).toEqual([{ type: 'set', key: 'chartType', value: 'line' }])
-  })
-
-  it('转到日期… 打开转到日期窗，跟工具条同一项；没选品种灰着', () => {
+describe('转到日期与光标菜单（右键里没有了，工具条与 ⋮ 仍用）', () => {
+  it('转到日期打开转到日期窗；没选品种灰着', () => {
     const { ctx, dialogs } = setup()
-    const entry = find(contextEntries(ctx, env()), '转到日期…')
+    const entry = find([goToDateEntry(ctx, '转到日期…')], '转到日期…')
     entry.onSelect()
     expect(dialogs).toEqual(['goToDate'])
-    expect({ ...goToDateEntry(ctx, '转到日期…'), onSelect: undefined }).toEqual({ ...entry, onSelect: undefined })
-    expect(find([goToDateEntry(ctx)], '转到日期')).toBeTruthy()
-    expect(find(contextEntries(setup({ symbol: null }).ctx, env()), '转到日期…')).toMatchObject({
-      disabled: true,
-      hint: '没有图表数据',
-    })
-  })
-
-  it('鼠标 ▸：指针三项、同步十字线、长按数值浮窗，分隔线，滚轮只有缩放', () => {
-    const { ctx, actions } = setup({ settings: { cursor: 'dot' } })
-    const menu = sub(contextEntries(ctx, env()), '鼠标')
-    expect(outline(menu)).toEqual(['十字线', '圆点', '箭头', '同步十字线', '长按显示数值浮窗', '——', '滚轮缩放'])
-    expect(find(menu, '圆点').checked).toBe(true)
-    expect(find(menu, '十字线').checked).toBe(false)
-    find(menu, '箭头').onSelect()
-    expect(actions).toEqual([{ type: 'set', key: 'cursor', value: 'arrow' }])
-    expect(find(menu, '滚轮缩放').checked).toBe(true)
+    expect(entry.keys).toBe('Alt+G')
+    expect(goToDateEntry(setup({ symbol: null }).ctx)).toMatchObject({ disabled: true, hint: '没有图表数据' })
   })
 
   it('长按显示数值浮窗：没设过算开着，选了关掉；关着时选了打开', () => {
     const on = setup()
-    expect(find(mouseEntries(on.ctx), '长按显示数值浮窗').checked).toBe(true)
-    find(mouseEntries(on.ctx), '长按显示数值浮窗').onSelect()
+    expect(find(cursorEntries(on.ctx), '长按显示数值浮窗').checked).toBe(true)
+    find(cursorEntries(on.ctx), '长按显示数值浮窗').onSelect()
     expect(on.actions).toEqual([{ type: 'set', key: 'valuesTooltip', value: false }])
     const off = setup({ settings: { valuesTooltip: false } })
-    expect(find(mouseEntries(off.ctx), '长按显示数值浮窗').checked).toBe(false)
-    find(mouseEntries(off.ctx), '长按显示数值浮窗').onSelect()
+    expect(find(cursorEntries(off.ctx), '长按显示数值浮窗').checked).toBe(false)
+    find(cursorEntries(off.ctx), '长按显示数值浮窗').onSelect()
     expect(off.actions).toEqual([{ type: 'set', key: 'valuesTooltip', value: true }])
-  })
-
-  it('同步十字线对到联动组的同步开关：照开关打勾，选了切换；不在联动组写原因', () => {
-    const off = setup()
-    const offMenu = mouseEntries(off.ctx)
-    expect(find(offMenu, '同步十字线')).toMatchObject({ checked: false, hint: '要先加入联动组' })
-    find(offMenu, '同步十字线').onSelect()
-    expect(off.actions).toEqual([{ type: 'sync', flag: 'crosshair', value: true }])
-    const on = setup({ group: 'A', crosshair: true })
-    const entry = find(mouseEntries(on.ctx), '同步十字线')
-    expect(entry).toMatchObject({ checked: true, hint: undefined })
-    entry.onSelect()
-    expect(on.actions).toEqual([{ type: 'sync', flag: 'crosshair', value: false }])
   })
 })
 
-describe('删除、克隆、导出', () => {
+describe('删除、导出、重置', () => {
   it('删除 N 个指标：只删指标，比较的品种留着', () => {
     const { ctx, actions } = setup({ layers: [indicator('a'), compare, indicator('b')] })
     find(contextEntries(ctx, env()), '删除 2 个指标').onSelect()
@@ -305,17 +252,6 @@ describe('删除、克隆、导出', () => {
       { type: 'layer', id: 'a', remove: true },
       { type: 'layer', id: 'b', remove: true },
     ])
-  })
-
-  it('克隆图表走面板的克隆动作；格子满了灰着', () => {
-    const { ctx, cloned } = setup()
-    find(contextEntries(ctx, env()), '克隆图表').onSelect()
-    expect(cloned()).toBe(1)
-    const full = setup({ clone: null })
-    const entry = find(contextEntries(full.ctx, env()), '克隆图表')
-    expect(entry).toMatchObject({ disabled: true, hint: '格子已满' })
-    entry.onSelect()
-    expect(full.cloned()).toBe(0)
   })
 
   it('导出图表数据：没载入柱时灰着', () => {
@@ -334,5 +270,22 @@ describe('删除、克隆、导出', () => {
     find(contextEntries(setup().ctx, env({ chart: { resetView: () => (reset += 1) } })), '重置图表视图').onSelect()
     expect(reset).toBe(1)
     expect(find(contextEntries(setup().ctx, env({ chart: null })), '重置图表视图').disabled).toBe(true)
+  })
+})
+
+describe('菜单最多两层（#1832）', () => {
+  // 一层二级菜单 = 深度 1：二级菜单里不许再有二级菜单。
+  const depth = (entries: readonly MenuEntry[]): number =>
+    Math.max(0, ...entries.map((entry) => (entry.type === 'submenu' ? 1 + depth(entry.entries) : 0)))
+
+  it('图上右键最多一层二级菜单；⋮ 里的撤销 / 重做、覆盖层是平铺的项，不再是二级菜单', () => {
+    const { ctx } = setup({ layers: [indicator('a')] })
+    expect(depth(contextEntries(ctx, env()))).toBeLessThanOrEqual(1)
+    const flat = overflowEntries(
+      ctx,
+      chartSpec.tools?.filter((tool) => tool.id === 'undoRedo' || tool.id === 'overlays') ?? [],
+    )
+    expect(outline(flat)).toEqual(['叠加品种…', '订单簿热力', '——', '撤销', '重做'])
+    expect(depth(flat)).toBe(0)
   })
 })

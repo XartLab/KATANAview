@@ -9,6 +9,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
+import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { DomBody, domViews } from './DomBody'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
@@ -18,6 +19,10 @@ import { DomBody, domViews } from './DomBody'
 const UNITS: readonly (readonly [string, Text])[] = [
   ['usd', '$'],
   ['base', msg`币`],
+]
+const DEPTHS: readonly (readonly [string, Text])[] = [
+  ['single', msg`单档`],
+  ['cumulative', msg`累计`],
 ]
 const THEMES = [
   ['ocean', 'Ocean'],
@@ -36,6 +41,18 @@ const fields: FieldSpec[] = [
       ['usd', msg`美元`],
     ],
     tip: msg({ message: '数量按币，或按价位折成美元', context: 'tooltip' }),
+  },
+  {
+    key: 'depth',
+    label: msg`买卖单深度`,
+    tab: 'display',
+    type: 'enum',
+    default: 'single',
+    options: DEPTHS,
+    tip: msg({
+      message: '单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'grouping',
@@ -201,6 +218,8 @@ const columns: ColumnSpec[] = [
   { id: 'sells', label: msg({ message: '主动卖', context: 'DOM 列' }), width: 100 },
   { id: 'asks', label: msg`卖单`, width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
+  // 我们自己的挂单（点价下单，#1700）：只在有交易账户时出现
+  { id: 'mine', label: msg`我的挂单`, width: 100 },
   { id: 'volume', label: msg`成交量`, width: 100, visible: false },
   { id: 'last', label: msg`最新成交`, width: 100, visible: false },
   { id: 'changes', label: msg`挂单增减`, width: 100, visible: false },
@@ -209,6 +228,8 @@ const columns: ColumnSpec[] = [
   { id: 'above', label: msg`穿卖一`, width: 100, visible: false },
   { id: 'below', label: msg`穿买一`, width: 100, visible: false },
   { id: 'combined', label: msg`增减与成交`, width: 140, visible: false },
+  // 在每一档平仓的浮盈（ATAS 的 PNL & Orders 列，#1732 F8）：有持仓才有数
+  { id: 'pnl', label: msg({ message: '盈亏', context: 'DOM 列' }), width: 100, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()
@@ -263,6 +284,7 @@ const tools: ToolSpec[] = [
     }),
   },
   segmentTool('units', msg`单位`, UNITS, { usd: msg`美元` }),
+  segmentTool('depth', msg`买卖单深度`, DEPTHS),
   {
     id: 'grouping',
     label: msg`价位合并`,
@@ -302,7 +324,7 @@ const tools: ToolSpec[] = [
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 
@@ -316,5 +338,6 @@ export const domSpec: PanelSpec = {
   columns,
   tools,
   Body: DomBody,
+  dialogs: { close: CloseDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
 }

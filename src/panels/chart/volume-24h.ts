@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { Bar } from '@katanaview/chart'
-import { formatCompact } from '../kit/quantity-format'
+import { formatCompact } from '@katana-ui/react/quant/format'
 
 // 图上柱算的「24H 成交量」（纯函数）。口径照 TradingView 内置指标 24-hour Volume：最近 24 小时的成交量（基础币的个数）之和，
 // 对齐表第 129 行（docs/parity/tradingview.md）记的出处是 https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ ，

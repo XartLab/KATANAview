@@ -19,7 +19,7 @@ const rawRequest = (page: Page, endpoint: Raw, op: string, params: Record<string
       const reply = await fetch(`${url}/ticket`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
       if (!reply.ok) throw new Error(`换票据回了 ${reply.status}`)
       const { ticket } = (await reply.json()) as { ticket: string }
-      const socket = new WebSocket(`${url.replace(/^http/, 'ws')}/ws`, ['katana.v5', `ticket.${ticket}`])
+      const socket = new WebSocket(`${url.replace(/^http/, 'ws')}/ws`, ['katana.v6', `ticket.${ticket}`])
       return await new Promise<unknown>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('等不到回答')), 10_000)
         socket.onerror = () => reject(new Error('WebSocket 出错'))
@@ -49,7 +49,7 @@ const openAccount = (page: Page) =>
   page.evaluate(async () => {
     const result = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',
@@ -62,7 +62,7 @@ const buyMarket = (page: Page, account: string) =>
     ([id, qty]) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'market',
         qty,

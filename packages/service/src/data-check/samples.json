@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "warehouse": { "bars": 500 },
+  "samples": [
+    {
+      "source": "ashare",
+      "label": "A 股股票（沪主板）",
+      "instrument": "600519.XSHG",
+      "history": [{ "schema": "ohlcv-1d", "bars": 60, "minRecords": 20 }]
+    },
+    {
+      "source": "ashare",
+      "label": "A 股股票（深主板）",
+      "instrument": "000001.XSHE",
+      "history": [{ "schema": "ohlcv-1d", "bars": 60, "minRecords": 20 }]
+    },
+    {
+      "source": "ashare",
+      "label": "A 股 ETF",
+      "instrument": "510300.XSHG",
+      "history": [{ "schema": "ohlcv-1d", "bars": 60, "minRecords": 20 }]
+    },
+    {
+      "source": "ashare",
+      "label": "A 股 ETF（深）",
+      "instrument": "159915.XSHE",
+      "history": [{ "schema": "ohlcv-1d", "bars": 60, "minRecords": 20 }]
+    },
+    {
+      "source": "ashare",
+      "label": "A 股指数（沪深 300）",
+      "instrument": "000300.XSHG",
+      "history": [{ "schema": "ohlcv-1d", "bars": 60, "minRecords": 20 }]
+    },
+    {
+      "source": "ashare",
+      "label": "A 股指数（创业板指）",
+      "instrument": "399006.XSHE",
+      "history": [{ "schema": "ohlcv-1d", "bars": 60, "minRecords": 20 }]
+    },
+    {
+      "source": "binance",
+      "label": "币安现货",
+      "instrument": "BTCUSDT.BINANCE",
+      "history": [
+        { "schema": "ohlcv-1m", "bars": 120, "minRecords": 100 },
+        { "schema": "ohlcv-1h", "bars": 168, "minRecords": 150 },
+        { "schema": "ohlcv-1d", "bars": 60, "minRecords": 50 }
+      ]
+    },
+    {
+      "source": "binance",
+      "label": "币安 U 本位永续",
+      "instrument": "BTCUSDT-PERP.BINANCE",
+      "history": [
+        { "schema": "ohlcv-1m", "bars": 120, "minRecords": 100 },
+        { "schema": "ohlcv-1h", "bars": 168, "minRecords": 150 },
+        { "schema": "ohlcv-1d", "bars": 60, "minRecords": 50 }
+      ]
+    },
+    {
+      "source": "okx",
+      "label": "OKX 现货",
+      "instrument": "BTCUSDT.OKX",
+      "history": [
+        { "schema": "ohlcv-1m", "bars": 120, "minRecords": 100 },
+        { "schema": "ohlcv-1h", "bars": 168, "minRecords": 150 },
+        { "schema": "ohlcv-1d", "bars": 60, "minRecords": 50 }
+      ]
+    },
+    {
+      "source": "okx",
+      "label": "OKX 永续",
+      "instrument": "BTCUSDT-PERP.OKX",
+      "history": [
+        { "schema": "ohlcv-1m", "bars": 120, "minRecords": 100 },
+        { "schema": "ohlcv-1h", "bars": 168, "minRecords": 150 },
+        { "schema": "ohlcv-1d", "bars": 60, "minRecords": 50 }
+      ]
+    }
+  ]
+}

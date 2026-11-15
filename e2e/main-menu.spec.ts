@@ -24,14 +24,13 @@ test.beforeEach(async ({ page }) => {
 
 test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的声音与外观', async ({ page }) => {
   await openMenu(page)
-  const names = await page.getByRole('menu', { name: '打开菜单' }).getByRole('menuitem').allTextContents()
+  const names = await page.getByRole('menu', { name: '主菜单' }).getByRole('menuitem').allTextContents()
   expect(names.map((name) => name.replace('›', '').trim())).toEqual([
     '连接',
     '工作区',
     '我的',
-    '学习',
     '提醒',
-    '设置',
+    '设置…',
     '帮助',
     '关于',
   ])
@@ -56,6 +55,13 @@ test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切�
   await expect(first).toHaveAttribute('aria-checked', 'false')
   await expect(second).toHaveAttribute('aria-checked', 'true')
   await expect(submenu.getByRole('menuitem', { name: '工作区管理…' })).toBeVisible()
+  // 「工作区管理…」打开管理窗口（窗口由外壳挂着，主菜单与 . 快捷菜单共用，#726）。
+  await submenu.getByRole('menuitem', { name: '工作区管理…' }).click()
+  await expect(page.getByRole('dialog', { name: '工作区' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '工作区' })).toBeHidden()
+  await openMenu(page)
+  await page.getByRole('menuitem', { name: '工作区', exact: true }).click()
 
   // 每行右端的「在新窗口打开」：悬停那一行才看得见；点它开一个只看这个工作区的新窗口。
   await first.hover()
@@ -65,6 +71,8 @@ test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切�
   const popup = context.waitForEvent('page')
   await newWindow.click()
   const opened = await popup
+  // 新窗口刚出来时可能还没导航到目标地址（url() 是空串，新版 Chromium 上必现）：先等地址就位再断言。
+  await expect(opened).toHaveURL(/#\/w\/.+/)
   expect(new URL(opened.url()).hash).toMatch(/^#\/w\/.+/)
   expect(new URL(opened.url()).hash).not.toBe(secondHash)
   await opened.close()
@@ -83,10 +91,10 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   page,
 }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '声音' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
 
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '声音' }).click()
   await expect(dialog).toBeVisible()
   const nav = dialog.getByRole('navigation', { name: '设置页' })
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('aria-current', 'true')
@@ -123,10 +131,10 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
 
 test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜「上海」点它打勾，存进偏好', async ({ page }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '时区' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
 
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }).click()
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '时区' }),
   ).toHaveAttribute('aria-current', 'true')
@@ -140,6 +148,40 @@ test('settings-timezone: 设置 › 时区 打开设置窗口的时区页；搜�
   await expect(list.getByRole('option', { selected: true })).toHaveCount(1)
   // 选择存进个人偏好（跨标签页、刷新都还在）。
   await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Asia/Shanghai')
+})
+
+test('settings-last-page: 「设置…」打开设置窗，第一次停在「通用」；切到「时区」关掉再开仍在「时区」；底栏「完成」关窗', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  const nav = dialog.getByRole('navigation', { name: '设置页' })
+  await expect(nav.getByRole('button', { name: '通用' })).toHaveAttribute('aria-current', 'true')
+  // 左栏的当前页：bg-000 底、左边 2px 橙。
+  const current = await nav.getByRole('button', { name: '通用' }).evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { bg: style.backgroundColor, shadow: style.boxShadow }
+  })
+  expect(current.bg).toBe('rgb(11, 11, 9)')
+  expect(current.shadow).toContain('rgb(255, 106, 31)')
+  await nav.getByRole('button', { name: '时区' }).click()
+  await expect(nav.getByRole('button', { name: '时区' })).toHaveAttribute('aria-current', 'true')
+  await dialog.getByRole('button', { name: '完成' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await expect(
+    page
+      .getByRole('dialog', { name: '设置' })
+      .getByRole('navigation', { name: '设置页' })
+      .getByRole('button', { name: '时区' }),
+  ).toHaveAttribute('aria-current', 'true')
+  // 主菜单里不再把设置窗的页又列一遍。
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await expect(page.getByRole('menu', { name: '设置' })).toHaveCount(0)
 })
 
 test('settings-sound-toggle: 顶栏喇叭右键打开的是设置窗口的声音页，改音量写进偏好', async ({ page }) => {
@@ -182,13 +224,16 @@ test('version-block: 版本信息块是不可点的灰字：版本号、构建�
   expect(await block.evaluate((node) => getComputedStyle(node).cursor)).toBe('default')
 })
 
-test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外链）与两个外链，外链是新标签里打开的 https 链接', async ({
+test('help-menu: 帮助里有快速上手、帮助文档（应用里打开，不是外链）、训练场、日志与两个外链，外链是新标签里打开的 https 链接', async ({
   page,
 }) => {
   await openMenu(page)
   await page.getByRole('menuitem', { name: '帮助' }).click()
   const help = page.getByRole('menu', { name: '帮助' })
   await expect(help.getByRole('menuitem', { name: '日志' })).toBeVisible()
+  // 学习并进了帮助（#1832）：快速上手、训练场在这里，主菜单没有「学习」。
+  await expect(help.getByRole('menuitem', { name: '快速上手' })).not.toHaveAttribute('href', /.+/)
+  await expect(help.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
   // 帮助文档随应用打包（#1462）：菜单项不是链接，没有 href。
   await expect(help.getByRole('menuitem', { name: '帮助文档' })).not.toHaveAttribute('href', /.+/)
   for (const [name, tail] of [
@@ -203,34 +248,25 @@ test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外
   await expect(page.getByRole('region', { name: /^日志（窗格/ })).toBeVisible()
 })
 
-test('learn-menu: 学习里有快速上手（应用里打开，不是外链）与训练场', async ({ page }) => {
-  await openMenu(page)
-  await page.getByRole('menuitem', { name: '学习' }).click()
-  const learn = page.getByRole('menu', { name: '学习' })
-  const quick = learn.getByRole('menuitem', { name: '快速上手' })
-  await expect(quick).not.toHaveAttribute('href', /.+/)
-  await expect(learn.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
-})
-
 test('alerts: 提醒在当前格子里打开提醒面板', async ({ page }) => {
   await openMenu(page)
   await page.getByRole('menuitem', { name: '提醒' }).click()
   await expect(page.getByRole('region', { name: /^提醒（窗格/ })).toBeVisible()
 })
 
-test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没连本机服务时写明原因，清空按钮不能点', async ({
+test('settings-replay: 设置 › 回放 有本地历史的占用与清空；没连本机服务时写明原因，清空按钮不能点', async ({
   page,
 }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
   const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }).click()
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }),
   ).toHaveAttribute('aria-current', 'true')
-  await expect(dialog.getByRole('spinbutton', { name: '历史缓存上限' })).toBeVisible()
-  await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和改历史缓存。')
-  await expect(dialog.getByRole('button', { name: '清空历史缓存' })).toBeDisabled()
+  await expect(dialog.getByText('本地历史数据')).toBeVisible()
+  await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和清空本地历史。')
+  await expect(dialog.getByRole('button', { name: '清空本地历史' })).toBeDisabled()
 })
 
 test('new-panel-unbuilt: 开发构建的「新建 › 新面板」照旧列出未实装的面板并标「未实装」，已实装的不标（#722）', async ({

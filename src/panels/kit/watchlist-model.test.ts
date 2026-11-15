@@ -35,21 +35,21 @@ const refs = (rows: readonly WatchRow[]) => rows.map((row) => row.ref)
 
 describe('自选面板的模型', () => {
   it('一行：目录里有的带名字、类型、精度；没有的只有代码与交易所', () => {
-    expect(rowOf('SIM1USDT.P@sim')).toMatchObject({
+    expect(rowOf('SIM1USDT-PERP.SIM')).toMatchObject({
       code: 'SIM1USDT.P',
       base: 'SIM1',
       quote: 'USDT',
-      venue: 'sim',
+      venue: 'SIM',
       product: 'perp',
       category: 'crypto',
       precision: 1,
     })
-    expect(watchRow('BTCUSDT.P@binance', undefined, null)).toEqual({
-      ref: 'BTCUSDT.P@binance',
+    expect(watchRow('BTCUSDT-PERP.BINANCE', undefined, null)).toEqual({
+      ref: 'BTCUSDT-PERP.BINANCE',
       code: 'BTCUSDT.P',
       base: null,
       quote: null,
-      venue: 'binance',
+      venue: 'BINANCE',
       product: null,
       category: null,
       precision: null,
@@ -59,24 +59,24 @@ describe('自选面板的模型', () => {
   })
 
   it('筛选：名字里含的字不分大小写；资产类、交易所、市场类型', () => {
-    const rows = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim'].map((ref) => rowOf(ref))
+    const rows = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM'].map((ref) => rowOf(ref))
     const all = { text: '', assetClass: 'all', venue: 'all', product: 'all' }
-    expect(refs(filterRows(rows, { ...all, text: 'sim3' }))).toEqual(['SIM3USDT@sim'])
-    expect(refs(filterRows(rows, { ...all, product: 'spot' }))).toEqual(['SIM3USDT@sim', 'SIM4USDT@sim'])
+    expect(refs(filterRows(rows, { ...all, text: 'sim3' }))).toEqual(['SIM3USDT.SIM'])
+    expect(refs(filterRows(rows, { ...all, product: 'spot' }))).toEqual(['SIM3USDT.SIM', 'SIM4USDT.SIM'])
     expect(filterRows(rows, { ...all, assetClass: 'stocks' })).toEqual([])
-    expect(filterRows(rows, { ...all, venue: 'binance' })).toEqual([])
+    expect(filterRows(rows, { ...all, venue: 'BINANCE' })).toEqual([])
   })
 
   it('排序：数字从大到小、名字从 A 到 Z；没有值的总在最后；值一样的保持原来的顺序', () => {
     const rows = [
-      rowOf('A@sim', { changePercent: 1 }),
-      rowOf('B@sim', null),
-      rowOf('C@sim', { changePercent: 5 }),
-      rowOf('D@sim', { changePercent: 1 }),
+      rowOf('A.SIM', { changePercent: 1 }),
+      rowOf('B.SIM', null),
+      rowOf('C.SIM', { changePercent: 5 }),
+      rowOf('D.SIM', { changePercent: 1 }),
     ]
-    expect(refs(sortRows(rows, { column: 'change', descending: true }))).toEqual(['C@sim', 'A@sim', 'D@sim', 'B@sim'])
-    expect(refs(sortRows(rows, { column: 'change', descending: false }))).toEqual(['A@sim', 'D@sim', 'C@sim', 'B@sim'])
-    expect(refs(sortRows(rows, { column: 'symbol', descending: true }))).toEqual(['D@sim', 'C@sim', 'B@sim', 'A@sim'])
+    expect(refs(sortRows(rows, { column: 'change', descending: true }))).toEqual(['C.SIM', 'A.SIM', 'D.SIM', 'B.SIM'])
+    expect(refs(sortRows(rows, { column: 'change', descending: false }))).toEqual(['A.SIM', 'D.SIM', 'C.SIM', 'B.SIM'])
+    expect(refs(sortRows(rows, { column: 'symbol', descending: true }))).toEqual(['D.SIM', 'C.SIM', 'B.SIM', 'A.SIM'])
     expect(refs(sortRows(rows, { column: 'funding', descending: true }))).toEqual(refs(rows))
     expect(refs(sortRows(rows, { column: 'nope', descending: true }))).toEqual(refs(rows))
     expect(refs(sortRows(rows, null))).toEqual(refs(rows))

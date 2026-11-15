@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 品种目录照 OpenMarket 的品种搜索：分类页签、交易所（按分类列出、可多选）、计价货币、产品类型、已保存视图。
 // 这里只有目录（交易所与它们开的市场），没有任何品种与行情——品种列表来自已连接的数据源。
-// 品种身份照 ATAS：代码@数据源，同一个代码在不同交易所是不同的品种。
+// 品种身份是「代码.场所」（决策记录 0044）：同一个代码在不同场所是不同的品种；数据源不是身份的一部分，用哪个源由路由选。
 
 import type { Message } from './wire/message'
 import { BSE_RULES, SH_SZ_RULES } from './rules-cn'
@@ -33,7 +33,14 @@ export const QUOTES = ['USD', 'USDT', 'USDC', 'EUR', 'CNY', 'HKD', 'KRW'] as con
 export type Quote = (typeof QUOTES)[number]
 
 export type Venue = {
+  /**
+   * 场所代码（决策记录 0044）：品种 id「代码.场所」里点后面的那段。A 股与美股、港股、芝商所用 ISO 10383 的 MIC（XSHG、XSHE、XNAS……；
+   * 北交所 BJSE 待核对，见 venue.ts；XNAS、XNYS、XCBO、XCME、XHKG 是众所周知的 MIC，没逐个核对 ISO 官方表）；加密交易所没有 MIC，
+   * 用交易所英文名大写（BINANCE、OKX，照 NautilusTrader）；SIM 是模拟市场。
+   */
   id: string
+  /** 搜索与「更多」词表里的主词（小写，用户习惯的写法：sse、binance），不把场所代码摆到用户眼前。 */
+  word: string
   /** 专名（Binance、CME）直接写字符串，不翻译；有中文名的（上交所）写消息描述符，界面按语言翻。 */
   name: string | Message
   /** 没有 logo 时的字母块（OpenMarket 无图时也是字母块）。同 name：中文的字写消息描述符。 */
@@ -54,7 +61,8 @@ export type Venue = {
 
 export const VENUES: readonly Venue[] = [
   {
-    id: 'hyperliquid',
+    id: 'HYPERLIQUID',
+    word: 'hyperliquid',
     timeZone: 'UTC',
     name: 'Hyperliquid',
     mark: 'HL',
@@ -63,7 +71,8 @@ export const VENUES: readonly Venue[] = [
     aliases: ['hl'],
   },
   {
-    id: 'binance',
+    id: 'BINANCE',
+    word: 'binance',
     timeZone: 'UTC',
     name: 'Binance',
     mark: 'BN',
@@ -73,7 +82,8 @@ export const VENUES: readonly Venue[] = [
     aliases: ['币安'],
   },
   {
-    id: 'coinbase',
+    id: 'COINBASE',
+    word: 'coinbase',
     timeZone: 'UTC',
     name: 'Coinbase',
     mark: 'CB',
@@ -81,7 +91,8 @@ export const VENUES: readonly Venue[] = [
     products: ['spot', 'perp', 'future'],
   },
   {
-    id: 'bybit',
+    id: 'BYBIT',
+    word: 'bybit',
     timeZone: 'UTC',
     name: 'Bybit',
     mark: 'BY',
@@ -89,7 +100,8 @@ export const VENUES: readonly Venue[] = [
     products: ['spot', 'perp', 'future', 'option'],
   },
   {
-    id: 'okx',
+    id: 'OKX',
+    word: 'okx',
     timeZone: 'UTC',
     name: 'OKX',
     mark: 'OK',
@@ -99,7 +111,8 @@ export const VENUES: readonly Venue[] = [
     aliases: ['欧易'],
   },
   {
-    id: 'deribit',
+    id: 'DERIBIT',
+    word: 'deribit',
     timeZone: 'UTC',
     name: 'Deribit',
     mark: 'DR',
@@ -107,19 +120,45 @@ export const VENUES: readonly Venue[] = [
     products: ['perp', 'future', 'option'],
   },
   {
-    id: 'gate',
+    id: 'GATE',
+    word: 'gate',
     timeZone: 'UTC',
     name: 'Gate',
     mark: 'GT',
     classes: ['crypto', 'stocks'],
     products: ['spot', 'perp', 'future'],
   },
-  { id: 'bitfinex', timeZone: 'UTC', name: 'Bitfinex', mark: 'BF', classes: ['crypto'], products: ['spot', 'perp'] },
-  { id: 'bitmex', timeZone: 'UTC', name: 'BitMEX', mark: 'BX', classes: ['crypto'], products: ['perp', 'future'] },
-  { id: 'bitstamp', timeZone: 'UTC', name: 'Bitstamp', mark: 'BS', classes: ['crypto'], products: ['spot'] },
-  { id: 'upbit', timeZone: 'UTC', name: 'Upbit', mark: 'UP', classes: ['crypto'], products: ['spot'] },
   {
-    id: 'cme',
+    id: 'BITFINEX',
+    word: 'bitfinex',
+    timeZone: 'UTC',
+    name: 'Bitfinex',
+    mark: 'BF',
+    classes: ['crypto'],
+    products: ['spot', 'perp'],
+  },
+  {
+    id: 'BITMEX',
+    word: 'bitmex',
+    timeZone: 'UTC',
+    name: 'BitMEX',
+    mark: 'BX',
+    classes: ['crypto'],
+    products: ['perp', 'future'],
+  },
+  {
+    id: 'BITSTAMP',
+    word: 'bitstamp',
+    timeZone: 'UTC',
+    name: 'Bitstamp',
+    mark: 'BS',
+    classes: ['crypto'],
+    products: ['spot'],
+  },
+  { id: 'UPBIT', word: 'upbit', timeZone: 'UTC', name: 'Upbit', mark: 'UP', classes: ['crypto'], products: ['spot'] },
+  {
+    id: 'XCME',
+    word: 'cme',
     timeZone: 'America/Chicago',
     name: 'CME',
     mark: 'CM',
@@ -129,7 +168,8 @@ export const VENUES: readonly Venue[] = [
     aliases: ['芝商所'],
   },
   {
-    id: 'nasdaq',
+    id: 'XNAS',
+    word: 'nasdaq',
     timeZone: 'America/New_York',
     name: 'NASDAQ',
     mark: 'NQ',
@@ -139,7 +179,8 @@ export const VENUES: readonly Venue[] = [
     aliases: ['纳斯达克'],
   },
   {
-    id: 'nyse',
+    id: 'XNYS',
+    word: 'nyse',
     timeZone: 'America/New_York',
     name: 'NYSE',
     mark: 'NY',
@@ -149,7 +190,37 @@ export const VENUES: readonly Venue[] = [
     aliases: ['纽交所'],
   },
   {
-    id: 'cboe',
+    id: 'ARCX',
+    word: 'arca',
+    timeZone: 'America/New_York',
+    name: 'NYSE Arca',
+    mark: 'AR',
+    classes: ['stocks'],
+    products: ['spot'],
+  },
+  {
+    id: 'XASE',
+    word: 'amex',
+    timeZone: 'America/New_York',
+    name: 'NYSE American',
+    mark: 'AM',
+    classes: ['stocks'],
+    products: ['spot'],
+    aliases: ['nyse-american'],
+  },
+  {
+    id: 'BATS',
+    word: 'bats',
+    timeZone: 'America/New_York',
+    name: 'Cboe BZX',
+    mark: 'BZ',
+    classes: ['stocks'],
+    products: ['spot'],
+    aliases: ['bzx'],
+  },
+  {
+    id: 'XCBO',
+    word: 'cboe',
     timeZone: 'America/Chicago',
     name: 'CBOE',
     mark: 'CE',
@@ -157,7 +228,8 @@ export const VENUES: readonly Venue[] = [
     products: ['spot', 'option'],
   },
   {
-    id: 'sse',
+    id: 'XSHG',
+    word: 'sse',
     timeZone: 'Asia/Shanghai',
     name: /*i18n*/ { id: 'market.venue.sse.name', message: '上交所' },
     mark: /*i18n*/ { id: 'market.venue.sse.mark', message: '沪' },
@@ -168,7 +240,8 @@ export const VENUES: readonly Venue[] = [
     rules: SH_SZ_RULES,
   },
   {
-    id: 'szse',
+    id: 'XSHE',
+    word: 'szse',
     timeZone: 'Asia/Shanghai',
     name: /*i18n*/ { id: 'market.venue.szse.name', message: '深交所' },
     mark: /*i18n*/ { id: 'market.venue.szse.mark', message: '深' },
@@ -179,7 +252,8 @@ export const VENUES: readonly Venue[] = [
     rules: SH_SZ_RULES,
   },
   {
-    id: 'bse',
+    id: 'BJSE',
+    word: 'bse',
     timeZone: 'Asia/Shanghai',
     name: /*i18n*/ { id: 'market.venue.bse.name', message: '北交所' },
     mark: /*i18n*/ { id: 'market.venue.bse.mark', message: '北' },
@@ -190,7 +264,8 @@ export const VENUES: readonly Venue[] = [
     rules: BSE_RULES,
   },
   {
-    id: 'hkex',
+    id: 'XHKG',
+    word: 'hkex',
     timeZone: 'Asia/Hong_Kong',
     name: /*i18n*/ { id: 'market.venue.hkex.name', message: '港交所' },
     mark: /*i18n*/ { id: 'market.venue.hkex.mark', message: '港' },
@@ -203,7 +278,8 @@ export const VENUES: readonly Venue[] = [
 
 /** 模拟市场（决策记录 0009）：只在开发与测试里有数据。能按代码解析出来，但不进交易所列表。 */
 export const SIM_VENUE: Venue = {
-  id: 'sim',
+  id: 'SIM',
+  word: 'sim',
   timeZone: 'UTC',
   name: /*i18n*/ { id: 'market.venue.sim.name', message: '模拟' },
   mark: /*i18n*/ { id: 'market.venue.sim.mark', message: '模' },
@@ -246,20 +322,20 @@ export type SavedView = {
 }
 export const SAVED_VIEWS: readonly SavedView[] = [
   { id: 'all', name: /*i18n*/ { id: 'market.view.all', message: '全部' }, category: 'all' },
-  { id: 'hyperliquid', name: 'Hyperliquid', category: 'crypto', venues: ['hyperliquid'] },
-  { id: 'cme', name: /*i18n*/ { id: 'market.view.cme', message: '芝商所 CME' }, category: 'futures', venues: ['cme'] },
+  { id: 'hyperliquid', name: 'Hyperliquid', category: 'crypto', venues: ['HYPERLIQUID'] },
+  { id: 'cme', name: /*i18n*/ { id: 'market.view.cme', message: '芝商所 CME' }, category: 'futures', venues: ['XCME'] },
   {
     id: 'us',
     name: /*i18n*/ { id: 'market.view.us', message: '美股' },
     category: 'stocks',
-    venues: ['nasdaq', 'nyse', 'cboe'],
+    venues: ['XNAS', 'XNYS', 'XCBO'],
   },
-  { id: 'hk', name: /*i18n*/ { id: 'market.view.hk', message: '港股' }, category: 'stocks', venues: ['hkex'] },
+  { id: 'hk', name: /*i18n*/ { id: 'market.view.hk', message: '港股' }, category: 'stocks', venues: ['XHKG'] },
   {
     id: 'ashare',
     name: /*i18n*/ { id: 'market.view.ashare', message: 'A 股' },
     category: 'stocks',
-    venues: ['sse', 'szse', 'bse'],
+    venues: ['XSHG', 'XSHE', 'BJSE'],
   },
 ]
 
@@ -287,15 +363,33 @@ export function activeView(filter: SymbolFilter): string | null {
   return view?.id ?? null
 }
 
-export type SymbolRef = { code: string; venue: Venue | null }
-
-export function parseSymbolRef(ref: string): SymbolRef {
-  const at = ref.lastIndexOf('@')
-  if (at <= 0) return { code: ref, venue: null }
-  return { code: ref.slice(0, at), venue: venueById(ref.slice(at + 1)) ?? null }
+export type SymbolRef = {
+  /** 显示用的代码：永续写成「代码.P」（BTCUSDT-PERP.BINANCE 显示 BTCUSDT.P），跟品种目录的 code 一个写法。 */
+  code: string
+  venue: Venue | null
 }
 
-/** 品种（代码@数据源）所在交易所的时区；交易所不认识或没写 @ 时是 null（不猜）。 */
+/** 永续在品种 id 里的后缀（决策记录 0044 第 3 条，NautilusTrader 的写法）。 */
+export const PERP_SUFFIX = '-PERP'
+
+/** 品种 id（代码.场所）拆成显示代码与场所；场所取最后一个点之后的部分，没有点时场所是 null。 */
+export function parseSymbolRef(ref: string): SymbolRef {
+  const dot = ref.lastIndexOf('.')
+  if (dot <= 0) return { code: ref, venue: null }
+  const raw = ref.slice(0, dot)
+  return {
+    code: raw.endsWith(PERP_SUFFIX) ? `${raw.slice(0, -PERP_SUFFIX.length)}.P` : raw,
+    venue: venueById(ref.slice(dot + 1)) ?? null,
+  }
+}
+
+/** 显示用的代码（BTCUSDT.P）加场所换回品种 id：parseSymbolRef 的逆；永续的 .P 写回 -PERP 后缀。 */
+export const refOfDisplayCode = (code: string, venue: string): string =>
+  code.endsWith('.P') ? formatSymbolRef(code.slice(0, -2), venue, 'perp') : formatSymbolRef(code, venue)
+
+/** 品种所在场所的时区；场所不认识或不是「代码.场所」时是 null（不猜）。 */
 export const symbolTimeZone = (ref: string): string | null => parseSymbolRef(ref).venue?.timeZone ?? null
 
-export const formatSymbolRef = (code: string, venue: string) => `${code}@${venue}`
+/** 交易所原始代码、场所、产品换成品种 id：永续加 -PERP 后缀（同一场所里现货与永续共用代码）。 */
+export const formatSymbolRef = (symbol: string, venue: string, product: ProductType = 'spot') =>
+  `${symbol}${product === 'perp' ? PERP_SUFFIX : ''}.${venue}`

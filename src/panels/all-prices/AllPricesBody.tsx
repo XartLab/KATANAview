@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -184,110 +184,105 @@ function AllPricesTable({
     event.preventDefault()
     handle.current?.input({ type: 'wheel', deltaY })
   }
-  // 右键菜单照 ATAS 的 All Prices：Save to File、Reset、Clone Window、Change Instrument、Settings。
+  // 右键菜单照 ATAS 的 All Prices 的 Save to File 与 Settings；Reset、Clone Window、Change Instrument 是面板级的，在 ⋮ 的模板 › 恢复出厂设置、克隆面板与工具条的品种块（#1839）。
   const entries: MenuEntry[] = [
     {
       type: 'item',
-      label: t`导出 CSV`,
+      label: t`导出 CSV…`,
       disabled: status.state !== 'ready',
       onSelect: () => handle.current?.input({ type: 'command', name: ALL_PRICES_EXPORT }),
     },
-    { type: 'item', label: t`重置`, onSelect: () => ctx.dispatch({ type: 'template', op: 'reset' }) },
-    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: t`换品种…`, onSelect: () => ctx.openDialog({ type: 'instruments' }) },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <div tabIndex={0} role="group" aria-label={t`${symbol} All Prices：方向键、翻页键上下翻，右键打开菜单`} />
-        }
-        className="kc-canvas-table"
-        style={tableStyle(appearance)}
-        onKeyDown={onKeyDown}
-      >
-        <div className="kc-canvas-table-status" role="status">
-          {statusText(periodLabel, status, zone)}
-        </div>
-        <div className="kc-canvas-table-head">
-          {layout.map((column) => {
-            const sorted = sort.key === column.id
-            const sortHint = sorted
-              ? sort.descending
-                ? t`从大到小，点一下反过来`
-                : t`从小到大，点一下反过来`
-              : t`点一下按这一列排序`
-            return (
-              <button
-                key={column.id}
-                type="button"
-                title={t({ message: `${hint(column.id)}。点一下按这一列排序，再点一下反过来`, context: 'tooltip' })}
-                className={`kc-canvas-table-col is-sortable${column.id === 'price' ? '' : ' is-end'}${sorted ? ' is-sorted' : ''}`}
-                style={{ width: `${column.width}%` }}
-                onClick={() => sortBy(column.id)}
-                aria-label={t`${label(column.id)}：${sortHint}`}
-              >
-                {label(column.id)}
-                {sorted && (
-                  <span className="kc-sort-mark" aria-hidden="true">
-                    {sort.descending ? '▼' : '▲'}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-        <PaintSurface
-          key={attempt}
-          kind={ALL_PRICES_PAINTER}
-          source={source}
-          symbol={symbol}
-          view={view}
-          wheel
-          onStatus={onReport}
-          onHandle={(next) => {
-            handle.current = next
-          }}
-          className="kc-canvas-table-rows"
-          canvasClassName="kc-canvas-table-canvas"
-          label={t`${symbol} All Prices：滚轮上下翻`}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          tabIndex={0}
+          role="group"
+          aria-label={t`${symbol} All Prices：方向键、翻页键上下翻，右键打开菜单`}
+          className="kc-canvas-table"
+          style={tableStyle(appearance)}
+          onKeyDown={onKeyDown}
         >
-          {status.state === 'loading' && <PanelState tag={t`加载中`} title={t`正在汇总这段时间的成交`} />}
-          {status.state === 'empty' && (
-            <PanelState title={t`这段时间没有成交`}>
-              <p>{t`换个时段试试。`}</p>
-            </PanelState>
-          )}
-          {status.state === 'invalid' && (
-            <PanelState
-              tag={t`待改`}
-              title={String(settings.customStart ?? '').trim() ? t`自定义时段写错了` : t`还没填自定义时段`}
-              actions={<Button onClick={() => ctx.openSettings('data')}>{t`填写起止…`}</Button>}
-            >
-              <p>{t`起止按显示时区（${zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。`}</p>
-            </PanelState>
-          )}
-          {status.state === 'error' && (
-            <PanelState
-              tag={t`出错`}
-              title={t`没取到汇总`}
-              actions={<Button onClick={() => setAttempt((value) => value + 1)}>{t`重试`}</Button>}
-            >
-              <p>{status.message}</p>
-            </PanelState>
-          )}
-        </PaintSurface>
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={t`All Prices 菜单`}>
-            <MenuEntries entries={entries} />
-          </ContextMenu.Popup>
-        </ContextMenu.Positioner>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+          <div className="kc-canvas-table-status" role="status">
+            {statusText(periodLabel, status, zone)}
+          </div>
+          <div className="kc-canvas-table-head">
+            {layout.map((column) => {
+              const sorted = sort.key === column.id
+              const sortHint = sorted
+                ? sort.descending
+                  ? t`从大到小，点一下反过来`
+                  : t`从小到大，点一下反过来`
+                : t`点一下按这一列排序`
+              return (
+                <button
+                  key={column.id}
+                  type="button"
+                  title={t({ message: `${hint(column.id)}。点一下按这一列排序，再点一下反过来`, context: 'tooltip' })}
+                  className={`kc-canvas-table-col is-sortable${column.id === 'price' ? '' : ' is-end'}${sorted ? ' is-sorted' : ''}`}
+                  style={{ width: `${column.width}%` }}
+                  onClick={() => sortBy(column.id)}
+                  aria-label={t`${label(column.id)}：${sortHint}`}
+                >
+                  {label(column.id)}
+                  {sorted && (
+                    <span className="kc-sort-mark" aria-hidden="true">
+                      {sort.descending ? '▼' : '▲'}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <PaintSurface
+            key={attempt}
+            kind={ALL_PRICES_PAINTER}
+            source={source}
+            symbol={symbol}
+            view={view}
+            wheel
+            onStatus={onReport}
+            onHandle={(next) => {
+              handle.current = next
+            }}
+            className="kc-canvas-table-rows"
+            canvasClassName="kc-canvas-table-canvas"
+            label={t`${symbol} All Prices：滚轮上下翻`}
+          >
+            {status.state === 'loading' && <PanelState tag={t`加载中`} title={t`正在汇总这段时间的成交`} />}
+            {status.state === 'empty' && (
+              <PanelState title={t`这段时间没有成交`}>
+                <p>{t`换个时段试试。`}</p>
+              </PanelState>
+            )}
+            {status.state === 'invalid' && (
+              <PanelState
+                tag={t`待改`}
+                title={String(settings.customStart ?? '').trim() ? t`自定义时段写错了` : t`还没填自定义时段`}
+                actions={<Button onClick={() => ctx.openSettings('data')}>{t`填写起止…`}</Button>}
+              >
+                <p>{t`起止按显示时区（${zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。`}</p>
+              </PanelState>
+            )}
+            {status.state === 'error' && (
+              <PanelState
+                tag={t`出错`}
+                title={t`没取到汇总`}
+                actions={<Button onClick={() => setAttempt((value) => value + 1)}>{t`重试`}</Button>}
+              >
+                <p>{status.message}</p>
+              </PanelState>
+            )}
+          </PaintSurface>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label={t`All Prices 菜单`}>
+        <MenuEntries entries={entries} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

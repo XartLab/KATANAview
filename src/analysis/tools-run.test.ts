@@ -23,7 +23,7 @@ const clock: SimClock = { now: () => NOW, every: () => () => {} }
 const feed = createSimFeed(clock)
 const source = {
   id: 'sim',
-  venues: ['sim'],
+  venues: ['SIM'],
   name: '模拟行情',
   scope: '测试',
   note: '',
@@ -36,7 +36,7 @@ const source = {
   subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
 } satisfies DataSource
 const env: AnalysisEnv = {
-  source: (symbol) => (symbol.endsWith('@sim') ? source : null),
+  source: (symbol) => (symbol.endsWith('.SIM') ? source : null),
   link: () => {},
   dataset: () => null,
 }
@@ -138,7 +138,7 @@ describe('示例工具：强弱象限', () => {
     expect(
       segments.filter((segment) => segment.value).every((segment) => segment.text !== '—' && !segment.unavailable),
     ).toBe(true)
-    const short = (row: Row) => String(row.symbol).split('@')[0]
+    const short = (row: Row) => String(row.symbol).slice(0, String(row.symbol).lastIndexOf('.')).replace('-PERP', '.P')
     expect(segments.map((segment) => segment.text)).toEqual([
       short(byChange[0]),
       ' 领涨 ',
@@ -158,7 +158,9 @@ describe('示例工具：强弱象限', () => {
     const rows = rowsOf(await resolve(context, (component('plot') as unknown as Spec).data.rows)) as Row[]
     expect(rows.filter((row) => row.gainRank === 1)).toHaveLength(1)
     expect(rows.filter((row) => row.volRank === 1)).toHaveLength(1)
-    expect(rows.map((row) => row.name)).toEqual(SYMBOLS.map((ref) => ref.split('@')[0]))
+    expect(rows.map((row) => row.name)).toEqual(
+      SYMBOLS.map((ref) => ref.slice(0, ref.lastIndexOf('.')).replace('-PERP', '.P')),
+    )
     expect(rows.map((row) => row.focused)).toEqual(SYMBOLS.map((ref) => (ref === SYMBOLS[1] ? 1 : 0)))
     expect(rows.map((row) => row.ring)).toEqual(
       rows.map((row) => (row.focused === 1 ? 'accent' : (row.side as string))),

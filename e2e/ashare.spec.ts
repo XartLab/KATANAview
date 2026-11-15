@@ -45,7 +45,7 @@ const dateOf = (time: number) => new Date(time).toISOString().slice(0, 10)
 
 test('沪市股票的日线：每一根都来自上游（腾讯）的不复权 K 线，时间是交易日的 UTC 0 点', async ({ page }) => {
   const upstream = await start()
-  await openViaService(page, () => service!.main(), chartOf('600519@sse'))
+  await openViaService(page, () => service!.main(), chartOf('600519.XSHG'))
   await loaded(page)
   const shown = await bars(page)
   expect(shown.length).toBeGreaterThan(100)
@@ -59,7 +59,7 @@ test('沪市股票的日线：每一根都来自上游（腾讯）的不复权 K
 
 test('北交所的日线走东方财富', async ({ page }) => {
   const upstream = await start()
-  await openViaService(page, () => service!.main(), chartOf('920992@bse'))
+  await openViaService(page, () => service!.main(), chartOf('920992.BJSE'))
   await loaded(page)
   const bse = security('bj', '920992')
   expect((await bars(page)).every((bar) => bar.close === fakeDay(bse, dateOf(bar.time)).close)).toBe(true)
@@ -70,7 +70,7 @@ test('上游都拒绝时：面板写明真实原因，不放样本数据', async
   const upstream = await start()
   upstream.fail('tencent', 403)
   upstream.fail('eastmoney', 403)
-  await openViaService(page, () => service!.main(), chartOf('600519@sse'))
+  await openViaService(page, () => service!.main(), chartOf('600519.XSHG'))
   await expect(page.locator('#pane')).toContainText('403', { timeout: 20_000 })
   expect(await bars(page)).toEqual([])
 })

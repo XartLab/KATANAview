@@ -21,7 +21,7 @@ k.describe()
   说明见 [Agent 权限](agent-permissions.md)。
 - 被拒的读会抛 `AgentDenied`，被拒的写返回 `{ ok: false, code: 'denied', message }`，message 写明缺哪项、在哪里开。
 - 权限是「先问」的写，不立刻执行：返回 `{ ok: true, status: 'pending', id }`，人在界面里接受后才执行；用 `pending()` 看结果。
-- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`exec` 立刻画在工作台上，
+- 例外是**试穿**（决策记录 0037）：「改面板与工作区」是「先问」时，改当前工作区的 `addPanel`、`setWorkspace`、`movePanel`、`exec` 立刻画在工作台上，
   返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
@@ -44,6 +44,8 @@ k.describe()
 | `catalog(market?)` | 新面板目录（按市场裁剪），带菜单路径。 |
 | `schema(kind)` | 某类面板能改的东西：设置字段、列、工具条；`built` 表示是否已实装。 |
 | `widget(widgetId)` | 某个面板实例。 |
+| `whiteboard(widgetId)` | 研究白板的内容（精简 JSON）：`elements`（类型、文字、位置、`from` / `to` 连线关系；画在形状里的文字并进形状）与还没人接受的 `proposals`（谁提的、mermaid 或元素）。不是白板面板返回 `null`。 |
+| `whiteboardImage(widgetId)` | 研究白板的截图（Promise，PNG 的 data URL，含虚线建议元素）。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
 | `alerts()` | 价格提醒（跟账户走）与触发记录。 |
@@ -69,7 +71,9 @@ k.describe()
 |---|---|
 | `addPanel(kind, { workspaceId?, paneId? })` | 在工作区的格子里加一个面板，返回 `widgetId`。 |
 | `setWorkspace(spec, { workspaceId? })` | 一次交出整个工作区：分割树、每格放什么面板、哪几格同一联动组（见下）。不写工作区就是当前工作区，那个工作区原来的格子整个换掉。整份先校验，有一处不对就什么都不改，返回 `{ ok: false, message, problems }`，`problems` 逐条写出哪里不对；对了返回新面板的 `ids`。记日志。 |
+| `movePanel(widgetId, { paneId, zone })` | 把面板挪到别的格子，跟人在界面上拖面板标题是同一个动作。`paneId` 是目标格子（`describe()` 里的格子 id），`zone` 是 `left` / `right` / `top` / `bottom`（把目标格子一分为二各 50%，面板放进那一半）或 `center`（并成目标格子的标签，排在末尾并选中）。原格子空了就收掉。拖在原地、窗格满 16 个、标签满 8 个时返回 `{ ok: false, message }`。只在面板所在的工作区里挪；记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
+| `exec(widgetId, { type: 'whiteboard', op: 'propose', … })` | 给研究白板提建议（Agent 对白板只有这一种写）。`mermaid`（Mermaid 文本，≤ 8000 字）、`elements`（Excalidraw 元素骨架，≤ 300 个，类型只收 `rectangle`、`diamond`、`ellipse`、`arrow`、`line`、`text`）、`remove`（建议删掉的正式元素 id，从 `whiteboard()` 读）至少给一样，可带 `title`。返回 `{ ok: true, id }`，`id` 是建议的编号。建议在画布上是虚线半透明、标来源，**人点「接受」才生效**；Agent 交 `set` / `accept` / `reject` 一律被拒，已接受的元素也不能直接改（改 = `remove` 加新元素）。例：`exec(id, { type: 'whiteboard', op: 'propose', title: '入场计划', mermaid: 'graph TD; 突破 --> 入场; 入场 --> 止损' })`。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`favorite`（收藏列表：`{ type: 'favorite', list, on }`）、`flag`（给品种打旗：`{ type: 'flag', symbols, color }`，`color` 是 `red`、`blue`、`green`、`orange`、`purple`、`cyan`、`pink` 或 `null` 摘旗，每种颜色自成一张旗标列表）；分组：`addSection`（`list`、`name?`、`before?` 插在这个品种上面）、`renameSection`、`removeSection`（`withSymbols` 为 true 连品种一起删）、`collapseSection`、`place`（`symbols` 挪进 `section`，`null` 是不分组的那一段，`before?` 插在这个品种前面）。新建、复制、加分组的结果带新的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格提醒：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新提醒的 `id`；记日志。 |
@@ -78,11 +82,11 @@ k.describe()
 
 ```js
 const id = k.addPanel('chart').widgetId
-k.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+k.exec(id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
 k.exec(id, { type: 'addLayer', ref: 'rsi' })
 
 const list = k.watchlist({ type: 'create', name: '主力' }).id
-k.watchlist({ type: 'add', list, symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim'] })
+k.watchlist({ type: 'add', list, symbols: ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM'] })
 k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } })
 ```
 
@@ -111,12 +115,12 @@ k.setWorkspace({
 ```
 
 ```js
-k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
+k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
 ```
 
 ```js
-k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'inside', price: 95000, upper: 96000, repeat: 'every' })
-k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2, window: 3600000, repeat: 'minute' })
+k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'inside', price: 95000, upper: 96000, repeat: 'every' })
+k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price: 2, window: 3600000, repeat: 'minute' })
 ```
 
 提醒的条件（`condition`）：
@@ -130,8 +134,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 或 `minute`（最多每分钟一次）。高于、通道内、涨跌这类状态在建好时已经成立就会触发。`expiresAt` 是到期的毫秒时间戳。
 同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）；涨跌的窗口从开始盯这个品种起算。
 
-品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`；模拟 A 股（只在交易时段出柱）：`605990@sim`（沪主板）、`004998@sim`（深主板）、`309790@sim`（创业板）、`689990@sim`（科创板）、`920999@sim`（北交所）、`004997@sim`（ST）。
-换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
+品种写成 `代码.场所`（场所用交易所代码：上交所 `XSHG`、深交所 `XSHE`、北交所 `BJSE`、`BINANCE`、`OKX`、模拟 `SIM`），永续的代码加 `-PERP` 后缀。界面上显示的品种名不变（永续仍显示 `BTCUSDT.P`）。开发服务器里的模拟品种：`SIM1USDT-PERP.SIM`、`SIM2USDT-PERP.SIM`、`SIM3USDT.SIM`、`SIM4USDT.SIM`；模拟 A 股（只在交易时段出柱）：`605990.XSHG`（沪主板）、`004998.XSHE`（深主板）、`309790.XSHE`（创业板）、`689990.XSHG`（科创板）、`920999.BJSE`（北交所）、`004997.XSHE`（ST）。
+换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码.场所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
 数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`），可以带 `params`（只写与默认值不同的项，
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
 拿起绘图工具也走这个通道：`{ type: 'drawingTool', tool: 'trend-line' }`（`tool` 是绘图工具的 id，`null` 是放下），跟在绘图栏里点一样，图上开始等落点；
@@ -142,7 +146,7 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 `op: 'apply'` 用它换掉这张图原有的指标（比较品种留着），`op: 'delete'` 删掉。图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
 比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
 样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
-如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
+如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT-PERP.SIM' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
 新价格坐标轴放在主价格轴的另一边；主价格轴在哪一边由设置 `priceScaleSide`（`right` 默认、`left`）定，`lockPriceRatio`（锁定价格与 K 线比例，`true` 时不再自动缩放）、
 `scalePriceOnly`（只按主图缩放）也在设置里。
 
@@ -155,15 +159,15 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 const ledger = k.ledger
 // 开账户、加品种也要人确认：返回 { ok: true, status: 'pending', id }，人接受后用 ledger.read 取账户 id
 ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' })
-ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT.P@binance', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
+ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT-PERP.BINANCE', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
 // ……人在界面上接受以后
 const account = ledger.read({ kind: 'accounts' })[0].id
 const added = ledger.action({
   type: 'trade.add',
   account,
   trades: [
-    { instrument: 'BTCUSDT.P@binance', side: 'buy', qty: '2', price: '100', time: Date.now() - 60_000, fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }] },
-    { instrument: 'BTCUSDT.P@binance', side: 'sell', qty: '2', price: '101.5', time: Date.now() - 30_000 },
+    { instrument: 'BTCUSDT-PERP.BINANCE', side: 'buy', qty: '2', price: '100', time: Date.now() - 60_000, fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }] },
+    { instrument: 'BTCUSDT-PERP.BINANCE', side: 'sell', qty: '2', price: '101.5', time: Date.now() - 30_000 },
   ],
 })
 // added.batchId 是待确认的批次；人在界面上接受后，下面才读得到
@@ -181,7 +185,7 @@ ledger.read({ kind: 'matches', account })
 const { execution } = k
 execution.status()   // { locked: false, pending: 0 }
 execution.submit(
-  { account: '<回放账户号>', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
+  { account: '<回放账户号>', instrument: 'SIM1USDT-PERP.SIM', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
   '回踩买入',
 )
 k.pending()          // 等人在顶栏「待确认」里接受

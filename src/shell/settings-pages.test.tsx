@@ -71,11 +71,19 @@ describe('设置窗口的页表', () => {
     expect(render()).toContain('跟随系统')
   })
 
+  it('网络页：没连上本机服务时不画表单，写明原因（代理的设置在服务那边）', () => {
+    const page = SETTINGS_PAGES.find((item) => item.id === 'network')!
+    const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
+    expect(html).toContain('本机服务没连上')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('跟随系统')
+  })
+
   it('回放页：没连上本机服务时不假装有数，写明原因，清空按钮不能点', () => {
     const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
     const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
     expect(html).toContain('本机服务没连上')
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空历史缓存<\/button>/)
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空本地历史<\/button>/)
   })
 
   it('声音页的页名、设置项的标题与说明切到英文后写英文（搜索也按当前语言的字）', async () => {
@@ -110,8 +118,8 @@ describe('设置窗口的页表', () => {
     try {
       await activateLocale('en')
       const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
-      expect(html).toContain('The local service isn&#x27;t connected')
-      expect(html).toContain('Clear history cache')
+      expect(html).toContain('The local service is not connected')
+      expect(html).toContain('Clear local history')
       expect(html).not.toMatch(/[\u4e00-\u9fff]/)
     } finally {
       await activateLocale('zh-CN')

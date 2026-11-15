@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { dayRecord, writeRecords } from './test-support.ts'
 import { PathProblem, resolveVipdoc, withRecords } from './vipdoc.ts'
 
+const posix = process.platform !== 'win32'
 let folder: string
 afterEach(async () => {
   await chmod(join(folder, 'locked'), 0o755).catch(() => {})
@@ -52,7 +53,8 @@ describe('resolveVipdoc', () => {
     expect(error.text.message).toContain('盘后数据下载')
   })
 
-  it.skipIf(process.getuid?.() === 0)('没有读权限：permission', async () => {
+  // Windows 上 chmod 只切换只读属性，去不掉目录的读权限，造不出「没权限」：只在 POSIX 上测（root 读得了一切，也跳过）。
+  it.skipIf(!posix || process.getuid?.() === 0)('没有读权限：permission', async () => {
     const base = await make()
     await mkdir(join(base, 'locked'))
     await chmod(join(base, 'locked'), 0o000)

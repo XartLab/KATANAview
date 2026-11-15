@@ -142,20 +142,36 @@ export function createDerivation(data: LedgerData) {
     return out
   }
 
+  /**
+   * 不足一个数量步长的零头当作平了（#407 跟进：现货买 0.001 扣手续费后剩 0.00099899001，平 0.00099899 后留下 0.00000000001，
+   * 交易所下不了这么小的单，表里却是一行「多头 0」）。步长是 0（不校验）的品种照旧。
+   */
+  const isDust = (instrument: string, qty: string): boolean => {
+    const spec = data.instruments.get(instrument)
+    const step = dec(spec?.qtyStep ?? '0')
+    // qtyStep 是 0（不校验，交易所品种）的，用交易所的最小可交易量（dustBelow，#1702）
+    const floor = step.gt(0) ? step : dec(spec?.dustBelow ?? '0')
+    const size = dec(qty).abs()
+    return floor.gt(0) && size.gt(0) && size.lt(floor)
+  }
+
   const positions = (accountId?: string): PositionRow[] =>
     groupsOf(accountId).flatMap((g) =>
       g.legs
         .filter((l) => l.result.position.lots.length > 0 || l.result.matches.length > 0)
-        .map((l) => ({
-          accountId: g.accountId,
-          instrument: g.instrument,
-          leg: l.leg,
-          qty: l.result.position.qty,
-          avgPrice: l.result.position.avgPrice,
-          lots: l.result.position.lots,
-          realizedPnl: l.result.realizedPnl,
-          fees: l.result.fees,
-        })),
+        .map((l) => {
+          const flat = isDust(g.instrument, l.result.position.qty)
+          return {
+            accountId: g.accountId,
+            instrument: g.instrument,
+            leg: l.leg,
+            qty: flat ? '0' : l.result.position.qty,
+            avgPrice: flat ? null : l.result.position.avgPrice,
+            lots: flat ? [] : l.result.position.lots,
+            realizedPnl: l.result.realizedPnl,
+            fees: l.result.fees,
+          }
+        }),
     )
 
   /** 一笔笔交易（进行中的也在），按开仓时间排。归档账户的也在，要不要排除由调用方定（同 matches）。 */

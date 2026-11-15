@@ -1,7 +1,7 @@
 # 在自托管 runner 上跑 CI
 
 不设仓库变量时，CI 默认跑在 GitHub 的 `ubuntu-latest` 上。设了仓库变量 `RUNS_ON` 与 `RUNS_ON_DOCKER`（见下面「runner 路由」），工程门禁、
-浏览器测试与 Update screenshots 就改到自托管 runner 上跑：浏览器与截图任务去 Linux + Docker runner，工程门禁可由 Linux 或原生 Windows runner 承担。来由见 [#259](https://github.com/XartLab/KatanaConsole/issues/259)：
+浏览器测试与 Update screenshots 就改到自托管 runner 上跑：浏览器与截图任务去 Linux + Docker runner，工程门禁可由 Linux 或原生 Windows runner 承担。来由见 [#259](https://github.com/XartLab/KATANAview/issues/259)：
 Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮要 20～35 分钟。
 
 下文的 `<runner-name>` 是装 runner 时自己起的名字（`config.sh --name`），不写进仓库。
@@ -109,7 +109,7 @@ WSL 发行版没有客户端连着时会被停掉，Windows 重启后也不会�
 
 ```powershell
 # GitHub 上：status 应是 online
-gh api repos/XartLab/KatanaConsole/actions/runners --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
+gh api repos/XartLab/katanaview/actions/runners --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
 
 # 服务与日志
 wsl -d archlinux -u root -- systemctl status actions.runner.XartLab-KatanaConsole.<runner-name>.service
@@ -145,9 +145,9 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 4. **注册。** token 一小时内有效，现取现用，不要打印出来：
 
    ```powershell
-   $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/KatanaConsole/actions/runners/registration-token --jq .token
+   $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/katanaview/actions/runners/registration-token --jq .token
    $env:WSLENV = 'RUNNER_TOKEN/u'
-   wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh --unattended --url https://github.com/XartLab/KatanaConsole --token "$RUNNER_TOKEN" --labels katana --name <runner-name> --work _work'
+   wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh --unattended --url https://github.com/XartLab/KATANAview --token "$RUNNER_TOKEN" --labels katana --name <runner-name> --work _work'
    Remove-Item Env:RUNNER_TOKEN, Env:WSLENV
    ```
 
@@ -197,7 +197,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 
    ```powershell
    wsl -d archlinux -u root -- bash -lc 'cd /home/runner/actions-runner && ./svc.sh stop && ./svc.sh uninstall'
-   $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/KatanaConsole/actions/runners/remove-token --jq .token
+   $env:RUNNER_TOKEN = gh api -X POST repos/XartLab/katanaview/actions/runners/remove-token --jq .token
    $env:WSLENV = 'RUNNER_TOKEN/u'
    wsl -d archlinux -u runner -- bash -lc 'cd ~/actions-runner && ./config.sh remove --token "$RUNNER_TOKEN"'
    Remove-Item Env:RUNNER_TOKEN, Env:WSLENV

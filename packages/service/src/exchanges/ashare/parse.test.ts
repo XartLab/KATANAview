@@ -9,31 +9,31 @@ import { kindOf, parseRef, toInstrument, volumeScale } from './symbols.ts'
 import { parsePackage } from './tdx-package.ts'
 import { parseDaily, parseMinutes, parseQuotes } from './tencent.ts'
 
-const moutai = { venue: 'sse', code: '600519' } as const
-const smic = { venue: 'sse', code: '688981' } as const
+const moutai = { venue: 'XSHG', code: '600519' } as const
+const smic = { venue: 'XSHG', code: '688981' } as const
 const utc = (text: string) => Date.parse(`${text}Z`)
 
 describe('品种', () => {
   it('ref 是「代码@交易所」，沪深同号靠交易所分开；别的写法不认', () => {
-    expect(parseRef('000001@sse')).toEqual({ venue: 'sse', code: '000001' })
-    expect(parseRef('000001@szse')).toEqual({ venue: 'szse', code: '000001' })
-    expect(parseRef('BTCUSDT@binance')).toBeNull()
-    expect(parseRef('60051@sse')).toBeNull()
+    expect(parseRef('000001.XSHG')).toEqual({ venue: 'XSHG', code: '000001' })
+    expect(parseRef('000001.XSHE')).toEqual({ venue: 'XSHE', code: '000001' })
+    expect(parseRef('BTCUSDT.BINANCE')).toBeNull()
+    expect(parseRef('60051.XSHG')).toBeNull()
   })
 
   it('按代码段分类：股票（板块）、ETF、指数进目录，回购、B 股不进', () => {
-    expect(kindOf({ venue: 'sse', code: '000001' })).toEqual({ category: 'indices', kind: 'index' })
-    expect(kindOf({ venue: 'szse', code: '000001' })).toEqual({ category: 'stocks', kind: 'stock' })
-    expect(kindOf({ venue: 'sse', code: '510300' })).toEqual({ category: 'stocks', kind: 'fund' })
-    expect(kindOf({ venue: 'szse', code: '159915' })).toEqual({ category: 'stocks', kind: 'fund' })
-    expect(kindOf({ venue: 'bse', code: '899050' })).toEqual({ category: 'indices', kind: 'index' })
-    expect(kindOf({ venue: 'sse', code: '204001' })).toBeNull()
-    expect(kindOf({ venue: 'sse', code: '900901' })).toBeNull()
+    expect(kindOf({ venue: 'XSHG', code: '000001' })).toEqual({ category: 'indices', kind: 'index' })
+    expect(kindOf({ venue: 'XSHE', code: '000001' })).toEqual({ category: 'stocks', kind: 'stock' })
+    expect(kindOf({ venue: 'XSHG', code: '510300' })).toEqual({ category: 'stocks', kind: 'fund' })
+    expect(kindOf({ venue: 'XSHE', code: '159915' })).toEqual({ category: 'stocks', kind: 'fund' })
+    expect(kindOf({ venue: 'BJSE', code: '899050' })).toEqual({ category: 'indices', kind: 'index' })
+    expect(kindOf({ venue: 'XSHG', code: '204001' })).toBeNull()
+    expect(kindOf({ venue: 'XSHG', code: '900901' })).toBeNull()
   })
 
   it('目录的一项带板块、风险警示标记；ETF 的价位是 0.001', () => {
-    expect(toInstrument({ venue: 'szse', code: '000004' }, '*ST国华')).toMatchObject({
-      ref: '000004@szse',
+    expect(toInstrument({ venue: 'XSHE', code: '000004' }, '*ST国华')).toMatchObject({
+      ref: '000004.XSHE',
       name: '*ST国华',
       category: 'stocks',
       board: 'main',
@@ -41,17 +41,17 @@ describe('品种', () => {
       quote: 'CNY',
       tickSize: 0.01,
     })
-    expect(toInstrument({ venue: 'sse', code: '510300' }, '沪深300ETF')).toMatchObject({
+    expect(toInstrument({ venue: 'XSHG', code: '510300' }, '沪深300ETF')).toMatchObject({
       kind: 'fund',
       tickSize: 0.001,
     })
-    expect(toInstrument({ venue: 'sse', code: '000001' }, '上证指数')).not.toHaveProperty('board')
+    expect(toInstrument({ venue: 'XSHG', code: '000001' }, '上证指数')).not.toHaveProperty('board')
   })
 
   it('量：K 线给的是手，科创板给的是股', () => {
     expect(volumeScale(moutai)).toBe(100)
     expect(volumeScale(smic)).toBe(1)
-    expect(volumeScale({ venue: 'bse', code: '920992' })).toBe(100)
+    expect(volumeScale({ venue: 'BJSE', code: '920992' })).toBe(100)
   })
 })
 
@@ -186,14 +186,14 @@ describe('东方财富 K 线', () => {
       rc: 0,
       data: { code: '920992', market: 0, klines: ['2026-10-22,20.00,20.50,20.80,19.90,1234,2500000.00'] },
     }
-    expect(parseKlines(payload, { venue: 'bse', code: '920992' }, period)).toEqual([
+    expect(parseKlines(payload, { venue: 'BJSE', code: '920992' }, period)).toEqual([
       { time: utc('2026-10-22T00:00:00'), open: 20, close: 20.5, high: 20.8, low: 19.9, volume: 123_400 },
     ])
   })
 
   it('分钟线的日期带时刻（结束时刻）', () => {
     const payload = { rc: 0, data: { klines: ['2026-10-22 13:05,20,20,20,20,10,0'] } }
-    expect(parseKlines(payload, { venue: 'bse', code: '920992' }, { kind: 'minute', minutes: 5 })).toEqual([
+    expect(parseKlines(payload, { venue: 'BJSE', code: '920992' }, { kind: 'minute', minutes: 5 })).toEqual([
       { time: utc('2026-10-22T05:00:00'), open: 20, close: 20, high: 20, low: 20, volume: 1000 },
     ])
   })
@@ -212,10 +212,10 @@ describe('通达信盘后包', () => {
     const rows = parsePackage(fakePackage('20261022'), '20261022')
     const priced = FAKE_SECURITIES.filter((item) => !item.dark)
     expect(rows).toHaveLength(priced.length)
-    const moutaiRow = rows.find((row) => row.venue === 'sse' && row.code === '600519')!
+    const moutaiRow = rows.find((row) => row.venue === 'XSHG' && row.code === '600519')!
     const day = fakeDay(FAKE_SECURITIES[0], '2026-10-22')
     expect(moutaiRow).toEqual({
-      venue: 'sse',
+      venue: 'XSHG',
       code: '600519',
       name: '贵州茅台',
       prevClose: day.prevClose,
@@ -227,11 +227,11 @@ describe('通达信盘后包', () => {
       amount: day.amount,
     })
     expect(rows.find((row) => row.code === '880001')).toBeUndefined()
-    expect(rows.find((row) => row.venue === 'szse' && row.code === '000004')?.name).toBe('*ST国华')
+    expect(rows.find((row) => row.venue === 'XSHE' && row.code === '000004')?.name).toBe('*ST国华')
   })
 
   it('2022-05-06 之前的包没有北交所文件是正常的，之后缺了就是残缺', () => {
-    expect(parsePackage(fakePackage('20220104', ['bj']), '20220104').some((row) => row.venue === 'bse')).toBe(false)
+    expect(parsePackage(fakePackage('20220104', ['bj']), '20220104').some((row) => row.venue === 'BJSE')).toBe(false)
     expect(() => parsePackage(fakePackage('20261022', ['bj']), '20261022')).toThrow('缺少 bj261022')
   })
 })

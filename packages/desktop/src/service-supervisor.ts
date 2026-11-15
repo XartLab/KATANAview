@@ -20,6 +20,8 @@ export type ServiceChild = {
 export type ServiceHandle = {
   /** 服务监听的端口；启动失败（超时、提前退出、消息不对）时抛错，且那时子进程已经走了。 */
   readonly ready: Promise<number>
+  /** 系统代理变了，告诉服务（#1609）；服务已经停了或在停就不发。 */
+  setSystemProxy(url: string | null): void
   /** 先请它收尾，限时没走就强杀，等它真的退出。可以重复调用。启动到一半也能调用。 */
   stop(): Promise<void>
 }
@@ -95,6 +97,9 @@ export function startService(input: {
 
   return {
     ready,
+    setSystemProxy(url) {
+      if (!stopping && exitCode === null) child.postMessage({ type: 'system-proxy', url })
+    },
     stop() {
       return (stopping ??= (async () => {
         clearTimeout(deadline)

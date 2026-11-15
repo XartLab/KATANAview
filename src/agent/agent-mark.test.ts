@@ -106,7 +106,7 @@ describe('Agent 做的面板带标记', () => {
     const workspace = controller.activeWorkspace()
     const analysis = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'analysis')!
     const chart = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'chart')!
-    expect(agent.exec(chart, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toMatchObject({ ok: true })
+    expect(agent.exec(chart, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toMatchObject({ ok: true })
     const layer = agent.exec(chart, { type: 'addLayer', ref: 'rsi' }) as { ok: true; id: string }
     expect(widget(chart).origin).toBeUndefined()
     // 图层是 Agent 加的，带自己的标记。

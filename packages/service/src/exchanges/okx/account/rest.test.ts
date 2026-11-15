@@ -104,8 +104,9 @@ describe('私有 REST', () => {
     const rest = createOkxPrivateRest({ env: 'demo', credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
     await Promise.all([rest.config(), rest.balance(), rest.positions(), rest.pendingOrders()])
     expect(okx.requests.every((item) => item.method === 'GET')).toBe(true)
+    // 交易端点要签名：未签名的写请求一律被拒（401），不会被当作订单收下
     const write = await fetch(`${okx.url}/api/v5/trade/order`, { method: 'POST', body: '{}' })
-    expect(write.status).toBe(405)
+    expect(write.status).toBe(401)
   })
 })
 

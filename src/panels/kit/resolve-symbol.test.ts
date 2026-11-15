@@ -10,7 +10,7 @@ const wire = simWire()
 const sources = createServiceSources({ link: wire.link })
 sources.set([wire.info])
 const sim = sources.get('service:sim')!
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 const { instruments, quotes } = loadSimDirectory({ now: () => Date.UTC(2026, 0, 5, 3) })
 
 function directory(patch: Partial<DirectoryState> = {}): DirectoryState {
@@ -64,15 +64,15 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
   })
 
   it('认不得：目录已经从这个数据源拉到了却没有这个代码，或者交易所不认识', () => {
-    expect(resolveSymbol('SIM1.P@sim', sim, directory())).toEqual({ state: 'unknown', symbol: 'SIM1.P@sim' })
+    expect(resolveSymbol('SIM1-PERP.SIM', sim, directory())).toEqual({ state: 'unknown', symbol: 'SIM1-PERP.SIM' })
     expect(resolveSymbol('SIM1USDT.P', sim, directory())).toEqual({ state: 'unknown', symbol: 'SIM1USDT.P' })
-    expect(resolveSymbol('SIM1USDT.P@nowhere', null, null)).toEqual({ state: 'unknown', symbol: 'SIM1USDT.P@nowhere' })
+    expect(resolveSymbol('SIM1USDT.P.NOWHERE', null, null)).toEqual({ state: 'unknown', symbol: 'SIM1USDT.P.NOWHERE' })
   })
 
   it('目录拉的不是这个数据源（刚连上、还没重拉）时不算认不得，还在取', () => {
-    expect(resolveSymbol('SIM1.P@sim', sim, directory({ sources: [] }))).toEqual({
+    expect(resolveSymbol('SIM1-PERP.SIM', sim, directory({ sources: [] }))).toEqual({
       state: 'loading',
-      symbol: 'SIM1.P@sim',
+      symbol: 'SIM1-PERP.SIM',
     })
   })
 })

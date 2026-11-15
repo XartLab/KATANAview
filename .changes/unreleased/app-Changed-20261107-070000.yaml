@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Symbol search no longer dead-ends when a data source fails.** If a source is down (for example Binance blocked in your region), the search window keeps working with the sources that are up and shows a banner at the top naming the failing source and the reason, with Retry and a link to fix it in Connections. With no data source connected, the empty state's Add connection button opens the add form directly, and the No data source labels on the saved views are now clickable and open the same form."
+time: 2026-11-07T07:00:00Z

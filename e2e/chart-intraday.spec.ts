@@ -8,7 +8,7 @@ import { openPanel } from './support'
 // 这时 1 分钟线已经跨过午休。断言用户看得到的：基准线在交易所给的昨收上、价格轴围绕它上下对称、11:30 收盘的那根后面直接接 13:00、
 // 图例里有 VWAP 均价线、倒计时不写。期望的昨收从行情另读，不拿被测的代码当答案。
 
-const STOCK = '605990@sim'
+const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T14:00:00+08:00')
 const prevClose = () => loadSimDirectory({ now: () => NOW }).quotes.get(STOCK)!.prevClose!
 

@@ -8,10 +8,10 @@ const at = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:0
 const NOW = at('2026-10-21', '10:00')
 
 const MAOTAI: Instrument = {
-  ref: '600519@sse',
+  ref: '600519.XSHG',
   code: '600519',
   symbol: '600519',
-  venue: 'sse',
+  venue: 'XSHG',
   category: 'stocks',
   product: 'spot',
   base: '600519',
@@ -38,6 +38,6 @@ describe('仓位簿的可卖量（#461）', () => {
   })
 
   it('品种目录里没有的品种不猜，返回 null（可卖等于仓位）', () => {
-    expect(sellable({ accountId: 'a', instrument: 'BTCUSDT@binance', qty: '1' })).toBeNull()
+    expect(sellable({ accountId: 'a', instrument: 'BTCUSDT.BINANCE', qty: '1' })).toBeNull()
   })
 })

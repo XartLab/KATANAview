@@ -72,6 +72,16 @@ describe('币安 REST 客户端', () => {
     expect(calls).toBe(1)
   })
 
+  it('错误带结构化的上游原因（#1670）：币安自己的码优先，没有码是 http:<状态>，没有响应的不带', async () => {
+    const rest = (reply: () => Response) => client(reply).rest.get('/x', {}, 1)
+    expect(await failure(rest(() => new Response('', { status: 451 })))).toMatchObject({
+      upstream: { code: 'http:451', status: 451 },
+    })
+    const api = new Response(JSON.stringify({ code: -1121, msg: 'Invalid symbol.' }), { status: 400 })
+    expect(await failure(rest(() => api))).toMatchObject({ upstream: { code: '-1121', status: 400 } })
+    expect((await failure(rest(() => new Response('<html>', { status: 200 }))))?.upstream).toBeUndefined()
+  })
+
   it('451 与 403：地区或防火墙，说人话', async () => {
     expect((await failure(client(() => new Response('', { status: 451 })).rest.get('/x', {}, 1)))!.message).toContain(
       '地区',

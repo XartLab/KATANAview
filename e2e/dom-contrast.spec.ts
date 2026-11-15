@@ -17,8 +17,10 @@ for (const theme of ['console', 'graphite'] as const) {
       await openPanel(page, { kind: 'dom', connect: false })
       await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme)
       const measured = await page.evaluate(
-        async ({ module, kindName }) => {
-          const draw = (await import(/* @vite-ignore */ module)) as typeof import('../src/panels/dom/dom-draw')
+        async ({ kindName }) => {
+          // 测试台把 dom-draw 放在 window 上（e2e/harness/panel.tsx）：打包产物里没有开发服务器的 /@fs 路径可动态引入。
+          const draw = (window as unknown as { harnessDomDraw: typeof import('../src/panels/dom/dom-draw') })
+            .harnessDomDraw
           const holder = document.createElement('div')
           holder.className = 'kc-dom'
           document.body.append(holder)
@@ -30,6 +32,8 @@ for (const theme of ['console', 'graphite'] as const) {
             price: index,
             bid: amount,
             ask: amount,
+            bidLevel: amount,
+            askLevel: amount,
             buys: null,
             sells: null,
             volume: null,
@@ -113,7 +117,7 @@ for (const theme of ['console', 'graphite'] as const) {
           canvas.remove()
           return result
         },
-        { module: `/@fs${process.cwd()}/src/panels/dom/dom-draw.ts`, kindName: kind },
+        { kindName: kind },
       )
       const lines = measured.map(
         (m: Measured) => `${m.heat} ${m.bar} 亮度 ${m.barLuminance.toFixed(2)} → ${m.peak.toFixed(2)}:1`,

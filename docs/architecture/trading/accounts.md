@@ -15,8 +15,8 @@ type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 |---|---|---|---|---|---|
 | 手工记账账户（接不上 API 的账户：任何券商、线下交易） | `manual` / `import` | `null` | 不下单，只记已发生的事 | 用户（界面、Agent 经待确认批次、CSV 导入） | 已落地 |
 | 回放账户 | `replay` | `{ provider: 'replay', ref: '<页面标识>:<回放场次>' }` | Gateway，场所是回放场所 | Gateway（适配器写入口） | 已落地 |
-| 交易所 API 账户：模拟盘 | `sim` | `{ provider: 'okx', ref: 'demo:<账户>' }`（提议，#403） | Gateway，场所是 OKX 场所 | Gateway | 计划（#405 只读、#407 下单） |
-| 交易所 API 账户：实盘 | `live` | `{ provider: 'okx', ref: 'live:<账户>' }`（提议，#403） | Gateway；**现在 `live` 账户没有场所，下单一律拒**；#407 的验收写明「实盘账户仍然被拒」 | Gateway | 计划，且 #407 不开放实盘 |
+| 交易所 API 账户：模拟盘 | `sim` | `{ provider: 'okx', ref: 'okx:<uid>:demo' }` | Gateway，场所是 OKX 场所（#407 已落地：`exchanges/okx/trade/`；账户的 API 密钥没有交易权限时 `trading` 能力是 error 并写原因） | Gateway（`gateway.reports`，只读）：账户、委托、成交、对账补齐，断开只标状态不删记录 | 只读已落地（#1459）；下单已落地（#407：下单面板、订单表撤单、仓位表平仓都按网关能力开放，不写死来源） |
+| 交易所 API 账户：实盘 | `live` | `{ provider: 'okx', ref: 'okx:<uid>:live' }`（账户通道不接实盘，所以现在不会有记录；账户在第一次真正同步时才进台账，只存密钥的连接不进） | Gateway；**现在 `live` 账户没有场所，下单一律拒**；#407 的验收写明「实盘账户仍然被拒」 | Gateway | 计划，且 #407 不开放实盘 |
 | 券商柜台账户（A 股） | `live`（提议） | `provider` 取值待定 | Gateway 经 Python 子进程适配器 | Gateway | 已定方向（#412），没有票；待定清单 4 |
 | 引擎（Nautilus）专用账户 | **待定**（现在没有「引擎」来源值） | 待定 | **Nautilus 自己的网关，不是 KATANA 的 Gateway** | Nautilus；KATANA 经桥只读镜像 | 已定方向（#411 结论）；待定清单 2 |
 
@@ -32,7 +32,7 @@ type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 | 回放 | 能，只在开它的那场回放里 | 不能（`replay` 账户的记录只有适配器来源能写） | 受 | 受；价格用回放场所的最新价，不是实时价 | 无需（同步撮合） | 刷新页面后旧账户不能再下单，记录还在；回放结束时在场委托标「过期」 |
 | 交易所模拟盘（OKX demo） | 能（#407） | 不能 | 受 | 受；价格用服务推来的标记价 | 有：重连后 REST 对账，`clOrdId` 幂等（#407） | 模拟盘与实盘按 `external.ref` 绑死，不得混用（0006） |
 | 交易所实盘 | 暂不能（被拒） | 不能 | 受 | 受 | 同上 | 打开实盘的条件没有写进任何票：待定 |
-| 券商柜台（A 股） | 能（计划） | 不能 | 受 | 受 | 要靠适配器实现订单状态查询与成交报告（估计，#411 对 QMT 适配器的评估，未验证） | 涨跌停、T+1 等规则跟着品种走（0019） |
+| 券商柜台（A 股） | 能（QMT，#1697，只用假桥验过） | 不能 | 受 | 受 | 要靠适配器实现订单状态查询与成交报告（估计，#411 对 QMT 适配器的评估，未验证） | 涨跌停、T+1 等规则跟着品种走（0019） |
 | Nautilus 专用账户 | **KATANA 不能下单**；只能发「停止」 | 不能 | **管不到**（它的单不经 KATANA 网关） | **管不到**，由 Nautilus 的 RiskEngine 管 | 由 Nautilus 对账 | 见[外部引擎](engines.md) |
 
 ## 模拟盘与实盘

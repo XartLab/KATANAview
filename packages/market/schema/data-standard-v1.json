@@ -1,0 +1,1378 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "KATANA data interface standard",
+  "description": "Records follow the DBN schema system (databento/dbn, Apache-2.0) with 1e-9 fixed-point integers; 64-bit integers are decimal strings on the wire. See docs/architecture/adr/0044-data-interface-standard-v1.md.",
+  "x-katana-version": 1,
+  "definitions": {
+    "ohlcv-1s": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 32
+            },
+            "ts_event": {
+              "description": "Start of the bar (inclusive), nanoseconds since the UNIX epoch, aligned to the interval in UTC. ohlcv-1d is the UTC calendar day, as in DBN.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "open": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "high": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "low": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "close": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "volume": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        }
+      },
+      "required": ["hd", "open", "high", "low", "close", "volume"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "ohlcv-1m": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 33
+            },
+            "ts_event": {
+              "description": "Start of the bar (inclusive), nanoseconds since the UNIX epoch, aligned to the interval in UTC. ohlcv-1d is the UTC calendar day, as in DBN.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "open": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "high": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "low": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "close": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "volume": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        }
+      },
+      "required": ["hd", "open", "high", "low", "close", "volume"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "ohlcv-1h": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 34
+            },
+            "ts_event": {
+              "description": "Start of the bar (inclusive), nanoseconds since the UNIX epoch, aligned to the interval in UTC. ohlcv-1d is the UTC calendar day, as in DBN.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "open": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "high": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "low": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "close": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "volume": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        }
+      },
+      "required": ["hd", "open", "high", "low", "close", "volume"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "ohlcv-1d": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 35
+            },
+            "ts_event": {
+              "description": "Start of the bar (inclusive), nanoseconds since the UNIX epoch, aligned to the interval in UTC. ohlcv-1d is the UTC calendar day, as in DBN.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "open": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "high": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "low": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "close": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "volume": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        }
+      },
+      "required": ["hd", "open", "high", "low", "close", "volume"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "trades": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 0
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "price": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "action": {
+          "type": "string",
+          "const": "T"
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B", "N"]
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bit field, see FLAGS (bit 7 LAST, 6 TOB, 5 SNAPSHOT, 4 MBP, 3 BAD_TS_RECV, 2 MAYBE_BAD_BOOK)."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Venue sequence number; 0 when the source has none."
+        },
+        "x_trade_id": {
+          "description": "Extension: the venue trade id, for de-duplication.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": ["hd", "price", "size", "action", "side", "flags", "depth", "ts_recv", "sequence"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "mbp-1": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 1
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "price": {
+          "description": "Price of the event (order or level). u64 undefined sentinel when none, such as action R.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Size of the event: the quantity added or removed at that price.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["A", "C", "M", "T", "F", "R", "N"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B", "N"]
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bit field, see FLAGS (bit 7 LAST, 6 TOB, 5 SNAPSHOT, 4 MBP, 3 BAD_TS_RECV, 2 MAYBE_BAD_BOOK)."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Book level where the event happened, 0 is the best price."
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Venue sequence number; 0 when the source has none."
+        },
+        "levels": {
+          "minItems": 1,
+          "maxItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bid_px": {
+                "description": "Price or undefined. Fixed-point integer, 1 unit = 1e-9. i64::MAX (9223372036854775807) means undefined.",
+                "type": "string",
+                "pattern": "^-?\\d{1,19}$"
+              },
+              "ask_px": {
+                "description": "Price or undefined. Fixed-point integer, 1 unit = 1e-9. i64::MAX (9223372036854775807) means undefined.",
+                "type": "string",
+                "pattern": "^-?\\d{1,19}$"
+              },
+              "bid_sz": {
+                "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+                "type": "string",
+                "pattern": "^\\d{1,40}$"
+              },
+              "ask_sz": {
+                "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+                "type": "string",
+                "pattern": "^\\d{1,40}$"
+              },
+              "bid_ct": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "ask_ct": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            },
+            "required": ["bid_px", "ask_px", "bid_sz", "ask_sz", "bid_ct", "ask_ct"],
+            "additionalProperties": false
+          },
+          "description": "The best 1 level(s) after the event, best first."
+        }
+      },
+      "required": ["hd", "price", "size", "action", "side", "flags", "depth", "ts_recv", "sequence", "levels"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "mbp-10": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 10
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "price": {
+          "description": "Price of the event (order or level). u64 undefined sentinel when none, such as action R.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Size of the event: the quantity added or removed at that price.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["A", "C", "M", "T", "F", "R", "N"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B", "N"]
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bit field, see FLAGS (bit 7 LAST, 6 TOB, 5 SNAPSHOT, 4 MBP, 3 BAD_TS_RECV, 2 MAYBE_BAD_BOOK)."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Book level where the event happened, 0 is the best price."
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Venue sequence number; 0 when the source has none."
+        },
+        "levels": {
+          "minItems": 10,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bid_px": {
+                "description": "Price or undefined. Fixed-point integer, 1 unit = 1e-9. i64::MAX (9223372036854775807) means undefined.",
+                "type": "string",
+                "pattern": "^-?\\d{1,19}$"
+              },
+              "ask_px": {
+                "description": "Price or undefined. Fixed-point integer, 1 unit = 1e-9. i64::MAX (9223372036854775807) means undefined.",
+                "type": "string",
+                "pattern": "^-?\\d{1,19}$"
+              },
+              "bid_sz": {
+                "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+                "type": "string",
+                "pattern": "^\\d{1,40}$"
+              },
+              "ask_sz": {
+                "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+                "type": "string",
+                "pattern": "^\\d{1,40}$"
+              },
+              "bid_ct": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "ask_ct": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            },
+            "required": ["bid_px", "ask_px", "bid_sz", "ask_sz", "bid_ct", "ask_ct"],
+            "additionalProperties": false
+          },
+          "description": "The best 10 level(s) after the event, best first."
+        }
+      },
+      "required": ["hd", "price", "size", "action", "side", "flags", "depth", "ts_recv", "sequence", "levels"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "mbo": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 160
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "order_id": {
+          "description": "Unsigned 64-bit integer.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "price": {
+          "description": "Price or undefined. Fixed-point integer, 1 unit = 1e-9. i64::MAX (9223372036854775807) means undefined.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bit field, see FLAGS (bit 7 LAST, 6 TOB, 5 SNAPSHOT, 4 MBP, 3 BAD_TS_RECV, 2 MAYBE_BAD_BOOK)."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["A", "C", "M", "T", "F", "R", "N"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B", "N"]
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "required": ["hd", "order_id", "price", "size", "flags", "action", "side", "ts_recv", "sequence"],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": false
+    },
+    "definition": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 19
+            },
+            "ts_event": {
+              "description": "Time this version of the definition took effect, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "min_price_increment": {
+          "description": "Minimum price tick. Fixed-point 1e-9.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "expiration": {
+          "description": "Last tradable time, undefined for spot and perpetuals.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "activation": {
+          "description": "Time the instrument became tradable, undefined when unknown.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "high_limit_price": {
+          "description": "Highest allowed price of the trading day, undefined when none.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "low_limit_price": {
+          "description": "Lowest allowed price of the trading day, undefined when none.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "contract_multiplier": {
+          "description": "Number of deliverables per instrument. Integer (i32) as in DBN.",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "unit_of_measure_qty": {
+          "description": "Contract size of the instrument in combination with unit_of_measure, for example 0.01 BTC per OKX perpetual contract. Fixed-point 1e-9 (i64) as in DBN.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "unit_of_measure": {
+          "description": "Unit of measure of the contract size, for example BTC or USD. DBN: char[31].",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "min_trade_vol": {
+          "description": "Minimum order size. DBN has u32 here; we use the quantity type.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Quote currency. DBN limits to 3 characters; stablecoins such as FDUSD need more."
+        },
+        "settl_currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "raw_symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The venue symbol. The symbol part of hd.instrument."
+        },
+        "exchange": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]{2,15}$",
+          "description": "Venue code (MIC or crypto exchange name). The venue part of hd.instrument."
+        },
+        "asset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Base asset, for example BTC; the stock code for stocks."
+        },
+        "instrument_class": {
+          "type": "string",
+          "enum": ["B", "C", "F", "I", "K", "M", "P", "S", "T", "X", "Y"]
+        },
+        "security_update_action": {
+          "type": "string",
+          "enum": ["A", "M", "D", "~"],
+          "description": "A add, M modify, D delete, ~ unknown."
+        },
+        "instrument_id": {
+          "description": "Numeric id assigned by the local store; DBN carries it in every record header.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "x_asset_class": {
+          "description": "Extension: asset class of the catalog.",
+          "type": "string",
+          "enum": ["crypto", "stocks", "futures", "forex", "commodities", "indices", "options", "economy"]
+        },
+        "x_product": {
+          "description": "Extension: spot, perpetual, future or option.",
+          "type": "string",
+          "enum": ["spot", "perp", "future", "option"]
+        },
+        "x_price_precision": {
+          "description": "Extension: decimals to display. Not always derivable from the tick.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "x_qty_increment": {
+          "description": "Extension: order size step.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_name": {
+          "description": "Extension: short name such as the Chinese stock name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "x_board": {
+          "description": "Extension: A-share board, drives price limits.",
+          "type": "string",
+          "enum": ["main", "chinext", "star", "bse"]
+        },
+        "x_flags": {
+          "description": "Extension: risk warnings (st, delist_risk).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["st", "delist_risk"]
+          }
+        },
+        "x_kind": {
+          "description": "Extension: stock, fund or convertible. Absent means stock.",
+          "type": "string",
+          "enum": ["stock", "fund", "convertible"]
+        },
+        "x_listed_on": {
+          "description": "Extension: listing date, local date of the venue.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "x_delay_seconds": {
+          "description": "Extension: the quotes are delayed by this many seconds.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "hd",
+        "ts_recv",
+        "min_price_increment",
+        "expiration",
+        "activation",
+        "high_limit_price",
+        "low_limit_price",
+        "currency",
+        "raw_symbol",
+        "exchange",
+        "asset",
+        "instrument_class",
+        "security_update_action"
+      ],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "statistics": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 24
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "ts_ref": {
+          "description": "Reference time of the value, for example the trading day (UTC midnight of the local date). Undefined when unused.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "price": {
+          "description": "Value of price statistics. Undefined when unused.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "quantity": {
+          "description": "Value of non-price statistics, 1e-9 fixed-point when it is a size. i64::MAX when unused.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "stat_type": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "See STAT_TYPES."
+        },
+        "update_action": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            }
+          ],
+          "description": "1 new, 2 delete."
+        },
+        "stat_flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "required": [
+        "hd",
+        "ts_recv",
+        "ts_ref",
+        "price",
+        "quantity",
+        "sequence",
+        "stat_type",
+        "update_action",
+        "stat_flags"
+      ],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "status": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 18
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "action": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "See STATUS_ACTIONS."
+        },
+        "reason": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "trading_event": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "is_trading": {
+          "type": "string",
+          "enum": ["Y", "N", "~"],
+          "description": "Y, N, or ~ for unknown."
+        },
+        "is_quoting": {
+          "type": "string",
+          "enum": ["Y", "N", "~"],
+          "description": "Y, N, or ~ for unknown."
+        },
+        "is_short_sell_restricted": {
+          "type": "string",
+          "enum": ["Y", "N", "~"],
+          "description": "Y, N, or ~ for unknown."
+        }
+      },
+      "required": [
+        "hd",
+        "ts_recv",
+        "action",
+        "reason",
+        "trading_event",
+        "is_trading",
+        "is_quoting",
+        "is_short_sell_restricted"
+      ],
+      "additionalProperties": false,
+      "x-katana-kind": "core",
+      "x-katana-implemented": true
+    },
+    "cn-adjust-factor": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 224
+            },
+            "ts_event": {
+              "description": "Ex-rights day: UTC midnight of the local date, like ohlcv-1d.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "factor": {
+          "description": "Cumulative backward adjustment multiplier from this day on. Fixed-point 1e-9.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        }
+      },
+      "required": ["hd", "ts_recv", "factor"],
+      "additionalProperties": false,
+      "x-katana-kind": "extension",
+      "x-katana-implemented": true
+    },
+    "cn-corporate-action": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 225
+            },
+            "ts_event": {
+              "description": "Ex-rights day: UTC midnight of the local date, like ohlcv-1d.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "cash_per_share": {
+          "description": "Non-negative ratio or amount. Fixed-point integer, 1 unit = 1e-9.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "bonus_per_share": {
+          "description": "Shares granted per share held (bonus and capitalisation). Fixed-point 1e-9.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "rights_per_share": {
+          "description": "Rights shares per share held. Fixed-point 1e-9.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "rights_price": {
+          "description": "Non-negative ratio or amount. Fixed-point integer, 1 unit = 1e-9.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "prev_close": {
+          "description": "Unadjusted close of the last trading day before the ex-rights day.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "reference_price": {
+          "description": "Ex-rights reference price the exchange published for the ex-rights day.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        }
+      },
+      "required": [
+        "hd",
+        "ts_recv",
+        "cash_per_share",
+        "bonus_per_share",
+        "rights_per_share",
+        "rights_price",
+        "prev_close",
+        "reference_price"
+      ],
+      "additionalProperties": false,
+      "x-katana-kind": "extension",
+      "x-katana-implemented": true
+    },
+    "x-liquidation": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 226
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "price": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B"],
+          "description": "Side of the liquidation order: A sell (a long was liquidated), B buy (a short)."
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bit field, see FLAGS (bit 7 LAST, 6 TOB, 5 SNAPSHOT, 4 MBP, 3 BAD_TS_RECV, 2 MAYBE_BAD_BOOK)."
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "x_trade_id": {
+          "description": "The venue id of the liquidation, for de-duplication.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": ["hd", "price", "size", "side", "flags", "ts_recv"],
+      "additionalProperties": false,
+      "x-katana-kind": "extension",
+      "x-katana-implemented": true
+    },
+    "x-book-delta": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 227
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B"],
+          "description": "A the ask side, B the bid side."
+        },
+        "price": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Absolute size at this price after the update. 0 means the price level is gone.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "LAST (bit 7) ends one update; SNAPSHOT (bit 5) on every record of a full snapshot."
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "sequence": {
+          "description": "Strictly increasing per source and instrument.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        }
+      },
+      "required": ["hd", "side", "price", "size", "flags", "ts_recv", "sequence"],
+      "additionalProperties": false,
+      "x-katana-kind": "extension",
+      "x-katana-implemented": true
+    },
+    "recordRequest": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "enum": [
+            "ohlcv-1s",
+            "ohlcv-1m",
+            "ohlcv-1h",
+            "ohlcv-1d",
+            "trades",
+            "mbp-1",
+            "mbp-10",
+            "mbo",
+            "definition",
+            "statistics",
+            "status",
+            "cn-adjust-factor",
+            "cn-corporate-action",
+            "x-liquidation",
+            "x-book-delta"
+          ]
+        },
+        "instrument": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$"
+        },
+        "start": {
+          "description": "Nanoseconds since the UNIX epoch. u64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "end": {
+          "description": "Nanoseconds since the UNIX epoch. u64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["schema", "instrument", "start", "end"],
+      "additionalProperties": false
+    },
+    "subscription": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "enum": [
+            "ohlcv-1s",
+            "ohlcv-1m",
+            "ohlcv-1h",
+            "ohlcv-1d",
+            "trades",
+            "mbp-1",
+            "mbp-10",
+            "mbo",
+            "definition",
+            "statistics",
+            "status",
+            "cn-adjust-factor",
+            "cn-corporate-action",
+            "x-liquidation",
+            "x-book-delta"
+          ]
+        },
+        "instrument": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$"
+        }
+      },
+      "required": ["schema", "instrument"],
+      "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "enum": [
+            "ohlcv-1s",
+            "ohlcv-1m",
+            "ohlcv-1h",
+            "ohlcv-1d",
+            "trades",
+            "mbp-1",
+            "mbp-10",
+            "mbo",
+            "definition",
+            "statistics",
+            "status",
+            "cn-adjust-factor",
+            "cn-corporate-action",
+            "x-liquidation",
+            "x-book-delta"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["history", "live"]
+        },
+        "venues": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{2,15}$"
+          }
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        }
+      },
+      "required": ["schema", "mode", "venues"],
+      "additionalProperties": false
+    }
+  }
+}

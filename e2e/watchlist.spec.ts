@@ -5,7 +5,7 @@ import { FIXED_TIME, openPanel, setTime } from './support'
 // 自选：一个放了四个模拟品种的列表，2026-10-08 03:00 UTC 这一刻的价格、24 小时涨跌与成交额。时间固定时模拟行情不动，画面每次一样；
 // 闪烁那一条把时间往后拨几秒，等下一次推送。键盘、多选、排序、移除用 DOM 断言（测试台的宿主跟应用走同一个列表纯函数）。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 const list = (sort: unknown = null) => [
   { id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort },
 ]
@@ -116,7 +116,7 @@ test('watchlist-menus', async ({ page }) => {
       {
         id: 'w-full',
         name: '满了',
-        items: Array.from({ length: 250 }, (_, i) => ({ type: 'symbol', ref: `X${i}@sim` })),
+        items: Array.from({ length: 250 }, (_, i) => ({ type: 'symbol', ref: `X${i}.SIM` })),
         sort: null,
       },
     ],
@@ -226,6 +226,7 @@ test('watchlist-flash', async ({ page }) => {
   await search.fill('sim3')
   await search.fill('')
   await expect(rows(page)).toHaveCount(4)
+  // browser-practice-allow fixed-wait: 证明清空搜索后行没有闪（负向断言），没有「没发生」的状态可等
   await page.waitForTimeout(300)
   await expect(flashing).toHaveCount(0)
   expect((await seen()).length).toBe(count)

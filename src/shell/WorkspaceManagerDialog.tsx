@@ -2,19 +2,22 @@
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
+import { Star } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../logging/log'
 import {
   decodeWorkspaceState,
   MAX_WORKSPACES,
   serializeWorkspaceState,
+  WORKSPACE_VERSION,
   type ConsoleWorkspace,
   type WorkspaceState,
 } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
-import { Button } from '../ui/Button'
+import { Button, buttonClass } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { TextInput } from '../ui/TextInput'
 import { Led, LINK_GROUPS } from '../ui/Led'
 import { formatHourMinute, formatMonthDayMinute, sameDay } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
@@ -59,11 +62,22 @@ export function WorkspaceManagerDialog({
   }
   const [selectedId, setSelectedId] = useState(workspaceId)
   const [message, setMessage] = useState('')
-  const selected = workspaces.find((item) => item.id === selectedId) ?? workspaces[0]
+  const [query, setQuery] = useState('')
+  // 搜索按名称过滤（不分大小写）；收藏的排前面，其余保持原来的次序（Array.sort 是稳定排序，filter 已经是新数组）。
+  const needle = query.trim().toLowerCase()
+  const shown = workspaces
+    .filter((item) => nameOf(item).toLowerCase().includes(needle))
+    .sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)))
+  // 选中的行被搜索筛掉时，换成结果里的第一行；没有结果就没有选中，导出与加载置灰。
+  const selected = shown.find((item) => item.id === selectedId) ?? shown[0]
 
   const exportWorkspace = () => {
     if (!selected) return
-    const snapshot: WorkspaceState = { version: 1, activeWorkspaceId: selected.id, workspaces: [selected] }
+    const snapshot: WorkspaceState = {
+      version: WORKSPACE_VERSION,
+      activeWorkspaceId: selected.id,
+      workspaces: [selected],
+    }
     try {
       const url = URL.createObjectURL(new Blob([serializeWorkspaceState(snapshot)], { type: 'application/json' }))
       const link = document.createElement('a')
@@ -113,7 +127,7 @@ export function WorkspaceManagerDialog({
             </span>
           )}
           <span className="k-spacer" />
-          <label className="k-btn kc-file-button">
+          <label className={buttonClass({ className: 'kc-file-button' })}>
             {t`导入…`}
             <input
               type="file"
@@ -161,6 +175,16 @@ export function WorkspaceManagerDialog({
         </>
       }
     >
+      <div className="kc-manager-search">
+        <TextInput
+          type="search"
+          size="sm"
+          aria-label={t`搜索工作区`}
+          placeholder={t({ message: '按名称搜索', context: 'tooltip' })}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
       <div className="kc-manager-table" role="grid" aria-label={t`本机工作区`}>
         <div className="kc-manager-row is-head" role="row">
           <span role="columnheader">{t`名称`}</span>
@@ -169,7 +193,7 @@ export function WorkspaceManagerDialog({
           <span role="columnheader">{t`最近`}</span>
           <span role="columnheader">{t`状态`}</span>
         </div>
-        {workspaces.map((item) => {
+        {shown.map((item) => {
           const widgets = item.layout.panes.flatMap((pane) => pane.widgets)
           const used = new Set(widgets.map((widget) => widget.group))
           const groups = LINK_GROUPS.filter((group) => used.has(group))
@@ -187,13 +211,33 @@ export function WorkspaceManagerDialog({
                 onOpenChange(false)
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === 'Enter' && event.target === event.currentTarget) {
                   onLoad(item.id)
                   onOpenChange(false)
                 }
               }}
             >
-              <span role="gridcell">{nameOf(item)}</span>
+              <span role="gridcell" className="kc-manager-name">
+                <button
+                  type="button"
+                  className={`kc-ss-fav kc-manager-star${item.favorite ? ' is-on' : ''}`}
+                  aria-pressed={Boolean(item.favorite)}
+                  aria-label={t`收藏${nameOf(item)}`}
+                  title={
+                    item.favorite
+                      ? t({ message: '取消收藏', context: 'tooltip' })
+                      : t({ message: '收藏', context: 'tooltip' })
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    controller.toggleWorkspaceFavorite(item.id)
+                  }}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                >
+                  <Star />
+                </button>
+                {nameOf(item)}
+              </span>
               <span role="gridcell">{t`${widgets.length} · ${plural(item.layout.panes.length, { other: '# 格' })}`}</span>
               <span role="gridcell">{groups.length ? groups.join(' ') : '—'}</span>
               <span role="gridcell">{item.openedAt ? ago(item.openedAt) : '—'}</span>
@@ -208,6 +252,11 @@ export function WorkspaceManagerDialog({
           )
         })}
       </div>
+      {shown.length === 0 && (
+        <p className="kc-manager-empty" role="status">
+          {t`没有匹配的工作区`}
+        </p>
+      )}
     </ConsoleDialog>
   )
 }

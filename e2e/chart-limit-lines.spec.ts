@@ -8,7 +8,7 @@ import { SIM1, openPanel, openSettingsTab } from './support'
 // （画布上的字）、横线在价上的像素（颜色设成品红，画布上没有别的品红）、设置项在 A 股的图上有、在加密货币的图上没有。
 // 模拟 A 股沪主板 605990（±10%），时间固定在 2026-10-08（周四）上海时间 10:30；期望值用整数算术从行情的昨收另算，不拿被测的函数当答案。
 
-const STOCK = '605990@sim'
+const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
 
 const expected = () => {
@@ -109,7 +109,7 @@ test('limit-lines: 加密货币没有涨跌停规则，勾了也不画', async (
 test('limit-lines: 设置栏里 A 股的图有「涨跌停价」，加密货币的图没有；选了值和线形图图上就有', async ({ page }) => {
   await open(page, STOCK, {}, { width: 1400, height: 700, toolbar: true, settingsDock: true })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '价格轴')
   const section = page.locator('.kc-dock [data-section="priceAxis"]')
   const trigger = section.getByRole('combobox', { name: '涨跌停价' })
@@ -127,7 +127,7 @@ test('limit-lines: 设置栏里 A 股的图有「涨跌停价」，加密货币�
 test('limit-lines: 加密货币的设置栏没有「涨跌停价」', async ({ page }) => {
   await open(page, SIM1, {}, { width: 1400, height: 700, toolbar: true, settingsDock: true })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '价格轴')
   const section = page.locator('.kc-dock [data-section="priceAxis"]')
   await expect(section.getByRole('combobox', { name: '前一天收盘' })).toBeVisible()

@@ -303,7 +303,7 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
         throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不存档）`)
       return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
     },
-    /** 一只票某个交易日的席位。symbol 是 600519@sse 这种写法，参数已核对过。 */
+    /** 一只票某个交易日的席位。symbol 是 600519.XSHG 这种写法，参数已核对过。 */
     async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
       if (stockRef(symbol.slice(0, 6)) !== symbol)

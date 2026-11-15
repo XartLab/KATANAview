@@ -91,7 +91,7 @@ describe('历史 K 线 getBars', () => {
   it('一页放得下：按 endTime 往回取，升序给出', async () => {
     fake = await sampleExchange()
     serveKlines(fake, 'spot', () => 120)
-    const got = await bars().getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 50, signal: live })
+    const got = await bars().getBars({ symbol: 'BTCUSDT.BINANCE', interval: 'M1', limit: 50, signal: live })
     expect(got).toHaveLength(50)
     expect(got[0].time).toBe(T0 + 70 * MINUTE)
     expect(got.at(-1)!.time).toBe(T0 + 119 * MINUTE)
@@ -102,7 +102,7 @@ describe('历史 K 线 getBars', () => {
   it('要得多就一页一页往左翻（每页 1000），页与页首尾相接，不重不漏', async () => {
     fake = await sampleExchange()
     serveKlines(fake, 'spot', () => 3000)
-    const got = await bars().getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 2200, signal: live })
+    const got = await bars().getBars({ symbol: 'BTCUSDT.BINANCE', interval: 'M1', limit: 2200, signal: live })
     expect(got).toHaveLength(2200)
     for (let i = 1; i < got.length; i += 1) expect(got[i].time - got[i - 1].time).toBe(MINUTE)
     expect(got.at(-1)!.time).toBe(T0 + 2999 * MINUTE)
@@ -116,7 +116,7 @@ describe('历史 K 线 getBars', () => {
     fake = await sampleExchange()
     serveKlines(fake, 'spot', () => 500)
     const got = await bars().getBars({
-      symbol: 'BTCUSDT@binance',
+      symbol: 'BTCUSDT.BINANCE',
       interval: 'M1',
       end: T0 + 99 * MINUTE,
       start: T0 + 90 * MINUTE,
@@ -130,10 +130,10 @@ describe('历史 K 线 getBars', () => {
   it('永续走 fapi，周期 1 小时 → 1h；永续没有秒线', async () => {
     fake = await sampleExchange()
     serveKlines(fake, 'perp', () => 10)
-    await bars().getBars({ symbol: 'BTCUSDT.P@binance', interval: 'H1', limit: 5, signal: live })
+    await bars().getBars({ symbol: 'BTCUSDT-PERP.BINANCE', interval: 'H1', limit: 5, signal: live })
     expect(fake.requests.at(-1)).toMatchObject({ product: 'perp', path: '/fapi/v1/klines', query: { interval: '1h' } })
     await expect(
-      bars().getBars({ symbol: 'BTCUSDT.P@binance', interval: 'S1', limit: 5, signal: live }),
+      bars().getBars({ symbol: 'BTCUSDT-PERP.BINANCE', interval: 'S1', limit: 5, signal: live }),
     ).rejects.toThrow('没有这个周期')
   })
 
@@ -141,18 +141,18 @@ describe('历史 K 线 getBars', () => {
     fake = await sampleExchange()
     fake.on('spot', '/api/v3/klines', { status: 400, body: { code: -1121, msg: 'Invalid symbol.' } })
     await expect(
-      bars().getBars({ symbol: 'NOPE@binance', interval: 'M1', limit: 5, signal: live }),
+      bars().getBars({ symbol: 'NOPE.BINANCE', interval: 'M1', limit: 5, signal: live }),
     ).rejects.toMatchObject({ code: -1121 })
     const abort = new AbortController()
     abort.abort(new Error('取消'))
     await expect(
-      bars().getBars({ symbol: 'BTCUSDT@binance', interval: 'M1', limit: 5, signal: abort.signal }),
+      bars().getBars({ symbol: 'BTCUSDT.BINANCE', interval: 'M1', limit: 5, signal: abort.signal }),
     ).rejects.toThrow('取消')
   })
 })
 
 describe('实时 K 线 subscribeBars', () => {
-  const subscribe = async (feed = bars(), symbol = 'BTCUSDT@binance') => {
+  const subscribe = async (feed = bars(), symbol = 'BTCUSDT.BINANCE') => {
     const got: Bar[] = []
     const status: [boolean, string | undefined][] = []
     const stop = feed.subscribeBars(
@@ -254,7 +254,7 @@ describe('实时 K 线 subscribeBars', () => {
     fake = await sampleExchange()
     const seen: [boolean, string | undefined][] = []
     const stop = bars({ known: false }).subscribeBars(
-      { symbol: 'NOPEUSDT@binance', interval: 'M1' },
+      { symbol: 'NOPEUSDT.BINANCE', interval: 'M1' },
       () => {},
       (ok, message) => seen.push([ok, message === undefined ? undefined : textOf(message)]),
     )
@@ -266,11 +266,11 @@ describe('实时 K 线 subscribeBars', () => {
     fake = await sampleExchange()
     const seen: [boolean, string | undefined][] = []
     bars().subscribeBars(
-      { symbol: 'BTCUSDT@sim', interval: 'M1' },
+      { symbol: 'BTCUSDT.SIM', interval: 'M1' },
       () => {},
       (ok, message) => seen.push([ok, message === undefined ? undefined : textOf(message)]),
     )
-    expect(seen[0]).toEqual([false, '不是币安的品种：BTCUSDT@sim'])
+    expect(seen[0]).toEqual([false, '不是币安的品种：BTCUSDT.SIM'])
     expect(fake.history('spot')).toHaveLength(0)
   })
 

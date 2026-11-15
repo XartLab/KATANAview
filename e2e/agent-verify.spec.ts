@@ -135,7 +135,7 @@ test('agent-verify-chart-layer', async ({ page }) => {
   const chartId = await page.evaluate(() => {
     const agent = window.katana!.connect({ kind: 'script', name: 'e2e' })
     const { widgetId } = agent.addPanel('chart') as { ok: boolean; widgetId: string }
-    agent.exec(widgetId, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    agent.exec(widgetId, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
     agent.exec(widgetId, { type: 'addLayer', ref: 'rsi' })
     return widgetId
   })

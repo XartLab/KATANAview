@@ -15,7 +15,7 @@ import { connectTrading, tradingState, type TradingClient } from './test-support
 
 const ENTRY = join(dirname(fileURLToPath(import.meta.url)), '..', 'standalone.ts')
 const ORIGIN = 'http://localhost:5340'
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 
 let root = ''
 let children: Pick<Running, 'child' | 'exited'>[] = []

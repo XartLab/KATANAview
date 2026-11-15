@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Error frames can carry the exchange's structured reason.** A rejected request now optionally includes `upstream` with the exchange's error code (or `http:<status>`) and the HTTP status, so clients can show their own message instead of parsing the text."
+time: 2026-11-07T11:00:00Z

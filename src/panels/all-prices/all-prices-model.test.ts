@@ -177,7 +177,7 @@ describe('按价位汇总', () => {
   })
 
   it('跟逐笔对得上：模拟行情的汇总等于把同一段逐笔按档位加起来，再接着加实时的也一样', async () => {
-    const symbol = 'SIM1USDT.P@sim'
+    const symbol = 'SIM1USDT-PERP.SIM'
     const now = at('2026-10-08T00:10:00Z')
     const feed = createSimFeed({ now: () => now, every: () => () => {} })
     const signal = new AbortController().signal

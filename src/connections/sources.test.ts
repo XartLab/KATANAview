@@ -78,21 +78,21 @@ describe('已连接的数据源', () => {
 })
 
 describe('一个数据源声明一组交易所', () => {
-  const multi = (): SourceInfo => ({ ...info('cn', 'sse'), venues: ['sse', 'szse', 'bse'] })
+  const multi = (): SourceInfo => ({ ...info('cn', 'XSHG'), venues: ['XSHG', 'XSHE', 'BJSE'] })
 
   it('组里每个交易所的品种都找到它；组外的找不到', () => {
     serviceSources.set([multi()])
-    for (const venue of ['sse', 'szse', 'bse']) {
-      expect(sourceFor(`600000@${venue}`, ['service:cn'])?.id).toBe('service:cn')
-      expect(liveSourceFor(`600000@${venue}`, ['service:cn'])?.id).toBe('service:cn')
+    for (const venue of ['XSHG', 'XSHE', 'BJSE']) {
+      expect(sourceFor(`600000.${venue}`, ['service:cn'])?.id).toBe('service:cn')
+      expect(liveSourceFor(`600000.${venue}`, ['service:cn'])?.id).toBe('service:cn')
     }
-    expect(sourceFor('BTCUSDT@binance', ['service:cn'])).toBeNull()
-    expect(sourceFor('600000@sse', [])).toBeNull()
+    expect(sourceFor('BTCUSDT.BINANCE', ['service:cn'])).toBeNull()
+    expect(sourceFor('600000.XSHG', [])).toBeNull()
   })
 
   it('同一个交易所被两个已连接的源声明时取先连的那个（按数据源列表的顺序）', () => {
-    serviceSources.set([multi(), info('other', 'szse')])
-    expect(sourceFor('000001@szse', ['service:other', 'service:cn'])?.id).toBe('service:cn')
+    serviceSources.set([multi(), info('other', 'XSHE')])
+    expect(sourceFor('000001.XSHE', ['service:other', 'service:cn'])?.id).toBe('service:cn')
   })
 })
 

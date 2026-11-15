@@ -99,7 +99,7 @@ describe('datacenter-web 响应', () => {
 describe('日榜一行', () => {
   it('列照标准定义：金额是元、百分比原样、字符串数字转数；上榜后 1、2 日还没有的是 null，不填 0', () => {
     expect(dailyRow('2026-10-22', DAILY)).toEqual({
-      symbol: '600519@sse',
+      symbol: '600519.XSHG',
       name: 'Sample A',
       reason: 'Daily rise deviation above 7%',
       price: 1500.5,
@@ -129,8 +129,8 @@ describe('日榜一行', () => {
 
 describe('席位一行', () => {
   it('机构专用（营业部代码 0，或名字就叫机构专用）单独标；列名有两套', () => {
-    expect(seatRow('2026-10-22', '600519@sse', 'buy', 0, SEAT)).toEqual({
-      symbol: '600519@sse',
+    expect(seatRow('2026-10-22', '600519.XSHG', 'buy', 0, SEAT)).toEqual({
+      symbol: '600519.XSHG',
       side: 'buy',
       rank: 1,
       seat: 'Institutional seat',
@@ -143,7 +143,7 @@ describe('席位一行', () => {
       netAmount: 49_000_000,
       reason: 'Daily rise deviation above 7%',
     })
-    const branch = seatRow('2026-10-22', '600519@sse', 'sell', 2, {
+    const branch = seatRow('2026-10-22', '600519.XSHG', 'sell', 2, {
       OPERATEDEPT_NAME: 'Sample branch',
       OPERATEDEPT_CODE: '90001',
       BUY: 1,
@@ -161,14 +161,14 @@ describe('席位一行', () => {
       reason: null,
     })
     expect(
-      seatRow('2026-10-22', '600519@sse', 'buy', 0, {
+      seatRow('2026-10-22', '600519.XSHG', 'buy', 0, {
         OPERATEDEPT_NAME: String.fromCodePoint(0x673a, 0x6784, 0x4e13, 0x7528),
       }).institution,
     ).toBe(true)
   })
 
   it('席位行的上榜日对不上是失败', () => {
-    expect(failureOf(() => seatRow('2026-10-21', '600519@sse', 'buy', 0, SEAT))).toBe('format_changed')
+    expect(failureOf(() => seatRow('2026-10-21', '600519.XSHG', 'buy', 0, SEAT))).toBe('format_changed')
   })
 })
 
@@ -196,8 +196,8 @@ describe('请求与分页', () => {
     expect(first.get('sortTypes')).toBe('1,-1')
     expect(first.get('columns')).toContain('D10_CLOSE_ADJCHRATE')
     expect(table.rows.map((row) => [row.symbol, row.reason])).toEqual([
-      ['600519@sse', 'Daily rise deviation above 7%'],
-      ['600519@sse', 'Daily turnover rate above 20%'],
+      ['600519.XSHG', 'Daily rise deviation above 7%'],
+      ['600519.XSHG', 'Daily turnover rate above 20%'],
     ])
     expect(table).toMatchObject({
       dataset: 'cn.dragonTiger',
@@ -211,7 +211,7 @@ describe('请求与分页', () => {
       ok([SEAT, { ...SEAT, RANK: undefined, OPERATEDEPT_NAME: 'Branch', OPERATEDEPT_CODE: '90001' }]),
       ok([{ ...SEAT, RANK: undefined, OPERATEDEPT_NAME: 'Seller', OPERATEDEPT_CODE: '90002' }]),
     ])
-    const table = await dragon.seats('2026-10-22', '600519@sse', signal)
+    const table = await dragon.seats('2026-10-22', '600519.XSHG', signal)
     expect(urls.map((url) => url.searchParams.get('reportName'))).toEqual([
       'RPT_BILLBOARD_DAILYDETAILSBUY',
       'RPT_BILLBOARD_DAILYDETAILSSELL',
@@ -288,7 +288,7 @@ describe('当天 18:00 前不入存档', () => {
     expect(late.availableAt).toBe(at)
     expect(late.availableAt).toBeGreaterThanOrEqual(utc('2026-10-22T10:00:00'))
     expect(late.availableAt).toBeGreaterThan(late.asOf)
-    expect(stored?.rows[0]).toMatchObject({ symbol: '600519@sse', change1d: null, change10d: null })
+    expect(stored?.rows[0]).toMatchObject({ symbol: '600519.XSHG', change1d: null, change10d: null })
     // 存档读取（第二次）仍是 null
     const again = await dragon.query('2026-10-22', signal)
     expect(again.rows[0]).toMatchObject({ change1d: null, change2d: null, change5d: null, change10d: null })
@@ -299,7 +299,7 @@ describe('当天 18:00 前不入存档', () => {
     const fetch = (async () => json(ok([SEAT]))) as typeof globalThis.fetch
     const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
     const dragon = createDragonTiger(provider, { url: 'https://dc.test/get', now: () => AFTERNOON })
-    const table = await dragon.seats('2026-10-22', '600519@sse', signal)
+    const table = await dragon.seats('2026-10-22', '600519.XSHG', signal)
     expect(table.availableAt).toBe(AFTERNOON)
     expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
   })
@@ -316,13 +316,13 @@ describe('连接器', () => {
       const source = adapter.open(clock)
       const board = await source.query!('cn.dragonTiger', {}, signal)
       expect(board.rows.map((row) => [row.symbol, row.reason, row.netBuyAmount])).toEqual([
-        ['300750@szse', 'Daily rise deviation above 7%', -50_000_000],
-        ['600519@sse', 'Daily rise deviation above 7%', 80_000_000],
-        ['600519@sse', 'Daily turnover rate above 20%', 80_000_000],
+        ['300750.XSHE', 'Daily rise deviation above 7%', -50_000_000],
+        ['600519.XSHG', 'Daily rise deviation above 7%', 80_000_000],
+        ['600519.XSHG', 'Daily turnover rate above 20%', 80_000_000],
       ])
       const missing = await source.query!('cn.dragonTigerSeats', {}, signal).catch((caught) => caught)
       expect((missing as WireError).code).toBe('invalid_request')
-      const wrongVenue = await source.query!('cn.dragonTigerSeats', { symbol: '600519@szse' }, signal).catch((c) => c)
+      const wrongVenue = await source.query!('cn.dragonTigerSeats', { symbol: '600519.XSHE' }, signal).catch((c) => c)
       expect((wrongVenue as WireError).code).toBe('invalid_request')
       expect(fake.requests.filter((path) => path.startsWith('/emdc/'))).toHaveLength(1)
     } finally {
@@ -334,7 +334,7 @@ describe('连接器', () => {
     const fake = await startFakeAshare({ now: () => EVENING })
     try {
       const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
-      const seats = await source.query!('cn.dragonTigerSeats', { symbol: '600519@sse' }, signal)
+      const seats = await source.query!('cn.dragonTigerSeats', { symbol: '600519.XSHG' }, signal)
       expect(seats.rows.map((row) => [row.side, row.rank, row.institution])).toEqual([
         ['buy', 1, true],
         ['buy', 2, false],

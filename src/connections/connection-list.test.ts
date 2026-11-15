@@ -9,7 +9,7 @@ describe('添加表单的纯函数', () => {
         { id: 'sim', name: '模拟行情' },
         { id: 'okx', name: 'OKX（本机服务）' },
       ]).map((item) => item.id),
-    ).toEqual(['okx', 'binance', 'sim'])
+    ).toEqual(['okx', 'binance', 'qmt', 'alpaca', 'sim'])
   })
   it('密钥：只看这个提供方要的字段；全空才算没换', () => {
     expect(secretsComplete(['apiKey', 'apiSecret'], { ...EMPTY_SECRETS, apiKey: 'a', apiSecret: 'b' })).toBe(true)

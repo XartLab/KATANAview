@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 
 // 品种的私人笔记（#703，照 TradingView 自选里给品种写的 private text note，2026-10-26 读帮助页「Mastering the TradingView watchlists」：
-// 「You can also add a private text note for the symbol, which you can access anytime later」）。纯文本，按品种（代码@交易所）存，
+// 「You can also add a private text note for the symbol, which you can access anytime later」）。纯文本，按品种 id（代码.场所）存，
 // 跟账户走（个人偏好），所有工作区共用；自选的右键菜单和图表图例上都能打开。
 
 export const MAX_NOTE_LENGTH = 2000

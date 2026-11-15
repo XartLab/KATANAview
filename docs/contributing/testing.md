@@ -19,7 +19,7 @@
   不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的浏览器测试」）。
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
-  连上「模拟行情」、选品种、看图；`build` + `vp preview` 的页面连不上服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+  连上「模拟行情」、选品种、看图；纯 `build` + `vp preview` 的页面没有服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
 ## 面板的浏览器测试
 
@@ -27,8 +27,17 @@
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
-- 测试台的开发服务器（`e2e/vite.config.ts`）不给浏览器发 source map（一页少传约 40 MB，指标脚本的编译器那一个文件从 123 MB 降到 13.6 MB，#1401）：测试读画布像素和界面，用不到。
-  要在浏览器里调试，起测试前设 `E2E_SOURCEMAPS=1`。
+- **浏览器测试默认跑在打包产物上**（#1678）：开发服务器一页要拉约 1500 个不打包的模块，渲染进程约 1.2 GB，同一页连开几次就 `Page crashed`；`playwright.config.ts` 的 webServer 命令是
+  `node scripts/e2e-build.mjs <harness|app> && vp preview …`：先打包（面板测试台 `e2e/vite.config.ts`、整个应用 `e2e/vite.app.config.ts`，产物在 `node_modules/.cache/katana-e2e/`），再用预览服务器给页面。
+  源码哈希没变就跳过打包（旁边的 `.stamp`，`E2E_REBUILD=1` 强制重打），所以本地每跑一个 spec 不必等；冷打一份约 20 秒（2 核机器）。
+  本机服务的交接中间件（`scripts/service-handoff-plugin.ts`）在预览服务器里也有（`configurePreviewServer`），只在测试 / 预览的服务进程里，正式打包产物里没有（决策记录 0020）。
+  两份测试打包把 `import.meta.env.DEV` 写成 true（`scripts/e2e-env-define.ts`）：测试要验的是开发服务器下的行为（未完成的面板、模拟 Agent 等只在开发里露出）。
+  **本地改一点跑一个 spec：设 `E2E_DEV=1`**，改连开发服务器（不打包，改完直接测；代价是上面的内存与模块数）。
+  打包产物里没有开发服务器的 `/@fs/…` 路径，页面里不能动态引源码：要在页面里用的源码模块，在测试台（`e2e/harness/panel.tsx`）里静态引入、挂到 `window` 上（例：`harnessDomDraw`）。
+- 开发服务器（`E2E_DEV=1`）下，测试台不给浏览器发 source map（一页少传约 40 MB，指标脚本的编译器那一个文件从 123 MB 降到 13.6 MB，#1401）：测试读画布像素和界面，用不到。打包产物本来就没有 source map。
+  要在浏览器里调试，起测试前设 `E2E_DEV=1 E2E_SOURCEMAPS=1`。
+- **WebGPU（#1900）**：默认的 Playwright Chromium 拿不到 WebGPU 适配器，分析组件里 ChartGPU 画散点的用例（`e2e/analysis-scatter-gpu.spec.ts`）按适配器有没有跳过，回落到 Vega 的用例照跑。
+  本地要跑 ChartGPU 的那条：`E2E_WEBGPU=1`，改用本机装的 Chrome 并带 `--enable-unsafe-webgpu`。
 - **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
   一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
   把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
@@ -62,8 +71,8 @@
   回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取（来源见那里的 README）；样本里没有的（长历史）照真实样本的形状合成，并在测试里写明。共用的夹具在 `dev/binance-test-support.ts`（快的重连参数、登记好样本响应的假交易所、合成的 K 线与逐笔）。
   订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
   **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
-- 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的开发服务器（根目录的 vite 配置，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
-  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
+- 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的打包产物预览（根目录的 vite 配置加 `e2e/vite.app.config.ts`，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
+  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 帮助 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
 - **不比截图，读像素**（用户 2026-10-28 定：截图基线让 CI 太慢、带宽不够；审 diff 看画法）。画在画布上的东西要断言用户看得见的：颜色、位置、长度，不断言「元素在」「画布非空」。
@@ -79,10 +88,10 @@
 ### 分片
 
 `pnpm test:e2e` 是 `scripts/e2e.mjs`，依次跑三组：图表包、面板、整个应用（#1171）。面板和整个应用是同一份 `playwright.config.ts`，用环境变量 `E2E_GROUP`（`panel` / `app`）选组，
-每组只起自己要的开发服务器：面板组起面板测试页的 vite 和本机服务；整个应用组起整个应用的 vite 和本机服务。两个 vite 各占约 2GB，同时起会把 6GB 内存的机器撑爆（chrome 渲染进程被杀，`page.goto: Page crashed`）。
+每组只起自己要的服务器：面板组起面板测试页和本机服务；整个应用组起整个应用和本机服务。默认两个都是打包产物的预览服务器（很省内存）；`E2E_DEV=1` 时是开发服务器，两个 vite 各占约 2GB，同时起会把 6GB 内存的机器撑爆（chrome 渲染进程被杀，`page.goto: Page crashed`）。
 分组名单由 `e2e/app-specs.ts` 从 spec 本身算出：直接或经共用夹具间接引用 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 拿算出来的结果核对一份写死的期望，新写要走完整界面的 spec 时只在期望里加一行。
 `a11y-regression`、`text-contrast` 里各有一组「面板测试台」用例要用面板测试页：它们留在面板组（面板组多一个 `dpr-1-harness` 项目只跑这两组），整个应用组跳过。
-直接 `playwright test`（不设 `E2E_GROUP`）三个服务全起，只适合临时跑一两个 spec，全量别这样跑。
+直接 `playwright test`（不设 `E2E_GROUP`）三个服务全起（两个都要先打包），只适合临时跑一两个 spec，全量别这样跑。
 
 CI 把浏览器测试固定分成 4 片并行（三组都按 Playwright 的 `--shard` 切，每个用例只属于一片）。没有路径参数时参数原样交给每一组，所以本地复现 CI 里的某一片：
 
@@ -95,6 +104,10 @@ pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不�
 有路径时只跑它所属的那一组（`e2e/` 下的路径按 `e2e/app-specs.ts` 分到面板组或整个应用组；`a11y-regression`、`text-contrast` 和整个 `e2e` 目录两组都跑），几边的路径都给就各跑各的；`--grep`、`--workers`、`--list` 这些其余参数交给要跑的每一套（分派规则在 `scripts/e2e-route.mjs`）。
 路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然每组都跑。
 CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
+
+**不用固定等待（#1858）。** 浏览器测试里不写 `page.waitForTimeout`（`pnpm lint:browser-practice` 查）：等的是状态出现或变化，就用可重试断言（`expect(locator)`、`expect.poll`）、`waitForFunction`、`waitForResponse`；
+等动画（弹簧、缓动、颜色渐变）走完再量，用 `e2e/settle.ts` 的 `stable`（隔几帧读一次，连续几次一样才算停稳），要让一拍渲染先走完用 `waitFrames`（图表包用 `packages/chart/e2e/support.ts` 里同内容的一份）。
+证明「X 毫秒内没有发生某事」的负向断言、模拟人手停顿的悬停与长按、组件里写死的定时器，没有状态可等，才保留并在上一行写 `// browser-practice-allow fixed-wait: <理由>`，理由要说清为什么没有状态可等。
 
 ## 无障碍回归（axe）
 
@@ -135,8 +148,8 @@ axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查�
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
 
-**被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
-（决策记录 0005、0020），所以 `pnpm build` + `vp preview` 的页面永远显示「未连接本机服务」，只能看打包产物的静态外观。
+**被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器或预览服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
+（决策记录 0005、0020），所以没起服务时 `pnpm build` + `vp preview` 的页面显示「未连接本机服务」，只能看打包产物的静态外观。
 开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）。交接文件里是服务的 token，目录先建好并设成 700；
 路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 

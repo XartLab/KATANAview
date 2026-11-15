@@ -15,6 +15,11 @@ msgstr "{code} 市场深度"
 msgid "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
 msgstr "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
 
+#. placeholder {0}: order.qty
+#: src/panels/dom/dom-summary.ts
+msgid "{side} {kind} {0} @ {price}"
+msgstr "{side} {kind} {0} @ {price}"
+
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变"
@@ -24,6 +29,14 @@ msgstr "「挂单增减」列：每个价位从打开（或清空）起加了多
 msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "下单数量"
+msgstr "下单数量"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "下单账户"
+msgstr "下单账户"
 
 #: src/panels/dom/DomBody.tsx
 msgid "不支持"
@@ -66,12 +79,36 @@ msgid "主题"
 msgstr "主题"
 
 #: src/panels/dom/dom-summary.ts
+msgid "买"
+msgstr "买"
+
+#: src/panels/dom/DomBody.tsx
+msgid "买 —"
+msgstr "买 —"
+
+#: src/panels/dom/DomBody.tsx
+msgid "买 {pressure}%"
+msgstr "买 {pressure}%"
+
+#: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
+
+#: src/panels/dom/use-dom-trading.ts
+msgid "买入"
+msgstr "买入"
 
 #: src/panels/dom/spec.tsx
 msgid "买单"
 msgstr "买单"
+
+#: src/panels/dom/spec.tsx
+msgid "买卖单深度"
+msgstr "买卖单深度"
+
+#: src/panels/dom/use-dom-trading.ts
+msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
+msgstr "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"
@@ -106,6 +143,15 @@ msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档�
 msgid "最新成交"
 msgstr "最新成交"
 
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：买 {pressure}%，卖 {0}%"
+msgstr "净买卖压力：买 {pressure}%，卖 {0}%"
+
+#: src/panels/dom/DomBody.tsx
+msgid "净买卖压力：没有数据"
+msgstr "净买卖压力：没有数据"
+
 #: src/panels/dom/DomBody.tsx
 msgid "加载中"
 msgstr "加载中"
@@ -114,13 +160,43 @@ msgstr "加载中"
 msgid "单位"
 msgstr "单位"
 
+#: src/panels/dom/spec.tsx
+msgid "单档"
+msgstr "单档"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
+msgstr "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
+
+#: src/panels/dom/dom-summary.ts
+msgid "卖"
+msgstr "卖"
+
+#: src/panels/dom/DomBody.tsx
+msgid "卖 —"
+msgstr "卖 —"
+
+#. placeholder {0}: 100 - pressure
+#: src/panels/dom/DomBody.tsx
+msgid "卖 {0}%"
+msgstr "卖 {0}%"
+
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
 msgstr "卖一 {price}，量 {amount}"
 
+#: src/panels/dom/use-dom-trading.ts
+msgid "卖出"
+msgstr "卖出"
+
 #: src/panels/dom/spec.tsx
 msgid "卖单"
 msgstr "卖单"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "反手"
+msgstr "反手"
 
 #: src/panels/dom/spec.tsx
 msgid "只写数字"
@@ -138,7 +214,6 @@ msgstr "只看加单"
 msgid "只看撤单"
 msgstr "只看撤单"
 
-#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
 msgstr "回到中间"
@@ -153,6 +228,10 @@ msgctxt "tooltip"
 msgid "在中间那一行上沿画一条线"
 msgstr "在中间那一行上沿画一条线"
 
+#: src/panels/dom/use-dom-trading.ts
+msgid "填数量"
+msgstr "填数量"
+
 #: src/panels/dom/spec.tsx
 msgid "增减与成交"
 msgstr "增减与成交"
@@ -161,9 +240,13 @@ msgstr "增减与成交"
 msgid "增减都算"
 msgstr "增减都算"
 
-#: src/panels/dom/DomBody.tsx
-msgid "复制面板"
-msgstr "复制面板"
+#: src/panels/dom/DomTradeBar.tsx
+msgid "多"
+msgstr "多"
+
+#: src/panels/dom/use-dom-position.ts
+msgid "多 {amount}"
+msgstr "多 {amount}"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -194,6 +277,19 @@ msgstr "市场深度菜单"
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "市场深度要实时订单簿与逐笔成交。"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "平仓"
+msgstr "平仓"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "当前持仓"
+msgstr "当前持仓"
+
+#: src/panels/dom/DomBody.tsx
+msgctxt "tooltip"
+msgid "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
+msgstr "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -229,12 +325,28 @@ msgid "成交量"
 msgstr "成交量"
 
 #: src/panels/dom/spec.tsx
+msgid "我的挂单"
+msgstr "我的挂单"
+
+#: src/panels/dom/dom-summary.ts
+msgid "我的挂单：{list}"
+msgstr "我的挂单：{list}"
+
+#: src/panels/dom/spec.tsx
 msgid "挂单增减"
 msgstr "挂单增减"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "撤全部"
+msgstr "撤全部"
 
 #: src/panels/dom/spec.tsx
 msgid "数字缩写"
 msgstr "数字缩写"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "数量"
+msgstr "数量"
 
 #: src/panels/dom/spec.tsx
 msgid "数量小数位"
@@ -245,6 +357,10 @@ msgctxt "tooltip"
 msgid "数量按币，或按价位折成美元"
 msgstr "数量按币，或按价位折成美元"
 
+#: src/panels/dom/DomTradeBar.tsx
+msgid "无持仓"
+msgstr "无持仓"
+
 #: src/panels/dom/spec.tsx
 msgctxt "设置页签"
 msgid "显示"
@@ -253,6 +369,10 @@ msgstr "显示"
 #: src/panels/dom/spec.tsx
 msgid "未命名"
 msgstr "未命名"
+
+#: src/panels/dom/use-dom-trading.ts
+msgid "未连接本机服务，不能下单"
+msgstr "未连接本机服务，不能下单"
 
 #: src/panels/dom/spec.tsx
 msgid "模板"
@@ -264,9 +384,18 @@ msgid "模板：{name}"
 msgstr "模板：{name}"
 
 #: src/panels/dom/dom-summary.ts
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/dom/dom-summary.ts
 #: src/panels/dom/DomBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
+
+#: src/panels/dom/DomFunding.tsx
+msgctxt "tooltip"
+msgid "永续当前这一期的资金费率，和距下次结算的时间"
+msgstr "永续当前这一期的资金费率，和距下次结算的时间"
 
 #: src/panels/dom/dom-summary.ts
 msgid "没有买单"
@@ -276,9 +405,9 @@ msgstr "没有买单"
 msgid "没有卖单"
 msgstr "没有卖单"
 
-#: src/panels/dom/DomBody.tsx
-msgid "清空主动买卖"
-msgstr "清空主动买卖"
+#: src/panels/dom/use-dom-trading.ts
+msgid "没有能下单的账户"
+msgstr "没有能下单的账户"
 
 #. placeholder {0}: hotkeyText('dom.clearTrades')
 #: src/panels/dom/spec.tsx
@@ -317,13 +446,42 @@ msgid "留空用主题的次要文字色"
 msgstr "留空用主题的次要文字色"
 
 #: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
+msgid "盈亏"
+msgstr "盈亏"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "盘口交易"
+msgstr "盘口交易"
+
+#: src/panels/dom/use-dom-trading.ts
+msgid "盘口还没有买卖价，先等行情到"
+msgstr "盘口还没有买卖价，先等行情到"
+
+#: src/panels/dom/spec.tsx
 msgid "直方 + 数字"
 msgstr "直方 + 数字"
+
+#: src/panels/dom/use-dom-trading.ts
+msgid "确认买入 {code}"
+msgstr "确认买入 {code}"
+
+#: src/panels/dom/use-dom-trading.ts
+msgid "确认卖出 {code}"
+msgstr "确认卖出 {code}"
 
 #: src/panels/dom/spec.tsx
 msgctxt "单位"
 msgid "秒"
 msgstr "秒"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "空"
+msgstr "空"
+
+#: src/panels/dom/use-dom-position.ts
+msgid "空 {amount}"
+msgstr "空 {amount}"
 
 #: src/panels/dom/spec.tsx
 msgid "穿买一"
@@ -332,6 +490,14 @@ msgstr "穿买一"
 #: src/panels/dom/spec.tsx
 msgid "穿卖一"
 msgstr "穿卖一"
+
+#: src/panels/dom/spec.tsx
+msgid "累计"
+msgstr "累计"
+
+#: src/panels/dom/DomFunding.tsx
+msgid "结算中"
+msgstr "结算中"
 
 #: src/panels/dom/spec.tsx
 msgid "美元"
@@ -356,12 +522,30 @@ msgid "设置"
 msgstr "设置"
 
 #: src/panels/dom/DomBody.tsx
+#: src/panels/dom/spec.tsx
 msgid "设置…"
 msgstr "设置…"
+
+#: src/panels/dom/DomFunding.tsx
+msgid "资金费率"
+msgstr "资金费率"
+
+#. placeholder {0}: formatDistance(hover.percent)
+#: src/panels/dom/DomHoverReadout.tsx
+msgid "距中间价 {0}"
+msgstr "距中间价 {0}"
+
+#: src/panels/dom/DomFunding.tsx
+msgid "距结算 {left}"
+msgstr "距结算 {left}"
 
 #: src/panels/dom/DomBody.tsx
 msgid "这个数据源不提供订单簿或逐笔"
 msgstr "这个数据源不提供订单簿或逐笔"
+
+#: src/panels/dom/DomTradeBar.tsx
+msgid "连接交易账户"
+msgstr "连接交易账户"
 
 #: src/panels/dom/DomBody.tsx
 msgid "选择一个品种看它的订单簿"
@@ -370,3 +554,7 @@ msgstr "选择一个品种看它的订单簿"
 #: src/panels/dom/DomBody.tsx
 msgid "重置轮廓"
 msgstr "重置轮廓"
+
+#: src/panels/dom/dom-summary.ts
+msgid "限价"
+msgstr "限价"

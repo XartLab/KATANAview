@@ -89,6 +89,9 @@ describe('委托线', () => {
     await settle()
     const [exit] = orderLines(ordersOf(ledger), PERP)
     expect(exit).toMatchObject({ title: '止盈', leg: 'takeProfit', protection: true, price: 120, body: '2' })
+    // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
+    const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
+    expect(hidden).toMatchObject({ title: '止盈', body: '2', bodyTone: null })
   })
 
   it('部分成交的委托数量写「已成交/总量」', () => {
@@ -126,6 +129,8 @@ describe('仓位线', () => {
     const short = positionLine({ qty: '-2', avgPrice: '100', pnl: pnl('+3.00 USDT', 'up') })!
     expect(short).toMatchObject({ title: '空 2', body: '+3.00 USDT', bodyTone: 'up' })
     expect(positionLine({ qty: '1', avgPrice: '100', pnl: null })).toMatchObject({ body: '—', bodyTone: null })
+    // 盈亏单位选「隐藏」：标签只留方向与数量
+    expect(positionLine({ qty: '3', avgPrice: '100', pnl: pnl('', null) })).toMatchObject({ title: '多 3', body: '' })
     expect(positionLine({ qty: '0', avgPrice: null, pnl: null })).toBeNull()
     expect(positionLine(null)).toBeNull()
   })
@@ -139,6 +144,12 @@ describe('仓位线', () => {
     ])
     expect(positionLine(held, { reverseButton: false, hasTakeProfit: true })!.chips).toEqual([
       { key: 'stopLoss', interactive: false },
+    ])
+    // 有拖出来的草稿（#1732 F6）：占位块换成能点的「确认」「放弃」
+    expect(positionLine(held, { draft: true })!.chips).toEqual([
+      { key: 'reverse', interactive: true },
+      { key: 'confirm', interactive: true },
+      { key: 'discard', interactive: true },
     ])
     expect(positionLine(held, { editable: false, id: 'trade:ro:a1' })).toMatchObject({
       id: 'trade:ro:a1',
@@ -454,5 +465,21 @@ describe('平时的成交与挂单（#716：不只回放账户）', () => {
     const plan = idleTradePlan({ ...input, account: 'okx' })
     expect(plan.markers.map((marker) => marker.id)).toEqual(['f2'])
     expect(plan.lines.map((line) => line.id)).toEqual([readOnlyOrderLineId('okx', 'o2', 'price')])
+  })
+
+  it('能下单的交易所账户（#1700）：它的挂单线能拖、能 ✕、命中得到，手工账户的照旧只读', () => {
+    const plan = idleTradePlan({ ...input, editable: new Set(['okx']) })
+    const byTarget = new Map(plan.lines.map((line) => [line.id, line]))
+    const live = byTarget.get(orderLineId('o2', 'price'))!
+    expect([live.draggable, live.interactive]).toEqual([true, true])
+    expect(parseTradeLine(live.id)).toMatchObject({ target: { kind: 'order', orderId: 'o2' } })
+    const manual = byTarget.get(readOnlyOrderLineId('manual', 'o1', 'price'))!
+    expect([manual.draggable, manual.interactive]).toEqual([false, false])
+  })
+
+  it('交易所账户的持仓线能点 ✕ 与 ⇅ 但不能拖出止盈止损', () => {
+    const line = positionLine({ qty: '1', avgPrice: '100', pnl: null }, { id: POSITION_LINE, dragOut: false })!
+    expect([line.interactive, line.draggable]).toEqual([true, false])
+    expect(line.chips.some((chip) => chip.key === 'reverse')).toBe(true)
   })
 })

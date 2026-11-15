@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**经代理访问 OKX 时行情不再反复重连。** OKX 的公开行情和模拟盘账户的 WebSocket 现在按目标地址读取 `HTTPS_PROXY` / `https_proxy`，并用 `NO_PROXY` / `no_proxy` 决定哪些主机直连；此前只有普通 HTTPS 请求走代理，行情和账户的长连接一直连不上。代理地址写错或协议不受支持时，报错不再带上地址里的用户名和密码。"
+time: 2026-11-05T12:10:00Z

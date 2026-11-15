@@ -2,6 +2,8 @@
 import type { PaneInfo, StudyHud, StudyReadout } from '@katanaview/chart'
 import { I18nProvider } from '@lingui/react'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
@@ -72,7 +74,11 @@ describe('HUD 读数卡', () => {
   })
 
   it('tone 类的颜色都是 token', () => {
-    const css = readFileSync(new URL('../../ui/ui.css', import.meta.url), 'utf8')
+    // 读数窗的样式搬进了 @katana-ui/react（#1860）：规则原样，只换了文件。
+    const css = readFileSync(
+      join(dirname(createRequire(import.meta.url).resolve('@katana-ui/react')), '../src/theme/lcd.css'),
+      'utf8',
+    )
     for (const [tone, token] of [
       ['up', '--pnl-up'],
       ['down', '--pnl-down'],

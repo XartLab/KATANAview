@@ -15,9 +15,9 @@ export const HOT_MARKETS: readonly (readonly [HotMarket, MessageDescriptor])[] =
 ]
 /** A 股的交易所药丸。 */
 export const CN_VENUE_PILLS: readonly (readonly [string, MessageDescriptor])[] = [
-  ['sse', msg`沪`],
-  ['szse', msg`深`],
-  ['bse', msg`北`],
+  ['XSHG', msg`沪`],
+  ['XSHE', msg`深`],
+  ['BJSE', msg`北`],
 ]
 
 export type HotListId =
@@ -236,7 +236,8 @@ export function rankHot(
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
-const venueOfRef = (ref: string): string | null => ref.split('@')[1] ?? null
+const venueOfRef = (ref: string): string | null => ref.slice(ref.lastIndexOf('.') + 1) || null
+const codeOfRef = (ref: string): string => ref.slice(0, ref.lastIndexOf('.'))
 const BOARDS = new Set(['main', 'chinext', 'star', 'bse'])
 
 /** 名字前缀认风险警示（ST、*ST），板块优先用数据集给的，没有按代码段认。 */
@@ -267,10 +268,10 @@ export function rowsFromSnapshot(rows: readonly Record<string, unknown>[]): HotR
       {
         ...blank(),
         ref,
-        code: ref.split('@')[0],
+        code: codeOfRef(ref),
         name: text(row.name) || ref,
         venue: venueOfRef(ref),
-        ...labels(text(row.name), venueOfRef(ref), ref.split('@')[0], board),
+        ...labels(text(row.name), venueOfRef(ref), codeOfRef(ref), board),
         last: num(row.last),
         changePercent: num(row.changePercent),
         amount: num(row.amount),
@@ -290,10 +291,10 @@ export function rowsFromLimitUp(rows: readonly Record<string, unknown>[]): HotRo
       {
         ...blank(),
         ref,
-        code: ref.split('@')[0],
+        code: codeOfRef(ref),
         name: text(row.name) || ref,
         venue: venueOfRef(ref),
-        ...labels(text(row.name), venueOfRef(ref), ref.split('@')[0], ''),
+        ...labels(text(row.name), venueOfRef(ref), codeOfRef(ref), ''),
         last: num(row.price),
         changePercent: num(row.changePercent),
         amount: num(row.amount),

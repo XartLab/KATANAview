@@ -16,11 +16,13 @@ import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
+import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
+import { DROP_ZONES, isDropZone } from '../workspace/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { datasetTrust } from '../connections/agent-trust'
@@ -250,6 +252,8 @@ function panelActionText(action: PanelAction): string {
       const name = action.name ?? ''
       return name ? t`模板 ${op} ${name}` : t`模板 ${op}`
     }
+    case 'whiteboard':
+      return t`白板：提建议`
     case 'tool': {
       const { id } = action
       return action.hidden ? t`隐藏工具 ${id}` : t`显示工具 ${id}`
@@ -368,6 +372,23 @@ export const OPS = {
   widget: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
     return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
+  }),
+  /**
+   * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
+   * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
+   */
+  whiteboard: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
+    const found = findWidget(controller.store.state.workspace, widgetId)
+    return found && found.widget.kind === 'whiteboard' && visible(found.workspace.id)
+      ? summarizeBoard(found.widget.board)
+      : null
+  }),
+  /** 研究白板的截图（PNG 的 data URL，含建议态元素）；不是白板面板或范围外返回 null。 */
+  whiteboardImage: read('state', PLATFORM, async ({ controller, visible }, widgetId: string) => {
+    const found = findWidget(controller.store.state.workspace, widgetId)
+    if (!found || found.widget.kind !== 'whiteboard' || !visible(found.workspace.id)) return null
+    const { exportBoardImage } = await import('../panels/whiteboard/whiteboard-convert')
+    return exportBoardImage(found.widget.board ?? EMPTY_BOARD)
   }),
   /** 自选列表（跟账户走，所有工作区共用一份）。 */
   watchlists: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
@@ -510,6 +531,32 @@ export const OPS = {
       return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec, {
         agent,
       })
+    },
+  }),
+  /**
+   * 把一个面板挪到别的格子（#1840，跟人在界面上拖标题是同一个动作）：target.paneId 是目标格子（describe 里的格子 id），
+   * target.zone 是 `left` / `right` / `top` / `bottom`（把目标格子一分为二，面板放进那一半）或 `center`（并成目标格子的标签，排在末尾并选中）。
+   * 原格子空了就收掉；没动（拖在原地、格子或标签满了）返回 { ok: false, message }。只在面板所在的工作区里挪。
+   */
+  movePanel: write<[widgetId: string, target: { paneId: string; zone: string }], ActionResult, 'panels'>({
+    resource: 'panels',
+    target: (controller, widgetId) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      return { workspaces: found ? [found.workspace.id] : [] }
+    },
+    queue: (controller, widgetId, target) => {
+      const found = findWidget(controller.store.state.workspace, widgetId)
+      const where = found ? t`${panelName(found.widget.kind)}（${displayName(found.workspace)}）` : t`面板 ${widgetId}`
+      const zone = target?.zone
+      return { summary: t`把${where}挪到另一格的 ${zone}` }
+    },
+    entry: () => ({ addPanel: true, action: { type: 'movePanel' } }),
+    run: ({ controller }, widgetId, target) => {
+      const zone = target?.zone
+      if (!isDropZone(zone) || typeof target?.paneId !== 'string')
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
+        return { ok: false, message: `movePanel 要 { paneId, zone }，zone 是 ${DROP_ZONES.join(' / ')}` }
+      return controller.movePanel(widgetId, target.paneId, zone)
     },
   }),
   exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({

@@ -12,7 +12,7 @@ const controller = () => {
     setItem: (key, value) => data.set(key, value),
   })
 }
-const bad = { type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 0 } as const
+const bad = { type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 0 } as const
 
 beforeAll(() => activateLocale('zh-CN'))
 afterEach(() => activateLocale('zh-CN'))
@@ -33,12 +33,12 @@ describe('告警文字跟界面语言', () => {
     const api = controller()
     const fill = () => {
       for (let n = 0; n < MAX_ACTIVE_ALERTS; n++)
-        api.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 + n })
-      return api.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 1 })
+        api.alertAction({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 + n })
+      return api.alertAction({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 1 })
     }
     expect(fill()).toEqual({ ok: false, message: `最多同时 ${MAX_ACTIVE_ALERTS} 条生效的提醒，先停掉或删掉几条` })
     await activateLocale('en')
-    const message = api.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 1 })
+    const message = api.alertAction({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 1 })
     expect(message).toEqual({
       ok: false,
       message: `At most ${MAX_ACTIVE_ALERTS} alerts can be active at once; stop or delete some first`,

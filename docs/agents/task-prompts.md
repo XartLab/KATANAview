@@ -8,13 +8,13 @@
 ## 做一个功能
 
 ```text
-你在 KatanaConsole（XartLab/KatanaConsole，React + TypeScript 交易图表前端）里做 issue #<N>：<一句话目标>。
+你在 KatanaConsole（XartLab/KATANAview，React + TypeScript 交易图表前端）里做 issue #<N>：<一句话目标>。
 
 工作副本：<路径>（分支 <feat/…>，基于最新 main）。先 `pnpm install --frozen-lockfile`，只在这个目录里改。
 
 ## 开工前读
 - AGENTS.md。
-- issue #<N> 正文与评论：`gh api repos/XartLab/KatanaConsole/issues/<N> --jq .body`。
+- issue #<N> 正文与评论：`gh api repos/XartLab/katanaview/issues/<N> --jq .body`。
 - 参照：<#参照单 / 帮助页链接>，照它做，不另想设计。
 - 要碰的代码：<目录与文件>；分层规则 .dependency-cruiser.cjs。
 - 并行的工作：<另一个 agent 在做什么、会改哪里；你要给它留什么接口>。
@@ -82,10 +82,10 @@
 - 无分号、单引号、行宽 120；改完 `pnpm exec vp check --fix`；Oxlint 零提示；React 写法照 AGENTS.md。
 - 外观照 src/ui，用 token。不加新依赖，除非现有的做不到并在 PR 里说明；版本选发布满两周的、写死。
 
-## 门禁（全部要过，照 AGENTS.md「门禁」的三档跑）
-- 边改边跑：只跑改到的那块的单测（`pnpm exec vp test run <目录>`）与这次加的那条浏览器测试、只跑 `dpr-1`（`--project dpr-1 -g '<用例>'`）。
-- 推送前在最终代码上跑一次全套：`pnpm test`、`pnpm typecheck`、`pnpm build`、动到的 e2e 文件整份；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
-- 全套过了以后只改了翻译、文档、更新记录片段：只重跑 `pnpm lint:i18n` / `pnpm lint:docs`；改了代码就再跑一次全套。
+## 门禁（照 AGENTS.md「门禁」：每个 PR 轻，整批合并前重）
+- 边改边跑：只跑改到的那块的单测（`pnpm exec vp test run <目录>`），或 `pnpm test:quick`。
+- 推送前：`pnpm test:quick` 与 `pnpm typecheck`；动了界面加跟改动相关的那一个 e2e 文件、只跑 `dpr-1`（`--project dpr-1`）；动了图表或画布上画的东西，那个文件跑两种缩放。改遍全仓库的重构跑一次全量 `pnpm test`，e2e 只跑冒烟集的 `dpr-1`。全套与打包留给整批合并前的 `pnpm merge:batch`，worker 不跑。
+- 只改了翻译、文档、更新记录片段：只跑 `pnpm lint:i18n` / `pnpm lint:docs`。
 - 更新记录用非交互的写法，不手写文件名：`pnpm changelog:new -i=false -j app -k Added -b "**…**"`。
 - 浏览器测试：`E2E_PORT=<自己的端口> pnpm exec playwright test <spec>`（图表包用 `CHART_E2E_PORT`）。几个工作副本同时跑时各用各的端口；
   测试不会复用别人起的服务器，端口被占就直接报错。长的放后台再轮询。
@@ -101,6 +101,7 @@
 - 用户文档（docs/user/，中文）、对齐表（只改行、不提交 `pnpm parity:fix` 算出的统计，改完跑 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
 - 一次提交一件事；`feat:` / `fix:` / `test:` / `docs:` / `refactor:` 前缀 + 中文主题，主题和正文之间空一行；带 AI 署名行。
 - 推送不许 force push；PR 正文中文，写做了什么、取舍、测了什么、没测什么；做完整单写 `Closes #<N>`，只做一部分写 `Refs #<N>`。
+- PR 正文、issue 评论这类要 `-F body=@文件` 传的文本，写到自己工作副本的草稿目录（AGENTS.md「开工前」第 1 条那个目录，下面记作 `<草稿目录>`）下，文件名带 PR 或票号（如 `<草稿目录>/pr-1873-body.md`），不用 `/tmp` 下的通用文件名（多个 worker 同时写会互相覆盖）；PATCH 之后读回来，核对 `Closes #N` 是这张票。（2026-11-14 #1873 正文被 #1881 的覆盖，合并时会关错 issue。）
 - 不合并、不碰 main、不动别的工作副本。
 
 ## 遇到问题

@@ -6,7 +6,7 @@ import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 // 品种目录与搜索：数据源给出交易对（Instrument）与 24 小时行情，搜索按资产分组（照 OpenMarket：中栏资产、右栏各交易所合约）。
 
 export type Instrument = {
-  /** 代码@数据源 */
+  /** 品种 id：「代码.场所」（决策记录 0044），永续的代码带 -PERP 后缀（BTCUSDT-PERP.BINANCE）；数据源不在身份里。 */
   ref: string
   /** 显示用代码（永续加 .P） */
   code: string
@@ -39,10 +39,14 @@ export type Instrument = {
   /** 数据源按品种覆盖的规则（跟踪 20% 品种的 ETF、T+0 的基金、可转债首日等），叠在最后。 */
   rules?: RulesPatch
   /**
-   * 合约乘数（一手 / 一张合约值多少个基础单位，照 TradingView LibrarySymbolInfo 的 pointvalue 一类，原页待核对）：数据源给得了才填，
-   * 没有就是不知道（品种信息窗写「未知」，不按品种类别猜）。
+   * 合约乘数：照 DBN InstrumentDefMsg 的 contract_multiplier，**整数**（i32，线协议装不下小数）；数据源给得了才填。
+   * 每张合约折多少标的不看它一个字段，用 `contractSize`（它与 `unitOfMeasureQty` 相乘，决策记录 0044 的 2026-11-15 修订）。
    */
   contractMultiplier?: number
+  /** 每张合约的标的数量（DBN 的 unit_of_measure_qty，OKX 永续的 ctVal，如 0.01）；线上是 1e-9 定点。数据源给得了才填。 */
+  unitOfMeasureQty?: number
+  /** unitOfMeasureQty 的单位（DBN 的 unit_of_measure，如 'BTC'）；只是标注，不参与计算。 */
+  unitOfMeasure?: string
   /** 行情延迟多少秒（照 TradingView LibrarySymbolInfo 的 delay，原页待核对）：数据源声明是延迟行情时才填；没有就是没声明（不当成实时，也不当成延迟）。 */
   delaySeconds?: number
 }
@@ -142,4 +146,19 @@ export function searchInstruments(
     .sort((a, b) => a.rank - b.rank || b.volume - a.volume)
     .slice(0, limit)
     .map(({ rank: _rank, ...row }) => row)
+}
+
+/**
+ * 每张合约折多少个标的（基础币）：`unitOfMeasureQty × contractMultiplier`，两个字段都对应 DBN 的 InstrumentDefMsg（决策记录 0044）。
+ * 两个都没填就是 1：现货与股票一手（一股、一币）就是 1 个标的，币安 U 本位永续的数量本来就是基础币；只填一个时另一个按 1。
+ * 「不知道」和「就是 1」在这里分不开，要区分的读者（下单面板的「张」、品种信息窗）先问 `hasContractSize`。
+ */
+export function contractSize(instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): number {
+  // 浮点乘会带出 0.1 × 3 = 0.30000000000000004：结果落回线协议的 1e-9 刻度（unit_of_measure_qty 本来就是 1e-9 定点），与线上读回的一致。
+  return Math.round((instrument.unitOfMeasureQty ?? 1) * (instrument.contractMultiplier ?? 1) * 1e9) / 1e9
+}
+
+/** 数据源给了合约大小（unitOfMeasureQty 或 contractMultiplier 至少一个）；没给就是不知道，不猜。 */
+export function hasContractSize(instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): boolean {
+  return instrument.unitOfMeasureQty !== undefined || instrument.contractMultiplier !== undefined
 }

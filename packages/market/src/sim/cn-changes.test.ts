@@ -29,7 +29,7 @@ describe('模拟盘口异动（#630）', () => {
     expect(new Set(table.rows.map((row) => row.group))).toEqual(new Set(['volume', 'price']))
     for (const row of table.rows) {
       expect(Object.keys(row).sort()).toEqual(CN_CHANGES.fields.map((field) => field.name).sort())
-      expect(row.symbol).toMatch(/@sim$/)
+      expect(row.symbol).toMatch(/\.(XSHG|XSHE|BJSE)$/)
     }
     expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
   })

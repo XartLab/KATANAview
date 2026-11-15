@@ -1,7 +1,7 @@
 # 再平衡台
 
 目录「+ › 新小部件 › 组合 › 再平衡台」：拿**目标组合**跟**当前仓位**比，算出每个品种差多少、该怎么下。
-形态照 KATANAview 的 RebalanceDesk 卡（[#337](https://github.com/XartLab/KatanaConsole/issues/337)）。
+形态照 KATANAview 的 RebalanceDesk 卡（[#337](https://github.com/XartLab/KATANAview/issues/337)）。
 它读交易台账和实时价，**不下单**：下单只经 Execution Gateway（[决策记录 0006](../architecture/adr/0006-single-execution-gateway.md)），
 这里只出交易清单，「生成篓子 →」是置灰的，等篓子单（下一张票）。
 
@@ -58,7 +58,7 @@
 
 ## 现在没有的
 
-规则（整手以外的交易单位、手续费率）归市场规则那张票（[#305](https://github.com/XartLab/KatanaConsole/issues/305)），
+规则（整手以外的交易单位、手续费率）归市场规则那张票（[#305](https://github.com/XartLab/KATANAview/issues/305)），
 这一版不编数：
 
 - 整手先取品种的交易规则（A 股主板、创业板 100 股，科创板超出 200 股的部分 1 股），品种没有规则再取台账品种规格里的数量步长；

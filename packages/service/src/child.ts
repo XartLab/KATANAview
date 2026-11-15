@@ -6,7 +6,9 @@
 // 本包不依赖 Electron：parentPort 的形状在这里按需声明，runChild 接受任何同形状的端口，单测里用假的。
 
 import type { LiveSources } from './exchanges/okx/live.ts'
+import type { Network } from './network/network.ts'
 import { createProductionSources } from './production.ts'
+import type { TasksService } from './tasks/route.ts'
 import { parseHostMessage, type ReadyMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
@@ -29,6 +31,10 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   const report = hooks.report ?? ((message: string) => console.error(message))
   let starting: Promise<Service> | null = null
   let sources: LiveSources | null = null
+  let flushDerivatives: (() => Promise<void>) | null = null
+  let network: Network | null = null
+  let tasks: TasksService | null = null
+  let closeMonitor: (() => void) | null = null
 
   const handle = async (data: unknown) => {
     const message = parseHostMessage(data)
@@ -36,27 +42,48 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     if (message.type === 'init') {
       if (starting) throw new Error('重复收到 init')
       // 数据源见 production.ts。保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
-      const { vault, dataDir, ...options } = message
+      const { vault, dataDir, systemProxy, ...options } = message
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给外壳的错误回报，是日志性质
       const log = (text: string, error?: unknown) => report(error instanceof Error ? `${text}：${error.message}` : text)
-      const production = createProductionSources({ vault: createVaultFromInit(vault), dataDir, log })
+      const production = createProductionSources({
+        vault: createVaultFromInit(vault),
+        dataDir,
+        log,
+        ...(systemProxy === undefined ? {} : { systemProxy }),
+      })
       sources = production.sources
+      flushDerivatives = production.flushDerivatives
+      network = production.network
+      tasks = production.tasks
+      closeMonitor = production.closeMonitor
       const service = createService({
         ...options,
         hub: sources.hub,
         credentials: production.credentials,
         ...(production.connections ? { connections: production.connections } : {}),
+        connectionList: production.connectionList,
         dataSources: production.dataSources,
+        network: production.network,
+        chat: production.chat,
+        inbox: production.inbox,
+        tasks: production.tasks,
+        monitor: production.monitor,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)
       port.postMessage({ type: 'ready', port: await service.listen() })
       return
     }
+    // 系统代理变了（外壳定时问系统，变了才发）：服务还没起来就来了的丢掉（init 里带的才是起点）。
+    if (message.type === 'system-proxy') return network?.setSystemProxy(message.url)
     // shutdown 来得早（还没 init）也照常退出；已经在启动的等它启动完再关。
     const service = await starting?.catch(() => null)
     await service?.close()
     sources?.close()
+    await flushDerivatives?.()
+    network?.close()
+    tasks?.close()
+    closeMonitor?.()
     exit(0)
   }
 

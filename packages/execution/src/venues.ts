@@ -4,11 +4,17 @@
 // 服务要接的别的场所（以后 OKX，#407）和测试里的间谍，经 GatewayDeps.decorateVenue 或以后的装配口交给 Gateway，由 Gateway 调用。
 export type {
   AccountVenueConfig,
+  AshareContext,
+  PaperFeed,
+  PaperRules,
   RawBar,
   RawPrint,
   ReplayFidelity,
   ReplayPort,
+  Tif,
   Venue,
+  VenueFactory,
+  VenueLookup,
   VenueFill,
   VenueOrderChange,
   VenueOrderIn,

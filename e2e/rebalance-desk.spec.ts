@@ -9,7 +9,7 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 // 五个数、New Delta、交易清单、阈值内折叠、手填目标、没有执行按钮，都按用户看到的断言。价格是模拟行情的时间函数，
 // 所以断言数字之间的关系（New Delta = Target − Projected、在途不重复生成交易、当前权重与仓位簿一致），不写死具体数值。
 
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 const DAY = Date.UTC(2026, 9, 7)
 const START = FIXED_TIME - 3_600_000
 
@@ -176,7 +176,7 @@ test.describe('再平衡台', () => {
       const title = await rowOf(page, code).getByRole('gridcell').nth(COL.bars).getAttribute('title')
       void desk
       const weight = num(title!.match(/当前 ([\d.]+)%/)![1])
-      expect(`${weight.toFixed(1)}%`).toBe(book[7])
+      expect(`${weight.toFixed(1)}%`).toBe(book[9])
       total += weight
     }
     expect(total).toBeGreaterThan(99.8)
@@ -270,7 +270,7 @@ test.describe('再平衡台', () => {
     const account = await page.evaluate(async () => {
       const opened = await window.panelHarness.execution.openReplayAccount({
         name: '回放账户',
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         currency: 'USDT',
         initialCash: '10000',
         commissionRate: '0.0004',
@@ -282,7 +282,7 @@ test.describe('再平衡台', () => {
       (id) =>
         window.panelHarness.execution.place({
           account: id,
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           type: 'market',
           qty: '0.01',
@@ -307,7 +307,7 @@ test.describe('再平衡台', () => {
       ([id, price]) =>
         window.panelHarness.execution.place({
           account: id,
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           type: 'limit',
           qty: '0.02',

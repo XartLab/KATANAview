@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 币安的品种：交易所代码与我们的 ref 互转，exchangeInfo 的一行换成品种目录的一项（Instrument）。
-// ref 规则照模拟市场与 TradingView：现货 BTCUSDT@binance，U 本位永续加 .P（BTCUSDT.P@binance）。
+// ref 是品种 id「代码.场所」（决策记录 0044）：现货 BTCUSDT.BINANCE，U 本位永续加 -PERP 后缀（BTCUSDT-PERP.BINANCE，NautilusTrader 的写法）。
+// 币安接口里的原代码（BTCUSDT）现货与永续共用，靠 id 里的 -PERP 分开；显示用的 code 仍是 BTCUSDT.P。
 
-import type { Instrument } from '@katanaview/market'
+import { formatSymbolRef, type Instrument } from '@katanaview/market'
 
 export type BinanceProduct = 'spot' | 'perp'
 
-export const VENUE = 'binance'
+export const VENUE = 'BINANCE'
 /** 币安上线最早的现货品种（BTCUSDT）是 2017-08-17；做回放选日期的下限用，币安现在不声明回放。 */
 export const FIRST_TIME = Date.UTC(2017, 7, 17)
 
 /** 交易所代码只认大写字母与数字（拼进请求地址与流名之前先过这一关）。 */
 const SYMBOL = /^[A-Z0-9]{1,24}$/
 
-export const refOf = (product: BinanceProduct, symbol: string): string =>
-  `${symbol}${product === 'perp' ? '.P' : ''}@${VENUE}`
+export const refOf = (product: BinanceProduct, symbol: string): string => formatSymbolRef(symbol, VENUE, product)
 
 /** ref 拆回（产品，交易所代码）；不是币安的 ref 或代码不合法返回 null。 */
 export function parseRef(ref: string): { product: BinanceProduct; symbol: string } | null {
-  const at = ref.lastIndexOf('@')
-  if (at <= 0 || ref.slice(at + 1) !== VENUE) return null
-  const code = ref.slice(0, at)
-  const perp = code.endsWith('.P')
-  const symbol = perp ? code.slice(0, -2) : code
+  const dot = ref.lastIndexOf('.')
+  if (dot <= 0 || ref.slice(dot + 1) !== VENUE) return null
+  const code = ref.slice(0, dot)
+  const perp = code.endsWith('-PERP')
+  const symbol = perp ? code.slice(0, -5) : code
   return SYMBOL.test(symbol) ? { product: perp ? 'perp' : 'spot', symbol } : null
 }
 

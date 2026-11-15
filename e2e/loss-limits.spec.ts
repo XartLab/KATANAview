@@ -19,7 +19,7 @@ async function openAccount(page: Page, name: string) {
   return page.evaluate(async (n) => {
     const result = await window.panelHarness.execution.openReplayAccount({
       name: n,
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.01',
@@ -34,7 +34,7 @@ async function roundTrip(page: Page, account: string) {
     ([id, qty]) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'market',
         qty,
@@ -43,7 +43,7 @@ async function roundTrip(page: Page, account: string) {
   )
   await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
-  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), account)
+  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT-PERP.SIM'), account)
   await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
 }

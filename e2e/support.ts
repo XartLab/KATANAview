@@ -18,7 +18,9 @@ declare global {
 /** 固定时刻：2026-10-08 03:00 UTC，当天开盘后三小时。模拟行情是时间的纯函数，同一时刻每次都一样。 */
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
-export const SIM1 = 'SIM1USDT.P@sim'
+export const SIM1 = 'SIM1USDT-PERP.SIM'
+/** 模拟现货（没有保证金）。 */
+export const SIM3 = 'SIM3USDT.SIM'
 
 // 行情经本机服务（#324）：整个 e2e 共用一个服务进程（playwright.config.ts 的第二个 webServer），每个页面一条车道——
 // 自己的 token、手动拨的时钟，并行的用例互不干扰。服务的地址和车道的 token 经页面里的 window.katanaDiscover 交给前端的找服务，
@@ -85,6 +87,11 @@ export async function setDatasetFault(page: Page, reason: { code: string; text: 
   await lanes.setDatasetFault(lane, reason)
 }
 
+/** 让这个页面的车道里的服务发生一次仓库回补有结果（收件箱收到「回补完成 / 失败」）。 */
+export async function reportBackfill(page: Page, report: { filled: number; skipped: number }) {
+  await lanes.backfillReport(laneOfPage(page), report)
+}
+
 /** 把这个页面的车道里服务的风控存储写成这段文本（服务那头的库坏了；下一次评估读到就是「读不出来」）。 */
 export async function corruptRiskStorage(page: Page, text: string) {
   const lane = laneOf.get(page)
@@ -118,6 +125,8 @@ type Open = {
   settingsDock?: boolean
   /** 挂上外壳的告警弹出提示（默认不挂）。 */
   toasts?: boolean
+  /** 挂上「试穿」条与「待确认」入口（Agent 改动的人这头，#1915 第三刀）。 */
+  agentUi?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -153,6 +162,7 @@ export async function openPanel(
     search,
     settingsDock,
     toasts,
+    agentUi,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -179,6 +189,7 @@ export async function openPanel(
   if (search) params.set('search', 'on')
   if (settingsDock) params.set('settingsDock', 'on')
   if (toasts) params.set('toasts', 'on')
+  if (agentUi) params.set('agentUi', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))
@@ -204,19 +215,7 @@ export async function openPanel(
   if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
 }
 
-/**
- * 设置栏里切到某个页签。页签条放不下的页签收在「全部页签」菜单里（SettingsDock），看得见就直接点，看不见就从菜单里选。
- */
+/** 设置栏里切到某个页签（左边竖排页签栏，#1832；放不下时栏自己滚，点击会滚到可见）。 */
 export async function openSettingsTab(page: Page, name: string) {
-  const tab = page.getByRole('tab', { name, exact: true })
-  if (await tab.count()) {
-    await tab.click()
-    return
-  }
-  await page.getByRole('button', { name: '全部页签' }).click()
-  await page
-    .getByRole('menu', { name: '全部页签' })
-    .locator('[role^="menuitem"]')
-    .filter({ hasText: new RegExp(`^\\s*(✓\\s*)?${name}\\s*$`) })
-    .click()
+  await page.getByRole('tab', { name, exact: true }).click()
 }

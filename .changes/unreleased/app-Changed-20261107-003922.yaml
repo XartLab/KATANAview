@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Trades table shows which account each fill belongs to.** Each row carries the same account badge as the orders and positions tables (live, simulated or replay), and the order ticket's connect button on its empty state now goes straight to the add-connection form."
+time: 2026-11-07T00:39:22Z

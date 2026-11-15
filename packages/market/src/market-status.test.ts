@@ -6,7 +6,7 @@ import { marketStatusOf } from './market-status'
 // 时段的出处见 rules-cn.ts（深交所《交易规则（2026年修订）》2.3.2、3.3.1）；时刻一律注入，不读机器时钟。
 
 const instrument = (patch: Partial<Instrument> & Pick<Instrument, 'symbol' | 'venue' | 'category'>): Instrument => ({
-  ref: `${patch.symbol}@${patch.venue}`,
+  ref: `${patch.symbol}.${patch.venue}`,
   code: patch.symbol,
   product: 'spot',
   base: patch.symbol,
@@ -16,11 +16,11 @@ const instrument = (patch: Partial<Instrument> & Pick<Instrument, 'symbol' | 've
   ...patch,
 })
 
-const MAOTAI = instrument({ symbol: '600519', venue: 'sse', category: 'stocks', board: 'main' })
-const BTC = instrument({ symbol: 'BTCUSDT', venue: 'binance', category: 'crypto', quote: 'USDT' })
-const SIM = instrument({ symbol: 'SIM1USDT', venue: 'sim', category: 'crypto', quote: 'USDT' })
+const MAOTAI = instrument({ symbol: '600519', venue: 'XSHG', category: 'stocks', board: 'main' })
+const BTC = instrument({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto', quote: 'USDT' })
+const SIM = instrument({ symbol: 'SIM1USDT', venue: 'SIM', category: 'crypto', quote: 'USDT' })
 /** 港交所目前没有规则表：不是 7×24、也没有时段，不知道开没开。 */
-const HK = instrument({ symbol: '00700', venue: 'hkex', category: 'stocks', quote: 'HKD' })
+const HK = instrument({ symbol: '00700', venue: 'XHKG', category: 'stocks', quote: 'HKD' })
 
 /** 北京时间的某一刻（2026-10-21 是周三，交易日；2026-10-24 是周六；2026-10-07 是国庆休市）。 */
 const bj = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)

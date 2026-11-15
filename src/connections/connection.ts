@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
+import { setConnectionGatedSources } from './connection-gate'
 
 // 统一的「连接」对象（#1455 实现决定 1，#1457）：一个提供方（交易所、行情源）的一份连接设置，行情和交易账户共用。
 // 免 key 的公开行情（币安公开行情等）也是列表里的一行，字段为空。参照 ATAS X 连接管理器（help.atas.net，2026-10-30 读）：
 // 一行一个连接，列是类型、名称、状态、Auto-Connect、设置、删除、连接 / 断开。
 //
+// 连接列表在本机服务里，不在浏览器偏好里（#1688，决策记录 0037）：界面读服务给的列表、经服务改（connection-registry.ts）。
 // 密钥不在这里：Key / Secret / Passphrase 只经一次 PUT 交给本机服务的保险箱（每个连接一个保险箱，见 connection-vault.ts），
-// 偏好里的 fields 只放不保密的设置，decodeConnections 会丢掉叫密钥名字的项，免得哪天有人把密钥写进存档。
-// 存档结构直接换，不写迁移（AGENTS.md）：读不懂的项丢掉。
+// fields 只放不保密的设置，parseConnections 会丢掉叫密钥名字的项，免得哪天有人把密钥写进来。读不懂的项丢掉，不迁移（AGENTS.md）。
 
 export type ConnectionEnv = 'demo' | 'live'
 
@@ -26,7 +27,7 @@ export type Connection = {
   autoConnect: boolean
   /** 不保密的设置（保险箱以外的东西）；没有就是空对象。 */
   fields: Readonly<Record<string, string>>
-  /** 现在连着没有（用户要它连着）。存档里的值启动时不信，按 autoConnect 与 manual 重新算（startsConnected）。 */
+  /** 现在连着没有（用户要它连着）。服务启动时不信存档里的值，按 autoConnect 与 manual 重新算（startsConnected）。 */
   on: boolean
   /** 上一次断开是用户手动点的：下次启动不自动连，直到用户再点「连接」。 */
   manual: boolean
@@ -50,12 +51,30 @@ export type SecretField = (typeof SECRET_FIELDS)[number]
 const PROVIDERS: readonly ProviderInfo[] = [
   { id: 'okx', secrets: ['apiKey', 'apiSecret', 'passphrase'], envs: ['demo'] },
   { id: 'binance', secrets: [], envs: ['live'] },
+  // QMT 通道（#1697）：两项都存保险箱——apiKey 位放桥地址、apiSecret 位放授权 token（线上字段名见 connection-vault.ts 的 payload）；
+  // 界面先只开放 QMT 模拟账号（实盘沿用「实盘账户还没开放」，产品稿待定第 7 条）；服务端的管理接口两种都认。
+  { id: 'qmt', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
+  // 美股 Alpaca 行情（#1995）：Key ID 与 Secret，只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
+  { id: 'alpaca', secrets: ['apiKey', 'apiSecret'], envs: ['demo'] },
   { id: 'tdx-local', secrets: [], envs: ['live'], localPath: true },
 ]
 
 export function providerInfo(provider: string): ProviderInfo {
   return PROVIDERS.find((item) => item.id === provider) ?? { id: provider, secrets: [], envs: ['live'] }
 }
+
+/**
+ * 「自定义 API」连接的提供方 id（#1658）：用户自己写配置接进来的数据源（custom-sources.ts）。配置与 token 在本机服务那边，
+ * 连接对象只在 fields.source 里记它是服务里哪一个；它只供表格（数据集），没有账户和下单，也不进行情源的开关。
+ */
+export const CUSTOM_API = 'custom'
+
+export const isCustomConnection = (connection: Pick<Connection, 'provider'>): boolean =>
+  connection.provider === CUSTOM_API
+
+/** 自定义 API 连接对应的服务里的数据源 id；不是自定义连接是 null。 */
+export const customSourceOf = (connection: Pick<Connection, 'provider' | 'fields'>): string | null =>
+  connection.provider === CUSTOM_API ? (connection.fields.source ?? null) : null
 
 /** 这个提供方的连接要不要 key（要的话才有账户与下单这两条通道）。 */
 export const needsSecrets = (provider: string): boolean => providerInfo(provider).secrets.length > 0
@@ -72,6 +91,12 @@ export function providerName(provider: string): string {
       return 'OKX'
     case 'binance':
       return t`币安`
+    case 'qmt':
+      return 'QMT'
+    case 'alpaca':
+      return t`美股（Alpaca）`
+    case CUSTOM_API:
+      return t`自定义 API`
     case 'tdx-local':
       return t`本地通达信`
     default:
@@ -81,12 +106,22 @@ export function providerName(provider: string): string {
 
 export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
 
-/** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
+/** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
+export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
+  provider === 'sim' ? t`模拟` : provider === CUSTOM_API ? t`数据` : envName(env)
+
+/**
+ * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
+ * 服务报的其他数据源的名字（模拟行情、A 股公开数据……）本身已经说明了它是什么，再拼「公开行情」会变成「Simulated market public market data」（#1649），直接用。
+ */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
   // 读本机文件的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
   if (providerInfo(provider).localPath) return name
-  if (!needsSecrets(provider)) return t({ message: `${name} 公开行情`, context: 'newdata' })
+  if (!needsSecrets(provider)) {
+    if (label !== undefined && !PROVIDERS.some((item) => item.id === provider)) return name
+    return t({ message: `${name} 公开行情`, context: 'newdata' })
+  }
   // 环境的名字写进整句里（不套 envName）：关掉「新建数据的名字」时整句回中文，不夹着界面的英文。
   return env === 'demo'
     ? t({ message: `${name} 模拟盘`, context: 'newdata' })
@@ -141,12 +176,6 @@ export function newConnection(input: {
   }
 }
 
-/** 全新安装时有的连接：币安公开行情（免 key，默认连），数据源要在图表里有数据的话得有一个连着。 */
-export function defaultConnections(): Connection[] {
-  const connection = newConnection({ id: 'binance-public', provider: 'binance' })
-  return [{ ...connection, on: startsConnected(connection) }]
-}
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -165,13 +194,13 @@ function decodeFields(value: unknown): Record<string, string> {
 
 function decodeOne(value: unknown): Connection | null {
   if (!isRecord(value)) return null
-  const { id, name, provider, env, autoConnect, fields, manual } = value
+  const { id, name, provider, env, autoConnect, fields, manual, on } = value
   if (typeof id !== 'string' || !CONNECTION_ID.test(id)) return null
   if (typeof provider !== 'string' || !PROVIDER_ID.test(provider)) return null
   if (env !== 'demo' && env !== 'live') return null
   if (typeof name !== 'string' || typeof autoConnect !== 'boolean') return null
   const written = name.trim().slice(0, 60)
-  const connection: Connection = {
+  return {
     id,
     name: written || defaultName(provider, env),
     ...(written === '' || value.autoName === true ? { autoName: true as const } : {}),
@@ -179,19 +208,14 @@ function decodeOne(value: unknown): Connection | null {
     env,
     autoConnect,
     fields: decodeFields(fields),
-    on: false,
+    on: on === true,
     manual: manual === true,
   }
-  return { ...connection, on: startsConnected(connection) }
 }
 
-/**
- * 偏好里存的连接列表。没存过（undefined）是全新安装，给默认的；存的不是列表或读不懂的项（旧版存的是数据源 id 的数组）丢掉，不迁移。
- * 连着与否按 autoConnect 与手动断开的记号重新算，不信存下来的 on。
- */
-export function decodeConnections(value: unknown): Connection[] {
-  if (value === undefined) return defaultConnections()
-  if (!Array.isArray(value)) return []
+/** 本机服务给的连接列表（#1688）；形状不对返回 null，读不懂的项丢掉。on 与 manual 以服务为准。 */
+export function parseConnections(value: unknown): Connection[] | null {
+  if (!Array.isArray(value)) return null
   const seen = new Set<string>()
   const out: Connection[] = []
   for (const item of value) {
@@ -211,12 +235,21 @@ let lastIds: readonly string[] = []
 /**
  * 现在连着的连接供数的数据源 id（去重，按连接的顺序）。面板、告警这些只关心「哪些数据源开着」的地方都读它；
  * 内容没变就返回同一个数组，订阅它的组件不会白重渲染。
+ * 自定义 API 连接供的是服务里它自己的那个只供表格的源（service:<fields.source>）：连着才在里面，断开了数据层就不再选它（#1658）。
  */
 export function openSourceIds(connections: readonly Connection[]): readonly string[] {
-  const ids = [...new Set(connections.filter((item) => item.on).map(sourceIdOf))]
+  setConnectionGatedSources(new Set(connections.flatMap((item) => customSourceId(item) ?? [])))
+  const ids = [
+    ...new Set(connections.filter((item) => item.on).map((item) => customSourceId(item) ?? sourceIdOf(item))),
+  ]
   if (ids.length === lastIds.length && ids.every((id, index) => id === lastIds[index])) return lastIds
   lastIds = ids
   return ids
+}
+
+const customSourceId = (connection: Connection): string | null => {
+  const source = customSourceOf(connection)
+  return source === null ? null : `service:${source}`
 }
 
 /** 打开（或关掉）这个数据源的连接，返回新的列表。关掉记为手动断开；打开时没有对应的连接就新建一个（默认设置，免 key 的才会有）。 */

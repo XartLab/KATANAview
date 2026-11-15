@@ -2,11 +2,13 @@
 import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import {
+  dec,
   formatAmount,
   formatAvgPrice,
   formatMoneyAmount,
   formatPrice,
   formatQty,
+  formatSignedPercent,
   signedQty,
   type Money,
 } from '@katanaview/ledger'
@@ -14,12 +16,21 @@ import { ONE_TAP_FIELD } from '../kit/one-tap'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
+import { PnlFillsButton } from './PnlFillsButton'
 import { CloseButton } from './CloseButton'
-import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from '../ledger-tables/position-book'
+import {
+  BOOK_VIEWS,
+  DEFAULT_VIEW,
+  SIM_TAG_HINT,
+  SIM_TAG_NAME,
+  openPnlPercent,
+  sortValue,
+  type BookRow,
+} from '../ledger-tables/position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
-// 之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
-// 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。SL/TP 两列和行尾的 ✎（保护持仓）等止盈止损做好（#349 第 3 个 PR）再一起加。
+// 浮盈后面是浮盈 %（#1732 F4，默认收起）和止盈、止损两列（#1732 F2，只读：读持仓上还在场上的保护单；TradingView 的 Take profit / Stop loss、ATAS 的 SL/TP，默认显示）。之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
+// 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。叶行的 ✕ 左边是 ✎（保护仓位，#1732 F3）。
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
 export const positionColumnSpecs: ColumnSpec[] = [
@@ -29,6 +40,9 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
   { id: 'last', label: msg`现价`, width: 110, align: 'right' },
   { id: 'openPnl', label: msg`浮盈`, width: 190, align: 'right' },
+  { id: 'openPnlPct', label: msg`浮盈 %`, width: 100, align: 'right', visible: false },
+  { id: 'takeProfit', label: msg({ message: '止盈', context: '仓位簿列' }), width: 110, align: 'right' },
+  { id: 'stopLoss', label: msg({ message: '止损', context: '仓位簿列' }), width: 110, align: 'right' },
   { id: 'mv', label: msg`市值`, width: 170, align: 'right' },
   { id: 'weight', label: msg`权重`, width: 150 },
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right', visible: false },
@@ -60,21 +74,67 @@ export function moneyText(list: readonly Money[] | null, showCurrency: boolean, 
   return list.map((money) => write(money) + (showCurrency ? ` ${money.currency}` : '')).join('；')
 }
 
-/** 持仓 / 可卖：两数相等只写一个；非品种的分组行写持仓数。 */
+/** 多空：持仓数量的符号；0（只有在途的行）不分方向。 */
+const sideOf = (qty: string): 'long' | 'short' | null => {
+  const value = dec(qty)
+  return value.isZero() ? null : value.gt(0) ? 'long' : 'short'
+}
+
+/**
+ * 持仓 / 可卖：方向加数量，「多 3」「空 3」（ATAS Positions 的 Size 写 LONG 3，2026-10-17 实测 #349；TradingView 另有 Side 列，我们并进一格）。
+ * 两数相等只写一个，可卖不同时「多 3 / 2」；非品种的分组行写持仓数。
+ */
 export function sizeText(row: BookRow): string {
   if (row.qty === null) return t`${plural(row.holdings, { other: '# 仓位' })}`
-  if (row.avail === null || row.avail === row.qty) return formatQty(row.qty, row.qtyPlaces)
-  return `${formatQty(row.qty, row.qtyPlaces)} / ${formatQty(row.avail, row.qtyPlaces)}`
+  const side = sideOf(row.qty)
+  const held = formatQty(dec(row.qty).abs().toFixed(), row.qtyPlaces)
+  const size =
+    row.avail === null || row.avail === row.qty
+      ? held
+      : `${held} / ${formatQty(dec(row.avail).abs().toFixed(), row.qtyPlaces)}`
+  if (side === null) return size
+  const name = side === 'long' ? t`多` : t`空`
+  return `${name} ${size}`
+}
+
+/** 仓位格的字色：多头涨色、空头跌色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
+export const sizeTone = (row: BookRow): 'up' | 'down' | undefined => {
+  const side = row.qty === null ? null : sideOf(row.qty)
+  return side === null ? undefined : side === 'long' ? 'up' : 'down'
 }
 
 /** 在途：净数量（买正卖负）；没有写空，不写 0。 */
 export const inflightText = (row: BookRow): string =>
   row.inflight === null || row.inflight === '0' ? '' : signedQty(row.inflight, row.qtyPlaces)
 
+/** 止盈 / 止损价：价格位数照品种；持仓上没设写「—」；分组行里几条腿的价合计不了，也写「—」；没有持仓（只有在途）的行留空。 */
+export const exitPriceText = (row: BookRow, leg: 'takeProfit' | 'stopLoss'): string =>
+  row.holdings === 0 ? '' : row[leg] === null ? DASH : formatPrice(row[leg], row.pricePlaces)
+
+/** 浮盈 %：（现价 − 开仓均价）÷ 开仓均价，空头符号相反；算不出写「—」，没有持仓（只有在途）的行留空。 */
+export function pnlPercentText(row: BookRow): string {
+  if (row.holdings === 0) return ''
+  const percent = openPnlPercent(row)
+  return percent === null ? DASH : formatSignedPercent(percent)
+}
+
 export const weightText = (row: BookRow): string => (row.weight === null ? DASH : `${(row.weight * 100).toFixed(1)}%`)
 
+/** 账户牌的字：单一来源写它的牌（实盘 / 模拟 / 回放）；分组里混了几种写「含模拟」或「含实盘」。 */
+export function badgeText(sim: NonNullable<BookRow['sim']>): string {
+  return sim === 'mixed' ? t`含模拟` : sim === 'mixedLive' ? t`含实盘` : i18n._(SIM_TAG_NAME[sim])
+}
+
 export function nameText(row: BookRow): string {
-  return [row.lead, row.main, row.note, row.count, row.sim === 'mixed' ? t`含模拟` : row.sim]
+  return [
+    row.lead,
+    row.main,
+    row.note,
+    row.count,
+    row.sim ? badgeText(row.sim) : '',
+    row.stale ? t`数据可能过期` : '',
+    row.mismatch ? t`与交易所不符` : '',
+  ]
     .filter((part) => part)
     .join(' ')
 }
@@ -118,14 +178,38 @@ export const positionColumns: DataColumn<BookRow>[] = [
         {row.count && <span className="kc-pb-tag">{row.count}</span>}
         {row.sim && (
           <span
-            className="kc-pb-tag is-sim"
+            className={`kc-pb-tag is-sim${row.sim === 'LIVE' || row.sim === 'mixedLive' ? ' is-live' : ''}`}
             title={
               row.sim === 'mixed'
                 ? t({ message: '含模拟或回放账户', context: 'tooltip' })
-                : i18n._(SIM_TAG_HINT[row.sim])
+                : row.sim === 'mixedLive'
+                  ? t({ message: '含实盘账户', context: 'tooltip' })
+                  : i18n._(SIM_TAG_HINT[row.sim])
             }
           >
-            {row.sim === 'mixed' ? t`含模拟` : row.sim}
+            {badgeText(row.sim)}
+          </span>
+        )}
+        {row.stale && (
+          <span
+            className="kc-pb-tag is-warn"
+            title={t({
+              message: '账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次',
+              context: 'tooltip',
+            })}
+          >
+            {t`数据可能过期`}
+          </span>
+        )}
+        {row.mismatch && (
+          <span
+            className="kc-pb-tag is-warn"
+            title={t({
+              message: '最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对',
+              context: 'tooltip',
+            })}
+          >
+            {t`与交易所不符`}
           </span>
         )}
       </>
@@ -136,6 +220,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     kind: 'number',
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
+    tone: sizeTone,
     title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? t`仓位 / 可卖` : undefined),
   },
   {
@@ -186,12 +271,47 @@ export const positionColumns: DataColumn<BookRow>[] = [
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
-          {moneyText(row.openPnl, row.showCurrency)}
+          <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
           {row.openPnl && missing(row)}
           {row.openPnl && estimate(row)}
         </>
       ),
   },
+  {
+    id: 'openPnlPct',
+    kind: 'number',
+    text: pnlPercentText,
+    sort: (row) => sortValue(row, 'openPnlPct'),
+    tone: (row) => {
+      const percent = openPnlPercent(row)
+      return percent === null || percent.isZero() ? undefined : percent.gt(0) ? 'up' : 'down'
+    },
+    title: (row) =>
+      row.holdings === 0
+        ? undefined
+        : openPnlPercent(row) === null
+          ? row.qty !== null && row.last === null
+            ? t({ message: '没有行情，浮盈 % 算不了：连上数据源，行情到了才有', context: 'tooltip' })
+            : t({
+                message: '这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的',
+                context: 'tooltip',
+              })
+          : t({
+              message:
+                '（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数',
+              context: 'tooltip',
+            }),
+  },
+  ...(['takeProfit', 'stopLoss'] as const).map((leg): DataColumn<BookRow> => ({
+    id: leg,
+    kind: 'number',
+    text: (row) => exitPriceText(row, leg),
+    sort: (row) => sortValue(row, leg),
+    title: (row) =>
+      row.holdings > 0 && row.kind === 'group'
+        ? t({ message: '几个仓位的止盈止损价合计不了：展开看每个仓位的', context: 'tooltip' })
+        : undefined,
+  })),
   {
     id: 'mv',
     kind: 'number',
@@ -239,6 +359,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: (row) => moneyText(row.closedPnl, row.showCurrency),
     sort: (row) => sortValue(row, 'closedPnl'),
     tone: (row) => pnlTone(row.closedPnl),
+    render: (row) => <PnlFillsButton row={row}>{moneyText(row.closedPnl, row.showCurrency)}</PnlFillsButton>,
   },
   {
     id: 'fees',

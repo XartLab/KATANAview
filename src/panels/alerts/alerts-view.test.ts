@@ -17,7 +17,7 @@ import {
 
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   id,
-  symbol: 'SIM1USDT.P@sim',
+  symbol: 'SIM1USDT-PERP.SIM',
   condition: 'above',
   price: 96500,
   upper: null,
@@ -49,7 +49,7 @@ describe('提醒面板的写法', () => {
     expect(conditionText(alert('a'), 1)).toBe('上穿 96,500.0')
     expect(conditionText(alert('a', { condition: 'below', price: 0.25441 }), null)).toBe('下穿 0.25441')
     expect(formatLevel(1234.5, null)).toBe('1,234.5')
-    expect(symbolCode('SIM1USDT.P@sim')).toBe('SIM1USDT.P')
+    expect(symbolCode('SIM1USDT-PERP.SIM')).toBe('SIM1USDT.P')
     expect(timeText(null)).toBe('—')
     expect(expiryText(alert('a'))).toBe('不过期')
   })
@@ -79,7 +79,7 @@ describe('Smart Tape 提醒进提醒列表', () => {
   ): PanelInstance => ({
     id,
     kind,
-    symbol: 'SIM1USDT.P@sim',
+    symbol: 'SIM1USDT-PERP.SIM',
     group: null,
     config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers, template: null },
     ...patch,
@@ -139,7 +139,7 @@ describe('Smart Tape 提醒进提醒列表', () => {
         widgetId: 't1',
         layerId: 'a1',
         where: '盯盘 · 磁带 1',
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         label: '1. 累计成交 ≥ 5',
         unit: '美元',
         color: '#ffc03a',
@@ -151,7 +151,7 @@ describe('Smart Tape 提醒进提醒列表', () => {
         widgetId: 't1',
         layerId: 'a2',
         where: '盯盘 · 磁带 1',
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         label: '2. 买一挂单量 1–3',
         unit: '币',
         color: '#00ff00',
@@ -162,7 +162,7 @@ describe('Smart Tape 提醒进提醒列表', () => {
         widgetId: 't3',
         layerId: 'c1',
         where: '盯盘 · 磁带 2',
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         label: '1. 累计成交（没设量）',
         unit: '美元',
         color: '#ffc03a',
@@ -193,7 +193,7 @@ describe('Smart Tape 提醒进提醒列表', () => {
       {
         id: 't',
         alert: 'a',
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         condition: 'above',
         price: 96500,
         upper: null,
@@ -204,6 +204,6 @@ describe('Smart Tape 提醒进提醒列表', () => {
     ])
     const [head, row] = csv.trim().split('\n')
     expect(head).toBe('时刻,品种,条件,成交价')
-    expect(row).toMatch(/^1970-01-01T\d\d:00:00(Z|[+-]\d\d:\d\d),SIM1USDT\.P@sim,上穿 96500,96512\.5$/)
+    expect(row).toMatch(/^1970-01-01T\d\d:00:00(Z|[+-]\d\d:\d\d),SIM1USDT-PERP\.SIM,上穿 96500,96512\.5$/)
   })
 })

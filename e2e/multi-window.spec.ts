@@ -178,18 +178,18 @@ test('multi-window-linked-symbol', async ({ context }) => {
   await a.bringToFront()
   const changed = await a.evaluate(
     (id) =>
-      window.katana!.connect({ kind: 'script', name: 'e2e' }).exec(id, { type: 'symbol', symbol: 'BTCUSDT@binance' }),
+      window.katana!.connect({ kind: 'script', name: 'e2e' }).exec(id, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' }),
     idA,
   )
   expect(changed).toMatchObject({ ok: true })
   await b.bringToFront()
   await expect(symbolButton(b)).toContainText('BTCUSDT')
-  await expect.poll(async () => symbolOfWidget(await archive(b), idB)).toBe('BTCUSDT@binance')
+  await expect.poll(async () => symbolOfWidget(await archive(b), idB)).toBe('BTCUSDT.BINANCE')
 
   // 反过来：b 换，a 跟着换。
   await b.evaluate(
     (id) =>
-      window.katana!.connect({ kind: 'script', name: 'e2e' }).exec(id, { type: 'symbol', symbol: 'ETHUSDT@binance' }),
+      window.katana!.connect({ kind: 'script', name: 'e2e' }).exec(id, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' }),
     idB,
   )
   await a.bringToFront()

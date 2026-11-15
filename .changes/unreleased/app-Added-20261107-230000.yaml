@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Trade A-shares through QMT.** Add a QMT account under Connections by entering the address and token of a small bridge that runs next to miniQMT on Windows, and the account, assets, holdings and orders show up in KATANA. You can place limit orders and cancel them from the order ticket; A-share rules (100-share lots, tick size, limit-up and limit-down, T+1, trading hours) reject a bad order with the reason before anything is sent. The bridge starts locked (view only) and needs two explicit switches before it trades. Orders placed in the QMT client or by a strategy inside QMT are labelled \"External order\" in the orders table, with the strategy name. Only the simulated account is open for now, and the channel has been tested against a fake bridge only, not a real QMT or broker account."
+time: 2026-11-07T23:00:00Z

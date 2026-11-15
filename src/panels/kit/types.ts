@@ -7,6 +7,7 @@ import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './position-accounts'
 import type { Text } from '../../i18n/text'
+import type { Board, WhiteboardOp } from './whiteboard-model'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -163,6 +164,8 @@ export type PanelInstance = {
   dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
+  /** 研究白板的场景：正式元素与待人接受的建议（kit/whiteboard-model.ts）。只有白板面板有。 */
+  board?: Board
 } & AgentMark
 
 /** UI 与 Agent 共用的唯一修改通道。 */
@@ -209,10 +212,14 @@ export type PanelAction =
    * 一次只开一个面板的设置栏：开这个就关掉别的。开关状态不存档（重新打开应用不会自己弹出来）。
    */
   | { type: 'settings'; target: string | null; toggle?: boolean }
+  /** 撤销本次修改（#1832）：把这个面板的设置整份换回设置栏打开那一刻的样子（设置栏关着时失败）。栏保持开着。 */
+  | { type: 'settingsRevert' }
   /** 设置栏的宽度（像素，夹进 DOCK_WIDTH_MIN..MAX），跟着面板存。 */
   | { type: 'settingsWidth'; width: number }
   /** 存下一个品种的全部绘图（图上画了、改了、删了时由图表发；空数组是清掉这个品种的）。 */
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
+  /** 研究白板（kit/whiteboard-model.ts）：Agent 只能 propose；set、accept、reject 只给人，store 在入口拦。 */
+  | ({ type: 'whiteboard' } & WhiteboardOp)
   | {
       type: 'template'
       /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */
@@ -243,16 +250,14 @@ export type PanelContext = {
   openSettings: (target?: string) => void
   /** 工具条上的设置按钮用：栏开着又在同一页就关，其余同 openSettings。 */
   toggleSettings: (target?: string) => void
-  /** 设置栏现在看哪一页；关着是 null。 */
-  settingsDock: { target: string } | null
+  /** 设置栏现在看哪一页；关着是 null。changed：打开设置栏以来这个面板的设置改过（「撤销本次修改」可点）。 */
+  settingsDock: { target: string; changed: boolean } | null
   /** 本类面板的模板库与模板管理窗。 */
   templates: TemplateBook
   openTemplates: () => void
   openDialog: (dialog: ShellDialog) => void
   /** 打开面板自己声明的对话框（spec.dialogs）；params 原样交给那个对话框的 params 属性（例：仓位簿的平仓确认框要平哪几条）。 */
   openPanelDialog: (name: string, params?: unknown) => void
-  /** 复制这个面板（跟窗口菜单的「克隆」一样，照 ATAS 的 Clone Window）；格子满了是 null。 */
-  clone: (() => void) | null
 }
 
 /** 「连接」窗的三块。 */
@@ -260,8 +265,9 @@ export type ConnectionsPage = 'connections' | 'agent'
 
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =
-  /** page：打开时先显示「连接」窗的哪一块（行情数据源 / 交易账户 / Agent），不给是行情数据源。 */
-  | { type: 'connections'; page?: ConnectionsPage }
+  /** page：打开时先显示「连接」窗的哪一块（行情数据源 / 交易账户 / Agent），不给是行情数据源；connection：落在连接列表里这个连接的设置上（顶栏状态药丸，#1651）；
+   *  add：打开就进「添加」表单，provider 是预选的提供方（不给是第一个，品种搜索，#1652）。 */
+  | { type: 'connections'; page?: ConnectionsPage; connection?: string; add?: { provider?: string } }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
   /** 关于窗口：标识、版本、版权、源码地址。 */
@@ -308,6 +314,8 @@ export type MenuEntry =
       label: string
       icon?: ReactNode
       entries: MenuEntry[]
+      /** 弹层里画别的内容而不是 entries（替换面板的带搜索目录）：此时 entries 留空，弹层外包 Menu.FilterProvider。 */
+      content?: ReactNode
       /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
       onSelect?: () => void
       checked?: boolean
@@ -338,6 +346,8 @@ export type ToolSpec = {
   render: (ctx: PanelContext) => ReactNode
   /** 放不下时进 ⋮ 菜单的样子。只读的信息块（价格、统计）不给：放不下就隐藏，⋮ 里放的是能点的东西。 */
   menu?: (ctx: PanelContext) => MenuEntry
+  /** 同 menu，但那几项平铺进 ⋮（#1832：1～2 项的二级菜单拆回上一级，如撤销 / 重做）；给了 menuItems 就不用 menu。 */
+  menuItems?: (ctx: PanelContext) => MenuEntry[]
 }
 
 export type PanelSpec = {

@@ -5,7 +5,7 @@ import { SIM1, openPanel } from './support'
 // 比较 / 添加品种（#146）：比较的品种是图表的一个图层，品种在参数里。模拟行情下 SIM1 上比较 SIM2，时间固定在 03:00 UTC。
 // 品种搜索（外壳的对话框）不在测试台里：那一段在浏览器里走真实流程验过；这里从图层开始。
 
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 const BLUE = '#3c86d8'
 
 async function openCompare(page: Page, params: Record<string, string>, settings: Record<string, unknown> = {}) {
@@ -70,7 +70,7 @@ test('chart-compare-unknown', async ({ page }) => {
     symbol: SIM1,
     width: 640,
     height: 360,
-    layers: [{ id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'NOPE@sim' } }],
+    layers: [{ id: 'c1', ref: 'compare', hidden: false, params: { symbol: 'NOPE.SIM' } }],
   })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,

@@ -22,6 +22,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'THIRD_PARTY_NOTICES.md': '第三方源码与许可证清单',
   'AGENTS.md': 'Agent 工作指南（单一来源）',
   'CLAUDE.md': 'Claude Code 入口，只导入 AGENTS.md',
+  bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 pnpm 工作区',
   // 变更记录与仓库元数据
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',
@@ -40,6 +41,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'knip.json': '死代码检查配置',
   'renovate.json': '依赖自动更新（Renovate）配置',
   'lingui.config.ts': '国际化提取配置',
+  'happo.config.ts': 'Happo 视觉回归配置（试用，#1905；凭据只从环境读）',
   'playwright.config.ts': 'Playwright 端到端配置',
   'vite.config.ts': 'Vite / Vite+ 构建、格式与代码检查配置',
   'tsconfig.json': 'TypeScript 项目引用',

@@ -16,7 +16,7 @@ import { tripsColumns } from './trips-columns'
 import { tripMistakeNames, tripRows, tripStatusText } from './trips-view'
 
 const SPEC = {
-  ref: 'BTCUSDT@binance',
+  ref: 'BTCUSDT.BINANCE',
   kind: 'linear' as const,
   base: 'BTC',
   quote: 'USDT',

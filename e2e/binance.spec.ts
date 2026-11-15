@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createFakeBinance, type FakeBinance } from '../packages/service/src/dev/fake-binance.ts'
 import { openViaService, startService, type TestService } from './service-feed-support'
 import { dateTimeField, fillDateTime } from './date-time-input'
+import { waitFrames } from './settle'
 
 // 币安公开行情经本机服务的浏览器测试（#325）：真的服务进程（开发 / 测试入口，币安连接器指向本机的假币安）、真的 WebSocket、真的图。
 // 假币安（dev/fake-binance.ts）回放 2026-10-17 真实抓取的 exchangeInfo / ticker 样本（fixtures/），K 线历史是照真实样本的形状合成的
@@ -138,7 +139,7 @@ const klineEvent = (time: number, close: number) => ({
 })
 const OPEN = {
   kind: 'chart',
-  symbol: 'BTCUSDT@binance',
+  symbol: 'BTCUSDT.BINANCE',
   settings: { timeframe: 'M1' },
   connections: ['service:binance'],
 } as const
@@ -202,7 +203,7 @@ test('连接开关：关掉就断开币安、面板回到「没有行情」的�
   await expect.poll(() => exchange.sockets('spot').length).toBe(1)
 
   await page.evaluate(() => window.panelHarness.setConnection('service:binance', false))
-  await expect(page.getByRole('heading', { name: 'BTCUSDT@binance · 没有行情' })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('heading', { name: 'BTCUSDT.BINANCE · 没有行情' })).toBeVisible({ timeout: 10_000 })
   await expect.poll(() => exchange.sockets('spot').length, { timeout: 10_000 }).toBe(0)
 
   await page.evaluate(() => window.panelHarness.setConnection('service:binance', true))
@@ -232,7 +233,7 @@ test('回放币安的真实历史（#394）：点一根 K 线开始，它只露�
       }, target)
       const same = next.x === point.x && next.y === point.y
       point = next
-      await page.waitForTimeout(150)
+      await waitFrames(page, 9)
       return same
     })
     .toBe(true)
@@ -261,7 +262,7 @@ test('回放币安永续 48 小时以前（#394）：没有逐笔，回放交易
 }) => {
   const now = Date.now()
   const { perp } = await start(now)
-  const PERP = 'BTCUSDT.P@binance'
+  const PERP = 'BTCUSDT-PERP.BINANCE'
   await page.setViewportSize({ width: 1100, height: 760 })
   await openViaService(page, () => service!.main(), {
     kind: 'replayTrading',
@@ -301,7 +302,7 @@ test('回放币安永续 48 小时以前（#394）：没有逐笔，回放交易
   await page.evaluate(async (id) => {
     const result = await window.panelHarness.execution.place({
       account: id,
-      instrument: 'BTCUSDT.P@binance',
+      instrument: 'BTCUSDT-PERP.BINANCE',
       side: 'buy',
       type: 'market',
       qty: '0.1',
@@ -333,7 +334,7 @@ test('回放币安永续选日期（#394）：写明逐笔从哪一刻起，早�
   await page.setViewportSize({ width: 1100, height: 760 })
   await openViaService(page, () => service!.main(), {
     kind: 'chart',
-    symbol: 'BTCUSDT.P@binance',
+    symbol: 'BTCUSDT-PERP.BINANCE',
     connections: ['service:binance'],
     settings: { timeframe: 'M1' },
     toolbar: true,
@@ -384,7 +385,7 @@ test('回放币安永续选日期（#394）：写明逐笔从哪一刻起，早�
 test('下单面板（#394）：按 K 线估算的回放账户在买卖按钮上面那行标出来', async ({ page }) => {
   const now = Date.now()
   await start(now)
-  const PERP = 'BTCUSDT.P@binance'
+  const PERP = 'BTCUSDT-PERP.BINANCE'
   await page.setViewportSize({ width: 1100, height: 760 })
   await openViaService(page, () => service!.main(), {
     kind: 'orderTicket',
@@ -439,7 +440,7 @@ test('成交与强平（#369）：币安永续的 forceOrder 推到面板上，�
   const { exchange } = await start()
   await openViaService(page, () => service!.main(), {
     kind: 'tradesLiquidations',
-    symbol: 'BTCUSDT.P@binance',
+    symbol: 'BTCUSDT-PERP.BINANCE',
     connections: ['service:binance'],
     width: 480,
     height: 480,
@@ -477,7 +478,7 @@ test('成交带（#369）：币安永续的逐笔和 bookTicker 一起订，成�
   const { exchange } = await start()
   await openViaService(page, () => service!.main(), {
     kind: 'smartTape',
-    symbol: 'BTCUSDT.P@binance',
+    symbol: 'BTCUSDT-PERP.BINANCE',
     connections: ['service:binance'],
     width: 480,
     height: 480,

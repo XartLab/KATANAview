@@ -17,7 +17,7 @@ import {
 // 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
 
 const stock = (patch: Partial<Instrument> & Pick<Instrument, 'symbol' | 'venue'>): Instrument => ({
-  ref: `${patch.symbol}@${patch.venue}`,
+  ref: `${patch.symbol}.${patch.venue}`,
   code: patch.symbol,
   category: 'stocks',
   product: 'spot',
@@ -31,11 +31,11 @@ const stock = (patch: Partial<Instrument> & Pick<Instrument, 'symbol' | 'venue'>
 /** 交易所当地（东八区）的某一刻。 */
 const at = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
 
-const MAOTAI = stock({ symbol: '600519', venue: 'sse', board: 'main', name: '贵州茅台' })
-const CHINEXT = stock({ symbol: '300750', venue: 'szse', board: 'chinext' })
-const STAR = stock({ symbol: '688981', venue: 'sse', board: 'star' })
-const BSE = stock({ symbol: '920001', venue: 'bse', board: 'bse' })
-const MAIN_ST = stock({ symbol: '000001', venue: 'szse', board: 'main', flags: ['st'] })
+const MAOTAI = stock({ symbol: '600519', venue: 'XSHG', board: 'main', name: '贵州茅台' })
+const CHINEXT = stock({ symbol: '300750', venue: 'XSHE', board: 'chinext' })
+const STAR = stock({ symbol: '688981', venue: 'XSHG', board: 'star' })
+const BSE = stock({ symbol: '920001', venue: 'BJSE', board: 'bse' })
+const MAIN_ST = stock({ symbol: '000001', venue: 'XSHE', board: 'main', flags: ['st'] })
 
 const DAY = at('2026-10-21', '10:00')
 
@@ -98,20 +98,20 @@ describe('按日期取规则', () => {
   })
 
   it('债券 ETF 由数据源标 T+0，股票型 ETF 照默认 T+1（深 3.1.4、3.1.5）', () => {
-    const equityEtf = stock({ symbol: '510300', venue: 'sse', kind: 'fund' })
-    const bondEtf = stock({ symbol: '511010', venue: 'sse', kind: 'fund', rules: { settlement: 'T+0' } })
+    const equityEtf = stock({ symbol: '510300', venue: 'XSHG', kind: 'fund' })
+    const bondEtf = stock({ symbol: '511010', venue: 'XSHG', kind: 'fund', rules: { settlement: 'T+0' } })
     expect(rulesFor(equityEtf, DAY)!.settlement).toBe('T+1')
     expect(rulesFor(bondEtf, DAY)!.settlement).toBe('T+0')
     expect(rulesFor(equityEtf, DAY)!.tickSize).toBe(0.001)
   })
 
   it('可转债 T+0、涨跌幅 20%', () => {
-    const bond = stock({ symbol: '123001', venue: 'szse', kind: 'convertible' })
+    const bond = stock({ symbol: '123001', venue: 'XSHE', kind: 'convertible' })
     expect(rulesFor(bond, DAY)).toMatchObject({ settlement: 'T+0', priceLimitPercent: 20 })
   })
 
   it('加密货币交易所没有这些规则', () => {
-    const btc = stock({ symbol: 'BTCUSDT', venue: 'binance', category: 'crypto' })
+    const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
     expect(rulesFor(btc, DAY)).toBeNull()
     expect(sessionOf(btc, DAY)).toBeNull()
   })
@@ -148,14 +148,14 @@ const plain = (list: ReturnType<typeof badgesOf>) =>
 
 describe('板块、标记与徽标', () => {
   it('按代码段认板块', () => {
-    expect(boardOf('sse', '600519')).toBe('main')
-    expect(boardOf('sse', '688981')).toBe('star')
-    expect(boardOf('szse', '000001')).toBe('main')
-    expect(boardOf('szse', '002594')).toBe('main')
-    expect(boardOf('szse', '300750')).toBe('chinext')
-    expect(boardOf('szse', '309800')).toBeNull()
-    expect(boardOf('bse', '920001')).toBe('bse')
-    expect(boardOf('sse', '510300')).toBeNull()
+    expect(boardOf('XSHG', '600519')).toBe('main')
+    expect(boardOf('XSHG', '688981')).toBe('star')
+    expect(boardOf('XSHE', '000001')).toBe('main')
+    expect(boardOf('XSHE', '002594')).toBe('main')
+    expect(boardOf('XSHE', '300750')).toBe('chinext')
+    expect(boardOf('XSHE', '309800')).toBeNull()
+    expect(boardOf('BJSE', '920001')).toBe('bse')
+    expect(boardOf('XSHG', '510300')).toBeNull()
   })
 
   it('按简称前缀认风险警示', () => {
@@ -197,7 +197,7 @@ describe('可卖数量（#461）', () => {
   })
 
   it('T+0 的债券 ETF 全部可卖', () => {
-    const bondEtf = stock({ symbol: '511010', venue: 'sse', kind: 'fund', rules: { settlement: 'T+0' } })
+    const bondEtf = stock({ symbol: '511010', venue: 'XSHG', kind: 'fund', rules: { settlement: 'T+0' } })
     expect(sellableQty(bondEtf, DAY, 800, buys)).toBe(800)
   })
 
@@ -206,7 +206,7 @@ describe('可卖数量（#461）', () => {
   })
 
   it('交易所没有规则时是 null', () => {
-    const btc = stock({ symbol: 'BTCUSDT', venue: 'binance', category: 'crypto' })
+    const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
     expect(sellableQty(btc, DAY, 1, buys)).toBeNull()
   })
 })

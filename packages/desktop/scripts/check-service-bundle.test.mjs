@@ -3,7 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { findMainMarkers, findSimMarkers, MAIN_MARKERS, SIM_MARKERS } from './check-service-bundle.mjs'
+import {
+  DESKTOP_ENTRIES,
+  findChunks,
+  findMainMarkers,
+  findSimMarkers,
+  MAIN_MARKERS,
+  SIM_MARKERS,
+} from './check-service-bundle.mjs'
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 const walk = (directory) =>
@@ -36,5 +43,16 @@ describe('服务产物检查', () => {
     expect(findMainMarkers(ws)).toContain('permessage-deflate')
     expect(MAIN_MARKERS.length).toBeGreaterThan(0)
     expect(findMainMarkers('const a = 1')).toEqual([])
+  })
+})
+
+describe('findChunks', () => {
+  it('只有入口不报；多出来的 .cjs 分块要报，别的文件不管', () => {
+    expect(findChunks(['main.cjs', 'preload.cjs', 'service.cjs', 'web'], DESKTOP_ENTRIES)).toEqual([])
+    expect(findChunks(['main.cjs', 'dist-abc.cjs', 'rolldown-runtime-x.cjs', 'a.map'], DESKTOP_ENTRIES)).toEqual([
+      'dist-abc.cjs',
+      'rolldown-runtime-x.cjs',
+    ])
+    expect(findChunks(['katana-web.cjs', 'x.cjs'], ['katana-web.cjs'])).toEqual(['x.cjs'])
   })
 })

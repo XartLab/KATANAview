@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { layoutColumns, type LaidColumn } from '../kit/column-layout'
 import type { Context2D } from '../kit/paint-protocol'
-import { formatQuantity, type QuantityUnits, type SizeFormat } from '../kit/quantity-format'
+import { formatQuantity, type QuantityUnits, type SizeFormat } from '@katana-ui/react/quant/format'
 import { formatTime } from '../../time/format'
 import type { ColumnState } from '../kit/types'
 import { formatAverage, formatSize, formatTick, isLarge, type TapeRow } from '../kit/tape-model'
 
 // 逐笔成交带的画法：Canvas2D，最新的一笔在最上面。照 OpenMarket 的 Tape：价格按方向上色（买绿卖红）、
-// 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（design/tokens.json）；
+// 最左边一条强度条看来单的强度与频率、大单加粗。默认颜色来自 CSS 变量（@katana-ui/tokens 的 tokens.json）；
 // 设置里改的颜色（照 ATAS Smart Tape 的配色项）盖在上面，留空就用主题色。
 // 第二批照 ATAS：打在价差里、价差外（扫穿）的价格另上色（改的是文字色，跟 ATAS 一样）；单笔高亮给整行加底色；
 // 合提醒的那一行（或数量那一格）铺提醒的底色。

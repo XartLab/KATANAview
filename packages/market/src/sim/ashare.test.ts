@@ -31,22 +31,22 @@ const dayBars = (instrument: (typeof ASHARE)[number], date: string) =>
 describe('模拟 A 股的品种', () => {
   it('六个样本各占一个板块，ST 带标记，名字明写模拟，代码在 rules.ts 认得出的板块代码段里', () => {
     expect(ASHARE.map((item) => [item.venue, item.board, item.flags ?? []])).toEqual([
-      ['sse', 'main', []],
-      ['szse', 'main', []],
-      ['szse', 'chinext', []],
-      ['sse', 'star', []],
-      ['bse', 'bse', []],
-      ['szse', 'main', ['st']],
+      ['XSHG', 'main', []],
+      ['XSHE', 'main', []],
+      ['XSHE', 'chinext', []],
+      ['XSHG', 'star', []],
+      ['BJSE', 'bse', []],
+      ['XSHE', 'main', ['st']],
     ])
     for (const item of ASHARE) {
       expect(item.name).toMatch(/模拟/)
       expect(item.category).toBe('stocks')
-      expect(item.ref).toBe(`${item.symbol}@sim`)
+      expect(item.ref).toMatch(new RegExp(`^${item.symbol}\\.(XSHG|XSHE|BJSE)$`))
     }
   })
 
   it('数据源声明沪、深、北三家交易所', () => {
-    expect(SIM_VENUES).toEqual(expect.arrayContaining(['sim', 'sse', 'szse', 'bse']))
+    expect(SIM_VENUES).toEqual(expect.arrayContaining(['SIM', 'XSHG', 'XSHE', 'BJSE']))
   })
 
   it('目录带上这些品种和它们的行情，行情里有昨收', () => {

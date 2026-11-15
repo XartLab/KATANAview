@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The symbol search banner explains a blocked exchange in your language.** When an exchange refuses the instrument list (for example Binance returning HTTP 451 from a restricted region), the banner now shows the same short troubleshooting sentence as the Connections window instead of the service's raw Chinese text."
+time: 2026-11-07T11:00:00Z

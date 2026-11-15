@@ -87,14 +87,14 @@ describe('时间轴右键菜单（#294）', () => {
       return Object.fromEntries(zones.entries.map((entry) => [label(entry), entry.type === 'item' ? entry.hint : '']))
     }
     setDisplayZone('Asia/Tokyo')
-    expect(hints('AAPL@nasdaq')).toEqual({
+    expect(hints('AAPL.XNAS')).toEqual({
       跟随全局: '东京 UTC+9',
       交易所: expect.stringMatching(/^纽约 UTC-[45]$/),
       UTC: undefined,
       本地: undefined,
     })
     setDisplayZone('local')
-    expect(hints('BTCUSDT@binance')).toMatchObject({ 跟随全局: expect.stringMatching(/^本地 UTC/), 交易所: 'UTC' })
+    expect(hints('BTCUSDT.BINANCE')).toMatchObject({ 跟随全局: expect.stringMatching(/^本地 UTC/), 交易所: 'UTC' })
     // 品种没有交易所（或没选品种）：交易所退到全局的显示时区，灰字照实写
     setDisplayZone('utc')
     expect(hints(null)).toMatchObject({ 跟随全局: 'UTC', 交易所: 'UTC' })

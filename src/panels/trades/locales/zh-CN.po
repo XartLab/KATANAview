@@ -28,6 +28,10 @@ msgid "导入 CSV…"
 msgstr "导入 CSV…"
 
 #: src/panels/trades/TradesBody.tsx
+msgid "没有委托"
+msgstr "没有委托"
+
+#: src/panels/trades/TradesBody.tsx
 msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 
@@ -46,3 +50,7 @@ msgstr "表格"
 #: src/panels/trades/TradesBody.tsx
 msgid "还没有成交"
 msgstr "还没有成交"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "追踪这笔单…"
+msgstr "追踪这笔单…"

@@ -34,12 +34,12 @@ describe('24 小时行情', () => {
     const quotes = createQuotes(marketsOn(fake))
     await quotes.load()
     expect(fake.requests.find((request) => request.path === '/api/v3/ticker/24hr')!.query).toEqual({ type: 'MINI' })
-    const spot = quotes.snapshot().get('BTCUSDT@binance')!
+    const spot = quotes.snapshot().get('BTCUSDT.BINANCE')!
     expect(spot.last).toBe(Number(spotRest.spot_ticker24hr.lastPrice))
     const open = Number(spotRest.spot_ticker24hr.openPrice)
     expect(spot.changePercent).toBeCloseTo(((spot.last - open) / open) * 100, 9)
     expect(spot.quoteVolume).toBe(Number(spotRest.spot_ticker24hr.quoteVolume))
-    const perp = quotes.snapshot().get('BTCUSDT.P@binance')!
+    const perp = quotes.snapshot().get('BTCUSDT-PERP.BINANCE')!
     expect(perp.last).toBe(Number(futuresRest.fut_ticker24hr.lastPrice))
     expect(perp.fundingRate).toBeUndefined() // 资金费率要等标记价流
   })
@@ -49,7 +49,7 @@ describe('24 小时行情', () => {
     fake.on('perp', '/fapi/v1/ticker/24hr', { status: 451, body: {} })
     const quotes = createQuotes(marketsOn(fake))
     await quotes.load()
-    expect([...quotes.snapshot().keys()]).toEqual(['BTCUSDT@binance'])
+    expect([...quotes.snapshot().keys()]).toEqual(['BTCUSDT.BINANCE'])
     fake.on('spot', '/api/v3/ticker/24hr', { status: 451, body: {} })
     await expect(createQuotes(marketsOn(fake)).load()).rejects.toMatchObject({ kind: 'blocked' })
   })
@@ -58,15 +58,15 @@ describe('24 小时行情', () => {
     fake = await sampleExchange()
     const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
     const got: ReadonlyMap<string, Quote24h>[] = []
-    const stop = quotes.subscribe(['BTCUSDT@binance'], (batch) => got.push(batch))
+    const stop = quotes.subscribe(['BTCUSDT.BINANCE'], (batch) => got.push(batch))
     await until(() => got.length === 1)
-    expect(got[0].get('BTCUSDT@binance')!.last).toBe(81650.26)
+    expect(got[0].get('BTCUSDT.BINANCE')!.last).toBe(81650.26)
     await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0].streams.has('!miniTicker@arr'))
     fake.sockets('spot')[0].push('!miniTicker@arr', [mini('BTCUSDT', 82000, 80000, 123456), mini('ETHUSDT', 1, 1, 1)])
     await until(() => got.length === 2)
     expect(got[1].size).toBe(1)
-    expect(got[1].get('BTCUSDT@binance')).toMatchObject({ last: 82000, changePercent: 2.5, quoteVolume: 123456 })
-    expect(got[1].get('BTCUSDT@binance')!.markPrice).toBeUndefined() // 现货没有标记价
+    expect(got[1].get('BTCUSDT.BINANCE')).toMatchObject({ last: 82000, changePercent: 2.5, quoteVolume: 123456 })
+    expect(got[1].get('BTCUSDT.BINANCE')!.markPrice).toBeUndefined() // 现货没有标记价
     stop()
     await until(() => fake.sockets('spot').length === 0)
   })
@@ -75,16 +75,16 @@ describe('24 小时行情', () => {
     fake = await sampleExchange()
     const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
     const got: ReadonlyMap<string, Quote24h>[] = []
-    const stop = quotes.subscribe(['BTCUSDT.P@binance'], (batch) => got.push(batch))
+    const stop = quotes.subscribe(['BTCUSDT-PERP.BINANCE'], (batch) => got.push(batch))
     await until(() => got.length >= 1)
     await until(() => fake.sockets('market').length === 1 && fake.sockets('market')[0].streams.has('!markPrice@arr'))
     // 持仓量先到（REST），再来标记价。
     await until(() => fake.count('perp', '/fapi/v1/openInterest') >= 1)
     fake.sockets('market')[0].push('!markPrice@arr', [mark('BTCUSDT', 80000, 0.0001)])
-    await until(() => got.some((batch) => batch.get('BTCUSDT.P@binance')?.fundingRate === 0.0001))
+    await until(() => got.some((batch) => batch.get('BTCUSDT-PERP.BINANCE')?.fundingRate === 0.0001))
     const latest = got
-      .findLast((batch) => batch.get('BTCUSDT.P@binance')?.fundingRate !== undefined)!
-      .get('BTCUSDT.P@binance')!
+      .findLast((batch) => batch.get('BTCUSDT-PERP.BINANCE')?.fundingRate !== undefined)!
+      .get('BTCUSDT-PERP.BINANCE')!
     expect(latest.openInterest).toBeCloseTo(Number(futuresRest.fut_openInterest.openInterest) * 80000, 3)
     expect(latest.markPrice).toBe(80000)
     stop()
@@ -93,7 +93,7 @@ describe('24 小时行情', () => {
   it('持仓量只对订阅了的永续轮询；现货订阅者不会引来 fapi 请求', async () => {
     fake = await sampleExchange()
     const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
-    const stop = quotes.subscribe(['BTCUSDT@binance'], () => {})
+    const stop = quotes.subscribe(['BTCUSDT.BINANCE'], () => {})
     await wait(100)
     expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(0)
     expect(fake.sockets('market')).toHaveLength(0)
@@ -110,7 +110,11 @@ describe('24 小时行情', () => {
     const stops: (() => void)[] = []
     try {
       const quotes = createQuotes(markets, { pollMs: 100 })
-      for (const refs of [['BTCUSDT.P@binance'], ['BTCUSDT.P@binance'], ['BTCUSDT.P@binance', 'ETHUSDT.P@binance']])
+      for (const refs of [
+        ['BTCUSDT-PERP.BINANCE'],
+        ['BTCUSDT-PERP.BINANCE'],
+        ['BTCUSDT-PERP.BINANCE', 'ETHUSDT-PERP.BINANCE'],
+      ])
         stops.push(quotes.subscribe(refs, () => {}))
       const countOf = (symbol: string) =>
         fake.requests.filter((request) => request.path === '/fapi/v1/openInterest' && request.query.symbol === symbol)
@@ -146,7 +150,7 @@ describe('24 小时行情', () => {
     fake = await sampleExchange()
     fake.on('perp', '/fapi/v1/openInterest', { status: 429, headers: { 'retry-after': '1' }, body: {} })
     const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
-    const stop = quotes.subscribe(['BTCUSDT.P@binance', 'ETHUSDT.P@binance'], () => {})
+    const stop = quotes.subscribe(['BTCUSDT-PERP.BINANCE', 'ETHUSDT-PERP.BINANCE'], () => {})
     await wait(150)
     expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(1)
     stop()

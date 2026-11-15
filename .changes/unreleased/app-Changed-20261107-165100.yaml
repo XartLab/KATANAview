@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The status pill tells the truth about your connections.** The pill at the top right now sums up every connection set to connect on startup and shows the worst state, for example \"2 connections · 1 error\", instead of staying green while a data source fails. Click it to see one row per connection with its state and the reason it failed, and click a row to open that connection's settings. A local service that is down is still shown on its own."
+time: 2026-11-07T16:51:00Z

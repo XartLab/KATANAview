@@ -14,7 +14,7 @@ import {
 const NOW = Date.UTC(2026, 9, 8, 3)
 const alert: PriceAlert = {
   id: 'a',
-  symbol: 'X@sim',
+  symbol: 'X.SIM',
   condition: 'below',
   price: 90,
   upper: null,
@@ -37,7 +37,7 @@ describe('建提醒窗的表单', () => {
   })
 
   it('新建没给价格：跟着现价走（现价晚到、换了都跟上），条件也跟着；用户改过就不再跟', () => {
-    const draft = initialDraft({ type: 'alert', symbol: 'X@sim' }, null)
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null)
     expect(effectiveDraft(draft, null, 1)).toEqual({ price: 0, condition: 'above' })
     expect(effectiveDraft(draft, 100.04, 1)).toEqual({ price: 100, condition: 'above' })
     expect(effectiveDraft({ ...draft, price: 95, priceSet: true }, 100, 1)).toEqual({ price: 95, condition: 'below' })
@@ -47,11 +47,11 @@ describe('建提醒窗的表单', () => {
   })
 
   it('右键给了价：价格不动，条件随现价（现价到了才知道在哪一边）；给了条件就用给的', () => {
-    const draft = initialDraft({ type: 'alert', symbol: 'X@sim', price: 95 }, null)
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM', price: 95 }, null)
     expect(effectiveDraft(draft, null, 1).condition).toBe('above')
     expect(effectiveDraft(draft, 100, 1)).toEqual({ price: 95, condition: 'below' })
     expect(
-      effectiveDraft(initialDraft({ type: 'alert', symbol: 'X@sim', price: 95, condition: 'above' }, null), 100, 1)
+      effectiveDraft(initialDraft({ type: 'alert', symbol: 'X.SIM', price: 95, condition: 'above' }, null), 100, 1)
         .condition,
     ).toBe('above')
   })
@@ -89,7 +89,7 @@ describe('建提醒窗的表单', () => {
   })
 
   it('换到通道：按现价上下各 1% 填好下沿上沿；换到上涨下跌：价差是现价的 1%，百分比是 1，百分比与否变了重填', () => {
-    const draft = initialDraft({ type: 'alert', symbol: 'X@sim' }, null)
+    const draft = initialDraft({ type: 'alert', symbol: 'X.SIM' }, null)
     const channel = chooseCondition(draft, 'inside', 200, 1)
     expect(draftRule(channel, 200, 1)).toEqual({ condition: 'inside', price: 198, upper: 202, window: null })
     // 已经有上沿了就不再填。

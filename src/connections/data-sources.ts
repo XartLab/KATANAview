@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import type { Upstream } from '@katanaview/market/wire'
 import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'
@@ -33,6 +34,8 @@ export type DirectoryFailure = {
   /** 数据源给人看的名字（不带「（本机服务）」，搜索窗里那一行写它）。 */
   name: string
   message: string
+  /** 服务给的上游结构化原因（交易所错误码、HTTP 状态，#1670）：横幅按它出排障的话，没有或认不出才显示 message 原文。 */
+  upstream?: Upstream
 }
 
 export type DirectoryState = {
@@ -127,7 +130,14 @@ export function loadDirectory(connections: readonly string[], force = false, onl
       log.error('connections.data', `品种目录拉取失败（${source.id}）：${message}`)
       sourceHealth.fail(rawId(source.id), result.reason)
       // 上次取到过就留着上次的（旧目录比没有强），不算没取到。
-      if (!parts.has(source.id)) failed.set(source.id, { source: source.id, name: sourceShortName(source), message })
+      const upstream = (result.reason as { upstream?: Upstream } | null)?.upstream
+      if (!parts.has(source.id))
+        failed.set(source.id, {
+          source: source.id,
+          name: sourceShortName(source),
+          message,
+          ...(upstream ? { upstream } : {}),
+        })
     })
     // 只重拉一个源时，别的源上次没取到的照旧记着。
     const kept = single ? directory.failures.filter((item) => item.source !== only) : []
@@ -159,11 +169,11 @@ export const directoryFailure = (state: DirectoryState, source: string): Directo
   state.failures.find((item) => item.source === source)
 
 /**
- * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码@交易所」），
+ * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码.场所」），
  * 或者目录已经从它的数据源拉到了、却没有这个代码；没连接、目录还没到时不知道，照样让设（连上以后面板显示空态）。
  */
 export function unknownSymbol(ref: string, connections: readonly string[]): string | null {
-  if (parseSymbolRef(ref).venue === null) return t`不认识这个品种：${ref}（要写成「代码@交易所」）`
+  if (parseSymbolRef(ref).venue === null) return t`不认识这个品种：${ref}（要写成「代码.场所」）`
   const source = sourceFor(ref, connections)
   return source && lookupInstrument(directory, ref, source.id) === 'missing' ? t`数据源里没有这个品种：${ref}` : null
 }
@@ -229,12 +239,24 @@ export function useLiveQuotes(
   useEffect(() => {
     const groups = groupBySource(refList ? refList.split(' ') : [], connectionList.split(','), liveOnly)
     const stops = [...groups].map(([source, list]) =>
-      source.subscribeQuotes(list, (quotes) =>
-        setLive((state) => {
-          const next = new Map(state.quotes)
-          for (const [ref, quote] of quotes) next.set(ref, quote)
-          return { ...state, quotes: next }
-        }),
+      source.subscribeQuotes(
+        list,
+        (quotes) =>
+          setLive((state) => {
+            const next = new Map(state.quotes)
+            for (const [ref, quote] of quotes) next.set(ref, quote)
+            return { ...state, quotes: next }
+          }),
+        // 行情中断了：这一批品种的旧价清掉，空着比显示过时的价强。
+        (up) => {
+          if (up) return
+          setLive((state) => {
+            if (!list.some((ref) => state.quotes.has(ref))) return state
+            const next = new Map(state.quotes)
+            for (const ref of list) next.delete(ref)
+            return { ...state, quotes: next }
+          })
+        },
       ),
     )
     return () => {

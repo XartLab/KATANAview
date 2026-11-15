@@ -43,7 +43,7 @@ async function seed(page: Page) {
   const account = await page.evaluate(async () => {
     const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',
@@ -55,7 +55,7 @@ async function seed(page: Page) {
     (id) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'market',
         qty: '0.01',
@@ -79,7 +79,7 @@ async function seed(page: Page) {
     ([id, price, qty]) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'limit',
         qty,
@@ -100,8 +100,8 @@ const clean = (texts: string[]) => texts.map((text) => text.replace(/\s+/g, ' ')
 const cells = async (row: Locator) =>
   clean(await row.getByRole('gridcell').allInnerTexts()).map((text) => text.replace(/^[▸▾] /, ''))
 const num = (text: string) => Number(text.replace(/[^\d.-]/g, ''))
-// 列：0 代码 · 名称，1 持仓 / 可卖，2 在途，3 均价，4 现价，5 浮盈，6 市值，7 权重
-const COL = { name: 0, size: 1, inflight: 2, avg: 3, last: 4, pnl: 5, mv: 6, weight: 7 }
+// 列：0 代码 · 名称，1 持仓 / 可卖，2 在途，3 均价，4 现价，5 浮盈，6 止盈，7 止损，8 市值，9 权重
+const COL = { name: 0, size: 1, inflight: 2, avg: 3, last: 4, pnl: 5, mv: 8, weight: 9 }
 
 const pick = (page: Page, view: string) =>
   page.getByRole('group', { name: '视角' }).getByRole('button', { name: view, exact: true })
@@ -125,7 +125,7 @@ test.describe('仓位簿', () => {
     expect(head[COL.name]).toContain('SIM1USDT.P')
     expect(head[COL.name]).toContain('×2 账户')
     expect(head[COL.name]).toContain('含模拟')
-    expect(head[COL.size]).toBe('1.010')
+    expect(head[COL.size]).toBe('多 1.010')
     expect(head[COL.inflight]).toBe('+0.020')
     await expect(rows(page).first()).toHaveAttribute('aria-expanded', 'false')
 
@@ -136,9 +136,9 @@ test.describe('仓位簿', () => {
     const manual = await cells(rows(page).nth(1))
     const replay = await cells(rows(page).nth(2))
     expect(manual[COL.name]).toBe('A 主账户')
-    expect(replay[COL.name]).toBe('B 回放账户 SIM')
-    expect([manual[COL.size], manual[COL.inflight]]).toEqual(['1.000', ''])
-    expect([replay[COL.size], replay[COL.inflight]]).toEqual(['0.010', '+0.020'])
+    expect(replay[COL.name]).toBe('B 回放账户 回放')
+    expect([manual[COL.size], manual[COL.inflight]]).toEqual(['多 1.000', ''])
+    expect([replay[COL.size], replay[COL.inflight]]).toEqual(['多 0.010', '+0.020'])
     // 点分组行同时让联动的图换到这个品种
     expect(await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'symbol'))).toEqual([
       { type: 'symbol', symbol: SIM1 },
@@ -187,7 +187,7 @@ test.describe('仓位簿', () => {
     await expect(tree(page)).toHaveAccessibleName(/按账户/)
     await expect(rows(page)).toHaveCount(2)
     const accounts = await Promise.all([0, 1].map((i) => cells(rows(page).nth(i))))
-    expect(accounts.map((c) => c[COL.name])).toEqual(['A 主账户 ×1 品种', 'B 回放账户 ×1 品种 SIM'])
+    expect(accounts.map((c) => c[COL.name])).toEqual(['A 主账户 ×1 品种', 'B 回放账户 ×1 品种 回放'])
     // 不同品种的数量加不得：账户行的持仓列写持仓数，没有均价、现价
     expect(accounts.map((c) => c[COL.size])).toEqual(['1 仓位', '1 仓位'])
     expect(accounts.map((c) => [c[COL.avg], c[COL.last]])).toEqual([
@@ -199,7 +199,7 @@ test.describe('仓位簿', () => {
     await rows(page).nth(1).click()
     await expect(rows(page)).toHaveCount(3)
     expect((await cells(rows(page).nth(2)))[COL.name]).toContain('SIM1USDT.P')
-    expect((await cells(rows(page).nth(2)))[COL.name]).toContain('SIM')
+    expect((await cells(rows(page).nth(2)))[COL.name]).toContain('回放')
 
     // 策略：台账里没有策略，都归「未归属」
     await pick(page, '策略').click()
@@ -216,14 +216,14 @@ test.describe('仓位簿', () => {
     await expect(page.locator('.kc-pb-foot')).toContainText('视角 资产类别')
   })
 
-  test('position-book-chrome: 账户短码与 SIM 标不可缺；展开全部 / 折叠全部；浮盈列头排序；没有在途的行不画虚线', async ({
+  test('position-book-chrome: 账户短码与账户牌不可缺；展开全部 / 折叠全部；浮盈列头排序；没有在途的行不画虚线', async ({
     page,
   }) => {
     // 视角条右边：仓位所在的账户，回放账户带 SIM
     const set = page.getByLabel('仓位所在的账户')
     await expect(set).toContainText('A')
     await expect(set.locator('.kc-pb-set-item').nth(1)).toContainText('B')
-    await expect(set.locator('.kc-pb-set-item').nth(1)).toContainText('SIM')
+    await expect(set.locator('.kc-pb-set-item').nth(1)).toContainText('回放')
 
     // 右键空白处：展开全部 / 折叠全部
     await rows(page).first().click({ button: 'right' })

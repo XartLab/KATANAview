@@ -37,7 +37,7 @@ const layer = (id: string, ref: string, patch: Partial<Layer> = {}): Layer => ({
 const layers = [
   layer('b1', 'bollinger'),
   layer('r1', 'rsi', { params: { length: 14 } }),
-  layer('c1', 'compare', { params: { symbol: 'SIM2USDT.P@sim' } }),
+  layer('c1', 'compare', { params: { symbol: 'SIM2USDT-PERP.SIM' } }),
 ]
 
 const input = (patch: Partial<DataWindowInput> = {}): DataWindowInput => ({

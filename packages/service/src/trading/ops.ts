@@ -24,7 +24,7 @@ import {
   relaxWindow,
   type RiskAction,
 } from '@katanaview/execution'
-import type { Venue } from '@katanaview/execution/venues'
+import type { Venue, VenueFactory } from '@katanaview/execution/venues'
 import {
   ENGINE_ORDER_CHECKS,
   type EngineOrderCheck,
@@ -33,7 +33,7 @@ import {
   type EngineOrderReply,
   type RelaxRules,
 } from '@katanaview/market/wire'
-import { createLedger, messageText, type InstrumentInput, type Ledger } from '@katanaview/ledger'
+import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
 import {
   roleAllows,
   textOf,
@@ -46,6 +46,9 @@ import {
   type RiskResult,
   type RiskView,
   type RiskWatchItem,
+  type EstopOrder,
+  type EstopPosition,
+  type EstopResult,
   type TradingCall,
   type TradingEventName,
   type TradingHost,
@@ -56,7 +59,10 @@ import {
   type TradingState,
   type TradingWatchItem,
 } from '@katanaview/market/wire'
+import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
+import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
+import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
@@ -69,8 +75,12 @@ export type TradingOptions = {
   path: string
   /** 允许做回放交易的数据源号（开发入口是 sim，正式入口现在是空）。 */
   replayVenues: readonly string[]
+  /** 模拟盘取实时行情的数据源（#1108），顺序有用：同一个交易所代码先找到谁用谁（开发入口模拟行情在前）；不给用 replayVenues。 */
+  paperVenues?: readonly string[]
   /** 包一层场所（测试里换成间谍）；产品入口不传。 */
   decorateVenue?: (venue: Venue) => Venue
+  /** 交易所场所的装配口（OKX，#407）：交给网关，由网关造、只有网关调。 */
+  venues?: readonly VenueFactory[]
   /** 只给测试车道：开一个把库里某个键直接写坏的口子（Trading.corruptKey），模拟「库里的内容坏了」；产品入口不传。 */
   testing?: boolean
   log?: (message: string, error?: unknown) => void
@@ -80,6 +90,10 @@ export type Trading = {
   host: TradingHost
   /** 引擎的下单意图经这里进网关（#1490）：桥收到 order.submit / amend / cancel 帧时调它。 */
   engineOrders: EngineOrderGateway
+  /** 交易所账户的回报入口（#1459）：账户管理器把账户、委托、成交、持仓对齐交到这里，由网关写台账；启动完成前的回报排队，按到达次序写。 */
+  reports: ExchangeLedgerSink
+  /** 急停执行了（#1991 M1）：监控订它，往事件流记一条。返回取消订阅。 */
+  onEstop(listener: (result: Extract<EstopResult, { ok: true }>) => void): () => void
   /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
   ready: Promise<void>
   status(): StoreStatus
@@ -227,10 +241,13 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
-      specFor: (instrument) => specs.get(instrument) ?? null,
+      paper: createPaper(scope, options.paperVenues ?? options.replayVenues, (instrument) => specs.has(instrument)),
+      // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
+      specFor: (instrument) => specs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
+      ...(options.venues ? { venues: options.venues } : {}),
       transaction: (run) => store.transaction(run),
       inflight: {
         before: (orders) => {
@@ -241,7 +258,19 @@ export function createTrading(options: TradingOptions): Trading {
           // 订单先落盘：到这里台账里的委托、在途记录、风控状态已经在库里，再发给场所
           store.commitPoint()
         },
-        after: (ids) => store.inflight.end(ids),
+        after: (ids) => {
+          store.inflight.end(ids)
+          let changed = false
+          for (const id of ids) changed = unverifiedIds.delete(id) || changed
+          if (changed) refreshUnverified()
+        },
+        // 异步场所发出后没回话：标待核实（界面「待核实」），不自动重发
+        unverified: (ids) => {
+          store.inflight.markUnverifiedIds(ids)
+          for (const id of ids) unverifiedIds.add(id)
+          refreshUnverified()
+          notify()
+        },
       },
       initialPending,
       isUnverified: (orderId) => unverifiedIds.has(orderId),
@@ -252,6 +281,8 @@ export function createTrading(options: TradingOptions): Trading {
       },
     })
     gateway = built
+    // 服务（重新）启动时还没有人连上账户通道：上次留下的交易所账户先全部标断开（#1459 决策 9）
+    if (store.status().state === 'ok') built.reports.startup()
     refreshUnverified()
 
     // 待确认队列落盘（同一个事务里，跟触发它的命令一起提交）；事件也从这里出
@@ -331,6 +362,23 @@ export function createTrading(options: TradingOptions): Trading {
     )
     log('交易模块启动失败', error)
   })
+
+  /** 交易所账户的回报排在启动完成之后、按到达次序写；库不可用时丢弃（没有台账就没地方写，状态由 trading.watch 的 storage 说明）。 */
+  function later(run: (built: ExecutionGateway) => void) {
+    void ready.then(() => {
+      if (!gateway || closed || store.status().state !== 'ok') return
+      try {
+        run(gateway)
+      } catch (error) {
+        log('交易所回报写进台账出错', error)
+      }
+    })
+  }
+  const reports: ExchangeLedgerSink = {
+    link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
+    snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
+    update: (identity, data) => later((built) => built.reports.update(identity, data)),
+  }
 
   /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */
   function refreshUnverified() {
@@ -548,13 +596,90 @@ export function createTrading(options: TradingOptions): Trading {
     return { ok: true }
   }
 
+  const estopListeners = new Set<(result: Extract<EstopResult, { ok: true }>) => void>()
+
+  /**
+   * 急停：先锁（增加敞口的拒，保护性止损在锁下撤不掉所以留着），再撤每个账户的挂单，最后读剩下的挂单与仓位。
+   * 引擎实例的暂停与整台停止由 setLock 在「从没锁到锁上」时发；已经锁着时这里补发一次（急停要保证引擎也被叫停）。
+   * 不等引擎回执：回执在 engine.watch 的 lockStop 里，界面据此写「引擎未确认停止」。
+   */
+  function estop(): EstopResult {
+    const built = gate()
+    const alreadyLocked = built.isLocked()
+    setLock(true)
+    if (alreadyLocked && scope.engine)
+      void scope.engine.tradeLocked().catch((error: unknown) => log('estop could not reach the engine', error))
+    const live = (order: Order) => order.state === 'working' || order.state === 'partial'
+    const accounts = (ledger.queryAll({ kind: 'accounts' }) as { id: string; archivedAt: number | null }[]).filter(
+      (account) => account.archivedAt === null,
+    )
+    const view = (order: Order): EstopOrder => ({
+      account: order.accountId,
+      id: order.id,
+      instrument: order.instrument,
+      side: order.side,
+      type: order.type,
+      qty: order.qty,
+      price: order.price ?? order.stopPrice,
+    })
+    const canceled: EstopOrder[] = []
+    const requested: EstopOrder[] = []
+    const kept: EstopOrder[] = []
+    const failed: (EstopOrder & { reason: string })[] = []
+    const positions: EstopPosition[] = []
+    for (const account of accounts) {
+      // 一张一张撤，才知道每一张的下场：锁着撤不掉的是保护性止损（kept）；发出去了但台账还没变的是等交易所确认（requested）。
+      for (const order of (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(live)) {
+        const outcome = built.cancel(order.id, 'ui')
+        const now = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).find(
+          (item) => item.id === order.id,
+        )
+        if (outcome.ok) (now && live(now) ? requested : canceled).push(view(order))
+        else if (outcome.code === 'locked') kept.push(view(order))
+        else failed.push({ ...view(order), reason: messageText(outcome.message) })
+      }
+      for (const row of ledger.queryAll({ kind: 'positions', account: account.id }) as {
+        accountId: string
+        instrument: string
+        leg: string
+        qty: string
+        avgPrice: string | null
+      }[])
+        if (/[1-9]/.test(row.qty))
+          positions.push({
+            account: row.accountId,
+            instrument: row.instrument,
+            leg: row.leg,
+            qty: row.qty,
+            avgPrice: row.avgPrice,
+          })
+    }
+    const result: Extract<EstopResult, { ok: true }> = {
+      ok: true,
+      at: now(),
+      alreadyLocked,
+      engineRequested: scope.engine !== undefined,
+      canceled,
+      requested,
+      kept,
+      failed,
+      positions,
+    }
+    for (const listener of estopListeners) listener(result)
+    return result
+  }
+
   type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
   /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
     'order.place': (p) => gate().place(p.request, 'ui'),
     'order.amend': (p) => gate().amend(p.order, p.patch, 'ui'),
     'order.cancel': (p) => gate().cancel(p.order, 'ui'),
-    'order.cancelAll': (p) => gate().cancelAll(p.account, p.instrument, 'ui'),
+    'order.cancelAll': (p) =>
+      gate().cancelAll(p.account, p.instrument, 'ui', {
+        ...(p.side ? { side: p.side } : {}),
+        ...(p.kind ? { kind: p.kind } : {}),
+      }),
     'position.close': (p) => gate().close(p.account, p.instrument, 'ui'),
     'position.reverse': (p) => gate().reverse(p.account, p.instrument, 'ui'),
     'position.flatten': (p) => gate().flatten(p.targets, 'ui'),
@@ -572,6 +697,8 @@ export function createTrading(options: TradingOptions): Trading {
       p.change.kind === 'leverage'
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
+    'account.paper.open': (p) => gate().openPaperAccount(p.input),
+    'account.paper.reset': (p) => gate().resetPaperAccount(p.account),
     'account.replay.open': (p) => gate().openReplayAccount(p.input),
     'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
     'account.replay.finish': (p) => gate().finishReplayAccount(p.account),
@@ -587,6 +714,7 @@ export function createTrading(options: TradingOptions): Trading {
     'pending.accept': (p) => gate().acceptPending(p.id),
     'pending.reject': (p) => gate().rejectPending(p.id, p.reason),
     'lock.set': (p) => setLock(p.locked),
+    'risk.estop': () => estop(),
     'risk.action': (p) => asRisk(gate().risk.action(p.action as RiskAction)),
     'risk.reset': () => {
       gate().risk.reset()
@@ -905,6 +1033,11 @@ export function createTrading(options: TradingOptions): Trading {
   return {
     host: { request: request as TradingHost['request'], stream },
     engineOrders,
+    reports,
+    onEstop(listener) {
+      estopListeners.add(listener)
+      return () => estopListeners.delete(listener)
+    },
     ready,
     status: () => storageStatus(),
     ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),

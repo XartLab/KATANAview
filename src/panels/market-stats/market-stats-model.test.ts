@@ -82,7 +82,7 @@ describe('市场统计的模型', () => {
     const feed = createSimFeed({ now: () => NOW, every: () => () => {} })
     const { first } = sparkRange(NOW)
     const trades = await feed.getTrades!({
-      symbol: 'SIM1USDT.P@sim',
+      symbol: 'SIM1USDT-PERP.SIM',
       start: first,
       end: NOW,
       limit: 200_000,

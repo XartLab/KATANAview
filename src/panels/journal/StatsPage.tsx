@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { formatMoneyAmount, type JournalStats, type Tag } from '@katanaview/ledger'
+import { parseSymbolRef } from '@katanaview/market'
 import { Segmented } from '../../ui/Segmented'
 import { AdvancedStats } from './AdvancedStats'
 import { CategoryChart } from './CategoryChart'
@@ -42,8 +43,7 @@ export function StatsPage({
   const bars = useMemo(() => performanceBars(stats.dailyCurve, mode), [stats.dailyCurve, mode])
   const unit = stats.currency
   const { hours, weekdays, symbols, allocation } = useMemo(() => {
-    const symbolName = (instrument: string) =>
-      instrument.includes('@') ? instrument.slice(0, instrument.lastIndexOf('@')) : instrument
+    const symbolName = (instrument: string) => parseSymbolRef(instrument).code
     const totalNotional = stats.bySymbol.reduce((sum, s) => sum + s.notional.toNumber(), 0)
     return {
       hours: stats.byHour.map((h) => ({ id: String(h.hour), label: String(h.hour), value: h.net.toNumber() })),

@@ -79,7 +79,7 @@ describe('按配置接的数据源：管理接口', () => {
   })
 
   it('试取一次：回标准列和行；形状不对算失败', async () => {
-    const preview = { columns: CN_INDICES.fields, rows: [{ symbol: '000001@sse', changePercent: 0.5 }], total: 9 }
+    const preview = { columns: CN_INDICES.fields, rows: [{ symbol: '000001.XSHG', changePercent: 0.5 }], total: 9 }
     const { calls, client } = fake(200, preview)
     const input = { text: 'x', dataset: 'cn.indices', params: { date: '2026-10-23' }, token: 't' }
     expect(await client.preview(input)).toEqual({ ok: true, value: preview })

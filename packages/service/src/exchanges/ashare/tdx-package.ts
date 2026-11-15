@@ -14,7 +14,7 @@ import { ASHARE_VENUES, type AshareVenue } from './symbols.ts'
 
 export const TDX_PACKAGE_URL = 'https://www.tdx.com.cn/products/data/data/g4day/'
 
-const PREFIX: Record<AshareVenue, string> = { sse: 'sh', szse: 'sz', bse: 'bj' }
+const PREFIX: Record<AshareVenue, string> = { XSHG: 'sh', XSHE: 'sz', BJSE: 'bj' }
 const COD = 150
 const MD1 = 512
 /** 北交所文件最早出现的那天（再早的包只有沪深）。 */
@@ -47,7 +47,7 @@ export function parsePackage(zip: Uint8Array, ymd: string): PackageRow[] {
     const cod = files[`${stem}.cod`]
     const md1 = files[`${stem}.md1`]
     if (!cod || !md1) {
-      if (venue === 'bse' && ymd < BSE_FIRST_DAY) continue
+      if (venue === 'BJSE' && ymd < BSE_FIRST_DAY) continue
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       throw broken(`缺少 ${stem}.cod / .md1`)
     }

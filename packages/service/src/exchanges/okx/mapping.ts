@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Trade } from '@katanaview/market/wire'
-import type { Instrument, Quote24h } from '@katanaview/market'
+import { formatSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } from './types.ts'
 
 // OKX 原始数据换成我们的形状（Instrument、Quote24h、Bar、Trade）。纯函数，不碰网络。
@@ -10,7 +10,7 @@ import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } f
 // 其他（交割、期权、ctValCcy 对不上的）本票不接，目录里不出现。
 
 export const OKX_SOURCE_ID = 'okx'
-export const OKX_VENUE = 'okx'
+export const OKX_VENUE = 'OKX'
 
 /** 我们自己的品种身份之外，换算数量和下请求要的东西。 */
 export type OkxMeta = {
@@ -23,6 +23,10 @@ export type OkxMeta = {
   ctVal: number
   /** 反向合约：数量按 张数 × 面值 ÷ 价格 换算。 */
   inverse: boolean
+  /** 下单数量的步长（OKX 的 lotSz，单位同下单数量：现货基础币、永续张数）；下单时张数要是它的整数倍（#407）。 */
+  lotSz?: number
+  /** 最小下单量（minSz，单位同 lotSz）。 */
+  minSz?: number
 }
 
 /** 数量换成基础币：sz 是 OKX 给的数量（现货基础币、永续张数），price 是那一笔 / 那一档的价格。 */
@@ -57,17 +61,22 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
   if (tickSize === null || tickSize <= 0) return null
   let ctVal = 1
   let inverse = false
+  let ctMult = 1
   if (swap) {
     const value = finite(raw.ctVal)
     if (value === null || value <= 0) return null
     ctVal = value
+    // ctMult 是整数（线协议的 contract_multiplier 是 i32）；接口没给按 1，给了但不是正整数的不接，不猜
+    const mult = raw.ctMult === undefined || raw.ctMult === '' ? 1 : finite(raw.ctMult)
+    if (mult === null || !Number.isInteger(mult) || mult <= 0) return null
+    ctMult = mult
     inverse = raw.settleCcy === base
     if (!inverse && raw.ctValCcy !== base) return null
   }
   const product = swap ? 'perp' : 'spot'
   const symbol = `${base}${quote}`
   const code = swap ? `${symbol}.P` : symbol
-  const ref = `${code}@${OKX_SOURCE_ID}`
+  const ref = formatSymbolRef(symbol, OKX_VENUE, product)
   // 数量步长、最小量换成基础币；反向合约一张的基础币数随价格变，不填（不知道就是不知道）。
   const toBase = (contracts: number | null) => (contracts === null || inverse ? undefined : clean(contracts * ctVal))
   const qtyStep = toBase(lot)
@@ -85,8 +94,24 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
     tickSize,
     ...(qtyStep === undefined ? {} : { qtyStep }),
     ...(minQty === undefined ? {} : { minQty }),
+    // 一张正向永续折 ctVal 个基础币：ctVal 是小数，进 unit_of_measure_qty（DBN 的 1e-9 定点），contract_multiplier 是 i32 整数，取接口的 ctMult（现在都是 1）
+    // （决策记录 0044 的 2026-11-15 修订）；下单面板的「张」按 contractSize 换算。反向合约一张是 ctVal 美元、折多少币随价格变，不填。
+    ...(swap && !inverse ? { contractMultiplier: ctMult, unitOfMeasureQty: ctVal, unitOfMeasure: base } : {}),
   }
-  return { instrument, meta: { instId: raw.instId, ref, product, base, quote, ctVal, inverse } }
+  return {
+    instrument,
+    meta: {
+      instId: raw.instId,
+      ref,
+      product,
+      base,
+      quote,
+      ctVal,
+      inverse,
+      ...(lot === null ? {} : { lotSz: lot }),
+      ...(min === null ? {} : { minSz: min }),
+    },
+  }
 }
 
 /** 24 小时行情。成交额（计价币）：现货直接用 volCcy24h；反向合约是 张数 × 面值（美元）；正向合约只有基础币成交量，按最新价估（待核对）。 */
@@ -107,14 +132,21 @@ export function toQuote(ticker: OkxTicker, meta: OkxMeta, openInterest?: OkxOpen
   }
 }
 
-/** K 线一行 → Bar。成交量取第 7 项 volCcy（基础币数量，现货、永续都是），缺了退回第 6 项。 */
-export function toBar(row: OkxCandle): Bar | null {
+/**
+ * K 线一行 [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm] → Bar，成交量一律是基础币数量。
+ * 口径（2026-11-06 用真接口核对，GET /api/v5/market/history-candles 同一根 1H：BTC-USDT 与 BTC-USDT-SWAP，
+ * 夹具在 mapping.test.ts；官方文档页这次没读到，文档的说法待核对）：
+ * - 现货：vol 是基础币数量，volCcy 与 volCcyQuote 都是计价币金额（vol × 均价 ≈ volCcy）。取第 6 项 vol。
+ * - 永续：vol 是张数，volCcy 是基础币数量（vol × ctVal = volCcy，ctVal 0.01 时精确相等），volCcyQuote 是计价币金额。取第 7 项 volCcy。
+ * 成交额 volCcyQuote 本票不取（Bar 没有这个字段）。WebSocket 的 candle 频道行格式相同，同走这里。
+ */
+export function toBar(row: OkxCandle, meta: OkxMeta): Bar | null {
   const time = finite(row[0])
   const open = finite(row[1])
   const high = finite(row[2])
   const low = finite(row[3])
   const close = finite(row[4])
-  const volume = finite(row[6]) ?? finite(row[5])
+  const volume = finite(meta.product === 'spot' ? row[5] : row[6])
   if (time === null || open === null || high === null || low === null || close === null || volume === null) return null
   return { time, open, high, low, close, volume }
 }

@@ -178,6 +178,12 @@ export const CATALOG: readonly CatalogEntry[] = [
     [
       om('watchlist', () => i18n._({ id: 'panel.watchlist.title', message: '自选' }), 'OpenMarket Panels › Watchlist'),
       ours(
+        'symbolDetails',
+        () => i18n._({ id: 'panel.symbolDetails.title', message: '品种详情' }),
+        () =>
+          i18n._({ id: 'panel.symbolDetails.reference', message: 'KATANA · TradingView Watchlist 下方的品种详情区' }),
+      ),
+      ours(
         'tickerTape',
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
@@ -221,6 +227,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         'marketStats',
         () => i18n._({ id: 'panel.marketStats.title', message: '市场统计' }),
         'OpenMarket Market Stats',
+      ),
+      ours(
+        'depthChart',
+        () => i18n._({ id: 'panel.depthChart.title', message: '深度曲线' }),
+        () =>
+          i18n._({
+            id: 'panel.depthChart.reference',
+            message: 'KATANA · order-flow-screener Market Depth（买卖两侧的累计挂单量）',
+          }),
       ),
     ],
   ),
@@ -347,17 +362,26 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
         () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
       ),
+      ours(
+        'whiteboard',
+        () => i18n._({ id: 'panel.whiteboard.title', message: '研究白板' }),
+        () =>
+          i18n._({
+            id: 'panel.whiteboard.reference',
+            message: 'KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）',
+          }),
+      ),
+      ours(
+        'inbox',
+        () => i18n._({ id: 'panel.inbox.title', message: '收件箱' }),
+        () => i18n._({ id: 'panel.inbox.reference', message: 'KATANA · 参照 OpenAlice 收件箱（#1915）' }),
+      ),
     ],
   ),
   group(
     () => i18n._({ id: 'panel.group.openalice.title', message: 'OpenAlice' }),
     [
       ours('aliceSession', () => i18n._({ id: 'panel.aliceSession.title', message: '会话' }), 'OpenAlice'),
-      ours(
-        'aliceReports',
-        () => i18n._({ id: 'panel.aliceReports.title', message: 'Agent 报告' }),
-        () => i18n._({ id: 'panel.aliceReports.reference', message: 'OpenAlice · 收件箱（#662）' }),
-      ),
       ours(
         'decisionQueue',
         () => i18n._({ id: 'panel.decisionQueue.title', message: '决策队列' }),

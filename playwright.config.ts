@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomBytes } from 'node:crypto'
+import { resolve } from 'node:path'
 import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
 import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, toGlobs } from './e2e/app-specs'
 import {
@@ -21,6 +22,9 @@ const port = Number(process.env.E2E_PORT ?? 5330)
 process.env.KATANA_SERVICE_HANDOFF = HANDOFF_FILE
 // 测试车道的管理 token（#324）：只在这里生成一次（先到先得，测试的 worker 继承主进程的环境），服务与测试进程共用，不进仓库。
 process.env.KATANA_TEST_ADMIN_TOKEN ??= randomBytes(24).toString('hex')
+// 自带对话（#1915）的浏览器测试：服务进程的环境里放一个假的 API key，页面里任何地方出现它都是泄露（e2e/builtin-chat.spec.ts 断言）。
+// 测试入口用夹具模型，不读这个 key。
+process.env.ANTHROPIC_API_KEY ??= 'sk-ant-e2e-sentinel-do-not-leak'
 
 // 分组（#1171）：E2E_GROUP=panel 只跑面板组（面板测试页的 vite + 本机服务），=app 只跑整个应用组（整个应用的 vite + 本机服务），
 // 不设就全跑、三个服务都起（单个 spec 的临时跑法；全量别这样，内存装不下）。分组名单在 e2e/app-specs.ts，调用见 scripts/e2e.mjs。
@@ -28,10 +32,21 @@ const group = process.env.E2E_GROUP
 if (group !== undefined && group !== 'panel' && group !== 'app')
   throw new Error(`E2E_GROUP 只认 panel 或 app，收到 ${group}`)
 
+// 默认跑打包产物（#1678）：先 scripts/e2e-build.mjs 打包（源码没变就跳过），再 vp preview 给页面；预览服务器也挂本机服务的交接中间件
+// （scripts/service-handoff-plugin.ts 的 configurePreviewServer）。开发服务器一页要拉约 1500 个不打包的模块、渲染进程约 1.2 GB，同一页连开几次就 Page crashed。
+// E2E_DEV=1 才连开发服务器：本地改一点跑一个 spec，不必先打包。
+const dev = process.env.E2E_DEV === '1'
+// 产物目录给绝对路径：测试台的 vite 根是 e2e/harness，相对路径会落到那下面（目录约定在 scripts/e2e-build.mjs）。
+const outDir = (target: string) => resolve('node_modules', '.cache', 'katana-e2e', target)
+// 打包要时间（2 核机器上冷打一份约半分钟），webServer 默认 60 秒的等待不够。
+const BUILD_TIMEOUT = 5 * 60_000
 const panelServer = {
-  command: 'vp dev --config e2e/vite.config.ts',
+  command: dev
+    ? 'vp dev --config e2e/vite.config.ts'
+    : `node scripts/e2e-build.mjs harness && vp preview --config e2e/vite.config.ts --outDir ${outDir('harness')}`,
   url: `http://127.0.0.1:${port}/panel.html`,
   reuseExistingServer: false,
+  timeout: dev ? undefined : BUILD_TIMEOUT,
 }
 const serviceServer = {
   command: 'node --no-warnings --experimental-strip-types packages/service/src/standalone.ts',
@@ -46,14 +61,20 @@ const serviceServer = {
     // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
+    KATANA_ALPACA: 'off',
     KATANA_MACRO: 'off',
+    // 设置 › 网络的「测试」按钮连这个地址，不连外网的 OKX（e2e/network-settings.spec.ts 起本机的「代理」应答）。
+    KATANA_NETWORK_PROBE_URL: 'http://okx.test/api/v5/public/time',
   },
 }
 // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
 const appServer = {
-  command: `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
+  command: dev
+    ? `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`
+    : `node scripts/e2e-build.mjs app && vp preview --config e2e/vite.app.config.ts --outDir ${outDir('app')}`,
   url: `${APP_ORIGIN}/`,
   reuseExistingServer: false,
+  timeout: dev ? undefined : BUILD_TIMEOUT,
 }
 // 面板的测试一律经服务收行情（#324），一个服务进程跑完整个 e2e，每个用例一条车道（独立 token、独立时钟），两个缩放项目、所有 worker 共用。
 const servers =
@@ -77,6 +98,10 @@ const dpr1Only = [
   '**/multi-window.spec.ts',
   '**/a11y-regression.spec.ts',
   '**/quick-search.spec.ts',
+  '**/exchange-accounts.spec.ts',
+  '**/okx-trading-ui.spec.ts',
+  '**/chart-derivatives.spec.ts',
+  '**/order-trace.spec.ts',
   '**/journeys/**',
 ]
 const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry)))
@@ -117,6 +142,10 @@ export default defineConfig({
   // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
   // 也就跟着机器变。取 8：#383 调研里 8 个 worker 的机器跑得不比 16 个 worker 的慢（不同机器的旁证，没做同机对照）。本地不设，按核数。
   workers: process.env.CI ? 8 : undefined,
+  // CI 上失败的用例重试 1 次：重试后过的会在报告里标成 flaky（不是静默变绿），仍然红的才算红。
+  // 依据（2026-11-10 读 CI 日志）：main 的 run 42806567090 红 3 条（indicator-pivot-points、close-confirm、chart-context-menu，都在 dpr-1.75），
+  // PR 的 run 42800919691、42800927160 各红 1 到 3 条，每次是不同的用例，没有哪条连续两次红；根因在 #1728 里逐个找，这里先不让随机的一条挡住合并。待定：#1728 清完后改回 0。
+  retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     viewport: { width: 680, height: 360 },

@@ -71,7 +71,7 @@ test('pending-queue', async ({ page }) => {
     const account = harness.controller.ledgerAction({ type: 'account.create', name: '手工', currency: 'USDT' }) as {
       id: string
     }
-    const instrument = 'BTCUSDT.P@binance'
+    const instrument = 'BTCUSDT-PERP.BINANCE'
     harness.controller.ledgerAction({
       type: 'instrument.upsert',
       spec: {

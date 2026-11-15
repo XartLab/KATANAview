@@ -9,7 +9,7 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 const HOUR = 3_600_000
 const START = FIXED_TIME - HOUR
 const DAY = Date.UTC(2026, 9, 7)
-const REPLAY = 'SIM1USDT.P@sim'
+const REPLAY = 'SIM1USDT-PERP.SIM'
 
 async function seed(page: Page) {
   await page.evaluate(
@@ -139,7 +139,7 @@ test.describe('仓位簿的平仓', () => {
     const rowPnl = cellTexts[5].replace(/\s*估算$/, '')
     // 位数是看得见的：浮盈按 USDT 的 2 位，数量按步长 0.001 的 3 位
     expect(rowPnl).toMatch(/^[+−]?[\d,]+\.\d{2}$/)
-    expect(cellTexts[1]).toBe('0.010')
+    expect(cellTexts[1]).toBe('多 0.010')
     await closeBtn(replay).click()
     const confirm = dialog(page, '平仓')
     await expect(confirm).toBeVisible()
@@ -153,9 +153,8 @@ test.describe('仓位簿的平仓', () => {
     const account = await open(page)
     const replay = rows(page).nth(2)
     await expect(closeBtn(replay)).toBeVisible()
-    // 行尾只有 ✕：止盈止损没做好，SL/TP 两列和 ✎ 都不出现（#349 第 3 个 PR 一起出）
-    await expect(replay.getByRole('button', { name: /^保护仓位/ })).toHaveCount(0)
-    await expect(page.getByRole('columnheader', { name: /SL\/TP/ })).toHaveCount(0)
+    // 行尾 ✎ 在 ✕ 前（#1732 F3 的保护仓位，细节见 position-protect.spec）
+    await expect(replay.getByRole('button', { name: /^保护仓位/ })).toHaveCount(1)
     await expect(closeBtn(replay)).toHaveAttribute('aria-disabled', 'false')
     // ✕ 看得清：22px 的点击区、有颜色；悬停有底
     const box = await closeBtn(replay).boundingBox()
@@ -280,10 +279,22 @@ test.describe('仓位簿的平仓', () => {
   test('position-close-menu: 右键：平仓… 与 反手…；反手下的是仓位两倍的反向市价单', async ({ page }) => {
     const account = await open(page)
     await rows(page).nth(2).click({ button: 'right' })
-    // 照 TradingView 右键：持仓操作在前，然后是「在图上打开」「交易设置…」，表格工具垫底；没做好的项（保护持仓、新建订单）不出现
-    await expect(page.getByRole('menuitem', { name: /保护仓位|新建订单/ })).toHaveCount(0)
+    // 照 TradingView 右键：持仓操作在前（保护仓位、保本、平仓、反手），然后是「在图上打开」「交易设置…」，表格工具垫底；没做好的项（新建订单）不出现
+    await expect(page.getByRole('menuitem', { name: /新建订单/ })).toHaveCount(0)
     const labels = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => item.textContent ?? ''))
-    const order = ['平仓', '反手', '在图上打开', '交易设置…', '复制', '导出 CSV…', '重置列', '展开全部', '折叠全部']
+    const order = [
+      '保护仓位…',
+      '保本',
+      '平仓',
+      '反手',
+      '在图上打开',
+      '交易设置…',
+      '复制',
+      '导出 CSV…',
+      '重置列',
+      '展开全部',
+      '折叠全部',
+    ]
     const at = order.map((label) => labels.findIndex((text) => text.startsWith(label)))
     expect(at.every((index) => index >= 0)).toBe(true)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

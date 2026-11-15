@@ -1,24 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { stable } from './settle'
 import { SIM1, openPanel } from './support'
 
 // 设置栏（#352）：停靠在面板右边，图表相应变窄而不是被盖住；改动实时看得见。每一项断言用户看得到的：量出来的盒子（boundingBox）、
 // 图表接口读回来的选项、焦点落在哪、开关的 aria-checked 与它画出来的槽和旋钮。没有截图基线（这台机器生成不了官方镜像里的基线）。
 
-const gear = (page: Page) => page.locator('.kc-tool[aria-label="设置"]')
+const gear = (page: Page) => page.locator('.k-tool[aria-label="设置"]')
 const dock = (page: Page) => page.locator('.kc-dock')
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
-/** ⌄ 菜单里的全部页签。菜单弹出要一帧，count / allInnerTexts 不等待：先等第一项出现再读。 */
-const allTabs = (page: Page) => page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]')
+/** 竖排页签栏里的全部页签。 */
+const allTabs = (page: Page) => page.locator('.kc-dock').getByRole('tab')
 /** 栏升起的动画结束后再量位置：连续两次量到的盒子一样。 */
 async function settled(target: Locator) {
-  let last = ''
-  for (let same = 0; same < 3;) {
-    const box = JSON.stringify(await target.boundingBox())
-    same = box === last ? same + 1 : 0
-    last = box
-    await target.page().waitForTimeout(60)
-  }
+  await stable(target.page(), () => target.boundingBox())
   return (await target.boundingBox())!
 }
 const chartBox = async (page: Page) => (await page.locator('.kc-live-chart').boundingBox())!
@@ -54,9 +49,9 @@ test('settings-dock: 打开后图表变窄、栏贴在图右边不盖住它；�
   await expect.poll(async () => (await chartBox(page)).width).toBeLessThan(before.width - 200)
   const chart = await chartBox(page)
   const side = (await dock(page).boundingBox())!
-  // 不重叠：栏的左边在图的右边之后；宽度是默认的 280。
+  // 不重叠：栏的左边在图的右边之后；宽度是默认的 360（80 页签栏 + 280 内容区，#1832）。
   expect(side.x).toBeGreaterThanOrEqual(chart.x + chart.width - 1)
-  expect(Math.round(side.width)).toBe(280)
+  expect(Math.round(side.width)).toBe(360)
   expect(Math.round(chart.width + side.width)).toBe(Math.round(before.width))
   // 入口是开关：再点一次关掉。
   await gear(page).click()
@@ -80,10 +75,9 @@ test('settings-dock: 标题只写品种与周期，不带 @ 的内部名；没�
 test('settings-dock: 页签是中文：足迹图、时间价格机会（TPO）；Order Flow 保持英文', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
-  // 放不下的页签收在 ⌄ 菜单里，菜单列的是全部页签。
-  await page.getByRole('button', { name: '全部页签' }).click()
+  // 竖排页签栏列着全部页签。
   await expect(allTabs(page).first()).toBeVisible()
-  const names = (await allTabs(page).allInnerTexts()).map((text) => text.replace(/^✓\s*/, '').trim())
+  const names = (await allTabs(page).allInnerTexts()).map((text) => text.trim())
   for (const name of ['面板', '样式', '状态栏', '价格轴', '足迹图', '时间价格机会（TPO）', 'Order Flow'])
     expect(names).toContain(name)
   expect(names).not.toContain('Footprint')
@@ -102,9 +96,9 @@ test('settings-dock: 开关是拨动开关：点一下 aria-checked 变、槽换
 
   const look = (control: Locator) =>
     control.evaluate((element) => {
-      const thumb = element.querySelector('.k-sw-thumb')!.getBoundingClientRect()
+      const thumb = element.querySelector('[data-slot="switch-thumb"]')!.getBoundingClientRect()
       return {
-        track: getComputedStyle(element, '::before').backgroundColor,
+        track: getComputedStyle(element.querySelector('[data-slot="switch-track"]')!).backgroundColor,
         thumb: thumb.left - element.getBoundingClientRect().left,
       }
     })
@@ -236,16 +230,16 @@ test('settings-dock: 拖左边缘调宽，宽度存进面板：关掉再开还�
   await page.mouse.move(middle - 30, y, { steps: 5 })
   await page.mouse.move(middle - 60, y, { steps: 5 })
   await page.mouse.up()
-  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(340)
-  await expect(grip).toHaveAttribute('aria-valuenow', '340')
+  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(420)
+  await expect(grip).toHaveAttribute('aria-valuenow', '420')
   // 键盘：← 变宽 16px。
   await grip.focus()
   await page.keyboard.press('ArrowLeft')
-  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(356)
+  await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(436)
   await gear(page).click()
   await expect(dock(page)).toHaveCount(0)
   await gear(page).click()
-  expect(Math.round((await dock(page).boundingBox())!.width)).toBe(356)
+  expect(Math.round((await dock(page).boundingBox())!.width)).toBe(436)
   // 拖到头也不超出范围（480）。
   const wide = await settled(dock(page).getByRole('separator'))
   await page.mouse.move(wide.x + wide.width / 2, wide.y + 20)
@@ -255,51 +249,58 @@ test('settings-dock: 拖左边缘调宽，宽度存进面板：关掉再开还�
   await expect.poll(async () => Math.round((await dock(page).boundingBox())!.width)).toBe(480)
 })
 
-test('settings-dock: 页签放不下时整个收进 ⌄ 菜单：每个看得见的页签完整落在页签条里，当前页签永远完整可见', async ({
+test('settings-dock: 页签是左边一列竖排：x 相同、y 递增、宽约 80；点第二个换页、↑↓ 在页签间走；没有 ⌄ 溢出按钮', async ({
   page,
 }) => {
   await openChart(page)
   await gear(page).click()
   await expect(dock(page)).toBeVisible()
-  const strip = page.locator('.kc-dock-tablist')
-  const inside = async () => {
-    const bar = (await settled(strip))!
-    const tabs = page.locator('.kc-dock-tab')
-    const count = await tabs.count()
-    expect(count).toBeGreaterThan(0)
-    for (let i = 0; i < count; i++) {
-      const box = (await tabs.nth(i).boundingBox())!
-      const name = await tabs.nth(i).innerText()
-      expect(box.x, `页签「${name}」左边被切`).toBeGreaterThanOrEqual(bar.x - 0.5)
-      expect(box.x + box.width, `页签「${name}」右边被切`).toBeLessThanOrEqual(bar.x + bar.width + 0.5)
-    }
-    return count
+  const tabs = allTabs(page)
+  await expect(tabs.first()).toBeVisible()
+  await expect(page.getByRole('tablist', { name: '设置页签' })).toHaveAttribute('aria-orientation', 'vertical')
+  await expect(page.getByRole('button', { name: '全部页签' })).toHaveCount(0)
+  const count = await tabs.count()
+  expect(count).toBeGreaterThan(8)
+  const rail = (await settled(page.locator('.k-rail')))!
+  const boxes = []
+  for (let i = 0; i < count; i++) boxes.push((await tabs.nth(i).boundingBox())!)
+  for (const [i, box] of boxes.entries()) {
+    expect(box.x, `第 ${i + 1} 个页签 x 与第一个相同`).toBeCloseTo(boxes[0].x, 0)
+    expect(box.width, `第 ${i + 1} 个页签宽约 80`).toBeGreaterThan(70)
+    expect(box.width).toBeLessThanOrEqual(81)
+    if (i > 0) expect(box.y, `第 ${i + 1} 个页签在上一个下面`).toBeGreaterThan(boxes[i - 1].y)
   }
-  const more = page.getByRole('button', { name: '全部页签' })
-  // 图表有十几个页签，280 宽放不下：一部分收进 ⌄，⌄ 菜单里是全部。
-  const shown = await inside()
-  await expect(more).toBeVisible()
-  await more.click()
-  await expect(allTabs(page).first()).toBeVisible()
-  const all = await allTabs(page).count()
-  expect(all).toBeGreaterThan(shown)
-  // 选排在最后的页签：它换进条里、完整可见，被选中；条里放得下的仍然都是完整的。
-  await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').last().click()
-  const last = page.locator('.kc-dock-tab[aria-selected="true"]')
-  await expect(last).toBeVisible()
-  await expect(last).toHaveText('工具条')
-  await inside()
-  // 再换一个中间的：也一样。
-  await more.click()
-  await page.getByRole('menu', { name: '全部页签' }).locator('[role^="menuitem"]').nth(7).click()
-  await expect(page.locator('.kc-dock-tab[aria-selected="true"]')).toBeVisible()
-  await inside()
-  // 拖宽到最大之后收起的页签变少（仍然没有被切一半的）。
-  const grip = dock(page).getByRole('separator')
-  await grip.focus()
-  for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowLeft')
-  await expect(grip).toHaveAttribute('aria-valuenow', '480')
-  expect(await inside()).toBeGreaterThan(shown)
+  // 栏在内容的左边，内容区还有 240 以上。
+  const content = (await page.locator('.kc-dock-content').boundingBox())!
+  expect(content.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1)
+  expect(content.width).toBeGreaterThanOrEqual(240)
+  // 当前页（第一页）有橙色的左边条与 bg-000 底；悬停别的页签换成 bg-400。
+  const look = (index: number) =>
+    tabs.nth(index).evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { bg: style.backgroundColor, shadow: style.boxShadow }
+    })
+  const current = await look(0)
+  expect(current.bg).toBe('rgb(11, 11, 9)')
+  expect(current.shadow).toContain('rgb(255, 106, 31)')
+  await tabs.nth(3).hover()
+  await expect.poll(async () => (await look(3)).bg).toBe('rgb(38, 35, 30)')
+  // 点第二个页签：换页、选中。
+  const second = (await tabs.nth(1).innerText()).trim()
+  await tabs.nth(1).click()
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'false')
+  await expect(page.locator('.kc-dock-content')).toBeVisible()
+  expect(second.length).toBeGreaterThan(0)
+  // 键盘：↓ 下一页、↑ 上一页，End 到最后一页，焦点跟着走。
+  await page.keyboard.press('ArrowDown')
+  await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.nth(2)).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(tabs.nth(1)).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(tabs.nth(count - 1)).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.nth(count - 1)).toHaveText('工具条')
 })
 
 test('settings-dock: 标题下的「主图 ⌄」是对象下拉：有 ⌄、悬停有底色，点开列出主图与每个指标', async ({ page }) => {

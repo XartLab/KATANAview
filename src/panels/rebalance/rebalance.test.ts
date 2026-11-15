@@ -17,10 +17,10 @@ import { buildRebalance, specFromDirectory, splitQty, tradeRules, type TradeRule
 
 // 再平衡台的算法（RebalanceDesk 卡、product.md §3）：每条规则一个用例，期望值是手算的。
 
-const S1 = '600519@sse'
-const S2 = '000858@szse'
-const S3 = '300750@szse'
-const PERP = 'BTCUSDT.P@binance'
+const S1 = '600519.XSHG'
+const S2 = '000858.XSHE'
+const S3 = '300750.XSHE'
+const PERP = 'BTCUSDT-PERP.BINANCE'
 
 const account = (id: string, name: string): Account => ({
   id,
@@ -220,12 +220,12 @@ describe('整手、可卖、涨跌停、费率', () => {
   it('品种有交易规则时整手取规则：台账规格没有步长的创业板股也按 100 股取整，科创板超出部分 1 股（#461）', () => {
     const stockOf = (ref: string, board: 'chinext' | 'star'): Instrument => ({
       ref,
-      code: ref.split('@')[0],
-      symbol: ref.split('@')[0],
-      venue: ref.split('@')[1],
+      code: ref.slice(0, ref.lastIndexOf('.')),
+      symbol: ref.slice(0, ref.lastIndexOf('.')),
+      venue: ref.slice(ref.lastIndexOf('.') + 1),
       category: 'stocks',
       product: 'spot',
-      base: ref.split('@')[0],
+      base: ref.slice(0, ref.lastIndexOf('.')),
       quote: 'CNY',
       precision: 2,
       tickSize: 0.01,
@@ -233,11 +233,11 @@ describe('整手、可卖、涨跌停、费率', () => {
     })
     const directory = new Map([
       [S3, stockOf(S3, 'chinext')],
-      ['688981@sse', stockOf('688981@sse', 'star')],
+      ['688981.XSHG', stockOf('688981.XSHG', 'star')],
     ])
     const rules = tradeRules(SPECS, (ref) => directory.get(ref), Date.parse('2026-10-21T10:00:00+08:00'))
     expect(rules.lot(S3)).toBe('100')
-    expect(rules.lot('688981@sse')).toBe('1')
+    expect(rules.lot('688981.XSHG')).toBe('1')
     // 品种目录里没有、交易所没有规则的照旧取台账规格
     expect(rules.lot(S1)).toBe('100')
     expect(rules.lot(PERP)).toBeNull()
@@ -249,12 +249,12 @@ describe('整手、可卖、涨跌停、费率', () => {
   it('涨跌停价按昨收与板块幅度算：主板 10%、创业板 / 科创板 20%、北交所 30%、ST 在 2026-07-06 前 5%；没有昨收不算（#461）', () => {
     const stockOf = (ref: string, board: Instrument['board'], flags?: Instrument['flags']): Instrument => ({
       ref,
-      code: ref.split('@')[0],
-      symbol: ref.split('@')[0],
-      venue: ref.split('@')[1],
+      code: ref.slice(0, ref.lastIndexOf('.')),
+      symbol: ref.slice(0, ref.lastIndexOf('.')),
+      venue: ref.slice(ref.lastIndexOf('.') + 1),
       category: 'stocks',
       product: 'spot',
-      base: ref.split('@')[0],
+      base: ref.slice(0, ref.lastIndexOf('.')),
       quote: 'CNY',
       precision: 2,
       tickSize: 0.01,
@@ -262,26 +262,26 @@ describe('整手、可卖、涨跌停、费率', () => {
       flags,
     })
     const all = [
-      stockOf('600519@sse', 'main'),
-      stockOf('300750@szse', 'chinext'),
-      stockOf('688981@sse', 'star'),
-      stockOf('830799@bse', 'bse'),
-      stockOf('000001@szse', 'main', ['st']),
+      stockOf('600519.XSHG', 'main'),
+      stockOf('300750.XSHE', 'chinext'),
+      stockOf('688981.XSHG', 'star'),
+      stockOf('830799.BJSE', 'bse'),
+      stockOf('000001.XSHE', 'main', ['st']),
     ]
     const directory = new Map(all.map((item) => [item.ref, item]))
-    const close = (ref: string) => (ref === '600519@sse' ? undefined : 10.05)
+    const close = (ref: string) => (ref === '600519.XSHG' ? undefined : 10.05)
     const at = (day: string) =>
       tradeRules(SPECS, (ref) => directory.get(ref), Date.parse(`${day}T10:00:00+08:00`), close)
     const rules = at('2026-10-21')
-    expect(rules.priceLimit('300750@szse')).toEqual({ up: '12.06', down: '8.04' })
-    expect(rules.priceLimit('688981@sse')).toEqual({ up: '12.06', down: '8.04' })
-    expect(rules.priceLimit('830799@bse')).toEqual({ up: '13.07', down: '7.04' })
-    expect(rules.priceLimit('000001@szse')).toEqual({ up: '11.06', down: '9.05' })
-    expect(at('2026-07-03').priceLimit('000001@szse')).toEqual({ up: '10.55', down: '9.55' })
+    expect(rules.priceLimit('300750.XSHE')).toEqual({ up: '12.06', down: '8.04' })
+    expect(rules.priceLimit('688981.XSHG')).toEqual({ up: '12.06', down: '8.04' })
+    expect(rules.priceLimit('830799.BJSE')).toEqual({ up: '13.07', down: '7.04' })
+    expect(rules.priceLimit('000001.XSHE')).toEqual({ up: '11.06', down: '9.05' })
+    expect(at('2026-07-03').priceLimit('000001.XSHE')).toEqual({ up: '10.55', down: '9.55' })
     // 主板没有昨收：不编；品种目录里没有的、交易所没有规则的也是 null
-    expect(rules.priceLimit('600519@sse')).toBeNull()
+    expect(rules.priceLimit('600519.XSHG')).toBeNull()
     expect(rules.priceLimit(S1)).toBeNull()
-    expect(tradeRules(SPECS, (ref) => directory.get(ref), Date.now()).priceLimit('300750@szse')).toBeNull()
+    expect(tradeRules(SPECS, (ref) => directory.get(ref), Date.now()).priceLimit('300750.XSHE')).toBeNull()
   })
 
   it('清仓时零头一并卖，不取整', () => {
@@ -553,10 +553,10 @@ describe('splitQty', () => {
 
 describe('品种目录补成规格', () => {
   const listed = {
-    ref: 'SIM3USDT@sim',
+    ref: 'SIM3USDT.SIM',
     code: 'SIM3USDT',
     symbol: 'SIM3USDT',
-    venue: 'sim',
+    venue: 'SIM',
     category: 'crypto',
     product: 'spot',
     base: 'SIM3',

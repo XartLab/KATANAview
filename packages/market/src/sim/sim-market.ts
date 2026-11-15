@@ -3,6 +3,7 @@ import type { Bar } from '@katanaview/chart/datafeed'
 import type { AdjustFactor } from '../adjust'
 import type { Quote24h } from '../instruments'
 import { parseFrame, type Frame } from '../frames'
+import { formatSymbolRef } from '../catalog'
 import { boardOf, flagsOf } from '../rules'
 import { bucketEnd, bucketRule, bucketStart, combineBars } from '../resample'
 import {
@@ -59,10 +60,10 @@ const simInstrument = (
   const symbol = `${base}USDT`
   const code = product === 'perp' ? `${symbol}.P` : symbol
   return {
-    ref: `${code}@sim`,
+    ref: formatSymbolRef(symbol, 'SIM', product),
     code,
     symbol,
-    venue: 'sim',
+    venue: 'SIM',
     category: 'crypto',
     product,
     base,
@@ -76,21 +77,21 @@ const simInstrument = (
 }
 
 /**
- * 模拟 A 股（#455）：venue 是真实的交易所代号（sse / szse / bse），交易时段、涨跌幅、板块规则才会照 rules.ts 走；
- * 数据源仍是 sim，所以 ref 是「代码@sim」，不会跟以后真实数据源的同代码品种混。板块与 ST 标记用 boardOf / flagsOf 按代码和简称认，
- * 跟真实数据源一个认法。名字明写「模拟」。
+ * 模拟 A 股（#455）：venue 是真实的场所代码（XSHG / XSHE / BJSE），交易时段、涨跌幅、板块规则才会照 rules.ts 走；
+ * 品种 id 就是「代码.场所」（600519.XSHG 这样的），数据源不在身份里，所以模拟与以后真实数据源的同代码品种是同一个 id，用哪个源由路由选。
+ * 板块与 ST 标记用 boardOf / flagsOf 按代码和简称认，跟真实数据源一个认法。名字明写「模拟」。
  * 代码选在各板块代码区间（boardOf 注释里的出处）的最末端，避开已发行的号：沪主板 605 段、深主板 004 段（2021 年起不发新码）、
- * 创业板 309 段、科创板 689 段（只有存托凭证用过 689009）、北交所 920 段末尾。没有逐个核对是否已被使用，真实数据源接进来时
- * 同代码的品种不会冲突（ref 带数据源），撞了号也只是显示上同代码，待核对。
+ * 创业板 309 段、科创板 689 段（只有存托凭证用过 689009）、北交所 920 段末尾。没有逐个核对是否已被使用；撞了号时模拟与真实数据源给的是
+ * 同一个品种 id（待核对）。
  * 价格单位元、最小价位 0.01；volume 是每分钟平均成交股数。
  */
 const ashareInstrument = (
-  venue: 'sse' | 'szse' | 'bse',
+  venue: 'XSHG' | 'XSHE' | 'BJSE',
   symbol: string,
   name: string,
   sim: SimSpec,
 ): SimInstrument => ({
-  ref: `${symbol}@sim`,
+  ref: formatSymbolRef(symbol, venue),
   code: symbol,
   symbol,
   venue,
@@ -117,7 +118,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
   simInstrument('SIM4', 'spot', 5, 0.1, { price: 0.5, volatility: 1.1, volume: 400_000, trades: 5, seed: 0x51a4 }),
   // 模拟 A 股，接在加密品种后面（前四个的次序别动，测试按下标取）。ST 的波动比别的大，涨跌停更容易看见（2026 年约十分之一的交易日收在涨跌停价上）。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
-  ashareInstrument('sse', '605990', '模拟沪主板', {
+  ashareInstrument('XSHG', '605990', '模拟沪主板', {
     price: 18.6,
     volatility: 0.4,
     volume: 30_000,
@@ -125,7 +126,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     seed: 0x51b1,
   }),
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
-  ashareInstrument('szse', '004998', '模拟深主板', {
+  ashareInstrument('XSHE', '004998', '模拟深主板', {
     price: 9.35,
     volatility: 0.45,
     volume: 50_000,
@@ -135,7 +136,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     exRights: { date: SIM_EX_RIGHTS_DATE, bonus: 0.3, cash: 0.5 },
   }),
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
-  ashareInstrument('szse', '309790', '模拟创业板', {
+  ashareInstrument('XSHE', '309790', '模拟创业板', {
     price: 42.8,
     volatility: 0.7,
     volume: 20_000,
@@ -143,7 +144,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     seed: 0x51b3,
   }),
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
-  ashareInstrument('sse', '689990', '模拟科创板', {
+  ashareInstrument('XSHG', '689990', '模拟科创板', {
     price: 66.5,
     volatility: 0.75,
     volume: 10_000,
@@ -151,7 +152,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     seed: 0x51b4,
   }),
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
-  ashareInstrument('bse', '920999', '模拟北交所', {
+  ashareInstrument('BJSE', '920999', '模拟北交所', {
     price: 12.4,
     volatility: 0.9,
     volume: 8_000,
@@ -159,7 +160,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     seed: 0x51b5,
   }),
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
-  ashareInstrument('szse', '004997', 'ST模拟主板', {
+  ashareInstrument('XSHE', '004997', 'ST模拟主板', {
     price: 6.2,
     volatility: 0.55,
     volume: 60_000,
@@ -169,7 +170,7 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
 ]
 
 /** 模拟数据源声明的交易所：自己的 sim，加上模拟 A 股用的沪、深、北（按交易所找数据源时，这些品种找到的是模拟源）。 */
-export const SIM_VENUES: readonly string[] = ['sim', 'sse', 'szse', 'bse']
+export const SIM_VENUES: readonly string[] = ['SIM', 'XSHG', 'XSHE', 'BJSE']
 
 export const simInstrumentByRef = (ref: string): SimInstrument | undefined =>
   SIM_INSTRUMENTS.find((item) => item.ref === ref)

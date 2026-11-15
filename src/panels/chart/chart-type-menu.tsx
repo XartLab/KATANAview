@@ -43,9 +43,9 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
  * 图型下拉照 TradingView：按组排、组间分隔线，每行右边一颗收藏星，有快捷键的标出键。Footprint 一项带子菜单（照 ATAS 的 Footprint ▸），
  * 点这一行本身是切到 Footprint，子菜单里再选内容。
  */
-export const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
+export const chartTypeEntries = (ctx: PanelContext, { flat = false } = {}): MenuEntry[] => {
   const favorites = ctx.settings.favoriteChartTypes as string[]
-  const row = (id: string): MenuEntry => {
+  const row = (id: string): MenuEntry[] => {
     const common = {
       label: labelOf(CHART_TYPES, id),
       icon: <ChartTypeIcon id={id} />,
@@ -62,14 +62,16 @@ export const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
       },
       onSelect: () => chooseChartType(ctx, id),
     }
-    return id === 'footprint'
-      ? { type: 'submenu', ...common, entries: footprintEntries(ctx) }
-      : { type: 'item', ...common }
+    if (id !== 'footprint') return [{ type: 'item', ...common }]
+    // 平铺（⋮ 里的「图表类型：…」本身已是二级菜单，里面不能再有一层，#1832）：成交量轨迹的几项内联在它这一行下面。
+    return flat
+      ? [{ type: 'item', ...common }, ...footprintEntries(ctx), { type: 'separator' }]
+      : [{ type: 'submenu', ...common, entries: footprintEntries(ctx) }]
   }
   return [
     ...CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
       ...(index ? [{ type: 'separator' } as const] : []),
-      ...ids.map(row),
+      ...ids.flatMap(row),
     ]),
     // 分时预设（#459）：不是图型，是一组设置的快捷入口（基线图、昨收为基准、区间 1 天、均价线），放在图型的最后。
     { type: 'separator' },

@@ -66,7 +66,7 @@ describe('解析', () => {
       kind: 'rows',
       rows: [
         {
-          symbol: '600519@sse',
+          symbol: '600519.XSHG',
           name: '贵州茅台',
           price: 1650,
           changePercent: 10,
@@ -112,13 +112,13 @@ describe('解析', () => {
       rc: 0,
       data: { qdate: 20261022, pool: [{ ...ZT_ROW, c: '000004', days: 2, oc: 1, lbt: 140_501 }] },
     })
-    expect(down.kind === 'rows' && down.rows[0]).toMatchObject({ symbol: '000004@szse', streak: 2, opens: 1 })
+    expect(down.kind === 'rows' && down.rows[0]).toMatchObject({ symbol: '000004.XSHE', streak: 2, opens: 1 })
     const prev = parsePool('cn.prevLimitUp', '2026-10-08', {
       rc: 0,
       data: { qdate: 20261008, pool: [{ ...ZT_ROW, c: '920992', ylbc: 1, yfbt: 145_701 }] },
     })
     expect(prev.kind === 'rows' && prev.rows[0]).toMatchObject({
-      symbol: '920992@bse',
+      symbol: '920992.BJSE',
       prevStreak: 1,
       prevSealedAt: utc('2026-09-30T06:57:01'),
     })
@@ -130,9 +130,9 @@ describe('解析', () => {
     expect(sealTime('2026-10-22', null)).toBeNull()
     expect(sealTime('2026-10-22', 996_000)).toBeNull()
     expect([stockRef('688981'), stockRef('300750'), stockRef('920992'), stockRef('204001')]).toEqual([
-      '688981@sse',
-      '300750@szse',
-      '920992@bse',
+      '688981.XSHG',
+      '300750.XSHE',
+      '920992.BJSE',
       null,
     ])
   })
@@ -183,7 +183,7 @@ describe('连接器', () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     const table = await source.query!('cn.limitUp', { date: '2026-10-22' }, signal)
-    expect(table.rows.map((row) => row.symbol)).toEqual(['600519@sse', '300750@szse'])
+    expect(table.rows.map((row) => row.symbol)).toEqual(['600519.XSHG', '300750.XSHE'])
     expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
     expect(table.source).toEqual({ provider: 'eastmoney', fallback: false })
     for (const pool of ['cn.broken', 'cn.limitDown', 'cn.prevLimitUp'])
@@ -199,9 +199,9 @@ describe('连接器', () => {
     const ladder = await source.query!('cn.ladder', {}, signal)
     // 假上游：涨停 600519（2 板）、300750（首板）；昨日涨停 920992（1 板，今天没涨停）。
     expect(ladder.rows.map((row) => [row.tier, row.symbol, row.status])).toEqual([
-      [2, '600519@sse', 'sealed'],
-      [2, '920992@bse', 'missed'],
-      [1, '300750@szse', 'sealed'],
+      [2, '600519.XSHG', 'sealed'],
+      [2, '920992.BJSE', 'missed'],
+      [1, '300750.XSHE', 'sealed'],
     ])
     expect(fake.requests.filter((path) => path.startsWith('/emtopic/'))).toHaveLength(4)
     const sentiment = await source.query!('cn.sentiment', { date: '2026-10-22' }, signal)

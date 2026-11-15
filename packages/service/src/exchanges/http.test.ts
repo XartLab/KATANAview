@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { runInBackground } from '../priority.ts'
 import { createProvider, UpstreamError } from './http.ts'
 
 /** 假时钟：sleep 直接把时间拨过去，记下每次请求发出的时刻。 */
@@ -65,5 +66,30 @@ describe('一家上游的请求口', () => {
     const { provider } = rig([404])
     await expect(provider.optional('a', json)).resolves.toBeNull()
     expect(provider.health().failures).toBe(0)
+  })
+
+  it('后台请求让前台先走：前台队列里还有请求时，后台的等它们发完', async () => {
+    const { provider, sent } = rig()
+    const order: string[] = []
+    const mark = (name: string) => () => void order.push(name)
+    const all = [
+      runInBackground(() => provider.request('bg', json)).then(mark('bg')),
+      provider.request('live1', json).then(mark('live1')),
+      provider.request('live2', json).then(mark('live2')),
+    ]
+    await Promise.all(all)
+    expect(order).toEqual(['live1', 'live2', 'bg'])
+    expect(sent).toHaveLength(3)
+  })
+
+  it('后台请求等待期间被取消，就以取消的原因拒绝，不发出去', async () => {
+    const { provider, sent } = rig()
+    const controller = new AbortController()
+    const live = provider.request('live', json)
+    const background = runInBackground(() => provider.request('bg', json, { signal: controller.signal }))
+    controller.abort(new Error('停'))
+    await expect(background).rejects.toThrow('停')
+    await live
+    expect(sent).toHaveLength(1)
   })
 })

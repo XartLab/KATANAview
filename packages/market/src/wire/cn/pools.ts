@@ -29,7 +29,7 @@ const field = (
 const CNY = 'CNY'
 const PERCENT = '%'
 
-/** 四池共有的列：品种（ref，600519@sse）、名字、价格、涨跌幅、成交额、市值、换手、行业。 */
+/** 四池共有的列：品种（ref，600519.XSHG）、名字、价格、涨跌幅、成交额、市值、换手、行业。 */
 const COMMON: readonly DatasetField[] = [
   field('symbol', 'Symbol', 'text', 'key'),
   field('name', 'Name', 'text', 'label'),

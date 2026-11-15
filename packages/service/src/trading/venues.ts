@@ -28,8 +28,21 @@ export type ReplayScope = {
   engine?: { tradeLocked(): Promise<void> }
 }
 
-/** 品种号是「代码@数据源」；数据源号是最后一个 @ 后面的。 */
-export const sourceOf = (ref: string): string => ref.slice(ref.lastIndexOf('@') + 1)
+/** 品种 id 是「代码.场所」，场所是最后一个点后面的（决策记录 0044）。 */
+const venueOf = (ref: string): string => ref.slice(ref.lastIndexOf('.') + 1)
+
+/** 允许的数据源里哪一个管这个品种的场所：按数据源的能力声明（venues）找，品种 id 里没有数据源。 */
+export const sourceOf = (
+  scope: Pick<ReplayScope, 'sources'>,
+  allowed: readonly string[],
+  ref: string,
+): string | undefined =>
+  allowed.find((id) =>
+    scope.sources
+      .list()
+      .find((item) => item.id === id)
+      ?.venues.includes(venueOf(ref)),
+  )
 
 type TradeLike = {
   id: string
@@ -40,7 +53,7 @@ type TradeLike = {
   before?: { bid: number; ask: number }
 }
 
-const toRaw = (trade: TradeLike): RawPrint => ({
+export const toRaw = (trade: TradeLike): RawPrint => ({
   id: trade.id,
   time: trade.time,
   price: trade.price,
@@ -62,14 +75,14 @@ export function createReplayPort(
   specOf: (instrument: string) => { kind: string } | null = () => null,
 ): ReplayPort {
   const feedOf = (session: number, instrument: string) => {
-    const sourceId = sourceOf(instrument)
+    const sourceId = sourceOf(scope, allowed, instrument)
     const clock = scope.replays.clockFor(session)
-    if (!clock || !allowed.includes(sourceId)) return null
+    if (!clock || !sourceId) return null
     return scope.resolve(sourceId, clock)?.feed ?? null
   }
   const historyOf = (instrument: string) => {
     const product = productOfKind(specOf(instrument)?.kind ?? '')
-    const info = scope.sources.list().find((item) => item.id === sourceOf(instrument))
+    const info = scope.sources.list().find((item) => item.id === sourceOf(scope, allowed, instrument))
     return product ? info?.replayHistory?.find((item) => item.product === product) : undefined
   }
   return {
@@ -111,7 +124,7 @@ export async function loadSpecs(
     const id = allowed[index]
     if (result.status === 'rejected') return onError?.(id, result.reason)
     for (const found of result.value?.instruments ?? []) {
-      if (sourceOf(found.ref) !== id || (found.product !== 'perp' && found.product !== 'spot')) continue
+      if (sourceOf(scope, [id], found.ref) !== id || (found.product !== 'perp' && found.product !== 'spot')) continue
       specs.set(found.ref, {
         ref: found.ref,
         kind: found.product === 'perp' ? 'linear' : 'spot',
@@ -120,6 +133,10 @@ export async function loadSpecs(
         tickSize: decimal(found.tickSize),
         contractSize: '1',
         qtyStep: '0',
+        // 交易所的数量步长（没有取最小下单量）：不足它的持仓零头当平了，交易所下不了这么小的单（#1702）
+        ...((found.qtyStep ?? found.minQty) === undefined
+          ? {}
+          : { dustBelow: decimal((found.qtyStep ?? found.minQty)!) }),
       })
     }
   })

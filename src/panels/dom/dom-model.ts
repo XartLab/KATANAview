@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/grouping'
+import type { MineCell } from './dom-orders'
 
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。
 // 照 OpenMarket 的 Order Book DOM（2026-10-06 读自其用户指南与文档截图）：
@@ -11,6 +12,9 @@ import { askBucket, bidBucket, groupSide } from '../kit/grouping'
 
 /** 单位：币（基础币）或美元（按价位折算）。 */
 export type Units = 'base' | 'usd'
+
+/** 买卖单两列怎么写：单档（这一价挂了多少）或累计（从最优价往外加到这一价一共多少）。 */
+export type DepthMode = 'single' | 'cumulative'
 
 /** 成交列按什么累计：成交量，或成交笔数（ATAS 直方轮廓的 Trades 模式）。 */
 export type FlowMode = 'volume' | 'count'
@@ -490,6 +494,11 @@ export type DomRow = {
   change: number | null
   /** 增减与成交：挂单净增减（只算撤单，不算被吃掉的）与这一价的成交量；两样都没有是 null。 */
   combined: { change: number | null; traded: number | null } | null
+  /** 我们自己挂在这一档的委托（点价下单，#1700）；没有是 null。 */
+  mine?: MineCell | null
+  /** 这一档自己的买单、卖单量（显示单位）；累计模式下 bid / ask 是累计值，热度色与净买卖压力按这两个单档量算。 */
+  bidLevel: number | null
+  askLevel: number | null
   /** 买一所在的那一行。 */
   best: boolean
 }
@@ -508,6 +517,45 @@ export type DomInput = {
   /** 最上面一行的档位序号；往下一行减一。 */
   top: number
   count: number
+  /** 我们自己的挂单按档位归好的（dom-orders.ts 的 mineByIndex）；没给就没有。 */
+  mine?: ReadonlyMap<number, MineCell>
+  /** 买单、卖单两列写单档还是累计，默认单档。 */
+  depth?: DepthMode
+}
+
+/**
+ * 累计：买盘从买一往下、卖盘从卖一往上，每一档写「从最优价到这一档（含）一共多少」。传进来的是已折成显示单位
+ * （币或美元）的单档量。最优价到最外一档之间没挂单的档沿用里面一档的累计值，让量条连成一片；
+ * 最优价以内和最外一档以外是空的（null）。
+ */
+export function cumulate(
+  levels: ReadonlyMap<number, number>,
+  side: 'bid' | 'ask',
+): { get: (index: number) => number | null } {
+  const indexes = [...levels.keys()].sort((a, b) => (side === 'bid' ? b - a : a - b))
+  const totals: number[] = []
+  let total = 0
+  for (const index of indexes) {
+    total += levels.get(index)!
+    totals.push(total)
+  }
+  // 「在这一档里面（含）」的挂单档是排好序的前缀：二分找前缀有多长。
+  const inside = (position: number, index: number) =>
+    side === 'bid' ? indexes[position]! >= index : indexes[position]! <= index
+  return {
+    get(index) {
+      let low = 0
+      let high = indexes.length
+      while (low < high) {
+        const middle = (low + high) >> 1
+        if (inside(middle, index)) low = middle + 1
+        else high = middle
+      }
+      if (low === 0) return null
+      const farthest = indexes[indexes.length - 1]!
+      return (side === 'bid' ? index < farthest : index > farthest) ? null : totals[low - 1]!
+    },
+  }
 }
 
 /** 从最上面一行往下 count 行。盘口里没有的价位也出一行（各列为空），跟 OpenMarket 一样是连续的价梯。 */
@@ -523,9 +571,21 @@ export function domRows({
   changeMode = 'both',
   top,
   count,
+  mine,
+  depth = 'single',
 }: DomInput): DomRow[] {
   const bidLevels = groupSide(bids, tick, step, 'bid')
   const askLevels = groupSide(asks, tick, step, 'ask')
+  // 先折成显示单位（美元按各档自己的价位折）再累计，不是按累计到的那一档的价位。
+  const toUnits = (levels: ReadonlyMap<number, number>) => {
+    const out = new Map<number, number>()
+    for (const [index, amount] of levels) out.set(index, units === 'usd' ? amount * (index * step * tick) : amount)
+    return out
+  }
+  const bidUnits = toUnits(bidLevels)
+  const askUnits = toUnits(askLevels)
+  const bidTotal = depth === 'cumulative' ? cumulate(bidUnits, 'bid') : null
+  const askTotal = depth === 'cumulative' ? cumulate(askUnits, 'ask') : null
   const trades = tally.grouped(step)
   const changed = changes?.grouped(step, changeMode, units)
   const combined = changes?.combined(step, changeMode, units)
@@ -538,8 +598,8 @@ export function domRows({
   for (let offset = 0; offset < count; offset += 1) {
     const index = top - offset
     const price = index * step * tick
-    const bid = bidLevels.get(index)
-    const ask = askLevels.get(index)
+    const bidLevel = bidUnits.get(index) ?? null
+    const askLevel = askUnits.get(index) ?? null
     const traded = trades.get(index)
     const measure = (side: 'buy' | 'sell') => {
       if (!traded) return 0
@@ -562,8 +622,10 @@ export function domRows({
     rows.push({
       index,
       price,
-      bid: bid === undefined ? null : usd ? bid * price : bid,
-      ask: ask === undefined ? null : usd ? ask * price : ask,
+      bid: bidTotal ? bidTotal.get(index) : bidLevel,
+      ask: askTotal ? askTotal.get(index) : askLevel,
+      bidLevel,
+      askLevel,
       buys: buys > 0 ? buys : null,
       sells: sells > 0 ? sells : null,
       volume: buys + sells > 0 ? buys + sells : null,
@@ -574,10 +636,40 @@ export function domRows({
       last: last && lastIndex === index ? { amount: usd ? last.quote : last.amount, side: last.side } : null,
       change: change === undefined || change === 0 ? null : change,
       combined: cellChange === null && cellTraded === null ? null : { change: cellChange, traded: cellTraded },
+      mine: mine?.get(index) ?? null,
       best: index === best,
     })
   }
   return rows
+}
+
+/**
+ * 净买卖压力：当前画出来的那些档里买单量合计与卖单量合计，按显示单位（币或美元）算；
+ * 不看累计、不另设百分比窗口（2026-11-14 实现决定，#882）。画出来的档里一边都没有挂单返回 null。
+ * 吃的是 domRows 已经合并好的行，不再自己合并一遍。返回买量占比（0–1）。
+ */
+export function depthPressure(rows: readonly DomRow[]): { buy: number; sell: number; share: number } | null {
+  let buy = 0
+  let sell = 0
+  for (const row of rows) {
+    buy += row.bidLevel ?? 0
+    sell += row.askLevel ?? 0
+  }
+  return buy + sell > 0 ? { buy, sell, share: buy / (buy + sell) } : null
+}
+
+/** 中间价：最优买与最优卖的平均；缺一边是 null。 */
+export const midPrice = (bid: number | null, ask: number | null): number | null =>
+  bid === null || ask === null ? null : (bid + ask) / 2
+
+/** 某个价位距中间价的百分比（带符号）；没有中间价是 null。 */
+export const distanceFromMid = (price: number, mid: number | null): number | null =>
+  mid === null || mid <= 0 ? null : ((price - mid) / mid) * 100
+
+/** 「+0.42%」：带符号、两位小数；四舍五入成 0 就不带符号（不写 −0.00%）。 */
+export function formatDistance(percent: number): string {
+  const rounded = Math.round(percent * 100) / 100
+  return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded).toFixed(2)}%`
 }
 
 /** 买一所在的档位；没有买单是 null。 */

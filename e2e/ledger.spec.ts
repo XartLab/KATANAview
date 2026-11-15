@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 // 开着两个标签页时一边写另一边看得到。台账存在真的 IndexedDB 里，每个用例是全新的浏览器上下文。
 
 const BTC = {
-  ref: 'BTCUSDT.P@binance',
+  ref: 'BTCUSDT-PERP.BINANCE',
   kind: 'linear' as const,
   base: 'BTC',
   quote: 'USDT',
@@ -57,14 +57,20 @@ test('agent-ledger-persists', async ({ page }) => {
         account: account as string,
         trades: [
           {
-            instrument: 'BTCUSDT.P@binance',
+            instrument: 'BTCUSDT-PERP.BINANCE',
             side: 'buy',
             qty: '2',
             price: '100',
             time: (t0 as number) + 60_000,
             fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }],
           },
-          { instrument: 'BTCUSDT.P@binance', side: 'sell', qty: '2', price: '101.5', time: (t0 as number) + 120_000 },
+          {
+            instrument: 'BTCUSDT-PERP.BINANCE',
+            side: 'sell',
+            qty: '2',
+            price: '101.5',
+            time: (t0 as number) + 120_000,
+          },
         ],
       }),
     [accountId, T0],
@@ -107,7 +113,7 @@ test('ledger-two-tabs', async ({ context }) => {
         type: 'trade.add',
         account: account as string,
         trades: [
-          { instrument: 'BTCUSDT.P@binance', side: 'buy', qty: '1', price: '100', time: (t0 as number) + 60_000 },
+          { instrument: 'BTCUSDT-PERP.BINANCE', side: 'buy', qty: '1', price: '100', time: (t0 as number) + 60_000 },
         ],
       }),
     [accountId, T0],

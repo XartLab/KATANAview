@@ -8,7 +8,7 @@ import { openPanel } from './support'
 // 自选的手动排顺序（#704）：第三行拖到第一行，顺序变了；Alt+↑↓ 挪选中的行（分组边上进相邻的分组）；按列排序时键盘挡住并说为什么，
 // 搜索筛选开着时行拖不起来、键盘也挡住；完整界面里拖完刷新，顺序还在（列表存在账户偏好里）。axe 没有新违规。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 const lists = (sort: unknown = null) => [
   { id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort },
 ]

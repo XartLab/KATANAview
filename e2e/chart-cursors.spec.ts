@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel, openSettingsTab } from './support'
+import { waitFrames } from './settle'
 
 // 图表面板的光标与磁吸（#209）：用户真会点的入口——绘图栏的「光标」菜单与「磁吸」菜单——改设置，再用真实的鼠标指到图上，
 // 断言用户看得到的：绘图区的鼠标指针样式、十字线层画布上画了什么、横线落在哪一行像素上。没有截图对比（基线要在官方镜像里生成）。
@@ -69,7 +70,7 @@ async function pointAt(page: Page, x: number, y: number) {
     return { left: rect.left, top: rect.top }
   }, ID)
   await page.mouse.move(box.left + x, box.top + y)
-  await page.waitForTimeout(150)
+  await waitFrames(page, 6)
   await settle(page)
 }
 
@@ -254,7 +255,7 @@ test.describe('磁吸（十字线吸附）', () => {
 test('设置 › 绘图的「磁吸范围」只在磁吸选弱时能改', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '绘图')
   const radius = page.locator('.kc-dock').getByRole('spinbutton', { name: '磁吸范围' })
   await expect(radius).toHaveValue('50')
@@ -273,7 +274,7 @@ test('设置 › 绘图的「磁吸范围」只在磁吸选弱时能改', async 
 test('设置 › 绘图的「吸附到指标」默认关，磁吸关着灰掉，开了磁吸才能开', async ({ page }) => {
   await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1400, height: 700, toolbar: true, settingsDock: true })
   await page.setViewportSize({ width: 1500, height: 800 })
-  await page.locator('.kc-tool[aria-label="设置"]').click()
+  await page.locator('.k-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '绘图')
   const snap = page.locator('.kc-dock').getByRole('switch', { name: '吸附到指标' })
   await expect(snap).not.toBeChecked()

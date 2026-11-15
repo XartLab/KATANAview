@@ -22,7 +22,7 @@ export function createOkxConnectionAdmin(manager: OkxAccountManager): Connection
         if (error instanceof ConfigureError)
           return {
             status: error.code === 'vault_unavailable' ? 409 : 422,
-            body: { error: error.code, message: error.text },
+            body: { error: error.code, message: error.text, ...error.extra },
           }
         throw error
       }
@@ -49,7 +49,12 @@ export function createOkxConnectionAdmin(manager: OkxAccountManager): Connection
     async validate(body) {
       const parsed = parseRecord(body)
       if (!parsed.ok) return invalid(parsed.error)
-      return { status: 200, body: await manager.validate(parsed.record) }
+      const verdict = await manager.validate(parsed.record)
+      // uid 只给台账用，不放进 HTTP 回答
+      return {
+        status: 200,
+        body: verdict.ok ? { ok: true, permissions: verdict.permissions, warnings: verdict.warnings } : verdict,
+      }
     },
   }
 }

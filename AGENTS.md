@@ -22,13 +22,20 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 跟用户说中文。先说结论，再说依据；句子短、具体；只说做了什么、看到什么，不复述过程。
 
+## 组件库已搬出（2026-11-14 用户定）
+
+设计系统（token、组件、文档站）的源头改成独立仓库 **XartLab/KatanaUI**（包名 `@katana-ui/react`、`@katana-ui/tokens`），方案见 XartLab/KatanaUI#2。
+- `packages/ui` 与 `design/tokens.json` 已删：新的组件、token、文档站改动一律去 KatanaUI 做，这里只改应用自己的适配层（`src/ui/`）。
+- 本仓库按 git 提交号依赖 KatanaUI（根目录 `package.json` 的 `@katana-ui/react`、`@katana-ui/tokens`，两条写同一个提交号，升级时一起改）；画布与测试读 token 走 `@katana-ui/tokens/tokens.json` 与 `tokens.css`。
+- 切换之前开着、碰了 `packages/ui` 的 PR：组件库那部分用 `git format-patch --relative=packages/ui` 加 `git am --directory=packages/react` 搬到 KatanaUI，应用那部分留在这边。
+
 ## 产品底线
 
 - 功能以 ATAS 为底账；TradingView / OpenMarket 是功能设计与交互的参照（有哪些功能、交互怎么走），不是必须遵守的样子：
   能做得比它好就用我们的方案（decisions.md 2026-10-26）。怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
 - 外观与手感以组件卡与设计稿为准，不为对齐而照抄：**盯**的模块（面板壳、自选、盘口梯、下单面板、状态栏与命令行、通用表格皮）与 KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）先做；
   还没有卡的**操作**基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）暂时照 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影），有更好的方案就换并记决定（decisions.md 2026-10-26）
-  （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
+  （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `@katana-ui/tokens` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
 - 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），
@@ -78,7 +85,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
   - **产出：** 门禁全过，每个功能有正面证明。
   - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
-  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。
+  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。组件库（`packages/ui`、`src/ui/`、展示页）的改动例外：门禁过了就合，不要独立审（2026-11-14 用户定，见 [decisions.md](docs/decisions.md)）。
 - **尽责（Diligence）。**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
@@ -93,22 +100,24 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
 
 - `pnpm test`：格式与代码检查（`vp check`：Oxfmt + Oxlint，有一条提示就不过）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
-  文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、全部单测。结构检查失败是真的设计违规，不是格式小事。
+  文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、浏览器测试写法检查（固定等待、一次性读、按位置定位，旧账只许减，见 [设置](docs/contributing/setup.md)）、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
-- `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板测试）。
+- `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板测试）。面板与整个应用的浏览器测试默认跑在打包产物上（先打包一次、源码没变就跳过，再 `vp preview` 给页面）；
+  本地改一点跑一个 spec 时设 `E2E_DEV=1` 连开发服务器，免得先打包（#1678）。
   不比截图基线（2026-10-28 用户定）：画布上画的东西用像素断言证明（读画布像素，断言看得见的颜色、位置、长度），哪台机器上跑结果都一样。
 
 开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
-不跑 knip、文档链接、许可证、内部名、国际化、包打包。它不能代替门禁：**推送前跑一次全量 `pnpm test`**，CI 也跑全量。
+不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `pnpm test` 留给整批合并前的 `pnpm merge:batch`，CI 也跑全量。
 
-**分三档跑，别每改一点都跑全套（用户 2026-10-26 定）。** 2 核机器上全套约 10 分钟（单测 3.4 分钟、一个 e2e 文件按两种缩放约 5 分钟，其余合计约 2 分钟），#1139 第一批每张票跑了两三遍，门禁吃掉三个多小时。
+**每个 PR 轻，整批合并前重（用户 2026-11-07 定，取代 2026-10-26 的三档）。** 2 核机器上全套一次约 35 分钟；2026-11-06 一晚合 10 个 PR，大半时间在等门禁。
 
-1. **边改边跑**：只跑改到的那块的单测（`pnpm exec vp test run <目录>`，几秒）与这次加的那一条浏览器测试、只跑 `dpr-1`（`--project dpr-1 -g '<用例>'`，约半分钟）；或 `pnpm test:quick`。
-2. **推送前跑一次全套**：上面四项门禁，加上动到的 e2e 文件整份（两种缩放）。在最终的代码上跑过才算数。
-3. **全套过了以后只改了文案**（翻译 `.po`、文档、更新记录片段、PR 正文）：只重跑管它的那一项（`pnpm lint:i18n`、`pnpm lint:docs`），不重跑全套。改了代码（含测试）就回到第 2 档。
+1. **边改边跑**：只跑改到的那块的单测（`pnpm exec vp test run <目录>`，几秒），或 `pnpm test:quick`。
+2. **推送前（每个 PR）**：`pnpm test:quick` 与 `pnpm typecheck`。动了界面再加**跟改动相关的那一个** e2e 文件、只跑 `dpr-1`；动了图表或画布上画的东西，那个文件跑两种缩放（像素断言要两种缩放）。改遍全仓库的重构（相关单测基本是全部）跑一次全量 `pnpm test`，e2e 只跑冒烟集（`e2e/impact.json` 的 `"*smoke*"`）的 `dpr-1`。
+3. **整批合并前**：`pnpm merge:batch <PR号...>` 在合出来的结果上跑一次全套（`pnpm test`、`pnpm typecheck`、`pnpm build` 与受影响的 e2e），红了它自己二分找出是哪个 PR。只有这一次跑全套。
+4. **只改了文案**（翻译 `.po`、文档、更新记录片段、PR 正文）：只跑管它的那一项（`pnpm lint:i18n`、`pnpm lint:docs`）。
 
-PR 里写清每档在哪个提交上跑的。
+PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main 上跑那条测试，确认不是 main 本身就红，再去二分（2026-11-07：main 自 #1586 起主菜单的 e2e 就是红的，白二分了一小时）。
 
 CI 跑同样的几项。少过一项都不算完成。
 
@@ -131,7 +140,7 @@ CI 跑同样的几项。少过一项都不算完成。
 - **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
   画布上的像素。
 
-浏览器里用本机服务的模拟行情：`pnpm dev:all` 起来后，「连接」里有「模拟行情」（服务只在开发服务器里被发现，`build` + `vp preview` 的页面连不上服务，打包产物的验证走桌面壳）。
+浏览器里用本机服务的模拟行情：`pnpm dev:all` 起来后，「连接」里有「模拟行情」（服务只在开发服务器与预览服务器里被发现，正式构建的产物里没有这条路径，打包产物的验证走桌面壳；e2e 默认跑的是测试用的打包产物加预览服务器，见 [测试](docs/contributing/testing.md)）。
 单测里纯逻辑的模型用 `@katanaview/market/sim` 的纯函数并固定时间（`createSimFeed` 的时钟可注入），需要经数据源的用 `src/connections/test-service.ts` 的线协议夹具，不依赖网络，也不起进程内的假 Datafeed；面板的浏览器测试一律经本机服务的测试车道收行情（`openPanel` 建车道，`setTime` 拨服务与浏览器的时间，见 [测试](docs/contributing/testing.md)）。
 开发时 `pnpm dev:all` 一起起界面和本机服务。
 
@@ -246,13 +255,12 @@ CI 跑同样的几项。少过一项都不算完成。
 1. **谁做**: Claude 线程写规格、拆票; Codex 只领子票实现, 不调这两个技能。单票能说清的小改动不写规格, 直接开票。
 2. **规格** (`to-spec`): 设计先对齐 (要拷问用 `grilling`), 再写成**父 issue**。设计决定写死在「实现决定」里; 跨多个功能、长期有效的决定另写 ADR。父 issue 不贴 `ready-for-agent` (它不是活), 贴进对应的跟踪 issue 下。
    **看得见的规格先对参照图（用户 2026-10-26 定）**: 规格里每一种画法 (图上输出的词、预设、视图) 都附参照与金样例应有的样子, 派活之前主会话拿它对一遍, 一眼能看出的问题不留到代码写完。参照按这个次序取: 仓库里已有的同类内置实现 (金样例要跟它画得一样, 能比数就比数); 没有的用参照产品的帮助页或源码说明 (出处与读取日期写上, 读不到的标「待核对」)。金样例写清: 用什么数据、画在哪 (主图 / 副图)、哪里是什么颜色或透明度、标记指着哪一根。来由: #1139 第一批里 `offset` (标签画在确认那一根) 与背景透明度 (不透明盖住整张图) 都是规格漏了, 看截图才发现, 各返工一轮。
-3. **小票** (`to-tickets`): 竖切, 一张约半天、一个新上下文能做完; 发成父 issue 的子 issue, 用原生阻塞关系 (blocked by)。每张的验收标准里**写死判定命令** （照 `gh`、`pnpm` 的一条命令，能机器判对错）。没有阻塞的贴 `ready-for-agent`, 有未合阻塞的贴 `blocked`, 阻塞合了再换回。
-   **只能串行的票合成一批（用户 2026-10-26 定）**: 几张票改同一批文件、只能一张接一张做时, 不拆成一串叠起来的 PR: 交给同一个 worker, 一个分支从 main 起、一张票一个提交、整批一个 PR (正文逐张写 `Closes #<票号>`), 门禁照上面三档跑, 主会话整批审一次。互不相干的票照旧一票一个 worktree 并行。来由: #1139 第一批 7 张叠成 7 个 PR, 每个 worker 重读一遍上下文、各跑几遍全套门禁, squash 合并后还要逐层重建分支, 一批做了一个晚上。
+3. **按模块开发（用户 2026-11-07 定，取代「一张票约半天」的拆票）**: 一个模块（如「交易」「盘口」「A 股通道」）= 一份规格（父 issue）+ 一个 worker + 一个分支 + 一个 PR。模块内部按步骤分提交，不再拆成一串子票和叠起来的 PR；验收是一条走完整个模块的浏览器测试（进冒烟集）加门禁。只有确实互不相干、能并行的部分才另开票另起分支。来由：2026-11-07 一天里一个功能拆成多张票多个 PR，合并与解冲突的时间比写代码还多。
 4. **不问人**: 两个技能里「跟用户确认接缝」「让用户审拆分」的步骤由线程自己定, 写进规格; 只有改产品方向才找 Curry。
 
 ### Issue tracker
 
-GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
+GitHub Issues（XartLab/KATANAview），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
 
 ### Triage labels
 

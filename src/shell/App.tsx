@@ -1,10 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  ContextMenu,
+  ContextMenuCheckboxItem,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+  MenuItemLabel,
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { ContextMenu } from '@base-ui/react/context-menu'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
+import { useDerivativesWatch } from './derivatives-watch'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
@@ -15,10 +27,12 @@ import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
-import { MAX_WORKSPACES } from '../workspace/model'
+import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
+import { WorkspaceManagerDialog } from './WorkspaceManagerDialog'
+import { WorkspaceQuickMenu } from './WorkspaceQuickMenu'
 import { AlertToasts } from './AlertToasts'
 import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
@@ -27,11 +41,13 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
+import { useConnectionSummary } from './use-connection-summary'
 import { MainMenu } from './MainMenu'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
+import { DerivativesWatchNotice } from './DerivativesWatchNotice'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -50,12 +66,27 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
+  useDerivativesWatch(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
+  // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
+  const [quickMenu, setQuickMenu] = useState(false)
+  const quickOpener = useRef<HTMLElement | null>(null)
+  const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
+  const [managerOpen, setManagerOpen] = useState(false)
+  const [managerSession, setManagerSession] = useState(0)
+  // 管理窗口关上后焦点回到打开它的地方：从 . 菜单开的是按 . 前拿着焦点的控件，从主菜单开的是主菜单的按钮。
+  const managerOpener = useRef<HTMLElement | null>(null)
+  const openManager = (opener: HTMLElement | null) => {
+    managerOpener.current = opener
+    setManagerSession((value) => value + 1)
+    setManagerOpen(true)
+  }
   // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
   const closing = useCloseConfirm(controller)
+  const connectionSummary = useConnectionSummary(controller)
   const [quickSearch, setQuickSearch] = useState(false)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
@@ -104,6 +135,24 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         if (!quickSearch) dialogOpener.current = activeOpener()
         setQuickSearch(!quickSearch)
+        return
+      }
+      if (action === 'workspace.menu') {
+        // 裸 `.` 是打字用的键：文字输入框、菜单、对话框里，和别处已经办过的（defaultPrevented）都不触发。
+        const target = event.target as Element | null
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          dialog !== null ||
+          quickSearch ||
+          managerOpen ||
+          target?.closest?.('input,textarea,select,[contenteditable],[role="dialog"],[role="menu"]')
+        )
+          return
+        event.preventDefault()
+        quickOpener.current = document.activeElement as HTMLElement | null
+        void controller.locks.refresh()
+        setQuickMenu(true)
         return
       }
       if (action === 'app.shortcuts') {
@@ -162,6 +211,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (id) go(id)
   }
   const focusedPane = workspace.layout.focusedPaneId
+  const startRename = (item: ConsoleWorkspace) => {
+    setDraftName(nameOf(item))
+    setEditingId(item.id)
+  }
+  const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
   const openWorkspace = (id: string, newWindow: boolean) => {
     if (newWindow && controller.saveArchive()) openWindow(id)
@@ -178,8 +232,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           workspaceId={workspaceId}
           workspaces={state.workspaces}
           archiveStatus={archiveStatus}
-          onCreate={createTab}
           onLoad={go}
+          onManage={() => openManager(activeOpener())}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -188,8 +242,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
           {state.workspaces.map((item, index) => (
-            <ContextMenu.Root key={item.id}>
-              <ContextMenu.Trigger
+            <ContextMenu key={item.id}>
+              <ContextMenuTrigger
                 className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
                 draggable={editingId !== item.id}
                 onDragStart={(event) => {
@@ -244,6 +298,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                       className="kc-tab"
                       aria-current={item.id === workspaceId ? 'page' : undefined}
                       title={nameOf(item)}
+                      onDoubleClick={() => startRename(item)}
                     >
                       {nameOf(item)}
                       {item.market !== 'all' && (
@@ -273,68 +328,40 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                     </button>
                   </>
                 )}
-              </ContextMenu.Trigger>
-              <ContextMenu.Portal>
-                <ContextMenu.Positioner className="kc-menu-positioner">
-                  <ContextMenu.Popup className="k-pop" aria-label={t`${nameOf(item)}标签菜单`}>
-                    <ContextMenu.Item
-                      className="k-pop-item"
-                      onClick={() => {
-                        setDraftName(nameOf(item))
-                        setEditingId(item.id)
-                      }}
-                    >
-                      {t`重命名标签`}
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      className="k-pop-item"
-                      onClick={() => closeTab(item.id)}
-                      disabled={state.workspaces.length === 1}
-                    >
-                      {t`关闭`}
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      className="k-pop-item"
-                      onClick={() => cloneTab(item.id)}
-                      disabled={state.workspaces.length >= MAX_WORKSPACES}
-                    >
-                      {t`克隆`}
-                    </ContextMenu.Item>
-                    <ContextMenu.Separator className="k-pop-sep" />
-                    <ContextMenu.SubmenuRoot>
-                      <ContextMenu.SubmenuTrigger className="k-pop-item">
-                        {t`市场`}
-                        <span aria-hidden="true">›</span>
-                      </ContextMenu.SubmenuTrigger>
-                      <ContextMenu.Portal>
-                        <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                          <ContextMenu.Popup className="k-pop" aria-label={t`工作区市场`}>
-                            {MARKET_SCOPES.map((scope) => (
-                              <ContextMenu.CheckboxItem
-                                key={scope.id}
-                                className="k-pop-item"
-                                checked={item.market === scope.id}
-                                closeOnClick
-                                onCheckedChange={() => controller.setMarket(item.id, scope.id)}
-                              >
-                                <ContextMenu.CheckboxItemIndicator className="k-pop-check" keepMounted>
-                                  {item.market === scope.id ? '✓' : ''}
-                                </ContextMenu.CheckboxItemIndicator>
-                                <span className="k-pop-label">{scope.name}</span>
-                              </ContextMenu.CheckboxItem>
-                            ))}
-                          </ContextMenu.Popup>
-                        </ContextMenu.Positioner>
-                      </ContextMenu.Portal>
-                    </ContextMenu.SubmenuRoot>
-                  </ContextMenu.Popup>
-                </ContextMenu.Positioner>
-              </ContextMenu.Portal>
-            </ContextMenu.Root>
+              </ContextMenuTrigger>
+              <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
+                <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
+                <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
+                  {t`关闭`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onSelect={() => cloneTab(item.id)}
+                  disabled={state.workspaces.length >= MAX_WORKSPACES}
+                >
+                  {t`克隆`}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuSub>
+                  <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
+                  <ContextMenuSubContent aria-label={t`工作区市场`}>
+                    {MARKET_SCOPES.map((scope) => (
+                      <ContextMenuCheckboxItem
+                        key={scope.id}
+                        checked={item.market === scope.id}
+                        onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                      >
+                        <MenuItemLabel>{scope.name}</MenuItemLabel>
+                      </ContextMenuCheckboxItem>
+                    ))}
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+              </ContextMenuContent>
+            </ContextMenu>
           ))}
           <AddMenu
             catalog={catalog}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
+            panelCount={panelCount}
             pinned={workspace.pinned}
             onWidget={(kind, settings) => controller.addWidget(workspaceId, focusedPane, kind, settings)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
@@ -343,46 +370,55 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             }}
             onNewWindow={() => openWindow()}
           />
+          <WorkspaceQuickMenu
+            open={quickMenu}
+            onOpenChange={setQuickMenu}
+            workspaces={state.workspaces}
+            workspaceId={workspaceId}
+            canCreate={state.workspaces.length < MAX_WORKSPACES}
+            onCreate={() => {
+              createTab()
+            }}
+            onLoad={go}
+            onManage={() => openManager(quickOpener.current)}
+            elsewhere={elsewhere}
+            opener={quickOpener}
+          />
         </nav>
         {workspace.pinned.length > 0 && (
           <nav className="kc-pinned-tools" aria-label={t`固定的面板`}>
             {workspace.pinned.map((kind) => (
-              <ContextMenu.Root key={kind}>
-                <ContextMenu.Trigger
-                  render={
-                    <button
-                      type="button"
-                      className="kc-pinned-tool"
-                      title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
-                      onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
-                    />
-                  }
-                >
-                  {panelName(kind)}
-                </ContextMenu.Trigger>
-                <ContextMenu.Portal>
-                  <ContextMenu.Positioner className="kc-menu-positioner">
-                    <ContextMenu.Popup className="k-pop">
-                      <ContextMenu.Item
-                        className="k-pop-item"
-                        onClick={() => controller.togglePinned(workspaceId, kind)}
-                      >
-                        {t`取消固定`}
-                      </ContextMenu.Item>
-                    </ContextMenu.Popup>
-                  </ContextMenu.Positioner>
-                </ContextMenu.Portal>
-              </ContextMenu.Root>
+              <ContextMenu key={kind}>
+                <ContextMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="kc-pinned-tool"
+                    title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
+                    onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
+                  >
+                    {panelName(kind)}
+                  </button>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem onSelect={() => controller.togglePinned(workspaceId, kind)}>
+                    {t`取消固定`}
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
             ))}
           </nav>
         )}
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-        <LocalServiceStatus onOpen={() => showDialog({ type: 'connections' })} />
+        <LocalServiceStatus
+          summary={connectionSummary}
+          onOpen={(connection) => showDialog({ type: 'connections', connection })}
+        />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
       </header>
       <TrialBar controller={controller} />
+      <DerivativesWatchNotice />
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}
@@ -402,6 +438,19 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           controller={controller}
           workspace={workspace}
           openDialog={setDialog}
+        />
+      </FocusReturnContext.Provider>
+      <FocusReturnContext.Provider value={() => managerOpener.current}>
+        <WorkspaceManagerDialog
+          key={managerSession}
+          open={managerOpen}
+          onOpenChange={setManagerOpen}
+          controller={controller}
+          workspaceId={workspaceId}
+          workspaces={state.workspaces}
+          archiveStatus={archiveStatus}
+          onCreate={createTab}
+          onLoad={go}
         />
       </FocusReturnContext.Provider>
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />

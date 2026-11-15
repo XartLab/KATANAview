@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { openPanel } from './support'
 
-// 数据源里没有的品种（#111）：代码写错了一点（SIM1.P@sim，正确的是 SIM1USDT.P@sim）。看品种的面板都停在「无此品种」，
+// 数据源里没有的品种（#111）：代码写错了一点（SIM1-PERP.SIM，正确的是 SIM1USDT-PERP.SIM）。看品种的面板都停在「无此品种」，
 // 不去订阅，页面不报错；「选择品种」打开品种搜索。
 
 const KINDS = [
@@ -22,10 +22,10 @@ for (const kind of KINDS) {
   test(`unknown-symbol-${kind}`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await openPanel(page, { kind, symbol: 'SIM1.P@sim' })
+    await openPanel(page, { kind, symbol: 'SIM1-PERP.SIM' })
     const state = page.locator('#pane .kc-panel-state')
     await expect(state).toContainText('无此品种')
-    await expect(state).toContainText('SIM1.P@sim · 数据源里没有这个品种')
+    await expect(state).toContainText('SIM1-PERP.SIM · 数据源里没有这个品种')
     await state.getByRole('button', { name: '选择品种' }).click()
     expect(await page.evaluate(() => window.panelHarness.dialogs.map((dialog) => dialog.type))).toEqual(['instruments'])
     expect(errors).toEqual([])

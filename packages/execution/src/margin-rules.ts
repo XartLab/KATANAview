@@ -39,13 +39,13 @@ const SIM_RULES: MarginRules = {
   brackets: [{ upTo: null, rate: '0.004', cum: '0' }],
 }
 
-/** 场所 → 默认规则。键是品种号 `代码@数据源` 里 @ 后面的数据源。 */
-const VENUE_RULES: Readonly<Record<string, MarginRules>> = { sim: SIM_RULES }
+/** 场所 → 默认规则。键是品种 id「代码.场所」里最后一个点后面的场所代码。 */
+const VENUE_RULES: Readonly<Record<string, MarginRules>> = { SIM: SIM_RULES }
 
 /** 表里没有的场所用的兜底：同模拟市场，但最大杠杆压到 20（没读过它的规则，不放大杠杆）。 */
 const FALLBACK_RULES: MarginRules = { ...SIM_RULES, maxLeverage: 20 }
 
-export const venueOfRef = (ref: string): string => ref.slice(ref.lastIndexOf('@') + 1)
+export const venueOfRef = (ref: string): string => ref.slice(ref.lastIndexOf('.') + 1)
 
 /** 一个品种的默认保证金规则（数据源没按品种给时用）。 */
 export const defaultMarginRules = (ref: string): MarginRules => VENUE_RULES[venueOfRef(ref)] ?? FALLBACK_RULES

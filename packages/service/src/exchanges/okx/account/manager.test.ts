@@ -97,8 +97,8 @@ describe('连上模拟盘账户', () => {
     expect(state.config).toMatchObject({ positionMode: 'net_mode', demo: true, permissions: ['read_only'] })
     expect(state.balances.map((item) => item.ccy).sort()).toEqual(['BTC', 'USDT'])
     expect(state.equityUsd).toBeGreaterThan(10_000)
-    expect(state.positions).toMatchObject([{ id: 'P1', ref: 'BTCUSDT.P@okx', side: 'long', size: 2 }])
-    expect(state.orders).toMatchObject([{ id: 'O1', ref: 'BTCUSDT@okx', external: false, clientId: 'mine1' }])
+    expect(state.positions).toMatchObject([{ id: 'P1', ref: 'BTCUSDT-PERP.OKX', side: 'long', size: 2 }])
+    expect(state.orders).toMatchObject([{ id: 'O1', ref: 'BTCUSDT.OKX', external: false, clientId: 'mine1' }])
     expect(state.syncedAt).not.toBeNull()
     expect(watch.statuses.at(-1)).toEqual({ live: true })
 
@@ -110,7 +110,8 @@ describe('连上模拟盘账户', () => {
     // 假 OKX 认了签名（REST 与 WebSocket 登录），没有被拒的
     expect(rig.fake.account.counts.restOk).toBeGreaterThan(0)
     expect(rig.fake.account.counts.restRejected).toBe(0)
-    expect(rig.fake.account.counts.loginOk).toBe(1)
+    // 登录两次：orders-algo 在 OKX 的 business 端点上，okx-api 为它另开一条连接（#1702）
+    expect(rig.fake.account.counts.loginOk).toBe(2)
     expect(rig.fake.account.counts.loginRejected).toBe(0)
   })
 
@@ -156,9 +157,13 @@ describe('密钥被拒', () => {
       expect(watch.statuses.at(-1)).toMatchObject({ live: false })
 
       // 被拒就停：WebSocket 不再重连重试登录
+      // 两条连接（private 与 orders-algo 用的 business，#1702）都要停：等到假 OKX 上一条连接都不剩，已经发出的登录都已记账，
+      // 再看有没有谁重连重试登录
+      await until(() => rig.fake.sockets() === 0, '两条连接都关了')
       const logins = rig.fake.logins()
       await new Promise((resolve) => setTimeout(resolve, 120))
       expect(rig.fake.logins()).toBe(logins)
+      expect(rig.fake.sockets()).toBe(0)
       expect(rig.fake.account.counts.loginOk).toBe(0)
 
       // 公开行情不走这条线：假 OKX 的公开接口照常回答
@@ -195,6 +200,25 @@ describe('密钥被拒', () => {
 })
 
 describe('填密钥、删密钥', () => {
+  it('连接开着但密钥还没有（服务重启后保险箱在内存里）：之后填密钥保存，账户通道自己打开，不用断开再连', async () => {
+    const rig = await open({ credentials: null, autoConnect: false })
+    rig.manager.start()
+    // 连接列表按「开着」告诉账户通道，但保险箱里还没有这把密钥
+    expect(rig.manager.connect(RIG_CONNECTION)).toBeNull()
+    expect(rig.manager.status().link).toBe('not_configured')
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection).toMatchObject({ id: RIG_CONNECTION, connected: true, active: true })
+    await live(rig)
+  })
+
+  it('连接没开：保存密钥只是存下，不打开账户通道', async () => {
+    const rig = await open({ credentials: null, autoConnect: false })
+    rig.manager.start()
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection).toMatchObject({ connected: false, active: false })
+    expect(rig.manager.status().link).toBe('not_configured')
+  })
+
   it('填对：加密存进保险箱，连上，之后不用再填；删掉：断开并清空', async () => {
     const rig = await open({ credentials: null })
     const watch = rig.watch()
@@ -220,6 +244,27 @@ describe('填密钥、删密钥', () => {
     expect(watch.statuses.at(-1)).toMatchObject({ live: false })
 
     expect(everything(rig, watch)).not.toMatch(new RegExp(SECRETS.join('|')))
+  })
+})
+
+describe('连接行带账户 uid（#1670：界面按它把台账账户对回连接名）', () => {
+  it('保存验过密钥就有；删掉就没有；重启后没验过、没连过的没有，连上以后有', async () => {
+    const rig = await open({ credentials: null })
+    rig.manager.start()
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection.uid).toBe('7700123456')
+    expect(rig.manager.connections()[0]?.uid).toBe('7700123456')
+    await live(rig)
+
+    const again = await createAccountRig({ vault: rig.vault, fake: rig.fake })
+    rigs.push(again)
+    expect(again.manager.connections()[0]).not.toHaveProperty('uid')
+    again.manager.start()
+    await live(again)
+    expect(again.manager.connections()[0]?.uid).toBe('7700123456')
+
+    await rig.manager.clear(RIG_CONNECTION)
+    expect(rig.manager.connections()).toEqual([])
   })
 })
 
@@ -345,7 +390,7 @@ describe('外部下单', () => {
 })
 
 describe('持仓模式', () => {
-  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「只读」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
+  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「没有下单接口」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'long_short_mode' })
     const watch = rig.watch()
@@ -358,20 +403,20 @@ describe('持仓模式', () => {
     expect(capabilities.account).toEqual({ ok: true })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
     const reason = capabilities.trading.ok ? '' : textOf(capabilities.trading.reason?.text ?? '')
-    expect(reason).toContain('只读')
+    expect(reason).toContain('下单接口')
     expect(reason).not.toContain('long_short_mode')
 
     expect(rig.fake.requests.every((request) => request.method === 'GET')).toBe(true)
     expect(rig.fake.requests.some((request) => /position-mode|set-leverage/.test(request.path))).toBe(false)
   })
 
-  it('净仓位同样支持：trading 的原因只是「只读，等执行网关」', async () => {
+  it('净仓位同样支持：没装下单场所时 trading 的原因是「没有下单接口」', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.manager.start()
     await live(rig)
     const trading = rig.manager.capabilities().trading
     expect(trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
-    expect(trading.ok ? '' : textOf(trading.reason?.text ?? '')).toContain('只读')
+    expect(trading.ok ? '' : textOf(trading.reason?.text ?? '')).toContain('下单接口')
   })
 
   it('读到认不得的持仓模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {

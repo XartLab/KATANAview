@@ -149,7 +149,7 @@ const BINANCE_QUOTES = ['USDT', 'USDC', 'FDUSD', 'BUSD']
 function binanceInstrument(symbol: string): { ref: string; base: string; quote: string } | null {
   const upper = symbol.trim().toUpperCase()
   const quote = BINANCE_QUOTES.find((candidate) => upper.endsWith(candidate) && upper.length > candidate.length)
-  return quote ? { ref: `${upper}.P@binance`, base: upper.slice(0, -quote.length), quote } : null
+  return quote ? { ref: `${upper}-PERP.BINANCE`, base: upper.slice(0, -quote.length), quote } : null
 }
 
 function pick(headers: string[], names: string[]): number {

@@ -1,0 +1,424 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  createLedger,
+  createMemoryPort,
+  type Account,
+  type InstrumentInput,
+  type Order,
+  type Trade,
+} from '@katanaview/ledger'
+import { createGateway } from './gateway.ts'
+import { createFakeReplayPort } from './test-port.ts'
+import {
+  planReconcile,
+  type ExchangeIdentity,
+  type ReportedFill,
+  type ReportedOrder,
+  type VenueSnapshot,
+} from './venue-reports.ts'
+
+// 场所回报写入（#1459）：对账补齐成交的生成（无差、多出、少了、反向）、同一个 uid 删了再加回是同一个账户、
+// 断开只标状态、重连不重复、交易所账户不接受手工补录。
+
+const PERP = 'BTCUSDT-PERP.OKX'
+const ETH = 'ETHUSDT-PERP.OKX'
+const SPECS: Record<string, InstrumentInput> = {
+  [PERP]: { ref: PERP, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
+  [ETH]: { ref: ETH, kind: 'linear', base: 'ETH', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
+}
+const SPOT = 'BTCUSDT.OKX'
+SPECS[SPOT] = { ref: SPOT, kind: 'spot', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' }
+const T = Date.UTC(2026, 10, 7, 12, 0, 0)
+const IDENTITY: ExchangeIdentity = {
+  provider: 'okx',
+  ref: 'okx:7700123456:demo',
+  env: 'demo',
+  name: 'OKX 7700123456',
+  currency: 'USDT',
+}
+
+async function setup() {
+  let counter = 0
+  const ledger = createLedger({
+    open: () => Promise.resolve(createMemoryPort()),
+    now: () => T + 3_600_000,
+    newId: () => `l${++counter}`,
+  })
+  await ledger.ready
+  const memory = new Map<string, string>()
+  const gateway = createGateway({
+    ledger,
+    storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
+    replay: createFakeReplayPort().port,
+    specFor: (ref) => SPECS[ref] ?? null,
+    wallNow: () => T + 1000,
+    riskPollMs: 0,
+  })
+  const accounts = () => ledger.queryAll({ kind: 'accounts' }) as Account[]
+  const trades = () => ledger.queryAll({ kind: 'trades' }) as Trade[]
+  const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
+  return { ledger, gateway, accounts, trades, orders }
+}
+
+const order = (patch: Partial<ReportedOrder> = {}): ReportedOrder => ({
+  exchangeOrderId: 'O-1',
+  clientId: null,
+  instrument: PERP,
+  side: 'buy',
+  type: 'limit',
+  tif: null,
+  state: 'working',
+  qty: '1',
+  price: '59000',
+  filledQty: '0',
+  avgPrice: null,
+  createdAt: T,
+  updatedAt: T,
+  external: true,
+  ...patch,
+})
+const fill = (patch: Partial<ReportedFill> = {}): ReportedFill => ({
+  execId: 'F-1',
+  exchangeOrderId: null,
+  instrument: PERP,
+  side: 'buy',
+  qty: '1',
+  price: '60000',
+  time: T - 5000,
+  fee: { amount: '-0.1', currency: 'USDT' },
+  liquidity: 'taker',
+  ...patch,
+})
+const snapshot = (patch: Partial<VenueSnapshot> = {}): VenueSnapshot => ({
+  orders: [],
+  fills: [],
+  positions: [],
+  balances: null,
+  hedge: false,
+  at: T,
+  ...patch,
+})
+
+describe('planReconcile：对账补齐成交的生成', () => {
+  it('无差：不补', () => {
+    expect(planReconcile({ qty: '1', avgPrice: '60000' }, { qty: '1', avgPrice: '60500' })).toBeNull()
+    expect(planReconcile({ qty: '0', avgPrice: null }, null)).toBeNull()
+  })
+  it('交易所多出：补一笔同方向的，价格取交易所的均价', () => {
+    expect(planReconcile({ qty: '0', avgPrice: null }, { qty: '2', avgPrice: '60000' })).toEqual({
+      side: 'buy',
+      qty: '2',
+      price: '60000',
+    })
+    expect(planReconcile({ qty: '1', avgPrice: '59000' }, { qty: '3', avgPrice: '60000' })).toEqual({
+      side: 'buy',
+      qty: '2',
+      price: '60000',
+    })
+    expect(planReconcile({ qty: '0', avgPrice: null }, { qty: '-2', avgPrice: '3000' })).toEqual({
+      side: 'sell',
+      qty: '2',
+      price: '3000',
+    })
+  })
+  it('交易所少了：补一笔反方向的；交易所已空仓不给价，取台账自己的均价（平仓不产生盈亏）', () => {
+    expect(planReconcile({ qty: '3', avgPrice: '59000' }, { qty: '1', avgPrice: '60000' })).toEqual({
+      side: 'sell',
+      qty: '2',
+      price: '60000',
+    })
+    expect(planReconcile({ qty: '3', avgPrice: '59000' }, null)).toEqual({ side: 'sell', qty: '3', price: '59000' })
+    expect(planReconcile({ qty: '-2', avgPrice: '3000' }, null)).toEqual({ side: 'buy', qty: '2', price: '3000' })
+  })
+  it('反向：多变空，一笔补到位（数量是两边的差，不是各自的数量）', () => {
+    expect(planReconcile({ qty: '2', avgPrice: '59000' }, { qty: '-1', avgPrice: '60000' })).toEqual({
+      side: 'sell',
+      qty: '3',
+      price: '60000',
+    })
+  })
+  it('没有价格可用就不补（不编价格）', () => {
+    expect(planReconcile({ qty: '0', avgPrice: null }, { qty: '1', avgPrice: null })).toBeNull()
+  })
+})
+
+const BALANCES = {
+  equityUsd: '40000',
+  items: [
+    { ccy: 'USDT', equity: '10000', available: '9000', frozen: '1000', equityUsd: '10000' },
+    { ccy: 'BTC', equity: '0.5', available: '0.5', frozen: '0', equityUsd: '30000' },
+  ],
+}
+
+describe('gateway.reports：交易所账户写进台账', () => {
+  it('余额与权益（#1660）：快照写最新一份加时间戳；再来一份换掉旧的；这次没报留着旧的；断开不清；增量推送也换', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ balances: BALANCES }))
+    expect(accounts()[0]!.venue?.balances).toEqual({ at: T, ...BALANCES })
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({ at: T + 1, balances: { equityUsd: '39000', items: [BALANCES.items[0]!] } }),
+    )
+    expect(accounts()[0]!.venue?.balances).toEqual({
+      at: T + 1,
+      equityUsd: '39000',
+      items: [BALANCES.items[0]],
+    })
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 2 }))
+    expect(accounts()[0]!.venue?.balances?.equityUsd).toBe('39000')
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'disconnected', balances: { equityUsd: '39000' } })
+    gateway.reports.link(IDENTITY, 'connected', false)
+    gateway.reports.update(IDENTITY, { hedge: false, orders: [], fills: [], balances: BALANCES })
+    expect(accounts()[0]!.venue?.balances).toMatchObject({ equityUsd: '40000', items: BALANCES.items })
+  })
+
+  it('首次同步：账户按 external.ref 建出来、来源是模拟，持仓用对账补齐成交补上，挂单进委托表', async () => {
+    const { gateway, accounts, trades, orders, ledger } = await setup()
+    const outcome = gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({
+        positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+        orders: [order()],
+      }),
+    )
+    expect(outcome).toMatchObject({ ok: true, fills: 1, orders: 1 })
+    const [account] = accounts()
+    expect(account).toMatchObject({
+      source: 'sim',
+      currency: 'USDT',
+      external: { provider: 'okx', ref: 'okx:7700123456:demo' },
+      venue: { link: 'connected', baselined: true, mismatch: [] },
+    })
+    expect(trades()).toMatchObject([
+      { kind: 'opening', side: 'buy', qty: '1', price: '60000', origin: 'adapter:okx', execId: `reconcile:${T}` },
+    ])
+    expect(trades()[0]!.note).toContain('对账补齐')
+    expect(orders()).toMatchObject([
+      { exchangeOrderId: 'O-1', state: 'working', by: 'external', instrument: PERP, accountId: account!.id },
+    ])
+    // 台账算出来的持仓与交易所一致
+    expect(ledger.derive().positions(account!.id)).toMatchObject([{ instrument: PERP, qty: '1', avgPrice: '60000' }])
+  })
+
+  it('有真实成交时：补齐只补成交没能解释的那部分，排在这批成交之前', async () => {
+    const { gateway, trades } = await setup()
+    // 交易所持仓 3，最近的成交只有 1：缺 2（更早的成交超出了读取的窗口）
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({
+        positions: [{ instrument: PERP, qty: '3', avgPrice: '60000' }],
+        fills: [fill({ qty: '1', price: '60500', time: T - 5000 })],
+      }),
+    )
+    const written = trades()
+    expect(written).toHaveLength(2)
+    const opening = written.find((item) => item.kind === 'opening')!
+    expect(opening).toMatchObject({ side: 'buy', qty: '2', price: '60000' })
+    expect(opening.time).toBeLessThan(T - 5000)
+    expect(written.find((item) => item.kind === 'fill')).toMatchObject({
+      execId: 'F-1',
+      // 交易所的手续费符号是付出为负，台账是扣费为正
+      fees: [{ kind: 'commission', amount: '0.1', currency: 'USDT' }],
+      liquidity: 'taker',
+    })
+  })
+
+  it('均价不是最小价位的整数倍：取整到最小价位并在备注里说明', async () => {
+    const { gateway, trades } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ positions: [{ instrument: PERP, qty: '1', avgPrice: '60000.37' }] }))
+    expect(trades()[0]).toMatchObject({ price: '60000.4' })
+    expect(trades()[0]!.note).toContain('取整')
+  })
+
+  it('重连不重复：同一批再来一次，成交、委托、补齐都不再多出来', async () => {
+    const { gateway, trades, orders, accounts } = await setup()
+    const data = snapshot({
+      positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+      orders: [order()],
+      fills: [fill()],
+    })
+    gateway.reports.snapshot(IDENTITY, data)
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'disconnected' })
+    const before = { trades: trades().length, orders: orders().length }
+    gateway.reports.snapshot(IDENTITY, { ...data, at: T + 60_000 })
+    expect({ trades: trades().length, orders: orders().length }).toEqual(before)
+    expect(accounts()).toHaveLength(1)
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'connected', baselined: true, mismatch: [] })
+  })
+
+  it('断开只标状态：记录一条不少；再连回来标回已连', async () => {
+    const { gateway, trades, orders, accounts } = await setup()
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({ positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }], orders: [order()] }),
+    )
+    const counts = { trades: trades().length, orders: orders().length }
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    expect(accounts()[0]).toMatchObject({ archivedAt: null, venue: { link: 'disconnected' } })
+    expect({ trades: trades().length, orders: orders().length }).toEqual(counts)
+    gateway.reports.link(IDENTITY, 'connected', false)
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'connected' })
+  })
+
+  it('同一个 uid 删了连接再加回是同一个账户；不同 uid、不同环境是不同账户', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    const first = accounts()[0]!.id
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    // 删连接再加回、重新连上：认 external.ref，还是同一个账户
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 1 }))
+    expect(accounts().map((item) => item.id)).toEqual([first])
+    gateway.reports.snapshot({ ...IDENTITY, ref: 'okx:42:demo', name: 'OKX 42' }, snapshot())
+    gateway.reports.snapshot({ ...IDENTITY, ref: 'okx:7700123456:live', env: 'live' }, snapshot())
+    gateway.reports.link({ ...IDENTITY, ref: 'okx:42:demo', name: 'OKX 42' }, 'disconnected', false)
+    expect(
+      accounts()
+        .map((item) => [item.external?.ref, item.source, item.venue?.link])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
+      ['okx:42:demo', 'sim', 'disconnected'],
+      ['okx:7700123456:demo', 'sim', 'connected'],
+      ['okx:7700123456:live', 'live', 'connected'],
+    ])
+  })
+
+  it('断开时没有这个账户就不建；只验过密钥的没有任何回报，账户不进台账（#1660：第一次真正同步后才出现）', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.link(IDENTITY, 'disconnected', false)
+    expect(accounts()).toHaveLength(0)
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(accounts()).toHaveLength(1)
+  })
+
+  it('对不上的只标「与交易所不符」，不自动改：已经补齐过之后交易所持仓变了', async () => {
+    const { gateway, trades, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }] }))
+    const count = trades().length
+    // 断线期间交易所那边多开了一张、又多了 ETH 的仓位，而快照里没有对应的成交
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({
+        at: T + 60_000,
+        positions: [
+          { instrument: PERP, qty: '2', avgPrice: '60100' },
+          { instrument: ETH, qty: '-5', avgPrice: '3000' },
+        ],
+      }),
+    )
+    expect(trades()).toHaveLength(count)
+    expect(accounts()[0]!.venue!.mismatch).toEqual([
+      { instrument: PERP, ours: '1', theirs: '2' },
+      { instrument: ETH, ours: '0', theirs: '-5' },
+    ])
+    // 之后对上了，标记就清掉
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({
+        at: T + 120_000,
+        positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+      }),
+    )
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
+  it('现货不做持仓对账：台账里有现货成交、交易所没有持仓，不标「与交易所不符」', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({ fills: [fill({ instrument: SPOT, execId: 'S-1', qty: '0.001', price: '60000', time: T - 5000 })] }),
+    )
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+    gateway.reports.snapshot(IDENTITY, snapshot({ at: T + 60_000 }))
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
+  it('推送的增量：委托状态变化和成交写进去，成交按成交号去重，终态的委托不再改', async () => {
+    const { gateway, trades, orders } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ orders: [order()] }))
+    const push = {
+      hedge: false,
+      orders: [order({ state: 'filled', filledQty: '1', avgPrice: '59000', updatedAt: T + 5000 })],
+      fills: [fill({ execId: 'F-9', exchangeOrderId: 'O-1', price: '59000', time: T + 5000 })],
+    }
+    gateway.reports.update(IDENTITY, push)
+    gateway.reports.update(IDENTITY, push)
+    expect(orders()).toMatchObject([{ state: 'filled', filledQty: '1', avgPrice: '59000', endedAt: T + 5000 }])
+    expect(trades()).toHaveLength(1)
+    expect(trades()[0]).toMatchObject({ execId: 'F-9', orderId: orders()[0]!.id })
+    // 终态以后交易所再报同一张（重复、乱序）：不报错、不改
+    gateway.reports.update(IDENTITY, { hedge: false, orders: [order({ state: 'canceled' })], fills: [] })
+    expect(orders()[0]!.state).toBe('filled')
+  })
+
+  it('没有账户时的增量：丢掉，不替交易所建账户（建账户只在连上和验密钥时）', async () => {
+    const { gateway, accounts } = await setup()
+    expect(gateway.reports.update(IDENTITY, { hedge: false, orders: [order()], fills: [] }).ok).toBe(false)
+    expect(accounts()).toHaveLength(0)
+  })
+
+  it('不认识的品种：不写，计入 dropped，其余照常', async () => {
+    const { gateway, trades } = await setup()
+    const outcome = gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({
+        positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+        fills: [fill({ instrument: 'XYZUSDT-PERP.OKX', execId: 'F-2' })],
+      }),
+    )
+    expect(outcome.dropped).toBe(1)
+    expect(trades()).toHaveLength(1)
+  })
+
+  it('双向持仓（hedge）：只写账户与委托，不写成交、不补齐', async () => {
+    const { gateway, trades, orders, accounts } = await setup()
+    gateway.reports.snapshot(
+      IDENTITY,
+      snapshot({
+        hedge: true,
+        positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+        fills: [fill()],
+        orders: [order()],
+      }),
+    )
+    // 界面据 venue.hedge 在账户面板写「对冲持仓模式暂不对账」，不能静默
+    expect(accounts()[0]).toMatchObject({ positionMode: 'hedge', venue: { hedge: true, baselined: false } })
+    expect(trades()).toHaveLength(0)
+    expect(orders()).toHaveLength(1)
+  })
+
+  it('数量是基础币：0.03 BTC 开仓后 0.03 BTC 平在 61000，已平盈亏是 30（不是把张数当币算出的 3000）', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ positions: [{ instrument: PERP, qty: '0.03', avgPrice: '60000' }] }))
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [fill({ execId: 'F-9', side: 'sell', qty: '0.03', price: '61000', time: T + 500 })],
+    })
+    expect(ledger.derive().summary(accounts()[0]!.id)?.closedPnl).toMatchObject([{ amount: '30', currency: 'USDT' }])
+  })
+
+  it('服务重启：上次留下的「已连」全部标成断开', async () => {
+    const { gateway, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'connected' })
+    gateway.reports.startup()
+    expect(accounts()[0]!.venue).toMatchObject({ link: 'disconnected' })
+  })
+
+  it('交易所账户不接受手工补录成交（界面、导入的写入都被拒）', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    const added = ledger.action(
+      {
+        type: 'trade.add',
+        account: accounts()[0]!.id,
+        trades: [{ instrument: PERP, side: 'buy', qty: '1', price: '60000', time: T }],
+      },
+      'ui',
+    )
+    expect(added.ok).toBe(false)
+  })
+})

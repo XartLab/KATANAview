@@ -19,7 +19,10 @@ import { listNames, withRecords } from './vipdoc.ts'
  * 5 秒的滞后没有影响：通达信的盘后下载写完一批要几分钟，目录的行情是上一个交易日的收盘（依据：这个数是我们定的，不来自上游；数值待定，测量票 #1619）。
  */
 export const DIRECTORY_TTL_MS = 5000
-/** 同时 stat / 读多少个文件：太多会撞系统的打开文件数上限（Linux 默认 1024），32 个够快。 */
+/**
+ * 同时 stat / 读多少个文件：太多会撞系统的打开文件数上限（Linux 默认软上限 1024，这是上界的出处，不是这个值的依据）。
+ * 依据：这个数是我们定的，没有实测快慢；数值待定，测量票 #1619。
+ */
 const CONCURRENCY = 32
 
 export type DirectoryOptions = {

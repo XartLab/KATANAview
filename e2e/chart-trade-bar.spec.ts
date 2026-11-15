@@ -18,7 +18,7 @@ async function openTradeBar(page: Page) {
   await page.evaluate(async () => {
     const result = await window.panelHarness.execution.openReplayAccount({
       name: '买卖条',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',

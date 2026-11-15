@@ -31,8 +31,8 @@ const fakeChart = () => {
 
 describe('涨跌停价线的价', () => {
   it('沪主板 ±10%，按最小变动价位取整，基准是行情给的昨收', () => {
-    const stock = find('605990@sim')!
-    const prev = quotes.get('605990@sim')!.prevClose!
+    const stock = find('605990.XSHG')!
+    const prev = quotes.get('605990.XSHG')!.prevClose!
     const ticks = Math.round(prev / stock.tickSize)
     const levels = limitLevels(stock, prev, NOW)!
     expect(levels.up).toBeCloseTo((Math.floor((ticks * 1100 + 500) / 1000) * stock.tickSize) as number, 6)
@@ -42,8 +42,8 @@ describe('涨跌停价线的价', () => {
   })
 
   it('没有涨跌停规则（加密货币）、行情没给昨收、没有品种，都不画', () => {
-    expect(limitLevels(find('SIM1USDT.P@sim'), 100, NOW)).toBeNull()
-    expect(limitLevels(find('605990@sim'), undefined, NOW)).toBeNull()
+    expect(limitLevels(find('SIM1USDT-PERP.SIM'), 100, NOW)).toBeNull()
+    expect(limitLevels(find('605990.XSHG'), undefined, NOW)).toBeNull()
     expect(limitLevels(null, 10, NOW)).toBeNull()
   })
 

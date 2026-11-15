@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Popover } from '@base-ui/react/popover'
 import { useRef, useState, type ReactNode } from 'react'
 import type { PanelContext } from '../kit/types'
 import { TimeframePanel } from './TimeframePanel'
@@ -27,29 +27,34 @@ export function TimeframePopover({
   const [open, setOpen] = useState(false)
   const popupRef = useRef<HTMLDivElement>(null)
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className={className} aria-label={label} title={title}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className={className} aria-label={label} title={title}>
         {children}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
-          <Popover.Popup
-            ref={popupRef}
-            className="k-pop kc-tf"
-            aria-label={t`时间框架`}
-            initialFocus={() => popupRef.current?.querySelector<HTMLElement>('[aria-current="true"]') ?? true}
-          >
-            <TimeframePanel
-              ctx={ctx}
-              onPicked={() => setOpen(false)}
-              onAdd={() => {
-                setOpen(false)
-                ctx.openPanelDialog('customInterval')
-              }}
-            />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        variant="menu"
+        side="bottom"
+        align="start"
+        sideOffset={2}
+        ref={popupRef}
+        className="kc-tf"
+        aria-label={t`时间框架`}
+        // 打开时焦点落在当前周期那一行（没有就落在弹层上），不用 Radix 默认的「第一个可聚焦项」。
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          const target = popupRef.current?.querySelector<HTMLElement>('[aria-current="true"]') ?? popupRef.current
+          target?.focus()
+        }}
+      >
+        <TimeframePanel
+          ctx={ctx}
+          onPicked={() => setOpen(false)}
+          onAdd={() => {
+            setOpen(false)
+            ctx.openPanelDialog('customInterval')
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   )
 }

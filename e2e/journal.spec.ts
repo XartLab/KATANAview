@@ -8,13 +8,13 @@ import { fillDateTime } from './date-time-input'
 import { near, scan, steady } from './chart-pixels'
 
 // 交易日志（#238）：往测试台的内存台账里补三笔已平仓的交易，看统计页、日历、日志页、剧本页、成交页对得上。
-// 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT@binance，计价币 USDT，手续费只记在平仓那笔）：
+// 时间固定在 2026-10-08 03:00 UTC，测试台时区 UTC；三笔（都是 BTCUSDT.BINANCE，计价币 USDT，手续费只记在平仓那笔）：
 //   10-05（周一）多：100 买 1 → 110 卖 1，毛 +10，手续费 0.5，净 +9.5
 //   10-06（周二）多：50 买 2 → 45 卖 2，毛 −10，净 −10
 //   10-07（周三）空：200 卖 1 → 190 买 1，毛 +10，手续费 1，净 +9
 // 合计净 8.5；盈 2 亏 1，胜率 66.7%；盈亏比 (9.5 + 9) ÷ 10 = 1.85；累计 9.5 → −0.5 → 8.5，最大回撤 10。
 
-const BTC = 'BTCUSDT@binance'
+const BTC = 'BTCUSDT.BINANCE'
 const at = (day: number, hour: number) => Date.UTC(2026, 9, day, hour)
 
 async function seed(page: Page) {
@@ -650,7 +650,7 @@ test('journal-execution', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: '补录成交' })
   await expect(dialog).toBeVisible()
   // 缺东西时说清缺什么，不写进台账
-  await dialog.getByLabel('品种', { exact: true }).fill('BTCUSDT@binance')
+  await dialog.getByLabel('品种', { exact: true }).fill('BTCUSDT.BINANCE')
   await dialog.getByLabel('价格', { exact: true }).fill('100')
   await dialog.getByLabel('数量', { exact: true }).fill('1')
   await dialog.getByRole('button', { name: '补录', exact: true }).click()
@@ -689,8 +689,8 @@ test('journal-pending: Agent 补录的待确认，面板顶部提示，接受后
         type: 'trade.add',
         account: accounts[0].id,
         trades: [
-          { instrument: 'BTCUSDT@binance', side: 'buy', qty: '1', price: '120', time: Date.UTC(2026, 9, 8, 1) },
-          { instrument: 'BTCUSDT@binance', side: 'sell', qty: '1', price: '121', time: Date.UTC(2026, 9, 8, 2) },
+          { instrument: 'BTCUSDT.BINANCE', side: 'buy', qty: '1', price: '120', time: Date.UTC(2026, 9, 8, 1) },
+          { instrument: 'BTCUSDT.BINANCE', side: 'sell', qty: '1', price: '121', time: Date.UTC(2026, 9, 8, 2) },
         ],
       },
       'agent',
@@ -729,10 +729,10 @@ test('journal-export', async ({ page }) => {
   expect(text.startsWith('\uFEFF') && !text.startsWith('\uFEFF\uFEFF')).toBe(true)
 })
 
-// 「交易」页的最大浮盈 / 最大浮亏两列、单笔页的概要格与「在图上看」（#578，照 TradingView 策略测试器的 Run-up / Drawdown 列与点交易列表滚到那一笔）：
+// 「交易」页的最大浮盈 / 最大浮亏两列、单笔页的概要格与「在图上打开」（#578，照 TradingView 策略测试器的 Run-up / Drawdown 列与点交易列表滚到那一笔）：
 // 往台账补一笔模拟品种的多头，行情经测试车道（模拟行情是时间的纯函数），期望值在 Node 里用同一份模拟行情独立算出来
 // （最低 / 最高价减开仓价，数量 1），再对页面上的数。
-const SIM_REF = 'SIM1USDT.P@sim'
+const SIM_REF = 'SIM1USDT-PERP.SIM'
 const SIM_SPEC = {
   ref: SIM_REF,
   kind: 'linear',
@@ -931,7 +931,7 @@ test('journal-trip-excursion：表是虚拟滚动，只给看得见的行取行�
   await expect(page.getByTestId('exc-mae').first()).not.toContainText('…')
 })
 
-test('journal-trip-chart：单笔页点「在图上看」，联动组里的图换到这个品种、可见范围包含这一笔', async ({ page }) => {
+test('journal-trip-chart：单笔页点「在图上打开」，联动组里的图换到这个品种、可见范围包含这一笔', async ({ page }) => {
   await page.setViewportSize({ width: 2300, height: 900 })
   await openPanel(page, {
     kind: 'journal',
@@ -940,7 +940,7 @@ test('journal-trip-chart：单笔页点「在图上看」，联动组里的图�
     group: 'A',
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+    peer: { kind: 'chart', symbol: 'SIM2USDT-PERP.SIM', group: 'A', settings: { timeframe: 'M1' } },
   })
   // 一笔在二十小时前的单（比图一开始载进来的历史还早，要往前补）
   const open = FIXED_TIME - 21 * 3_600_000
@@ -957,7 +957,7 @@ test('journal-trip-chart：单笔页点「在图上看」，联动组里的图�
   await page.locator('.kc-dt-row').first().click()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 3, name: /SIM1/ })).toBeVisible()
-  await page.getByRole('button', { name: '在图上看' }).click()
+  await page.getByRole('button', { name: '在图上打开' }).click()
 
   // 发出去的是：先换品种，再摆这一段（面板只经 ctx.dispatch）
   const sent = await page.evaluate(() => window.panelHarness.actions.map((action) => action.type))
@@ -975,7 +975,7 @@ test('journal-trip-chart：单笔页点「在图上看」，联动组里的图�
   await expect(page.locator('#pane2')).toContainText('SIM1USDT.P')
 })
 
-test('journal-trip-chart：「交易」页行的右键菜单「在图上看」同样摆图', async ({ page }) => {
+test('journal-trip-chart：「交易」页行的右键菜单「在图上打开」同样摆图', async ({ page }) => {
   await page.setViewportSize({ width: 2300, height: 900 })
   await openPanel(page, {
     kind: 'journal',
@@ -984,13 +984,13 @@ test('journal-trip-chart：「交易」页行的右键菜单「在图上看」�
     group: 'A',
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+    peer: { kind: 'chart', symbol: 'SIM2USDT-PERP.SIM', group: 'A', settings: { timeframe: 'M1' } },
   })
   const open = FIXED_TIME - 3 * 3_600_000
   const close = FIXED_TIME - 2 * 3_600_000
   await seedSimTrip(page, open, close, 100, 110)
   await page.locator('.kc-dt-row').first().click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '在图上看' }).click()
+  await page.getByRole('menuitem', { name: '在图上打开' }).click()
   await expect
     .poll(
       async () => {
@@ -1002,7 +1002,7 @@ test('journal-trip-chart：「交易」页行的右键菜单「在图上看」�
     .toBe(true)
 })
 
-test('journal-trip-chart：没联动的日志点「在图上看」说清要先联动，图不动', async ({ page }) => {
+test('journal-trip-chart：没联动的日志点「在图上打开」说清要先联动，图不动', async ({ page }) => {
   await page.setViewportSize({ width: 2300, height: 900 })
   await openPanel(page, {
     kind: 'journal',
@@ -1010,17 +1010,17 @@ test('journal-trip-chart：没联动的日志点「在图上看」说清要先�
     settings: { page: 'trips' },
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM2USDT.P@sim', group: 'A', settings: { timeframe: 'M1' } },
+    peer: { kind: 'chart', symbol: 'SIM2USDT-PERP.SIM', group: 'A', settings: { timeframe: 'M1' } },
   })
   await seedSimTrip(page, FIXED_TIME - 3_600_000, FIXED_TIME - 1_800_000, 100, 110)
   await page.locator('.kc-dt-row').first().click()
   await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: '在图上看' }).click()
+  await page.getByRole('button', { name: '在图上打开' }).click()
   await expect(page.getByRole('alert')).toContainText('先联动')
   expect(await page.evaluate(() => window.panelHarness.actions.map((action) => action.type))).not.toContain('showRange')
 })
 
-// 「在图上看」聚焦的那一笔（#578）：图上多画一个淡色矩形（进出场时间 × 进出场价）和出场处的盈亏标签条「平空 1.000 · +x USDT（+y%）」，
+// 「在图上打开」聚焦的那一笔（#578）：图上多画一个淡色矩形（进出场时间 × 进出场价）和出场处的盈亏标签条「平空 1.000 · +x USDT（+y%）」，
 // 赚涨色亏跌色；平时看图没有。断言用户看到的：矩形区域里有淡色像素（颜色是涨 / 跌色以 0.14 透明度压在图底色上）、标签条的字与字色、
 // 没聚焦时一样都没有、按 Esc 收掉。往台账补一笔模拟品种的空头：赚的一笔在这段行情的最高价卖、最低价买，亏的反过来，所以矩形盖住整段行情。
 async function focusCase(page: Page, win: boolean) {
@@ -1032,7 +1032,12 @@ async function focusCase(page: Page, win: boolean) {
     group: 'A',
     width: 1100,
     height: 800,
-    peer: { kind: 'chart', symbol: 'SIM1USDT.P@sim', group: 'A', settings: { timeframe: 'M1', navButtons: 'hidden' } },
+    peer: {
+      kind: 'chart',
+      symbol: 'SIM1USDT-PERP.SIM',
+      group: 'A',
+      settings: { timeframe: 'M1', navButtons: 'hidden' },
+    },
   })
   const open = FIXED_TIME - 40 * 60_000
   const close = FIXED_TIME - 30 * 60_000
@@ -1107,7 +1112,7 @@ async function checkFocus(page: Page, win: boolean) {
   await page.locator('.kc-dt-row').first().click()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 3, name: /SIM1/ })).toBeVisible()
-  await page.getByRole('button', { name: '在图上看' }).click()
+  await page.getByRole('button', { name: '在图上打开' }).click()
   await expect
     .poll(
       async () => {
@@ -1151,12 +1156,12 @@ async function checkFocus(page: Page, win: boolean) {
   await expect.poll(async () => (await scan(page, 0, box, own)).hits).toBeLessThan(300)
 }
 
-test('journal-trip-focus：赚的一笔点「在图上看」，图上有淡涨色矩形与涨色盈亏标签条；没聚焦时没有，Esc 收掉', async ({
+test('journal-trip-focus：赚的一笔点「在图上打开」，图上有淡涨色矩形与涨色盈亏标签条；没聚焦时没有，Esc 收掉', async ({
   page,
 }) => {
   await checkFocus(page, true)
 })
 
-test('journal-trip-focus：亏的一笔点「在图上看」，图上有淡跌色矩形与跌色盈亏标签条', async ({ page }) => {
+test('journal-trip-focus：亏的一笔点「在图上打开」，图上有淡跌色矩形与跌色盈亏标签条', async ({ page }) => {
   await checkFocus(page, false)
 })

@@ -30,8 +30,19 @@ const REST_METHODS = new Set([
   'getHistoricCandles',
   'getTrades',
   'getHistoricTrades',
+  'getFundingRate',
+  'getFundingRateHistory',
+  'getOpenInterestHistory',
 ])
-const STREAM_METHODS = new Set(['on', 'subscribe', 'unsubscribe', 'closeAll'])
+// getWsStore 与 executeReconnectableClose：代理设置变了，断开已连上的连接让 okx-api 重连（#1609），不发任何请求。
+const STREAM_METHODS = new Set([
+  'on',
+  'subscribe',
+  'unsubscribe',
+  'closeAll',
+  'getWsStore',
+  'executeReconnectableClose',
+])
 
 describe('OKX 接入没有密钥、账户、下单', () => {
   it('okx/ 里有源码可扫', () => {

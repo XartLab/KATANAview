@@ -17,9 +17,9 @@ import type { Role } from './trading.ts'
 
 /**
  * 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。
- * 5：文字字段（状态、原因、数据源的名字与说明、告警与交易结果的消息）可以是消息描述符，前端按界面语言翻（#1541）；4：query.get 的回答先发表头、再把行分块发（#648）；3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
+ * 6：品种 id 从「代码@数据源」换成「代码.场所」，所有带品种的参数与数据都变了（#1638）；5：文字字段（状态、原因、数据源的名字与说明、告警与交易结果的消息）可以是消息描述符，前端按界面语言翻（#1541）；4：query.get 的回答先发表头、再把行分块发（#648）；3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
  */
-export const PROTOCOL_VERSION = 5
+export const PROTOCOL_VERSION = 6
 
 /** WebSocket 的子协议名（带版本）；一次性票据以 `ticket.<票据>` 作为第二个子协议出示（PR2 起，见 local-service.md）。 */
 export const SUBPROTOCOL = `katana.v${PROTOCOL_VERSION}`
@@ -183,14 +183,10 @@ export function replayTradesGap(
   return { finest: entry.finest, text: entry.text }
 }
 
-// ---- 回放历史的块缓存 ----
+// ---- 本机服务存的历史（本地数据仓库，决策记录 0045） ----
 
-/** 缓存上限能设的范围：最少 256 MB（一个块就可能几 MB），最多 1 TB。 */
-export const HISTORY_CACHE_MIN_BYTES = 256 * 1024 ** 2
-export const HISTORY_CACHE_MAX_BYTES = 1024 ** 4
-
-/** 缓存的现状：persistent 为假是服务没有数据目录、只用内存（重启就没了，上限与占用都不适用，是 0）。 */
-export type HistoryCacheStatus = { persistent: boolean; usedBytes: number; capBytes: number }
+/** 本机服务存的历史的现状：persistent 为假是服务没有数据目录、只用内存（重启就没了，占用不适用，是 0）。仓库不自动淘汰，所以没有上限。 */
+export type HistoryCacheStatus = { persistent: boolean; usedBytes: number }
 
 // ---- 回放时钟参数 ----
 
@@ -235,15 +231,17 @@ export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
   'replay.set': { kind: 'request', capability: null, params: replayClockSchema },
   'replay.end': { kind: 'request', capability: null, params: z.object({ session: z.number().int().min(1) }).strict() },
-  // 回放历史的块缓存（决策记录 0033）：看占用、改上限、清空。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
+  // 本机服务存的历史（决策记录 0045，取代 0033 的块缓存与它的上限）：看占用、清空（只清本地仓库）。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
   'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
-  'historyCache.setCap': {
+  'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  // 强平常驻订阅（#1995）：界面把自选与工作区里的永续品种全量交给本机服务，服务常驻订阅它们的强平流并存档（面板关了也在攒）。
+  // 只给 ui；回 { watching }（实际订了几个，超过上限的被截掉）。
+  'derivatives.watch': {
     kind: 'request',
     capability: null,
     roles: ['ui'],
-    params: z.object({ capBytes: z.number().int().min(HISTORY_CACHE_MIN_BYTES).max(HISTORY_CACHE_MAX_BYTES) }).strict(),
+    params: z.object({ symbols: z.array(text(64)).max(500) }).strict(),
   },
-  'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'directory.get': { kind: 'request', capability: 'directory', params: z.object(sourceShape).strict() },
   'quotes.subscribe': {
     kind: 'stream',
@@ -368,6 +366,13 @@ export const ERROR_CODES = [
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
+/**
+ * 上游（交易所）拒绝时的结构化原因，随 error 帧给前端（#1670）：前端按它出排障的话，不去解析 message 的文字（文案一改就坏）。
+ * code 是交易所自己的错误码（币安 { code, msg } 里的 code、OKX 的 50105 一类，写成字符串），没有错误码、只有 HTTP 状态时是 `http:<状态码>`（如 `http:451`）；
+ * status 是 HTTP 状态码，拿到响应才有。两项都可缺：认不出的前端显示 message 原文。
+ */
+export type Upstream = { code?: string; status?: number }
+
 export type ServerFrame =
   | { type: 'hello'; protocol: number; version: string }
   | { type: 'data'; id: string; body: unknown }
@@ -375,7 +380,15 @@ export type ServerFrame =
   /** 订阅的续传补不全（断得比 BARS_SINCE_MAX 根还久）：请前端丢掉缓存重取。只有 bars.subscribe 会发。 */
   | { type: 'reset'; id: string }
   | { type: 'done'; id: string }
-  | { type: 'error'; id: string; code: ErrorCode; message: string; reason?: Reason; since?: Since }
+  | {
+      type: 'error'
+      id: string
+      code: ErrorCode
+      message: string
+      reason?: Reason
+      since?: Since
+      upstream?: Upstream
+    }
   | { type: 'pong' }
 
 /** 逐笔、强平续传的位置：最后一笔的时间与 id（还一笔没收到过时是订阅那一刻，id 为空串）。 */
@@ -386,11 +399,25 @@ export class WireError extends Error {
   readonly code: ErrorCode | 'disconnected'
   readonly reason?: Reason
   readonly since?: Since
-  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since) {
+  readonly upstream?: Upstream
+  constructor(code: ErrorCode | 'disconnected', message: string, reason?: Reason, since?: Since, upstream?: Upstream) {
     super(message)
     this.name = 'WireError'
     this.code = code
     if (reason) this.reason = reason
     if (since) this.since = since
+    if (upstream) this.upstream = upstream
   }
+}
+
+/** 数据源抛出的错误带不带上游的结构化原因（错误对象上的 upstream 字段，形状同 Upstream；形状不对当没有）。 */
+export function upstreamOf(error: unknown): Upstream | undefined {
+  const value = typeof error === 'object' && error !== null ? (error as { upstream?: unknown }).upstream : undefined
+  if (typeof value !== 'object' || value === null) return undefined
+  const { code, status } = value as { code?: unknown; status?: unknown }
+  const upstream: Upstream = {
+    ...(typeof code === 'string' && code !== '' ? { code } : {}),
+    ...(typeof status === 'number' && Number.isFinite(status) ? { status } : {}),
+  }
+  return upstream.code === undefined && upstream.status === undefined ? undefined : upstream
 }

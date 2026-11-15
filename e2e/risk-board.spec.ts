@@ -42,7 +42,7 @@ test.describe('风险看板', () => {
     const account = await page.evaluate(async () => {
       const result = await window.panelHarness.execution.openReplayAccount({
         name: '回放账户',
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         currency: 'USDT',
         initialCash: '10000',
         commissionRate: '0.01',
@@ -66,7 +66,7 @@ test.describe('风险看板', () => {
       ([id, qty]) =>
         window.panelHarness.execution.place({
           account: id,
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           type: 'market',
           qty,
@@ -75,7 +75,7 @@ test.describe('风险看板', () => {
     )
     await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
-    await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), account)
+    await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT-PERP.SIM'), account)
     await setTime(page, FIXED_TIME + 30_000)
     await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
 

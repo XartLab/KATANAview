@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { activateLocale, i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
-import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
+import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connections/agent-permissions'
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
@@ -19,6 +19,7 @@ import {
   drawingSyncOf,
   emptyLayout,
   setDrawingSync,
+  WORKSPACE_VERSION,
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
@@ -39,6 +40,8 @@ import {
   type LocalServiceMonitor,
   type ServiceEndpoint,
 } from '../../src/connections/local-service'
+import { buildAccountNames, setAccountNames } from '../../src/connections/account-names'
+import { createConnectionVault } from '../../src/connections/connection-vault'
 import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
@@ -74,7 +77,9 @@ import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/ki
 import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
+import { PanelMenuContext } from '../../src/panels/kit/panel-menu-context'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
+import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/flow-client'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createFlowHost } from '../../src/panels/kit/flow-host'
@@ -103,13 +108,16 @@ import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src
 import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
+import { recordSymbolChange } from '../../src/panels/kit/recent-symbols'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
 import { AlertToasts } from '../../src/shell/AlertToasts'
+import { PendingQueue } from '../../src/shell/PendingQueue'
+import { TrialBar } from '../../src/shell/TrialBar'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
-import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
+import { clampDockWidth, nextSettingsTarget, sameConfig, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
@@ -121,7 +129,7 @@ import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
-import '../../src/styles/tokens.css'
+import '@katana-ui/tokens/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/ui/ui.css'
 import '../../src/styles/shell.css'
@@ -130,6 +138,8 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
+import '@katana-ui/react/ui.css'
+import * as domDraw from '../../src/panels/dom/dom-draw'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
@@ -177,6 +187,7 @@ const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
 const showSettings = params.get('settingsDock') === 'on'
 const showToasts = params.get('toasts') === 'on'
+const showAgentUi = params.get('agentUi') === 'on'
 // 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
 // 运行中用 panelHarness.setDisplayZone。
 const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
@@ -238,7 +249,7 @@ drawingLayout.panes[0] = {
   activeWidgetIndex: 0,
 }
 const drawingStore = createStore<WorkspaceState>({
-  version: 1,
+  version: WORKSPACE_VERSION,
   activeWorkspaceId: 'harness',
   workspaces: [
     { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
@@ -338,6 +349,8 @@ const port: PaintPort = paintWorker ?? {
 // 跟应用一样：开发里 window.katanaPaint 读画图 Worker 里量的「标脏到画完」（docs/contributing/testing.md）。
 const paintClient = createPaintClient(port)
 Object.assign(window, { katanaPaint: paintClient })
+// 市场深度的画法交给页面里的测试用（e2e/dom-contrast.spec.ts 把真的 drawDom 画到一块真画布上读像素）：打包产物里不能像开发服务器那样动态引源码路径。
+Object.assign(window, { harnessDomDraw: domDraw })
 const flowListeners: ((event: MessageEvent<FromFlow>) => void)[] = []
 const flowHost = createFlowHost({
   source: (id) => {
@@ -407,6 +420,7 @@ const store = createStore({
     indicatorFavorites: [] as string[],
     symbolFavorites: [] as string[],
     indicatorRecents: [] as string[],
+    recentSymbols: [] as string[],
     quickSearchRecents: [] as string[],
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
@@ -428,6 +442,7 @@ const store = createStore({
     soundEvents: DEFAULT_SOUND_EVENTS,
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
+    tradeAccount: '',
     closeMute: null,
     displayZone: initialZone,
     hotkeys: {},
@@ -556,6 +571,7 @@ const host: PanelHost = {
   removeReplayTemplate: (name) =>
     setPrefs({ replayTemplates: store.state.prefs.replayTemplates.filter((item) => item.name !== name) }),
   setOneTap: (on) => setPrefs({ oneTap: on }),
+  setTradeAccount: (id) => setPrefs({ tradeAccount: id }),
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
     const { connections } = store.state.prefs
@@ -735,7 +751,7 @@ const host: PanelHost = {
 /** 面板发出的修改与对话框请求，按顺序记下来给测试读；换品种、改设置、改图层照应用一样生效。 */
 const actions: PanelAction[] = []
 const dialogs: ShellDialog[] = []
-/** 面板请求克隆自己（ctx.clone）时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
+/** 面板菜单点「克隆面板」时记下的那一份：测试台没有真的格子，真的克隆（新格子、同品种同设置）在 workspace 的单测里。 */
 const clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[] = []
 /** 运行中加的图层的编号（图层 id 要唯一）。 */
 let addedLayers = 0
@@ -757,6 +773,8 @@ function Harness({ init }: { init: PanelInit }) {
   /** 设置栏看哪一页（null 是关着）与拖出来的宽度；跟应用里 store 的 settingsDock、面板的 dockWidth 一样。 */
   const [dockTarget, setDockTarget] = useState<string | null>(null)
   const [dockWidth, setDockWidth] = useState<number | undefined>(undefined)
+  /** 设置栏打开那一刻的设置与图层（store 里 settingsDock.snapshot 的对应物，「撤销本次修改」换回它）。 */
+  const [dockSnapshot, setDockSnapshot] = useState<{ settings: Settings; layers: Layer[] } | null>(null)
   const sync = useSelector(syncStore)
   const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
   const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
@@ -848,16 +866,26 @@ function Harness({ init }: { init: PanelInit }) {
   const docked = showSettings && init.id === 'harness'
   const dispatch: PanelContext['dispatch'] = (action) => {
     // 设置栏的开关与宽度是界面状态，不记进「面板发出的修改」（那份记录给测试断言面板改了什么）。
+    if (action.type === 'settingsRevert') {
+      if (!docked || !dockSnapshot) return { ok: false, message: '设置栏没开着' }
+      setState((current) => ({ ...current, settings: dockSnapshot.settings, layers: dockSnapshot.layers }))
+      return { ok: true }
+    }
     if (action.type === 'settings' || action.type === 'settingsWidth') {
       if (!docked) return { ok: true }
       if (action.type === 'settingsWidth') setDockWidth(clampDockWidth(action.width))
       else {
         const objects = settingsObjects(spec, instance.config, (layer) => spec.layerName?.(layer) ?? layer.ref)
-        setDockTarget((current) => nextSettingsTarget(objects, current, action))
+        const next = nextSettingsTarget(objects, dockTarget, action)
+        if (dockTarget === null && next !== null) setDockSnapshot({ settings: state.settings, layers: state.layers })
+        setDockTarget(next)
       }
       return { ok: true }
     }
     actions.push(action)
+    // 跟应用的控制器一样：换品种记进个人偏好的「最近品种」。
+    if (action.type === 'symbol')
+      setPrefs({ recentSymbols: recordSymbolChange(store.state.prefs.recentSymbols, action.symbol) })
     if (action.type === 'undo' || action.type === 'redo') {
       const stepped = step(histories.get(init.id) ?? EMPTY_HISTORY, action.type, instance)
       if (!stepped) return { ok: false, message: '没有可撤销的' }
@@ -941,7 +969,15 @@ function Harness({ init }: { init: PanelInit }) {
     history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
-    settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
+    settingsDock:
+      docked && dockTarget !== null
+        ? {
+            target: dockTarget,
+            changed:
+              dockSnapshot !== null &&
+              !(sameConfig(dockSnapshot.settings, state.settings) && sameConfig(dockSnapshot.layers, state.layers)),
+          }
+        : null,
     templates: { items: {}, defaultName: null },
     openTemplates: () => {},
     openDialog: (next) => {
@@ -949,6 +985,14 @@ function Harness({ init }: { init: PanelInit }) {
       if (showSearch && next.type === 'instruments') setSearch(next)
     },
     openPanelDialog: (name, params) => setDialog({ name, params }),
+  }
+  // 测试台没有真的格子：面板菜单的窗口级项（克隆……）只记克隆，别的不做。
+  const noop = () => {}
+  const menu = panelMenuEntries(ctx, {
+    catalog: [],
+    hasPanel: true,
+    rename: noop,
+    replace: noop,
     clone: () => {
       clones.push({
         kind: init.kind,
@@ -957,7 +1001,18 @@ function Harness({ init }: { init: PanelInit }) {
         layers: structuredClone(state.layers),
       })
     },
-  }
+    canClone: true,
+    move: noop,
+    canMoveLeft: false,
+    canMoveRight: false,
+    open: noop,
+    canOpen: false,
+    close: noop,
+    canClose: false,
+    closeOthers: noop,
+    hasOtherPanes: false,
+    closeAll: noop,
+  })
   const Body = spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
@@ -971,7 +1026,9 @@ function Harness({ init }: { init: PanelInit }) {
     <>
       {showToolbar && (
         <header className="kc-panel-header has-toolbar">
-          <PanelToolbar ctx={ctx} />
+          <PanelMenuContext.Provider value={menu}>
+            <PanelToolbar ctx={ctx} />
+          </PanelMenuContext.Provider>
         </header>
       )}
       {docked ? (
@@ -1017,7 +1074,9 @@ function Search({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      onConnect={() => {}}
+      // 记下搜索窗要打开「连接」窗的哪种方式，测试读它（harness 里没有连接窗）。
+      onConnect={() => void ((window as any).searchConnect = { add: false })}
+      onAddConnection={(provider) => void ((window as any).searchConnect = { add: true, provider })}
       onFormula={() => {}}
       onRetry={(source) => loadDirectory(connections, true, source)}
       onFavorite={(base) => {
@@ -1043,6 +1102,12 @@ createRoot(document.getElementById('root')!).render(
       <FlowContext value={createFlowClient(() => flowPort)}>
         <PanelHostContext value={host}>
           {showToasts && <AlertToasts controller={agentController} />}
+          {showAgentUi && (
+            <>
+              <TrialBar controller={agentController} />
+              <PendingQueue controller={agentController} />
+            </>
+          )}
           <ReplayResultDialog
             execution={execution}
             ledger={ledger}
@@ -1093,7 +1158,7 @@ export type PanelHarness = {
   actions: PanelAction[]
   /** 面板请求外壳打开的对话框（ctx.openDialog）。 */
   dialogs: ShellDialog[]
-  /** 面板请求克隆自己（ctx.clone）时的品种、设置与图层。 */
+  /** 面板菜单点「克隆面板」时的品种、设置与图层。 */
   clones: { kind: PanelKind; symbol: string | null; settings: Settings; layers: Layer[] }[]
   /** 图表面板的引擎（坐标换算用）；不是图表面板是 undefined。id 不给是第一个面板，第二个是 harness2。 */
   chart(id?: string): ChartApi | undefined
@@ -1103,6 +1168,8 @@ export type PanelHarness = {
   panelSymbol(symbol: string, id?: string): void
   /** 开关一个数据源的连接（和连接窗里的开关同一个偏好）。 */
   setConnection(id: string, on: boolean): void
+  /** 照应用壳层的做法（shell/use-account-names.ts）：服务报的连接行（带 uid）加上给的连接，算出表格里交易所账户的显示名（#1670）。 */
+  publishAccountNames(connections: Parameters<typeof buildAccountNames>[0]): Promise<void>
   /** 现在收藏的资产（品种搜索里点过星的）。 */
   symbolFavorites(): string[]
   /** 现在的价格告警（面板改过的也在里面）。 */
@@ -1137,6 +1204,12 @@ export type PanelHarness = {
   askedAgent: (string | null)[]
   /** 对话里点「放到工作区」请求开的面板（应用里由控制器的 placePanel 做，测试台只记下）。 */
   placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[]
+  /** Agent 工作区（测试台里 Agent 改的那一个）里现在有的面板种类。 */
+  agentWorkspace(): string[]
+  /** 登记一个自带助手（builtin:<名字>）并设它的权限档（界面上在连接 › Agent 权限）。 */
+  agentGrant(agent: string, levels: Partial<Record<Resource, Level>>): void
+  /** Agent 的待确认队列（Agent 的写进「先问」档就排在这里，人接受才执行）：谁提的、哪个操作、现在的状态。 */
+  agentProposals(): { agent: string; op: string; state: string }[]
   /** 执行客户端（人的入口，命令都发给服务）：开回放账户、接受待确认订单、开关交易锁、下单，都返回 Promise。Agent 走 window.katana.execution。 */
   execution: ExecutionClient
   /** 主题与减少透明度（界面上在设置 › 外观里）：跟应用里 followAppearance 一样套到根节点，订阅了主题变化的面板重读颜色。 */
@@ -1181,6 +1254,13 @@ const harness: PanelHarness = {
         newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
       ),
     })
+  },
+  publishAccountNames: async (accountConnections) => {
+    const endpoint = await (window as DiscoverWindow).katanaDiscover?.()
+    if (!endpoint) throw new Error('测试没给本机服务的地址（katanaDiscover）')
+    const result = await createConnectionVault(endpoint).list()
+    if (!result.ok) throw new Error(result.message)
+    setAccountNames(buildAccountNames(accountConnections, result.rows))
   },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,
@@ -1258,6 +1338,17 @@ const harness: PanelHarness = {
   screens: () => store.state.prefs.screens,
   watchlists: () => store.state.prefs.watchlists,
   toastPrefs: (patch) => agentController.setAlertPrefs(patch),
+  agentWorkspace: () =>
+    agentController.store.state.workspace.workspaces.flatMap((item) =>
+      item.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.kind)),
+    ),
+  agentProposals: () =>
+    agentController.proposals.store.state.items.map(({ agent, op, state }) => ({ agent, op, state })),
+  agentGrant(agent, levels) {
+    const key = `builtin:${agent}`
+    agentController.registerAgent({ kind: 'builtin', name: agent })
+    agentController.setAgentGrant(key, { levels })
+  },
   fireAlert(symbol, price) {
     const before = new Set(agentController.store.state.prefs.alerts.alerts.map((item) => item.id))
     agentController.alertAction({ type: 'create', symbol, condition: 'above', price })
@@ -1282,7 +1373,7 @@ if (serviceMonitor)
       ready: () =>
         serviceLink.state().status === 'up' &&
         serviceSources.list().length > 0 &&
-        knownInstrument('SIM1USDT.P@sim') !== undefined,
+        knownInstrument('SIM1USDT-PERP.SIM') !== undefined,
     },
   })
 

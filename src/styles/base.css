@@ -142,18 +142,36 @@ textarea {
   cursor: pointer;
 }
 
-/* Menus：外观见 ui.css 的 .k-pop；这里只放位置层与目录行的图钉列。 */
-.kc-menu-positioner {
+/* Menus：外观在 @katana-ui/react（菜单皮肤与对齐列）；这里只放目录行的图钉列与行布局。 */
+/* 查看器的右键菜单（InspectContextMenu，手摆位置）盖在面板上。 */
+.kc-inspect-menu {
   z-index: 50;
-}
-.k-pop:has(.k-pop-check) .k-pop-item:not(:has(.k-pop-check)) .k-pop-label {
-  padding-left: calc(var(--k-pop-check-w) + var(--k-pop-item-gap));
 }
 .kc-menu-row {
   display: flex;
 }
 .kc-menu-row > .k-pop-item {
   flex: 1;
+}
+/* 面板目录（CatalogItems）：搜索框钉在弹层顶上，列表在它下面滚；搜索时分隔线和空行收起。 */
+.kc-catalog-search {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  margin: -6px -6px 4px;
+  padding: 6px;
+  background: var(--bg-400);
+}
+.kc-catalog:has(.kc-catalog-search input:not(:placeholder-shown)) .k-pop-sep,
+.kc-catalog .kc-tool-menu-row:empty {
+  display: none;
+}
+.kc-catalog-empty {
+  padding: 8px 12px;
+  color: var(--ink-300);
+}
+.kc-catalog-empty:empty {
+  display: none;
 }
 .kc-tool-menu-row {
   display: flex;
@@ -174,7 +192,7 @@ textarea {
   outline: 0;
   cursor: pointer;
 }
-.kc-pin-item[data-checked] {
+.kc-pin-item[data-state='checked'] {
   color: var(--signal-orange);
 }
 .kc-pin-item[data-highlighted] {

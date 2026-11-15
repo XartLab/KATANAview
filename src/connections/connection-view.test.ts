@@ -31,8 +31,8 @@ describe('数据源卡片的状态', () => {
   })
 
   it('一个源声明几个交易所：详情里「交易所」一行用「、」连着写', () => {
-    const view = describeSourceCard(source('cn', { venues: ['sse', 'szse', 'bse'] }), false, UP, LINK_UP)
-    expect(view.venues).toEqual(['sse', 'szse', 'bse'])
+    const view = describeSourceCard(source('cn', { venues: ['XSHG', 'XSHE', 'BJSE'] }), false, UP, LINK_UP)
+    expect(view.venues).toEqual(['XSHG', 'XSHE', 'BJSE'])
     expect(view.facts[0]).toEqual({ label: '交易所', value: '上交所、深交所、北交所' })
   })
 

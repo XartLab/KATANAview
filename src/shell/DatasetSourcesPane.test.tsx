@@ -27,7 +27,7 @@ function info(id: string, name: string, bars: boolean, datasets = [CN_INDICES]):
       bars || capability === 'query' ? { ok: true } : { ok: false, reason: { code: 'source_unsupported', text: '-' } }
   return {
     id,
-    venues: ['sse'],
+    venues: ['XSHG'],
     name,
     scope: '',
     note: '',
@@ -49,12 +49,22 @@ describe('数据集来源', () => {
     expect(render(<DatasetSourcesPane controller={createConsoleController(memory())} connections={[]} />)).toBe('')
   })
 
-  it('两个来源：自动时写现在用的是能取的那个；没连上的来源标出来', () => {
+  it('两个都能取：自动时写现在用的是服务顺序里第一个', () => {
     serviceSources.set([info('ashare', 'A-share public data', true), info('mine', 'My indices', false)])
-    const out = render(<DatasetSourcesPane controller={createConsoleController(memory())} connections={[]} />)
+    const out = render(
+      <DatasetSourcesPane controller={createConsoleController(memory())} connections={['service:ashare']} />,
+    )
     expect(out).toContain('A 股主要指数')
+    // 不露内部编号，折叠在「高级：数据来源优先级」里。
+    expect(out).not.toContain('cn.indices')
+    expect(out).toContain('高级：数据来源优先级')
     expect(out).not.toContain('A-share major indices')
-    expect(out).toContain('现在用：My indices')
+    expect(out).toContain('现在用：')
+  })
+
+  it('只有一个来源现在能取（另一个没连上）：没得选，不列', () => {
+    serviceSources.set([info('ashare', 'A-share public data', true), info('mine', 'My indices', false)])
+    expect(render(<DatasetSourcesPane controller={createConsoleController(memory())} connections={[]} />)).toBe('')
   })
 
   it('选定的来源没连上：写取不到，不显示成别的来源', () => {

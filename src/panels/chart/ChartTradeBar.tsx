@@ -7,7 +7,7 @@ import { ChartTradeQty } from './ChartTradeQty'
 import { tradeButtonText } from './trade-qty'
 import { placeMarket, tradeQty } from './trade-actions'
 import { useLastClose } from './last-close'
-import { noteResult, useTradeNote } from './trade-note'
+import { noteResult, useTradeNote } from '../kit/trade-note'
 import { useTradeScope } from './use-trade-scope'
 
 // 图例下面的买卖条（#253，照 TradingView 图左上角的 Sell / Buy）：这张图正在回放交易时出现，市价买、市价卖。
@@ -33,7 +33,9 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
   const blocked = !trading.connected
     ? t`未连接本机服务`
     : trading.last === null
-      ? t`回放到第一笔成交后才有最新价`
+      ? scope.accountId === trading.account?.id
+        ? t`回放到第一笔成交后才有最新价`
+        : t`图上还没有价格`
       : undefined
   const go = (side: 'buy' | 'sell') => {
     if (busy) return
@@ -41,7 +43,11 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
     void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
   }
   return (
-    <div className="kc-legend-row is-trade" role="group" aria-label={t`回放交易下单`}>
+    <div
+      className="kc-legend-row is-trade"
+      role="group"
+      aria-label={scope.accountId === trading.account?.id ? t`回放交易下单` : t`模拟盘下单`}
+    >
       <button
         type="button"
         className="kc-trade-btn is-sell"

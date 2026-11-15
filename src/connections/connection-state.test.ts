@@ -7,7 +7,7 @@ import { describeConnection, type ConnectionContext } from './connection-state'
 const ok = { ok: true } as const
 const info = (patch: Partial<SourceInfo['capabilities']> = {}, extra: Partial<SourceInfo> = {}): SourceInfo => ({
   id: 'okx',
-  venues: ['okx'],
+  venues: ['OKX'],
   name: 'OKX',
   scope: '',
   note: '',
@@ -74,8 +74,21 @@ describe('连接的状态机', () => {
       status: { kind: 'error', category: 'region' },
       led: 'danger',
       text: '出错',
-      detail: '币安不允许这个网络所在的地区访问（HTTP 451）',
+      // 按排障清单写：说原因，也说怎么办（#1650）。
+      detail: '币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络，或改用别的行情源。',
     })
+  })
+
+  it('币安的防火墙 403 也归地区类，但不是 451：原话照给，不冒充 451 的说法', () => {
+    const connection = { ...newConnection({ id: 'binance-public', provider: 'binance' }), on: true }
+    const channels = describeConnection(
+      connection,
+      context({
+        info: info({}, { id: 'binance' }),
+        failure: { category: 'region', text: '币安的防火墙拦下了请求（HTTP 403）' },
+      }),
+    )
+    expect(channels.market.detail).toBe('币安的防火墙拦下了请求（HTTP 403）')
   })
 
   it('免 key 的公开行情没有账户和下单：这两条是「不可用」，不是未配置', () => {
@@ -218,5 +231,20 @@ describe('连接的状态机', () => {
     expect(describeConnection(on({ provider: 'tdx-local' }), context({ info: unset })).market.status.kind).toBe(
       'unconfigured',
     )
+  })
+})
+
+describe('Alpaca（只读行情）', () => {
+  const alpaca = (patch: Partial<Connection> = {}) => on({ provider: 'alpaca', ...patch })
+  it('行情随数据源：没配置是未配置、配好了是已连接；账户与下单一直是「不适用」，不借用账户通道', () => {
+    const ready = describeConnection(alpaca(), context({ info: info({}, { id: 'alpaca', state: 'ready' }) }))
+    expect(kinds(ready)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(ready.account.led).toBe('off')
+    expect(ready.account.text).toBe('不适用')
+    const bare = describeConnection(
+      alpaca(),
+      context({ info: info({}, { id: 'alpaca', state: 'needs_setup', note: '还没有配置 Alpaca 的密钥' }) }),
+    )
+    expect(kinds(bare)).toEqual(['unconfigured', 'unavailable', 'unavailable'])
   })
 })

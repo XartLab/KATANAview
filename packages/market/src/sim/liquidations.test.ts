@@ -6,7 +6,7 @@ import { createSimFeed, type SimClock } from './sim-feed'
 import { simBars, simInstrumentByRef } from './sim-market'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
-const SIM1 = simInstrumentByRef('SIM1USDT.P@sim')!
+const SIM1 = simInstrumentByRef('SIM1USDT-PERP.SIM')!
 const HOUR = 3_600_000
 const signal = () => new AbortController().signal
 
@@ -29,7 +29,7 @@ describe('模拟强平', () => {
   })
 
   it('只有永续有，现货没有', () => {
-    const spot = simInstrumentByRef('SIM3USDT@sim')!
+    const spot = simInstrumentByRef('SIM3USDT.SIM')!
     expect(simLiquidations(spot, { start: NOW - HOUR, end: NOW, limit: Infinity, now: NOW })).toEqual([])
   })
 

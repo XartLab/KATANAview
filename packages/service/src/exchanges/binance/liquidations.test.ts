@@ -60,7 +60,7 @@ describe('forceOrder 解析', () => {
 })
 
 describe('订阅强平', () => {
-  const subscribe = (liquidations = make(), symbol = 'BTCUSDT.P@binance') => {
+  const subscribe = (liquidations = make(), symbol = 'BTCUSDT-PERP.BINANCE') => {
     const got: Liquidation[] = []
     const status: [boolean, string | undefined][] = []
     const stop = liquidations.subscribeLiquidations(
@@ -123,7 +123,7 @@ describe('订阅强平', () => {
     conn().push('btcusdt@forceOrder', sample.withUnknownFields)
     await until(() => got.length === 3)
     const ask = (extra: { start?: number; end?: number; limit: number }) =>
-      liquidations.getLiquidations({ symbol: 'BTCUSDT.P@binance', signal, ...extra })
+      liquidations.getLiquidations({ symbol: 'BTCUSDT-PERP.BINANCE', signal, ...extra })
     expect((await ask({ limit: 10 })).map((item) => item.time)).toEqual([1568014460893, 1568014462000, 1568014463000])
     expect((await ask({ limit: 2 })).map((item) => item.time)).toEqual([1568014462000, 1568014463000])
     expect((await ask({ limit: 10, start: 1568014462000, end: 1568014462500 })).map((item) => item.time)).toEqual([
@@ -133,21 +133,21 @@ describe('订阅强平', () => {
     stop()
     expect(await ask({ limit: 10 })).toHaveLength(3)
     // 没订阅过的品种没有历史。
-    expect(await liquidations.getLiquidations({ symbol: 'ETHUSDT.P@binance', limit: 10, signal })).toEqual([])
+    expect(await liquidations.getLiquidations({ symbol: 'ETHUSDT-PERP.BINANCE', limit: 10, signal })).toEqual([])
   })
 
   it('现货没有强平：订阅直接说没有，不开连接；历史给空', async () => {
     fake = await sampleExchange()
-    const { got, status } = subscribe(make(), 'BTCUSDT@binance')
+    const { got, status } = subscribe(make(), 'BTCUSDT.BINANCE')
     expect(status).toEqual([[false, expect.stringContaining('现货没有强平')]])
     await wait(50)
     expect(fake.history('spot')).toHaveLength(0)
     expect(got).toEqual([])
-    expect(await make().getLiquidations({ symbol: 'BTCUSDT@binance', limit: 10, signal })).toEqual([])
+    expect(await make().getLiquidations({ symbol: 'BTCUSDT.BINANCE', limit: 10, signal })).toEqual([])
   })
 
   it('不是币安的品种：报出来', () => {
-    const { status } = subscribe(createLiquidations({ markets: undefined as never, known: async () => true }), 'X@okx')
+    const { status } = subscribe(createLiquidations({ markets: undefined as never, known: async () => true }), 'X.OKX')
     expect(status[0]).toEqual([false, expect.stringContaining('不是币安的品种')])
   })
 })

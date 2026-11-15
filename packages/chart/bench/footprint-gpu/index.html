@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>足迹 GPU 画法基准（#1944）</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0e0f12;
+        color: #e6e7ea;
+        font:
+          13px/1.5 system-ui,
+          sans-serif;
+      }
+      #stage {
+        width: 1600px;
+        height: 900px;
+      }
+      pre {
+        margin: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="status">等 run.mjs 或在控制台调 fpBench</pre>
+    <div id="stage"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

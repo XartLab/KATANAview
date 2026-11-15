@@ -17,12 +17,15 @@ const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
 
-const ctx = { instance: { id: 'c1', symbol: 'SIM1USDT.P@sim' }, settings: { orderQty: 0 } } as unknown as PanelContext
+const ctx = {
+  instance: { id: 'c1', symbol: 'SIM1USDT-PERP.SIM' },
+  settings: { orderQty: 0 },
+} as unknown as PanelContext
 const scopeWith = (last: string | null) =>
   vi.mocked(useTradeScope).mockReturnValue({
     host: {} as never,
     trading: { last, locked: false, connected: true } as never,
-    scope: { accountId: 'a1', instrument: 'SIM1USDT.P@sim' },
+    scope: { accountId: 'a1', instrument: 'SIM1USDT-PERP.SIM' },
   })
 
 describe('图例下面的买卖条（#352 评审）', () => {

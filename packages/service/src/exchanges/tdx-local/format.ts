@@ -64,7 +64,7 @@ export const FILE_KINDS: Readonly<Record<FileKind, { dir: string; ext: string; m
   lc5: { dir: 'fzline', ext: 'lc5', minutes: 5 },
 }
 
-export const PREFIX: Readonly<Record<AshareVenue, 'sh' | 'sz' | 'bj'>> = { sse: 'sh', szse: 'sz', bse: 'bj' }
+export const PREFIX: Readonly<Record<AshareVenue, 'sh' | 'sz' | 'bj'>> = { XSHG: 'sh', XSHE: 'sz', BJSE: 'bj' }
 
 /** 文件的相对路径（相对 vipdoc）：sh/lday/sh600519.day。 */
 export const fileOf = (kind: FileKind, venue: AshareVenue, code: string): string =>
@@ -80,16 +80,16 @@ export type Layout = {
 // 代码段 → 日线的价格除数与量的单位，先匹配的生效。出处：tdxpy 的 get_security_type 与 SECURITY_COEFFICIENT，加 mootdx 的补充（见文件头）；
 // 沪市 56 开头的 ETF 两个库都没有，照 51、58 同类处理（我们的目录把 56 也认作 ETF，ashare/symbols.ts），待核对；北交所见文件头第 3 条。
 const LAYOUTS: readonly { venue: AshareVenue; pattern: RegExp; layout: Layout }[] = [
-  { venue: 'sse', pattern: /^(000|88|99)/, layout: { priceDivisor: 100, lots: true } },
-  { venue: 'sse', pattern: /^(60|68)/, layout: { priceDivisor: 100, lots: false } },
-  { venue: 'sse', pattern: /^90/, layout: { priceDivisor: 1000, lots: false } },
-  { venue: 'sse', pattern: /^(50|51|56|58)/, layout: { priceDivisor: 1000, lots: true } },
-  { venue: 'sse', pattern: /^(01|02|10|11|12|13|14|15|16|17|18|19|20)/, layout: { priceDivisor: 1000, lots: true } },
-  { venue: 'szse', pattern: /^(00|30|20)/, layout: { priceDivisor: 100, lots: false } },
-  { venue: 'szse', pattern: /^39/, layout: { priceDivisor: 100, lots: true } },
-  { venue: 'szse', pattern: /^(15|16|18|10|11|12|13|14)/, layout: { priceDivisor: 1000, lots: false } },
-  { venue: 'bse', pattern: /^899/, layout: { priceDivisor: 100, lots: true } },
-  { venue: 'bse', pattern: /^(4|8|92)/, layout: { priceDivisor: 100, lots: false } },
+  { venue: 'XSHG', pattern: /^(000|88|99)/, layout: { priceDivisor: 100, lots: true } },
+  { venue: 'XSHG', pattern: /^(60|68)/, layout: { priceDivisor: 100, lots: false } },
+  { venue: 'XSHG', pattern: /^90/, layout: { priceDivisor: 1000, lots: false } },
+  { venue: 'XSHG', pattern: /^(50|51|56|58)/, layout: { priceDivisor: 1000, lots: true } },
+  { venue: 'XSHG', pattern: /^(01|02|10|11|12|13|14|15|16|17|18|19|20)/, layout: { priceDivisor: 1000, lots: true } },
+  { venue: 'XSHE', pattern: /^(00|30|20)/, layout: { priceDivisor: 100, lots: false } },
+  { venue: 'XSHE', pattern: /^39/, layout: { priceDivisor: 100, lots: true } },
+  { venue: 'XSHE', pattern: /^(15|16|18|10|11|12|13|14)/, layout: { priceDivisor: 1000, lots: false } },
+  { venue: 'BJSE', pattern: /^899/, layout: { priceDivisor: 100, lots: true } },
+  { venue: 'BJSE', pattern: /^(4|8|92)/, layout: { priceDivisor: 100, lots: false } },
 ]
 
 /** 这个代码的日线布局；代码段没认过的返回 null（不猜倍数，猜错价格会差十倍）。 */
