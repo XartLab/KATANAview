@@ -50,8 +50,13 @@ function descendantsOf(root: number): number[] {
     if (Number.isInteger(pid) && Number.isInteger(ppid)) children.set(ppid, [...(children.get(ppid) ?? []), pid])
   }
   const found: number[] = []
-  for (const queue = [root]; queue.length > 0;)
-    for (const child of children.get(queue.pop() as number) ?? []) (found.push(child), queue.push(child))
+  const queue = [root]
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    for (const child of children.get(next) ?? []) {
+      found.push(child)
+      queue.push(child)
+    }
+  }
   return found
 }
 
