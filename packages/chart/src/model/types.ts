@@ -731,7 +731,8 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
 /**
  * 单击 / 双击（照 lightweight-charts 的 MouseEventParams）。x、y：指针在图表里的位置（CSS 像素）；logical：那里的逻辑序号；
  * index / time / bar：那里那根 K 线（没有 K 线时为 null）；pane / price：那里的窗格与那格价格轴上的值；
- * hovered：那里命中的可画层给的 id（没有命中为 null）。只在图表区域里发，坐标轴上不发。
+ * hovered：那里命中的可画层给的 id（没有命中为 null）；ctrl：按没按着 Ctrl（mac 上 Cmd 也算，TradingView 的 Ctrl / Cmd + 中键删一档斐波那契用）。
+ * 只在图表区域里发，坐标轴上不发。
  */
 export type ChartMouseEvent = {
   x: number
@@ -743,6 +744,7 @@ export type ChartMouseEvent = {
   pane: string | null
   price: number | null
   hovered: string | null
+  ctrl: boolean
 }
 
 /**

@@ -905,3 +905,61 @@ describe('文字、表格、图片', () => {
     expect(layer.drawings()[0].anchored).toBeUndefined()
   })
 })
+
+describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
+  it('橡皮擦：点到的删掉、锁定的不删，空白处与绘图上都是橡皮擦指针且不带拖动；关掉后单击回到选中', () => {
+    const { layer, paint } = setup()
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 200 })
+    const [low, high] = layer.drawings()
+    layer.setDrawingLocked(high.id, true)
+    layer.setEraser(true)
+    paint()
+    expect(layer.selection()).toEqual([])
+    const over = layer.hitTest!(200, 300)
+    expect(over?.cursor).toContain('data:image/svg+xml')
+    expect(over?.drag).toBeUndefined()
+    expect(layer.hitTest!(200, 50)?.cursor).toContain('data:image/svg+xml')
+    expect(layer.hitTest!(200, 200)?.cursor).toBe('not-allowed')
+    expect(layer.click({ x: 200, y: 200 })).toBe(true)
+    expect(layer.drawings().map((d) => d.id)).toEqual([low.id, high.id])
+    expect(layer.click({ x: 200, y: 300 })).toBe(true)
+    expect(layer.drawings().map((d) => d.id)).toEqual([high.id])
+    layer.setEraser(false)
+    paint()
+    layer.click({ x: 200, y: 200 })
+    expect(layer.selection()).toEqual([high.id])
+  })
+
+  it('拿着工具时橡皮擦让位给落点', () => {
+    const { layer } = setup()
+    layer.setEraser(true)
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y: 300 })
+    expect(layer.drawings()).toHaveLength(1)
+  })
+
+  it('Ctrl + 中键删一档：点在 0.5 那一档（价 150，y = 350）上，只有那一档的勾去掉；别处、锁定的不动', () => {
+    // 回撤从 200（第 10 根）拉到 100（第 30 根）：c 档的价 = 100 + c × (200 − 100)，0.5 档 150 → y = 350，0.382 档 138.2 → y = 361.8。
+    // 档位文字要量字宽：Node 里没有 document，给一个拿不到画布的替身，量字退回按字号估。
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    const { layer, paint } = setup()
+    layer.setTool('fib-retracement')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 400 })
+    paint()
+    expect(layer.hideLevelAt({ x: 200, y: 20 })).toBe(false)
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(true)
+    const levels = layer.drawings()[0].style.levels!
+    expect(levels.filter((level) => !level.visible).map((level) => level.coeff)).toContain(0.5)
+    expect(levels.find((level) => level.coeff === 0.382)?.visible).toBe(true)
+    expect(levels.find((level) => level.coeff === 0.618)?.visible).toBe(true)
+    // 隐藏了的那一档不再命中。
+    expect(layer.hideLevelAt({ x: 200, y: 350 })).toBe(false)
+    layer.setDrawingLocked(layer.drawings()[0].id, true)
+    expect(layer.hideLevelAt({ x: 200, y: 361.8 })).toBe(false)
+    vi.unstubAllGlobals()
+  })
+})

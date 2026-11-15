@@ -5,7 +5,7 @@
 // hitTest / drag，单击与双击由宿主从 subscribeClick / subscribeDblClick 转进来，Shift / Ctrl 由层自己听窗口按键（宿主也可用 setModifiers 给）。
 // 上游 manager 的逻辑已全部接上：双击结束与再点最后一个顶点结束、按住画、Shift / Ctrl 约束与 Ctrl 拖动复制、磁吸强弱、多选与批量删除移动、Ctrl / Cmd 拖框选（TradingView 有、上游没有，我们加的）、
 // 悬停与锁定锚点、单个与全部隐藏锁定、按周期显示、文字与表格编辑事件、图片。
-// 没有照搬的：撤销栈与 gestureEnd（宿主没有撤销）、exportJSON / importJSON（存档走 setDrawings / parseDrawings）、Z 序、
+// 没有照搬的：撤销栈与 gestureEnd（撤销做在宿主的工作区层，KATANAview #696）、exportJSON / importJSON（存档走 setDrawings / parseDrawings）、Z 序、
 // 时间轴标签（引擎的可画层暂时只有价格轴标签）、holdChart（引擎的 drag 已经接管指针）。
 
 import { drawScene } from '../drawings/canvas'
@@ -39,9 +39,10 @@ import {
   type TableUi,
 } from '../drawings/kinds/table'
 import { sceneLockedAnchors, sceneOf } from '../drawings/scene'
+import { fibLevelAt } from '../drawings/scene/fib'
 import type { Scene } from '../drawings/scene/types'
 import type { HitResult, Pt } from '../drawings/shared'
-import { defaultStyleFor, findOverlaySpec, type OverlaySpec } from '../drawings/specs'
+import { defaultStyleFor, FIB_LEVEL_DEFAULTS, findOverlaySpec, type OverlaySpec } from '../drawings/specs'
 import { isVisibleOnInterval, type DataPoint, type Drawing, type DrawingKind, type NewDrawing } from '../drawings/types'
 import { scopeCoords } from './drawing-coords'
 import type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveDrag, PrimitiveHost, PrimitiveScope } from './primitive'
@@ -114,6 +115,16 @@ export type DrawingLayer = ChartPrimitive & {
   setHidden(hidden: boolean): void
   /** 锁定全部绘图（照 TradingView 的 Lock all drawings）：能选中，不能拖、不能删。 */
   setLocked(locked: boolean): void
+  /**
+   * 橡皮擦光标（照 TradingView 的 Eraser：点哪个绘图删哪个）：开着时主图里指针是橡皮擦，单击删掉点到的最上面那个绘图
+   * （锁定的、整张图锁着时不删），绘图不能选中、不能拖，按住拖照旧平移图表。拿着工具时让位给落点。默认关。
+   */
+  setEraser(on: boolean): void
+  /**
+   * 隐藏 point（窗格内 CSS 像素）处斐波那契回撤 / 趋势斐波那契扩展的那一档（照 TradingView 的 Ctrl / Cmd + 中键删一档：
+   * 那一档的勾去掉，设置窗里还能勾回来）。锁定的、整张图锁着时不动。返回是否隐藏了一档。
+   */
+  hideLevelAt(point: Pt): boolean
   /** 主图上单击（窗格内 CSS 像素）：拿着工具时落一个点；否则选中点到的图形（Shift / Ctrl 加选或减选）、点空白处取消选中。返回是否用掉了这次单击。 */
   click(point: Pt): boolean
   /** 主图上双击：拿着折线 / 路径类工具时结束它；双击文字类图形时请宿主开编辑框。返回是否用掉了。 */
@@ -140,6 +151,16 @@ export type DrawingLayer = ChartPrimitive & {
   endTableEdit(): void
   tableOp(id: string, op: TableOp): void
 }
+
+/**
+ * 橡皮擦指针：SVG 图片指针（照 view/cursors.ts 的圆点做法），16 × 16，热点在左下角的擦头。图形是我们自己画的斜放橡皮，
+ * 深色描边加浅色填充，亮、暗底上都看得见。
+ */
+const ERASER_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">' +
+  '<path d="M9.5 1.5 14.5 6.5 7 14H3.5L1.5 12Z" fill="#f2f2f2" stroke="#1a1a1a" stroke-width="1.2" stroke-linejoin="round"/>' +
+  '<path d="M5 6 10 11" stroke="#1a1a1a" stroke-width="1.2"/></svg>'
+const ERASER_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(ERASER_SVG)}") 2 13, pointer`
 
 const newId = () => `dw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
 
@@ -189,6 +210,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
    */
   let measuring = false
   let measure: string | null = null
+  let eraser = false
 
   const redraw = () => host?.requestUpdate()
   // 宿主拿 drawings() 当外部存储的快照（useSyncExternalStore）：list 没变时要给同一个数组。
@@ -723,6 +745,31 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     setLocked(next) {
       locked = next
     },
+    setEraser(on) {
+      if (eraser === on) return
+      eraser = on
+      if (on) setSelection([])
+      redraw()
+    },
+    hideLevelAt(point) {
+      if (!frame || locked || hidden) return false
+      const { coords, w, h } = frame
+      for (let i = list.length - 1; i >= 0; i--) {
+        const d = list[i]
+        if (!shown(d) || d.locked) continue
+        if (d.kind !== 'fib-retracement' && d.kind !== 'trend-based-fib-extension') continue
+        const pts = screenPoints(coords, d, { w, h })
+        const level = pts ? fibLevelAt(d, pts, point, w, coords) : null
+        if (!level) continue
+        const levels = (d.style.levels ?? FIB_LEVEL_DEFAULTS).map((item, index) =>
+          index === level.index ? { ...item, visible: false } : { ...item },
+        )
+        list = list.map((item) => (item.id === d.id ? ({ ...d, style: { ...d.style, levels } } as Drawing) : item))
+        changed()
+        return true
+      }
+      return false
+    },
     click(point) {
       if (measure) {
         list = list.filter((d) => d.id !== measure)
@@ -735,6 +782,13 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         return true
       }
       const hit = hitTopmost(point)
+      if (eraser) {
+        if (!hit || locked || hit.drawing.locked) return hit !== null
+        list = list.filter((d) => d.id !== hit.drawing.id)
+        if (hovered?.id === hit.drawing.id) hovered = null
+        changed()
+        return true
+      }
       const multi = shift || ctrl
       // 有选中时 Shift 单击空白是加选里的「保持选中」（下面），不开测量。
       if (!hit && shift && selected.length === 0 && !locked && !hidden) {
@@ -894,10 +948,13 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         redraw()
       }
       const edge = hoverTableEdge(hit)
+      if (!hit && eraser) return { id: `${DRAWING_HIT}place`, cursor: ERASER_CURSOR }
       // 空白处按住 Ctrl / Cmd：按下拖是框选，不平移图表（不拖只点照旧是单击，加选时点空白处保持选中）。
       if (!hit)
         return ctrl && !hidden ? { id: `${DRAWING_HIT}place`, cursor: 'crosshair', drag: marqueeDrag(point) } : null
       const id = `${DRAWING_HIT}${hit.drawing.id}`
+      // 橡皮擦：点到的才删，不拖（按住拖照旧平移）；锁定的给「不能」指针。
+      if (eraser) return { id, cursor: hit.drawing.locked || locked ? 'not-allowed' : ERASER_CURSOR }
       if (hit.drawing.locked || locked) return { id, cursor: 'default' }
       if (edge) {
         const cursorOfEdge =
