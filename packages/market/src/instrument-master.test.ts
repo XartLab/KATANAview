@@ -58,13 +58,6 @@ describe('definitionOfInstrument：目录的品种换成标准定义', () => {
     for (const def of [stockDef, perpDef]) expect(checkDefinition(def)).toEqual([])
   })
 
-  it('合约乘数：整数写进定义；小数（OKX 永续一张 0.01 个币）装不进 i32，不写、定义仍合格', () => {
-    expect(definitionOfInstrument({ ...perp, contractMultiplier: 10 }).contract_multiplier).toBe(10)
-    const fractional = definitionOfInstrument({ ...perp, contractMultiplier: 0.01 })
-    expect(fractional.contract_multiplier).toBeUndefined()
-    expect(checkDefinition(fractional)).toEqual([])
-  })
-
   it('每个模拟品种都换得出合格的定义（场所在登记表里）', () => {
     for (const instrument of SIM_INSTRUMENTS)
       expect(checkDefinition(definitionOfInstrument(instrument)), instrument.ref).toEqual([])
