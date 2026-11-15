@@ -7042,7 +7042,7 @@ msgstr "Deny"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noMarkPrice"
-msgstr "No mark price available, so the risk cannot be calculated"
+msgstr "No mark price available for {ref}, so the risk cannot be calculated: subscription started, try again shortly"
 
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
