@@ -85,7 +85,11 @@ describe.each(PACKAGES)('$name 包不带 Node、DOM 与浏览器存储', ({ name
     }
     const declared = Object.keys(manifest.dependencies ?? {}).sort()
     // 白名单里的子路径（assemblyscript/asc）算它的包（assemblyscript）；工作区内的包的 /testing 出口不算依赖。
-    const packageOf = (item: string) => item.split('/').slice(0, item.startsWith('@') ? 2 : 1).join('/')
+    const packageOf = (item: string) =>
+      item
+        .split('/')
+        .slice(0, item.startsWith('@') ? 2 : 1)
+        .join('/')
     const expected = [...new Set(allowed.filter((item) => !item.endsWith('/testing')).map(packageOf))].sort()
     expect(declared).toEqual(expected)
   })
