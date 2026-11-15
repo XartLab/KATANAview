@@ -85,6 +85,19 @@ describe('通知路由', () => {
     expect(forA[0]?.text).toContain('同类事件 5 次')
   })
 
+  it('告警只勾了几个渠道：只推那几个；勾的渠道不同的不合并成一条', async () => {
+    const { router, advance, sent, event } = rig()
+    router.handle(event({ to: ['b'], detail: 'only b' }))
+    router.handle(event({ detail: 'everyone' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent.filter((item) => item.text.includes('only b')).map((item) => item.destination)).toEqual(['feishu-b'])
+    expect(sent.filter((item) => item.text.includes('everyone')).map((item) => item.destination)).toEqual([
+      'feishu-a',
+      'feishu-b',
+    ])
+  })
+
   it('不同类的各发各的', async () => {
     const { router, advance, sent, event } = rig()
     router.handle(event())

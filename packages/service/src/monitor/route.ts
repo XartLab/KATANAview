@@ -17,6 +17,8 @@ import type { MonitorService } from './service.ts'
 
 export const MONITOR_PATH = '/monitor'
 const MAX_BODY = 8 * 1024
+/** 告警的请求可以带编好的指标脚本（base64，上限见 @katanaview/alerts 的 MAX_SCRIPT_WASM，多条件里可能有好几份）。 */
+const MAX_ALERT_BODY = 1024 * 1024
 
 export type MonitorAdmin = { of(principal: Principal): MonitorService | null }
 
@@ -64,7 +66,7 @@ export async function routeMonitor(
     const [kind, id, action] = parts
     if (kind === 'alerts' && parts.length === 1) {
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
-      const body = await readJson(request, MAX_BODY)
+      const body = await readJson(request, MAX_ALERT_BODY)
       if (!isRecord(body) || !isRecord(body.action) || typeof body.action.type !== 'string')
         return reply(400, { error: 'invalid' })
       // applyAlertAction 直接解构动作：缺字段会抛，在这里按动作类型挡成 400。

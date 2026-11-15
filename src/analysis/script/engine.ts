@@ -35,7 +35,10 @@ const FLAGS = [
   '64',
 ]
 
-export type CompileResult = { ok: true; module: WebAssembly.Module } | { ok: false; error: string }
+/** binary 是编好的 WASM 字节：告警（#1991）把它交给本机服务在服务里跑。 */
+export type CompileResult =
+  | { ok: true; module: WebAssembly.Module; binary: Uint8Array<ArrayBuffer> }
+  | { ok: false; error: string }
 
 // oxlint-disable-next-line no-control-regex -- 去掉编译器输出里的终端颜色码
 const ANSI = /\u001b\[[0-9;]*m/g
@@ -69,9 +72,10 @@ export async function compileScript(source: string): Promise<CompileResult> {
     },
   })
   if (error || !binary) return { ok: false, error: compileError(errors || (error?.message ?? '')) }
-  const module = await WebAssembly.compile(binary)
+  const bytes = new Uint8Array(binary as Uint8Array)
+  const module = await WebAssembly.compile(bytes)
   const check = checkModule(module)
-  return check ? { ok: false, error: check } : { ok: true, module }
+  return check ? { ok: false, error: check } : { ok: true, module, binary: bytes }
 }
 
 const ALLOWED_IMPORTS: ReadonlySet<string> = new Set(['out', 'input', 'seg', 'rect', 'stop', 'remove'])
