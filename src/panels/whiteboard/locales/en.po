@@ -54,8 +54,16 @@ msgid "白板太大或有不支持的元素，最近的修改没有保存"
 msgstr "The whiteboard is too large or has unsupported elements; the latest changes were not saved"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
+msgid "白板太大或有不支持的元素，这条建议没能接受"
+msgstr "The whiteboard is too large or has unsupported elements; this suggestion could not be accepted"
+
+#: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。"
 msgstr "Draw right on the canvas. What AI proposes shows up here as dashed suggestions for you to accept or reject."
+
+#: src/panels/whiteboard/WhiteboardBody.tsx
+msgid "知道了"
+msgstr "Got it"
 
 #: src/panels/whiteboard/spec.tsx
 #: src/panels/whiteboard/WhiteboardBody.tsx

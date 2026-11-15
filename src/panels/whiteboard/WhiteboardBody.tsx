@@ -58,6 +58,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
 
   // 画布改动存不进存档（元素不合规、太大）时留下错误条；之后的编辑也存不进去，直到「撤销到上次已保存」把画布换回存档里的内容。
   const [saveError, setSaveError] = useState(false)
+  const [acceptError, setAcceptError] = useState(false)
   const [canvasKey, setCanvasKey] = useState(0)
   const control = useRef<{ flush: () => void; cancel: () => void }>({ flush: () => {}, cancel: () => {} })
   const act = (op: Parameters<typeof ctx.dispatch>[0]) => ctx.dispatch(op)
@@ -81,12 +82,13 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
     if (needs && (converted === undefined || converted === 'failed')) return
     // 先把画布上还没写的改动写进存档，免得它之后到点把刚接受的元素覆盖掉。
     control.current.flush()
-    act({
+    const result = act({
       type: 'whiteboard',
       op: 'accept',
       id: proposal.id,
       ...(needs ? { elements: freshIds(converted as BoardElement[]) } : {}),
     })
+    setAcceptError(!result.ok)
   }
 
   return (
@@ -112,6 +114,14 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
           <span>{t`白板太大或有不支持的元素，最近的修改没有保存`}</span>
           <Button size="sm" onClick={revert}>
             {t`撤销到上次已保存`}
+          </Button>
+        </div>
+      )}
+      {acceptError && !saveError && (
+        <div className="kc-whiteboard-error" role="alert">
+          <span>{t`白板太大或有不支持的元素，这条建议没能接受`}</span>
+          <Button size="sm" onClick={() => setAcceptError(false)}>
+            {t`知道了`}
           </Button>
         </div>
       )}

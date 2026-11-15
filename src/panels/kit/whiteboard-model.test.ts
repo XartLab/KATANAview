@@ -88,6 +88,23 @@ describe('白板模型', () => {
     expect(isBoard({ elements: [{ id: 'f', type: 'freedraw', points }], proposals: [] })).toBe(false)
   })
 
+  it('angle、opacity、scale 与嵌套的 label/start/end 里的数值同样检查范围', () => {
+    const base = { id: 't', type: 'rectangle', x: 0, y: 0 }
+    const ok = (extra: object) =>
+      applyWhiteboard(undefined, { op: 'propose', elements: [{ ...base, ...extra }] }, context).ok
+    expect(ok({ angle: 1, opacity: 50, scale: [1, 1] })).toBe(true)
+    expect(ok({ angle: 1e9 })).toBe(false)
+    expect(ok({ angle: Number.NaN })).toBe(false)
+    expect(ok({ opacity: 101 })).toBe(false)
+    expect(ok({ opacity: -1e3 })).toBe(false)
+    expect(ok({ scale: [1e6, 1] })).toBe(false)
+    expect(ok({ scale: 3 })).toBe(false)
+    expect(ok({ label: { text: 'a', fontSize: 1e7 } })).toBe(false)
+    expect(ok({ start: { x: Number.NaN } })).toBe(false)
+    expect(ok({ end: { width: 1e9 } })).toBe(false)
+    expect(ok({ start: { x: 1, y: 2 }, end: { x: 3 }, label: { text: 'a', fontSize: 20 } })).toBe(true)
+  })
+
   it('set 里有不合规元素（如图片）整份被拒，存档不动', () => {
     const start: Board = { elements: [rect('a')], proposals: [] }
     const result = applyWhiteboard(start, { op: 'set', elements: [rect('a'), { id: 'i', type: 'image' }] }, context)

@@ -48,6 +48,9 @@ const MAX_COORD = 1_000_000
 const MAX_FONT_SIZE = 1000
 const MAX_STROKE_WIDTH = 100
 const MAX_POINTS = 20_000
+const MAX_ANGLE = 4 * Math.PI // 库里角度在 0..2π，留一圈余地；待定（#2002）
+const MAX_OPACITY = 100
+const MAX_SCALE = 100
 
 // 正式元素的类型：不收图片（文件表不存档）、内嵌网页（外部内容）。建议只收下面 PROPOSAL_TYPES 这几种。
 const BOARD_TYPES = new Set([
@@ -79,10 +82,24 @@ const isPoints = (value: unknown) =>
     ))
 
 // 骨架里嵌套的 start / end / label（库转换时才展开）：必须是对象，label 的文字同样限长。
+const hasValidNumbers = (value: Record<string, unknown>) =>
+  inRange(value.x, MAX_COORD) &&
+  inRange(value.y, MAX_COORD) &&
+  inRange(value.width, MAX_COORD) &&
+  inRange(value.height, MAX_COORD) &&
+  inRange(value.fontSize, MAX_FONT_SIZE) &&
+  inRange(value.strokeWidth, MAX_STROKE_WIDTH) &&
+  inRange(value.angle, MAX_ANGLE) &&
+  inRange(value.opacity, MAX_OPACITY) &&
+  (value.scale === undefined ||
+    (Array.isArray(value.scale) && value.scale.length === 2 && value.scale.every((n) => inRange(n, MAX_SCALE)))) &&
+  isPoints(value.points)
+
 const isNested = (value: unknown) =>
   value === undefined ||
   (isRecord(value) &&
-    (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS)))
+    (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS)) &&
+    hasValidNumbers(value))
 
 const isElement = (value: unknown, types: ReadonlySet<string>): value is BoardElement =>
   isRecord(value) &&
@@ -92,13 +109,7 @@ const isElement = (value: unknown, types: ReadonlySet<string>): value is BoardEl
   typeof value.type === 'string' &&
   types.has(value.type) &&
   (value.text === undefined || (typeof value.text === 'string' && value.text.length <= MAX_TEXT_CHARS)) &&
-  inRange(value.x, MAX_COORD) &&
-  inRange(value.y, MAX_COORD) &&
-  inRange(value.width, MAX_COORD) &&
-  inRange(value.height, MAX_COORD) &&
-  inRange(value.fontSize, MAX_FONT_SIZE) &&
-  inRange(value.strokeWidth, MAX_STROKE_WIDTH) &&
-  isPoints(value.points) &&
+  hasValidNumbers(value) &&
   isNested(value.label) &&
   isNested(value.start) &&
   isNested(value.end)

@@ -202,3 +202,46 @@ test('whiteboard-save-failure-is-visible', async ({ page }) => {
   await expect(alert).toBeHidden()
   expect((await savedBoard(page))?.elements.map((e) => e.type)).toEqual(['rectangle'])
 })
+
+test('whiteboard-accept-failure-is-visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openApp(page)
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
+  const added = await page.evaluate(() =>
+    window.katana!.connect({ kind: 'script', name: 'e2e' }).addPanel('whiteboard'),
+  )
+  const widgetId = (added as unknown as { widgetId: string }).widgetId
+  await expect(page.locator('canvas.interactive')).toBeVisible({ timeout: 45_000 })
+
+  // 两条各约 0.27 MB 的建议各自都存得下；库转成完整元素后文字会存两份、体积翻倍，第一条接受还在 1 MB 内，两条都接受就超过上限。
+  const elements = Array.from({ length: 70 }, (_, index) => ({
+    id: `t${index}`,
+    type: 'text',
+    x: index * 10,
+    y: 0,
+    text: String(index % 10).repeat(3800),
+  }))
+  for (const title of ['甲', '乙']) {
+    const proposed = await page.evaluate(
+      ([id, items, name]) =>
+        window
+          .katana!.connect({ kind: 'script', name: 'e2e' })
+          .exec(id as string, { type: 'whiteboard', op: 'propose', elements: items, title: name } as never),
+      [widgetId, elements, title] as const,
+    )
+    expect(JSON.stringify(proposed)).toContain('"ok":true')
+  }
+
+  const accept = page.getByRole('button', { name: '接受' })
+  const alert = page.getByRole('alert').filter({ hasText: '没能接受' })
+  await expect(accept.first()).toBeEnabled({ timeout: 30_000 })
+  await accept.first().click()
+  await expect(alert).toBeHidden()
+  await expect(accept.first()).toBeEnabled({ timeout: 30_000 })
+  await accept.first().click()
+  await expect(alert).toBeVisible()
+  // 失败的那条还留着，没有丢；关掉提示后消失。
+  expect((await savedBoard(page))?.proposals).toHaveLength(1)
+  await alert.getByRole('button', { name: '知道了' }).click()
+  await expect(alert).toBeHidden()
+})
