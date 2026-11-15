@@ -208,6 +208,8 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.bars-volume-filter.input.type.option.volume': () =>
     i18n._({ id: 'study.bars-volume-filter.input.type.option.volume', message: '成交量' }),
   'study.bars-volume-filter.short': () => i18n._({ id: 'study.bars-volume-filter.short', message: 'K 线量过滤' }),
+  'study.big-trades.input.autoWindow': () =>
+    i18n._({ id: 'study.big-trades.input.autoWindow', message: '自动门槛的窗口（根）' }),
   'study.big-trades.input.buyColor': () => i18n._({ id: 'study.big-trades.input.buyColor', message: '买方颜色' }),
   'study.big-trades.input.labels': () => i18n._({ id: 'study.big-trades.input.labels', message: '气泡里写量' }),
   'study.big-trades.input.maxSize': () => i18n._({ id: 'study.big-trades.input.maxSize', message: '最大气泡直径' }),
@@ -215,7 +217,7 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.big-trades.input.maxVolume', message: '最大量（0 = 不限）' }),
   'study.big-trades.input.minSize': () => i18n._({ id: 'study.big-trades.input.minSize', message: '最小气泡直径' }),
   'study.big-trades.input.minVolume': () =>
-    i18n._({ id: 'study.big-trades.input.minVolume', message: '最小量（0 = 自动，平均量的 5 倍）' }),
+    i18n._({ id: 'study.big-trades.input.minVolume', message: '最小量（0 = 自动，窗口里平均量的 5 倍）' }),
   'study.big-trades.input.mode': () => i18n._({ id: 'study.big-trades.input.mode', message: '算法' }),
   'study.big-trades.input.mode.option.cumulative': () =>
     i18n._({ id: 'study.big-trades.input.mode.option.cumulative', message: '合并（买卖合在一起）' }),

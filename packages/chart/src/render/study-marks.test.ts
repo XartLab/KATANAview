@@ -121,6 +121,29 @@ describe('主图标注（指标的 marks）', () => {
     expect(cellsByBar([{ dots: [] }])).toBeUndefined()
   })
 
+  it('气泡：先画完所有的圆再写字，后画的圆不盖前面的字；字跟别的气泡的字相交就都不写（#1132）', () => {
+    const f = frame()
+    const draw = (bubbles: { index: number; price: number; value: number }[]) => {
+      const { ctx, calls } = recorder()
+      drawMarks(ctx, f, [{ bubbles: bubbles.map((b) => ({ ...b, color: 'up', size: 40 })) }], extent)
+      return calls
+    }
+    // 两个相交的气泡（圆心差 20px，直径 40），字「5」「6」各宽 6.6px，不相交：两个字都写，而且都在两个圆之后写。
+    const crossing = draw([
+      { index: 1, price: 100, value: 5 },
+      { index: 2, price: 100, value: 6 },
+    ])
+    const ops = crossing.filter((call) => call.op === 'arc' || call.op === 'fillText').map((call) => call.op)
+    expect(ops).toEqual(['arc', 'arc', 'fillText', 'fillText'])
+    // 同一根同一价位的两个气泡：字叠在一起，都不写，圆照画。
+    const stacked = draw([
+      { index: 1, price: 100, value: 5 },
+      { index: 1, price: 100, value: 6 },
+    ])
+    expect(stacked.filter((call) => call.op === 'arc')).toHaveLength(2)
+    expect(stacked.filter((call) => call.op === 'fillText')).toEqual([])
+  })
+
   it('水平线从起点那根的中线画到终点那根；没有终点画到右边；看不见的不画', () => {
     const { ctx, calls } = recorder()
     const f = frame()

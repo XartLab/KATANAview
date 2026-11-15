@@ -143,6 +143,9 @@ export function studyLabelParts(def: StudyDef, params: LayerParams | undefined):
     )
     .map((input) => {
       const value = values[input.key]
+      // 0 有专门意思的数值参数（大单的最小量、最大量，#1132）：图例写「自动」「不限」，不写「0 0」。
+      if ((input.type === 'int' || input.type === 'float') && input.zero && value === 0)
+        return input.zero === 'auto' ? t`自动` : t`不限`
       const options = input.type === 'source' ? sourceOptions(chartLabel) : input.type === 'enum' ? input.options : null
       const option = options?.find(([id]) => id === value)
       if (!options) return String(value)

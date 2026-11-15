@@ -1468,6 +1468,10 @@ msgstr "不限"
 msgid "study.bars-pattern.input.location.option.off"
 msgstr "不限"
 
+#: src/panels/chart/studies.ts
+msgid "不限"
+msgstr "不限"
+
 #: src/panels/chart/shared.ts
 msgid "两者"
 msgstr "两者"
@@ -2743,7 +2747,7 @@ msgstr "最小笔数（值）"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.minVolume"
-msgstr "最小量（0 = 自动，平均量的 5 倍）"
+msgstr "最小量（0 = 自动，窗口里平均量的 5 倍）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9804,6 +9808,7 @@ msgstr "脚本编辑器"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/studies.ts
 msgid "自动"
 msgstr "自动"
 
@@ -9884,6 +9889,11 @@ msgstr "自动锚定分布"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "自动锚定成交量分布图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.autoWindow"
+msgstr "自动门槛的窗口（根）"
 
 #: src/panels/chart/GoToDateDialog.tsx
 msgid "自定义区间"
