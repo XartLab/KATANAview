@@ -1670,3 +1670,10 @@
 - A 股规则在网关里查（`packages/execution/src/ashare-rules.ts`，纯函数，规则表在 market 包的 `rules-cn.ts`）：手数、最小价位、涨跌停、T+1、时段、只有限价。涨跌停价从桥的 `limits` 操作取（当天缓存），可卖数量取持仓的 `can_use`；这两项是场所提供的上下文，execution 包不带 Node 与网络。
 - 外部单：QMT 客户端或 QMT 内策略下的单，按「策略名不是 katana 或备注不是我们的短号」认出来，台账记 `by: external`，备注放对方的策略名；订单表加「来源」列标「外部下单」，按这一列排序时按策略名聚在一起（没有做树状分组）。
 - 实现者定的（用户未逐条确认）：桥的 `--env` 标签决定账户是模拟还是实盘（QMT 不告诉我们）；界面先只开放模拟账号，实盘沿用「实盘账户还没开放」（产品稿待定第 7 条），服务端两种都认；市价单与「一键平仓」（市价）拒绝，只有限价；账户权益（美元）一栏对人民币账户留空，不拿汇率去猜；成交的手续费没取；第一次下某只股票时涨跌停价还没取到会提示「稍后再试」；xtquant 的字段含义标「待核对」。
+
+## 2026-11-16 依赖安装与脚本入口换成 bun（#2088）
+
+- 决定：依赖安装与脚本入口用 bun 1.4.4，删 `pnpm-lock.yaml`、`pnpm-workspace.yaml`，换成 `bun.lock` 与 `package.json` 里的 `workspaces`（含 `catalog`）、`overrides`、`packageExtensions`。
+- 依据（本机 Windows、Node 26，2026-11-16 并排实测）：锁文件齐、缓存热的安装 pnpm 43s、bun 约 13s；单个脚本启动开销 pnpm 约 0.9s、bun 约 0.45s。lockfile 由 bun 从 `pnpm-lock.yaml` 迁移，版本不变。
+- bun 漏掉的：`bun pm pack` 不按 `publishConfig` 改写 `exports`（pnpm 会），`packages/chart/scripts/check-pack.mjs` 里照 pnpm 的做法改写一次再打包。发布 chart、market 到 npm 前要在 bun 的 `pm pack` 与 `publish` 上再验一次。
+- 没验证：CI runner（Linux、自托管）上的安装耗时与缓存行为；`BUN_CONFIG_REGISTRY` 的镜像设置。

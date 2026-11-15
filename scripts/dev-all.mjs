@@ -17,8 +17,8 @@ const children = [
   { name: 'ui', args: ['run', 'dev', ...process.argv.slice(2)] },
   { name: 'service', args: ['run', 'dev:service'] },
 ].map(({ name, args }) => {
-  // 各占一个进程组（POSIX）：pnpm 底下还有 sh、vp、node 好几层，只杀 pnpm 会留下占着端口的孙进程。
-  const child = spawn('pnpm', args, {
+  // 各占一个进程组（POSIX）：bun 底下还有 sh、vp、node 好几层，只杀 bun 会留下占着端口的孙进程。
+  const child = spawn('bun', args, {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
     shell: process.platform === 'win32',

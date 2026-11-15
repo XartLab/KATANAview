@@ -356,7 +356,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | X12 | 扩展表查询接口 | `/rows` 按日期、范围、过滤、排序、分页、列裁剪取数；`/values` 枚举取值 | 有 | 数据集的 `query.get` 与分析组件的 query 函数就是读口（#441、#442），参数按数据集声明，取不到写原因 | — | `docs/features.md:262-273` |
 | X13 | 市场级扩展表 | 没有标的列、每日一条的序列，如环境状态、情绪指数 | 有 | 数据集允许没有品种列：`cn.sentiment` 一个交易日一行，`macro.calendar` 是事件表 | — | `docs/features.md:275-277` |
 | X14 | 数据页 | 数据画像卡片、立即同步、修正、扩展历史、重算、清除 | 没有 | 【#1642 要做】建议不做：我们不存也不拉全市场数据；数据状态看连接和数据集目录 | [#171] | `操作说明书.md:804-914`；`pages/Data.tsx` |
-| X15 | 数据健康检查 | 日线、增强表、分钟 K 的覆盖区间与停更，财务缺口，单标的滞后 | 部分 | `pnpm data:check`（决策记录 0046）对真上游与本地仓库跑同一套契约检查，报覆盖区间、缺口（读每个分区最近一次取数的记录）、坏帧；是命令行，界面没有；数据集的更新时间与来源显示在分析组件的「原数」里。TSP 新增的日 K 自检、停牌体检、分钟缺口面板见 X16 | [#441] | `backend/app/custom/assistant/tools.py:1076-1159`；`操作说明书.md:808-823` |
+| X15 | 数据健康检查 | 日线、增强表、分钟 K 的覆盖区间与停更，财务缺口，单标的滞后 | 部分 | `bun run data:check`（决策记录 0046）对真上游与本地仓库跑同一套契约检查，报覆盖区间、缺口（读每个分区最近一次取数的记录）、坏帧；是命令行，界面没有；数据集的更新时间与来源显示在分析组件的「原数」里。TSP 新增的日 K 自检、停牌体检、分钟缺口面板见 X16 | [#441] | `backend/app/custom/assistant/tools.py:1076-1159`；`操作说明书.md:808-823` |
 | X16 | 数据修补与版本管理 | 日 K 自检、精准修补、数据版本管理；分钟缺口面板与批量补齐、停牌体检；历史日线缺陷在修复时落盘并让旧回测矩阵缓存失效 | 没有 | 【#1642 要做】同 X14；我们的体检命令只读不修补（决策记录 0046），仓库有回补与最近一次取数的记录（0045） | [#171] | `backend/app/services/data_integrity.py`；`backend/app/services/minute_gaps.py`；`frontend/src/components/data/MinuteGapPanel.tsx`；`frontend/src/components/data/DataIntegrityPanel.tsx` |
 | X17 | 单表配置分享 | 扩展数据卡片「导出配置」得一个 ZIP（不含密钥），「导入扩展配置」先预览、同名可换标识，不覆盖已有配置、数据与 Key | 部分 | 按配置接的数据源能导出 `.yaml`、清掉 token（配置文件里不写 token）；没有预览导入与同名换标识 | [#450] | `docs/extension-packages.md:17-21`；`frontend/src/components/ext-data/ExtConfigTransfer.tsx` |
 

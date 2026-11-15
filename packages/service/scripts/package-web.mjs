@@ -58,7 +58,7 @@ if (!existsSync(join(webBuild, 'index.html'))) {
 }
 
 // 1. 服务打成一个文件，查过里面没有模拟市场与测试车道（与桌面版同一个检查）。
-run('pnpm', ['exec', 'vp', 'pack'], { cwd: packageRoot })
+run('bun', ['x', 'vp', 'pack'], { cwd: packageRoot })
 run(process.execPath, [join(packageRoot, '..', 'desktop', 'scripts', 'check-service-bundle.mjs'), bundle])
 
 // 2. 预备块：所有目标共用（同一个 node 版本，不用代码缓存与快照，才能跨平台）。

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { collectTranslations, fillTranslations } from './merge/resolvers.mjs'
 import { sh } from './merge/git.mjs'
 
-export const LINGUI_EXTRACT = 'pnpm exec lingui extract --clean'
+export const LINGUI_EXTRACT = 'bun x lingui extract --clean'
 
 /** 文案目录按面板拆成多份（#1320）：src 下任何一层的 locales/<语言>.po 都认。 */
 export const PO = /^src\/(?:[^/]+\/)*locales\/[^/]+\.po$/

@@ -27,7 +27,7 @@ const label = args.label ?? 'run'
 const port = Number(process.env.CHART_BENCH_PORT ?? 5330)
 const here = import.meta.dirname
 
-const server = spawn('pnpm', ['exec', 'vp', 'dev', '--config', join(here, 'vite.config.ts')], {
+const server = spawn('bun', ['x', 'vp', 'dev', '--config', join(here, 'vite.config.ts')], {
   cwd: join(here, '../..'),
   env: { ...process.env, CHART_BENCH_PORT: String(port) },
   stdio: 'ignore',

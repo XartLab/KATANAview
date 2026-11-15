@@ -6,9 +6,9 @@
    搬代码时：照搬的文件第一行仍是我们的 SPDX 头，下一行写「移植自 <项目> <提交或版本>（<许可证>），<读取日期>」；Apache-2.0 的项目还要带上它的 NOTICE 内容。从零写之前先找有没有这样的项目（决策记录 2026-10-22）。
 2. **先对齐方向**：拿不准的先说清楚再动手，不一次出几版样机。
 3. **先补测试**：改行为前先写测试，并确认功能关掉时测试会失败（见 [测试](testing.md)）。
-4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表或画布上画的面板再跑 `pnpm test:e2e`。
+4. **跑门禁**：`bun run test`（含结构检查）、`bun run typecheck`、`bun run build`，动了图表或画布上画的面板再跑 `bun run test:e2e`。
 5. **同步文档**：改了行为、接口、规则，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录；用户确认的决定记进 `decisions.md`。
-6. **记 CHANGELOG**：用户能感觉到的改动，跑 `pnpm changelog:new` 在 `.changes/unreleased/` 加一个片段（见下面 [CHANGELOG](#changelog)），不直接改 `CHANGELOG.md`。
+6. **记 CHANGELOG**：用户能感觉到的改动，跑 `bun run changelog:new` 在 `.changes/unreleased/` 加一个片段（见下面 [CHANGELOG](#changelog)），不直接改 `CHANGELOG.md`。
 
 ## 用 issue 和 PR 干活
 
@@ -66,31 +66,31 @@
 
 ## 对齐表
 
-改 `docs/parity/` 只改行（状态、「我们这边」、issue 列、出处），**不要提交 `pnpm parity:fix` 算出的统计**：统计由 main 上的工作流
+改 `docs/parity/` 只改行（状态、「我们这边」、issue 列、出处），**不要提交 `bun run parity:fix` 算出的统计**：统计由 main 上的工作流
 [parity-stats.yml](../../.github/workflows/parity-stats.yml) 重算并提交，PR 之间就不会在统计行上冲突（#1264）。
-`pnpm parity:check` 只查行；本地想看统计用 `pnpm parity:fix`（看完别提交统计的改动）和 `pnpm parity:check:counts`。细则见[对齐表说明](../parity/README.md#怎么维护)。
+`bun run parity:check` 只查行；本地想看统计用 `bun run parity:fix`（看完别提交统计的改动）和 `bun run parity:check:counts`。细则见[对齐表说明](../parity/README.md#怎么维护)。
 
 ## 合并：整批测、机械冲突自动解
 
 main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核机器约 10 分钟）也慢。两条命令只做工具，不改合并的权限与分工（合并仍归指定的合并线程），都不推送、不改任何 PR 分支。
 
-- **`pnpm merge:main [ref]`**：在当前分支上合进最新 `origin/main`（先 `git fetch origin main`，`--no-fetch` 跳过），机械冲突自动解，剩下的真冲突列出来、停下（退出码 1，合并停在进行中，解完 `git add` 再 `git commit`）。工作区要干净。
-- **`pnpm merge:batch <PR号...>`**：从最新 main 起临时分支，按给的顺序逐个合进各 PR 的头，在合起来的结果上**只跑一次**门禁。绿了：这批都可以合，输出合出来的提交号（门禁结果照它记）。红了：前缀二分找出让它红的 PR（前面的加起来绿、加上它红，所以「各自绿、合起来红」归给后到的），去掉它再测，直到绿。有真冲突的 PR 跳过并记下。用完删临时分支，当前分支和工作区不变；报告写进系统临时目录下 `katana-merge-batch/merge-batch-<时间>.md`（命令结束时打印路径；`MERGE_BATCH_OUT` 可换），能直接贴进 PR 评论，各次门禁的日志在旁边的目录里。
+- **`bun run merge:main [ref]`**：在当前分支上合进最新 `origin/main`（先 `git fetch origin main`，`--no-fetch` 跳过），机械冲突自动解，剩下的真冲突列出来、停下（退出码 1，合并停在进行中，解完 `git add` 再 `git commit`）。工作区要干净。
+- **`bun run merge:batch <PR号...>`**：从最新 main 起临时分支，按给的顺序逐个合进各 PR 的头，在合起来的结果上**只跑一次**门禁。绿了：这批都可以合，输出合出来的提交号（门禁结果照它记）。红了：前缀二分找出让它红的 PR（前面的加起来绿、加上它红，所以「各自绿、合起来红」归给后到的），去掉它再测，直到绿。有真冲突的 PR 跳过并记下。用完删临时分支，当前分支和工作区不变；报告写进系统临时目录下 `katana-merge-batch/merge-batch-<时间>.md`（命令结束时打印路径；`MERGE_BATCH_OUT` 可换），能直接贴进 PR 评论，各次门禁的日志在旁边的目录里。
 
 **自动解的**（规则在 `scripts/merge/resolvers.mjs`）：
 
-- 文案目录（`src` 下所有 `locales/*.po`，含 `src/panels/<面板>/locales`）：两边条目取并集，再跑 `pnpm i18n:extract` 去掉没人用的、排好序。同一条文案只有一边改过译文就取改过的那边；两边都改成不同的，取分支这一边并在输出里列出，请人确认。
+- 文案目录（`src` 下所有 `locales/*.po`，含 `src/panels/<面板>/locales`）：两边条目取并集，再跑 `bun run i18n:extract` 去掉没人用的、排好序。同一条文案只有一边改过译文就取改过的那边；两边都改成不同的，取分支这一边并在输出里列出，请人确认。
 - `docs/parity/` 统计表（各份表 `## 统计` 一节、README 开头的总表）：取 main 的；README 工作包表里只有数字格不同的行也取 main 的。
 - `docs/parity/` 表格行：按第一列的编号（在所在小节里算）三方合并。两边改了不同的行都留，只有一边改过的取改过的，新增的行插在 main 里它前一行的后面（两边各自按编号升序的，合出来也按编号排）；只有两边把**同一行**改得不一样才算真冲突，那一行（只有那一行）留着冲突标记，输出里列出编号。表格外的文字、夹了文字的冲突块不碰。
 - `docs/architecture/adr/README.md` 的索引表：按编号取并集、按编号排；同一编号两边写得不一样是真冲突，只那一行留标记。
 - `.github/` 与 `scripts/ci/` 的冲突：取 main 的（main 删了的跟着删），输出列出丢掉的文件，并写「PR 里这些改动被丢掉了，要改基础设施请开 area:infra 票」。只管有冲突的文件；git 自己合得干净的改动不动。
 - `.changes/unreleased/` 撞名的片段：分支这一边的改名（时间加一秒到不撞），内容不动。
 
-解完 `merge:main` 跑 `pnpm lint:i18n` 与 `pnpm lint:docs` 确认机械部分没解坏（`--no-checks` 跳过）。
+解完 `merge:main` 跑 `bun run lint:i18n` 与 `bun run lint:docs` 确认机械部分没解坏（`--no-checks` 跳过）。
 
 **不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并，若动了文案目录，也会跑 extract（译文随之带走）。
 
-`merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加要跑的 e2e 整份（`pnpm test:e2e <文件>`）：这批 PR 自己改到的 `e2e/**/*.spec.ts`，加上 `e2e/impact.json`（改动路径 → e2e 文件的显式映射表，逻辑在 `scripts/merge/e2e-impact.mjs`）命中的；命中超过 25 个文件时只跑 PR 改的 spec 加表里 `"*smoke*"` 的冒烟集，全量 e2e 交给 main 上的 CI。键前面加 `=` 是独占规则：被它命中的文件不再交给别的规则（`=**/locales/*.po`：各面板目录下的文案目录只触发语言相关的 spec，不触发那个面板的 spec）。新加 e2e 文件或新模块时，顺手补这张表。用环境变量换：
+`merge:batch` 的门禁默认是 `bun run test && bun run typecheck && bun run build`，再加要跑的 e2e 整份（`bun run test:e2e <文件>`）：这批 PR 自己改到的 `e2e/**/*.spec.ts`，加上 `e2e/impact.json`（改动路径 → e2e 文件的显式映射表，逻辑在 `scripts/merge/e2e-impact.mjs`）命中的；命中超过 25 个文件时只跑 PR 改的 spec 加表里 `"*smoke*"` 的冒烟集，全量 e2e 交给 main 上的 CI。键前面加 `=` 是独占规则：被它命中的文件不再交给别的规则（`=**/locales/*.po`：各面板目录下的文案目录只触发语言相关的 spec，不触发那个面板的 spec）。新加 e2e 文件或新模块时，顺手补这张表。用环境变量换：
 `MERGE_BATCH_GATE`（整串命令，环境里有 `MERGE_BATCH_PRS`、`MERGE_BATCH_E2E_FILES`）、`MERGE_BATCH_E2E_ARGS`、`MERGE_BATCH_INSTALL`（合出的结果改了 lockfile 时先跑的命令）、`MERGE_BATCH_OUT`（报告目录）。
 `merge:main` 的 `MERGE_MAIN_EXTRACT`、`MERGE_MAIN_CHECKS` 可换掉 extract 和检查命令（空串=不跑）。
 门禁在合出的结果上串行跑，2 核机器上别同时跑两个 `merge:batch`。
@@ -104,12 +104,12 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 `CHANGELOG.md`（应用）、`packages/chart/CHANGELOG.md`（图表）与 `packages/market/CHANGELOG.md`（市场包）由 [changie](https://changie.dev)（MIT）从片段生成，配置在根目录 `.changie.yaml`。
 以前每个 PR 都改 CHANGELOG 的「Unreleased」一节，并行的 PR 总在这里冲突；现在每条改动是一个独立的小文件，PR 之间不碰同一个文件。
 
-- **记一条：** `pnpm changelog:new`，按提示选项目（`app`、`chart` 或 `market`）、类型（Added / Changed / Removed / Fixed），写正文。
-  不想走提示就直接写：`pnpm changelog:new -i=false -j app -k Fixed -b "**粗体开头。** 后面的句子"`。
+- **记一条：** `bun run changelog:new`，按提示选项目（`app`、`chart` 或 `market`）、类型（Added / Changed / Removed / Fixed），写正文。
+  不想走提示就直接写：`bun run changelog:new -i=false -j app -k Fixed -b "**粗体开头。** 后面的句子"`。
   片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法照 [AGENTS.md](../../AGENTS.md) 的 CHANGELOG 一节（英文、粗体开头、只写高层）。
-- **看还没发的：** `pnpm changelog:preview` 打印带「Unreleased」一节的完整 CHANGELOG，不写文件。
-- **发版：** `pnpm exec changie batch <版本> -j app`（图表用 `-j chart`）把片段合成 `.changes/<项目>/<版本>.md` 并删掉片段，
-  需要时在这个文件里补一段导语；再 `pnpm exec changie merge` 重写三个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
+- **看还没发的：** `bun run changelog:preview` 打印带「Unreleased」一节的完整 CHANGELOG，不写文件。
+- **发版：** `bun x changie batch <版本> -j app`（图表用 `-j chart`）把片段合成 `.changes/<项目>/<版本>.md` 并删掉片段，
+  需要时在这个文件里补一段导语；再 `bun x changie merge` 重写三个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
 - **不要手改 `CHANGELOG.md`**：下次 merge 会覆盖。已发版本的内容改在 `.changes/<项目>/<版本>.md`，开头的说明改在 `.changes/header.tpl.md`。
 
 ## 推送

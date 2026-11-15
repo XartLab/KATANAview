@@ -18,8 +18,8 @@
 **从源码运行**（Node.js 22.13+ 与 pnpm 11.20.0，在仓库目录里执行）：
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm dev:all
+bun install --frozen-lockfile
+bun run dev:all
 ```
 
 <!--
@@ -62,8 +62,8 @@ pnpm dev:all
    ```bash
    git clone https://github.com/XartLab/KatanaConsole.git
    cd KatanaConsole
-   pnpm install --frozen-lockfile
-   pnpm dev:all
+   bun install --frozen-lockfile
+   bun run dev:all
    ```
 
 3. 打开 `http://localhost:5173`，再进 菜单 › 连接，接上模拟行情。

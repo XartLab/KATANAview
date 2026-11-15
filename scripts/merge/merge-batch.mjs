@@ -22,8 +22,8 @@ import { selectE2e } from './e2e-impact.mjs'
 import { git, gitOut, sh } from './git.mjs'
 import { DEFAULT_EXTRACT, isDirty, mergeInto } from './merge-main.mjs'
 
-const DEFAULT_GATE = 'pnpm test && pnpm typecheck && pnpm build'
-const DEFAULT_INSTALL = 'pnpm install --frozen-lockfile'
+const DEFAULT_GATE = 'bun run test && bun run typecheck && bun run build'
+const DEFAULT_INSTALL = 'bun install --frozen-lockfile'
 // 报告与日志默认写进系统临时目录：仓库里的代码不引用草稿目录（AGENTS.md「开工前」），想放草稿目录就设 MERGE_BATCH_OUT。
 const DEFAULT_OUT = join(tmpdir(), 'katana-merge-batch')
 
@@ -145,7 +145,7 @@ export function mergeBatch({
       if (effKey !== key && cache.has(effKey)) return cache.get(effKey)
       const sha = gitOut(cwd, ['rev-parse', 'HEAD'])
       if (
-        git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'], {
+        git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'bun.lock'], {
           allowFail: true,
         }).status !== 0 &&
         install
@@ -167,7 +167,7 @@ export function mergeBatch({
       const e2e = pick.files
       const command =
         gate ??
-        [DEFAULT_GATE, ...(e2e.length > 0 ? [`pnpm test:e2e ${e2e.join(' ')} ${e2eArgs}`.trim()] : [])].join(' && ')
+        [DEFAULT_GATE, ...(e2e.length > 0 ? [`bun run test:e2e ${e2e.join(' ')} ${e2eArgs}`.trim()] : [])].join(' && ')
       state.gateText = gate ? `自定义：${gate}` : command
       const n = state.runs.length + 1
       mkdirSync(logDir, { recursive: true })
@@ -240,7 +240,7 @@ export function mergeBatch({
     if (
       installedAt !== origSha &&
       install &&
-      git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'], {
+      git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'bun.lock'], {
         allowFail: true,
       }).status !== 0
     ) {

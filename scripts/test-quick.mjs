@@ -35,7 +35,7 @@ let failed = false
 const step = (name, cmd, args) => {
   console.log(`\n=== ${name} ===`)
   const t = Date.now()
-  const r = spawnSync(cmd, args, { stdio: 'inherit' })
+  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' })
   const ok = r.status === 0
   failed ||= !ok
   rows.push({ name, ok, sec: ((Date.now() - t) / 1000).toFixed(1) })
@@ -44,15 +44,15 @@ const skip = (name, why) => rows.push({ name, ok: null, why })
 
 // 没有改动时 vp check 查全仓库；有改动只查改动的代码文件（没有代码文件就不查）。
 // 改动里只有 .json 时 oxlint 一个文件也不查、报「No files found to lint」退出 1，所以带 --no-error-on-unmatched-pattern（格式照查）。
-if (changed.length === 0) step('vp check（全仓库）', 'pnpm', ['exec', 'vp', 'check'])
+if (changed.length === 0) step('vp check（全仓库）', 'bun', ['x', 'vp', 'check'])
 else if (code.length > 0)
-  step('vp check（改动文件）', 'pnpm', ['exec', 'vp', 'check', '--no-error-on-unmatched-pattern', ...code])
+  step('vp check（改动文件）', 'bun', ['x', 'vp', 'check', '--no-error-on-unmatched-pattern', ...code])
 else skip('vp check', '没有代码文件改动')
 
-step('结构检查（ls-lint、依赖方向、组件文件、排版）', 'pnpm', ['lint:structure'])
+step('结构检查（ls-lint、依赖方向、组件文件、排版）', 'bun', ['run', 'lint:structure'])
 
 if (tested.length > 0) {
-  step('相关单测（vitest related）', 'pnpm', ['exec', 'vp', 'test', 'related', ...tested, '--run', '--passWithNoTests'])
+  step('相关单测（vitest related）', 'bun', ['x', 'vp', 'test', 'related', ...tested, '--run', '--passWithNoTests'])
 } else skip('相关单测', '没有代码文件改动')
 
 console.log('\n=== test:quick 汇总 ===')

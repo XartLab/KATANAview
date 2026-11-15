@@ -23,9 +23,9 @@ flowchart LR
 
 - **桌面外壳**（`packages/desktop`）：主进程不跑业务，只管服务的生死与窗口。服务跑在 Electron 的 utilityProcess 里；窗口用自定义协议
   `katana://app` 载入打包好的界面（来源固定，localStorage / IndexedDB 跨启动稳定；服务的端口每次随机，要是用 `http://127.0.0.1:端口` 托管，每次启动来源都变，工作区存档就丢了）。
-- **本机服务**（`packages/service`）：TypeScript，只用 `node:http`。两个入口：`child.ts`（外壳里的 utilityProcess）、`standalone.ts`（开发时 Node 直接跑，`pnpm dev:service`）。
-- **开发**：开发服务器（`pnpm dev`）里的界面连独立起的服务：服务监听后写一个只有当前用户读得了的交接文件，开发服务器的插件（`scripts/service-handoff-plugin.ts`）
-  在同源的 `/__katana/service` 上把地址与 token 交给页面。也可以让外壳的窗口载入开发服务器（`pnpm desktop:dev`），那时服务仍由外壳拉起。
+- **本机服务**（`packages/service`）：TypeScript，只用 `node:http`。两个入口：`child.ts`（外壳里的 utilityProcess）、`standalone.ts`（开发时 Node 直接跑，`bun run dev:service`）。
+- **开发**：开发服务器（`bun run dev`）里的界面连独立起的服务：服务监听后写一个只有当前用户读得了的交接文件，开发服务器的插件（`scripts/service-handoff-plugin.ts`）
+  在同源的 `/__katana/service` 上把地址与 token 交给页面。也可以让外壳的窗口载入开发服务器（`bun run desktop:dev`），那时服务仍由外壳拉起。
 - **网页版**（[0035](adr/0035-web-edition-served-by-the-local-service.md)）：服务自己托管界面（`web.ts` 入口，`site.ts` 托管静态文件），固定端口 7731，界面与服务同源；启动时的一次性登录链接换会话 cookie，页面凭它向同源的 `/__katana/service` 要地址与 token（与开发服务器的插件同一条路径）。别处托管的页面（静态托管、`vp preview`）仍是「未连接」。
 
 ## 鉴权
@@ -105,7 +105,7 @@ WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志�
 
 ### 开发 / 测试入口与测试车道
 
-`standalone.ts`（`pnpm dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；设了 `KATANA_OKX=live`（连 OKX 官方的公开行情）或 `KATANA_OKX=fake`（连本地的假 OKX，离线看整条链路）会多装一个 OKX 数据源（带一个内存里的密钥保险箱，服务一停就没了；`fake` 时账户认的那一组密钥是 `dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`），写别的值直接退出；浏览器测试要在测试进程里拨假 OKX 的账户时，自己起假 OKX、用 `KATANA_OKX_FAKE_URL` / `KATANA_OKX_FAKE_WS` 把地址交给服务，服务就不再自己起；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
+`standalone.ts`（`bun run dev:service`）装配模拟市场当数据源（`dev/sim-source.ts`），是**唯一**有模拟数据的入口；设了 `KATANA_OKX=live`（连 OKX 官方的公开行情）或 `KATANA_OKX=fake`（连本地的假 OKX，离线看整条链路）会多装一个 OKX 数据源（带一个内存里的密钥保险箱，服务一停就没了；`fake` 时账户认的那一组密钥是 `dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`），写别的值直接退出；浏览器测试要在测试进程里拨假 OKX 的账户时，自己起假 OKX、用 `KATANA_OKX_FAKE_URL` / `KATANA_OKX_FAKE_WS` 把地址交给服务，服务就不再自己起；桌面外壳打包的 `child.ts` 与 `index.ts` 的依赖图里没有 `dev/` 与市场包的 `sim/`
 （依赖规则 `no-sim-in-product`、`service-dev-only-via-dev-entry`；打包产物 `service.cjs` 由 `packages/desktop/scripts/check-service-bundle.mjs` 扫标记，`desktop:build` 时跑）。
 模拟源声明的交易所（`venues`）是 `sim` 加 `sse`、`szse`、`bse`：模拟 A 股用真实的交易所代号，规则才会照 `rules.ts` 走（#455，见决策记录 0019），按交易所找数据源时这些品种找到的是模拟源。
 Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的引入不带扩展名，是给打包器写的）。固定端口用 `--port` 或 `KATANA_SERVICE_PORT`，正式入口没有这个口子。
@@ -299,7 +299,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 - **回补：** 事件驱动，不轮询：服务启动、数据源断线重连之后、A 股每个交易日北京时间 15:05 之后，按交易日历（A 股 `TRADING_CALENDARS.cn`，加密 7×24）找仓库里没取过的交易日，用登记过的连接器补上（单个品种出错跳过并记日志）。
   取数走各数据源自己的限频请求口，排在实时请求后面（后台优先级）。依据在 0045。
 - **导出：** `exportParquet`（`warehouse/export-parquet.ts`）把一个序列的一段时间导成 Parquet，给外部分析工具；这一版没有界面与线上 op。
-- **体检：** `pnpm data:check` 对真上游与仓库跑 0044 的契约与不变量、上游对仓库的逐字段对比、仓库的文件解开与缺口，出一张表加一份 JSON；只读（`openWarehouse` 的 `readOnly`），服务开着也能跑。怎么跑、样本怎么改、报告怎么看见 [数据体检](../contributing/data-check.md)，决策在 0046。
+- **体检：** `bun run data:check` 对真上游与仓库跑 0044 的契约与不变量、上游对仓库的逐字段对比、仓库的文件解开与缺口，出一张表加一份 JSON；只读（`openWarehouse` 的 `readOnly`），服务开着也能跑。怎么跑、样本怎么改、报告怎么看见 [数据体检](../contributing/data-check.md)，决策在 0046。
 - **读的两条路：** 内部（图表、回放、回补、缺口检测）读列式的 TypedArray，不造 bigint 与对象；对外接口、一致性套件按需转成 0044 的 bigint 记录。
 
 ### 回放的时钟
@@ -377,7 +377,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 - 主密钥是随机的 32 字节，由桌面外壳**主进程**用 Electron `safeStorage`（系统钥匙串）加密后放在用户数据目录（`packages/desktop/src/master-key.ts`），明文只在内存里，
   经 utilityProcess 的私有消息通道在 `init` 消息的 `vault` 字段交给服务。服务跑在 utilityProcess 里用不了 `safeStorage`，所以由主进程代管主密钥。
 - 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
-- 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
+- 不经外壳单独起的服务（`bun run dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
 
 **连接列表在服务里（#1688，0037）**：连接对象（id、提供方、环境、名字、自动连接、`on`、手动断开、不保密的设置）存在服务，界面只读它、经它改；浏览器偏好里没有连接列表（存档结构直接换，不迁移）。HTTP `/connection-list`（`packages/service/src/connection-list.ts`，只给 `ui` 角色）：`GET` 全部；`PUT /<id>` 加或改（新连接默认断开，已有的只改名字与自动连接）；`POST /<id>/on {on}` 连上 / 断开（断开记手动；OKX 模拟盘同时连上 / 断开账户通道，先连先得）；`DELETE /<id>`；每个调用都回全部连接。`KATANA_DATA_DIR` 给了就落到 `connections.json`（原子写），没给只在内存；`on` 启动时不信存档，按自动连接与手动断开重算，并据此把账户通道接上。全新安装自带一行币安公开行情。每个调用方（main 与测试车道）各有一份，只有 main 落盘。保险箱里存着而列表里没有的 OKX 连接（旧版本留下的、文件丢了）列表时补一行，所以占着账户通道的连接永远在列表里、可断开可删除。界面一侧 `src/connections/connection-registry.ts`（HTTP）与 `src/workspace/connection-sync.ts`（服务连上读一份；动作先在内存里改一份再按点的先后发给服务，发完用服务的回答整份换掉；服务没连上时列表是空的、`connectionAction` 直接说连不上服务：不在浏览器里另存一份）。
 
@@ -548,7 +548,7 @@ datasets:
 
 断开后每一轮都重新找地址，服务重启（端口与 token 都变）自动连上；没人看（没有组件订阅）就不检查。界面：右上角的状态灯加一句话，点开是一个小弹出层（`LocalServiceStatus`，#380）：状态、版本、行情通道；出问题时灯变色（本机服务或行情通道里更糟的那个）、写处理办法、有「重新检查」（`monitor.refresh()`）。
 文案都在 `connections/connection-view.ts` 的 `describeServiceStatus`，纯函数、有单测。连接窗里不再放本机服务（以前是窗里的一节表格，「行情通道」被挤成竖排，已有回归测试）。
-**没有找到服务怎么办（开发者）**：浏览器里开发时 `pnpm dev:all`，或另开终端 `pnpm dev:service`（`KATANA_SERVICE_ORIGINS` 要含界面的来源，换了界面端口时必设）；界面上只写「请用桌面版打开 KATANA」，不放开发命令。
+**没有找到服务怎么办（开发者）**：浏览器里开发时 `bun run dev:all`，或另开终端 `bun run dev:service`（`KATANA_SERVICE_ORIGINS` 要含界面的来源，换了界面端口时必设）；界面上只写「请用桌面版打开 KATANA」，不放开发命令。
 状态变化记进日志面板（来源「本机服务」），不记 token。
 
 ## 前端的行情链路
@@ -591,7 +591,7 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 **时钟的假设**：经服务的数据源，面板里「现在」（今天从几点起、最近 24 小时）用本机系统时钟 `Date.now()`，服务的墙钟也是本机的，同一台机器上两边一致。服务不在本机时（以后若支持）要换成服务报的时间，现在没有这个口。
 
 **桌面主进程不带 `ws`**：服务包多了两个只含 `access`、`protocol` 的子出口（`@katanaview/service/access`、`@katanaview/service/protocol`），主进程只从这两处取 `generateToken` 和服务消息的类型，
-打进 `main.cjs` 的就不再有 `ws`；`pnpm desktop:build` 的检查（`check-service-bundle.mjs`）不带参数时也扫 `main.cjs`。
+打进 `main.cjs` 的就不再有 `ws`；`bun run desktop:build` 的检查（`check-service-bundle.mjs`）不带参数时也扫 `main.cjs`。
 
 ## 分层
 

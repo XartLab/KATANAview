@@ -16,9 +16,9 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | 产物形态 | 只出 ESM（`.js` + 同名 `.d.ts`），不出 CJS；依赖不打进包里 | [TT] [ND] [XP] |
 | 仓库里怎么解析 | 工作区里 `exports` 仍指向 `src/*.ts`，发布时由 `publishConfig.exports` 换成 `dist`（`vp pack` 的 `exports.devExports: true` 生成） | [VP] [PN] [XP] |
 | 包里放什么 | `dist`、去掉测试的 `src`、README、CHANGELOG、LICENSE、NOTICE | [TQ] [LW] [NP] |
-| 打包检查 | `publint --strict` 加 `attw --profile esm-only`，对 `pnpm pack` 出来的 tarball 跑，进 `pnpm test` 与 CI | [TQ] [TT] [PL] [AT] |
+| 打包检查 | `publint --strict` 加 `attw --profile esm-only`，对 `pnpm pack` 出来的 tarball 跑，进 `bun run test` 与 CI | [TQ] [TT] [PL] [AT] |
 | 版本与发布 | Changesets；CI 里用 npm 可信发布（OIDC），自动带 provenance；第 4 项做 | [TT] [SK] [CS] [VT] [PN] |
-| 源码头 | 每个源文件一行 `SPDX-License-Identifier: AGPL-3.0-only`（用户 2026-10-17 定），脚本批量加并进门禁（`pnpm lint:license`，第 2 项已落地） | [NC] [GF] [TT] |
+| 源码头 | 每个源文件一行 `SPDX-License-Identifier: AGPL-3.0-only`（用户 2026-10-17 定），脚本批量加并进门禁（`bun run lint:license`，第 2 项已落地） | [NC] [GF] [TT] |
 | chart 的对外主页 | KatanaViewChart（用户 2026-10-17 定）；源头与开发仍在 Console，单向同步过去，规则见[图表包与 KatanaViewChart](#图表包与-katanaviewchart) | [XP] |
 
 ## 哪些包发布
@@ -115,7 +115,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
   这不是法律意见；代价是包体变大，实测 chart 的 tarball 约 400 KB（92 个文件）[XP]。
 - 不带：测试、`docs/`（文档在仓库里）、`e2e/`、`bench/`、配置文件。
 - `LICENSE`、`NOTICE`：npm 只收包目录里的真实文件，不收仓库根的，符号链接也会被丢掉，所以每个发布的包目录里放一份真实文件；
-  lightweight-charts 的插件包用 `prepack` 脚本复制 [NP] [LW]。我们做法：放真实副本，`pnpm lint:license` 检查副本与根 `LICENSE` 逐字节相同。
+  lightweight-charts 的插件包用 `prepack` 脚本复制 [NP] [LW]。我们做法：放真实副本，`bun run lint:license` 检查副本与根 `LICENSE` 逐字节相同。
 - `README.md`、`CHANGELOG.md`：每个发布的包都有，写给用这个包的人（英文）。README 至少有：这是什么、装、最小用例、许可证与署名要求、链接到文档。
 
 检查包里到底有什么：`pnpm pack --dry-run`（PR 里要贴出来）。
@@ -145,8 +145,8 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 `Failed to import module "publint"`（实测）；而且它检查的是构建目录，不是 `pnpm pack` 之后的 tarball，看不到 `files` 和 `publishConfig` 的效果 [VP] [XP]。
 独立命令行对 tarball 跑，跟 TanStack Query 的 `publint --strict && attw --pack` 同一思路 [TQ]。
 
-做法：每个发布的包有 `pack:check` 脚本（`pnpm lint:packs` 依次跑 chart 和 market，是 `pnpm test` 的最后一步）：先 `vp pack`，再 `pnpm pack` 到临时目录，
-然后 `publint --strict <tarball>` 和 `attw <tarball> --profile esm-only`。根 `pnpm test` 调用各包的 `pack:check`，CI 的门禁任务一并跑。
+做法：每个发布的包有 `pack:check` 脚本（`bun run lint:packs` 依次跑 chart 和 market，是 `bun run test` 的最后一步）：先 `vp pack`，再 `pnpm pack` 到临时目录，
+然后 `publint --strict <tarball>` 和 `attw <tarball> --profile esm-only`。根 `bun run test` 调用各包的 `pack:check`，CI 的门禁任务一并跑。
 
 - `--strict`：publint 的警告当错误 [PL]。
 - `--profile esm-only`：不要求 CJS 解析通过；`node10` 解析也不要求（这个解析方式不认 `exports`，我们不支持）[AT]。
@@ -177,7 +177,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
   Nextcloud 的 AGPL 库（nextcloud-vue）每个源文件有 SPDX 头，并用 REUSE 检查；lightweight-charts 只在打出来的包里放一行 `@license` 注释 [TT] [VT] [SK] [GF] [NC] [LW]。
   GNU 的 AGPL 文本自己建议把声明放在每个源文件开头，但这是建议，不是要求（文末「How to Apply These Terms to Your New Programs」一节）[GNU]。
   **用户 2026-10-17 定：加。** 每个源文件一行 `// SPDX-License-Identifier: AGPL-3.0-only`（样式文件用 `/* … */`，HTML 用 `<!-- … -->`，Python 与 shell 脚本用 `# …`），构建产物开头保留一行 `/*! SPDX-License-Identifier: AGPL-3.0-only */`；
-  不写版权人和年份（`KATANAview contributors` 没有信息量，年份每年要改）；不引入 REUSE 的 Python 工具，用 `scripts/` 里的一个检查脚本进 `pnpm test`，新文件没头就失败。
+  不写版权人和年份（`KATANAview contributors` 没有信息量，年份每年要改）；不引入 REUSE 的 Python 工具，用 `scripts/` 里的一个检查脚本进 `bun run test`，新文件没头就失败。
   理由：chart 会被带历史拆到别的仓库（见 [决策记录 0008](../../packages/chart/docs/architecture/adr/0008-source-in-console-split-with-history.md)），
   文件离开仓库之后头还在。批量加头的提交单独一个；仓库用 squash 合并，合并后把合并提交的哈希写进 `.git-blame-ignore-revs`。
 
@@ -190,7 +190,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 - 仓库私有，`main` 最新提交 `7ed5772`（2026-10-09，对应 Console 的 #192，Console 上是 `5b1709b`）。`main` 的目录树与 `5b1709b:packages/chart` **逐字节相同**（树哈希 `ea2488d`），
   也是 Console 本地 `chart-split` 分支的头：它就是 `git subtree split --prefix=packages/chart` 的结果，没有人在上面直接提交过，0 个 PR、0 个 issue。
 - 之后 Console 的 `packages/chart` 又有 31 个提交（98 个文件）没同步过去。
-- 仓库里已有对外的东西：CI（`pnpm install --no-frozen-lockfile` 后跑检查，因为锁文件在 Console 根目录）、bug / feature 的 issue 模板、`CONTRIBUTING.md`（安全问题走 KatanaViewChart 的 security advisories，写明源头在 Console）。
+- 仓库里已有对外的东西：CI（`bun install --no-frozen-lockfile` 后跑检查，因为锁文件在 Console 根目录）、bug / feature 的 issue 模板、`CONTRIBUTING.md`（安全问题走 KatanaViewChart 的 security advisories，写明源头在 Console）。
 - 图表包自己的 `AGENTS.md` 写的是「每件事先在 Console 开 issue」。
 
 **规则：**

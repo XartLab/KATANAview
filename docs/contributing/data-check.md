@@ -1,6 +1,6 @@
 # 数据体检
 
-`pnpm data:check` 对真上游与本地仓库跑一遍数据接口标准（[决策记录 0044](../architecture/adr/0044-data-interface-standard-v1.md)）的契约与不变量，出一份报告。
+`bun run data:check` 对真上游与本地仓库跑一遍数据接口标准（[决策记录 0044](../architecture/adr/0044-data-interface-standard-v1.md)）的契约与不变量，出一份报告。
 它回答「现在各个数据源给的数，对不对、仓库里存的数，好不好」。决策与取舍在 [0046](../architecture/adr/0046-data-check-command.md)，代码在 `packages/service/src/data-check/`。
 
 **只读。** 不往你的仓库写、不改任何配置。唯一写磁盘的地方是「仓库往返」那一项在系统临时目录里建的一个用完就删的仓库。
@@ -8,10 +8,10 @@
 ## 怎么跑
 
 ```
-pnpm data:check                                   # 只问上游：币安、OKX、A 股公开数据
-pnpm data:check --warehouse <数据目录>/warehouse   # 再加仓库体检与「上游 vs 仓库」的对比
-pnpm data:check --only okx,ashare --json out.json  # 只问几个源；JSON 存到别处
-pnpm data:check --strict                           # 未核对也算失败（CI 里要求必须真连上）
+bun run data:check                                   # 只问上游：币安、OKX、A 股公开数据
+bun run data:check --warehouse <数据目录>/warehouse   # 再加仓库体检与「上游 vs 仓库」的对比
+bun run data:check --only okx,ashare --json out.json  # 只问几个源；JSON 存到别处
+bun run data:check --strict                           # 未核对也算失败（CI 里要求必须真连上）
 ```
 
 - 要连真上游，机器得能上外网。币安在部分地区回 HTTP 451：那几个源在报告里是「未核对」，写着原因，**不算命令出错**。

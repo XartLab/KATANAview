@@ -15,11 +15,11 @@
 
 <p align="center"><img src="docs/assets/readme/hero.gif" alt="Screen recording of the workspace: chart, depth of market, smart tape and heatmap on the built-in simulated market." width="100%"></p>
 
-**Run it from source** (Node.js 22.13+ and pnpm 11.20.0, inside the repository folder):
+**Run it from source** (Node.js 22.13+ and bun 1.4.4, inside the repository folder):
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm dev:all
+bun install --frozen-lockfile
+bun run dev:all
 ```
 
 <!--
@@ -52,14 +52,14 @@ To enable: replace RELEASES_URL with the releases page and remove the comment ma
 
 <p align="center"><img src="docs/assets/readme/strip-quickstart.jpg" alt="Illustration: a tiny figure climbing a long stairway." width="100%"></p>
 
-1. Install Node.js 22.13 or later and pnpm 11.20.0.
+1. Install Node.js 22.13 or later and bun 1.4.4.
 2. Clone the repository (named KatanaConsole) and start the app:
 
    ```bash
    git clone https://github.com/XartLab/KatanaConsole.git
    cd KatanaConsole
-   pnpm install --frozen-lockfile
-   pnpm dev:all
+   bun install --frozen-lockfile
+   bun run dev:all
    ```
 
 3. Open `http://localhost:5173`, then Menu › Connections and connect the simulated market.

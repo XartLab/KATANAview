@@ -4,28 +4,28 @@
 
 - Node.js 22.13 或更高（LTS）。
 - pnpm 11.20.0（`package.json` 的 `packageManager` 固定了版本）。
-- 浏览器测试要 Chromium：`pnpm exec playwright install chromium`（只装一次）。
+- 浏览器测试要 Chromium：`bun x playwright install chromium`（只装一次）。
 
 ## 装依赖
 
 源头在 KatanaConsole 的 `packages/chart`，平时在 Console 仓库根目录装：
 
 ```bash
-pnpm install --frozen-lockfile
+bun install --frozen-lockfile
 ```
 
-单独克隆 KatanaViewChart 时在它的根目录 `pnpm install`。
+单独克隆 KatanaViewChart 时在它的根目录 `bun install`。
 
 ## 命令
 
 | 命令 | 做什么 |
 |---|---|
-| `pnpm check` | 格式与代码检查（Vite+ 的 `vp check`）；`pnpm exec vp check --fix` 自动修。 |
-| `pnpm test` | 单元测试（Vitest，Node 环境）。 |
-| `pnpm typecheck` | 类型检查。 |
+| `pnpm check` | 格式与代码检查（Vite+ 的 `vp check`）；`bun x vp check --fix` 自动修。 |
+| `bun run test` | 单元测试（Vitest，Node 环境）。 |
+| `bun run typecheck` | 类型检查。 |
 | `pnpm e2e` | 浏览器测试（Playwright）：画布尺寸、像素断言、交互、接口。 |
 
-在 Console 根目录：`pnpm test` 会先跑格式与代码检查、结构检查（命名与分层），再跑全部单测；`pnpm test:e2e` 跑图表的浏览器测试（还有 Console 面板的画布像素断言）。
+在 Console 根目录：`bun run test` 会先跑格式与代码检查、结构检查（命名与分层），再跑全部单测；`bun run test:e2e` 跑图表的浏览器测试（还有 Console 面板的画布像素断言）。
 
 ## 浏览器测试不比截图
 

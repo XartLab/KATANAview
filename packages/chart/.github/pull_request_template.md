@@ -24,9 +24,9 @@ browser, at which display scaling, and what you saw. Unit tests belong in the ch
 ## Checklist
 
 - [ ] This PR does one thing
-- [ ] `pnpm test`, `pnpm typecheck` and `pnpm e2e` pass (CI compares screenshots in the official Playwright image)
+- [ ] `bun run test`, `bun run typecheck` and `pnpm e2e` pass (CI compares screenshots in the official Playwright image)
 - [ ] Tests were added or updated, and they fail with the change reverted
 - [ ] Documentation in `docs/` is updated for interface, behaviour or rule changes
-- [ ] User-visible changes have a changelog fragment (`pnpm changelog:new` at the KatanaConsole root, project `chart`)
+- [ ] User-visible changes have a changelog fragment (`bun run changelog:new` at the KatanaConsole root, project `chart`)
 - [ ] No sample or fake data was added to the product
 - [ ] I reviewed the diff myself

@@ -96,8 +96,8 @@ process.on('exit', stop)
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1))
 
 start(
-  'pnpm',
-  ['dev:service'],
+  'bun',
+  ['run', 'dev:service'],
   {
     KATANA_SERVICE_PORT: String(servicePort),
     KATANA_SERVICE_ORIGINS: `http://127.0.0.1:${appPort}`,
@@ -110,7 +110,7 @@ start(
 )
 // BENCH_NODE_ENV=production：开发服务器用 React 的生产版与生产的 JSX（开发版每个元素都带校验与组件栈，profile 里会盖过真正的开销）。
 // 源码仍是未打包、未压缩的模块，所以仍不等于打包产物；打包产物连不上本机服务（见 testing.md），量不了。
-start('pnpm', ['exec', 'vp', 'dev', '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], {
+start('bun', ['x', 'vp', 'dev', '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], {
   KATANA_SERVICE_HANDOFF: handoff,
   ...(process.env.BENCH_NODE_ENV ? { NODE_ENV: process.env.BENCH_NODE_ENV } : {}),
 })

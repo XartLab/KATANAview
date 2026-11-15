@@ -1,7 +1,7 @@
 # 代码规范
 
-- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `pnpm exec vp check --fix`，
-  `pnpm test` 会查。Markdown、脚本生成的 `tokens.css`、`design/` 不格式化（原因写在配置旁边）；Markdown 照周围的写法。
+- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `bun x vp check --fix`，
+  `bun run test` 会查。Markdown、脚本生成的 `tokens.css`、`design/` 不格式化（原因写在配置旁边）；Markdown 照周围的写法。
 - 代码检查（Oxlint，带类型信息，配置在 `vite.config.ts` 的 `lint`）有一条提示就不过。关掉的规则在配置旁边写了为什么；真要豁免一处，
   写 `// oxlint-disable-next-line <规则>`，上一行写为什么（用不上的豁免也会报）。
 - React：由 props 推导的状态在渲染时调整（跟上一次的值比）或换 key 重来，不用 effect 去同步；effect 里要读最新值又不想因它重跑，
@@ -17,7 +17,7 @@
   紧密配套、只在一起用的小组件可以放在同一个文件（`PanelToolbar.tsx` 里的 `ToolButton`）。
 - 其他文件与目录一律短横线小写（`settings-model.ts`、`split-tree.ts`）。
 - 单测跟源文件放在一起：`settings-model.test.ts`、`Toggle.test.tsx`。
-- 全仓都管（`.ls-lint.yml`，`pnpm lint:structure` 会跑）：`docs/`、`scripts/`（含子目录）、`.github/`、`public/`、各包根目录、`e2e/` 的文件和目录
+- 全仓都管（`.ls-lint.yml`，`bun run lint:structure` 会跑）：`docs/`、`scripts/`（含子目录）、`.github/`、`public/`、各包根目录、`e2e/` 的文件和目录
   一律短横线小写；Python 脚本用 snake_case（`scripts/parity/verify.py`）。
 - 例外是外部约定定死的名字，不改名：`README.md`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`GLOSSARY.md`（图表包）、
   `THIRD_PARTY_NOTICES.md`、`LICENSE`、`NOTICE`；`.github/pull_request_template.md`；

@@ -26,11 +26,11 @@
 ## 门禁
 
 - `pnpm check`：格式与代码检查（Vite+ 的 `vp check`：Oxfmt + Oxlint，有一条提示就不过）。
-- `pnpm test`：单测（Vitest）。
-- `pnpm typecheck`：类型。
+- `bun run test`：单测（Vitest）。
+- `bun run typecheck`：类型。
 - `pnpm e2e`：浏览器测试（画布尺寸、像素断言、交互、接口）；不比截图，画面读画布像素断言。
 
-在 Console 根目录还要过 `pnpm test`（含命名、分层、文档链接检查）与 `pnpm build`。少过一项都不算完成。
+在 Console 根目录还要过 `bun run test`（含命名、分层、文档链接检查）与 `bun run build`。少过一项都不算完成。
 
 ## 测试与验证
 
@@ -46,7 +46,7 @@
 
 - 分层与依赖方向见 [边界与不变量](docs/architecture/boundaries.md)；往哪里加东西见 [架构总览](docs/architecture/overview.md)。
 - 文件与目录名短横线小写，一个文件一个职责，单测跟源文件放一起。
-- TypeScript strict；无分号、单引号、行宽 120。格式与代码检查交给 Vite+（配置在 `vite.config.ts`）：改完跑 `pnpm exec vp check --fix`；
+- TypeScript strict；无分号、单引号、行宽 120。格式与代码检查交给 Vite+（配置在 `vite.config.ts`）：改完跑 `bun x vp check --fix`；
   真要豁免一处代码检查，写 `// oxlint-disable-next-line <规则>`，上一行写为什么。
 - 常数集中、带单位、带出处；画法与手感的参数改了，同步改 [渲染](docs/architecture/rendering.md) / [动效](docs/architecture/motion.md) /
   [交互](docs/architecture/interaction.md)。
@@ -55,7 +55,7 @@
 ## 文档与 CHANGELOG
 
 - 改了公开接口、选项、默认值、画法或手感参数，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录。
-- 用户能感觉到的改动在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条片段（项目选 `chart`；[CHANGELOG.md](CHANGELOG.md) 发版时由 changie 生成，不手改）：英文、粗体开头先说功能、只写高层、不写内部名字。
+- 用户能感觉到的改动在 KatanaConsole 根目录用 `bun run changelog:new` 记一条片段（项目选 `chart`；[CHANGELOG.md](CHANGELOG.md) 发版时由 changie 生成，不手改）：英文、粗体开头先说功能、只写高层、不写内部名字。
 
 ## 提交纪律
 

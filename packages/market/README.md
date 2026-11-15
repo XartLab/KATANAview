@@ -26,7 +26,7 @@ ESM only, with type declarations. Zod 3 is a regular dependency.
 ## Develop
 
 The package is developed in the [KatanaConsole](https://github.com/XartLab/KatanaConsole) monorepo (`packages/market`).
-Run `pnpm test` and `pnpm typecheck` there; `pnpm --filter @katanaview/market pack:check` builds the package, packs it with
+Run `bun run test` and `bun run typecheck` there; `pnpm --filter @katanaview/market pack:check` builds the package, packs it with
 pnpm and runs publint and Are the Types Wrong on the tarball.
 
 ## License and attribution

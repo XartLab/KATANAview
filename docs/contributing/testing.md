@@ -1,13 +1,13 @@
 # 测试
 
-- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表或画布上画的面板再跑 `pnpm test:e2e`。
-- **开发中用快门禁 `pnpm test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对 `origin/main` 的改动（含未提交与未跟踪），只对改动文件跑 `vp check`，
+- **先补测试再改行为。** 交付前 `bun run test`、`bun run typecheck`、`bun run build` 都要过；动了图表或画布上画的面板再跑 `bun run test:e2e`。
+- **开发中用快门禁 `bun run test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对 `origin/main` 的改动（含未提交与未跟踪），只对改动文件跑 `vp check`，
   跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
-  不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
-  `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
+  不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `bun run test`**，CI 也跑全量。
+  `TEST_QUICK_BASE=HEAD bun run test:quick` 把基准换成 HEAD（只看还没提交的改动）。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
-- **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
+- **结构检查**（`bun run lint:structure`，`bun run test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
 - **单元测试**（Vitest，Node）：面板契约（设置、列、工具条、模板）、工作区模型、控制器、Agent 接口、市场包解析都直接测；
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
 - **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)。
@@ -18,12 +18,12 @@
   数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
   不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的浏览器测试」）。
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
-- **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
+- **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`bun run dev:all` 起界面和本机服务，打开它打印的界面地址，
   连上「模拟行情」、选品种、看图；纯 `build` + `vp preview` 的页面没有服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
 ## 面板的浏览器测试
 
-画在画布上的面板（磁带、所有价格……）在 `e2e/` 里读画布像素断言（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里读画布像素断言（Playwright，`bun run test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
@@ -85,7 +85,7 @@
 
 ### 分片
 
-`pnpm test:e2e` 是 `scripts/e2e.mjs`，依次跑三组：图表包、面板、整个应用（#1171）。面板和整个应用是同一份 `playwright.config.ts`，用环境变量 `E2E_GROUP`（`panel` / `app`）选组，
+`bun run test:e2e` 是 `scripts/e2e.mjs`，依次跑三组：图表包、面板、整个应用（#1171）。面板和整个应用是同一份 `playwright.config.ts`，用环境变量 `E2E_GROUP`（`panel` / `app`）选组，
 每组只起自己要的服务器：面板组起面板测试页和本机服务；整个应用组起整个应用和本机服务。默认两个都是打包产物的预览服务器（很省内存）；`E2E_DEV=1` 时是开发服务器，两个 vite 各占约 2GB，同时起会把 6GB 内存的机器撑爆（chrome 渲染进程被杀，`page.goto: Page crashed`）。
 分组名单由 `e2e/app-specs.ts` 从 spec 本身算出：直接或经共用夹具间接引用 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 拿算出来的结果核对一份写死的期望，新写要走完整界面的 spec 时只在期望里加一行。
 `a11y-regression`、`text-contrast` 里各有一组「面板测试台」用例要用面板测试页：它们留在面板组（面板组多一个 `dpr-1-harness` 项目只跑这两组），整个应用组跳过。
@@ -94,11 +94,11 @@
 CI 把浏览器测试固定分成 4 片并行（三组都按 Playwright 的 `--shard` 切，每个用例只属于一片）。没有路径参数时参数原样交给每一组，所以本地复现 CI 里的某一片：
 
 ```sh
-CI=1 pnpm test:e2e --shard=2/4   # 第 2 片，8 个 worker，blob-report/ 与 blob-report/app/、packages/chart/blob-report/ 里各有 report-2.zip
-pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不设 CI 就只在终端出报告
+CI=1 bun run test:e2e --shard=2/4   # 第 2 片，8 个 worker，blob-report/ 与 blob-report/app/、packages/chart/blob-report/ 里各有 report-2.zip
+bun run test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不设 CI 就只在终端出报告
 ```
 
-想只跑某个 spec 或目录，直接把路径写在命令里：`pnpm test:e2e e2e/chart-drawings.spec.ts`（`e2e/` 下属于面板）、`pnpm test:e2e packages/chart/e2e/drawings.spec.ts`（`packages/chart/` 下属于图表包，脚本会改成相对 `packages/chart` 的路径）。
+想只跑某个 spec 或目录，直接把路径写在命令里：`bun run test:e2e e2e/chart-drawings.spec.ts`（`e2e/` 下属于面板）、`bun run test:e2e packages/chart/e2e/drawings.spec.ts`（`packages/chart/` 下属于图表包，脚本会改成相对 `packages/chart` 的路径）。
 有路径时只跑它所属的那一组（`e2e/` 下的路径按 `e2e/app-specs.ts` 分到面板组或整个应用组；`a11y-regression`、`text-contrast` 和整个 `e2e` 目录两组都跑），几边的路径都给就各跑各的；`--grep`、`--workers`、`--list` 这些其余参数交给要跑的每一套（分派规则在 `scripts/e2e-route.mjs`）。
 路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然每组都跑。
 CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
@@ -110,7 +110,7 @@ CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写
 前七个走完整界面（`APP_ORIGIN`，桥交出测试车道的地址；配置里把它加进了服务的来源白名单），后两个在面板测试台里（完整界面里下单面板只有「没有在回放」的空态，分析组件要先联动品种）。没有截图，只在 `dpr-1` 里跑。
 
 ```sh
-pnpm exec playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库根目录；端口被占就设 E2E_PORT
+bun x playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库根目录；端口被占就设 E2E_PORT
 ```
 
 失败信息每条一行：场景、规则、影响程度、axe 给的节点选择器和原因。
@@ -142,8 +142,8 @@ axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查�
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
 
-**被验证的页面从哪来：`pnpm dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器或预览服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
-（决策记录 0005、0020），所以没起服务时 `pnpm build` + `vp preview` 的页面显示「未连接本机服务」，只能看打包产物的静态外观。
+**被验证的页面从哪来：`bun run dev:all`。** 前端没有内置数据源，行情都经本机服务；浏览器只在开发服务器或预览服务器里（插件的 `/__katana/service`）或桌面外壳里才找得到服务
+（决策记录 0005、0020），所以没起服务时 `bun run build` + `vp preview` 的页面显示「未连接本机服务」，只能看打包产物的静态外观。
 开发时在自己的端口起（端口、交接文件各用各的，几个工作副本同时开发时不撞）。交接文件里是服务的 token，目录先建好并设成 700；
 路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 
@@ -151,7 +151,7 @@ axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查�
 SCRATCH=<你的草稿目录的绝对路径>   # 个人草稿目录，见 AGENTS.md「开工前」
 mkdir -p $SCRATCH && chmod 700 $SCRATCH
 KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$SCRATCH/service.json \
-  pnpm dev:all --port 5174 --host 127.0.0.1
+  bun run dev:all --port 5174 --host 127.0.0.1
 ```
 
 起来后 `$AB open http://127.0.0.1:5174/`，「菜单 › 连接」里连「模拟行情」。验完用 Ctrl+C 停（界面与服务一起停）；后台起的就杀它的进程组。
@@ -165,7 +165,7 @@ KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$SCRATCH/ser
 
 ```bash
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
-$AB open http://localhost:5173/    # pnpm dev:all 打印的界面地址
+$AB open http://localhost:5173/    # bun run dev:all 打印的界面地址
 $AB set viewport 1440 900 2      # 第三个数是缩放
 $AB screenshot $SCRATCH/shot.png   # 路径写绝对路径或以 ./ 开头，不然会被当成 CSS 选择器
 $AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
@@ -288,10 +288,10 @@ A 是 Worker 里直接跑模拟行情（进程内），B 是 Worker 经本机服
 
 ```
 # 指标：帧间隔 p50 / p95、超过 20 ms 的帧、long-animation-frame、TaskDuration；作数的数字必须开生产版 React
-BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1,2 --seconds=60
+BENCH_NODE_ENV=production bun run bench:workspace --panels=1,4,12,12fp --dprs=1,2 --seconds=60
 # 定位：CPU profile（函数自耗时与总耗时）、函数每秒调用次数、Chrome 时间线（样式、布局、合成、GC）；各自一轮，不进指标表
-BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --seconds=30 --profile --calls --profile-only
-BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --seconds=20 --trace --profile-only
+BENCH_NODE_ENV=production bun run bench:workspace --panels=1,4,12,12fp --dprs=1 --seconds=30 --profile --calls --profile-only
+BENCH_NODE_ENV=production bun run bench:workspace --panels=1,4,12,12fp --dprs=1 --seconds=20 --trace --profile-only
 ```
 
 - `BENCH_NODE_ENV=production` 只让开发服务器用 React 的生产版与生产的 JSX；源码仍是未打包的模块。不开这个开关，React 调试版的开销盖过真正的开销，数字只能对照。打包产物连不上本机服务，量不了。

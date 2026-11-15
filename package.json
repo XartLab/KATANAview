@@ -3,21 +3,30 @@
   "version": "0.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ],
+    "catalog": {
+      "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+      "vite-plus": "1.4.0"
+    }
+  },
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-tokens.mjs && vp dev",
-    "dev:service": "pnpm --filter @katanaview/service start",
+    "dev:service": "bun run --filter @katanaview/service start",
     "dev:all": "node scripts/dev-all.mjs",
     "bench:workspace": "node scripts/bench/workspace.mjs",
-    "desktop:setup": "pnpm --filter @katanaview/desktop run setup",
-    "desktop:dev": "pnpm --filter @katanaview/desktop dev",
-    "desktop:build": "pnpm build && pnpm --filter @katanaview/desktop build",
-    "desktop:pack": "pnpm build && pnpm --filter @katanaview/desktop run pack",
-    "desktop:dist": "pnpm build && pnpm --filter @katanaview/desktop run dist",
-    "desktop:smoke": "pnpm --filter @katanaview/desktop smoke",
-    "web:dist": "pnpm build && pnpm --filter @katanaview/service run package:web",
+    "desktop:setup": "bun run --filter @katanaview/desktop setup",
+    "desktop:dev": "bun run --filter @katanaview/desktop dev",
+    "desktop:build": "bun run build && bun run --filter @katanaview/desktop build",
+    "desktop:pack": "bun run build && bun run --filter @katanaview/desktop pack",
+    "desktop:dist": "bun run build && bun run --filter @katanaview/desktop dist",
+    "desktop:smoke": "bun run --filter @katanaview/desktop smoke",
+    "web:dist": "bun run build && bun run --filter @katanaview/service package:web",
     "build": "node scripts/sync-tokens.mjs && tsc -p tsconfig.json && vp build",
-    "typecheck": "tsc -p tsconfig.json && pnpm --filter @katanaview/alerts typecheck && pnpm --filter @katanaview/ledger typecheck && pnpm --filter @katanaview/execution typecheck && pnpm --filter @katanaview/chart typecheck && pnpm --filter @katanaview/service typecheck && pnpm --filter @katanaview/desktop typecheck",
+    "typecheck": "tsc -p tsconfig.json && bun run --filter @katanaview/alerts typecheck && bun run --filter @katanaview/ledger typecheck && bun run --filter @katanaview/execution typecheck && bun run --filter @katanaview/chart typecheck && bun run --filter @katanaview/service typecheck && bun run --filter @katanaview/desktop typecheck",
     "typecheck:tsrs": "tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p packages/desktop/tsconfig.json",
     "lint:structure": "ls-lint && depcruise src packages --config .dependency-cruiser.cjs --ignore-known && node scripts/check-components.mjs src && node scripts/check-typography.mjs",
     "lint:docs": "node scripts/check-docs.mjs",
@@ -26,7 +35,7 @@
     "lint:names": "node scripts/check-internal-names.mjs",
     "lint:scratchpad": "node scripts/check-scratchpad.mjs",
     "lint:i18n": "lingui check sync --clean && lingui check missing && node scripts/check-i18n-catalogs.mjs",
-    "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
+    "lint:packs": "bun run --filter @katanaview/chart pack:check && bun run --filter @katanaview/market pack:check",
     "data:check": "node --no-warnings --experimental-strip-types packages/service/src/data-check/cli.ts",
     "schema:data": "node --experimental-strip-types scripts/data-schema.mjs",
     "parity:fix": "python3 scripts/parity/fix.py .",
@@ -37,7 +46,7 @@
     "test:qmt-bridge": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s bridges/qmt/tests -t bridges/qmt",
     "merge:main": "node scripts/merge/merge-main.mjs",
     "merge:batch": "node scripts/merge/merge-batch.mjs",
-    "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:scratchpad && pnpm lint:i18n && vp test run && pnpm lint:packs",
+    "test": "vp check && bun run lint:structure && bun run lint:docs && bun run lint:dead && bun run lint:license && bun run lint:names && bun run lint:scratchpad && bun run lint:i18n && vp test run && bun run lint:packs",
     "changelog:new": "changie new",
     "changelog:preview": "changie merge --dry-run --include-unreleased '## [Unreleased]'",
     "test:e2e": "node scripts/e2e.mjs",
@@ -112,5 +121,16 @@
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
-  "packageManager": "pnpm@11.20.0"
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite@*": "catalog:"
+  },
+  "packageManager": "bun@1.4.4",
+  "packageExtensions": {
+    "dependency-cruiser@18": {
+      "dependencies": {
+        "typescript": "6.0.3"
+      }
+    }
+  }
 }

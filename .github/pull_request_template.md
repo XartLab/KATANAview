@@ -25,9 +25,9 @@ browser, at which display scaling, and what you saw. Unit tests belong in the ch
 
 - [ ] This PR does one thing
 - [ ] Every commit is signed off (DCO: `git commit -s`, see CONTRIBUTING.md)
-- [ ] `pnpm test`, `pnpm typecheck` and `pnpm build` pass (and `pnpm test:e2e` if the chart changed)
+- [ ] `bun run test`, `bun run typecheck` and `bun run build` pass (and `bun run test:e2e` if the chart changed)
 - [ ] Tests were added or updated, and they fail with the change reverted
 - [ ] Documentation in `docs/` is updated for interface, behaviour or rule changes
-- [ ] User-visible changes have a changelog fragment in `.changes/unreleased` (`pnpm changelog:new`)
+- [ ] User-visible changes have a changelog fragment in `.changes/unreleased` (`bun run changelog:new`)
 - [ ] No sample or fake data was added to the product
 - [ ] I reviewed the diff myself

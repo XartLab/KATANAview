@@ -37,7 +37,7 @@ jobs:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      BUN_CONFIG_REGISTRY: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
@@ -46,23 +46,20 @@ jobs:
         with:
           # PR 上检出 PR 的分支本身（不是合并提交），保证基线是在这个分支的代码上生成的。
           ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
-      # runner.temp 会复用且可能清理失败；dest 隔离仓库、run、attempt、job 与矩阵项，避免删到前一 job 的残留（#1348）。
-      # 来源：https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts（先 rm dest）。
-      # 上下文：https://docs.github.com/en/actions/reference/workflows-and-actions/contexts（2026-10-27 读取）。
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # 同 ci.yml：不拉那 183 MB 的 pnpm store 缓存，装包走 npmmirror。
-      - run: pnpm install --frozen-lockfile
+      # 同 ci.yml：不拉那 183 MB 的 bun run store 缓存，装包走 npmmirror。
+      - run: bun install --frozen-lockfile
       # --reporter 盖掉配置里 CI 才有的 blob 报告：这里不合并报告，不用写。
       - name: Regenerate baselines
-        run: pnpm test:e2e:update --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github
+        run: bun run test:e2e:update --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github
       - name: Run this shard again against the new baselines
         if: github.event_name == 'pull_request'
-        run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github
+        run: bun run test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,github
       # 只把这一片改过 / 新增的基线打成包（-z 与 --null：文件名里可能有中文，git 不加 -z 会把它转义）。
       - name: Pack the changed baselines
         id: pack

@@ -12,11 +12,11 @@ import { routeE2eArgs } from './e2e-route.mjs'
 
 const routed = routeE2eArgs(process.argv.slice(2))
 const suites = [
-  { name: '图表包', command: ['--filter', '@katanaview/chart', 'exec', 'playwright', 'test'], args: routed.chart },
-  { name: '面板', command: ['exec', 'playwright', 'test'], args: routed.panel, env: { E2E_GROUP: 'panel' } },
+  { name: '图表包', command: ['--cwd', 'packages/chart', 'x', 'playwright', 'test'], args: routed.chart },
+  { name: '面板', command: ['x', 'playwright', 'test'], args: routed.panel, env: { E2E_GROUP: 'panel' } },
   {
     name: '整个应用',
-    command: ['exec', 'playwright', 'test'],
+    command: ['x', 'playwright', 'test'],
     args: routed.app,
     // 两组都写 blob-report/：每组开跑时清自己的输出目录，整个应用组放子目录才不会删掉面板组刚写的报告（CI 上传 blob-report 整个目录）。
     env: { E2E_GROUP: 'app', PLAYWRIGHT_BLOB_OUTPUT_DIR: 'blob-report/app' },
@@ -26,7 +26,7 @@ const suites = [
 let failed = false
 for (const { name, command, args, env } of suites) {
   console.log(`\n== ${name}的浏览器测试：playwright test ${args.join(' ')}`.trimEnd())
-  const { status, error } = spawnSync('pnpm', [...command, ...args], {
+  const { status, error } = spawnSync('bun', [...command, ...args], {
     stdio: 'inherit',
     env: { ...process.env, ...env },
     shell: process.platform === 'win32',

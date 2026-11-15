@@ -89,11 +89,11 @@
 ## 怎么维护
 
 - **PR 只改行，不提交统计。** 统计（本文件的总表与工作包行、各份表开头的计数与合计）由 main 上的工作流 [parity-stats.yml](../../.github/workflows/parity-stats.yml)
-  在每次改了 `docs/parity/**` 的推送后重算并提交（`docs: 对齐表统计重算`，#1264）。不要把 `pnpm parity:fix` 算出的统计提交进 PR：并行的 PR 会在统计行上冲突。
+  在每次改了 `docs/parity/**` 的推送后重算并提交（`docs: 对齐表统计重算`，#1264）。不要把 `bun run parity:fix` 算出的统计提交进 PR：并行的 PR 会在统计行上冲突。
 - 做完一项：在同一个 PR 里把对应行改成「有」（或「部分」并写还缺什么），「issue」列改成「—」。一个工作包的行都不再是部分 / 没有，就关掉它。
 - 定了不做：状态写「不做」，「我们这边」写理由，记进 [decisions.md](../decisions.md)。
 - 参照出了新功能：按原表格式加行，标状态、归工作包。重新调研整份表时，在各文件开头改调研日期与版本。
 - 表格很长，查某个工作包就在文件里搜它的 issue 号（如 `#156`）。
-- 本地想看统计：`pnpm parity:fix` 重写各文件的统计表、本文件的文件行与工作包行（要 Python 3）；看完把统计的改动丢掉，只提交行的改动（`git add -p`）。
-  `pnpm parity:check` 在 PR 里只核对行（列数、状态取值、issue 列、出处），统计过期不会失败；`pnpm parity:check:counts` 才核对统计与行是否一致。
+- 本地想看统计：`bun run parity:fix` 重写各文件的统计表、本文件的文件行与工作包行（要 Python 3）；看完把统计的改动丢掉，只提交行的改动（`git add -p`）。
+  `bun run parity:check` 在 PR 里只核对行（列数、状态取值、issue 列、出处），统计过期不会失败；`bun run parity:check:counts` 才核对统计与行是否一致。
   合并分支后可以用 `python3 scripts/parity/lost.py <分支>` 查分支改过的行有没有在合并里丢掉。

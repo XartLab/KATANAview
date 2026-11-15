@@ -86,5 +86,5 @@
   "engines": {
     "node": ">=22.13"
   },
-  "packageManager": "pnpm@11.20.0"
+  "packageManager": "bun@1.4.4"
 }

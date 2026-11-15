@@ -156,4 +156,4 @@ main 上工具条还没有按用途分的组（#358 在做）：#358 合并后�
 
 1. 在 `design/tokens.json` 的 `color.themes` 里加主题，给每个主题化的 token 一个值（`scripts/sync-tokens.mjs` 缺值会报错，不静默）。
 2. 改 token 值，不改组件；要新增「哪个元素用玻璃」或「哪里放松排版」，在 `src/styles/graphite.css` 加选择器。
-3. 跑 `pnpm exec playwright test e2e/theme.spec.ts`：切换、玻璃、减少透明度、圆角与排版、Console 不变。
+3. 跑 `bun x playwright test e2e/theme.spec.ts`：切换、玻璃、减少透明度、圆角与排版、Console 不变。

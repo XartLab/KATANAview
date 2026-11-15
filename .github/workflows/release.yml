@@ -24,7 +24,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      BUN_CONFIG_REGISTRY: https://registry.npmmirror.com
       # 自托管 runner 出境慢（见 ci.yml）：Electron、electron-builder 的工具（NSIS、AppImage）与网页版要的 Windows 版 node 都从 npmmirror 的镜像下，apt 走清华镜像。
       NODE_MIRROR: https://npmmirror.com/mirrors/node
       ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
@@ -32,12 +32,9 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/checkout@v7
-      # runner.temp 会复用且可能清理失败；dest 隔离仓库、run、attempt、job 与矩阵项，避免删到前一 job 的残留（#1348）。
-      # 来源：https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts（先 rm dest）。
-      # 上下文：https://docs.github.com/en/actions/reference/workflows-and-actions/contexts（2026-10-27 读取）。
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -57,17 +54,17 @@ jobs:
           if [ "$status" = 200 ]; then echo "::error::标签 v$version 已存在：先改 packages/desktop/package.json 的版本号。"; exit 1; fi
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm desktop:build
+      - run: bun install --frozen-lockfile
+      - run: bun run desktop:build
       # 容器里以 root 跑，HOME 是宿主挂进来的 /github/home（不归 root 所有），wine 拒绝在那建配置目录：前缀放到容器自己的 /tmp 下。
       - name: Build the installers
         working-directory: packages/desktop
         env:
           WINEPREFIX: /tmp/wine
-        run: pnpm exec electron-builder --config electron-builder.yml --linux --win --x64 --publish never
+        run: bun x electron-builder --config electron-builder.yml --linux --win --x64 --publish never
       # 界面已由上面的 desktop:build 构建（仓库根目录的 dist/）。
       - name: Package the web edition
-        run: pnpm --filter @katanaview/service run package:web
+        run: bun run --filter @katanaview/service package:web
       # 说明只放下载提示与 CHANGELOG 的链接：CHANGELOG 的一节可能很长，不整段搬过来。
       - name: Publish the release
         env:

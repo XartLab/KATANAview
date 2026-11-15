@@ -22,7 +22,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'THIRD_PARTY_NOTICES.md': '第三方源码与许可证清单',
   'AGENTS.md': 'Agent 工作指南（单一来源）',
   'CLAUDE.md': 'Claude Code 入口，只导入 AGENTS.md',
-  bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 pnpm 工作区',
+  bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 bun 工作区',
   // 变更记录与仓库元数据
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',
@@ -47,9 +47,8 @@ const ROOT_WHITELIST: Record<string, string> = {
   'tsconfig.base.json': 'TypeScript 共用编译选项',
   'index.html': '应用入口页面（Vite）',
   // 包管理
-  'package.json': 'pnpm 工作区根包',
-  'pnpm-lock.yaml': '依赖锁定文件',
-  'pnpm-workspace.yaml': 'pnpm 工作区成员与目录',
+  'package.json': 'bun 工作区根包（成员与 catalog 写在 workspaces 里）',
+  'bun.lock': '依赖锁定文件',
   // 源码与内容目录
   design: '设计稿与 token 源',
   docs: '唯一文档树',

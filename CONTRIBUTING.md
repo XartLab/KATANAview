@@ -34,7 +34,7 @@ that closes it, so the context stays on GitHub.
 - **Tests come with behaviour.** A fix or feature needs a test that fails without it.
 - **Docs move with code.** If you change the public interface, behaviour, or a rule, update
   the matching page under `docs/` in the same pull request.
-- **Changelog.** User-visible changes get a fragment in `.changes/unreleased` (run `pnpm changelog:new`); `CHANGELOG.md`
+- **Changelog.** User-visible changes get a fragment in `.changes/unreleased` (run `bun run changelog:new`); `CHANGELOG.md`
   is generated from the fragments at release time, so do not edit it by hand.
 
 ## The gate
@@ -42,11 +42,11 @@ that closes it, so the context stays on GitHub.
 Run these from the repository root before you open a pull request. CI runs the same.
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm test          # structure checks (naming, layering), docs links, unit tests
-pnpm typecheck
-pnpm build
-pnpm test:e2e      # browser tests: the chart, and panel screenshots, if either changed
+bun install --frozen-lockfile
+bun run test          # structure checks (naming, layering), docs links, unit tests
+bun run typecheck
+bun run build
+bun run test:e2e      # browser tests: the chart, and panel screenshots, if either changed
 ```
 
 CI scans for secrets with a pinned [gitleaks](https://github.com/gitleaks/gitleaks) (rules and the allowlist for fake
@@ -62,7 +62,7 @@ drawing needs an assertion on the colours and positions it produces (see `docs/c
 ## Code style
 
 - TypeScript strict, no semicolons, single quotes, 120 columns. Formatting is done by Oxfmt through Vite+ (configured in
-  `vite.config.ts`): run `pnpm exec vp check --fix` after editing; `pnpm test` checks it. Markdown is not auto-formatted.
+  `vite.config.ts`): run `bun x vp check --fix` after editing; `bun run test` checks it. Markdown is not auto-formatted.
 - Lint (Oxlint with type information, configured in `vite.config.ts`) fails on any warning. To silence one line, write
   `// oxlint-disable-next-line <rule>` with the reason on the line above.
 - Component files are named after the component they export (`ChartBody.tsx`); every other file and directory is kebab-case (`settings-model.ts`). Checked by ls-lint and `scripts/check-components.mjs`.
@@ -101,4 +101,4 @@ git push --force-with-lease
 
 ## License
 
-This repository is licensed under AGPL-3.0-only with an attribution requirement under Section 7(b) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). By contributing, you agree that your contribution is licensed the same way. New source files start with the line `SPDX-License-Identifier: AGPL-3.0-only` (`node scripts/check-license.mjs --fix` adds it; `pnpm lint:license` checks it).
+This repository is licensed under AGPL-3.0-only with an attribution requirement under Section 7(b) (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). By contributing, you agree that your contribution is licensed the same way. New source files start with the line `SPDX-License-Identifier: AGPL-3.0-only` (`node scripts/check-license.mjs --fix` adds it; `bun run lint:license` checks it).

@@ -9,8 +9,8 @@ import { spawnSync } from 'node:child_process'
 
 const output = 'test-results/journeys.json'
 const { status, error } = spawnSync(
-  'pnpm',
-  ['exec', 'playwright', 'test', 'e2e/journeys', '--project=dpr-1', '--reporter=list,json', ...process.argv.slice(2)],
+  'bun',
+  ['x', 'playwright', 'test', 'e2e/journeys', '--project=dpr-1', '--reporter=list,json', ...process.argv.slice(2)],
   {
     stdio: 'inherit',
     shell: process.platform === 'win32',

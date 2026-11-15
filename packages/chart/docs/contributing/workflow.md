@@ -13,9 +13,9 @@
 
 1. 先查参考项目（TradingView / lightweight-charts / Vela / OpenMarket / ATAS）怎么做：商业产品只读、量、记出处，不抄代码；许可证兼容的开源项目（如 lightweight-charts，Apache-2.0）可以照搬实现，文件头写出处，做法见 Console 的 [工作流程](../../../../docs/contributing/workflow.md)。
 2. 改行为前先补测试，并确认测试在功能关掉时会失败（见 [测试](testing.md)）。
-3. 改完跑门禁：`pnpm test`、`pnpm typecheck`、`pnpm e2e`（在 Console 根目录还有 `pnpm build`）。
+3. 改完跑门禁：`bun run test`、`bun run typecheck`、`pnpm e2e`（在 Console 根目录还有 `bun run build`）。
 4. 同步文档：改了公开接口、选项、默认值、画法或手感参数，同一个提交里改 `docs/` 对应的页；改了架构决定，加一条决策记录。
-5. 用户能感觉到的改动，在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`；CHANGELOG 发版时生成，不手改）。
+5. 用户能感觉到的改动，在 KatanaConsole 根目录用 `bun run changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`；CHANGELOG 发版时生成，不手改）。
 
 ## 提交说明
 

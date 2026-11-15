@@ -49,7 +49,7 @@
       "paths": [
         "e2e/*"
       ],
-      "run": "CI= TZ=UTC pnpm exec playwright test $(git diff --name-only origin/main...HEAD -- 'e2e/*.spec.ts') --workers=1"
+      "run": "CI= TZ=UTC bun x playwright test $(git diff --name-only origin/main...HEAD -- 'e2e/*.spec.ts') --workers=1"
     }
   ],
   "fail_patterns": [
@@ -68,10 +68,10 @@
   ],
   "new_tests_must_fail_on_base": false,
   "ft": {
-    "test": "pnpm test:quick",
-    "e2e": "CI= E2E_PORT={port} TZ=UTC pnpm exec playwright test {spec} --workers=1",
+    "test": "bun run test:quick",
+    "e2e": "CI= E2E_PORT={port} TZ=UTC bun x playwright test {spec} --workers=1",
     "shot": "",
-    "setup": "pnpm install --frozen-lockfile --prefer-offline",
+    "setup": "bun install --frozen-lockfile --prefer-offline",
     "mutate_test": "./node_modules/.bin/vp test run {tests}"
   },
   "dev_server": {
@@ -206,13 +206,13 @@
         ".claude/skills/factory/*",
         "factory/*"
       ],
-      "run": "pnpm install --frozen-lockfile --prefer-offline && pnpm lint:docs && pnpm lint:names"
+      "run": "bun install --frozen-lockfile --prefer-offline && bun run lint:docs && bun run lint:names"
     },
     {
       "paths": [
         "*.po"
       ],
-      "run": "pnpm install --frozen-lockfile --prefer-offline && pnpm lint:i18n"
+      "run": "bun install --frozen-lockfile --prefer-offline && bun run lint:i18n"
     }
   ]
 }

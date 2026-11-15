@@ -28,7 +28,7 @@ import {
 
 // 与 `pnpm i18n:extract` 同一个脚本（scripts/i18n-extract.mjs）：译文随 extract 带走，见 #1568。
 export const DEFAULT_EXTRACT = LINGUI_EXTRACT
-export const DEFAULT_CHECKS = 'pnpm lint:i18n && pnpm lint:docs'
+export const DEFAULT_CHECKS = 'bun run lint:i18n && bun run lint:docs'
 
 const PO_PATHSPEC = ':(glob)src/**/locales/*.po'
 const FRAGMENT = /^\.changes\/unreleased\/[^/]+\.ya?ml$/

@@ -2,7 +2,7 @@
 
 三张表：**字号表**（9 档）、**字体角色表**（7 个字体变量各管什么）、**间距刻度**（含左右对齐线）。
 表的权威在 `design/tokens.json`（`type.scale`、`type.families`、`spacing`），经 `scripts/sync-tokens.mjs` 生成到 `src/styles/tokens.css`；本页是读者版。
-`pnpm lint:structure` 里的 `scripts/check-typography.mjs` 守这三张表：CSS 与组件里写数字字号、字面字体族、不在刻度上的 padding / margin / gap 都不过（规则见文末）。
+`bun run lint:structure` 里的 `scripts/check-typography.mjs` 守这三张表：CSS 与组件里写数字字号、字面字体族、不在刻度上的 padding / margin / gap 都不过（规则见文末）。
 
 两个主题共用同一张字号表。Graphite 只在 `src/styles/graphite.css` 里调整「哪里用哪一档、字重与留白放松多少」，不另立字号。
 
@@ -112,7 +112,7 @@
 
 ## 检查
 
-`node scripts/check-typography.mjs`（并入 `pnpm lint:structure`，单测 `scripts/check-typography.test.ts`）：
+`node scripts/check-typography.mjs`（并入 `bun run lint:structure`，单测 `scripts/check-typography.test.ts`）：
 
 1. **字号**：CSS 里 `font-size` 或 `font` 简写带数字字号不过；组件里 `fontSize: 数字`、画布 `font` 字符串里写 `Npx` 不过。
 2. **字体族**：CSS 与组件里的字面字体族不过（`@font-face` 声明字体文件处除外）。

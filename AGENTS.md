@@ -31,7 +31,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
-- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`pnpm dev:all`），
+- 不画假数据：没有连接就显示空态（未选品种 / 未连接 / 未实装），不放样本 K 线、样本盘口、演示品种。开发与测试用本机服务的模拟行情源（`bun run dev:all`），
   前端自己不带任何数据源，正式构建里没有模拟（决策记录 0009、0020）。唯一例外是训练场 demo（`public/training/`）：自成一页、行情在页内合成、
   常驻「合成行情」标识，不建账户、不碰 Gateway 与台账；工作台里仍然没有（0009 的 2026-10-19 修订）。
 - 面板的任何修改都走 `controller.panelAction`（界面与 `window.katana` 共用），不另开旁路。
@@ -92,23 +92,23 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 改动要以下几项**一起**通过才算完成，每项拦一类问题：
 
-- `pnpm test`：格式与代码检查（`vp check`：Oxfmt + Oxlint，有一条提示就不过）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
+- `bun run test`：格式与代码检查（`vp check`：Oxfmt + Oxlint，有一条提示就不过）、结构检查（ls-lint 查命名、`scripts/check-components.mjs` 查组件文件、dependency-cruiser 查依赖方向）、
   文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、全部单测。结构检查失败是真的设计违规，不是格式小事。
-- `pnpm typecheck`：类型对得上。
-- `pnpm build`：还能打包。
-- `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板测试）。面板与整个应用的浏览器测试默认跑在打包产物上（先打包一次、源码没变就跳过，再 `vp preview` 给页面）；
+- `bun run typecheck`：类型对得上。
+- `bun run build`：还能打包。
+- `bun run test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板测试）。面板与整个应用的浏览器测试默认跑在打包产物上（先打包一次、源码没变就跳过，再 `vp preview` 给页面）；
   本地改一点跑一个 spec 时设 `E2E_DEV=1` 连开发服务器，免得先打包（#1678）。
   不比截图基线（2026-10-28 用户定）：画布上画的东西用像素断言证明（读画布像素，断言看得见的颜色、位置、长度），哪台机器上跑结果都一样。
 
-开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
-不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `pnpm test` 留给整批合并前的 `pnpm merge:batch`，CI 也跑全量。
+开发中改一点跑一点用 `bun run test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
+不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `bun run test` 留给整批合并前的 `bun run merge:batch`，CI 也跑全量。
 
 **每个 PR 轻，整批合并前重（用户 2026-11-07 定，取代 2026-10-26 的三档）。** 2 核机器上全套一次约 35 分钟；2026-11-06 一晚合 10 个 PR，大半时间在等门禁。
 
-1. **边改边跑**：只跑改到的那块的单测（`pnpm exec vp test run <目录>`，几秒），或 `pnpm test:quick`。
-2. **推送前（每个 PR）**：`pnpm test:quick` 与 `pnpm typecheck`。动了界面再加**跟改动相关的那一个** e2e 文件、只跑 `dpr-1`；动了图表或画布上画的东西，那个文件跑两种缩放（像素断言要两种缩放）。改遍全仓库的重构（相关单测基本是全部）跑一次全量 `pnpm test`，e2e 只跑冒烟集（`e2e/impact.json` 的 `"*smoke*"`）的 `dpr-1`。
-3. **整批合并前**：`pnpm merge:batch <PR号...>` 在合出来的结果上跑一次全套（`pnpm test`、`pnpm typecheck`、`pnpm build` 与受影响的 e2e），红了它自己二分找出是哪个 PR。只有这一次跑全套。
-4. **只改了文案**（翻译 `.po`、文档、更新记录片段、PR 正文）：只跑管它的那一项（`pnpm lint:i18n`、`pnpm lint:docs`）。
+1. **边改边跑**：只跑改到的那块的单测（`bun x vp test run <目录>`，几秒），或 `bun run test:quick`。
+2. **推送前（每个 PR）**：`bun run test:quick` 与 `bun run typecheck`。动了界面再加**跟改动相关的那一个** e2e 文件、只跑 `dpr-1`；动了图表或画布上画的东西，那个文件跑两种缩放（像素断言要两种缩放）。改遍全仓库的重构（相关单测基本是全部）跑一次全量 `bun run test`，e2e 只跑冒烟集（`e2e/impact.json` 的 `"*smoke*"`）的 `dpr-1`。
+3. **整批合并前**：`bun run merge:batch <PR号...>` 在合出来的结果上跑一次全套（`bun run test`、`bun run typecheck`、`bun run build` 与受影响的 e2e），红了它自己二分找出是哪个 PR。只有这一次跑全套。
+4. **只改了文案**（翻译 `.po`、文档、更新记录片段、PR 正文）：只跑管它的那一项（`bun run lint:i18n`、`bun run lint:docs`）。
 
 PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main 上跑那条测试，确认不是 main 本身就红，再去二分（2026-11-07：main 自 #1586 起主菜单的 e2e 就是红的，白二分了一小时）。
 
@@ -122,7 +122,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
 - **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
-- **看得见的、要交互的，在浏览器里验**：`pnpm dev:all` 起界面和本机服务，用 agent-browser 走一遍真实流程
+- **看得见的、要交互的，在浏览器里验**：`bun run dev:all` 起界面和本机服务，用 agent-browser 走一遍真实流程
   （开连接、选品种、看图、拖动、缩放），断言用户看到的、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
   `evidence capture` 采。不自己写验证脚本，工具缺的能力回 design-pipeline 补。命令见 [测试](docs/contributing/testing.md)。
 
@@ -133,9 +133,9 @@ CI 跑同样的几项。少过一项都不算完成。
 - **测用户看到的，不测元素在不在。** 浏览器检查要断言用户真正看到的：算出来的可见性与颜色、非零的尺寸、真实点击后的变化、
   画布上的像素。
 
-浏览器里用本机服务的模拟行情：`pnpm dev:all` 起来后，「连接」里有「模拟行情」（服务只在开发服务器与预览服务器里被发现，正式构建的产物里没有这条路径，打包产物的验证走桌面壳；e2e 默认跑的是测试用的打包产物加预览服务器，见 [测试](docs/contributing/testing.md)）。
+浏览器里用本机服务的模拟行情：`bun run dev:all` 起来后，「连接」里有「模拟行情」（服务只在开发服务器与预览服务器里被发现，正式构建的产物里没有这条路径，打包产物的验证走桌面壳；e2e 默认跑的是测试用的打包产物加预览服务器，见 [测试](docs/contributing/testing.md)）。
 单测里纯逻辑的模型用 `@katanaview/market/sim` 的纯函数并固定时间（`createSimFeed` 的时钟可注入），需要经数据源的用 `src/connections/test-service.ts` 的线协议夹具，不依赖网络，也不起进程内的假 Datafeed；面板的浏览器测试一律经本机服务的测试车道收行情（`openPanel` 建车道，`setTime` 拨服务与浏览器的时间，见 [测试](docs/contributing/testing.md)）。
-开发时 `pnpm dev:all` 一起起界面和本机服务。
+开发时 `bun run dev:all` 一起起界面和本机服务。
 
 ## 真验证，不许只说
 
@@ -174,15 +174,15 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **风格。**
 
-- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `pnpm exec vp check --fix`，
-  `pnpm test` 会查。Markdown 不格式化，照周围的写法。
+- TypeScript strict；无分号、单引号、行宽 120。格式交给 Oxfmt（配置在 `vite.config.ts` 的 `fmt`）：改完跑 `bun x vp check --fix`，
+  `bun run test` 会查。Markdown 不格式化，照周围的写法。
 - 代码检查（Oxlint，带类型信息，配置在 `vite.config.ts` 的 `lint`）有一条提示就不过。真要豁免一处，写
   `// oxlint-disable-next-line <规则>`，上一行写为什么；用不上的豁免也会报。React 的写法照官方文档：由 props 推导的状态在渲染时调整或换 key，
   effect 里要读最新值用 `useEffectEvent`，不在渲染里写 ref、不在渲染里取时间。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
 - 依赖版本：开发依赖、应用依赖写死确切版本。例外：发布到 npm 的包（chart、market）的**运行时依赖**写 `^` 区间，
-  确切版本由 `pnpm-lock.yaml` 锁；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
+  确切版本由 `bun.lock` 锁；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
 
 ---
@@ -191,11 +191,11 @@ CI 跑同样的几项。少过一项都不算完成。
 
 按读者分的文档在 `docs/`（使用、架构、贡献）与 `packages/chart/docs/`。改动碰到对开发者可见的接口、加了功能、改了规则时，
 检查文档还对不对；对不上就在同一个提交里改，改不了的告诉用户哪里过时了。架构上的决定加一条决策记录；用户确认的决定记进
-[decisions.md](docs/decisions.md)。`pnpm lint:docs` 检查文档里的链接与锚点。
+[decisions.md](docs/decisions.md)。`bun run lint:docs` 检查文档里的链接与锚点。
 
-**对齐表（`docs/parity/`）只改行，不提交统计。** `pnpm parity:fix` 算出的统计（README 的总表与工作包行、各份表开头的计数）由 main 上的工作流
-`parity-stats.yml` 重算并提交；PR 里带统计会在并行的 PR 之间冲突（#1264）。`pnpm parity:check` 在 PR 里只查行，统计过期不会红；
-`pnpm parity:check:counts` 才查统计，给本地看。
+**对齐表（`docs/parity/`）只改行，不提交统计。** `bun run parity:fix` 算出的统计（README 的总表与工作包行、各份表开头的计数）由 main 上的工作流
+`parity-stats.yml` 重算并提交；PR 里带统计会在并行的 PR 之间冲突（#1264）。`bun run parity:check` 在 PR 里只查行，统计过期不会红；
+`bun run parity:check:counts` 才查统计，给本地看。
 
 ## CHANGELOG
 
@@ -203,7 +203,7 @@ CI 跑同样的几项。少过一项都不算完成。
 在同一个改动里记一条：
 
 - **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Removed` / `### Fixed` 排，空的不写（changie 按这个顺序生成）。
-- **记在哪。** 不直接改 `CHANGELOG.md`：每条改动用 `pnpm changelog:new` 在 `.changes/unreleased/` 写一个片段（项目 `app`、`chart` 或 `market`），发版时由 changie 合成版本节，
+- **记在哪。** 不直接改 `CHANGELOG.md`：每条改动用 `bun run changelog:new` 在 `.changes/unreleased/` 写一个片段（项目 `app`、`chart` 或 `market`），发版时由 changie 合成版本节，
   PR 之间就不会在 CHANGELOG 上冲突。做法见 [工作流程 · CHANGELOG](docs/contributing/workflow.md#changelog)。
 - **写法。** 英文；`- **粗体开头，先说功能。**` 后面跟几句完整、具体、平实的话，说清用户现在能做什么、它怎么表现。
   相关的小功能合成一条。
@@ -216,7 +216,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **用 issue 和 PR 干活。** 每件事先开 issue（目标、参考出处、要定的决定与建议、验收标准），每个改动走 PR（`Closes #N`），
   CI 全绿才合、用 squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
-- **合进 main：** 分支落后 main 时用 `pnpm merge:main`（`.po`、统计表、片段撞名自动解，真冲突列出来），一批 PR 要合时用 `pnpm merge:batch <PR号...>` 整批只测一次门禁，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
+- **合进 main：** 分支落后 main 时用 `bun run merge:main`（`.po`、统计表、片段撞名自动解，真冲突列出来），一批 PR 要合时用 `bun run merge:batch <PR号...>` 整批只测一次门禁，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
@@ -224,8 +224,8 @@ CI 跑同样的几项。少过一项都不算完成。
 - **基础设施只有一个主人（2026-10-26 用户定，《人月神话》的概念完整性）。** CI 工作流（`.github/`）、runner 与它所在机器上的服务（`scripts/ci-runner/`）、仓库变量与 secrets、分支保护规则集（如有），只由一个 Claude 线程改，当前是项目线程「按人月神话改分工流程」（换人就改这一句）。别的线程、Codex、机器上的定时服务要动这些，开票贴 `area:infra` 交给它，不自己改。
   main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测，全靠自觉。来由：10-26 几个线程和一台 CI 机器上的定时服务 各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
 - **一票一个 worktree，可以并行。** 一台机器可以同时做几张没人认领、互不冲突（不改同一批文件、互相不卡）的票，每张票一个 worktree：
-  `git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `pnpm install`。
-  `node_modules`、`.scratchpad/`、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
+  `git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `bun install`。
+  `node_modules`、`.scratchpad/`、构建产物每个 worktree 各一份（bun 的全局安装缓存本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
   改同一批文件或互相卡的票串行做。PR 合了或放弃了：`git worktree remove ../KatanaConsole-wt/<票号>`、`git worktree prune`。
 - **设计没定的票不动手。** 要品味或设计判断的（接口形状、交互、取舍），由主会话先把设计写死在 issue 里再标 `ready-for-agent`；
   领到设计没定的票，在 issue 上留言退回，不自己定方向。

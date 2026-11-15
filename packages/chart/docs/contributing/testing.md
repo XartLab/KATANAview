@@ -1,6 +1,6 @@
 # 测试
 
-- **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm e2e` 都要过（命令见 [环境](setup.md)）。
+- **先补测试再改行为。** 交付前 `bun run test`、`bun run typecheck`、`pnpm e2e` 都要过（命令见 [环境](setup.md)）。
 - **单元测试**（Vitest，Node）：纯计算（几何、刻度、价格轴、滚轮换算、极值、指标）直接测；画法用「记录型画布」（只记调用不画像素）测画了什么。
 - **浏览器测试**（Playwright，`e2e/`）：
   - `sizing`：1 / 1.25 / 1.5 / 1.75 / 2 倍下画布底图等于设备像素；

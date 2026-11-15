@@ -32,7 +32,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - ARC 池：`install.sh arc` 时加 `--labels katana`（不带 dind 的池）或 `--labels katana,docker`（dind 池），见 [ARC 文档](ci-runner-arc.md#给池子打能力标签)。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 - 两个变量都不设，CI 回到 GitHub 托管的 `ubuntu-latest`。
-- **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `pnpm test:quick`，全量 `pnpm test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
+- **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `bun run test:quick`，全量 `bun run test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
 
 **pnpm 安装目录。** `runner.temp` 是 runner 复用的临时根，开始和结束时尝试清空；没有删除权限的文件会留下，不能把它的固定子目录当作每个 job 独有。
 容器把同一个临时根挂进内部，留下的不同用户文件可能使后续宿主 job 的 `pnpm/action-setup` 在递归删除 `dest` 时失败。
@@ -214,12 +214,12 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 
 | job 名 | 数量 | 做什么 |
 |---|---|---|
-| `Browser tests shard 1/4` … `4/4` | 4 | 每片在 Playwright 镜像里跑 `pnpm test:e2e --shard=<片号>/4`，传出这一片的 blob 报告 |
+| `Browser tests shard 1/4` … `4/4` | 4 | 每片在 Playwright 镜像里跑 `bun run test:e2e --shard=<片号>/4`，传出这一片的 blob 报告 |
 | `Browser tests` | 1 | 依赖 4 个分片：下载 4 份 blob 报告，合成一份 HTML 报告；任何一片没过它就不过 |
 
 - **片数固定是 4，不随在线机器数变，也不查 runners 接口。** 池里有几个空闲 runner 就并行几片，只有一个就依次跑，结果一样，只是快慢不同。
   不用 GitHub 托管机兜底（#383）：池全部离线时 job 就排队。
-- **分片切法。** `pnpm test:e2e` 是 `scripts/e2e.mjs`：图表包、面板组、整个应用组依次各跑一遍（面板和整个应用是同一份配置，`E2E_GROUP` 选组，每组只起自己要的开发服务器，#1171），命令行参数原样交给每一组，所以 `--shard=2/4`
+- **分片切法。** `bun run test:e2e` 是 `scripts/e2e.mjs`：图表包、面板组、整个应用组依次各跑一遍（面板和整个应用是同一份配置，`E2E_GROUP` 选组，每组只起自己要的开发服务器，#1171），命令行参数原样交给每一组，所以 `--shard=2/4`
   对三组都生效。Playwright 的 `--shard` 在 `fullyParallel` 下按用例连续切块，每个用例只属于一片，每组各自切成 4 份。
   三组都跑完再以退出码 1 报失败（不是前一组挂了就不跑后一组），分片的 blob 报告才完整。
 - **并行数写死 8。** 两个 `playwright.config.ts` 在 CI（`CI` 环境变量）下 `workers: 8`，不再按机器核数取一半：同一套件在不同核数的机器上负载不同，
@@ -228,17 +228,17 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
   合起来作为 artifact `blob-report-<片号>` 传出，保留 1 天，只给汇总任务用。成功的分片里只有结果；比对不过的图这类附件只在失败时才有
   （配置里 trace、视频、截图附件都没开）。自托管 runner 出境只有约 0.2 MB/s，所以只传这一份，不另传 `test-results`。
 - **汇总。** `Browser tests` 把三组的 zip 改成不重名的名字放进同一个目录，跑 `playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list`（两套配置的 `testDir` 不同，Playwright 默认拒绝合并，这个配置文件给一个公共的目录）。有分片没过时，
-  把合成的 `playwright-report` 传出来保留 7 天（下载后 `pnpm exec playwright show-report playwright-report` 打开）。
+  把合成的 `playwright-report` 传出来保留 7 天（下载后 `bun x playwright show-report playwright-report` 打开）。
 - **必需检查只要求固定名字。** 分支保护或 ruleset 里的必需检查写 `Browser tests`（还有门禁 `Structure, docs, unit tests, types, build`），不要写分片的名字。
   以前的检查名 `Browser tests (chart and panels)` 已经没有了，设过必需检查的要换掉。
 - **在本地复现某一片。** 在 Playwright 官方镜像里（浏览器测试不比截图，别处也能跑）：
 
   ```sh
-  CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；三个 blob 目录里各有 report-2.zip
-  pnpm test:e2e --shard=2/4 --workers=2 # 机器核数少时降并行度；不设 CI 就不写 blob，只在终端出报告
+  CI=1 bun run test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；三个 blob 目录里各有 report-2.zip
+  bun run test:e2e --shard=2/4 --workers=2 # 机器核数少时降并行度；不设 CI 就不写 blob，只在终端出报告
   ```
 
-  合并几片的 blob：把各片的 `report-*.zip` 放进同一个目录（图表包与面板的重名，先改名），`pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html <目录>`。
+  合并几片的 blob：把各片的 `report-*.zip` 放进同一个目录（图表包与面板的重名，先改名），`bun x playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html <目录>`。
 
 ## 注意
 

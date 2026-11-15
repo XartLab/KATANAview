@@ -152,14 +152,14 @@ Full documentation lives in [docs/](docs/index.md), written in Chinese for the t
 ## Development
 
 ```bash
-pnpm install
+bun install
 pnpm check         # format and lint (Vite+: Oxfmt, Oxlint)
-pnpm test          # unit tests (Vitest)
-pnpm typecheck
+bun run test          # unit tests (Vitest)
+bun run typecheck
 pnpm e2e           # browser tests (Playwright): canvas sizing, canvas pixel checks, interaction, API
 ```
 
-Install Chromium once with `pnpm exec playwright install chromium`. Browser tests do not compare
+Install Chromium once with `bun x playwright install chromium`. Browser tests do not compare
 screenshots; drawn output is checked by reading canvas pixels.
 
 Browser tests replay recorded BTCUSDT one-minute bars from Binance. They exist for tests

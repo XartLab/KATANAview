@@ -3,7 +3,7 @@
 # 为什么：对齐表（docs/parity/*.md）的统计数字（README 的总表与工作包行、每份表开头的各节计数与合计）是 fix.py 按行算出来的。
 # 过去每个 PR 都改几行状态、再把重算后的统计一起提交，所以并行的 PR 总在统计行上冲突。2026-10-26 一晚上 #1241、#1254、#1262、#1273、#1293
 # 合并时都撞上，每次都要手工合 main、去冲突标记、重跑 parity:fix。
-# 现在的分工：PR 只改行，不提交 parity:fix 算出的统计；pnpm parity:check 在 PR 里也只查行（--counts 才查统计）；统计由这个工作流在 main 上重算。
+# 现在的分工：PR 只改行，不提交 parity:fix 算出的统计；bun run parity:check 在 PR 里也只查行（--counts 才查统计）；统计由这个工作流在 main 上重算。
 #
 # 几个取舍：
 # - 直接推 main：main 没有分支保护（2026-10-27 核过 branches/main protected=false），GITHUB_TOKEN 的 contents: write 够用。
@@ -11,7 +11,7 @@
 # - 提交带 Signed-off-by（CONTRIBUTING.md「Sign off your commits」，scripts/ci/check-dco.mjs 的格式），作者是 github-actions[bot]。
 # - concurrency 组串行：两次推送的重算不同时跑，也不取消排着的那次。
 # - 推送前 git pull --rebase 一次（这期间别人又推了 main）；还不行就让工作流失败，不强推，由人看。
-# - 直接跑 python3 scripts/parity/fix.py（就是 pnpm parity:fix 做的事）：不用为它装依赖。
+# - 直接跑 python3 scripts/parity/fix.py（就是 bun run parity:fix 做的事）：不用为它装依赖。
 # 手动触发：Actions 页的 Run workflow，或 gh api repos/XartLab/KatanaConsole/actions/workflows/parity-stats.yml/dispatches -f ref=main。
 name: Parity stats
 

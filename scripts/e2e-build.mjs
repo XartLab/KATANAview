@@ -70,8 +70,8 @@ function main() {
   mkdirSync(outDir, { recursive: true })
   const started = Date.now()
   const { status, error } = spawnSync(
-    'pnpm',
-    ['exec', 'vp', 'build', '--config', TARGETS[target].config, '--outDir', outDir, '--emptyOutDir'],
+    'bun',
+    ['x', 'vp', 'build', '--config', TARGETS[target].config, '--outDir', outDir, '--emptyOutDir'],
     { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' },
   )
   if (error) console.error(error)

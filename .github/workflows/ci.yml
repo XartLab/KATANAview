@@ -77,9 +77,9 @@ jobs:
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
-    # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
+    # bun 读 BUN_CONFIG_REGISTRY（待在 runner 上实测，#2088）。
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      BUN_CONFIG_REGISTRY: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
       # 历史都拉下来：密钥扫描要扫范围内的每个提交，只拉最新一个就漏了（#769）；PR 的范围起点 origin/<base> 也要在。
       - uses: actions/checkout@v7
@@ -105,36 +105,33 @@ jobs:
           fi
           echo "GITLEAKS_LOG_OPTS=${GITLEAKS_LOG_OPTS:-（空：全部历史）}"
           bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
-      # runner.temp 会复用且可能清理失败；dest 隔离仓库、run、attempt、job 与矩阵项，避免删到前一 job 的残留（#1348）。
-      # 来源：https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts（先 rm dest）。
-      # 上下文：https://docs.github.com/en/actions/reference/workflows-and-actions/contexts（2026-10-27 读取）。
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
+      # 不开 setup-node 的包缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
-      - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+      - run: bash scripts/ci/annotate.sh bun install --frozen-lockfile
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm test:quick
+        run: bash scripts/ci/annotate.sh bun run test:quick
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm test
+        run: bash scripts/ci/annotate.sh bun run test
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm typecheck
+        run: bash scripts/ci/annotate.sh bun run typecheck
       # tsrs（Rust 版 TypeScript 类型检查器，#532）的影子检查：范围同 pnpm typecheck，挂了只出注释、不拦合并。
       # 上面 TS 7 绿、这里红，就是两边结论不一致，开 issue 记下来；稳定一段时间后再考虑换成主检查。
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm typecheck:tsrs
+        run: bash scripts/ci/annotate.sh bun run typecheck:tsrs
         continue-on-error: true
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm build
+        run: bash scripts/ci/annotate.sh bun run build
       # 桌面外壳三个入口能打包（不下载 Electron 二进制；打包成安装包不进 CI）
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
+        run: bash scripts/ci/annotate.sh bun run --filter @katanaview/desktop build
 
   # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
@@ -151,23 +148,23 @@ jobs:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      BUN_CONFIG_REGISTRY: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
+      # 不开 setup-node 的包缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+      - run: bun install --frozen-lockfile
+      - run: bun run test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
@@ -192,17 +189,17 @@ jobs:
     if: ${{ !cancelled() && needs.browser-shard.result != 'skipped' }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      BUN_CONFIG_REGISTRY: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:
           pattern: blob-report-*
@@ -219,12 +216,12 @@ jobs:
             cp "$zip" "merged-blobs/$(printf '%03d' "$i").zip"
           done < <(find all-blob-reports -name '*.zip' | sort)
           if [ "$i" -eq 0 ]; then echo '没有 blob 报告（分片没跑到出报告那一步）。'; exit 0; fi
-          pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list merged-blobs
+          bun x playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list merged-blobs
       # 流程完整度（#814）：合并后的结果另出一份 JSON，挑出 e2e/journeys/ 的流程测试打一张表，写进 job 摘要。结果不提交进仓库。
       - name: Journey completeness
         if: ${{ !cancelled() && hashFiles('merged-blobs/*.zip') != '' }}
         run: |
-          PLAYWRIGHT_JSON_OUTPUT_NAME=journeys.json pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
+          PLAYWRIGHT_JSON_OUTPUT_NAME=journeys.json bun x playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
           node scripts/journeys-report.mjs journeys.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         uses: actions/upload-artifact@v7

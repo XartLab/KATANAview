@@ -85,7 +85,7 @@ jobs:
     runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
     timeout-minutes: 240
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      BUN_CONFIG_REGISTRY: https://registry.npmmirror.com
     container:
       image: ${{ inputs.playwright_image }}
     steps:
@@ -96,16 +96,13 @@ jobs:
           node --version
           ls -d /ms-playwright/chromium-*
       - uses: actions/checkout@v7
-      # runner.temp 会复用且可能清理失败；dest 隔离仓库、run、attempt、job 与矩阵项，避免删到前一 job 的残留（#1348）。
-      # 来源：https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts（先 rm dest）。
-      # 上下文：https://docs.github.com/en/actions/reference/workflows-and-actions/contexts（2026-10-27 读取）。
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - name: npx playwright --version (the one in package.json)
         run: |
           out="$(npx playwright --version)"
@@ -118,16 +115,16 @@ jobs:
     runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
     timeout-minutes: 240
     env:
-      pnpm_config_registry: https://registry.npmmirror.com
+      BUN_CONFIG_REGISTRY: https://registry.npmmirror.com
     container:
       image: ${{ inputs.playwright_image }}
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+          bun-version: 1.4.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e --shard=${{ inputs.e2e_shard }}
+      - run: bun install --frozen-lockfile
+      - run: bun run test:e2e --shard=${{ inputs.e2e_shard }}

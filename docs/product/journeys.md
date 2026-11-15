@@ -128,8 +128,8 @@
 ## 跑和看
 
 ```sh
-pnpm test:journeys                                          # 只跑 e2e/journeys/，结果另存一份 test-results/journeys.json
+bun run test:journeys                                          # 只跑 e2e/journeys/，结果另存一份 test-results/journeys.json
 node scripts/journeys-report.mjs test-results/journeys.json # 打表：每条流程通过、卡在第几步、被哪张票卡住；最后一行是完整度
 ```
 
-流程测试也在 `pnpm test:e2e` 的范围里，CI 照常跑：fixme 不算失败，已经通过的步骤变红就是回退。CI 的浏览器测试把这张表写进 job 摘要，结果不提交进仓库。
+流程测试也在 `bun run test:e2e` 的范围里，CI 照常跑：fixme 不算失败，已经通过的步骤变红就是回退。CI 的浏览器测试把这张表写进 job 摘要，结果不提交进仓库。

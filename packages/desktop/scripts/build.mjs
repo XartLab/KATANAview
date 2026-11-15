@@ -27,8 +27,8 @@ if (withWeb && !(await exists(join(webBuild, 'index.html')))) {
 await rm(output, { recursive: true, force: true })
 const pack =
   process.platform === 'win32'
-    ? spawnSync('pnpm exec vp pack', { cwd: packageRoot, stdio: 'inherit', shell: true })
-    : spawnSync('pnpm', ['exec', 'vp', 'pack'], { cwd: packageRoot, stdio: 'inherit' })
+    ? spawnSync('bun x vp pack', { cwd: packageRoot, stdio: 'inherit', shell: true })
+    : spawnSync('bun', ['x', 'vp', 'pack'], { cwd: packageRoot, stdio: 'inherit' })
 if (pack.status !== 0) process.exit(pack.status ?? 1)
 const bundle = spawnSync(process.execPath, [join(packageRoot, 'scripts', 'check-service-bundle.mjs')], {
   stdio: 'inherit',

@@ -27,7 +27,7 @@ and keep discussion focused on making the project better.
 - **Tests come with behaviour.** A fix or feature needs a test that fails without it.
 - **Docs move with code.** If you change the public interface, behaviour, or a rule, update
   the matching page under `docs/` in the same pull request.
-- **Changelog.** User-visible changes get a changelog fragment: run `pnpm changelog:new` at the KatanaConsole root and pick
+- **Changelog.** User-visible changes get a changelog fragment: run `bun run changelog:new` at the KatanaConsole root and pick
   the `chart` project. `CHANGELOG.md` is generated from the fragments at release time, so do not edit it by hand.
 
 ## The gate
@@ -35,10 +35,10 @@ and keep discussion focused on making the project better.
 Run these before you open a pull request. CI runs the same.
 
 ```bash
-pnpm install
+bun install
 pnpm check         # format and lint (Vite+)
-pnpm test          # unit tests
-pnpm typecheck
+bun run test          # unit tests
+bun run typecheck
 pnpm e2e           # browser tests
 ```
 
@@ -53,7 +53,7 @@ merged back there.
 ## Code style
 
 - TypeScript strict, no semicolons, single quotes, 120 columns. Formatting and lint go through Vite+ (configured in
-  `vite.config.ts`): run `pnpm exec vp check --fix` after editing; `pnpm check` fails on any warning. Markdown is not auto-formatted.
+  `vite.config.ts`): run `bun x vp check --fix` after editing; `pnpm check` fails on any warning. Markdown is not auto-formatted.
 - Files and directories are kebab-case (`price-scale.ts`), one responsibility per file, unit tests next to the source (`price-scale.test.ts`).
 - Dependencies between layers only point down; the rules are checked by dependency-cruiser.
   See [docs/architecture/boundaries.md](docs/architecture/boundaries.md).
