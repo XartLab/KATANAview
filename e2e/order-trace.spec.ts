@@ -229,7 +229,7 @@ test('订单追踪：意图、网关、场所、成交、台账、图上按顺�
   await expect(fillRows).toHaveCount(1)
   await fillRows.getByRole('button', { name: '追踪这笔单' }).click()
   await expect(trace.getByTestId('order-trace-head')).toContainText('BTCUSDT.P')
-  await expect(stages(trace).locator('xpath=self::*[@data-stage="fill"]')).toHaveCount(1)
+  await expect(trace.locator('li[data-stage="fill"]')).toHaveCount(1)
   await trace.getByRole('button', { name: '关闭', exact: true }).click()
 
   // 5b. 开仓再平仓：行情涨到 60100 后平掉入场的 2 张（赚 100 × 0.02），再开 1 张新仓让仓位簿还留着一行。
