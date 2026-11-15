@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { Trade } from '@katanaview/chart/datafeed'
 import { engineSnapshotSchema, type EngineView, type ServedSource, type SourceInfo } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createMemoryVault } from '../dev/memory-vault.ts'
@@ -35,6 +34,8 @@ function rig() {
       return () => {}
     },
   }
+  // 服务包不引图表包：测试只关心成交的价与时间，按这个形状造。
+  type Trade = { time: number; price: number; size: number; side: string }
   let trades: ((batch: Trade[]) => void) | null = null
   const source = {
     feed: {
@@ -64,7 +65,7 @@ function rig() {
       now += ms
       for (const tick of ticks) tick()
     },
-    trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' } as unknown as Trade]),
+    trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
       engineListener?.({
         link: 'connected',
