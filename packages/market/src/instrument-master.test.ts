@@ -4,7 +4,7 @@ import { definitionOfInstrument, createInstrumentMaster } from './instrument-mas
 import type { Instrument } from './instruments'
 import { checkDefinition } from './conformance/test-invariants'
 import { SIM_INSTRUMENTS } from './sim/sim-market'
-import { RECORD_SCHEMAS, UNDEF_PRICE, UNDEF_TIMESTAMP, msToNs } from './wire/standard/index.ts'
+import { UNDEF_PRICE, UNDEF_TIMESTAMP, msToNs } from './wire/standard/index.ts'
 
 const stock = (code: string, venue: string, name: string): Instrument => ({
   ref: `${code}.${venue}`,
@@ -61,35 +61,6 @@ describe('definitionOfInstrument：目录的品种换成标准定义', () => {
   it('每个模拟品种都换得出合格的定义（场所在登记表里）', () => {
     for (const instrument of SIM_INSTRUMENTS)
       expect(checkDefinition(definitionOfInstrument(instrument)), instrument.ref).toEqual([])
-  })
-
-  it('OKX 永续的每张 0.01 币写进 unit_of_measure_qty（1e-9 定点），contract_multiplier 是整数 1，线上往返一样（#1961）', () => {
-    const okx: Instrument = {
-      ...perp,
-      ref: 'BTCUSDT-PERP.OKX',
-      venue: 'OKX',
-      contractMultiplier: 1,
-      unitOfMeasureQty: 0.01,
-      unitOfMeasure: 'BTC',
-    }
-    const def = definitionOfInstrument(okx)
-    expect(def).toMatchObject({ contract_multiplier: 1, unit_of_measure_qty: 10_000_000n, unit_of_measure: 'BTC' })
-    expect(checkDefinition(def)).toEqual([])
-    const schema = RECORD_SCHEMAS.definition
-    expect(schema.decode(schema.encode(def))).toEqual(def)
-  })
-
-  it('小数乘数装不进 contract_multiplier（i32）：线协议拒绝，不悄悄取整', () => {
-    const def = { ...definitionOfInstrument(perp), contract_multiplier: 0.01 }
-    expect(RECORD_SCHEMAS.definition.safeEncode(def).success).toBe(false)
-  })
-
-  it('小于 5e-10 的正数不静默变 0n：报错并带品种名', () => {
-    expect(() => definitionOfInstrument({ ...perp, unitOfMeasureQty: 1e-10 })).toThrow(
-      `${perp.ref} 的 unitOfMeasureQty`,
-    )
-    expect(() => definitionOfInstrument({ ...perp, tickSize: 4e-10 })).toThrow('tickSize')
-    expect(definitionOfInstrument({ ...perp, unitOfMeasureQty: 5e-10 }).unit_of_measure_qty).toBe(1n)
   })
 
   it('不是「代码.场所」的 id 抛错（旧的代码@数据源写法不再认）', () => {

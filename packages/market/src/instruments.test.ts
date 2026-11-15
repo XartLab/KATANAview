@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyFilter, formatSymbolRef } from './catalog'
-import {
-  contractSize,
-  hasContractSize,
-  searchInstruments,
-  tradesRoundTheClock,
-  type Instrument,
-  type Quote24h,
-} from './instruments'
+import { searchInstruments, tradesRoundTheClock, type Instrument, type Quote24h } from './instruments'
 import { parseSymbolQuery } from './query'
 
 const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument => ({
@@ -111,33 +104,5 @@ describe('按中文简称搜', () => {
     expect(find('茅台')).toEqual(['600519'])
     expect(find('贵州茅台')).toEqual(['600519'])
     expect(find('600519')).toEqual(['600519'])
-  })
-})
-
-describe('contractSize：每张合约折多少标的', () => {
-  const perp = inst('BTCUSDT.P', 'BTC', 'USDT', 'perp')
-
-  it('OKX 永续：unit_of_measure_qty 是 ctVal，contract_multiplier 是 1', () => {
-    expect(contractSize({ ...perp, contractMultiplier: 1, unitOfMeasureQty: 0.01 })).toBe(0.01)
-    expect(contractSize({ ...perp, contractMultiplier: 1, unitOfMeasureQty: 0.1 })).toBe(0.1)
-  })
-
-  it('两个字段相乘；只填一个时另一个按 1', () => {
-    expect(contractSize({ contractMultiplier: 10, unitOfMeasureQty: 0.5 })).toBe(5)
-    expect(contractSize({ contractMultiplier: 100 })).toBe(100)
-    expect(contractSize({ unitOfMeasureQty: 0.01 })).toBe(0.01)
-  })
-
-  it('十进制安全：0.1 × 3 是 0.3，不是 0.30000000000000004', () => {
-    expect(contractSize({ contractMultiplier: 3, unitOfMeasureQty: 0.1 })).toBe(0.3)
-    expect(contractSize({ contractMultiplier: 7, unitOfMeasureQty: 0.01 })).toBe(0.07)
-  })
-
-  it('两个都没填缺省是 1（现货、股票、币安 U 本位：数量本来就是基础币）；hasContractSize 区分「没给」和「就是 1」', () => {
-    expect(contractSize(perp)).toBe(1)
-    expect(hasContractSize(perp)).toBe(false)
-    expect(contractSize({ ...perp, unitOfMeasureQty: 1 })).toBe(1)
-    expect(hasContractSize({ ...perp, unitOfMeasureQty: 1 })).toBe(true)
-    expect(hasContractSize({ ...perp, contractMultiplier: 1 })).toBe(true)
   })
 })

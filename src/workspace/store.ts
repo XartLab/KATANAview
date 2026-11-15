@@ -27,7 +27,6 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
-import { applyWhiteboard } from '../panels/kit/whiteboard-model'
 import { alertActionResult } from '../panels/kit/alert-result'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
@@ -863,34 +862,8 @@ export function createConsoleController(
    * UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。Agent 经 window.katana 调进来时 by 是它的授权键（#712 的标记靠它）。
    * 「标为已核对」不是面板动作：Agent 的 exec 能交任何 PanelAction，所以它是单独的 verifyAgentWork，只给界面。
    */
-  const whiteboardAction = (
-    widgetId: string,
-    action: Extract<PanelAction, { type: 'whiteboard' }>,
-    by: AgentWriter | undefined,
-  ): ActionResult => {
-    const found = findWidget(store.state.workspace, widgetId)
-    if (!found) return fail(t`面板不存在`)
-    if (found.widget.kind !== 'whiteboard') return fail(t`只有研究白板能收白板动作`)
-    // 模型输出只能是建议：Agent 不能直接改画布，也不能自己接受或拒绝（exec 能交任何面板动作，所以在这里拦）。
-    if (by && action.op !== 'propose') return fail(t`Agent 只能提建议（propose），接受、拒绝和改画布只给人`)
-    const result = applyWhiteboard(found.widget.board, action, {
-      by: by?.agent ?? t`人`,
-      at: new Date().toISOString(),
-      newId: () => `pr-${crypto.randomUUID().slice(0, 8)}`,
-    })
-    if (!result.ok) return fail(result.message)
-    update((current) => updateWidget(current, widgetId, (item) => ({ ...item, board: result.board })))
-    return result.id ? { ok: true, id: result.id } : ok()
-  }
-
   const panelAction = (widgetId: string, action: PanelAction, by?: AgentWriter): ActionResult =>
-    action.type === 'whiteboard'
-      ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-          whiteboardAction(widgetId, action, by),
-        )
-      : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-          recordedPanelAction(widgetId, action),
-        )
+    asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () => recordedPanelAction(widgetId, action))
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -988,8 +961,6 @@ export function createConsoleController(
           broadcast(found.workspace.id, { type: 'drawings', symbol, drawings: action.drawings })
         return ok()
       }
-      case 'whiteboard':
-        return fail(t`白板动作走 panelAction 的入口`)
       case 'undo':
       case 'redo':
         return panelAction(widgetId, action)

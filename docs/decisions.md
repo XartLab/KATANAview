@@ -10,13 +10,6 @@
 - **A 股做成「市场包」**：数据集 + 工具 + 看板模板打成一包，跟 TSP / DSA 的功能走扩展包同一路（2026-11-14 超集的决定）；港股、加密以后同样各做一包。
 - 同日用户还定：组件的样式先给用户看、一件一件做，免得漂移；whalesclaw 那些面板按 TradingView 的方式表达（技术评级照 Technicals 仪表、经济日历照 Economic Calendar、新闻照 News Flow、热力图与概览照股票热力图与筛选器）。
 
-## 2026-11-15 · 研究白板用现成无限画布库（Excalidraw），AI 经 window.katana 读写（用户定，#319 的第一步）
-
-- 用户：「要有一套白板等东西的概念，不要重复造轮子，能抄抄改改就先抄」「找个无边画布能跟 AI 交互就行了」。
-- 选 Excalidraw（`@excalidraw/excalidraw` 0.18.1，MIT）：场景就是元素 JSON，能按 JSON 读写；自带 `convertToExcalidrawElements`（骨架转元素）与 `@excalidraw/mermaid-to-excalidraw`，AI 交 mermaid 就能出图。对比与许可证核对见 PR 与 THIRD_PARTY_NOTICES.md。tldraw SDK 生产要授权，不用。
-- AI 只能提「建议」：`exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })`，画布上以虚线、半透明、标来源显示；人点「接受」才变正式元素，「拒绝」就删掉。Agent 直接改画布、自己接受或拒绝都被拒（store 入口拦）。改已有元素也走 propose（`remove` 加新元素）。
-- 场景存进工作区存档（面板实例的 `board`）。品种便签是一次快照，不跟行情联动；#319 的下游重算（改一个指标看下游）不在这一步。
-
 ## 2026-11-15 · 组件库切到 KatanaUI 时，同一个组件两边都有的以 main 为准（用户定，KatanaUI#2）
 
 - 用户：「以 main 为准」。PanelFrame、Meter、SparkTile 在 KatanaUI（#8、#10）和这个仓库的 `packages/ui` 里各有一版，两版接口与样子都不同，类名也撞（`.k-panel`、`.k-meter`、`.k-spark-tile`）。
@@ -1894,8 +1887,3 @@
   - 急停：先锁交易再逐单撤（撤单可能异步，回执分已撤 / 已发撤单待确认 / 撤失败 / 留着）；锁住时保护性止损撤不掉，留着，不平仓。
   - 告警列表与日志照 TradingView 实测（主会话的评论）：提醒｜日志分段，每条两行，状态词 Active / Stopped — Triggered / Stopped — Manually / Expired 加我们的静默；状态色只用中性与琥珀，橙色留给状态灯。
   - 起步数字（窗口 5 分钟、环 600 个样本、合并窗口 10 秒、升级 15 分钟、事件容量 500、轮询 1 秒）都没有实测，登记在 #1996。
-
-## 2026-11-15 · 合约大小照 DBN 补 `unit_of_measure_qty`，OKX 永续的 ctVal 写进它（#1961，主会话定，用户授权自行判断）
-
-- 来由：#1757 把 ctVal（0.01）写进 i32 的 `contract_multiplier`，违反线协议，data-check 往返红；丢掉又会让下游按 1 算、数量差 100 倍。
-- 定：品种定义加 DBN 本有的 `unit_of_measure_qty`（1e-9 定点，每张合约的标的数量）与 `unit_of_measure`；OKX 正向永续 `unit_of_measure_qty` = ctVal、`contract_multiplier` = 1；市场包 `contractSize` 统一取（两者相乘，都没有是 1）。细节与出处见决策记录 0044 的 2026-11-15 修订。

@@ -164,8 +164,7 @@
 | `qtyStep`、`minQty` | `x_qty_increment`、`min_trade_vol` | DBN 的 `min_trade_vol` 是 u32 整数，这里用数量类型；步长没有 DBN 对应，扩展 |
 | `name`、`board`、`flags`、`kind`、`listedOn` | `x_name`、`x_board`、`x_flags`、`x_kind`、`x_listed_on` | 扩展：交易规则（涨跌幅、新股例外）按它们分层 |
 | `rules`（`RulesPatch`） | 无 | **对不上：** 规则按场所、板块、标记分层（决策记录 0019），不是每个品种一份；数据源按品种覆盖的那部分，留在规则层，`definition` 不带 |
-| `contractMultiplier` | `contract_multiplier` | 同 DBN：i32 整数（2026-11-15 修订：小数乘数不能写这里） |
-| `unitOfMeasureQty`、`unitOfMeasure` | `unit_of_measure_qty`、`unit_of_measure` | 同 DBN（2026-11-15 修订）：每张合约的标的数量（1e-9 定点）与单位 |
+| `contractMultiplier` | `contract_multiplier` | 同 DBN |
 | `delaySeconds` | `x_delay_seconds` | 扩展 |
 | `Quote24h.openInterest` | `statistics`：`OPEN_INTEREST`（`quantity`） | 同 DBN |
 | `Quote24h.fundingRate`、`markPrice` | `statistics`：`X_FUNDING_RATE`、`X_MARK_PRICE`（`price`） | DBN 没有，扩展统计类型（32769 起） |
@@ -237,11 +236,3 @@ pnpm exec vp test run packages/market/src/conformance        # 模拟行情过�
 pnpm schema:data                                             # 重新生成 packages/market/schema/data-standard-v1.json
 pnpm lint:docs
 ```
-
-## 修订 2026-11-15 · 合约大小：加 `unit_of_measure_qty`（#1961，主会话定，用户授权自行判断）
-
-- **问题：** #1757 把 OKX 永续的 ctVal（0.01）写进 `contract_multiplier`；它在 DBN 里是 i32，小数过不去，data-check 的 okx 永续「契约 definition」往返红。直接丢掉会让下游按默认 1 算，永续数量差 100 倍。
-- **做法：** 照 DBN `InstrumentDefMsg`，补两个 DBN 本来就有的字段，不另造：`unit_of_measure_qty`（int64，1e-9 定点，每张合约的标的数量）与可选的 `unit_of_measure`（char[31]，如 `BTC`）。OKX 正向永续：`unit_of_measure_qty` = ctVal，`contract_multiplier` = 1，`unit_of_measure` = 基础币；币安 U 本位、现货、股票不填（数量本来就是基础币）。反向合约一张是 ctVal 美元、折多少币随价格变，不填。
-- **统一读法：** 市场包的 `contractSize(instrument)` = `unit_of_measure_qty × contract_multiplier`，两个都没有是 1；要区分「没给」的读者用 `hasContractSize`。下单面板的「张」、品种信息窗、OKX 目录映射都走它，不再各自读 `contractMultiplier`。
-- **出处：** Databento 文档「Instrument definitions」页（databento.com/docs/schemas-and-data-formats/instrument-definitions，2026-11-15 读）：`unit_of_measure_qty` int64_t，「The contract size for each instrument, in combination with `unit_of_measure`」，单位 1e-9；`unit_of_measure` char[31]，「The unit of measure for the instrument's original contract size, e.g. USD or LBS」；`contract_multiplier` int32_t。页面没写这两个字段的未定义哨兵值，所以我们只在有值时才写这两个字段。
-- **与 DBN 的一点不同：** `unit_of_measure_qty` 的线上类型是正的 1e-9 定点（`positiveFixedSchema`，i64 内、大于 0），DBN 没写限制。

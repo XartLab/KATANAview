@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { dec, parseDec } from '@katanaview/ledger'
 import {
   contractsForPct,
-  faceValueOf,
   fromContracts,
   orderContracts,
   pctOfAvailable,
@@ -146,23 +145,5 @@ describe('交易所永续的「张」要乘面值（#1757 审查）', () => {
     expect(unitsOf(true)).toContain('contract')
     expect(unitFor('contract', true, false)).toBe('base')
     expect(orderContracts('1', 'contract', unknown, '0.01')).toBeNull()
-  })
-})
-
-describe('faceValueOf：下单面板「张」的面值来自品种目录的合约大小', () => {
-  it('OKX 永续：乘数 1 × 每张 0.01 币 = 0.01，不再把小数乘数当 contract_multiplier（#1961）', () => {
-    expect(faceValueOf({ contractMultiplier: 1, unitOfMeasureQty: 0.01 })).toBe('0.01')
-    expect(faceValueOf({ contractMultiplier: 1, unitOfMeasureQty: 0.1 })).toBe('0.1')
-  })
-
-  it('目录没给合约大小（币安、现货）是 null，没有「张」可选，不按 1 猜', () => {
-    expect(faceValueOf({})).toBeNull()
-    expect(unitsOf(true, faceValueOf({}) !== null)).not.toContain('contract')
-  })
-
-  it('算出来的面值喂进换算：1 张 = 0.01 币', () => {
-    const face = faceValueOf({ contractMultiplier: 1, unitOfMeasureQty: 0.01 })
-    const okx: QtyBasis = { contractSize: '1', faceValue: face, margin: true, price: '60000', leverage: 20 }
-    expect(orderContracts('1', 'contract', okx, '0.01')?.toFixed()).toBe('0.01')
   })
 })

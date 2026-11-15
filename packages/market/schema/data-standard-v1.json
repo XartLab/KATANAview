@@ -701,21 +701,10 @@
           "pattern": "^-?\\d{1,19}$"
         },
         "contract_multiplier": {
-          "description": "Number of deliverables per instrument. Integer (i32) as in DBN.",
+          "description": "Units of the asset per contract.",
           "type": "integer",
           "minimum": -2147483648,
           "maximum": 2147483647
-        },
-        "unit_of_measure_qty": {
-          "description": "Contract size of the instrument in combination with unit_of_measure, for example 0.01 BTC per OKX perpetual contract. Fixed-point 1e-9 (i64) as in DBN.",
-          "type": "string",
-          "pattern": "^-?\\d{1,19}$"
-        },
-        "unit_of_measure": {
-          "description": "Unit of measure of the contract size, for example BTC or USD. DBN: char[31].",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 30
         },
         "min_trade_vol": {
           "description": "Minimum order size. DBN has u32 here; we use the quantity type.",

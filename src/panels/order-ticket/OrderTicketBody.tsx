@@ -53,7 +53,6 @@ import {
 import { textOf, textOptions } from '../../i18n/text'
 import {
   contractsForPct,
-  faceValueOf,
   fromContracts,
   requestText,
   isQtyUnit,
@@ -195,7 +194,6 @@ function ExchangeTicket({
       </PanelState>
     )
   const instrument = resolved.instrument
-  const faceValue = faceValueOf(instrument)
   const spec: TicketSpec = {
     tickSize: String(instrument.tickSize),
     // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
@@ -204,7 +202,7 @@ function ExchangeTicket({
     base: instrument.base,
     margin: instrument.product !== 'spot',
     ...(instrument.minQty === undefined ? {} : { minQty: String(instrument.minQty) }),
-    ...(faceValue === null ? {} : { faceValue }),
+    ...(instrument.contractMultiplier === undefined ? {} : { faceValue: String(instrument.contractMultiplier) }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
   const blocked =

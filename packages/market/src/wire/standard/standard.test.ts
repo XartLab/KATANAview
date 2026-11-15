@@ -425,8 +425,6 @@ const DBN_FIELDS: Partial<Record<SchemaName, readonly string[]>> = {
     'high_limit_price',
     'low_limit_price',
     'contract_multiplier',
-    'unit_of_measure_qty',
-    'unit_of_measure',
     'min_trade_vol',
     'currency',
     'settl_currency',

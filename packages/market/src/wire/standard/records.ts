@@ -399,18 +399,7 @@ export const definitionSchema = z
     activation: timestampOrUndefSchema.describe('Time the instrument became tradable, undefined when unknown.'),
     high_limit_price: priceOrUndefSchema.describe('Highest allowed price of the trading day, undefined when none.'),
     low_limit_price: priceOrUndefSchema.describe('Lowest allowed price of the trading day, undefined when none.'),
-    contract_multiplier: i32.optional().describe('Number of deliverables per instrument. Integer (i32) as in DBN.'),
-    unit_of_measure_qty: positiveFixedSchema
-      .optional()
-      .describe(
-        'Contract size of the instrument in combination with unit_of_measure, for example 0.01 BTC per OKX perpetual contract. Fixed-point 1e-9 (i64) as in DBN.',
-      ),
-    unit_of_measure: z
-      .string()
-      .min(1)
-      .max(30)
-      .optional()
-      .describe('Unit of measure of the contract size, for example BTC or USD. DBN: char[31].'),
+    contract_multiplier: i32.optional().describe('Units of the asset per contract.'),
     min_trade_vol: quantitySchema
       .optional()
       .describe('Minimum order size. DBN has u32 here; we use the quantity type.'),

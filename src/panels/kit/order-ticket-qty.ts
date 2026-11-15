@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { D, parseDec, type Dec } from '@katanaview/ledger'
-import { contractSize, hasContractSize, type Instrument } from '@katanaview/market'
 import type { Text } from '../../i18n/text'
 
 // 下单面板的数量单位与百分比滑块的纯函数（#1044，#387 第二刀；单位与档位照用户 2026-10-18 的决定）。
@@ -33,10 +32,6 @@ export const unitFor = (saved: unknown, margin: boolean, faceKnown = true): QtyU
   const units = unitsOf(margin, faceKnown)
   return isQtyUnit(saved) && units.includes(saved) ? saved : units[0]
 }
-
-/** 品种目录里一张合约折多少基础币（`contractSize`，决策记录 0044 的 2026-11-15 修订）；数据源没给就是 null，这时没有「张」可选。 */
-export const faceValueOf = (instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): string | null =>
-  hasContractSize(instrument) ? String(contractSize(instrument)) : null
 
 export type QtyBasis = {
   /** 下单请求里的一个数量折多少基础币：回放账户是台账规格的合约面值，交易所账户的请求数量就是基础币，是 1。 */
