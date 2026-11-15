@@ -16,11 +16,12 @@
 // - 时间取 o.T（成交时间），缺了用外层 E。
 // - 币安的强平没有编号：id 由时间、方向、价、量拼出来。同一品种每秒最多推一笔，不会撞。
 //
-// 历史：币安没有，所以「从连上那一刻开始记，不回补」。getLiquidations 只给本进程这次运行里收到过的：
-// 每个品种在内存里留最近的一小段（RING_SIZE 笔），用在本机服务给前端续传（断线重连后按 since 补推）。
-// 没有人订阅就断开流，所以没人看的时候发生的强平不会被记下来，之后也补不回来。
+// 历史：币安没有，所以「从连上那一刻开始记，不回补」。每个品种在内存里留最近的一小段（RING_SIZE 笔），用在本机服务给前端续传
+// （断线重连后按 since 补推）；给了存档（deps.store，#1995）时收到的强平也并进本机存档，getLiquidations 读存档加内存，
+// 所以重启之后接入以来收到过的强平还在。没有人订阅就断开流，所以没人看的时候发生的强平不会被记下来，之后也补不回来。
 
 import type { Liquidation, TradesRequest } from '@katanaview/market'
+import { fromRow, toRow, type DerivativesStore } from '../derivatives-store.ts'
 import { messageText, type ServedStatusListener, type Text } from '@katanaview/market/wire'
 import type { Market } from './market.ts'
 import { streamName } from './streams.ts'
@@ -85,6 +86,8 @@ type Subscriber = {
 
 export type LiquidationsDeps = {
   markets: Record<BinanceProduct, Market>
+  /** 收到的强平并进这里，getLiquidations 也读它：币安没有强平历史，本机服务从接入起累积的就存在这里（derivatives-store.ts）。 */
+  store?: DerivativesStore
   known(ref: string): Promise<boolean>
   now?: () => number
   log?: (message: string, error?: unknown) => void
@@ -126,6 +129,9 @@ export function createLiquidations(deps: LiquidationsDeps) {
         const added = fresh.filter((item) => !seen.has(item.id))
         if (added.length === 0) return
         ring.items.push(...added)
+        void deps.store
+          ?.merge('liquidations', ref, added.map(toRow))
+          .catch((error: unknown) => deps.log?.('强平存档写不进去', error))
         if (ring.items.length > RING_SIZE) ring.items.splice(0, ring.items.length - RING_SIZE)
         for (const subscriber of Array.from(subscribers)) subscriber.onLiquidations(added)
       },
@@ -165,7 +171,12 @@ export function createLiquidations(deps: LiquidationsDeps) {
       if (!at) throw new Error(messageText(feedText.notBinance(symbol)))
       prune()
       if (at.product === 'spot' || !(limit > 0)) return []
-      const items = rings.get(symbol)?.items ?? []
+      const live = rings.get(symbol)?.items ?? []
+      const saved = deps.store ? (await deps.store.read('liquidations', symbol)).map(fromRow) : []
+      // 内存里的与存档里的是同一笔时按内容认（时间、价、量、方向），不按 id：各家 id 的拼法不同。
+      const same = (item: Liquidation) => `${item.time}|${item.price}|${item.amount}|${item.side}`
+      const seen = new Set(live.map(same))
+      const items = [...saved.filter((item) => !seen.has(same(item))), ...live].sort((a, b) => a.time - b.time)
       const inRange = items.filter(
         (item) => (start === undefined || item.time >= start) && (end === undefined || item.time <= end),
       )

@@ -98,6 +98,7 @@ const dpr1Only = [
   '**/quick-search.spec.ts',
   '**/exchange-accounts.spec.ts',
   '**/okx-trading-ui.spec.ts',
+  '**/chart-derivatives.spec.ts',
   '**/journeys/**',
 ]
 const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry)))

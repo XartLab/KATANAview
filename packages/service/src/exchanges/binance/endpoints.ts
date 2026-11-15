@@ -39,6 +39,8 @@ export type RestPaths = {
   ticker24hr: string
   openInterest: string | null
   premiumIndex: string | null
+  fundingRate: string | null
+  openInterestHist: string | null
 }
 
 export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
@@ -50,6 +52,8 @@ export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
     ticker24hr: '/api/v3/ticker/24hr',
     openInterest: null,
     premiumIndex: null,
+    fundingRate: null,
+    openInterestHist: null,
   },
   perp: {
     exchangeInfo: '/fapi/v1/exchangeInfo',
@@ -59,6 +63,8 @@ export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
     ticker24hr: '/fapi/v1/ticker/24hr',
     openInterest: '/fapi/v1/openInterest',
     premiumIndex: '/fapi/v1/premiumIndex',
+    fundingRate: '/fapi/v1/fundingRate',
+    openInterestHist: '/futures/data/openInterestHist',
   },
 }
 
@@ -83,6 +89,18 @@ export const weights = {
   /** 全部品种一次：现货 80，U 本位 40（待核对）。 */
   ticker24hrAll: (product: BinanceProduct) => (product === 'spot' ? 80 : 40),
   openInterest: 1,
+  /**
+   * U 本位 GET /fapi/v1/fundingRate 与 /fapi/v1/fundingInfo 共用「500 次 / 5 分钟 / IP」（2026-11-15 读 developers.binance.com
+   * 的 USDⓈ-M Futures 市场数据页，该页没写权重数）。我们的权重池按每分钟 2400 乘余量 0.8 = 1920：每次记 20，一分钟最多放行 96 次，
+   * 低于 500 / 5 = 100 次 / 分钟，所以按权重排队就不会越过这条独立的限制。
+   */
+  fundingRate: 20,
+  /** premiumIndex 带 symbol：1（同页，2026-11-15 读）。 */
+  premiumIndex: 1,
+  /**
+   * GET /futures/data/openInterestHist：「1000 次 / 5 分钟 / IP」（同页）= 200 次 / 分钟；每次记 10，一分钟最多 192 次，低于 200。
+   */
+  openInterestHist: 10,
   /** U 本位 premiumIndex 不带 symbol（全部品种）：10（待核对，同上）。 */
   premiumIndexAll: 10,
 } as const

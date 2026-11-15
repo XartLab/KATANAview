@@ -37,6 +37,11 @@ export type OkxTicker = {
   ts: string
 }
 
+/** GET /api/v5/public/funding-rate-history 的一行：fundingRate 是预测的、realizedRate 是实际结算的；fundingTime 是结算时刻（毫秒字符串）。 */
+export type OkxFundingHistory = { instId: string; fundingRate: string; realizedRate?: string; fundingTime: string }
+/** GET /api/v5/public/funding-rate：fundingRate 是当前这一期的，fundingTime 是这一期的结算时刻（还没到），nextFundingTime 是再下一期。 */
+export type OkxFundingNow = { instId: string; fundingRate: string; fundingTime: string; nextFundingTime: string }
+
 export type OkxOpenInterest = { instId: string; oi: string; oiCcy: string; oiUsd: string }
 
 /** [时间, 开, 高, 低, 收, 成交量(张/基础币), 成交量(基础币), 成交额(计价币), 是否收盘 '0'|'1']，最新的在前。 */

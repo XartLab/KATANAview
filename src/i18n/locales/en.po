@@ -3845,7 +3845,7 @@ msgstr "Public market data, no account"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.note"
-msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate is not connected in this version"
+msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate and open interest have history (open interest only the latest 1440 rows, older rows come from this machine's own archive); liquidations are live only (recorded from connection, no backfill)"
 
 #: src/shell/SymbolSearch.tsx
 msgid "公式"

@@ -21,6 +21,7 @@ import { createQmtManager } from './exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
+import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
@@ -93,15 +94,23 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
+  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const sources = createLiveSources({
     custom,
+    derivatives,
     vault,
     network,
     historyCache,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
+      binanceAdapter({
+        historyCache,
+        network,
+        derivatives,
+        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+      }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],
@@ -125,6 +134,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   })
   const closeSources = sources.close
   sources.close = () => {
+    void derivatives.close()
     qmt.close()
     closeSources()
   }

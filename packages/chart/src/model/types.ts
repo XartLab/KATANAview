@@ -62,6 +62,15 @@ export type Bar = {
   close: number
   volume: number
   buyVolume?: number
+  /**
+   * 永续的衍生品维度（#1995 M5），由数据源之外的数据集按时间对到这一根上（market 包的 withDerivatives），没有的不写、不拿 0 冒充：
+   * openInterest 是这一根结束时的持仓量（基础币数量）；fundingRate 是这一根结束前最近一次结算的资金费率（百分数，0.01 表示 0.01%）；
+   * liqLong、liqShort 是这一根里多头被强平、空头被强平的数量（基础币，只有本机服务接入后收到的强平，更早的没有）。
+   */
+  openInterest?: number
+  fundingRate?: number
+  liqLong?: number
+  liqShort?: number
   priceVolumes?: PriceVolumes
   /** 按成交前买一卖一分的段（见 Spreads）；只有逐笔建、成交带报价的柱才有。 */
   spreads?: Spreads
