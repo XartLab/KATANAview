@@ -85,6 +85,18 @@ describe('同品种的价位（市场深度的价格列）', () => {
     expect(symbolLevels(BTC, [], widgets)).toEqual([{ price: 99, kind: 'drawing', text: null, color: '#2962ff' }])
   })
 
+  it('画图同步写进几张图的同一条线（同一个 id）只算一次；不同 id 恰好同价的各算一条', () => {
+    const synced = line('synced', 99, { text: '支撑' })
+    const widgets = [
+      chart('a', { [BTC]: [synced] }),
+      chart('b', { [BTC]: [synced, line('twin', 99, { text: '压力' })] }),
+    ]
+    expect(symbolLevels(BTC, [], widgets)).toEqual([
+      { price: 99, kind: 'drawing', text: '支撑', color: '#2962ff' },
+      { price: 99, kind: 'drawing', text: '压力', color: '#2962ff' },
+    ])
+  })
+
   it('面板没有品种时什么都不给', () => {
     expect(symbolLevels(null, [alert('a')], [chart('a', { [BTC]: [line('l', 1)] })])).toEqual([])
   })
