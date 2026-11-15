@@ -2,16 +2,17 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { StickyNote } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { openSourceIds } from '../../connections/connection'
 import { useLiveQuotes } from '../../connections/data-sources'
 import '../../styles/whiteboard.css'
 import { Button } from '../../ui/Button'
+import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { EMPTY_BOARD, type BoardElement, type Proposal } from '../kit/whiteboard-model'
-import { freshIds, resolveProposal, sceneWith } from './whiteboard-convert'
+import { freshIds, plain, resolveProposal, sceneWith } from './whiteboard-convert'
 import { bounds } from './whiteboard-scene'
 
 // 研究白板：无限画布（Excalidraw，MIT）。人直接画；Agent 经 window.katana 的 exec 交 propose，画布上以虚线半透明的「建议」显示，
@@ -69,15 +70,15 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
   }
 
   return (
-    <div className="kc-whiteboard" data-empty={empty}>
-      <Suspense fallback={<p className="kc-whiteboard-loading">{t`正在加载画布…`}</p>}>
+    <div className="kc-whiteboard" data-empty={empty} data-lang={i18n.locale === 'en' ? 'en' : 'zh-CN'}>
+      <LoadingBoundary label={t`正在加载画布`} what={t`研究白板`} fill>
         <WhiteboardCanvas
           scene={scene}
           accepted={board.elements}
           langCode={i18n.locale === 'en' ? 'en' : 'zh-CN'}
           onElements={(elements) => act({ type: 'whiteboard', op: 'set', elements })}
         />
-      </Suspense>
+      </LoadingBoundary>
       {empty && (
         <div className="kc-whiteboard-empty" role="note">
           <strong>{t`空白板`}</strong>
@@ -140,16 +141,18 @@ function SymbolNote({ ctx, board }: { ctx: PanelContext; board: readonly BoardEl
     const { convertToExcalidrawElements } = await import('@excalidraw/excalidraw')
     const box = bounds(board)
     const text = `${symbol}\n${new Date().toISOString().slice(0, 16).replace('T', ' ')}Z\n${last}`
-    const note = convertToExcalidrawElements([
-      {
-        type: 'rectangle',
-        x: box?.minX ?? 0,
-        y: (box?.maxY ?? -140) + 60,
-        width: 240,
-        height: 90,
-        label: { text },
-      },
-    ] as never) as unknown as BoardElement[]
+    const note = convertToExcalidrawElements(
+      plain([
+        {
+          type: 'rectangle',
+          x: box?.minX ?? 0,
+          y: (box?.maxY ?? -140) + 60,
+          width: 240,
+          height: 90,
+          label: { text },
+        },
+      ]) as never,
+    ) as unknown as BoardElement[]
     ctx.dispatch({ type: 'whiteboard', op: 'set', elements: [...board, ...freshIds(note)] })
   }
   return (

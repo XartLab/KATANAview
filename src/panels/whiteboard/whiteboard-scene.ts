@@ -3,14 +3,14 @@ import { t } from '@lingui/core/macro'
 import type { BoardElement, Proposal } from '../kit/whiteboard-model'
 
 // 白板场景的纯函数（不引 Excalidraw）：建议元素的「建议态」外观、id 改写、位置。
-// 建议态：虚线、半透明、锁定（不能被选中拖动）、颜色换成中性灰蓝，另加一行「建议 · 来源」的标签；正式元素不动。
+// 建议态：虚线、半透明、锁定（不能被选中拖动）、颜色换成中性灰（暗色下库把画布颜色反相，#6e6e6e 显示成浅灰），另加一行「建议 · 来源」的标签；正式元素不动。
 
 /** 建议元素在画布里的 id 前缀：onChange 回来时靠它把建议元素和正式元素分开，建议不进存档的 elements。 */
 export const SUGGESTION_PREFIX = 'suggest:'
 export const isSuggestionId = (id: string) => id.startsWith(SUGGESTION_PREFIX)
 
-// 建议态的线色：中性灰蓝，不用橙色（橙色不上操作件与数据），也不跟正式元素常用的黑白撞。
-const SUGGESTION_STROKE = '#8da2b8'
+// 建议态的线色：中性灰（暗色下库把画布颜色反相，#6e6e6e 显示成浅灰），不用橙色（橙色不上操作件与数据），也不跟正式元素常用的黑白撞。
+const SUGGESTION_STROKE = '#6e6e6e'
 const SUGGESTION_OPACITY = 50
 
 type Rewriter = (id: string) => string
@@ -71,7 +71,8 @@ export function asSuggestion(proposal: Proposal, elements: readonly BoardElement
     strokeColor: SUGGESTION_STROKE,
     opacity: SUGGESTION_OPACITY,
     locked: true,
-    ...(element.type === 'text' ? {} : { backgroundColor: 'transparent' }),
+    roughness: 0,
+    ...(element.type === 'text' ? { fontFamily: 2 } : { backgroundColor: 'transparent' }),
   }))
   const box = bounds(mapped)
   const label: BoardElement = {

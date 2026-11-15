@@ -42,14 +42,15 @@ msgid "接受"
 msgstr "Accept"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
-msgid "正在加载画布…"
-msgstr "Loading canvas…"
+msgid "正在加载画布"
+msgstr "Loading the canvas"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。"
 msgstr "Draw right on the canvas. What AI proposes shows up here as dashed suggestions for you to accept or reject."
 
 #: src/panels/whiteboard/spec.tsx
+#: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "研究白板"
 msgstr "Research whiteboard"
 

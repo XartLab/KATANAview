@@ -33,7 +33,7 @@ export type WhiteboardOp =
 export const EMPTY_BOARD: Board = { elements: [], proposals: [] }
 
 // 上限没有实测依据：照 MAX_DRAWINGS_BYTES 的出处，localStorage 整个约 5 MB，整份工作区都在里面，白板取 1 MB 留余地；
-// 元素与建议个数按「一张研究图几十到几百个元素」取整。待定：开测量票，用真实白板量出体积再调。
+// 元素与建议个数按「一张研究图几十到几百个元素」取整。三个数都待定：测量票 #2002，用真实白板量出体积再调。
 export const MAX_BOARD_BYTES = 1_000_000
 export const MAX_BOARD_ELEMENTS = 3000
 export const MAX_PROPOSALS = 20

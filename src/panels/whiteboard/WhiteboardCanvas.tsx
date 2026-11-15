@@ -63,7 +63,12 @@ export default function WhiteboardCanvas({
   return (
     <Excalidraw
       excalidrawAPI={setApi}
-      initialData={{ elements: initial as never, scrollToContent: true, appState: { theme: 'dark' } }}
+      initialData={{
+        elements: initial as never,
+        scrollToContent: true,
+        // 新元素的默认样子：直线（Architect，roughness 0）、普通无衬线（Helvetica）；不用手绘体。描边色用库的默认，暗色下它被反相成近白。
+        appState: { theme: 'dark', currentItemRoughness: 0, currentItemFontFamily: 2 },
+      }}
       theme="dark"
       langCode={langCode}
       UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false } }}

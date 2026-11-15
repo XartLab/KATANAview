@@ -6,6 +6,21 @@ import { asSuggestion, bounds, remapIds, translate } from './whiteboard-scene'
 // 做法照 Excalidraw 官方：convertToExcalidrawElements（骨架 → 元素，https://docs.excalidraw.com/docs/@excalidraw/excalidraw/api/utils，
 // 2026-11-15 读）与 @excalidraw/mermaid-to-excalidraw 的 parseMermaidToExcalidraw（README 用法，同日读）。
 
+/** 骨架里的元素统一成直线、普通无衬线（Helvetica，字体号 2），转换前改，文字才按这个字体量宽；不用库默认的手绘体。 */
+export function plain(skeleton: readonly unknown[]): unknown[] {
+  return skeleton.map((item) => {
+    if (typeof item !== 'object' || item === null) return item
+    const element = item as Record<string, unknown>
+    const label = element.label && typeof element.label === 'object' ? { ...element.label, fontFamily: 2 } : undefined
+    return {
+      ...element,
+      roughness: 0,
+      ...(element.type === 'text' ? { fontFamily: 2 } : {}),
+      ...(label ? { label } : {}),
+    }
+  })
+}
+
 /** 摆在已有内容右边留的空隙（场景单位，约一个小形状宽）。 */
 const GAP = 120
 
@@ -21,7 +36,7 @@ export async function resolveProposal(proposal: Proposal, board: Board, taken: n
     moved = true
   }
   // 图片要文件表，建议里不收。
-  const converted = (convertToExcalidrawElements(skeleton as never) as unknown as BoardElement[]).filter(
+  const converted = (convertToExcalidrawElements(plain(skeleton) as never) as unknown as BoardElement[]).filter(
     (element) => element.type !== 'image',
   )
   if (!moved) return converted

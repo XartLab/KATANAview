@@ -60,6 +60,32 @@ test('whiteboard-human-and-ai-suggestion', async ({ page }) => {
   // 画布库按需加载，第一次开要等它下载
   await expect(canvas).toBeVisible({ timeout: 45_000 })
 
+  // 暗色皮：选中工具的底色和选择框颜色不是库默认的紫。
+  const selectedTool = page.locator('.excalidraw .ToolIcon_type_radio:checked + .ToolIcon__icon').first()
+  await expect(selectedTool).toBeVisible()
+  // 紫 = 蓝通道明显高于红绿（库默认的选中底 #403e6a、选择框 #a8a5ff 都是）；主题是暖灰或中性灰，都不会有这个特征。
+  const isPurple = (css: string) => {
+    const [r, g, b] = css
+      .match(/\d+(\.\d+)?/g)!
+      .slice(0, 3)
+      .map(Number)
+    return b - Math.max(r, g) >= 12
+  }
+  const toolBackground = await selectedTool.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect({ toolBackground, purple: isPurple(toolBackground) }).toEqual({ toolBackground, purple: false })
+  const selectionColor = await page
+    .locator('.excalidraw')
+    .first()
+    .evaluate((el) => {
+      const probe = document.createElement('i')
+      probe.style.color = getComputedStyle(el).getPropertyValue('--color-selection')
+      el.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+  expect({ selectionColor, purple: isPurple(selectionColor) }).toEqual({ selectionColor, purple: false })
+
   // 人画一个矩形：存档里读回来。
   const box = (await canvas.boundingBox())!
   await page.mouse.click(box.x + 60, box.y + 60)
