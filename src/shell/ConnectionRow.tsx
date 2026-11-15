@@ -118,7 +118,9 @@ export function ConnectionRow({
                   {' · '}
                   <span
                     className="kc-conn-env"
-                    data-env={connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env}
+                    data-env={
+                      connection.provider === 'sim' || connection.provider === CUSTOM_API ? 'sim' : connection.env
+                    }
                   >
                     {connectionEnvName(connection.provider, connection.env)}
                   </span>

@@ -106,7 +106,14 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const tokens = createSourceTokens(vault)
   const custom = createCustomSources({
     dataDir,
-    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID, TDX_LOCAL_SOURCE_ID],
+    reserved: [
+      OKX_SOURCE_ID,
+      BINANCE_SOURCE_ID,
+      ASHARE_SOURCE_ID,
+      NASDAQ_SOURCE_ID,
+      ALPACA_SOURCE_ID,
+      TDX_LOCAL_SOURCE_ID,
+    ],
     tokenOf: tokens.tokenOf,
     log,
   })
