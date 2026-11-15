@@ -171,6 +171,7 @@ import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesToolti
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
 import { chooseInterval, favoriteForDigit } from './timeframes'
+import { useDerivativesFeed } from './derivatives-feed'
 import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 // 图表主体：左侧绘图栏（工具清单 ATAS，轨的行为照 OpenMarket）+ 绘图区（图例行照 OpenMarket，右键照 TradingView）+ 价格轴 / 时间轴。
@@ -1102,10 +1103,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
+  // 有持仓量、资金费率、强平指标时，数据源的柱上带衍生品数据（derivatives-feed.ts）
+  const chartFeed = useDerivativesFeed(ready?.source.id ?? null, ready?.feed ?? null, hideIndicators ? [] : layers)
   const connect = useChartConnect(
     ctx,
     ready?.source.id ?? null,
-    ready?.feed ?? null,
+    chartFeed,
     grid,
     effectiveAdjust(settings, ready?.source ?? null, layers),
   )

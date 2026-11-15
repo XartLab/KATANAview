@@ -21,6 +21,7 @@ import { createQmtManager } from './exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
+import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
@@ -33,6 +34,9 @@ import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
+import { accountsOf } from './monitor/accounts.ts'
+import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
+import { createMonitorService, type MonitorService } from './monitor/service.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -46,6 +50,8 @@ export type ProductionOptions = {
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
+  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   connectionList: ConnectionListAdmin
@@ -58,6 +64,10 @@ export type ProductionSources = {
   inbox: InboxService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
   tasks: TasksService
+  /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
+  monitor: MonitorAdmin
+  /** 收尾（关掉判定与定时器）。 */
+  closeMonitor(): void
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -70,7 +80,11 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
+  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
   const history = createServiceHistoryCache(dataDir, log, {
+    // 设置里的「清空本地历史」连衍生品存档一起清（#1995）。
+    onClear: () => derivatives.clear(),
     onBackfill: (report) => {
       try {
         inbox.of(MAIN_PRINCIPAL).publish(backfillInbox(report, Date.now()))
@@ -95,13 +109,19 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
   const sources = createLiveSources({
     custom,
+    derivatives,
     vault,
     network,
     historyCache,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
+      binanceAdapter({
+        historyCache,
+        network,
+        derivatives,
+        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+      }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],
@@ -131,9 +151,21 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const account = sources.account
   const chat = createChatService(chatModelFromEnv(process.env), { credentials: createCredentialStore(vault) })
   tasks = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
+  const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
+  const monitor: MonitorService | null = mainScope
+    ? createMonitorService({
+        scope: mainScope,
+        inbox: inbox.of(MAIN_PRINCIPAL),
+        vault,
+        ...(dataDir ? { dataDir } : {}),
+        accounts: accountsOf(account, qmt),
+        log,
+      })
+    : null
   return {
     sources,
     historyControl,
+    flushDerivatives: () => derivatives.close(),
     credentials: () => tokens.admins(custom),
     connections: composeConnectionAdmin(
       sources.connections,
@@ -153,5 +185,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     chat,
     inbox,
     tasks,
+    monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
+    closeMonitor: () => monitor?.close(),
   }
 }

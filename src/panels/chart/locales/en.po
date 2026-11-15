@@ -5666,6 +5666,11 @@ msgid "强：一律吸到 OHLC"
 msgstr "Strong: always snap to OHLC"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.liquidations.title"
+msgstr "Liquidations"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.group.patterns.title"
 msgstr "Patterns · Elliott"
@@ -10403,6 +10408,11 @@ msgstr "MFI · Money Flow Index"
 #: src/panels/chart/header-quote.ts
 msgid "资金费率"
 msgstr "Funding rate"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.funding-rate.title"
+msgstr "Funding Rate"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts

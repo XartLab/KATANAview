@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HistoryCache } from '@katanaview/market'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
+import type { DerivativesStore } from '../derivatives-store.ts'
 import type { Network } from '../../network/network.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
@@ -56,6 +57,8 @@ export type LiveSourcesOptions = {
   historyCache?: HistoryCache
   /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
   onReconnect?: () => void
+  /** 永续的资金费率、持仓量历史与收到的强平存在这里（#1995）；不给就只在内存里。 */
+  derivatives?: DerivativesStore
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
   /** 交易模块的工厂；第二个参数是 OKX 场所的装配口（有账户这一路才有），工厂交给 createTrading 的 venues。 */
   trading?: (scope: ReplayScope, venues: readonly VenueFactory[]) => Trading
@@ -135,6 +138,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     stream,
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
+    ...(options.derivatives ? { derivatives: options.derivatives } : {}),
     ...(account ? { account } : {}),
   })
   account?.start()

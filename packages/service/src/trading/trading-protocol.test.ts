@@ -57,6 +57,63 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
   })
 })
 
+describe('急停（#1991 M1）', () => {
+  it('锁上交易、撤掉能撤的挂单、保护性止损留着，清单写明撤了什么、留着什么、剩下什么仓位', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.fill('buy', '1')
+    const stop = Math.round(t.last() * 0.9)
+    const profit = Math.round(t.last() * 1.1)
+    expect(
+      await t.cmd('protection.set', {
+        account: t.account,
+        instrument: SIM1,
+        takeProfit: String(profit),
+        stopLoss: String(stop),
+      }),
+    ).toMatchObject({ ok: true })
+    const resting = await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))
+    expect(resting).toMatchObject({ ok: true })
+    expect(await t.working()).toHaveLength(3)
+
+    const result = (await t.cmd('risk.estop')) as {
+      ok: true
+      alreadyLocked: boolean
+      engineRequested: boolean
+      canceled: { type: string }[]
+      kept: { type: string }[]
+      positions: { qty: string; account: string }[]
+    }
+    expect(result).toMatchObject({ ok: true, alreadyLocked: false, engineRequested: false })
+    expect(result.canceled.map((order) => order.type).sort()).toEqual(['limit', 'limit'])
+    expect(result.kept.map((order) => order.type)).toEqual(['stop'])
+    expect(result.positions).toMatchObject([{ account: t.account, qty: '1' }])
+    // 台账里真的只剩止损；锁真的锁上了：开仓被拒，仓位还在
+    expect((await t.working()).map((row) => row.type)).toEqual(['stop'])
+    expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
+    expect(await t.net()).toBeCloseTo(1)
+  })
+
+  it('已经锁着再急停：照样撤单，标明之前就锁着', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await t.lock(true)
+    expect(await t.cmd('risk.estop')).toMatchObject({
+      ok: true,
+      alreadyLocked: true,
+      canceled: [],
+      kept: [],
+      positions: [],
+    })
+  })
+
+  it('agent 角色急停被拒（只有人能停）', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    await expect(t.agent.request('risk.estop', { cid: cid() })).rejects.toMatchObject({ code: 'forbidden' })
+  })
+})
+
 describe('锁着时只许减仓：第 4 节的表，每行一条断言', () => {
   it('开仓、加仓、反手被拒；减仓、平仓放行', async () => {
     const { port } = await start()
