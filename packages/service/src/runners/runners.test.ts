@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { WireError, type DatasetTable } from '@katanaview/market/wire'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createScope, mergeAdapterSets, systemClock } from '../sources.ts'
+import { createRunnerHost, sourceIdOf, type RunnerHost } from './host.ts'
+import { runnerEntrySchema, type RunnerEntry } from './manifest.ts'
+import type { Runner, RunnerEvent } from './runner.ts'
+
+// 夹具运行器是 Node 写的（官方 MCP SDK 的服务端）：门禁跑的机器不一定装了 Python 与 mcp 包；Python 写的那一个在 python-runner.test.ts，没装就跳过。
+const FIXTURES = fileURLToPath(new URL('./fixtures', import.meta.url))
+const PACK = 'test-pack'
+const MARKETS = ['XSHG']
+
+let dir: string
+let pidFile: string
+let host: RunnerHost
+
+const entryOf = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}): RunnerEntry =>
+  runnerEntrySchema.parse({
+    id: 'fixture',
+    command: process.execPath,
+    args: ['runner-fixture.mjs', pidFile],
+    timeoutMs: 20_000,
+    concurrency: 2,
+    ...patch,
+  })
+
+const load = (patch: Partial<Record<keyof RunnerEntry, unknown>> = {}) =>
+  host.load(entryOf(patch), { packId: PACK, packDir: FIXTURES, markets: MARKETS })
+
+const sourceId = (id = 'fixture') => sourceIdOf(PACK, id)
+const runnerOf = (id = 'fixture') => {
+  const found = host.runners().find((one) => one.source === sourceId(id))
+  if (!found) throw new Error('runner not loaded')
+  return found.runner
+}
+/** 等这个任务的进程真的开始干活（发出第一条进度）：握手完成之后杀它才是「运行中崩了」。 */
+const started = (runner: Runner, dataset: string): Promise<void> =>
+  new Promise((resolve) => {
+    const stop = runner.watch((event) => {
+      if (event.type === 'progress' && event.dataset === dataset) {
+        stop()
+        resolve()
+      }
+    })
+  })
+const pids = (): number[] => readFileSync(pidFile, 'utf8').split('\n').filter(Boolean).map(Number)
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+async function until(check: () => boolean, what: string): Promise<void> {
+  const deadline = Date.now() + 15_000
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+/** 经数据源范围走一遍取数（和前端请求同一条路）。 */
+const query = (dataset: string, params: Record<string, unknown> = {}, id = 'fixture'): Promise<DatasetTable> => {
+  const scope = createScope(host.adapters, systemClock)
+  const source = scope.resolve(sourceId(id), systemClock)
+  if (!source?.query) throw new Error('not a query source')
+  return source.query(dataset, params, new AbortController().signal)
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'katana-runners-'))
+  pidFile = join(dir, 'pids')
+  writeFileSync(pidFile, '')
+  host = createRunnerHost()
+})
+afterEach(async () => {
+  await host.close()
+  vi.unstubAllEnvs()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+describe('清单', () => {
+  const base = { id: 'a', command: 'node', timeoutMs: 1000, concurrency: 1 }
+  it('超时与并发必填，没有默认值', () => {
+    expect(runnerEntrySchema.safeParse({ id: 'a', command: 'node' }).success).toBe(false)
+    expect(runnerEntrySchema.safeParse(base).success).toBe(true)
+  })
+  it('env 里不许有密钥类名字与 KATANA_ 开头的名字', () => {
+    for (const name of ['OKX_API_KEY', 'DB_PASSWORD', 'my_secret', 'GH_TOKEN', 'KATANA_GATEWAY_URL'])
+      expect(runnerEntrySchema.safeParse({ ...base, env: { [name]: 'x' } }).success).toBe(false)
+    expect(runnerEntrySchema.safeParse({ ...base, env: { LANG: 'C' } }).success).toBe(true)
+  })
+  it('缓存键的实体必须是进键的参数之一', () => {
+    const cacheKey = { entity: 'symbol', params: ['day'], ttlMs: 1 }
+    expect(runnerEntrySchema.safeParse({ ...base, cacheKey }).success).toBe(false)
+    expect(runnerEntrySchema.safeParse({ ...base, cacheKey: { ...cacheKey, params: ['symbol'] } }).success).toBe(true)
+  })
+  it('工作目录跳出扩展目录就拒绝装载', async () => {
+    await expect(load({ cwd: '../..' })).rejects.toThrow(/leaves the pack directory/)
+  })
+})
+
+describe('登记与取数', () => {
+  it('列出 tool 登记成数据源与数据集，能 query 到一张带时点与来源的表', async () => {
+    await load()
+    const scope = createScope(host.adapters, systemClock)
+    const [info] = scope.sources.list()
+    expect(info).toMatchObject({ id: sourceId(), venues: MARKETS, state: 'ready' })
+    expect(info.capabilities.query).toEqual({ ok: true })
+    expect(info.datasets?.map((spec) => spec.id)).toEqual(['test.quotes', 'test.slow', 'test.env'])
+    expect(info.datasets?.[0]?.fields.map((field) => field.unit)).toEqual([undefined, 'CNY'])
+
+    const table = await query('test.quotes', { symbol: 'ZZZ' })
+    expect(table).toMatchObject({
+      dataset: 'test.quotes',
+      asOf: 1_700_000_000_000,
+      availableAt: 1_700_000_001_000,
+      source: { provider: 'fixture', fallback: false },
+      rows: [
+        { symbol: 'ZZZ', price: 1.5 },
+        { symbol: 'BBB', price: 2.5 },
+      ],
+    })
+    // 一个调用一个进程：探测一个、取数一个，都已经退出。
+    const started = pids()
+    expect(started).toHaveLength(2)
+    expect(started.some(alive)).toBe(false)
+    expect(runnerOf().status('test.quotes')).toMatchObject({ state: 'done', asOf: 1_700_000_000_000, cached: false })
+  })
+
+  it('不认识的数据集是 not_found', async () => {
+    await load()
+    await expect(query('test.nope')).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('撤销后数据源从清单里消失，进程不留', async () => {
+    const revoke = await load()
+    const seen: number[] = []
+    host.adapters.watch(() => seen.push(host.adapters.list().length))
+    const running = started(runnerOf(), 'test.slow')
+    const job = runnerOf().submit('test.slow', { steps: 100, stepMs: 50 })
+    await running
+    await revoke()
+    expect(host.adapters.list()).toEqual([])
+    expect(seen).toEqual([0])
+    await expect(job.result).rejects.toMatchObject({ code: 'closed' })
+    expect(pids().some(alive)).toBe(false)
+  })
+})
+
+describe('并进数据源清单', () => {
+  it('并集里任何一组变了都通知，两组的数据源都在', async () => {
+    const other = createRunnerHost()
+    const merged = mergeAdapterSets(host.adapters, other.adapters)
+    let heard = 0
+    const stop = merged.watch(() => (heard += 1))
+    await load()
+    await other.load(entryOf({ id: 'second' }), { packId: PACK, packDir: FIXTURES, markets: MARKETS })
+    expect(heard).toBe(2)
+    expect(merged.list().map((adapter) => adapter.info().id)).toEqual([sourceId(), sourceId('second')])
+    stop()
+    await other.close()
+  })
+})
+
+describe('崩溃、超时与恢复', () => {
+  it('杀掉运行器：这个数据集写明原因，别的数据集与别的运行器照常，下一次取数恢复', async () => {
+    await load()
+    const otherPids = join(dir, 'other-pids')
+    writeFileSync(otherPids, '')
+    await load({ id: 'other', args: ['runner-fixture.mjs', otherPids] })
+
+    const running = started(runnerOf(), 'test.slow')
+    const job = runnerOf().submit('test.slow', { steps: 100, stepMs: 50 })
+    await running
+    process.kill(pids()[1], 'SIGKILL')
+    await expect(job.result).rejects.toMatchObject({ code: 'crashed' })
+
+    const failed = runnerOf().status('test.slow')
+    expect(failed).toMatchObject({ state: 'failed', reason: { code: 'disconnected' } })
+    expect(failed.state === 'failed' && failed.reason.text).toMatch(/exited unexpectedly/)
+    // 同一个运行器的别的数据集、别的运行器都不受影响。
+    await expect(query('test.quotes')).resolves.toMatchObject({ dataset: 'test.quotes' })
+    await expect(query('test.quotes', {}, 'other')).resolves.toMatchObject({ dataset: 'test.quotes' })
+    expect(runnerOf('other').status('test.quotes')).toMatchObject({ state: 'done' })
+
+    // 重新取：状态回到完成。
+    await expect(query('test.slow', { steps: 2, stepMs: 1 })).resolves.toMatchObject({
+      rows: [{ step: 1 }, { step: 2 }],
+    })
+    expect(runnerOf().status('test.slow')).toMatchObject({ state: 'done' })
+  })
+
+  it('超时：杀进程，状态写 timeout', async () => {
+    await load({ timeoutMs: 600 })
+    const error = await query('test.quotes', { delayMs: 60_000 }).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(WireError)
+    expect(error).toMatchObject({ code: 'source_error', reason: { code: 'timeout' } })
+    expect(runnerOf().status('test.quotes')).toMatchObject({ state: 'failed', reason: { code: 'timeout' } })
+    expect(pids().some(alive)).toBe(false)
+  })
+
+  it('命令起不来：数据源不可用并写原因，别的运行器照常装载', async () => {
+    await load({ id: 'broken', command: join(dir, 'no-such-command') })
+    await load()
+    const infos = createScope(host.adapters, systemClock).sources.list()
+    const broken = infos.find((info) => info.id === sourceId('broken'))
+    expect(broken).toMatchObject({
+      state: 'unavailable',
+      capabilities: { query: { ok: false, reason: { code: 'disconnected' } } },
+    })
+    await expect(query('test.quotes', {}, 'broken')).rejects.toMatchObject({ code: 'not_found' })
+    await expect(query('test.quotes')).resolves.toMatchObject({ dataset: 'test.quotes' })
+  })
+})
+
+describe('长任务', () => {
+  it('进度事件按序到达，状态是 计算中 → 完成', async () => {
+    await load()
+    const events: RunnerEvent[] = []
+    runnerOf().watch((event) => events.push(event))
+    const job = runnerOf().submit('test.slow', { steps: 4, stepMs: 20 })
+    const table = await job.result
+    expect(table.rows).toHaveLength(4)
+    const progress = events
+      .filter((event) => event.type === 'progress')
+      .map((event) => event.type === 'progress' && event.progress)
+    // 最后一条进度紧贴着结果发出时，SDK 可能已经在收到结果时撤掉了进度回调（它按异步分发通知），所以只保证按序、不乱、不丢中间的。
+    expect(progress.length).toBeGreaterThanOrEqual(3)
+    expect(progress).toEqual(
+      [1, 2, 3, 4].slice(0, progress.length).map((step) => ({ progress: step, total: 4, message: `step ${step}` })),
+    )
+    const states = events
+      .filter((event) => event.type === 'status')
+      .map((event) => event.type === 'status' && event.status.state)
+    expect(states).toEqual(['running', 'done'])
+    // 进度也记在状态里（前端晚来一步也看得到）。
+    expect(events.at(-1)).toMatchObject({ type: 'status', status: { state: 'done' } })
+  })
+
+  it('取消：进程退出，状态写已取消，不留进程', async () => {
+    await load()
+    const running = started(runnerOf(), 'test.slow')
+    const job = runnerOf().submit('test.slow', { steps: 200, stepMs: 50 })
+    await running
+    const pid = pids()[1]
+    expect(alive(pid)).toBe(true)
+    expect(runnerOf().cancel(job.id)).toBe(true)
+    await expect(job.result).rejects.toMatchObject({ code: 'cancelled' })
+    expect(alive(pid)).toBe(false)
+    expect(runnerOf().status('test.slow')).toMatchObject({ state: 'failed', reason: { text: 'Cancelled' } })
+    expect(runnerOf().cancel(job.id)).toBe(false)
+  })
+
+  it('请求方放弃（AbortSignal）等同取消', async () => {
+    await load()
+    const scope = createScope(host.adapters, systemClock)
+    const source = scope.resolve(sourceId(), systemClock)
+    const abort = new AbortController()
+    const running = started(runnerOf(), 'test.slow')
+    const pending = source?.query?.('test.slow', { steps: 200, stepMs: 50 }, abort.signal)
+    await running
+    abort.abort()
+    await expect(pending).rejects.toMatchObject({ reason: { code: 'error' } })
+    expect(alive(pids()[1])).toBe(false)
+  })
+
+  it('并发上限：多出来的排队，不多起进程', async () => {
+    await load({ concurrency: 1 })
+    const first = runnerOf().submit('test.slow', { steps: 3, stepMs: 100 })
+    const second = runnerOf().submit('test.slow', { steps: 1, stepMs: 1, other: 1 })
+    await until(() => pids().length === 2, 'the first job process')
+    // 第一个还没完，第二个还没起进程。
+    expect(pids()).toHaveLength(2)
+    await first.result
+    await second.result
+    expect(pids()).toHaveLength(3)
+  })
+})
+
+describe('缓存', () => {
+  const cacheKey = { entity: 'symbol', params: ['symbol'], ttlMs: 60_000 }
+
+  it('命中时不再起进程；键里没有的参数不影响命中；asOf 不同是另一条', async () => {
+    await load({ cacheKey })
+    await query('test.quotes', { symbol: 'AAA' })
+    expect(pids()).toHaveLength(2)
+    const hit = await query('test.quotes', { symbol: 'AAA', delayMs: 1 })
+    expect(hit.rows[0]).toMatchObject({ symbol: 'AAA' })
+    expect(pids()).toHaveLength(2)
+    expect(runnerOf().status('test.quotes')).toMatchObject({ state: 'done', cached: true })
+    // 实体不同、asOf 不同都是另一条。
+    await query('test.quotes', { symbol: 'CCC' })
+    expect(pids()).toHaveLength(3)
+    await query('test.quotes', { symbol: 'AAA', asOf: 1 })
+    expect(pids()).toHaveLength(4)
+    await query('test.quotes', { symbol: 'AAA', asOf: 1 })
+    expect(pids()).toHaveLength(4)
+  })
+
+  it('取最新的结果过了 ttl 就重取；失败不进缓存', async () => {
+    const real = Date.now
+    let at = 1_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => at)
+    try {
+      await load({ cacheKey: { ...cacheKey, ttlMs: 5000 } })
+      await query('test.quotes', { symbol: 'AAA' })
+      at += 4999
+      await query('test.quotes', { symbol: 'AAA' })
+      expect(pids()).toHaveLength(2)
+      at += 1
+      await query('test.quotes', { symbol: 'AAA' })
+      expect(pids()).toHaveLength(3)
+    } finally {
+      vi.spyOn(Date, 'now').mockImplementation(real)
+    }
+  })
+
+  it('同一份请求正在跑就共用一个进程；等的人都放弃才取消', async () => {
+    await load({ cacheKey: { params: ['steps', 'stepMs'], ttlMs: 60_000 } })
+    const params = { steps: 200, stepMs: 50 }
+    const running = started(runnerOf(), 'test.slow')
+    const a = runnerOf().submit('test.slow', params)
+    const b = runnerOf().submit('test.slow', params)
+    await running
+    expect(pids()).toHaveLength(2)
+    a.cancel()
+    expect(alive(pids()[1])).toBe(true)
+    b.cancel()
+    await expect(b.result).rejects.toMatchObject({ code: 'cancelled' })
+    expect(alive(pids()[1])).toBe(false)
+  })
+})
+
+describe('隔离', () => {
+  it('运行器的环境里没有服务的密钥、令牌与网关地址', async () => {
+    const secrets = {
+      KATANA_GATEWAY_URL: 'http://127.0.0.1:1',
+      KATANA_SERVICE_TOKEN: 'service-token',
+      KATANA_VAULT_MASTER: 'master',
+      OKX_API_KEY: 'okx-key',
+      ANTHROPIC_API_KEY: 'sk-ant',
+      GH_TOKEN: 'ghp',
+    }
+    for (const [name, value] of Object.entries(secrets)) vi.stubEnv(name, value)
+    await load({ env: { FROM_MANIFEST: '1' } })
+    const names = (await query('test.env')).rows.map((row) => row.name)
+    for (const name of Object.keys(secrets)) expect(names).not.toContain(name)
+    // 白名单与清单里写的都在，说明测的是真的环境而不是空的。
+    expect(names).toContain('PATH')
+    expect(names).toContain('FROM_MANIFEST')
+  })
+})
+
+// Python 写的夹具（官方 mcp Python SDK 的 MCPServer，几行）：证明约定不挑语言。机器上没有 Python 或没装 mcp 包就跳过（那种机器上只有上面 Node 的夹具在验）。
+const hasPython = spawnSync('python3', ['-c', 'import mcp.server.mcpserver'], { stdio: 'ignore' }).status === 0
+
+describe.skipIf(!hasPython)('Python 运行器', () => {
+  it('Python 写的运行器交出一张表，进度事件到达', async () => {
+    await host.load(entryOf({ id: 'py', command: 'python3', args: ['runner_fixture.py'] }), {
+      packId: PACK,
+      packDir: FIXTURES,
+      markets: MARKETS,
+    })
+    const runner = runnerOf('py')
+    expect(runner.datasets().map((spec) => spec.id)).toEqual(['py.table'])
+    const progress: number[] = []
+    runner.watch((event) => {
+      if (event.type === 'progress') progress.push(event.progress.progress)
+    })
+    const table = await query('py.table', { steps: 3 }, 'py')
+    expect(table).toMatchObject({
+      dataset: 'py.table',
+      asOf: 1_700_000_000_000,
+      rows: [
+        { code: 'X', score: 1.5 },
+        { code: 'Y', score: 2.5 },
+      ],
+    })
+    expect(progress.length).toBeGreaterThanOrEqual(2)
+    expect(progress).toEqual([...progress].sort((a, b) => a - b))
+  })
+})

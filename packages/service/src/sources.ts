@@ -77,6 +77,19 @@ export function adapterSet(fixed: readonly SourceAdapter[], dynamic?: AdapterSet
   }
 }
 
+/** 几组会变的适配器并成一组：任何一组变了都通知（按配置接的数据源与扩展的运行器，#2059）。 */
+export function mergeAdapterSets(...sets: readonly AdapterSet[]): AdapterSet {
+  return {
+    list: () => sets.flatMap((set) => set.list()),
+    watch(listener) {
+      const stops = sets.map((set) => set.watch(listener))
+      return () => {
+        for (const stop of stops) stop()
+      }
+    },
+  }
+}
+
 /** 一组适配器 + 一个时钟 = 一个范围。 */
 export function createScope(
   adapters: readonly SourceAdapter[] | AdapterSet,
