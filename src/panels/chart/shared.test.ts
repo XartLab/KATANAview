@@ -191,9 +191,10 @@ describe('光标与磁吸 → 十字线选项', () => {
     expect(crosshairOptions({ cursor: 'crosshair', magnet: 'off' })).toEqual({ mode: 'normal', snap: 'off' })
   })
 
-  it('圆点是 dot，箭头是 hidden（都不画线）；不认识的光标按十字线', () => {
+  it('圆点是 dot，箭头是 hidden，橡皮擦是 eraser（都不画线）；不认识的光标按十字线', () => {
     expect(crosshairOptions({ cursor: 'dot' }).mode).toBe('dot')
     expect(crosshairOptions({ cursor: 'arrow' }).mode).toBe('hidden')
+    expect(crosshairOptions({ cursor: 'eraser' }).mode).toBe('eraser')
     expect(crosshairOptions({ cursor: 'demonstration' }).mode).toBe('normal')
   })
 

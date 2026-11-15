@@ -36,7 +36,7 @@ export function dotCursor(colors: Pick<ChartColors, 'crosshairLabel' | 'crosshai
 
 /**
  * 橡皮擦指针：SVG 图片指针（同圆点的做法），16 × 16，热点在左下角的擦头。图形是我们自己画的斜放橡皮，深色描边加浅色填充，
- * 亮、暗底上都看得见；图片拿不到时退回手形。绘图层在可擦的绘图上给同一个指针。
+ * 亮、暗底上都看得见；图片拿不到时退回手形。绘图层在可擦的绘图上不给指针，沿用这一个。
  */
 const ERASER_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">' +
