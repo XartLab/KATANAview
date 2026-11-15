@@ -186,6 +186,12 @@ test('execution-lock: 锁上以后 Agent 提交不了、人接受不了、也下
   expect(await orders(page, account)).toEqual([])
   await page.evaluate(() => window.panelHarness.execution.setLocked(false))
   expect(await page.evaluate((r) => window.panelHarness.execution.place(r), request)).toMatchObject({ ok: true })
-  await expect(dataRows(page)).toHaveCount(1)
-  expect((await dataRows(page).first().getByRole('gridcell').allInnerTexts()).map((c) => c.trim())[0]).toBe('挂单')
+  // 订单表里两行：解锁后下的这张挂单，和锁上时被拒的那一次（订单表把被拒的意图也列出来，标「已拒绝」，#2010）。
+  // 被拒的不进台账（上面 orders 断言过是空的），所以台账里只有一张。
+  await expect(dataRows(page)).toHaveCount(2)
+  const states = await Promise.all(
+    (await dataRows(page).all()).map(async (row) => (await row.getByRole('gridcell').allInnerTexts())[0].trim()),
+  )
+  expect(states.sort()).toEqual(['已拒绝', '挂单'])
+  expect(await orders(page, account)).toHaveLength(1)
 })
