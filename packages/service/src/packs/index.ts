@@ -20,6 +20,7 @@ export type {
   LoadResult,
   PackCategory,
   PackFiles,
+  PackLog,
   PackIdentity,
   PackInspection,
   PackItem,
