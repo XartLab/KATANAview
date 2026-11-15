@@ -46,6 +46,11 @@ msgstr "（{bracket}）"
 msgid "{0, plural, one {# 分钟} other {# 分钟}}"
 msgstr "{0, plural, one {# 分钟} other {# 分钟}}"
 
+#. placeholder {0}: rule.bars
+#: src/panels/kit/alerts.ts
+msgid "{0, plural, one {# 根} other {# 根}}"
+msgstr "{0, plural, one {# 根} other {# 根}}"
+
 #. placeholder {0}: row.instruments.length
 #: src/panels/kit/SymbolBlock.tsx
 msgid "{0, plural, other {# 个市场}}"
@@ -382,6 +387,10 @@ msgctxt "tooltip"
 msgid "价位合并（选好品种后可用）"
 msgstr "价位合并（选好品种后可用）"
 
+#: src/panels/kit/alerts.ts
+msgid "价格"
+msgstr "价格"
+
 #: src/panels/kit/table-appearance.ts
 msgid "价格小数位"
 msgstr "价格小数位"
@@ -661,6 +670,10 @@ msgstr "取消新建默认：{name}"
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "另存为新模板…"
 msgstr "另存为新模板…"
+
+#: src/panels/kit/alerts.ts
+msgid "只一次"
+msgstr "只一次"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -1099,6 +1112,10 @@ msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
 msgid "常驻"
 msgstr "常驻"
 
+#: src/panels/kit/alerts.ts
+msgid "平行通道"
+msgstr "平行通道"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "应用「{name}」"
@@ -1206,6 +1223,10 @@ msgstr "撤单"
 #: src/panels/kit/SettingsFooter.tsx
 msgid "撤销本次修改"
 msgstr "撤销本次修改"
+
+#: src/panels/kit/alerts.ts
+msgid "收盘一次"
+msgstr "收盘一次"
 
 #. placeholder {0}: entry.label
 #: src/panels/kit/MenuEntries.tsx
@@ -1489,12 +1510,20 @@ msgid "每分钟"
 msgstr "每分钟"
 
 #: src/panels/kit/alerts.ts
+msgid "每分钟一次"
+msgstr "每分钟一次"
+
+#: src/panels/kit/alerts.ts
 msgid "每次"
 msgstr "每次"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "比较的品种"
+
+#: src/panels/kit/alerts.ts
+msgid "水平线"
+msgstr "水平线"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1617,6 +1646,10 @@ msgstr "相对开始"
 #: src/panels/kit/tape-alerts.ts
 msgid "看什么"
 msgstr "看什么"
+
+#: src/panels/kit/alerts.ts
+msgid "矩形"
+msgstr "矩形"
 
 #: src/panels/kit/sound-events.ts
 msgid "确认"
@@ -1858,6 +1891,10 @@ msgstr "调整设置栏宽度"
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "资产代码不对"
+
+#: src/panels/kit/alerts.ts
+msgid "趋势线"
+msgstr "趋势线"
 
 #: src/panels/kit/sound-events.ts
 msgid "轻提醒 · 中音"

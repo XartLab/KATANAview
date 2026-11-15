@@ -40,7 +40,11 @@ export type ToScript = {
   objectKinds: ObjectKind[]
 }
 
+/** 只编译、交回 WASM 字节（告警要交给本机服务去跑，#1991）。 */
+export type CompileOnly = { type: 'compile'; id: number; source: string }
+
 export type FromScript =
+  | { type: 'compiled'; id: number; wasm: Uint8Array }
   /** 编译好了、开始跑：主线程从这时起计运行超时（第一次要先下载编译器，不算在里面）。 */
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; outputs: Float64Array[]; objects: ScriptObject[][] }

@@ -2851,6 +2851,11 @@ msgstr "上海"
 msgid "上涨"
 msgstr "上涨"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.moveValueOnly"
+msgstr "上涨、下跌只能跟一个数比"
+
 #: src/analysis/tools.ts
 msgid "上涨占比"
 msgstr "上涨占比"
@@ -4008,6 +4013,11 @@ msgid "ledger.tag.tooMany"
 msgstr "最多 {MAX_TAGS} 个标签"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.tooManyRules"
+msgstr "最多 {max} 个条件"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.action.tooMany"
 msgstr "最多 {max} 条提醒，先删掉几条"
@@ -4989,6 +4999,16 @@ msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到
 msgstr "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.nameTooLong"
+msgstr "告警名最多 {max} 字"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badInterval"
+msgstr "告警周期不认识"
+
+#. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.W"
 msgstr "周"
@@ -5528,6 +5548,11 @@ msgstr "多出 {0}"
 #: packages/ledger/src/replay-report.ts
 msgid "ledger.side.long"
 msgstr "多头"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badAlso"
+msgstr "多条件要选「全部满足」或「任一满足」"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -6415,6 +6440,7 @@ msgid "幅度（%）"
 msgstr "幅度（%）"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.moveBelowZero"
 msgstr "幅度要大于 0"
@@ -6441,6 +6467,11 @@ msgstr "平仓"
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "平台函数出错"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.levelNeedsOne"
+msgstr "平行通道和矩形要用进入、离开、在通道内外"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -6914,6 +6945,11 @@ msgstr "指标 · 副图"
 #: src/shell/my-stuff.ts
 msgid "指标 · 叠主图"
 msgstr "指标 · 叠主图"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badScript"
+msgstr "指标脚本不完整（要先在图上编译通过）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -8089,6 +8125,7 @@ msgid "条件"
 msgstr "条件"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.unknownCondition"
 msgstr "条件不认识"
@@ -8152,6 +8189,11 @@ msgstr "校验和不符"
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "根数"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badBars"
+msgstr "根数要是 1 到 {max} 的整数"
 
 #: src/workspace/PaneFrame.tsx
 msgid "格子内的面板"
@@ -8527,6 +8569,11 @@ msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
 msgstr "比值"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badTarget"
+msgstr "比的对象不认识"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -9022,6 +9069,11 @@ msgstr "测试没通过：{reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.messageTooLong"
+msgstr "消息最多 {max} 字"
+
 #: src/connections/agent-trust.ts
 #: src/connections/dataset-names.ts
 msgid "涨停原因"
@@ -9370,6 +9422,11 @@ msgstr "画图 Worker"
 msgid "画图工具"
 msgstr "画图工具"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badDrawing"
+msgstr "画线的位置不完整"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "界面语言"
@@ -9392,6 +9449,7 @@ msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创�
 msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.percentTooBig"
 msgstr "百分比要小于 100"
@@ -9419,6 +9477,11 @@ msgstr "相同百分比坐标轴"
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
 msgstr "看完整输入"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badSeries"
+msgstr "看的序列不认识"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -10000,6 +10063,11 @@ msgid "脚本 Worker"
 msgstr "脚本 Worker"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badOutput"
+msgstr "脚本没有这个输出"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
@@ -10101,6 +10169,11 @@ msgstr "自选列表里每个品种的涨跌、波动、最大回撤，点一行
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badWatchlist"
+msgstr "自选告警要有 1 到 {max} 个品种"
 
 #: src/connections/alice-sim.ts
 msgid "自选涨跌与波动散点"
@@ -10278,6 +10351,11 @@ msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图�
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.valueMissing"
+msgstr "要填一个数"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.action.symbolRequired"
 msgstr "要有品种"
@@ -10308,6 +10386,11 @@ msgstr "触发一次就停"
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.badRepeat"
 msgstr "触发只能是一次、每次或每分钟"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badRepeat"
+msgstr "触发只能是只一次、每次、收盘一次或每分钟一次"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
@@ -10847,6 +10930,11 @@ msgstr "跟主题"
 #: src/shell/AlertSettingsPage.tsx
 msgid "跟主题（琥珀色）"
 msgstr "跟主题（琥珀色）"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.seriesLevelOnly"
+msgstr "跟另一条序列比只能用穿越、上穿、下穿、大于、小于"
 
 #: src/time/zone-list.ts
 msgid "跟电脑一致"
@@ -11756,9 +11844,20 @@ msgid "通用"
 msgstr "通用"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.badDestinations"
+msgstr "通知渠道不认识"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.upperBelowLower"
 msgstr "通道的上沿要高过下沿"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/bars.ts
+msgid "alerts.bar.channelNeedsTwo"
+msgstr "通道类条件要选平行通道或矩形"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"
