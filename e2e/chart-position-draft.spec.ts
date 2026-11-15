@@ -115,7 +115,7 @@ test.describe('拖出止盈止损的草稿', () => {
     await clickChip(page, box, y, 'discard')
     await expect(draftItem(page)).toHaveCount(0)
     await expect.poll(() => upOnRow(page, y - 50)).toBeLessThanOrEqual(before + 5)
-    expect(await working(page, account)).toEqual([])
+    await expect.poll(() => working(page, account)).toEqual([])
 
     // 别处的 Esc（焦点不在这张图上）不碰草稿
     await dragUp(page, box, y)

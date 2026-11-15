@@ -121,7 +121,7 @@ test('symbol-details-follows-the-link-group', async ({ page }) => {
   await expect(panel.locator('.kc-sd-type')).toHaveText('现货')
   const listed = row(page, SIMS[2]).locator('.kc-wl-num').first()
   await expect(panel.getByTestId('sd-price')).toHaveText(await listed.innerText())
-  expect(await panel.getByTestId('sd-price').innerText()).not.toBe(first)
+  await expect.poll(() => panel.getByTestId('sd-price').innerText()).not.toBe(first)
   await expect.poll(() => panel.locator('.kc-sd-cell-value').allInnerTexts()).not.toEqual(firstPerf)
   await expect(panel.locator('.kc-sd-cell-value')).toHaveCount(6)
 })
