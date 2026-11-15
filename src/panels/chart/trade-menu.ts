@@ -221,3 +221,16 @@ export function traceEntries(ctx: PanelContext, orderIds: readonly string[]): Me
     { type: 'separator' },
   ]
 }
+
+/** 图上成交标记的命中 id 前缀（图表包的 fill-markers 命中测试给的，id 后面是标记 id 即第一笔成交的 id）。 */
+export const FILL_MARKER_HIT = 'fill:'
+
+/** 单击图上的成交标记：有委托号就打开那张单的追踪（#1992）；没有委托号的成交（补录的）没有链路可追，不动。 */
+export function traceFillMarker(host: PanelHost, ctx: PanelContext, hovered: string | null | undefined): boolean {
+  if (!hovered?.startsWith(FILL_MARKER_HIT)) return false
+  const id = hovered.slice(FILL_MARKER_HIT.length)
+  const trade = (host.ledger.queryAll({ kind: 'trades' }) as Trade[]).find((item) => item.id === id)
+  if (!trade || trade.orderId === null) return false
+  ctx.openPanelDialog('trace', { orderId: trade.orderId })
+  return true
+}

@@ -16,6 +16,9 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 // 聚焦的一笔（link.focus）：进出场之间一个淡色矩形、出场处一块盈亏标签条（复用价格线的标签条画法）。用户 2026-10-23 的要求，参照 OpenMarket
 // 图上交易用「线 + 标签条」、标签写数量与盈亏的表达（只参照样子，不抄代码）；矩形的透明度、标签条放在出场点外侧的位置是自定。
 
+/** 成交箭头在命中测试里的 id 前缀：单击 / 双击事件的 hovered 以它开头，后面是 FillMarker.id。 */
+const FILL_MARKER_HIT = 'fill:'
+
 const ARROW = { half: 7, height: 11, gap: 4, line: 14, font: 12, weight: 600 }
 
 /** 开盘时间不晚于 time 的最后一根的序号；比第一根还早是 -1。 */
@@ -76,6 +79,8 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
   let markers: FillMarker[] = []
   let links: TradeLink[] = []
   let host: PrimitiveHost | null = null
+  /** 上一帧画出来的箭头（连文字）的矩形，窗格内 CSS 像素，给 hitTest 用；命中测试读的是眼前这一帧，不另算一遍布局。 */
+  let hitBoxes: { id: string; left: number; right: number; top: number; bottom: number }[] = []
   /** 聚焦那一笔的盈亏标签条，画在最上面：放在出场点右侧，出场箭头的另一侧（出场是买，箭头在下方，标签条在出场价上方；卖反过来），右边放不下翻到左侧。 */
   function drawFocusTags(scope: PrimitiveScope) {
     const { colors } = scope.options
@@ -91,7 +96,17 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
     }
   }
   const primitive: ChartPrimitive = {
+    /** 最后画的在最上面，先从后往前找。 */
+    hitTest(x, y) {
+      for (let k = hitBoxes.length - 1; k >= 0; k--) {
+        const area = hitBoxes[k]
+        if (x >= area.left && x <= area.right && y >= area.top && y <= area.bottom)
+          return { id: `${FILL_MARKER_HIT}${area.id}`, cursor: 'pointer' }
+      }
+      return null
+    },
     draw(scope) {
+      hitBoxes = []
       if ((markers.length === 0 && links.length === 0) || scope.bars.length === 0) return
       const { ctx, dpr, options } = scope
       // 聚焦那一笔的矩形先画（在虚线、箭头下面）
@@ -155,6 +170,14 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         ctx.closePath()
         ctx.fill()
         stacked.set(key, base)
+        const area = {
+          id: marker.id,
+          left: x / dpr - ARROW.half,
+          right: x / dpr + ARROW.half,
+          top: Math.min(tip, base) / dpr,
+          bottom: Math.max(tip, base) / dpr,
+        }
+        hitBoxes.push(area)
         if (!marker.text) continue
         const half = (ARROW.line / 2) * dpr
         let textY = base + out * (half + dpr)
@@ -180,6 +203,10 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         ctx.fillRect(box.left, textY - half, box.right - box.left, ARROW.line * dpr)
         ctx.fillStyle = color
         ctx.fillText(marker.text, center, textY + dpr * 0.5)
+        area.left = Math.min(area.left, box.left / dpr)
+        area.right = Math.max(area.right, box.right / dpr)
+        area.top = Math.min(area.top, (textY - half) / dpr)
+        area.bottom = Math.max(area.bottom, (textY + half) / dpr)
       }
       drawFocusTags(scope)
     },
