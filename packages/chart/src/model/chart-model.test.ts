@@ -508,7 +508,7 @@ describe('指标关掉副图输出后收起空窗格（#1123）', () => {
     const chart = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
     chart.time.setWidth(100)
     chart.setData(bars.map(({ priceVolumes: _levels, ...bar }) => bar))
-    const delta = own('delta', () => ({ ...emptyOutput(), plots: [{ key: 'd', title: 'd', values: [], color: 'x' }] }))
+    const delta = own('delta', () => ({ ...emptyOutput(), plots: [{ key: 'd', title: 'd', kind: 'line', values: [], color: 'x' }] }))
     chart.setStudies([{ ...delta, def: { ...delta.def!, needs: 'trades' } }])
     chart.ensureStudies()
     expect(chart.studies[0].output!.plots).toEqual([])
