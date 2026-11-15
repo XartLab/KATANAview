@@ -58,6 +58,8 @@ export function definitionOfInstrument(instrument: Instrument, tsEventMs = 0): D
     high_limit_price: UNDEF_PRICE,
     low_limit_price: UNDEF_PRICE,
     ...(instrument.contractMultiplier === undefined ? {} : { contract_multiplier: instrument.contractMultiplier }),
+    ...(instrument.unitOfMeasureQty === undefined ? {} : { unit_of_measure_qty: toFixed(instrument.unitOfMeasureQty) }),
+    ...(instrument.unitOfMeasure === undefined ? {} : { unit_of_measure: instrument.unitOfMeasure }),
     ...(instrument.minQty === undefined ? {} : { min_trade_vol: toFixed(instrument.minQty) }),
     currency: instrument.quote,
     raw_symbol: parsed.symbol,

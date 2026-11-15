@@ -1857,3 +1857,8 @@
 - 费率默认值与出处在 `packages/execution/src/paper-defaults.ts`，部分出处待核对；界面暂不能改费率。
 - 本机服务重启后挂单不保留（启动时撤掉并写注释）：先不做挂单持久化，来由是模拟盘挂单与行情时钟绑在一起，重启后行情断档会让挂单按错的时刻成交。
 - 图上交易的账户收成一个入口（`chartScopeOf`）：回放优先，不在回放时用当前交易账户里的模拟盘账户，交易的是图上现在的品种。
+
+## 2026-11-15 · 合约大小照 DBN 补 `unit_of_measure_qty`，OKX 永续的 ctVal 写进它（#1961，主会话定，用户授权自行判断）
+
+- 来由：#1757 把 ctVal（0.01）写进 i32 的 `contract_multiplier`，违反线协议，data-check 往返红；丢掉又会让下游按 1 算、数量差 100 倍。
+- 定：品种定义加 DBN 本有的 `unit_of_measure_qty`（1e-9 定点，每张合约的标的数量）与 `unit_of_measure`；OKX 正向永续 `unit_of_measure_qty` = ctVal、`contract_multiplier` = 1；市场包 `contractSize` 统一取（两者相乘，都没有是 1）。细节与出处见决策记录 0044 的 2026-11-15 修订。

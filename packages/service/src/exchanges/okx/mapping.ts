@@ -89,8 +89,9 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
     tickSize,
     ...(qtyStep === undefined ? {} : { qtyStep }),
     ...(minQty === undefined ? {} : { minQty }),
-    // 一张正向永续折 ctVal 个基础币：下单面板的「张」按它换算（反向合约一张折多少币随价格变，不填）
-    ...(swap && !inverse ? { contractMultiplier: ctVal } : {}),
+    // 一张正向永续折 ctVal 个基础币：ctVal 是小数，进 unit_of_measure_qty（DBN 的 1e-9 定点），contract_multiplier 是 i32 整数写 1
+    // （决策记录 0044 的 2026-11-15 修订）；下单面板的「张」按 contractSize 换算。反向合约一张是 ctVal 美元、折多少币随价格变，不填。
+    ...(swap && !inverse ? { contractMultiplier: 1, unitOfMeasureQty: ctVal, unitOfMeasure: base } : {}),
   }
   return {
     instrument,

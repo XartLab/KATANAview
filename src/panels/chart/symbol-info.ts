@@ -3,6 +3,8 @@ import { t } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
 import {
   categoryName,
+  contractSize,
+  hasContractSize,
   productName,
   rulesFor,
   tradesRoundTheClock,
@@ -91,7 +93,7 @@ export function symbolInfoRows(instrument: Instrument, sourceName: string | null
   let sessions: readonly string[] | null = null
   if (tradesRoundTheClock(instrument)) sessions = [t`7×24 连续交易`]
   else if (rules) sessions = sessionLines(rules.sessions)
-  const multiplier = instrument.contractMultiplier
+  const multiplier = hasContractSize(instrument) ? contractSize(instrument) : undefined
   return [
     row('code', t`代码`, instrument.code),
     row('name', t`名称`, instrument.name),
