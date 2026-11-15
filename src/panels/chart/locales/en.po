@@ -3467,11 +3467,15 @@ msgstr "Reverse to short"
 msgid "反手按钮"
 msgstr "Reverse button"
 
-#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/spec.tsx
 msgid "反转"
 msgstr "Invert"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgctxt "仓位"
+msgid "反转"
+msgstr "Reverse"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

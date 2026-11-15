@@ -477,7 +477,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 3 | Arrow | 箭头光标 | 有 | 光标「箭头」：鼠标指针是系统箭头，不画十字线；图例仍读指到的那根柱 | — | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 4 | Demonstration | 演示光标（画上去的笔迹几秒后自动消失；按住 Alt 画自由线，单击放点） | 没有 | — | [#836] | https://www.tradingview.com/support/solutions/43000747626-how-to-draw-temporarily-on-the-chart-demonstration-cursor/ |
 | 5 | Magic | 魔术光标（帮助中心列在 Cursors 下，没有单独说明） | 没有 | — | [#836] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 有 | 绘图栏「光标 › 橡皮擦」（工具条「鼠标」同一项）：主图里指针换成橡皮擦，单击删掉点到的最上面那个绘图，锁定的、锁定全部时不删；不画十字线，按住拖照旧平移，Ctrl+Z 撤回（2026-11-15） | [#836] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 6 | Eraser | 橡皮擦（点哪个对象删哪个） | 有 | 绘图栏「光标 › 橡皮擦」（工具条「鼠标」同一项）：主图里指针换成橡皮擦，单击删掉点到的最上面那个绘图，锁定的、锁定全部时不删；不画十字线，空白处拖动、右键拖照旧，Ctrl+Z 撤回（2026-11-15） | [#836] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 7 | Values tooltip (floating data window) toggle | 浮动数据窗开关（在 Cursors 菜单里） | 有 | 绘图栏「光标」菜单（工具条「鼠标」、右键「鼠标 ▸」、设置 › 样式里同一项）的「长按显示数值浮窗」，默认开 | — | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
 
 ### 3.2 Trend tools（趋势线工具：线、通道、叉子线）

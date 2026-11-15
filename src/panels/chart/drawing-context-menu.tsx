@@ -69,7 +69,7 @@ export function positionAndGroupEntries(panel: string, group: readonly Drawing[]
       ? [
           {
             type: 'item',
-            label: t`反转`,
+            label: t({ message: '反转', context: '仓位' }),
             icon: <ArrowDownUp />,
             disabled: group.every((d) => d.locked === true),
             onSelect: () => reversePositions(panel, ids),

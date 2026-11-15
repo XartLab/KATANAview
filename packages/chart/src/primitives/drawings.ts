@@ -116,8 +116,9 @@ export type DrawingLayer = ChartPrimitive & {
   /** 锁定全部绘图（照 TradingView 的 Lock all drawings）：能选中，不能拖、不能删。 */
   setLocked(locked: boolean): void
   /**
-   * 橡皮擦光标（照 TradingView 的 Eraser：点哪个绘图删哪个）：开着时主图里指针是橡皮擦，单击删掉点到的最上面那个绘图
-   * （锁定的、整张图锁着时不删），绘图不能选中、不能拖，按住拖照旧平移图表。拿着工具时让位给落点。默认关。
+   * 橡皮擦光标（照 TradingView 的 Eraser：点哪个绘图删哪个）：开着时单击删掉点到的最上面那个绘图（锁定的、整张图锁着时不删，
+   * 指针是 not-allowed），绘图不能选中、不能拖、双击不开编辑，空白处不拦（平移、右键拖照旧）。橡皮擦指针由十字线模式
+   * `eraser` 给，宿主一起设。拿着工具时让位给落点。默认关。
    */
   setEraser(on: boolean): void
   /**
@@ -151,16 +152,6 @@ export type DrawingLayer = ChartPrimitive & {
   endTableEdit(): void
   tableOp(id: string, op: TableOp): void
 }
-
-/**
- * 橡皮擦指针：SVG 图片指针（照 view/cursors.ts 的圆点做法），16 × 16，热点在左下角的擦头。图形是我们自己画的斜放橡皮，
- * 深色描边加浅色填充，亮、暗底上都看得见。
- */
-const ERASER_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">' +
-  '<path d="M9.5 1.5 14.5 6.5 7 14H3.5L1.5 12Z" fill="#f2f2f2" stroke="#1a1a1a" stroke-width="1.2" stroke-linejoin="round"/>' +
-  '<path d="M5 6 10 11" stroke="#1a1a1a" stroke-width="1.2"/></svg>'
-const ERASER_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(ERASER_SVG)}") 2 13, pointer`
 
 const newId = () => `dw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
 
@@ -828,6 +819,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       return true
     },
     doubleClick(point) {
+      // 橡皮擦：双击就是点了两下，不开文字编辑，也不让宿主开设置窗（锁定的、叠在下面的都不开）。
+      if (eraser && !spec) return true
       // 折线、路径、Ghost feed：双击结束。
       if (spec?.variableLength) {
         finishVariable(false)
@@ -942,19 +935,21 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
         return spec.freehand ? { id, cursor: 'crosshair', drag: freehandDrag(point) } : { id, cursor: 'crosshair' }
       }
       const hit = hitTopmost(point)
-      const next = hit ? { id: hit.drawing.id, anchor: hit.mode.hit === 'handle' ? hit.mode.handleIndex : -1 } : null
+      // 橡皮擦开着时不给悬停的锚点（看起来像能拖）。
+      const next =
+        hit && !eraser ? { id: hit.drawing.id, anchor: hit.mode.hit === 'handle' ? hit.mode.handleIndex : -1 } : null
       if (next?.id !== hovered?.id || next?.anchor !== hovered?.anchor) {
         hovered = next
         redraw()
       }
       const edge = hoverTableEdge(hit)
-      if (!hit && eraser) return { id: `${DRAWING_HIT}place`, cursor: ERASER_CURSOR }
       // 空白处按住 Ctrl / Cmd：按下拖是框选，不平移图表（不拖只点照旧是单击，加选时点空白处保持选中）。
       if (!hit)
         return ctrl && !hidden ? { id: `${DRAWING_HIT}place`, cursor: 'crosshair', drag: marqueeDrag(point) } : null
       const id = `${DRAWING_HIT}${hit.drawing.id}`
       // 橡皮擦：点到的才删，不拖（按住拖照旧平移）；锁定的给「不能」指针。
-      if (eraser) return { id, cursor: hit.drawing.locked || locked ? 'not-allowed' : ERASER_CURSOR }
+      // 可擦的不给指针（留着图表的橡皮擦指针，宿主把十字线模式设成 eraser）。
+      if (eraser) return hit.drawing.locked || locked ? { id, cursor: 'not-allowed' } : { id }
       if (hit.drawing.locked || locked) return { id, cursor: 'default' }
       if (edge) {
         const cursorOfEdge =

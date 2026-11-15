@@ -907,7 +907,7 @@ describe('文字、表格、图片', () => {
 })
 
 describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
-  it('橡皮擦：点到的删掉、锁定的不删，空白处与绘图上都是橡皮擦指针且不带拖动；关掉后单击回到选中', () => {
+  it('橡皮擦：点到的删掉、锁定的不删；绘图上不带拖动、不给自己的指针，空白处不拦；双击不开编辑；关掉后单击回到选中', () => {
     const { layer, paint } = setup()
     layer.setTool('horizontal-line')
     layer.click({ x: 100, y: 300 })
@@ -919,10 +919,14 @@ describe('橡皮擦、删一档斐波那契（#836、#692）', () => {
     paint()
     expect(layer.selection()).toEqual([])
     const over = layer.hitTest!(200, 300)
-    expect(over?.cursor).toContain('data:image/svg+xml')
+    expect(over?.id).toBe(`drawing:${low.id}`)
+    expect(over?.cursor).toBeUndefined()
     expect(over?.drag).toBeUndefined()
-    expect(layer.hitTest!(200, 50)?.cursor).toContain('data:image/svg+xml')
+    // 空白处不报命中：右键拖、下面的价格线照旧。
+    expect(layer.hitTest!(200, 50)).toBeNull()
     expect(layer.hitTest!(200, 200)?.cursor).toBe('not-allowed')
+    // 双击锁定的那条：用掉这次双击（宿主不开设置窗），也不开文字编辑。
+    expect(layer.doubleClick({ x: 200, y: 200 })).toBe(true)
     expect(layer.click({ x: 200, y: 200 })).toBe(true)
     expect(layer.drawings().map((d) => d.id)).toEqual([low.id, high.id])
     expect(layer.click({ x: 200, y: 300 })).toBe(true)

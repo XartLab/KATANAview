@@ -304,9 +304,10 @@ export type PriceScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
 export type ScaleSide = 'left' | 'right'
 /**
  * 光标的样子（照 TradingView 的 Cursors）：normal 十字线，指针也是十字；dot 一个圆点（指针换成点），不画十字线；
- * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）。
+ * hidden 不画十字线，指针是系统箭头（TradingView 的 Arrow）；eraser 不画十字线，指针是橡皮擦（TradingView 的 Eraser，
+ * 删绘图的事由绘图层的 setEraser 做，这里只管指针）。
  */
-export type CrosshairMode = 'normal' | 'dot' | 'hidden'
+export type CrosshairMode = 'normal' | 'dot' | 'hidden' | 'eraser'
 /**
  * 十字线吸附（照 TradingView 的 Magnet、ATAS 的 Snap Crosshair to Price），只对画着的十字线（normal）、指针在主图时有效：
  * off 横线跟着指针；weak 指针离这根柱的开高低收之一不到 10px 才吸过去；strong 一律吸到离指针最近的一个。

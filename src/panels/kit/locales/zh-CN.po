@@ -542,6 +542,7 @@ msgid "分组不存在"
 msgstr "分组不存在"
 
 #: src/panels/kit/ObjectTreeList.tsx
+msgctxt "绘图分组"
 msgid "分组名"
 msgstr "分组名"
 
@@ -703,6 +704,10 @@ msgstr "名义价值"
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
 msgstr "名字不能为空"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "名字不能留空，也不能跟别的分组重名"
+msgstr "名字不能留空，也不能跟别的分组重名"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字最多 {MAX_WATCHLIST_NAME} 字"

@@ -1,4 +1,4 @@
 project: chart
 kind: Added
-body: '**Eraser, single Fibonacci level removal and position reverse in the drawing layer.** `drawingLayer` gains `setEraser(on)` (clicking a drawing deletes it, with an eraser pointer over the pane) and `hideLevelAt(point)` (hides the Fibonacci retracement / trend-based extension level under the point). `reversePosition(drawing, pip)` turns a long position into a short one and back, swapping the profit and stop levels.'
+body: '**Eraser, single Fibonacci level removal and position reverse in the drawing layer.** `drawingLayer` gains `setEraser(on)` (clicking a drawing deletes it; pair it with the new `crosshair.mode: ''eraser''`, which hides the crosshair and shows an eraser pointer) and `hideLevelAt(point)` (hides the Fibonacci retracement / trend-based extension level under the point). `reversePosition(drawing, pip)` turns a long position into a short one and back, swapping the profit and stop levels.'
 time: 2026-11-15T06:03:03.538136886Z

@@ -82,26 +82,41 @@ function GroupBlock({
   const [draft, setDraft] = useState(name)
   const hidden = rows.every((row) => row.hidden)
   const locked = rows.every((row) => row.locked)
+  // 留空、没改、跟别的组撞名：改不成，留在编辑态并标出来（不悄悄变回原名）。
+  const [rejected, setRejected] = useState(false)
   const commit = () => {
-    setRenaming(false)
-    groups.rename(name, draft)
+    if (draft.trim() === name || groups.rename(name, draft)) {
+      setRenaming(false)
+      setRejected(false)
+    } else setRejected(true)
   }
   return (
     <div className="kc-object-group" role="group" aria-label={t`分组 ${name}`} data-group={name}>
       <div className={`kc-object-row is-group${hidden ? ' is-hidden' : ''}`}>
         {renaming ? (
           <TextInput
-            aria-label={t`分组名`}
+            aria-label={t({ message: '分组名', context: '绘图分组' })}
             autoFocus
             value={draft}
-            onChange={(event) => setDraft(event.currentTarget.value)}
-            onBlur={commit}
+            aria-invalid={rejected}
+            title={rejected ? t`名字不能留空，也不能跟别的分组重名` : undefined}
+            onChange={(event) => {
+              setDraft(event.currentTarget.value)
+              setRejected(false)
+            }}
+            onBlur={() => {
+              // 失焦时改不成就放弃，回到原名（不把焦点关在输入框里）。
+              if (!(draft.trim() === name || groups.rename(name, draft))) setDraft(name)
+              setRenaming(false)
+              setRejected(false)
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') commit()
               else if (event.key === 'Escape') {
                 event.stopPropagation()
                 setDraft(name)
                 setRenaming(false)
+                setRejected(false)
               }
             }}
           />

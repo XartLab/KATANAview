@@ -215,3 +215,35 @@ test('chart-drawing-parity-remove-drawings-and-indicators', async ({ page }) => 
   await expect(treeRows(page)).toHaveCount(0)
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
 })
+
+test('chart-drawing-parity-ctrl-middle-click-hides-one-fib-level', async ({ page }) => {
+  await openWithTree(page)
+  // 回撤从 (150,280) 拉到 (450,100)：c 档在 y = 100 + 180 × c，0.5 档（绿 #4caf50）在 y = 190，0.618 档（#089981）在 y ≈ 211。
+  await page
+    .getByRole('button', { name: /^斐波那契/ })
+    .first()
+    .hover()
+  await page.getByRole('menuitem', { name: /^斐波那契回撤(\s|$)/ }).click()
+  await plotClick(page, 150, 280)
+  await plotClick(page, 450, 100)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  await plotClick(page, 600, 360) // 取消选中，免得锚点压在档位线上
+  const half = { x0: 0, y0: 186, x1: 640, y1: 194 }
+  const golden = { x0: 0, y0: 207, x1: 640, y1: 215 }
+  const GREEN = near('#4caf50', true)
+  const MINTY = near('#089981', true)
+  expect((await scan(page, 0, half, GREEN)).hits).toBeGreaterThan(0)
+  const goldenBefore = (await scan(page, 0, golden, MINTY)).hits
+  expect(goldenBefore).toBeGreaterThan(0)
+
+  // 不按 Ctrl 的中键点在别处的空白：什么也不变。按住 Ctrl 中键点 0.5 那一档：只有那一档没了。
+  const box = await hoverPlot(page, 300, 190)
+  await page.keyboard.down('Control')
+  await page.mouse.click(box.x + 300, box.y + 190, { button: 'middle' })
+  await page.keyboard.up('Control')
+  await steady(page)
+  expect((await scan(page, 0, half, GREEN)).hits).toBe(0)
+  expect((await scan(page, 0, golden, MINTY)).hits).toBeGreaterThan(goldenBefore * 0.8)
+  // 图形本身还在（没被当成中键删整个绘图）。
+  await expect(treeRows(page)).toHaveCount(1)
+})

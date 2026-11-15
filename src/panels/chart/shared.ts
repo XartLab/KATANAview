@@ -429,13 +429,14 @@ export function magnetRadius(settings: Record<string, unknown>): number {
  */
 export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartOptions['crosshair'], 'mode' | 'snap'> {
   return {
-    // 橡皮擦不画十字线，指针由绘图层给（橡皮擦图片）。
     mode:
       settings.cursor === 'dot'
         ? 'dot'
-        : settings.cursor === 'arrow' || settings.cursor === 'eraser'
+        : settings.cursor === 'arrow'
           ? 'hidden'
-          : 'normal',
+          : settings.cursor === 'eraser'
+            ? 'eraser'
+            : 'normal',
     snap: settings.magnet === 'weak' || settings.magnet === 'strong' ? settings.magnet : 'off',
   }
 }
