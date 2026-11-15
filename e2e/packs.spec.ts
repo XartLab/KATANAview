@@ -7,7 +7,7 @@ import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 import { startServiceFor, type TestService } from './service-feed-support'
 
-// 扩展包的前端接入（#2058，决策记录 0053）：整个应用，本机服务是自己起的（带数据目录，装得了扩展）。
+// 扩展包的前端接入（#2058，决策记录 0055）：整个应用，本机服务是自己起的（带数据目录，装得了扩展）。
 // 走一遍：在「设置 › 扩展」里装一个本地目录里的扩展，看到权限、人确认以后它的工具出现在「新面板」菜单的「扩展」组，
 // 放进工作区；联动品种一换，格子里的读数跟着换；再卸载，格子写「扩展已卸载：<名字>」。断言的都是用户看到的字。
 test.describe.configure({ mode: 'serial' })
@@ -69,7 +69,7 @@ test('扩展：装进来、出现在新面板菜单、跟着联动品种、卸�
   const fixture = join(work, 'fixture')
   writeFixturePack(fixture)
   service = await startServiceFor(APP_ORIGIN, { KATANA_DATA_DIR: join(work, 'data') })
-  // 扩展包的接口只给主身份（测试车道没有，决策记录 0053）：页面连的是服务的主身份。
+  // 扩展包的接口只给主身份（测试车道没有，决策记录 0055）：页面连的是服务的主身份。
   const endpoint = service.main()
   await page.addInitScript((endpoint) => {
     Object.assign(window, {

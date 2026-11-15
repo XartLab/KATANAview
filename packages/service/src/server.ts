@@ -77,7 +77,7 @@ export type ServiceOptions = {
   tasks?: TasksService
   /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
   monitor?: MonitorAdmin
-  /** 扩展包（#2058，决策记录 0053），挂在 /packs；不给就没有这一族路由。 */
+  /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
   packs?: PacksAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin

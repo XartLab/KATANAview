@@ -7,7 +7,7 @@ import { packPrefix } from '../i18n/catalogs'
 import type { Problem } from '../i18n/problem'
 import { checkDefinition, type AnalysisDefinition } from './definition'
 
-// 扩展包登记的分析工具（#2058，决策记录 0053）：服务只查了外壳形状（packs/categories/tools.ts），这里把每一份过一遍 checkDefinition，
+// 扩展包登记的分析工具（#2058，决策记录 0055）：服务只查了外壳形状（packs/categories/tools.ts），这里把每一份过一遍 checkDefinition，
 // 过不了的带原因标出来、不进目录；过了的把定义里 `pack.<包 id>.` 开头的字符串换成当前语言的文案（包自己的 .po，登记进语言目录的扩展包层）。
 // 面板设置里存的工具值是 `ext:<包 id>:<工具 id>`：不跟内置工具、「我的工具」（my-…）撞，包卸载以后凭它还说得出是哪个包。
 

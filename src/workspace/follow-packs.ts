@@ -8,7 +8,7 @@ import { packHelpName, setPackHelpDocs, type PackHelpDoc } from '../panels/help/
 import { setPackPalettes, type PackPalette } from '../styles/appearance'
 
 // 扩展包登记的东西里不用工具（分析组件按需取，analysis/pack-tools.ts）、看板模板（工作区管理里取，workspace/pack-boards.ts）的三类，
-// 在这里并进现有的目录（#2058，决策记录 0053）：i18n → 语言目录的扩展包层（catalogs.registerPack，条目 id 要以 pack.<包>. 开头）、
+// 在这里并进现有的目录（#2058，决策记录 0055）：i18n → 语言目录的扩展包层（catalogs.registerPack，条目 id 要以 pack.<包>. 开头）、
 // palettes → 外观的配色（styles/appearance.ts）、help → 帮助面板的文档。登记表变了（装、卸载、热重载）整份重算；卸载的包什么都不留。
 // 跟 followAppearance 一样在第一次渲染之前订阅，返回停止函数。
 

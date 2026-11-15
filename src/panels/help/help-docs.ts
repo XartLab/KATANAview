@@ -15,7 +15,7 @@ export const HELP_DOCS: readonly string[] = Object.keys(loaders)
   .map(docName)
   .sort((a, b) => (a === FIRST ? -1 : b === FIRST ? 1 : a < b ? -1 : 1))
 
-// 扩展包登记的帮助（#2058，决策记录 0053）：服务给的 Markdown 文本，由 workspace/follow-packs.ts 登记进来；文档名是 ext-<包>-<项>（地址只认小写字母数字与短横线）。
+// 扩展包登记的帮助（#2058，决策记录 0055）：服务给的 Markdown 文本，由 workspace/follow-packs.ts 登记进来；文档名是 ext-<包>-<项>（地址只认小写字母数字与短横线）。
 export type PackHelpDoc = { name: string; title: string; text: string; pack: string }
 let packDocs: readonly PackHelpDoc[] = []
 const packListeners = new Set<() => void>()

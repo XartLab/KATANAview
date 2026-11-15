@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { usePackTools, type PackTool } from '../analysis/pack-tools'
 import { catalogFor, type CatalogEntry, type CatalogItem, type MarketScope } from './catalog'
 
-// 扩展包登记的分析工具并进「+ 新小部件」目录（#2058，决策记录 0053，0030 第 2 条）：跟内置工具同一种入口（kind 是 analysis，选中加一个设好工具的分析组件），
+// 扩展包登记的分析工具并进「+ 新小部件」目录（#2058，决策记录 0055，0030 第 2 条）：跟内置工具同一种入口（kind 是 analysis，选中加一个设好工具的分析组件），
 // 单列一组「扩展」，每项标出来源（内置包 / 哪个包的哪个版本）。过不了校验的工具不进目录，原因在设置 › 扩展里。
 // 单独一个文件、不放在 catalog.ts：catalog 被工作区模型引入，浏览器测试在 Node 里直接加载它，不能依赖分析组件那一摊（#1333）。
 

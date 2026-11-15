@@ -93,7 +93,7 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   for (const listener of listeners) listener()
 }
 
-// 扩展包登记的配色（#2058，决策记录 0053）：一套 token（名字→颜色），盖在当前主题上：每个 token 写成根节点上的 CSS 变量（--<名字>），
+// 扩展包登记的配色（#2058，决策记录 0055）：一套 token（名字→颜色），盖在当前主题上：每个 token 写成根节点上的 CSS 变量（--<名字>），
 // 所以读变量的 CSS 与画布面板都跟着换；不带 CSS 文本，值在服务端装载时已查过不含 url(、@import、分号与花括号（packs/categories/palettes.ts）。
 export type PackPalette = {
   key: string

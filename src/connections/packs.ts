@@ -3,7 +3,7 @@ import { localService, type ServiceEndpoint } from './local-service'
 import { log } from '../logging/log'
 import { sanitizeInstallInput } from './pack-install-input'
 
-// 扩展包（#2058，决策记录 0053）：装了哪些、各登记了什么，都在本机服务里（packages/service/src/packs/，接口形状见 route.ts 的文件头；
+// 扩展包（#2058，决策记录 0055）：装了哪些、各登记了什么，都在本机服务里（packages/service/src/packs/，接口形状见 route.ts 的文件头；
 // 服务的包不进前端依赖图，响应的形状在这里自己校验）。这里只管取、缓存和通知：工具、看板模板、语言、配色、帮助各自的深校验在用它们的那一层
 // （analysis/pack-tools.ts、workspace/pack-boards.ts、workspace/follow-packs.ts），过不了的在那里标出原因，不进目录。
 // 取的办法是长轮询：带上已知的修订号，服务等到登记表变了（装、卸载、热重载）才回，所以页面不用定时刷。

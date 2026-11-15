@@ -6,7 +6,7 @@ import { listOf, type Problem } from '../i18n/problem'
 import { isPanelKind } from '../panels/catalog'
 import { DEFAULT_SYNC, decodeWorkspaceState, WORKSPACE_VERSION, type ConsoleWorkspace } from './model'
 
-// 扩展包登记的看板模板（#2058，决策记录 0053、0001）：服务只查了外壳（packs/categories/boards.ts），这里把每份模板补成一个完整的工作区，
+// 扩展包登记的看板模板（#2058，决策记录 0055、0001）：服务只查了外壳（packs/categories/boards.ts），这里把每份模板补成一个完整的工作区，
 // 再过一遍工作区导入用的那套校验（decodeWorkspaceState），不过的带原因标出来、不进模板目录。模板里每个面板的 id 在新建工作区时换新（importWorkspace）。
 
 export type PackBoard = {

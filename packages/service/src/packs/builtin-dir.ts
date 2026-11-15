@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 随应用发的内置扩展包放在哪（决策记录 0053，#2058）：一个目录，下面一个子目录一个包（跟装进数据目录的包同一种格式，走同一条装载路径）。
+// 随应用发的内置扩展包放在哪（决策记录 0055，#2058）：一个目录，下面一个子目录一个包（跟装进数据目录的包同一种格式，走同一条装载路径）。
 // 找的次序：环境变量 KATANA_BUILTIN_PACKS；源码里是 packages/service/builtin-packs；
 // 打包后（桌面版 dist/service.cjs、网页版的可执行文件）是它旁边的 builtin-packs（桌面版的 scripts/build.mjs 与网页版的 scripts/package-web.mjs 负责拷过去）。
 import { existsSync } from 'node:fs'

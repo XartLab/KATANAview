@@ -9,7 +9,7 @@ import { PackDetail } from './PackDetail'
 import { joinList } from './packs-model'
 import type { SettingsPageProps } from './settings-types'
 
-// 「设置 › 扩展」（#2058，决策记录 0053）：列出已装的扩展包（内置的与装进来的）、版本、状态；点一个进详情（权限、登记了什么、卸载）。
+// 「设置 › 扩展」（#2058，决策记录 0055）：列出已装的扩展包（内置的与装进来的）、版本、状态；点一个进详情（权限、登记了什么、卸载）。
 // 交互照 DeepSeek Harness 的插件管理与 VS Code 的扩展视图：列表 → 详情，装之前把权限给人看、人确认才登记。
 // 装和卸载只有人能点（会动本机进程与网络权限，#2056 实现决定 8）；Agent 经 window.katana 只读（packs.list / packs.get）。
 // 安装来源先只认本地路径与 github:owner/repo#ref（别的写法服务会拒并说原因）。

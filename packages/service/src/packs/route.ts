@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 扩展包的 HTTP 接口（决策记录 0053，#2058），只给 ui 角色（agent 角色一律 403：装与卸载会动本机进程与网络权限，只有人能做，#2056 实现决定 8；
+// 扩展包的 HTTP 接口（决策记录 0055，#2058），只给 ui 角色（agent 角色一律 403：装与卸载会动本机进程与网络权限，只有人能做，#2056 实现决定 8；
 // Agent 读扩展走界面里的 window.katana，经 0018 的 guard），只有主范围有：
 //   GET  /packs?after=<修订>&wait=<毫秒>     {revision, installable, packs, items}；after 给了就等到登记表的修订号超过它（长轮询，最多 wait 毫秒，上限 MAX_WAIT_MS）
 //   POST /packs/add {spec}                   pnpm 装进来并读清单，回 {id, inspection}（权限给人看）；确认之前就失败回 400
