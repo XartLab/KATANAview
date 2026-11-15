@@ -2148,6 +2148,11 @@ msgstr "KATANA Research · A2UI (decision record 0011)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.scriptScreener.reference"
+msgstr "KATANA Research · TradingView Pine Screener"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA Research · TradingView crypto screener"
 
@@ -10023,6 +10028,11 @@ msgstr "Script"
 #: src/logging/log.ts
 msgid "脚本 Worker"
 msgstr "Script worker"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.scriptScreener.title"
+msgstr "Script Screener"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

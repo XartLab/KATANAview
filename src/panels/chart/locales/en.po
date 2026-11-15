@@ -1594,6 +1594,7 @@ msgstr "Or drop a file here"
 msgid "也可以直接在图上打字搜索。"
 msgstr "You can also type on the chart to search."
 
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "买"
@@ -3370,6 +3371,7 @@ msgstr "Single chart"
 msgid "study.absorption.input.dominance"
 msgstr "One-sided share (|Delta| / volume)"
 
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "卖"
@@ -4519,6 +4521,10 @@ msgstr "MA {n}"
 msgid "study.ma-cross.title"
 msgstr "MA Cross"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉（策略）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.input.period"
@@ -5381,6 +5387,7 @@ msgstr "Pitchfork"
 msgid "干草叉样式"
 msgstr "Pitchfork style"
 
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "平仓"
 msgstr "Close"
@@ -5734,6 +5741,10 @@ msgstr "Cyclic lines"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "微"
 msgstr "Micro"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6126,6 +6137,10 @@ msgstr "Gestures & smileys"
 msgid "手数"
 msgstr "Lots"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日（策略）"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.type"
@@ -6468,6 +6483,10 @@ msgstr "Close vs open"
 msgctxt "tooltip"
 msgid "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
 msgstr "Close vs open: a bar is up when the close is not below the open; Close vs previous close: a bar is up when the close is not below the previous close. Candles, bars, high-low columns and volume bars are all colored by it (hollow candles already use the previous close)"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
+msgstr ""
 
 #: src/panels/chart/symbol-info.ts
 msgid "收盘集合竞价"
@@ -6982,6 +7001,10 @@ msgstr "Daily"
 #: src/panels/chart/indicators.ts
 msgid "study.daily-lines.title"
 msgstr "Daily Lines"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8302,6 +8325,10 @@ msgstr "Measurers"
 #: src/panels/chart/ChartHover.tsx
 msgid "浮动数据窗"
 msgstr "Floating data window"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破（策略）"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

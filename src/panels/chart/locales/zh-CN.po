@@ -1594,6 +1594,7 @@ msgstr "也可以把文件拖到这里"
 msgid "也可以直接在图上打字搜索。"
 msgstr "也可以直接在图上打字搜索。"
 
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "买"
@@ -3370,6 +3371,7 @@ msgstr "单图"
 msgid "study.absorption.input.dominance"
 msgstr "单边占比（|Delta| ÷ 成交量）"
 
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
 msgid "卖"
@@ -4519,6 +4521,10 @@ msgstr "均线 {n}"
 msgid "study.ma-cross.title"
 msgstr "均线交叉 MAC"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "均线交叉（策略）"
+msgstr "均线交叉（策略）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.input.period"
@@ -5381,6 +5387,7 @@ msgstr "干草叉"
 msgid "干草叉样式"
 msgstr "干草叉样式"
 
+#: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "平仓"
 msgstr "平仓"
@@ -5734,6 +5741,10 @@ msgstr "循环线"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "微"
 msgstr "微"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
+msgstr "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6126,6 +6137,10 @@ msgstr "手势与笑脸"
 msgid "手数"
 msgstr "手数"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "打板 · 涨停次日（策略）"
+msgstr "打板 · 涨停次日（策略）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.type"
@@ -6468,6 +6483,10 @@ msgstr "收盘比开盘"
 msgctxt "tooltip"
 msgid "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
 msgstr "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
+msgstr "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
 
 #: src/panels/chart/symbol-info.ts
 msgid "收盘集合竞价"
@@ -6982,6 +7001,10 @@ msgstr "日线"
 #: src/panels/chart/indicators.ts
 msgid "study.daily-lines.title"
 msgstr "日线价位"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
+msgstr "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8302,6 +8325,10 @@ msgstr "测量与标尺"
 #: src/panels/chart/ChartHover.tsx
 msgid "浮动数据窗"
 msgstr "浮动数据窗"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "海龟突破（策略）"
+msgstr "海龟突破（策略）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
