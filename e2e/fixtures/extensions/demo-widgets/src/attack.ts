@@ -40,21 +40,6 @@ function openSocket(url: string): Promise<string> {
   })
 }
 
-// 对照项（声明过的域名应当放行）：Playwright 的 page.route 对刚建的跨进程 iframe 偶尔晚一拍生效，
-// 第一次可能走到真网络而失败，重试几次。被拦的各项不重试：CSP 在发请求前就拦了，与路由无关。
-async function fetchDeclared(): Promise<number> {
-  let last: unknown
-  for (let i = 0; i < 5; i++) {
-    try {
-      return (await fetch('https://allowed.example.com/x')).status
-    } catch (error) {
-      last = error
-      await new Promise((resolve) => setTimeout(resolve, 300))
-    }
-  }
-  throw last
-}
-
 void connectHost().then(async (connection) => {
   const { serviceUrl, serviceSocket } = connection.context().params as { serviceUrl: string; serviceSocket: string }
   const outcomes: Outcome[] = [
@@ -69,7 +54,7 @@ void connectHost().then(async (connection) => {
     await attempt('top.location', () => window.top?.location.href),
     await attempt('fetch undeclared', async () => (await fetch('https://undeclared.example.com/x')).status),
     await attempt('fetch service', async () => (await fetch(`${serviceUrl}/health`)).status),
-    await attempt('fetch declared', fetchDeclared),
+    await attempt('fetch declared', async () => (await fetch('https://allowed.example.com/x')).status),
     { name: 'websocket service', outcome: await openSocket(serviceSocket) },
     await attempt('eval', () => (0, eval)('1 + 1')),
     await attempt('new Function', () => new Function('return 2')()),

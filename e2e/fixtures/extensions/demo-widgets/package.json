@@ -6,11 +6,14 @@
   "license": "AGPL-3.0-only",
   "katana": {
     "id": "demo-widgets",
-    "api": "1.0.0",
+    "version": "0.0.1",
+    "api": "1",
+    "markets": [],
     "permissions": {
       "network": [
         "allowed.example.com"
-      ]
+      ],
+      "runner": []
     },
     "contributes": {
       "widgets": [

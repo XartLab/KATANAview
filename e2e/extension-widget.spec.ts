@@ -1,48 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { laneClient } from './lanes'
 import { SERVICE_URL } from './local-service-support'
 import { SIM1, SIM3, openPanel } from './support'
 
 // 扩展部件（规格 #2056 第 10 条、决策记录 0053）：夹具扩展 demo-widgets 的部件在沙箱 iframe 里跑。
-// 夹具由 e2e/fixtures/extensions/build.mjs 打成单文件脚本；这里拦下宿主取扩展资源的前缀 /extension-assets/，从打包目录回。
-// 沙箱 iframe 要跑在单独的进程里，死循环才不会拖住宿主页：桌面版 Chrome 默认如此，Playwright 的 headless shell 默认关着站点隔离，
-// 所以这份用例给浏览器加 --site-per-process（出处：2026-11-15 在 Chrome 153 的 headless shell 里实测，不加时宿主页跟着卡死）。
-test.use({
-  launchOptions: { args: ['--site-per-process', '--enable-features=IsolateSandboxedIframes:grouping/per-document'] },
-})
-
+// 夹具由 e2e/fixtures/extensions/build.mjs 打成单文件脚本，再经测试车道的 /__test/packs 装进本机服务的登记表；
+// 页面与脚本由服务出在 `w-<随机>.localhost:<端口>` 子域下，每个部件一个站点，所以用浏览器的默认配置就能证明死循环只停那一格
+// （不加任何站点隔离的启动参数；Chrome 153 的 headless shell 里实测，见决策记录 0053 第 8 条）。
+// 完整的 Chromium（新无头模式，跟用户的 Chrome 一样默认开着站点隔离）；Playwright 默认的 headless shell 不做站点隔离，
+// 所有 iframe 与宿主页挤在一个渲染进程里，那种环境证明不了「一格死循环只停那一格」（2026-11-15 在 Chromium 1243 实测）。
+test.use({ channel: 'chromium' })
 const OUT = resolve('node_modules', '.cache', 'katana-e2e', 'extensions')
-test.beforeAll(() => {
+const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
+let installed = ''
+test.beforeAll(async () => {
   execFileSync('node', ['e2e/fixtures/extensions/build.mjs'], { stdio: 'inherit' })
+  installed = await lanes.installPack(join(OUT, 'demo-widgets'))
+})
+test.afterAll(async () => {
+  if (installed) await lanes.removePack(installed)
 })
 
-const requests: string[] = []
-async function serveExtensions(page: Page) {
-  requests.length = 0
-  await page.route('**/extension-assets/**', async (route) => {
-    const path = new URL(route.request().url()).pathname.replace('/extension-assets/', '')
-    requests.push(path)
-    if (path.includes('..')) return route.fulfill({ status: 400 })
-    try {
-      const body = readFileSync(join(OUT, path))
-      await route.fulfill({
-        body,
-        contentType: path.endsWith('.json') ? 'application/json' : 'text/javascript',
-      })
-    } catch {
-      await route.fulfill({ status: 404 })
-    }
+/** 记下页面（含各部件 iframe）请求过的入口脚本地址。 */
+function trackScripts(page: Page): string[] {
+  const urls: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/a/demo-widgets/')) urls.push(request.url())
   })
+  return urls
 }
 
 const frameOf = (page: Page, pane = '') => page.frameLocator(`${pane} iframe.kc-widget-frame`)
 const WIDGET = { extension: 'demo-widgets', widget: 'movers' }
 
 test('extension-widget-table-follows-linked-symbol', async ({ page }) => {
-  await serveExtensions(page)
   await openPanel(page, {
     kind: 'extensionWidget',
     symbol: SIM1,
@@ -69,7 +63,6 @@ test('extension-widget-table-follows-linked-symbol', async ({ page }) => {
 })
 
 test('extension-widget-theme-tokens-reach-the-widget', async ({ page }) => {
-  await serveExtensions(page)
   await openPanel(page, { kind: 'extensionWidget', symbol: SIM1, width: 520, height: 420, settings: WIDGET })
   const widgetBackground = () =>
     frameOf(page)
@@ -94,7 +87,6 @@ test('extension-widget-theme-tokens-reach-the-widget', async ({ page }) => {
 })
 
 test('extension-widget-sandbox-blocks-everything-outside-the-grid-cell', async ({ page }) => {
-  await serveExtensions(page)
   // 宿主页上放几样「机密」：部件要是读得到就算越界。
   await page.addInitScript(() => {
     // 初始化脚本会在每个 frame 里跑（含沙箱 iframe）：只在宿主页上放。
@@ -159,7 +151,6 @@ test('extension-widget-sandbox-blocks-everything-outside-the-grid-cell', async (
 })
 
 test('extension-widget-busy-loop-stops-only-that-cell', async ({ page }) => {
-  await serveExtensions(page)
   await openPanel(page, {
     kind: 'extensionWidget',
     symbol: SIM1,
@@ -187,7 +178,7 @@ test('extension-widget-busy-loop-stops-only-that-cell', async ({ page }) => {
 })
 
 test('extension-widget-thrown-error-stops-the-cell-and-reload-brings-it-back', async ({ page }) => {
-  await serveExtensions(page)
+  const scripts = trackScripts(page)
   await openPanel(page, {
     kind: 'extensionWidget',
     symbol: SIM1,
@@ -197,15 +188,14 @@ test('extension-widget-thrown-error-stops-the-cell-and-reload-brings-it-back', a
   })
   await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('部件抛了错')).toBeVisible()
-  expect(requests.filter((path) => path.endsWith('dist/crash.js'))).toHaveLength(1)
+  expect(scripts.filter((url) => url.endsWith('/dist/crash.js'))).toHaveLength(1)
   await page.getByRole('button', { name: '重载' }).click()
   // 重载是重新取脚本、重新建 iframe。
-  await expect.poll(() => requests.filter((path) => path.endsWith('dist/crash.js')).length).toBe(2)
+  await expect.poll(() => scripts.filter((url) => url.endsWith('/dist/crash.js')).length).toBe(2)
   await expect(page.getByText('已停止')).toBeVisible({ timeout: 15_000 })
 })
 
 test('extension-widget-unknown-widget-says-why', async ({ page }) => {
-  await serveExtensions(page)
   await openPanel(page, {
     kind: 'extensionWidget',
     symbol: SIM1,
@@ -214,6 +204,6 @@ test('extension-widget-unknown-widget-says-why', async ({ page }) => {
     settings: { extension: 'demo-widgets', widget: 'nope' },
   })
   await expect(page.getByText('装不上这个部件')).toBeVisible()
-  await expect(page.getByText('里没有部件 nope')).toBeVisible()
+  await expect(page.getByText('的部件 nope')).toBeVisible()
   await expect(page.locator('iframe.kc-widget-frame')).toHaveCount(0)
 })

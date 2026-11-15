@@ -18,6 +18,10 @@ export type LaneClient = {
   /** 这条车道的收件箱收到一次仓库回补的结果（补了几段、跳过几个序列）。 */
   backfillReport(lane: Lane, report: { filled: number; skipped: number }): Promise<void>
   remove(lane: Lane): Promise<void>
+  /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
+  installPack(dir: string): Promise<string>
+  /** 卸载扩展包。 */
+  removePack(id: string): Promise<void>
 }
 
 export function laneClient(url: string, admin: string): LaneClient {
@@ -49,6 +53,20 @@ export function laneClient(url: string, admin: string): LaneClient {
     },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })
+    },
+    async installPack(dir) {
+      const reply = await fetch(`${url}/__test/packs`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dir }),
+      })
+      const body = (await reply.json()) as { id?: string; message?: string }
+      if (!reply.ok || typeof body.id !== 'string')
+        throw new Error(`装不上扩展包 ${dir}：${body.message ?? reply.status}`)
+      return body.id
+    },
+    async removePack(id) {
+      await fetch(`${url}/__test/packs/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${admin}` } })
     },
   }
 }
