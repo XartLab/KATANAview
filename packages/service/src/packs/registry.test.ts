@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -421,5 +421,136 @@ describe('类别拿到的上下文：log、signal、update，文件的 resolve �
         .update(readFileSync(join(FIXTURE, 'help', 'intro.md')))
         .digest('hex'),
     )
+  })
+})
+
+describe('撤销链：一个 dispose 抛错不截断，登记表照样清空', () => {
+  function withDispose(failing: Set<string>, log: string[]) {
+    const registry = createPackRegistry({
+      log: { info: () => undefined, warn: () => undefined, error: (m) => void log.push(m) },
+    })
+    cleanup.push(() => registry.dispose().catch(() => undefined))
+    for (const name of ['early', 'late'])
+      registry.registerCategory({
+        name,
+        schema: z.array(z.string()),
+        ...(name === 'late' ? { after: ['early'] } : {}),
+        load: (value) => ({
+          items: value.map((id) => ({ id, data: name })),
+          dispose: () => {
+            log.push(`dispose ${name}`)
+            if (failing.has(name)) throw new Error(`${name} 的 dispose 坏了`)
+          },
+        }),
+      })
+    registry.registerCategory({
+      name: 'broken',
+      schema: z.array(z.string()),
+      after: ['early', 'late'],
+      load: () => {
+        throw new Error('broken 装不上')
+      },
+    })
+    return registry
+  }
+
+  it('卸载时后装的类别 dispose 抛错：先装的类别照样撤销，登记表为空，错误汇总抛出，包能再装', async () => {
+    const log: string[] = []
+    const registry = withDispose(new Set(['late']), log)
+    const dir = copyFixture()
+    editManifest(dir, (katana) => (katana.contributes = { early: ['a'], late: ['b'] }))
+    await registry.load(dir)
+    await expect(registry.unload('demo-pack')).rejects.toThrow('late 的 dispose 坏了')
+    expect(log.filter((line) => line.startsWith('dispose'))).toEqual(['dispose late', 'dispose early'])
+    expect(registry.items()).toEqual([])
+    expect(registry.list()).toEqual([])
+    await expect(registry.load(dir)).resolves.toMatchObject({ state: 'active' })
+  })
+
+  it('装载失败回滚时前一个类别的 dispose 抛错：登记表仍为空，错误里写明回滚也出了错', async () => {
+    const log: string[] = []
+    const registry = withDispose(new Set(['early']), log)
+    const dir = copyFixture()
+    editManifest(dir, (katana) => (katana.contributes = { early: ['a'], broken: ['x'] }))
+    const error = await loadError(registry, dir)
+    expect(error.message).toContain('broken 装不上')
+    expect(error.message).toContain('回滚时还有 1 处撤销失败')
+    expect(error.message).toContain('early 的 dispose 坏了')
+    expect(registry.items()).toEqual([])
+    expect(registry.list()).toEqual([])
+  })
+})
+
+describe('读文件与域名的边界', () => {
+  it('超限的文件先 stat 就拒：3 GiB 的稀疏文件立刻被拒，不读；目录也不是文件', async () => {
+    const dir = copyFixture()
+    writeFileSync(join(dir, 'help', 'big.md'), '')
+    truncateSync(join(dir, 'help', 'big.md'), 3 * 1024 ** 3)
+    const files = packFiles(dir)
+    const before = process.memoryUsage().rss
+    await expect(files.readText('./help/big.md')).rejects.toThrow('文件太大')
+    expect(process.memoryUsage().rss - before).toBeLessThan(256 * 1024 ** 2)
+    await expect(files.readText('./help')).rejects.toThrow('不是普通文件')
+  })
+
+  it('包里名为「..help」的文件合法，「..」才是上一级', async () => {
+    const dir = copyFixture()
+    mkdirSync(join(dir, '..help'))
+    writeFileSync(join(dir, '..help', 'a.md'), '# ok')
+    expect(await packFiles(dir).readText('./..help/a.md')).toBe('# ok')
+    await expect(packFiles(dir).readText('../x.md')).rejects.toThrow('出了包目录')
+  })
+
+  it('通配域名不能落在公共后缀上：*.co.uk、*.github.io 被拒，*.example.com 放行', async () => {
+    const registry = make()
+    for (const bad of ['*.co.uk', '*.github.io', '*.com']) {
+      const dir = copyFixture()
+      editManifest(dir, (katana) => (katana.permissions.network = [bad]))
+      const error = await loadError(registry, dir)
+      expect(error.problems.join('\n')).toContain('通配域名的主体不能是公共后缀')
+    }
+    const ok = copyFixture()
+    editManifest(ok, (katana) => (katana.permissions.network = ['*.example.com']))
+    await expect(registry.load(ok)).resolves.toMatchObject({ state: 'active' })
+  })
+
+  it('热重载失败进 failed 后再装同 id 的另一个目录：旧监听关掉，不泄漏句柄', async () => {
+    const count = () => process.getActiveResourcesInfo().filter((name) => name === 'FSEventWrap').length
+    const baseline = count()
+    const registry = createPackRegistry({ watch: true, debounceMs: 10 })
+    registerBuiltinCategories(registry)
+    const dir = copyFixture()
+    await registry.load(dir)
+    writeFileSync(join(dir, 'tools', 'demo-tool.json'), '{ bad')
+    await vi.waitFor(() => expect(registry.list()[0]).toMatchObject({ state: 'failed' }))
+    const other = copyFixture()
+    await registry.load(other)
+    expect(registry.list()[0]).toMatchObject({ state: 'active', dir: other })
+    await registry.dispose()
+    // 关监听的句柄下一轮事件循环才真正释放，所以等它降回去；漏关的永远降不回去。
+    await vi.waitFor(() => expect(count()).toBe(baseline))
+  })
+})
+
+describe('清单 JSON Schema', () => {
+  it('由 zod 生成：api 是 "1"，contributes 列出每个已登记类别；仓库里提交的那份与它一致（改了类别要重新生成）', () => {
+    const registry = make()
+    const schema = registry.jsonSchema() as {
+      properties: { api: { const: string }; contributes: { properties: Record<string, unknown> } }
+    }
+    expect(schema.properties.api.const).toBe('1')
+    expect(Object.keys(schema.properties.contributes.properties)).toEqual([
+      'boards',
+      'datasets',
+      'help',
+      'i18n',
+      'palettes',
+      'scripts',
+      'tools',
+    ])
+    const committed = JSON.parse(
+      readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'katana-pack.schema.json'), 'utf8'),
+    )
+    expect(committed).toEqual(JSON.parse(JSON.stringify(schema)))
   })
 })

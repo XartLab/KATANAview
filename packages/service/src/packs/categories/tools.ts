@@ -4,21 +4,22 @@
 // （组件名、数只来自平台函数、不含网址）在应用的 src/analysis/definition.ts，服务不能引应用（依赖规则 service-standalone），
 // 所以前端接入（#2058）拿到定义后必须再过一遍 checkDefinition，过不了的不进目录。
 import { z } from 'zod'
+import { LIMITS } from '../limits.ts'
 import type { PackCategory } from '../types.ts'
 import { itemId, packPath, parseFile, readJson } from './shared.ts'
 
 const schema = z
   .array(z.object({ id: itemId, file: packPath }).strict())
   .min(1)
-  .max(256)
+  .max(LIMITS.toolEntries)
 
 const definition = z
   .object({
-    title: z.string().min(1).max(200),
+    title: z.string().min(1).max(LIMITS.title),
     components: z
       .array(z.object({ id: z.string().min(1), component: z.string().min(1) }).passthrough())
       .min(1)
-      .max(200),
+      .max(LIMITS.toolComponents),
     dataModel: z.record(z.string(), z.unknown()).optional(),
   })
   .strict()
