@@ -119,6 +119,21 @@ export function chartHitAt(id: string, clientX: number, clientY: number): string
   return chart.hitAt(clientX - box.left, clientY - box.top)
 }
 
+/** 命中的标记（序列标记、脚本标记，命中 id 以 `mark:` 开头）的说明与价；不是标记或这张图没了是 null。 */
+export function chartMarkAt(
+  id: string,
+  clientX: number,
+  clientY: number,
+): { tooltip: string | null; value: number } | null {
+  const chart = liveCharts.get(id)
+  if (!chart) return null
+  const box = chart.element.getBoundingClientRect()
+  const hit = chart.hitAt(clientX - box.left, clientY - box.top)
+  if (hit === null || !hit.startsWith('mark:')) return null
+  const info = chart.hitInfo(hit)
+  return info && info.value !== null ? { tooltip: info.tooltip, value: info.value } : null
+}
+
 /** 最新一根的收盘价（Alt+A 在现价建告警用，照 TradingView）。 */
 export const chartLastPrice = (id: string): number | null =>
   liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null

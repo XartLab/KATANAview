@@ -3254,6 +3254,10 @@ msgstr "十六进制颜色"
 msgid "study.bars-pattern.input.direction.option.dodge"
 msgstr "十字（收 = 开）"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "十字星"
+msgstr "十字星"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-doji.title"
@@ -3884,6 +3888,10 @@ msgstr "向左延长线"
 msgid "chart.nav.scrollLeft"
 msgstr "向左滚动"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "吞没形态"
+msgstr "吞没形态"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-morning-star.title"
@@ -4202,6 +4210,7 @@ msgstr "固定范围成交量分布图"
 msgid "study.speed-of-tape.input.trades"
 msgstr "固定过滤线（关了自动过滤时）"
 
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
@@ -4976,6 +4985,10 @@ msgid "对象树…"
 msgstr "对象树…"
 
 #: src/panels/chart/context-menu.ts
+msgid "对这个条件挂告警…"
+msgstr "对这个条件挂告警…"
+
+#: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
 msgstr "导出图表数据"
 
@@ -5094,6 +5107,7 @@ msgstr "左边（开始）"
 msgid "已删除 {0}"
 msgstr "已删除 {0}"
 
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "已在图上"
@@ -5127,6 +5141,7 @@ msgstr "已替换「{trimmed}」"
 msgid "已有叫「{trimmed}」的模板。"
 msgstr "已有叫「{trimmed}」的模板。"
 
+#. placeholder {0}: i18n._(exampleName(example.id))
 #. placeholder {0}: indicatorDef(ref)?.name ?? ref
 #. placeholder {0}: saved.name
 #: src/panels/chart/IndicatorDialog.tsx
@@ -5590,6 +5605,10 @@ msgstr "开始（时）"
 #: src/panels/chart/status-line.ts
 msgid "开市状态"
 msgstr "开市状态"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "开收几乎相等，标在高点上方"
+msgstr "开收几乎相等，标在高点上方"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
@@ -6386,6 +6405,10 @@ msgstr "搜索我的脚本"
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "搜索指标"
 msgstr "搜索指标"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "搜索示例"
+msgstr "搜索示例"
 
 #: src/panels/chart/trade-menu.ts
 msgid "撤全部买单"
@@ -8216,6 +8239,10 @@ msgid "没有匹配的指标"
 msgstr "没有匹配的指标"
 
 #: src/panels/chart/IndicatorDialog.tsx
+msgid "没有匹配的示例"
+msgstr "没有匹配的示例"
+
+#: src/panels/chart/IndicatorDialog.tsx
 msgid "没有匹配的脚本"
 msgstr "没有匹配的脚本"
 
@@ -8331,6 +8358,7 @@ msgstr "深浅只按看得见的柱"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/CustomIntervalDialog.tsx
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "添加"
@@ -8817,6 +8845,10 @@ msgstr "看涨反冲形态"
 msgid "study.pattern-engulfing-bullish.title"
 msgstr "看涨吞没"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "看涨吞没标在低点下方，看跌吞没标在高点上方"
+msgstr "看涨吞没标在低点下方，看跌吞没标在高点上方"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-harami-cross-bullish.title"
@@ -8994,6 +9026,11 @@ msgstr "磁吸开着时，画图的落点和拖锚点除了吸开高低收，也
 #: src/panels/chart/spec.tsx
 msgid "磁吸范围"
 msgstr "磁吸范围"
+
+#: src/panels/chart/ExampleScripts.tsx
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "示例"
+msgstr "示例"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "视图"
@@ -11157,6 +11194,10 @@ msgstr "锚点"
 msgid "study.pattern-hammer.title"
 msgstr "锤子线"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "锤子线 · 射击之星"
+msgstr "锤子线 · 射击之星"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-tweezer-bottom.title"
@@ -11285,6 +11326,10 @@ msgstr "长度 2"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.input.length3"
 msgstr "长度 3"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
+msgstr "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
 
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx

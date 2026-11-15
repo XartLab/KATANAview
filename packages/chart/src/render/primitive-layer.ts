@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope } from '../primitives/primitive'
+import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope, StudyShapeBox } from '../primitives/primitive'
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
-import type { Frame, PaneView } from './frame'
+import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
+import { shapeBoxes } from './study-marks'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
 
@@ -17,6 +18,32 @@ function overlayValues(pane: PaneView, index: number): number[] {
       const value = plot.values[index - (plot.offset ?? 0)]
       if (value != null && Number.isFinite(value)) out.push(value)
     }
+  }
+  return out
+}
+
+/** 主图上可见指标的形状标注的外框（只含给了 id 的）；指标的标注不管指标在哪一格都画在主图上。 */
+function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
+  if (!pane.main) return []
+  const owners = (frame.panes ?? [pane])
+    .flatMap((one) => one.studies)
+    .filter((study) => study.visible && study.output.marks)
+  const marks = owners.map((study) => study.output.marks!)
+  const boxes = shapeBoxes(ctx, scoped(frame, pane), marks, visibleExtent(frame))
+  const out: StudyShapeBox[] = []
+  const ids = new Map<object, string>()
+  owners.forEach((study) => {
+    for (const shape of study.output.marks!.shapes ?? []) ids.set(shape, study.id)
+  })
+  for (const { shape, box } of boxes) {
+    if (shape.id === undefined) continue
+    out.push({
+      id: `${ids.get(shape) ?? ''}:${shape.id}`,
+      index: shape.index,
+      box,
+      ...(shape.tooltip === undefined ? {} : { tooltip: shape.tooltip }),
+      ...(shape.value === undefined ? {} : { value: shape.value }),
+    })
   }
   return out
 }
@@ -52,6 +79,7 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
     format: pane.format,
     overlayValues: (index) => overlayValues(pane, index),
     legend: legend && legend.bottom > 0 && legend.top < pane.height ? legend : null,
+    studyShapes: () => studyShapes(ctx, frame, pane),
   }
 }
 

@@ -5,6 +5,7 @@ import type { ChartOptions, DeepPartial } from '../model/types'
 import { bidAskPrimitive } from '../primitives/bid-ask'
 import { fillMarkersPrimitive } from '../primitives/fill-markers'
 import { priceLine } from '../primitives/price-line'
+import { seriesMarkersPrimitive } from '../primitives/series-markers'
 import { createChartView } from '../view/chart-view'
 import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
 
@@ -23,6 +24,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const lines = new Set<ReturnType<typeof priceLine>>()
   const fills = fillMarkersPrimitive((scope) => [...lines].flatMap((line) => line.tagRect(scope) ?? []))
   view.attachPrimitive(fills.primitive)
+  // 序列标记（#1820）同理，标记从 setSeriesMarkers 来。
+  const seriesMarks = seriesMarkersPrimitive()
+  view.attachPrimitive(seriesMarks.primitive)
   const main: SeriesDataApi = {
     setData(bars) {
       model.setData(bars)
@@ -199,6 +203,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     attachPrimitive: view.attachPrimitive,
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
+    setSeriesMarkers: seriesMarks.set,
+    hitInfo: view.hitInfo,
     setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,
     remove: view.remove,

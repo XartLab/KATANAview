@@ -279,6 +279,31 @@ export type BidAsk = { bid: number | null; ask: number | null }
 export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
 
 /**
+ * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
+ * createSeriesMarkers / SeriesMarker（Apache-2.0，2026-11-15 读自其 API 文档，只参照接口与位置语义，实现自写）。
+ * time 是毫秒，落在开盘时间不晚于它的最后一根上；position 是 aboveBar（高点之上）、belowBar（低点之下）、inBar（这一根的高低中点）、
+ * atPriceTop / atPriceBottom / atPriceMiddle（在 price 上：形状在价位的上方 / 下方 / 正中，price 必填）；
+ * shape 是 arrowUp、arrowDown、circle、square；size 是形状的倍数（默认 1）；text 写在形状外侧；
+ * tooltip 是悬停时出的一句话（不给就用 text）；id 在这一份标记里唯一，单击与右键的命中给出 `mark:series:${id}`。
+ */
+export type SeriesMarkerPosition = 'aboveBar' | 'belowBar' | 'inBar' | 'atPriceTop' | 'atPriceBottom' | 'atPriceMiddle'
+export type SeriesMarkerShape = 'arrowUp' | 'arrowDown' | 'circle' | 'square'
+export type SeriesMarker = {
+  id: string
+  time: number
+  position: SeriesMarkerPosition
+  shape: SeriesMarkerShape
+  color: string
+  price?: number
+  size?: number
+  text?: string
+  tooltip?: string
+}
+
+/** 命中的标记的说明（chart.hitInfo）：tooltip 是悬停的那句话，value 是标记代表的价（挂告警用），time 是所在那根的开盘时间。 */
+export type MarkInfo = { tooltip: string | null; value: number | null; time: number | null }
+
+/**
  * 一笔交易的连线（见 setTradeLinks）：从进场（fromTime、fromPrice）到出场（toTime、toPrice）的虚线；profit 赚了用涨色 colors.up、
  * 亏了用跌色 colors.down。
  * focus 给了就是被聚焦的一笔（如交易日志点「在图上看」的那笔）：进出场之间多画一个淡色矩形（横向进场到出场所在的 K 线，纵向进场价到出场价，

@@ -18,6 +18,7 @@ import type {
   ChartRegion,
   CrosshairEvent,
   ExternalCrosshair,
+  MarkInfo,
   PriceRange,
   VisibleRangeEvent,
 } from '../model/types'
@@ -120,6 +121,8 @@ export type ChartView = {
   regionAt(x: number, y: number): ChartRegion
   /** 图表里 (x, y)（同 regionAt）处命中的可画层的 id；不在绘图区或没命中是 null。 */
   hitAt(x: number, y: number): string | null
+  /** 命中的标记的说明（悬停那句话、挂告警的价、所在那根的时间）；id 来自 hitAt 或点击事件的 hovered，不认识是 null。 */
+  hitInfo(id: string): MarkInfo | null
   subscribePanes(listener: (panes: readonly PaneInfo[]) => void): () => void
   /** 现在的折叠与最大化。 */
   paneLayout(): PaneLayout
@@ -1031,6 +1034,13 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       return { kind: 'price', side, pane: pane.id, secondary: where === 'secondary' }
     },
     hitAt: (x, y) => interaction.hitId(x - layout.leftWidth, y),
+    hitInfo(id) {
+      for (const primitive of primitives) {
+        const info = primitive.describeHit?.(id)
+        if (info) return info
+      }
+      return null
+    },
     subscribePanes: (listener) => subscribe(paneListeners, listener),
     paneLayout: () => model.paneLayout(),
     setPaneLayout(layout) {

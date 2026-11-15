@@ -25,6 +25,12 @@ import {
 } from './golden-scripts'
 import { formatValue, inputValues, studyInputs, toOutput, withOpacity } from './study'
 
+/** 去掉悬停与右键的挂点（id、tooltip、value），只比画法。 */
+const drawn = (shapes: readonly object[] | undefined) =>
+  shapes?.map((shape) => {
+    const { id: _id, tooltip: _tooltip, value: _value, ...rest } = shape as Record<string, unknown>
+    return rest
+  })
 const parsed = (script: object): ScriptDefinition => {
   const check = parseScript(JSON.stringify(script))
   if (!check.ok) throw new Error(check.problems.join('; '))
@@ -289,14 +295,14 @@ describe('标记的形状、位置与文字 → 形状标注', () => {
   })
 
   it('写了任一个就是形状标注：默认 circle、price，价格处用值当价格；没有值的根不画', () => {
-    expect(toOutput(marker({ shape: 'diamond' }), column).marks).toStrictEqual({
+    expect({ shapes: drawn(toOutput(marker({ shape: 'diamond' }), column).marks?.shapes) }).toStrictEqual({
       shapes: [
         { index: 0, position: 'price', price: 100, shape: 'diamond', color: '#abcdef' },
         { index: 2, position: 'price', price: 97123.456789, shape: 'diamond', color: '#abcdef' },
         { index: 3, position: 'price', price: 0.0001234, shape: 'diamond', color: '#abcdef' },
       ],
     })
-    expect(toOutput(marker({ text: 'A' }), column).marks?.shapes?.[0]).toStrictEqual({
+    expect(drawn([toOutput(marker({ text: 'A' }), column).marks!.shapes![0]])?.[0]).toStrictEqual({
       index: 0,
       position: 'price',
       price: 100,
@@ -308,7 +314,7 @@ describe('标记的形状、位置与文字 → 形状标注', () => {
 
   it('above、below：只看这一根有没有值，不带价格；值是 0 或负数照样画', () => {
     const output = toOutput(marker({ position: 'above', shape: 'triangle-down' }), [new Float64Array([0, NaN_, -3])])
-    expect(output.marks?.shapes).toStrictEqual([
+    expect(drawn(output.marks?.shapes)).toStrictEqual([
       { index: 0, position: 'above', shape: 'triangle-down', color: '#abcdef' },
       { index: 2, position: 'above', shape: 'triangle-down', color: '#abcdef' },
     ])
@@ -378,9 +384,17 @@ describe('标记的形状、位置与文字 → 形状标注', () => {
     expect(scriptStudy(JSON.stringify(RSI_SCRIPT))?.precision).toBeNull()
   })
 
+  it('每个形状标注带悬停与右键的挂点：id 是槽号:根号（挪之前那一根），说明写脚本名、输出名与值，value 是挂告警的价', () => {
+    const engulfing = toOutput(parsed(ENGULFING_SCRIPT), [new Float64Array([9.5, NaN_]), new Float64Array([NaN_, 12])])
+    expect(engulfing.marks?.shapes?.map((shape) => [shape.id, shape.tooltip, shape.value])).toEqual([
+      ['0:0', 'Engulfing · Bullish · 9.5', 9.5],
+      ['1:1', 'Engulfing · Bearish · 12', 12],
+    ])
+  })
+
   it('吞没与枢轴金样例：颜色、位置、形状、文字', () => {
     const engulfing = toOutput(parsed(ENGULFING_SCRIPT), [new Float64Array([9, NaN_]), new Float64Array([NaN_, 12])])
-    expect(engulfing.marks?.shapes).toStrictEqual([
+    expect(drawn(engulfing.marks?.shapes)).toStrictEqual([
       { index: 0, position: 'below', shape: 'triangle-up', color: ENGULFING_BULL, text: 'Bull Engulfing' },
       { index: 1, position: 'above', shape: 'triangle-down', color: ENGULFING_BEAR, text: 'Bear Engulfing' },
     ])
@@ -389,7 +403,7 @@ describe('标记的形状、位置与文字 → 形状标注', () => {
       new Float64Array([NaN_, NaN_, NaN_, NaN_, NaN_, NaN_, NaN_, 105.5]),
       new Float64Array([NaN_, NaN_, NaN_, NaN_, NaN_, NaN_, 95.125, NaN_]),
     ])
-    expect(pivots.marks?.shapes).toStrictEqual([
+    expect(drawn(pivots.marks?.shapes)).toStrictEqual([
       { index: 2, position: 'above', shape: 'label', color: PIVOT_HIGH, text: '105.50' },
       { index: 1, position: 'below', shape: 'label', color: PIVOT_LOW, text: '95.13' },
     ])

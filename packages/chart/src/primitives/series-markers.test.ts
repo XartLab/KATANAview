@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { DEFAULT_OPTIONS, type Bar, type SeriesMarker } from '../model/types'
+import { seriesMarkersPrimitive } from './series-markers'
+import type { PrimitiveScope } from './primitive'
+
+const bars: Bar[] = [0, 1, 2, 3].map((index) => ({
+  time: index * 60_000,
+  open: 10 + index,
+  high: 12 + index,
+  low: 8 + index,
+  close: 11 + index,
+  volume: 1,
+}))
+
+/** 一块假画布：只记下 fill 与 fillText 的次数，坐标换算用 x = 100 + 40 * 序号、y = 200 - 10 * 价。 */
+function scope(): { scope: PrimitiveScope; fills: () => number; texts: string[] } {
+  let fills = 0
+  const texts: string[] = []
+  const ctx = new Proxy(
+    {},
+    {
+      get: (_, key) =>
+        key === 'measureText'
+          ? (text: string) => ({ width: text.length * 6 })
+          : key === 'fill'
+            ? () => fills++
+            : key === 'fillText'
+              ? (text: string) => texts.push(text)
+              : () => {},
+      set: () => true,
+    },
+  ) as unknown as CanvasRenderingContext2D
+  return {
+    fills: () => fills,
+    texts,
+    scope: {
+      ctx,
+      dpr: 1,
+      width: 400,
+      height: 200,
+      bars,
+      visible: { from: 0, to: 3 },
+      barSpacing: 40,
+      options: DEFAULT_OPTIONS,
+      precision: 2,
+      now: 0,
+      x: (logical) => 100 + 40 * logical,
+      y: (price) => 200 - 10 * price,
+      logicalAt: () => 0,
+      priceAt: () => 0,
+      column: (index) => 100 + 40 * index,
+      format: String,
+      overlayValues: () => [],
+      legend: null,
+      studyShapes: () => [],
+    },
+  }
+}
+
+const marker = (patch: Partial<SeriesMarker> = {}): SeriesMarker => ({
+  id: 'a',
+  time: 60_000,
+  position: 'belowBar',
+  shape: 'arrowUp',
+  color: '#00ff00',
+  ...patch,
+})
+
+describe('序列标记（#1820）', () => {
+  it('画出来：每个标记一个形状，字写在形状外侧；比第一根还早的不画', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([marker({ text: 'Buy' }), marker({ id: 'b', time: -1 })])
+    const view = scope()
+    item.primitive.draw!(view.scope)
+    expect(view.fills()).toBe(1)
+    expect(view.texts).toEqual(['Buy'])
+  })
+
+  it('命中：箭头所在的位置命中 mark:series:id，旁边没命中；belowBar 在低点之下、aboveBar 在高点之上', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([marker(), marker({ id: 'up', time: 120_000, position: 'aboveBar', shape: 'circle' })])
+    item.primitive.draw!(scope().scope)
+    // 第 1 根低点 9：y = 110；形状在低点之下 4px 起、高 8px：y 在 114..122。
+    expect(item.primitive.hitTest!(140, 118)).toMatchObject({ id: 'mark:series:a', cursor: 'pointer' })
+    expect(item.primitive.hitTest!(140, 100)).toBeNull()
+    // 第 2 根高点 14：y = 60；形状在其上 4px 起往上 8px：y 在 48..56。
+    expect(item.primitive.hitTest!(180, 52)).toMatchObject({ id: 'mark:series:up' })
+    expect(item.primitive.hitTest!(300, 52)).toBeNull()
+  })
+
+  it('同一根同一边的几个往外排，各命中各的', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([marker({ id: 'one' }), marker({ id: 'two' })])
+    item.primitive.draw!(scope().scope)
+    expect(item.primitive.hitTest!(140, 118)?.id).toBe('mark:series:one')
+    expect(item.primitive.hitTest!(140, 130)?.id).toBe('mark:series:two')
+  })
+
+  it('说明：tooltip 没有就用 text；value 取 atPrice 的价，别的取它指着那根的高点、低点或中点；time 是那根的开盘时间', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([
+      marker({ id: 'below', tooltip: 'T' }),
+      marker({ id: 'above', position: 'aboveBar', text: 'X' }),
+      marker({ id: 'in', position: 'inBar' }),
+      marker({ id: 'at', position: 'atPriceTop', price: 12.5, time: 150_000 }),
+    ])
+    item.primitive.draw!(scope().scope)
+    expect(item.primitive.describeHit!('mark:series:below')).toEqual({ tooltip: 'T', value: 9, time: 60_000 })
+    expect(item.primitive.describeHit!('mark:series:above')).toEqual({ tooltip: 'X', value: 13, time: 60_000 })
+    expect(item.primitive.describeHit!('mark:series:in')).toEqual({ tooltip: null, value: 11, time: 60_000 })
+    expect(item.primitive.describeHit!('mark:series:at')).toEqual({ tooltip: null, value: 12.5, time: 120_000 })
+    expect(item.primitive.describeHit!('mark:series:nope')).toBeNull()
+    expect(item.primitive.describeHit!('other:a')).toBeNull()
+  })
+
+  it('悬停：命中的标记有 tooltip 就多画一块说明牌；移开就没了', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([marker({ tooltip: 'Engulfing' })])
+    const plain = scope()
+    item.primitive.draw!(plain.scope)
+    item.primitive.hoverChanged!('mark:series:a')
+    const hover = scope()
+    item.primitive.draw!(hover.scope)
+    expect(hover.texts).toEqual(['Engulfing'])
+    expect(plain.texts).toEqual([])
+    item.primitive.hoverChanged!(null)
+    const after = scope()
+    item.primitive.draw!(after.scope)
+    expect(after.texts).toEqual([])
+  })
+
+  it('不合规的丢掉：atPrice 没给价、时间不是数、id 为空', () => {
+    const item = seriesMarkersPrimitive()
+    item.set([
+      marker({ id: 'x', position: 'atPriceBottom' }),
+      marker({ id: 'y', time: Number.NaN }),
+      marker({ id: '' }),
+      marker({ id: 'ok' }),
+    ])
+    expect(item.markers().map((one) => one.id)).toEqual(['ok'])
+  })
+})

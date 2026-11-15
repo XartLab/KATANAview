@@ -40,6 +40,21 @@ export type PrimitiveScope = {
   overlayValues(index: number): number[]
   /** 宿主的图例盖在这一格上的矩形（窗格内的 CSS 像素，左上角与右下角）；没有盖到这一格是 null。标注别压在它上面。 */
   legend: { left: number; top: number; right: number; bottom: number } | null
+  /**
+   * 主图上指标的形状标注（StudyMarks.shapes）这一帧摆在哪：外框是窗格内的 CSS 像素。只有主图这一格有值，别的格是空数组；
+   * 命中测试与悬停提示（primitives/study-mark-hits.ts）用它，指标自己的画法仍在 render/study-marks.ts。
+   */
+  studyShapes(): readonly StudyShapeBox[]
+}
+
+/** 一个形状标注的外框与它带的悬停说明（见 MarkShape.id、tooltip、value）。 */
+export type StudyShapeBox = {
+  /** 标注的编号：`${指标 id}:${标注 id}`；指标没给标注 id 的不进来。 */
+  id: string
+  index: number
+  box: { left: number; top: number; right: number; bottom: number }
+  tooltip?: string
+  value?: number
 }
 
 /** 价格轴标签：跟现价、指标标签一起让位；title 写在价格前面、往左伸进图里（如「最高」「委托」）。color 省略时按底色取对比色。 */
@@ -68,10 +83,14 @@ export interface ChartPrimitive {
   axisLabels?(scope: PrimitiveScope): readonly PrimitiveAxisLabel[]
   /** 自动缩放时要包进来的价格范围（第 from 到 to 根可见时）；不参与就返回 null。 */
   autoscale?(from: number, to: number): { low: number; high: number } | null
+  /** 命中的东西的说明（悬停提示、右键挂告警用）：id 是 hitTest 给的；不认识这个 id 是 null。 */
+  describeHit?(id: string): { tooltip: string | null; value: number | null; time: number | null } | null
   /** 命中测试，x、y 是窗格内的 CSS 像素。 */
   hitTest?(x: number, y: number): PrimitiveHit | null
   /** 画完一帧后问：还在动吗？在动引擎就续下一帧（top 层只重画上层画布）。 */
   animating?(now: number): boolean
+  /** 鼠标悬停的命中变了（id 是 hitTest 给的；移开或离开图表是 null）。只在变的时候调；x、y 是窗格内的 CSS 像素，离开时没有。 */
+  hoverChanged?(id: string | null): void
   attached?(host: PrimitiveHost): void
   detached?(): void
 }
