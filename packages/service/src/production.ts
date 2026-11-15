@@ -40,6 +40,9 @@ import { createTrading, RELAX_RULES } from './trading/ops.ts'
 import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
 import { createMonitorService, type MonitorService } from './monitor/service.ts'
+import { createPackAdmin } from './packs/admin.ts'
+import { builtinPacksDir } from './packs/builtin-dir.ts'
+import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -69,8 +72,11 @@ export type ProductionSources = {
   tasks: TasksService
   /** 监控与告警（#1991 M1）：存档在数据目录的 alerts.json（没有数据目录只在内存）；渠道地址存保险箱，保险箱用不了就不能存渠道。 */
   monitor: MonitorAdmin
+  /** 扩展包（#2058）：内置包随应用发，装进来的在数据目录的 packs/ 下；服务起来时装载。 */
+  packs: PacksAdmin
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
+  closePacks(): Promise<void>
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -174,6 +180,12 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         log,
       })
     : null
+  const packAdmin = createPackAdmin({
+    ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
+    builtinDir: builtinPacksDir(),
+    log,
+  })
+  packAdmin.start().catch((error: unknown) => log('扩展包没能装载', error))
   return {
     sources,
     historyControl,
@@ -200,5 +212,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     tasks,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     closeMonitor: () => monitor?.close(),
+    packs: mainOnlyPacks(packAdmin),
+    closePacks: () => packAdmin.close(),
   }
 }

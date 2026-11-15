@@ -62,6 +62,9 @@ import { startFakeQmtBridge, type FakeQmtBridge } from './fake-qmt-bridge.ts'
 import { accountsOf } from '../monitor/accounts.ts'
 import { mainOnly } from '../monitor/route.ts'
 import { createMonitorService } from '../monitor/service.ts'
+import { createPackAdmin } from '../packs/admin.ts'
+import { builtinPacksDir } from '../packs/builtin-dir.ts'
+import { mainOnlyPacks } from '../packs/route.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
@@ -371,12 +374,21 @@ async function main() {
         log: (message, error) => console.error(`[monitor] ${message}`, error ?? ''),
       })
     : null
+  // 扩展包（#2058）：开发 / 测试入口也装载内置包；给了 KATANA_DATA_DIR 才能装卸，开监听让改了包文件不重启就生效。
+  const packAdmin = createPackAdmin({
+    ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
+    builtinDir: builtinPacksDir(),
+    watch: true,
+    log: (message, error) => console.error(`[packs] ${message}`, error ?? ''),
+  })
+  await packAdmin.start()
   const service = createService({
     token,
     allowedOrigins,
     version: await packageVersion(),
     hub,
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
+    packs: mainOnlyPacks(packAdmin),
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),
     connectionList: createConnectionList({
@@ -414,6 +426,7 @@ async function main() {
     stopping = true
     await service.close()
     monitorService?.close()
+    await packAdmin.close()
     tasksService.close()
     await fakeOkx?.close()
     qmt?.close()

@@ -126,6 +126,8 @@ export async function runWeb(options: WebOptions): Promise<void> {
     tasks,
     monitor,
     closeMonitor,
+    packs,
+    closePacks,
     flushDerivatives,
   } = createProductionSources({
     // 没有外壳交来的主密钥：保险箱不可用（原因写的是「只有桌面版能保存密钥」）。
@@ -148,6 +150,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
     inbox,
     tasks,
     monitor,
+    packs,
     historyCache: historyControl,
     site,
   })
@@ -179,6 +182,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
         network.close()
         tasks.close()
         closeMonitor()
+        await closePacks()
       })
       .finally(() => process.exit(0))
   }
