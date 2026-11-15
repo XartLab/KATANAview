@@ -35,6 +35,8 @@ export type Delivery = {
   count: number
   /** 是升级的重复通知。 */
   escalated: boolean
+  /** 这条通知涉及的事件编号（`MonitorEvent.ref`），界面据此把触发记录和投递结果对上。 */
+  refs: string[]
 }
 
 const TITLES: Record<string, string> = {
@@ -106,13 +108,14 @@ export function createRouter(options: RouterOptions): Router {
   const log: Delivery[] = []
   const inflight = new Set<Promise<void>>()
 
-  const silenced = (event: MonitorEvent): Silence | undefined =>
+  /** `at` 是判断静默的时刻：新事件用它发生的时刻，升级用现在（推送后才加的静默也要管住升级）。 */
+  const silenced = (event: MonitorEvent, at: number = event.at): Silence | undefined =>
     options
       .silences()
       .find(
         (silence) =>
-          silence.from <= event.at &&
-          event.at < silence.to &&
+          silence.from <= at &&
+          at < silence.to &&
           (silence.code === undefined || silence.code === event.code) &&
           (silence.subject === undefined || silence.subject === event.subject),
       )
@@ -149,6 +152,7 @@ export function createRouter(options: RouterOptions): Router {
             code: first.code,
             count: events.length,
             escalated,
+            refs: events.flatMap((event) => (event.ref ? [event.ref] : [])),
           })
           log.length = Math.min(log.length, MAX_DELIVERIES)
           if (!result.ok) options.failed(destination.name, result.reason)
@@ -210,6 +214,8 @@ export function createRouter(options: RouterOptions): Router {
           continue
         }
         if (now - item.notifiedAt < escalateAfter) continue
+        // 升级也是推送：静默期里不发，也不记成已升级；静默过了还没解除，下一轮再发。
+        if (silenced(item.event, now)) continue
         item.notifiedAt = now
         item.escalated = true
         deliver([item.event], true)

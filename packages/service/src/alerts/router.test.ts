@@ -107,6 +107,36 @@ describe('通知路由', () => {
     expect(inbox[0]?.body).toContain('维护')
   })
 
+  it('推送之后才加的静默：到点也不升级；静默过了还没解除再升级', async () => {
+    const silences: Silence[] = []
+    const { router, advance, sent, event } = rig({ silences })
+    router.handle(event({ code: 'link.down', key: 'link.down:x' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    const base = sent.length
+    expect(base).toBeGreaterThan(0)
+    silences.push({ id: 's', from: 0, to: GROUP_WAIT_MS + ESCALATE_AFTER_MS + 10_000, note: '', code: 'link.down' })
+    advance(ESCALATE_AFTER_MS)
+    router.tick()
+    await router.settled()
+    expect(sent.length).toBe(base)
+    expect(router.escalatedKeys()).toEqual([])
+    advance(20_000)
+    router.tick()
+    await router.settled()
+    expect(sent.length).toBe(base * 2)
+    expect(router.escalatedKeys()).toEqual(['link.down:x'])
+  })
+
+  it('投递记录带事件编号，界面据此对回触发', async () => {
+    const { router, advance, event } = rig()
+    router.handle(event({ ref: 't1' }))
+    router.handle(event({ ref: 't2' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(router.deliveries().every((item) => item.refs.join() === 't1,t2')).toBe(true)
+  })
+
   it('静默只管匹配的：别的事件码照推', async () => {
     const { router, advance, sent, event } = rig({
       silences: [{ id: 's', from: 0, to: 60_000, note: '', code: 'link.down' }],

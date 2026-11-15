@@ -100,13 +100,13 @@ async function receiver(status = 200) {
   return { received, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }
 
-async function build() {
+async function build(vault = createMemoryVault()) {
   const fixture = rig()
   const inbox = createInboxStore()
   const service = createMonitorService({
     scope: fixture.scope,
     inbox,
-    vault: createMemoryVault(),
+    vault,
     groupWaitMs: 20,
     sendOptions: { retries: 0, timeoutMs: 1000 },
   })
@@ -231,6 +231,22 @@ describe('服务端判定告警', () => {
     })
     expect(added).toMatchObject({ host: 'hooks.example.invalid' })
     expect(JSON.stringify(service.view().alerts.destinations)).not.toContain('very-secret')
+  })
+
+  it('保险箱写失败：回 vault_unavailable，不存半截渠道', async () => {
+    const vault = createMemoryVault()
+    const { service } = await build({
+      ...vault,
+      write: () => {
+        throw new Error('disk full')
+      },
+    })
+    expect(
+      service.destinations.addDestination({ name: 'x', url: 'https://example.invalid/h', preset: 'json' }),
+    ).toEqual({
+      error: 'vault_unavailable',
+    })
+    expect(service.view().alerts.destinations).toEqual([])
   })
 
   it('渠道地址不合规：拒绝并给原因', async () => {

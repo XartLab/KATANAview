@@ -86,6 +86,8 @@ export type Delivery = {
   code: string
   count: number
   escalated: boolean
+  /** 涉及的触发编号（价格提醒日志条目的 id）。 */
+  refs: string[]
 }
 
 export type MonitorView = {

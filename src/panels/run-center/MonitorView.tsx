@@ -14,6 +14,7 @@ import {
   ageText,
   dimensionLed,
   DIMENSION_ORDER,
+  ESTOP_HOLD_MS,
   linkLed,
   milliseconds,
   openActions,
@@ -87,8 +88,9 @@ export function MonitorView() {
         <span className="kc-mon-spacer" />
         {host && (
           <HoldToConfirm
+            holdMs={ESTOP_HOLD_MS}
             onConfirm={() => void estop()}
-            hint={t`按住 2 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）`}
+            hint={t`按住 ${ESTOP_HOLD_MS / 1000} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）`}
           >
             {t`急停`}
           </HoldToConfirm>

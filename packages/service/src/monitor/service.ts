@@ -173,6 +173,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       code: 'alert.price',
       subject: trigger.symbol,
       key: priceKey(trigger.alert),
+      ref: trigger.id,
       detail: noticeText({
         id: trigger.id,
         alert: trigger.alert,

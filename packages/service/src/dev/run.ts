@@ -323,6 +323,10 @@ async function main() {
         vault: createMemoryVault(),
         ...(dataDir ? { dataDir } : {}),
         accounts: accountsOf(okxAccount, qmt),
+        // 同上：合并窗口也可缩短（正式默认 GROUP_WAIT_MS 10 秒）。
+        ...(Number(process.env.KATANA_GROUP_WAIT_MS) > 0
+          ? { groupWaitMs: Number(process.env.KATANA_GROUP_WAIT_MS) }
+          : {}),
         // 浏览器测试等不起 15 分钟：开发 / 测试入口可以缩短升级等待（正式默认 ESCALATE_AFTER_MS 不变）。
         ...(Number(process.env.KATANA_ESCALATE_AFTER_MS) > 0
           ? { escalateAfterMs: Number(process.env.KATANA_ESCALATE_AFTER_MS) }

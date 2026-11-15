@@ -7,6 +7,8 @@ import { mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { FAKE_CREDENTIALS } from '../packages/service/src/dev/fake-okx-account.ts'
+import { startFakeOkx, type FakeOkx } from '../packages/service/src/dev/fake-okx.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine.ts'
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { PAGE_ORIGIN } from './local-service-support'
@@ -19,12 +21,25 @@ import { PAGE_ORIGIN } from './local-service-support'
 test.describe.configure({ mode: 'serial' })
 
 let engine: FakeEngine | null = null
+let okx: FakeOkx | null = null
 let service: ChildProcess | null = null
 let dir = ''
 const receivers: Server[] = []
 
-async function startAll(withEngine: boolean, escalateMs?: number): Promise<Handoff> {
+type Options = { engine?: boolean; okx?: boolean; escalateMs?: number; groupWaitMs?: number }
+
+/** 合并窗口与升级等待缩短只在开发 / 测试入口生效（正式是 10 秒与 15 分钟，见 alerts/router.ts）；测试里用事件等，不靠固定等待。 */
+async function startAll({
+  engine: withEngine = false,
+  okx: withOkx = false,
+  escalateMs,
+  groupWaitMs,
+}: Options = {}): Promise<Handoff> {
   if (withEngine) engine = await startFakeEngine()
+  if (withOkx) {
+    okx = await startFakeOkx()
+    okx.account.seedHolding()
+  }
   dir = join(tmpdir(), `katana-e2e-monitor-${randomUUID()}`)
   await mkdir(dir, { mode: 0o700 })
   await mkdir(join(dir, 'data'))
@@ -40,6 +55,8 @@ async function startAll(withEngine: boolean, escalateMs?: number): Promise<Hando
         KATANA_DATA_DIR: join(dir, 'data'),
         ...(engine ? { KATANA_ENGINE_URL: engine.url } : {}),
         ...(escalateMs ? { KATANA_ESCALATE_AFTER_MS: String(escalateMs) } : {}),
+        ...(groupWaitMs ? { KATANA_GROUP_WAIT_MS: String(groupWaitMs) } : {}),
+        ...(okx ? { KATANA_OKX: 'fake', KATANA_OKX_FAKE_URL: okx.url, KATANA_OKX_FAKE_WS: okx.wsUrl } : {}),
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
         KATANA_MACRO: 'off',
@@ -67,6 +84,8 @@ test.afterEach(async () => {
   }
   await engine?.close()
   engine = null
+  await okx?.close()
+  okx = null
   for (const server of receivers.splice(0)) server.close()
   if (dir) await rm(dir, { recursive: true, force: true })
   dir = ''
@@ -122,7 +141,7 @@ const monitor = (page: Page) => page.getByRole('region', { name: '监控', exact
 test('没连引擎：引擎块写「未连接」，不画延迟数字，没有事件', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  const handoff = await startAll(false)
+  const handoff = await startAll()
   await open(page, handoff)
 
   const strip = monitor(page).getByRole('group', { name: '连接状态' })
@@ -139,7 +158,7 @@ test('没连引擎：引擎块写「未连接」，不画延迟数字，没有�
 test('引擎在线：灯与心跳、实例的错误数与未同步、要处理的在前；急停给出清单并锁住交易', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  const handoff = await startAll(true)
+  const handoff = await startAll({ engine: true, okx: true })
   engine!.push(bridgeFrame())
   await open(page, handoff)
 
@@ -161,6 +180,20 @@ test('引擎在线：灯与心跳、实例的错误数与未同步、要处理�
   await expect(first).toContainText('要处理')
   await expect(monitor(page).getByRole('status', { name: '待处理' })).not.toHaveText('没有待处理的事')
 
+  // 连上假 OKX 的模拟盘账户：它有一笔持仓和一张挂单，急停的清单才有内容可看。
+  const CONNECTION = 'c0123456789'
+  expect(
+    (
+      await api(page, handoff, 'PUT', `/connections/${CONNECTION}`, {
+        provider: 'okx',
+        env: 'demo',
+        ...FAKE_CREDENTIALS,
+      })
+    ).status,
+  ).toBe(200)
+  expect((await api(page, handoff, 'POST', `/connections/${CONNECTION}/connect`)).status).toBe(200)
+  await expect(monitor(page).getByRole('group', { name: /OKX/ })).toContainText('在线', { timeout: 20_000 })
+
   // 急停：按住才生效（点一下没反应），按够了给出结果清单。
   const stop = monitor(page).getByRole('button', { name: '急停' })
   await stop.click()
@@ -171,6 +204,18 @@ test('引擎在线：灯与心跳、实例的错误数与未同步、要处理�
   const result = monitor(page).getByRole('region', { name: '急停结果' })
   await expect(result).toContainText('已锁交易', { timeout: 8000 })
   await page.mouse.up()
+  // 「已锁交易」是界面文案，证明不了锁：看服务真做了什么。锁一上，引擎收到暂停与整台停止（tradeLocked 带的），实例表里实例变停止。
+  await expect.poll(() => engine!.commands.map((command) => (command as { type: string }).type)).toContain('stop')
+  await expect
+    .poll(() => engine!.commands.map((command) => (command as { type: string }).type))
+    .toContain('instance.pause')
+  await expect(row('trend-btc')).toContainText(/paused|stopped/, { timeout: 15_000 })
+  // 清单：假 OKX 那张挂单不会凭空消失。假密钥没有交易权限，撤单被交易所拒，所以它列在「撤失败的单」里并写着原因（不是报「已撤」）；
+  // 那笔持仓留着、列出来，没有被平掉。
+  await expect(result.getByRole('list', { name: '撤失败的单' })).toContainText('BTCUSDT-PERP.OKX buy 0.02')
+  await expect(result.getByRole('list', { name: '撤失败的单' })).toContainText('交易」权限')
+  await expect(result.getByRole('list', { name: '撤掉的单' })).toContainText('没有')
+  await expect(result.getByRole('list', { name: '留着的仓位' })).toContainText('BTCUSDT-PERP.OKX net 0.03')
   expect(await api(page, handoff, 'GET', '/monitor').then((reply) => reply.status)).toBe(200)
   expect(errors).toEqual([])
 })
@@ -180,7 +225,7 @@ test('价格告警由服务判定：页里没有告警面板也推到渠道；�
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  const handoff = await startAll(false)
+  const handoff = await startAll()
   await open(page, handoff)
   const good = await receiver()
   const bad = await receiver(500)
@@ -217,19 +262,40 @@ test('价格告警由服务判定：页里没有告警面板也推到渠道；�
     timeout: 15_000,
   })
 
-  // 静默：这段时间再触发，渠道不再收到，通知中心照常有记录。
-  await api(page, handoff, 'POST', '/monitor/silences', {
+  // 静默：这段时间触发的告警不推送，通知中心照常有记录。
+  // 「没收到」要等推送窗口过了才算数，所以不在触发后立刻断言：先静默着触发 B，再撤静默触发 C，等 C 的推送（有它到，B 若会推早该到了）。
+  // C 的推送里没有 B，B 的日志条目写「没有渠道投递」；把 router 的静默判断关掉，这条会红（实测过）。
+  const silenced = await api(page, handoff, 'POST', '/monitor/silences', {
     from: Date.now() - 1000,
     to: Date.now() + 600_000,
     code: 'alert.price',
+    note: '维护',
   })
-  const before = good.bodies.length
+  const silenceId = (silenced.body as { id: string }).id
   await api(page, handoff, 'POST', '/monitor/alerts', {
-    action: { type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 2, repeat: 'once' },
+    action: { type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 22, repeat: 'once' },
   })
   await prices.getByRole('button', { name: '日志', exact: true }).click()
   await expect(log.getByRole('listitem')).toHaveCount(2, { timeout: 30_000 })
-  expect(good.bodies.length).toBe(before)
+  // 通知中心有这条的记录，写明是静默中。
+  const inbox = await api(page, handoff, 'GET', '/inbox')
+  expect(JSON.stringify(inbox.body)).toContain('静默中')
+  expect((await api(page, handoff, 'DELETE', `/monitor/silences/${silenceId}`)).status).toBe(200)
+  await api(page, handoff, 'POST', '/monitor/alerts', {
+    action: { type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'greater', price: 33, repeat: 'once' },
+  })
+  await expect.poll(() => good.bodies.length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
+  await expect(log.getByRole('listitem')).toHaveCount(3, { timeout: 30_000 })
+  const pushed = good.bodies.join('\n')
+  expect(pushed).toContain('33')
+  expect(pushed).not.toContain('高于 22')
+  // 日志里每条对着自己的投递：A 有好渠道与失败的坏渠道，B（被静默）没有任何渠道，C 照常。
+  await expect(log.getByRole('listitem').filter({ hasText: '高于 22' })).toContainText('没有渠道投递')
+  await expect(log.getByRole('listitem').filter({ hasText: '高于 1' }).first()).toContainText('坏渠道（失败）')
+
+  // 接口对坏请求回 400，不是 500：改提醒缺 patch。
+  const bad400 = await api(page, handoff, 'POST', '/monitor/alerts', { action: { type: 'edit', id: 'x' } })
+  expect(bad400.status).toBe(400)
   expect(errors).toEqual([])
 })
 
@@ -237,7 +303,7 @@ test('未确认的触发升级：状态词「已升级」，颜色是琥珀不�
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   // 升级等待缩到 3 秒（正式是 15 分钟，见 alerts/router.ts）；要有渠道，事件才算「推送过」。
-  const handoff = await startAll(false, 3000)
+  const handoff = await startAll({ escalateMs: 3000, groupWaitMs: 300 })
   await open(page, handoff)
   const good = await receiver()
   await api(page, handoff, 'POST', '/monitor/destinations', { name: '好渠道', url: good.url, preset: 'json' })

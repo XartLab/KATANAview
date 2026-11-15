@@ -872,8 +872,9 @@ msgstr "Working orders"
 msgid "挂单 {working}"
 msgstr "{working} working"
 
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
-msgid "按住 2 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
+msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx

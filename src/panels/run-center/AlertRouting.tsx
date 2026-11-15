@@ -348,7 +348,7 @@ function PriceAlerts({ view, run }: { view: MonitorView; run: Run }) {
                     </span>
                     <span className="kc-mon-sub">
                       {view.alerts.deliveries
-                        .filter((d) => d.code === 'alert.price' && Math.abs(d.at - item.at) <= 60_000)
+                        .filter((d) => d.refs.includes(item.id))
                         .map((d) => `${d.destination}${d.ok ? '' : t`（失败）`}`)
                         .join(', ') || t`没有渠道投递`}
                     </span>

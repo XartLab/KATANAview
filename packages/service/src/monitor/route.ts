@@ -67,6 +67,13 @@ export async function routeMonitor(
       const body = await readJson(request, MAX_BODY)
       if (!isRecord(body) || !isRecord(body.action) || typeof body.action.type !== 'string')
         return reply(400, { error: 'invalid' })
+      // applyAlertAction 直接解构动作：缺字段会抛，在这里按动作类型挡成 400。
+      const { type } = body.action
+      if (type === 'create' && typeof body.action.symbol !== 'string') return reply(400, { error: 'invalid' })
+      if (type === 'edit' && (typeof body.action.id !== 'string' || !isRecord(body.action.patch)))
+        return reply(400, { error: 'invalid' })
+      if ((type === 'stop' || type === 'resume' || type === 'delete') && typeof body.action.id !== 'string')
+        return reply(400, { error: 'invalid' })
       return reply(200, service.act(body.action as never))
     }
     if (kind === 'ack' && method === 'POST' && parts.length === 2)

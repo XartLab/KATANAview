@@ -24,6 +24,8 @@ export type MonitorEvent = {
   detail: string
   /** 同一个状况的键：同键的事件合并、解除时一起标解除（例：link.down:okx-demo）。没有就不参与合并。 */
   key?: string
+  /** 事件来源里的编号（价格告警是触发记录的 id），投递记录用它对回触发。 */
+  ref?: string
   /** 状况解除的时刻（恢复了、同步上了）；null 是还在。record 级没有这一项。 */
   resolvedAt: number | null
 }

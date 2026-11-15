@@ -221,7 +221,13 @@ export function createAlertStore(options: {
       if (metas.some((meta) => meta.id === id)) return { error: 'exists' }
       const meta = decodeMeta({ id, name: input.name, preset: input.preset, chatId: input.chatId, enabled: true })
       if (!meta) return { error: 'invalid' }
-      vault.write(vaultName(id), { url: input.url })
+      try {
+        vault.write(vaultName(id), { url: input.url })
+      } catch {
+        // 写失败：不存半截配置（有名字没地址）；不带异常内容，免得带出地址。
+        vault.remove(vaultName(id))
+        return { error: 'vault_unavailable' }
+      }
       metas = [...metas, meta]
       save()
       return { ...meta, host: hostOf(id) }

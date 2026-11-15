@@ -101,3 +101,6 @@ export function filterSortAlerts<T extends Sortable>(items: readonly T[], query:
         : b.time - a.time,
   )
 }
+
+/** 急停要按住多久（毫秒）：组件和提示文案都用这一个数，两处不会不一致。起步值 2 秒，沿用组件的默认（没有实测，#1996）。 */
+export const ESTOP_HOLD_MS = 2000
