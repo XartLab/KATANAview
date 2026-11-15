@@ -264,3 +264,53 @@ test('chart-hud: 右上角有状态牌、绘图提示时，卡排到它们下面
     })
     .toBe(true)
 })
+
+test('chart-hud: 状态牌常驻时，主图例那一行让开它，绘图提示排在它下面（#1110）', async ({ page }) => {
+  // 面板宽 640：周线上的集群统计让状态牌一直写着「先按 K 线算」（约 300px 宽，离右边 72px），主图例那一行（品种、开高低收、量）
+  // 不让的话会伸到它下面；拿起绘图工具的提示原来也贴顶，正好压在状态牌上。
+  await openChart(
+    page,
+    {
+      settings: { timeframe: 'W', showVolume: true },
+      layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false }],
+    },
+    640,
+  )
+  await expect(page.locator('.kc-chart-badges')).toContainText('先按 K 线算')
+  const legendRows = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.kc-legend:not(.is-pane) .kc-legend-row')].map((row) => {
+        const box = row.getBoundingClientRect()
+        return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
+      }),
+    )
+  await expect
+    .poll(async () => {
+      const [rows, badges] = [await legendRows(), await boxOf(page, '.kc-chart-badges')]
+      return badges !== null && rows.length > 0 && rows.every((row) => !overlaps(row, badges))
+    })
+    .toBe(true)
+
+  // Alt+H 拿起水平线：提示在状态牌下面，不相交，整句看得见（没被截、没被盖）。
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Alt+H')
+  const armed = page.locator('.kc-chart-armed')
+  await expect(armed).toContainText('水平线')
+  await expect
+    .poll(async () => {
+      const [hint, badges] = [await boxOf(page, '.kc-chart-armed'), await boxOf(page, '.kc-chart-badges')]
+      return hint !== null && badges !== null && !overlaps(hint, badges) && hint.top >= badges.bottom
+    })
+    .toBe(true)
+  // 提示的字在页面最上层：取提示中间那一点，最上面的元素就是提示本身（没有别的牌子盖在上面）。
+  await expect
+    .poll(() =>
+      armed.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+      }),
+    )
+    .toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(armed).toHaveCount(0)
+})
