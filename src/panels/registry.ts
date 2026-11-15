@@ -5,6 +5,7 @@ import { inboxSpec } from './inbox/spec'
 import { aliceSessionSpec } from './alice-session/spec'
 import { analysisSpec } from './analysis/spec'
 import { allPricesSpec } from './all-prices/spec'
+import { backtestSpec } from './backtest/spec'
 import { bidAskSpec } from './bid-ask-tape/spec'
 import { bookDeltaSpec } from './book-delta/spec'
 import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
@@ -28,6 +29,7 @@ import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { runCenterSpec } from './run-center/spec'
 import { screenerSpec } from './screener/spec'
+import { scriptScreenerSpec } from './script-screener/spec'
 import { symbolDetailsSpec } from './symbol-details/spec'
 import { tapeSpec } from './tape/spec'
 import { tickerTapeSpec } from './ticker-tape/spec'
@@ -61,6 +63,7 @@ const BUILT: readonly PanelSpec[] = [
   journalSpec,
   analysisSpec,
   screenerSpec,
+  scriptScreenerSpec,
   aliceSessionSpec,
   inboxSpec,
   accountsSpec,
@@ -70,6 +73,7 @@ const BUILT: readonly PanelSpec[] = [
   tradesSpec,
   orderTicketSpec,
   replayTradingSpec,
+  backtestSpec,
   lossLimitsSpec,
   riskBoardSpec,
   runCenterSpec,
