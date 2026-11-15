@@ -83,7 +83,11 @@ describe('Graphite 的色板', () => {
 
 describe('applyAppearance', () => {
   const fakeRoot = () => {
-    const root = { dataset: {} as Record<string, string | undefined>, ownerDocument: { querySelector: () => null } }
+    const root = {
+      dataset: {} as Record<string, string | undefined>,
+      style: { removeProperty: () => '', setProperty: () => undefined, colorScheme: '' },
+      ownerDocument: { querySelector: () => null },
+    }
     return root as unknown as HTMLElement
   }
   // getComputedStyle 在 node 里没有：只测不碰它的部分
@@ -91,21 +95,21 @@ describe('applyAppearance', () => {
 
   it('主题写到 data-theme；设置里的开关或系统的偏好，任一开着就 data-transparency=reduced', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.theme).toBe('graphite')
     expect(root.dataset.transparency).toBeUndefined()
-    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true }, false)
+    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true, palette: null }, false)
     expect(root.dataset.transparency).toBe('reduced')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false }, true)
+    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, true)
     expect(root.dataset.theme).toBe('console')
     expect(root.dataset.transparency).toBe('reduced')
   })
 
   it('涨跌颜色写到 data-updown', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.updown).toBe('cn')
-    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false)
     expect(root.dataset.updown).toBe('intl')
   })
 })

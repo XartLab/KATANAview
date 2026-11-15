@@ -24,7 +24,7 @@ import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { withServiceConnections } from './test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
-import { CATALOG_ITEMS } from '../panels/catalog'
+import type { CatalogItem } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
@@ -92,20 +92,20 @@ describe('控制台状态', () => {
     expect(serializeWorkspaceState(decoded)).toBe(raw)
   })
 
-  it('带初始设置新建 / 替换面板（目录里的内置分析工具入口，如经济日历）：设置过面板自己的校验，有一项不合法就不加', () => {
+  it('带初始设置新建 / 替换面板（内置分析工具）：设置过面板自己的校验，有一项不合法就不加', () => {
     const { controller, workspaceId } = setup()
     const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    const id = controller.addWidget(workspaceId, 'p1', 'analysis', { tool: 'economic-calendar' })!
-    expect(widgets().find((widget) => widget.id === id)?.config.settings).toMatchObject({ tool: 'economic-calendar' })
+    const id = controller.addWidget(workspaceId, 'p1', 'analysis', { tool: 'watchlist-risk' })!
+    expect(widgets().find((widget) => widget.id === id)?.config.settings).toMatchObject({ tool: 'watchlist-risk' })
     expect(controller.addWidget(workspaceId, 'p2', 'analysis', { tool: 'nothing' })).toBeNull()
     expect(widgets()).toHaveLength(1)
-    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'watchlist-risk' })).toBe(true)
-    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'watchlist-scatter' })).toBe(true)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-scatter' })
     expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'nothing' })).toBe(false)
-    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-scatter' })
   })
 
-  it('目录里的内置工具入口不被默认模板带来的自定义工具与参数盖住（经济日历）', () => {
+  it('目录里的工具入口不被默认模板带来的自定义工具与参数盖住（内置工具的入口与扩展工具的入口走同一条设置）', () => {
     const { controller, workspaceId } = setup()
     const widget = (id: string) =>
       controller
@@ -118,14 +118,14 @@ describe('控制台状态', () => {
     expect(controller.panelAction(a, { type: 'set', key: 'params', value: '{"equity":5}' })).toEqual({ ok: true })
     controller.panelAction(a, { type: 'template', op: 'add', name: '我的' })
     controller.panelAction(a, { type: 'template', op: 'default', name: '我的' })
-    const entry = CATALOG_ITEMS.find((item) => item.tool === 'economic-calendar')!
+    const entry = { kind: 'analysis', tool: 'watchlist-scatter' } as CatalogItem
     const b = controller.addWidget(workspaceId, 'p2', entry.kind, catalogSettings(entry))!
     const { settings } = widget(b).config
-    expect(activeTool(settings.tool, settings.definition).name).toBe(builtInTool('economic-calendar').name)
+    expect(activeTool(settings.tool, settings.definition).name).toBe(builtInTool('watchlist-scatter').name)
     expect(settings.params ?? '').toBe('')
     expect(controller.replaceWidget(workspaceId, 'p1', entry.kind, catalogSettings(entry))).toBe(true)
     const replaced = controller.activeWorkspace().layout.panes[0].widgets[0].config.settings
-    expect(activeTool(replaced.tool, replaced.definition).name).toBe(builtInTool('economic-calendar').name)
+    expect(activeTool(replaced.tool, replaced.definition).name).toBe(builtInTool('watchlist-scatter').name)
   })
 
   it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {
