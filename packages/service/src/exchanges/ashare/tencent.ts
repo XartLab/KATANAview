@@ -151,6 +151,62 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
   return quotes
 }
 
+/** 一天的分时：日子（YYYY-MM-DD）、昨收、每分钟一点（HH:MM、价、累计成交额；上游不给成交额的品种是 null）。 */
+export type TencentDay = {
+  date: string
+  prevClose: number | null
+  points: readonly { clock: string; price: number; cumAmount: number | null }[]
+}
+export type TencentDays = { name: string | null; days: readonly TencentDay[] }
+
+/**
+ * 分时 /appstock/app/day/query?code={sym}（2026-11-12 实测，照事实自己写）：data[sym].data 是最近 5 个交易日，新的在前，
+ * 每天 {date: YYYYMMDD, prec: 昨收, data: ["HHMM 价 累计量 累计额", …]}；指数一天 242 点（09:30–11:30、13:00–15:00），
+ * 主板股票多出 15:01–15:30 的盘后固定价格交易（这里不收）；北交所的点只有「HHMM 价 累计量」三段，没有成交额。
+ * data[sym].qt[sym] 是行情快照的数组，第 1 位是名字。
+ */
+export function parseDays(payload: unknown, symbol: AshareSymbol): TencentDays {
+  const code = tencentSymbol(symbol)
+  const node = (payload as { data?: Record<string, unknown> } | null)?.data?.[code] as
+    | { data?: unknown; qt?: Record<string, unknown> }
+    | undefined
+  if (!node || typeof node !== 'object') throw new UpstreamError('腾讯分时回了空响应（可能被限流）')
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  if (!Array.isArray(node.data)) throw malformed('腾讯分时')
+  const quote = node.qt?.[code]
+  const name = Array.isArray(quote) && typeof quote[1] === 'string' && quote[1] !== '' ? quote[1] : null
+  const days = node.data.map((day): TencentDay => {
+    const record = day as { date?: unknown; prec?: unknown; data?: unknown } | null
+    const ymd = typeof record?.date === 'string' ? record.date : ''
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+    if (!/^\d{8}$/.test(ymd) || !Array.isArray(record?.data)) throw malformed('腾讯分时')
+    const points = []
+    for (const line of record.data as unknown[]) {
+      const cells = typeof line === 'string' ? line.split(' ') : []
+      const clock = cells[0] ?? ''
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+      if (!/^\d{4}$/.test(clock) || cells.length < 3) throw malformed('腾讯分时')
+      if (clock > '1500') continue
+      const price = Number(cells[1])
+      const amount = cells.length >= 4 ? Number(cells[3]) : Number.NaN
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+      if (!Number.isFinite(price)) throw malformed('腾讯分时')
+      points.push({
+        clock: `${clock.slice(0, 2)}:${clock.slice(2)}`,
+        price,
+        cumAmount: Number.isFinite(amount) ? amount : null,
+      })
+    }
+    const prevClose = Number(record.prec)
+    return {
+      date: `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`,
+      prevClose: Number.isFinite(prevClose) && prevClose > 0 ? prevClose : null,
+      points,
+    }
+  })
+  return { name, days }
+}
+
 export type Tencent = {
   /** from / to 是 'YYYY-MM-DD'（都空着 = 最近 count 根）；count 不超过 640。 */
   daily(
@@ -160,6 +216,8 @@ export type Tencent = {
     signal?: AbortSignal,
   ): Promise<Bar[]>
   minutes(symbol: AshareSymbol, minutes: number, count: number, signal?: AbortSignal): Promise<Bar[]>
+  /** 最近几个交易日的分时（新的在前，盘中的当天在第一项）。 */
+  days(symbol: AshareSymbol, signal?: AbortSignal): Promise<TencentDays>
   /** 一批品种的行情快照（调用方分批，每批不超过 QUOTE_BATCH）。 */
   quotes(symbols: readonly AshareSymbol[], signal?: AbortSignal): Promise<Map<string, TencentQuote>>
 }
@@ -176,7 +234,7 @@ export function createTencent(
   /** 按顺序试入口；一个入口出错就冷却它、换下一个。全都不行时抛最后一个原因。 */
   async function kline<T>(
     path: string,
-    param: string,
+    query: string,
     parse: (payload: unknown) => T,
     signal?: AbortSignal,
   ): Promise<T> {
@@ -184,7 +242,7 @@ export function createTencent(
     for (const host of urls.kline) {
       if ((coolingUntil.get(host) ?? 0) > now()) continue
       try {
-        return await provider.request(`${host}${path}?param=${param}`, (body) => parse(decodeJson(body)), {
+        return await provider.request(`${host}${path}?${query}`, (body) => parse(decodeJson(body)), {
           signal,
           headers: TENCENT_HEADERS,
         })
@@ -201,15 +259,22 @@ export function createTencent(
     daily: (symbol, unit, { from, to, count }, signal) =>
       kline(
         '/appstock/app/fqkline/get',
-        `${tencentSymbol(symbol)},${unit},${from},${to},${Math.min(count, DAILY_MAX)},`,
+        `param=${tencentSymbol(symbol)},${unit},${from},${to},${Math.min(count, DAILY_MAX)},`,
         (payload) => parseDaily(payload, symbol, unit),
         signal,
       ),
     minutes: (symbol, minutes, count, signal) =>
       kline(
         '/appstock/app/kline/mkline',
-        `${tencentSymbol(symbol)},m${minutes},,${Math.min(count, MINUTE_MAX)}`,
+        `param=${tencentSymbol(symbol)},m${minutes},,${Math.min(count, MINUTE_MAX)}`,
         (payload) => parseMinutes(payload, symbol, minutes),
+        signal,
+      ),
+    days: (symbol, signal) =>
+      kline(
+        '/appstock/app/day/query',
+        `code=${tencentSymbol(symbol)}`,
+        (payload) => parseDays(payload, symbol),
         signal,
       ),
     quotes: (symbols, signal) =>

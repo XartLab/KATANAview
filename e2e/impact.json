@@ -11,7 +11,8 @@
     "e2e/qmt-trading-ui.spec.ts",
     "e2e/paper-trading.spec.ts",
     "e2e/monitor.spec.ts",
-    "e2e/alpaca.spec.ts"
+    "e2e/alpaca.spec.ts",
+    "e2e/ashare-board.spec.ts"
   ],
   "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],
   "src/panels/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],
@@ -94,7 +95,7 @@
     "e2e/object-tree.spec.ts"
   ],
   "src/agent/**": ["e2e/agent-*.spec.ts", "e2e/ask-agent.spec.ts", "e2e/alice-*.spec.ts", "e2e/cite.spec.ts"],
-  "src/analysis/**": ["e2e/analysis*.spec.ts"],
+  "src/analysis/**": ["e2e/analysis*.spec.ts", "e2e/ashare-tools.spec.ts"],
   "src/connections/**": [
     "e2e/connection*.spec.ts",
     "e2e/local-service.spec.ts",

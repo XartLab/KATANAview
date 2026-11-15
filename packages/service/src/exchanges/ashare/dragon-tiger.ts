@@ -35,7 +35,7 @@ import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
+import { closeOf, outsideDirectory, outsideNote, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
 
 export const EASTMONEY_DATACENTER_URL = 'https://datacenter-web.eastmoney.com/api/data/v1/get'
 
@@ -239,12 +239,16 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     if (raw.length === 0 && notPublished(date))
       throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不当成没人上榜）`)
     const asOf = Math.min(at, closeOf(date))
+    // 日榜里也有目录外的证券（B 股、可转债、基金，pools.ts 的 outsideDirectory）：跳过并写在来源里，不让它把整张榜判成格式不对。
+    const codeOf = (item: Record<string, unknown>) => (typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+    const outside = raw.filter((item) => outsideDirectory(codeOf(item))).map(codeOf)
+    const incomplete = outsideNote(outside)
     return {
       dataset: CN_DRAGON_TIGER.id,
       asOf,
       availableAt: at,
-      source: { provider: 'eastmoney', fallback: false },
-      rows: raw.map((item) => dailyRow(date, item)),
+      source: { provider: 'eastmoney', fallback: false, ...(incomplete ? { incomplete } : {}) },
+      rows: raw.filter((item) => !outsideDirectory(codeOf(item))).map((item) => dailyRow(date, item)),
     }
   }
 

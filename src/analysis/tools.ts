@@ -11,6 +11,7 @@ import {
   parseDefinition,
   type AnalysisDefinition,
 } from './definition'
+import { ashareTools, ashareWaitingTools } from './ashare-tools'
 import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
@@ -21,7 +22,14 @@ import { economicCalendarTool } from './economic-calendar'
 // - /params/<名字>：工具自己的输入控件的值（决策记录 0039）；默认值写在定义的 dataModel.params 里，改过的值跟着面板设置存
 // - /sector、/tradeDate：联动组的板块与交易日（#444）；没选时板块是空串、交易日是 null
 
-export type BuiltInTool = { id: string; name: string; description: string; definition: AnalysisDefinition }
+export type BuiltInTool = {
+  id: string
+  name: string
+  description: string
+  definition: AnalysisDefinition
+  /** 还没接数据源的模块（cn-pending.ts）：内置看板里占位，组件库与工具下拉里不列。 */
+  pending?: true
+}
 
 /**
  * 定义里的字随界面语言变：按语言各缓存一份。同一语言里拿到的是同一个对象（面板的 effect 按引用判断要不要重建 surface），
@@ -804,6 +812,9 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
   },
   economicCalendarTool,
+  ...ashareTools,
+  // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
+  ...ashareWaitingTools,
 ]
 
 // ---- 我的工具（决策记录 0030 第 2 条，#445）----
@@ -1002,7 +1013,13 @@ export const builtInTool = (id: unknown): BuiltInTool =>
  * 换成一份内置工具时写进面板的设置，按顺序套：先清掉存的定义与参数，再选工具。不清的话 activeTool 认存的定义，
  * 旧参数也盖过新工具的默认值（新面板会从默认模板带来它们）。工具条的选择器与目录里的工具入口共用这一份。
  */
-export const builtInToolSettings = (id: string): Record<string, string> => ({ definition: '', params: '', tool: id })
+export const builtInToolSettings = (id: string): Record<string, string> => ({
+  // board 清掉：分析面板的默认模板可能存着一张看板，显式选了一份工具就不该还是那张看板（审查意见，#1773）。
+  board: '',
+  definition: '',
+  params: '',
+  tool: id,
+})
 
 /**
  * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。

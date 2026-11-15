@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { isBoardPanel } from '../../analysis/board'
+import type { PanelContext } from '../kit/types'
+import { AnalysisBody } from './AnalysisBody'
+import { BoardBody } from './BoardBody'
+
+// 分析面板的正文：设置里有看板布局（board）、又没有给定义，就是看板（一张网格，每格一份工具）；否则是单独一份工具。
+export function AnalysisPanelBody({ ctx }: { ctx: PanelContext }) {
+  return isBoardPanel(ctx.settings) ? <BoardBody ctx={ctx} /> : <AnalysisBody ctx={ctx} />
+}
