@@ -9,7 +9,8 @@
     "e2e/dom-trading.spec.ts",
     "e2e/qmt-trading-ui.spec.ts",
     "e2e/paper-trading.spec.ts",
-    "e2e/monitor.spec.ts"
+    "e2e/monitor.spec.ts",
+    "e2e/monitor-tv-alerts.spec.ts"
   ],
   "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],
   "src/panels/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],

@@ -460,7 +460,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 | 360 | Source code of built-in script | 查看内置指标源码（内置指标的 Pine 源码可在 Pine Editor 里打开） | 没有 | 建议不做：Pine 专属；我们的指标源码就在仓库里 | [#171] | https://www.tradingview.com/support/solutions/43000481659-i-want-to-see-the-source-code-of-a-built-in-script/ |
 | 361 | Data Window values | 数据窗口显示指标值（右侧 "Object Tree and Data Window" 面板） | 有 | 数据窗口（工具条、设置 › 面板里的「数据窗口」）：比较品种与每个指标各条线在那一根的值，副图里的也在；数字跟图例同一套格式 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 362 | Floating data window | 跟随光标的数据窗（在图上按住左键出现；状态行折叠时也可用；在 Cursors 菜单里关闭） | 有 | 在图上按住左键，光标下方出现浮动数据窗（数据窗口那一套：时间、开高低收、涨跌、量、比较的品种、各指标的值），跟着光标走（按住拖图也跟着），松开就收；绘图栏「光标」、工具条「鼠标」、右键「鼠标 ▸」里的「长按显示数值浮窗」关掉它 | — | https://www.tradingview.com/blog/en/floating-data-window-under-your-cursor-52715/ |
-| 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 没有 | — | [#743] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
+| 363 | Alerts on indicators | 指标警报（技术警报：条件可选指标的任一输出） | 有 | 运行中心「建告警」：条件左边或右边选我的脚本的任一输出，服务里判定（#1991）；内置指标还不能直接选，要先写成脚本 | [#743] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 364 | Volume added by default | 成交量默认加载（库：有成交量的品种自动加 Volume，可关闭） | 有 | 主图默认叠成交量（设置 › 样式「成交量」，可关） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 | 365 | Compare or Add Symbol as series | 叠加品种作为新系列（库：可选价格轴，或放到新窗格） | 有 | 比较品种可选主图价格轴 / 新价格坐标轴 / 新面板，样式线/面积/蜡烛/美国线（compare.ts） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/indicators/ |
 
@@ -845,9 +845,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 72 | Paper Trading | 模拟交易 | 等后端 | 要账户与下单（经 Execution Gateway） | [#842] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
 | 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 有 | 穿越、上穿、下穿、高于、低于（kit/alerts.ts CONDITIONS，#535）；高于、低于建好时已成立就触发，照 TradingView | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
 | 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 有 | 进入、离开、在通道内、在通道外；上涨、下跌、上涨 %、下跌 %（#535）。窗口按时间（1 分钟到 1 天）不按根数：告警跟账户走、不挂在某张图的周期上；窗口从开始盯这个品种起算 | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
-| 75 | Watchlist alerts | 自选警报（一个条件作用于自选里所有品种） | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
-| 76 | Multi-condition alerts | 多条件警报 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
-| 77 | Alert frequency | 触发频率（Once only / Once per bar / Once per bar close / Once per minute or every time） | 部分 | 一次、每次、每分钟最多一次（#535）；缺每根一次、收线一次：要按交易所日历切 K 线，等 #193 | [#701] | https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ |
+| 75 | Watchlist alerts | 自选警报（一个条件作用于自选里所有品种） | 有 | 运行中心「建告警」选整张自选：服务按列表里每个品种各订 K 线、各判各的，记录写触发的品种；「只一次」在第一次触发后停（TradingView 自选告警的频率规则待核对）（#1991） | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
+| 76 | Multi-condition alerts | 多条件警报 | 有 | 建告警窗「加一个条件」，全部满足或任一满足，最多 5 条（上限待定 #2018）（#1991） | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
+| 77 | Alert frequency | 触发频率（Once only / Once per bar / Once per bar close / Once per minute or every time） | 部分 | 按周期判定的告警：只一次、每次、收盘一次、每分钟一次（服务按告警周期的 K 线判，#1991）；缺「每根一次」；收线按下一根的第一次推送算，按时间收线待定（#2018） | [#701] | https://www.tradingview.com/support/solutions/43000474415-differences-between-alert-frequencies/ |
 | 78 | Alert expiration | 有效期（普通最长 2 个月；Premium/Ultimate 可永久） | 有 | 建告警可选到期时间，也可不设 | — | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 79 | Alert notifications | 通知渠道（App、Toast、Email、Webhook URL、Sound、Plain text） | 部分 | 页面内弹窗 + 提示音（所有标签页）+ 系统通知（设置 › 告警，#535）；缺 App 推送、邮件、Webhook（要后端） | [#733] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 80 | Alert presets | 警报预设 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000774194-alert-presets/ |
@@ -929,20 +929,20 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 10 | Symbol details panel | 品种详情（行情摘要、快讯、基本面、技术统计、公司简介） | 部分 | 看盘的「品种详情」面板（跟联动组走）：品种头、现价与涨跌、市场状态、成交量对 30 日均量的横条、笔记按钮、1 周到 1 年的绩效格；新闻与关键统计写「未实装」。没有基本面、财报、公司简介、技术统计，新闻要有数据源 | [#700] [#1730] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 11 | Symbol notes | 品种私人笔记 | 有 | 自选右键「笔记…」与图表图例的笔记按钮，一个品种一段纯文字，存在个人偏好（kit/symbol-notes.ts，e2e watchlist-notes.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
+| 13 | Watchlist alerts | 一个告警盯整张自选 | 有 | 见第 8 节 75 行（#1991） | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 
 ### 8.3 Alerts（告警）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Price alert | 价格告警 | 有 | 告警窗：价格、上穿 / 下穿、重复、到期、备注 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 2 | Technical alert | 指标、策略、画线上的告警 | 没有 | 只有价格告警；画线告警等绘图（#156） | [#743] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 3 | Operators | 13 种条件（穿越、大于小于、进出通道、上涨下跌、按百分比） | 部分 | 只有上穿、下穿 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 4 | Custom alert interval | 告警用的周期可与图表不同 | 没有 | — | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 部分 | 只有「一次」和「每次」 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 6 | Expiration | 指定到期时刻、不过期 | 部分 | 预设 1 小时 / 1 天 / 1 周 / 30 天 / 不过期，不能选具体时刻 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 部分 | 有备注；没有名字和占位符 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 8 | Multi-condition alerts | 多条件组合告警 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
+| 2 | Technical alert | 指标、策略、画线上的告警 | 部分 | 指标（我的脚本的任一输出，含标记输出）、画线（水平线、趋势线、平行通道、矩形，建告警时拷一份位置，之后挪线不跟）；服务里跑页面编好的脚本（#1991）。没有策略告警 | [#743] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 3 | Operators | 13 种条件（穿越、大于小于、进出通道、上涨下跌、按百分比） | 有 | 13 种都有，右边可以是数、另一条输出或画线；上涨下跌按「在 n 根内」（@katanaview/alerts 的 bars.ts，#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 4 | Custom alert interval | 告警用的周期可与图表不同 | 有 | 建告警窗选周期（1 分钟到 1 天），服务按这个周期订 K 线，跟图表开着什么周期无关（#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 有 | 四种都有（#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 6 | Expiration | 指定到期时刻、不过期 | 有 | 运行中心的建告警窗：不过期或到指定时刻；图表的旧提醒窗仍是预设几档（#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 有 | 告警名与消息，{{ticker}} {{exchange}} {{interval}} {{open}} {{high}} {{low}} {{close}} {{volume}} {{time}} {{timenow}} {{plot_N}} {{plot("名字")}}，触发时替换后推送（写法照 TradingView，帮助中心本次没读到，待核对；#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 8 | Multi-condition alerts | 多条件组合告警 | 有 | 全部满足或任一满足（#1991） | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
 | 9 | Alert manager and log | 告警管理与触发日志 | 有 | 「告警」面板：生效、已触发、已停止、已过期 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
 
 ### 8.4 Layouts（布局）
