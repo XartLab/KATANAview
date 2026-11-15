@@ -16,8 +16,13 @@ import {
   isTime,
   oneOf,
   ruleOf,
+  BAR_REPEATS,
 } from './rules.ts'
+import { barFieldsOf, barRuleOf, checkBarFields, checkBarRule } from './bars.ts'
 import type {
+  AlertHit,
+  AlertRepeat,
+  BarFields,
   AlertAction,
   AlertBook,
   AlertDraft,
@@ -62,10 +67,15 @@ function checkRule(rule: Partial<AlertRule>): Message | null {
   }
 }
 
-const readRule = (entry: Partial<AlertRule>): AlertRule | null => {
+const readRule = (entry: Partial<AlertRule>, byBars = false): AlertRule | null => {
   const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
+  if (byBars) return checkBarRule(rule) === null ? barRuleOf(rule) : null
   return checkRule(rule) === null ? ruleOf(rule) : null
 }
+
+/** 条件本身（按周期判定的告警走 bars.ts 的那一套）。 */
+const ruleProblem = (rule: Partial<AlertRule>, byBars: boolean) => (byBars ? checkBarRule(rule) : checkRule(rule))
+const cleanRule = (rule: AlertRule, byBars: boolean) => (byBars ? barRuleOf(rule) : ruleOf(rule))
 
 /** 读存档：不认识的、字段不对的丢掉。 */
 export function decodeAlerts(value: unknown): AlertBook {
@@ -75,11 +85,13 @@ export function decodeAlerts(value: unknown): AlertBook {
   for (const entry of Array.isArray(raw.alerts) ? (raw.alerts as Partial<PriceAlert>[]) : []) {
     if (alerts.length >= MAX_ALERTS || !entry || !isText(entry.id, 64) || alerts.some((alert) => alert.id === entry.id))
       continue
-    const rule = readRule(entry)
+    const byBars = entry.interval !== undefined
+    const rule = readRule(entry, byBars)
     if (
       !rule ||
       !isText(entry.symbol, MAX_REF) ||
-      !oneOf(ALERT_REPEATS, entry.repeat) ||
+      !oneOf(byBars ? BAR_REPEATS : ALERT_REPEATS, entry.repeat) ||
+      (byBars && checkBarFields(entry) !== null) ||
       !oneOf(ALERT_STATUSES, entry.status) ||
       !isTime(entry.createdAt)
     )
@@ -95,6 +107,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       expiresAt: isTime(entry.expiresAt) ? entry.expiresAt : null,
       note: typeof entry.note === 'string' ? entry.note.slice(0, MAX_ALERT_NOTE) : '',
       triggeredAt: isTime(entry.triggeredAt) ? entry.triggeredAt : null,
+      ...(byBars ? barFieldsOf(entry) : {}),
     })
   }
   const log: AlertTrigger[] = []
@@ -107,9 +120,19 @@ export function decodeAlerts(value: unknown): AlertBook {
       !isText(entry.symbol, MAX_REF)
     )
       continue
-    const rule = readRule(entry)
-    if (!rule || !isTime(entry.at) || !isPrice(entry.last)) continue
-    log.push({ id: entry.id, alert: entry.alert, symbol: entry.symbol, ...rule, at: entry.at, last: entry.last })
+    const byBars = entry.bars !== undefined
+    const rule = readRule(entry, byBars)
+    if (!rule || !isTime(entry.at) || !(byBars ? Number.isFinite(entry.last) : isPrice(entry.last))) continue
+    log.push({
+      id: entry.id,
+      alert: entry.alert,
+      symbol: entry.symbol,
+      ...rule,
+      at: entry.at,
+      last: entry.last!,
+      ...(typeof entry.name === 'string' ? { name: entry.name.slice(0, 200) } : {}),
+      ...(typeof entry.message === 'string' ? { message: entry.message.slice(0, 2000) } : {}),
+    })
   }
   return { alerts, log }
 }
@@ -122,10 +145,14 @@ const ok = (message?: Message, id?: string): AlertResult => ({
 const fail = (message: Message): AlertResult => ({ ok: false, message })
 
 /** 草稿里条件以外的几样的校验；通过返回 null。 */
-function checkDraft(draft: Partial<AlertDraft>, now: number): Message | null {
+function checkDraft(
+  draft: Partial<AlertDraft>,
+  now: number,
+  repeats: readonly AlertRepeat[] = ALERT_REPEATS,
+): Message | null {
   if (draft.symbol !== undefined && !isText(draft.symbol, MAX_REF))
     return /*i18n*/ { id: 'alerts.draft.symbolLength', message: '品种代码长度 1–32' }
-  if (draft.repeat !== undefined && !oneOf(ALERT_REPEATS, draft.repeat))
+  if (draft.repeat !== undefined && !oneOf(repeats, draft.repeat))
     return /*i18n*/ { id: 'alerts.draft.badRepeat', message: '触发只能是一次、每次或每分钟' }
   if (draft.expiresAt !== undefined && draft.expiresAt !== null && (!isTime(draft.expiresAt) || draft.expiresAt <= now))
     return /*i18n*/ { id: 'alerts.draft.expiryPast', message: '到期时间要在现在之后' }
@@ -162,13 +189,18 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       // 新建时品种、条件都要有（Agent 传进来的可能缺）：缺了的告警永远不触发、白占一个名额。
       if (typeof action.symbol !== 'string')
         return same(fail(/*i18n*/ { id: 'alerts.action.symbolRequired', message: '要有品种' }))
-      const rule = {
+      const byBars = action.interval !== undefined
+      const rule: AlertRule = {
         condition: action.condition,
         price: action.price,
         upper: action.upper ?? null,
         window: action.window ?? null,
+        ...(byBars ? { bars: action.bars ?? null, subject: action.subject, target: action.target } : {}),
       }
-      const problem = checkRule(rule) ?? checkDraft(action, now)
+      const problem =
+        ruleProblem(rule, byBars) ??
+        (byBars ? checkBarFields(action) : null) ??
+        checkDraft(action, now, byBars ? BAR_REPEATS : ALERT_REPEATS)
       if (problem) return same(fail(problem))
       if (book.alerts.length >= MAX_ALERTS)
         return same(
@@ -184,7 +216,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       const alert: PriceAlert = {
         id: newId(),
         symbol: action.symbol.trim(),
-        ...ruleOf(rule),
+        ...cleanRule(rule, byBars),
         repeat: action.repeat ?? 'once',
         expiresAt: action.expiresAt ?? null,
         note: action.note?.trim() ?? '',
@@ -192,6 +224,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         createdAt: now,
         armedAt: now,
         triggeredAt: null,
+        ...(byBars ? barFieldsOf(action) : {}),
       }
       return { book: { ...book, alerts: [...book.alerts, alert] }, result: ok(undefined, alert.id) }
     }
@@ -199,13 +232,30 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       const alert = find(action.id)
       if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
       const { symbol, condition, price, upper, window, repeat, expiresAt, note } = action.patch
-      const rule = {
+      const byBars = alert.interval !== undefined || action.patch.interval !== undefined
+      const pick = <K extends keyof AlertDraft>(key: K) =>
+        (action.patch[key] !== undefined ? action.patch[key] : (alert as AlertDraft)[key]) as AlertDraft[K]
+      const rule: AlertRule = {
         condition: condition ?? alert.condition,
         price: price ?? alert.price,
         upper: upper !== undefined ? upper : alert.upper,
         window: window !== undefined ? window : alert.window,
+        ...(byBars ? { bars: pick('bars') ?? null, subject: pick('subject'), target: pick('target') } : {}),
       }
-      const problem = checkRule(rule) ?? checkDraft(action.patch, now)
+      const fields: BarFields = byBars
+        ? {
+            interval: pick('interval'),
+            name: pick('name'),
+            message: pick('message'),
+            symbols: pick('symbols'),
+            also: pick('also'),
+            to: pick('to'),
+          }
+        : {}
+      const problem =
+        ruleProblem(rule, byBars) ??
+        (byBars ? checkBarFields({ ...fields, repeat: repeat ?? alert.repeat }) : null) ??
+        checkDraft(action.patch, now, byBars ? BAR_REPEATS : ALERT_REPEATS)
       if (problem) return same(fail(problem))
       if (alert.status !== 'active' && activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       if (expiresAt === undefined && alert.expiresAt !== null && alert.expiresAt <= now)
@@ -215,7 +265,8 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       return replace({
         ...alert,
         ...(symbol !== undefined ? { symbol: symbol.trim() } : {}),
-        ...ruleOf(rule),
+        ...cleanRule(rule, byBars),
+        ...(byBars ? barFieldsOf(fields) : {}),
         ...(repeat !== undefined ? { repeat } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(note !== undefined ? { note: note.trim() } : {}),
@@ -251,7 +302,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
 /** 判定那一侧记进来的结果：触发了的（once 的变成已触发）与到期了的（变成已过期），触发的进记录。 */
 export function recordAlerts(
   book: AlertBook,
-  fired: readonly { id: string; at: number; last: number }[],
+  fired: readonly AlertHit[],
   expired: readonly string[],
   newId: () => string,
 ): AlertBook {
@@ -259,10 +310,23 @@ export function recordAlerts(
   const log = [...book.log]
   const alerts = book.alerts.map((alert) => {
     if (alert.status !== 'active') return alert
-    const hit = fired.find((item) => item.id === alert.id)
-    if (hit) {
-      log.unshift({ id: newId(), alert: alert.id, symbol: alert.symbol, ...ruleOf(alert), at: hit.at, last: hit.last })
-      return { ...alert, triggeredAt: hit.at, status: alert.repeat === 'once' ? ('triggered' as const) : alert.status }
+    // 自选告警同一批里可能有几个品种一起触发：各记一条；「只一次」的照 TradingView 停在第一批（待核对）。
+    const hits = fired.filter((item) => item.id === alert.id)
+    if (hits.length > 0) {
+      const byBars = alert.interval !== undefined
+      for (const hit of hits)
+        log.unshift({
+          id: newId(),
+          alert: alert.id,
+          symbol: hit.symbol ?? alert.symbol,
+          ...cleanRule(alert, byBars),
+          at: hit.at,
+          last: hit.last,
+          ...(hit.name !== undefined ? { name: hit.name } : {}),
+          ...(hit.message !== undefined ? { message: hit.message } : {}),
+        })
+      const at = hits.at(-1)!.at
+      return { ...alert, triggeredAt: at, status: alert.repeat === 'once' ? ('triggered' as const) : alert.status }
     }
     return expired.includes(alert.id) ? { ...alert, status: 'expired' as const } : alert
   })

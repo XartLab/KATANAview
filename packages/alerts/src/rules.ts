@@ -30,6 +30,27 @@ export const ALERT_CONDITIONS: readonly AlertCondition[] = [
   'downPct',
 ]
 export const ALERT_REPEATS: readonly AlertRepeat[] = ['once', 'every', 'minute']
+/** 按周期判定的告警的四种触发（TradingView 的 Only once、每次、Once per bar close、Once per minute）。 */
+export const BAR_REPEATS: readonly AlertRepeat[] = ['once', 'every', 'close', 'minute']
+/**
+ * 告警周期（#1991）：取 OKX 原生 K 线周期里常用的几档（服务 exchanges/okx/mapping.ts 的 NATIVE_BARS，周期名同图表包）。
+ * 服务按这个周期订 K 线，跟哪张图开着什么周期无关。
+ */
+export const ALERT_INTERVALS: readonly string[] = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D']
+/**
+ * 服务为一个（品种, 周期）留多少根：OKX 近期 K 线一页 300 根（exchanges/okx/adapter.ts），取一页就够、不用翻页；
+ * 移动类的 n 最多 MAX_ALERT_BARS，余下的给指标脚本预热。两个数都是起步值，够不够待测（#2018）。
+ */
+export const ALERT_HISTORY_BARS = 300
+export const MAX_ALERT_BARS = 200
+/** 多条件最多几条（含主条件）：起步值，待定（#2018）。 */
+export const MAX_ALERT_RULES = 5
+/** 自选告警最多盯多少个品种：起步值，待定（#2018）。 */
+export const MAX_WATCHLIST_SYMBOLS = 100
+/** 脚本模块（base64）的上限：脚本最多 64 页内存是运行时的事，这里只挡住离谱的大小；起步值，待定（#2018）。 */
+export const MAX_SCRIPT_WASM = 192 * 1024
+export const MAX_ALERT_NAME = 100
+export const MAX_ALERT_MESSAGE = 1000
 /** 移动类的窗口（毫秒）：1 分钟到 1 天。 */
 export const ALERT_WINDOWS: readonly number[] = [
   MINUTE,
