@@ -134,7 +134,7 @@ test.describe('保护仓位', () => {
     await dialog.getByRole('button', { name: '确认' }).click()
     await expect(dialog).toBeHidden()
     await expect(cell(leaf, sl)).toHaveText(Number(stop).toLocaleString('en-US', { minimumFractionDigits: 1 }))
-    expect(await liveOrders(page, account)).toBe(1)
+    await expect.poll(() => liveOrders(page, account)).toBe(1)
 
     // 「设为开仓价」把止损价框填成均价（按价位取整）
     await leaf.getByRole('button', { name: /^保护仓位：/ }).click()
