@@ -16,6 +16,9 @@ import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
+import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
+import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
+import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
 import { createQmtManager } from './exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
@@ -86,13 +89,15 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const tokens = createSourceTokens(vault)
   const custom = createCustomSources({
     dataDir,
-    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
+    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
     log,
   })
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
+  // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
+  const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
   const sources = createLiveSources({
     custom,
     vault,
@@ -104,6 +109,13 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
       binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
+      alpacaAdapter({
+        credentials: alpaca.credentials,
+        manager: alpaca,
+        network,
+        log,
+        onReconnect: () => history.reconnected(ALPACA_SOURCE_ID),
+      }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
@@ -138,13 +150,14 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     connections: composeConnectionAdmin(
       sources.connections,
       createQmtConnectionAdmin(qmt, () => vault.status()),
+      createAlpacaConnectionAdmin(alpaca, () => vault.status()),
     ),
     connectionList: createConnectionList({
       dataDir,
       channel: {
-        connections: () => [...(account?.connections() ?? []), ...qmt.connections()],
-        connect: (id) => qmt.connect(id) ?? account?.connect(id) ?? null,
-        disconnect: (id) => qmt.disconnect(id) ?? account?.disconnect(id) ?? null,
+        connections: () => [...(account?.connections() ?? []), ...qmt.connections(), ...alpaca.connections()],
+        connect: (id) => qmt.connect(id) ?? alpaca.connect(id) ?? account?.connect(id) ?? null,
+        disconnect: (id) => qmt.disconnect(id) ?? alpaca.disconnect(id) ?? account?.disconnect(id) ?? null,
       },
       log,
     }),

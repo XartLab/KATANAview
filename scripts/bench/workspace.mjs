@@ -104,6 +104,7 @@ start(
     KATANA_SERVICE_HANDOFF: handoff,
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
+    KATANA_ALPACA: 'off',
     KATANA_MACRO: 'off',
   },
   openSync(serviceLog, 'a'),

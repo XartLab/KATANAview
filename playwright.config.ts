@@ -61,6 +61,7 @@ const serviceServer = {
     // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
+    KATANA_ALPACA: 'off',
     KATANA_MACRO: 'off',
     // 设置 › 网络的「测试」按钮连这个地址，不连外网的 OKX（e2e/network-settings.spec.ts 起本机的「代理」应答）。
     KATANA_NETWORK_PROBE_URL: 'http://okx.test/api/v5/public/time',

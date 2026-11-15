@@ -306,6 +306,9 @@ export function ConnectionForm({
       {provider === 'okx' && (
         <p className="k-help kc-conn-help kc-conn-form-wide">{t`模拟交易（Demo Trading）的 API，权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`}</p>
       )}
+      {provider === 'alpaca' && (
+        <p className="k-help kc-conn-help kc-conn-form-wide">{t`Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。`}</p>
+      )}
       {provider === 'qmt' && (
         <p className="k-help kc-conn-help kc-conn-form-wide">{t`桥在装 miniQMT 的 Windows 电脑上启动；默认锁住、只能看，要下单得在桥那边打开两道开关。Token 只存在本机。`}</p>
       )}

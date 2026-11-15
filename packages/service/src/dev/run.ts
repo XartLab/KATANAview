@@ -51,6 +51,10 @@ import { textOf, type EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'
 import { composeConnectionAdmin } from '../connections-compose.ts'
+import { createAlpacaConnectionAdmin } from '../exchanges/alpaca/admin.ts'
+import { ALPACA_SOURCE_ID, alpacaAdapter, type AlpacaTuning } from '../exchanges/alpaca/index.ts'
+import type { AlpacaEndpoints } from '../exchanges/alpaca/endpoints.ts'
+import { createAlpacaManager } from '../exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
 import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
 import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
@@ -121,6 +125,33 @@ function macroFromEnv(env: NodeJS.ProcessEnv): SourceAdapter | null {
   if (!value || value === 'real') return nasdaqAdapter()
   const given = JSON.parse(value) as { url: string }
   return nasdaqAdapter({ url: given.url, gapMs: 0 })
+}
+
+/**
+ * 开发 / 测试入口里的美股 Alpaca（#1995）：默认和正式入口一样装配（没配密钥就显示「未配置」，不出数据，也不连外网）；
+ * KATANA_ALPACA=off 不装配（共用的浏览器测试服务用它）；设成 JSON {endpoints, tuning?} 则连这些地址（本机的假 Alpaca，dev/fake-alpaca.ts）。
+ * 密钥存在内存保险箱里，服务一停就没了。
+ */
+function alpacaFromEnv(
+  env: NodeJS.ProcessEnv,
+  vault: ReturnType<typeof createMemoryVault>,
+  onReconnect: () => void,
+): { adapter: SourceAdapter; admin: ConnectionAdmin; channel: ReturnType<typeof createAlpacaManager> } | null {
+  const value = env.KATANA_ALPACA?.trim()
+  if (value === 'off') return null
+  const given =
+    !value || value === 'real' ? {} : (JSON.parse(value) as { endpoints?: AlpacaEndpoints; tuning?: AlpacaTuning })
+  const log = (message: string) => console.error(`[alpaca] ${message}`)
+  const manager = createAlpacaManager({ vault, log, ...(given.endpoints ? { endpoints: given.endpoints } : {}) })
+  const adapter = alpacaAdapter({
+    credentials: manager.credentials,
+    manager,
+    onReconnect,
+    log,
+    ...(given.endpoints ? { endpoints: given.endpoints } : {}),
+    ...(given.tuning ? { tuning: given.tuning } : {}),
+  })
+  return { adapter, admin: createAlpacaConnectionAdmin(manager, () => vault.status()), channel: manager }
 }
 
 async function packageVersion(): Promise<string> {
@@ -247,11 +278,17 @@ async function main() {
   if (ashare) adapters.push(ashare)
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
+  // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
+  const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
+  if (alpaca) {
+    adapters.push(alpaca.adapter)
+    connections = composeConnectionAdmin(connections, undefined, alpaca.admin)
+  }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
   const custom = createCustomSources({
     dataDir,
-    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
+    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
     log: (message, error) => console.error(`[data-sources] ${message}`, error ?? ''),
   })
@@ -320,11 +357,16 @@ async function main() {
     connectionList: createConnectionList({
       dataDir,
       channel:
-        okxAccount || qmt
+        okxAccount || qmt || alpaca
           ? {
-              connections: () => [...(okxAccount?.connections() ?? []), ...(qmt?.connections() ?? [])],
-              connect: (id) => qmt?.connect(id) ?? okxAccount?.connect(id) ?? null,
-              disconnect: (id) => qmt?.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
+              connections: () => [
+                ...(okxAccount?.connections() ?? []),
+                ...(qmt?.connections() ?? []),
+                ...(alpaca?.channel.connections() ?? []),
+              ],
+              connect: (id) => qmt?.connect(id) ?? alpaca?.channel.connect(id) ?? okxAccount?.connect(id) ?? null,
+              disconnect: (id) =>
+                qmt?.disconnect(id) ?? alpaca?.channel.disconnect(id) ?? okxAccount?.disconnect(id) ?? null,
             }
           : null,
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),

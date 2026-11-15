@@ -211,3 +211,18 @@ describe('连接的状态机', () => {
     expect(channels.trading.detail).toContain('实盘账户还没开放')
   })
 })
+
+describe('Alpaca（只读行情）', () => {
+  const alpaca = (patch: Partial<Connection> = {}) => on({ provider: 'alpaca', ...patch })
+  it('行情随数据源：没配置是未配置、配好了是已连接；账户与下单一直是「不适用」，不借用账户通道', () => {
+    const ready = describeConnection(alpaca(), context({ info: info({}, { id: 'alpaca', state: 'ready' }) }))
+    expect(kinds(ready)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(ready.account.led).toBe('off')
+    expect(ready.account.text).toBe('不适用')
+    const bare = describeConnection(
+      alpaca(),
+      context({ info: info({}, { id: 'alpaca', state: 'needs_setup', note: '还没有配置 Alpaca 的密钥' }) }),
+    )
+    expect(kinds(bare)).toEqual(['unconfigured', 'unavailable', 'unavailable'])
+  })
+})

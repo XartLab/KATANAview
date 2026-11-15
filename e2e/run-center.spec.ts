@@ -46,6 +46,7 @@ async function startAll(running = true): Promise<{ fake: FakeEngine; handoff: Ha
         KATANA_DATA_DIR: dataDir,
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_ALPACA: 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
