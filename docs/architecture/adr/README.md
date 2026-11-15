@@ -68,4 +68,4 @@
 | [0049](./0049-self-built-ui-framework.md) | 自建组件框架 `@katanaview/ui`：Radix 做行为底座、shadcn 代码做起步、Tailwind v4 接 token、独立成包 | 已采纳 |
 | [0051](./0051-alpaca-us-stock-market-data.md) | 美股行情走 Alpaca：上市所当场所、历史固定拆股调整、实时柱由成交拼、只有买一卖一；L2 与下单推迟 | 已采纳 |
 | [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
-| [0053](./0053-extension-runners-over-mcp.md) | 扩展的进程外运行器：经 stdio 上的 MCP 交数据集，一个调用一个进程 | 已采纳 |
+| [0054](./0054-extension-runners-over-mcp.md) | 扩展的进程外运行器：经 stdio 上的 MCP 交数据集，一个调用一个进程 | 已采纳 |
