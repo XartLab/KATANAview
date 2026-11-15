@@ -139,4 +139,37 @@ describe('脚本策略的成交（意图 → 回放撮合）', () => {
     ])
     expect(result.trades[0].entryPrice).toBeCloseTo((100 + 98 + 104) / 3, 10)
   })
+
+  it('已平的空单：开 100、平 90 赚 10（方向的符号）', () => {
+    const result = simulateStrategy(bars([95, 100, 92, 90, 90]), [entry(0, -1), { bar: 2, kind: 'closeAll' }], SETTINGS)
+    expect(result.trades).toMatchObject([{ side: 'short', entryPrice: 100, exitPrice: 90, pnl: 10, open: false }])
+  })
+
+  it('S3：反手时撤掉没成交完的进场委托，只平已成交的那部分', () => {
+    const thin: StrategyBar[] = [
+      { time: 0, open: 100, high: 101, low: 99, close: 100, volume: 4 },
+      // 开盘离低点近：开 100 → 低 99 → 高 104 → 收 102，每点 0.5，4 手的进场这一根只成交 2 手。
+      { time: 60_000, open: 100, high: 104, low: 99, close: 102, volume: 2 },
+      { time: 120_000, open: 110, high: 111, low: 109, close: 110, volume: 1000 },
+      { time: 180_000, open: 110, high: 111, low: 109, close: 110, volume: 1000 },
+    ]
+    const result = simulateStrategy(thin, [entry(0, 1, 0, 4), entry(1, -1, 1, 1)], SETTINGS)
+    // 第 2 根：先平已成交的 2 手（卖 110），再开空 1 手；没成交的 2 手不再买。
+    expect(result.fills.filter((fill) => fill.bar === 2).map((fill) => [fill.side, fill.qty, fill.role])).toEqual([
+      ['sell', 2, 'exit'],
+      ['sell', 1, 'entry'],
+    ])
+    expect(result.trades[0]).toMatchObject({ side: 'long', quantity: 2, open: false })
+  })
+
+  it('量一直是 0：委托不越积越多，成交不了的记成 unfilled', () => {
+    const empty = bars(Array.from({ length: 400 }, () => 100)).map((bar) => ({ ...bar, volume: 0 }))
+    const intents = Array.from({ length: 399 }, (_, at) => entry(at, at % 2 === 0 ? 1 : -1))
+    const started = performance.now()
+    const result = simulateStrategy(empty, intents, SETTINGS)
+    expect(result.trades).toEqual([])
+    expect(result.skipped.at(-1)).toEqual({ bar: 399, reason: 'unfilled' })
+    // 每根最多一张在场的委托：400 根、399 次反手在毫秒级跑完（撤单前是平方增长，几秒）。
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
 })

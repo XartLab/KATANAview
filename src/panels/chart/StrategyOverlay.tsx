@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo } from 'react'
 import { inputValues, scriptStudy, subscribeScriptOutputs } from '../../analysis/script/study'
 import { research } from '../../connections/research'
+import { serviceLink } from '../../connections/service-sources'
 import { publishStrategyRun, pruneStrategyRuns, type StrategyRun } from '../kit/strategy-runs'
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
@@ -38,7 +39,9 @@ export function StrategyOverlay({
   const tick = tickText(grid?.tickSize ?? 0)
 
   const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
-  const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal) => {
+  /** 跑一遍；有一份没跑成（没连上、出错）时返回 false，调用方下次不按指纹跳过。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
+  const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
+    let ok = true
     const bars = chart.mainSeries().bars()
     const times = bars.map((bar) => bar.time)
     const markers: SeriesMarker[] = []
@@ -55,7 +58,7 @@ export function StrategyOverlay({
           signals: definition.strategy.signals,
           times,
         }
-        publishStrategyRun({ ...base, status: { kind: 'running' } })
+        if (first) publishStrategyRun({ ...base, status: { kind: 'running' } })
         const def = scriptStudy(layer.script!)
         const inputs = def ? [...inputValues(definition, resolveInputs(def, layer.params))] : []
         const reply = await research.backtest(
@@ -72,6 +75,7 @@ export function StrategyOverlay({
         )
         if (signal.aborted) return
         if (!reply.ok) {
+          ok = false
           publishStrategyRun({
             ...base,
             status: reply.reason === 'absent' ? { kind: 'absent' } : { kind: 'error', message: reply.message },
@@ -83,6 +87,7 @@ export function StrategyOverlay({
       }),
     )
     if (!signal.aborted) chart.setSeriesMarkers(markers)
+    return ok
   })
 
   useEffect(() => {
@@ -93,6 +98,7 @@ export function StrategyOverlay({
       return
     }
     let last: string | null = null
+    let first = true
     let timer: ReturnType<typeof setTimeout> | null = null
     let controller: AbortController | null = null
     const schedule = () => {
@@ -104,14 +110,24 @@ export function StrategyOverlay({
         if (print === last || bars.length === 0) return
         last = print
         controller?.abort()
-        controller = new AbortController()
-        void run(api, controller.signal)
+        const current = new AbortController()
+        controller = current
+        void run(api, current.signal, first).then((ok) => {
+          // 没跑成（本机服务没连上、请求失败）：下次脚本结果或链路一变就重跑，不等下一根收盘。
+          if (!ok && !current.signal.aborted) last = null
+        })
+        first = false
       }, SETTLE_MS)
     }
     schedule()
     const stop = subscribeScriptOutputs(schedule)
+    // 本机服务连上、换了地址：之前没跑成的这时重跑（「未连接」的报告自动出来）。
+    const stopLink = serviceLink.subscribe(() => {
+      if (last === null) schedule()
+    })
     return () => {
       stop()
+      stopLink()
       if (timer) clearTimeout(timer)
       controller?.abort()
       api.setSeriesMarkers([])

@@ -109,6 +109,10 @@ msgid "方向"
 msgstr "Side"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "期末权益"
 msgstr ""
 

@@ -5,10 +5,10 @@
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol}], interval}
 //                            → {rows: [{symbol, time, values, previous} | {symbol, error}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null）
 // 回测的 K 线随请求交来（图上同一段，交易标记与图上的根一一对得上）；扫描由服务按品种自己取 K 线（这个人看得到的数据源，测试车道是车道的模拟行情）。
-// 脚本在 Worker 线程里跑（script-runner.ts），成交交给执行包的回放撮合（simulateStrategy → matchBar），不碰任何账户。
+// 脚本与模拟成交都在 Worker 线程里跑（script-runner.ts，超时结束线程），成交交给执行包的回放撮合（simulateStrategy → matchBar），不碰任何账户。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { simulateStrategy, type StrategyBar, type StrategySettings } from '@katanaview/execution/strategy'
+import type { StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
 import type { Role } from '@katanaview/market/wire'
 import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'
@@ -24,9 +24,9 @@ export const MAX_SCAN_SYMBOLS = 100
 export const SCAN_BARS = 500
 /** 请求体上限：2 万根 × 6 个数约 1.2 MB，加上源码（最多 32,000 字，见 definition.ts 的 MAX_SCRIPT_CHARS）。 */
 const MAX_REQUEST = 4 * 1024 * 1024
-/** 输出槽、参数的个数上限：同 definition.ts 的 MAX_OUTPUTS、MAX_INPUTS。 */
 /** 扫描时取一个品种的 K 线最多等多久（起步值，待定，#2017）：一个品种卡住不拖住整张表，超时的那行写原因。 */
 const SCAN_FETCH_TIMEOUT = 15_000
+/** 输出槽、参数的个数上限：同 definition.ts 的 MAX_OUTPUTS、MAX_INPUTS。 */
 const MAX_SLOTS = 16
 const MAX_INPUTS = 16
 const MAX_SOURCE = 32_000
@@ -132,9 +132,10 @@ export async function routeResearch(
       if (!bars) return reply(400, { error: 'invalid', field: 'bars' })
       const settings = readSettings(body)
       if (!settings) return reply(400, { error: 'invalid', field: 'strategy' })
-      const run = await runner.run(job.source, pack(bars), job.slots, job.inputs)
+      // 模拟成交也在脚本线程里跑（script-thread.ts），受同一个超时管住，不占服务的主线程。
+      const run = await runner.backtest(job.source, pack(bars), job.slots, job.inputs, settings)
       if (!run.ok) return reply(422, { error: 'script', message: run.error })
-      return reply(200, simulateStrategy(bars, run.intents, settings))
+      return reply(200, run.result)
     }
 
     // 扫描：挨个品种取 K 线、跑同一份脚本，交回最后两根的输出（条件在页面上判，上穿下穿要前一根）。

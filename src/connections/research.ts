@@ -46,7 +46,15 @@ export type BacktestFill = {
   role: 'entry' | 'exit'
 }
 
-export type BacktestResult = { trades: BacktestTrade[]; fills: BacktestFill[]; equity: number[] }
+/** 没下单或没成交完的意图（形状同执行包的 StrategyResult.skipped）：量一直不够（数据源没给成交量）时是 unfilled。 */
+export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' }
+
+export type BacktestResult = {
+  trades: BacktestTrade[]
+  fills: BacktestFill[]
+  equity: number[]
+  skipped: BacktestSkip[]
+}
 
 export type ScanRow =
   | { symbol: string; time: number; values: (number | null)[]; previous: (number | null)[] }
@@ -62,6 +70,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const isNumOrNull = (value: unknown) => value === null || isNum(value)
+
+const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled']
+const isSkip = (value: unknown): value is BacktestSkip =>
+  isRecord(value) && isNum(value.bar) && typeof value.reason === 'string' && SKIP_REASONS.includes(value.reason)
 
 function isTrade(value: unknown): value is BacktestTrade {
   if (!isRecord(value)) return false
@@ -95,11 +107,12 @@ function isFill(value: unknown): value is BacktestFill {
 
 export function parseBacktest(value: unknown): BacktestResult | null {
   if (!isRecord(value)) return null
-  const { trades, fills, equity } = value
+  const { trades, fills, equity, skipped } = value
   if (!Array.isArray(trades) || !trades.every(isTrade)) return null
   if (!Array.isArray(fills) || !fills.every(isFill)) return null
   if (!Array.isArray(equity) || !equity.every(isNum)) return null
-  return { trades, fills, equity }
+  if (!Array.isArray(skipped) || !skipped.every(isSkip)) return null
+  return { trades, fills, equity, skipped }
 }
 
 export function parseScan(value: unknown): ScanRow[] | null {
