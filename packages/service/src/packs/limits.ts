@@ -21,6 +21,8 @@ export const LIMITS = {
   permissionNetwork: 64,
   permissionRunner: 16,
   markets: 32,
+  /** 包内文件路径的长度（待定）。 */
+  pathChars: 256,
   /** 名字类字符串的长度（待定）。 */
   title: 200,
   name: 100,

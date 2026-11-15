@@ -2,14 +2,28 @@
 // 扩展包清单（package.json 的 katana 字段）的外壳 schema 与错误文字（#2057，决策记录 0052）。
 // `contributes` 每一类的内容不在这里：各类别登记自己的 schema（registry.ts）。
 // 清单的写法照 DeepSeek Harness 的 `dsh` 字段（MIT，2026-11-15 读 docs/architecture.md）。
+import { parse as parseDomain } from 'tldts'
 import { z } from 'zod'
+import { LIMITS } from './limits.ts'
 import { PACK_API, type PackPermissions } from './types.ts'
 
 /** ISO 10383 的市场标识码：四位大写字母数字（XSHG、XNAS）。 */
 const mic = z.string().regex(/^[A-Z0-9]{4}$/, '市场标识码要写 ISO 10383 的四位大写（如 XSHG）')
+/**
+ * 通配的主体必须是「可注册域名」或它的子域：公共后缀（co.uk、github.io 这类）下是别人的域名，放行等于放行一大片。
+ * 判断用 tldts（Public Suffix List，含私有后缀）。
+ */
+function wildcardBaseAllowed(base: string): boolean {
+  return parseDomain(base, { allowPrivateDomains: true }).domain !== null
+}
+
 /** 域名：小写，可以是 *.example.com 通配；不带协议、端口、路径。 */
 const domain = z
   .string()
+  .refine(
+    (value) => !value.startsWith('*.') || wildcardBaseAllowed(value.slice(2)),
+    '通配域名的主体不能是公共后缀（如 *.co.uk、*.github.io），要写到可注册的域名（如 *.example.com）',
+  )
   .regex(
     /^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/,
     '要写成域名（如 api.example.com），不带协议、端口、路径',
@@ -19,8 +33,8 @@ const command = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._+-]*$/, '要写成可�
 
 const permissions = z
   .object({
-    network: z.array(domain).max(64).default([]),
-    runner: z.array(command).max(16).default([]),
+    network: z.array(domain).max(LIMITS.permissionNetwork).default([]),
+    runner: z.array(command).max(LIMITS.permissionRunner).default([]),
   })
   .strict()
   .default({ network: [], runner: [] })
@@ -30,7 +44,7 @@ export const manifestSchema = z
     id: z.string().regex(/^[a-z][a-z0-9-]{1,63}$/, '要小写字母开头，字母、数字、短横线，2 到 64 个字符'),
     version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, '要写成语义化版本（如 1.0.0）'),
     api: z.literal(PACK_API, { error: `扩展接口版本只认 "${PACK_API}"` }),
-    markets: z.array(mic).max(32).default([]),
+    markets: z.array(mic).max(LIMITS.markets).default([]),
     permissions,
     contributes: z.record(z.string(), z.unknown()),
   })

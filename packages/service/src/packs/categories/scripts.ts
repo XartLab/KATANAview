@@ -3,13 +3,14 @@
 // WASM 在装的时候就查两件事（0036 的「构造上的安全」）：能编译；只导入 katana 下那六个名字，并导出 onBar。
 // 要了别的导入的模块，前端实例化时也会被拒，这里提前拒，装的人立刻看到原因。
 import { z } from 'zod'
+import { LIMITS } from '../limits.ts'
 import { PackError, type PackCategory } from '../types.ts'
 import { itemId, packPath, parseFile, readJson } from './shared.ts'
 
 const schema = z
   .array(z.object({ id: itemId, declaration: packPath, wasm: packPath }).strict())
   .min(1)
-  .max(256)
+  .max(LIMITS.scriptEntries)
 
 /** 0036 修订 2026-10-27：合法的模块只导入 katana 下这六个名字。 */
 export const SCRIPT_IMPORTS: readonly string[] = ['out', 'input', 'seg', 'rect', 'stop', 'remove']
@@ -23,7 +24,7 @@ declare const WebAssembly: {
   }
 }
 
-const declaration = z.object({ title: z.string().min(1).max(200) }).passthrough()
+const declaration = z.object({ title: z.string().min(1).max(LIMITS.title) }).passthrough()
 
 export function checkWasm(bytes: Uint8Array, path: string): void {
   let module: object
