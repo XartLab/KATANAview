@@ -87,6 +87,8 @@ test('extension-widget-theme-tokens-reach-the-widget', async ({ page }) => {
 })
 
 test('extension-widget-sandbox-blocks-everything-outside-the-grid-cell', async ({ page }) => {
+  // 十几种越界办法一个一个试，连页面带车道在忙的机器上要三十多秒：放宽的是整条用例的总时限，断言一条不动。
+  test.slow()
   // 宿主页上放几样「机密」：部件要是读得到就算越界。
   await page.addInitScript(() => {
     // 初始化脚本会在每个 frame 里跑（含沙箱 iframe）：只在宿主页上放。
@@ -175,6 +177,8 @@ test('extension-widget-sandbox-blocks-everything-outside-the-grid-cell', async (
 })
 
 test('extension-widget-busy-loop-stops-only-that-cell', async ({ page }) => {
+  // 要等心跳超时才拆，两格都要载页面：同上，只放宽总时限。
+  test.slow()
   await openPanel(page, {
     kind: 'extensionWidget',
     symbol: SIM1,
