@@ -381,7 +381,8 @@ test('图上交易：交易所账户的挂单线拖动改价、点叉撤单', as
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await ticket.getByRole('button', { name: '限价', exact: true }).click()
   await ticket.getByLabel('限价', { exact: true }).fill('1020')
-  await ticket.getByLabel('数量', { exact: true }).fill('0.02')
+  // 数量单位默认是「张」：BTCUSDT.P 一张 0.01 BTC、最小下单量 1 张，所以 2 张 = 0.02 BTC（线上显示按币数）
+  await ticket.getByLabel('数量', { exact: true }).fill('2')
   await ticket.getByRole('button', { name: /^买入 BTCUSDT\.P/ }).click()
   await page
     .getByRole('dialog', { name: /^确认/ })

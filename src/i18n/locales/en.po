@@ -6638,7 +6638,7 @@ msgstr "A demo in the dev build: replies follow a script, not a real model"
 
 #: src/shell/PaperAccountsPane.tsx
 msgid "开模拟盘账户"
-msgstr ""
+msgstr "Open a paper account"
 
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
@@ -9506,7 +9506,7 @@ msgstr "Connects to the public OKX time endpoint once with the settings above; n
 
 #: src/shell/PaperAccountsPane.tsx
 msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股。"
-msgstr ""
+msgstr "Practice accounts on live quotes, no real money. Orders use the same order panel and on-chart trading; A-shares follow T+1, price limits and a 100-share minimum."
 
 #: src/shell/TranslationTable.tsx
 msgid "用户"
@@ -11294,7 +11294,7 @@ msgstr "No favorite instruments yet"
 
 #: src/shell/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
-msgstr ""
+msgstr "No paper accounts yet."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
