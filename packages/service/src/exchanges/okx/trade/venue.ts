@@ -8,6 +8,7 @@ import type {
   VenueResult,
   VenueUpdate,
 } from '@katanaview/execution/venues'
+import type { TickerQuote } from './ticker-quotes.ts'
 import { KATANA_ORDER_TAG, type Message } from '@katanaview/market/wire'
 import type { OkxMeta } from '../mapping.ts'
 import type { OkxOrderRaw } from '../account/types.ts'
@@ -43,7 +44,14 @@ export type OkxVenueOptions = {
   /** 品种目录（ref → 面值、步长）；读到之前是 null，下单被拒并说明。 */
   metas: () => ReadonlyMap<string, OkxMeta> | null
   /** 标记价（OKX 公开的 mark-price 通道，mark-price.ts）：watch 开始订，price 取最近一次；没有是 null，不猜。 */
-  mark?: { watch: (instId: string) => void; price: (instId: string) => string | null }
+  mark?: {
+    watch: (instId: string) => void
+    price: (instId: string) => string | null
+    /** 最近一次推来的时刻（毫秒）。 */
+    at: (instId: string) => number | null
+  }
+  /** 最新成交价与买一卖一（tickers 通道，ticker-quotes.ts）：到达价用；不给就只有标记价。 */
+  quotes?: { watch: (instId: string) => void; get: (instId: string) => TickerQuote | null }
   now?: () => number
   log?: (message: string) => void
 }
@@ -613,12 +621,30 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     watch: (_account, instrument) => {
       const meta = metaOf(instrument)
-      if (meta !== 'loading' && meta !== null) options.mark?.watch(meta.instId)
+      if (meta !== 'loading' && meta !== null) {
+        options.mark?.watch(meta.instId)
+        options.quotes?.watch(meta.instId)
+      }
     },
     knows: (orderId) => lookup.order(orderId) !== undefined,
     // 交易所场所不接回放：没有「接回」这回事，台账里的挂单就是交易所的挂单（对账由场所回报写入口做）
     restore: () => ({ ok: true }),
     lastTime: () => null,
+    // 到达价的快照（#1992）：最新成交价与买一卖一来自 tickers，标记价来自 mark-price，各带自己的收到时刻；谁也不冒充谁
+    quote: (_account, instrument) => {
+      const meta = metaOf(instrument)
+      if (meta === 'loading' || meta === null) return null
+      options.quotes?.watch(meta.instId)
+      options.mark?.watch(meta.instId)
+      const ticker = options.quotes?.get(meta.instId) ?? null
+      const mark = options.mark?.price(meta.instId) ?? null
+      const markAt = options.mark?.at(meta.instId) ?? null
+      return {
+        book: ticker?.bid && ticker.ask ? { bid: ticker.bid, ask: ticker.ask, time: ticker.time } : null,
+        last: ticker?.last ? { price: ticker.last, time: ticker.time } : null,
+        mark: mark !== null && markAt !== null ? { price: mark, time: markAt } : null,
+      }
+    },
     lastPrice: (_account, instrument) => {
       const meta = metaOf(instrument)
       if (meta === 'loading' || meta === null) return null

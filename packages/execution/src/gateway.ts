@@ -21,6 +21,7 @@ import {
   type MarginMode,
   type Money,
   type Intent,
+  type IntentBy,
   type IntentRequest,
   type IntentVerdict,
   type Order,
@@ -61,6 +62,7 @@ import {
 import { checkAshareOrder } from './ashare-rules.ts'
 import { createVenueReports, type VenueReportsDeps } from './venue-reports.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
+import { pickArrival } from './arrival.ts'
 import { createReplayVenue } from './replay-venue.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
@@ -1428,7 +1430,7 @@ export function createGateway(deps: GatewayDeps) {
     entries: { side: Side; type: OrderType; qty: string; price: string | null; stopPrice: string | null }[],
     withBracket: boolean,
     fillCheck = false,
-    provenance?: { by: 'strategy'; intentId: string; clientId: string | null },
+    provenance?: { by: IntentBy; intentId: string; clientId: string | null },
     /** 平仓（只减仓）：双向持仓账户要指明平的是哪条腿（#407 第 5 条）；净持仓账户 leg 是 null。 */
     exit?: { leg: 'long' | 'short' | null },
   ): GatewayResult {
@@ -1485,7 +1487,7 @@ export function createGateway(deps: GatewayDeps) {
     if (ids.length > 1)
       write({
         type: 'order.update',
-        updates: ids.slice(1).map((id) => ({ id, patch: { exchangeOrderId: `bracket:${ids[0]}` } })),
+        updates: ids.slice(1).map((id) => ({ id, patch: { exchangeOrderId: `bracket:${ids[0]}`, parentId: ids[0] } })),
       })
     // 订单先落盘，再发给场所：在途记录和事务提交都在 before 里；回话之后 after 清掉
     deps.inflight?.before(ids.map((id) => ({ id, accountId: account.id, venue: target.id })))
@@ -1576,9 +1578,100 @@ export function createGateway(deps: GatewayDeps) {
    * 下单。by 是 'ui'（人在界面上点的）、'accepted'（Agent 提交、人接受了的）或 'engine'（Nautilus 下单策略的意图，#1490，
    * 必须带 engine：实例编号、状态和额度）。
    */
-  function place(request: OrderRequest, by: By | 'engine', engine?: EngineCall): GatewayResult {
+  function place(
+    request: OrderRequest,
+    by: By | 'engine',
+    engine?: EngineCall,
+    accepted?: { agent: string },
+  ): GatewayResult {
     if (by === 'engine') return placeEngine(request, engine)
     if (!allowedBy(by)) return actorResult()
+    // 人与被接受的 Agent 的单也记意图（#1992）：放行的挂在单上，被拦的也记，订单追踪才有「谁发起、为什么没下」
+    const trace: HumanTrace = {
+      by: by === 'ui' ? 'human' : 'assistant_approved',
+      agent: accepted?.agent ?? null,
+      intentId: null,
+    }
+    const result = placeChecked(request, trace)
+    return result.ok || trace.intentId !== null ? result : recordHumanRejected(request, trace, result)
+  }
+
+  type HumanTrace = { by: 'human' | 'assistant_approved'; agent: string | null; intentId: string | null }
+
+  /** 决定那一刻的到达价：场所给的行情快照按 pickArrival 的顺序取（中间价 → 最新成交 → 标记价），陈旧或没有就不记（滑点算不出）。 */
+  function arrivalFor(target: Venue | undefined, account: Account, instrument: string, time: number) {
+    return pickArrival(target?.quote?.(account, instrument), time)
+  }
+
+  /** 记一条人或被接受的 Agent 的意图；记不进去返回 null，不影响下单。 */
+  function recordHumanIntent(
+    trace: HumanTrace,
+    account: Account,
+    target: Venue | undefined,
+    instrument: string,
+    request: IntentRequest,
+    verdict: IntentVerdict,
+    rulesHit: string[],
+    reason: Message | null,
+  ): string | null {
+    const time = target?.now(account) ?? wallNow()
+    const assistant = trace.by === 'assistant_approved'
+    const written = write({
+      type: 'intent.add',
+      account: account.id,
+      intents: [
+        {
+          instrument,
+          time,
+          by: trace.by,
+          ...(assistant
+            ? {
+                agent: trace.agent ?? 'agent',
+                approvedBy: 'ui',
+                approvedAt: time,
+                verdict: verdict === 'allowed' ? 'approved' : verdict,
+              }
+            : { verdict }),
+          rulesHit,
+          ...(reason ? { reason } : {}),
+          request,
+          arrival: arrivalFor(target, account, instrument, time),
+        },
+      ],
+    })
+    return written.ok && written.ids ? (written.ids[0] ?? null) : null
+  }
+
+  /** 被拦下的人工单：能认出账户和品种的，记一条被拒的意图（命中的规则与网关的原话）。 */
+  function recordHumanRejected(request: unknown, trace: HumanTrace, result: GatewayResult): GatewayResult {
+    if (result.ok || !isRecord(request)) return result
+    const account = accountOf(request.account)
+    const qty = normalize(request.qty)
+    if (
+      account &&
+      typeof request.instrument === 'string' &&
+      (request.side === 'buy' || request.side === 'sell') &&
+      ['market', 'limit', 'stop', 'stop_limit'].includes(request.type as string) &&
+      qty !== null
+    ) {
+      const price = request.price === undefined || request.price === null ? null : normalize(request.price)
+      const stopPrice =
+        request.stopPrice === undefined || request.stopPrice === null ? null : normalize(request.stopPrice)
+      recordHumanIntent(
+        trace,
+        account,
+        venueFor(account),
+        request.instrument,
+        { side: request.side, type: request.type as OrderType, qty, price, stopPrice, reduceOnly: false },
+        'rejected',
+        [result.rule ?? result.code],
+        result.message,
+      )
+    }
+    return result
+  }
+
+  function placeChecked(request: OrderRequest, trace: HumanTrace): GatewayResult {
     const prepared = prepare(request)
     if (lockEngaged()) {
       // 请求本身都校验不过，分类算不出：按增加处理
@@ -1589,7 +1682,25 @@ export function createGateway(deps: GatewayDeps) {
     const deferred = marginDeferred(prepared, request.side)
     const blocked = riskBlock(prepared, request.side) ?? (deferred ? null : marginBlockFor(prepared, request.side))
     if (blocked) return blocked
-    return submitAll(
+    const intentId = recordHumanIntent(
+      trace,
+      prepared.account,
+      prepared.venue,
+      prepared.spec.ref,
+      {
+        side: request.side,
+        type: request.type,
+        qty: prepared.qty,
+        price: prepared.price,
+        stopPrice: prepared.stopPrice,
+        reduceOnly: false,
+      },
+      'allowed',
+      [],
+      null,
+    )
+    trace.intentId = intentId
+    const result = submitAll(
       prepared,
       [
         {
@@ -1602,7 +1713,20 @@ export function createGateway(deps: GatewayDeps) {
       ],
       true,
       deferred,
+      intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
     )
+    // 意图先记了「放行」，可场所同步拒了、没有生成委托：改成被拒并补原话，否则这条意图既没有单、订单表也看不到它
+    if (!result.ok && intentId !== null)
+      write({
+        type: 'intent.update',
+        updates: [
+          {
+            id: intentId,
+            patch: { verdict: 'rejected', rulesHit: [result.rule ?? result.code], reason: result.message },
+          },
+        ],
+      })
+    return result
   }
 
   // ---- 引擎的下单意图（#1490，ADR 0042 第 1 条） ----
@@ -1704,6 +1828,7 @@ export function createGateway(deps: GatewayDeps) {
           verdict,
           rulesHit,
           request,
+          arrival: arrivalFor(target, account, instrument, target?.now(account) ?? wallNow()),
         },
       ],
     })
@@ -2459,7 +2584,7 @@ export function createGateway(deps: GatewayDeps) {
     // 下单之前先把这张单记成已接受：订单一落盘就可能被发出去，崩溃时队列里不能还留着一张能再接受一次的单（不会下两张）
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 待确认队列的结果说明存进交易库、经线协议推给界面，是存档文字，不随界面语言变
     resolvePending(id, { state: 'accepted', outcome: '正在下单' })
-    const result = place(request, 'accepted')
+    const result = place(request, 'accepted', undefined, { agent: item.agent })
     resolvePending(
       id,
       result.ok

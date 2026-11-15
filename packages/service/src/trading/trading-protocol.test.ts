@@ -16,11 +16,14 @@ describe('锁上以后直接往服务发命令也被拒（0029 验收 1）', () 
     const { port } = await start()
     const t = await trader(port)
     expect(await t.lock(true)).toEqual({ ok: true })
-    const before = total(await snapshot(t.ui))
+    const before = total({ ...(await snapshot(t.ui)), intents: [], batches: [] })
     const submits = spy.calls.submit.length
     expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
     expect(await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow() }))).toMatchObject(LOCKED)
-    expect(total(await snapshot(t.ui))).toBe(before)
+    // 台账里没有多出委托与成交；被拦的两张各记了一条被拒的意图（#1992，订单追踪要看到为什么没下）
+    const after = await snapshot(t.ui)
+    expect(total({ ...after, intents: [], batches: [] })).toBe(before)
+    expect(after.intents.map((intent) => intent.rulesHit)).toEqual([['locked'], ['locked']])
     expect(spy.calls.submit.length).toBe(submits)
     // 解锁以后同样的单就进去了：证明上面拒的是锁，不是别的
     expect(await t.lock(false)).toEqual({ ok: true })

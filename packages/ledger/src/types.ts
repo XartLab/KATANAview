@@ -224,8 +224,28 @@ export type Order = Meta & {
   by?: IntentBy | null
   intentId?: string | null
   clientId?: string | null
+  /**
+   * 父单的台账委托号（#1992）：括号单的止盈止损指着入场单，算法单（TWAP、冰山一类，以后的调度器写）的子单指着父单。
+   * 没有就是顶层的单。可选字段、不升格式版本。
+   */
+  parentId?: string | null
+  /**
+   * 场所回报的过程（#1992）：发出、交易所确认、改单、部分成交、成交、撤销、拒绝，按时间先后，只增不改。
+   * 由改订单的动作（适配器写）在状态与参数变化时自己记，不另有写入口；成交本身不在这里，在成交记录里（Trade.orderId）。
+   * 旧来源的单没有这个字段，读成「没有过程记录」。可选字段、不升格式版本。
+   */
+  events?: OrderEvent[]
   batchId: string
   origin: Origin
+}
+
+/** 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化。 */
+export type OrderEventKind = 'sent' | 'ack' | 'amended' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
+export type OrderEvent = {
+  time: number
+  kind: OrderEventKind
+  /** 这一步的说明：改单写原值与新值，拒绝与撤销写场所给的原因；没有就空。是存档文字，不随界面语言变。 */
+  note: string
 }
 
 export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
@@ -306,8 +326,15 @@ export type Arrival = {
   bid: string | null
   ask: string | null
   last: string | null
-  /** 行情从哪来（'mark'、'book' 这类，由写入方定）。 */
+  /**
+   * 实际用的是哪一种价（#1992，取价顺序：有盘口取买卖中间价 'mid'；否则场所最新成交价 'last'；再否则标记价 'mark'）。
+   * 'mid' 时 bid、ask 有值；'last' 时 last 有值；'mark' 时 mark 有值。不用别的价冒充。
+   */
   source: string
+  /** 标记价（source 是 'mark' 时有）。旧记录没有这一项。 */
+  mark?: string | null
+  /** 这个价自己的数据时间戳（收到的时刻，UTC 毫秒）；time 与它之差就是取价时它有多旧。旧记录没有。 */
+  dataTime?: number | null
 }
 
 /** 下单计划：理由、入场、止损、目标、初始风险。初始风险缺，R 倍数显示「不可计算」。 */
@@ -351,6 +378,8 @@ export type Intent = Meta & {
   verdict: IntentVerdict
   /** 命中的风控规则。 */
   rulesHit: string[]
+  /** 被拒或被拦时网关给的原话（消息描述符，界面按语言翻；#1992）；放行的没有。可选字段、不升格式版本。 */
+  reason?: Message | null
   request: IntentRequest
   arrival: Arrival | null
   plan: IntentPlan | null

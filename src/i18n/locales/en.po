@@ -1240,6 +1240,11 @@ msgstr "{where}: note must be a string"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentId"
+msgstr "{where}: parentId must be a string of at most {MAX_ID} characters"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}: parentId must be a string or null"
 
@@ -1926,6 +1931,11 @@ msgstr "arrival must be an object or null"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadDataTime"
+msgstr "arrival.dataTime must be UTC milliseconds, not later than arrival.time"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.arrivalBadTime"
 msgstr "arrival.time must be UTC milliseconds, not in the future"
 
@@ -2431,6 +2441,11 @@ msgstr "params keys are at most {MAX_NAME} characters and values are strings of 
 #: packages/ledger/src/actions.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params must be a key-value object"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badParentPatch"
+msgstr "parentId is invalid, or this order already has a different parent"
 
 #: src/connections/exchange-errors.ts
 msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"

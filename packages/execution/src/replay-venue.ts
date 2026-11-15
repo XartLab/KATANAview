@@ -646,6 +646,14 @@ export function createReplayVenue({ port, specOf, token, fillGuard, paper }: Rep
       const last = session === null ? null : tapes.get(tapeKey(session, instrument, fidelityOf(account.id)))?.last
       return last ? canon(last) : null
     },
+    // 回放到的逐笔就是这一刻的最新成交价，数据时间戳取场所此刻（回放时钟），回放里行情没有「过期」的说法；没有盘口、没有标记价
+    quote: (account, instrument) => {
+      const session = sessionOf(account)
+      const current = port.current()
+      const last = session === null ? null : tapes.get(tapeKey(session, instrument, fidelityOf(account.id)))?.last
+      if (!last || session === null || !current || current.session !== session) return null
+      return { book: null, last: { price: canon(last), time: current.time }, mark: null }
+    },
     onUpdate(listener) {
       listeners.add(listener)
       return () => void listeners.delete(listener)

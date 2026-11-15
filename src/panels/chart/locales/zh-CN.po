@@ -10881,6 +10881,15 @@ msgstr "迪纳波利优选随机"
 msgid "study.stochastic-dinapoli.short"
 msgstr "迪纳波利随机"
 
+#. placeholder {0}: index + 1
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这根上的第 {0} 笔单…"
+msgstr "追踪这根上的第 {0} 笔单…"
+
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这笔单…"
+msgstr "追踪这笔单…"
+
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx
 msgid "退出回放"
