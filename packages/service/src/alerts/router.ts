@@ -2,7 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 推送正文这一版只有中文（同 webhook.ts 的说明：服务端还没有界面语言的偏好可读） */
 // 通知路由（#1991 M1）：事件进来，决定进不进通知中心、推不推手机、合并不合并、静默不静默、要不要升级。
 // 照 Grafana Alerting 的通知策略（grafana.com/docs/grafana/latest/alerting/fundamentals/notifications/，2026-11-15 读）：
-// - 分组：同类的事件攒在一组里发一条（group_wait）；这里「同类」是同一个事件码（link.down、alert.price……）。
+// - 分组：同类的事件攒在一组里发一条（group_wait）；这里「同类」是同一个事件码（link.down、alert.price……）且推往同一批渠道（告警可以只勾几个渠道）。
 // - 静默（Silences）：一段时间内匹配的事件不推送，但照样记录；定时静音（Mute timings）这一版没做，列在 PR 的「没做」里。
 // - 重复通知（repeat_interval）：要人处理的事一直没解除，隔一段时间再推一次，标「升级」。
 // 约定（能力地图 3.5）：三级里只有 action 推送；action 与 notice 都进通知中心（收件箱，来源 alerts），record 只留在事件流。
@@ -49,6 +49,7 @@ const TITLES: Record<string, string> = {
   'instance.state': '实例状态变了',
   'alert.price': '价格告警',
   'alert.health': '监控告警',
+  'alert.script': '告警的指标脚本跑不出来',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
 }
@@ -121,8 +122,11 @@ export function createRouter(options: RouterOptions): Router {
       )
 
   const deliver = (events: readonly MonitorEvent[], escalated: boolean) => {
-    const targets = options.destinations().filter((destination) => destination.enabled)
     const first = events[0]!
+    const only = first.to
+    const targets = options
+      .destinations()
+      .filter((destination) => destination.enabled && (only === undefined || only.includes(destination.id)))
     const text = eventText(events, escalated)
     const data = {
       code: first.code,
@@ -197,14 +201,15 @@ export function createRouter(options: RouterOptions): Router {
         ts: event.at,
       })
       if (event.tier !== 'action' || quiet) return
-      const existing = groups.get(event.code)
+      const groupKey = event.to === undefined ? event.code : `${event.code}\u0000${[...event.to].sort().join(',')}`
+      const existing = groups.get(groupKey)
       if (existing) {
         existing.events.push(event)
         return
       }
       const group: Group = { code: event.code, events: [event], cancel: () => {} }
-      group.cancel = options.after(groupWait, () => flush(event.code))
-      groups.set(event.code, group)
+      group.cancel = options.after(groupWait, () => flush(groupKey))
+      groups.set(groupKey, group)
     },
     tick() {
       const now = options.now()
