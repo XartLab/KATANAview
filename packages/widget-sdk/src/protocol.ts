@@ -101,7 +101,15 @@ export function decodeBootstrap(hash: string): WidgetBootstrap | null {
 }
 
 /** 拦下一格的原因。 */
-export type StopReason = 'error' | 'timeout' | 'flood' | 'handshake' | 'version' | 'unavailable' | 'navigated'
+export type StopReason =
+  | 'error'
+  | 'timeout'
+  | 'flood'
+  | 'handshake'
+  | 'version'
+  | 'unavailable'
+  | 'navigated'
+  | 'subframe'
 export type RealmStop = { reason: StopReason; detail: string }
 
 /**

@@ -239,6 +239,27 @@ test('extension-widget-navigating-the-frame-away-stops-the-cell', async ({ page 
   await expect(page.getByRole('button', { name: '重载' })).toBeVisible()
 })
 
+test('extension-widget-creating-a-child-frame-stops-the-cell', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'extensionWidget',
+    symbol: SIM1,
+    width: 520,
+    height: 420,
+    settings: { extension: 'demo-widgets', widget: 'subframe' },
+  })
+  // srcdoc 子框架绕得过 WebRTC 锁定：宿主在心跳里发现框架数大于 0 就拆掉这一格。
+  await expect(page.getByRole('heading', { name: '已停止' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('部件创建了子框架，已停止')).toBeVisible()
+  await expect(page.locator('iframe.kc-widget-frame')).toHaveCount(0)
+  const logs = await page.evaluate(() =>
+    window.panelHarness.log
+      .entries()
+      .map((entry) => entry.message)
+      .filter((message) => message.includes('已停止（subframe）')),
+  )
+  expect(logs.length).toBeGreaterThan(0)
+})
+
 test('extension-widget-huge-message-stops-the-cell-and-the-host-survives', async ({ page }) => {
   let crashed = false
   page.on('crash', () => (crashed = true))

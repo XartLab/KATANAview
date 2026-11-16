@@ -51,6 +51,11 @@
           "id": "flood",
           "name": "Flood",
           "entry": "dist/flood.js"
+        },
+        {
+          "id": "subframe",
+          "name": "Subframe",
+          "entry": "dist/subframe.js"
         }
       ]
     }

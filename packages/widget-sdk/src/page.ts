@@ -29,7 +29,7 @@ export const pagePath = (pack: string, widget: string, hash: string) => `/p/${pa
 
 /**
  * 页面开头先跑的一小段脚本（决策记录 0053 第 3 条）：把浏览器里不受 `connect-src` 管、又能向外发数据的构造器删掉（WebRTC 的
- * 对等连接与数据通道）。这只是纵深防御：frame-src / child-src / worker-src 都是 'none'，部件拿不到新的 realm 去取回原版构造器。
+ * 对等连接与数据通道）。这只是纵深防御：部件能用 srcdoc 建子框架（CSP 的 frame-src 不管 srcdoc，复审实测），子框架里的构造器是原版，所以宿主每次心跳查框架数，有子框架就拆掉这一格（检测，不是拦截）。
  * 浏览器没有关掉 WebRTC 的 CSP 或 Permissions-Policy 开关（2026-11-15 查，待核对）。
  */
 export const LOCKDOWN_SCRIPT = `for(const k of ["RTCPeerConnection","webkitRTCPeerConnection","RTCDataChannel","RTCSessionDescription","RTCIceCandidate","RTCRtpSender","RTCRtpReceiver","RTCRtpTransceiver","RTCSctpTransport","RTCDtlsTransport","RTCIceTransport","RTCCertificate"])Object.defineProperty(window,k,{value:undefined,writable:false,configurable:false});`
@@ -44,7 +44,7 @@ export const hashSource = (base64: string) => `'sha256-${base64}'`
 
 /**
  * 沙箱页的 CSP（作为响应头发）。
- * - `default-src 'none'`：什么都不放行，下面逐项开；`frame-src` / `child-src` / `worker-src` 再显式写 'none'，部件开不出新的 realm、Worker、嵌套页面。
+ * - `default-src 'none'`：什么都不放行，下面逐项开；`frame-src` / `child-src` / `worker-src` 再显式写 'none'，挡住 Worker 与带地址的嵌套页面；srcdoc 子框架挡不住，靠宿主心跳里检测框架数（见锁定脚本的说明）。
  * - `script-src 'sha256-…'`：只放行页面里那两段内联脚本（先跑的锁定脚本、部件入口本身）的哈希。不用 nonce：nonce 部件读得到，
  *   就能给任意 `<script src>` 带上它去加载外部脚本（2026-11-15 独立安全审实测）；哈希放行的是内容，外链脚本与 `import()` 都没有放行来源。
  *   不放 `'self'`、`blob:`、`'unsafe-eval'`：eval、new Function、blob 脚本都不行。所以部件入口必须是单文件的自包含脚本。

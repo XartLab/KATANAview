@@ -97,6 +97,10 @@ msgid "部件 id"
 msgstr ""
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件创建了子框架，已停止"
+msgstr ""
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件卡住了，没有回应心跳：{detail}"
 msgstr ""
 

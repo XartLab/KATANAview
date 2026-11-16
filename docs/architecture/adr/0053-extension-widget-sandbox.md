@@ -23,7 +23,7 @@
    哈希放行的是内容：外链脚本、`import()`、eval、blob 脚本都没有放行来源。代价：**部件入口必须是单文件的自包含脚本**（构建时把依赖都打进去，不许动态 `import()` 别的文件）。
    入口里的 `</script`、`<!--` 改写成等价的转义，哈希按改写后的文本算。
    **锁定脚本**在部件入口之前跑：把 `RTCPeerConnection`、`RTCDataChannel` 等 WebRTC 构造器换成不可改的 `undefined`。CSP 与 Permissions-Policy 没有关 WebRTC 的开关（2026-11-15 查，待核对），
-   所以这只是纵深防御；`frame-src` / `child-src` / `worker-src` 都是 `'none'`，部件开不出新的 realm 去取回原版构造器。
+   所以这只是纵深防御。**部件能建子框架**（`srcdoc` 子 iframe 的子 realm 里 `RTCPeerConnection` 是原版，复审收到过 STUN 包；`worker-src` 管 Worker，管不到它）：宿主每次心跳读 `iframe.contentWindow.length`，大于 0 就拆掉这一格并写日志（「部件创建了子框架，已停止」）。这是检测不是拦截：两次心跳之间（默认 1 秒）子框架已经可以发出请求。
    **与规格的偏离（比规格更严，用户 2026-11-15 认可）：** 规格的 CSP 里有 `'self'` 与 `blob:` 脚本；`'self'` 在不透明源的页面上含义靠不住，`blob:` 脚本等于放开任意代码，两者都去掉。
 3. **通道用 penpal 8.0.1（MIT，写死版本），不用 comlink。** penpal 就是为 iframe 设计的：握手、方法调用、超时、销毁都带着，
    消息只在两个 window 之间走；comlink 要自己接 `MessagePort` 与握手，还默认透传函数与对象，攻击面更大。不透明源的子页没有可核对的 origin，

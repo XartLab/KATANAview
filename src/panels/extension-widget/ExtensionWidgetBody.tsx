@@ -151,6 +151,8 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
         return t`浏览器没有建出沙箱：${detail}`
       case 'navigated':
         return t`部件试图跳转，已停止`
+      case 'subframe':
+        return t`部件创建了子框架，已停止`
     }
   }
 

@@ -317,6 +317,12 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     (proxy) => {
       client = proxy
       heartbeat = setInterval(() => {
+        // 部件能用 srcdoc 建子框架，子框架里的 RTCPeerConnection 是原版，锁定脚本管不到；只能检测：有子框架就拆（决策记录 0053）。
+        // 跨站的子框架同样计入 `window.length`（框架数不受同源限制）。
+        if (!stopped && remote.length > 0) {
+          stop('subframe', 'the widget created a child frame')
+          return
+        }
         proxy.ping(new CallOptions({ timeout: limits.heartbeatTimeoutMs })).catch(() => {
           stop('timeout', `no heartbeat reply within ${limits.heartbeatTimeoutMs} ms`)
         })
