@@ -11,6 +11,7 @@ import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from '
 import { chartSpec } from './chart/spec'
 import { depthChartSpec } from './depth-chart/spec'
 import { domSpec } from './dom/spec'
+import { extensionWidgetSpec } from './extension-widget/spec'
 import { externalWidgetSpec } from './external-widget/spec'
 import { heatmapSpec } from './heatmap/spec'
 import { helpSpec } from './help/spec'
@@ -76,6 +77,7 @@ const BUILT: readonly PanelSpec[] = [
   runCenterSpec,
   objectTreeSpec,
   externalWidgetSpec,
+  extensionWidgetSpec,
   whiteboardSpec,
 ]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))

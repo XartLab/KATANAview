@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MIT
+
+// 部件与宿主之间的协议（决策记录 0053）：一个部件跑在 `sandbox="allow-scripts"` 的跨源 iframe 里，只经 postMessage 之上的
+// 一层带版本的 RPC（penpal）跟宿主说话。这份文件是两头共用的类型与常量；宿主给的接口就只有 WidgetHost 里这几个，
+// 没有下单、账户、密钥、改工作区以外的接口，也没有往父页注入任何对象。
+
+/** 协议版本。两头握手时比对：大版本不同直接拒（不写兼容层）。 */
+export const WIDGET_API_VERSION = 1
+
+/** JSON 值：参数与查询结果只能是它（结构化克隆之外再卡一道，部件传不进函数、DOM 节点这类东西）。 */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
+/** 部件看得到的上下文：宿主在建好与每次变化时推给部件。 */
+export type WidgetContext = {
+  /** 面板的品种（品种 id，如 SIM1USDT-PERP.SIM）；没选是 null。 */
+  symbol: string | null
+  /** 联动组（A、B…）；没进组是 null。 */
+  group: string | null
+  /** 面板设置里的周期。 */
+  interval: string
+  /** 界面语言（BCP 47）。 */
+  locale: string
+  /** 设置里存的部件参数（JSON 对象）；部件用 setParams 改。 */
+  params: Record<string, JsonValue>
+  /** 主题 token：CSS 变量名（`--bg-100`）→ 值。SDK 的客户端会把它们写到 `:root`；主题切换时宿主再推一次。 */
+  tokens: Record<string, string>
+}
+
+/** 数据集的一次查询结果（原样转给部件：字段说明、时点、来源、行）。 */
+export type QueryTable = {
+  name: string
+  fields: JsonValue
+  asOf: number
+  availableAt: number
+  source: JsonValue
+  rows: JsonValue[]
+}
+
+/** 平台函数（0011）：数只来自数据集与这些函数。现在只有 closes。 */
+export type PlatformCall = { name: 'closes'; args: { symbol: string; interval: string; count: number } }
+export type PlatformResult = { closes: number[] }
+
+/**
+ * 宿主给部件的接口（部件调用，宿主执行）。
+ * 部件自己联网取来的数不在这里：它走部件自己的 fetch（受 CSP connect-src 限制，只许清单声明的域名），宿主会在格子上标「扩展自取，未经数据集」。
+ */
+export type WidgetHost = {
+  /** 按数据集取一张表（本机服务登记的）；params 照数据集的参数写。 */
+  query(dataset: string, params?: Record<string, JsonValue>): Promise<QueryTable>
+  /** 调平台函数：closes 是品种最近 count 根 K 线的收盘价。 */
+  call<N extends PlatformCall['name']>(
+    name: N,
+    args: Extract<PlatformCall, { name: N }>['args'],
+  ): Promise<PlatformResult[N]>
+  /** 改部件参数（合并进设置里存的参数；值为 null 的键删掉）。宿主经 panelAction 写，跟联动组、存档走。 */
+  setParams(patch: Record<string, JsonValue>): Promise<void>
+  /** 打开或聚焦某种面板（只给面板种类，不带设置）。 */
+  openPanel(kind: string): Promise<void>
+  /** 问 Agent：把这段话放进对话输入框，不发送，由人看过再发。 */
+  askAgent(text: string): Promise<void>
+  /** 告诉宿主部件想要多高（像素）；格子放不下时在格子里滚动。 */
+  resize(height: number): Promise<void>
+}
+
+/** 部件往宿主报的事（SDK 客户端自动报，部件不用管）。 */
+export type WidgetReport = { kind: 'error'; message: string } | { kind: 'csp'; directive: string; blocked: string }
+
+/** 宿主暴露给 SDK 客户端的内部方法（不在 WidgetHost 里，部件作者看不到）。 */
+export type HostInternals = {
+  /** 握手后第一件事：报协议版本，不对宿主就停掉这一格。 */
+  hello(version: number): Promise<void>
+  report(report: WidgetReport): Promise<void>
+}
+
+/** 部件端暴露给宿主的方法。 */
+export type WidgetClientMethods = {
+  /** 推新的上下文（建好时一次，之后每次变化一次）。 */
+  update(context: WidgetContext): void
+  /** 心跳：宿主按间隔调，超时没回就当部件卡死（死循环）。 */
+  ping(): true
+}
+
+/** meta 标签里宿主交给客户端的启动信息：宿主的 origin（客户端只认它）与连接的频道名。 */
+export type WidgetBootstrap = { hostOrigin: string; channel: string }
+
+/** 启动信息放在 iframe 地址的 `#` 里：片段不发给服务，服务端不需要知道宿主在哪个 origin。 */
+export function encodeBootstrap(bootstrap: WidgetBootstrap): string {
+  return `#${encodeURIComponent(JSON.stringify(bootstrap))}`
+}
+export function decodeBootstrap(hash: string): WidgetBootstrap | null {
+  if (!hash.startsWith('#')) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(decodeURIComponent(hash.slice(1)))
+  } catch {
+    return null
+  }
+  if (typeof parsed !== 'object' || parsed === null) return null
+  const { hostOrigin, channel } = parsed as Record<string, unknown>
+  return typeof hostOrigin === 'string' && typeof channel === 'string' ? { hostOrigin, channel } : null
+}
+
+/** 拦下一格的原因。 */
+export type StopReason =
+  | 'error'
+  | 'timeout'
+  | 'flood'
+  | 'handshake'
+  | 'version'
+  | 'unavailable'
+  | 'navigated'
+  | 'subframe'
+export type RealmStop = { reason: StopReason; detail: string }
+
+/**
+ * 资源上限（决策记录 0053）：数字都是「待定」，还没有实测依据，先取偏宽松的值保证正常部件不被误停，
+ * 测量票（见 PR 说明里的 issue）负责量出真实部件的消息频率与心跳延迟后再定。
+ */
+export type RealmLimits = {
+  /** 部件页最多等多久载完（毫秒）：`load` 事件触发为止；机器忙、服务慢时页面与脚本载入就是慢，所以单独算，且比握手宽得多。待定。 */
+  loadMs: number
+  /** 页面载完之后，部件最多等多久连上宿主（毫秒）：载完时脚本已经跑过，剩下只是握手。待定。 */
+  handshakeMs: number
+  /** 心跳间隔与单次最长等待（毫秒）：部件死循环时 ping 回不来。待定。 */
+  heartbeatMs: number
+  heartbeatTimeoutMs: number
+  /** 一个滑动窗口里最多收几条消息（含调用、回复，以及握手之外的一切）与窗口长度。待定。 */
+  floodMessages: number
+  floodWindowMs: number
+  /** 同时挂着的宿主调用最多几个。待定。 */
+  maxPending: number
+  /** 部件参数、一次调用的参数序列化后最大字节。待定。 */
+  maxArgBytes: number
+  /** 部件发来的一条消息（含 penpal 的封套）最大字节：超了不处理、直接拆掉这一格。待定。 */
+  maxMessageBytes: number
+  /** 部件要的最大高度（像素）。待定。 */
+  maxHeight: number
+}
+
+export const DEFAULT_LIMITS: RealmLimits = {
+  loadMs: 60_000,
+  handshakeMs: 8000,
+  heartbeatMs: 1000,
+  heartbeatTimeoutMs: 3000,
+  floodMessages: 600,
+  floodWindowMs: 1000,
+  maxPending: 32,
+  maxArgBytes: 65_536,
+  maxMessageBytes: 131_072,
+  maxHeight: 4000,
+}
+
+/**
+ * 宿主推给部件的主题 token（CSS 变量名，不带 `--` 的是 @katana-ui/tokens 里的名字）。这是一份对部件作者承诺的清单，不是整套 token：
+ * 部件读 `var(--bg-300)`、`var(--ink-100)` 这样的变量，主题（Console / Graphite / Paper）切换时宿主再推一次。
+ */
+export const WIDGET_TOKENS = [
+  'bg-000',
+  'bg-100',
+  'bg-200',
+  'bg-300',
+  'bg-400',
+  'line-100',
+  'line-200',
+  'ink-100',
+  'ink-200',
+  'ink-300',
+  'ink-400',
+  'accent',
+  'signal-amber',
+  'signal-green',
+  'signal-red',
+  'signal-blue',
+  'pnl-up',
+  'pnl-down',
+  'bid',
+  'ask',
+  'series-1',
+  'series-2',
+  'series-3',
+  'series-4',
+  'series-5',
+  'series-6',
+  'series-7',
+  'focus-ring',
+] as const

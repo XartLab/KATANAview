@@ -1417,6 +1417,11 @@ msgstr "Conditional"
 msgid "来源"
 msgstr "Source"
 
+#. placeholder {0}: draft.source
+#: src/panels/kit/ask-agent.ts
+msgid "来自扩展 {0}"
+msgstr "From extension {0}"
+
 #: src/panels/kit/common-tools.tsx
 msgid "板块"
 msgstr "Sector boards"

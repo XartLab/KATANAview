@@ -28,6 +28,13 @@ export function describePermissions(inspection: PackInspection): string {
     `  要连的网络域名：${network.length ? network.join('、') : '无'}`,
     `  要起的运行器命令：${runner.length ? runner.join('、') : '无'}`,
     '  它永远不能下单、读账户、读密钥。',
+    // 带前端代码部件的包（决策记录 0053）：说清楚浏览器能管住什么、管不住什么，不说「拦住了」。
+    ...((inspection.contributes.widgets ?? 0) > 0
+      ? [
+          '  它带前端代码部件：部件能读到你允许它读的行情与分析数据；浏览器无法完全阻止它把这些数据带出本机（页面跳转、WebRTC 拦不住，只能检测）。',
+          '  部件自己联网只能去上面声明的域名（fetch、WebSocket 等）。',
+        ]
+      : []),
   ].join('\n')
 }
 
