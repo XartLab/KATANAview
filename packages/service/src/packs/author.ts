@@ -131,6 +131,18 @@ export async function checkPack(dir: string, options: CheckOptions = {}): Promis
     report.id = inspection.id
     await registry.load(dir, { confirmed: inspection.permissions })
     report.ok = true
+    // 工具与看板只查了外壳：组件名、数的来源、面板种类的深校验在前端（src/analysis、src/workspace），服务包不能依赖它们。
+    if ((inspection.contributes.tools ?? 0) + (inspection.contributes.boards ?? 0) > 0)
+      report.warnings.push('只查了外壳：工具与看板的深校验在装进应用时做（命令行暂不跑）')
+    const missing = await filesMissingFromTarball(dir)
+    if (missing.kind === 'error') report.warnings.push(`没能核对打包清单：${missing.message}`)
+    else if (missing.files.length > 0) {
+      report.ok = false
+      report.errors.push(
+        `清单引用的文件不在 pnpm pack 的文件清单里（装上去会缺文件；检查 package.json 的 files）：${missing.files.join('、')}`,
+      )
+      return report
+    }
     if (options.offline) {
       report.warnings.push('没有试取数据集（--offline）')
       return report
@@ -188,6 +200,56 @@ export async function checkPack(dir: string, options: CheckOptions = {}): Promis
     await registry.dispose().catch(() => undefined)
     await host.close().catch(() => undefined)
   }
+}
+
+/** 清单里引用的文件路径：file、source、declaration、wasm、entry 这些键，加运行器 args 里真有这个文件的。 */
+export async function referencedFiles(dir: string): Promise<string[]> {
+  const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')) as {
+    katana?: { contributes?: Record<string, unknown> }
+  }
+  const out = new Set<string>()
+  const norm = (path: string) => path.replace(/^\.\//, '')
+  const walkValue = async (key: string, value: unknown): Promise<void> => {
+    if (Array.isArray(value)) {
+      if (key === 'args') {
+        for (const item of value)
+          if (
+            typeof item === 'string' &&
+            (await stat(join(dir, item)).then(
+              (one) => one.isFile(),
+              () => false,
+            ))
+          )
+            out.add(norm(item))
+        return
+      }
+      for (const item of value) await walkValue(key, item)
+    } else if (value && typeof value === 'object') {
+      for (const [name, item] of Object.entries(value)) await walkValue(name, item)
+    } else if (typeof value === 'string' && ['file', 'source', 'declaration', 'wasm', 'entry'].includes(key))
+      out.add(norm(value))
+  }
+  await walkValue('contributes', manifest.katana?.contributes ?? {})
+  return [...out].sort()
+}
+
+/** 对照 `pnpm pack --dry-run` 的文件清单：清单引用的文件不在里面就是装上去会丢。pnpm 跑不了只返回原因，不当错误。 */
+export async function filesMissingFromTarball(
+  dir: string,
+  list: (cwd: string) => Promise<string[]> = packedFiles,
+): Promise<{ kind: 'ok'; files: string[] } | { kind: 'error'; message: string }> {
+  try {
+    const packed = new Set(await list(dir))
+    return { kind: 'ok', files: (await referencedFiles(dir)).filter((path) => !packed.has(path)) }
+  } catch (error) {
+    return { kind: 'error', message: error instanceof Error ? error.message.split('\n')[0]! : String(error) }
+  }
+}
+
+async function packedFiles(cwd: string): Promise<string[]> {
+  const { stdout } = await run('pnpm', ['pack', '--dry-run', '--json'], { cwd, timeout: 60_000 })
+  const parsed = JSON.parse(stdout.slice(stdout.indexOf('{'))) as { files: Array<{ path: string }> }
+  return parsed.files.map((file) => file.path)
 }
 
 /** 一份报告写成人看的文字。 */

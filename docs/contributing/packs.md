@@ -46,16 +46,21 @@ help/demo-pack/intro:
 ### 起步
 
 ```
-pnpm --filter @katanaview/service katana-pack create ~/work/my-pack --name "My pack"   # 从 templates/katana-pack 起一个（以后会搬到独立仓库；用 KATANA_PACK_TEMPLATE 指别处）
-pnpm --filter @katanaview/service katana-pack check ~/work/my-pack                     # 清单 schema 校验 + 试取一次每个数据集（--offline 只校验；--params '{"数据集":{...}}' 给试取的参数）
-pnpm --filter @katanaview/service katana-pack dev ~/work/my-pack                       # 校验、用 link: 装进数据目录，之后每次存盘重新校验
-pnpm --filter @katanaview/service katana-pack pack ~/work/my-pack                      # 校验、把 widgets-src/ 里的部件编译成单文件、pnpm pack 出 tarball
+pnpm katana-pack create ~/work/my-pack --name "My pack"   # 从 templates/katana-pack 起一个（以后会搬到独立仓库；用 KATANA_PACK_TEMPLATE 指别处）
+pnpm katana-pack check ~/work/my-pack                     # 清单 schema 校验 + 试取一次每个数据集（--offline 只校验；--params '{"数据集":{...}}' 给试取的参数）
+pnpm katana-pack dev ~/work/my-pack                       # 校验、用 link: 装进数据目录，之后每次存盘重新校验
+pnpm katana-pack pack ~/work/my-pack                      # 校验、把 widgets-src/ 里的部件编译成单文件、pnpm pack 出 tarball
 ```
 
 - `check` 跑的就是装载层自己的那一遍（清单外壳、每类的 schema、文件存在且不越界、权限覆盖），再对每个数据集试取：按配置接的数据源发一次请求（要 token 的跳过并写明），运行器真起一次进程取一张表。试取失败只是提醒，不影响退出码；校验不过才是 1。
 - `dev` 的热重载：用 `KATANA_PACKS_WATCH=1` 起本机服务（`KATANA_PACKS_WATCH=1 pnpm dev:all`），装着的包存盘就重载；新清单不合格时包停在「失败」并写原因，改好存盘再重载。装上之后要重启一次服务。
 - 部件（`contributes.widgets`）的源码放 `widgets-src/<名>.tsx`，入口写 `dist/<名>.js`；`pack` 把它连 React 与 SDK 打成一个 IIFE。SDK（`@katana/widget-sdk`）还没发到 npm，所以现在只能在本仓库里编译。
 - 发现：给仓库加 GitHub topic `katana-pack`；装的时候写 `github:owner/repo#ref`。
+
+- 在仓库根跑 `pnpm katana-pack <命令> <路径>`；相对路径按你调用时所在的目录解析（`INIT_CWD`），所以在你的包目录里写 `.` 也行：`pnpm --dir <KatanaConsole> katana-pack check .`。也可以把 bin 放进 PATH：`pnpm --dir <KatanaConsole>/packages/service link --global`，之后直接 `katana-pack check .`。
+- `check` 只查工具与看板的外壳（深校验在装进应用时做，命令行暂不跑），并核对清单引用的文件都在 `pnpm pack --dry-run` 的文件清单里（`package.json` 的 `files` 漏了就报错）。
+- `dev` 装的时候跟 `katana packs add` 一样列出网络域名与运行器命令、问一句；只有 `--yes` 才跳过。已装的包只重载，不重装。
+- **`check`（联网时）与 `dev` 会启动包里声明的运行器命令**，跟 `npm install` 跑脚本同一级的信任：不要对不信任的仓库跑。
 
 ### 每类贡献的格式（`contributes` 下的键，完整 schema 用 `katana packs schema` 打印）
 

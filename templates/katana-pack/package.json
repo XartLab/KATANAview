@@ -10,6 +10,8 @@
     "datasets",
     "tools",
     "boards",
+    "scripts",
+    "palettes",
     "i18n",
     "help",
     "runner",

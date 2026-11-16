@@ -11,7 +11,8 @@
     "e2e/qmt-trading-ui.spec.ts",
     "e2e/paper-trading.spec.ts",
     "e2e/monitor.spec.ts",
-    "e2e/alpaca.spec.ts"
+    "e2e/alpaca.spec.ts",
+    "e2e/pack-sdk.spec.ts"
   ],
   "src/panels/{panel}/**": ["e2e/{panel}*.spec.ts"],
   "src/panels/chart/**": ["e2e/chart-*.spec.ts", "e2e/indicator-*.spec.ts", "e2e/drawing-markers.spec.ts"],
@@ -148,5 +149,9 @@
   "e2e/vite.config.ts": ["*smoke*"],
   "vite.config.ts": ["*smoke*"],
   "package.json": ["*smoke*"],
-  "pnpm-lock.yaml": ["*smoke*"]
+  "pnpm-lock.yaml": ["*smoke*"],
+  "templates/katana-pack/**": ["e2e/pack-sdk.spec.ts", "e2e/packs.spec.ts"],
+  "packages/service/example-packs/**": ["e2e/pack-sdk.spec.ts", "e2e/packs.spec.ts"],
+  "packages/service/src/packs/**": ["e2e/pack-sdk.spec.ts", "e2e/packs.spec.ts"],
+  "packages/service/bin/**": ["e2e/pack-sdk.spec.ts", "e2e/packs.spec.ts"]
 }

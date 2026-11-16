@@ -4,12 +4,18 @@ A KATANAview extension pack. Made with `katana-pack create`; MIT licensed (see `
 
 ## Develop
 
+The `katana-pack` command lives in the KatanaConsole checkout (`packages/service`). Run it from there; relative paths are resolved from the directory you call it in (via `INIT_CWD`), so `.` means your pack:
+
 ```
-katana-pack check .      # validate the manifest and try one fetch per dataset
-katana-pack dev .        # link into your local service and hot-reload on save
-katana-pack pack .       # build widgets (if any) and produce a tarball
-katana packs add <path>  # install into a service by hand
+cd ~/work/my-pack
+pnpm --dir <KatanaConsole> katana-pack check .      # validate the manifest, check the files made it into the tarball, try one fetch per dataset
+pnpm --dir <KatanaConsole> katana-pack dev .        # lists the permissions and asks (--yes skips it), links into your local service, re-checks on save
+pnpm --dir <KatanaConsole> katana-pack pack .       # build widgets (if any) and produce a tarball
 ```
+
+Or put the binary on your PATH once: `pnpm --dir <KatanaConsole>/packages/service link --global`, then `katana-pack check .` works anywhere.
+`check` only validates the shell of tools and boards; their deep checks run when the pack is installed in the app.
+Do not run `check` or `dev` on a repository you do not trust: they start the pack's runner commands.
 
 Add the GitHub topic `katana-pack` to your repository so others can find it.
 

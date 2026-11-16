@@ -38,6 +38,25 @@ export function describePermissions(inspection: PackInspection): string {
   ].join('\n')
 }
 
+/** 装的时候给人看权限并问一句；`yes` 才跳过问（测试与脚本用，醒目写明）。katana packs 与 katana-pack dev 共用同一个确认。 */
+export function makeConfirm(out: (text: string) => void, yes: boolean): Confirm {
+  return async (inspection) => {
+    out(describePermissions(inspection))
+    if (yes) {
+      out('!! 已加 --yes：跳过了上面这些权限的确认，包要的网络域名与运行器命令都已默认同意。')
+      return true
+    }
+    if (!process.stdin.isTTY) {
+      out('没有终端可以确认；确认过的话加 --yes。')
+      return false
+    }
+    const rl = createInterface({ input: process.stdin, output: process.stdout })
+    const answer = await rl.question('装吗？[y/N] ')
+    rl.close()
+    return /^y(es)?$/i.test(answer.trim())
+  }
+}
+
 export async function main(argv: string[], out: (text: string) => void = console.log): Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -63,18 +82,7 @@ export async function main(argv: string[], out: (text: string) => void = console
   const dataDir = values['data-dir'] ?? defaultDataDir()
   const registry = createDefaultPackRegistry({ profile: 'default' })
   const manager = createPackManager({ root: join(dataDir, 'packs'), registry })
-  const ask: Confirm = async (inspection) => {
-    out(describePermissions(inspection))
-    if (values.yes) return true
-    if (!process.stdin.isTTY) {
-      out('没有终端可以确认；确认过的话加 --yes。')
-      return false
-    }
-    const rl = createInterface({ input: process.stdin, output: process.stdout })
-    const answer = await rl.question('装吗？[y/N] ')
-    rl.close()
-    return /^y(es)?$/i.test(answer.trim())
-  }
+  const ask = makeConfirm(out, values.yes === true)
   try {
     const failures = await manager.start()
     for (const failure of failures) out(`装不上 ${failure.name}：${failure.error}`)

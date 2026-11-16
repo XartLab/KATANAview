@@ -6,19 +6,21 @@ import { register } from 'node:module'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { defaultDataDir } from '../data-dir.ts'
-import { createDefaultPackRegistry } from './index.ts'
-import { createPackManager } from './manager.ts'
+import { devInstall } from './author-dev.ts'
+import { makeConfirm } from './cli.ts'
 import { PackError } from './types.ts'
 
 const USAGE = `用法：
   katana-pack create <目录> [--id <包 id>] [--name <名字>] [--author <作者>]   从模板起一个包
   katana-pack check [目录] [--offline] [--params <JSON>]                        按清单 schema 校验，并试取一次每个数据集
-  katana-pack dev [目录] [--data-dir <目录>]                                     校验、用 link: 装进本机服务的数据目录，之后每次存盘重新校验
+  katana-pack dev [目录] [--data-dir <目录>] [--yes]                                 校验、列出要的权限并确认（--yes 才跳过）、用 link: 装进数据目录；已装就重载；之后每次存盘重新校验
   katana-pack pack [目录] [--out <目录>] [--online]                              校验、编译部件（widgets-src/）、打成 tarball
 热重载：用 KATANA_PACKS_WATCH=1 起本机服务（pnpm dev:all），装进去的包存盘后自动重载。`
 
 // 数据源的映射用到市场包，它的代码引入不带扩展名（给打包器写的）：Node 直接跑要先登记解析钩子，同 standalone.ts。
 register('../dev/ts-resolve.mjs', import.meta.url)
+// `pnpm katana-pack <命令> <路径>` 由 pnpm 在包目录里跑，相对路径要按调用者的目录（INIT_CWD）解析。
+const here = () => process.env.INIT_CWD || process.cwd()
 const { checkPack, createPack, formatReport, packPack } = await import('./author.ts')
 
 export async function main(argv: string[], out: (text: string) => void = console.log): Promise<number> {
@@ -35,6 +37,7 @@ export async function main(argv: string[], out: (text: string) => void = console
       out: { type: 'string' },
       'data-dir': { type: 'string' },
       once: { type: 'boolean' },
+      yes: { type: 'boolean' },
       help: { type: 'boolean' },
     },
   })
@@ -49,7 +52,7 @@ export async function main(argv: string[], out: (text: string) => void = console
         out(USAGE)
         return 2
       }
-      const made = await createPack(target, {
+      const made = await createPack(resolve(here(), target), {
         ...(values.id ? { id: values.id } : {}),
         ...(values.name ? { name: values.name } : {}),
         ...(values.author ? { author: values.author } : {}),
@@ -58,7 +61,7 @@ export async function main(argv: string[], out: (text: string) => void = console
       out(`下一步：katana-pack check ${made.dir}`)
       return 0
     }
-    const dir = resolve(target ?? '.')
+    const dir = resolve(here(), target ?? '.')
     const params = values.params ? (JSON.parse(values.params) as Record<string, Record<string, unknown>>) : undefined
     if (command === 'check') {
       const report = await checkPack(dir, { offline: values.offline === true, ...(params ? { params } : {}) })
@@ -66,7 +69,7 @@ export async function main(argv: string[], out: (text: string) => void = console
       return report.ok ? 0 : 1
     }
     if (command === 'pack') {
-      const tarball = await packPack(dir, values.out ?? join(dir, 'dist-pack'), out, {
+      const tarball = await packPack(dir, resolve(here(), values.out ?? join(dir, 'dist-pack')), out, {
         offline: values.online !== true,
       })
       out(`已打包：${tarball}`)
@@ -76,20 +79,21 @@ export async function main(argv: string[], out: (text: string) => void = console
       const first = await checkPack(dir, { offline: true })
       out(formatReport(first))
       if (!first.ok) return 1
-      const dataDir = values['data-dir'] ?? defaultDataDir()
-      const registry = createDefaultPackRegistry({ profile: 'default' })
-      const manager = createPackManager({ root: join(dataDir, 'packs'), registry })
-      try {
-        await manager.start()
-        const installed = (await manager.list()).some((item) => item.name === first.id)
-        if (installed) out(`${first.id} 已经装在 ${dataDir}（link 的目录存盘后由服务重载）`)
-        else {
-          const result = await manager.add(`link:${dir}`, async () => true)
-          out(result.installed ? `已用 link: 装进 ${dataDir}；重启一次本机服务，之后存盘即热重载` : '没有装')
-        }
-      } finally {
-        await registry.dispose()
+      const dataDir = values['data-dir'] ? resolve(here(), values['data-dir']) : defaultDataDir()
+      const result = await devInstall(dir, { dataDir, confirm: makeConfirm(out, values.yes === true), out })
+      if (result.state === 'failed') {
+        out(`失败：${result.message}`)
+        return 1
       }
+      if (result.state === 'declined') {
+        out('没有装（未确认）；确认过的话加 --yes。')
+        return 1
+      }
+      out(
+        result.state === 'installed'
+          ? `已用 link: 装进 ${dataDir}；重启一次本机服务（KATANA_PACKS_WATCH=1），之后存盘即热重载`
+          : `${result.id} 已经装着，已重读目录（没有重装）`,
+      )
       if (values.once) return 0
       out('监听中，Ctrl-C 退出')
       let timer: ReturnType<typeof setTimeout> | undefined
