@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Chart: the read-only order lines on a chart outside replay now show every order that is still working or partly filled. Before, only the latest 5000 orders were read, so an older order that was still open did not appear once an account had more than 5000 orders.'
+time: 2026-11-16T04:21:28Z
