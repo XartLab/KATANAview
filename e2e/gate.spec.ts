@@ -38,6 +38,10 @@ async function openGate(page: Page, { service }: { service: boolean }) {
 }
 
 const status = (page: Page) => page.locator('.kc-gate-status')
+/**
+ * 灯当前的底色。灯换颜色有 60 ms 的渐变（@katana-ui/react 的 led.css：transition background-color 60ms），状态文字一变就读会读到
+ * 两种颜色中间的那一色（#1728：期望 rgb(91, 211, 107)、读到 rgb(118, 193, 94)）。所以要断言「变成了某色」时用 expect.poll 等它落定。
+ */
 const ledColor = (page: Page) =>
   status(page)
     .locator('.k-led')
@@ -83,7 +87,8 @@ test('打开根路径先见开屏页：KATANA 字标、锦鲤池画上了像素�
 test('连上后：灯是连接色、读数两格都有内容；面板标着让鱼绕开', async ({ page }) => {
   await openGate(page, { service: true })
   await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
-  expect(await ledColor(page)).toBe(await tokenColor(page, '--signal-green'))
+  const green = await tokenColor(page, '--signal-green')
+  await expect.poll(() => ledColor(page)).toBe(green)
   const lcds = page.locator('.kc-gate-readout .k-lcd')
   await expect(lcds).toHaveCount(2)
   await expect(lcds.nth(0).locator('.v')).toHaveText(/^127\.0\.0\.1:\d+$/)
@@ -104,7 +109,8 @@ test('停掉本机服务：文案变「本机服务断了」，灯变红，出�
   await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
   await lanes.remove(made.get(page)!)
   await expect(status(page)).toContainText('本机服务断了', { timeout: 15_000 })
-  expect(await ledColor(page)).toBe(await tokenColor(page, '--signal-red'))
+  const red = await tokenColor(page, '--signal-red')
+  await expect.poll(() => ledColor(page)).toBe(red)
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible()
   await expect(page.locator('.kc-gate-command')).toHaveText('katana-console')
   await expect(page.getByText('在终端里运行：')).toBeVisible()
