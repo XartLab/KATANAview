@@ -108,6 +108,31 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - **强平分桶与连环强平判定**：[`packages/market/src/liquidation-buckets.ts`](packages/market/src/liquidation-buckets.ts) 照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，2026-11-12 读）`lib/engine/derivatives.ts` 的 `bucketLiquidations`、`summarizeLiquidations`、`isLiquidationCascade` 改写为 TypeScript，输入换成本项目的强平类型，阈值改成可配置参数。版权行待核对（上游 LICENSE 末尾的版权行没填）。上游没有 NOTICE 文件，本项目不依赖该仓库。
 
 - **OKX 强平**：[`packages/service/src/exchanges/okx/liquidations.ts`](packages/service/src/exchanges/okx/liquidations.ts) 的订阅形状、方向判定、张数乘合约面值、按品种过滤，照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，版权行待核对：其 LICENSE 末尾的版权行没填；2026-11-12 读 `lib/adapters/exchanges.ts` 的 `OKXFuturesAdapter`）的做法用 TypeScript 重新写出，字段口径以 OKX 官方文档为准。文件头部说明出处。本项目不依赖该仓库。
+- **进程外运行器**（[`packages/service/src/runners/`](packages/service/src/runners)，#2059）：`process.ts` 的起进程、握手、分页列 tool、关闭幂等并等进程真退出的做法，`env.ts` 的子进程环境隔离（它们用密钥类名字的正则做黑名单，这里改成白名单），以及 `process.ts` 里 tool 列表的页数上限，照 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT，Copyright (c) 2026 DeepSeek，提交 `39163dd3`，2026-11-15 读 `packages/mcp/mcp-client/src/{generation,probe,transport}.ts` 与 `packages/subprocess/subprocess/src/index.ts`）改写，不接它的 Cordis 与重连；各文件头写出处。`transport.ts` 的 stdio 传输照官方 SDK 的 `StdioClientTransport`（`client/stdio.js`）改写（detached 起进程、按进程组收拾整棵树），进程组与进程树的函数搬自 DeepSeek Harness 的 `packages/subprocess/subprocess-local/src/spawn.ts`（`killGroup`、`taskkillProcessTree`）。MCP 协议用官方 SDK `@modelcontextprotocol/sdk` 1.32.2（MIT，Copyright (c) 2024 Anthropic, PBC，npm 发布于 2026-10-23），只在服务进程里用。结果缓存用 `lru-cache` 11.5.3（ISC，Copyright (c) 2010-2023 Isaac Z. Schlueter and Contributors，npm 发布于 2026-09-18）。
+
+  ```text
+  MIT License
+
+  Copyright (c) 2026 DeepSeek
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
 - **Nasdaq 经济日历**：[`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) 从 [OpenBB](https://github.com/OpenBB-finance/OpenBB) 移植为 TypeScript（Apache License 2.0，Copyright (c) 2021-2026 OpenBB Inc.；2026-10-26 查阅 `develop` 分支，commit `7df7d0c`）。上游 `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` 提供每日一次请求、行字段、`&nbsp;` 处理及缺失时间的行处理；`openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py` 提供请求头和 `rCode` 检查。文件头部标明上游路径与改动（`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`）；许可证文本位于同目录的 [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt)。OpenBB 没有 NOTICE 文件，本项目不依赖 OpenBB。
 
 - **QMT 桥**：[`bridges/qmt/katanaqmt/`](bridges/qmt/katanaqmt) 以 [2233admin/qmtcli](https://github.com/2233admin/qmtcli)（MIT，Copyright (c) 2026 2233admin；2026-11-07 查阅 `main`，commit `ad500c6`）为底：`xt_adapter.py` 沿用它 `gateway.py` 里 xtquant SDK 路径的发现、`XtQuantTrader` 的启动与订阅顺序、`order_stock` / `cancel_order_stock` 的调用写法（撤销前的版本），`auth.py` 与 `core.py` 的「默认锁住、令牌逐笔授权、审计」是针对它 2026-10-19 的未授权测试单（改只读的提交说明）新写的。委托回调的做法参考 [vnpy/vnpy_xt](https://github.com/vnpy/vnpy_xt)（MIT，2026-11-07 读，没有复制代码）。文件头标 `AGPL-3.0-only AND MIT`；许可证文本在 [`bridges/qmt/LICENSE-qmtcli.txt`](bridges/qmt/LICENSE-qmtcli.txt)。xtquant 是迅投的专有包，不随本仓库分发，由用户从 QMT 客户端或 PyPI 装。
