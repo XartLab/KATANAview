@@ -8,7 +8,7 @@
 // Figma 的做法见 https://www.figma.com/plugin-docs/how-plugins-run/ （页面内容的读取日期：待核对）。
 // 没有搬的：VS Code 的这页是 service worker 加两层 iframe 的壳，内层 iframe 给了 allow-same-origin（它的内容在独立的 vscode-webview 源下）；
 // 我们的部件不给 allow-same-origin，没有那层壳（决策记录 0053）。
-import { NETWORK_HOST } from './manifest'
+import { NETWORK_HOST } from './manifest.ts'
 
 /** 一个 realm 的子域名标签：`w-` 加 16 位十六进制。每个 realm 一个，浏览器按站点分进程（决策记录 0053 第 8 条）。 */
 export const REALM_LABEL = /^w-[0-9a-f]{16}$/

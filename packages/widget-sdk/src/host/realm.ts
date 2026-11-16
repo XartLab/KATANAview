@@ -6,7 +6,7 @@
 // 「Same-origin access is not hostile-code isolation」；我们的部件是不透明源，读不到父页、cookie 与存储。
 import { CallOptions, connect, WindowMessenger, type RemoteProxy } from 'penpal'
 import { z } from 'zod/v4'
-import { deferred } from '../deferred'
+import { deferred } from '../deferred.ts'
 import {
   DEFAULT_LIMITS,
   encodeBootstrap,
@@ -20,8 +20,8 @@ import {
   type StopReason,
   type WidgetClientMethods,
   type WidgetContext,
-} from '../protocol'
-import { boundedSize, countingMessenger, createRateGate } from './flood'
+} from '../protocol.ts'
+import { boundedSize, countingMessenger, createRateGate } from './flood.ts'
 
 /** 宿主这头真正做事的接口：realm 把参数验过、数过、挂上取消信号再转给它们。抛出的错回给部件的那次调用。 */
 export type HostApi = {
