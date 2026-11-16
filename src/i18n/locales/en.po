@@ -89,6 +89,10 @@ msgstr "; "
 msgid "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
 msgstr "; also {0, plural, one {# entry} other {# entries}} unchanged and {1, plural, one {# entry} other {# entries}} empty or unconfirmed, not imported"
 
+#: src/shell/PackDetail.tsx
+msgid "；运行器命令："
+msgstr "; runner commands: "
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "… (too long, the rest is not shown)"
@@ -192,6 +196,12 @@ msgstr "{0}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
+
+#. placeholder {0}: parsed.pack
+#. placeholder {1}: parsed.id
+#: src/analysis/pack-tools.ts
+msgid "{0} 不再提供工具 {1}"
+msgstr "{0} no longer provides the tool {1}"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -1536,6 +1546,10 @@ msgstr "*ST"
 msgid "# 模拟复盘报告"
 msgstr "# Simulated review report"
 
+#: src/shell/PackDetail.tsx
+msgid "← 返回列表"
+msgstr "← Back to list"
+
 #: src/shell/SymbolSearch.tsx
 msgid "0 个合约"
 msgstr "0 contracts"
@@ -1544,7 +1558,6 @@ msgstr "0 contracts"
 msgid "1 周"
 msgstr "1 week"
 
-#: src/analysis/economic-calendar.ts
 #: src/shell/alert-form.ts
 msgid "1 天"
 msgstr "1 day"
@@ -1559,10 +1572,6 @@ msgstr "1 hour"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.Y"
 msgstr "1 year"
-
-#: src/analysis/economic-calendar.ts
-msgid "14 天"
-msgstr "14 days"
 
 #: src/analysis/tools.ts
 msgid "15 分钟"
@@ -1612,14 +1621,6 @@ msgstr "3 columns"
 #: src/shell/LayoutMenu.tsx
 msgid "3 列 × 2 行"
 msgstr "3 columns × 2 rows"
-
-#: src/analysis/economic-calendar.ts
-msgid "3 天"
-msgstr "3 days"
-
-#: src/analysis/economic-calendar.ts
-msgid "3 天前"
-msgstr "3 days ago"
 
 #: src/shell/LayoutMenu.tsx
 msgid "3 行"
@@ -1677,14 +1678,6 @@ msgstr "6 rows"
 #: src/shell/LayoutMenu.tsx
 msgid "7 列"
 msgstr "7 columns"
-
-#: src/analysis/economic-calendar.ts
-msgid "7 天"
-msgstr "7 days"
-
-#: src/analysis/economic-calendar.ts
-msgid "7 天前"
-msgstr "7 days ago"
 
 #: src/shell/LayoutMenu.tsx
 msgid "8 列"
@@ -2277,11 +2270,6 @@ msgstr "KATANA research · Excalidraw infinite canvas; AI output is a suggestion
 #: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA Research · TradingView crypto screener"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.economic-calendar.reference"
-msgstr "KATANA Research · Built-in analysis tool (ATAS Economic Calendar, TradingView Economic Calendar)"
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
@@ -3005,6 +2993,10 @@ msgstr "Next workspace"
 msgid "下个月"
 msgstr "Next month"
 
+#: src/shell/PackDetail.tsx
+msgid "下单、账户、密钥：永远没有"
+msgstr "Orders, accounts, keys: never"
+
 #: src/connections/agent-permissions.ts
 msgid "下单必须经人确认（决策记录 0006），不提供「允许」"
 msgstr "Placing orders needs human confirmation (decision record 0006); \"Allow\" is not offered"
@@ -3229,15 +3221,6 @@ msgstr "N/A"
 msgid "东京"
 msgstr "Tokyo"
 
-#: src/analysis/economic-calendar.ts
-msgctxt "重要度"
-msgid "中"
-msgstr "Medium"
-
-#: src/analysis/economic-calendar.ts
-msgid "中及以上"
-msgstr "Medium and above"
-
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.badKeyLength"
@@ -3269,10 +3252,6 @@ msgstr "Buy"
 #: src/workspace/proposals.ts
 msgid "买入"
 msgstr "Buy"
-
-#: src/analysis/economic-calendar.ts
-msgid "事件"
-msgstr "Event"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -3433,17 +3412,9 @@ msgstr "Rejected by the user"
 msgid "execution.risk.notifyOnly"
 msgstr "Notify only"
 
-#: src/analysis/economic-calendar.ts
-msgid "仅高"
-msgstr "High only"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.today"
-msgstr "Today"
-
-#: src/analysis/economic-calendar.ts
-msgid "今天"
 msgstr "Today"
 
 #: src/workspace/CloseConfirmDialog.tsx
@@ -3498,6 +3469,10 @@ msgstr "Copy from"
 #: src/shell/CustomSourceEditor.tsx
 msgid "从文件导入"
 msgstr "Import from file"
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "从模板新建…"
+msgstr "New from template…"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -3581,6 +3556,10 @@ msgstr "Invalid proxy settings: check the type, host and port"
 #: packages/service/src/network/network.ts
 msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
+
+#: src/shell/packs-model.ts
+msgid "代码部件"
+msgstr "Code widgets"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
@@ -3699,11 +3678,6 @@ msgstr "Session"
 msgid "伦敦"
 msgstr "London"
 
-#: src/analysis/economic-calendar.ts
-msgctxt "重要度"
-msgid "低"
-msgstr "Low"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -3717,6 +3691,10 @@ msgstr "You declined this read; the simulated agent no longer reads the watchlis
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badCommission"
 msgstr "Commission must be a decimal string not less than 0"
+
+#: src/shell/PackDetail.tsx
+msgid "使用"
+msgstr "Use"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
@@ -3827,6 +3805,10 @@ msgstr "Stopped at {time} · {reason}"
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
 
+#: src/shell/PackDetail.tsx
+msgid "停用"
+msgstr "Stop using"
+
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
 msgid "允许"
@@ -3923,7 +3905,6 @@ msgstr "Global"
 msgid "全选"
 msgstr "Select all"
 
-#: src/analysis/economic-calendar.ts
 #: src/shell/AgentRow.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
@@ -3979,10 +3960,6 @@ msgstr "None connected"
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "Clear all"
-
-#: src/analysis/economic-calendar.ts
-msgid "公布"
-msgstr "Actual"
 
 #: src/connections/connection-state.ts
 msgid "公开行情，没有账户"
@@ -4099,9 +4076,17 @@ msgstr "Other"
 msgid "内容"
 msgstr "content"
 
+#: src/panels/CatalogItems.tsx
+#: src/shell/PacksSettingsPage.tsx
 #: src/shell/TranslationTable.tsx
+#: src/shell/WorkspaceManagerDialog.tsx
 msgid "内置"
 msgstr "Built-in"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.pack.builtin-source"
+msgstr "Built-in extension {pack}"
 
 #: src/shell/TranslationEditor.tsx
 msgid "内置译文"
@@ -4249,6 +4234,10 @@ msgstr "Error: {0}"
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
 msgstr "Distribution"
+
+#: src/shell/packs-model.ts
+msgid "分析工具"
+msgstr "Analysis tools"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4508,10 +4497,6 @@ msgstr "Expiry"
 msgid "alerts.draft.expiryPast"
 msgstr "Expiration time must be in the future"
 
-#: src/analysis/economic-calendar.ts
-msgid "前值"
-msgstr "Previous"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.uiOnly"
@@ -4678,6 +4663,14 @@ msgstr "Sell"
 msgid "占位符和源文对不上：{0}"
 msgstr "Placeholders don't match the source: {0}"
 
+#: src/shell/PackDetail.tsx
+msgid "卸载"
+msgstr "Uninstall"
+
+#: src/shell/PackDetail.tsx
+msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
+msgstr "Cells that use it will show \"Extension uninstalled\". Uninstall?"
+
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "Reason"
@@ -4791,6 +4784,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -4812,6 +4806,10 @@ msgstr "Unpin"
 #: src/panels/CatalogItems.tsx
 msgid "取消固定：{0}"
 msgstr "Unpin: {0}"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "取消安装"
+msgstr "Cancel install"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -5048,6 +5046,10 @@ msgstr "Too many drawings combined to store"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "同意并安装"
+msgstr "Approve and install"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -5331,10 +5333,6 @@ msgstr "Pin to toolbar: {0}"
 #: src/shell/App.tsx
 msgid "固定的面板"
 msgstr "Pinned panels"
-
-#: src/analysis/economic-calendar.ts
-msgid "国家/地区"
-msgstr "Country/region"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -5688,10 +5686,6 @@ msgstr "Commodities"
 msgid "大小来自"
 msgstr "Size by"
 
-#: src/analysis/economic-calendar.ts
-msgid "天数"
-msgstr "Days"
-
 #: src/shell/TranslationEditor.tsx
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 msgstr "Too long: at most {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}"
@@ -5712,6 +5706,24 @@ msgstr "Fields"
 #: src/analysis/tools.ts
 msgid "存下的工具定义不合规"
 msgstr "Saved tool definition is invalid"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "它永远不能下单、读账户、读密钥。"
+msgstr "It can never place orders, read accounts or read keys."
+
+#. placeholder {0}: install.add.pack.id
+#. placeholder {1}: install.add.pack.version
+#: src/shell/PacksSettingsPage.tsx
+msgid "安装 {0} {1}？"
+msgstr "Install {0} {1}?"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "安装…"
+msgstr "Install…"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "安装扩展"
+msgstr "Install extension"
 
 #: src/shell/AppSettingsDialog.tsx
 #: src/shell/MyStuffDialog.tsx
@@ -5966,6 +5978,14 @@ msgid "panel.group.tools.title"
 msgstr "Tools"
 
 #: src/analysis/tools.ts
+msgid "工具不存在"
+msgstr "Tool does not exist"
+
+#: src/analysis/tools.ts
+msgid "工具不存在：{tool}；在工具条上换一份"
+msgstr "Tool does not exist: {tool}; pick another on the toolbar"
+
+#: src/analysis/tools.ts
 msgid "工具定义不合规"
 msgstr "Invalid tool definition"
 
@@ -6093,6 +6113,11 @@ msgstr "Deleted account \"{name}\""
 msgid "已删除「{0}」"
 msgstr "Deleted \"{0}\""
 
+#. placeholder {0}: entry.id
+#: src/shell/PacksSettingsPage.tsx
+msgid "已卸载 {0}"
+msgstr "Uninstalled {0}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cancelled"
@@ -6122,6 +6147,10 @@ msgstr "Applied indicator template \"{templateName}\""
 #: src/workspace/store.ts
 msgid "已存指标模板「{saved}」"
 msgstr "Saved indicator template \"{saved}\""
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "已安装"
+msgstr "Installed"
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -6224,6 +6253,11 @@ msgstr "Applied \"{0}\" to the chart"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.rejected"
 msgstr "Rejected"
+
+#. placeholder {0}: workspace.name
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "已按模板新建 {0}"
+msgstr "Created {0} from the template"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6357,6 +6391,19 @@ msgstr "The expiration time has passed; set a new expiration time first"
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredEdit"
 msgstr "The expiration time has passed; set a new expiration time or remove it"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "已装的扩展"
+msgstr "Installed extensions"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
+msgstr "Installed extension packs: version, permissions and what each registers (tools, board templates, datasets, palettes, language packs, help). You see the permissions before installing, and nothing installs until you approve; you can also uninstall."
+
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
+msgstr "The limit of {MAX_WORKSPACES, plural, other {# workspaces}} is reached. The original workspace is unchanged."
 
 #: src/connections/connection-view.ts
 msgid "已连上"
@@ -6501,6 +6548,10 @@ msgstr "market"
 msgid "市场"
 msgstr "Market"
 
+#: src/shell/PackDetail.tsx
+msgid "市场："
+msgstr "Markets: "
+
 #: src/connections/dataset-names.ts
 msgid "市场宽度"
 msgstr "Market breadth"
@@ -6544,12 +6595,17 @@ msgctxt "tooltip"
 msgid "布局：多图排列"
 msgstr "Layout: multi-chart arrangements"
 
+#: src/workspace/pack-boards.ts
+msgid "布局不合规：要跟导出的工作区同一个格式（panes、tree、focusedPaneId、maximizedPaneId，面板的 id、种类、设置都要合规）"
+msgstr "Invalid layout: it must use the same format as an exported workspace (panes, tree, focusedPaneId, maximizedPaneId; panel ids, kinds and settings must all be valid)"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.help.title"
 msgstr "Help"
 
 #: src/shell/MainMenu.tsx
+#: src/shell/packs-model.ts
 msgid "帮助"
 msgstr "Help"
 
@@ -6996,6 +7052,20 @@ msgstr "Open settings"
 msgid "打开连接"
 msgstr "Open connections"
 
+#: src/shell/settings-pages.ts
+msgid "扩展"
+msgstr "Extensions"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.group.extensions.title"
+msgstr "Extensions"
+
+#. js-lingui-explicit-id
+#: src/panels/pack-catalog.ts
+msgid "panel.pack.source"
+msgstr "Extension {pack} {version}"
+
 #: src/shell/TranslationTable.tsx
 msgid "扩展包"
 msgstr "Extension pack"
@@ -7003,6 +7073,31 @@ msgstr "Extension pack"
 #: src/i18n/catalogs.ts
 msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgstr "Entry ids of pack \"{name}\" must start with {prefix}"
+
+#: src/analysis/tools.ts
+msgid "扩展工具"
+msgstr "Extension tools"
+
+#. placeholder {0}: parsed.pack
+#: src/analysis/pack-tools.ts
+msgid "扩展工具「{0}」要本机服务才取得到：服务没连上"
+msgstr "The extension tool \"{0}\" needs the local service, which is not connected"
+
+#. placeholder {0}: parsed.pack
+#: src/analysis/pack-tools.ts
+msgid "扩展已卸载：{0}"
+msgstr "Extension uninstalled: {0}"
+
+#. placeholder {0}: parsed.pack
+#. placeholder {1}: pack.error ?? ''
+#: src/analysis/pack-tools.ts
+msgid "扩展装载失败：{0}（{1}）"
+msgstr "Extension failed to load: {0} ({1})"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "Extension palette"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7087,6 +7182,10 @@ msgstr "Indicator · Pane"
 msgid "指标 · 叠主图"
 msgstr "Indicator · Overlay"
 
+#: src/shell/packs-model.ts
+msgid "指标脚本"
+msgstr "Indicator scripts"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.estimatedFills"
@@ -7123,10 +7222,6 @@ msgstr ""
 #: src/connections/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
-
-#: src/analysis/economic-calendar.ts
-msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
-msgstr "Economic events grouped by day: time, country/region, importance, previous, forecast and actual, with the actual colored by its difference from the forecast"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -7581,6 +7676,10 @@ msgstr "No such instrument in the data source: {ref}"
 msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
 
+#: src/shell/packs-model.ts
+msgid "数据集"
+msgstr "Datasets"
+
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
@@ -7766,6 +7865,9 @@ msgid "service.okx.external.noTag"
 msgstr "none"
 
 #: src/shell/AccountSummary.tsx
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/PackDetail.tsx
+#: src/shell/PacksSettingsPage.tsx
 #: src/shell/SymbolSearch.tsx
 msgid "无"
 msgstr "None"
@@ -7824,7 +7926,6 @@ msgstr "Daily"
 msgid "时区"
 msgstr "Time zone"
 
-#: src/analysis/economic-calendar.ts
 #: src/ledger/csv.ts
 msgid "时间"
 msgstr "Time"
@@ -7844,14 +7945,6 @@ msgstr "Time \"{textValue}\" occurs twice in {zone} (DST ends); use a fixed offs
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed offset (e.g. +08:00)"
-
-#: src/analysis/economic-calendar.ts
-msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
-msgstr "Times follow the display time zone. An actual above the forecast is colored up and below it down: the color shows direction, not good or bad news. Importance is KATANA's own tier by event name, not a data provider's rating. Data comes from Nasdaq's public web endpoint, not an official API."
-
-#: src/analysis/economic-calendar.ts
-msgid "昨天"
-msgstr "Yesterday"
 
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
@@ -8035,6 +8128,10 @@ msgstr "Local history data"
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "Local script"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "本地路径，或 github:owner/repo#ref"
+msgstr "Local path, or github:owner/repo#ref"
 
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
@@ -8235,6 +8332,14 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "This software is not investment advice."
 
+#: src/shell/PackDetail.tsx
+msgid "权限"
+msgstr "Permissions"
+
+#: src/shell/PackDetail.tsx
+msgid "权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名："
+msgstr "Permissions changed, confirmation needed: this extension now asks for more than you approved, so it is not loaded. New network domains: "
+
 #: src/shell/ConnectionForm.tsx
 msgid "权限只勾「读取」；自己设一个 Passphrase 并记下来，OKX 不会再显示。"
 msgstr "Tick Read only. Set a Passphrase and write it down; OKX will not show it again."
@@ -8292,6 +8397,10 @@ msgstr "Find drawing tools, indicators, commands, intervals, settings and panels
 #: src/shell/PendingQueueDialog.tsx
 msgid "查看并处理…"
 msgstr "Review…"
+
+#: src/shell/PackDetail.tsx
+msgid "查看并确认…"
+msgstr "Review and approve…"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -8522,6 +8631,10 @@ msgstr "Template {op}"
 msgid "模板 {op} {name}"
 msgstr "Template {op} {name}"
 
+#: src/workspace/pack-boards.ts
+msgid "模板要有 name 和 layout"
+msgstr "A template needs a name and a layout"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.leg.stopLoss"
@@ -8570,6 +8683,14 @@ msgstr "The take-profit price must be {direction} the entry price {reference}"
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在取扩展清单…"
+msgstr "Loading the extension list…"
+
+#: src/analysis/tools.ts
+msgid "正在取扩展登记的工具…"
+msgstr "Loading tools registered by extensions…"
+
 #: src/shell/gate-model.ts
 msgid "正在找本机服务"
 msgstr "Looking for the local service"
@@ -8579,10 +8700,18 @@ msgstr "Looking for the local service"
 msgid "正在找本机服务…"
 msgstr "Looking for the local service…"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在撤掉…"
+msgstr "Removing…"
+
 #: src/shell/ConnectionRow.tsx
 #: src/shell/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "Testing…"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在登记…"
+msgstr "Registering…"
 
 #: src/shell/MyStuff.tsx
 msgid "正在看"
@@ -8592,10 +8721,18 @@ msgstr "Current"
 msgid "正在等待你的 Agent"
 msgstr "Waiting for your Agent"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在装进来并读清单…"
+msgstr "Installing and reading the manifest…"
+
 #: src/shell/NetworkSettingsPage.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "Loading…"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "正在读新权限…"
+msgstr "Reading the new permissions…"
 
 #: src/ui/loading-texts.ts
 #: src/ui/LoadingSkeleton.tsx
@@ -8749,6 +8886,10 @@ msgstr "Not deleted: the browser storage could not be written. The language is s
 msgid "没办成"
 msgstr "That did not work"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "没卸载成：连不上本机服务"
+msgstr "Not uninstalled: cannot reach the local service"
+
 #: src/shell/AgentInvite.tsx
 msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "Copy failed. Click the text above to select it, then copy by hand"
@@ -8841,6 +8982,10 @@ msgstr "Not in a replay: start a replay first, then open the replay account"
 #: src/workspace/store.ts
 msgid "没有在试穿的改动"
 msgstr "No changes are being previewed"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没有安装"
+msgstr "Not installed"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
@@ -9031,6 +9176,11 @@ msgstr "No such account, or the account is archived"
 msgid "没有这个连接"
 msgstr "No such connection"
 
+#. placeholder {0}: listOf([...new Set(unknown)])
+#: src/workspace/pack-boards.ts
+msgid "没有这些面板种类：{0}"
+msgstr "No such panel kinds: {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.notFound"
@@ -9102,6 +9252,10 @@ msgstr "No such trade"
 msgid "没有这篇帮助文档：{doc}"
 msgstr "No such help document: {doc}"
 
+#: src/shell/PackDetail.tsx
+msgid "没有进目录："
+msgstr "Not in the catalog: "
+
 #: src/shell/ConnectionForm.tsx
 msgid "没有连上"
 msgstr "Could not connect"
@@ -9110,6 +9264,10 @@ msgstr "Could not connect"
 msgctxt "tooltip"
 msgid "没有连上本机服务"
 msgstr ""
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没有连上本机服务：扩展包装在服务里，要先连上它。"
+msgstr "Not connected to the local service: extension packs live in the service, so connect to it first."
 
 #: src/connections/builtin-chat.ts
 msgid "没有连上本机服务：自带助手跑在本机服务里"
@@ -9149,6 +9307,18 @@ msgstr "Couldn't execute: {0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "Couldn't reject: {0}"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没装上"
+msgstr "Not installed"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没装上：连不上本机服务"
+msgstr "Not installed: cannot reach the local service"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "没连上本机服务"
+msgstr "Not connected to the local service"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -9568,6 +9738,10 @@ msgstr "Leave empty to keep the saved one"
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "Log in to OKX, switch to Demo Trading and create an API key under API management (menu names follow the OKX page; to be verified)."
 
+#: src/shell/PackDetail.tsx
+msgid "登记了什么"
+msgstr "What it registers"
+
 #: src/agent/ops.ts
 msgid "白板：提建议"
 msgstr "Whiteboard: propose"
@@ -9584,6 +9758,16 @@ msgstr "Percentage must be less than 100"
 #: src/analysis/tools.ts
 msgid "的副本"
 msgstr "copy"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
+msgstr "A set of colors laid over the current theme, from an installed extension; unavailable until an extension brings palettes"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
+msgstr "A set of colors laid over the current theme, from an installed extension; choose None to go back to the theme's own colors."
 
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
@@ -9604,6 +9788,11 @@ msgstr "Same percent axis"
 #: src/shell/PendingQueueDialog.tsx
 msgid "看完整输入"
 msgstr "View full input"
+
+#: src/shell/packs-model.ts
+#: src/shell/WorkspaceManagerDialog.tsx
+msgid "看板模板"
+msgstr "Board templates"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -9633,6 +9822,10 @@ msgstr "Research whiteboard"
 msgid "确定 ⏎"
 msgstr "OK ⏎"
 
+#: src/shell/PackDetail.tsx
+msgid "确定卸载"
+msgstr "Confirm uninstall"
+
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.note"
@@ -9646,6 +9839,10 @@ msgstr "Confirm delete"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "Confirm import"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "确认权限"
+msgstr "Confirm permissions"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "确认清空"
@@ -9964,15 +10161,6 @@ msgstr "Terminal"
 msgid "market.category.economy"
 msgstr "Economy"
 
-#: src/analysis/economic-calendar.ts
-msgid "经济日历"
-msgstr "Economic calendar"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.economic-calendar.title"
-msgstr "Economic Calendar"
-
 #: src/shell/QuickSearch.tsx
 msgid "结果"
 msgstr "Results"
@@ -10089,6 +10277,10 @@ msgstr "The account or limit type is missing"
 #: src/shell/settings-pages.ts
 msgid "网络"
 msgstr "Network"
+
+#: src/shell/PackDetail.tsx
+msgid "网络域名："
+msgstr "Network domains: "
 
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
@@ -10483,6 +10675,14 @@ msgstr "Expression function {name} is not on the allow list (only math, string, 
 msgid "被本机服务拒绝"
 msgstr "Rejected by the local service"
 
+#: src/shell/PacksSettingsPage.tsx
+msgid "装载失败"
+msgstr "Failed to load"
+
+#: src/shell/PackDetail.tsx
+msgid "装进数据目录的扩展。"
+msgstr "An extension installed into the data directory."
+
 #: src/connections/alice-sim.ts
 msgid "要不要把成交量也画上？"
 msgstr "Should volume be drawn too?"
@@ -10495,6 +10695,14 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 #: packages/alerts/src/book.ts
 msgid "alerts.action.symbolRequired"
 msgstr "Symbol is required"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "要起的运行器命令："
+msgstr "Runner commands it will start: "
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "要连的网络域名："
+msgstr "Network domains it will connect to: "
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -10718,6 +10926,10 @@ msgstr "Previewing"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "语言"
 msgstr "Language"
+
+#: src/shell/packs-model.ts
+msgid "语言包"
+msgstr "Language packs"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "语言标签"
@@ -11011,10 +11223,6 @@ msgstr "Starting cash must be a decimal string greater than 0"
 msgid "起止时间要是数，起不晚于止"
 msgstr "Start and end times must be numbers, start not after end"
 
-#: src/analysis/economic-calendar.ts
-msgid "起点"
-msgstr "Start"
-
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.test.timeout"
@@ -11229,6 +11437,14 @@ msgstr "Running with errors"
 msgid "panel.runCenter.title"
 msgstr "Run Center"
 
+#: src/shell/packs-model.ts
+msgid "运行器"
+msgstr "Runners"
+
+#: src/shell/PackDetail.tsx
+msgid "运行器命令："
+msgstr "Runner commands: "
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.3m"
@@ -11297,6 +11513,15 @@ msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolba
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "还没有扩展包"
+msgstr "No extension packs yet"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
+msgstr "No extension brings a palette yet; install one in Settings › Extensions and it appears here."
 
 #: src/shell/SymbolSearch.tsx
 msgid "还没有收藏的品种"
@@ -11411,10 +11636,18 @@ msgstr "This workspace is already open in another window"
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
 
+#: src/shell/PackDetail.tsx
+msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
+msgstr "This extension ships code widgets: the browser cannot fully stop them from sending out the data they can read, so only install it if you trust the author."
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
+msgstr "This service has no data directory, so extensions cannot be installed (the desktop and web versions have one)."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -11441,10 +11674,6 @@ msgstr "This browser is not registered yet"
 #: src/connections/local-service.ts
 msgid "这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次"
 msgstr "This browser is not registered yet: open the link printed in the terminal when the local service starts, then try again"
-
-#: src/analysis/economic-calendar.ts
-msgid "这个范围里没有符合条件的事件"
-msgstr "No matching events in this range"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -12028,6 +12257,10 @@ msgstr "The config has {0} problems to fix"
 msgid "配置里没有写任何数据集"
 msgstr "The config does not list any dataset"
 
+#: src/shell/packs-model.ts
+msgid "配色"
+msgstr "Colors"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
@@ -12090,10 +12323,6 @@ msgstr "Reset time scale"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.resetProfile.name"
 msgstr "Reset profile"
-
-#: src/analysis/economic-calendar.ts
-msgid "重要度"
-msgstr "Importance"
 
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
@@ -12177,6 +12406,10 @@ msgstr "Hide all drawings and indicators"
 msgid "隐藏工具 {id}"
 msgstr "Hide tool {id}"
 
+#: src/shell/PackDetail.tsx
+msgid "随应用发的内置扩展，卸不掉。"
+msgstr "A built-in extension shipped with the app; it cannot be uninstalled."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.note"
@@ -12224,10 +12457,6 @@ msgstr "Volume"
 #: src/shell/AccountSummary.tsx
 msgid "项目"
 msgstr "Item"
-
-#: src/analysis/economic-calendar.ts
-msgid "预期"
-msgstr "Forecast"
 
 #: src/analysis/tools.ts
 msgid "领涨"
@@ -12301,11 +12530,6 @@ msgstr "Hong Kong"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.unknown"
 msgstr ""
-
-#: src/analysis/economic-calendar.ts
-msgctxt "重要度"
-msgid "高"
-msgstr "High"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

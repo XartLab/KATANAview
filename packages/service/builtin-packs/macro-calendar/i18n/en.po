@@ -1,0 +1,164 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.country"
+msgstr "Country/Region"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.title"
+msgstr "Economic calendar"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.back"
+msgstr "From"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.back.0"
+msgstr "Today"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.back.1"
+msgstr "Yesterday"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.back.3"
+msgstr "3 days ago"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.back.7"
+msgstr "7 days ago"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.days"
+msgstr "Days"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.days.1"
+msgstr "1 day"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.days.3"
+msgstr "3 days"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.days.7"
+msgstr "7 days"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.days.14"
+msgstr "14 days"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.US"
+msgstr "United States"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.EU"
+msgstr "Eurozone"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.CN"
+msgstr "China"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.JP"
+msgstr "Japan"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.GB"
+msgstr "United Kingdom"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.DE"
+msgstr "Germany"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.FR"
+msgstr "France"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.CA"
+msgstr "Canada"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.AU"
+msgstr "Australia"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.CH"
+msgstr "Switzerland"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.KR"
+msgstr "South Korea"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.IN"
+msgstr "India"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.region.BR"
+msgstr "Brazil"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.importance"
+msgstr "Importance"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.importance.medium"
+msgstr "Medium and above"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.importance.high"
+msgstr "High only"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.empty"
+msgstr "No events in this range"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.col.time"
+msgstr "Time"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.col.event"
+msgstr "Event"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.imp.high"
+msgstr "High"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.imp.medium"
+msgstr "Medium"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.imp.low"
+msgstr "Low"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.col.previous"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.col.forecast"
+msgstr "Forecast"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.col.actual"
+msgstr "Actual"
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.note"
+msgstr "Times follow the display time zone. An actual above forecast is colored up, below is colored down; direction only, not good or bad. Importance is KATANA's own tier by event name, not a data vendor rating. Data comes from Nasdaq's public web endpoint, not an official API."
+
+#. js-lingui-explicit-id
+msgid "pack.macro-calendar.economic-calendar.description"
+msgstr "Economic events grouped by day: time, country, importance, previous, forecast and actual, with the actual-vs-forecast difference colored"
+

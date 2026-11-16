@@ -34,6 +34,7 @@ import { routeChat, type ChatService } from './chat/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
+import { routePacks, type PacksAdmin } from './packs/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
@@ -79,6 +80,8 @@ export type ServiceOptions = {
   widgets?: WidgetsService
   /** 监控与告警（#1991 M1），挂在 /monitor；不给就没有这一族路由。 */
   monitor?: MonitorAdmin
+  /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
+  packs?: PacksAdmin
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
@@ -241,6 +244,7 @@ export function createService(options: ServiceOptions): Service {
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
       return
+    if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
