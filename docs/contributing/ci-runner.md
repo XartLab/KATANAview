@@ -280,3 +280,16 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
 **卸掉第二台：** 在这台上 `Unregister-ScheduledTask -TaskName KatanaConsole-runner-wsl-keepalive -Confirm:$false`，删
 `C:\ProgramData\KatanaConsole`；Ubuntu 里 `cd /home/runner/actions-runner && ./svc.sh stop && ./svc.sh uninstall`，用 remove token
 `./config.sh remove`（token 从 stdin 读，别放命令行），再 `userdel -r runner`。只删这一台时不要动仓库变量 `RUNS_ON`。
+
+## 装私有依赖 @katana-ui/*（#1964）
+
+`package.json` 里的 `@katana-ui/react`、`@katana-ui/tokens` 指向私有仓库 `XartLab/KatanaUI`，`pnpm install` 要用 git 拉。CI 里没有凭证会报
+`ERR_PNPM_GIT_FETCH_FAILED … could not read Username for 'https://github.com'`。
+
+- 仓库 secret `KATANAUI_TOKEN`：fine-grained personal access token，资源所有者选 XartLab，只选 `XartLab/KatanaUI` 这一个仓库，权限只给 Contents: Read-only。
+  设置：`gh secret set KATANAUI_TOKEN --repo XartLab/KATANAview`（token 从提示里粘贴，别放命令行，别发给 agent）。
+  KatanaUI 仓库禁用了 deploy key（2026-11-15 试过，接口回 422「Deploy keys are disabled for this repository」），所以用 token，不用 SSH key。
+- 用法：每个 `pnpm install` 步骤只在本步骤的 `env` 里设 `GIT_CONFIG_*`，把 `https://github.com/XartLab/KatanaUI` 改写成带 token 的地址。
+  不写 `git config --global`（自托管 runner 上会留在用户配置里，被后面的任务读到），也不写 `GITHUB_ENV`（会进后面所有步骤，包括跑 PR 代码的步骤）。
+- fork 来的 PR 拿不到 secret，装这两个包会失败；这条依赖是私有的，外部 PR 本来也装不了。
+- 仓库公开之后（改用 npm 或公开仓库）这一节与各 `pnpm install` 步骤里的 `env` 一起删掉。
