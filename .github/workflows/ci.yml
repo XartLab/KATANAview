@@ -118,6 +118,10 @@ jobs:
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
       - run: bash scripts/ci/annotate.sh pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
@@ -167,6 +171,10 @@ jobs:
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
@@ -203,6 +211,10 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       - uses: actions/download-artifact@v8
         with:
           pattern: blob-report-*
