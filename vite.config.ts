@@ -167,6 +167,8 @@ export default defineConfig({
           '*.cjs',
           // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。
           'packages/service/src/data-check/**',
+          // 扩展包装载层（决策记录 0052）的报错与命令行输出是装包的人（开发者）在终端里读的，同体检命令，用中文写，不进界面、不翻译。
+          'packages/service/src/packs/**',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

@@ -70,6 +70,36 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
   SOFTWARE.
   ```
 
+- **扩展包装载层**（[`packages/service/src/packs/`](packages/service/src/packs)，[决策记录 0052](docs/architecture/adr/0052-extension-packs-format-and-loader.md)）：
+  `install-spec.ts` 搬自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 `packages/boot/plugin-manager/src/install-spec.ts`（commit `39163dd30f703a79079e2d2446545cff3c453738`，2026-11-15 读，MIT，Copyright (c) 2026 DeepSeek），只留安装写法的解析并改成中文报错；
+  安装、卸载、profile、补丁文件、`--dump` 的做法照该仓库的 plugin-manager 与 app-boot，代码为自写。
+  生命周期用 npm 包 `cordis` 4.0.0-rc.12（[cordiverse/cordis](https://github.com/cordiverse/cordis)，MIT，Copyright (c) 2021-present Shigma）及其依赖 `cosmokit`（MIT）与 `@standard-schema/spec`（MIT），经 npm 引入、未收录源码。
+  两处 MIT 许可证文本同下：
+
+  ```text
+  MIT License
+
+  Copyright (c) 2026 DeepSeek (DeepSeek Harness); Copyright (c) 2021-present Shigma (Cordis)
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
+
 - **A 股涨停池**：[`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 接口路径、排序参数和行字段映射（上游文件 `src/providers/eastmoney/topicData.ts`；ISC，Copyright (c) 2025 chengzuopeng）。本文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND ISC`）包含完整 ISC 声明。项目未依赖 stock-sdk：其请求层会将上游错误转换为空表，不符合本项目的数据契约。
 - **A 股龙虎榜**：[`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney datacenter-web 报表名称、列、筛选与排序参数、分页和行字段映射（上游文件 `src/providers/eastmoney/dragonTiger.ts`、`datacenter.ts`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk：它会把缺少 `result` 的响应当作空表，不符合本项目数据契约。龙虎榜拆分为全部、机构、游资席位视图，以及机构席位单独标记的做法参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/dragon_tiger.py`（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-26 查阅）；未采用其代码或列名，因为它读取的是另一数据源。
 - **A 股异动**：[`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 异动类型代码、请求参数、分页和行字段映射（上游 `src/providers/eastmoney/topicData.ts` 的 `getStockChanges`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。

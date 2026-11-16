@@ -29,7 +29,7 @@
       "entry": ["src/main.ts", "src/preload.ts"]
     },
     "packages/service": {
-      "entry": ["src/web-main.ts"]
+      "entry": ["src/web-main.ts", "src/packs/index.ts"]
     },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
