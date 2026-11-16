@@ -154,7 +154,7 @@ export function createGate(controller: ConsoleController) {
       }
       if (!writeSpec) {
         const readSpec = spec as ReadSpec<unknown[], unknown>
-        const trust = typeof readSpec.trust === 'function' ? readSpec.trust(...args) : readSpec.trust
+        const trust = typeof readSpec.trust === 'function' ? readSpec.trust(ctx, ...args) : readSpec.trust
         // 调用就记，不等取到：结果可能是异步的，取没取到都不让它再直接改。
         if (trust.trust === 'external') externalRead.add(trust.source)
         return run(ctx, ...args)

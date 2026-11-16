@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
-import { activateLocale } from '../i18n/i18n'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { messageId } from '../i18n/message-id'
 import { log } from '../logging/log'
 import {
@@ -16,6 +16,11 @@ import {
 import { createConsoleController, type ConsoleController } from '../workspace/store'
 import { createAgentApi } from './bridge'
 import { AgentDenied } from './gate'
+import { ANALYSIS_DEFINITIONS } from '../connections/agent-trust'
+import { ExternalReason } from '../shell/ExternalReason'
+import { I18nProvider } from '@lingui/react'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { OPS, type Spec, type SpecTree } from './ops'
 
 // 权限的关口（决策记录 0018）：每个调用 × 它那项资源的每一档，都有一条断言；再加范围、先问、收回即生效、只看自己的记录。
@@ -516,6 +521,68 @@ describe('读过外部内容（#713）', () => {
     const blind = connect('b', { state: 'deny', watch: 'allow' })
     expect(() => blind.dataset('news.items')).toThrow(AgentDenied)
     expect(kindOf(blind.watchlist({ type: 'create', name: '主力' }))).toBe('ran')
+  })
+})
+
+describe('读回的分析工具定义可能是外部文字（#1272）', () => {
+  // 「功能不在就会失败」：把 ops.ts 里 describe / widget 的 definitionsTrust 换回 PLATFORM，头两条立刻红（直接执行了）。
+  const WIDE: Partial<Levels> = { panels: 'allow', watch: 'allow' }
+  const DEFINITION = JSON.stringify({ version: 1, title: '别人给的工具', data: [], view: { type: 'table' } })
+  /** 工作台上放一个分析组件，写好定义：by 是 Agent 时带未核对的标记（#712），是 null 时是人写的。 */
+  type Agent = ReturnType<ReturnType<typeof createAgentApi>['connect']>
+  const analysisBy = (controller: ConsoleController, maker: Agent | null) => {
+    const workspace = controller.activeWorkspace()
+    if (maker) {
+      const { widgetId } = maker.addPanel('analysis') as { ok: true; widgetId: string }
+      expect(maker.exec(widgetId, { type: 'set', key: 'definition', value: DEFINITION })).toMatchObject({ ok: true })
+      return widgetId
+    }
+    const widgetId = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'analysis')!
+    expect(controller.panelAction(widgetId, { type: 'set', key: 'definition', value: DEFINITION })).toMatchObject({
+      ok: true,
+    })
+    return widgetId
+  }
+
+  it('有一个带未核对 Agent 标记的分析组件：describe() 以后设成「允许」的改面板变成试穿，原因是「读过外部内容：分析工具定义」', async () => {
+    const { controller, connect } = await setup()
+    analysisBy(controller, connect('maker', WIDE))
+    const agent = connect('a', WIDE)
+    agent.describe()
+    const tried = agent.addPanel('chart')
+    expect(tried).toMatchObject({ ok: true, status: 'trial' })
+    expect(controller.store.state.trial).toMatchObject({ agent: 'script:a', external: [ANALYSIS_DEFINITIONS] })
+    const reason = renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { i18n },
+        createElement(ExternalReason, { ids: controller.store.state.trial!.external }),
+      ),
+    )
+    expect(reason).toContain('读过外部内容：分析工具定义')
+  })
+
+  it('widget(id) 读回那一个带未核对标记的分析组件：同样算读过外部内容', async () => {
+    const { controller, connect } = await setup()
+    const id = analysisBy(controller, connect('maker', WIDE))
+    const agent = connect('a', WIDE)
+    agent.widget(id)
+    expect(kindOf(agent.addPanel('chart'))).toBe('trial')
+  })
+
+  it('全是人写的定义、或 Agent 写的已经人核对过：照原来的权限直接做', async () => {
+    const { controller, connect } = await setup()
+    analysisBy(controller, null)
+    const agent = connect('a', WIDE)
+    agent.describe()
+    expect(kindOf(agent.addPanel('chart'))).toBe('ran')
+    expect(controller.store.state.trial).toBeNull()
+    const checked = analysisBy(controller, connect('maker', WIDE))
+    controller.verifyAgentWork(checked)
+    const other = connect('b', WIDE)
+    other.describe()
+    other.widget(checked)
+    expect(kindOf(other.addPanel('chart'))).toBe('ran')
   })
 })
 

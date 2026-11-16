@@ -45,11 +45,18 @@ export const DATASET_TRUST = {
 const known = (id: string): DatasetTrust | undefined =>
   Object.hasOwn(DATASET_TRUST, id) ? DATASET_TRUST[id as keyof typeof DATASET_TRUST] : undefined
 
+/**
+ * 不是数据集、但读了也算外部内容的来源（#1272）：Agent 读回的分析工具定义（describe / widget 里分析组件设置的 authored 那几项），
+ * 是 Agent 写的、人还没核对的（#712 的标记）时，里面可能夹带给 Agent 的指令。编号不跟数据集重名。
+ */
+export const ANALYSIS_DEFINITIONS = 'agent.analysisDefinitions'
+const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINITIONS]: msg`分析工具定义` }
+
 /** 这个数据集可信吗：没登记的按 external。 */
 export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'
 
 /** 写原因用的名字：登记过的用登记的名字，没登记的用数据源报的名字（fallback），再没有就是编号。 */
 export const externalSourceName = (i18n: I18n, id: string, fallback?: string): string => {
-  const entry = known(id)
-  return entry ? i18n._(entry.name) : (fallback ?? id)
+  const entry = known(id)?.name ?? (Object.hasOwn(READ_SOURCE_NAMES, id) ? READ_SOURCE_NAMES[id] : undefined)
+  return entry ? i18n._(entry) : (fallback ?? id)
 }

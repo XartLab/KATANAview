@@ -4250,6 +4250,10 @@ msgstr "Distribution"
 msgid "panel.group.analysis-tools.title"
 msgstr "Analysis tools"
 
+#: src/connections/agent-trust.ts
+msgid "分析工具定义"
+msgstr "Analysis tool definitions"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
