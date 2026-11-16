@@ -8316,7 +8316,7 @@ msgstr "Paint cells"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.color"
-msgstr "Paint"
+msgstr "Paint (with no condition on, every bar is painted)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
