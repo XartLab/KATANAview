@@ -1,4 +1,4 @@
 project: chart
 kind: Changed
-body: 'Absorption: the default thresholds are now calibrated on a week of real Binance BTCUSDT 1-minute data so that about 2–5% of bars are marked: one-sided share (|Delta| / volume) at least 0.4 (was 0.6) and price advance at most 0.6 × the average range (was 0.2); volume at least 2 × the average is unchanged. The old defaults marked about 1% of bars on real data and none on simulated data.'
+body: 'Absorption: the default thresholds are now calibrated on a week of real Binance BTCUSDT 1-minute data so that about 2–5% of bars are marked: one-sided share (|Delta| / volume) at least 0.4 (was 0.6) and price advance at most 0.6 × the average range (was 0.2); volume at least 2 × the average is unchanged. The old defaults marked about 1% of bars on that data.'
 time: 2026-11-16T00:05:29Z
