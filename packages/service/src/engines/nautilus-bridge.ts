@@ -268,8 +268,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         const version = (frame as { v?: unknown } | null)?.v
         if (typeof version === 'number' && version !== ENGINE_BRIDGE_VERSION) {
           // 版本不对不读帧（不做 v1 兼容）；但连接和停止照常，明确告诉界面要升级。
+          // 上一份 v2 快照一起清掉（#1485）：会话中途引擎退回 v1 时，它的实例与持仓已经过时，界面按「协议不匹配」的空态显示，不再读它。
           return publish({
             ...view,
+            snapshot: null,
             message: `the engine speaks bridge protocol v${version}; v${ENGINE_BRIDGE_VERSION} is required, upgrade the engine`,
             protocolMismatch: { engine: version, required: ENGINE_BRIDGE_VERSION },
           })

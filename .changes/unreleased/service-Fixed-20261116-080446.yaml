@@ -1,0 +1,4 @@
+project: service
+kind: Fixed
+body: 'Run center: when the engine switches back to an older bridge protocol in the middle of a session, the local service now drops the last snapshot. The run center shows only the protocol mismatch notice, no longer the outdated instances and positions. Stopping the engine still works.'
+time: 2026-11-16T08:04:46Z
