@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { BUILDERS, FIELDS, fetchedAt } from './map.mjs'
-import { loadReports, PINNED_COMMIT } from './uzi.mjs'
+import { loadReports, PINNED_COMMIT, SYMBOL_PATTERN } from './uzi.mjs'
 
 const NAMES = {
   consensus: 'UZI judge consensus by school',
@@ -20,11 +20,11 @@ for (const key of Object.keys(BUILDERS)) {
     key,
     {
       description: NAMES[key],
-      inputSchema: { symbol: z.string().min(1) },
+      inputSchema: { symbol: z.string().regex(SYMBOL_PATTERN) },
       _meta: { 'katana/dataset': { id: `uzi.${key}`, name: NAMES[key], fields: FIELDS[key] } },
     },
     async ({ symbol }) => {
-      const { raw, panel, fileTime } = await loadReports(symbol)
+      const { raw, panel, fileTime, pinned } = await loadReports(symbol)
       const asOf = fetchedAt(raw) ?? fileTime
       const rows = BUILDERS[key](raw, panel, symbol)
       return {
@@ -33,7 +33,10 @@ for (const key of Object.keys(BUILDERS)) {
           availableAt: Math.max(asOf, Date.now()),
           fields: FIELDS[key],
           rows,
-          source: { provider: `UZI-Skill@${PINNED_COMMIT.slice(0, 8)}`, fallback: false },
+          source: {
+            provider: pinned ? `UZI-Skill@${PINNED_COMMIT.slice(0, 8)}` : 'UZI-Skill (revision not verified)',
+            fallback: false,
+          },
         },
         content: [{ type: 'text', text: `${rows.length} rows` }],
       }

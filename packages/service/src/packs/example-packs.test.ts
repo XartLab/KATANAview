@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // UZI 样板包的映射：用 UZI-Skill 契约（data-contracts.md，提交 3a295334）里的样例形状做夹具，真运行（要 Python、akshare、联网）没有验证。
+import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -108,4 +109,35 @@ describe('UZI 映射', () => {
       '运行器 uzi › uzi.valuation：取到 1 行，9 列',
     ])
   }, 120_000)
+})
+
+describe('UZI 运行器的输入与来源', () => {
+  it('品种只认「六位代码.场所」，路径片段与参数样子的都拒', async () => {
+    const { assertSymbol, loadReports } = await load('runner/uzi.mjs')
+    for (const good of ['600519.XSHG', '002273.SZ', '430047.BJSE']) expect(assertSymbol(good)).toBe(good)
+    for (const bad of ['../../x', '--help', '600519', '600519.XSHG/../..', '-600519.SH', '60051.SH', '600519.XXXX', ''])
+      expect(() => assertSymbol(bad), bad).toThrow('symbol must look like')
+    await expect(loadReports('../../etc', { dir: UZI, allowRun: false })).rejects.toThrow('symbol must look like')
+  })
+  it('运行上游之前核对 HEAD 是钉死的提交；不是就报错', async () => {
+    const { assertPinned, headOf, PINNED_COMMIT } = await load('runner/uzi.mjs')
+    const work = mkdtempSync(join(tmpdir(), 'katana-uzi-git-'))
+    cleanup.push(work)
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: work, stdio: 'pipe' })
+    git('init', '-q')
+    git('commit', '-q', '--allow-empty', '-m', 'x')
+    expect(await headOf(work)).not.toBe(PINNED_COMMIT)
+    await expect(assertPinned(work)).rejects.toThrow('expected 3a295334')
+    await expect(assertPinned(join(work, 'no-such'))).rejects.toThrow('unknown revision')
+  })
+  it('目录不是钉死的提交时，缓存里读出来的表标「未核对」，不冒充钉死的版本', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'katana-uzi-src-'))
+    cleanup.push(work)
+    const cache = join(work, 'skills', 'deep-analysis', 'scripts', '.cache', '002273.SZ')
+    mkdirSync(cache, { recursive: true })
+    cpSync(join(UZI, 'fixtures', 'raw-data.json'), join(cache, 'raw_data.json'))
+    const { loadReports } = await load('runner/uzi.mjs')
+    expect((await loadReports('002273.XSHE', { dir: work, allowRun: false })).pinned).toBe(false)
+  })
 })
