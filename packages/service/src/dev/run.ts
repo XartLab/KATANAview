@@ -66,6 +66,8 @@ import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
+import { createDefaultPackRegistry } from '../packs/index.ts'
+import { createWidgetsService } from '../widgets/route.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
 import { venueSpyFromEnv } from './venue-spy.ts'
@@ -339,8 +341,11 @@ async function main() {
   })
   const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
   tasks = tasksService
+  // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
+  const packRegistry = createDefaultPackRegistry()
   const lanes = adminToken
     ? createLanes({
+        packs: packRegistry,
         adapters,
         main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
@@ -401,6 +406,7 @@ async function main() {
     chat,
     inbox,
     tasks: tasksService,
+    widgets: createWidgetsService(packRegistry),
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })
@@ -413,6 +419,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    await packRegistry.dispose()
     monitorService?.close()
     tasksService.close()
     await fakeOkx?.close()

@@ -1,0 +1,129 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-15 18:14+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "例如 demo-widgets"
+msgstr "例如 demo-widgets"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "例如 mover-table"
+msgstr "例如 mover-table"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "周期"
+msgstr "周期"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "在设置里写扩展 id 与部件 id。扩展部件在沙箱里运行，碰不到下单、账户和密钥。"
+msgstr "在设置里写扩展 id 与部件 id。扩展部件在沙箱里运行，碰不到下单、账户和密钥。"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "已停止"
+msgstr "已停止"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "扩展 id"
+msgstr "扩展 id"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "扩展清单 contributes.widgets 里的部件 id"
+msgstr "扩展清单 contributes.widgets 里的部件 id"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "扩展自取，未经数据集"
+msgstr "扩展自取，未经数据集"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "扩展部件"
+msgstr "扩展部件"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "扩展部件：{name}"
+msgstr "扩展部件：{name}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "扩展部件由本机服务提供；连上服务后才能加载。"
+msgstr "扩展部件由本机服务提供；连上服务后才能加载。"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "扩展部件能读到你允许它读的行情与分析数据；浏览器无法完全阻止它把这些数据带出本机。它碰不到下单、账户和密钥。"
+msgstr "扩展部件能读到你允许它读的行情与分析数据；浏览器无法完全阻止它把这些数据带出本机。它碰不到下单、账户和密钥。"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "显示"
+msgstr "显示"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "没有连上本机服务"
+msgstr "没有连上本机服务"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "浏览器没有建出沙箱：{detail}"
+msgstr "浏览器没有建出沙箱：{detail}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "装不上这个部件"
+msgstr "装不上这个部件"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "装了的扩展包的 id"
+msgstr "装了的扩展包的 id"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+#: src/panels/extension-widget/spec.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "设置…"
+msgstr "设置…"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "还没选扩展部件"
+msgstr "还没选扩展部件"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "部件 id"
+msgstr "部件 id"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件卡住了，没有回应心跳：{detail}"
+msgstr "部件卡住了，没有回应心跳：{detail}"
+
+#: src/panels/extension-widget/spec.tsx
+msgid "部件参数"
+msgstr "部件参数"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件发消息太快：{detail}"
+msgstr "部件发消息太快：{detail}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件抛了错：{detail}"
+msgstr "部件抛了错：{detail}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件没有连上宿主：{detail}"
+msgstr "部件没有连上宿主：{detail}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件用的协议版本跟宿主对不上：{detail}"
+msgstr "部件用的协议版本跟宿主对不上：{detail}"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "部件试图跳转，已停止"
+msgstr "部件试图跳转，已停止"
+
+#: src/panels/extension-widget/ExtensionWidgetBody.tsx
+msgid "重载"
+msgstr "重载"

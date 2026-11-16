@@ -2201,6 +2201,11 @@ msgstr "KATANA · 参照 OpenAlice 收件箱（#1915）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.extensionWidget.reference"
+msgstr "KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #2056）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
@@ -6998,6 +7003,11 @@ msgstr "扩展包"
 #: src/i18n/catalogs.ts
 msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.extensionWidget.title"
+msgstr "扩展部件"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

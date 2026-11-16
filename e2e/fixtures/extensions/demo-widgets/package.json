@@ -1,0 +1,58 @@
+{
+  "name": "katana-fixture-demo-widgets",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Browser-test fixture extension for code widgets (issue 2061). Not shipped.",
+  "license": "AGPL-3.0-only",
+  "katana": {
+    "id": "demo-widgets",
+    "version": "0.0.1",
+    "api": "1",
+    "markets": [],
+    "permissions": {
+      "network": [
+        "allowed.example.com"
+      ],
+      "runner": []
+    },
+    "contributes": {
+      "widgets": [
+        {
+          "id": "movers",
+          "name": "Movers",
+          "entry": "dist/movers.js"
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "entry": "dist/attack.js"
+        },
+        {
+          "id": "spin",
+          "name": "Spin",
+          "entry": "dist/spin.js"
+        },
+        {
+          "id": "crash",
+          "name": "Crash",
+          "entry": "dist/crash.js"
+        },
+        {
+          "id": "nav",
+          "name": "Nav",
+          "entry": "dist/nav.js"
+        },
+        {
+          "id": "big",
+          "name": "Big",
+          "entry": "dist/big.js"
+        },
+        {
+          "id": "flood",
+          "name": "Flood",
+          "entry": "dist/flood.js"
+        }
+      ]
+    }
+  }
+}

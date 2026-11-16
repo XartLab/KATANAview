@@ -2201,6 +2201,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.extensionWidget.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
 
@@ -6998,6 +7003,11 @@ msgstr "Extension pack"
 #: src/i18n/catalogs.ts
 msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgstr "Entry ids of pack \"{name}\" must start with {prefix}"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.extensionWidget.title"
+msgstr "Extension widget"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
