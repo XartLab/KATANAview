@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 扩展包装载层的出口（决策记录 0052，#2057）。M3（runners）、M5（widgets）在 createDefaultPackRegistry 里各加一行登记自己的类别。
+import { createRunnerHost, type RunnerHost } from '../runners/host.ts'
+import { runnersCategory } from '../runners/category.ts'
 import { registerBuiltinCategories } from './categories/index.ts'
 import { createPackRegistry, type RegistryOptions } from './registry.ts'
 import type { PackRegistry } from './types.ts'
@@ -33,9 +35,14 @@ export type {
   Undo,
 } from './types.ts'
 
-export function createDefaultPackRegistry(options: RegistryOptions = {}): PackRegistry {
+/** runners：登记数据集用的运行器宿主；服务里传 production.ts 造的那个（它的数据源并进了数据源清单），不传就是一个独立的。 */
+export function createDefaultPackRegistry(
+  options: RegistryOptions = {},
+  runners: RunnerHost = createRunnerHost(),
+): PackRegistry {
   const registry = createPackRegistry(options)
   registerBuiltinCategories(registry)
-  // M3：registry.registerCategory(runnersCategory)；M5：registry.registerCategory(widgetsCategory)
+  registry.registerCategory(runnersCategory(runners))
+  // M5：registry.registerCategory(widgetsCategory)
   return registry
 }

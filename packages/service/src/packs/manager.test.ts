@@ -99,9 +99,9 @@ describe('katana packs', () => {
       const { root, manager } = rig()
       const dir = copyFixture()
       const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-      pkg.katana.contributes.runners = []
+      pkg.katana.contributes.bogus = []
       writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg))
-      await expect(manager.add(dir, async () => true)).rejects.toThrow('未知类别：runners')
+      await expect(manager.add(dir, async () => true)).rejects.toThrow('未知类别：bogus')
       expect(existsSync(join(root, 'node_modules', '@katana-fixture'))).toBe(false)
       expect(await names(manager)).toEqual([])
     },
