@@ -1,0 +1,70 @@
+{
+  "name": "katana-pack-{{id}}",
+  "version": "0.1.0",
+  "description": "{{name}}: a KATANAview extension pack",
+  "keywords": [
+    "katana-pack"
+  ],
+  "license": "MIT",
+  "files": [
+    "datasets",
+    "tools",
+    "boards",
+    "i18n",
+    "help",
+    "runner",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "katana": {
+    "id": "{{id}}",
+    "version": "0.1.0",
+    "api": "1",
+    "markets": [
+      "XSHG"
+    ],
+    "permissions": {
+      "network": [
+        "api.example.com"
+      ],
+      "runner": []
+    },
+    "contributes": {
+      "datasets": [
+        {
+          "source": "./datasets/indices.yaml"
+        }
+      ],
+      "tools": [
+        {
+          "id": "symbol-readout",
+          "file": "./tools/symbol-readout.json"
+        }
+      ],
+      "boards": [
+        {
+          "id": "overview",
+          "file": "./boards/overview.json"
+        }
+      ],
+      "i18n": [
+        {
+          "locale": "en",
+          "file": "./i18n/en.po"
+        },
+        {
+          "locale": "zh-CN",
+          "file": "./i18n/zh-cn.po"
+        }
+      ],
+      "help": [
+        {
+          "id": "intro",
+          "title": "{{name}}",
+          "file": "./help/intro.md"
+        }
+      ]
+    }
+  }
+}

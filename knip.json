@@ -14,7 +14,7 @@
         "e2e/fixtures/extensions/build.mjs",
         "e2e/fixtures/extensions/*/src/*.{ts,tsx}"
       ],
-      "ignore": ["design/**"]
+      "ignore": ["design/**", "templates/**"]
     },
     "packages/chart": {
       "entry": [
@@ -31,7 +31,13 @@
       "entry": ["src/main.ts", "src/preload.ts"]
     },
     "packages/service": {
-      "entry": ["src/web-main.ts", "src/packs/index.ts", "src/runners/fixtures/*.mjs"]
+      "entry": [
+        "src/web-main.ts",
+        "src/packs/index.ts",
+        "src/runners/fixtures/*.mjs",
+        "example-packs/*/runner/*.mjs",
+        "example-packs/*/scripts/*.mjs"
+      ]
     },
     "packages/market": {
       "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]

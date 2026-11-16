@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { connect, WindowMessenger, type RemoteProxy } from 'penpal'
-import { deferred } from '../deferred'
+import { deferred } from '../deferred.ts'
 import {
   decodeBootstrap,
   WIDGET_API_VERSION,
@@ -10,7 +10,7 @@ import {
   type WidgetContext,
   type WidgetHost,
   type WidgetReport,
-} from '../protocol'
+} from '../protocol.ts'
 
 // 部件这一头（跑在沙箱 iframe 里）：读宿主写在地址 # 里的启动信息，用 penpal 连到宿主，握手、报协议版本、接上下文。
 // 部件拿到的宿主接口只有 WidgetHost 里那几个（决策记录 0053）；这里不碰 window.parent 的任何属性（也读不到，源是不透明的）。
