@@ -1,0 +1,129 @@
+msgid ""
+msgstr ""
+"Language: zh-CN\n"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.title"
+msgstr "连板梯队"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.group"
+msgstr "{value}板"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.promoted"
+msgstr "晋级"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.muted"
+msgstr "没接上"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ladder.empty"
+msgstr "这一天没有涨停"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.name"
+msgstr "名字"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.status"
+msgstr "状态"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.change"
+msgstr "涨幅"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.seal"
+msgstr "封单额"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.breaks"
+msgstr "炸板"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.industry"
+msgstr "行业"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.dt.title"
+msgstr "龙虎榜"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.dt.empty"
+msgstr "这一天没有上榜"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.net"
+msgstr "净买额"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.reason"
+msgstr "上榜原因"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.turnover"
+msgstr "换手"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.c1"
+msgstr "上榜后1日"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.c5"
+msgstr "上榜后5日"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ch.title"
+msgstr "盘口异动"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.ch.empty"
+msgstr "还没有异动"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.time"
+msgstr "时间"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.type"
+msgstr "类型"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.price"
+msgstr "价"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.title"
+msgstr "竞价看板"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.note"
+msgstr "昨日涨停的票今天的表现。抢筹评分、五档分组要等竞价数据集（cn.auction）：未实装，所以没有这两列。"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.group"
+msgstr "昨日{value}板"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.au.empty"
+msgstr "这一天没有数据"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.amount"
+msgstr "成交金额"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.turnoverz"
+msgstr "换手Z"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.cap"
+msgstr "市值"
+
+#. js-lingui-explicit-id
+msgid "pack.ashare-market.c.streak"
+msgstr "连板"
+
+
