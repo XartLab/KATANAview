@@ -2,6 +2,14 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-17 · 试用 pixelgate 做应用外壳的视觉回归，只报告不拦合并（用户定，第二个对 2026-10-28 的试用例外）
+
+- 用户定了四件事：试点允许把 Linux 基线 PNG 提交进仓库；跟 2026-11-14 的 Happo 试用（#1905）并存，`happo.config.ts`、`happo` 依赖与它的 spec 都不动；CI 任务跑在自托管的 katana 池里（跟「Browser tests」同一批 runner 与同一个 Playwright 容器，不用 GitHub 托管、不用 NAS），基线只来自这个任务的容器；这条分支带工作流本身，是对「`.github/` 只归一个人维护」的一次授权例外（只限这个试点，撤试点时一并删）。
+- 这是对 2026-10-28「不再比截图基线」的第二个试用例外。那条的理由是 CI 慢、带宽不够、截图进仓库；这里换成 pixelgate（`pixelgate-cli` 0.2.0，自研 MIT），基线只有 5 张 DOM 截图的 Linux 版；本机 Windows 上跑出的同样 5 张 1280×800 PNG 是 44–72 KB（2026-11-17 实测），Linux 版的大小同量级、以第一次 CI 产物为准。
+- 范围：应用外壳的 5 张截图（工作区首屏、主菜单、连接窗、设置窗、账户空态），不含行情、不碰 canvas、不改 `src/`。文件 `e2e/visual/shell.visual.ts`，用 `E2E_GROUP=visual`（`pnpm test:visual`）选，不在默认的 testMatch 里，4 个分片不跑它。canvas 上画的东西照 2026-10-28 用像素断言，不进这条。
+- 只报告：`.github/workflows/visual.yml` 的测试步骤 `continue-on-error`，结果写进任务摘要与 `pixelgate-visual` 产物，不是必过检查。接受变化时从产物 `pnpm visual:approve --from <目录>` 再提交基线（`docs/contributing/testing.md`「视觉回归」）。
+- 两周后（2026-12-01）看：拦到过真问题没有、误报（字体、动画、时间）有几次、多花多少 CI 时间、基线进仓库有多大。不值就撤：删 `e2e/visual/`、`scripts/visual.mjs`、`visual.yml`、`playwright.config.ts` 里的 visual 组、`package.json` 的两个脚本与 `pixelgate-cli`、`playwright` 两个依赖、`knip.json` 与 `.gitignore` 里的对应行。
+
 ## 2026-11-15 · 扩展包 v1：Blender 式扩展，前端放开跨源 iframe 里的代码部件（用户定，#2056）
 
 - 用户：「我们要设计的是我们的工具能方便扩展，别人也能做插件完善，我们先把这个跑通……跟 blender 一样」，并让参考 DeepSeek Harness 的扩展方式；看过规格后定「放开前端代码扩展（像 DSH 那样在 iframe 沙箱里跑自定义部件）」。

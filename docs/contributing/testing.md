@@ -109,6 +109,24 @@ CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写
 等动画（弹簧、缓动、颜色渐变）走完再量，用 `e2e/settle.ts` 的 `stable`（隔几帧读一次，连续几次一样才算停稳），要让一拍渲染先走完用 `waitFrames`（图表包用 `packages/chart/e2e/support.ts` 里同内容的一份）。
 证明「X 毫秒内没有发生某事」的负向断言、模拟人手停顿的悬停与长按、组件里写死的定时器，没有状态可等，才保留并在上一行写 `// browser-practice-allow fixed-wait: <理由>`，理由要说清为什么没有状态可等。
 
+## 视觉回归（pixelgate 试点，只报告）
+
+2026-11-17 的试用例外（[decisions.md](../decisions.md)）：应用外壳的 5 张 DOM 截图（工作区首屏、主菜单、连接窗、设置窗、账户空态），用 pixelgate 比对，不含行情，不拦合并。
+画布上画的东西仍然只用像素断言，不进这里。
+
+- **文件**：`e2e/visual/shell.visual.ts`（后缀是 `.visual.ts`，默认的 testMatch 与 CI 的 4 个分片不跑它）；`playwright.config.ts` 的 `E2E_GROUP=visual` 起整个应用与本机服务，只有一个项目 `visual`。
+- **跑**：`pnpm test:visual`（参数原样交给 `playwright test`，例如 `--grep 主菜单`）。本地第一次跑会把本机平台的基线写进 `e2e/visual/pixelgate/baseline/visual-win32/`（或 `-darwin`），报告在 `e2e/visual/pixelgate/report/index.html`；这些与 `current/`、`diff/` 都被 git 忽略。CI 环境变量下 pixelgate 不写基线。
+- **基线只提交 Linux 的**：`baseline/visual-linux/`，来自 `.github/workflows/visual.yml` 的容器（跟浏览器测试同一个 Playwright 镜像，字体光栅化一致）。你本机的截图跟它对不上，不要拿本机的当基线。
+- **接受一次变化**（或第一次生成基线）：等 Visual 工作流跑完，从那次运行下载产物，再批准：
+
+  ```sh
+  d=$(mktemp -d) && gh run download <run-id> -R XartLab/KATANAview -n pixelgate-visual -D "$d"
+  pnpm visual:approve --from "$d"
+  ```
+
+  它把产物里 `changed` 与 `added` 的截图拷进 `baseline/visual-linux/`；逐张看过 `report/index.html` 再提交。
+- **加一张截图**：在 `shell.visual.ts` 里照已有的写，`pixelgate.screenshot('<唯一的名字>')`；会随时间或版本变的文字用 `mask` 盖住。新加的在 CI 上第一次报 `added`，照上面批准。
+
 ## 无障碍回归（axe）
 
 `e2e/a11y-regression.spec.ts` 在主要场景里对整页跑 axe-core（`@axe-core/playwright`，WCAG 2.0 / 2.1 的 A 与 AA 规则，覆盖名字、角色、嵌套、ARIA 合法性、颜色对比度），
