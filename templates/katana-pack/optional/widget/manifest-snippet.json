@@ -1,0 +1,11 @@
+{
+  "$comment": "Add under katana.contributes.widgets. `entry` is the built single file (katana-pack pack builds src/widget.tsx into dist/widget.js).",
+  "widgets": [
+    {
+      "id": "index-table",
+      "name": "Index table",
+      "entry": "dist/widget.js",
+      "description": "Indices, follows the link group"
+    }
+  ]
+}

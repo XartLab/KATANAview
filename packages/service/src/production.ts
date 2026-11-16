@@ -192,6 +192,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
     builtinDir: builtinPacksDir(),
     runners,
+    // 扩展作者开发时开：KATANA_PACKS_WATCH=1，装着的包存盘就重载（katana-pack dev，docs/contributing/packs.md）。
+    watch: process.env.KATANA_PACKS_WATCH === '1',
     log,
   })
   packAdmin.start().catch((error: unknown) => log('扩展包没能装载', error))

@@ -30,6 +30,7 @@
     "lint:browser-practice": "node scripts/check-browser-practice.mjs",
     "lint:i18n": "lingui check sync --clean && node scripts/check-i18n-catalogs.mjs",
     "i18n:missing": "lingui check missing",
+    "katana-pack": "pnpm --filter @katanaview/service katana-pack",
     "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
     "data:check": "node --no-warnings --experimental-strip-types packages/service/src/data-check/cli.ts",
     "schema:data": "node --experimental-strip-types scripts/data-schema.mjs",

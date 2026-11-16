@@ -56,6 +56,9 @@ export const VENDORED = [
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],
+  // 扩展包模板与两个样板包（#2060）：给作者拷走用的，MIT（模板以后搬到独立仓库）；目录里各放一份 LICENSE。
+  ['templates/katana-pack/', 'MIT'],
+  ['packages/service/example-packs/', 'MIT'],
 ]
 
 /** 这个文件头上该写哪个许可证。 */
