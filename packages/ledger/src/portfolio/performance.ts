@@ -93,17 +93,17 @@ export function accountPerformance(input: PerformanceInput): PerformanceResult {
     const prev = snapshots[index - 1]
     if (snapshot.time - prev.snapshot.time > PERFORMANCE_GAP_MS)
       gaps.push({ from: prev.snapshot.time, to: snapshot.time })
-    const window = flows.filter((flow) => flow.time > prev.snapshot.time && flow.time <= snapshot.time)
+    const inPeriod = flows.filter((flow) => flow.time > prev.snapshot.time && flow.time <= snapshot.time)
     let step: Dec | null = null
     if (snapshot.currency !== prev.snapshot.currency) reasons.add('currencyChanged')
-    else if (window.some((flow) => flow.currency !== snapshot.currency)) reasons.add('flowCurrency')
+    else if (inPeriod.some((flow) => flow.currency !== snapshot.currency)) reasons.add('flowCurrency')
     // BigNumber 的 0 也算 isPositive（正零），所以比大小，不用 isPositive / isNegative。
     else if (!prev.equity.gt(0)) {
       // 链开始以前的非正数净值跳过（同 Wealthfolio 的 leading negative prefix）；开始以后就算不了了。
       if (started) reasons.add('nonPositiveValue')
     } else if (equity.lt(0)) reasons.add('nonPositiveValue')
     else {
-      const flow = window.reduce((sum, item) => sum.plus(parseDec(item.amount) ?? ZERO), ZERO)
+      const flow = inPeriod.reduce((sum, item) => sum.plus(parseDec(item.amount) ?? ZERO), ZERO)
       step = equity.minus(flow).div(prev.equity).minus(1)
     }
     if (step !== null) {
