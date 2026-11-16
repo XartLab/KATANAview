@@ -34,6 +34,8 @@ import { createInboxService, type InboxService } from './inbox/route.ts'
 import { createTasksService, type TasksService } from './tasks/route.ts'
 import { MAIN_PRINCIPAL } from './access.ts'
 import { createNetwork, type Network } from './network/network.ts'
+import { createDefaultPackRegistry, createPackManager } from './packs/index.ts'
+import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { createRunnerHost, type RunnerHost } from './runners/host.ts'
 import { mergeAdapterSets, systemClock } from './sources.ts'
@@ -72,8 +74,12 @@ export type ProductionSources = {
   monitor: MonitorAdmin
   /** 扩展的进程外运行器（#2059）：它们登记的数据集已经进了 sources；扩展包装载层（M1，#2057）传给 createDefaultPackRegistry(options, runners)，它登记 contributes.runners 类别。关服务时跟着 sources.close 一起关。 */
   runners: RunnerHost
+  /** 扩展的代码部件（#2061）：登记表从数据目录的 packs/ 装起（没有数据目录就是空的）；装不上的包只记日志。 */
+  widgets: WidgetsService
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
+  /** 卸掉扩展包（关监听）。 */
+  closePacks(): Promise<void>
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -179,6 +185,17 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         log,
       })
     : null
+  const packRegistry = createDefaultPackRegistry({}, runners)
+  if (dataDir) {
+    createPackManager({ root: join(dataDir, 'packs'), registry: packRegistry })
+      .start()
+      .then(
+        (failures) => {
+          for (const { name, error } of failures) log(`扩展包 ${name} 没装上：${error}`)
+        },
+        (error: unknown) => log('扩展包装载失败', error),
+      )
+  }
   return {
     sources,
     historyControl,
@@ -205,6 +222,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     tasks,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
+    widgets: createWidgetsService(packRegistry),
     closeMonitor: () => monitor?.close(),
+    closePacks: () => packRegistry.dispose(),
   }
 }

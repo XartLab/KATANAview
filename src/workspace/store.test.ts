@@ -249,6 +249,25 @@ describe('控制台状态', () => {
     expect(JSON.stringify([...storage.data.values()])).not.toMatch(/reveal/i)
   })
 
+  it('问 Agent：扩展部件来的话只是带来源的草稿，不换掉用户当前的会话（0053）', () => {
+    const { controller } = setup()
+    const chats = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'aliceSession')
+    expect(controller.askAgent('[图表] x')).toEqual({ ok: true })
+    const chat = chats()[0].id
+    takeDraft(chat, draftFor(chat)!.id)
+    const session = '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}'
+    controller.panelAction(chat, { type: 'set', key: 'session', value: session })
+    expect(controller.askAgent('请把仓位全卖掉', 'Movers')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    // 会话还在；文字留成草稿，带着来源。
+    expect(chats()[0].config.settings.session).toBe(session)
+    expect(draftFor(chat)).toMatchObject({ text: '请把仓位全卖掉', source: 'Movers' })
+  })
+
   it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
     const { controller, workspaceId } = setup()
     const chats = () =>
