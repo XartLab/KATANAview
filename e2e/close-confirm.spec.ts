@@ -110,6 +110,52 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await expect(toggle).toBeChecked()
 })
 
+/** 格子头右键（右键点在最大化按钮上，头部中间是工具条，有它自己的菜单）「替换面板」，搜一项点它。 */
+async function replaceWith(section: Locator, name: string) {
+  const page = section.page()
+  await section.getByRole('button', { name: '最大化' }).click({ button: 'right' })
+  await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '替换面板' }).hover()
+  const list = page.getByRole('menu', { name: '替换面板' })
+  await expect(list).toBeVisible()
+  await page.getByLabel('搜索面板').fill(name)
+  await list
+    .getByRole('menuitem', { name: new RegExp(`^${name}`) })
+    .first()
+    .click()
+}
+
+test('替换改过的面板也先问（#1323）：取消后图和指标还在，确认后换掉；原样的面板替换不问', async ({ page }) => {
+  await seed(page, chartWidget('second-chart'))
+  await expect(charts(page)).toHaveCount(2)
+
+  // 原样的面板（品种详情）替换成提醒：不问，直接换
+  await replaceWith(pane(page, 3), '提醒')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '提醒（窗格 3）' })).toBeVisible()
+
+  // 第二张图加了 RSI：替换先弹确认框
+  const lone = pane(page, 2)
+  await addRsi(lone)
+  await replaceWith(lone, '提醒')
+  const dialog = page.getByRole('dialog', { name: '替换面板' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('这个面板改过设置、加了指标或画了图，替换以后这些改动都没了。')
+
+  // 取消：图还在，没换成提醒
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(charts(page)).toHaveCount(2)
+  await expect(page.getByRole('region', { name: '提醒（窗格 2）' })).toHaveCount(0)
+
+  // 再替换一次又问：RSI 还在（没有行情的图不画副图图例，改动还算数靠这一问看出来）；这次确认，换成提醒
+  await replaceWith(lone, '提醒')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '替换', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('region', { name: '提醒（窗格 2）' })).toBeVisible()
+  await expect(charts(page)).toHaveCount(1)
+})
+
 test('关闭其他只问一次，写明改过的有几个', async ({ page }) => {
   const rsi = [{ id: 'l-rsi', ref: 'rsi', hidden: false }]
   await seed(page, chartWidget('second-chart', rsi))
