@@ -27,7 +27,7 @@ test('sound-events: 设置 › 声音 里每个事件一行；关掉「数据源
   await expect(page).toHaveURL(/#\/w\//)
   let events = await openSoundPage(page)
 
-  const names = ['价格提醒', 'Smart Tape 提醒', '数据源连上', '数据源断开', '本机服务断开']
+  const names = ['价格提醒', 'Smart Tape 提醒', '数据源连上', '数据源断开', '本机服务连上', '本机服务断开']
   for (const name of names) {
     const toggle = events.getByRole('switch', { name, exact: true })
     await expect(toggle).toBeVisible()

@@ -50,7 +50,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'events',
         title: msg`按事件`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
+          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
           context: 'tooltip',
         }),
       },

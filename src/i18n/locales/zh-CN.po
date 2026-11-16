@@ -3623,8 +3623,8 @@ msgstr "价格 {price} 高于今天的涨停价 {limit}，会被交易所拒"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听"
-msgstr "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听"
+msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
+msgstr "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
 
 #: src/shell/SoundSettingsPage.tsx
 msgctxt "tooltip"

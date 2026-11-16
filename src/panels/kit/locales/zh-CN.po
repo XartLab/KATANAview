@@ -1296,6 +1296,11 @@ msgctxt "tooltip"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "断开过的数据源恢复时（第一次连上不响）"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的本机服务恢复时（第一次连上不响）"
+msgstr "断开过的本机服务恢复时（第一次连上不响）"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "新名字：{name}"
 msgstr "新名字：{name}"
@@ -1394,6 +1399,10 @@ msgstr "未选择"
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
 msgstr "本机服务断开"
+
+#: src/panels/kit/sound-events.ts
+msgid "本机服务连上"
+msgstr "本机服务连上"
 
 #: src/panels/kit/targets.ts
 msgid "权重不能超过 100%"
