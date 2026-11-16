@@ -52,17 +52,15 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 24 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 22 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 24])
-    // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(51)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(45)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 22])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(49)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(44)
   })
 
-  it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {
-    const entry = CATALOG_ITEMS.find((item) => item.name === '经济日历')
-    expect(entry).toMatchObject({ kind: 'analysis', tool: 'economic-calendar' })
+  it('经济日历不在内置目录里（它由内置扩展包登记，经 withPackTools 并进来）；按 kind 找到的还是分析组件', () => {
+    expect(CATALOG_ITEMS.some((item) => item.name === '经济日历' || item.tool === 'economic-calendar')).toBe(false)
     expect(CATALOG_ITEMS.some((item) => item.kind === 'economicCalendar')).toBe(false)
     expect(catalogItem('analysis')?.name).toBe('分析组件')
   })

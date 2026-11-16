@@ -3,7 +3,7 @@ import { docHeadings } from '../../ui/Markdown'
 import { helpAddress } from './help-address'
 
 // 随应用打包的用户文档（#1462）：docs/user/*.md 在构建时各成一个单独的块，打开哪篇才取哪篇（import.meta.glob 不 eager），
-// 取的是应用自己的静态文件，不走网络，离线也能看。没有加文档的清单：加一篇 .md 就进来，目录页自己列出。
+// 取的是应用自己的静态文件，不走网络，离线也能看。没有加文档的清单：加一篇 .md 就进来，目录页自己列出（扩展包带的帮助另走 setPackHelpDocs）。
 
 const loaders = import.meta.glob<string>('../../../docs/user/*.md', { query: '?raw', import: 'default' })
 
@@ -15,9 +15,35 @@ export const HELP_DOCS: readonly string[] = Object.keys(loaders)
   .map(docName)
   .sort((a, b) => (a === FIRST ? -1 : b === FIRST ? 1 : a < b ? -1 : 1))
 
-export const isHelpDoc = (name: string): boolean => HELP_DOCS.includes(name)
+// 扩展包登记的帮助（#2058，决策记录 0055）：服务给的 Markdown 文本，由 workspace/follow-packs.ts 登记进来；文档名是 ext-<包>-<项>（地址只认小写字母数字与短横线）。
+export type PackHelpDoc = { name: string; title: string; text: string; pack: string }
+let packDocs: readonly PackHelpDoc[] = []
+const packListeners = new Set<() => void>()
+export const packHelpName = (pack: string, id: string): string =>
+  `ext-${pack}-${id}`.toLowerCase().replace(/[^a-z0-9-]/g, '-')
+export function setPackHelpDocs(docs: readonly PackHelpDoc[]): void {
+  packDocs = docs
+  for (const listener of Array.from(packListeners)) listener()
+}
+export const packHelpDocs = (): readonly PackHelpDoc[] => packDocs
+export function subscribePackHelp(listener: () => void): () => void {
+  packListeners.add(listener)
+  return () => {
+    packListeners.delete(listener)
+  }
+}
+/** 目录页列的全部文档名：应用自带的在前，扩展的在后。 */
+export const allHelpDocs = (names: readonly PackHelpDoc[] = packDocs): readonly string[] => [
+  ...HELP_DOCS,
+  ...names.map((doc) => doc.name),
+]
+
+export const isHelpDoc = (name: string): boolean =>
+  HELP_DOCS.includes(name) || packDocs.some((doc) => doc.name === name)
 
 export function loadHelpDoc(name: string): Promise<string> {
+  const pack = packDocs.find((doc) => doc.name === name)
+  if (pack) return Promise.resolve(pack.text)
   const key = Object.keys(loaders).find((path) => docName(path) === name)
   return key ? loaders[key]() : Promise.reject(new Error(`没有这篇帮助文档：${name}`))
 }

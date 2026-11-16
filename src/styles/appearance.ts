@@ -27,11 +27,19 @@ export const DEFAULT_UPDOWN: UpDown = 'intl'
 export const isUpDown = (value: unknown): value is UpDown => UPDOWNS.some((id) => id === value)
 
 /** 外观偏好：跟账户走（个人偏好），所有工作区和标签页共用。 */
-export type Appearance = { theme: Theme; updown: UpDown; reduceTransparency: boolean }
+export type Appearance = {
+  theme: Theme
+  updown: UpDown
+  reduceTransparency: boolean
+  /** 扩展包登记的配色（#2058）：`<包 id>/<配色 id>`；null 是没用。包卸载了、配色不在了就不套，界面回主题本身的颜色。 */
+  palette: string | null
+}
+const PALETTE_KEY = /^[a-z][a-z0-9-]{1,63}\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: DEFAULT_THEME,
   updown: DEFAULT_UPDOWN,
   reduceTransparency: false,
+  palette: null,
 }
 
 /** 从存储读回来的外观：不认识的主题、涨跌约定用默认的，开关只认 true。 */
@@ -41,11 +49,15 @@ export function decodeAppearance(value: unknown): Appearance {
     theme: isTheme(raw.theme) ? raw.theme : DEFAULT_THEME,
     updown: isUpDown(raw.updown) ? raw.updown : DEFAULT_UPDOWN,
     reduceTransparency: raw.reduceTransparency === true,
+    palette: typeof raw.palette === 'string' && PALETTE_KEY.test(raw.palette) ? raw.palette : null,
   }
 }
 
 export const sameAppearance = (a: Appearance, b: Appearance) =>
-  a.theme === b.theme && a.updown === b.updown && a.reduceTransparency === b.reduceTransparency
+  a.theme === b.theme &&
+  a.updown === b.updown &&
+  a.reduceTransparency === b.reduceTransparency &&
+  a.palette === b.palette
 
 let revision = 0
 const listeners = new Set<() => void>()
@@ -67,7 +79,9 @@ export const useThemeRevision = (): number =>
  * 系统要求减少透明度（osReduces）或设置里开了，都算。套完通知订阅了 useThemeRevision 的组件。
  */
 export function applyAppearance(root: HTMLElement, appearance: Appearance, osReduces: boolean): void {
+  last = { root, appearance, osReduces }
   root.dataset.theme = appearance.theme
+  applyPalette(root, appearance.palette)
   root.dataset.updown = appearance.updown
   if (appearance.reduceTransparency || osReduces) root.dataset.transparency = 'reduced'
   else delete root.dataset.transparency
@@ -77,4 +91,38 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   if (ground && meta) meta.setAttribute('content', ground)
   revision += 1
   for (const listener of listeners) listener()
+}
+
+// 扩展包登记的配色（#2058，决策记录 0055）：一套 token（名字→颜色），盖在当前主题上：每个 token 写成根节点上的 CSS 变量（--<名字>），
+// 所以读变量的 CSS 与画布面板都跟着换；不带 CSS 文本，值在服务端装载时已查过不含 url(、@import、分号与花括号（packs/categories/palettes.ts）。
+export type PackPalette = {
+  key: string
+  name: string
+  pack: string
+  mode: 'dark' | 'light'
+  tokens: Readonly<Record<string, string>>
+}
+let palettes: ReadonlyMap<string, PackPalette> = new Map()
+let written: string[] = []
+let last: { root: HTMLElement; appearance: Appearance; osReduces: boolean } | null = null
+
+export const packPalettes = (): readonly PackPalette[] => [...palettes.values()]
+
+function applyPalette(root: HTMLElement, key: string | null): void {
+  for (const name of written) root.style.removeProperty(name)
+  written = []
+  root.style.removeProperty('color-scheme')
+  const palette = key === null ? undefined : palettes.get(key)
+  if (!palette) return
+  for (const [name, value] of Object.entries(palette.tokens)) {
+    root.style.setProperty(`--${name}`, value)
+    written.push(`--${name}`)
+  }
+  root.style.colorScheme = palette.mode
+}
+
+/** 换扩展登记的配色清单（装、卸载、热重载时）；正在用的那套没了就自然不套。套完通知读变量画画的组件重读。 */
+export function setPackPalettes(next: readonly PackPalette[]): void {
+  palettes = new Map(next.map((palette) => [palette.key, palette]))
+  if (last) applyAppearance(last.root, last.appearance, last.osReduces)
 }

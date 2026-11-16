@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
+import { isPackToolKey } from '../../analysis/pack-tools'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
@@ -33,7 +34,7 @@ export const analysisSpec: PanelSpec = {
       default: BUILT_IN_TOOLS[0].id,
       options: BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name] as const),
       // 「我的工具」的 id（my-…）：清单在个人偏好里，设置校验这一层拿不到，只认写法；对不上清单的 id 面板照实说「已经删了」。
-      accepts: isMyToolId,
+      accepts: (value) => isMyToolId(value) || isPackToolKey(value),
     },
     {
       key: 'interval',

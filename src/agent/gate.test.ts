@@ -67,6 +67,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   displayZone: { args: [] },
   replyLanguage: { args: [] },
   'i18n.lookup': { args: ['界面语言'] },
+  'packs.list': { args: [] },
+  'packs.get': { args: ['macro-calendar'] },
   datasets: { args: [] },
   dataset: { args: ['sim.movers'] },
   history: { args: [] },

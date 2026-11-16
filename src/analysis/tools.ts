@@ -11,7 +11,7 @@ import {
   parseDefinition,
   type AnalysisDefinition,
 } from './definition'
-import { economicCalendarTool } from './economic-calendar'
+import { isPackToolKey, missingToolProblem, packToolByKey, parsePackToolKey } from './pack-tools'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -803,7 +803,6 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
       return positionCalculator()
     },
   },
-  economicCalendarTool,
 ]
 
 // ---- 我的工具（决策记录 0030 第 2 条，#445）----
@@ -1082,6 +1081,31 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       keys: boundKeys(own.definition),
       feed: usesFeed(own.definition),
       datasets: boundDatasets(own.definition),
+    }
+  }
+  if (isPackToolKey(tool)) {
+    // 扩展登记的工具（#2058）：找不到就照实说包卸载了、不再带它，或还没取到，不悄悄换成内置的第一份。
+    const found = packToolByKey(tool)
+    const empty = { custom: false, mine: false, keys: new Set<string>(), feed: false, datasets: new Set<string>() }
+    if (!found)
+      return {
+        ...empty,
+        name: parsePackToolKey(tool)?.id ?? String(tool),
+        description: t`扩展工具`,
+        definition: null,
+        problems: [missingToolProblem(tool) ?? msg`正在取扩展登记的工具…`],
+      }
+    if (!found.definition)
+      return { ...empty, name: found.name, description: found.description, definition: null, problems: found.problems }
+    return {
+      ...empty,
+      name: found.name,
+      description: found.description,
+      definition: found.definition,
+      problems: [],
+      keys: boundKeys(found.definition),
+      feed: usesFeed(found.definition),
+      datasets: boundDatasets(found.definition),
     }
   }
   const builtInOne = builtInTool(tool)
