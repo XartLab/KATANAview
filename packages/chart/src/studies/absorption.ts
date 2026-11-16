@@ -16,6 +16,21 @@ import { emptyOutput, type MarkShape, type StudyDef, type StudyInputs, type Stud
 // 主动卖被吸收（偏多）在最低价下方打点，用涨色。点打在被吸收那边的极值上，价格就是那一根的高 / 低。
 // 限制：只看一根柱整体的买卖量与涨跌，没有按价位找「具体哪一档」被吸收（那要逐档的吸收量与挂单量，柱上没有挂单数据）；
 // 柱上没有主动买卖（数据源没给逐笔也没给主动买入量）时不出点。Delta 指标里的「吸收点」是另一个判据，互不影响。
+//
+// 默认阈值（#1136）：按真实行情量出来，定在让约 2–5% 的柱命中的位置。原来的 2 倍 / 0.6 / 0.2 是自拟的。
+// 数据：币安现货公开接口（https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m，2026-11-16 UTC 录）
+// 2026-11-08 00:00 至 2026-11-15 00:00 UTC 一整周 10080 根（没有缺口），period 取默认 20，可判的 10060 根；
+// 另核对了 e2e/fixtures/btcusdt-1m.ts 的 150 根（2026-10-06 录；票里写的是「永续」，逐根对过，跟同一时段的现货 BTCUSDT 量、主动买量、
+// 收盘价 150 根全部一致，是现货）。永续的 K 线（fapi.binance.com）在录制的机器上拿不到（451），没有量永续。
+// 整周里三个量的分位数（p50 / p75 / p90 / p95）：
+//   - 量 ÷ 前 20 根均量：0.73 / 1.20 / 2.05 / 3.03；
+//   - |Delta| ÷ 量：0.34 / 0.56 / 0.74 / 0.84；
+//   - 方向 × 实体 ÷ 前 20 根均振幅：0.33 / 0.84 / 1.44 / 1.93。
+// 原默认（2 / 0.6 / 0.2）在这一周只命中 1.07%（108 根）。取值：量的门槛 2 倍不动（约整周 p90，「量大」本来就该是少数柱），
+// 另两个放宽；在「整周、2026-11-14 那一天（e2e/fixtures/btcusdt-1m-day.ts）、150 根的那份三份都落在 2–5%」的组合里，
+// 取整周最接近 3% 的：|Delta| ÷ 量 ≥ 0.4（整周 p58，约七三开）、推进 ≤ 0.6 倍均振幅（整周 p65）。
+// 命中：整周 2.62%、那一天 2.29%、150 根那份 4.70%。单边与推进放宽到这里以后，「吸收」更多是「放量而且偏一边、价格没走出多远」，
+// 不再是「几乎纹丝不动」；要更严就在参数里调回去。
 
 const COLORS = { up: '#5bd36b', down: '#ff5a5a' }
 
@@ -69,7 +84,7 @@ export const ABSORPTION: StudyDef = {
       key: 'dominance',
       label: 'One-sided share (|Delta| / volume)',
       type: 'float',
-      default: 0.6,
+      default: 0.4,
       min: 0,
       max: 1,
       step: 0.05,
@@ -78,7 +93,7 @@ export const ABSORPTION: StudyDef = {
       key: 'progress',
       label: 'Max price advance (× average range)',
       type: 'float',
-      default: 0.2,
+      default: 0.6,
       min: 0,
       max: 100,
       step: 0.05,
