@@ -7,7 +7,7 @@ import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
-import { packTools } from '../analysis/pack-tools'
+import { packTools, parsePackToolKey } from '../analysis/pack-tools'
 import { packsStore } from '../connections/packs'
 import { withPackTools } from '../panels/pack-catalog'
 import { CATALOG, CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
@@ -192,20 +192,28 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   }
 }
 
-const flattenCatalog = (
+const packToolLabel = (tool: string | undefined): string | null => {
+  const parsed = parsePackToolKey(tool)
+  return parsed ? `${parsed.pack}/${parsed.id}` : null
+}
+
+export const flattenCatalog = (
   entries: readonly CatalogEntry[],
   path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean; tool?: string }[] =>
+): { kind: string; name: string; path: string[]; built: boolean; tool?: string; source?: string }[] =>
   entries.flatMap((entry) =>
     entry.type === 'item'
       ? [
           {
             kind: entry.item.kind,
-            name: entry.item.name,
+            // 扩展来源的工具名是包作者写的自由文字，不交给 Agent（提示注入口，#2087 审阅 4）：只给「包/工具 id」（有格式校验），
+            // 来源写在 source 里。
+            name: packToolLabel(entry.item.tool) ?? entry.item.name,
             path,
             built: isBuilt(entry.item.kind),
             // 内置分析工具的入口：kind 是 analysis，加完面板把设置 tool 设成它。
             ...(entry.item.tool ? { tool: entry.item.tool } : {}),
+            ...(packToolLabel(entry.item.tool) ? { source: 'extension' } : {}),
           },
         ]
       : entry.type === 'group'

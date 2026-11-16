@@ -39,10 +39,13 @@ export type PacksView = {
   items: Record<string, WireItem[]>
 }
 
+/** 确认的那一步找不到对应的安装（过期、被取消、换了新的）：HTTP 回 410，不是 409。 */
+export class PackGoneError extends PackError {}
+
 export type AddStart = { id: string; inspection: PackInspection }
 export type AddOutcome = { installed: boolean; name: string | null }
 
-/** 装等人确认最多等多久：10 分钟，起步值（人看权限清单的时间，待测量）；超时当作不同意并撤掉。 */
+/** 装等人确认最多等多久：10 分钟，起步值（人看权限清单的时间，没有实测，待测量，#2065）；超时当作不同意并撤掉。 */
 export const CONFIRM_TIMEOUT_MS = 10 * 60_000
 
 /** 送给前端的项：WASM 与数据源配置原文不送（大、前端用不着），只留能列出来的。 */
@@ -178,6 +181,15 @@ export function createPackAdmin(options: {
     return built
   }
 
+  async function cancelPending(): Promise<void> {
+    const current = pending
+    if (!current) return
+    pending = null
+    clearTimeout(current.timer)
+    current.decide(false)
+    await current.done.catch(() => undefined)
+  }
+
   /** 装与重新确认共用：manager 的 confirm 回调挂起，把 inspection 交给调用方；decide 再放行。 */
   async function begin(
     spec: string,
@@ -185,7 +197,8 @@ export function createPackAdmin(options: {
   ): Promise<AddStart> {
     if (!manager) throw new PackError('没有数据目录，不能装扩展包（桌面版与网页版有）')
     return exclusive(async () => {
-      if (pending) throw new PackError('已有一个安装在等确认')
+      // 只有一个 ui 在用：上一个没答复的（关了窗、刷新了页面）就当取消，新的接着装（#2087 审阅 3）。
+      if (pending) await cancelPending()
       let offered!: (inspection: PackInspection) => void
       const inspected = new Promise<PackInspection>((resolve) => (offered = resolve))
       let decide!: (approve: boolean) => void
@@ -260,7 +273,7 @@ export function createPackAdmin(options: {
     },
     async decide(id, approve) {
       const current = pending
-      if (!current || current.id !== id) throw new PackError('没有在等确认的安装（可能已超时）')
+      if (!current || current.id !== id) throw new PackGoneError('没有在等确认的安装（可能已超时或已被取消）')
       pending = null
       clearTimeout(current.timer)
       busy = true

@@ -6,17 +6,36 @@
 //   POST /packs/reconfirm {name}             权限变了的包重新确认的第一步，回 {id, inspection}，之后同样走 decision
 //   POST /packs/add/<id>/decision {approve}  人确认或拒绝 → {installed, name}
 //   POST /packs/remove {name}                按 npm 包名卸载 → {ok: true}
-// 错误是 {error, message}：400 invalid（message 是给人看的中文原因）、404 not_found、409 busy、503 unavailable。过的关同别的接口：Host、Origin、Bearer token。
+// 错误是 {error, message}：400 invalid（message 是给人看的中文原因）、404 not_found、409 busy、410 gone（确认的那一步找不到对应的安装）、503 unavailable。过的关同别的接口：Host、Origin、Bearer token。
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
-import type { PackAdmin } from './admin.ts'
+import { PackGoneError, type PackAdmin } from './admin.ts'
+import { InvalidInstallSpecError } from './install-spec.ts'
 import { PackError } from './types.ts'
 
 export const PACKS_PATH = '/packs'
+
+/**
+ * 给人看的错误文字里不留本机路径与完整命令行（#2087 审阅 6）：删掉以命令开头的行，绝对路径换成「<路径>」。
+ * pnpm 失败时 manager 带回的文字含数据目录和整条命令。
+ */
+export function scrubMessage(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*(?:[$>]|(?:pnpm|npm)\s+(?:add|install|i|remove|rm)\b|命令：)/i.test(line))
+    .join('\n')
+    .replace(/(?<![\w.~])(?:[A-Za-z]:[\\/]|\/)(?:[\w.@~+-]+[\\/])+[\w.@~+-]*/g, '<路径>')
+    .trim()
+}
+/** 请求体上限：4 KiB（装的来源、包名、approve 都很短），没有依据，待测量（#2065）。 */
 const MAX_BODY = 4 * 1024
-/** 长轮询最多等多久：25 秒，比常见代理的 30 秒空闲超时短（起步值，待测量）。 */
+/** 长轮询最多等多久：25 秒，比常见代理的 30 秒空闲超时短（起步值，没有实测，待测量，#2065）。 */
 export const MAX_WAIT_MS = 25_000
+
+/** wait 参数：没给或不是数才用上限；给了 0 就是 0（立即回，#2087 审阅 9）。 */
+export const parseWait = (asked: string | null): number =>
+  Math.min(Math.max(asked === null || !Number.isFinite(Number(asked)) ? MAX_WAIT_MS : Number(asked), 0), MAX_WAIT_MS)
 
 export type PacksAdmin = { of(principal: Principal): PackAdmin | null }
 export const mainOnlyPacks = (admin: PackAdmin): PacksAdmin => ({
@@ -56,7 +75,7 @@ export async function routePacks(
       if (request.method !== 'GET') return reply(405, { error: 'method_not_allowed' })
       const after = Number(url.searchParams.get('after'))
       if (!url.searchParams.has('after') || !Number.isFinite(after)) return reply(200, await packs.view())
-      const wait = Math.min(Math.max(Number(url.searchParams.get('wait')) || MAX_WAIT_MS, 0), MAX_WAIT_MS)
+      const wait = parseWait(url.searchParams.get('wait'))
       const controller = new AbortController()
       response.once('close', () => controller.abort())
       return reply(200, await packs.wait(after, wait, controller.signal))
@@ -87,10 +106,12 @@ export async function routePacks(
     return reply(404, { error: 'not_found' })
   } catch (error) {
     if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+    if (error instanceof PackGoneError) return reply(410, { error: 'gone', message: error.message })
+    if (error instanceof InvalidInstallSpecError) return reply(400, { error: 'invalid', message: error.message })
     if (error instanceof PackError)
       return reply(/正在进行|在等确认/.test(error.message) ? 409 : 400, {
         error: /正在进行|在等确认/.test(error.message) ? 'busy' : 'invalid',
-        message: error.message,
+        message: scrubMessage(error.message),
       })
     return reply(500, { error: 'internal' })
   }

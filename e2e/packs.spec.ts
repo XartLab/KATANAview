@@ -98,6 +98,11 @@ test('扩展：装进来、出现在新面板菜单、跟着联动品种、卸�
     await openPacks()
     await expect(dialog.getByRole('list', { name: '已装的扩展' })).toContainText('macro-calendar')
     await expect(dialog.getByRole('list', { name: '已装的扩展' })).not.toContainText(PACK)
+    // 页面有样式（#2087 审阅 2）：徽标是带边框的药丸，行有内边距，不是一串裸文字。
+    const badge = dialog.locator('.kc-packs-badge').first()
+    await expect(badge).toHaveCSS('border-top-width', '1px')
+    await expect(badge).toHaveCSS('border-top-left-radius', /^[1-9]/)
+    await expect(dialog.locator('.kc-packs-row').first()).toHaveCSS('padding-top', '12px')
   })
 
   await test.step('装：填本地路径，看到权限，同意', async () => {
@@ -140,9 +145,43 @@ test('扩展：装进来、出现在新面板菜单、跟着联动品种、卸�
       .getByRole('button', { name: new RegExp(PACK) })
       .click()
     await dialog.getByRole('button', { name: '卸载' }).click()
+    await dialog.getByRole('button', { name: '确定卸载' }).click()
     await expect(dialog.getByRole('list', { name: '已装的扩展' })).not.toContainText(PACK, { timeout: 60_000 })
     await page.keyboard.press('Escape')
     await expect(cell).toContainText(`扩展已卸载：${PACK}`)
     await expect(await newPanelMenu(TOOL_TITLE)).toHaveCount(0)
   })
+})
+
+test('扩展：装到一半关掉设置页就是取消，再装不会被「已有一个安装在等确认」卡住', async ({ page }) => {
+  test.setTimeout(240_000)
+  work = mkdtempSync(join(tmpdir(), 'katana-e2e-packs-'))
+  const fixture = join(work, 'fixture')
+  writeFixturePack(fixture)
+  service = await startServiceFor(APP_ORIGIN, { KATANA_DATA_DIR: join(work, 'data') })
+  const endpoint = service.main()
+  await page.addInitScript((value) => {
+    Object.assign(window, {
+      katanaDesktop: { service: () => Promise.resolve(value), onServiceChanged: () => () => {} },
+    })
+  }, endpoint)
+  await openApp(page)
+  const dialog = page.getByRole('dialog')
+  const openPacks = async () => {
+    await page.getByRole('button', { name: /^打开菜单/ }).click()
+    await page.getByRole('menuitem', { name: '设置…' }).click()
+    await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '扩展' }).click()
+  }
+  await openPacks()
+  await dialog.getByRole('textbox', { name: '安装扩展' }).fill(fixture)
+  await dialog.getByRole('button', { name: '安装…' }).click()
+  await expect(dialog.getByRole('region', { name: '确认权限' })).toContainText(PACK, { timeout: 120_000 })
+  await page.keyboard.press('Escape')
+  await openPacks()
+  await dialog.getByRole('textbox', { name: '安装扩展' }).fill(fixture)
+  await dialog.getByRole('button', { name: '安装…' }).click()
+  await expect(dialog.getByRole('region', { name: '确认权限' })).toContainText(PACK, { timeout: 120_000 })
+  await dialog.getByRole('button', { name: '取消安装' }).click()
+  await expect(dialog.getByRole('region', { name: '确认权限' })).toHaveCount(0)
+  await expect(dialog.getByRole('list', { name: '已装的扩展' })).not.toContainText(PACK)
 })

@@ -1108,6 +1108,19 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       datasets: boundDatasets(found.definition),
     }
   }
+  // 存档里写了一个不在内置表里的工具名（例：经济日历搬进扩展包前存的 economic-calendar）：不悄悄落到第一份，照实说（不保留兼容层）。
+  if (typeof tool === 'string' && tool !== '' && !BUILT_IN_TOOLS.some((item) => item.id === tool))
+    return {
+      custom: false,
+      mine: false,
+      name: tool,
+      description: t`工具不存在`,
+      definition: null,
+      problems: [msg`工具不存在：${tool}；在工具条上换一份`],
+      keys: new Set(),
+      feed: false,
+      datasets: new Set(),
+    }
   const builtInOne = builtInTool(tool)
   return {
     custom: false,

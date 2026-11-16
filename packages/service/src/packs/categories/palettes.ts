@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// palettes：配色（token 集），一份 JSON 一套。值只许是颜色一类的短文本：含 url(、@import、分号、花括号的拒绝，
-// 配色进页面的 CSS 变量，不能借它取外部资源（0037：扩展不带 CSS）。
+// palettes：配色（token 集），一份 JSON 一套。值是白名单：只认颜色（十六进制、颜色关键字、rgb/hsl/hwb/lab/lch/oklab/oklch 函数，
+// 函数里只许数字、百分号、单位字母、逗号、斜杠），别的一律拒（含 image-set(、url(、引号、var()）。
+// 配色进页面的 CSS 变量，黑名单拦不住 image-set 这类取外部资源的写法（0037：扩展不带 CSS，#2087 审阅 1）。前端 styles/appearance.ts 有同一份判断。
 import { z } from 'zod'
 import { LIMITS } from '../limits.ts'
 import type { PackCategory } from '../types.ts'
@@ -11,6 +12,13 @@ const schema = z
   .min(1)
   .max(LIMITS.paletteEntries)
 
+const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+const KEYWORD = /^[a-z]{3,30}$/i
+const FUNCTION = /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(\s*[0-9a-z.%+\-\s,/]*\)$/i
+/** 颜色白名单：函数里没有括号、引号、冒号，所以写不出 image-set(、url(、var()。 */
+export const isSafeColor = (value: string): boolean =>
+  HEX.test(value) || KEYWORD.test(value) || (FUNCTION.test(value) && value.length <= 80)
+
 const palette = z
   .object({
     name: z.string().min(1).max(LIMITS.name),
@@ -20,12 +28,12 @@ const palette = z
         z
           .string()
           .max(LIMITS.tokenName)
-          .regex(/^[A-Za-z0-9_.-]+$/, 'token 名只含字母、数字、点、下划线、短横线'),
+          .regex(/^[a-z][a-z0-9-]*$/, 'token 名只含小写字母、数字、短横线，字母开头'),
         z
           .string()
           .min(1)
           .max(LIMITS.tokenValue)
-          .refine((value) => !/url\s*\(|@import|[;{}]/i.test(value), '配色值不能含 url(、@import、分号与花括号'),
+          .refine(isSafeColor, '配色值只能是颜色：十六进制、颜色关键字或 rgb()/hsl()/oklch() 等颜色函数'),
       )
       .refine(
         (tokens) => Object.keys(tokens).length > 0 && Object.keys(tokens).length <= LIMITS.paletteTokens,

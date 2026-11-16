@@ -1352,6 +1352,118 @@ html.is-pane-dragging * {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+/* 「设置 › 扩展」页（#2058，#2087 审阅 2）：列表行照设置行（标题靠左、徽标靠右、行间一条细线），确认区与错误用现成的色阶。颜色都是 token。 */
+.kc-packs {
+  gap: 0;
+}
+.kc-packs-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-packs-list > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-packs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-packs-row:hover {
+  background: var(--bg-400);
+}
+.kc-packs-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.kc-packs-version {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-packs-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--line-200, var(--line-100));
+  border-radius: 999px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-packs-badge.is-bad,
+.kc-packs-error {
+  color: var(--signal-red);
+}
+.kc-packs-badge.is-bad {
+  border-color: var(--signal-red);
+}
+.kc-packs-note {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-packs-install {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line-100);
+}
+.kc-packs-install-row {
+  display: flex;
+  gap: 8px;
+}
+.kc-packs-install-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.kc-packs-confirm,
+.kc-packs-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-packs-confirm {
+  padding: 12px 16px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-400);
+}
+.kc-packs-confirm h3,
+.kc-packs-detail h2,
+.kc-packs-detail h3,
+.kc-packs-detail h4 {
+  margin: 8px 0 0;
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-packs-detail h2 small {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-packs-confirm ul,
+.kc-packs-detail ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.kc-packs-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
 /* 「设置 › 外观」页的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
 .kc-appearance-row {
   display: flex;

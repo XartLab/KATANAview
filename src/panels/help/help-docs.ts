@@ -19,8 +19,9 @@ export const HELP_DOCS: readonly string[] = Object.keys(loaders)
 export type PackHelpDoc = { name: string; title: string; text: string; pack: string }
 let packDocs: readonly PackHelpDoc[] = []
 const packListeners = new Set<() => void>()
+// 包名的长度放在前面：a-b/c 与 a/b-c 不会撞名（#2087 审阅 9）。
 export const packHelpName = (pack: string, id: string): string =>
-  `ext-${pack}-${id}`.toLowerCase().replace(/[^a-z0-9-]/g, '-')
+  `ext-${pack.length}-${pack}-${id}`.toLowerCase().replace(/[^a-z0-9-]/g, '-')
 export function setPackHelpDocs(docs: readonly PackHelpDoc[]): void {
   packDocs = docs
   for (const listener of Array.from(packListeners)) listener()

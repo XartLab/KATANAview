@@ -2,7 +2,7 @@
   "name": "Dusk",
   "mode": "dark",
   "tokens": {
-    "surface.base": "#101018",
-    "text.primary": "#e8e8f0"
+    "bg-300": "#101018",
+    "ink-100": "#e8e8f0"
   }
 }

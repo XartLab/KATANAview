@@ -152,7 +152,10 @@ export function createPacksClient(
       const value = read(data)
       if (value !== null) return { ok: true, value }
     }
-    return { ok: false, message: isRecord(data) && typeof data.message === 'string' ? data.message : '' }
+    // 服务的文字可能是纯文字，也可能是消息描述符 { id, message }（BodyError 回的是后者）：都取到可显示的文字。
+    const raw = isRecord(data) ? data.message : undefined
+    const message = typeof raw === 'string' ? raw : isRecord(raw) && typeof raw.message === 'string' ? raw.message : ''
+    return { ok: false, message }
   }
   return {
     /** after 给了就等登记表的修订号超过它（长轮询）；读不到是 null。 */
@@ -181,6 +184,7 @@ export const describeInstallInput = sanitizeInstallInput
 
 // ---- 取到的东西放在这里，谁用谁订阅 ----
 
+/** 取不到清单后多久再问：1.5 秒，起步值，没有依据，待测量（#2065）。 */
 const RETRY_MS = 1500
 
 export type PacksStore = {

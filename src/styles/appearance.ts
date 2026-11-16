@@ -108,6 +108,14 @@ let last: { root: HTMLElement; appearance: Appearance; osReduces: boolean } | nu
 
 export const packPalettes = (): readonly PackPalette[] => [...palettes.values()]
 
+const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+const KEYWORD = /^[a-z]{3,30}$/i
+const COLOR_FUNCTION = /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(\s*[0-9a-z.%+\-\s,/]*\)$/i
+/** 颜色白名单（跟服务端 packs/categories/palettes.ts 同一份判断）：写不出 image-set(、url(、var()，配色取不了外部资源（0037，#2087 审阅 1）。 */
+export const isSafeColor = (value: string): boolean =>
+  HEX.test(value) || KEYWORD.test(value) || (COLOR_FUNCTION.test(value) && value.length <= 80)
+const SAFE_TOKEN_NAME = /^[a-z][a-z0-9-]*$/
+
 function applyPalette(root: HTMLElement, key: string | null): void {
   for (const name of written) root.style.removeProperty(name)
   written = []
@@ -115,6 +123,7 @@ function applyPalette(root: HTMLElement, key: string | null): void {
   const palette = key === null ? undefined : palettes.get(key)
   if (!palette) return
   for (const [name, value] of Object.entries(palette.tokens)) {
+    if (!SAFE_TOKEN_NAME.test(name) || !isSafeColor(value)) continue
     root.style.setProperty(`--${name}`, value)
     written.push(`--${name}`)
   }

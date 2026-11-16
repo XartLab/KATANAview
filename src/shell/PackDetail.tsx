@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import type { PackEntry, PacksView } from '../connections/packs'
 import { packTools } from '../analysis/pack-tools'
@@ -26,6 +27,8 @@ export function PackDetail({
   onReconfirm: (pack: PackEntry) => void
 }) {
   const { t, i18n } = useLingui()
+  // 卸载要再点一次确认：卸了用到它的格子都会变成「扩展已卸载」。
+  const [confirmingRemove, setConfirmingRemove] = useState(false)
   const palette = useSelector(controller.store, (state) => state.prefs.appearance.palette)
   const tools = packTools().filter((tool) => tool.source.pack === pack.id)
   const boards = packBoards().filter((board) => board.pack === pack.id)
@@ -79,6 +82,11 @@ export function PackDetail({
           {joinList(pack.markets)}
         </p>
       )}
+      {((pack.contributes.widgets ?? 0) > 0 || (view.items.widgets ?? []).some((item) => item.pack === pack.id)) && (
+        <p className="kc-packs-note" role="note">
+          {t`这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。`}
+        </p>
+      )}
       <h3>{t`登记了什么`}</h3>
       {itemsOfPack(view, pack.id).map(({ category, items }) => (
         <section key={category} aria-label={CATEGORY_NAMES[category] ? i18n._(CATEGORY_NAMES[category]) : category}>
@@ -112,9 +120,19 @@ export function PackDetail({
       ))}
       {!pack.builtin && pack.name !== null && (
         <div className="kc-packs-actions">
-          <Button variant="danger" onClick={() => onRemove(pack)}>
-            {t`卸载`}
-          </Button>
+          {confirmingRemove ? (
+            <>
+              <span className="kc-packs-note">{t`卸载后用到它的格子会显示「扩展已卸载」。确定卸载？`}</span>
+              <Button variant="danger" onClick={() => onRemove(pack)}>
+                {t`确定卸载`}
+              </Button>
+              <Button onClick={() => setConfirmingRemove(false)}>{t`取消`}</Button>
+            </>
+          ) : (
+            <Button variant="danger" onClick={() => setConfirmingRemove(true)}>
+              {t`卸载`}
+            </Button>
+          )}
         </div>
       )}
     </div>

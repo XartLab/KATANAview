@@ -4662,6 +4662,10 @@ msgstr "Placeholders don't match the source: {0}"
 msgid "卸载"
 msgstr "Uninstall"
 
+#: src/shell/PackDetail.tsx
+msgid "卸载后用到它的格子会显示「扩展已卸载」。确定卸载？"
+msgstr "Cells that use it will show \"Extension uninstalled\". Uninstall?"
+
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "Reason"
@@ -4775,7 +4779,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
-#: src/shell/PacksSettingsPage.tsx
+#: src/shell/PackDetail.tsx
 #: src/shell/ProviderCards.tsx
 #: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -4797,6 +4801,10 @@ msgstr "Unpin"
 #: src/panels/CatalogItems.tsx
 msgid "取消固定：{0}"
 msgstr "Unpin: {0}"
+
+#: src/shell/PacksSettingsPage.tsx
+msgid "取消安装"
+msgstr "Cancel install"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -5963,6 +5971,14 @@ msgstr "Workspace scope"
 #: src/panels/catalog.ts
 msgid "panel.group.tools.title"
 msgstr "Tools"
+
+#: src/analysis/tools.ts
+msgid "工具不存在"
+msgstr "Tool does not exist"
+
+#: src/analysis/tools.ts
+msgid "工具不存在：{tool}；在工具条上换一份"
+msgstr "Tool does not exist: {tool}; pick another on the toolbar"
 
 #: src/analysis/tools.ts
 msgid "工具定义不合规"
@@ -9796,6 +9812,10 @@ msgstr "Research whiteboard"
 msgid "确定 ⏎"
 msgstr "OK ⏎"
 
+#: src/shell/PackDetail.tsx
+msgid "确定卸载"
+msgstr "Confirm uninstall"
+
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.note"
@@ -11605,6 +11625,10 @@ msgstr "This workspace is already open in another window"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
+
+#: src/shell/PackDetail.tsx
+msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
+msgstr "This extension ships code widgets: the browser cannot fully stop them from sending out the data they can read, so only install it if you trust the author."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

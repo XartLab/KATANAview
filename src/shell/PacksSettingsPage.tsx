@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeInstallInput, packsClient, packsStore, type AddInspection, type PackEntry } from '../connections/packs'
 import { log } from '../logging/log'
 import { Button } from '../ui/Button'
@@ -23,6 +23,18 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
   const [spec, setSpec] = useState('')
   const [install, setInstall] = useState<Install>({ kind: 'idle' })
   const [notice, setNotice] = useState('')
+  // 装到一半（权限还在等人答复）关掉设置页就当取消，不让服务白等十分钟（#2087 审阅 3）。
+  const latest = useRef(install)
+  useEffect(() => {
+    latest.current = install
+  })
+  useEffect(
+    () => () => {
+      const current = latest.current
+      if (current.kind === 'confirm') void packsClient.decide(current.add.id, false)
+    },
+    [],
+  )
   if (!show('list')) return null
   if (state.status !== 'ready')
     return (
@@ -74,7 +86,7 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
   const remove = async (entry: PackEntry) => {
     if (entry.name === null) return
     const result = await packsClient.remove(entry.name)
-    log.info('packs', `卸载扩展：${entry.id}`)
+    log.info('packs', `${result.ok ? '卸载扩展' : '卸载扩展失败'}：${entry.id}`)
     setSelected(null)
     setNotice(result.ok ? t`已卸载 ${entry.id}` : result.message || t`没卸载成：连不上本机服务`)
   }
@@ -151,7 +163,7 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
             <Button variant="primary" onClick={() => void decide(true)}>
               {t`同意并安装`}
             </Button>
-            <Button onClick={() => void decide(false)}>{t`取消`}</Button>
+            <Button onClick={() => void decide(false)}>{t`取消安装`}</Button>
           </div>
         </section>
       )}
