@@ -323,6 +323,14 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       return send(trimmed ? { type: 'stop', reason: trimmed } : { type: 'stop' }, 'stop')
     },
     instance(command, id, reason) {
+      // 交易锁锁着时不恢复（ADR 0042 写指令那张表，#1494）：锁在服务里（0029），这道关也在服务里拦，不只靠界面把按钮灰掉。
+      // 暂停、只停开仓、停止只会让实例少交易，照常转发；没接交易模块（没有网关）就没有交易锁可查。
+      if (command === 'resume' && orders?.locked())
+        return Promise.resolve({
+          ok: false as const,
+          error: 'trading_locked' as const,
+          message: 'trading is locked; unlock before resuming an instance',
+        })
       const trimmed = stopReason(reason)
       return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command).then(
         (result) => {
