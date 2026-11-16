@@ -79,6 +79,7 @@ import {
   CURSOR_GROUP,
   GLYPH_TOOLS,
   placementHint,
+  hotkeyDrawTool,
   visibleTools,
   type DrawingGroup,
 } from './drawings'
@@ -1198,8 +1199,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       if (interval) run(() => chooseInterval(ctx, interval))
       return
     }
-    if (action.startsWith('chart.draw.'))
-      return run(() => setArmed({ tool: action.slice('chart.draw.'.length), sticky: false }))
+    if (action.startsWith('chart.draw.')) {
+      // 正式构建里藏起来的工具（#1284）键不生效：不拦，留给浏览器。
+      const tool = hotkeyDrawTool(action, import.meta.env.PROD)
+      if (tool) run(() => setArmed({ tool, sticky: false }))
+      return
+    }
     // 这些键只在图连着数据时有用；没连着不拦，留给浏览器。
     const needsLive = (task: () => void) => {
       if (live) run(task)
