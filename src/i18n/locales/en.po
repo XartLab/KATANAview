@@ -5443,6 +5443,7 @@ msgstr "Chart panel"
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "Pick an entry above to edit its translation here."
 
+#: src/shell/Gate.tsx
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
@@ -5913,6 +5914,7 @@ msgstr "Crash recovery data cannot be read: {detail}"
 
 #: src/logging/log.ts
 #: src/shell/App.tsx
+#: src/shell/Gate.tsx
 #: src/shell/my-stuff.ts
 #: src/shell/WorkspaceManagerDialog.tsx
 #: src/shell/WorkspaceMenu.tsx

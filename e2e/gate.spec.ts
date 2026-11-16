@@ -3,6 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME } from './support'
+import {
+  activeWorkspace,
+  addWorkspace,
+  initialWorkspaceState,
+  renameWorkspace,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+} from '../src/workspace/model'
 
 // 开屏页（#1350，规格 #1328）：打开根路径先见锦鲤池和一块状态面板，回车进最近的工作区。走整个应用，本机服务是测试车道。
 // 断言用户看到的：画布上真的有像素、灯真的有颜色、读数不是空的、停掉服务后文案变、回车后开屏页和画布都卸载。没有截图。
@@ -159,4 +167,51 @@ test('点「进入工作台」按钮也能进', async ({ page }) => {
   await page.getByRole('button', { name: /进入工作台/ }).click()
   await expect(page).toHaveURL(/#\/w\//)
   await expect(page.locator('.kc-gate')).toHaveCount(0)
+})
+
+/** 本机存两个工作区：「盘前」是当前的（最近），「复盘」后建的。存档只在还没有时放。 */
+async function seedTwoWorkspaces(page: Page) {
+  const initial = initialWorkspaceState()
+  const first = activeWorkspace(initial).id
+  const two = renameWorkspace(renameWorkspace(addWorkspace(initial, 'ws-review'), first, '盘前'), 'ws-review', '复盘')
+  const raw = serializeWorkspaceState({ ...two, activeWorkspaceId: first })
+  await page.addInitScript(
+    ([key, value]) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
+    },
+    [WORKSPACE_STORAGE_KEY, raw] as const,
+  )
+  return { first }
+}
+
+test('选工作区（#1351）：没连上本机服务时不列工作区，面板只显示状态', async ({ page }) => {
+  await seedTwoWorkspaces(page)
+  await openGate(page, { service: false })
+  await expect(status(page)).toContainText('没有本机服务', { timeout: 15_000 })
+  await expect(page.getByRole('listbox', { name: '工作区' })).toHaveCount(0)
+})
+
+test('选工作区（#1351）：连上后两行、最近的在上并默认选中，按下键再回车进第二个', async ({ page }) => {
+  await seedTwoWorkspaces(page)
+  await openGate(page, { service: true })
+  await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
+  const list = page.getByRole('listbox', { name: '工作区' })
+  const options = list.getByRole('option')
+  await expect(options).toHaveText(['盘前', '复盘'])
+  await expect(options.nth(0)).toHaveAttribute('aria-selected', 'true')
+  // 面板长高了仍让鱼绕开整块；列表在面板里。
+  await expect(page.locator('#kc-gate-panel[data-koi-avoid]').getByRole('listbox')).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#\/w\/ws-review$/)
+  await expect(page.locator('.kc-gate')).toHaveCount(0)
+})
+
+test('选工作区（#1351）：点一行就进那个工作区', async ({ page }) => {
+  const { first } = await seedTwoWorkspaces(page)
+  await openGate(page, { service: true })
+  await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
+  await page.getByRole('listbox', { name: '工作区' }).getByRole('option', { name: '盘前' }).click()
+  await expect(page).toHaveURL(new RegExp(`#/w/${first}$`))
 })

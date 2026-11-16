@@ -3,7 +3,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { LocalServiceState } from '../connections/local-service'
 import type { ServiceLinkState } from '../connections/service-link'
 import { activateLocale } from '../i18n/i18n'
-import { addressOf, describeGate } from './gate-model'
+import type { ConsoleWorkspace } from '../workspace/model'
+import {
+  addressOf,
+  defaultGateWorkspace,
+  describeGate,
+  gateWorkspaces,
+  moveGateSelection,
+  selectedGateWorkspace,
+} from './gate-model'
 
 const UP_LINK: ServiceLinkState = { status: 'up', version: '1.2.3' }
 const URL = 'http://127.0.0.1:7731'
@@ -81,6 +89,42 @@ describe('开屏页：本机服务状态 → 面板怎么写、鱼演哪一出',
 
   it('地址只留 主机:端口', () => {
     expect(addressOf('http://127.0.0.1:7731/')).toBe('127.0.0.1:7731')
+  })
+})
+
+describe('开屏页的工作区列表（#1351）', () => {
+  const ws = (id: string, openedAt?: number) =>
+    ({ id, ...(openedAt === undefined ? {} : { openedAt }) }) as ConsoleWorkspace
+  // 当前的是 b；其余按上次打开的时刻新的在前：d（30）、a（20）、c（没打开过）。
+  const state = { activeWorkspaceId: 'b', workspaces: [ws('a', 20), ws('b', 10), ws('c'), ws('d', 30)] }
+  const ids = (rows: ReturnType<typeof gateWorkspaces>) => rows.map((row) => row.workspace.id)
+
+  it('排序跟 freeWorkspaceId 同一个「最近」口径：当前的最前，其余按上次打开新的在前；占着的照样列、标出来', () => {
+    const rows = gateWorkspaces(state, new Set(['d']))
+    expect(ids(rows)).toEqual(['b', 'd', 'a', 'c'])
+    expect(rows.map((row) => row.taken)).toEqual([false, true, false, false])
+  })
+
+  // 「功能不在就会失败」：把 defaultGateWorkspace 换成总选第一行（不跳过被占着的），第二条立刻红。
+  it('默认选中最近一个没被占着的；全被占着是 null（回车照旧由路由挑）', () => {
+    expect(defaultGateWorkspace(gateWorkspaces(state, new Set()))).toBe('b')
+    expect(defaultGateWorkspace(gateWorkspaces(state, new Set(['b', 'd'])))).toBe('a')
+    expect(defaultGateWorkspace(gateWorkspaces(state, new Set(['a', 'b', 'c', 'd'])))).toBeNull()
+    expect(defaultGateWorkspace([])).toBeNull()
+  })
+
+  it('挑过的还在就选它（占着也选着），不在了回到默认；方向键到头停住，没选时下键第一行、上键最后一行', () => {
+    const rows = gateWorkspaces(state, new Set(['d']))
+    expect(selectedGateWorkspace(rows, null)).toBe('b')
+    expect(selectedGateWorkspace(rows, 'd')).toBe('d')
+    expect(selectedGateWorkspace(rows, 'gone')).toBe('b')
+    expect(moveGateSelection(rows, 'b', 1)).toBe('d')
+    expect(moveGateSelection(rows, 'd', 1)).toBe('a')
+    expect(moveGateSelection(rows, 'c', 1)).toBe('c')
+    expect(moveGateSelection(rows, 'b', -1)).toBe('b')
+    expect(moveGateSelection(rows, null, 1)).toBe('b')
+    expect(moveGateSelection(rows, null, -1)).toBe('c')
+    expect(moveGateSelection([], null, 1)).toBeNull()
   })
 })
 
