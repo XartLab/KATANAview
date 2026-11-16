@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { a11yProblems } from './a11y'
-import { openPanel, setTime } from './support'
+import { SIM1, openPanel, setTime } from './support'
 
 // 图例上的市场状态与品种信息窗（#700）：一只模拟 A 股（模拟市场里 venue 是上交所，时段照 rules.ts 的沪深规则），
 // 测试车道把服务与浏览器的时间一起拨（setTime）。2026-10-08 是周四、国庆休市后第一个交易日，北京时间。
@@ -89,4 +89,27 @@ test('chart-symbol-info-dialog', async ({ page }) => {
   // 右键菜单里没有了（#1832）：入口只在图例品种行的 i。
   await page.locator('.kc-chart-plot').click({ button: 'right', position: { x: 300, y: 200 } })
   await expect(page.getByRole('menuitem', { name: '品种信息…' })).toHaveCount(0)
+})
+
+test('chart-market-status-switch：换品种的那一帧不写上一个品种的状态（#1255）', async ({ page }) => {
+  // 先在午休里打开 A 股：图例写「午休」。再换成模拟加密（7×24）：换过去以后图例那一格只能是空的或新品种的状态，不能出现「午休」。
+  // 只闪一帧的话轮询读不到：换品种之前在图例上挂一个 MutationObserver，品种行每变一次就记下它当时的字。
+  await openChart(page, bj('11:45'))
+  await expect(market(page)).toHaveText('午休', { timeout: 10_000 })
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { legendSeen: seen })
+    const legend = document.querySelector('.kc-legend:not(.is-pane)')!
+    new MutationObserver(() => {
+      const row = legend.querySelector('.kc-legend-row.is-symbol')
+      seen.push(row?.textContent ?? '')
+    }).observe(legend, { subtree: true, childList: true, characterData: true, attributes: true })
+  })
+  await page.evaluate((symbol) => window.panelHarness.panelSymbol(symbol), SIM1)
+  await expect(page.locator('.kc-legend-row.is-symbol')).toContainText('SIM1', { timeout: 10_000 })
+  await expect(market(page)).not.toHaveText('午休')
+  const seen = await page.evaluate(() => (window as unknown as { legendSeen: string[] }).legendSeen)
+  // 换过去以后（品种行里已经是新品种的字）的每一帧都不带上一个品种的「午休」
+  expect(seen.filter((text) => text.includes('SIM1') && text.includes('午休'))).toEqual([])
+  expect(seen.some((text) => text.includes('SIM1'))).toBe(true)
 })
