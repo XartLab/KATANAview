@@ -63,6 +63,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   public: '静态资源（原样发布）',
   scripts: '构建、门禁与运维脚本',
   src: '应用源码',
+  templates: '扩展包作者模板（MIT，#2060；以后搬去独立仓库，#2124）',
 }
 
 // `-z` 不转义路径：中文与空格文件名原样返回，不会被 git 加引号。
