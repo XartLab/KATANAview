@@ -66,7 +66,7 @@ import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
-import { providerForView, visibleViews } from './saved-views'
+import { effectiveFilter, providerForView, visibleViews } from './saved-views'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -153,11 +153,17 @@ export function SymbolSearch({
   }
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
+  // 正式构建只列已连数据源撑得起的视图（#722）；选着的视图被藏起来时按「全部」搜和显示，存的选择不动（#1285）。
+  const views = useMemo(() => visibleViews(import.meta.env.PROD, directory?.instruments ?? []), [directory])
+  const shown = useMemo(() => effectiveFilter(filter, views), [filter, views])
+  // 改筛选从眼下生效的那份改起：回落到「全部」时点了别的，接着「全部」改，不接着藏起来的视图改。
+  const changeFilter = (change: (value: SymbolFilter) => SymbolFilter) =>
+    setFilter((value) => change(effectiveFilter(value, views)))
   const rows = useMemo(() => {
     if (directory?.status !== 'ready') return []
-    const found = searchInstruments(directory.instruments, directory.quotes, parsed, filter)
+    const found = searchInstruments(directory.instruments, directory.quotes, parsed, shown)
     return favoritesOnly ? found.filter((row) => favorites.includes(row.base)) : found
-  }, [directory, parsed, filter, favoritesOnly, favorites])
+  }, [directory, parsed, shown, favoritesOnly, favorites])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)
@@ -180,18 +186,16 @@ export function SymbolSearch({
     }
   }
   const chips = queryChips(parsed)
-  const view = activeView(filter)
-  // 正式构建只列已连数据源撑得起的视图（#722）。
-  const views = visibleViews(import.meta.env.PROD, directory?.instruments ?? [])
+  const view = activeView(shown)
   const setCategory = (category: Category) =>
-    setFilter((value) => ({
+    changeFilter((value) => ({
       ...value,
       category,
       venues: value.venues.filter((id) => venuesFor(category).some((venue) => venue.id === id)),
       products: value.products.filter((id) => productsFor(category).includes(id)),
     }))
   const toggleProduct = (id: ProductType) =>
-    setFilter((value) => ({
+    changeFilter((value) => ({
       ...value,
       products: value.products.includes(id) ? value.products.filter((item) => item !== id) : [...value.products, id],
     }))
@@ -240,7 +244,7 @@ export function SymbolSearch({
           </label>
           <nav className="kc-ss-cats" aria-label={t`分类`}>
             {CATEGORIES.map(([id, label]) => (
-              <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
+              <button type="button" key={id} aria-pressed={shown.category === id} onClick={() => setCategory(id)}>
                 {translateText(label)}
               </button>
             ))}
@@ -302,24 +306,24 @@ export function SymbolSearch({
               <div className="kc-ss-field">
                 <span>{t`交易所`}</span>
                 <VenueFilter
-                  category={filter.category}
-                  value={filter.venues}
-                  onValue={(venues) => setFilter((value) => ({ ...value, venues }))}
+                  category={shown.category}
+                  value={shown.venues}
+                  onValue={(venues) => changeFilter((value) => ({ ...value, venues }))}
                 />
               </div>
               <div className="kc-ss-field">
                 <span>{t`计价货币`}</span>
-                <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
+                <QuoteFilter value={shown.quote} onValue={(quote) => changeFilter((value) => ({ ...value, quote }))} />
               </div>
-              {productsFor(filter.category).length > 0 && (
+              {productsFor(shown.category).length > 0 && (
                 <div className="kc-ss-field">
                   <span>{t`产品类型`}</span>
                   <div className="kc-ss-pills" role="group" aria-label={t`产品类型`}>
-                    {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) => (
+                    {PRODUCTS.filter(([id]) => productsFor(shown.category).includes(id)).map(([id, label]) => (
                       <button
                         type="button"
                         key={id}
-                        aria-pressed={filter.products.includes(id)}
+                        aria-pressed={shown.products.includes(id)}
                         onClick={() => toggleProduct(id)}
                       >
                         {translateText(label)}

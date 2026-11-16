@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { SAVED_VIEWS } from '@katanaview/market'
-import { providerForView, visibleViews } from './saved-views'
+import { activeView, applyView, emptyFilter, SAVED_VIEWS } from '@katanaview/market'
+import { effectiveFilter, providerForView, visibleViews } from './saved-views'
 
 // 品种搜索的已保存视图（#722）：正式构建只列已连数据源撑得起的；开发构建全列，没支撑的标出来。
 const ids = (entries: ReturnType<typeof visibleViews>) => entries.map((entry) => entry.view.id)
@@ -45,5 +45,28 @@ describe('点「无数据源」预选哪个提供方（#1652）', () => {
   it('没有数据源供这个视图：不预选', () => {
     expect(providerForView(view('cme'), sources)).toBeUndefined()
     expect(providerForView(view('all'), sources)).toBeUndefined()
+  })
+})
+
+describe('选着的视图被藏起来时按「全部」搜（#1285）', () => {
+  // 「功能不在就会失败」：把 effectiveFilter 换成原样返回 filter（不回落），头一条立刻红。
+  const hk = applyView('hk')
+
+  it('正式构建：港股的数据源断了，港股视图被藏，生效的是「全部」；数据源回来，回到港股', () => {
+    const away = effectiveFilter(hk, visibleViews(true, [{ venue: 'BINANCE' }]))
+    expect(activeView(away)).toBe('all')
+    expect(away).toEqual(emptyFilter())
+    // 存的选择没动：数据源回来，视图又列出来，生效的照原视图。
+    expect(activeView(hk)).toBe('hk')
+    const back = effectiveFilter(hk, visibleViews(true, [{ venue: 'BINANCE' }, { venue: 'XHKG' }]))
+    expect(back).toBe(hk)
+    expect(activeView(back)).toBe('hk')
+  })
+
+  it('开发构建全列，选着没支撑的视图也照原样；不是哪个视图的自定义筛选照原样', () => {
+    expect(effectiveFilter(hk, visibleViews(false, [{ venue: 'SIM' }]))).toBe(hk)
+    const custom = { ...emptyFilter(), category: 'crypto' as const, venues: ['OKX'] }
+    expect(activeView(custom)).toBeNull()
+    expect(effectiveFilter(custom, visibleViews(true, []))).toBe(custom)
   })
 })
