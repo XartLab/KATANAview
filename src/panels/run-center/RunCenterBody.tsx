@@ -28,6 +28,7 @@ import {
   catalogRows,
   catalogStatusName,
   interventionActionName,
+  interventionOutcomeName,
   interventionSourceName,
   lastOrderAt,
   paramText,
@@ -456,6 +457,18 @@ function InterventionsView({ snapshot }: { snapshot: EngineSnapshot }) {
             { id: 'action', label: t`动作`, width: 110, text: (row) => interventionActionName(row.action) },
             { id: 'source', label: t`来源`, width: 100, text: (row) => interventionSourceName(row.source) },
             { id: 'reason', label: t`原因`, width: 320, text: (row) => row.reason },
+            // 结果（#1261）：失败的用失败色（token --signal-red），跟成功、已请求分开。
+            {
+              id: 'outcome',
+              label: t`结果`,
+              width: 80,
+              text: (row) => interventionOutcomeName(row.outcome),
+              render: (row) => (
+                <span className={`kc-run-outcome${row.outcome === 'failed' ? ' is-failed' : ''}`}>
+                  {interventionOutcomeName(row.outcome)}
+                </span>
+              ),
+            },
           ]}
         />
       )}

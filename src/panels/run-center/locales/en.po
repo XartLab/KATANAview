@@ -563,6 +563,7 @@ msgid "失联"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
 msgid "失败"
 msgstr "Failed"
@@ -697,6 +698,10 @@ msgstr "Realized"
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
+msgid "已请求"
+msgstr "Requested"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已过期"
@@ -840,9 +845,10 @@ msgstr "Resume"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
-msgstr ""
+msgstr "Succeeded"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "手动"
@@ -1394,6 +1400,7 @@ msgstr "Strategy errors"
 msgid "类型"
 msgstr "Type"
 
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
 msgid "结果"
 msgstr "Results"

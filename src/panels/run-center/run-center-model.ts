@@ -220,6 +220,20 @@ export function interventionActionName(action: string): string {
   }
 }
 
+/** 干预的结果（#1261，k-atana #965 的 outcome）：成功、失败、已请求；认不得的原样写。 */
+export function interventionOutcomeName(outcome: string): string {
+  switch (outcome) {
+    case 'succeeded':
+      return t`成功`
+    case 'failed':
+      return t`失败`
+    case 'requested':
+      return t`已请求`
+    default:
+      return outcome
+  }
+}
+
 /** 干预从哪来（panel 面板、cli 本机命令行）；认不得的原样写。 */
 export function interventionSourceName(source: string): string {
   switch (source) {

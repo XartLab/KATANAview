@@ -111,12 +111,12 @@ test('填了原因：引擎收到带原因的停止，干预记录多一行写�
   await expect(interventions(page)).toContainText('还没有干预')
   await stopWith(page, '  核对仓位 ')
   expect(fake.commands).toEqual([{ type: 'stop', reason: '核对仓位' }])
-  // 表里的这一行来自引擎发回的快照：用户看得见的四列。
+  // 表里的这一行来自引擎发回的快照：用户看得见的五列；停止发出去、引擎回执收到，结果是「已请求」（k-atana bridge.py 记 requested）。
   const rows = interventions(page)
     .getByRole('row')
     .filter({ has: page.getByRole('cell') })
   await expect(rows).toHaveCount(1)
-  await expect(rows.first().getByRole('cell')).toHaveText([/\d/, '停止', '面板', '核对仓位'])
+  await expect(rows.first().getByRole('cell')).toHaveText([/\d/, '停止', '面板', '核对仓位', '已请求'])
 
   // 不填：照样能停，指令里没有 reason 键；引擎记「未填」，最近的在前。
   await stopWith(page, null)
@@ -125,6 +125,38 @@ test('填了原因：引擎收到带原因的停止，干预记录多一行写�
   await expect(rows.first().getByRole('cell').nth(3)).toHaveText('panel stop (未填)')
   await expect(rows.nth(1).getByRole('cell').nth(3)).toHaveText('核对仓位')
   expect(errors).toEqual([])
+})
+
+test('停止没成：干预记录那一行的结果写「失败」，用失败色（#1261）', async ({ page }) => {
+  const { fake, handoff } = await startAll()
+  // 引擎回执说没停成：照 k-atana bridge.py，这条干预记 outcome failed，随下一帧发来
+  fake.ack = { mode: 'fail', message: 'bridge busy' }
+  fake.push(bridgeFrame())
+  await open(page, handoff)
+  await expect(interventions(page)).toContainText('还没有干预')
+  await page.getByRole('button', { name: '停止引擎' }).click()
+  const dialog = page.getByRole('dialog', { name: '停止引擎' })
+  await dialog.getByRole('textbox', { name: '停止原因' }).fill('收工')
+  await dialog.getByRole('button', { name: '停止', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: '引擎未确认停止' })).toBeVisible()
+  const rows = interventions(page)
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell') })
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first().getByRole('cell')).toHaveText([/\d/, '停止', '面板', '收工', '失败'])
+  // 失败色：结果那一格的字是 token --signal-red 的颜色（运行时读 token，不写死），跟同一行原因那一格的颜色不同
+  const colors = await rows.first().evaluate((row) => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--signal-red)'
+    row.appendChild(probe)
+    const red = getComputedStyle(probe).color
+    probe.remove()
+    const cells = row.querySelectorAll('[role="cell"]')
+    const outcome = cells[4]!.querySelector('.kc-run-outcome') ?? cells[4]!
+    return { red, outcome: getComputedStyle(outcome).color, reason: getComputedStyle(cells[3]!).color }
+  })
+  expect(colors.outcome).toBe(colors.red)
+  expect(colors.reason).not.toBe(colors.red)
 })
 
 test('引擎不带干预记录：表写「引擎未提供」；停了以后也不在面板里自己造一行', async ({ page }) => {

@@ -127,6 +127,13 @@ describe('假引擎的实例', () => {
     fake = await startFakeEngine()
     expect(await send({ type: 'stop', reason: '核对仓位' })).toMatchObject({ cmd: 'stop', ok: true })
     expect(fake.instances.map((item) => item.state)).toEqual(['running', 'paused'])
-    expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '核对仓位' }])
+    expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '核对仓位', outcome: 'requested' }])
+  })
+
+  it('停止回执失败：干预照 k-atana bridge.py 记 outcome failed（#1261）', async () => {
+    fake = await startFakeEngine()
+    fake.ack = { mode: 'fail', message: 'bridge down' }
+    expect(await send({ type: 'stop', reason: '收工' })).toMatchObject({ cmd: 'stop', ok: false })
+    expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '收工', outcome: 'failed' }])
   })
 })
