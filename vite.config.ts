@@ -56,6 +56,8 @@ export default defineConfig({
     environment: 'node',
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['src/i18n/test-locale.ts'],
+    // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
+    env: { TZ: 'UTC' },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
@@ -69,6 +71,46 @@ export default defineConfig({
     // 转换好的模块存进 node_modules/.vitest-cache，再跑时不重新转换（重装依赖时随 node_modules 一起清掉）。
     // 2026-10-22 在 4 核机器上实测：单测从约 100 s 到约 95 s，转换耗时占比 9% → 3%。
     fsModuleCache: true,
+  },
+  // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
+  // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。
+  // 并行度默认 4，本机 16 核用 `vp run --concurrency-limit 16 gate:all`。
+  run: {
+    tasks: {
+      'g:check': { command: 'vp check' },
+      'g:lsl': { command: 'ls-lint', cache: { input: [{ auto: true }, '!node_modules/**'] } },
+      'g:depcruise': { command: 'depcruise src packages --config .dependency-cruiser.cjs --ignore-known' },
+      'g:components': { command: 'node scripts/check-components.mjs src' },
+      'g:typography': { command: 'node scripts/check-typography.mjs' },
+      'g:docs': { command: 'pnpm lint:docs' },
+      'g:dead': { command: 'pnpm lint:dead' },
+      'g:license': { command: 'pnpm lint:license' },
+      'g:names': { command: 'pnpm lint:names' },
+      'g:scratchpad': { command: 'pnpm lint:scratchpad' },
+      'g:i18n': { command: 'pnpm lint:i18n' },
+      'g:typecheck': { command: 'pnpm typecheck' },
+      'g:unit': { command: 'vp test run' },
+      'g:packs': { command: 'pnpm lint:packs' },
+      'gate:all': {
+        command: 'echo gate:all',
+        cache: false,
+        // g:i18n（Windows 上 extract 的排序和 Linux 不同，4 个目录报不同步）、g:unit（本机还剩 11 条红：merge-batch、check-* 超时、read-perf、data-check，见 #2088）
+        // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
+        dependsOn: [
+          'g:check',
+          'g:lsl',
+          'g:depcruise',
+          'g:components',
+          'g:typography',
+          'g:docs',
+          'g:dead',
+          'g:license',
+          'g:names',
+          'g:scratchpad',
+          'g:typecheck',
+        ],
+      },
+    },
   },
   // 格式化（Oxfmt，#188）。不格式化的：Markdown（表格会被补空格对齐，改一格动整张表）；design/（设计源文件与设计稿存档）；
   // public/training/（训练场 demo，#395：原型原样放进来、正式实现时整页删掉重写，不按产品代码维护，格式化会改动原型的每一行）、
