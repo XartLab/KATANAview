@@ -23,6 +23,7 @@ import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followHotkeys } from './workspace/follow-hotkeys'
+import { followPacks } from './workspace/follow-packs'
 import { followSoundSettings } from './workspace/follow-sound'
 import { announceConnected } from './shell/connected-notice'
 import { followConnections } from './workspace/connection-sync'
@@ -108,6 +109,9 @@ import.meta.hot?.dispose(stopZone)
 // 改过的快捷键同理：按键匹配和菜单上标的键读 src/hotkeys/bindings.ts 的镜像。
 const stopHotkeys = followHotkeys(controller)
 import.meta.hot?.dispose(stopHotkeys)
+// 扩展包登记的语言包、配色、帮助并进现有的目录（#2058）；分析工具与看板模板用到时才取，同一份清单。
+const stopPacks = followPacks()
+import.meta.hot?.dispose(stopPacks)
 // 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
 // 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
 let stopAlerts = () => {}

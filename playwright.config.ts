@@ -93,6 +93,7 @@ const dpr1Only = [
   '**/directory-partial-failure.spec.ts',
   '**/ashare.spec.ts',
   '**/economic-calendar.spec.ts',
+  '**/packs.spec.ts',
   '**/training.spec.ts',
   '**/multi-window.spec.ts',
   '**/a11y-regression.spec.ts',

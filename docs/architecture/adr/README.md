@@ -70,3 +70,4 @@
 | [0052](./0052-extension-packs-format-and-loader.md) | 扩展包格式与装载层：清单在 package.json 的 katana 字段，类别注册表登记，Cordis 管撤销 | 已采纳 |
 | [0053](./0053-extension-widget-sandbox.md) | 扩展的前端代码部件跑在跨源 iframe 沙箱里：不透明源、nonce CSP、penpal 通道、心跳与洪泛闸 | 已采纳 |
 | [0054](./0054-extension-runners-over-mcp.md) | 扩展的进程外运行器：经 stdio 上的 MCP 交数据集，一个调用一个进程 | 已采纳 |
+| [0055](./0055-extension-packs-frontend.md) | 扩展包的前端接入：登记项并进现有目录，每项带来源，卸载后只坏自己那一格 | 已采纳 |

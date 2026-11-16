@@ -55,7 +55,7 @@ export const MARKET_SCOPES: readonly { id: MarketScope; readonly name: string }[
   },
 ]
 
-export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA'
+export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA' | 'Extension'
 
 export type CatalogItem = {
   kind: string
@@ -73,6 +73,8 @@ export type CatalogItem = {
    * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
    */
   tool?: string
+  /** 扩展包登记的项（#2058）：来源写在这里（内置包也是）；面板目录自己的项没有。 */
+  pack?: { id: string; version: string | null; builtin: boolean }
 }
 
 export type CatalogEntry =
@@ -331,15 +333,6 @@ export const CATALOG: readonly CatalogEntry[] = [
         'fundamentals',
         () => i18n._({ id: 'panel.fundamentals.title', message: '基本面' }),
         () => i18n._({ id: 'panel.fundamentals.reference', message: 'KATANA 研究' }),
-      ),
-      tool(
-        () => i18n._({ id: 'panel.analysis-tool.economic-calendar.title', message: '经济日历' }),
-        'economic-calendar',
-        () =>
-          i18n._({
-            id: 'panel.analysis-tool.economic-calendar.reference',
-            message: 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）',
-          }),
       ),
     ],
   ),

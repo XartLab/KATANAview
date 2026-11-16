@@ -71,6 +71,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         tasks: production.tasks,
         monitor: production.monitor,
         widgets: production.widgets,
+        packs: production.packs,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)

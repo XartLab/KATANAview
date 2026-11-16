@@ -7,6 +7,7 @@ import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { usePackTools } from '../../analysis/pack-tools'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
@@ -52,11 +53,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const service = useServiceSources()
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
   const { i18n: lingui, t } = useLingui()
+  // 扩展登记的工具变了（装、卸载、热重载）：重算当前工具，卸载了的格子改写「扩展已卸载」。
+  const extensionTools = usePackTools()
   const tool = useMemo(
     () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
     // activeTool 里的名字与描述是调用时按当前语言取的（t`…`），语言变了要重算；规则看不见这层依赖，所以声明它。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale],
+    [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale, extensionTools],
   )
   const keys = tool.keys
   const list = resolveWatchlist(lists, ctx.settings.list)

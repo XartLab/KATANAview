@@ -17,10 +17,17 @@ const custom = {
 }
 
 describe('面板现在用哪份工具', () => {
-  it('没存定义：用选的内置工具，认不出的 id 回到第一份', () => {
+  it('没存定义：用选的内置工具；没选（空）回到第一份', () => {
     expect(activeTool('watchlist-risk', '').name).toBe('自选的波动与回撤')
     expect(activeTool('watchlist-risk', '').keys.has('watchlist')).toBe(true)
-    expect(activeTool('nope', '').definition).toBe(BUILT_IN_TOOLS[0].definition)
+    expect(activeTool('', '').definition).toBe(BUILT_IN_TOOLS[0].definition)
+  })
+
+  it('认不出的工具 id（例：搬进扩展包前存下的 economic-calendar）不悄悄落到第一份，写明「工具不存在」', () => {
+    const tool = activeTool('economic-calendar', '')
+    expect(tool.definition).toBeNull()
+    expect(tool.name).toBe('economic-calendar')
+    expect(tool.problems[0]?.message).toContain('工具不存在')
   })
 
   it('存了定义：用它，不管选的是哪份内置工具', () => {

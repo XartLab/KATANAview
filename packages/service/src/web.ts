@@ -127,6 +127,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
     monitor,
     widgets,
     closeMonitor,
+    packs,
     closePacks,
     flushDerivatives,
   } = createProductionSources({
@@ -151,6 +152,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
     tasks,
     monitor,
     widgets,
+    packs,
     historyCache: historyControl,
     site,
   })

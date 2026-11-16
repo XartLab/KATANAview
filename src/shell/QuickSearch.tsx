@@ -19,7 +19,9 @@ import { hotkeyKeys } from '../hotkeys/match'
 import { sourceText } from '../i18n/names'
 import { useLocaleLoaded } from '../i18n/use-locale-loaded'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
+import { usePackTools } from '../analysis/pack-tools'
 import { availableIn, CATALOG_ITEMS } from '../panels/catalog'
+import { packToolItem } from '../panels/pack-catalog'
 import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
@@ -99,6 +101,7 @@ export function QuickSearch({
   // 主区窄到只显示聚焦的格子时只对那一格（跟 WorkspaceCanvas 同一个宽度界）。打开时量一次就够：开着命令搜索不会改主区宽度。
   const main = typeof document === 'undefined' ? null : document.getElementById(MAIN_ID)
   const chartId = quickSearchChart(workspace, main !== null && main.clientWidth < NARROW_WIDTH)
+  const packTools = usePackTools()
   const entries = useMemo(
     () =>
       quickSearchEntries({
@@ -108,7 +111,9 @@ export function QuickSearch({
           return { id: tool.id, name: tool.name, aliases: tool.aliases, ...(keys ? { keys } : {}) }
         }),
         indicators: INDICATORS,
-        panels: CATALOG_ITEMS.filter((item) => availableIn(item, workspace.market)),
+        panels: [...CATALOG_ITEMS, ...packTools.filter((tool) => tool.definition !== null).map(packToolItem)].filter(
+          (item) => availableIn(item, workspace.market),
+        ),
         timeframes: timeframes(),
         settingsPages: SETTINGS_PAGES.map((page) => ({
           id: page.id,
@@ -124,7 +129,7 @@ export function QuickSearch({
       }),
     // 条目的名字按当时的界面语言取，换语言要重算。
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数体里读，但名字随它变
-    [chartId, workspace.market, i18n.locale, enReady],
+    [chartId, workspace.market, i18n.locale, enReady, packTools],
   )
   const sections = useMemo((): Section[] => {
     if (query.trim()) return [{ title: t`结果`, hits: searchQuickSearch(entries, query) }]

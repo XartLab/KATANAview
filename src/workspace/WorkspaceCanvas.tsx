@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { Splitter } from '@katana-ui/react'
 import { isHotkey } from '../hotkeys/match'
-import { catalogFor } from '../panels/catalog'
+import { usePackCatalog } from '../panels/pack-catalog'
 import { resolveSettings } from '../panels/kit/config'
 import { DockLayout } from '../panels/kit/DockLayout'
 import { settingsOpeners } from '../panels/kit/settings-opener'
@@ -227,7 +227,7 @@ export function WorkspaceCanvas({
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
   const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
   const { layout } = workspace
-  const catalog = catalogFor(workspace.market, MENU_CATALOG)
+  const catalog = usePackCatalog(workspace.market, MENU_CATALOG)
 
   useEffect(() => {
     const element = mainRef.current
