@@ -169,6 +169,8 @@ export default defineConfig({
           'packages/service/src/data-check/**',
           // 扩展包装载层（决策记录 0052）的报错与命令行输出是装包的人（开发者）在终端里读的，同体检命令，用中文写，不进界面、不翻译。
           'packages/service/src/packs/**',
+          // 样板包的运行器：中文是上游 UZI-Skill 的字段名与流派名（数据，不是界面文案），界面文案走包自己的 .po（#2060）。
+          'packages/service/example-packs/**',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

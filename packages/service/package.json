@@ -4,6 +4,9 @@
   "private": true,
   "description": "KATANA 本机服务：只听 127.0.0.1，校验 Host / Origin / token，给桌面外壳和开发服务器里的界面用（决策记录 0020）。",
   "license": "AGPL-3.0-only",
+  "bin": {
+    "katana-pack": "./bin/katana-pack.mjs"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -16,6 +19,7 @@
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "katana": "node --no-warnings --experimental-strip-types src/packs/cli.ts",
+    "katana-pack": "node --no-warnings --experimental-strip-types src/packs/author-cli.ts",
     "package:web": "node scripts/package-web.mjs"
   },
   "dependencies": {

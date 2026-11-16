@@ -1,0 +1,73 @@
+{
+  "title": "pack.ashare-market.au.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["note", "list"]
+    },
+    {
+      "id": "note",
+      "component": "Text",
+      "variant": "note",
+      "text": "pack.ashare-market.au.note"
+    },
+    {
+      "id": "list",
+      "component": "GroupedList",
+      "rows": {
+        "call": "query",
+        "args": {
+          "dataset": "cn.prevLimitUp",
+          "params": {
+            "date": {
+              "path": "/tradeDate"
+            }
+          }
+        }
+      },
+      "groupBy": "prevStreak",
+      "groupLabel": "pack.ashare-market.au.group",
+      "sortBy": "changePercent",
+      "descending": true,
+      "link": "symbol",
+      "empty": "pack.ashare-market.au.empty",
+      "columns": [
+        {
+          "key": "name",
+          "label": "pack.ashare-market.c.name",
+          "format": "text"
+        },
+        {
+          "key": "changePercent",
+          "label": "pack.ashare-market.c.change",
+          "format": "percent"
+        },
+        {
+          "key": "amount",
+          "label": "pack.ashare-market.c.amount",
+          "format": "compact",
+          "signed": false
+        },
+        {
+          "key": "turnoverRate",
+          "label": "pack.ashare-market.c.turnoverz",
+          "format": "percent",
+          "signed": false
+        },
+        {
+          "key": "marketCap",
+          "label": "pack.ashare-market.c.cap",
+          "format": "compact",
+          "signed": false
+        },
+        {
+          "key": "prevStreak",
+          "label": "pack.ashare-market.c.streak",
+          "format": "number",
+          "digits": 0
+        }
+      ]
+    }
+  ]
+}
