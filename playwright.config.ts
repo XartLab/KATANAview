@@ -107,10 +107,16 @@ const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry
 const mixedGlobs = toGlobs(MIXED_SPECS)
 const harnessTitle = new RegExp(HARNESS_DESCRIBE)
 
+// E2E_DPR 选缩放（逗号分隔，如 `1`）；不设两种都跑。CI 的 PR 上只跑 1 倍（#1986）：面板组每片约 470 个用例，1 与 1.75 各跑一遍，
+// 缩放减半后面板那一段省约一半；推到 main 与合并机器人的整批合并前照旧两种都跑，1.75 倍的像素问题在合并前仍会被挡住。
+const DPRS = (process.env.E2E_DPR || '1,1.75').split(',').map(Number)
+if (DPRS.some((dpr) => !Number.isFinite(dpr) || dpr <= 0))
+  throw new Error(`E2E_DPR 只认逗号分隔的正数，收到 ${process.env.E2E_DPR}`)
+
 // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
 // 面板组：不含整个应用组的 spec，加上混合 spec 里「面板测试台」describe 的用例（另开 harness 项目）；
 // 整个应用组：名单里的 spec，混合 spec 里同一个 describe 用 grepInvert 跳过（app-mixed 项目）。。
-const projects = [1, 1.75].flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
+const projects = DPRS.flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
   const use = { deviceScaleFactor: dpr }
   const ignore = dpr === 1 ? [] : dpr1Only
   const name = `dpr-${dpr}`
