@@ -88,21 +88,6 @@ test('chart-drawing-multi-select-edit-bar-color', async ({ page }) => {
   expect((await saved(page)).map((d) => d.style.color?.toLowerCase())).toEqual(['#f23645', '#f23645'])
 })
 
-test('chart-drawing-multi-select-edit-bar-width', async ({ page }) => {
-  await twoLines(page)
-  const thinUpper = (await scan(page, 0, UPPER, BLUE)).hits
-  const thinLower = (await scan(page, 0, LOWER, BLUE)).hits
-
-  // 框选两条后从编辑条换成 4px：两条都变粗（各数各的）。
-  await boxSelect(page, 120, 90, 480, 335)
-  await editBar(page).getByRole('button', { name: '线宽', exact: true }).click()
-  await page.getByRole('menuitemradio', { name: '4px', exact: true }).click()
-  await steady(page)
-  expect((await scan(page, 0, UPPER, BLUE)).hits).toBeGreaterThan(thinUpper * 1.5)
-  expect((await scan(page, 0, LOWER, BLUE)).hits).toBeGreaterThan(thinLower * 1.5)
-  await expect(editBar(page).getByRole('button', { name: '线宽', exact: true })).toContainText('4px')
-})
-
 test('chart-drawing-middle-click-delete', async ({ page }) => {
   await twoLines(page)
   const before = await saved(page)

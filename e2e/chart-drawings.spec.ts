@@ -357,6 +357,61 @@ const changed = (page: Page) =>
 // 用例按引擎的种类来，不按清单来：能在绘图栏里画的种类每种一个用例（点几下就落的、按住画的画笔类、双击结束的折线类），
 // 到绘图栏里按 kind 找这个工具；清单里少了哪种，对应的用例就红。文字类、图片、表格各有专门的用例，font-icon 要先在字形面板里挑图标，它的用例在下面（chart-drawing-emoji、chart-drawing-icon-tab）。
 const rail = [...DRAWING_GROUPS, MEASURE_GROUP]
+// 已有专门用例的种类不在这里再画一遍（#2132）：那些用例同样从绘图栏按名字拿起工具、落点，再断言这种图形自己的像素或存档，
+// 比这里的「像素变了、对象树多一项」严；绘图栏里少了它，专门的用例照样红。对象树用工具名由 src/panels/chart/object-rows.test.ts 测。
+// 新加的种类默认还走这里的通用用例；给它写了专门用例再加进这张表。
+const COVERED_ELSEWHERE: ReadonlySet<DrawingKind> = new Set<DrawingKind>([
+  // e2e/chart-patterns.spec.ts
+  'xabcd-pattern',
+  'cypher-pattern',
+  'head-and-shoulders',
+  'abcd-pattern',
+  'triangle-pattern',
+  'three-drives-pattern',
+  // e2e/chart-fib-tools.spec.ts
+  'fib-time-zone',
+  'trend-based-fib-time',
+  'fib-channel',
+  'fib-circles',
+  'fib-spiral',
+  'fib-speed-resistance-arcs',
+  'fib-wedge',
+  // e2e/chart-channels.spec.ts
+  'flat-top-bottom',
+  'disjoint-channel',
+  'regression-trend',
+  // e2e/chart-measure.spec.ts
+  'price-range',
+  'date-range',
+  // e2e/drawing-markers.spec.ts
+  'marker-dot',
+  'marker-diamond',
+  'marker-square',
+  'arrow-mark-up',
+  'arrow-mark-down',
+  'marker-label',
+  'marker-price-right',
+  'marker-price-left',
+  'highlight-y',
+  'highlight-x',
+  // e2e/chart-pitchfork.spec.ts
+  'pitchfork',
+  'schiff-pitchfork',
+  'modified-schiff-pitchfork',
+  'inside-pitchfork',
+  'pitchfan',
+  // e2e/chart-volume-profile-drawing.spec.ts
+  'fixed-range-volume-profile',
+  // 本文件：chart-drawing-arrow-mark-*-points-*、chart-drawing-trend-line、chart-drawing-brush-stroke、
+  // chart-drawing-polyline-double-click、chart-drawing-trend-angle-reading、chart-drawing-settings-fib-level
+  'arrow-mark-left',
+  'arrow-mark-right',
+  'trend-line',
+  'brush',
+  'polyline',
+  'trend-angle',
+  'fib-retracement',
+])
 const needsMore = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
   spec.textEditable || ['image', 'table', 'font-icon'].includes(spec.kind)
 /** 画笔类按住拖过这么多个点；变长的先逐点单击这么多个点，再在最后一个点的旁边双击结束（#1056）。 */
@@ -394,7 +449,9 @@ async function gesture(page: Page, spec: (typeof OVERLAY_SPECS)[DrawingKind]) {
 const hintOf = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
   spec.freehand ? '按住拖动画' : spec.variableLength ? '双击结束' : '单击图表落点'
 
-for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item))) {
+for (const spec of Object.values(OVERLAY_SPECS).filter(
+  (item) => !needsMore(item) && !COVERED_ELSEWHERE.has(item.kind),
+)) {
   test(`chart-drawing-tool-${spec.kind}`, async ({ page }) => {
     const group = rail.find((item) => item.tools.some((candidate) => candidate.kind === spec.kind))
     const tool = group?.tools.find((candidate) => candidate.kind === spec.kind)

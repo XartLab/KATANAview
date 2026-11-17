@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { matches, openChart, remember, steady } from './chart-pixels'
 
 // 画线快捷键（#698）：图表获得焦点时按 Alt+H / Alt+C / Alt+F / Alt+Shift+R 拿起对应工具，在图上点完，
-// 主层画布上出现新像素（跟按键前逐像素比）、对象树里多一项。每个键一条用例。
+// 主层画布上出现新像素（跟按键前逐像素比）、对象树里多一项。每个键一条用例；Alt+H 的在 chart-drawings.spec.ts（chart-drawing-horizontal-line，量整条线的像素）。
 
 async function plotClick(page: Page, x: number, y: number) {
   const box = (await page.locator('.kc-live-chart').boundingBox())!
@@ -36,10 +36,6 @@ async function drawWithKey(page: Page, key: string, tool: string, points: [numbe
   expect(await matches(page, 'before', [0])).toBe(false)
   expect(await objectNames(page)).toEqual([tool])
 }
-
-test('draw-hotkey-alt-h: Alt+H 画水平线', async ({ page }) => {
-  await drawWithKey(page, 'Alt+KeyH', '水平线', [[300, 200]])
-})
 
 test('draw-hotkey-alt-c: Alt+C 画十字线', async ({ page }) => {
   await drawWithKey(page, 'Alt+KeyC', '十字线', [[300, 200]])
