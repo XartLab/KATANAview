@@ -152,10 +152,12 @@ test.describe('完整界面', () => {
     await expect(rows(page)).toHaveCount(4)
     expect(await order(page)).toEqual(SIMS)
     // 自选那一格不高，先把它最大化再拖。
+    // 头部没有常驻的「最大化」（#2138）：走面板菜单。
     await page
       .locator('.kc-pane', { has: page.locator('.kc-wl') })
-      .getByRole('button', { name: '最大化' })
+      .getByRole('button', { name: '面板菜单' })
       .click()
+    await page.getByRole('menuitem', { name: '最大化' }).click()
     await rows(page)
       .nth(2)
       .dragTo(rows(page).nth(0), { targetPosition: { x: 40, y: 4 } })

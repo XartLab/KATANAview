@@ -48,8 +48,8 @@ test('面板菜单：图表、自选、市场深度的 ⋮ 与标题右键内容
       expect(groups).toHaveLength(5)
       expect(groups[0][0]).toBe('设置…')
       expect(groups[1]).toEqual(['联动组'])
-      expect(groups[2]).toEqual(['重命名…', '替换面板', '克隆面板', '移到左边', '移到右边'])
-      expect(groups[3]).toEqual(['在新窗口中打开', '在新标签页中打开'])
+      expect(groups[2]).toEqual(['重命名…', '替换面板', '添加面板', '克隆面板', '移到左边', '移到右边'])
+      expect(groups[3]).toEqual(['最大化', '在新窗口中打开', '在新标签页中打开'])
       expect(groups[4]).toEqual(['关闭', '关闭其他', '关闭所有'])
     })
   }
