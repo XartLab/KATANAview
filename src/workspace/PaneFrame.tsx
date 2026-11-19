@@ -237,6 +237,8 @@ export function PaneFrame({
             aria-label={full}
             tabIndex={active ? 0 : -1}
             title={full}
+            // 标签条 overflow: hidden、标签多了排在后面的会被裁掉：当前标签总要看得见、点得到、拖得动。
+            ref={active ? (element) => element?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }) : undefined}
             className={`kc-widget-tab${active ? ' active' : ''}`}
             onKeyDown={(event) => onTabKey(event, index)}
             // 中键关标签（浏览器、VS Code 的习惯）。
