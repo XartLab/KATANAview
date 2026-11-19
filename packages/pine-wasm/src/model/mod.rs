@@ -3,7 +3,11 @@
 pub mod alert;
 pub mod chart;
 pub mod forecast;
+pub mod indicators;
 pub mod market;
+pub mod pine;
+#[path = "../../upstream/src/model/session_stats/mod.rs"]
+pub mod session_stats;
 
 pub use chart::kind::{ChartKind, ChartStyle, ChartType};
 pub use market::kline::Kline;

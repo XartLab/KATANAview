@@ -117,6 +117,24 @@ describe('Pine 引擎（wasm）', () => {
     expect(pine.run(request('//@version=6\nindicator("x")\nplot(close)\n')).ok).toBe(true)
   })
 
+  it('自带的 20 个指标都编得过、跑得出线', async () => {
+    const pine = await loadPine(wasm)
+    const list = pine.bundled()
+    expect(list).toHaveLength(20)
+    expect(list.map((item) => item.id)).toContain('ichimoku-cloud')
+    const failed: string[] = []
+    for (const item of list) {
+      const result = pine.run(request(item.source))
+      if (!result.ok) failed.push(`${item.id}: ${JSON.stringify(result).slice(0, 160)}`)
+      else {
+        // 画线的看 plot 有没有值；只画标记的（威廉分形）看标记的个数。
+        const lines = result.plots.some((plot) => plot.values.some((value) => value !== null))
+        if (!lines && result.counts.markers === 0) failed.push(`${item.id}: 什么都没画`)
+      }
+    }
+    expect(failed).toEqual([])
+  })
+
   it('反复跑不涨内存：每次的缓冲都还回去了', async () => {
     const pine = await loadPine(wasm)
     const source = '//@version=6\nindicator("x")\nplot(ta.ema(close, 21))\n'
