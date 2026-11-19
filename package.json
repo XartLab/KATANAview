@@ -66,6 +66,7 @@
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
+    "@katanaview/pine-wasm": "workspace:*",
     "@katanaview/script": "workspace:*",
     "@lingui/core": "6.11.0",
     "@lingui/react": "6.11.0",

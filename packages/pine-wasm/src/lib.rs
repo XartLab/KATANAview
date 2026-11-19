@@ -12,17 +12,19 @@ pub mod model;
 pub mod pine;
 pub mod editor;
 
-// ---- 导出给宿主的接口（第一版）：传脚本和 K 线，回 JSON：诊断，或每条 plot 的标题与值、策略的成交数与期末权益 ----
+pub mod output;
+
+// ---- 导出给宿主的接口：传脚本、K 线与输入参数，回 JSON：诊断，或画面输出（plot、水平线、标记、填充、背景色…）与输入参数表 ----
 use std::collections::HashMap;
 
 use model::Kline;
-use pine::compiler::program::SymbolInfo;
+use pine::compiler::program::{ScriptType, SymbolInfo};
 use pine::compiler::{self, NoLibraries};
 use pine::runtime::session::Session;
 use pine::syntax::token::Limits;
 
-/// bars：每根 6 个 f64（开盘时间 ms、开、高、低、收、量）；interval_ms 是一根的时长。
-pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64) -> String {
+/// bars：每根 6 个 f64（开盘时间 ms、开、高、低、收、量）；interval_ms 是一根的时长；inputs_json 是 `{输入 id: 值}`，没给的用脚本里的默认。
+pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str) -> String {
     let klines: Vec<Kline> = bars
         .chunks_exact(6)
         .map(|b| Kline {
@@ -38,9 +40,24 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     let limits = Limits::default();
     let program = compiler::compile(source, limits, &NoLibraries);
     if !program.is_valid() {
-        let list: Vec<String> = program.diagnostics.iter().map(|d| d.message.clone()).collect();
+        let list: Vec<_> = program.diagnostics.iter().map(output::diagnostic).collect();
         return serde_json::json!({ "ok": false, "diagnostics": list }).to_string();
     }
+    let declaration = serde_json::json!({
+        "title": program.declaration.title,
+        "short_title": program.declaration.short_title,
+        "overlay": program.declaration.overlay,
+        "precision": program.declaration.precision,
+        "kind": match program.declaration.script_type {
+            ScriptType::Indicator => "indicator",
+            ScriptType::Strategy => "strategy",
+            ScriptType::Library => "library",
+        },
+    });
+    let inputs = output::inputs(&program);
+    let given: serde_json::Value = serde_json::from_str(inputs_json).unwrap_or(serde_json::Value::Null);
+    let overrides = output::input_overrides(&program, &given);
+    let warnings: Vec<_> = program.diagnostics.iter().map(output::diagnostic).collect();
     let symbol = SymbolInfo {
         ticker: ticker.to_owned(),
         ticker_id: ticker.to_owned(),
@@ -48,32 +65,29 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
         kind: "crypto".to_owned(),
         ..SymbolInfo::default()
     };
-    let mut session = Session::new(program, HashMap::new(), limits, Some(tick), symbol, None, None);
+    let mut session = Session::new(program, overrides, limits, Some(tick), symbol, None, None);
     if let Err(error) = session.load_history(&klines, false, None) {
-        return serde_json::json!({ "ok": false, "error": format!("{error:?}") }).to_string();
+        return match error {
+            // 脚本运行时出错：带行列的诊断，宿主跟编译错误一样显示。
+            pine::runtime::session::RunError::Script(diagnostic) => {
+                serde_json::json!({ "ok": false, "diagnostics": [output::diagnostic(&diagnostic)] }).to_string()
+            }
+            pine::runtime::session::RunError::Rejection => {
+                serde_json::json!({ "ok": false, "error": "The bars repeat or are out of order." }).to_string()
+            }
+        };
     }
-    let output = session.output();
-    let plots: Vec<_> = output
-        .plots
-        .iter()
-        .map(|p| serde_json::json!({ "title": p.title, "values": p.values }))
-        .collect();
-    let strategy = output.strategy.as_ref().map(|report| {
+    let result = session.output();
+    let strategy = result.strategy.as_ref().map(|report| {
         serde_json::json!({ "trades": report.trades.len(), "open": report.open_trades.len(), "equity_last": report.equity.last() })
     });
-    // 还没逐项交回的输出先交个数，宿主知道脚本画了什么（#2151）。
-    let counts = serde_json::json!({
-        "hlines": output.hlines.len(),
-        "markers": output.markers.len(),
-        "fills": output.fills.len(),
-        "lines": output.lines.len(),
-        "labels": output.labels.len(),
-        "boxes": output.boxes.len(),
-        "backgrounds": output.backgrounds.len(),
-        "bar_colors": output.bar_colors.len(),
-    });
-    serde_json::json!({ "ok": true, "bars": output.bar_count, "overlay": output.overlay, "plots": plots, "counts": counts, "strategy": strategy })
-        .to_string()
+    let mut visual = output::visual(&session, &result);
+    visual["ok"] = serde_json::json!(true);
+    visual["declaration"] = declaration;
+    visual["inputs"] = inputs;
+    visual["warnings"] = serde_json::json!(warnings);
+    visual["strategy"] = serde_json::json!(strategy);
+    visual.to_string()
 }
 
 #[unsafe(no_mangle)]
@@ -95,12 +109,14 @@ pub unsafe extern "C" fn pine_run(
     values: usize,
     interval_ms: f64,
     tick: f64,
+    inputs: *const u8,
+    inputs_len: usize,
 ) -> *const u8 {
     let text = |pointer: *const u8, len: usize| {
         String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
     };
     let data = unsafe { std::slice::from_raw_parts(bars, values) };
-    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick);
+    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len));
     let mut out = Vec::with_capacity(json.len() + 4);
     out.extend_from_slice(&(json.len() as u32).to_le_bytes());
     out.extend_from_slice(json.as_bytes());
@@ -135,7 +151,7 @@ pub fn bundled_json() -> String {
                 "description": item.description,
                 "aliases": item.aliases,
                 "overlay": item.overlay,
-                "source": item.source,
+                "source": output::neutral(item.source),
             })
         })
         .collect();

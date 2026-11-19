@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { PineDeclaration, PineDiagnostic, PineInput, PineVisual } from '@katanaview/pine-wasm'
+import { type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
+import { t } from '@lingui/core/macro'
+import { announceScript } from '../script/study'
+import { runPine } from './client'
+import { guessOverlay, guessTitle } from './declaration'
+import { pineStudyInputs, toPineInputs } from './inputs'
+import { toStudyOutput } from './translate'
+
+// Pine 脚本 → 图表引擎的指标（#2151）。跟 analysis/script/study.ts 同一个办法：引擎的 compute 是同步的，脚本在 Worker 里算：
+// compute 先交上一次算好的，K 线或参数变了就往 Worker 发一次，算完通知订阅方（图重算、图例刷新），重算时这里就有了。
+// 同一时刻每份「脚本 + 参数」最多一个在算，算的时候又变了只记最新的一段，算完再发；两次开算之间至少隔 MIN_GAP（实时行情一直在推最后一根）。
+// 脚本声明（标题、画在哪、参数表）要等 wasm 编译后才知道：之前先从源码里读 overlay 与标题当初值，参数表是空的；交回以后以引擎的为准。
+
+/** 两次开算之间至少隔多少毫秒：实时那根一直在变，不然 Worker 一直满载。取值是估的（待测量）。 */
+const MIN_GAP = 150
+
+type Entry = {
+  /** 已算好的那段 K 线的指纹与首根的时间。 */
+  key: string
+  firstTime: number | null
+  result: PineVisual | null
+  /** 按图上现在的根数译好的输出（根数变了重译，便宜）。 */
+  output: StudyOutput | null
+  outputLength: number
+  error: string | null
+  running: boolean
+  queued: { bars: readonly Bar[]; tick: number } | null
+  startedAt: number
+}
+
+type Meta = { declaration: PineDeclaration; schema: PineInput[]; inputs: ReturnType<typeof pineStudyInputs> }
+
+const entries = new Map<string, Entry>()
+const metas = new Map<string, Meta>()
+const errors = new Map<string, string>()
+const defs = new Map<string, StudyDef>()
+
+const emptyOutput = (): StudyOutput => ({ plots: [], bands: [], levels: [], levelBands: [] })
+
+/** 这份脚本最近一次运行的错误（编译不过的行与原因、超时）；没有是 null。 */
+export const pineError = (source: string): string | null => errors.get(source) ?? null
+
+const barsKey = (bars: readonly Bar[]) => {
+  const last = bars[bars.length - 1]
+  return last
+    ? `${bars.length}:${bars[0].time}:${last.time}:${last.open}:${last.high}:${last.low}:${last.close}:${last.volume}`
+    : '0'
+}
+
+function pack(bars: readonly Bar[]): Float64Array {
+  const out = new Float64Array(bars.length * 6)
+  bars.forEach((bar, index) => out.set([bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume], index * 6))
+  return out
+}
+
+/** 一根的时长：相邻开盘时间之差的中位数（日线跨周末、月线天数不等，取中位数）。不足两根按一分钟。 */
+export function barInterval(bars: readonly Bar[]): number {
+  const gaps: number[] = []
+  for (let index = Math.max(1, bars.length - 200); index < bars.length; index++) {
+    const gap = bars[index].time - bars[index - 1].time
+    if (gap > 0) gaps.push(gap)
+  }
+  if (gaps.length === 0) return 60_000
+  gaps.sort((a, b) => a - b)
+  return gaps[gaps.length >> 1]
+}
+
+/** 最小价位：图表给了用它；没给（0）按收盘价写出来的小数位（最多 8 位）估。 */
+export function guessTick(bars: readonly Bar[], given: number): number {
+  if (given > 0) return given
+  let places = 0
+  for (const bar of bars.slice(-200)) {
+    const text = bar.close.toFixed(8).replace(/0+$/, '')
+    places = Math.max(places, text.length - text.indexOf('.') - 1)
+  }
+  return 10 ** -Math.min(8, places)
+}
+
+/** 一条诊断写成一行：第几行、原因。 */
+export const formatDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
+
+function failure(source: string, entry: Entry, message: string) {
+  entry.result = null
+  entry.error = message
+  errors.set(source, message)
+}
+
+function start(
+  source: string,
+  values: Record<string, number | boolean | string>,
+  entry: Entry,
+  bars: readonly Bar[],
+  tick: number,
+) {
+  entry.running = true
+  entry.startedAt = performance.now()
+  const key = barsKey(bars)
+  const firstTime = bars[0]?.time ?? null
+  void runPine({
+    source,
+    bars: pack(bars),
+    intervalMs: barInterval(bars),
+    // 品种代码与周期这里拿不到（指标只拿到 K 线）：syminfo.ticker 是空的。
+    ticker: '',
+    tick: guessTick(bars, tick),
+    inputs: values,
+  }).then((outcome) => {
+    entry.running = false
+    entry.key = key
+    entry.firstTime = firstTime
+    entry.output = null
+    if (!outcome.ok) failure(source, entry, outcome.error)
+    else if (outcome.result.ok) {
+      entry.result = outcome.result
+      entry.error = null
+      errors.delete(source)
+      metas.set(source, {
+        declaration: outcome.result.declaration,
+        schema: outcome.result.inputs,
+        inputs: pineStudyInputs(outcome.result.inputs),
+      })
+    } else {
+      const diagnostics = outcome.result.diagnostics
+      failure(
+        source,
+        entry,
+        diagnostics && diagnostics.length > 0
+          ? diagnostics.map(formatDiagnostic).join('\n')
+          : (outcome.result.error ?? t`脚本运行出错`),
+      )
+    }
+    const took = performance.now() - entry.startedAt
+    const queued = entry.queued
+    if (queued && barsKey(queued.bars) !== key) {
+      // 等的这段时间里又来了新的，compute 会把 queued 换成更新的一段：到点开算的是那一段。
+      entry.running = true
+      setTimeout(
+        () => {
+          const next = entry.queued ?? queued
+          entry.queued = null
+          start(source, values, entry, next.bars, next.tick)
+        },
+        // 算得快的补足到 MIN_GAP；算得慢的歇跟它一样久（Worker 最多一半时间在算）。
+        Math.max(took, MIN_GAP - took),
+      )
+    } else entry.queued = null
+    announceScript(source)
+  })
+}
+
+// FNV-1a，只用来区分脚本，不做安全用途。
+function hash(text: string): string {
+  let value = 0x811c9dc5
+  for (let index = 0; index < text.length; index++) {
+    value ^= text.charCodeAt(index)
+    value = Math.imul(value, 0x01000193)
+  }
+  return (value >>> 0).toString(36)
+}
+
+/** Pine 源码 → 引擎的指标定义；同一份源码是同一个对象（图层、图例、读数拿到的一样）。 */
+export function pineStudy(source: string): StudyDef {
+  const cached = defs.get(source)
+  if (cached) return cached
+  const entryFor = (values: Record<string, number | boolean | string>): Entry => {
+    const id = `${source}\u0000${JSON.stringify(values)}`
+    let entry = entries.get(id)
+    if (!entry) {
+      entry = {
+        key: '',
+        firstTime: null,
+        result: null,
+        output: null,
+        outputLength: -1,
+        error: null,
+        running: false,
+        queued: null,
+        startedAt: 0,
+      }
+      entries.set(id, entry)
+    }
+    return entry
+  }
+  const draw = (entry: Entry, bars: readonly Bar[]): StudyOutput => {
+    if (!entry.result || entry.firstTime !== (bars[0]?.time ?? null)) return emptyOutput()
+    if (!entry.output || entry.outputLength !== bars.length) {
+      entry.output = toStudyOutput(entry.result, bars.length)
+      entry.outputLength = bars.length
+    }
+    return entry.output
+  }
+  const meta = () => metas.get(source)
+  const def: StudyDef = {
+    // 引擎按 id + 参数判断要不要重算：源码不同就是不同的指标。
+    id: `pine:${hash(source)}`,
+    get title() {
+      return meta()?.declaration.title ?? guessTitle(source) ?? 'Pine'
+    },
+    get short() {
+      const declaration = meta()?.declaration
+      return declaration?.short_title ?? declaration?.title ?? guessTitle(source) ?? 'Pine'
+    },
+    get overlay() {
+      return meta()?.declaration.overlay ?? guessOverlay(source)
+    },
+    get precision() {
+      const declaration = meta()?.declaration
+      return declaration?.precision ?? (this.overlay ? null : 2)
+    },
+    get inputs() {
+      return meta()?.inputs ?? []
+    },
+    compute(bars: readonly Bar[], inputs: StudyInputs, env) {
+      const known = meta()
+      const values = known ? toPineInputs(known.schema, inputs) : {}
+      const entry = entryFor(values)
+      // 出过错（编译不过、超时）的脚本不再重跑：每来一根都重算一遍没有意义，改了源码或参数就是新的一份。
+      if (entry.error !== null) return emptyOutput()
+      if (bars.length === 0) return emptyOutput()
+      if (barsKey(bars) === entry.key) return draw(entry, bars)
+      if (entry.running) entry.queued = { bars, tick: env.tick }
+      else start(source, values, entry, bars, env.tick)
+      return draw(entry, bars)
+    },
+  }
+  defs.set(source, def)
+  return def
+}
