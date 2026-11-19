@@ -9,7 +9,7 @@ import { log } from '../logging/log'
 // 页面没开着：工具调用等到这次运行的时长上限，运行停下并记原因（服务没开同理：不跑）。
 
 export type TaskTrigger =
-  | { kind: 'cron'; cron: string; timezone?: string }
+  | { kind: 'cron'; cron: string; timezone?: string; tradingDays?: 'cn' }
   | { kind: 'manual' }
   | { kind: 'afterClose' }
   | { kind: 'backfillDone' }

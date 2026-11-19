@@ -58,6 +58,37 @@ describe('到点判断', () => {
   })
 })
 
+describe('休市日不跑', () => {
+  // 2026-10-02（周五）国庆休市，沪深休市日历里有；2026-10-08 是节后第一个交易日。
+  const HOLIDAY = Date.UTC(2026, 9, 2, 3, 0, 0)
+  const HOLIDAY_1530 = Date.UTC(2026, 9, 2, 7, 30, 0)
+  const HOLIDAY_1505 = Date.UTC(2026, 9, 2, 7, 5, 0)
+  it('收盘后：休市日跳过（不补），交易日照常', () => {
+    const t = task({ trigger: { kind: 'afterClose' }, missed: 'catchUp' })
+    expect(dueDecision(t, HOLIDAY, HOLIDAY_1505)).toBe('skip')
+    expect(dueDecision(t, THURSDAY, Date.UTC(2026, 9, 8, 7, 5, 0))).toBe('fire')
+  })
+  it('cron 带 tradingDays: cn 才认休市日；不带的照旧每个工作日都跑', () => {
+    const gated = task({
+      trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai', tradingDays: 'cn' },
+    })
+    expect(dueDecision(gated, HOLIDAY, HOLIDAY_1530)).toBe('skip')
+    expect(dueDecision(gated, THURSDAY, AT_1530)).toBe('fire')
+    expect(dueDecision(task(), HOLIDAY, HOLIDAY_1530)).toBe('fire')
+  })
+  it('请求体：tradingDays 只认 cn', () => {
+    const body = (tradingDays: unknown) => ({
+      name: '复盘',
+      prompt: 'x',
+      trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai', tradingDays },
+      missed: 'skip',
+      caps,
+    })
+    expect(parseTask(body('cn'))).toMatchObject({ ok: true, task: { trigger: { tradingDays: 'cn' } } })
+    expect(parseTask(body('us'))).toEqual({ ok: false, field: 'trigger' })
+  })
+})
+
 describe('扫描器', () => {
   it('手动时钟拨到点触发一次，同一个到点不会触发两次；marker 记着，换一个扫描器接着用也不重复', () => {
     const clock = createManualClock(THURSDAY)

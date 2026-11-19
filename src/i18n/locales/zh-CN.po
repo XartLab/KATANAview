@@ -119,6 +119,15 @@ msgstr "（源文里没有这条）"
 msgid "（自己写的）{0}"
 msgstr "（自己写的）{0}"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: cite.dataset
+#. placeholder {2}: JSON.stringify(cite.params)
+#. placeholder {3}: new Date(cite.asOf).toISOString()
+#. placeholder {4}: cite.provider
+#: src/analysis/brief.ts
+msgid "[^{0}]: {1} {2} · 数据时点 {3} · 来源 {4}"
+msgstr "[^{0}]: {1} {2} · 数据时点 {3} · 来源 {4}"
+
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 个}}"
@@ -203,10 +212,26 @@ msgstr "{0} · {1, plural, other {# 格}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
 
+#. placeholder {0}: cite.dataset
+#: src/analysis/brief.ts
+msgid "{0} 不知道哪一列是键"
+msgstr "{0} 不知道哪一列是键"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: error instanceof Error ? error.message : String(error)
+#: src/analysis/brief.ts
+msgid "{0} 取不到：{1}"
+msgstr "{0} 取不到：{1}"
+
+#. placeholder {0}: brief.hidden.length
+#: src/analysis/brief.ts
+msgid "{0} 句没显示。"
+msgstr "{0} 句没显示。"
 
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
@@ -218,6 +243,12 @@ msgstr "{0} 未连接"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 测试通过：取到 {1} 行。"
 msgstr "{0} 测试通过：取到 {1} 行。"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: slot.column
+#: src/analysis/brief.ts
+msgid "{0} 的 {1} 是空的"
+msgstr "{0} 的 {1} 是空的"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -260,6 +291,18 @@ msgstr "{0} 调色板 {1} 的颜色"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} 账户"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: slot.column
+#: src/analysis/brief.ts
+msgid "{0} 里没有 {1} 这一列或这一行"
+msgstr "{0} 里没有 {1} 这一列或这一行"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: cite.key
+#: src/analysis/brief.ts
+msgid "{0} 里没有键为 {1} 的那一行"
+msgstr "{0} 里没有键为 {1} 的那一行"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -330,6 +373,16 @@ msgstr "{0}（现在不可用）"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
+
+#. placeholder {0}: (value / 1e4).toFixed(2)
+#: src/analysis/brief.ts
+msgid "{0}万"
+msgstr "{0}万"
+
+#. placeholder {0}: (value / 1e8).toFixed(2)
+#: src/analysis/brief.ts
+msgid "{0}亿"
+msgstr "{0}亿"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -2625,6 +2678,10 @@ msgstr "margin.mode 是 {list}"
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched 不能比任何一边的条数多"
 
+#: src/analysis/brief.ts
+msgid "module 要是 morning、recap 或 nextDay"
+msgstr "module 要是 morning、recap 或 nextDay"
+
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
@@ -2967,6 +3024,10 @@ msgstr "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建
 msgid "service.alpaca.badSecret"
 msgstr "Secret 要是 8 到 128 位的字母数字"
 
+#: src/analysis/brief.ts
+msgid "sections 要是数组"
+msgstr "sections 要是数组"
+
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
 msgstr "select 选择，#1021 才做"
@@ -3100,6 +3161,10 @@ msgstr "Token（可选）"
 #: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 集中度"
+
+#: src/analysis/brief.ts
+msgid "tradeDate 要写成 YYYY-MM-DD"
+msgstr "tradeDate 要写成 YYYY-MM-DD"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -3443,6 +3508,10 @@ msgstr "不是 JSON 文件"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.notBackup"
 msgstr "不是 KATANA 台账的备份文件"
+
+#: src/analysis/brief.ts
+msgid "不是合法的 JSON"
+msgstr "不是合法的 JSON"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/definition.ts
@@ -5277,6 +5346,10 @@ msgstr "卖出榜"
 msgid "卖出额"
 msgstr "卖出额"
 
+#: src/analysis/brief.ts
+msgid "占位 {holder} 没有对应的槽位"
+msgstr "占位 {holder} 没有对应的槽位"
+
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
@@ -5467,6 +5540,14 @@ msgstr "叠加品种"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
+
+#: src/analysis/brief.ts
+msgid "句式里写了数字：数只能经槽位由平台填"
+msgstr "句式里写了数字：数只能经槽位由平台填"
+
+#: src/analysis/brief.ts
+msgid "句式里带网址"
+msgstr "句式里带网址"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
@@ -7548,6 +7629,14 @@ msgstr "引擎节点停了"
 #: src/connections/engine.ts
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "引擎节点停了并已退出，下面是最后一帧"
+
+#: src/analysis/brief.ts
+msgid "引用 {name} 在 cites 里没有"
+msgstr "引用 {name} 在 cites 里没有"
+
+#: src/analysis/brief.ts
+msgid "引用 {name} 要有 dataset"
+msgstr "引用 {name} 要有 dataset"
 
 #: src/analysis/ashare-tools.ts
 msgid "弱势"
@@ -9877,6 +9966,14 @@ msgstr "此刻没有炸板"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
 
+#: src/analysis/brief.ts
+msgid "每一句要有 text"
+msgstr "每一句要有 text"
+
+#: src/analysis/brief.ts
+msgid "每一节要有 title 和 sentences"
+msgstr "每一节要有 title 和 sentences"
+
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "每个连接可以同时给行情和交易账户用。"
@@ -10095,6 +10192,10 @@ msgstr "没有工作区。"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closeFailed"
 msgstr "没有平掉：{message}"
+
+#: src/analysis/brief.ts
+msgid "没有引用"
+msgstr "没有引用"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "没有待确认的东西。"
@@ -11200,6 +11301,10 @@ msgstr "移到右边"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "移到左边"
+
+#: src/analysis/brief.ts
+msgid "稿太长（超过 64000 字符）"
+msgstr "稿太长（超过 64000 字符）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -14067,6 +14172,10 @@ msgstr "面板菜单"
 #: src/shell/SoundSettingsPage.tsx
 msgid "音量"
 msgstr "音量"
+
+#: src/analysis/brief.ts
+msgid "顶层要是一个对象"
+msgstr "顶层要是一个对象"
 
 #: src/shell/AccountSummary.tsx
 msgid "项目"

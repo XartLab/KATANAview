@@ -14,6 +14,7 @@ import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { entryTitle, jumpSession, sourceLabel } from './inbox-view'
+import { copyText, downloadMarkdown } from './export-markdown'
 import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
 
@@ -132,6 +133,15 @@ export function InboxBody() {
                 <span className="kc-inbox-doc-meta">
                   {formatDateTime(current.ts)} · {sourceLabel(current.source)}
                 </span>
+                <Button size="sm" onClick={() => void copyText(current.body)}>
+                  {t`复制 Markdown`}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => downloadMarkdown(current.body, `${entryTitle(current) || 'report'}.md`)}
+                >
+                  {t`下载 .md`}
+                </Button>
                 {jumpSession(current, agent.connected) && (
                   <Button size="sm" onClick={() => jump(current)}>
                     {t`回到会话`}
