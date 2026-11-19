@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 格子底部 Tab 条的键盘操作，照 WAI-ARIA APG 的 Tabs 模式（自动激活：焦点到哪个标签就切到哪个）和它对可删除标签的建议：
+// 格子头部标签（#2138 前在底部）的键盘操作，照 WAI-ARIA APG 的 Tabs 模式（自动激活：焦点到哪个标签就切到哪个）和它对可删除标签的建议：
 // 左右箭头循环切换，Home / End 到头尾，Delete 关掉当前标签。
 
 export type TabKeyAction = { type: 'select'; index: number } | { type: 'close'; index: number }

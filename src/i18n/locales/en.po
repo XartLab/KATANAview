@@ -4153,7 +4153,7 @@ msgstr "At most {max} alerts can be active at once; stop or delete some first"
 msgid "最多同时显示"
 msgstr "Max toasts at once"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "Maximize"
 
@@ -7094,15 +7094,15 @@ msgstr "Extension uninstalled: {0}"
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "Extension failed to load: {0} ({1})"
 
-#: src/shell/AppearanceSettingsPage.tsx
-#: src/shell/settings-pages.ts
-msgid "扩展配色"
-msgstr "Extension palette"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.title"
 msgstr "Extension widget"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "Extension palette"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9444,6 +9444,10 @@ msgctxt "button"
 msgid "添加连接"
 msgstr "Add connection"
 
+#: src/panels/panel-menu.tsx
+msgid "添加面板"
+msgstr "Add panel"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "清 token"
 msgstr "Clear token"
@@ -11473,6 +11477,7 @@ msgstr "Recent fills"
 msgid "返回全部"
 msgstr "Back to all"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
 #: src/workspace/PaneFrame.tsx
 msgid "还原"

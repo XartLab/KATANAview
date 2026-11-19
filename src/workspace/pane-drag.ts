@@ -6,7 +6,7 @@ import { dropZoneAt, DRAG_START_PX, type DropZone } from './pane-drop'
 import { splitRects } from './split-tree'
 import type { ConsoleController } from './store'
 
-// 拖面板标题（或格子底部的面板标签）重排布局（#1840）。这里只管指针：按下 → 拖过 4px 开始 → 指针下的格子分五区、算落点预览 → 松手落下 / Esc 取消。
+// 拖面板标题（或格子头部的面板标签）重排布局（#1840）。这里只管指针：按下 → 拖过 4px 开始 → 指针下的格子分五区、算落点预览 → 松手落下 / Esc 取消。
 // 拖动期间布局一点没动（预览只是画在上面的一块），所以取消不用还原。拖动状态放在一个小 store 里，只有 PaneDropOverlay 订阅，
 // 指针每动一下不会让整个工作区重渲染。落下去走 controller.movePanel（界面与 Agent 共用的那个动作）。
 
