@@ -13,6 +13,8 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
+import type { AshareRouter } from '../exchanges/ashare/router.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from '../exchanges/nasdaq/index.ts'
 import {
   BINANCE_SOURCE_ID,
@@ -72,7 +74,7 @@ import { createLanes } from './lanes.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createWidgetsService } from '../widgets/route.ts'
 import { createMemoryVault } from './memory-vault.ts'
-import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
+import { simAdapter, simAshareProviders, SIM_SOURCE_ID } from './sim-source.ts'
 import { venueSpyFromEnv } from './venue-spy.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -109,18 +111,20 @@ function binanceFromEnv(
 /**
  * 开发 / 测试入口里的 A 股公开数据（#462）：默认和正式入口一样连真上游；KATANA_ASHARE=off 不装配（共用的浏览器测试服务用它，不碰外网），
  * 设成 JSON {endpoints} 则连这些地址（本机的假上游，dev/fake-ashare.ts，只在测试进程里起）。
+ * 能力路由（#1614）的候选里除了内置的，还有模拟行情（simAshareProviders）：只有这个入口有，正式入口里没有。
  */
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
   historyCache: HistoryCache,
-): SourceAdapter | null {
+): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
+  const providers = simAshareProviders()
   if (!value || value === 'real')
-    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined })
+    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints })
+  return ashareAdapter({ endpoints: given.endpoints, providers })
 }
 
 /**
@@ -419,6 +423,7 @@ async function main() {
     inbox,
     tasks: tasksService,
     widgets: createWidgetsService(packRegistry),
+    ...(ashare ? { ashareRouting: createAshareRoutingAdmin(ashare.routing) } : {}),
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })

@@ -10,6 +10,7 @@ import type { HistoryCacheControl } from '@katanaview/market/wire'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
+import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
@@ -83,6 +84,8 @@ export type ProductionSources = {
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
   closePacks(): Promise<void>
+  /** A 股能力路由（#1614）。 */
+  ashareRouting: AshareRoutingAdmin
 }
 
 export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
@@ -125,6 +128,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
   const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
   const runners = createRunnerHost()
+  // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
+  const ashare = ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined })
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
@@ -140,7 +145,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
+      ashare,
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,
@@ -227,5 +232,6 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     closeMonitor: () => monitor?.close(),
     packs: mainOnlyPacks(packAdmin),
     closePacks: () => packAdmin.close(),
+    ashareRouting: createAshareRoutingAdmin(ashare.routing),
   }
 }

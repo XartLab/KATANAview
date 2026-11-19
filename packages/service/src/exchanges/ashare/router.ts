@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// A 股的组合层（#1614）：对外还是一个 ashare 数据源（前端、面板、Agent 不用改），里面按能力路由（routing.ts）把每个请求转给生效源的 provider：
+//   directory → 品种目录；bars.daily / bars.minute → 按请求的周期分（日、周、月线 / 1、5、15、30、60 分钟）；quotes → 实时行情；
+//   adjustFactors → 前、后复权用的因子（复权由这里统一按比例算，provider 只给不复权价与因子，所以日K 与复权因子可以来自不同的源）；depth5 → 盘口。
+// 选定的取不到就报原因（带 provider 给的原因码与说明），不换源；没声明这项能力的 provider 选不上（select 校验），库里留着旧选择而 provider 不在了 / 不提供了，
+// 也是报原因。能力声明（info）随路由和 provider 的就绪状态变：声明不了的能力写原因，note 写「日K ← <源名>」（只列和默认不同的）。
+// 改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源（重新打开图表生效）。
+// 请求时才查路由，不在 open 时定死：一个时钟上的数据源对象建一次，路由怎么变它都不用重建。
+
+import { withAdjustment } from '@katanaview/market'
+import {
+  textOf,
+  WireError,
+  type Capability,
+  type Message,
+  type Reason,
+  type ServedFeed,
+  type ServedSource,
+  type SourceInfo,
+  type Text,
+} from '@katanaview/market/wire'
+import type { SourceAdapter } from '../../sources.ts'
+import { NATIVE_INTERVALS } from './periods.ts'
+import {
+  capabilityOfInterval,
+  CAPABILITY_LABELS,
+  DAILY_INTERVALS,
+  DEFAULT_ROUTE,
+  MINUTE_INTERVALS,
+  resolveRoute,
+  routingMatrix,
+  type AshareCapabilityId,
+  type AshareProvider,
+  type AshareProviderSet,
+  type AshareProviderSource,
+  type RouteRow,
+  type RoutingStore,
+} from './routing.ts'
+import { ASHARE_VENUES } from './symbols.ts'
+
+/** 设置页与 HTTP 接口用的路由控制：读矩阵，选源。 */
+export type AshareRouting = {
+  matrix(): RouteRow[]
+  select(capability: AshareCapabilityId, source: string): Promise<SelectResult>
+}
+
+export type SelectResult =
+  | { ok: true }
+  /** unknown_source 没有这个数据源；not_declared 它没声明这项能力；not_ready 声明了但现在没就绪（reason 写原因）。选回默认源（ashare）不校验，永远选得上。 */
+  | { ok: false; error: 'unknown_source' | 'not_declared' }
+  | { ok: false; error: 'not_ready'; reason: Reason }
+
+export type AshareRouter = SourceAdapter & { routing: AshareRouting }
+
+export type RouterOptions = {
+  /** 不带路由的能力声明（ashareInfo()）：数据集、目录与行情之外的缺项原样用它。 */
+  base: SourceInfo
+  /** 内置的 A 股公开数据：永远在候选里，默认路由指向它。 */
+  builtin: AshareProvider
+  /** 数据集（query.get）一直由内置的取：它们是标准数据集，选源另有一套（偏好 datasetSources），不跟能力路由走。 */
+  query: NonNullable<ServedSource['query']>
+  /** 内置之外的 provider（开发入口的模拟行情、本地通达信目录、按配置接的行情源）。 */
+  providers?: AshareProviderSet
+  store: RoutingStore
+}
+
+/** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
+const failure = (problem: Reason) => new WireError('source_error', textOf(problem.text), problem)
+
+/** 能力声明里的「缺」：bars 不能写 source_unsupported（那会被当成「只提供表格的数据源」，servesBars），换成没配好。 */
+const barsReason = (problem: Reason): Reason =>
+  problem.code === 'source_unsupported' ? { code: 'not_configured', text: problem.text } : problem
+
+function withRoutes(head: Text, tail: Text): Message {
+  return /*i18n*/ { id: 'service.ashare.note.join', message: '{head}；{tail}', values: { head, tail } }
+}
+function andThen(head: Text, tail: Text): Message {
+  return /*i18n*/ { id: 'service.ashare.note.routes', message: '{head}、{tail}', values: { head, tail } }
+}
+
+export function createAshareRouter(options: RouterOptions): AshareRouter {
+  const { base, builtin, store } = options
+  const extra: AshareProviderSet = options.providers ?? { list: () => [], watch: () => () => {} }
+  const providers = (): readonly AshareProvider[] => [builtin, ...extra.list()]
+  const resolve = (capability: AshareCapabilityId) => resolveRoute(providers(), store.choices(), capability)
+
+  function intervalsOf(capability: 'bars.daily' | 'bars.minute'): string[] {
+    const resolved = resolve(capability)
+    if (!resolved.ok) return []
+    const all = capability === 'bars.daily' ? DAILY_INTERVALS : MINUTE_INTERVALS
+    const given = resolved.provider.intervals
+    return given ? all.filter((interval) => given.includes(interval)) : [...all]
+  }
+
+  function info(): SourceInfo {
+    const capabilities: SourceInfo['capabilities'] = { ...base.capabilities }
+    const gate = (capability: AshareCapabilityId): Capability => {
+      const resolved = resolve(capability)
+      return resolved.ok ? { ok: true } : { ok: false, reason: resolved.reason }
+    }
+    capabilities.directory = gate('directory')
+    capabilities.quotes = gate('quotes')
+    // 默认的内置源没有五档：沿用原来的写法（腾讯快照只有五档，这一版没接订单簿）。
+    const depth = resolve('depth5')
+    if (depth.ok || depth.effective !== DEFAULT_ROUTE) capabilities.depth = gate('depth5')
+    const usable = new Set([...intervalsOf('bars.daily'), ...intervalsOf('bars.minute')])
+    const list = NATIVE_INTERVALS.filter((interval) => usable.has(interval))
+    if (list.length > 0) {
+      capabilities.bars = { ok: true, intervals: { list, synthesized: [] }, adjust: resolve('adjustFactors').ok }
+    } else {
+      const daily = resolve('bars.daily')
+      const minute = resolve('bars.minute')
+      const problem = !daily.ok ? daily.reason : !minute.ok ? minute.reason : null
+      // 两项都「能用」却一个周期也没有：provider 的 intervals 写成了空，当没配好。
+      capabilities.bars = {
+        ok: false,
+        reason: barsReason(
+          problem ?? {
+            code: 'not_configured',
+            text: /*i18n*/ { id: 'service.ashare.route.noIntervals', message: '选定的数据源没有给出任何 K 线周期' },
+          },
+        ),
+      }
+    }
+    const routed = routingMatrix(providers(), store.choices())
+      .filter((row) => row.effective !== DEFAULT_ROUTE)
+      .map((row): Message => {
+        return /*i18n*/ {
+          id: 'service.ashare.note.route',
+          message: '{capability} ← {source}',
+          values: { capability: row.label, source: row.effectiveName },
+        }
+      })
+    const note: Text =
+      routed.length === 0 ? base.note : withRoutes(base.note, routed.slice(1).reduce<Text>(andThen, routed[0]))
+    return { ...base, note, capabilities }
+  }
+
+  const routing: AshareRouting = {
+    matrix: () => routingMatrix(providers(), store.choices()),
+    async select(capability, source) {
+      // 恢复默认永远选得上，哪怕内置没有这项能力（五档）：那一行回到「内置，没有这项数据」。
+      if (source === DEFAULT_ROUTE) {
+        await store.set(capability, source)
+        return { ok: true }
+      }
+      const provider = providers().find((item) => item.id === source)
+      if (!provider) return { ok: false, error: 'unknown_source' }
+      if (!provider.provides.includes(capability)) return { ok: false, error: 'not_declared' }
+      const unavailable = provider.unavailable?.(capability) ?? null
+      if (unavailable) return { ok: false, error: 'not_ready', reason: unavailable }
+      await store.set(capability, source)
+      return { ok: true }
+    },
+  }
+
+  return {
+    info,
+    routing,
+    watch(listener) {
+      const watchAll = () => providers().flatMap((provider) => provider.watch?.(listener) ?? [])
+      let stops = watchAll()
+      const stopSet = extra.watch(() => {
+        for (const stop of stops) stop()
+        stops = watchAll()
+        listener()
+      })
+      const stopStore = store.watch(listener)
+      return () => {
+        stopSet()
+        stopStore()
+        for (const stop of stops) stop()
+      }
+    },
+    open(clock) {
+      // 同一个（provider，时钟）只造一份取数方法；按 provider 对象记，按配置接的那组换掉一个源时旧的跟着作废。
+      const opened = new WeakMap<AshareProvider, AshareProviderSource>()
+      const route = (capability: AshareCapabilityId): AshareProviderSource => {
+        const resolved = resolve(capability)
+        if (!resolved.ok) throw failure(resolved.reason)
+        let source = opened.get(resolved.provider)
+        if (!source) opened.set(resolved.provider, (source = resolved.provider.open(clock)))
+        return source
+      }
+      const unsupported = (capability: AshareCapabilityId) =>
+        new WireError('unsupported', `选定的数据源没有${textOf(CAPABILITY_LABELS[capability])}`)
+      const feedFor = (interval: string): ServedFeed => {
+        const capability = capabilityOfInterval(interval)
+        if (!capability) throw new WireError('unsupported', `A 股不提供这个周期：${interval}`)
+        const resolved = resolve(capability)
+        if (!resolved.ok) throw failure(resolved.reason)
+        const given = resolved.provider.intervals
+        if (given && !given.includes(interval))
+          throw new WireError('unsupported', `${textOf(resolved.provider.name)} 没有 ${interval} 这个周期`)
+        const { feed } = route(capability)
+        if (!feed) throw unsupported(capability)
+        return feed
+      }
+      const depthFeed = (): ServedFeed => {
+        const { feed } = route('depth5')
+        if (!feed?.subscribeDepth) throw unsupported('depth5')
+        return feed
+      }
+      // 里面只有不复权的：复权包在最外面，因子按 adjustFactors 的路由取。
+      const raw: ServedFeed = {
+        getBars: async (request) => feedFor(request.interval).getBars(request),
+        subscribeBars: (request, onBar, onStatus, onReset) =>
+          feedFor(request.interval).subscribeBars(request, onBar, onStatus, onReset),
+        subscribeDepth: (request, onDepth, onStatus) => depthFeed().subscribeDepth!(request, onDepth, onStatus),
+      }
+      const feed = withAdjustment(raw, {
+        factors: async (symbol, signal) => {
+          const { factors } = route('adjustFactors')
+          if (!factors) throw unsupported('adjustFactors')
+          return factors(symbol, signal)
+        },
+      })
+      const venues: readonly string[] = ASHARE_VENUES
+      return {
+        feed,
+        directory: async () => {
+          const { directory } = route('directory')
+          if (!directory) throw unsupported('directory')
+          const found = await directory()
+          // 组合层只供 A 股：目录里别的交易所的品种（模拟行情的虚拟品种）不进来。
+          return {
+            instruments: found.instruments.filter((instrument) => venues.includes(instrument.venue)),
+            quotes: found.quotes,
+          }
+        },
+        subscribeQuotes: (refs, onQuotes) => {
+          const { subscribeQuotes } = route('quotes')
+          if (!subscribeQuotes) throw unsupported('quotes')
+          return subscribeQuotes(refs, onQuotes)
+        },
+        query: options.query,
+      }
+    },
+  }
+}

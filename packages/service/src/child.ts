@@ -72,6 +72,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         monitor: production.monitor,
         widgets: production.widgets,
         packs: production.packs,
+        ashareRouting: production.ashareRouting,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)
