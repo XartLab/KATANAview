@@ -7094,15 +7094,15 @@ msgstr "Extension uninstalled: {0}"
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "Extension failed to load: {0} ({1})"
 
-#: src/shell/AppearanceSettingsPage.tsx
-#: src/shell/settings-pages.ts
-msgid "扩展配色"
-msgstr "Extension palette"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.title"
 msgstr "Extension widget"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "Extension palette"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

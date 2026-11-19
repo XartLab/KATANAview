@@ -7094,15 +7094,15 @@ msgstr "扩展已卸载：{0}"
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "扩展装载失败：{0}（{1}）"
 
-#: src/shell/AppearanceSettingsPage.tsx
-#: src/shell/settings-pages.ts
-msgid "扩展配色"
-msgstr "扩展配色"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.title"
 msgstr "扩展部件"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "扩展配色"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
