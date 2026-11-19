@@ -2489,6 +2489,11 @@ msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.reference"
+msgstr "KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌家数与涨跌幅分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.reference"
 msgstr "KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）"
 
@@ -10536,6 +10541,11 @@ msgstr "涨跌与成交额"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "涨跌停（封板、开板）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.title"
+msgstr "涨跌分布（按日）"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布（按日）"

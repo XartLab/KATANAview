@@ -2489,6 +2489,11 @@ msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.reference"
+msgstr "KATANA built-in analysis tool · pick a trading day to see the locally archived advancers, decliners and change distribution"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.reference"
 msgstr "KATANA built-in analysis tool · limit-up counts per theme over the last 5 trading days (#448)"
 
@@ -10536,6 +10541,11 @@ msgstr "Change and turnover"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "Limit moves (seals, opens)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.title"
+msgstr "Breadth by day"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布（按日）"
