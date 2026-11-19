@@ -1619,6 +1619,7 @@ msgstr "也可以把文件拖到这里"
 msgid "也可以直接在图上打字搜索。"
 msgstr "也可以直接在图上打字搜索。"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
 #: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
@@ -3446,6 +3447,7 @@ msgstr "单图"
 msgid "study.absorption.input.dominance"
 msgstr "单边占比（|Delta| ÷ 成交量）"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
 #: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
@@ -5507,6 +5509,7 @@ msgstr "干草叉"
 msgid "干草叉样式"
 msgstr "干草叉样式"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
 #: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "平仓"

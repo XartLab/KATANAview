@@ -739,7 +739,8 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
 /** 信号号的名字：声明里给了用它，没给写成 #号。 */
-export const signalName = (strategy: ScriptStrategy, signal: number): string => strategy.signals[signal] ?? `#${signal}`
+export const signalName = (strategy: { signals: readonly string[] }, signal: number): string =>
+  strategy.signals[signal] ?? `#${signal}`
 
 /** 按表的顺序逐词读 record，返回读到的值与全部报错。 */
 export function readWords(

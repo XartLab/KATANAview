@@ -122,7 +122,36 @@ export type PineUnrendered = Record<
   number
 >
 
-export type PineStrategySummary = { trades: number; open: number; equity_last: number | null }
+/** 回测里的一笔交易：已平的（exit_* 有值）在前，没平的（exit_* 是 null，profit 按最后一根收盘估）在后；max_runup、max_drawdown 是正数（金额）。 */
+export type PineStrategyTrade = {
+  id: number
+  entry_id: string
+  exit_id: string | null
+  long: boolean
+  quantity: number
+  entry_bar: number
+  entry_time: number
+  entry_price: number
+  exit_bar: number | null
+  exit_time: number | null
+  exit_price: number | null
+  /** 已平的是进出两笔的手续费合计，没平的只有进场那一笔。 */
+  commission: number
+  /** 净盈亏（扣手续费）。 */
+  profit: number
+  max_runup: number
+  max_drawdown: number
+}
+
+export type PineStrategy = {
+  initial_capital: number
+  trades: PineStrategyTrade[]
+  /** trades 里前几笔是已平的。 */
+  closed: number
+  /** 每根收盘后的权益，跟 K 线一一对应。 */
+  equity: (number | null)[]
+  open_profit: number
+}
 
 export type PineVisual = {
   ok: true
@@ -140,7 +169,7 @@ export type PineVisual = {
   bar_colors: PineColorSeries[]
   candles: PineCandle[]
   unrendered: PineUnrendered
-  strategy: PineStrategySummary | null
+  strategy: PineStrategy | null
 }
 
 export type PineResult = PineVisual | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
