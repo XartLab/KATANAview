@@ -94,7 +94,6 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.13.0",
     "@lingui/cli": "6.11.0",
     "@lingui/format-po": "6.11.0",
     "@lingui/vite-plugin": "6.11.0",
@@ -113,7 +112,6 @@
     "fake-indexeddb": "6.2.7",
     "happo": "7.2.3",
     "knip": "6.44.1",
-    "playwright-core": "1.56.1",
     "remark": "15.0.1",
     "remark-validate-links": "13.1.0",
     "tsrs": "0.25.0-ts7.1.0-beta",
