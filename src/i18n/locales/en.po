@@ -4153,7 +4153,7 @@ msgstr "At most {max} alerts can be active at once; stop or delete some first"
 msgid "最多同时显示"
 msgstr "Max toasts at once"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "Maximize"
 
@@ -6789,6 +6789,16 @@ msgstr "Current chart's exchange"
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "No chart in this workspace. Open a chart first"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveRight.name"
+msgstr "Move current tab right one place"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveLeft.name"
+msgstr "Move current tab left one place"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "This environment does not allow file downloads"
@@ -8438,6 +8448,11 @@ msgstr "Bar count"
 msgid "格子内的面板"
 msgstr "Panels in this pane"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.paneTabs"
+msgstr "Tabs in a pane"
+
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
 msgstr "The authorization token printed when the bridge starts"
@@ -9443,6 +9458,10 @@ msgstr "Add connection"
 msgctxt "button"
 msgid "添加连接"
 msgstr "Add connection"
+
+#: src/panels/panel-menu.tsx
+msgid "添加面板"
+msgstr "Add panel"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "清 token"
@@ -11473,6 +11492,7 @@ msgstr "Recent fills"
 msgid "返回全部"
 msgstr "Back to all"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
 #: src/workspace/PaneFrame.tsx
 msgid "还原"

@@ -88,6 +88,10 @@ const noop = () => {}
 const win: PanelWindow = {
   catalog: [],
   hasPanel: true,
+  add: noop,
+  maximize: noop,
+  maximized: false,
+  canMaximize: true,
   rename: noop,
   replace: noop,
   clone: noop,
@@ -126,8 +130,8 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
       expect(names).toHaveLength(5)
       expect(names[0][0]).toBe('设置…')
       expect(names[1]).toEqual(['联动组'])
-      expect(names[2]).toEqual(['重命名…', '替换面板', '克隆面板', '移到左边', '移到右边'])
-      expect(names[3]).toEqual(['在新窗口中打开', '在新标签页中打开'])
+      expect(names[2]).toEqual(['重命名…', '替换面板', '添加面板', '克隆面板', '移到左边', '移到右边'])
+      expect(names[3]).toEqual(['最大化', '在新窗口中打开', '在新标签页中打开'])
       expect(names[4]).toEqual(['关闭', '关闭其他', '关闭所有'])
       // 有模板的面板第一组里有「模板」，没有的不放
       expect(names[0].includes('模板')).toBe((spec.tools ?? []).some((tool) => tool.id === 'templates'))
@@ -146,7 +150,7 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
   })
   it('空格子只剩窗口级的三组，重命名置灰', () => {
     const entries = panelMenuEntries(null, { ...win, hasPanel: false, hasOtherPanes: false })
-    expect(groups(entries).map((group) => group.length)).toEqual([5, 2, 3])
+    expect(groups(entries).map((group) => group.length)).toEqual([5, 3, 3])
     const rename = entries.find((entry) => entry.type === 'item' && entry.label === '重命名…')
     expect(rename).toMatchObject({ disabled: true })
   })

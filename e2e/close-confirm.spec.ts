@@ -115,8 +115,8 @@ test('关闭其他只问一次，写明改过的有几个', async ({ page }) => 
   await seed(page, chartWidget('second-chart', rsi))
   await addRsi(pane(page, 1))
 
-  // 在页签那一格的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
-  await pane(page, 4).getByRole('button', { name: '最大化' }).click({ button: 'right' })
+  // 在页签那一格的格子头右键（头部中间是工具条，有它自己的菜单，右键点在关闭按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
+  await pane(page, 4).getByRole('button', { name: '关闭' }).click({ button: 'right' })
   await page.getByRole('menuitem', { name: '关闭其他' }).click()
   const dialog = page.getByRole('dialog', { name: '关闭面板' })
   await expect(dialog).toContainText('要关的面板里有 2 个改过')

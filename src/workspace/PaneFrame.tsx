@@ -10,7 +10,7 @@ import {
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
 import { parseSymbolRef } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
-import { Maximize2, Minimize2, X } from 'lucide-react'
+import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import { MenuEntries } from '../panels/kit/MenuEntries'
@@ -24,12 +24,14 @@ import { Button, buttonClass } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { matchHotkey } from '../hotkeys/match'
 import { tabKeyAction } from './pane-tabs'
 import { TrialMark } from './TrialMark'
 import type { CloseFocus } from './use-close-confirm'
 
-// 格子外壳照 ATAS X：一行薄头（工具条或标题 + 最大化 + 关闭），头部右键是窗口操作菜单，
-// 空格子是「设置您的工作区」引导，格子内多于一个面板时底部出现 Tab 条。
+// 格子外壳照 ATAS X：一行薄头（标签 + 工具条或标题 + 关闭），头部右键是窗口操作菜单，空格子是「设置您的工作区」引导。
+// 格子内多于一个面板时标签排在头部最左、跟工具条同一行（#2138，用户 2026-11-19：不为标签多占一行，做减法）：
+// 底部不再有标签条；工具条按宽度把工具收进「»」，标签占的宽度由它让。头部不放常驻的「最大化」（双击头部、面板菜单里有），最大化以后才出「还原」。
 // Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
 // 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
 
@@ -46,6 +48,15 @@ export function widgetLabel(widget: PanelInstance): string {
   if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
   const code = parseSymbolRef(widget.symbol).code
   return widget.kind === 'chart' ? code : `${name} ${code}`
+}
+
+/**
+ * 头部标签上的字：只写面板名（改过名的写改的名），品种就在紧挨着的工具条上，不写第二遍（#2138）。
+ * 图表的名字就是品种代码，照旧。拖动的影子、悬停提示用全名（widgetLabel）。
+ */
+export function tabLabel(widget: PanelInstance): string {
+  if (widget.title || widget.kind === 'chart') return widgetLabel(widget)
+  return panelName(widget.kind)
 }
 
 /**
@@ -78,6 +89,8 @@ export type PaneFrameActions = {
    * 等确认框关上以后按 focusAfter 落（给了的话）。
    */
   onCloseTab: (index: number, focusAfter?: CloseFocus) => boolean
+  /** 把第 index 个标签挪到第 to 个位置（Alt+← / Alt+→）。 */
+  onMoveTab: (index: number, to: number) => boolean
   onMaximize: () => void
   onClose: (focusAfter?: CloseFocus) => boolean
   onRename: (name: string) => void
@@ -145,6 +158,14 @@ export function PaneFrame({
   const tabId = (index: number) => `${ids}tab-${index}`
   const panelId = `${ids}panel`
   const onTabKey = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    const move = matchHotkey(event, ['paneTabs'])
+    if (move) {
+      // 浏览器里 Alt+← 是「后退」：标签上按它是挪标签，不往外走。挪到头了也吞掉，免得整页后退。
+      event.preventDefault()
+      const to = index + (move === 'paneTabs.moveLeft' ? -1 : 1)
+      if (to >= 0 && to < widgets.length && actions.onMoveTab(index, to)) focusTabAfter(event.currentTarget, to)
+      return
+    }
     const action = tabKeyAction(event.key, index, widgets.length)
     if (!action) return
     event.preventDefault()
@@ -163,6 +184,10 @@ export function PaneFrame({
   const menu = panelMenuEntries(ctx, {
     catalog,
     hasPanel: widget !== null,
+    add: actions.onChoose,
+    maximize: actions.onMaximize,
+    maximized,
+    canMaximize,
     rename: () => {
       setDraftName(widget?.title ?? title)
       setRenaming(true)
@@ -182,6 +207,57 @@ export function PaneFrame({
     closeAll: actions.onCloseAll,
   })
 
+  // 标签排在头部最左（#2138）。tablist 里只有 tab（pane-drag 按它在兄弟里的序号认是第几个）。
+  const tabs = tabbed && (
+    <div role="tablist" className="kc-widget-tabs" aria-label={t`格子内的面板`}>
+      {widgets.map((item, index) => {
+        const active = index === activeWidgetIndex
+        const full = widgetLabel(item)
+        return (
+          <div
+            key={item.id}
+            role="tab"
+            id={tabId(index)}
+            aria-selected={active}
+            aria-controls={panelId}
+            aria-keyshortcuts="Delete Alt+ArrowLeft Alt+ArrowRight"
+            aria-label={full}
+            tabIndex={active ? 0 : -1}
+            title={full}
+            className={`kc-widget-tab${active ? ' active' : ''}`}
+            onKeyDown={(event) => onTabKey(event, index)}
+            // 中键关标签（浏览器、VS Code 的习惯）。
+            onAuxClick={(event) => {
+              if (event.button !== 1) return
+              event.preventDefault()
+              actions.onCloseTab(index)
+            }}
+            // 头部右键是当前面板的菜单：在别的标签上右键先切过去（切换会重建格子，这一下不出菜单），免得菜单对着的不是点的那个。
+            onContextMenu={(event) => {
+              if (active) return
+              event.preventDefault()
+              event.stopPropagation()
+              actions.onSelectTab(index)
+            }}
+          >
+            <span className="kc-widget-tab-label">{tabLabel(item)}</span>
+            {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
+            <span
+              className="kc-widget-tab-close"
+              aria-hidden="true"
+              onClick={(event) => {
+                event.stopPropagation()
+                actions.onCloseTab(index)
+              }}
+            >
+              ×
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+
   return (
     <PanelFrame
       className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
@@ -199,21 +275,28 @@ export function PaneFrame({
               title={title}
               heading={widget ? title : undefined}
               // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；工具条占着头部、又没改过名时看不见，读屏照样能按标题跳到格子。
-              headingHidden={!!toolbar && !widget?.title}
+              // 叠了几个面板时名字写在标签上，标题同样只给读屏。
+              headingHidden={tabbed || (!!toolbar && !widget?.title)}
               classNames={{
-                title: toolbar && !widget?.title ? 'kc-visually-hidden' : 'kc-pane-title',
+                title: tabbed || (toolbar && !widget?.title) ? 'kc-visually-hidden' : 'kc-pane-title',
                 actions: 'kc-pane-actions',
               }}
-              toolbar={toolbar}
+              toolbar={
+                tabbed || toolbar ? (
+                  <>
+                    {tabs}
+                    {toolbar}
+                  </>
+                ) : undefined
+              }
               actions={
                 <>
-                  <IconButton
-                    label={maximized ? t`还原` : t`最大化`}
-                    onClick={actions.onMaximize}
-                    disabled={!canMaximize}
-                  >
-                    {maximized ? <Minimize2 /> : <Maximize2 />}
-                  </IconButton>
+                  {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
+                  {maximized && (
+                    <IconButton label={t`还原`} onClick={actions.onMaximize}>
+                      <Minimize2 />
+                    </IconButton>
+                  )}
                   <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
                     <X />
                   </IconButton>
@@ -267,41 +350,6 @@ export function PaneFrame({
         </PanelFrameBody>
       )}
 
-      {tabbed && (
-        <div role="tablist" className="kc-widget-tabs" aria-label={t`格子内的面板`}>
-          {widgets.map((item, index) => {
-            const active = index === activeWidgetIndex
-            const label = widgetLabel(item)
-            return (
-              <div
-                key={item.id}
-                role="tab"
-                id={tabId(index)}
-                aria-selected={active}
-                aria-controls={panelId}
-                aria-keyshortcuts="Delete"
-                tabIndex={active ? 0 : -1}
-                title={label}
-                className={`kc-widget-tab${active ? ' active' : ''}`}
-                onKeyDown={(event) => onTabKey(event, index)}
-              >
-                <span className="kc-widget-tab-label">{label}</span>
-                {/* 关闭的 × 只给鼠标：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
-                <span
-                  className="kc-widget-tab-close"
-                  aria-hidden="true"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    actions.onCloseTab(index)
-                  }}
-                >
-                  ×
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      )}
       <ConsoleDialog
         open={renaming}
         onOpenChange={setRenaming}

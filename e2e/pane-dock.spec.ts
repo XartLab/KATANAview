@@ -22,7 +22,8 @@ async function grabPoint(panel: Locator) {
   const spot = await header.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const controls = Array.from(
-      element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot'),
+      // 头部里的标签（#2138）也不算空白：按在标签上拖的是那个标签。
+      element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tabs'),
     ).map((item) => item.getBoundingClientRect())
     const y = rect.top + rect.height / 2
     const row = controls.filter((c) => y >= c.top && y <= c.bottom && c.width > 0).sort((p, q) => p.left - q.left)
@@ -98,7 +99,7 @@ test('drop-right: 把图表标题拖到自选格子的右边缘：右半出现�
     expect(Math.abs(chartAfter[key] - shown[key])).toBeLessThan(3)
 })
 
-test('drop-center: 拖到自选格子的中间：并成标签，自选格子底部多一个标签且选中图表', async ({ page }) => {
+test('drop-center: 拖到自选格子的中间：并成标签，自选格子的头部多一个标签且选中图表', async ({ page }) => {
   const chart = pane(page, '图表')
   const watch = pane(page, '自选')
   await dragTo(page, chart, watch, 0.5, 0.5)
@@ -106,7 +107,7 @@ test('drop-center: 拖到自选格子的中间：并成标签，自选格子底�
   const shown = await settled(preview(page))
 
   await page.mouse.up()
-  // 合并以后这一格以图表为当前面板，底部是它自己的标签条：原来的自选，加上图表
+  // 合并以后这一格以图表为当前面板，头部是它自己的标签：原来的自选，加上图表
   const tabs = chart.getByRole('tablist', { name: '格子内的面板' })
   await expect(tabs.getByRole('tab')).toHaveCount(2)
   await expect(tabs.getByRole('tab').last()).toHaveAttribute('aria-selected', 'true')
@@ -158,7 +159,7 @@ test('merge-empties-source: 并成标签后，被拖面板原来的格子被删�
   await expect(panes(page)).toHaveCount(before - 1)
 })
 
-test('drag-tab: 拖格子底部的标签到本格右边缘：拆成两格，被拖的面板单独在右边', async ({ page }) => {
+test('drag-tab: 拖格子头部的标签到本格右边缘：拆成两格，被拖的面板单独在右边', async ({ page }) => {
   const chart = pane(page, '图表')
   const watch = pane(page, '自选')
   await dragTo(page, chart, watch, 0.5, 0.5)
@@ -259,4 +260,48 @@ test.describe('narrow', () => {
     await page.mouse.up()
     expect(await settled(chart)).toEqual(before)
   })
+})
+
+// 标签跟工具条同一行（#2138）：叠了几个面板的格子不再为标签多占底下一行，头部也不放常驻的「最大化」。
+test('标签在头部那一行：内容区一直到格子底，点标签切换，悬停才出 ×，菜单里加面板、最大化', async ({ page }) => {
+  const tabbed = page.locator('.kc-pane', { has: page.getByRole('tab') })
+  const names = tabbed.locator('.kc-widget-tab-label')
+  await expect(names).toHaveText(['市场深度', '仓位', '订单', '账户'])
+  const header = await boxOf(tabbed.locator('.kc-panel-header'))
+  const list = await boxOf(tabbed.getByRole('tablist'))
+  expect(list.y).toBeGreaterThanOrEqual(header.y)
+  expect(list.y + list.height).toBeLessThanOrEqual(header.y + header.height + 0.5)
+  // 内容区下面没有别的东西：它的底贴着格子的底（只隔边线）。
+  const frame = await boxOf(tabbed)
+  const body = await boxOf(tabbed.locator('.kc-pane-content'))
+  expect(frame.y + frame.height - (body.y + body.height)).toBeLessThanOrEqual(2)
+  await expect(tabbed.getByRole('button', { name: '最大化' })).toHaveCount(0)
+
+  // 别的标签的 × 悬停才看得见；当前标签的常在。
+  const orders = tabbed.getByRole('tab', { name: '订单' })
+  await expect(orders.locator('.kc-widget-tab-close')).toBeHidden()
+  await expect(tabbed.getByRole('tab', { selected: true }).locator('.kc-widget-tab-close')).toBeVisible()
+  await orders.hover()
+  await expect(orders.locator('.kc-widget-tab-close')).toBeVisible()
+
+  await tabbed.getByRole('tab', { name: '仓位' }).click()
+  await expect(pane(page, '仓位')).toBeVisible()
+  await expect(tabbed.getByRole('tab', { name: '仓位' })).toHaveAttribute('aria-selected', 'true')
+
+  // 往这一格加面板：面板菜单里，加出来的是这一格的新标签。
+  await tabbed.getByRole('button', { name: '面板菜单' }).click()
+  await page.getByRole('menuitem', { name: '添加面板' }).hover()
+  await page.getByRole('menuitem', { name: '交易日志' }).click()
+  await expect(names).toHaveText(['市场深度', '仓位', '订单', '账户', '交易日志'])
+  await expect(pane(page, '交易日志')).toBeVisible()
+
+  // 最大化在菜单里；最大化以后头部出「还原」。
+  const before = await settled(tabbed)
+  await tabbed.getByRole('button', { name: '面板菜单' }).click()
+  await page.getByRole('menuitem', { name: '最大化' }).click()
+  await expect(tabbed.getByRole('button', { name: '还原' })).toBeVisible()
+  expect((await settled(tabbed)).width).toBeGreaterThan(before.width * 2)
+  await tabbed.getByRole('button', { name: '还原' }).click()
+  await expect(tabbed.getByRole('button', { name: '还原' })).toHaveCount(0)
+  expect((await settled(tabbed)).width).toBeCloseTo(before.width, 0)
 })

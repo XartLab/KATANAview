@@ -5,7 +5,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import type { PanelInstance } from '../panels/kit/types'
-import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
+import { PaneFrame, tabLabel, widgetLabel, type PaneFrameActions } from './PaneFrame'
 
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const noop = () => {}
@@ -15,6 +15,7 @@ const actions: PaneFrameActions = {
   onChoose: noop,
   onSelectTab: noop,
   onCloseTab: closed,
+  onMoveTab: closed,
   onMaximize: noop,
   onClose: closed,
   onRename: noop,
@@ -76,7 +77,7 @@ describe('PaneFrame 的无障碍名字', () => {
       const html = emptyPane(2)
       expect(html).toContain('aria-label="Empty area (pane 2)"')
       expect(html).toContain('<h2>Set up your workspace</h2>')
-      expect(html).toContain('aria-label="Maximize"')
+      expect(html).toContain('aria-label="Close"')
       expect(html.replace(/<[^>]*>/g, '')).not.toMatch(/[\u4e00-\u9fff]/)
     } finally {
       await activateLocale('zh-CN')
@@ -103,7 +104,7 @@ const panel = (id: string, title?: string): PanelInstance => ({
   config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
 })
 
-function tabbedPane(active: number) {
+function tabbedPane(active: number, maximized = false) {
   return renderToStaticMarkup(
     <PaneFrame
       widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]}
@@ -111,7 +112,7 @@ function tabbedPane(active: number) {
       position={1}
       catalog={[]}
       focused={false}
-      maximized={false}
+      maximized={maximized}
       canMaximize
       canClose
       canClone
@@ -127,10 +128,52 @@ function tabbedPane(active: number) {
 }
 
 describe('PaneFrame 的 Tab 条（#22）', () => {
+  // #2138：标签跟工具条同一行，不另占一行；底部没有标签条。
+  it('标签在头部里，内容区后面没有标签条', () => {
+    const html = tabbedPane(1)
+    const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
+    expect(header).toContain('role="tablist"')
+    expect(html.slice(html.indexOf('</header>'))).not.toContain('role="tablist"')
+  })
+
+  it('头部没有常驻的「最大化」；最大化以后才出「还原」', () => {
+    expect(tabbedPane(1)).not.toContain('aria-label="最大化"')
+    expect(tabbedPane(1)).not.toContain('aria-label="还原"')
+    expect(tabbedPane(1)).toContain('aria-label="关闭"')
+    expect(tabbedPane(1, true)).toContain('aria-label="还原"')
+  })
+
+  it('标签上只写面板名，品种不写第二遍（工具条上有）；全名留给悬停提示和读屏', () => {
+    const dom: PanelInstance = { ...panel('w'), kind: 'dom', symbol: 'SIM1USDT-PERP.SIM' }
+    expect(tabLabel(dom)).toBe('市场深度')
+    expect(tabLabel({ ...dom, kind: 'chart' })).toBe('SIM1USDT.P')
+    expect(tabLabel({ ...dom, title: '我的盘口' })).toBe('我的盘口')
+    const html = renderToStaticMarkup(
+      <PaneFrame
+        widgets={[dom, panel('b', '乙')]}
+        activeWidgetIndex={0}
+        position={1}
+        catalog={[]}
+        focused={false}
+        maximized={false}
+        canMaximize
+        canClose
+        canClone
+        canMoveLeft
+        canMoveRight
+        canOpen
+        hasOtherPanes
+        actions={actions}
+      />,
+    )
+    expect(html).toContain('aria-label="市场深度 SIM1USDT.P"')
+    expect(html).toContain('<span class="kc-widget-tab-label">市场深度</span>')
+  })
+
   // axe aria-required-parent：tab 必须在 tablist 里；nested-interactive：tab 里不能再放按钮。
   it('tablist 里只有 tab，tab 里没有按钮', () => {
     const html = tabbedPane(1)
-    const list = html.match(/<div role="tablist"[^>]*>(.*?)<\/div><\/section>/s)?.[1] ?? ''
+    const list = html.match(/<div role="tablist"[^>]*>(.*?)<\/div><div class="k-panel-actions/s)?.[1] ?? ''
     expect(html).toContain('<div role="tablist" class="kc-widget-tabs" aria-label="格子内的面板">')
     expect(list.match(/role="tab"/g)).toHaveLength(3)
     expect(list).not.toContain('<button')

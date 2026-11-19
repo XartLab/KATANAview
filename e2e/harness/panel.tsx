@@ -995,6 +995,10 @@ function Harness({ init }: { init: PanelInit }) {
   const menu = panelMenuEntries(ctx, {
     catalog: [],
     hasPanel: true,
+    add: noop,
+    maximize: noop,
+    maximized: false,
+    canMaximize: true,
     rename: noop,
     replace: noop,
     clone: () => {
