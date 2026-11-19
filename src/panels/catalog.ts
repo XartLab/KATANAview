@@ -208,7 +208,15 @@ export const CATALOG: readonly CatalogEntry[] = [
       ),
       om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
       om('news', () => i18n._({ id: 'panel.news.title', message: '新闻' }), 'OpenMarket Panels › News'),
-      om('editor', () => i18n._({ id: 'panel.editor.title', message: '脚本编辑器' }), 'OpenMarket Panels › Editor'),
+      ours(
+        'editor',
+        () => i18n._({ id: 'panel.editor.title', message: '脚本编辑器' }),
+        () =>
+          i18n._({
+            id: 'panel.editor.reference',
+            message: 'KATANA 研究 · TradingView Pine 编辑器；OpenMarket Panels › Editor',
+          }),
+      ),
     ],
   ),
   group(

@@ -220,3 +220,49 @@ describe('Pine 引擎（wasm）', () => {
     expect(pine.memoryBytes()).toBe(settled)
   })
 })
+
+describe('符号解析（跳转定义、改名）', () => {
+  const SOURCE = '//@version=6\nindicator("符号")\n数值 = close * 2\nplot(数值 + 数值)\n'
+  const offsetOf = (text: string, nth = 0) => {
+    let at = -1
+    for (let k = 0; k <= nth; k++) at = SOURCE.indexOf(text, at + 1)
+    return at
+  }
+
+  it('使用处找到声明；所有出现的位置是 UTF-16 偏移（名字是中文也对）', async () => {
+    const pine = await loadPine(wasm)
+    const use = offsetOf('数值', 1)
+    const found = pine.symbol(SOURCE, use + 1)
+    if (!found.found) throw new Error('没找到')
+    expect(found.name).toBe('数值')
+    expect(found.range).toEqual([use, use + 2])
+    expect(found.definition).toEqual([offsetOf('数值'), offsetOf('数值') + 2])
+    expect(found.occurrences).toHaveLength(3)
+    expect(SOURCE.slice(...found.occurrences[2])).toBe('数值')
+  })
+
+  it('改名：给全部替换；撞名与非法的名字被拒绝；空白处没有符号', async () => {
+    const pine = await loadPine(wasm)
+    const at = offsetOf('数值') + 1
+    const ok = pine.symbol(SOURCE, at, 'value')
+    if (!ok.found || !ok.rename?.ok) throw new Error(JSON.stringify(ok))
+    expect(ok.rename.edits).toHaveLength(3)
+    const clash = pine.symbol(SOURCE.replace('plot(数值 + 数值)', 'other = 1\nplot(数值 + 数值 + other)'), at, 'other')
+    expect(clash.found && clash.rename).toMatchObject({ ok: false, reason: 'conflict' })
+    const bad = pine.symbol(SOURCE, at, '1abc')
+    expect(bad.found && bad.rename).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(pine.symbol(SOURCE, 3).found).toBe(false)
+  })
+})
+
+describe('符号解析：前面有 UTF-16 里占两个单元的字符（表情）', () => {
+  it('位置仍是 UTF-16 偏移', async () => {
+    const pine = await loadPine(wasm)
+    const source = '//@version=6\n// 表情 😀\nindicator("x")\nvalue = close\nplot(value)\n'
+    const use = source.lastIndexOf('value')
+    const found = pine.symbol(source, use + 1)
+    if (!found.found) throw new Error('没找到')
+    expect(found.definition).toEqual([source.indexOf('value'), source.indexOf('value') + 5])
+    expect(found.range).toEqual([use, use + 5])
+  })
+})

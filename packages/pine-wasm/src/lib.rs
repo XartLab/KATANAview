@@ -168,3 +168,25 @@ pub extern "C" fn pine_bundled() -> *const u8 {
     std::mem::forget(out);
     pointer
 }
+
+/// 光标处（`index`，字符序号）的名字的符号信息；`new_name_len` 为 0 表示不改名。返回指向「4 字节长度 + UTF-8 JSON」的指针，用 `pine_free_result` 释放。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_symbol(
+    src: *const u8,
+    src_len: usize,
+    index: usize,
+    new_name: *const u8,
+    new_name_len: usize,
+) -> *const u8 {
+    let text = |pointer: *const u8, len: usize| {
+        String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
+    };
+    let name = (new_name_len > 0).then(|| text(new_name, new_name_len));
+    let json = output::symbol(&text(src, src_len), index, name.as_deref()).to_string();
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
+}

@@ -216,7 +216,31 @@ export type PineBundled = {
   source: string
 }
 
+/** 光标处的名字（编辑器的跳转定义与改名）。所有位置是 JS 字符串的 UTF-16 偏移（半开区间 [起, 止)），可以直接用在 textarea 的 selectionStart 上。 */
+export type PineSymbol =
+  | { found: false }
+  | {
+      found: true
+      name: string
+      /** variable、parameter、loop variable、function、method、type、enum、import alias（上游的叫法）。 */
+      kind: string
+      /** 光标所在的那个名字的范围。 */
+      range: [number, number] | null
+      declaration: [number, number]
+      /** 光标在一处使用上时，它的声明；光标就在声明上是 null。 */
+      definition: [number, number] | null
+      /** 声明与所有使用（重载的函数一起），按位置排。 */
+      occurrences: [number, number][]
+      /** 给了新名字才有：改成功交回要替换的 [起, 止, 新文字]（按位置排），不行说原因（invalid：不是合法的名字，message 是上游的英文原因；conflict：会跟别的名字混）。 */
+      rename?:
+        | { ok: true; edits: [number, number, string][] }
+        | { ok: false; reason: 'invalid'; message: string }
+        | { ok: false; reason: 'conflict' }
+    }
+
 export type PineEngine = {
+  /** offset：光标的 UTF-16 偏移；newName：要改的新名字（不给就不算改名）。 */
+  symbol: (source: string, offset: number, newName?: string) => PineSymbol
   run: (request: PineRun) => PineResult
   /** 自带的指标脚本。 */
   bundled: () => PineBundled[]
@@ -231,6 +255,7 @@ type Exports = {
   pine_free: (pointer: number, len: number) => void
   pine_free_result: (pointer: number) => void
   pine_bundled: () => number
+  pine_symbol: (source: number, sourceLen: number, index: number, name: number, nameLen: number) => number
   pine_run: (
     source: number,
     sourceLen: number,
@@ -299,6 +324,52 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
   }
 
   return {
+    symbol(source, offset, newName = '') {
+      // 引擎按「字符」（码点）算位置，JS 的字符串是 UTF-16：在这里换算，调用方只见 UTF-16 偏移。
+      const starts: number[] = []
+      for (let at = 0; at < source.length;) {
+        starts.push(at)
+        at += (source.codePointAt(at) ?? 0) > 0xffff ? 2 : 1
+      }
+      starts.push(source.length)
+      const toChar = (position: number) => {
+        let low = 0
+        let high = starts.length - 1
+        while (low < high) {
+          const mid = (low + high) >> 1
+          if (starts[mid] < position) low = mid + 1
+          else high = mid
+        }
+        return low
+      }
+      const back = ([from, to]: [number, number]): [number, number] => [starts[from], starts[to]]
+      const sourceBytes = encoder.encode(source)
+      const nameBytes = encoder.encode(newName)
+      const sourcePointer = put(sourceBytes)
+      const namePointer = put(nameBytes)
+      try {
+        const raw = take(
+          api.pine_symbol(sourcePointer, sourceBytes.length, toChar(offset), namePointer, nameBytes.length),
+        ) as Record<string, unknown>
+        if (raw.found !== true) return { found: false }
+        const rename = raw.rename as { ok: boolean; edits?: [number, number, string][] } | null | undefined
+        return {
+          ...raw,
+          range: raw.range ? back(raw.range as [number, number]) : null,
+          declaration: back(raw.declaration as [number, number]),
+          definition: raw.definition ? back(raw.definition as [number, number]) : null,
+          occurrences: (raw.occurrences as [number, number][]).map(back),
+          rename: rename
+            ? rename.ok
+              ? { ok: true, edits: (rename.edits ?? []).map(([from, to, text]) => [...back([from, to]), text]) }
+              : rename
+            : undefined,
+        } as PineSymbol
+      } finally {
+        api.pine_free(sourcePointer, sourceBytes.length)
+        api.pine_free(namePointer, nameBytes.length)
+      }
+    },
     bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
     run({ source, bars, intervalMs, ticker, tick, inputs = {} }) {

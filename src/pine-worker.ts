@@ -28,6 +28,10 @@ const load = () =>
 scope.onmessage = async ({ data }) => {
   try {
     const pine = await load()
+    if (data.type === 'symbol') {
+      scope.postMessage({ type: 'symbol', id: data.id, symbol: pine.symbol(data.source, data.offset, data.newName) })
+      return
+    }
     scope.postMessage({ type: 'started', id: data.id })
     const result = pine.run({
       source: data.source,
