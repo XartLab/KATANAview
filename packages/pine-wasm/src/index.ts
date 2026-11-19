@@ -9,10 +9,23 @@ export type PineBar = readonly [time: number, open: number, high: number, low: n
 
 export type PinePlot = { title: string | null; values: (number | null)[] }
 
+export type PineCounts = Record<
+  'hlines' | 'markers' | 'fills' | 'lines' | 'labels' | 'boxes' | 'backgrounds' | 'bar_colors',
+  number
+>
+
 export type PineStrategySummary = { trades: number; open: number; equity_last: number | null }
 
 export type PineResult =
-  | { ok: true; bars: number; overlay: boolean; plots: PinePlot[]; strategy: PineStrategySummary | null }
+  | {
+      ok: true
+      bars: number
+      overlay: boolean
+      plots: PinePlot[]
+      /** plot 以外的输出各有多少个（水平线、标记、填充、线、标签、框、背景色、柱色）：内容还没逐项交回，先交个数。 */
+      counts: PineCounts
+      strategy: PineStrategySummary | null
+    }
   | { ok: false; diagnostics?: string[]; error?: string }
 
 export type PineRun = {
@@ -26,8 +39,24 @@ export type PineRun = {
   tick: number
 }
 
+/** 一个自带的 Pine 指标（上游随应用带的 20 个，原创于各指标的公开定义，GPL-3.0-only）。 */
+export type PineBundled = {
+  id: string
+  name: string
+  /** Trend、Momentum、Volatility、VolumeFlow、Structure。 */
+  family: string
+  summary: string
+  description: string
+  aliases: string[]
+  /** 画在主图上（true）还是自己一个副图。 */
+  overlay: boolean
+  source: string
+}
+
 export type PineEngine = {
   run: (request: PineRun) => PineResult
+  /** 自带的指标脚本。 */
+  bundled: () => PineBundled[]
   /** 引擎现在占的线性内存（字节）：wasm 的内存只涨不缩，宿主拿它看有没有一直涨。 */
   memoryBytes: () => number
 }
@@ -38,6 +67,7 @@ type Exports = {
   pine_alloc: (len: number) => number
   pine_free: (pointer: number, len: number) => void
   pine_free_result: (pointer: number) => void
+  pine_bundled: () => number
   pine_run: (
     source: number,
     sourceLen: number,
@@ -95,7 +125,16 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     return pointer
   }
 
+  /** 读走一个「4 字节长度 + JSON」的结果并释放它。 */
+  const take = (result: number) => {
+    const length = new DataView(api.memory.buffer).getUint32(result, true)
+    const text = decoder.decode(new Uint8Array(api.memory.buffer, result + 4, length))
+    api.pine_free_result(result)
+    return JSON.parse(text) as unknown
+  }
+
   return {
+    bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
     run({ source, bars, intervalMs, ticker, tick }) {
       const sourceBytes = encoder.encode(source)
@@ -120,10 +159,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
           intervalMs,
           tick,
         )
-        const length = new DataView(api.memory.buffer).getUint32(result, true)
-        const text = decoder.decode(new Uint8Array(api.memory.buffer, result + 4, length))
-        api.pine_free_result(result)
-        return JSON.parse(text) as PineResult
+        return take(result) as PineResult
       } finally {
         api.pine_free(sourcePointer, sourceBytes.length)
         api.pine_free(tickerPointer, tickerBytes.length)

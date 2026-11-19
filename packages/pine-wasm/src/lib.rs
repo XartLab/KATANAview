@@ -10,6 +10,7 @@ pub mod format;
 pub mod model;
 #[path = "../upstream/src/pine/mod.rs"]
 pub mod pine;
+pub mod editor;
 
 // ---- 导出给宿主的接口（第一版）：传脚本和 K 线，回 JSON：诊断，或每条 plot 的标题与值、策略的成交数与期末权益 ----
 use std::collections::HashMap;
@@ -60,7 +61,19 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     let strategy = output.strategy.as_ref().map(|report| {
         serde_json::json!({ "trades": report.trades.len(), "open": report.open_trades.len(), "equity_last": report.equity.last() })
     });
-    serde_json::json!({ "ok": true, "bars": output.bar_count, "overlay": output.overlay, "plots": plots, "strategy": strategy }).to_string()
+    // 还没逐项交回的输出先交个数，宿主知道脚本画了什么（#2151）。
+    let counts = serde_json::json!({
+        "hlines": output.hlines.len(),
+        "markers": output.markers.len(),
+        "fills": output.fills.len(),
+        "lines": output.lines.len(),
+        "labels": output.labels.len(),
+        "boxes": output.boxes.len(),
+        "backgrounds": output.backgrounds.len(),
+        "bar_colors": output.bar_colors.len(),
+    });
+    serde_json::json!({ "ok": true, "bars": output.bar_count, "overlay": output.overlay, "plots": plots, "counts": counts, "strategy": strategy })
+        .to_string()
 }
 
 #[unsafe(no_mangle)]
@@ -107,4 +120,36 @@ pub unsafe extern "C" fn pine_free(pointer: *mut u8, len: usize) {
 pub unsafe extern "C" fn pine_free_result(pointer: *mut u8) {
     let len = u32::from_le_bytes(unsafe { *(pointer as *const [u8; 4]) }) as usize + 4;
     drop(unsafe { Vec::from_raw_parts(pointer, len, len) });
+}
+
+/// 自带的 Pine 指标（上游 `model/pine/bundled/`，20 个）：JSON 数组，每项 id、name、family、summary、description、aliases、overlay、source。
+pub fn bundled_json() -> String {
+    let list: Vec<_> = model::pine::bundled::ALL
+        .iter()
+        .map(|item| {
+            serde_json::json!({
+                "id": item.id,
+                "name": item.name,
+                "family": format!("{:?}", item.family),
+                "summary": item.summary,
+                "description": item.description,
+                "aliases": item.aliases,
+                "overlay": item.overlay,
+                "source": item.source,
+            })
+        })
+        .collect();
+    serde_json::Value::Array(list).to_string()
+}
+
+/// 返回指向「4 字节长度 + UTF-8 JSON」的指针，用 `pine_free_result` 释放。
+#[unsafe(no_mangle)]
+pub extern "C" fn pine_bundled() -> *const u8 {
+    let json = bundled_json();
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
 }
