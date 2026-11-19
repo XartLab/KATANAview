@@ -2449,6 +2449,11 @@ msgstr "KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.session-stats.reference"
+msgstr "KATANA 内置分析工具 · 缺口回补、前日高低突破、当天收阳的历史频率，带样本数与 95% 区间"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
 msgstr "KATANA 内置分析工具 · 联动品种每根收益的分布"
 
@@ -2520,6 +2525,11 @@ msgstr "KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#3
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.reference"
 msgstr "KATANA 研究 · TradingView Pine Screener"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.editor.reference"
+msgstr "KATANA 研究 · TradingView Pine 编辑器；OpenMarket Panels › Editor"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5192,6 +5202,14 @@ msgstr "北证 50"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/analysis/tools.ts
+msgid "区间上限"
+msgstr "区间上限"
+
+#: src/analysis/tools.ts
+msgid "区间下限"
+msgstr "区间下限"
+
 #: src/analysis/board.ts
 msgid "区间与榜单"
 msgstr "区间与榜单"
@@ -5722,6 +5740,14 @@ msgstr "名称"
 msgid "名称最多 64 字"
 msgstr "名称最多 64 字"
 
+#: src/analysis/pine/session-stats.ts
+msgid "后面的 K 线突破第一根的最高价"
+msgstr "后面的 K 线突破第一根的最高价"
+
+#: src/analysis/pine/session-stats.ts
+msgid "后面的 K 线跌破第一根的最低价"
+msgstr "后面的 K 线跌破第一根的最低价"
+
 #: src/analysis/ashare-tools.ts
 msgid "向上缺口"
 msgstr "向上缺口"
@@ -5781,6 +5807,14 @@ msgstr "周期"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+
+#: src/analysis/tools.ts
+msgid "命中天数"
+msgstr "命中天数"
+
+#: src/analysis/tools.ts
+msgid "命中率"
+msgstr "命中率"
 
 #: src/shell/QuickSearch.tsx
 msgid "命令"
@@ -6641,6 +6675,10 @@ msgstr "将图表、订单簿、时间和销售或任何其他面板添加到此
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.H"
 msgstr "小时"
+
+#: src/analysis/pine/session-stats.ts
+msgid "小时线：一天的开盘用第一根的开盘价，股票可能是盘前价"
+msgstr "小时线：一天的开盘用第一根的开盘价，股票可能是盘前价"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -7583,6 +7621,10 @@ msgstr "当前环境不允许下载文件"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.panel"
 msgstr "当前聚焦的面板"
+
+#: src/analysis/pine/session-stats.ts
+msgid "当天收阳"
+msgstr "当天收阳"
 
 #: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
@@ -8832,6 +8874,15 @@ msgstr "早报"
 msgid "时区"
 msgstr "时区"
 
+#: src/analysis/tools.ts
+msgid "时段统计"
+msgstr "时段统计"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.session-stats.title"
+msgstr "时段统计"
+
 #: src/ledger/csv.ts
 msgid "时间"
 msgstr "时间"
@@ -9411,6 +9462,10 @@ msgstr "标签要有名字（1 到 64 个字）"
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "校验和不符"
+
+#: src/analysis/tools.ts
+msgid "样本天数"
+msgstr "样本天数"
 
 #: src/analysis/tools.ts
 msgid "根数"
@@ -11146,6 +11201,10 @@ msgstr "空白"
 msgid "空白区域"
 msgstr "空白区域"
 
+#: src/analysis/pine/session-stats.ts
+msgid "突破前一日最高价"
+msgstr "突破前一日最高价"
+
 #: src/shell/AlertDialog.tsx
 msgid "窗口"
 msgstr "窗口"
@@ -11189,6 +11248,12 @@ msgstr "端口"
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
 msgstr "第 {0} 个组件缺 id"
+
+#. placeholder {0}: item.range.start.line
+#. placeholder {1}: item.message
+#: src/analysis/pine/study.ts
+msgid "第 {0} 行：{1}"
+msgstr "第 {0} 行：{1}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11499,6 +11564,10 @@ msgstr "缺列：{list}"
 msgid "缺列：{list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）"
 msgstr "缺列：{list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）"
 
+#: src/analysis/pine/session-stats.ts
+msgid "缺口当天被回补"
+msgstr "缺口当天被回补"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noInstrument"
@@ -11616,6 +11685,10 @@ msgstr "联动品种每根收益的分布：涨跌分色，标出 0、最近收�
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 
+#: src/analysis/tools.ts
+msgid "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
+msgstr "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
+
 #: src/panels/panel-menu.tsx
 msgid "联动组"
 msgstr "联动组"
@@ -11662,6 +11735,10 @@ msgstr "脚本扫描"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
+
+#: src/analysis/pine/study.ts
+msgid "脚本运行出错"
+msgstr "脚本运行出错"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
@@ -11987,6 +12064,10 @@ msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图
 msgid "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
 msgstr "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
 
+#: src/analysis/pine/session-stats.ts
+msgid "要小时线或日线"
+msgstr "要小时线或日线"
+
 #: src/analysis/cn-pending.ts
 msgid "要把每天的涨停、跌停、炸板、连板高度、打板成功率存成一条日序列（本机存档逐日算），再画成趋势。"
 msgstr "要把每天的涨停、跌停、炸板、连板高度、打板成功率存成一条日序列（本机存档逐日算），再画成趋势。"
@@ -12303,6 +12384,7 @@ msgstr "语言标签"
 msgid "语言标签，如 fr、pt-BR"
 msgstr "语言标签，如 fr、pt-BR"
 
+#: src/analysis/tools.ts
 #: src/connections/connection-view.ts
 msgid "说明"
 msgstr "说明"
@@ -12311,6 +12393,10 @@ msgstr "说明"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
+
+#: src/analysis/pine/session-stats.ts
+msgid "请求不对"
+msgstr "请求不对"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12667,6 +12753,10 @@ msgstr "跌幅榜"
 msgid "panel.analysis-tool.cn-losers.title"
 msgstr "跌幅榜"
 
+#: src/analysis/pine/session-stats.ts
+msgid "跌破前一日最低价"
+msgstr "跌破前一日最低价"
+
 #: src/analysis/ashare-tools.ts
 msgid "跌速"
 msgstr "跌速"
@@ -12752,6 +12842,14 @@ msgstr "轻提醒"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {0}"
 msgstr "轻提醒 · {0}"
+
+#: src/analysis/tools.ts
+msgid "较早一半"
+msgstr "较早一半"
+
+#: src/analysis/tools.ts
+msgid "较晚一半"
+msgstr "较晚一半"
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"
@@ -12924,6 +13022,10 @@ msgctxt "tooltip"
 msgid "还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。"
 msgstr "还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。"
 
+#: src/analysis/pine/session-stats.ts
+msgid "还没有 K 线"
+msgstr "还没有 K 线"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
@@ -13070,6 +13172,10 @@ msgstr "这个工作区已在另一个窗口打开"
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
+#: src/analysis/pine/session-stats.ts
+msgid "这个市场全天交易，几乎没有缺口"
+msgstr "这个市场全天交易，几乎没有缺口"
+
 #: src/shell/PackDetail.tsx
 msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
 msgstr "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
@@ -13157,6 +13263,10 @@ msgstr "这个连接现在不能连：实盘账户暂未开放"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "这个连接现在不能连：实盘账户暂未开放，或存的密钥读不出来"
+
+#: src/analysis/pine/session-stats.ts
+msgid "这个问题要小时线，日线答不了"
+msgstr "这个问题要小时线，日线答不了"
 
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
@@ -13352,6 +13462,10 @@ msgstr "这是**模拟 Agent** 的「时间线」场景：这一轮调了 3 次�
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
 msgstr "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
+
+#: src/analysis/tools.ts
+msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
+msgstr "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
 
 #: src/shell/AlertDialog.tsx
 msgid "这条提醒已经删了"
@@ -13838,6 +13952,10 @@ msgstr "长度"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.ask.name"
 msgstr "问 Agent"
+
+#: src/analysis/tools.ts
+msgid "问题"
+msgstr "问题"
 
 #: src/workspace/proposals.ts
 msgid "限价 {price}"

@@ -17,6 +17,8 @@ export type StrategyRunStatus =
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
   key: string
+  /** 谁跑的：本机服务里的脚本策略，或 Worker 里的 Pine 策略（两路各管各的清理）。 */
+  origin: 'script' | 'pine'
   chartId: string
   layerId: string
   symbol: string
@@ -42,8 +44,10 @@ export function publishStrategyRun(run: StrategyRun) {
 }
 
 /** 这张图上不在 keep 里的策略结果都摘掉（图层删了、隐藏了、图关了）。 */
-export function pruneStrategyRuns(chartId: string, keep: ReadonlySet<string>) {
-  const stale = [...runs.values()].filter((run) => run.chartId === chartId && !keep.has(run.key))
+export function pruneStrategyRuns(chartId: string, origin: StrategyRun['origin'], keep: ReadonlySet<string>) {
+  const stale = [...runs.values()].filter(
+    (run) => run.chartId === chartId && run.origin === origin && !keep.has(run.key),
+  )
   if (stale.length === 0) return
   const next = new Map(runs)
   for (const run of stale) next.delete(run.key)

@@ -208,7 +208,15 @@ export const CATALOG: readonly CatalogEntry[] = [
       ),
       om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
       om('news', () => i18n._({ id: 'panel.news.title', message: '新闻' }), 'OpenMarket Panels › News'),
-      om('editor', () => i18n._({ id: 'panel.editor.title', message: '脚本编辑器' }), 'OpenMarket Panels › Editor'),
+      ours(
+        'editor',
+        () => i18n._({ id: 'panel.editor.title', message: '脚本编辑器' }),
+        () =>
+          i18n._({
+            id: 'panel.editor.reference',
+            message: 'KATANA 研究 · TradingView Pine 编辑器；OpenMarket Panels › Editor',
+          }),
+      ),
     ],
   ),
   group(
@@ -305,6 +313,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.position-calculator.reference',
             message: 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位',
+          }),
+      ),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.session-stats.title', message: '时段统计' }),
+        'session-stats',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.session-stats.reference',
+            message: 'KATANA 内置分析工具 · 缺口回补、前日高低突破、当天收阳的历史频率，带样本数与 95% 区间',
           }),
       ),
     ],

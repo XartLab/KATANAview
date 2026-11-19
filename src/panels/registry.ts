@@ -6,6 +6,7 @@ import { aliceSessionSpec } from './alice-session/spec'
 import { analysisSpec } from './analysis/spec'
 import { allPricesSpec } from './all-prices/spec'
 import { backtestSpec } from './backtest/spec'
+import { editorSpec } from './editor/spec'
 import { bidAskSpec } from './bid-ask-tape/spec'
 import { bookDeltaSpec } from './book-delta/spec'
 import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
@@ -76,6 +77,7 @@ const BUILT: readonly PanelSpec[] = [
   orderTicketSpec,
   replayTradingSpec,
   backtestSpec,
+  editorSpec,
   lossLimitsSpec,
   riskBoardSpec,
   runCenterSpec,

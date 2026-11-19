@@ -750,6 +750,39 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
   ],
 }))
 
+/** 时段统计（#2153）：联动品种最近一段 K 线覆盖的交易日里，六个问题各发生的频率，带样本数与 95% 区间。 */
+const sessionStatsTool = perLocale((): AnalysisDefinition => ({
+  title: t`时段统计`,
+  components: [
+    { id: 'root', component: 'Column', children: ['table', 'note'] },
+    {
+      id: 'table',
+      component: 'Table',
+      columns: [
+        { key: 'question', label: t`问题`, format: 'text' },
+        { key: 'n', label: t`样本天数`, format: 'number', digits: 0, signed: false },
+        { key: 'hits', label: t`命中天数`, format: 'number', digits: 0, signed: false },
+        { key: 'rate', label: t`命中率`, format: 'percent', signed: false },
+        { key: 'low', label: t`区间下限`, format: 'percent', signed: false },
+        { key: 'high', label: t`区间上限`, format: 'percent', signed: false },
+        { key: 'older', label: t`较早一半`, format: 'percent', signed: false },
+        { key: 'newer', label: t`较晚一半`, format: 'percent', signed: false },
+        { key: 'note', label: t`说明`, format: 'text' },
+      ],
+      rows: {
+        call: 'sessionStats',
+        args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
+      },
+    },
+    {
+      id: 'note',
+      component: 'Text',
+      variant: 'note',
+      text: t`这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。`,
+    },
+  ],
+}))
+
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
     id: 'returns-volatility',
@@ -809,6 +842,18 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
     get definition() {
       return positionCalculator()
+    },
+  },
+  {
+    id: 'session-stats',
+    get name() {
+      return t`时段统计`
+    },
+    get description() {
+      return t`联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间`
+    },
+    get definition() {
+      return sessionStatsTool()
     },
   },
   ...ashareTools,

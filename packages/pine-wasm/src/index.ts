@@ -7,37 +7,200 @@
 /** 一根 K 线：开盘时间（毫秒）、开、高、低、收、量。 */
 export type PineBar = readonly [time: number, open: number, high: number, low: number, close: number, volume: number]
 
-export type PinePlot = { title: string | null; values: (number | null)[] }
+/** 编译器的一条诊断；行、列从 1 起，offset 是 UTF-16 偏移（照上游）。文案里上游的产品名已换成中性说法（Rust 导出层，output.rs 的 neutral）。 */
+export type PineDiagnostic = {
+  code: string
+  severity: 'error' | 'warning'
+  category: 'lexical' | 'syntax' | 'semantic' | 'unsupported' | 'resource' | 'runtime' | 'cancellation'
+  message: string
+  range: { start: PinePosition; end: PinePosition }
+}
+export type PinePosition = { line: number; column: number; offset: number }
 
-export type PineCounts = Record<
-  'hlines' | 'markers' | 'fills' | 'lines' | 'labels' | 'boxes' | 'backgrounds' | 'bar_colors',
+/** 脚本里声明的一个输入参数（`input.*`）。color 与 options 里的颜色是 `#rrggbbaa`。control 不是 standard 的（品种、周期、时段、多行文本）宿主不给改。 */
+export type PineInput = {
+  id: string
+  kind: 'int' | 'float' | 'bool' | 'string' | 'color' | 'source'
+  control: 'standard' | 'price' | 'symbol' | 'timeframe' | 'session' | 'text_area'
+  default: number | boolean | string | null
+  title: string | null
+  tooltip: string | null
+  group: string | null
+  min: number | null
+  max: number | null
+  step: number | null
+  options: (number | boolean | string | null)[] | null
+  option_titles: string[] | null
+}
+
+export type PineDeclaration = {
+  title: string
+  short_title: string | null
+  overlay: boolean
+  precision: number | null
+  kind: 'indicator' | 'strategy' | 'library'
+}
+
+export type PinePlotStyle =
+  | 'line'
+  | 'stepline'
+  | 'histogram'
+  | 'columns'
+  | 'area'
+  | 'circles'
+  | 'cross'
+  | 'stepline_diamond'
+
+/** 一条 plot：values 逐根，offset 没套（往后挪出最后一根的部分要画到未来，宿主按 offset 挪）。颜色 `#rrggbbaa`。 */
+export type PinePlot = {
+  id: number
+  title: string | null
+  style: PinePlotStyle
+  color: string
+  line_width: number
+  values: (number | null)[]
+  colors: (string | null)[]
+  /** 在窗格里显示；false（display.none）的线不画，只作填充的边。 */
+  shown: boolean
+  hist_base: number
+  offset: number
+  force_overlay: boolean
+}
+
+export type PineHLine = {
+  id: number
+  value: number | null
+  color: string
+  title: string | null
+  style: 'solid' | 'dotted' | 'dashed'
+}
+
+export type PineMarkerPoint = {
+  bar: number
+  price: number | null
+  color: string | null
+  text: string | null
+  text_color: string | null
+}
+
+/** shape：`shape.triangleup` 这样的 Pine 名字；location：abovebar、belowbar、top、bottom、absolute。 */
+export type PineMarker = {
+  id: number
+  title: string | null
+  shape: string
+  location: 'abovebar' | 'belowbar' | 'top' | 'bottom' | 'absolute'
+  character: boolean
+  shown: boolean
+  force_overlay: boolean
+  points: PineMarkerPoint[]
+}
+
+export type PineFill = {
+  id: number
+  plot_a: number
+  plot_b: number
+  title: string | null
+  colors: (string | null)[]
+  /** 渐变填充（宿主先不画）。 */
+  gradient: boolean
+}
+
+export type PineColorSeries = { title: string | null; colors: (string | null)[] }
+
+/** 一根蜡烛：[开, 高, 低, 收, 颜色]，null 是这一根不画。 */
+export type PineCandle = {
+  id: number
+  title: string | null
+  bar_style: boolean
+  shown: boolean
+  bars: ([number, number, number, number, string | null] | null)[]
+}
+
+/** 还没接到图上的输出各有多少个（线、标签、框、表格、箭头、折线、线填充）。 */
+export type PineUnrendered = Record<
+  'lines' | 'labels' | 'boxes' | 'tables' | 'arrows' | 'polylines' | 'linefills',
   number
 >
 
-export type PineStrategySummary = { trades: number; open: number; equity_last: number | null }
+/** 回测里的一笔交易：已平的（exit_* 有值）在前，没平的（exit_* 是 null，profit 按最后一根收盘估）在后；max_runup、max_drawdown 是正数（金额）。 */
+export type PineStrategyTrade = {
+  id: number
+  entry_id: string
+  exit_id: string | null
+  long: boolean
+  quantity: number
+  entry_bar: number
+  entry_time: number
+  entry_price: number
+  exit_bar: number | null
+  exit_time: number | null
+  exit_price: number | null
+  /** 已平的是进出两笔的手续费合计，没平的只有进场那一笔。 */
+  commission: number
+  /** 净盈亏（扣手续费）。 */
+  profit: number
+  max_runup: number
+  max_drawdown: number
+}
 
-export type PineResult =
-  | {
-      ok: true
-      bars: number
-      overlay: boolean
-      plots: PinePlot[]
-      /** plot 以外的输出各有多少个（水平线、标记、填充、线、标签、框、背景色、柱色）：内容还没逐项交回，先交个数。 */
-      counts: PineCounts
-      strategy: PineStrategySummary | null
-    }
-  | { ok: false; diagnostics?: string[]; error?: string }
+export type PineStrategy = {
+  initial_capital: number
+  trades: PineStrategyTrade[]
+  /** trades 里前几笔是已平的。 */
+  closed: number
+  /** 每根收盘后的权益，跟 K 线一一对应。 */
+  equity: (number | null)[]
+  open_profit: number
+}
+
+export type PineVisual = {
+  ok: true
+  declaration: PineDeclaration
+  inputs: PineInput[]
+  /** 编译通过但有的提醒（警告）。 */
+  warnings: PineDiagnostic[]
+  bars: number
+  overlay: boolean
+  plots: PinePlot[]
+  hlines: PineHLine[]
+  markers: PineMarker[]
+  fills: PineFill[]
+  backgrounds: PineColorSeries[]
+  bar_colors: PineColorSeries[]
+  candles: PineCandle[]
+  unrendered: PineUnrendered
+  strategy: PineStrategy | null
+}
+
+export type PineResult = PineVisual | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
 
 export type PineRun = {
   source: string
-  bars: readonly PineBar[]
+  /** 每根六个数；也可以直接给打平的 Float64Array（time、open、high、low、close、volume 依次，Worker 里省一次拷贝）。 */
+  bars: readonly PineBar[] | Float64Array
   /** 一根的时长（毫秒）。 */
   intervalMs: number
   /** 品种代码，脚本里的 syminfo.ticker。 */
   ticker: string
   /** 最小价位，脚本里的 syminfo.mintick。 */
   tick: number
+  /** 输入参数的值 `{输入 id: 值}`，没给的用脚本里的默认；类型对不上的也用默认。 */
+  inputs?: Readonly<Record<string, number | boolean | string>>
 }
+
+/** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
+const BUNDLED_FILES = import.meta.glob('../upstream/src/model/pine/bundled/*.pine', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+export const BUNDLED_SOURCES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(BUNDLED_FILES).map(([path, source]) => [
+    path.slice(path.lastIndexOf('/') + 1, -'.pine'.length),
+    source.replaceAll('DegenView', 'KATANAview'),
+  ]),
+)
 
 /** 一个自带的 Pine 指标（上游随应用带的 20 个，原创于各指标的公开定义，GPL-3.0-only）。 */
 export type PineBundled = {
@@ -53,7 +216,97 @@ export type PineBundled = {
   source: string
 }
 
+/** 时段统计的问题：一天里发生的哪件事（上游 Outcome 的稳定名字）。 */
+export const SESSION_OUTCOMES = [
+  'gap_fill',
+  'day_up',
+  'prior_high_break',
+  'prior_low_break',
+  'first_bar_high_break',
+  'first_bar_low_break',
+] as const
+export type SessionOutcome = (typeof SESSION_OUTCOMES)[number]
+
+export type SessionSide = 'any' | 'up' | 'down'
+
+/** 哪些天算进样本；没给的不限制。gap_*_pct 是缺口占前收的百分比（不看正负）。 */
+export type SessionFilter = {
+  weekdays?: ('Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun')[]
+  gap?: SessionSide
+  gap_min_pct?: number
+  gap_max_pct?: number
+  prior_day?: SessionSide
+}
+
+/** 命中次数与样本数；n 为 0 时 proportion 与 interval 是 null。interval 是 95% Wilson 区间。 */
+export type SessionEstimate = {
+  hits: number
+  n: number
+  proportion: number | null
+  interval: [number, number] | null
+}
+
+export type SessionStatsRequest = {
+  /** 每根六个数（time、open、high、low、close、volume），最旧的在前；可以是打平的 Float64Array。 */
+  bars: readonly PineBar[] | Float64Array
+  /** 一根的时长（毫秒）：小于一天按交易日分组，等于一天一根算一天，大于一天不给答案。 */
+  barMs: number
+  /** 美股：常规时段（纽约 9:30–16:00）算一天；其余市场按 UTC 日历日。 */
+  usStock: boolean
+  outcome: SessionOutcome
+  filter?: SessionFilter
+}
+
+export type SessionStatsResult =
+  | {
+      ok: true
+      outcome: SessionOutcome
+      intraday: boolean
+      /** 在这些 K 线里找到的交易日数（不管合不合条件）。 */
+      sessions: number
+      /** 第一天与最后一天，[年, 月, 日]。 */
+      span: [[number, number, number], [number, number, number]] | null
+      estimate: SessionEstimate
+      /** 样本分成较早与较晚两半各算一遍；某一半不足 10 天是 null。agree：两半的区间有重叠。 */
+      stability: { older: SessionEstimate; newer: SessionEstimate; agree: boolean } | null
+      per_year: { year: number; estimate: SessionEstimate }[]
+      /** 结果发生在一天里的第几根（0 是第一根）的分位数；只有带时刻的问题、有命中时才有。 */
+      timing: { n: number; median: number; p25: number; p75: number; p90: number } | null
+      notes: ('boundary_open' | 'no_gaps')[]
+    }
+  | {
+      ok: false
+      /** no_bars 没有 K 线；too_coarse 比日线粗；needs_intraday 这个问题要小时线；unknown_outcome、bad_filter 是请求写错了。 */
+      reason: 'no_bars' | 'too_coarse' | 'needs_intraday' | 'unknown_outcome' | 'bad_filter'
+    }
+
+/** 光标处的名字（编辑器的跳转定义与改名）。所有位置是 JS 字符串的 UTF-16 偏移（半开区间 [起, 止)），可以直接用在 textarea 的 selectionStart 上。 */
+export type PineSymbol =
+  | { found: false }
+  | {
+      found: true
+      name: string
+      /** variable、parameter、loop variable、function、method、type、enum、import alias（上游的叫法）。 */
+      kind: string
+      /** 光标所在的那个名字的范围。 */
+      range: [number, number] | null
+      declaration: [number, number]
+      /** 光标在一处使用上时，它的声明；光标就在声明上是 null。 */
+      definition: [number, number] | null
+      /** 声明与所有使用（重载的函数一起），按位置排。 */
+      occurrences: [number, number][]
+      /** 给了新名字才有：改成功交回要替换的 [起, 止, 新文字]（按位置排），不行说原因（invalid：不是合法的名字，message 是上游的英文原因；conflict：会跟别的名字混）。 */
+      rename?:
+        | { ok: true; edits: [number, number, string][] }
+        | { ok: false; reason: 'invalid'; message: string }
+        | { ok: false; reason: 'conflict' }
+    }
+
 export type PineEngine = {
+  /** 时段统计：一个问题（缺口回补、前日高低突破……）在这些 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间。历史频率，不是预测。 */
+  sessionStats: (request: SessionStatsRequest) => SessionStatsResult
+  /** offset：光标的 UTF-16 偏移；newName：要改的新名字（不给就不算改名）。 */
+  symbol: (source: string, offset: number, newName?: string) => PineSymbol
   run: (request: PineRun) => PineResult
   /** 自带的指标脚本。 */
   bundled: () => PineBundled[]
@@ -68,6 +321,17 @@ type Exports = {
   pine_free: (pointer: number, len: number) => void
   pine_free_result: (pointer: number) => void
   pine_bundled: () => number
+  pine_session_stats: (
+    bars: number,
+    values: number,
+    barMs: number,
+    usStock: number,
+    outcome: number,
+    outcomeLen: number,
+    filter: number,
+    filterLen: number,
+  ) => number
+  pine_symbol: (source: number, sourceLen: number, index: number, name: number, nameLen: number) => number
   pine_run: (
     source: number,
     sourceLen: number,
@@ -77,6 +341,8 @@ type Exports = {
     values: number,
     intervalMs: number,
     tick: number,
+    inputs: number,
+    inputsLen: number,
   ) => number
 }
 
@@ -134,20 +400,100 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
   }
 
   return {
-    bundled: () => take(api.pine_bundled()) as PineBundled[],
-    memoryBytes: () => api.memory.buffer.byteLength,
-    run({ source, bars, intervalMs, ticker, tick }) {
-      const sourceBytes = encoder.encode(source)
-      const tickerBytes = encoder.encode(ticker)
-      const sourcePointer = put(sourceBytes)
-      const tickerPointer = put(tickerBytes)
-      // f64 要 8 字节对齐：多要 8 个字节，从对齐的位置开始放。
-      const values = bars.length * FIELDS
+    sessionStats({ bars, barMs, usStock, outcome, filter = {} }) {
+      const outcomeBytes = encoder.encode(outcome)
+      const filterBytes = encoder.encode(JSON.stringify(filter))
+      const outcomePointer = put(outcomeBytes)
+      const filterPointer = put(filterBytes)
+      const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
       const barsLen = values * 8 + 8
       const barsPointer = api.pine_alloc(barsLen)
       const aligned = (barsPointer + 7) & ~7
       const target = new Float64Array(api.memory.buffer, aligned, values)
-      bars.forEach((bar, index) => target.set(bar, index * FIELDS))
+      if (bars instanceof Float64Array) target.set(bars)
+      else bars.forEach((bar, index) => target.set(bar, index * FIELDS))
+      try {
+        return take(
+          api.pine_session_stats(
+            aligned,
+            values,
+            barMs,
+            usStock ? 1 : 0,
+            outcomePointer,
+            outcomeBytes.length,
+            filterPointer,
+            filterBytes.length,
+          ),
+        ) as SessionStatsResult
+      } finally {
+        api.pine_free(outcomePointer, outcomeBytes.length)
+        api.pine_free(filterPointer, filterBytes.length)
+        api.pine_free(barsPointer, barsLen)
+      }
+    },
+    symbol(source, offset, newName = '') {
+      // 引擎按「字符」（码点）算位置，JS 的字符串是 UTF-16：在这里换算，调用方只见 UTF-16 偏移。
+      const starts: number[] = []
+      for (let at = 0; at < source.length;) {
+        starts.push(at)
+        at += (source.codePointAt(at) ?? 0) > 0xffff ? 2 : 1
+      }
+      starts.push(source.length)
+      const toChar = (position: number) => {
+        let low = 0
+        let high = starts.length - 1
+        while (low < high) {
+          const mid = (low + high) >> 1
+          if (starts[mid] < position) low = mid + 1
+          else high = mid
+        }
+        return low
+      }
+      const back = ([from, to]: [number, number]): [number, number] => [starts[from], starts[to]]
+      const sourceBytes = encoder.encode(source)
+      const nameBytes = encoder.encode(newName)
+      const sourcePointer = put(sourceBytes)
+      const namePointer = put(nameBytes)
+      try {
+        const raw = take(
+          api.pine_symbol(sourcePointer, sourceBytes.length, toChar(offset), namePointer, nameBytes.length),
+        ) as Record<string, unknown>
+        if (raw.found !== true) return { found: false }
+        const rename = raw.rename as { ok: boolean; edits?: [number, number, string][] } | null | undefined
+        return {
+          ...raw,
+          range: raw.range ? back(raw.range as [number, number]) : null,
+          declaration: back(raw.declaration as [number, number]),
+          definition: raw.definition ? back(raw.definition as [number, number]) : null,
+          occurrences: (raw.occurrences as [number, number][]).map(back),
+          rename: rename
+            ? rename.ok
+              ? { ok: true, edits: (rename.edits ?? []).map(([from, to, text]) => [...back([from, to]), text]) }
+              : rename
+            : undefined,
+        } as PineSymbol
+      } finally {
+        api.pine_free(sourcePointer, sourceBytes.length)
+        api.pine_free(namePointer, nameBytes.length)
+      }
+    },
+    bundled: () => take(api.pine_bundled()) as PineBundled[],
+    memoryBytes: () => api.memory.buffer.byteLength,
+    run({ source, bars, intervalMs, ticker, tick, inputs = {} }) {
+      const sourceBytes = encoder.encode(source)
+      const tickerBytes = encoder.encode(ticker)
+      const sourcePointer = put(sourceBytes)
+      const tickerPointer = put(tickerBytes)
+      const inputsBytes = encoder.encode(JSON.stringify(inputs))
+      const inputsPointer = put(inputsBytes)
+      // f64 要 8 字节对齐：多要 8 个字节，从对齐的位置开始放。
+      const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
+      const barsLen = values * 8 + 8
+      const barsPointer = api.pine_alloc(barsLen)
+      const aligned = (barsPointer + 7) & ~7
+      const target = new Float64Array(api.memory.buffer, aligned, values)
+      if (bars instanceof Float64Array) target.set(bars)
+      else bars.forEach((bar, index) => target.set(bar, index * FIELDS))
       try {
         const result = api.pine_run(
           sourcePointer,
@@ -158,11 +504,14 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
           values,
           intervalMs,
           tick,
+          inputsPointer,
+          inputsBytes.length,
         )
         return take(result) as PineResult
       } finally {
         api.pine_free(sourcePointer, sourceBytes.length)
         api.pine_free(tickerPointer, tickerBytes.length)
+        api.pine_free(inputsPointer, inputsBytes.length)
         api.pine_free(barsPointer, barsLen)
       }
     },

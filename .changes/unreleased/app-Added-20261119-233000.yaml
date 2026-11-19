@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Script editor panel.** The new Script editor panel (Panels group) lets you write a Pine script and checks it as you type: errors and warnings are listed with their line numbers, and clicking one selects the offending text. Press F12 to jump to the definition of the name under the caret and F2 to rename it everywhere in the script; a new name that would clash with another one is refused. The inputs the script declares are listed, and \"Add to chart\" puts a checked script on a chart in the same workspace."
+time: 2026-11-19T23:30:00Z
