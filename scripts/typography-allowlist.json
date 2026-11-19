@@ -6,12 +6,6 @@
       "file": "src/styles/base.css",
       "match": "margin: -1px",
       "reason": "视觉隐藏的标准写法（1px 盒子 + -1px 外边距），不是版面间距，不属于刻度。"
-    },
-    {
-      "rule": "font-role",
-      "file": "src/styles/board.css",
-      "match": "--font-dot",
-      "reason": "A 股看板的点阵标签（#1945）。font-dot 的使用清单随 tokens.json 搬去 KatanaUI（KatanaUI#2），应用侧新增的使用先记在这里；KatanaUI 的清单放开后删这条。"
     }
   ]
 }
