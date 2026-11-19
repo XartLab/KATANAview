@@ -122,8 +122,9 @@ describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
     return css.slice(start, css.indexOf('}', start))
   }
 
-  it("data-updown='cn' 把 pnl-up / pnl-down 对调，Graphite 下也一样", () => {
-    for (const selector of [":root[data-updown='cn']", ":root[data-theme='graphite'][data-updown='cn']"]) {
+  // 默认主题 Graphite 在 :root，Console 是 [data-theme='console'] 的覆盖块（KatanaUI#58）。
+  it("data-updown='cn' 把 pnl-up / pnl-down 对调，Console 下也一样", () => {
+    for (const selector of [":root[data-updown='cn']", ":root[data-theme='console'][data-updown='cn']"]) {
       const body = block(selector)
       expect(body).toContain('--pnl-up: var(--signal-red);')
       expect(body).toContain('--pnl-down: var(--signal-green);')
@@ -131,15 +132,15 @@ describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
   })
 
   it('面积版和发散色阶的深浅档跟着对调，每个主题用自己的色值', () => {
-    expect(block(":root[data-updown='cn']")).toContain(`--pnl-up-area: ${value('pnl-down-area', 'console')};`)
-    expect(block(":root[data-updown='cn']")).toContain(`--div-pos-200: ${value('div-neg-200', 'console')};`)
-    expect(block(":root[data-theme='graphite'][data-updown='cn']")).toContain(
-      `--div-pos-200: ${value('div-neg-200', 'graphite')};`,
+    expect(block(":root[data-updown='cn']")).toContain(`--pnl-up-area: ${value('pnl-down-area', 'graphite')};`)
+    expect(block(":root[data-updown='cn']")).toContain(`--div-pos-200: ${value('div-neg-200', 'graphite')};`)
+    expect(block(":root[data-theme='console'][data-updown='cn']")).toContain(
+      `--div-pos-200: ${value('div-neg-200', 'console')};`,
     )
   })
 
   it('表示错误、危险的 signal-red 不跟着换', () => {
-    for (const selector of [":root[data-updown='cn']", ":root[data-theme='graphite'][data-updown='cn']"]) {
+    for (const selector of [":root[data-updown='cn']", ":root[data-theme='console'][data-updown='cn']"]) {
       expect(block(selector)).not.toMatch(/--signal-(red|green):/)
     }
   })

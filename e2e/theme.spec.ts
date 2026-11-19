@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SIM1, openPanel } from './support'
 
-// 主题（#370）：Console 是默认、不变；Graphite 是第二个主题。断言用户看到的算出来的样式，不拍截图：
+// 主题（#370）：Graphite 是默认（#1775）；Console 不变，面板测试台从它起步。断言用户看到的算出来的样式，不拍截图：
 // 切换只换根节点上的 data-theme 与 CSS 变量，图表的画布元素与引擎都还是原来那个，颜色经 applyOptions 换了；
 // Graphite 下浮层与条是毛玻璃（backdrop-filter），内容层（画布）不是；减少透明度下玻璃变实色；Console 一行样式没变。
 
@@ -43,7 +43,7 @@ async function openMenu(page: Page) {
 
 test('theme-switch: 切换只换变量与图表颜色，画布元素与引擎还是原来那个', async ({ page }) => {
   await openChart(page)
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined()
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('console')
   // 记下画布元素与引擎：切换后还得是它们（给画布元素打个记号，重建了记号就没了）。
   await page.evaluate(() => {
     const canvases = [...document.querySelectorAll('.kc-live-chart canvas')]
@@ -61,7 +61,7 @@ test('theme-switch: 切换只换变量与图表颜色，画布元素与引擎还
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('graphite')
   expect(await root(page, '--bg-100')).toBe('#070707')
   expect(await root(page, '--ink-100')).toBe('#ffffff')
-  expect(await root(page, '--signal-green')).toBe('#3fd6a0')
+  expect(await root(page, '--signal-green')).toBe('#5fae8c')
   // 强调橙只在 Graphite 里换成 #d97757（Claude 的橙，OpenMarket 的强调色实测也是它），Console 的橙不动。
   expect(await root(page, '--signal-orange')).toBe('#d97757')
   // 图表的颜色经 applyOptions 换了。
@@ -70,7 +70,7 @@ test('theme-switch: 切换只换变量与图表颜色，画布元素与引擎还
     const { colors } = window.panelHarness.chart()!.options()
     return { up: colors.up, down: colors.down }
   })
-  expect(graphiteColors).toEqual({ up: '#3fd6a0', down: '#ff4d70' })
+  expect(graphiteColors).toEqual({ up: '#5fae8c', down: '#f2607c' })
   // 没有重建：同一个引擎、同样数量的画布、记号还在原来的元素上、元素还在页面里。
   const kept = await page.evaluate(() => {
     const w = window as unknown as { keptChart: unknown; keptCount: number }
@@ -200,6 +200,10 @@ test('theme-dialog: 设置 › 外观里点 Graphite 就换主题，减少透明
   const dialog = page.getByRole('dialog', { name: '设置' })
   await expect(dialog).toBeVisible()
   const html = page.locator('html')
+  // 默认就是 Graphite（#1775）：对话框是毛玻璃。先切到 Console（没有玻璃），再切回来。
+  await expect(html).toHaveAttribute('data-theme', 'graphite')
+  expect(await backdrop(page, '.k-dlg')).toMatch(/blur/)
+  await dialog.getByRole('button', { name: 'Console' }).click()
   await expect(html).toHaveAttribute('data-theme', 'console')
   expect(await backdrop(page, '.k-dlg')).toBe('none')
   await dialog.getByRole('button', { name: 'Graphite' }).click()

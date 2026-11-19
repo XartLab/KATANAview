@@ -440,7 +440,9 @@ const store = createStore({
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     soundEvents: DEFAULT_SOUND_EVENTS,
-    appearance: DEFAULT_APPEARANCE,
+    // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
+    // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
+    appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
@@ -461,6 +463,8 @@ const store = createStore({
   },
   workspace: { workspaces },
 })
+// 根节点没写 data-theme 时 tokens.css 的 :root 就是默认主题 Graphite，所以起步的 Console 要把属性写上。
+applyAppearance(document.documentElement, store.state.prefs.appearance, false)
 // 画图与同步方式也照样放进宿主的工作区：图表照应用一样从宿主的工作区读同步范围里的画图（kit/drawing-scope.ts）。
 const mirrorDrawings = () =>
   store.setState((state) => ({
