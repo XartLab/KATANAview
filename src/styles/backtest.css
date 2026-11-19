@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 回测面板（策略报告，#1993）：读数一行、权益曲线、指标表与交易列表。颜色只走 token。按需加载：打开回测面板时才进来。 */
+
+.kc-backtest {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  container-type: inline-size;
+}
+.kc-backtest-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.kc-backtest-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-backtest-kpi {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.kc-backtest-kpi > span {
+  display: flex;
+  min-width: 0;
+}
+.kc-backtest-error {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+  white-space: pre-wrap;
+}
+@container (max-width: 560px) {
+  .kc-backtest-kpi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.kc-backtest-note {
+  margin: 0;
+  color: var(--ink-300);
+}

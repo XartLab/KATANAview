@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { compileScript, runScript } from './engine'
-import { BAR_FIELDS, MAX_OBJECTS, type ObjectKind } from './protocol'
+import { compileScript, runScript } from './engine.ts'
+import { BAR_FIELDS, MAX_INTENTS_PER_BAR, MAX_OBJECTS, type ObjectKind } from './index.ts'
 
 const EMA = `
 let ema: f64 = NaN
@@ -199,5 +199,42 @@ describe('脚本画跨根对象（线段、区间框）', () => {
 
   it('没声明对象（kinds 空）时四个调用都被忽略，对象表是空的', async () => {
     expect(await objects('  seg(0, 1, 0, 1.0, 0, 2.0)\n  rect(1, 1, 0, 2.0, 1.0)', 2, [])).toEqual([])
+  })
+})
+
+describe('策略意图（决策记录 2026-11-15「脚本策略接口」）', () => {
+  const CROSS = `
+let fast: f64 = NaN
+let slow: f64 = NaN
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  const prevFast = fast
+  const prevSlow = slow
+  fast = isNaN(fast) ? close : 0.5 * close + 0.5 * fast
+  slow = isNaN(slow) ? close : 0.25 * close + 0.75 * slow
+  if (!isNaN(prevFast) && prevFast <= prevSlow && fast > slow) strategyEntry(0, 1, 0)
+  if (!isNaN(prevFast) && prevFast >= prevSlow && fast < slow) strategyClose(0)
+  if (close > 1000) strategyCloseAll()
+}`
+
+  it('脚本调的进出场按根记成意图，数量不是正数记成 null，宿主不算仓位', async () => {
+    const { intents } = runScript(await compiled(CROSS), bars([10, 10, 14, 15, 8, 7]), 0)
+    expect(intents).toEqual([
+      { bar: 2, kind: 'entry', signal: 0, direction: 1, qty: null },
+      { bar: 4, kind: 'close', signal: 0 },
+    ])
+  })
+
+  it('方向只认 1 与 -1，每根最多 MAX_INTENTS_PER_BAR 条，指标脚本没有意图', async () => {
+    const SPAM = `
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  strategyEntry(1, 2, 1)
+  for (let i = 0; i < 100; i++) strategyEntry(i, -1, 2.5)
+  strategyCloseAll()
+}`
+    const { intents } = runScript(await compiled(SPAM), bars([10, 11]), 0)
+    expect(intents).toHaveLength(2 * MAX_INTENTS_PER_BAR)
+    expect(intents[0]).toEqual({ bar: 0, kind: 'entry', signal: 0, direction: -1, qty: 2.5 })
+    expect(intents.every((item) => item.kind === 'entry')).toBe(true)
+    expect(runScript(await compiled(EMA), bars([10, 12]), 2).intents).toEqual([])
   })
 })

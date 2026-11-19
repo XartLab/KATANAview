@@ -56,6 +56,7 @@ import { layerDef, studyLabel } from './studies'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from './style-appearance'
 import { timeFormatOptions } from './time-axis'
 import type { ChartStatus } from './trade-feed'
+import { StrategyOverlay } from './StrategyOverlay'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
@@ -619,6 +620,7 @@ export function LiveChart({
         <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
       )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
+      <StrategyOverlay api={api} ctx={ctx} symbol={symbol} grid={grid} />
       <TradePlus api={api} ctx={ctx} />
     </>
   )

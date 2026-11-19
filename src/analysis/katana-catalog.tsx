@@ -115,7 +115,7 @@ const HeadlineApi = {
   schema: z
     .object({
       parts: DynamicValueSchema.describe(
-        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|compact|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
       cite: CITE.optional(),
     })
@@ -158,7 +158,7 @@ const ColumnSchema = z
       .optional()
       .describe('徽标：值 → 颜色（neutral、up、down、warn），没列的值是 neutral'),
     max: z.number().positive().optional().describe('进度条的满格，默认 1'),
-    map: z.record(z.string(), z.string()).optional().describe('文字列取值 → 显示的字，如 { "high": "高" }'),
+    map: z.record(z.string(), z.string()).optional().describe('文字列、徽标取值 → 显示的字，如 { "high": "高" }'),
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
     channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
@@ -186,6 +186,11 @@ const tableProps = {
   filterField: z.string().optional().describe('按哪个字段筛（配 FilterPills 用）'),
   filterValues: DynamicStringListSchema.optional().describe(
     '只留 filterField 的值在这里面的行；绑到 FilterPills 写的那个路径（如 { "path": "/status" }），空的不筛',
+  ),
+  matchField: z.string().optional().describe('另一道筛：只留这个字段等于 matchValue 的行（如行业 = 联动组选的板块）'),
+  matchValue: DynamicStringSchema.optional().describe('matchField 要等于的值；绑 { "path": "/sector" }，空串不筛'),
+  matchEmpty: DynamicStringSchema.optional().describe(
+    '按 matchValue 筛完一行不剩时表身写的话（比如板块不是行业、筛不到）',
   ),
 }
 
@@ -351,7 +356,12 @@ const FeedApi = {
       timeField: z.string().describe('时刻的字段（毫秒时间戳）'),
       nameField: z.string().describe('名字的字段'),
       typeField: z.string().describe('异动类型的字段'),
+      map: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('类型的取值 → 显示的字，如 { "rocket_launch": "火箭发射" }；没列的原样写'),
       valueField: z.string().optional().describe('数值的字段'),
+      detailField: z.string().optional().describe('第二行说明的字段（如涨停原因），灰字、一行'),
       format: format.optional().describe('数值的写法，默认 auto'),
       keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
       link: z.string().optional().describe('点一行联动的字段'),
@@ -549,13 +559,21 @@ const tableOf = (props: {
   rows?: unknown
   filterField?: string
   filterValues?: unknown
+  matchField?: string
+  matchValue?: unknown
+  matchEmpty?: unknown
   sortBy?: string
   descending?: boolean
   absolute?: boolean
   limit?: number
 }): TableData => {
   const data = tableData(props.rows, { sortBy: props.sortBy, descending: props.descending, absolute: props.absolute })
-  const rows = filterRows(data.rows, props.filterField, props.filterValues)
+  const match = typeof props.matchValue === 'string' ? props.matchValue : ''
+  const filtered = filterRows(data.rows, props.filterField, props.filterValues)
+  const rows = filtered.filter((row) => !props.matchField || !match || row[props.matchField] === match)
+  // 有行、被 matchValue 筛光了：说原因，不写「没有数据」（梯队按行业筛，选了概念板块就筛光）。
+  if (rows.length === 0 && filtered.length > 0 && typeof props.matchEmpty === 'string' && props.matchEmpty)
+    return { ...data, rows, reason: props.matchEmpty }
   return { ...data, rows: props.limit === undefined ? rows : rows.slice(0, props.limit) }
 }
 
@@ -828,8 +846,10 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             type: props.typeField,
             value: props.valueField,
             key: props.keyField,
+            detail: props.detailField,
           }}
           format={props.format}
+          typeLabels={props.map}
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}

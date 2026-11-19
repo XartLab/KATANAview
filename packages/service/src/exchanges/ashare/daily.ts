@@ -11,6 +11,7 @@ import { isTradingDay } from '@katanaview/market'
 import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
+import { runInBackground } from '../../priority.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -63,7 +64,9 @@ export function startDailyArchive(options: DailyOptions): () => void {
     if ((settled.get(id) ?? -Infinity) > clock.now()) return
     try {
       if (!(await archive.read(date, key))) {
-        await run()
+        // 存档是后台的事（priority.ts）：启动时要把最近 30 天补一遍，上百个请求走东方财富、同花顺各自的串行队列。
+        // 不标后台的话，用户正在看的池子、板块、涨跌分布得跟它一个一个轮着排（2026-11-11 实测：板块行情从 86 秒拖到 150 秒）。
+        await runInBackground(run)
         log?.(`A 股存档：存下了 ${date} 的 ${key}`)
       }
       settled.set(id, Infinity)
