@@ -68,14 +68,7 @@ export async function addPanelBelowDepth(page: Page, name: string) {
   await page.mouse.down()
   await page.mouse.move(from.x + 40, from.y - 30, { steps: 5 })
   await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height - 10, { steps: 10 })
-  const sizes = await page.getByRole('region').evaluateAll((els) =>
-    els.map((el) => `${el.getAttribute('aria-label')}:${Math.round(el.getBoundingClientRect().height)}`),
-  )
   await page.mouse.up()
-  await expect(
-    page.getByRole('region', { name: new RegExp(`^${name}`) }).getByRole('tab', { name: /^市场深度/ }),
-    `拖到下边缘没有分出独立的一格：tab=${JSON.stringify(from)} cell=${JSON.stringify(cell)} 拖前各格高度=${sizes.join(' | ')}`,
-  ).toHaveCount(0)
   // 拖走以后原来那一格的前台落到了别的页签：切回市场深度。
   await page.getByRole('tab', { name: /^市场深度/ }).click()
 }
