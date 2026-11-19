@@ -29,7 +29,11 @@ const PANE = [
   '',
 ].join('\n')
 
-async function open(page: Page, layers: { id: string; script: string; params?: Record<string, unknown> }[]) {
+async function open(
+  page: Page,
+  layers: { id: string; script: string; params?: Record<string, unknown> }[],
+  peer?: { kind: string; symbol: string | null },
+) {
   await page.setViewportSize({ width: 880, height: 640 })
   await openPanel(page, {
     kind: 'chart',
@@ -38,6 +42,7 @@ async function open(page: Page, layers: { id: string; script: string; params?: R
     height: 600,
     settings: { timeframe: 'M1' },
     layers: layers.map((layer) => ({ ref: 'pine', hidden: false, ...layer })),
+    ...(peer ? { peer } : {}),
   })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 120, undefined, {
     timeout: 20_000,
@@ -394,3 +399,62 @@ for (const item of [
     expect(ratio(await hits(page, line, BLUE, item.overlay ? null : id, 40))).toBeLessThan(0.3)
   })
 }
+
+// 策略回测（#2151 第 2 步）：Pine 的 strategy() 脚本在图上回测，回测面板出报告。
+// 期望值不读脚本与引擎的输出：页面里按定义另算——SMA(9) 上穿 SMA(21) 进多、下穿平仓，市价单在下一根开盘成交，
+// 数量 1、无手续费，最后一根的信号不成交——只读图上的 K 线。
+const STRATEGY = [
+  '//@version=6',
+  'strategy("均线交叉", overlay = true, initial_capital = 100000)',
+  'fast = ta.sma(close, 9)',
+  'slow = ta.sma(close, 21)',
+  'if ta.crossover(fast, slow)',
+  '    strategy.entry("L", strategy.long)',
+  'if ta.crossunder(fast, slow)',
+  '    strategy.close("L")',
+  '',
+].join('\n')
+
+test('chart-pine-strategy：回测面板的笔数与净利润跟按定义另算的一致', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.setViewportSize({ width: 1000, height: 1200 })
+  await open(page, [{ id: 's1', script: STRATEGY }], { kind: 'backtest', symbol: null })
+  const report = page.locator('#pane2')
+  await expect(report.locator('[data-metric="tradeCount"]')).toBeVisible({ timeout: 45_000 })
+  const want = await page.evaluate(() => {
+    const average = (values: number[], length: number, at: number) =>
+      at < length - 1 ? null : values.slice(at - length + 1, at + 1).reduce((a, b) => a + b, 0) / length
+    const bars = window.panelHarness.chart()!.mainSeries().bars()
+    const close = bars.map((bar) => bar.close)
+    let holding = false
+    const trades: { entry: number; exit: number | null }[] = []
+    for (let index = 1; index + 1 < bars.length; index++) {
+      const [f0, s0, f1, s1] = [
+        average(close, 9, index - 1),
+        average(close, 21, index - 1),
+        average(close, 9, index),
+        average(close, 21, index),
+      ]
+      if (f0 === null || s0 === null || f1 === null || s1 === null) continue
+      if (!holding && f0 <= s0 && f1 > s1) {
+        holding = true
+        trades.push({ entry: index + 1, exit: null })
+      } else if (holding && f0 >= s0 && f1 < s1) {
+        holding = false
+        trades[trades.length - 1].exit = index + 1
+      }
+    }
+    const closed = trades.filter((trade) => trade.exit !== null)
+    let net = 0
+    for (const trade of closed) net += bars[trade.exit!].open - bars[trade.entry].open
+    return { count: closed.length, net: net > 0 ? `+${net.toFixed(2)}` : net.toFixed(2) }
+  })
+  expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
+  await expect(report.locator('[data-metric="tradeCount"]')).toHaveText(new RegExp(`^交易笔数${want.count}未平`))
+  await expect(report.locator('[data-metric="netProfit"]')).toHaveText(
+    new RegExp(`^净利润${want.net.replace(/[+.]/g, (char) => `\\${char}`)}`),
+  )
+  await report.getByRole('button', { name: '交易列表' }).click()
+  const rows = report.getByRole('table', { name: '交易列表' }).getByRole('row')
+  await expect.poll(async () => (await rows.count()) - 1).toBeGreaterThanOrEqual(want.count)
+})

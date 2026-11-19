@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineDeclaration, PineDiagnostic, PineInput, PineVisual } from '@katanaview/pine-wasm'
+import type { PineDeclaration, PineDiagnostic, PineInput, PineStrategy, PineVisual } from '@katanaview/pine-wasm'
 import { type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { announceScript } from '../script/study'
@@ -150,6 +150,43 @@ function start(
   })
 }
 
+const entryFor = (source: string, values: Record<string, number | boolean | string>): Entry => {
+  const id = `${source}\u0000${JSON.stringify(values)}`
+  let entry = entries.get(id)
+  if (!entry) {
+    entry = {
+      key: '',
+      firstTime: null,
+      result: null,
+      output: null,
+      outputLength: -1,
+      error: null,
+      running: false,
+      queued: null,
+      startedAt: 0,
+    }
+    entries.set(id, entry)
+  }
+  return entry
+}
+
+/** 引擎交回的脚本类型（indicator / strategy / library）；还没算过是 null。 */
+export const pineKind = (source: string): PineDeclaration['kind'] | null => metas.get(source)?.declaration.kind ?? null
+
+/** 脚本声明的标题；还没算过是 null。 */
+export const pineTitle = (source: string): string | null => metas.get(source)?.declaration.title ?? null
+
+/**
+ * 策略脚本在这段 K 线、这组参数下的回测结果：已经算完并且就是这段 K 线的才有，算着或还没算是 null（调用方留着旧的）。
+ * 参数跟指标是同一份（图层存的值解析后的），才对得上图上画的那一份。
+ */
+export function pineStrategyResult(source: string, inputs: StudyInputs, bars: readonly Bar[]): PineStrategy | null {
+  const known = metas.get(source)
+  const entry = entryFor(source, known ? toPineInputs(known.schema, inputs) : {})
+  if (!entry.result || entry.error !== null || entry.key !== barsKey(bars)) return null
+  return entry.result.strategy
+}
+
 // FNV-1a，只用来区分脚本，不做安全用途。
 function hash(text: string): string {
   let value = 0x811c9dc5
@@ -164,25 +201,6 @@ function hash(text: string): string {
 export function pineStudy(source: string): StudyDef {
   const cached = defs.get(source)
   if (cached) return cached
-  const entryFor = (values: Record<string, number | boolean | string>): Entry => {
-    const id = `${source}\u0000${JSON.stringify(values)}`
-    let entry = entries.get(id)
-    if (!entry) {
-      entry = {
-        key: '',
-        firstTime: null,
-        result: null,
-        output: null,
-        outputLength: -1,
-        error: null,
-        running: false,
-        queued: null,
-        startedAt: 0,
-      }
-      entries.set(id, entry)
-    }
-    return entry
-  }
   const draw = (entry: Entry, bars: readonly Bar[]): StudyOutput => {
     if (!entry.result || entry.firstTime !== (bars[0]?.time ?? null)) return emptyOutput()
     if (!entry.output || entry.outputLength !== bars.length) {
@@ -215,7 +233,7 @@ export function pineStudy(source: string): StudyDef {
     compute(bars: readonly Bar[], inputs: StudyInputs, env) {
       const known = meta()
       const values = known ? toPineInputs(known.schema, inputs) : {}
-      const entry = entryFor(values)
+      const entry = entryFor(source, values)
       // 出过错（编译不过、超时）的脚本不再重跑：每来一根都重算一遍没有意义，改了源码或参数就是新的一份。
       if (entry.error !== null) return emptyOutput()
       if (bars.length === 0) return emptyOutput()

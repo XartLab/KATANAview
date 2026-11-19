@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Pine strategies backtest on the chart.** A Pine script that declares `strategy()` is now backtested on the bars in front of you: fills are drawn as arrows on the chart and the Backtest panel shows its report (net profit, trade count, win rate, drawdown, trade list). Backtests only run on the chart; a Pine strategy never places orders."
+time: 2026-11-19T23:00:00Z

@@ -266,3 +266,56 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         },
     })
 }
+
+/// 策略的回测结果：已平的交易、没平的交易（按最后一根收盘估盈亏）、每根的权益、脚本声明里的设置。
+/// 成交（fills）不在这里给，宿主按交易的进出场拆。`last_close` 是最后一根的收盘价（没平的交易用它估盈亏）。
+pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64) -> Value {
+    let closed = report.trades.iter().map(|trade| {
+        json!({
+            "id": trade.id,
+            "entry_id": trade.entry_id,
+            "exit_id": trade.exit_id,
+            "long": trade.is_long,
+            "quantity": number(trade.quantity),
+            "entry_bar": trade.entry_bar,
+            "entry_time": trade.entry_time,
+            "entry_price": number(trade.entry_price),
+            "exit_bar": trade.exit_bar,
+            "exit_time": trade.exit_time,
+            "exit_price": number(trade.exit_price),
+            "commission": number(trade.commission),
+            "profit": number(trade.profit),
+            "max_runup": number(trade.max_runup),
+            "max_drawdown": number(trade.max_drawdown),
+        })
+    });
+    let first_open = report.trades.len();
+    let open = report.open_trades.iter().enumerate().map(|(index, trade)| {
+        let direction = if trade.is_long { 1.0 } else { -1.0 };
+        let (runup, drawdown) = trade.excursions();
+        json!({
+            "id": first_open + index,
+            "entry_id": trade.entry_id,
+            "exit_id": Value::Null,
+            "long": trade.is_long,
+            "quantity": number(trade.quantity),
+            "entry_bar": trade.entry_bar,
+            "entry_time": trade.entry_time,
+            "entry_price": number(trade.entry_price),
+            "exit_bar": Value::Null,
+            "exit_time": Value::Null,
+            "exit_price": Value::Null,
+            "commission": number(trade.entry_commission),
+            "profit": number(direction * (last_close - trade.entry_price) * trade.quantity - trade.entry_commission),
+            "max_runup": number(runup),
+            "max_drawdown": number(drawdown),
+        })
+    });
+    json!({
+        "initial_capital": number(report.settings.initial_capital),
+        "trades": closed.chain(open).collect::<Vec<_>>(),
+        "closed": report.trades.len(),
+        "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),
+        "open_profit": number(report.open_profit),
+    })
+}

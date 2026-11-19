@@ -9,7 +9,7 @@ import { publishStrategyRun, pruneStrategyRuns, type StrategyRun } from '../kit/
 import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
 import type { PriceGrid } from './shared'
-import { strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
+import { setStrategyMarkers, strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
 
 // 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
 // （服务里同一份运行时出意图、回放撮合成交），交易画成序列标记（买在低点下方的上箭头、卖在高点上方的下箭头，照 TradingView 策略的成交标记），
@@ -50,6 +50,7 @@ export function StrategyOverlay({
       wanted.map(async ({ layer, definition }) => {
         const base: Omit<StrategyRun, 'status'> = {
           key: `${chartId}:${layer.id}`,
+          origin: 'script',
           chartId,
           layerId: layer.id,
           symbol,
@@ -86,15 +87,15 @@ export function StrategyOverlay({
         markers.push(...strategyMarkers(layer.id, definition, reply.value, colors, words))
       }),
     )
-    if (!signal.aborted) chart.setSeriesMarkers(markers)
+    if (!signal.aborted) setStrategyMarkers(chart, 'script', markers)
     return ok
   })
 
   useEffect(() => {
-    pruneStrategyRuns(chartId, new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
+    pruneStrategyRuns(chartId, 'script', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
     if (!api) return
     if (wanted.length === 0) {
-      api.setSeriesMarkers([])
+      setStrategyMarkers(api, 'script', [])
       return
     }
     let last: string | null = null
@@ -130,11 +131,11 @@ export function StrategyOverlay({
       stopLink()
       if (timer) clearTimeout(timer)
       controller?.abort()
-      api.setSeriesMarkers([])
+      setStrategyMarkers(api, 'script', [])
     }
   }, [api, wanted, chartId, tick])
 
   // 图关了：摘掉这张图的结果。
-  useEffect(() => () => pruneStrategyRuns(chartId, new Set()), [chartId])
+  useEffect(() => () => pruneStrategyRuns(chartId, 'script', new Set()), [chartId])
   return null
 }

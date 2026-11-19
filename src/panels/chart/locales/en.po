@@ -1619,6 +1619,7 @@ msgstr "Or drop a file here"
 msgid "也可以直接在图上打字搜索。"
 msgstr "You can also type on the chart to search."
 
+#: src/panels/chart/PineStrategyOverlay.tsx
 #: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
@@ -3446,6 +3447,7 @@ msgstr "Single chart"
 msgid "study.absorption.input.dominance"
 msgstr "One-sided share (|Delta| / volume)"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
 #: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/trade-qty.ts
@@ -5507,6 +5509,7 @@ msgstr "Pitchfork"
 msgid "干草叉样式"
 msgstr "Pitchfork style"
 
+#: src/panels/chart/PineStrategyOverlay.tsx
 #: src/panels/chart/StrategyOverlay.tsx
 #: src/panels/chart/trade-menu.ts
 msgid "平仓"

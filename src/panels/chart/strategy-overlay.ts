@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { SeriesMarker } from '@katanaview/chart'
+import type { ChartApi, SeriesMarker } from '@katanaview/chart'
 import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../analysis/script/definition'
 import type { BacktestResult } from '../../connections/research'
 import type { Layer } from '../kit/types'
@@ -32,7 +32,7 @@ export function strategyLayers(layers: readonly Layer[]): StrategyLayer[] {
 /** 一份结果的成交 → 序列标记（id 是 `strategy:<图层>:<第几笔成交>`）。 */
 export function strategyMarkers(
   layerId: string,
-  definition: StrategyLayer['definition'],
+  definition: { title: string; strategy: { signals: readonly string[] } },
   result: BacktestResult,
   colors: { buy: string; sell: string },
   words: { buy: string; sell: string; exit: string },
@@ -57,4 +57,14 @@ export function strategyMarkers(
       tooltip: `${definition.title} · ${signal} · ${buy ? words.buy : words.sell} ${fill.qty} @ ${fill.price}`,
     }
   })
+}
+
+// 图上的成交标记有两路来源（本机服务跑的脚本策略、Worker 里跑的 Pine 策略），引擎的 setSeriesMarkers 是整份替换：
+// 各路把自己的标记交到这里，合起来一次设。
+const owned = new WeakMap<ChartApi, Map<string, SeriesMarker[]>>()
+export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine', markers: SeriesMarker[]) {
+  const map = owned.get(api) ?? new Map<string, SeriesMarker[]>()
+  owned.set(api, map)
+  map.set(owner, markers)
+  api.setSeriesMarkers([...map.values()].flat())
 }
