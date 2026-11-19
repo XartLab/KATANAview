@@ -52,6 +52,20 @@
 - 题材轮动（#448 第 3 条）：新数据集 `cn.themeMatrix`（题材 × 最近 5 个交易日的涨停只数），某天没取到的格子留空，不写 0。
 - 模块验收是一条浏览器测试 `e2e/ashare-board.spec.ts`（进冒烟集），取代旧的 `ashare-first-screen`。
 
+## 2026-11-15 · 脚本策略接口：脚本只出意图，回放撮合成交，服务端跑同一份运行时（主会话定，用户授权自行判断，#1993）
+
+- 用户 2026-11-15 授权 M3「自己判断、中间别停」；这条由主会话定，照能力地图 1.3 第 1、2 条（不建新回测引擎，策略接口另写决定）。
+- **接口（照 Pine 的 `strategy.entry` / `strategy.close` / `strategy.close_all` 的概念，只读 Pine v6 参考手册记的概念，不抄代码，默认值待核对）：** 脚本声明里多一块 `strategy`（初始资金、手续费百分比、滑点跳数、仓位规模：固定数量 / 权益百分比 / 固定金额、信号名）；
+  WASM 多三个导入 `katana.entry(id, direction, qty)`、`katana.close(id)`、`katana.close_all()`，AssemblyScript 里写 `strategyEntry`、`strategyClose`、`strategyCloseAll`（`onBar` 的参数叫 `close`，不能用同名）。
+  运行时只把它们记成「意图序列」（第几根、哪种、信号号、方向、数量），不算仓位、不成交；声明里没有 `strategy` 的脚本调了也被忽略（指标就是指标）。
+- **成交：** 一个净仓位（同 Pine 默认 `pyramiding = 1`）：同向再进忽略，反向进场先平再开；第 i 根收盘时的意图在第 i+1 根成交（同 Pine 默认 `process_orders_on_close = false`），
+  按市价单交给 `packages/execution` 的 `matchBar`（决策记录 0032 的 K 线估算规则 B1、B2：开盘价起吃路径点的量，滑点照 `slippageTicks`），不新写撮合。数量按信号那根的收盘价算、按数量步长向下取整。
+  手续费按每笔成交额的百分比。最后一根的意图没有下一根，不成交；没平的仓位单列「未平」，不算进已平交易的净利润，权益按最后一根收盘价计。
+- **在哪跑：** 前端不许引执行包（`frontend-not-execution`），所以回测与扫描都在本机服务里跑：运行时从 `src/analysis/script/` 搬成包 `@katanaview/script`（编译与按根运行，不带 DOM 与 Node 内置），
+  浏览器的脚本 Worker 和服务的 `worker_threads` 加载同一份；服务里每次运行在 Worker 线程里、超时（同 0036 的 2 秒）就结束线程，不卡服务。
+  图上的画法照旧在浏览器的 Worker 里算；策略报告由服务拿图上同一段 K 线算（K 线随请求交过去，标记与图上的根一一对得上），扫描由服务按品种自己取 K 线。
+- **报告：** 交易的形状照 KatanaUI `StrategyReport` 的 `ReportTrade`；应用依赖的 KatanaUI v0.2.0 里还没有这个件，先在应用侧做最小的报告页（概览、绩效、交易列表、权益曲线），KatanaUI 发版后换掉。
+- 外部引擎（Nautilus 等）的结果包并列显示（能力地图 1.3 第 1 条），这一刀没做。
 
 ## 2026-11-15 · 组件库切到 KatanaUI 时，同一个组件两边都有的以 main 为准（用户定，KatanaUI#2）
 

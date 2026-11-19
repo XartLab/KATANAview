@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { resolveInputs, type Bar, type ChartApi, type SeriesMarker } from '@katanaview/chart'
+import { useLingui } from '@lingui/react/macro'
+import { useEffect, useEffectEvent, useMemo } from 'react'
+import { inputValues, scriptStudy, subscribeScriptOutputs } from '../../analysis/script/study'
+import { research } from '../../connections/research'
+import { serviceLink } from '../../connections/service-sources'
+import { publishStrategyRun, pruneStrategyRuns, type StrategyRun } from '../kit/strategy-runs'
+import type { PanelContext } from '../kit/types'
+import { token } from './css-token'
+import type { PriceGrid } from './shared'
+import { strategyLayers, strategyMarkers, tickText } from './strategy-overlay'
+
+// 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿图上同一段 K 线交给本机服务跑
+// （服务里同一份运行时出意图、回放撮合成交），交易画成序列标记（买在低点下方的上箭头、卖在高点上方的下箭头，照 TradingView 策略的成交标记），
+// 结果登进 kit/strategy-runs，「回测」面板出报告。K 线的指纹（根数、头尾的开盘时刻）变了才重跑：实时那根在跳不重跑，收盘出新根才跑。
+
+/** 脚本结果一来就会连着来几次（每个脚本各算完一次）：等这么久没有新的再发请求（起步值，待定：只为合并同一批通知，跟行情频率无关）。 */
+const SETTLE_MS = 300
+
+const fingerprint = (bars: readonly Bar[]) =>
+  bars.length === 0 ? '0' : `${bars.length}:${bars[0].time}:${bars[bars.length - 1].time}`
+
+export function StrategyOverlay({
+  api,
+  ctx,
+  symbol,
+  grid,
+}: {
+  api: ChartApi | null
+  ctx: PanelContext
+  symbol: string
+  grid: PriceGrid | null
+}) {
+  const { t } = useLingui()
+  const chartId = ctx.instance.id
+  const layers = ctx.instance.config.layers
+  const wanted = useMemo(() => strategyLayers(layers), [layers])
+  const tick = tickText(grid?.tickSize ?? 0)
+
+  const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
+  /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，调用方下次不按指纹跳过（脚本错误、服务回错照旧等 K 线变了再跑，免得按行情频率反复发）。first：头一回跑，才先报「正在回测」（之后旧报告留着，跑完直接换，不闪）。 */
+  const run = useEffectEvent(async (chart: ChartApi, signal: AbortSignal, first: boolean): Promise<boolean> => {
+    let ok = true
+    const bars = chart.mainSeries().bars()
+    const times = bars.map((bar) => bar.time)
+    const markers: SeriesMarker[] = []
+    const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
+    await Promise.all(
+      wanted.map(async ({ layer, definition }) => {
+        const base: Omit<StrategyRun, 'status'> = {
+          key: `${chartId}:${layer.id}`,
+          chartId,
+          layerId: layer.id,
+          symbol,
+          title: definition.title,
+          initialCapital: definition.strategy.initial_capital,
+          signals: definition.strategy.signals,
+          times,
+        }
+        if (first) publishStrategyRun({ ...base, status: { kind: 'running' } })
+        const def = scriptStudy(layer.script!)
+        const inputs = def ? [...inputValues(definition, resolveInputs(def, layer.params))] : []
+        const reply = await research.backtest(
+          {
+            source: definition.source,
+            slots: definition.outputs.length,
+            inputs,
+            bars,
+            strategy: definition.strategy,
+            tickSize: tick,
+            qtyStep: '0',
+          },
+          signal,
+        )
+        if (signal.aborted) return
+        if (!reply.ok) {
+          if (reply.reason === 'absent' || reply.reason === 'network') ok = false
+          publishStrategyRun({
+            ...base,
+            status: reply.reason === 'absent' ? { kind: 'absent' } : { kind: 'error', message: reply.message },
+          })
+          return
+        }
+        publishStrategyRun({ ...base, status: { kind: 'done', result: reply.value } })
+        markers.push(...strategyMarkers(layer.id, definition, reply.value, colors, words))
+      }),
+    )
+    if (!signal.aborted) chart.setSeriesMarkers(markers)
+    return ok
+  })
+
+  useEffect(() => {
+    pruneStrategyRuns(chartId, new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
+    if (!api) return
+    if (wanted.length === 0) {
+      api.setSeriesMarkers([])
+      return
+    }
+    let last: string | null = null
+    let first = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let controller: AbortController | null = null
+    const schedule = () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        const bars = api.mainSeries().bars()
+        const print = fingerprint(bars)
+        // 还没有 K 线：不跑（报告面板写「没有数据」），等数据到了脚本算完再来。
+        if (print === last || bars.length === 0) return
+        last = print
+        controller?.abort()
+        const current = new AbortController()
+        controller = current
+        void run(api, current.signal, first).then((ok) => {
+          // 没连上本机服务或网络断了：下次脚本结果或链路一变就重跑，不等下一根收盘。
+          if (!ok && !current.signal.aborted) last = null
+        })
+        first = false
+      }, SETTLE_MS)
+    }
+    schedule()
+    const stop = subscribeScriptOutputs(schedule)
+    // 本机服务连上、换了地址：之前没跑成的这时重跑（「未连接」的报告自动出来）。
+    const stopLink = serviceLink.subscribe(() => {
+      if (last === null) schedule()
+    })
+    return () => {
+      stop()
+      stopLink()
+      if (timer) clearTimeout(timer)
+      controller?.abort()
+      api.setSeriesMarkers([])
+    }
+  }, [api, wanted, chartId, tick])
+
+  // 图关了：摘掉这张图的结果。
+  useEffect(() => () => pruneStrategyRuns(chartId, new Set()), [chartId])
+  return null
+}

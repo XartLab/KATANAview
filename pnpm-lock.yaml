@@ -230,6 +230,9 @@ importers:
       '@katanaview/market':
         specifier: workspace:*
         version: link:packages/market
+      '@katanaview/script':
+        specifier: workspace:*
+        version: link:packages/script
       '@lingui/core':
         specifier: 6.11.0
         version: 6.11.0(@babel/core@7.29.7(supports-color@9.4.0))
@@ -254,9 +257,6 @@ importers:
       '@web3icons/react':
         specifier: ^4.1.24
         version: 4.1.24(react@19.3.1)
-      assemblyscript:
-        specifier: 0.28.20
-        version: 0.28.20
       d3-shape:
         specifier: 3.2.1
         version: 3.2.1
@@ -482,6 +482,12 @@ importers:
         specifier: 0.3.25
         version: 0.3.25
 
+  packages/script:
+    dependencies:
+      assemblyscript:
+        specifier: 0.28.20
+        version: 0.28.20
+
   packages/service:
     dependencies:
       '@katana/widget-sdk':
@@ -499,6 +505,9 @@ importers:
       '@katanaview/market':
         specifier: workspace:*
         version: link:../market
+      '@katanaview/script':
+        specifier: workspace:*
+        version: link:../script
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@4.6.7)

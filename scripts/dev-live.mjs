@@ -15,7 +15,7 @@ import { promisify } from 'node:util'
 import { devEnv, startChild, stopChild } from './dev-processes.mjs'
 
 /** 本机服务（packages/service）运行时用到的工作区包：这些包的源码变了要重启服务（服务跑的是源码，不热更新）。 */
-const SERVICE_PACKAGES = ['service', 'market', 'execution', 'ledger', 'alerts']
+const SERVICE_PACKAGES = ['service', 'market', 'execution', 'ledger', 'alerts', 'script']
 
 /**
  * 按这次快进改到的文件决定怎么接上：'reinstall' 重装依赖并全部重启，'restart-service' 只重启服务，'hmr' 交给开发服务器热更新。

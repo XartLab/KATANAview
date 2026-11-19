@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 
-// 台账包与执行包（packages/ledger、packages/execution，决策记录 0029）和告警包（packages/alerts，决策记录 0041）
+// 台账包与执行包（packages/ledger、packages/execution，决策记录 0029）、告警包（packages/alerts，决策记录 0041）和脚本运行时（packages/script，决策记录 0036）
 // 要在浏览器和本机服务的 Node 进程里加载同一份代码，单测也不用起服务：不碰 DOM，不碰浏览器存储，也不碰 Node。
 // 依赖规则（ledger-execution-no-node-builtins、alerts-no-node-builtins、ledger-standalone、execution-standalone、alerts-standalone）管 import；这里扫依赖规则看不见的全局变量，再把外部依赖钉死成各包 package.json 里写的那几个。
 // 测试文件可以用 Node 与 DOM 的东西（例：读文件做结构检查），不扫。
@@ -23,6 +23,8 @@ const PACKAGES = [
   { name: 'ledger', allowed: ['@tanstack/store', 'bignumber.js'], minFiles: 6 },
   { name: 'execution', allowed: ['@katanaview/ledger', '@katanaview/ledger/testing', '@tanstack/store'], minFiles: 6 },
   { name: 'alerts', allowed: [], minFiles: 5 },
+  // 脚本运行时（决策记录 0036）：浏览器的脚本 Worker 与服务的 Worker 线程加载同一份；外部依赖只有编译器。
+  { name: 'script', allowed: ['assemblyscript/asc'], minFiles: 2 },
 ] as const
 
 function walk(dir: string): string[] {
@@ -82,7 +84,14 @@ describe.each(PACKAGES)('$name 包不带 Node、DOM 与浏览器存储', ({ name
       dependencies?: Record<string, string>
     }
     const declared = Object.keys(manifest.dependencies ?? {}).sort()
-    expect(declared).toEqual(allowed.filter((item) => !item.endsWith('/testing')).sort())
+    // 白名单里的子路径（assemblyscript/asc）算它的包（assemblyscript）；工作区内的包的 /testing 出口不算依赖。
+    const packageOf = (item: string) =>
+      item
+        .split('/')
+        .slice(0, item.startsWith('@') ? 2 : 1)
+        .join('/')
+    const expected = [...new Set(allowed.filter((item) => !item.endsWith('/testing')).map(packageOf))].sort()
+    expect(declared).toEqual(expected)
   })
 })
 

@@ -2518,6 +2518,11 @@ msgstr "KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#3
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.scriptScreener.reference"
+msgstr "KATANA 研究 · TradingView Pine Screener"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA 研究 · TradingView 加密筛选器"
 
@@ -3003,6 +3008,31 @@ msgstr "status 是 ok 就不该有差异"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.strategyNeedsId"
 msgstr "strategy 的意图要写策略编号（strategyId）"
+
+#: src/analysis/script/definition.ts
+msgid "strategy 要是一个对象"
+msgstr "strategy 要是一个对象"
+
+#: src/analysis/script/definition.ts
+msgid "strategy.{field} 要是 {min} 到 {max} 的数"
+msgstr "strategy.{field} 要是 {min} 到 {max} 的数"
+
+#: src/analysis/script/definition.ts
+msgid "strategy.{field} 要是 {min} 到 {max} 的整数"
+msgstr "strategy.{field} 要是 {min} 到 {max} 的整数"
+
+#. placeholder {0}: STRATEGY_QTY_TYPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "strategy.qty_type 只能是 {0}"
+msgstr "strategy.qty_type 只能是 {0}"
+
+#: src/analysis/script/definition.ts
+msgid "strategy.qty_value 要是大于 0、不超过 {qtyMax} 的数"
+msgstr "strategy.qty_value 要是大于 0、不超过 {qtyMax} 的数"
+
+#: src/analysis/script/definition.ts
+msgid "strategy.signals 要是最多 {MAX_SIGNALS} 个名字（每个 1 到 {MAX_TITLE} 个字）"
+msgstr "strategy.signals 要是最多 {MAX_SIGNALS} 个名字（每个 1 到 {MAX_TITLE} 个字）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
@@ -11622,6 +11652,11 @@ msgstr "脚本"
 #: src/logging/log.ts
 msgid "脚本 Worker"
 msgstr "脚本 Worker"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.scriptScreener.title"
+msgstr "脚本扫描"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

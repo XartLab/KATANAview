@@ -6,6 +6,9 @@
 宿主记对象表（`kind` 是声明 `objects` 的序号，`id` 脚本自取，同一个 `(kind, id)` 再调是改；`ago` 是往回几根；越界、种类不对、价格非有限数的调用直接忽略；每个 `kind` 最多同时 500 个，超了删最早建的），
 每次运行开始时清空、跑完随 `result` 交回。其余不变：对象的样子仍由声明定，数据变了仍整段重算，合法的模块只导入 `katana` 下这六个名字。
 
+**修订 2026-11-15（[#1993](https://github.com/XartLab/KATANAview/issues/1993)，主会话定、用户授权自行判断，见 [decisions.md](../../decisions.md)「脚本策略接口」）：** 运行时搬成包 `@katanaview/script`（`packages/script`），浏览器的脚本 Worker 与本机服务的 Worker 线程加载同一份；
+导入从 6 个变 9 个，加策略的 `entry`、`close`、`close_all`（AssemblyScript 里写 `strategyEntry`、`strategyClose`、`strategyCloseAll`），只记成意图序列，成交由执行包的回放撮合按 K 线估算（0032），不在运行时里算仓位。声明多一块 `strategy`。
+
 ## 背景
 
 用户要的是「跟 Agent 说一句，图上就出现想看的东西」，不想把 OpenMarket wrun 的 89 个示例逐个手抄成内置指标（对齐表 `docs/parity/openmarket.md` 第 11 节）。

@@ -33,6 +33,8 @@ import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
+import { routeResearch } from './research/route.ts'
+import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
@@ -82,6 +84,8 @@ export type ServiceOptions = {
   monitor?: MonitorAdmin
   /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
   packs?: PacksAdmin
+  /** 研究工作流（脚本回测与扫描，#1993），挂在 /research：不给就用一个自己的脚本线程（第一次用到才起）；给 false 没有这一族路由。 */
+  research?: ScriptRunner | false
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
@@ -151,6 +155,8 @@ function parseSubprotocols(header: string | undefined): { ticket: string } | nul
 
 export function createService(options: ServiceOptions): Service {
   const hub = options.hub ?? createMainHub()
+  // 脚本线程第一次用到才起（script-runner.ts），不用研究工作流的服务不多一个线程。
+  const research = options.research === false ? undefined : (options.research ?? createScriptRunner())
   const tuning = options.tuning ?? {}
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
@@ -246,6 +252,7 @@ export function createService(options: ServiceOptions): Service {
       return
     if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
@@ -333,6 +340,7 @@ export function createService(options: ServiceOptions): Service {
       derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       hub.close?.()
+      await research?.close()
     },
   }
 }

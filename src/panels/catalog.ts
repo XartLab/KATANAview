@@ -337,6 +337,11 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.screener.reference', message: 'KATANA 研究 · TradingView 加密筛选器' }),
       ),
       ours(
+        'scriptScreener',
+        () => i18n._({ id: 'panel.scriptScreener.title', message: '脚本扫描' }),
+        () => i18n._({ id: 'panel.scriptScreener.reference', message: 'KATANA 研究 · TradingView Pine Screener' }),
+      ),
+      ours(
         'fundamentals',
         () => i18n._({ id: 'panel.fundamentals.title', message: '基本面' }),
         () => i18n._({ id: 'panel.fundamentals.reference', message: 'KATANA 研究' }),

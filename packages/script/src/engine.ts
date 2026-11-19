@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import asc from 'assemblyscript/asc'
-import { BAR_FIELDS, MAX_OBJECTS, type ObjectKind, type ScriptObject } from './protocol'
+import {
+  BAR_FIELDS,
+  MAX_INTENTS_PER_BAR,
+  MAX_OBJECTS,
+  type ObjectKind,
+  type ScriptObject,
+  type StrategyIntent,
+} from './index.ts'
 
-// 指标脚本的编译与运行（决策记录 0036），跑在专用 Worker 里（单测在 Node 里直接调）。
+// 脚本的编译与运行（决策记录 0036），跑在专用 Worker 里：浏览器的脚本 Worker 与本机服务的 Worker 线程加载同一份（单测在 Node 里直接调）。
 // - 编译：AssemblyScript（Apache-2.0，https://github.com/AssemblyScript/assemblyscript ）编译成 WASM。
 //   `out(slot, value)`、`input(index)` 与画跨根对象的 `seg`、`rect`、`stop`、`remove`（#1315）由一个全局的库文件声明成 `katana.*` 导入，
-//   脚本直接调（用到才导入）；不要 abort（`--use abort=`），所以合法的模块只导入这六个函数。
+//   脚本直接调（用到才导入）；策略的三个（`strategyEntry`、`strategyClose`、`strategyCloseAll`，决策记录 2026-11-15「脚本策略接口」）只记成意图。
+//   不要 abort（`--use abort=`），所以合法的模块只导入这九个函数。
 //   运行时用 stub（只分配不回收，脚本一次运行完就扔）；内存最多 64 页 = 4 MiB（同 OpenMarket wrun）。
 // - 运行：每次新建一个实例（状态从零开始），先调 onStart（有的话），再从最早一根起逐根调 onBar；没写的槽是 NaN；对象表每次运行开始时是空的。
 // 模块要别的导入（Math.random 的 env.seed、trace…）一律不实例化：脚本只碰得到递进去的 K 线和输出槽，算出来的东西也可复现。
@@ -16,7 +24,10 @@ const LIBRARY =
   `@global @external("katana", "seg") export declare function seg(kind: i32, id: i32, fromAgo: i32, fromPrice: f64, toAgo: i32, toPrice: f64): void\n` +
   `@global @external("katana", "rect") export declare function rect(kind: i32, id: i32, fromAgo: i32, top: f64, bottom: f64): void\n` +
   `@global @external("katana", "stop") export declare function stop(kind: i32, id: i32, ago: i32): void\n` +
-  `@global @external("katana", "remove") export declare function remove(kind: i32, id: i32): void\n`
+  `@global @external("katana", "remove") export declare function remove(kind: i32, id: i32): void\n` +
+  `@global @external("katana", "entry") export declare function strategyEntry(signal: i32, direction: i32, qty: f64): void\n` +
+  `@global @external("katana", "close") export declare function strategyClose(signal: i32): void\n` +
+  `@global @external("katana", "close_all") export declare function strategyCloseAll(): void\n`
 const FLAGS = [
   'script.ts',
   '--lib',
@@ -74,9 +85,19 @@ export async function compileScript(source: string): Promise<CompileResult> {
   return check ? { ok: false, error: check } : { ok: true, module }
 }
 
-const ALLOWED_IMPORTS: ReadonlySet<string> = new Set(['out', 'input', 'seg', 'rect', 'stop', 'remove'])
+const ALLOWED_IMPORTS: ReadonlySet<string> = new Set([
+  'out',
+  'input',
+  'seg',
+  'rect',
+  'stop',
+  'remove',
+  'entry',
+  'close',
+  'close_all',
+])
 
-/** 模块只许导入 katana 的 out、input、seg、rect、stop、remove，必须导出 onBar；不合规时返回原因。 */
+/** 模块只许导入 katana 下的这九个函数，必须导出 onBar；不合规时返回原因。 */
 export function checkModule(module: WebAssembly.Module): string | null {
   const extra = WebAssembly.Module.imports(module).filter(
     (item) => !(item.module === 'katana' && ALLOWED_IMPORTS.has(item.name)),
@@ -92,6 +113,8 @@ export type RunOutput = {
   outputs: Float64Array[]
   /** 每个 kind 一组对象，按建的先后；长度等于 kinds 的长度。 */
   objects: ScriptObject[][]
+  /** 策略的意图，按调用的先后；指标脚本（没调过策略函数）是空数组。 */
+  intents: StrategyIntent[]
 }
 
 /**
@@ -111,7 +134,15 @@ export function runScript(
   const outputs = Array.from({ length: slots }, () => new Float64Array(count).fill(Number.NaN))
   // Map 保持建的先后：改已有的 id 不挪位置，超限时删第一个就是最早建的。
   const tables = kinds.map(() => new Map<number, ScriptObject>())
+  const intents: StrategyIntent[] = []
   let index = 0
+  let intentsHere = 0
+  // 每根最多 MAX_INTENTS_PER_BAR 条，超了丢掉：脚本在一根里循环调也撑不满内存。
+  const intent = (item: StrategyIntent) => {
+    if (intentsHere >= MAX_INTENTS_PER_BAR) return
+    intentsHere++
+    intents.push(item)
+  }
   const barAt = (ago: number) => (ago >= 0 ? Math.max(0, index - ago) : null)
   const table = (kind: number, want: ObjectKind) => (kinds[kind] === want ? tables[kind] : undefined)
   const put = (map: Map<number, ScriptObject>, id: number, object: Omit<ScriptObject, 'id' | 'stop'>) => {
@@ -145,13 +176,26 @@ export function runScript(
       remove: (kind: number, id: number) => {
         tables[kind]?.delete(id)
       },
+      entry: (signal: number, direction: number, qty: number) => {
+        if (direction !== 1 && direction !== -1) return
+        intent({
+          bar: index,
+          kind: 'entry',
+          signal,
+          direction,
+          qty: Number.isFinite(qty) && qty > 0 ? qty : null,
+        })
+      },
+      close: (signal: number) => intent({ bar: index, kind: 'close', signal }),
+      close_all: () => intent({ bar: index, kind: 'closeAll' }),
     },
   })
   const exports = instance.exports as { onStart?: () => void; onBar: (...bar: number[]) => void }
   exports.onStart?.()
   for (index = 0; index < count; index++) {
+    intentsHere = 0
     const bar = index * BAR_FIELDS
     exports.onBar(bars[bar], bars[bar + 1], bars[bar + 2], bars[bar + 3], bars[bar + 4], bars[bar + 5])
   }
-  return { outputs, objects: tables.map((map) => [...map.values()]) }
+  return { outputs, objects: tables.map((map) => [...map.values()]), intents }
 }

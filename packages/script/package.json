@@ -1,0 +1,24 @@
+{
+  "name": "@katanaview/script",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 脚本的运行时：AssemblyScript 编译成 WASM、按根运行、交回输出槽、对象与策略意图（决策记录 0036）。不碰 DOM、Node 内置，浏览器的脚本 Worker 与本机服务的 Worker 线程加载同一份。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "assemblyscript": "0.28.20"
+  }
+}

@@ -28,6 +28,7 @@
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
+    "@katanaview/script": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@tanstack/ai": "1.0.1",
     "@tanstack/ai-anthropic": "1.0.0",
