@@ -29,9 +29,11 @@ Pine Script v6 引擎，编成 WebAssembly。传脚本和 K 线，回诊断或�
 对着上游升级时重做这几处，别的保持原样：
 
 - `upstream/src/pine/debug/expression.rs`：`CALL_SITE_BASE` 原来是 `1 << 40`（`usize`），32 位的 wasm 上溢出编不过，改成按指针宽度取 40 或 30。
+- `upstream/src/model/pine/bundled/macd.pine`：把 `ta.macd(source, fastLength, slowLength, signalLength)` 换成 `ta.ema` 拼的三行。引擎里的 `ta.macd` 忽略三个长度、永远按 12 / 26 / 9 算（`builtins/ta/mod.rs` 的 `MACD_FAST` 等常量），还每根都从头重算（5000 根 0.5 秒、10000 根 2 秒，是平方的）；用户自己的脚本里写 `ta.macd(...)` 照样有这个问题（2026-11-19 量，未修）。
 - `src/model/alert.rs` 是替身，不是上游文件：上游的 `model::alert::message` 连着整套告警模型。现在 `alert()` 的消息原样交回，`{{ticker}}` 这类占位符不展开。
 - `src/model/indicators.rs` 是替身：只有自带指标用到的 `Family` 枚举（照上游原样），上游目录的其余部分连着它的内置指标与脚本库。
-- `src/lib.rs`、`src/editor.rs`、`src/model/*.rs` 是我们写的：把上游文件按它的模块路径接成一个 crate，加一层导出（`pine_alloc`、`pine_run`、`pine_bundled`、`pine_free`、`pine_free_result`）。
+- `src/lib.rs`、`src/output.rs`、`src/editor.rs`、`src/model/*.rs` 是我们写的：把上游文件按它的模块路径接成一个 crate，加一层导出（`pine_alloc`、`pine_run`、`pine_bundled`、`pine_free`、`pine_free_result`）；`output.rs` 把上游的输出类型手写映射成 JSON（上游类型没有 serde）。
+- 上游文案里的产品名在导出层换成中性说法（`output.rs` 的 `neutral`）：诊断的文字、自带指标的源码注释。上游文件本身没动。
 - 时段统计与符号解析已经编进去，但还没有导出函数（它们的输入输出没有现成的序列化，接分析工具与脚本编辑器时再写）。
 
 ## 怎么用
@@ -43,8 +45,12 @@ const pine = await loadPine(wasmBytes) // 浏览器 fetch、Node 读文件，字
 const result = pine.run({ source, bars, intervalMs: 300_000, ticker: 'BTCUSDT', tick: 0.1 })
 ```
 
-`result.ok` 为假时看 `diagnostics`（编译不过）或 `error`（运行时出错）。现在交回 plot 的标题与值、别的输出各有多少个（`counts`）、策略的成交数与期末权益；
-线、标签、框、表格、背景色的内容，`request.security`、输入参数、实时增量、调试器还没接出来（#2151）。`pine.bundled()` 给出自带的 20 个指标脚本。
+`result.ok` 为假时看 `diagnostics`（编译不过或运行时出错，带行列；上游文案里的产品名已换成中性说法）或 `error`。
+成功时交回：声明（标题、画在哪、precision、脚本类型）、输入参数表（`input.*`，`run` 的 `inputs` 按 id 传值）、
+plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部分画到未来，由宿主挪）、水平线、标记（plotshape / plotchar，只给出现的那几根）、填充、背景色、柱色、蜡烛，
+线、标签、框、表格、箭头、折线、线填充只交个数（`unrendered`，宿主还没画它们），以及策略的成交数与期末权益。
+颜色一律 `#rrggbbaa`。`request.security`、实时增量、调试器还没接出来（#2151）。
+`pine.bundled()` 给出自带的 20 个指标脚本（用到名字、说明）；`BUNDLED_SOURCES` 同步给出它们的源码（不用等 wasm，单测对过两边一致）。
 
 ## 构建
 
@@ -60,9 +66,11 @@ WASI 版只向宿主要六个函数（时钟、随机数、两个环境变量、
 
 ## 量出来的数（2026-11-19，云端 2 核，Node 22，rustc 1.97.0）
 
-- 体积：1,460,840 字节（`opt-level = "s"`、LTO、去符号）；只有引擎时是 1,431,207 字节、gzip -9 后约 472 KB。
-- `ta.rsi(close, 14)` 加 `ta.ema(close, 21)`，5000 根：第一次 92 ms，之后 10 次的中位数 31.6 ms（6.3 µs / 根）。
-- 均线交叉策略（`strategy.entry` / `strategy.close`），5000 根：65.7 ms。
+- 体积：1,515,837 字节（`opt-level = "s"`、LTO、去符号）；gzip -9 后 498,927 字节。
+- `ta.rsi(close, 14)` 加 `ta.ema(close, 21)`，5000 根：第一次 118 ms，之后 10 次的中位数 35.9 ms（含把输出译成 JSON 交回）。
+- 自带的 20 个指标，5000 根，10 次的中位数：最快 ATR 37.9 ms，最慢均线带 144 ms，一目均衡表 132 ms，MACD 80 ms，其余在 45 到 126 ms 之间。
+- 均线交叉策略（`strategy.entry` / `strategy.close`），5000 根：65.7 ms（第一版导出时量的）。
 - `ta.rsi` 与照定义另写的 Wilder RSI 逐根比（4986 根）最大差 4.26e-14。单测里是 2000 根、阈值 1e-9。
+- 对图表包的 JS 内置指标（同一份 5000 根）：RSI 最大差 3.6e-14；MACD 三条线最大差 1.5e-10（500 根暖机之后）；EMA 逐位一样。开头暖机期两边的指数均线取法不同，MACD 第 25 根差 328（见 `src/analysis/pine/parity.test.ts`）。
 
-速度的数字是试验时在同一台机器上量的（试验的导出与这里的差一个品种名参数），换机器要重量。
+速度的数字换机器要重量。

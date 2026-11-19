@@ -11190,6 +11190,12 @@ msgstr "Port"
 msgid "第 {0} 个组件缺 id"
 msgstr "Component {0} is missing an id"
 
+#. placeholder {0}: item.range.start.line
+#. placeholder {1}: item.message
+#: src/analysis/pine/study.ts
+msgid "第 {0} 行：{1}"
+msgstr "Line {0}: {1}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.recordNo"
@@ -11662,6 +11668,10 @@ msgstr "Script Screener"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
+
+#: src/analysis/pine/study.ts
+msgid "脚本运行出错"
+msgstr "The script failed to run"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

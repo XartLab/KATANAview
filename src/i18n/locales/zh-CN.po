@@ -11190,6 +11190,12 @@ msgstr "端口"
 msgid "第 {0} 个组件缺 id"
 msgstr "第 {0} 个组件缺 id"
 
+#. placeholder {0}: item.range.start.line
+#. placeholder {1}: item.message
+#: src/analysis/pine/study.ts
+msgid "第 {0} 行：{1}"
+msgstr "第 {0} 行：{1}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.recordNo"
@@ -11662,6 +11668,10 @@ msgstr "脚本扫描"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
+
+#: src/analysis/pine/study.ts
+msgid "脚本运行出错"
+msgstr "脚本运行出错"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

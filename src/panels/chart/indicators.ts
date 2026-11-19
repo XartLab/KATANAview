@@ -2,6 +2,7 @@
 import { i18n } from '@lingui/core'
 import { PINE_CATALOG, studyDef } from '@katanaview/chart'
 import { otherNames } from '../../i18n/names'
+import { PINE_BUNDLED } from './pine-bundled'
 import { PINE_TITLES } from './pine-titles'
 
 // 指标目录：前端一张静态表。名称与分组来自 design/katana-console/project/atas.md §2.2
@@ -25,7 +26,10 @@ export type IndicatorDef = {
   readonly aliases: readonly string[]
   category: IndicatorCategory
   placement: Placement
-  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView'
+  source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView' | 'Pine'
+  /** 一句话说明与较长的说明（现读当前界面语言）：只有自带的 Pine 指标写了，列表里显示、悬停看全文。 */
+  readonly summary?: string
+  readonly description?: string
   /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
   external?: 'open-interest'
 }
@@ -103,6 +107,7 @@ const def = (
   placement: Placement,
   source: IndicatorDef['source'] = 'ATAS',
   external?: 'open-interest',
+  detail?: { summary: () => string; description: () => string },
 ): IndicatorDef => ({
   ref,
   title,
@@ -112,6 +117,12 @@ const def = (
   ...(external ? { external } : {}),
   get name() {
     return title()
+  },
+  get summary() {
+    return detail?.summary()
+  },
+  get description() {
+    return detail?.description()
   },
   get aliases() {
     return [...otherNames(`study.${ref}.title`), ...(SEARCH_ALIASES[ref] ?? [])]
@@ -655,6 +666,15 @@ export const INDICATORS: readonly IndicatorDef[] = [
       ? def(item.id, title, 'patterns', 'marker', 'TradingView')
       : def(item.id, title, 'technical', studyDef(item.id)?.overlay ? 'overlay' : 'pane', 'TradingView')
   }),
+  // 自带的 20 个 Pine 指标（#2151）：归到「技术指标」。其中有跟上面 JS 内置版同一个指标的（MACD、CCI、OBV、MFI、ATR、一目均衡表、抛物线 SAR、随机指标……），
+  // 两个都留着、名字后面写「Pine」区分：JS 版是默认（逐根跟 TradingView 的公式对过、不用等 wasm），Pine 版走脚本引擎、能改源码，
+  // 两个版本逐根对数的结果在 pine-parity.test.ts。等对出来的差别都清楚了再定要不要合并（#158）。
+  ...PINE_BUNDLED.map((item) =>
+    def(item.ref, item.title, 'technical', item.overlay ? 'overlay' : 'pane', 'Pine', undefined, {
+      summary: item.summary,
+      description: item.description,
+    }),
+  ),
 ]
 
 const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))

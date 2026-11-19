@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! 引擎输出 → JSON（上游的输出类型没有 serde，这里手写映射）。颜色一律写成 `#rrggbbaa`，没有值写 null。
+//! 给宿主交回的是「画什么」，不是引擎内部的结构：宿主（TypeScript）把它译成图表的图层。
+use serde_json::{Value, json};
+
+use crate::pine::compiler::program::{CompiledProgram, InputControl, InputValue, VisualOutput};
+use crate::pine::outputs::{
+    DISPLAY_PANE, LineStyle, MarkerKind, MarkerLocation, MarkerOutput, PlotOutput, PlotStyle,
+};
+use crate::pine::runtime::session::Session;
+use crate::pine::syntax::token::Diagnostic;
+
+/// 上游的报错与脚本注释里写着它自己的产品名；显示给用户前换成中性的说法（2026-11-19，#2151）。
+pub fn neutral(text: &str) -> String {
+    text.replace("a function DegenView runs", "a function this engine runs")
+        .replace("DegenView", "KATANAview")
+}
+
+pub fn color(value: u32) -> String {
+    format!("#{value:08x}")
+}
+
+fn color_or_null(value: Option<u32>) -> Value {
+    value.map_or(Value::Null, |c| Value::String(color(c)))
+}
+
+pub fn diagnostic(item: &Diagnostic) -> Value {
+    let mut value = serde_json::to_value(item).unwrap_or(Value::Null);
+    if let Some(message) = value.get_mut("message") {
+        *message = Value::String(neutral(item.message.as_str()));
+    }
+    value
+}
+
+fn number(value: f64) -> Value {
+    if value.is_finite() { json!(value) } else { Value::Null }
+}
+
+fn input_value(value: &InputValue) -> Value {
+    match value {
+        InputValue::Int(v) => json!(v),
+        InputValue::Float(v) => number(*v),
+        InputValue::Bool(v) => json!(v),
+        InputValue::String(v) | InputValue::Source(v) => json!(v),
+        InputValue::Color(v) => json!(color(*v)),
+    }
+}
+
+/// 脚本声明的输入参数。非标准控件（品种、周期、时段、多行文本）宿主不给改，照默认值，所以交回 control 让宿主跳过。
+pub fn inputs(program: &CompiledProgram) -> Value {
+    let list: Vec<Value> = program
+        .input_schema
+        .inputs
+        .iter()
+        .map(|input| {
+            let kind = match input.default_value {
+                InputValue::Int(_) => "int",
+                InputValue::Float(_) => "float",
+                InputValue::Bool(_) => "bool",
+                InputValue::String(_) => "string",
+                InputValue::Color(_) => "color",
+                InputValue::Source(_) => "source",
+            };
+            let control = match input.control {
+                InputControl::Standard => "standard",
+                InputControl::Price => "price",
+                InputControl::Symbol => "symbol",
+                InputControl::Timeframe => "timeframe",
+                InputControl::Session => "session",
+                InputControl::TextArea => "text_area",
+            };
+            json!({
+                "id": input.id,
+                "kind": kind,
+                "control": control,
+                "default": input_value(&input.default_value),
+                "title": input.title,
+                "tooltip": input.tooltip,
+                "group": input.group,
+                "min": input.min_value,
+                "max": input.max_value,
+                "step": input.step,
+                "options": input.options.as_ref().map(|o| o.iter().map(input_value).collect::<Vec<_>>()),
+                "option_titles": input.option_titles,
+            })
+        })
+        .collect();
+    Value::Array(list)
+}
+
+/// 宿主给的参数值 → 引擎的输入表：按脚本声明的类型转，类型对不上的丢掉（用默认）。
+pub fn input_overrides(
+    program: &CompiledProgram,
+    given: &Value,
+) -> std::collections::HashMap<String, InputValue> {
+    let mut map = std::collections::HashMap::new();
+    let Some(object) = given.as_object() else { return map };
+    for input in &program.input_schema.inputs {
+        let Some(raw) = object.get(&input.id) else { continue };
+        let value = match &input.default_value {
+            InputValue::Int(_) => raw.as_f64().filter(|v| v.is_finite()).map(|v| InputValue::Int(v.round() as i64)),
+            InputValue::Float(_) => raw.as_f64().filter(|v| v.is_finite()).map(InputValue::Float),
+            InputValue::Bool(_) => raw.as_bool().map(InputValue::Bool),
+            InputValue::String(_) => raw.as_str().map(|v| InputValue::String(v.to_owned())),
+            InputValue::Source(_) => raw.as_str().map(|v| InputValue::Source(v.to_owned())),
+            InputValue::Color(_) => raw.as_str().and_then(parse_color).map(InputValue::Color),
+        };
+        if let Some(value) = value {
+            map.insert(input.id.clone(), value);
+        }
+    }
+    map
+}
+
+fn parse_color(text: &str) -> Option<u32> {
+    let hex = text.strip_prefix('#')?;
+    match hex.len() {
+        6 => u32::from_str_radix(hex, 16).ok().map(|v| (v << 8) | 0xff),
+        8 => u32::from_str_radix(hex, 16).ok(),
+        _ => None,
+    }
+}
+
+fn plot_style(style: PlotStyle) -> &'static str {
+    match style {
+        PlotStyle::Line => "line",
+        PlotStyle::Stepline => "stepline",
+        PlotStyle::Histogram => "histogram",
+        PlotStyle::Columns => "columns",
+        PlotStyle::Area => "area",
+        PlotStyle::Circles => "circles",
+        PlotStyle::Cross => "cross",
+        PlotStyle::SteplineDiamond => "stepline_diamond",
+    }
+}
+
+fn line_style(style: LineStyle) -> &'static str {
+    match style {
+        LineStyle::Solid => "solid",
+        LineStyle::Dotted => "dotted",
+        _ => "dashed",
+    }
+}
+
+fn plot(plot: &PlotOutput, bars: usize) -> Value {
+    let values: Vec<Value> = plot.values.iter().take(bars).map(|v| v.map_or(Value::Null, number)).collect();
+    let colors: Vec<Value> = plot.colors.iter().take(bars).map(|c| color_or_null(*c)).collect();
+    json!({
+        "id": plot.id,
+        "title": plot.title,
+        "style": plot_style(plot.style),
+        "color": color(plot.color),
+        "line_width": plot.line_width,
+        "values": values,
+        "colors": colors,
+        // 在主窗格上显示（display.none 的线不画，只作填充的边）。
+        "shown": plot.display & DISPLAY_PANE != 0,
+        "hist_base": plot.hist_base,
+        "offset": plot.offset,
+        "force_overlay": plot.force_overlay,
+    })
+}
+
+fn marker(marker: &MarkerOutput) -> Value {
+    let location = match marker.location {
+        MarkerLocation::AboveBar => "abovebar",
+        MarkerLocation::BelowBar => "belowbar",
+        MarkerLocation::Top => "top",
+        MarkerLocation::Bottom => "bottom",
+        MarkerLocation::Absolute => "absolute",
+    };
+    let points: Vec<Value> = marker
+        .values
+        .iter()
+        .enumerate()
+        .filter(|(_, on)| **on)
+        .map(|(bar, _)| {
+            let text = marker
+                .texts
+                .get(bar)
+                .cloned()
+                .flatten()
+                .or_else(|| (marker.kind == MarkerKind::Character).then(|| marker.character.clone()).flatten());
+            json!({
+                "bar": bar,
+                "price": marker.prices.get(bar).copied().flatten().map_or(Value::Null, number),
+                "color": color_or_null(marker.colors.get(bar).copied().flatten().or(Some(marker.color))),
+                "text": text,
+                "text_color": color_or_null(marker.text_colors.get(bar).copied().flatten()),
+            })
+        })
+        .collect();
+    json!({
+        "id": marker.id,
+        "title": marker.title,
+        "shape": marker.style.pine_name(),
+        "location": location,
+        "character": marker.kind == MarkerKind::Character,
+        "shown": marker.display & DISPLAY_PANE != 0,
+        "force_overlay": marker.force_overlay,
+        "points": points,
+    })
+}
+
+/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛，其余只给个数。
+pub fn visual(session: &Session, output: &VisualOutput) -> Value {
+    let bars = output.bar_count;
+    // plot 的 offset 不在这里套：往后挪出最后一根的那一段（一目均衡表的云）要画到未来，交回原值与 offset，由宿主挪。
+    let mut raw: Vec<&PlotOutput> = session.working.plots.values().collect();
+    raw.sort_by_key(|p| p.id);
+    let plots: Vec<Value> = raw.into_iter().map(|p| plot(p, bars)).collect();
+    let hlines: Vec<Value> = output
+        .hlines
+        .iter()
+        .map(|h| json!({ "id": h.id, "value": number(h.value), "color": color(h.color), "title": h.title, "style": line_style(h.style) }))
+        .collect();
+    let fills: Vec<Value> = output
+        .fills
+        .iter()
+        .map(|f| {
+            let colors: Vec<Value> = f.colors.iter().take(bars).map(|c| color_or_null(*c)).collect();
+            let gradient = f.gradients.iter().any(Option::is_some);
+            json!({ "id": f.id, "plot_a": f.plot_a, "plot_b": f.plot_b, "title": f.title, "colors": colors, "gradient": gradient })
+        })
+        .collect();
+    let colors = |list: &[crate::pine::outputs::ColorOutput]| -> Vec<Value> {
+        list.iter()
+            .map(|c| json!({ "title": c.title, "colors": c.colors.iter().take(bars).map(|v| color_or_null(*v)).collect::<Vec<_>>() }))
+            .collect()
+    };
+    let candles: Vec<Value> = output
+        .candles
+        .iter()
+        .map(|c| {
+            let bars_json: Vec<Value> = c
+                .bars
+                .iter()
+                .take(bars)
+                .map(|b| match b {
+                    Some(b) => json!([b.open, b.high, b.low, b.close, color_or_null(b.color)]),
+                    None => Value::Null,
+                })
+                .collect();
+            json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "bars": bars_json })
+        })
+        .collect();
+    json!({
+        "overlay": output.overlay,
+        "bars": bars,
+        "plots": plots,
+        "hlines": hlines,
+        "markers": output.markers.iter().map(marker).collect::<Vec<_>>(),
+        "fills": fills,
+        "backgrounds": colors(&output.backgrounds),
+        "bar_colors": colors(&output.bar_colors),
+        "candles": candles,
+        // 还没接到图上的输出：线、标签、框、表格、箭头、折线、线填充，宿主据此告诉用户有几个没画出来。
+        "unrendered": {
+            "lines": output.lines.len(),
+            "labels": output.labels.len(),
+            "boxes": output.boxes.len(),
+            "tables": output.tables.len(),
+            "arrows": output.arrows.len(),
+            "polylines": output.polylines.len(),
+            "linefills": output.linefills.len(),
+        },
+    })
+}

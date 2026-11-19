@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { loadPine, type PineBar } from './index'
+import { BUNDLED_SOURCES, loadPine, type PineBar } from './index'
 
 const wasm = readFileSync(fileURLToPath(new URL('../wasm/pine.wasm', import.meta.url)))
 
@@ -113,7 +113,11 @@ describe('Pine 引擎（wasm）', () => {
     const pine = await loadPine(wasm)
     const bad = pine.run(request('//@version=6\nindicator("x")\nplot(ta.nope(close))\n'))
     expect(bad.ok).toBe(false)
-    expect(bad.ok ? [] : bad.diagnostics).toEqual([expect.stringContaining('ta.nope')])
+    const messages = bad.ok ? [] : (bad.diagnostics ?? []).map((item) => item.message)
+    expect(messages).toEqual([expect.stringContaining('ta.nope')])
+    // 上游文案里的产品名换成了中性说法。
+    expect(messages.join('')).not.toMatch(/degenview/i)
+    expect(bad.ok ? 0 : bad.diagnostics?.[0].range.start.line).toBe(3)
     expect(pine.run(request('//@version=6\nindicator("x")\nplot(close)\n')).ok).toBe(true)
   })
 
@@ -122,6 +126,10 @@ describe('Pine 引擎（wasm）', () => {
     const list = pine.bundled()
     expect(list).toHaveLength(20)
     expect(list.map((item) => item.id)).toContain('ichimoku-cloud')
+    // 同步取的源码跟 wasm 交回的是同一份、同样的 id。
+    expect(Object.keys(BUNDLED_SOURCES).sort()).toEqual(list.map((item) => item.id).sort())
+    for (const item of list) expect(BUNDLED_SOURCES[item.id]).toBe(item.source)
+    expect(list.map((item) => item.source).join('')).not.toMatch(/degenview/i)
     const failed: string[] = []
     for (const item of list) {
       const result = pine.run(request(item.source))
@@ -129,10 +137,78 @@ describe('Pine 引擎（wasm）', () => {
       else {
         // 画线的看 plot 有没有值；只画标记的（威廉分形）看标记的个数。
         const lines = result.plots.some((plot) => plot.values.some((value) => value !== null))
-        if (!lines && result.counts.markers === 0) failed.push(`${item.id}: 什么都没画`)
+        if (!lines && result.markers.every((marker) => marker.points.length === 0))
+          failed.push(`${item.id}: 什么都没画`)
       }
     }
     expect(failed).toEqual([])
+  })
+
+  it('交回 plot 的颜色、水平线、标记与填充的内容，不只是个数', async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run(
+      request(
+        [
+          '//@version=6',
+          'indicator("画面", overlay=true)',
+          'a = ta.sma(close, 10)',
+          'b = ta.sma(close, 30)',
+          'fast = plot(a, "快", color=color.new(#ff0000, 0))',
+          'slow = plot(b, "慢", color=#0000ff)',
+          'fill(fast, slow, color=color.new(color.green, 80))',
+          'hline(100, "线", color=color.gray)',
+          'plotshape(ta.crossover(a, b), "上穿", style=shape.triangleup, location=location.belowbar, color=color.green, text="多")',
+          'bgcolor(close > open ? color.new(color.green, 90) : na)',
+          'barcolor(close > open ? color.blue : na)',
+        ].join('\n'),
+      ),
+    )
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0]).toMatchObject({ title: '快', color: '#ff0000ff', shown: true, style: 'line' })
+    expect(result.plots[1].color).toBe('#0000ffff')
+    expect(result.hlines).toEqual([expect.objectContaining({ value: 100, title: '线' })])
+    expect(result.fills).toEqual([expect.objectContaining({ plot_a: result.plots[0].id, plot_b: result.plots[1].id })])
+    expect(result.fills[0].colors.at(-1)).toMatch(/^#[0-9a-f]{8}$/)
+    const marker = result.markers[0]
+    expect(marker).toMatchObject({ shape: 'shape.triangleup', location: 'belowbar' })
+    expect(marker.points.length).toBeGreaterThan(3)
+    expect(marker.points[0]).toMatchObject({ text: '多' })
+    // 标记点的 bar 就是快线上穿慢线的那一根：快线这一根在慢线上方、上一根不在。
+    const fast = result.plots[0].values
+    const slow = result.plots[1].values
+    for (const point of marker.points) {
+      expect(fast[point.bar]! > slow[point.bar]!).toBe(true)
+      expect(fast[point.bar - 1]! <= slow[point.bar - 1]!).toBe(true)
+    }
+    expect(result.backgrounds[0].colors.filter(Boolean).length).toBeGreaterThan(100)
+    expect(result.bar_colors[0].colors.filter(Boolean).length).toBeGreaterThan(100)
+  })
+
+  it('输入参数：交回声明的表，传值改参数，类型不对的用默认', async () => {
+    const pine = await loadPine(wasm)
+    const source =
+      '//@version=6\nindicator("参数")\nlength = input.int(14, "长度", minval=1, maxval=100)\nplot(ta.sma(close, length), "SMA")\n'
+    const base = pine.run(request(source))
+    if (!base.ok) throw new Error(JSON.stringify(base))
+    expect(base.inputs).toEqual([
+      expect.objectContaining({ id: 'length', kind: 'int', default: 14, title: '长度', min: 1, max: 100 }),
+    ])
+    expect(base.declaration).toMatchObject({ title: '参数', overlay: false, kind: 'indicator' })
+    const changed = pine.run({ ...request(source), inputs: { length: 50 } })
+    if (!changed.ok) throw new Error(JSON.stringify(changed))
+    expect(compare(changed.plots[0].values, sma(CLOSE, 50)).worst).toBeLessThan(1e-6)
+    // 类型对不上：照默认的 14 算。
+    const wrong = pine.run({ ...request(source), inputs: { length: 'x' } })
+    if (!wrong.ok) throw new Error(JSON.stringify(wrong))
+    expect(compare(wrong.plots[0].values, sma(CLOSE, 14)).worst).toBeLessThan(1e-6)
+  })
+
+  it('plot 的 offset 不套：往后挪的部分交回原值，由宿主画到未来', async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run(request('//@version=6\nindicator("x", overlay=true)\nplot(close, "后挪", offset=5)\n'))
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0].offset).toBe(5)
+    expect(result.plots[0].values.at(-1)).toBeCloseTo(CLOSE.at(-1)!, 9)
   })
 
   it('反复跑不涨内存：每次的缓冲都还回去了', async () => {
