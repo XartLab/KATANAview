@@ -24,4 +24,50 @@ describe('createFetchRegistry', () => {
     registry.begin({ name: 'x', source: null })
     expect(registry.list()).toBe(registry.list())
   })
+  it('summary 汇总取数状况：在取、最早开始的时刻、取完过几个数据集、行数、没取到行时的出错原因、各数据集的 asOf', () => {
+    let clock = 1000
+    const registry = createFetchRegistry(() => clock)
+    expect(registry.summary()).toEqual({ fetching: false, since: null, settled: 0, rows: 0, error: null, asOf: {} })
+    const limitUp = {}
+    const doneA = registry.begin({ name: '涨停池', source: null }, { key: limitUp, dataset: 'cn.limitUp' })
+    clock = 2000
+    const doneB = registry.begin({ name: '情绪', source: null }, { key: {}, dataset: 'cn.sentiment' })
+    expect(registry.summary()).toMatchObject({ fetching: true, since: 1000, settled: 0, rows: 0 })
+    doneA({ rows: 0, asOf: 5000 })
+    expect(registry.summary()).toMatchObject({ fetching: true, since: 2000, settled: 1, rows: 0, error: null })
+    const reason = { id: 'x', message: '超时' }
+    doneB({ rows: 0, error: reason })
+    expect(registry.summary()).toEqual({
+      fetching: false,
+      since: null,
+      settled: 2,
+      rows: 0,
+      error: reason,
+      asOf: { 'cn.limitUp': 5000 },
+    })
+    // 同一个查询再取一次：只记最后一次，不叠加。
+    registry.begin({ name: '涨停池', source: null }, { key: limitUp, dataset: 'cn.limitUp' })({ rows: 12, asOf: 6000 })
+    expect(registry.summary()).toMatchObject({ settled: 2, rows: 12, asOf: { 'cn.limitUp': 6000 } })
+    // 没变化时是同一个对象（给 useSyncExternalStore 的快照要稳定）。
+    expect(registry.summary()).toBe(registry.summary())
+  })
+  it('同一个数据集的几个查询各记各的（参数不同，如两只品种的分时）：一个取到行、一个返回空，整体算有数；查询销毁就不算了', () => {
+    const registry = createFetchRegistry()
+    const first = {}
+    const second = {}
+    registry.begin({ name: '分时', source: null }, { key: first, dataset: 'cn.intraday' })({ rows: 240, asOf: 5000 })
+    registry.begin({ name: '分时', source: null }, { key: second, dataset: 'cn.intraday' })({ rows: 0, asOf: 7000 })
+    expect(registry.summary()).toMatchObject({ settled: 2, rows: 240, asOf: { 'cn.intraday': 7000 } })
+    // 同一个查询定时重取：更新它自己那一条，不叠加。
+    registry.begin({ name: '分时', source: null }, { key: first, dataset: 'cn.intraday' })({ rows: 241, asOf: 6000 })
+    expect(registry.summary()).toMatchObject({ settled: 2, rows: 241 })
+    // 第一个查询销毁（参数换了、格子关了）：只剩返回空的那个。
+    registry.forget(first)
+    expect(registry.summary()).toMatchObject({ settled: 1, rows: 0, asOf: { 'cn.intraday': 7000 } })
+  })
+  it('只报「取完了」不带结果的（表格的加载态那种用法）不算取完过', () => {
+    const registry = createFetchRegistry()
+    registry.begin({ name: 'x', source: null })()
+    expect(registry.summary()).toMatchObject({ fetching: false, settled: 0 })
+  })
 })

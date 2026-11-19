@@ -52,10 +52,10 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 23 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 53 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 23])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(50)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 53])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(80)
     expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(45)
   })
 
@@ -69,7 +69,8 @@ describe('新面板目录', () => {
     const cn = names(catalogFor('cn'))
     expect(cn).not.toContain('成交与强平')
     expect(cn).not.toContain('Hyperliquid 视图')
-    expect(cn).not.toContain('涨停梯队')
+    // A 股的内置工具（#448）在 A 股工作区里有。
+    expect(cn).toContain('涨停梯队')
   })
 
   it('加密工作区隐藏 A 股分组，跨市场显示全部', () => {
@@ -89,9 +90,11 @@ describe('新面板目录', () => {
     }
   })
 
-  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id', () => {
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id；还没接数据源的占位不列', () => {
     const tools = CATALOG_ITEMS.filter((item) => item.tool)
-    expect(tools.map((item) => item.tool)).toEqual(BUILT_IN_TOOLS.map((tool) => tool.id))
+    expect(tools.map((item) => item.tool)).toEqual(
+      BUILT_IN_TOOLS.filter((tool) => !tool.pending).map((tool) => tool.id),
+    )
     for (const item of tools) expect(item.kind).toBe('analysis')
   })
 

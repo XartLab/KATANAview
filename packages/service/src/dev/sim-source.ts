@@ -138,7 +138,7 @@ export function simAdapter({
             : isSimCnBoards(dataset)
               ? querySimCnBoards(clock, dataset, params)
               : isSimCnSnapshot(dataset)
-                ? querySimCnSnapshot(clock, params)
+                ? querySimCnSnapshot(clock, params, dataset)
                 : isSimCnDragonTiger(dataset)
                   ? querySimCnDragonTiger(clock, dataset, params)
                   : querySimDataset(clock, dataset, params)

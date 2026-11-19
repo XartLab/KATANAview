@@ -21,6 +21,13 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 另有两个字体系列通过 npm 引入并打包进应用，采用 OFL 1.1 许可证，许可证文本随包提供：`@fontsource-variable/inter` 5.3.0（Copyright 2016 The Inter Project Authors，https://github.com/rsms/inter）和 `@fontsource/jetbrains-mono` 5.3.0（Copyright 2020 The JetBrains Mono Project Authors，https://github.com/JetBrains/JetBrainsMono）。
 
+## 借用的做法与库
+
+- 看板的网格（[`src/panels/analysis/BoardBody.tsx`](src/panels/analysis/BoardBody.tsx)）用 `react-grid-layout` 2.3.0（MIT，Copyright (c) 2016 Samuel Reed）做拖动与改大小。
+- 接法照 zadescoxp/order-flow-screener 的 `components/GridWorkspace.tsx` 与 `lib/layout/gridPanels.ts`（https://github.com/zadescoxp/order-flow-screener ，Apache-2.0，2026-11-12 读）：
+  量容器宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、一屏 24 行、最小行高 16px。代码是照着重写的，没有整段照搬；文件头写了出处。
+  版权行本次没有打开它的 LICENSE 核对署名，待核对。
+
 ## 图标与图像
 
 - **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。
@@ -106,6 +113,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - **A 股异动**：[`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 异动类型代码、请求参数、分页和行字段映射（上游 `src/providers/eastmoney/topicData.ts` 的 `getStockChanges`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
 - **A 股板块**：[`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 板块列表查询参数、字段列表、行字段映射和分页（上游 `src/providers/eastmoney/boardCommon.ts` 的 `fetchBoardList`，以及 `utils.ts` 的 `fetchPaginatedData`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
 - **情绪分数**：[`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/emotion_score.py` 移植为 TypeScript，移植内容包括维度、术语、范围、权重、等级阈值和舍入方式（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-23 查阅）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
+- **情绪分数的指标**：[`packages/market/src/cn-pools-derived.ts`](packages/market/src/cn-pools-derived.ts) 的 `cnMarketMetrics` 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/market_overview_builder.py`（`build_overview` 里由全市场行情算上涨占比、平均与中位涨跌、强涨强跌占比、平均量比、放量占比、指数平均涨跌、主线涨幅与覆盖率的部分）移植为 TypeScript（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-11-11 查阅 commit `487eab5`）。数据口径有三处不同（量比、主线、指数），写在该文件的注释里。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
 - **强平分桶与连环强平判定**：[`packages/market/src/liquidation-buckets.ts`](packages/market/src/liquidation-buckets.ts) 照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，2026-11-12 读）`lib/engine/derivatives.ts` 的 `bucketLiquidations`、`summarizeLiquidations`、`isLiquidationCascade` 改写为 TypeScript，输入换成本项目的强平类型，阈值改成可配置参数。版权行待核对（上游 LICENSE 末尾的版权行没填）。上游没有 NOTICE 文件，本项目不依赖该仓库。
 
 - **OKX 强平**：[`packages/service/src/exchanges/okx/liquidations.ts`](packages/service/src/exchanges/okx/liquidations.ts) 的订阅形状、方向判定、张数乘合约面值、按品种过滤，照 [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)（Apache License 2.0，提交 `3b895b7`，版权行待核对：其 LICENSE 末尾的版权行没填；2026-11-12 读 `lib/adapters/exchanges.ts` 的 `OKXFuturesAdapter`）的做法用 TypeScript 重新写出，字段口径以 OKX 官方文档为准。文件头部说明出处。本项目不依赖该仓库。

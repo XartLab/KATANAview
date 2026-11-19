@@ -15,12 +15,19 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.prevLimitUp': msg`昨日涨停今日表现`,
   'cn.limitUpReasons': msg`涨停原因`,
   'cn.ladder': msg`连板天梯`,
+  'cn.themes': msg`题材热点`,
+  'cn.themeMatrix': msg`题材轮动`,
   'cn.sentiment': msg`市场情绪`,
   'cn.boards': msg`板块`,
   'cn.breadth': msg`市场宽度`,
   'cn.changes': msg`盘中异动`,
   'cn.dragonTiger': msg`龙虎榜`,
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
+  'cn.fundFlow': msg`板块资金流向`,
+  'cn.stockFlow': msg`个股资金流向`,
+  'cn.hotStocks': msg`个股人气排行`,
+  'cn.intraday': msg`分时数据`,
+  'cn.news': msg`财经快讯`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

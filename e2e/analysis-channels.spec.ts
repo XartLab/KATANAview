@@ -56,24 +56,24 @@ const second = (page: Page) => page.locator('#pane2')
 
 test('点题材：同组另一个分析组件的板块跟着换；工具条写着板块、能清掉', async ({ page }) => {
   await open(page, { sector: true, tradeDate: true })
-  const cell = first(page).getByRole('button', { name: '联动组的板块换到 Robotics' }).first()
+  const cell = first(page).getByRole('button', { name: '联动组的板块换到 机器人' }).first()
   await expect(cell).toBeVisible()
   await cell.click()
-  await expect(second(page).locator('.kc-an-text').first()).toHaveText('Robotics')
+  await expect(second(page).locator('.kc-an-text').first()).toHaveText('机器人')
   // 点的是格子，不是整行：品种没换（两个面板都还没有品种）。
   const symbols = await page.evaluate(() =>
     ['harness', 'harness2'].map((id) => window.panelHarness.widget(id)?.symbol ?? null),
   )
   expect(symbols).toEqual([null, null])
-  await expect(second(page).locator('.kc-tool-channel').filter({ hasText: '板块' })).toContainText('Robotics')
+  await expect(second(page).locator('.kc-tool-channel').filter({ hasText: '板块' })).toContainText('机器人')
   await second(page).getByRole('button', { name: '清除板块' }).click()
   await expect(first(page).locator('.kc-tool-channel').filter({ hasText: '板块' })).toContainText('全部')
 })
 
 test('关掉板块同步：另一个不跟', async ({ page }) => {
   await open(page, { sector: false, tradeDate: true })
-  await first(page).getByRole('button', { name: '联动组的板块换到 Robotics' }).first().click()
-  await expect(first(page).locator('.kc-tool-channel').filter({ hasText: '板块' })).toContainText('Robotics')
+  await first(page).getByRole('button', { name: '联动组的板块换到 机器人' }).first().click()
+  await expect(first(page).locator('.kc-tool-channel').filter({ hasText: '板块' })).toContainText('机器人')
   await expect(second(page).locator('.kc-tool-channel').filter({ hasText: '板块' })).toContainText('全部')
 })
 

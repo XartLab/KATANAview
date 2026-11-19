@@ -7,7 +7,15 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 
-export type FeedFields = { time: string; name: string; type: string; value?: string; key?: string }
+export type FeedFields = {
+  time: string
+  name: string
+  type: string
+  value?: string
+  key?: string
+  /** 第二行的说明（涨停原因这类一段话），整行宽、灰字、一行放不下截断。 */
+  detail?: string
+}
 
 /** 新来的一条高亮多久（毫秒）。 */
 const FRESH_MS = 1500
@@ -20,6 +28,7 @@ export function FeedView({
   rows,
   fields,
   format = 'auto',
+  typeLabels,
   reason,
   onRow,
   rowLabel,
@@ -27,6 +36,8 @@ export function FeedView({
   rows: readonly TableRow[]
   fields: FeedFields
   format?: ValueFormat
+  /** 类型列的取值 → 显示的字（异动类型的英文编号换成「火箭发射」）；没列的值原样写。 */
+  typeLabels?: Readonly<Record<string, string>>
   reason?: string | Problem | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
@@ -64,10 +75,16 @@ export function FeedView({
         const key = keyOf(row)
         const time = row[fields.time]
         const value = fields.value ? formatValue(row[fields.value], format) : null
+        const type = plainText(row[fields.type])
+        const detail = fields.detail ? plainText(row[fields.detail]) : ''
         return (
           <li
             key={key}
-            className={[fresh.has(key) ? 'is-new' : '', onRow ? 'is-link' : ''].filter(Boolean).join(' ') || undefined}
+            className={
+              [fresh.has(key) ? 'is-new' : '', onRow ? 'is-link' : '', detail ? 'has-detail' : '']
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
             tabIndex={onRow ? 0 : undefined}
             aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
             onClick={onRow ? () => onRow(row) : undefined}
@@ -83,8 +100,9 @@ export function FeedView({
               {typeof time === 'number' && Number.isFinite(time) ? formatTime(time, false, zone) : '—'}
             </span>
             <span className="kc-an-feed-name">{plainText(row[fields.name]) || '—'}</span>
-            <span className="kc-an-feed-type">{plainText(row[fields.type])}</span>
+            <span className="kc-an-feed-type">{typeLabels?.[type] ?? type}</span>
             {value && <span className={`kc-an-feed-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>}
+            {detail && <span className="kc-an-feed-detail">{detail}</span>}
           </li>
         )
       })}
