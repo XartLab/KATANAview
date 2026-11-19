@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
+import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from '../exchanges/nasdaq/index.ts'
 import {
@@ -117,10 +118,13 @@ function ashareFromEnv(
 ): SourceAdapter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
+  const store = createSeriesStore({ dataDir })
   if (!value || value === 'real')
-    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined })
+    return withDaySeries(ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined }), {
+      store,
+    })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints })
+  return withDaySeries(ashareAdapter({ endpoints: given.endpoints }), { store })
 }
 
 /**

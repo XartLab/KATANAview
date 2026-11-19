@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import type { DatasetDefinition, DatasetField } from '../dataset.ts'
 import { CN_BOARD_TYPES } from './boards.ts'
+import { cnTradeDateParams } from './pools.ts'
 
 // A 股资金流向的标准数据集（#1801）：板块（行业、概念）的资金净流入，和个股的主力资金净流入排行。字段与单位只在这里定义，
 // 哪个连接能提供就在能力声明里写上。列照新浪「资金流向」页的板块资金流与个股资金流两张表（vip.stock.finance.sina.com.cn/moneyflow，
@@ -20,7 +21,8 @@ const CNY = 'CNY'
 const PERCENT = '%'
 
 /** 板块类型同板块行情（boards.ts）：概念或行业。两家的板块分法不同，板块代码各家一套，不互相对。 */
-export const cnFundFlowParams = z.object({ type: z.enum(CN_BOARD_TYPES) }).strict()
+/** date：同 cn.boards，往日的只有本机存过档的。 */
+export const cnFundFlowParams = z.object({ type: z.enum(CN_BOARD_TYPES), date: cnTradeDateParams.shape.date }).strict()
 export type CnFundFlowParams = z.infer<typeof cnFundFlowParams>
 
 /**

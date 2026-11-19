@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
+import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
@@ -140,7 +141,10 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
+      withDaySeries(ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }), {
+        store: createSeriesStore({ dataDir, log }),
+        log,
+      }),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,

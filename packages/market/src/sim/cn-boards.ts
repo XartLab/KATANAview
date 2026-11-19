@@ -92,6 +92,9 @@ const BREADTH = {
   amount: 1_100_000_000_000,
 }
 
+/** 涨停家数随交易日变（同一天不变），按日存档的测试才分得出是哪一天的。 */
+const dayShift = (date: string): number => (Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 7) * 3
+
 /** 取不到的原因：文字一份，同时放在消息和原因里（同真实源 pools.ts 的 PoolUnavailableError）。 */
 class BreadthUnavailableError extends WireError {
   constructor(code: 'not_ready' | 'non_trading_day' | 'source_unsupported', text: string) {
@@ -124,5 +127,11 @@ export async function querySimCnBoards(
   if (local.getUTCHours() * 60 + local.getUTCMinutes() < 9 * 60 + 25)
     throw new BreadthUnavailableError('not_ready', `${date} 的数据还没出`)
   const asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + 15 * 3_600_000)
-  return { dataset, asOf, availableAt: asOf, source, rows: [{ date, ...BREADTH }] }
+  return {
+    dataset,
+    asOf,
+    availableAt: asOf,
+    source,
+    rows: [{ date, ...BREADTH, limitUp: BREADTH.limitUp + dayShift(date) }],
+  }
 }
