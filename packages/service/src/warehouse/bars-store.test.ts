@@ -134,7 +134,7 @@ describe('块的读写', () => {
   it('装不下的不存（也不报错）：非标准周期、没登记的数据源、成交量为负、买入量比成交量还大、只读', async () => {
     const store = createWarehouseBarStore({ warehouse })
     await store.write(chunk({ interval: 'M5' }), dailyBars(3))
-    await store.write(chunk({ symbol: 'AAPL.XNAS' }), dailyBars(3))
+    await store.write(chunk({ symbol: 'AAPL.XXXX' }), dailyBars(3))
     await store.write(
       chunk(),
       dailyBars(3).map((b) => ({ ...b, volume: -1 })),

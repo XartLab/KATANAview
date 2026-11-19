@@ -124,6 +124,10 @@ msgstr "我的"
 msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
 msgstr "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "扩展"
+msgstr "扩展"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "改名与参数"
 msgstr "改名与参数"

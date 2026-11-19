@@ -14,12 +14,14 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
+import { useDerivativesWatch } from './derivatives-watch'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
-import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
+import { MARKET_SCOPES } from '../panels/catalog'
+import { usePackCatalog } from '../panels/pack-catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
@@ -46,6 +48,7 @@ import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
+import { DerivativesWatchNotice } from './DerivativesWatchNotice'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -64,6 +67,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
+  useDerivativesWatch(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
@@ -178,13 +182,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  const catalog = usePackCatalog(workspace?.market ?? 'all', MENU_CATALOG)
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
         {t`工作区不存在`}
       </div>
     )
-  const catalog = catalogFor(workspace.market, MENU_CATALOG)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)
@@ -415,6 +419,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <TradeLockToggle controller={controller} />
       </header>
       <TrialBar controller={controller} />
+      <DerivativesWatchNotice />
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}

@@ -17,6 +17,7 @@ import { SymbolState } from '../kit/SymbolState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutDomColumns, readPalette } from './dom-draw'
 import { DomHoverReadout } from './DomHoverReadout'
+import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
 import { useDomPosition } from './use-dom-position'
@@ -80,6 +81,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
     <DomLadder
       key={symbol}
       ctx={ctx}
+      now={source.now}
       source={source.id}
       symbol={symbol}
       precision={instrument.precision}
@@ -97,6 +99,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
 
 function DomLadder({
   ctx,
+  now,
   source,
   symbol,
   precision,
@@ -105,6 +108,8 @@ function DomLadder({
   trade,
 }: {
   ctx: PanelContext
+  /** 数据源的时钟（倒计时用）。 */
+  now: () => number
   source: string
   symbol: string
   precision: number
@@ -240,6 +245,7 @@ function DomLadder({
           onKeyDown={onKeyDown}
         >
           <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} />
+          <DomFunding source={source} symbol={symbol} now={now} />
           <div
             className="kc-dom-pressure"
             role="img"

@@ -22,6 +22,7 @@ import {
   type RiskView as WireRiskView,
   type RiskWatchItem,
   type TradingOpInput,
+  type EstopResult,
   type TradingRequestOp,
   type TradingResult,
   type TradingState as WireTradingState,
@@ -416,6 +417,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     action: (action: RiskActionInput): Promise<RiskResult> =>
       send('risk.action', { cid: newCid(), action }) as Promise<RiskResult>,
     reset: (): Promise<ExecutionResult> => command('risk.reset', {}),
+    /** 急停（#1991 M1）：服务先锁交易、叫引擎停，再撤挂单（保护性止损留着）；回答是清单：撤了哪些单、留着哪些单、剩下哪些仓位。 */
+    estop: (): Promise<EstopResult | ExecutionResult> =>
+      send('risk.estop', { cid: newCid() }) as Promise<EstopResult | ExecutionResult>,
     /** 如果设了这条限额，现在的使用度（确认对话框做「马上就会越限」的提醒用）。 */
     probe: (accountId: string, limit: Extract<RiskActionInput, { type: 'limit.set' }>['limit']) =>
       send('risk.probe', { account: accountId, limit }) as Promise<RiskProbeResult | ExecutionResult>,

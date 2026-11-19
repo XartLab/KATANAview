@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '../../styles/help.css'
 import { Markdown } from '../../ui/Markdown'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { parseHelpAddress, type HelpTarget } from './help-address'
 import { postReveal, useReveal } from './help-reveal'
-import { HELP_DOCS, helpTitle, isHelpDoc, loadHelpDoc, resolveHelpLink } from './help-docs'
+import {
+  allHelpDocs,
+  helpTitle,
+  isHelpDoc,
+  loadHelpDoc,
+  packHelpDocs,
+  resolveHelpLink,
+  subscribePackHelp,
+} from './help-docs'
 
 // 帮助（#1462）：docs/user/ 的用户文档随应用打包，在这里只读地渲染（现在只有中文）。状态是 { doc, anchor }（设置里的 doc、anchor），
 // 地址写法见 help-address.ts；换文档、跳锚点都走 ctx.dispatch，跟 window.katana 是同一个入口。
@@ -18,15 +26,18 @@ type Navigate = (target: HelpTarget) => void
 function Directory({ navigate }: { navigate: Navigate }) {
   const { t } = useLingui()
   const [titles, setTitles] = useState<Record<string, string> | null>(null)
+  const extra = useSyncExternalStore(subscribePackHelp, packHelpDocs, packHelpDocs)
+  const names = allHelpDocs(extra)
   useEffect(() => {
     let live = true
-    void Promise.all(HELP_DOCS.map((name) => loadHelpDoc(name).then((text) => [name, helpTitle(name, text)] as const)))
+    void Promise.all(names.map((name) => loadHelpDoc(name).then((text) => [name, helpTitle(name, text)] as const)))
       .then((entries) => live && setTitles(Object.fromEntries(entries)))
       .catch(() => live && setTitles({}))
     return () => {
       live = false
     }
-  }, [])
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- names 由 extra 算出，extra 变了才重取
+  }, [extra])
   return (
     <div className="kc-help-directory">
       <h1>{t`帮助文档`}</h1>
@@ -34,7 +45,7 @@ function Directory({ navigate }: { navigate: Navigate }) {
         <p className="kc-help-note">{t`正在读文档目录…`}</p>
       ) : (
         <ul>
-          {HELP_DOCS.map((name) => (
+          {names.map((name) => (
             <li key={name}>
               <button type="button" onClick={() => navigate({ doc: name, anchor: '' })}>
                 {titles[name] ?? name}

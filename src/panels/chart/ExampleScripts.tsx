@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
+import { Plus } from 'lucide-react'
+import { Led } from '../../ui/Led'
+import type { ExampleScript } from '../../analysis/script/examples'
+
+// 指标库的「示例」（M3，#1993）：内置的示例脚本，K 线形态做成指标而不是固定的策略菜单。一点加到图上；
+// 加上去的就是普通的脚本图层，可以改、可以存成「我的脚本」。行的样子跟「我的脚本」同一套。
+
+const LABELS = {
+  engulfing: {
+    name: msg`吞没形态`,
+    note: msg`看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势`,
+  },
+  hammer: {
+    name: msg`锤子线 · 射击之星`,
+    note: msg`长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）`,
+  },
+  doji: {
+    name: msg`十字星`,
+    note: msg`开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出`,
+  },
+} as const
+
+export const exampleName = (id: ExampleScript['id']) => LABELS[id].name
+
+export function ExampleScripts({
+  examples,
+  active,
+  onChart,
+  onActive,
+  onAdd,
+}: {
+  examples: readonly ExampleScript[]
+  active: number
+  /** 每个示例在这张图上有几个。 */
+  onChart: (example: ExampleScript) => number
+  onActive: (index: number) => void
+  onAdd: (example: ExampleScript) => void
+}) {
+  const { t, i18n } = useLingui()
+  const title = t`示例`
+  return (
+    <>
+      <div className="k-label kc-ib-head">
+        {title}
+        <span>{examples.length}</span>
+      </div>
+      <div role="listbox" aria-label={title}>
+        {examples.map((example, index) => {
+          const name = i18n._(LABELS[example.id].name)
+          const count = onChart(example)
+          return (
+            <div
+              key={example.id}
+              role="option"
+              aria-selected={index === active}
+              aria-label={name}
+              className="kc-ib-row"
+              onMouseEnter={() => onActive(index)}
+              onClick={() => onAdd(example)}
+            >
+              <span className="kc-ib-main">
+                <b>
+                  {name}
+                  {count > 0 && (
+                    <span className="kc-ib-on">
+                      <Led state="on" label={t`已在图上`} />
+                      <Trans>图上 {count}</Trans>
+                    </span>
+                  )}
+                </b>
+                <span className="kc-ib-meta">{i18n._(LABELS[example.id].note)}</span>
+              </span>
+              <span className="kc-ib-side kc-ib-script-side">
+                {index === active && (
+                  <span className="kc-ib-add">
+                    <Plus />
+                    <Trans>添加</Trans>
+                  </span>
+                )}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}

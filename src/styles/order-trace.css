@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 订单追踪对话框（#1992）：一条竖向的步骤列表（意图 → 网关 → 场所 → 成交 → 台账 → 图上），加成交表与父子单表。
+   现在 KatanaUI 没有这种「流程步骤」件，样式在应用侧最小实现；应搬进 KatanaUI 的件见 PR 正文。 */
+.kc-ot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 6px;
+}
+.kc-ot-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  color: var(--ink-200);
+}
+.kc-ot-head strong {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-ot-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kc-ot-step {
+  display: grid;
+  grid-template-columns: 64px 140px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: var(--hairline);
+  align-items: baseline;
+}
+.kc-ot-stage {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-ot-time {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption-size);
+}
+.kc-ot-step.is-bad .kc-ot-text {
+  color: var(--pnl-down);
+}
+.kc-ot-step.is-unknown .kc-ot-text {
+  color: var(--ink-300);
+}
+.kc-ot-section h4 {
+  margin: 0 0 6px;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--ink-200);
+}
+.kc-ot-bar {
+  display: inline-block;
+  width: 72px;
+  height: 6px;
+  vertical-align: middle;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--bg-300);
+  overflow: hidden;
+}
+.kc-ot-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ink-200);
+}
+.kc-ot-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink-100);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* 仓位簿里可点的盈亏数字：颜色跟着单元格的涨跌色，只在悬停时给一条虚线下划线，不抢眼。 */
+.kc-pb-pnl {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-pb-pnl:hover,
+.kc-pb-pnl:focus-visible {
+  text-decoration: underline dotted;
+}

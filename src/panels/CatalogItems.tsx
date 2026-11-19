@@ -54,6 +54,9 @@ export function CatalogItems({
         <Menu.Item onSelect={() => onPick(item.kind, catalogSettings(item))}>
           <MenuItemLabel>{item.name}</MenuItemLabel>
           {!isBuilt(item.kind) && <MenuItemHint>{t`未实装`}</MenuItemHint>}
+          {item.pack && (
+            <MenuItemHint>{item.pack.builtin ? t`内置` : `${item.pack.id} ${item.pack.version ?? ''}`}</MenuItemHint>
+          )}
         </Menu.Item>
         {onPin && !item.tool && (
           <Menu.CheckboxItem

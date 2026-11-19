@@ -55,7 +55,7 @@ export const MARKET_SCOPES: readonly { id: MarketScope; readonly name: string }[
   },
 ]
 
-export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA'
+export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA' | 'Extension'
 
 export type CatalogItem = {
   kind: string
@@ -73,6 +73,8 @@ export type CatalogItem = {
    * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
    */
   tool?: string
+  /** 扩展包登记的项（#2058）：来源写在这里（内置包也是）；面板目录自己的项没有。 */
+  pack?: { id: string; version: string | null; builtin: boolean }
 }
 
 export type CatalogEntry =
@@ -187,6 +189,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         'tickerTape',
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
         () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
+      ),
+      ours(
+        'extensionWidget',
+        () => i18n._({ id: 'panel.extensionWidget.title', message: '扩展部件' }),
+        () =>
+          i18n._({
+            id: 'panel.extensionWidget.reference',
+            message: 'KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #2056）',
+          }),
       ),
       om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
       om('news', () => i18n._({ id: 'panel.news.title', message: '新闻' }), 'OpenMarket Panels › News'),
@@ -323,15 +334,6 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.fundamentals.title', message: '基本面' }),
         () => i18n._({ id: 'panel.fundamentals.reference', message: 'KATANA 研究' }),
       ),
-      tool(
-        () => i18n._({ id: 'panel.analysis-tool.economic-calendar.title', message: '经济日历' }),
-        'economic-calendar',
-        () =>
-          i18n._({
-            id: 'panel.analysis-tool.economic-calendar.reference',
-            message: 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）',
-          }),
-      ),
     ],
   ),
   group(
@@ -361,6 +363,15 @@ export const CATALOG: readonly CatalogEntry[] = [
         'runCenter',
         () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
         () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
+      ),
+      ours(
+        'whiteboard',
+        () => i18n._({ id: 'panel.whiteboard.title', message: '研究白板' }),
+        () =>
+          i18n._({
+            id: 'panel.whiteboard.reference',
+            message: 'KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）',
+          }),
       ),
       ours(
         'inbox',

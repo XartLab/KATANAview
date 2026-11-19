@@ -88,6 +88,8 @@ export type ChannelServerOptions = {
   engine?: EngineHost
   /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
+  /** 强平常驻订阅（derivatives.watch，#1995）：把要盯的永续品种换成这一批，回 { watching: 实际订上几个, requested: 列表里的永续几个 }；没有（比如非 main 范围的连接）就回 unavailable。 */
+  watchDerivatives?(symbols: readonly string[]): { watching: number; requested: number }
 }
 
 /** 回放历史块缓存的管理：占用、改上限（写完按新上限淘汰）、清空（正在读写的块留着）。 */
@@ -331,7 +333,11 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
 
 const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op : never]?: StreamHandler<Op> } = {
   'quotes.subscribe': (ctx, { refs }) =>
-    method(ctx.source.subscribeQuotes, 'subscribeQuotes')(refs, (quotes) => ctx.data([...quotes])),
+    method(ctx.source.subscribeQuotes, 'subscribeQuotes')(
+      refs,
+      (quotes) => ctx.data([...quotes]),
+      (live, message) => ctx.status(live, message),
+    ),
   'bars.subscribe': (ctx, { symbol, interval, since, adjust }) => {
     const feed = feedOf(ctx.source)
     const mode = adjusted(ctx.info, adjust)
@@ -667,6 +673,14 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
             if (!channel.closed) failHere(error)
           },
         )
+        return
+      }
+      if (opName === 'derivatives.watch') {
+        const watch = options.watchDerivatives
+        if (!watch) throw new WireError('unavailable', '本机服务没有强平常驻订阅')
+        data(watch((params as OpParams<'derivatives.watch'>).symbols))
+        frame({ type: 'done', id })
+        end(id)
         return
       }
       if (opName === 'replay.end') {

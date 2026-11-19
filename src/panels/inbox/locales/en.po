@@ -79,7 +79,7 @@ msgstr "Reading the inbox"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "没有连上本机服务"
-msgstr ""
+msgstr "Not connected to the local service"
 
 #. placeholder {0}: formatDateTime(inbox.updatedAt)
 #: src/panels/inbox/InboxBody.tsx

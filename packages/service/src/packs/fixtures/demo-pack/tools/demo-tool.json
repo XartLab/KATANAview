@@ -1,0 +1,15 @@
+{
+  "title": "Demo tool",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["t"]
+    },
+    {
+      "id": "t",
+      "component": "Text",
+      "text": "v1"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "title": "pack.ashare-market.dt.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["table"]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "call": "query",
+        "args": {
+          "dataset": "cn.dragonTiger",
+          "params": {
+            "date": {
+              "path": "/tradeDate"
+            }
+          }
+        }
+      },
+      "sortBy": "netBuyAmount",
+      "descending": true,
+      "link": "symbol",
+      "limit": 100,
+      "empty": "pack.ashare-market.dt.empty",
+      "columns": [
+        {
+          "key": "name",
+          "label": "pack.ashare-market.c.name",
+          "format": "text"
+        },
+        {
+          "key": "changePercent",
+          "label": "pack.ashare-market.c.change",
+          "format": "percent"
+        },
+        {
+          "key": "netBuyAmount",
+          "label": "pack.ashare-market.c.net",
+          "format": "compact",
+          "item": "centerBar",
+          "max": 1000000000.0
+        },
+        {
+          "key": "reason",
+          "label": "pack.ashare-market.c.reason",
+          "format": "text"
+        },
+        {
+          "key": "turnoverRate",
+          "label": "pack.ashare-market.c.turnover",
+          "format": "percent",
+          "signed": false
+        },
+        {
+          "key": "change1d",
+          "label": "pack.ashare-market.c.c1",
+          "format": "percent"
+        },
+        {
+          "key": "change5d",
+          "label": "pack.ashare-market.c.c5",
+          "format": "percent"
+        }
+      ]
+    }
+  ]
+}

@@ -124,6 +124,10 @@ msgstr "Mine"
 msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
 msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "扩展"
+msgstr "Extensions"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "改名与参数"
 msgstr "Rename and parameters"

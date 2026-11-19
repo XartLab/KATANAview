@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "、请引擎停下"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "（失败）"
+msgstr ""
+
 #. placeholder {0}: rows.length
 #: src/panels/run-center/InstancesView.tsx
 msgid "{0} 个实例"
@@ -17,11 +25,21 @@ msgstr "{0} instances"
 msgid "{0} 个策略"
 msgstr "{0} strategies"
 
+#. placeholder {0}: age.value
+#: src/panels/run-center/MonitorView.tsx
+msgid "{0} 分钟前"
+msgstr "{0} min ago"
+
 #. placeholder {0}: instance.id
 #. placeholder {1}: instance.account
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 msgstr "{0} runs on live account {1}; the changed parameters will trade real money from the next bar:"
+
+#. placeholder {0}: age.value
+#: src/panels/run-center/MonitorView.tsx
+msgid "{0} 小时前"
+msgstr ""
 
 #. placeholder {0}: run.stepCount
 #. placeholder {1}: run.tokens
@@ -33,6 +51,25 @@ msgstr ""
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 的参数"
 msgstr "Parameters of {0}"
+
+#. placeholder {0}: age.value
+#: src/panels/run-center/MonitorView.tsx
+msgid "{0} 秒前"
+msgstr ""
+
+#. placeholder {0}: names[dimension]
+#: src/panels/run-center/MonitorView.tsx
+msgid "{0}：{label}"
+msgstr ""
+
+#. placeholder {0}: component.name
+#: src/panels/run-center/MonitorView.tsx
+msgid "{0}：{state}"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "{actions} 件待处理"
+msgstr ""
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "{id} 的额度"
@@ -56,6 +93,14 @@ msgstr "{name} {id} did not go through: {message}"
 msgid "{name}实例"
 msgstr "{name} instance"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "{p50} / {p95} 毫秒"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "5 分钟内错误数"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
 msgstr ""
@@ -64,6 +109,18 @@ msgstr ""
 msgid "cron 表达式（分 时 日 月 周）"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "Telegram 对话号"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "Webhook 地址（保存后不再显示）"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "上穿"
+msgstr "Crosses above"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr ""
@@ -71,6 +128,10 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "下单前拦：超额的单进不了网关"
 msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "下穿"
+msgstr "Crosses below"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
@@ -94,9 +155,17 @@ msgstr "Buy"
 msgid "事件"
 msgstr "Event"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "事件流"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
 msgstr "Guards after the fact: pauses when a line is hit; does not block orders"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "交易"
+msgstr "Trades"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -110,6 +179,11 @@ msgstr "Trade lock"
 msgid "交易锁锁着"
 msgstr "Trade lock is on"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "从现在起静默"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "仓位"
 msgstr "Positions"
@@ -123,9 +197,26 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 msgid "代码：<0>{0}</0>"
 msgstr "Symbol: <0>{0}</0>"
 
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "价格告警"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "价格提醒"
+msgstr "Price alert"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "价格提醒（服务端判定）"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "价格提醒已设"
+msgstr ""
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "任务"
@@ -147,6 +238,10 @@ msgstr ""
 msgid "任务运行"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "低于"
+msgstr "Less than"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
 msgstr ""
@@ -164,9 +259,17 @@ msgstr "Save"
 msgid "保存参数"
 msgstr "Save parameters"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "保存渠道"
+msgstr ""
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "保存额度"
 msgstr "Save budget"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "保护单"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "保证金"
@@ -196,6 +299,22 @@ msgstr "Stop engine"
 msgid "入场"
 msgstr "Entry"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "全部停止"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "全部恢复"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "关掉"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "关着"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "其他"
 msgstr "Other"
@@ -203,6 +322,10 @@ msgstr "Other"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "Low"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "最后心跳"
+msgstr ""
 
 #. placeholder {0}: task.caps.maxSteps
 #. placeholder {1}: task.caps.maxTokens
@@ -231,6 +354,10 @@ msgstr "Latest {0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "Last order {lastText}"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "最近的推送"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "最长几秒"
@@ -267,6 +394,7 @@ msgstr "Faulted"
 msgid "出错：{said}"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "删除"
 msgstr "Delete"
@@ -276,9 +404,21 @@ msgstr "Delete"
 msgid "删除 {0}"
 msgstr "Delete {0}"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "删除已停止"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "加「错误率超限」规则"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "Action"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "升级"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "单笔名义上限"
@@ -293,6 +433,7 @@ msgid "占用"
 msgstr "Usage"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
@@ -317,6 +458,11 @@ msgstr "Parameters {0}"
 msgid "参数已保存"
 msgstr "Parameters saved"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "发测试消息"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -349,9 +495,27 @@ msgstr "Free"
 msgid "可用写工具（只进待确认）"
 msgstr ""
 
+#. placeholder {0}: item.count
+#: src/panels/run-center/AlertRouting.tsx
+msgid "合并了 {0} 条"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "合约"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "同步"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/TaskForm.tsx
 msgid "名称"
 msgstr "Description"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "告警"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
@@ -362,6 +526,10 @@ msgstr "Command line"
 msgid "品种"
 msgstr "Instrument"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "回撤占线"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "Drawdown line"
@@ -370,14 +538,31 @@ msgstr "Drawdown line"
 msgid "回补完成后"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "在线"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "地址读不出来"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
 msgstr "Exchange"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "备注"
+msgstr "Note"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "多"
 msgstr "Long"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "失联"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/task-runs-model.ts
 msgid "失败"
 msgstr "Failed"
@@ -397,6 +582,7 @@ msgid "定时 {0}{1}"
 msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实例"
@@ -418,9 +604,33 @@ msgstr "Instance {id} stops and cannot be resumed from here afterwards."
 msgid "实例 {id} 恢复运行。"
 msgstr "Instance {id} resumes running."
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例仓位未同步"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例回撤到线，已被暂停"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例报了一条错误"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例报错"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "实例状态"
 msgstr "Instance state"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "实例状态变了"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "实例错误率超限"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -456,13 +666,55 @@ msgstr "Stopped"
 msgid "已停止"
 msgstr "Stopped"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已停止 — 已触发"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已停止 — 手动"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已升级（已升级通知）"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "已发撤单待确认"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已发送"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "已同步"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已实现"
 msgstr "Realized"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "已解除"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "已过期"
+msgstr "Expired"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
 msgstr "Disposed"
+
+#. placeholder {0}: result.engineRequested ? t`、请引擎停下` : ''
+#. placeholder {1}: result.canceled.length
+#. placeholder {2}: result.requested.length
+#. placeholder {3}: result.failed.length
+#. placeholder {4}: result.kept.length
+#. placeholder {5}: result.positions.length
+#: src/panels/run-center/MonitorView.tsx
+msgid "已锁交易{0}。撤了 {1} 张单，已发撤单待确认 {2} 张，撤失败 {3} 张，留着 {4} 张（保护性止损），还有 {5} 个仓位（急停不平仓）。"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "币种"
@@ -484,6 +736,14 @@ msgstr "Flat"
 msgid "平仓"
 msgstr "Close"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "延迟"
+msgstr "Latency"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "延迟 p95"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "Avg open price"
@@ -492,10 +752,22 @@ msgstr "Avg open price"
 msgid "开服务后补跑一次"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "开着"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎"
+msgstr ""
+
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎：{0}"
 msgstr "Engine: {0}"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎：未连接"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
@@ -534,10 +806,32 @@ msgstr "No plans in the engine"
 msgid "当前回撤 {0}"
 msgstr "Drawdown now {0}"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "待处理"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "急停"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "急停已执行"
+msgstr ""
+
+#. placeholder {0}: outcome.failed ?? ''
+#: src/panels/run-center/MonitorView.tsx
+msgid "急停没有完成：{0}"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "急停结果"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "Total"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "恢复"
 msgstr "Resume"
@@ -558,6 +852,10 @@ msgstr "Manual"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "打开"
+msgstr "Open"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "Execution: replay, simulated and live are never mixed"
@@ -574,13 +872,78 @@ msgstr "Working orders"
 msgid "挂单 {working}"
 msgstr "{working} working"
 
+#. placeholder {0}: ESTOP_HOLD_MS / 1000
+#: src/panels/run-center/MonitorView.tsx
+msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按名称"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按名称或品种搜索"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按时间"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "按状态"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒"
+msgstr "Alert"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒价格"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒列表"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒品种"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒工具条"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒排序"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒条件"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "提醒视图"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "搜索提醒"
 msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
 msgstr "Loosen request withdrawn"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "撤失败的单"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "撤掉的单"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "操作"
@@ -653,6 +1016,14 @@ msgstr "Loosen budget"
 msgid "数量"
 msgstr "Qty"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "断了"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "断线"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "新建任务"
@@ -668,6 +1039,22 @@ msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "无人值守任务：到点由本机服务里的助手跑，写好的报告放进收件箱"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "无数据"
+msgstr "No data"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "日志"
+msgstr "Log"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "日志工具条"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "日志更多操作"
 msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
@@ -688,6 +1075,14 @@ msgstr "Pause"
 msgid "暂停后才能改"
 msgstr "Pause first to edit"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "更多操作"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "有缺口"
+msgstr ""
+
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
@@ -701,8 +1096,16 @@ msgstr ""
 msgid "服务环境变量里的模型"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "服务还没报"
+msgstr ""
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "服务重启时被打断"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "未同步"
 msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
@@ -712,6 +1115,10 @@ msgstr "No budget set"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
 msgstr "Not running"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "未连接"
+msgstr "Not connected"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没有配外部引擎"
@@ -767,6 +1174,19 @@ msgstr "Starting"
 msgid "正在读任务"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "正在读监控"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "正常"
+msgstr "Normal"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有"
+msgstr "None"
+
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "No positions"
@@ -783,27 +1203,89 @@ msgstr ""
 msgid "没有可用的模型：{said}"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有回答"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有实例：引擎没连上，或还没有跑着的实例"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "No engine data"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有待处理的事"
+msgstr ""
+
+#. placeholder {0}: (result as { error: string }).error
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有成功：{0}"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "No working orders"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有渠道投递"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有符合的提醒"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "没有连上本机服务"
-msgstr ""
+msgstr "Not connected to the local service"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "没有连上本机服务：无人值守任务跑在本机服务里"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "没有连上本机服务：监控与告警跑在本机服务里"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "没有静默"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "测试消息已发出"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "深度"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "清空"
+msgstr "Clear"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "渠道名称"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "渠道地址"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "渠道已保存"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "渠道类型"
+msgstr ""
+
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "状态"
 msgstr "Status"
@@ -811,6 +1293,14 @@ msgstr "Status"
 #: src/panels/run-center/InstancesView.tsx
 msgid "状态：{stateText}"
 msgstr "State: {stateText}"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "生效"
+msgstr "Active"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "生效 — 静默中"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
@@ -820,9 +1310,33 @@ msgstr "Role"
 msgid "申请放宽限额"
 msgstr "Loosen limits requested"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "留着的仓位"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "留着的单"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "监控"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "监控告警"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "监控规则"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "Research"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "确认"
+msgstr "Confirm"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "确认修改"
@@ -831,6 +1345,10 @@ msgstr "Confirm change"
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "确认修改实盘实例的参数"
 msgstr "Confirm changing a live instance's parameters"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "确认全部已升级的提醒"
+msgstr ""
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"
@@ -847,6 +1365,10 @@ msgstr "Limits loosen confirmed"
 #: src/panels/run-center/run-center-model.ts
 msgid "空"
 msgstr "Short"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "窗口内错误数"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -884,6 +1406,10 @@ msgstr ""
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "行情"
+msgstr "Market data"
+
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "被拒的下单"
 msgstr "Rejected orders"
@@ -900,6 +1426,10 @@ msgstr "Enter a number"
 msgid "要填大于 0 的数"
 msgstr "Enter a number greater than 0"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "要处理"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
 msgstr "Must be a number"
@@ -911,6 +1441,18 @@ msgstr "Must be an integer"
 #: src/panels/run-center/run-center-model.ts
 msgid "要是文字"
 msgstr "Must be text"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "规则已保存"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "规则目标"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "规则阈值"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "解除停止"
@@ -924,10 +1466,15 @@ msgstr "Trigger"
 msgid "触发方式"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "触发日志"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录"
 msgstr ""
@@ -937,9 +1484,17 @@ msgstr ""
 msgid "记录 {0}"
 msgstr ""
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "设提醒"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "详情"
 msgstr "Details"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "请知悉"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -996,6 +1551,14 @@ msgstr "Run Center"
 msgid "运行记录"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有事件"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "还没有价格提醒"
+msgstr ""
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr ""
@@ -1004,9 +1567,29 @@ msgstr ""
 msgid "还没有干预"
 msgstr "No interventions yet"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "还没有心跳"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有成交"
 msgstr "No fills yet"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "还没有推送过"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "还没有渠道：只有要人处理的事会推送，没有渠道就只进通知中心"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "还没有规则"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "还没有触发过"
+msgstr ""
 
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"
@@ -1024,13 +1607,53 @@ msgstr "This instance's catalog entry has no parameter schema, so its parameters
 msgid "这个策略没有这项参数"
 msgstr "This strategy has no such parameter"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
+msgstr ""
+
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接"
+msgstr "Connections"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接：未连接"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接恢复"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接断了，下面是最后一次读到的"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接断线"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接状态"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "连接的六个方面"
 msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "Retired"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "通知渠道"
+msgstr ""
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "通知渠道发送失败"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "重试"
@@ -1046,6 +1669,10 @@ msgstr ""
 msgid "重跑 {0}"
 msgstr ""
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "错误（5 分钟）"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "错过了怎么办"
 msgstr ""
@@ -1053,6 +1680,22 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "Degraded"
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "静默"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "静默分钟数"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "静默备注"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "静默已设：这段时间内不推送，通知中心照常记录"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
@@ -1081,3 +1724,11 @@ msgstr "Risk paused"
 #: src/panels/run-center/InstancesView.tsx
 msgid "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
 msgstr "Risk paused: drawdown {0} hit the line {1}; drawdown now {2}."
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "飞书"
+msgstr ""
+
+#: src/panels/run-center/AlertRouting.tsx
+msgid "高于"
+msgstr "Greater than"

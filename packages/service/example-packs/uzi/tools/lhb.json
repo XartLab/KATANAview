@@ -1,0 +1,64 @@
+{
+  "title": "pack.uzi.lhb.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["table"]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "call": "query",
+        "args": {
+          "dataset": "uzi.lhb",
+          "params": {
+            "symbol": {
+              "path": "/symbol"
+            }
+          }
+        }
+      },
+      "sortBy": "net",
+      "descending": true,
+      "empty": "pack.uzi.lhb.empty",
+      "columns": [
+        {
+          "key": "date",
+          "label": "pack.uzi.c.date",
+          "format": "text"
+        },
+        {
+          "key": "seat",
+          "label": "pack.uzi.c.seat",
+          "format": "text"
+        },
+        {
+          "key": "youzi",
+          "label": "pack.uzi.c.youzi",
+          "format": "text"
+        },
+        {
+          "key": "buy",
+          "label": "pack.uzi.c.buy",
+          "format": "compact",
+          "signed": false
+        },
+        {
+          "key": "sell",
+          "label": "pack.uzi.c.sell",
+          "format": "compact",
+          "signed": false
+        },
+        {
+          "key": "net",
+          "label": "pack.uzi.c.net",
+          "format": "compact",
+          "item": "centerBar",
+          "max": 100000000.0
+        }
+      ]
+    }
+  ]
+}

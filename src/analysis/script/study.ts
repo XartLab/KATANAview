@@ -306,6 +306,10 @@ export function toOutput(
           index: at,
           position,
           ...(position === 'price' ? { price: value } : {}),
+          // 悬停与右键的挂点：id 是输出槽加根号（挪之前那一根，同一槽一根只有一个），说明写脚本名、输出名与值。
+          id: `${index}:${bar}`,
+          tooltip: `${definition.title} · ${slot.title} · ${formatValue(value, definition)}`,
+          value,
           shape: slot.shape ?? 'circle',
           color: each?.[bar] ?? color,
           ...(text === undefined ? {} : { text }),

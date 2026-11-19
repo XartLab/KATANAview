@@ -296,6 +296,20 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'ATAS',
     'open-interest',
   ),
+  def(
+    'funding-rate',
+    () => i18n._({ id: 'study.funding-rate.title', message: '资金费率' }),
+    'orderflow',
+    'pane',
+    'OpenMarket',
+  ),
+  def(
+    'liquidations',
+    () => i18n._({ id: 'study.liquidations.title', message: '强平' }),
+    'orderflow',
+    'pane',
+    'OpenMarket',
+  ),
   def('order-block', () => i18n._({ id: 'study.order-block.title', message: '订单块' }), 'orderflow', 'overlay'),
   def('order-flow', () => i18n._({ id: 'study.order-flow.title', message: '订单流指标' }), 'orderflow', 'flow'),
   def('speed-of-tape', () => i18n._({ id: 'study.speed-of-tape.title', message: '成交速度' }), 'orderflow', 'pane'),
@@ -653,8 +667,9 @@ const REQUIRES_NAME: Record<'open-interest', () => string> = {
 }
 
 export function requirementOf(item: IndicatorDef): string | null {
-  if (studyDef(item.ref)) return null
+  // 持仓量有了计算实现，但数据要永续合约才有，所以外部数据先于「有实现」判断。
   if (item.external) return REQUIRES_NAME[item.external]()
+  if (studyDef(item.ref)) return null
   if (item.category === 'technical') return null
   if (item.category === 'book' || item.category === 'heat') return 'L2'
   return i18n._({ id: 'indicator.requires.tape', message: '逐笔' })
