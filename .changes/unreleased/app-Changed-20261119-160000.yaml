@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Graphite is now the default theme.** A workbench opened for the first time uses the neutral-grey Graphite theme instead of the warm Console one. If you already picked a theme in Settings, it stays as you set it; Console is still available under Settings > Appearance."
+time: 2026-11-19T16:00:00Z

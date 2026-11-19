@@ -6,4 +6,6 @@
 export const e2eEnvDefine = {
   'import.meta.env.DEV': 'true',
   'import.meta.env.PROD': 'false',
+  // 默认主题已是 Graphite（#1775）；断言具体颜色的浏览器用例是在 Console 上量的，测试用的打包先钉在 Console，逐个挪过去以后删掉这一行。
+  'import.meta.env.VITE_E2E_THEME': '"console"',
 }

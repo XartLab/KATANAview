@@ -6,14 +6,16 @@ import { useSyncExternalStore } from 'react'
 // 出处（2026-10-17 读取）：Apple「Adopting Liquid Glass」说「减少透明度」「增强对比」下玻璃要退化
 // https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass ；
 // 浏览器的 prefers-reduced-transparency 是 CSS Media Queries Level 5 的媒体特性，跟系统的「降低透明度」，所以我们两处都认：系统的或设置里的开关，任一开着就实色。
-// 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准；默认主题等用户定，这一版仍是 Console。
+// 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准。默认主题是 Graphite（用户 2026-11-11、11-14 定，11-19 又提：Console 的暖黄底「太难看」，#1775）；Console 留作可切主题。
 
 export const THEMES = [
   ['console', 'Console'],
   ['graphite', 'Graphite'],
 ] as const satisfies readonly (readonly [string, string])[]
 export type Theme = (typeof THEMES)[number][0]
-export const DEFAULT_THEME: Theme = 'console'
+// 浏览器测试的两份打包把 VITE_E2E_THEME 写成 console（scripts/e2e-env-define.ts）：断言具体 rgb 的用例是在 Console 上量的，挪到 Graphite 之前先钉在那边（#1775）。
+// 正式构建与开发服务器没有这个变量，默认就是 Graphite。
+export const DEFAULT_THEME: Theme = import.meta.env.VITE_E2E_THEME === 'console' ? 'console' : 'graphite'
 
 export const isTheme = (value: unknown): value is Theme => THEMES.some(([id]) => id === value)
 

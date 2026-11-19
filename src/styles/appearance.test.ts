@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
-import { applyAppearance } from './appearance'
+import { DEFAULT_APPEARANCE, applyAppearance, decodeAppearance } from './appearance'
 
 const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
@@ -39,6 +39,11 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi! + 0.05) / (lo! + 0.05)
 }
+
+it('默认主题是 Graphite（#1775）：没选过主题的人看到的不是 Console 的暖黄', () => {
+  expect(DEFAULT_APPEARANCE.theme).toBe('graphite')
+  expect(decodeAppearance(undefined).theme).toBe('graphite')
+})
 
 describe('Graphite 的色板', () => {
   it('每个主题化的颜色都有 Graphite 的值', () => {
