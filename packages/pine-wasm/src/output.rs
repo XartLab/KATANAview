@@ -345,3 +345,83 @@ pub fn symbol(source: &str, index: usize, new_name: Option<&str>) -> Value {
         "rename": rename,
     })
 }
+
+/// 时段统计的回答：一个问题（Outcome）在 `bars`（每根 6 个 f64，同 run）覆盖的那些天里发生的频率。
+/// `filter_json`：`{ weekdays?: ["Mon",…], gap?: "any|up|down", gap_min_pct?, gap_max_pct?, prior_day?: "any|up|down" }`，没给的不限制。
+/// `us_stock`：美股常规时段算一天，否则按 UTC 日历日。不认识的问题与星期名是 error，不静默当成别的。
+pub fn session_stats(bars: &[f64], bar_ms: i64, us_stock: bool, outcome: &str, filter_json: &str) -> Value {
+    use crate::model::session_stats::{Filter, MarketHours, Outcome, Side, WeekdaySet, compute};
+    let Some(outcome) = Outcome::ALL.into_iter().find(|candidate| candidate.slug() == outcome) else {
+        return json!({ "ok": false, "reason": "unknown_outcome" });
+    };
+    let given: Value = serde_json::from_str(filter_json).unwrap_or(Value::Null);
+    let side = |key: &str| match given.get(key).and_then(Value::as_str) {
+        Some("up") => Some(Side::Up),
+        Some("down") => Some(Side::Down),
+        Some("any") | None => Some(Side::Any),
+        Some(_) => None,
+    };
+    let (Some(gap), Some(prior_day)) = (side("gap"), side("prior_day")) else {
+        return json!({ "ok": false, "reason": "bad_filter" });
+    };
+    let weekdays = match given.get("weekdays").and_then(Value::as_array) {
+        None => WeekdaySet::ALL,
+        Some(list) => {
+            let names: Vec<&str> = list.iter().filter_map(Value::as_str).collect();
+            match WeekdaySet::from_names(&names) {
+                Some(set) if names.len() == list.len() => set,
+                _ => return json!({ "ok": false, "reason": "bad_filter" }),
+            }
+        }
+    };
+    let filter = Filter {
+        weekdays,
+        gap,
+        gap_min_pct: given.get("gap_min_pct").and_then(Value::as_f64),
+        gap_max_pct: given.get("gap_max_pct").and_then(Value::as_f64),
+        prior_day,
+    };
+    let klines: Vec<crate::model::Kline> = bars
+        .chunks_exact(6)
+        .map(|b| crate::model::Kline {
+            open_time: b[0] as i64,
+            close_time: (b[0] + bar_ms as f64) as i64,
+            open: b[1],
+            high: b[2],
+            low: b[3],
+            close: b[4],
+            volume: b[5],
+        })
+        .collect();
+    let hours = if us_stock { MarketHours::UsStock } else { MarketHours::Continuous };
+    let stats = match compute(&klines, bar_ms, hours, outcome, &filter) {
+        Ok(stats) => stats,
+        Err(why) => {
+            use crate::model::session_stats::Unavailable;
+            let reason = match why {
+                Unavailable::NoBars => "no_bars",
+                Unavailable::TooCoarse => "too_coarse",
+                Unavailable::NeedsIntraday => "needs_intraday",
+            };
+            return json!({ "ok": false, "reason": reason });
+        }
+    };
+    let estimate = |e: &crate::model::session_stats::Estimate| {
+        json!({ "hits": e.hits, "n": e.n, "proportion": e.proportion().map(number), "interval": e.interval().map(|(low, high)| json!([number(low), number(high)])) })
+    };
+    json!({
+        "ok": true,
+        "outcome": outcome.slug(),
+        "intraday": stats.intraday,
+        "sessions": stats.sessions,
+        "span": stats.span.map(|(from, to)| json!([[from.0, from.1, from.2], [to.0, to.1, to.2]])),
+        "estimate": estimate(&stats.estimate),
+        "stability": stats.stability.as_ref().map(|s| json!({ "older": estimate(&s.older), "newer": estimate(&s.newer), "agree": s.agree })),
+        "per_year": stats.per_year.iter().map(|row| json!({ "year": row.year, "estimate": estimate(&row.estimate) })).collect::<Vec<_>>(),
+        "timing": stats.timing.as_ref().map(|t| json!({ "n": t.n, "median": t.median, "p25": t.p25, "p75": t.p75, "p90": t.p90 })),
+        "notes": stats.notes.iter().map(|note| match note {
+            crate::model::session_stats::Note::BoundaryOpen => "boundary_open",
+            crate::model::session_stats::Note::NoGaps => "no_gaps",
+        }).collect::<Vec<_>>(),
+    })
+}

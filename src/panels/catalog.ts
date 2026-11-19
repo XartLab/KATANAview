@@ -315,6 +315,15 @@ export const CATALOG: readonly CatalogEntry[] = [
             message: 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位',
           }),
       ),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.session-stats.title', message: '时段统计' }),
+        'session-stats',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.session-stats.reference',
+            message: 'KATANA 内置分析工具 · 缺口回补、前日高低突破、当天收阳的历史频率，带样本数与 95% 区间',
+          }),
+      ),
     ],
   ),
   group(

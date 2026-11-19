@@ -449,3 +449,47 @@ test('analysis-language-switch', async ({ page }) => {
   await expect(headline).toContainText('Latest bar')
   await expect(headline).not.toContainText('最近收盘')
 })
+
+// 时段统计（#2153）：Worker 里的引擎按联动品种的 K 线算，六个问题一张表。看用户看到的：每行的样本天数是整数、命中率就是命中天数 / 样本天数、
+// 区间包住命中率；小时线上六个问题都有答案，日线上要小时线的两个问题写明原因、数是「—」。
+test('analysis-session-stats', async ({ page }) => {
+  test.setTimeout(60_000)
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: SIM1,
+    width: 1100,
+    height: 360,
+    settings: { tool: 'session-stats', interval: 'H1', count: 400 },
+  })
+  const rows = page.locator('.kc-an-table tbody tr')
+  await expect(rows).toHaveCount(6, { timeout: 45_000 })
+  const cells = async (row: number) => (await rows.nth(row).locator('td').allTextContents()).map((text) => text.trim())
+  // 列：问题、样本天数、命中天数、命中率、区间下限、区间上限、较早一半、较晚一半、说明。
+  const dayUp = await cells(1)
+  expect(dayUp[0]).toBe('当天收阳')
+  const [n, hits] = [Number(dayUp[1]), Number(dayUp[2])]
+  expect(n).toBeGreaterThan(5)
+  expect(hits).toBeLessThanOrEqual(n)
+  const percent = (text: string) => Number(text.replace('%', ''))
+  expect(percent(dayUp[3])).toBeCloseTo((hits / n) * 100, 1)
+  expect(percent(dayUp[4])).toBeLessThanOrEqual(percent(dayUp[3]))
+  expect(percent(dayUp[5])).toBeGreaterThanOrEqual(percent(dayUp[3]))
+  // 小时线：第一根的高低被破的两个问题也有样本。
+  for (const row of [4, 5]) expect(Number((await cells(row))[1])).toBeGreaterThan(0)
+
+  // 日线：要小时线的两个问题没有数、写原因。
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: SIM1,
+    width: 1100,
+    height: 360,
+    settings: { tool: 'session-stats', interval: 'D', count: 100 },
+  })
+  await expect(rows).toHaveCount(6, { timeout: 45_000 })
+  for (const row of [4, 5]) {
+    const cell = await cells(row)
+    expect(cell[1]).toBe('—')
+    expect(cell[8]).toContain('小时线')
+  }
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

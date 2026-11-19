@@ -2449,6 +2449,11 @@ msgstr "KATANA built-in tool · intraday dives from the market changes (short-te
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.session-stats.reference"
+msgstr "KATANA built-in analysis tool · historical frequencies of gap fills, previous-day high and low breaks and up days, with the sample size and a 95% interval"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
 msgstr "KATANA built-in analysis tool · Distribution of per-bar returns of the linked instrument"
 
@@ -5197,6 +5202,14 @@ msgstr "BSE 50"
 msgid "匹配 {alias}"
 msgstr "Matches {alias}"
 
+#: src/analysis/tools.ts
+msgid "区间上限"
+msgstr "Interval high"
+
+#: src/analysis/tools.ts
+msgid "区间下限"
+msgstr "Interval low"
+
 #: src/analysis/board.ts
 msgid "区间与榜单"
 msgstr "Ranges and rankings"
@@ -5727,6 +5740,14 @@ msgstr "Name"
 msgid "名称最多 64 字"
 msgstr "Name can be at most 64 characters"
 
+#: src/analysis/pine/session-stats.ts
+msgid "后面的 K 线突破第一根的最高价"
+msgstr "A later bar breaks the first bar's high"
+
+#: src/analysis/pine/session-stats.ts
+msgid "后面的 K 线跌破第一根的最低价"
+msgstr "A later bar breaks the first bar's low"
+
 #: src/analysis/ashare-tools.ts
 msgid "向上缺口"
 msgstr "Gap up"
@@ -5786,6 +5807,14 @@ msgstr "Interval"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
+
+#: src/analysis/tools.ts
+msgid "命中天数"
+msgstr "Days hit"
+
+#: src/analysis/tools.ts
+msgid "命中率"
+msgstr "Hit rate"
 
 #: src/shell/QuickSearch.tsx
 msgid "命令"
@@ -6646,6 +6675,10 @@ msgstr "Add a chart, order book, time and sales, or any other panel to this area
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.H"
 msgstr "hours"
+
+#: src/analysis/pine/session-stats.ts
+msgid "小时线：一天的开盘用第一根的开盘价，股票可能是盘前价"
+msgstr "Hourly bars: a day's open is its first bar's open, which for a stock may be a pre-market price"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -7588,6 +7621,10 @@ msgstr "This environment does not allow file downloads"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.scope.panel"
 msgstr "Focused panel"
+
+#: src/analysis/pine/session-stats.ts
+msgid "当天收阳"
+msgstr "Day closes up"
 
 #: src/analysis/ashare-tools.ts
 msgid "当天涨停按题材归并，涨停多的在上面，带最高板与龙头，点一行联动到龙头"
@@ -8837,6 +8874,15 @@ msgstr "Morning brief"
 msgid "时区"
 msgstr "Time zone"
 
+#: src/analysis/tools.ts
+msgid "时段统计"
+msgstr "Session statistics"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.session-stats.title"
+msgstr "Session statistics"
+
 #: src/ledger/csv.ts
 msgid "时间"
 msgstr "Time"
@@ -9416,6 +9462,10 @@ msgstr "A tag needs a name (1 to 64 characters)"
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthChecksum"
 msgstr "checksum mismatch"
+
+#: src/analysis/tools.ts
+msgid "样本天数"
+msgstr "Days counted"
 
 #: src/analysis/tools.ts
 msgid "根数"
@@ -11151,6 +11201,10 @@ msgstr "Blank"
 msgid "空白区域"
 msgstr "Empty area"
 
+#: src/analysis/pine/session-stats.ts
+msgid "突破前一日最高价"
+msgstr "Breaks the previous day's high"
+
 #: src/shell/AlertDialog.tsx
 msgid "窗口"
 msgstr "Window"
@@ -11510,6 +11564,10 @@ msgstr "Missing columns: {list}"
 msgid "缺列：{list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）"
 msgstr "Missing columns: {list} (recognized names: Date(UTC), Symbol, Side, Price, Quantity, Fee, Fee Coin)"
 
+#: src/analysis/pine/session-stats.ts
+msgid "缺口当天被回补"
+msgstr "Gap is filled the same day"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noInstrument"
@@ -11626,6 +11684,10 @@ msgstr "Per-bar return distribution for the linked instrument: up and down color
 #: src/analysis/tools.ts
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "The linked instrument's last price, change, volatility, max drawdown, close trend and return distribution"
+
+#: src/analysis/tools.ts
+msgid "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
+msgstr "How often the linked symbol's gap fills, previous-day high and low breaks, up days and the like happened on the days these bars cover, with the sample size and a 95% interval"
 
 #: src/panels/panel-menu.tsx
 msgid "联动组"
@@ -12002,6 +12064,10 @@ msgstr "{count} of the panels being closed have changed settings, indicators or 
 msgid "要定 A 股恐贪指数的算法（涨跌比、新高新低、成交、涨停跌停、波动），并按历史校准。"
 msgstr "Still to set the A-share fear and greed index algorithm (advance-decline ratio, new highs and lows, turnover, limit-ups and limit-downs, volatility) and calibrate it against history."
 
+#: src/analysis/pine/session-stats.ts
+msgid "要小时线或日线"
+msgstr "Needs hourly or daily bars"
+
 #: src/analysis/cn-pending.ts
 msgid "要把每天的涨停、跌停、炸板、连板高度、打板成功率存成一条日序列（本机存档逐日算），再画成趋势。"
 msgstr "Still to store each day's limit-ups, limit-downs, broken limits, consecutive-board height and board-hit success rate as one daily series (computed day by day from local archives), then draw it as a trend."
@@ -12318,6 +12384,7 @@ msgstr "Language tag"
 msgid "语言标签，如 fr、pt-BR"
 msgstr "Language tag, e.g. fr, pt-BR"
 
+#: src/analysis/tools.ts
 #: src/connections/connection-view.ts
 msgid "说明"
 msgstr "Description"
@@ -12326,6 +12393,10 @@ msgstr "Description"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
+
+#: src/analysis/pine/session-stats.ts
+msgid "请求不对"
+msgstr "Bad request"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12682,6 +12753,10 @@ msgstr "Top losers"
 msgid "panel.analysis-tool.cn-losers.title"
 msgstr "Top losers"
 
+#: src/analysis/pine/session-stats.ts
+msgid "跌破前一日最低价"
+msgstr "Breaks the previous day's low"
+
 #: src/analysis/ashare-tools.ts
 msgid "跌速"
 msgstr "Fast fallers"
@@ -12767,6 +12842,14 @@ msgstr "Light alert"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {0}"
 msgstr "Light alert · {0}"
+
+#: src/analysis/tools.ts
+msgid "较早一半"
+msgstr "Older half"
+
+#: src/analysis/tools.ts
+msgid "较晚一半"
+msgstr "Newer half"
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"
@@ -12939,6 +13022,10 @@ msgctxt "tooltip"
 msgid "还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。"
 msgstr "No Agent has connected yet. Once one does, it appears here, read-only by default. Orders and ledger backfills always need your confirmation."
 
+#: src/analysis/pine/session-stats.ts
+msgid "还没有 K 线"
+msgstr "No bars yet"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolbar's Chart templates menu."
@@ -13085,6 +13172,10 @@ msgstr "This workspace is already open in another window"
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
 
+#: src/analysis/pine/session-stats.ts
+msgid "这个市场全天交易，几乎没有缺口"
+msgstr "This market trades round the clock, so there are almost no gaps"
+
 #: src/shell/PackDetail.tsx
 msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
 msgstr "This extension ships code widgets: the browser cannot fully stop them from sending out the data they can read, so only install it if you trust the author."
@@ -13172,6 +13263,10 @@ msgstr "This connection cannot be connected yet: live accounts are not open"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "This connection cannot connect now: live accounts are not open yet, or the saved key cannot be read"
+
+#: src/analysis/pine/session-stats.ts
+msgid "这个问题要小时线，日线答不了"
+msgstr "This question needs hourly bars; daily bars cannot answer it"
 
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
@@ -13367,6 +13462,10 @@ msgstr "This is the simulated agent's timeline scenario: this turn called 3 tool
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
 msgstr "This is a reply from the **simulated agent**, present only in development and tests, to walk through the conversation:"
+
+#: src/analysis/tools.ts
+msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
+msgstr "These are historical frequencies within these bars, not predictions. The interval is a 95% Wilson interval and widens as the sample shrinks; a condition picked after looking at the data overstates what it finds. Needs hourly or daily bars; a day is a UTC calendar day. The older and newer halves are shown only with at least 10 days each."
 
 #: src/shell/AlertDialog.tsx
 msgid "这条提醒已经删了"
@@ -13853,6 +13952,10 @@ msgstr "Length"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.ask.name"
 msgstr "Ask Agent"
+
+#: src/analysis/tools.ts
+msgid "问题"
+msgstr "Question"
 
 #: src/workspace/proposals.ts
 msgid "限价 {price}"
