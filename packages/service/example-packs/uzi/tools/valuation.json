@@ -1,0 +1,71 @@
+{
+  "title": "pack.uzi.val.title",
+  "components": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": ["table"]
+    },
+    {
+      "id": "table",
+      "component": "Table",
+      "rows": {
+        "call": "query",
+        "args": {
+          "dataset": "uzi.valuation",
+          "params": {
+            "symbol": {
+              "path": "/symbol"
+            }
+          }
+        }
+      },
+      "empty": "pack.uzi.val.empty",
+      "columns": [
+        {
+          "key": "price",
+          "label": "pack.uzi.c.price",
+          "format": "price",
+          "signed": false
+        },
+        {
+          "key": "dcfIntrinsic",
+          "label": "pack.uzi.c.dcf",
+          "format": "price",
+          "signed": false
+        },
+        {
+          "key": "safetyMarginPct",
+          "label": "pack.uzi.c.margin",
+          "format": "percent"
+        },
+        {
+          "key": "dcfVerdict",
+          "label": "pack.uzi.c.dcfv",
+          "format": "text"
+        },
+        {
+          "key": "lboIrrPct",
+          "label": "pack.uzi.c.lbo",
+          "format": "percent"
+        },
+        {
+          "key": "compsVerdict",
+          "label": "pack.uzi.c.comps",
+          "format": "text"
+        },
+        {
+          "key": "rating",
+          "label": "pack.uzi.c.rating",
+          "format": "text"
+        },
+        {
+          "key": "targetPrice",
+          "label": "pack.uzi.c.target",
+          "format": "price",
+          "signed": false
+        }
+      ]
+    }
+  ]
+}

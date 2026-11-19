@@ -87,9 +87,9 @@ test.describe('图上仓位线的设置', () => {
         .getByRole('listitem')
         .filter({ hasText: /^多 1/ }),
     ).toHaveCount(0)
-    expect(await page.evaluate(([px, py]) => window.panelHarness.chart()!.hitAt(px, py), [PLOT_X, y] as const)).toBe(
-      null,
-    )
+    await expect
+      .poll(() => page.evaluate(([px, py]) => window.panelHarness.chart()!.hitAt(px, py), [PLOT_X, y] as const))
+      .toBe(null)
 
     await settings(page, { positionVisible: 'panel', showTradingPanel: false })
     await expect.poll(() => magentaOnRow(page, y)).toBe(0)

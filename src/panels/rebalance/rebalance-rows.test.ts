@@ -202,6 +202,7 @@ describe('面板契约', () => {
       'pending',
       'reset',
       'restore',
+      'trace',
     ])
   })
   it('五个数都在列里：Actual · In-flight · Projected · Target · New Delta，没有执行按钮', () => {

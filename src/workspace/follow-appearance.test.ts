@@ -29,7 +29,7 @@ describe('外观跟着个人偏好走', () => {
     }
     const stop = followAppearance(controller, root, media, (_root, appearance, os) => applied.push([appearance, os]))
     controller.setAppearance({ theme: 'console' })
-    controller.setAppearance({ reduceTransparency: true })
+    controller.setAppearance({ reduceTransparency: true, palette: null })
     controller.setAppearance({ updown: 'cn' })
     controller.setConnection('service:sim', true)
     createConsoleController(storage).setAppearance({ theme: 'graphite' })
@@ -37,12 +37,12 @@ describe('外观跟着个人偏好走', () => {
     media.matches = true
     listener?.()
     expect(applied).toEqual([
-      [{ theme: 'graphite', updown: 'intl', reduceTransparency: false }, false],
-      [{ theme: 'console', updown: 'intl', reduceTransparency: false }, false],
-      [{ theme: 'console', updown: 'intl', reduceTransparency: true }, false],
-      [{ theme: 'console', updown: 'cn', reduceTransparency: true }, false],
-      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true }, false],
-      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true }, true],
+      [{ theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: true, palette: null }, false],
+      [{ theme: 'console', updown: 'cn', reduceTransparency: true, palette: null }, false],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true, palette: null }, false],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true, palette: null }, true],
     ])
     stop()
     controller.setAppearance({ theme: 'console' })
@@ -60,6 +60,7 @@ describe('外观跟着个人偏好走', () => {
       theme: 'graphite',
       updown: 'intl',
       reduceTransparency: false,
+      palette: null,
     })
   })
 
@@ -73,6 +74,7 @@ describe('外观跟着个人偏好走', () => {
       theme: 'graphite',
       updown: 'intl',
       reduceTransparency: false,
+      palette: null,
     })
   })
 })

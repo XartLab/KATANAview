@@ -28,7 +28,12 @@ export type DataSource = {
   firstTime: number
   directory: () => Promise<{ instruments: Instrument[]; quotes: Map<string, Quote24h> }>
   /** 这些品种的实时 24 小时行情（照 TradingView 数据源的 subscribeQuotes）：订阅时先推一次现在的，之后有变化就推；返回取消订阅函数。 */
-  subscribeQuotes: (refs: readonly string[], onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void) => () => void
+  subscribeQuotes: (
+    refs: readonly string[],
+    onQuotes: (quotes: ReadonlyMap<string, Quote24h>) => void,
+    /** 行情中断（false）与恢复（true）：中断时订阅者要把上一次的价清掉，不拿旧价冒充当前价（Alpaca 自选轮询，#1995）。 */
+    onStatus?: (live: boolean, message?: string) => void,
+  ) => () => void
   /** 缺哪项数据、为什么（经本机服务的数据源按服务的能力声明填；没写的没有这个说法）。面板的空态文案后面追加它。 */
   missing?: Partial<Record<CapabilityId, string>>
   /** 服务到交易所的行情连接断了（服务的能力声明里行情类能力报 disconnected）时的原因；本机链路好好的也算断开（#744）。 */

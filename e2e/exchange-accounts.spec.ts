@@ -46,6 +46,7 @@ async function startAll(hedge = false, holding = true): Promise<{ handoff: Hando
         KATANA_OKX_FAKE_WS: okx.wsUrl,
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_ALPACA: 'off',
         KATANA_MACRO: 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],

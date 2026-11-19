@@ -7,6 +7,8 @@
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
+//   POST   /__test/packs {dir}                  把一个扩展包目录装进登记表（权限照清单确认，#2061 的浏览器测试装夹具包），回 { id }；dir 不合格回 400 与原因
+//   DELETE /__test/packs/<id>                   卸载
 // 管理接口要求 Host 是 127.0.0.1:端口、没有 Origin（页面里的脚本带着 Origin，够不着），再验管理 token。
 
 import { createHash, timingSafeEqual } from 'node:crypto'
@@ -15,6 +17,7 @@ import { join } from 'node:path'
 import type { Venue } from '@katanaview/execution/venues'
 import { REASON_CODES, type EngineHost, type ReasonCode } from '@katanaview/market/wire'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
+import type { PackRegistry } from '../packs/types.ts'
 import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
 import { backfillInbox } from '../inbox/backfill.ts'
@@ -86,6 +89,7 @@ export function createLanes({
   engine,
   inbox,
   tasks,
+  packs,
 }: {
   adapters: readonly SourceAdapter[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
@@ -94,6 +98,8 @@ export function createLanes({
   inbox?: InboxService
   /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
   tasks?: TasksService
+  /** 扩展包登记表：给了就有 /__test/packs（装、卸夹具包）。 */
+  packs?: PackRegistry
   /** 不给车道就没有交易模块。 */
   trading?: LaneTrading
   /** 不带车道的 token（运行的 token）看到的范围：开发时手动用服务，用墙钟。 */
@@ -171,6 +177,35 @@ export function createLanes({
         return true
       }
       const parts = new URL(request.url ?? '/', 'http://127.0.0.1').pathname.split('/').filter(Boolean)
+      if (packs && parts[1] === 'packs') {
+        if (request.method === 'POST' && parts.length === 2) {
+          const body = await readJson(request)
+          if (typeof body?.dir !== 'string') {
+            reply(response, 400, { error: 'invalid_request' })
+            return true
+          }
+          try {
+            const inspection = await packs.inspect(body.dir)
+            const status = await packs.load(body.dir, { confirmed: inspection.permissions })
+            reply(response, 200, { id: status.id })
+          } catch (error) {
+            reply(response, 400, {
+              error: 'invalid_pack',
+              message: error instanceof Error ? error.message : String(error),
+            })
+          }
+          return true
+        }
+        if (request.method === 'DELETE' && parts.length === 3) {
+          try {
+            await packs.unload(parts[2]!)
+            reply(response, 200, { ok: true })
+          } catch {
+            reply(response, 404, { error: 'not_found' })
+          }
+          return true
+        }
+      }
       // ['__test', 'lanes', <lane>?, 'clock'?]
       const lane = parts[2] === undefined ? undefined : lanes.get(parts[2])
       if (request.method === 'POST' && parts.length === 2 && parts[1] === 'lanes') {

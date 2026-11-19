@@ -5,6 +5,7 @@ import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import { AccountBadge } from './AccountBadge'
 import { CancelOrderButton } from './CancelOrderButton'
+import { TraceOrderButton } from './TraceOrderButton'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,
@@ -32,7 +33,7 @@ export const orderColumnSpecs: ColumnSpec[] = [
   { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
   { id: 'comment', label: msg`备注`, width: 160 },
   { id: 'source', label: msg`来源`, width: 110 },
-  { id: 'action', label: msg`操作`, width: 70 },
+  { id: 'action', label: msg`操作`, width: 120 },
 ]
 
 export const orderFields: FieldSpec[] = [
@@ -94,6 +95,11 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
   {
     id: 'action',
     text: (row) => (row.ended ? '' : t`撤单`),
-    render: (row) => (row.ended ? null : <CancelOrderButton row={row} />),
+    render: (row) => (
+      <>
+        <TraceOrderButton row={row} />
+        {row.ended ? null : <CancelOrderButton row={row} />}
+      </>
+    ),
   },
 ]

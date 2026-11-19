@@ -3254,6 +3254,10 @@ msgstr "Hex color"
 msgid "study.bars-pattern.input.direction.option.dodge"
 msgstr "Doji (close = open)"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "十字星"
+msgstr "Doji"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-doji.title"
@@ -3884,6 +3888,10 @@ msgstr "Extend line left"
 msgid "chart.nav.scrollLeft"
 msgstr "Scroll left"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "吞没形态"
+msgstr "Engulfing"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-morning-star.title"
@@ -4202,6 +4210,7 @@ msgstr "Fixed range volume profile"
 msgid "study.speed-of-tape.input.trades"
 msgstr "Fixed filter (when auto filter is off)"
 
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
@@ -4976,6 +4985,10 @@ msgid "对象树…"
 msgstr "Object tree…"
 
 #: src/panels/chart/context-menu.ts
+msgid "对这个条件挂告警…"
+msgstr "Set alert on this condition…"
+
+#: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
 msgstr "Export chart data"
 
@@ -5094,6 +5107,7 @@ msgstr "Left (start)"
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
 
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "已在图上"
@@ -5127,6 +5141,7 @@ msgstr "Replaced “{trimmed}”"
 msgid "已有叫「{trimmed}」的模板。"
 msgstr "A template named \"{trimmed}\" already exists."
 
+#. placeholder {0}: i18n._(exampleName(example.id))
 #. placeholder {0}: indicatorDef(ref)?.name ?? ref
 #. placeholder {0}: saved.name
 #: src/panels/chart/IndicatorDialog.tsx
@@ -5591,6 +5606,10 @@ msgstr "Start (hour)"
 msgid "开市状态"
 msgstr "Market status"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
+msgstr "Open and close almost equal; marked above the high. A dragonfly or gravestone doji is also marked by Hammer / Shooting Star"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
 msgstr "Open-close bars"
@@ -5664,6 +5683,11 @@ msgstr "Strong"
 #: src/panels/chart/ChartBody.tsx
 msgid "强：一律吸到 OHLC"
 msgstr "Strong: always snap to OHLC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.liquidations.title"
+msgstr "Liquidations"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -6386,6 +6410,10 @@ msgstr "Search my scripts"
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "搜索指标"
 msgstr "Search indicators"
+
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "搜索示例"
+msgstr "Search examples"
 
 #: src/panels/chart/trade-menu.ts
 msgid "撤全部买单"
@@ -8216,6 +8244,10 @@ msgid "没有匹配的指标"
 msgstr "No matching indicators"
 
 #: src/panels/chart/IndicatorDialog.tsx
+msgid "没有匹配的示例"
+msgstr "No matching examples"
+
+#: src/panels/chart/IndicatorDialog.tsx
 msgid "没有匹配的脚本"
 msgstr "No matching scripts"
 
@@ -8331,6 +8363,7 @@ msgstr "Shade by visible bars only"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/CustomIntervalDialog.tsx
+#: src/panels/chart/ExampleScripts.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "添加"
@@ -8817,6 +8850,10 @@ msgstr "Kicking - Bullish"
 msgid "study.pattern-engulfing-bullish.title"
 msgstr "Engulfing - Bullish"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
+msgstr "Bullish engulfing is marked below the low, bearish above the high; the prior trend is not checked"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-harami-cross-bullish.title"
@@ -8994,6 +9031,11 @@ msgstr "With the magnet on, drawing points and dragged anchors snap not only to 
 #: src/panels/chart/spec.tsx
 msgid "磁吸范围"
 msgstr "Magnet range"
+
+#: src/panels/chart/ExampleScripts.tsx
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "示例"
+msgstr "Examples"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "视图"
@@ -10405,6 +10447,11 @@ msgid "资金费率"
 msgstr "Funding rate"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.funding-rate.title"
+msgstr "Funding Rate"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.hma.title"
 msgstr "Hull Moving Average (HMA)"
@@ -10871,6 +10918,15 @@ msgstr "Preferred Stochastic - DiNapoli"
 msgid "study.stochastic-dinapoli.short"
 msgstr "Stoch DiNapoli"
 
+#. placeholder {0}: index + 1
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这根上的第 {0} 笔单…"
+msgstr "Trace order #{0} on this bar…"
+
+#: src/panels/chart/trade-menu.ts
+msgid "追踪这笔单…"
+msgstr "Trace this order…"
+
 #: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTool.tsx
 msgid "退出回放"
@@ -11157,6 +11213,10 @@ msgstr "Anchor"
 msgid "study.pattern-hammer.title"
 msgstr "Hammer - Bullish"
 
+#: src/panels/chart/ExampleScripts.tsx
+msgid "锤子线 · 射击之星"
+msgstr "Hammer · Shooting Star"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-tweezer-bottom.title"
@@ -11285,6 +11345,10 @@ msgstr "Length 2"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.input.length3"
 msgstr "Length 3"
+
+#: src/panels/chart/ExampleScripts.tsx
+msgid "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
+msgstr "Long shadow, small body, after a decline (hammer) or a rise (shooting star)"
 
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx

@@ -2327,6 +2327,29 @@ button.kc-object-name:hover {
   min-height: 0;
   background: var(--bg-100);
 }
+/* 资金费率与下次结算倒计时（永续才有）：一行小字，费率为负用跌色。 */
+.kc-dom-funding {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-dom-funding-rate {
+  color: var(--ink-100);
+}
+.kc-dom-funding-rate.is-negative {
+  color: var(--pnl-down);
+}
+.kc-dom-funding-next {
+  margin-left: auto;
+}
 /* 净买卖压力条：画出来的那些档里买量合计与卖量合计的占比；两段宽度按整数百分比，两头写数。 */
 .kc-dom-pressure {
   display: flex;

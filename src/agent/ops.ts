@@ -7,7 +7,10 @@ import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
-import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
+import { packTools, parsePackToolKey } from '../analysis/pack-tools'
+import { packsStore } from '../connections/packs'
+import { withPackTools } from '../panels/pack-catalog'
+import { CATALOG, CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
 import { sourceText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
@@ -16,6 +19,7 @@ import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
+import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
@@ -188,20 +192,28 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   }
 }
 
-const flattenCatalog = (
+const packToolLabel = (tool: string | undefined): string | null => {
+  const parsed = parsePackToolKey(tool)
+  return parsed ? `${parsed.pack}/${parsed.id}` : null
+}
+
+export const flattenCatalog = (
   entries: readonly CatalogEntry[],
   path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean; tool?: string }[] =>
+): { kind: string; name: string; path: string[]; built: boolean; tool?: string; source?: string }[] =>
   entries.flatMap((entry) =>
     entry.type === 'item'
       ? [
           {
             kind: entry.item.kind,
-            name: entry.item.name,
+            // 扩展来源的工具名是包作者写的自由文字，不交给 Agent（提示注入口，#2087 审阅 4）：只给「包/工具 id」（有格式校验），
+            // 来源写在 source 里。
+            name: packToolLabel(entry.item.tool) ?? entry.item.name,
             path,
             built: isBuilt(entry.item.kind),
             // 内置分析工具的入口：kind 是 analysis，加完面板把设置 tool 设成它。
             ...(entry.item.tool ? { tool: entry.item.tool } : {}),
+            ...(packToolLabel(entry.item.tool) ? { source: 'extension' } : {}),
           },
         ]
       : entry.type === 'group'
@@ -251,6 +263,8 @@ function panelActionText(action: PanelAction): string {
       const name = action.name ?? ''
       return name ? t`模板 ${op} ${name}` : t`模板 ${op}`
     }
+    case 'whiteboard':
+      return t`白板：提建议`
     case 'tool': {
       const { id } = action
       return action.hidden ? t`隐藏工具 ${id}` : t`显示工具 ${id}`
@@ -347,7 +361,9 @@ export const OPS = {
     }
   }),
   /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
-  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
+  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') =>
+    flattenCatalog(catalogFor(market, withPackTools(CATALOG, packTools()))),
+  ),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
   schema: read('state', PLATFORM, (_ctx, kind: string) => {
     if (!isPanelKind(kind)) return null
@@ -369,6 +385,23 @@ export const OPS = {
   widget: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
     return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
+  }),
+  /**
+   * 研究白板的内容（精简 JSON：元素类型、文字、位置、连线关系，加上还没人接受的建议）。不是白板面板或范围外返回 null。
+   * 改白板只有一条路：exec(widgetId, { type: 'whiteboard', op: 'propose', mermaid | elements | remove })，人接受后才生效。
+   */
+  whiteboard: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
+    const found = findWidget(controller.store.state.workspace, widgetId)
+    return found && found.widget.kind === 'whiteboard' && visible(found.workspace.id)
+      ? summarizeBoard(found.widget.board)
+      : null
+  }),
+  /** 研究白板的截图（PNG 的 data URL，含建议态元素）；不是白板面板或范围外返回 null。 */
+  whiteboardImage: read('state', PLATFORM, async ({ controller, visible }, widgetId: string) => {
+    const found = findWidget(controller.store.state.workspace, widgetId)
+    if (!found || found.widget.kind !== 'whiteboard' || !visible(found.workspace.id)) return null
+    const { exportBoardImage } = await import('../panels/whiteboard/whiteboard-convert')
+    return exportBoardImage(found.widget.board ?? EMPTY_BOARD)
   }),
   /** 自选列表（跟账户走，所有工作区共用一份）。 */
   watchlists: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
@@ -408,6 +441,46 @@ export const OPS = {
         ? catalogs.lookup(idOrText, typeof context === 'string' ? context : undefined)
         : Promise.resolve(null),
     ),
+  },
+  /**
+   * 扩展包（#2058，决策记录 0055）：只读两个调用，装与卸载只有人能点（会动本机进程与网络权限）。
+   * 只回有校验的结构字段（包名、版本、状态、权限、每类登记的项 id），不回包作者写的自由文字（出错原因、说明），
+   * 所以按平台内容算，不触发「读过外部内容」的收紧。
+   */
+  packs: {
+    /** 列扩展：每个包的名字、版本、来源（内置或装进来的）、状态、权限、每一类登记了几项。 */
+    list: read('state', PLATFORM, () => {
+      const view = packsStore.get().view
+      if (!view) return []
+      return view.packs.map((pack) => ({
+        id: pack.id,
+        version: pack.version,
+        source: pack.builtin ? 'builtin' : 'installed',
+        state: pack.state,
+        permissions: structuredClone(pack.permissions),
+        contributes: { ...pack.contributes },
+      }))
+    }),
+    /** 看扩展：一个包登记的每一类项的 id；没有这个包是 null。 */
+    get: read('state', PLATFORM, (_ctx, id: string) => {
+      const view = packsStore.get().view
+      const pack = view?.packs.find((entry) => entry.id === id)
+      if (!view || !pack) return null
+      const items: Record<string, string[]> = {}
+      for (const [category, list] of Object.entries(view.items)) {
+        const mine = list.filter((item) => item.pack === pack.id).map((item) => item.id)
+        if (mine.length > 0) items[category] = mine
+      }
+      return {
+        id: pack.id,
+        version: pack.version,
+        source: pack.builtin ? 'builtin' : 'installed',
+        state: pack.state,
+        markets: [...pack.markets],
+        permissions: structuredClone(pack.permissions),
+        items,
+      }
+    }),
   },
   /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
   datasets: read('state', PLATFORM, () => listDatasets()),

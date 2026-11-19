@@ -17,11 +17,13 @@
 // - 价格取 bkPx；数量 = 张数 × 合约面值（baseAmount，反向合约按价格折算），都要是正数。
 // - 没有编号：id 由时间、方向、价、张数拼出来（同一品种同一毫秒同价同量的两笔会被当成一笔，接受）。
 //
-// 历史：没有，所以「从连上那一刻开始记，不回补」。getLiquidations 只给本进程这次运行里收到过的，
-// 用在本机服务给前端续传（断线重连后按 since 补推）。没有人订阅时不订这条通道，那段时间的强平记不下来。
+// 历史：没有，所以「从连上那一刻开始记，不回补」。内存里每个品种留最近一小段，用在本机服务给前端续传（断线重连后按 since 补推）；
+// 给了存档（deps.store，#1995）时收到的强平也并进本机存档，getLiquidations 读存档加内存，重启后接入以来收到过的还在。
+// 没有人订阅时不订这条通道，那段时间的强平记不下来，所以界面把自选与工作区里的永续交给服务常驻订阅（derivatives-watch.ts，#1995）。
 // 没有对着真实推送验证过：字段按上面的文档写，测试用的是文档示例。
 
 import type { Liquidation, TradesRequest } from '@katanaview/market'
+import { fromRow, toRow, type DerivativesStore } from '../derivatives-store.ts'
 import type { Message, ServedStatusListener } from '@katanaview/market/wire'
 import { baseAmount, type OkxMeta } from './mapping.ts'
 import type { OkxPush, OkxTopic } from './types.ts'
@@ -92,6 +94,9 @@ export function liquidationsFromPush(data: readonly unknown[], meta: OkxMeta, no
 type Subscriber = { onLiquidations: (liquidations: Liquidation[]) => void }
 
 export type OkxLiquidationsDeps = {
+  /** 收到的强平并进这里、getLiquidations 也读它（本机存档，#1995）。 */
+  store?: DerivativesStore
+  log?: (message: string, error?: unknown) => void
   stream: {
     subscribe(topic: OkxTopic, on: (push: OkxPush) => void): () => void
   }
@@ -105,6 +110,8 @@ export type OkxLiquidationsDeps = {
 
 export function createOkxLiquidations(deps: OkxLiquidationsDeps) {
   const rings = new Map<string, { items: Liquidation[]; touched: number }>()
+  // 清空本地历史时内存里的最近强平也清掉，不然清完图上还能看到。
+  deps.store?.onClear(() => rings.clear())
   const sessions = new Map<string, { add(subscriber: Subscriber, onStatus?: ServedStatusListener): () => void }>()
 
   const prune = () => {
@@ -138,6 +145,9 @@ export function createOkxLiquidations(deps: OkxLiquidationsDeps) {
       const added = fresh.filter((item) => !seen.has(item.id) && seen.add(item.id))
       if (added.length === 0) return
       ring.items.push(...added)
+      void deps.store
+        ?.merge('liquidations', ref, added.map(toRow))
+        .catch((error: unknown) => deps.log?.('强平存档写不进去', error))
       if (ring.items.length > RING_SIZE) ring.items.splice(0, ring.items.length - RING_SIZE)
       for (const subscriber of Array.from(subscribers)) subscriber.onLiquidations(added)
     })
@@ -163,7 +173,12 @@ export function createOkxLiquidations(deps: OkxLiquidationsDeps) {
       const meta = await deps.metaFor(symbol)
       prune()
       if (meta.product === 'spot' || !(limit > 0)) return []
-      const items = rings.get(symbol)?.items ?? []
+      const live = rings.get(symbol)?.items ?? []
+      const saved = deps.store ? (await deps.store.read('liquidations', symbol)).map(fromRow) : []
+      // 内存里的与存档里的是同一笔时按内容认（时间、价、量、方向），不按 id：各家 id 的拼法不同。
+      const same = (item: Liquidation) => `${item.time}|${item.price}|${item.amount}|${item.side}`
+      const seen = new Set(live.map(same))
+      const items = [...saved.filter((item) => !seen.has(same(item))), ...live].sort((a, b) => a.time - b.time)
       const inRange = items.filter(
         (item) => (start === undefined || item.time >= start) && (end === undefined || item.time <= end),
       )

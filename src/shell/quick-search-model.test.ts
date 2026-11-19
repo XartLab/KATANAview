@@ -3,6 +3,7 @@ import { textOf } from '../i18n/text'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, catalogs } from '../i18n/i18n'
 import { CATALOG_ITEMS } from '../panels/catalog'
+import { packToolItem } from '../panels/pack-catalog'
 import { ALL_DRAWING_TOOLS } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
@@ -68,10 +69,20 @@ describe('命令搜索：条目', () => {
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length)
   })
 
-  it('内置分析工具的入口新开的是分析组件加那份工具', () => {
-    const calendar = entries.find((entry) => entry.title === '经济日历')
-    expect(calendar?.id).toBe('panel:analysis:economic-calendar')
-    expect(calendar?.run).toMatchObject({ type: 'addPanel', kind: 'analysis', settings: { tool: 'economic-calendar' } })
+  it('扩展工具的入口新开的是分析组件加那份工具（键是 ext:包:工具）', () => {
+    const tool = 'ext:macro-calendar:economic-calendar'
+    const item = packToolItem({
+      key: tool,
+      id: 'economic-calendar',
+      source: { pack: 'macro-calendar', version: '1.0.0', builtin: true },
+      name: '经济日历',
+      description: '',
+      definition: null,
+      problems: [],
+    })
+    const entry = quickSearchEntries({ ...SOURCES, panels: [item] }).find((candidate) => candidate.title === '经济日历')
+    expect(entry?.id).toBe(`panel:analysis:${tool}`)
+    expect(entry?.run).toMatchObject({ type: 'addPanel', kind: 'analysis', settings: { tool } })
   })
 })
 

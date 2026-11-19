@@ -295,6 +295,15 @@ export type AshareContext = {
  * 执行场所：一种地方的撮合与账户（回放场所；以后的实盘接同一个接口，界面不改）。
  * 只有 Gateway 能调用它（依赖规则 execution-venues-only-via-gateway）。
  */
+export type VenueQuote = {
+  /** 盘口（买一、卖一）。 */
+  book: { bid: string; ask: string; time: number } | null
+  /** 最新成交价。 */
+  last: { price: string; time: number } | null
+  /** 标记价。 */
+  mark: { price: string; time: number } | null
+}
+
 export type Venue = {
   readonly id: string
   /** 账户的 external.provider 要对上才用这个场所（QMT 是 'qmt'）；不给是回放与 OKX 这类按来源认的场所。 */
@@ -344,6 +353,12 @@ export type Venue = {
   watch: (account: Account, instrument: string) => void
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
+  /**
+   * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
+   * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。
+   * 不实现的场所没有到达价（滑点算不出），不拿 lastPrice 顶替。
+   */
+  quote?: (account: Account, instrument: string) => VenueQuote | null
   onUpdate: (listener: (update: VenueUpdate) => void) => () => void
   dispose: () => void
 }

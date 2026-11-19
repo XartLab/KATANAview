@@ -21,7 +21,7 @@ export const MIT_ID = 'MIT'
 
 // 按包定许可证：这里没有的包都是 LICENSE_ID。@katana-ui/react 要给别的量化项目（包括不是 AGPL 的）和外人用，所以是 MIT（#1876）。
 // MIT 的包不许依赖 AGPL 的包：.dependency-cruiser.cjs 的 ui-standalone 守着。
-export const PACKAGE_LICENSES = { ui: MIT_ID }
+export const PACKAGE_LICENSES = { ui: MIT_ID, 'widget-sdk': MIT_ID }
 const MIT_TEXT = `MIT License
 
 Copyright (c) 2026 Curry
@@ -56,6 +56,9 @@ export const VENDORED = [
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],
+  // 扩展包模板与两个样板包（#2060）：给作者拷走用的，MIT（模板以后搬到独立仓库）；目录里各放一份 LICENSE。
+  ['templates/katana-pack/', 'MIT'],
+  ['packages/service/example-packs/', 'MIT'],
 ]
 
 /** 这个文件头上该写哪个许可证。 */

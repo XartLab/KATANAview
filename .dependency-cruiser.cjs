@@ -76,6 +76,25 @@ module.exports = {
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
     },
     {
+      name: 'widget-sdk-standalone',
+      severity: 'error',
+      comment:
+        '部件 SDK（packages/widget-sdk，MIT，决策记录 0053）给外人用：不依赖应用与本仓库的任何别的包（MIT 的包不许依赖 AGPL 的包）。应用与浏览器测试夹具用它，它不知道他们。',
+      from: { path: '^packages/widget-sdk/' },
+      to: { path: '^(src|packages/(?!widget-sdk/))' },
+    },
+    {
+      name: 'service-uses-widget-sdk-pure-only',
+      severity: 'error',
+      comment:
+        '本机服务（packages/service）只用部件 SDK 里不碰 DOM 的几个文件：协议类型、清单 schema、沙箱页的 CSP 与 HTML（根出口 index 加它再导出的 protocol、manifest、page），不引宿主（host）与部件（client）两个子出口。清单写法只有 SDK 里这一份（决策记录 0053）。',
+      from: { path: '^packages/service/' },
+      to: {
+        path: '^packages/widget-sdk/src/',
+        pathNot: '^packages/widget-sdk/src/(index|protocol|manifest|page)\\.ts$',
+      },
+    },
+    {
       name: 'ui-only-via-entry',
       severity: 'error',
       comment:
@@ -203,7 +222,7 @@ module.exports = {
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
       },
     },
     {
@@ -544,9 +563,9 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       comment:
-        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。',
+        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
       from: {},
-      to: { couldNotResolve: true, pathNot: '^virtual:' },
+      to: { couldNotResolve: true, pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$'] },
     },
   ],
   options: {

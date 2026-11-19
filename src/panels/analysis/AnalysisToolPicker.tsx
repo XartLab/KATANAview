@@ -2,6 +2,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { msg, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
+import { packTools } from '../../analysis/pack-tools'
 import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, myToolName, type MyTool } from '../../analysis/tools'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -57,7 +58,18 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
     checked: !tool.custom && !tool.mine && ctx.settings.tool === builtIn.id,
     onSelect: () => choose(ctx, builtIn.id),
   }))
-  if (!mine || !host) return [...custom, ...builtIns]
+  // 扩展登记的工具（#2058）：每项标出来源；过不了校验的不列。
+  const extensions = packTools()
+    .filter((item) => item.definition !== null)
+    .map((item): MenuEntry => ({
+      type: 'item',
+      label: `${item.name} · ${item.source.builtin ? t`内置` : item.source.pack}`,
+      checked: !tool.custom && !tool.mine && ctx.settings.tool === item.key,
+      onSelect: () => choose(ctx, item.key),
+    }))
+  const extensionEntries: MenuEntry[] =
+    extensions.length > 0 ? [{ type: 'submenu', label: t`扩展`, entries: extensions }] : []
+  if (!mine || !host) return [...custom, ...builtIns, ...extensionEntries]
   const current = tool.custom || !tool.definition ? null : String(ctx.settings.tool)
   const own = mine.find((item) => item.id === ctx.settings.tool)
   const copy = (): void => {
@@ -74,6 +86,7 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
   return [
     ...custom,
     { type: 'submenu', label: t`内置`, entries: builtIns },
+    ...extensionEntries,
     {
       type: 'submenu',
       label: t({ message: '我的', context: '分析工具' }),

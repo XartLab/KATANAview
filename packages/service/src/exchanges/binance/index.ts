@@ -9,6 +9,7 @@
 //       永续的资金费率与持仓量（走 Quote24h，进自选的资金费率、持仓量列）；数据集 crypto.tickers（全市场 24 小时行情，筛选器用，tickers.ts）。
 //       成交前后的买一卖一（#369）：实时逐笔同时订 bookTicker 拼出 before / after，历史笔与重连补来的笔不带（top-of-book.ts）。
 //       永续的强平（#369）：实时 forceOrder 流；币安没有公开的强平历史接口，从连上那一刻开始记、不回补（liquidations.ts）。
+//       永续的资金费率历史与持仓量历史（#1995）：数据集 crypto.funding、crypto.openInterest（derivatives.ts），取过的并进本机存档。
 //       现货没有强平（币安只有永续有这条流），现货品种订强平会得到「没有」的状态，不拿别的凑。
 //   不给：盘口历史与按价位汇总的成交（币安没有这两类接口，要自己记录或拿逐笔凑，不凑）。
 // 回放（#394）：按回放时钟放 REST 取到的真实历史（withHistoryReplay）：K 线全程；逐笔现货全程，永续只有最近 48 小时
@@ -17,6 +18,8 @@
 import { withHistoryCache, withHistoryReplay, withResample, type HistoryCache } from '@katanaview/market'
 import {
   CAPABILITY_IDS,
+  CRYPTO_FUNDING,
+  CRYPTO_OPEN_INTEREST,
   CRYPTO_TICKERS,
   describeDataset,
   WireError,
@@ -28,7 +31,9 @@ import {
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { createCatalog } from './catalog.ts'
+import { createDerivativesStore, type DerivativesStore } from '../derivatives-store.ts'
 import { createDepth } from './depth.ts'
+import { createDerivatives } from './derivatives.ts'
 import { createLiquidations } from './liquidations.ts'
 import { nativeIntervals } from './endpoints.ts'
 import { BINANCE_TUNING, createMarket, type MarketOptions } from './market.ts'
@@ -109,11 +114,29 @@ export function binanceInfo(): SourceInfo {
           note: 'Binance public REST: spot and USD-M ticker/24hr, USD-M premiumIndex',
         },
       }),
+      describeDataset(CRYPTO_FUNDING, {
+        refresh: { kind: 'interval', seconds: 10 },
+        origin: {
+          provider: BINANCE_SOURCE_ID,
+          official: true,
+          note: 'Binance USD-M REST fundingRate history and premiumIndex (next settlement); older rows are kept from earlier reads on this machine',
+        },
+      }),
+      describeDataset(CRYPTO_OPEN_INTEREST, {
+        refresh: { kind: 'interval', seconds: 60 },
+        origin: {
+          provider: BINANCE_SOURCE_ID,
+          official: true,
+          note: 'Binance USD-M REST futures/data/openInterestHist (latest 1 month only); older rows are kept from earlier reads on this machine',
+        },
+      }),
     ],
   }
 }
 
-export function binanceAdapter(options: MarketOptions & { historyCache?: HistoryCache } = {}): SourceAdapter {
+export function binanceAdapter(
+  options: MarketOptions & { historyCache?: HistoryCache; derivatives?: DerivativesStore } = {},
+): SourceAdapter {
   const tuning = options.tuning ?? BINANCE_TUNING
   const markets = { spot: createMarket('spot', options), perp: createMarket('perp', options) }
   const log = options.log
@@ -124,8 +147,11 @@ export function binanceAdapter(options: MarketOptions & { historyCache?: History
   const bars = createBars(deps)
   const trades = createTrades(deps)
   const depth = createDepth(deps)
-  const liquidations = createLiquidations({ markets, known, log })
+  // 没给存档（测试、不要落盘的入口）就用只在内存里的：强平与历史照样并进去，进程退出就没了。
+  const store = options.derivatives ?? createDerivativesStore(undefined, log)
+  const liquidations = createLiquidations({ markets, known, log, store })
   const tickers = createTickers(markets, catalog)
+  const derivatives = createDerivatives(markets, store)
   const info = binanceInfo()
 
   // 整个连接器共用同一套连接与限频（限频按 IP 算，不按时钟或连接分），所以数据源对象不依赖传进来的时钟：币安没有回放能力，用的总是墙钟。
@@ -156,6 +182,8 @@ export function binanceAdapter(options: MarketOptions & { historyCache?: History
     },
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
+      if (dataset === CRYPTO_FUNDING.id || dataset === CRYPTO_OPEN_INTEREST.id)
+        return derivatives(dataset, params, signal)
       if (dataset !== CRYPTO_TICKERS.id) throw new WireError('not_found', `币安没有数据集 ${dataset}`)
       return tickers(params, signal)
     },

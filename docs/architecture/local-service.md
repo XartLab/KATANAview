@@ -164,6 +164,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
 | `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；仓库不自动淘汰，没有上限；`clear` 清空仓库（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
+| `derivatives.watch` | 请求 | | `symbols`（永续品种 id，全量）；只给 `ui` 角色 | `{ watching, requested }`（实际订上几个、列表里有几个永续；界面在没订全时写出来）：服务对这些品种常驻订阅强平流并存档，只认 main 范围的连接，源晚连或换了适配器后自动补订（币安、OKX 都没有强平历史，只能从订阅起累积）；列表变了就增减订阅，界面断开订阅也留着；上限 `WATCH_MAX`，待定（测量票 #2008） |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit`、`adjust?`（`none` / `forward` / `backward`，见下「复权」） | `Bar[]` |
@@ -307,6 +308,12 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
+
+## 美股 Alpaca 行情（#1995，0051）
+
+`packages/service/src/exchanges/alpaca/`：K 线、逐笔、买一卖一、品种目录（`/v2/assets`，只收 us_equity 且可交易）、交易时段（数据集 `us.sessions`，`/v2/clock` 加 `/v2/calendar`）。密钥由「连接」（`provider: 'alpaca'`，Key ID 与 Secret，服务端只收模拟盘密钥，实盘密钥拒绝）存进保险箱，
+`manager.ts` 管验证与存取，连接器只经 `CredentialSource` 在发请求与握手那一刻拿；错误与日志里没有密钥。没有连上的连接时数据源是 `needs_setup`，不出数据。
+实时流只开一条（Alpaca 同一端点只许一条连接），按频道与符号同步订阅；线路是 DBN 的 `trades` / `mbp-1` / `ohlcv-*`。开发与浏览器测试用 `dev/fake-alpaca.ts`（环境变量 `KATANA_ALPACA`：`off`、或 JSON `{endpoints, tuning?}`；不设就按真地址装配，没配密钥不发请求）。
 
 ## 币安数据源的强平与买一卖一（#369）
 
