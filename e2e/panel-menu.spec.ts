@@ -59,7 +59,8 @@ test('在工具条的空白处右键也是同一个面板菜单', async ({ page,
   void lane
   await openAndConnect(page)
   const pane = PANES[0][1](page)
-  await pane.getByRole('toolbar', { name: '面板工具条' }).click({ button: 'right', position: { x: 4, y: 4 } })
+  // 标题栏 32 高、工具 28 高（#1928）：空白只剩上下各 2px，点在最上面那一条。
+  await pane.getByRole('toolbar', { name: '面板工具条' }).click({ button: 'right', position: { x: 4, y: 1 } })
   await expect(page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '重命名…' })).toBeVisible()
 })
 
@@ -82,7 +83,7 @@ test('右键落在工具条的输入框和按钮上，不弹面板菜单（输�
   await bar.getByRole('button').first().click({ button: 'right' })
   await expect(menu).toHaveCount(0)
   // 空白处照旧是面板菜单（上一条测试），这里确认拦的不是整条工具条
-  await bar.click({ button: 'right', position: { x: 4, y: 4 } })
+  await bar.click({ button: 'right', position: { x: 4, y: 1 } })
   await expect(menu).toBeVisible()
 })
 
