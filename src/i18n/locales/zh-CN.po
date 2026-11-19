@@ -4153,7 +4153,7 @@ msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
 msgid "最多同时显示"
 msgstr "最多同时显示"
 
-#: src/workspace/PaneFrame.tsx
+#: src/panels/panel-menu.tsx
 msgid "最大化"
 msgstr "最大化"
 
@@ -6789,6 +6789,16 @@ msgstr "当前图表的交易所"
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "当前工作区里没有图表，先开一张图"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveRight.name"
+msgstr "当前标签右移一位"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.paneTabs.moveLeft.name"
+msgstr "当前标签左移一位"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
@@ -7094,15 +7104,15 @@ msgstr "扩展已卸载：{0}"
 msgid "扩展装载失败：{0}（{1}）"
 msgstr "扩展装载失败：{0}（{1}）"
 
-#: src/shell/AppearanceSettingsPage.tsx
-#: src/shell/settings-pages.ts
-msgid "扩展配色"
-msgstr "扩展配色"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.extensionWidget.title"
 msgstr "扩展部件"
+
+#: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "扩展配色"
+msgstr "扩展配色"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -8438,6 +8448,11 @@ msgstr "根数"
 msgid "格子内的面板"
 msgstr "格子内的面板"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.paneTabs"
+msgstr "格子里的面板标签"
+
 #: src/shell/ConnectionForm.tsx
 msgid "桥启动时打印的授权 Token"
 msgstr "桥启动时打印的授权 Token"
@@ -9443,6 +9458,10 @@ msgstr "添加连接"
 msgctxt "button"
 msgid "添加连接"
 msgstr "添加连接"
+
+#: src/panels/panel-menu.tsx
+msgid "添加面板"
+msgstr "添加面板"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "清 token"
@@ -11473,6 +11492,7 @@ msgstr "近期成交"
 msgid "返回全部"
 msgstr "返回全部"
 
+#: src/panels/panel-menu.tsx
 #: src/shell/TrialBar.tsx
 #: src/workspace/PaneFrame.tsx
 msgid "还原"

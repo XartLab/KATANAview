@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
+
+// 格子里面板标签的拖动重排（#1928）：同一条标签条里拖（落点亮一条插入线、松手按落点重排）、拖到别的格子的标签条（插到落点位置）、
+// Alt+← / Alt+→ 挪位、Esc 取消；面板标题栏高度是组件卡的 32。全程真实的鼠标与键盘；断言用户看到的：标签的顺序、插入线的位置、标题栏的实际高度。
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
+
+const panes = (page: Page) => page.getByRole('region', { name: /（窗格 \d+）/ })
+const tabsOf = (page: Page) => page.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
+const labelsOf = (page: Page) => tabsOf(page).locator('.kc-widget-tab-label')
+const line = (page: Page) => page.locator('.kc-drop-line')
+const boxOf = async (locator: Locator) => (await locator.boundingBox())!
+
+/** 面板标题里能按住的一点：头部里没有按钮、工具的空白处，取最宽的那段空白的正中间（做法同 e2e/pane-dock.spec.ts）。 */
+async function grabPoint(panel: Locator) {
+  const spot = await panel.locator('.kc-panel-header').evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const controls = Array.from(
+      element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot'),
+    ).map((item) => item.getBoundingClientRect())
+    const y = rect.top + rect.height / 2
+    const row = controls.filter((c) => y >= c.top && y <= c.bottom && c.width > 0).sort((p, q) => p.left - q.left)
+    let best: { x: number; width: number } | null = null
+    let cursor = rect.left
+    for (const c of [...row, { left: rect.right, right: rect.right }]) {
+      if (c.left - cursor > (best?.width ?? 0)) best = { x: (cursor + c.left) / 2, width: c.left - cursor }
+      cursor = Math.max(cursor, c.right)
+    }
+    return best && best.width >= 12 ? { x: best.x, y } : null
+  })
+  expect(spot, '头部里要有一处没有控件的空白').not.toBeNull()
+  return spot!
+}
+
+/** 按住第 index 个标签，拖到视口 (x, y)，不松手。 */
+async function dragTab(page: Page, index: number, x: number, y: number) {
+  const tab = await boxOf(tabsOf(page).nth(index))
+  const from = { x: tab.x + tab.width / 2 - 10, y: tab.y + tab.height / 2 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 6, from.y, { steps: 1 })
+  await page.mouse.move(x, y, { steps: 12 })
+}
+
+/** 默认工作区的右下格已经叠着四个面板（市场深度、仓位、订单、账户），格子外还有图表与自选两个单独的格子。 */
+async function defaultTabs(page: Page) {
+  await openApp(page)
+  await expect(page).toHaveURL(/#\/w\//)
+  const order = ['市场深度', '仓位', '订单', '账户']
+  await expect(labelsOf(page)).toHaveText(order)
+  return {
+    order,
+    spare: panes(page).filter({ has: page.getByRole('heading', { name: '自选', exact: true }) }),
+    spareName: '自选',
+  }
+}
+
+test('reorder-in-bar: 同一条标签条里拖：越过中线就换到那条缝，缝上亮一条插入线，松手按落点重排', async ({ page }) => {
+  const { order } = await defaultTabs(page)
+  const [a, b, c, d] = order
+  const bar = await boxOf(page.getByRole('tablist', { name: '格子内的面板' }))
+  const last = await boxOf(tabsOf(page).nth(3))
+
+  // 第一个标签拖到最后一个标签的右半：插到末尾，线在最后一个标签的右边缘
+  await dragTab(page, 0, last.x + last.width - 6, last.y + last.height / 2)
+  await expect(line(page)).toBeVisible()
+  await expect
+    .poll(async () => Math.round((await boxOf(line(page))).x))
+    .toBeGreaterThanOrEqual(Math.round(last.x + last.width - 4))
+  const shown = await boxOf(line(page))
+  expect(shown.height, '插入线跟标签条一样高').toBeGreaterThanOrEqual(bar.height - 1)
+  expect(shown.width, '线 2px 粗').toBeLessThanOrEqual(3)
+  await page.mouse.up()
+  await expect(line(page)).toHaveCount(0)
+  await expect(labelsOf(page)).toHaveText([b, c, d, a])
+  await expect(tabsOf(page).nth(3)).toHaveAttribute('aria-selected', 'true')
+
+  // 最后一个标签拖到第一、二个标签之间的缝：线画在缝里，松手排第二
+  const first = await boxOf(tabsOf(page).nth(0))
+  const second = await boxOf(tabsOf(page).nth(1))
+  const seam = (first.x + first.width + second.x) / 2
+  await dragTab(page, 3, second.x + 8, second.y + second.height / 2)
+  await expect(line(page)).toBeVisible()
+  await expect.poll(async () => Math.abs((await boxOf(line(page))).x + 1 - seam)).toBeLessThan(3)
+  await page.mouse.up()
+  await expect(labelsOf(page)).toHaveText([b, a, c, d])
+})
+
+test('cancel: 拖到一半按 Esc：插入线与跟手的标题都消失，标签顺序不变', async ({ page }) => {
+  const { order } = await defaultTabs(page)
+  const last = await boxOf(tabsOf(page).nth(3))
+  await dragTab(page, 0, last.x + last.width - 6, last.y + last.height / 2)
+  await expect(line(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(line(page)).toHaveCount(0)
+  await expect(page.locator('.kc-drag-ghost')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(labelsOf(page)).toHaveText(order)
+})
+
+test('in-place: 拖回原来的位置：不出插入线，松手后顺序不变', async ({ page }) => {
+  const { order } = await defaultTabs(page)
+  const second = await boxOf(tabsOf(page).nth(1))
+  await dragTab(page, 1, second.x + second.width / 2 + 14, second.y + second.height / 2)
+  await expect(page.locator('.kc-drag-ghost')).toBeVisible()
+  await expect(line(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(labelsOf(page)).toHaveText(order)
+})
+
+test('cross-pane: 把别的格子的标题拖到这条标签条的缝里：插到落点位置，不是末尾', async ({ page }) => {
+  const { order, spare, spareName } = await defaultTabs(page)
+  const first = await boxOf(tabsOf(page).nth(0))
+  const second = await boxOf(tabsOf(page).nth(1))
+  const seam = (first.x + first.width + second.x) / 2
+
+  const from = await grabPoint(spare!)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 2, from.y, { steps: 1 })
+  await page.mouse.move(second.x + 8, second.y + second.height / 2, { steps: 12 })
+  await expect(line(page)).toBeVisible()
+  await expect.poll(async () => Math.abs((await boxOf(line(page))).x + 1 - seam)).toBeLessThan(3)
+  await page.mouse.up()
+
+  await expect(tabsOf(page)).toHaveCount(5)
+  await expect(labelsOf(page)).toHaveText([order[0], spareName, ...order.slice(1)])
+  await expect(tabsOf(page).nth(1)).toHaveAttribute('aria-selected', 'true')
+})
+
+test('alt-arrows: 焦点在标签上按 Alt+← / Alt+→ 把它挪一位，焦点跟着它；到头了不动', async ({ page }) => {
+  const { order } = await defaultTabs(page)
+  const [a, b, c, d] = order
+  // 第三个标签（订单）
+  await tabsOf(page).nth(2).focus()
+  await page.keyboard.press('Alt+ArrowLeft')
+  await expect(labelsOf(page)).toHaveText([a, c, b, d])
+  await expect(tabsOf(page).nth(1)).toBeFocused()
+  await expect(tabsOf(page).nth(1)).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Alt+ArrowLeft')
+  await expect(labelsOf(page)).toHaveText([c, a, b, d])
+  await page.keyboard.press('Alt+ArrowLeft')
+  await expect(labelsOf(page)).toHaveText([c, a, b, d])
+  await expect(tabsOf(page).nth(0)).toBeFocused()
+  await page.keyboard.press('Alt+ArrowRight')
+  await expect(labelsOf(page)).toHaveText([a, c, b, d])
+  await expect(tabsOf(page).nth(1)).toBeFocused()
+})
+
+test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟组件卡一样）', async ({ page }) => {
+  await openApp(page)
+  await expect(page).toHaveURL(/#\/w\//)
+  const pane = panes(page).first()
+  const header = pane.locator('.kc-panel-header')
+  await expect(header).toBeVisible()
+  await expect.poll(async () => Math.round((await boxOf(header)).height)).toBe(32)
+  await expect
+    .poll(async () => {
+      const frame = await boxOf(pane)
+      const body = await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())
+      // 外框的 1px 边 + 32 的标题栏 + 标题栏下的 1px 线
+      return Math.round(body.y - frame.y)
+    })
+    .toBeGreaterThanOrEqual(33)
+  // 上界：外框 1px 边 + 32 的标题栏 + 标题栏下 1px 线 = 34；下界 33 是标题栏的边线算在 32 里（border-box）。标题栏回到 40 时两个界都破。
+  await expect
+    .poll(async () =>
+      Math.round((await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())).y - (await boxOf(pane)).y),
+    )
+    .toBeLessThanOrEqual(34)
+})
+
+test('cross-pane-first: 把别的格子的标题拖到标签条最前面（第一个标签的左半）：插到第 0 位', async ({ page }) => {
+  const { order, spare, spareName } = await defaultTabs(page)
+  const first = await boxOf(tabsOf(page).nth(0))
+  const from = await grabPoint(spare!)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 2, from.y, { steps: 1 })
+  await page.mouse.move(first.x + 6, first.y + first.height / 2, { steps: 12 })
+  await expect(line(page)).toBeVisible()
+  await expect.poll(async () => Math.abs((await boxOf(line(page))).x - first.x)).toBeLessThan(3)
+  await page.mouse.up()
+  await expect(labelsOf(page)).toHaveText([spareName, ...order])
+  await expect(tabsOf(page).nth(0)).toHaveAttribute('aria-selected', 'true')
+})
