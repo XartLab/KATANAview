@@ -319,3 +319,29 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64)
         "open_profit": number(report.open_profit),
     })
 }
+
+/// 光标处的名字：它是什么、定义在哪、所有出现的位置，给了新名字时再带上改名的结果（改名由上游的符号表验过：改完再分析一遍，
+/// 每个名字意思不变才给，撞名的拒绝）。所有位置都是「字符」序号（Unicode 码点），不是字节也不是 UTF-16 单元；宿主自己换。
+pub fn symbol(source: &str, index: usize, new_name: Option<&str>) -> Value {
+    let table = crate::editor::symbols::analyze(source);
+    let range = |r: &std::ops::Range<usize>| json!([r.start, r.end]);
+    let Some(id) = table.symbol_at(index) else {
+        return json!({ "found": false });
+    };
+    let symbol = table.symbol(id);
+    let rename = new_name.map(|name| match table.rename(source, id, name) {
+        Ok(edits) => json!({ "ok": true, "edits": edits.iter().map(|(r, text)| json!([r.start, r.end, text])).collect::<Vec<_>>() }),
+        Err(crate::editor::symbols::RenameError::Conflict) => json!({ "ok": false, "reason": "conflict" }),
+        Err(crate::editor::symbols::RenameError::Invalid(why)) => json!({ "ok": false, "reason": "invalid", "message": why }),
+    });
+    json!({
+        "found": true,
+        "name": symbol.name,
+        "kind": symbol.kind.label(),
+        "range": table.name_at(index).map(|(_, r)| range(&r)),
+        "declaration": range(&symbol.declaration),
+        "definition": table.definition_of(index).map(|r| range(&r)),
+        "occurrences": table.occurrences(id).iter().map(range).collect::<Vec<_>>(),
+        "rename": rename,
+    })
+}

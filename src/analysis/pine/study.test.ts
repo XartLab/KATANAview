@@ -3,15 +3,15 @@ import { readFileSync } from 'node:fs'
 import type { Bar } from '@katanaview/chart'
 import { loadPine } from '@katanaview/pine-wasm'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { ToPine } from './protocol'
+import type { ToPineRun } from './protocol'
 
 // Worker 换成同一进程里直接跑 wasm（真引擎、真输出，只是不起 Worker）。
-const runs: ToPine[] = []
+const runs: ToPineRun[] = []
 vi.mock('./client', async () => {
   const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
   return {
     PINE_RUN_TIMEOUT: 12_000,
-    runPine: async (request: Omit<ToPine, 'type' | 'id'>) => {
+    runPine: async (request: Omit<ToPineRun, 'type' | 'id'>) => {
       runs.push({ type: 'run', id: runs.length, ...request })
       await Promise.resolve()
       return { ok: true as const, result: pine.run(request) }

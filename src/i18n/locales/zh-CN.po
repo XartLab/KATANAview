@@ -2523,6 +2523,11 @@ msgstr "KATANA 研究 · TradingView Pine Screener"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.editor.reference"
+msgstr "KATANA 研究 · TradingView Pine 编辑器；OpenMarket Panels › Editor"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA 研究 · TradingView 加密筛选器"
 
