@@ -219,6 +219,11 @@ msgstr "{0} 未连接"
 msgid "{0} 测试通过：取到 {1} 行。"
 msgstr "{0} 测试通过：取到 {1} 行。"
 
+#. placeholder {0}: testedAt()
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
+msgstr "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 的工作区范围"
@@ -3195,6 +3200,10 @@ msgstr "verdict 是 {list}"
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间"
 
+#: src/shell/ConnectionForm.tsx
+msgid "vipdoc 路径"
+msgstr "vipdoc 路径"
+
 #: src/logging/log.ts
 msgid "Worker"
 msgstr "Worker"
@@ -4198,6 +4207,10 @@ msgstr "佣金要是不小于 0 的十进制字符串"
 msgid "使用"
 msgstr "使用"
 
+#: src/shell/ConnectionForm.tsx
+msgid "例：D:/new_tdx/vipdoc"
+msgstr "例：D:/new_tdx/vipdoc"
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
 msgstr "供应商"
@@ -5089,6 +5102,10 @@ msgstr "删除：{0}"
 #: src/shell/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
 msgstr "删除「{name}」？保存的密钥也会一起删掉。"
+
+#: src/shell/ConnectionRow.tsx
+msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
@@ -6293,6 +6310,10 @@ msgstr "基金估值"
 msgid "填 API 密钥"
 msgstr "填 API 密钥"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 vipdoc 路径"
+msgstr "填 vipdoc 路径"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "填充 {n} 的颜色"
@@ -7180,6 +7201,10 @@ msgstr "已用 {used}"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"
 msgstr "已经是{mode} {leverage}x"
+
+#: src/shell/ConnectionForm.tsx
+msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+msgstr "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9092,6 +9117,14 @@ msgstr "服务环境变量"
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
 msgstr "服务里存的密钥读不出来：打开设置，重新填一次"
 
+#: src/shell/ConnectionList.tsx
+msgid "服务里没有这个路径"
+msgstr "服务里没有这个路径"
+
+#: src/connections/connection-state.ts
+msgid "服务里没有这个路径：打开设置，填 vipdoc 路径。"
+msgstr "服务里没有这个路径：打开设置，填 vipdoc 路径。"
+
 #: src/connections/connection-state.ts
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "服务里没有这个连接的密钥：打开设置，重新填一次"
@@ -9193,6 +9226,15 @@ msgstr "本地脚本"
 msgid "本地路径，或 github:owner/repo#ref"
 msgstr "本地路径，或 github:owner/repo#ref"
 
+#: src/connections/connection.ts
+msgid "本地通达信"
+msgstr "本地通达信"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.name"
+msgstr "本地通达信"
+
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
 msgstr "本工作区 {panelCount} 个面板"
@@ -9216,6 +9258,7 @@ msgstr "本机时间和 OKX 差得太多：校准系统时间后再试。"
 msgid "本机服务"
 msgstr "本机服务"
 
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
@@ -9239,6 +9282,7 @@ msgstr "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_P
 #: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/tdx-local.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
 
@@ -9605,6 +9649,11 @@ msgstr "梯队只能按行业筛，概念板块筛不了"
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "检查模式"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.checkFailed"
+msgstr "检查这个文件夹时出错了，详情在服务日志里"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念"
@@ -10218,6 +10267,16 @@ msgstr "没有指标模板「{name}」"
 msgid "没有本机服务"
 msgstr "没有本机服务"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.noPermission"
+msgstr "没有权限读这个文件夹"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.fileNoPermission"
+msgstr "没有权限读通达信的行情文件"
+
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
 msgstr "没有标准数据集 {detail}"
@@ -10542,6 +10601,12 @@ msgstr "测试"
 #: src/shell/ConnectionRow.tsx
 msgid "测试 {name}"
 msgstr "测试 {name}"
+
+#. placeholder {0}: checked.message
+#. placeholder {0}: checked.reason ?? t`服务里没有这个路径`
+#: src/shell/ConnectionList.tsx
+msgid "测试没通过：{0}"
+msgstr "测试没通过：{0}"
 
 #: src/shell/ConnectionList.tsx
 msgid "测试没通过：{reason}"
@@ -12478,6 +12543,11 @@ msgstr "说明"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathInvalid"
+msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
+
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
 msgstr "请求不对"
@@ -12555,6 +12625,14 @@ msgstr "读数模式：进入 / 退出"
 #: src/connections/agent-permissions.ts
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
+
+#: src/connections/connection-state.ts
+msgid "读本机的行情文件，没有账户"
+msgstr "读本机的行情文件，没有账户"
+
+#: src/shell/ConnectionForm.tsx
+msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
+msgstr "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -13114,6 +13192,12 @@ msgstr "还没有 K 线"
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/bars.ts
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.notConfigured"
+msgstr "还没有填通达信的 vipdoc 路径"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
@@ -13278,6 +13362,11 @@ msgstr "这个数据源不提供这项数据"
 msgid "这个数据源现在不能用：{0}"
 msgstr "这个数据源现在不能用：{0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notVipdoc"
+msgstr "这个文件夹里没有 sh、sz、bj 下的 lday 文件夹，不像是通达信的 vipdoc；通达信要先做一次「盘后数据下载」"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
 msgstr "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
@@ -13337,6 +13426,16 @@ msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单�
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingReadOnly"
 msgstr "这个账户通道没有下单接口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathMissing"
+msgstr "这个路径不存在"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notFolder"
+msgstr "这个路径不是文件夹"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/admin.ts
@@ -13658,6 +13757,7 @@ msgstr "连不上币安行情（{error}）"
 #: src/connections/local-service.ts
 #: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
@@ -13668,6 +13768,10 @@ msgstr "连不上本机服务"
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
 msgstr "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，保存的路径删不掉，所以连接先留着。"
+msgstr "连不上本机服务，保存的路径删不掉，所以连接先留着。"
 
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
@@ -14056,6 +14160,10 @@ msgstr "长度"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.ask.name"
 msgstr "问 Agent"
+
+#: src/connections/connection-state.ts
+msgid "问不到本机服务里的路径现状"
+msgstr "问不到本机服务里的路径现状"
 
 #: src/analysis/tools.ts
 msgid "问题"

@@ -219,6 +219,11 @@ msgstr "{0} not connected"
 msgid "{0} 测试通过：取到 {1} 行。"
 msgstr "{0} Test passed: got {1} rows."
 
+#. placeholder {0}: testedAt()
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
+msgstr "{0} Test passed: the TDX vipdoc folder was read."
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 的工作区范围"
@@ -3195,6 +3200,10 @@ msgstr "verdict is one of {list}"
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "An intent with verdict approved must be assistant_approved and give the approver and time"
 
+#: src/shell/ConnectionForm.tsx
+msgid "vipdoc 路径"
+msgstr "vipdoc path"
+
 #: src/logging/log.ts
 msgid "Worker"
 msgstr "Worker"
@@ -4198,6 +4207,10 @@ msgstr "Commission must be a decimal string not less than 0"
 msgid "使用"
 msgstr "Use"
 
+#: src/shell/ConnectionForm.tsx
+msgid "例：D:/new_tdx/vipdoc"
+msgstr "e.g. D:/new_tdx/vipdoc"
+
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
 msgstr "Provider"
@@ -5089,6 +5102,10 @@ msgstr "Delete: {0}"
 #: src/shell/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
 msgstr "Delete \"{name}\"? The saved API key is deleted too."
+
+#: src/shell/ConnectionRow.tsx
+msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX files are not touched."
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
@@ -6293,6 +6310,10 @@ msgstr "Fund valuation"
 msgid "填 API 密钥"
 msgstr "API key needed"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 vipdoc 路径"
+msgstr "vipdoc path needed"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
@@ -7180,6 +7201,10 @@ msgstr "{used} used"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"
 msgstr "Already {mode} {leverage}x"
+
+#: src/shell/ConnectionForm.tsx
+msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+msgstr "There is already a Local TDX connection: change its path in its Settings."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -9092,6 +9117,14 @@ msgstr "Service environment variable"
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
 msgstr "The saved key cannot be read: open Settings and enter it again"
 
+#: src/shell/ConnectionList.tsx
+msgid "服务里没有这个路径"
+msgstr "The service has no such path"
+
+#: src/connections/connection-state.ts
+msgid "服务里没有这个路径：打开设置，填 vipdoc 路径。"
+msgstr "The service has no path yet: open Settings and enter the vipdoc path."
+
 #: src/connections/connection-state.ts
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "The service has no key for this connection: open Settings and enter it again"
@@ -9193,6 +9226,15 @@ msgstr "Local script"
 msgid "本地路径，或 github:owner/repo#ref"
 msgstr "Local path, or github:owner/repo#ref"
 
+#: src/connections/connection.ts
+msgid "本地通达信"
+msgstr "Local TDX files"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.name"
+msgstr "Local TDX files"
+
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
 msgstr ""
@@ -9216,6 +9258,7 @@ msgstr "Your computer's clock is too far from OKX's: sync the system time and tr
 msgid "本机服务"
 msgstr "Local service"
 
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
@@ -9239,6 +9282,7 @@ msgstr "The local service and the interface versions don't match (service {0}, i
 #: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/tdx-local.ts
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
 
@@ -9605,6 +9649,11 @@ msgstr "The ladder can only be filtered by industry, not by concept board"
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "Inspect mode"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.checkFailed"
+msgstr "Checking this folder failed; details are in the service log"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念"
@@ -10218,6 +10267,16 @@ msgstr "No indicator template \"{name}\""
 msgid "没有本机服务"
 msgstr "No local service"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.noPermission"
+msgstr "No permission to read this folder"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.fileNoPermission"
+msgstr "No permission to read a TDX data file"
+
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
 msgstr "There is no standard dataset {detail}"
@@ -10542,6 +10601,12 @@ msgstr "Test"
 #: src/shell/ConnectionRow.tsx
 msgid "测试 {name}"
 msgstr "Test {name}"
+
+#. placeholder {0}: checked.message
+#. placeholder {0}: checked.reason ?? t`服务里没有这个路径`
+#: src/shell/ConnectionList.tsx
+msgid "测试没通过：{0}"
+msgstr "Test failed: {0}"
 
 #: src/shell/ConnectionList.tsx
 msgid "测试没通过：{reason}"
@@ -12478,6 +12543,11 @@ msgstr "Description"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathInvalid"
+msgstr "Enter the full path of the vipdoc folder (starting from the drive letter or /)"
+
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
 msgstr "Bad request"
@@ -12555,6 +12625,14 @@ msgstr "Readout mode: enter / exit"
 #: src/connections/agent-permissions.ts
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "Reads return data immediately and can't pause for a person to confirm; only allow or deny"
+
+#: src/connections/connection-state.ts
+msgid "读本机的行情文件，没有账户"
+msgstr "Reads data files on this computer, no account"
+
+#: src/shell/ConnectionForm.tsx
+msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
+msgstr "Reads the market files of your local TDX: read-only, the files are never changed. Run \"Download post-close data\" in TDX first; how fresh the data is depends on the latest download. The local service checks the path and explains here if it is wrong. Once connected, pick it below under \"China A-share data sources\" for the symbol directory, daily bars and minute bars to start using it."
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -13114,6 +13192,12 @@ msgstr "No bars yet"
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolbar's Chart templates menu."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/bars.ts
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.notConfigured"
+msgstr "The path of the TDX vipdoc folder has not been set"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
@@ -13278,6 +13362,11 @@ msgstr "This data source does not provide this data"
 msgid "这个数据源现在不能用：{0}"
 msgstr "This data source is unavailable right now: {0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notVipdoc"
+msgstr "This folder has no lday folder under sh, sz or bj, so it does not look like the TDX vipdoc folder. Run \"End-of-day data download\" in TDX first"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
 msgstr "This service has no data directory, so extensions cannot be installed (the desktop and web versions have one)."
@@ -13337,6 +13426,16 @@ msgstr "The venue of this account is not connected yet (#407): engine orders on 
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingReadOnly"
 msgstr "This account channel has no order interface"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathMissing"
+msgstr "This path does not exist"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notFolder"
+msgstr "This path is not a folder"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/admin.ts
@@ -13658,6 +13757,7 @@ msgstr "Cannot connect to Binance market data ({error})"
 #: src/connections/local-service.ts
 #: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
@@ -13668,6 +13768,10 @@ msgstr "Cannot reach the local service"
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
 msgstr "Cannot reach the local service, so the saved key cannot be deleted. The connection is kept for now."
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，保存的路径删不掉，所以连接先留着。"
+msgstr "Cannot reach the local service, so the saved path could not be removed and the connection is kept."
 
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
@@ -14056,6 +14160,10 @@ msgstr "Length"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.agent.ask.name"
 msgstr "Ask Agent"
+
+#: src/connections/connection-state.ts
+msgid "问不到本机服务里的路径现状"
+msgstr "Could not ask the local service about the path"
 
 #: src/analysis/tools.ts
 msgid "问题"
