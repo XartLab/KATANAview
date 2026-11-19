@@ -67,7 +67,7 @@ msgstr ", "
 #: src/shell/use-external-reason.ts
 msgctxt "列举"
 msgid "、"
-msgstr ""
+msgstr ", "
 
 #: src/ui/Cite.tsx
 msgctxt "清单分隔符"
@@ -81,7 +81,7 @@ msgstr "; "
 #: src/analysis/tools.ts
 msgctxt "separator"
 msgid "；"
-msgstr ""
+msgstr "; "
 
 #. placeholder {0}: panel.plan.unchanged
 #. placeholder {1}: panel.plan.ignored
@@ -4485,7 +4485,7 @@ msgstr "Close"
 #: src/shell/App.tsx
 msgctxt "tooltip"
 msgid "关闭"
-msgstr ""
+msgstr "Close"
 
 #. placeholder {0}: nameOf(item)
 #: src/shell/App.tsx
@@ -5366,7 +5366,7 @@ msgstr "Unpin"
 #: src/panels/CatalogItems.tsx
 msgctxt "tooltip"
 msgid "取消固定"
-msgstr ""
+msgstr "Unpin"
 
 #. placeholder {0}: item.name
 #: src/panels/CatalogItems.tsx
@@ -5457,7 +5457,7 @@ msgstr "Favorites only"
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "只看收藏"
-msgstr ""
+msgstr "Show favorites only"
 
 #: src/shell/AgentRow.tsx
 msgctxt "tooltip"
@@ -5686,7 +5686,7 @@ msgstr "Description"
 #: src/shell/ConnectionForm.tsx
 msgctxt "连接名称"
 msgid "名称"
-msgstr ""
+msgstr "Name"
 
 #: src/workspace/store.ts
 msgid "名称最多 64 字"
@@ -7987,7 +7987,7 @@ msgstr "Reject"
 #: src/connections/alice-sim.ts
 msgctxt "permission"
 msgid "拒绝"
-msgstr ""
+msgstr "Deny"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -8676,7 +8676,7 @@ msgstr "New"
 #: src/shell/AddMenu.tsx
 msgctxt "tooltip"
 msgid "新建"
-msgstr ""
+msgstr "New"
 
 #: src/shell/WorkspaceInUse.tsx
 msgid "新建工作区"
@@ -8747,7 +8747,7 @@ msgstr "None"
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
 msgid "无"
-msgstr ""
+msgstr "None"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "无异常"
@@ -13458,7 +13458,7 @@ msgstr "Connections"
 #: src/shell/ConnectionRow.tsx
 msgctxt "连接按钮"
 msgid "连接"
-msgstr ""
+msgstr "Connect"
 
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionRow.tsx
