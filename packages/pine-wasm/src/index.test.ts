@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { BUNDLED_SOURCES, loadPine, type PineBar } from './index'
+import { BUNDLED_SOURCES, loadPine, type PineBar, type SessionOutcome } from './index'
 
 const wasm = readFileSync(fileURLToPath(new URL('../wasm/pine.wasm', import.meta.url)))
 
@@ -264,5 +264,132 @@ describe('符号解析：前面有 UTF-16 里占两个单元的字符（表情�
     if (!found.found) throw new Error('没找到')
     expect(found.definition).toEqual([source.indexOf('value'), source.indexOf('value') + 5])
     expect(found.range).toEqual([use, use + 5])
+  })
+})
+
+describe('时段统计（手算的 K 线）', () => {
+  const DAY = 86_400_000
+  const HOUR = 3_600_000
+  // 2024-01-01 是周一，UTC 零点。
+  const START = Date.UTC(2024, 0, 1)
+  const daily = (days: [number, number, number, number][]) =>
+    days.map(([open, high, low, close], index): [number, number, number, number, number, number] => [
+      START + index * DAY,
+      open,
+      high,
+      low,
+      close,
+      1,
+    ])
+  // 周一到周五，开高低收：
+  //   一 100 105 95 102
+  //   二 104 106 101 105  跳空高开 2/102，当天低点 101 碰到前收 102（回补）；收阳；最高 106 破前高 105
+  //   三 103 104 100 101  跳空低开（前收 105，最高 104 没碰到）；最低 100 破前低 101；收阴
+  //   四 101 103 99 102   不跳空（开 101 = 前收 101）；最低 99 破前低 100；收阳
+  //   五 102 102 102 102  不跳空；一字，不算阳
+  const week = daily([
+    [100, 105, 95, 102],
+    [104, 106, 101, 105],
+    [103, 104, 100, 101],
+    [101, 103, 99, 102],
+    [102, 102, 102, 102],
+  ])
+  const ask = (pine: Awaited<ReturnType<typeof loadPine>>, outcome: SessionOutcome, filter = {}) =>
+    pine.sessionStats({ bars: week, barMs: DAY, usStock: false, outcome, filter })
+
+  it('日线：四个问题的命中与样本数都跟手算的一致', async () => {
+    const pine = await loadPine(wasm)
+    const counts = (outcome: SessionOutcome) => {
+      const result = ask(pine, outcome)
+      if (!result.ok) throw new Error(result.reason)
+      return [result.estimate.hits, result.estimate.n]
+    }
+    expect(counts('day_up')).toEqual([3, 5])
+    expect(counts('prior_high_break')).toEqual([1, 4])
+    expect(counts('prior_low_break')).toEqual([2, 4])
+    expect(counts('gap_fill')).toEqual([1, 2])
+    const result = ask(pine, 'day_up')
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.sessions).toBe(5)
+    expect(result.span).toEqual([
+      [2024, 1, 1],
+      [2024, 1, 5],
+    ])
+    expect(result.estimate.proportion).toBeCloseTo(0.6, 12)
+    // 5 天样本太小：两半各不足 10 天，不给稳定性对比。
+    expect(result.stability).toBeNull()
+    expect(result.per_year).toEqual([{ year: 2024, estimate: result.estimate }])
+  })
+
+  it('条件缩小样本：只看周二的收阳；跳空高开的日子里回补率', async () => {
+    const pine = await loadPine(wasm)
+    const tuesday = ask(pine, 'day_up', { weekdays: ['Tue'] })
+    expect(tuesday.ok && [tuesday.estimate.hits, tuesday.estimate.n]).toEqual([1, 1])
+    const gapUp = ask(pine, 'gap_fill', { gap: 'up' })
+    expect(gapUp.ok && [gapUp.estimate.hits, gapUp.estimate.n]).toEqual([1, 1])
+    const gapDown = ask(pine, 'gap_fill', { gap: 'down' })
+    expect(gapDown.ok && [gapDown.estimate.hits, gapDown.estimate.n]).toEqual([0, 1])
+    // 缺口大小：周二的缺口是 2/102≈1.96%，要求至少 3% 就一天也不剩。
+    const big = ask(pine, 'gap_fill', { gap_min_pct: 3 })
+    expect(big.ok && [big.estimate.hits, big.estimate.n, big.estimate.proportion, big.estimate.interval]).toEqual([
+      0,
+      0,
+      null,
+      null,
+    ])
+  })
+
+  it('小时线：第一根的高低被后面哪一根破了，带第几根的分位', async () => {
+    const pine = await loadPine(wasm)
+    const tuesday = START + DAY
+    const hour = (day: number, index: number, high: number, low: number) =>
+      [day + index * HOUR, 7, high, low, 7, 1] as [number, number, number, number, number, number]
+    const bars = [
+      // 周二：第一根高 10 低 5；第二根高 11 破了高点；第三根低 4 破了低点。
+      hour(tuesday, 0, 10, 5),
+      hour(tuesday, 1, 11, 6),
+      hour(tuesday, 2, 9, 4),
+      // 周三：后两根都没破。
+      hour(tuesday + DAY, 0, 10, 5),
+      hour(tuesday + DAY, 1, 9, 6),
+      hour(tuesday + DAY, 2, 9.5, 5.5),
+    ]
+    const high = pine.sessionStats({ bars, barMs: HOUR, usStock: false, outcome: 'first_bar_high_break' })
+    if (!high.ok) throw new Error(high.reason)
+    expect([high.estimate.hits, high.estimate.n, high.intraday]).toEqual([1, 2, true])
+    expect(high.timing).toMatchObject({ n: 1, median: 1 })
+    const low = pine.sessionStats({ bars, barMs: HOUR, usStock: false, outcome: 'first_bar_low_break' })
+    if (!low.ok) throw new Error(low.reason)
+    expect([low.estimate.hits, low.estimate.n]).toEqual([1, 2])
+    expect(low.timing).toMatchObject({ n: 1, median: 2 })
+  })
+
+  it('没有答案的几种情况各有原因，请求写错了也不静默当成别的', async () => {
+    const pine = await loadPine(wasm)
+    expect(pine.sessionStats({ bars: [], barMs: DAY, usStock: false, outcome: 'day_up' })).toEqual({
+      ok: false,
+      reason: 'no_bars',
+    })
+    expect(pine.sessionStats({ bars: week, barMs: 2 * DAY, usStock: false, outcome: 'day_up' })).toEqual({
+      ok: false,
+      reason: 'too_coarse',
+    })
+    expect(ask(pine, 'first_bar_high_break')).toEqual({ ok: false, reason: 'needs_intraday' })
+    expect(ask(pine, 'nope' as SessionOutcome)).toEqual({ ok: false, reason: 'unknown_outcome' })
+    expect(ask(pine, 'day_up', { gap: 'sideways' })).toEqual({ ok: false, reason: 'bad_filter' })
+    expect(ask(pine, 'day_up', { weekdays: ['Mon', 'Funday'] })).toEqual({ ok: false, reason: 'bad_filter' })
+  })
+
+  it('没有跳空的市场问回补率：样本是 0，带「没有跳空」的说明', async () => {
+    const pine = await loadPine(wasm)
+    const flat = daily([
+      [100, 101, 99, 100],
+      [100, 101, 99, 100],
+      [100, 101, 99, 100],
+    ])
+    const result = pine.sessionStats({ bars: flat, barMs: DAY, usStock: false, outcome: 'gap_fill' })
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.estimate.n).toBe(0)
+    expect(result.notes).toContain('no_gaps')
   })
 })

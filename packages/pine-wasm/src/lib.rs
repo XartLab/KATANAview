@@ -190,3 +190,28 @@ pub unsafe extern "C" fn pine_symbol(
     std::mem::forget(out);
     pointer
 }
+
+/// 时段统计（见 `output::session_stats`）；bars 同 `pine_run`（每根 6 个 f64，8 字节对齐）。返回指向「4 字节长度 + UTF-8 JSON」的指针，用 `pine_free_result` 释放。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pine_session_stats(
+    bars: *const f64,
+    values: usize,
+    bar_ms: f64,
+    us_stock: u32,
+    outcome: *const u8,
+    outcome_len: usize,
+    filter: *const u8,
+    filter_len: usize,
+) -> *const u8 {
+    let text = |pointer: *const u8, len: usize| {
+        String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
+    };
+    let data = unsafe { std::slice::from_raw_parts(bars, values) };
+    let json = output::session_stats(data, bar_ms as i64, us_stock != 0, &text(outcome, outcome_len), &text(filter, filter_len)).to_string();
+    let mut out = Vec::with_capacity(json.len() + 4);
+    out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    out.extend_from_slice(json.as_bytes());
+    let pointer = out.as_ptr();
+    std::mem::forget(out);
+    pointer
+}

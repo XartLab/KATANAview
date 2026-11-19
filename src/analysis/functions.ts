@@ -24,6 +24,7 @@ import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { sub, type Problem } from '../i18n/problem'
 import { checkSteps } from './transform-steps'
+import { sessionStatsRows, type SessionRow } from './pine/session-stats'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
 // - 取数的函数返回 signal，跟着行情更新；用传进来的 abortSignal 退订（参数变了、组件删了都会中止）。
@@ -320,6 +321,76 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
+  const sessionStats = createFunctionImplementation(
+    {
+      name: 'sessionStats',
+      returnType: 'array',
+      description:
+        '一个品种最近 count 根 K 线（要小时线或日线）覆盖的交易日里，六个问题各发生了多少次，一行一个问题：question 问题、n 样本天数、hits 命中天数、rate 命中率（小数）、low 与 high 是 95% 区间、older 与 newer 是样本较早一半与较晚一半各自的命中率（某一半不足 10 天是空）、note 说明或没有答案的原因。这是历史频率，不是预测。一天按 UTC 日历日分。',
+      schema: z.object({ symbol: DynamicStringSchema, interval: DynamicStringSchema, count: DynamicNumberSchema }),
+    },
+    (args, _context, abort) => {
+      const out = pending<SessionRow[]>()
+      const symbol = text(args.symbol)
+      const interval = text(args.interval)
+      const count = clampCount(args.count)
+      const source = symbol ? env.source(symbol) : null
+      const raw = trace('sessionStats', { symbol, interval, count }, abort)
+      if (source) {
+        // 只在 K 线整段变了（新开一根、历史到了）时重算；实时那一根在跳不重算，免得按行情频率反复发 Worker。
+        let key = ''
+        let running = false
+        let queued: readonly Bar[] | null = null
+        const compute = (bars: readonly Bar[]) => {
+          running = true
+          void sessionStatsRows(bars)
+            .then((rows) => {
+              if (abort?.aborted) return
+              setValue(out, rows)
+              raw(rows)
+            })
+            .catch((error: unknown) => {
+              if (abort?.aborted) return
+              const reason = unavailable(reasonText(error))
+              setValue(out, reason as unknown as SessionRow[])
+              raw(reason)
+            })
+            .finally(() => {
+              running = false
+              const next = queued
+              queued = null
+              if (next && !abort?.aborted) compute(next)
+            })
+        }
+        watchBars(
+          source,
+          symbol,
+          interval,
+          count,
+          abort,
+          (bars) => {
+            const last = bars[bars.length - 1]
+            const next = last ? `${bars.length}:${bars[0].time}:${last.time}` : ''
+            if (next === key) return
+            key = next
+            if (running) queued = bars
+            else compute(bars)
+          },
+          (reason) => {
+            const failed = unavailable(reason)
+            setValue(out, failed as unknown as SessionRow[])
+            raw(failed)
+          },
+        )
+      } else if (symbol) {
+        const reason = noFeed(symbol)
+        setValue(out, reason as unknown as SessionRow[])
+        raw(reason)
+      }
+      return out
+    },
+  )
+
   const returns = createFunctionImplementation(
     {
       name: 'returns',
@@ -591,5 +662,5 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
-  return [quote, closes, stats, query, returns, vol, drawdown, corr, last, change, transform, field, link]
+  return [quote, closes, stats, sessionStats, query, returns, vol, drawdown, corr, last, change, transform, field, link]
 }

@@ -216,6 +216,70 @@ export type PineBundled = {
   source: string
 }
 
+/** 时段统计的问题：一天里发生的哪件事（上游 Outcome 的稳定名字）。 */
+export const SESSION_OUTCOMES = [
+  'gap_fill',
+  'day_up',
+  'prior_high_break',
+  'prior_low_break',
+  'first_bar_high_break',
+  'first_bar_low_break',
+] as const
+export type SessionOutcome = (typeof SESSION_OUTCOMES)[number]
+
+export type SessionSide = 'any' | 'up' | 'down'
+
+/** 哪些天算进样本；没给的不限制。gap_*_pct 是缺口占前收的百分比（不看正负）。 */
+export type SessionFilter = {
+  weekdays?: ('Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun')[]
+  gap?: SessionSide
+  gap_min_pct?: number
+  gap_max_pct?: number
+  prior_day?: SessionSide
+}
+
+/** 命中次数与样本数；n 为 0 时 proportion 与 interval 是 null。interval 是 95% Wilson 区间。 */
+export type SessionEstimate = {
+  hits: number
+  n: number
+  proportion: number | null
+  interval: [number, number] | null
+}
+
+export type SessionStatsRequest = {
+  /** 每根六个数（time、open、high、low、close、volume），最旧的在前；可以是打平的 Float64Array。 */
+  bars: readonly PineBar[] | Float64Array
+  /** 一根的时长（毫秒）：小于一天按交易日分组，等于一天一根算一天，大于一天不给答案。 */
+  barMs: number
+  /** 美股：常规时段（纽约 9:30–16:00）算一天；其余市场按 UTC 日历日。 */
+  usStock: boolean
+  outcome: SessionOutcome
+  filter?: SessionFilter
+}
+
+export type SessionStatsResult =
+  | {
+      ok: true
+      outcome: SessionOutcome
+      intraday: boolean
+      /** 在这些 K 线里找到的交易日数（不管合不合条件）。 */
+      sessions: number
+      /** 第一天与最后一天，[年, 月, 日]。 */
+      span: [[number, number, number], [number, number, number]] | null
+      estimate: SessionEstimate
+      /** 样本分成较早与较晚两半各算一遍；某一半不足 10 天是 null。agree：两半的区间有重叠。 */
+      stability: { older: SessionEstimate; newer: SessionEstimate; agree: boolean } | null
+      per_year: { year: number; estimate: SessionEstimate }[]
+      /** 结果发生在一天里的第几根（0 是第一根）的分位数；只有带时刻的问题、有命中时才有。 */
+      timing: { n: number; median: number; p25: number; p75: number; p90: number } | null
+      notes: ('boundary_open' | 'no_gaps')[]
+    }
+  | {
+      ok: false
+      /** no_bars 没有 K 线；too_coarse 比日线粗；needs_intraday 这个问题要小时线；unknown_outcome、bad_filter 是请求写错了。 */
+      reason: 'no_bars' | 'too_coarse' | 'needs_intraday' | 'unknown_outcome' | 'bad_filter'
+    }
+
 /** 光标处的名字（编辑器的跳转定义与改名）。所有位置是 JS 字符串的 UTF-16 偏移（半开区间 [起, 止)），可以直接用在 textarea 的 selectionStart 上。 */
 export type PineSymbol =
   | { found: false }
@@ -239,6 +303,8 @@ export type PineSymbol =
     }
 
 export type PineEngine = {
+  /** 时段统计：一个问题（缺口回补、前日高低突破……）在这些 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间。历史频率，不是预测。 */
+  sessionStats: (request: SessionStatsRequest) => SessionStatsResult
   /** offset：光标的 UTF-16 偏移；newName：要改的新名字（不给就不算改名）。 */
   symbol: (source: string, offset: number, newName?: string) => PineSymbol
   run: (request: PineRun) => PineResult
@@ -255,6 +321,16 @@ type Exports = {
   pine_free: (pointer: number, len: number) => void
   pine_free_result: (pointer: number) => void
   pine_bundled: () => number
+  pine_session_stats: (
+    bars: number,
+    values: number,
+    barMs: number,
+    usStock: number,
+    outcome: number,
+    outcomeLen: number,
+    filter: number,
+    filterLen: number,
+  ) => number
   pine_symbol: (source: number, sourceLen: number, index: number, name: number, nameLen: number) => number
   pine_run: (
     source: number,
@@ -324,6 +400,37 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
   }
 
   return {
+    sessionStats({ bars, barMs, usStock, outcome, filter = {} }) {
+      const outcomeBytes = encoder.encode(outcome)
+      const filterBytes = encoder.encode(JSON.stringify(filter))
+      const outcomePointer = put(outcomeBytes)
+      const filterPointer = put(filterBytes)
+      const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
+      const barsLen = values * 8 + 8
+      const barsPointer = api.pine_alloc(barsLen)
+      const aligned = (barsPointer + 7) & ~7
+      const target = new Float64Array(api.memory.buffer, aligned, values)
+      if (bars instanceof Float64Array) target.set(bars)
+      else bars.forEach((bar, index) => target.set(bar, index * FIELDS))
+      try {
+        return take(
+          api.pine_session_stats(
+            aligned,
+            values,
+            barMs,
+            usStock ? 1 : 0,
+            outcomePointer,
+            outcomeBytes.length,
+            filterPointer,
+            filterBytes.length,
+          ),
+        ) as SessionStatsResult
+      } finally {
+        api.pine_free(outcomePointer, outcomeBytes.length)
+        api.pine_free(filterPointer, filterBytes.length)
+        api.pine_free(barsPointer, barsLen)
+      }
+    },
     symbol(source, offset, newName = '') {
       // 引擎按「字符」（码点）算位置，JS 的字符串是 UTF-16：在这里换算，调用方只见 UTF-16 偏移。
       const starts: number[] = []
