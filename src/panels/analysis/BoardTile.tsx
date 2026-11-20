@@ -14,7 +14,9 @@ import { renderProblem } from '../../i18n/problem'
 import { Tooltip } from '../../ui/Tooltip'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { AnalysisBody } from './AnalysisBody'
+import { BriefTile } from './BriefTile'
 import { boardToolName } from './board-tool-name'
 import { providedSpecs, sourceLine } from './tile-source'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
@@ -47,6 +49,8 @@ export function BoardTile({
   const [raw, setRaw] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
   const name = boardToolName(tool)
+  // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
+  const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
   // 还没接数据源的占位自己写缺什么（cn-pending.ts），不再盖一层「未接到数据」。
   const pending = BUILT_IN_TOOLS.find((item) => item.id === tool)?.pending === true
   const mine = useSelector(usePanelHost().store, (state) => state.prefs.myTools)
@@ -68,7 +72,7 @@ export function BoardTile({
   const [fetch, setFetch] = useState<{ summary: FetchSummary | null; retry?: () => void }>({ summary: null })
   const onFetch = useCallback((summary: FetchSummary | null, retry: () => void) => setFetch({ summary, retry }), [])
   const status = useTileStatus(fetch.summary)
-  const empty = !pending && !raw && status !== 'none' && status !== 'data'
+  const empty = !pending && !brief && !raw && status !== 'none' && status !== 'data'
   const reason =
     status === 'fetching'
       ? t`取数中`
@@ -157,15 +161,17 @@ export function BoardTile({
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className={`kc-board-ctl${raw ? ' is-on' : ''}`}
-                aria-label={t`「${name}」的原数`}
-                aria-pressed={raw}
-                onClick={() => setRaw((value) => !value)}
-              >
-                <Table2 aria-hidden="true" />
-              </button>
+              {!brief && (
+                <button
+                  type="button"
+                  className={`kc-board-ctl${raw ? ' is-on' : ''}`}
+                  aria-label={t`「${name}」的原数`}
+                  aria-pressed={raw}
+                  onClick={() => setRaw((value) => !value)}
+                >
+                  <Table2 aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 className="kc-board-ctl"
@@ -180,7 +186,11 @@ export function BoardTile({
         </span>
       </header>
       <div className="kc-board-tile-body">
-        <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
+        {brief ? (
+          <BriefTile key={tool} ctx={inner} module={brief} />
+        ) : (
+          <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
+        )}
       </div>
       {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
       {empty ? (

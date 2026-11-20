@@ -7,7 +7,7 @@ import type { AnalysisDefinition } from './definition'
 // 还没接数据源的 A 股模块（#1801）：复盘吧各个模板里有、我们的本机服务还没有对应标准数据集的那些块（84x.cn「更多」里的 46 个页面与看盘工作台的
 // 三个模板，2026-11-12 读）。看板里先占着位置，照实写缺哪家的什么数据，不放样本数据（AGENTS.md 产品底线）。接上以后换成真的工具，编号不变。
 // 2026-11-20 接上了公告、竞价、隔夜外盘、期货涨幅、期指持仓、全球指数（#2166，premarket-tools.ts）。
-// 它们不进组件库与工具下拉（tools.ts 里标 pending）：只在内置看板里出现。要写稿的（早报、复盘总结）等 Agent 写稿流程定了再接。
+// 它们不进组件库与工具下拉（tools.ts 里标 pending）：只在内置看板里出现。要写稿的早报、复盘总结与明日验证已经接上（#1802，brief/）。
 // 2026-11-12 接上了资金流向、个股资金、人气榜、飙升榜、分时、大盘直播（#1801，换成 ashare-tools.ts 里的真工具）；「本机实测能取到」是同一天从这台机器（境外出口）探的。
 
 export type PendingModule = { id: string; name: MessageDescriptor; need: MessageDescriptor }
@@ -57,21 +57,6 @@ export const CN_PENDING: readonly PendingModule[] = [
     id: 'cn-bull-history',
     name: msg`历史牛股`,
     need: msg`要用全市场日线找出历史上 10、20、60 日最大涨幅的票，按年份与题材归档。`,
-  },
-  {
-    id: 'cn-morning-brief',
-    name: msg`早报`,
-    need: msg`要由 Agent 用昨日数据与资讯写：题材强弱、开盘观察方向、盘前催化与风险，每句带来源。写稿流程待定。`,
-  },
-  {
-    id: 'cn-recap',
-    name: msg`复盘总结`,
-    need: msg`要由 Agent 用全天数据写：一句话总结与四个时段的盘面解读，每句带来源。写稿流程待定。`,
-  },
-  {
-    id: 'cn-next-day',
-    name: msg`明日验证`,
-    need: msg`要设计：盘前写下要验证的条件，收盘自动核对，事后补的不计（产品稿「明日验证」）。`,
   },
 ]
 
