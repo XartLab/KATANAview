@@ -102,6 +102,18 @@ msgid "5 分钟内错误数"
 msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
+msgid "A 股复盘模板"
+msgstr "A-share review templates"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "A 股收盘后复盘"
+msgstr "A-share after-close review"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "A 股盘前早报"
+msgstr "A-share pre-market brief"
+
+#: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
 msgstr ""
 
@@ -367,6 +379,14 @@ msgstr ""
 msgid "最高"
 msgstr "High"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "写今天开盘前的 A 股早报：昨天的盘面（涨停、跌停、炸板、情绪）、题材强弱、今天开盘要看什么。{rules}"
+msgstr "Write today's pre-open A-share brief: yesterday's session (limit-ups, limit-downs, broken boards, sentiment), theme strength, what to watch at the open. {rules}"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "写今天的 A 股复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
+msgstr "Write today's A-share review: a one-line summary, the limit-up ladder and seal rate, theme rotation, the dragon-tiger list. {rules}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
 msgstr "Written to the engine's intervention log. You can stop without one; the engine records it as not given."
@@ -479,6 +499,10 @@ msgstr "Stop entries"
 msgid "只减仓"
 msgstr "Reduce only"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "只在 A 股交易日跑（休市日跳过，不补）"
+msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
 msgstr "Ask the engine node to stop"
@@ -580,6 +604,12 @@ msgstr ""
 #: src/panels/run-center/task-runs-model.ts
 msgid "定时 {0}{1}"
 msgstr ""
+
+#. placeholder {0}: trigger.cron
+#. placeholder {1}: trigger.timezone ? `（${trigger.timezone}）` : ''
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时 {0}{1}，只在 A 股交易日"
+msgstr "Scheduled {0}{1}, A-share trading days only"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -950,8 +980,12 @@ msgid "操作"
 msgstr "Actions"
 
 #: src/panels/run-center/task-runs-model.ts
-msgid "收盘后（工作日 15:05 上海）"
-msgstr ""
+msgid "收盘后（A 股交易日 15:05 上海）"
+msgstr "After close (A-share trading days, 15:05 Shanghai)"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "收盘后复盘（15:30）"
+msgstr "After-close review (15:30)"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "收紧限额"
@@ -1182,6 +1216,10 @@ msgstr ""
 msgid "正常"
 msgstr "Normal"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
+msgstr "Every number, change and count must come from a dataset, with [^dataset:id] at the end of the sentence; write nothing the data does not support; give no buy or sell advice and place no orders."
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有"
 msgstr "None"
@@ -1329,6 +1367,10 @@ msgstr ""
 #: src/panels/run-center/AlertRouting.tsx
 msgid "监控规则"
 msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "盘前早报（08:30）"
+msgstr "Pre-market brief (08:30)"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"

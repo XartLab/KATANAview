@@ -15,6 +15,7 @@
     "e2e/connect-from-empty.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/research-strategy.spec.ts",
+    "e2e/review-flow.spec.ts",
     "e2e/settings-window.spec.ts",
     "e2e/tdx-local.spec.ts"
   ],

@@ -11,6 +11,25 @@ msgstr ""
 msgid "（没有标题）"
 msgstr "(Untitled)"
 
+#. placeholder {0}: brief.hidden.length
+#: src/panels/inbox/BriefBlock.tsx
+msgid "{0} 句没显示"
+msgstr "{0} sentences not shown"
+
+#. placeholder {0}: item.text
+#. placeholder {1}: item.reason
+#: src/panels/inbox/BriefBlock.tsx
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "下载 .md"
+msgstr "Download .md"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "下载稿的 .md"
+msgstr "Download brief .md"
+
 #: src/panels/inbox/inbox-view.ts
 msgid "价格告警"
 msgstr ""
@@ -23,9 +42,22 @@ msgstr "All"
 msgid "全部标为已读"
 msgstr ""
 
+#. placeholder {0}: frozen.rows.length
+#: src/panels/inbox/BriefBlock.tsx
+msgid "写稿时冻结的 {0} 行"
+msgstr "{0} rows frozen when the brief was written"
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "回到会话"
 msgstr ""
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "复制 Markdown"
+msgstr "Copy Markdown"
+
+#: src/panels/inbox/BriefBlock.tsx
+msgid "复制稿的 Markdown"
+msgstr "Copy brief Markdown"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "引用的文件"
@@ -73,6 +105,10 @@ msgstr "Local service"
 msgid "本机服务的任务跑完、价格告警触发、连着的 Agent 写了报告，都会放进这里。"
 msgstr ""
 
+#: src/panels/inbox/BriefBlock.tsx
+msgid "正在按引用取数…"
+msgstr "Fetching the cited data…"
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "正在读收件箱"
 msgstr "Reading the inbox"
@@ -81,7 +117,21 @@ msgstr "Reading the inbox"
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"
 
+#: src/panels/inbox/BriefBlock.tsx
+msgid "没有连接提供这个数据集"
+msgstr "No connection provides this dataset"
+
+#. placeholder {0}: brief.tradeDate
+#: src/panels/inbox/BriefBlock.tsx
+msgid "稿 · {0}"
+msgstr "Brief · {0}"
+
 #. placeholder {0}: formatDateTime(inbox.updatedAt)
 #: src/panels/inbox/InboxBody.tsx
 msgid "读不到本机服务。列表停在 {0}"
 msgstr ""
+
+#. placeholder {0}: state.error
+#: src/panels/inbox/BriefBlock.tsx
+msgid "这份稿的格式认不出：{0}"
+msgstr "This brief's format is not recognised: {0}"
