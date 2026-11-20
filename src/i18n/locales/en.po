@@ -119,6 +119,15 @@ msgstr "(not in the source catalog)"
 msgid "（自己写的）{0}"
 msgstr "(self-written) {0}"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: cite.dataset
+#. placeholder {2}: JSON.stringify(cite.params)
+#. placeholder {3}: new Date(cite.asOf).toISOString()
+#. placeholder {4}: cite.provider
+#: src/analysis/brief.ts
+msgid "[^{0}]: {1} {2} · 数据时点 {3} · 来源 {4}"
+msgstr "[^{0}]: {1} {2} · data as of {3} · source {4}"
+
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 个}}"
@@ -203,10 +212,26 @@ msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} no longer provides the tool {1}"
 
+#. placeholder {0}: cite.dataset
+#: src/analysis/brief.ts
+msgid "{0} 不知道哪一列是键"
+msgstr "{0}: unknown which column is the key"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: error instanceof Error ? error.message : String(error)
+#: src/analysis/brief.ts
+msgid "{0} 取不到：{1}"
+msgstr "{0} could not be fetched: {1}"
+
+#. placeholder {0}: brief.hidden.length
+#: src/analysis/brief.ts
+msgid "{0} 句没显示。"
+msgstr "{0} sentences not shown."
 
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
@@ -218,6 +243,17 @@ msgstr "{0} not connected"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 测试通过：取到 {1} 行。"
 msgstr "{0} Test passed: got {1} rows."
+
+#. placeholder {0}: testedAt()
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
+msgstr "{0} Test passed: the TDX vipdoc folder was read."
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: slot.column
+#: src/analysis/brief.ts
+msgid "{0} 的 {1} 是空的"
+msgstr "{1} of {0} is empty"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -261,6 +297,18 @@ msgstr "{0} palette color {1}"
 msgid "{0} 账户"
 msgstr "{0} account"
 
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: slot.column
+#: src/analysis/brief.ts
+msgid "{0} 里没有 {1} 这一列或这一行"
+msgstr "{0} has no {1} column or no such row"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: cite.key
+#: src/analysis/brief.ts
+msgid "{0} 里没有键为 {1} 的那一行"
+msgstr "{0} has no row with key {1}"
+
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
 msgid "{0}，{seconds} 秒后重试"
@@ -293,10 +341,13 @@ msgstr "{0}. Click \"Recheck\" to reconnect."
 
 #. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
+#. placeholder {0}: translateText(item.name)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
+#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/shell/AccountSummary.tsx
+#: src/shell/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
 
@@ -330,6 +381,16 @@ msgstr "{0} (unavailable right now)"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0} (not set up yet)"
+
+#. placeholder {0}: (value / 1e4).toFixed(2)
+#: src/analysis/brief.ts
+msgid "{0}万"
+msgstr "{0} wan (×10,000)"
+
+#. placeholder {0}: (value / 1e8).toFixed(2)
+#: src/analysis/brief.ts
+msgid "{0}亿"
+msgstr "{0} yi (×100,000,000)"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -539,6 +600,11 @@ msgid "{base}：规格里没有 data.name，图没有数据可画"
 msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.route"
+msgstr "{capability} ← {source}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts, plural, one {# trade conflicts} other {# trades conflict}} with existing records (same execution ID but different price or quantity); nothing was written"
@@ -594,6 +660,16 @@ msgstr "{fresh} connected; set its permissions below"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.routes"
+msgstr "{head}, {tail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.join"
+msgstr "{head}; {tail}"
+
 #. placeholder {0}: failure.message
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
@@ -631,6 +707,19 @@ msgstr "{instrument} has no position, so there is nothing to protect"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} has a duplicate id {id}"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}"
+msgstr "{label} ← {name}"
+
+#. placeholder {0}: row.reason ? translateText(row.reason.text) : ''
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}（不能用：{0}）"
+msgstr "{label} ← {name} (unavailable: {0})"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} 的数据源"
+msgstr "Data source for {label}"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -1035,6 +1124,11 @@ msgstr "{refs} has no last price yet, so the margin this order needs cannot be c
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.undeclared"
+msgstr "{source} does not provide {capability}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1848,6 +1942,14 @@ msgstr "A-share indices"
 msgid "A 股指数"
 msgstr "A-share indices"
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股数据源"
+msgstr "China A-share data sources"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+msgstr "Each kind of A-share data can be pointed at its own data source; the built-in \"China A-share public data\" is the default. When the chosen source cannot deliver, the reason is shown and no other source is substituted. Reopen a chart after changing a source for it to take effect."
+
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A-share market"
@@ -2489,6 +2591,11 @@ msgstr "KATANA built-in tool · Word cloud of industry boards (after the 84x.cn 
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.reference"
+msgstr "KATANA built-in analysis tool · pick a trading day to see the locally archived advancers, decliners and change distribution"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.reference"
 msgstr "KATANA built-in analysis tool · limit-up counts per theme over the last 5 trading days (#448)"
 
@@ -2619,6 +2726,10 @@ msgstr "margin.mode is {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched cannot exceed the count on either side"
+
+#: src/analysis/brief.ts
+msgid "module 要是 morning、recap 或 nextDay"
+msgstr "module must be morning, recap or nextDay"
 
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
@@ -2962,6 +3073,10 @@ msgstr "The Secret is wrong (signature rejected): copy it again; OKX shows the S
 msgid "service.alpaca.badSecret"
 msgstr ""
 
+#: src/analysis/brief.ts
+msgid "sections 要是数组"
+msgstr "sections must be an array"
+
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
 msgstr "select is not yet supported (#1021)"
@@ -3096,6 +3211,10 @@ msgstr "Token (optional)"
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 concentration"
 
+#: src/analysis/brief.ts
+msgid "tradeDate 要写成 YYYY-MM-DD"
+msgstr "tradeDate must be YYYY-MM-DD"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badTrade"
@@ -3150,6 +3269,10 @@ msgstr "verdict is one of {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "An intent with verdict approved must be assistant_approved and give the approver and time"
+
+#: src/shell/ConnectionForm.tsx
+msgid "vipdoc 路径"
+msgstr "vipdoc path"
 
 #: src/logging/log.ts
 msgid "Worker"
@@ -3439,6 +3562,10 @@ msgstr "Not a JSON file"
 msgid "ledger.backup.notBackup"
 msgstr "Not a KATANA ledger backup file"
 
+#: src/analysis/brief.ts
+msgid "不是合法的 JSON"
+msgstr "Not valid JSON"
+
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/definition.ts
 #: src/analysis/script/definition.ts
@@ -3680,6 +3807,11 @@ msgstr "Buy value"
 #: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.depth5"
+msgstr "Level-5 order book"
 
 #: src/logging/log.ts
 msgid "交易"
@@ -4148,6 +4280,10 @@ msgstr "Commission must be a decimal string not less than 0"
 #: src/shell/PackDetail.tsx
 msgid "使用"
 msgstr "Use"
+
+#: src/shell/ConnectionForm.tsx
+msgid "例：D:/new_tdx/vipdoc"
+msgstr "e.g. D:/new_tdx/vipdoc"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
@@ -4824,6 +4960,11 @@ msgid "market.frame.unit.M"
 msgstr "minutes"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.minute"
+msgstr "Minute bars"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.previousChart.name"
 msgstr "Previous chart"
@@ -5035,6 +5176,10 @@ msgstr "Delete: {0}"
 #: src/shell/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
 msgstr "Delete \"{name}\"? The saved API key is deleted too."
+
+#: src/shell/ConnectionRow.tsx
+msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX files are not touched."
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
@@ -5272,6 +5417,10 @@ msgstr "Sell side"
 msgid "卖出额"
 msgstr "Sell value"
 
+#: src/analysis/brief.ts
+msgid "占位 {holder} 没有对应的槽位"
+msgstr "Placeholder {holder} has no matching slot"
+
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
@@ -5462,6 +5611,14 @@ msgstr "Overlay instrument"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "Passphrase"
+
+#: src/analysis/brief.ts
+msgid "句式里写了数字：数只能经槽位由平台填"
+msgstr "The sentence contains a number: numbers may only come through slots filled by the platform"
+
+#: src/analysis/brief.ts
+msgid "句式里带网址"
+msgstr "The sentence contains a URL"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
@@ -5866,6 +6023,11 @@ msgstr "Instrument search"
 msgid "品种收藏：{type}"
 msgstr "Instrument favorites: {type}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.directory"
+msgstr "Symbol directory"
+
 #: src/shell/SymbolSearch.tsx
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
@@ -6234,6 +6396,10 @@ msgstr "Fund valuation"
 msgid "填 API 密钥"
 msgstr "API key needed"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 vipdoc 路径"
+msgstr "vipdoc path needed"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
@@ -6287,6 +6453,11 @@ msgstr "Copy selected drawings"
 
 #: src/connections/agent-trust.ts
 msgid "复权因子"
+msgstr "Adjustment factors"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.adjustFactors"
 msgstr "Adjustment factors"
 
 #. js-lingui-explicit-id
@@ -6512,6 +6683,11 @@ msgstr "Scheduled task failed: {detail}"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.stateBlocked"
 msgstr "The instance is {state}; only reduce-only orders are allowed and this order would add exposure"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.quotes"
+msgstr "Live quotes"
 
 #: src/connections/connection.ts
 msgid "实盘"
@@ -7112,6 +7288,10 @@ msgstr "{used} used"
 msgid "execution.margin.already"
 msgstr "Already {mode} {leverage}x"
 
+#: src/shell/ConnectionForm.tsx
+msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+msgstr "There is already a Local TDX connection: change its path in its Settings."
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.nameTaken"
@@ -7543,6 +7723,14 @@ msgstr "The engine node stopped"
 #: src/connections/engine.ts
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "The engine node stopped and exited; showing the last update"
+
+#: src/analysis/brief.ts
+msgid "引用 {name} 在 cites 里没有"
+msgstr "Cite {name} is not in cites"
+
+#: src/analysis/brief.ts
+msgid "引用 {name} 要有 dataset"
+msgstr "Cite {name} needs a dataset"
 
 #: src/analysis/ashare-tools.ts
 msgid "弱势"
@@ -8840,6 +9028,11 @@ msgid "market.frame.unit.D"
 msgstr "days"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.daily"
+msgstr "Daily bars"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
@@ -9018,6 +9211,14 @@ msgstr "Service environment variable"
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
 msgstr "The saved key cannot be read: open Settings and enter it again"
 
+#: src/shell/ConnectionList.tsx
+msgid "服务里没有这个路径"
+msgstr "The service has no such path"
+
+#: src/connections/connection-state.ts
+msgid "服务里没有这个路径：打开设置，填 vipdoc 路径。"
+msgstr "The service has no path yet: open Settings and enter the vipdoc path."
+
 #: src/connections/connection-state.ts
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "The service has no key for this connection: open Settings and enter it again"
@@ -9119,6 +9320,15 @@ msgstr "Local script"
 msgid "本地路径，或 github:owner/repo#ref"
 msgstr "Local path, or github:owner/repo#ref"
 
+#: src/connections/connection.ts
+msgid "本地通达信"
+msgstr "Local TDX files"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.name"
+msgstr "Local TDX files"
+
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
 msgstr ""
@@ -9142,6 +9352,7 @@ msgstr "Your computer's clock is too far from OKX's: sync the system time and tr
 msgid "本机服务"
 msgstr "Local service"
 
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
@@ -9162,8 +9373,10 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "The local service and the interface versions don't match (service {0}, interface {SERVICE_PROTOCOL}): update both to the same version"
 
 #. placeholder {0}: reply.status
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/tdx-local.ts
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
 
@@ -9273,6 +9486,7 @@ msgstr "The local service is not connected: connect to see and clear local histo
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
@@ -9530,6 +9744,11 @@ msgstr "The ladder can only be filtered by industry, not by concept board"
 msgid "检查模式"
 msgstr "Inspect mode"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.checkFailed"
+msgstr "Checking this folder failed; details are in the service log"
+
 #: src/analysis/ashare-tools.ts
 msgid "概念"
 msgstr "Concept"
@@ -9578,7 +9797,7 @@ msgstr "Simulated"
 #: src/shell/PaperAccountsPane.tsx
 msgctxt "paper"
 msgid "模拟"
-msgstr ""
+msgstr "Simulated"
 
 #: src/shell/ChatAgents.tsx
 msgid "模拟 Agent"
@@ -9872,6 +10091,14 @@ msgstr "No broken limit-ups right now"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "This link points to a workspace that is not in this device's saved data."
 
+#: src/analysis/brief.ts
+msgid "每一句要有 text"
+msgstr "Every sentence needs text"
+
+#: src/analysis/brief.ts
+msgid "每一节要有 title 和 sentences"
+msgstr "Every section needs title and sentences"
+
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "A connection can serve both market data and a trading account."
@@ -9993,6 +10220,10 @@ msgstr ""
 msgid "没接上"
 msgstr "Failed to follow"
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "没改成"
+msgstr "Could not change it"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
@@ -10091,6 +10322,10 @@ msgstr "No workspaces."
 msgid "execution.position.closeFailed"
 msgstr "Not closed: {message}"
 
+#: src/analysis/brief.ts
+msgid "没有引用"
+msgstr "No citation"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "没有待确认的东西。"
 msgstr "Nothing is pending."
@@ -10137,6 +10372,16 @@ msgstr "No indicator template \"{name}\""
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "No local service"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.noPermission"
+msgstr "No permission to read this folder"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.fileNoPermission"
+msgstr "No permission to read a TDX data file"
 
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
@@ -10214,6 +10459,10 @@ msgstr "No such action: {type}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notFound"
 msgstr "No such batch"
+
+#: src/connections/ashare-routing.ts
+msgid "没有这个数据源"
+msgstr "No such data source"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10459,6 +10708,12 @@ msgstr "Test"
 msgid "测试 {name}"
 msgstr "Test {name}"
 
+#. placeholder {0}: checked.message
+#. placeholder {0}: checked.reason ?? t`服务里没有这个路径`
+#: src/shell/ConnectionList.tsx
+msgid "测试没通过：{0}"
+msgstr "Test failed: {0}"
+
 #: src/shell/ConnectionList.tsx
 msgid "测试没通过：{reason}"
 msgstr "Test failed: {reason}"
@@ -10536,6 +10791,15 @@ msgstr "Change and turnover"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "Limit moves (seals, opens)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.title"
+msgstr "Breadth by day"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌分布（按日）"
+msgstr "Breadth by day"
 
 #: src/connections/agent-trust.ts
 msgid "涨跌家数"
@@ -11186,6 +11450,10 @@ msgstr "Move to the right"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "Move to the left"
+
+#: src/analysis/brief.ts
+msgid "稿太长（超过 64000 字符）"
+msgstr "The brief is too long (over 64000 characters)"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -12394,6 +12662,11 @@ msgstr "Description"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathInvalid"
+msgstr "Enter the full path of the vipdoc folder (starting from the drive letter or /)"
+
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
 msgstr "Bad request"
@@ -12471,6 +12744,14 @@ msgstr "Readout mode: enter / exit"
 #: src/connections/agent-permissions.ts
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "Reads return data immediately and can't pause for a person to confirm; only allow or deny"
+
+#: src/connections/connection-state.ts
+msgid "读本机的行情文件，没有账户"
+msgstr "Reads data files on this computer, no account"
+
+#: src/shell/ConnectionForm.tsx
+msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
+msgstr "Reads the market files of your local TDX: read-only, the files are never changed. Run \"Download post-close data\" in TDX first; how fresh the data is depends on the latest download. The local service checks the path and explains here if it is wrong. Once connected, pick it below under \"China A-share data sources\" for the symbol directory, daily bars and minute bars to start using it."
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -13030,6 +13311,12 @@ msgstr "No bars yet"
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolbar's Chart templates menu."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/bars.ts
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.notConfigured"
+msgstr "The path of the TDX vipdoc folder has not been set"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
@@ -13185,6 +13472,20 @@ msgstr "This extension ships code widgets: the browser cannot fully stop them fr
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
 
+#: src/connections/ashare-routing.ts
+msgid "这个数据源不提供这项数据"
+msgstr "This data source does not provide this data"
+
+#. placeholder {0}: translateText(reason.text)
+#: src/connections/ashare-routing.ts
+msgid "这个数据源现在不能用：{0}"
+msgstr "This data source is unavailable right now: {0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notVipdoc"
+msgstr "This folder has no lday folder under sh, sz or bj, so it does not look like the TDX vipdoc folder. Run \"End-of-day data download\" in TDX first"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
 msgstr "This service has no data directory, so extensions cannot be installed (the desktop and web versions have one)."
@@ -13244,6 +13545,16 @@ msgstr "The venue of this account is not connected yet (#407): engine orders on 
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingReadOnly"
 msgstr "This account channel has no order interface"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathMissing"
+msgstr "This path does not exist"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notFolder"
+msgstr "This path is not a folder"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/admin.ts
@@ -13557,6 +13868,7 @@ msgstr "Can't connect ({0}): check that OpenAlice is running on this machine and
 msgid "service.binance.cannotConnect"
 msgstr "Cannot connect to Binance market data ({error})"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
@@ -13564,6 +13876,7 @@ msgstr "Cannot connect to Binance market data ({error})"
 #: src/connections/local-service.ts
 #: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
@@ -13574,6 +13887,10 @@ msgstr "Cannot reach the local service"
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
 msgstr "Cannot reach the local service, so the saved key cannot be deleted. The connection is kept for now."
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，保存的路径删不掉，所以连接先留着。"
+msgstr "Cannot reach the local service, so the saved path could not be removed and the connection is kept."
 
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
@@ -13695,6 +14012,14 @@ msgstr "Adapter records can only be written through the entry returned by claimA
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
 
+#: src/analysis/ashare-tools.ts
+msgid "选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。"
+msgstr "Pick a trading day to see the breadth stored after that day's close. The upstream only gives today's, so the local service saves one copy after 15:05 on every trading day from the day archiving began. Days that were never saved (service off, fetch failed, before archiving began) show \"no archive\"; nothing is filled in or interpolated."
+
+#: src/analysis/ashare-tools.ts
+msgid "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
+msgstr "Pick a trading day to see advancers and decliners, the change distribution and turnover stored after its close; days never saved say there is no archive"
+
 #: src/shell/ProviderCards.tsx
 msgid "选一个提供方"
 msgstr "Pick a provider"
@@ -13718,6 +14043,16 @@ msgstr ""
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.gone"
+msgstr "The chosen data source {source} is gone"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noIntervals"
+msgstr "The chosen data source offers no bar intervals"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
@@ -13953,6 +14288,10 @@ msgstr "Length"
 msgid "hotkey.agent.ask.name"
 msgstr "Ask Agent"
 
+#: src/connections/connection-state.ts
+msgid "问不到本机服务里的路径现状"
+msgstr "Could not ask the local service about the path"
+
 #: src/analysis/tools.ts
 msgid "问题"
 msgstr "Question"
@@ -14045,6 +14384,10 @@ msgstr "Panel menu"
 #: src/shell/SoundSettingsPage.tsx
 msgid "音量"
 msgstr "Volume"
+
+#: src/analysis/brief.ts
+msgid "顶层要是一个对象"
+msgstr "The top level must be an object"
 
 #: src/shell/AccountSummary.tsx
 msgid "项目"

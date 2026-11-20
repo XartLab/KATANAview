@@ -119,6 +119,15 @@ msgstr "（源文里没有这条）"
 msgid "（自己写的）{0}"
 msgstr "（自己写的）{0}"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: cite.dataset
+#. placeholder {2}: JSON.stringify(cite.params)
+#. placeholder {3}: new Date(cite.asOf).toISOString()
+#. placeholder {4}: cite.provider
+#: src/analysis/brief.ts
+msgid "[^{0}]: {1} {2} · 数据时点 {3} · 来源 {4}"
+msgstr "[^{0}]: {1} {2} · 数据时点 {3} · 来源 {4}"
+
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
 msgid "{0, plural, other {# 个}}"
@@ -203,10 +212,26 @@ msgstr "{0} · {1, plural, other {# 格}}"
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
 
+#. placeholder {0}: cite.dataset
+#: src/analysis/brief.ts
+msgid "{0} 不知道哪一列是键"
+msgstr "{0} 不知道哪一列是键"
+
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: error instanceof Error ? error.message : String(error)
+#: src/analysis/brief.ts
+msgid "{0} 取不到：{1}"
+msgstr "{0} 取不到：{1}"
+
+#. placeholder {0}: brief.hidden.length
+#: src/analysis/brief.ts
+msgid "{0} 句没显示。"
+msgstr "{0} 句没显示。"
 
 #. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
@@ -218,6 +243,17 @@ msgstr "{0} 未连接"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 测试通过：取到 {1} 行。"
 msgstr "{0} 测试通过：取到 {1} 行。"
+
+#. placeholder {0}: testedAt()
+#: src/shell/ConnectionList.tsx
+msgid "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
+msgstr "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: slot.column
+#: src/analysis/brief.ts
+msgid "{0} 的 {1} 是空的"
+msgstr "{0} 的 {1} 是空的"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -261,6 +297,18 @@ msgstr "{0} 调色板 {1} 的颜色"
 msgid "{0} 账户"
 msgstr "{0} 账户"
 
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: slot.column
+#: src/analysis/brief.ts
+msgid "{0} 里没有 {1} 这一列或这一行"
+msgstr "{0} 里没有 {1} 这一列或这一行"
+
+#. placeholder {0}: cite.dataset
+#. placeholder {1}: cite.key
+#: src/analysis/brief.ts
+msgid "{0} 里没有键为 {1} 的那一行"
+msgstr "{0} 里没有键为 {1} 的那一行"
+
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
 msgid "{0}，{seconds} 秒后重试"
@@ -293,10 +341,13 @@ msgstr "{0}。点「重新检查」重新连接。"
 
 #. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
+#. placeholder {0}: translateText(item.name)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
+#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/shell/AccountSummary.tsx
+#: src/shell/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
 
@@ -330,6 +381,16 @@ msgstr "{0}（现在不可用）"
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
+
+#. placeholder {0}: (value / 1e4).toFixed(2)
+#: src/analysis/brief.ts
+msgid "{0}万"
+msgstr "{0}万"
+
+#. placeholder {0}: (value / 1e8).toFixed(2)
+#: src/analysis/brief.ts
+msgid "{0}亿"
+msgstr "{0}亿"
 
 #. placeholder {0}: fieldName(result.field)
 #: src/shell/BuiltinCredentials.tsx
@@ -539,6 +600,11 @@ msgid "{base}：规格里没有 data.name，图没有数据可画"
 msgstr "{base}：规格里没有 data.name，图没有数据可画"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.route"
+msgstr "{capability} ← {source}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入"
@@ -594,6 +660,16 @@ msgstr "{fresh} 已连上，在下面设置它的权限"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.routes"
+msgstr "{head}、{tail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.join"
+msgstr "{head}；{tail}"
+
 #. placeholder {0}: failure.message
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
@@ -631,6 +707,19 @@ msgstr "{instrument} 没有仓位，没有可保护的"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} 里有重复的 id {id}"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}"
+msgstr "{label} ← {name}"
+
+#. placeholder {0}: row.reason ? translateText(row.reason.text) : ''
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}（不能用：{0}）"
+msgstr "{label} ← {name}（不能用：{0}）"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} 的数据源"
+msgstr "{label} 的数据源"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -1035,6 +1124,11 @@ msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：�
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.undeclared"
+msgstr "{source} 不提供{capability}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1848,6 +1942,14 @@ msgstr "A 股指数"
 msgid "A 股指数"
 msgstr "A 股指数"
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股数据源"
+msgstr "A 股数据源"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A 股盘面"
@@ -2489,6 +2591,11 @@ msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.reference"
+msgstr "KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌家数与涨跌幅分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.reference"
 msgstr "KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）"
 
@@ -2619,6 +2726,10 @@ msgstr "margin.mode 是 {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched 不能比任何一边的条数多"
+
+#: src/analysis/brief.ts
+msgid "module 要是 morning、recap 或 nextDay"
+msgstr "module 要是 morning、recap 或 nextDay"
 
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
@@ -2962,6 +3073,10 @@ msgstr "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建
 msgid "service.alpaca.badSecret"
 msgstr "Secret 要是 8 到 128 位的字母数字"
 
+#: src/analysis/brief.ts
+msgid "sections 要是数组"
+msgstr "sections 要是数组"
+
 #: src/analysis/plot-spec.ts
 msgid "select 选择，#1021 才做"
 msgstr "select 选择，#1021 才做"
@@ -3096,6 +3211,10 @@ msgstr "Token（可选）"
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 集中度"
 
+#: src/analysis/brief.ts
+msgid "tradeDate 要写成 YYYY-MM-DD"
+msgstr "tradeDate 要写成 YYYY-MM-DD"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badTrade"
@@ -3150,6 +3269,10 @@ msgstr "verdict 是 {list}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间"
+
+#: src/shell/ConnectionForm.tsx
+msgid "vipdoc 路径"
+msgstr "vipdoc 路径"
 
 #: src/logging/log.ts
 msgid "Worker"
@@ -3439,6 +3562,10 @@ msgstr "不是 JSON 文件"
 msgid "ledger.backup.notBackup"
 msgstr "不是 KATANA 台账的备份文件"
 
+#: src/analysis/brief.ts
+msgid "不是合法的 JSON"
+msgstr "不是合法的 JSON"
+
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/definition.ts
 #: src/analysis/script/definition.ts
@@ -3680,6 +3807,11 @@ msgstr "买入额"
 #: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "亏损阈值要是不小于 0 的十进制数"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.depth5"
+msgstr "五档盘口"
 
 #: src/logging/log.ts
 msgid "交易"
@@ -4148,6 +4280,10 @@ msgstr "佣金要是不小于 0 的十进制字符串"
 #: src/shell/PackDetail.tsx
 msgid "使用"
 msgstr "使用"
+
+#: src/shell/ConnectionForm.tsx
+msgid "例：D:/new_tdx/vipdoc"
+msgstr "例：D:/new_tdx/vipdoc"
 
 #: src/shell/BuiltinCredentials.tsx
 msgid "供应商"
@@ -4824,6 +4960,11 @@ msgid "market.frame.unit.M"
 msgstr "分钟"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.minute"
+msgstr "分钟K"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.previousChart.name"
 msgstr "切到上一张图"
@@ -5035,6 +5176,10 @@ msgstr "删除：{0}"
 #: src/shell/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
 msgstr "删除「{name}」？保存的密钥也会一起删掉。"
+
+#: src/shell/ConnectionRow.tsx
+msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
@@ -5272,6 +5417,10 @@ msgstr "卖出榜"
 msgid "卖出额"
 msgstr "卖出额"
 
+#: src/analysis/brief.ts
+msgid "占位 {holder} 没有对应的槽位"
+msgstr "占位 {holder} 没有对应的槽位"
+
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
@@ -5462,6 +5611,14 @@ msgstr "叠加品种"
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
+
+#: src/analysis/brief.ts
+msgid "句式里写了数字：数只能经槽位由平台填"
+msgstr "句式里写了数字：数只能经槽位由平台填"
+
+#: src/analysis/brief.ts
+msgid "句式里带网址"
+msgstr "句式里带网址"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
@@ -5866,6 +6023,11 @@ msgstr "品种搜索"
 msgid "品种收藏：{type}"
 msgstr "品种收藏：{type}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.directory"
+msgstr "品种目录"
+
 #: src/shell/SymbolSearch.tsx
 msgid "品种目录没取到"
 msgstr "品种目录没取到"
@@ -6234,6 +6396,10 @@ msgstr "基金估值"
 msgid "填 API 密钥"
 msgstr "填 API 密钥"
 
+#: src/shell/ProviderCards.tsx
+msgid "填 vipdoc 路径"
+msgstr "填 vipdoc 路径"
+
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "填充 {n} 的颜色"
@@ -6287,6 +6453,11 @@ msgstr "复制选中的绘图"
 
 #: src/connections/agent-trust.ts
 msgid "复权因子"
+msgstr "复权因子"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.adjustFactors"
 msgstr "复权因子"
 
 #. js-lingui-explicit-id
@@ -6512,6 +6683,11 @@ msgstr "定时任务出错：{detail}"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.stateBlocked"
 msgstr "实例{state}，只放行减仓单，这张单会加仓"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.quotes"
+msgstr "实时行情"
 
 #: src/connections/connection.ts
 msgid "实盘"
@@ -7112,6 +7288,10 @@ msgstr "已用 {used}"
 msgid "execution.margin.already"
 msgstr "已经是{mode} {leverage}x"
 
+#: src/shell/ConnectionForm.tsx
+msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+msgstr "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.nameTaken"
@@ -7543,6 +7723,14 @@ msgstr "引擎节点停了"
 #: src/connections/engine.ts
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "引擎节点停了并已退出，下面是最后一帧"
+
+#: src/analysis/brief.ts
+msgid "引用 {name} 在 cites 里没有"
+msgstr "引用 {name} 在 cites 里没有"
+
+#: src/analysis/brief.ts
+msgid "引用 {name} 要有 dataset"
+msgstr "引用 {name} 要有 dataset"
 
 #: src/analysis/ashare-tools.ts
 msgid "弱势"
@@ -8840,6 +9028,11 @@ msgid "market.frame.unit.D"
 msgstr "日"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.daily"
+msgstr "日K"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
@@ -9018,6 +9211,14 @@ msgstr "服务环境变量"
 msgid "服务里存的密钥读不出来：打开设置，重新填一次"
 msgstr "服务里存的密钥读不出来：打开设置，重新填一次"
 
+#: src/shell/ConnectionList.tsx
+msgid "服务里没有这个路径"
+msgstr "服务里没有这个路径"
+
+#: src/connections/connection-state.ts
+msgid "服务里没有这个路径：打开设置，填 vipdoc 路径。"
+msgstr "服务里没有这个路径：打开设置，填 vipdoc 路径。"
+
 #: src/connections/connection-state.ts
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "服务里没有这个连接的密钥：打开设置，重新填一次"
@@ -9119,6 +9320,15 @@ msgstr "本地脚本"
 msgid "本地路径，或 github:owner/repo#ref"
 msgstr "本地路径，或 github:owner/repo#ref"
 
+#: src/connections/connection.ts
+msgid "本地通达信"
+msgstr "本地通达信"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.name"
+msgstr "本地通达信"
+
 #: src/shell/AddMenu.tsx
 msgid "本工作区 {panelCount} 个面板"
 msgstr "本工作区 {panelCount} 个面板"
@@ -9142,6 +9352,7 @@ msgstr "本机时间和 OKX 差得太多：校准系统时间后再试。"
 msgid "本机服务"
 msgstr "本机服务"
 
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
@@ -9162,8 +9373,10 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PROTOCOL}）：请把两边更新到同一个版本"
 
 #. placeholder {0}: reply.status
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/tdx-local.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
 
@@ -9273,6 +9486,7 @@ msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 msgid "本机服务的回答不是 JSON"
 msgstr "本机服务的回答不是 JSON"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "本机服务的回答形状不对"
@@ -9529,6 +9743,11 @@ msgstr "梯队只能按行业筛，概念板块筛不了"
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "检查模式"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.checkFailed"
+msgstr "检查这个文件夹时出错了，详情在服务日志里"
 
 #: src/analysis/ashare-tools.ts
 msgid "概念"
@@ -9872,6 +10091,14 @@ msgstr "此刻没有炸板"
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
 
+#: src/analysis/brief.ts
+msgid "每一句要有 text"
+msgstr "每一句要有 text"
+
+#: src/analysis/brief.ts
+msgid "每一节要有 title 和 sentences"
+msgstr "每一节要有 title 和 sentences"
+
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
 msgstr "每个连接可以同时给行情和交易账户用。"
@@ -9993,6 +10220,10 @@ msgstr "没成功"
 msgid "没接上"
 msgstr "没接上"
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "没改成"
+msgstr "没改成"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
@@ -10091,6 +10322,10 @@ msgstr "没有工作区。"
 msgid "execution.position.closeFailed"
 msgstr "没有平掉：{message}"
 
+#: src/analysis/brief.ts
+msgid "没有引用"
+msgstr "没有引用"
+
 #: src/shell/PendingQueueDialog.tsx
 msgid "没有待确认的东西。"
 msgstr "没有待确认的东西。"
@@ -10137,6 +10372,16 @@ msgstr "没有指标模板「{name}」"
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.noPermission"
+msgstr "没有权限读这个文件夹"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.fileNoPermission"
+msgstr "没有权限读通达信的行情文件"
 
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
@@ -10214,6 +10459,10 @@ msgstr "没有这个动作：{type}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notFound"
 msgstr "没有这个批次"
+
+#: src/connections/ashare-routing.ts
+msgid "没有这个数据源"
+msgstr "没有这个数据源"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10459,6 +10708,12 @@ msgstr "测试"
 msgid "测试 {name}"
 msgstr "测试 {name}"
 
+#. placeholder {0}: checked.message
+#. placeholder {0}: checked.reason ?? t`服务里没有这个路径`
+#: src/shell/ConnectionList.tsx
+msgid "测试没通过：{0}"
+msgstr "测试没通过：{0}"
+
 #: src/shell/ConnectionList.tsx
 msgid "测试没通过：{reason}"
 msgstr "测试没通过：{reason}"
@@ -10536,6 +10791,15 @@ msgstr "涨跌与成交额"
 #: src/analysis/ashare-tools.ts
 msgid "涨跌停（封板、开板）"
 msgstr "涨跌停（封板、开板）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.title"
+msgstr "涨跌分布（按日）"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌分布（按日）"
+msgstr "涨跌分布（按日）"
 
 #: src/connections/agent-trust.ts
 msgid "涨跌家数"
@@ -11186,6 +11450,10 @@ msgstr "移到右边"
 #: src/panels/panel-menu.tsx
 msgid "移到左边"
 msgstr "移到左边"
+
+#: src/analysis/brief.ts
+msgid "稿太长（超过 64000 字符）"
+msgstr "稿太长（超过 64000 字符）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
@@ -12394,6 +12662,11 @@ msgstr "说明"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathInvalid"
+msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
+
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
 msgstr "请求不对"
@@ -12471,6 +12744,14 @@ msgstr "读数模式：进入 / 退出"
 #: src/connections/agent-permissions.ts
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
+
+#: src/connections/connection-state.ts
+msgid "读本机的行情文件，没有账户"
+msgstr "读本机的行情文件，没有账户"
+
+#: src/shell/ConnectionForm.tsx
+msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
+msgstr "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -13030,6 +13311,12 @@ msgstr "还没有 K 线"
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/bars.ts
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.notConfigured"
+msgstr "还没有填通达信的 vipdoc 路径"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
@@ -13185,6 +13472,20 @@ msgstr "这个扩展带代码部件：它能读到的数据，浏览器无法完
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
 
+#: src/connections/ashare-routing.ts
+msgid "这个数据源不提供这项数据"
+msgstr "这个数据源不提供这项数据"
+
+#. placeholder {0}: translateText(reason.text)
+#: src/connections/ashare-routing.ts
+msgid "这个数据源现在不能用：{0}"
+msgstr "这个数据源现在不能用：{0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notVipdoc"
+msgstr "这个文件夹里没有 sh、sz、bj 下的 lday 文件夹，不像是通达信的 vipdoc；通达信要先做一次「盘后数据下载」"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
 msgstr "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
@@ -13244,6 +13545,16 @@ msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单�
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingReadOnly"
 msgstr "这个账户通道没有下单接口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathMissing"
+msgstr "这个路径不存在"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notFolder"
+msgstr "这个路径不是文件夹"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/admin.ts
@@ -13557,6 +13868,7 @@ msgstr "连不上（{0}）：确认 OpenAlice 在本机运行、地址没写错"
 msgid "service.binance.cannotConnect"
 msgstr "连不上币安行情（{error}）"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
@@ -13564,6 +13876,7 @@ msgstr "连不上币安行情（{error}）"
 #: src/connections/local-service.ts
 #: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
@@ -13574,6 +13887,10 @@ msgstr "连不上本机服务"
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
 msgstr "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，保存的路径删不掉，所以连接先留着。"
+msgstr "连不上本机服务，保存的路径删不掉，所以连接先留着。"
 
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
@@ -13695,6 +14012,14 @@ msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写（决策�
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
 
+#: src/analysis/ashare-tools.ts
+msgid "选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。"
+msgstr "选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。"
+
+#: src/analysis/ashare-tools.ts
+msgid "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
+msgstr "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
+
 #: src/shell/ProviderCards.tsx
 msgid "选一个提供方"
 msgstr "选一个提供方"
@@ -13718,6 +14043,16 @@ msgstr "选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本�
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.gone"
+msgstr "选定的数据源 {source} 不在了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noIntervals"
+msgstr "选定的数据源没有给出任何 K 线周期"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
@@ -13953,6 +14288,10 @@ msgstr "长度"
 msgid "hotkey.agent.ask.name"
 msgstr "问 Agent"
 
+#: src/connections/connection-state.ts
+msgid "问不到本机服务里的路径现状"
+msgstr "问不到本机服务里的路径现状"
+
 #: src/analysis/tools.ts
 msgid "问题"
 msgstr "问题"
@@ -14045,6 +14384,10 @@ msgstr "面板菜单"
 #: src/shell/SoundSettingsPage.tsx
 msgid "音量"
 msgstr "音量"
+
+#: src/analysis/brief.ts
+msgid "顶层要是一个对象"
+msgstr "顶层要是一个对象"
 
 #: src/shell/AccountSummary.tsx
 msgid "项目"

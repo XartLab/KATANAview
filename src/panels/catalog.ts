@@ -388,6 +388,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-breadth-day.title', message: '涨跌分布（按日）' }),
+        'cn-breadth-day',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-breadth-day.reference',
+            message: 'KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌家数与涨跌幅分布',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-limit-ladder.title', message: '涨停梯队' }),
         'cn-limit-ladder',
         () =>

@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 日序列存档（#2167）：固定时钟、假上游。不连外网。
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { DatasetTable, ServedSource, ServiceClock } from '@katanaview/market/wire'
+import type { SourceAdapter } from '../../sources.ts'
+import { createSeriesStore, SERIES, withDaySeries } from './day-series.ts'
+
+const at = (text: string) => Date.parse(`${text}+08:00`)
+const signal = new AbortController().signal
+/** 2026-10-22 周四、2026-10-24 周六、2026-10-02 周五（国庆休市）。 */
+const THU = '2026-10-22'
+
+function manualClock(start: number) {
+  let now = start
+  const ticks: (() => void)[] = []
+  const clock: ServiceClock = {
+    now: () => now,
+    every: (_ms, tick) => {
+      ticks.push(tick)
+      return () => {}
+    },
+  }
+  return { clock, set: (time: number) => (now = time), tick: () => ticks.forEach((tick) => tick()) }
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+/** 假上游：每次取数的内容带一个序号，asOf 是「现在」（盘后取到的是当天 15:00）。 */
+function fakeUpstream(clock: ServiceClock) {
+  const calls: string[] = []
+  let serial = 0
+  const state = { fail: false, asOfOverride: null as number | null }
+  const source: ServedSource = {
+    query: async (dataset, params) => {
+      calls.push(`${dataset}:${JSON.stringify(params)}`)
+      if (state.fail) throw new Error('上游不通')
+      serial += 1
+      const table: DatasetTable = {
+        dataset,
+        asOf: state.asOfOverride ?? at(`${new Date(clock.now() + 8 * 3_600_000).toISOString().slice(0, 10)}T15:00:00`),
+        availableAt: clock.now(),
+        source: { provider: 'fake', fallback: false },
+        rows: [{ serial, symbol: '600519.XSHG', note: `${dataset}-${serial}`, limitUp: 3.1 }],
+      }
+      return table
+    },
+  }
+  const adapter: SourceAdapter = { info: () => ({}) as never, open: () => source }
+  return { adapter, calls, state }
+}
+
+let folder: string | undefined
+afterEach(async () => {
+  if (folder) await rm(folder, { recursive: true, force: true })
+  folder = undefined
+})
+
+function setup(start: string, dataDir?: string) {
+  const time = manualClock(at(start))
+  const upstream = fakeUpstream(time.clock)
+  const store = createSeriesStore({ dataDir })
+  const source = withDaySeries(upstream.adapter, { store }).open(time.clock)
+  return { ...time, ...upstream, store, source }
+}
+
+describe('日序列存档', () => {
+  it('交易日 15:05 之前不取，到点取六张并存下；周末与休市日不取', async () => {
+    const run = setup(`${THU}T15:04:00`)
+    await settle()
+    expect(run.calls).toEqual([])
+    run.set(at(`${THU}T15:05:00`))
+    run.tick()
+    await settle()
+    expect(run.calls).toHaveLength(SERIES.length)
+    for (const spec of SERIES) expect(await run.store.get(THU, spec.key)).not.toBeNull()
+
+    for (const day of ['2026-10-24', '2026-10-02']) {
+      const off = setup(`${day}T16:00:00`)
+      off.tick()
+      await settle()
+      expect(off.calls, day).toEqual([])
+    }
+  })
+
+  it('同一天取两次：后取的覆盖先取的，取数时间是较新的那个；不到 10 分钟不重写', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    await settle()
+    const first = (await run.store.get(THU, 'cn.boards.concept'))!
+    expect(first.fetchedAt).toBe(at(`${THU}T15:05:00`))
+    run.set(at(`${THU}T15:10:00`))
+    await run.source.query!('cn.boards', { type: 'concept' }, signal)
+    expect((await run.store.get(THU, 'cn.boards.concept'))!.fetchedAt).toBe(first.fetchedAt)
+    run.set(at(`${THU}T15:20:00`))
+    const live = await run.source.query!('cn.boards', { type: 'concept' }, signal)
+    const second = (await run.store.get(THU, 'cn.boards.concept'))!
+    expect(second.fetchedAt).toBe(at(`${THU}T15:20:00`))
+    expect(second.table).toEqual(live)
+    expect(second.table.rows[0]!.serial).not.toBe(first.table.rows[0]!.serial)
+  })
+
+  it('取数失败留下记录，30 分钟后补取成功，记录清掉', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.fail = true
+    run.set(at(`${THU}T15:06:00`))
+    run.tick()
+    await settle()
+    const failures = (await run.store.failures()).filter((item) => item.date === THU)
+    expect(failures.map((item) => item.key).toSorted()).toEqual(SERIES.map((spec) => spec.key).toSorted())
+    expect(failures[0]).toMatchObject({ date: THU, reason: '上游不通', attempts: 1 })
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    // 没到 30 分钟不再问
+    const before = run.calls.length
+    run.set(at(`${THU}T15:30:00`))
+    run.tick()
+    await settle()
+    expect(run.calls.length).toBe(before)
+    // 读那天，原因写在「没有存档」里
+    run.set(at('2026-10-23T09:00:00'))
+    await expect(run.source.query!('cn.breadth', { date: THU }, signal)).rejects.toThrow(/没有存档.*上游不通/)
+    run.set(at(`${THU}T15:40:00`))
+    run.state.fail = false
+    run.tick()
+    await settle()
+    expect((await run.store.failures()).filter((item) => item.date === THU)).toEqual([])
+    expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+  })
+
+  it('按日期取回的记录与当时上游给的逐字段相同；没存过的日期是「没有存档」，不是空表', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.fail = false
+    await settle()
+    const given = await run.source.query!('cn.fundFlow', { type: 'industry' }, signal)
+    run.set(at('2026-10-26T10:00:00'))
+    const back = await run.source.query!('cn.fundFlow', { type: 'industry', date: THU }, signal)
+    expect(back.rows).toEqual((await run.store.get(THU, 'cn.fundFlow.industry'))!.table.rows)
+    expect(back.source).toEqual({ provider: 'fake', fallback: false })
+    expect(given.rows[0]!.limitUp).toBe(3.1)
+    expect(back.rows[0]!.limitUp).toBe(3.1)
+    await expect(run.source.query!('cn.fundFlow', { type: 'industry', date: '2026-10-21' }, signal)).rejects.toThrow(
+      '2026-10-21 这一天没有存档',
+    )
+    await expect(run.source.query!('cn.boards', { type: 'concept', date: '2026-10-24' }, signal)).rejects.toThrow(
+      '不是交易日',
+    )
+  })
+
+  it('上游给的表描述的不是这一天：不存，按失败记', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.asOfOverride = at('2026-10-21T15:00:00')
+    run.tick()
+    await settle()
+    expect(await run.store.get(THU, 'cn.snapshot')).toBeNull()
+    expect((await run.store.failures()).find((item) => item.date === THU)!.reason).toMatch(/描述的是 2026-10-21/)
+  })
+
+  it('存到数据目录，重新打开还在；快照按交易所筛过的不存、读往日的可以按交易所筛', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'day-series-'))
+    const run = setup(`${THU}T15:05:00`, folder)
+    await settle()
+    const reopened = createSeriesStore({ dataDir: folder })
+    expect((await reopened.get(THU, 'cn.snapshot'))!.table).toEqual((await run.store.get(THU, 'cn.snapshot'))!.table)
+    expect(await reopened.days()).toEqual([THU])
+    run.set(at('2026-10-26T10:00:00'))
+    const shse = await run.source.query!('cn.snapshot', { date: THU, venue: 'XSHE' }, signal)
+    expect(shse.rows).toEqual([])
+  })
+})

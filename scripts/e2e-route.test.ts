@@ -21,19 +21,14 @@ describe('routeE2eArgs', () => {
   })
 
   it('整个应用组的 spec 路径：只跑整个应用组', () => {
-    expect(routeE2eArgs(['e2e/training.spec.ts:12', '--list'])).toEqual({
+    expect(routeE2eArgs(['e2e/settings-window.spec.ts:12', '--list'])).toEqual({
       chart: null,
       panel: null,
-      app: ['e2e/training.spec.ts:12', '--list'],
+      app: ['e2e/settings-window.spec.ts:12', '--list'],
     })
   })
 
-  it('混合 spec（带面板测试台 describe）与整个 e2e 目录：两组都跑', () => {
-    expect(routeE2eArgs(['e2e/a11y-regression.spec.ts'])).toEqual({
-      chart: null,
-      panel: ['e2e/a11y-regression.spec.ts'],
-      app: ['e2e/a11y-regression.spec.ts'],
-    })
+  it('整个 e2e 目录：两组都跑（现在没有混合 spec，#2135）', () => {
     expect(routeE2eArgs(['e2e'])).toEqual({ chart: null, panel: ['e2e'], app: ['e2e'] })
   })
 
