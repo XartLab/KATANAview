@@ -9,6 +9,7 @@
     "vite.config.ts",
     "e2e",
     "playwright.config.ts",
+    "scripts/verify/playwright.config.ts",
     "scripts/service-handoff-plugin.ts",
     "scripts/service-handoff-plugin.test.ts",
     "scripts/market-wire-purity.test.ts",

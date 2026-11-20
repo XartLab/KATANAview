@@ -13,19 +13,21 @@ const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
  * 每个流程一条车道：整个应用连本机服务时拿到的就是这条车道（时间固定在 FIXED_TIME），用完删掉。
  * 地址与视口写成夹具，不用模块顶层的 test.use：那只对第一个引入本模块的 spec 生效，同一进程里的第二条流程会落回面板测试台的地址。
  */
-export const test = base.extend<{ lane: Lane; barsOnly: boolean }>({
+export const test = base.extend<{ lane: Lane; barsOnly: boolean; laneTime: number }>({
   /** 这条车道的模拟行情只给 K 线（用 test.use({ barsOnly: true }) 打开，#970）。 */
   barsOnly: [false, { option: true }],
+  /** 车道与浏览器的固定时刻（用 test.use({ laneTime }) 换，例：A 股要落在交易日里，#2200）。 */
+  laneTime: [FIXED_TIME, { option: true }],
   baseURL: APP_ORIGIN,
   viewport: { width: 1600, height: 900 },
-  lane: async ({ page, barsOnly }, use) => {
-    const lane = await lanes.create(FIXED_TIME, { barsOnly })
+  lane: async ({ page, barsOnly, laneTime }, use) => {
+    const lane = await lanes.create(laneTime, { barsOnly })
     await page.addInitScript((endpoint) => {
       Object.assign(window, {
         katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
       })
     }, lane.endpoint)
-    await page.clock.setFixedTime(FIXED_TIME)
+    await page.clock.setFixedTime(laneTime)
     await use(lane)
     await lanes.remove(lane).catch(() => {})
   },
