@@ -24,6 +24,7 @@ import { backfillInbox } from '../inbox/backfill.ts'
 import type { InboxService } from '../inbox/route.ts'
 import type { TasksService } from '../tasks/route.ts'
 import { createTrading } from '../trading/ops.ts'
+import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
@@ -119,7 +120,12 @@ export function createLanes({
     const fault: SimFault = { reason: null }
     const scope: SourceScope = {
       ...createScope(
-        adapters.map((adapter) => (adapter.info().id === SIM_SOURCE_ID ? simAdapter({ barsOnly, fault }) : adapter)),
+        adapters.map((adapter) =>
+          adapter.info().id === SIM_SOURCE_ID
+            ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
+              withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
+            : adapter,
+        ),
         clock,
         trading
           ? (scope) =>

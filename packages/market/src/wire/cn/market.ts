@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { DatasetDefinition } from '../dataset.ts'
+import { cnTradeDateParams } from './pools.ts'
 
 // A 股的标准数据集（#462，决策记录 0030）：编号、参数、字段与单位只在这里定义一处，不属于某一家；哪个连接能提供就在能力声明里写上（describeDataset）。
 // 单位一律换成「元」「股」，百分比写 %（3.66 表示 3.66%）。名字和列名用英文源文（决策记录 0034：新文件不写中文字面量，由应用按编号与字段名翻）。
@@ -16,6 +17,8 @@ export const CN_SNAPSHOT = {
     .object({
       /** 只要这个交易所的；不写是沪深京全部。 */
       venue: venue.optional(),
+      /** 往日的只有本机服务存过档的（上游只给当天）；不写是此刻。 */
+      date: cnTradeDateParams.shape.date,
     })
     .strict(),
   fields: [

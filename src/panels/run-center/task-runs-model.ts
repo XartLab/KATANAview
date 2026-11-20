@@ -13,11 +13,13 @@ export const TRIGGER_KINDS = ['cron', 'manual', 'afterClose', 'backfillDone'] as
 export function triggerName(trigger: TaskTrigger): string {
   switch (trigger.kind) {
     case 'cron':
-      return t`定时 ${trigger.cron}${trigger.timezone ? `（${trigger.timezone}）` : ''}`
+      return trigger.tradingDays === 'cn'
+        ? t`定时 ${trigger.cron}${trigger.timezone ? `（${trigger.timezone}）` : ''}，只在 A 股交易日`
+        : t`定时 ${trigger.cron}${trigger.timezone ? `（${trigger.timezone}）` : ''}`
     case 'manual':
       return t`手动`
     case 'afterClose':
-      return t`收盘后（工作日 15:05 上海）`
+      return t`收盘后（A 股交易日 15:05 上海）`
     case 'backfillDone':
       return t`回补完成后`
   }
@@ -79,6 +81,8 @@ export type TaskDraft = {
   trigger: TaskTrigger['kind']
   cron: string
   timezone: string
+  /** 只在 A 股交易日跑（cron 才有）。 */
+  tradingDays: boolean
   missed: 'catchUp' | 'skip'
   writes: boolean
   maxSteps: string
@@ -93,6 +97,7 @@ export const EMPTY_DRAFT: TaskDraft = {
   trigger: 'cron',
   cron: '',
   timezone: 'Asia/Shanghai',
+  tradingDays: false,
   missed: 'skip',
   writes: false,
   maxSteps: '',
@@ -108,6 +113,7 @@ export function draftOf(task: Task): TaskDraft {
     trigger: task.trigger.kind,
     cron: task.trigger.kind === 'cron' ? task.trigger.cron : '',
     timezone: task.trigger.kind === 'cron' ? (task.trigger.timezone ?? '') : 'Asia/Shanghai',
+    tradingDays: task.trigger.kind === 'cron' && task.trigger.tradingDays === 'cn',
     missed: task.missed,
     writes: task.writes,
     maxSteps: String(task.caps.maxSteps),
@@ -138,7 +144,12 @@ export function draftInput(
   const timezone = draft.timezone.trim()
   const trigger: TaskTrigger =
     draft.trigger === 'cron'
-      ? { kind: 'cron', cron: draft.cron.trim(), ...(timezone ? { timezone } : {}) }
+      ? {
+          kind: 'cron',
+          cron: draft.cron.trim(),
+          ...(timezone ? { timezone } : {}),
+          ...(draft.tradingDays ? { tradingDays: 'cn' as const } : {}),
+        }
       : ({ kind: draft.trigger } as TaskTrigger)
   return {
     ok: true,

@@ -22,7 +22,8 @@ const PERCENT = '%'
 export const CN_BOARD_TYPES = ['concept', 'industry'] as const
 export type CnBoardType = (typeof CN_BOARD_TYPES)[number]
 
-export const cnBoardsParams = z.object({ type: z.enum(CN_BOARD_TYPES) }).strict()
+/** date：往日的行情只有本机服务存过档的才有（上游只给当天）；不写是此刻。 */
+export const cnBoardsParams = z.object({ type: z.enum(CN_BOARD_TYPES), date: cnTradeDateParams.shape.date }).strict()
 export type CnBoardsParams = z.infer<typeof cnBoardsParams>
 
 /** 板块行情：一个板块一行，按涨跌幅从高到低，rank 从 1 起。板块指数是点数，没有单位。 */
