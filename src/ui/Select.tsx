@@ -22,6 +22,7 @@ export function Select({
   swatches,
   placeholder,
   disabled,
+  disabledOptions,
 }: {
   /** null：还没选，触发器里显示 placeholder。 */
   value: string | null
@@ -34,6 +35,8 @@ export function Select({
   placeholder?: string
   /** 灰着、打不开（原因由调用方写在旁边）。 */
   disabled?: boolean
+  /** 这些选项灰着、选不了（原因由调用方写在选项名里）。 */
+  disabledOptions?: ReadonlySet<string>
 }) {
   // 打开时的值：选中的就是它才补报。鼠标选新项时 Radix 在 pointerup 上已经上报，随后的 click 落在项上，此时 value 已是新值，不能拿 value 比（会报两次）。
   const openedWith = useRef<string | null>(null)
@@ -58,6 +61,7 @@ export function Select({
             key={id}
             value={id}
             className="k-sel-opt"
+            disabled={disabledOptions?.has(id)}
             onClick={() => id === openedWith.current && onValue(id)}
             onKeyDown={(event) =>
               (event.key === 'Enter' || event.key === ' ') && id === openedWith.current && onValue(id)

@@ -19,6 +19,9 @@ const plot = (page: Page) =>
     return hash
   })
 
+// 视口要够高：市场深度那一格要放得下上下对半分（每半 ≥ 分隔线最小高 160px，motion.tokens.json），900 高时那一格只有 300，拖到下边缘放不下、分不出成交带。
+test.use({ viewport: { width: 1600, height: 1200 } })
+
 test('J04 订单流盯盘', async ({ page, lane }) => {
   void lane
   test.setTimeout(120_000)

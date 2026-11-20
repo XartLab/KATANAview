@@ -50,6 +50,7 @@ flowchart TB
 - 「我要跑起来看看」→ [上手](user/getting-started.md)
 - 「我要看真实的币安行情」→ [币安公开行情](user/binance-public-data.md)
 - 「我要看 A 股」→ [A 股公开数据](user/ashare-public-data.md)
+- 「我要用我电脑上通达信下好的数据」→ [本地通达信](user/tdx-local.md)
 - 「我要看今天有什么数据公布」→ [经济日历](user/economic-calendar.md)
 - 「我要让 Agent 读状态、改面板」→ [Agent 接口](user/agent-interface.md)
 - 「我要写或看懂一个分析组件」→ [分析组件](user/analysis-components.md)
