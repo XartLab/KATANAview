@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { querySimCnHistory } from '../packages/market/src/sim/index.ts'
 import { openPanel } from './support'
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -273,5 +274,137 @@ test('ashare-tools-auction', async ({ page }) => {
   await expect(seats.locator('.kc-an-table')).toHaveCount(0)
   await rows.filter({ hasText: '模拟沪主板' }).click()
   await expect(seats.locator('tbody .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 盘面补齐（#2167）：情绪走势、区间涨跌、RPS、百日新高、新浪板块与板块成分。数取模拟行情（packages/market/src/sim/cn-history.ts），
+// 期望值用同一份夹具函数算（querySimCnHistory），不手抄数。断言的是用户看得见的：表里的行与次序、缺存档那天写「—」与原因、下拉换了榜单跟着换、点板块成分跟着换。
+
+const sim = { now: () => EVENING }
+const simRows = async (dataset: string, params: Record<string, unknown> = {}) =>
+  (await querySimCnHistory(sim, dataset, params)).rows
+
+test('ashare-tools-sentiment-history', async ({ page }) => {
+  await open(page, 'cn-sentiment-history', { height: 900 })
+  const rows = dataRows(page)
+  const expected = await simRows('cn.sentimentHistory', { days: 30 })
+  await expect(rows).toHaveCount(expected.length)
+  // 新的在上面：日期从晚到早。
+  const dates = await rows.locator('td:first-child').allTextContents()
+  expect(dates).toEqual(expected.map((row) => String(row.date)).reverse())
+  // 缺存档的那一天：行在（横轴不少一天），各列是「—」不是 0，原因写在最后一格。
+  const gap = expected.find((row) => row.limitUp === null)!
+  const gapRow = rows.filter({ has: page.locator('td:first-child', { hasText: String(gap.date) }) })
+  await expect(gapRow).toHaveCount(1)
+  await expect(gapRow.locator('td').nth(1)).toHaveText('—')
+  await expect(gapRow.locator('td').nth(8)).toHaveText('—')
+  await expect(gapRow.locator('td').last()).toContainText('No archive')
+  // 有存档的那天，涨停家数就是夹具里的数。
+  const full = expected.at(-1)!
+  const fullRow = rows.filter({ has: page.locator('td:first-child', { hasText: String(full.date) }) })
+  await expect(fullRow.locator('td').nth(1)).toHaveText(String(full.limitUp))
+  // 换成近 90 个交易日：行数跟着换。
+  await choose(page, '区间', '近 90 个交易日')
+  await expect(rows).toHaveCount(90)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-period-rank', async ({ page }) => {
+  await open(page, 'cn-period-rank', { height: 520 })
+  const names = async () =>
+    (await dataRows(page).locator('td:first-child').allTextContents()).map((text) => text.trim())
+  const rankOf = async (days: string, side: 'up' | 'down') => {
+    const rows = await simRows('cn.periodRank', { days })
+    return (side === 'up' ? rows : [...rows].reverse()).map((row) => String(row.name))
+  }
+  await expect(dataRows(page).first()).toBeVisible()
+  expect(await names()).toEqual(await rankOf('5', 'up'))
+  // 区间涨幅从高到低：第一行最高、最后一行最低。
+  const changes = await dataRows(page).locator('td:nth-child(4)').allTextContents()
+  const numeric = changes.map((text) => Number(text.replace('−', '-').replace('%', '')))
+  expect(numeric).toEqual([...numeric].sort((a, b) => b - a))
+  // 换成 20 日、跌幅榜：次序按夹具重排，不是原来那一份。
+  await choose(page, '区间', '20 日')
+  await choose(page, '榜单', '跌幅榜')
+  await expect.poll(names).toEqual(await rankOf('20', 'down'))
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-rps', async ({ page }) => {
+  await open(page, 'cn-rps', { height: 560, width: 980 })
+  const all = await simRows('cn.rps')
+  const rows = dataRows(page)
+  // 经典 87 的一线红：RPS 50、120、250 任一条达到 87 的票（上市不满一年的那只 RPS 250 是空的，不会因为它入池）。
+  await choose(page, '阈值', '经典 87/87/87')
+  await choose(page, '红线', '一线红')
+  await choose(page, '范围', '全部')
+  const red = (row: (typeof all)[number], need: number) =>
+    [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length >= need
+  await expect(rows).toHaveCount(all.filter((row) => red(row, 1)).length)
+  // 三线红更严：入池的只数不多于一线红，且每一行三个 RPS 都在 87 以上。
+  await choose(page, '红线', '三线红')
+  await expect(rows).toHaveCount(all.filter((row) => red(row, 3)).length)
+  for (const text of await rows.locator('td:nth-child(n+3):nth-child(-n+5)').allTextContents())
+    expect(Number(text)).toBeGreaterThanOrEqual(87)
+  // RPS 250 是空的那一只：在「全部」一线红里那一格写「—」，不是 0。
+  await choose(page, '红线', '一线红')
+  const noYear = all.find((row) => row.rps250 === null)!
+  if (red(noYear, 1))
+    await expect(
+      rows
+        .filter({ hasText: String(noYear.name) })
+        .locator('td')
+        .nth(4),
+    ).toHaveText('—')
+  // 今日新入池：和前一个交易日比，前一天没达到、今天达到的。
+  await choose(page, '显示', '今日新入池')
+  const enters = all.filter((row) => {
+    const now = [row.rps50, row.rps120, row.rps250].filter((value) => typeof value === 'number' && value >= 87).length
+    const before = [row.prevRps50, row.prevRps120, row.prevRps250].filter(
+      (value) => typeof value === 'number' && value >= 87,
+    )
+    return now >= 1 && row.prevRps250 !== null && before.length < 1
+  })
+  await expect(rows).toHaveCount(enters.length)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-new-high', async ({ page }) => {
+  await open(page, 'cn-new-high')
+  const expected = await simRows('cn.newHigh')
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(expected.length)
+  expect((await rows.locator('td:first-child').allTextContents()).map((text) => text.trim())).toEqual(
+    expected.map((row) => String(row.name)),
+  )
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-board-members', async ({ page }) => {
+  // 新浪板块表里点一行，同一联动组里的「板块成分」换成那个板块的票；没点之前是空表与提示。
+  await open(page, 'cn-sina-boards', {
+    width: 760,
+    height: 380,
+    group: 'A',
+    peer: { settings: { tool: 'cn-board-members' } },
+    sync: { sector: true },
+  })
+  const boards = page.locator('#pane')
+  const members = page.locator('#pane2')
+  await expect(dataRows(boards).first()).toBeVisible()
+  await expect(members.getByText('先在「新浪板块」里点一个板块')).toBeVisible()
+  const first = await simRows('cn.boardMembers', { board: 'new_sim1' })
+  await dataRows(boards).filter({ hasText: 'Sim industry one' }).click()
+  await expect(dataRows(members)).toHaveCount(first.length)
+  expect((await dataRows(members).locator('td:first-child').allTextContents()).map((text) => text.trim())).toEqual(
+    first.map((row) => String(row.name)),
+  )
+  // 换另一个板块：成分换成另一半票。
+  const second = await simRows('cn.boardMembers', { board: 'new_sim2' })
+  await dataRows(boards).filter({ hasText: 'Sim industry two' }).click()
+  await expect(dataRows(members)).toHaveCount(second.length)
+  expect((await dataRows(members).locator('td:first-child').allTextContents()).map((text) => text.trim())).toEqual(
+    second.map((row) => String(row.name)),
+  )
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
