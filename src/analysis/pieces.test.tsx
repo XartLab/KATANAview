@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { MessageProcessor } from '@a2ui/web_core/processing'
+import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
+import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../i18n/i18n'
+import { AttributionChart } from './adapters/AttributionChart'
+import { DateRangeField, asRange } from './adapters/DateRangeField'
+import { EventCalendarView } from './adapters/EventCalendarView'
+import { LadderBoard } from './adapters/LadderBoard'
+import { RatingDial } from './adapters/RatingDial'
+import { TimelineStrip } from './adapters/TimelineStrip'
+import { analysisGuide } from './agent-guide'
+import { checkDefinition, COMPONENT_NAMES } from './definition'
+import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import { PIECE_SAMPLES } from './piece-samples'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+
+const render = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
+const env = { source: () => null, link: () => {}, dataset: () => null }
+const NEW_PIECES = ['Ladder', 'Timeline', 'Attribution', 'DateRange', 'Calendar', 'Rating'] as const
+
+describe('新增件：样例定义与目录', () => {
+  for (const name of NEW_PIECES) {
+    const sample = PIECE_SAMPLES[name]
+    it(`${name}：样例定义过 checkDefinition，目录收得下`, () => {
+      expect(COMPONENT_NAMES).toContain(name)
+      expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
+      const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+        version: 'v1.0',
+      })
+      expect(() =>
+        processor.processMessages([
+          {
+            version: 'v1.0',
+            createSurface: {
+              surfaceId: `sample-${name}`,
+              catalogId: CATALOG_ID,
+              components: sample.components as never,
+              dataModel: 'dataModel' in sample ? sample.dataModel : undefined,
+            },
+          },
+        ]),
+      ).not.toThrow()
+    })
+
+    it(`${name}：每个属性都带 describe，Agent 说明里有它`, () => {
+      const schema = createKatanaCatalog(env).catalogSchema as {
+        components: Record<string, { properties?: Record<string, { description?: string }> }>
+      }
+      const props = schema.components[name]?.properties ?? {}
+      for (const [prop, spec] of Object.entries(props))
+        if (prop !== 'id' && prop !== 'component') expect(spec.description, `${name}.${prop}`).toBeTruthy()
+      expect(analysisGuide()).toContain(`- ${name}：`)
+    })
+  }
+
+  it('DateRange 的值要绑到 /params 下的路径，写死的值被挑出来', () => {
+    const bad = {
+      title: 'x',
+      components: [
+        { id: 'root', component: 'Column', children: ['r'] },
+        { id: 'r', component: 'DateRange', value: { start: '2026-09-01', end: '2026-09-30' } },
+      ],
+    }
+    expect(checkDefinition(bad).ok).toBe(false)
+  })
+
+  it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
+    const { boardField: _skip, ...rest } = PIECE_SAMPLES.Ladder.components[1] as Record<string, unknown>
+    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      version: 'v1.0',
+    })
+    expect(() =>
+      processor.processMessages([
+        {
+          version: 'v1.0',
+          createSurface: {
+            surfaceId: 'bad',
+            catalogId: CATALOG_ID,
+            components: [{ id: 'root', component: 'Column', children: ['ladder'] }, rest as never],
+          },
+        },
+      ]),
+    ).toThrow()
+  })
+})
+
+describe('新增件：行 → 件的数据', () => {
+  it('Ladder：按连板数分层，涨跌幅乘 100，状态按 statusMap，缺代码或涨跌幅的行跳过', () => {
+    const rows = [
+      { tier: 3, symbol: 'a', name: 'A', pct: 0.1, st: 'sealed', up: 1, total: 1 },
+      { tier: 2, symbol: 'b', name: 'B', pct: 0.0995, st: 'missed', up: 1, total: 3 },
+      { tier: 2, symbol: 'c', name: 'C', pct: 0.1, st: 'limitDown' },
+      { tier: 2, name: 'no code', pct: 0.1, st: 'sealed' },
+      { tier: 2, symbol: 'd', name: 'D', st: 'sealed' },
+    ]
+    const levels = ladderLevels(rows, {
+      boardField: 'tier',
+      codeField: 'symbol',
+      nameField: 'name',
+      changeField: 'pct',
+      statusField: 'st',
+      statusMap: { missed: 'none', limitDown: 'down' },
+      promotedField: 'up',
+      candidatesField: 'total',
+    })
+    expect(levels.map((level) => level.board)).toEqual([3, 2])
+    expect(levels[1]!.items.map((item) => [item.code, item.status])).toEqual([
+      ['b', 'none'],
+      ['c', 'down'],
+    ])
+    expect(levels[1]!.items[0]!.change).toBeCloseTo(9.95)
+    expect(levels[1]!.promoted).toEqual([1, 3])
+    const html = render(<LadderBoard levels={levels} />)
+    expect(html).toContain('连板梯队')
+    for (const name of ['A', 'B', 'C']) expect(html).toContain(`>${name}<`)
+    expect(html).not.toContain('no code')
+  })
+
+  it('Timeline：类别按 kindMap，没有时刻或说明的行跳过；时间轴渲染出标记', () => {
+    const events = timelineEvents(
+      [
+        { at: Date.UTC(2026, 8, 30, 2, 0), what: '火箭发射', k: 'a' },
+        { at: Date.UTC(2026, 8, 30, 3, 0), what: '公告', k: 'n' },
+        { what: '没有时刻' },
+      ],
+      { timeField: 'at', labelField: 'what', kindField: 'k', kindMap: { n: 'notice' } },
+    )
+    expect(events.map((event) => event.kind)).toEqual(['anomaly', 'notice'])
+    const html = render(<TimelineStrip events={events} label="盘中异动" />)
+    expect(html).toContain('盘中异动')
+  })
+
+  it('Attribution：负数也画，缺数的行跳过，费用项单独标', () => {
+    const items = attributionItems(
+      [{ n: 'A', v: 0.03 }, { n: 'B', v: -0.05 }, { n: 'C' }, { n: '手续费', v: -0.01, fee: true }],
+      { labelField: 'n', valueField: 'v', feeField: 'fee' },
+    )
+    expect(items.map((item) => [item.label, item.kind])).toEqual([
+      ['A', 'item'],
+      ['B', 'item'],
+      ['手续费', 'fee'],
+    ])
+    const html = render(<AttributionChart items={items} title="板块涨跌" format="percent" />)
+    expect(html).toContain('板块涨跌')
+    expect(html).toContain('−5.00%')
+  })
+
+  it('DateRange：值是 {start,end} 才算选了，别的当没选', () => {
+    expect(asRange({ start: '2026-09-01', end: '2026-09-30' })).toEqual({ start: '2026-09-01', end: '2026-09-30' })
+    expect(asRange('2026-09-01')).toBeNull()
+    expect(asRange(null)).toBeNull()
+    expect(render(<DateRangeField value={{ start: '2026-09-01', end: '2026-09-30' }} onValue={() => {}} />)).toContain(
+      '2026',
+    )
+  })
+
+  it('Calendar：重要程度钳到 1 到 3，数写成文字，没有的是空', () => {
+    const events = calendarEvents(
+      [
+        { t: Date.UTC(2026, 8, 30, 1, 30), n: 'CPI', r: 'CN', imp: 3, actual: 0.4, forecast: '0.3%' },
+        { t: Date.UTC(2026, 8, 30, 2), n: 'PMI', r: 'CN', imp: 9 },
+        { n: '没时刻', r: 'CN' },
+      ],
+      {
+        timeField: 't',
+        nameField: 'n',
+        regionField: 'r',
+        importanceField: 'imp',
+        actualField: 'actual',
+        forecastField: 'forecast',
+      },
+    )
+    expect(events.map((event) => [event.name, event.importance, event.actual, event.forecast])).toEqual([
+      ['CPI', 3, '0.40', '0.3%'],
+      ['PMI', 1, undefined, undefined],
+    ])
+    expect(render(<EventCalendarView events={events} />)).toContain('只看重要')
+  })
+
+  it('Rating：取第一行，缺任何一个数的盘不画', () => {
+    const groups = ratingGroups({ s: 0.6, sell: 2, neutral: 3, buy: 9, s2: 0.1, sell2: 1 }, [
+      { label: '综合', valueField: 's', sellField: 'sell', neutralField: 'neutral', buyField: 'buy' },
+      { label: '均线', valueField: 's2', sellField: 'sell2', neutralField: 'nope', buyField: 'buy' },
+    ])
+    expect(groups.map((group) => group.label)).toEqual(['综合'])
+    expect(ratingGroups(undefined, [])).toEqual([])
+    const html = render(<RatingDial groups={groups} />)
+    expect(html).toContain('强烈买入')
+  })
+})

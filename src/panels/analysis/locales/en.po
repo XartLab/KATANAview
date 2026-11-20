@@ -332,7 +332,7 @@ msgstr "official API"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "实际"
-msgstr ""
+msgstr "Actual"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "对"

@@ -44,6 +44,14 @@ import { BucketsView } from './views/BucketsView'
 import { FeedView } from './views/FeedView'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
+import { LadderBoard } from './adapters/LadderBoard'
+import { TimelineStrip } from './adapters/TimelineStrip'
+import { AttributionChart } from './adapters/AttributionChart'
+import { DateRangeField, asRange } from './adapters/DateRangeField'
+import { EventCalendarView } from './adapters/EventCalendarView'
+import { RatingDial } from './adapters/RatingDial'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
 import { GaugeView } from './views/GaugeView'
@@ -500,6 +508,111 @@ const SelectApi = {
     .strict(),
 } satisfies ComponentApi
 
+const field = (what: string) => z.string().describe(what)
+const ROWS = DynamicValueSchema.describe('query 的结果，一行一项')
+
+const LadderApi = {
+  name: 'Ladder',
+  schema: z
+    .object({
+      rows: ROWS,
+      boardField: field('连板数（整数）'),
+      codeField: field('代码，点一行联动'),
+      nameField: field('名称'),
+      changeField: field('涨跌幅（小数）'),
+      statusField: field('状态：sealed 封住、broken 炸板、down 跌停、none 没涨停'),
+      statusMap: z
+        .record(z.string(), z.enum(['sealed', 'broken', 'down', 'none']))
+        .optional()
+        .describe('状态取值 → 四个之一'),
+      promotedField: field('本层晋级只数').optional(),
+      candidatesField: field('本层候选只数').optional(),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const TimelineApi = {
+  name: 'Timeline',
+  schema: z
+    .object({
+      label: z.string().describe('读屏名'),
+      rows: ROWS,
+      timeField: field('时刻（毫秒时间戳）'),
+      labelField: field('说明'),
+      kindField: field('类别：anomaly、notice、fill、alert、run').optional(),
+      symbolField: field('品种，点一件联动').optional(),
+      session: z
+        .array(z.tuple([z.number(), z.number()]))
+        .min(1)
+        .max(4)
+        .optional()
+        .describe('交易时段（零点起的分钟），默认 A 股'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const AttributionApi = {
+  name: 'Attribution',
+  schema: z
+    .object({
+      title: z.string().describe('标题'),
+      rows: ROWS,
+      labelField: field('项目名'),
+      valueField: field('数，正负都行'),
+      format: format.optional().describe('数的写法，默认 auto'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const DateRangeApi = {
+  name: 'DateRange',
+  schema: z
+    .object({
+      value: DynamicValueSchema.describe('绑 { "path": "/params/名字" }；值 { "start", "end" }（YYYY-MM-DD）'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const CalendarApi = {
+  name: 'Calendar',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('一行一个经济事件'),
+      timeField: field('时刻（毫秒时间戳）'),
+      nameField: field('事件名'),
+      regionField: field('国家代码'),
+      importanceField: field('重要程度 1 到 3').optional(),
+      actualField: field('实际值').optional(),
+      forecastField: field('预期值').optional(),
+      previousField: field('前值').optional(),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const RatingApi = {
+  name: 'Rating',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('取第一行'),
+      groups: z
+        .array(
+          z
+            .object({
+              label: z.string(),
+              valueField: field('分数，−1 强卖到 +1 强买'),
+              sellField: field('卖出个数'),
+              neutralField: field('中性个数'),
+              buyField: field('买入个数'),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(3)
+        .describe('评级盘，各盘字段见子项'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 
@@ -941,6 +1054,80 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         onValue={(value) => props.setValue(value)}
       />
     )),
+    createComponentImplementation(LadderApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const link = linkTo(props.codeField)
+      const byCode = new Map(data.rows.map((row) => [plainText(row[props.codeField]), row] as const))
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <LadderBoard
+          levels={ladderLevels(data.rows, props)}
+          onPick={
+            link
+              ? (code) => {
+                  const row = byCode.get(code)
+                  if (row) link(row)
+                }
+              : undefined
+          }
+        />
+      )
+    }),
+    createComponentImplementation(TimelineApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const link = linkTo(props.symbolField)
+      const rowById = new Map(data.rows.map((row, i) => [i, row] as const))
+      const events = timelineEvents(data.rows, props)
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <TimelineStrip
+          events={events}
+          session={props.session}
+          label={props.label}
+          onPick={
+            link
+              ? (event) => {
+                  const row = rowById.get(Number(event.id.split(':').at(-1)))
+                  if (row) link(row)
+                }
+              : undefined
+          }
+        />
+      )
+    }),
+    createComponentImplementation(AttributionApi, ({ props }) => {
+      const data = tableData(props.rows)
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <AttributionChart title={props.title} items={attributionItems(data.rows, props)} format={props.format} />
+      )
+    }),
+    createComponentImplementation(DateRangeApi, ({ props }) => (
+      <DateRangeField
+        value={asRange(props.value)}
+        onValue={(range) => (props as { setValue?: (value: unknown) => void }).setValue?.(range)}
+      />
+    )),
+    createComponentImplementation(CalendarApi, ({ props }) => {
+      const data = tableData(props.rows)
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <EventCalendarView events={calendarEvents(data.rows, props)} />
+      )
+    }),
+    createComponentImplementation(RatingApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const groups = ratingGroups(data.rows[0], props.groups)
+      return groups.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <RatingDial groups={groups} />
+      )
+    }),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
     createComponentImplementation(ButtonApi, ({ props }) => {
       const run: unknown = props.action
