@@ -68,7 +68,7 @@ import {
   type WatchRow,
 } from '../kit/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
-import { BOARD_NAME } from './cn-columns'
+import { BOARD_NAME } from '../kit/cn-columns'
 import { watchlistName } from '../kit/watchlist-name'
 import { flagName } from '../kit/watchlist-name'
 

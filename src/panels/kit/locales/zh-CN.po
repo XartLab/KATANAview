@@ -268,6 +268,10 @@ msgstr "Ask（主动买）"
 msgid "Bid（主动卖）"
 msgstr "Bid（主动卖）"
 
+#: src/panels/kit/cn-columns.ts
+msgid "ETF"
+msgstr "ETF"
+
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape 提醒"
@@ -328,6 +332,10 @@ msgstr "丢弃并应用"
 #: src/panels/kit/alert-sound.ts
 msgid "中音"
 msgstr "中音"
+
+#: src/panels/kit/cn-columns.ts
+msgid "主板"
+msgstr "主板"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "主题色"
@@ -563,6 +571,10 @@ msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 
+#: src/panels/kit/cn-columns.ts
+msgid "创业板"
+msgstr "创业板"
+
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除"
 msgstr "删除"
@@ -584,6 +596,10 @@ msgstr "删除「{name}」？不可撤销。"
 #: src/panels/kit/SymbolState.tsx
 msgid "加载中"
 msgstr "加载中"
+
+#: src/panels/kit/cn-columns.ts
+msgid "北交所"
+msgstr "北交所"
 
 #: src/panels/kit/common-tools.tsx
 msgid "十字线"
@@ -629,6 +645,10 @@ msgstr "参数不合法"
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "参照"
 msgstr "参照"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
 
 #: src/panels/kit/ConfirmOrder.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
@@ -1570,6 +1590,16 @@ msgstr "没有这个筛选方案"
 msgid "paint.noPainter"
 msgstr "没有这种面板的画家：{kind}"
 
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+
+#: src/panels/kit/use-cn-columns.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "没有连接提供数据集 {dataset}"
+
 #: src/panels/kit/SymbolBlock.tsx
 msgctxt "button"
 msgid "添加连接"
@@ -1643,6 +1673,10 @@ msgstr "磁带、成交与强平的提醒命中时"
 #: src/panels/kit/alerts.ts
 msgid "离开通道"
 msgstr "离开通道"
+
+#: src/panels/kit/cn-columns.ts
+msgid "科创板"
+msgstr "科创板"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "移除"

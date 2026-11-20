@@ -22,7 +22,7 @@ import {
   type RowFilter,
   type WatchRow,
 } from '../kit/watchlist-model'
-import { useCnColumns } from './use-cn-columns'
+import { useCnColumns } from '../kit/use-cn-columns'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
 import { plural, t } from '@lingui/core/macro'

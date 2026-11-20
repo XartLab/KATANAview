@@ -5,8 +5,8 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useServiceSources } from '../../connections/data-sources'
 import { datasetProvider, knownDataset } from '../../connections/sources'
-import { usePanelHost } from '../kit/host'
-import type { CnFields } from '../kit/watchlist-model'
+import { usePanelHost } from './host'
+import type { CnFields } from './watchlist-model'
 import { cnFieldsOf, type CnNeeds } from './cn-columns'
 
 // 自选 A 股列的取数（#2168）：按数据集的刷新间隔重取（快照 60 秒、涨停池按它声明的），只在这几列显示着或有范围筛选时才取

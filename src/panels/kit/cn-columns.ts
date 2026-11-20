@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
-import type { BoardKey, CnFields } from '../kit/watchlist-model'
+import type { BoardKey, CnFields } from './watchlist-model'
 
 // 自选的 A 股列（#2168，TSP W06）的数据：换手、量比、总市值、流通市值来自全市场快照 cn.snapshot（腾讯行情，字段位置见
 // packages/service/src/exchanges/ashare/tencent.ts 的头注释），连板数来自涨停池 cn.limitUp 的 streak。

@@ -57,7 +57,7 @@ describe('自选的 A 股筛选', () => {
     row('000001', 'main', 10, 1, cn(1, 0.9)),
     row('300001', 'chinext', 20, 5, cn(8, 2)),
     row('688001', 'star', 30, -2, cn(null, null)),
-    { ...row('159001', null, 1, 0.1), kind: 'fund' as const },
+    { ...row('159001', undefined, 1, 0.1), kind: 'fund' as const },
   ]
   it('板块筛选：四个板块与 ETF（基金），认不出的没有板块', () => {
     expect(rows.map(rowBoard)).toEqual(['main', 'chinext', 'star', 'etf'])

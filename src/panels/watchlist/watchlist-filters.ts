@@ -13,7 +13,7 @@ import { i18n, type MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import type { BoardKey } from '../kit/watchlist-model'
-import { BOARD_KEYS, BOARD_NAME } from './cn-columns'
+import { BOARD_KEYS, BOARD_NAME } from '../kit/cn-columns'
 
 // 自选的筛选 chip（照 OpenMarket 控制条的 Asset class、Exchanges、Market type）：每个 chip 一个设置项，'all' 是不限。
 // 选项只列列表里有的（交易所照 OpenMarket 也是这样）；正选着的那一项不在列表里了也留着，好取消。

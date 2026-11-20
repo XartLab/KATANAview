@@ -95,3 +95,77 @@ export function performanceOf(
   }
   return result
 }
+
+// ---- 五档与封单（#2168，TSP 的 L06 五档盘口修正、L07 封单量与封单额）----
+// 盘口由数据源的 subscribeDepth 推（先整本、后增量；amount 是这一价位现在的总量，0 是没了）。这里把它收成一本，取两侧各前五档。
+// 封板真假照 TSP 的做法（操作说明书 616–621 页，2026-11-20 对照表里记的出处；原页细节待核对）：现价在涨停价上还不够，
+// 要看卖盘：涨停价上（或更低的价位）还有卖单，就是没封死（炸板风险）；卖盘清空、买一在涨停价上有量，才是封死，封单量就是买一的量。
+// 跌停对称（卖一在跌停价上的量是封单）。数量的单位照数据源（A 股是股）；封单额 = 价 × 量，元。
+
+export type Level = { price: number; amount: number }
+export type Book = { bids: readonly Level[]; asks: readonly Level[] }
+
+export const BOOK_DEPTH = 5
+
+export type BookState = { bids: Map<number, number>; asks: Map<number, number> }
+export const emptyBook = (): BookState => ({ bids: new Map(), asks: new Map() })
+
+/** 收一次盘口更新：整本先清空再填，增量按价位覆盖，0 删掉。返回新的一本（不改传进来的）。 */
+export function applyDepth(
+  book: BookState,
+  update: { snapshot: boolean; bids: readonly Level[]; asks: readonly Level[] },
+): BookState {
+  const next: BookState = update.snapshot ? emptyBook() : { bids: new Map(book.bids), asks: new Map(book.asks) }
+  for (const [side, levels] of [
+    [next.bids, update.bids],
+    [next.asks, update.asks],
+  ] as const)
+    for (const level of levels) {
+      if (level.amount > 0) side.set(level.price, level.amount)
+      else side.delete(level.price)
+    }
+  return next
+}
+
+/** 两侧各取最优的前几档：买盘价从高到低，卖盘价从低到高。 */
+export function topOfBook(book: BookState, depth = BOOK_DEPTH): Book {
+  const take = (side: Map<number, number>, sign: 1 | -1) =>
+    [...side]
+      .sort((a, b) => (a[0] - b[0]) * sign)
+      .slice(0, depth)
+      .map(([price, amount]) => ({ price, amount }))
+  return { bids: take(book.bids, -1), asks: take(book.asks, 1) }
+}
+
+export type Seal =
+  /** 不在涨停价也不在跌停价。 */
+  | { state: 'none' }
+  /** 封死：side 是 up（涨停）或 down（跌停），qty 是封单量，amount 是封单额（元）。 */
+  | { state: 'sealed'; side: 'up' | 'down'; price: number; qty: number; amount: number }
+  /** 现价在涨停价（跌停价）上，但对面还有挂单没清：没封死，qty 是对面在板价或更优价位上的挂单量。 */
+  | { state: 'open'; side: 'up' | 'down'; price: number; qty: number }
+  /** 现价在板上，盘口里看不到封单（对面清了、板价上也没有量）：不下结论。 */
+  | { state: 'unknown'; side: 'up' | 'down' }
+
+const near = (a: number, b: number, tick: number) => Math.abs(a - b) < tick / 2
+
+export function sealOf(
+  last: number,
+  limit: { up: number; down: number } | undefined,
+  book: Book,
+  tickSize: number,
+): Seal {
+  if (!limit) return { state: 'none' }
+  const side = near(last, limit.up, tickSize) ? 'up' : near(last, limit.down, tickSize) ? 'down' : null
+  if (!side) return { state: 'none' }
+  const price = side === 'up' ? limit.up : limit.down
+  // 涨停时对面是卖盘：卖单在涨停价上或更低的价位还有挂单，说明没封死；跌停对称。
+  const opposite = (side === 'up' ? book.asks : book.bids).filter((level) =>
+    side === 'up' ? level.price <= price + tickSize / 2 : level.price >= price - tickSize / 2,
+  )
+  if (opposite.length > 0)
+    return { state: 'open', side, price, qty: opposite.reduce((sum, level) => sum + level.amount, 0) }
+  const own = (side === 'up' ? book.bids : book.asks).find((level) => near(level.price, price, tickSize))
+  if (!own) return { state: 'unknown', side }
+  return { state: 'sealed', side, price, qty: own.amount, amount: own.amount * price }
+}

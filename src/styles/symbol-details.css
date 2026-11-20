@@ -227,3 +227,37 @@
 .kc-sd-cell.is-down .kc-sd-cell-value {
   color: var(--pnl-down);
 }
+
+/* 五档与封单（#2168）：卖盘在上、买盘在下，一行「档名 价 量」；涨跌色走 --pnl-up / --pnl-down（A 股红涨绿跌由 token 定）。 */
+.kc-sd-book {
+  display: grid;
+  gap: 0;
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-sd-book-row {
+  display: grid;
+  grid-template-columns: 2.5em 1fr 1fr;
+  gap: 8px;
+}
+.kc-sd-book-row.is-ask .kc-sd-book-price {
+  color: var(--pnl-down);
+}
+.kc-sd-book-row.is-bid .kc-sd-book-price {
+  color: var(--pnl-up);
+}
+.kc-sd-book-price,
+.kc-sd-book-qty {
+  text-align: right;
+}
+.kc-sd-empty.is-warn {
+  color: var(--pnl-down);
+}
+.kc-sd-toggle {
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
