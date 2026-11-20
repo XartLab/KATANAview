@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { sentenceSegments, sentenceSources } from './display'
 import { BRIEF_FENCE, hasLiteralNumber, parseBrief, type BriefDoc } from './doc'
 import { isLate, judgeCheck, nextTradingDay, score, settledAt } from './judge'
+import { briefMarkdown } from './markdown'
 import { resolveBrief, sentenceProblems, type BriefLookup, type StoredCheck } from './resolve'
 
 // 稿件模型（规格 #1802）：收稿时逐句判显示与否、数由平台填；明日验证逐条判、事后不计。数据用市场包的模拟 A 股池（同一天取两次逐项相等），
@@ -303,5 +304,21 @@ describe('明日验证（#1802）', () => {
         { acceptedAt: null, target: '2026-11-13', result: result('hit') },
       ]),
     ).toEqual({ hits: 1, total: 2 })
+  })
+})
+
+describe('导出 Markdown（#2165）', () => {
+  it('句子里的数按冻结的行填，句末脚注写数据集、参数、时点与来源；没显示的句子不进文件、只写句数', async () => {
+    const resolved = await resolveBrief(recap(), lookup)
+    const md = briefMarkdown({
+      title: '复盘',
+      sections: resolved.sections,
+      cites: resolved.cites,
+      hidden: resolved.hidden.length,
+    })
+    expect(md).toContain('# 复盘\n\n## 一句话\n\n涨停 2 家、跌停 1 家，封板率 66.7%，最高 1 板。[^1]')
+    expect(md).toMatch(/\[\^1\]: cn\.sentiment \{"date":"2026-11-12"\} · 引的是 2026-11-12 这一行 · 数据时点 \d{4}-/)
+    expect(md).not.toContain('数是手写的')
+    expect(md).toContain('3 句没显示。')
   })
 })

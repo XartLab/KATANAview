@@ -14,7 +14,7 @@ import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { entryTitle, jumpSession, sourceLabel } from './inbox-view'
-import { copyText, downloadMarkdown } from './export-markdown'
+import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
 
@@ -148,7 +148,12 @@ export function InboxBody() {
                   </Button>
                 )}
               </header>
-              <ReportText text={current.body} className="kc-inbox-body" />
+              <ReportText
+                text={current.body}
+                className="kc-inbox-body"
+                origin={`inbox:${current.id}`}
+                agent={sourceLabel(current.source)}
+              />
               {current.files.length > 0 && (
                 <section className="kc-inbox-files" aria-label={t`引用的文件`}>
                   <h4>{t`引用的文件`}</h4>

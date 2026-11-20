@@ -5,8 +5,8 @@ import type { BriefResult } from '../../analysis/brief/book'
 import { sentenceSegments, sentenceSources } from '../../analysis/brief/display'
 import type { FrozenCite, StoredSentence } from '../../analysis/brief/resolve'
 import type { OpenTable } from '../../analysis/functions'
-import type { HeadlineSegment } from '../../analysis/headline'
 import { CiteView } from '../../analysis/views/CiteView'
+import { SegmentsView } from '../../analysis/views/SegmentsView'
 import { renderProblem } from '../../i18n/problem'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
@@ -69,25 +69,9 @@ export function BriefSentence({
     )
   return (
     <p className="kc-an-text is-body" data-sentence={sentence.id}>
-      <Segments segments={sentenceSegments(sentence.text, sentence.slots, cites)} />
+      <SegmentsView segments={sentenceSegments(sentence.text, sentence.slots, cites)} />
       {sentence.edited && <span className="kc-an-text is-note">{t`（改过）`}</span>}{' '}
       <CiteView sources={sentenceSources(i18n, sentence.cites, cites)} openTable={openTable} />
     </p>
-  )
-}
-
-/** 一段一段画：数用读数的字体与语义色（跟 HeadlineView 同一组类名）。 */
-function Segments({ segments }: { segments: readonly HeadlineSegment[] }) {
-  return segments.map((segment, index) =>
-    segment.value ? (
-      <span
-        key={index}
-        className={`kc-an-headline-value${segment.tone ? ` is-${segment.tone}` : ''}${segment.unavailable ? ' is-unavailable' : ''}`}
-      >
-        {segment.text}
-      </span>
-    ) : (
-      segment.text
-    ),
   )
 }

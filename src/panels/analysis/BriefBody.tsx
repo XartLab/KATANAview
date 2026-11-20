@@ -5,13 +5,16 @@ import { useState } from 'react'
 import type { BriefEntry } from '../../analysis/brief/book'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { settledAt } from '../../analysis/brief/judge'
+import { briefMarkdown } from '../../analysis/brief/markdown'
 import type { OpenTable } from '../../analysis/functions'
+import { briefToolName } from '../../analysis/tools'
 import { renderProblem } from '../../i18n/problem'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
+import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { BriefSentence } from './BriefSentence'
@@ -96,6 +99,13 @@ export function BriefBody({
     if (result.ok) setMode('view')
     return result
   }
+  const markdown = (entry: BriefEntry) =>
+    briefMarkdown({
+      title: `${briefToolName(module)} · ${date}`,
+      sections: entry.sections,
+      cites: entry.cites,
+      hidden: entry.hidden.length,
+    })
   const reject = (rewrite: boolean) => {
     if (!draft) return
     act(host.briefs.act({ type: 'reject', entry: draft.id, reason }))
@@ -178,6 +188,14 @@ export function BriefBody({
         </div>
       )}
       <Sections entry={shown} editing={mode === 'edit' && shown === draft} openTable={openTable} />
+      <div className="kc-an-stack is-row gap-tight">
+        <Button size="sm" onClick={() => void copyText(markdown(shown))}>
+          {t`复制 Markdown`}
+        </Button>
+        <Button size="sm" onClick={() => downloadMarkdown(markdown(shown), `${module}-${date}.md`)}>
+          {t`下载 .md`}
+        </Button>
+      </div>
       {draft && draft.hidden.length > 0 && (
         <details>
           <summary className="kc-an-text is-note">{t`${draft.hidden.length} 句没显示`}</summary>

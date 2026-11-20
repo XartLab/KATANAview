@@ -5,11 +5,12 @@ import { isTradingDay } from '@katanaview/market'
 import { WireError, type DatasetSpec } from '@katanaview/market/wire'
 import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
-import { parseBrief, placeholdersOf, type BriefModule, type Compare } from './doc'
+import { parseBrief, placeholdersOf, type BriefDoc, type BriefModule, type Compare } from './doc'
 import { JUDGEABLE, judgeCheck, settledAt, type CheckResult } from './judge'
 import {
   pickCites,
   resolveBrief,
+  type ResolvedBrief,
   sentenceProblems,
   sentenceId,
   type BriefLookup,
@@ -158,6 +159,10 @@ export type BriefBook = {
   /** 收一份稿：origin 是来源（同一个只收一次），agent 是 Agent 的名字，source 是代码块里的原文。 */
   receive(input: { origin: string; agent: string; source: string }): Promise<ReceiveResult>
   act(action: BriefAction): BriefResult
+  /** 认稿并按引用取数，但不收进稿件库：收件箱里的报告先给人看，点「放进看板」才收（#2165）。 */
+  preview(
+    source: string,
+  ): Promise<{ ok: true; doc: BriefDoc; resolved: ResolvedBrief } | { ok: false; problems: Problem[] }>
   /** 现在有连接提供的那个数据集的描述（手写条件的表单按它列可选的列）；没有连接提供时是 null。 */
   specOf(dataset: string): DatasetSpec | null
   /** 判到点了的条件（目标日 15:05 以后、接受了、还没判的）。 */
@@ -489,6 +494,11 @@ export function createBriefBook({
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,
+    preview: async (source) => {
+      const parsed = parseBrief(source)
+      if (!parsed.ok) return parsed
+      return { ok: true, doc: parsed.doc, resolved: await resolveBrief(parsed.doc, lookup) }
+    },
     // 同一时间只判一轮：格子重画、定时器同时到时不重复取数。
     judge: () => {
       judging ??= judgeDue().finally(() => {
