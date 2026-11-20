@@ -65,4 +65,98 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await page.getByRole('dialog').getByRole('row', { name: /SIM3/ }).first().click()
     await expect(chart(page).locator('.kc-legend-row.is-compare')).toContainText('SIM3')
   })
+
+  // A 股化（#2168）：测试车道里的模拟 A 股是 605990（沪主板）、004998（深主板）、309790（创业板）、689990（科创板）、920999（北交所）。
+  await test.step('6. 粘贴 5 个代码（1 个无效）：预览 4 有效 1 无效，确认后自选多 4 行', async () => {
+    // 默认列表里已经有这几只模拟 A 股：先移除，再导入。
+    for (const code of ['605990', '004998', '309790', '689990']) {
+      await rows.filter({ hasText: code }).click()
+      await page.keyboard.press('Delete')
+      await expect(rows.filter({ hasText: code })).toHaveCount(0)
+    }
+    const before = await rows.count()
+    await watchlist.getByRole('button', { name: /^列表/ }).click()
+    await page.getByRole('menuitem', { name: '导入 A 股自选…' }).click()
+    const dialog = page.getByRole('dialog', { name: '导入自选' })
+    await dialog.getByRole('textbox', { name: '要导入的代码' }).fill('605990 004998 309790 689990 123456')
+    await expect(dialog.getByTestId('import-summary')).toContainText('4 个有效，1 个无效')
+    await expect(dialog.getByRole('listitem').filter({ hasText: '123456' })).toContainText('代码段不认识')
+    await page.screenshot({ path: '/tmp/w/shot-import.png' })
+    await dialog.getByRole('button', { name: /^加入「/ }).click()
+    await expect(dialog).toBeHidden()
+    await expect(rows).toHaveCount(before + 4)
+    await expect(rows.filter({ hasText: '605990' })).toBeVisible()
+  })
+
+  await test.step('7. 列设置里勾换手与量比，值与快照一致；板块 chip 选创业板只剩创业板；换手筛选提示隐藏几只', async () => {
+    await watchlist.getByRole('button', { name: '设置' }).click()
+    await page.getByRole('tab', { name: '列' }).click()
+    for (const name of ['换手', '量比', '距涨停', '加入日'])
+      await page.getByRole('checkbox', { name: `${name}显示` }).check()
+    await page.keyboard.press('Escape')
+    const sim = rows.filter({ hasText: '605990' })
+    // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
+    await expect(sim).toContainText('1.00')
+    await expect(sim).toContainText(/\d+\.\d{2}%/)
+    await page.screenshot({ path: '/tmp/w/shot-columns.png' })
+    await watchlist.getByRole('button', { name: /^筛选：全部板块/ }).click()
+    await page.getByRole('menuitemcheckbox', { name: '创业板' }).click()
+    await expect(rows.filter({ hasText: '309790' })).toBeVisible()
+    await expect(rows.filter({ hasText: '605990' })).toHaveCount(0)
+    await expect(watchlist.getByRole('status').filter({ hasText: /筛选隐藏了 \d+ 只/ })).toBeVisible()
+    await page.screenshot({ path: '/tmp/w/shot-board.png' })
+    await watchlist.getByRole('button', { name: '清除筛选' }).click()
+    await expect(rows.filter({ hasText: '605990' })).toBeVisible()
+  })
+
+  await test.step('8. 换手大于 5% 的才留下，写出隐藏了几只；点一行，详情里五档与财务块都在', async () => {
+    const total = await rows.count()
+    // 窄格子里数值筛选收在「更多工具」里
+    await watchlist.getByRole('button', { name: '更多工具' }).click()
+    await page.getByRole('menu', { name: '更多工具' }).getByRole('menuitem', { name: '数值筛选…' }).click()
+    const dialog = page.getByRole('dialog', { name: '数值筛选' })
+    await dialog.getByRole('textbox', { name: '换手下限' }).fill('5')
+    await dialog.getByRole('button', { name: '应用' }).click()
+    // 模拟快照的换手率是按品种种子算的固定值，只有 A 股有；加密品种没有这一列的数，筛选开着时不显示。
+    // 提示里的只数要等于少掉的行数
+    await expect.poll(() => rows.count()).toBeLessThan(total)
+    const left = await rows.count()
+    await expect(watchlist.getByRole('status').filter({ hasText: `筛选隐藏了 ${total - left} 只` })).toBeVisible()
+    await page.screenshot({ path: '/tmp/w/shot-range.png' })
+    await watchlist.getByRole('button', { name: '清除筛选' }).click()
+
+    await rows.filter({ hasText: '605990' }).click()
+    const details = page.getByRole('region', { name: /^品种详情/ })
+    await expect(details.getByTestId('sd-depth')).toHaveAttribute('data-state', 'ready')
+    await expect(details.getByTestId('sd-depth').getByRole('row')).toHaveCount(10)
+    await expect(details.getByTestId('sd-financials')).toContainText('未接数据源')
+    await expect(details.getByTestId('sd-stats')).toContainText('总市值')
+    await page.screenshot({ path: '/tmp/w/shot-details.png' })
+  })
+
+  await test.step('9. 搜索窗里换列表勾选：新建「盯盘」，在它的搜索窗里把 004997 加进「自选」，「盯盘」不变', async () => {
+    await watchlist.getByRole('button', { name: /^列表/ }).click()
+    await page.getByRole('menuitem', { name: '管理列表…' }).click()
+    const lists = page.getByRole('dialog', { name: '自选列表' })
+    await lists.getByRole('textbox', { name: '新列表的名字' }).fill('盯盘')
+    await lists.getByRole('button', { name: '新建列表' }).click()
+    await lists.getByRole('button', { name: '完成' }).click()
+    await expect(watchlist.getByRole('button', { name: '列表：盯盘' })).toBeVisible()
+    await watchlist.getByRole('button', { name: '添加品种', exact: true }).click()
+    const search = page.getByRole('dialog', { name: '加入自选' })
+    await search.getByRole('combobox', { name: '加入到哪个列表' }).click()
+    await page.getByRole('option', { name: '自选' }).click()
+    const box = search.getByRole('textbox').first()
+    await box.fill('004997')
+    const found = search.getByRole('row', { name: /004997/ })
+    await expect(found).toBeVisible()
+    await box.press('Enter')
+    await expect(found).toContainText('已在列表里')
+    await page.keyboard.press('Escape')
+    // 当前列表还是「盯盘」，004997 加进了「自选」
+    await expect(rows.filter({ hasText: '004997' })).toHaveCount(0)
+    await watchlist.getByRole('button', { name: '列表：盯盘' }).click()
+    await page.getByRole('menuitemcheckbox', { name: /^自选/ }).click()
+    await expect(rows.filter({ hasText: '004997' })).toBeVisible()
+  })
 })

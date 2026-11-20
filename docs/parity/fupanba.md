@@ -106,7 +106,7 @@
 | Z84 | 联动 | 点一行换品种、板块、交易日 | 有 | 联动组通道 `/symbol`、`/board`、`/tradeDate`（#444、#2149）；点一行联动到同组图表 | — | `src/analysis/ashare-tools.ts` 注释 |
 | Z85 | 数据来源与时点 | 每块写来源与数据时刻 | 有 | 分析工具的「原数」视图：每次取数的来源、数据时点、拿得到的时刻（#660）；复盘吧的早晚报整页没有来源（#1802），我们要的比它多 | — | #1802；`src/analysis/RawDataView.tsx` |
 | Z86 | 取不到的写法 | 取不到写短横，不写 0、不下结论 | 有 | 照 #782 评论与 decisions.md 2026-11-11：取不到写「—」 | — | `docs/decisions.md` 2026-11-11 条 |
-| Z87 | 个股盯盘工作区 | 候选列表、主图、详情联动 | 部分 | 工作区能把自选、图表、品种详情摆在一个联动组里；没有专门的盯盘模板；decisions.md 2026-11-11 记「下一步，用户未定先后」 | [#2168] | `docs/decisions.md` 2026-11-11 条 |
+| Z87 | 个股盯盘工作区 | 候选列表、主图、详情联动 | 有 | 工作区模板「个股盯盘」（A 股 · 盘中盯盘）：自选候选列表、主图、品种详情同一联动组，点一行三块一起换（`src/workspace/templates.ts`，#2168）；复盘吧页面本身没有再读 | [#2168] | `docs/decisions.md` 2026-11-11 条 |
 [#2164]: https://github.com/XartLab/KATANAview/issues/2164
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166

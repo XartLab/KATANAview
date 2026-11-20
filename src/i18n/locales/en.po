@@ -3779,6 +3779,10 @@ msgstr "Cumulative turnover of both markets: today vs yesterday"
 msgid "个股人气排行"
 msgstr "Hot stocks"
 
+#: src/workspace/templates.ts
+msgid "个股盯盘"
+msgstr "Stock Watch"
+
 #: src/analysis/ashare-tools.ts
 msgid "个股资金"
 msgstr "Stock Flow"
@@ -5397,6 +5401,14 @@ msgstr "A playbook needs a name (1 to 64 characters)"
 #: src/shell/SymbolSearch.tsx
 msgid "加入 / 去掉"
 msgstr "Add / remove"
+
+#: src/shell/SymbolSearch.tsx
+msgid "加入到"
+msgstr "Add to"
+
+#: src/shell/SymbolSearch.tsx
+msgid "加入到哪个列表"
+msgstr "Which list to add to"
 
 #: src/shell/SymbolSearch.tsx
 msgid "加入自选"
@@ -12710,6 +12722,10 @@ msgstr "Watchlist"
 #: src/panels/catalog.ts
 msgid "panel.watchlist.title"
 msgstr "Watchlist"
+
+#: src/workspace/templates.ts
+msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
+msgstr "Watchlist candidates, chart and symbol details in one link group: click a row and the chart and details follow"
 
 #: src/connections/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"

@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@katana-ui/react'
+import { Select } from '../ui/Select'
 import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -99,6 +100,9 @@ export function SymbolSearch({
   dialog,
   directory,
   picked,
+  lists,
+  listId,
+  onList,
   favorites,
   canCompare,
   onOpenChange,
@@ -114,6 +118,10 @@ export function SymbolSearch({
   directory: DirectoryState | null
   /** 往自选里加时：已经在列表里的品种（打勾）。 */
   picked?: ReadonlySet<string>
+  /** 往自选里加时：能选的列表与现在选的那一个（#2168，TSP W09：搜索时直接选别的列表勾选）；不给就不出选择。 */
+  lists?: readonly (readonly [string, string])[]
+  listId?: string
+  onList?: (id: string) => void
   /** 收藏的资产（跟账户走）；点星经 onFavorite 收藏 / 取消。 */
   favorites: readonly string[]
   onFavorite: (base: string) => void
@@ -430,6 +438,12 @@ export function SymbolSearch({
           </aside>
         </div>
         <footer className="kc-ss-foot">
+          {adding && lists && lists.length > 1 && listId !== undefined && onList && (
+            <span className="kc-ss-list-pick">
+              {t`加入到`}
+              <Select value={listId} options={lists} onValue={onList} label={t`加入到哪个列表`} width={140} />
+            </span>
+          )}
           <span>
             <kbd className="k-kbd">↑↓</kbd>
             {t`导航`}
