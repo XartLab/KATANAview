@@ -35,6 +35,12 @@ import {
   CN_INTRADAY,
   CN_LIMIT_UP_REASONS,
   CN_NEWS,
+  CN_ANNOUNCEMENTS,
+  CN_AUCTION,
+  CN_FUTURES,
+  CN_FUTURES_OI,
+  CN_GLOBAL_INDICES,
+  CN_OVERSEAS,
   CN_STOCK_FLOW,
   CN_POOLS,
   CN_SNAPSHOT,
@@ -58,6 +64,16 @@ import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from '.
 import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
+import { auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
+import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
+import {
+  createGlobalQuotes,
+  globalQuotesSpecs,
+  SINA_FUTURES_KLINE_URL,
+  SINA_QUOTE_HEADERS,
+  SINA_QUOTE_URL,
+} from './global-quotes.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createFactors, factorsSpec } from './factors.ts'
@@ -74,7 +90,7 @@ import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
 import { ASHARE_VENUES, FIRST_TIME } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
-import { createTencent, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
+import { createTencent, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
 import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
@@ -104,6 +120,14 @@ export type AshareEndpoints = {
   sinaMoneyflow: string
   /** 东方财富 7×24 快讯。 */
   eastmoneyNews: string
+  /** 新浪行情（外盘、全球指数、国内期货主连）的接口前缀（{前缀}{代码,代码}）。 */
+  sinaQuote: string
+  /** 新浪国内期货日线。 */
+  sinaFuturesKline: string
+  /** 中金所会员持仓 CSV 的根地址。 */
+  cffex: string
+  /** 巨潮资讯公告查询。 */
+  cninfo: string
 }
 
 export const ASHARE_ENDPOINTS: AshareEndpoints = {
@@ -120,6 +144,10 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   thsHot: THS_HOT_URL,
   sinaMoneyflow: SINA_MONEYFLOW_URL,
   eastmoneyNews: EASTMONEY_NEWS_URL,
+  sinaQuote: SINA_QUOTE_URL,
+  sinaFuturesKline: SINA_FUTURES_KLINE_URL,
+  cffex: CFFEX_URL,
+  cninfo: CNINFO_QUERY_URL,
 }
 
 export type AshareOptions = {
@@ -199,6 +227,10 @@ export function ashareInfo(): SourceInfo {
         thsHotSpec(),
         intradaySpec(),
         newsSpec(),
+        globalQuotesSpecs(),
+        futuresOISpec(),
+        announcementsSpec(),
+        auctionSpec(),
       ),
   }
 }
@@ -297,6 +329,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
+      auctionSnapshot: async (date) => {
+        const table = await datasets.fresh()
+        checkAuctionSnapshot(date, table)
+        return table
+      },
       log: options.log,
     })
   }
@@ -323,6 +360,38 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const factors = createFactors({ sina: createSina(sinaProvider, endpoints.sinaFactor), now: options.now })
   const flows = createSinaFlow(sinaProvider, { url: endpoints.sinaMoneyflow, now: options.now })
+  // 外盘、全球指数、国内期货用新浪行情接口（hq.sinajs.cn，与上面复权因子的 finance.sina.com.cn 不是同一个域名、限频另算）：一个请求口，
+  // 串行、至少隔 250 毫秒加抖动（自定：这个域名没有限频文档，期货日线 42 个品种要一个一个取，5 秒一个要三分半；4 次每秒是公开接口里常见的礼貌上限）。
+  const sinaQuoteProvider = createProvider({
+    ...common,
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    name: '新浪行情',
+    gapMs: 250,
+    jitterMs: 100,
+    headers: SINA_QUOTE_HEADERS,
+  })
+  const globalQuotes = createGlobalQuotes(
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    { tencent: createProvider({ ...common, name: '腾讯行情（外盘）', gapMs: 150 }), sina: sinaQuoteProvider },
+    {
+      tencentUrl: endpoints.tencentQuote,
+      sinaQuoteUrl: endpoints.sinaQuote,
+      sinaKlineUrl: endpoints.sinaFuturesKline,
+      tencentHeaders: TENCENT_HEADERS,
+      now: options.now,
+    },
+  )
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const cffex = createCffex(createProvider({ ...common, name: '中金所', gapMs: 1000 }), {
+    url: endpoints.cffex,
+    now: options.now,
+  })
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  const cninfo = createCninfo(createProvider({ ...common, name: '巨潮资讯', gapMs: 1000 }), {
+    url: endpoints.cninfo,
+    now: options.now,
+  })
+  const auction = createAuction({ archive, now: options.now })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
@@ -382,6 +451,32 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => intraday.query(parsed.data.symbol))
+    }
+    if (dataset === CN_OVERSEAS.id || dataset === CN_GLOBAL_INDICES.id || dataset === CN_FUTURES.id) {
+      const definition = [CN_OVERSEAS, CN_GLOBAL_INDICES, CN_FUTURES].find((item) => item.id === dataset)!
+      if (!definition.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
+      return withReason(() =>
+        dataset === CN_OVERSEAS.id
+          ? globalQuotes.overseas()
+          : dataset === CN_GLOBAL_INDICES.id
+            ? globalQuotes.globalIndices()
+            : globalQuotes.futures(),
+      )
+    }
+    if (dataset === CN_FUTURES_OI.id) {
+      const parsed = CN_FUTURES_OI.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => cffex.query(parsed.data.product, parsed.data.date))
+    }
+    if (dataset === CN_ANNOUNCEMENTS.id) {
+      const parsed = CN_ANNOUNCEMENTS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => cninfo.query(parsed.data.kind, parsed.data.date))
+    }
+    if (dataset === CN_AUCTION.id) {
+      const parsed = CN_AUCTION.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => auction.query(parsed.data.date))
     }
     if (dataset === CN_NEWS.id) {
       if (!CN_NEWS.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')

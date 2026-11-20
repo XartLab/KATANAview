@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
 import type { AnalysisDefinition } from './definition'
 import { CN_PENDING, pendingDefinition } from './cn-pending'
+import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import type { BuiltInTool } from './tools'
 
 // A 股的内置工具（#448，决策记录 0030）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
@@ -1389,6 +1390,42 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`大单异动`,
     () => t`盘口异动里的大笔买入卖出与大买盘大卖盘，新的在上面`,
     cnBigOrders,
+  ),
+  tool(
+    'cn-overseas',
+    () => t`隔夜外盘`,
+    () => t`美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，每项写自己的报价时刻`,
+    cnOverseas,
+  ),
+  tool(
+    'cn-global-indices',
+    () => t`全球指数`,
+    () => t`中国、亚洲、美洲、欧非的主要指数，涨跌幅与报价时刻`,
+    cnGlobalIndices,
+  ),
+  tool(
+    'cn-futures',
+    () => t`期货涨幅`,
+    () => t`国内期货主连按今日、3 日、7 日涨幅排，带持仓与报价时刻`,
+    cnFutures,
+  ),
+  tool(
+    'cn-futures-oi',
+    () => t`期指持仓`,
+    () => t`中金所股指期货会员持仓排名：每个合约多空前 20 名的持仓与增减，加逐名次明细`,
+    cnFuturesOI,
+  ),
+  tool(
+    'cn-announcements',
+    () => t`公告与增减持`,
+    () => t`上市公司公告，新的在上面，可只看增减持；没选交易日是最近一次收盘以来的`,
+    cnAnnouncements,
+  ),
+  tool(
+    'cn-auction',
+    () => t`竞价`,
+    () => t`集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动`,
+    cnAuction,
   ),
 ]
 

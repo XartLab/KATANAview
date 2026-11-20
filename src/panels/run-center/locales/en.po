@@ -526,7 +526,7 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "合约"
-msgstr ""
+msgstr "Contract"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "同步"

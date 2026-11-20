@@ -169,6 +169,8 @@ export function createDatasets(options: DatasetsOptions) {
   }
 
   return {
+    /** 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。 */
+    fresh: (): Promise<DatasetTable> => reasoned(loadSnapshot),
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
       if (dataset === CN_SNAPSHOT.id) {
         const parsed = CN_SNAPSHOT.params.safeParse(params)
