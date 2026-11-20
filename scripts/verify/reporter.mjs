@@ -78,7 +78,8 @@ export default class VerifyReporter {
       error: result.error ? firstLine(result.error) : null,
       facts,
       todo: test.annotations.filter((a) => a.type === 'todo').map((a) => a.description),
-      diagnostics: attachments('diagnostics')[0] ?? { pageErrors: [], consoleErrors: [], network: [] },
+      // 只有用 verify-kit 夹具的旅程收页面异常；冒烟集里的 jNN 没有，记 null，不假装是 0。
+      diagnostics: attachments('diagnostics')[0] ?? null,
     })
     this.steps = []
   }
@@ -87,7 +88,8 @@ export default class VerifyReporter {
     const out = process.env.VERIFY_OUT
     if (!out) return
     const durationMs = this.tests.reduce((sum, t) => sum + t.durationMs, 0)
-    const merge = (key) => this.tests.flatMap((t) => t.diagnostics[key])
+    const merge = (key) => this.tests.flatMap((t) => t.diagnostics?.[key] ?? [])
+    const collected = this.tests.some((t) => t.diagnostics)
     const manifest = {
       journey: process.env.VERIFY_JOURNEY,
       commit: process.env.VERIFY_COMMIT,
@@ -109,7 +111,9 @@ export default class VerifyReporter {
       steps: this.tests.flatMap((t) => t.steps),
       facts: Object.assign({}, ...this.tests.map((t) => t.facts)),
       todo: this.tests.flatMap((t) => t.todo),
-      console: { pageErrors: merge('pageErrors'), consoleErrors: merge('consoleErrors'), network: merge('network') },
+      console: collected
+        ? { pageErrors: merge('pageErrors'), consoleErrors: merge('consoleErrors'), network: merge('network') }
+        : null,
     }
     mkdirSync(out, { recursive: true })
     writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)

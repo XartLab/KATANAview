@@ -54,6 +54,7 @@ export function printSummary(manifest) {
       `${mark.fail} 超过一分钟预算（${fmtSeconds(manifest.durationMs)} > ${manifest.budgetMs / 1000} 秒）：算 bug，manifest.overBudget = true`,
     )
   const c = manifest.console
+  if (!c) return console.log(`${mark.info} 页面异常与网络错误：这条旅程没有用 verify-kit 夹具，没采集`)
   console.log(
     `${mark.info} 页面未捕获异常 ${c.pageErrors.length}，控制台错误 ${c.consoleErrors.length}，4xx/5xx 响应 ${c.network.length}`,
   )

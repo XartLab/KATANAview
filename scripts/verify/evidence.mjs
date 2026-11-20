@@ -45,7 +45,9 @@ export function commentBody({ manifest, pack, pr, branch, repo, fullCommit }) {
     ...rows,
     '',
     ...manifest.todo.map((note) => `- 待办：${note}`),
-    `- 页面未捕获异常 ${c.pageErrors.length}，控制台错误 ${c.consoleErrors.length}，4xx/5xx 响应 ${c.network.length}（明细在 manifest.json）。`,
+    c
+      ? `- 页面未捕获异常 ${c.pageErrors.length}，控制台错误 ${c.consoleErrors.length}，4xx/5xx 响应 ${c.network.length}（明细在 manifest.json）。`
+      : '- 页面异常与网络错误：这条旅程没有采集。',
     '- 截图不带账号：车道里没有登录态。',
   ].join('\n')
 }
