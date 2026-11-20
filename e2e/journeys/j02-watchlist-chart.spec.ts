@@ -129,13 +129,15 @@ test('J02 自选与看图', async ({ page, lane }) => {
     const after = await symbolCell.boundingBox()
     expect(after!.x).toBeCloseTo(leftBefore, 0)
     await expect(symbolCell).toBeVisible()
-    expect(
-      await symbolCell.evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        const hit = document.elementFromPoint(r.left + 6, r.top + r.height / 2)
-        return hit?.closest('.kc-wl-row') === el.parentElement
-      }),
-    ).toBe(true)
+    await expect
+      .poll(() =>
+        symbolCell.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + 6, r.top + r.height / 2)
+          return hit?.closest('.kc-wl-row') === el.parentElement
+        }),
+      )
+      .toBe(true)
     await page.screenshot({ path: '/tmp/w/shot-details-2.png' })
     await body.evaluate((el) => {
       el.scrollTop = 0
