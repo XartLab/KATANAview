@@ -320,6 +320,7 @@ test('ashare-tools-period-rank', async ({ page }) => {
   await expect(dataRows(page).first()).toBeVisible()
   expect(await names()).toEqual(await rankOf('5', 'up'))
   // 区间涨幅从高到低：第一行最高、最后一行最低。
+  // browser-practice-allow brittle-locator: 列次序就是表头次序（名称、最新、区间涨幅），按列读整列的值
   const changes = await dataRows(page).locator('td:nth-child(4)').allTextContents()
   const numeric = changes.map((text) => Number(text.replace('−', '-').replace('%', '')))
   expect(numeric).toEqual([...numeric].sort((a, b) => b - a))
@@ -344,6 +345,7 @@ test('ashare-tools-rps', async ({ page }) => {
   // 三线红更严：入池的只数不多于一线红，且每一行三个 RPS 都在 87 以上。
   await choose(page, '红线', '三线红')
   await expect(rows).toHaveCount(all.filter((row) => red(row, 3)).length)
+  // browser-practice-allow brittle-locator: 要读的是 RPS 50 / 120 / 250 这三列，列次序就是表头次序
   for (const text of await rows.locator('td:nth-child(n+3):nth-child(-n+5)').allTextContents())
     expect(Number(text)).toBeGreaterThanOrEqual(87)
   // RPS 250 是空的那一只：在「全部」一线红里那一格写「—」，不是 0。
