@@ -197,6 +197,8 @@ export function DataTable({
     label: column.label,
     width: widthOf(column, i === 0),
     visible: true,
+    // 横向滚动时第一列粘在左边（分组列表的各节各是一张表，不固定）。
+    fixed: i === 0 && className !== 'kc-an-grouped',
     align: column.format && column.format !== 'text' ? 'end' : 'start',
   }))
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>

@@ -40,15 +40,16 @@ async function openBoard(page: Page) {
 const reach = (wrap: Locator) =>
   wrap.evaluate((el) => {
     const cell = el.closest('.kc-board-tile')!.getBoundingClientRect()
-    const heads = [...el.querySelectorAll('th')].filter((th) => th.getClientRects().length > 0)
+    const heads = [...el.querySelectorAll('[role="columnheader"]')].filter((head) => head.getClientRects().length > 0)
     const last = heads[heads.length - 1]
     if (!last) return 'empty'
     if (last.getBoundingClientRect().right <= cell.right + 0.5) return 'fits'
-    const overflow = getComputedStyle(el).overflowX
-    if (el.scrollWidth <= el.clientWidth || (overflow !== 'auto' && overflow !== 'scroll')) return 'clipped'
-    el.scrollLeft = el.scrollWidth
+    const scroller = el.querySelector<HTMLElement>('.k-grid-scroll')!
+    const overflow = getComputedStyle(scroller).overflowX
+    if (scroller.scrollWidth <= scroller.clientWidth || (overflow !== 'auto' && overflow !== 'scroll')) return 'clipped'
+    scroller.scrollLeft = scroller.scrollWidth
     const seen = last.getBoundingClientRect().right <= cell.right + 0.5
-    el.scrollLeft = 0
+    scroller.scrollLeft = 0
     return seen ? 'scrolls' : 'clipped'
   })
 
@@ -92,16 +93,16 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   }
   const boardsWrap = tile(page, '热门板块').locator('.kc-an-table-wrap')
   await expect.poll(() => reach(boardsWrap)).toBe('scrolls')
-  await boardsWrap.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  await boardsWrap.evaluate((el) => (el.querySelector('.k-grid-scroll')!.scrollLeft = 1e6))
   await expect
     .poll(() =>
       boardsWrap.evaluate((el) => {
-        const first = el.querySelector('[data-col]')!.getBoundingClientRect().left
+        const first = el.querySelector('[data-row] [data-col]')!.getBoundingClientRect().left
         return Math.abs(first - el.getBoundingClientRect().left) < 1
       }),
     )
     .toBe(true)
-  await boardsWrap.evaluate((el) => (el.scrollLeft = 0))
+  await boardsWrap.evaluate((el) => (el.querySelector('.k-grid-scroll')!.scrollLeft = 0))
 
   // 题材轮动：板块格的第二个页签，题材 × 最近 5 个交易日，列头从旧到新。
   await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
@@ -156,14 +157,14 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
 
   // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
-  await tile(page, '热门板块').getByRole('cell', { name: '模拟概念 A' }).click()
+  await tile(page, '热门板块').getByRole('gridcell', { name: '模拟概念 A' }).click()
   await expect(ladder.getByText('梯队只能按行业筛，概念板块筛不了')).toBeVisible()
   await expect(ladder.getByText('这一天没有涨停')).toHaveCount(0)
 
   // 点板块：同组的涨停梯队筛到这个板块（行业）。梯队本来有创业板（半导体）与沪主板（机器人）。
   await tile(page, '热门板块').getByRole('combobox', { name: '板块类型' }).click()
   await page.getByRole('option', { name: '行业', exact: true }).click()
-  await tile(page, '热门板块').getByRole('cell', { name: '机器人' }).click()
+  await tile(page, '热门板块').getByRole('gridcell', { name: '机器人' }).click()
   await expect(ladder.getByText('模拟沪主板')).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
 
