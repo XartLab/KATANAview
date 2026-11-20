@@ -5,16 +5,19 @@ import {
   isSimCnChanges,
   isSimCnDragonTiger,
   isSimCnPool,
+  isSimCnPremarket,
   isSimCnSnapshot,
   querySimCnBoards,
   querySimCnChanges,
   querySimCnDragonTiger,
   querySimCnPool,
+  querySimCnPremarket,
   querySimCnSnapshot,
   simCnBoardSpecs,
   simCnChangesSpecs,
   simCnDragonTigerSpecs,
   simCnPoolSpecs,
+  simCnPremarketSpecs,
   simCnSnapshotSpecs,
 } from '@katanaview/market/sim'
 import { MessageProcessor } from '@a2ui/web_core/processing'
@@ -41,6 +44,7 @@ const SPECS = [
   ...simCnSnapshotSpecs(),
   ...simCnChangesSpecs(),
   ...simCnDragonTigerSpecs(),
+  ...simCnPremarketSpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -54,7 +58,9 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
           ? querySimCnSnapshot(clock, params, dataset)
           : isSimCnDragonTiger(dataset)
             ? querySimCnDragonTiger(clock, dataset, params)
-            : Promise.reject(new Error(`no dataset ${dataset}`))
+            : isSimCnPremarket(dataset)
+              ? querySimCnPremarket(clock, dataset, params)
+              : Promise.reject(new Error(`no dataset ${dataset}`))
 
 const env: AnalysisEnv = {
   source: () => null,
@@ -157,6 +163,12 @@ describe('A 股的内置工具', () => {
       'cn-sector-map',
       'cn-concept-map',
       'cn-big-orders',
+      'cn-overseas',
+      'cn-global-indices',
+      'cn-futures',
+      'cn-futures-oi',
+      'cn-announcements',
+      'cn-auction',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -261,5 +273,69 @@ describe('A 股的内置工具', () => {
     expect(limits.length).toBeLessThan(all.length)
     for (const row of limits)
       expect(['limit_up_seal', 'limit_up_open', 'limit_down_seal', 'limit_down_open']).toContain(row.type)
+  })
+
+  it('隔夜外盘：每项一行，报价时刻是数；没有时刻的格子是空，不是 0', async () => {
+    const { context, component } = open('cn-overseas')
+    const rows = await table(context, component('table').rows, (got) => got.length > 0)
+    expect(rows.map((row) => row.key)).toContain('VIX')
+    for (const row of rows) expect(typeof row.quoteTime).toBe('number')
+    expect(rows.find((row) => row.key === 'DJI')).toMatchObject({ group: 'us', changePercent: expect.any(Number) })
+  })
+
+  it('全球指数：有的指数没有报价时刻、有的整行取不到，照样占一行、值是空', async () => {
+    const { context, component } = open('cn-global-indices')
+    const rows = await table(context, component('table').rows, (got) => got.length > 0)
+    expect(rows.find((row) => row.key === 'TWSE')).toMatchObject({ quoteTime: null })
+    expect(rows.find((row) => row.key === 'HSCEI')).toMatchObject({ last: null, changePercent: null })
+    expect(new Set(rows.map((row) => row.region))).toEqual(new Set(['china', 'asia', 'americas', 'emea']))
+  })
+
+  it('期货涨幅：下拉换排序列，排序用的那一列跟着换；日线取不到的品种 3 日、7 日是空', async () => {
+    const { surface, context, component } = open('cn-futures')
+    const today = await table(context, component('table').rows, (got) => got.length > 0 && 'rankValue' in got[0])
+    expect(today.map((row) => row.rankValue)).toEqual(today.map((row) => row.changePercent))
+    surface.dataModel.set('/params/rank', 'change3d')
+    const three = await table(
+      context,
+      component('table').rows,
+      (got) => got.length > 0 && got.every((row) => row.rankValue === row.change3d),
+    )
+    expect(three.find((row) => row.key === 'LC0')).toMatchObject({ change3d: null, change7d: null })
+    expect(three.find((row) => row.key === 'LC0')!.changePercent).toEqual(expect.any(Number))
+  })
+
+  it('期指持仓：每个合约一行合计；多空增减是各名次增减的和', async () => {
+    const { context, component } = open('cn-futures-oi')
+    const detail = await table(context, component('detail').rows, (got) => got.length > 0)
+    const summary = await table(context, component('summary').rows, (got) => got.length > 0)
+    expect(summary.map((row) => row.contract)).toEqual(['IF2611', 'IF2612'])
+    for (const row of summary) {
+      const own = detail.filter((item) => item.contract === row.contract)
+      expect(row.longChange).toBe(own.reduce((sum, item) => sum + Number(item.longChange), 0))
+      expect(row.short).toBe(own.reduce((sum, item) => sum + Number(item.short), 0))
+    }
+  })
+
+  it('公告与增减持：全部公告新的在前；下拉选增减持只剩带增减持标记的', async () => {
+    const { surface, context, component } = open('cn-announcements')
+    const all = await table(context, component('table').rows, (got) => got.length > 0)
+    expect(all.length).toBe(4)
+    surface.dataModel.set('/params/kind', 'holdings')
+    const holdings = await table(context, component('table').rows, (got) => got.length > 0 && got.length < all.length)
+    expect(holdings.length).toBe(2)
+    expect(holdings[0].symbol).toMatch(/^\d{6}\.(XSHG|XSHE)$/)
+  })
+
+  it('竞价：明细榜有行；高开、低开家数与总额是从明细算出来的数', async () => {
+    const { context, component } = open('cn-auction')
+    const rows = await table(context, component('table').rows, (got) => got.length > 0)
+    const amount = await resolve<number>(context, component('amount').value, (got) => typeof got === 'number')
+    expect(amount).toBe(rows.reduce((sum, row) => sum + Number(row.amount), 0))
+    const up = await resolve<number>(context, component('up').value, (got) => typeof got === 'number')
+    expect(up).toBe(rows.filter((row) => Number(row.changePercent) > 0).length)
+    const down = await resolve<number>(context, component('down').value, (got) => typeof got === 'number')
+    expect(down).toBe(rows.filter((row) => Number(row.changePercent) < 0).length)
+    expect(rows.some((row) => row.lateAmount === null)).toBe(true)
   })
 })

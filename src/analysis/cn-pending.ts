@@ -6,6 +6,7 @@ import type { AnalysisDefinition } from './definition'
 
 // 还没接数据源的 A 股模块（#1801）：复盘吧各个模板里有、我们的本机服务还没有对应标准数据集的那些块（84x.cn「更多」里的 46 个页面与看盘工作台的
 // 三个模板，2026-11-12 读）。看板里先占着位置，照实写缺哪家的什么数据，不放样本数据（AGENTS.md 产品底线）。接上以后换成真的工具，编号不变。
+// 2026-11-20 接上了公告、竞价、隔夜外盘、期货涨幅、期指持仓、全球指数（#2166，premarket-tools.ts）。
 // 它们不进组件库与工具下拉（tools.ts 里标 pending）：只在内置看板里出现。要写稿的（早报、复盘总结）等 Agent 写稿流程定了再接。
 // 2026-11-12 接上了资金流向、个股资金、人气榜、飙升榜、分时、大盘直播（#1801，换成 ashare-tools.ts 里的真工具）；「本机实测能取到」是同一天从这台机器（境外出口）探的。
 
@@ -13,34 +14,9 @@ export type PendingModule = { id: string; name: MessageDescriptor; need: Message
 
 export const CN_PENDING: readonly PendingModule[] = [
   {
-    id: 'cn-announcements',
-    name: msg`公告与增减持`,
-    need: msg`要接上市公司公告（巨潮资讯 cninfo 的公告查询，本机实测能取到标题与公司，还没接）：时间、公司、类型、要点，增减持单列要按公告类别筛。`,
-  },
-  {
-    id: 'cn-auction',
-    name: msg`竞价`,
-    need: msg`要接集合竞价数据：竞价金额、竞价涨幅、抢筹、未匹配量。公开接口只在 09:15–09:25 给，开盘后取不到，要本机服务在竞价时段存一份全市场快照再算，还没做。`,
-  },
-  {
-    id: 'cn-overseas',
-    name: msg`隔夜外盘`,
-    need: msg`要接外盘行情：美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，逐项写报价时刻。腾讯行情（美股、港股指数）与新浪行情（日经、韩国、期货）本机实测能取到，还没接。`,
-  },
-  {
     id: 'cn-us-themes',
     name: msg`美股主题`,
     need: msg`要接美股主题板块的收盘涨跌与成员（如半导体、AI 应用、中概），还没找到能用的公开来源。`,
-  },
-  {
-    id: 'cn-futures',
-    name: msg`期货涨幅`,
-    need: msg`要接国内期货主连行情（新浪行情的连续合约，如螺纹钢连续，本机实测能取到）与全部品种的清单，再排今日、3 日、7 日涨幅榜，还没接。`,
-  },
-  {
-    id: 'cn-futures-oi',
-    name: msg`期指持仓`,
-    need: msg`要接中金所股指期货的会员持仓排名（中金所网站每天收盘后的 CSV，本机实测能取到），算多空前 20 名的增减，还没接。`,
   },
   {
     id: 'cn-etf',
@@ -71,11 +47,6 @@ export const CN_PENDING: readonly PendingModule[] = [
     id: 'cn-board-members',
     name: msg`板块成分`,
     need: msg`要接板块与题材的成分股，点一个板块列出它的票。东方财富的板块成分（push2）在部分网络连不上；新浪的板块成分本机实测能取到，但新浪的板块名跟板块排行（东方财富）对不上，还没接。`,
-  },
-  {
-    id: 'cn-global-indices',
-    name: msg`全球指数`,
-    need: msg`要接全球主要国家与地区的指数行情，分中国、亚洲、美洲、欧非。新浪行情的全球指数（日经、韩国、富时这些）本机实测能取到，还没接。`,
   },
   {
     id: 'cn-rps',

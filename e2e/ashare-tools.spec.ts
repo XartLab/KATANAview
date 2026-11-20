@@ -173,3 +173,105 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   expect(shown).toEqual(new Set(['买入榜', '卖出榜']))
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
+
+// 盘前与场外（#2166）：隔夜外盘、全球指数、期货涨幅、期指持仓、公告、竞价。数取模拟行情里写死的数据（packages/market/src/sim/cn-premarket.ts）。
+// 断言的是用户看得见的：每一项自己的报价时刻（月-日 时:分）、没有的格子是「—」不是 0、下拉换了排序与范围表跟着换、点竞价的一行联动到品种。
+
+/** 表里某一行（按第一格的字找）的第 n 格文字。 */
+const cell = (page: Page, name: string, column: number) =>
+  dataRows(page)
+    .filter({ has: page.locator('td:first-child', { hasText: name }) })
+    .locator('td')
+    .nth(column)
+
+test('ashare-tools-overseas', async ({ page }) => {
+  await open(page, 'cn-overseas', { height: 700 })
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(11)
+  await expect(rows.first()).toContainText('Sim Dow Jones')
+  await expect(rows.first()).toContainText('+0.65%')
+  // 每一项有自己的报价时刻：月-日 时:分，最后一格。
+  for (const time of await rows.locator('td:last-child').allTextContents())
+    expect(time).toMatch(/^\d\d-\d\d \d\d:\d\d$/)
+  await expect(cell(page, 'Sim VIX', 0)).toBeVisible()
+  await expect(
+    page
+      .locator('.kc-an-badge')
+      .filter({ hasText: /^美股$/ })
+      .first(),
+  ).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-global-indices', async ({ page }) => {
+  await open(page, 'cn-global-indices', { height: 700 })
+  // 没有报价时刻的指数、整行取不到的指数：写「—」，涨跌幅也不是 0。
+  await expect(cell(page, 'Sim TAIEX', 4)).toHaveText('—')
+  await expect(cell(page, 'Sim Hang Seng China Enterprises', 3)).toHaveText('—')
+  await expect(cell(page, 'Sim Hang Seng China Enterprises', 4)).toHaveText('—')
+  await expect(cell(page, 'Sim DAX 40', 3)).toContainText('%')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-futures', async ({ page }) => {
+  await open(page, 'cn-futures', { height: 600 })
+  const rows = dataRows(page)
+  await expect(rows.first()).toContainText('Sim crude oil')
+  // 换成 3 日涨幅：日线取不到的品种这一列是「—」，排在最后。
+  await choose(page, '排序', '3 日涨幅')
+  await expect(rows.first()).toContainText('Sim rebar')
+  await expect(rows.last()).toContainText('Sim lithium carbonate')
+  await expect(rows.last().locator('td').nth(3)).toHaveText('—')
+  await expect(rows.last().locator('td').nth(2)).toContainText('%')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-futures-oi', async ({ page }) => {
+  await open(page, 'cn-futures-oi', { height: 760 })
+  const tables = page.locator('.kc-an-table')
+  const summary = tables.first().locator('tbody tr')
+  await expect(summary).toHaveCount(2)
+  await expect(summary.first().locator('td:first-child')).toHaveText('IF2611')
+  await expect(summary.first().locator('td').nth(2)).toHaveText(/^[+−]\d/)
+  await choose(page, '品种', '中证 500（IC）')
+  await expect(summary.first().locator('td:first-child')).toHaveText('IC2611')
+  await expect(tables.nth(1).locator('tbody tr').first()).toContainText('Sim Securities A')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-announcements', async ({ page }) => {
+  await open(page, 'cn-announcements')
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(4)
+  // 新的在上面：时间列从晚到早。
+  const times = await rows.locator('td:first-child').allTextContents()
+  expect(times).toEqual([...times].sort().reverse())
+  await choose(page, '范围', '增减持')
+  await expect(rows).toHaveCount(2)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-auction', async ({ page }) => {
+  // 竞价榜的一行点下去，同一联动组里的「龙虎榜席位」跟着换成这只票的席位。
+  await open(page, 'cn-auction', {
+    width: 760,
+    height: 380,
+    group: 'A',
+    peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+  })
+  const board = page.locator('#pane')
+  const seats = page.locator('#pane2')
+  const rows = dataRows(board)
+  await expect(rows.first()).toBeVisible()
+  // 读数是算出来的：竞价总额是非零的数，高开家数加低开家数不超过明细行数。
+  const readouts = board.locator('.kc-an-readout-value')
+  await expect(readouts.first()).toHaveText(/^\d/)
+  const [up, down] = (await readouts.allTextContents()).slice(1).map(Number)
+  expect(up + down).toBeLessThanOrEqual(await rows.count())
+  // 有的行没有「09:20 后新增」：是「—」，不是 0。
+  await expect(board.locator('tbody td:nth-child(5)').filter({ hasText: '—' }).first()).toBeVisible()
+  await expect(seats.locator('.kc-an-table')).toHaveCount(0)
+  await rows.filter({ hasText: '模拟沪主板' }).click()
+  await expect(seats.locator('tbody .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})

@@ -207,7 +207,7 @@ describe('公告 cn.announcements', () => {
     const all = await source.query!('cn.announcements', {}, signal)
     // 每 20 分钟一条，20:00 往前到 15:00 收盘共 15 条（15:00 那条含）。
     expect(all.rows).toHaveLength(15)
-    expect(all.rows[0]).toMatchObject({ time: EVENING - 20 * 60_000, symbol: '300750', name: 'Fake CATL' })
+    expect(all.rows[0]).toMatchObject({ time: EVENING - 20 * 60_000, symbol: '300750.XSHE', name: 'Fake CATL' })
     expect(all.rows[0].url).toBe('http://static.cninfo.com.cn/finalpage/2026-11-19/1225680000.PDF')
     const times = all.rows.map((row) => row.time as number)
     expect(times).toEqual([...times].sort((a, b) => b - a))

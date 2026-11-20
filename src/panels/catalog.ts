@@ -649,6 +649,65 @@ export const CATALOG: readonly CatalogEntry[] = [
             message: 'KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-overseas.title', message: '隔夜外盘' }),
+        'cn-overseas',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-overseas.reference',
+            message:
+              'KATANA 内置分析工具 · 美股、港股、亚太、外盘期货与 VIX，每项写自己的报价时刻（照复盘吧隔夜市场，数据来自腾讯与新浪行情）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-global-indices.title', message: '全球指数' }),
+        'cn-global-indices',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-global-indices.reference',
+            message:
+              'KATANA 内置分析工具 · 中国、亚洲、美洲、欧非的主要指数（照复盘吧全球与期货，数据来自腾讯与新浪行情）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-futures.title', message: '期货涨幅' }),
+        'cn-futures',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-futures.reference',
+            message:
+              'KATANA 内置分析工具 · 国内期货主连按今日、3 日、7 日涨幅排（照复盘吧全球与期货，数据来自新浪行情）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-futures-oi.title', message: '期指持仓' }),
+        'cn-futures-oi',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-futures-oi.reference',
+            message:
+              'KATANA 内置分析工具 · 中金所股指期货会员持仓排名与增减（照复盘吧期指持仓，数据来自中金所每日持仓文件）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-announcements.title', message: '公告与增减持' }),
+        'cn-announcements',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-announcements.reference',
+            message: 'KATANA 内置分析工具 · 上市公司公告与增减持，新的在上面（照复盘吧公告与增减持，数据来自巨潮资讯）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-auction.title', message: '竞价' }),
+        'cn-auction',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-auction.reference',
+            message:
+              'KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计（照复盘吧集合竞价，数据来自本机服务竞价时段存下的快照）',
+          }),
+      ),
     ],
   ),
   group(

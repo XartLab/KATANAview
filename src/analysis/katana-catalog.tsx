@@ -74,7 +74,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分',
+    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
   )
 
 const ColumnApi = {

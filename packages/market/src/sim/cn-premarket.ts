@@ -140,10 +140,10 @@ function futuresOI(product: string): DatasetRow[] {
 function announcements(now: number, kind: string): DatasetRow[] {
   // 第四项标「增减持」：真实源按标题里的增持、减持字样筛，模拟直接给标记。
   const rows: [string, string, string, number, boolean][] = [
-    ['605990', 'Sim main board', 'Notice of shareholder reduction plan', 20, true],
-    ['004998', 'Sim Shenzhen board', 'Announcement on share repurchase progress', 45, false],
-    ['689990', 'Sim STAR board', 'Notice of controlling shareholder increase plan', 90, true],
-    ['605990', 'Sim main board', 'Annual general meeting notice', 240, false],
+    ['605990.XSHG', 'Sim main board', 'Notice of shareholder reduction plan', 20, true],
+    ['004998.XSHE', 'Sim Shenzhen board', 'Announcement on share repurchase progress', 45, false],
+    ['689990.XSHG', 'Sim STAR board', 'Notice of controlling shareholder increase plan', 90, true],
+    ['605990.XSHG', 'Sim main board', 'Annual general meeting notice', 240, false],
   ]
   return rows
     .filter(([, , , , holding]) => kind === 'all' || holding)

@@ -119,7 +119,7 @@ export const cnAnnouncementsParams = cnTradeDateParams
   .strict()
 
 /**
- * 上市公司公告，新的在前。time 是上游写的披露时刻；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
+ * 上市公司公告，新的在前。symbol 认得出交易所的是 600519.XSHG 这样的品种编号、认不出的（B 股、基金、债券）是上游的 6 位代码原文；time 是上游写的披露时刻；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
  * category 是上游的公告类别码原文（如 01010503||010112…），不翻译；url 是公告 PDF 的地址。
  * 日子不写是「上一个交易日 15:00 收盘以来」披露的（盘前、盘后看的就是这一段）；写了是那一天（北京时间）披露的全部。
  */
@@ -145,7 +145,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
  */
 export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.auction',
-  name: 'Opening call auction',
+  name: 'Opening auction',
   params: cnTradeDateParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),

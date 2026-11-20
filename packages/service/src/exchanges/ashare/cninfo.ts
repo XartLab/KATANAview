@@ -20,7 +20,7 @@ import {
 import { isTradingDay, previousTradingDay } from '@katanaview/market'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
-import { PoolUnavailableError } from './pools.ts'
+import { PoolUnavailableError, stockRef } from './pools.ts'
 import { createTableCache } from './table-cache.ts'
 
 export const CNINFO_QUERY_URL = 'http://www.cninfo.com.cn/new/hisAnnouncement/query'
@@ -72,7 +72,8 @@ export function parseAnnouncements(payload: unknown): Page {
     return {
       id: String(announcementId),
       time: announcementTime,
-      symbol: secCode,
+      // 认得出交易所的写成 600519.XSHG（点一行能联动到品种）；认不出的（B 股、基金、债券）留上游的代码原文。
+      symbol: stockRef(secCode) ?? secCode,
       name: typeof secName === 'string' ? secName : '',
       title: announcementTitle.trim(),
       category: typeof announcementType === 'string' ? announcementType : null,

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetField } from '@katanaview/market/wire'
 import { i18n } from '../i18n/i18n'
-import { formatHourMinute, formatTime } from '../time/format'
+import { formatHourMinute, formatMonthDayMinute, formatTime } from '../time/format'
 import { renderProblem, serverProblem, type Problem } from '../i18n/problem'
 
 // 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
 // 没有值（还没到、算不出来）写「—」，不写 0；取不到（#442）照原样写原因。
 
-export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock'] as const
+export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock', 'datetime'] as const
 export type ValueFormat = (typeof VALUE_FORMATS)[number]
 
 export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean; stale?: Stale }
@@ -82,6 +82,8 @@ export function formatValue(
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
   if (format === 'time') return { text: formatTime(value) }
   if (format === 'clock') return { text: formatHourMinute(value) }
+  // 月-日 时:分：跨天的时刻（隔夜外盘的报价时刻、前一晚的公告）光写时分看不出是哪天。
+  if (format === 'datetime') return { text: formatMonthDayMinute(value) }
   const kind = format === 'auto' ? (Math.abs(value) >= 1e6 ? 'compact' : 'price') : format
   const sign = withSign ?? kind === 'percent'
   const size = Math.abs(value)
