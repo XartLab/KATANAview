@@ -3,6 +3,7 @@
 // - 每分钟看一次：最近 30 个自然日里已经定了（15:05 之后）的交易日，每个数据集存档里没有的就问一次上游、存下。
 //   服务启动时的第一次就是补齐：上游只留约 30 天，关机那几天的数只要还在上游，开机就补回来。
 // - 09:26–09:30 存一份昨日涨停池的快照：那时的价格是集合竞价的结果（09:25 撮合），开始连续竞价以后就再也拿不到了。
+// - 09:15–09:25 每分钟存一份全市场快照（集合竞价的数只在这段时间给，auction.ts，#2166）；这一份不让位给前台请求，错过那一分钟补不回来。
 // - 一次只问一个，前一个回来才问下一个：上游的请求口本来就串行限频（http.ts），一次塞一堆会把用户自己的请求挤到队尾。
 // - 上游说这一天没有数（超出保留期、那天不开市）就不再问；别的失败（超时、熔断）过 30 分钟再试。
 // 定时用服务时钟的 every（ServiceClock），测试可以注入；不在这里另起 setInterval。
@@ -12,6 +13,7 @@ import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/mar
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { runInBackground } from '../../priority.ts'
+import { AUCTION_FIRST, AUCTION_LAST, AUCTION_SNAPSHOT_PREFIX, auctionKey } from './auction.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -38,6 +40,8 @@ export type DailyOptions = {
   jobs: readonly DailyJob[]
   /** 09:26 取昨日涨停池（不经存档：那时那天还没定）。 */
   auction?: (date: string) => Promise<DatasetTable>
+  /** 09:15–09:25 每分钟取一份全市场快照存下（auction.ts，#2166）；核对行情时刻不过的抛错、不存。 */
+  auctionSnapshot?: (date: string) => Promise<DatasetTable>
   log?: (message: string, error?: unknown) => void
 }
 
@@ -59,14 +63,15 @@ export function startDailyArchive(options: DailyOptions): () => void {
   const settled = new Map<string, number>()
   let running = false
 
-  async function attempt(date: string, key: string, run: () => Promise<unknown>) {
+  async function attempt(date: string, key: string, run: () => Promise<unknown>, urgent = false) {
     const id = `${date}/${key}`
     if ((settled.get(id) ?? -Infinity) > clock.now()) return
     try {
       if (!(await archive.read(date, key))) {
         // 存档是后台的事（priority.ts）：启动时要把最近 30 天补一遍，上百个请求走东方财富、同花顺各自的串行队列。
         // 不标后台的话，用户正在看的池子、板块、涨跌分布得跟它一个一个轮着排（2026-11-11 实测：板块行情从 86 秒拖到 150 秒）。
-        await runInBackground(run)
+        // 竞价快照错过那一分钟就补不回来，不让位给前台请求（urgent）；别的存档都是后台的事。
+        await (urgent ? run() : runInBackground(run))
         log?.(`A 股存档：存下了 ${date} 的 ${key}`)
       }
       settled.set(id, Infinity)
@@ -86,6 +91,20 @@ export function startDailyArchive(options: DailyOptions): () => void {
       if (clockMinute >= AUCTION_FROM && clockMinute < AUCTION_UNTIL) {
         const auction = options.auction
         await attempt(today, AUCTION_KEY, async () => archive.write(today, AUCTION_KEY, await auction(today)))
+      }
+    }
+    if (options.auctionSnapshot && isTradingDay(today, 'cn')) {
+      const local = new Date(at + BEIJING)
+      const clockMinute = local.getUTCHours() * 60 + local.getUTCMinutes()
+      if (clockMinute >= AUCTION_FIRST && clockMinute <= AUCTION_LAST) {
+        const snapshot = options.auctionSnapshot
+        await attempt(
+          today,
+          `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`,
+          async () =>
+            archive.write(today, `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`, await snapshot(today)),
+          true,
+        )
       }
     }
     for (const date of recentTradingDays(today)) {

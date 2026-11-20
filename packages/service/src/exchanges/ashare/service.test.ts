@@ -308,6 +308,12 @@ describe('数据集', () => {
       'cn.hotStocks',
       'cn.intraday',
       'cn.news',
+      'cn.overseas',
+      'cn.globalIndices',
+      'cn.futures',
+      'cn.futuresOI',
+      'cn.announcements',
+      'cn.auction',
     ])
   })
 
