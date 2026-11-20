@@ -15,7 +15,18 @@ import { BriefBlock } from './BriefBlock'
 const BRIEF_BLOCK = /```katana-brief\n([\s\S]*?)```/g
 
 /** 报告里的 katana-brief 代码块拆出来画成稿件块，其余照 Markdown 画。 */
-export function ReportText({ text, className }: { text: string; className?: string }) {
+export function ReportText({
+  text,
+  className,
+  origin,
+  agent,
+}: {
+  text: string
+  className?: string
+  /** 这份报告的来源标识（稿件库按它认「同一份只收一次」）与写稿的是谁。 */
+  origin: string
+  agent: string
+}) {
   const pieces: ({ markdown: string } | { brief: string })[] = []
   let last = 0
   for (const match of text.matchAll(BRIEF_BLOCK)) {
@@ -27,7 +38,7 @@ export function ReportText({ text, className }: { text: string; className?: stri
     <>
       {pieces.map((piece, index) =>
         'brief' in piece ? (
-          <BriefBlock key={index} code={piece.brief} />
+          <BriefBlock key={index} code={piece.brief} origin={`${origin}:${index}`} agent={agent} />
         ) : piece.markdown.trim() ? (
           <PlainReport key={index} text={piece.markdown} {...(className ? { className } : {})} />
         ) : null,

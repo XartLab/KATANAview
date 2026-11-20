@@ -32,6 +32,7 @@ import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 import type { LedgerOutcome } from '../../ledger/outcome'
+import type { BriefBook } from '../../analysis/brief/book'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
 // 各磁带面板的提醒；同组的图之间同步十字线与可见时间范围走 link 这条短暂通道。面板实例本身的修改仍只走 ctx.dispatch，
@@ -178,6 +179,8 @@ export type PanelHost = {
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
   ledger: Ledger
+  /** A 股看板的稿件（#1802）：读订阅 briefs.store；收稿、接受、改、退回、判定只经它（briefs.receive / act / judge）。 */
+  briefs: BriefBook
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
   ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerOutcome
   /**

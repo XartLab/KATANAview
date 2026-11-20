@@ -713,6 +713,10 @@
 .kc-board-tile:not(.is-strip) .kc-an-text.is-note {
   display: none;
 }
+/* 稿件格（#2165）：状态、条件的来源、没显示的原因都写在 note 里，是正文的一部分，不收进信息按钮。 */
+.kc-board-tile .kc-an-brief .kc-an-text.is-note {
+  display: revert;
+}
 .kc-board-tile.is-strip .kc-an-text.is-note {
   overflow: hidden;
   font: var(--text-tag-md) var(--font-dot);
