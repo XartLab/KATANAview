@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createHistoryCache, type Quote24h } from '@katanaview/market'
 import type { ServedSource } from '@katanaview/market/wire'
-import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import { FAKE_SECURITIES, fakeDay, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import type { ServiceClock } from '@katanaview/market/wire'
 import { candidateDays } from './directory.ts'
 import { ashareAdapter, ashareInfo, type AshareOptions } from './index.ts'
@@ -223,7 +223,7 @@ describe('K 线', () => {
     expect(paths('/eastmoney/')[0]).toContain('secid=1.600519')
     fake!.fail('eastmoney', 403)
     await expect(source.feed!.getBars({ symbol: '000001.XSHE', interval: 'D', limit: 3, signal })).rejects.toThrow(
-      /腾讯.*备源也没取到：东方财富：上游拒绝（403）/,
+      /腾讯.*备源也没取到：东方财富行情（push2）：上游拒绝（403）/,
     )
   })
 
@@ -293,6 +293,8 @@ describe('数据集', () => {
       'cn.ladder',
       'cn.sentiment',
       'cn.limitUpReasons',
+      'cn.themes',
+      'cn.themeMatrix',
       'cn.dragonTiger',
       'cn.dragonTigerSeats',
       'cn.snapshot',
@@ -301,6 +303,17 @@ describe('数据集', () => {
       'cn.changes',
       'cn.boards',
       'cn.breadth',
+      'cn.fundFlow',
+      'cn.stockFlow',
+      'cn.hotStocks',
+      'cn.intraday',
+      'cn.news',
+      'cn.overseas',
+      'cn.globalIndices',
+      'cn.futures',
+      'cn.futuresOI',
+      'cn.announcements',
+      'cn.auction',
     ])
   })
 
@@ -384,5 +397,106 @@ describe('数据集', () => {
     expect(table).toMatchObject({ dataset: 'cn.adjustFactors', source: { provider: 'sina', fallback: false } })
     expect(table.rows.map((row) => row.factor)).toEqual([1, 8.2, 8.5])
     expect(paths('/sina')).toEqual(['/sina/sh600519/hfq.js'])
+  })
+})
+
+describe('资金流向、人气榜、分时、快讯（#1801）', () => {
+  /** 2026-10-22（周四）北京时间 10:00：盘中，分时到 10:00。 */
+  const MORNING = utc('2026-10-22T02:00:00')
+
+  it('板块资金流向：新浪的小数换成百分数，按净流入从多到少排，领涨股换成 ref', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.fundFlow', { type: 'industry' }, signal)
+    expect(table).toMatchObject({ dataset: 'cn.fundFlow', source: { provider: 'sina', fallback: false } })
+    expect(table.rows.map((row) => [row.rank, row.code, row.netInflow])).toEqual([
+      [1, 'new_fake1', 2.5e9],
+      [2, 'new_fake2', 1e8],
+      [3, 'new_fake3', -1.5e9],
+    ])
+    expect(table.rows[0]).toMatchObject({ changePercent: 1.2, netRatio: 25, leaderSymbol: '600519.XSHG' })
+    expect(paths('/sinamf/')[0]).toContain('MoneyFlow.ssl_bkzj_bk?')
+    expect(paths('/sinamf/')[0]).toContain('fenlei=0')
+    // 同一刷新周期里再要一次，给缓存的（几个格子共用一次上游请求）。
+    await source.query!('cn.fundFlow', { type: 'industry' }, signal)
+    expect(paths('/sinamf/')).toHaveLength(1)
+    await expect(source.query!('cn.fundFlow', { type: 'region' }, signal)).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+  })
+
+  it('个股资金流向：只留股票（ETF 筛掉），主力净流入与占比来自 r0；净流出按上游的升序', async () => {
+    const source = await connect()
+    const inflow = await source.query!('cn.stockFlow', {}, signal)
+    expect(inflow.rows.map((row) => row.symbol)).toEqual(['600519.XSHG', '300750.XSHE', '688981.XSHG'])
+    expect(inflow.rows[0]).toMatchObject({ rank: 1, mainNetInflow: 8.1e8, mainNetRatio: 8.1, changePercent: 5 })
+    expect(paths('/sinamf/')[0]).toContain('sort=r0_net&asc=0')
+  })
+
+  it('人气榜与飙升榜：按上游名次，标签与概念原样，上游的解读不收', async () => {
+    const source = await connect()
+    const popular = await source.query!('cn.hotStocks', { list: 'popularity' }, signal)
+    expect(popular.rows.map((row) => [row.rank, row.symbol, row.tag])).toEqual([
+      [1, '300750.XSHE', '2 days 2 boards'],
+      [2, '600519.XSHG', null],
+      [3, '688981.XSHG', 'On the list'],
+    ])
+    expect(popular.rows[0]).toMatchObject({ changePercent: 10, heat: 1056047, rankChange: 0 })
+    expect(popular.rows[0].concepts).toBe('Fake concept X、Fake concept Y')
+    expect(JSON.stringify(popular.rows)).not.toContain('commentary')
+    const soaring = await source.query!('cn.hotStocks', { list: 'soaring' }, signal)
+    expect(soaring.rows.map((row) => row.symbol)).toEqual(['688981.XSHG', '600519.XSHG'])
+    expect(paths('/thshot/').map((path) => new URLSearchParams(path.split('?')[1]).get('list_type'))).toEqual([
+      'normal',
+      'skyrocket',
+    ])
+  })
+
+  it('分时：不写品种是五个指数，到此刻为止；对上昨天同一时刻的累计成交额，涨跌按昨收算', async () => {
+    const source = await connect({}, MORNING)
+    const table = await source.query!('cn.intraday', {}, signal)
+    const symbols = [...new Set(table.rows.map((row) => row.symbol))]
+    expect(symbols).toEqual(['000001.XSHG', '399001.XSHE', '399006.XSHE', '000688.XSHG', '399106.XSHE'])
+    const sh = table.rows.filter((row) => row.symbol === '000001.XSHG')
+    // 09:30 一点加 09:31–10:00 的 30 点。
+    expect(sh.map((row) => row.clock)).toEqual([
+      '09:30',
+      ...Array.from({ length: 30 }, (_, i) => `09:${31 + i}`.replace('09:60', '10:00')),
+    ])
+    expect(sh[0]).toMatchObject({ time: utc('2026-10-22T01:30:00'), cumAmount: 1e9, prevCumAmount: 8e8 })
+    expect(sh.at(-1)!.time).toBe(MORNING)
+    expect(table.asOf).toBe(MORNING)
+    const { prevClose } = fakeDay(FAKE_SECURITIES[3], '2026-10-22')
+    expect(sh[0].changePercent).toBeCloseTo(((sh[0].price as number) / prevClose - 1) * 100, 3)
+    expect(paths('/tencent/appstock/app/day/query')).toHaveLength(5)
+    const one = await source.query!('cn.intraday', { symbol: '600519.XSHG' }, signal)
+    expect(new Set(one.rows.map((row) => row.symbol))).toEqual(new Set(['600519.XSHG']))
+    await expect(source.query!('cn.intraday', { symbol: '600519' }, signal)).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+  })
+
+  it('快讯：新的在前；正文去掉重复的【标题】，标红的是重点，关联的只留沪深京股票', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.news', {}, signal)
+    expect(table.rows.map((row) => row.title)).toEqual(['Fake headline 3', 'Fake headline 2', 'Fake headline 1'])
+    expect(table.rows[1]).toMatchObject({ summary: 'Fake body text 2.', important: true, symbols: '600519.XSHG' })
+    expect(table.rows[0]).toMatchObject({ important: false, symbols: null, time: EVENING - 60_000 })
+    expect(table).toMatchObject({ asOf: EVENING - 60_000, source: { provider: 'eastmoney' } })
+  })
+})
+
+describe('东方财富按域名分请求口（#1801）', () => {
+  it('东方财富按域名分请求口：push2 连败三次熔断了，push2ex 的涨停池照样取得到', async () => {
+    const source = await connect()
+    fake!.fail('emclist', 502)
+    for (let i = 0; i < 3; i++)
+      await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
+        message: expect.stringContaining('东方财富行情（push2）：上游回了 502'),
+      })
+    await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
+      message: expect.stringContaining('连续 3 次失败'),
+    })
+    const pool = await source.query!('cn.limitUp', {}, signal)
+    expect(pool.rows.length).toBeGreaterThan(0)
   })
 })

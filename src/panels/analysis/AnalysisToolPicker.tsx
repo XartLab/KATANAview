@@ -52,7 +52,8 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
   const custom: MenuEntry[] = tool.custom
     ? [{ type: 'item', label: tool.name, checked: true, onSelect: () => {} }, { type: 'separator' }]
     : []
-  const builtIns = BUILT_IN_TOOLS.map((builtIn): MenuEntry => ({
+  // 还没接数据源的模块（pending）只在内置看板里占位、稿件格（brief，#1802）只在看板里画，都不列在工具下拉里。
+  const builtIns = BUILT_IN_TOOLS.filter((builtIn) => !builtIn.pending && !builtIn.brief).map((builtIn): MenuEntry => ({
     type: 'item',
     label: builtIn.name,
     checked: !tool.custom && !tool.mine && ctx.settings.tool === builtIn.id,

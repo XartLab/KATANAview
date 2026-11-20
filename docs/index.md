@@ -34,7 +34,7 @@ flowchart TB
 
 - **产品**：[产品设计](product/README.md)，已对齐的规格：要做什么、为什么、先做哪一段；没定的在它最后的「待定」。
 - **补全计划**：[补全计划与发布闸](product/completion-plan.md)，把「补全」变成有限、可度量的清单：12 条流程、UX 逻辑文档、里程碑和发布闸（已批准）。
-- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [追踪一笔单](user/trace-an-order.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [币安公开行情](user/binance-public-data.md) · [A 股公开数据](user/ashare-public-data.md) · [A 股交易：QMT 桥](user/qmt-bridge.md) · [经济日历](user/economic-calendar.md) · [扩展](user/extensions.md) · [按配置接的数据源](user/custom-data-sources.md) · [回放交易](user/replay-trading.md) · [模拟盘](user/paper-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md) · [筛选器](user/screener.md) · [跑马灯](user/ticker-tape.md) · [外部小组件](user/external-widgets.md) · [翻译页](user/translations.md)
+- **使用**：[上手](user/getting-started.md) · [交易表](user/trade-tables.md) · [追踪一笔单](user/trace-an-order.md) · [再平衡台](user/rebalance-desk.md) · [交易日志](user/trading-journal.md) · [币安公开行情](user/binance-public-data.md) · [A 股公开数据](user/ashare-public-data.md) · [A 股交易：QMT 桥](user/qmt-bridge.md) · [经济日历](user/economic-calendar.md) · [扩展](user/extensions.md) · [按配置接的数据源](user/custom-data-sources.md) · [回放交易](user/replay-trading.md) · [模拟盘](user/paper-trading.md) · [风险限额](user/risk-limits.md) · [多窗口](user/multi-window.md) · [Agent 接口](user/agent-interface.md) · [Agent 权限](user/agent-permissions.md) · [分析组件](user/analysis-components.md) · [Agent 写稿](user/agent-briefs.md) · [筛选器](user/screener.md) · [跑马灯](user/ticker-tape.md) · [外部小组件](user/external-widgets.md) · [翻译页](user/translations.md)
 - **架构**：[总览](architecture/overview.md) · [功能分层与模块](architecture/modules.md) · [本机服务与桌面外壳](architecture/local-service.md) · [隐式状态机清单与治理策略](architecture/state-machines.md) · [交易账户与网关](architecture/trading/README.md) · [边界与不变量](architecture/boundaries.md) · [架构决策记录](architecture/adr/README.md)
 - **设计**：[提示音](design/sound.md)（一套四级的声音、规则与参数） · [主题、玻璃与排版](design/themes.md)（Console / Graphite 两个主题、色板、玻璃、圆角与 Apple 排版的参数） · [字号、字体与间距](design/typography.md)（字号表、字体角色表、间距刻度与左右对齐线、排版检查） · [设计稿存档](../design/katana-console/README.md)（KATANA Console 设计系统：105 张组件卡、游戏感、控制室签名元素，2026-10-03 快照）
 - **贡献**：[环境](contributing/setup.md) · [工作流程](contributing/workflow.md) · [测试](contributing/testing.md) · [数据体检](contributing/data-check.md) · [扩展包命令](contributing/packs.md) · [在自托管 runner 上跑 CI](contributing/ci-runner.md) · [用 k3s 和 ARC 跑 runner（验证）](contributing/ci-runner-arc.md) ·
@@ -50,9 +50,11 @@ flowchart TB
 - 「我要跑起来看看」→ [上手](user/getting-started.md)
 - 「我要看真实的币安行情」→ [币安公开行情](user/binance-public-data.md)
 - 「我要看 A 股」→ [A 股公开数据](user/ashare-public-data.md)
+- 「我要用我电脑上通达信下好的数据」→ [本地通达信](user/tdx-local.md)
 - 「我要看今天有什么数据公布」→ [经济日历](user/economic-calendar.md)
 - 「我要让 Agent 读状态、改面板」→ [Agent 接口](user/agent-interface.md)
 - 「我要写或看懂一个分析组件」→ [分析组件](user/analysis-components.md)
+- 「我要让 Agent 写早报、复盘和明日验证」→ [Agent 写稿](user/agent-briefs.md)
 - 「我要加一个面板」→ [加一个面板](contributing/adding-a-panel.md)
 - 「我要跑桌面版、或让界面连本机服务」→ [桌面外壳与本机服务（开发）](contributing/desktop.md)，原理看 [本机服务与桌面外壳](architecture/local-service.md)
 - 「我要弄懂一笔单从哪进、谁管风控、账户和券商 / 交易所怎么接、和 ATAS 比借了什么」→ [交易账户与网关](architecture/trading/README.md)，先看[总览](architecture/trading/overview.md)的那张图

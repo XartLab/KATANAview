@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
 // 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/ashare/routing A 股能力路由（#1614）、/connections 交易所连接与密钥、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
 // 用 node:http 加 ws（noServer：升级请求由这里先过 Host、Origin 两关再验票据，不过的在握手阶段就拒绝，不建立连接）。
@@ -28,11 +29,14 @@ import { serveConnection, type Connection, type ConnectionOptions } from './conn
 import { WIDGETS_PATH, type WidgetsService } from './widgets/route.ts'
 import { routeConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
+import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
+import { routeResearch } from './research/route.ts'
+import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
@@ -82,8 +86,12 @@ export type ServiceOptions = {
   monitor?: MonitorAdmin
   /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
   packs?: PacksAdmin
+  /** 研究工作流（脚本回测与扫描，#1993），挂在 /research：不给就用一个自己的脚本线程（第一次用到才起）；给 false 没有这一族路由。 */
+  research?: ScriptRunner | false
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
   dataSources?: DataSourceAdmin
+  /** A 股能力路由的管理接口（#1614）：挂在 /ashare/routing 下；不给就没有这一族路由。 */
+  ashareRouting?: AshareRoutingAdmin
   /** 回放历史块缓存的管理（设置里的上限、清空，决策记录 0033）；不给就回 unavailable。 */
   historyCache?: HistoryCacheControl
   dev?: DevExtension
@@ -151,6 +159,8 @@ function parseSubprotocols(header: string | undefined): { ticket: string } | nul
 
 export function createService(options: ServiceOptions): Service {
   const hub = options.hub ?? createMainHub()
+  // 脚本线程第一次用到才起（script-runner.ts），不用研究工作流的服务不多一个线程。
+  const research = options.research === false ? undefined : (options.research ?? createScriptRunner())
   const tuning = options.tuning ?? {}
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
@@ -236,6 +246,8 @@ export function createService(options: ServiceOptions): Service {
       decision.principal,
     )
     if (listReply) return send(response, listReply.status, listReply.body, cors)
+    const ashareRouting = await options.ashareRouting?.(request, pathname, decision.role)
+    if (ashareRouting) return send(response, ashareRouting.status, ashareRouting.body, cors)
     const connectionsReply = await routeConnections(options.connections, request, pathname, decision.role)
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
@@ -246,6 +258,7 @@ export function createService(options: ServiceOptions): Service {
       return
     if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
     const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
@@ -333,6 +346,7 @@ export function createService(options: ServiceOptions): Service {
       derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       hub.close?.()
+      await research?.close()
     },
   }
 }

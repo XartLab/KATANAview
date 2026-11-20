@@ -12,6 +12,7 @@ import { iconButtonClass } from '../ui/IconButton'
 import { AgentsPane } from './AgentsPane'
 import { PaperAccountsPane } from './PaperAccountsPane'
 import { ConnectionList } from './ConnectionList'
+import { AshareRoutingPane } from './AshareRoutingPane'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 
 // 「连接」窗（#380，#1458 换成连接列表）：左边两块导航（连接 · Agent），右边是那一块。
@@ -137,6 +138,7 @@ function ConnectionsBody({
             <>
               <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
               <PaperAccountsPane controller={controller} />
+              <AshareRoutingPane />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>
           )}

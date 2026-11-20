@@ -84,6 +84,10 @@ export const HOTKEY_SCOPES = {
   get request() {
     return i18n._({ id: 'hotkey.scope.request', message: 'Agent 提问卡' })
   },
+  /** 焦点在格子里的某个面板标签上（格子底部的标签条）。 */
+  get paneTabs() {
+    return i18n._({ id: 'hotkey.scope.paneTabs', message: '格子里的面板标签' })
+  },
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -652,6 +656,22 @@ const ENTRIES = [
     category: 'screenshot',
     scope: 'chart',
     keys: ['Mod+Shift+S'],
+  },
+
+  // 格子里的面板标签（#1928）：照组件库 WorkspaceTabs 的 Alt+← / Alt+→ 挪一位（WAI-ARIA APG 的 Tabs 没有这一条，重排是它之外的约定）。
+  {
+    id: 'paneTabs.moveLeft',
+    title: () => i18n._({ id: 'hotkey.paneTabs.moveLeft.name', message: '当前标签左移一位' }),
+    category: 'global',
+    scope: 'paneTabs',
+    keys: ['Alt+ArrowLeft'],
+  },
+  {
+    id: 'paneTabs.moveRight',
+    title: () => i18n._({ id: 'hotkey.paneTabs.moveRight.name', message: '当前标签右移一位' }),
+    category: 'global',
+    scope: 'paneTabs',
+    keys: ['Alt+ArrowRight'],
   },
 
   // 自选

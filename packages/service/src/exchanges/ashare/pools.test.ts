@@ -146,6 +146,20 @@ describe('解析', () => {
       kind: 'otherDay',
       qdate: '20261021',
     })
+    // qdate 是上游最近一个有池子的交易日，不是数据的日子（2026-11-14 实测）：保留期里的往日带着 qdate 回来，行就是那天的。
+    expect(parsePool('cn.limitUp', '2026-11-12', { rc: 0, data: { qdate: 20261113, pool: [ZT_ROW] } }).kind).toBe(
+      'rows',
+    )
+    expect(parsePool('cn.limitUp', '2026-11-12', { rc: 0, data: { qdate: 20261113, pool: [] } })).toEqual({
+      kind: 'rows',
+      rows: [],
+    })
+    // 超出保留期（最近一个交易日往前 14 个交易日是 10-26，10-23 已经没有；14 个交易日是单次实测，待核对）回空池子：没有这一天的数据，不是「没有涨停」。
+    expect(parsePool('cn.limitUp', '2026-10-26', { rc: 0, data: { qdate: 20261113, pool: [] } }).kind).toBe('rows')
+    expect(parsePool('cn.limitUp', '2026-10-23', { rc: 0, data: { qdate: 20261113, pool: [] } })).toEqual({
+      kind: 'otherDay',
+      qdate: '20261113',
+    })
     const failure = (payload: unknown) => {
       try {
         parsePool('cn.limitUp', '2026-10-22', payload)
@@ -214,9 +228,50 @@ describe('连接器', () => {
     expect((await reasonOf(source.query!('cn.ladder', { date: '2026-10-21' }, signal))).reason?.code).toBe('error')
   }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：四个池要五六秒
 
+  it('盘中同一张池子在刷新间隔（60 秒）里共用一次：看板一开十几格同时要，四个池各问一次上游；下一轮再各问一次', async () => {
+    // #1801：2026-11-12 真上游下「综合看盘」一开，cn.sentiment 约 12 次、外加连板梯队、炸板、跌停，原先每次都各自问上游，
+    // push2ex 的请求口串行，排了约 50 个请求，连板梯队、炸板、跌停 96 秒还没轮到。
+    let at = utc('2026-10-22T02:30:00') // 北京时间 10:30，盘中：当天没定，不经存档
+    fake = await startFakeAshare({ now: () => at })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => at }).open(clock)
+    const board = () =>
+      Promise.all([
+        ...Array.from({ length: 12 }, () => source.query!('cn.sentiment', {}, signal)),
+        source.query!('cn.ladder', {}, signal),
+        source.query!('cn.broken', {}, signal),
+        source.query!('cn.limitDown', {}, signal),
+        source.query!('cn.limitUp', {}, signal),
+      ])
+    const pools = () =>
+      fake!.requests.filter((path) => path.startsWith('/emtopic/getTopic') || path.startsWith('/emtopic/getYesterday'))
+    const first = await board()
+    expect(first.at(-4)!.rows.length).toBeGreaterThan(0)
+    expect(first[12].rows.length).toBeGreaterThan(0)
+    expect(pools()).toHaveLength(4)
+    at += 59_000
+    await board()
+    expect(pools()).toHaveLength(4)
+    at += 2_000
+    await board()
+    expect(pools()).toHaveLength(8)
+  }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒：两轮八个请求要十来秒
+
+  it('周末不写日期取连板梯队与情绪：跟四个池一样落在上一个交易日，不报「不是交易日」', async () => {
+    // 真上游验证 2026-11-14（周六）：看板的涨停梯队格报「2026-11-14 不是交易日」，因为派生的两个数据集用日历日当默认。
+    const saturday = utc('2026-11-14T04:00:00') // 北京时间 12:00
+    fake = await startFakeAshare({ now: () => saturday })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => saturday }).open(clock)
+    const ladder = await source.query!('cn.ladder', {}, signal)
+    expect(ladder.rows.length).toBeGreaterThan(0)
+    expect(ladder.asOf).toBe(Date.parse('2026-11-13T15:00:00+08:00'))
+    // 往日（保留期里）：上游 qdate 写最近一个交易日，池子是那天的，不能当成「别的日子」。
+    expect((await source.query!('cn.ladder', { date: '2026-11-12' }, signal)).rows.length).toBeGreaterThan(0)
+  }, 30_000)
+
   it('上游回了别的日子：non_trading_day，不拿别的日子的池冒充', async () => {
-    const { source } = stubbed({ rc: 0, data: { qdate: 20260918, pool: [ZT_ROW] } })
-    const { code, reason } = await reasonOf(source.query!('cn.limitUp', { date: '2026-09-01' }, signal))
+    // 真上游：超出保留期的日子回空池子、qdate 照旧是最近一个交易日。
+    const { source } = stubbed({ rc: 0, data: { qdate: 20260918, pool: [] } }, utc('2026-09-18T12:00:00'))
+    const { code, reason } = await reasonOf(source.query!('cn.limitUp', { date: '2026-08-20' }, signal))
     expect(code).toBe('source_error')
     expect(reason?.code).toBe('non_trading_day')
     expect(reason?.text).toContain('20260918')

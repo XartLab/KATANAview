@@ -195,7 +195,8 @@ describe('取数', () => {
       const diff = items.slice((page - 1) * 100, page * 100)
       return new Response(JSON.stringify({ rc: 0, data: diff.length ? { total: 150, diff } : null }))
     }) as typeof globalThis.fetch
-    const boards = createBoards(createProvider({ name: 'test', gapMs: 0, fetch }), { now: () => EVENING })
+    const provider = createProvider({ name: 'test', gapMs: 0, fetch })
+    const boards = createBoards({ topic: provider, quote: provider, counts: provider }, { now: () => EVENING })
     const table = await boards.boards('industry', signal)
     expect(table.rows).toHaveLength(150)
     expect(table.rows[0]).toMatchObject({ rank: 1, code: 'BK1149' })
@@ -203,11 +204,12 @@ describe('取数', () => {
     expect(new URLSearchParams(urls[0]).get('fs')).toBe('m:90 t:2 f:!50')
 
     const empty = (async () => new Response(JSON.stringify({ rc: 0, data: null }))) as typeof globalThis.fetch
-    const none = createBoards(createProvider({ name: 'test', gapMs: 0, fetch: empty }), { now: () => EVENING })
+    const blank = createProvider({ name: 'test', gapMs: 0, fetch: empty })
+    const none = createBoards({ topic: blank, quote: blank, counts: blank }, { now: () => EVENING })
     await expect(none.boards('concept', signal)).rejects.toBeInstanceOf(UpstreamError)
   })
 
-  it('涨跌分布只有当天：过去的日子是 source_unsupported，没到的是 not_ready，周末是 non_trading_day，09:25 前是 not_ready', async () => {
+  it('涨跌分布只有最近一个交易日：往日是 source_unsupported，没到的是 not_ready，周末写了日期是 non_trading_day，09:25 前写了当天是 not_ready', async () => {
     const at = (time: number) => ashareAdapter({ now: () => time, fetch: undefined }).open(clock)
     expect(await reasonOf(at(EVENING).query!('cn.breadth', { date: '2026-10-21' }, signal))).toEqual({
       code: 'source_error',
@@ -218,14 +220,18 @@ describe('取数', () => {
       reason: 'not_ready',
     })
     // 2026-10-24 是周六。
-    expect(await reasonOf(at(utc('2026-10-24T04:00:00')).query!('cn.breadth', {}, signal))).toEqual({
-      code: 'source_error',
-      reason: 'non_trading_day',
-    })
-    expect(await reasonOf(at(utc('2026-10-22T01:00:00')).query!('cn.breadth', {}, signal))).toEqual({
-      code: 'source_error',
-      reason: 'not_ready',
-    })
+    expect(await reasonOf(at(utc('2026-10-24T04:00:00')).query!('cn.breadth', { date: '2026-10-24' }, signal))).toEqual(
+      {
+        code: 'source_error',
+        reason: 'non_trading_day',
+      },
+    )
+    expect(await reasonOf(at(utc('2026-10-22T01:00:00')).query!('cn.breadth', { date: '2026-10-22' }, signal))).toEqual(
+      {
+        code: 'source_error',
+        reason: 'not_ready',
+      },
+    )
     expect(await reasonOf(at(EVENING).query!('cn.boards', {}, signal))).toEqual({
       code: 'invalid_request',
       reason: undefined,
@@ -246,6 +252,20 @@ describe('取数', () => {
     expect(concept.asOf).toBe(Math.floor(EVENING / 1000) * 1000)
     const industry = await source.query!('cn.boards', { type: 'industry' }, signal)
     expect(industry.rows.map((row) => row.code)).toEqual(['BK0103', 'BK0102', 'BK0101'])
+  })
+
+  it('周末不写日期：取上一个交易日（周五）收盘的涨跌分布，不报「不是交易日」', async () => {
+    // 真上游验证 2026-11-14（周六）：看板状态条的涨跌家数与成交额报「不是交易日」，而上游回的就是周五的分布。
+    const saturday = utc('2026-10-24T04:00:00') // 2026-10-24 周六，北京时间 12:00
+    fake = await startFakeAshare({ now: () => saturday })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => saturday }).open(clock)
+    const breadth = await source.query!('cn.breadth', {}, signal)
+    expect(breadth.rows[0].date).toBe('2026-10-23')
+    expect(breadth.asOf).toBe(utc('2026-10-23T07:00:00'))
+    expect(await reasonOf(source.query!('cn.breadth', { date: '2026-10-22' }, signal))).toEqual({
+      code: 'source_error',
+      reason: 'source_unsupported',
+    })
   })
 
   it('连接器打在假上游上：涨跌分布一行，十一档和三所家数各自原样', async () => {
@@ -277,10 +297,34 @@ describe('取数', () => {
     expect(Object.keys(breadth.rows[0]).sort()).toEqual(CN_BREADTH.fields.map((field) => field.name).sort())
   })
 
-  it('家数那一半取不到，整张表就是失败，不回只有分布的半张', async () => {
+  it('涨跌分布在刷新间隔（60 秒）里共用一次：几格同时要只问一次上游；失败的不留，下一次重取', async () => {
+    // #1801：2026-11-12 真上游下「综合看盘」一开，市场广度与情绪格同时取了 7 次，每次都占 push2ex 一个请求。
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    const fenbu = () => fake!.requests.filter((path) => path.startsWith('/emtopic/getTopicZDFenBu'))
+    const tables = await Promise.all(Array.from({ length: 7 }, () => source.query!('cn.breadth', {}, signal)))
+    expect(new Set(tables).size).toBe(1)
+    expect(fenbu()).toHaveLength(1)
+    await source.query!('cn.breadth', {}, signal)
+    expect(fenbu()).toHaveLength(1)
+  })
+
+  it('家数那一半取不到，整张表就是失败，不回只有分布的半张；失败的不留，下一次重取', async () => {
     fake = await startFakeAshare({ now: () => EVENING })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
     fake.fail('emulist', 500)
     expect((await reasonOf(source.query!('cn.breadth', {}, signal))).code).toBe('source_error')
+    fake.fail('emulist', null)
+    expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
   })
+
+  it('板块列表（clist）连败熔断后，家数（ulist.np）照样取得到：两个接口不共用请求口', async () => {
+    // 真上游验证 2026-11-14：clist 回 502 连败三次、push2 的口熔断，push2delay 的 ulist.np 本来回得好好的，涨跌家数与总成交额却跟着一起取不到。
+    fake = await startFakeAshare({ now: () => EVENING })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+    fake.fail('emclist', 502)
+    for (let attempt = 0; attempt < 4; attempt++)
+      await reasonOf(source.query!('cn.boards', { type: 'concept' }, signal))
+    expect((await source.query!('cn.breadth', {}, signal)).rows).toHaveLength(1)
+  }, 30_000)
 })

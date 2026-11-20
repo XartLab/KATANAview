@@ -1,0 +1,371 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 盘前与场外数据（#2166）：隔夜外盘、全球指数、国内期货主连、期指持仓、公告、集合竞价。打在本机的假上游上（dev/fake-ashare.ts），不连外网。
+// 假上游的形状照 2026-11-20 从本机读到的真实响应写；真实上游的内容没有在这里验证（见各连接器文件头）。
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { DatasetTable, ServedSource, ServiceClock } from '@katanaview/market/wire'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { fakeFutureBase, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import { createArchive } from './archive.ts'
+import { checkAuctionSnapshot, createAuction } from './auction.ts'
+import { startDailyArchive } from './daily.ts'
+import { easternOffset, parseFuturesKline, parseSinaFields, sinaDomesticFuture } from './global-quotes.ts'
+import { parseAnnouncements } from './cninfo.ts'
+import { parseCffex } from './cffex.ts'
+import { ashareAdapter } from './index.ts'
+
+let fake: FakeAshare | undefined
+let folder: string | undefined
+afterEach(async () => {
+  await fake?.close()
+  fake = undefined
+  if (folder) await rm(folder, { recursive: true, force: true })
+  folder = undefined
+})
+
+const utc = (text: string) => Date.parse(`${text}Z`)
+const beijing = (text: string) => Date.parse(`${text}+08:00`)
+/** 2026-10-22（周四）北京时间 20:00。 */
+const EVENING = beijing('2026-10-22T20:00:00')
+const signal = new AbortController().signal
+const clock: ServiceClock = { now: () => EVENING, every: () => () => {} }
+
+async function connect(at = EVENING, dataDir?: string): Promise<ServedSource> {
+  fake = await startFakeAshare({ now: () => at })
+  return ashareAdapter({ endpoints: fake.endpoints, now: () => at, dataDir }).open(clock)
+}
+
+describe('隔夜外盘 cn.overseas', () => {
+  it(
+    '项目与次序固定；报价时刻逐项写：美股是美东、港股是香港、新浪的是北京时间；涨跌幅来自上游',
+    { timeout: 30_000 },
+    async () => {
+      const source = await connect()
+      const table = await source.query!('cn.overseas', {}, signal)
+      expect(table.rows.map((row) => row.key)).toEqual([
+        'DJI',
+        'IXIC',
+        'INX',
+        'NQ',
+        'HSI',
+        'HSTECH',
+        'NKY',
+        'KOSPI',
+        'VIX',
+        'CL',
+        'GC',
+      ])
+      const by = Object.fromEntries(table.rows.map((row) => [row.key, row]))
+      // 2026-11-19 16:59:13 美东（11 月是标准时间 UTC−5）。
+      expect(by.DJI).toMatchObject({
+        name: 'Fake Dow Jones',
+        group: 'us',
+        last: 46247.29,
+        quoteTime: utc('2026-11-19T21:59:13'),
+      })
+      expect(by.DJI.changePercent).toBeCloseTo(0.65, 1)
+      expect(by.HSTECH.quoteTime).toBe(beijing('2026-11-19T16:08:30'))
+      // 新浪的时刻是北京时间，日期是假上游「今天」。
+      expect(by.NKY.quoteTime).toBe(beijing('2026-10-22T08:59:25'))
+      // hf_：涨跌 = 现价 − 昨结算，涨跌幅 = 现价 / 昨结算 − 1。
+      expect(by.NQ).toMatchObject({ last: 100.5, group: 'futures' })
+      expect(by.NQ.change).toBeCloseTo(0.5, 6)
+      expect(by.NQ.changePercent).toBeCloseTo(0.5, 6)
+      expect(table).toMatchObject({ dataset: 'cn.overseas', source: { provider: 'sina' } })
+      expect(table.asOf).toBeLessThanOrEqual(table.availableAt)
+    },
+  )
+
+  it('一家上游取不到：那一家的项目占行、各列是空，另一家的照常；两家都不行整张失败并写原因', async () => {
+    const source = await connect()
+    fake!.fail('sinaq', 502)
+    const table = await source.query!('cn.overseas', {}, signal)
+    const by = Object.fromEntries(table.rows.map((row) => [row.key, row]))
+    expect(table.rows).toHaveLength(11)
+    expect(by.NKY).toMatchObject({ last: null, changePercent: null, quoteTime: null })
+    expect(by.DJI.last).toBe(46247.29)
+    fake!.fail('qt', 502)
+    // 表缓存 60 秒：换一个时钟的数据源绕开。
+    const later = await connect(EVENING + 120_000)
+    fake!.fail('sinaq', 502)
+    fake!.fail('qt', 502)
+    await expect(later.query!('cn.overseas', {}, signal)).rejects.toMatchObject({
+      code: 'source_error',
+      message: expect.stringContaining('502'),
+    })
+  })
+})
+
+describe('全球指数 cn.globalIndices', () => {
+  it('上游不认识的指数照样占一行（名字用我们的、数是空）；没有日期时间的指数报价时刻是空，不拿取数时刻顶', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.globalIndices', {}, signal)
+    const by = Object.fromEntries(table.rows.map((row) => [row.key, row]))
+    expect(table.rows.map((row) => row.region)).toEqual(
+      table.rows
+        .map((row) => row.region)
+        .sort(
+          (a, b) =>
+            ['china', 'asia', 'americas', 'emea'].indexOf(String(a)) -
+            ['china', 'asia', 'americas', 'emea'].indexOf(String(b)),
+        ),
+    )
+    expect(by.HSCEI).toMatchObject({
+      name: 'Hang Seng China Enterprises',
+      last: null,
+      changePercent: null,
+      quoteTime: null,
+    })
+    expect(by.SMI).toMatchObject({ last: 11929.8, changePercent: 0.45, quoteTime: null })
+    // A 股指数走原有的 A 股快照：假上游的行情时刻是「今天 15:00:03」（北京时间）。
+    expect(by['000001'].quoteTime).toBe(beijing('2026-10-22T15:00:03'))
+    expect(by.DAX).toMatchObject({ region: 'emea', last: 1000.5 })
+  })
+})
+
+describe('国内期货主连 cn.futures', () => {
+  it(
+    '今日涨幅对昨结算；3 日、7 日对前 3 个、前 7 个已收盘交易日的收盘价（今天那根不算）',
+    { timeout: 60_000 },
+    async () => {
+      const source = await connect()
+      const table = await source.query!('cn.futures', {}, signal)
+      expect(table.rows).toHaveLength(42)
+      const rb = table.rows.find((row) => row.key === 'RB0')!
+      const base = fakeFutureBase('RB0')
+      const last = base + 5
+      expect(rb).toMatchObject({ name: 'Fake RB0', exchange: 'SH', last, openInterest: 1596313, volume: 719778 })
+      expect(rb.changePercent).toBeCloseTo((last / base - 1) * 100, 6)
+      // 假日线：到今天为止最近 12 个交易日，第 k 根（从 0 起）收 base − 12 + k；今天是第 11 根，已收盘的 11 根里倒数第 3、第 7 根是第 8、第 4 根。
+      expect(rb.change3d).toBeCloseTo((last / (base - 12 + 8) - 1) * 100, 6)
+      expect(rb.change7d).toBeCloseTo((last / (base - 12 + 4) - 1) * 100, 6)
+      expect(rb.quoteTime).toBe(beijing('2026-10-22T08:59:00'))
+    },
+  )
+
+  it('新浪整个取不到：整张失败并写原因（不回半张）', { timeout: 60_000 }, async () => {
+    const source = await connect()
+    fake!.fail('sinaq', 502)
+    await expect(source.query!('cn.futures', {}, signal)).rejects.toMatchObject({ code: 'source_error' })
+  })
+})
+
+describe('期指持仓 cn.futuresOI', () => {
+  it('收盘后默认是今天：两个合约各三个名次，增减带正负；要的日子还没到、不是交易日回原因', async () => {
+    const source = await connect()
+    const table = await source.query!('cn.futuresOI', {}, signal)
+    expect(table.rows).toHaveLength(6)
+    expect(table.rows[0]).toEqual({
+      contract: 'IF2611',
+      rank: 1,
+      volumeMember: 'Fake member 1',
+      volume: 3000,
+      volumeChange: -50,
+      longMember: 'Fake member 1',
+      long: 2700,
+      longChange: 30,
+      shortMember: 'Fake member 2',
+      short: 2400,
+      shortChange: -20,
+    })
+    expect(table.asOf).toBe(beijing('2026-10-22T15:00:00'))
+    const ic = await source.query!('cn.futuresOI', { product: 'IC', date: '2026-10-21' }, signal)
+    expect(ic.rows[0].contract).toBe('IC2611')
+    expect(ic.asOf).toBe(beijing('2026-10-21T15:00:00'))
+    await expect(source.query!('cn.futuresOI', { date: '2026-10-23' }, signal)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+    })
+    await expect(source.query!('cn.futuresOI', { date: '2026-10-18' }, signal)).rejects.toMatchObject({
+      reason: { code: 'non_trading_day' },
+    })
+  })
+
+  it('15:30 之前不写日子取上一个交易日的；写了今天又没出就回「还没出」，不拿昨天顶', async () => {
+    const source = await connect(beijing('2026-10-22T15:10:00'))
+    const table = await source.query!('cn.futuresOI', {}, signal)
+    expect(table.asOf).toBe(beijing('2026-10-21T15:00:00'))
+    // 假上游当天 15:30 之前没有文件（回 HTML 页）。
+    await expect(source.query!('cn.futuresOI', { date: '2026-10-22' }, signal)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+      message: expect.stringContaining('还没有 2026-10-22'),
+    })
+  })
+
+  it('解析：认出的日子不是请求的那天是格式变了；没有数据行是 null（这一天没有文件）', () => {
+    const line = (day: string) => `${day},IF2611,1,A,10,1,B,20,2,C,30,3`
+    expect(parseCffex('trade day\r\n,,,\r\n<html>', '2026-10-22')).toBeNull()
+    expect(parseCffex(line('20261022'), '2026-10-22')).toHaveLength(1)
+    expect(() => parseCffex(line('20261021'), '2026-10-22')).toThrow('不拿别的日子冒充')
+    expect(() => parseCffex('20261022,IF2611,1,A,x,1,B,20,2,C,30,3', '2026-10-22')).toThrow('格式不对')
+  })
+})
+
+describe('公告 cn.announcements', () => {
+  it('不写日子：最近一次收盘以来的，新的在前；增减持只留股权变动类里标题带增持或减持的', async () => {
+    const source = await connect()
+    const all = await source.query!('cn.announcements', {}, signal)
+    // 每 20 分钟一条，20:00 往前到 15:00 收盘共 15 条（15:00 那条含）。
+    expect(all.rows).toHaveLength(15)
+    expect(all.rows[0]).toMatchObject({ time: EVENING - 20 * 60_000, symbol: '300750.XSHE', name: 'Fake CATL' })
+    expect(all.rows[0].url).toBe('http://static.cninfo.com.cn/finalpage/2026-11-19/1225680000.PDF')
+    const times = all.rows.map((row) => row.time as number)
+    expect(times).toEqual([...times].sort((a, b) => b - a))
+    expect(all.asOf).toBe(EVENING - 20 * 60_000)
+    const holdings = await source.query!('cn.announcements', { kind: 'holdings' }, signal)
+    expect(holdings.rows).toHaveLength(6)
+    for (const row of holdings.rows) expect(String(row.title)).toMatch(/增持|减持/)
+  })
+
+  it('写了日子：那一天披露的全部（翻页取到 40 条）；日子还没到回 not_ready', async () => {
+    const source = await connect()
+    const day = await source.query!('cn.announcements', { date: '2026-10-22' }, signal)
+    expect(day.rows).toHaveLength(40)
+    await expect(source.query!('cn.announcements', { date: '2026-10-23' }, signal)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+    })
+  })
+
+  it('解析：条目缺字段是格式变了；announcements 是 null 是空页', () => {
+    expect(parseAnnouncements({ announcements: null, hasMore: false })).toEqual({ rows: [], hasMore: false })
+    expect(() => parseAnnouncements({ announcements: [{ secCode: '1' }] })).toThrow('格式不对')
+    expect(() => parseAnnouncements({ announcements: {} })).toThrow('格式不对')
+  })
+})
+
+describe('集合竞价 cn.auction', () => {
+  const day = '2026-10-22'
+  const snapshot = (minute: string, amount: number, asOf = beijing(`${day}T09:${minute}:30`)): DatasetTable => ({
+    dataset: 'cn.snapshot',
+    asOf,
+    availableAt: asOf + 5000,
+    source: { provider: 'tencent', fallback: false },
+    rows: [
+      {
+        symbol: '600519.XSHG',
+        name: 'Fake Moutai',
+        board: 'main',
+        last: 1500,
+        changePercent: 2.5,
+        amount,
+        volume: 100,
+      },
+      {
+        symbol: '300750.XSHE',
+        name: 'Fake CATL',
+        board: 'chinext',
+        last: 200,
+        changePercent: -1,
+        amount: 5e7,
+        volume: 10,
+      },
+    ],
+  })
+
+  it('每分钟存一份：09:15–09:25 之间存、之外不存；已存的不重复取；那份快照不让位给前台', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:14:30`)
+    const ticks: (() => void)[] = []
+    const fakeClock: ServiceClock = { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) }
+    let taken = 0
+    startDailyArchive({
+      clock: fakeClock,
+      archive,
+      jobs: [],
+      auctionSnapshot: async () => snapshot('16', 1e8 + ++taken),
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    expect(taken).toBe(0)
+    for (const [clockText, key] of [
+      ['09:15:10', '0915'],
+      ['09:20:10', '0920'],
+      ['09:25:10', '0925'],
+      ['09:26:10', null],
+    ] as const) {
+      at = beijing(`${day}T${clockText}`)
+      ticks.forEach((tick) => tick())
+      await settle()
+      if (key) expect(await archive.read(day, `cn.auction.${key}`), key).not.toBeNull()
+    }
+    expect(taken).toBe(3)
+    // 同一分钟再来一轮不重复取。
+    at = beijing(`${day}T09:25:40`)
+    ticks.forEach((tick) => tick())
+    await settle()
+    expect(taken).toBe(3)
+    expect(await archive.read(day, 'cn.auction.0926')).toBeNull()
+  })
+
+  it('核对行情时刻：早于当天 09:15 的（上游还给着昨天的收盘数）不存', () => {
+    expect(() => checkAuctionSnapshot(day, snapshot('16', 1, beijing('2026-10-21T15:00:03')))).toThrow('不存')
+    expect(() => checkAuctionSnapshot(day, snapshot('16', 1))).not.toThrow()
+  })
+
+  it('最后一份是竞价结果；lateAmount 是它比 09:20 那份多出的金额；没存过的日子写原因，不补', async () => {
+    const archive = createArchive({})
+    const now = beijing(`${day}T10:00:00`)
+    const auction = createAuction({ archive, now: () => now })
+    await expect(auction.query(undefined)).rejects.toMatchObject({
+      reason: { code: 'source_unsupported' },
+      message: expect.stringContaining('没有存 2026-10-22 的竞价快照'),
+    })
+    await archive.write(day, 'cn.auction.0918', snapshot('18', 1e7))
+    await archive.write(day, 'cn.auction.0920', snapshot('20', 3e7))
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const table = await auction.query(undefined)
+    expect(table.asOf).toBe(beijing(`${day}T09:25:30`))
+    expect(table.rows).toHaveLength(2)
+    expect(table.rows[0]).toEqual({
+      symbol: '600519.XSHG',
+      name: 'Fake Moutai',
+      board: 'main',
+      price: 1500,
+      changePercent: 2.5,
+      amount: 8e7,
+      volume: 100,
+      lateAmount: 5e7,
+    })
+    // 另一只两份里金额一样：没有新增（0），不是 null。
+    expect(table.rows[1].lateAmount).toBe(0)
+    // 只有 09:20 之前的快照：没有「之后」可比，lateAmount 是 null。
+    const early = createArchive({})
+    await early.write(day, 'cn.auction.0918', snapshot('18', 1e7))
+    const only = await createAuction({ archive: early, now: () => now }).query(undefined)
+    expect(only.rows[0].lateAmount).toBeNull()
+    // 09:25 之前的今天、不是交易日回原因。
+    await expect(createAuction({ archive, now: () => beijing(`${day}T09:10:00`) }).query(day)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+    })
+    await expect(auction.query('2026-10-18')).rejects.toMatchObject({ reason: { code: 'non_trading_day' } })
+  })
+
+  it('经连接器取：存档在数据目录里的快照，cn.auction 读得出来', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'ashare-auction-'))
+    await createArchive({ dataDir: folder }).write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const source = await connect(EVENING, folder)
+    const table = await source.query!('cn.auction', { date: day }, signal)
+    expect(table).toMatchObject({ dataset: 'cn.auction', source: { provider: 'tencent' } })
+    expect(table.rows).toHaveLength(2)
+  })
+})
+
+describe('解析与时区', () => {
+  it('美东时间偏移：夏令时是 3 月第二个周日到 11 月第一个周日', () => {
+    expect(easternOffset(2026, 3, 8)).toBe(-4)
+    expect(easternOffset(2026, 3, 7)).toBe(-5)
+    expect(easternOffset(2026, 11, 1)).toBe(-5)
+    expect(easternOffset(2026, 10, 31)).toBe(-4)
+    expect(easternOffset(2026, 7, 4)).toBe(-4)
+    expect(easternOffset(2026, 11, 19)).toBe(-5)
+  })
+
+  it('新浪原文：空串的代码没有条目；国内期货昨结算是 0 时没有涨跌幅；日线收盘价认不出是格式变了', () => {
+    const map = parseSinaFields('var hq_str_znb_A="x,1,2,3";\nvar hq_str_znb_B="";\nvar hq_str_gb_$vix="";')
+    expect([...map.keys()]).toEqual(['znb_A'])
+    const fields = Array.from({ length: 18 }, () => '')
+    Object.assign(fields, { 0: 'n', 1: '085900', 8: '100', 10: '0', 17: '2026-10-22' })
+    expect(sinaDomesticFuture('X0', fields).changePercent).toBeNull()
+    expect(() => parseFuturesKline([['2026-10-22', '1', '2', '0', 'x', '1']])).toThrow('格式不对')
+  })
+})

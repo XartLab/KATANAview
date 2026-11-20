@@ -5,10 +5,15 @@
 
 import type { FiredMarkers } from './fired-marker.ts'
 import { computeNextRun, scheduleCatchesUp } from './schedule-expr.ts'
-import { scheduleOf, type Task } from './task.ts'
+import { isTradingDay, localClock } from '@katanaview/market'
+import { scheduleOf, tradingDaysOnly, type Task } from './task.ts'
 
 /** 到点之后多久内还算「按时」（扫描每秒一次，留一分钟的余量）；超过算错过（开服务前就该跑了）：起步值，待定（#1981），没有实测。 */
 export const ON_TIME_MS = 60_000
+
+/** 日历判断用的时区：日程写了就用它，没写（或 local）按上海，A 股的钟。 */
+const scheduleZone = (schedule: NonNullable<ReturnType<typeof scheduleOf>>): string =>
+  schedule.kind === 'cron' && schedule.timezone && schedule.timezone !== 'local' ? schedule.timezone : 'Asia/Shanghai'
 
 export type Due = 'fire' | 'skip' | 'wait'
 
@@ -18,6 +23,8 @@ export function dueDecision(task: Pick<Task, 'trigger' | 'missed'>, last: number
   if (!schedule) return 'wait'
   const due = computeNextRun(schedule, last)
   if (due === null || due > now) return 'wait'
+  // 休市日那一次不跑也不补：这一天没有盘面，写出来的复盘只会是空的（#2165 决定 2）。
+  if (tradingDaysOnly(task) && !isTradingDay(localClock(due, scheduleZone(schedule)).date, 'cn')) return 'skip'
   if (now - due <= ON_TIME_MS) return 'fire'
   return scheduleCatchesUp(schedule) ? 'fire' : 'skip'
 }

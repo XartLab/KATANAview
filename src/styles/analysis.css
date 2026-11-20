@@ -5,11 +5,13 @@
 .kc-an {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* 留白收紧（#782：数据密度；用户 2026-11-11「数据密度太低了」）：四周 12px 改成上下 4px、左右 8px，块之间 12px 改成 8px，
+     一格能多露出两行左右。8px 是表格单元格的横向内边，左右对齐。 */
+  gap: var(--space-2);
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 12px 12px 12px;
+  padding: 4px 8px 4px;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -81,64 +83,45 @@
   line-height: 16px;
 }
 
-/* 读数格：照 LCDReadout 组件卡——bg-000 凹槽（recess）+ 细边，内距 6 × 12；标签在上（次要色），数用 lcd 档（DM Mono 16 / 500 / +0.1em）。
-   标签是汉字，卡里的点阵标签（Doto）只放大写拉丁，所以标签用正文字体的说明档。 */
-.kc-an-readout {
+/* 读数格（#2192）：画的是 KatanaUI 的 MetricCard（.k-metric），这里只管三件事：紧凑的内距、涨跌色与取不到时的字、lg 的密排大字。
+   不在应用里另写皮：底色、边与标题字都用它自己的。 */
+.kc-an-readout.k-metric {
   display: inline-flex;
-  flex-direction: column;
   gap: 2px;
-  min-width: 0;
   padding: 6px 12px;
-  background: var(--lcd-bg);
-  border: var(--hairline);
-  box-shadow: var(--recess);
 }
-.kc-an-readout-label {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kc-an-readout-value {
-  color: var(--lcd-fg);
+.kc-an-readout .k-metric-value {
   font: var(--text-lcd) var(--font-lcd);
   letter-spacing: var(--text-lcd-tracking);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* 来源角标（#1069）：读数格里数的下面一行；药丸自己的皮肤在 ui.css（.k-cite），贴左不加外边距。 */
-.kc-an-readout-cite {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
+.kc-an-readout.is-up .k-metric-value {
+  color: var(--pnl-up);
 }
-.kc-an-readout-cite .k-cite {
+.kc-an-readout.is-down .k-metric-value {
+  color: var(--pnl-down);
+}
+/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
+.kc-an-readout.is-unavailable .k-metric-value {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  letter-spacing: normal;
+  white-space: normal;
+}
+/* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
+.kc-an-readout.is-lg .k-metric-value {
+  font: var(--text-display-dense) var(--font-display);
+  letter-spacing: var(--text-display-dense-tracking);
+}
+.kc-an-readout .k-metric-foot {
+  gap: 4px;
+}
+.kc-an-readout .k-cite {
   margin-inline: 0;
 }
 .kc-an-cite-problem {
   color: var(--signal-red);
   font: var(--text-caption) var(--font-sans);
-}
-/* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数，唯一的签名元素；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
-.kc-an-readout.is-lg .kc-an-readout-value {
-  font: var(--text-display-dense) var(--font-display);
-  letter-spacing: var(--text-display-dense-tracking);
-}
-.kc-an-readout-value.is-up {
-  color: var(--pnl-up);
-}
-.kc-an-readout-value.is-down {
-  color: var(--pnl-down);
-}
-/* 取不到时写原因（#442）：正文字号、次要颜色，长了换行，不撑宽读数。 */
-.kc-an-readout-value.is-unavailable {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  letter-spacing: normal;
-  white-space: normal;
 }
 
 .kc-an-chart {
@@ -398,45 +381,45 @@
 .kc-an-group-progress .kc-an-cell-bar {
   margin-right: 0;
 }
-.kc-an-table tr.is-muted td {
+/* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
+   状态标签照旧（它是字，也是这一行为什么淡的原因）。不用整行 opacity：2026-11-12 量过，跌幅对比掉到 2.3:1，低于 readability.md 的 4.5:1；ink-300 在 graphite 上 7.0:1。 */
+.kc-an-grid .is-muted,
+.kc-an-grid .is-muted * {
+  color: var(--ink-300);
+}
+.kc-an-grid .is-muted .kc-an-cell-bar,
+.kc-an-grid .is-muted .kc-an-cell-center {
   opacity: 0.5;
 }
-.kc-an-table tr.kc-an-subgroup td {
+.kc-an-subgroup {
+  margin: 0;
+  padding: 0 8px;
   height: 22px;
+  line-height: 22px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-
-/* 筛选药丸（#443）：照 TradingView 与长桥，圆角小按钮，选中的白底黑字。 */
-.kc-an-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.kc-an-pill {
-  height: 26px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-pill);
+.kc-an-table-group {
+  margin: 0;
+  padding: 0 8px;
+  height: 24px;
+  line-height: 24px;
+  background: rgba(255, 255, 255, 0.04);
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.06);
   font: var(--text-data) var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
 }
-.kc-an-pill:hover {
-  background: rgba(255, 255, 255, 0.1);
+/* 格子里的条加数（DataGrid 的自定义格）：数靠右，条在左；涨跌色给数。 */
+.kc-an-cell-bars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
 }
-.kc-an-pill[aria-pressed='true'] {
-  color: var(--bg-000);
-  background: var(--ink-100);
+.kc-an-cell-bars.is-up .kc-an-cell-num {
+  color: var(--pnl-up);
 }
-.kc-an-pill:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+.kc-an-cell-bars.is-down .kc-an-cell-num {
+  color: var(--pnl-down);
 }
 
 /* 分段条（#443）：照 TradingView「市场广度」，一条按比例分段的横条，段间留 2px，下面一行段名、家数与占比。 */
@@ -697,6 +680,11 @@
   padding: 0 8px;
   border-bottom: 1px solid var(--line-100);
 }
+.kc-an-feed > li.has-detail {
+  grid-template-rows: 22px 18px;
+  height: 44px;
+  row-gap: 0;
+}
 .kc-an-feed > li.is-link {
   cursor: pointer;
 }
@@ -725,6 +713,15 @@
 }
 .kc-an-feed-type {
   color: var(--ink-200);
+  white-space: nowrap;
+}
+/* 第二行：涨停原因这类一段话，接在时间那一列下面，占满整行。 */
+.kc-an-feed-detail {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .kc-an-feed-value {
@@ -1015,12 +1012,8 @@
 .kc-an-readout .kc-stale-note.is-inline {
   max-width: 24ch;
 }
-/* 「视图 / 原数」切换（决策记录 0037，#660）：靠右，不挤读数。视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
-.kc-an-bar {
-  display: flex;
-  justify-content: flex-end;
-  flex: none;
-}
+/* 「视图 / 原数」（决策记录 0037，#660）：切换钮在面板工具条上，不占正文的地方（#782：数据密度）。
+   视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
 .kc-an-view {
   display: contents;
 }

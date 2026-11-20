@@ -48,6 +48,12 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Plot',
   'NumberInput',
   'Select',
+  'Ladder',
+  'Timeline',
+  'Attribution',
+  'DateRange',
+  'Calendar',
+  'Rating',
   'Button',
 ]
 
@@ -213,6 +219,7 @@ function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
   if (!name) return [msg`组件 ${item.id} 的 value 要绑到 { "path": "/params/名字" }：输入控件的值写在 /params 下`]
   const params = isObject(dataModel) && isObject(dataModel.params) ? dataModel.params : {}
   const given = params[name]
+  if (item.component === 'DateRange') return []
   if (item.component === 'NumberInput')
     return typeof given === 'number' && Number.isFinite(given)
       ? []
@@ -250,7 +257,7 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Readout' || item.component === 'Headline')
       problems.push(...checkCite(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
-    if (item.component === 'NumberInput' || item.component === 'Select')
+    if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]

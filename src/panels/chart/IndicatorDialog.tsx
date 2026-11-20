@@ -441,6 +441,7 @@ function IndicatorList({
               role="option"
               aria-selected={index === active}
               className="kc-ib-row"
+              title={item.description}
               onMouseEnter={() => onActive(index)}
               onClick={() => onAdd(item.ref)}
             >
@@ -469,6 +470,7 @@ function IndicatorList({
                 </b>
                 <span className="kc-ib-meta">
                   {item.source} · {categoryName(item.category)} · {placementName(item.placement)}
+                  {item.summary && ` · ${item.summary}`}
                 </span>
               </span>
               <span className="kc-ib-side">

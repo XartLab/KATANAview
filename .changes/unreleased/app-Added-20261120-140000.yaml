@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Morning brief, recap and next-day check on the A-share boards.** The three boards cells are now written by an agent, one sentence at a time, each with a source badge showing the dataset, its data time and the row it cites; numbers are filled in by the platform and sentences without a source are not shown. A brief from the agent chat or from an unattended task's inbox report goes onto the board only when you press *Put on board*, as a draft that does nothing until you accept, edit or return it. Accepted briefs are kept on this device per trading day and module, and can be copied or downloaded as Markdown. Next-day checks can be accepted from the agent or written by hand; after the next trading day closes they are judged automatically with the actual value, and checks accepted after the open are marked and do not count toward the hit rate."
+time: 2026-11-20T14:00:00Z

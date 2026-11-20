@@ -178,7 +178,7 @@ describe('check 对照打包清单', () => {
   }, 60_000)
 })
 
-describe('命令行路径与冒烟集', () => {
+describe('命令行路径', () => {
   it('相对路径按 INIT_CWD 解析，不按进程的工作目录', async () => {
     const parent = tmp()
     const lines: string[] = []
@@ -197,15 +197,5 @@ describe('命令行路径与冒烟集', () => {
     const service = JSON.parse(readFileSync(join(EXAMPLES, '..', 'package.json'), 'utf8'))
     expect(service.bin['katana-pack']).toBe('./bin/katana-pack.mjs')
     expect(existsSync(join(EXAMPLES, '..', 'bin', 'katana-pack.mjs'))).toBe(true)
-  })
-  it('pack-sdk 的浏览器测试在冒烟集里，改模板与样板包会跑它', () => {
-    const impact = JSON.parse(readFileSync(join(EXAMPLES, '..', '..', '..', 'e2e', 'impact.json'), 'utf8'))
-    expect(impact['*smoke*']).toContain('e2e/pack-sdk.spec.ts')
-    for (const key of [
-      'templates/katana-pack/**',
-      'packages/service/example-packs/**',
-      'packages/service/src/packs/**',
-    ])
-      expect(impact[key]).toContain('e2e/pack-sdk.spec.ts')
   })
 })

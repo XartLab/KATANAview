@@ -888,6 +888,10 @@ html.is-pane-dragging * {
   border: 2px solid var(--signal-orange);
   background: color-mix(in srgb, var(--signal-orange) 20%, transparent);
 }
+.kc-drop-preview.kc-drop-line {
+  border: 0;
+  background: var(--signal-orange);
+}
 .kc-drag-ghost {
   position: fixed;
   top: 0;
@@ -944,14 +948,12 @@ html.is-pane-dragging * {
   background: var(--bg-300);
   box-shadow: var(--plate);
 }
-/* 面板标题栏照 OpenMarket 图表工具条：40 高，工具 28 高 */
+/* 面板标题栏的高（32）用组件库 PanelFrame 的，不在这里另写（用户 2026-11-14 在 #1928 里定；原来压成 40，照 OpenMarket 图表工具条） */
 .kc-panel-header {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 0 0 40px;
   min-width: 0;
-  height: 40px;
   padding: 0 var(--inset-x);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: var(--bg-300);
@@ -1012,27 +1014,32 @@ html.is-pane-dragging * {
 .kc-empty-choose {
   min-width: 150px;
 }
+/* 格子里叠了几个面板时的标签：排在头部最左、跟工具条同一行（#2138），不另占一行。最多占头部一半，剩下的给工具条（它按宽度把工具收进「»」）。 */
 .kc-widget-tabs {
   display: flex;
-  flex: 0 0 24px;
+  flex: 0 1 auto;
+  align-self: stretch;
   min-width: 0;
-  gap: 2px;
-  overflow-x: auto;
-  border-top: 1px solid var(--line-200);
-  background: var(--bg-300);
-  scrollbar-width: thin;
+  max-width: 50%;
+  margin-left: calc(-1 * var(--inset-x));
+  overflow: hidden;
 }
 .kc-widget-tab {
   display: flex;
   align-items: center;
-  flex: 0 0 auto;
-  min-width: 82px;
-  max-width: 180px;
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 160px;
   border-right: 1px solid var(--line-100);
   color: var(--ink-300);
   cursor: grab;
 }
+.kc-widget-tab:hover {
+  color: var(--ink-100);
+}
+/* 当前标签不让位：别的标签缩到省略号，它写全。 */
 .kc-widget-tab.active {
+  flex-shrink: 0;
   background: var(--bg-000);
   color: var(--ink-100);
   box-shadow: inset 0 2px 0 var(--signal-orange);
@@ -1040,24 +1047,33 @@ html.is-pane-dragging * {
 .kc-widget-tab-label {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--space-2);
+  padding: 0 2px 0 8px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-caption-size);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
   user-select: none;
 }
+/* × 悬停才出（当前标签常在）。位置一直留着：悬停时标签不变宽、字不被盖。 */
 .kc-widget-tab-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 20px;
-  width: 20px;
+  flex: 0 0 18px;
+  width: 18px;
   height: 20px;
+  margin-right: 2px;
+  border-radius: var(--radius-sm, 6px);
   color: var(--ink-300);
   font-size: var(--text-body-size);
   line-height: 1;
   cursor: pointer;
+  visibility: hidden;
+}
+.kc-widget-tab:hover .kc-widget-tab-close,
+.kc-widget-tab.active .kc-widget-tab-close {
+  visibility: visible;
 }
 .kc-widget-tab-close:hover {
   background: var(--bg-400);

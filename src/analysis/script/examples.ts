@@ -139,11 +139,143 @@ export const DOJI_SCRIPT = {
   ].join('\n'),
 }
 
-export type ExampleScript = { id: 'engulfing' | 'hammer' | 'doji'; script: string }
+// ---- 示例策略（决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy，加到图上即在回放撮合上跑出策略报告，交易画在图上。----
+// 都是常见的教科书规则，参数全在图层设置里调；这些只是示例，不是推荐的交易方法，也不进固定菜单（能力地图 3.3）。
+
+/** 均线交叉两条线的颜色（单测与 e2e 共用）。 */
+export const MA_FAST_COLOR = '#00b8d4'
+export const MA_SLOW_COLOR = '#ffd600'
+
+/**
+ * 均线交叉（EMA）：快线上穿慢线进多，下穿平仓（只做多，同 TradingView 示例策略「MA Cross」的思路，只读概念）。
+ * EMA 的系数 2 / (长度 + 1)，第一根用收盘价起算。
+ */
+export const MA_CROSS_SCRIPT = {
+  title: 'MA Cross',
+  overlay: true,
+  inputs: [
+    { key: 'fast', title: 'Fast length', type: 'int', default: 9, min: 1, max: 500 },
+    { key: 'slow', title: 'Slow length', type: 'int', default: 21, min: 1, max: 500 },
+  ],
+  outputs: [
+    { title: 'Fast', kind: 'line', color: MA_FAST_COLOR },
+    { title: 'Slow', kind: 'line', color: MA_SLOW_COLOR },
+  ],
+  strategy: { initial_capital: 10000, qty_type: 'fixed', qty_value: 1, signals: ['Long'] },
+  source: [
+    'let fast: f64 = NaN',
+    'let slow: f64 = NaN',
+    SIGNATURE,
+    '  const previousFast = fast',
+    '  const previousSlow = slow',
+    '  const kf = 2.0 / (input(0) + 1.0)',
+    '  const ks = 2.0 / (input(1) + 1.0)',
+    '  fast = isNaN(fast) ? close : close * kf + fast * (1.0 - kf)',
+    '  slow = isNaN(slow) ? close : close * ks + slow * (1.0 - ks)',
+    '  out(0, fast)',
+    '  out(1, slow)',
+    '  if (isNaN(previousFast)) return',
+    '  if (previousFast <= previousSlow && fast > slow) strategyEntry(0, 1, 0)',
+    '  if (previousFast >= previousSlow && fast < slow) strategyClose(0)',
+    '}',
+  ].join('\n'),
+}
+
+/**
+ * 海龟突破（Richard Dennis 海龟法则的「系统 1」思路：收盘突破前 N 根最高价进多，跌破前 M 根最低价离场；默认 20 / 10，
+ * 出处是 Curtis Faith《Way of the Turtle》的通行转述，书的页码待核对）。不做加仓与按波动定仓（ATR 单位），只做多。
+ */
+export const TURTLE_SCRIPT = {
+  title: 'Turtle Breakout',
+  overlay: true,
+  inputs: [
+    { key: 'entry', title: 'Entry breakout', type: 'int', default: 20, min: 2, max: 200 },
+    { key: 'exit', title: 'Exit breakout', type: 'int', default: 10, min: 2, max: 200 },
+  ],
+  outputs: [
+    { title: 'Upper', kind: 'step', color: '#00c853' },
+    { title: 'Lower', kind: 'step', color: '#ff6d00' },
+  ],
+  strategy: { initial_capital: 10000, qty_type: 'fixed', qty_value: 1, signals: ['Breakout'] },
+  source: [
+    // 环形缓冲最多 200 根（参数上限同此）。
+    'const MAX: i32 = 200',
+    'const highs = new StaticArray<f64>(MAX)',
+    'const lows = new StaticArray<f64>(MAX)',
+    'let count: i32 = 0',
+    SIGNATURE,
+    '  const entryN = <i32>input(0)',
+    '  const exitN = <i32>input(1)',
+    '  if (count >= entryN) {',
+    '    let upper: f64 = -Infinity',
+    '    for (let i = 1; i <= entryN; i++) upper = Math.max(upper, highs[(count - i) % MAX])',
+    '    out(0, upper)',
+    '    if (close > upper) strategyEntry(0, 1, 0)',
+    '  }',
+    '  if (count >= exitN) {',
+    '    let lower: f64 = Infinity',
+    '    for (let i = 1; i <= exitN; i++) lower = Math.min(lower, lows[(count - i) % MAX])',
+    '    out(1, lower)',
+    '    if (close < lower) strategyClose(0)',
+    '  }',
+    '  highs[count % MAX] = high',
+    '  lows[count % MAX] = low',
+    '  count++',
+    '}',
+  ].join('\n'),
+}
+
+/**
+ * 打板（涨停次日）：日线上收盘封在涨停价（收 = 高 = 前收 × (1 + 涨跌幅限制)，按 0.01 元取整）的那天，次日开盘买进，持有一天、第三天开盘卖出。
+ * 涨跌幅限制是参数：主板 10%，创业板、科创板 20%，ST 5%（沪深交易所交易规则；按品种分板块的自动判断这个示例不做）。只在 A 股日线上有意义。
+ */
+export const LIMIT_UP_SCRIPT = {
+  title: 'Limit-up Next Day',
+  overlay: true,
+  inputs: [{ key: 'limit', title: 'Price limit, %', type: 'float', default: 10, min: 1, max: 30, step: 1 }],
+  outputs: [
+    {
+      title: 'Limit up',
+      kind: 'marker',
+      color: '#ff1744',
+      shape: 'triangle-down',
+      position: 'above',
+      text: 'Limit up',
+    },
+  ],
+  strategy: { initial_capital: 100000, qty_type: 'fixed', qty_value: 100, signals: ['Limit-up'] },
+  source: [
+    'let previousClose: f64 = NaN',
+    'let holding: bool = false',
+    SIGNATURE,
+    '  if (holding) {',
+    '    strategyClose(0)',
+    '    holding = false',
+    '  }',
+    '  if (!isNaN(previousClose)) {',
+    '    const limit = Math.round(previousClose * (1.0 + input(0) / 100.0) * 100.0) / 100.0',
+    '    if (close >= limit - 0.005 && close >= high - 0.005) {',
+    '      out(0, high)',
+    '      strategyEntry(0, 1, 0)',
+    '      holding = true',
+    '    }',
+    '  }',
+    '  previousClose = close',
+    '}',
+  ].join('\n'),
+}
+
+export type ExampleScript = {
+  id: 'engulfing' | 'hammer' | 'doji' | 'ma-cross' | 'turtle' | 'limit-up'
+  script: string
+}
 
 /** 指标库「示例」里的脚本：script 是存在图层上的那份定义文本；名字与说明在界面里（跟界面语言走）。 */
 export const EXAMPLE_SCRIPTS: readonly ExampleScript[] = [
   { id: 'engulfing', script: JSON.stringify(ENGULFING_SCRIPT) },
   { id: 'hammer', script: JSON.stringify(HAMMER_SCRIPT) },
   { id: 'doji', script: JSON.stringify(DOJI_SCRIPT) },
+  { id: 'ma-cross', script: JSON.stringify(MA_CROSS_SCRIPT) },
+  { id: 'turtle', script: JSON.stringify(TURTLE_SCRIPT) },
+  { id: 'limit-up', script: JSON.stringify(LIMIT_UP_SCRIPT) },
 ]

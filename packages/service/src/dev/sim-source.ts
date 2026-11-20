@@ -13,20 +13,24 @@ import {
   isSimCnChanges,
   isSimCnBoards,
   isSimCnDragonTiger,
+  isSimCnPremarket,
   isSimCnPool,
   isSimCnSnapshot,
   loadSimDirectory,
   querySimCnChanges,
   querySimCnBoards,
   querySimCnDragonTiger,
+  querySimCnPremarket,
   querySimCnPool,
   querySimCnSnapshot,
   querySimDataset,
   SIM_EPOCH,
+  SIM_INSTRUMENTS,
   SIM_VENUES,
   simCnChangesSpecs,
   simCnBoardSpecs,
   simCnDragonTigerSpecs,
+  simCnPremarketSpecs,
   simFactors,
   simCnPoolSpecs,
   simCnSnapshotSpecs,
@@ -35,6 +39,7 @@ import {
 } from '@katanaview/market/sim'
 import {
   CAPABILITY_IDS,
+  hasCapability,
   WireError,
   type ReasonCode,
   type ServedSource,
@@ -42,6 +47,8 @@ import {
   type SourceInfo,
   type Text,
 } from '@katanaview/market/wire'
+import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
+import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
@@ -91,6 +98,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnSnapshotSpecs(),
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
+      ...simCnPremarketSpecs(),
     ],
   }
 }
@@ -138,11 +146,71 @@ export function simAdapter({
             : isSimCnBoards(dataset)
               ? querySimCnBoards(clock, dataset, params)
               : isSimCnSnapshot(dataset)
-                ? querySimCnSnapshot(clock, params)
+                ? querySimCnSnapshot(clock, params, dataset)
                 : isSimCnDragonTiger(dataset)
                   ? querySimCnDragonTiger(clock, dataset, params)
-                  : querySimDataset(clock, dataset, params)
+                  : isSimCnPremarket(dataset)
+                    ? querySimCnPremarket(clock, dataset, params)
+                    : querySimDataset(clock, dataset, params)
       },
     }),
   }
 }
+
+/** 模拟行情里没有的 A 股报 not_found（模拟的 A 股只有几只）。 */
+function known(ref: string): string {
+  if (!SIM_INSTRUMENTS.some((item) => item.ref === ref))
+    throw new WireError('not_found', `模拟行情里没有 ${ref} 这只 A 股`)
+  return ref
+}
+
+const isAshareVenue = (venue: string) => (ASHARE_VENUES as readonly string[]).includes(venue)
+
+/**
+ * 模拟行情作为 A 股的能力提供方（#1614）：开发 / 测试入口里的 A 股数据源可以把目录、日K、分钟K、实时行情、复权因子（和有盘口时的五档）指到它，
+ * 浏览器测试用它认「选了别的源以后图上的价格真的来自那个源」。模拟的 A 股品种用真实场所（XSHG / XSHE / BJSE，决策记录 0047），
+ * 品种 id 就是「代码.场所」，和内置的 A 股公开数据同一套写法，所以不用换 ref；目录里只留这几个场所的品种。
+ */
+export function simAshareProvider(adapter: SourceAdapter = simAdapter()): AshareProvider {
+  const info = adapter.info()
+  return {
+    id: SIM_SOURCE_ID,
+    name: info.name,
+    provides: [
+      'directory',
+      'bars.daily',
+      'bars.minute',
+      'quotes',
+      'adjustFactors',
+      ...(hasCapability(info, 'depth') ? (['depth5'] as const) : []),
+    ],
+    open: (clock) => {
+      const source = adapter.open(clock)
+      const feed = source.feed
+      return {
+        feed: feed && {
+          getBars: async (request) => feed.getBars({ ...request, symbol: known(request.symbol) }),
+          subscribeBars: (request, onBar, onStatus, onReset) =>
+            feed.subscribeBars({ ...request, symbol: known(request.symbol) }, onBar, onStatus, onReset),
+          subscribeDepth:
+            feed.subscribeDepth &&
+            ((request, onDepth, onStatus) =>
+              feed.subscribeDepth!({ ...request, symbol: known(request.symbol) }, onDepth, onStatus)),
+        },
+        directory:
+          source.directory &&
+          (async () => {
+            const found = await source.directory!()
+            const own = found.instruments.filter((item) => isAshareVenue(item.venue))
+            const refs = new Set(own.map((item) => item.ref))
+            return { instruments: own, quotes: new Map([...found.quotes].filter(([ref]) => refs.has(ref))) }
+          }),
+        subscribeQuotes: source.subscribeQuotes,
+        factors: async (symbol) => simFactors(symbol),
+      }
+    },
+  }
+}
+
+/** 开发 / 测试入口里 A 股数据源的额外提供方：模拟行情。 */
+export const simAshareProviders = (): AshareProviderSet => ashareProviderSet([simAshareProvider()])

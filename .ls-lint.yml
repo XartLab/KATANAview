@@ -88,6 +88,10 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
+  packages/script/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
   packages/ledger/src:
     .dir: kebab-case
     .ts: kebab-case
@@ -139,6 +143,11 @@ ignore:
   - factory/plans
   - 'factory/**/__pycache__'
   - 'bridges/**/__pycache__'
+  # 搬来的 Rust 源码（degenview 的 Pine 引擎，#2151）：目录与文件名照上游（Rust 用下划线），不改名；Cargo 的清单文件名由工具定
+  - packages/pine-wasm/upstream
+  - packages/pine-wasm/target
+  - packages/pine-wasm/Cargo.toml
+  - packages/pine-wasm/Cargo.lock
   # Agentskills 技能的上游出处记录，文件名由技能库定（大写 SOURCE.json），不改名
   - '.claude/skills/*/SOURCE.json'
   # Agentskills 同步的补丁：路径照搬受管文件的原路径，文件名由 agentskills_sync.py 定

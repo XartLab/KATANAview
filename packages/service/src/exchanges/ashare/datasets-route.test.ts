@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 能力路由（#1614）不能丢数据集：ashareAdapter 拆成「内置 provider + 路由层」之前，内置的 query 支持下面这 28 个数据集
+// （前 22 个自 main 的 b984dc9a7，packages/service/src/exchanges/ashare/index.ts 的 query：isMarketDataset 的两个、cn.adjustFactors、cn.changes、cn.boards、
+// cn.fundFlow、cn.stockFlow、cn.hotStocks、cn.intraday、cn.news，加上 CN_POOLS、CN_DERIVED、涨停原因、题材、题材矩阵、涨跌分布、龙虎榜的数据集）。
+// 名单写死当基线：少一个、多一个都红；每一个都经路由层走到内置的取数，拿到的表与路由出现之前同形（dataset 编号对、来源写明），
+// 并且不管能力怎么选源，数据集都还是内置的取（数据集的选源是另一套，偏好 datasetSources）。不连外网：打在本机的假上游上。
+import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import { simAshareProviders } from '../../dev/sim-source.ts'
+import { ashareAdapter, ashareInfo } from './index.ts'
+import { createRoutingStore } from './routing.ts'
+
+const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unknown>]> = [
+  ['cn.snapshot', {}],
+  ['cn.indices', {}],
+  ['cn.adjustFactors', { symbol: '600519.XSHG' }],
+  ['cn.changes', { types: ['rocket_launch'] }],
+  ['cn.boards', { type: 'concept' }],
+  ['cn.fundFlow', { type: 'industry' }],
+  ['cn.stockFlow', {}],
+  ['cn.hotStocks', { list: 'popularity' }],
+  ['cn.intraday', {}],
+  ['cn.news', {}],
+  ['cn.limitUp', {}],
+  ['cn.broken', {}],
+  ['cn.limitDown', {}],
+  ['cn.prevLimitUp', {}],
+  ['cn.ladder', {}],
+  ['cn.sentiment', {}],
+  ['cn.limitUpReasons', {}],
+  ['cn.themes', {}],
+  ['cn.themeMatrix', {}],
+  ['cn.breadth', {}],
+  ['cn.dragonTiger', {}],
+  ['cn.dragonTigerSeats', { symbol: '600519.XSHG' }],
+  // 盘前与场外（#2166）：基线之后新增的六个。
+  ['cn.overseas', {}],
+  ['cn.globalIndices', {}],
+  ['cn.futures', {}],
+  ['cn.futuresOI', {}],
+  ['cn.announcements', {}],
+  ['cn.auction', {}],
+]
+
+let fake: FakeAshare | undefined
+afterEach(async () => {
+  await fake?.close()
+  fake = undefined
+})
+
+const EVENING = Date.parse('2026-10-22T12:00:00Z')
+const clock: ServiceClock = { now: () => EVENING, every: () => () => {} }
+const signal = new AbortController().signal
+
+async function open(withSim: boolean) {
+  fake = await startFakeAshare({ now: () => EVENING })
+  const router = ashareAdapter({
+    endpoints: fake.endpoints,
+    now: () => EVENING,
+    routing: createRoutingStore({}),
+    ...(withSim ? { providers: simAshareProviders() } : {}),
+  })
+  return router
+}
+
+describe('A 股数据集在路由层之后一个不少', () => {
+  it('基线名单与能力声明里的数据集一致（28 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(28)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(28)
+    expect(
+      ashareInfo()
+        .datasets!.map((spec) => spec.id)
+        .sort(),
+    ).toEqual(BASELINE.map(([id]) => id).sort())
+  })
+
+  it('每一个都经路由层走到内置的取数，表同形', { timeout: 120_000 }, async () => {
+    const source = (await open(false)).open(clock)
+    const tables = new Map<string, DatasetTable>()
+    // 各家上游各有各的限频队列，并发取，总时间由最慢的一家定。
+    await Promise.all(
+      BASELINE.map(async ([id, params]) => {
+        const table = await source.query!(id, params, signal).catch((error: unknown) => {
+          // 假上游给不出的，也得是内置报的上游原因，不能是「没有这个数据集」。
+          expect(error, id).toBeInstanceOf(WireError)
+          expect((error as WireError).code, id).not.toBe('not_found')
+          return null
+        })
+        if (!table) return
+        expect(table.dataset, id).toBe(id)
+        expect(table.source.provider, id).toBeTruthy()
+        tables.set(id, table)
+      }),
+    )
+    // 假上游能给的数据集不能比 main 上少：这些在拆分之前的单测里都有表。
+    for (const id of [
+      'cn.snapshot',
+      'cn.indices',
+      'cn.adjustFactors',
+      'cn.changes',
+      'cn.boards',
+      'cn.fundFlow',
+      'cn.stockFlow',
+      'cn.hotStocks',
+      'cn.intraday',
+      'cn.news',
+      'cn.limitUp',
+      'cn.limitUpReasons',
+      'cn.themes',
+      'cn.breadth',
+      'cn.dragonTiger',
+    ])
+      expect(tables.has(id), `${id} 应该取得到表`).toBe(true)
+  })
+
+  it('能力都指到别的源以后，数据集还是内置的取（不跟能力路由走）', async () => {
+    const router = await open(true)
+    for (const capability of ['directory', 'bars.daily', 'quotes', 'adjustFactors'] as const)
+      expect(await router.routing.select(capability, 'sim')).toEqual({ ok: true })
+    const source = router.open(clock)
+    const snapshot = await source.query!('cn.snapshot', {}, signal)
+    expect(snapshot.dataset).toBe('cn.snapshot')
+    expect(snapshot.source.provider).not.toBe('sim')
+    const factors = await source.query!('cn.adjustFactors', { symbol: '600519.XSHG' }, signal)
+    // 复权因子数据集取内置的新浪因子；能力路由的 adjustFactors 指到了模拟行情，两者互不影响。
+    expect(factors.rows.length).toBeGreaterThan(0)
+  })
+})

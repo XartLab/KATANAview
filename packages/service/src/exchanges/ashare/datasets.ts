@@ -24,8 +24,9 @@ import { refOf, toInstrument, tencentSymbol, type AshareSymbol } from './symbols
 import { QUOTE_BATCH, type Tencent, type TencentQuote } from './tencent.ts'
 
 const BEIJING = 8 * 3_600_000
-const LIVE_TTL = 60_000
-const IDLE_TTL = 600_000
+/** 全市场快照的缓存多久过期：盘中 60 秒、盘后 10 分钟（情绪分的行情输入 market-input.ts 用同一对）。 */
+export const LIVE_TTL = 60_000
+export const IDLE_TTL = 600_000
 
 /** 主要指数（腾讯写法的代码段见 symbols.ts）。 */
 const INDICES: readonly AshareSymbol[] = [
@@ -168,6 +169,8 @@ export function createDatasets(options: DatasetsOptions) {
   }
 
   return {
+    /** 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。 */
+    fresh: (): Promise<DatasetTable> => reasoned(loadSnapshot),
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {
       if (dataset === CN_SNAPSHOT.id) {
         const parsed = CN_SNAPSHOT.params.safeParse(params)

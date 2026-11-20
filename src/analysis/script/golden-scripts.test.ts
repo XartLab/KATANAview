@@ -3,7 +3,7 @@ import { computeStudy, studyDef, type Bar } from '@katanaview/chart'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript } from './definition'
-import { compileScript, runScript } from './engine'
+import { compileScript, runScript } from '@katanaview/script/engine'
 import {
   AO_SCRIPT,
   BOLLINGER_SCRIPT,

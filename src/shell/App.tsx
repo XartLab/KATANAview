@@ -369,6 +369,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             onCreate={() => {
               createTab()
             }}
+            onTemplate={(templateId) => {
+              const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
+              if (id) go(id)
+            }}
             onNewWindow={() => openWindow()}
           />
           <WorkspaceQuickMenu

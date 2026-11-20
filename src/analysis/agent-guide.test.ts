@@ -12,7 +12,7 @@ describe('给 Agent 看的分析工具说明', () => {
     const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })
     for (const name of COMPONENT_NAMES) expect(guide).toContain(`- ${name}：`)
     for (const name of catalog.functions.keys()) expect(guide).toContain(`- ${name}(`)
-    expect(guide).toContain('format?（price|percent|number|compact|auto|time|clock；')
+    expect(guide).toContain('format?（price|percent|number|compact|auto|time|clock|datetime；')
     expect(guide).toContain('value（数；数，必须来自平台函数，不许写死）')
     expect(guide).toContain('children（子组件 id 清单；')
     // 协议的英文样板不进来。
@@ -34,7 +34,9 @@ describe('给 Agent 看的分析工具说明', () => {
 
   // 预算随目录长：#443 的盘面视图（分组列表、药丸、分段条、进度条、居中条列表、分布柱、时间流、序列图、热图、瀑布）
   // 与 #1033 的 Plot、transform、输入控件、#1069 的来源角标合到一起，实测 10820 字，放到 11500。
+  // 2026-11-21：加 Ladder 等 6 件后，原 11500 会截掉 A 股必要属性；数随件数涨，下次件再多就把 A 股件的说明拆成按需加载的一节。
+  // 这次实测 11701 字，上限放到 12900（约留 10% 余量）。
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(11500)
+    expect(guide.length).toBeLessThan(12900)
   })
 })

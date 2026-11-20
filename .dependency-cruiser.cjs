@@ -6,6 +6,7 @@
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
 // 组件框架在 XartLab/KatanaUI 的 @katana-ui/react 与 @katana-ui/tokens（决策记录 0049，#2 起改为外部依赖）：应用 → 它们，只从包的出口引入（ui-only-via-entry）。
 // 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
+// 脚本的运行时（编译成 WASM、按根运行）在 @katanaview/script（决策记录 0036、2026-11-15「脚本策略接口」）：也是最底下的一层，浏览器的脚本 Worker 与服务的 Worker 线程用同一份。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -126,6 +127,29 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'script-standalone',
+      severity: 'error',
+      comment:
+        '脚本运行时（packages/script）是最底下的一层：不依赖应用和任何别的 @katanaview 包。浏览器的脚本 Worker 与服务的 Worker 线程用它，它不知道他们。',
+      from: { path: '^packages/script/' },
+      to: { path: '^(src|packages/(?!script/))' },
+    },
+    {
+      name: 'pine-wasm-standalone',
+      severity: 'error',
+      comment:
+        'Pine 引擎包（packages/pine-wasm，GPL-3.0-only，决策记录见 #2151）：不依赖应用和任何别的 @katanaview 包；它的源码也不许拷到别的包里。应用（AGPL-3.0）引用它可以。',
+      from: { path: '^packages/pine-wasm/' },
+      to: { path: '^(src|packages/(?!pine-wasm/))' },
+    },
+    {
+      name: 'script-no-node-builtins',
+      severity: 'error',
+      comment: '脚本运行时不引入 Node 内置模块（node:*）：浏览器与服务加载同一份。测试文件可以。',
+      from: { path: '^packages/script/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'alerts-no-node-builtins',
       severity: 'error',
       comment:
@@ -217,12 +241,13 @@ module.exports = {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing）引入，不许伸手进包的内部文件。',
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/script、@katanaview/script/engine）引入，不许伸手进包的内部文件。' +
+        '（@katanaview/script/engine 带编译器，只有脚本 Worker 与测试用，见 app-script-compiler-in-worker-only。）',
       from: { path: '^src/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -235,9 +260,10 @@ module.exports = {
         // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
+        // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues)\\.ts$',
+          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -260,7 +286,7 @@ module.exports = {
         '指标脚本的编译器（AssemblyScript，约 15 MB）只给脚本 Worker 用：主线程的入口不许经任何一条引用链摸到它（决策记录 0036）。' +
         '摸到了，每次开页面都要先下载并求值编译器，页面首开慢几秒。',
       from: { path: '^src/main\\.tsx$' },
-      to: { path: '^src/analysis/script/engine\\.ts$', reachable: true },
+      to: { path: '^packages/script/src/engine\\.ts$', reachable: true },
     },
     // 应用内部分层，从下到上：styles（与 logging、time、hotkeys、i18n 并列最底层）→ ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
     // 只许往下依赖；测试文件可以跨层拿夹具。
@@ -286,6 +312,14 @@ module.exports = {
         'hotkeys（快捷键表：动作、默认键、作用范围，以及按键匹配与显示）是跟 styles、logging 并列的最底层：各层都能读它，它自己不依赖应用里的任何目录。',
       from: { path: '^src/hotkeys/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(?!hotkeys/)' },
+    },
+    {
+      name: 'app-plugins-is-base',
+      severity: 'error',
+      comment:
+        'plugins（前端插件宿主：登记表、撤销、激活次序，决策记录 0056）是跟 styles、hotkeys 并列的最底层：面板、命令、菜单等各层往它上面登记，它自己不依赖应用里的任何目录，也就不知道扩展点里登记的是什么。',
+      from: { path: '^src/plugins/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!plugins/)' },
     },
     {
       name: 'app-time-is-base',
@@ -442,8 +476,8 @@ module.exports = {
       from: {
         path: '^src/',
         pathNot:
-          '^src/(styles|logging|time|hotkeys|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
-          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|painters)\\.ts$',
+          '^src/(styles|logging|time|hotkeys|plugins|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
+          '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|pine-worker|painters)\\.ts$',
       },
       to: {},
     },
@@ -452,8 +486,9 @@ module.exports = {
       severity: 'error',
       comment:
         '面板之间不互相引入（照 VS Code 的 contrib 互不引用）：所有面板共用的放 panels/kit，台账类面板共用的放 panels/ledger-tables。' +
+        'panels/packs 是内置包的登记（原 registry.ts 那张导入表拆成几份，决策记录 0056 第 2 步），它本来就要引各个面板的 spec，不在此限。' +
         '现有的跨面板引用记在 .dependency-cruiser-known-violations.json，只许减不许增。',
-      from: { path: '^src/panels/([^/]+)/', pathNot: '^src/panels/(kit|ledger-tables)/|\\.test\\.tsx?$' },
+      from: { path: '^src/panels/([^/]+)/', pathNot: '^src/panels/(kit|ledger-tables|packs)/|\\.test\\.tsx?$' },
       to: { path: '^src/panels/[^/]+/', pathNot: '^src/panels/($1|kit|ledger-tables)/' },
     },
     // 图表包内部分层（照 lightweight-charts 的 model / renderers / gui / api），从下到上：
@@ -563,9 +598,12 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       comment:
-        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
+        '引入的东西必须解析得到。例外：Vite 插件给的虚拟模块 virtual:*（现在只有 virtual:message-classes，scripts/message-classes-plugin.ts，#1506），它构建时才有，不在磁盘上。另一个例外：@katanaview/pine-wasm/pine.wasm?url，包的 exports 指向 .wasm 文件，依赖分析器解析不了二进制扩展名，Vite 认（Pine 引擎的 Worker 用它拿加载地址）。再一个例外：@excalidraw/excalidraw/index.css，包的 exports 按 development / production 条件给样式，依赖分析器的解析不认条件，Vite 认。',
       from: {},
-      to: { couldNotResolve: true, pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$'] },
+      to: {
+        couldNotResolve: true,
+        pathNot: ['^virtual:', '^@excalidraw/excalidraw/index\\.css$', '^@katanaview/pine-wasm/pine\\.wasm\\?url$'],
+      },
     },
   ],
   options: {

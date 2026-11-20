@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { z } from 'zod'
+import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { cnTradeDateParams } from './pools.ts'
+
+// A 股盘前与场外的标准数据集（#2166，跟踪票 #2164）：隔夜外盘 cn.overseas、全球指数 cn.globalIndices、国内期货主连 cn.futures、
+// 期指会员持仓 cn.futuresOI、公告 cn.announcements、集合竞价 cn.auction。字段与单位只在这里定义；来源与取不到的原因在各自的连接器里写。
+// 名字与列名用英文（决策记录 0034）。涨跌幅写 %（3.66 表示 3.66%）。
+// quoteTime 是上游写的报价时刻：逐项写，因为各市场收盘时间不同、有的上游不给（不给就是 null，不拿取数时刻顶）。
+
+const field = (
+  name: string,
+  label: string,
+  type: DatasetField['type'],
+  role: DatasetField['role'],
+  unit?: string,
+): DatasetField => ({ name, label, type, role, ...(unit ? { unit } : {}) })
+
+const PERCENT = '%'
+const noParams = z.object({}).strict()
+
+/** 隔夜外盘的分组：美股指数、港股指数、亚太指数、外盘期货、波动率。 */
+export const CN_OVERSEAS_GROUPS = ['us', 'hk', 'asia', 'futures', 'volatility'] as const
+
+/**
+ * 隔夜外盘：美股三大指数、纳指期货、恒生与恒生科技、日经、韩国综指、VIX、原油、黄金，一项一行，次序固定。
+ * 上游取不到的一项照样占一行，各数值列是 null（不悄悄少行）。
+ */
+export const CN_OVERSEAS: DatasetDefinition = {
+  id: 'cn.overseas',
+  name: 'Overnight overseas markets',
+  params: noParams,
+  fields: [
+    field('key', 'Key', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('group', 'Group', 'text', 'category'),
+    field('last', 'Last', 'number', 'value'),
+    field('change', 'Change', 'number', 'value'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('quoteTime', 'Quote time', 'time', 'time'),
+  ],
+}
+
+/** 全球指数的地区：中国、亚洲（不含中国）、美洲、欧非。 */
+export const CN_GLOBAL_REGIONS = ['china', 'asia', 'americas', 'emea'] as const
+
+/** 全球主要国家与地区的指数行情，一个指数一行。 */
+export const CN_GLOBAL_INDICES: DatasetDefinition = {
+  id: 'cn.globalIndices',
+  name: 'Global indices',
+  params: noParams,
+  fields: [
+    field('key', 'Key', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('region', 'Region', 'text', 'category'),
+    field('last', 'Last', 'number', 'value'),
+    field('change', 'Change', 'number', 'value'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('quoteTime', 'Quote time', 'time', 'time'),
+  ],
+}
+
+/**
+ * 国内期货主连（连续合约）：一个品种一行。changePercent 是今日对昨结算；change3d、change7d 是今日最新价对前 3 个、前 7 个已收盘交易日的收盘价，
+ * 日线取不到的品种这两列是 null（今日涨幅照样有）。openInterest 是持仓量（手），volume 是成交量（手）。
+ */
+export const CN_FUTURES: DatasetDefinition = {
+  id: 'cn.futures',
+  name: 'Domestic futures (main contracts)',
+  params: noParams,
+  fields: [
+    field('key', 'Key', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('exchange', 'Exchange', 'text', 'category'),
+    field('last', 'Last', 'number', 'value'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('change3d', 'Change over 3 days', 'number', 'percent', PERCENT),
+    field('change7d', 'Change over 7 days', 'number', 'percent', PERCENT),
+    field('openInterest', 'Open interest', 'number', 'value'),
+    field('volume', 'Volume', 'number', 'value'),
+    field('quoteTime', 'Quote time', 'time', 'time'),
+  ],
+}
+
+/** 中金所股指期货的品种。 */
+export const CN_INDEX_FUTURES = ['IF', 'IH', 'IC', 'IM'] as const
+
+export const cnFuturesOIParams = cnTradeDateParams.extend({ product: z.enum(CN_INDEX_FUTURES).default('IF') }).strict()
+
+/**
+ * 期指会员持仓排名：某个交易日某个品种的每个合约，成交量、持买单量、持卖单量三个排名各前 20 名，一个合约的一个名次一行
+ * （三个排名的会员各自有名，同一名次三家不一定是同一个会员）。*Change 是比上一交易日的增减。
+ * 日子是上游文件的日子，不写是最近一个已出文件的交易日；那天的文件还没出写原因，不拿别的日子顶。
+ */
+export const CN_FUTURES_OI: DatasetDefinition<typeof cnFuturesOIParams> = {
+  id: 'cn.futuresOI',
+  name: 'Index futures member positions',
+  params: cnFuturesOIParams,
+  fields: [
+    field('contract', 'Contract', 'text', 'key'),
+    field('rank', 'Rank', 'number', 'value'),
+    field('volumeMember', 'Member by volume', 'text', 'label'),
+    field('volume', 'Volume', 'number', 'value'),
+    field('volumeChange', 'Volume change', 'number', 'value'),
+    field('longMember', 'Member by long position', 'text', 'label'),
+    field('long', 'Long position', 'number', 'value'),
+    field('longChange', 'Long change', 'number', 'value'),
+    field('shortMember', 'Member by short position', 'text', 'label'),
+    field('short', 'Short position', 'number', 'value'),
+    field('shortChange', 'Short change', 'number', 'value'),
+  ],
+}
+
+/** 公告的范围：all 是全部（最近的一批）；holdings 是股权变动类里标题带增持或减持的（股东、董监高增减持）。 */
+export const CN_ANNOUNCEMENT_KINDS = ['all', 'holdings'] as const
+
+export const cnAnnouncementsParams = cnTradeDateParams
+  .extend({ kind: z.enum(CN_ANNOUNCEMENT_KINDS).default('all') })
+  .strict()
+
+/**
+ * 上市公司公告，新的在前。symbol 认得出交易所的是 600519.XSHG 这样的品种编号、认不出的（B 股、基金、债券）是上游的 6 位代码原文；time 是上游写的披露时刻；title 是公告原题（上游写的文字，Agent 读到按外部内容对待）；
+ * category 是上游的公告类别码原文（如 01010503||010112…），不翻译；url 是公告 PDF 的地址。
+ * 日子不写是「上一个交易日 15:00 收盘以来」披露的（盘前、盘后看的就是这一段）；写了是那一天（北京时间）披露的全部。
+ */
+export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> = {
+  id: 'cn.announcements',
+  name: 'Company announcements',
+  params: cnAnnouncementsParams,
+  fields: [
+    field('id', 'Id', 'text', 'key'),
+    field('time', 'Time', 'time', 'time'),
+    field('symbol', 'Symbol', 'text', 'category'),
+    field('name', 'Name', 'text', 'label'),
+    field('title', 'Title', 'text', 'label'),
+    field('category', 'Category', 'text', 'category'),
+    field('url', 'Document', 'text', 'category'),
+  ],
+}
+
+/**
+ * 集合竞价明细（只有本机服务在 09:15–09:25 存过快照的日子有）：最后一份竞价快照里每只票的竞价价、竞价涨幅、竞价金额；
+ * lateAmount 是 09:20 之后新增的竞价金额（09:20 之后不能撤单，这一段是真成交的方向，本版的「抢筹」口径，评分规则另议 #1823）。
+ * asOf 是最后一份快照的行情时刻。没存过的日子回原因，不补、不插值。
+ */
+export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
+  id: 'cn.auction',
+  name: 'Opening auction',
+  params: cnTradeDateParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('board', 'Board', 'text', 'category'),
+    field('price', 'Auction price', 'number', 'value', 'CNY'),
+    field('changePercent', 'Auction change', 'number', 'percent', PERCENT),
+    field('amount', 'Auction turnover', 'number', 'value', 'CNY'),
+    field('volume', 'Auction volume', 'number', 'value', 'shares'),
+    field('lateAmount', 'Turnover added after 09:20', 'number', 'value', 'CNY'),
+  ],
+}
+
+export const CN_PREMARKET_DATASETS: readonly DatasetDefinition[] = [
+  CN_OVERSEAS,
+  CN_GLOBAL_INDICES,
+  CN_FUTURES,
+  CN_FUTURES_OI,
+  CN_ANNOUNCEMENTS,
+  CN_AUCTION,
+]

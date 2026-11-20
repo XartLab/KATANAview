@@ -34,7 +34,9 @@ import {
   type ReplaySave,
   type ReplayTemplate,
 } from '../../src/connections/replay'
-import { sourceById } from '../../src/connections/sources'
+import { datasetProvider, sourceById } from '../../src/connections/sources'
+import { createBriefBook } from '../../src/analysis/brief/book'
+import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
   createLocalServiceMonitor,
   type LocalServiceMonitor,
@@ -440,7 +442,9 @@ const store = createStore({
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
     soundEvents: DEFAULT_SOUND_EVENTS,
-    appearance: DEFAULT_APPEARANCE,
+    // 面板测试台从 Console 起步：大多数用例断言的是 Console 的色值与样式。默认主题是 Graphite（#1775），
+    // Graphite 由主题、涨跌颜色、对比度这几份用例切过去测。
+    appearance: { ...DEFAULT_APPEARANCE, theme: 'console' } as Appearance,
     oneTap: false,
     tradeAccount: '',
     closeMute: null,
@@ -461,6 +465,8 @@ const store = createStore({
   },
   workspace: { workspaces },
 })
+// 根节点没写 data-theme 时 tokens.css 的 :root 就是默认主题 Graphite，所以起步的 Console 要把属性写上。
+applyAppearance(document.documentElement, store.state.prefs.appearance, false)
 // 画图与同步方式也照样放进宿主的工作区：图表照应用一样从宿主的工作区读同步范围里的画图（kit/drawing-scope.ts）。
 const mirrorDrawings = () =>
   store.setState((state) => ({
@@ -520,9 +526,20 @@ const openedJournal: string[] = []
 const shownPanels: string[] = []
 const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
 const askedAgent: (string | null)[] = []
+// A 股看板的稿件（#1802）：默认只放内存；briefs=idb 存进真的 IndexedDB（测「接受后刷新还在」）。
+// 取数按测试台的连接与数据集来源（跟应用的控制器同一条路）。
+const briefs = createBriefBook({
+  ...(params.get('briefs') === 'idb' ? { port: idbBriefPort() } : {}),
+  lookup: (dataset) => {
+    const { connections, datasetSources } = store.state.prefs
+    const provider = datasetProvider(dataset, openSourceIds(connections), datasetSources)
+    return provider ? { spec: provider.spec, query: (params, signal) => provider.query(dataset, params, signal) } : null
+  },
+})
 const host: PanelHost = {
   store,
   ledger,
+  briefs,
   execution,
   ledgerAction: (action, origin = 'ui') => ledgerOutcome(ledger.action(action, origin)),
   riskAction: (action) => execution.risk.action(action),
@@ -991,6 +1008,10 @@ function Harness({ init }: { init: PanelInit }) {
   const menu = panelMenuEntries(ctx, {
     catalog: [],
     hasPanel: true,
+    add: noop,
+    maximize: noop,
+    maximized: false,
+    canMaximize: true,
     rename: noop,
     replace: noop,
     clone: () => {
