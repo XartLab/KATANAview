@@ -13,6 +13,7 @@ import {
   isSimCnChanges,
   isSimCnBoards,
   isSimCnDragonTiger,
+  isSimCnHistory,
   isSimCnPremarket,
   isSimCnPool,
   isSimCnSnapshot,
@@ -20,6 +21,7 @@ import {
   querySimCnChanges,
   querySimCnBoards,
   querySimCnDragonTiger,
+  querySimCnHistory,
   querySimCnPremarket,
   querySimCnPool,
   querySimCnSnapshot,
@@ -30,6 +32,7 @@ import {
   simCnChangesSpecs,
   simCnBoardSpecs,
   simCnDragonTigerSpecs,
+  simCnHistorySpecs,
   simCnPremarketSpecs,
   simFactors,
   simCnPoolSpecs,
@@ -99,6 +102,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
+      ...simCnHistorySpecs(),
     ],
   }
 }
@@ -151,7 +155,9 @@ export function simAdapter({
                   ? querySimCnDragonTiger(clock, dataset, params)
                   : isSimCnPremarket(dataset)
                     ? querySimCnPremarket(clock, dataset, params)
-                    : querySimDataset(clock, dataset, params)
+                    : isSimCnHistory(dataset)
+                      ? querySimCnHistory(clock, dataset, params)
+                      : querySimDataset(clock, dataset, params)
       },
     }),
   }
