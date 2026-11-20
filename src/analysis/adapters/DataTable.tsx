@@ -6,6 +6,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { datasetZone, type DisplayZone } from '../../time/zone'
 import { StaleNote } from '../../ui/StaleNote'
 import { ReasonText } from '../../ui/ReasonText'
 import type { Problem } from '../../i18n/problem'
@@ -34,6 +35,7 @@ function gridColumns(
   columns: readonly TableColumn[],
   scales: ReadonlyMap<string, number>,
   pick: CellPick | undefined,
+  zone: DisplayZone,
 ): GridColumn<Item>[] {
   return columns.map((column): GridColumn<Item> => {
     const read = (item: Item) => item.row[column.key]
@@ -86,7 +88,7 @@ function gridColumns(
     const format = column.format
     const shown = (item: Item) => {
       const value = read(item)
-      const cell = formatValue(value, format, { digits: column.digits, signed: column.signed })
+      const cell = formatValue(value, format, { digits: column.digits, signed: column.signed, zone })
       const unit = column.unitKey ? item.row[column.unitKey] : undefined
       return { cell, text: typeof value === 'number' && typeof unit === 'string' ? `${cell.text}${unit}` : cell.text }
     }
@@ -230,6 +232,7 @@ export function DataTable({
   pick,
   className,
   headOnly,
+  exchangeZone,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -242,9 +245,12 @@ export function DataTable({
   className?: string
   /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
   headOnly?: boolean
+  /** 这张表的钟点属于哪个交易所时区（TableData.exchangeZone）：时刻列默认按它写，全局显示时区选了别的才听全局的。 */
+  exchangeZone?: string | null
 }) {
   const { t } = useLingui()
-  useDisplayZone()
+  // 显示时区变了要重画时间（决策记录 0023）。
+  const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
   const all = sections.flatMap((section) => section.rows)
   const key = JSON.stringify(columns)
@@ -259,8 +265,8 @@ export function DataTable({
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick)
-  }, [key, scalesKey, pick])
+    return gridColumns(columns, scales, pick, zone)
+  }, [key, scalesKey, pick, zone])
   /* oxlint-enable react-hooks/exhaustive-deps */
   const widths = columnWidths(
     columns,

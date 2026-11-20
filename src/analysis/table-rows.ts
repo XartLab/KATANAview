@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetField } from '@katanaview/market/wire'
+import { datasetTimeZone, type DatasetField } from '@katanaview/market/wire'
 import type { Problem } from '../i18n/problem'
 import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 
@@ -75,6 +75,8 @@ export type TableData = {
   reason: string | Problem | null
   /** 表是停住的（最后一次的结果）：停在什么时候和为什么（决策记录 0037）。 */
   stale: Stale | null
+  /** 这张表的钟点属于哪个交易所时区（A 股的数据集是 Asia/Shanghai）；没有的跟全局显示时区。画时刻的组件经 time/zone.ts 的 datasetZone 解析。 */
+  exchangeZone: string | null
 }
 
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
@@ -84,15 +86,17 @@ const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
  * rows 绑的值：一列对象（stats 这类），query 的结果（带 fields 与 rows），或者取不到（带原因，取表的还带字段说明）。
  */
 export function tableData(value: unknown, order: TableOrder = {}): TableData {
-  if (isUnavailable(value)) return { rows: [], fields: value.fields ?? null, reason: value.unavailable, stale: null }
+  if (isUnavailable(value))
+    return { rows: [], fields: value.fields ?? null, reason: value.unavailable, stale: null, exchangeZone: null }
   if (typeof value === 'object' && value !== null && !Array.isArray(value) && 'rows' in value)
     return {
       rows: tableRows(value.rows, order),
       fields: 'fields' in value ? fieldsOf(value.fields) : null,
       reason: null,
       stale: staleOf(value),
+      exchangeZone: 'dataset' in value && typeof value.dataset === 'string' ? datasetTimeZone(value.dataset) : null,
     }
-  return { rows: tableRows(value, order), fields: null, reason: null, stale: null }
+  return { rows: tableRows(value, order), fields: null, reason: null, stale: null, exchangeZone: null }
 }
 
 /**

@@ -27,6 +27,7 @@ export function GroupedTable({
   onRow,
   rowLabel,
   pick,
+  exchangeZone,
 }: {
   columns: readonly TableColumn[]
   groups: readonly RowGroup[]
@@ -37,6 +38,8 @@ export function GroupedTable({
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
   pick?: CellPick
+  /** 同 DataTable：表里的钟点属于哪个交易所时区。 */
+  exchangeZone?: string | null
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const toggle = (key: string) =>
@@ -98,6 +101,7 @@ export function GroupedTable({
       onRow={onRow}
       rowLabel={rowLabel}
       pick={pick}
+      exchangeZone={exchangeZone}
     />
   )
 }
