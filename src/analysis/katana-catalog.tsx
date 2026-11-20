@@ -18,6 +18,7 @@ import { z } from 'zod'
 import { ChipGroup } from '@katana-ui/react'
 import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
+import { datasetZone } from '../time/zone'
 import { histogram } from './calc'
 import { citedFrom } from './cite-source'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
@@ -783,10 +784,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(TableApi, ({ props }) => {
       const { i18n } = useLingui()
-      const zone = useDisplayZone()
+      const display = useDisplayZone()
       const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
       const data = tableOf(props)
+      const zone = datasetZone(display, data.exchangeZone)
       return (
         // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示；写了列的先画真表头，骨架只占行区；
         // 2s 说仍在加载，10s 转琥珀条加重试（ui/Loading，#1234）。
@@ -802,6 +804,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             reason={data.reason}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
+            exchangeZone={data.exchangeZone}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
             pick={pick}
@@ -826,6 +829,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           progress={props.progress}
           mutedLabel={props.mutedLabel}
           reason={data.reason}
+          exchangeZone={data.exchangeZone}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
           pick={pick}
@@ -887,12 +891,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(HistogramApi, ({ props }) => {
       const { i18n } = useLingui()
       // 右上角的数据时间按显示时区写，时区变了要重画（决策记录 0023）。
-      const zone = useDisplayZone()
+      const display = useDisplayZone()
       const label = props.label === undefined ? undefined : plainText(props.label)
       if (props.buckets && props.rows !== undefined) {
         const data = tableData(props.rows)
         const first = data.rows[0]
         const asOf = (props.rows as { asOf?: unknown } | null)?.asOf
+        const zone = datasetZone(display, data.exchangeZone)
         return (
           <BucketsView
             label={label}
@@ -966,14 +971,16 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           format={props.format}
           typeLabels={props.map}
           reason={data.reason}
+          exchangeZone={data.exchangeZone}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
         />
       )
     }),
     createComponentImplementation(SeriesApi, ({ props }) => {
-      const zone = useDisplayZone()
+      const display = useDisplayZone()
       const data = tableData(props.rows)
+      const zone = datasetZone(display, data.exchangeZone)
       const value = (cell: unknown) => (typeof cell === 'number' && Number.isFinite(cell) ? cell : null)
       return (
         <SeriesView

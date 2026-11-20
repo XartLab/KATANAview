@@ -24,7 +24,7 @@ export const simCnSnapshotSpecs = (): DatasetSpec[] => [
 export const isSimCnSnapshot = (dataset: string): boolean => dataset === CN_SNAPSHOT.id || dataset === CN_INDICES.id
 
 /** 模拟的主要指数：编号与次序同真实源（服务 ashare/datasets.ts 的 INDICES），名字用英文（这个文件不进翻译）。 */
-const SIM_INDICES: readonly { symbol: string; name: string; base: number }[] = [
+export const SIM_INDICES: readonly { symbol: string; name: string; base: number }[] = [
   { symbol: '000001.XSHG', name: 'SSE Composite', base: 3600 },
   { symbol: '399001.XSHE', name: 'SZSE Component', base: 11800 },
   { symbol: '399006.XSHE', name: 'ChiNext', base: 2700 },

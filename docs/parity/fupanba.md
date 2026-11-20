@@ -66,7 +66,7 @@
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | Z40 | 复盘总结 | 一句话总结与四个时段的盘面解读 | 部分 | 看板格「复盘总结」（`cn-recap`），做法同 Z30；四个时段的盘面解读要等指数分时；真实 Agent 与真实数据源未验证 | [#2165] | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
-| Z41 | 收盘速览 | 指数、成交、涨停跌停炸板率、昨日对比 | 有 | 「市场状态」（`cn-market-strip`）、「A 指数」，看板模板「盘后复盘」（`cn-after`）。真实数据源未验证（见文首） | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
+| Z41 | 收盘速览 | 指数、成交、涨停跌停炸板率、昨日对比 | 部分 | 缺昨日对比（移到 #2194）。已有：「市场状态」（`cn-market-strip`）、「A 指数」，看板模板「盘后复盘」（`cn-after`）。真实数据源未验证（见文首） | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z42 | 情绪与盈亏效应 | 普涨与接力分开判断 | 有 | `cn.sentiment`、`cn.prevLimitUp`、`cn.breadth` 经「市场宽度」「涨停池」显示 | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z43 | 题材热点、连板梯队与掉队样本、龙虎榜资金一览 | 盘后表格组 | 有 | 「盘后复盘」看板与「涨停复盘」看板（`cn-limit-up-review`） | — | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |
 | Z44 | 晚间公告与次日事件 | 盘后事件 | 部分 | 公告部分同 Z34（`cn-announcements`，默认最近一次收盘以来）；次日事件（经济日历）仍是内置扩展 `macro-calendar`，不含 A 股事件 | [#2166] | #1801「盘后（after-desk）」表；`src/analysis/board.ts` 注释（2026-11-12 读 84x.cn） |

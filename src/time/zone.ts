@@ -87,3 +87,12 @@ export function chartZone(setting: unknown, display: DisplayZone, exchange: stri
       return display
   }
 }
+
+/**
+ * 表格与时间流里的时刻按哪个时区写。数据集自己带着交易所的时区（exchange，A 股是 Asia/Shanghai，见市场包的 datasetTimeZone）时：
+ * 全局显示时区还是默认的「本地」，就按交易所写，首封 09:30 就是 09:30，不因为浏览器在别的时区变成 01:30；
+ * 用户在设置里明确选了 UTC 或某个城市，听用户的。没有 exchange 的数据集一直跟全局。
+ * 取舍：用户明确选「本地」跟没选分不出来（默认值就是「本地」），所以电脑不在上海又想看本地时刻，要选一个具体的时区。
+ */
+export const datasetZone = (display: DisplayZone, exchange: string | null): DisplayZone =>
+  display === 'local' && exchange !== null ? decodeDisplayZone(exchange) : display

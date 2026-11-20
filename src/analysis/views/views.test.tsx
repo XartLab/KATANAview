@@ -370,6 +370,34 @@ describe('分析组件的画法', () => {
     expect(html.match(/has-detail/g)).toHaveLength(1)
   })
 
+  it('A 股的时间流：默认的本地时区下也按北京时间写（09:30 不显示成 01:30），用户选了 UTC 才听用户的', () => {
+    // 北京时间 09:30:15 = 01:30:15 UTC；测试进程的时区是 UTC，全局显示时区默认是「本地」。
+    const rows = [{ at: Date.parse('2026-09-30T09:30:15+08:00'), name: 'A', kind: 'rocket_launch' }]
+    const feed = (exchangeZone: string | null) =>
+      textOf(<FeedView rows={rows} fields={{ time: 'at', name: 'name', type: 'kind' }} exchangeZone={exchangeZone} />)
+    expect(feed(null)).toContain('kc-an-feed-time">01:30:15')
+    expect(feed('Asia/Shanghai')).toContain('kc-an-feed-time">09:30:15')
+    setDisplayZone('utc')
+    expect(feed('Asia/Shanghai')).toContain('kc-an-feed-time">01:30:15')
+    setDisplayZone('America/New_York')
+    expect(feed('Asia/Shanghai')).toContain('kc-an-feed-time">21:30:15')
+  })
+
+  it('A 股的表：时刻列（首封）默认按北京时间写；不带交易所时区的表跟全局', () => {
+    const columns = [
+      { key: 'name', label: '名称', format: 'text' as const },
+      { key: 'firstSealedAt', label: '首封', format: 'clock' as const },
+    ]
+    const rows = [{ name: 'A', firstSealedAt: Date.parse('2026-09-30T09:30:15+08:00') }]
+    const table = (exchangeZone?: string | null) =>
+      textOf(<DataTable columns={columns} sections={[{ key: 's', rows }]} exchangeZone={exchangeZone} />)
+    expect(table()).toContain('>01:30<')
+    expect(table('Asia/Shanghai')).toContain('>09:30<')
+    expect(table('Asia/Shanghai')).not.toContain('>01:30<')
+    setDisplayZone('utc')
+    expect(table('Asia/Shanghai')).toContain('>01:30<')
+  })
+
   it('序列图：一条线一条柱同一纵轴，跨 0 画 0 线，图例写名字', () => {
     const html = textOf(
       <SeriesView

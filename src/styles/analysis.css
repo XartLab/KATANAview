@@ -175,6 +175,17 @@
   min-width: 0;
   overflow-x: auto;
 }
+/* 云图（MarketHeatmap）：件自己是 flex 列、画布 flex: 1，要有一个 flex 的父才撑得满。这层壳以前没有样式，是个按内容高的块，
+   画布只剩件里写的最小高度 240px（车道里一格 748px，占 32%）；现在跟着一格的高度走，复盘吧的「大盘云图」铺满一屏。
+   带「分组」下拉时下拉在上面，云图拿剩下的高。 */
+.kc-an-heat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
 .kc-an-table {
   width: 100%;
   border-collapse: collapse;
