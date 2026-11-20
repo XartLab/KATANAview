@@ -20,10 +20,16 @@ test('涨停复盘：连板梯队、风口题材、涨停池与回封、涨停�
     const ladder = tile(page, 'ladder')
     await expect(ladder.getByText('模拟沪主板'), '梯队有数').toBeVisible({ timeout: 30_000 })
     const titles = await ladder.locator('.kc-an-group-title').allTextContents()
-    expect(titles.map((text) => parseInt(text, 10)), '组名带连板数，从高到低').toEqual([3, 2, 1])
+    expect(
+      titles.map((text) => parseInt(text, 10)),
+      '组名带连板数，从高到低',
+    ).toEqual([3, 2, 1])
     await expect(ladder.getByText('晋级 1/1'), '三板这一组晋级 1/1').toBeVisible()
     await expect(ladder.getByText('晋级 0/2'), '二板这一组晋级 0/2').toBeVisible()
-    await expect(ladder.locator('.kc-an-readout').filter({ hasText: '封板率' }).locator('[data-slot="metric-value"]'), '封板率').toHaveText('66.7%')
+    await expect(
+      ladder.locator('.kc-an-readout').filter({ hasText: '封板率' }).locator('[data-slot="metric-value"]'),
+      '封板率',
+    ).toHaveText('66.7%')
   })
 
   await journeyStep(page, '风口题材与涨停池、回封', async () => {

@@ -17,7 +17,8 @@ test('题材异动：题材按涨停家数排，涨停一只一行带原因', as
       ['flow', '资金流向'],
       ['themes', '题材热点'],
       ['feed', '最新涨停'],
-    ] as const) await expect(tile(page, id), `题材异动里有「${name}」这一格`).toBeVisible()
+    ] as const)
+      await expect(tile(page, id), `题材异动里有「${name}」这一格`).toBeVisible()
   })
 
   await journeyStep(page, '题材按涨停家数从多到少排', async () => {

@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { A_SHARE_EVENING, column, expectClean, firstColumn, hasLaneData, openTab, openTemplate, tabNames, tile } from './ashare-kit'
+import {
+  A_SHARE_EVENING,
+  column,
+  expectClean,
+  firstColumn,
+  hasLaneData,
+  openTab,
+  openTemplate,
+  tabNames,
+  tile,
+} from './ashare-kit'
 import { expect, journeyStep, observe, test } from './verify-kit'
 
 // 旅程「综合看盘」（`pnpm verify drive fupanba-live-desk`，#2200、#2164；功能地图 fupanba-live-desk）：从模板新建「综合看盘」，
@@ -24,7 +34,9 @@ test('综合看盘：九格都在，涨跌结构、最新涨停、炸板回封�
       await expect(tile(page, id), `综合看盘里有格子「${id}」`).toBeVisible()
     for (const [id, names] of Object.entries(tabs))
       expect(await tabNames(tile(page, id)), `格子「${id}」叠着这几个页签`).toEqual(names)
-    await expect(tile(page, 'strip').getByText('上证指数'), '顶上的市场状态条有上证指数').toBeVisible({ timeout: 30_000 })
+    await expect(tile(page, 'strip').getByText('上证指数'), '顶上的市场状态条有上证指数').toBeVisible({
+      timeout: 30_000,
+    })
     await expect(tile(page, 'ladder').getByText('模拟沪主板'), '连板梯队有数').toBeVisible()
   })
 

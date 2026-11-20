@@ -23,7 +23,9 @@ test('看板工作台：联动、原数与来源、编辑布局、组件库、�
     await expect(seats, '没选票时席位格写怎么选').toContainText('选择一个品种看「龙虎榜席位」')
     await list.locator('[data-row]').first().click()
     await expect(seats.locator('.kc-an-badge').first(), '点了一行，席位格出买入榜').toBeVisible()
-    expect(new Set(await seats.locator('.kc-an-badge').allTextContents()), '席位分买入榜与卖出榜').toEqual(new Set(['买入榜', '卖出榜']))
+    expect(new Set(await seats.locator('.kc-an-badge').allTextContents()), '席位分买入榜与卖出榜').toEqual(
+      new Set(['买入榜', '卖出榜']),
+    )
   })
 
   await journeyStep(page, '新建「A 股盘面」', async () => {
@@ -47,7 +49,9 @@ test('看板工作台：联动、原数与来源、编辑布局、组件库、�
 
   await journeyStep(page, '数据来源与时点：格底一行来源，原数写来源与数据时点', async () => {
     const breadth = tile(page, 'breadth')
-    await expect(breadth.locator('.kc-board-source'), '每格格底一行来源').toHaveText(/^SOURCE · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+    await expect(breadth.locator('.kc-board-source'), '每格格底一行来源').toHaveText(
+      /^SOURCE · 模拟行情 · \d+ 秒刷新 · 非官方 API$/,
+    )
     const ladder = tile(page, 'ladder')
     await ladder.getByRole('button', { name: /的原数$/ }).click()
     for (const label of ['来源', '数据时点', '拿得到的时刻'])
@@ -59,7 +63,10 @@ test('看板工作台：联动、原数与来源、编辑布局、组件库、�
 
   await journeyStep(page, '编辑布局：拖格头换位置', async () => {
     await page.getByRole('button', { name: '编辑布局' }).click()
-    await expect(page.getByRole('button', { name: '编辑布局' }), '编辑布局按下去了').toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: '编辑布局' }), '编辑布局按下去了').toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     const movers = tile(page, 'movers')
     const before = (await movers.boundingBox())!
     const head = (await movers.locator('.kc-board-tile-head').boundingBox())!
@@ -72,7 +79,10 @@ test('看板工作台：联动、原数与来源、编辑布局、组件库、�
     await expect
       .poll(async () => (await movers.boundingBox())!.y, { message: '「涨幅榜」拖到了上面，位置变了' })
       .toBeLessThan(before.y)
-    await observe('涨幅榜拖动前后的位置', [[before.x, before.y], [(await movers.boundingBox())!.x, (await movers.boundingBox())!.y]])
+    await observe('涨幅榜拖动前后的位置', [
+      [before.x, before.y],
+      [(await movers.boundingBox())!.x, (await movers.boundingBox())!.y],
+    ])
   })
 
   await journeyStep(page, '组件库：搜、给一格加页签、新开一格、移除', async () => {
@@ -105,7 +115,10 @@ test('看板工作台：联动、原数与来源、编辑布局、组件库、�
     await added.getByRole('button', { name: /^移除/ }).click()
     await expect(tiles, '移除后回到原来的格数').toHaveCount(count)
     await page.getByRole('button', { name: '编辑布局' }).click()
-    await expect(page.getByRole('button', { name: '编辑布局' }), '点完成布局，退出编辑').toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('button', { name: '编辑布局' }), '点完成布局，退出编辑').toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
   })
 
   await journeyStep(page, '取不到：断开数据源，每格写原因，不写 0 也不留旧数', async () => {
@@ -116,11 +129,16 @@ test('看板工作台：联动、原数与来源、编辑布局、组件库、�
     await expect(board(page).locator('.kc-board-banner'), '看板顶上写没连数据源').toContainText('未连接 A 股数据源')
     for (const id of ['strip', 'boards', 'ladder', 'changes', 'breadth', 'movers', 'active']) {
       const cell = tile(page, id)
-      await expect(cell.locator('.kc-board-lack-text'), `「${id}」这一格写没有数据源提供`).toContainText('没有数据源提供', { timeout: 30_000 })
+      await expect(cell.locator('.kc-board-lack-text'), `「${id}」这一格写没有数据源提供`).toContainText(
+        '没有数据源提供',
+        { timeout: 30_000 },
+      )
       await expect(cell.locator('[data-col]'), `「${id}」没有留着旧数`).toHaveCount(0)
     }
     await openTab(tile(page, 'boards'), '题材热点')
-    await expect(tile(page, 'boards').locator('.kc-board-lack-text'), '换页签也一样写原因').toContainText('没有数据源提供')
+    await expect(tile(page, 'boards').locator('.kc-board-lack-text'), '换页签也一样写原因').toContainText(
+      '没有数据源提供',
+    )
   })
 
   await expectClean(page, diagnostics.pageErrors)

@@ -19,19 +19,26 @@ test('盘中动态：指数、涨跌停统计、涨停池、涨跌家数、板�
   await journeyStep(page, '指数：九只，涨跌幅带正负号', async () => {
     const indices = tile(page, 'indices')
     await expect(indices.locator('[data-row]'), '九只主要指数').toHaveCount(9, { timeout: 30_000 })
-    expect((await firstColumn(indices)).slice(0, 3), '前三只是上证指数、深证成指、创业板指').toEqual(['上证指数', '深证成指', '创业板指'])
+    expect((await firstColumn(indices)).slice(0, 3), '前三只是上证指数、深证成指、创业板指').toEqual([
+      '上证指数',
+      '深证成指',
+      '创业板指',
+    ])
     for (const text of await column(indices, '涨跌幅')) expect(text, '涨跌幅带正负号').toMatch(/^[+−]\d+\.\d\d%$/)
   })
 
   await journeyStep(page, '涨跌停统计与涨跌家数', async () => {
     const breadth = tile(page, 'breadth')
-    await expect(breadth.locator('.kc-an-readout').filter({ hasText: '涨停家数' }), '有涨停家数读数').toContainText('66')
-    await expect(breadth.locator('.kc-an-readout').filter({ hasText: '跌停家数' }), '有跌停家数读数').toContainText('20')
-    await expect(breadth.locator('.kc-an-segbar-legend').first().locator('li'), '上涨、平盘、下跌的家数与占比').toHaveText([
-      /^上涨\s*1950 · 41\.0%$/,
-      /^平盘\s*160 · 3\.4%$/,
-      /^下跌\s*2650 · 55\.7%$/,
-    ])
+    await expect(breadth.locator('.kc-an-readout').filter({ hasText: '涨停家数' }), '有涨停家数读数').toContainText(
+      '66',
+    )
+    await expect(breadth.locator('.kc-an-readout').filter({ hasText: '跌停家数' }), '有跌停家数读数').toContainText(
+      '20',
+    )
+    await expect(
+      breadth.locator('.kc-an-segbar-legend').first().locator('li'),
+      '上涨、平盘、下跌的家数与占比',
+    ).toHaveText([/^上涨\s*1950 · 41\.0%$/, /^平盘\s*160 · 3\.4%$/, /^下跌\s*2650 · 55\.7%$/])
   })
 
   await journeyStep(page, '涨停池、板块排行、炸板池', async () => {

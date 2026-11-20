@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { A_SHARE_EVENING, column, expectClean, firstColumn, hasLaneData, openTab, openTemplate, tabNames, tile } from './ashare-kit'
+import {
+  A_SHARE_EVENING,
+  column,
+  expectClean,
+  firstColumn,
+  hasLaneData,
+  openTab,
+  openTemplate,
+  tabNames,
+  tile,
+} from './ashare-kit'
 import { expect, journeyStep, observe, test } from './verify-kit'
 
 // 旅程「盘前准备」（`pnpm verify drive fupanba-pre`，#2200、#2164；功能地图 fupanba-pre）：从模板新建「盘前准备」，
@@ -23,14 +33,25 @@ test('盘前准备：隔夜外盘、昨日涨停今日、公告、竞价、指�
     await expect(overseas.locator('[data-row]'), '十一项外盘').toHaveCount(11, { timeout: 30_000 })
     const names = await firstColumn(overseas)
     expect(names, '有美股三指数、纳指期货、恒生科技、日经、韩国综指、VIX、原油、黄金').toEqual(
-      expect.arrayContaining(['Sim Dow Jones', 'Sim Nasdaq 100 futures', 'Sim Hang Seng TECH', 'Sim Nikkei 225', 'Sim KOSPI', 'Sim VIX', 'Sim NYMEX crude oil', 'Sim COMEX gold']),
+      expect.arrayContaining([
+        'Sim Dow Jones',
+        'Sim Nasdaq 100 futures',
+        'Sim Hang Seng TECH',
+        'Sim Nikkei 225',
+        'Sim KOSPI',
+        'Sim VIX',
+        'Sim NYMEX crude oil',
+        'Sim COMEX gold',
+      ]),
     )
     const times = await column(overseas, '报价时刻')
     for (const time of times) expect(time, '每一项有自己的报价时刻（月-日 时:分）').toMatch(/^\d\d-\d\d \d\d:\d\d$/)
     await observe('外盘各项的报价时刻', times)
     const changes = await column(overseas, '涨跌幅')
     for (const change of changes) expect(change, '涨跌幅带正负号或 0.00%').toMatch(/^([+−]\d+\.\d\d|0\.00)%$/)
-    expect(new Set(await column(overseas, '类别')), '类别写成中文').toEqual(new Set(['美股', '期货', '港股', '亚太', '波动率']))
+    expect(new Set(await column(overseas, '类别')), '类别写成中文').toEqual(
+      new Set(['美股', '期货', '港股', '亚太', '波动率']),
+    )
   })
 
   await journeyStep(page, '昨日涨停今日：预选昨日涨停，没有的列写 —', async () => {
@@ -56,7 +77,9 @@ test('盘前准备：隔夜外盘、昨日涨停今日、公告、竞价、指�
   await journeyStep(page, '竞价与指数、题材热点有数；没有数据的大盘直播写原因', async () => {
     const auction = tile(page, 'auction')
     await expect(auction.locator('[data-row]'), '竞价五只').toHaveCount(5)
-    await expect(auction.locator('[data-row]').first(), '竞价榜按竞价金额排，第一只是 ST模拟主板').toContainText('ST模拟主板')
+    await expect(auction.locator('[data-row]').first(), '竞价榜按竞价金额排，第一只是 ST模拟主板').toContainText(
+      'ST模拟主板',
+    )
     await expect(tile(page, 'indices').locator('[data-row]'), '九只指数').toHaveCount(9)
     await expect(tile(page, 'themes').locator('[data-row]').first(), '题材热点').toContainText('模拟题材 A')
     await openTab(tile(page, 'overseas'), '美股主题')

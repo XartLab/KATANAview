@@ -26,11 +26,15 @@ test('短线盯盘：十格都在，涨跌分布、云图、涨停生态、梯�
   })
 
   await journeyStep(page, '涨跌分布、梯队、板块排行有数', async () => {
-    await expect(tile(page, 'breadth').locator('.kc-an-bucket-count'), '涨跌分布十一档').toHaveCount(11, { timeout: 30_000 })
+    await expect(tile(page, 'breadth').locator('.kc-an-bucket-count'), '涨跌分布十一档').toHaveCount(11, {
+      timeout: 30_000,
+    })
     await expect(tile(page, 'ladder').getByText('3 板'), '连板梯队最高 3 板').toBeVisible()
     await expect(tile(page, 'ladder').getByText('晋级 1/1'), '梯队组头写晋级').toBeVisible()
     await expect(tile(page, 'rank').locator('[data-row]'), '板块排行三行').toHaveCount(3)
-    await expect(tile(page, 'rank').locator('[data-row]').first(), '板块排行涨幅最大的在最上面').toContainText('模拟行业 C')
+    await expect(tile(page, 'rank').locator('[data-row]').first(), '板块排行涨幅最大的在最上面').toContainText(
+      '模拟行业 C',
+    )
   })
 
   await journeyStep(page, '云图、涨停生态、题材热点有数', async () => {

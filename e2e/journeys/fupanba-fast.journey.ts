@@ -18,21 +18,31 @@ test('快速涨跌：四条时间流并排，各有异动', async ({ page, diagn
       ['big', '大单异动'],
       ['all', '盘中异动'],
     ] as const) {
-      await expect(tile(page, id).locator('.kc-board-tile-title'), `第 ${boxes.length + 1} 条是「${name}」`).toHaveText(name)
+      await expect(tile(page, id).locator('.kc-board-tile-title'), `第 ${boxes.length + 1} 条是「${name}」`).toHaveText(
+        name,
+      )
       boxes.push((await tile(page, id).boundingBox())!)
     }
-    await observe('四条时间流的位置与大小', boxes.map((box) => [box.x, box.y, box.width, box.height]))
+    await observe(
+      '四条时间流的位置与大小',
+      boxes.map((box) => [box.x, box.y, box.width, box.height]),
+    )
     for (const box of boxes) {
       expect(box.height, '每条都占满一屏的高').toBeGreaterThan(500)
       expect(box.y, '四条在同一行').toBe(boxes[0]!.y)
     }
-    expect(boxes.map((box) => box.x), '从左到右依次排开').toEqual([...boxes.map((box) => box.x)].sort((a, b) => a - b))
+    expect(
+      boxes.map((box) => box.x),
+      '从左到右依次排开',
+    ).toEqual(boxes.map((box) => box.x).sort((a, b) => a - b))
     expect(boxes[0]!.x + boxes[0]!.width, '一条紧挨着下一条').toBeLessThanOrEqual(boxes[1]!.x + 1)
   })
 
   await journeyStep(page, '各条里是对的异动', async () => {
     await expect(tile(page, 'up').locator('.kc-an-feed li'), '涨速一条').toHaveCount(1)
-    await expect(tile(page, 'up').locator('.kc-an-feed li').first(), '涨速里是火箭发射，涨幅带正号').toContainText('火箭发射')
+    await expect(tile(page, 'up').locator('.kc-an-feed li').first(), '涨速里是火箭发射，涨幅带正号').toContainText(
+      '火箭发射',
+    )
     await expect(tile(page, 'up').locator('.kc-an-feed-value').first()).toHaveText('+6.50%')
     await expect(tile(page, 'down').locator('.kc-an-feed li').first(), '跌速里是高台跳水').toContainText('高台跳水')
     const big = tile(page, 'big').locator('.kc-an-feed li')
@@ -43,7 +53,7 @@ test('快速涨跌：四条时间流并排，各有异动', async ({ page, diagn
     const all = tile(page, 'all')
     await expect(all.getByRole('combobox', { name: '看哪一类' }), '全部盘口异动默认看全部').toContainText('全部')
     const rows = all.locator('.kc-an-feed li')
-    expect(await rows.count(), '全部盘口异动比单类多').toBeGreaterThan(5)
+    await expect.poll(() => rows.count(), { message: '全部盘口异动比单类多' }).toBeGreaterThan(5)
     const times = await all.locator('.kc-an-feed-time').allTextContents()
     expect(times, '新的在上面').toEqual([...times].sort().reverse())
     const types = await all.locator('.kc-an-feed-type').allTextContents()

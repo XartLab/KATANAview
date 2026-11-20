@@ -82,9 +82,12 @@ export async function expectClean(page: Page, pageErrors: string[]) {
 export async function hasLaneData(cell: Locator, what: string): Promise<boolean> {
   const lack = cell.locator('.kc-board-lack')
   await expect
-    .poll(async () => (await lack.count()) + (await cell.locator('[data-row], .kc-an-feed li, .kc-an-readout').count()), {
-      message: `「${what}」这一格有数或写了原因`,
-    })
+    .poll(
+      async () => (await lack.count()) + (await cell.locator('[data-row], .kc-an-feed li, .kc-an-readout').count()),
+      {
+        message: `「${what}」这一格有数或写了原因`,
+      },
+    )
     .toBeGreaterThan(0)
   if ((await lack.count()) === 0) return true
   const reason = (await lack.locator('.kc-board-lack-text').first().textContent())?.trim() ?? ''

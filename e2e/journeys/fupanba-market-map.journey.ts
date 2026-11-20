@@ -13,7 +13,14 @@ const read = (list: ReturnType<typeof cells>) =>
   list.evaluateAll((els) =>
     els.map((el) => {
       const box = el.getBoundingClientRect()
-      return { label: el.getAttribute('aria-label') ?? '', x: box.x, y: box.y, w: box.width, h: box.height, color: getComputedStyle(el).backgroundColor }
+      return {
+        label: el.getAttribute('aria-label') ?? '',
+        x: box.x,
+        y: box.y,
+        w: box.width,
+        h: box.height,
+        color: getComputedStyle(el).backgroundColor,
+      }
     }),
   )
 
@@ -22,18 +29,18 @@ test('大盘云图：行业板块铺满、按涨跌着色，旁边有指数与�
   await openTemplate(page, '大盘云图')
 
   await journeyStep(page, '四格都在', async () => {
-    for (const id of ['strip', 'map', 'indices', 'breadth']) await expect(tile(page, id), `大盘云图里有格子「${id}」`).toBeVisible()
+    for (const id of ['strip', 'map', 'indices', 'breadth'])
+      await expect(tile(page, id), `大盘云图里有格子「${id}」`).toBeVisible()
   })
 
   await journeyStep(page, '行业云图：三个板块铺满，按涨跌着色', async () => {
     await expect(cells(page), '行业云图三个格子').toHaveCount(3, { timeout: 30_000 })
     const list = await read(cells(page))
     await observe('行业云图的格子', list)
-    expect(list.map((cell) => cell.label), '格子的名字带涨跌幅').toEqual([
-      '模拟行业 C 模拟行业 C +2.30%',
-      '半导体 半导体 −2.10%',
-      '机器人 机器人 +1.90%',
-    ])
+    expect(
+      list.map((cell) => cell.label),
+      '格子的名字带涨跌幅',
+    ).toEqual(['模拟行业 C 模拟行业 C +2.30%', '半导体 半导体 −2.10%', '机器人 机器人 +1.90%'])
     for (const cell of list) {
       expect(cell.w, `「${cell.label}」宽度不为零`).toBeGreaterThan(20)
       expect(cell.h, `「${cell.label}」高度不为零`).toBeGreaterThan(20)
