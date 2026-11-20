@@ -11,6 +11,7 @@ import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpe
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { HotListsDialog } from './HotListsDialog'
 import { ListsDialog } from './ListsDialog'
+import { ImportDialog } from './ImportDialog'
 import { RangesDialog } from './RangesDialog'
 import { parseRanges } from '../kit/watchlist-model'
 import { parseHot } from './hot-lists'
@@ -165,10 +166,11 @@ const columns: ColumnSpec[] = [
 /** 面板现在显示的是热门榜（只读，不能筛、不能加品种）。 */
 const showingHot = (ctx: PanelContext) => parseHot(ctx.settings.hot, ctx.settings.hotVenues) !== null
 
-const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
+const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => ({
   id: kind,
   label,
   side: 'left',
+  ...(fold === undefined ? {} : { fold }),
   available: (ctx) => !showingHot(ctx),
   render: (ctx) => <WatchlistFilterTool ctx={ctx} kind={kind} />,
   // ⋮ 菜单里没法读列表，交易所列全部。
@@ -178,6 +180,9 @@ const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
     entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null),
   }),
 })
+
+/** 板块与数值筛选是 A 股才用的：工具条放不下时比别的工具先收进 ⋮（缺省 5，数大的先收），不挤掉添加与设置。 */
+const BOARD_TOOLS_FOLD = 8
 
 const addSymbols = (ctx: PanelContext) =>
   ctx.openDialog({ type: 'instruments', mode: 'watchlist', list: String(ctx.settings.list ?? '') })
@@ -213,11 +218,12 @@ const tools: ToolSpec[] = [
   filterTool('assetClass', msg`资产类`),
   filterTool('venue', msg`交易所`),
   filterTool('product', msg`市场类型`),
-  filterTool('board', msg({ message: '板块', context: '交易板块' })),
+  filterTool('board', msg({ message: '板块', context: '交易板块' }), BOARD_TOOLS_FOLD),
   {
     id: 'ranges',
     label: msg`数值筛选`,
     side: 'left',
+    fold: BOARD_TOOLS_FOLD,
     available: (ctx) => !showingHot(ctx),
     render: (ctx) => (
       <ToolButton
@@ -271,7 +277,13 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
-  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog, ranges: RangesDialog },
+  dialogs: {
+    lists: ListsDialog,
+    symbolNote: SymbolNoteDialog,
+    hot: HotListsDialog,
+    ranges: RangesDialog,
+    import: ImportDialog,
+  },
   Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',

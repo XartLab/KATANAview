@@ -3144,6 +3144,44 @@ button.kc-object-name:hover {
   align-items: center;
   gap: 8px;
 }
+.kc-wl-import {
+  display: grid;
+  gap: 8px;
+}
+.k-in.kc-wl-import-text {
+  min-height: 96px;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption-size);
+}
+.kc-wl-import-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-import-list {
+  display: grid;
+  max-height: 200px;
+  overflow: auto;
+}
+.kc-wl-import-row {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  padding: 2px 4px;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-wl-import-row.is-invalid {
+  color: var(--pnl-down);
+}
+.kc-wl-import-row.is-present {
+  color: var(--ink-300);
+}
+.kc-wl-import-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-wl-range-bad {
   margin: 0;
   color: var(--pnl-down);
