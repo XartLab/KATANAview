@@ -8,19 +8,19 @@ import { launch } from './launch.mjs'
 import { map } from './map.mjs'
 
 const COMMANDS = {
-  doctor: [doctor, '环境对不对（只读；--fix 建 Playwright 浏览器软链）'],
-  launch: [launch, '起环境（默认 dev:all；--lane 起测试车道：时间固定、数据固定）'],
-  drive: [drive, '跑一条旅程并出证据包：drive <旅程> [--headed]'],
-  evidence: [evidence, '看证据包、拼 PR 评论：evidence <包|旅程> [--pr N] [--dry-run（默认）| --push]'],
-  cleanup: [cleanup, '收尾：关自己起的进程、清自己的状态（--keep 只关进程，--all 连共用的开发状态）'],
-  map: [map, '功能地图与对齐表：哪些功能有旅程、哪些「有」的行没验证过'],
+  doctor: { run: doctor, text: '环境对不对（只读；--fix 建 Playwright 浏览器软链）' },
+  launch: { run: launch, text: '起环境（默认 dev:all；--lane 起测试车道：时间固定、数据固定）' },
+  drive: { run: drive, text: '跑一条旅程并出证据包：drive <旅程> [--headed]' },
+  evidence: { run: evidence, text: '看证据包、拼 PR 评论：evidence <包|旅程> [--pr N] [--dry-run（默认）| --push]' },
+  cleanup: { run: cleanup, text: '收尾：关自己起的进程、清自己的状态（--keep 只关进程，--all 连共用的开发状态）' },
+  map: { run: map, text: '功能地图与对齐表：哪些功能有旅程、哪些「有」的行没验证过' },
 }
 
 const [name, ...rest] = process.argv.slice(2)
 const entry = COMMANDS[name]
 if (!entry) {
   console.error('用法：pnpm verify <子命令> [参数]\n')
-  for (const [key, [, text]] of Object.entries(COMMANDS)) console.error(`  ${key.padEnd(9)}${text}`)
+  for (const [key, { text }] of Object.entries(COMMANDS)) console.error(`  ${key.padEnd(9)}${text}`)
   process.exit(name === undefined || name === 'help' || name === '--help' ? 0 : 2)
 }
-process.exitCode = await entry[0](rest)
+process.exitCode = await entry.run(rest)
