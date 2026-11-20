@@ -314,6 +314,14 @@ module.exports = {
       to: { path: '^src/(?!hotkeys/)' },
     },
     {
+      name: 'app-plugins-is-base',
+      severity: 'error',
+      comment:
+        'plugins（前端插件宿主：登记表、撤销、激活次序，决策记录 0056）是跟 styles、hotkeys 并列的最底层：面板、命令、菜单等各层往它上面登记，它自己不依赖应用里的任何目录，也就不知道扩展点里登记的是什么。',
+      from: { path: '^src/plugins/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/(?!plugins/)' },
+    },
+    {
       name: 'app-time-is-base',
       severity: 'error',
       comment:
@@ -468,7 +476,7 @@ module.exports = {
       from: {
         path: '^src/',
         pathNot:
-          '^src/(styles|logging|time|hotkeys|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
+          '^src/(styles|logging|time|hotkeys|plugins|i18n|ui|connections|ledger|execution|analysis|panels|workspace|agent|shell)/' +
           '|^src/(main|router)\\.tsx$|^src/(flow-worker|paint-worker|script-worker|pine-worker|painters)\\.ts$',
       },
       to: {},
@@ -478,8 +486,9 @@ module.exports = {
       severity: 'error',
       comment:
         '面板之间不互相引入（照 VS Code 的 contrib 互不引用）：所有面板共用的放 panels/kit，台账类面板共用的放 panels/ledger-tables。' +
+        'panels/packs 是内置包的登记（原 registry.ts 那张导入表拆成几份，决策记录 0056 第 2 步），它本来就要引各个面板的 spec，不在此限。' +
         '现有的跨面板引用记在 .dependency-cruiser-known-violations.json，只许减不许增。',
-      from: { path: '^src/panels/([^/]+)/', pathNot: '^src/panels/(kit|ledger-tables)/|\\.test\\.tsx?$' },
+      from: { path: '^src/panels/([^/]+)/', pathNot: '^src/panels/(kit|ledger-tables|packs)/|\\.test\\.tsx?$' },
       to: { path: '^src/panels/[^/]+/', pathNot: '^src/panels/($1|kit|ledger-tables)/' },
     },
     // 图表包内部分层（照 lightweight-charts 的 model / renderers / gui / api），从下到上：
