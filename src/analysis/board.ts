@@ -441,7 +441,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => [
       tile('map', [0, 0, 24, 14], ['cn-concept-map', 'cn-sector-map'], 'main'),
       tile('themes', [24, 0, 16, 14], ['cn-themes'], 'main'),
-      tile('rank', [0, 14, 16, 10], ['cn-board-rank']),
+      tile('rank', [0, 14, 16, 10], ['cn-board-rank', 'cn-sina-boards']),
       tile('members', [16, 14, 12, 10], ['cn-board-members']),
       tile('feed', [28, 14, 12, 10], ['cn-limit-up-feed']),
     ],
@@ -562,7 +562,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`板块排行、行业与概念云图、板块热度与板块成分`,
     () => [
       STRIP(),
-      tile('rank', [0, 2, 14, 22], ['cn-board-rank'], 'main'),
+      tile('rank', [0, 2, 14, 22], ['cn-board-rank', 'cn-sina-boards'], 'main'),
       tile('map', [14, 2, 26, 14], ['cn-sector-map', 'cn-concept-map'], 'main'),
       tile('heat', [14, 16, 13, 8], ['cn-hot-boards']),
       tile('members', [27, 16, 13, 8], ['cn-board-members']),
@@ -576,7 +576,7 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     () => t`RPS 强度、历史牛股，与今天的涨幅榜与成交额榜`,
     () => [
       tile('rps', [0, 0, 20, 24], ['cn-rps'], 'main'),
-      tile('bull', [20, 0, 20, 12], ['cn-bull-history']),
+      tile('bull', [20, 0, 20, 12], ['cn-bull-history', 'cn-new-high']),
       tile('movers', [20, 12, 20, 12], ['cn-gainers', 'cn-amount']),
     ],
   ),
