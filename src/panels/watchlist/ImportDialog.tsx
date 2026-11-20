@@ -32,6 +32,9 @@ async function readText(file: File): Promise<string> {
   }
 }
 
+/** 预览最多列几行：只为不撑爆对话框，没有渲染耗时的实测依据，待定。 */
+const PREVIEW_ROWS = 200
+
 export function ImportDialog({ ctx, open, onClose }: PanelDialogProps) {
   const [session, setSession] = useState(0)
   const [wasOpen, setWasOpen] = useState(open)
@@ -143,7 +146,7 @@ function ImportForm({ ctx, onClose }: { ctx: PanelDialogProps['ctx']; onClose: (
         {rows.length > 0 && !checkable && <p className="kc-wl-import-note">{t`品种目录还没取到，这里只核了写法。`}</p>}
         {rows.length > 0 && (
           <div className="kc-wl-import-list" role="list" aria-label={t`导入预览`}>
-            {rows.slice(0, 200).map((row) => (
+            {rows.slice(0, PREVIEW_ROWS).map((row) => (
               <div
                 key={row.raw}
                 role="listitem"
@@ -155,7 +158,9 @@ function ImportForm({ ctx, onClose }: { ctx: PanelDialogProps['ctx']; onClose: (
                 <span>{row.note}</span>
               </div>
             ))}
-            {rows.length > 200 && <p className="kc-wl-import-note">{t`只列前 200 项，确认时全部处理。`}</p>}
+            {rows.length > PREVIEW_ROWS && (
+              <p className="kc-wl-import-note">{t`只列前 ${PREVIEW_ROWS} 项，确认时全部处理。`}</p>
+            )}
           </div>
         )}
         {error && (

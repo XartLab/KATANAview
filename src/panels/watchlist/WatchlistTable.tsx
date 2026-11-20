@@ -754,10 +754,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
-  // 列宽按设置的比例分；窄到放不下最小宽度时表横着滚（OpenMarket 是把放不下的列收进 +N，第二版再说）。
-  const template = columns
-    .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
-    .join(' ')
+  // 列宽按设置的比例分，每列有放得下自己内容的最小宽度（日期 10 个字、市值带「亿」要宽一些）；总宽超出面板时表横着滚，列不重叠。
+  // 最小宽度按 12px 数字字体下内容的实际宽度加两侧 8px 内边距取整，待定（返工时在 Chrome 里量，无出处）。
+  const columnMin = (id: string) =>
+    id === 'symbol' ? 140 : id === 'price' ? 88 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
+  const template = columns.map((column) => `minmax(${columnMin(column.id)}px, ${column.width}fr)`).join(' ')
+  const minWidth = columns.reduce((sum, column) => sum + columnMin(column.id), 0)
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -924,7 +926,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
 
           className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
-          style={{ gridTemplateColumns: template }}
+          style={{ gridTemplateColumns: template, minWidth }}
           onKeyDown={onKeyDown}
           onContextMenu={onMenu}
         >

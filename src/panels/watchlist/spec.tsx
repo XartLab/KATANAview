@@ -181,7 +181,7 @@ const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => (
   }),
 })
 
-/** 板块与数值筛选是 A 股才用的：工具条放不下时比别的工具先收进 ⋮（缺省 5，数大的先收），不挤掉添加与设置。 */
+/** 板块与数值筛选是 A 股才用的：工具条放不下时比别的工具先收进 ⋮（缺省 5，数大的先收），不挤掉添加与设置。8 只是比现有工具的 5 大即可，没有实测依据，待定。 */
 const BOARD_TOOLS_FOLD = 8
 
 const addSymbols = (ctx: PanelContext) =>

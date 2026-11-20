@@ -19,6 +19,8 @@ const plot = (page: Page) =>
 
 test('J02 自选与看图', async ({ page, lane }) => {
   void lane
+  // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
+  test.setTimeout(90_000)
   const watchlist = page.getByRole('region', { name: /^自选/ })
   const rows = watchlist.getByRole('row')
 
@@ -98,6 +100,63 @@ test('J02 自选与看图', async ({ page, lane }) => {
     // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
     await expect(sim).toContainText('1.00')
     await expect(sim).toContainText(/\d+\.\d{2}%/)
+    await page.screenshot({ path: '/tmp/w/shot-columns-2.png' })
+    // 列全开：每行里相邻两格的矩形不相交；横向滚到最右，品种格的 left 不变且还看得见；滚到底最后一行不被汇总行盖住
+    const body = watchlist.locator('.kc-wl-body')
+    const geometry = await body.evaluate((el) => {
+      const rect = (node: Element) => node.getBoundingClientRect()
+      const overlaps: string[] = []
+      for (const row of el.querySelectorAll('.kc-wl-head, .kc-wl-row')) {
+        const cells = [...row.children].map(rect)
+        cells.forEach((cell, i) => {
+          const next = cells[i + 1]
+          if (next && cell.right > next.left + 0.5) overlaps.push(`${row.className}#${i}`)
+        })
+      }
+      return { overlaps, scrollable: el.scrollWidth > el.clientWidth }
+    })
+    expect(geometry.overlaps).toEqual([])
+    expect(geometry.scrollable).toBe(true)
+    await body.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const symbolCell = watchlist.locator('.kc-wl-row').first().locator(':scope > :first-child')
+    const leftBefore = (await symbolCell.boundingBox())!.x
+    await body.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth
+    })
+    await expect.poll(() => body.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+    const after = await symbolCell.boundingBox()
+    expect(after!.x).toBeCloseTo(leftBefore, 0)
+    await expect(symbolCell).toBeVisible()
+    expect(
+      await symbolCell.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + 6, r.top + r.height / 2)
+        return hit?.closest('.kc-wl-row') === el.parentElement
+      }),
+    ).toBe(true)
+    await page.screenshot({ path: '/tmp/w/shot-details-2.png' })
+    await body.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const top = await body.evaluate((el) => ({
+      head: el.querySelector('.kc-wl-head')!.getBoundingClientRect().bottom,
+      first: el.querySelector('.kc-wl-row')!.getBoundingClientRect().top,
+    }))
+    expect(top.first).toBeGreaterThanOrEqual(top.head - 0.5)
+    await body.evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+      el.scrollLeft = 0
+    })
+    const bottom = await body.evaluate((el) => {
+      const rows = el.querySelectorAll('.kc-wl-row')
+      return {
+        last: rows[rows.length - 1].getBoundingClientRect().bottom,
+        sum: el.querySelector('.kc-wl-sum')!.getBoundingClientRect().top,
+      }
+    })
+    expect(bottom.last).toBeLessThanOrEqual(bottom.sum + 0.5)
     await page.screenshot({ path: '/tmp/w/shot-columns.png' })
     await watchlist.getByRole('button', { name: /^筛选：全部板块/ }).click()
     await page.getByRole('menuitemcheckbox', { name: '创业板' }).click()

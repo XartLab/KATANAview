@@ -354,8 +354,8 @@ msgid "取消改名"
 msgstr "取消改名"
 
 #: src/panels/watchlist/ImportDialog.tsx
-msgid "只列前 200 项，确认时全部处理。"
-msgstr "只列前 200 项，确认时全部处理。"
+msgid "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
+msgstr "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
 
 #: src/panels/watchlist/spec.tsx
 msgid "合并"
