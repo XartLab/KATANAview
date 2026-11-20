@@ -80,6 +80,31 @@ CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#�
 - **脚本。** 帮着产出证据的脚本可以写（起服务、开页面、走到某个状态、截图）。替人看结果的脚本不再写：不为一次改动新写一套断言来代替自己看。
 - 没改界面的 PR（纯逻辑、文档、CI）不用贴。
 
+## pnpm verify：起、查、跑、留证据、收尾
+
+验证用的几个原语做成了仓库里的命令（#2200，`scripts/verify/`；技能 `verify-katanaview` 讲怎么用）。目的：任何 Agent 或人一条命令把工作台起起来、确认环境对、照功能地图走真实用户路径、留下可复查的证据、收干净。
+
+```sh
+pnpm verify doctor [--fix]            # 环境对不对：只读，10 秒内，红了写怎么修
+pnpm verify launch --lane             # 测试车道（时间固定、数据固定）+ 打包产物预览，后台起，打印就绪后返回
+pnpm verify drive ashare-board        # 在车道上跑一条旅程，出证据包
+pnpm verify evidence ashare-board --pr 123   # 本地打印将要推的路径与评论正文（默认 --dry-run）
+pnpm verify cleanup                   # 关自己起的进程，清自己的状态
+pnpm verify map                       # 功能地图 × 对齐表
+```
+
+- **doctor** 查 Node 与 pnpm、依赖（含 KatanaUI 的提交号）、Playwright 要的浏览器版本（读 `playwright-core` 的 `browsers.json`，不写死）与能不能起、agent-browser、端口、界面语言、`/tmp` 里上次留下的状态。
+  Playwright 要的浏览器版本与装的不一致时（云端镜像预装的 chromium 版本比仓库的 Playwright 新），`--fix` 只建软链到已装的版本，不下载、不改系统别的东西。
+- **launch** 默认起开发入口（`dev:all`，模拟行情会动，探索用）；`--lane` 起测试车道的本机服务和整个应用的打包产物预览，命令与环境变量同 `playwright.config.ts`（共用 `e2e/lane-stack.ts`），换前换后比数、跑旅程用它。
+  端口从 5330 起连用三个，被占就整体往后挪，也可以设 `E2E_PORT`。进程与端口记在状态文件里，已经起着一套就拒绝再起。
+- **drive** 跑 `e2e/journeys/<名字>.journey.ts`（只给 verify 用，不进冒烟集）或冒烟集里的 `jNN-*.spec.ts`，配置 `scripts/verify/playwright.config.ts`，连已经起好的车道。验收用 Playwright 旅程，探索用 agent-browser，不再写第三套浏览器驱动。
+  旅程用 `e2e/journeys/verify-kit.ts` 的 `journeyStep`（一步一张截图）与 `expect(定位, '中文说明')`（说明成为这条断言的名字）。
+- **证据包** 在草稿目录的 `verify/<短提交>-<旅程>/`：`manifest.json`（提交、旅程、每步与每条断言的结果与用时、看到的数、待办、页面异常与控制台与 4xx/5xx、总用时）、每步截图、`terminal.txt`。
+  **一分钟规矩**：单条旅程超过 60 秒，manifest 里 `overBudget: true`；doctor、map 超过 10 秒同样算 bug。
+- **evidence** 默认只在本地打印；`--push` 才把包提交到当前分支的 `.github/pr-assets/<PR 号>/` 下、推上去并贴评论。截图默认不带账号（车道里没有登录态）。
+- **cleanup** 默认关进程并删这次 launch 记下的临时目录；`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。
+- **map** 读 `.claude/skills/verify-katanaview/features/*.md` 文首的 frontmatter（`id`、`entry`、`journey`、`parity`），列出功能地图几条、各有没有可跑的旅程，以及对齐表里状态「有」的行挂了旅程的有几条，其余是「未验证」。`parity` 只挂旅程真的断言了的行。
+
 ## 浏览器里验证用什么
 
 不自己写验证脚本，用现成工具；工具缺的能力回 [design-pipeline](https://github.com/2233admin/design-pipeline) 补。
