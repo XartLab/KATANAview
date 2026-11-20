@@ -3,12 +3,14 @@
 import { cleanup } from './cleanup.mjs'
 import { doctor } from './doctor.mjs'
 import { drive } from './drive.mjs'
+import { evidence } from './evidence.mjs'
 import { launch } from './launch.mjs'
 
 const COMMANDS = {
   doctor: [doctor, '环境对不对（只读；--fix 建 Playwright 浏览器软链）'],
   launch: [launch, '起环境（默认 dev:all；--lane 起测试车道：时间固定、数据固定）'],
   drive: [drive, '跑一条旅程并出证据包：drive <旅程> [--headed]'],
+  evidence: [evidence, '看证据包、拼 PR 评论：evidence <包|旅程> [--pr N] [--dry-run（默认）| --push]'],
   cleanup: [cleanup, '收尾：关自己起的进程、清自己的状态（--keep 只关进程，--all 连共用的开发状态）'],
 }
 
