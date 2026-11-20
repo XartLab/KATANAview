@@ -1,75 +1,76 @@
 ---
 name: verify-katanaview
-description: "在真实浏览器里启动并驱动 KATANAview 工作台，照功能地图从用户视角走一遍并留证据。改了看得见的功能要验证、要复现界面问题、或要从用户角度盘点哪里该减该修时用。"
+description: "在真实浏览器里验证 KATANAview 工作台：功能旅程（drive）、像用户一样做任务（walk）、量样子（look）、汇报告（report）。改了看得见的功能要验证、要复现界面问题、要从用户角度盘点哪里卡、哪里丑、哪里该减时用。"
 ---
 
 # 验证 KATANAview 工作台
 
-照 pstack 的 `create-verification-skill`（Lauren Tan，MIT；Agentskills `external/pstack`）为本仓库写的：怎么起、怎么驱动、看什么算数、怎么收尾。
-功能地图在 [features/](features/README.md)：先读索引，再读要走的那个功能。地图只写用户看到的路径和能观察的结果，不写实现。
+照 pstack 的 `create-verification-skill`（Lauren Tan，MIT；Agentskills `external/pstack`）为本仓库写的，第二版（#2207，设计在 #2206）：一页说完——四层、何时用哪层、谁来做、命令。
+表面是浏览器里的工作台（`#/w/…`）；桌面壳、扩展包、图表包的像素断言不在这里。命令都是仓库里的 `pnpm verify <子命令>`（`scripts/verify/`），证据都进 `.verify/`（已在 `.gitignore`），截图里没有账号。
 
-表面：浏览器里的工作台（`#/w/…`）。桌面壳、扩展包、图表包的像素断言不在这份技能里（后者见 `packages/chart/docs/contributing/testing.md`）。
-六个原语（Launch、Doctor、Drive、Evidence、Cleanup、Feature map）都是仓库里的命令 `pnpm verify <子命令>`（#2200，`scripts/verify/`），不再手敲。验收用 Playwright 旅程（可重放，`e2e/journeys/*.journey.ts`），探索式走查用仓库自带的 agent-browser（开发依赖）；两者不混：走查发现的问题，写成旅程再当验收。
+## 四层，各答一个问题
 
-## 命令
+| 层 | 回答 | 命令 | 何时用 |
+| --- | --- | --- | --- |
+| 1 功能旅程 | 功能在不在、数对不对 | `drive <旅程>` | 改了功能；旅程写在 `e2e/journeys/`，验收用它，可重放 |
+| 2 任务走查 | 用户能不能完成他要做的事、卡在哪 | `walk <任务卡> …` | 想知道好不好用：新功能、改了布局、盘点卡点 |
+| 3 样子评审 | 看起来对不对、像不像专业工具 | `look <看板>`，再由评审打分 | 样式不满意、改了样式、对参照 |
+| 4 视觉回归 | 定下来的样子有没有被改坏 | pixelgate（试点 #2130） | 用户点过头的画面 |
+
+走查与量尺发现的问题，写成旅程再当验收；两者不混。探索式点一点也可以用仓库自带的 agent-browser（见下），但**不当证据**。
+
+## 角色
+
+- **当用户**：Sonnet（high）。只用 `pnpm verify walk`，不读仓库代码与文档，不看任务卡的 `success`；第一次进来就像新用户。规矩与记录格式见 [rubric/walk.md](rubric/walk.md)。
+- **评审**：Opus（medium），**不是写这块代码的那个**。读 `look` 的指标与截图、本机参照图（复盘吧、TradingView、OpenBB，放 `.verify/refs/<看板>/`，不上传），照 [rubric/look.md](rubric/look.md) 打分，出前十条改动建议。
+- **主会话**：选任务卡与看板、派人、审结论（抽查走查截图与评审的证据）、把建议拆成按模块的票。结论只当建议，改不改由用户定。
+
+## 命令速查
 
 ```bash
-pnpm verify doctor [--fix]         # 环境对不对：只读，10 秒内；红了写怎么修
-pnpm verify launch [--lane]        # 起环境；--lane = 测试车道（时间固定、数据固定）
-pnpm verify drive <旅程> [--headed]  # 在车道上跑一条旅程，出证据包
-pnpm verify evidence <包|旅程> [--pr N] [--dry-run|--push]  # 看证据包、拼 PR 评论（默认只打印）
-pnpm verify cleanup [--keep|--all] # 收尾
-pnpm verify map [--unverified]     # 功能地图 × 对齐表：哪些「有」的行真的验证过
+pnpm verify doctor [--fix]                 # 环境对不对，10 秒内；--fix 只建 Playwright 浏览器软链
+pnpm verify launch --lane                  # 测试车道（数据固定）+ 打包产物预览；不带 --lane 是 dev:all（模拟行情会动，只探索）
+pnpm verify drive <旅程> [--headed]         # 层 1：跑旅程，出证据包
+pnpm verify walk <卡> start [--fresh]       # 层 2：开始（--fresh 从开屏页起，像新用户）；之后：
+pnpm verify walk <卡> click <x> <y> | type <文字> | press <键> | scroll <方向> [量] | wait <毫秒> | shot
+pnpm verify walk <卡> note <想法>           # 出声想，记在下一个动作上
+pnpm verify walk <卡> done 成功|失败 <原因>  # 结束；然后 sus <十个 1–5 的分>
+pnpm verify look <看板> [--at 时刻]         # 层 3：量指标，<60 秒
+pnpm verify report [包…]                   # 汇成 Markdown 与一页 HTML，<10 秒
+pnpm verify evidence <包|旅程> [--pr N]     # 拼 PR 评论（默认只打印，--push 才推）
+pnpm verify map [--unverified]             # 功能地图 × 对齐表：哪些「有」的行真的验证过
+pnpm verify cleanup [--keep|--all]         # 收尾：关自己起的进程（含走查的后台浏览器）、只删自己建的目录
 ```
 
-## Doctor
+## 走查（层 2）
 
-新 worktree、出现意外、开工前先跑：`pnpm verify doctor`。查 Node 与 pnpm、依赖（含 KatanaUI 的提交号）、Playwright 要的浏览器版本与能不能起、agent-browser、端口、界面语言、`/tmp` 里上次留下的状态。
-Playwright 要的浏览器版本与机器上装的对不上（这台机器：要 1194、装的 1243）时，`pnpm verify doctor --fix` 只建软链，不下载、不改系统别的东西。
+- 任务卡在 [tasks/](tasks/README.md)：`goal` 是用户的话，`success` 是评审核对用的判据，`budget` 是步数 / 分钟，`at` 是车道固定的时刻（默认 2026-09-30 15:30 北京时间，交易日刚收盘），`board` 是起点放哪份内置看板。现有 8 张，覆盖复盘吧的日常。
+- **受限驱动**：能做的只有上面这些动作，没有选择器、eval、DOM 读取，不存在的动作被拒绝。每个动作自动截图、追加进 manifest（序号、动作、坐标、想法、耗时、截图）；超步数或分钟自动判失败。
+  会话在后台进程里，跨多次 Bash 调用接着走，不用自己写 shell 包装。每张卡一个干净会话。
+- 走查者读截图用图片查看工具（Read），点的是屏幕坐标（1600×900）。
 
-## Launch
+## 量样子（层 3）
 
-- `pnpm verify launch --lane`：本机服务的测试车道加整个应用的打包产物预览（冷打约半分钟）。时间固定、数据固定，**换前换后比数、跑旅程都用它**。
-- `pnpm verify launch`：开发入口（`dev:all`），模拟行情会动，只用来探索；数据目录在 `/tmp/katana-verify-<端口>/`，不碰别的线程共用的 `/tmp/katana-dev-data`。
+`look` 在车道上开那份内置看板模板（id 见 `src/analysis/board.ts` 的 `builtIn`，例：`cn-live` 综合看盘、`cn-theme-moves` 题材异动、`cn-limit-up-review` 涨停复盘、`cn-after` 盘后复盘），量：可见数据格数、字号种数与最小字号、对比度（WCAG 公式自己算，不是 axe）、被截断的格子、空白占比、行高、数字列的对齐与小数位、设计系统外的颜色（对照 `@katana-ui/tokens`）。出 `look.json`、整屏图与每格图。指标是事实不是评分；评分由评审照 rubric 打。
 
-两种都在后台起，打印就绪信号与地址就返回，进程与端口记在状态文件里；超时会说卡在哪并贴日志末尾。已经起着一套就拒绝再起。
+## 起环境与旅程
 
-agent-browser 走查开发入口（地址以 launch 打印的为准）：
+- `launch --lane` 在后台起，打印就绪就返回；已经起着一套就拒绝再起。`walk`、`look`、`drive` 都连它，各自新建车道、用完删。真实时钟碰上周末时模拟数据是空的，所以卡与 look 都固定时刻（`--at`）。
+- 旅程：`e2e/journeys/<名字>.journey.ts`（用 `verify-kit.ts` 的 `journeyStep`，一步一张截图）；一分钟规矩：超过 60 秒 manifest 标 `overBudget`，算 bug。写法看 `ashare-board.journey.ts`。
+- 功能地图在 [features/](features/README.md)：先读索引再读要走的那个功能，只写用户看到的路径和能观察的结果；`parity` 只挂旅程真的断言了的行。
+
+## 探索（不当证据）
 
 ```bash
 . .claude/skills/verify-katanaview/scripts/ab-env.sh
-ab_open http://127.0.0.1:5173/     # 开屏页，中文界面，1600×900
+ab_open http://127.0.0.1:5173/     # 开发入口，中文界面，1600×900；车道页面连不上服务，别拿 agent-browser 走车道
+$AB find role button click --name "个连接"; $AB snapshot -i -c; $AB keyboard type "…"; $AB press Enter
 ```
 
-本机服务的数据（连接、模拟盘账户、台账）不随浏览器会话清空；车道（`--lane`）每条旅程自带新车道，不受影响。
+没有可用名字的控件（例：图上的快捷买卖钮只有 title）记成一条「缺名字」的发现。键盘路径与鼠标路径分开走。
 
-## Drive
+## 收尾与报告
 
-- **验收**：`pnpm verify drive <旅程>`。旅程在 `e2e/journeys/<名字>.journey.ts`（verify 专用），或冒烟集里的 `jNN-*.spec.ts`（`drive j01`）；每步是「动作 → 断言用户看到的」，断言写 `expect(定位, '中文说明')`，说明成为证据包里这条断言的名字。写法见 `e2e/journeys/verify-kit.ts` 与 `ashare-board.journey.ts`。
-- **探索**：agent-browser。按角色和名字找：`$AB find role button click --name "个连接"`（名字是子串匹配）；找不到时 `$AB snapshot -i -c` 看这一屏有哪些控件和名字。
-- 没有可用名字的控件（例：图上的快捷买卖钮只有 title）：先 `$AB eval` 给它挂 `data-v…` 再 `$AB click "[data-v…]"`，并把「缺名字」记成一条发现。
-- 打字用 `$AB keyboard type "…"`、`$AB press Enter`（真实按键）；键盘路径和鼠标路径要分开走，结果可能不一样（见 [选品种](features/pick-symbol.md) 的 Gotchas）。
-- 每一步之后 `ab_facts` 记一次用户眼前有什么；等界面用 `$AB wait <毫秒>` 或再读一次，不凭上一步的输出推断。
-- 一分钟规矩：整条旅程超过 60 秒，manifest 里 `overBudget: true`，算 bug。
-
-## Evidence
-
-每次 drive 写一个证据包 `.verify/<短提交>-<旅程>/`（仓库根，已在 `.gitignore`；`KATANA_VERIFY_OUT` 可换位置）：`manifest.json`（提交、旅程、每步的名字与过没过与用时、每步的断言、看到的数 facts、待办 todo、页面异常与控制台与 4xx/5xx、总用时、overBudget）、每步一张截图、`terminal.txt`。同名的包每次重跑覆盖。
-`pnpm verify evidence <旅程> --pr <号>` 默认只在本地打印将要推到 `.github/pr-assets/<号>/<包名>/` 的路径与评论正文；`--push` 才真推并贴评论（用法见 `docs/contributing/testing.md`）。
-走不到的路径照实写：试了哪条命令、缺什么前置条件。不拿另一条入口顶替。agent-browser 的走查截图存 `$VERIFY_OUT/<旅程>-<序号>-<名字>.png`（`ab-env.sh` 设的目录，默认还在草稿目录，与证据包分开），只是走查记录。
-
-## Cleanup
-
-- `pnpm verify cleanup`：关自己起的进程（连子孙）、只删这次 launch 自己建的临时目录（状态文件里记着）与状态，别的线程留下的不碰。`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。
-- `$AB close`。别手动 kill 别人起的东西。
-- 这次下过的模拟单：反向市价单平掉，再到「订单」「仓位」标签确认没有持仓。模拟盘账户、加过的连接留着（下次还用），在报告里写明留了什么。
-- 证据包不删。
-
-## Feature map
-
-`features/` 每条文首有 frontmatter（`id`、`entry`、`journey`、`parity`），`pnpm verify map` 列出：功能地图几条、各自有没有可跑的旅程；对齐表里状态「有」的行，挂在有旅程的功能上的几条，其余标「未验证」。
-`parity` 只挂旅程真的断言了的行。回答「某某做完整没有」，先看这个数，再看没挂的行。
-
-## 报告怎么写
-
-每条旅程一段：用户想做什么 → 走了几步、每步看到什么 → 卡在哪 / 多余的是什么 → 建议（先减后加，照 `subtract-before-you-add`、`experience-first`）。数字都来自 `ab_facts` / `ab_count` 的输出，没走完的标「未走完」。
+- `cleanup`：关自己起的进程、删自己建的目录；`--all` 另清共用状态，别的线程的服务还在跑就拒绝。别手动 kill 别人起的东西。证据包不删。
+- 下过模拟单的探索：反向市价单平掉，在「订单」「仓位」标签确认没有持仓；模拟盘账户、加过的连接留着，在报告里写明。
+- 报告：每条旅程 / 每张卡一段：目标 → 步骤与看到什么 → 卡在哪、多余的是什么 → 建议（先减后加，照 `subtract-before-you-add`、`experience-first`）。数字来自命令的输出，没走完的标「未走完」。走不到的路径照实写试了什么、缺什么，不拿另一条入口顶替。

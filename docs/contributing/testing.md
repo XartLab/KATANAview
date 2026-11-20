@@ -102,8 +102,33 @@ pnpm verify map                       # 功能地图 × 对齐表
 - **证据包** 在仓库根的 `.verify/<短提交>-<旅程>/`（已在 `.gitignore`，环境变量 `KATANA_VERIFY_OUT` 可换位置）：`manifest.json`（提交、旅程、每步与每条断言的结果与用时、看到的数、待办、页面异常与控制台与 4xx/5xx、总用时）、每步截图、`terminal.txt`。
   **一分钟规矩**：单条旅程超过 60 秒，manifest 里 `overBudget: true`；doctor、map 超过 10 秒同样算 bug。
 - **evidence** 默认只在本地打印；`--push` 才把包提交到当前分支的 `.github/pr-assets/<PR 号>/` 下、推上去并贴评论。截图默认不带账号（车道里没有登录态）。
-- **cleanup** 默认关进程并只删这次 launch 自己建的临时目录（状态文件里记着，别的线程留下的 `/tmp/katana-e2e-*` 不碰）；`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。
+- **cleanup** 默认关进程（含走查的后台浏览器）并只删这次 launch 自己建的临时目录（状态文件里记着，别的线程留下的 `/tmp/katana-e2e-*` 不碰）；`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。
 - **map** 读 `.claude/skills/verify-katanaview/features/*.md` 文首的 frontmatter（`id`、`entry`、`journey`、`parity`），列出功能地图几条、各有没有可跑的旅程，以及对齐表里状态「有」的行挂了旅程的有几条，其余是「未验证」。`parity` 只挂旅程真的断言了的行。
+
+### 四层验证：像用户一样测（#2206、#2207）
+
+旅程只证明「功能在、有数」。好不好用、好不好看靠另外两层，三个命令都写证据包，都在 `launch --lane` 起好的车道上跑（数据固定）：
+
+```sh
+pnpm verify walk fupanba-strongest-theme start   # 用户走查：受限驱动，只看屏幕；后面接 click x y / type / press / scroll / wait / note / done
+pnpm verify look cn-live [--at 时刻]              # 量样子：可见数据格、字号、对比度、截断、空白、行高、数字列、系统外颜色，<60 秒
+pnpm verify report [包…]                          # 汇成 Markdown 与一页 HTML，<10 秒
+```
+
+| 层 | 问什么 | 谁、怎么做 |
+| --- | --- | --- |
+| 1 功能旅程 | 功能在不在、数对不对 | `drive`，Playwright，机器 |
+| 2 任务走查 | 用户能不能完成他要做的事、卡在哪 | `walk`，Sonnet（high）当用户，只给目标、只看截图、点坐标 |
+| 3 样子评审 | 看起来对不对、像不像专业工具 | `look` 量指标（机器）；Opus（medium）照 `rubric/look.md` 打分 |
+| 4 视觉回归 | 定下来的样子有没有被改坏 | pixelgate（试点 #2130） |
+
+- **walk 的「受限」是工具层面的。** 走查者能做的只有 `shot`、`click x y`、`type`、`press`、`scroll`、`wait`、`note`、`done`（和结束后的 `sus`）；没有选择器、eval、snapshot、DOM 读取，`eval` 这类动作直接被拒（`scripts/verify/walk-core.mjs` 的白名单，有单测）。
+  浏览器会话在后台进程里（`walk-daemon.mjs`），跨多次 Bash 调用接着走；用 Playwright 起而不是 agent-browser，是因为整个应用连车道要靠 `addInitScript` 交地址，agent-browser 的普通浏览器连不上（#2206 第一轮 8 张卡全卡在「没有数据」）。
+  每个动作自动截图、写进 `.verify/<短提交>-walk-<卡>/manifest.json`（序号、动作、坐标、想法、耗时、截图）；超过卡里的步数或分钟，下一个动作自动判失败。
+- **任务卡**在 `.claude/skills/verify-katanaview/tasks/`，frontmatter 有 `goal`（走查开始时打印的用户的话）、`success`（成功标准，不给走查者看，评审核对结论用）、`budget`（`步数 / 分钟`）、`at`、`board`、`features`；车道时刻默认 2026-09-30 15:30 北京时间（交易日刚收盘；真实时钟碰上周末时模拟数据是空的）。
+- **look 的对比度是自己按 WCAG 公式算的，不是 axe**：仓库没有 axe-core 依赖，这条命令不加新依赖。设计系统外的颜色对照 `@katana-ui/tokens` 的 `tokens.json` 与 `tokens.css`（三个主题与 A 股涨跌色的并集，宽松）。
+- 参照图（复盘吧、TradingView、OpenBB）只放本机 `.verify/refs/<看板>/`，不上传、不提交；`report` 的并排图清单列出放了没有。
+- 评分表在 `.claude/skills/verify-katanaview/rubric/`：`walk.md`（记录格式、卡点写法、SUS 十题）、`look.md`（五条设计原则的 1 / 3 / 5 分锚点与用户点名的不满）。
 
 ## 浏览器里验证用什么
 
