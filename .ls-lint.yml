@@ -126,6 +126,8 @@ ignore:
   - .git
   - design
   - .scratchpad
+  # pnpm verify 的产出（证据包、Playwright 输出目录名带中文与大写，.gitignore 已排除）
+  - .verify
   # Excalidraw 字体：库按这些目录名与文件名取（public/excalidraw/fonts，原样复制自 @excalidraw/excalidraw 的 dist/prod/fonts）
   - public/excalidraw
   # 本机 Agent 的 git worktree（.gitignore 已排除），里面是整份仓库副本

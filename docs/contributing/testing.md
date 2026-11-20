@@ -99,7 +99,7 @@ pnpm verify map                       # 功能地图 × 对齐表
   端口从 5330 起连用三个，被占就整体往后挪，也可以设 `E2E_PORT`。进程与端口记在状态文件里，已经起着一套就拒绝再起。
 - **drive** 跑 `e2e/journeys/<名字>.journey.ts`（只给 verify 用，不进冒烟集）或冒烟集里的 `jNN-*.spec.ts`，配置 `scripts/verify/playwright.config.ts`，连已经起好的车道。验收用 Playwright 旅程，探索用 agent-browser，不再写第三套浏览器驱动。
   旅程用 `e2e/journeys/verify-kit.ts` 的 `journeyStep`（一步一张截图）与 `expect(定位, '中文说明')`（说明成为这条断言的名字）。
-- **证据包** 在草稿目录的 `verify/<短提交>-<旅程>/`：`manifest.json`（提交、旅程、每步与每条断言的结果与用时、看到的数、待办、页面异常与控制台与 4xx/5xx、总用时）、每步截图、`terminal.txt`。
+- **证据包** 在仓库根的 `.verify/<短提交>-<旅程>/`（已在 `.gitignore`，环境变量 `KATANA_VERIFY_OUT` 可换位置）：`manifest.json`（提交、旅程、每步与每条断言的结果与用时、看到的数、待办、页面异常与控制台与 4xx/5xx、总用时）、每步截图、`terminal.txt`。
   **一分钟规矩**：单条旅程超过 60 秒，manifest 里 `overBudget: true`；doctor、map 超过 10 秒同样算 bug。
 - **evidence** 默认只在本地打印；`--push` 才把包提交到当前分支的 `.github/pr-assets/<PR 号>/` 下、推上去并贴评论。截图默认不带账号（车道里没有登录态）。
 - **cleanup** 默认关进程并删这次 launch 记下的临时目录；`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。

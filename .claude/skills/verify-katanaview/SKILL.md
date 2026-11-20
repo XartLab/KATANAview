@@ -54,9 +54,9 @@ ab_open http://127.0.0.1:5173/     # 开屏页，中文界面，1600×900
 
 ## Evidence
 
-每次 drive 写一个证据包 `<草稿目录>/verify/<短提交>-<旅程>/`：`manifest.json`（提交、旅程、每步的名字与过没过与用时、每步的断言、看到的数 facts、待办 todo、页面异常与控制台与 4xx/5xx、总用时、overBudget）、每步一张截图、`terminal.txt`。同名的包每次重跑覆盖。
+每次 drive 写一个证据包 `.verify/<短提交>-<旅程>/`（仓库根，已在 `.gitignore`；`KATANA_VERIFY_OUT` 可换位置）：`manifest.json`（提交、旅程、每步的名字与过没过与用时、每步的断言、看到的数 facts、待办 todo、页面异常与控制台与 4xx/5xx、总用时、overBudget）、每步一张截图、`terminal.txt`。同名的包每次重跑覆盖。
 `pnpm verify evidence <旅程> --pr <号>` 默认只在本地打印将要推到 `.github/pr-assets/<号>/<包名>/` 的路径与评论正文；`--push` 才真推并贴评论（用法见 `docs/contributing/testing.md`）。
-走不到的路径照实写：试了哪条命令、缺什么前置条件。不拿另一条入口顶替。agent-browser 的走查截图存 `$VERIFY_OUT/<旅程>-<序号>-<名字>.png`（`ab-env.sh` 设的目录，与证据包同在草稿目录下），只是走查记录。
+走不到的路径照实写：试了哪条命令、缺什么前置条件。不拿另一条入口顶替。agent-browser 的走查截图存 `$VERIFY_OUT/<旅程>-<序号>-<名字>.png`（`ab-env.sh` 设的目录，默认还在草稿目录，与证据包分开），只是走查记录。
 
 ## Cleanup
 

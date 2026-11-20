@@ -2,7 +2,7 @@
 // pnpm verify drive <旅程> [--headed]：在 launch --lane 起好的车道上跑一条旅程，出证据包。
 // 旅程是 e2e/journeys/<名字>.journey.ts（verify 专用）或 jNN-<名字>.spec.ts（冒烟集里的流程），Playwright 写，可重放，每步是「动作 → 断言用户看到的」。
 // 探索式走查用 agent-browser（见技能），不当验收。
-// 证据包：草稿目录 verify/<短提交>-<旅程>/ 下的 manifest.json、每步截图、terminal.txt；每次重跑覆盖同名的包。
+// 证据包：.verify/<短提交>-<旅程>/（KATANA_VERIFY_OUT 可换）下的 manifest.json、每步截图、terminal.txt；每次重跑覆盖同名的包。
 // 一分钟规矩：整条旅程超过 60 秒，manifest 里标 overBudget: true，这里也打红。
 import { spawn } from 'node:child_process'
 import { createWriteStream, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

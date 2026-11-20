@@ -5,6 +5,8 @@ dist/
 test-results/
 playwright-report/
 .scratchpad/
+# pnpm verify 的证据包、日志与状态（scripts/verify，#2200）
+.verify/
 .vitest/
 release/
 blob-report/

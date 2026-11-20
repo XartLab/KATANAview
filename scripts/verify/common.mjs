@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // pnpm verify 各子命令共用：路径与状态文件、起进程要用的小工具、终端输出的格式。
-// 证据与状态都放在个人草稿目录的 verify/ 下（AGENTS.md「开工前」）：这是仓库里唯一写出草稿目录名字的地方
-// （scripts/check-scratchpad.mjs 的豁免名单里只有这一个文件），别的文件一律从这里取路径，不再自己拼。
+// 证据包、日志与状态都放在仓库根的 .verify/（已在 .gitignore 里），跟构建产物一类：它是工具的产出，不是个人草稿（草稿目录不许仓库代码引用，AGENTS.md「开工前」）。
+// 环境变量 KATANA_VERIFY_OUT 可以换到别处。别的文件一律从这里取路径，不再自己拼。
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { join, resolve } from 'node:path'
 
 export const ROOT = resolve(import.meta.dirname, '..', '..')
-/** 证据包与启动状态的根目录（在草稿目录里，不进仓库）。 */
-export const VERIFY_DIR = join(ROOT, '.scratchpad', 'verify')
+/** 证据包、日志与启动状态的根目录：仓库根的 .verify/，KATANA_VERIFY_OUT 可覆盖（相对路径按仓库根算）。 */
+export const VERIFY_DIR = process.env.KATANA_VERIFY_OUT
+  ? resolve(ROOT, process.env.KATANA_VERIFY_OUT)
+  : join(ROOT, '.verify')
 const STATE_FILE = join(VERIFY_DIR, 'state.json')
 
 /** 起来的这套环境（launch 写、drive 读、cleanup 清）：{ mode, commit, startedAt, port?, token?, urls, processes: [{ name, pid, log }], tmpDirs }。 */
