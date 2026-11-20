@@ -1,0 +1,87 @@
+{
+  "name": "katana-pack-news",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A merged news time stream as a KATANAview dataset, served by a self-hosted newsnow fork",
+  "keywords": [
+    "katana-pack"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "katana": {
+    "id": "news",
+    "version": "0.1.0",
+    "api": "1",
+    "markets": [
+      "XSHG",
+      "XSHE",
+      "XNAS",
+      "XNYS"
+    ],
+    "permissions": {
+      "network": [],
+      "runner": [
+        "node"
+      ]
+    },
+    "contributes": {
+      "runners": [
+        {
+          "id": "news",
+          "markets": [
+            "XSHG",
+            "XSHE",
+            "XNAS",
+            "XNYS"
+          ],
+          "command": "node",
+          "args": [
+            "runner/server.mjs"
+          ],
+          "timeoutMs": 30000,
+          "maxTotalMs": 30000,
+          "concurrency": 1,
+          "cacheKey": {
+            "ttlMs": 60000
+          },
+          "network": [],
+          "env": {
+            "NEWSNOW_URL": "http://127.0.0.1:3000"
+          }
+        }
+      ],
+      "tools": [
+        {
+          "id": "feed",
+          "file": "./tools/feed.json"
+        }
+      ],
+      "boards": [
+        {
+          "id": "news",
+          "file": "./boards/news.json"
+        }
+      ],
+      "i18n": [
+        {
+          "locale": "en",
+          "file": "./i18n/en.po"
+        },
+        {
+          "locale": "zh-CN",
+          "file": "./i18n/zh-cn.po"
+        }
+      ],
+      "help": [
+        {
+          "id": "intro",
+          "title": "新闻包",
+          "file": "./help/intro.md"
+        }
+      ]
+    }
+  }
+}
