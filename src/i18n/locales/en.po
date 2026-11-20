@@ -293,10 +293,13 @@ msgstr "{0}. Click \"Recheck\" to reconnect."
 
 #. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
+#. placeholder {0}: translateText(item.name)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
+#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/shell/AccountSummary.tsx
+#: src/shell/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
 
@@ -539,6 +542,11 @@ msgid "{base}：规格里没有 data.name，图没有数据可画"
 msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.route"
+msgstr "{capability} ← {source}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts, plural, one {# trade conflicts} other {# trades conflict}} with existing records (same execution ID but different price or quantity); nothing was written"
@@ -594,6 +602,16 @@ msgstr "{fresh} connected; set its permissions below"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.routes"
+msgstr "{head}, {tail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.join"
+msgstr "{head}; {tail}"
+
 #. placeholder {0}: failure.message
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
@@ -631,6 +649,19 @@ msgstr "{instrument} has no position, so there is nothing to protect"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} has a duplicate id {id}"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}"
+msgstr "{label} ← {name}"
+
+#. placeholder {0}: row.reason ? translateText(row.reason.text) : ''
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}（不能用：{0}）"
+msgstr "{label} ← {name} (unavailable: {0})"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} 的数据源"
+msgstr "Data source for {label}"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -1035,6 +1066,11 @@ msgstr "{refs} has no last price yet, so the margin this order needs cannot be c
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.undeclared"
+msgstr "{source} does not provide {capability}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1847,6 +1883,14 @@ msgstr "A-share indices"
 #: src/analysis/ashare-tools.ts
 msgid "A 股指数"
 msgstr "A-share indices"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股数据源"
+msgstr "China A-share data sources"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+msgstr "Each kind of A-share data can be pointed at its own data source; the built-in \"China A-share public data\" is the default. When the chosen source cannot deliver, the reason is shown and no other source is substituted. Reopen a chart after changing a source for it to take effect."
 
 #: src/analysis/board.ts
 msgid "A 股盘面"
@@ -3681,6 +3725,11 @@ msgstr "Buy value"
 msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.depth5"
+msgstr "Level-5 order book"
+
 #: src/logging/log.ts
 msgid "交易"
 msgstr "Trades"
@@ -4824,6 +4873,11 @@ msgid "market.frame.unit.M"
 msgstr "minutes"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.minute"
+msgstr "Minute bars"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.previousChart.name"
 msgstr "Previous chart"
@@ -5866,6 +5920,11 @@ msgstr "Instrument search"
 msgid "品种收藏：{type}"
 msgstr "Instrument favorites: {type}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.directory"
+msgstr "Symbol directory"
+
 #: src/shell/SymbolSearch.tsx
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
@@ -6290,6 +6349,11 @@ msgid "复权因子"
 msgstr "Adjustment factors"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.adjustFactors"
+msgstr "Adjustment factors"
+
+#. js-lingui-explicit-id
 #: packages/market/src/adjust.ts
 msgid "market.adjust.factorsFailed"
 msgstr "Failed to fetch adjustment factors: {reason}"
@@ -6512,6 +6576,11 @@ msgstr "Scheduled task failed: {detail}"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.stateBlocked"
 msgstr "The instance is {state}; only reduce-only orders are allowed and this order would add exposure"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.quotes"
+msgstr "Live quotes"
 
 #: src/connections/connection.ts
 msgid "实盘"
@@ -8840,6 +8909,11 @@ msgid "market.frame.unit.D"
 msgstr "days"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.daily"
+msgstr "Daily bars"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
@@ -9162,6 +9236,7 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "The local service and the interface versions don't match (service {0}, interface {SERVICE_PROTOCOL}): update both to the same version"
 
 #. placeholder {0}: reply.status
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
 msgid "本机服务回了 {0}"
@@ -9273,6 +9348,7 @@ msgstr "The local service is not connected: connect to see and clear local histo
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
@@ -9578,7 +9654,7 @@ msgstr "Simulated"
 #: src/shell/PaperAccountsPane.tsx
 msgctxt "paper"
 msgid "模拟"
-msgstr ""
+msgstr "Simulated"
 
 #: src/shell/ChatAgents.tsx
 msgid "模拟 Agent"
@@ -9993,6 +10069,10 @@ msgstr ""
 msgid "没接上"
 msgstr "Failed to follow"
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "没改成"
+msgstr "Could not change it"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
@@ -10214,6 +10294,10 @@ msgstr "No such action: {type}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notFound"
 msgstr "No such batch"
+
+#: src/connections/ashare-routing.ts
+msgid "没有这个数据源"
+msgstr "No such data source"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13185,6 +13269,15 @@ msgstr "This extension ships code widgets: the browser cannot fully stop them fr
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
 
+#: src/connections/ashare-routing.ts
+msgid "这个数据源不提供这项数据"
+msgstr "This data source does not provide this data"
+
+#. placeholder {0}: translateText(reason.text)
+#: src/connections/ashare-routing.ts
+msgid "这个数据源现在不能用：{0}"
+msgstr "This data source is unavailable right now: {0}"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
 msgstr "This service has no data directory, so extensions cannot be installed (the desktop and web versions have one)."
@@ -13557,6 +13650,7 @@ msgstr "Can't connect ({0}): check that OpenAlice is running on this machine and
 msgid "service.binance.cannotConnect"
 msgstr "Cannot connect to Binance market data ({error})"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
@@ -13718,6 +13812,16 @@ msgstr ""
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.gone"
+msgstr "The chosen data source {source} is gone"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noIntervals"
+msgstr "The chosen data source offers no bar intervals"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"

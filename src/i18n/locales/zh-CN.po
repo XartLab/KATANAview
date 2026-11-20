@@ -293,10 +293,13 @@ msgstr "{0}。点「重新检查」重新连接。"
 
 #. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
+#. placeholder {0}: translateText(item.name)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
+#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/shell/AccountSummary.tsx
+#: src/shell/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
 
@@ -539,6 +542,11 @@ msgid "{base}：规格里没有 data.name，图没有数据可画"
 msgstr "{base}：规格里没有 data.name，图没有数据可画"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.route"
+msgstr "{capability} ← {source}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入"
@@ -594,6 +602,16 @@ msgstr "{fresh} 已连上，在下面设置它的权限"
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.routes"
+msgstr "{head}、{tail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.join"
+msgstr "{head}；{tail}"
+
 #. placeholder {0}: failure.message
 #: src/shell/CustomSourceEditor.tsx
 msgid "{head}：{0}"
@@ -631,6 +649,19 @@ msgstr "{instrument} 没有仓位，没有可保护的"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} 里有重复的 id {id}"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}"
+msgstr "{label} ← {name}"
+
+#. placeholder {0}: row.reason ? translateText(row.reason.text) : ''
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}（不能用：{0}）"
+msgstr "{label} ← {name}（不能用：{0}）"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} 的数据源"
+msgstr "{label} 的数据源"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -1035,6 +1066,11 @@ msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：�
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.undeclared"
+msgstr "{source} 不提供{capability}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1847,6 +1883,14 @@ msgstr "A 股指数"
 #: src/analysis/ashare-tools.ts
 msgid "A 股指数"
 msgstr "A 股指数"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股数据源"
+msgstr "A 股数据源"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
 
 #: src/analysis/board.ts
 msgid "A 股盘面"
@@ -3681,6 +3725,11 @@ msgstr "买入额"
 msgid "execution.risk.badLossThreshold"
 msgstr "亏损阈值要是不小于 0 的十进制数"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.depth5"
+msgstr "五档盘口"
+
 #: src/logging/log.ts
 msgid "交易"
 msgstr "交易"
@@ -4824,6 +4873,11 @@ msgid "market.frame.unit.M"
 msgstr "分钟"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.minute"
+msgstr "分钟K"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.previousChart.name"
 msgstr "切到上一张图"
@@ -5866,6 +5920,11 @@ msgstr "品种搜索"
 msgid "品种收藏：{type}"
 msgstr "品种收藏：{type}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.directory"
+msgstr "品种目录"
+
 #: src/shell/SymbolSearch.tsx
 msgid "品种目录没取到"
 msgstr "品种目录没取到"
@@ -6290,6 +6349,11 @@ msgid "复权因子"
 msgstr "复权因子"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.adjustFactors"
+msgstr "复权因子"
+
+#. js-lingui-explicit-id
 #: packages/market/src/adjust.ts
 msgid "market.adjust.factorsFailed"
 msgstr "复权因子没取到：{reason}"
@@ -6512,6 +6576,11 @@ msgstr "定时任务出错：{detail}"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.stateBlocked"
 msgstr "实例{state}，只放行减仓单，这张单会加仓"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.quotes"
+msgstr "实时行情"
 
 #: src/connections/connection.ts
 msgid "实盘"
@@ -8840,6 +8909,11 @@ msgid "market.frame.unit.D"
 msgstr "日"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.daily"
+msgstr "日K"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
@@ -9162,6 +9236,7 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PROTOCOL}）：请把两边更新到同一个版本"
 
 #. placeholder {0}: reply.status
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
 msgid "本机服务回了 {0}"
@@ -9273,6 +9348,7 @@ msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 msgid "本机服务的回答不是 JSON"
 msgstr "本机服务的回答不是 JSON"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "本机服务的回答形状不对"
@@ -9993,6 +10069,10 @@ msgstr "没成功"
 msgid "没接上"
 msgstr "没接上"
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "没改成"
+msgstr "没改成"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
@@ -10214,6 +10294,10 @@ msgstr "没有这个动作：{type}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notFound"
 msgstr "没有这个批次"
+
+#: src/connections/ashare-routing.ts
+msgid "没有这个数据源"
+msgstr "没有这个数据源"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -13185,6 +13269,15 @@ msgstr "这个扩展带代码部件：它能读到的数据，浏览器无法完
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
 
+#: src/connections/ashare-routing.ts
+msgid "这个数据源不提供这项数据"
+msgstr "这个数据源不提供这项数据"
+
+#. placeholder {0}: translateText(reason.text)
+#: src/connections/ashare-routing.ts
+msgid "这个数据源现在不能用：{0}"
+msgstr "这个数据源现在不能用：{0}"
+
 #: src/shell/PacksSettingsPage.tsx
 msgid "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
 msgstr "这个服务没有数据目录，装不了扩展（桌面版与网页版有）。"
@@ -13557,6 +13650,7 @@ msgstr "连不上（{0}）：确认 OpenAlice 在本机运行、地址没写错"
 msgid "service.binance.cannotConnect"
 msgstr "连不上币安行情（{error}）"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/connection-registry.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
@@ -13718,6 +13812,16 @@ msgstr "选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本�
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.gone"
+msgstr "选定的数据源 {source} 不在了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noIntervals"
+msgstr "选定的数据源没有给出任何 K 线周期"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"

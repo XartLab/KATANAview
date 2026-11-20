@@ -449,7 +449,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
 | `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情、数据集 `crypto.tickers`；`index.ts` 出 `SourceAdapter` |
 | `okx/*` | OKX 公开行情与模拟盘账户只读（见上「OKX」两节）；`adapter.ts` 出 `SourceAdapter` |
-| `ashare/*` | A 股公开数据（#462）：每家上游的请求口（限频、熔断）、通达信盘后包、腾讯与东方财富的 K 线、腾讯行情；`index.ts` 出 `SourceAdapter`（见下「A 股公开数据」） |
+| `ashare/*` | A 股公开数据（#462）：每家上游的请求口（限频、熔断）、通达信盘后包、腾讯与东方财富的 K 线、腾讯行情；`index.ts` 出 `SourceAdapter`（见下「A 股公开数据」），`routing.ts`、`router.ts`、`routing-admin.ts` 是能力路由（#1614，见下「能力路由」） |
 
 OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 不用 `reconnecting-socket.ts`：OKX 的连接、登录签名、文本心跳、断线重订、公有 / business 端点分流都由 `okx-api` 的 `WebsocketClient` 管，换成通用件等于自己重写一遍 OKX 的流协议（#493，`docs/decisions.md`）。
 
@@ -501,6 +501,44 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **测试车道**：模拟行情（`dev/sim-source.ts`）带同编号的四个池、涨停原因和连板梯队、市场情绪（市场包 `sim/cn-pools.ts`，模拟 A 股品种，确定性），以及龙虎榜日榜与席位（`sim/cn-dragon-tiger.ts`），给前端的 A 股看板与浏览器测试用。
 - **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
 - **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
+
+### 能力路由（#1614，父规格 #1613）
+
+对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的六种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
+
+| 能力编号 | 是什么 | 组合层怎么转 |
+| --- | --- | --- |
+| `directory` | 品种目录 | `directory.get`；只留沪、深、北三个交易所的品种 |
+| `bars.daily` | 日K | 周期 `D`、`W`、`MN` 的 `bars.get` / `bars.subscribe` |
+| `bars.minute` | 分钟K | 周期 `M1`、`M5`、`M15`、`M30`、`H1` |
+| `adjustFactors` | 复权因子 | 复权（见上「复权」）包在组合层最外面，因子从这条路由取，所以日K 与复权因子可以来自不同的源 |
+| `quotes` | 实时行情 | `quotes.subscribe` |
+| `depth5` | 五档盘口 | `depth.subscribe`（内置的没有，只有声明了的别的源能给） |
+
+数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
+
+- **规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
+  候选只列声明了并且就绪的，声明了没就绪的放进 `pending` 带原因（界面置灰）。选定的源被删了（按配置接的源）或不再提供这项能力，路由还指着它，取数回「选定的数据源 … 不在了 / 不提供 …」。
+  改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源，重新打开图表才换。
+- **能力声明跟着路由变**：`SourceInfo.capabilities` 里 `directory`、`quotes`、`depth`、`bars`（周期取选定源给得出的、`adjust` 取复权因子这条路由能不能用）取生效源现在能不能用，不能用写原因（`bars` 不写 `source_unsupported`，免得被当成只有表格的源）；
+  `note` 在原文后面追加和默认不同的路由：「日K ← 模拟行情、实时行情 ← …」（只列和默认不同的）。路由或 provider 的就绪状态变了，经 `sources.watch` 推给界面。
+- **存哪**：数据目录的 `ashare/routing.json`（`{ "bars.daily": "tdx-local" }`，只存和默认不同的；坏了当没有、丢掉认不得的键、不保留兼容层）；没有数据目录只在内存里。
+- **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
+  `{ id, label, default, defaultName, effective, effectiveName, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }] }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里）；
+  `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
+  界面是「连接 › A 股数据源」（`src/shell/AshareRoutingPane.tsx`），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
+- **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
+  与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
+
+**一个数据源怎么声明自己能给 A 股的哪些能力（`ashare/routing.ts` 的 `AshareProvider`）**：交一个 provider 登记进 `AshareProviderSet`，再经 `ashareAdapter({ providers })` 接进来
+（正式入口在 `production.ts`，开发 / 测试入口在 `dev/run.ts`；固定的几个用 `ashareProviderSet([...])`，会变的一组实现 `AshareProviderSet`：`list()` 加 `watch()`，如按配置接的行情源）：
+
+- `id`（路由里存的就是它，同一个服务里不重复）、`name`、`provides`（声明的能力编号，没声明的选不上）；可选 `intervals`（日K、分钟K 能给哪些周期，不写就是那一类的全部）。
+- `unavailable?(capability)`：这项能力现在能不能用，`null` 是能；否则给 `{ code, text }` 原因（文件夹不存在、本机桥连不上、缺 token……）。每次问都会调，要快（自己缓存检测结果）；就绪状态变了用 `watch?(listener)` 通知。
+- `open(clock)` 回 `AshareProviderSource`：`directory`、`feed`（`getBars` / `subscribeBars`，五档的 `subscribeDepth`）、`subscribeQuotes`、`factors(symbol, signal)`，只写声明了的那几项；
+  形状同 `ServedSource`。**价格一律不复权**，量是股，日线时间是交易日 UTC 0 点（同 `periods.ts` 的约定），ref 是 A 股数据源的写法「代码.场所」（`600519.XSHG`，决策记录 0047）；缺的字段给空、不猜；
+  取不到抛带原因的 `WireError`，组合层原样传出去。同一个（provider，时钟）组合层只调一次 `open`。
+- 开发 / 测试入口里的模拟行情就是这样接进来的（`dev/sim-source.ts` 的 `simAshareProvider`）；正式构建里没有。
 
 ## 经济日历（#634）
 
