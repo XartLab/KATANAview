@@ -3,7 +3,7 @@
 // 证据包、日志与状态都放在仓库根的 .verify/（已在 .gitignore 里），跟构建产物一类：它是工具的产出，不是个人草稿（草稿目录不许仓库代码引用，AGENTS.md「开工前」）。
 // 环境变量 KATANA_VERIFY_OUT 可以换到别处。别的文件一律从这里取路径，不再自己拼。
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { join, resolve } from 'node:path'
 
@@ -14,7 +14,7 @@ export const VERIFY_DIR = process.env.KATANA_VERIFY_OUT
   : join(ROOT, '.verify')
 const STATE_FILE = join(VERIFY_DIR, 'state.json')
 
-/** 起来的这套环境（launch 写、drive 读、cleanup 清）：{ mode, commit, startedAt, port?, token?, urls, processes: [{ name, pid, log }], tmpDirs }。 */
+/** 起来的这套环境（launch 写、drive 读、cleanup 清）：{ mode, commit, startedAt, port?, token?, urls, processes: [{ name, pid, log }], createdDirs（这次 launch 建的目录，cleanup 只删它们）}。 */
 export function readState() {
   try {
     return JSON.parse(readFileSync(STATE_FILE, 'utf8'))
@@ -98,6 +98,9 @@ export function killGroup(pid, signal) {
     }
   }
 }
+
+/** candidates 里这一刻还不存在的目录：launch 起之前先问一次，起完以后只有这些是它建的，cleanup 只删这些（别的线程留下的不碰）。 */
+export const missingDirs = (candidates) => candidates.filter((dir) => !existsSync(dir))
 
 export const fmtSeconds = (ms) => `${(ms / 1000).toFixed(1)} 秒`
 

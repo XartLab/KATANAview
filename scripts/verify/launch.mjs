@@ -15,6 +15,7 @@ import {
   httpStatus,
   isDirty,
   killGroup,
+  missingDirs,
   parseArgs,
   pidAlive,
   portBusy,
@@ -92,6 +93,9 @@ async function launchLane() {
     KATANA_TEST_ADMIN_TOKEN: token,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ?? stack.SENTINEL_API_KEY,
   }
+  const createdDirs = missingDirs(
+    ['lanes', 'handoff', 'feed'].map((kind) => join(tmpdir(), `katana-e2e-${kind}-${ports[0]}`)),
+  )
   const service = startDetached('service', stack.laneService.command, [], { ...env, ...stack.laneService.env }, true)
   const app = startDetached(
     'app',
@@ -112,11 +116,8 @@ async function launchLane() {
       { name: 'service', pid: service.pid, log: service.log, ports: [support.SERVICE_PORT] },
       { name: 'app', pid: app.pid, log: app.log, ports: [support.APP_PORT] },
     ],
-    tmpDirs: [
-      join(tmpdir(), `katana-e2e-lanes-${ports[0]}`),
-      join(tmpdir(), `katana-e2e-handoff-${ports[0]}`),
-      join(tmpdir(), `katana-e2e-feed-${ports[0]}`),
-    ],
+    // 只记起之前不存在的：这些是这次 launch 建的，cleanup 只删它们；已有的（别的线程用同一端口留下的）不碰。
+    createdDirs,
   }
   writeState(state)
   try {
@@ -148,6 +149,7 @@ async function launchLane() {
 async function launchDev() {
   const [uiPort] = await pickPorts(5173, 1, 1)
   const work = join(tmpdir(), `katana-verify-${uiPort}`)
+  const createdDirs = missingDirs([work])
   mkdirSync(join(work, 'data'), { recursive: true, mode: 0o700 })
   const { devEnv } = await import('../dev-processes.mjs')
   const handoff = join(work, 'service.json')
@@ -171,7 +173,7 @@ async function launchDev() {
     startedAt: new Date().toISOString(),
     urls: { app: `http://127.0.0.1:${uiPort}` },
     processes: [{ name: 'dev-all', pid: dev.pid, log: dev.log, ports: [uiPort] }],
-    tmpDirs: [work],
+    createdDirs,
   }
   writeState(state)
   try {

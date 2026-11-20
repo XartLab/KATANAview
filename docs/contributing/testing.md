@@ -102,7 +102,7 @@ pnpm verify map                       # 功能地图 × 对齐表
 - **证据包** 在仓库根的 `.verify/<短提交>-<旅程>/`（已在 `.gitignore`，环境变量 `KATANA_VERIFY_OUT` 可换位置）：`manifest.json`（提交、旅程、每步与每条断言的结果与用时、看到的数、待办、页面异常与控制台与 4xx/5xx、总用时）、每步截图、`terminal.txt`。
   **一分钟规矩**：单条旅程超过 60 秒，manifest 里 `overBudget: true`；doctor、map 超过 10 秒同样算 bug。
 - **evidence** 默认只在本地打印；`--push` 才把包提交到当前分支的 `.github/pr-assets/<PR 号>/` 下、推上去并贴评论。截图默认不带账号（车道里没有登录态）。
-- **cleanup** 默认关进程并删这次 launch 记下的临时目录；`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。
+- **cleanup** 默认关进程并只删这次 launch 自己建的临时目录（状态文件里记着，别的线程留下的 `/tmp/katana-e2e-*` 不碰）；`--keep` 只关进程；`--all` 另清 `/tmp` 里共用的本机服务状态，别的线程的服务还在跑就拒绝。
 - **map** 读 `.claude/skills/verify-katanaview/features/*.md` 文首的 frontmatter（`id`、`entry`、`journey`、`parity`），列出功能地图几条、各有没有可跑的旅程，以及对齐表里状态「有」的行挂了旅程的有几条，其余是「未验证」。`parity` 只挂旅程真的断言了的行。
 
 ## 浏览器里验证用什么

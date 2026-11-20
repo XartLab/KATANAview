@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { planBrowsers } from './browsers.mjs'
+import { removeCreatedDirs } from './cleanup.mjs'
+import { missingDirs } from './common.mjs'
 import { findJourney } from './drive.mjs'
 import { commentBody } from './evidence.mjs'
 import { buildReport, parseFrontmatter, parseParityRows } from './map.mjs'
@@ -142,5 +147,45 @@ describe('pnpm verify drive / evidence', () => {
     expect(body).toContain('过（1/2 条断言）')
     expect(body).toContain('https://github.com/o/r/blob/b/.github/pr-assets/7/abc12345-ashare-board/01.png?raw=true')
     expect(body).toContain('待办：待 #2194：x')
+  })
+})
+
+describe('pnpm verify cleanup：只删自己建的', () => {
+  it('状态文件里没有的目录，默认不删；记着的才删；--keep 一个不删', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'katana-verify-test-'))
+    try {
+      const mine = join(tmp, 'katana-e2e-lanes-1')
+      const theirs = join(tmp, 'katana-e2e-lanes-2')
+      mkdirSync(mine)
+      mkdirSync(theirs)
+      removeCreatedDirs({ createdDirs: [mine] }, { keep: true, tmp })
+      expect(existsSync(mine)).toBe(true)
+      expect(removeCreatedDirs({ createdDirs: [mine] }, { tmp })).toEqual([mine])
+      expect(existsSync(mine)).toBe(false)
+      expect(existsSync(theirs)).toBe(true)
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('状态文件被改坏也删不到临时目录之外、不带 katana- 前缀的东西', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'katana-verify-test-'))
+    try {
+      const other = join(tmp, 'keep-me')
+      mkdirSync(other)
+      expect(removeCreatedDirs({ createdDirs: [other, '/etc', join(tmp, 'a', 'katana-x')] }, { tmp })).toEqual([])
+      expect(existsSync(other)).toBe(true)
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('launch 前就存在的目录不算它建的', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'katana-verify-test-'))
+    try {
+      expect(missingDirs([tmp, join(tmp, 'new')])).toEqual([join(tmp, 'new')])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
   })
 })

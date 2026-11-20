@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // pnpm verify cleanup [--keep] [--all]：收尾。
-//   默认：关掉 launch 起的进程（连子孙），删掉这次 launch 记下的临时目录（车道的交接文件、开发入口的数据目录）与状态文件。
+//   默认：关掉 launch 起的进程（连子孙），只删状态文件里记着「这次 launch 建的」目录（车道的交接文件、开发入口的数据目录）与状态文件；
+//         状态文件里没有的目录（别的线程留下的 katana-e2e-* 等）一概不碰。
 //   --keep：只关进程，数据目录留着（下次接着用这次的连接和模拟盘账户）。
 //   --all：另外清 /tmp 下共用的本机服务状态（katana-dev-data、katana-console-*、katana-e2e-*、katana-verify-*）。
 //          这些是同一台机器上所有工作线程共用的：关完自己的进程以后还看得到别人的服务进程，就拒绝清，免得删掉别人正在用的数据。
-// 证据包（草稿目录的 verify/ 下）与日志不删。
+// 证据包与日志（.verify/ 下）不删。
 import { spawnSync } from 'node:child_process'
+import { basename, dirname, join } from 'node:path'
 import { readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { clearState, killGroup, parseArgs, pidAlive, readState } from './common.mjs'
 
 const SHARED = /^katana-(dev-data|console-|e2e-|verify-)/
@@ -35,18 +36,29 @@ function otherServices() {
     .filter((line) => !line.includes(' ps -eo'))
 }
 
+/**
+ * 删状态文件里记着的、这次 launch 建的目录；返回删了哪些。--keep 一个不删。
+ * 只认 <临时目录>/katana-* 这一层：状态文件被改坏也删不到别处。
+ */
+export function removeCreatedDirs(state, { keep = false, tmp = tmpdir() } = {}) {
+  if (keep) return []
+  const removed = []
+  for (const dir of state?.createdDirs ?? []) {
+    if (dirname(dir) !== tmp || !basename(dir).startsWith('katana-')) continue
+    rmSync(dir, { recursive: true, force: true })
+    removed.push(dir)
+  }
+  return removed
+}
+
 export async function cleanup(argv) {
   const { flags } = parseArgs(argv)
   const state = readState()
   if (!state) console.log('没有 launch 留下的记录。')
   for (const proc of state?.processes ?? []) console.log(`${proc.name}（pid ${proc.pid}）：${await stop(proc)}`)
   if (state) {
-    if (flags.keep) console.log(`数据目录留着：${state.tmpDirs.join('、')}`)
-    else
-      for (const dir of state.tmpDirs) {
-        rmSync(dir, { recursive: true, force: true })
-        console.log(`删了 ${dir}`)
-      }
+    if (flags.keep) console.log(`数据目录留着：${(state.createdDirs ?? []).join('、') || '（这次没建）'}`)
+    for (const dir of removeCreatedDirs(state, { keep: Boolean(flags.keep) })) console.log(`删了 ${dir}`)
     clearState()
     console.log('状态文件已清。')
   }
