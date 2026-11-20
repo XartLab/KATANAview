@@ -53,7 +53,8 @@ const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: n
 const LEADERS = ['605990', '689990', '309790']
 const byCode = (code: string) => SIM_INSTRUMENTS.find((instrument) => instrument.code === code)
 
-function boards(type: CnBoardType, date: string): DatasetRow[] {
+/** 某一天的模拟板块行情（cn.boards 的行；资金流向取同一批板块，名字与涨跌幅跟板块排行对得上）。 */
+export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
   // 交易日序号的余数让排名每天转一下，同一天不变。
   const shift = Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3
   const rows = BOARDS[type].map((board, index) => {
@@ -149,7 +150,7 @@ export async function querySimCnBoards(
   const today = local.toISOString().slice(0, 10)
   const source = { provider: PROVIDER, fallback: false } as const
   if (definition === CN_BOARDS) {
-    const rows = boards((parsed.data as { type: CnBoardType }).type, today)
+    const rows = simBoardRows((parsed.data as { type: CnBoardType }).type, today)
     return { dataset, asOf: now, availableAt: now, source, rows }
   }
   const date = (parsed.data as { date?: string }).date ?? today
