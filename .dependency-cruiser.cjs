@@ -6,6 +6,7 @@
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
 // 组件框架在 XartLab/KatanaUI 的 @katana-ui/react 与 @katana-ui/tokens（决策记录 0049，#2 起改为外部依赖）：应用 → 它们，只从包的出口引入（ui-only-via-entry）。
 // 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
+// 注意力路由的纯核心（事件推不推、用哪条渠道的打分与打断预算）在 @katanaview/attention（决策记录 0057）：同样是最底下的一层，不带 Node 与 DOM。
 // 脚本的运行时（编译成 WASM、按根运行）在 @katanaview/script（决策记录 0036、2026-11-15「脚本策略接口」）：也是最底下的一层，浏览器的脚本 Worker 与服务的 Worker 线程用同一份。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
@@ -25,7 +26,7 @@ module.exports = {
       severity: 'error',
       comment: '图表包要能单独成仓库：不依赖应用，也不依赖市场包。',
       from: { path: '^packages/chart/' },
-      to: { path: '^(src|packages/(market|alerts|ledger|execution|ui))/' },
+      to: { path: '^(src|packages/(market|alerts|attention|ledger|execution|ui))/' },
     },
     {
       name: 'market-not-app',
@@ -75,6 +76,14 @@ module.exports = {
         '告警包（packages/alerts，决策记录 0041）是最底下的一层：不依赖应用、图表包、市场包、台账包、执行包、本机服务与桌面外壳。前端与（将来的）服务用它，它不知道他们。',
       from: { path: '^packages/alerts/' },
       to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'attention-standalone',
+      severity: 'error',
+      comment:
+        '注意力包（packages/attention，决策记录 0057）是最底下的一层：不依赖应用、图表包、市场包、告警包、台账包、执行包、本机服务与桌面外壳。前端与服务用它，它不知道他们。',
+      from: { path: '^packages/attention/' },
+      to: { path: '^(src|packages/(chart|market|alerts|ledger|execution|service|desktop))/' },
     },
     {
       name: 'widget-sdk-standalone',
@@ -159,11 +168,20 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'attention-no-node-builtins',
+      severity: 'error',
+      comment:
+        '注意力包不引入 Node 内置模块（node:*）：浏览器与本机服务的 Node 进程加载同一份打分代码（决策记录 0057）。测试文件可以。' +
+        '（DOM / Node 的全局变量依赖规则看不见，由 scripts/execution-purity.test.ts 扫描。）',
+      from: { path: '^packages/attention/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'frontend-not-service',
       severity: 'error',
       comment:
         '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
-      from: { path: '^(src|packages/(chart|market|alerts|ledger|execution))/' },
+      from: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution))/' },
       to: { path: '^packages/(service|desktop)/' },
     },
     {
@@ -235,13 +253,13 @@ module.exports = {
       comment:
         '桌面外壳只经服务包的出口用服务（消息约定与解析），不依赖应用与前端的包：界面是打包进去的静态文件，不是代码依赖。',
       from: { path: '^packages/desktop/' },
-      to: { path: '^(src|packages/(chart|market|alerts|ledger|execution))/' },
+      to: { path: '^(src|packages/(chart|market|alerts|attention|ledger|execution))/' },
     },
     {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/script、@katanaview/script/engine）引入，不许伸手进包的内部文件。' +
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/attention、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/script、@katanaview/script/engine）引入，不许伸手进包的内部文件。' +
         '（@katanaview/script/engine 带编译器，只有脚本 Worker 与测试用，见 app-script-compiler-in-worker-only。）',
       from: { path: '^src/' },
       to: {
