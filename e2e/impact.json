@@ -1,6 +1,7 @@
 {
   "*smoke*": [
     "e2e/ashare-board.spec.ts",
+    "e2e/ashare-routing.spec.ts",
     "e2e/ashare-tools.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",
@@ -13,7 +14,8 @@
     "e2e/connect-from-empty.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/research-strategy.spec.ts",
-    "e2e/settings-window.spec.ts"
+    "e2e/settings-window.spec.ts",
+    "e2e/tdx-local.spec.ts"
   ],
   "src/**": ["*smoke*"],
   "packages/**": ["*smoke*"],
