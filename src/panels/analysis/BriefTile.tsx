@@ -59,7 +59,7 @@ export function BriefTile({ ctx, module }: { ctx: PanelContext; module: BriefMod
       ? `${request}
 ${note}`
       : request
-    const result = askAgent(host, ctx.openDialog, text, true)
+    const result = askAgent(host, ctx.openDialog, text)
     if (ready && result.ok) host.briefs.act({ type: 'wait', module, date })
   }
   const connectAgent = () => ctx.openDialog({ type: 'connections', page: 'agent' })
