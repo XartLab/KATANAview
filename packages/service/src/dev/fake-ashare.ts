@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
 import { isTradingDay } from '@katanaview/market'
-import type { AshareEndpoints } from '../exchanges/ashare/index.ts'
+import type { AshareEndpoints } from '../exchanges/ashare/endpoints.ts'
 import { withinRetention } from '../exchanges/ashare/pools.ts'
 
 const DAY = 86_400_000
