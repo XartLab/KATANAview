@@ -11,6 +11,7 @@ import { basename, dirname, join } from 'node:path'
 import { readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { clearState, killGroup, parseArgs, pidAlive, readState } from './common.mjs'
+import { stopWalkSessions } from './walk.mjs'
 
 const SHARED = /^katana-(dev-data|console-|e2e-|verify-)/
 
@@ -54,6 +55,8 @@ export function removeCreatedDirs(state, { keep = false, tmp = tmpdir() } = {}) 
 export async function cleanup(argv) {
   const { flags } = parseArgs(argv)
   const state = readState()
+  const walks = stopWalkSessions()
+  if (walks > 0) console.log(`走查的后台浏览器：关了 ${walks} 个`)
   if (!state) console.log('没有 launch 留下的记录。')
   for (const proc of state?.processes ?? []) console.log(`${proc.name}（pid ${proc.pid}）：${await stop(proc)}`)
   if (state) {
