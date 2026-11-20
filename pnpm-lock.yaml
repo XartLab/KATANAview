@@ -387,6 +387,8 @@ importers:
 
   packages/alerts: {}
 
+  packages/attention: {}
+
   packages/chart:
     dependencies:
       '@ixjb94/indicators':
