@@ -89,7 +89,9 @@ async function launchLane() {
     ...process.env,
     PATH: `${join(ROOT, 'node_modules', '.bin')}:${process.env.PATH}`,
     E2E_PORT: String(ports[0]),
-    KATANA_SERVICE_HANDOFF: support.HANDOFF_FILE,
+    // 预览服务器的找服务插件读的交接文件 = 车道服务写的那个：普通浏览器打开预览地址，页面向同源的 /__katana/service 要地址与 token，
+    // 跟 dev:all 同一条路（scripts/service-handoff-plugin.ts），不靠 Playwright 注入。
+    KATANA_SERVICE_HANDOFF: stack.laneService.env.KATANA_SERVICE_HANDOFF,
     KATANA_TEST_ADMIN_TOKEN: token,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ?? stack.SENTINEL_API_KEY,
   }
