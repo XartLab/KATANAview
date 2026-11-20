@@ -1003,11 +1003,20 @@ describe('控制台状态', () => {
     ).toEqual({ ok: true })
     controller.watchlistAction({ type: 'collapseSection', list: 'w-default', section, collapsed: true })
     const reloaded = createConsoleController(storage)
-    expect(reloaded.store.state.prefs.watchlists[0].items).toEqual([
+    // 加进列表时盖了加入时间与（目录里有价时的）加入价（#2168）：这里只看顺序、分组与折叠，戳单独看。
+    const items = reloaded.store.state.prefs.watchlists[0].items
+    expect(
+      items.map((item) => (item.type === 'symbol' ? { ...item, addedAt: undefined, addedPrice: undefined } : item)),
+    ).toEqual([
       { type: 'symbol', ref: 'X.SIM' },
       { type: 'section', id: section, name: '主力', collapsed: true },
       { type: 'symbol', ref: 'SIM1USDT-PERP.SIM' },
       { type: 'symbol', ref: 'SIM2USDT-PERP.SIM' },
+    ])
+    expect(items.flatMap((item) => (item.type === 'symbol' ? [item.addedAt] : []))).toEqual([
+      expect.any(Number),
+      expect.any(Number),
+      expect.any(Number),
     ])
   })
 

@@ -2,7 +2,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
-import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
+import { currentDirectory, isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connection'
 import { applyConnectionAction, type ConnectionAction } from '../connections/connection-actions'
 import { mainInstruments } from '../connections/main-instruments'
@@ -670,6 +670,8 @@ export function createConsoleController(
       prefs.watchlists,
       action,
       () => `w-${crypto.randomUUID().slice(0, 8)}`,
+      // 加进列表时盖戳：此刻与品种目录里那只品种最近的价（#2168，加入以来涨幅）；目录里没有价就只有时间。
+      { at: Date.now(), price: (ref) => currentDirectory().quotes.get(ref)?.last },
     )
     if (lists !== prefs.watchlists) commitPrefs({ ...prefs, watchlists: lists })
     return result

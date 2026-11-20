@@ -3134,6 +3134,21 @@ button.kc-object-name:hover {
 .kc-wl-note.is-foot {
   border-top: 1px solid var(--line-100);
 }
+.kc-wl-ranges {
+  display: grid;
+  gap: 8px;
+}
+.kc-wl-range {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 16px;
+  align-items: center;
+  gap: 8px;
+}
+.kc-wl-range-bad {
+  margin: 0;
+  color: var(--pnl-down);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-wl-message {
   flex: none;
   margin: 0;

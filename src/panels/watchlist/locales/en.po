@@ -33,6 +33,16 @@ msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
 msgstr "{0}: click to sort, click again to reverse, a third time to return to the order added"
 
+#. placeholder {0}: names[key].name
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "{0}上限"
+msgstr "{0} max"
+
+#. placeholder {0}: names[key].name
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "{0}下限"
+msgstr "{0} min"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "{bells, plural, other {# 条提醒生效中}}"
@@ -96,9 +106,22 @@ msgstr "24h change"
 msgid "A 股"
 msgstr "China A-shares"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "A 股快照里没有这只品种（只含沪深京股票，不含 ETF、指数）"
+msgstr "Not in the A-share snapshot (it only has Shanghai, Shenzhen and Beijing stocks, no ETFs or indices)"
+
+#: src/panels/watchlist/cn-columns.ts
+msgid "ETF"
+msgstr "ETF"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "None selected means all"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "上涨占比"
+msgstr "Up share"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "上移一行"
@@ -117,14 +140,35 @@ msgstr "No section"
 msgid "不认识的榜单：{list}"
 msgstr "Unknown list: {list}"
 
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "不限"
+msgstr "Any"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "个品种"
 msgstr " instruments"
+
+#: src/panels/watchlist/spec.tsx
+msgid "中位数"
+msgstr "Median"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "中位涨跌"
+msgstr "Median change"
+
+#: src/panels/watchlist/cn-columns.ts
+msgid "主板"
+msgstr "Main board"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "交易所"
 msgstr "Exchange"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "今天不在涨停池里"
+msgstr ""
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
@@ -153,6 +197,10 @@ msgstr "Link first"
 msgid "全部交易所"
 msgstr "All exchanges"
 
+#: src/panels/watchlist/watchlist-filters.ts
+msgid "全部板块"
+msgstr "All boards"
+
 #: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部类型"
@@ -168,6 +216,16 @@ msgctxt "tooltip"
 msgid "最后一个列表不能删"
 msgstr "The last list can't be deleted"
 
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "最弱"
+msgstr "Weakest"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "最强"
+msgstr "Strongest"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "最新价"
 msgstr "Last"
@@ -175,6 +233,15 @@ msgstr "Last"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
 msgstr "Section name"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "分组标题行上写组内哪个涨跌统计（只算有行情的品种）"
+msgstr ""
+
+#: src/panels/watchlist/spec.tsx
+msgid "分组统计"
+msgstr "Group stat"
 
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/spec.tsx
@@ -194,6 +261,10 @@ msgstr "List…"
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
 msgstr "The list has {0, plural, one {# instrument} other {# instruments}}, all hidden by the search or filters."
+
+#: src/panels/watchlist/cn-columns.ts
+msgid "创业板"
+msgstr "ChiNext"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "删除"
@@ -224,6 +295,14 @@ msgstr "Delete section and its {count, plural, one {# instrument} other {# instr
 msgid "删除分组和其中品种"
 msgstr "Delete section and its instruments"
 
+#: src/panels/watchlist/spec.tsx
+msgid "加入以来"
+msgstr "Since added"
+
+#: src/panels/watchlist/spec.tsx
+msgid "加入日"
+msgstr "Added"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "Crypto"
@@ -232,16 +311,22 @@ msgstr "Crypto"
 msgid "北"
 msgstr "BJ"
 
+#: src/panels/watchlist/cn-columns.ts
+msgid "北交所"
+msgstr "BSE"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "Double-click to rename"
 
+#: src/panels/watchlist/use-cn-columns.ts
 #: src/panels/watchlist/use-hot-data.ts
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/RangesDialog.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -275,6 +360,11 @@ msgstr "Manual order is off while rows are aggregated: switch Row mode back to N
 #: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "Instrument"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "品种目录没给板块（只有 A 股股票与 ETF 有）"
+msgstr ""
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -408,6 +498,10 @@ msgstr "Already at the top"
 msgid "已经在最下面"
 msgstr "Already at the bottom"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已置顶"
+msgstr "Pinned to top"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "市场"
 msgstr "Market"
@@ -420,9 +514,17 @@ msgstr "Market type"
 msgid "平均涨跌"
 msgstr "Average change "
 
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "应用"
+msgstr "App"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "开盘价"
 msgstr "Open"
+
+#: src/panels/watchlist/spec.tsx
+msgid "总市值"
+msgstr "Market cap"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "成交量"
@@ -459,6 +561,15 @@ msgstr "Open interest"
 #: src/panels/watchlist/watchlist-order.ts
 msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
 msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "按范围留下品种，留空的一头不限。没有这一列数的品种在筛选开着时不显示。"
+msgstr "Keep instruments within the ranges; leave an end empty for no limit. Instruments without that column's value are hidden while the filter is on."
+
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "换手"
+msgstr "Turnover rate"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "换手榜"
@@ -505,6 +616,24 @@ msgstr "Rename"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "改名：{listName}"
 msgstr "Rename: {listName}"
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "数不对：要填数字，下限不能大于上限"
+msgstr "Invalid: enter numbers, and the minimum cannot exceed the maximum"
+
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "数值筛选"
+msgstr "Value filter"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "数值筛选：按涨幅、换手、量比的范围留下品种"
+msgstr ""
+
+#: src/panels/watchlist/spec.tsx
+msgid "数值筛选…"
+msgstr ""
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -570,6 +699,11 @@ msgstr "Intraday change"
 msgid "日内跌幅榜"
 msgstr "Intraday losers"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "早先加进来的品种没有记加入时间与价"
+msgstr ""
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
 msgstr "previous close"
@@ -601,12 +735,21 @@ msgid "本机服务的连接里没有数据集 {0}。"
 msgstr "None of the local service connections provides the dataset {0}."
 
 #: src/panels/watchlist/spec.tsx
+msgctxt "交易板块"
+msgid "板块"
+msgstr "Board"
+
+#: src/panels/watchlist/spec.tsx
 msgid "标准行"
 msgstr "Standard rows"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "榜单"
 msgstr "Lists"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "正在取 A 股快照…"
+msgstr ""
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "正在取「{listName}」…"
@@ -637,9 +780,24 @@ msgstr "No other lists"
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "没有涨跌停价：行情没给昨收，或这个品种不设涨跌幅"
+msgstr ""
+
+#. placeholder {0}: known.spec.name
+#. placeholder {1}: known.source
+#: src/panels/watchlist/use-cn-columns.ts
+msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
+msgstr ""
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
 msgstr "No connection provides \"{name}\""
+
+#: src/panels/watchlist/use-cn-columns.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "No connection provides dataset {dataset}"
 
 #: src/panels/watchlist/HotListBody.tsx
 #: src/panels/watchlist/WatchlistBody.tsx
@@ -658,13 +816,34 @@ msgstr "No data source connected; prices are not shown."
 msgid "沪"
 msgstr "SH"
 
+#: src/panels/watchlist/spec.tsx
+msgid "流通市值"
+msgstr "Float market cap"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "涨停"
+msgstr "Limit up"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "涨停价 / 跌停价：昨收按规则表的涨跌幅算"
+msgstr ""
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨停榜"
 msgstr "Limit-up"
 
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "涨幅"
+msgstr "Change"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨幅榜"
 msgstr "Top gainers"
+
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌停价"
+msgstr "Limit up/down prices"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -761,6 +940,11 @@ msgstr "Hot list exchanges"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
+msgid "现价到涨停价还差的比例"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
 msgid "现货没有持仓量"
 msgstr "Spot has no open interest"
 
@@ -771,6 +955,10 @@ msgstr "The target section is collapsed: expand it first"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "确认改名"
 msgstr "Confirm rename"
+
+#: src/panels/watchlist/cn-columns.ts
+msgid "科创板"
+msgstr "STAR Market"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "移到分组"
@@ -788,10 +976,18 @@ msgstr "Note…"
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 msgstr "No instrument matches right now. Try another exchange, or wait for the market to move."
 
+#: src/panels/watchlist/spec.tsx
+msgid "等权平均"
+msgstr "Equal-weight average"
+
 #: src/panels/watchlist/WatchlistFilterTool.tsx
 msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "Filter: {label}"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "筛选隐藏了 {hidden, plural, other {# 只}}"
+msgstr ""
 
 #: src/panels/watchlist/WatchlistListTool.tsx
 #: src/panels/watchlist/WatchlistTable.tsx
@@ -803,12 +999,36 @@ msgid "紧凑"
 msgstr "Compact"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内上涨占比：{count} 只有行情的品种里 {up} 只在涨"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内中位 24h 涨跌：组里有行情的品种取中间那只"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
 msgstr "Section average 24h change: equal-weighted over instruments with quotes"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内涨得最多的：{code}"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内跌得最多的：{code}"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
 msgstr "{total} instruments in this section"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里还没有行情"
+msgstr ""
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "置顶"
+msgstr "Pin to top"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
@@ -892,6 +1112,10 @@ msgstr "Funding rate"
 msgid "跌幅榜"
 msgstr "Top losers"
 
+#: src/panels/watchlist/spec.tsx
+msgid "距涨停"
+msgstr "To limit up"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "跳空"
 msgstr "Gap"
@@ -919,6 +1143,11 @@ msgctxt "tooltip"
 msgid "还没有价格：数据源没连，或者还没推过来"
 msgstr "No price yet: the data source is not connected, or nothing has arrived"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "这个品种没有 A 股快照数据"
+msgstr ""
+
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source
 #: src/panels/watchlist/HotListBody.tsx
@@ -944,6 +1173,7 @@ msgid "连接…"
 msgstr "Connect…"
 
 #: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/spec.tsx
 msgid "连板"
 msgstr "Streak"
 
@@ -954,6 +1184,15 @@ msgstr "limit-up streak"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
 msgstr "Pick a market and a list; it shows in this watchlist panel as a read-only list that refreshes with the data."
+
+#: src/panels/watchlist/RangesDialog.tsx
+msgid "重置"
+msgstr "Reset"
+
+#: src/panels/watchlist/RangesDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "量比"
+msgstr "Volume ratio"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "首次封板时间"

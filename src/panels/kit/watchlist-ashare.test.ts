@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { type Instrument } from '@katanaview/market'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  encodeRanges,
+  filterActive,
+  filterRows,
+  gapToLimitUp,
+  groupRows,
+  groupStats,
+  parseRanges,
+  rowBoard,
+  sinceAdded,
+  sortRows,
+  watchRow,
+  withAdded,
+  type WatchRow,
+} from './watchlist-model'
+import type { Watchlist } from './watchlists'
+
+// 自选的 A 股化（#2168）：板块与数值筛选、涨停价与距涨停、加入以来涨幅、分组统计。
+
+const AT = Date.UTC(2026, 10, 20, 3)
+const stock = (code: string, board: Instrument['board'], kind: Instrument['kind'] = 'stock'): Instrument => ({
+  ref: `${code}.XSHE`,
+  code,
+  symbol: code,
+  venue: 'XSHE',
+  category: 'stocks',
+  product: 'spot',
+  base: code,
+  quote: 'CNY',
+  precision: 2,
+  tickSize: 0.01,
+  name: code,
+  board: board ?? undefined,
+  kind,
+})
+const row = (
+  code: string,
+  board: Instrument['board'],
+  last: number,
+  changePercent: number,
+  extra: Partial<WatchRow> = {},
+  prevClose?: number,
+): WatchRow => ({
+  ...watchRow(`${code}.XSHE`, stock(code, board), { last, changePercent, quoteVolume: 1, prevClose }, AT),
+  ...extra,
+})
+const cn = (turnoverRate: number | null, volumeRatio: number | null) => ({
+  cn: { turnoverRate, volumeRatio, marketCap: null, floatMarketCap: null, streak: null },
+})
+const all = { text: '', assetClass: 'all', venue: 'all', product: 'all' }
+
+describe('自选的 A 股筛选', () => {
+  const rows = [
+    row('000001', 'main', 10, 1, cn(1, 0.9)),
+    row('300001', 'chinext', 20, 5, cn(8, 2)),
+    row('688001', 'star', 30, -2, cn(null, null)),
+    { ...row('159001', null, 1, 0.1), kind: 'fund' as const },
+  ]
+  it('板块筛选：四个板块与 ETF（基金），认不出的没有板块', () => {
+    expect(rows.map(rowBoard)).toEqual(['main', 'chinext', 'star', 'etf'])
+    expect(filterRows(rows, { ...all, board: 'chinext' }).map((item) => item.code)).toEqual(['300001'])
+    expect(filterRows(rows, { ...all, board: 'etf' }).map((item) => item.code)).toEqual(['159001'])
+    expect(filterRows(rows, { ...all, board: 'all' })).toHaveLength(4)
+  })
+  it('数值范围筛选：涨幅、换手、量比；没有这一列数的行不算符合', () => {
+    const turnover = parseRanges('turnover:5:')
+    expect(filterRows(rows, { ...all, ranges: turnover }).map((item) => item.code)).toEqual(['300001'])
+    const both = parseRanges('change:-3:3,volRatio::1')
+    expect(filterRows(rows, { ...all, ranges: both }).map((item) => item.code)).toEqual(['000001'])
+  })
+  it('范围的存取：往返不变，坏段与不认识的列丢掉，全空不存', () => {
+    const ranges = parseRanges('change:-3:5,turnover:5:,volRatio::x,bogus:1:2,change')
+    expect(ranges).toEqual({ change: { min: -3, max: 5 }, turnover: { min: 5, max: null } })
+    expect(encodeRanges(ranges)).toBe('change:-3:5,turnover:5:')
+    expect(encodeRanges({})).toBe('')
+    expect(parseRanges(undefined)).toEqual({})
+  })
+  it('开着任何一项筛选都算「筛选中」', () => {
+    expect(filterActive(all)).toBe(false)
+    expect(filterActive({ ...all, board: 'star' })).toBe(true)
+    expect(filterActive({ ...all, ranges: { change: { min: 1, max: null } } })).toBe(true)
+  })
+  it('按 A 股列排序：没有值的排最后', () => {
+    const sorted = sortRows(rows, { column: 'turnover', descending: true })
+    expect(sorted.map((item) => item.code)).toEqual(['300001', '000001', '688001', '159001'])
+  })
+})
+
+describe('涨停价、距涨停、加入以来', () => {
+  it('行情有昨收时按规则表算涨跌停价；主板 10%、创业板 20%', () => {
+    expect(row('000001', 'main', 10.5, 5, {}, 10).limit).toEqual({ up: 11, down: 9 })
+    expect(row('300001', 'chinext', 10.5, 5, {}, 10).limit).toEqual({ up: 12, down: 8 })
+  })
+  it('没有昨收或规则表不认识就没有涨停价，不猜', () => {
+    expect(row('000001', 'main', 10.5, 5).limit).toBeUndefined()
+    expect(
+      watchRow('X.NOWHERE', undefined, { last: 1, changePercent: 0, quoteVolume: 0, prevClose: 1 }, AT).limit,
+    ).toBeUndefined()
+  })
+  it('距涨停：现价到涨停价差的比例，封板是 0', () => {
+    expect(gapToLimitUp(row('000001', 'main', 10.5, 5, {}, 10))).toBeCloseTo(((11 - 10.5) / 10.5) * 100)
+    expect(gapToLimitUp(row('000001', 'main', 11, 10, {}, 10))).toBe(0)
+    expect(gapToLimitUp(row('000001', 'main', 10.5, 5))).toBeNull()
+  })
+  it('加入以来涨幅：现价对加入时的价；旧条目没有就是 null', () => {
+    const base = row('000001', 'main', 11, 1)
+    const added = withAdded(base, { type: 'symbol', ref: base.ref, addedAt: 1, addedPrice: 10 })
+    expect(added.addedAt).toBe(1)
+    expect(sinceAdded(added)).toBeCloseTo(10)
+    expect(sinceAdded(withAdded(base, { type: 'symbol', ref: base.ref }))).toBeNull()
+  })
+})
+
+describe('分组统计', () => {
+  const rows = [
+    row('000001', 'main', 1, 5),
+    row('000002', 'main', 1, -1),
+    row('000003', 'main', 1, 3),
+    row('000004', 'main', 1, 0),
+    { ...row('000005', 'main', 1, 0), data: null },
+  ]
+  it('等权平均、中位数、上涨占比、最强、最弱只算有行情的品种', () => {
+    const stats = groupStats(rows)
+    expect(stats.count).toBe(4)
+    expect(stats.avg).toBeCloseTo(1.75)
+    expect(stats.median).toBeCloseTo(1.5)
+    expect(stats.upShare).toBe(50)
+    expect(stats.best).toEqual({ code: '000001', change: 5 })
+    expect(stats.worst).toEqual({ code: '000002', change: -1 })
+  })
+  it('没有行情都是 null', () => {
+    expect(groupStats([{ ...rows[0], data: null }])).toMatchObject({ count: 0, avg: null, best: null })
+  })
+  it('分组的统计不受筛选影响', () => {
+    const list: Watchlist = {
+      id: 'l',
+      name: 'l',
+      sort: null,
+      items: rows.map((item) => ({ type: 'symbol', ref: item.ref })),
+    }
+    const [group] = groupRows(list, (ref) => rows.find((item) => item.ref === ref)!, { ...all, text: '000001' }, false)
+    expect(group.rows).toHaveLength(1)
+    expect(group.stats.count).toBe(4)
+    expect(group.average).toBeCloseTo(1.75)
+  })
+})
