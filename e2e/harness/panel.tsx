@@ -36,6 +36,7 @@ import {
 } from '../../src/connections/replay'
 import { datasetProvider, sourceById } from '../../src/connections/sources'
 import { createBriefBook } from '../../src/analysis/brief/book'
+import { idbBriefPort } from '../../src/analysis/brief/idb-port'
 import {
   createLocalServiceMonitor,
   type LocalServiceMonitor,
@@ -525,8 +526,10 @@ const openedJournal: string[] = []
 const shownPanels: string[] = []
 const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
 const askedAgent: (string | null)[] = []
-// A 股看板的稿件（#1802）：内存里，取数按测试台的连接与数据集来源（跟应用的控制器同一条路）。
+// A 股看板的稿件（#1802）：默认只放内存；briefs=idb 存进真的 IndexedDB（测「接受后刷新还在」）。
+// 取数按测试台的连接与数据集来源（跟应用的控制器同一条路）。
 const briefs = createBriefBook({
+  ...(params.get('briefs') === 'idb' ? { port: idbBriefPort() } : {}),
   lookup: (dataset) => {
     const { connections, datasetSources } = store.state.prefs
     const provider = datasetProvider(dataset, openSourceIds(connections), datasetSources)
