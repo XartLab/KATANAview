@@ -30,6 +30,9 @@
 - [下单](place-order.md)：连接交易账户、开模拟盘、图上快捷买卖、平仓、订单与仓位表。
 - [设置与外观](settings-appearance.md)：主菜单 → 设置 → 主题。
 - [A 股看板](ashare-board.md)：从模板新建「A 股盘面」，涨停梯队、热门板块、金额写法。
+- 复盘吧对照表（`docs/parity/fupanba.md`）状态「有」的行，一个看板模板一份，各自的旅程在 `e2e/journeys/fupanba-*.journey.ts`（车道的模拟数据缺资金流向、人气榜、财经快讯、分时，对应的行没挂）：
+  [综合看盘](fupanba-live-desk.md)、[短线盯盘](fupanba-short.md)、[题材异动](fupanba-theme-moves.md)、[盘中动态](fupanba-session.md)、[快速涨跌](fupanba-fast.md)、[大盘云图](fupanba-market-map.md)、
+  [盘前准备](fupanba-pre.md)、[盘后复盘](fupanba-after.md)、[涨停复盘](fupanba-limit-up-review.md)、[全球与期货](fupanba-global.md)、[看板工作台](fupanba-workbench.md)。
 
 ## 已走过的记录
 
