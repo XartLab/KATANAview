@@ -73,7 +73,7 @@ export function BriefBody({
   const waiting = waitingAt !== null && !draft && (
     <div className="kc-an-stack is-row gap-tight" role="status">
       <Led state="on" label={t`等 Agent`} />
-      <span className="kc-an-text is-note">{t`请求放进了对话输入框 · ${formatMonthDayMinute(waitingAt, zone)}；在对话里发出，等稿回来点「放进看板」；交稿后在对话里点「放进看板」`}</span>
+      <span className="kc-an-text is-note">{t`请求放进了对话输入框 · ${formatMonthDayMinute(waitingAt, zone)}；在对话里发出，等稿回来点「放进看板」`}</span>
       <Button size="sm" onClick={() => host.briefs.act({ type: 'unwait', module, date })}>
         {t`取消`}
       </Button>

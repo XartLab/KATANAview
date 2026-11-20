@@ -70,7 +70,7 @@ ${note}`
       ),
     })
   return (
-    <div className="kc-an">
+    <div className="kc-an kc-an-brief">
       {module === 'nextDay' ? (
         <NextDayBody date={date} time={time} ready={ready} onAsk={ask} onConnect={connectAgent} openTable={openTable} />
       ) : (
