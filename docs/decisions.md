@@ -2,6 +2,12 @@
 
 只记用户确认过的决定。每条写日期与来源。
 
+## 2026-11-21 · 子代理的模型与推理档：Opus 中档做重判断，Sonnet 高档做工程，Haiku 高档只做调研、不评审（用户定）
+
+- 用户给的分工：Opus 很强、擅长大体量任务；Sonnet 更快、没那么强，适合全面的任务；Haiku 不聪明但极快极便宜，是很好的调研者。不用最高推理档：多数时候会过度推理，又慢又贵。评审只用 Sonnet 与 Opus，理由是 Haiku 还不够好到能当评委；Haiku 继续做调研，只是不参与打分。
+- 落地：`.claude/agents/` 的 builder、reviewer-code、reviewer-ux、reviewer-ui 为 Sonnet high；spec-writer、planner、approver、reviewer-security 为 Opus medium；planner-research 为 Haiku high。工厂 `routing.low.code` 与 `surface_reviewers.ui` 由 Haiku 改 Sonnet，`model_ladder` 去掉 Haiku（不再先让 Haiku 写码再升级）。intake、planner-judge 用 Fable，不在这次范围，未动。
+- 取代 AGENTS.md「人机协作」里「调研派 Sonnet，机械活派 Haiku」的旧分工。
+
 ## 2026-11-20 · 框架先做可扩展、可自定义；一切皆插件（用户定方向，#2161）
 
 - 用户：「我们先应该考虑下框架的可扩展性以及可自定义性，先把一些基础的玩法做好，剩下的交给用户玩家」；「对，而且得思考的高，跟 DSH 一样，一切皆插件」；「这个玩法就是要继续去做的」。
