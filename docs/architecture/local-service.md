@@ -450,6 +450,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情、数据集 `crypto.tickers`；`index.ts` 出 `SourceAdapter` |
 | `okx/*` | OKX 公开行情与模拟盘账户只读（见上「OKX」两节）；`adapter.ts` 出 `SourceAdapter` |
 | `ashare/*` | A 股公开数据（#462）：每家上游的请求口（限频、熔断）、通达信盘后包、腾讯与东方财富的 K 线、腾讯行情；`index.ts` 出 `SourceAdapter`（见下「A 股公开数据」），`routing.ts`、`router.ts`、`routing-admin.ts` 是能力路由（#1614，见下「能力路由」） |
+| `tdx-local/*` | 本地通达信目录（#1616）：读 vipdoc 的 `.day`、`.lc1`、`.lc5`，目录与 K 线（见下「本地通达信目录」）；`index.ts` 出 A 股能力路由的 `AshareProvider`，不是单独的 `SourceAdapter` |
 
 OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 不用 `reconnecting-socket.ts`：OKX 的连接、登录签名、文本心跳、断线重订、公有 / business 端点分流都由 `okx-api` 的 `WebsocketClient` 管，换成通用件等于自己重写一遍 OKX 的流协议（#493，`docs/decisions.md`）。
 
@@ -539,6 +540,23 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
   形状同 `ServedSource`。**价格一律不复权**，量是股，日线时间是交易日 UTC 0 点（同 `periods.ts` 的约定），ref 是 A 股数据源的写法「代码.场所」（`600519.XSHG`，决策记录 0047）；缺的字段给空、不猜；
   取不到抛带原因的 `WireError`，组合层原样传出去。同一个（provider，时钟）组合层只调一次 `open`。
 - 开发 / 测试入口里的模拟行情就是这样接进来的（`dev/sim-source.ts` 的 `simAshareProvider`）；正式构建里没有。
+
+## 本地通达信目录（#1616）
+
+读通达信 vipdoc 里的行情文件（`exchanges/tdx-local/`），品种 id 同 `ashare`（「代码.场所」，`600519.XSHG`）。只读、离线、不复权，没有实时行情；用户界面见[用户文档](../user/tdx-local.md)。
+它是 A 股能力路由（上「能力路由」）里的一个 `AshareProvider`（id `tdx-local`），**不是单独的数据源**：对外仍只有一个 `ashare`，沪深京的品种不会在目录里出现两份；用户在「连接 › A 股数据源」里把品种目录、日K、分钟K 指过来才生效，实时行情、复权因子、五档它没有，选不上。
+文件格式与出处、没验证的几处（成交量单位、分钟线时间的含义、北交所）写在 `format.ts` 的文件头，登记在 `THIRD_PARTY_NOTICES.md`。
+
+| 能力 | 怎么给 |
+| --- | --- |
+| `directory` | 列 `sh|sz|bj/lday/*.day` 的文件名，按 `ashare/symbols.ts` 的 `kindOf` 分股票、ETF、指数；没有名称。24 小时行情是日线最后两根算的（最后一个交易日的收盘）。每次问都列文件夹、按文件的修改时间与大小比，没变的沿用行情，变了才重读那一份；同一时刻的几次问合成一次（`DIRECTORY_TTL_MS`） |
+| `bars.daily` | 原生 `D`（`.day`）；`W`、`MN` 由 `D` 合（`withResample`）。文件是定长记录、按时间升序，用二分找 `[start, end]`，只读最近的 `limit` 根；`subscribeBars` 每 5 秒看一次文件的修改时间与大小，变了才读最后两根 |
+| `bars.minute` | 原生 `M1`（`.lc1`）、`M5`（`.lc5`）；`M15`、`M30` 由 `M5` 合；60 分钟（`H1`）不提供（A 股的 60 分钟柱不按整点切），provider 的 `intervals` 里没有它，路由报「没有这个周期」 |
+
+- **能力声明随路径变**：没填路径时 `unavailable` 回 `not_configured`、路径不存在 / 没权限 / 不像 vipdoc 回 `error` 带原因：下拉里置灰写原因，已经选了它的能力取数时报它；取目录、取 K 线这时抛带原因的错，不回空表、不回空 K 线。读失败以后重新检查一次，路由订阅 `watch` 时也检查一次。
+- **路径与接口**：存在数据目录的 `tdx-local.json`（没有数据目录只在内存里），经 HTTP 的 `GET / PUT / DELETE /tdx-local`（`admin.ts`，只给 `ui` 角色，不在线上帧里，与 `/ashare/routing` 合在服务的 `ashareRouting` 口子上，`credential-admin.ts` 的 `firstAdmin`）填、改、删；`PUT` 先校验（存在、能读、有 `sh|sz|bj/lday`，填安装目录就往里走一层 `vipdoc`），不过回 422 `{error, message}`，什么也不存。路径只是只读文件夹的位置：文件名由 6 位数字代码拼出来，用户填的字符串不进文件名。
+- **「连接 › 添加」里的本地通达信**：一行连接，没有环境、没有连接 / 断开与自动连接（路径存着就是连着），行情灯看服务里这个路径现在能不能用（`GET /tdx-local`，前端每 15 秒重问）；它不进开着的数据源（`openSourceIds` 跳过），所以图表不会因为有这一行就改用它，要在「A 股数据源」里指过来。
+- **开发 / 测试**：测试用 `tdx-local/test-support.ts` 按 32 字节记录手写样本文件，不提交任何真实行情文件；开发入口在 A 股装配了（`KATANA_ASHARE` 不是 `off`）时装配，不碰外网，路径经 `/tdx-local` 填。
 
 ## 经济日历（#634）
 

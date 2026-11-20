@@ -8,9 +8,13 @@
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
-import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
+import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
+import { ashareProviderSet } from './exchanges/ashare/routing.ts'
+import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
+import { createTdxLocal } from './exchanges/tdx-local/index.ts'
+import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
@@ -84,7 +88,7 @@ export type ProductionSources = {
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
   closePacks(): Promise<void>
-  /** A 股能力路由（#1614）。 */
+  /** A 股数据源的管理接口：能力路由（#1614）与本地通达信的路径（#1616）。 */
   ashareRouting: AshareRoutingAdmin
 }
 
@@ -129,7 +133,20 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   const alpaca = createAlpacaManager({ vault, log: (message) => log(message) })
   const runners = createRunnerHost()
   // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
-  const ashare = ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined })
+  // 本地通达信（#1616）是路由里的一个候选：路径存在数据目录的 tdx-local.json，读完检查一次（路径还在不在、能不能读），再进能力声明。
+  const tdxSettings = createTdxSettings({ dataDir, log })
+  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log })
+  tdxSettings
+    .load()
+    .then(() => tdxLocal.refresh())
+    .catch((error: unknown) => log('tdx-local could not be read', error))
+  const ashare = ashareAdapter({
+    dataDir,
+    historyCache,
+    log,
+    schedule: dataDir ? systemClock : undefined,
+    providers: ashareProviderSet([tdxLocal.provider]),
+  })
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
@@ -232,6 +249,6 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     closeMonitor: () => monitor?.close(),
     packs: mainOnlyPacks(packAdmin),
     closePacks: () => packAdmin.close(),
-    ashareRouting: createAshareRoutingAdmin(ashare.routing),
+    ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),
   }
 }

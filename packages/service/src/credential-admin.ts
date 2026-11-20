@@ -28,6 +28,19 @@ export const MAX_CREDENTIAL_BODY = 4096
 
 export type AdminReply = { status: number; body: unknown }
 
+export type AdminRoute = (request: IncomingMessage, pathname: string, role: Role) => Promise<AdminReply | null>
+
+/** 几族管理路径合成一个：谁先认得这条路径谁答；server.ts 的 ashareRouting 口子只有一个，A 股的路由与本地通达信两族路径靠它合并。 */
+export const firstAdmin =
+  (...routes: readonly AdminRoute[]): AdminRoute =>
+  async (request, pathname, role) => {
+    for (const route of routes) {
+      const reply = await route(request, pathname, role)
+      if (reply) return reply
+    }
+    return null
+  }
+
 export const CONNECTIONS_PATH = '/connections'
 
 /** 交易所连接的管理（#1456）；routeConnections 只管 HTTP，怎么存、怎么验在实现里。 */
