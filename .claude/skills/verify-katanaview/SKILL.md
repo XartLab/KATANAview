@@ -29,7 +29,7 @@ description: "在真实浏览器里验证 KATANAview 工作台：功能旅程（
 
 ```bash
 pnpm verify doctor [--fix]                 # 环境对不对，10 秒内；--fix 只建 Playwright 浏览器软链
-pnpm verify launch --lane                  # 测试车道（数据固定）+ 打包产物预览；不带 --lane 是 dev:all（模拟行情会动，只探索）
+pnpm verify launch [--lane [--at <ISO>]]    # 起环境：--lane 测试车道，--at 把车道时钟拨到那一刻（给人手动看）；不带 --lane 是 dev:all（模拟行情会动，只探索）
 pnpm verify drive <旅程> [--headed]         # 层 1：跑旅程，出证据包
 pnpm verify walk <卡> start [--fresh]       # 层 2：开始（--fresh 从开屏页起，像新用户）；之后：
 pnpm verify walk <卡> click <x> <y> | type <文字> | press <键> | scroll <方向> [量] | wait <毫秒> | shot
@@ -55,7 +55,8 @@ pnpm verify cleanup [--keep|--all]         # 收尾：关自己起的进程（�
 
 ## 起环境与旅程
 
-- `launch --lane` 在后台起，打印就绪就返回；已经起着一套就拒绝再起。`walk`、`look`、`drive` 都连它，各自新建车道、用完删。真实时钟碰上周末时模拟数据是空的，所以卡与 look 都固定时刻（`--at`）。
+- `launch --lane` 在后台起，打印就绪就返回；已经起着一套就拒绝再起。**`walk`、`look`、`drive` 只要它起着，各自按卡里（或 `--at`）的时刻新建车道、用完删，不必先 `launch --at`**。真实时钟碰上周末时模拟数据是空的，所以卡与 look 都固定时刻（默认 2026-09-30 15:30 北京时间）。
+- `launch --lane --at <ISO>` 是给**人手动看**用的：起好后新建一条时钟固定在那一刻的车道，把它的 token 写进交接文件；普通浏览器（含 agent-browser）打开打印的地址，页面向同源的 `/__katana/service` 要地址与 token，就连上这条车道，不靠注入。不给 `--at` 是真实时钟，非交易日部分格子会写「不是交易日」。已开着的页面刷新才换车道。建车道的代码与 walk / look 共用（`lane-session.mjs` 的 `createLane`）。
 - 旅程：`e2e/journeys/<名字>.journey.ts`（用 `verify-kit.ts` 的 `journeyStep`，一步一张截图）；一分钟规矩：超过 60 秒 manifest 标 `overBudget`，算 bug。写法看 `ashare-board.journey.ts`。
 - 功能地图在 [features/](features/README.md)：先读索引再读要走的那个功能，只写用户看到的路径和能观察的结果；`parity` 只挂旅程真的断言了的行。
 
@@ -63,7 +64,7 @@ pnpm verify cleanup [--keep|--all]         # 收尾：关自己起的进程（�
 
 ```bash
 . .claude/skills/verify-katanaview/scripts/ab-env.sh
-ab_open http://127.0.0.1:5173/     # 开发入口，中文界面，1600×900；车道页面连不上服务，别拿 agent-browser 走车道
+ab_open http://127.0.0.1:5173/     # 开发入口，或 launch --lane 打印的地址（连得上车道服务）；中文界面，1600×900
 $AB find role button click --name "个连接"; $AB snapshot -i -c; $AB keyboard type "…"; $AB press Enter
 ```
 

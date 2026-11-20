@@ -21,6 +21,24 @@ export async function laneState() {
   return { state }
 }
 
+/**
+ * 在车道服务上新建一条车道，时钟固定在 at（毫秒）。walk / look / launch --at 共用这一份：
+ * handoff 给了交接文件路径就把它的 token 换成这条车道的——普通浏览器向同源的 /__katana/service 要到的就是这条（launch --at 用）；
+ * 不给就只建车道，由调用方经 addInitScript 把 endpoint 交给页面（walk / look 用）。返回 { lane, remove }。
+ */
+export async function createLane({ serviceUrl, adminToken, at, handoff = null }) {
+  const { laneClient } = await import('../../e2e/lanes.ts')
+  const client = laneClient(serviceUrl, adminToken)
+  const lane = await client.create(at)
+  if (handoff) {
+    const handoffs = await import('../../packages/service/src/handoff.ts')
+    const current = await handoffs.readHandoff(handoff)
+    if (!current) throw new Error(`读不到车道服务的交接文件 ${handoff}`)
+    await handoffs.writeHandoff(handoff, { ...current, token: lane.token })
+  }
+  return { lane, remove: () => client.remove(lane) }
+}
+
 /** 看板 id → 模板菜单里的名字。读 src/analysis/board.ts 的 builtIn(id, 分组, () => t`名字`, …) 调用，不另抄一份名单。 */
 /** @returns {Record<string, string>} */
 export function boardNames(source = readFileSync(join(ROOT, 'src', 'analysis', 'board.ts'), 'utf8')) {
@@ -46,14 +64,12 @@ export async function openLaneSession({ at = DEFAULT_AT, board = null, fresh = f
     boardName = boardNames()[board]
     if (!boardName) throw new Error(`没有 id 为「${board}」的内置看板（src/analysis/board.ts 的 builtIn 里找）`)
   }
-  const { laneClient } = await import('../../e2e/lanes.ts')
-  const lanes = laneClient(state.urls.service, state.token)
-  const lane = await lanes.create(time, {})
+  const { lane, remove } = await createLane({ serviceUrl: state.urls.service, adminToken: state.token, at: time })
   const { chromium } = await import('@playwright/test')
   const browser = await chromium.launch()
   const close = async () => {
     await browser.close().catch(() => {})
-    await lanes.remove(lane).catch(() => {})
+    await remove().catch(() => {})
   }
   try {
     const context = await browser.newContext({
