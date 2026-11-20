@@ -47,7 +47,8 @@
     "changelog:new": "changie new",
     "changelog:preview": "changie merge --dry-run --include-unreleased '## [Unreleased]'",
     "test:e2e": "node scripts/e2e.mjs",
-    "test:journeys": "node scripts/journeys.mjs"
+    "test:journeys": "node scripts/journeys.mjs",
+    "verify": "node scripts/verify/index.mjs"
   },
   "dependencies": {
     "@a2ui/react": "0.12.0",

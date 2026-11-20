@@ -19,6 +19,8 @@ describe('草稿目录检查', () => {
     expect(isScanned('packages/chart/AGENTS.md')).toBe(false)
     expect(isScanned('AGENTS.md')).toBe(false)
     expect(isScanned('scripts/check-scratchpad.mjs')).toBe(false)
+    expect(isScanned('scripts/verify/common.mjs')).toBe(false)
+    expect(isScanned('scripts/verify/drive.mjs')).toBe(true)
   })
 
   it('受控的仓库文件里现在没有引用', () => {

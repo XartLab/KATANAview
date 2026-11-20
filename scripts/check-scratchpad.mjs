@@ -11,7 +11,12 @@ import { fileURLToPath } from 'node:url'
 
 const SCANNED = /^(?:e2e|src|scripts|docs|packages)\//
 const EXEMPT_NAMES = ['.gitignore', 'AGENTS.md']
-export const EXEMPT_FILES = ['scripts/check-scratchpad.mjs', 'scripts/check-scratchpad.test.ts']
+// scripts/verify/common.mjs：`pnpm verify` 的证据包与状态按 #2200 落在草稿目录的 verify/ 下，路径只在这一个文件里写出来，别的文件从它取。
+export const EXEMPT_FILES = [
+  'scripts/check-scratchpad.mjs',
+  'scripts/check-scratchpad.test.ts',
+  'scripts/verify/common.mjs',
+]
 const PATTERN = /\.scratchpad/
 
 /** 一段文本里引用草稿目录的行号（从 1 开始）。 */
