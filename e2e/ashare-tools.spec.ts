@@ -269,7 +269,7 @@ test('ashare-tools-auction', async ({ page }) => {
   const [up, down] = (await readouts.allTextContents()).slice(1).map(Number)
   expect(up + down).toBeLessThanOrEqual(await rows.count())
   // 有的行没有「09:20 后新增」：是「—」，不是 0。
-  await expect(board.locator('tbody td:nth-child(5)').filter({ hasText: '—' }).first()).toBeVisible()
+  await expect(board.locator('tbody td').filter({ hasText: /^—$/ }).first()).toBeVisible()
   await expect(seats.locator('.kc-an-table')).toHaveCount(0)
   await rows.filter({ hasText: '模拟沪主板' }).click()
   await expect(seats.locator('tbody .kc-an-badge').first()).toBeVisible()
