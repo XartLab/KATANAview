@@ -130,12 +130,20 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     // 50 日窗口日历里凑不够：全空。
     expect(rps[50].size).toBe(0)
     const table = periodRankTable(matrix, 5, 2, 0)
-    expect(table.rows.map((r) => r.symbol)).toEqual(['000001.XSHE', '000005.XSHE', '000002.XSHE', '000003.XSHE', '000004.XSHE'])
+    expect(table.rows.map((r) => r.symbol)).toEqual([
+      '000001.XSHE',
+      '000005.XSHE',
+      '000002.XSHE',
+      '000003.XSHE',
+      '000004.XSHE',
+    ])
     expect(table.rows.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5])
   })
 
   it('RPS 的百分位与并列：用 5 日窗口直接验排序（rpsAt 的窗口固定 50 / 120 / 250，这里造够长的日历）', () => {
-    const ds = Array.from({ length: 52 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10))
+    const ds = Array.from({ length: 52 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
     const flat = ds.map(() => [10, 10] as [number, number])
     const matrix = buildMatrix(
       ds,
@@ -162,7 +170,9 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
   })
 
   it('百日新高：价格按昨收连乘调到同一口径，拆股那天不算新低、也不会让旧高虚高；100 天缺一天就不判', () => {
-    const ds = Array.from({ length: 100 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10))
+    const ds = Array.from({ length: 100 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
     // 第 50 天十送十：收盘从 20 掉到 10.2（昨收 20 → 参考价 10，那天涨 2%），之后一路涨到 12。
     const split = ds.map((_, i): [number, number] => {
       if (i < 50) return [20, 20]
@@ -193,14 +203,51 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
 
 describe('日线存档：取、存、补', () => {
   const pkg = (close: number): PackageRow[] => [
-    { venue: 'XSHG', code: '600519', name: '贵州茅台', prevClose: close - 1, open: close, high: close, low: close, close, volume: 1, amount: 1 },
+    {
+      venue: 'XSHG',
+      code: '600519',
+      name: '贵州茅台',
+      prevClose: close - 1,
+      open: close,
+      high: close,
+      low: close,
+      close,
+      volume: 1,
+      amount: 1,
+    },
     // 指数与 ETF 不存。
-    { venue: 'XSHG', code: '000001', name: '上证指数', prevClose: 3000, open: 3000, high: 3000, low: 3000, close: 3000, volume: 1, amount: 1 },
-    { venue: 'XSHG', code: '510300', name: '沪深300ETF', prevClose: 4, open: 4, high: 4, low: 4, close: 4, volume: 1, amount: 1 },
+    {
+      venue: 'XSHG',
+      code: '000001',
+      name: '上证指数',
+      prevClose: 3000,
+      open: 3000,
+      high: 3000,
+      low: 3000,
+      close: 3000,
+      volume: 1,
+      amount: 1,
+    },
+    {
+      venue: 'XSHG',
+      code: '510300',
+      name: '沪深300ETF',
+      prevClose: 4,
+      open: 4,
+      high: 4,
+      low: 4,
+      close: 4,
+      volume: 1,
+      amount: 1,
+    },
   ]
 
   it('只存股票；一行是 [代码, 简称, 开, 高, 低, 收, 昨收, 量, 额]', () => {
-    expect(pkg(1500).map(dayRowOf)).toEqual([['600519.XSHG', '贵州茅台', 1500, 1500, 1500, 1500, 1499, 1, 1], null, null])
+    expect(pkg(1500).map(dayRowOf)).toEqual([
+      ['600519.XSHG', '贵州茅台', 1500, 1500, 1500, 1500, 1499, 1, 1],
+      null,
+      null,
+    ])
   })
 
   it('最新的先取；三天前的 404 当休市记下不再问；近三天的 404 与失败过 30 分钟再试', async () => {
@@ -310,18 +357,29 @@ describe('经连接器取：cn.periodRank、cn.rps、cn.newHigh', () => {
       [1, '600001.XSHG', dates[1], dates[5]],
       [2, '600002.XSHG', dates[1], dates[5]],
     ])
-    expect(table.rows[0].changePercent).toBeCloseTo(((11 / 10) * (12 / 11) * (13 / 12) * (14 / 13) * (15 / 14) - 1) * 100, 1)
+    expect(table.rows[0].changePercent).toBeCloseTo(
+      ((11 / 10) * (12 / 11) * (13 / 12) * (14 / 13) * (15 / 14) - 1) * 100,
+      1,
+    )
     await expect(source.query!('cn.periodRank', { days: '60' }, signal)).rejects.toMatchObject({
       reason: { code: 'not_ready' },
     })
     // 指定一个没存的日子：写没有存档，不拿别的日子顶。
-    await expect(source.query!('cn.periodRank', { days: '5', date: '2026-01-05' }, signal)).rejects.toThrow(/没有全市场日线存档/)
+    await expect(source.query!('cn.periodRank', { days: '5', date: '2026-01-05' }, signal)).rejects.toThrow(
+      /没有全市场日线存档/,
+    )
   })
 
   it('RPS 与百日新高：存档不够天数时，RPS 各列是 null、百日新高写原因，不写 0', async () => {
     const source = await connectWith(filesOf(dates, { '600001.XSHG': dates.map(() => [10, 10]) }))
     const rps = await source.query!('cn.rps', {}, signal)
-    expect(rps.rows[0]).toMatchObject({ symbol: '600001.XSHG', rps50: null, rps120: null, rps250: null, pricePosition: null })
+    expect(rps.rows[0]).toMatchObject({
+      symbol: '600001.XSHG',
+      rps50: null,
+      rps120: null,
+      rps250: null,
+      pricePosition: null,
+    })
     await expect(source.query!('cn.newHigh', {}, signal)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
   })
 })
@@ -331,14 +389,29 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
 
   it('解析：不收 B 股与基金；条目不是对象、不是数组是格式变了；市值从万元换成元', () => {
     const body = JSON.stringify([
-      { symbol: 'sh603960', name: 'A', trade: '13.970', changepercent: 10, amount: 95014040, turnoverratio: 2.7, mktcap: 366290.4663, nmc: 100 },
+      {
+        symbol: 'sh603960',
+        name: 'A',
+        trade: '13.970',
+        changepercent: 10,
+        amount: 95014040,
+        turnoverratio: 2.7,
+        mktcap: 366290.4663,
+        nmc: 100,
+      },
       { symbol: 'sh900901', name: 'B 股', trade: '1', changepercent: 0 },
       { symbol: 'sh510300', name: 'ETF', trade: '4', changepercent: 0 },
     ])
     const parsed = parseMembers(body)
     expect(parsed.count).toBe(3)
     expect(parsed.rows).toHaveLength(1)
-    expect(parsed.rows[0]).toMatchObject({ symbol: '603960.XSHG', last: 13.97, changePercent: 10, marketCap: 3_662_904_663, floatMarketCap: 1_000_000 })
+    expect(parsed.rows[0]).toMatchObject({
+      symbol: '603960.XSHG',
+      last: 13.97,
+      changePercent: 10,
+      marketCap: 3_662_904_663,
+      floatMarketCap: 1_000_000,
+    })
     expect(() => parseMembers('{}')).toThrow(/格式不对/)
     expect(() => parseMembers('[1]')).toThrow(/格式不对/)
   })
@@ -378,7 +451,14 @@ describe('情绪走势 cn.sentimentHistory', () => {
       rows: rows as never,
     })
     // 11-19：四池都有，涨停 2 只（一只 3 连板）、炸板 1、跌停 1；涨跌分布也存了。11-18：四池缺。
-    await archive.write('2026-11-19', 'cn.limitUp', pool('cn.limitUp', [{ symbol: 'a', streak: 3 }, { symbol: 'b', streak: 1 }]))
+    await archive.write(
+      '2026-11-19',
+      'cn.limitUp',
+      pool('cn.limitUp', [
+        { symbol: 'a', streak: 3 },
+        { symbol: 'b', streak: 1 },
+      ]),
+    )
     await archive.write('2026-11-19', 'cn.broken', pool('cn.broken', [{ symbol: 'c' }]))
     await archive.write('2026-11-19', 'cn.limitDown', pool('cn.limitDown', [{ symbol: 'd' }]))
     await archive.write('2026-11-19', 'cn.prevLimitUp', pool('cn.prevLimitUp', []))
@@ -387,11 +467,24 @@ describe('情绪走势 cn.sentimentHistory', () => {
       table: pool('cn.breadth', [{ rising: 3000, unchanged: 200, falling: 1800, amount: 1.2e12 }]),
     })
     fake = await startFakeAshare({ now: () => NOW })
-    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder, daySeries: series }).open(clock)
+    const source = ashareAdapter({
+      endpoints: fake.endpoints,
+      now: () => NOW,
+      dataDir: folder,
+      daySeries: series,
+    }).open(clock)
     const table = await source.query!('cn.sentimentHistory', { days: 3 }, signal)
     expect(table.rows.map((r) => r.date)).toEqual(['2026-11-18', '2026-11-19', '2026-11-20'])
     const [d18, d19, d20] = table.rows
-    expect(d19).toMatchObject({ limitUp: 2, broken: 1, limitDown: 1, maxStreak: 3, rising: 3000, falling: 1800, amount: 1.2e12 })
+    expect(d19).toMatchObject({
+      limitUp: 2,
+      broken: 1,
+      limitDown: 1,
+      maxStreak: 3,
+      rising: 3000,
+      falling: 1800,
+      amount: 1.2e12,
+    })
     expect(d19.sealRate).toBeCloseTo((2 / 3) * 100, 6)
     expect(d19.risingShare).toBeCloseTo((3000 / 5000) * 100, 2)
     // 日线存档里没有这些天：新高只数是 null，原因里写了。
@@ -408,7 +501,10 @@ describe('情绪走势 cn.sentimentHistory', () => {
   it('一个都没存时今天 15:05 之前不含今天', async () => {
     fake = await startFakeAshare({ now: () => beijing('2026-11-20T10:00:00') })
     const early = beijing('2026-11-20T10:00:00')
-    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => early }).open({ now: () => early, every: () => () => {} })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => early }).open({
+      now: () => early,
+      every: () => () => {},
+    })
     const table = await source.query!('cn.sentimentHistory', { days: 2 }, signal)
     expect(table.rows.map((r) => r.date)).toEqual(['2026-11-18', '2026-11-19'])
   })

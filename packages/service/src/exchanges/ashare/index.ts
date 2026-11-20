@@ -66,13 +66,7 @@ import { createRoutingStore, type AshareProvider, type AshareProviderSet, type R
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
-import {
-  createDayBars,
-  createDayBarsStore,
-  createDayPackageFetcher,
-  latestPackageDay,
-  wantedDays,
-} from './day-bars.ts'
+import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
 import {
   buildMatrix,
   dayBarsSpecs,
@@ -487,7 +481,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           ),
         )
       ).flat(),
-    limitUpSymbols: async () => new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
+    limitUpSymbols: async () =>
+      new Set((await pools.query('cn.limitUp', undefined)).rows.map((row) => String(row.symbol))),
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
@@ -581,10 +576,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const { matrix, end } = await matrixAt(parsed.data.date)
       const table = periodRankTable(matrix, end, Number(parsed.data.days), (options.now ?? Date.now)())
       if (table.rows.length === 0)
-        throw new WireError('source_error', `日线存档里到 ${matrix.calendar[end]} 还凑不齐 ${parsed.data.days} 个交易日，没有区间涨跌`, {
-          code: 'not_ready',
-          text: '日线存档不够',
-        })
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还凑不齐 ${parsed.data.days} 个交易日，没有区间涨跌`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
       return table
     }
     if (dataset === CN_RPS.id) {
@@ -598,10 +597,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
       if (newHighCount(matrix, end) === null)
-        throw new WireError('source_error', `日线存档里到 ${matrix.calendar[end]} 还凑不齐 100 个交易日，判不了百日新高`, {
-          code: 'not_ready',
-          text: '日线存档不够',
-        })
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还凑不齐 100 个交易日，判不了百日新高`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
       return newHighTable(matrix, end, (options.now ?? Date.now)())
     }
     if (dataset === CN_BOARD_MEMBERS.id) {

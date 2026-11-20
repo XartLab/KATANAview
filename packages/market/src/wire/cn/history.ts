@@ -23,7 +23,9 @@ const PERCENT = '%'
 export const CN_PERIOD_DAYS = ['5', '10', '20', '30', '60'] as const
 export type CnPeriodDays = (typeof CN_PERIOD_DAYS)[number]
 
-export const cnPeriodRankParams = z.object({ days: z.enum(CN_PERIOD_DAYS), date: cnTradeDateParams.shape.date }).strict()
+export const cnPeriodRankParams = z
+  .object({ days: z.enum(CN_PERIOD_DAYS), date: cnTradeDateParams.shape.date })
+  .strict()
 
 /**
  * 区间涨跌：一只股票一行，按区间涨幅从高到低，rank 从 1 起。区间涨幅 = 最近 N 个交易日每天（收盘 ÷ 昨收）的连乘 − 1，百分比；
@@ -123,7 +125,8 @@ export const CN_BOARD_MEMBERS: DatasetDefinition<typeof cnBoardMembersParams> = 
   ],
 }
 
-export const cnSentimentHistoryParams = z.object({ days: z.number().int().min(1).max(400).optional() }).strict()
+/** days 收字符串也收数（界面下拉写进参数的是字符串）。 */
+export const cnSentimentHistoryParams = z.object({ days: z.coerce.number().int().min(1).max(400).optional() }).strict()
 
 /**
  * 情绪走势：一个交易日一行，从早到晚，最近 days 个交易日（不写是 30）。涨停、跌停、炸板、封板率、连板高度、晋级率来自本机存的涨停四池

@@ -106,7 +106,7 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       missing.push('日线存档不够算百日新高')
     }
-    base.missing = missing.length > 0 ? missing.join('；') : null
+    base.missing = missing.length > 0 ? missing.join('; ') : null
     return base
   }
 

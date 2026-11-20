@@ -145,9 +145,13 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
       for (const row of got.rows) seen.set(String(row.symbol), row)
       if (got.count < PAGE) break
       if (page === MAX_PAGES)
-        throw new UpstreamError(`新浪板块 ${board} 的成分超过 ${MAX_PAGES * PAGE} 只，没取全，不给残缺的表`, 'format_changed')
+        throw new UpstreamError(
+          `新浪板块 ${board} 的成分超过 ${MAX_PAGES * PAGE} 只，没取全，不给残缺的表`,
+          'format_changed',
+        )
     }
-    if (seen.size === 0) throw new UpstreamError(`新浪没有板块 ${board} 的成分（板块代码不对，或这个板块今天没有票）`, 'format_changed')
+    if (seen.size === 0)
+      throw new UpstreamError(`新浪没有板块 ${board} 的成分（板块代码不对，或这个板块今天没有票）`, 'format_changed')
     let limitUp: ReadonlySet<string> | null = null
     try {
       limitUp = (await options.limitUpSymbols?.()) ?? null
@@ -155,17 +159,31 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
       limitUp = null
     }
     const rows = [...seen.values()]
-      .sort((a, b) => ((b.changePercent as number | null) ?? -Infinity) - ((a.changePercent as number | null) ?? -Infinity))
+      .sort(
+        (a, b) => ((b.changePercent as number | null) ?? -Infinity) - ((a.changePercent as number | null) ?? -Infinity),
+      )
       .map((row, index) => ({ ...row, rank: index + 1, limitUp: limitUp ? limitUp.has(String(row.symbol)) : null }))
     const asOf = Math.min(now(), closeOf(tradeDate(undefined, now())))
-    return { dataset: CN_BOARD_MEMBERS.id, asOf, availableAt: asOf, source: { provider: 'sina', fallback: false }, rows }
+    return {
+      dataset: CN_BOARD_MEMBERS.id,
+      asOf,
+      availableAt: asOf,
+      source: { provider: 'sina', fallback: false },
+      rows,
+    }
   }
 
   return {
     async members(input: string): Promise<DatasetTable> {
       if (input === '') {
         const at = now()
-        return { dataset: CN_BOARD_MEMBERS.id, asOf: at, availableAt: at, source: { provider: 'sina', fallback: false }, rows: [] }
+        return {
+          dataset: CN_BOARD_MEMBERS.id,
+          asOf: at,
+          availableAt: at,
+          source: { provider: 'sina', fallback: false },
+          rows: [],
+        }
       }
       const board = await resolve(input)
       return cache(`${CN_BOARD_MEMBERS.id}:${board}`, ttl(), () => load(board))

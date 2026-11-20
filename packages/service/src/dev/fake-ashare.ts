@@ -896,10 +896,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       return send(
         response,
         200,
-        JSON.stringify(fakeMembers(url.searchParams.get('node') ?? '', Number(url.searchParams.get('page') ?? 1))).replace(
-          /[\u0080-￿]/g,
-          (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
-        ),
+        JSON.stringify(
+          fakeMembers(url.searchParams.get('node') ?? '', Number(url.searchParams.get('page') ?? 1)),
+        ).replace(/[\u0080-￿]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`),
       )
     if (upstream === 'thshot') return send(response, 200, fakeHotList(url.searchParams.get('list_type') ?? ''))
     if (upstream === 'emnews') return send(response, 200, fastNews())

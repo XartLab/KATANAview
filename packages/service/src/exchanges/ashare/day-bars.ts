@@ -74,7 +74,8 @@ export function createDayBarsStore(options: {
     try {
       Object.assign(absent, JSON.parse(await readFile(missingFile(), 'utf8')))
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') options.log?.('A 股日线存档：missing.json 读不出来，当作没有', error)
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        options.log?.('A 股日线存档：missing.json 读不出来，当作没有', error)
     }
   }
 
@@ -127,7 +128,7 @@ export function createDayBarsStore(options: {
     },
     async prune(keepFrom) {
       if (!folder) {
-        for (const date of [...memory.keys()]) if (date < keepFrom) memory.delete(date)
+        for (const date of memory.keys()) if (date < keepFrom) memory.delete(date)
         return
       }
       for (const date of await this.days()) if (date < keepFrom) await rm(fileOf(date), { force: true })

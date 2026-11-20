@@ -19,7 +19,9 @@ const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simul
 const DEFINITIONS = [...CN_HISTORY_DATASETS, CN_FUND_FLOW]
 
 export const simCnHistorySpecs = (): DatasetSpec[] =>
-  DEFINITIONS.map((definition) => describeDataset(definition, { refresh: { kind: 'interval', seconds: 60 }, origin: ORIGIN }))
+  DEFINITIONS.map((definition) =>
+    describeDataset(definition, { refresh: { kind: 'interval', seconds: 60 }, origin: ORIGIN }),
+  )
 
 export const isSimCnHistory = (dataset: string): boolean => DEFINITIONS.some((definition) => definition.id === dataset)
 
@@ -88,10 +90,22 @@ function windowStart(date: string, days: number): string {
   return at
 }
 
-/** RPS：由种子算的 0–100；第二只票 rps250 是 null（上市不满一年）；前一天的数和今天错开一点，好测新入池与出池。 */
+/**
+ * RPS：写死的表，按品种次序取（界面测试要有的票过线、有的不过、有的昨天不过今天过）；第二只票 rps250 是 null（上市不满一年）。
+ * 阈值 87 下：第 1、3、5、6 只有至少一条线过；第 1 只三线都过；第 4 只是昨天只有两线、今天三线（新入池，need=3）。
+ */
+const RPS_TABLE = [
+  { now: [95, 92, 90], before: [95, 92, 90] },
+  { now: [60, 80, null], before: [60, 80, null] },
+  { now: [88, 40, 50], before: [70, 40, 50] },
+  { now: [91, 89, 88], before: [91, 89, 80] },
+  { now: [30, 70, 20], before: [30, 70, 20] },
+  { now: [75, 91, 92], before: [75, 91, 92] },
+] as const
+
 function rps(date: string): DatasetRow[] {
   return stocks().map((instrument, index) => {
-    const base = (seed: number, shift: number) => round(((seed * 13 + shift * 29 + dayIndex(date) * 3) % 10_000) / 100)
+    const row = RPS_TABLE[index % RPS_TABLE.length]!
     const seed = instrument.sim.seed
     return {
       symbol: instrument.ref,
@@ -99,12 +113,12 @@ function rps(date: string): DatasetRow[] {
       board: instrument.board ?? null,
       st: false,
       last: round(10 + (seed % 90)),
-      rps50: base(seed, 1),
-      rps120: base(seed, 2),
-      rps250: index === 1 ? null : base(seed, 3),
-      prevRps50: base(seed, 1) > 50 ? round(base(seed, 1) - 8) : round(base(seed, 1) + 8),
-      prevRps120: base(seed, 2) > 50 ? round(base(seed, 2) - 8) : round(base(seed, 2) + 8),
-      prevRps250: index === 1 ? null : round(base(seed, 3) > 50 ? base(seed, 3) - 8 : base(seed, 3) + 8),
+      rps50: row.now[0],
+      rps120: row.now[1],
+      rps250: row.now[2],
+      prevRps50: row.before[0],
+      prevRps120: row.before[1],
+      prevRps250: row.before[2],
       pricePosition: round(60 + (seed % 40)),
       endDate: date,
     }
@@ -130,7 +144,8 @@ function newHigh(date: string): DatasetRow[] {
 function boardMembers(board: string, now: number): DatasetRow[] {
   const known = [...BOARDS.industry, ...BOARDS.concept]
   const hit = known.find((item) => item.code === board || item.name === board)
-  if (!hit) throw new WireError('source_error', `模拟行情没有板块 ${board}`, { code: 'not_ready', text: `没有板块 ${board}` })
+  if (!hit)
+    throw new WireError('source_error', `模拟行情没有板块 ${board}`, { code: 'not_ready', text: `没有板块 ${board}` })
   const all = stocks()
   const half = Math.ceil(all.length / 2)
   const first = hit.code.endsWith('1')
