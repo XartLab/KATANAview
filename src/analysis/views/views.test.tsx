@@ -24,7 +24,7 @@ import { SegmentBarView } from './SegmentBarView'
 import { HistogramView } from './HistogramView'
 import { ReadoutCard } from '../adapters/ReadoutCard'
 import { SparklineView } from './SparklineView'
-import { DataTable, daySections } from '../adapters/DataTable'
+import { columnWidths, DataTable, daySections } from '../adapters/DataTable'
 
 // 停住的说明（StaleNote）要翻文案，得有 I18nProvider。
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
@@ -421,5 +421,37 @@ describe('分析组件的画法', () => {
     )
     expect(html).toContain('<span>Start</span><span>Fees</span><span>End</span>')
     expect(html.match(/<rect /g)).toHaveLength(3)
+  })
+})
+
+describe('表格列宽按内容算（#2192）', () => {
+  const column = (key: string, label: string, format?: 'text' | 'percent') => ({ key, label, format })
+  const grid = (texts: Record<string, string[]>) =>
+    Object.entries(texts).map(([id, list]) => ({
+      id,
+      type: 'text' as const,
+      text: (item: { index: number }) => list[item.index] ?? '',
+    }))
+  const items = [0, 1].map((index) => ({ index, row: {}, muted: false }))
+
+  it('数字列比默认的 100 窄，文字列至少放得下 4 个汉字，跟着格子里最长的字走', () => {
+    const widths = columnWidths(
+      [column('name', '名称', 'text'), column('chg', '涨跌幅', 'percent'), column('big', '成交额', 'percent')],
+      grid({ name: ['沪', '模拟沪主板'], chg: ['+1.2%', '-10.00%'], big: ['1.2B', '306.3M'] }),
+      items,
+      'compact',
+    )
+    expect(widths[1]).toBeLessThan(100)
+    expect(widths[0]).toBeGreaterThanOrEqual(12 * 4 + 14)
+    expect(widths[2]).toBeGreaterThan(widths[1] - 30)
+  })
+
+  it('格子里的字更长，列就更宽；看板的紧凑档比单放的窄', () => {
+    const cols = [column('v', '值', 'percent')]
+    const short = columnWidths(cols, grid({ v: ['1', '2'] }), items, 'default')[0] ?? 0
+    const long = columnWidths(cols, grid({ v: ['1', '123,456,789.00'] }), items, 'default')[0] ?? 0
+    const tight = columnWidths(cols, grid({ v: ['1', '123,456,789.00'] }), items, 'compact')[0] ?? 0
+    expect(long).toBeGreaterThan(short)
+    expect(tight).toBeLessThan(long)
   })
 })

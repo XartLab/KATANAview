@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { TABLE_ROW_PX, useTableDensity } from './density'
+import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
@@ -143,8 +143,76 @@ function gridColumns(
   })
 }
 
-const widthOf = (column: TableColumn, first: boolean): number =>
-  column.item === 'bar' || column.item === 'centerBar' ? 150 : column.item === 'badge' ? 90 : first ? 140 : 100
+/** 估算宽度（没有画布时用，如服务端渲染、单测）：汉字一个字号宽，别的字符约 0.55 个。 */
+const estimateWidth = (text: string, size: number): number => {
+  let sum = 0
+  for (const ch of text) sum += ch.charCodeAt(0) > 0x2e80 ? size : size * 0.55
+  return sum
+}
+
+let canvas: CanvasRenderingContext2D | null | undefined
+
+/** 量字：画布按 token 里的数据字号与无衬线字体（跟 DataGrid 的格子同一档）；取不到画布时退回估算。表头是 600 字重。 */
+function textMeter(): { measure: (text: string, bold?: boolean) => number; em: number } {
+  if (typeof document === 'undefined') return { measure: (text) => estimateWidth(text, 12), em: 12 }
+  const style = getComputedStyle(document.documentElement)
+  const size = style.getPropertyValue('--text-data-size').trim() || '12px'
+  const family = style.getPropertyValue('--font-sans').trim() || 'sans-serif'
+  const em = Number.parseFloat(size) || 12
+  if (canvas === undefined) {
+    try {
+      canvas = document.createElement('canvas').getContext('2d')
+    } catch {
+      canvas = null
+    }
+  }
+  const ctx = canvas
+  if (!ctx) return { measure: (text) => estimateWidth(text, em), em }
+  return {
+    measure: (text, bold) => {
+      ctx.font = `${bold ? '600 ' : ''}${size} ${family}`
+      return ctx.measureText(text).width
+    },
+    em,
+  }
+}
+
+/** 格子左右内距加 2px 余量（字体晚到、等宽数字比画布量的略宽）：看板里各 6px（board.css 收了一档），单放各 8px 再多留 4px。 */
+const CELL_PAD: Readonly<Record<TableDensity, number>> = { compact: 14, default: 20 }
+/** 条形列里数字最少占几个字符宽（kc-an-cell-num 的 min-width，看板里收到 6ch）。 */
+const NUM_CH: Readonly<Record<TableDensity, number>> = { compact: 6, default: 7 }
+/** 文字列的上限：长文别把别的列挤出去（格子放不下它时靠省略号）。 */
+const TEXT_CAP = 260
+
+/**
+ * 列宽按内容算：表头与本列所有格子里最长的字量出来，加内距；文字列至少放得下 4 个汉字，别的列不设下限（数不会比自己的字窄）。
+ * 条形列加条与间距（看板里条 40px 加 6px 间距，单放时 56px 加 8px），徽标加徽标的内距。
+ * DataGrid 的 stretch 是按这个宽度的比例分剩下的地方，所以放得下时多出来的空间按内容比例摊开，放不下才横向滚动。
+ */
+export function columnWidths(
+  columns: readonly TableColumn[],
+  grid: readonly GridColumn<Item>[],
+  items: readonly Item[],
+  density: TableDensity,
+): number[] {
+  const { measure, em } = textMeter()
+  const pad = CELL_PAD[density]
+  const barPx = density === 'compact' ? 36 : 64
+  return columns.map((column, i) => {
+    const head = measure(column.label, true)
+    let cells = 0
+    const text = grid[i]?.text
+    if (text) for (const item of items) cells = Math.max(cells, measure(text(item)))
+    // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
+    if (column.item === 'bar' || column.item === 'centerBar')
+      return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
+    if (column.item === 'badge') return Math.ceil(Math.max(head, cells + 14) + pad)
+    const widest = Math.max(head, cells)
+    const isText = !column.format || column.format === 'text'
+    const wide = Math.ceil(widest + pad)
+    return isText ? Math.min(TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
+  })
+}
 
 /**
  * 表格与分组列表的画法：KatanaUI 的 DataGrid（列类型、等宽数字、行快捷操作与右键菜单都是它的）。目录的 schema 不变；
@@ -194,10 +262,16 @@ export function DataTable({
     return gridColumns(columns, scales, pick)
   }, [key, scalesKey, pick])
   /* oxlint-enable react-hooks/exhaustive-deps */
+  const widths = columnWidths(
+    columns,
+    grid,
+    all.map((row, index): Item => ({ index, row, muted: false })),
+    density,
+  )
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
     label: column.label,
-    width: widthOf(column, i === 0),
+    width: widths[i] ?? 100,
     visible: true,
     // 横向滚动时第一列粘在左边（分组列表的各节各是一张表，不固定）。
     fixed: i === 0 && className !== 'kc-an-grouped',

@@ -374,10 +374,18 @@
   height: 20px;
   line-height: 20px;
 }
+.kc-board .kc-an-grid .k-grid-cell,
+.kc-board .kc-an-grid .k-grid-col button,
+.kc-board .kc-an-grid .k-grid-head-text {
+  padding: 0 6px;
+}
+.kc-board .kc-an-cell-num {
+  min-width: 6ch;
+}
 .kc-board .kc-an-cell-bar,
 .kc-board .kc-an-cell-center {
-  width: 40px;
-  margin-right: 6px;
+  width: 32px;
+  margin-right: 4px;
 }
 /* 读数：标签与数排成一行高的小块，数用 15px（单放时是 16px 的 LCD 字加 6px 上下留白）。 */
 .kc-board .kc-an-readout.k-metric {
