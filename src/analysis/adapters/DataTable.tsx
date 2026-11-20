@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { TABLE_ROW_PX, useTableDensity } from './density'
 import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
 import { symbolMenu } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
@@ -176,6 +177,7 @@ export function DataTable({
 }) {
   const { t } = useLingui()
   useDisplayZone()
+  const density = useTableDensity()
   const all = sections.flatMap((section) => section.rows)
   const key = JSON.stringify(columns)
   const scalesKey = columns
@@ -222,6 +224,7 @@ export function DataTable({
             presorted
             stretch
             fit
+            density={density}
             interactive={false}
           />
           {!headOnly && (
@@ -246,7 +249,8 @@ export function DataTable({
                 presorted
                 stretch
                 fit
-                maxHeight={Math.max(120, rows.length * 24 + 40)}
+                density={density}
+                maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
                 hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                 interactive={onRow !== undefined}
                 onOpen={onRow ? (item) => onRow(item.row) : undefined}

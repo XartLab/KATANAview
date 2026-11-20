@@ -68,6 +68,31 @@ describe('新增件：样例定义与目录', () => {
     expect(checkDefinition(bad).ok).toBe(false)
   })
 
+  it('A 股要用的可选属性目录收得下：Ladder 的首封、封单额、开板、行业，Timeline 的 kindMap 与联动通道，Calendar 的地区名', () => {
+    const extra: Record<string, Record<string, unknown>> = {
+      Ladder: { firstSealField: 'a', sealAmountField: 'b', opensField: 'c', industryField: 'd' },
+      Timeline: { kindMap: { 异动: 'anomaly' }, linkAs: 'sector' },
+      Calendar: { regionNameField: 'e' },
+    }
+    for (const [name, props] of Object.entries(extra)) {
+      const sample = PIECE_SAMPLES[name as keyof typeof PIECE_SAMPLES]
+      const components = sample.components.map((c) =>
+        (c as { component: string }).component === name ? { ...c, ...props } : c,
+      )
+      const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+        version: 'v1.0',
+      })
+      expect(() =>
+        processor.processMessages([
+          {
+            version: 'v1.0',
+            createSurface: { surfaceId: `extra-${name}`, catalogId: CATALOG_ID, components: components as never },
+          },
+        ]),
+      ).not.toThrow()
+    }
+  })
+
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
     const { boardField: _skip, ...rest } = PIECE_SAMPLES.Ladder.components[1] as Record<string, unknown>
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {

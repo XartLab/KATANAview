@@ -10,6 +10,7 @@ import {
   tileMinSize,
   type BoardAction,
 } from '../../analysis/board'
+import { TableDensityContext } from '../../analysis/adapters/density'
 import { activeTool } from '../../analysis/tools'
 import { openSourceIds } from '../../connections/connection'
 import { datasetProvider } from '../../connections/sources'
@@ -116,81 +117,83 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const cols = fit?.cols ?? BOARD_COLS
   const rowHeight = fit?.rowHeight ?? 0
   return (
-    <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
-      {lacking.length > 0 ? (
-        <div className="kc-board-banner" role="status">
-          <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
-          <span className="kc-board-banner-dot" aria-hidden="true">
-            ·
-          </span>
-          <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
-            {t`连接…`}
-          </Button>
+    <TableDensityContext value="compact">
+      <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
+        {lacking.length > 0 ? (
+          <div className="kc-board-banner" role="status">
+            <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
+            <span className="kc-board-banner-dot" aria-hidden="true">
+              ·
+            </span>
+            <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
+              {t`连接…`}
+            </Button>
+          </div>
+        ) : null}
+        <div
+          className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
+          ref={containerRef}
+          // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
+          // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
+          style={
+            {
+              '--board-col': `${width / cols}px`,
+              '--board-row': `${rowHeight}px`,
+              '--board-view-h': `${height}px`,
+            } as CSSProperties
+          }
+        >
+          {board.tiles.length === 0 ? (
+            <PanelState
+              title={t`看板里还没有组件`}
+              actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
+            >
+              <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
+            </PanelState>
+          ) : mounted && width > 0 && height > 0 ? (
+            <ReactGridLayout
+              width={width}
+              layout={layout}
+              gridConfig={{ cols, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
+              dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
+              resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
+              compactor={verticalCompactor}
+              onLayoutChange={onLayoutChange}
+            >
+              {board.tiles.map((tile) => (
+                <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
+                  <BoardTile
+                    ctx={ctx}
+                    tile={tile}
+                    index={numbers.get(tile.id)}
+                    edit={ui.edit}
+                    maximized={maximized === tile.id}
+                    onAct={act}
+                    onMaximize={() => {
+                      // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+                      containerRef.current?.scrollTo({ top: 0 })
+                      setMaximized((current) => (current === tile.id ? null : tile.id))
+                    }}
+                    onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
+                  />
+                </div>
+              ))}
+            </ReactGridLayout>
+          ) : null}
         </div>
-      ) : null}
-      <div
-        className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
-        ref={containerRef}
-        // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
-        // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
-        style={
-          {
-            '--board-col': `${width / cols}px`,
-            '--board-row': `${rowHeight}px`,
-            '--board-view-h': `${height}px`,
-          } as CSSProperties
-        }
-      >
-        {board.tiles.length === 0 ? (
-          <PanelState
-            title={t`看板里还没有组件`}
-            actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
-          >
-            <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
-          </PanelState>
-        ) : mounted && width > 0 && height > 0 ? (
-          <ReactGridLayout
-            width={width}
-            layout={layout}
-            gridConfig={{ cols, rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
-            dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
-            resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
-            compactor={verticalCompactor}
-            onLayoutChange={onLayoutChange}
-          >
-            {board.tiles.map((tile) => (
-              <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
-                <BoardTile
-                  ctx={ctx}
-                  tile={tile}
-                  index={numbers.get(tile.id)}
-                  edit={ui.edit}
-                  maximized={maximized === tile.id}
-                  onAct={act}
-                  onMaximize={() => {
-                    // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
-                    containerRef.current?.scrollTo({ top: 0 })
-                    setMaximized((current) => (current === tile.id ? null : tile.id))
-                  }}
-                  onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
-                />
-              </div>
-            ))}
-          </ReactGridLayout>
+        {library ? (
+          <BoardLibrary
+            used={used}
+            into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
+            onAdd={(tool) => {
+              act({ type: 'add', tool, ...(target ? { into: target.id } : {}) })
+              // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
+              if (target) setBoardUi(id, { library: null })
+            }}
+            onClose={() => setBoardUi(id, { library: null })}
+          />
         ) : null}
       </div>
-      {library ? (
-        <BoardLibrary
-          used={used}
-          into={target ? boardToolName(target.tools[target.active] ?? target.tools[0]) : undefined}
-          onAdd={(tool) => {
-            act({ type: 'add', tool, ...(target ? { into: target.id } : {}) })
-            // 往一格里叠页签是一次一个；新开格子可以连着加几个，抽屉留着。
-            if (target) setBoardUi(id, { library: null })
-          }}
-          onClose={() => setBoardUi(id, { library: null })}
-        />
-      ) : null}
-    </div>
+    </TableDensityContext>
   )
 }

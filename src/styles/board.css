@@ -361,7 +361,8 @@
 .kc-board .kc-an-gauge-note {
   display: none;
 }
-/* 表格、分组列表（DataGrid，#2192）：行高与表头、组标题行收一档。 */
+/* 表格、分组列表（DataGrid，#2192）：表本身用 DataGrid 最紧的 density（compact，行高 20px；它没有 22px 这一档），由 BoardBody 经 TableDensityContext 给；
+   这里只收组标题行。 */
 .kc-board .kc-an-group-head,
 .kc-board .kc-an-group button {
   height: 22px;

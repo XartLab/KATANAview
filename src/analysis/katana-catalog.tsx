@@ -525,6 +525,10 @@ const LadderApi = {
         .record(z.string(), z.enum(['sealed', 'broken', 'down', 'none']))
         .optional()
         .describe('状态取值 → 四个之一'),
+      firstSealField: field('首封时刻（文字）').optional(),
+      sealAmountField: field('封单额').optional(),
+      opensField: field('开板次数').optional(),
+      industryField: field('行业').optional(),
       promotedField: field('本层晋级只数').optional(),
       candidatesField: field('本层候选只数').optional(),
     })
@@ -540,7 +544,12 @@ const TimelineApi = {
       timeField: field('时刻（毫秒时间戳）'),
       labelField: field('说明'),
       kindField: field('类别：anomaly、notice、fill、alert、run').optional(),
+      kindMap: z
+        .record(z.string(), z.enum(['anomaly', 'notice', 'fill', 'alert', 'run']))
+        .optional()
+        .describe('类别取值 → 五个之一'),
       symbolField: field('品种，点一件联动').optional(),
+      linkAs,
       session: z
         .array(z.tuple([z.number(), z.number()]))
         .min(1)
@@ -581,6 +590,7 @@ const CalendarApi = {
       timeField: field('时刻（毫秒时间戳）'),
       nameField: field('事件名'),
       regionField: field('国家代码'),
+      regionNameField: field('地区名').optional(),
       importanceField: field('重要程度 1 到 3').optional(),
       actualField: field('实际值').optional(),
       forecastField: field('预期值').optional(),
@@ -1076,7 +1086,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(TimelineApi, ({ props }) => {
       const data = tableData(props.rows)
-      const link = linkTo(props.symbolField)
+      const link = linkTo(props.symbolField, props.linkAs)
       const rowById = new Map(data.rows.map((row, i) => [i, row] as const))
       const events = timelineEvents(data.rows, props)
       return data.rows.length === 0 ? (
