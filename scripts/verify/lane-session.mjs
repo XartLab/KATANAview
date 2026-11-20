@@ -25,6 +25,7 @@ export async function laneState() {
  * 在车道服务上新建一条车道，时钟固定在 at（毫秒）。walk / look / launch --at 共用这一份：
  * handoff 给了交接文件路径就把它的 token 换成这条车道的——普通浏览器向同源的 /__katana/service 要到的就是这条（launch --at 用）；
  * 不给就只建车道，由调用方经 addInitScript 把 endpoint 交给页面（walk / look 用）。返回 { lane, remove }。
+ * @param {{ serviceUrl: string, adminToken: string, at: number, handoff?: string | null }} options
  */
 export async function createLane({ serviceUrl, adminToken, at, handoff = null }) {
   const { laneClient } = await import('../../e2e/lanes.ts')
