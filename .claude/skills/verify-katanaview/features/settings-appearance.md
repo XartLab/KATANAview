@@ -1,3 +1,9 @@
+---
+id: settings-appearance
+entry: 主菜单 → 设置 → 外观
+journey: none
+parity: []
+---
 # 设置与外观
 
 用户在设置里改整个应用的偏好；外观页换主题（Graphite / Console）、涨跌颜色、减少透明度，改了马上生效。

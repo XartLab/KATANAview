@@ -1,3 +1,9 @@
+---
+id: first-open-connect
+entry: 开屏页「进入工作台」→ 图表格子里的「连接模拟行情」
+journey: e2e/journeys/j01-first-open.spec.ts
+parity: []
+---
 # 首次打开与连接
 
 用户打开应用先到开屏页，进工作台后看到默认工作区；没有行情时四个格子都是空态，连上一个数据源、选了品种才有东西看。

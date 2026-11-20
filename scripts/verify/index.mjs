@@ -5,6 +5,7 @@ import { doctor } from './doctor.mjs'
 import { drive } from './drive.mjs'
 import { evidence } from './evidence.mjs'
 import { launch } from './launch.mjs'
+import { map } from './map.mjs'
 
 const COMMANDS = {
   doctor: [doctor, '环境对不对（只读；--fix 建 Playwright 浏览器软链）'],
@@ -12,6 +13,7 @@ const COMMANDS = {
   drive: [drive, '跑一条旅程并出证据包：drive <旅程> [--headed]'],
   evidence: [evidence, '看证据包、拼 PR 评论：evidence <包|旅程> [--pr N] [--dry-run（默认）| --push]'],
   cleanup: [cleanup, '收尾：关自己起的进程、清自己的状态（--keep 只关进程，--all 连共用的开发状态）'],
+  map: [map, '功能地图与对齐表：哪些功能有旅程、哪些「有」的行没验证过'],
 }
 
 const [name, ...rest] = process.argv.slice(2)
