@@ -2,26 +2,22 @@
 // 路由的状态与更新：打断的观察、预算的对偶更新、处理概率的计数与一键反馈。状态是普通对象，更新都返回新的一份。
 import { DEFAULT_PARAMS, NUDGE_PSEUDO_COUNT } from './params.ts'
 import {
-  ACTIVITIES,
   SESSIONS,
   type AttentionContext,
   type AttentionParams,
   type AttentionState,
   type Beta,
   type Bucket,
+  type Session,
   type Tier,
 } from './types.ts'
 
 export const bucketOf = (ctx: Pick<AttentionContext, 'session' | 'activity'>): Bucket =>
   `${ctx.session}:${ctx.activity}`
 
-const BUCKETS = SESSIONS.flatMap((session) =>
-  ACTIVITIES.map((activity) => ({ bucket: bucketOf({ session, activity }), session })),
-)
-
 export function createState(params: AttentionParams): AttentionState {
   return {
-    lambda: Object.fromEntries(BUCKETS.map(({ bucket }) => [bucket, params.initialLambda])),
+    lambda: Object.fromEntries(SESSIONS.map((session) => [session, params.initialLambda])) as Record<Session, number>,
     interrupts: [],
     stepAt: null,
     nudges: {},
@@ -29,9 +25,9 @@ export function createState(params: AttentionParams): AttentionState {
   }
 }
 
-/** 窗口内的打断数（含窗口的起点）；不给 bucket 就是全部桶，疲劳项用它。 */
-export function countInterrupts(state: AttentionState, now: number, windowMs: number, bucket?: Bucket): number {
-  return state.interrupts.filter((i) => i.at >= now - windowMs && i.at <= now && (!bucket || i.bucket === bucket))
+/** 窗口内的打断数（含窗口的起点）；给 session 就只数这个时段下所有用户状态的打断（预算用），不给就是全部（疲劳项用）。 */
+export function countInterrupts(state: AttentionState, now: number, windowMs: number, session?: Session): number {
+  return state.interrupts.filter((i) => i.at >= now - windowMs && i.at <= now && (!session || i.session === session))
     .length
 }
 
@@ -46,21 +42,21 @@ export function observeInterrupt(
   windowMs = DEFAULT_PARAMS.windowMs,
 ): AttentionState {
   const kept = state.interrupts.filter((i) => i.at >= now - windowMs)
-  return { ...state, interrupts: [...kept, { at: now, bucket: bucketOf(ctx) }], stepAt: state.stepAt ?? now }
+  return { ...state, interrupts: [...kept, { at: now, session: ctx.session }], stepAt: state.stepAt ?? now }
 }
 
 /**
- * 预算的对偶更新：λ ← max(0, λ + η(n − B))，n 是该桶过去一个窗口的实际打断数（拉格朗日对偶 / 在线预算分配）。
+ * 预算的对偶更新：λ ← max(0, λ + η(n − B))，n 是该交易时段（所有用户状态合起来）过去一个窗口的实际打断数（拉格朗日对偶 / 在线预算分配）。
  * 按距上次更新过去的时间折算（最多一个窗口），所以什么时候、隔多久调一次都一致：打断多了门槛升高，安静下来门槛落回去。
  * 第一次调用只记下起点。
  */
 export function stepBudget(state: AttentionState, params: AttentionParams, now: number): AttentionState {
   if (state.stepAt === null) return { ...state, stepAt: now }
   const elapsed = Math.min(Math.max(now - state.stepAt, 0), params.windowMs) / params.windowMs
-  const lambda: Record<string, number> = { ...state.lambda }
-  for (const { bucket, session } of BUCKETS) {
-    const n = countInterrupts(state, now, params.windowMs, bucket)
-    lambda[bucket] = Math.max(0, (lambda[bucket] ?? 0) + params.eta * (n - params.budgetPerHour[session]) * elapsed)
+  const lambda = { ...state.lambda }
+  for (const session of SESSIONS) {
+    const n = countInterrupts(state, now, params.windowMs, session)
+    lambda[session] = Math.max(0, lambda[session] + params.eta * (n - params.budgetPerHour[session]) * elapsed)
   }
   return { ...state, lambda, stepAt: now }
 }

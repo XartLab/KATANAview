@@ -42,7 +42,7 @@ describe('注意力路由的核心', () => {
   it('安全类在任何门槛价、任何先验、任何用户状态、任何时段下都打断', () => {
     // 门槛价与先验都推到极端：门槛 1e9，一键「少推」一千次。
     let state = fresh()
-    for (const [bucket] of Object.entries(state.lambda)) state.lambda[bucket] = 1e9
+    for (const session of SESSIONS) state.lambda[session] = 1e9
     for (const code of SAFETY_CODES) for (let i = 0; i < 1000; i++) state = nudge(state, code, 'less')
     const quiet: AttentionParams = {
       ...DEFAULT_PARAMS,
@@ -78,13 +78,33 @@ describe('注意力路由的核心', () => {
     for (let i = 1; i <= 30; i++) state = observeInterrupt(state, ctx({ now: T0 + i * 60_000 }), T0 + i * 60_000)
     state = stepBudget(state, params, T0 + HOUR)
 
-    const bucket = bucketOf(c)
-    expect(state.lambda[bucket]).toBeGreaterThan(0)
+    expect(state.lambda[c.session]).toBeGreaterThan(0)
     const after = decide(normal, c, state, params)
     expect(['badge', 'digest']).toContain(after.channel)
     expect(after.reason).toBe('budget')
     // 同一份状态把门槛价清零，就又是打断：压下去的是门槛价，不是别的。
-    expect(decide(normal, c, { ...state, lambda: { ...state.lambda, [bucket]: 0 } }, params).channel).toBe('interrupt')
+    expect(decide(normal, c, { ...state, lambda: { ...state.lambda, [c.session]: 0 } }, params).channel).toBe(
+      'interrupt',
+    )
+  })
+
+  it('预算按交易时段算：打断分散在不同用户状态，合起来超过预算，门槛价也升；换个状态不回零', () => {
+    const params = { ...DEFAULT_PARAMS, fatigue: 0 }
+    let state = fresh(params)
+    // 盘中预算 6 次 / 小时：五种状态各打 6 次，每个状态单独看都没超，合起来 30 次。
+    let i = 0
+    for (const activity of ACTIVITIES) {
+      for (let k = 0; k < 6; k++, i++) state = observeInterrupt(state, ctx({ activity }), T0 + (i + 1) * 60_000)
+    }
+    state = stepBudget(state, params, T0 + HOUR)
+    expect(state.lambda.intraday).toBeGreaterThan(0)
+    for (const activity of ACTIVITIES) {
+      const decision = decide(event(), ctx({ activity, now: T0 + HOUR }), state, params)
+      expect(decision.channel, activity).not.toBe('interrupt')
+    }
+    // 别的交易时段不受影响。
+    expect(state.lambda.closed).toBe(0)
+    expect(decide(event(), ctx({ session: 'closed', now: T0 + HOUR }), state, params).channel).toBe('interrupt')
   })
 
   it('安静下来门槛价落回去，不会一直压着；同一时刻重复更新不再变', () => {
@@ -92,13 +112,13 @@ describe('注意力路由的核心', () => {
     let state = fresh(params)
     for (let i = 1; i <= 30; i++) state = observeInterrupt(state, ctx({ now: T0 + i * 60_000 }), T0 + i * 60_000)
     state = stepBudget(state, params, T0 + HOUR)
-    const raised = state.lambda[bucketOf(ctx())] ?? 0
+    const raised = state.lambda[ctx().session] ?? 0
     expect(stepBudget(state, params, T0 + HOUR)).toEqual(state)
     // 再过两个小时没有打断：打断数是 0，每小时落 η·B。
     state = stepBudget(state, params, T0 + 2 * HOUR)
     state = stepBudget(state, params, T0 + 3 * HOUR)
-    expect(state.lambda[bucketOf(ctx())]).toBeLessThan(raised)
-    expect(state.lambda[bucketOf(ctx())]).toBeGreaterThanOrEqual(0)
+    expect(state.lambda[ctx().session]).toBeLessThan(raised)
+    expect(state.lambda[ctx().session]).toBeGreaterThanOrEqual(0)
   })
 
   it('敞口为 0 的普通事件，各渠道效用都低于同码、有敞口的（跟持仓有关才重要，靠账不靠学）', () => {

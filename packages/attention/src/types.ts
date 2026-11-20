@@ -20,7 +20,7 @@ export type Session = (typeof SESSIONS)[number]
 export const ACTIVITIES = ['ordering', 'active', 'idle', 'background', 'away'] as const
 export type Activity = (typeof ACTIVITIES)[number]
 
-/** 情境桶 = 交易时段 × 用户状态：预算对偶、处理概率的计数都按它分。 */
+/** 情境桶 = 交易时段 × 用户状态：处理概率的计数都按它分。 */
 export type Bucket = `${Session}:${Activity}`
 
 export type AttentionEvent = {
@@ -68,10 +68,10 @@ export type Beta = { a: number; b: number }
  * 更新函数都返回新状态，不改传进来的那一份。
  */
 export type AttentionState = {
-  /** 每个情境桶的打断门槛价（拉格朗日对偶变量，不小于 0）。 */
-  lambda: Record<string, number>
+  /** 每个交易时段的打断门槛价（拉格朗日对偶变量，不小于 0）：预算按时段定，不按用户状态分，换个状态门槛不回零。 */
+  lambda: Record<Session, number>
   /** 窗口内已发生的打断（只留 windowMs 以内的）。 */
-  interrupts: { at: number; bucket: Bucket }[]
+  interrupts: { at: number; session: Session }[]
   /** 上一次预算更新的时刻；null 是还没开始观察。 */
   stepAt: number | null
   /** 一键反馈累积的伪计数，按事件码。 */
