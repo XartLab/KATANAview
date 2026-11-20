@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { E2E_LIMIT, selectE2e } from './e2e-impact.mjs'
 
+const byName = (a: string, b: string) => a.localeCompare(b)
+
 const specs = [
   'e2e/watchlist.spec.ts',
   'e2e/watchlist-order.spec.ts',
@@ -107,19 +109,18 @@ describe('e2e/impact.json', () => {
     .split('\n')
     .filter((f) => /^e2e\/.+\.spec\.ts$/.test(f))
 
-  it('票里写死的例子：src/shell/AgentRow.tsx 含 main-menu，面板 chart/watchlist 能通配', () => {
-    expect(selectE2e({ changed: ['src/shell/AgentRow.tsx'], table, specs: real }).files).toContain(
-      'e2e/main-menu.spec.ts',
-    )
-    expect(selectE2e({ changed: ['src/panels/watchlist/x.ts'], table, specs: real }).files).toContain(
-      'e2e/watchlist.spec.ts',
-    )
+  // 浏览器测试只剩冒烟集（2026-11-17 用户定，#2135）：表里不再按模块分，动了源码、包、测试夹具或构建配置就跑整个冒烟集。
+  it('动了源码或包：跑整个冒烟集；只动文档不跑', () => {
+    const smoke = [...table['*smoke*']].sort(byName)
+    expect(selectE2e({ changed: ['src/shell/AgentRow.tsx'], table, specs: real }).files).toEqual(smoke)
+    expect(selectE2e({ changed: ['packages/chart/src/index.ts'], table, specs: real }).files).toEqual(smoke)
+    expect(selectE2e({ changed: ['docs/index.md'], table, specs: real }).files).toEqual([])
   })
 
   it('每条规则至少挑得出一个现有的 spec（防表里留死规则）', () => {
     for (const [glob] of Object.entries(table)) {
       if (glob === '*smoke*') continue
-      const probe = glob.replace(/^=/, '').replace('{panel}', 'watchlist').replace('**', 'x').replace(/\*/g, 'x')
+      const probe = glob.replace(/^=/, '').replace('**', 'x').replace(/[*]/g, 'x')
       const r = selectE2e({
         changed: [probe],
         table: { '*smoke*': table['*smoke*'], [glob]: table[glob] },
@@ -130,42 +131,8 @@ describe('e2e/impact.json', () => {
     }
   })
 
-  // #1320：文案目录按面板拆开后，每个面板目录下都有 locales/*.po，它们匹配 `src/panels/{panel}/**`，一次挑出 150 个 spec，
-  // 填名额时语言 spec 因为规则最不具体被砍掉。`=` 开头的独占规则让 .po 只触发语言相关的 spec。
-  it('文案目录拆分那个 PR 的改动：语言 spec 都在，面板自己的 spec 不出现，也不超上限', () => {
-    const panels = execFileSync('git', ['ls-files', '--', 'src/panels'], { encoding: 'utf8' })
-      .split('\n')
-      .filter((f) => /^src\/panels\/[^/]+\/locales\/[^/]+\.po$/.test(f))
-    expect(panels.length).toBeGreaterThanOrEqual(70)
-    const changed = [
-      ...panels,
-      'src/i18n/locales/en.po',
-      'src/i18n/locales/zh-CN.po',
-      'src/i18n/builtin-catalogs.ts',
-      'src/i18n/builtin-catalogs.test.ts',
-      'package.json',
-    ]
-    const r = selectE2e({ changed, table, specs: real })
-    const language = real.filter((f) => /^e2e\/(language.*|translate-toggles|translations-page)\.spec\.ts$/.test(f))
-    expect(language.length).toBeGreaterThanOrEqual(5)
-    for (const f of language) expect(r.files, f).toContain(f)
-    expect(r.truncated).toBe(false)
-    expect(r.files).not.toContain('e2e/trade-tables.spec.ts')
-    expect(r.files).not.toContain('e2e/order-ticket.spec.ts')
-    expect(r.files.length).toBeLessThanOrEqual(E2E_LIMIT)
-  })
-
-  it('面板目录下的 .po 单独改：只挑语言相关的 spec', () => {
-    const r = selectE2e({ changed: ['src/panels/watchlist/locales/en.po'], table, specs: real })
-    expect(r.files.every((f) => /^e2e\/(language|translate-toggles|translations-page)/.test(f))).toBe(true)
-    expect(r.files).toContain('e2e/language.spec.ts')
-    // 同一批里的面板代码改动照旧触发那个面板的 spec
-    const both = selectE2e({
-      changed: ['src/panels/watchlist/locales/en.po', 'src/panels/watchlist/Row.tsx'],
-      table,
-      specs: real,
-    })
-    expect(both.files).toContain('e2e/watchlist.spec.ts')
+  it('冒烟集就是现有的全部 spec', () => {
+    expect([...table['*smoke*']].sort(byName)).toEqual([...real].sort(byName))
   })
 
   it('冒烟集的每一项都存在', () => {

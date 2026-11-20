@@ -14,6 +14,12 @@ import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
+import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
+import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
+import { createTdxLocal } from '../exchanges/tdx-local/index.ts'
+import { createSettings as createTdxSettings } from '../exchanges/tdx-local/settings.ts'
+import type { AshareRouter } from '../exchanges/ashare/router.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from '../exchanges/nasdaq/index.ts'
 import {
   BINANCE_SOURCE_ID,
@@ -34,7 +40,7 @@ import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
 import { createConnectionList } from '../connection-list.ts'
-import type { ConnectionAdmin } from '../credential-admin.ts'
+import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
@@ -73,7 +79,7 @@ import { createLanes } from './lanes.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createWidgetsService } from '../widgets/route.ts'
 import { createMemoryVault } from './memory-vault.ts'
-import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
+import { simAdapter, simAshareProvider, SIM_SOURCE_ID } from './sim-source.ts'
 import { venueSpyFromEnv } from './venue-spy.ts'
 
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -110,21 +116,21 @@ function binanceFromEnv(
 /**
  * 开发 / 测试入口里的 A 股公开数据（#462）：默认和正式入口一样连真上游；KATANA_ASHARE=off 不装配（共用的浏览器测试服务用它，不碰外网），
  * 设成 JSON {endpoints} 则连这些地址（本机的假上游，dev/fake-ashare.ts，只在测试进程里起）。
+ * 能力路由（#1614）的候选里除了内置的，还有本地通达信（#1616，读本机文件，不碰外网）与模拟行情（simAshareProvider，只有这个入口有，正式入口里没有）。
  */
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
   historyCache: HistoryCache,
-): SourceAdapter | null {
+  extra: readonly AshareProvider[],
+): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  const store = createSeriesStore({ dataDir })
+  const providers = ashareProviderSet([simAshareProvider(), ...extra])
   if (!value || value === 'real')
-    return withDaySeries(ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined }), {
-      store,
-    })
+    return ashareAdapter({ dataDir, historyCache, schedule: dataDir ? systemClock : undefined, providers })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return withDaySeries(ashareAdapter({ endpoints: given.endpoints }), { store })
+  return ashareAdapter({ endpoints: given.endpoints, providers })
 }
 
 /**
@@ -286,8 +292,20 @@ async function main() {
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
   const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache)
-  if (ashare) adapters.push(ashare)
+  // 本地通达信（#1616）：路径经 /tdx-local 填，给了 KATANA_DATA_DIR 才落盘；它是 A 股能力路由的候选，A 股没装配（KATANA_ASHARE=off）时没有。
+  const tdxSettings = createTdxSettings({
+    ...(dataDir ? { dataDir } : {}),
+    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+  })
+  const tdxLocal = createTdxLocal({
+    stored: tdxSettings.path,
+    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+  })
+  await tdxSettings.load()
+  await tdxLocal.refresh()
+  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider])
+  // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
+  if (ashare) adapters.push(withDaySeries(ashare, { store: createSeriesStore({ dataDir }) }))
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
   // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
@@ -423,6 +441,14 @@ async function main() {
     inbox,
     tasks: tasksService,
     widgets: createWidgetsService(packRegistry),
+    ...(ashare
+      ? {
+          ashareRouting: firstAdmin(
+            createAshareRoutingAdmin(ashare.routing),
+            createTdxLocalAdmin(tdxLocal, tdxSettings),
+          ),
+        }
+      : {}),
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })
