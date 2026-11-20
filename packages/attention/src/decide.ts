@@ -71,7 +71,7 @@ export function decide(
   const p = processProbability(state, event.code, bucket, event.tier, params)
   const value = valueOf(event, params)
   const raw = score(event, ctx, state, params, ctx.activity, p, value)
-  const utilities: Record<Channel, number> = { ...raw, interrupt: raw.interrupt - (state.lambda[bucket] ?? 0) }
+  const utilities: Record<Channel, number> = { ...raw, interrupt: raw.interrupt - state.lambda[ctx.session] }
 
   if (isSafety(event)) return { channel: 'interrupt', utilities, reason: 'safety', propensity: 1, p, value }
 
@@ -105,7 +105,7 @@ function why(
   if (raw.interrupt > net[channel]) return 'budget'
   if (
     ctx.activity !== 'idle' &&
-    score(event, ctx, state, params, 'idle', p, value).interrupt - (state.lambda[bucketOf(ctx)] ?? 0) > net[channel]
+    score(event, ctx, state, params, 'idle', p, value).interrupt - state.lambda[ctx.session] > net[channel]
   ) {
     return 'busy'
   }
