@@ -2538,6 +2538,11 @@ msgstr "KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.reference"
+msgstr "KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌家数与涨跌幅分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-theme-rotation.reference"
 msgstr "KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）"
 
@@ -10686,6 +10691,15 @@ msgstr "涨跌与成交额"
 msgid "涨跌停（封板、开板）"
 msgstr "涨跌停（封板、开板）"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-breadth-day.title"
+msgstr "涨跌分布（按日）"
+
+#: src/analysis/ashare-tools.ts
+msgid "涨跌分布（按日）"
+msgstr "涨跌分布（按日）"
+
 #: src/connections/agent-trust.ts
 msgid "涨跌家数"
 msgstr "涨跌家数"
@@ -13892,6 +13906,14 @@ msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写（决策�
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
+
+#: src/analysis/ashare-tools.ts
+msgid "选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。"
+msgstr "选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。"
+
+#: src/analysis/ashare-tools.ts
+msgid "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
+msgstr "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
 
 #: src/shell/ProviderCards.tsx
 msgid "选一个提供方"

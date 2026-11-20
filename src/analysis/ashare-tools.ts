@@ -341,6 +341,27 @@ function boards(): AnalysisDefinition {
 const levelText = () =>
   `datum.emotionLabel === 'strong' ? ${literal(t`强势`)} : datum.emotionLabel === 'warm' ? ${literal(t`偏强`)} : datum.emotionLabel === 'neutral' ? ${literal(t`震荡`)} : datum.emotionLabel === 'cold' ? ${literal(t`偏弱`)} : datum.emotionLabel === 'frozen' ? ${literal(t`弱势`)} : ''`
 
+/** 涨跌幅十一档分布（市场宽度与按日涨跌分布共用）。 */
+const breadthHistogram = (id: string, rows: unknown) => ({
+  id,
+  component: 'Histogram',
+  label: t`涨跌幅分布（家数）`,
+  rows,
+  buckets: [
+    { label: t`跌停`, field: 'limitDown', tone: 'down' },
+    { label: '<-7%', field: 'downOver7', tone: 'down' },
+    { label: '-7~-5%', field: 'down5To7', tone: 'down' },
+    { label: '-5~-3%', field: 'down3To5', tone: 'down' },
+    { label: '-3~0%', field: 'down0To3', tone: 'down' },
+    { label: t`平`, field: 'flat', tone: 'neutral' },
+    { label: '0~3%', field: 'up0To3', tone: 'up' },
+    { label: '3~5%', field: 'up3To5', tone: 'up' },
+    { label: '5~7%', field: 'up5To7', tone: 'up' },
+    { label: '>7%', field: 'upOver7', tone: 'up' },
+    { label: t`涨停`, field: 'limitUp', tone: 'up' },
+  ],
+})
+
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {
   const market = query('cn.breadth')
@@ -416,25 +437,7 @@ function breadth(): AnalysisDefinition {
         digits: 0,
         signed: false,
       },
-      {
-        id: 'dist',
-        component: 'Histogram',
-        label: t`涨跌幅分布（家数）`,
-        rows: market,
-        buckets: [
-          { label: t`跌停`, field: 'limitDown', tone: 'down' },
-          { label: '<-7%', field: 'downOver7', tone: 'down' },
-          { label: '-7~-5%', field: 'down5To7', tone: 'down' },
-          { label: '-5~-3%', field: 'down3To5', tone: 'down' },
-          { label: '-3~0%', field: 'down0To3', tone: 'down' },
-          { label: t`平`, field: 'flat', tone: 'neutral' },
-          { label: '0~3%', field: 'up0To3', tone: 'up' },
-          { label: '3~5%', field: 'up3To5', tone: 'up' },
-          { label: '5~7%', field: 'up5To7', tone: 'up' },
-          { label: '>7%', field: 'upOver7', tone: 'up' },
-          { label: t`涨停`, field: 'limitUp', tone: 'up' },
-        ],
-      },
+      breadthHistogram('dist', market),
       limitBar('limits', sentiment),
       {
         id: 'emotion',
@@ -1141,6 +1144,64 @@ function tool(
   }
 }
 
+// 按日的涨跌分布：只取涨跌分布一张表，往日的读本机服务的日序列存档（上游只给当天，没存过的日子写「这一天没有存档」，不拿别的日子顶替）。
+// 指数与情绪分没有往日的数，所以不放进来，免得一个交易日下面混着今天的指数。
+function breadthByDay(): AnalysisDefinition {
+  const market = query('cn.breadth', DATE)
+  return {
+    title: t`涨跌分布（按日）`,
+    components: [
+      { id: 'root', component: 'Column', children: ['counts', 'readouts', 'dist', 'note'] },
+      {
+        id: 'counts',
+        component: 'SegmentBar',
+        label: t`上涨 · 平盘 · 下跌`,
+        rows: market,
+        segments: [
+          { label: t`上涨`, field: 'rising', tone: 'up' },
+          { label: t`平盘`, field: 'unchanged', tone: 'neutral' },
+          { label: t`下跌`, field: 'falling', tone: 'down' },
+        ],
+      },
+      { id: 'readouts', component: 'Row', children: ['amount', 'up', 'down'] },
+      {
+        id: 'amount',
+        component: 'Readout',
+        label: t`两市成交额（元）`,
+        value: field(market, 'amount'),
+        format: 'compact',
+        signed: false,
+        size: 'lg',
+      },
+      {
+        id: 'up',
+        component: 'Readout',
+        label: t`涨停家数`,
+        value: field(market, 'limitUp'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      {
+        id: 'down',
+        component: 'Readout',
+        label: t`跌停家数`,
+        value: field(market, 'limitDown'),
+        format: 'number',
+        digits: 0,
+        signed: false,
+      },
+      breadthHistogram('dist', market),
+      {
+        id: 'note',
+        component: 'Text',
+        variant: 'note',
+        text: t`选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。`,
+      },
+    ],
+  }
+}
+
 /** A 股的内置工具，按目录里「A 股」一组的次序。 */
 export const ashareTools: readonly BuiltInTool[] = [
   tool(
@@ -1154,6 +1215,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`市场宽度`,
     () => t`主要指数、涨跌家数、涨跌幅分布、两市成交额，加六个维度的情绪分`,
     breadth,
+  ),
+  tool(
+    'cn-breadth-day',
+    () => t`涨跌分布（按日）`,
+    () => t`选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档`,
+    breadthByDay,
   ),
   tool(
     'cn-limit-ladder',

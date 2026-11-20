@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
 import { createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
+import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
@@ -162,7 +163,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
-      ashare,
+      withDaySeries(ashare, { store: createSeriesStore({ dataDir, log }), log }),
       nasdaqAdapter(),
       alpacaAdapter({
         credentials: alpaca.credentials,
