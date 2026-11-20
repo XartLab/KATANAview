@@ -15,7 +15,7 @@ description: "在真实浏览器里启动并驱动 KATANAview 工作台，照功
 
 ```bash
 pnpm verify doctor [--fix]         # 环境对不对：只读，10 秒内；红了写怎么修
-pnpm verify launch [--lane]        # 起环境；--lane = 测试车道（时间固定、数据固定）
+pnpm verify launch [--lane [--at <ISO>]]  # 起环境；--lane = 测试车道；--at 把车道时钟拨到那一刻
 pnpm verify drive <旅程> [--headed]  # 在车道上跑一条旅程，出证据包
 pnpm verify evidence <包|旅程> [--pr N] [--dry-run|--push]  # 看证据包、拼 PR 评论（默认只打印）
 pnpm verify cleanup [--keep|--all] # 收尾
@@ -37,6 +37,8 @@ Playwright 要的浏览器版本与机器上装的对不上（这台机器：要
 `launch --lane` 打印的整个应用地址（例 `http://127.0.0.1:5332/`）**普通浏览器直接打开就连得上车道服务**：预览服务器的找服务插件读的是车道服务写的交接文件，页面向同源的 `/__katana/service` 要地址与 token，跟 `dev:all` 同一条路，不靠 Playwright 注入，正式构建里没有。
 所以 agent-browser 不用 eval、不用注入：`ab_open <地址>` → 「进入工作台」→ 首屏图表格子里的「连接模拟行情」→ 点一下就有数据；「新建」→「从模板新建」→「综合看盘」等 A 股看板也有数。
 注意：这条路用的是服务的默认模拟行情，时间是真实时钟（不是旅程里固定的交易日），非交易日部分格子会写「不是交易日」；要固定时间比数用 `drive` 的旅程。
+
+`--at <ISO 时间>`（只配 `--lane`；写成 `--at=<ISO>` 也行）：起好后新建一条时钟固定在那一刻的车道，并把它的 token 写进交接文件，普通浏览器按同一条路拿到这条车道，服务与页面看到的行情、交易日判断都按那一刻；不给就是现在的真实时钟（浏览器自己的 `Date.now` 不被拨动）。**A 股走查要在交易日跑**，默认用 `pnpm verify launch --lane --at 2026-09-30T15:30:00+08:00`，综合看盘每格才有数、不出现「不是交易日」。已开着的页面要刷新才换车道。
 
 agent-browser 走查开发入口或车道（地址以 launch 打印的为准）：
 

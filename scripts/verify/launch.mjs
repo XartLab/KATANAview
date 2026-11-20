@@ -74,7 +74,7 @@ async function ready(label, proc, probe, timeoutMs) {
   }
 }
 
-async function launchLane() {
+async function launchLane(at) {
   const fixed = process.env.E2E_PORT
   const ports = fixed ? [Number(fixed), Number(fixed) + 1, Number(fixed) + 2] : await pickPorts(5330, 3, 10)
   if (fixed && (await Promise.all(ports.map((port) => portBusy(port)))).some(Boolean)) {
@@ -141,6 +141,22 @@ async function launchLane() {
       300_000,
     )
     console.log(`[就绪] 整个应用 ${support.APP_ORIGIN}/（${fmtSeconds(upApp)}）`)
+    if (at !== null) {
+      // 拨时钟：建一条时间固定在 at 的车道（旅程的 laneTime 同一套，e2e/lanes.ts），再把交接文件里的 token 换成这条车道的：
+      // 普通浏览器打开页面，向 /__katana/service 要到的就是这条车道（时钟在 at），不用往页面里注入任何东西。
+      const handoffs = await import('../../packages/service/src/handoff.ts')
+      const lanes = await import('../../e2e/lanes.ts')
+      const lane = await lanes.laneClient(support.SERVICE_URL, token).create(at)
+      const current = await handoffs.readHandoff(support.LANES_HANDOFF)
+      if (!current) throw new Error(`读不到车道服务的交接文件 ${support.LANES_HANDOFF}`)
+      await handoffs.writeHandoff(support.LANES_HANDOFF, { ...current, token: lane.token })
+      state.at = new Date(at).toISOString()
+      state.lane = lane.lane
+      writeState(state)
+      console.log(
+        `[时钟] 车道 ${lane.lane} 固定在 ${state.at}；服务按这一刻出数据（浏览器自己的时钟仍是真实时间；已开着的页面刷新才换车道）`,
+      )
+    }
     return { state, elapsed: Date.now() - started }
   } catch (error) {
     for (const proc of state.processes) killGroup(proc.pid, 'SIGTERM')
@@ -193,7 +209,9 @@ async function launchDev() {
 }
 
 export async function launch(argv) {
-  const { flags } = parseArgs(argv)
+  const { flags, positional } = parseArgs(argv)
+  // 写 --at <时间> 或 --at=<时间> 都行。
+  if (flags.at === true && positional[0]) flags.at = positional[0]
   const existing = readState()
   if (existing) {
     if (existing.processes.some((proc) => pidAlive(proc.pid))) {
@@ -204,8 +222,16 @@ export async function launch(argv) {
     }
     console.log('上次 launch 的进程都已退出，状态作废，重来。')
   }
+  let at = null
+  if (flags.at !== undefined) {
+    at = typeof flags.at === 'string' ? Date.parse(flags.at) : Number.NaN
+    if (!flags.lane || Number.isNaN(at)) {
+      console.error('用法：pnpm verify launch --lane --at <ISO 时间，如 2026-09-30T15:30:00+08:00>（--at 只配 --lane）')
+      return 2
+    }
+  }
   try {
-    const { state, elapsed } = flags.lane ? await launchLane() : await launchDev()
+    const { state, elapsed } = flags.lane ? await launchLane(at) : await launchDev()
     console.log(
       `launch ${state.mode}：用时 ${fmtSeconds(elapsed)}；地址 ${state.urls.app}；状态 ${join(VERIFY_DIR, 'state.json')}`,
     )
