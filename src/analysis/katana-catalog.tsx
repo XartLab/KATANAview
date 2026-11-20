@@ -15,6 +15,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, Suspense, use, useMemo, type ReactNode } from 'react'
 import { z } from 'zod'
+import { ChipGroup } from '@katana-ui/react'
 import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { histogram } from './calc'
@@ -42,12 +43,11 @@ import { BarListView } from './views/BarListView'
 import { BucketsView } from './views/BucketsView'
 import { FeedView } from './views/FeedView'
 import { SeriesView } from './views/SeriesView'
-import { TreemapView } from './views/TreemapView'
+import { MarketHeat } from './adapters/MarketHeat'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
-import { FilterPillsView } from './views/FilterPillsView'
 import { GaugeView } from './views/GaugeView'
-import { GroupedListView } from './views/GroupedListView'
+import { GroupedTable } from './adapters/GroupedTable'
 import { SegmentBarView } from './views/SegmentBarView'
 import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
@@ -56,11 +56,11 @@ import { HistogramView } from './views/HistogramView'
 import type { PlotState } from './views/PlotView'
 import { NumberInputView } from './views/NumberInputView'
 import { SelectView } from './views/SelectView'
-import { ReadoutView } from './views/ReadoutView'
+import { ReadoutCard } from './adapters/ReadoutCard'
 import { SparklineView } from './views/SparklineView'
 import { StackView } from './views/StackView'
 import { TableLoading } from './views/TableLoading'
-import { TableView } from './views/TableView'
+import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
@@ -587,16 +587,6 @@ function pillsFrom(rows: readonly TableRow[], field: string) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
 }
 
-/** 市场热图工具条上的字：组件里传 useLingui 的 i18n，语言切换时跟着重画。 */
-export const treemapLabels = (i18n: I18n) => ({
-  size: i18n._(msg`大小来自`),
-  color: i18n._(msg`颜色来自`),
-  group: i18n._(msg`分组`),
-  sameSize: i18n._(msg`一样大`),
-  noGroup: i18n._(msg`不分组`),
-  back: i18n._(msg`返回全部`),
-})
-
 /** 分布柱汇总那一行的默认：按颜色加起来。 */
 export const defaultSummary = (i18n: I18n) =>
   [
@@ -661,7 +651,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       />
     )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
-      <ReadoutView
+      <ReadoutCard
         label={plainText(props.label)}
         size={props.size}
         value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
@@ -670,6 +660,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(TableApi, ({ props }) => {
       const { i18n } = useLingui()
+      const zone = useDisplayZone()
+      const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
       const data = tableOf(props)
       return (
@@ -681,26 +673,26 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           fetching={env.fetching}
           onRetry={env.retry}
         >
-          <TableView
+          <DataTable
             columns={props.columns ?? autoColumns(data.fields ?? [])}
-            rows={data.rows}
+            sections={daySections(data.rows, props.groupBy, zone)}
             reason={data.reason}
-            groupBy={props.groupBy}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
-            pick={pickOf(i18n)}
+            pick={pick}
           />
         </TableLoading>
       )
     }),
     createComponentImplementation(GroupedListApi, ({ props }) => {
       const { i18n } = useLingui()
+      const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
       const data = tableOf(props)
       return (
-        <GroupedListView
+        <GroupedTable
           columns={props.columns ?? autoColumns(data.fields ?? [])}
           groups={groupRows(data.rows, {
             groupBy: props.groupBy,
@@ -713,17 +705,17 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
-          pick={pickOf(i18n)}
+          pick={pick}
         />
       )
     }),
     createComponentImplementation(FilterPillsApi, ({ props }) => (
-      <FilterPillsView
+      <ChipGroup
         label={props.label}
-        options={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
+        items={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
         value={strings(props.value)}
-        multiple={props.multiple}
-        onValue={(value) => {
+        selection={props.multiple ? 'multiple' : 'single'}
+        onValueChange={(value) => {
           // 绑到数据模型的路径时渲染器给 setValue；写死的值没有，点了不生效（定义校验已要求绑路径）。
           const set: unknown = (props as { setValue?: unknown }).setValue
           if (typeof set === 'function') set(value)
@@ -878,16 +870,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(TreemapApi, ({ props }) => {
-      const { i18n } = useLingui()
       const data = tableData(props.rows)
       return (
-        <TreemapView
+        <MarketHeat
           rows={data.rows}
           nameField={props.nameField}
           sizes={props.sizes}
           colors={props.colors}
           groups={props.groups ?? []}
-          labels={treemapLabels(i18n)}
           limit={props.limit}
           reason={data.reason}
           onRow={linkTo(props.link, props.linkAs)}

@@ -81,8 +81,8 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
   await expect(tile(page, '市场宽度').getByText('上证指数', { exact: true })).toBeVisible()
-  await expect(tile(page, '涨幅榜').locator('tbody tr').first()).toContainText('模拟')
-  await expect(tile(page, '成交额榜').locator('tbody tr').first()).toContainText('模拟创业板')
+  await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
+  await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
   await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
 
   // 表比格子宽就在格内横向滚动，不裁：每一格的表都走得到最后一列；1600 宽下热门板块的表走的是横向滚动，第一列固定不动。
@@ -96,7 +96,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect
     .poll(() =>
       boardsWrap.evaluate((el) => {
-        const first = el.querySelector('tbody td')!.getBoundingClientRect().left
+        const first = el.querySelector('[data-col]')!.getBoundingClientRect().left
         return Math.abs(first - el.getBoundingClientRect().left) < 1
       }),
     )
@@ -105,7 +105,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
 
   // 题材轮动：板块格的第二个页签，题材 × 最近 5 个交易日，列头从旧到新。
   await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
-  await expect(tile(page, '题材轮动').locator('thead th')).toHaveText([
+  await expect(tile(page, '题材轮动').locator('[role="columnheader"]')).toHaveText([
     '题材',
     '前 4 日',
     '前 3 日',
@@ -114,12 +114,19 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     '当日',
     '合计',
   ])
-  await expect(tile(page, '题材轮动').locator('tbody tr').first().locator('td').first()).toHaveText('模拟题材 A')
+  await expect(tile(page, '题材轮动').locator('[data-row]').first().locator('[data-col]').first()).toHaveText(
+    '模拟题材 A',
+  )
   await tile(page, '题材轮动').getByRole('tab', { name: '热门板块' }).click()
 
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
   const themes = tile(page, '题材热点')
-  await expect(themes.locator('tbody tr').first().locator('td')).toHaveText(['模拟题材 A', '2', '3', '模拟沪主板'])
+  await expect(themes.locator('[data-row]').first().locator('[data-col]')).toHaveText([
+    '模拟题材 A',
+    '2',
+    '3',
+    '模拟沪主板',
+  ])
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   await expect(ladder.getByText('3 板')).toBeVisible()
   await expect(ladder.getByText('晋级 1/1')).toBeVisible()
@@ -133,7 +140,12 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(ladder.locator('.kc-board-idle, .kc-board-lack')).toHaveCount(0)
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
-  await expect(themes.locator('tbody tr').first().locator('td')).toHaveText(['模拟题材 A', '2', '2', '模拟沪主板'])
+  await expect(themes.locator('[data-row]').first().locator('[data-col]')).toHaveText([
+    '模拟题材 A',
+    '2',
+    '2',
+    '模拟沪主板',
+  ])
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   // 只有当天行情的格（市场宽度）不装成往日：照旧是当天的数，数据时间写着 9 月 30 日。
   await expect(tile(page, '市场宽度').getByText('2026-09-30')).toBeVisible()
@@ -167,7 +179,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     const lack = tile(page, name).locator('.kc-board-lack')
     await expect(lack.locator('.kc-board-lack-text')).toContainText('没有数据源提供', { timeout: 30_000 })
     await expect(tile(page, name).getByRole('button', { name: '连接…' })).toHaveCount(0)
-    await expect(tile(page, name).locator('td')).toHaveCount(0)
+    await expect(tile(page, name).locator('[data-col]')).toHaveCount(0)
   }
   await expect(board(page).locator('.kc-board-source')).toHaveCount(0)
   await expect(board(page)).not.toContainText(/cn\.[a-zA-Z]+/)

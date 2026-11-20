@@ -361,24 +361,17 @@
 .kc-board .kc-an-gauge-note {
   display: none;
 }
-/* 表格、分组列表 */
-.kc-board .kc-an-table th,
-.kc-board .kc-an-table td {
-  height: 22px;
-  padding: 0 6px;
-}
-.kc-board .kc-an-table th {
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-board .kc-an-grouped tr.kc-an-group th,
+/* 表格、分组列表（DataGrid，#2192）：行高与表头、组标题行收一档。 */
+.kc-board .kc-an-group-head,
 .kc-board .kc-an-group button {
   height: 22px;
 }
 .kc-board .kc-an-group button {
   padding: 0 6px;
 }
-.kc-board .kc-an-table tr.kc-an-subgroup td {
+.kc-board .kc-an-subgroup {
   height: 20px;
+  line-height: 20px;
 }
 .kc-board .kc-an-cell-bar,
 .kc-board .kc-an-cell-center {
@@ -386,11 +379,11 @@
   margin-right: 6px;
 }
 /* 读数：标签与数排成一行高的小块，数用 15px（单放时是 16px 的 LCD 字加 6px 上下留白）。 */
-.kc-board .kc-an-readout {
+.kc-board .kc-an-readout.k-metric {
   gap: 0;
   padding: 2px 6px;
 }
-.kc-board .kc-an-readout-value {
+.kc-board .kc-an-readout .k-metric-value {
   font-size: var(--text-title-size);
   line-height: 18px;
 }
@@ -412,13 +405,8 @@
   height: 56px;
 }
 /* 筛选胶囊、下拉：一行高，下拉的标签跟框排在同一行。 */
-.kc-board .kc-an-pills {
-  gap: var(--space-1);
+.kc-board .k-chips {
   padding: 0 6px;
-}
-.kc-board .kc-an-pill {
-  height: 20px;
-  padding: 0 8px;
 }
 .kc-board .kc-an-field {
   flex-direction: row;
@@ -468,24 +456,14 @@
   height: 44px;
   row-gap: 0;
 }
-/* 格子窄（不到 420px，就是 1600 宽屏上 10 列的榜单格）：表格里的小条不画、只留数字，第五列起收掉；
+/* 格子窄（不到 420px，就是 1600 宽屏上 10 列的榜单格）：表格里的小条不画、只留数字（旧画法还收掉第五列起的列，DataGrid 不收，窄了横向滚）；
    居中条列表不带涨跌家数。放大这一格就都回来。 */
 @container board-tile (max-width: 420px) {
-  .kc-an-table .kc-an-cell-bar,
-  .kc-an-table .kc-an-cell-center {
-    display: none;
-  }
-  .kc-an-table th:nth-child(n + 5),
-  .kc-an-table td:nth-child(n + 5) {
+  .kc-an-grid .kc-an-cell-bar,
+  .kc-an-grid .kc-an-cell-center {
     display: none;
   }
   .kc-an-barlist-detail {
-    display: none;
-  }
-}
-@container board-tile (max-width: 250px) {
-  .kc-an-table th:nth-child(n + 4),
-  .kc-an-table td:nth-child(n + 4) {
     display: none;
   }
 }
