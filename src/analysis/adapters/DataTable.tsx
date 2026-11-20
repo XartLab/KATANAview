@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
+import { DataGrid, type GridColumn, type GridColumnLayout, type GridRowProps } from '@katana-ui/react/blocks'
+import { symbolMenu } from '@katana-ui/react'
+import { useLingui } from '@lingui/react/macro'
+import { Fragment, useMemo, type ReactNode } from 'react'
+import { formatDate } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { StaleNote } from '../../ui/StaleNote'
+import { ReasonText } from '../../ui/ReasonText'
+import type { Problem } from '../../i18n/problem'
+import { formatValue, plainText, type Stale } from '../format'
+import { columnScale, type CellPick, type TableColumn, type TableRow } from '../table-rows'
+
+/** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
+export type TableSection = {
+  key: string
+  title?: ReactNode
+  rows: readonly TableRow[]
+  muted?: boolean
+  subtitle?: ReactNode
+}
+
+type Item = { index: number; row: TableRow; muted: boolean }
+
+const toneOf = (value: unknown, other: unknown): 'up' | 'down' | undefined => {
+  if (typeof value !== 'number' || typeof other !== 'number' || !Number.isFinite(value) || !Number.isFinite(other))
+    return undefined
+  return value > other ? 'up' : value < other ? 'down' : undefined
+}
+
+/** 目录的列声明 → DataGrid 的列。数的写法仍是 formatValue（口径：加号、减号、紧凑写法不变），DataGrid 管对齐、等宽数字与行。 */
+function gridColumns(
+  columns: readonly TableColumn[],
+  scales: ReadonlyMap<string, number>,
+  pick: CellPick | undefined,
+): GridColumn<Item>[] {
+  return columns.map((column): GridColumn<Item> => {
+    const read = (item: Item) => item.row[column.key]
+    const linked = (content: ReactNode, text: string) => {
+      const channel = column.channel
+      if (!pick || !channel || !text) return content
+      return (
+        <button
+          type="button"
+          className="kc-an-cell-link"
+          aria-label={pick.label(channel, text)}
+          onClick={(event) => {
+            event.stopPropagation()
+            pick.onPick(channel, text)
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {content}
+        </button>
+      )
+    }
+    if (column.item === 'badge')
+      return {
+        id: column.key,
+        type: 'custom',
+        text: (item) => column.map?.[plainText(read(item))] ?? plainText(read(item)),
+        cell: (item) => {
+          const text = plainText(read(item))
+          const tone = column.tones?.[text] ?? 'neutral'
+          return text
+            ? linked(<span className={`kc-an-badge is-${tone}`}>{column.map?.[text] ?? text}</span>, text)
+            : '—'
+        },
+      }
+    if (!column.format || column.format === 'text')
+      return {
+        id: column.key,
+        type: 'text',
+        text: (item) => {
+          const value = read(item)
+          return value === undefined || value === null ? '—' : (column.map?.[plainText(value)] ?? plainText(value))
+        },
+        render: column.channel
+          ? (item) => {
+              const text = plainText(read(item))
+              return linked(column.map?.[text] ?? text, text)
+            }
+          : undefined,
+      }
+    const format = column.format
+    const shown = (item: Item) => {
+      const value = read(item)
+      const cell = formatValue(value, format, { digits: column.digits, signed: column.signed })
+      const unit = column.unitKey ? item.row[column.unitKey] : undefined
+      return { cell, text: typeof value === 'number' && typeof unit === 'string' ? `${cell.text}${unit}` : cell.text }
+    }
+    const toneFor = (item: Item) =>
+      column.toneVs ? toneOf(read(item), item.row[column.toneVs]) : shown(item).cell.tone
+    const number = (item: Item) => {
+      const value = read(item)
+      return typeof value === 'number' && Number.isFinite(value) ? value : null
+    }
+    const base: GridColumn<Item> = {
+      id: column.key,
+      type: 'number',
+      text: (item) => shown(item).text,
+      sort: (item) => number(item) ?? undefined,
+      tone: toneFor,
+    }
+    if (column.item === 'bar')
+      return {
+        ...base,
+        type: 'custom',
+        cell: (item) => {
+          const value = number(item)
+          if (value === null) return shown(item).text
+          const share = Math.max(0, Math.min(1, value / (column.max ?? 1)))
+          return (
+            <span className={`kc-an-cell-bars is-${toneFor(item) ?? 'flat'}`}>
+              <span className="kc-an-cell-bar" aria-hidden="true">
+                <span style={{ width: `${share * 100}%` }} />
+              </span>
+              <span className="kc-an-cell-num">{shown(item).text}</span>
+            </span>
+          )
+        },
+      }
+    if (column.item === 'centerBar')
+      return {
+        ...base,
+        type: 'custom',
+        cell: (item) => {
+          const value = number(item)
+          if (value === null) return shown(item).text
+          const share = Math.min(1, Math.abs(value) / (scales.get(column.key) ?? 1)) * 50
+          return (
+            <span className={`kc-an-cell-bars is-${toneFor(item) ?? 'flat'}`}>
+              <span className="kc-an-cell-center" aria-hidden="true">
+                <span className={value < 0 ? 'is-neg' : 'is-pos'} style={{ width: `${share}%` }} />
+              </span>
+              <span className="kc-an-cell-num">{shown(item).text}</span>
+            </span>
+          )
+        },
+      }
+    return base
+  })
+}
+
+/** 估算宽度（没有画布时用，如服务端渲染、单测）：汉字一个字号宽，别的字符约 0.55 个。 */
+const estimateWidth = (text: string, size: number): number => {
+  let sum = 0
+  for (const ch of text) sum += ch.charCodeAt(0) > 0x2e80 ? size : size * 0.55
+  return sum
+}
+
+let canvas: CanvasRenderingContext2D | null | undefined
+
+/** 量字：画布按 token 里的数据字号与无衬线字体（跟 DataGrid 的格子同一档）；取不到画布时退回估算。表头是 600 字重。 */
+function textMeter(): { measure: (text: string, bold?: boolean) => number; em: number } {
+  if (typeof document === 'undefined') return { measure: (text) => estimateWidth(text, 12), em: 12 }
+  const style = getComputedStyle(document.documentElement)
+  const size = style.getPropertyValue('--text-data-size').trim() || '12px'
+  const family = style.getPropertyValue('--font-sans').trim() || 'sans-serif'
+  const em = Number.parseFloat(size) || 12
+  if (canvas === undefined) {
+    try {
+      canvas = document.createElement('canvas').getContext('2d')
+    } catch {
+      canvas = null
+    }
+  }
+  const ctx = canvas
+  if (!ctx) return { measure: (text) => estimateWidth(text, em), em }
+  return {
+    measure: (text, bold) => {
+      ctx.font = `${bold ? '600 ' : ''}${size} ${family}`
+      return ctx.measureText(text).width
+    },
+    em,
+  }
+}
+
+/** 格子左右内距加 2px 余量（字体晚到、等宽数字比画布量的略宽）：看板里各 6px（board.css 收了一档），单放各 8px 再多留 4px。 */
+const CELL_PAD: Readonly<Record<TableDensity, number>> = { compact: 14, default: 20 }
+/** 条形列里数字最少占几个字符宽（kc-an-cell-num 的 min-width，看板里收到 6ch）。 */
+const NUM_CH: Readonly<Record<TableDensity, number>> = { compact: 6, default: 7 }
+/** 文字列的上限：长文别把别的列挤出去（格子放不下它时靠省略号）。 */
+const TEXT_CAP = 260
+
+/**
+ * 列宽按内容算：表头与本列所有格子里最长的字量出来，加内距；文字列至少放得下 4 个汉字，别的列不设下限（数不会比自己的字窄）。
+ * 条形列加条与间距（看板里条 40px 加 6px 间距，单放时 56px 加 8px），徽标加徽标的内距。
+ * DataGrid 的 stretch 是按这个宽度的比例分剩下的地方，所以放得下时多出来的空间按内容比例摊开，放不下才横向滚动。
+ */
+export function columnWidths(
+  columns: readonly TableColumn[],
+  grid: readonly GridColumn<Item>[],
+  items: readonly Item[],
+  density: TableDensity,
+): number[] {
+  const { measure, em } = textMeter()
+  const pad = CELL_PAD[density]
+  const barPx = density === 'compact' ? 36 : 64
+  return columns.map((column, i) => {
+    const head = measure(column.label, true)
+    let cells = 0
+    const text = grid[i]?.text
+    if (text) for (const item of items) cells = Math.max(cells, measure(text(item)))
+    // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
+    if (column.item === 'bar' || column.item === 'centerBar')
+      return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
+    if (column.item === 'badge') return Math.ceil(Math.max(head, cells + 14) + pad)
+    const widest = Math.max(head, cells)
+    const isText = !column.format || column.format === 'text'
+    const wide = Math.ceil(widest + pad)
+    return isText ? Math.min(TEXT_CAP, Math.max(wide, Math.ceil(em * 4 + pad))) : wide
+  })
+}
+
+/**
+ * 表格与分组列表的画法：KatanaUI 的 DataGrid（列类型、等宽数字、行快捷操作与右键菜单都是它的）。目录的 schema 不变；
+ * 行已经按 sortBy 排好（presorted），表头不能点着排。DataGrid 一张表一个滚动区，没有分组行，所以按节画：每节一张 fit 高度的表，
+ * 节标题自己画；只有第一节画表头，后面的 hideHeader，列宽按比例撑满，各节对得齐。
+ */
+export function DataTable({
+  columns,
+  sections,
+  reason,
+  stale,
+  empty,
+  onRow,
+  rowLabel,
+  pick,
+  className,
+  headOnly,
+}: {
+  columns: readonly TableColumn[]
+  sections: readonly TableSection[]
+  reason?: string | Problem | null
+  stale?: Stale | null
+  empty?: string
+  onRow?: (row: TableRow) => void
+  rowLabel?: (row: TableRow) => string
+  pick?: CellPick
+  className?: string
+  /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
+  headOnly?: boolean
+}) {
+  const { t } = useLingui()
+  useDisplayZone()
+  const density = useTableDensity()
+  const all = sections.flatMap((section) => section.rows)
+  const key = JSON.stringify(columns)
+  const scalesKey = columns
+    .filter((column) => column.item === 'centerBar')
+    .map((column) => `${column.key}:${columnScale(all, column.key)}`)
+    .join()
+  /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
+  const grid = useMemo(() => {
+    const scales = new Map(
+      columns
+        .filter((column) => column.item === 'centerBar')
+        .map((column) => [column.key, columnScale(all, column.key)]),
+    )
+    return gridColumns(columns, scales, pick)
+  }, [key, scalesKey, pick])
+  /* oxlint-enable react-hooks/exhaustive-deps */
+  const widths = columnWidths(
+    columns,
+    grid,
+    all.map((row, index): Item => ({ index, row, muted: false })),
+    density,
+  )
+  const layout: GridColumnLayout[] = columns.map((column, i) => ({
+    id: column.key,
+    label: column.label,
+    width: widths[i] ?? 100,
+    visible: true,
+    // 横向滚动时第一列粘在左边（分组列表的各节各是一张表，不固定）。
+    fixed: i === 0 && className !== 'kc-an-grouped',
+    align: column.format && column.format !== 'text' ? 'end' : 'start',
+  }))
+  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  const rowProps = (item: Item): GridRowProps => ({
+    ...(onRow && rowLabel ? { 'aria-label': rowLabel(item.row) } : {}),
+    ...(item.muted ? { className: 'is-muted' } : {}),
+  })
+  const visible = sections
+  const empty0 = sections.every((section) => section.rows.length === 0 && !section.title)
+  return (
+    <div className={`kc-an-table-wrap ${className ?? ''}`}>
+      {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
+      {(visible.length === 0 || empty0) && (
+        <>
+          <DataGrid<Item>
+            columns={grid}
+            layout={layout}
+            rows={[]}
+            rowId={(item) => String(item.index)}
+            label={t`表格`}
+            presorted
+            stretch
+            fit
+            density={density}
+            interactive={false}
+          />
+          {!headOnly && (
+            <p className={`kc-an-table-reason${reason ? ' is-unavailable' : ''}`}>
+              {reason ? <ReasonText reason={reason} /> : empty || '—'}
+            </p>
+          )}
+        </>
+      )}
+      {visible.map((section, s) => {
+        const rows = section.rows.map((row, index): Item => ({ index, row, muted: section.muted ?? false }))
+        return (
+          <Fragment key={section.key}>
+            {section.title}
+            {rows.length > 0 && (
+              <DataGrid<Item>
+                columns={grid}
+                layout={layout}
+                rows={rows}
+                rowId={(item) => `${section.key}:${item.index}`}
+                label={t`表格`}
+                presorted
+                stretch
+                fit
+                density={density}
+                maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
+                hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
+                interactive={onRow !== undefined}
+                onOpen={onRow ? (item) => onRow(item.row) : undefined}
+                rowProps={rowProps}
+                rowActions={
+                  onRow
+                    ? (item) =>
+                        symbolMenu({
+                          openChart: { label: t`联动到这一行`, onSelect: () => onRow(item.row) },
+                        })
+                    : undefined
+                }
+                classNames={{ root: 'kc-an-grid' }}
+              />
+            )}
+          </Fragment>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 按日分组的节：groupBy 是毫秒时间戳字段，行要已经排好，每到新的一天（显示时区）起一节。 */
+export function daySections(rows: readonly TableRow[], field: string | undefined, zone: string): TableSection[] {
+  if (!field) return [{ key: 'all', rows }]
+  const sections: { day: string | null; rows: TableRow[] }[] = []
+  for (const row of rows) {
+    const stamp = row[field]
+    const day = typeof stamp === 'number' && Number.isFinite(stamp) ? formatDate(stamp, zone) : null
+    const last = sections.at(-1)
+    if (last && last.day === day) last.rows.push(row)
+    else sections.push({ day, rows: [row] })
+  }
+  return sections.map((section, i) => ({
+    key: `d${i}`,
+    rows: section.rows,
+    title: section.day !== null ? <h4 className="kc-an-table-group">{section.day}</h4> : undefined,
+  }))
+}

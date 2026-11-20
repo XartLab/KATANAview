@@ -361,36 +361,38 @@
 .kc-board .kc-an-gauge-note {
   display: none;
 }
-/* 表格、分组列表 */
-.kc-board .kc-an-table th,
-.kc-board .kc-an-table td {
-  height: 22px;
-  padding: 0 6px;
-}
-.kc-board .kc-an-table th {
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-board .kc-an-grouped tr.kc-an-group th,
+/* 表格、分组列表（DataGrid，#2192）：表本身用 DataGrid 最紧的 density（compact，行高 20px；它没有 22px 这一档），由 BoardBody 经 TableDensityContext 给；
+   这里只收组标题行。 */
+.kc-board .kc-an-group-head,
 .kc-board .kc-an-group button {
   height: 22px;
 }
 .kc-board .kc-an-group button {
   padding: 0 6px;
 }
-.kc-board .kc-an-table tr.kc-an-subgroup td {
+.kc-board .kc-an-subgroup {
   height: 20px;
+  line-height: 20px;
+}
+.kc-board .kc-an-grid .k-grid-cell,
+.kc-board .kc-an-grid .k-grid-col button,
+.kc-board .kc-an-grid .k-grid-head-text {
+  padding: 0 6px;
+}
+.kc-board .kc-an-cell-num {
+  min-width: 6ch;
 }
 .kc-board .kc-an-cell-bar,
 .kc-board .kc-an-cell-center {
-  width: 40px;
-  margin-right: 6px;
+  width: 32px;
+  margin-right: 4px;
 }
 /* 读数：标签与数排成一行高的小块，数用 15px（单放时是 16px 的 LCD 字加 6px 上下留白）。 */
-.kc-board .kc-an-readout {
+.kc-board .kc-an-readout.k-metric {
   gap: 0;
   padding: 2px 6px;
 }
-.kc-board .kc-an-readout-value {
+.kc-board .kc-an-readout .k-metric-value {
   font-size: var(--text-title-size);
   line-height: 18px;
 }
@@ -412,13 +414,8 @@
   height: 56px;
 }
 /* 筛选胶囊、下拉：一行高，下拉的标签跟框排在同一行。 */
-.kc-board .kc-an-pills {
-  gap: var(--space-1);
+.kc-board .k-chips {
   padding: 0 6px;
-}
-.kc-board .kc-an-pill {
-  height: 20px;
-  padding: 0 8px;
 }
 .kc-board .kc-an-field {
   flex-direction: row;
@@ -468,24 +465,14 @@
   height: 44px;
   row-gap: 0;
 }
-/* 格子窄（不到 420px，就是 1600 宽屏上 10 列的榜单格）：表格里的小条不画、只留数字，第五列起收掉；
+/* 格子窄（不到 420px，就是 1600 宽屏上 10 列的榜单格）：表格里的小条不画、只留数字（旧画法还收掉第五列起的列，DataGrid 不收，窄了横向滚）；
    居中条列表不带涨跌家数。放大这一格就都回来。 */
 @container board-tile (max-width: 420px) {
-  .kc-an-table .kc-an-cell-bar,
-  .kc-an-table .kc-an-cell-center {
-    display: none;
-  }
-  .kc-an-table th:nth-child(n + 5),
-  .kc-an-table td:nth-child(n + 5) {
+  .kc-an-grid .kc-an-cell-bar,
+  .kc-an-grid .kc-an-cell-center {
     display: none;
   }
   .kc-an-barlist-detail {
-    display: none;
-  }
-}
-@container board-tile (max-width: 250px) {
-  .kc-an-table th:nth-child(n + 4),
-  .kc-an-table td:nth-child(n + 4) {
     display: none;
   }
 }
@@ -748,23 +735,7 @@
   height: 12px;
 }
 
-/* 格里的表比格子宽时（用户会拖格子大小）：在格内横向滚动，第一列（板块、名称）固定不动，不删列、不裁。
-   没滚到头的那一边有一道淡影（滚动阴影：local 的底色盖住阴影，滚到头阴影就被盖没了），横向滚动条一直露着（细、淡）。 */
-.kc-board .kc-an-table-wrap {
-  background:
-    linear-gradient(to right, var(--bg-100), var(--bg-100)) left center / 12px 100% no-repeat local,
-    linear-gradient(to left, var(--bg-100), var(--bg-100)) right center / 12px 100% no-repeat local,
-    linear-gradient(to right, color-mix(in srgb, var(--ink-100) 14%, transparent), transparent) left center / 12px 100%
-      no-repeat scroll,
-    linear-gradient(to left, color-mix(in srgb, var(--ink-100) 14%, transparent), transparent) right center / 12px 100%
-      no-repeat scroll;
-}
-.kc-board .kc-an-table:not(.kc-an-grouped) :is(th, td):first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--bg-100);
-}
-.kc-board .kc-an-table-wrap::-webkit-scrollbar-thumb:horizontal {
+/* 格里的表比格子宽时（用户会拖格子大小）：DataGrid 在格内横向滚动，第一列（板块、名称）用它的 fixed 固定不动，不删列、不裁（分组列表的组标题行不动）。 */
+.kc-board .k-grid-scroll::-webkit-scrollbar-thumb:horizontal {
   background: color-mix(in srgb, var(--ink-100) 24%, transparent);
 }

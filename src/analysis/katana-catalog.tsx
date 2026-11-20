@@ -15,6 +15,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, Suspense, use, useMemo, type ReactNode } from 'react'
 import { z } from 'zod'
+import { ChipGroup } from '@katana-ui/react'
 import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { histogram } from './calc'
@@ -42,12 +43,19 @@ import { BarListView } from './views/BarListView'
 import { BucketsView } from './views/BucketsView'
 import { FeedView } from './views/FeedView'
 import { SeriesView } from './views/SeriesView'
-import { TreemapView } from './views/TreemapView'
+import { MarketHeat } from './adapters/MarketHeat'
+import { LadderBoard } from './adapters/LadderBoard'
+import { TimelineStrip } from './adapters/TimelineStrip'
+import { AttributionChart } from './adapters/AttributionChart'
+import { DateRangeField, asRange } from './adapters/DateRangeField'
+import { EventCalendarView } from './adapters/EventCalendarView'
+import { RatingDial } from './adapters/RatingDial'
+import { attributionItems, calendarEvents, ladderLevels, ratingGroups, timelineEvents } from './pieces'
+import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
-import { FilterPillsView } from './views/FilterPillsView'
 import { GaugeView } from './views/GaugeView'
-import { GroupedListView } from './views/GroupedListView'
+import { GroupedTable } from './adapters/GroupedTable'
 import { SegmentBarView } from './views/SegmentBarView'
 import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
@@ -56,11 +64,11 @@ import { HistogramView } from './views/HistogramView'
 import type { PlotState } from './views/PlotView'
 import { NumberInputView } from './views/NumberInputView'
 import { SelectView } from './views/SelectView'
-import { ReadoutView } from './views/ReadoutView'
+import { ReadoutCard } from './adapters/ReadoutCard'
 import { SparklineView } from './views/SparklineView'
 import { StackView } from './views/StackView'
 import { TableLoading } from './views/TableLoading'
-import { TableView } from './views/TableView'
+import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
@@ -500,6 +508,121 @@ const SelectApi = {
     .strict(),
 } satisfies ComponentApi
 
+const field = (what: string) => z.string().describe(what)
+const ROWS = DynamicValueSchema.describe('query 的结果，一行一项')
+
+const LadderApi = {
+  name: 'Ladder',
+  schema: z
+    .object({
+      rows: ROWS,
+      boardField: field('连板数（整数）'),
+      codeField: field('代码，点一行联动'),
+      nameField: field('名称'),
+      changeField: field('涨跌幅（小数）'),
+      statusField: field('状态：sealed 封住、broken 炸板、down 跌停、none 没涨停'),
+      statusMap: z
+        .record(z.string(), z.enum(['sealed', 'broken', 'down', 'none']))
+        .optional()
+        .describe('状态取值 → 四个之一'),
+      firstSealField: field('首封时刻（文字）').optional(),
+      sealAmountField: field('封单额').optional(),
+      opensField: field('开板次数').optional(),
+      industryField: field('行业').optional(),
+      promotedField: field('本层晋级只数').optional(),
+      candidatesField: field('本层候选只数').optional(),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const TimelineApi = {
+  name: 'Timeline',
+  schema: z
+    .object({
+      label: z.string().describe('读屏名'),
+      rows: ROWS,
+      timeField: field('时刻（毫秒时间戳）'),
+      labelField: field('说明'),
+      kindField: field('类别：anomaly、notice、fill、alert、run').optional(),
+      kindMap: z
+        .record(z.string(), z.enum(['anomaly', 'notice', 'fill', 'alert', 'run']))
+        .optional()
+        .describe('类别取值 → 五个之一'),
+      symbolField: field('品种，点一件联动').optional(),
+      linkAs,
+      session: z
+        .array(z.tuple([z.number(), z.number()]))
+        .min(1)
+        .max(4)
+        .optional()
+        .describe('交易时段（零点起的分钟），默认 A 股'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const AttributionApi = {
+  name: 'Attribution',
+  schema: z
+    .object({
+      title: z.string().describe('标题'),
+      rows: ROWS,
+      labelField: field('项目名'),
+      valueField: field('数，正负都行'),
+      format: format.optional().describe('数的写法，默认 auto'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const DateRangeApi = {
+  name: 'DateRange',
+  schema: z
+    .object({
+      value: DynamicValueSchema.describe('绑 { "path": "/params/名字" }；值 { "start", "end" }（YYYY-MM-DD）'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const CalendarApi = {
+  name: 'Calendar',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('一行一个经济事件'),
+      timeField: field('时刻（毫秒时间戳）'),
+      nameField: field('事件名'),
+      regionField: field('国家代码'),
+      regionNameField: field('地区名').optional(),
+      importanceField: field('重要程度 1 到 3').optional(),
+      actualField: field('实际值').optional(),
+      forecastField: field('预期值').optional(),
+      previousField: field('前值').optional(),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const RatingApi = {
+  name: 'Rating',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('取第一行'),
+      groups: z
+        .array(
+          z
+            .object({
+              label: z.string(),
+              valueField: field('分数，−1 强卖到 +1 强买'),
+              sellField: field('卖出个数'),
+              neutralField: field('中性个数'),
+              buyField: field('买入个数'),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(3)
+        .describe('评级盘，各盘字段见子项'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
 
@@ -587,16 +710,6 @@ function pillsFrom(rows: readonly TableRow[], field: string) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
 }
 
-/** 市场热图工具条上的字：组件里传 useLingui 的 i18n，语言切换时跟着重画。 */
-export const treemapLabels = (i18n: I18n) => ({
-  size: i18n._(msg`大小来自`),
-  color: i18n._(msg`颜色来自`),
-  group: i18n._(msg`分组`),
-  sameSize: i18n._(msg`一样大`),
-  noGroup: i18n._(msg`不分组`),
-  back: i18n._(msg`返回全部`),
-})
-
 /** 分布柱汇总那一行的默认：按颜色加起来。 */
 export const defaultSummary = (i18n: I18n) =>
   [
@@ -661,7 +774,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       />
     )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
-      <ReadoutView
+      <ReadoutCard
         label={plainText(props.label)}
         size={props.size}
         value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
@@ -670,6 +783,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(TableApi, ({ props }) => {
       const { i18n } = useLingui()
+      const zone = useDisplayZone()
+      const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
       const data = tableOf(props)
       return (
@@ -681,26 +796,26 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           fetching={env.fetching}
           onRetry={env.retry}
         >
-          <TableView
+          <DataTable
             columns={props.columns ?? autoColumns(data.fields ?? [])}
-            rows={data.rows}
+            sections={daySections(data.rows, props.groupBy, zone)}
             reason={data.reason}
-            groupBy={props.groupBy}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
-            pick={pickOf(i18n)}
+            pick={pick}
           />
         </TableLoading>
       )
     }),
     createComponentImplementation(GroupedListApi, ({ props }) => {
       const { i18n } = useLingui()
+      const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
       const data = tableOf(props)
       return (
-        <GroupedListView
+        <GroupedTable
           columns={props.columns ?? autoColumns(data.fields ?? [])}
           groups={groupRows(data.rows, {
             groupBy: props.groupBy,
@@ -713,17 +828,17 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
-          pick={pickOf(i18n)}
+          pick={pick}
         />
       )
     }),
     createComponentImplementation(FilterPillsApi, ({ props }) => (
-      <FilterPillsView
+      <ChipGroup
         label={props.label}
-        options={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
+        items={props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : [])}
         value={strings(props.value)}
-        multiple={props.multiple}
-        onValue={(value) => {
+        selection={props.multiple ? 'multiple' : 'single'}
+        onValueChange={(value) => {
           // 绑到数据模型的路径时渲染器给 setValue；写死的值没有，点了不生效（定义校验已要求绑路径）。
           const set: unknown = (props as { setValue?: unknown }).setValue
           if (typeof set === 'function') set(value)
@@ -878,16 +993,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(TreemapApi, ({ props }) => {
-      const { i18n } = useLingui()
       const data = tableData(props.rows)
       return (
-        <TreemapView
+        <MarketHeat
           rows={data.rows}
           nameField={props.nameField}
           sizes={props.sizes}
           colors={props.colors}
           groups={props.groups ?? []}
-          labels={treemapLabels(i18n)}
           limit={props.limit}
           reason={data.reason}
           onRow={linkTo(props.link, props.linkAs)}
@@ -951,6 +1064,80 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         onValue={(value) => props.setValue(value)}
       />
     )),
+    createComponentImplementation(LadderApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const link = linkTo(props.codeField)
+      const byCode = new Map(data.rows.map((row) => [plainText(row[props.codeField]), row] as const))
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <LadderBoard
+          levels={ladderLevels(data.rows, props)}
+          onPick={
+            link
+              ? (code) => {
+                  const row = byCode.get(code)
+                  if (row) link(row)
+                }
+              : undefined
+          }
+        />
+      )
+    }),
+    createComponentImplementation(TimelineApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const link = linkTo(props.symbolField, props.linkAs)
+      const rowById = new Map(data.rows.map((row, i) => [i, row] as const))
+      const events = timelineEvents(data.rows, props)
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <TimelineStrip
+          events={events}
+          session={props.session}
+          label={props.label}
+          onPick={
+            link
+              ? (event) => {
+                  const row = rowById.get(Number(event.id.split(':').at(-1)))
+                  if (row) link(row)
+                }
+              : undefined
+          }
+        />
+      )
+    }),
+    createComponentImplementation(AttributionApi, ({ props }) => {
+      const data = tableData(props.rows)
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <AttributionChart title={props.title} items={attributionItems(data.rows, props)} format={props.format} />
+      )
+    }),
+    createComponentImplementation(DateRangeApi, ({ props }) => (
+      <DateRangeField
+        value={asRange(props.value)}
+        onValue={(range) => (props as { setValue?: (value: unknown) => void }).setValue?.(range)}
+      />
+    )),
+    createComponentImplementation(CalendarApi, ({ props }) => {
+      const data = tableData(props.rows)
+      return data.rows.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <EventCalendarView events={calendarEvents(data.rows, props)} />
+      )
+    }),
+    createComponentImplementation(RatingApi, ({ props }) => {
+      const data = tableData(props.rows)
+      const groups = ratingGroups(data.rows[0], props.groups)
+      return groups.length === 0 ? (
+        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
+      ) : (
+        <RatingDial groups={groups} />
+      )
+    }),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
     createComponentImplementation(ButtonApi, ({ props }) => {
       const run: unknown = props.action

@@ -9,7 +9,7 @@ import { openPanel, setTime } from './support'
 
 const at = (text: string) => Date.parse(`${text}+08:00`)
 const readout = (page: Page, label: string) =>
-  page.locator('.kc-an-readout').filter({ hasText: label }).locator('.kc-an-readout-value')
+  page.locator('.kc-an-readout').filter({ hasText: label }).locator('[data-slot="metric-value"]')
 
 // 模拟源每个交易日的涨停家数（packages/market/src/sim/cn-boards.ts 的 dayShift：48 加上「距 1970 年的天数除以 7 的余数」乘 3）。
 const limitUpOf = (date: string) => String(48 + (Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000) % 7) * 3)

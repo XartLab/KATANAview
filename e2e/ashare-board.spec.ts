@@ -40,15 +40,16 @@ async function openBoard(page: Page) {
 const reach = (wrap: Locator) =>
   wrap.evaluate((el) => {
     const cell = el.closest('.kc-board-tile')!.getBoundingClientRect()
-    const heads = [...el.querySelectorAll('th')].filter((th) => th.getClientRects().length > 0)
+    const heads = [...el.querySelectorAll('[role="columnheader"]')].filter((head) => head.getClientRects().length > 0)
     const last = heads[heads.length - 1]
     if (!last) return 'empty'
     if (last.getBoundingClientRect().right <= cell.right + 0.5) return 'fits'
-    const overflow = getComputedStyle(el).overflowX
-    if (el.scrollWidth <= el.clientWidth || (overflow !== 'auto' && overflow !== 'scroll')) return 'clipped'
-    el.scrollLeft = el.scrollWidth
+    const scroller = el.querySelector<HTMLElement>('.k-grid-scroll')!
+    const overflow = getComputedStyle(scroller).overflowX
+    if (scroller.scrollWidth <= scroller.clientWidth || (overflow !== 'auto' && overflow !== 'scroll')) return 'clipped'
+    scroller.scrollLeft = scroller.scrollWidth
     const seen = last.getBoundingClientRect().right <= cell.right + 0.5
-    el.scrollLeft = 0
+    scroller.scrollLeft = 0
     return seen ? 'scrolls' : 'clipped'
   })
 
@@ -81,8 +82,8 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible()
   await expect(tile(page, '市场宽度').getByText('上证指数', { exact: true })).toBeVisible()
-  await expect(tile(page, '涨幅榜').locator('tbody tr').first()).toContainText('模拟')
-  await expect(tile(page, '成交额榜').locator('tbody tr').first()).toContainText('模拟创业板')
+  await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
+  await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
   await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
 
   // 表比格子宽就在格内横向滚动，不裁：每一格的表都走得到最后一列；1600 宽下热门板块的表走的是横向滚动，第一列固定不动。
@@ -92,20 +93,20 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   }
   const boardsWrap = tile(page, '热门板块').locator('.kc-an-table-wrap')
   await expect.poll(() => reach(boardsWrap)).toBe('scrolls')
-  await boardsWrap.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  await boardsWrap.evaluate((el) => (el.querySelector('.k-grid-scroll')!.scrollLeft = 1e6))
   await expect
     .poll(() =>
       boardsWrap.evaluate((el) => {
-        const first = el.querySelector('tbody td')!.getBoundingClientRect().left
+        const first = el.querySelector('[data-row] [data-col]')!.getBoundingClientRect().left
         return Math.abs(first - el.getBoundingClientRect().left) < 1
       }),
     )
     .toBe(true)
-  await boardsWrap.evaluate((el) => (el.scrollLeft = 0))
+  await boardsWrap.evaluate((el) => (el.querySelector('.k-grid-scroll')!.scrollLeft = 0))
 
   // 题材轮动：板块格的第二个页签，题材 × 最近 5 个交易日，列头从旧到新。
   await tile(page, '热门板块').getByRole('tab', { name: '题材轮动' }).click()
-  await expect(tile(page, '题材轮动').locator('thead th')).toHaveText([
+  await expect(tile(page, '题材轮动').locator('[role="columnheader"]')).toHaveText([
     '题材',
     '前 4 日',
     '前 3 日',
@@ -114,12 +115,19 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     '当日',
     '合计',
   ])
-  await expect(tile(page, '题材轮动').locator('tbody tr').first().locator('td').first()).toHaveText('模拟题材 A')
+  await expect(tile(page, '题材轮动').locator('[data-row]').first().locator('[data-col]').first()).toHaveText(
+    '模拟题材 A',
+  )
   await tile(page, '题材轮动').getByRole('tab', { name: '热门板块' }).click()
 
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
   const themes = tile(page, '题材热点')
-  await expect(themes.locator('tbody tr').first().locator('td')).toHaveText(['模拟题材 A', '2', '3', '模拟沪主板'])
+  await expect(themes.locator('[data-row]').first().locator('[data-col]')).toHaveText([
+    '模拟题材 A',
+    '2',
+    '3',
+    '模拟沪主板',
+  ])
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   await expect(ladder.getByText('3 板')).toBeVisible()
   await expect(ladder.getByText('晋级 1/1')).toBeVisible()
@@ -133,7 +141,12 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(ladder.getByText('模拟创业板')).toBeVisible()
   await expect(ladder.locator('.kc-board-idle, .kc-board-lack')).toHaveCount(0)
   await tile(page, '热门板块').getByRole('tab', { name: '题材热点' }).click()
-  await expect(themes.locator('tbody tr').first().locator('td')).toHaveText(['模拟题材 A', '2', '2', '模拟沪主板'])
+  await expect(themes.locator('[data-row]').first().locator('[data-col]')).toHaveText([
+    '模拟题材 A',
+    '2',
+    '2',
+    '模拟沪主板',
+  ])
   await tile(page, '题材热点').getByRole('tab', { name: '热门板块' }).click()
   // 只有当天行情的格（市场宽度）不装成往日：照旧是当天的数，数据时间写着 9 月 30 日。
   await expect(tile(page, '市场宽度').getByText('2026-09-30')).toBeVisible()
@@ -144,14 +157,14 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await expect(tile(page, '热门板块').getByText(/USDT/)).toHaveCount(0)
 
   // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
-  await tile(page, '热门板块').getByRole('cell', { name: '模拟概念 A' }).click()
+  await tile(page, '热门板块').getByRole('gridcell', { name: '模拟概念 A' }).click()
   await expect(ladder.getByText('梯队只能按行业筛，概念板块筛不了')).toBeVisible()
   await expect(ladder.getByText('这一天没有涨停')).toHaveCount(0)
 
   // 点板块：同组的涨停梯队筛到这个板块（行业）。梯队本来有创业板（半导体）与沪主板（机器人）。
   await tile(page, '热门板块').getByRole('combobox', { name: '板块类型' }).click()
   await page.getByRole('option', { name: '行业', exact: true }).click()
-  await tile(page, '热门板块').getByRole('cell', { name: '机器人' }).click()
+  await tile(page, '热门板块').getByRole('gridcell', { name: '机器人' }).click()
   await expect(ladder.getByText('模拟沪主板')).toBeVisible()
   await expect(ladder.getByText('模拟创业板')).toHaveCount(0)
 
@@ -167,7 +180,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     const lack = tile(page, name).locator('.kc-board-lack')
     await expect(lack.locator('.kc-board-lack-text')).toContainText('没有数据源提供', { timeout: 30_000 })
     await expect(tile(page, name).getByRole('button', { name: '连接…' })).toHaveCount(0)
-    await expect(tile(page, name).locator('td')).toHaveCount(0)
+    await expect(tile(page, name).locator('[data-col]')).toHaveCount(0)
   }
   await expect(board(page).locator('.kc-board-source')).toHaveCount(0)
   await expect(board(page)).not.toContainText(/cn\.[a-zA-Z]+/)
