@@ -21,3 +21,10 @@ ab_facts() {
 ab_count() {
   $AB eval "(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n = 0, t; while ((t = w.nextNode())) if (t.textContent.includes('$1') && t.parentElement.getClientRects().length) n++; return n })()"
 }
+
+# 旅程结束时收集控制台、未捕获异常、网络请求，存进证据目录。用法：ab_logs j1
+ab_logs() {
+  local f="$VERIFY_OUT/${1:?旅程名}-logs.txt"
+  { echo "## console"; $AB console; echo "## errors"; $AB errors; echo "## network requests"; $AB network requests; } > "$f" 2>&1
+  echo "$f"
+}
