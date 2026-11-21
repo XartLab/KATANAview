@@ -127,7 +127,13 @@ test('下拉里只列声明了这项能力的源：内置没有五档，那一�
   const { lane } = await start()
   const table = await openConnections(page, lane)
   await table.getByRole('combobox', { name: '日K 的数据源' }).click()
-  await expect(page.getByRole('option')).toHaveText(['A 股公开数据', '模拟行情'])
+  // 本地通达信（#2173）也声明了日K：没填 vipdoc 路径时列出来但灰着、写明原因（同 tdx-local.spec.ts）。
+  await expect(page.getByRole('option')).toHaveText([
+    'A 股公开数据',
+    '模拟行情',
+    '本地通达信（还没有填通达信的 vipdoc 路径）',
+  ])
+  await expect(page.getByRole('option', { name: /本地通达信/ })).toHaveAttribute('aria-disabled', 'true')
   await page.keyboard.press('Escape')
   await table.getByRole('combobox', { name: '五档盘口 的数据源' }).click()
   await expect(page.getByRole('option', { name: 'A 股公开数据' })).toHaveAttribute('aria-disabled', 'true')
