@@ -45,7 +45,13 @@ const pnpmCommand = (args) => {
 }
 
 const rows = []
-const budget = readBudget(process.env)
+let budget
+try {
+  budget = readBudget(process.env)
+} catch (e) {
+  console.error(e.message)
+  process.exit(2)
+}
 let failed = false
 const step = (name, pnpmArgs) => {
   console.log(`\n=== ${name} ===`)
