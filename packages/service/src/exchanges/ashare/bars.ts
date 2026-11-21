@@ -6,7 +6,7 @@
 // - 实时：A 股公开接口没有推送，按周期轮询最近两根（盘中 10 秒、收盘后 5 分钟一次），有变化才推。
 // 单位已在解析时统一：量是股，时间是柱的开盘时间（periods.ts）。
 
-import type { Bar, BarsRequest } from '@katanaview/market'
+import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Eastmoney } from './eastmoney.ts'
 import { UpstreamError } from '../http.ts'

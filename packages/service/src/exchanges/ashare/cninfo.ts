@@ -12,7 +12,7 @@
 
 import { CN_ANNOUNCEMENTS } from '@katanaview/market/wire/cn/premarket'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
-import { isTradingDay, previousTradingDay } from '@katanaview/market'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import { PoolUnavailableError, stockRef } from './pools.ts'

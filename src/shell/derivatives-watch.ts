@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef, PERP_SUFFIX } from '@katanaview/market'
+import { parseSymbolRef, PERP_SUFFIX } from '@katanaview/market/catalog'
 import { watchDerivatives } from '@katanaview/market/wire/remote'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useSelector } from '@tanstack/react-store'

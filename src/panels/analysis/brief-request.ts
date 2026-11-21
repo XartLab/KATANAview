@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { isTradingDay, previousTradingDay } from '@katanaview/market'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { beijingDate, JUDGEABLE, nextTradingDay, settledAt } from '../../analysis/brief/judge'
 

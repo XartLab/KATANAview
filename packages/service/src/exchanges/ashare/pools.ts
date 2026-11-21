@@ -24,14 +24,8 @@
 // 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富 push2ex 的请求口（串行、限频、熔断，http.ts），
 // 同一张池子在一个刷新间隔里共用一次（createPools）。
 
-import {
-  boardOf,
-  cnLadderRows,
-  cnSentimentRow,
-  isTradingDay,
-  previousTradingDay,
-  type CnPools,
-} from '@katanaview/market'
+import { boardOf, isTradingDay, previousTradingDay } from '@katanaview/market/rules'
+import { cnLadderRows, cnSentimentRow, type CnPools } from '@katanaview/market/cn-pools-derived'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createArchive, type Archive } from './archive.ts'

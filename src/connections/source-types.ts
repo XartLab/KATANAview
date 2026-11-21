@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
 import type { Text } from '../i18n/text'
-import type { Instrument, Quote24h } from '@katanaview/market'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import type { SourceFailure } from './source-health'
 import type { CapabilityId, ReplayHistory, SourceInfo } from '@katanaview/market/wire/protocol'
 

@@ -3,7 +3,7 @@
 // 订阅时先推一次（马上跑一轮），之后每轮有变化的才推给订了它的。行情带交易所口径的昨收（涨跌停的基准，Quote24h.prevClose）。
 // 一轮失败只记日志、下一轮再试；不推假行情。
 
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent } from './tencent.ts'

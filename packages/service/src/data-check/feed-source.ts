@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NotRepresentableError, barToOhlcv, createInstrumentMaster, intervalOfOhlcvSchema } from '@katanaview/market'
+import { NotRepresentableError, barToOhlcv, intervalOfOhlcvSchema } from '@katanaview/market/bars-standard'
+import { createInstrumentMaster } from '@katanaview/market/instrument-master'
 import {
   DataSourceError,
   declares,

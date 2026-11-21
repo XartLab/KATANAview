@@ -7,7 +7,7 @@
 // 成交前后的买一卖一（Trade.before / after）：归集成交里没有。实时逐笔会同时订 bookTicker 拼出来（top-of-book.ts，配对规则与精度写在那里）；
 // REST 取来的历史笔和重连补来的笔不带（没有那一刻的买一卖一，不猜，面板里依赖它的列显示为空）。
 
-import type { Trade, TradesRequest } from '@katanaview/market'
+import type { Trade, TradesRequest } from '@katanaview/market/datafeed'
 import type { Message } from '@katanaview/market/wire/message'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { PAGE_MAX, REST_PATHS, weights } from './endpoints.ts'

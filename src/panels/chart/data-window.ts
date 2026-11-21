@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { parseSymbolRef } from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import type { Layer } from '../kit/types'
 import { isCompare } from './compare'
 import type { LegendValues } from './LiveChart'

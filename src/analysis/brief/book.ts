@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { createStore, type Store } from '@tanstack/react-store'
-import { isTradingDay } from '@katanaview/market'
+import { isTradingDay } from '@katanaview/market/rules'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetSpec } from '@katanaview/market/wire/dataset'
 import { log } from '../../logging/log'

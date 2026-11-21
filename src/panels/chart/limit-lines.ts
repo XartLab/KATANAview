@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
-import { limitPrices, rulesFor, type Instrument } from '@katanaview/market'
+import { limitPrices, rulesFor } from '@katanaview/market/rules'
+import { type Instrument } from '@katanaview/market/instruments'
 import type { Text } from '../../i18n/text'
 
 // 图上的涨停价线、跌停价线（#458，照 TradingView 设置 › 价格轴 的「前一天收盘」那类价线：值是价格轴标签，线形图是横线，多选加颜色）。

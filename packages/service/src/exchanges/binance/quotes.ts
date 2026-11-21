@@ -7,7 +7,7 @@
 //   返回的是基础币数量，乘标记价换成计价货币（Quote24h.openInterest 的口径）。
 // 标记价（永续，来自 !markPrice@arr 的 p）：折算持仓量，也作为 Quote24h.markPrice 给出（界面暂时还没有用它的地方）；现货没有标记价，不给。
 
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { textOf } from '@katanaview/market/wire/message'
 import { REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
