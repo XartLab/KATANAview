@@ -19,13 +19,13 @@ import {
 /**
  * 安全类事件码的起步名单（0057 第 2 节第 1 条）。改这份名单要改 0057。
  * 以后的保证金 / 强平风险、网关断开，事件码定下来再加，不在这里先猜名字。
+ * `estop.done` 不在名单里：急停是人自己按的，只进收件箱、不推手机（#1991，monitor/service.ts），放进安全类会推翻那条决定。
  */
 export const SAFETY_CODES: readonly string[] = [
   'link.down',
   'instance.error',
   'instance.riskPaused',
   'instance.unsynced',
-  'estop.done',
 ]
 
 /** 只有跟持仓或运行中实例有关（敞口不为 0）才算安全类的事件码：断线与我无关就不必打断。 */

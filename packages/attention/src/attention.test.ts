@@ -67,6 +67,12 @@ describe('注意力路由的核心', () => {
     expect(related.reason).toBe('safety')
   })
 
+  it('急停已执行（estop.done）不是安全类：人自己按的，不参与必推', () => {
+    expect(SAFETY_CODES).not.toContain('estop.done')
+    const decision = decide(event({ code: 'estop.done', tier: 'notice', exposure: 1 }), ctx(), fresh(), DEFAULT_PARAMS)
+    expect(decision.reason).not.toBe('safety')
+  })
+
   it('一小时内打断超过预算：门槛价上升，同一条普通事件从打断落到角标或汇总', () => {
     const params = { ...DEFAULT_PARAMS, fatigue: 0 } // 疲劳项另算，这里只看对偶变量
     let state = fresh(params)
