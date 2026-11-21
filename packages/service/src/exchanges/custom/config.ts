@@ -166,6 +166,16 @@ const historySchema = z
     ...requestShape,
     partition: partitionSchema.default({ format: 'as_is' }),
     paginator: paginatorSchema.optional(),
+    /**
+     * 没有 paginator 时必须写：上游一次最多给多少条（单页上限，照上游文档写）。一次 request 只发一次请求，
+     * 返回条数到了这个数就说明窗口里可能还有，报 truncated，不拿部分结果冒充完整。
+     */
+    single_page: z.object({ max_records: z.number().int().positive() }).strict().optional(),
+    /**
+     * 只在 single_page 时有意义：上游的 limit 给的是时间窗里最早的 N 条（earliest，0044 的语义，不写就是它）还是最近的 N 条（latest）。
+     * latest 的上游给不了「最早的 limit 条」，所以只有上游给的条数不到 max_records、或页里已有早于 start 的记录才算取全。
+     */
+    limit_order: z.enum(['earliest', 'latest']).optional(),
     /** 上游不给、标准要的字段的固定值（如 definition 的 currency）。 */
     constants: z.record(z.string(), z.union([z.string().max(128), z.number(), z.boolean()])).default({}),
   })
@@ -292,6 +302,12 @@ export type ConfigProblem = {
     | 'missing_instruments'
     | 'unknown_instrument'
     | 'missing_partition'
+    /** history 没配 paginator 也没声明 single_page：上游一页装不下窗口时会悄悄截断。 */
+    | 'missing_paging'
+    /** paginator 与 single_page 同时写了。 */
+    | 'paging_conflict'
+    /** limit_order 配在没有 single_page 的 history 上。 */
+    | 'bad_limit_order'
     | 'bad_template'
     | 'missing_history'
     /** history 与 file 只能写一个、poll 要配 history、file 要配 dir、file 的 path 要安全。 */
@@ -466,9 +482,20 @@ function checkRecord(schema: string, record: CustomRecordConfig, config: CustomS
   if (history) {
     problems.push(...checkParams([...base, 'history'], history.params, ['start', 'end', 'limit']))
     problems.push(...checkPartition(base, history))
+    problems.push(...checkCompleteness(base, history))
   }
   problems.push(...checkProbe(base, record, config))
   return problems
+}
+
+/** 悄悄截断的口子：上游一页装不下窗口时，要么翻页，要么声明单页上限（满了就报 truncated）。 */
+function checkCompleteness(base: readonly string[], history: CustomHistoryConfig): ConfigProblem[] {
+  const path = [...base, 'history']
+  const { paginator, single_page: singlePage, limit_order: limitOrder } = history
+  if (paginator && singlePage) return [{ path, code: 'paging_conflict' }]
+  if (!paginator && !singlePage) return [{ path, code: 'missing_paging' }]
+  if (limitOrder && !singlePage) return [{ path: [...path, 'limit_order'], code: 'bad_limit_order' }]
+  return []
 }
 
 function checkPartition(base: readonly string[], history: CustomHistoryConfig): ConfigProblem[] {

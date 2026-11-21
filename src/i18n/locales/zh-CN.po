@@ -1374,6 +1374,10 @@ msgstr "{where}：kind 是 fill 或 opening"
 msgid "ledger.reconcile.badLayer"
 msgstr "{where}：layer 是 {list}"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
+msgstr "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.badLiquidity"
@@ -1383,6 +1387,10 @@ msgstr "{where}：liquidity 不合法"
 #: packages/ledger/src/actions.ts
 msgid "ledger.cashflow.badNote"
 msgstr "{where}：note 要是字符串"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
+msgstr "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1599,6 +1607,10 @@ msgstr "{where}：要写 history（HTTP）或 file（本地文件）"
 #: src/connections/custom-sources.ts
 msgid "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
 msgstr "{where}：要写 venue（供数的场所，内置的或在下面登记过的）"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
+msgstr "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

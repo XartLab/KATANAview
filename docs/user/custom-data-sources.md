@@ -162,7 +162,11 @@ records:
 
 - **品种怎么传（`partition`）**：`as_is`（我们的代码原样）、`code`、`ref`（`BTCUSDT.MYEXCH`）、`suffix`、`prefix`，或 `template:…`，占位 `{code}`、`{venue}`、`{ref}`、`{base}`、`{quote}`（后两个取自 `instruments`）。上游把品种放在网址里就写 `{symbol}`。
 - **时间窗**：`start`、`end` 是 `[start, end)`（终点那一根不给）。上游的时间窗多半是闭区间，多出来的 KATANA 会按窗口再切一遍。
-- **翻页（`paginator`）**：`cursor`（响应里给下一页的游标）、`page`（页码）、`offset`（偏移）、`time`（下一页从上一页最后一条的时间起，重复的那一条自动去掉）。不写就是一次取完。
+- **翻页（`paginator`）或单页上限（`single_page`），二选一，必须写一个**：
+  - `paginator`：`cursor`（响应里给下一页的游标）、`page`（页码）、`offset`（偏移）、`time`（下一页从上一页最后一条的时间起，重复的那一条自动去掉），翻到上游给完为止。
+  - `single_page: { max_records: N }`：上游没法翻页时，照上游文档写它一次最多给多少条。这时一次请求只发一次，上游给满 `N` 条就说明窗口里可能还有，请求报 `truncated`（「上游单页上限 N 条，这个时间窗可能不全，请配 paginator 或缩小时间窗」），不会拿前 `N` 条冒充整个窗口。
+  - 两样都不写，保存时就报错：只发一次请求又不声明上限，窗口里的记录比上游一页多时会被悄悄截断。两样都写也报错。
+- **`limit` 取最早还是最近（`limit_order`，只在 `single_page` 时写）**：KATANA 的 `limit` 要的是窗口里最早的几条。上游的 `limit` 也是最早的几条，就不用写（`earliest`）。上游只给「最近 N 条」就写 `latest`：这时发给上游的 `limit` 一律是 `max_records`，只有上游给的条数不到 `max_records`、或者页里已经有早于起点的记录，才算取全，否则同样报 `truncated`。
 - **数值与时间**：价格、数量不经浮点，十进制照写的位数换成 1e-9 定点；时间写法可以是 `epoch_ns` / `epoch_us` / `epoch_ms` / `epoch_s` / `iso`（带时区）/ `beijing_datetime` / `date` / `compact_date`。认不出的值整批报「格式变了」，不丢行、不补 0。
 - **实时是轮询，不是推送**：写了 `poll` 才有实时。每隔 `interval` 秒重新取一遍最近 `lookback` 秒的历史，只推新的与变了的；K 线推走动中的那一根，同一根变了会再推一次，比已经推过的更老的不推。数据源说明里会写「实时靠轮询，每 N 秒取一次」。`lookback` 要盖得住两次轮询之间可能新出的记录，不能比 `interval` 短（短了保存时报错）。间隔最快只能到 `rpm` 允许的频率；一个合适的下限还没测，这一版不设。一次轮询取不到，状态显示断开并带原因，下一次取到了恢复。没写 `poll` 的周期，图表上显示「没有实时更新」。
 - **WebSocket 实时**：这一版没有。

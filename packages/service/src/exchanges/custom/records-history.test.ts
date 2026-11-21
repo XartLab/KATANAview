@@ -194,6 +194,95 @@ records:
   })
 })
 
+describe('没有翻页的源：single_page，不悄悄截断', () => {
+  const rows = Array.from({ length: 10 }, (_, i) => [FIRST_BAR + i * MINUTE, '1', '2', '0.5', '1.5', '1'])
+  const text = (extra: string) => `
+id: single
+name: Single page
+venue: DEMOEX
+instruments: [{ code: BTCUSDT, base: BTC, quote: USDT, tick: 0.01 }]
+records:
+  ohlcv-1m:
+    history:
+      url: https://x.test/k
+      partition: { param: symbol }
+      params:
+        start: { name: start, format: epoch_ms }
+        end: { name: end, format: epoch_ms }
+        limit: limit
+      response_path: rows
+      field_map: { '0': ts_event, '1': open, '2': high, '3': low, '4': close, '5': volume }
+      formats: { ts_event: epoch_ms }
+      ${extra}
+      rpm: 6000
+    probe: { instrument: BTCUSDT, start: '2026-10-06T09:00:00Z', end: '2026-10-06T09:07:00Z' }
+`
+  /** 上游每次只给一页：earliest 是窗口里最早的 limit 条；latest 是（截止 end 的）最近 limit 条，可以不认 start。 */
+  const upstream = (order: 'earliest' | 'latest', readsStart = true) => {
+    const sent: URLSearchParams[] = []
+    const handler = (async (input: Parameters<typeof fetch>[0]) => {
+      const url = new URL(input instanceof Request ? input.url : input)
+      sent.push(url.searchParams)
+      const start = Number(url.searchParams.get('start'))
+      const end = Number(url.searchParams.get('end'))
+      const limit = Number(url.searchParams.get('limit'))
+      const range = rows.filter((row) => (readsStart ? (row[0] as number) >= start : true) && (row[0] as number) <= end)
+      return new Response(JSON.stringify({ rows: order === 'earliest' ? range.slice(0, limit) : range.slice(-limit) }))
+    }) as typeof fetch
+    return { fetch: handler, sent }
+  }
+  const run = (extra: string, exchange: ReturnType<typeof upstream>, from: number, to: number, limit?: number) =>
+    createRecordSource(configOf(text(extra)), { clock, fetch: exchange.fetch }).request!({
+      schema: 'ohlcv-1m',
+      instrument: ID,
+      start: ns(FIRST_BAR + from * MINUTE),
+      end: ns(FIRST_BAR + to * MINUTE),
+      ...(limit === undefined ? {} : { limit }),
+    })
+  const times = (got: Array<{ hd: { ts_event: bigint } }>) =>
+    got.map((record) => Number(record.hd.ts_event / 1_000_000n - BigInt(FIRST_BAR)) / MINUTE)
+  const SINGLE = 'single_page: { max_records: 5 }'
+
+  it('最早 N 条（默认）：窗口里的记录不到上限就是取全了，limit 发给上游的是 min(limit, 上限)', async () => {
+    const exchange = upstream('earliest')
+    expect(times(await run(SINGLE, exchange, 0, 3))).toEqual([0, 1, 2])
+    expect(exchange.sent[0]!.get('limit')).toBe('5')
+    expect(times(await run(SINGLE, exchange, 0, 3, 2))).toEqual([0, 1])
+    expect(exchange.sent[1]!.get('limit')).toBe('2')
+  })
+
+  it('最早 N 条：上游给满一页就报 truncated，写明上限与办法，不返回前 5 条冒充整个窗口', async () => {
+    const exchange = upstream('earliest')
+    await expect(run(SINGLE, exchange, 0, 8)).rejects.toMatchObject({
+      code: 'truncated',
+      message: expect.stringMatching(/上游单页上限 5 条.*可能不全.*paginator.*缩小时间窗/),
+    })
+    // limit 给得比上限小：上游只给 limit 条，是请求要的那几条，不算截断
+    expect(times(await run(SINGLE, exchange, 0, 8, 2))).toEqual([0, 1])
+  })
+
+  it('最近 N 条（limit_order: latest）：上游给的条数不到上限才算取全；limit 发给上游的是上限，返回的仍是窗口里最早的几条', async () => {
+    const exchange = upstream('latest')
+    const latest = `${SINGLE}\n      limit_order: latest`
+    expect(times(await run(latest, exchange, 0, 3))).toEqual([0, 1, 2])
+    expect(times(await run(latest, exchange, 0, 3, 2))).toEqual([0, 1])
+    expect(exchange.sent.map((sent) => sent.get('limit'))).toEqual(['5', '5'])
+    // 窗口里有 8 条，上游只给最近的 5 条（第 4 到 8 条）：不报就是错的那一段
+    await expect(run(latest, exchange, 0, 8)).rejects.toMatchObject({ code: 'truncated' })
+    // 终点那一条（闭区间）也占一个名额：窗口里 4 条、上游给了 5 条，也要报，不能数窗口里的条数
+    await expect(run(latest, exchange, 4, 8)).rejects.toMatchObject({ code: 'truncated' })
+  })
+
+  it('最近 N 条：上游不认 start 时，页里已有早于 start 的记录才说明往回翻过了窗口起点', async () => {
+    const exchange = upstream('latest', false)
+    const latest = `${SINGLE}\n      limit_order: latest`
+    // 页是第 5 到 9 条：窗口 [6, 9) 的起点之前（第 5 条）已经在页里
+    expect(times(await run(latest, exchange, 6, 9))).toEqual([6, 7, 8])
+    // 窗口 [3, 9)：页里最早的第 5 条晚于起点，第 3、4 条被上游丢了
+    await expect(run(latest, exchange, 3, 9)).rejects.toMatchObject({ code: 'truncated' })
+  })
+})
+
 describe('准入：用户的源要过 0044 的一致性审计', () => {
   it('合格的源通过，每个 schema 一条结果', async () => {
     const config = configOf()

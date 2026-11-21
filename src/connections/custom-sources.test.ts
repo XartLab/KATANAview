@@ -166,6 +166,14 @@ describe('按配置接的数据源 v2：记录型 schema、场所、准入', () 
     expect(describeProblem({ path: ['records', 'ohlcv-1m'], code: 'admission', detail: 'ohlc-order[2]: bad' })).toBe(
       'records › ohlcv-1m：没过一致性检查（ohlc-order[2]: bad）',
     )
+    for (const [code, detail, includes] of [
+      ['missing_paging', undefined, 'single_page'],
+      ['paging_conflict', undefined, '只能写一个'],
+      ['bad_limit_order', undefined, 'limit_order'],
+    ] as const)
+      expect(
+        describeProblem({ path: ['records', 'ohlcv-1m', 'history'], code, ...(detail ? { detail } : {}) }),
+      ).toContain(includes)
     expect(configuredDatasets('id: x\nrecords:\n  ohlcv-1m:\n    file: {}')).toEqual([])
     expect(hasDatasetSection('id: x\nrecords: {}')).toBe(false)
     expect(hasDatasetSection('id: x\ndatasets:\n  cn.indices: {}')).toBe(true)

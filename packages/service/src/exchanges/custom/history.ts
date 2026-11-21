@@ -3,6 +3,9 @@
 // 一次 request 在这里可能是好几次上游请求：paginator 翻页，直到上游给完（游标没了、一页不满）；翻页的上限防的是上游一直给下一页。
 // 上游返回的记录按 [start, end) 再切一遍（上游的时间窗参数多半是闭区间，也可能不认），按 ts_event 排好，取最早的 limit 条。
 // 取不到、响应对不上配置都报 DataSourceError('unavailable') 带原因，不回空数组冒充（决策记录 0005）。
+// 不悄悄截断：history 要么配 paginator（翻到上游给完），要么声明 single_page.max_records（上游单页上限，config.ts 校验）；
+// 单页的源返回条数到了上限就报 truncated（limit_order: latest 的上游页里已有早于 start 的记录时除外），不拿一页冒充整个窗口。
+// time 翻页拿 rows.at(-1) 当下一页的起点是安全的：mapRecordRows 已按 ts_event 排好，上游倒序给也一样。
 
 import { DataSourceError, type RecordRequest } from '@katanaview/market/wire/standard/source'
 import { parseInstrumentId } from '@katanaview/market/wire/standard/venue'
@@ -46,7 +49,8 @@ export async function requestHistory<S extends SchemaName>(
   const context = contextOf(config, request.instrument)
   if (request.end <= request.start) throw new DataSourceError('bad_request', '终点不晚于起点')
   const catalog = catalogOf(config)
-  const { paginator, partition } = history
+  const { paginator, partition, single_page: singlePage } = history
+  const latest = history.limit_order === 'latest'
   let upstreamSymbol: string
   try {
     upstreamSymbol = writeSymbol(request.instrument, partition.format, catalog)
@@ -55,6 +59,13 @@ export async function requestHistory<S extends SchemaName>(
   }
   const url = history.url.replaceAll('{symbol}', encodeURIComponent(upstreamSymbol))
   const pageSize = paginator && 'page_size' in paginator ? paginator.page_size : undefined
+  // 发给上游的 limit：翻页的是每页条数；单页的最早 N 条取 min(limit, 上游单页上限)，最近 N 条的上游要把上限都要来（给小了会丢掉窗口里更早的）。
+  const upstreamLimit = singlePage
+    ? latest || request.limit === undefined
+      ? singlePage.max_records
+      : Math.min(request.limit, singlePage.max_records)
+    : (pageSize ?? request.limit)
+  let upstreamCount = 0
   const collected: RecordOf<ConfigurableSchema>[] = []
   // time 翻页：上一页最后一个时间上已经收下的记录（下一页从这个时间起，闭区间会把它们再给一遍，按次数去掉）。
   let boundary = new Map<string, number>()
@@ -71,7 +82,7 @@ export async function requestHistory<S extends SchemaName>(
     if (paginator?.type === 'cursor' && cursor !== null) extra[paginator.param] = cursor
     if (paginator?.type === 'page') extra[paginator.param] = String(page)
     if (paginator?.type === 'offset') extra[paginator.param] = String(offset)
-    const limit = pageSize ?? request.limit
+    const limit = upstreamLimit
     let upstream: ReturnType<typeof buildRequest>
     try {
       upstream = buildRequest(
@@ -107,6 +118,7 @@ export async function requestHistory<S extends SchemaName>(
         constants: history.constants,
       })
       rawCount = list.length
+      upstreamCount = list.length
     } catch (error) {
       if (error instanceof UpstreamError) throw new DataSourceError('unavailable', error.message)
       throw error
@@ -170,5 +182,15 @@ export async function requestHistory<S extends SchemaName>(
           : 1,
     )
     .map(({ record }) => record)
+  // 单页：页满了就不知道窗口里还有没有。最早 N 条的上游，满了后面可能还有。最近 N 条的上游，满了窗口起点那头的记录可能被它丢了；
+  // 除非页里已经有早于 start 的记录（往回翻过了起点）。数的是上游给的条数、不是窗口里的条数：上游的 end 多半是闭区间，终点那一条也占一个名额。
+  if (singlePage && upstreamCount >= singlePage.max_records) {
+    const reachedStart = latest && collected.some((record) => record.hd.ts_event < request.start)
+    if (!reachedStart)
+      throw new DataSourceError(
+        'truncated',
+        `${config.name} 上游单页上限 ${singlePage.max_records} 条，这个时间窗可能不全，请配 paginator 或缩小时间窗`,
+      )
+  }
   return (request.limit === undefined ? inWindow : inWindow.slice(0, request.limit)) as RecordOf<S>[]
 }

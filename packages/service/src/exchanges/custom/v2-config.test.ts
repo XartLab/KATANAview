@@ -106,6 +106,23 @@ describe('v2 配置', () => {
     )
   })
 
+  it('history 二选一：paginator 或 single_page；两样都没有、两样都有、limit_order 配了翻页，保存时报错并写明原因', () => {
+    const noPaging = DEMO_YAML.replace('      paginator: { type: time, page_size: 3 }\n', '')
+    const history = ['records', 'ohlcv-1m', 'history']
+    expect(problemsOf(noPaging)).toEqual([{ path: history, code: 'missing_paging' }])
+    const single = noPaging.replace('      rpm: 6000', '      single_page: { max_records: 500 }\n      rpm: 6000')
+    expect(codes(single)).toEqual([])
+    expect(codes(single.replace('single_page: { max_records: 500 }', 'single_page: { max_records: 0 }'))).toContain(
+      'records.ohlcv-1m.history.single_page.max_records:schema',
+    )
+    const both = DEMO_YAML.replace('      rpm: 6000', '      single_page: { max_records: 500 }\n      rpm: 6000')
+    expect(problemsOf(both)).toEqual([{ path: history, code: 'paging_conflict' }])
+    expect(codes(single.replace('single_page:', 'limit_order: latest\n      single_page:'))).toEqual([])
+    expect(codes(DEMO_YAML.replace('      rpm: 6000', '      limit_order: latest\n      rpm: 6000'))).toEqual([
+      'records.ohlcv-1m.history.limit_order:bad_limit_order',
+    ])
+  })
+
   it('symbol 字段用 as_is 或模板写法时必须给 venue（只拼出代码，场所得有）', () => {
     const text = `
 id: a-share-ish

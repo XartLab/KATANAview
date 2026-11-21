@@ -71,7 +71,7 @@
 - **`capabilities()`**：`{ schema, mode: 'history' | 'live', venues, classes? }` 的列表。声明了就得做到；没声明的 `request` / `subscribe` 一律抛 `DataSourceError('unsupported')`，不回空数组冒充（决策记录 0005）。
 - **`request({ schema, instrument, start, end, limit? })`**：一个品种、一个 schema，时间段 `[start, end)`（按 `ts_event`，起点含、终点不含，同 DBN 的历史接口，纳秒 bigint），升序返回最早的 `limit` 条。长时段切成多次请求、多品种并发与限频、增量更新、灌进仓库在框架里做，源不管。
 - **`subscribe({ schema, instrument }, onRecords, onStatus?)`**：从订阅那一刻起不重不漏，按批推，批内升序，返回取消订阅函数。
-- **错误：** `unsupported`、`unknown_instrument`、`bad_request`（终点不晚于起点）、`unavailable`（上游取不到）。后面接到线上协议的 `ReasonCode` 时再映射。
+- **错误：** `unsupported`、`unknown_instrument`、`bad_request`（终点不晚于起点）、`unavailable`（上游取不到）、`truncated`（上游一次给不完这个时间窗，记录可能不全；只给一页的源页满了就报，不返回部分结果）。后面接到线上协议的 `ReasonCode` 时再映射。
 - **实时 K 线可以重复推同一个 `ts_event`**（走动中的那根被替换，最后一条为准，`ts_event` 变大才说明上一根定了）。这是偏离 DBN（DBN 只推走完的柱），因为图表要看走动中的那根；套件有一条不变量守着：同一根的开盘不变、最高只升、最低只降、成交量只增。仓库回补「更新后最后一根被替换、不重复」（#1613 补充的 vectorbt 语义）也是这条的延伸，仓库的性质测试在仓库那一票。
 - 协议带版本号：`DATA_STANDARD_VERSION = 1`（写进导出的 JSON Schema）。这一票不动线上协议的 `PROTOCOL_VERSION`；线上协议迁移到本标准时，握手里带标准版本号。
 
@@ -250,7 +250,7 @@ pnpm lint:docs
 
 用户自己的数据（交易所接口、本地文件）按同一个标准接进来，不另开一套松的口子。
 
-- **形状：** 一份 v2 YAML（沿用 [用户文档](../../user/custom-data-sources.md)）声明 `venue`、`instruments`、`records.<schema>`。每个声明了历史的 schema 是一项 `history` 能力，实现 `request`：按 `partition`（品种怎么传给上游）与时间窗参数请求，`paginator`（cursor、page、offset、time）翻页，按 `[start, end)` 再切、`ts_event` 升序、最早的 `limit` 条；价格与数量从十进制文本直接换成 1e-9 定点（不经浮点，第 10 位小数起四舍六入五成双），时间换成纳秒，时间与买卖方向必须声明上游的写法。上游取不到或响应对不上配置报 `unavailable` 带原因，没声明的 schema 报 `unsupported`，品种不在 `instruments` 里或场所不对报 `unknown_instrument`。
+- **形状：** 一份 v2 YAML（沿用 [用户文档](../../user/custom-data-sources.md)）声明 `venue`、`instruments`、`records.<schema>`。每个声明了历史的 schema 是一项 `history` 能力，实现 `request`：按 `partition`（品种怎么传给上游）与时间窗参数请求，`paginator`（cursor、page、offset、time）翻页，或声明 `single_page.max_records`（上游单页上限，没法翻页时的另一条路：二选一，两样都没有保存时报错；单页的源上游给满上限就报 `truncated`，`limit_order: latest` 的上游只给最近 N 条，页里没有早于 start 的记录就同样报）；按 `[start, end)` 再切、`ts_event` 升序、最早的 `limit` 条；价格与数量从十进制文本直接换成 1e-9 定点（不经浮点，第 10 位小数起四舍六入五成双），时间换成纳秒，时间与买卖方向必须声明上游的写法。上游取不到或响应对不上配置报 `unavailable` 带原因，没声明的 schema 报 `unsupported`，品种不在 `instruments` 里或场所不对报 `unknown_instrument`。
 - **实时 v1 = 声明式轮询：** `poll: { interval, lookback }` 的 schema 才有 `live` 能力；每 `interval` 秒重新取最近 `lookback` 秒的历史，K 线推走动中的那一根（同一个 `ts_event` 重复推，后到的替换，不倒退），别的 schema 只推订阅之后的、按 `x_trade_id` 或整条记录去重；一次轮询没回来下一次跳过，取不到状态报断开带原因。界面与数据源说明写「靠轮询、每 N 秒」，不冒充推送。间隔的下限不另设，每次轮询是一次历史请求，过 `rpm` 限频；合理的下限待测（#2258 的 PR 开了测量票）。声明式 WebSocket 不在这一版。
 - **场所：** 用户可以登记自己的场所（自定义码，同内置的形状，不能与内置同名；可带 MIC 与时区，现在只登记与显示），存服务数据目录的 `venues.json`；品种仍是「代码.场所」。套件的 `instrument-id` 不变量认「内置的与这个源另外声明的」场所；内置场所表（`venue.ts`）不动。
 - **本地文件：** `dir` 加 `records.<schema>.file`（`dbn`、`parquet`、`csv`），只声明历史，只读目录里的文件。`dbn` 读 Databento 的标准文件（版本 1 到 3，zstd 多帧，`ohlcv-*`、`trades`、`mbp-1`）：价格原样，数量是整数个单位、乘 1e9 换成定点；`parquet`、`csv` 的列照与 HTTP 同一套 `field_map`、`formats`、`constants` 映射。

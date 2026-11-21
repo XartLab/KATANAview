@@ -203,6 +203,12 @@ export function describeProblem(problem: ConfigProblem): string {
       return t`${where}：${detail} 不在 instruments 里`
     case 'missing_partition':
       return t`${where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）`
+    case 'missing_paging':
+      return t`${where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果`
+    case 'paging_conflict':
+      return t`${where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限`
+    case 'bad_limit_order':
+      return t`${where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定`
     case 'bad_template':
       return t`${where}：${detail} 这个写法不对`
     case 'missing_history':

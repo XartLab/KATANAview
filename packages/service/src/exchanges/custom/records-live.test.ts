@@ -62,6 +62,7 @@ const TRADES_YAML = DEMO_YAML.replace(
       response_path: data.trades
       field_map: { ts: ts_event, px: price, qty: size, taker: side, id: x_trade_id }
       formats: { ts_event: epoch_ms, side: buy_sell }
+      single_page: { max_records: 1000 }
       rpm: 6000
     poll: { interval: 5, lookback: 60 }
     probe: { instrument: BTCUSDT, start: '2026-10-06T09:10:00Z', end: '2026-10-06T09:11:00Z', min_records: 1 }
