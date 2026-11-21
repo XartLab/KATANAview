@@ -10,7 +10,7 @@
 // 取不到（没密钥、被拒、限频、预算让给历史）连续 STALE_ROUNDS（3，待定）轮以后，报给订阅者「行情中断」（onStatus false），
 // 界面据此不再显示上一轮的价；之后取到了再报 true 并推新价。不拿旧价冒充当前价。
 
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { feedText } from './feed-text.ts'
 import { AlpacaError, type RestClient } from './rest.ts'

@@ -5,7 +5,7 @@
 // 所以不让 cn.sentiment 等它们：在后台取，取到了下一次查询才用；没取到之前照实说还没有，情绪行只有投机一维、总分为空。
 // 多久重取一次同全市场快照的缓存（datasets.ts：盘中 60 秒、盘后 10 分钟），不另定一个数。
 
-import type { CnMarket } from '@katanaview/market'
+import type { CnMarket } from '@katanaview/market/cn-pools-derived'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { IDLE_TTL, LIVE_TTL } from './datasets.ts'
 import { beijingDate, marketHours } from './periods.ts'

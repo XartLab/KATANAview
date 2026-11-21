@@ -39,7 +39,7 @@
 //      tdxpy 只是把存的值原样输出、没写这一点，所以也待核对；开盘时间 = 结束 − 周期（同 ashare/periods.ts 对腾讯分钟线的处理）。
 //   3. 北交所（bj/lday）：tdxpy 与 mootdx 都没有北交所的读法（mootdx 遇到会抛 NotImplementedError），这里照深市股票的布局读（价格 ÷ 100），未验证。
 
-import type { Bar } from '@katanaview/market'
+import type { Bar } from '@katanaview/market/datafeed'
 import type { AshareVenue } from '../ashare/symbols.ts'
 
 export const RECORD_SIZE = 32

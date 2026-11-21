@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Quote24h } from '@katanaview/market'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { fromFixed, msToNs } from '@katanaview/market/wire/standard/fixed'
 import { type DataSource } from '@katanaview/market/wire/standard/source'
 import { type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'

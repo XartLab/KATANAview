@@ -4,7 +4,7 @@ import { currentReplay, replayTime } from '../connections/replay'
 import { knownInstrument } from '../connections/data-sources'
 import { replaySourceFor } from '../connections/sources'
 import { D, type InstrumentInput } from '@katanaview/ledger'
-import type { Instrument } from '@katanaview/market'
+import type { Instrument } from '@katanaview/market/instruments'
 
 // 界面在开回放账户、下单之前要知道的几样提示，都从前端这一侧已有的东西来（品种目录、回放状态）：品种规格、默认数量、这一段回放里这个品种会按什么撮合。
 // 它们只是表单上的提示；实际的撮合、规格以服务里的网关为准（回放场所在服务里，决策记录 0029）。

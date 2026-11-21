@@ -13,14 +13,10 @@ import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/cr
 import { describeDataset } from '@katanaview/market/wire/dataset'
 import { type Directory, type ServedStatusListener, type ServedSource } from '@katanaview/market/wire/source'
 import { type Message } from '@katanaview/market/wire/message'
-import {
-  withHistoryCache,
-  withHistoryReplay,
-  withResample,
-  type HistoryCache,
-  type Instrument,
-  type Quote24h,
-} from '@katanaview/market'
+import { withHistoryCache, type HistoryCache } from '@katanaview/market/history-cache'
+import { withHistoryReplay } from '@katanaview/market/history-replay'
+import { withResample } from '@katanaview/market/resample-feed'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
 import { createDerivativesStore, type DerivativesStore } from '../derivatives-store.ts'

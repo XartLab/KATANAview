@@ -8,7 +8,7 @@
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
-import { closedBars } from '@katanaview/market'
+import { closedBars } from '@katanaview/market/history-replay'
 import { replayTradesGap, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedSource } from '@katanaview/market/wire/source'

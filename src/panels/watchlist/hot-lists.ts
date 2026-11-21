@@ -2,7 +2,8 @@
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
-import { boardOf, flagsOf, type Instrument, type Quote24h } from '@katanaview/market'
+import { boardOf, flagsOf } from '@katanaview/market/rules'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 
 // 热门榜的纯逻辑（#464，照 TradingView 自选表的「热门榜」对话框，#305 ②，2026-10-15 读）：有哪些榜、各自要哪些数据、怎么筛怎么排，
 // 以及把 A 股数据集（cn.snapshot、cn.limitUp）和加密品种目录的行换成同一种行。界面和取数在别的文件。

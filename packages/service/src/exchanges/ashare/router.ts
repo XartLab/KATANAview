@@ -7,7 +7,7 @@
 // 改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源（重新打开图表生效）。
 // 请求时才查路由，不在 open 时定死：一个时钟上的数据源对象建一次，路由怎么变它都不用重建。
 
-import { withAdjustment } from '@katanaview/market'
+import { withAdjustment } from '@katanaview/market/adjust'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'

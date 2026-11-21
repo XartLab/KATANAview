@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
-import { frameLabel, venueById } from '@katanaview/market'
+import { frameLabel } from '@katanaview/market/frames'
+import { venueById } from '@katanaview/market/catalog'
 import { createRemoteSource } from '@katanaview/market/wire/remote'
 import { type Link } from '@katanaview/market/wire/link'
 import { type SourceInfo } from '@katanaview/market/wire/protocol'

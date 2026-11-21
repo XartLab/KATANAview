@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef, refOfDisplayCode, SIM_VENUE, VENUES } from '@katanaview/market'
+import { parseSymbolRef, refOfDisplayCode, SIM_VENUE, VENUES } from '@katanaview/market/catalog'
 import { MAX_REF } from './watchlists'
 
 // 自选列表的 .txt 导入导出（#703，照 TradingView 的 Upload a watchlist：纯文本，品种带交易所前缀、逗号分隔，

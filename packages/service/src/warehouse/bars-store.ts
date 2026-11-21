@@ -4,10 +4,9 @@ import {
   barToOhlcv,
   intervalOfOhlcvSchema,
   ohlcvSchemaOfInterval,
-  type HistoryChunkId,
-  type Bar,
-  type HistoryStore,
-} from '@katanaview/market'
+} from '@katanaview/market/bars-standard'
+import { type HistoryChunkId, type HistoryStore } from '@katanaview/market/history-cache'
+import { type Bar } from '@katanaview/market/datafeed'
 import { isKnownVenue, parseInstrumentId } from '@katanaview/market/wire/standard/venue'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'

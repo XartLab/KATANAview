@@ -8,7 +8,7 @@
 import { RTYPE, type RecordOf } from '@katanaview/market/wire/standard/records'
 import { fromFixed, nsToMs } from '@katanaview/market/wire/standard/fixed'
 import { type ServedStatusListener } from '@katanaview/market/wire/source'
-import type { Trade, TradesRequest } from '@katanaview/market'
+import type { Trade, TradesRequest } from '@katanaview/market/datafeed'
 import type { CredentialSource } from './credentials.ts'
 import { BARS_PAGE_MAX, FIRST_TIME, MAX_BARS_PER_CALL } from './endpoints.ts'
 import { subscribeLive } from './live.ts'
