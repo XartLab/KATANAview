@@ -134,10 +134,12 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     activity: activity.current(),
     now: clock.now(),
   })
-  // 起步口径，待定（#2209）；按权益比例算等台账接口。instance.* 取 1；link.down / link.up：有持仓或运行中的实例取 1，否则 0。
+  // 起步口径，待定（#2209）；按权益比例算等台账接口。instance.* 取 1（instance.state 除外，取 0）；link.down / link.up：有持仓或运行中的实例取 1，否则 0。
   // 实例的 account 是引擎侧的账户号，跟账户连接的 id 还对不上，没法精确到「这条连接下」：引擎与账户连接先按「有任何实例在跑或有持仓」算，
   // 宁可多推（安全类召回优先）；数据源的连接（source:*）不挂在实例名下，取 0。
   const exposure = (event: MonitorEvent): number => {
+    // instance.state 记的是用户自己暂停 / 停止实例（跟急停同理，人自己按的），不推手机：取 0。
+    if (event.code === 'instance.state') return 0
     if (event.code.startsWith('instance.')) return 1
     if (event.code !== 'link.down' && event.code !== 'link.up') return 0
     if (event.subject.startsWith('source:')) return 0

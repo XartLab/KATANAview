@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { engineSnapshotSchema, type EngineView, type ServedSource, type SourceInfo } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createMemoryVault } from '../dev/memory-vault.ts'
-import { bridgeFrame } from '../dev/fake-engine.ts'
+import { bridgeFrame, defaultInstances } from '../dev/fake-engine.ts'
 import { createInboxStore } from '../inbox/store.ts'
 import type { SourceScope } from '../sources.ts'
 import type { AccountConnectionInfo } from './monitor.ts'
@@ -340,6 +340,26 @@ describe('注意力路由接在服务上（#2209）', () => {
     const entry = inbox.read().entries.find((item) => item.title?.includes('estop') || item.body.includes('trading'))
     expect(entry?.attention?.reason).not.toBe('safety')
     expect(entry?.attention?.channel).not.toBe('interrupt')
+  })
+
+  it('实例状态变了（用户自己暂停或停止）：只进收件箱，不推手机；实例报错照推', async () => {
+    const { service, engine, inbox } = await build()
+    service.attention.report('active')
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    engine()
+    const [first, ...rest] = defaultInstances()
+    engine({ instances: [{ ...first!, state: 'stopped' }, ...rest] })
+    await flush(service)
+    expect(service.view().events.some((event) => event.code === 'instance.state')).toBe(true)
+    expect(hook.received.filter((item) => item.body.code === 'instance.state')).toEqual([])
+    const entry = inbox.read().entries.find((item) => item.body.includes('实例状态变了'))
+    expect(entry?.attention?.channel).not.toBe('interrupt')
+    expect(entry?.attention?.reason).toBe('unrelated')
+    // 对照：实例报的错误（instance.error.report）跟持仓有关，照推。
+    engine({ strategies: [{ ...(bridgeFrame().strategies as Record<string, unknown>[])[0], errors: ['boom'] }] })
+    await flush(service)
+    expect(hook.received.some((item) => item.body.code === 'instance.error.report')).toBe(true)
   })
 
   it('断线时有运行中的实例：算持仓相关，安全类必推；没有实例时按普通 action 算', async () => {
