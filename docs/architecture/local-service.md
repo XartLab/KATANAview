@@ -600,6 +600,17 @@ datasets:
 - **token**：走 `/credentials/<id>`（同交易所密钥那一族，要 token 的连接才有），存进保险箱，名字 `source-<id>`；回答与列表里只说存没存。线上帧里没有 token，也没有配置的增删。
 - **映射**：空值（null、空串、`-`）是 null，没映射的列是 null；认不出的值整张报 `format_changed`，不丢行、不填 0。通用上游说不清数据描述的是哪一刻，`asOf`、`availableAt` 都记成取到的时刻。缺 token 回 `not_configured`、不发请求。
 
+## 注意力路由的接入（#2209，决策记录 0057）
+
+通知路由（`alerts/router.ts`）不再让事件的级别直接决定推不推，而是交给纯核心包 `@katanaview/attention` 的 `decide`。起步值都是「待定（#2209）」，依据靠第 4 步的影子日志。
+
+- **流程**：record 级照旧只留在事件流。action 与 notice 先过静默（静默高于一切，安全类也一样），没被静默的用 `decide` 在四个渠道里选：`interrupt` 走原有的分组（同类 10 秒合并）→ 推送 → 升级；`badge`、`digest`、`log` 只进收件箱。所以 notice 也可能被推送（算出来是打断）。同一组里合并进来的事件不算新的打断；安全类的打断不记进预算。
+- **敞口与情境由装配的一方注入**（`monitor/service.ts`）：敞口 `instance.*` 取 1；`link.down` / `link.up` 在有持仓或运行中的实例时取 1（数据源的连接取 0）；其余取 0。交易时段：有 A 股连接时按市场包的 `sessionOf`（开盘集合竞价 `open`、连续竞价 `intraday`、收盘集合竞价 `close`、午休 / 盘后 / 休市 `closed`），否则 `intraday`。
+- **收件箱**：正文的「推送：」一行写渠道和原因（打断 / 角标 / 汇总 / 只记录；安全类必推、这一小时打断已多、你正忙回头再看、与持仓无关）；条目另带 `attention: {channel, reason, p, value}`（机器码），界面第 4 步再用。外部的 `POST /inbox` 不收这个字段。
+- **状态与日志**：`<数据目录>/attention/state.json`（打断记录、门槛价、处理概率的计数；变化后 2 秒防抖原子写盘，定时的预算更新在门槛价没动时不写盘）与 `attention/log.jsonl`（每条没被静默的事件一行，0057 第 5 节的形状，超过 5000 行滚掉最旧的）。状态文件形状不对就从头开始并记日志；写盘失败只记日志，不影响推送。不给数据目录就只在内存里。
+- **`POST /attention/context`**（只给 ui 角色、只有主范围有）：body `{"activity": "ordering" | "active" | "idle" | "background"}`，回 `{"ok": true}`；`away` 与别的值 400 `invalid`，别的方法 405，别的路径 404。服务只记最后一次上报；最后一次超过 5 分钟（或从没报过）就按 `away` 算。
+- **前端**（`src/connections/attention-context.ts`，外壳在 `src/shell/attention-reporting.ts` 里答「下单面板有没有焦点」）：页面不可见或窗口不在前报 `background`；下单面板有焦点报 `ordering`；有输入报 `active`；窗口在前但 60 秒无输入报 `idle`。状态变了才报，同一状态最多每 30 秒重报一次当心跳；没连本机服务就不报。价格告警的前端链（`AlertToasts`、`notifyDesktop`）不动：用户自己建的告警按用户选的渠道推（0057 第 2 节第 2 条）。
+
 ## 监管
 
 主进程（`packages/desktop/src/service-supervisor.ts`，不碰 Electron，注入 fork，单测用假子进程）：
