@@ -34,6 +34,7 @@ export type CnIntradayParams = z.infer<typeof cnIntradayParams>
 export const CN_INTRADAY: DatasetDefinition<typeof cnIntradayParams> = {
   id: 'cn.intraday',
   name: 'Intraday minutes',
+  shape: 'series',
   params: cnIntradayParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
