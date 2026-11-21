@@ -2407,6 +2407,11 @@ msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgid "ledger.backup.badInstrument"
 msgstr "instruments 里有不合法的品种规格"
 
+#. placeholder {0}: listOf(INTENTS)
+#: src/analysis/definition.ts
+msgid "intent：可用 {0}"
+msgstr "intent：可用 {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badIntent"
@@ -3371,6 +3376,12 @@ msgstr "一小时里热度升得最快的票，带标签、概念与涨跌幅，
 #: src/analysis/board.ts
 msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 msgstr "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
+
+#. placeholder {0}: band.y
+#. placeholder {1}: band.h
+#: src/analysis/board.ts
+msgid "一张看板只有一个头条带：头条格要和别的头条格同一行、同高（第 {0} 行起、高 {1}）"
+msgstr "一张看板只有一个头条带：头条格要和别的头条格同一行、同高（第 {0} 行起、高 {1}）"
 
 #: src/analysis/ashare-tools.ts
 msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
@@ -8768,6 +8779,11 @@ msgstr "抗跌"
 msgid "报价时刻"
 msgstr "报价时刻"
 
+#. placeholder {0}: tile.y
+#: src/analysis/board.ts
+msgid "报头只能在第 0 行，这一格在第 {0} 行"
+msgstr "报头只能在第 0 行，这一格在第 {0} 行"
+
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
 msgstr "拉升与新高"
@@ -12653,6 +12669,11 @@ msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
+msgid "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+msgstr "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
 msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
 msgstr "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
 
@@ -14248,6 +14269,11 @@ msgstr "输出 {index} 给了 color_by，还要给 colors（调色板）"
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
+
+#. placeholder {0}: tile.x + tile.w
+#: src/analysis/board.ts
+msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
+msgstr "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "过滤"

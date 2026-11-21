@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { BOARD_COLS, BUILT_IN_BOARDS, type Board, type BoardPlace } from '../../analysis/board'
+import { BOARD_COLS, BUILT_IN_BOARDS, regionOf, type Board, type BoardPlace } from '../../analysis/board'
 import { boardFitMode, fitBoard, MIN_ROW_PX, MIN_TILE_PX } from './board-fit'
 
 const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
@@ -28,13 +28,13 @@ describe('看板跟着面板大小排（#1801）', () => {
     expect(fit.scroll).toBe(false)
   })
 
-  it('选哪一档只看最窄的一格在这个宽度下够不够 MIN_TILE_PX（状态条不算）', () => {
-    // 综合看盘最窄的格子 7 列：40 列下要 210×40/7 = 1200px，20 列下要 210×20/7 = 600px。
-    expect(boardFitMode(live, 1200)).toBe('full')
-    expect(boardFitMode(live, 1199)).toBe('half')
-    expect(boardFitMode(live, 600)).toBe('half')
-    expect(boardFitMode(live, 599)).toBe('stack')
-    for (const width of [1199, 1024, 760]) {
+  it('选哪一档只看最窄的一格在这个宽度下够不够 MIN_TILE_PX（报头不算）', () => {
+    // 综合看盘最窄的格子 8 列：40 列下要 210×40/8 = 1050px，20 列下要 210×20/8 = 525px。
+    expect(boardFitMode(live, 1050)).toBe('full')
+    expect(boardFitMode(live, 1049)).toBe('half')
+    expect(boardFitMode(live, 525)).toBe('half')
+    expect(boardFitMode(live, 524)).toBe('stack')
+    for (const width of [1049, 1024, 760]) {
       const fit = fitBoard(live, width, 600)
       const narrow = Math.min(...fit.places.map((place) => place.w))
       expect((width * narrow) / fit.cols).toBeGreaterThanOrEqual(MIN_TILE_PX)
@@ -50,13 +50,13 @@ describe('看板跟着面板大小排（#1801）', () => {
     const widths = new Map<number, number>()
     for (const place of fit.places) widths.set(place.y, (widths.get(place.y) ?? 0) + place.w)
     for (const width of widths.values()) expect(width).toBe(20)
-    // 状态条还在最上面、占满一行。
-    const strip = live.tiles.find((tile) => tile.role === 'strip')!
-    expect(fit.places.find((place) => place.id === strip.id)).toMatchObject({ x: 0, y: 0, w: 20 })
+    // 报头还在最上面、占满一行。
+    const masthead = live.tiles.find((tile) => regionOf(tile) === 'masthead')!
+    expect(fit.places.find((place) => place.id === masthead.id)).toMatchObject({ x: 0, y: 0, w: 20 })
   })
 
   it('堆成一列：按阅读顺序，高度照旧，一个接一个', () => {
-    const fit = fitBoard(live, 560, 700)
+    const fit = fitBoard(live, 500, 700)
     expect(fit.mode).toBe('stack')
     expect(fit.cols).toBe(1)
     const ordered = [...live.tiles].sort((a, b) => a.y - b.y || a.x - b.x)
@@ -82,17 +82,17 @@ describe('看板跟着面板大小排（#1801）', () => {
     expect(fit.scroll).toBe(false)
   })
 
-  it('人在宽屏上拖窄的一格不让整块看板改排：比内置最窄的（7 列）还窄的按 7 列算', () => {
+  it('人在宽屏上拖窄的一格不让整块看板改排：比内置最窄的（8 列）还窄的按 8 列算', () => {
     const narrowed: Board = {
-      tiles: live.tiles.map((tile) => (tile.role === 'strip' ? tile : { ...tile, w: Math.min(tile.w, 4) })),
+      tiles: live.tiles.map((tile) => (regionOf(tile) === 'masthead' ? tile : { ...tile, w: Math.min(tile.w, 4) })),
     }
     expect(boardFitMode(narrowed, 1600)).toBe('full')
-    expect(boardFitMode(narrowed, 1199)).toBe('half')
+    expect(boardFitMode(narrowed, 1049)).toBe('half')
   })
 
-  it('只有状态条的看板按整行算，不会因为它窄而堆叠', () => {
+  it('只有报头的看板按整行算，不会因为它窄而堆叠', () => {
     const board: Board = {
-      tiles: [{ id: 's', x: 0, y: 0, w: 40, h: 2, tools: ['cn-market-strip'], active: 0, role: 'strip' }],
+      tiles: [{ id: 's', x: 0, y: 0, w: 40, h: 2, tools: ['cn-market-strip'], active: 0, region: 'masthead' }],
     }
     expect(boardFitMode(board, 300)).toBe('full')
   })

@@ -77,6 +77,10 @@ msgstr ""
 msgid "「{0}」：{1}"
 msgstr ""
 
+#: src/panels/analysis/BoardBody.tsx
+msgid "「{name}」的区域降成了次级"
+msgstr "The region of “{name}” was demoted to secondary"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "Raw data of \"{name}\""

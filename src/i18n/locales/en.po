@@ -2407,6 +2407,11 @@ msgstr "inputs must be a list of at most {MAX_INPUTS} parameters"
 msgid "ledger.backup.badInstrument"
 msgstr "instruments has an invalid instrument spec"
 
+#. placeholder {0}: listOf(INTENTS)
+#: src/analysis/definition.ts
+msgid "intent：可用 {0}"
+msgstr "intent: one of {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badIntent"
@@ -3371,6 +3376,12 @@ msgstr "Stocks whose heat rose fastest in the last hour, with tag, concepts and 
 #: src/analysis/board.ts
 msgid "一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动"
 msgstr "The whole A-share market on one screen: a market status strip on top, sector heat and the limit-up ladder in the middle, market breadth and gainer, loser and turnover rankings below, intraday moves on the right"
+
+#. placeholder {0}: band.y
+#. placeholder {1}: band.h
+#: src/analysis/board.ts
+msgid "一张看板只有一个头条带：头条格要和别的头条格同一行、同高（第 {0} 行起、高 {1}）"
+msgstr "A board has one lead band: lead tiles must share the same row and height as the other lead tiles (from row {0}, height {1})"
 
 #: src/analysis/ashare-tools.ts
 msgid "一排大号的数看今天的盘面：三大指数、涨平跌家数、涨停炸板跌停、封板率、最高连板、成交额、情绪"
@@ -8768,6 +8779,11 @@ msgstr "Resilience"
 msgid "报价时刻"
 msgstr "Quote time"
 
+#. placeholder {0}: tile.y
+#: src/analysis/board.ts
+msgid "报头只能在第 0 行，这一格在第 {0} 行"
+msgstr "The masthead can only sit in row 0; this tile is in row {0}"
+
 #: src/analysis/ashare-tools.ts
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
@@ -12653,6 +12669,11 @@ msgstr "Component \"{0}\": {prop} must come from a platform function (call: …)
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
+msgid "组件 {0} 的 children 要恰好两个 id：一窄一宽"
+msgstr "Component {0} needs exactly two child ids in children: one narrow, one wide"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
 msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
 msgstr "Component \"{0}\": value must bind to path \"/params/name\"; input control values are written under /params"
 
@@ -14248,6 +14269,11 @@ msgstr "Output {index}: color_by needs colors (the palette) too"
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 msgstr "Output {index}: colors needs color_by (which output to read) too"
+
+#. placeholder {0}: tile.x + tile.w
+#: src/analysis/board.ts
+msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
+msgstr "The rail must touch the right edge (x + w = {BOARD_COLS}); this tile ends at column {0}"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "过滤"

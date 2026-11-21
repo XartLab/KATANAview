@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ChipGroup } from '@katana-ui/react'
+import { ChipGroup, EmphasisProvider, type Emphasis } from '@katana-ui/react'
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
@@ -22,6 +22,7 @@ import { GaugeView } from './GaugeView'
 import { GroupedTable } from '../adapters/GroupedTable'
 import { SegmentBarView } from './SegmentBarView'
 import { HistogramView } from './HistogramView'
+import { BoardCellContext } from '../adapters/board-cell'
 import { ReadoutCard } from '../adapters/ReadoutCard'
 import { SparklineView } from './SparklineView'
 import { columnWidths, DataTable, daySections } from '../adapters/DataTable'
@@ -44,6 +45,33 @@ describe('分析组件的画法', () => {
     expect(
       renderToStaticMarkup(<ReadoutCard label="最新价" value={formatValue(undefined, 'price')} size="lg" />),
     ).toContain('is-lg')
+  })
+
+  it('看板里大字档只给报头（0059）：同一个 lg 读数在 hero 下是 display 档，standard 与 compact 下压到 title 档；单开的面板照写的画', () => {
+    const inCell = (emphasis: Emphasis) =>
+      renderToStaticMarkup(
+        <BoardCellContext value>
+          <EmphasisProvider value={emphasis}>
+            <ReadoutCard label="成交额" value={formatValue(1100, 'number')} size="lg" />
+          </EmphasisProvider>
+        </BoardCellContext>,
+      )
+    expect(inCell('hero')).toContain('kc-an-readout is-lg')
+    for (const emphasis of ['standard', 'compact'] as const) {
+      expect(inCell(emphasis)).toContain('kc-an-readout is-title')
+      expect(inCell(emphasis)).not.toContain('is-lg')
+    }
+    // 小号读数在哪都是小号；没有看板（没有分量）时 lg 仍是 lg。
+    expect(
+      renderToStaticMarkup(
+        <BoardCellContext value>
+          <ReadoutCard label="x" value={formatValue(1, 'number')} />
+        </BoardCellContext>,
+      ),
+    ).toContain('is-sm')
+    expect(renderToStaticMarkup(<ReadoutCard label="x" value={formatValue(1, 'number')} size="lg" />)).toContain(
+      'is-lg',
+    )
   })
 
   it('迷你线：按头尾涨跌上色，没数据只留「—」并在读屏里说清', () => {

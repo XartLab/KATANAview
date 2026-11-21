@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire'
+import type { Intent } from './definition'
 
 // 视图按数据形状挂（决策记录 0058）：目录里每个组件声明它吃哪种形状的表，或者它不吃表（排版、文字、输入、单个读数）。
 // 同一形状的数据集能在这些视图之间换着画；要一个新功能时先找形状对得上的视图，做成工具（数据集 + 定义），不加组件。
@@ -13,6 +14,8 @@ type NotRows = 'layout' | 'text' | 'input' | 'value'
 export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotRows>> = {
   Column: 'layout',
   Row: 'layout',
+  Grid: 'layout',
+  Sidebar: 'layout',
   Text: 'text',
   Headline: 'text',
   Badge: 'text',
@@ -48,4 +51,22 @@ export function viewsFor(shape: DatasetShape): string[] {
   return Object.entries(VIEW_SHAPES).flatMap(([name, takes]) =>
     Array.isArray(takes) && takes.includes(shape) ? [name] : [],
   )
+}
+
+/**
+ * 意图 → 能画它的组件，按推荐顺序（决策记录 0059，意图九类照 FT Visual Vocabulary，见 definition.ts 的 INTENTS）。
+ * 同一个意图常有几种画法：第一个是默认，Agent 与「换个画法」按这个顺序列候选。
+ * 空间（spatial）没有：目录里没有地图，要做是新的形状或新交互，先照 0058 第 3 条改 `DATASET_SHAPES` 或 `VIEW_SHAPES`。
+ * 组件名必须在目录里（shapes.test.ts 钉住）。
+ */
+export const INTENT_VIEWS: Readonly<Record<Intent, readonly string[]>> = {
+  ranking: ['BarList', 'Table'],
+  change: ['Series', 'Sparkline', 'Plot'],
+  partToWhole: ['Treemap', 'SegmentBar'],
+  distribution: ['Histogram', 'Plot'],
+  deviation: ['Waterfall', 'BarList', 'Plot'],
+  correlation: ['Plot'],
+  magnitude: ['BarList', 'Readout', 'Gauge'],
+  flow: ['Attribution', 'Waterfall'],
+  spatial: [],
 }

@@ -14,7 +14,30 @@ export type AnalysisComponent = { id: string; component: string } & Record<strin
  * dataModel 里放参数（周期、根数、品种清单），不放数据：显示的数只来自平台函数。
  * /symbol 由宿主写：面板所在联动组的品种（没有就是空的），定义里写了也会被盖掉。
  */
-export type AnalysisDefinition = { title: string; components: AnalysisComponent[]; dataModel?: Record<string, unknown> }
+export type AnalysisDefinition = {
+  title: string
+  /** 这份工具想表达什么（可选，决策记录 0059）；shapes.ts 的 INTENT_VIEWS 列每一类能画的组件。 */
+  intent?: Intent
+  components: AnalysisComponent[]
+  dataModel?: Record<string, unknown>
+}
+
+/**
+ * 工具的意图：按要表达的关系分九类，照 FT Visual Vocabulary（Financial Times 图表组：偏离、相关、排名、分布、随时间变化、量级、占比、空间、流向；
+ * 2026-11-21 经第三方转述核对类名，原始 PDF 没读到，细则待核对）。意图是提示，不约束用哪些组件。
+ */
+export const INTENTS = [
+  'deviation',
+  'correlation',
+  'ranking',
+  'distribution',
+  'change',
+  'magnitude',
+  'partToWhole',
+  'spatial',
+  'flow',
+] as const
+export type Intent = (typeof INTENTS)[number]
 
 export type DefinitionCheck = { ok: true; definition: AnalysisDefinition } | { ok: false; problems: Problem[] }
 
@@ -29,6 +52,8 @@ export const MAX_COMPONENTS = 200
 export const COMPONENT_NAMES: readonly string[] = [
   'Column',
   'Row',
+  'Grid',
+  'Sidebar',
   'Text',
   'Headline',
   'Readout',
@@ -240,6 +265,8 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     problems.push(msg`定义太大（超过 ${MAX_DEFINITION_CHARS} 个字符）`)
   if (typeof value.title !== 'string' || !value.title.trim()) problems.push(msg`缺标题（title）`)
   if (value.dataModel !== undefined && !isObject(value.dataModel)) problems.push(msg`dataModel 要是一个对象`)
+  if (value.intent !== undefined && !(INTENTS as readonly unknown[]).includes(value.intent))
+    problems.push(msg`intent：可用 ${listOf(INTENTS)}`)
   const components = Array.isArray(value.components) ? value.components : null
   if (!components || components.length === 0) problems.push(msg`没有组件（components）`)
   else if (components.length > MAX_COMPONENTS) problems.push(msg`组件太多（超过 ${MAX_COMPONENTS} 个）`)
@@ -275,6 +302,8 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
           msg`组件 ${item.id} 的 ${listOf(either, 'disjunction')} 要给一个，并且来自平台函数（{ "call": … }）`,
         )
     }
+    if (item.component === 'Sidebar' && childIds(item as AnalysisComponent).length !== 2)
+      problems.push(msg`组件 ${item.id} 的 children 要恰好两个 id：一窄一宽`)
     if (item.component === 'FilterPills') {
       const bound = item.value
       if (!isObject(bound) || typeof bound.path !== 'string')

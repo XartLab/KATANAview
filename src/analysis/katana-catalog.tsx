@@ -15,7 +15,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, Suspense, use, useMemo, type ReactNode } from 'react'
 import { z } from 'zod'
-import { ChipGroup } from '@katana-ui/react'
+import { ChipGroup, Grid as GridLayout, Sidebar as SidebarLayout, type SpaceStep } from '@katana-ui/react'
 import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
@@ -102,6 +102,52 @@ const RowApi = {
     .object({
       children: ChildListSchema.describe('子组件的 id，从左到右，放不下换行'),
       gap: z.enum(['tight', 'normal', 'loose']).optional().describe('间距'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/**
+ * 排版原语的间距刻度名（@katana-ui/tokens 的 spacing，KatanaUI 的 SPACE_STEPS，从小到大）：KatanaUI 只导出类型不导出名单，
+ * 这里按类型写一份；KatanaUI 加减刻度时 Record 的键对不上，编译红。
+ */
+const SPACE: Record<SpaceStep, true> = {
+  'space-hair': true,
+  'space-1': true,
+  'space-dense': true,
+  'space-2': true,
+  'space-3': true,
+  'space-4': true,
+  'space-5': true,
+  'space-6': true,
+  'space-8': true,
+}
+const SPACE_GAP = z.enum(Object.keys(SPACE) as [SpaceStep, ...SpaceStep[]])
+
+const GridApi = {
+  name: 'Grid',
+  schema: z
+    .object({
+      children: ChildListSchema.describe('子组件的 id，等宽格，按顺序从左到右、一行放不下换行'),
+      min: z.number().min(120).max(960).optional().describe('每格最小宽（px），放得下几列就几列；默认 240'),
+      gap: SPACE_GAP.optional().describe('格与格的间距（间距刻度名，默认 space-3）'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const SidebarApi = {
+  name: 'Sidebar',
+  schema: z
+    .object({
+      children: ChildListSchema.describe('恰好两个子组件的 id：一窄一宽，放不下上下叠'),
+      side: z.enum(['start', 'end']).optional().describe('哪个是窄的：start 第一个（默认）、end 最后一个'),
+      sideWidth: z.number().min(80).max(640).optional().describe('窄的那块的宽度（px），默认 240'),
+      contentMin: z
+        .number()
+        .min(0.2)
+        .max(0.9)
+        .optional()
+        .describe('宽的那块最少占几成（0 到 1），再少就上下叠；默认 0.5'),
+      gap: SPACE_GAP.optional().describe('两块的间距（间距刻度名，默认 space-3）'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -764,6 +810,16 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       <StackView direction="row" gap={props.gap}>
         {children(props.children, buildChild)}
       </StackView>
+    )),
+    createComponentImplementation(GridApi, ({ props, buildChild }) => (
+      <GridLayout min={props.min} gap={props.gap}>
+        {children(props.children, buildChild)}
+      </GridLayout>
+    )),
+    createComponentImplementation(SidebarApi, ({ props, buildChild }) => (
+      <SidebarLayout side={props.side} sideWidth={props.sideWidth} contentMin={props.contentMin} gap={props.gap}>
+        {children(props.children, buildChild)}
+      </SidebarLayout>
     )),
     createComponentImplementation(TextApi, ({ props }) => (
       <TextView text={plainText(props.text)} variant={props.variant} />

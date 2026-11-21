@@ -77,6 +77,10 @@ msgstr "{table}里 {row} 的{label}{word} {slot}"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
+#: src/panels/analysis/BoardBody.tsx
+msgid "「{name}」的区域降成了次级"
+msgstr "「{name}」的区域降成了次级"
+
 #: src/panels/analysis/BoardTile.tsx
 msgid "「{name}」的原数"
 msgstr "「{name}」的原数"

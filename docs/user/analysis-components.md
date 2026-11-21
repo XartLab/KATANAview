@@ -89,13 +89,34 @@ A 股看板里的早报、复盘总结、明日验证不是分析组件的定义
 | `/sector` | 联动组的板块（没选是空串）：在表里点一个题材时写进来，同组的分析组件一起换 |
 | `/tradeDate` | 联动组的交易日（`YYYY-MM-DD`，没选是 `null`）：工具条上选；`query` 的 `date` 绑它（`{ "path": "/tradeDate" }`），没选按数据集默认的最近一个交易日取 |
 
-渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、`intent` 不是九类之一、`Sidebar` 的子组件不是两个、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+
+## 意图
+
+定义可以加一个 `intent`（可选）说这个工具想表达什么，按它挑组件（[决策记录 0059](../architecture/adr/0059-layout-grammar-regions-emphasis-intent.md)）。
+九类照 Financial Times 的 Visual Vocabulary，每类能画它的组件按推荐顺序：
+
+| `intent` | 组件 |
+|---|---|
+| `ranking` 排名 | `BarList`、`Table` |
+| `change` 随时间变化 | `Series`、`Sparkline`、`Plot` |
+| `partToWhole` 占比 | `Treemap`、`SegmentBar` |
+| `distribution` 分布 | `Histogram`、`Plot` |
+| `deviation` 偏离 | `Waterfall`、`BarList`、`Plot` |
+| `correlation` 相关 | `Plot` |
+| `magnitude` 量级 | `BarList`、`Readout`、`Gauge` |
+| `flow` 流向 | `Attribution`、`Waterfall` |
+| `spatial` 空间 | 没有（目录里没有地图） |
+
+意图是提示，不约束：定义里用别的组件不报错，只校验 `intent` 是这九个之一。内置工具里能明确说出意图的写了（排行榜、分时、涨跌分布、云图、强弱象限），说不清的不写。
 
 ## 组件
 
 | 组件 | 属性 | 说明 |
 |---|---|---|
 | `Column` / `Row` | `children`、`gap`（`tight` / `normal` / `loose`） | 竖排 / 横排（放不下换行） |
+| `Grid` | `children`、`min`（每格最小宽 px，默认 240）、`gap`（间距刻度名，如 `space-3`） | 等宽格：放得下几列就几列，一排卡片、一组指标 |
+| `Sidebar` | `children`（恰好两个）、`side`（`start` / `end`，哪个是窄的）、`sideWidth`（px，默认 240）、`contentMin`（宽的那块最少占几成，默认 0.5）、`gap` | 一窄一宽并排，放不下上下叠 |
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
 | `Headline` | `parts`、`cite`（可选） | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」；`cite` 见下面「来源角标」 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选） | 读数；`lg` 只给最要紧的那个数 |

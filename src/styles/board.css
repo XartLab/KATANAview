@@ -115,9 +115,9 @@
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
 }
-/* 格头分主次：普通格是小一号的灰字；主区（板块、梯队）用正文的字号与字重。七格的强调写法统一：编号强调色，
+/* 格头分主次：普通格是小一号的灰字；头条（板块、梯队）用正文的字号与字重。七格的强调写法统一：编号强调色，
    标题（或选中的页签）前面一道 2px 的强调色竖条。 */
-.kc-board-tile.is-main > .kc-board-tile-head {
+.kc-board-tile.is-lead > .kc-board-tile-head {
   height: 28px;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -132,11 +132,11 @@
   background: var(--signal-orange);
   vertical-align: -1px;
 }
-/* 状态条：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行。 */
-.kc-board:not(.is-edit) .kc-board-tile.is-strip:not(.is-max) > .kc-board-tile-head {
+/* 报头：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行。 */
+.kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head {
   display: none;
 }
-.kc-board-tile.is-strip {
+.kc-board-tile.is-masthead {
   background: var(--bg-000);
 }
 .kc-board.is-edit .kc-board-tile-head {
@@ -158,7 +158,7 @@
   font-weight: 500;
   text-overflow: ellipsis;
 }
-.kc-board-tile.is-main .kc-board-tile-title {
+.kc-board-tile.is-lead .kc-board-tile-title {
   font-weight: 600;
 }
 .kc-board-tabs {
@@ -486,24 +486,24 @@
   }
 }
 
-/* 状态条里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
+/* 报头里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
    档位表里 16 往上就是 28，一排九项放不下）；项之间等宽铺开，用细线隔开。 */
 /* 数不截断（#1801）：一项最窄是它自己的字那么宽，宽的时候各项等分；一排放不下就左右滚动，不写「3,65…」。 */
-.kc-board-tile.is-strip .kc-an {
+.kc-board-tile.is-masthead .kc-an {
   justify-content: center;
   padding: 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
-.kc-board-tile.is-strip .kc-an > .kc-an-view > .kc-an-stack.is-row,
-.kc-board-tile.is-strip .kc-an > .kc-an-stack.is-row {
+.kc-board-tile.is-masthead .kc-an > .kc-an-view > .kc-an-stack.is-row,
+.kc-board-tile.is-masthead .kc-an > .kc-an-stack.is-row {
   flex-wrap: nowrap;
   align-items: stretch;
   gap: 0;
   height: 100%;
 }
-.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
+.kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot {
   display: flex;
   flex: 1 0 0;
   flex-direction: column;
@@ -512,13 +512,13 @@
   padding: 0 12px;
   border-right: 1px solid var(--line-100);
 }
-.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot:last-child {
+.kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot:last-child {
   border-right: 0;
 }
-.kc-board-tile.is-strip .kc-an-stack.is-column {
+.kc-board-tile.is-masthead .kc-an-stack.is-column {
   gap: 0;
 }
-.kc-board-tile.is-strip .kc-an-headline {
+.kc-board-tile.is-masthead .kc-an-headline {
   overflow: hidden;
   color: var(--ink-300);
   font-size: var(--text-lcd-size);
@@ -526,19 +526,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 停住的读数（上一次的数还在，上面一行「停在 22:36 · 原因」）：状态条里不换行、不撑宽格子，超出 24ch 用省略号，
+/* 停住的读数（上一次的数还在，上面一行「停在 22:36 · 原因」）：报头里不换行、不撑宽格子，超出 24ch 用省略号，
    不然一条长原因把后面的格子挤出条外（2026-11-14 真上游：涨跌家数停住时「总成交额」「情绪」被挤到看不见）；全文在放大这一格里看。 */
-.kc-board-tile.is-strip:not(.is-max) .kc-stale-note.is-inline {
+.kc-board-tile.is-masthead:not(.is-max) .kc-stale-note.is-inline {
   max-width: 24ch;
   white-space: nowrap;
 }
-.kc-board-tile.is-strip:not(.is-max) .kc-stale-note.is-inline .kc-stale-note-text {
+.kc-board-tile.is-masthead:not(.is-max) .kc-stale-note.is-inline .kc-stale-note-text {
   overflow: hidden;
   overflow-wrap: normal;
   text-overflow: ellipsis;
 }
 /* 取不到的数：一条短横，不写一长段原因把这一排撑乱；原因在放大这一格或单独打开「市场状态」时看。 */
-.kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable {
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-value.is-unavailable {
   display: inline-block;
   overflow: hidden;
   width: 1ch;
@@ -547,14 +547,14 @@
   vertical-align: bottom;
   white-space: nowrap;
 }
-.kc-board-tile.is-strip:not(.is-max) .kc-an-headline-value.is-unavailable::before {
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-headline-value.is-unavailable::before {
   content: '—';
   color: var(--ink-300);
 }
 
-/* 读数（状态条里每一项的数）：左边 2px 强调色竖条，标明这是读数、不是正文（同 AttributionBars 汇总行的合计）。
+/* 读数（报头里每一项的数）：左边 2px 强调色竖条，标明这是读数、不是正文（同 AttributionBars 汇总行的合计）。
    标签是装饰性的小字，用点阵；数值保持无衬线等宽数字。 */
-.kc-board-tile.is-strip .kc-an-stack.is-row > .kc-an-slot {
+.kc-board-tile.is-masthead .kc-an-stack.is-row > .kc-an-slot {
   box-shadow: inset 2px 0 0 var(--line-200);
 }
 
@@ -578,10 +578,10 @@
   box-shadow: inset 2px 0 0 var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
-.kc-board-tile.is-main > .kc-board-idle {
+.kc-board-tile.is-lead > .kc-board-idle {
   inset-block-start: 28px;
 }
-.kc-board-tile.is-strip:not(.is-max) > .kc-board-idle {
+.kc-board-tile.is-masthead:not(.is-max) > .kc-board-idle {
   inset-block-start: 0;
   flex-wrap: nowrap;
   align-items: center;
@@ -674,7 +674,7 @@
   color: var(--ink-200);
   text-overflow: ellipsis;
 }
-.kc-board-tile.is-strip .kc-board-lack {
+.kc-board-tile.is-masthead .kc-board-lack {
   height: 100%;
   padding-block: 0;
 }
@@ -693,18 +693,18 @@
   font-smooth: never;
   box-shadow: inset 0 1px 0 var(--line-100);
 }
-.kc-board-tile.is-strip .kc-board-source {
+.kc-board-tile.is-masthead .kc-board-source {
   display: none;
 }
-/* 长说明收进格头的信息按钮；状态条里的 note 是每一项的小标签，留着，用点阵字。 */
-.kc-board-tile:not(.is-strip) .kc-an-text.is-note {
+/* 长说明收进格头的信息按钮；报头里的 note 是每一项的小标签，留着，用点阵字。 */
+.kc-board-tile:not(.is-masthead) .kc-an-text.is-note {
   display: none;
 }
 /* 稿件格（#2165）：状态、条件的来源、没显示的原因都写在 note 里，是正文的一部分，不收进信息按钮。 */
 .kc-board-tile .kc-an-brief .kc-an-text.is-note {
   display: revert;
 }
-.kc-board-tile.is-strip .kc-an-text.is-note {
+.kc-board-tile.is-masthead .kc-an-text.is-note {
   overflow: hidden;
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;

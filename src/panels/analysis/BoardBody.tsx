@@ -6,7 +6,8 @@ import {
   applyBoardAction,
   BOARD_COLS,
   boardText,
-  parseBoard,
+  readBoard,
+  regionOf,
   tileMinSize,
   type BoardAction,
 } from '../../analysis/board'
@@ -17,6 +18,7 @@ import { datasetProvider } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { useSelector } from '@tanstack/react-store'
+import { renderProblem } from '../../i18n/problem'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { setBoardUi, useBoardUi } from './board-ui'
@@ -37,10 +39,11 @@ import '../../styles/board.css'
 // 面板窄了、矮了怎么排见 board-fit.ts：窄了合并或堆叠，矮了行高有下限、放不下就上下滚动（#1801）。
 
 export function BoardBody({ ctx }: { ctx: PanelContext }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const id = ctx.instance.id
   const ui = useBoardUi(id)
-  const board = useMemo(() => parseBoard(ctx.settings.board), [ctx.settings.board])
+  const read = useMemo(() => readBoard(ctx.settings.board), [ctx.settings.board])
+  const board = read?.board ?? null
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
@@ -90,9 +93,11 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
       return { i: place.id, x: place.x, y: place.y, w: place.w, h: place.h, minW: min.w, minH: min.h, maxW: fit.cols }
     })
   }, [board, fit])
-  // 格号：按阅读顺序（先上后下、同一行先左后右）从 1 编，状态条不带格头、不编号。
+  // 格号：按阅读顺序（先上后下、同一行先左后右）从 1 编，报头不带格头、不编号。
   const numbers = useMemo(() => {
-    const ordered = (board?.tiles ?? []).filter((tile) => tile.role !== 'strip').sort((a, b) => a.y - b.y || a.x - b.x)
+    const ordered = (board?.tiles ?? [])
+      .filter((tile) => regionOf(tile) !== 'masthead')
+      .sort((a, b) => a.y - b.y || a.x - b.x)
     return new Map(ordered.map((tile, at) => [tile.id, at + 1]))
   }, [board])
 
@@ -119,6 +124,21 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   return (
     <TableDensityContext value="compact">
       <div className={`kc-board${ui.edit ? ' is-edit' : ''}`}>
+        {ui.edit
+          ? (read?.problems ?? []).map((problem) => {
+              const tile = board.tiles.find((item) => item.id === problem.tile)
+              const name = boardToolName(tile?.tools[tile.active] ?? problem.tile)
+              return (
+                <div key={problem.tile} className="kc-board-banner" role="status">
+                  <b>{t`「${name}」的区域降成了次级`}</b>
+                  <span className="kc-board-banner-dot" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{renderProblem(problem.reason, i18n)}</span>
+                </div>
+              )
+            })
+          : null}
         {lacking.length > 0 ? (
           <div className="kc-board-banner" role="status">
             <b>{lackingAshare ? t`未连接 A 股数据源` : t`未连接数据源`}</b>
