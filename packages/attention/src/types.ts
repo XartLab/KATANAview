@@ -44,8 +44,8 @@ export type AttentionContext = {
   now: number
 }
 
-/** 为什么是这条渠道（机器码）：safety 安全类必推；budget 打断预算把门槛抬高了；busy 用户正忙；unrelated 跟持仓无关；best 其余。 */
-export type Reason = 'safety' | 'budget' | 'unrelated' | 'busy' | 'best'
+/** 为什么是这条渠道（机器码）：safety 安全类必推；user 用户自己建的规则，照推；budget 打断预算把门槛抬高了；busy 用户正忙；unrelated 跟持仓无关；best 其余。 */
+export type Reason = 'safety' | 'user' | 'budget' | 'unrelated' | 'busy' | 'best'
 
 export type Decision = {
   channel: Channel

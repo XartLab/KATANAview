@@ -5,7 +5,7 @@
 export { ACTIVITIES, CHANNELS, SESSIONS, TIERS } from './types.ts'
 export type * from './types.ts'
 export { DEFAULT_PARAMS, NUDGE_PSEUDO_COUNT } from './params.ts'
-export { SAFETY_CODES, decide, isSafety } from './decide.ts'
+export { SAFETY_CODES, USER_RULE_CODES, decide, isSafety, isUserRule } from './decide.ts'
 export {
   bucketOf,
   countInterrupts,

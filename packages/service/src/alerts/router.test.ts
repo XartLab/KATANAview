@@ -186,7 +186,7 @@ describe('通知路由', () => {
 
   it('notice 与 record：notice 只进通知中心，record 什么都不做', async () => {
     const { router, advance, sent, inbox, event } = rig()
-    router.handle(event({ tier: 'notice', needsAction: false }))
+    router.handle(event({ tier: 'notice', needsAction: false, code: 'link.up' }))
     router.handle(event({ tier: 'record', needsAction: false }))
     advance(GROUP_WAIT_MS)
     await router.settled()
@@ -254,6 +254,33 @@ describe('通知路由接上注意力路由（#2209）', () => {
     expect(sent.length).toBeGreaterThan(0)
     expect(inbox[0]?.attention).toMatchObject({ channel: 'interrupt', reason: 'safety' })
     expect(inbox[0]?.body).toContain('安全类必推')
+  })
+
+  it('用户自己建的规则（价格告警、监控规则）：预算已超、用户离开，照样推，收件箱写「你建的规则，照推」，不记进预算', async () => {
+    const { router, advance, sent, inbox, store, event } = rig({ activity: 'away' })
+    store.update({ ...store.state(), lambda: Object.fromEntries(SESSIONS.map((s) => [s, 1e9])) as never })
+    router.handle(event({ code: 'alert.price' }))
+    router.handle(event({ code: 'alert.health', subject: 'trend-btc' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent.some((item) => item.text.includes('价格告警'))).toBe(true)
+    expect(sent.some((item) => item.text.includes('监控告警'))).toBe(true)
+    expect(inbox.map((item) => item.attention)).toEqual([
+      expect.objectContaining({ channel: 'interrupt', reason: 'user' }),
+      expect.objectContaining({ channel: 'interrupt', reason: 'user' }),
+    ])
+    expect(inbox[0]?.body).toContain('你建的规则，照推')
+    expect(store.state().interrupts).toEqual([])
+  })
+
+  it('用户自己建的规则被静默时也不推', async () => {
+    const { router, advance, sent, event } = rig({
+      silences: [{ id: 's', from: 0, to: 60_000, note: '', code: 'alert.price' }],
+    })
+    router.handle(event({ code: 'alert.price' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent).toEqual([])
   })
 
   it('安全类被静默时不推，收件箱写静默', async () => {
@@ -329,7 +356,7 @@ describe('通知路由接上注意力路由（#2209）', () => {
 
   it('同一组里合并进来的事件不算新的打断', () => {
     const { router, store, event } = rig()
-    for (let i = 0; i < 5; i += 1) router.handle(event({ detail: `tick ${i}` }))
+    for (let i = 0; i < 5; i += 1) router.handle(event({ code: 'x.merge', detail: `tick ${i}` }))
     expect(store.state().interrupts).toHaveLength(1)
   })
 
@@ -364,7 +391,7 @@ describe('通知路由接上注意力路由（#2209）', () => {
         ['alert.price', 'interrupt'],
         ['link.up', 'digest'],
       ])
-      expect(rows[0]).toMatchObject({ reason: 'best', propensity: 1, bucket: 'intraday:idle' })
+      expect(rows[0]).toMatchObject({ reason: 'user', propensity: 1, bucket: 'intraday:idle' })
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

@@ -13,6 +13,7 @@
 
 import {
   isSafety,
+  isUserRule,
   logRow,
   decide,
   observeInterrupt,
@@ -75,6 +76,7 @@ const CHANNEL_LABEL: Record<Channel, string> = { interrupt: '打断', badge: '�
 /** 原因码的中文（服务端只有中文一版，同 webhook.ts 的说明）。best 在打断时就是「推送」；没打断时没有更具体的原因，写「综合下来不值得打断」。 */
 const REASON_TEXT: Record<Exclude<Reason, 'best'>, string> = {
   safety: '安全类必推',
+  user: '你建的规则，照推',
   budget: '这一小时打断已多',
   busy: '你正忙，回头再看',
   unrelated: '与持仓无关',
@@ -218,7 +220,7 @@ export function createRouter(options: RouterOptions): Router {
       let status: string
       let attention: InboxInput['attention']
       let interrupt = false
-      let safety = false
+      let exempt = false
       let ctx: AttentionContext | null = null
       if (quiet) {
         status = `静默中，没有推送（${quiet.note || '无备注'}）`
@@ -235,7 +237,8 @@ export function createRouter(options: RouterOptions): Router {
           exposure: options.exposure(event),
         }
         const decision = decide(input, ctx, state, params)
-        safety = isSafety(input)
+        // 安全类与用户自己建的规则不受预算管，也不记进预算（0057 第 2 节第 1、2 条）。
+        exempt = isSafety(input) || isUserRule(input)
         interrupt = decision.channel === 'interrupt'
         attention = { channel: decision.channel, reason: decision.reason, p: decision.p, value: decision.value }
         status = describeDecision(decision.channel, decision.reason, groupWait)
@@ -262,8 +265,8 @@ export function createRouter(options: RouterOptions): Router {
         existing.events.push(event)
         return
       }
-      // 新开一组才是一次新的打断（同类合并进已有的一组不算）；安全类不受预算管，也不抬普通事件的门槛（0057 第 2 节第 1 条）。
-      if (!safety)
+      // 新开一组才是一次新的打断（同类合并进已有的一组不算）；安全类与用户建的规则不受预算管，也不抬普通事件的门槛。
+      if (!exempt)
         options.attention.update(
           observeInterrupt(options.attention.state(), ctx, options.now(), options.attention.params.windowMs),
         )

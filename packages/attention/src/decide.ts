@@ -28,6 +28,12 @@ export const SAFETY_CODES: readonly string[] = [
   'instance.unsynced',
 ]
 
+/**
+ * 用户自己建的规则触发的事件码（价格告警、监控规则）：照用户建的时候选的渠道推，不进模型（0057 第 2 节第 2 条）。
+ * 跟安全类一样不受预算管、不记进预算；静默照样能压住（静默由调用方在 decide 之前处理）。改这份名单要改 0057。
+ */
+export const USER_RULE_CODES: readonly string[] = ['alert.price', 'alert.health']
+
 /** 只有跟持仓或运行中实例有关（敞口不为 0）才算安全类的事件码：断线与我无关就不必打断。 */
 const SAFETY_NEEDS_EXPOSURE: readonly string[] = ['link.down']
 
@@ -38,6 +44,8 @@ const exposureOf = (event: AttentionEvent) =>
 export function isSafety(event: AttentionEvent): boolean {
   return SAFETY_CODES.includes(event.code) && (!SAFETY_NEEDS_EXPOSURE.includes(event.code) || exposureOf(event) > 0)
 }
+
+export const isUserRule = (event: AttentionEvent): boolean => USER_RULE_CODES.includes(event.code)
 
 /** 处理的价值 V：没有持仓关联取基础值，有就按敞口加（同一个尺度：占账户权益的比例），算出来，不学。 */
 const valueOf = (event: AttentionEvent, params: AttentionParams) =>
@@ -74,6 +82,7 @@ export function decide(
   const utilities: Record<Channel, number> = { ...raw, interrupt: raw.interrupt - state.lambda[ctx.session] }
 
   if (isSafety(event)) return { channel: 'interrupt', utilities, reason: 'safety', propensity: 1, p, value }
+  if (isUserRule(event)) return { channel: 'interrupt', utilities, reason: 'user', propensity: 1, p, value }
 
   // 严格大于才换：平手取更安静的（CHANNELS 从安静排到吵）。
   let channel: Channel = 'log'
