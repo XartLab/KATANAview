@@ -76,13 +76,12 @@ type Binder = (roles: Roles, bind: Bind) => Row | null
 /** 数值列：第一个 value，没有就第一个 percent（issue #2225 第 3 条）。 */
 const numberOf = (roles: Roles): DatasetField | undefined => roles.values[0] ?? roles.percents[0]
 const formatOf = (field: DatasetField): Row => (field.role === 'percent' ? { format: 'percent' } : {})
-const choices = (fields: readonly DatasetField[], bind: Bind, max: number) =>
-  fields.slice(0, max).map((field) => ({ label: bind.label(field), field: field.name }))
-
 /**
  * 每个组件怎么从字段角色绑必填属性；返回 null 就是绑不上，那个组件不进候选。
  * 没有登记的组件（SegmentBar、Histogram、Waterfall、Ladder、Rating、Calendar、Plot）要的是角色推不出来的东西
  * （档、起点与步骤、状态、评级、国家、Vega-Lite 规格），不自动绑。
+ * Treemap、Attribution 也不登记：它们要的是能相加的量（成交额、市值），字段角色区分不了能相加的量（成交额）
+ * 与不能相加的（价格），按「第一个 value」绑会绑到现价、画出来是错的；等数据集字段能标可相加再放开。
  */
 const BINDERS: Readonly<Record<string, Binder>> = {
   Table: (_roles, bind) => ({ rows: bind.rows }),
@@ -95,30 +94,6 @@ const BINDERS: Readonly<Record<string, Binder>> = {
     roles.name && roles.percents[0]
       ? { rows: bind.rows, nameField: roles.name.name, valueField: roles.percents[0].name }
       : null,
-  Treemap: (roles, bind) =>
-    roles.name && roles.values.length > 0 && roles.percents.length > 0
-      ? {
-          rows: bind.rows,
-          nameField: roles.name.name,
-          sizes: choices(roles.values, bind, 6),
-          colors: choices(roles.percents, bind, 6),
-          ...(roles.categories.some((field) => field.type === 'text')
-            ? {
-                groups: choices(
-                  roles.categories.filter((field) => field.type === 'text'),
-                  bind,
-                  4,
-                ),
-              }
-            : {}),
-        }
-      : null,
-  Attribution: (roles, bind) => {
-    const value = numberOf(roles)
-    return roles.name && value
-      ? { title: bind.title, rows: bind.rows, labelField: roles.name.name, valueField: value.name, ...formatOf(value) }
-      : null
-  },
   Series: (roles, bind) => {
     const x = roles.time ?? roles.key
     const value = numberOf(roles)
@@ -159,7 +134,6 @@ const CARRY: Readonly<Record<string, readonly string[]>> = {
   Table: ['columns', 'link', 'linkAs', 'sortBy', 'descending', 'absolute', 'limit', 'empty'],
   GroupedList: ['columns', 'link', 'linkAs', 'sortBy', 'descending', 'absolute', 'limit', 'empty'],
   BarList: ['link', 'linkAs', 'sortBy', 'descending', 'limit'],
-  Treemap: ['link', 'linkAs'],
   Feed: ['link', 'linkAs', 'limit'],
 }
 

@@ -214,7 +214,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   }
   // 候选：原来的表格标「默认」排第一，后面按目录顺序。
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜', '矩形树', '贡献条'])
+  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜'])
   await expect(page.getByRole('menuitemradio', { name: '表格（默认）' })).toBeChecked()
   await page.getByRole('menuitemradio', { name: '条形榜' }).click()
 
@@ -241,12 +241,11 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
   await expect(pool.locator('.kc-an-barlist')).toHaveCount(0)
 
-  // 换成矩形树再换回：每次换都是同一份数据（同一格同一次 query），不报错。
-  await choose(pool, '涨停池', '矩形树')
-  await expect(pool.locator('[role="columnheader"]')).toHaveCount(0)
-  await expect(pool.locator('.kc-an-barlist')).toHaveCount(0)
-  await choose(pool, '涨停池', '表格（默认）')
-  await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
+  // 矩形树与贡献条不出：字段角色区分不了能相加的量与价格，按「第一个 value」会绑到现价上。
+  await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
+  await expect(page.getByRole('menuitemradio', { name: '矩形树' })).toHaveCount(0)
+  await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   // 快讯：右边栏的「大盘直播」，消息流换成时间线；换的是这一个页签，别的页签不动。
   const rail = board(page).locator('.kc-board-tile.is-rail')
@@ -267,7 +266,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
 })
 
 // 独立的分析面板也能换：画法存在面板设置 views 里，工具条上的「画法」改它；排名类的工具先列条形榜（意图 ranking，#2224）。
-test('分析面板换画法：涨幅榜换成矩形树，刷新后保持，换回表格', async ({ page }) => {
+test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换回表格', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -279,15 +278,15 @@ test('分析面板换画法：涨幅榜换成矩形树，刷新后保持，换�
   await expect(pane.locator('[data-row]').first()).toBeVisible({ timeout: 40_000 })
 
   await pane.getByRole('button', { name: '「涨幅榜」的画法' }).click()
-  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '条形榜', '分组列表', '矩形树', '贡献条'])
-  await page.getByRole('menuitemradio', { name: '矩形树' }).click()
+  await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '条形榜', '分组列表'])
+  await page.getByRole('menuitemradio', { name: '条形榜' }).click()
   await expect(pane.locator('[role="columnheader"]')).toHaveCount(0)
-  await expect(pane.getByText('模拟创业板').first()).toBeVisible()
+  await expect(pane.locator('.kc-an-barlist li').first()).toBeVisible()
 
   await page.reload()
   await expect(pane.getByRole('button', { name: '「涨幅榜」的画法' })).toBeVisible({ timeout: 40_000 })
   await expect(pane.locator('[role="columnheader"]')).toHaveCount(0)
-  await expect(pane.getByText('模拟创业板').first()).toBeVisible()
+  await expect(pane.locator('.kc-an-barlist li').first()).toBeVisible()
 
   await pane.getByRole('button', { name: '「涨幅榜」的画法' }).click()
   await page.getByRole('menuitemradio', { name: '表格（默认）' }).click()

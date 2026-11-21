@@ -58,13 +58,16 @@ beforeAll(() => activateLocale('zh-CN'))
 
 describe('换画法的候选', () => {
   it('涨停池（没有意图）：先是原来的表格，再按目录顺序列出绑得上的，四个池子随下拉变也一样', () => {
-    expect(viewCandidates(definitionOf('cn-limit-pools'), source)).toEqual([
-      'Table',
-      'GroupedList',
-      'BarList',
-      'Treemap',
-      'Attribution',
-    ])
+    expect(viewCandidates(definitionOf('cn-limit-pools'), source)).toEqual(['Table', 'GroupedList', 'BarList'])
+  })
+
+  it('矩形树与贡献条不进候选：字段角色区分不了能相加的量（成交额）与不能相加的（价格），不能绑到现价上', () => {
+    const limit = definitionOf('cn-limit-pools')
+    const names = viewCandidates(limit, source)
+    expect(names).not.toContain('Treemap')
+    expect(names).not.toContain('Attribution')
+    expect(applyView(limit, 'Treemap', source)).toBe(limit)
+    expect(applyView(limit, 'Attribution', source)).toBe(limit)
   })
 
   it('快讯是事件：原来的消息流排第一，后面是表格与时间线；绑不上的日历不出', () => {
@@ -84,19 +87,18 @@ describe('换画法的候选', () => {
     expect(feed.filter((name) => name === 'Feed')).toHaveLength(1)
   })
 
-  it('绑不上必填属性的组件不进候选：没有百分比列就没有条形榜与矩形树，没有文字类别就没有分组列表', () => {
+  it('绑不上必填属性的组件不进候选：没有百分比列就没有条形榜，没有文字类别就没有分组列表', () => {
     const names = (fields: DatasetField[]) => viewCandidates(tableTool(), only(fields))
     const base = [field('symbol', 'key', 'text'), field('name', 'label', 'text'), field('price', 'value')]
-    expect(names(base)).toEqual(['Table', 'Attribution'])
-    expect(names([...base, field('change', 'percent')])).toEqual(['Table', 'BarList', 'Treemap', 'Attribution'])
+    // 只剩原来的表格：没有可换的，不出切换。
+    expect(names(base)).toEqual([])
+    expect(names([...base, field('change', 'percent')])).toEqual(['Table', 'BarList'])
     expect(names([...base, field('change', 'percent'), field('industry', 'category', 'text')])).toEqual([
       'Table',
       'GroupedList',
       'BarList',
-      'Treemap',
-      'Attribution',
     ])
-    // 没有名称（label 与 key 都没有）：画不出一行是谁，条形榜、矩形树、贡献条都不出。
+    // 没有名称（label 与 key 都没有）：画不出一行是谁，条形榜不出。
     expect(names([field('price', 'value'), field('change', 'percent')])).toEqual([])
   })
 
@@ -218,20 +220,6 @@ describe('换了以后怎么绑字段', () => {
     )
   })
 
-  it('矩形树：大小来自数值列、颜色来自百分比列、分组来自文字类别，各自第一个是默认', () => {
-    const treemap = component(applyView(pools, 'Treemap', source), 'table')
-    const sizes = treemap.sizes as { field: string }[]
-    const colors = treemap.colors as { field: string }[]
-    const groups = treemap.groups as { field: string }[]
-    expect(sizes[0].field).toBe('price')
-    expect(colors[0].field).toBe('changePercent')
-    expect(groups.map((item) => item.field)).toEqual(['industry'])
-    expect(treemap.nameField).toBe('name')
-    // 四个池子都有的字段才绑：涨停池有、炸板池没有的列（封单额、连板）不进选项。
-    expect(sizes.map((item) => item.field)).not.toContain('sealAmount')
-    expect(sizes.length).toBeLessThanOrEqual(6)
-  })
-
   it('分组列表按第一个类别分组', () => {
     expect(component(applyView(pools, 'GroupedList', source), 'table')).toMatchObject({
       component: 'GroupedList',
@@ -268,11 +256,6 @@ describe('换了以后怎么绑字段', () => {
       keyField: 'id',
       map: { true: '重要', false: '' },
     })
-  })
-
-  it('字段名按传进来的翻译写', () => {
-    const treemap = component(applyView(pools, 'Treemap', source, { label: (item) => `〈${item.name}〉` }), 'table')
-    expect((treemap.colors as { label: string }[])[0].label).toBe('〈changePercent〉')
   })
 
   it('选了原来的、没选、不在候选里的，原样返回同一个定义对象', () => {
