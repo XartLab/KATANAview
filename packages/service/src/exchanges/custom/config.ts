@@ -10,8 +10,9 @@
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
+import { realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { parse as parsePath, resolve as resolvePath } from 'node:path'
+import { parse as parsePath, resolve as resolvePath, sep } from 'node:path'
 import { ASSET_CLASSES } from '@katanaview/market/wire/standard/records'
 import { venueCodeSchema, VENUES } from '@katanaview/market/wire/standard/venue'
 import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
@@ -283,6 +284,16 @@ export type CustomDatasetConfig = z.infer<typeof datasetSchema>
 export type CustomAuth = z.infer<typeof authSchema>
 
 /** 配置里的一个问题：在哪（路径）、是哪一种、补充（字段名、zod 的原文）。 */
+/** 路径解开符号链接后的样子；不存在或读不了时只做字面规整。 */
+function realOf(path: string): string {
+  const resolved = resolvePath(path)
+  try {
+    return realpathSync(resolved)
+  } catch {
+    return resolved
+  }
+}
+
 export type ConfigProblem = {
   path: readonly string[]
   code:
@@ -310,7 +321,7 @@ export type ConfigProblem = {
     | 'paging_conflict'
     /** limit_order 配在没有 single_page 的 history 上。 */
     | 'bad_limit_order'
-    /** 本地文件源的 dir 太宽：detail 是 root 或 home。 */
+    /** 本地文件源的 dir 太宽：detail 是 root、home 或 home_parent（主目录的上级，如 /home）。 */
     | 'unsafe_dir'
     | 'bad_template'
     | 'missing_history'
@@ -559,10 +570,15 @@ export function parseConfig(text: string, options: ParseOptions = {}): ParsedCon
   if (Object.keys(config.records).length > 0 && config.instruments.length === 0)
     problems.push({ path: ['instruments'], code: 'missing_instruments' })
   if (config.dir && Object.values(config.records).some((record) => record.file)) {
-    // 只读 dir 下的文件，所以 dir 越大授权越宽：根目录是整台机器，主目录里有密钥、浏览器资料与各种令牌；要给就给到具体的数据目录。
-    const resolved = resolvePath(config.dir)
-    if (resolved === parsePath(resolved).root) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'root' })
-    else if (resolved === resolvePath(homedir())) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'home' })
+    // 只读 dir 下的文件，所以 dir 越大授权越宽：根目录是整台机器，主目录里有密钥、浏览器资料与各种令牌，主目录的上级（如 /home）还带着别的用户；
+    // 要给就给到具体的数据目录。先解开符号链接再判（files.ts 读文件时也是按解开后的路径圈目录），不然一条指向主目录的链接就绕过去了；
+    // 路径还不存在时（没法解）按字面算。
+    const real = realOf(config.dir)
+    const home = realOf(homedir())
+    if (real === parsePath(real).root) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'root' })
+    else if (real === home) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'home' })
+    else if (home.startsWith(real.endsWith(sep) ? real : real + sep))
+      problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'home_parent' })
   }
   for (const [id, dataset] of Object.entries(config.datasets)) problems.push(...checkDataset(id, dataset, config.venue))
   for (const [schema, record] of Object.entries(config.records)) problems.push(...checkRecord(schema, record, config))

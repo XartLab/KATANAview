@@ -212,7 +212,9 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'unsafe_dir':
       return detail === 'root'
         ? t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
-        : t`${where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录`
+        : detail === 'home_parent'
+          ? t`${where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录`
+          : t`${where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录`
     case 'bad_template':
       return t`${where}：${detail} 这个写法不对`
     case 'missing_history':

@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parquetWriteBuffer } from 'hyparquet-writer'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DataSourceError } from '@katanaview/market/wire/standard/source'
 import { type RecordOf } from '@katanaview/market/wire/standard/records'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
@@ -305,6 +305,36 @@ describe('本地文件作为源', () => {
     expect(detailOf(`${homedir()}/`)).toHaveLength(1)
     expect(detailOf(`${homedir()}/market-data`)).toEqual([])
     expect(detailOf(dir)).toEqual([])
+  })
+
+  it('dir 先解开符号链接再判，主目录的上级（如 /home）也不许：指向主目录或它上级的链接绕不过去（#2258）', async () => {
+    // 假的主目录：<tmp>/users/alice，用 HOME 指过去（os.homedir 认它），免得依赖这台机器的真主目录在哪。
+    const users = join(dir, 'users')
+    const home = join(users, 'alice')
+    await mkdir(home, { recursive: true })
+    await mkdir(join(home, 'market-data'))
+    await symlink(home, join(dir, 'to-home'))
+    await symlink(users, join(dir, 'to-users'))
+    await symlink(join(home, 'market-data'), join(dir, 'to-data'))
+    vi.stubEnv('HOME', home)
+    try {
+      const detailOf = (target: string) => {
+        const parsed = parseConfig(YAML().replace(`dir: ${dir}`, `dir: ${target}`), { venues: ['XFILES'] })
+        return parsed.ok ? [] : parsed.problems.filter((problem) => problem.path.join('.') === 'dir')
+      }
+      const unsafe = (detail: string) => [{ path: ['dir'], code: 'unsafe_dir', detail }]
+      expect(detailOf(home)).toEqual(unsafe('home'))
+      expect(detailOf(join(dir, 'to-home'))).toEqual(unsafe('home'))
+      expect(detailOf(users)).toEqual(unsafe('home_parent'))
+      expect(detailOf(join(dir, 'to-users'))).toEqual(unsafe('home_parent'))
+      expect(detailOf(join(dir, 'to-data'))).toEqual([])
+      expect(detailOf(join(home, 'market-data'))).toEqual([])
+      // tmp 目录本身是主目录的上级，也不许；没有的路径按字面算，不报错
+      expect(detailOf(dir)).toEqual(unsafe('home_parent'))
+      expect(detailOf(join(dir, 'not-created-yet'))).toEqual([])
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('登记前过准入：好的文件存上，图表取得到；CSV 里一行最高价低于收盘被拒并写明哪一行；缺 close 列被拒', async () => {

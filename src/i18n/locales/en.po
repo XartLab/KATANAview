@@ -1516,6 +1516,10 @@ msgid "{where}：不能是用户主目录本身。主目录里有密钥与各种
 msgstr "{where}: cannot be the home directory itself. It holds keys and tokens; point it at a specific data folder inside it"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
+msgstr "{where}: cannot be a parent of the home directory (such as /home). It would take in the home directory and other users' folders; point it at a specific data folder"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}: the format must be one of {detail}"
 
