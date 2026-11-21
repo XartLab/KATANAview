@@ -391,7 +391,7 @@ function repoResolvePlugin(root: string): Plugin {
 
 /**
  * 把一个部件源码打成单文件脚本（IIFE，React 与 SDK 一起打进去）；照 e2e/fixtures/extensions/build.mjs。
- * 部件用了 CSS（例如 `@katana/widget-sdk/client/katana-ui.css`）时：Tailwind 在这里编译，字体按 data: 内联（assetsInlineLimit 放大），样式随脚本注入。
+ * 部件用了 CSS（例如 `@katana/widget-sdk/client/katana-ui.css`）时：Tailwind 在这里编译，字体按 data: 内联（assetsInlineLimit 一律内联），样式随脚本注入。
  */
 export async function buildWidget(dir: string, build: { entry: string; source: string }): Promise<string> {
   const root = await repoRoot()
@@ -423,8 +423,8 @@ export async function buildWidget(dir: string, build: { entry: string; source: s
       emptyOutDir: false,
       minify: true,
       sourcemap: false,
-      // 字体文件按 data: 放进样式（CSP 的 font-src 只认 data:）；上限 1 MB 只是「都内联」的意思，没有别的依据。
-      assetsInlineLimit: 1_000_000,
+      // 字体与图片一律按 data: 放进样式（CSP 的 font-src 只认 data:，单独成文件的资源在沙箱里会被拦下且没有提示）。
+      assetsInlineLimit: () => true,
       lib: { entry: build.source, name: 'katanaWidget', formats: ['iife'], fileName: () => `${name}.js` },
       // 依赖里的 "use client" 指令（framer-motion 等）对单文件脚本没有意义，每个文件报一条，淹掉真正的警告。
       rollupOptions: {
