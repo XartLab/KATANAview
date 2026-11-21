@@ -108,6 +108,8 @@ describe('dev：权限确认与重复运行', () => {
       lines.length = 0
       expect(await main(['dev', dir, '--once', '--yes', '--data-dir', data], (line) => lines.push(line))).toBe(0)
       expect(lines.join('\n')).toContain('!! 已加 --yes')
+      // --once 装完就退出，不会再重载：不许写「之后存盘即热重载」。
+      expect(lines.join('\n')).not.toContain('热重载')
       expect(readFileSync(profile(data), 'utf8')).toContain('katana-pack-devp')
     },
     PNPM_TIMEOUT,

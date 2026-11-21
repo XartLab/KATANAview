@@ -16,7 +16,7 @@ const USAGE = `用法：
   katana-pack dev [目录] [--data-dir <目录>] [--yes]                                 校验、列出要的权限并确认（--yes 才跳过）、用 link: 装进数据目录；已装就重载；之后每次存盘重新校验
       数据目录的取法：--data-dir > 环境变量 KATANA_DATA_DIR > 运行中的本机服务正在用的（pnpm dev:all）> 默认位置；用了哪个会打印出来
   katana-pack pack [目录] [--out <目录>] [--online]                              校验、编译部件（widgets-src/）、打成 tarball
-热重载：用 KATANA_PACKS_WATCH=1 起本机服务（pnpm dev:all），装进去的包存盘后自动重载。`
+热重载：开发入口（pnpm dev:all）总是监听，装进去的包存盘后自动重载；正式入口要 KATANA_PACKS_WATCH=1。`
 
 // 数据源的映射用到市场包，它的代码引入不带扩展名（给打包器写的）：Node 直接跑要先登记解析钩子，同 standalone.ts。
 register('../dev/ts-resolve.mjs', import.meta.url)
@@ -93,9 +93,11 @@ export async function main(argv: string[], out: (text: string) => void = console
         out('没有装（未确认）；确认过的话加 --yes。')
         return 1
       }
+      // --once 装完就退出，不再监听：只有会接着监听的才说「之后存盘即热重载」。
+      const reload = values.once ? '' : '，之后存盘即热重载'
       out(
         result.state === 'installed'
-          ? `已用 link: 装进 ${dataDir}；重启一次本机服务（pnpm dev:all），之后存盘即热重载`
+          ? `已用 link: 装进 ${dataDir}；重启一次本机服务（pnpm dev:all）才会装载${reload}`
           : `${result.id} 已经装着，已重读目录（没有重装）`,
       )
       if (values.once) return 0

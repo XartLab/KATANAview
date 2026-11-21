@@ -4,8 +4,9 @@
 // 次序照 kubectl、Docker 这类工具的惯例：显式的命令行选项 > 环境变量 > 找到的运行中的实例 > 默认值，而且每次都把用了哪个、为什么打印出来：
 //   1. --data-dir
 //   2. KATANA_DATA_DIR（本机服务读的同一个环境变量；shell 里设一次，服务与作者工具就一致）
-//   3. 运行中的本机服务的交接文件（handoff.ts，服务启动时写进自己的数据目录；pid 已不在的陈旧文件不算）
+//   3. 运行中的本机服务的交接文件（handoff.ts，服务启动时写进自己的数据目录；陈旧的不算：pid 已不在，或 pid 被别的进程复用而交接文件里的端口连不上）
 //   4. 默认数据目录——此时没有服务在跑，打印提示：装上之后要让服务用同一个目录启动才看得见，不静默装到别处
+import { connect } from 'node:net'
 import { isAbsolute, resolve } from 'node:path'
 import { defaultDataDir } from '../data-dir.ts'
 import { handoffPath, readHandoff, type Handoff } from '../handoff.ts'
@@ -25,7 +26,7 @@ export type ResolveOptions = {
   platform?: NodeJS.Platform
   /** 测试里换掉：读交接文件、判断这个交接文件说的服务还在不在。 */
   read?: (path: string) => Promise<Handoff | null>
-  alive?: (pid: number) => boolean
+  alive?: (handoff: Handoff) => boolean | Promise<boolean>
 }
 
 const processAlive = (pid: number) => {
@@ -38,17 +39,35 @@ const processAlive = (pid: number) => {
   }
 }
 
+// 端口连得上才算（便宜：只建一个 TCP 连接就断，不发请求）：服务崩了没来得及删交接文件、它的 pid 又被别的进程用上时，kill(pid, 0) 会说「在」。
+// 500 毫秒是本机回环的上限（回环连接是微秒级，留给调度），连不上就当没有服务，只多打一行提示，不拦装包。
+const PROBE_TIMEOUT_MS = 500
+const portOpen = (url: string) =>
+  new Promise<boolean>((done) => {
+    let target: URL
+    try {
+      target = new URL(url)
+    } catch {
+      return done(false)
+    }
+    const socket = connect({ host: target.hostname, port: Number(target.port) || 80, timeout: PROBE_TIMEOUT_MS })
+    socket.once('connect', () => (socket.destroy(), done(true)))
+    socket.once('timeout', () => (socket.destroy(), done(false)))
+    socket.once('error', () => done(false))
+  })
+const serviceAlive = async (handoff: Handoff) => processAlive(handoff.pid) && (await portOpen(handoff.url))
+
 export async function resolveAuthorDataDir(options: ResolveOptions): Promise<AuthorDataDir> {
   const env = options.env ?? process.env
   const read = options.read ?? readHandoff
-  const alive = options.alive ?? processAlive
+  const alive = options.alive ?? serviceAlive
   const path = handoffPath(env)
   // 交接文件读不了（权限不对、内容坏了）不拦装包：当作没找到，把原因带进提示。
   let running: Handoff | null = null
   let readProblem = ''
   try {
     const found = await read(path)
-    if (found && alive(found.pid)) running = found
+    if (found && (await alive(found))) running = found
   } catch (error) {
     readProblem = `（读交接文件 ${path} 失败：${error instanceof Error ? error.message : String(error)}）`
   }

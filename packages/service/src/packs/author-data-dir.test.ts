@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Handoff } from '../handoff.ts'
@@ -55,6 +56,28 @@ describe('katana-pack dev 的数据目录（#2272）', () => {
   it('交接文件是陈旧的（进程已不在）：当作没有服务', async () => {
     const got = await resolveAuthorDataDir(base({ read: async () => SERVICE, alive: () => false }))
     expect(got.source).toBe('default')
+  })
+
+  it('pid 在、但交接文件里的端口连不上（pid 被别的进程复用）：当作没有服务；端口连得上才认', async () => {
+    // 不注入 alive：走真实的判断。process.pid 一定在，端口开不开由测试决定。
+    const live = { ...SERVICE, pid: process.pid }
+    const server = createServer()
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    const port = (server.address() as { port: number }).port
+    try {
+      const up = await resolveAuthorDataDir({
+        ...base({ read: async () => ({ ...live, url: `http://127.0.0.1:${port}` }) }),
+        alive: undefined,
+      })
+      expect(up.source).toBe('service')
+    } finally {
+      await new Promise((done) => server.close(done))
+    }
+    const down = await resolveAuthorDataDir({
+      ...base({ read: async () => ({ ...live, url: `http://127.0.0.1:${port}` }) }),
+      alive: undefined,
+    })
+    expect(down.source).toBe('default')
   })
 
   it('服务在跑但没有数据目录：用默认目录并说明这个服务装不了包', async () => {
