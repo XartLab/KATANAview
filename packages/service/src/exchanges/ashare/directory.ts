@@ -7,7 +7,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isTradingDay, type Instrument, type Quote24h } from '@katanaview/market'
-import type { Directory } from '@katanaview/market/wire'
+import type { Directory } from '@katanaview/market/wire/source'
 import { UpstreamError, type Provider } from '../http.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { refOf, toInstrument } from './symbols.ts'

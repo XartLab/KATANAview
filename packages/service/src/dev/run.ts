@@ -54,7 +54,8 @@ import {
   type TradingFactory,
 } from '../sources.ts'
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
-import { textOf, type EngineHost } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
+import { type EngineHost } from '@katanaview/market/wire/engine'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
 import { createVenueRegistry } from '../exchanges/custom/venues.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'

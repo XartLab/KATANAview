@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import type { BarsRequest } from '@katanaview/market'
 import { createSimFeed, loadSimDirectory } from '@katanaview/market/sim'
-import type { ServedFeed } from '@katanaview/market/wire'
+import type { ServedFeed } from '@katanaview/market/wire/source'
 import { createServiceHistoryCache, type ServiceHistoryCache } from './service-cache.ts'
 
 // 服务级（#1623 验收，写法照 OKX 的一致性测试 packages/service/src/exchanges/okx/conformance.test.ts）：

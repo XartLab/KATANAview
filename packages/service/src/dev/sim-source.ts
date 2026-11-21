@@ -7,7 +7,16 @@
 // 模拟 A 股的涨停四池（#627，cn-pools.ts）、板块行情与涨跌分布（#629，cn-boards.ts）、盘口异动（#630，cn-changes.ts）和龙虎榜（#628，cn-dragon-tiger.ts）和真实源同编号，A 股看板与浏览器测试用。
 
 import { withAdjustment, withResample } from '@katanaview/market'
-import { textOf } from '@katanaview/market/wire'
+import { textOf, type Text } from '@katanaview/market/wire/message'
+import {
+  CAPABILITY_IDS,
+  hasCapability,
+  WireError,
+  type ReasonCode,
+  type SourceInfo,
+} from '@katanaview/market/wire/protocol'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import {
   createSimFeed,
   isSimCnChanges,
@@ -43,16 +52,6 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import {
-  CAPABILITY_IDS,
-  hasCapability,
-  WireError,
-  type ReasonCode,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-  type Text,
-} from '@katanaview/market/wire'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import type { SourceAdapter } from '../sources.ts'

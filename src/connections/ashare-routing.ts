@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { isMessage, type Text } from '@katanaview/market/wire'
+import { isMessage, type Text } from '@katanaview/market/wire/message'
 import { translateText } from '../i18n/translate-message'
 import type { ServiceEndpoint } from './local-service'
 

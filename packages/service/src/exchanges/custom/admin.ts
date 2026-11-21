@@ -10,8 +10,8 @@
 // 线上帧（WebSocket）里没有这些：token 不进线上，配置的增删也只给界面。
 
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
-import { WireError } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
+import { WireError } from '@katanaview/market/wire/protocol'
 import { BodyError, readJson, type AdminReply, type CredentialAdmin } from '../../credential-admin.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import { parseConfig } from './config.ts'

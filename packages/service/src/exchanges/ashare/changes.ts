@@ -28,15 +28,8 @@
 // 同一组类型在一个刷新间隔（30 秒）里共用一次（createChanges）。
 
 import { isTradingDay, previousTradingDay } from '@katanaview/market'
-import {
-  CN_CHANGE_TYPES,
-  CN_CHANGES,
-  describeDataset,
-  type CnChangeType,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_CHANGE_TYPES, CN_CHANGES, type CnChangeType } from '@katanaview/market/wire/cn/changes'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
 import {

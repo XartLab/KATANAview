@@ -2,7 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，不是界面文案，不随界面语言变；取不到的原因在下面都是 msg 描述符（problem.ts），显示时翻、给 Agent 时用源文 */
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
-import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire'
+import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
 import { msg } from '@lingui/core/macro'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'

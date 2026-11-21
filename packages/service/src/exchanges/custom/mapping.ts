@@ -6,7 +6,7 @@
 //   空值（null、''、'-'）是 null；认不出的值不猜，整张表报 format_changed（照 A 股连接器的做法，不悄悄丢行或填 0）。
 
 import { boardOf } from '@katanaview/market'
-import type { DatasetDefinition, DatasetField, DatasetCell, DatasetRow } from '@katanaview/market/wire'
+import type { DatasetDefinition, DatasetField, DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import { UpstreamError } from '../http.ts'
 import { msToNs } from '@katanaview/market/wire'
 import { TEMPLATE_PREFIX, type CustomAuth, type CustomDatasetConfig } from './config.ts'

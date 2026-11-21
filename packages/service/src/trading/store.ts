@@ -28,7 +28,7 @@ import {
   type PortLoad,
   type RecordKind,
 } from '@katanaview/ledger'
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 
 export const SCHEMA_VERSION = 1
 /** cid 去重表留多久。 */

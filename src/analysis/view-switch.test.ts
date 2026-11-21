@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
-import type { DatasetField, DatasetSpec } from '@katanaview/market/wire'
+import type { DatasetField, DatasetSpec } from '@katanaview/market/wire/dataset'
 import {
   simCnAttentionSpecs,
   simCnBoardSpecs,

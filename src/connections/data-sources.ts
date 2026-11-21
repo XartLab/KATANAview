@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
-import type { Upstream } from '@katanaview/market/wire'
+import type { Upstream } from '@katanaview/market/wire/protocol'
 import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'

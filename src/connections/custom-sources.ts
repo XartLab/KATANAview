@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { CN_DATASETS, type DatasetCell, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetCell, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
 import type { ServiceEndpoint } from './local-service'
 
 // 按配置接的数据源（#450）在界面一侧：本机服务管理接口（/data-sources、/credentials/<id>，服务的 custom/admin.ts）的 HTTP 调用和回答的校验，

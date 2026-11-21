@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { frameLabel, venueById } from '@katanaview/market'
-import { createRemoteSource, type Link, type SourceInfo } from '@katanaview/market/wire'
+import { createRemoteSource } from '@katanaview/market/wire/remote'
+import { type Link } from '@katanaview/market/wire/link'
+import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { messages as en } from '../i18n/locales/en.po'
 import { messages as zh } from '../i18n/locales/zh-CN.po'

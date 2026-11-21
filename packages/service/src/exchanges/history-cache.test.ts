@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createHistoryCache, type Bar, type HistoryCache, type HistoryChunkId, type Trade } from '@katanaview/market'
-import type { ServiceClock } from '@katanaview/market/wire'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { T0, sampleExchange, serveAggTrades, serveKlines, FAST } from '../dev/binance-test-support.ts'
 import type { FakeBinance } from '../dev/fake-binance.ts'
 import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'

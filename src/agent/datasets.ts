@@ -7,7 +7,7 @@ import {
   type DatasetShape,
   type DatasetSpec,
   type DatasetTable,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/dataset'
 import { viewsFor } from '../analysis/shapes'
 import { datasetTrust, type Trust } from '../connections/agent-trust'
 import { serviceSources } from '../connections/service-sources'

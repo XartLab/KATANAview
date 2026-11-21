@@ -4,15 +4,10 @@
 // 数据源编号：ext-<扩展号>-<运行器号>（扩展号里不是小写字母数字的换成连字符）。
 
 import { createHash } from 'node:crypto'
-import {
-  CAPABILITY_IDS,
-  CN_DATASETS,
-  WireError,
-  type Capability,
-  type DatasetTable,
-  type ServedSource,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServedSource } from '@katanaview/market/wire/source'
 import type { AdapterSet, SourceAdapter } from '../sources.ts'
 import { RunnerError, reasonOf, toWireError } from './errors.ts'
 import type { RunnerEntry } from './manifest.ts'

@@ -2,7 +2,7 @@
 // 运行器的失败：每种都有代码，数据集的状态与取数的 WireError 都用它写原因（决策记录 0005：取不到写原因，不回空表）。
 // 文字是英文：它是数据源给的原话一类的专名文字（线上的 Text 是字符串），不进 Lingui 目录。
 
-import { WireError, type ReasonCode } from '@katanaview/market/wire'
+import { WireError, type ReasonCode } from '@katanaview/market/wire/protocol'
 
 export type RunnerFailureCode =
   /** 进程起不来（命令不存在、握手失败）。 */

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源在界面一侧（#450 第 4 步）：管理接口的请求（地址、方法、token、请求体）、回答的校验、状态码对上失败的种类、
 // 问题翻成一句话、试取参数与预览表的格子。不连网络：fetch 是假的。
-import { CN_ADJUST_FACTORS, CN_DATASETS, CN_INDICES, CN_POOLS } from '@katanaview/market/wire'
+import { CN_ADJUST_FACTORS, CN_INDICES } from '@katanaview/market/wire/cn/market'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import {

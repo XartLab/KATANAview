@@ -6,7 +6,7 @@
 // 重连：断开期间错过的柱，连上以后用 REST 从最后一根的开盘时间起补（rows 里第一根就是最后那根的最新样子），补的时候新来的实时柱先排着，补完按序放。
 
 import type { Bar, BarsRequest } from '@katanaview/market'
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { PAGE_MAX, REST_PATHS, binanceInterval, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'

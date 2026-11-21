@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
-import { isMessage } from '@katanaview/market/wire'
+import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../i18n/translate-message'
 import { log } from '../logging/log'
 import { ChatMissing, type ChatBackend, type ChatMessage, type ChatSession, type ChatSnapshot } from './chat-backend'
