@@ -5,7 +5,7 @@
       "id": "index-table",
       "name": "Index table",
       "entry": "dist/widget.js",
-      "description": "Indices, follows the link group"
+      "description": "Instruments table with a mini candlestick chart; click a row to switch the link group"
     }
   ]
 }
