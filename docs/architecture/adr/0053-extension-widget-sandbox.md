@@ -29,7 +29,7 @@
    消息只在两个 window 之间走；comlink 要自己接 `MessagePort` 与握手，还默认透传函数与对象，攻击面更大。不透明源的子页没有可核对的 origin，
    所以宿主侧 `allowedOrigins: ['*']`，靠 `event.source` 必须是自己那个 iframe 的 window 来认人（penpal 的 `WindowMessenger` 就是这么做的）；
    子页侧的宿主 origin 从地址 `#` 后面的启动信息里读。
-4. **宿主给的 API 很窄：** `query`（数据集，经数据集提供者；**只放行情与分析类的命名空间** `cn`、`crypto`、`macro`、`us`、`sim`、`test`，服务里没有给数据集登记类别，所以按编号第一段白名单，账户、台账、持仓、委托、对账类编号与将来新加的命名空间默认不放行）、`call`（平台函数，现在只有 `closes(symbol, interval, count)`）、`setParams`、`openPanel`、`askAgent`、`resize`。
+4. **宿主给的 API 很窄：** `query`（数据集，经数据集提供者；**只放行情与分析类的命名空间** `cn`、`crypto`、`macro`、`us`、`sim`、`test`，服务里没有给数据集登记类别，所以按编号第一段白名单，账户、台账、持仓、委托、对账类编号与将来新加的命名空间默认不放行）、`call`（平台函数：`closes(symbol, interval, count)` 与 `bars(symbol, interval, count)`，见文末 2026-11-21 修订）、`setParams`、`setLinkedSymbol`（2026-11-21 加）、`openPanel`、`askAgent`、`resize`。
    参数一律 zod 校验：数据集 id 正则、只收 JSON、长度上限；不收函数、不收 DOM。部件出来的数据不直接生效：`setParams` 走 `controller.panelAction`；`openPanel` 只放行情与分析类的只读面板（白名单，下单票、盘口梯、账户、持仓、委托、Agent 对话、决策队列等一律拒，新加的面板默认不在里面）；
    `askAgent` 的文字作为草稿接在输入框已有内容后面，前面标「来自扩展 <名字>」，不重置用户当前的会话，由用户自己发。
 5. **一个部件死了不连累别人。** 宿主做三道闸：
@@ -60,6 +60,19 @@
 
 - 不给部件任何写交易的路径：没有下单、撤单、改仓的 API，也不会有；下单只经 Execution Gateway。
 - 不做 Worker / WASM 沙箱：画界面要 DOM，iframe 是现成的、浏览器自己守边界的那一种。
+
+## 修订 2026-11-21（#2237，协议版本 2）
+
+外部开发者主要来写可视化部件，缺三样：点一行切联动组、取 K 线、查得到什么数据。协议版本 1 → 2（不写兼容层，宿主与客户端一起升），加：
+
+- **`setLinkedSymbol(symbol)`**：经 `ctx.dispatch` 的 `symbol` 动作（即 `controller.panelAction`）把这个格子所在联动组的品种换掉。没进联动组时是空操作并回 `{ ok: false, reason }`；
+  品种要有已连接的数据源认得（`panelAction` 里核对，校验在宿主端）。**只改品种**，不能改联动组本身，也不碰别的设置；两次真正的换品种之间至少隔 200 ms（起步值，待定，测量票 #2250），防部件循环里连换把同组图表拖住。
+  攻击面：没有新增能力的种类（用户在格子里换品种走的就是同一条路），新增的只是「部件能代用户点这一下」，所以有间隔下限；联动组里有下单类面板时，它们跟着换品种的行为本来就是联动组的语义，下单仍要用户自己操作。
+- **平台函数 `bars`**：最近 `count` 根的 `{ time, open, high, low, close, volume }`，升序。参数与上限同 `closes`（count 2..2000，待定，#2072、#2250）。宿主只交这六个字段，K 线上的衍生品维度与价位明细不进协议。
+- **数据集目录**：本机服务 `GET /datasets`（要 token）列标准数据集的编号、名字、形状、市场、参数（JSON Schema）、字段（含单位、角色）；`katana-pack types` 由它生成 `.d.ts`，`host.query` 的编号、参数与行有类型。
+  目录与宿主共用 `WIDGET_DATASET_NAMESPACES`（在 `packages/widget-sdk`）：目录里没有的，部件也查不到。
+- **外观开关与 KatanaUI**：上下文加 `appearance`（`data-theme`、`data-updown`、`data-transparency`），客户端写到 iframe 的 `<html>`；部件把 KatanaUI 的 tokens、样式与字体编进入口脚本
+  （`@katana/widget-sdk/client/katana-ui.css`，字体按 `data:` 内联，因为 CSP 的 `font-src` 只认 `data:`），就跟宿主同一套外观。CSP 不变。
 
 ## 已知的剩余风险与待办
 

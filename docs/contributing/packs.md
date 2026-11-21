@@ -76,6 +76,44 @@ pnpm katana-pack pack ~/work/my-pack                      # 校验、把 widgets
 | `palettes` | 配色 token | `packs/fixtures/demo-pack/palettes/` |
 | `help` | `{ id, title, file }`，Markdown | 模板的 `help/` |
 
+### 写一个可视化部件（`widgets`，#2237）
+
+模板里的 `optional/widget/` 是起点：KatanaUI 的表加一张用 `bars` 画的迷你 K 线，点一行联动组换品种。照它的 README 两步放进包里，`pnpm katana-pack pack` 编出 `dist/widget.js`，`katana-pack dev` 装进本机。
+
+**部件能调的接口**（`@katana/widget-sdk` 的 `WidgetHost`，协议版本 2，决策记录 0053 的 2026-11-21 修订）：
+
+| 方法 | 做什么 |
+| --- | --- |
+| `query(数据集, 参数)` | 按数据集取一张表；运行器之外的标准数据集有类型（见下） |
+| `call('closes', { symbol, interval, count })` | 最近 count 根的收盘价 |
+| `call('bars', { symbol, interval, count })` | 最近 count 根的 `{ time, open, high, low, close, volume }`，升序，最后一根最新；`time` 是开盘时间（毫秒）；count 2..2000（待定，#2250） |
+| `setLinkedSymbol(symbol)` | 把这个格子所在联动组的品种换掉（同组的图表、自选跟着换）。没进联动组、品种没有连接认得、或 200 ms 内连着换：不做，回 `{ ok: false, reason }`，不抛错；部件应当照常画 |
+| `setParams(patch)` | 改部件参数（随布局存档） |
+| `openPanel(kind)` / `askAgent(text)` / `resize(height)` | 见 0053 |
+
+数从 `query` 与平台函数来；自己 `fetch` 的数在格子上标「扩展自取，未经数据集」，不进告警与 Agent 判断。部件**没有**下单、账户、密钥的接口，也不能改联动组本身。
+
+**数据集目录与类型。** 本机服务的 `GET /datasets`（要 token）列标准数据集：编号、名字、形状、市场、参数（JSON Schema）、字段（类型、单位、角色）。目录是标准定义的投影，不随连接变；一个数据集此刻有没有数据源提供，查的时候才知道（没有就抛「没有连接提供」，不回空表）。
+扩展自带的运行器数据集还不在目录里。`katana-pack create` 会把当前目录生成的 `katana-datasets.d.ts` 放在 `optional/widget/src/`；之后随时 `pnpm katana-pack types <包目录>`（默认写 `widgets-src/katana-datasets.d.ts`；`--service <地址> --token <token> --origin <来源>` 改问运行中的服务）。有了它：
+
+```ts
+const table = await host.query('cn.boards', { type: 'concept' }) // 参数、行都有类型；type 写错、缺 type 会在编译时报错
+const name: string | null = table.rows[0]!.name
+```
+
+格子里的数缺的是 `null`（不写 0）；`time` 字段是毫秒；单位在字段的注释里。目录里没有的编号（比如你自己运行器的）走无类型的写法，参数是 JSON。
+
+**用 KatanaUI，样子跟内置的一样。** 沙箱页的 CSP 只放行内联脚本、内联样式与 `data:` 的字体，所以样式和字体不能是旁边的文件：入口里 `import '@katana/widget-sdk/client/katana-ui.css'`，`katana-pack pack` 会用 Tailwind 编它，字体按 `data:` 放进样式，样式由入口脚本运行时放进 `<style>`。
+这一份带的是：KatanaUI 的 `tokens.css`（全套 token）与 `ui.css`（组件样式），加跟宿主同一套的字体（界面 Inter Variable、等宽 JetBrains Mono，只带拉丁子集；汉字落到系统字体，跟宿主一样）。
+主题怎么跟宿主一致：宿主在上下文里推 `appearance`（`data-theme`：Console / Graphite，`data-updown`：涨跌色，`data-transparency`），SDK 客户端写到 iframe 的 `<html>`，所以 tokens.css 里按主题写的值就生效；宿主推的那批颜色变量（`WIDGET_TOKENS`）再盖在上面，扩展配色也跟着走。
+你自己的标记里用 token 变量（`var(--pnl-up)`、`var(--ink-300)`、`var(--bg-300)`），不写死颜色。点阵、LCD、宽体标题用的字体不在里面，要用就在自己的 CSS 里加 `@import '@katana-ui/react/fonts.css'`（会多约 250 KB，没有实测，待核对）。
+`@katana-ui/react` 与 SDK 一样还没发到 npm，所以部件现在只能在本仓库里编译（#2124 第 7 条）。
+
+**包有多大**（2026-11-21，`katana-pack pack` 编模板的示例部件，KatanaUI 提交 2bd1bc2a，单个 `dist/widget.js`）：**899,167 字节**（gzip 约 295 KB）。其中脚本约 515 KB（React、DataGrid 与它的依赖），KatanaUI 样式约 260 KB（整套 `ui.css`，没有按用到的件裁），字体 data URI 约 122 KB（Inter 与 JetBrains Mono 两个字重）。
+样式整套带进来是现在的取舍：CSS 不能按组件摇树；裁剪与加载耗时没测，待定（#2250 同批量）。部件入口脚本上限 4 MB（0053，待定 #2072），示例用了约四分之一。
+
+**怎么验。** `e2e/pack-sdk.spec.ts`（面板测试台的用例，不在冒烟集里）真跑 `katana-pack create`、按 README 放进示例部件、`katana-pack pack` 编译、装进本机服务，再断言：点一行同联动组的图表换品种；不在联动组时点了不换并写原因；K 线每一根画出来且颜色等于宿主的 `--pnl-up` / `--pnl-down`；Inter Variable 载进了 iframe。
+
 ### 新东西放哪
 
 （照 DeepSeek Harness `docs/architecture.md` 的 “Where new behavior goes”，MIT，2026-11-15 读。）
