@@ -245,3 +245,16 @@ pnpm lint:docs
 - **统一读法：** 市场包的 `contractSize(instrument)` = `unit_of_measure_qty × contract_multiplier`，两个都没有是 1；要区分「没给」的读者用 `hasContractSize`。下单面板的「张」、品种信息窗、OKX 目录映射都走它，不再各自读 `contractMultiplier`。
 - **出处：** Databento 文档「Instrument definitions」页（databento.com/docs/schemas-and-data-formats/instrument-definitions，2026-11-15 读）：`unit_of_measure_qty` int64_t，「The contract size for each instrument, in combination with `unit_of_measure`」，单位 1e-9；`unit_of_measure` char[31]，「The unit of measure for the instrument's original contract size, e.g. USD or LBS」；`contract_multiplier` int32_t。页面没写这两个字段的未定义哨兵值，所以我们只在有值时才写这两个字段。
 - **与 DBN 的一点不同：** `unit_of_measure_qty` 的线上类型是正的 1e-9 定点（`positiveFixedSchema`，i64 内、大于 0），DBN 没写限制。
+
+## 用户源（2026-11-21 · #2258）
+
+用户自己的数据（交易所接口、本地文件）按同一个标准接进来，不另开一套松的口子。
+
+- **形状：** 一份 v2 YAML（沿用 [用户文档](../../user/custom-data-sources.md)）声明 `venue`、`instruments`、`records.<schema>`。每个声明了历史的 schema 是一项 `history` 能力，实现 `request`：按 `partition`（品种怎么传给上游）与时间窗参数请求，`paginator`（cursor、page、offset、time）翻页，按 `[start, end)` 再切、`ts_event` 升序、最早的 `limit` 条；价格与数量从十进制文本直接换成 1e-9 定点（不经浮点，第 10 位小数起四舍六入五成双），时间换成纳秒，时间与买卖方向必须声明上游的写法。上游取不到或响应对不上配置报 `unavailable` 带原因，没声明的 schema 报 `unsupported`，品种不在 `instruments` 里或场所不对报 `unknown_instrument`。
+- **实时 v1 = 声明式轮询：** `poll: { interval, lookback }` 的 schema 才有 `live` 能力；每 `interval` 秒重新取最近 `lookback` 秒的历史，K 线推走动中的那一根（同一个 `ts_event` 重复推，后到的替换，不倒退），别的 schema 只推订阅之后的、按 `x_trade_id` 或整条记录去重；一次轮询没回来下一次跳过，取不到状态报断开带原因。界面与数据源说明写「靠轮询、每 N 秒」，不冒充推送。间隔的下限不另设，每次轮询是一次历史请求，过 `rpm` 限频；合理的下限待测（#2258 的 PR 开了测量票）。声明式 WebSocket 不在这一版。
+- **场所：** 用户可以登记自己的场所（自定义码，同内置的形状，不能与内置同名；可带 MIC 与时区，现在只登记与显示），存服务数据目录的 `venues.json`；品种仍是「代码.场所」。套件的 `instrument-id` 不变量认「内置的与这个源另外声明的」场所；内置场所表（`venue.ts`）不动。
+- **本地文件：** `dir` 加 `records.<schema>.file`（`dbn`、`parquet`、`csv`），只声明历史，只读目录里的文件。`dbn` 读 Databento 的标准文件（版本 1 到 3，zstd 多帧，`ohlcv-*`、`trades`、`mbp-1`）：价格原样，数量是整数个单位、乘 1e9 换成定点；`parquet`、`csv` 的列照与 HTTP 同一套 `field_map`、`formats`、`constants` 映射。
+- **准入：** 登记前对每项声明的能力跑 `packages/market/src/conformance/` 的同一套审计：`auditCapabilities`（声明格式、每项有用例覆盖、没声明的请求被拒、不认识的品种与反的窗口报对的错）、`auditHistoryReport`（`probe` 窗口里取到至少 `min_records` 条，形状、次序、各 schema 的不变量）、实时用 `auditLiveSettled`（订阅等第一次取落地：连上、记录合标准、退订后不再收到；休市收不到记录只记提示）。有一条不合格就不登记，并写明 schema、规则、记录下标（从 0 起）；结果跟配置一起存。套件为用户源做了两处小改：场所可以另外声明；实时审计拆出不依赖手动时钟的形式（真上游要等响应）。
+- **与 Datafeed 的桥：** 现有连接器还没迁到 `request` / `subscribe`（见「这一票没做」），图表按旧的 `Datafeed` 取数，所以用户的源在服务里换一次：`ohlcv-*` ↔ `Bar`，品种目录来自 `instruments`。只有 K 线进图表；逐笔、盘口、定义、统计目前只进准入与数据检查。用户场所上的 K 线不进本地历史仓库的存档（仓库只认内置场所）。
+- **没验的：** 官方 `dbn` 命令行读我们读的文件这件事没做（环境里没有，`dbn-read.ts` 的测试字节是按同一份布局另写的编码器造的）；`trades`、`mbp-1` 的 DBN 写（编码）没做，仓库自己的 `warehouse/dbn.ts` 仍只有 `ohlcv`。
+

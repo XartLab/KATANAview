@@ -9,10 +9,11 @@
 1. 打开「连接」，往下翻到「按配置接的数据源」，点「添加自定义数据源」。
 2. 把配置贴进文本框，或者点「从文件导入」选一个 `.yaml` 文件。
 3. 接口要 token 的，在「Token（可选）」里填上。
-4. 「试取的数据集」里选配置里写了的一个数据集。要日期、品种参数的，填上参数（不填日期就是今天），然后点「试取一次」：
+4. 配置里写了 `datasets` 的，在「试取的数据集」里选一个数据集。要日期、品种参数的，填上参数（不填日期就是今天），然后点「试取一次」：
    - 取到了，下面列出前几行，列已经换成标准列，列头带单位。先核对一下：涨跌幅是不是 3.66 而不是 0.0366，成交额是不是以元为单位，时间对不对。
    - 配置不对，就逐条写出哪一项、怎么了，例如「datasets › cn.indices › formats：changePercent 要写明上游的写法」。
    - 上游没取到，写出原因（超时、没给 token、返回的格式对不上……）。
+   只接行情（配置里只有 `records`，见下面「把行情接进来」）的源没有这一步：点「保存」时服务先做一致性检查。
 5. 点「保存」。存好就能用，不用再去点「连接」。
 
 存好的数据源在列表里一行一个，可以改配置、导出配置（下载 `.yaml`）、清掉 token、删除（要再点一次确认）。
@@ -131,8 +132,87 @@ datasets:
 
 这个选择存在个人偏好里，换工作区也一样。
 
+## 把行情接进来：K 线、逐笔、盘口
+
+`records` 下写 KATANA 的行情标准里的记录（决策记录 0044）：`ohlcv-1s`、`ohlcv-1m`、`ohlcv-1h`、`ohlcv-1d`、`trades`、`mbp-1`（每行是一刻的最优买卖价）、`definition`、`statistics`、`x-liquidation`。配好以后图表里选得到这个源的品种，画得出历史 K 线，有轮询就接着往后画；逐笔、盘口、定义、统计现在进一致性检查与数据检查，不进图表。
+
+```yaml
+id: my-exchange
+name: 我的交易所
+venue: MYEXCH                    # 供数的场所：内置的，或在「场所」里登记的（见下）
+instruments:                     # 这个源提供的品种；图表的品种目录就是它
+  - { code: BTCUSDT, base: BTC, quote: USDT, tick: 0.01, precision: 2 }
+records:
+  ohlcv-1m:
+    history:
+      url: https://api.example.com/v1/klines
+      partition: { param: symbol, format: 'template:{base}-{quote}' }   # 品种怎么传给上游，见下
+      params:                    # 标准的时间窗 start、end、limit → 上游的参数名与写法
+        start: { name: startTime, format: epoch_ms }
+        end: { name: endTime, format: epoch_ms }
+        limit: limit
+      query: { interval: 1m }
+      field_map: { '0': ts_event, '1': open, '2': high, '3': low, '4': close, '5': volume }   # 上游返回数组行时用下标
+      formats: { ts_event: epoch_ms }   # 时间与买卖方向必须写上游的写法，不按数值猜
+      paginator: { type: time, page_size: 500 }
+      rpm: 600
+    poll: { interval: 5, lookback: 180 }   # 实时：每 5 秒再取一遍最近 180 秒
+    probe: { instrument: BTCUSDT, start: '2026-10-06T09:10:00Z', end: '2026-10-06T09:20:00Z', min_records: 5 }
+```
+
+- **品种怎么传（`partition`）**：`as_is`（我们的代码原样）、`code`、`ref`（`BTCUSDT.MYEXCH`）、`suffix`、`prefix`，或 `template:…`，占位 `{code}`、`{venue}`、`{ref}`、`{base}`、`{quote}`（后两个取自 `instruments`）。上游把品种放在网址里就写 `{symbol}`。
+- **时间窗**：`start`、`end` 是 `[start, end)`（终点那一根不给）。上游的时间窗多半是闭区间，多出来的 KATANA 会按窗口再切一遍。
+- **翻页（`paginator`）**：`cursor`（响应里给下一页的游标）、`page`（页码）、`offset`（偏移）、`time`（下一页从上一页最后一条的时间起，重复的那一条自动去掉）。不写就是一次取完。
+- **数值与时间**：价格、数量不经浮点，十进制照写的位数换成 1e-9 定点；时间写法可以是 `epoch_ns` / `epoch_us` / `epoch_ms` / `epoch_s` / `iso`（带时区）/ `beijing_datetime` / `date` / `compact_date`。认不出的值整批报「格式变了」，不丢行、不补 0。
+- **实时是轮询，不是推送**：写了 `poll` 才有实时。每隔 `interval` 秒重新取一遍最近 `lookback` 秒的历史，只推新的与变了的；K 线推走动中的那一根，同一根变了会再推一次，比已经推过的更老的不推。数据源说明里会写「实时靠轮询，每 N 秒取一次」。`lookback` 要盖得住两次轮询之间可能新出的记录。间隔最快只能到 `rpm` 允许的频率；一个合适的下限还没测，这一版不设。一次轮询取不到，状态显示断开并带原因，下一次取到了恢复。没写 `poll` 的周期，图表上显示「没有实时更新」。
+- **WebSocket 实时**：这一版没有。
+
+### 登记前的一致性检查
+
+声明了 `records` 的源，点「保存」时服务先把每项能力拿 [数据接口标准](../architecture/adr/0044-data-interface-standard-v1.md) 的一致性套件（内置数据源体检用的同一套）问一遍，问的窗口是每个 schema 的 `probe`（至少要取到 `min_records` 条，防止「空」也算过）。有一条不合格就不保存，并写明哪个 schema、哪一条规则、哪一行（记录按时间升序、从 0 起），例如 `ohlc-order[2]`：第 3 条的最高价比收盘价低。实时那一项会订阅一次，要求连上、收到的记录合标准、退订后不再收到；休市或这一刻没成交收不到记录时只记一条提示，不判不合格。
+
+连接详情里逐个 schema 列出来源（HTTP 或本地文件）、实时的轮询间隔、历史与实时各自的检查结果，没核对到的事也列在下面。检查是登记那一刻做的；之后上游变了，取数时会报「响应对不上配置」，不会悄悄给错的数据。
+
+### 登记自己的场所
+
+品种是「代码.场所」，内置的场所有 `XSHG`、`XSHE`、`BJSE`、`BINANCE`、`OKX` 等。接 Bybit、Kraken、期货交易所这类内置里没有的，在配置编辑器下面的「场所」里登记：代码大写字母开头，3 到 16 位大写字母与数字，不能和内置的重名。登记的场所存在数据目录的 `venues.json`；还有数据源在用的场所删不掉。场所的 MIC 与时区现在只登记与显示，解析不用它们，每个源在配置里自己写时间的写法。
+
+### 本地文件作为源
+
+配置顶层写 `dir`（目录的绝对路径），`records` 里用 `file` 代替 `history`：
+
+```yaml
+dir: /data/my-exchange
+records:
+  trades:
+    file: { format: dbn, path: '{code}.trades.dbn.zst' }      # {code} 换成品种的代码
+    probe: { instrument: BTCUSDT, start: '2026-10-06T09:00:00Z', end: '2026-10-06T09:10:00Z' }
+  ohlcv-1m:
+    file:
+      format: csv                                              # 或 parquet
+      path: 'bars/{code}.csv'
+      field_map: { ts: ts_event, o: open, h: high, l: low, c: close, v: volume }
+      formats: { ts_event: epoch_ms }
+    probe: { instrument: BTCUSDT, start: '2026-10-06T09:00:00Z', end: '2026-10-06T09:10:00Z', min_records: 10 }
+```
+
+- 只读这个目录下的文件，路径经符号链接换算之后也必须在目录里面；路径不许是绝对的、不许带 `..`、必须含 `{code}`，品种代码只许字母数字与 `.` `_` `-`。
+- 只有历史，没有实时。
+- `dbn`：Databento 的标准 DBN 文件（版本 1 到 3；`ohlcv-*`、`trades`、`mbp-1`；可以是 `.dbn.zst`，也可以不压缩）。价格原样（本来就是 1e-9 定点）；数量（`size`、`volume`）按整数个单位读，换成 1e-9 定点时乘 1e9。布局固定，不写 `field_map`。
+- `csv`：第一行是列名，逗号分隔（`delimiter` 可换），引号与 CRLF 照 RFC 4180；列数对不上的行整个文件报错。
+- `parquet`：列照 `field_map`；时间戳类型的列按 UTC 转成 ISO 8601，写法用 `iso`，整数时间列照常用 `epoch_*`。
+- 整个文件读进内存再按窗口切，没有索引也没有大小上限；很大的文件会慢，这一版没测。
+
+## 也能接的数据集
+
+除了 A 股的 `cn.*`，`datasets` 下也可以写 `crypto.tickers`、`crypto.funding`、`crypto.openInterest`、`us.sessions`、`macro.calendar` 这些标准数据集；非 A 股的数据集要写 `venue`。持仓量副图读到的就是 `crypto.openInterest` 的数据。
+
 ## 限制
 
 - 数据描述的是哪一刻，通用的接口说不清，所以表的时点记成取到的那一刻。
-- 每个数据集的请求按配置的 `rpm` 排队，不会超过限额；连续出错会先停一会儿，再试。
-- 只能映射到上面那些标准数据集，K 线、实时报价还不能按配置接。
+- 每个数据集、每个 schema 的请求按配置的 `rpm` 排队，不会超过限额；连续出错会先停一会儿，再试。
+- 一次历史请求最多翻 1000 页，再多就停下报错（起步值，没有实测，防的是上游一直给下一页）。
+- 行情的实时只有轮询；`mbp-10`、`x-book-delta`（逐档逐事件）、`status` 与 `cn-*` 这些没有通用的上游形状，不能按配置接。
+- 图表只用 K 线；逐笔、盘口、定义、统计目前只进一致性检查与数据检查。
+- 用户场所上的 K 线不进本地历史仓库的存档（仓库只认内置场所）。
+- 本地文件源只有历史。
