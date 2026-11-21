@@ -19,8 +19,12 @@ import {
   type Tick,
   type Watch,
 } from '@katanaview/alerts'
+import type { AttentionContext } from '@katanaview/attention'
 import type { ServedSource, SourceInfo } from '@katanaview/market/wire'
 import { servesBars } from '@katanaview/market/wire'
+import { createActivityTracker, type ReportableActivity } from '../attention/context.ts'
+import { sessionOfVenues } from '../attention/session.ts'
+import { createAttentionStore, type AttentionStore } from '../attention/store.ts'
 import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
@@ -28,6 +32,7 @@ import { createRouter, type Delivery, type Router } from '../alerts/router.ts'
 import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
 import { noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
+import type { MonitorEvent } from './events.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -63,6 +68,8 @@ export type MonitorService = {
   monitor: Monitor
   /** 价格告警的增删改（和前端的 AlertAction 同一份）。 */
   act(action: AlertAction): AlertResult
+  /** 注意力路由（决策记录 0057）：前端上报用户状态；状态与决策日志在 <dataDir>/attention/。 */
+  attention: { report(activity: ReportableActivity): void; store: AttentionStore }
   /** 确认一条价格告警的触发：解除它的待处理事件，不再升级。找不到是 false。 */
   ack(id: string): boolean
   rules: Pick<AlertStore, 'addRule' | 'removeRule'>
@@ -100,16 +107,55 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   })
   const { events } = monitor
   const newId = () => crypto.randomUUID()
+  const after =
+    options.after ??
+    ((ms: number, run: () => void) => {
+      const timer = setTimeout(run, ms)
+      timer.unref()
+      return () => clearTimeout(timer)
+    })
+
+  // ---- 注意力路由的情境与敞口（决策记录 0057、#2209）----
+  const attention = createAttentionStore({
+    ...(options.dataDir ? { dir: `${options.dataDir}/attention` } : {}),
+    after,
+    log,
+  })
+  const activity = createActivityTracker(clock.now)
+  const context = (): AttentionContext => ({
+    // 有 A 股连接时按交易时段，否则一直 intraday（加密货币一直在交易）；两样都连着时按 A 股的，休市就当休市。
+    session: sessionOfVenues(
+      scope.sources
+        .list()
+        .filter((info) => info.state === 'ready')
+        .flatMap((info) => info.venues),
+      clock.now(),
+    ),
+    activity: activity.current(),
+    now: clock.now(),
+  })
+  // 起步口径，待定（#2209）；按权益比例算等台账接口。instance.* 取 1（instance.state 除外，取 0）；link.down / link.up：有持仓或运行中的实例取 1，否则 0。
+  // 实例的 account 是引擎侧的账户号，跟账户连接的 id 还对不上，没法精确到「这条连接下」：引擎与账户连接先按「有任何实例在跑或有持仓」算，
+  // 宁可多推（安全类召回优先）；数据源的连接（source:*）不挂在实例名下，取 0。
+  const exposure = (event: MonitorEvent): number => {
+    // instance.state 记的是用户自己暂停 / 停止实例（跟急停同理，人自己按的），不推手机：取 0。
+    if (event.code === 'instance.state') return 0
+    if (event.code.startsWith('instance.')) return 1
+    if (event.code !== 'link.down' && event.code !== 'link.up') return 0
+    if (event.subject.startsWith('source:')) return 0
+    return monitor
+      .snapshot()
+      .instances.some(
+        (instance) =>
+          instance.state === 'running' || instance.state === 'entries_stopped' || instance.position !== null,
+      )
+      ? 1
+      : 0
+  }
 
   const router: Router = createRouter({
     now: clock.now,
-    after:
-      options.after ??
-      ((ms, run) => {
-        const timer = setTimeout(run, ms)
-        timer.unref()
-        return () => clearTimeout(timer)
-      }),
+    after,
     destinations: () => store.resolved(),
     silences: () => store.silences(),
     publish: (input) => {
@@ -120,6 +166,9 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       }
     },
     isOpen: (key) => events.open(key),
+    exposure,
+    context,
+    attention,
     sendOptions: options.sendOptions,
     failed: (destination, reason) =>
       events.append({ tier: 'notice', code: 'channel.failed', subject: destination, detail: reason }),
@@ -272,6 +321,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
 
   return {
     monitor,
+    attention: { report: (value) => activity.report(value), store: attention },
     view: () => ({
       ...monitor.snapshot(),
       alerts: {
@@ -327,6 +377,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       for (const subscription of watches.values()) subscription.stop()
       watches.clear()
       router.close()
+      attention.close()
       monitor.close()
     },
   }

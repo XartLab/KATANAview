@@ -44,8 +44,8 @@ export type AttentionContext = {
   now: number
 }
 
-/** 为什么是这条渠道（机器码）：safety 安全类必推；budget 打断预算把门槛抬高了；busy 用户正忙；unrelated 跟持仓无关；best 其余。 */
-export type Reason = 'safety' | 'budget' | 'unrelated' | 'busy' | 'best'
+/** 为什么是这条渠道（机器码）：safety 安全类必推；user 用户自己建的规则，照推；budget 打断预算把门槛抬高了；busy 用户正忙；unrelated 跟持仓无关；best 其余。 */
+export type Reason = 'safety' | 'user' | 'budget' | 'unrelated' | 'busy' | 'best'
 
 export type Decision = {
   channel: Channel
@@ -104,7 +104,7 @@ export type AttentionParams = {
   visibility: Record<Channel, Record<Activity, number>>
   /** 渠道的基础打断成本 c_a。 */
   baseCost: Record<Channel, number>
-  /** 情境系数 m：正在下单最贵，离开时打断也贵（没人看还会堆积）。 */
+  /** 情境系数 m：正在下单最贵；离开时手机推送是主要渠道，不加价（跟 idle 一样）。 */
   activityCost: Record<Activity, number>
   /** 处理概率的先验：按事件的三级给均值与强度（伪计数总数）。 */
   prior: Record<Tier, { mean: number; strength: number }>

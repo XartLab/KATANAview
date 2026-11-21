@@ -4,6 +4,7 @@ import {
   ACTIVITIES,
   DEFAULT_PARAMS,
   SAFETY_CODES,
+  USER_RULE_CODES,
   SESSIONS,
   bucketOf,
   createState,
@@ -23,7 +24,7 @@ const T0 = Date.UTC(2026, 10, 21, 14)
 const HOUR = 3_600_000
 
 const event = (patch: Partial<AttentionEvent> = {}): AttentionEvent => ({
-  code: 'alert.price',
+  code: 'market.note',
   tier: 'notice',
   subject: 'X.SIM',
   at: T0,
@@ -65,6 +66,40 @@ describe('注意力路由的核心', () => {
     const related = decide(event({ code: 'link.down', tier: 'action', exposure: 0.05 }), ctx(), state, DEFAULT_PARAMS)
     expect(unrelated.reason).not.toBe('safety')
     expect(related.reason).toBe('safety')
+  })
+
+  it('用户自己建的规则（价格告警、监控规则）：预算已超、用户离开、先验压到最低，照样打断，原因是 user', () => {
+    let state = fresh()
+    for (const session of SESSIONS) state.lambda[session] = 1e9
+    for (const code of USER_RULE_CODES) for (let i = 0; i < 1000; i++) state = nudge(state, code, 'less')
+    expect(USER_RULE_CODES).toEqual(['alert.price', 'alert.health'])
+    for (const code of USER_RULE_CODES) {
+      for (const activity of ACTIVITIES) {
+        for (const exposure of [0, 0.05]) {
+          const decision = decide(event({ code, tier: 'action', exposure }), ctx({ activity }), state, DEFAULT_PARAMS)
+          expect(decision, `${code} ${activity}`).toMatchObject({ channel: 'interrupt', reason: 'user' })
+        }
+      }
+    }
+    // 别的码没有这个待遇：同样的状态下压得住。
+    expect(decide(event({ code: 'market.note' }), ctx(), state, DEFAULT_PARAMS).channel).not.toBe('interrupt')
+  })
+
+  it('离开（away）时手机推送是主要渠道：值得打断的 notice 不会因为人不在而被压成汇总', () => {
+    // 敞口约 2%（价值 6）的 notice：空闲时打断，离开时也得打断；离开的打断成本不高于空闲、可见率不低于窗口在后。
+    const notice = event({ code: 'market.note', tier: 'notice', exposure: 0.0225 })
+    expect(decide(notice, ctx({ activity: 'idle' }), fresh(), DEFAULT_PARAMS).channel).toBe('interrupt')
+    expect(decide(notice, ctx({ activity: 'away' }), fresh(), DEFAULT_PARAMS).channel).toBe('interrupt')
+    expect(DEFAULT_PARAMS.activityCost.away).toBeLessThanOrEqual(DEFAULT_PARAMS.activityCost.idle)
+    expect(DEFAULT_PARAMS.visibility.interrupt.away).toBeGreaterThanOrEqual(
+      DEFAULT_PARAMS.visibility.interrupt.background,
+    )
+  })
+
+  it('急停已执行（estop.done）不是安全类：人自己按的，不参与必推', () => {
+    expect(SAFETY_CODES).not.toContain('estop.done')
+    const decision = decide(event({ code: 'estop.done', tier: 'notice', exposure: 1 }), ctx(), fresh(), DEFAULT_PARAMS)
+    expect(decision.reason).not.toBe('safety')
   })
 
   it('一小时内打断超过预算：门槛价上升，同一条普通事件从打断落到角标或汇总', () => {
@@ -159,26 +194,26 @@ describe('注意力路由的核心', () => {
   it('一键「少推」后处理概率的后验均值下降，「多推」上升', () => {
     const state = fresh()
     const before = decide(event(), ctx(), state, DEFAULT_PARAMS).p
-    const less = decide(event(), ctx(), nudge(state, 'alert.price', 'less'), DEFAULT_PARAMS).p
-    const more = decide(event(), ctx(), nudge(state, 'alert.price', 'more'), DEFAULT_PARAMS).p
+    const less = decide(event(), ctx(), nudge(state, 'market.note', 'less'), DEFAULT_PARAMS).p
+    const more = decide(event(), ctx(), nudge(state, 'market.note', 'more'), DEFAULT_PARAMS).p
     expect(less).toBeLessThan(before)
     expect(more).toBeGreaterThan(before)
     // 只动这个事件码。
-    expect(decide(event({ code: 'other' }), ctx(), nudge(state, 'alert.price', 'less'), DEFAULT_PARAMS).p).toBe(before)
+    expect(decide(event({ code: 'other' }), ctx(), nudge(state, 'market.note', 'less'), DEFAULT_PARAMS).p).toBe(before)
   })
 
   it('隐式反馈：处理了抬高概率，没处理压低，只动那个桶', () => {
     const state = fresh()
     const bucket = bucketOf(ctx())
     const before = decide(event(), ctx(), state, DEFAULT_PARAMS).p
-    expect(decide(event(), ctx(), observeOutcome(state, 'alert.price', bucket, 1), DEFAULT_PARAMS).p).toBeGreaterThan(
+    expect(decide(event(), ctx(), observeOutcome(state, 'market.note', bucket, 1), DEFAULT_PARAMS).p).toBeGreaterThan(
       before,
     )
-    expect(decide(event(), ctx(), observeOutcome(state, 'alert.price', bucket, 0), DEFAULT_PARAMS).p).toBeLessThan(
+    expect(decide(event(), ctx(), observeOutcome(state, 'market.note', bucket, 0), DEFAULT_PARAMS).p).toBeLessThan(
       before,
     )
     expect(
-      decide(event(), ctx({ activity: 'active' }), observeOutcome(state, 'alert.price', bucket, 1), DEFAULT_PARAMS).p,
+      decide(event(), ctx({ activity: 'active' }), observeOutcome(state, 'market.note', bucket, 1), DEFAULT_PARAMS).p,
     ).toBe(decide(event(), ctx({ activity: 'active' }), state, DEFAULT_PARAMS).p)
   })
 
@@ -186,8 +221,8 @@ describe('注意力路由的核心', () => {
     let state = fresh()
     state = observeInterrupt(state, ctx(), T0 + 1000)
     state = stepBudget(state, DEFAULT_PARAMS, T0 + 2000)
-    state = nudge(state, 'alert.price', 'less')
-    state = observeOutcome(state, 'alert.price', bucketOf(ctx()), 1)
+    state = nudge(state, 'market.note', 'less')
+    state = observeOutcome(state, 'market.note', bucketOf(ctx()), 1)
     const revived = JSON.parse(JSON.stringify(state)) as typeof state
     expect(revived).toEqual(state)
     expect(decide(event(), ctx({ now: T0 + 3000 }), revived, DEFAULT_PARAMS)).toEqual(
@@ -208,7 +243,7 @@ describe('注意力路由的核心', () => {
     const row = logRow(e, c, decision)
     expect(row).toMatchObject({
       at: c.now,
-      code: 'alert.price',
+      code: 'market.note',
       key: 'alert.price:a1',
       bucket: 'intraday:idle',
       channel: decision.channel,

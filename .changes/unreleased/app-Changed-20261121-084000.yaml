@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The inbox now says why something was or was not pushed.** Each alert in the inbox shows how it was handled (interrupt, badge, digest or log only) and the reason: safety alerts always push, otherwise it depends on how much the event touches your positions, what you are doing at that moment, and how many interruptions you have already had this hour. Notices can now be pushed to your phone when they matter to your open positions, and an event that is not worth interrupting you for stays in the inbox. The app tells the local service whether you are active, idle, ordering or away from the window so alerts arrive when you can act on them."
+time: 2026-11-21T08:40:00Z

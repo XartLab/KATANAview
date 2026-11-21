@@ -14,6 +14,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
+import { useAttentionReporting } from './attention-reporting'
 import { useDerivativesWatch } from './derivatives-watch'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -68,6 +69,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
   useDerivativesWatch(controller)
+  useAttentionReporting(controller)
   const replay = useReplay()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
