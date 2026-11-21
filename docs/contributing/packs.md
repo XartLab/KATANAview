@@ -87,7 +87,7 @@ pnpm katana-pack pack ~/work/my-pack                      # 校验、把 widgets
 | `query(数据集, 参数)` | 按数据集取一张表；运行器之外的标准数据集有类型（见下） |
 | `call('closes', { symbol, interval, count })` | 最近 count 根的收盘价 |
 | `call('bars', { symbol, interval, count })` | 最近 count 根的 `{ time, open, high, low, close, volume }`，升序，最后一根最新；`time` 是开盘时间（毫秒）；count 2..2000（待定，#2250） |
-| `setLinkedSymbol(symbol)` | 把这个格子所在联动组的品种换掉（同组的图表、自选跟着换）。没进联动组、品种没有连接认得、或 200 ms 内连着换：不做，回 `{ ok: false, reason }`，不抛错；部件应当照常画 |
+| `setLinkedSymbol(symbol)` | 把这个格子所在联动组的品种换掉（同组的图表、自选跟着换）。不做、回 `{ ok: false, reason }`（不抛错，部件照常画）的情形：没进联动组；用户此刻没在这一格里操作（指针不在格子上、或刚才没点击或按键，部件在后台调用一律被拒）；200 ms 内连着换；品种没有已连接的数据源提供或目录里查不到。`reason` 是英文短句，给开发者看，不要原样显示给用户（示例部件打到 console，界面上写本地化的一句）；只用键盘操作时换不了（决策记录 0053 的 2026-11-21 修订） |
 | `setParams(patch)` | 改部件参数（随布局存档） |
 | `openPanel(kind)` / `askAgent(text)` / `resize(height)` | 见 0053 |
 
@@ -112,7 +112,7 @@ const name: string | null = table.rows[0]!.name
 **包有多大**（2026-11-21，`katana-pack pack` 编模板的示例部件，KatanaUI 提交 2bd1bc2a，单个 `dist/widget.js`）：**899,167 字节**（gzip 约 295 KB）。其中脚本约 515 KB（React、DataGrid 与它的依赖），KatanaUI 样式约 260 KB（整套 `ui.css`，没有按用到的件裁），字体 data URI 约 122 KB（Inter 与 JetBrains Mono 两个字重）。
 样式整套带进来是现在的取舍：CSS 不能按组件摇树；裁剪与加载耗时没测，待定（#2250 同批量）。部件入口脚本上限 4 MB（0053，待定 #2072），示例用了约四分之一。
 
-**怎么验。** `e2e/pack-sdk.spec.ts`（面板测试台的用例，不在冒烟集里）真跑 `katana-pack create`、按 README 放进示例部件、`katana-pack pack` 编译、装进本机服务，再断言：点一行同联动组的图表换品种；不在联动组时点了不换并写原因；K 线每一根画出来且颜色等于宿主的 `--pnl-up` / `--pnl-down`；Inter Variable 载进了 iframe。
+**怎么验。** 改了部件协议、`realm.ts` 或这份模板时，**必须跑 `e2e/pack-sdk.spec.ts`**（它不在冒烟集里，CI 的冒烟不会替你跑；命令见 [测试](testing.md#部件-sdk-的浏览器测试)）。它（面板测试台的用例）真跑 `katana-pack create`、按 README 放进示例部件、`katana-pack pack` 编译、装进本机服务，再断言：点一行同联动组的图表换品种；不在联动组时点了不换并写原因；K 线每一根画出来且颜色等于宿主的 `--pnl-up` / `--pnl-down`；iframe 的字体列表里有状态为 loaded 的 Inter Variable；另有一个恶意部件夹具，在用户没点它时后台抢焦点再 `setLinkedSymbol`，断言被拒、同组图表不动。
 
 ### 新东西放哪
 

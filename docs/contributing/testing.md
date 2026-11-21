@@ -71,6 +71,17 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 
 CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。冒烟集一片就跑得完，分片数待基础设施的主人改（#2135 的 PR 里有建议）。
 
+## 部件 SDK 的浏览器测试
+
+`e2e/pack-sdk.spec.ts` 不在冒烟集里（它守的是扩展作者的路径，不是「走不通产品就不能用」的流程），所以 CI 的冒烟不会替你跑它。
+**改了部件协议（`packages/widget-sdk`）、`realm.ts`、`src/panels/extension-widget/` 或 `templates/katana-pack/optional/widget/` 时，必须自己跑它：**
+
+```bash
+E2E_GROUP=panel E2E_DEV=1 E2E_PORT=<端口> pnpm exec playwright test e2e/pack-sdk.spec.ts --project=dpr-1
+```
+
+它真跑 `katana-pack create`、打包、装进本机服务，再在面板测试台里点：示例部件点行切联动组、不在联动组时点了不换、迷你 K 线与字体、恶意部件夹具（后台抢焦点再换品种必须被拒）。
+
 ## 改了界面：自己点一遍，贴截图
 
 **规矩（用户 2026-11-17 定）。** 改了界面的 PR，作者（人或 AI）要亲手在真实浏览器里把自己改的功能点一遍，把点过之后的截图贴进 PR。
