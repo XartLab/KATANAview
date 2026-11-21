@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { BUILT_IN_BOARDS, type BoardGroup } from '../analysis/board'
+import type { MarketScope } from './model'
 import type { WorkspaceSpec } from './workspace-spec'
 
 // 工作区模板（决策记录 0001：工作区是模板，不是固定标签）：新建工作区时可以选一份，按它搭好分格、每格的面板与联动组。
@@ -45,7 +46,56 @@ const compare = (): WorkspaceSpec => ({
   },
 })
 
+// 交易布局（决策记录 2026-10-30 的首屏，#2236 起改成模板）：左边图表，右边自选、品种详情，右下一格叠着市场深度、仓位、订单、账户。七个面板同在联动组 A，
+// 品种空着（没有连接时不放样本品种，决策记录 0009）。比例同 split-tree 的 createMarketHomeTree（图表 0.62，自选 0.26，详情 0.514）。
+const tradingDesk = (): WorkspaceSpec => ({
+  name: t`交易布局`,
+  layout: {
+    split: 'row',
+    ratio: 0.62,
+    children: [
+      { panels: [{ kind: 'chart', group: 'A' }] },
+      {
+        split: 'column',
+        ratio: 0.26,
+        children: [
+          { panels: [{ kind: 'watchlist', group: 'A' }] },
+          {
+            split: 'column',
+            ratio: 0.514,
+            children: [
+              { panels: [{ kind: 'symbolDetails', group: 'A' }] },
+              {
+                panels: [
+                  { kind: 'dom', group: 'A' },
+                  { kind: 'positions', group: 'A' },
+                  { kind: 'orders', group: 'A' },
+                  { kind: 'accounts', group: 'A' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+})
+
+/**
+ * 新标签按工作区的市场范围搭什么首屏（#2236，用户 2026-11-21：A 股是盯盘分析终端，不做交易）：A 股进门先看全市场，不是订单簿。
+ * 目前取「A 股盘面」（市场状态、板块热度、连板梯队、宽度、榜单、异动）；#2194 的「题材涨停」首屏合进来后，把这一条换成它的编号。
+ * 没写的市场仍是空白新标签；交易布局留在模板菜单里（trading-desk）。
+ */
+export const DEFAULT_TEMPLATE: Partial<Record<MarketScope, string>> = { cn: 'cn-overview' }
+
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
+  {
+    id: 'trading-desk',
+    group: 'general',
+    name: () => t`交易布局`,
+    description: () => t`图表、自选、品种详情，右下一格叠着市场深度、仓位、订单、账户`,
+    spec: tradingDesk,
+  },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({
     id: item.id,
     group: item.group,

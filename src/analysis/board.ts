@@ -362,10 +362,11 @@ const POOL = (pool: 'cn.limitUp' | 'cn.broken' | 'cn.limitDown' | 'cn.prevLimitU
 // 没收的：「盘中实时看盘模板白色主题」是「综合看盘」换浅色，我们用主题切换；组件仓库就是看板的「添加组件」；早晚报是盘前的「早报」与盘后的「复盘总结」。
 // 每格的行列是照 1600×900 估的，没有逐格实测。
 
-export type BoardGroup = 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
+export type BoardGroup = 'general' | 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
 
 /** 模板菜单里的分组，顺序照复盘吧「更多」。 */
 export const BOARD_GROUPS: readonly { id: BoardGroup; name: () => string }[] = [
+  { id: 'general', name: () => t`通用` },
   { id: 'pre', name: () => t`A 股 · 盘前准备` },
   { id: 'live', name: () => t`A 股 · 盘中盯盘` },
   { id: 'after', name: () => t`A 股 · 盘后复盘` },

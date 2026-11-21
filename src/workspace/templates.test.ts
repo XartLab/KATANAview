@@ -18,7 +18,7 @@ describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
     }
   })
 
-  it('每份内置看板都是一份模板；六组每组至少一份', () => {
+  it('每份内置看板都是一份模板；每个分组至少一份', () => {
     for (const board of BUILT_IN_BOARDS) expect(WORKSPACE_TEMPLATES.some((item) => item.id === board.id)).toBe(true)
     for (const group of BOARD_GROUPS)
       expect(WORKSPACE_TEMPLATES.filter((template) => template.group === group.id).length).toBeGreaterThan(0)
