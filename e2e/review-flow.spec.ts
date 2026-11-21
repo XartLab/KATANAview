@@ -165,7 +165,9 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
   await createTask(page, {
     name: '收盘后复盘',
     prompt: `reply:复盘[^dataset:cn.sentiment]\\n${fence(recap('2026-11-12'))}\\n${fence(nextDay('2026-11-12'))}`,
-    trigger: { kind: 'cron', cron: '30 15 * * 1-5', tradingDays: 'cn' },
+    // 时区照运行中心的表单默认写上海（TaskForm 的默认值）：不写是「服务所在机器的时区」，CI 的服务跑在 UTC，
+    // 15:30 就成了北京 23:30，车道拨到北京 15:30 不会触发（#2215）。
+    trigger: { kind: 'cron', cron: '30 15 * * 1-5', timezone: 'Asia/Shanghai', tradingDays: 'cn' },
   })
   await setTime(page, beijing('2026-11-12T15:29:00'))
   await setTime(page, beijing('2026-11-12T15:30:00'))
