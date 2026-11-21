@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { execFile } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { WIDGET_DATASET_NAMESPACES } from '@katana/widget-sdk'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../access.ts'
@@ -77,6 +83,52 @@ describe('生成的类型声明', () => {
   it('同一份目录永远生成同一份文本', () => {
     expect(renderDatasetTypes(datasetCatalog())).toBe(text)
   })
+})
+
+describe('生成的类型真的起作用（用 TypeScript 编一遍）', () => {
+  const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
+  it('声明能编译；已登记的数据集参数写错、字段类型写错都报错，没登记的编号仍可用', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-types-'))
+    try {
+      writeFileSync(join(dir, 'katana-datasets.d.ts'), renderDatasetTypes(datasetCatalog()))
+      writeFileSync(
+        join(dir, 'probe.ts'),
+        [
+          "import type { WidgetHost } from '@katana/widget-sdk'",
+          'declare const host: WidgetHost',
+          "export async function typed() { const table = await host.query('cn.boards', { type: 'concept' }); const name: string | null = table.rows[0]!.name; return name }",
+          '// @ts-expect-error 参数的枚举值不对',
+          "export const badParam = host.query('cn.boards', { type: 'bogus' })",
+          '// @ts-expect-error 缺必填参数 type',
+          "export const missing = host.query('cn.boards', {})",
+          '// @ts-expect-error name 是 string | null，不是 number',
+          "export async function wrongRow() { const table = await host.query('cn.boards', { type: 'concept' }); const n: number = table.rows[0]!.name; return n }",
+          "export const free = host.query('pack.my.dataset', { anything: 1 })",
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(dir, 'tsconfig.json'),
+        JSON.stringify({
+          compilerOptions: {
+            strict: true,
+            noEmit: true,
+            module: 'esnext',
+            moduleResolution: 'bundler',
+            target: 'es2023',
+            lib: ['es2023', 'dom'],
+            types: [],
+            allowImportingTsExtensions: true,
+            paths: { '@katana/widget-sdk': [join(REPO, 'packages/widget-sdk/src/index.ts')] },
+          },
+          include: ['*.ts'],
+        }),
+      )
+      await promisify(execFile)(join(REPO, 'node_modules/.bin/tsrs'), ['-p', join(dir, 'tsconfig.json')], { cwd: REPO })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })
 
 describe('GET /datasets', () => {

@@ -84,7 +84,11 @@ export type WidgetHost = {
    * `katana-pack types` 从目录生成类型，生成以后编号、参数与行都有类型提示。目录里没有的编号（扩展自带的运行器数据集）走第二种写法。
    */
   query<K extends DatasetId>(dataset: K, params?: DatasetParams<K>): Promise<QueryTable<DatasetRow<K>>>
-  query(dataset: string, params?: Record<string, JsonValue>): Promise<QueryTable>
+  // 编号是目录里登记过的，就只认第一种写法（参数写错要报错，不能悄悄退到没有类型的这一种）。
+  query<S extends string>(
+    dataset: S extends DatasetId ? never : S,
+    params?: Record<string, JsonValue>,
+  ): Promise<QueryTable>
   /** 调平台函数：closes 是品种最近 count 根 K 线的收盘价；bars 是这 count 根的 OHLCV（升序，最后一根是最新的）。 */
   call<N extends PlatformCall['name']>(
     name: N,
