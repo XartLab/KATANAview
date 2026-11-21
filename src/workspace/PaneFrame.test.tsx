@@ -216,13 +216,14 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
   })
 })
 
-const withPanel = (widget: PanelInstance, toolbar?: boolean) =>
+const withPanel = (widget: PanelInstance, toolbar?: boolean, titleBesideToolbar?: boolean) =>
   renderToStaticMarkup(
     <PaneFrame
       widgets={[widget]}
       activeWidgetIndex={0}
       position={1}
       toolbar={toolbar ? <div>工具条</div> : undefined}
+      {...(titleBesideToolbar ? { titleBesideToolbar } : {})}
       catalog={[]}
       focused={false}
       maximized={false}
@@ -243,6 +244,10 @@ describe('PaneFrame 的二级标题（#27）', () => {
   // axe heading-order：空态的 h3 要有上级 h2。
   it('有工具条时标题看不见，但还在', () => {
     expect(withPanel(panel('a'), true)).toContain('<h2 class="kc-visually-hidden">市场深度</h2>')
+  })
+
+  it('工具条只有联动灯时标题照常显示（品种详情格头部不空着）', () => {
+    expect(withPanel(panel('a'), true, true)).toContain('<h2 class="kc-pane-title">市场深度</h2>')
   })
 
   it('没工具条、或改过名时照常显示', () => {

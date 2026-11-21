@@ -10,7 +10,7 @@ import { FreezeTool } from './FreezeTool'
 import { DropdownTool } from './MenuEntries'
 import { ToolButton } from './PanelToolbar'
 import { SymbolBlock } from './SymbolBlock'
-import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from './types'
+import type { MenuEntry, PanelContext, PanelSpec, SyncFlag, ToolSpec } from './types'
 
 // 各面板共用的工具条项：联动组与品种（照 OpenMarket 的 Link 与品种块），都是定位元素，不能隐藏；
 // 冻结与清空给成交带类面板用（freeze-clear.ts）；分段按钮切一个设置（单位、方向、视图……）。
@@ -67,6 +67,10 @@ export const groupTool: ToolSpec = {
   ),
   menu: (ctx) => ({ type: 'submenu', label: t`联动组`, entries: groupEntries(ctx) }),
 }
+
+/** 工具条里只有联动灯（一个小圆点，不占宽）：格子头部有地方写标题，不必藏起来（PaneFrame 的 titleBesideToolbar）。 */
+export const onlyGroupTool = (spec: PanelSpec): boolean =>
+  spec.tools !== undefined && spec.tools.length > 0 && spec.tools.every((tool) => tool.id === groupTool.id)
 
 export const symbolTool: ToolSpec = {
   id: 'symbol',
