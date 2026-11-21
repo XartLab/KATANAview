@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { z } from 'zod'
 import { CN_DATASETS } from './cn/datasets.ts'
 import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, CRYPTO_TICKERS } from './crypto.ts'
-import { describeDataset, shapeOfSpec, shapeProblem, type DatasetDefinition } from './dataset.ts'
+import { datasetSpecSchema, describeDataset, shapeOfSpec, shapeProblem, type DatasetDefinition } from './dataset.ts'
 import { MACRO_DATASETS } from './macro.ts'
 import { US_SESSIONS } from './us.ts'
 import { sourceInfoSchema } from './protocol.ts'
@@ -91,5 +91,80 @@ describe('数据集的形状', () => {
     ).toThrow(/shape event/)
     expect(shapeProblem('series', [{ name: 'v', label: 'v', type: 'number', role: 'value' }])).not.toBeNull()
     expect(shapeProblem('matrix', DEFINITION.fields)).not.toBeNull()
+  })
+})
+
+// 决策记录 0058：字段标「可相加」（#2231），矩形树的大小只从这些字段里挑。
+describe('字段可相加', () => {
+  const STANDARD: readonly DatasetDefinition[] = [
+    ...CN_DATASETS,
+    ...MACRO_DATASETS,
+    CRYPTO_TICKERS,
+    CRYPTO_FUNDING,
+    CRYPTO_OPEN_INTEREST,
+    US_SESSIONS,
+  ]
+  const PROVIDED = {
+    refresh: { kind: 'once' },
+    origin: { provider: 'x', official: false, note: '' },
+  } as const
+  const spec = (fields: DatasetDefinition['fields']) => ({
+    ...describeDataset(DEFINITION, PROVIDED),
+    fields,
+  })
+
+  it('只能写在数值、value 角色的字段上；百分比、价格类的单位（% 与 ratio）不许标', () => {
+    const wrong = STANDARD.flatMap((item) =>
+      item.fields.flatMap((field) => {
+        if (!field.additive) return []
+        const ok = field.type === 'number' && field.role === 'value' && field.unit !== '%' && field.unit !== 'ratio'
+        return ok ? [] : [`${item.id}.${field.name}`]
+      }),
+    )
+    expect(wrong).toEqual([])
+  })
+
+  it('标了哪些写死在这里：加数据集或字段要有意地改这张表（价格、涨跌幅、比率、排名、次数、累计值、有正有负的净额都不标）', () => {
+    const marked = Object.fromEntries(
+      STANDARD.flatMap((item) => {
+        const names = item.fields.filter((field) => field.additive).map((field) => field.name)
+        return names.length > 0 ? [[item.id, names]] : []
+      }),
+    )
+    expect(marked).toEqual({
+      'cn.limitUp': ['amount', 'floatMarketCap', 'marketCap', 'sealAmount'],
+      'cn.broken': ['amount', 'floatMarketCap', 'marketCap'],
+      'cn.limitDown': ['amount', 'floatMarketCap', 'marketCap', 'sealAmount'],
+      'cn.prevLimitUp': ['amount', 'floatMarketCap', 'marketCap'],
+      'cn.limitUpReasons': ['sealAmount'],
+      'cn.ladder': ['sealAmount'],
+      'cn.dragonTiger': ['buyAmount', 'sellAmount', 'dealAmount', 'amount', 'floatMarketCap'],
+      'cn.dragonTigerSeats': ['buyAmount', 'sellAmount'],
+      'cn.snapshot': ['amount', 'volume', 'marketCap', 'floatMarketCap'],
+      'cn.changes': ['volume', 'amount'],
+      'cn.boards': ['marketCap'],
+      'cn.breadth': ['amount'],
+      'cn.fundFlow': ['inflow', 'outflow'],
+      'cn.stockFlow': ['amount'],
+      'cn.futures': ['openInterest', 'volume'],
+      'cn.futuresOI': ['volume', 'long', 'short'],
+      'cn.auction': ['amount', 'volume', 'lateAmount'],
+      'crypto.tickers': ['quoteVolume'],
+    })
+  })
+
+  it('随能力声明推给前端；不写就是没有这个键', () => {
+    const base = { name: 'x', label: 'x', type: 'number', role: 'value' } as const
+    const parsed = datasetSpecSchema.parse(spec([base, { ...base, name: 'y', additive: true }]))
+    expect(parsed.fields[0]).not.toHaveProperty('additive')
+    expect(parsed.fields[1].additive).toBe(true)
+  })
+
+  it('写在文字、百分比、非 true 的字段上，能力声明过不了校验', () => {
+    const base = { name: 'x', label: 'x', type: 'number', role: 'value' } as const
+    expect(datasetSpecSchema.safeParse(spec([{ ...base, type: 'text', additive: true }])).success).toBe(false)
+    expect(datasetSpecSchema.safeParse(spec([{ ...base, role: 'percent', additive: true }])).success).toBe(false)
+    expect(datasetSpecSchema.safeParse(spec([{ ...base, additive: false as unknown as true }])).success).toBe(false)
+    expect(datasetSpecSchema.safeParse(spec([{ ...base, additive: true }])).success).toBe(true)
   })
 })

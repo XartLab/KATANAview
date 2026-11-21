@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // A 股板块行情与涨跌分布的标准数据集（#629，跟踪票 #626）。字段与单位只在这里定义，哪个连接能提供就在能力声明里写上。
@@ -40,7 +40,7 @@ export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
     field('price', 'Index', 'number', 'value'),
     field('change', 'Change pts', 'number', 'value'),
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
-    field('marketCap', 'Market cap', 'number', 'value', CNY),
+    additive(field('marketCap', 'Market cap', 'number', 'value', CNY)),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
     field('rising', 'Rising', 'number', 'value'),
     field('falling', 'Falling', 'number', 'value'),
@@ -76,7 +76,7 @@ export const CN_BREADTH: DatasetDefinition = {
     field('rising', 'Rising', 'number', 'value'),
     field('unchanged', 'Unchanged', 'number', 'value'),
     field('falling', 'Falling', 'number', 'value'),
-    field('amount', 'Turnover value', 'number', 'value', CNY),
+    additive(field('amount', 'Turnover value', 'number', 'value', CNY)),
   ],
 }
 

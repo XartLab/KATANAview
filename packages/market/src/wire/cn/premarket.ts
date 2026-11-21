@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // A 股盘前与场外的标准数据集（#2166，跟踪票 #2164）：隔夜外盘 cn.overseas、全球指数 cn.globalIndices、国内期货主连 cn.futures、
@@ -79,8 +79,8 @@ export const CN_FUTURES: DatasetDefinition = {
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
     field('change3d', 'Change over 3 days', 'number', 'percent', PERCENT),
     field('change7d', 'Change over 7 days', 'number', 'percent', PERCENT),
-    field('openInterest', 'Open interest', 'number', 'value'),
-    field('volume', 'Volume', 'number', 'value'),
+    additive(field('openInterest', 'Open interest', 'number', 'value')),
+    additive(field('volume', 'Volume', 'number', 'value')),
     field('quoteTime', 'Quote time', 'time', 'time'),
   ],
 }
@@ -104,13 +104,13 @@ export const CN_FUTURES_OI: DatasetDefinition<typeof cnFuturesOIParams> = {
     field('contract', 'Contract', 'text', 'key'),
     field('rank', 'Rank', 'number', 'value'),
     field('volumeMember', 'Member by volume', 'text', 'label'),
-    field('volume', 'Volume', 'number', 'value'),
+    additive(field('volume', 'Volume', 'number', 'value')),
     field('volumeChange', 'Volume change', 'number', 'value'),
     field('longMember', 'Member by long position', 'text', 'label'),
-    field('long', 'Long position', 'number', 'value'),
+    additive(field('long', 'Long position', 'number', 'value')),
     field('longChange', 'Long change', 'number', 'value'),
     field('shortMember', 'Member by short position', 'text', 'label'),
-    field('short', 'Short position', 'number', 'value'),
+    additive(field('short', 'Short position', 'number', 'value')),
     field('shortChange', 'Short change', 'number', 'value'),
   ],
 }
@@ -159,9 +159,9 @@ export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
     field('board', 'Board', 'text', 'category'),
     field('price', 'Auction price', 'number', 'value', 'CNY'),
     field('changePercent', 'Auction change', 'number', 'percent', PERCENT),
-    field('amount', 'Auction turnover', 'number', 'value', 'CNY'),
-    field('volume', 'Auction volume', 'number', 'value', 'shares'),
-    field('lateAmount', 'Turnover added after 09:20', 'number', 'value', 'CNY'),
+    additive(field('amount', 'Auction turnover', 'number', 'value', 'CNY')),
+    additive(field('volume', 'Auction volume', 'number', 'value', 'shares')),
+    additive(field('lateAmount', 'Turnover added after 09:20', 'number', 'value', 'CNY')),
   ],
 }
 
