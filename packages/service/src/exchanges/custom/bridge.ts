@@ -50,6 +50,12 @@ export type BarsFeedOptions = {
   source: DataSource
   /** 现在（毫秒）：没给 end 的请求取到现在为止。 */
   now: () => number
+  /**
+   * 这个周期向上游一次最多取多少根（单页的源：上限减去闭区间多给的两根，sources.ts）；没有限制是 undefined。
+   * 图表一次要的比它多时，窗口切成几段各取一次再接起来，结果与一次取完一样；不切的话上游给满一页就报 truncated，
+   * 图表往左翻历史（一页 1000 根）总会撞上。
+   */
+  maxBarsPerRequest?: (schema: OhlcvSchemaName) => number | undefined
 }
 
 /** 没有声明实时（poll）的周期：不推，状态报没有实时（不假装在推）。 */
@@ -90,13 +96,22 @@ export function createBarsFeed(options: BarsFeedOptions): Pick<ServedFeed, 'getB
       const requested = request.start === undefined ? 0n : msToNs(request.start)
       const start = requested > earliest ? requested : earliest
       if (end <= start) return []
-      const records = (await source.request!({
-        schema,
-        instrument: request.symbol,
-        start,
-        end,
-        signal: request.signal,
-      })) as RecordOf<OhlcvSchemaName>[]
+      const step = options.maxBarsPerRequest?.(schema)
+      const stride = step === undefined ? undefined : OHLCV_INTERVAL_NS[schema] * BigInt(Math.max(1, step))
+      // 从右往左一段一段取（最新的先取），已经够 limit 根就不再往左。
+      let records: RecordOf<OhlcvSchemaName>[] = []
+      for (let to = end; to > start && records.length < request.limit;) {
+        const from = stride !== undefined && to - stride > start ? to - stride : start
+        const part = (await source.request!({
+          schema,
+          instrument: request.symbol,
+          start: from,
+          end: to,
+          signal: request.signal,
+        })) as RecordOf<OhlcvSchemaName>[]
+        records = [...part, ...records]
+        to = from
+      }
       return records.slice(-request.limit).map(ohlcvToBar)
     },
   }

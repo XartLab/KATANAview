@@ -109,6 +109,32 @@ describe('单页的源', () => {
   })
 })
 
+describe('单页的源：原生周期也不撞单页上限', () => {
+  const single = DEMO_YAML.replace('paginator: { type: time, page_size: 3 }', 'single_page: { max_records: 40 }')
+
+  it('图表一次要的根数不少于单页上限（往左翻历史一页 1000 根）：窗口切成几段各取一次再接起来，不报 truncated，也不少根', async () => {
+    const { feed } = open(single)
+    const bars = await feed.getBars({ symbol: ID, interval: 'M1', limit: 100, end: FIRST_BAR + 120 * MINUTE, signal })
+    expect(bars.map((bar) => bar.time)).toEqual(Array.from({ length: 100 }, (_, i) => FIRST_BAR + (21 + i) * MINUTE))
+  })
+
+  it('实时合成的补桶要桶里已收完的底柱（12:45 时 1 小时桶里已有 45 根，比单页上限 40 多）：照样补得上，量 = 45 根整分钟线 + 走动中的这根', async () => {
+    const { feed } = open(single, FIRST_BAR + 225 * MINUTE + 10_000)
+    const bars: Bar[] = []
+    const statuses: boolean[] = []
+    const stop = feed.subscribeBars(
+      { symbol: ID, interval: 'H1' },
+      (bar) => bars.push(bar),
+      (live) => statuses.push(live),
+    )
+    await vi.waitFor(() => expect(bars.length).toBeGreaterThan(0))
+    expect(statuses).not.toContain(false)
+    expect(bars.at(-1)!.time).toBe(FIRST_BAR + 180 * MINUTE)
+    expect(bars.at(-1)!.volume).toBeCloseTo(45 * 60 + 11, 6)
+    stop()
+  })
+})
+
 describe('合不出来的周期', () => {
   it('只有 1 分钟时日线合不出来（日以上不从日内合）：中文报错，说清源有哪些周期', async () => {
     const { feed } = open()

@@ -116,13 +116,16 @@ export function customAdapter(
       }),
     ),
   }
-  const nativeSet = nativeIntervals(declaredSchemas(config, 'history').filter((schema) => isOhlcvSchema(schema)))
-  // 向底周期一次取多少根：单页的源返回条数到了上限就报 truncated（history.ts），所以每页比最小的上限少两根（闭区间的上游窗口两头各可能多给一根），永远不撞它；翻页的源不限，用合成的默认值。
-  const caps = declaredSchemas(config, 'history').flatMap((schema) => {
+  const barSchemas = declaredSchemas(config, 'history').filter((schema) => isOhlcvSchema(schema))
+  const nativeSet = nativeIntervals(barSchemas)
+  // 向底周期一次取多少根：单页的源返回条数到了上限就报 truncated（history.ts），所以每次比这个周期的上限少两根（闭区间的上游窗口两头各可能多给一根），永远不撞它；
+  // 翻页的源不限。桥的 getBars 按它切窗口（bridge.ts），合成每页要的根数也按声明了单页上限的 K 线周期里最小的那个（合成的底周期是哪个事先不知道，取保守的），不拿别的 schema 的上限拖慢它。
+  const barsPerRequest = (schema: string): number | undefined => {
     const max = config.records[schema]?.history?.single_page?.max_records
-    return max === undefined ? [] : [max]
-  })
-  const page = caps.length > 0 ? Math.max(1, Math.min(...caps) - 2) : undefined
+    return max === undefined ? undefined : Math.max(1, max - 2)
+  }
+  const caps = barSchemas.flatMap((schema) => barsPerRequest(schema) ?? [])
+  const page = caps.length > 0 ? Math.min(...caps) : undefined
   const providers = new Map(
     Object.keys(config.datasets).map((id) => [id, providerFor(config, id, { fetch: options.fetch, now: options.now })]),
   )
@@ -148,10 +151,13 @@ export function customAdapter(
         // 只声明了较细的 K 线周期时（如只有 ohlcv-1m），图表要的较粗周期由已声明的、能整除它的最粗周期合成（5 分钟从 1 分钟、4 小时从 1 小时），
         // 桶边界按 UTC 对齐（待定：日线以上按场所时区，场所时区这一版不带，#193）；合不出来的才报没有这个周期。
         if (info.capabilities.bars?.ok)
-          served.feed = withResample(createBarsFeed({ source: records, now: clock.now }), {
-            native: () => nativeSet,
-            page,
-          })
+          served.feed = withResample(
+            createBarsFeed({ source: records, now: clock.now, maxBarsPerRequest: barsPerRequest }),
+            {
+              native: () => nativeSet,
+              page,
+            },
+          )
       }
       return served
     },
