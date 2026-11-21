@@ -2444,6 +2444,11 @@ msgstr "KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #205
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.multiMinute.reference"
+msgstr "KATANA · 通达信「多股同列」、TradingView 多图布局（自选分组并排的今日分时）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
@@ -6995,6 +7000,11 @@ msgstr "多头增减"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.multiMinute.title"
+msgstr "多股分时"
 
 #: src/workspace/templates.ts
 msgid "多股同屏"

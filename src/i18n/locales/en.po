@@ -2444,6 +2444,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.multiMinute.reference"
+msgstr "KATANA · TDX multi-stock columns, TradingView multi-chart layout (watchlist group side by side as today's intraday)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.help.reference"
 msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
 
@@ -6995,6 +7000,11 @@ msgstr "Long change"
 #: src/analysis/board.ts
 msgid "多日区间涨跌排名，与今天的涨跌幅、成交额、换手榜"
 msgstr "Multi-day range gain and loss rankings, alongside today's change, turnover and turnover-rate boards"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.multiMinute.title"
+msgstr "Multi-intraday"
 
 #: src/workspace/templates.ts
 msgid "多股同屏"
