@@ -75,6 +75,27 @@ describe('parseBoard', () => {
     )
     expect(parsed?.tiles[0]).toMatchObject({ active: 0, params: { x: '{"n":1}' } })
   })
+
+  it('换画法（views）：这一格里工具的留着，不是这一格工具的、不是组件名写法的丢掉', () => {
+    const parsed = parseBoard(
+      JSON.stringify({
+        tiles: [
+          {
+            id: 'a',
+            x: 0,
+            y: 0,
+            w: 8,
+            h: 6,
+            tools: ['cn-limit-pools', 'cn-news'],
+            views: { 'cn-limit-pools': 'BarList', other: 'Table', 'cn-news': 3, 'cn-news ': 'Timeline' },
+          },
+        ],
+      }),
+    )
+    expect(parsed?.tiles[0].views).toEqual({ 'cn-limit-pools': 'BarList' })
+    const none = parseBoard(JSON.stringify({ tiles: [{ id: 'a', x: 0, y: 0, w: 8, h: 6, tools: ['x'], views: {} }] }))
+    expect('views' in none!.tiles[0]).toBe(false)
+  })
 })
 
 describe('applyBoardAction', () => {
@@ -127,6 +148,45 @@ describe('applyBoardAction', () => {
       many = applyBoardAction(many, { type: 'add', tool: 'cn-indices' })
     expect(many.tiles).toHaveLength(MAX_BOARD_TILES)
     expect(boardText(many).length).toBeLessThan(MAX_BOARD_CHARS)
+  })
+
+  it('换画法：存进这一格的 views；选回默认（null）就删掉这一项，没有了连 views 都不留；没变就是同一个对象', () => {
+    const start = board()
+    const tool = start.tiles[1].tools[0]
+    const chosen = applyBoardAction(start, { type: 'view', tile: 'b', tool, view: 'BarList' })
+    expect(chosen.tiles[1].views).toEqual({ [tool]: 'BarList' })
+    expect(chosen.tiles[0]).toBe(start.tiles[0])
+    const other = start.tiles[1].tools[1]
+    const both = applyBoardAction(chosen, { type: 'view', tile: 'b', tool: other, view: 'Treemap' })
+    expect(both.tiles[1].views).toEqual({ [tool]: 'BarList', [other]: 'Treemap' })
+    expect(applyBoardAction(both, { type: 'view', tile: 'b', tool, view: 'BarList' })).toBe(both)
+    const back = applyBoardAction(chosen, { type: 'view', tile: 'b', tool, view: null })
+    expect('views' in back.tiles[1]).toBe(false)
+    expect(applyBoardAction(start, { type: 'view', tile: 'b', tool, view: null })).toBe(start)
+    // 没有这一格、这一格没有这个工具、组件名写得不对：原样。
+    expect(applyBoardAction(start, { type: 'view', tile: 'zz', tool, view: 'BarList' })).toBe(start)
+    expect(applyBoardAction(start, { type: 'view', tile: 'b', tool: 'nope', view: 'BarList' })).toBe(start)
+    expect(applyBoardAction(start, { type: 'view', tile: 'b', tool, view: '' })).toBe(start)
+    // 存进布局文本再读出来还在。
+    expect(parseBoard(boardText(both))?.tiles[1].views).toEqual({ [tool]: 'BarList', [other]: 'Treemap' })
+  })
+
+  it('关页签：那个工具换的画法一起丢', () => {
+    const start = board()
+    const [first, second] = start.tiles[1].tools
+    const set = applyBoardAction(applyBoardAction(start, { type: 'view', tile: 'b', tool: first, view: 'BarList' }), {
+      type: 'view',
+      tile: 'b',
+      tool: second,
+      view: 'Treemap',
+    })
+    const closed = applyBoardAction(set, { type: 'close', tile: 'b', index: 1 })
+    expect(closed.tiles[1].views).toEqual({ [first]: 'BarList' })
+    const closedFirst = applyBoardAction(
+      applyBoardAction(start, { type: 'view', tile: 'b', tool: second, view: 'Treemap' }),
+      { type: 'close', tile: 'b', index: 1 },
+    )
+    expect('views' in closedFirst.tiles[1]).toBe(false)
   })
 
   it('关页签：当前页签往前收，那个工具的输入值一起丢；只剩一个时整格移除', () => {

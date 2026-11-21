@@ -1116,6 +1116,8 @@ export const builtInToolSettings = (id: string): Record<string, string> => ({
   board: '',
   definition: '',
   params: '',
+  // 换画法（analysis/view-switch.ts）按工具编号存，换了工具就清掉。
+  views: '',
   tool: id,
 })
 
