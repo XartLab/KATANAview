@@ -178,6 +178,17 @@ const openHijack = (page: Page, autostart: boolean) =>
     settings: hijackSettings(autostart),
     peer: { kind: 'chart', symbol: SIM1, settings: {} },
   })
+// 格子（iframe）现在的高度，走 CDP 且不带手势。
+async function frameHeight(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+  const { result } = await cdp.send('Runtime.evaluate', {
+    expression: "document.querySelector('iframe.kc-widget-frame').style.height",
+    userGesture: false,
+    returnByValue: true,
+  })
+  await cdp.detach()
+  return result.value as string
+}
 const peerSymbol = (page: Page) => page.locator('#pane2').getByRole('button', { name: /^品种：/ })
 
 test('恶意部件：用户没点它，后台抢焦点再换品种，宿主拒了，同组图表不动', async ({ page }) => {
@@ -205,21 +216,7 @@ test('恶意部件：指针停在它上面，但没点没按（没有用户手�
   // 只移动指针：不是手势。部件在指针第一次移上来时开始它的 12 次尝试。
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   // 部件做完 12 次后把格子高度设成 300（全被拒）或 400（有被接受的）；这里也走 CDP 读，免得读取本身带手势。
-  await expect
-    .poll(
-      async () => {
-        const cdp = await page.context().newCDPSession(page)
-        const { result } = await cdp.send('Runtime.evaluate', {
-          expression: "document.querySelector('iframe.kc-widget-frame').style.height",
-          userGesture: false,
-          returnByValue: true,
-        })
-        await cdp.detach()
-        return result.value as string
-      },
-      { timeout: 15_000 },
-    )
-    .toBe('300px')
+  await expect.poll(() => frameHeight(page), { timeout: 15_000 }).toBe('300px')
   await expect(peerSymbol(page)).toContainText('SIM1')
 })
 
@@ -230,4 +227,19 @@ test('用户在部件里真点一下，宿主窗口就有了用户手势（跨�
   await expect.poll(activeNow, { timeout: 15_000 }).toBe(false)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   expect(await activeNow()).toBe(true)
+})
+
+test('恶意部件：用户刚在同组的图表上点过，指针又移到部件上：被拒，图表不动（回看窗口）', async ({ page }) => {
+  await openHijack(page, false)
+  const box = (await page.locator('iframe.kc-widget-frame').boundingBox())!
+  const peer = (await page.locator('#pane2').boundingBox())!
+  const activeNow = await activationReader(page)
+  await expect.poll(activeNow, { timeout: 15_000 }).toBe(false)
+  // 用户在同组的图表里点一下：宿主页上的手势，不在部件里；窗口里有未过期的手势，之后指针移到部件上，两闸（手势、hover）都满足。
+  await page.mouse.click(peer.x + peer.width / 2, peer.y + peer.height / 2)
+  expect(await activeNow()).toBe(true)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  // 部件在指针移上来时开始 12 次尝试（共约 3 秒，都在 5 秒的瞬时手势窗口里）：宿主记得最后一次手势在宿主页上，全部拒。
+  await expect.poll(() => frameHeight(page), { timeout: 15_000 }).toBe('300px')
+  await expect(peerSymbol(page)).toContainText('SIM1')
 })

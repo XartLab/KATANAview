@@ -14,6 +14,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { createWidgetApi } from './widget-api'
+import { HOST_GESTURE_EVENTS, userOperatingWidget } from './widget-gesture'
 import { parseParams } from './widget-params'
 import { locateWidget } from './widget-source'
 import { readWidgetAppearance, readWidgetTokens } from './widget-tokens'
@@ -83,13 +84,32 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
     if (frame) frame.style.height = `${height}px`
   })
 
-  // 用户正在这一格里操作：这一刻指针在这一格的 iframe 上，并且所在窗口有一次还没过期的用户手势（navigator.userActivation，点击、按键；
-  // 手势发生在跨源 iframe 里也会让父窗口激活）。不用焦点：沙箱 iframe 自己调 window.focus() 就能抢到焦点（2026-11-21 在 Chromium 里实测，
-  // 决策记录 0053 的 2026-11-21 修订），而脚本调用不产生用户手势。用 iframe 自己的 ownerDocument：弹出窗口里 window 不是全局那个。
+  // 宿主页上最近一次用户手势的时间（所在窗口的 performance.now 时基）。跨源 iframe 里的点击与按键不会派发到宿主文档，
+  // 所以捕获阶段收到的都是宿主页上的手势；只认 isTrusted（脚本造的事件不算）。弹出窗口里 window 不是全局那个，取容器自己的。
+  const lastHostGesture = useRef(Number.NEGATIVE_INFINITY)
+  useEffect(() => {
+    const win = chosen && serviceUrl ? container.current?.ownerDocument.defaultView : null
+    if (!win) return
+    const record = (event: Event) => {
+      if (event.isTrusted) lastHostGesture.current = event.timeStamp
+    }
+    for (const type of HOST_GESTURE_EVENTS) win.addEventListener(type, record, { capture: true })
+    return () => {
+      for (const type of HOST_GESTURE_EVENTS) win.removeEventListener(type, record, { capture: true })
+    }
+  }, [chosen, serviceUrl])
+
+  // 用户正在这一格里操作（规则与理由在 widget-gesture.ts；2026-11-21 在 Chromium 里实测沙箱 iframe 自己调 window.focus() 就能抢到焦点，
+  // 所以不看焦点，决策记录 0053 的 2026-11-21 修订）。用 iframe 自己的 ownerDocument：弹出窗口里 document 不是全局那个。
   const userActive = useEffectEvent(() => {
     const frame = container.current?.querySelector('iframe')
-    const activation = frame?.ownerDocument.defaultView?.navigator.userActivation
-    return !!frame && !!activation?.isActive && frame.matches(':hover')
+    const win = frame?.ownerDocument.defaultView
+    if (!frame || !win) return false
+    return userOperatingWidget({
+      hovered: frame.matches(':hover'),
+      activationActive: win.navigator.userActivation.isActive,
+      sinceHostGestureMs: win.performance.now() - lastHostGesture.current,
+    })
   })
 
   useEffect(() => {
