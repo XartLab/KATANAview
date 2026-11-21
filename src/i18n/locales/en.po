@@ -1359,6 +1359,10 @@ msgstr "{where}: instrument needs an instrument"
 msgid "ledger.order.badIntentId"
 msgstr "{where}: intentId must be a string of at most {MAX_ID} characters"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
+msgstr "{where}: the single-page limit for candles cannot be less than {detail}. Each page requests two fewer bars than the limit, to allow for one extra bar at each end of the upstream's closed-interval window, so a smaller limit can fetch no bars at all"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.badKind"

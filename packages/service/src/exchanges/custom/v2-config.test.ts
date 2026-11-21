@@ -106,6 +106,22 @@ describe('v2 配置', () => {
     )
   })
 
+  it('K 线的 single_page.max_records 至少 3：取数每页少要两根留余量，小于 3 一根也取不出来，保存时报错并写明最小值', () => {
+    const single = DEMO_YAML.replace('      paginator: { type: time, page_size: 3 }\n', '').replace(
+      '      rpm: 6000',
+      '      single_page: { max_records: 3 }\n      rpm: 6000',
+    )
+    expect(codes(single)).toEqual([])
+    for (const small of ['2', '1'])
+      expect(problemsOf(single.replace('max_records: 3', `max_records: ${small}`))).toEqual([
+        {
+          path: ['records', 'ohlcv-1m', 'history', 'single_page', 'max_records'],
+          code: 'single_page_too_small',
+          detail: '3',
+        },
+      ])
+  })
+
   it('history 二选一：paginator 或 single_page；两样都没有、两样都有、limit_order 配了翻页，保存时报错并写明原因', () => {
     const noPaging = DEMO_YAML.replace('      paginator: { type: time, page_size: 3 }\n', '')
     const history = ['records', 'ohlcv-1m', 'history']

@@ -13,7 +13,7 @@
 import { realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { parse as parsePath, resolve as resolvePath, sep } from 'node:path'
-import { ASSET_CLASSES } from '@katanaview/market/wire/standard/records'
+import { ASSET_CLASSES, isOhlcvSchema, type SchemaName } from '@katanaview/market/wire/standard/records'
 import { venueCodeSchema, VENUES } from '@katanaview/market/wire/standard/venue'
 import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
 import { parseDocument } from 'yaml'
@@ -321,6 +321,8 @@ export type ConfigProblem = {
     | 'paging_conflict'
     /** limit_order 配在没有 single_page 的 history 上。 */
     | 'bad_limit_order'
+    /** K 线 history 的 single_page.max_records 太小（detail 是最小值），扣掉留的余量后一根也取不出来。 */
+    | 'single_page_too_small'
     /** 本地文件源的 dir 太宽：detail 是 root、home 或 home_parent（主目录的上级，如 /home）。 */
     | 'unsafe_dir'
     | 'bad_template'
@@ -497,19 +499,32 @@ function checkRecord(schema: string, record: CustomRecordConfig, config: CustomS
   if (history) {
     problems.push(...checkParams([...base, 'history'], history.params, ['start', 'end', 'limit']))
     problems.push(...checkPartition(base, history))
-    problems.push(...checkCompleteness(base, history))
+    problems.push(...checkCompleteness(base, schema, history))
   }
   problems.push(...checkProbe(base, record, config))
   return problems
 }
 
+/** K 线的单页上限至少要多少：每页少要两根留余量，再加上至少一根要取的。 */
+const MIN_BAR_PAGE_RECORDS = 3
+
 /** 悄悄截断的口子：上游一页装不下窗口时，要么翻页，要么声明单页上限（满了就报 truncated）。 */
-function checkCompleteness(base: readonly string[], history: CustomHistoryConfig): ConfigProblem[] {
+function checkCompleteness(base: readonly string[], schema: string, history: CustomHistoryConfig): ConfigProblem[] {
   const path = [...base, 'history']
   const { paginator, single_page: singlePage, limit_order: limitOrder } = history
   if (paginator && singlePage) return [{ path, code: 'paging_conflict' }]
   if (!paginator && !singlePage) return [{ path, code: 'missing_paging' }]
   if (limitOrder && !singlePage) return [{ path: [...path, 'limit_order'], code: 'bad_limit_order' }]
+  // K 线取数每页比单页上限少要两根（闭区间的上游窗口两头各可能多给一根，不然满页就撞 truncated；sources.ts 的 barsPerRequest，771da3c），
+  // 上限不到 3 就一根也取不出来，K 线永远取不到：保存时拒绝，不留到看图时才发现。
+  if (singlePage && isOhlcvSchema(schema as SchemaName) && singlePage.max_records < MIN_BAR_PAGE_RECORDS)
+    return [
+      {
+        path: [...path, 'single_page', 'max_records'],
+        code: 'single_page_too_small',
+        detail: String(MIN_BAR_PAGE_RECORDS),
+      },
+    ]
   return []
 }
 

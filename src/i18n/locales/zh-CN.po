@@ -1359,6 +1359,10 @@ msgstr "{where}：instrument 要有品种"
 msgid "ledger.order.badIntentId"
 msgstr "{where}：intentId 要是不超过 {MAX_ID} 字的字符串"
 
+#: src/connections/custom-sources.ts
+msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
+msgstr "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.instrument.badKind"

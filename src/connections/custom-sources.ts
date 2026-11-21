@@ -209,6 +209,8 @@ export function describeProblem(problem: ConfigProblem): string {
       return t`${where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限`
     case 'bad_limit_order':
       return t`${where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定`
+    case 'single_page_too_small':
+      return t`${where}：K 线的单页上限不能小于 ${detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来`
     case 'unsafe_dir':
       return detail === 'root'
         ? t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
