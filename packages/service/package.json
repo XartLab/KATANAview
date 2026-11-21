@@ -25,6 +25,7 @@
   "dependencies": {
     "@katana/widget-sdk": "workspace:*",
     "@katanaview/alerts": "workspace:*",
+    "@katanaview/attention": "workspace:*",
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",

@@ -18,6 +18,9 @@ export type InboxOrigin = {
   runId?: string
 }
 
+/** 注意力路由对这一条的决定（决策记录 0057）：渠道与原因都是机器码，文字由界面翻；p 是处理概率，value 是处理的价值。 */
+export type InboxAttention = { channel: string; reason: string; p: number; value: number }
+
 export type InboxInput = {
   /** 谁发的：openalice、service（本机服务的任务）、alerts（价格告警）……；界面按它筛选。 */
   source: string
@@ -31,6 +34,8 @@ export type InboxInput = {
   key?: string
   /** 条目的时间（毫秒）；不给就是现在。镜像别处的条目时给它原来的时间。 */
   ts?: number
+  /** 注意力路由选的渠道与原因；只有通知路由写（alerts/router.ts），外部的 POST /inbox 不收。 */
+  attention?: InboxAttention
 }
 
 export type InboxEntry = {
@@ -43,6 +48,7 @@ export type InboxEntry = {
   /** 读的时刻（毫秒）；null 是未读。 */
   readAt: number | null
   origin: InboxOrigin
+  attention?: InboxAttention
 }
 
 export type InboxPage = {
@@ -149,6 +155,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
         files: [...(input.files ?? [])],
         readAt: null,
         origin: input.origin ?? { kind: 'manual' },
+        ...(input.attention ? { attention: input.attention } : {}),
         ...(input.key === undefined ? {} : { key: input.key }),
       }
       insert(entry)

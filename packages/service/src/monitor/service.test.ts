@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { engineSnapshotSchema, type EngineView, type ServedSource, type SourceInfo } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createInboxStore } from '../inbox/store.ts'
 import type { SourceScope } from '../sources.ts'
+import type { AccountConnectionInfo } from './monitor.ts'
 import { createMonitorService, type MonitorService } from './service.ts'
 
 // 验收的第二条在服务这一层的版本（#1991）：假 Webhook 接收端、没有任何前端；行情越线、同类合并、静默、渠道失败隔离、监控规则。
@@ -48,8 +52,15 @@ function rig() {
     },
   } as unknown as ServedSource
   let engineListener: ((view: EngineView) => void) | null = null
+  let estopListener: ((result: Record<string, unknown>) => void) | null = null
   const scope = {
     clock,
+    trading: {
+      onEstop: (listener: (result: Record<string, unknown>) => void) => {
+        estopListener = listener
+        return () => {}
+      },
+    },
     sources: { list: () => [info], subscribe: () => () => {} },
     resolve: () => source,
     engine: {
@@ -66,6 +77,8 @@ function rig() {
       for (const tick of ticks) tick()
     },
     trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
+    estop: () =>
+      estopListener?.({ ok: true, at: now, canceled: [], requested: [], kept: [], failed: [], positions: [] }),
     engine: (frame: Record<string, unknown> = {}) =>
       engineListener?.({
         link: 'connected',
@@ -100,7 +113,10 @@ async function receiver(status = 200) {
   return { received, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }
 
-async function build(vault = createMemoryVault()) {
+async function build(
+  vault = createMemoryVault(),
+  extra: { dataDir?: string; accounts?: AccountConnectionInfo[] } = {},
+) {
   const fixture = rig()
   const inbox = createInboxStore()
   const service = createMonitorService({
@@ -109,6 +125,8 @@ async function build(vault = createMemoryVault()) {
     vault,
     groupWaitMs: 20,
     sendOptions: { retries: 0, timeoutMs: 1000 },
+    ...(extra.dataDir ? { dataDir: extra.dataDir } : {}),
+    ...(extra.accounts ? { accounts: { list: () => extra.accounts!, watch: () => () => {} } } : {}),
   })
   services.push(service)
   return { ...fixture, service, inbox }
@@ -258,6 +276,8 @@ describe('服务端判定告警', () => {
 
   it('监控规则：实例错误数到阈值，出事件并推送；读数掉回去解除', async () => {
     const { service, engine, advance } = await build()
+    // 用户在窗口前：没有人在看时（away）打断更贵，这条监控规则的 action 可能被压成汇总，测的是判定与推送，不是这个。
+    service.attention.report('active')
     const hook = await receiver()
     service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
     const strategy = (errors: string[]) => ({
@@ -273,13 +293,15 @@ describe('服务端判定告警', () => {
         tier: 'action',
       }),
     ).toMatchObject({ metric: 'errors' })
+    // 实例的错误报告（instance.error.report，notice）现在也由注意力路由决定推不推：只看监控规则这一条的推送。
+    const health = () => hook.received.filter((item) => item.body.code === 'alert.health')
     engine(strategy(['a', 'b']))
     await flush(service)
-    expect(hook.received).toEqual([])
+    expect(health()).toEqual([])
     engine(strategy(['a', 'b', 'c']))
     await flush(service)
-    expect(hook.received).toHaveLength(1)
-    expect(hook.received[0]?.body).toMatchObject({ code: 'alert.health', subject: 'trend-btc' })
+    expect(health()).toHaveLength(1)
+    expect(health()[0]?.body).toMatchObject({ code: 'alert.health', subject: 'trend-btc' })
     expect(service.view().events.find((event) => event.code === 'alert.health')?.resolvedAt).toBeNull()
     advance(6 * 60_000)
     service.monitor.refresh()
@@ -292,5 +314,70 @@ describe('服务端判定告警', () => {
     expect(view.engine).toBeNull()
     expect(view.instances).toEqual([])
     expect(view.alerts.deliveries).toEqual([])
+  })
+})
+
+describe('注意力路由接在服务上（#2209）', () => {
+  const dirs: string[] = []
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+  })
+  /** 先在线（服务起来时就断着的连接，事件在路由订阅之前就发了），再让它断。 */
+  const account = (): AccountConnectionInfo[] => [{ id: 'okx-demo', link: 'live', connected: true }]
+  const drop = (list: AccountConnectionInfo[]) => {
+    list[0] = { id: 'okx-demo', link: 'down', connected: true, reason: 'timeout' }
+  }
+  const linkDown = (service: MonitorService) =>
+    service.view().events.find((event) => event.code === 'link.down' && event.subject === 'account:okx-demo')
+
+  it('急停已执行（人自己按的）：只进收件箱，不推手机，也不是安全类', async () => {
+    const { service, estop, inbox } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    estop()
+    await flush(service)
+    expect(hook.received).toEqual([])
+    const entry = inbox.read().entries.find((item) => item.title?.includes('estop') || item.body.includes('trading'))
+    expect(entry?.attention?.reason).not.toBe('safety')
+    expect(entry?.attention?.channel).not.toBe('interrupt')
+  })
+
+  it('断线时有运行中的实例：算持仓相关，安全类必推；没有实例时按普通 action 算', async () => {
+    const list = account()
+    const withInstance = await build(createMemoryVault(), { accounts: list })
+    withInstance.engine()
+    drop(list)
+    withInstance.service.monitor.refresh()
+    expect(linkDown(withInstance.service)).toBeDefined()
+    const safe = withInstance.inbox.read().entries.find((item) => item.body.includes('连接断线'))
+    expect(safe?.attention).toMatchObject({ channel: 'interrupt', reason: 'safety' })
+
+    const bareList = account()
+    const bare = await build(createMemoryVault(), { accounts: bareList })
+    drop(bareList)
+    bare.service.monitor.refresh()
+    const plain = bare.inbox.read().entries.find((item) => item.body.includes('连接断线'))
+    expect(plain?.attention).toMatchObject({ channel: 'interrupt', reason: 'best' })
+  })
+
+  it('决策日志带当时的用户状态：上报了就是报的，5 分钟没报回到 away；状态落在数据目录', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'kc-attention-service-'))
+    dirs.push(dataDir)
+    const { service, trade, advance } = await build(createMemoryVault(), { dataDir })
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'cross', price: 100, repeat: 'every' })
+    advance(1000)
+    trade(90)
+    service.attention.report('ordering')
+    trade(110)
+    advance(5 * 60_000 + 1000)
+    trade(90)
+    const rows = readFileSync(join(dataDir, 'attention', 'log.jsonl'), 'utf-8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { code: string; activity: string; session: string })
+    expect(rows.map((row) => row.activity)).toEqual(['ordering', 'away'])
+    expect(rows.every((row) => row.code === 'alert.price' && row.session === 'intraday')).toBe(true)
+    service.close()
+    expect(readFileSync(join(dataDir, 'attention', 'state.json'), 'utf-8')).toContain('"lambda"')
   })
 })
