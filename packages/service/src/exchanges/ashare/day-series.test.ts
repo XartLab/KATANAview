@@ -158,7 +158,9 @@ describe('日序列存档', () => {
   it('存到数据目录，重新打开还在；快照按交易所筛过的不存、读往日的可以按交易所筛', async () => {
     folder = await mkdtemp(join(tmpdir(), 'day-series-'))
     const run = setup(`${THU}T15:05:00`, folder)
-    await settle()
+    // 这一条写真的磁盘：一轮要建目录、写六个文件再改名，20ms 的 settle 在忙的机器上等不到（CI 上读回 null、收尾时目录还在被写）。
+    // 六张表按 SERIES 的顺序一张一张存，最后一张落盘就是这一轮写完了，等它。
+    await expect.poll(() => run.store.get(THU, SERIES.at(-1)!.key)).not.toBeNull()
     const reopened = createSeriesStore({ dataDir: folder })
     expect((await reopened.get(THU, 'cn.snapshot'))!.table).toEqual((await run.store.get(THU, 'cn.snapshot'))!.table)
     expect(await reopened.days()).toEqual([THU])

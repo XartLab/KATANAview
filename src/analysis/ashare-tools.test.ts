@@ -38,7 +38,7 @@ import { rowsOf, type Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
 
 // A 股的内置工具（#448）跑真实的函数链：模拟的 A 股数据集（固定时钟）→ query → transform / field → 组件要的值。
-// 画出来的样子在浏览器里验（e2e/ashare-tools.spec.ts）；这里验定义合法、每个工具都真的取到了数、参数换了数跟着换。
+// 画出来的样子不在这里验（浏览器测试只留冒烟集，样子归 pixelgate，见 docs/contributing/testing.md）；这里验定义合法、每个工具都真的取到了数、参数换了数跟着换。
 
 /** 2026-09-30（周三，交易日）北京时间 20:00：当天的池子、龙虎榜、行情都有。 */
 const NOW = Date.parse('2026-09-30T12:00:00Z')
