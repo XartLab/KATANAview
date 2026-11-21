@@ -1672,6 +1672,10 @@ msgstr "# 模拟复盘报告"
 msgid "← 返回列表"
 msgstr "← 返回列表"
 
+#: src/ui/grid-texts.ts
+msgid "+{hidden} 列"
+msgstr "+{hidden} 列"
+
 #: src/shell/SymbolSearch.tsx
 msgid "0 个合约"
 msgstr "0 个合约"
@@ -5982,6 +5986,10 @@ msgstr "句式里有网址：稿里不放链接"
 msgid "service.trading.store.busy"
 msgstr "另一个服务进程占着这个数据目录，这个进程不启用交易模块"
 
+#: src/ui/grid-texts.ts
+msgid "另有 {hidden, plural, other {# 行}}"
+msgstr "另有 {hidden, plural, other {# 行}}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.entriesStopped"
@@ -9277,6 +9285,11 @@ msgstr "收藏的工作区"
 #: src/shell/SymbolSearch.tsx
 msgid "收藏里没有匹配的品种"
 msgstr "收藏里没有匹配的品种"
+
+#: src/ui/grid-texts.ts
+msgctxt "表头的列胶囊"
+msgid "收起"
+msgstr "收起"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
