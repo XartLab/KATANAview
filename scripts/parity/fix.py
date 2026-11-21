@@ -5,7 +5,7 @@ import re
 import sys
 
 root = sys.argv[1]
-STATUS = ['有', '部分', '没有', '等后端', '不做']
+STATUS = ['有', '部分', '没有', '不做']  # 2026-11-21 用户定取消「等后端」
 files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT'}
 
 
@@ -38,7 +38,7 @@ for f, tag in files.items():
     allrows[tag] = r
     block = re.search(r'## 统计\n\n(.*?)\n\n', text, re.S)
     lines = block.group(1).split('\n')
-    out = ['| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |', '|---|---|---|---|---|---|---|']
+    out = ['| 节 | 行数 | 有 | 部分 | 没有 | 不做 |', '|---|---|---|---|---|---|']
     for line in lines[2:]:
         cols = [x.strip() for x in line.strip().strip('|').split('|')]
         name = cols[0]
@@ -57,7 +57,7 @@ for f, tag in files.items():
 
 path = f'{root}/docs/parity/README.md'
 readme = open(path, encoding='utf-8').read()
-total = [0] * 6
+total = [0] * 5
 for f, tag in files.items():
     want = nums(allrows[tag])
     total = [a + b for a, b in zip(total, want)]
@@ -90,7 +90,8 @@ def package(m):
 
 readme = re.sub(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', package, readme)
 open(path, 'w', encoding='utf-8').write(readme)
-readme = re.sub(r'\| 文件 \| 参照 \| 行数 \| 有 \| 部分 \| 没有 \| 等后端 \|\n\|---\|---\|---\|---\|---\|---\|---\|\n',
-                '| 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |\n|---|---|---|---|---|---|---|---|\n', readme)
+# 文件总表的表头：去掉「等后端」一列（2026-11-21）；旧的不带「不做」的表头也一并换成新表头。
+readme = re.sub(r'\| 文件 \| 参照 \| 行数 \| 有 \| 部分 \| 没有 \|(?: 等后端 \|)?(?: 不做 \|)?\n\|(?:---\|)+\n',
+                '| 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 不做 |\n|---|---|---|---|---|---|---|\n', readme)
 open(path, 'w', encoding='utf-8').write(readme)
 print('rewritten')

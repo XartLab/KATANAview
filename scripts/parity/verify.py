@@ -6,7 +6,7 @@ import re, sys, collections
 args = [a for a in sys.argv[1:] if a != '--counts']
 root = args[0]
 counts = '--counts' in sys.argv[1:]
-STATUS = ['有', '部分', '没有', '等后端', '不做']
+STATUS = ['有', '部分', '没有', '不做']  # 2026-11-21 用户定取消「等后端」
 files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT'}
 def rows(f):
     out = []
@@ -47,7 +47,7 @@ for f, tag in files.items():
     c = collections.Counter(x[1] for x in r)
     # file stats table
     text = open(f'{root}/docs/parity/{f}.md', encoding='utf-8').read()
-    m = re.search(r'\| \*\*合计\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \|', text)
+    m = re.search(r'\| \*\*合计\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \|', text)
     got = list(map(int, m.groups()))
     want = [len(r)] + [c[s] for s in STATUS]
     if got != want: bad += 1; print('FILE TOTAL MISMATCH', f, got, want)
@@ -69,7 +69,7 @@ for f, tag in files.items():
 readme = open(f'{root}/docs/parity/README.md', encoding='utf-8').read()
 for f, tag in files.items():
     r = allrows[tag]; c = collections.Counter(x[1] for x in r)
-    m = re.search(rf'\[[^\]]*\]\({f}\.md\)[^\n]*\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme)
+    m = re.search(rf'\[[^\]]*\]\({f}\.md\)[^\n]*\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme)
     got = list(map(int, m.groups())); want = [len(r)] + [c[s] for s in STATUS]
     if got != want: bad += 1; print('README FILE MISMATCH', f, got, want)
 pk = collections.defaultdict(collections.Counter)
