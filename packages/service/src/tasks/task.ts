@@ -8,7 +8,8 @@ import type { ChatToolSpec } from '../chat/engine.ts'
 import { scheduleValidationError, type Schedule } from './schedule-expr.ts'
 
 export type TaskTrigger =
-  /** tradingDays: 'cn' 是只在 A 股交易日（沪深休市日历，按 timezone 的日期，没写时区按上海）跑；休市日那一次直接跳过，不补。 */
+  /** tradingDays: 'cn' 是只在 A 股交易日（沪深休市日历，按 timezone 的日期，没写时区按上海）跑；休市日那一次直接跳过，不补。
+   * timezone 没写：带 tradingDays 的按交易所时区（上海），其余按用户的显示时区（taskZone，#2220）；写 'local' 才是服务所在机器的时区。 */
   | { kind: 'cron'; cron: string; timezone?: string; tradingDays?: 'cn' }
   | { kind: 'manual' }
   /** 收盘后：周一到周五 15:05（上海），休市日（沪深休市日历，2027 年起没有日历只排除周末）不跑。 */
@@ -55,20 +56,42 @@ export const AFTER_CLOSE: Extract<Schedule, { kind: 'cron' }> = {
   catchUp: true,
 }
 
+/** A 股的钟：跟市场日历走的任务（tradingDays、收盘后）存它，不随用户所在地的夏令时挪（#2220 的表）。 */
+export const CN_EXCHANGE_ZONE = 'Asia/Shanghai'
+
+/** 服务读不到用户显示时区时的兜底：用户 2026-11-21 定「默认上海没问题，但我建议使用适应用户时区」（#2220）。 */
+export const FALLBACK_USER_ZONE = 'Asia/Shanghai'
+
+/**
+ * 这个任务的日程按哪个时区算，以及这个时区哪来的（#2220）：
+ * explicit 是任务里明写的（含 'local'）；exchange 是交易所时区（没写时区的 tradingDays 与收盘后）；
+ * user 是用户的显示时区；fallback 是服务没收到过显示时区、用了兜底（界面标「时区未设」）。手动与事件触发的任务没有日程。
+ */
+export type TaskZone = { zone: string; source: 'explicit' | 'exchange' | 'user' | 'fallback' }
+
+export function taskZone(task: Pick<Task, 'trigger'>, userZone: string | null): TaskZone | null {
+  const { trigger } = task
+  if (trigger.kind === 'afterClose') return { zone: AFTER_CLOSE.timezone!, source: 'exchange' }
+  if (trigger.kind !== 'cron') return null
+  if (trigger.timezone) return { zone: trigger.timezone, source: 'explicit' }
+  if (trigger.tradingDays === 'cn') return { zone: CN_EXCHANGE_ZONE, source: 'exchange' }
+  return userZone ? { zone: userZone, source: 'user' } : { zone: FALLBACK_USER_ZONE, source: 'fallback' }
+}
+
 /** 这个任务按日历只在 A 股交易日跑吗（收盘后一律是；cron 看 tradingDays）。 */
 export function tradingDaysOnly(task: Pick<Task, 'trigger'>): boolean {
   const { trigger } = task
   return trigger.kind === 'afterClose' || (trigger.kind === 'cron' && trigger.tradingDays === 'cn')
 }
 
-/** 这个任务按时间触发的日程；手动与事件触发的任务没有。 */
-export function scheduleOf(task: Pick<Task, 'trigger' | 'missed'>): Schedule | null {
+/** 这个任务按时间触发的日程（时区已经定下来，不再落到机器时区）；手动与事件触发的任务没有。userZone 是服务收到的用户显示时区，没有是 null。 */
+export function scheduleOf(task: Pick<Task, 'trigger' | 'missed'>, userZone: string | null = null): Schedule | null {
   const { trigger } = task
   if (trigger.kind === 'cron')
     return {
       kind: 'cron',
       cron: trigger.cron,
-      ...(trigger.timezone ? { timezone: trigger.timezone } : {}),
+      timezone: taskZone({ trigger }, userZone)!.zone,
       catchUp: task.missed === 'catchUp',
     }
   if (trigger.kind === 'afterClose') return { ...AFTER_CLOSE, catchUp: task.missed === 'catchUp' }

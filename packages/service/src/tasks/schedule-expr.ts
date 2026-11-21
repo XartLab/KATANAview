@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 出处：移植自 TraderAlice/OpenAlice master 89f6eed（AGPL-3.0，2026-11-14 读取）的 src/core/schedule-expr.ts，逻辑未改，只改了 import 后缀与 `local` 的说明。
+// 出处：移植自 TraderAlice/OpenAlice master 89f6eed（AGPL-3.0，2026-11-14 读取）的 src/core/schedule-expr.ts，逻辑未改，只改了 import 后缀与 `local` 的说明（#2220 起说明里加了任务层的时区来源）。
 // 纯函数、没有自己的时钟（每个函数都收一个 afterMs）。三种：at（一次的 ISO 时刻）、every（间隔 "2h" "30m"）、cron（5 段：分 时 日 月 周，可带 IANA 时区；
-// 不带时区按服务所在机器的本地时区）。cron 的 catchUp 是错过的策略：缺省或 true 是开服务后补跑一次，false 是跳过、等下一个日历时刻。
+// 不带时区按服务所在机器的本地时区；任务层（task.ts 的 taskZone）不会交下来不带时区的 cron：交易所任务按上海、其余按用户的显示时区，#2220）。cron 的 catchUp 是错过的策略：缺省或 true 是开服务后补跑一次，false 是跳过、等下一个日历时刻。
 
 import { CronExpressionParser } from 'cron-parser'
 
