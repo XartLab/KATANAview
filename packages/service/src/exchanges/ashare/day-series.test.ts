@@ -13,19 +13,20 @@ const signal = new AbortController().signal
 /** 2026-10-22 周四、2026-10-24 周六、2026-10-02 周五（国庆休市）。 */
 const THU = '2026-10-22'
 
+/** 手动时钟：tick 到点一次，等到点的那一轮跑完（存档的定时任务交回它这一轮的 Promise；正跑着的话交回正跑的那一轮）。
+ * 不用固定等待：取数、写盘在机器忙时 20 ms 内跑不完（#2215）。 */
 function manualClock(start: number) {
   let now = start
-  const ticks: (() => void)[] = []
+  const ticks: (() => unknown)[] = []
   const clock: ServiceClock = {
     now: () => now,
-    every: (_ms, tick) => {
+    every: (_ms, tick: () => unknown) => {
       ticks.push(tick)
       return () => {}
     },
   }
-  return { clock, set: (time: number) => (now = time), tick: () => ticks.forEach((tick) => tick()) }
+  return { clock, set: (time: number) => (now = time), tick: () => Promise.all(ticks.map((tick) => tick())) }
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 /** 假上游：每次取数的内容带一个序号，asOf 是「现在」（盘后取到的是当天 15:00）。 */
 function fakeUpstream(clock: ServiceClock) {
@@ -68,25 +69,23 @@ function setup(start: string, dataDir?: string) {
 describe('日序列存档', () => {
   it('交易日 15:05 之前不取，到点取六张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
-    await settle()
+    await run.tick()
     expect(run.calls).toEqual([])
     run.set(at(`${THU}T15:05:00`))
-    run.tick()
-    await settle()
+    await run.tick()
     expect(run.calls).toHaveLength(SERIES.length)
     for (const spec of SERIES) expect(await run.store.get(THU, spec.key)).not.toBeNull()
 
     for (const day of ['2026-10-24', '2026-10-02']) {
       const off = setup(`${day}T16:00:00`)
-      off.tick()
-      await settle()
+      await off.tick()
       expect(off.calls, day).toEqual([])
     }
   })
 
   it('同一天取两次：后取的覆盖先取的，取数时间是较新的那个；不到 10 分钟不重写', async () => {
     const run = setup(`${THU}T15:05:00`)
-    await settle()
+    await run.tick()
     const first = (await run.store.get(THU, 'cn.boards.concept'))!
     expect(first.fetchedAt).toBe(at(`${THU}T15:05:00`))
     run.set(at(`${THU}T15:10:00`))
@@ -104,8 +103,7 @@ describe('日序列存档', () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.fail = true
     run.set(at(`${THU}T15:06:00`))
-    run.tick()
-    await settle()
+    await run.tick()
     const failures = (await run.store.failures()).filter((item) => item.date === THU)
     expect(failures.map((item) => item.key).toSorted()).toEqual(SERIES.map((spec) => spec.key).toSorted())
     expect(failures[0]).toMatchObject({ date: THU, reason: '上游不通', attempts: 1 })
@@ -113,16 +111,14 @@ describe('日序列存档', () => {
     // 没到 30 分钟不再问
     const before = run.calls.length
     run.set(at(`${THU}T15:30:00`))
-    run.tick()
-    await settle()
+    await run.tick()
     expect(run.calls.length).toBe(before)
     // 读那天，原因写在「没有存档」里
     run.set(at('2026-10-23T09:00:00'))
     await expect(run.source.query!('cn.breadth', { date: THU }, signal)).rejects.toThrow(/没有存档.*上游不通/)
     run.set(at(`${THU}T15:40:00`))
     run.state.fail = false
-    run.tick()
-    await settle()
+    await run.tick()
     expect((await run.store.failures()).filter((item) => item.date === THU)).toEqual([])
     expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
   })
@@ -130,7 +126,7 @@ describe('日序列存档', () => {
   it('按日期取回的记录与当时上游给的逐字段相同；没存过的日期是「没有存档」，不是空表', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.fail = false
-    await settle()
+    await run.tick()
     const given = await run.source.query!('cn.fundFlow', { type: 'industry' }, signal)
     run.set(at('2026-10-26T10:00:00'))
     const back = await run.source.query!('cn.fundFlow', { type: 'industry', date: THU }, signal)
@@ -149,8 +145,7 @@ describe('日序列存档', () => {
   it('上游给的表描述的不是这一天：不存，按失败记', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.asOfOverride = at('2026-10-21T15:00:00')
-    run.tick()
-    await settle()
+    await run.tick()
     expect(await run.store.get(THU, 'cn.snapshot')).toBeNull()
     expect((await run.store.failures()).find((item) => item.date === THU)!.reason).toMatch(/描述的是 2026-10-21/)
   })
@@ -158,7 +153,7 @@ describe('日序列存档', () => {
   it('存到数据目录，重新打开还在；快照按交易所筛过的不存、读往日的可以按交易所筛', async () => {
     folder = await mkdtemp(join(tmpdir(), 'day-series-'))
     const run = setup(`${THU}T15:05:00`, folder)
-    await settle()
+    await run.tick()
     const reopened = createSeriesStore({ dataDir: folder })
     expect((await reopened.get(THU, 'cn.snapshot'))!.table).toEqual((await run.store.get(THU, 'cn.snapshot'))!.table)
     expect(await reopened.days()).toEqual([THU])
