@@ -139,6 +139,13 @@ describe('CSV 读取', () => {
     expect(() => parseCsv('a,b\n1')).toThrow(/第 2 行/)
     expect(() => parseCsv('a,b\n1,"2')).toThrow(/引号/)
   })
+  it('报错的行号是文件里的行：空行、引号里的换行、CRLF 都数', () => {
+    // 第 1 行表头，第 2 行空，第 3 行好的，第 4～5 行一个带换行的好的格子，第 6 行空，第 7 行列数不对
+    expect(() => parseCsv('a,b\n\n1,2\n3,"x\ny"\n\n4\n')).toThrow(/第 7 行/)
+    expect(() => parseCsv('a,b\r\n1,2\r\n\r\n3\r\n')).toThrow(/第 4 行/)
+    expect(() => parseCsv('a,b\r1,2\r3\r')).toThrow(/第 3 行/)
+    expect(() => parseCsv('a,b\n1,"x\r\ny"\n3\n')).toThrow(/第 4 行/)
+  })
 })
 
 const YAML = (extra = '') => `
