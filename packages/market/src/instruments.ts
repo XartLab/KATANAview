@@ -30,6 +30,12 @@ export type Instrument = {
   minQty?: number
   /** 中文简称（A 股的「贵州茅台」）；搜索也按它找。 */
   name?: string
+  /**
+   * 简称的拼音（小写、只含字母与数字）：本机服务建目录时按简称生成、随目录下发，前端不再算（#2235）。
+   * full 是默认读音的全拼（guizhoumaotai；ST、*ST、N 这类前缀去掉后的写法也收在里面），initials 是首字母（gzmt）；
+   * 多音字的别的读音只加首字母候选（长江电力：cjdl、zjdl），命中任何一项都算命中。简称里没有汉字的品种没有这一项。
+   */
+  pinyin?: { full: readonly string[]; initials: readonly string[] }
   /** 板块、风险警示标记、品种类别（不写是股票）：交易规则按它们分层（rules.ts）。数据源可以用 boardOf / flagsOf 按代码和简称认。 */
   board?: Board
   flags?: readonly InstrumentFlag[]
@@ -85,13 +91,29 @@ const STABLE = new Set(['USDT', 'USDC', 'FDUSD', 'USD', 'BUSD', 'TUSD', 'USDE', 
 /** 只把稳定币计价的成交额算进排序，避免拿 BTC 计价的数字跟 USDT 比。 */
 const usdVolume = (row: InstrumentRow) => (row.quote && STABLE.has(row.instrument.quote) ? row.quote.quoteVolume : 0)
 
+/**
+ * 一个品种对搜索词的名次，越小越靠前；null 是不匹配。文字已转大写。
+ * 0 代码或简称完全相同；1 代码或简称以它开头；2 交易所代码以它开头；3 拼音全拼或首字母完全相同；4 拼音以它开头；
+ * 5 代码、简称里含有它；6 拼音里含有它（至少三个字母，不然两个字母几乎对得上每一只票）。
+ * 拼音排在代码前缀之后（敲数字的人要的是代码），照通达信键盘精灵的次序：代码、拼音首字母、名称（2026-11-21 凭使用习惯定，原页待核对）。
+ */
 function rank(instrument: Instrument, text: string): number | null {
-  if (!text) return 4
+  if (!text) return 7
   const name = instrument.name?.toUpperCase() ?? ''
   if (instrument.base === text || name === text) return 0
   if (instrument.base.startsWith(text) || name.startsWith(text)) return 1
   if (instrument.code.startsWith(text)) return 2
-  if (instrument.base.includes(text) || instrument.code.includes(text) || name.includes(text)) return 3
+  const { pinyin } = instrument
+  // 搜索词里的空格（「gui zhou」）不是拼音的一部分；拼音里只有小写字母与数字。
+  const letters = text.replace(/\s+/g, '').toLowerCase()
+  if (pinyin && letters) {
+    const forms = [...pinyin.initials, ...pinyin.full]
+    if (forms.some((form) => form === letters)) return 3
+    if (forms.some((form) => form.startsWith(letters))) return 4
+  }
+  if (instrument.base.includes(text) || instrument.code.includes(text) || name.includes(text)) return 5
+  if (pinyin && letters.length >= 3 && [...pinyin.initials, ...pinyin.full].some((form) => form.includes(letters)))
+    return 6
   return null
 }
 
@@ -141,11 +163,13 @@ export function searchInstruments(
         rank: group.rank,
         instruments: rows,
         volume: rows.reduce((sum, row) => sum + usdVolume(row), 0),
+        // 计价货币不是稳定币的（A 股的人民币）usdVolume 是 0，同名次时按各行自己的成交额比：同一个标的的合约同币种，加起来有意义。
+        turnover: rows.reduce((sum, row) => sum + (row.quote?.quoteVolume ?? 0), 0),
       }
     })
-    .sort((a, b) => a.rank - b.rank || b.volume - a.volume)
+    .sort((a, b) => a.rank - b.rank || b.volume - a.volume || b.turnover - a.turnover)
     .slice(0, limit)
-    .map(({ rank: _rank, ...row }) => row)
+    .map(({ rank: _rank, turnover: _turnover, ...row }) => row)
 }
 
 /**
