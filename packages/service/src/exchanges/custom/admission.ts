@@ -42,7 +42,7 @@ export type AdmissionReport = {
 /** 一个配置的准入窗口：每个声明了历史的 schema 一条，品种 id 是「代码.场所」。 */
 export function historyCases(config: CustomSourceConfig): HistoryCase[] {
   return Object.entries(config.records).flatMap(([schema, record]) =>
-    record.history
+    record.history || record.file
       ? [
           {
             schema: schema as HistoryCase['schema'],

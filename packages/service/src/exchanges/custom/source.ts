@@ -23,6 +23,7 @@ import {
 } from '@katanaview/market/wire'
 import type { Provider } from '../http.ts'
 import type { CustomSourceConfig } from './config.ts'
+import { requestFile } from './files.ts'
 import { contextOf, requestHistory } from './history.ts'
 import { providerWith } from './query.ts'
 import { isConfigurableSchema, type ConfigurableSchema } from './records.ts'
@@ -47,7 +48,9 @@ const signatureOf = (record: unknown): string =>
 /** 这个配置声明了哪些记录型 schema 的历史、实时。 */
 export const declaredSchemas = (config: CustomSourceConfig, mode: 'history' | 'live'): ConfigurableSchema[] =>
   Object.entries(config.records).flatMap(([schema, record]) =>
-    isConfigurableSchema(schema) && record.history && (mode === 'history' || record.poll) ? [schema] : [],
+    isConfigurableSchema(schema) && (record.history || record.file) && (mode === 'history' || record.poll)
+      ? [schema]
+      : [],
   )
 
 export function createRecordSource(config: CustomSourceConfig, options: RecordSourceOptions): RecordSource {
@@ -91,10 +94,11 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
     async request<S extends SchemaName>(request: RecordRequest<S>): Promise<RecordOf<S>[]> {
       if (!declares(request.schema, 'history'))
         throw new DataSourceError('unsupported', `${config.name} 没有 ${request.schema} 的历史`)
-      const history = config.records[request.schema]!.history!
+      const { history, file } = config.records[request.schema]!
       contextOf(config, request.instrument)
       if (request.end <= request.start) throw new DataSourceError('bad_request', '终点不晚于起点')
-      return requestHistory(config, request.schema as ConfigurableSchema, history, request, {
+      if (file) return requestFile(config, request.schema as ConfigurableSchema, file, request)
+      return requestHistory(config, request.schema as ConfigurableSchema, history!, request, {
         provider: providers.get(request.schema)!,
         token: await tokenOf(),
         signal: request.signal,

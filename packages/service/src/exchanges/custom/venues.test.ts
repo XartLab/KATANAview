@@ -153,7 +153,12 @@ describe('经管理接口：先登记场所，再挂源', () => {
     const clock = { now: () => NOW, every: () => () => {} }
     const source = createScope(adapterSet([], custom), clock).resolve('demo-ex', clock)!
     expect((await source.directory!()).instruments.map((instrument) => instrument.ref)).toEqual(['BTCUSDT.DEMOEX'])
-    const bars = await source.feed!.getBars({ symbol: 'BTCUSDT.DEMOEX', interval: 'M1', limit: 5 })
+    const bars = await source.feed!.getBars({
+      symbol: 'BTCUSDT.DEMOEX',
+      interval: 'M1',
+      limit: 5,
+      signal: new AbortController().signal,
+    })
     expect(bars).toHaveLength(5)
   })
 })

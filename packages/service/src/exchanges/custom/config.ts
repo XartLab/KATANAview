@@ -197,8 +197,32 @@ const probeSchema = z
   })
   .strict()
 
+export const FILE_FORMATS = ['dbn', 'parquet', 'csv'] as const
+
+/**
+ * 本地文件（#2258 第 5 步）：目录是配置顶层的 dir，path 是它下面的相对路径模板，{code} 换成品种的代码。
+ * dbn 的记录布局是固定的（字段与写法不用声明）；parquet 与 csv 的列照 history 同一套 field_map、formats、constants 映射。
+ */
+const fileSchema = z
+  .object({
+    format: z.enum(FILE_FORMATS),
+    path: z.string().min(1).max(256),
+    /** csv 的分隔符（一个字符），默认逗号。 */
+    delimiter: z.string().length(1).optional(),
+    field_map: z.record(upstreamName, z.string().min(1).max(64)).default({}),
+    formats: z.record(z.string(), z.string().min(1).max(128)).default({}),
+    constants: z.record(z.string(), z.union([z.string().max(128), z.number(), z.boolean()])).default({}),
+  })
+  .strict()
+export type CustomFileConfig = z.infer<typeof fileSchema>
+
 const recordSchemaConfig = z
-  .object({ history: historySchema.optional(), poll: pollSchema.optional(), probe: probeSchema })
+  .object({
+    history: historySchema.optional(),
+    file: fileSchema.optional(),
+    poll: pollSchema.optional(),
+    probe: probeSchema,
+  })
   .strict()
 export type CustomRecordConfig = z.infer<typeof recordSchemaConfig>
 
@@ -234,6 +258,8 @@ const configSchema = z
     auth: authSchema.default({ type: 'none' }),
     /** 这个源供数的场所：内置的，或用户登记的（venues.ts）。cn.* 数据集不写时是沪、深、北；记录型 schema 与别的数据集必须写。 */
     venue: venueCodeSchema.optional(),
+    /** 本地文件源的目录（绝对路径）：records 里写了 file 的才要；只读这个目录下的文件。 */
+    dir: z.string().min(1).max(512).optional(),
     /** 这个源提供的品种：图表的品种目录，也是代码模板里 {base}、{quote} 的来源。 */
     instruments: z.array(instrumentSchema).max(5000).default([]),
     datasets: z.record(z.string(), datasetSchema).default({}),
@@ -272,6 +298,8 @@ export type ConfigProblem = {
     | 'missing_partition'
     | 'bad_template'
     | 'missing_history'
+    /** history 与 file 只能写一个、poll 要配 history、file 要配 dir、file 的 path 要安全。 */
+    | 'bad_source'
     | 'bad_probe'
     /** 登记前的一致性准入没过（detail 写规则、哪一行、哪里不对）。 */
     | 'admission'
@@ -368,46 +396,84 @@ function checkDataset(id: string, dataset: CustomDatasetConfig, venue: string | 
 
 const CODE_ONLY_WRITE = new Set(['as_is', 'code', 'ref', 'suffix', 'prefix'])
 
+const SAFE_FILE_PATH = /^[A-Za-z0-9._{}/-]+$/
+const FILE_SCHEMAS: ReadonlySet<string> = new Set(['ohlcv-1s', 'ohlcv-1m', 'ohlcv-1h', 'ohlcv-1d', 'trades', 'mbp-1'])
+
 function checkRecord(schema: string, record: CustomRecordConfig, config: CustomSourceConfig): ConfigProblem[] {
   const base = ['records', schema]
   if (!isConfigurableSchema(schema)) return [{ path: base, code: 'unsupported_schema', detail: schema }]
   const problems: ConfigProblem[] = []
-  const history = record.history
-  if (!history) return [{ path: base, code: 'missing_history', detail: schema }]
+  const { history, file } = record
+  if (!history && !file) return [{ path: base, code: 'missing_history', detail: schema }]
+  if (history && file) return [{ path: base, code: 'bad_source', detail: 'history + file' }]
+  if (record.poll && !history)
+    problems.push({ path: [...base, 'poll'], code: 'bad_source', detail: 'poll needs history' })
+  const where = history ? 'history' : 'file'
+  const mapping = (history ?? file)!
+  const fixedLayout = file?.format === 'dbn'
+  if (file) {
+    if (!config.dir) problems.push({ path: ['dir'], code: 'bad_source', detail: 'file needs dir' })
+    if (
+      !SAFE_FILE_PATH.test(file.path) ||
+      file.path.startsWith('/') ||
+      file.path.split('/').some((part) => part === '..' || part === '') ||
+      !file.path.includes('{code}') ||
+      file.path.replaceAll('{code}', '').includes('{')
+    )
+      problems.push({ path: [...base, 'file', 'path'], code: 'bad_template', detail: file.path })
+    if (file.format === 'dbn' && !FILE_SCHEMAS.has(schema))
+      problems.push({ path: base, code: 'unsupported_schema', detail: `dbn ${schema}` })
+    if (fixedLayout && (Object.keys(file.field_map).length > 0 || Object.keys(file.formats).length > 0))
+      problems.push({ path: [...base, 'file'], code: 'bad_source', detail: 'dbn has a fixed layout' })
+    for (const item of config.instruments)
+      if (!/^[A-Za-z0-9._-]+$/.test(item.code) || item.code === '.' || item.code === '..')
+        problems.push({ path: ['instruments', item.code], code: 'bad_template', detail: item.code })
+  }
   const specs = RECORD_FIELDS[schema as ConfigurableSchema]
   const mapped = new Set<string>()
-  for (const [upstream, target] of Object.entries(history.field_map)) {
-    const path = [...base, 'history', 'field_map', upstream]
-    if (!fieldSpecOf(schema as ConfigurableSchema, target))
-      problems.push({ path, code: 'unknown_field', detail: target })
-    else if (mapped.has(target)) problems.push({ path, code: 'duplicate_field', detail: target })
-    mapped.add(target)
+  if (!fixedLayout) {
+    for (const [upstream, target] of Object.entries(mapping.field_map)) {
+      const path = [...base, where, 'field_map', upstream]
+      if (!fieldSpecOf(schema as ConfigurableSchema, target))
+        problems.push({ path, code: 'unknown_field', detail: target })
+      else if (mapped.has(target)) problems.push({ path, code: 'duplicate_field', detail: target })
+      mapped.add(target)
+    }
+    for (const name of Object.keys(mapping.constants)) {
+      const path = [...base, where, 'constants', name]
+      if (!fieldSpecOf(schema as ConfigurableSchema, name)) problems.push({ path, code: 'unknown_field', detail: name })
+      else if (mapped.has(name)) problems.push({ path, code: 'duplicate_field', detail: name })
+      mapped.add(name)
+    }
+    // 必填的字段没映射也没给常量；有默认值的（definition 的 raw_symbol、exchange 等）不在必填里。
+    for (const spec of specs)
+      if (spec.required && !mapped.has(spec.name))
+        problems.push({ path: [...base, where, 'field_map'], code: 'missing_field', detail: spec.name })
+    if (schema === 'statistics' && !mapped.has('price') && !mapped.has('quantity'))
+      problems.push({ path: [...base, where, 'field_map'], code: 'missing_field', detail: 'price | quantity' })
+    for (const target of mapped) {
+      const spec = fieldSpecOf(schema as ConfigurableSchema, target)
+      const allowed = spec && recordFormatsFor(spec.kind)
+      if (!allowed) continue
+      const given = mapping.formats[target]
+      if (!given) problems.push({ path: [...base, where, 'formats'], code: 'missing_format', detail: target })
+      else if (!allowed.includes(given))
+        problems.push({ path: [...base, where, 'formats', target], code: 'bad_format', detail: allowed.join(', ') })
+    }
+    for (const target of Object.keys(mapping.formats))
+      if (!mapped.has(target))
+        problems.push({ path: [...base, where, 'formats', target], code: 'unknown_field', detail: target })
   }
-  for (const name of Object.keys(history.constants)) {
-    const path = [...base, 'history', 'constants', name]
-    if (!fieldSpecOf(schema as ConfigurableSchema, name)) problems.push({ path, code: 'unknown_field', detail: name })
-    else if (mapped.has(name)) problems.push({ path, code: 'duplicate_field', detail: name })
-    mapped.add(name)
+  if (history) {
+    problems.push(...checkParams([...base, 'history'], history.params, ['start', 'end', 'limit']))
+    problems.push(...checkPartition(base, history))
   }
-  // 必填的字段没映射也没给常量；有默认值的（definition 的 raw_symbol、exchange 等）不在必填里。
-  for (const spec of specs)
-    if (spec.required && !mapped.has(spec.name))
-      problems.push({ path: [...base, 'history', 'field_map'], code: 'missing_field', detail: spec.name })
-  if (schema === 'statistics' && !mapped.has('price') && !mapped.has('quantity'))
-    problems.push({ path: [...base, 'history', 'field_map'], code: 'missing_field', detail: 'price | quantity' })
-  for (const target of mapped) {
-    const spec = fieldSpecOf(schema as ConfigurableSchema, target)
-    const allowed = spec && recordFormatsFor(spec.kind)
-    if (!allowed) continue
-    const given = history.formats[target]
-    if (!given) problems.push({ path: [...base, 'history', 'formats'], code: 'missing_format', detail: target })
-    else if (!allowed.includes(given))
-      problems.push({ path: [...base, 'history', 'formats', target], code: 'bad_format', detail: allowed.join(', ') })
-  }
-  for (const target of Object.keys(history.formats))
-    if (!mapped.has(target))
-      problems.push({ path: [...base, 'history', 'formats', target], code: 'unknown_field', detail: target })
-  problems.push(...checkParams([...base, 'history'], history.params, ['start', 'end', 'limit']))
+  problems.push(...checkProbe(base, record, config))
+  return problems
+}
+
+function checkPartition(base: readonly string[], history: CustomHistoryConfig): ConfigProblem[] {
+  const problems: ConfigProblem[] = []
   // 品种怎么传：参数或 url 里的 {symbol}，二者至少一个；写法要认得。
   const { partition } = history
   if (!partition.param && !history.url.includes('{symbol}'))
@@ -418,6 +484,11 @@ function checkRecord(schema: string, record: CustomRecordConfig, config: CustomS
       code: 'bad_template',
       detail: partition.format,
     })
+  return problems
+}
+
+function checkProbe(base: readonly string[], record: CustomRecordConfig, config: CustomSourceConfig): ConfigProblem[] {
+  const problems: ConfigProblem[] = []
   // 准入窗口里的品种要在 instruments 里；时间要能读。
   if (!config.instruments.some((item) => item.code === record.probe.instrument))
     problems.push({

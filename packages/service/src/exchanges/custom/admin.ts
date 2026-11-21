@@ -97,7 +97,8 @@ export function createDataSourceAdmin(
         venue: config.venue ?? null,
         schemas: Object.entries(config.records).map(([schema, record]) => ({
           schema,
-          history: Boolean(record.history),
+          history: Boolean(record.history || record.file),
+          file: record.file?.format ?? null,
           poll: record.poll?.interval ?? null,
         })),
         admission: custom.admission(info.id),
