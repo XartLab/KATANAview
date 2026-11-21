@@ -44,32 +44,42 @@ describe('wizardKey：哪些按键开品种检索', () => {
 describe('wizardTarget：敲出来的品种换给谁', () => {
   const chart = widget('c', 'chart', 'A.XSHG', 'A')
   const list = widget('l', 'watchlist', null, null)
-  it('焦点格子里的面板在联动组里就是它', () => {
+  const board = widget('b', 'analysis', '000001.XSHE', 'A')
+  it('焦点格子里的面板是画品种的（图表、盘口……）就是它', () => {
     expect(wizardTarget(workspace([{ id: 'p1', widgets: [chart] }], 'p1'))?.id).toBe('c')
+    expect(wizardTarget(workspace([{ id: 'p1', widgets: [widget('d', 'dom', null, 'A')] }], 'p1'))?.id).toBe('d')
   })
-  it('焦点在自选这类没有品种也没联动的面板上，退到第一张图表', () => {
+  it('焦点在自选、看板这类不画某个品种的面板上（哪怕在联动组里、带着品种），退到第一张图表', () => {
     const ws = workspace(
+      [
+        { id: 'p1', widgets: [chart] },
+        { id: 'p2', widgets: [board] },
+      ],
+      'p2',
+    )
+    expect(wizardTarget(ws)?.id).toBe('c')
+    const ws2 = workspace(
       [
         { id: 'p1', widgets: [chart] },
         { id: 'p2', widgets: [list] },
       ],
       'p2',
     )
-    expect(wizardTarget(ws)?.id).toBe('c')
+    expect(wizardTarget(ws2)?.id).toBe('c')
   })
-  it('一张图表都没有：退到第一个在联动组里的面板（同组的面板跟着换）', () => {
-    const board = widget('b', 'marketBoard', null, 'B')
+  it('一张图表都没有：退到第一个画品种的面板', () => {
+    const details = widget('s', 'symbolDetails', null, 'A')
     const ws = workspace(
       [
         { id: 'p1', widgets: [list] },
-        { id: 'p2', widgets: [board] },
+        { id: 'p2', widgets: [details] },
       ],
       'p1',
     )
-    expect(wizardTarget(ws)?.id).toBe('b')
+    expect(wizardTarget(ws)?.id).toBe('s')
   })
-  it('能换品种的面板一个都没有就是 null（检索照弹，选中后开图表）', () => {
-    expect(wizardTarget(workspace([{ id: 'p2', widgets: [list] }], 'p2'))).toBeNull()
+  it('画品种的面板一个都没有就是 null（检索照弹，选中后开图表）：全是看板的「A 股盘面」', () => {
+    expect(wizardTarget(workspace([{ id: 'p2', widgets: [list, board] }], 'p2'))).toBeNull()
   })
 })
 
