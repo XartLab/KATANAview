@@ -316,6 +316,11 @@ export function setRuntimeVenues(codes: readonly string[]): void {
 
 export const venueById = (id: string): Venue | undefined => VENUE_INDEX.get(id) ?? runtimeVenues.get(id)
 
+/** 按搜索主词（小写）找场所，内置的（含模拟市场）先，再找运行时登记的；自选文本导入用。 */
+export const venueByWord = (word: string): Venue | undefined =>
+  [...VENUE_INDEX.values()].find((venue) => venue.word === word) ??
+  [...runtimeVenues.values()].find((venue) => venue.word === word)
+
 export const venuesFor = (category: Category): readonly Venue[] =>
   category === 'all' ? VENUES : VENUES.filter((venue) => venue.classes.includes(category))
 

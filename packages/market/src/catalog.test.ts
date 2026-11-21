@@ -16,6 +16,7 @@ import {
   SIM_VENUE,
   symbolTimeZone,
   venueById,
+  venueByWord,
   venuesFor,
 } from './catalog'
 import { TOKEN_LEGEND, parseSymbolQuery, queryChips } from './query'
@@ -159,6 +160,14 @@ describe('运行时场所（用户登记的，决策记录 0044「用户源」�
     setRuntimeVenues(['OTHER'])
     expect(venueById('MYEXCH')).toBeUndefined()
     expect(venueById('OTHER')?.id).toBe('OTHER')
+  })
+
+  it('按搜索主词找场所：内置的（含模拟市场）与运行时登记的都认，大小写由调用方先转小写', () => {
+    expect(venueByWord('binance')?.id).toBe('BINANCE')
+    expect(venueByWord('sim')?.id).toBe('SIM')
+    expect(venueByWord('myexch')).toBeUndefined()
+    setRuntimeVenues(['MYEXCH'])
+    expect(venueByWord('myexch')?.id).toBe('MYEXCH')
   })
 
   it('内置场所不被盖掉', () => {
