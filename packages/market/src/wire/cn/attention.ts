@@ -30,6 +30,7 @@ export type CnHotStocksParams = z.infer<typeof cnHotStocksParams>
 export const CN_HOT_STOCKS: DatasetDefinition<typeof cnHotStocksParams> = {
   id: 'cn.hotStocks',
   name: 'Hot stocks',
+  shape: 'table',
   params: cnHotStocksParams,
   fields: [
     field('rank', 'Rank', 'number', 'value'),
@@ -50,6 +51,7 @@ export const CN_HOT_STOCKS: DatasetDefinition<typeof cnHotStocksParams> = {
 export const CN_NEWS: DatasetDefinition = {
   id: 'cn.news',
   name: 'Market news',
+  shape: 'event',
   params: z.object({}).strict(),
   fields: [
     field('id', 'Id', 'text', 'key'),

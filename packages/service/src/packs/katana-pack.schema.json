@@ -140,6 +140,10 @@
                           "additionalProperties": false
                         }
                       },
+                      "shape": {
+                        "type": "string",
+                        "enum": ["table", "series", "event", "matrix"]
+                      },
                       "refresh": {
                         "oneOf": [
                           {

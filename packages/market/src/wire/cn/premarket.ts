@@ -29,6 +29,7 @@ export const CN_OVERSEAS_GROUPS = ['us', 'hk', 'asia', 'futures', 'volatility'] 
 export const CN_OVERSEAS: DatasetDefinition = {
   id: 'cn.overseas',
   name: 'Overnight overseas markets',
+  shape: 'table',
   params: noParams,
   fields: [
     field('key', 'Key', 'text', 'key'),
@@ -48,6 +49,7 @@ export const CN_GLOBAL_REGIONS = ['china', 'asia', 'americas', 'emea'] as const
 export const CN_GLOBAL_INDICES: DatasetDefinition = {
   id: 'cn.globalIndices',
   name: 'Global indices',
+  shape: 'table',
   params: noParams,
   fields: [
     field('key', 'Key', 'text', 'key'),
@@ -67,6 +69,7 @@ export const CN_GLOBAL_INDICES: DatasetDefinition = {
 export const CN_FUTURES: DatasetDefinition = {
   id: 'cn.futures',
   name: 'Domestic futures (main contracts)',
+  shape: 'table',
   params: noParams,
   fields: [
     field('key', 'Key', 'text', 'key'),
@@ -95,6 +98,7 @@ export const cnFuturesOIParams = cnTradeDateParams.extend({ product: z.enum(CN_I
 export const CN_FUTURES_OI: DatasetDefinition<typeof cnFuturesOIParams> = {
   id: 'cn.futuresOI',
   name: 'Index futures member positions',
+  shape: 'table',
   params: cnFuturesOIParams,
   fields: [
     field('contract', 'Contract', 'text', 'key'),
@@ -126,6 +130,7 @@ export const cnAnnouncementsParams = cnTradeDateParams
 export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> = {
   id: 'cn.announcements',
   name: 'Company announcements',
+  shape: 'event',
   params: cnAnnouncementsParams,
   fields: [
     field('id', 'Id', 'text', 'key'),
@@ -146,6 +151,7 @@ export const CN_ANNOUNCEMENTS: DatasetDefinition<typeof cnAnnouncementsParams> =
 export const CN_AUCTION: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.auction',
   name: 'Opening auction',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
