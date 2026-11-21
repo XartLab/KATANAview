@@ -117,6 +117,13 @@ describe('DBN 读取', () => {
     wrong.write('X', 28, 'ascii')
     expect(reason(Buffer.concat([metadata(SCHEMA_ID.trades), wrong]))).toContain('action')
   })
+
+  it('一个文件里有两个 instrument_id：拒绝并写明，不把两个品种的记录混成一个品种', () => {
+    const other = Buffer.from(trades[1]!)
+    other.writeUInt32LE(43, 4)
+    const mixed = Buffer.concat([metadata(SCHEMA_ID.trades), trades[0]!, other])
+    expect(() => decodeDbn(mixed, 'trades', ID)).toThrow(/instrument_id/)
+  })
 })
 
 describe('CSV 读取', () => {

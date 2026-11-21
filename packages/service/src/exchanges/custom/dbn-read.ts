@@ -3,7 +3,8 @@
 // 只照布局写，没有搬代码），v1、v2、v3 的 ohlcv-*、trades（TradeMsg）、mbp-1 的布局相同，所以一并认；文件可以是 zstd 压缩的（.dbn.zst）或原样。
 // 和 warehouse/dbn.ts 不同：那里写的是本仓库自己的带索引帧的文件，这里读的是别人（Databento、dbn 命令行）写的标准文件，不假设有索引帧。
 // 数量：DBN 的 size（u32）与 volume（u64）是整数个单位（Databento 的约定），换成 1e-9 定点时乘 1e9；价格本来就是 1e-9 定点，原样。
-// 官方 dbn 命令行与官方 Python 解码器这个环境里没有，所以读出来的东西没和官方工具互验（#2258 的 PR 里写了）；测试用的字节是按同一份布局另写的编码器造的。
+// 2026-11-21 与官方 Python 包 databento-dbn（Apache-2.0）互验过 trades、mbp-1、ohlcv-1m（v1、v2、v3，含 zstd）：它写的文件这里读出来逐字段一致，
+// 这里的测试编码器（dbn-fixture.ts）写的文件它也读得出、逐字段一致（PR #2262 的审查评论）。测试用的字节仍是按同一份布局另写的编码器造的。
 
 import { zstdDecompressSync } from 'node:zlib'
 import { ACTIONS, FLAGS, RTYPE, SIDES, type RecordOf, type SchemaName } from '@katanaview/market/wire/standard/records'
@@ -109,6 +110,9 @@ export function decodeDbn(file: Buffer, schema: SchemaName, instrument: string):
     )
   const rtype = RTYPE[schema as keyof typeof RTYPE]
   const out: RecordOf<SchemaName>[] = []
+  // 记录头里的 instrument_id（u32，偏移 4）：配置一个文件对一个品种（路径模板里的 {code}），记录都记成这个品种；
+  // Databento 按父代码或多个代码下载的文件里有好几个 instrument_id，混着读会把别的合约的成交当成这个品种的，所以拒绝。
+  let instrumentId: number | null = null
   for (let at = start; at < data.length;) {
     const size = data[at]! * 4
     if (size < 16 || at + size > data.length)
@@ -122,6 +126,13 @@ export function decodeDbn(file: Buffer, schema: SchemaName, instrument: string):
     }
     if (size !== length)
       throw new DataSourceError('unavailable', `DBN ${schema} 记录长度是 ${size} 字节，应该是 ${length}`)
+    const id = data.readUInt32LE(at + 4)
+    if (instrumentId === null) instrumentId = id
+    else if (id !== instrumentId)
+      throw new DataSourceError(
+        'unavailable',
+        `DBN 文件里有不止一个品种（instrument_id ${instrumentId} 与 ${id}，第 ${out.length} 条）：一个文件只放一个品种，先按品种拆开`,
+      )
     out.push(recordOf(schema, data, at, instrument))
     at += size
   }

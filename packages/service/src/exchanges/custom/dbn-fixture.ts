@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 测试用的 DBN 字节（#2258 第 5 步）：按 databento/dbn 的记录布局（docs.rs/dbn 的 record.rs，2026-11-21 读）另写的一份编码器，
-// 不和 dbn-read.ts 共用代码；官方 dbn 命令行这个环境里没有，所以读写两边是同一份理解的两次实现，不是互验。
+// 不和 dbn-read.ts 共用代码；2026-11-21 用官方 Python 包 databento-dbn 解过它写的 trades、mbp-1、ohlcv-1m，逐字段一致（PR #2262 的审查评论）。
 
 import { constants, zstdCompressSync } from 'node:zlib'
 
