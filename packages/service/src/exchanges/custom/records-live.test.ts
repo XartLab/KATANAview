@@ -245,6 +245,20 @@ describe('用户源的实时：声明式轮询', () => {
   })
 })
 
+describe('轮询的配置', () => {
+  it('lookback 比 interval 短：配置不过（两次轮询之间会有一段谁也取不到）', () => {
+    const parsed = parseConfig(
+      DEMO_YAML.replace('poll: { interval: 5, lookback: 180 }', 'poll: { interval: 60, lookback: 30 }'),
+      {
+        venues: ['DEMOEX'],
+      },
+    )
+    expect(parsed.ok ? [] : parsed.problems.map((problem) => `${problem.path.join('.')}:${problem.detail}`)).toContain(
+      'records.ohlcv-1m.poll.lookback:lookback < interval',
+    )
+  })
+})
+
 describe('逐笔没有成交号：按整条记录去重，但同一时刻两笔一模一样的成交都推', () => {
   it('上游同一时刻给两笔一样的成交：两笔都推；再轮询几次不多推', async () => {
     const time = manualClock(START)

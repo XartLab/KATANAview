@@ -175,7 +175,7 @@ export type CustomHistoryConfig = z.infer<typeof historySchema>
 /**
  * 实时 v1 = 声明式轮询（决策记录 0044 的「用户源」一节）：每 interval 秒重新取 history，只推新的与变了的。
  * lookback 是第一次与每次轮询往回看多久（秒），要盖得住两次轮询之间可能新出的记录。下限不另设：每次轮询都是一次 history 请求，
- * 过 rpm 的限频，所以最快也只能到 rpm 允许的频率；这个下限的合理值待测（#2258 的测量票）。
+ * 过 rpm 的限频，所以最快也只能到 rpm 允许的频率；这个下限的合理值待测（#2259）。lookback 不许短于 interval（推导：短了两次轮询之间有一段取不到）。
  */
 const pollSchema = z
   .object({ interval: z.number().positive().max(86_400), lookback: z.number().positive().max(86_400) })
@@ -404,6 +404,9 @@ function checkRecord(schema: string, record: CustomRecordConfig, config: CustomS
   if (history && file) return [{ path: base, code: 'bad_source', detail: 'history + file' }]
   if (record.poll && !history)
     problems.push({ path: [...base, 'poll'], code: 'bad_source', detail: 'poll needs history' })
+  // lookback 比 interval 短，两次轮询之间新出的记录有一段谁也取不到，悄悄丢了；推导出的下限，不是测量值。
+  if (record.poll && record.poll.lookback < record.poll.interval)
+    problems.push({ path: [...base, 'poll', 'lookback'], code: 'bad_source', detail: 'lookback < interval' })
   const where = history ? 'history' : 'file'
   const mapping = (history ?? file)!
   const fixedLayout = file?.format === 'dbn'

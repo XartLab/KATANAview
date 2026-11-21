@@ -2,7 +2,7 @@
 // 本地文件作为用户源的历史（#2258 第 5 步）：配置顶层的 dir 是目录，records.<schema>.file.path 是它下面的相对路径模板（{code} 换成品种的代码）。
 // 只读：只读这个目录下的文件，路径换算之后（含符号链接）必须还在目录里面，品种代码也只许字母数字与 . _ -（config.ts 校验过，这里再核一遍）。
 // 格式：dbn（Databento 的二进制，dbn-read.ts）、parquet（hyparquet）、csv（csv-read.ts）；parquet 与 csv 的列照 history 同一套 field_map、formats、constants 映射。
-// 整个文件读进内存再按 [start, end) 切：没有流式、没有索引，GB 级的文件会慢也会占内存，这一版没有测，也没设上限（待测，PR 里列了测量票）。
+// 整个文件读进内存再按 [start, end) 切：没有流式、没有索引，GB 级的文件会慢也会占内存，这一版没有测，也没设上限（待测，#2261）。
 // parquet 里的时间戳类型（Date）转成 ISO 8601（UTC，带 Z），配置的写法用 iso；整数的时间列照常用 epoch_*。
 
 import { readFile, realpath } from 'node:fs/promises'

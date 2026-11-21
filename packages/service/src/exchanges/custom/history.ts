@@ -15,7 +15,7 @@ import { mapRecordRows, pick, type ConfigurableSchema, type InstrumentContext } 
 
 /**
  * 一次 request 最多翻多少页。起步值（待定，没有实测）：只是防上游一直给下一页的闸，不是性能依据；
- * 合理值要看真实上游一次历史请求要翻多少页（测量票待开，见 #2258 的 PR）。
+ * 合理值要看真实上游一次历史请求要翻多少页（测量票 #2260）。
  */
 export const MAX_PAGES = 1000
 
