@@ -87,7 +87,7 @@ pnpm katana-pack pack ~/work/my-pack                      # 校验、把 widgets
 | `query(数据集, 参数)` | 按数据集取一张表；运行器之外的标准数据集有类型（见下） |
 | `call('closes', { symbol, interval, count })` | 最近 count 根的收盘价 |
 | `call('bars', { symbol, interval, count })` | 最近 count 根的 `{ time, open, high, low, close, volume }`，升序，最后一根最新；`time` 是开盘时间（毫秒）；count 2..2000（待定，#2250） |
-| `setLinkedSymbol(symbol)` | 把这个格子所在联动组的品种换掉（同组的图表、自选跟着换）。不做、回 `{ ok: false, reason }`（不抛错，部件照常画）的情形：没进联动组；用户此刻没在这一格里操作（指针不在格子上、或刚才没点击或按键，部件在后台调用一律被拒）；200 ms 内连着换；品种没有已连接的数据源提供或目录里查不到。`reason` 是英文短句，给开发者看，不要原样显示给用户（示例部件打到 console，界面上写本地化的一句）；只用键盘操作时换不了（决策记录 0053 的 2026-11-21 修订） |
+| `setLinkedSymbol(symbol)` | 把这个格子所在联动组的品种换掉（同组的图表、自选跟着换）。不做、回 `{ ok: false, reason }`（不抛错，部件照常画）的情形：没进联动组；用户此刻没在这一格里操作（指针不在格子上、或刚才没点击或按键，部件在后台调用一律被拒；刚在宿主别处点过，回看窗口约 5.5 s 内点部件的第一下也会被拒，再点一下即可）；200 ms 内连着换；品种没有已连接的数据源提供或目录里查不到。`reason` 是英文短句，给开发者看，不要原样显示给用户（示例部件打到 console，界面上写本地化的一句）；只用键盘操作时换不了（决策记录 0053 的 2026-11-21 修订） |
 | `setParams(patch)` | 改部件参数（随布局存档） |
 | `openPanel(kind)` / `askAgent(text)` / `resize(height)` | 见 0053 |
 
