@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { BUILT_IN_BOARDS, type BoardGroup } from '../analysis/board'
-import type { MarketScope } from './model'
+import type { MarketScope } from '../panels/catalog'
 import type { WorkspaceSpec } from './workspace-spec'
 
 // 工作区模板（决策记录 0001：工作区是模板，不是固定标签）：新建工作区时可以选一份，按它搭好分格、每格的面板与联动组。
