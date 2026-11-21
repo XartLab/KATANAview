@@ -26,6 +26,9 @@ import { isCnDataset } from './datasets.ts'
 import { providerFor, queryCustom } from './query.ts'
 import { createRecordSource, declaredSchemas } from './source.ts'
 
+/** 管理接口的路径里占了名字的（/data-sources/preview、/data-sources/venues）：连接的 id 不能用，不然 PUT、DELETE 会打到别处。 */
+const ROUTE_IDS = ['preview', 'venues']
+
 /** cn.* 数据集在沪、深、北三个交易所供数；别的数据集与记录的场所由配置的 venue 定。 */
 const CN_VENUES = ['XSHG', 'XSHE', 'BJSE']
 
@@ -61,6 +64,8 @@ export type CustomSources = AdapterSet & {
   text(id: string): string | null
   /** 某个连接校验过的配置；没有是 null。 */
   config(id: string): CustomSourceConfig | null
+  /** 用着这个场所的连接 id（删场所前要问）。 */
+  usingVenue(code: string): string[]
   /** 某个连接登记时的准入结果；没有 records 的连接、没有记录的是 null。 */
   admission(id: string): AdmissionReport | null
 }
@@ -163,7 +168,7 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
 
   function check(text: string): SaveResult {
     const parsed = parseConfig(text, { venues: options.venues?.() })
-    if (parsed.ok && options.reserved.includes(parsed.config.id))
+    if (parsed.ok && (options.reserved.includes(parsed.config.id) || ROUTE_IDS.includes(parsed.config.id)))
       return {
         ok: false,
         problems: [{ path: ['id'], code: 'reserved_id', detail: parsed.config.id } satisfies ConfigProblem],
@@ -256,5 +261,7 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
     text: (id) => entries.get(id)?.text ?? null,
     config: (id) => entries.get(id)?.config ?? null,
     admission: (id) => entries.get(id)?.admission ?? null,
+    usingVenue: (code) =>
+      [...entries.values()].filter((entry) => entry.config.venue === code).map((entry) => entry.config.id),
   }
 }

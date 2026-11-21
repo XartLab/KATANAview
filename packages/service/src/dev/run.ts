@@ -56,6 +56,7 @@ import {
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
 import { textOf, type EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
+import { createVenueRegistry } from '../exchanges/custom/venues.ts'
 import type { VenueFactory } from '@katanaview/execution/venues'
 import { composeConnectionAdmin } from '../connections-compose.ts'
 import { createAlpacaConnectionAdmin } from '../exchanges/alpaca/admin.ts'
@@ -316,12 +317,16 @@ async function main() {
   }
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
+  const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
+  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
   const custom = createCustomSources({
     dataDir,
     reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
-    log: (message, error) => console.error(`[data-sources] ${message}`, error ?? ''),
+    venues: venues.codes,
+    log: logSources,
   })
+  await venues.load()
   await custom.load()
   const mainAdapters = adapterSet(adapters, custom)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
@@ -435,7 +440,7 @@ async function main() {
           : null,
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
     }),
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
     inbox,

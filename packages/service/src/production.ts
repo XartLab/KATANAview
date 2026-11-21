@@ -21,6 +21,7 @@ import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
+import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { createAlpacaConnectionAdmin } from './exchanges/alpaca/admin.ts'
 import { ALPACA_SOURCE_ID, alpacaAdapter } from './exchanges/alpaca/index.ts'
@@ -121,13 +122,19 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
   const tokens = createSourceTokens(vault)
+  // 用户登记的场所（#2258）先读，配置里的 venue 才认得。
+  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log })
   const custom = createCustomSources({
     dataDir,
     reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, ALPACA_SOURCE_ID],
     tokenOf: tokens.tokenOf,
+    venues: venues.codes,
     log,
   })
-  custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  venues
+    .load()
+    .then(() => custom.load())
+    .catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
   // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
@@ -239,7 +246,7 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
       },
       log,
     }),
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: createDataSourceAdmin(custom, tokens, { venues }),
     network,
     chat,
     inbox,
