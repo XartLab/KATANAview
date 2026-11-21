@@ -5204,6 +5204,10 @@ msgstr "Error: {0}"
 msgid "分布"
 msgstr "Distribution"
 
+#: src/analysis/view-switch.ts
+msgid "分布柱"
+msgstr "Histogram"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.title"
@@ -5247,6 +5251,10 @@ msgstr "Dividends"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "分组"
 msgstr "Group"
+
+#: src/analysis/view-switch.ts
+msgid "分组列表"
+msgstr "Grouped list"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -6570,6 +6578,10 @@ msgstr "Domestic futures main contracts ranked by today's, 3-day and 7-day chang
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "国家与地区"
 msgstr "Countries and regions"
+
+#: src/analysis/view-switch.ts
+msgid "图"
+msgstr "Chart"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -8088,6 +8100,10 @@ msgstr "Unchanged"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
 msgstr "No."
+
+#: src/analysis/view-switch.ts
+msgid "序列图"
+msgstr "Series chart"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -9693,6 +9709,7 @@ msgid "execution.risk.limit.dailyLoss.name"
 msgstr "Daily loss limit"
 
 #: src/analysis/adapters/DateRangeField.tsx
+#: src/analysis/view-switch.ts
 msgid "日历"
 msgstr "Calendar"
 
@@ -9758,6 +9775,10 @@ msgstr "Time \"{textValue}\" occurs twice in {zone} (DST ends); use a fixed offs
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed offset (e.g. +08:00)"
+
+#: src/analysis/view-switch.ts
+msgid "时间线"
+msgstr "Timeline"
 
 #: src/analysis/tools.ts
 msgid "明日验证"
@@ -10340,6 +10361,10 @@ msgstr ""
 msgid "条件那句话里要有、且只有阈值一个位置"
 msgstr ""
 
+#: src/analysis/view-switch.ts
+msgid "条形榜"
+msgstr "Bar ranking"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/RawDataView.tsx
 #: src/connections/connection-view.ts
@@ -10515,6 +10540,10 @@ msgstr "The bridge is connected, but the QMT client is not: make sure miniQMT is
 #: packages/service/src/exchanges/qmt/venue.ts
 msgid "service.qmt.xtOffline"
 msgstr "The bridge is connected, but the QMT client is not (miniQMT is not running or not logged in); orders cannot be placed"
+
+#: src/analysis/view-switch.ts
+msgid "梯队"
+msgstr "Ladder"
 
 #: src/analysis/ashare-tools.ts
 msgid "梯队只能按行业筛，概念板块筛不了"
@@ -10935,6 +10964,10 @@ msgstr "EPS surprise"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益预期"
 msgstr "EPS estimate"
+
+#: src/analysis/view-switch.ts
+msgid "比例条"
+msgstr "Segment bar"
 
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
@@ -11569,6 +11602,10 @@ msgstr "Test failed: {reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "The browser blocked notifications: allow them in the site settings, then turn this on"
 
+#: src/analysis/view-switch.ts
+msgid "消息流"
+msgstr "Feed"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "消费"
 msgstr "Consumer"
@@ -11839,6 +11876,10 @@ msgstr "Source fallback"
 #: src/shell/AboutDialog.tsx
 msgid "源码"
 msgstr "Source"
+
+#: src/analysis/view-switch.ts
+msgid "瀑布图"
+msgstr "Waterfall"
 
 #: src/analysis/ashare-tools.ts
 msgid "火箭发射"
@@ -12277,6 +12318,10 @@ msgstr "Real analysis needs a connection to the local OpenAlice."
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
 msgstr "Rectangle"
+
+#: src/analysis/view-switch.ts
+msgid "矩形树"
+msgstr "Treemap"
 
 #: src/analysis/board.ts
 msgid "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速"
@@ -13352,6 +13397,7 @@ msgid "表单"
 msgstr "The form"
 
 #: src/analysis/adapters/DataTable.tsx
+#: src/analysis/view-switch.ts
 msgid "表格"
 msgstr "Table"
 
@@ -13624,6 +13670,10 @@ msgstr "Settings pages"
 msgid "execution.risk.needsConfirm"
 msgstr "Setting a limit needs confirmation first"
 
+#: src/analysis/view-switch.ts
+msgid "评级"
+msgstr "Rating"
+
 #: src/shell/TranslationTable.tsx
 msgid "译文"
 msgstr "Translation"
@@ -13815,6 +13865,10 @@ msgstr "Warning"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "警报"
 msgstr "Alert"
+
+#: src/analysis/view-switch.ts
+msgid "贡献条"
+msgstr "Contribution bars"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "财报"
@@ -15103,6 +15157,10 @@ msgstr "Limit-up ladder"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "Limit-up ladder, hot themes, limit-up pool and resealed stocks, and a limit-up time stream with reasons"
+
+#: src/analysis/view-switch.ts
+msgid "迷你图"
+msgstr "Sparkline"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
