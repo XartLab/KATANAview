@@ -13,7 +13,9 @@ import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 
-export type Handoff = { url: string; token: string; pid: number }
+// dataDir：这个服务用的数据目录（没给 KATANA_DATA_DIR 就没有）。katana-pack dev 靠它把包装进跑着的那个服务读的目录（#2272），
+// 不再按各自的默认值猜；目录不是秘密，token 才是，文件权限不变。
+export type Handoff = { url: string; token: string; pid: number; dataDir?: string }
 
 const FILE_NAME = 'service.json'
 
@@ -53,7 +55,12 @@ export async function writeHandoff(path: string, handoff: Handoff): Promise<void
 const isHandoff = (value: unknown): value is Handoff => {
   if (typeof value !== 'object' || value === null) return false
   const record = value as Record<string, unknown>
-  return typeof record.url === 'string' && typeof record.token === 'string' && Number.isInteger(record.pid)
+  return (
+    typeof record.url === 'string' &&
+    typeof record.token === 'string' &&
+    Number.isInteger(record.pid) &&
+    (record.dataDir === undefined || typeof record.dataDir === 'string')
+  )
 }
 
 /** 读交接文件；没有（服务没起）回 null，权限不对或内容坏了抛错。 */

@@ -5,7 +5,7 @@ import { watch } from 'node:fs'
 import { register } from 'node:module'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { defaultDataDir } from '../data-dir.ts'
+import { resolveAuthorDataDir } from './author-data-dir.ts'
 import { devInstall } from './author-dev.ts'
 import { makeConfirm } from './cli.ts'
 import { PackError } from './types.ts'
@@ -14,6 +14,7 @@ const USAGE = `用法：
   katana-pack create <目录> [--id <包 id>] [--name <名字>] [--author <作者>]   从模板起一个包
   katana-pack check [目录] [--offline] [--params <JSON>]                        按清单 schema 校验，并试取一次每个数据集
   katana-pack dev [目录] [--data-dir <目录>] [--yes]                                 校验、列出要的权限并确认（--yes 才跳过）、用 link: 装进数据目录；已装就重载；之后每次存盘重新校验
+      数据目录的取法：--data-dir > 环境变量 KATANA_DATA_DIR > 运行中的本机服务正在用的（pnpm dev:all）> 默认位置；用了哪个会打印出来
   katana-pack pack [目录] [--out <目录>] [--online]                              校验、编译部件（widgets-src/）、打成 tarball
 热重载：用 KATANA_PACKS_WATCH=1 起本机服务（pnpm dev:all），装进去的包存盘后自动重载。`
 
@@ -79,7 +80,10 @@ export async function main(argv: string[], out: (text: string) => void = console
       const first = await checkPack(dir, { offline: true })
       out(formatReport(first))
       if (!first.ok) return 1
-      const dataDir = values['data-dir'] ? resolve(here(), values['data-dir']) : defaultDataDir()
+      // 装进哪个数据目录：--data-dir > KATANA_DATA_DIR > 运行中的本机服务正在用的 > 默认位置（并提示，#2272）。
+      const target = await resolveAuthorDataDir({ flag: values['data-dir'], cwd: here() })
+      for (const line of target.notes) out(line)
+      const dataDir = target.dir
       const result = await devInstall(dir, { dataDir, confirm: makeConfirm(out, values.yes === true), out })
       if (result.state === 'failed') {
         out(`失败：${result.message}`)
@@ -91,7 +95,7 @@ export async function main(argv: string[], out: (text: string) => void = console
       }
       out(
         result.state === 'installed'
-          ? `已用 link: 装进 ${dataDir}；重启一次本机服务（KATANA_PACKS_WATCH=1），之后存盘即热重载`
+          ? `已用 link: 装进 ${dataDir}；重启一次本机服务（pnpm dev:all），之后存盘即热重载`
           : `${result.id} 已经装着，已重读目录（没有重装）`,
       )
       if (values.once) return 0

@@ -53,7 +53,9 @@ pnpm katana-pack pack ~/work/my-pack                      # 校验、把 widgets
 ```
 
 - `check` 跑的就是装载层自己的那一遍（清单外壳、每类的 schema、文件存在且不越界、权限覆盖），再对每个数据集试取：按配置接的数据源发一次请求（要 token 的跳过并写明），运行器真起一次进程取一张表。试取失败只是提醒，不影响退出码；校验不过才是 1。
-- `dev` 的热重载：用 `KATANA_PACKS_WATCH=1` 起本机服务（`KATANA_PACKS_WATCH=1 pnpm dev:all`），装着的包存盘就重载；新清单不合格时包停在「失败」并写原因，改好存盘再重载。装上之后要重启一次服务。
+- `dev` 装进哪个数据目录（#2272）：`--data-dir` > 环境变量 `KATANA_DATA_DIR` > **运行中的本机服务正在用的目录**（服务启动时把它写进交接文件，`pnpm dev:all` 的是 `$TMPDIR/katana-dev-data`）> 默认位置；用了哪个目录、为什么，开头都打印。没找到运行中的服务时会明说「装进默认目录，服务要用同一个目录启动才看得见」，不静默装到别处。所以先 `pnpm dev:all`，再在另一个终端跑 `katana-pack dev`，不用加任何选项。
+- `dev` 的热重载：开发入口（`pnpm dev:all`）总是监听装着的包，存盘就重载（正式入口要 `KATANA_PACKS_WATCH=1`）；新清单不合格时包停在「失败」并写原因，改好存盘再重载。新装的包要重启一次服务才会装载（待改进）。
+- 部件装好后，工作台里：菜单 › 新面板 › 扩展部件 › 设置，填扩展 id 与部件 id（`/widgets` 能列出，开发入口的主范围与测试车道两张登记表都看）。
 - 部件（`contributes.widgets`）的源码放 `widgets-src/<名>.tsx`，入口写 `dist/<名>.js`；`pack` 把它连 React 与 SDK 打成一个 IIFE。SDK（`@katana/widget-sdk`）还没发到 npm，所以现在只能在本仓库里编译。
 - 发现：给仓库加 GitHub topic `katana-pack`；装的时候写 `github:owner/repo#ref`。
 

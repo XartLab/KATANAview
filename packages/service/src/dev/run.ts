@@ -367,7 +367,7 @@ async function main() {
   })
   const tasksService = createTasksService({ ...(dataDir ? { dataDir } : {}), chat, inbox })
   tasks = tasksService
-  // 扩展包登记表（#2061）：开发 / 测试入口里只有测试车道的 /__test/packs 往里装包（浏览器测试装夹具包）。
+  // 扩展包登记表（#2061）：测试车道的 /__test/packs 往这张里装包（浏览器测试装夹具包）；设置 › 扩展与 katana-pack dev 装的包在下面的 packAdmin 里，是另一张。
   const packRegistry = createDefaultPackRegistry()
   const lanes = adminToken
     ? createLanes({
@@ -441,7 +441,8 @@ async function main() {
     chat,
     inbox,
     tasks: tasksService,
-    widgets: createWidgetsService(packRegistry),
+    // 部件列表看两张登记表（#2272）：只看测试车道那张，katana-pack dev 与设置里装进主范围的部件在 /packs 里 active、在 /widgets 里却是空的。
+    widgets: createWidgetsService([packAdmin.registry, packRegistry]),
     ...(ashare
       ? {
           ashareRouting: firstAdmin(
@@ -455,7 +456,12 @@ async function main() {
   })
   const port = await service.listen(portFromArguments(process.argv.slice(2), process.env))
   const path = handoffPath()
-  await writeHandoff(path, { url: `http://127.0.0.1:${port}`, token, pid: process.pid })
+  await writeHandoff(path, {
+    url: `http://127.0.0.1:${port}`,
+    token,
+    pid: process.pid,
+    ...(dataDir ? { dataDir } : {}),
+  })
   // 先登记收尾，再打印「已启动」：外面（测试、脚本）见到最后一行就可能马上发 SIGTERM。
   let stopping = false
   const stop = async () => {
@@ -483,6 +489,8 @@ async function main() {
 
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)
+  // 扩展作者（katana-pack dev）要把包装进这个目录，服务也经交接文件告诉它（#2272）。
+  console.log(`数据目录：${dataDir ?? '（没给 KATANA_DATA_DIR：不落盘，也装不了扩展包）'}`)
   console.log(
     `数据源：${adapters.map((adapter) => textOf(adapter.info().name)).join('、')}${fakeUrls ? '（OKX 是本地假服务）' : ''}`,
   )

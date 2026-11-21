@@ -43,17 +43,29 @@ function notFound(response: ServerResponse) {
   response.end('not found')
 }
 
-export function createWidgetsService(registry: PackRegistry): WidgetsService {
-  const items = () => registry.items('widgets').map((row) => row.data as WidgetItem)
-  const find = (pack: string, widget: string) => registry.get('widgets', pack, widget)?.data as WidgetItem | undefined
+/**
+ * 一张登记表就是它自己；开发入口有两张（#2272）：设置 › 扩展与 `katana-pack dev` 装进的主范围、测试车道的 /__test/packs 装夹具包的那张。
+ * 给多张时按次序查，同一个 包/部件 先到的赢；列表是各张的并集。
+ */
+export function createWidgetsService(source: PackRegistry | readonly PackRegistry[]): WidgetsService {
+  const registries: readonly PackRegistry[] = 'items' in source ? [source] : source
+  const items = () => registries.flatMap((registry) => registry.items('widgets').map((row) => row.data as WidgetItem))
+  const find = (pack: string, widget: string) => {
+    for (const registry of registries) {
+      const row = registry.get('widgets', pack, widget)
+      if (row) return { item: row.data as WidgetItem, registry }
+    }
+    return undefined
+  }
 
   const sha256 = (text: string | Uint8Array, encoding: 'hex' | 'base64') =>
     createHash('sha256').update(text).digest(encoding)
   const lockdownHash = sha256(LOCKDOWN_SCRIPT, 'base64')
 
   async function page(response: ServerResponse, head: boolean, pack: string, widget: string, hash: string) {
-    const item = find(pack, widget)
-    const dir = registry.list().find((status) => status.id === pack && status.state === 'active')?.dir
+    const found = find(pack, widget)
+    const item = found?.item
+    const dir = found?.registry.list().find((status) => status.id === pack && status.state === 'active')?.dir
     if (!item || item.hash !== hash || !dir) return notFound(response)
     let bytes: Uint8Array
     try {

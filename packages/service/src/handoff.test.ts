@@ -24,6 +24,14 @@ describe('开发模式的交接文件', () => {
     expect(await readHandoff(path)).toEqual(HANDOFF)
   })
 
+  it('交接文件带着服务的数据目录（katana-pack dev 靠它找到服务读的目录，#2272）；没有也合法', async () => {
+    const path = join(root, 'run', 'service.json')
+    await writeHandoff(path, { ...HANDOFF, dataDir: '/tmp/katana-dev-data' })
+    expect(await readHandoff(path)).toEqual({ ...HANDOFF, dataDir: '/tmp/katana-dev-data' })
+    await writeFile(path, JSON.stringify({ ...HANDOFF, dataDir: 1 }), { mode: 0o600 })
+    await expect(readHandoff(path)).rejects.toThrow('不是交接文件')
+  })
+
   it.runIf(posix)('目录 0700、文件 0600：只有当前用户读得了', async () => {
     const path = join(root, 'run', 'service.json')
     await writeHandoff(path, HANDOFF)

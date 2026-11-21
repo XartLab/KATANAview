@@ -161,3 +161,61 @@ describe('GET /widgets', () => {
     expect((await realm(`/p/w-pack/movers/${HASH}`)).status).toBe(404)
   })
 })
+
+describe('两张登记表（开发入口：主范围的包与测试车道的夹具包，#2272）', () => {
+  const OTHER = 'document.getElementById("root").textContent = "other"'
+  const OTHER_HASH = createHash('sha256').update(OTHER).digest('hex')
+  let otherDir = ''
+  let other: PackRegistry
+  let both: Service
+  let bothPort = 0
+
+  beforeEach(async () => {
+    otherDir = await mkdtemp(join(tmpdir(), 'katana-widget-route-other-'))
+    await mkdir(join(otherDir, 'dist'))
+    await writeFile(join(otherDir, 'dist', 'b.js'), OTHER)
+    await writeFile(
+      join(otherDir, 'package.json'),
+      JSON.stringify({
+        name: 'o-pack',
+        version: '2.0.0',
+        katana: {
+          id: 'o-pack',
+          version: '2.0.0',
+          api: '1',
+          markets: [],
+          permissions: { network: [], runner: [] },
+          contributes: { widgets: [{ id: 'table', name: 'Table', entry: 'dist/b.js' }] },
+        },
+      }),
+    )
+    other = createPackRegistry()
+    other.registerCategory(widgetsCategory)
+    await other.load(otherDir, { confirmed: { network: [], runner: [] } })
+    both = createService({
+      token: TOKEN,
+      allowedOrigins: [ORIGIN],
+      version: '1',
+      widgets: createWidgetsService([registry, other]),
+    })
+    bothPort = await both.listen()
+  })
+  afterEach(async () => {
+    await both.close()
+    await other.dispose()
+    await rm(otherDir, { recursive: true, force: true })
+  })
+
+  it('列表是两张表的并集；两张表里的包各自出自己的页面', async () => {
+    const reply = await send({ port: bothPort, path: '/widgets', headers: goodHeaders(bothPort, ORIGIN, TOKEN) })
+    expect(JSON.parse(reply.body).map((item: { pack: string; id: string }) => `${item.pack}/${item.id}`)).toEqual([
+      'w-pack/movers',
+      'o-pack/table',
+    ])
+    const host = `${LABEL}.localhost:${bothPort}`
+    const first = await send({ port: bothPort, path: `/p/w-pack/movers/${HASH}`, headers: { host } })
+    const second = await send({ port: bothPort, path: `/p/o-pack/table/${OTHER_HASH}`, headers: { host } })
+    expect([first.status, second.status]).toEqual([200, 200])
+    expect(second.body).toContain(OTHER)
+  })
+})
