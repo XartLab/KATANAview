@@ -107,7 +107,8 @@ export type WidgetHost = {
   setParams(patch: Record<string, JsonValue>): Promise<void>
   /**
    * 把这个格子所在联动组的品种换成 symbol（同组的图表、自选等跟着换）：经 panelAction，跟用户在格子里换品种是同一条路。
-   * 格子没加入联动组时什么都不做，返回 { ok: false, reason }；品种不在目录里（没有连接提供它）同样不做、返回原因，校验在宿主端。
+   * 什么都不做、返回 { ok: false, reason } 的情形：格子没加入联动组；用户此刻没在这一格里操作（指针不在格子上，或刚才没有点击、按键；
+   * 部件在后台调用一律被拒）；两次换品种隔不到 200 ms；品种没有已连接的数据源提供、品种目录里也查不到。校验都在宿主端。
    * 只改品种，不能改联动组本身（加入、退出联动组是用户的事）。
    */
   setLinkedSymbol(symbol: string): Promise<SetLinkedSymbolResult>

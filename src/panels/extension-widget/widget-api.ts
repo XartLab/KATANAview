@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WIDGET_DATASET_NAMESPACES, type Bar, type JsonValue, type QueryTable } from '@katana/widget-sdk'
 import type { HostApi } from '@katana/widget-sdk/host'
+import { knownInstrument } from '../../connections/data-sources'
 import { datasetProvider, sourceFor } from '../../connections/sources'
 import { isPanelKind } from '../catalog'
 import { askAgent } from '../kit/ask-agent'
@@ -22,6 +23,11 @@ export type WidgetApiDeps = {
   resize: (height: number) => void
   /** 这个部件的名字：问 Agent 的文字在输入框里标「来自扩展 <名字>」。 */
   name: () => string
+  /**
+   * 用户此刻正在这一格里操作吗（指针在这一格上，且刚有过用户手势）。setLinkedSymbol 只在为真时才做（#2237 独立安全审 S1）。
+   * 不传时一律当作没有。
+   */
+  userActive?: () => boolean
   /** 测试用：时间源（毫秒）。 */
   now?: () => number
 }
@@ -31,6 +37,17 @@ export type WidgetApiDeps = {
  * 一个人点表格行的节奏远慢于这个。起步值 200，没有实测依据，待定（测量票 #2250）。
  */
 export const LINKED_SYMBOL_MIN_GAP_MS = 200
+
+/**
+ * 部件能把联动组换成的品种：要有已连接的数据源提供它，并且品种目录里查得到。比面板自己的「换品种」动作（unknownSymbol）严：
+ * 那条路上没连接、目录还没到时照样让设，而部件在后台乱设会把垃圾品种写进用户的「最近品种」、每次换都存档并广播。
+ * 返回给部件的原因是英文短句（给开发者看，界面另行本地化）。
+ */
+function symbolProblem(symbol: string, connections: readonly string[]): string | null {
+  if (!sourceFor(symbol, connections)) return 'no connected data source provides this symbol'
+  if (!knownInstrument(symbol)) return 'symbol is not in the instrument directory'
+  return null
+}
 
 /**
  * 部件能打开的面板：只放行情与分析类的只读展示。下单与账户类（下单票、盘口梯、账户、持仓、委托、成交、日记、风控、再平衡、回放交易……）、
@@ -95,11 +112,16 @@ export function createWidgetApi(deps: WidgetApiDeps): HostApi {
       const ctx = deps.ctx()
       // 没进联动组：空操作。部件自己的品种（ctx.instance.symbol）不在这里改，那是用户在格子里选的，不是部件能动的。
       if (ctx.instance.group === null) return { ok: false, reason: 'this widget is not in a link group' }
-      // 品种存在与否由 panelAction 的 symbol 动作核对（要有已连接的数据源认得它，长度 1–32），校验在宿主端，不信部件。
       if (ctx.instance.symbol === symbol) return { ok: true }
+      // 只认用户在这一格里操作时发来的调用：同组里可能有盘口梯、下单票，部件在后台换掉品种就是「品种掉包」（#2237 独立安全审 S1）。
+      if (!deps.userActive?.()) return { ok: false, reason: 'needs a user click in the widget' }
       if (now() - changedAt < LINKED_SYMBOL_MIN_GAP_MS) return { ok: false, reason: 'changing the symbol too fast' }
+      // 品种校验在宿主端，不信部件：要有数据源提供、目录里查得到（symbolProblem），长度与场所再由 panelAction 的 symbol 动作核对。
+      const problem = symbolProblem(symbol, deps.connections())
+      if (problem) return { ok: false, reason: problem }
       const result = ctx.dispatch({ type: 'symbol', symbol })
-      if (!result.ok) return { ok: false, reason: result.message }
+      // panelAction 的失败说明是给用户看的本地化文字，不交给部件。
+      if (!result.ok) return { ok: false, reason: 'the host rejected this symbol' }
       changedAt = now()
       return { ok: true }
     },

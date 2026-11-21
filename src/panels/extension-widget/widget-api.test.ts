@@ -8,7 +8,13 @@ import { createWidgetApi, LINKED_SYMBOL_MIN_GAP_MS, WIDGET_OPENABLE_PANELS } fro
 const getBars = vi.fn()
 vi.mock('../../connections/sources', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../connections/sources')>()),
-  sourceFor: (symbol: string) => (symbol === 'NOPE' ? null : { feed: () => ({ getBars }) }),
+  sourceFor: (symbol: string) =>
+    symbol === 'NOPE' || symbol.startsWith('NOSRC') ? null : { feed: () => ({ getBars }) },
+}))
+// 品种目录：只有 SIM 开头的认得（GHOST 有数据源、目录里没有）。
+vi.mock('../../connections/data-sources', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../connections/data-sources')>()),
+  knownInstrument: (ref: string) => (ref.startsWith('SIM') ? { ref } : undefined),
 }))
 
 // 部件能碰什么（决策记录 0053，2026-11-15 独立安全审的 5）：能打开的面板与能查的数据集都是白名单。
@@ -18,6 +24,8 @@ type Overrides = {
   symbol?: string | null
   dispatch?: (action: PanelAction) => { ok: true } | { ok: false; message: string }
   now?: () => number
+  /** 用户此刻在这一格里操作吗，默认是。 */
+  active?: boolean
 }
 
 function setup(overrides: Overrides = {}) {
@@ -51,6 +59,7 @@ function setup(overrides: Overrides = {}) {
     choices: () => ({}),
     resize: () => {},
     name: () => 'Movers',
+    userActive: () => overrides.active ?? true,
     ...(overrides.now ? { now: overrides.now } : {}),
   })
   return { api, shown, asked, dispatched }
@@ -135,20 +144,41 @@ describe('setLinkedSymbol', () => {
     expect(dispatched).toEqual([{ type: 'symbol', symbol: 'SIM3USDT.SIM' }])
   })
 
-  it('品种目录里没有：校验在宿主端，原因原样带回，不算换过', () => {
-    let now = 1000
-    const { api } = setup({
-      group: 'A',
-      now: () => now,
-      dispatch: (action) =>
-        action.type === 'symbol' && action.symbol === 'NOPE.X'
-          ? { ok: false, message: '没有连接认得 NOPE.X' }
-          : { ok: true },
+  it('用户没在这一格里操作（后台调用）：拒，什么都不派发', () => {
+    const { api, dispatched } = setup({ group: 'A', active: false })
+    expect(api.setLinkedSymbol('SIM3USDT.SIM')).toEqual({ ok: false, reason: 'needs a user click in the widget' })
+    expect(dispatched).toEqual([])
+  })
+
+  it('没有数据源提供这个品种：拒，不派发（不会写进最近品种）', () => {
+    const { api, dispatched } = setup({ group: 'A' })
+    expect(api.setLinkedSymbol('NOSRC.XNYS')).toEqual({
+      ok: false,
+      reason: 'no connected data source provides this symbol',
     })
-    expect(api.setLinkedSymbol('NOPE.X')).toEqual({ ok: false, reason: '没有连接认得 NOPE.X' })
-    // 失败的不占间隔：紧跟着一个对的照常换。
+    expect(dispatched).toEqual([])
+  })
+
+  it('有数据源、品种目录里没有（ANYTHING.XNYS 这类）：拒，不派发', () => {
+    const { api, dispatched } = setup({ group: 'A' })
+    expect(api.setLinkedSymbol('GHOST.XNYS')).toEqual({
+      ok: false,
+      reason: 'symbol is not in the instrument directory',
+    })
+    expect(dispatched).toEqual([])
+  })
+
+  it('被拒的不占间隔：紧跟着一个对的照常换', () => {
+    let now = 1000
+    const { api } = setup({ group: 'A', now: () => now })
+    expect(api.setLinkedSymbol('GHOST.XNYS').ok).toBe(false)
     now += 1
     expect(api.setLinkedSymbol('SIM3USDT.SIM')).toEqual({ ok: true })
+  })
+
+  it('panelAction 拒了：原因是英文短句，本地化的说明不交给部件', () => {
+    const { api } = setup({ group: 'A', dispatch: () => ({ ok: false, message: '数据源里没有这个品种：SIM9' }) })
+    expect(api.setLinkedSymbol('SIM9USDT.SIM')).toEqual({ ok: false, reason: 'the host rejected this symbol' })
   })
 
   it('已经是这个品种：不派发', () => {

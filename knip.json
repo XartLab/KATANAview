@@ -13,7 +13,8 @@
         "scripts/list-related-tests.mjs",
         "happo.config.ts",
         "e2e/fixtures/extensions/build.mjs",
-        "e2e/fixtures/extensions/*/src/*.{ts,tsx}"
+        "e2e/fixtures/extensions/*/src/*.{ts,tsx}",
+        "e2e/fixtures/widgets/*.ts"
       ],
       "ignore": ["design/**", "templates/**"]
     },

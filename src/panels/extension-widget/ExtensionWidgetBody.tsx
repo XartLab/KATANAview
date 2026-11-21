@@ -83,6 +83,15 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
     if (frame) frame.style.height = `${height}px`
   })
 
+  // 用户正在这一格里操作：这一刻指针在这一格的 iframe 上，并且所在窗口有一次还没过期的用户手势（navigator.userActivation，点击、按键；
+  // 手势发生在跨源 iframe 里也会让父窗口激活）。不用焦点：沙箱 iframe 自己调 window.focus() 就能抢到焦点（2026-11-21 在 Chromium 里实测，
+  // 决策记录 0053 的 2026-11-21 修订），而脚本调用不产生用户手势。用 iframe 自己的 ownerDocument：弹出窗口里 window 不是全局那个。
+  const userActive = useEffectEvent(() => {
+    const frame = container.current?.querySelector('iframe')
+    const activation = frame?.ownerDocument.defaultView?.navigator.userActivation
+    return !!frame && !!activation?.isActive && frame.matches(':hover')
+  })
+
   useEffect(() => {
     const element = container.current
     if (!chosen || !element || !serviceUrl || !serviceToken) return
@@ -102,6 +111,7 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
             connections: () => latest().connections,
             choices: () => latest().choices,
             resize,
+            userActive,
             name: () => definition.name,
           }),
           onEvent: (event) => {
