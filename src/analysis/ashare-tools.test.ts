@@ -276,6 +276,7 @@ describe('A 股的内置工具', () => {
     const distribution = await table(context, component('root').rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), limitDown: expect.any(Number) })
     expect((component('root').buckets as unknown[]).length).toBe(11)
+    expect(component('root').summary).toEqual([])
   })
 
   it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {

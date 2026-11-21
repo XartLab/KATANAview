@@ -21,7 +21,7 @@ export function BucketsView({
 }: {
   label?: string
   buckets: readonly Bucket[]
-  /** 汇总那一行：按颜色加起来，每项一个名字。 */
+  /** 汇总那一行：按颜色加起来，每项一个名字；给空数组就不画这一行（报头已有这几个数的看板，#2229）。 */
   summary: readonly { label: string; tone: BadgeTone }[]
   asOf?: string
   reason?: string | Problem | null
@@ -47,15 +47,17 @@ export function BucketsView({
               </div>
             ))}
           </div>
-          <p className="kc-an-buckets-summary">
-            {summary.map((item, i) => (
-              <span key={item.label} className={`is-${item.tone}`}>
-                {i > 0 && ' · '}
-                {item.label}{' '}
-                {buckets.filter((bucket) => bucket.tone === item.tone).reduce((sum, b) => sum + b.count, 0)}
-              </span>
-            ))}
-          </p>
+          {summary.length > 0 && (
+            <p className="kc-an-buckets-summary">
+              {summary.map((item, i) => (
+                <span key={item.label} className={`is-${item.tone}`}>
+                  {i > 0 && ' · '}
+                  {item.label}{' '}
+                  {buckets.filter((bucket) => bucket.tone === item.tone).reduce((sum, b) => sum + b.count, 0)}
+                </span>
+              ))}
+            </p>
+          )}
         </>
       ) : (
         <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>

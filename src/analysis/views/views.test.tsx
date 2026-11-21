@@ -362,6 +362,10 @@ describe('分析组件的画法', () => {
     expect(html).toContain('Down 10')
     expect(html).toContain(' · Up 24')
     expect(html).toContain('kc-an-buckets-time">15:00')
+    // 汇总给空数组：柱与档名照画，汇总那一行不画（#2229）。
+    const bare = textOf(<BucketsView buckets={buckets} summary={[]} />)
+    expect(bare).toContain('kc-an-bucket-count">20</span>')
+    expect(bare).not.toContain('kc-an-buckets-summary')
   })
 
   it('时间流：新的在上面，写时间、名字、类型、数值', () => {

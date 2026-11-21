@@ -1151,11 +1151,12 @@ function tool(
 }
 
 // 只画涨跌分布柱（#2229）：从市场宽度里拆出来，给报头已有涨平跌家数、成交额、涨停跌停家数的看板用（决策记录 0059「同屏不重复」）；
-// 不带指数表、家数条、读数与情绪分。分布柱两端的「跌停」「涨停」是分布的一部分，不算重复读数。
+// 不带指数表、家数条、读数与情绪分。分布柱两端的「跌停」「涨停」是分布的一部分，不算重复读数；
+// 柱下默认那一行「下跌 · 平 · 上涨」汇总（家数）就是报头的涨平跌，用 summary: [] 关掉（2026-11-22 浏览器里看到它还在）。
 function breadthDistribution(): AnalysisDefinition {
   return {
     title: t`涨跌分布`,
-    components: [breadthHistogram('root', query('cn.breadth'))],
+    components: [{ ...breadthHistogram('root', query('cn.breadth')), summary: [] }],
   }
 }
 
