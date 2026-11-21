@@ -35,7 +35,7 @@
 
 | # | 模块 | 面板（`src/panels/`） | 对应的 OpenMarket 区 |
 | --- | --- | --- | --- |
-| 1 | 看盘 | `chart`、`watchlist`、`symbol-details`、`all-prices`、`ticker-tape`、`object-tree`、`external-widget` | Charting、Watchlist |
+| 1 | 看盘 | `chart`、`watchlist`、`multi-minute`、`symbol-details`、`all-prices`、`ticker-tape`、`object-tree`、`external-widget` | Charting、Watchlist |
 | 2 | 订单流与盘口 | `dom`、`book-delta`、`tape`、`bid-ask-tape`、`heatmap`、`liquidity-stats`、`market-stats`、`volume-stats`、`trades-liquidations` | Orderbook、DOM、Tape、统计 |
 | 3 | 交易 | `order-ticket`、`orders`、`positions`、`accounts`、`trades`、`loss-limits`、`risk-board`、`replay-trading` | Trading |
 | 4 | 告警 | `alerts` | Alerts |

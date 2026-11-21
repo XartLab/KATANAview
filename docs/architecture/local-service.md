@@ -682,6 +682,12 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 规则写成了 `.dependency-cruiser.cjs` 的 `frontend-not-service`、`service-standalone`、`desktop-standalone`，见[边界与不变量](boundaries.md)。
 前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
 
+## A 股异动事件源（#2236）
+
+`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）取 `cn.changes` 与 `cn.boards`，市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`，纯函数）认出 涨停 / 炸板 / 回封 / 快速拉升 / 板块异动，
+每件事当作注意力路由（决策记录 0057，`@katanaview/attention` 的 `decide`）的一条 `attention.source` 输入，决定出的渠道与原因写进收件箱条目的「推送」一行。阈值（5%、3%）待定，测量票 #2240。
+状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；这里只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位，打断只写在收件箱里、不推手机；#2226 合后在这个文件里换成它的接线。
+
 ## 这一版没做
 
 - 交易模块（网关、台账、SQLite）在 0029 PR2 进了服务，界面还不调它（PR3），OKX 场所是 #407；币安公开行情（现货 + U 本位永续）在 #325 接上，见上面「交易所连接器」；OKX 公开行情（现货 + 永续）在 #404 接上，见上面「OKX 数据源」；OKX 模拟盘账户（只读）与密钥加密存盘在 #405 接上，见「OKX 模拟盘账户」，实盘账户和账户记录落盘还没有。线上约定（通道、能力声明、续传）在 #324 PR1 定了并在进程内证明，PR2 搭了服务端的 WebSocket，PR3 做了前端的链路和经服务的数据源；PR4 把面板的浏览器测试切到经服务；PR5 删了前端的进程内模拟行情（`VITE_SIM_MARKET` 一并没了），开发与测试只用服务的模拟行情源。
