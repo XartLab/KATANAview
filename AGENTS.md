@@ -230,6 +230,7 @@ CI 跑同样的几项。少过一项都不算完成。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
+- **DCO 自动签名（#2234）。** `pnpm install` 会装 `.githooks/prepare-commit-msg`，提交说明没有 `Signed-off-by:` 就自动补；仍然写 `git commit -s` 没有坏处。漏签要改历史、强推，所以在提交时就补上。见 [设置](docs/contributing/setup.md#git-钩子dco-自动签名)。
 - 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
 - **基础设施只有一个主人（2026-10-26 用户定，《人月神话》的概念完整性）。** CI 工作流（`.github/`）、runner 与它所在机器上的服务（`scripts/ci-runner/`）、仓库变量与 secrets、分支保护规则集（如有），只由一个 Claude 线程改，当前是项目线程「按人月神话改分工流程」（换人就改这一句）。别的线程、Codex、机器上的定时服务要动这些，开票贴 `area:infra` 交给它，不自己改。
   main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测，全靠自觉。来由：10-26 几个线程和一台 CI 机器上的定时服务 各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
