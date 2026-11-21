@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 盘口异动（#630）：解析（各类的列、比例换成 %、时间、代码 → ref）、取不到的原因、翻页与「不全」，以及连接器取一次。不连外网。
 import { describe, expect, it } from 'vite-plus/test'
-import { CN_CHANGE_TYPES, CN_CHANGES, WireError, type CnChangeType, type ServiceClock } from '@katanaview/market/wire'
+import { CN_CHANGE_TYPES, CN_CHANGES, type CnChangeType } from '@katanaview/market/wire/cn/changes'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { createProvider, UpstreamError } from '../http.ts'
 import { CHANGES_MAX_PAGES, CHANGES_PAGE_SIZE, createChanges, parseChangesPage, sessionDate } from './changes.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'

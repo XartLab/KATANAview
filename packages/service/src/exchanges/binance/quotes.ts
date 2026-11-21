@@ -8,7 +8,7 @@
 // 标记价（永续，来自 !markPrice@arr 的 p）：折算持仓量，也作为 Quote24h.markPrice 给出（界面暂时还没有用它的地方）；现货没有标记价，不给。
 
 import type { Quote24h } from '@katanaview/market'
-import { textOf } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
 import { REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError } from './rest.ts'

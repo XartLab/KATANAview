@@ -7,14 +7,8 @@
 //   另有 analyse（上游 AI 写的一段解读）不收：只给名次与标签，长段的外部文字不进表。
 // 没有时间戳：热榜是此刻的，描述的时刻写取到的时刻。跟涨停揭秘共用同花顺那一个请求口（串行、至少隔 1 秒）；表按参数缓存（同资金流向）。
 
-import {
-  CN_HOT_STOCKS,
-  describeDataset,
-  type CnHotList,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_HOT_STOCKS, type CnHotList } from '@katanaview/market/wire/cn/attention'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { stockRef } from './pools.ts'

@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type {
-  EngineBudgetState,
-  EngineInstance,
-  EngineSnapshot,
-  EngineView,
-  ParamsSchema,
-} from '@katanaview/market/wire'
+import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineInstance, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { renderToString } from 'react-dom/server'

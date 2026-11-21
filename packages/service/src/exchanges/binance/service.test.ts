@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { readFileSync } from 'node:fs'
 import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/market'
-import { createRemoteSource, setReplay } from '@katanaview/market/wire'
+import { createRemoteSource, setReplay } from '@katanaview/market/wire/remote'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
 import { createMainHub } from '../../sources.ts'

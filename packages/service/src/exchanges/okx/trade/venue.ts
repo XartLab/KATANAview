@@ -9,7 +9,8 @@ import type {
   VenueUpdate,
 } from '@katanaview/execution/venues'
 import type { TickerQuote } from './ticker-quotes.ts'
-import { KATANA_ORDER_TAG, type Message } from '@katanaview/market/wire'
+import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
+import { type Message } from '@katanaview/market/wire/message'
 import type { OkxMeta } from '../mapping.ts'
 import type { OkxOrderRaw } from '../account/types.ts'
 import type { OkxAlgoParams, OkxAttachAlgo, OkxPlaceParams, OkxTradeRest } from './rest.ts'

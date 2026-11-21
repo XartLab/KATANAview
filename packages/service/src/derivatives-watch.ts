@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PERP_SUFFIX } from '@katanaview/market'
-import type { ServedFeed, ServedSource, ServiceClock, SourcesProvider } from '@katanaview/market/wire'
+import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
+import type { SourcesProvider } from '@katanaview/market/wire/serve'
 
 // 强平的常驻订阅（#1995）：币安、OKX 都没有强平历史，只能从订阅起累积；如果只在图上开着强平副图时才订，
 // 盯盘的人没开图的那段强平就永远丢了。所以界面把「自选与工作区里出现过的永续品种」交给服务（derivatives.watch），

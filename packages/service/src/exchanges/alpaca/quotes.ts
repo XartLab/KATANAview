@@ -11,7 +11,7 @@
 // 界面据此不再显示上一轮的价；之后取到了再报 true 并推新价。不拿旧价冒充当前价。
 
 import type { Quote24h } from '@katanaview/market'
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { feedText } from './feed-text.ts'
 import { AlpacaError, type RestClient } from './rest.ts'
 import { parseRef } from './symbols.ts'

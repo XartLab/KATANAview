@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  CHUNK_BYTES,
-  createChannelServer,
-  createMemoryTransport,
-  createRemoteSource,
-  servesBars,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CHUNK_BYTES, servesBars, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createRemoteSource } from '@katanaview/market/wire/remote'
 import { describe, expect, it } from 'vite-plus/test'
 import { createManualClock } from './dev/manual-clock.ts'
 import { simAdapter } from './dev/sim-source.ts'

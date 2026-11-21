@@ -2,7 +2,7 @@
 // OKX 模拟盘账户（只读，#405）在界面一侧的东西：账户数据的订阅。不碰 React 与 DOM。
 // 三盏灯的算法在 connection-state.ts，填 / 查 / 删密钥的调用在 connection-vault.ts（#1458 之前这里写死一个连接 id demo-main，已经没有了）。
 
-import { applyAccountEvent, emptyAccountState, type AccountState } from '@katanaview/market/wire'
+import { applyAccountEvent, emptyAccountState, type AccountState } from '@katanaview/market/wire/account'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import type { ServiceSources } from './service-sources'
 

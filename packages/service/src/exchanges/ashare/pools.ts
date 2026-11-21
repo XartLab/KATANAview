@@ -32,7 +32,8 @@ import {
   previousTradingDay,
   type CnPools,
 } from '@katanaview/market'
-import { WireError, type DatasetRow, type DatasetTable } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createArchive, type Archive } from './archive.ts'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'

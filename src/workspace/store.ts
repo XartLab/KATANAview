@@ -58,7 +58,7 @@ import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../p
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/service-sources'
-import type { RiskActionInput } from '@katanaview/market/wire'
+import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import {
   createLedger,
   type Ledger,

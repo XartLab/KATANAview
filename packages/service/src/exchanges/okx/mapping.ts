@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, Trade } from '@katanaview/market/wire'
+import type { Bar, Trade } from '@katanaview/market/wire/datafeed'
 import { formatSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } from './types.ts'
 

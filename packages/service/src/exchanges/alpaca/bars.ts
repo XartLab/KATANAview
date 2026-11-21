@@ -14,7 +14,7 @@
 
 import { feedText } from './feed-text.ts'
 import type { Bar, BarsRequest } from '@katanaview/market'
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { BARS_PAGE_MAX, FIRST_TIME, MAX_BARS_PER_CALL, alpacaTimeframe } from './endpoints.ts'
 import type { CredentialSource } from './credentials.ts'
 import { subscribeLive } from './live.ts'

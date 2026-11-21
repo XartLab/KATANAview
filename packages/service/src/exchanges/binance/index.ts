@@ -18,16 +18,14 @@
 import { withHistoryCache, withHistoryReplay, withResample, type HistoryCache } from '@katanaview/market'
 import {
   CAPABILITY_IDS,
-  CRYPTO_FUNDING,
-  CRYPTO_OPEN_INTEREST,
-  CRYPTO_TICKERS,
-  describeDataset,
   WireError,
   type Capability,
-  type Message,
   type ReplayHistory,
   type SourceInfo,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/protocol'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, CRYPTO_TICKERS } from '@katanaview/market/wire/crypto'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { type Message } from '@katanaview/market/wire/message'
 import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { createCatalog } from './catalog.ts'

@@ -8,13 +8,8 @@
 // （深沪交易所的集合竞价规则，09:15–09:20 可申报可撤单，09:20–09:25 可申报不可撤单），所以 lateAmount 记的是撤不掉的那一段。
 // 未做：未匹配量（要五档盘口的买一、卖一量，没验证竞价时段的盘口字段）、竞价评分（规则待定，#1823）。
 
-import {
-  CN_AUCTION,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_AUCTION } from '@katanaview/market/wire/cn/premarket'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Archive } from './archive.ts'
 import { PoolUnavailableError, tradeDate } from './pools.ts'
 

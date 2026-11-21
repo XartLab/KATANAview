@@ -9,7 +9,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 import { BAR_FIELDS } from '@katanaview/script'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'

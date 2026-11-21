@@ -7,18 +7,11 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import {
-  CAPABILITY_IDS,
-  createChannelServer,
-  createMemoryTransport,
-  createReplayRegistry,
-  type CapabilityId,
-  type MemoryTransport,
-  type ReplayRegistry,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { createChannelServer } from '@katanaview/market/wire/serve'
+import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { type ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'

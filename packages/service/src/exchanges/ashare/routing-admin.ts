@@ -8,7 +8,7 @@
 // 改完的路由马上生效于新开的取数；能力声明（SourceInfo 的 note 与各能力）经 sources.watch 推给界面。
 
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
+import type { Role } from '@katanaview/market/wire/trading'
 import { BodyError, readJson, type AdminReply } from '../../credential-admin.ts'
 import type { AshareRouting } from './router.ts'
 import { isAshareCapability } from './routing.ts'

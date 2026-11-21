@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetField } from '@katanaview/market/wire'
+import type { DatasetField } from '@katanaview/market/wire/dataset'
 
 // 原数的记录（决策记录 0037 第 4 条「增强，不替换」，#660）：取数的平台函数（query、closes、stats、quote）每取到一次，
 // 把「哪个函数、什么参数、上游原样给了什么」记在这里，工具的「原数」一栏照它画。一个 surface 一份。

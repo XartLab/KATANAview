@@ -9,7 +9,9 @@
 // 定时用服务时钟的 every（ServiceClock），测试可以注入；不在这里另起 setInterval。
 
 import { isTradingDay } from '@katanaview/market'
-import { WireError, type DatasetTable, type ServiceClock } from '@katanaview/market/wire'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { runInBackground } from '../../priority.ts'

@@ -3,7 +3,7 @@ import type { Datafeed } from '@katanaview/chart'
 import type { Text } from '../i18n/text'
 import type { Instrument, Quote24h } from '@katanaview/market'
 import type { SourceFailure } from './source-health'
-import type { CapabilityId, ReplayHistory, SourceInfo } from '@katanaview/market/wire'
+import type { CapabilityId, ReplayHistory, SourceInfo } from '@katanaview/market/wire/protocol'
 
 // 数据源的形状（sources.ts 的静态数据源、service-sources.ts 经本机服务的数据源共用，分开放免得两个文件互相引）。
 

@@ -7,7 +7,7 @@
 // 单位已在解析时统一：量是股，时间是柱的开盘时间（periods.ts）。
 
 import type { Bar, BarsRequest } from '@katanaview/market'
-import type { ServedStatusListener } from '@katanaview/market/wire'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Eastmoney } from './eastmoney.ts'
 import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'

@@ -8,7 +8,8 @@
 // REST 取来的历史笔和重连补来的笔不带（没有那一刻的买一卖一，不猜，面板里依赖它的列显示为空）。
 
 import type { Trade, TradesRequest } from '@katanaview/market'
-import type { Message, ServedStatusListener } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { PAGE_MAX, REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'

@@ -9,13 +9,8 @@
 // - 文件几点出没有文档（待核对）：这里在 15:30（收盘后半小时，自定）之后才去取当天的；还没出就回「还没出」，不拿前一天顶。
 // 会员简称带括号的备注（「中信期货(代客)」）原样留着：上游区分自营和代客。
 
-import {
-  CN_FUTURES_OI,
-  describeDataset,
-  type DatasetRow,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_FUTURES_OI } from '@katanaview/market/wire/cn/premarket'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { isTradingDay, previousTradingDay } from '@katanaview/market'
 import { decodeGbk, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'

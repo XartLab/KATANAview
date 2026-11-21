@@ -10,7 +10,8 @@
 
 import { createHash } from 'node:crypto'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
-import { CN_DATASETS, datasetSpecSchema, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { datasetSpecSchema, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { z } from 'zod'
 import { RunnerError } from './errors.ts'
 
