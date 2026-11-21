@@ -269,7 +269,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 ### 数据集（#441，决策记录 0030）
 
 数据集是数据源提供的一张能查的表（`wire/dataset.ts`）。编号（如 `cn.limitUp`，点分小驼峰）是标准契约：参数（zod）、字段（名字、给人看的标签、类型 `text` / `number` / `time` / `boolean`、单位、
-角色 `key` / `label` / `time` / `value` / `percent` / `category`）在 `wire/` 里定义一处（`DatasetDefinition`），不属于某一家。数据源在能力声明里列出自己能提供的（`SourceInfo.datasets`，
+角色 `key` / `label` / `time` / `value` / `percent` / `category`）与形状（`table` / `series` / `event` / `matrix`：一行代表什么，视图按它挂，决策记录 0058）在 `wire/` 里定义一处（`DatasetDefinition`），不属于某一家；形状对不上字段的（如 `event` 没有时间角色的字段）`describeDataset` 直接拒绝。数据源在能力声明里列出自己能提供的（`SourceInfo.datasets`，
 `describeDataset` 把标准定义加上这个源的刷新方式 `push` / `interval` / `once` 与来源 `{ provider, official, note }`，参数转成 JSON Schema 给界面和 Agent 看），并负责把上游的字段、单位、日期、
 代码格式换成标准的。单位必须写明，不猜：百分比写 `%`（3.66 表示 3.66%），比例写 `ratio`。照 TSP 的能力路由矩阵（`CONTRIBUTING.md`，2026-10-21 读）。
 
