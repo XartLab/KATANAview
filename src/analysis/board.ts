@@ -453,13 +453,14 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
     // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
     // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
-    // 市场宽度叠在次级第一格的页签里（它自带指数表，「A 股指数」不再单放）。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
+    // 次级第一格只放涨跌分布柱（#2229：整份「市场宽度」下半截还画涨平跌、成交额、涨停跌停，跟报头重复），分时叠在它后面；
+    // 指数在报头，「A 股指数」也不单放。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
     () => [
       MASTHEAD(),
       tile('themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
       tile('ladder', [16, 2, 16, 11], ['cn-limit-ladder'], 'lead'),
       tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
-      tile('breadth', [0, 13, 8, 11], ['cn-market-breadth', 'cn-intraday']),
+      tile('breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
       tile('broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
       tile('loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
       tile('speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),

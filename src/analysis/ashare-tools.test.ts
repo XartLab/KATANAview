@@ -146,6 +146,7 @@ describe('A 股的内置工具', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
       'cn-indices',
       'cn-market-breadth',
+      'cn-breadth-distribution',
       'cn-breadth-day',
       'cn-limit-ladder',
       'cn-limit-pools',
@@ -266,6 +267,15 @@ describe('A 股的内置工具', () => {
     }
     const level = await resolve<string>(context, component('emotion').level, (got) => typeof got === 'string')
     expect(level).toMatch(CJK)
+  })
+
+  it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
+    const { context, component } = open('cn-breadth-distribution')
+    const tool = ashareTools.find((item) => item.id === 'cn-breadth-distribution')!
+    expect(tool.definition.components.map((item) => item.component)).toEqual(['Histogram'])
+    const distribution = await table(context, component('root').rows, (got) => got.length > 0)
+    expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), limitDown: expect.any(Number) })
+    expect((component('root').buckets as unknown[]).length).toBe(11)
   })
 
   it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {
