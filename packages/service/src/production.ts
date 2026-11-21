@@ -48,6 +48,7 @@ import { createTrading, RELAX_RULES } from './trading/ops.ts'
 import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
 import { createMonitorService, type MonitorService } from './monitor/service.ts'
+import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
 import { createPackAdmin } from './packs/admin.ts'
 import { builtinPacksDir } from './packs/builtin-dir.ts'
 import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
@@ -211,6 +212,10 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
         log,
       })
     : null
+  // A 股异动事件源（#2236）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  const cnWatch: CnWatchService | null = mainScope
+    ? createCnWatchService({ scope: mainScope, inbox: inbox.of(MAIN_PRINCIPAL), log })
+    : null
   const packAdmin = createPackAdmin({
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
     builtinDir: builtinPacksDir(),
@@ -247,7 +252,10 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
-    closeMonitor: () => monitor?.close(),
+    closeMonitor: () => {
+      cnWatch?.close()
+      monitor?.close()
+    },
     packs: mainOnlyPacks(packAdmin),
     closePacks: () => packAdmin.close(),
     ashareRouting: firstAdmin(createAshareRoutingAdmin(ashare.routing), createTdxLocalAdmin(tdxLocal, tdxSettings)),
