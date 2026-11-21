@@ -60,9 +60,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Accumulation Distribution (ADL) | 累积/派发线（量价） | 有 | 图表 › 指标库「ADL 累积派发线」（registry.ts adl） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 2 | Advance/Decline Line | 涨跌线（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 3 | Advance/Decline Ratio | 涨跌比（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 2 | Advance/Decline Line | 涨跌线（市场宽度） | 没有 | 缺：涨跌线（累计上涨减下跌家数）指标。数据：cn.breadth 已有 A 股上涨 / 下跌 / 平盘家数（packages/market/src/wire/cn/boards.ts），上游只给当天，历史只有本机存档里存过的交易日（ashare/archive.ts）；图表包里还没有读它的指标；美股（NYSE / Nasdaq）涨跌家数没有数据集 | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 3 | Advance/Decline Ratio | 涨跌比（市场宽度） | 没有 | 缺：涨跌比指标。数据：cn.breadth 已有 A 股上涨 / 下跌 / 平盘家数（packages/market/src/wire/cn/boards.ts），上游只给当天，历史只有本机存档里存过的交易日（ashare/archive.ts）；图表包里还没有读它的指标；美股（NYSE / Nasdaq）涨跌家数没有数据集 | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 没有 | 缺：按 K 线算的涨跌比指标。数据：cn.breadth 已有 A 股上涨 / 下跌 / 平盘家数（packages/market/src/wire/cn/boards.ts），上游只给当天，历史只有本机存档里存过的交易日（ashare/archive.ts）；图表包里还没有读它的指标；美股（NYSE / Nasdaq）涨跌家数没有数据集 | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -94,7 +94,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 33 | Coppock Curve | 估波曲线（动量） | 有 | 搬自 lightweight-charts-indicators（id `coppock-curve`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 34 | Correlation Coefficient (CC) | 相关系数（与另一品种的相关性） | 没有 | 要第二个品种的序列（比较品种已能接） | [#854] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 35 | Cumulative Volume Delta | 累计成交量差（CVD）（订单流） | 有 | 图表 › 指标库「CVD 累计成交量差」：蜡烛/柱/线，按会话（UTC 日、某点、不清零）清零；从逐笔算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 36 | Cumulative Volume Index (CVI) | 累计成交量指数（市场宽度） | 等后端 | 要全市场涨跌成交量（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 36 | Cumulative Volume Index (CVI) | 累计成交量指数（市场宽度） | 没有 | 缺：累计成交量指数所需的上涨 / 下跌家数各自的成交量（cn.breadth 只有家数与总成交额，没有分涨跌的成交量），指标也没有 | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 37 | Detrended Price Oscillator (DPO) | 去趋势价格振荡（周期） | 有 | 搬自 lightweight-charts-indicators（id `dpo`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 38 | Directional Movement (DMI) | 趋向指标 DMI（趋势） | 有 | 图表 › 指标库「ADX 趋向指标」同时画 +DI、−DI、ADX | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 39 | Donchian Channels (DC) | 唐奇安通道（通道） | 有 | 搬自 lightweight-charts-indicators（id `donchian`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -191,85 +191,85 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 128 | 1 year active supply % | 一年内活跃供应占比（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 128 | 1 year active supply % | 一年内活跃供应占比（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 129 | 24-hour Volume | 24 小时成交量（加密） | 部分 | 工具条上的「24H 成交量」块：图上最近 24 小时的柱的成交量之和（基础币个数，只靠图上的柱，不等数据源；数据不够 24 小时时标签写算到几小时，月线、Renko、周线这类切不出 24 小时的没有）；窗口取法待核对 TradingView 原文。「24H 成交额」另放一块（数据源给的计价币数，两个量不混）；还没有画成指标 | [#779] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 130 | Active addresses with contracts | 与合约交互的活跃地址（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 131 | Addresses with balance ≥ X (% of supply) | 余额 ≥ X（占供应%）的地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 132 | Addresses with balance ≥ X (USD) | 余额 ≥ X 美元的地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 133 | Analyst price forecast | 分析师价格预测（分析师数据） | 等后端 | 要分析师数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 134 | Average transaction volume | 平均交易额（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 135 | Basis | 基差（衍生品） | 等后端 | 要现货/指数与期货的对应价格序列 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 136 | Block height | 区块高度（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 137 | Blocks mined | 出块数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 138 | Created UTXOs | 新建 UTXO 数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 139 | Difficulty | 挖矿难度（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 140 | Dividend Yield | 股息率（基本面） | 等后端 | 要股票基本面数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 141 | El Salvador Government balance | 萨尔瓦多政府持仓（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 142 | ETF balances | ETF 持仓（ETF） | 等后端 | 要 ETF 数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 143 | ETF flows | ETF 资金流（ETF） | 等后端 | 要 ETF 数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 144 | Ethereum new deposits | 以太坊新增质押存款（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 145 | Ethereum new unique depositors | 以太坊新增质押人数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 146 | Ethereum new value staked | 以太坊新增质押量（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 147 | Ethereum total number of deposits | 以太坊质押存款总数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 148 | Ethereum total unique depositors | 以太坊质押总人数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 149 | Ethereum total value staked | 以太坊质押总量（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 150 | Funding rate | 资金费率（衍生品（帮助文章标题 "Funding rate: a guide to market sentiment"）） | 等后端 | 品种目录只有当前资金费率（自选可开列）；画成指标要资金费率历史 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 151 | Hash Rate | 算力（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 152 | Held tokens in addresses ≥ X (% of supply) | 大户持币占比（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 153 | Held tokens in addresses ≥ X (tokens) | 大户持币量（枚）（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 154 | Held tokens in addresses ≥ X (USD) | 大户持币量（美元）（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 155 | Index price | 指数价格（衍生品） | 等后端 | 要指数价格序列 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 156 | Large transaction volume | 大额交易量（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 157 | Liquidation data | 爆仓数据（衍生品（帮助文章标题 "Liquidation data: what to watch and why it matters"）） | 没有 | 数据已有：模拟市场给强平历史与实时（datafeed liquidations，「成交与强平」面板在用）；图上没有这个指标 | [#832] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 158 | Long / Short Ratio Accounts | 多空账户比（衍生品） | 等后端 | 要多空账户比数据 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 159 | Long Short Accounts % | 多空账户占比（衍生品） | 等后端 | 要多空账户比数据 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 160 | Mark price | 标记价格（衍生品） | 等后端 | 要标记价格序列 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 161 | Mean block interval | 平均出块间隔（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 162 | Mean block size in bytes | 平均区块大小（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 163 | Mean gas used | 平均 gas 消耗（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 164 | Mean transaction fees | 平均手续费（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 165 | Mean transaction gas limit | 平均 gas 上限（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 166 | Mean transaction gas price | 平均 gas 价格（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 167 | Mean transaction size in bytes | 平均交易大小（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 168 | Mean transfer volume | 平均转账额（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 169 | Mean UTXO value created | 新建 UTXO 平均价值（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 170 | Mean UTXO value spent | 花费 UTXO 平均价值（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 171 | Median block interval | 出块间隔中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 172 | Median gas used | gas 消耗中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 173 | Median transaction fees | 手续费中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 174 | Median transaction gas limit | gas 上限中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 175 | Median transaction gas price | gas 价格中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 176 | Median transfer volume | 转账额中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 177 | Median UTXO value created | 新建 UTXO 价值中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 178 | Median UTXO value spent | 花费 UTXO 价值中位数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 179 | Open Interest | 持仓量（衍生品（另有文章 "Understanding crypto open interest"）） | 等后端 | 有入口：指标库「持仓量」（open-interest，CATALOG_ONLY）；要持仓量历史 | [#903] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 130 | Active addresses with contracts | 与合约交互的活跃地址（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 131 | Addresses with balance ≥ X (% of supply) | 余额 ≥ X（占供应%）的地址数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 132 | Addresses with balance ≥ X (USD) | 余额 ≥ X 美元的地址数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 133 | Analyst price forecast | 分析师价格预测（分析师数据） | 没有 | 缺：付费数据（分析师数据；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 134 | Average transaction volume | 平均交易额（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 135 | Basis | 基差（衍生品） | 没有 | 缺：现货与期货的对应价格序列（没有基差数据集；现货、永续是两个品种，指标只能读本图的柱） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 136 | Block height | 区块高度（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 137 | Blocks mined | 出块数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 138 | Created UTXOs | 新建 UTXO 数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 139 | Difficulty | 挖矿难度（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 140 | Dividend Yield | 股息率（基本面） | 没有 | 缺：付费数据（基本面；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 141 | El Salvador Government balance | 萨尔瓦多政府持仓（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 142 | ETF balances | ETF 持仓（ETF） | 没有 | 缺：付费数据（ETF；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 143 | ETF flows | ETF 资金流（ETF） | 没有 | 缺：付费数据（ETF；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 144 | Ethereum new deposits | 以太坊新增质押存款（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 145 | Ethereum new unique depositors | 以太坊新增质押人数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 146 | Ethereum new value staked | 以太坊新增质押量（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 147 | Ethereum total number of deposits | 以太坊质押存款总数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 148 | Ethereum total unique depositors | 以太坊质押总人数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 149 | Ethereum total value staked | 以太坊质押总量（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 150 | Funding rate | 资金费率（衍生品（帮助文章标题 "Funding rate: a guide to market sentiment"）） | 有 | 指标库「资金费率」（funding-rate，packages/chart/src/studies/derivatives.ts）：副图柱状、正负分色；数据是标准数据集 crypto.funding（币安 binance/derivatives.ts、OKX okx/derivatives.ts 的结算历史），经 withDerivatives 对到柱上（src/panels/chart/derivatives-feed.ts）；只对永续，现货与没有该数据集的数据源留空 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 151 | Hash Rate | 算力（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 152 | Held tokens in addresses ≥ X (% of supply) | 大户持币占比（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 153 | Held tokens in addresses ≥ X (tokens) | 大户持币量（枚）（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 154 | Held tokens in addresses ≥ X (USD) | 大户持币量（美元）（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 155 | Index price | 指数价格（衍生品） | 没有 | 缺：指数价格历史序列（本机服务没有指数价数据集；现在只有实时标记价 Quote24h.markPrice，界面还没用） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 156 | Large transaction volume | 大额交易量（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 157 | Liquidation data | 爆仓数据（衍生品（帮助文章标题 "Liquidation data: what to watch and why it matters"）） | 有 | 图表 › 指标库「强平」（`packages/chart/src/studies/derivatives.ts` 的 `liquidations`，`src/panels/chart/indicators.ts`）；数据见「成交与强平」面板同一路 datafeed liquidations（2026-11-21 重判） | [#832] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 158 | Long / Short Ratio Accounts | 多空账户比（衍生品） | 没有 | 缺：多空账户比历史数据集（crypto.* 里没有，本机服务没接这类交易所接口） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 159 | Long Short Accounts % | 多空账户占比（衍生品） | 没有 | 缺：多空账户占比历史数据集（同上，crypto.* 里没有） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 160 | Mark price | 标记价格（衍生品） | 没有 | 缺：标记价格历史序列（只有实时标记价 Quote24h.markPrice，界面还没用；没有历史数据集） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 161 | Mean block interval | 平均出块间隔（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 162 | Mean block size in bytes | 平均区块大小（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 163 | Mean gas used | 平均 gas 消耗（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 164 | Mean transaction fees | 平均手续费（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 165 | Mean transaction gas limit | 平均 gas 上限（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 166 | Mean transaction gas price | 平均 gas 价格（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 167 | Mean transaction size in bytes | 平均交易大小（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 168 | Mean transfer volume | 平均转账额（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 169 | Mean UTXO value created | 新建 UTXO 平均价值（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 170 | Mean UTXO value spent | 花费 UTXO 平均价值（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 171 | Median block interval | 出块间隔中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 172 | Median gas used | gas 消耗中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 173 | Median transaction fees | 手续费中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 174 | Median transaction gas limit | gas 上限中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 175 | Median transaction gas price | gas 价格中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 176 | Median transfer volume | 转账额中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 177 | Median UTXO value created | 新建 UTXO 价值中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 178 | Median UTXO value spent | 花费 UTXO 价值中位数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 179 | Open Interest | 持仓量（衍生品（另有文章 "Understanding crypto open interest"）） | 部分 | 指标库「持仓量」（open-interest）：副图线，数据是标准数据集 crypto.openInterest（币安 openInterestHist、OKX rubik），按柱长选 5 分钟到 4 小时的取样周期对到柱上；只对永续。缺历史深度：币安只给约 29 天、OKX 最近 1440 条，更早的靠本机存档从取过起累积（derivatives-store.ts），日线以上周期取样仍是 4 小时点 | [#903] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 180 | Power-Law Model | 幂律模型（加密价格模型） | 没有 | 只用价格和日期，有长期日线即可算 | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 181 | Premium | 溢价（衍生品） | 等后端 | 要现货/指数与期货的对应价格序列 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 182 | Price target - indicator | 目标价（分析师数据） | 等后端 | 要分析师数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 183 | Realized market cap | 已实现市值（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 184 | Receiving addresses | 接收地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 185 | RVT ratio, 90 days | 90 日 RVT 比率（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 186 | Sending addresses | 发送地址数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 187 | Spent Output Profit Ratio (SOPR) | 已花费输出盈利率（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 188 | Spent UTXOs | 花费 UTXO 数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 189 | Stock-to-Flow Ratio in USD | 存量/流量比（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 190 | Supply Equality Ratio | 供应均等比（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 191 | Top trader long/short accounts | 大户多空账户（衍生品） | 等后端 | 要大户多空数据 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 192 | Top trader long/short accounts ratio | 大户多空账户比（衍生品） | 等后端 | 要大户多空数据 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 193 | Top trader long/short positions | 大户多空持仓（衍生品） | 等后端 | 要大户多空数据 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 194 | Top trader long/short positions ratio | 大户多空持仓比（衍生品） | 等后端 | 要大户多空数据 | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 195 | Total block size in bytes | 区块总大小（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 196 | Total gas used | gas 总消耗（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 197 | Total transactions size in bytes | 交易总大小（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 198 | Total UTXO value created | 新建 UTXO 总价值（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 199 | Total UTXO value spent | 花费 UTXO 总价值（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 200 | Total UTXOs | UTXO 总数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 201 | Transaction fees | 交易手续费（链上（文件夹里有两条同名文章）） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 202 | Transaction rate | 交易速率（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 203 | Transfer count | 转账笔数（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 204 | Transfer rate | 转账速率（链上） | 等后端 | 要链上数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 205 | US spot crypto ETF balances | 美国现货加密 ETF 持仓（ETF） | 等后端 | 要 ETF 数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 206 | US spot crypto ETF flows | 美国现货加密 ETF 资金流（ETF） | 等后端 | 要 ETF 数据 | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 181 | Premium | 溢价（衍生品） | 没有 | 缺：现货 / 指数与期货的对应价格序列（没有溢价数据集，指数价历史也没有） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 182 | Price target - indicator | 目标价（分析师数据） | 没有 | 缺：付费数据（分析师数据；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 183 | Realized market cap | 已实现市值（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 184 | Receiving addresses | 接收地址数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 185 | RVT ratio, 90 days | 90 日 RVT 比率（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 186 | Sending addresses | 发送地址数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 187 | Spent Output Profit Ratio (SOPR) | 已花费输出盈利率（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 188 | Spent UTXOs | 花费 UTXO 数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 189 | Stock-to-Flow Ratio in USD | 存量/流量比（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 190 | Supply Equality Ratio | 供应均等比（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 191 | Top trader long/short accounts | 大户多空账户（衍生品） | 没有 | 缺：大户多空账户历史数据集（crypto.* 里没有，本机服务没接） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 192 | Top trader long/short accounts ratio | 大户多空账户比（衍生品） | 没有 | 缺：大户多空账户历史数据集（crypto.* 里没有，本机服务没接） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 193 | Top trader long/short positions | 大户多空持仓（衍生品） | 没有 | 缺：大户多空持仓历史数据集（crypto.* 里没有，本机服务没接） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 194 | Top trader long/short positions ratio | 大户多空持仓比（衍生品） | 没有 | 缺：大户多空持仓历史数据集（crypto.* 里没有，本机服务没接） | [#904] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 195 | Total block size in bytes | 区块总大小（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 196 | Total gas used | gas 总消耗（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 197 | Total transactions size in bytes | 交易总大小（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 198 | Total UTXO value created | 新建 UTXO 总价值（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 199 | Total UTXO value spent | 花费 UTXO 总价值（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 200 | Total UTXOs | UTXO 总数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 201 | Transaction fees | 交易手续费（链上（文件夹里有两条同名文章）） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 202 | Transaction rate | 交易速率（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 203 | Transfer count | 转账笔数（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 204 | Transfer rate | 转账速率（链上） | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 205 | US spot crypto ETF balances | 美国现货加密 ETF 持仓（ETF） | 没有 | 缺：付费数据（ETF；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 206 | US spot crypto ETF flows | 美国现货加密 ETF 资金流（ETF） | 没有 | 缺：付费数据（ETF；#173 定不付费订阅） | [#173] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 
 > 整个文件夹按标题数一共 209 条，2.1 加 2.2 共 206 行。少的 3 条是：教程 "Learn using seasonals"（对应 2.1 的 Seasonality）、教程 "Understanding crypto open interest"（并入 Open Interest）、重复的 "Transaction fees"。
 
@@ -436,7 +436,7 @@ Advanced Charts 内置 107 个指标（库），大部分与 2.1 重复。下表
 |---|---|---|---|---|---|---|
 | 337 | Indicators, metrics & strategies (dialog) | 指标对话框（顶部工具栏按钮打开；"/" 也能打开） | 有 | 图表工具条「指标」、/ 键打开指标库（IndicatorDialog.tsx）；图上右键菜单里没有（照 TradingView 的图表菜单） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 338 | Technicals tab | 技术指标页（下分 Indicators、Strategies、Patterns 等） | 部分 | 指标库按分类筛（订单流、Delta 与量、足迹与分布、盘口、热力、技术指标）；没有策略、形态页 | [#780] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
-| 339 | Fundamentals tab | 基本面指标页（财务数据作为指标画在图上） | 等后端 | 要基本面数据 | [#173] | https://www.tradingview.com/support/solutions/43000543506-how-to-access-financial-data-on-tradingview/ |
+| 339 | Fundamentals tab | 基本面指标页（财务数据作为指标画在图上） | 没有 | 缺：付费数据（基本面；#173 定不付费订阅），指标库里没有财务数据指标 | [#173] | https://www.tradingview.com/support/solutions/43000543506-how-to-access-financial-data-on-tradingview/ |
 | 340 | Community Scripts tab | 社区脚本页（公开库） | 没有 | 建议不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000543626-tradingview-indicators-simple-steps-to-get-started/ |
 | 341 | Invite-only scripts tab | 邀请制脚本页（只有被邀请时出现） | 没有 | 建议不做：TradingView 社区生态 | [#171] | https://www.tradingview.com/support/solutions/43000653372-why-i-do-not-have-an-invite-only-scripts-tab-in-my-indicators-library/ |
 | 342 | Store (Paid Spaces) | 付费脚本商店 | 没有 | 建议不做：TradingView 付费脚本市场 | [#171] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
@@ -621,7 +621,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 107 | Lock all drawings | 锁定全部画图 | 没有 | 有入口：绘图栏「锁定全部绘图」 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 108 | Hide drawings | 隐藏全部画图（Ctrl+Alt+H） | 没有 | 有入口：隐藏菜单「隐藏绘图」；没有绘图可隐藏 | [#691] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 109 | Hide indicators | 隐藏全部指标（Hide 菜单） | 有 | 隐藏菜单 / 绘图栏眼睛「隐藏指标」（hideIndicators：指标不算不画、图例收起） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
-| 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 等后端 | 要账户的持仓与订单 | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 110 | Hide positions & orders | 隐藏仓位与订单（Hide 菜单（交易相关）） | 部分 | 设置 › 交易「仓位线」可选显示 / 隐藏 / 开着交易面板时显示（positionVisible，TradeOverlay.tsx），隐藏时连标签条、⇅、✕ 一起不画；缺：隐藏菜单里没有「隐藏仓位与订单」一项，挂单线没有单独的显示开关（止盈止损、挂单线不受仓位线这一项管） | [#841] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 111 | Hide all | 全部隐藏（Hide 菜单） | 部分 | 隐藏菜单「全部隐藏」（Ctrl+Alt+H）：只有指标真被隐藏，绘图未实装 | [#691] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/ |
 | 112 | Sync drawings: off | 画图不同步（默认：画图只属于当前品种、图表、布局） | 没有 | 没有绘图 | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 113 | Sync drawings in layout | 布局内同步画图（同布局里同品种的图都显示） | 没有 | 有入口：联动组菜单「组内同步：绘图」（标「有绘图后生效」） | [#694] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -652,7 +652,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 没有 | — | [#692] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 134 | Add alert on drawing | 在画图上设警报（线：Crossing / Crossing up / down / Greater / Less；通道：Entering / Exiting / Inside / Outside channel；矩形：Entering / Exiting / Inside / Outside rectangle；Anchored VWAP；Fib retracement；Trend-based fib extension） | 没有 | — | [#695] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#896] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
-| 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 等后端 | 要账户与下单 | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
+| 136 | Create limit order (from position tool) | 从仓位工具下限价单（右键 Long/Short position → "Create limit order"，参数自动填入下单面板） | 没有 | 缺：仓位工具（Long / Short position）右键里的「下限价单」没做，没有把工具上的入场、止盈、止损价带进下单；下单经网关已有（图上右键与「+」菜单能在光标价挂限价单、止损单，trade-menu.ts） | [#842] | https://www.tradingview.com/blog/en/place-orders-via-the-drawings-11927/ |
 | 137 | Reverse position | 多空反转（Long/Short position 一键反向） | 没有 | 有入口：多头 / 空头仓位工具画不了 | [#833] | https://www.tradingview.com/support/solutions/43000744866-how-to-reverse-a-position-drawn-on-a-chart-with-the-long-or-short-position-tool/ |
 | 138 | Drawings persist per symbol | 画图跟着品种保存（换品种画图消失，换回来又出现） | 有 | 图表 › 画图按品种存进面板，跟着工作区存档（use-drawings.ts、PanelInstance.drawings），刷新后还在（流程测试 J03） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 139 | Drawings in Bar Replay | 回放中画图（回放时可画，退出后保留） | 没有 | — | [#897] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
@@ -665,14 +665,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Open settings (gear / double-click) | 打开设置 | 有 | 工具条齿轮、? 键、右键「设置…」、双击 K 线或现价线（帮助页 2026-10-15 读到「双击价格线或柱打开设置」；打开「样式」页、几像素的容差是我们定的，待核对；双击空白处、隐藏图型的图不开） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 2 | Symbol → chart style | 主图样式（按图表类型不同：颜色、透明度、线宽等） | 有 | 设置 › 样式：上涨/下跌的实体、边框、影线颜色；线类图（折线、带标记折线、阶梯线、面积图）的颜色、线宽（1–4px）、透明度（0–100%）；基线图的上涨线色、下跌线色（留空跟涨跌色） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
-| 5 | Symbol → Use settlement as close on daily interval | 日线用结算价当收盘（期货默认开；日内周期不受影响） | 等后端 | 要期货结算价 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
+| 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 没有 | 缺：图表按交易时段区分柱的能力（没有常规 / 延长时段切换，Bar 不带时段标记）；时段边界的数据集 us.sessions（Alpaca 日历，packages/market/src/wire/us.ts）已有，图表没读它，Alpaca 行情是否带盘前盘后柱待核对；品种信息窗只按交易规则写交易时段文字（symbol-info.ts） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 没有 | 缺：连续合约拼接与换月回补（图表没有 back-adjustment 开关；连续合约与复权的规格待写，#2253） | [#2253] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
+| 5 | Symbol → Use settlement as close on daily interval | 日线用结算价当收盘（期货默认开；日内周期不受影响） | 没有 | 缺：期货结算价（K 线 Bar 只有开高低收与量，没有结算价字段；期货数据属 #173 定不付费订阅的那一类） | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 6 | Symbol → Dividends adjustment | 分红复权 | 有 | 设置 › 来源 › 复权（不复权 / 前复权 / 后复权）与底栏 ADJ 开关；按比例复权，A 股个股的因子取自新浪后复权因子，数据源声明能复权才出 | — | https://www.tradingview.com/support/solutions/43000590597-how-can-i-enable-data-adjustment-for-dividends/ |
 | 7 | Symbol → Precision | 价格精度（影响价格轴和状态行） | 有 | 设置 › 来源「价格精度」（自动、1…0.000001） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 8 | Symbol → Timezone | 时区（指定时区或 "Exchange"） | 部分 | 设置 › 时间轴「时区」：跟随全局 / 交易所 / UTC / 本地；全局的显示时区（菜单 › 设置 › 时区）可选任意 IANA 时区；交易所时段与按交易所日历切日在 #193 的下一步 | [#872] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 9 | Symbol → Bid and Ask lines | 买一/卖一价线（可设颜色） | 有 | 设置 › 价格轴「Bid 和 Ask」多选下拉勾「线形图」，下面「Bid 颜色」「Ask 颜色」改两条线的颜色（留空用主题的买方 / 卖方色）；跟实时盘口（L2）的最优价动，没有盘口不画 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
-| 10 | Symbol → Pre/Post-Market Price Line | 盘前/盘后价线颜色 | 等后端 | 要带盘前盘后的股票行情 | [#193] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
+| 10 | Symbol → Pre/Post-Market Price Line | 盘前/盘后价线颜色 | 没有 | 缺：盘前盘后价线（图表没有盘前盘后的区分；时段数据 us.sessions 已有，盘前盘后价由谁给待核对，同「Symbol → Session」） | [#193] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
 | 11 | Status line → Logo | 品种 Logo | 部分 | 帮助页 2026-10-15 读到 Status line 可设 logo；设置 › 状态栏「交易所 logo」可关（图例品种后的交易所 logo）；没有品种自己的 logo 图（等 TradingView 的 logo 数据，我们没有） | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 有 | 设置 › 状态栏「标题」：代码 / 描述 / 代码加描述；描述写「基础币 / 计价币 产品类型」（我们没有品种的全名，不编） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 13 | Status line → Chart values | 显示 OHLC 等数值 | 有 | 图例：开高低收、涨跌、量；设置 › 状态栏「开高低收」「柱的涨跌」「成交量」逐项开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -701,29 +701,29 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 36 | Canvas → Navigation buttons | 导航按钮（放大/缩小、左右滚动、重置视图） | 有 | 图下方居中五个按钮：缩小、放大、向左滚、向右滚、重置视图；设置 › 画布 › 导航按钮选总是 / 悬停 / 隐藏（`view/nav-buttons.ts`，e2e/chart-buttons.spec.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 37 | Canvas → Pane buttons | 窗格按钮（上移/下移、折叠、最大化、删除） | 有 | 每个副图右上角上移、下移、折叠 / 展开、最大化 / 还原；显示方式同上（`view/pane-buttons.ts`）；删除用图例上的「移除」（e2e/chart-buttons.spec.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 38 | Canvas → Margins | 边距（价格线到上、下、右边缘的距离） | 有 | 设置 › 面板「上边距」「下边距」（%）、「右侧留白」（根） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 39 | Trading → Buy/sell buttons | 买卖按钮 | 等后端 | 有入口：工具条「交易面板」只显示「连接您的交易账户」；要账户 | [#842] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 40 | Trading → Instant order placement | 一键下单（需已连接券商） | 等后端 | 要券商连接 | [#842] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 41 | Trading → Play sound for executions | 成交提示音 | 等后端 | 要成交回报 | [#844] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 42 | Trading → Notifications | 交易通知（只拒单 / 全部事件） | 等后端 | 要账户事件 | [#844] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 39 | Trading → Buy/sell buttons | 买卖按钮 | 部分 | 图例下的买卖条（ChartTradeBar.tsx）：回放交易和模拟盘账户时出现，市价买卖、数量框在中间；缺：按钮上写的是最新价不是买一卖一（回放与模拟盘没有盘口），交易所账户（OKX 等）不在图上买卖，走下单面板 | [#842] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 40 | Trading → Instant order placement | 一键下单（需已连接券商） | 部分 | 买卖条与「+」菜单挂单（trade-actions.ts）点了就发、没有确认框；设置 › 交易「一键交易」（ONE_TAP_FIELD）只管平仓、反手、止盈止损的确认；缺：没有「下单前弹确认」的开关；只对回放与模拟盘账户 | [#842] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 41 | Trading → Play sound for executions | 成交提示音 | 没有 | 没做：声音设置里「成交」事件已登记，但标 pending，设置里不出开关、不响（panels/kit/sound-events.ts orderFilled）；成交回报本身已有（台账与网关），只是没接到提示音 | [#844] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 42 | Trading → Notifications | 交易通知（只拒单 / 全部事件） | 没有 | 没做：设置 › 交易没有成交、拒单通知的开关；拒单原因只写在图上买卖条右边（trade-note.ts）与委托表里，成交没有弹窗或系统通知 | [#844] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 43 | Trading → Positions | 持仓线（盈亏显示为金额 / ticks / 百分比） | 部分 | 持仓线贴右侧价格轴，持仓、括号单（止盈止损线）的盈亏各有一个「金额 / 跳数 / 百分比 / 隐藏」选项；回放账户与手工、导入账户（只读）都画；百分比 = 价差 ÷ 开仓均价（空头取反），仓位簿的「浮盈 %」列同口径；跳数的小数位待核对；没有券商账户 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 44 | Trading → Reverse button | 悬停显示反手按钮 | 部分 | 设置 › 交易的「反手按钮」，持仓线左边的 ⇅（常显，TradingView 的悬停才显示待核对），受一键交易管；只对回放账户 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 45 | Trading → Orders | 挂单线 | 部分 | 主图画这个品种的挂单线（标签条写方向、单型与数量，止损限价两条）：回放交易时是回放账户的，能拖动改价、点 ✕ 撤单；平时画模拟盘这类适配器账户的挂单，只读（不能拖、没有 ✕，改单等网关接通，#716），设置 › 交易「成交与委托账户」可只看一个账户；没有单独的显示开关 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 46 | Trading → Brackets profit & loss | 止盈止损盈亏显示（金额 / ticks / 百分比） | 等后端 | 要订单 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 46 | Trading → Brackets profit & loss | 止盈止损盈亏显示（金额 / ticks / 百分比） | 部分 | 设置 › 交易「止盈止损盈亏显示」金额 / 跳数 / 百分比（bracketPnl，TradeOverlay.tsx、position-pnl.ts），止盈止损线上写成交在那一价赚或亏多少；缺：只在回放与模拟盘账户的范围里有，交易所账户的保护单线是只读的 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 47 | Trading → Executions | 成交标记（卖红、买蓝箭头） | 有 | 设置 › 交易「成交标记」（默认开）：主图画台账里这个品种全部账户（手工、导入、模拟盘、回放……，归档的除外）的成交，买入蓝色向上、卖出红色向下的箭头；「成交与委托账户」可只看一个账户（默认全部账户，#716）；回放交易时这张图画回放账户的 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 48 | Trading → Execution labels | 成交标签 | 有 | 设置 › 交易「成交标签」（默认开）：箭头旁写「数量 @ 价」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 49 | Trading → Extended price line | 持仓/挂单线横贯全图 | 等后端 | 要订单与持仓 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 50 | Trading → Orders and positions alignment | 订单标签位置（右 / 左 / 中） | 等后端 | 要订单与持仓 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 51 | Trading → Show on screenshots | 截图包含订单/成交/持仓 | 等后端 | 要订单与持仓 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 49 | Trading → Extended price line | 持仓/挂单线横贯全图 | 没有 | 没做：持仓线、挂单线都贴价格轴的标签条，没有横贯全图的延长线选项（trade-lines.ts） | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 50 | Trading → Orders and positions alignment | 订单标签位置（右 / 左 / 中） | 没有 | 没做：标签位置固定（仓位贴右、挂单靠左，trade-overlay.ts 的 align），没有左 / 右 / 中的选项；只有设置 › 交易「仓位标签偏移」调像素 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 51 | Trading → Show on screenshots | 截图包含订单/成交/持仓 | 部分 | 截图是整张主画布加覆盖层（chart-view.ts screenshot），图上价格线与成交箭头画在画布上，会进截图；缺：没有「截图里显示」开关（想去掉交易线只能先隐藏仓位线）。截图里交易线是否带出来待核对 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 52 | Alerts → Alert lines color | 警报线颜色 | 有 | 设置 › 告警 › 告警线颜色（取色框，默认跟主题的琥珀色）（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 53 | Alerts → Only active alerts | 只显示生效的警报 | 有 | 设置 › 告警 › 只画生效的告警，关了不生效的也画，颜色淡、不能拖（#535） | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 设置 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
 | 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 有 | 设置 › 告警 › 提示自动收起（开着按「提示显示时长」收起，默认 10 秒，#747；关了一直留着）；两条以上有「全部关掉」（#535） | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
 | 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 没有 | 建议不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 57 | Events → Dividends | 分红标记 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |
-| 58 | Events → Stock splits | 拆股标记 | 等后端 | 要拆股数据 | [#173] | https://www.tradingview.com/support/solutions/43000629794-splits/ |
-| 59 | Events → Earnings | 财报标记（含财报数据、More financials 按钮、Earnings break line） | 等后端 | 要财报数据 | [#173] | https://www.tradingview.com/support/solutions/43000629790-earnings/ |
-| 60 | Events → News flow | 新闻标记（紫色闪电图标） | 等后端 | 要新闻 | [#636] | https://www.tradingview.com/support/solutions/43000728828-what-is-the-news-flow/ |
-| 61 | Events → News notifications | 新闻通知 | 等后端 | 要新闻 | [#636] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 57 | Events → Dividends | 分红标记 | 没有 | 缺：付费数据（分红；#173 定不付费订阅）；A 股复权因子 cn.adjustFactors 只有生效日与因子，分不出分红与送转，图上也没有事件标记 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |
+| 58 | Events → Stock splits | 拆股标记 | 没有 | 缺：付费数据（拆股事件；#173 定不付费订阅）；Alpaca 行情只按拆股调整价格（alpaca/bars.ts），不给拆股事件，图上也没有事件标记 | [#173] | https://www.tradingview.com/support/solutions/43000629794-splits/ |
+| 59 | Events → Earnings | 财报标记（含财报数据、More financials 按钮、Earnings break line） | 没有 | 缺：付费数据（财报；#173 定不付费订阅），图上也没有财报标记 | [#173] | https://www.tradingview.com/support/solutions/43000629790-earnings/ |
+| 60 | Events → News flow | 新闻标记（紫色闪电图标） | 没有 | 缺：图上新闻标记（图表没有）；新闻数据只有 A 股 cn.news（本机服务 ashare/news.ts），通用 news.items 数据集还没有（#636） | [#636] | https://www.tradingview.com/support/solutions/43000728828-what-is-the-news-flow/ |
+| 61 | Events → News notifications | 新闻通知 | 没有 | 缺：新闻通知（没有新闻标记，也没有按品种推新闻的通知）；新闻数据只有 A 股 cn.news，通用 news.items 数据集还没有（#636） | [#636] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 62 | Events → Session breaks | 时段分隔线（日内图上的蓝色竖线；时间轴右键菜单也能开关） | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；按交易所日历切日（#193 的下一步）落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的「交易日间隔」勾选项就是它（#294） | [#872] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 63 | Template (chart settings) | 图表设置模板（保存并快速套用整套设置） | 有 | 工具条「模板」存整套图表设置、一键套用（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 64 | Apply same settings to all charts | 设置应用到所有图（多图布局） | 没有 | 只有联动组内同步周期；没有把设置套到所有图 | [#873] | https://www.tradingview.com/support/solutions/43000762822-how-to-apply-the-same-settings-to-all-charts/ |
@@ -745,17 +745,17 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 11 | Multiple price scales | 多个价格轴（库：最多 8 个（手机只显示 1 个）；从 Compare 选 "New price scale" 添加） | 部分 | 比较品种「新价格坐标轴」：第一个在主价格轴的另一边，后面的各占一条不显示的轴；一边只有一列价格轴，不能像 TradingView 那样叠几条 | [#870] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 12 | Labels → Countdown To Bar Close | 收线倒计时标签（任意周期可用） | 有 | 任意时间周期都有倒计时；非时间柱写还差多少 | — | https://www.tradingview.com/blog/en/countdown-on-any-time-interval-16488/ |
 | 13 | Labels → Bid and Ask Labels | 买卖价标签 | 有 | 设置 › 价格轴「Bid 和 Ask」多选下拉勾「值」：价格轴上带「买一」「卖一」名字的标签，跟别的标签互相让位 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |
-| 14 | Labels → Pre-/Post-Market Price Label | 盘前盘后价标签（已显示延长时段数据时不显示） | 等后端 | 要带盘前盘后的行情 | [#193] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
+| 14 | Labels → Pre-/Post-Market Price Label | 盘前盘后价标签（已显示延长时段数据时不显示） | 没有 | 缺：盘前盘后价标签（图表没有盘前盘后的区分，同「Symbol → Session」） | [#193] | https://www.tradingview.com/blog/en/pre-post-market-price-labels-are-now-available-on-charts-20418/ |
 | 15 | Labels → Symbol name / last value labels | 品种名与现价标签（库 `showSymbolLabels`、`showSeriesLastValue`） | 部分 | 现价标签有；没有品种名标签 | [#870] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 16 | Labels → Indicator last value / name labels | 指标现值与名称标签（库 action `showStudyLastValue`、`showStudyPlotNamesAction`） | 有 | 设置 › 价格轴「指标和财务数据」多选下拉「名称 / 值」（同第 4 节第 26 行），价格轴右键菜单「标签」下的「指标名」「指标值」是同两个勾 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 17 | Lines → Pre/post-market price line | 盘前盘后价线（价格轴菜单 → Lines） | 等后端 | 没有；要延长时段行情 | [#193] | https://www.tradingview.com/support/solutions/43000762938/ |
+| 17 | Lines → Pre/post-market price line | 盘前盘后价线（价格轴菜单 → Lines） | 没有 | 缺：价格轴菜单里的盘前盘后价线（图表没有盘前盘后的区分，同「Symbol → Session」） | [#193] | https://www.tradingview.com/support/solutions/43000762938/ |
 | 18 | Currency conversion | 币种换算（库：Chart Settings → Scales 里有 Currency 菜单） | 没有 | — | [#871] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 19 | Unit display | 单位显示 | 没有 | — | [#871] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 20 | Price formatting (fractional / volume) | 价格格式（库：分数价、成交量格式 K/M/B/T、自定义格式器） | 部分 | 价格精度可设，图例的量缩写 K/M/B；没有分数价 | [#871] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Price-Scale |
 | 21 | Plus button on price scale | 价格轴 + 按钮（在该价位快速建警报（交易时也可下单）） | 有 | 图表价格轴边上的「+」：菜单「在某价添加告警…」，回放交易时还有下单项（`TradePlus.tsx`） | — | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 22 | Price scale settings button | 价格轴齿轮（图表右下角） | 部分 | 工具条右侧「比例」菜单和设置齿轮；图上没有价格轴齿轮 | [#871] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 23 | Time zone selector | 时区选择（图表底部时钟；库：80+ 时区，支持夏令时和自定义时区） | 部分 | 菜单 › 设置 › 时区选任意 IANA 时区（搜索；夏令时由浏览器时区库管，不手写偏移），图上可单独设；图表底部没有时钟，没有自定义时区 | [#872] | https://www.tradingview.com/support/solutions/43000476526-is-there-a-way-to-change-chart-timezone-or-clock-time-at-the-bottom-of-the-chart/ |
-| 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 24 | Regular / extended session | 常规/延长时段（Settings → Symbol → Session） | 没有 | 缺：图表按交易时段区分柱的能力（没有常规 / 延长时段切换，Bar 不带时段标记）；时段边界的数据集 us.sessions（Alpaca 日历，packages/market/src/wire/us.ts）已有，图表没读它，Alpaca 行情是否带盘前盘后柱待核对 | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 25 | Session breaks | 时段分隔线 | 部分 | 设置 › 时间轴「时段分隔线」（默认关；帮助页 2026-10-15 没写默认值，待核对）：日内图上的蓝色竖线，主图和副图都画；按交易所日历切日（#193 的下一步）落地前按 UTC 日界，日线及以上不画；时间轴右键菜单里的「交易日间隔」勾选项就是它（#294） | [#872] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 26 | Date range presets | 底部区间快捷键（例如 1D … All；切换时会同时改周期） | 有 | 图下方一排 1D 5D 1M 3M 6M YTD 1Y 5Y All，点了周期与范围一起变（RangeBar.tsx、go-to-date.ts）；区间 → 周期照按钮悬停提示的原文（2026-10-10 读自 tradingview.com：1D 1 分钟、5D 5 分钟、1M 30 分钟、3M 1 小时、6M 2 小时、YTD 与 1Y 日线、5Y 周线、All 月线） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 27 | Go to date | 跳转到日期（底部 Go to 按钮） | 有 | 工具条「转到日期」、图下方「转到」、Alt+G：日期 + 时刻，往前补历史，落到最近的一根并说明，十字线停在那根 | — | https://www.tradingview.com/blog/en/customizable-date-range-charts-26355/ |
@@ -763,8 +763,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 29 | Reset chart view | 重置视图（库 action `chartReset`、`timeScaleReset`；也有导航按钮） | 有 | 右键「重置图表视图」、Alt+R、双击时间轴 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 30 | Zoom in / out, scroll | 缩放与平移（导航按钮（Canvas 里可设显隐）） | 有 | 滚轮 / 拖动 / Ctrl+↑↓ 缩放，←→ 滚动，Alt+Shift+→ 回到最新，导航按钮（设置 › 画布 里可设显隐） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 31 | Bar spacing / right margin | K线间距与右侧留白（库 `setBarSpacing`、`min_bar_spacing`、右侧留白） | 有 | 拖时间轴改间距；设置 › 面板「右侧留白」 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Time-Scale |
-| 32 | Settlement-as-close toggle button | 结算价切换按钮（图表底部） | 等后端 | 要期货结算价 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
-| 33 | b-adj button | 换月回补按钮（图表底部） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
+| 32 | Settlement-as-close toggle button | 结算价切换按钮（图表底部） | 没有 | 缺：期货结算价（同「Symbol → Use settlement as close」，Bar 没有结算价字段；图表底部也没有这个按钮） | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
+| 33 | b-adj button | 换月回补按钮（图表底部） | 没有 | 缺：连续合约拼接与换月回补（图表底部没有 b-adj 按钮；规格待写，#2253） | [#2253] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 34 | Inactivity gaps | 无成交空隙（库：为没有成交的时间段留空白，设置里有开关，默认关） | 没有 | — | [#872] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 
 ## 6. Header / toolbars & chart features（顶部工具栏与图表交互）
@@ -786,7 +786,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 13 | Chart type menu | 图表类型菜单（20 多种，见第 1 节） | 有 | 工具条「图表类型」：16 种分 5 组（含 Footprint、TPO、Order Flow） | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 14 | Indicator templates button | 指标模板按钮 | 有 | 工具条「指标模板」按钮：起名存下图上的指标、列出存过的模板，点「套用」一键换上；整套设置仍走「模板」 | — | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、价格轴「+」、自选行菜单；图表工具条没有告警按钮，没有画图告警 | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
-| 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx`），细项见第 7 节；回放里交易等后端 | [#878] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
+| 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx`），细项见第 7 节；回放里交易没接 | [#878] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 有 | 图表顶栏「撤销」「重做」两个按钮（没有可撤的灰着），Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做；每张图一份历史，管画图、指标、设置的改动，换品种、周期不进历史；历史不存档 | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 18 | Create new layout | 新建布局 | 有 | 工作区标签「添加」/ 工作区管理「添加」（最多 8 个） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 19 | Save layout | 保存布局（Ctrl/Cmd+S；有改动时布局名下出现 "Save"） | 有 | 改动自动存本机；工作区管理有「保存」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
@@ -812,9 +812,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 39 | Take a snapshot | 截图（相机按钮；Alt+S） | 有 | 工具条「截图」存 PNG（快捷键 Ctrl+Shift+S） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 40 | Snapshot: save image | 下载图片 | 有 | 截图直接下载 PNG（LiveChart.tsx saveScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 41 | Snapshot: copy image | 复制图片到剪贴板 | 有 | 截图按钮的菜单「复制图片」：同一张 PNG 经 clipboard.write 写进剪贴板，图上提示成没成；浏览器不支持时提示改用「下载图片」（LiveChart.tsx copyScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
-| 42 | Snapshot: copy link | 复制图片链接（库：快照存在 TradingView 服务器，不过期） | 等后端 | 要存图片的服务 | [#902] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
+| 42 | Snapshot: copy link | 复制图片链接（库：快照存在 TradingView 服务器，不过期） | 没有 | 缺：快照托管（图片存哪、链接谁能打开）：本机服务不存图，没有公开地址；现在只有下载 PNG 与复制图片 | [#902] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 43 | Snapshot: post to X | 发到 X | 没有 | 建议不做：社交分享 | [#171] | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
-| 44 | Trade button | 交易入口（Paper Trading 或已接入的券商） | 等后端 | 有入口：工具条「交易面板」只显示「连接您的交易账户」 | [#842] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 44 | Trade button | 交易入口（Paper Trading 或已接入的券商） | 部分 | 工具条「交易面板」（spec.tsx）：开着且没有可下单账户时，图下方写「连接您的交易账户」并带「连接」按钮（ChartAccountStrip.tsx）；有回放或模拟盘账户时图例下直接是买卖条；缺：没有 TradingView 那样展开的底部交易面板（账户、持仓、订单在各自的面板里） | [#842] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 45 | Publish | 发布观点 | 没有 | 建议不做：TradingView 社区功能 | [#171] | https://www.tradingview.com/support/solutions/43000591338-publishing-and-updating-ideas/ |
 | 46 | Right toolbar panels | 右侧面板（Watchlist/Details/News、Alerts、Object tree & data window、Screeners、Pine Editor、Calendars、News Flow 等） | 部分 | 工作区里能开自选、告警等面板（分格，不是右侧栏）；没有新闻、日历、筛选器、脚本编辑器 | [#886] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 47 | Object Tree | 对象树（列出图上的画图、指标、品种；可隐藏/显示/删除、分组、调图层顺序） | 部分 | 对象树（图表里的对话框和目录「对象树」面板，#633）：数据源、比较品种、指标、绘图，能显隐、移除，绘图能锁定、点名字在图上选中；没有分组、图层顺序 | [#896] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
@@ -841,8 +841,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 68 | Context menu: time scale | 时间轴右键菜单（可开关 session breaks） | 部分 | 时间轴上右键弹自己的菜单（#294，TradingView 实测 2026-10-15）：重置时间坐标（Ctrl+Alt+Q，只复位间距与右侧留白）、时区 ▸（跟随全局、交易所、UTC、本地，勾当前那个；TradingView 还有按 UTC 偏移排的城市列表，我们的城市在菜单 › 设置 › 时区里选，图上不重复一份）、交易日间隔（勾选，就是设置里的时段分隔线）、更多设置…（打开设置 › 时间轴） | [#836] | https://www.tradingview.com/support/solutions/43000762935/ |
 | 69 | Chart templates | 图表设置模板 | 有 | 图表工具条「模板」：保存、另存、默认、出厂、管理、导入导出（kit/templates.ts） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 70 | Watchlist (linked to chart) | 自选列表联动（点自选里的品种切换图表；有自选警报） | 有 | 自选面板跟图表选同一联动组：点行 / Enter / 上下键换图上品种；行上铃铛显示告警数 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放账户（经 Execution Gateway）：图上买卖条、「+」菜单与右键菜单里的买卖两项挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损（一键交易关着时先是草稿：预览线加预计盈亏，持仓线上「确认 / 放弃」，确认才挂，#1732），右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#842] | https://www.tradingview.com/features/ |
-| 72 | Paper Trading | 模拟交易 | 等后端 | 要账户与下单（经 Execution Gateway） | [#842] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
+| 71 | Chart trading | 图上交易（在图上建单、管理止盈止损、预览订单、拖动改单） | 部分 | 只对回放与模拟盘账户（经 Execution Gateway，`use-trade-scope.ts` 的 `chartPickedAccount` 只认 `paper`；交易所账户不在图上下单，2026-11-21 重判）：图上买卖条、「+」菜单与右键菜单里的买卖两项挂限价 / 止损单，委托线与持仓线带标签条（方向、类型、数量、浮动盈亏）和 ✕，拖线改价，从持仓线往外拖出止盈止损（一键交易关着时先是草稿：预览线加预计盈亏，持仓线上「确认 / 放弃」，确认才挂，#1732），右键线取消 / 平仓 / 反手，成交画箭头；没有券商账户与实盘；订单预览、标签条颜色字号没有逐项核对：待核对 | [#842] | https://www.tradingview.com/features/ |
+| 72 | Paper Trading | 模拟交易 | 部分 | 「连接」窗的「模拟盘」（PaperAccountsPane.tsx）：开账户（A 股或加密、自填初始资金）、重置，撮合在执行包、行情用实时行情（packages/service/src/trading/paper.ts），台账里带「模拟」牌，图上可下单；缺：只有 A 股与加密两个市场，费率不能在界面里填（按开户默认） | [#842] | https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/ |
 | 73 | Price alerts | 价格警报（Crossing、Crossing up、Crossing down、Greater than、Less than） | 有 | 穿越、上穿、下穿、高于、低于（kit/alerts.ts CONDITIONS，#535）；高于、低于建好时已成立就触发，照 TradingView | [#162] | https://www.tradingview.com/support/solutions/43000763313-how-to-use-price-alerts/ |
 | 74 | Technical alerts | 技术警报（再加 Entering / Exiting / Inside / Outside channel、Moving up / down、Moving up % / down %） | 有 | 进入、离开、在通道内、在通道外；上涨、下跌、上涨 %、下跌 %（#535）。窗口按时间（1 分钟到 1 天）不按根数：告警跟账户走、不挂在某张图的周期上；窗口从开始盯这个品种起算 | [#162] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 75 | Watchlist alerts | 自选警报（一个条件作用于自选里所有品种） | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
@@ -852,11 +852,11 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 79 | Alert notifications | 通知渠道（App、Toast、Email、Webhook URL、Sound、Plain text） | 部分 | 页面内弹窗 + 提示音（所有标签页）+ 系统通知（设置 › 告警，#535）；缺 App 推送、邮件、Webhook（要后端） | [#733] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 80 | Alert presets | 警报预设 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000774194-alert-presets/ |
 | 81 | Strategy alerts | 策略警报（Order fills / alert() / 两者都要） | 没有 | 没有策略 | [#932] | https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/ |
-| 82 | Alerts on fundamentals | 基本面警报 | 等后端 | 要基本面数据 | [#173] | https://www.tradingview.com/support/solutions/43000786831-alerts-on-fundamentals/ |
+| 82 | Alerts on fundamentals | 基本面警报 | 没有 | 缺：付费数据（基本面；#173 定不付费订阅），告警也没有基本面条件 | [#173] | https://www.tradingview.com/support/solutions/43000786831-alerts-on-fundamentals/ |
 | 83 | Alert at preset time | 定时警报 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000698959-how-do-i-set-an-alert-at-a-preset-time/ |
 | 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 有 | 告警画成虚线，通道上下沿各一条，可拖改价、双击编辑（alert-lines.ts）；颜色、只画生效的在设置 › 告警（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 85 | Manage alerts | 警报管理器（右侧面板，含触发日志） | 有 | 告警面板：状态筛选、停止 / 恢复 / 编辑 / 删除、触发记录页 | — | https://www.tradingview.com/support/solutions/43000595311-manage-alerts/ |
-| 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 没有；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 没有 | 缺：图表事件（观点、分红、拆股、财报、新闻）：分红、拆股、财报是付费数据（#173 定不付费订阅），新闻只有 A 股 cn.news（#636），图上没有事件标记 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 有 | 图例品种行的 i 按钮与图上右键「品种信息…」打开：代码、名称、交易所、类型、最小变动价位、合约乘数、交易时段、时区、数据源；数据源没给的写「未知」（SymbolInfoDialog.tsx、symbol-info.ts，#700） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
 | 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 有 | 设置 › 状态栏「开市状态」：图例周期后写开盘 / 集合竞价 / 午休 / 盘后 / 休市，按交易所时段与休市日历算（市场包 marketStatusOf，#700）；加密货币一直开盘；没有时段规则的交易所不写；图标样子与默认开关待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 有 | 数据源随品种声明延迟（Instrument.delaySeconds）时图例写「延迟 N 分钟」，没声明不写；没有 D 图标，直接写字（#700）；现有数据源都没声明延迟 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
@@ -902,8 +902,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Crypto coins / CEX screener | 加密币与中心化交易所筛选器 | 部分 | 目录「研究 › 筛选器」：币安现货与 U 本位永续（USDT 计价）的 24 小时行情，字段有最新价、涨跌、最高最低、成交额、资金费率；没有市值、技术指标与评级列，OKX 还没接 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 2 | Stock / ETF / Bond screener | 股票、ETF、债券筛选器（含基本面字段） | 等后端 | 要基本面与全市场快照（A 股见 #462） | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 3 | DEX screener | 链上交易所筛选器 | 等后端 | 要链上数据 | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 2 | Stock / ETF / Bond screener | 股票、ETF、债券筛选器（含基本面字段） | 没有 | 缺：付费数据（基本面；#173 定不付费订阅）；A 股全市场快照 cn.snapshot 已有，但筛选器面板只接了 crypto.tickers，没接它 | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 3 | DEX screener | 链上交易所筛选器 | 没有 | 缺：付费数据（链上；#173 定不付费订阅） | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 4 | Pine Screener | 用自定义脚本指标筛选 | 部分 | 脚本扫描面板：自选列表 × 脚本 × 周期，服务端跑同一份运行时，每个输出一列、可加条件；指数与 A 股板块的品种集、存方案没有（#1993） | [#171] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 5 | Screens menu | 筛选方案：保存、复制、重命名、最近 5 个、预设方案 | 部分 | 工具条左边的方案菜单：保存、另存为、重命名、复制、删除、四个预设方案，方案跟账户走；没有「最近 5 个」 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 6 | Filter panel | 顶部筛选条：常用方案、加筛选条件、手动阈值、重置 | 有 | 筛选条：条件是一枚枚标签（字段 + 比较 + 阈值），点开改、× 删，「重置」清空；常用方案在方案菜单的「预设方案」里 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
@@ -928,7 +928,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 9 | Hotlists | 热门榜（成交量、涨跌幅、振幅、跳空） | 部分 | 自选工具条「热门榜」：市场下拉、交易所药丸、成交量排行、涨幅、跌幅、日内涨幅与跌幅、跳空上涨与下跌，A 股加换手榜、涨停榜，榜单作为只读列表显示在自选里；日内、跳空要开盘价，A 股快照与加密行情都没给，那几个榜写缺什么；没有振幅榜 | #464 | https://www.tradingview.com/support/solutions/43000762029-discover-market-movers-with-tradingview-hotlists/ |
 | 10 | Symbol details panel | 品种详情（行情摘要、快讯、基本面、技术统计、公司简介） | 部分 | 看盘的「品种详情」面板（跟联动组走）：品种头、现价与涨跌、市场状态、成交量对 30 日均量的横条、笔记按钮、1 周到 1 年的绩效格；新闻与关键统计写「未实装」。没有基本面、财报、公司简介、技术统计，新闻要有数据源 | [#700] [#1730] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 11 | Symbol notes | 品种私人笔记 | 有 | 自选右键「笔记…」与图表图例的笔记按钮，一个品种一段纯文字，存在个人偏好（kit/symbol-notes.ts，e2e watchlist-notes.spec.ts） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 等后端 | 要基本面、财报与新闻数据 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 12 | Advanced view | 自选高级视图（概览、财报、分红、新闻，汇总行、按板块分组） | 没有 | 缺：付费数据（基本面、财报、分红；#173 定不付费订阅）；新闻只有 A 股 cn.news（#636）；自选也没有「概览 / 财报」这类视图切换与汇总行 | #173 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 13 | Watchlist alerts | 一个告警盯整张自选 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000739708-watchlist-alerts-your-trading-edge/ |
 
 ### 8.3 Alerts（告警）
@@ -970,7 +970,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 8 | DOM order placement | 在深度表里下单 | 没有 | 「市场深度」面板只看不下单 | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 9 | Broker integrations | 券商接入 | 部分 | OKX 模拟盘；A 股与期货券商排在后面（产品稿「待定」第 5 条） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 10 | Paper Trading | 本地纸面交易 | 不做 | 产品稿「待定」第 6 条建议不做本地撮合，模拟用交易所模拟盘；回放里有回放账户 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 10 | Paper Trading | 本地纸面交易 | 部分 | 已有本地模拟盘（「连接」窗「模拟盘」，`packages/service/src/trading/paper.ts`，#1970），与第 8 节 72 行同一件；原「不做」已被模拟盘落地推翻（2026-11-21 重判） | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 
 ### 8.6 Strategy Tester（策略测试）
 
@@ -1008,12 +1008,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 参数 / 值、指标背景（「紧凑图例」并进了「开高低收」） | [#170] | 只有第三方博客 |
 | 9 | Fullscreen mode | 全屏（快捷键 Shift+F 是二手说法） | 部分 | 工作区格子能最大化；没有浏览器全屏、没有 Shift+F | [#170] | 未找到 |
 | 10 | Alt+R reset chart; Ctrl+Z / Ctrl+Y | 重置图表、撤销重做快捷键 | 部分 | Alt+R 重置视图有；Ctrl+Z / Ctrl+Y 没有 | [#170] | 未找到 |
-| 11 | Economic events on chart | 图上经济事件标记（只找到社区脚本） | 等后端 | 要经济日历 | [#170] | 未找到 |
+| 11 | Economic events on chart | 图上经济事件标记（只找到社区脚本） | 没有 | 缺：图上经济事件标记（图表没读它）；经济日历数据集 macro.calendar 已有（Nasdaq 接口，packages/service/src/exchanges/nasdaq），只是没画上图 | [#170] | 未找到 |
 | 12 | Drawing copy/paste (Ctrl+C / Ctrl+V) | 画图复制粘贴（库的右键菜单例子里有 "Paste" 项） | 没有 | — | [#170] | 部分（库） |
 | 13 | Drawing context-menu sub-items of Visual Order | 图层子菜单项（Bring to front / Send to back / Bring forward / Send backward） | 没有 | — | [#170] | 未找到 |
 | 14 | Projection (drawing) | 投影工具（库 v27 列表有，latest 改为 Sector，可能是改名） | 没有 | — | [#170] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
 | 15 | Bottom date range preset list | 底部区间按钮完整列表（1D、5D、1M、3M、6M、YTD、1Y、5Y、All 是记忆，官方只写 "e.g., 1D, All"） | 没有 | — | [#170] | 未找到 |
-| 16 | ETH/RTH toggle button at bottom | 底部延长时段切换按钮 | 等后端 | 没有；差交易时段（同「Symbol → Session」；见 #193） | [#170] | 未找到 |
+| 16 | ETH/RTH toggle button at bottom | 底部延长时段切换按钮 | 没有 | 缺：底部的常规 / 延长时段切换按钮（图表没有时段切换，同「Symbol → Session」；时段数据 us.sessions 已有） | [#170] | 未找到 |
 | 17 | Drag price scale to zoom / double-click to reset | 拖动价格轴缩放、双击重置 | 有 | 拖价格轴拉伸、双击回自动，滚轮在价格轴上也缩放（view/interaction.ts） | — | 未找到 |
 | 18 | Library-only indicators on tradingview.com | 2.7 那些指标在网页版是否存在（例如 Volume Oscillator、Accelerator Oscillator、52 Week High/Low） | 没有 | 2.7 那些我们都没有 | [#170] | 只有库文档 |
 | 19 | Max indicators per chart by plan | 各套餐单图指标数上限 | 有 | 我们不限指标个数（IndicatorDialog 没有槽位限制） | — | 未找到 |
@@ -1125,3 +1125,4 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#936]: https://github.com/XartLab/KATANAview/issues/936
 [#939]: https://github.com/XartLab/KATANAview/issues/939
 [#1730]: https://github.com/XartLab/KATANAview/issues/1730
+[#2253]: https://github.com/XartLab/KATANAview/issues/2253
