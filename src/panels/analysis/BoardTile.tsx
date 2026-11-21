@@ -16,6 +16,7 @@ import { Tooltip } from '../../ui/Tooltip'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { BRIEF_TOOLS } from '../../analysis/brief/doc'
+import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { AnalysisBody } from './AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { boardToolName } from './board-tool-name'
@@ -189,13 +190,15 @@ export function BoardTile({
       </header>
       <div className="kc-board-tile-body">
         {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
-        <EmphasisProvider value={REGION_EMPHASIS[region]}>
-          {brief ? (
-            <BriefTile key={tool} ctx={inner} module={brief} />
-          ) : (
-            <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
-          )}
-        </EmphasisProvider>
+        <BoardCellContext value>
+          <EmphasisProvider value={REGION_EMPHASIS[region]}>
+            {brief ? (
+              <BriefTile key={tool} ctx={inner} module={brief} />
+            ) : (
+              <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
+            )}
+          </EmphasisProvider>
+        </BoardCellContext>
       </div>
       {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
       {empty ? (

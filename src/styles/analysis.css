@@ -113,6 +113,10 @@
   font: var(--text-display-dense) var(--font-display);
   letter-spacing: var(--text-display-dense-tracking);
 }
+.kc-an-readout.is-title .k-metric-value {
+  font-size: var(--text-title-size);
+  line-height: 18px;
+}
 .kc-an-readout .k-metric-foot {
   gap: 4px;
 }
