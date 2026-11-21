@@ -533,6 +533,9 @@ importers:
       fflate:
         specifier: 0.8.3
         version: 0.8.3
+      hyparquet:
+        specifier: 1.32.0
+        version: 1.32.0
       hyparquet-writer:
         specifier: 0.18.0
         version: 0.18.0
@@ -573,9 +576,6 @@ importers:
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2
-      hyparquet:
-        specifier: 1.32.0
-        version: 1.32.0
       postject:
         specifier: 1.0.0-alpha.6
         version: 1.0.0-alpha.6
