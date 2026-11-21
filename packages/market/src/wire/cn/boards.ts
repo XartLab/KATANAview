@@ -40,7 +40,7 @@ export const CN_BOARDS: DatasetDefinition<typeof cnBoardsParams> = {
     field('price', 'Index', 'number', 'value'),
     field('change', 'Change pts', 'number', 'value'),
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
-    additive(field('marketCap', 'Market cap', 'number', 'value', CNY)),
+    field('marketCap', 'Market cap', 'number', 'value', CNY),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
     field('rising', 'Rising', 'number', 'value'),
     field('falling', 'Falling', 'number', 'value'),

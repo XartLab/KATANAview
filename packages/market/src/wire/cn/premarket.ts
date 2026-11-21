@@ -79,8 +79,8 @@ export const CN_FUTURES: DatasetDefinition = {
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
     field('change3d', 'Change over 3 days', 'number', 'percent', PERCENT),
     field('change7d', 'Change over 7 days', 'number', 'percent', PERCENT),
-    additive(field('openInterest', 'Open interest', 'number', 'value')),
-    additive(field('volume', 'Volume', 'number', 'value')),
+    field('openInterest', 'Open interest', 'number', 'value'),
+    field('volume', 'Volume', 'number', 'value'),
     field('quoteTime', 'Quote time', 'time', 'time'),
   ],
 }
