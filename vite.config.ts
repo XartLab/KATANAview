@@ -26,6 +26,8 @@ const ISOLATED = [
   'src/shell/DatasetSourcesPane.test.tsx',
   // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
   'src/panels/ledger-tables/empty-states.test.tsx',
+  // 部件接口的单测 vi.mock 了行情源（sourceFor），共用 worker 里 mock 不生效（#2237，2026-11-21 test:quick 实测）。
+  'src/panels/extension-widget/widget-api.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
