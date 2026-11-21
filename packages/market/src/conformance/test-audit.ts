@@ -48,7 +48,15 @@ export type ConformanceRig = {
 }
 
 /** 历史：问 [start, end) 里的 schema，至少要有 minRecords 条（默认 1，防止「空也算过」）。 */
-export type HistoryCase = { schema: SchemaName; instrument: string; start: bigint; end: bigint; minRecords?: number }
+export type HistoryCase = {
+  schema: SchemaName
+  instrument: string
+  start: bigint
+  end: bigint
+  minRecords?: number
+  /** 内置登记表以外、这个源另外认的场所（用户登记的，#2258）：品种 id 的场所在里面也算已登记。 */
+  venues?: readonly string[]
+}
 /** 实时：订阅后把时钟总共拨 advanceMs（每步 stepMs，默认 250），至少收到 minRecords 条（默认 1）。 */
 export type LiveCase = {
   schema: SchemaName
@@ -56,6 +64,7 @@ export type LiveCase = {
   advanceMs: number
   stepMs?: number
   minRecords?: number
+  venues?: readonly string[]
 }
 
 export type ConformanceSubject = {
@@ -130,7 +139,7 @@ export async function auditHistoryReport(rig: ConformanceRig, c: HistoryCase): P
   if (records.length < (c.minRecords ?? 1))
     out.push({ rule: 'empty', message: `只有 ${records.length} 条，至少要 ${c.minRecords ?? 1}` })
   out.push(...checkWireRoundTrip(schema, records))
-  out.push(...checkEnvelope(records as never, { schema, instrument, window: { start, end } }))
+  out.push(...checkEnvelope(records as never, { schema, instrument, window: { start, end }, venues: c.venues }))
 
   const definition = await definitionOf(source, instrument)
   const instrumentInfo = definition ? instrumentOfDefinition(definition) : instrumentOfId(instrument)
@@ -230,8 +239,27 @@ export async function auditLive(rig: ConformanceRig, c: LiveCase): Promise<Viola
   const received = records.length
   if (received < (c.minRecords ?? 1))
     out.push({ rule: 'live-empty', message: `只收到 ${received} 条，至少要 ${c.minRecords ?? 1}` })
+  out.push(...auditLiveRecords(schema, instrument, records, c.venues))
+  stop()
+  rig.advance(c.advanceMs)
+  if (records.length !== received)
+    out.push({ rule: 'live-unsubscribe', message: `退订之后又收到 ${records.length - received} 条` })
+  return tagged(out, `${schema} ${instrument} 实时：`)
+}
+
+/**
+ * 实时收到的一批记录按标准检查（不含「收得到」「退订之后不再收到」，那两条要订阅与时钟）：形状、标识、次序，加上这个 schema 自己的不变量。
+ * 实时源不是按手动时钟推的（上游是真网络、要等响应）时，调用方自己订阅、等够了再把收到的交给它（#2258 的准入）。
+ */
+export function auditLiveRecords(
+  schema: SchemaName,
+  instrument: string,
+  records: readonly unknown[],
+  venues?: readonly string[],
+): Violation[] {
+  const out: Violation[] = []
   out.push(...checkWireRoundTrip(schema, records))
-  out.push(...checkEnvelope(records as never, { schema, instrument, live: true }))
+  out.push(...checkEnvelope(records as never, { schema, instrument, live: true, venues }))
   if (isOhlcvSchema(schema)) {
     out.push(...checkOhlcv(records as never))
     out.push(...checkLiveBars(records as never))
@@ -239,11 +267,7 @@ export async function auditLive(rig: ConformanceRig, c: LiveCase): Promise<Viola
   else if (schema === 'x-liquidation') out.push(...checkLiquidations(records as never))
   else if (schema === 'x-book-delta') out.push(...checkBookDeltas(records as never))
   else if (schema === 'mbp-1' || schema === 'mbp-10') out.push(...checkBook(records as never))
-  stop()
-  rig.advance(c.advanceMs)
-  if (records.length !== received)
-    out.push({ rule: 'live-unsubscribe', message: `退订之后又收到 ${records.length - received} 条` })
-  return tagged(out, `${schema} ${instrument} 实时：`)
+  return out
 }
 
 /** 实时 K 线：同一个 ts_event 重复推是「走动中的那根被替换」，开盘不变、最高只升、最低只降、成交量只增。 */

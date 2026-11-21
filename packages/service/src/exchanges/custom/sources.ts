@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 按配置接的数据源（#450）在服务里：每份配置一个只有 query 能力的适配器，整组是一个会变的适配器集合（sources.ts 的 AdapterSet），
-// 加了、换了、删了一个连接，sources.watch 照常推新清单。
+// 按配置接的数据源（#450）在服务里：每份配置一个适配器，整组是一个会变的适配器集合（sources.ts 的 AdapterSet），
+// 加了、换了、删了一个连接，sources.watch 照常推新清单。适配器的能力随配置：datasets 给 query；records 里的 ohlcv-* 给 bars，
+// 加品种目录 directory（v2，#2258）。声明了 records 的源存之前要过 0044 的一致性准入（admission.ts），不合格不存。
 // - 存哪：服务数据目录下 data-sources/{id}.yaml，存用户写的原文（留着注释）；启动时读进来，读不了或校验不过的文件跳过并记日志，不拦别的连接。
 //   没有数据目录只存在内存里。
 // - id 不能和内置的数据源（okx、binance、ashare……）重；同一个 id 再存一次是改那个连接。
@@ -8,17 +9,30 @@
 
 import { mkdir, readdir, readFile, rm, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
-import { CAPABILITY_IDS, describeDataset, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire'
+import {
+  CAPABILITY_IDS,
+  describeDataset,
+  isOhlcvSchema,
+  WireError,
+  type Capability,
+  type ServedFeed,
+  type ServedSource,
+  type SourceInfo,
+} from '@katanaview/market/wire'
 import type { AdapterSet, SourceAdapter } from '../../sources.ts'
+import { admit, type AdmissionReport } from './admission.ts'
+import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'
 import { parseConfig, standardOf, type ConfigProblem, type CustomSourceConfig, type ParsedConfig } from './config.ts'
+import { isCnDataset } from './datasets.ts'
 import { providerFor, queryCustom } from './query.ts'
+import { createRecordSource, declaredSchemas } from './source.ts'
 
-/** 标准数据集现在都是 A 股的（cn.*），按配置接的连接供沪、深、北三个交易所。 */
+/** cn.* 数据集在沪、深、北三个交易所供数；别的数据集与记录的场所由配置的 venue 定。 */
 const CN_VENUES = ['XSHG', 'XSHE', 'BJSE']
 
 const unsupported: Capability = {
   ok: false,
-  reason: { code: 'source_unsupported', text: 'A configured data source only provides datasets' },
+  reason: { code: 'source_unsupported', text: 'This configured data source does not declare it' },
 }
 
 export type CustomSourcesOptions = {
@@ -27,42 +41,69 @@ export type CustomSourcesOptions = {
   reserved: readonly string[]
   /** 某个连接的 token；没有是 undefined。 */
   tokenOf?: (id: string) => Promise<string | undefined>
+  /** 用户登记过的场所（venues.ts）；配置的 venue 可以是它们。 */
+  venues?: () => readonly string[]
   fetch?: typeof fetch
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }
 
-/** 存配置的结果：存上了（返回配置），或者问题清单（配置本身的，或 id 被内置数据源占了）。 */
+/** 存配置的结果：存上了（返回配置），或者问题清单（配置本身的、id 被内置数据源占了、准入没过）。 */
 export type SaveResult = ParsedConfig
 
 export type CustomSources = AdapterSet & {
   /** 读数据目录里的配置（启动时调一次）。 */
   load(): Promise<void>
-  save(text: string): Promise<SaveResult>
+  /** token 是新连接准入时用的（连接还没存，保险箱里还没有它的 token）；已有连接不给就取保险箱里的。 */
+  save(text: string, options?: { token?: string }): Promise<SaveResult>
   /** 删一个连接；没有这个连接返回 false。 */
   remove(id: string): Promise<boolean>
   /** 某个连接存着的原文（给界面改）；没有是 null。 */
   text(id: string): string | null
   /** 某个连接校验过的配置；没有是 null。 */
   config(id: string): CustomSourceConfig | null
+  /** 某个连接登记时的准入结果；没有 records 的连接、没有记录的是 null。 */
+  admission(id: string): AdmissionReport | null
+}
+
+const hasRecords = (config: CustomSourceConfig) => Object.keys(config.records).length > 0
+
+/** 这个配置的能力声明：datasets 给 query，records 里有 ohlcv-* 给 bars，有 records 给 directory。 */
+function capabilitiesOf(config: CustomSourceConfig): SourceInfo['capabilities'] {
+  const capabilities: SourceInfo['capabilities'] = {}
+  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported
+  if (Object.keys(config.datasets).length > 0) capabilities.query = { ok: true }
+  if (hasRecords(config)) capabilities.directory = { ok: true }
+  const bars = declaredSchemas(config).filter((schema) => isOhlcvSchema(schema))
+  if (bars.length > 0) capabilities.bars = { ok: true, intervals: { list: nativeIntervals(bars), synthesized: [] } }
+  return capabilities
+}
+
+/** 没有声明实时（poll）的 K 线订阅：不推，状态报没有实时（不假装在推）。 */
+const NO_LIVE_BARS: ServedFeed['subscribeBars'] = (_request, _onBar, onStatus) => {
+  onStatus?.(false, /*i18n*/ { id: 'service.custom.noLive', message: '这个自定义数据源只有历史 K 线，没有实时更新' })
+  return () => {}
 }
 
 export function customAdapter(
   config: CustomSourceConfig,
   options: Omit<CustomSourcesOptions, 'reserved' | 'dataDir'>,
 ): SourceAdapter {
-  const capabilities: SourceInfo['capabilities'] = {}
-  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported
-  capabilities.query = { ok: true }
+  const venues = [
+    ...new Set([
+      ...(config.venue ? [config.venue] : []),
+      ...(Object.keys(config.datasets).some(isCnDataset) ? CN_VENUES : []),
+    ]),
+  ]
   const info: SourceInfo = {
     id: config.id,
-    venues: CN_VENUES,
+    venues,
     name: config.name,
     scope: 'Configured data source',
     note: config.note ?? '',
     firstTime: 0,
     state: 'ready',
-    capabilities,
+    capabilities: capabilitiesOf(config),
     datasets: Object.keys(config.datasets).map((id) =>
       describeDataset(standardOf(id), {
         refresh: { kind: 'interval', seconds: 60 },
@@ -75,27 +116,50 @@ export function customAdapter(
   )
   return {
     info: () => info,
-    open: (clock) => ({
-      query: async (dataset, params, signal) => {
-        const provider = providers.get(dataset)
-        if (!provider) throw new WireError('not_found', `${config.name} has no dataset ${dataset}`)
-        const token = config.auth.type === 'none' ? undefined : await options.tokenOf?.(config.id)
-        return queryCustom(config, dataset, params, { provider, token, now: clock.now, signal })
-      },
-    }),
+    open: (clock) => {
+      const served: ServedSource = {}
+      if (Object.keys(config.datasets).length > 0)
+        served.query = async (dataset, params, signal) => {
+          const provider = providers.get(dataset)
+          if (!provider) throw new WireError('not_found', `${config.name} has no dataset ${dataset}`)
+          const token = config.auth.type === 'none' ? undefined : await options.tokenOf?.(config.id)
+          return queryCustom(config, dataset, params, { provider, token, now: clock.now, signal })
+        }
+      if (hasRecords(config)) {
+        const records = createRecordSource(config, {
+          clock,
+          fetch: options.fetch,
+          tokenOf: () => options.tokenOf?.(config.id) ?? Promise.resolve(undefined),
+        })
+        const directory = directoryOf(config)
+        served.directory = async () => directory
+        if (info.capabilities.bars?.ok)
+          served.feed = { ...createBarsFeed({ source: records, now: clock.now }), subscribeBars: NO_LIVE_BARS }
+      }
+      return served
+    },
   }
 }
 
+/** 准入的不合格写成配置的问题（界面按 path 列出来）。 */
+const admissionProblems = (report: AdmissionReport): ConfigProblem[] =>
+  report.failures.map((failure) => ({
+    path: failure.schema ? ['records', failure.schema] : ['records'],
+    code: 'admission' as const,
+    detail: `${failure.rule}${failure.index === undefined ? '' : `[${failure.index}]`}: ${failure.message}`,
+  }))
+
 export function createCustomSources(options: CustomSourcesOptions): CustomSources {
   const folder = options.dataDir ? join(options.dataDir, 'data-sources') : null
-  const entries = new Map<string, { text: string; config: CustomSourceConfig; adapter: SourceAdapter }>()
+  type Entry = { text: string; config: CustomSourceConfig; adapter: SourceAdapter; admission: AdmissionReport | null }
+  const entries = new Map<string, Entry>()
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()
   }
 
   function check(text: string): SaveResult {
-    const parsed = parseConfig(text)
+    const parsed = parseConfig(text, { venues: options.venues?.() })
     if (parsed.ok && options.reserved.includes(parsed.config.id))
       return {
         ok: false,
@@ -104,8 +168,19 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
     return parsed
   }
 
-  const put = (config: CustomSourceConfig, text: string) =>
-    entries.set(config.id, { text, config, adapter: customAdapter(config, options) })
+  const put = (config: CustomSourceConfig, text: string, admission: AdmissionReport | null) =>
+    entries.set(config.id, { text, config, adapter: customAdapter(config, options), admission })
+
+  /** 登记前问一遍：用保险箱里的 token，新连接用界面带来的。 */
+  async function admitConfig(config: CustomSourceConfig, token?: string): Promise<AdmissionReport> {
+    const clock = { now: options.now ?? Date.now, every: () => () => {} }
+    const records = createRecordSource(config, {
+      clock,
+      fetch: options.fetch,
+      tokenOf: async () => token ?? (await options.tokenOf?.(config.id)),
+    })
+    return admit(config, records, { now: options.now })
+  }
 
   return {
     list: () => [...entries.values()].map((entry) => entry.adapter),
@@ -125,8 +200,18 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
       for (const name of names) {
         const text = await readFile(join(folder, name), 'utf8')
         const result = check(text)
-        if (result.ok && `${result.config.id}.yaml` === name) put(result.config, text)
-        else
+        if (result.ok && `${result.config.id}.yaml` === name) {
+          // 准入是登记时做的：启动时不重新问上游，读回登记时存下的结果。
+          let admission: AdmissionReport | null = null
+          try {
+            admission = JSON.parse(
+              await readFile(join(folder, `${result.config.id}.admission.json`), 'utf8'),
+            ) as AdmissionReport
+          } catch {
+            admission = null
+          }
+          put(result.config, text, admission)
+        } else
           options.log?.(
             `data-sources/${name} skipped`,
             result.ok ? new Error('file name must be the id') : result.problems,
@@ -134,27 +219,39 @@ export function createCustomSources(options: CustomSourcesOptions): CustomSource
       }
       notify()
     },
-    async save(text) {
+    async save(text, saveOptions) {
       const result = check(text)
       if (!result.ok) return result
+      let admission: AdmissionReport | null = null
+      if (hasRecords(result.config)) {
+        admission = await admitConfig(result.config, saveOptions?.token)
+        if (!admission.ok) return { ok: false, problems: admissionProblems(admission) }
+      }
       if (folder) {
         await mkdir(folder, { recursive: true })
         const file = join(folder, `${result.config.id}.yaml`)
         await writeFile(`${file}.tmp`, text)
         await rename(`${file}.tmp`, file)
+        const report = join(folder, `${result.config.id}.admission.json`)
+        if (admission) await writeFile(report, JSON.stringify(admission))
+        else await rm(report, { force: true })
       }
-      put(result.config, text)
+      put(result.config, text, admission)
       notify()
       return result
     },
     async remove(id) {
       if (!entries.has(id)) return false
-      if (folder) await rm(join(folder, `${id}.yaml`), { force: true })
+      if (folder) {
+        await rm(join(folder, `${id}.yaml`), { force: true })
+        await rm(join(folder, `${id}.admission.json`), { force: true })
+      }
       entries.delete(id)
       notify()
       return true
     },
     text: (id) => entries.get(id)?.text ?? null,
     config: (id) => entries.get(id)?.config ?? null,
+    admission: (id) => entries.get(id)?.admission ?? null,
   }
 }

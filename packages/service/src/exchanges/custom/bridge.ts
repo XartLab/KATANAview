@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 按配置接的数据源 v2（#2258）：0044 的 DataSource（记录）→ 服务里一个数据源对象（ServedSource）要的 K 线与品种目录。
+// 现有连接器（OKX、币安、A 股）还没迁到 0044 的接口（决策记录 0044 的「这一票没做」），图表与前端按旧的 Datafeed 取数，
+// 所以用户的源在这里换一次：ohlcv-* 记录 ↔ Bar（bars-standard.ts 的 ohlcvToBar，同本地仓库用的那套转换）。
+// 取数语义照 Datafeed.getBars：升序，开盘时间在 [start, end] 里最近的最多 limit 根。窗口按 limit 个周期往回算，
+// 所以没成交的时段没有柱（0044）时返回的会少于 limit 根；图表要更早的就带更早的 end 再问。
+// 只有 K 线进图表；逐笔、盘口、定义、统计这些 schema 现在只进准入与数据检查，不进 Datafeed（#2258 的 PR 里写了）。
+
+import { intervalOfOhlcvSchema, ohlcvSchemaOfInterval, ohlcvToBar, type Instrument } from '@katanaview/market'
+import {
+  OHLCV_INTERVAL_NS,
+  msToNs,
+  type Bar,
+  type BarsRequest,
+  type DataSource,
+  type Directory,
+  type OhlcvSchemaName,
+  type RecordOf,
+  type ServedFeed,
+} from '@katanaview/market/wire'
+import type { CustomInstrument, CustomSourceConfig } from './config.ts'
+
+const NS_PER_MS = 1_000_000n
+
+/** 配置里一个品种 → 品种目录的一项；价格显示几位小数没写就取最小价位的小数位数。 */
+export function instrumentOf(entry: CustomInstrument, venue: string): Instrument {
+  const decimals = (String(entry.tick).split('.')[1] ?? '').length
+  const perp = entry.product === 'perp'
+  return {
+    ref: `${entry.code}.${venue}`,
+    // 显示用的代码：永续去掉 -PERP 加 .P（决策记录 0044 第 3 条）
+    code: perp ? `${entry.code.replace(/-PERP$/, '')}.P` : entry.code,
+    symbol: entry.code,
+    venue,
+    category: entry.category,
+    product: entry.product,
+    base: entry.base,
+    quote: entry.quote,
+    precision: entry.precision ?? decimals,
+    tickSize: entry.tick,
+    ...(entry.name ? { name: entry.name } : {}),
+  }
+}
+
+export const directoryOf = (config: CustomSourceConfig): Directory => ({
+  instruments: config.instruments.map((entry) => instrumentOf(entry, config.venue!)),
+  quotes: new Map(),
+})
+
+/** 声明了历史的 ohlcv schema 对应的图表周期。 */
+export const nativeIntervals = (schemas: readonly string[]): string[] =>
+  schemas.filter((schema): schema is OhlcvSchemaName => schema in OHLCV_INTERVAL_NS).map(intervalOfOhlcvSchema)
+
+export type BarsFeedOptions = {
+  source: DataSource
+  /** 现在（毫秒）：没给 end 的请求取到现在为止。 */
+  now: () => number
+}
+
+export function createBarsFeed(options: BarsFeedOptions): Pick<ServedFeed, 'getBars'> {
+  const { source } = options
+  return {
+    async getBars(request: BarsRequest): Promise<Bar[]> {
+      const schema = ohlcvSchemaOfInterval(request.interval)
+      if (!schema) throw new Error(`no ${request.interval} bars`)
+      if (request.adjust && request.adjust !== 'none') throw new Error('this source has no adjusted bars')
+      const endMs = request.end ?? options.now()
+      const end = msToNs(endMs) + NS_PER_MS
+      const span = OHLCV_INTERVAL_NS[schema] * BigInt(request.limit)
+      const earliest = end > span ? end - span : 0n
+      const requested = request.start === undefined ? 0n : msToNs(request.start)
+      const start = requested > earliest ? requested : earliest
+      if (end <= start) return []
+      const records = (await source.request!({
+        schema,
+        instrument: request.symbol,
+        start,
+        end,
+        signal: request.signal,
+      })) as RecordOf<OhlcvSchemaName>[]
+      return records.slice(-request.limit).map(ohlcvToBar)
+    },
+  }
+}

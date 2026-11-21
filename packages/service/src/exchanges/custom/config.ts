@@ -10,7 +10,13 @@
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
-import { venueCodeSchema, VENUES, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire'
+import {
+  ASSET_CLASSES,
+  venueCodeSchema,
+  VENUES,
+  type DatasetDefinition,
+  type DatasetField,
+} from '@katanaview/market/wire'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import { definitionOf, isCnDataset } from './datasets.ts'
@@ -207,6 +213,7 @@ const instrumentSchema = z
     precision: z.number().int().min(0).max(9).optional(),
     name: z.string().min(1).max(100).optional(),
     product: z.enum(['spot', 'perp', 'future', 'option']).default('spot'),
+    category: z.enum(ASSET_CLASSES).default('crypto'),
   })
   .strict()
 export type CustomInstrument = z.infer<typeof instrumentSchema>
@@ -266,6 +273,8 @@ export type ConfigProblem = {
     | 'bad_template'
     | 'missing_history'
     | 'bad_probe'
+    /** 登记前的一致性准入没过（detail 写规则、哪一行、哪里不对）。 */
+    | 'admission'
   detail?: string
 }
 
