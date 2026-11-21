@@ -13,14 +13,9 @@
 //
 // 取回的并进本机存档（derivatives-store.ts）：OKX 只给最近 1440 条持仓量（5 分钟周期只有 5 天），存档把取到过的留下。
 
-import {
-  CRYPTO_FUNDING,
-  CRYPTO_OPEN_INTEREST,
-  WireError,
-  type DatasetRow,
-  type DatasetTable,
-  type OpenInterestPeriod,
-} from '@katanaview/market/wire'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, type OpenInterestPeriod } from '@katanaview/market/wire/crypto'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { mergeRows, type DerivativesStore, type DerivRow } from '../derivatives-store.ts'
 import type { OkxMeta } from './mapping.ts'
 import type { OkxRest } from './rest.ts'

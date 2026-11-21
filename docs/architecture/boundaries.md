@@ -27,12 +27,13 @@
 | `app-shell-below-entry` | 外壳不依赖路由与入口。 |
 | `chart-standalone` / `market-not-app` / `market-chart-types-only` | 包之间只许 应用 → 市场包 → 图表包，市场包只用图表包的类型；图表包不依赖应用、市场包、台账包与执行包。 |
 | `market-wire-pure` / `market-wire-no-node-builtins` | 线上约定（`packages/market/src/wire`，前端与本机服务共用，出口 `@katanaview/market/wire`）只依赖自己、品种的类型、图表包的类型和 zod，不引入 Node 内置模块与市场包别的目录（模拟市场等）；Node / DOM 的全局变量由 `scripts/market-wire-purity.test.ts` 扫。 |
+| `no-wire-barrel` | 仓库内（`src/`、`packages/*/src`）不引线上约定的总出口 `@katanaview/market/wire`，只引子路径 `@katanaview/market/wire/<模块>`（与 `packages/market/src/wire` 下的文件路径一一对应，如 `.../wire/dataset`、`.../wire/cn/pools`）。总出口是几十个 `export *`，引了它的文件算依赖 wire 下的每一个文件，改一个文件 `vitest related` 就挑出几乎所有单测（#2233）；总出口只留给仓库外的使用方（发布的 `./wire`）。例外：`src/connections/dataset-names.test.ts` 用 `import *` 遍历整个出口。子路径只在仓库内的开发用 exports 里，发布的包没有。已有的总出口引入用 `pnpm codemod:wire-subpaths` 改（别的 PR 合进来冲突了，在合并后的分支上跑一遍再 `vp check --fix`）。 |
 | `ledger-standalone` / `execution-standalone` | 台账包（`packages/ledger`，决策记录 0029）是最底下的一层：不依赖应用、图表包、市场包、执行包、服务与外壳；执行包（`packages/execution`）只依赖台账包，市场包只许用 `@katanaview/market/wire`，不依赖应用、图表包、服务与外壳。依赖方向是 执行包 → 台账包。 |
 | `alerts-standalone` / `alerts-no-node-builtins` | 告警包（`packages/alerts`，决策记录 0041）跟台账包一样在最底下：不依赖应用、图表包、市场包、台账包、执行包、服务与外壳，源码（测试除外）不引入 Node 内置模块；全局变量与外部依赖同样由 `scripts/execution-purity.test.ts` 扫。 |
 | `ledger-execution-no-node-builtins` | 台账包与执行包的源码（测试除外）不引入 Node 内置模块；DOM / 浏览器存储 / Node 的全局变量与白名单之外的外部依赖由 `scripts/execution-purity.test.ts` 扫。 |
 | `frontend-not-service` | 前端（应用、图表包、市场包、台账包、执行包）不引入 `packages/service`（本机服务）与 `packages/desktop`（桌面外壳，决策记录 0020）：服务的代码带着 `node:http` 与 Electron；前端只经 `src/connections/local-service.ts` 用 HTTP 跟服务说话。 |
 | `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（只经市场包的出口用市场包，线上约定走 `@katanaview/market/wire`）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |
-| `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入（市场包有三个：根出口、`wire`、模拟市场的 `sim`；台账包与执行包各有根出口和只给测试用的 `testing`；服务包的 `access`、`protocol` 两个子出口只含不带 `ws` 的东西，桌面主进程只从这两处取）。 |
+| `app-uses-package-entry` / `package-uses-package-entry` | 包外只从包的出口引入（市场包有三个：根出口、`wire`（应用与服务引它的子路径 `wire/<模块>`，不引总出口，见 `no-wire-barrel`）、模拟市场的 `sim`；台账包与执行包各有根出口和只给测试用的 `testing`；服务包的 `access`、`protocol` 两个子出口只含不带 `ws` 的东西，桌面主进程只从这两处取）。 |
 | `service-trading-only-via-ops` / `service-sqlite-only-in-store` | 服务里只有 `trading/ops.ts`（和 `trading/test-support.ts`、`dev/` 这类测试与开发入口）引入 `@katanaview/execution` 与 `@katanaview/ledger`，只有 `trading/store.ts` 引入 `node:sqlite`：交易的一切写入经 `ops.ts` 里的网关，存储的细节不外漏（决策记录 0029 PR2）。 |
 | `okx-api-behind-interface` | 第三方 SDK `okx-api` 只在 `packages/service/src/exchanges/okx/rest.ts`、`stream.ts` 和账户的 `exchanges/okx/account/rest.ts`、`exchanges/okx/account/stream.ts` 里引用，别处认我们自己的 `OkxRest` / `OkxStream` / `OkxPrivateRest` / `OkxPrivateStream` 接口（#404、#405）。账户目录没有下单代码由 `exchanges/okx/account/no-orders.test.ts` 读源码守着。 |
 | `no-circular` | 不许运行时的循环依赖（只经过 `import type` 的环不算）。 |

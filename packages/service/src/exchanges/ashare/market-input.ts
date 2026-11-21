@@ -6,7 +6,7 @@
 // 多久重取一次同全市场快照的缓存（datasets.ts：盘中 60 秒、盘后 10 分钟），不另定一个数。
 
 import type { CnMarket } from '@katanaview/market'
-import type { DatasetTable } from '@katanaview/market/wire'
+import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { IDLE_TTL, LIVE_TTL } from './datasets.ts'
 import { beijingDate, marketHours } from './periods.ts'
 

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 整个连接器打在本机的假上游上（dev/fake-ashare.ts）：目录、K 线的路由与分段、备源、实时行情、盘后包找最近一天与落盘。不连外网。
-import { textOf } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
+import type { ServedSource } from '@katanaview/market/wire/source'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createHistoryCache, type Quote24h } from '@katanaview/market'
-import type { ServedSource } from '@katanaview/market/wire'
 import { FAKE_SECURITIES, fakeDay, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
-import type { ServiceClock } from '@katanaview/market/wire'
 import { candidateDays } from './directory.ts'
 import { ashareAdapter, ashareInfo, type AshareOptions } from './index.ts'
 

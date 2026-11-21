@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTradingDay } from '@katanaview/market'
-import { msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
+import { type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
 import { settledAt } from '../exchanges/ashare/archive.ts'
 import { runInBackground } from '../priority.ts'
 import { classifyEmpty, type EmptyAnswer } from './calendar.ts'

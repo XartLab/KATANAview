@@ -8,17 +8,9 @@
 // 请求时才查路由，不在 open 时定死：一个时钟上的数据源对象建一次，路由怎么变它都不用重建。
 
 import { withAdjustment } from '@katanaview/market'
-import {
-  textOf,
-  WireError,
-  type Capability,
-  type Message,
-  type Reason,
-  type ServedFeed,
-  type ServedSource,
-  type SourceInfo,
-  type Text,
-} from '@katanaview/market/wire'
+import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
+import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
 import type { SourceAdapter } from '../../sources.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import {

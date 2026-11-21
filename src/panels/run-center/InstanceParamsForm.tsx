@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { ParamProperty } from '@katanaview/market/wire'
+import type { ParamProperty } from '@katanaview/market/wire/engine-params'
 import { useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
 import { Button } from '../../ui/Button'

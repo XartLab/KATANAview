@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { msToNs } from '@katanaview/market/wire'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { isTradingDay } from '@katanaview/market'
 
 // 交易日历（缺口检测与「空应答能不能记覆盖」共用，不依赖仓库本身）。

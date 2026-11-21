@@ -19,42 +19,33 @@
 // 这一版不给：逐笔、回放（以后各自一票），盘口只有别的数据源（模拟行情、以后的本地源）能给，内置的没有。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
+import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
-  CAPABILITY_IDS,
-  CN_ADJUST_FACTORS,
-  CN_CHANGES,
-  CN_BOARDS,
-  CN_BREADTH,
-  CN_DERIVED,
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_SEATS,
-  CN_INDICES,
-  CN_FUND_FLOW,
-  CN_HOT_STOCKS,
-  CN_INTRADAY,
-  CN_LIMIT_UP_REASONS,
-  CN_NEWS,
+} from '@katanaview/market/wire/cn/dragon-tiger'
+import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_HOT_STOCKS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
+import {
   CN_ANNOUNCEMENTS,
   CN_AUCTION,
   CN_FUTURES,
   CN_FUTURES_OI,
   CN_GLOBAL_INDICES,
   CN_OVERSEAS,
-  CN_STOCK_FLOW,
-  CN_POOLS,
-  CN_SNAPSHOT,
-  CN_THEME_MATRIX,
-  CN_THEMES,
-  describeDataset,
-  WireError,
-  type Capability,
-  type Message,
-  type DatasetTable,
-  type ServedSource,
-  type ServiceClock,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/cn/premarket'
+import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type Message } from '@katanaview/market/wire/message'
+import { type ServedSource } from '@katanaview/market/wire/source'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'

@@ -7,8 +7,8 @@ import {
   type EngineOrderGateway,
   type EngineOrderInstance,
   type EngineOrderIntent,
-  type EngineView,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/engine-orders'
+import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'

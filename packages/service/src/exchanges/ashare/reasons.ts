@@ -3,14 +3,9 @@
 // 日子的核对同涨停四池（pools.ts 的 tradeDate）；上游拿别的日子顶上时当作这一天没有数据。
 
 import { cnThemeMatrixRows, cnThemeRows, themeMatrixDays } from '@katanaview/market'
-import {
-  CN_LIMIT_UP_REASONS,
-  CN_THEME_MATRIX,
-  CN_THEMES,
-  describeDataset,
-  type DatasetSpec,
-  type DatasetTable,
-} from '@katanaview/market/wire'
+import { CN_LIMIT_UP_REASONS } from '@katanaview/market/wire/cn/pools'
+import { CN_THEME_MATRIX, CN_THEMES } from '@katanaview/market/wire/cn/themes'
+import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createArchive, type Archive } from './archive.ts'
 import { closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
 import type { Ths } from './ths.ts'

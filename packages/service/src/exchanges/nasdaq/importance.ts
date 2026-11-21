@@ -4,7 +4,7 @@
 // medium 是行业与分项数据（其余 PMI、PPI、贸易、工业产出、信心指数、周度失业金与就业、房地产、能源库存、央行官员讲话），其余（国债拍卖、假日、统计类杂项）是 low。
 // 只看事件名，不分国家：同名事件在小国也是同一档。规则按 2026-10 的 500 多个事件名调过；漏分的落到 low，不会冒充高档。
 
-import type { Importance } from '@katanaview/market/wire'
+import type { Importance } from '@katanaview/market/wire/macro'
 
 const HIGH: readonly RegExp[] = [
   /interest rate decision/i,

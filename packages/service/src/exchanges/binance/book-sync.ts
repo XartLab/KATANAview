@@ -10,7 +10,7 @@
 // 两边共同的：事件里的数量是这个价位的绝对量，0 表示删掉这个价位；删一个本地簿里没有的价位是正常的。
 
 import type { DepthLevel } from '@katanaview/market'
-import type { Message } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
 
 export type Variant = 'spot' | 'futures'
 

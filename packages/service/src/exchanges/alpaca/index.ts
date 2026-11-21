@@ -13,18 +13,11 @@
 // 用 IEX 时成交量比全市场小得多，能力说明里写明。
 
 import { withResample, type Bar, type BarsRequest, type Instrument, type Quote24h } from '@katanaview/market'
-import {
-  CAPABILITY_IDS,
-  US_SESSIONS,
-  WireError,
-  describeDataset,
-  type Capability,
-  type DatasetTable,
-  type Message,
-  type ServedStatusListener,
-  type Text,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { US_SESSIONS } from '@katanaview/market/wire/us'
+import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
+import { type Message, type Text } from '@katanaview/market/wire/message'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Network } from '../../network/network.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import type { BackoffOptions } from '../backoff.ts'

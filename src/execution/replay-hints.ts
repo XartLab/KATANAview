@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { replayTradesGap } from '@katanaview/market/wire'
+import { replayTradesGap } from '@katanaview/market/wire/protocol'
 import { currentReplay, replayTime } from '../connections/replay'
 import { knownInstrument } from '../connections/data-sources'
 import { replaySourceFor } from '../connections/sources'

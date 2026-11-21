@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire'
+import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire/dataset'
 import type { Intent } from './definition'
 
 // 视图按数据形状挂（决策记录 0058）：目录里每个组件声明它吃哪种形状的表，或者它不吃表（排版、文字、输入、单个读数）。

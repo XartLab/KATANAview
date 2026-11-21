@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf, type Bar, type DepthUpdate, type Trade } from '@katanaview/market/wire'
+import { textOf } from '@katanaview/market/wire/message'
+import { type Bar, type DepthUpdate, type Trade } from '@katanaview/market/wire/datafeed'
 import type { Quote24h } from '@katanaview/market'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { FAKE_NOW, fakeBarTime, fakeTrade } from '../../dev/fake-okx-data.ts'

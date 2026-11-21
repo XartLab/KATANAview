@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import type { EstopResult } from '@katanaview/market/wire'
+import type { EstopResult } from '@katanaview/market/wire/trading'
 import { useContext, useState } from 'react'
 import type { Component, Instance, MonitorEvent, MonitorView as View } from '../../connections/monitor'
 import { textOf } from '../../i18n/text'

@@ -22,7 +22,8 @@
 
 import type { Liquidation, TradesRequest } from '@katanaview/market'
 import { fromRow, toRow, type DerivativesStore } from '../derivatives-store.ts'
-import { messageText, type ServedStatusListener, type Text } from '@katanaview/market/wire'
+import { messageText, type Text } from '@katanaview/market/wire/message'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Market } from './market.ts'
 import { streamName } from './streams.ts'
 import { feedText } from './trades.ts'

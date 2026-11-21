@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { shapeOfSpec, type DatasetField, type DatasetShape, type DatasetSpec } from '@katanaview/market/wire'
+import { shapeOfSpec, type DatasetField, type DatasetShape, type DatasetSpec } from '@katanaview/market/wire/dataset'
 import type { AnalysisComponent, AnalysisDefinition } from './definition'
 import { INTENT_VIEWS, VIEW_SHAPES, viewsFor } from './shapes'
 

@@ -10,7 +10,9 @@
 
 import { withResample } from '@katanaview/market'
 import type { Bar, BarsRequest } from '@katanaview/market'
-import { WireError, type Message, type Reason, type ServedStatusListener } from '@katanaview/market/wire'
+import { WireError, type Reason } from '@katanaview/market/wire/protocol'
+import { type Message } from '@katanaview/market/wire/message'
+import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import type { AshareProvider } from '../ashare/routing.ts'
 import { createBars, NATIVE_INTERVALS } from './bars.ts'
 import { createDirectory } from './directory.ts'

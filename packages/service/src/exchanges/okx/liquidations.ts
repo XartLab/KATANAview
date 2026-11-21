@@ -24,7 +24,8 @@
 
 import type { Liquidation, TradesRequest } from '@katanaview/market'
 import { fromRow, toRow, type DerivativesStore } from '../derivatives-store.ts'
-import type { Message, ServedStatusListener } from '@katanaview/market/wire'
+import type { Message } from '@katanaview/market/wire/message'
+import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { baseAmount, type OkxMeta } from './mapping.ts'
 import type { OkxPush, OkxTopic } from './types.ts'
 

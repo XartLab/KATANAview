@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type {
-  AccountFeed,
-  Bar,
-  BarsRequest,
-  ServedFeed,
-  DepthUpdate,
-  Trade,
-  TradesRequest,
-} from '@katanaview/market/wire'
+import type { AccountFeed } from '@katanaview/market/wire/account'
+import type { Bar, BarsRequest, DepthUpdate, Trade, TradesRequest } from '@katanaview/market/wire/datafeed'
+import type { ServedFeed } from '@katanaview/market/wire/source'
+import {
+  CAPABILITY_IDS,
+  type Capability,
+  type CapabilityId,
+  type ReplayHistory,
+  type SourceInfo,
+} from '@katanaview/market/wire/protocol'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { type Directory, type ServedStatusListener, type ServedSource } from '@katanaview/market/wire/source'
+import { type Message } from '@katanaview/market/wire/message'
 import {
   withHistoryCache,
   withHistoryReplay,
@@ -16,20 +21,6 @@ import {
   type Instrument,
   type Quote24h,
 } from '@katanaview/market'
-import {
-  CAPABILITY_IDS,
-  CRYPTO_FUNDING,
-  CRYPTO_OPEN_INTEREST,
-  describeDataset,
-  type Capability,
-  type CapabilityId,
-  type Directory,
-  type Message,
-  type ReplayHistory,
-  type ServedStatusListener,
-  type ServedSource,
-  type SourceInfo,
-} from '@katanaview/market/wire'
 import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
 import { createDerivativesStore, type DerivativesStore } from '../derivatives-store.ts'

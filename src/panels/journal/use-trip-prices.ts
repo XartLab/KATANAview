@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
-import { replayTradesGap } from '@katanaview/market/wire'
+import { replayTradesGap } from '@katanaview/market/wire/protocol'
 import type { InstrumentSpec, Trip } from '@katanaview/ledger'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useSyncExternalStore } from 'react'

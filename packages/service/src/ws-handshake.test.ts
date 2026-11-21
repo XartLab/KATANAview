@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { SUBPROTOCOL } from '@katanaview/market/wire'
+import { SUBPROTOCOL } from '@katanaview/market/wire/protocol'
 import { generateToken } from './access.ts'
 import { createService, type Service, type ServiceOptions } from './server.ts'
 import { createMainHub } from './sources.ts'

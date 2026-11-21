@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { CRYPTO_FUNDING } from '@katanaview/market/wire'
+import { CRYPTO_FUNDING } from '@katanaview/market/wire/crypto'
 import { useEffect, useState } from 'react'
 import { serviceSources } from '../../connections/service-sources'
 import { countdownText, fundingText, upcomingFunding, type Funding } from './dom-funding'

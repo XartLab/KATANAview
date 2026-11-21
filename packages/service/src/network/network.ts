@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import type { Agent } from 'node:http'
 import { join } from 'node:path'
-import type { Message, Text } from '@katanaview/market/wire'
+import type { Message, Text } from '@katanaview/market/wire/message'
 import { ProxyAgent } from 'proxy-agent'
 import { VaultError, type SecretVault, type VaultStatus } from '../secrets/vault.ts'
 import { createAgentFetch } from './agent-fetch.ts'
