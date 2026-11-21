@@ -21,6 +21,7 @@ const field = (
 export const CN_LADDER: DatasetDefinition = {
   id: 'cn.ladder',
   name: 'Limit-up ladder',
+  shape: 'table',
   params: cnTradeDateParams,
   fields: [
     field('symbol', 'Symbol', 'text', 'key'),
@@ -46,6 +47,7 @@ export const CN_LADDER: DatasetDefinition = {
 export const CN_SENTIMENT: DatasetDefinition = {
   id: 'cn.sentiment',
   name: 'Market sentiment',
+  shape: 'series',
   params: cnTradeDateParams,
   fields: [
     field('date', 'Date', 'text', 'key'),
