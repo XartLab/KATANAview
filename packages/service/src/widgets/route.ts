@@ -48,8 +48,14 @@ function notFound(response: ServerResponse) {
  * 给多张时按次序查，同一个 包/部件 先到的赢；列表是各张的并集。
  */
 export function createWidgetsService(source: PackRegistry | readonly PackRegistry[]): WidgetsService {
-  const registries: readonly PackRegistry[] = 'items' in source ? [source] : source
-  const items = () => registries.flatMap((registry) => registry.items('widgets').map((row) => row.data as WidgetItem))
+  const registries: readonly PackRegistry[] = Array.isArray(source) ? source : [source]
+  const items = () => {
+    // 同一个 包/部件 先到的赢（与 find 一致）：列表里只出一条，免得界面看到两项、后一项的页面又被前一项遮住。
+    const seen = new Set<string>()
+    return registries
+      .flatMap((registry) => registry.items('widgets').map((row) => row.data as WidgetItem))
+      .filter((item) => !seen.has(`${item.pack}/${item.id}`) && Boolean(seen.add(`${item.pack}/${item.id}`)))
+  }
   const find = (pack: string, widget: string) => {
     for (const registry of registries) {
       const row = registry.get('widgets', pack, widget)

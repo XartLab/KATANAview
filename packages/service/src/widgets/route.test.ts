@@ -218,4 +218,12 @@ describe('两张登记表（开发入口：主范围的包与测试车道的夹�
     expect([first.status, second.status]).toEqual([200, 200])
     expect(second.body).toContain(OTHER)
   })
+
+  it('两张表有同一个 包/部件：列表只出一条（先到的赢，主范围优先）', async () => {
+    // 把同一个包目录也装进第二张表（测试车道的夹具包与主范围的包同 id 的情形）。
+    await other.load(dir, { confirmed: { network: ['api.example.com'], runner: [] } })
+    const reply = await send({ port: bothPort, path: '/widgets', headers: goodHeaders(bothPort, ORIGIN, TOKEN) })
+    const names = JSON.parse(reply.body).map((item: { pack: string; id: string }) => `${item.pack}/${item.id}`)
+    expect(names).toEqual(['w-pack/movers', 'o-pack/table'])
+  })
 })
