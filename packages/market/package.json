@@ -39,6 +39,7 @@
     ".": "./src/index.ts",
     "./sim": "./src/sim/index.ts",
     "./wire": "./src/wire/index.ts",
+    "./wire/*": "./src/wire/*.ts",
     "./package.json": "./package.json",
     "./conformance": "./src/conformance/index.ts"
   },

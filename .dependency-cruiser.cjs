@@ -265,7 +265,7 @@ module.exports = {
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/(chart/src/gpu|market/src/(wire|sim)|widget-sdk/src/host)/index\\.ts$|^packages/market/src/wire/|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -281,7 +281,7 @@ module.exports = {
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
