@@ -53,6 +53,13 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
   return missing
 }
 
+/** 服务声明的原生 K 线周期：列了清单的，清单里去掉合成的；「任何周期」（'all'）与没声明的没有这个字段。 */
+function nativeBarsOf(info: SourceInfo): Pick<DataSource, 'nativeBars'> {
+  const intervals = info.capabilities.bars?.intervals
+  if (!intervals || intervals === 'all') return {}
+  return { nativeBars: intervals.list.filter((id) => !intervals.synthesized.includes(id)) }
+}
+
 // 账户与交易有自己的通道与提示（#405），这里只看行情类能力。
 const NOT_MARKET: readonly CapabilityId[] = ['account', 'trading']
 
@@ -146,6 +153,7 @@ export function createServiceSources(
       ...(offline === undefined ? {} : { offline }),
       ...(failure ? { failure } : {}),
       adjust: servesAdjusted(info),
+      ...nativeBarsOf(info),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }

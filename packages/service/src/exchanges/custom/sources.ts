@@ -11,6 +11,7 @@ import { mkdir, readdir, readFile, rm, writeFile, rename } from 'node:fs/promise
 import { join } from 'node:path'
 import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { describeDataset } from '@katanaview/market/wire/dataset'
+import { withResample } from '@katanaview/market'
 import { isOhlcvSchema } from '@katanaview/market/wire/standard/records'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import type { AdapterSet, SourceAdapter } from '../../sources.ts'
@@ -115,6 +116,13 @@ export function customAdapter(
       }),
     ),
   }
+  const nativeSet = nativeIntervals(declaredSchemas(config, 'history').filter((schema) => isOhlcvSchema(schema)))
+  // 向底周期一次取多少根：单页的源返回条数到了上限就报 truncated（history.ts），所以每页比最小的上限少两根（闭区间的上游窗口两头各可能多给一根），永远不撞它；翻页的源不限，用合成的默认值。
+  const caps = declaredSchemas(config, 'history').flatMap((schema) => {
+    const max = config.records[schema]?.history?.single_page?.max_records
+    return max === undefined ? [] : [max]
+  })
+  const page = caps.length > 0 ? Math.max(1, Math.min(...caps) - 2) : undefined
   const providers = new Map(
     Object.keys(config.datasets).map((id) => [id, providerFor(config, id, { fetch: options.fetch, now: options.now })]),
   )
@@ -137,7 +145,13 @@ export function customAdapter(
         })
         const directory = directoryOf(config)
         served.directory = async () => directory
-        if (info.capabilities.bars?.ok) served.feed = createBarsFeed({ source: records, now: clock.now })
+        // 只声明了较细的 K 线周期时（如只有 ohlcv-1m），图表要的较粗周期由已声明的、能整除它的最粗周期合成（5 分钟从 1 分钟、4 小时从 1 小时），
+        // 桶边界按 UTC 对齐（待定：日线以上按场所时区，场所时区这一版不带，#193）；合不出来的才报没有这个周期。
+        if (info.capabilities.bars?.ok)
+          served.feed = withResample(createBarsFeed({ source: records, now: clock.now }), {
+            native: () => nativeSet,
+            page,
+          })
       }
       return served
     },

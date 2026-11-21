@@ -412,7 +412,13 @@ describe('登记：过了准入才存，存了图表取得到', () => {
     const bars = await served.feed!.getBars({ symbol: ID, interval: 'M1', limit: 5, end: NOW - MINUTE, signal })
     expect(bars.map((bar) => bar.time)).toEqual([5, 4, 3, 2, 1].map((i) => NOW - i * MINUTE))
     expect(bars.at(-1)).toMatchObject({ time: NOW - MINUTE })
-    await expect(served.feed!.getBars({ symbol: ID, interval: 'M5', limit: 5, signal })).rejects.toThrow(/no M5 bars/)
+    // 只声明了 1 分钟：5 分钟从它合成，日线合不出来（日以上不从日内合）并写明源有哪些周期
+    expect(
+      await served.feed!.getBars({ symbol: ID, interval: 'M5', limit: 2, end: NOW - MINUTE, signal }),
+    ).toHaveLength(2)
+    await expect(served.feed!.getBars({ symbol: ID, interval: 'D', limit: 5, signal })).rejects.toThrow(
+      '这个数据源没有 1 日 周期，也合不出来；它有的周期：1m',
+    )
     const table = await served.query!(
       'crypto.openInterest',
       { symbol: ID, period: 'M5', from: FIRST_BAR, to: NOW },

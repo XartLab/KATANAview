@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Your own data sources now draw any chart interval.** If a source only declares fine bars (say 1-minute), the chart builds the coarser intervals you pick (5m, 15m, 1h, 4h) from the finest one that divides evenly, using UTC-aligned buckets, and the live bar keeps updating. A small note on the chart says \"Built from 1m\". If an interval cannot be built, the message now says which intervals the source has."
+time: 2026-11-22T10:15:00Z

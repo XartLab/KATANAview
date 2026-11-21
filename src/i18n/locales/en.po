@@ -9522,11 +9522,6 @@ msgstr "Data source priority"
 msgid "数据源"
 msgstr "Data source"
 
-#. js-lingui-explicit-id
-#: packages/market/src/resample-feed.ts
-msgid "market.resample.unsupported"
-msgstr "The data source does not provide this interval and it cannot be built from others: {interval}"
-
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "No data source connected. Checked once one is connected"
@@ -14741,6 +14736,11 @@ msgstr "This batch is not pending"
 #: src/connections/ashare-routing.ts
 msgid "这个数据源不提供这项数据"
 msgstr "This data source does not provide this data"
+
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.unsupported"
+msgstr "This data source has no {interval} interval and cannot build it from the ones it has. Intervals it has: {available}"
 
 #. placeholder {0}: translateText(reason.text)
 #: src/connections/ashare-routing.ts

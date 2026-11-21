@@ -9522,11 +9522,6 @@ msgstr "数据来源优先级"
 msgid "数据源"
 msgstr "数据源"
 
-#. js-lingui-explicit-id
-#: packages/market/src/resample-feed.ts
-msgid "market.resample.unsupported"
-msgstr "数据源不提供这个周期，也合不出来：{interval}"
-
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
@@ -14741,6 +14736,11 @@ msgstr "这个批次不在待确认"
 #: src/connections/ashare-routing.ts
 msgid "这个数据源不提供这项数据"
 msgstr "这个数据源不提供这项数据"
+
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.unsupported"
+msgstr "这个数据源没有 {interval} 周期，也合不出来；它有的周期：{available}"
 
 #. placeholder {0}: translateText(reason.text)
 #: src/connections/ashare-routing.ts
