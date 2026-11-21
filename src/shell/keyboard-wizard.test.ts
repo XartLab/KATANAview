@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { openSymbolDetails, placeWizardChart, wizardKey, wizardTarget } from './keyboard-wizard'
+import { openSymbolDetails, placeWizardChart, SYMBOL_VIEWS, wizardKey, wizardTarget } from './keyboard-wizard'
+import { isPanelKind } from '../panels/catalog'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { PanelInstance } from '../panels/kit/types'
 
@@ -80,6 +81,13 @@ describe('wizardTarget：敲出来的品种换给谁', () => {
   })
   it('画品种的面板一个都没有就是 null（检索照弹，选中后开图表）：全是看板的「A 股盘面」', () => {
     expect(wizardTarget(workspace([{ id: 'p2', widgets: [list, board] }], 'p2'))).toBeNull()
+  })
+})
+
+describe('SYMBOL_VIEWS', () => {
+  it('名单里每个 kind 都在面板目录里（PanelKind 是 string，改名不会编译报错）', () => {
+    const unknown = [...SYMBOL_VIEWS].filter((kind) => !isPanelKind(kind))
+    expect(unknown).toEqual([])
   })
 })
 
