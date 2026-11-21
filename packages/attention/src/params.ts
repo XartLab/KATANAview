@@ -27,16 +27,17 @@ export const DEFAULT_PARAMS: AttentionParams = {
   // 起步值，待定（#2209）：汇总等下一个汇总时刻，起步按平均等 1 小时；角标要等人看到，按 5 分钟。
   delayMs: { interrupt: 0, badge: 5 * MINUTE, digest: HOUR, log: 0 },
   // 起步值，待定（#2209）：可见率要从日志里实测（0057 第 1 节 g），这里只让模型能跑；只记录不推，可见率是 0。
+  // away 一列：离开时手机推送是主要渠道；起步值，待定（#2209）。
   visibility: {
-    interrupt: { ordering: 0.95, active: 0.95, idle: 0.95, background: 0.9, away: 0.7 },
+    interrupt: { ordering: 0.95, active: 0.95, idle: 0.95, background: 0.9, away: 0.9 },
     badge: { ordering: 0.3, active: 0.5, idle: 0.4, background: 0.05, away: 0 },
     digest: { ordering: 0.5, active: 0.5, idle: 0.5, background: 0.5, away: 0.5 },
     log: { ordering: 0, active: 0, idle: 0, background: 0, away: 0 },
   },
   // 起步值，待定（#2209）：只记录与汇总几乎不花注意力。
   baseCost: { interrupt: 1, badge: 0.1, digest: 0.02, log: 0 },
-  // 起步值，待定（#2209）。
-  activityCost: { ordering: 3, active: 1.2, idle: 1, background: 1.3, away: 1.5 },
+  // 起步值，待定（#2209）；away 一档：离开时手机推送是主要渠道，不加价（跟 idle 一样）。
+  activityCost: { ordering: 3, active: 1.2, idle: 1, background: 1.3, away: 1 },
   // 起步值，待定（#2209）：先验取事件默认三级（action 高、notice 中、record 低），强度 4 个伪计数，几天以后让数据说话。
   prior: {
     action: { mean: 0.7, strength: 4 },

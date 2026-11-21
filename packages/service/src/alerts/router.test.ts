@@ -283,6 +283,15 @@ describe('通知路由接上注意力路由（#2209）', () => {
     expect(sent).toEqual([])
   })
 
+  it('用户离开（away）时，系统自己产生的 notice 不会因为离开被压：敞口约 2% 的照推', async () => {
+    const { router, advance, sent, inbox, event } = rig({ activity: 'away', exposure: () => 0.0225 })
+    router.handle(event({ tier: 'notice', needsAction: false, code: 'link.up' }))
+    advance(GROUP_WAIT_MS)
+    await router.settled()
+    expect(sent.length).toBeGreaterThan(0)
+    expect(inbox[0]?.attention).toMatchObject({ channel: 'interrupt', reason: 'best' })
+  })
+
   it('安全类被静默时不推，收件箱写静默', async () => {
     const { router, advance, sent, inbox, event } = rig({
       exposure: () => 1,

@@ -85,6 +85,17 @@ describe('注意力路由的核心', () => {
     expect(decide(event({ code: 'market.note' }), ctx(), state, DEFAULT_PARAMS).channel).not.toBe('interrupt')
   })
 
+  it('离开（away）时手机推送是主要渠道：值得打断的 notice 不会因为人不在而被压成汇总', () => {
+    // 敞口约 2%（价值 6）的 notice：空闲时打断，离开时也得打断；离开的打断成本不高于空闲、可见率不低于窗口在后。
+    const notice = event({ code: 'market.note', tier: 'notice', exposure: 0.0225 })
+    expect(decide(notice, ctx({ activity: 'idle' }), fresh(), DEFAULT_PARAMS).channel).toBe('interrupt')
+    expect(decide(notice, ctx({ activity: 'away' }), fresh(), DEFAULT_PARAMS).channel).toBe('interrupt')
+    expect(DEFAULT_PARAMS.activityCost.away).toBeLessThanOrEqual(DEFAULT_PARAMS.activityCost.idle)
+    expect(DEFAULT_PARAMS.visibility.interrupt.away).toBeGreaterThanOrEqual(
+      DEFAULT_PARAMS.visibility.interrupt.background,
+    )
+  })
+
   it('急停已执行（estop.done）不是安全类：人自己按的，不参与必推', () => {
     expect(SAFETY_CODES).not.toContain('estop.done')
     const decision = decide(event({ code: 'estop.done', tier: 'notice', exposure: 1 }), ctx(), fresh(), DEFAULT_PARAMS)
