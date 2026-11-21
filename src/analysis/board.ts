@@ -423,19 +423,19 @@ export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = [
     'live',
     () => t`综合看盘`,
     () => t`盘中一屏：市场全景、情绪、涨跌结构、题材与板块、连板梯队、最新涨停与龙虎榜、炸板回封、亏钱效应、短时异动`,
-    // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带左起 23 列（题材与板块、连板梯队并排，一屏里最大的两块），
-    // 它右边 9 列是涨跌结构；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排。
-    // 头条带下面一排四格、每格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）；摆五格每格只有 6 列，窄屏上要提前合并成 20 列。
+    // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
+    // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
+    // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
+    // 市场宽度叠在次级第一格的页签里（它自带指数表，「A 股指数」不再单放）。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
     () => [
       MASTHEAD(),
-      tile('themes', [0, 2, 12, 12], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
-      tile('ladder', [12, 2, 11, 12], ['cn-limit-ladder'], 'lead'),
-      tile('breadth', [23, 2, 9, 12], ['cn-market-breadth']),
+      tile('themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
+      tile('ladder', [16, 2, 16, 11], ['cn-limit-ladder'], 'lead'),
       tile('limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
-      tile('indices', [0, 14, 8, 10], ['cn-indices', 'cn-intraday']),
-      tile('broken', [8, 14, 8, 10], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
-      tile('loss', [16, 14, 8, 10], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-      tile('speed', [24, 14, 8, 10], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+      tile('breadth', [0, 13, 8, 11], ['cn-market-breadth', 'cn-intraday']),
+      tile('broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
+      tile('loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
+      tile('speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
     ],
   ),
   builtIn(

@@ -245,24 +245,30 @@ describe('看板区域', () => {
     }
   })
 
-  it('「综合看盘」照金样例：整宽报头、左起 23 列的头条带、最右 8 列通高的边栏、头条带下面一排次级', () => {
+  it('「综合看盘」照金样例：整宽报头、占左边 32 列的头条带、最右 8 列通高的边栏、头条带下面一排四格次级', () => {
     const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
     const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
     expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
     const lead = by('lead')
     expect(lead.map((tile) => tile.tools[0])).toEqual(['cn-themes', 'cn-limit-ladder'])
-    expect(Math.max(...lead.map((tile) => tile.x + tile.w))).toBe(23)
+    expect(Math.max(...lead.map((tile) => tile.x + tile.w))).toBe(32)
+    expect(lead.map((tile) => tile.w)).toEqual([16, 16])
+    expect(lead[0]).toMatchObject({ y: 2, h: 11 })
     expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`)).size).toBe(1)
     expect(by('rail')).toMatchObject([
       { x: 32, y: 2, w: 8, h: 22, tools: ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'] },
     ])
     const below = by('secondary').filter((tile) => tile.y >= lead[0].y + lead[0].h)
     expect(below.map((tile) => tile.tools[0])).toEqual([
-      'cn-indices',
+      'cn-market-breadth',
       'cn-limit-pools',
       'cn-limit-pools',
       'cn-speed-up',
     ])
+    expect(below.every((tile) => tile.w === 8)).toBe(true)
+    // 头条带右边没有别的格（头条、边栏之外 x >= 32 的格不存在）；报头已有的数不重复：没有单放的「A 股指数」。
+    expect(live.tiles.filter((tile) => tile.x >= 32).map((tile) => regionOf(tile))).toEqual(['rail'])
+    expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
   })
 
   it('一格的区域换成别的写法（旧存档的 role）不再认', () => {

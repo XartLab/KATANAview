@@ -32,6 +32,7 @@
 2. **区域定默认分量。** `masthead` → `hero`，`lead` → `standard`，`secondary` → `standard`，`rail` → `compact`。
    看板的每一格用 KatanaUI 的 `EmphasisProvider` 包住工具；工具里的组件认分量的自己读，不认的照 `standard` 画（KatanaUI#115 的约定）。
    分量只改字号档、显示多少、要不要表头，不改颜色与密度。
+   大字档（display）只给报头：看板里分量不是 `hero` 时，工具里写了 `size: 'lg'` 的读数压到 title 档，所以同一个工具放进次级或头条格不会冒出大字；单开的分析面板没有区域，照工具里写的画。
 
 3. **工具定义加意图** `intent`（可选）：`deviation`、`correlation`、`ranking`、`distribution`、`change`、`magnitude`、`partToWhole`、`spatial`、`flow`，九类照 FT。
    `src/analysis/shapes.ts` 的 `INTENT_VIEWS` 给每类列出能画的组件，按推荐顺序：
@@ -51,7 +52,7 @@
    `checkDefinition` 校验取值；Agent 的工具说明列出九类与对应组件。意图是提示不是约束：定义里用了表外的组件不报错（同一份数据常有更合适的画法），只是 Agent 与组件库按意图挑组件时有了依据。
    内置工具里能明确说出意图的补上，说不清的不写。
 4. **目录加两个排版组件** `Grid`、`Sidebar`（包 KatanaUI 的同名原语，属性照它），在 `VIEW_SHAPES` 里登记成 `layout`。`Column`、`Row` 不改名（Agent 与内置工具都在用）。
-5. **样板：「综合看盘」按区域重排**；其余内置看板只做机械替换（`strip` → `masthead`，`main` → `lead`，`lead` 不在同一个带里的降成 `secondary`）。
+5. **样板：「综合看盘」按区域重排**（头条带两格各 16 列占左边 32 列，边栏 8 列通高，次级四格每格 8 列；报头已有的数一屏只出现一次，不再单放市场宽度的读数格与指数表）；其余内置看板只做机械替换（`strip` → `masthead`，`main` → `lead`，`lead` 不在同一个带里的降成 `secondary`）。
 
 ### 不做
 
