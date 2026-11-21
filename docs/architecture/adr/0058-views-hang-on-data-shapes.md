@@ -80,7 +80,7 @@
 ## 落地
 
 1. 本篇同一个 PR：`shape` 进契约（标准数据集全写、扩展包清单 schema 跟着加）、`VIEW_SHAPES` 与 `viewsFor`、Agent 的数据集列表带形状与视图、测试。
-2. 之后：分析组件里「换个画法」按 `viewsFor` 列候选（同形状一键换 Table、Treemap、BarList……），要在浏览器里验，单独做。
+2. 已做（#2225）：分析组件里「换个画法」按 `viewsFor` 与 `INTENT_VIEWS` 列候选（同形状一键换 Table、Treemap、BarList……），`src/analysis/view-switch.ts`；选择存在面板设置 `views` 与看板格的 `views` 里。
 3. 之后：表里的缺口逐个接数据集（经济日历以外的事件、组合风险序列、相关性矩阵），每个都按第 3 条先找形状。
 
 ## 不变量

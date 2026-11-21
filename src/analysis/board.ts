@@ -55,6 +55,11 @@ export type BoardTile = {
    * 报头、头条、次级、边栏，规则见 checkBoard；不写就是次级。区域定格头的样子与格子里工具的默认分量，不定坐标。
    */
   region?: BoardRegion
+  /**
+   * 这一格里各工具换成了哪种画法（issue #2225，决策记录 0058「落地」第 2 步）：工具编号 → 组件名（analysis/view-switch.ts 的候选之一）。
+   * 选回原来的（默认）就删掉这一项；读出来后认不认由 applyView 按当时的候选定，认不得的当没选。
+   */
+  views?: Record<string, string>
 }
 /** preset：从哪份内置看板来的（名字按它取，跟着界面语言走）；用户改过布局也留着。 */
 export type Board = { preset?: string; tiles: BoardTile[] }
@@ -70,7 +75,7 @@ const isRegion = (value: unknown): value is BoardRegion => (BOARD_REGIONS as rea
 
 function parseTile(value: unknown): BoardTile | null {
   if (!isRecord(value) || !isId(value.id)) return null
-  const { x, y, w, h, tools, active, params, region } = value
+  const { x, y, w, h, tools, active, params, region, views } = value
   if (!isInt(x, 0, BOARD_COLS - 1) || !isInt(w, 1, BOARD_COLS) || x + w > BOARD_COLS) return null
   if (!isInt(y, 0, MAX_ROWS - 1) || !isInt(h, 1, MAX_ROWS) || y + h > MAX_ROWS) return null
   if (!Array.isArray(tools) || tools.length < 1 || tools.length > MAX_TILE_TABS || !tools.every(isId)) return null
@@ -78,6 +83,9 @@ function parseTile(value: unknown): BoardTile | null {
   if (isRecord(params))
     for (const [key, text] of Object.entries(params))
       if (typeof text === 'string' && tools.includes(key)) saved[key] = text
+  const chosen: Record<string, string> = {}
+  if (isRecord(views))
+    for (const [key, view] of Object.entries(views)) if (isId(view) && tools.includes(key)) chosen[key] = view
   return {
     id: value.id,
     x,
@@ -88,6 +96,7 @@ function parseTile(value: unknown): BoardTile | null {
     active: isInt(active, 0, tools.length - 1) ? active : 0,
     ...(Object.keys(saved).length > 0 ? { params: saved } : {}),
     ...(isRegion(region) && region !== 'secondary' ? { region } : {}),
+    ...(Object.keys(chosen).length > 0 ? { views: chosen } : {}),
   }
 }
 
@@ -219,6 +228,8 @@ export type BoardAction =
   | { type: 'layout'; items: readonly BoardPlace[] }
   /** 记下这一格某个工具的输入值。 */
   | { type: 'params'; tile: string; tool: string; params: string }
+  /** 这一格某个工具换画法：view 是组件名；null 是选回原来的（默认），删掉这一项。 */
+  | { type: 'view'; tile: string; tool: string; view: string | null }
 
 /** 改布局；改不了（没有那一格、格子满了、页签满了、那个工具这一格已经有了）原样返回。 */
 export function applyBoardAction(board: Board, action: BoardAction): Board {
@@ -259,12 +270,14 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       const closed = tile.tools[action.index]
       const tools = tile.tools.filter((_, index) => index !== action.index)
       const params = Object.fromEntries(Object.entries(tile.params ?? {}).filter(([key]) => key !== closed))
-      const { params: _dropped, ...rest } = tile
+      const views = Object.fromEntries(Object.entries(tile.views ?? {}).filter(([key]) => key !== closed))
+      const { params: _dropped, views: _droppedViews, ...rest } = tile
       return patch(action.tile, () => ({
         ...rest,
         tools,
         active: Math.min(tile.active > action.index ? tile.active - 1 : tile.active, tools.length - 1),
         ...(Object.keys(params).length > 0 ? { params } : {}),
+        ...(Object.keys(views).length > 0 ? { views } : {}),
       }))
     }
     case 'remove':
@@ -291,6 +304,20 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       const tile = find(action.tile)
       if (!tile || !tile.tools.includes(action.tool)) return board
       return patch(action.tile, (item) => ({ ...item, params: { ...item.params, [action.tool]: action.params } }))
+    }
+    case 'view': {
+      const tile = find(action.tile)
+      if (!tile || !tile.tools.includes(action.tool)) return board
+      if (action.view !== null && !isId(action.view)) return board
+      const { views: _dropped, ...rest } = tile
+      const views = Object.fromEntries(
+        Object.entries({ ...tile.views, [action.tool]: action.view }).filter(
+          (entry): entry is [string, string] => entry[1] !== null,
+        ),
+      )
+      // 没变就原样返回（同一个对象）：选回默认而本来就是默认，不该再写一次设置。
+      if (JSON.stringify(views) === JSON.stringify(tile.views ?? {})) return board
+      return patch(action.tile, () => ({ ...rest, ...(Object.keys(views).length > 0 ? { views } : {}) }))
     }
   }
 }
@@ -671,5 +698,5 @@ export function boardName(board: Board): string {
 /** 新开一个内置看板要写进分析面板的设置；没有这个编号返回 null。 */
 export function builtInBoardSettings(id: string): Record<string, string> | null {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
-  return found ? { board: boardText(found.board), definition: '', params: '' } : null
+  return found ? { board: boardText(found.board), definition: '', params: '', views: '' } : null
 }

@@ -220,6 +220,24 @@
   background: var(--bg-300);
   color: var(--ink-100);
 }
+/* 看板格头上的换画法钮（KatanaUI 的 ViewSwitcher，issue #2225；通用的部分在 panel.css）：跟格头上别的钮一个大小。 */
+.k-viewsw.kc-board-ctl {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--ink-300);
+}
+.k-viewsw.kc-board-ctl:hover,
+.k-viewsw.kc-board-ctl[aria-expanded='true'] {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+.k-viewsw.kc-board-ctl svg {
+  width: 13px;
+  height: 13px;
+}
 .kc-board-tile-body {
   flex: 1 1 auto;
   min-height: 0;

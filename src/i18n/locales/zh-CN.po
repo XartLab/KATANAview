@@ -5204,6 +5204,10 @@ msgstr "出错：{0}"
 msgid "分布"
 msgstr "分布"
 
+#: src/analysis/view-switch.ts
+msgid "分布柱"
+msgstr "分布柱"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.title"
@@ -5247,6 +5251,10 @@ msgstr "分红"
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "分组"
 msgstr "分组"
+
+#: src/analysis/view-switch.ts
+msgid "分组列表"
+msgstr "分组列表"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -6570,6 +6578,10 @@ msgstr "国内期货主连按今日、3 日、7 日涨幅排，带持仓与报�
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "国家与地区"
 msgstr "国家与地区"
+
+#: src/analysis/view-switch.ts
+msgid "图"
+msgstr "图"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -8088,6 +8100,10 @@ msgstr "平盘"
 #: src/analysis/adapters/AttributionChart.tsx
 msgid "序"
 msgstr "序"
+
+#: src/analysis/view-switch.ts
+msgid "序列图"
+msgstr "序列图"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -9693,6 +9709,7 @@ msgid "execution.risk.limit.dailyLoss.name"
 msgstr "日亏限额"
 
 #: src/analysis/adapters/DateRangeField.tsx
+#: src/analysis/view-switch.ts
 msgid "日历"
 msgstr "日历"
 
@@ -9758,6 +9775,10 @@ msgstr "时间「{textValue}」在 {zone} 出现两次（夏令时切回），�
 #: src/ledger/csv.ts
 msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
+
+#: src/analysis/view-switch.ts
+msgid "时间线"
+msgstr "时间线"
 
 #: src/analysis/tools.ts
 msgid "明日验证"
@@ -10340,6 +10361,10 @@ msgstr "条件要写阈值"
 msgid "条件那句话里要有、且只有阈值一个位置"
 msgstr "条件那句话里要有、且只有阈值一个位置"
 
+#: src/analysis/view-switch.ts
+msgid "条形榜"
+msgstr "条形榜"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/RawDataView.tsx
 #: src/connections/connection-view.ts
@@ -10515,6 +10540,10 @@ msgstr "桥连着，但 QMT 客户端没连上：确认 miniQMT 已启动并登�
 #: packages/service/src/exchanges/qmt/venue.ts
 msgid "service.qmt.xtOffline"
 msgstr "桥连着，但 QMT 客户端没连上（miniQMT 没开或没登录），不能下单"
+
+#: src/analysis/view-switch.ts
+msgid "梯队"
+msgstr "梯队"
 
 #: src/analysis/ashare-tools.ts
 msgid "梯队只能按行业筛，概念板块筛不了"
@@ -10935,6 +10964,10 @@ msgstr "每股收益超预期"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益预期"
 msgstr "每股收益预期"
+
+#: src/analysis/view-switch.ts
+msgid "比例条"
+msgstr "比例条"
 
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
@@ -11569,6 +11602,10 @@ msgstr "测试没通过：{reason}"
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
 
+#: src/analysis/view-switch.ts
+msgid "消息流"
+msgstr "消息流"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "消费"
 msgstr "消费"
@@ -11839,6 +11876,10 @@ msgstr "源文回退"
 #: src/shell/AboutDialog.tsx
 msgid "源码"
 msgstr "源码"
+
+#: src/analysis/view-switch.ts
+msgid "瀑布图"
+msgstr "瀑布图"
 
 #: src/analysis/ashare-tools.ts
 msgid "火箭发射"
@@ -12277,6 +12318,10 @@ msgstr "真正的分析要连上本机的 OpenAlice。"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
 msgstr "矩形"
+
+#: src/analysis/view-switch.ts
+msgid "矩形树"
+msgstr "矩形树"
 
 #: src/analysis/board.ts
 msgid "短线机会与热点跟踪：涨跌分布、情绪、资金、云图、涨停生态、关注度、大盘直播、连板晋级、板块、涨速跌速"
@@ -13352,6 +13397,7 @@ msgid "表单"
 msgstr "表单"
 
 #: src/analysis/adapters/DataTable.tsx
+#: src/analysis/view-switch.ts
 msgid "表格"
 msgstr "表格"
 
@@ -13624,6 +13670,10 @@ msgstr "设置页"
 msgid "execution.risk.needsConfirm"
 msgstr "设限额要先确认"
 
+#: src/analysis/view-switch.ts
+msgid "评级"
+msgstr "评级"
+
 #: src/shell/TranslationTable.tsx
 msgid "译文"
 msgstr "译文"
@@ -13815,6 +13865,10 @@ msgstr "警告"
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "警报"
 msgstr "警报"
+
+#: src/analysis/view-switch.ts
+msgid "贡献条"
+msgstr "贡献条"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "财报"
@@ -15103,6 +15157,10 @@ msgstr "连板梯队"
 #: src/analysis/board.ts
 msgid "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
 msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原因"
+
+#: src/analysis/view-switch.ts
+msgid "迷你图"
+msgstr "迷你图"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
