@@ -2353,6 +2353,11 @@ msgid "ETF"
 msgstr "ETF"
 
 #. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.etf"
+msgstr "ETF"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.badExchangeOrderId"
 msgstr "Invalid exchangeOrderId"
@@ -4334,6 +4339,10 @@ msgstr "Invalid proxy settings: check the type, host and port"
 msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
 
+#: src/shell/SymbolSearch.tsx
+msgid "代码、拼音首字母或名称，如 600519、gzmt"
+msgstr "Code, pinyin initials or name, e.g. 600519, gzmt"
+
 #: src/shell/packs-model.ts
 msgid "代码部件"
 msgstr "Code widgets"
@@ -5637,6 +5646,11 @@ msgstr "Deal size"
 #: packages/market/src/rules.ts
 msgid "market.badge.bse.label"
 msgstr "B"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.bj"
+msgstr "BJ"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -8858,6 +8872,11 @@ msgstr "Indices"
 msgid "market.category.indices"
 msgstr "Indices"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.index"
+msgstr "Indices"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -11529,6 +11548,11 @@ msgstr "Without a trading day selected this shows announcements disclosed since 
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
+msgid "market.segment.sh"
+msgstr "SH"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
 msgid "market.venue.sse.mark"
 msgstr "SSE"
 
@@ -11738,6 +11762,11 @@ msgstr "Fast risers"
 #: src/connections/dataset-names.ts
 msgid "涨速"
 msgstr "Fast risers"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.sz"
+msgstr "SZ"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts

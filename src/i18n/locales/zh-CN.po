@@ -2353,6 +2353,11 @@ msgid "ETF"
 msgstr "ETF"
 
 #. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.etf"
+msgstr "ETF"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.badExchangeOrderId"
 msgstr "exchangeOrderId 不合法"
@@ -4334,6 +4339,10 @@ msgstr "代理设置不对：检查类型、主机和端口"
 msgid "service.network.writeFailed"
 msgstr "代理设置没能写到本机"
 
+#: src/shell/SymbolSearch.tsx
+msgid "代码、拼音首字母或名称，如 600519、gzmt"
+msgstr "代码、拼音首字母或名称，如 600519、gzmt"
+
 #: src/shell/packs-model.ts
 msgid "代码部件"
 msgstr "代码部件"
@@ -5636,6 +5645,11 @@ msgstr "募资额"
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.bse.label"
+msgstr "北"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.bj"
 msgstr "北"
 
 #. js-lingui-explicit-id
@@ -8858,6 +8872,11 @@ msgstr "指数"
 msgid "market.category.indices"
 msgstr "指数"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.index"
+msgstr "指数"
+
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "指标"
@@ -11529,6 +11548,11 @@ msgstr "没选交易日时是最近一次收盘（15:00）以来披露的，选�
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
+msgid "market.segment.sh"
+msgstr "沪"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
 msgid "market.venue.sse.mark"
 msgstr "沪"
 
@@ -11738,6 +11762,11 @@ msgstr "涨速"
 #: src/connections/dataset-names.ts
 msgid "涨速"
 msgstr "涨速"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.segment.sz"
+msgstr "深"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts

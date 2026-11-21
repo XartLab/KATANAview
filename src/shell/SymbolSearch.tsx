@@ -34,6 +34,7 @@ import {
 import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
+  CN_VENUES,
   PRODUCTS,
   QUOTES,
   activeView,
@@ -56,12 +57,14 @@ import {
   type SymbolFilter,
 } from '@katanaview/market'
 import { Badges } from '../ui/Badges'
-import { AssetIcon, assetName } from '../ui/AssetIcon'
+import { AssetIcon, rowName } from '../ui/AssetIcon'
 import { useServiceSources, type DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
+import { CnSegmentNav } from '../panels/kit/CnSegmentNav'
 import { DirectoryFailures } from '../panels/kit/DirectoryFailures'
 import { MenuEntries } from '../panels/kit/MenuEntries'
+import type { SearchMarket } from '../panels/kit/search-market'
 import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../ui/focus-return'
@@ -98,6 +101,7 @@ type Instruments = Extract<ShellDialog, { type: 'instruments' }>
 export function SymbolSearch({
   dialog,
   directory,
+  market,
   picked,
   favorites,
   canCompare,
@@ -112,6 +116,8 @@ export function SymbolSearch({
   dialog: Instruments | null
   /** null = 没有连接任何数据源 */
   directory: DirectoryState | null
+  /** 检索的市场语境（panels/kit/search-market.ts）：A 股语境里快捷筛选换成沪 / 深 / 北 / 指数 / ETF，不摆计价货币与产品类型。 */
+  market: SearchMarket
   /** 往自选里加时：已经在列表里的品种（打勾）。 */
   picked?: ReadonlySet<string>
   /** 收藏的资产（跟账户走）；点星经 onFavorite 收藏 / 取消。 */
@@ -141,6 +147,8 @@ export function SymbolSearch({
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [active, setActive] = useState(0)
   const [note, setNote] = useState<string | null>(null)
+  // 在 A 股语境里点了「其他市场」或别的市场的视图：这一次打开里换回通用的检索入口。
+  const [leftCn, setLeftCn] = useState(false)
   // 每次打开（换了 dialog）从头填：跟上一次打开的比，在渲染时调整。
   const [openedFor, setOpenedFor] = useState<typeof dialog>(null)
   if (dialog && dialog !== openedFor) {
@@ -150,14 +158,21 @@ export function SymbolSearch({
     setCompare(dialog.mode === 'compare' ? 'percent' : 'none')
     setActive(0)
     setNote(null)
+    setLeftCn(false)
+    setFilter((value) => (value.segment ? { ...value, segment: null } : value))
   }
+  const cn = market === 'cn' && !leftCn
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
   const rows = useMemo(() => {
     if (directory?.status !== 'ready') return []
-    const found = searchInstruments(directory.instruments, directory.quotes, parsed, filter)
+    // A 股语境：范围就是沪深北，快捷筛选只剩 segment；计价货币、产品类型这些筛选不起作用。
+    const scope: SymbolFilter = cn
+      ? { category: 'all', venues: [...CN_VENUES], quote: null, products: [], segment: filter.segment }
+      : { ...filter, segment: null }
+    const found = searchInstruments(directory.instruments, directory.quotes, parsed, scope)
     return favoritesOnly ? found.filter((row) => favorites.includes(row.base)) : found
-  }, [directory, parsed, filter, favoritesOnly, favorites])
+  }, [directory, parsed, filter, favoritesOnly, favorites, cn])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)
@@ -180,7 +195,7 @@ export function SymbolSearch({
     }
   }
   const chips = queryChips(parsed)
-  const view = activeView(filter)
+  const view = cn ? 'ashare' : activeView(filter)
   // 正式构建只列已连数据源撑得起的视图（#722）。
   const views = visibleViews(import.meta.env.PROD, directory?.instruments ?? [])
   const setCategory = (category: Category) =>
@@ -224,7 +239,7 @@ export function SymbolSearch({
             <input
               autoFocus
               aria-label={t`搜索品种`}
-              placeholder={t`搜索，或输入比值，如 SPY/GLD`}
+              placeholder={cn ? t`代码、拼音首字母或名称，如 600519、gzmt` : t`搜索，或输入比值，如 SPY/GLD`}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -238,22 +253,34 @@ export function SymbolSearch({
               </button>
             )}
           </label>
-          <nav className="kc-ss-cats" aria-label={t`分类`}>
-            {CATEGORIES.map(([id, label]) => (
-              <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
-                {translateText(label)}
+          {cn ? (
+            <CnSegmentNav
+              className="kc-ss-cats"
+              value={filter.segment ?? null}
+              onValue={(segment) => {
+                setFilter((value) => ({ ...value, segment }))
+                setActive(0)
+              }}
+              onOther={() => setLeftCn(true)}
+            />
+          ) : (
+            <nav className="kc-ss-cats" aria-label={t`分类`}>
+              {CATEGORIES.map(([id, label]) => (
+                <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
+                  {translateText(label)}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="kc-ss-tool"
+                aria-label={t`公式`}
+                title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
+                onClick={onFormula}
+              >
+                <SquareFunction />
               </button>
-            ))}
-            <button
-              type="button"
-              className="kc-ss-tool"
-              aria-label={t`公式`}
-              title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
-              onClick={onFormula}
-            >
-              <SquareFunction />
-            </button>
-          </nav>
+            </nav>
+          )}
         </header>
         {(directory?.status === 'ready' || directory?.status === 'error') && (
           <DirectoryFailures failures={directory.failures} onRetry={onRetry} onFix={onConnect} />
@@ -270,7 +297,11 @@ export function SymbolSearch({
                       type="button"
                       role="radio"
                       aria-checked={view === item.id}
-                      onClick={() => setFilter(applyView(item.id))}
+                      onClick={() => {
+                        // 别的市场的视图：离开 A 股语境；点 A 股视图是回到 A 股语境。
+                        setLeftCn(item.id !== 'ashare')
+                        setFilter(applyView(item.id))
+                      }}
                     >
                       <Icon />
                       <span>{translateText(item.name)}</span>
@@ -296,39 +327,42 @@ export function SymbolSearch({
                 })}
               </div>
             </section>
-            <hr />
-            <section>
-              <div className="kc-ss-eyebrow">{t`筛选`}</div>
-              <div className="kc-ss-field">
-                <span>{t`交易所`}</span>
-                <VenueFilter
-                  category={filter.category}
-                  value={filter.venues}
-                  onValue={(venues) => setFilter((value) => ({ ...value, venues }))}
-                />
-              </div>
-              <div className="kc-ss-field">
-                <span>{t`计价货币`}</span>
-                <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
-              </div>
-              {productsFor(filter.category).length > 0 && (
+            {!cn && <hr />}
+            {/* A 股语境没有交易所、计价货币、产品类型这几项：沪 / 深 / 北在上面的快捷筛选里，人民币计价、都是现货。 */}
+            {!cn && (
+              <section>
+                <div className="kc-ss-eyebrow">{t`筛选`}</div>
                 <div className="kc-ss-field">
-                  <span>{t`产品类型`}</span>
-                  <div className="kc-ss-pills" role="group" aria-label={t`产品类型`}>
-                    {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) => (
-                      <button
-                        type="button"
-                        key={id}
-                        aria-pressed={filter.products.includes(id)}
-                        onClick={() => toggleProduct(id)}
-                      >
-                        {translateText(label)}
-                      </button>
-                    ))}
-                  </div>
+                  <span>{t`交易所`}</span>
+                  <VenueFilter
+                    category={filter.category}
+                    value={filter.venues}
+                    onValue={(venues) => setFilter((value) => ({ ...value, venues }))}
+                  />
                 </div>
-              )}
-            </section>
+                <div className="kc-ss-field">
+                  <span>{t`计价货币`}</span>
+                  <QuoteFilter value={filter.quote} onValue={(quote) => setFilter((value) => ({ ...value, quote }))} />
+                </div>
+                {productsFor(filter.category).length > 0 && (
+                  <div className="kc-ss-field">
+                    <span>{t`产品类型`}</span>
+                    <div className="kc-ss-pills" role="group" aria-label={t`产品类型`}>
+                      {PRODUCTS.filter(([id]) => productsFor(filter.category).includes(id)).map(([id, label]) => (
+                        <button
+                          type="button"
+                          key={id}
+                          aria-pressed={filter.products.includes(id)}
+                          onClick={() => toggleProduct(id)}
+                        >
+                          {translateText(label)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
             {!adding && canCompare && (
               <>
                 <hr />
@@ -398,7 +432,7 @@ export function SymbolSearch({
                 <>
                   <b>{activeRow.base}</b>
                   <span className="kc-ss-sub">
-                    {assetName(activeRow.base) ?? activeRow.base} · {translateText(categoryName(activeRow.category))}
+                    {rowName(activeRow)} · {translateText(categoryName(activeRow.category))}
                   </span>
                 </>
               ) : (
@@ -673,7 +707,7 @@ function AssetList({
                   <Badges instrument={lead.instrument} />
                 </span>
                 <span>
-                  {assetName(row.base) ?? row.base} · {translateText(categoryName(row.category))}
+                  {rowName(row)} · {translateText(categoryName(row.category))}
                 </span>
               </span>
               {lead.quote && (

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyView, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
+import { applyView, inCnSegment, type AssetClass, type ProductType, type SymbolFilter } from './catalog'
 import type { ParsedQuery } from './query'
 import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 
@@ -134,6 +134,7 @@ export function searchInstruments(
     if (filter.category !== 'all' && instrument.category !== filter.category) continue
     if (query.classes.length && !query.classes.includes(instrument.category)) continue
     if (filter.venues.length && !filter.venues.includes(instrument.venue)) continue
+    if (filter.segment && !inCnSegment(instrument, filter.segment)) continue
     if (query.venues.length && !query.venues.includes(instrument.venue)) continue
     if (
       views.some(

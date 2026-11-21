@@ -10,6 +10,7 @@ import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'luci
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
+  CN_VENUES,
   QUICK_TOKENS,
   TOKEN_LEGEND,
   categoryName,
@@ -21,14 +22,17 @@ import {
   venueById,
   type AssetRow,
   type Category,
+  type CnSegment,
 } from '@katanaview/market'
-import { AssetIcon, assetName } from '../../ui/AssetIcon'
+import { AssetIcon, rowName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useBadges } from '../../ui/use-badge-names'
 import { loadDirectory, useDirectory } from '../../connections/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { Button } from '../../ui/Button'
+import { CnSegmentNav } from './CnSegmentNav'
 import { listRecentSymbols } from './recent-symbols'
+import { searchMarket } from './search-market'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { DirectoryFailures } from './DirectoryFailures'
@@ -105,6 +109,10 @@ function QuickSymbolSearch({
   const [query, setQuery] = useState('')
   const [legend, setLegend] = useState(false)
   const [category, setCategory] = useState<Category>('all')
+  // A 股语境（search-market.ts）：筷子与分类换成沪 / 深 / 北 / 指数 / ETF；点「其他市场」换回通用的。
+  const [segment, setSegment] = useState<CnSegment | null>(null)
+  const [leftCn, setLeftCn] = useState(false)
+  const cn = searchMarket(ctx.instance.symbol, ctx.market) === 'cn' && !leftCn
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -125,11 +133,11 @@ function QuickSymbolSearch({
             directory.instruments,
             directory.quotes,
             parseSymbolQuery(query),
-            { ...emptyFilter(), category },
+            cn ? { ...emptyFilter(), venues: [...CN_VENUES], segment } : { ...emptyFilter(), category },
             8,
           )
         : [],
-    [directory, query, category],
+    [directory, query, category, cn, segment],
   )
   const pick = (ref: string) => {
     ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -158,7 +166,7 @@ function QuickSymbolSearch({
           )}
           <input
             aria-label={t`更换代码`}
-            placeholder={t`更换代码…`}
+            placeholder={cn ? t`代码、拼音首字母或名称…` : t`更换代码…`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onKeyDown}
@@ -201,50 +209,56 @@ function QuickSymbolSearch({
           })}
         </div>
       )}
-      {legend ? (
-        <div className="kc-qs-legend">
-          <header>
-            <span>{t`这些词可以直接输入，顺序不限`}</span>
-            <button type="button" className="kc-qs-more" onClick={() => setLegend(false)}>
-              {t`收起`}
-              <ChevronUp />
-            </button>
-          </header>
-          {TOKEN_LEGEND.map(([label, words]) => (
-            <div className="kc-qs-legend-row" key={label.id}>
-              <span>{translateText(label)}</span>
-              <div>
-                {words.map((word) => (
+      {cn ? (
+        <CnSegmentNav className="kc-qs-cats" value={segment} onValue={setSegment} onOther={() => setLeftCn(true)} />
+      ) : (
+        <>
+          {legend ? (
+            <div className="kc-qs-legend">
+              <header>
+                <span>{t`这些词可以直接输入，顺序不限`}</span>
+                <button type="button" className="kc-qs-more" onClick={() => setLegend(false)}>
+                  {t`收起`}
+                  <ChevronUp />
+                </button>
+              </header>
+              {TOKEN_LEGEND.map(([label, words]) => (
+                <div className="kc-qs-legend-row" key={label.id}>
+                  <span>{translateText(label)}</span>
+                  <div>
+                    {words.map((word) => (
+                      <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
+                        {word}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="kc-qs-tokens">
+              <div className="kc-qs-token-row">
+                {QUICK_TOKENS.map((word) => (
                   <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
                     {word}
                   </button>
                 ))}
               </div>
+              <button type="button" className="kc-qs-more" onClick={() => setLegend(true)}>
+                {t`更多`}
+                <ChevronDown />
+              </button>
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="kc-qs-tokens">
-          <div className="kc-qs-token-row">
-            {QUICK_TOKENS.map((word) => (
-              <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
-                {word}
+          )}
+          <nav className="kc-qs-cats" aria-label={t`分类`}>
+            {CATEGORIES.map(([id, label]) => (
+              <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
+                {translateText(label)}
               </button>
             ))}
-          </div>
-          <button type="button" className="kc-qs-more" onClick={() => setLegend(true)}>
-            {t`更多`}
-            <ChevronDown />
-          </button>
-        </div>
+          </nav>
+        </>
       )}
-      <nav className="kc-qs-cats" aria-label={t`分类`}>
-        {CATEGORIES.map(([id, label]) => (
-          <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
-            {translateText(label)}
-          </button>
-        ))}
-      </nav>
       {(directory?.status === 'ready' || directory?.status === 'error') && (
         <DirectoryFailures
           failures={directory.failures}
@@ -333,7 +347,7 @@ function QuickRows({
                         <b>{row.base}</b>
                         <Badges instrument={lead.instrument} />
                       </span>
-                      <span>{assetName(row.base) ?? row.base}</span>
+                      <span>{rowName(row)}</span>
                     </span>
                     {lead.quote && <ChangeText value={lead.quote.changePercent} />}
                     <button

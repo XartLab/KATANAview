@@ -73,6 +73,7 @@ import {
   templateLayers,
   type IndicatorTemplate,
 } from '../../src/panels/kit/indicator-templates'
+import { searchMarket, type SearchMarket } from '../../src/panels/kit/search-market'
 import { alertActionResult } from '../../src/panels/kit/alert-result'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
@@ -1063,6 +1064,7 @@ function Harness({ init }: { init: PanelInit }) {
       {showSearch && init.id === 'harness' && (
         <Search
           dialog={search}
+          market={searchMarket(search?.symbol, ctx.market)}
           onClose={() => setSearch(null)}
           onPick={(ref) => {
             ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -1077,10 +1079,12 @@ function Harness({ init }: { init: PanelInit }) {
 /** 品种搜索对话框：目录来自模拟行情，收藏走跟应用同一个纯函数。 */
 function Search({
   dialog,
+  market,
   onClose,
   onPick,
 }: {
   dialog: Extract<ShellDialog, { type: 'instruments' }> | null
+  market: SearchMarket
   onClose: () => void
   onPick: (ref: string) => void
 }) {
@@ -1090,6 +1094,7 @@ function Search({
     <SymbolSearch
       dialog={dialog}
       directory={directory}
+      market={market}
       favorites={favorites}
       canCompare={false}
       onOpenChange={(open) => {

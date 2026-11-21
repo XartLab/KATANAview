@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { emptyFilter, formatSymbolRef } from './catalog'
+import { emptyFilter, formatSymbolRef, type CnSegment } from './catalog'
 import {
   contractSize,
   hasContractSize,
@@ -158,6 +158,47 @@ describe('按拼音搜（目录里带的拼音，#2235）', () => {
   it('拼音只在目录给了的品种上起作用', () => {
     expect(find('maotai')).toEqual(['600519'])
     expect(searchInstruments(INSTRUMENTS, QUOTES, parseSymbolQuery('gzmt'), emptyFilter())).toEqual([])
+  })
+})
+
+describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => {
+  const make = (code: string, venue: string, category: Instrument['category'], extra: Partial<Instrument> = {}) =>
+    ({
+      ref: `${code}.${venue}`,
+      code,
+      symbol: code,
+      venue,
+      category,
+      product: 'spot',
+      base: code,
+      quote: 'CNY',
+      precision: 2,
+      tickSize: 0.01,
+      ...extra,
+    }) satisfies Instrument
+  const CATALOG: Instrument[] = [
+    make('600519', 'XSHG', 'stocks'),
+    make('000001', 'XSHE', 'stocks'),
+    make('920999', 'BJSE', 'stocks'),
+    make('000001', 'XSHG', 'indices'),
+    make('510300', 'XSHG', 'stocks', { kind: 'fund' }),
+    make('159915', 'XSHE', 'stocks', { kind: 'fund' }),
+  ]
+  const refs = (segment: CnSegment | null) =>
+    searchInstruments(CATALOG, new Map(), parseSymbolQuery(''), { ...emptyFilter(), segment }).flatMap((row) =>
+      row.instruments.map((item) => item.instrument.ref),
+    )
+
+  it('沪深北只是各交易所的股票，不含 ETF 与指数', () => {
+    expect(refs('sh')).toEqual(['600519.XSHG'])
+    expect(refs('sz')).toEqual(['000001.XSHE'])
+    expect(refs('bj')).toEqual(['920999.BJSE'])
+  })
+
+  it('指数、ETF 不分交易所；不给就是不限', () => {
+    expect(refs('index')).toEqual(['000001.XSHG'])
+    expect(refs('etf').sort()).toEqual(['159915.XSHE', '510300.XSHG'])
+    expect(refs(null)).toHaveLength(6)
   })
 })
 
