@@ -2,12 +2,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { PanelHost } from '../kit/host'
 import type { PanelAction, PanelContext } from '../kit/types'
-import {
-  createWidgetApi,
-  LINKED_SYMBOL_MIN_GAP_MS,
-  WIDGET_DATASET_NAMESPACES,
-  WIDGET_OPENABLE_PANELS,
-} from './widget-api'
+import { WIDGET_DATASET_NAMESPACES } from '@katana/widget-sdk'
+import { createWidgetApi, LINKED_SYMBOL_MIN_GAP_MS, WIDGET_OPENABLE_PANELS } from './widget-api'
 
 const getBars = vi.fn()
 vi.mock('../../connections/sources', async (importOriginal) => ({

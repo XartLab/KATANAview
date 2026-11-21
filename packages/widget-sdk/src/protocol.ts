@@ -29,15 +29,35 @@ export type WidgetContext = {
   tokens: Record<string, string>
 }
 
-/** 数据集的一次查询结果（原样转给部件：字段说明、时点、来源、行）。 */
-export type QueryTable = {
+/**
+ * 数据集目录里的类型（`katana-pack types` 生成，按数据集编号登记）：生成的 `.d.ts` 往这个接口里加项，每项是 `{ params, row }`，
+ * 之后 `host.query('cn.indices', { … })` 的参数与返回的行就有类型。没生成时它是空的，`query` 退回到 JSON 值。
+ * 用接口不用类型别名，是因为只有接口能被别的文件用 `declare module` 追加。
+ */
+export interface KatanaDatasets {}
+/** 目录里登记过的数据集编号；没生成类型时是 never。 */
+export type DatasetId = Extract<keyof KatanaDatasets, string>
+export type DatasetParams<K extends DatasetId> = KatanaDatasets[K] extends { params: infer P }
+  ? P
+  : Record<string, JsonValue>
+export type DatasetRow<K extends DatasetId> = KatanaDatasets[K] extends { row: infer R } ? R : JsonValue
+
+/** 数据集的一次查询结果（原样转给部件：字段说明、时点、来源、行）。Row 是行的类型，默认只知道是 JSON。 */
+export type QueryTable<Row = JsonValue> = {
   name: string
   fields: JsonValue
   asOf: number
   availableAt: number
   source: JsonValue
-  rows: JsonValue[]
+  rows: Row[]
 }
+
+/**
+ * 部件能查的数据集：只放行情与分析类的命名空间（数据集编号的第一段）。账户、台账、持仓、委托、对账这类编号
+ * （account.*、ledger.*、position.*、order.*、reconcile.*）不在里面，将来新加的命名空间也默认不放行（2026-11-15 独立安全审，决策记录 0053）。
+ * 宿主按它拦，数据集目录（GET /datasets）也按它列：目录里有的，部件才查得到。sim 与 test 只在开发 / 测试入口里有数据集。
+ */
+export const WIDGET_DATASET_NAMESPACES: ReadonlySet<string> = new Set(['cn', 'crypto', 'macro', 'us', 'sim', 'test'])
 
 /** 一根 K 线（OHLCV）：time 是开盘时间（毫秒 epoch）；成交量单位照数据源（加密是基础币数量，A 股是股）。 */
 export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number }
@@ -59,7 +79,11 @@ export type SetLinkedSymbolResult = { ok: true } | { ok: false; reason: string }
  * 部件自己联网取来的数不在这里：它走部件自己的 fetch（受 CSP connect-src 限制，只许清单声明的域名），宿主会在格子上标「扩展自取，未经数据集」。
  */
 export type WidgetHost = {
-  /** 按数据集取一张表（本机服务登记的）；params 照数据集的参数写。 */
+  /**
+   * 按数据集取一张表（本机服务登记的）；params 照数据集的参数写。数据集有哪些、字段与参数是什么，看数据集目录（本机服务的 `GET /datasets`）；
+   * `katana-pack types` 从目录生成类型，生成以后编号、参数与行都有类型提示。目录里没有的编号（扩展自带的运行器数据集）走第二种写法。
+   */
+  query<K extends DatasetId>(dataset: K, params?: DatasetParams<K>): Promise<QueryTable<DatasetRow<K>>>
   query(dataset: string, params?: Record<string, JsonValue>): Promise<QueryTable>
   /** 调平台函数：closes 是品种最近 count 根 K 线的收盘价；bars 是这 count 根的 OHLCV（升序，最后一根是最新的）。 */
   call<N extends PlatformCall['name']>(

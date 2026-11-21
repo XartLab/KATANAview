@@ -12,6 +12,13 @@ import { createRunnerHost } from '../runners/host.ts'
 import { standardOf } from '../exchanges/custom/config.ts'
 import { providerFor, queryCustom } from '../exchanges/custom/query.ts'
 import type { DatasetItemData } from './categories/datasets.ts'
+import {
+  DATASETS_PATH,
+  datasetCatalog,
+  datasetCatalogSchema,
+  renderDatasetTypes,
+  type DatasetCatalog,
+} from './dataset-catalog.ts'
 import { createDefaultPackRegistry } from './index.ts'
 import { PackError } from './types.ts'
 
@@ -93,7 +100,46 @@ export async function createPack(
     )
     files.push(relative)
   }
+  // 模板里的示例部件要用数据集类型：它们跟当前的目录生成，不随模板存一份会过期的拷贝（`katana-pack types` 可以随时再生成）。
+  const typesFile = join('optional', 'widget', 'src', 'katana-datasets.d.ts')
+  await writeDatasetTypes(dir, { out: typesFile })
+  files.push(typesFile)
   return { id, dir, files: files.sort() }
+}
+
+/** 本机服务的地址、token，与它允许的 Origin（服务不收没有 Origin 的请求，决策记录 0020，所以要写明，命令行才能替人出示一个）。 */
+export type ServiceTarget = { url: string; token: string; origin: string }
+
+/** 部件源码里放数据集类型声明的默认位置（相对包目录）；`create` 与 `types` 都写它。 */
+export const DATASET_TYPES_FILE = 'widgets-src/katana-datasets.d.ts'
+
+/**
+ * 取数据集目录：给了本机服务的地址与 token 就问它的 `GET /datasets`（所见即服务现在认的）；不给就用命令行自带的那一份
+ * （同一个函数，随这份代码走，不用起服务）。
+ */
+export async function loadCatalog(service?: ServiceTarget): Promise<DatasetCatalog> {
+  if (!service) return datasetCatalog()
+  const reply = await fetch(new URL(DATASETS_PATH, service.url), {
+    headers: { authorization: `Bearer ${service.token}`, origin: service.origin },
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!reply.ok)
+    throw new PackError(
+      `本机服务的 ${DATASETS_PATH} 回了 ${reply.status}：地址、token 或 --origin 不对，或服务版本太旧`,
+    )
+  return datasetCatalogSchema.parse(await reply.json())
+}
+
+/** 生成数据集类型声明写到 out（默认包目录下的 DATASET_TYPES_FILE），返回写在哪与收了几个数据集。 */
+export async function writeDatasetTypes(
+  dir: string,
+  options: { out?: string; service?: ServiceTarget } = {},
+): Promise<{ file: string; count: number }> {
+  const catalog = await loadCatalog(options.service)
+  const file = resolve(dir, options.out ?? DATASET_TYPES_FILE)
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, renderDatasetTypes(catalog))
+  return { file, count: catalog.datasets.length }
 }
 
 export type CheckReport = {

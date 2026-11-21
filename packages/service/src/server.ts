@@ -27,6 +27,7 @@ import {
 } from './access.ts'
 import { serveConnection, type Connection, type ConnectionOptions } from './connection.ts'
 import { WIDGETS_PATH, type WidgetsService } from './widgets/route.ts'
+import { DATASETS_PATH, datasetCatalog } from './packs/dataset-catalog.ts'
 import { routeConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { routeConnections, routeCredentials, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
@@ -264,6 +265,8 @@ export function createService(options: ServiceOptions): Service {
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
     if (options.widgets && pathname === WIDGETS_PATH) return send(response, 200, options.widgets.list(), cors)
+    // 数据集目录（#2237）：标准数据集的编号、字段、参数、市场；常量，不随连接变。要 token，跟 /widgets 一样走上面的校验。
+    if (pathname === DATASETS_PATH) return send(response, 200, datasetCatalog(), cors)
     if (pathname === HEALTH_PATH) return send(response, 200, health, cors)
     return send(response, 404, { error: 'not_found' }, cors)
   }

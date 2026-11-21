@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// `katana-pack create | dev | check | pack`（#2060）：扩展作者用的命令行，装与卸载还是 `katana packs`（cli.ts）。
+// `katana-pack create | types | dev | check | pack`（#2060）：扩展作者用的命令行，装与卸载还是 `katana packs`（cli.ts）。
 // 运行：pnpm --filter @katanaview/service katana-pack create <目录> [--id <包 id>] [--name <名字>]
 import { watch } from 'node:fs'
 import { register } from 'node:module'
@@ -12,6 +12,7 @@ import { PackError } from './types.ts'
 
 const USAGE = `用法：
   katana-pack create <目录> [--id <包 id>] [--name <名字>] [--author <作者>]   从模板起一个包
+  katana-pack types [目录] [--out <文件>] [--service <地址> --token <token> --origin <来源>]  从数据集目录生成部件用的 TS 类型（默认写 widgets-src/katana-datasets.d.ts；给了本机服务的地址与 token 就问它的 GET /datasets）
   katana-pack check [目录] [--offline] [--params <JSON>]                        按清单 schema 校验，并试取一次每个数据集
   katana-pack dev [目录] [--data-dir <目录>] [--yes]                                 校验、列出要的权限并确认（--yes 才跳过）、用 link: 装进数据目录；已装就重载；之后每次存盘重新校验
   katana-pack pack [目录] [--out <目录>] [--online]                              校验、编译部件（widgets-src/）、打成 tarball
@@ -21,7 +22,7 @@ const USAGE = `用法：
 register('../dev/ts-resolve.mjs', import.meta.url)
 // `pnpm katana-pack <命令> <路径>` 由 pnpm 在包目录里跑，相对路径要按调用者的目录（INIT_CWD）解析。
 const here = () => process.env.INIT_CWD || process.cwd()
-const { checkPack, createPack, formatReport, packPack } = await import('./author.ts')
+const { checkPack, createPack, formatReport, packPack, writeDatasetTypes } = await import('./author.ts')
 
 export async function main(argv: string[], out: (text: string) => void = console.log): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -37,6 +38,9 @@ export async function main(argv: string[], out: (text: string) => void = console
       out: { type: 'string' },
       'data-dir': { type: 'string' },
       once: { type: 'boolean' },
+      service: { type: 'string' },
+      token: { type: 'string' },
+      origin: { type: 'string' },
       yes: { type: 'boolean' },
       help: { type: 'boolean' },
     },
@@ -62,6 +66,20 @@ export async function main(argv: string[], out: (text: string) => void = console
       return 0
     }
     const dir = resolve(here(), target ?? '.')
+    if (command === 'types') {
+      if (new Set([Boolean(values.service), Boolean(values.token), Boolean(values.origin)]).size > 1) {
+        out('--service、--token、--origin 要一起给')
+        return 2
+      }
+      const written = await writeDatasetTypes(dir, {
+        ...(values.out ? { out: resolve(here(), values.out) } : {}),
+        ...(values.service && values.token && values.origin
+          ? { service: { url: values.service, token: values.token, origin: values.origin } }
+          : {}),
+      })
+      out(`已写 ${written.file}（${written.count} 个数据集）`)
+      return 0
+    }
     const params = values.params ? (JSON.parse(values.params) as Record<string, Record<string, unknown>>) : undefined
     if (command === 'check') {
       const report = await checkPack(dir, { offline: values.offline === true, ...(params ? { params } : {}) })

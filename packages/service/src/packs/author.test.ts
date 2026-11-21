@@ -34,6 +34,18 @@ describe('katana-pack create', () => {
     expect(readFileSync(join(dir, 'LICENSE'), 'utf8')).toContain('Copyright (c) 2026 Ann')
     for (const file of made.files) expect(readFileSync(join(dir, file), 'utf8')).not.toMatch(/\{\{\w+\}\}/)
   })
+  it('带一份按目录生成的数据集类型，给示例部件用；`types` 命令可以随时重生成', async () => {
+    const dir = join(tmp(), 'katana-pack-typed')
+    const made = await createPack(dir)
+    const file = join(dir, 'optional/widget/src/katana-datasets.d.ts')
+    expect(made.files).toContain('optional/widget/src/katana-datasets.d.ts')
+    expect(readFileSync(file, 'utf8')).toContain("'cn.indices': {")
+    const lines: string[] = []
+    expect(await main(['types', dir], (line) => lines.push(line))).toBe(0)
+    expect(readFileSync(join(dir, 'widgets-src/katana-datasets.d.ts'), 'utf8')).toBe(readFileSync(file, 'utf8'))
+    expect(lines[0]).toMatch(/已写 .*katana-datasets\.d\.ts（\d+ 个数据集）/)
+    expect(await main(['types', dir, '--service', 'http://127.0.0.1:1'], () => {})).toBe(2)
+  })
   it('非空目录不覆盖，坏 id 不收', async () => {
     const dir = tmp()
     writeFileSync(join(dir, 'x'), '1')

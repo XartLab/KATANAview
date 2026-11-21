@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, JsonValue, QueryTable } from '@katana/widget-sdk'
+import { WIDGET_DATASET_NAMESPACES, type Bar, type JsonValue, type QueryTable } from '@katana/widget-sdk'
 import type { HostApi } from '@katana/widget-sdk/host'
 import { datasetProvider, sourceFor } from '../../connections/sources'
 import { isPanelKind } from '../catalog'
@@ -60,12 +60,6 @@ export const WIDGET_OPENABLE_PANELS: ReadonlySet<string> = new Set([
   'factorResearch',
   'help',
 ])
-
-/**
- * 部件能查的数据集：只放行情与分析类的命名空间（数据集编号的第一段）。目前服务里没有给数据集登记「类别」，所以按编号的命名空间白名单；
- * 账户、台账、持仓、委托、对账这类编号（account.*、ledger.*、position.*、order.*、reconcile.*）不在里面，将来新加的命名空间也默认不放行。
- */
-export const WIDGET_DATASET_NAMESPACES: ReadonlySet<string> = new Set(['cn', 'crypto', 'macro', 'us', 'sim', 'test'])
 
 /** 数据集的表原样转给部件：只留 JSON（丢掉 undefined），单位是 % 的列不换算，字段说明里写着单位。 */
 const toJson = <T>(value: T): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue

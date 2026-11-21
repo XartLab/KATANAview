@@ -5,6 +5,7 @@ import {
   decodeBootstrap,
   WIDGET_API_VERSION,
   type HostInternals,
+  type JsonValue,
   type WidgetBootstrap,
   type WidgetClientMethods,
   type WidgetContext,
@@ -92,8 +93,10 @@ export async function connectHost(options: ConnectOptions = {}): Promise<WidgetC
 
   const proxy = remote
   const host: WidgetHost = {
-    query: (dataset, params) => proxy.query(dataset, params),
-    call: (name, args) => proxy.call(name, args),
+    query: ((dataset: string, params?: Record<string, JsonValue>) =>
+      proxy.query(dataset, params)) as WidgetHost['query'],
+    // 返回类型按函数名对应（PlatformResult[N]）：RPC 代理那头只知道联合，由宿主按名字保证对得上。
+    call: ((name, args) => proxy.call(name, args)) as WidgetHost['call'],
     setParams: (patch) => proxy.setParams(patch),
     setLinkedSymbol: (symbol) => proxy.setLinkedSymbol(symbol),
     openPanel: (kind) => proxy.openPanel(kind),
