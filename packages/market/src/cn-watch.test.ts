@@ -127,4 +127,89 @@ describe('A 股异动探测（#2236）', () => {
     const junk: DatasetRow = { time: null, symbol: '', name: '', type: 'limit_up_seal' }
     expect(detector.poll({ changes: [junk], boards: [{ code: '', changePercent: 9 }], now: at('09:31') })).toEqual([])
   })
+
+  // 审阅（PR #2247）：周末、节假日、09:15 前上游回的是上一交易日的整张表，不能当成新事再报；去重按交易日、保留到上游不再给这一行为止。
+  describe('跨周末、节假日、隔夜', () => {
+    const FRI = '2026-11-20'
+    const SAT = '2026-11-21'
+    const SUN = '2026-11-22'
+    const MON = '2026-11-23'
+
+    it('周五 10:15 涨停：周六、周日、周一 08:00 上游还给周五那张表，一条也不再出；周一开盘后的新涨停才出', () => {
+      const detector = createCnDetector()
+      const friday = [change('limit_up_seal', '600519', '10:15', 10, FRI)]
+      expect(detector.poll({ changes: friday, boards: [], now: at('11:00', FRI) })).toEqual([])
+      for (const [date, clock] of [
+        [FRI, '15:30'],
+        [SAT, '12:00'],
+        [SUN, '09:00'],
+        [SUN, '10:16'],
+        [SUN, '10:17'],
+        [MON, '08:00'],
+        [MON, '09:10'],
+      ] as const)
+        expect(detector.poll({ changes: friday, boards: [], now: at(clock, date) }), `${date} ${clock}`).toEqual([])
+      // 周一 09:20 上游换成周一的表：周五的行不在了，周一的新涨停是新事。
+      const monday = [change('limit_up_seal', '000001', '09:18', 10, MON)]
+      expect(detector.poll({ changes: monday, boards: [], now: at('09:20', MON) }).map((e) => e.subject)).toEqual([
+        '000001.XSHG',
+      ])
+    })
+
+    it('盘外（非交易日、09:15 前）上游给的表只记下、不出事件：周日服务才起来，周五的涨停也不报', () => {
+      const detector = createCnDetector()
+      const friday = [
+        change('limit_up_seal', '600519', '10:15', 10, FRI),
+        change('limit_up_open', '600519', '11:00', 8, FRI),
+      ]
+      expect(detector.poll({ changes: friday, boards: [board('BK1', 5)], now: at('10:00', SUN) })).toEqual([])
+      const later = [...friday, change('limit_up_seal', '000001', '14:00', 10, FRI)]
+      expect(detector.poll({ changes: later, boards: [board('BK1', 5)], now: at('10:01', SUN) })).toEqual([])
+      expect(detector.poll({ changes: later, boards: [board('BK1', 5)], now: at('08:00', MON) })).toEqual([])
+    })
+
+    it('国庆长假（休市九天）：节前最后一个交易日的表一直给到节后开盘，也不重报', () => {
+      const detector = createCnDetector()
+      const before = [change('limit_up_seal', '600519', '10:15', 10, '2026-09-30')]
+      detector.poll({ changes: before, boards: [], now: at('11:00', '2026-09-30') })
+      for (const date of ['2026-10-01', '2026-10-04', '2026-10-07'])
+        expect(detector.poll({ changes: before, boards: [], now: at('10:20', date) }), date).toEqual([])
+      expect(detector.poll({ changes: before, boards: [], now: at('08:00', '2026-10-08') })).toEqual([])
+    })
+
+    it('板块：周五触发过的板块，周六、周日、周一 08:00 上游给的还是周五收盘的涨幅，不再出；周一盘中它还在涨，算新一天的事', () => {
+      const detector = createCnDetector()
+      detector.poll({ changes: null, boards: [board('BK1', 1)], now: at('10:00', FRI) })
+      expect(
+        detector.poll({ changes: null, boards: [board('BK1', 4)], now: at('12:00', FRI) }).map((e) => e.subject),
+      ).toEqual(['BK1'])
+      for (const [date, clock] of [
+        [FRI, '15:30'],
+        [SAT, '12:00'],
+        [SUN, '12:00'],
+        [MON, '08:00'],
+      ] as const)
+        expect(
+          detector.poll({ changes: null, boards: [board('BK1', 4)], now: at(clock, date) }),
+          `${date} ${clock}`,
+        ).toEqual([])
+      // 集合竞价那几分钟板块行情可能还是昨天的：周一 09:20 不出，09:30 连续竞价起才出。
+      expect(detector.poll({ changes: null, boards: [board('BK1', 4)], now: at('09:20', MON) })).toEqual([])
+      const monday = detector.poll({ changes: null, boards: [board('BK1', 4)], now: at('10:00', MON) })
+      expect(monday.map((e) => [e.subject, e.key])).toEqual([['BK1', `cn.board:BK1:${MON}`]])
+    })
+
+    it('个股异动的去重键留到上游不再给这一行：隔了很多天上游还给着，就一直不重报；上游不再给了，键才清掉', () => {
+      const detector = createCnDetector()
+      const row = change('limit_up_seal', '600519', '10:15', 10, FRI)
+      detector.poll({ changes: [row], boards: [], now: at('11:00', FRI) })
+      for (const clock of ['10:30', '10:31', '10:32'])
+        expect(detector.poll({ changes: [row], boards: [], now: at(clock, '2026-11-30') }), clock).toEqual([])
+      // 上游换了一张新表（不含这一行）后，同样的行（同类型、品种、时间）才被当作新事。
+      detector.poll({ changes: [], boards: [], now: at('10:33', '2026-11-30') })
+      expect(detector.poll({ changes: [row], boards: [], now: at('10:34', '2026-11-30') }).map((e) => e.kind)).toEqual([
+        'limit_up',
+      ])
+    })
+  })
 })
