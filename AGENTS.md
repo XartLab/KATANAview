@@ -111,6 +111,8 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
 不跑 knip、文档链接、许可证、内部名、国际化、包打包。它就是每个 PR 推送前的单测门禁；全量 `pnpm test` 留给整批合并前的 `pnpm merge:batch`，CI 也跑全量。
+相关单测有预算（#2232）：先只列不跑，相关测试文件超过 `QUICK_TEST_FILE_BUDGET`（100）个的改动文件（经总出口导出的枢纽文件，如 `packages/market/src/wire/dataset.ts`，`vitest related` 会找出约 340 个）只跑它同目录与同名的测试，
+汇总里标「部分（超预算）」而不是「通过」；其余改动文件照旧跑各自的全部相关测试。`TEST_QUICK_BUDGET=<n>` 覆盖预算，`0` 表示不设预算（全跑）。「部分」不等于跑全了，枢纽文件的全量留给 `pnpm merge:batch` 与 CI。
 
 **每个 PR 轻，整批合并前重（用户 2026-11-07 定，取代 2026-10-26 的三档）。** 2 核机器上全套一次约 35 分钟；2026-11-06 一晚合 10 个 PR，大半时间在等门禁。
 
