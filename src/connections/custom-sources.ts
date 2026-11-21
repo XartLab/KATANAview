@@ -209,6 +209,10 @@ export function describeProblem(problem: ConfigProblem): string {
       return t`${where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限`
     case 'bad_limit_order':
       return t`${where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定`
+    case 'unsafe_dir':
+      return detail === 'root'
+        ? t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
+        : t`${where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录`
     case 'bad_template':
       return t`${where}：${detail} 这个写法不对`
     case 'missing_history':

@@ -170,6 +170,8 @@ describe('按配置接的数据源 v2：记录型 schema、场所、准入', () 
       ['missing_paging', undefined, 'single_page'],
       ['paging_conflict', undefined, '只能写一个'],
       ['bad_limit_order', undefined, 'limit_order'],
+      ['unsafe_dir', 'root', '根目录'],
+      ['unsafe_dir', 'home', '主目录'],
     ] as const)
       expect(
         describeProblem({ path: ['records', 'ohlcv-1m', 'history'], code, ...(detail ? { detail } : {}) }),

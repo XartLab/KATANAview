@@ -1508,6 +1508,14 @@ msgid "ledger.parse.notObject"
 msgstr "{where}: not an object"
 
 #: src/connections/custom-sources.ts
+msgid "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
+msgstr "{where}: cannot be the root directory. It decides which files the local file source can read, and the root is the whole machine; point it at a specific data folder"
+
+#: src/connections/custom-sources.ts
+msgid "{where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录"
+msgstr "{where}: cannot be the home directory itself. It holds keys and tokens; point it at a specific data folder inside it"
+
+#: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}: the format must be one of {detail}"
 

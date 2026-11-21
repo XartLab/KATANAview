@@ -2,7 +2,7 @@
 // 按配置接的数据源 v2（#2258 第 5 步）：本地文件源。DBN（trades、mbp-1、ohlcv，含 zstd 多帧与可跳过帧）、CSV、Parquet 读出来是 0044 的记录，
 // 数值精确；范围外的路径读不了；登记前过一致性准入（文件里一行不对，被拒并写明哪一行）；登记后图表取得到。临时目录，不连外网。
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parquetWriteBuffer } from 'hyparquet-writer'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -292,6 +292,19 @@ describe('本地文件作为源', () => {
         YAML().replace('    file: { format: dbn,', '    poll: { interval: 5, lookback: 60 }\n    file: { format: dbn,'),
       ),
     ).toContain('records.trades.poll:bad_source')
+  })
+
+  it('dir 不许是根目录或用户主目录本身（授权太宽），主目录底下具体的数据目录可以', () => {
+    const detailOf = (target: string) => {
+      const parsed = parseConfig(YAML().replace(`dir: ${dir}`, `dir: ${target}`), { venues: ['XFILES'] })
+      return parsed.ok ? [] : parsed.problems.filter((problem) => problem.path.join('.') === 'dir')
+    }
+    expect(detailOf('/')).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'root' }])
+    expect(detailOf('/etc/..')).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'root' }])
+    expect(detailOf(homedir())).toEqual([{ path: ['dir'], code: 'unsafe_dir', detail: 'home' }])
+    expect(detailOf(`${homedir()}/`)).toHaveLength(1)
+    expect(detailOf(`${homedir()}/market-data`)).toEqual([])
+    expect(detailOf(dir)).toEqual([])
   })
 
   it('登记前过准入：好的文件存上，图表取得到；CSV 里一行最高价低于收盘被拒并写明哪一行；缺 close 列被拒', async () => {

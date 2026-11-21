@@ -10,6 +10,8 @@
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
+import { homedir } from 'node:os'
+import { parse as parsePath, resolve as resolvePath } from 'node:path'
 import { ASSET_CLASSES } from '@katanaview/market/wire/standard/records'
 import { venueCodeSchema, VENUES } from '@katanaview/market/wire/standard/venue'
 import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
@@ -308,6 +310,8 @@ export type ConfigProblem = {
     | 'paging_conflict'
     /** limit_order 配在没有 single_page 的 history 上。 */
     | 'bad_limit_order'
+    /** 本地文件源的 dir 太宽：detail 是 root 或 home。 */
+    | 'unsafe_dir'
     | 'bad_template'
     | 'missing_history'
     /** history 与 file 只能写一个、poll 要配 history、file 要配 dir、file 的 path 要安全。 */
@@ -554,6 +558,12 @@ export function parseConfig(text: string, options: ParseOptions = {}): ParsedCon
     problems.push({ path: ['venue'], code: 'unknown_venue', detail: config.venue })
   if (Object.keys(config.records).length > 0 && config.instruments.length === 0)
     problems.push({ path: ['instruments'], code: 'missing_instruments' })
+  if (config.dir && Object.values(config.records).some((record) => record.file)) {
+    // 只读 dir 下的文件，所以 dir 越大授权越宽：根目录是整台机器，主目录里有密钥、浏览器资料与各种令牌；要给就给到具体的数据目录。
+    const resolved = resolvePath(config.dir)
+    if (resolved === parsePath(resolved).root) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'root' })
+    else if (resolved === resolvePath(homedir())) problems.push({ path: ['dir'], code: 'unsafe_dir', detail: 'home' })
+  }
   for (const [id, dataset] of Object.entries(config.datasets)) problems.push(...checkDataset(id, dataset, config.venue))
   for (const [schema, record] of Object.entries(config.records)) problems.push(...checkRecord(schema, record, config))
   // 同一个问题可能从几处报出来（venue 缺），去重。
