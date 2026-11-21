@@ -115,7 +115,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
       <StopLine state={state.stop} />
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted && <MonitorView />}
-      {hosted && <TaskRuns />}
+      {hosted && <TaskRuns now={now} />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
           <summary>{t`详情`}</summary>

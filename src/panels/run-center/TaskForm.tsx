@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react'
 import { credentialsClient, type CredentialRow } from '../../connections/builtin-credentials'
 import { getBuiltinToolHost } from '../../connections/builtin-chat'
 import { tasksClient, type Task } from '../../connections/tasks'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { TextInput, inputClass } from '../../ui/TextInput'
+import { CN_EXCHANGE_ZONE, formHint } from './task-time'
 import {
   EMPTY_DRAFT,
   TRIGGER_KINDS,
@@ -26,16 +28,21 @@ import {
 export function TaskForm({
   open,
   task,
+  now,
   onClose,
   onSaved,
 }: {
   open: boolean
   /** 改这个任务；不给是新建。 */
   task: Task | null
+  /** 换算时刻用的参考时刻（TaskRuns 给）。 */
+  now: number
   onClose: () => void
   onSaved: () => void
 }) {
   const { t } = useLingui()
+  // 显示时区变了提示行要跟着变（决策记录 0023）。
+  const display = useDisplayZone()
   const [draft, setDraft] = useState<TaskDraft>(() => (task ? draftOf(task) : EMPTY_DRAFT))
   const [bad, setBad] = useState<DraftField | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -82,7 +89,6 @@ export function TaskForm({
         prompt: t`写今天开盘前的 A 股早报：昨天的盘面（涨停、跌停、炸板、情绪）、题材强弱、今天开盘要看什么。${rules}`,
         trigger: 'cron' as const,
         cron: '30 8 * * 1-5',
-        timezone: 'Asia/Shanghai',
         tradingDays: true,
       },
     },
@@ -93,7 +99,6 @@ export function TaskForm({
         prompt: t`写今天的 A 股复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。${rules}`,
         trigger: 'cron' as const,
         cron: '30 15 * * 1-5',
-        timezone: 'Asia/Shanghai',
         tradingDays: true,
       },
     },
@@ -193,15 +198,22 @@ export function TaskForm({
               />
             </label>
             <label className="kc-task-field">
-              <span>{t`时区`}</span>
+              <span>{t`时区（空着：跟你的显示时区）`}</span>
               <TextInput
                 aria-label={t`时区`}
                 autoComplete="off"
-                value={draft.timezone}
+                placeholder={t`跟你的显示时区`}
+                disabled={draft.tradingDays}
+                value={draft.tradingDays ? CN_EXCHANGE_ZONE : draft.timezone}
                 onChange={(event) => set('timezone', event.target.value)}
               />
             </label>
           </div>
+        )}
+        {draft.trigger === 'cron' && (
+          <p className="kc-task-hint" role="note">
+            {formHint(draft, display, now)}
+          </p>
         )}
         {draft.trigger === 'cron' && (
           <Checkbox checked={draft.tradingDays} onChange={(checked) => set('tradingDays', checked)}>

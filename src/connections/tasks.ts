@@ -2,6 +2,8 @@
 import { getBuiltinToolHost, sharedEndpoint } from './builtin-chat'
 import { localService, type ServiceEndpoint } from './local-service'
 import { log } from '../logging/log'
+import { displayZone } from '../time/current'
+import { ianaZoneName } from '../time/zone-core'
 
 // 无人值守任务（#1915 第五刀）：任务与运行存在本机服务里（packages/service/src/tasks/，接口形状见 route.ts 的文件头；
 // 服务的包不进前端依赖图，响应的形状在这里自己校验）。到点由服务触发，模型循环也在服务里跑；
@@ -30,7 +32,14 @@ export type TaskInput = {
   enabled: boolean
 }
 
-export type Task = TaskInput & { id: string; createdAt: number }
+/** 服务算出来的：这个任务的日程实际按哪个时区算、这个时区哪来的（#2220）。unset：服务没收到过用户的显示时区，用了兜底的上海。 */
+export type TaskSchedule = {
+  zone: string
+  source: 'explicit' | 'exchange' | 'user' | 'fallback'
+  unset: boolean
+}
+
+export type Task = TaskInput & { id: string; createdAt: number; schedule: TaskSchedule | null }
 
 export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart'
 
@@ -78,6 +87,14 @@ function parseCaps(value: unknown): TaskCaps | null {
     : null
 }
 
+const SCHEDULE_SOURCES: readonly TaskSchedule['source'][] = ['explicit', 'exchange', 'user', 'fallback']
+
+function parseSchedule(value: unknown): TaskSchedule | null {
+  if (!isRecord(value) || typeof value.zone !== 'string') return null
+  const source = SCHEDULE_SOURCES.find((item) => item === value.source)
+  return source ? { zone: value.zone, source, unset: value.unset === true } : null
+}
+
 export function parseTask(value: unknown): Task | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.name !== 'string') return null
   const caps = parseCaps(value.caps)
@@ -95,6 +112,7 @@ export function parseTask(value: unknown): Task | null {
     caps,
     enabled: value.enabled !== false,
     createdAt: num(value.createdAt),
+    schedule: parseSchedule(value.schedule),
   }
 }
 
@@ -125,7 +143,8 @@ export function parseRun(value: unknown): Run | null {
   }
 }
 
-export type TasksView = { tasks: Task[]; runs: Run[] }
+/** zone：服务收到的用户显示时区（IANA 名），没收到过是 null。 */
+export type TasksView = { tasks: Task[]; runs: Run[]; zone: string | null }
 export type TaskResult<T> = { ok: true; value: T } | { ok: false; field?: string; status: number }
 
 export function createTasksClient(
@@ -176,11 +195,17 @@ export function createTasksClient(
       return {
         tasks: data.tasks.flatMap((task) => parseTask(task) ?? []),
         runs: data.runs.flatMap((run) => parseRun(run) ?? []),
+        zone: typeof data.zone === 'string' ? data.zone : null,
       }
     },
     create: (input: TaskInput) => send('/tasks', { method: 'POST', body: body(input) }, (data) => parseTask(data.task)),
     update: (id: string, input: TaskInput) =>
       send(`/tasks/${encodeURIComponent(id)}`, { method: 'PUT', body: body(input) }, (data) => parseTask(data.task)),
+    /** 把用户的显示时区（IANA 名）交给服务：没写时区的定时任务按它算（#2220）。 */
+    setZone: (zone: string) =>
+      send('/tasks/zone', { method: 'PUT', body: JSON.stringify({ zone }) }, (data) =>
+        typeof data.zone === 'string' ? data.zone : null,
+      ),
     remove: (id: string) =>
       send(`/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }, (data) => (data.ok === true ? true : null)),
     run: (id: string) =>
@@ -232,17 +257,37 @@ export const tasksClient = createTasksClient()
 export const HOST_POLL_MS = 1000
 
 /**
+ * 把用户的显示时区（0023 的全局偏好）交给本机服务，没写时区的定时任务按它算（#2220）。返回一个函数：每次问它，
+ * 当前显示时区或服务（地址、token）跟上一次交过的不同就交一遍，相同什么也不做。服务换了（重启、换端口）或时区改了都靠这一个比较跟上，
+ * 不另订阅；服务认不得这个时区（400）也记成交过，不每秒重试；没连上（status 0）下一次再试。
+ */
+export function createZoneSync(client = tasksClient): () => Promise<void> {
+  let sent: string | null = null
+  return async () => {
+    const at = localService.endpoint()
+    if (!at) return
+    const zone = ianaZoneName(displayZone())
+    const key = `${at.url}\n${at.token}\n${zone}`
+    if (key === sent) return
+    const result = await client.setZone(zone)
+    if (result.ok || result.status === 400) sent = key
+  }
+}
+
+/**
  * 运行宿主：把服务里无人值守运行等着的工具调用取走，经工具宿主（agent/builtin-tools.ts，0018 的 guard）执行，结果交回。
  * 无人值守的调用一律带 unattended：「允许」压成「先问」，写操作只会变成待确认。同一个调用只执行一次。
  */
 export function startRunHost(client = tasksClient, interval = HOST_POLL_MS): () => void {
   const handled = new Set<string>()
+  const syncZone = createZoneSync(client)
   let busy = false
   const tick = async () => {
     // 没连上服务就不问：这里不去触发服务的发现（别的界面开着它才有）。
     if (busy || !localService.endpoint()) return
     busy = true
     try {
+      await syncZone()
       const host = getBuiltinToolHost()
       for (const call of await client.pending()) {
         if (handled.has(call.callId)) continue

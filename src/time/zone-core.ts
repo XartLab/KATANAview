@@ -25,3 +25,7 @@ let localFormatter: Intl.DateTimeFormat | undefined
 
 /** 这台电脑的 IANA 时区名（'本地'指的就是它）。 */
 export const localZoneName = (): string => (localFormatter ??= new Intl.DateTimeFormat()).resolvedOptions().timeZone
+
+/** 显示时区对应的 IANA 名：'local' 换成这台电脑的，'utc' 是 UTC。要把显示时区交给别处（本机服务、Intl）时用。 */
+export const ianaZoneName = (zone: DisplayZone): string =>
+  zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone

@@ -159,6 +159,10 @@ msgstr "Must not exceed {0}"
 msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
 
+#: src/panels/run-center/task-time.ts
+msgid "不认识这个时区"
+msgstr "Unknown time zone"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "买"
 msgstr "Buy"
@@ -257,6 +261,10 @@ msgstr "Less than"
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
 msgstr ""
+
+#: src/panels/run-center/task-time.ts
+msgid "你那边"
+msgstr "your time"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -599,17 +607,21 @@ msgstr "Done"
 msgid "定时"
 msgstr ""
 
-#. placeholder {0}: trigger.cron
-#. placeholder {1}: trigger.timezone ? `（${trigger.timezone}）` : ''
 #: src/panels/run-center/task-runs-model.ts
-msgid "定时 {0}{1}"
-msgstr ""
+msgid "定时 {cron}"
+msgstr "Scheduled {cron}"
 
-#. placeholder {0}: trigger.cron
-#. placeholder {1}: trigger.timezone ? `（${trigger.timezone}）` : ''
 #: src/panels/run-center/task-runs-model.ts
-msgid "定时 {0}{1}，只在 A 股交易日"
-msgstr "Scheduled {0}{1}, A-share trading days only"
+msgid "定时 {cron}，只在 A 股交易日"
+msgstr "Scheduled {cron}, A-share trading days only"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时 {cron}（{where}）"
+msgstr "Scheduled {cron} ({where})"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "定时 {cron}（{where}），只在 A 股交易日"
+msgstr "Scheduled {cron} ({where}), A-share trading days only"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -980,6 +992,10 @@ msgid "操作"
 msgstr "Actions"
 
 #: src/panels/run-center/task-runs-model.ts
+msgid "收盘后（A 股交易日 {when}）"
+msgstr "After close (A-share trading days, {when})"
+
+#: src/panels/run-center/task-runs-model.ts
 msgid "收盘后（A 股交易日 15:05 上海）"
 msgstr "After close (A-share trading days, 15:05 Shanghai)"
 
@@ -1091,9 +1107,30 @@ msgstr ""
 msgid "日志更多操作"
 msgstr ""
 
+#: src/panels/run-center/task-time.ts
+msgid "时刻按 {label}"
+msgstr "Times are in {label}"
+
+#: src/panels/run-center/task-time.ts
+msgid "时刻按交易所的钟：{label}"
+msgstr "Times are on the exchange clock: {label}"
+
+#. placeholder {0}: zoneLabel(display, now)
+#: src/panels/run-center/task-time.ts
+msgid "时刻按你的显示时区：{0}"
+msgstr "Times are in your display time zone: {0}"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
 msgstr "Time zone"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "时区（空着：跟你的显示时区）"
+msgstr "Time zone (empty: follow your display time zone)"
+
+#: src/panels/run-center/task-time.ts
+msgid "时区未设，先按上海算"
+msgstr "Time zone not set, using Shanghai for now"
 
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1121,6 +1158,10 @@ msgstr ""
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
 msgstr ""
+
+#: src/panels/run-center/task-time.ts
+msgid "服务所在机器的时区"
+msgstr "The service machine's time zone"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务没开、错过了一次"
@@ -1565,6 +1606,10 @@ msgstr ""
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过步数上限（{0} 步），已停下"
 msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "跟你的显示时区"
+msgstr "Follows your display time zone"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "跳过"

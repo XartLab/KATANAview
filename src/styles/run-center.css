@@ -420,6 +420,11 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
+.kc-task-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
 .kc-task-error {
   margin: 0;
   color: var(--ink-100);

@@ -9,6 +9,7 @@ import { Led, type LedState } from '../../ui/Led'
 import { RunLog } from './RunLog'
 import { TaskForm } from './TaskForm'
 import { statusName, stopText, triggerName, viaName } from './task-runs-model'
+import { scheduleWhen } from './task-time'
 import { useTasks } from './use-tasks'
 
 // 无人值守任务（#1915 第五刀）：任务的定义、每次运行的状态与记录，能停、能重跑。
@@ -22,9 +23,10 @@ const LED: Record<Run['status'], LedState> = {
   failed: 'danger',
 }
 
-export function TaskRuns() {
+/** now：换算时刻用的参考时刻（只取它所在的那一天，夏令时按那天算）；由上一层的每秒时钟给，渲染里不自己取时间。 */
+export function TaskRuns({ now }: { now: number }) {
   // 显示时区变了要重画（决策记录 0023）。
-  useDisplayZone()
+  const display = useDisplayZone()
   const { t } = useLingui()
   const tasks = useTasks()
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
@@ -68,7 +70,7 @@ export function TaskRuns() {
             <li key={task.id} className="kc-task-item">
               <span className="kc-task-name">{task.name}</span>
               <span className="kc-task-meta">
-                {triggerName(task.trigger)} ·{' '}
+                {triggerName(task.trigger, scheduleWhen(task, display, now))} ·{' '}
                 {t`最多 ${task.caps.maxSteps} 步 / ${task.caps.maxTokens} token / ${task.caps.maxDurationSec} 秒`}
                 {task.writes ? ` · ${t`可用写工具（只进待确认）`}` : ''}
               </span>
@@ -140,6 +142,7 @@ export function TaskRuns() {
         key={editing === null ? 'closed' : editing === 'new' ? 'new' : editing.id}
         open={editing !== null}
         task={editing === 'new' ? null : editing}
+        now={now}
         onClose={() => setEditing(null)}
         onSaved={() => {
           setEditing(null)

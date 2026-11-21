@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Scheduled tasks follow your time zone.** A task without a time zone no longer runs on the clock of the machine the local service happens to run on: it follows the display time zone you chose in Settings, falling back to Shanghai until the service has heard from the app. Tasks that run only on A-share trading days (and the after-close trigger) always keep the exchange clock in Shanghai, so a daylight-saving change where you live never shifts them away from the close. The Run Center task form and list show times in your display time zone, and exchange tasks show both clocks, for example \"15:30 Shanghai · your time 08:30\"."
+time: 2026-11-21T16:00:00Z

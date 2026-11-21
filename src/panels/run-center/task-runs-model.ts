@@ -4,22 +4,27 @@ import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire'
 import { translateText } from '../../i18n/translate-message'
 import type { Run, Task, TaskCaps, TaskInput, TaskTrigger } from '../../connections/tasks'
+import { CN_EXCHANGE_ZONE } from './task-time'
 
 // 运行中心里「无人值守任务」那一块不碰 React 的事：触发方式与结束原因的说法、表单的校验。
 // 上限三项必填、没有默认值（用户 2026-11-14 在 #1915 第五刀定：数字由用户填，不替他猜）：空着就不让建。
 
 export const TRIGGER_KINDS = ['cron', 'manual', 'afterClose', 'backfillDone'] as const
 
-export function triggerName(trigger: TaskTrigger): string {
+/** when：scheduleWhen 写的「几点」（含时区与你那边的时刻）；不给就只写任务里明写的时区（表单的触发方式选项用）。 */
+export function triggerName(trigger: TaskTrigger, when: string | null = null): string {
   switch (trigger.kind) {
-    case 'cron':
-      return trigger.tradingDays === 'cn'
-        ? t`定时 ${trigger.cron}${trigger.timezone ? `（${trigger.timezone}）` : ''}，只在 A 股交易日`
-        : t`定时 ${trigger.cron}${trigger.timezone ? `（${trigger.timezone}）` : ''}`
+    case 'cron': {
+      const cron = trigger.cron
+      const where = when ?? trigger.timezone ?? ''
+      if (trigger.tradingDays === 'cn')
+        return where ? t`定时 ${cron}（${where}），只在 A 股交易日` : t`定时 ${cron}，只在 A 股交易日`
+      return where ? t`定时 ${cron}（${where}）` : t`定时 ${cron}`
+    }
     case 'manual':
       return t`手动`
     case 'afterClose':
-      return t`收盘后（A 股交易日 15:05 上海）`
+      return when ? t`收盘后（A 股交易日 ${when}）` : t`收盘后（A 股交易日 15:05 上海）`
     case 'backfillDone':
       return t`回补完成后`
   }
@@ -80,6 +85,7 @@ export type TaskDraft = {
   credential: string
   trigger: TaskTrigger['kind']
   cron: string
+  /** 空：没写，跟着用户的显示时区走（#2220）；勾了 tradingDays 时不看它，存交易所时区。 */
   timezone: string
   /** 只在 A 股交易日跑（cron 才有）。 */
   tradingDays: boolean
@@ -96,7 +102,7 @@ export const EMPTY_DRAFT: TaskDraft = {
   credential: '',
   trigger: 'cron',
   cron: '',
-  timezone: 'Asia/Shanghai',
+  timezone: '',
   tradingDays: false,
   missed: 'skip',
   writes: false,
@@ -112,7 +118,7 @@ export function draftOf(task: Task): TaskDraft {
     credential: task.credential ?? '',
     trigger: task.trigger.kind,
     cron: task.trigger.kind === 'cron' ? task.trigger.cron : '',
-    timezone: task.trigger.kind === 'cron' ? (task.trigger.timezone ?? '') : 'Asia/Shanghai',
+    timezone: task.trigger.kind === 'cron' ? (task.trigger.timezone ?? '') : '',
     tradingDays: task.trigger.kind === 'cron' && task.trigger.tradingDays === 'cn',
     missed: task.missed,
     writes: task.writes,
@@ -141,7 +147,8 @@ export function draftInput(
   const maxDurationSec = whole(draft.maxDurationSec)
   if (!maxDurationSec) return { ok: false, field: 'maxDurationSec' }
   const caps: TaskCaps = { maxSteps, maxTokens, maxDurationSec }
-  const timezone = draft.timezone.trim()
+  // 跟市场日历走的任务存交易所时区；其余没写就不写死，跟着用户的显示时区走（决策记录 2026-11-21，#2220）。
+  const timezone = draft.tradingDays ? CN_EXCHANGE_ZONE : draft.timezone.trim()
   const trigger: TaskTrigger =
     draft.trigger === 'cron'
       ? {
