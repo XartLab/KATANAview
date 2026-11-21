@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { openSymbolDetails, wizardKey, wizardTarget } from './keyboard-wizard'
+import { openSymbolDetails, placeWizardChart, wizardKey, wizardTarget } from './keyboard-wizard'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { PanelInstance } from '../panels/kit/types'
 
@@ -57,8 +57,39 @@ describe('wizardTarget：敲出来的品种换给谁', () => {
     )
     expect(wizardTarget(ws)?.id).toBe('c')
   })
-  it('一张图表都没有就是 null', () => {
+  it('一张图表都没有：退到第一个在联动组里的面板（同组的面板跟着换）', () => {
+    const board = widget('b', 'marketBoard', null, 'B')
+    const ws = workspace(
+      [
+        { id: 'p1', widgets: [list] },
+        { id: 'p2', widgets: [board] },
+      ],
+      'p1',
+    )
+    expect(wizardTarget(ws)?.id).toBe('b')
+  })
+  it('能换品种的面板一个都没有就是 null（检索照弹，选中后开图表）', () => {
     expect(wizardTarget(workspace([{ id: 'p2', widgets: [list] }], 'p2'))).toBeNull()
+  })
+})
+
+describe('placeWizardChart：没有可换的面板时开一张图表放上品种', () => {
+  it('开图表、再给它品种', () => {
+    const controller = {
+      showPanel: vi.fn(() => ({ ok: true as const, id: 'new' })),
+      panelAction: vi.fn(() => ({ ok: true as const })),
+    }
+    expect(placeWizardChart(controller as never, '600519.XSHG')).toBeNull()
+    expect(controller.showPanel).toHaveBeenCalledWith('chart')
+    expect(controller.panelAction).toHaveBeenCalledWith('new', { type: 'symbol', symbol: '600519.XSHG' })
+  })
+  it('开不了就把原因交回去（窗口留着，不吞）', () => {
+    const controller = {
+      showPanel: vi.fn(() => ({ ok: false as const, message: '放不下' })),
+      panelAction: vi.fn(),
+    }
+    expect(placeWizardChart(controller as never, '600519.XSHG')).toBe('放不下')
+    expect(controller.panelAction).not.toHaveBeenCalled()
   })
 })
 

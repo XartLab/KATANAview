@@ -130,11 +130,15 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       // 模态窗口、命令搜索、快捷菜单开着时不开（它们自己有焦点与键盘）。
       const typed = wizardKey(event)
       if (typed !== null) {
-        const target =
-          workspace && dialog === null && !quickSearch && !quickMenu && !managerOpen ? wizardTarget(workspace) : null
-        if (target) {
+        if (workspace && dialog === null && !quickSearch && !quickMenu && !managerOpen) {
           event.preventDefault()
-          showDialog({ type: 'instruments', widgetId: target.id, symbol: target.symbol, query: typed.toUpperCase() })
+          // 没有现成的面板可换（比如全是看板的「A 股盘面」）也要弹：选中后开一张图表放这个品种（keyboard-wizard.ts 的 placeWizardChart）。
+          const target = wizardTarget(workspace)
+          showDialog({
+            type: 'instruments',
+            query: typed,
+            ...(target ? { widgetId: target.id, symbol: target.symbol } : { placeChart: true }),
+          })
         }
         return
       }
