@@ -167,7 +167,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **分层与依赖（`.dependency-cruiser.cjs`，违反即门禁红）。**
 
-- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）；价格告警的纯核心在 `@katanaview/alerts`（决策记录 0041），同样不带 Node 与 DOM。
+- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）；价格告警的纯核心在 `@katanaview/alerts`（决策记录 0041）、注意力路由的打分与打断预算在 `@katanaview/attention`（决策记录 0057），同样不带 Node 与 DOM。
 - 应用内从下到上：`styles`、`logging`（日志的写入接口，谁都能写）→ `ui`、`connections` → `ledger`（交易台账，决策记录 0014）→ `analysis` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
   `router` / `main`，只许往下依赖。
 - 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
