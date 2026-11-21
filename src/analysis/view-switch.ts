@@ -49,6 +49,8 @@ type Roles = {
   key?: DatasetField
   /** 数值：role 为 value 的（金额、数量、价格）。 */
   values: DatasetField[]
+  /** 可相加的数值：数据集标了 additive 的（成交额、市值）；价格、次数这类标不上，所以不能由 values 推出（#2231）。 */
+  additives: DatasetField[]
   /** 百分比：role 为 percent 的（查询里已经是小数）。 */
   percents: DatasetField[]
   time?: DatasetField
@@ -64,6 +66,7 @@ function rolesOf(fields: readonly DatasetField[]): Roles {
     labels,
     key,
     values: of('value'),
+    additives: fields.filter((field) => field.additive === true && field.type === 'number' && field.role === 'value'),
     percents: of('percent'),
     time: of('time')[0],
     categories: of('category'),
@@ -76,12 +79,17 @@ type Binder = (roles: Roles, bind: Bind) => Row | null
 /** 数值列：第一个 value，没有就第一个 percent（issue #2225 第 3 条）。 */
 const numberOf = (roles: Roles): DatasetField | undefined => roles.values[0] ?? roles.percents[0]
 const formatOf = (field: DatasetField): Row => (field.role === 'percent' ? { format: 'percent' } : {})
+/** 矩形树「大小来自」最多给几项：目录里 sizes 的上限（katana-catalog 的 TreemapApi）。 */
+const TREEMAP_SIZES = 6
+
 /**
  * 每个组件怎么从字段角色绑必填属性；返回 null 就是绑不上，那个组件不进候选。
  * 没有登记的组件（SegmentBar、Histogram、Waterfall、Ladder、Rating、Calendar、Plot）要的是角色推不出来的东西
  * （档、起点与步骤、状态、评级、国家、Vega-Lite 规格），不自动绑。
- * Treemap、Attribution 也不登记：它们要的是能相加的量（成交额、市值），字段角色区分不了能相加的量（成交额）
- * 与不能相加的（价格），按「第一个 value」绑会绑到现价、画出来是错的；等数据集字段能标可相加再放开。
+ * Attribution 这次仍不登记（#2231）：它要的是能正能负、按项相加的量（净流入、盈亏贡献），`additive` 只说「按行相加有意义」，
+ * 区分不了有没有正负；等有真实需要时给字段再加一个「可为负」的标记，再放回来。
+ * Treemap 的大小只从 `additive` 字段里挑（成交额、市值），不能按「第一个 value」绑：那会绑到现价、画出来是错的；
+ * 没有 `additive` 字段就绑不上、不进候选。
  */
 const BINDERS: Readonly<Record<string, Binder>> = {
   Table: (_roles, bind) => ({ rows: bind.rows }),
@@ -93,6 +101,17 @@ const BINDERS: Readonly<Record<string, Binder>> = {
   BarList: (roles, bind) =>
     roles.name && roles.percents[0]
       ? { rows: bind.rows, nameField: roles.name.name, valueField: roles.percents[0].name }
+      : null,
+  Treemap: (roles, bind) =>
+    roles.name && roles.additives.length > 0 && roles.percents[0]
+      ? {
+          rows: bind.rows,
+          nameField: roles.name.name,
+          sizes: roles.additives
+            .slice(0, TREEMAP_SIZES)
+            .map((field) => ({ label: bind.label(field), field: field.name })),
+          colors: [{ label: bind.label(roles.percents[0]), field: roles.percents[0].name }],
+        }
       : null,
   Series: (roles, bind) => {
     const x = roles.time ?? roles.key
@@ -134,6 +153,8 @@ const CARRY: Readonly<Record<string, readonly string[]>> = {
   Table: ['columns', 'link', 'linkAs', 'sortBy', 'descending', 'absolute', 'limit', 'empty'],
   GroupedList: ['columns', 'link', 'linkAs', 'sortBy', 'descending', 'absolute', 'limit', 'empty'],
   BarList: ['link', 'linkAs', 'sortBy', 'descending', 'limit'],
+  // 矩形树的 limit 是色例两端，不是行数，不带；它不做排序。
+  Treemap: ['link', 'linkAs'],
   Feed: ['link', 'linkAs', 'limit'],
 }
 
@@ -201,9 +222,17 @@ function targetOf(definition: AnalysisDefinition, source: ViewSource): Target | 
   const found = specs as Pick<DatasetSpec, 'fields' | 'shape'>[]
   const shape = shapeOfSpec(found[0])
   if (found.some((spec) => shapeOfSpec(spec) !== shape)) return null
-  const fields = found[0].fields.filter((field) =>
-    found.every((spec) => spec.fields.some((item) => item.name === field.name && item.role === field.role)),
-  )
+  // 可相加也要每个数据集都标了才算：只有一家标了的，换到另一家就绑到不能相加的量上。
+  const fields = found[0].fields
+    .filter((field) =>
+      found.every((spec) => spec.fields.some((item) => item.name === field.name && item.role === field.role)),
+    )
+    .map((field) =>
+      field.additive &&
+      !found.every((spec) => spec.fields.some((item) => item.name === field.name && item.additive === true))
+        ? { ...field, additive: undefined }
+        : field,
+    )
   return { component, fields, shape }
 }
 
