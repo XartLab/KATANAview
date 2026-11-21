@@ -92,6 +92,8 @@ commit in a pull request needs one. The **DCO** check in CI fails if any commit 
 (names ending in `[bot]`, such as Renovate) are exempt. To check locally, run
 `node scripts/ci/check-dco.mjs <base> <head>`.
 
+`pnpm install` also installs a `prepare-commit-msg` hook (`.githooks/`) that adds the sign-off for you when the message has none, so a forgotten `-s` no longer turns the DCO check red.
+
 To sign off commits you already made, rebase onto the branch the pull request targets and sign each one:
 
 ```bash
