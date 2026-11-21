@@ -1,14 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 按配置接的数据源（#450，决策记录 0030 第 3 条）：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准数据集（market wire 的 CN_DATASETS）。
+// 按配置接的数据源（#450，决策记录 0030 第 3 条；v2 见 #2258、决策记录 0044 的「用户源」一节）：一份 YAML 描述一个连接，把上游的 HTTP 接口映射到标准：
+// - datasets：标准表格数据集（market wire 里全部，datasets.ts），走 query；
+// - records：0044 的记录型 schema（ohlcv-*、trades、mbp-1、definition、statistics、x-liquidation，records.ts），走 request，可再配 poll 实现 subscribe。
+// v2 的请求形状照 Airbyte 低代码 connector（docs.airbyte.com 的 YAML 组件页，2026-11-21 读）：requester（url、method、params、auth）、
+// record_selector（response_path）、paginator、partition（一次请求一个品种）；时间窗用标准参数 start、end、limit。
 // 照 TSP 的自定义数据源（shy3130/tick-stock-panel，MIT，docs/custom-data-source.md，2026-10-23 读）：键名沿用它的 response_path、field_map、rpm、timeout，
 // field_map 也是「上游字段 → 标准字段」。和它不同的两处：
 // - 单位、时间、代码的写法一律在 formats 里明说，不按数值猜（TSP 只对百分比要求声明，没写时按截面中位数猜，我们不猜）；
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
-import { CN_DATASETS, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire'
+import { venueCodeSchema, VENUES, type DatasetDefinition, type DatasetField } from '@katanaview/market/wire'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
+import { definitionOf, isCnDataset } from './datasets.ts'
+import {
+  RECORD_FIELDS,
+  RECORD_TIME_FORMATS,
+  fieldSpecOf,
+  isConfigurableSchema,
+  recordFormatsFor,
+  type ConfigurableSchema,
+} from './records.ts'
 
 /** 各种单位上游可能怎么写：标准单位 → 允许的写法（换算在 mapping.ts）。 */
 export const UNIT_FORMATS: Readonly<Record<string, readonly string[]>> = {
@@ -21,13 +34,46 @@ export const UNIT_FORMATS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /** 时间上游可能怎么写：毫秒、秒、ISO 8601（要带时区）、北京时间的「YYYY-MM-DD HH:MM[:SS]」、日期（YYYY-MM-DD 或 YYYYMMDD，取那天 UTC 0 点，#193 的约定）。 */
-export const TIME_FORMATS = ['epoch_ms', 'epoch_s', 'iso', 'beijing_datetime', 'date', 'compact_date'] as const
+export const TIME_FORMATS = [
+  'epoch_ms',
+  'epoch_s',
+  'epoch_us',
+  'epoch_ns',
+  'iso',
+  'beijing_datetime',
+  'date',
+  'compact_date',
+] as const
 
-/** 代码上游可能怎么写：ref（600519.XSHG）、6 位代码（按板块规则认交易所，只认股票）、600519.SH、sh600519。 */
-export const SYMBOL_FORMATS = ['ref', 'code', 'suffix', 'prefix'] as const
+/**
+ * 代码上游可能怎么写：ref（600519.XSHG）、6 位代码（按板块规则认交易所，只认股票）、600519.SH、sh600519；
+ * as_is（上游的值原样就是我们的代码，场所用配置里的 venue）、template:…（见 TEMPLATE_PREFIX）。
+ */
+export const SYMBOL_FORMATS = ['ref', 'code', 'suffix', 'prefix', 'as_is'] as const
 
 /** 日期参数怎么传给上游。 */
 export const DATE_PARAM_FORMATS = ['date', 'compact_date'] as const
+
+/**
+ * 代码的模板写法 `template:<文字>`，文字里的 {名字} 是占位：
+ * - 写给上游（partition、symbol 参数）：{code} {venue} {ref} {base} {quote}，base、quote 取自配置的 instruments；
+ * - 读上游的行（symbol 字段）：{名字} 是上游这一行的字段（可以是点分路径），拼出来的是我们的代码，场所用配置里的 venue。
+ */
+export const TEMPLATE_PREFIX = 'template:'
+export const WRITE_TEMPLATE_FIELDS = ['code', 'venue', 'ref', 'base', 'quote'] as const
+
+export const templateNames = (format: string): string[] =>
+  [...format.slice(TEMPLATE_PREFIX.length).matchAll(/\{([^{}]*)\}/g)].map((match) => match[1])
+
+/** 模板写法的形状对不对（有占位、占位名不空）；写给上游的还要占位名在 WRITE_TEMPLATE_FIELDS 里。 */
+export function validTemplate(format: string, direction: 'read' | 'write'): boolean {
+  if (!format.startsWith(TEMPLATE_PREFIX)) return false
+  const names = templateNames(format)
+  if (names.length === 0 || names.some((name) => name === '')) return false
+  const body = format.slice(TEMPLATE_PREFIX.length).replace(/\{[^{}]*\}/g, '')
+  if (/[{}]/.test(body)) return false
+  return direction === 'read' || names.every((name) => (WRITE_TEMPLATE_FIELDS as readonly string[]).includes(name))
+}
 
 /** 这个字段要不要声明写法、可以是哪些写法；不用声明是 null。 */
 export function formatsFor(field: DatasetField): readonly string[] | null {
@@ -41,32 +87,129 @@ const upstreamName = z.string().min(1).max(128)
 
 const paramSchema = z.union([
   upstreamName,
-  z.object({ name: upstreamName, format: z.string().min(1).max(32).optional() }).strict(),
+  z
+    .object({
+      name: upstreamName,
+      format: z.string().min(1).max(128).optional(),
+      /** 标准值 → 上游的值（如 period 的 H1 写成 1h）；没列出的值原样传。 */
+      values: z.record(z.string(), z.string().max(64)).optional(),
+    })
+    .strict(),
 ])
 
-const datasetSchema = z
+const httpUrl = z
+  .string()
+  .url()
+  .max(2048)
+  .refine((value) => /^https?:\/\//.test(value), { message: 'http or https only' })
+
+/** 请求这一半，表格数据集与记录的 history 共用：requester + record_selector + 限频。 */
+const requestShape = {
+  url: httpUrl,
+  method: z.enum(['GET', 'POST']).default('GET'),
+  /** 标准参数 → 上游参数名（可带写法）；没写的照原名传。 */
+  params: z.record(z.string(), paramSchema).default({}),
+  /** 每次都带上的固定参数。 */
+  query: z.record(z.string(), z.union([z.string().max(512), z.number()])).default({}),
+  /** 响应里行数组在哪：点分路径（data.list，数组下标也是一段）；空是响应本身就是数组。 */
+  response_path: z.string().max(256).default(''),
+  field_map: z.record(upstreamName, z.string().min(1).max(64)),
+  /** 标准字段 → 上游的写法。 */
+  formats: z.record(z.string(), z.string().min(1).max(128)).default({}),
+  /** 每分钟最多几次（照 TSP 的 rpm）。 */
+  rpm: z.number().int().min(1).max(6000).default(60),
+  /** 超时（秒，照 TSP：默认 30，最多 300）。 */
+  timeout: z.number().positive().max(300).default(30),
+}
+
+const datasetSchema = z.object(requestShape).strict()
+
+const paginatorSchema = z.discriminatedUnion('type', [
+  /** 响应里给下一页的游标：next_path 是它在响应里的位置，param 是把它传回去的上游参数；没有游标（空、缺）就是最后一页。 */
+  z
+    .object({
+      type: z.literal('cursor'),
+      param: upstreamName,
+      next_path: z.string().min(1).max(256),
+      page_size: z.number().int().positive().optional(),
+    })
+    .strict(),
+  /** 页码：param 是页码参数，first 是第一页的页码；一页不满 page_size 就是最后一页。 */
+  z
+    .object({
+      type: z.literal('page'),
+      param: upstreamName,
+      first: z.number().int().min(0).default(1),
+      page_size: z.number().int().positive(),
+    })
+    .strict(),
+  /** 偏移：param 是偏移参数，每页加 page_size；一页不满就是最后一页。 */
+  z.object({ type: z.literal('offset'), param: upstreamName, page_size: z.number().int().positive() }).strict(),
+  /** 按时间：下一页从上一页最后一条的时间起（上游的 start 一般是闭区间，重复的那条框架去掉）；一页不满就是最后一页。 */
+  z.object({ type: z.literal('time'), page_size: z.number().int().positive() }).strict(),
+])
+export type CustomPaginator = z.infer<typeof paginatorSchema>
+
+const partitionSchema = z
   .object({
-    url: z
-      .string()
-      .url()
-      .max(2048)
-      .refine((value) => /^https?:\/\//.test(value), { message: 'http or https only' }),
-    method: z.enum(['GET', 'POST']).default('GET'),
-    /** 标准参数 → 上游参数名（可带写法）；没写的照原名传。 */
-    params: z.record(z.string(), paramSchema).default({}),
-    /** 每次都带上的固定参数。 */
-    query: z.record(z.string(), z.union([z.string().max(512), z.number()])).default({}),
-    /** 响应里行数组在哪：点分路径（data.list）；空是响应本身就是数组。 */
-    response_path: z.string().max(256).default(''),
-    field_map: z.record(upstreamName, z.string().min(1).max(64)),
-    /** 标准字段 → 上游的写法。 */
-    formats: z.record(z.string(), z.string().min(1).max(32)).default({}),
-    /** 每分钟最多几次（照 TSP 的 rpm）。 */
-    rpm: z.number().int().min(1).max(6000).default(60),
-    /** 超时（秒，照 TSP：默认 30，最多 300）。 */
-    timeout: z.number().positive().max(300).default(30),
+    /** 载着品种的上游参数名；不写就必须在 url 里写 {symbol}。 */
+    param: upstreamName.optional(),
+    /** 我们的品种怎么写给上游：as_is（代码）、code、ref、suffix、prefix 或 template:…（占位见 TEMPLATE_PREFIX）。 */
+    format: z.string().min(1).max(128).default('as_is'),
   })
   .strict()
+
+const historySchema = z
+  .object({
+    ...requestShape,
+    partition: partitionSchema.default({ format: 'as_is' }),
+    paginator: paginatorSchema.optional(),
+    /** 上游不给、标准要的字段的固定值（如 definition 的 currency）。 */
+    constants: z.record(z.string(), z.union([z.string().max(128), z.number(), z.boolean()])).default({}),
+  })
+  .strict()
+export type CustomHistoryConfig = z.infer<typeof historySchema>
+
+/**
+ * 实时 v1 = 声明式轮询（决策记录 0044 的「用户源」一节）：每 interval 秒重新取 history，只推新的与变了的。
+ * lookback 是第一次与每次轮询往回看多久（秒），要盖得住两次轮询之间可能新出的记录。下限不另设：每次轮询都是一次 history 请求，
+ * 过 rpm 的限频，所以最快也只能到 rpm 允许的频率；这个下限的合理值待测（#2258 的测量票）。
+ */
+const pollSchema = z
+  .object({ interval: z.number().positive().max(86_400), lookback: z.number().positive().max(86_400) })
+  .strict()
+export type CustomPollConfig = z.infer<typeof pollSchema>
+
+/** 准入（0044 的一致性套件）要问的窗口：套件拿它去问用户的源；每个声明的 schema 都要有。 */
+const probeSchema = z
+  .object({
+    /** 品种的代码（instruments 里有的）。 */
+    instrument: z.string().min(1).max(64),
+    start: z.string().min(1).max(40),
+    end: z.string().min(1).max(40),
+    min_records: z.number().int().positive().default(1),
+  })
+  .strict()
+
+const recordSchemaConfig = z
+  .object({ history: historySchema.optional(), poll: pollSchema.optional(), probe: probeSchema })
+  .strict()
+export type CustomRecordConfig = z.infer<typeof recordSchemaConfig>
+
+const instrumentSchema = z
+  .object({
+    /** 品种的代码（我们的，不含场所）；「代码.场所」是品种 id。 */
+    code: z.string().min(1).max(64).regex(/^\S+$/),
+    base: z.string().min(1).max(32),
+    quote: z.string().min(1).max(16),
+    /** 最小价位：目录里要给，不从价格猜。 */
+    tick: z.number().positive().finite(),
+    precision: z.number().int().min(0).max(9).optional(),
+    name: z.string().min(1).max(100).optional(),
+    product: z.enum(['spot', 'perp', 'future', 'option']).default('spot'),
+  })
+  .strict()
+export type CustomInstrument = z.infer<typeof instrumentSchema>
 
 const authSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('none') }).strict(),
@@ -82,11 +225,17 @@ const configSchema = z
     name: z.string().min(1).max(64),
     note: z.string().max(500).optional(),
     auth: authSchema.default({ type: 'none' }),
-    datasets: z
-      .record(z.string(), datasetSchema)
-      .refine((value) => Object.keys(value).length > 0, { message: 'no datasets' }),
+    /** 这个源供数的场所：内置的，或用户登记的（venues.ts）。cn.* 数据集不写时是沪、深、北；记录型 schema 与别的数据集必须写。 */
+    venue: venueCodeSchema.optional(),
+    /** 这个源提供的品种：图表的品种目录，也是代码模板里 {base}、{quote} 的来源。 */
+    instruments: z.array(instrumentSchema).max(5000).default([]),
+    datasets: z.record(z.string(), datasetSchema).default({}),
+    records: z.record(z.string(), recordSchemaConfig).default({}),
   })
   .strict()
+  .refine((value) => Object.keys(value.datasets).length + Object.keys(value.records).length > 0, {
+    message: 'no datasets or records',
+  })
 
 export type CustomSourceConfig = z.infer<typeof configSchema>
 export type CustomDatasetConfig = z.infer<typeof datasetSchema>
@@ -107,22 +256,66 @@ export type ConfigProblem = {
     | 'unknown_param'
     /** id 被内置的数据源占了（sources.ts 存的时候查）。 */
     | 'reserved_id'
+    /** records 里的 schema 这一版不能按配置接。 */
+    | 'unsupported_schema'
+    | 'missing_venue'
+    | 'unknown_venue'
+    | 'missing_instruments'
+    | 'unknown_instrument'
+    | 'missing_partition'
+    | 'bad_template'
+    | 'missing_history'
+    | 'bad_probe'
   detail?: string
 }
 
 export type ParsedConfig = { ok: true; config: CustomSourceConfig } | { ok: false; problems: ConfigProblem[] }
 
-const definitionOf = (id: string): DatasetDefinition | undefined => CN_DATASETS.find((item) => item.id === id)
+export type ParseOptions = {
+  /** 用户登记过的场所（venues.ts）；内置的场所不用列。 */
+  venues?: readonly string[]
+}
 
 /** 标准参数的名字（定义的 params 是 zod object 时）。 */
 const paramNames = (definition: DatasetDefinition): string[] =>
   definition.params instanceof z.ZodObject ? Object.keys(definition.params.shape) : []
 
-/** 参数的写法：date 参数（交易日）、symbol 参数（代码）各有几种；别的参数原样传，不收写法。 */
+/** 参数的写法：date 参数（交易日）、symbol 参数（代码）、时间窗的参数各有几种；别的参数原样传，不收写法。 */
 const paramFormatsFor = (name: string): readonly string[] | null =>
-  name === 'date' ? DATE_PARAM_FORMATS : name === 'symbol' ? SYMBOL_FORMATS : null
+  name === 'date'
+    ? DATE_PARAM_FORMATS
+    : name === 'symbol'
+      ? SYMBOL_FORMATS
+      : name === 'from' || name === 'to' || name === 'start' || name === 'end'
+        ? RECORD_TIME_FORMATS
+        : null
 
-function checkDataset(id: string, dataset: CustomDatasetConfig): ConfigProblem[] {
+const formatAllowed = (allowed: readonly string[], given: string, direction: 'read' | 'write'): boolean =>
+  allowed.includes(given) || (allowed.includes('as_is') && validTemplate(given, direction))
+
+const KNOWN_VENUES: readonly string[] = VENUES.map((venue) => venue.code)
+
+function checkParams(
+  base: readonly string[],
+  params: CustomDatasetConfig['params'],
+  names: readonly string[],
+): ConfigProblem[] {
+  const problems: ConfigProblem[] = []
+  for (const [name, upstream] of Object.entries(params)) {
+    const path = [...base, 'params', name]
+    if (!names.includes(name)) {
+      problems.push({ path, code: 'unknown_param', detail: name })
+      continue
+    }
+    const allowed = paramFormatsFor(name)
+    const format = typeof upstream === 'string' ? undefined : upstream.format
+    if (format && (!allowed || !formatAllowed(allowed, format, 'write')))
+      problems.push({ path: [...path, 'format'], code: 'bad_format', detail: (allowed ?? []).join(', ') })
+  }
+  return problems
+}
+
+function checkDataset(id: string, dataset: CustomDatasetConfig, venue: string | undefined): ConfigProblem[] {
   const base = ['datasets', id]
   const definition = definitionOf(id)
   if (!definition) return [{ path: base, code: 'unknown_dataset', detail: id }]
@@ -144,29 +337,94 @@ function checkDataset(id: string, dataset: CustomDatasetConfig): ConfigProblem[]
     if (!allowed) continue
     const given = dataset.formats[target]
     if (!given) problems.push({ path: [...base, 'formats'], code: 'missing_format', detail: target })
-    else if (!allowed.includes(given))
+    else if (!formatAllowed(allowed, given, 'read'))
       problems.push({ path: [...base, 'formats', target], code: 'bad_format', detail: allowed.join(', ') })
+    else if (
+      field.name === 'symbol' &&
+      given !== 'ref' &&
+      given !== 'suffix' &&
+      given !== 'prefix' &&
+      given !== 'code' &&
+      !venue
+    )
+      // as_is 与模板拼出来的只是代码，场所要配置给。
+      problems.push({ path: [...base, 'formats', target], code: 'missing_venue', detail: given })
   }
   for (const target of Object.keys(dataset.formats))
     if (!mapped.has(target))
       problems.push({ path: [...base, 'formats', target], code: 'unknown_field', detail: target })
-  const params = paramNames(definition)
-  for (const [name, upstream] of Object.entries(dataset.params)) {
-    const path = [...base, 'params', name]
-    if (!params.includes(name)) {
-      problems.push({ path, code: 'unknown_param', detail: name })
-      continue
-    }
-    const allowed = paramFormatsFor(name)
-    const format = typeof upstream === 'string' ? undefined : upstream.format
-    if (format && (!allowed || !allowed.includes(format)))
-      problems.push({ path: [...path, 'format'], code: 'bad_format', detail: (allowed ?? []).join(', ') })
+  problems.push(...checkParams(base, dataset.params, paramNames(definition)))
+  return problems
+}
+
+const CODE_ONLY_WRITE = new Set(['as_is', 'code', 'ref', 'suffix', 'prefix'])
+
+function checkRecord(schema: string, record: CustomRecordConfig, config: CustomSourceConfig): ConfigProblem[] {
+  const base = ['records', schema]
+  if (!isConfigurableSchema(schema)) return [{ path: base, code: 'unsupported_schema', detail: schema }]
+  const problems: ConfigProblem[] = []
+  const history = record.history
+  if (!history) return [{ path: base, code: 'missing_history', detail: schema }]
+  const specs = RECORD_FIELDS[schema as ConfigurableSchema]
+  const mapped = new Set<string>()
+  for (const [upstream, target] of Object.entries(history.field_map)) {
+    const path = [...base, 'history', 'field_map', upstream]
+    if (!fieldSpecOf(schema as ConfigurableSchema, target))
+      problems.push({ path, code: 'unknown_field', detail: target })
+    else if (mapped.has(target)) problems.push({ path, code: 'duplicate_field', detail: target })
+    mapped.add(target)
   }
+  for (const name of Object.keys(history.constants)) {
+    const path = [...base, 'history', 'constants', name]
+    if (!fieldSpecOf(schema as ConfigurableSchema, name)) problems.push({ path, code: 'unknown_field', detail: name })
+    else if (mapped.has(name)) problems.push({ path, code: 'duplicate_field', detail: name })
+    mapped.add(name)
+  }
+  // 必填的字段没映射也没给常量；有默认值的（definition 的 raw_symbol、exchange 等）不在必填里。
+  for (const spec of specs)
+    if (spec.required && !mapped.has(spec.name))
+      problems.push({ path: [...base, 'history', 'field_map'], code: 'missing_field', detail: spec.name })
+  if (schema === 'statistics' && !mapped.has('price') && !mapped.has('quantity'))
+    problems.push({ path: [...base, 'history', 'field_map'], code: 'missing_field', detail: 'price | quantity' })
+  for (const target of mapped) {
+    const spec = fieldSpecOf(schema as ConfigurableSchema, target)
+    const allowed = spec && recordFormatsFor(spec.kind)
+    if (!allowed) continue
+    const given = history.formats[target]
+    if (!given) problems.push({ path: [...base, 'history', 'formats'], code: 'missing_format', detail: target })
+    else if (!allowed.includes(given))
+      problems.push({ path: [...base, 'history', 'formats', target], code: 'bad_format', detail: allowed.join(', ') })
+  }
+  for (const target of Object.keys(history.formats))
+    if (!mapped.has(target))
+      problems.push({ path: [...base, 'history', 'formats', target], code: 'unknown_field', detail: target })
+  problems.push(...checkParams([...base, 'history'], history.params, ['start', 'end', 'limit']))
+  // 品种怎么传：参数或 url 里的 {symbol}，二者至少一个；写法要认得。
+  const { partition } = history
+  if (!partition.param && !history.url.includes('{symbol}'))
+    problems.push({ path: [...base, 'history', 'partition'], code: 'missing_partition' })
+  if (!CODE_ONLY_WRITE.has(partition.format) && !validTemplate(partition.format, 'write'))
+    problems.push({
+      path: [...base, 'history', 'partition', 'format'],
+      code: 'bad_template',
+      detail: partition.format,
+    })
+  // 准入窗口里的品种要在 instruments 里；时间要能读。
+  if (!config.instruments.some((item) => item.code === record.probe.instrument))
+    problems.push({
+      path: [...base, 'probe', 'instrument'],
+      code: 'unknown_instrument',
+      detail: record.probe.instrument,
+    })
+  const start = Date.parse(record.probe.start)
+  const end = Date.parse(record.probe.end)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    problems.push({ path: [...base, 'probe'], code: 'bad_probe' })
   return problems
 }
 
 /** YAML 原文 → 校验过的配置，或者问题清单。重复的键在 YAML 这一层就报（yaml 默认 uniqueKeys）。 */
-export function parseConfig(text: string): ParsedConfig {
+export function parseConfig(text: string, options: ParseOptions = {}): ParsedConfig {
   const document = parseDocument(text)
   if (document.errors.length > 0)
     return { ok: false, problems: document.errors.map((error) => ({ path: [], code: 'yaml', detail: error.message })) }
@@ -180,8 +438,27 @@ export function parseConfig(text: string): ParsedConfig {
         detail: issue.message,
       })),
     }
-  const problems = Object.entries(parsed.data.datasets).flatMap(([id, dataset]) => checkDataset(id, dataset))
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, config: parsed.data }
+  const config = parsed.data
+  const venues = options.venues ?? []
+  const problems: ConfigProblem[] = []
+  const needsVenue =
+    Object.keys(config.records).length > 0 || Object.keys(config.datasets).some((id) => !isCnDataset(id))
+  if (needsVenue && !config.venue) problems.push({ path: ['venue'], code: 'missing_venue' })
+  if (config.venue && !KNOWN_VENUES.includes(config.venue) && !venues.includes(config.venue))
+    problems.push({ path: ['venue'], code: 'unknown_venue', detail: config.venue })
+  if (Object.keys(config.records).length > 0 && config.instruments.length === 0)
+    problems.push({ path: ['instruments'], code: 'missing_instruments' })
+  for (const [id, dataset] of Object.entries(config.datasets)) problems.push(...checkDataset(id, dataset, config.venue))
+  for (const [schema, record] of Object.entries(config.records)) problems.push(...checkRecord(schema, record, config))
+  // 同一个问题可能从几处报出来（venue 缺），去重。
+  const seen = new Set<string>()
+  const unique = problems.filter((problem) => {
+    const key = `${problem.path.join('.')}|${problem.code}|${problem.detail ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  return unique.length > 0 ? { ok: false, problems: unique } : { ok: true, config }
 }
 
 /** 这个连接的一个数据集对应的标准定义（配置校验过，一定有）。 */
