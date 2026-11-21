@@ -219,7 +219,8 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
       const query = inner.bind(source)
       const retryAt = new Map<string, number>()
       const reported = new Set<string>()
-      let running = false
+      /** 正在跑的那一轮；没在跑是 null。 */
+      let round: Promise<void> | null = null
 
       /** 这张表描述的是不是 date 这一天（asOf 落在那天的北京时间里）。 */
       const describesDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
@@ -283,16 +284,16 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
         for (const spec of SERIES) await attempt(spec, today)
       }
 
-      function run() {
-        if (running) return
-        running = true
-        tick()
+      // 跑的时候又到点：不另起一轮，交回正在跑的那一轮。真时钟不看返回值；测试的手动时钟拿它等这一轮跑完（#2215）。
+      function run(): Promise<void> {
+        round ??= tick()
           .catch((error: unknown) => log?.('A 股日序列存档：这一轮出错', error))
           .finally(() => {
-            running = false
+            round = null
           })
+        return round
       }
-      run()
+      void run()
       clock.every(MINUTE, run)
 
       async function missing(date: string, key: string): Promise<never> {
