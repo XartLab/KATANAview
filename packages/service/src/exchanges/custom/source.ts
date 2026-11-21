@@ -125,10 +125,18 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
       let stopped = false
       let running = false
 
-      const keyOf = (record: RecordOf<S>) => {
+      /**
+       * 去重键。没有成交号的按整条记录，再带上它在这一次结果里是第几次出现：同一时刻两笔一模一样的成交是两笔，
+       * 不能当成一笔（同 history.ts 时间翻页按次数去重）；下一次轮询取回同样的几笔，键也一样，不会重复推。
+       */
+      const keyOf = (record: RecordOf<S>, occurrences: Map<string, number>) => {
         if (interval !== null) return `${record.hd.ts_event}`
         const id = (record as { x_trade_id?: string }).x_trade_id
-        return id === undefined ? signatureOf(record) : `id:${id}`
+        if (id !== undefined) return `id:${id}`
+        const signature = signatureOf(record)
+        const nth = occurrences.get(signature) ?? 0
+        occurrences.set(signature, nth + 1)
+        return `${signature}#${nth}`
       }
 
       const tick = async () => {
@@ -150,9 +158,10 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
             { provider: providers.get(schema)!, token: await tokenOf() },
           )
           const fresh: RecordOf<S>[] = []
+          const occurrences = new Map<string, number>()
           for (const record of records) {
             const at = record.hd.ts_event
-            const key = keyOf(record)
+            const key = keyOf(record, occurrences)
             const signature = signatureOf(record)
             const known = seen.get(key)
             if (interval !== null) {

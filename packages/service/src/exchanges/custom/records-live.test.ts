@@ -245,6 +245,32 @@ describe('用户源的实时：声明式轮询', () => {
   })
 })
 
+describe('逐笔没有成交号：按整条记录去重，但同一时刻两笔一模一样的成交都推', () => {
+  it('上游同一时刻给两笔一样的成交：两笔都推；再轮询几次不多推', async () => {
+    const time = manualClock(START)
+    const exchange = createFakeExchange({ now: time.clock.now })
+    const doubled = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const body = (await (await exchange.fetch(input, init)).json()) as { data: { trades: unknown[] } }
+      body.data.trades = body.data.trades.flatMap((trade) => [trade, trade])
+      return new Response(JSON.stringify(body))
+    }) as typeof fetch
+    const text = TRADES_YAML.replace(', id: x_trade_id', '')
+    const source = createRecordSource(configOf(text), { clock: time.clock, fetch: doubled })
+    const { got } = collect(source, 'trades')
+    await source.settle()
+    time.advance(30_000)
+    await source.settle()
+    time.advance(5_000)
+    await source.settle()
+    const at = got.map((trade) => trade.hd.ts_event)
+    expect(at.length).toBeGreaterThan(0)
+    // 每个时刻正好两笔：不漏第二笔，也不在后面几次轮询里重复推
+    const counts = new Map<bigint, number>()
+    for (const t of at) counts.set(t, (counts.get(t) ?? 0) + 1)
+    expect([...counts.values()].every((n) => n === 2)).toBe(true)
+  })
+})
+
 describe('图表的 subscribeBars 走同一条路', () => {
   it('声明了轮询的周期：推 Bar，同一根的更新是同一个 time；退订', async () => {
     const { time, source } = rig()
