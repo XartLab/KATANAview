@@ -4,13 +4,14 @@ import {
   BOARD_SCREEN_ROWS,
   boardScreenRows,
   BUILT_IN_BOARDS,
+  regionOf,
   type Board,
   type BoardPlace,
 } from '../../analysis/board'
 
 // 看板跟着面板大小排（#1801，用户 2026-11-12「面板还得是支持自适应的，现在缩放面板已经炸了」）。
 // 原先永远是 40 列 × 一屏的行数、按面板宽高等比拉伸：面板一窄，7 列的格子只剩一百多像素，表里的数被拦腰截断；
-// 面板一矮，行高压到 16px，状态条的字叠在一起、下面几格掉出看板。
+// 面板一矮，行高压到 16px，报头的字叠在一起、下面几格掉出看板。
 //
 // 现在照 layout.md「响应」一节的路子（窄了先合并、再堆叠）分三档，按面板自己的宽度（不看窗口）选：
 // - full：存着的布局原样（40 列），可以编辑布局；
@@ -22,7 +23,7 @@ import {
 /**
  * 一格最窄多少像素。看板里最窄的表在格子不到 250px 时只留三列（board.css 的 @container board-tile），三列是 4 个字的名字、
  * 「11,197.98」、「-1.68%」：2026-11-12 在综合看盘上实测，222px（1280 宽时的 7 列格）放得下，179px（1024 宽）把涨跌幅截成「-0」，
- * 取 210。状态条不算：它窄了左右滚动。
+ * 取 210。报头不算：它窄了左右滚动。
  */
 export const MIN_TILE_PX = 210
 
@@ -45,9 +46,9 @@ export type BoardFit = {
 /** 阅读顺序：先上后下，同一行先左后右。 */
 const reading = (board: Board) => [...board.tiles].sort((a, b) => a.y - b.y || a.x - b.x)
 
-/** 一份布局里最窄的一格（不算状态条）占几列；没有别的格子时按整行算。 */
+/** 一份布局里最窄的一格（不算报头）占几列；没有别的格子时按整行算。 */
 function narrowest(board: Board): number {
-  const widths = board.tiles.filter((tile) => tile.role !== 'strip').map((tile) => tile.w)
+  const widths = board.tiles.filter((tile) => regionOf(tile) !== 'masthead').map((tile) => tile.w)
   return widths.length > 0 ? Math.min(...widths) : BOARD_COLS
 }
 
@@ -81,7 +82,7 @@ function halfPlaces(board: Board): BoardPlace[] {
     x = 0
   }
   for (const tile of reading(board)) {
-    const w = tile.role === 'strip' ? HALF_COLS : Math.min(tile.w, HALF_COLS)
+    const w = regionOf(tile) === 'masthead' ? HALF_COLS : Math.min(tile.w, HALF_COLS)
     if (x + w > HALF_COLS) close()
     row.push({ id: tile.id, x, y, w, h: tile.h })
     x += w

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Info, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
+import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo, useState } from 'react'
-import type { BoardAction, BoardTile as Tile } from '../../analysis/board'
+import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
@@ -37,7 +38,7 @@ export function BoardTile({
 }: {
   ctx: PanelContext
   tile: Tile
-  /** 格号（从 1 起，按阅读顺序，状态条不编号）；没有就不写。 */
+  /** 格号（从 1 起，按阅读顺序，报头不编号）；没有就不写。 */
   index?: number
   edit: boolean
   maximized: boolean
@@ -48,6 +49,7 @@ export function BoardTile({
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
   const tool = tile.tools[tile.active] ?? tile.tools[0]
+  const region = regionOf(tile)
   const name = boardToolName(tool)
   // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
@@ -104,7 +106,7 @@ export function BoardTile({
   )
   return (
     <section
-      className={`kc-board-tile${tile.role ? ` is-${tile.role}` : ''}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${status}` : ''}`}
+      className={`kc-board-tile is-${region}${maximized ? ' is-max' : ''}${pending ? ' is-pending' : ''}${empty ? ` is-idle is-${status}` : ''}`}
       aria-label={name}
       data-tile={tile.id}
     >
@@ -186,11 +188,14 @@ export function BoardTile({
         </span>
       </header>
       <div className="kc-board-tile-body">
-        {brief ? (
-          <BriefTile key={tool} ctx={inner} module={brief} />
-        ) : (
-          <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
-        )}
+        {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
+        <EmphasisProvider value={REGION_EMPHASIS[region]}>
+          {brief ? (
+            <BriefTile key={tool} ctx={inner} module={brief} />
+          ) : (
+            <AnalysisBody key={tool} ctx={inner} onFetch={onFetch} compact />
+          )}
+        </EmphasisProvider>
       </div>
       {source && !empty && !pending ? <div className="kc-board-source">{source}</div> : null}
       {empty ? (

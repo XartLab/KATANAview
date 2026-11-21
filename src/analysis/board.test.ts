@@ -10,6 +10,11 @@ import {
   boardRows,
   boardText,
   boardTools,
+  checkBoard,
+  readBoard,
+  regionOf,
+  REGION_EMPHASIS,
+  BOARD_REGIONS,
   BUILT_IN_BOARDS,
   builtInBoardSettings,
   MAX_BOARD_CHARS,
@@ -48,12 +53,18 @@ describe('parseBoard', () => {
     expect(parseBoard(JSON.stringify({ tiles: [twin, twin] }))).toBeNull()
   })
 
-  it('格子的分量：strip、main 留着，别的写法丢掉', () => {
-    const one = (role: unknown) =>
-      parseBoard(JSON.stringify({ tiles: [{ id: 'a', x: 0, y: 0, w: 8, h: 6, tools: ['x'], role }] }))?.tiles[0].role
-    expect(one('strip')).toBe('strip')
-    expect(one('main')).toBe('main')
-    expect(one('huge')).toBeUndefined()
+  it('格子的区域：四种留着，不写与别的写法都是次级；旧存档的 role 直接丢', () => {
+    const one = (extra: object, at = { x: 0, y: 0, w: 8, h: 6 }) =>
+      parseBoard(JSON.stringify({ tiles: [{ id: 'a', ...at, tools: ['x'], ...extra }] }))?.tiles[0]
+    expect(one({ region: 'masthead' })?.region).toBe('masthead')
+    expect(one({ region: 'lead' })?.region).toBe('lead')
+    expect(one({ region: 'rail' }, { x: 32, y: 0, w: 8, h: 6 })?.region).toBe('rail')
+    expect(regionOf(one({ region: 'secondary' })!)).toBe('secondary')
+    expect(regionOf(one({})!)).toBe('secondary')
+    expect(regionOf(one({ region: 'huge' })!)).toBe('secondary')
+    const old = one({ role: 'strip' })!
+    expect(regionOf(old)).toBe('secondary')
+    expect('role' in old).toBe(false)
   })
 
   it('active 越界回到第一个页签；不属于这一格工具的输入值丢掉', () => {
@@ -151,16 +162,112 @@ describe('applyBoardAction', () => {
       expect(applyBoardAction(start, { type: 'layout', items: [item] })).toBe(start)
   })
 
-  it('一屏至少按 24 行分；格子排到 24 行以下才加行；最小尺寸状态条与普通格不同', () => {
+  it('一屏至少按 24 行分；格子排到 24 行以下才加行；最小尺寸报头与普通格不同', () => {
     expect(boardScreenRows(board())).toBe(BOARD_SCREEN_ROWS)
     const tall = applyBoardAction(board(), { type: 'layout', items: [{ id: 'a', x: 0, y: 20, w: 20, h: 10 }] })
     expect(boardScreenRows(tall)).toBe(30)
-    expect(tileMinSize({ ...board().tiles[0], role: 'strip' })).toEqual({ w: 8, h: 2 })
+    expect(tileMinSize({ ...board().tiles[0], region: 'masthead' })).toEqual({ w: 8, h: 2 })
     expect(tileMinSize(board().tiles[0])).toEqual({ w: 4, h: 3 })
   })
 
   it('移除一格', () => {
     expect(applyBoardAction(board(), { type: 'remove', tile: 'a' }).tiles.map((item) => item.id)).toEqual(['b'])
+  })
+})
+
+// 决策记录 0059：区域跟位置要对得上，对不上的降成次级并报原因。
+describe('看板区域', () => {
+  const at = (id: string, x: number, y: number, w: number, h: number, region?: string) => ({
+    id,
+    x,
+    y,
+    w,
+    h,
+    tools: ['cn-indices'],
+    active: 0,
+    ...(region ? { region } : {}),
+  })
+  const read = (...tiles: object[]) => readBoard(JSON.stringify({ tiles }))!
+  const regionsOf = (result: ReturnType<typeof read>) => result.board.tiles.map((tile) => regionOf(tile))
+
+  it('合规则的区域原样留着，没有报错', () => {
+    const result = read(
+      at('m', 0, 0, 40, 2, 'masthead'),
+      at('a', 0, 2, 12, 10, 'lead'),
+      at('b', 12, 2, 12, 10, 'lead'),
+      at('c', 0, 12, 24, 12),
+      at('r', 32, 2, 8, 22, 'rail'),
+    )
+    expect(result.problems).toEqual([])
+    expect(regionsOf(result)).toEqual(['masthead', 'lead', 'lead', 'secondary', 'rail'])
+  })
+
+  it('报头只能在第 0 行：不在的降成次级并报原因', () => {
+    const result = read(at('m', 0, 2, 40, 2, 'masthead'))
+    expect(regionsOf(result)).toEqual(['secondary'])
+    expect(result.problems).toMatchObject([{ tile: 'm', region: 'masthead' }])
+  })
+
+  it('头条只有一个带：同 y 同 h 的并排算一个带，别的头条降成次级，以阅读顺序里第一个为准', () => {
+    const result = read(
+      at('a', 0, 2, 12, 10, 'lead'),
+      at('b', 12, 2, 12, 10, 'lead'),
+      at('c', 0, 12, 12, 10, 'lead'),
+      at('d', 12, 12, 12, 8, 'lead'),
+    )
+    expect(regionsOf(result)).toEqual(['lead', 'lead', 'secondary', 'secondary'])
+    expect(result.problems.map((problem) => problem.tile)).toEqual(['c', 'd'])
+    // 同 y 不同 h 也不是一个带。
+    expect(regionsOf(read(at('a', 0, 2, 12, 10, 'lead'), at('b', 12, 2, 12, 8, 'lead')))).toEqual(['lead', 'secondary'])
+  })
+
+  it('边栏要贴右边：x + w 不到 40 的降成次级', () => {
+    const result = read(at('r', 30, 2, 8, 22, 'rail'), at('s', 32, 2, 8, 22, 'rail'))
+    expect(regionsOf(result)).toEqual(['secondary', 'rail'])
+    expect(result.problems).toMatchObject([{ tile: 'r', region: 'rail' }])
+  })
+
+  it('checkBoard 只报不改；降级后的看板再查没有问题', () => {
+    const raw = { tiles: [{ ...at('r', 0, 2, 8, 22), region: 'rail' as const }] }
+    expect(checkBoard(raw)).toHaveLength(1)
+    expect(raw.tiles[0].region).toBe('rail')
+    expect(checkBoard(read(at('r', 0, 2, 8, 22, 'rail')).board)).toEqual([])
+  })
+
+  it('区域定默认分量：报头 hero、头条与次级 standard、边栏 compact', () => {
+    expect(BOARD_REGIONS.map((region) => REGION_EMPHASIS[region])).toEqual(['hero', 'standard', 'standard', 'compact'])
+  })
+
+  it('内置看板的区域都合规则，不靠读取时降级', () => {
+    for (const item of BUILT_IN_BOARDS) {
+      expect(checkBoard(item.board)).toEqual([])
+      expect(item.board.tiles.filter((tile) => tile.region === 'masthead').length).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('「综合看盘」照金样例：整宽报头、左起 23 列的头条带、最右 8 列通高的边栏、头条带下面一排次级', () => {
+    const live = BUILT_IN_BOARDS.find((item) => item.id === 'cn-live')!.board
+    const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
+    expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 2 }])
+    const lead = by('lead')
+    expect(lead.map((tile) => tile.tools[0])).toEqual(['cn-themes', 'cn-limit-ladder'])
+    expect(Math.max(...lead.map((tile) => tile.x + tile.w))).toBe(23)
+    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`)).size).toBe(1)
+    expect(by('rail')).toMatchObject([
+      { x: 32, y: 2, w: 8, h: 22, tools: ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'] },
+    ])
+    const below = by('secondary').filter((tile) => tile.y >= lead[0].y + lead[0].h)
+    expect(below.map((tile) => tile.tools[0])).toEqual([
+      'cn-indices',
+      'cn-limit-pools',
+      'cn-limit-pools',
+      'cn-speed-up',
+    ])
+  })
+
+  it('一格的区域换成别的写法（旧存档的 role）不再认', () => {
+    const result = read({ ...at('a', 0, 0, 8, 6), role: 'main' })
+    expect(regionsOf(result)).toEqual(['secondary'])
   })
 })
 
