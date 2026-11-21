@@ -199,6 +199,20 @@ describe('A 股异动探测（#2236）', () => {
       expect(monday.map((e) => [e.subject, e.key])).toEqual([['BK1', `cn.board:BK1:${MON}`]])
     })
 
+    it('盘中上游某一轮回空表：键不清，下一轮同一张表回来不重报（审阅 #2247 复审）', () => {
+      const detector = createCnDetector()
+      const row = change('limit_up_seal', '600519', '09:40', 10, MON)
+      detector.poll({ changes: [], boards: [], now: at('09:30', MON) })
+      expect(detector.poll({ changes: [row], boards: [], now: at('09:42', MON) }).map((e) => e.kind)).toEqual([
+        'limit_up',
+      ])
+      expect(detector.poll({ changes: [], boards: [], now: at('09:43', MON) })).toEqual([])
+      expect(detector.poll({ changes: [row], boards: [], now: at('09:44', MON) })).toEqual([])
+      // 取数失败（null）同样不清。
+      detector.poll({ changes: null, boards: null, now: at('09:45', MON) })
+      expect(detector.poll({ changes: [row], boards: [], now: at('09:46', MON) })).toEqual([])
+    })
+
     it('个股异动的去重键留到上游不再给这一行：隔了很多天上游还给着，就一直不重报；上游不再给了，键才清掉', () => {
       const detector = createCnDetector()
       const row = change('limit_up_seal', '600519', '10:15', 10, FRI)

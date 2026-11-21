@@ -114,8 +114,8 @@ export type CnDetector = {
 }
 
 export function createCnDetector(): CnDetector {
-  /** 已处理过的个股异动的键：留到上游不再给这一行为止（不按天数清，周末与长假里上游还给着上一交易日的表）。 */
-  const seenChanges = new Set<string>()
+  /** 已处理过的个股异动的键 → 这一行的时刻：只在交易日变了、上游又不再给这一行时才清（周末与长假里上游还给着上一交易日的表）。 */
+  const seenChanges = new Map<string, number>()
   /** 已出过的板块事件的键（板块代码|交易日）→ 交易日；交易日过去了才清。 */
   const seenBoards = new Map<string, string>()
   /** 这个交易日里打开过涨停的品种 → 打开的时刻。 */
@@ -123,7 +123,16 @@ export function createCnDetector(): CnDetector {
   let changesBaselined = false
   let boardsBaselined = false
 
-  const fromChanges = (rows: readonly DatasetRow[], baseline: boolean): CnWatchEvent[] => {
+  /**
+   * 清键：上一个交易日及更早的行，上游不再给了才清（上游换了新一天的表）。当天的键不清：盘中某一轮上游回空表（rc=0、data=null）
+   * 或这一页翻丢了几行，下一轮同一张表回来不能整批重报（审阅 #2247 复审）。
+   */
+  const forget = (present: ReadonlySet<string>, now: number) => {
+    const today = dateIndex(sessionDateOf(now))
+    for (const [key, time] of seenChanges) if (dayOf(time) < today && !present.has(key)) seenChanges.delete(key)
+  }
+
+  const fromChanges = (rows: readonly DatasetRow[], baseline: boolean, now: number): CnWatchEvent[] => {
     const events: CnWatchEvent[] = []
     const present = new Set<string>()
     const ordered = rows
@@ -138,7 +147,7 @@ export function createCnDetector(): CnDetector {
       const key = `${type}|${symbol}|${time}`
       present.add(key)
       if (seenChanges.has(key)) continue
-      seenChanges.add(key)
+      seenChanges.set(key, time)
       const kind = ((): CnWatchKind | null => {
         if (type === 'limit_up_open') {
           opened.set(symbol, time)
@@ -168,8 +177,7 @@ export function createCnDetector(): CnDetector {
         changePercent: num(row.changePercent),
       })
     }
-    // 上游不再给的行：键清掉（换了交易日、上游换了一张新表）。
-    for (const key of seenChanges) if (!present.has(key)) seenChanges.delete(key)
+    forget(present, now)
     return events
   }
 
@@ -206,7 +214,7 @@ export function createCnDetector(): CnDetector {
       for (const [symbol, at] of opened) if (dayOf(at) < dateIndex(date)) opened.delete(symbol)
       if (changes) {
         // 盘外上游给的是上一交易日的表：记下、不出事件（跟第一次取到一样当基线）。
-        events.push(...fromChanges(changes, !changesBaselined || !changesLive(now)))
+        events.push(...fromChanges(changes, !changesBaselined || !changesLive(now), now))
         changesBaselined = true
       }
       if (boards) {
