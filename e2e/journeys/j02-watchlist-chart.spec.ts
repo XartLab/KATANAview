@@ -65,4 +65,19 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await page.getByRole('dialog').getByRole('row', { name: /SIM3/ }).first().click()
     await expect(chart(page).locator('.kc-legend-row.is-compare')).toContainText('SIM3')
   })
+
+  await test.step('6. 图表聚焦时逐键敲 A 股简称的拼音首字母，回车换过去（#2235）', async () => {
+    // 车道里的模拟沪主板（605990.XSHG，简称「模拟沪主板」）：mnhzb 是它的首字母；深主板、创业板等别的模拟品种首字母不同。
+    await chart(page)
+      .locator('.kc-chart-plot')
+      .click({ position: { x: 200, y: 200 } })
+    await page.keyboard.press('m')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    for (const letter of 'nhzb') await page.keyboard.press(letter)
+    await expect(dialog.getByRole('searchbox').or(dialog.getByRole('textbox')).first()).toHaveValue(/^mnhzb$/i)
+    await expect(dialog.getByRole('row').first()).toContainText('605990')
+    await page.keyboard.press('Enter')
+    await expect(chart(page).getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
+  })
 })
