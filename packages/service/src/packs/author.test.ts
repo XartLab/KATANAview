@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // katana-pack 的 create 与 check（#2060）：从模板起包、校验过、坏清单不过、两个样板包过；check 不联网（--offline），试取在 uzi 的映射测试里走真运行器。
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { checkPack, createPack, formatReport, idFromDir, widgetBuilds } from './author.ts'
+import { buildWidget, checkPack, createPack, formatReport, idFromDir, widgetBuilds } from './author.ts'
 import { devInstall } from './author-dev.ts'
 import { main } from './author-cli.ts'
 import { PackError } from './types.ts'
@@ -210,4 +210,22 @@ describe('命令行路径', () => {
     expect(service.bin['katana-pack']).toBe('./bin/katana-pack.mjs')
     expect(existsSync(join(EXAMPLES, '..', 'bin', 'katana-pack.mjs'))).toBe(true)
   })
+})
+
+describe('katana-pack 编译带 KatanaUI 的示例部件', () => {
+  it('单文件脚本：样式与字体按 data: 内联，没有外链，部件源码里的类型引用也能过', async () => {
+    const dir = join(tmp(), 'katana-pack-built')
+    await createPack(dir)
+    // 模板 README 的第一步：optional/widget/src 搬成 widgets-src。
+    cpSync(join(dir, 'optional/widget/src'), join(dir, 'widgets-src'), { recursive: true })
+    const out = await buildWidget(dir, { entry: 'dist/widget.js', source: join(dir, 'widgets-src/widget.tsx') })
+    const code = readFileSync(out, 'utf8')
+    // 沙箱页的 CSP 只放行内联脚本、内联样式与 data: 的字体：产物里不能指向任何外部地址。
+    expect(code).toContain('createElement("style")')
+    expect(code).toMatch(/data:font\/woff2;base64,/)
+    expect(code).not.toMatch(/url\(["']?https?:/)
+    expect(code).not.toMatch(/@import/)
+    // 旁边没有单独的 .css 文件（会被页面的 CSP 挡住）。
+    expect(existsSync(join(dir, 'dist', 'style.css'))).toBe(false)
+  }, 120_000)
 })

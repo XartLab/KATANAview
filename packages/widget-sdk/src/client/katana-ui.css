@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: MIT */
+/* 部件里用 @katana-ui/react 时，在入口里引这一份：`import '@katana/widget-sdk/client/katana-ui.css'`（#2237）。
+   它让部件里的 KatanaUI 件长得跟宿主里的一样：
+   1. tokens.css：全套 token 的 CSS 变量。主题（Console / Graphite）、涨跌色、透明度由宿主推来的 data-theme、data-updown、data-transparency 开关选
+      （SDK 客户端写到 iframe 的 <html>，见 WidgetContext.appearance）；宿主推的那批颜色变量再盖在上面，扩展配色也跟着走。
+   2. ui.css：KatanaUI 的 Tailwind 主题与各件的样式；katana-pack 的编译步骤里 Tailwind 会处理它。
+   3. 字体：跟宿主同一套（界面 Inter Variable，等宽 JetBrains Mono，都是 OFL），只带拉丁子集，按 data: 内联进脚本——沙箱页的 CSP 只放行 data: 的字体，
+      不从网络取。汉字落到系统字体，跟宿主一样。点阵、LCD、宽体标题用到的字体（Doto、DM Mono、Michroma 等）不在这里：要用就另加一行
+      `@import '@katana-ui/react/fonts.css'`（会多约 250 KB，实测见 docs/contributing/packs.md）。
+   字体文件出处与许可：@fontsource-variable/inter 5.3.0、@fontsource/jetbrains-mono 5.3.0，SIL OFL 1.1。 */
+@import '@katana-ui/tokens/tokens.css';
+@import '@katana-ui/react/ui.css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

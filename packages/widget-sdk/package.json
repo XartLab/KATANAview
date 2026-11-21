@@ -25,7 +25,8 @@
     "./client": "./src/client/index.ts",
     "./client/react": "./src/client/react.ts",
     "./host": "./src/host/index.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./client/katana-ui.css": "./src/client/katana-ui.css"
   },
   "scripts": {
     "test": "vp test run",

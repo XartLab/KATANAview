@@ -27,7 +27,16 @@ export type WidgetContext = {
   params: Record<string, JsonValue>
   /** 主题 token：CSS 变量名（`--bg-100`）→ 值。SDK 的客户端会把它们写到 `:root`；主题切换时宿主再推一次。 */
   tokens: Record<string, string>
+  /**
+   * 根节点上的外观开关（`data-theme`、`data-updown`、`data-transparency`，只有 WIDGET_APPEARANCE 这几个名字），客户端原样写到 iframe 的 `<html>`。
+   * 用 @katana-ui/react 的部件把 KatanaUI 的 tokens.css 一起打进来，这几个开关就让它跟宿主同一套主题与涨跌色；没开的不出现。
+   */
+  appearance: Partial<Record<(typeof WIDGET_APPEARANCE)[number], string>>
 }
+
+/** 宿主推给部件的外观开关的名字（`<html>` 上 `data-<名字>`）；值只许小写字母与短横线，客户端按这个形状核对再写。 */
+export const WIDGET_APPEARANCE = ['theme', 'updown', 'transparency'] as const
+export const APPEARANCE_VALUE = /^[a-z][a-z-]{0,31}$/
 
 /**
  * 数据集目录里的类型（`katana-pack types` 生成，按数据集编号登记）：生成的 `.d.ts` 往这个接口里加项，每项是 `{ params, row }`，

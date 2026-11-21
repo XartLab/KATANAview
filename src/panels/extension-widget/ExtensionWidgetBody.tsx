@@ -16,7 +16,7 @@ import type { PanelContext } from '../kit/types'
 import { createWidgetApi } from './widget-api'
 import { parseParams } from './widget-params'
 import { locateWidget } from './widget-source'
-import { readWidgetTokens } from './widget-tokens'
+import { readWidgetAppearance, readWidgetTokens } from './widget-tokens'
 
 // 扩展部件（规格 #2056 第 10 条、决策记录 0053）：设置里存扩展 id、部件 id 与参数；部件页由本机服务在独立子域下出，放进一个沙箱 iframe（realm），
 // 一格一个。部件抛错、心跳超时、消息洪水、握手失败时只停这一格，格子写原因并给「重载」，别的格子不受影响。
@@ -65,9 +65,15 @@ export function ExtensionWidgetBody({ ctx }: { ctx: PanelContext }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [theme],
   )
+  const appearance = useMemo(
+    () => readWidgetAppearance(),
+    // 同 tokens：主题、涨跌色、透明度换了要重读根节点的开关。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [theme],
+  )
   const context = useMemo<WidgetContext>(
-    () => ({ symbol, group, interval, locale, params: parseParams(paramsText), tokens }),
-    [symbol, group, interval, locale, paramsText, tokens],
+    () => ({ symbol, group, interval, locale, params: parseParams(paramsText), tokens, appearance }),
+    [symbol, group, interval, locale, paramsText, tokens, appearance],
   )
 
   // 最新的 ctx、上下文、连接：不让它们的变化重建 iframe（重建会丢部件的状态）。

@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import type { Plugin } from 'vite'
 import { createRunnerHost } from '../runners/host.ts'
 import { standardOf } from '../exchanges/custom/config.ts'
 import { providerFor, queryCustom } from '../exchanges/custom/query.ts'
@@ -350,13 +351,57 @@ async function repoRoot(): Promise<string> {
   throw new PackError('找不到仓库根：部件现在只能在 KatanaConsole 仓库里编译（SDK 还没发布到 npm）')
 }
 
-/** 把一个部件源码打成单文件脚本（IIFE，React 与 SDK 一起打进去）；照 e2e/fixtures/extensions/build.mjs。 */
+/**
+ * 部件页的 CSP 只放行内联脚本与 data: 的字体、图片，没有外链样式（决策记录 0053）：所以部件的 CSS 不能是旁边的 .css 文件，要连同字体一起进入口脚本里，
+ * 运行时由脚本往 `<head>` 放一个 `<style>`（样式放行 'unsafe-inline'）。做法同 vite-plugin-css-injected-by-js（MIT，2026-11-21 读它的 README，只取这个做法，没有抄代码）。
+ */
+function injectCssPlugin(): Plugin {
+  return {
+    name: 'katana-widget-inject-css',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const css: string[] = []
+      for (const [name, asset] of Object.entries(bundle)) {
+        if (asset.type === 'asset' && name.endsWith('.css')) {
+          css.push(String(asset.source))
+          delete bundle[name]
+        }
+      }
+      if (css.length === 0) return
+      const chunk = Object.values(bundle).find((item) => item.type === 'chunk' && item.isEntry)
+      if (chunk?.type !== 'chunk') throw new PackError('部件的样式没有入口脚本可以放')
+      // 放在最前面：入口脚本一跑，样式已经在了，首屏不闪。JSON.stringify 转义引号与换行；`</style` 不会出现在 CSS 里，且这里是脚本里的字符串，不经 HTML 解析。
+      chunk.code = `(function(){var s=document.createElement("style");s.textContent=${JSON.stringify(css.join('\n'))};document.head.appendChild(s)})();\n${chunk.code}`
+    },
+  }
+}
+
+/** 部件源码在包目录里，解析不到仓库的依赖（@katana-ui/*）：这些名字改从仓库根解析（React 与 SDK 另有别名，见 buildWidget）。 */
+function repoResolvePlugin(root: string): Plugin {
+  return {
+    name: 'katana-widget-repo-resolve',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!source.startsWith('@katana-ui/') || importer?.startsWith(root)) return null
+      return this.resolve(source, join(root, 'package.json'), { ...options, skipSelf: true })
+    },
+  }
+}
+
+/**
+ * 把一个部件源码打成单文件脚本（IIFE，React 与 SDK 一起打进去）；照 e2e/fixtures/extensions/build.mjs。
+ * 部件用了 CSS（例如 `@katana/widget-sdk/client/katana-ui.css`）时：Tailwind 在这里编译，字体按 data: 内联（assetsInlineLimit 放大），样式随脚本注入。
+ */
 export async function buildWidget(dir: string, build: { entry: string; source: string }): Promise<string> {
   const root = await repoRoot()
   const require = createRequire(join(root, 'package.json'))
-  // 动态引入：只有真有部件要编译的时候才加载 vite。
+  // 动态引入：只有真有部件要编译的时候才加载 vite 与 Tailwind。
   const { build: viteBuild } = await import('vite')
+  const { default: tailwindcss } = await import('@tailwindcss/vite')
+  // 次序有意义：别名按前缀匹配，更长的写在前面（client/katana-ui.css 不能被 client 吃掉）。
   const alias: Record<string, string> = {
+    '@katana/widget-sdk/client/katana-ui.css': join(root, 'packages/widget-sdk/src/client/katana-ui.css'),
     '@katana/widget-sdk/client/react': join(root, 'packages/widget-sdk/src/client/react.ts'),
     '@katana/widget-sdk/client': join(root, 'packages/widget-sdk/src/client/index.ts'),
     '@katana/widget-sdk': join(root, 'packages/widget-sdk/src/index.ts'),
@@ -369,7 +414,8 @@ export async function buildWidget(dir: string, build: { entry: string; source: s
     configFile: false,
     publicDir: false,
     logLevel: 'warn',
-    resolve: { alias },
+    plugins: [repoResolvePlugin(root), tailwindcss(), injectCssPlugin()],
+    resolve: { alias, dedupe: ['react', 'react-dom'] },
     define: { 'process.env.NODE_ENV': '"production"' },
     build: {
       write: true,
@@ -377,7 +423,15 @@ export async function buildWidget(dir: string, build: { entry: string; source: s
       emptyOutDir: false,
       minify: true,
       sourcemap: false,
+      // 字体文件按 data: 放进样式（CSP 的 font-src 只认 data:）；上限 1 MB 只是「都内联」的意思，没有别的依据。
+      assetsInlineLimit: 1_000_000,
       lib: { entry: build.source, name: 'katanaWidget', formats: ['iife'], fileName: () => `${name}.js` },
+      // 依赖里的 "use client" 指令（framer-motion 等）对单文件脚本没有意义，每个文件报一条，淹掉真正的警告。
+      rollupOptions: {
+        onwarn(warning, defaultHandler) {
+          if (warning.code !== 'MODULE_LEVEL_DIRECTIVE') defaultHandler(warning)
+        },
+      },
     },
   })
   return join(dir, build.entry)

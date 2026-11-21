@@ -2,7 +2,9 @@
 import { connect, WindowMessenger, type RemoteProxy } from 'penpal'
 import { deferred } from '../deferred.ts'
 import {
+  APPEARANCE_VALUE,
   decodeBootstrap,
+  WIDGET_APPEARANCE,
   WIDGET_API_VERSION,
   type HostInternals,
   type JsonValue,
@@ -42,6 +44,16 @@ function applyTokens(tokens: Readonly<Record<string, string>>) {
   for (const [name, value] of Object.entries(tokens)) style.setProperty(name, value)
 }
 
+/** 把外观开关写到 `<html>` 的 data-*：只认 WIDGET_APPEARANCE 里的名字与规定的值形状；这一次没带的就删掉（宿主关了就是关了）。 */
+function applyAppearance(appearance: WidgetContext['appearance']) {
+  const dataset = document.documentElement.dataset
+  for (const name of WIDGET_APPEARANCE) {
+    const value = appearance[name]
+    if (typeof value === 'string' && APPEARANCE_VALUE.test(value)) dataset[name] = value
+    else delete dataset[name]
+  }
+}
+
 /** 连到宿主；第一份上下文到了才返回。 */
 export async function connectHost(options: ConnectOptions = {}): Promise<WidgetConnection> {
   const bootstrap = readBootstrap()
@@ -73,6 +85,7 @@ export async function connectHost(options: ConnectOptions = {}): Promise<WidgetC
     update(next) {
       context = next
       applyTokens(next.tokens)
+      applyAppearance(next.appearance)
       first.resolve(next)
       for (const listener of listeners) listener(next)
     },
