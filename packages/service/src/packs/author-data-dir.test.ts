@@ -64,6 +64,12 @@ describe('katana-pack dev 的数据目录（#2272）', () => {
     expect(got.notes.join('\n')).toContain('没有数据目录')
   })
 
+  it('交接文件里的数据目录不是绝对路径：不信它（按作者的目录解析会装错地方），当作没有并说明', async () => {
+    const got = await resolveAuthorDataDir(base({ read: async () => ({ ...SERVICE, dataDir: 'reldata' }) }))
+    expect(got.source).toBe('default')
+    expect(got.notes.join('\n')).toContain('不是绝对路径')
+  })
+
   it('交接文件读不了（权限不对）：不拦装包，把原因带进提示', async () => {
     const got = await resolveAuthorDataDir(
       base({

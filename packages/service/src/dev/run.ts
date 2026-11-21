@@ -8,7 +8,7 @@
 // token 只写进交接文件，不打印。
 
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
@@ -460,7 +460,8 @@ async function main() {
     url: `http://127.0.0.1:${port}`,
     token,
     pid: process.pid,
-    ...(dataDir ? { dataDir } : {}),
+    // 绝对路径：作者工具在别的目录里跑，相对路径会按它自己的目录解析（#2275 审）。
+    ...(dataDir ? { dataDir: resolve(dataDir) } : {}),
   })
   // 先登记收尾，再打印「已启动」：外面（测试、脚本）见到最后一行就可能马上发 SIGTERM。
   let stopping = false

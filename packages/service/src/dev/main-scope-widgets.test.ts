@@ -29,9 +29,10 @@ const env = (over: Record<string, string>) => ({
   ...over,
 })
 
-async function startService(overrides: Record<string, string>, handoff: string, previous?: Handoff) {
+async function startService(overrides: Record<string, string>, handoff: string, previous?: Handoff, cwd?: string) {
   const child = spawn('node', ['--no-warnings', '--experimental-strip-types', STANDALONE], {
     env: env(overrides),
+    ...(cwd ? { cwd } : {}),
     stdio: 'ignore',
   })
   children.push(child)
@@ -132,4 +133,16 @@ describe('开发入口：装进主数据目录的部件', () => {
     expect(page.status).toBe(200)
     expect(page.body).toContain(CODE)
   }, 180_000)
+
+  it('KATANA_DATA_DIR 是相对路径：交接文件里写的是服务自己解析后的绝对路径，换个目录跑作者工具也不会装错', async () => {
+    const handoffFile = join(root, 'run', 'service.json')
+    await mkdir(join(root, 'cwd'))
+    const started = await startService(
+      { KATANA_DATA_DIR: 'reldata', KATANA_SERVICE_HANDOFF: handoffFile },
+      handoffFile,
+      undefined,
+      join(root, 'cwd'),
+    )
+    expect(started.handoff.dataDir).toBe(join(root, 'cwd', 'reldata'))
+  })
 })

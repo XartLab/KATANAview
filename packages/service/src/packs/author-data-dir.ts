@@ -6,7 +6,7 @@
 //   2. KATANA_DATA_DIR（本机服务读的同一个环境变量；shell 里设一次，服务与作者工具就一致）
 //   3. 运行中的本机服务的交接文件（handoff.ts，服务启动时写进自己的数据目录；pid 已不在的陈旧文件不算）
 //   4. 默认数据目录——此时没有服务在跑，打印提示：装上之后要让服务用同一个目录启动才看得见，不静默装到别处
-import { resolve } from 'node:path'
+import { isAbsolute, resolve } from 'node:path'
 import { defaultDataDir } from '../data-dir.ts'
 import { handoffPath, readHandoff, type Handoff } from '../handoff.ts'
 
@@ -23,7 +23,7 @@ export type ResolveOptions = {
   cwd: string
   env?: NodeJS.ProcessEnv
   platform?: NodeJS.Platform
-  /** 测试里换掉：读交接文件、判断进程还在不在。 */
+  /** 测试里换掉：读交接文件、判断这个交接文件说的服务还在不在。 */
   read?: (path: string) => Promise<Handoff | null>
   alive?: (pid: number) => boolean
 }
@@ -52,7 +52,9 @@ export async function resolveAuthorDataDir(options: ResolveOptions): Promise<Aut
   } catch (error) {
     readProblem = `（读交接文件 ${path} 失败：${error instanceof Error ? error.message : String(error)}）`
   }
-  const serviceDir = running?.dataDir
+  // 交接文件里的目录必须是绝对路径：相对路径按作者自己的目录解析，会装进服务看不见的地方。
+  const serviceDir = running?.dataDir && isAbsolute(running.dataDir) ? running.dataDir : undefined
+  const relative = running?.dataDir !== undefined && serviceDir === undefined
 
   if (options.flag) {
     const dir = resolve(options.cwd, options.flag)
@@ -66,12 +68,14 @@ export async function resolveAuthorDataDir(options: ResolveOptions): Promise<Aut
     return { dir, source: 'env', notes }
   }
   if (serviceDir) {
-    const dir = resolve(serviceDir)
+    const dir = serviceDir
     return { dir, source: 'service', notes: [`数据目录 ${dir}（运行中的本机服务 pid ${running!.pid} 正在用的）`] }
   }
   const dir = defaultDataDir(options.platform, env)
   const why = running
-    ? `运行中的本机服务（pid ${running.pid}）没有数据目录（没给 KATANA_DATA_DIR），它装不了也看不见扩展包`
+    ? relative
+      ? `运行中的本机服务（pid ${running.pid}）交接文件里的数据目录 ${running.dataDir} 不是绝对路径，不知道它在哪`
+      : `运行中的本机服务（pid ${running.pid}）没有数据目录（没给 KATANA_DATA_DIR），它装不了也看不见扩展包`
     : `没找到运行中的本机服务${readProblem}`
   return {
     dir,
