@@ -9,6 +9,18 @@ import type { ServiceEndpoint } from './local-service'
 
 const DATA_SOURCES_PATH = '/data-sources'
 
+/** 登记时一致性准入的结果（服务的 admission.ts）：每个 schema 的每项能力过没过、不合格的写哪条规则哪一行。 */
+export type AdmissionView = {
+  ok: boolean
+  at: number
+  schemas: Array<{ schema: string; mode: 'history' | 'live'; ok: boolean }>
+  failures: Array<{ schema: string | null; mode: string; rule: string; message: string; index?: number }>
+  notes: string[]
+}
+
+/** 配置里一个记录型 schema：来自 HTTP 历史还是本地文件（格式），有没有轮询（间隔秒）。 */
+export type CustomSchemaSummary = { schema: string; history: boolean; file: string | null; poll: number | null }
+
 export type CustomSourceSummary = {
   id: string
   name: string
@@ -17,7 +29,14 @@ export type CustomSourceSummary = {
   datasets: string[]
   auth: 'none' | 'bearer' | 'header' | 'query'
   tokenStored: boolean
+  /** 供数的场所（v2 的记录型源）；只有表格数据集的源可以没有。 */
+  venue?: string | null
+  schemas?: CustomSchemaSummary[]
+  admission?: AdmissionView | null
 }
+
+/** 用户登记的场所（服务的 venues.ts）。 */
+export type CustomVenue = { code: string; name: string; mic?: string; timezone?: string }
 
 export type ConfigProblem = { path: string[]; code: string; detail?: string }
 
@@ -53,7 +72,72 @@ export function parseSummary(value: unknown): CustomSourceSummary | null {
     typeof tokenStored !== 'boolean'
   )
     return null
-  return { id, name, text, datasets: datasets as string[], auth: auth as CustomSourceSummary['auth'], tokenStored }
+  return {
+    id,
+    name,
+    text,
+    datasets: datasets as string[],
+    auth: auth as CustomSourceSummary['auth'],
+    tokenStored,
+    venue: typeof value.venue === 'string' ? value.venue : null,
+    schemas: parseSchemas(value.schemas),
+    admission: parseAdmission(value.admission),
+  }
+}
+
+function parseSchemas(value: unknown): CustomSchemaSummary[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) =>
+    isRecord(item) && typeof item.schema === 'string'
+      ? [
+          {
+            schema: item.schema,
+            history: item.history === true,
+            file: typeof item.file === 'string' ? item.file : null,
+            poll: typeof item.poll === 'number' ? item.poll : null,
+          },
+        ]
+      : [],
+  )
+}
+
+function parseAdmission(value: unknown): AdmissionView | null {
+  if (!isRecord(value) || typeof value.ok !== 'boolean' || typeof value.at !== 'number') return null
+  const schemas = Array.isArray(value.schemas) ? value.schemas : []
+  const failures = Array.isArray(value.failures) ? value.failures : []
+  return {
+    ok: value.ok,
+    at: value.at,
+    schemas: schemas.flatMap((item) =>
+      isRecord(item) && typeof item.schema === 'string' && (item.mode === 'history' || item.mode === 'live')
+        ? [{ schema: item.schema, mode: item.mode, ok: item.ok === true }]
+        : [],
+    ),
+    failures: failures.flatMap((item) =>
+      isRecord(item) && typeof item.rule === 'string' && typeof item.message === 'string'
+        ? [
+            {
+              schema: typeof item.schema === 'string' ? item.schema : null,
+              mode: typeof item.mode === 'string' ? item.mode : '',
+              rule: item.rule,
+              message: item.message,
+              ...(typeof item.index === 'number' ? { index: item.index } : {}),
+            },
+          ]
+        : [],
+    ),
+    notes: Array.isArray(value.notes) ? value.notes.filter((note): note is string => typeof note === 'string') : [],
+  }
+}
+
+function parseVenue(value: unknown): CustomVenue | null {
+  if (!isRecord(value) || typeof value.code !== 'string' || typeof value.name !== 'string') return null
+  return {
+    code: value.code,
+    name: value.name,
+    ...(typeof value.mic === 'string' ? { mic: value.mic } : {}),
+    ...(typeof value.timezone === 'string' ? { timezone: value.timezone } : {}),
+  }
 }
 
 function parseProblems(value: unknown): ConfigProblem[] | null {
@@ -105,7 +189,33 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'unknown_param':
       return t`${where}：标准数据集没有参数 ${detail}`
     case 'reserved_id':
-      return t`id ${detail} 是内置数据源的，换一个`
+      return t`id ${detail} 不能用（内置数据源的，或管理接口占了），换一个`
+    case 'unsupported_schema':
+      return t`${where}：这一版不能按配置接 ${detail}`
+    case 'missing_venue':
+      return t`${where}：要写 venue（供数的场所，内置的或在下面登记过的）`
+    case 'unknown_venue':
+      return t`场所 ${detail} 还没登记：先在下面登记它`
+    case 'missing_instruments':
+      return t`要在 instruments 里列出这个源提供的品种`
+    case 'unknown_instrument':
+      return t`${where}：${detail} 不在 instruments 里`
+    case 'missing_partition':
+      return t`${where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）`
+    case 'bad_template':
+      return t`${where}：${detail} 这个写法不对`
+    case 'missing_history':
+      return t`${where}：要写 history（HTTP）或 file（本地文件）`
+    case 'bad_source':
+      return t`${where}：${detail}`
+    case 'bad_probe':
+      return t`${where}：准入窗口的起止要是带时区的时间，终点晚于起点`
+    case 'builtin':
+      return t`场所代码 ${detail} 是内置的，换一个`
+    case 'invalid':
+      return t`${where}：${detail}`
+    case 'admission':
+      return t`${where}：没过一致性检查（${detail}）`
     default:
       return where ? `${where}: ${problem.code} ${detail}`.trim() : `${problem.code} ${detail}`.trim()
   }
@@ -116,11 +226,16 @@ export function describeProblem(problem: ConfigProblem): string {
  * 只是给选项用的粗看，不解析 YAML：配置对不对由本机服务校验。
  */
 export function configuredDatasets(text: string): readonly DatasetDefinition[] {
+  // 没有 datasets 段（只接记录型 schema 的源）：没有可试取的数据集，保存时由服务做一致性检查。
+  if (!/^datasets\s*:/m.test(text) && /^records\s*:/m.test(text)) return []
   const found = CN_DATASETS.filter((item) =>
     new RegExp(`^\\s+['"]?${item.id.replace('.', '\\.')}['"]?\\s*:`, 'm').test(text),
   )
   return found.length > 0 ? found : CN_DATASETS
 }
+
+/** 配置原文有没有 datasets 段（决定界面要不要给「试取一次」）。 */
+export const hasDatasetSection = (text: string) => /^datasets\s*:/m.test(text)
 
 /** 标准数据集的参数名（date、symbol、venue……），试取一次时一个参数一个输入框。参数是 zod 对象（market 的 cn/*.ts）。 */
 export function datasetParamKeys(definition: DatasetDefinition): string[] {
@@ -153,8 +268,8 @@ export function formatCell(field: DatasetField, value: DatasetCell | undefined):
 export type CustomSourcesClient = {
   list(): Promise<CustomResult<CustomSourceSummary[]>>
   /** 新加（id 取配置里的；已有这个 id 是 exists）。 */
-  create(text: string): Promise<CustomResult<CustomSourceSummary>>
-  update(id: string, text: string): Promise<CustomResult<CustomSourceSummary>>
+  create(text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
+  update(id: string, text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
   remove(id: string): Promise<CustomResult<null>>
   /** 试取一次：没存的配置也行；token 不给就用服务里存着的。 */
   preview(input: {
@@ -165,6 +280,10 @@ export type CustomSourcesClient = {
   }): Promise<CustomResult<CustomPreview>>
   saveToken(id: string, token: string): Promise<CustomResult<null>>
   clearToken(id: string): Promise<CustomResult<null>>
+  /** 用户登记的场所（新加已有的是 exists；有源在用的删不掉，回 exists 带原因）。 */
+  venues(): Promise<CustomResult<CustomVenue[]>>
+  saveVenue(venue: CustomVenue): Promise<CustomResult<CustomVenue>>
+  removeVenue(code: string): Promise<CustomResult<null>>
 }
 
 export function customSourcesClient(
@@ -201,7 +320,16 @@ export function customSourcesClient(
       const value = parse(json)
       return value === INVALID ? { ok: false, error: 'other', message: t`本机服务的回答形状不对` } : { ok: true, value }
     }
-    const message = isRecord(json) && typeof json.message === 'string' ? json.message : t`本机服务回了 ${reply.status}`
+    const usedBy =
+      isRecord(json) && json.error === 'in_use' && Array.isArray(json.usedBy)
+        ? json.usedBy.map(String).join(', ')
+        : null
+    const message =
+      usedBy !== null
+        ? t`还有数据源在用它：${usedBy}`
+        : isRecord(json) && typeof json.message === 'string'
+          ? json.message
+          : t`本机服务回了 ${reply.status}`
     if (reply.status === 422 && isRecord(json)) {
       const problems = parseProblems(json.problems)
       if (problems) return { ok: false, error: 'invalid_config', problems }
@@ -224,10 +352,19 @@ export function customSourcesClient(
         const items = json.map(parseSummary)
         return items.every((item) => item !== null) ? (items as CustomSourceSummary[]) : INVALID
       }),
-    create: (text) => call('POST', DATA_SOURCES_PATH, { text }, summary),
-    update: (id, text) => call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text }, summary),
+    create: (text, token) => call('POST', DATA_SOURCES_PATH, { text, ...(token ? { token } : {}) }, summary),
+    update: (id, text, token) =>
+      call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text, ...(token ? { token } : {}) }, summary),
     remove: (id) => call('DELETE', `${DATA_SOURCES_PATH}/${encode(id)}`, undefined, done),
     preview: (input) => call('POST', `${DATA_SOURCES_PATH}/preview`, input, (json) => or(parsePreview(json))),
+    venues: () =>
+      call('GET', `${DATA_SOURCES_PATH}/venues`, undefined, (json) => {
+        if (!Array.isArray(json)) return INVALID
+        const items = json.map(parseVenue)
+        return items.every((item) => item !== null) ? (items as CustomVenue[]) : INVALID
+      }),
+    saveVenue: (venue) => call('POST', `${DATA_SOURCES_PATH}/venues`, venue, (json) => or(parseVenue(json))),
+    removeVenue: (code) => call('DELETE', `${DATA_SOURCES_PATH}/venues/${encode(code)}`, undefined, done),
     saveToken: (id, token) => call('PUT', `/credentials/${encode(id)}`, { token }, done),
     clearToken: (id) => call('DELETE', `/credentials/${encode(id)}`, undefined, done),
   }
