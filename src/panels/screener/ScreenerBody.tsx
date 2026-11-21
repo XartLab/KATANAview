@@ -195,6 +195,7 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
         }}
         menu={(picked) => [{ type: 'submenu', label: t`加到自选`, entries: listEntries(() => symbolsOf(picked)) }]}
         extrasFirst
+        collapseColumns={false}
       />
     </div>
   )
