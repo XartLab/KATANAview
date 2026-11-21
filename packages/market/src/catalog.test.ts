@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf } from './wire/message'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import {
   CATEGORIES,
   SAVED_VIEWS,
@@ -12,6 +12,7 @@ import {
   refOfDisplayCode,
   parseSymbolRef,
   productsFor,
+  setRuntimeVenues,
   SIM_VENUE,
   symbolTimeZone,
   venueById,
@@ -138,5 +139,31 @@ describe('交易所的时区（图表时区选「交易所」时用）', () => {
     expect(symbolTimeZone('SIM1USDT-PERP.SIM')).toBe('UTC')
     expect(symbolTimeZone('X.NOWHERE')).toBeNull()
     expect(symbolTimeZone('BTC')).toBeNull()
+  })
+})
+
+describe('运行时场所（用户登记的，决策记录 0044「用户源」）', () => {
+  afterEach(() => setRuntimeVenues([]))
+
+  it('数据源声明了、内置表里没有的场所，品种 id 里的场所认得出来：不然图表把它当「不认识的品种」', () => {
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue).toBeNull()
+    setRuntimeVenues(['MYEXCH'])
+    expect(parseSymbolRef('BTCUSDT.MYEXCH')).toMatchObject({ code: 'BTCUSDT', venue: { id: 'MYEXCH' } })
+    expect(parseSymbolRef('BTCUSDT-PERP.MYEXCH').code).toBe('BTCUSDT.P')
+  })
+
+  it('不进交易所列表与分类筛选；整批替换，换掉的场所不再认得', () => {
+    setRuntimeVenues(['MYEXCH', 'OTHER'])
+    expect(VENUES.some((venue) => venue.id === 'MYEXCH')).toBe(false)
+    expect(venuesFor('all').some((venue) => venue.id === 'MYEXCH')).toBe(false)
+    setRuntimeVenues(['OTHER'])
+    expect(venueById('MYEXCH')).toBeUndefined()
+    expect(venueById('OTHER')?.id).toBe('OTHER')
+  })
+
+  it('内置场所不被盖掉', () => {
+    const before = venueById('BINANCE')
+    setRuntimeVenues(['BINANCE'])
+    expect(venueById('BINANCE')).toBe(before)
   })
 })

@@ -13,6 +13,7 @@ import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/
 import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { parseSymbolRef, setRuntimeVenues } from '@katanaview/market'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
 import { createSourceHealth } from './source-health'
@@ -94,7 +95,10 @@ function rig(initial: SourceInfo[]): Rig {
 const signal = () => new AbortController().signal
 
 beforeEach(() => setReplay(null))
-afterEach(() => setReplay(null))
+afterEach(() => {
+  setReplay(null)
+  setRuntimeVenues([])
+})
 
 describe('请求失败反映到数据源上', () => {
   it('health 记了失败：这个源重造并带上 failure、通知订阅者，请求通道沿用；成功清掉后恢复', () => {
@@ -120,6 +124,16 @@ describe('请求失败反映到数据源上', () => {
 })
 
 describe('能力声明变成数据源', () => {
+  it('用户登记的场所（内置表里没有）：数据源一上清单，「代码.场所」就认得出来；数据源下线后不再认得（#2258，点了品种图表不接的根因）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue).toBeNull()
+    sources.set([info([], { id: 'my-exchange', venues: ['MYEXCH'] })])
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue?.id).toBe('MYEXCH')
+    sources.set([])
+    expect(parseSymbolRef('BTCUSDT.MYEXCH').venue).toBeNull()
+  })
+
   it('id、名字、交易所、最早时刻来自服务；Datafeed 上只有 ok 的能力对应的方法，缺的记下原因', () => {
     const r = rig([])
     const sources = createServiceSources({ link: r.transport.link })

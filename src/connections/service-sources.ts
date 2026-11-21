@@ -16,6 +16,7 @@ import { i18n } from '@lingui/core'
 import { translateMessage, translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { msg } from '@lingui/core/macro'
+import { setRuntimeVenues } from '@katanaview/market'
 import { createRemoteSource, endReplay, setReplay, type RemoteOptions } from '@katanaview/market/wire/remote'
 import {
   hasCapability,
@@ -170,6 +171,7 @@ export function createServiceSources(
       }
     }
     infos = parsed
+    setRuntimeVenues(parsed.flatMap((info) => info.venues))
     const sources = [...built.values()].map((item) => item.source)
     if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
     for (const listener of listeners) listener()
