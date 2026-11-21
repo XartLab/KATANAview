@@ -18,7 +18,8 @@ const HAN_RUNS = /(\p{Script=Han}+)|(\P{Script=Han}+)/gu
 /** 只留小写字母与数字：「*ST」的星号、简称里的空格与标点敲不出来，也不该挡住匹配。 */
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-const OPTIONS = { toneType: 'none', type: 'array' } as const
+// v: true：ü 写作 v（输入法里敲 v；中国铝业 → zhongguolvye）。不开的话 lü 会在 plain() 里被删成 ly。
+const OPTIONS = { toneType: 'none', type: 'array', v: true } as const
 
 /** 一段简称的全拼（默认读音）与首字母（默认读音的那一个在前，再加多音字别的读音的组合）。 */
 function forms(name: string): { full: string; initials: string[] } {

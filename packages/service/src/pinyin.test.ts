@@ -37,6 +37,13 @@ describe('pinyinOf', () => {
     expect(yangtze.initials[0]).toBe('cjdl')
   })
 
+  it('ü 写作 v（输入法里就是敲 v），不能被吞掉：中国铝业、绿地控股、吕梁', () => {
+    expect(pinyinOf('中国铝业')!.full).toEqual(['zhongguolvye'])
+    expect(pinyinOf('绿地控股')!.full).toEqual(['lvdikonggu'])
+    expect(pinyinOf('吕梁')!.full).toEqual(['lvliang'])
+    expect(pinyinOf('绿地控股')!.initials[0]).toBe('ldkg')
+  })
+
   it('ST、*ST、N 这类标记：带标记与不带标记的写法都收', () => {
     const st = pinyinOf('*ST国华')!
     expect(st.full).toEqual(['stguohua', 'guohua'])
