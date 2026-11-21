@@ -43,6 +43,7 @@
     "test:qmt-bridge": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s bridges/qmt/tests -t bridges/qmt",
     "merge:main": "node scripts/merge/merge-main.mjs",
     "merge:batch": "node scripts/merge/merge-batch.mjs",
+    "codemod:wire-subpaths": "node scripts/codemod/wire-subpaths.mjs",
     "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:scratchpad && pnpm lint:browser-practice && pnpm lint:i18n && vp test run && pnpm lint:packs",
     "changelog:new": "changie new",
     "changelog:preview": "changie merge --dry-run --include-unreleased '## [Unreleased]'",
