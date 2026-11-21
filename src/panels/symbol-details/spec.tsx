@@ -12,6 +12,7 @@ export const symbolDetailsSpec: PanelSpec = {
   tabs: [],
   fields: [],
   tools: [groupTool],
+  titleBesideToolbar: true,
   Body: SymbolDetailsBody,
   dialogs: { symbolNote: SymbolNoteDialog },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),

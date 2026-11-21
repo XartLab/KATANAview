@@ -21,7 +21,6 @@ import { sameConfig } from '../panels/kit/settings-model'
 import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
 import { PanelToolbar } from '../panels/kit/PanelToolbar'
-import { onlyGroupTool } from '../panels/kit/common-tools'
 import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/types'
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
@@ -184,7 +183,7 @@ function ActivePanel({
         {...frame}
         ctx={ctx}
         toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}
-        titleBesideToolbar={onlyGroupTool(spec)}
+        titleBesideToolbar={spec.titleBesideToolbar === true}
       >
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
