@@ -6447,6 +6447,11 @@ msgid "panel.symbolDetails.title"
 msgstr "Symbol Details"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.symbol.details.name"
+msgstr "Symbol details (F10)"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
 msgstr "Commodities"

@@ -6447,6 +6447,11 @@ msgid "panel.symbolDetails.title"
 msgstr "品种详情"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.symbol.details.name"
+msgstr "品种资料（F10）"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "market.scope.commodity.name"
 msgstr "商品"
