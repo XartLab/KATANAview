@@ -10,17 +10,19 @@
 
 import {
   DataSourceError,
-  OHLCV_INTERVAL_NS,
-  isOhlcvSchema,
   type CapabilityDeclaration,
   type DataSource,
-  type RecordOf,
   type RecordRequest,
-  type SchemaName,
-  type ServiceClock,
   type Subscription,
   type SubscriptionStatusListener,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/standard/source'
+import {
+  OHLCV_INTERVAL_NS,
+  isOhlcvSchema,
+  type RecordOf,
+  type SchemaName,
+} from '@katanaview/market/wire/standard/records'
+import { type ServiceClock } from '@katanaview/market/wire/clock'
 import type { Provider } from '../http.ts'
 import type { CustomSourceConfig } from './config.ts'
 import { requestFile } from './files.ts'

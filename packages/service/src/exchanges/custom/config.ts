@@ -10,13 +10,9 @@
 // - 能映射的是标准数据集（不是 TSP 的日 K、实时行情那几类），所以哪些字段必填、要什么写法，从标准定义的字段推出来。
 // 校验的结果是带路径的问题清单（code + 路径），界面按 code 翻成文字；配置能用之前必须一项问题都没有。
 
-import {
-  ASSET_CLASSES,
-  venueCodeSchema,
-  VENUES,
-  type DatasetDefinition,
-  type DatasetField,
-} from '@katanaview/market/wire'
+import { ASSET_CLASSES } from '@katanaview/market/wire/standard/records'
+import { venueCodeSchema, VENUES } from '@katanaview/market/wire/standard/venue'
+import { type DatasetDefinition, type DatasetField } from '@katanaview/market/wire/dataset'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import { definitionOf, isCnDataset } from './datasets.ts'

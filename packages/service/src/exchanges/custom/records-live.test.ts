@@ -4,7 +4,8 @@
 // 一次取不到状态报断开带原因、下一次取到恢复；逐笔只推订阅之后的、按成交号去重；
 // 图表的 subscribeBars 走同一条路，没声明轮询的周期报没有实时。
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { RecordOf, ServiceClock } from '@katanaview/market/wire'
+import type { RecordOf } from '@katanaview/market/wire/standard/records'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { parseConfig, type CustomSourceConfig } from './config.ts'
 import { createBarsFeed } from './bridge.ts'
 import { DEMO_YAML, FIRST_BAR, MINUTE, createFakeExchange } from './exchange-fixture.ts'

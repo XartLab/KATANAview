@@ -4,13 +4,9 @@
 // 上游返回的记录按 [start, end) 再切一遍（上游的时间窗参数多半是闭区间，也可能不认），按 ts_event 排好，取最早的 limit 条。
 // 取不到、响应对不上配置都报 DataSourceError('unavailable') 带原因，不回空数组冒充（决策记录 0005）。
 
-import {
-  DataSourceError,
-  parseInstrumentId,
-  type RecordOf,
-  type RecordRequest,
-  type SchemaName,
-} from '@katanaview/market/wire'
+import { DataSourceError, type RecordRequest } from '@katanaview/market/wire/standard/source'
+import { parseInstrumentId } from '@katanaview/market/wire/standard/venue'
+import { type RecordOf, type SchemaName } from '@katanaview/market/wire/standard/records'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import type { CustomHistoryConfig, CustomSourceConfig } from './config.ts'
 import { buildRequest, writeSymbol } from './mapping.ts'

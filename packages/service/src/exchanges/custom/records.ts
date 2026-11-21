@@ -14,12 +14,10 @@ import {
   SECURITY_KINDS,
   RTYPE,
   STAT_TYPES,
-  UNDEF_PRICE,
-  UNDEF_STAT_QUANTITY,
-  UNDEF_TIMESTAMP,
   type RecordOf,
   type SchemaName,
-} from '@katanaview/market/wire'
+} from '@katanaview/market/wire/standard/records'
+import { UNDEF_PRICE, UNDEF_STAT_QUANTITY, UNDEF_TIMESTAMP } from '@katanaview/market/wire/standard/fixed'
 import { UpstreamError } from '../http.ts'
 import { timeToNs, toFixedValue, toIntegerValue } from './values.ts'
 

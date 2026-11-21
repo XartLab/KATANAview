@@ -2,7 +2,7 @@
 // 小 CSV 解析器（#2258 第 5 步）：RFC 4180 的子集——引号里的分隔符、换行与双引号（""）；第一行是列名；去开头的 BOM；CRLF 与 LF 都认。
 // 不猜：列数和表头对不上的行整个文件报错，不补空不丢行（决策记录 0005）。值都是字符串，转成数与时间由 records.ts 的映射按声明的写法做。
 
-import { DataSourceError } from '@katanaview/market/wire'
+import { DataSourceError } from '@katanaview/market/wire/standard/source'
 
 export function parseCsv(text: string, delimiter = ','): Array<Record<string, string>> {
   const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text

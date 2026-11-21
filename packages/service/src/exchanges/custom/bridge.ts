@@ -7,17 +7,11 @@
 // 只有 K 线进图表；逐笔、盘口、定义、统计这些 schema 现在只进准入与数据检查，不进 Datafeed（#2258 的 PR 里写了）。
 
 import { intervalOfOhlcvSchema, ohlcvSchemaOfInterval, ohlcvToBar, type Instrument } from '@katanaview/market'
-import {
-  OHLCV_INTERVAL_NS,
-  msToNs,
-  type Bar,
-  type BarsRequest,
-  type DataSource,
-  type Directory,
-  type OhlcvSchemaName,
-  type RecordOf,
-  type ServedFeed,
-} from '@katanaview/market/wire'
+import { OHLCV_INTERVAL_NS, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
+import { type Bar, type BarsRequest } from '@katanaview/market/wire/datafeed'
+import { type DataSource } from '@katanaview/market/wire/standard/source'
+import { type Directory, type ServedFeed } from '@katanaview/market/wire/source'
 import type { CustomInstrument, CustomSourceConfig } from './config.ts'
 
 const NS_PER_MS = 1_000_000n

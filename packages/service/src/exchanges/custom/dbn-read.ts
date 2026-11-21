@@ -6,17 +6,9 @@
 // 官方 dbn 命令行与官方 Python 解码器这个环境里没有，所以读出来的东西没和官方工具互验（#2258 的 PR 里写了）；测试用的字节是按同一份布局另写的编码器造的。
 
 import { zstdDecompressSync } from 'node:zlib'
-import {
-  ACTIONS,
-  DataSourceError,
-  FIXED_SCALE,
-  FLAGS,
-  RTYPE,
-  SIDES,
-  UNDEF_PRICE,
-  type RecordOf,
-  type SchemaName,
-} from '@katanaview/market/wire'
+import { ACTIONS, FLAGS, RTYPE, SIDES, type RecordOf, type SchemaName } from '@katanaview/market/wire/standard/records'
+import { DataSourceError } from '@katanaview/market/wire/standard/source'
+import { FIXED_SCALE, UNDEF_PRICE } from '@katanaview/market/wire/standard/fixed'
 
 const ZSTD_MAGIC = 0xfd2fb528
 const SKIPPABLE_LOW = 0x184d2a50

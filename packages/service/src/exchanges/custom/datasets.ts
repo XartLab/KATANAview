@@ -2,15 +2,11 @@
 // 按配置接的数据源能映射到的标准表格数据集（#2258）：market wire 里全部有定义的（cn.*、crypto.*、us.*、macro.*）。
 // 新加一个标准数据集，在 wire 里定义以后把它列进这里一项。
 
-import {
-  CN_DATASETS,
-  CRYPTO_FUNDING,
-  CRYPTO_OPEN_INTEREST,
-  CRYPTO_TICKERS,
-  MACRO_DATASETS,
-  US_SESSIONS,
-  type DatasetDefinition,
-} from '@katanaview/market/wire'
+import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
+import { CRYPTO_FUNDING, CRYPTO_OPEN_INTEREST, CRYPTO_TICKERS } from '@katanaview/market/wire/crypto'
+import { MACRO_DATASETS } from '@katanaview/market/wire/macro'
+import { US_SESSIONS } from '@katanaview/market/wire/us'
+import { type DatasetDefinition } from '@katanaview/market/wire/dataset'
 
 export const STANDARD_DATASETS: readonly DatasetDefinition[] = [
   ...CN_DATASETS,

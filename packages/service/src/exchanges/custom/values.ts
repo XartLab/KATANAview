@@ -5,7 +5,7 @@
 // - 时间 → 纳秒 bigint；请求里的时间窗 → 上游的写法（毫秒、秒、微秒、纳秒、ISO 8601、日期）。
 // 时间的写法清单见 config.ts 的 TIME_FORMATS；认不出的值返回 null，由调用方报 format_changed，不猜。
 
-import { FIXED_DECIMALS } from '@katanaview/market/wire'
+import { FIXED_DECIMALS } from '@katanaview/market/wire/standard/fixed'
 
 const NS_PER_MS = 1_000_000n
 const DAY_NS = 86_400_000_000_000n

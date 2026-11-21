@@ -8,7 +8,7 @@
 import { boardOf } from '@katanaview/market'
 import type { DatasetDefinition, DatasetField, DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import { UpstreamError } from '../http.ts'
-import { msToNs } from '@katanaview/market/wire'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { TEMPLATE_PREFIX, type CustomAuth, type CustomDatasetConfig } from './config.ts'
 import { pick } from './records.ts'
 import { timeToNs, writeTime } from './values.ts'

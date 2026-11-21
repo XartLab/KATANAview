@@ -9,15 +9,10 @@
 
 import { mkdir, readdir, readFile, rm, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  CAPABILITY_IDS,
-  describeDataset,
-  isOhlcvSchema,
-  WireError,
-  type Capability,
-  type ServedSource,
-  type SourceInfo,
-} from '@katanaview/market/wire'
+import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { isOhlcvSchema } from '@katanaview/market/wire/standard/records'
+import { type ServedSource } from '@katanaview/market/wire/source'
 import type { AdapterSet, SourceAdapter } from '../../sources.ts'
 import { admit, type AdmissionReport } from './admission.ts'
 import { createBarsFeed, directoryOf, nativeIntervals } from './bridge.ts'

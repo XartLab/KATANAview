@@ -8,7 +8,7 @@
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isKnownVenue, venueCodeSchema } from '@katanaview/market/wire'
+import { isKnownVenue, venueCodeSchema } from '@katanaview/market/wire/standard/venue'
 import { z } from 'zod'
 
 const validTimeZone = (zone: string) => {

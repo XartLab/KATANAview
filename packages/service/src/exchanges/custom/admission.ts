@@ -13,7 +13,7 @@ import {
   type HistoryCase,
   type LiveCase,
 } from '@katanaview/market/conformance'
-import { msToNs } from '@katanaview/market/wire'
+import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import type { CustomSourceConfig } from './config.ts'
 import type { RecordSource } from './source.ts'
 
