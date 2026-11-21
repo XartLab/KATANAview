@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PERP_SUFFIX } from '@katanaview/market'
+import { PERP_SUFFIX } from '@katanaview/market/catalog'
 import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourcesProvider } from '@katanaview/market/wire/serve'

@@ -6,7 +6,8 @@
 // 数据集（#441）：一张确定性的模拟「涨跌排行」（sim.movers，@katanaview/market/sim 的 dataset.ts），分析层与浏览器测试拿它当夹具；是模拟，不是真实数据。
 // 模拟 A 股的涨停四池（#627，cn-pools.ts）、板块行情与涨跌分布（#629，cn-boards.ts）、盘口异动（#630，cn-changes.ts）和龙虎榜（#628，cn-dragon-tiger.ts）和真实源同编号，A 股看板与浏览器测试用。
 
-import { withAdjustment, withResample } from '@katanaview/market'
+import { withAdjustment } from '@katanaview/market/adjust'
+import { withResample } from '@katanaview/market/resample-feed'
 import { textOf, type Text } from '@katanaview/market/wire/message'
 import {
   CAPABILITY_IDS,

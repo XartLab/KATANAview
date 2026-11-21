@@ -5,7 +5,7 @@
 //   百分比一律成「3.66 表示 3.66%」，金额成元，量成股，时间成毫秒 epoch，代码成 ref（600519.XSHG）。没映射的标准字段是 null。
 //   空值（null、''、'-'）是 null；认不出的值不猜，整张表报 format_changed（照 A 股连接器的做法，不悄悄丢行或填 0）。
 
-import { boardOf } from '@katanaview/market'
+import { boardOf } from '@katanaview/market/rules'
 import type { DatasetDefinition, DatasetField, DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import { UpstreamError } from '../http.ts'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'

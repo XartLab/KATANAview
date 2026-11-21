@@ -41,7 +41,8 @@
     "./wire": "./src/wire/index.ts",
     "./package.json": "./package.json",
     "./wire/*": "./src/wire/*.ts",
-    "./conformance": "./src/conformance/index.ts"
+    "./conformance": "./src/conformance/index.ts",
+    "./*": "./src/*.ts"
   },
   "publishConfig": {
     "exports": {

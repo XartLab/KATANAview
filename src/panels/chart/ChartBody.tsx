@@ -109,13 +109,10 @@ import { noteResult } from '../kit/trade-note'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { translateText } from '../../i18n/translate-message'
-import {
-  parseSymbolRef,
-  synthesisBase,
-  tradesRoundTheClock,
-  type Instrument,
-  type MarketStatus,
-} from '@katanaview/market'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
+import { type MarketStatus } from '@katanaview/market/market-status'
+import { synthesisBase } from '@katanaview/market/resample-feed'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {

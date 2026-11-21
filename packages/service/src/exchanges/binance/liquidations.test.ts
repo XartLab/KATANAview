@@ -2,7 +2,7 @@
 import { textOf } from '@katanaview/market/wire/message'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Liquidation } from '@katanaview/market'
+import type { Liquidation } from '@katanaview/market/datafeed'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createLiquidations, liquidationFromRaw, liquidationsFromFrame } from './liquidations.ts'
 import { marketsOn, sampleExchange, until, wait } from '../../dev/binance-test-support.ts'

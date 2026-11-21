@@ -8,7 +8,7 @@ import {
   type AccountPosition,
 } from '@katanaview/market/wire/account'
 import { type Message } from '@katanaview/market/wire/message'
-import { formatSymbolRef } from '@katanaview/market'
+import { formatSymbolRef } from '@katanaview/market/catalog'
 import { OKX_VENUE } from '../mapping.ts'
 import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
 

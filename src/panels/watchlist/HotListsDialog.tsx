@@ -2,7 +2,7 @@
 import { translateText } from '../../i18n/translate-message'
 import { openSourceIds } from '../../connections/connection'
 import { useLingui } from '@lingui/react/macro'
-import { venueById } from '@katanaview/market'
+import { venueById } from '@katanaview/market/catalog'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'

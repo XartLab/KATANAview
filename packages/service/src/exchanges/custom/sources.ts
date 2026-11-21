@@ -11,7 +11,7 @@ import { mkdir, readdir, readFile, rm, writeFile, rename } from 'node:fs/promise
 import { join } from 'node:path'
 import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { describeDataset } from '@katanaview/market/wire/dataset'
-import { withResample } from '@katanaview/market'
+import { withResample } from '@katanaview/market/resample-feed'
 import { isOhlcvSchema } from '@katanaview/market/wire/standard/records'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import type { AdapterSet, SourceAdapter } from '../../sources.ts'

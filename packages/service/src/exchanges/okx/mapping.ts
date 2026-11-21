@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Trade } from '@katanaview/market/wire/datafeed'
-import { formatSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import { formatSymbolRef } from '@katanaview/market/catalog'
+import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } from './types.ts'
 
 // OKX 原始数据换成我们的形状（Instrument、Quote24h、Bar、Trade）。纯函数，不碰网络。

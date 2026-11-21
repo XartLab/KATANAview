@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf } from '@katanaview/market/wire/message'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { Trade } from '@katanaview/market'
+import type { Trade } from '@katanaview/market/datafeed'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createTrades, tradeFromRaw } from './trades.ts'
 import {

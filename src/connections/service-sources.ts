@@ -16,7 +16,7 @@ import { i18n } from '@lingui/core'
 import { translateMessage, translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { msg } from '@lingui/core/macro'
-import { setRuntimeVenues } from '@katanaview/market'
+import { setRuntimeVenues } from '@katanaview/market/catalog'
 import { createRemoteSource, endReplay, setReplay, type RemoteOptions } from '@katanaview/market/wire/remote'
 import {
   hasCapability,

@@ -9,7 +9,7 @@
 import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { describeDataset, type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { IMPORTANCE_LEVELS, MACRO_CALENDAR } from '@katanaview/market/wire/macro'
-import { createSharedRequests } from '@katanaview/market'
+import { createSharedRequests } from '@katanaview/market/shared-request'
 import type { SourceAdapter } from '../../sources.ts'
 import { createProvider, decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { nasdaqDate, NASDAQ_CALENDAR_URL, NASDAQ_HEADERS, parseNasdaqDay, type CalendarEvent } from './calendar.ts'

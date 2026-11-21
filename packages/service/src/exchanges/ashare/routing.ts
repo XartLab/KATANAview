@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AdjustFactor } from '@katanaview/market'
+import type { AdjustFactor } from '@katanaview/market/adjust'
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
 import type { ServedFeed, ServedSource } from '@katanaview/market/wire/source'

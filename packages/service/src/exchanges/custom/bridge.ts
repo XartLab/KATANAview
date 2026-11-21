@@ -6,7 +6,8 @@
 // 所以没成交的时段没有柱（0044）时返回的会少于 limit 根；图表要更早的就带更早的 end 再问。
 // 只有 K 线进图表；逐笔、盘口、定义、统计这些 schema 现在只进准入与数据检查，不进 Datafeed（#2258 的 PR 里写了）。
 
-import { intervalOfOhlcvSchema, ohlcvSchemaOfInterval, ohlcvToBar, type Instrument } from '@katanaview/market'
+import { intervalOfOhlcvSchema, ohlcvSchemaOfInterval, ohlcvToBar } from '@katanaview/market/bars-standard'
+import { type Instrument } from '@katanaview/market/instruments'
 import { OHLCV_INTERVAL_NS, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire/standard/records'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { type Bar, type BarsRequest } from '@katanaview/market/wire/datafeed'

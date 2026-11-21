@@ -27,7 +27,7 @@
 // 别的认不出的代码照旧当格式变了。原先一条 B 股就让整张表失败（#1801：涨速、跌速、盘中异动三格因此一直空着）。
 // 同一组类型在一个刷新间隔（30 秒）里共用一次（createChanges）。
 
-import { isTradingDay, previousTradingDay } from '@katanaview/market'
+import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_CHANGE_TYPES, CN_CHANGES, type CnChangeType } from '@katanaview/market/wire/cn/changes'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'

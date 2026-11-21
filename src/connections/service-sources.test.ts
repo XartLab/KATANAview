@@ -13,7 +13,7 @@ import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/
 import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { parseSymbolRef, setRuntimeVenues } from '@katanaview/market'
+import { parseSymbolRef, setRuntimeVenues } from '@katanaview/market/catalog'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
 import { createSourceHealth } from './source-health'

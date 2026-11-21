@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NotRepresentableError } from '@katanaview/market'
+import { NotRepresentableError } from '@katanaview/market/bars-standard'
 import { auditHistoryReport, type HistoryCase } from '@katanaview/market/conformance'
 import { DataSourceError, type DataSource } from '@katanaview/market/wire/standard/source'
 import { EXAMPLE_LIMIT, type CheckRow } from './report.ts'

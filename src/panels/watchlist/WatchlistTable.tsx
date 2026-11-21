@@ -7,7 +7,7 @@ import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useSelector } from '@tanstack/react-store'
 import { Bell, Flag, StickyNote } from 'lucide-react'
-import { productName, venueById } from '@katanaview/market'
+import { productName, venueById } from '@katanaview/market/catalog'
 import {
   useEffect,
   useEffectEvent,

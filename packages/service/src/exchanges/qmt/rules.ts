@@ -2,7 +2,7 @@
 // A 股规则的情形（#1697）：把市场包的规则表（rules-cn.ts，每一项的出处与「待核对」都在那里）、桥给的当天涨跌停价与持仓可用数量，
 // 凑成网关判断要的 AshareContext（execution/ashare-rules.ts 是判断本身）。执行包不引市场包，所以这一层在服务里。
 import type { AshareContext } from '@katanaview/execution/venues'
-import { rulesFor, sessionOf } from '@katanaview/market'
+import { rulesFor, sessionOf } from '@katanaview/market/rules'
 import { parseRef, toInstrument } from '../ashare/symbols.ts'
 
 export type AshareInput = {
