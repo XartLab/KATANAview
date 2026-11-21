@@ -6,7 +6,7 @@
 
 /**
  * 协议版本。两头握手时比对：不同直接拒（不写兼容层，AGENTS.md「不保留兼容层」）；宿主与客户端一起改、一起升。
- * 2（#2237）：加了 setLinkedSymbol（平台函数 bars 随后）。
+ * 2（#2237）：加了 setLinkedSymbol 与平台函数 bars。
  */
 export const WIDGET_API_VERSION = 2
 
@@ -39,9 +39,14 @@ export type QueryTable = {
   rows: JsonValue[]
 }
 
-/** 平台函数（0011）：数只来自数据集与这些函数。现在只有 closes。 */
-export type PlatformCall = { name: 'closes'; args: { symbol: string; interval: string; count: number } }
-export type PlatformResult = { closes: number[] }
+/** 一根 K 线（OHLCV）：time 是开盘时间（毫秒 epoch）；成交量单位照数据源（加密是基础币数量，A 股是股）。 */
+export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number }
+
+/** 平台函数（0011）：数只来自数据集与这些函数。closes 是收盘价序列，bars 是完整的 OHLCV；两个的参数一样。 */
+export type PlatformCall =
+  | { name: 'closes'; args: { symbol: string; interval: string; count: number } }
+  | { name: 'bars'; args: { symbol: string; interval: string; count: number } }
+export type PlatformResult = { closes: number[]; bars: Bar[] }
 
 /**
  * setLinkedSymbol 的结果：成功，或没做并写原因（原因是给开发者看的英文短句，部件不必展示给用户）。
@@ -56,7 +61,7 @@ export type SetLinkedSymbolResult = { ok: true } | { ok: false; reason: string }
 export type WidgetHost = {
   /** 按数据集取一张表（本机服务登记的）；params 照数据集的参数写。 */
   query(dataset: string, params?: Record<string, JsonValue>): Promise<QueryTable>
-  /** 调平台函数：closes 是品种最近 count 根 K 线的收盘价。 */
+  /** 调平台函数：closes 是品种最近 count 根 K 线的收盘价；bars 是这 count 根的 OHLCV（升序，最后一根是最新的）。 */
   call<N extends PlatformCall['name']>(
     name: N,
     args: Extract<PlatformCall, { name: N }>['args'],

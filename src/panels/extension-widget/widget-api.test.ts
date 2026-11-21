@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { PanelHost } from '../kit/host'
 import type { PanelAction, PanelContext } from '../kit/types'
 import {
@@ -8,6 +8,12 @@ import {
   WIDGET_DATASET_NAMESPACES,
   WIDGET_OPENABLE_PANELS,
 } from './widget-api'
+
+const getBars = vi.fn()
+vi.mock('../../connections/sources', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../connections/sources')>()),
+  sourceFor: (symbol: string) => (symbol === 'NOPE' ? null : { feed: () => ({ getBars }) }),
+}))
 
 // 部件能碰什么（决策记录 0053，2026-11-15 独立安全审的 5）：能打开的面板与能查的数据集都是白名单。
 
@@ -164,5 +170,45 @@ describe('setLinkedSymbol', () => {
     now += 1
     expect(api.setLinkedSymbol('SIM3USDT.SIM')).toEqual({ ok: true })
     expect(dispatched).toHaveLength(2)
+  })
+})
+
+describe('平台函数 bars 与 closes', () => {
+  const signal = new AbortController().signal
+  const raw = [1, 2, 3].map((n) => ({
+    time: n * 60_000,
+    open: n,
+    high: n + 1,
+    low: n - 1,
+    close: n + 0.5,
+    volume: n * 10,
+    // 内部维度：不许漏给部件。
+    openInterest: 99,
+    priceVolumes: new Map(),
+  }))
+
+  it('bars：只交 OHLCV 六个字段，取最近 count 根，升序', async () => {
+    getBars.mockResolvedValue(raw)
+    const bars = await setup().api.call({ name: 'bars', args: { symbol: 'SIM1', interval: '1m', count: 2 } }, signal)
+    expect(bars).toEqual([
+      { time: 120_000, open: 2, high: 3, low: 1, close: 2.5, volume: 20 },
+      { time: 180_000, open: 3, high: 4, low: 2, close: 3.5, volume: 30 },
+    ])
+    expect(JSON.stringify(bars)).not.toContain('openInterest')
+  })
+
+  it('closes 保持原样', async () => {
+    getBars.mockResolvedValue(raw)
+    const closes = await setup().api.call(
+      { name: 'closes', args: { symbol: 'SIM1', interval: '1m', count: 3 } },
+      signal,
+    )
+    expect(closes).toEqual([1.5, 2.5, 3.5])
+  })
+
+  it('没有连接提供这个品种：抛错，不回空数组冒充', async () => {
+    await expect(
+      setup().api.call({ name: 'bars', args: { symbol: 'NOPE', interval: '1m', count: 3 } }, signal),
+    ).rejects.toThrow(/没有连接提供/)
   })
 })

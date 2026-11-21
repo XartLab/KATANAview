@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { JsonValue, QueryTable } from '@katana/widget-sdk'
+import type { Bar, JsonValue, QueryTable } from '@katana/widget-sdk'
 import type { HostApi } from '@katana/widget-sdk/host'
 import { datasetProvider, sourceFor } from '../../connections/sources'
 import { isPanelKind } from '../catalog'
@@ -92,8 +92,10 @@ export function createWidgetApi(deps: WidgetApiDeps): HostApi {
       const { symbol, interval, count } = call.args
       const source = sourceFor(symbol, deps.connections())
       if (!source) throw new Error(`没有连接提供 ${symbol} 的行情`)
-      const bars = await source.feed().getBars({ symbol, interval, limit: count, signal })
-      return bars.slice(-count).map((bar) => bar.close)
+      const bars = (await source.feed().getBars({ symbol, interval, limit: count, signal })).slice(-count)
+      if (call.name === 'closes') return bars.map((bar) => bar.close)
+      // 只交 OHLCV 六个字段：K 线上的衍生品维度、价位明细等是内部结构，不进协议（协议里有什么就是对外承诺什么）。
+      return bars.map(({ time, open, high, low, close, volume }): Bar => ({ time, open, high, low, close, volume }))
     },
     setLinkedSymbol(symbol) {
       const ctx = deps.ctx()

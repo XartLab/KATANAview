@@ -75,10 +75,11 @@ const json: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(json), z.record(z.string(), json)]),
 )
 const jsonObject = z.record(z.string(), json)
-// 下面这批数字没有实测依据，都是「待定」，在测量票 #2072 里收齐后再定：closes 的 count 上限 2000、symbol 64 字、interval 16 字，
+// 下面这批数字没有实测依据，都是「待定」，在测量票 #2072 里收齐后再定：closes 与 bars 的 count 上限 2000（bars 的另在 #2250）、symbol 64 字、interval 16 字，
 // openPanel 的面板种类 64 字、askAgent 的文字 4000 字，report 的 message 2000 字、directive 200 字、blocked 500 字。
 const dataset = z.string().regex(/^[a-z]+\.[A-Za-z0-9]+$/)
-const closesArgs = z.object({
+// closes 与 bars 参数一样：同一个形状，宿主端再各自走自己的取数。
+const seriesArgs = z.object({
   symbol: z.string().min(1).max(64),
   interval: z.string().min(1).max(16),
   count: z.number().int().min(2).max(2000),
@@ -222,11 +223,11 @@ export function createWidgetRealm(options: RealmOptions): Realm {
     call: guarded(
       'call',
       (name: string, args: unknown) => {
-        if (name !== 'closes') throw new Error(`no such platform function: ${name}`)
-        closesArgs.parse(args)
+        if (name !== 'closes' && name !== 'bars') throw new Error(`no such platform function: ${name}`)
+        seriesArgs.parse(args)
       },
-      (name: string, args: unknown) =>
-        api.call({ name: 'closes', args: closesArgs.parse(args) } satisfies PlatformCall, aborter.signal),
+      (name: 'closes' | 'bars', args: unknown) =>
+        api.call({ name, args: seriesArgs.parse(args) } satisfies PlatformCall, aborter.signal),
     ),
     setParams: guarded(
       'setParams',
