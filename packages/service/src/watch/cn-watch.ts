@@ -28,6 +28,7 @@ import {
 import {
   CN_WATCH_CODES,
   createCnDetector,
+  inCnWatchHours,
   sessionOf,
   type CnWatchEvent,
   type CnWatchKind,
@@ -42,10 +43,13 @@ import type { SourceScope } from '../sources.ts'
 export const CN_WATCH_SOURCE = 'cn-watch'
 
 /**
- * 轮询间隔：30 秒，跟 cn.changes 自己的刷新间隔一致（exchanges/ashare/changes.ts 的 CHANGES_REFRESH_SECONDS，同一个间隔里上游共用一次请求）。
- * 起步值，待定（测量票 #2240：30 秒里上游新增多少条、漏不漏没量过）。
+ * 轮询间隔：30 秒，跟 cn.changes 自己的刷新间隔一致（exchanges/ashare/changes.ts 的 CHANGES_REFRESH_SECONDS，同一个间隔里上游共用一次请求，
+ * 取得更勤也只是命中缓存）。起步值，待定（测量票 #2240：30 秒里上游新增多少条、漏不漏没量过）。
  */
 export const CN_WATCH_INTERVAL_MS = 30_000
+
+/** 只取这三类异动（封涨停、打开涨停、火箭发射）：探测只认这几类，别的 19 类不取（不传 types 是全部 22 类、每页 5000 条最多翻 10 页）。 */
+export const CN_WATCH_CHANGE_TYPES = ['limit_up_seal', 'limit_up_open', 'rocket_launch'] as const
 
 /** 各类事件的层级：涨停、炸板、回封请知悉，快速拉升与板块异动只记录。起步值，待定（#2240，要从收件箱的影子日志里看用户实际处理了哪类）。 */
 const TIER: Readonly<Record<CnWatchKind, Tier>> = {
@@ -165,6 +169,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   const log = options.log ?? (() => {})
   const activity = options.activity ?? (() => 'active' as const)
   const exposure = options.exposure ?? (() => 0)
+  const interval = options.intervalMs ?? CN_WATCH_INTERVAL_MS
   const detector = createCnDetector()
   const abort = new AbortController()
   let state = createState(PARAMS)
@@ -228,8 +233,10 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
     if (!found) return
     const { source } = found
     const now = clock.now()
+    // 盘外不取（非交易日、午休、收盘后）：上游那时给的是上一段的同一张表。收盘后多留两个轮询间隔，取到最后几秒的事。
+    if (!inCnWatchHours(now, 2 * interval)) return
     const [changes, boards] = await Promise.all([
-      tryRows('cn.changes', async () => [await query(source, 'cn.changes', {})]),
+      tryRows('cn.changes', async () => [await query(source, 'cn.changes', { types: [...CN_WATCH_CHANGE_TYPES] })]),
       tryRows('cn.boards', () =>
         Promise.all([
           query(source, 'cn.boards', { type: 'concept' }),
@@ -261,7 +268,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
     else start()
   }
 
-  const stopTimer = clock.every(options.intervalMs ?? CN_WATCH_INTERVAL_MS, tick)
+  const stopTimer = clock.every(interval, tick)
   // 开头先取一次作基线（已有的异动只记下，不出事件）。
   tick()
   const unsubscribe = scope.sources.subscribe(tick)

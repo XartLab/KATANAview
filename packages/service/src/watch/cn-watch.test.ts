@@ -4,7 +4,13 @@ import { createManualClock } from '../dev/manual-clock.ts'
 import { simAdapter } from '../dev/sim-source.ts'
 import { createInboxStore, type InboxStore } from '../inbox/store.ts'
 import { createScope } from '../sources.ts'
-import { describeDecision, createCnWatchService, CN_WATCH_SOURCE, type CnWatchService } from './cn-watch.ts'
+import {
+  CN_WATCH_CHANGE_TYPES,
+  describeDecision,
+  createCnWatchService,
+  CN_WATCH_SOURCE,
+  type CnWatchService,
+} from './cn-watch.ts'
 
 // A 股异动事件源在服务这一层的版本（#2236 验收第一条）：模拟 A 股（dev/sim-source.ts，cn.changes 写死一天的异动，605990 在
 // 10:15 封涨停、10:30 打开、10:45 封回）+ 手动钟，一段一段拨时间；没有任何前端。
@@ -90,5 +96,64 @@ describe('A 股异动事件源', () => {
     clock.set(at('10:50'))
     await watch.settled()
     expect(entries(inbox)).toEqual([])
+  })
+
+  // 审阅（PR #2247）：只取要用的类型；盘外（非交易日、午休、收盘后）不取。
+  describe('取数的范围', () => {
+    /** 记下每次 query 的数据集与参数的 scope（包一层模拟 A 股的）。 */
+    function spyScope(start: number) {
+      const clock = createManualClock(start)
+      const base = createScope([simAdapter()], clock)
+      const calls: { dataset: string; params: Record<string, unknown> }[] = []
+      const scope: typeof base = {
+        ...base,
+        resolve(id, resolveClock) {
+          const source = base.resolve(id, resolveClock)
+          if (!source?.query) return source
+          const query = source.query.bind(source)
+          return {
+            ...source,
+            query: (dataset, params, signal) => {
+              calls.push({ dataset, params })
+              return query(dataset, params, signal)
+            },
+          }
+        },
+      }
+      return { clock, scope, calls }
+    }
+
+    it('cn.changes 只要封涨停、打开涨停、火箭发射三类；cn.boards 取概念与行业两张', async () => {
+      const { clock, scope, calls } = spyScope(at('10:00'))
+      const watch = createCnWatchService({ scope, inbox: createInboxStore() })
+      open.push(watch)
+      clock.set(at('10:01'))
+      await watch.settled()
+      const changes = calls.filter((call) => call.dataset === 'cn.changes')
+      expect(changes.length).toBeGreaterThan(0)
+      for (const call of changes) expect(call.params).toEqual({ types: [...CN_WATCH_CHANGE_TYPES] })
+      expect(CN_WATCH_CHANGE_TYPES).toEqual(['limit_up_seal', 'limit_up_open', 'rocket_launch'])
+      const boards = calls.filter((call) => call.dataset === 'cn.boards').map((call) => String(call.params.type))
+      expect(new Set(boards)).toEqual(new Set(['concept', 'industry']))
+    })
+
+    it('盘外不取：周六白天、周日、周五午休、收盘后过了两个轮询间隔，一次 query 也没有；开盘后才取', async () => {
+      const { clock, scope, calls } = spyScope(Date.parse('2026-10-24T10:00:00+08:00'))
+      const watch = createCnWatchService({ scope, inbox: createInboxStore() })
+      open.push(watch)
+      const quiet = async (iso: string) => {
+        clock.set(Date.parse(`${iso}+08:00`))
+        await watch.settled()
+        expect(calls, iso).toEqual([])
+      }
+      await quiet('2026-10-24T10:30:00') // 周六
+      await quiet('2026-10-25T10:30:00') // 周日
+      await quiet('2026-10-23T08:00:00') // 周五开盘前
+      await quiet('2026-10-23T12:00:00') // 周五午休
+      await quiet('2026-10-23T15:01:00') // 周五收盘后
+      clock.set(Date.parse('2026-10-23T10:00:00+08:00'))
+      await watch.settled()
+      expect(calls.length).toBeGreaterThan(0)
+    })
   })
 })
