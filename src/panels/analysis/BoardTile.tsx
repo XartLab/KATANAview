@@ -8,6 +8,7 @@ import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } f
 import type { AnalysisDefinition } from '../../analysis/definition'
 import type { FetchSummary } from '../../analysis/fetching'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
+import { viewCandidates } from '../../analysis/view-switch'
 import { datasetName } from '../../connections/dataset-names'
 import { openSourceIds } from '../../connections/connection'
 import { knownDataset } from '../../connections/sources'
@@ -21,6 +22,8 @@ import { AnalysisBody } from './AnalysisBody'
 import { BriefTile } from './BriefTile'
 import { boardToolName } from './board-tool-name'
 import { providedSpecs, sourceLine } from './tile-source'
+import { ViewSwitch } from './ViewSwitch'
+import { useViewSource } from './view-source'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
@@ -64,6 +67,14 @@ export function BoardTile({
     [tool, mine, i18n.locale],
   )
   const datasets = useMemo(() => [...active.datasets], [active])
+  // 换画法（issue #2225）：同一份数据换着画，选的存在这一格的 views 里（工具编号 → 组件名）；稿件格与占位格没有。
+  const viewSource = useViewSource()
+  const candidates = useMemo(
+    () => (!brief && !pending && active.definition ? viewCandidates(active.definition, viewSource) : []),
+    [brief, pending, active, viewSource],
+  )
+  const chosen = tile.views?.[tool]
+  const view = chosen !== undefined && candidates.includes(chosen) ? chosen : candidates[0]
   // 工具定义里的长说明（Text 的 note）：不占格子的地方，收进格头信息按钮的提示。
   const note = useMemo(() => noteOf(active.definition), [active])
   const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
@@ -96,6 +107,7 @@ export function BoardTile({
         definition: '',
         params: tile.params?.[tool] ?? '',
         show: raw ? 'raw' : '',
+        views: tile.views ? JSON.stringify(tile.views) : '',
       },
       dispatch: (action) => {
         if (action.type !== 'set' || action.key !== 'params') return ctx.dispatch(action)
@@ -103,7 +115,7 @@ export function BoardTile({
         return { ok: true }
       },
     }),
-    [ctx, tool, tile.id, tile.params, raw, onAct],
+    [ctx, tool, tile.id, tile.params, tile.views, raw, onAct],
   )
   return (
     <section
@@ -164,6 +176,17 @@ export function BoardTile({
             </>
           ) : (
             <>
+              {candidates.length > 0 && (
+                <ViewSwitch
+                  candidates={candidates}
+                  value={view}
+                  tool={name}
+                  className="kc-board-ctl"
+                  onChange={(next) =>
+                    onAct({ type: 'view', tile: tile.id, tool, view: next === candidates[0] ? null : next })
+                  }
+                />
+              )}
               {!brief && (
                 <button
                   type="button"
