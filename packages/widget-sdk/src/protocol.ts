@@ -4,8 +4,11 @@
 // 一层带版本的 RPC（penpal）跟宿主说话。这份文件是两头共用的类型与常量；宿主给的接口就只有 WidgetHost 里这几个，
 // 没有下单、账户、密钥、改工作区以外的接口，也没有往父页注入任何对象。
 
-/** 协议版本。两头握手时比对：大版本不同直接拒（不写兼容层）。 */
-export const WIDGET_API_VERSION = 1
+/**
+ * 协议版本。两头握手时比对：不同直接拒（不写兼容层，AGENTS.md「不保留兼容层」）；宿主与客户端一起改、一起升。
+ * 2（#2237）：加了 setLinkedSymbol（平台函数 bars 随后）。
+ */
+export const WIDGET_API_VERSION = 2
 
 /** JSON 值：参数与查询结果只能是它（结构化克隆之外再卡一道，部件传不进函数、DOM 节点这类东西）。 */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
@@ -41,6 +44,12 @@ export type PlatformCall = { name: 'closes'; args: { symbol: string; interval: s
 export type PlatformResult = { closes: number[] }
 
 /**
+ * setLinkedSymbol 的结果：成功，或没做并写原因（原因是给开发者看的英文短句，部件不必展示给用户）。
+ * 不抛错：「没进联动组」是部件常见的合法状态（用户可以随时把格子的联动组摘掉），部件应该照常画，只是点了没效果。
+ */
+export type SetLinkedSymbolResult = { ok: true } | { ok: false; reason: string }
+
+/**
  * 宿主给部件的接口（部件调用，宿主执行）。
  * 部件自己联网取来的数不在这里：它走部件自己的 fetch（受 CSP connect-src 限制，只许清单声明的域名），宿主会在格子上标「扩展自取，未经数据集」。
  */
@@ -54,6 +63,12 @@ export type WidgetHost = {
   ): Promise<PlatformResult[N]>
   /** 改部件参数（合并进设置里存的参数；值为 null 的键删掉）。宿主经 panelAction 写，跟联动组、存档走。 */
   setParams(patch: Record<string, JsonValue>): Promise<void>
+  /**
+   * 把这个格子所在联动组的品种换成 symbol（同组的图表、自选等跟着换）：经 panelAction，跟用户在格子里换品种是同一条路。
+   * 格子没加入联动组时什么都不做，返回 { ok: false, reason }；品种不在目录里（没有连接提供它）同样不做、返回原因，校验在宿主端。
+   * 只改品种，不能改联动组本身（加入、退出联动组是用户的事）。
+   */
+  setLinkedSymbol(symbol: string): Promise<SetLinkedSymbolResult>
   /** 打开或聚焦某种面板（只给面板种类，不带设置）。 */
   openPanel(kind: string): Promise<void>
   /** 问 Agent：把这段话放进对话输入框，不发送，由人看过再发。 */

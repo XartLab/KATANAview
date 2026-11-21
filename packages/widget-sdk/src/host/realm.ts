@@ -17,6 +17,7 @@ import {
   type QueryTable,
   type RealmLimits,
   type RealmStop,
+  type SetLinkedSymbolResult,
   type StopReason,
   type WidgetClientMethods,
   type WidgetContext,
@@ -28,6 +29,7 @@ export type HostApi = {
   query(dataset: string, params: Record<string, JsonValue>, signal: AbortSignal): Promise<QueryTable>
   call(call: PlatformCall, signal: AbortSignal): Promise<PlatformResult[PlatformCall['name']]>
   setParams(patch: Record<string, JsonValue>): void
+  setLinkedSymbol(symbol: string): SetLinkedSymbolResult
   openPanel(kind: string): void
   askAgent(text: string): void
   resize(height: number): void
@@ -81,6 +83,8 @@ const closesArgs = z.object({
   interval: z.string().min(1).max(16),
   count: z.number().int().min(2).max(2000),
 })
+// 品种 id 的长度上限与 panelAction 的 symbol 动作一致（1–32，src/workspace/store.ts）；这里放宽到 64 同 closes，目录里没有的宿主端再拒。
+const symbolArg = z.string().min(1).max(64)
 const report = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('error'), message: z.string().max(2000) }),
   z.object({ kind: z.literal('csp'), directive: z.string().max(200), blocked: z.string().max(500) }),
@@ -228,6 +232,11 @@ export function createWidgetRealm(options: RealmOptions): Realm {
       'setParams',
       (patch: Record<string, JsonValue>) => void jsonObject.parse(patch),
       (patch: Record<string, JsonValue>) => api.setParams(patch),
+    ),
+    setLinkedSymbol: guarded(
+      'setLinkedSymbol',
+      (symbol: string) => void symbolArg.parse(symbol),
+      (symbol: string) => api.setLinkedSymbol(symbol),
     ),
     openPanel: guarded(
       'openPanel',

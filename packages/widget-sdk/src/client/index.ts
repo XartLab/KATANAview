@@ -95,6 +95,7 @@ export async function connectHost(options: ConnectOptions = {}): Promise<WidgetC
     query: (dataset, params) => proxy.query(dataset, params),
     call: (name, args) => proxy.call(name, args),
     setParams: (patch) => proxy.setParams(patch),
+    setLinkedSymbol: (symbol) => proxy.setLinkedSymbol(symbol),
     openPanel: (kind) => proxy.openPanel(kind),
     askAgent: (text) => proxy.askAgent(text),
     resize: (height) => proxy.resize(height),

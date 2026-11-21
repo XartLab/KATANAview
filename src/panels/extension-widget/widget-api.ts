@@ -22,7 +22,15 @@ export type WidgetApiDeps = {
   resize: (height: number) => void
   /** 这个部件的名字：问 Agent 的文字在输入框里标「来自扩展 <名字>」。 */
   name: () => string
+  /** 测试用：时间源（毫秒）。 */
+  now?: () => number
 }
+
+/**
+ * 部件两次真正换联动品种之间最短隔多久（毫秒）：换品种会让同组的图表重取数据、重画，部件在循环里连换会把整个工作台拖住；
+ * 一个人点表格行的节奏远慢于这个。起步值 200，没有实测依据，待定（测量票 #2250）。
+ */
+export const LINKED_SYMBOL_MIN_GAP_MS = 200
 
 /**
  * 部件能打开的面板：只放行情与分析类的只读展示。下单与账户类（下单票、盘口梯、账户、持仓、委托、成交、日记、风控、再平衡、回放交易……）、
@@ -63,6 +71,8 @@ export const WIDGET_DATASET_NAMESPACES: ReadonlySet<string> = new Set(['cn', 'cr
 const toJson = <T>(value: T): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue
 
 export function createWidgetApi(deps: WidgetApiDeps): HostApi {
+  const now = deps.now ?? Date.now
+  let changedAt = Number.NEGATIVE_INFINITY
   return {
     async query(dataset, params, signal) {
       if (!WIDGET_DATASET_NAMESPACES.has(dataset.split('.')[0] ?? '')) throw new Error(`部件不能查数据集 ${dataset}`)
@@ -84,6 +94,18 @@ export function createWidgetApi(deps: WidgetApiDeps): HostApi {
       if (!source) throw new Error(`没有连接提供 ${symbol} 的行情`)
       const bars = await source.feed().getBars({ symbol, interval, limit: count, signal })
       return bars.slice(-count).map((bar) => bar.close)
+    },
+    setLinkedSymbol(symbol) {
+      const ctx = deps.ctx()
+      // 没进联动组：空操作。部件自己的品种（ctx.instance.symbol）不在这里改，那是用户在格子里选的，不是部件能动的。
+      if (ctx.instance.group === null) return { ok: false, reason: 'this widget is not in a link group' }
+      // 品种存在与否由 panelAction 的 symbol 动作核对（要有已连接的数据源认得它，长度 1–32），校验在宿主端，不信部件。
+      if (ctx.instance.symbol === symbol) return { ok: true }
+      if (now() - changedAt < LINKED_SYMBOL_MIN_GAP_MS) return { ok: false, reason: 'changing the symbol too fast' }
+      const result = ctx.dispatch({ type: 'symbol', symbol })
+      if (!result.ok) return { ok: false, reason: result.message }
+      changedAt = now()
+      return { ok: true }
     },
     setParams(patch) {
       const ctx = deps.ctx()
