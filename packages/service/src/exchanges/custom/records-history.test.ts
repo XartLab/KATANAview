@@ -199,7 +199,10 @@ describe('准入：用户的源要过 0044 的一致性审计', () => {
     expect(report).toMatchObject({
       ok: true,
       failures: [],
-      schemas: [{ schema: 'ohlcv-1m', mode: 'history', ok: true }],
+      schemas: [
+        { schema: 'ohlcv-1m', mode: 'history', ok: true },
+        { schema: 'ohlcv-1m', mode: 'live', ok: true },
+      ],
     })
   })
 
@@ -215,6 +218,22 @@ describe('准入：用户的源要过 0044 的一致性审计', () => {
       report.failures.filter((failure) => failure.rule === 'ohlc-order').map((failure) => failure.index),
     ).toContain(2)
     expect(report.failures[0]).toMatchObject({ schema: 'ohlcv-1m', mode: 'history' })
+  })
+
+  it('历史没问题、轮询取到的最近一根不合格：实时那一项拒绝，写明是实时', async () => {
+    const exchange = createFakeExchange({ now: () => NOW })
+    // 探测窗口（09:10 附近）不动，只改最近几分钟的最高价
+    exchange.mutateRows((row) =>
+      (row[0] as number) >= NOW - 3 * MINUTE ? [row[0], row[1], '0.5', ...row.slice(3)] : row,
+    )
+    const report = await admit(configOf(), sourceOf(exchange), { now: () => NOW })
+    expect(report.ok).toBe(false)
+    expect(report.schemas).toEqual([
+      { schema: 'ohlcv-1m', mode: 'history', ok: true },
+      { schema: 'ohlcv-1m', mode: 'live', ok: false },
+    ])
+    expect(report.failures.every((failure) => failure.mode === 'live' && failure.schema === 'ohlcv-1m')).toBe(true)
+    expect(report.failures.map((failure) => failure.rule)).toContain('ohlc-order')
   })
 
   it('时间没对齐到分钟：拒绝（aligned）；上游取不到：拒绝并带原因', async () => {

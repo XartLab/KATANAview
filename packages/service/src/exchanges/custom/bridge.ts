@@ -57,9 +57,33 @@ export type BarsFeedOptions = {
   now: () => number
 }
 
-export function createBarsFeed(options: BarsFeedOptions): Pick<ServedFeed, 'getBars'> {
+/** 没有声明实时（poll）的周期：不推，状态报没有实时（不假装在推）。 */
+const noLive = (onStatus: Parameters<ServedFeed['subscribeBars']>[2]) =>
+  onStatus?.(false, /*i18n*/ { id: 'service.custom.noLive', message: '这个自定义数据源只有历史 K 线，没有实时更新' })
+
+export function createBarsFeed(options: BarsFeedOptions): Pick<ServedFeed, 'getBars' | 'subscribeBars'> {
   const { source } = options
   return {
+    subscribeBars(request, onBar, onStatus) {
+      const schema = ohlcvSchemaOfInterval(request.interval)
+      if (!schema) throw new Error(`no ${request.interval} bars`)
+      if (request.adjust && request.adjust !== 'none') throw new Error('this source has no adjusted bars')
+      const live = source
+        .capabilities()
+        .some((capability) => capability.schema === schema && capability.mode === 'live')
+      if (!live || !source.subscribe) {
+        noLive(onStatus)
+        return () => {}
+      }
+      // 实时 K 线：0044 允许同一个 ts_event 重复推，后到的替换先前的，图表的 onBar 也是同一个语义。
+      return source.subscribe(
+        { schema, instrument: request.symbol },
+        (records) => {
+          for (const record of records as RecordOf<OhlcvSchemaName>[]) onBar(ohlcvToBar(record))
+        },
+        onStatus,
+      )
+    },
     async getBars(request: BarsRequest): Promise<Bar[]> {
       const schema = ohlcvSchemaOfInterval(request.interval)
       if (!schema) throw new Error(`no ${request.interval} bars`)

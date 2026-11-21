@@ -1,21 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按配置接的数据源 v2（#2258）的 0044 DataSource：把 YAML 里 records 声明的每个 schema 变成能力，
-// request（历史）走 history.ts 的翻页请求。没声明的 request 一律报 unsupported，不回空数组冒充（决策记录 0005）。
+// request（历史）走 history.ts 的翻页请求；subscribe（实时）是声明式轮询：每 poll.interval 秒再取一遍最近 poll.lookback 秒的历史，只推新的与变了的。
+// 轮询不是推送：能力里照 0044 的 live 声明，界面与文档标「轮询，间隔 N 秒」（sources.ts 的 note），不冒充。
+// 推什么：
+// - K 线：这根还没走完时（ts_event + 周期 > 订阅那一刻）就推，同一根变了再推一次（0044 允许实时 K 线重复同一个 ts_event，后到的替换先前的）；
+//   比已经推过的最新一根更老的一根变了不推（实时 K 线不许倒退）。
+// - 别的 schema：订阅那一刻之后的（ts_event ≥ 订阅时刻）、没推过的；有 x_trade_id 的按成交号去重，没有的按整条记录去重。
+// 一次轮询没取到（上游错、响应对不上）：状态报断开并带原因，下一次轮询再试；取到了就恢复。
 
 import {
   DataSourceError,
+  OHLCV_INTERVAL_NS,
+  isOhlcvSchema,
   type CapabilityDeclaration,
   type DataSource,
   type RecordOf,
   type RecordRequest,
   type SchemaName,
   type ServiceClock,
+  type Subscription,
+  type SubscriptionStatusListener,
 } from '@katanaview/market/wire'
 import type { Provider } from '../http.ts'
 import type { CustomSourceConfig } from './config.ts'
 import { contextOf, requestHistory } from './history.ts'
 import { providerWith } from './query.ts'
 import { isConfigurableSchema, type ConfigurableSchema } from './records.ts'
+
+const NS_PER_MS = 1_000_000n
 
 export type RecordSourceOptions = {
   clock: ServiceClock
@@ -24,12 +36,18 @@ export type RecordSourceOptions = {
   tokenOf?: () => Promise<string | undefined>
 }
 
-export type RecordSource = DataSource
+export type RecordSource = DataSource & {
+  /** 等进行中的轮询都落地（测试与准入用：假时钟拨一下，等这一次取完）。 */
+  settle(): Promise<void>
+}
 
-/** 这个配置声明了哪些记录型 schema 的历史。 */
-export const declaredSchemas = (config: CustomSourceConfig): ConfigurableSchema[] =>
+const signatureOf = (record: unknown): string =>
+  JSON.stringify(record, (_key, value: unknown) => (typeof value === 'bigint' ? `${value}n` : value))
+
+/** 这个配置声明了哪些记录型 schema 的历史、实时。 */
+export const declaredSchemas = (config: CustomSourceConfig, mode: 'history' | 'live'): ConfigurableSchema[] =>
   Object.entries(config.records).flatMap(([schema, record]) =>
-    isConfigurableSchema(schema) && record.history ? [schema] : [],
+    isConfigurableSchema(schema) && record.history && (mode === 'history' || record.poll) ? [schema] : [],
   )
 
 export function createRecordSource(config: CustomSourceConfig, options: RecordSourceOptions): RecordSource {
@@ -40,6 +58,7 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
       record.history ? [[schema, providerWith(config, record.history, { fetch: options.fetch, now: clock.now })]] : [],
     ),
   )
+  const pending = new Set<Promise<unknown>>()
 
   const tokenOf = async () => {
     if (config.auth.type === 'none') return undefined
@@ -48,17 +67,29 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
     return token
   }
 
-  const capabilities: CapabilityDeclaration[] = declaredSchemas(config).map((schema): CapabilityDeclaration => ({
-    schema,
-    mode: 'history',
-    venues: [venue],
-  }))
+  const capabilities: CapabilityDeclaration[] = [
+    ...declaredSchemas(config, 'history').map((schema): CapabilityDeclaration => ({
+      schema,
+      mode: 'history',
+      venues: [venue],
+    })),
+    ...declaredSchemas(config, 'live').map((schema): CapabilityDeclaration => ({
+      schema,
+      mode: 'live',
+      venues: [venue],
+    })),
+  ]
+  const declares = (schema: SchemaName, mode: 'history' | 'live') =>
+    capabilities.some((capability) => capability.schema === schema && capability.mode === mode)
 
-  return {
+  const source: RecordSource = {
     id: config.id,
     capabilities: () => capabilities,
+    settle: async () => {
+      while (pending.size > 0) await Promise.allSettled(pending)
+    },
     async request<S extends SchemaName>(request: RecordRequest<S>): Promise<RecordOf<S>[]> {
-      if (!capabilities.some((capability) => capability.schema === request.schema))
+      if (!declares(request.schema, 'history'))
         throw new DataSourceError('unsupported', `${config.name} 没有 ${request.schema} 的历史`)
       const history = config.records[request.schema]!.history!
       contextOf(config, request.instrument)
@@ -69,5 +100,92 @@ export function createRecordSource(config: CustomSourceConfig, options: RecordSo
         signal: request.signal,
       })
     },
+    subscribe<S extends SchemaName>(
+      subscription: Subscription<S>,
+      onRecords: (records: RecordOf<S>[]) => void,
+      onStatus?: SubscriptionStatusListener,
+    ): () => void {
+      const { schema, instrument } = subscription
+      if (!declares(schema, 'live')) throw new DataSourceError('unsupported', `${config.name} 没有 ${schema} 的实时`)
+      contextOf(config, instrument)
+      const { poll, history } = config.records[schema]!
+      const lookback = BigInt(Math.round(poll!.lookback * 1000)) * NS_PER_MS
+      const subscribedAt = BigInt(clock.now()) * NS_PER_MS
+      const interval = isOhlcvSchema(schema) ? OHLCV_INTERVAL_NS[schema] : null
+      /** 推过的：键 → { 时间, 整条记录的指纹 }。 */
+      const seen = new Map<string, { at: bigint; signature: string }>()
+      let newest: bigint | null = null
+      let connected: boolean | undefined
+      let stopped = false
+      let running = false
+
+      const keyOf = (record: RecordOf<S>) => {
+        if (interval !== null) return `${record.hd.ts_event}`
+        const id = (record as { x_trade_id?: string }).x_trade_id
+        return id === undefined ? signatureOf(record) : `id:${id}`
+      }
+
+      const tick = async () => {
+        if (stopped || running) return
+        running = true
+        try {
+          const nowNs = BigInt(clock.now()) * NS_PER_MS
+          const start = nowNs > lookback ? nowNs - lookback : 0n
+          const records = await requestHistory(
+            config,
+            schema as ConfigurableSchema,
+            history!,
+            {
+              schema,
+              instrument,
+              start,
+              end: nowNs + 1n,
+            } as RecordRequest<S>,
+            { provider: providers.get(schema)!, token: await tokenOf() },
+          )
+          const fresh: RecordOf<S>[] = []
+          for (const record of records) {
+            const at = record.hd.ts_event
+            const key = keyOf(record)
+            const signature = signatureOf(record)
+            const known = seen.get(key)
+            if (interval !== null) {
+              if (at + interval <= subscribedAt) continue
+              if (newest !== null && at < newest) continue
+              if (known?.signature === signature) continue
+            } else if (known || at < subscribedAt) continue
+            seen.set(key, { at, signature })
+            if (newest === null || at > newest) newest = at
+            fresh.push(record)
+          }
+          for (const [key, entry] of seen) if (entry.at < start) seen.delete(key)
+          if (stopped) return
+          if (fresh.length > 0) onRecords(fresh)
+          if (connected !== true) {
+            connected = true
+            onStatus?.(true)
+          }
+        } catch (error) {
+          if (!stopped && connected !== false) {
+            connected = false
+            onStatus?.(false, error instanceof Error ? error.message : String(error))
+          }
+        } finally {
+          running = false
+        }
+      }
+      const run = () => {
+        const task = tick()
+        pending.add(task)
+        void task.finally(() => pending.delete(task))
+      }
+      run()
+      const stopTimer = clock.every(Math.round(poll!.interval * 1000), run)
+      return () => {
+        stopped = true
+        stopTimer()
+      }
+    },
   }
+  return source
 }

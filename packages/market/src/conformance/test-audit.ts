@@ -248,6 +248,49 @@ export async function auditLive(rig: ConformanceRig, c: LiveCase): Promise<Viola
 }
 
 /**
+ * 实时的体检，给不按手动时钟推的源（上游是真网络，轮询要等响应；#2258 的用户源）：订阅，等第一次推送落地（settle），
+ * 要求它连上了、收到的记录合标准、退订之后不再收到。
+ * 不像 auditLive 那样要求一定收到几条（minRecords）：真上游可能休市或这一分钟没成交，没有新记录不是源的错；
+ * 没收到时记一条提示，不假装核对过。
+ */
+export async function auditLiveSettled(
+  rig: ConformanceRig,
+  c: LiveCase,
+  settle: () => Promise<void>,
+): Promise<{ violations: Violation[]; notes: string[] }> {
+  const { source } = rig
+  const { schema, instrument } = c
+  if (!declares(source, schema, 'live', instrument))
+    return { violations: [{ rule: 'case', message: `用例订了没声明的 ${schema} 实时（${instrument}）` }], notes: [] }
+  if (!source.subscribe)
+    return { violations: [{ rule: 'capability', message: '声明了实时能力，源却没有 subscribe' }], notes: [] }
+  const records: RecordOf<typeof schema>[] = []
+  const status: { live?: boolean; message?: string } = {}
+  const stop = source.subscribe(
+    { schema, instrument },
+    (batch) => records.push(...batch),
+    (live, message) => {
+      status.live = live
+      status.message = message
+    },
+  )
+  await settle()
+  const received = records.length
+  stop()
+  await settle()
+  const out: Violation[] = []
+  const notes: string[] = []
+  if (!status.live)
+    out.push({ rule: 'live-unavailable', message: `第一次取没取到${status.message ? `：${status.message}` : ''}` })
+  out.push(...auditLiveRecords(schema, instrument, records, c.venues))
+  if (records.length !== received)
+    out.push({ rule: 'live-unsubscribe', message: `退订之后又收到 ${records.length - received} 条` })
+  if (status.live && received === 0)
+    notes.push(`${schema} ${instrument} 实时：订阅后没有新的记录（休市或这一刻没成交），没核对到实时的数据形状`)
+  return { violations: tagged(out, `${schema} ${instrument} 实时：`), notes }
+}
+
+/**
  * 实时收到的一批记录按标准检查（不含「收得到」「退订之后不再收到」，那两条要订阅与时钟）：形状、标识、次序，加上这个 schema 自己的不变量。
  * 实时源不是按手动时钟推的（上游是真网络、要等响应）时，调用方自己订阅、等够了再把收到的交给它（#2258 的准入）。
  */

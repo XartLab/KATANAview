@@ -14,6 +14,7 @@ export {
   auditCapabilities,
   auditHistory,
   auditLiveRecords,
+  auditLiveSettled,
   type ConformanceSubject,
   type LiveCase,
 } from './test-audit.ts'

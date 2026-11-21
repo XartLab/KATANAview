@@ -15,7 +15,6 @@ import {
   isOhlcvSchema,
   WireError,
   type Capability,
-  type ServedFeed,
   type ServedSource,
   type SourceInfo,
 } from '@katanaview/market/wire'
@@ -74,15 +73,20 @@ function capabilitiesOf(config: CustomSourceConfig): SourceInfo['capabilities'] 
   for (const id of CAPABILITY_IDS) capabilities[id] = unsupported
   if (Object.keys(config.datasets).length > 0) capabilities.query = { ok: true }
   if (hasRecords(config)) capabilities.directory = { ok: true }
-  const bars = declaredSchemas(config).filter((schema) => isOhlcvSchema(schema))
+  const bars = declaredSchemas(config, 'history').filter((schema) => isOhlcvSchema(schema))
   if (bars.length > 0) capabilities.bars = { ok: true, intervals: { list: nativeIntervals(bars), synthesized: [] } }
   return capabilities
 }
 
-/** 没有声明实时（poll）的 K 线订阅：不推，状态报没有实时（不假装在推）。 */
-const NO_LIVE_BARS: ServedFeed['subscribeBars'] = (_request, _onBar, onStatus) => {
-  onStatus?.(false, /*i18n*/ { id: 'service.custom.noLive', message: '这个自定义数据源只有历史 K 线，没有实时更新' })
-  return () => {}
+/** 说明：用户写的，加上实时是轮询时的一句（不冒充推送，0044 的「用户源」一节）。 */
+function noteOf(config: CustomSourceConfig): SourceInfo['note'] {
+  const intervals = Object.values(config.records).flatMap((record) => (record.poll ? [record.poll.interval] : []))
+  if (intervals.length === 0) return config.note ?? ''
+  return /*i18n*/ {
+    id: 'service.custom.polling',
+    message: '{note}实时靠轮询，每 {seconds} 秒取一次',
+    values: { note: config.note ? `${config.note} ` : '', seconds: Math.min(...intervals) },
+  }
 }
 
 export function customAdapter(
@@ -100,7 +104,7 @@ export function customAdapter(
     venues,
     name: config.name,
     scope: 'Configured data source',
-    note: config.note ?? '',
+    note: noteOf(config),
     firstTime: 0,
     state: 'ready',
     capabilities: capabilitiesOf(config),
@@ -133,8 +137,7 @@ export function customAdapter(
         })
         const directory = directoryOf(config)
         served.directory = async () => directory
-        if (info.capabilities.bars?.ok)
-          served.feed = { ...createBarsFeed({ source: records, now: clock.now }), subscribeBars: NO_LIVE_BARS }
+        if (info.capabilities.bars?.ok) served.feed = createBarsFeed({ source: records, now: clock.now })
       }
       return served
     },

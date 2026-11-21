@@ -9,10 +9,13 @@ import {
   auditHistoryReport,
   type ConformanceRig,
   type ConformanceSubject,
+  auditLiveSettled,
   type HistoryCase,
+  type LiveCase,
 } from '@katanaview/market/conformance'
-import { msToNs, type DataSource } from '@katanaview/market/wire'
+import { msToNs } from '@katanaview/market/wire'
 import type { CustomSourceConfig } from './config.ts'
+import type { RecordSource } from './source.ts'
 
 export type AdmissionFailure = {
   /** 哪个 schema；能力声明本身的问题没有。 */
@@ -54,6 +57,22 @@ export function historyCases(config: CustomSourceConfig): HistoryCase[] {
   )
 }
 
+/** 声明了实时（poll）的 schema 各一条用例：能力的覆盖检查要它；问哪个品种同历史的 probe。 */
+export function liveCases(config: CustomSourceConfig): LiveCase[] {
+  return Object.entries(config.records).flatMap(([schema, record]) =>
+    record.poll
+      ? [
+          {
+            schema: schema as LiveCase['schema'],
+            instrument: `${record.probe.instrument}.${config.venue}`,
+            advanceMs: 0,
+            venues: [config.venue!],
+          },
+        ]
+      : [],
+  )
+}
+
 const failureOf = (
   violation: { rule: string; message: string; index?: number },
   schema: string | null,
@@ -71,12 +90,13 @@ export type AdmitOptions = { now?: () => number }
 /** 按这个源声明的历史能力逐项问；不合格的写进 failures。 */
 export async function admit(
   config: CustomSourceConfig,
-  source: DataSource,
+  source: RecordSource,
   options: AdmitOptions = {},
 ): Promise<AdmissionReport> {
   const rig: ConformanceRig = { source }
   const history = historyCases(config)
-  const subject: ConformanceSubject = { name: config.id, create: () => rig, history }
+  const live = liveCases(config)
+  const subject: ConformanceSubject = { name: config.id, create: () => rig, history, live }
   const failures: AdmissionFailure[] = []
   const notes: string[] = []
   const schemas: AdmissionReport['schemas'] = []
@@ -99,6 +119,12 @@ export async function admit(
     for (const violation of report.violations) failures.push(failureOf(violation, c.schema, 'history'))
     for (const note of report.notes) notes.push(note.message)
     schemas.push({ schema: c.schema, mode: 'history', ok: report.violations.length === 0 })
+  }
+  for (const c of live) {
+    const outcome = await auditLiveSettled(rig, c, () => source.settle())
+    failures.push(...outcome.violations.map((violation) => failureOf(violation, c.schema, 'live')))
+    notes.push(...outcome.notes)
+    schemas.push({ schema: c.schema, mode: 'live', ok: outcome.violations.length === 0 })
   }
   return { ok: failures.length === 0, at: (options.now ?? Date.now)(), schemas, failures, notes }
 }
