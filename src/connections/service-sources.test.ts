@@ -134,6 +134,14 @@ describe('能力声明变成数据源', () => {
     expect(parseSymbolRef('BTCUSDT.MYEXCH').venue).toBeNull()
   })
 
+  it('清单收到过没有（received）：没收到是 false，收到空清单也算收到（刷新后「正在连接」与「无此品种」的分界，#2258）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    expect(sources.received()).toBe(false)
+    sources.set([])
+    expect(sources.received()).toBe(true)
+  })
+
   it('id、名字、交易所、最早时刻来自服务；Datafeed 上只有 ok 的能力对应的方法，缺的记下原因', () => {
     const r = rig([])
     const sources = createServiceSources({ link: r.transport.link })

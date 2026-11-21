@@ -102,6 +102,11 @@ export type ServiceSources = {
   watch(): () => void
   /** Worker：主线程发来的清单。 */
   set(infos: readonly SourceInfo[]): void
+  /**
+   * 这个线程收到过服务的清单没有（空清单也算）。没收到之前，用户登记的场所（只在清单里）还认不得，
+   * 刷新页面后存着的自定义场所品种据此显示「正在连接」，不是「无此品种」。
+   */
+  received(): boolean
 }
 
 export function createServiceSources(
@@ -116,6 +121,7 @@ export function createServiceSources(
   const replays = new Map<string, DataSource>()
   const remotes = new Map<string, RemoteSource>()
   const listeners = new Set<() => void>()
+  let receivedList = false
 
   const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): RemoteSource => {
     const key = `${info.id}|${options.replay ?? ''}`
@@ -179,6 +185,7 @@ export function createServiceSources(
       }
     }
     infos = parsed
+    receivedList = true
     setRuntimeVenues(parsed.flatMap((info) => info.venues))
     const sources = [...built.values()].map((item) => item.source)
     if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
@@ -280,6 +287,7 @@ export function createServiceSources(
       }
     },
     set,
+    received: () => receivedList,
     watch() {
       let channel: { close(): void } | null = null
       const open = () => {
