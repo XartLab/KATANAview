@@ -799,6 +799,11 @@ msgstr "No indicators on the chart."
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
 
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "Search other markets"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
 msgstr "Show on chart"

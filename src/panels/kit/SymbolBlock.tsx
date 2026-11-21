@@ -7,7 +7,7 @@ import { translateText } from '../../i18n/translate-message'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -113,6 +113,12 @@ function QuickSymbolSearch({
   const [segment, setSegment] = useState<CnSegment | null>(null)
   const [leftCn, setLeftCn] = useState(false)
   const cn = searchMarket(ctx.instance.symbol, ctx.market) === 'cn' && !leftCn
+  const searchInput = useRef<HTMLInputElement>(null)
+  // 离开 A 股语境时按钮会被换掉，焦点还给搜索框，Enter 才选得中第一行。
+  const leaveCn = () => {
+    setLeftCn(true)
+    searchInput.current?.focus()
+  }
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -165,6 +171,7 @@ function QuickSymbolSearch({
             </span>
           )}
           <input
+            ref={searchInput}
             aria-label={t`更换代码`}
             placeholder={cn ? t`代码、拼音首字母或名称…` : t`更换代码…`}
             value={query}
@@ -210,7 +217,7 @@ function QuickSymbolSearch({
         </div>
       )}
       {cn ? (
-        <CnSegmentNav className="kc-qs-cats" value={segment} onValue={setSegment} onOther={() => setLeftCn(true)} />
+        <CnSegmentNav className="kc-qs-cats" value={segment} onValue={setSegment} onOther={leaveCn} />
       ) : (
         <>
           {legend ? (
@@ -285,7 +292,16 @@ function QuickSymbolSearch({
         ) : directory.status !== 'ready' ? (
           <PanelState tag={t`加载中`} title={t`正在取品种目录`} />
         ) : rows.length === 0 ? (
-          <PanelState title={t`没有匹配的品种`} />
+          <PanelState
+            title={t`没有匹配的品种`}
+            actions={
+              cn ? (
+                <Button size="sm" onClick={leaveCn}>
+                  {t({ message: '在其他市场里找', context: 'button' })}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <QuickRows
             rows={rows}

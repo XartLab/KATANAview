@@ -6714,6 +6714,11 @@ msgstr "图表面板"
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "在上面挑一条，在这里编辑它的译文。"
 
+#: src/shell/SymbolSearch.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "在其他市场里找"
+
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
@@ -8965,6 +8970,10 @@ msgstr "按配置接"
 #: src/connections/dataset-names.ts
 msgid "振幅"
 msgstr "振幅"
+
+#: src/shell/SymbolSearch.tsx
+msgid "换个关键词，或者关掉「只看收藏」看全部。"
+msgstr "换个关键词，或者关掉「只看收藏」看全部。"
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -11577,6 +11586,10 @@ msgstr "沪深京主要指数的最新点位、涨跌幅与成交额，点一行
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.scope"
 msgstr "沪深京股票、ETF、指数"
+
+#: src/shell/SymbolSearch.tsx
+msgid "沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。"
+msgstr "沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。"
 
 #: src/analysis/tools.ts
 msgid "波动中位数"

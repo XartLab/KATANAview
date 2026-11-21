@@ -6714,6 +6714,11 @@ msgstr "Chart panel"
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "Pick an entry above to edit its translation here."
 
+#: src/shell/SymbolSearch.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "Search other markets"
+
 #: src/shell/WorkspaceMenu.tsx
 #: src/shell/WorkspaceQuickMenu.tsx
 msgid "在其他窗口"
@@ -8965,6 +8970,10 @@ msgstr "From a config"
 #: src/connections/dataset-names.ts
 msgid "振幅"
 msgstr "Amplitude"
+
+#: src/shell/SymbolSearch.tsx
+msgid "换个关键词，或者关掉「只看收藏」看全部。"
+msgstr "Try another keyword, or turn off \"Favorites only\" to see everything."
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，或者放宽左边的筛选。"
@@ -11577,6 +11586,10 @@ msgstr "Level, change and turnover of the main Shanghai, Shenzhen and Beijing in
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.scope"
 msgstr "Shanghai, Shenzhen and Beijing stocks, ETFs, indices"
+
+#: src/shell/SymbolSearch.tsx
+msgid "沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。"
+msgstr "No match in Shanghai, Shenzhen or Beijing. Try another keyword, or search the same word in other markets."
 
 #: src/analysis/tools.ts
 msgid "波动中位数"

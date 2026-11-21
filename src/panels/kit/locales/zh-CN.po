@@ -799,6 +799,11 @@ msgstr "图上没有指标。"
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
 
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "button"
+msgid "在其他市场里找"
+msgstr "在其他市场里找"
+
 #: src/panels/kit/SettingsContent.tsx
 msgid "在图上显示"
 msgstr "在图上显示"

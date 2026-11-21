@@ -31,7 +31,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -149,6 +149,7 @@ export function SymbolSearch({
   const [note, setNote] = useState<string | null>(null)
   // 在 A 股语境里点了「其他市场」或别的市场的视图：这一次打开里换回通用的检索入口。
   const [leftCn, setLeftCn] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
   // 每次打开（换了 dialog）从头填：跟上一次打开的比，在渲染时调整。
   const [openedFor, setOpenedFor] = useState<typeof dialog>(null)
   if (dialog && dialog !== openedFor) {
@@ -162,6 +163,12 @@ export function SymbolSearch({
     setFilter((value) => (value.segment ? { ...value, segment: null } : value))
   }
   const cn = market === 'cn' && !leftCn
+  // 离开 A 股语境时按钮会被换掉，焦点要还给搜索框，否则这时按 Enter 选不中第一行。
+  const leaveCn = () => {
+    setLeftCn(true)
+    setActive(0)
+    searchInput.current?.focus()
+  }
 
   const parsed = useMemo(() => parseSymbolQuery(query), [query])
   const rows = useMemo(() => {
@@ -237,6 +244,7 @@ export function SymbolSearch({
               </span>
             )}
             <input
+              ref={searchInput}
               autoFocus
               aria-label={t`搜索品种`}
               placeholder={cn ? t`代码、拼音首字母或名称，如 600519、gzmt` : t`搜索，或输入比值，如 SPY/GLD`}
@@ -261,7 +269,7 @@ export function SymbolSearch({
                 setFilter((value) => ({ ...value, segment }))
                 setActive(0)
               }}
-              onOther={() => setLeftCn(true)}
+              onOther={leaveCn}
             />
           ) : (
             <nav className="kc-ss-cats" aria-label={t`分类`}>
@@ -418,6 +426,7 @@ export function SymbolSearch({
                 onActive={setActive}
                 onPick={pick}
                 onAddConnection={() => onAddConnection()}
+                onOtherMarkets={cn ? leaveCn : undefined}
               />
             </div>
             {note && (
@@ -618,6 +627,7 @@ function AssetList({
   onActive,
   onPick,
   onAddConnection,
+  onOtherMarkets,
 }: {
   directory: DirectoryState | null
   rows: AssetRow[]
@@ -629,6 +639,8 @@ function AssetList({
   onActive: (index: number) => void
   onPick: (ref: string) => void
   onAddConnection: () => void
+  /** A 股语境里搜不到时的出路：换到其他市场里找同一个词。 */
+  onOtherMarkets?: () => void
 }) {
   const { t } = useLingui()
   if (!directory)
@@ -659,8 +671,19 @@ function AssetList({
         <p>
           {favorites.length === 0
             ? t({ message: '点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。' })
-            : t({ message: '换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。' })}
+            : onOtherMarkets
+              ? t({ message: '换个关键词，或者关掉「只看收藏」看全部。' })
+              : t({ message: '换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。' })}
         </p>
+      </PanelState>
+    )
+  if (rows.length === 0 && onOtherMarkets)
+    return (
+      <PanelState
+        title={t`没有匹配的品种`}
+        actions={<Button onClick={onOtherMarkets}>{t({ message: '在其他市场里找', context: 'button' })}</Button>}
+      >
+        <p>{t({ message: '沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。' })}</p>
       </PanelState>
     )
   if (rows.length === 0)
